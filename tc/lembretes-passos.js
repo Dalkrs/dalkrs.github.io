@@ -62,7 +62,7 @@
       if (terminou) return; terminou = true; aberto = null;
       try { dl.close(); } catch (e) { /* já fechou */ }
       dl.remove(); veu.remove(); document.body.classList.remove('lbp-on');
-      if (TC.ponte && TC.ponte.lembretes) TC.ponte.lembretes({ feitos, pulados, parar: !!parar });
+      if (!pedido.local && TC.ponte && TC.ponte.lembretes) TC.ponte.lembretes({ feitos, pulados, parar: !!parar });   // (lote 219) local: aberto pelo próprio sistema, sem a casca
       if (o.aoFim) try { o.aoFim({ feitos, pulados, parar }); } catch (e) { console.error(e); }
     };
     const api = { repintar: () => pintar(), fechar: () => fim(true), el };

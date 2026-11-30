@@ -10,6 +10,7 @@
      · lapros       os ganhos e gastos ("+30", "−50") com a anotação;
      · ferimentos   os ferimentos abertos (Curado) e os bônus temporários (Acabou);
      · relacoes     a reputação com as facções (−5 −1 +1 +5) e os relacionamentos (−10 −1 +1 +10);
+     · equip        (lote 219) equipamentos e força do grupo: a tabela com as cores e o "Subir para a F2" (fichas/forca.js);
      · conferencia  o que entrou sozinho: os prêmios dos livros (habilidade, aptidão, conhecimento) e as aptidões
                     prontas para subir.
    Cada mudança age na hora e tem o Desfazer de sempre (o aviso embaixo da tela). */
@@ -348,7 +349,7 @@ window.FichasLembretes = (() => {
     return true;
   }
 
-  const PASSOS = { fichas: passoFichas, aptidoes: passoAptidoes, leitura: passoLeitura, extras: passoExtras, lapros: passoLapros, ferimentos: passoFerimentos, relacoes: passoRelacoes, conferencia: passoConferencia };
+  const PASSOS = { equip: (corpo, api) => (typeof FichasForca !== 'undefined' ? FichasForca.passoEquip(corpo, api) : false), fichas: passoFichas, aptidoes: passoAptidoes, leitura: passoLeitura, extras: passoExtras, lapros: passoLapros, ferimentos: passoFerimentos, relacoes: passoRelacoes, conferencia: passoConferencia };
   function abrir(pedido) {
     if (!window.TC || !TC.lembretesPassos || !pedido) return false;
     if (!mestra()) { toast('Os lembretes são de quem mestra.'); if (TC.ponte && TC.ponte.lembretes) TC.ponte.lembretes({ feitos: [], pulados: (pedido.passos || []).map(p => p.id), parar: false }); return true; }

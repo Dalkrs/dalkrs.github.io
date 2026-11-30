@@ -32,19 +32,19 @@ r = A.mudar(r.lista, { t: 'tirar', id: 'ap_s' });
 ok(r.lista.length === 1, 'tirar');
 
 /* ---------------- os lembretes ---------------- */
-ok(L.itensDe(null).length === 16 && L.itensDe(null).some(i => i.k === 'aptidoes') && L.itensDe(null).some(i => i.k === 'descanso'), 'a lista de costume (16 itens no lote 218, dois com número)');
+ok(L.itensDe(null).length === 17 && L.itensDe(null).some(i => i.k === 'aptidoes') && L.itensDe(null).some(i => i.k === 'descanso'), 'a lista de costume (17 itens no lote 219, dois com número)');
 // (lote 217) o passo a passo: 12 passos com janelinha, em pedaços da mesma aba; a lista de antes ganha os novos
-ok(L.fila(null, 'x').length === 13 && j(L.pedacos(L.fila(null, 'x')).map(p => [p.aba, p.itens.length])) === j([['fichas', 8], ['missoes', 1], ['acampamento', 1], ['mundo', 2], ['caderno', 1]]), '(lote 218) a fila: 8 passos nas Fichas, 1 nas Missões, 1 nas Bases, 2 no Mapa-múndi, 1 no Caderno');
+ok(L.fila(null, 'x').length === 14 && j(L.pedacos(L.fila(null, 'x')).map(p => [p.aba, p.itens.length])) === j([['fichas', 9], ['missoes', 1], ['acampamento', 1], ['mundo', 2], ['caderno', 1]]), '(lote 219) a fila: 9 passos nas Fichas, 1 nas Missões, 1 nas Bases, 2 no Mapa-múndi, 1 no Caderno');
 // (lote 218) a lista do lote 217 (pv 2) ganha só o Caderno; os passos que o mestre tirou não voltam
 { const l217 = { pv: 2, itens: [{ id: 'fichas', t: 'Vida', ir: 'fichas', p: 'fichas' }, { id: 'som', t: 'Som', ir: 'cenas' }] }, it = L.itensDe(l217);
-  ok(j(it.map(i => i.id)) === j(['fichas', 'som', 'caderno']) && !('desde' in it[2]) && it[2].ir === 'caderno', '(lote 218) a lista do lote 217 ganha só o Caderno no fim: ' + j(it.map(i => i.id))); }
+  ok(j(it.map(i => i.id)) === j(['fichas', 'equip', 'som', 'caderno']) && !('desde' in it[3]) && it[3].ir === 'caderno', '(lote 219) a lista do lote 217 ganha o Caderno no fim e a força depois das Fichas: ' + j(it.map(i => i.id))); }
 { const velha = { itens: [{ id: 'fichas', t: 'Vida', ir: 'fichas' }, { id: 'luas', t: 'Luas', ir: 'mundo' }, { id: 'som', t: 'Som', ir: 'cenas' }] }, it = L.itensDe(velha);
-  ok(it[0].p === 'fichas' && !it.some(i => i.id === 'luas') && it[1].id === 'som' && it.length === 14 && L.fila(L.marcar(velha, 'd', 'fichas', true), 'd', true).length === 12, '(lote 217) a lista de antes: o item ganha o passo, as luas vão para o tempo, os passos novos entram no fim; os feitos saem da fila'); }
+  ok(it[0].p === 'fichas' && !it.some(i => i.id === 'luas') && it[2].id === 'som' && it[1].id === 'equip' && it.length === 15 && L.fila(L.marcar(velha, 'd', 'fichas', true), 'd', true).length === 13, '(lote 217) a lista de antes: o item ganha o passo, as luas vão para o tempo, os passos novos entram no fim; os feitos saem da fila'); }
 let d = L.marcar(null, '2026-11-10', 'fichas', true);
 ok(j(L.feitosDe(d, '2026-11-10')) === j(['fichas']) && L.feitosDe(d, '2026-11-11').length === 0, 'as marcas valem para o dia');
 d = L.comItens(d, [{ id: 'a1', t: '  Ligar o som  ', ir: 'cenas' }, { id: 'a2', t: '', ir: 'fichas' }, { id: 'a3', t: 'X', ir: 'site-mau' }]);
 ok(j(L.itensDe(d)) === j([{ id: 'a1', t: 'Ligar o som', ir: 'cenas' }, { id: 'a3', t: 'X', ir: '' }]) && L.feitosDe(d, '2026-11-10').length === 0, 'a lista do mestre: sem vazios, atalho só para abas que existem; a marca de item que saiu some');
-ok(L.itensDe(L.comItens(d, null)).length === 16, 'voltar à lista de costume');
+ok(L.itensDe(L.comItens(d, null)).length === 17, 'voltar à lista de costume');
 const sg = { apt: { pc1: [{ id: 'a', n: 'A', xp: 10, max: 10 }, { id: 'b', n: 'B', xp: 1 }], pc2: [{ id: 'c', n: 'C', xp: 20, max: 5 }], morto: [{ id: 'd', n: 'D', xp: 99 }] } };
 ok(L.contaAptidoes(sg, A, new Set(['pc1', 'pc2'])) === 2, 'conta as aptidões prontas (só de quem existe)');
 ok(L.pendente({ k: 'aptidoes' }, { aptidoes: 2 }) === '2 aptidões prontas para subir' && L.pendente({ k: 'descanso' }, { descanso: false }) === '', 'o texto do pendente');

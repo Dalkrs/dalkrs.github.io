@@ -32,6 +32,7 @@
      dia do mundo ainda não aconteceu) */
   /* (lote 217) os passos com janelinha: o id, a aba que abre a janela e o nome curto */
   const PASSOS = Object.freeze([
+    { p: 'equip', aba: 'fichas', n: 'Equipamentos e força do grupo' },     // (lote 219)
     { p: 'fichas', aba: 'fichas', n: 'Vida, XP e nível' },
     { p: 'aptidoes', aba: 'fichas', n: 'Aptidões' },
     { p: 'leitura', aba: 'fichas', n: 'Leitura' },
@@ -48,6 +49,7 @@
   const passoDe = p => PASSOS.find(x => x.p === p) || null;
   const PADRAO = Object.freeze([
     { id: 'fichas', t: 'Atualizar as fichas (Vida, XP e o nível dos NPCs)', ir: 'fichas', p: 'fichas' },
+    { id: 'equip', t: 'Conferir os equipamentos e a força do grupo', ir: 'fichas', p: 'equip', desde: 4 },
     { id: 'aptidoes', t: 'Dar XP nas aptidões que foram usadas', ir: 'fichas', k: 'aptidoes', p: 'aptidoes' },
     { id: 'leitura', t: 'Rolar a leitura de quem leu', ir: 'fichas', p: 'leitura' },
     { id: 'extras', t: 'Dar os pontos extraordinários da sessão', ir: 'fichas', p: 'extras' },
@@ -87,7 +89,7 @@
     return o;
   }
   const semDesde = x => { const o = Object.assign({}, x); delete o.desde; return o; };
-  const PV = 3;                                   // 2: o passo a passo (lote 217) · 3: o Caderno (lote 218)
+  const PV = 4;                                   // 2: o passo a passo (lote 217) · 3: o Caderno (lote 218) · 4: a força (lote 219)
   // os itens que valem (os do documento, ou os de costume)
   function itensDe(dados) {
     if (!ehObj(dados) || !Array.isArray(dados.itens)) return PADRAO.map(semDesde);
@@ -98,7 +100,13 @@
     }
     // (lote 217) a lista guardada antes do passo a passo ganha os passos novos no fim
     const pv = Number(dados.pv) || 1;
-    if (pv < PV) for (const x of PADRAO) if (x.p && (x.desde || 2) > pv && !vistos.has(x.id) && !out.some(i => i.p === x.p) && out.length < LIM.itens) { vistos.add(x.id); out.push(semDesde(x)); }
+    // (lote 219) do lote 219 em diante, o passo novo entra logo depois do último item da mesma aba (os de antes, no fim)
+    if (pv < PV) for (const x of PADRAO) if (x.p && (x.desde || 2) > pv && !vistos.has(x.id) && !out.some(i => i.p === x.p) && out.length < LIM.itens) {
+      vistos.add(x.id);
+      let j = -1;
+      if ((x.desde || 2) >= 4) for (let k = 0; k < out.length; k++) if (out[k].p && passoDe(out[k].p).aba === passoDe(x.p).aba) j = k;
+      if (j >= 0) out.splice(j + 1, 0, semDesde(x)); else out.push(semDesde(x));
+    }
     return out;
   }
   // a fila do passo a passo: os itens com passo, na ordem da lista (sem os já feitos hoje, se pedir)

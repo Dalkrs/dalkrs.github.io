@@ -4579,3 +4579,21 @@ O bloco de notas do mestre virou o Caderno, para o Bruno largar o txt do PC (`tc
   a casca abre o capítulo "Próxima sessão" (marcado com `plano`, criado com as seções) em tela cheia, com a faixa do
   passo (Pronto, próximo · Pular · Parar). Se o Caderno estava fechado, fecha de novo depois.
 - **Sem novidade pública** (item `interno`). **Testes**: `lote218.rede.test.js`, `lote217.rede.test.js`, `aptidoes.test.js`.
+
+### A força do grupo (lote 219)
+
+Quem está atrasado para o nível (Fase A da super atualização).
+- **As contas** (`tc/forca.js`, `TC.forca`): `forcaDe(pc, cfg)` faz duas comparações contra o nível — só atributo (os
+  cinco atributos do nível, `calcular().nat`, sem a árvore, × `total`, os pontos do nível com o tier) e atributo +
+  equipamento (mais o número principal de cada peça equipada × `valorDaFaixa(faixa do nível, peça, 0)`). Contam a arma,
+  a armadura e a bota (a que falta conta zero) e, se equipados, o escudo e o acessório; quem não tem arma nem armadura
+  equipadas fica só com o atributo. Cor: ≥10% acima `forte` (verde), ≥10% abaixo `fraco` (vermelho), senão `normal`.
+  A peça está atrasada se a etiqueta é de faixa menor que a do nível ou se o número não chega ao da faixa.
+- **"Subir para a F2"** (`subirFaixa(it, nivel, f, mat, melhoria)`): a faixa nova, o material e a melhoria escolhidos
+  (o material limita a melhoria); os números sobem até o da faixa pelo `ajusteDoItem` (nenhum desce).
+- **A tela** (`fichas/forca.js`): a tabela do grupo (jogadores e os NPCs que andam com eles), o formulário do Subir
+  (pergunta o material e a melhoria; grava com Desfazer), o aviso grande no alto da ficha para quem mestra ("Ver o grupo
+  e subir" abre a tabela numa janelinha local, `pedido.local`, que não fala com a casca).
+- **Lembretes**: o passo `equip` ("Conferir os equipamentos e a força do grupo"), o 2º da lista de costume (`pv: 4`; nas
+  listas guardadas, entra logo depois do último item das Fichas).
+- **Testes**: `forca-lote219.test.js`, `aptidoes.test.js`, `lote217.rede.test.js`, `lembretes.rede.test.js`.

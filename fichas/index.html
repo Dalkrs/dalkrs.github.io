@@ -2031,8 +2031,10 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=1"></script>
 <script src="leitura.js?v=2"></script>
-<script src="../tc/lembretes-passos.js?v=1"></script>
-<script src="lembretes.js?v=1"></script>
+<script src="../tc/lembretes-passos.js?v=2"></script>
+<script src="../tc/forca.js?v=1"></script>
+<script src="forca.js?v=1"></script>
+<script src="lembretes.js?v=2"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=2"></script>
 <script src="../tc/simbolos.js?v=2"></script>
@@ -3181,6 +3183,7 @@ function renderFicha(){
   const parte=(k,html)=>`<div class="abaficha" id="abafichac-${k}" data-abafichac="${k}" role="tabpanel" aria-labelledby="abaficha-${k}"${aba===k?'':' hidden'}>${html}</div>`;
   host.innerHTML=`
   ${FichasCriacao.htmlAviso(pc)}
+  ${typeof FichasForca!=='undefined'? FichasForca.htmlAvisoFicha(pc) : ''}
   ${htmlResumo(pc,c)}
   ${htmlAbasFicha(pc,aba)}
   ${parte('atributos', `

@@ -64,10 +64,10 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
     await passo('começar pelo menu', async () => {
       await M.locator('#btnConta').click(); await w(300);
       await M.locator('#mn-lembretes').click(); await w(500);
-      ok(/Começar o passo a passo \(13 passos\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista do dia oferece o passo a passo (13 passos)');
+      ok(/Começar o passo a passo \(14 passos\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista do dia oferece o passo a passo (14 passos)');
       await M.locator('#lb-comecar').click();
       ok(await ate(async () => { F = await quadro(M, /\/fichas\//); return F && await F.locator('dialog.lbp[open]').count() === 1; }, 30000), '"Começar": a janelinha abre nas Fichas');
-      ok(await titulo(F) === 'Vida, XP e nível' && /passo 1 de 13/i.test(await F.locator('dialog.lbp .lbp-k').innerText()), 'no passo 1 de 13: Vida, XP e nível');
+      ok(await titulo(F) === 'Vida, XP e nível' && /passo 1 de 14/i.test(await F.locator('dialog.lbp .lbp-k').innerText()), 'no passo 1 de 14: Vida, XP e nível');
     });
     await passo('Vida, XP e nível', async () => {
       const txt = await F.locator('dialog.lbp .lbp-b').innerText();
@@ -78,7 +78,10 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       await foto(M, 'l217-fichas');
       ok(await ate(async () => { const d = await pcB('pc_dain'), l = await pcB('pc_lia'); return d.estado.rec.hppc_dain === 31 && d.estado.xp.v === 12 && d.estado.xpHist.length === 1 && l.ficha.level === 2; }), 'no banco: HP 31 e +12 XP (com o histórico) do Dain; a Lia no nível 2');
       await feito(F);
-      ok(await titulo(F) === 'Aptidões', 'Feito: o passo 2, Aptidões');
+      // (lote 219) o passo 2: a força do grupo
+      ok(await titulo(F) === 'Equipamentos e força do grupo' && await F.locator('dialog.lbp .fz-tab').isVisible(), '(lote 219) Feito: o passo 2, a força do grupo, com a tabela');
+      await feito(F);
+      ok(await titulo(F) === 'Aptidões', 'o passo 3, Aptidões');
     });
     await passo('aptidões, leitura, extraordinários, lapros', async () => {
       ok(/Dain/.test(await F.locator('dialog.lbp .lbp-b').innerText()), 'o quadro das aptidões, com o Dain');
@@ -102,7 +105,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
     let Mi = null, A = null, Mu = null;
     await passo('Missões, Bases e Mapa-múndi', async () => {
       ok(await ate(async () => { Mi = await quadro(M, /\/missoes\//); return Mi && await Mi.locator('dialog.lbp[open]').count() === 1; }, 30000), 'a casca leva às Missões, já na janelinha');
-      ok(await titulo(Mi) === 'Missões' && /passo 9 de 13/i.test(await Mi.locator('dialog.lbp .lbp-k').innerText()), 'o passo 9 de 13');
+      ok(await titulo(Mi) === 'Missões' && /passo 10 de 14/i.test(await Mi.locator('dialog.lbp .lbp-k').innerText()), 'o passo 10 de 14');
       const tm = await Mi.locator('dialog.lbp .lbp-b').innerText();
       ok(/Resgatar o ferreiro/.test(tm) && /Recompensa: 50 lapros/.test(tm) && /Dain/.test(tm), 'a missão em andamento, com a recompensa e quem faz');
       await Mi.locator('dialog.lbp input[type=checkbox]').first().check(); await w(400);
@@ -133,7 +136,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       await foto(M, 'l217-clima');
       await feito(Mu);
       // (lote 218) o último: o Caderno, em tela cheia, no capítulo "Próxima sessão" com as quatro seções
-      ok(await ate(() => M.locator('#nt-faixa').isVisible()) && /Passo 13 de 13 · Planejar a próxima sessão/.test(await M.locator('#nt-faixa').innerText()), '(lote 218) o passo 13: o Caderno, com a faixa do passo');
+      ok(await ate(() => M.locator('#nt-faixa').isVisible()) && /Passo 14 de 14 · Planejar a próxima sessão/.test(await M.locator('#nt-faixa').innerText()), '(lote 218) o passo 14: o Caderno, com a faixa do passo');
       ok(await M.evaluate(() => document.getElementById('notas').classList.contains('cheia')) && await M.locator('#nt-tit').inputValue() === 'Próxima sessão', 'em tela cheia, no capítulo "Próxima sessão"');
       ok(j(await M.locator('#nt-texto h3').allInnerTexts()) === j(['Plano da próxima sessão', 'Durante o jogo', 'Estado dos personagens', 'Segredos do mundo']), 'com as quatro seções');
       await foto(M, 'l218-caderno-passo');
@@ -141,7 +144,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       ok(await ate(() => M.locator('#f-lembretes').isVisible()), 'no fim, a lista volta');
       ok(await M.locator('#notas').isHidden(), 'e o Caderno, aberto pelo passo, fecha');
       const d = await doc();
-      ok(d && d.feitos && d.feitos.ids.length === 12 && d.feitos.ids.includes('caderno') && !d.feitos.ids.includes('leitura'), 'cada Feito virou a marca do dia (12, com o Caderno); o que ficou para depois, não: ' + j(d && d.feitos));
+      ok(d && d.feitos && d.feitos.ids.length === 13 && d.feitos.ids.includes('caderno') && d.feitos.ids.includes('equip') && !d.feitos.ids.includes('leitura'), 'cada Feito virou a marca do dia (13, com o Caderno e a força); o que ficou para depois, não: ' + j(d && d.feitos));
       ok(/Começar o passo a passo \(1 passo\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista oferece o que falta (1 passo)');
       await foto(M, 'l217-lista');
     });
@@ -150,7 +153,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       ok(await ate(async () => { F = await quadro(M, /\/fichas\//); return F && await F.locator('dialog.lbp[open]').count() === 1 && await titulo(F) === 'Leitura'; }), '"Preencher" abre só aquele passo');
       ok(/Feito · fechar/.test(await F.locator('dialog.lbp .lbp-f button.pri').innerText()), 'com "Feito · fechar"');
       await feito(F);
-      ok(await ate(async () => { const d = await doc(); return d.feitos.ids.length === 13; }), 'e marca o feito');
+      ok(await ate(async () => { const d = await doc(); return d.feitos.ids.length === 14; }), 'e marca o feito');
     });
     await apagarMesaTela(M, nomeMesa); apagada = true;
   } finally {
