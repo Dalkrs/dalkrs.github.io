@@ -4623,3 +4623,9 @@ Testes: `fichas-regras.test.js`, `fichas-lote7.test.js`.
   são as barras de agora (o `barraDef` de cada árvore). Os nomes seguem o Adendo (Volkhum'Pan, Lushras, Calastiel).
   A mesa não tinha mudanças do mestre (`arvore:tags`), então nada dele foi sobrescrito.
 - **Fichas**: o botão "⚖ Força do grupo" no alto (só quem mestra) abre a tabela de `fichas/forca.js`.
+
+### Editar o livro na ficha (lote 223)
+
+Na aba Leitura, o cartão de cada livro tem "Editar" (só quem mestra): abre o editor do livro da estante
+(`editarDaFicha` em `fichas/leitura.js`). Se o livro não está mais na estante, ele volta para ela a partir do que a ficha
+tem e então abre. Teste: `fichas-lote215.test.js`.

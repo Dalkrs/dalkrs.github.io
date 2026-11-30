@@ -210,6 +210,7 @@ window.FichasLeitura = (() => {
     return `<div class="lvcard${fim ? ' fim' : ''}" data-lvc="${k}">
       <div class="lvtopo"><b class="lvnome">${e(c.nome)}</b>${fim ? '<span class="lvfim">lido até o fim</span>' : ''}
         <span class="lvpts mono">${c.pts} <small>de ${c.total}</small></span>
+        ${M_ ? `<button type="button" class="mini" data-lvedit="${k}" title="Muda o livro: o nome, a descrição, o total, o dado e as metas (vale para todos que o leem)">Editar</button>` : ''}
         ${M_ && ed ? `<button type="button" class="mini danger" data-lvtira="${k}" title="Tira o livro desta ficha (o que ele deu sai junto)">Tirar</button>` : ''}</div>
       ${c.desc ? `<p class="lvd">${e(c.desc)}</p>` : ''}
       <div class="lvbarra" role="img" aria-label="${e(c.nome + ': ' + c.pts + ' de ' + c.total)}"><i style="width:${pct}%"></i>${marcos}</div>
@@ -356,6 +357,21 @@ window.FichasLeitura = (() => {
     q(m, '[data-lvnovo]').onclick = () => { fechar(); editorLivro(null, l => darLivro(pc, l)); };
   }
 
+  /* (lote 223) "Editar" no cartão do livro: abre o livro da estante. Se ele não estiver mais na estante (apagado, ou
+     dado antes dela), volta para a estante a partir do que a ficha tem, e então abre. */
+  function editarDaFicha(pc, cid) {
+    if (!mestra() || !L()) return;
+    const c = listaDe(pc).find(x => x.id === cid); if (!c) return;
+    let id = c.l && bibDe().some(b => b.id === c.l) ? c.l : null;
+    if (!id) {
+      const livro = L().livroDe({ id: c.l || 'lv_' + rnd(), nome: c.nome, desc: c.desc, total: c.total, dado: c.dado, fixa: c.fixa, esconder: c.esconder, metas: c.metas });
+      porBib(bibDe().filter(b => b.id !== livro.id).concat([livro]));
+      if (!c.l) gravarLista(pc, listaDe(pc).map(x => (x.id === cid ? Object.assign({}, x, { l: livro.id }) : x)));
+      save(); id = livro.id;
+    }
+    editorLivro(id);
+  }
+
   /* ---------- os toques ---------- */
   const doK = k => { const [pid, cid] = String(k).split('|'); return { pc: pcDe(pid), cid }; };
   function ligar(host) {
@@ -364,6 +380,7 @@ window.FichasLeitura = (() => {
     qa(pn, '[data-lvler]').forEach(b => b.onclick = () => { const x = doK(b.dataset.lvler); if (x.pc) ler(x.pc, x.cid); });
     const est = q(pn, '[data-lvestante]'); if (est) est.onclick = () => estante(pc);
     const dar = q(pn, '[data-lvdar]'); if (dar) dar.onclick = () => escolherLivro(pc);
+    qa(pn, '[data-lvedit]').forEach(b => b.onclick = () => { const x = doK(b.dataset.lvedit); if (x.pc) editarDaFicha(x.pc, x.cid); });
     qa(pn, '[data-lvtira]').forEach(b => b.onclick = () => {
       if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Tirar mesmo?'; return; }
       const x = doK(b.dataset.lvtira); if (x.pc) tirarCopia(x.pc, x.cid);

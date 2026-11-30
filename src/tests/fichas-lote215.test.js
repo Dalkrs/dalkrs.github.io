@@ -109,6 +109,11 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
     if (await P.locator('.itjanela').count()) { await P.locator('.itjanela [data-jcancela]').last().click(); await w(200); }
     const l = (await leitura())[0];
     ok(l.nome === 'Tratado das Runas, 2ª ed.' && l.pts === 50 && l.aj.dado === '1d20', 'o nome novo chega à ficha; os pontos e o ajuste ficam');
+    // (lote 223) "Editar" direto no cartão do livro
+    await P.locator('#painelLeitura [data-lvedit]').click(); await w(300);
+    ok(/Livro: Tratado das Runas, 2ª ed\./.test(await P.locator('.itjanela').innerText()), '(lote 223) "Editar" no cartão abre o livro');
+    await P.locator('[data-lvm] [data-lvmnome]').first().fill('Runas do tempo'); await P.locator('[data-lvok]').click(); await w(400);
+    ok((await S0(() => JSON.parse(localStorage.getItem('tc:leituraBib') || '[]')))[0].metas[0].nome === 'Runas do tempo' && /Runas do tempo/.test(await P.locator('#painelLeitura').innerText()), 'e o prêmio muda no livro (o mestre vê no cartão)');
     await P.locator('[data-lvtira]').click(); await P.locator('[data-lvtira]').click(); await w(400);
     ok((await leitura()).length === 0 && await S0(() => !(S.personagens[0].habilidades || []).length), '"Tirar" (duas vezes): o livro sai, e o que ele deu sai junto');
   });
