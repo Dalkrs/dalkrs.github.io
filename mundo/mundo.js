@@ -1904,6 +1904,7 @@
   /* (lote 7, parte 6) Outro lugar do site (a busca rápida) pediu um mapa, uma coisa dele ({ mapa, obj }) ou uma facção
      ({ mapa, fac }): abre o mapa e mostra. */
   function irAlvo(a) {
+    if (a && a.lembretes) { passoAPasso(a.lembretes); return; }                  // (lote 217) os lembretes do mestre
     if (!a || typeof a.mapa !== 'string' || !App.pronto) return;
     if ((!App.mapa || App.mapa.id !== a.mapa) && !trocarMapa(a.mapa)) return;
     const P = window.MundoPainel;
@@ -1914,6 +1915,68 @@
     else if (a.campo && typeof a.campo === 'object' && App.podeEditar() && window.MundoGuerraPainel && MundoGuerraPainel.doCampo) MundoGuerraPainel.doCampo(a.campo);
   }
 
+
+  /* ---------------- (lote 217) os passos "Tempo e luas" e "Clima e eventos" dos lembretes do mestre ----------------
+     No mapa aberto (o que quem mestra está vendo): a data de hoje, "Próximo dia" e "Passar N dias" (os grupos com rota
+     andam, as luas de horda sobem — o de sempre), e as luas desta noite; depois, o clima de agora (trocar à mão vale
+     para hoje) e os eventos de hoje, com mostrar/esconder dos jogadores. Tudo pelo App.mudar: um Desfazer por mudança. */
+  function passoAPasso(pedido) {
+    if (!window.TC || !TC.lembretesPassos) return;
+    const rodar = () => TC.lembretesPassos.rodar(pedido, { passo: (p, corpo, api) => (p === 'tempo' ? passoTempo(corpo, api) : p === 'clima' ? passoClima(corpo, api) : false) });
+    if (App.pronto) rodar(); else { const t = setInterval(() => { if (App.pronto) { clearInterval(t); rodar(); } }, 300); setTimeout(() => clearInterval(t), 20000); }
+  }
+  const pede = (corpo, api) => {
+    if (!App.mapa || !App.mapa.cal) { corpo.append(api.el('p', { class: 'lbp-vazio', text: 'Nenhum mapa do mundo aberto ainda: crie ou abra um no Mapa-múndi.' })); return false; }
+    if (!App.podeEditar()) { corpo.append(api.el('p', { class: 'lbp-vazio', text: 'O Mapa-múndi é de quem mestra.' })); return false; }
+    return true;
+  };
+  function passoTempo(corpo, api) {
+    if (!pede(corpo, api)) return true;
+    const el = api.el, m = App.mapa, N_ = N, P = window.MundoPainel, dia = m.cal.dia;
+    const luas = N_.luasDoDia ? N_.luasDoDia(m.cal, dia) : [];
+    const n = el('input', { type: 'number', min: '1', max: '365', value: '1', style: 'width:64px', 'aria-label': 'Quantos dias passar' });
+    const depois = () => setTimeout(() => api.repintar(), 80);
+    corpo.append(
+      el('p', { style: 'margin-top:0' }, 'Hoje no mundo (', el('b', { text: m.nome || 'o mapa' }), '): ', el('b', { text: N_.textoData(m.cal, dia) }), '.'),
+      el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+        el('button', { type: 'button', class: 'lbp-mini pri', text: 'Próximo dia', title: 'Os grupos com rota andam o que falta do dia', onclick: () => { P.passarTempoMundo('dia'); depois(); } }),
+        el('span', { class: 'lbp-dica', text: 'ou' }), el('span', { text: 'passar ' }), n, el('span', { text: ' dias' }),
+        el('button', { type: 'button', class: 'lbp-mini', text: 'Passar', title: 'Só o calendário anda (os grupos ficam onde estão)', onclick: () => { const k = Math.max(1, Math.min(365, Math.round(+n.value) || 1)); P.passarDias(k); depois(); } })),
+      el('p', { class: 'lbp-dica', text: '"Próximo dia" anda com os grupos que têm rota; "Passar N dias" só muda a data. Os dois têm o Desfazer de sempre.' }),
+      el('h3', { style: 'margin:14px 0 6px;font-size:15px', text: 'As luas desta noite' }),
+      luas.length ? el('div', {}, ...luas.map(l => el('div', { style: 'display:flex;gap:8px;align-items:center;margin:3px 0' },
+        el('i', { style: 'width:12px;height:12px;border-radius:50%;background:' + (l.cor || '#ccc') + ';display:inline-block' }),
+        el('b', { text: l.nome || 'Lua' }),
+        el('span', { text: (l.ceu ? 'no céu' : 'fora do céu') + (l.fase ? ' · ' + l.fase.nome + ' (' + l.fase.luz + '% iluminada)' : '') + (l.horda && l.ceu ? ' · traz horda!' : '') }))))
+        : el('p', { class: 'lbp-vazio', text: 'O mapa não tem luas.' }),
+      window.MundoLuas && MundoLuas.editar ? el('button', { type: 'button', class: 'lbp-mini', style: 'margin-top:6px', text: 'Editar as luas…', onclick: () => MundoLuas.editar() }) : null);
+    return true;
+  }
+  function passoClima(corpo, api) {
+    if (!pede(corpo, api)) return true;
+    const el = api.el, m = App.mapa, N_ = N, dia = m.cal.dia, ch = N_.climaDoDia(m, dia, null), C = N_.CLIMAS || {};
+    const sel = el('select', { 'aria-label': 'O clima de agora no mundo' }, ...Object.keys(C).map(k => { const o = el('option', { value: k, text: C[k].nome }); if (k === ch.k) o.selected = true; return o; }));
+    sel.onchange = () => {
+      const k = sel.value, tr = N_.trechoAgora ? N_.trechoAgora(m) : 0;
+      App.mudar('trocar o clima de agora', mm => { mm.clima = mm.clima && typeof mm.clima === 'object' ? mm.clima : {}; const v = tr > 0 ? { d: mm.cal.dia, t: tr, k } : { d: mm.cal.dia, k }; if (JSON.stringify(mm.clima.mao) === JSON.stringify(v)) return false; mm.clima.mao = v; });
+      setTimeout(() => api.repintar(), 80);
+    };
+    const evs = N_.eventosDoDia ? N_.eventosDoDia(m, dia) : [];
+    const mexerEv = (id, oculto) => { App.mudar(oculto ? 'esconder o evento' : 'mostrar o evento', mm => { const o = mm.objs.find(x => x.id === id); if (!o || !!o.oculto === oculto) return false; if (oculto) o.oculto = true; else delete o.oculto; }); setTimeout(() => api.repintar(), 80); };
+    corpo.append(
+      el('p', { style: 'margin-top:0' }, 'O clima de agora no mundo: ', el('b', { text: (C[ch.k] || {}).nome || ch.k }), ch.mao ? ' (escolhido à mão)' : ' (sorteado)', '.'),
+      el('label', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { text: 'Manter ou trocar:' }), sel),
+      el('p', { class: 'lbp-dica', text: 'Trocar vale para agora (o resto do dia segue a partir daí). O clima de cada região se troca no mapa.' }),
+      el('h3', { style: 'margin:14px 0 6px;font-size:15px', text: 'Os eventos de hoje' }),
+      evs.length ? el('div', {}, ...evs.map(o => el('div', { style: 'display:flex;gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap' },
+        el('b', { text: N_.nomeEvento(o) }), el('span', { class: 'lbp-dica', text: (o.oculto ? 'escondido dos jogadores' : 'os jogadores veem') + (o.fim != null && o.fim !== '' ? ' · até ' + N_.textoData(m.cal, o.fim) : '') }),
+        el('span', { style: 'flex:1' }),
+        el('button', { type: 'button', class: 'lbp-mini', text: 'Ver no mapa', onclick: () => { if (window.MundoPainel && MundoPainel.mostrar) MundoPainel.mostrar(o.id); } }),
+        el('button', { type: 'button', class: 'lbp-mini' + (o.oculto ? ' pri' : ''), text: o.oculto ? 'Mostrar aos jogadores' : 'Esconder', onclick: () => mexerEv(o.id, !o.oculto) }),
+        o.txt ? el('div', { class: 'lbp-dica', style: 'flex-basis:100%', text: o.txt }) : null)))
+        : el('p', { class: 'lbp-vazio', text: 'Nenhum evento acontecendo hoje.' }));
+    return true;
+  }
   /* ---------------- atalhos e saída ---------------- */
   const campoDeTexto = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
     (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color)$/i.test(el.type || '')));

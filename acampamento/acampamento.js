@@ -1887,10 +1887,40 @@
     pintar();
     // (lote 15) as Cenas pedem o Descanso curto do grupo: a janela abre já com quem está na cena marcado
     if (TCx && TCx.ponte && TCx.ponte.aoIr) TCx.ponte.aoIr(alvo => {
+      if (alvo && alvo.lembretes) { passoAPasso(alvo.lembretes); return; }          // (lote 217) os lembretes do mestre
       if (!alvo || alvo.descanso !== 'curto') return;
       if (!mestre()) { toast(encerrada ? 'Campanha encerrada: o acampamento é só para consulta.' : 'Quem faz o descanso é o mestre.'); return; }
       abrirDescanso('curto', { marcar: Array.isArray(alvo.marcar) ? alvo.marcar : [] });
     });
+  }
+
+  /* ---- (lote 217) o passo "Descanso longo" dos lembretes do mestre ----
+     Diz se o descanso longo de hoje (o dia do Mapa-múndi) já aconteceu e abre a janela de sempre do descanso (longo ou
+     curto), por cima. Quando ela (e a "noite entre eles", depois do longo) fecha, o passo se redesenha. */
+  function hojeDoMundo() {
+    try { return naMesa() && window.TC && TC.calendario ? TC.calendario.chaveDeHoje(D.todas(), { pegar: id => D.pegar(id), mestre: mestre() }) : null; } catch (e) { return null; }
+  }
+  function passoDescanso(corpo, api) {
+    const el = (t, a, ...f) => api.el(t, a, ...f);
+    if (!mestre()) { corpo.append(el('p', { class: 'lbp-vazio', text: 'O descanso é de quem mestra.' })); return true; }
+    const hoje = hojeDoMundo(), lg = camp && camp.longo, jaHoje = !!(hoje && lg && lg.dia === hoje);
+    const aqui = presentes().filter(p => !p.semFicha);
+    const esperar = () => {
+      const t = setInterval(() => { if (dlg.open) return; clearInterval(t); setTimeout(() => { if (dlg.open) esperar(); else api.repintar(); }, 500); }, 300);
+    };
+    const abrirTipo = tipo => { abrirDescanso(tipo); if (dlg.open) esperar(); };
+    corpo.append(
+      el('p', { style: 'margin-top:0', text: jaHoje ? 'O grupo já teve o descanso longo hoje (no dia do Mapa-múndi). ✓' : hoje ? 'Ainda não houve descanso longo hoje no mundo.' : 'O descanso longo do dia (o Mapa-múndi da mesa não tem a data de hoje).' }),
+      el('p', { class: 'lbp-dica', text: aqui.length ? 'Em volta da fogueira (' + (camp.nome || 'a base') + '): ' + aqui.map(p => p.nome).join(', ') + '.' : 'Não há ninguém com ficha em volta da fogueira: chame os personagens pela aba Grupo.' }),
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
+        el('button', { type: 'button', class: 'lbp-mini pri', text: jaHoje ? 'Dar outro descanso longo' : 'Abrir o descanso longo', onclick: () => abrirTipo('longo') }),
+        el('button', { type: 'button', class: 'lbp-mini', text: 'Descanso curto', onclick: () => abrirTipo('curto') })),
+      el('p', { class: 'lbp-dica', text: 'A janela do descanso é a de sempre: quem descansa, as rações e o que muda em cada barra. Se o grupo não descansou, "Deixar para depois".' }));
+    return true;
+  }
+  function passoAPasso(pedido) {
+    if (!window.TC || !TC.lembretesPassos) return;
+    TC.lembretesPassos.rodar(pedido, { passo: (p, corpo, api) => (p === 'descanso' ? passoDescanso(corpo, api) : false) });
   }
   if (DEBUG) window.__acamp = { N, get camp() { return camp; }, trocarBase, listaBases, criarBase, get baseId() { return baseId; }, get DOC() { return DOC; }, abrirNovaBase, mudarNivel, mudarExp, get pilha() { return pilha; }, mudar, desfazer, presentes, pessoa, abrirDescanso, descansar, get modo() { return modo; }, get papel() { return papel; }, get pronto() { return pronto; },
     verArea, get areaVista() { return areaVista; }, selecionar, edita, ajudante, get sel() { return sel; } };

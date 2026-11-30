@@ -1,5 +1,6 @@
 // Lote 131, numa mesa de verdade (o mestre): os lembretes do dia.
-//   · abrem sozinhos na primeira vez do dia que o mestre entra na mesa (e não de novo no mesmo dia);
+//   · abrem sozinhos na primeira vez do dia que o mestre entra na mesa (e não de novo no mesmo dia) — (lote 217) já no
+//     passo a passo, na janelinha do 1º passo (nas Fichas); "Parar" volta à lista;
 //   · marcar um item guarda em escudo:lembretes; o número de aptidões prontas para subir aparece no item;
 //   · "Editar a lista": renomear, tirar e criar itens; o menu da mesa reabre a lista.
 const { start, checker } = require('./lib');
@@ -25,11 +26,14 @@ const j = JSON.stringify;
   let apagada = false;
   try {
     await passo('abre sozinha', async () => {
-      ok(await ate(() => vis('#f-lembretes'), 15000), 'a checklist do dia abre sozinha para o mestre');
-      ok(await M.locator('#f-lembretes .lembr li').count() === 10, 'com os 10 itens de costume');
+      let F = null;
+      ok(await ate(async () => { F = M.frame({ url: /\/fichas\// }); return !!F && await F.locator('dialog.lbp[open]').count() === 1; }, 30000), '(lote 217) o passo a passo abre sozinho para o dono da mesa, nas Fichas');
+      await F.locator('dialog.lbp .lbp-f button', { hasText: 'Parar' }).click();
+      ok(await ate(() => vis('#f-lembretes'), 15000), '"Parar": a checklist do dia');
+      ok(await M.locator('#f-lembretes .lembr li').count() === 15, 'com os 15 itens de costume (lote 217)');
       await M.locator('#lb-fichas').check(); await w(400);
       ok(await ate(async () => { const d = await doc(); return d && d.feitos && j(d.feitos.ids) === j(['fichas']); }, 6000), 'marcar guarda em escudo:lembretes');
-      ok(/1 de 10/.test(await M.locator('#f-lembretes .lembr-sub').textContent()), 'o resumo conta o que foi feito');
+      ok(/1 de 15/.test(await M.locator('#f-lembretes .lembr-sub').first().textContent()), 'o resumo conta o que foi feito');
       await M.locator('#f-lembretes button[type=submit]').click(); await w(300);
     });
     await passo('o número das aptidões', async () => {
@@ -46,13 +50,13 @@ const j = JSON.stringify;
       await M.locator('#f-lembretes button', { hasText: 'Editar a lista' }).click(); await w(300);
       const li = M.locator('#f-lembretes-ed li');
       await li.nth(0).locator('input').fill('Conferir Vida e XP');
-      await li.nth(9).locator('button').click();
+      await li.nth(14).locator('button').click();
       await M.locator('#f-lembretes-ed button', { hasText: '+ Item' }).click();
       await M.locator('#f-lembretes-ed li').last().locator('input').fill('Separar a trilha sonora');
       await M.locator('#f-lembretes-ed li').last().locator('select').selectOption('cenas');
       await M.locator('#f-lembretes-ed button[type=submit]').click(); await w(500);
       const d = await doc();
-      ok(d && d.itens && d.itens.length === 10 && d.itens[0].t === 'Conferir Vida e XP' && !d.itens.some(i => i.id === 'jornal') && d.itens[9].t === 'Separar a trilha sonora' && d.itens[9].ir === 'cenas', 'a lista nova foi guardada');
+      ok(d && d.itens && d.itens.length === 15 && d.itens[0].t === 'Conferir Vida e XP' && d.itens[0].p === 'fichas' && !d.itens.some(i => i.id === 'jornal') && d.itens[14].t === 'Separar a trilha sonora' && d.itens[14].ir === 'cenas', 'a lista nova foi guardada');
       ok(await vis('#f-lembretes') && /Separar a trilha sonora/.test(await M.locator('#f-lembretes').innerText()), 'e volta para a checklist');
       await M.locator('#f-lembretes button', { hasText: 'Abrir Cenas' }).last().click(); await w(800);
       ok(await M.evaluate(() => (document.querySelector('.tab[aria-selected="true"]') || {}).id) === 'tab-cenas', 'o atalho abre a aba');

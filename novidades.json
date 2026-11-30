@@ -2,6 +2,14 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.11.30-01",
+      "data": "2026-11-30",
+      "titulo": "Lembretes do mestre (interno)",
+      "itens": [
+        { "tipo": "novo", "interno": true, "texto": "Lembretes do mestre em passo a passo: cada lembrete abre a janelinha de preencher no sistema dele (Fichas, Missões, Bases, Mapa-múndi), com passos novos (leitura, pontos extraordinários, lapros, ferimentos, o que entrou sozinho, clima e eventos)." }
+      ]
+    },
+    {
       "versao": "2026.11.29-02",
       "data": "2026-11-29",
       "titulo": "Passivas e habilidades no lugar das skills únicas",

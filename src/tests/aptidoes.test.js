@@ -32,12 +32,16 @@ r = A.mudar(r.lista, { t: 'tirar', id: 'ap_s' });
 ok(r.lista.length === 1, 'tirar');
 
 /* ---------------- os lembretes ---------------- */
-ok(L.itensDe(null).length === 10 && L.itensDe(null).some(i => i.k === 'aptidoes') && L.itensDe(null).some(i => i.k === 'descanso'), 'a lista de costume (10 itens, dois com número)');
+ok(L.itensDe(null).length === 15 && L.itensDe(null).some(i => i.k === 'aptidoes') && L.itensDe(null).some(i => i.k === 'descanso'), 'a lista de costume (15 itens no lote 217, dois com número)');
+// (lote 217) o passo a passo: 12 passos com janelinha, em pedaços da mesma aba; a lista de antes ganha os novos
+ok(L.fila(null, 'x').length === 12 && j(L.pedacos(L.fila(null, 'x')).map(p => [p.aba, p.itens.length])) === j([['fichas', 8], ['missoes', 1], ['acampamento', 1], ['mundo', 2]]), '(lote 217) a fila: 8 passos nas Fichas, 1 nas Missões, 1 nas Bases, 2 no Mapa-múndi');
+{ const velha = { itens: [{ id: 'fichas', t: 'Vida', ir: 'fichas' }, { id: 'luas', t: 'Luas', ir: 'mundo' }, { id: 'som', t: 'Som', ir: 'cenas' }] }, it = L.itensDe(velha);
+  ok(it[0].p === 'fichas' && !it.some(i => i.id === 'luas') && it[1].id === 'som' && it.length === 13 && L.fila(L.marcar(velha, 'd', 'fichas', true), 'd', true).length === 11, '(lote 217) a lista de antes: o item ganha o passo, as luas vão para o tempo, os passos novos entram no fim; os feitos saem da fila'); }
 let d = L.marcar(null, '2026-11-10', 'fichas', true);
 ok(j(L.feitosDe(d, '2026-11-10')) === j(['fichas']) && L.feitosDe(d, '2026-11-11').length === 0, 'as marcas valem para o dia');
 d = L.comItens(d, [{ id: 'a1', t: '  Ligar o som  ', ir: 'cenas' }, { id: 'a2', t: '', ir: 'fichas' }, { id: 'a3', t: 'X', ir: 'site-mau' }]);
 ok(j(L.itensDe(d)) === j([{ id: 'a1', t: 'Ligar o som', ir: 'cenas' }, { id: 'a3', t: 'X', ir: '' }]) && L.feitosDe(d, '2026-11-10').length === 0, 'a lista do mestre: sem vazios, atalho só para abas que existem; a marca de item que saiu some');
-ok(L.itensDe(L.comItens(d, null)).length === 10, 'voltar à lista de costume');
+ok(L.itensDe(L.comItens(d, null)).length === 15, 'voltar à lista de costume');
 const sg = { apt: { pc1: [{ id: 'a', n: 'A', xp: 10, max: 10 }, { id: 'b', n: 'B', xp: 1 }], pc2: [{ id: 'c', n: 'C', xp: 20, max: 5 }], morto: [{ id: 'd', n: 'D', xp: 99 }] } };
 ok(L.contaAptidoes(sg, A, new Set(['pc1', 'pc2'])) === 2, 'conta as aptidões prontas (só de quem existe)');
 ok(L.pendente({ k: 'aptidoes' }, { aptidoes: 2 }) === '2 aptidões prontas para subir' && L.pendente({ k: 'descanso' }, { descanso: false }) === '', 'o texto do pendente');

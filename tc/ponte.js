@@ -13,6 +13,7 @@
      TC.dados.col(nome)          — personagens e documentos da mesa aberta (só dentro da casca, com mesa)
      TC.ponte.ir(aba, alvo)      — abre outro sistema do site (ex.: ir('cenas', { cena: id })); só dentro da casca
      TC.ponte.aoIr(fn)           — este sistema foi aberto por outro, com um alvo: fn(alvo)
+     TC.ponte.lembretes(o)       — (lote 217) o pedaço do passo a passo dos lembretes acabou: { feitos, pulados, parar }
                                    (Ctrl+K / ⌘K aqui dentro abre a busca rápida da casca, que leva a um alvo assim)
      TC.ponte.aoFechar(fn)       — a página vai fechar (ou a mesa, trocar): fn() entrega agora o que o sistema ainda segurava
      TC.ponte.registro.ler()     — promessa: todas as rolagens da mesa (só o mestre; é o que o auditor dos dados lê)
@@ -153,6 +154,9 @@
       return p;
     },
     aoMostrar(fn) { ouvintesMostrar.push(fn); },
+    /* (lote 217) o passo a passo dos lembretes: o sistema conta à casca como foi o pedaço que ela pediu
+       ({ feitos: [ids], pulados: [ids], parar: true se o mestre parou ali }) */
+    lembretes(o) { enviar(Object.assign({}, o || {}, { t: 'lembretes' })); },
     aoIr(fn) { ouvintesIr.push(fn); if (alvoGuardado) { const a = alvoGuardado; alvoGuardado = null; try { fn(a); } catch (e) { console.error(e); } } },
     aoMudar(fn) { ouvintes.push(fn); try { fn(ponte.estado); } catch (e) { console.error(e); } },
     aoFechar(fn) { ouvintesFechar.push(fn); },

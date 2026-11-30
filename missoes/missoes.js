@@ -713,6 +713,7 @@
       TCx.ponte.aoMudar(e => { const c0 = camp(); st = e; if (naMesa) mestre = TCx.ponte.mestra ? TCx.ponte.mestra('fichas') : st.papel === 'mestre'; if (camp() !== c0) { ultimoQuadro = null; migrarSeFalta(); } if (pronto && !dlg.open) pintar(); });
       if (TCx.ponte.aoIr) TCx.ponte.aoIr(alvo => {
         if (!alvo) return;
+        if (alvo.lembretes) { passoAPasso(alvo.lembretes); return; }          // (lote 217) os lembretes do mestre
         if (alvo.pc && !mestre && meus().some(p => p.id === alvo.pc)) { pcSel = alvo.pc; aba = 'minhas'; }
         else if (alvo.pc && mestre) aba = 'andamento';
         if (pronto) pintar();
@@ -725,6 +726,104 @@
     ultimoQuadro = quadro();
     if (!mestre && meus().length) aba = M.doPersonagem(quadro(), docPc(meus()[0].id), meus()[0].id).some(m => m.e === 'ativa') ? 'minhas' : 'quadro';
     pintar();
+  }
+
+  /* ---------------- (lote 217) o passo "Missões" dos lembretes do mestre ----------------
+     As missões em andamento (do quadro e as da história), uma por bloco: os objetivos (marcar), a recompensa (o texto)
+     e "Cumprida" ou "Falhou". Cumprida: a reputação da missão vai para a ficha (como sempre) e abre a entrega da
+     recompensa — lapros e XP para cada um que fez a missão, que vão direto para a ficha. Tudo com Desfazer. */
+  function emAndamento() {
+    const out = [], Q = quadro();
+    for (const id of Object.keys(Q.ms)) {
+      const m = Q.ms[id];
+      if (m.quem === 'todos') { for (const pc of Object.keys(m.pegas || {})) if (m.pegas[pc].e === 'ativa') out.push({ id, m, onde: 'quadro', pc, quem: [pc] }); }
+      else if (m.e === 'ativa') out.push({ id, m, onde: 'quadro', pc: null, quem: m.quem === 'grupo' ? personagens().map(p => p.id) : Object.keys(m.pegas || {}) });
+    }
+    for (const p of personagens()) { const P = docPc(p.id); for (const id of Object.keys(P.ms)) if (P.ms[id].e === 'ativa') out.push({ id, m: P.ms[id], onde: 'pc', pc: p.id, quem: [p.id] }); }
+    return out;
+  }
+  const docDaMissao = a => (a.onde === 'pc' ? docPc(a.pc) : quadro());
+  const salvarDaMissao = (a, Dn) => { if (a.onde === 'pc') salvarPc(a.pc, Dn); else salvarQuadro(Dn); };
+  let entregar = null;                  // a missão recém-cumprida, com a entrega da recompensa aberta: { a, quem }
+  function darNaFicha(quem, lapros, xp, titulo) {
+    if (!naMesa || !PC) return null;
+    const R = window.TC && TC.rules, antes = [];
+    for (const id of quem) {
+      const l = PC.pegar(id); if (!l || l.apagado) continue;
+      const est = copia(l.estado || {}), d = { lp: lapros[id] || 0, xp: xp[id] || 0 };
+      if (!d.lp && !d.xp) continue;
+      if (d.lp) est.lapros = Math.max(0, Math.round((+est.lapros || 0) + d.lp));
+      if (d.xp) {
+        const nv = l.ficha && l.ficha.level, a = R && R.xpDe ? R.xpDe(est, nv).v : (+((est.xp || {}).v) || 0);
+        const x = est.xp && typeof est.xp === 'object' ? est.xp : (est.xp = {}), novo = Math.max(R && R.xpDe ? R.xpDe(est, nv).min : 0, a + d.xp);
+        x.v = novo;
+        const h = Array.isArray(est.xpHist) ? est.xpHist : []; h.push({ t: Date.now(), d: Math.round((novo - a) * 10) / 10, a, v: novo }); est.xpHist = h.slice(-100);
+      }
+      antes.push({ id, estado: copia(l.estado || {}), nome: l.nome || 'Sem nome', d });
+      PC.gravar(id, { estado: est });
+    }
+    if (!antes.length) return null;
+    toast('Recompensa de “' + titulo + '”: ' + antes.map(x => x.nome + (x.d.lp ? ' +' + x.d.lp + ' lapros' : '') + (x.d.xp ? ' +' + x.d.xp + ' XP' : '')).join(', ') + '.', 'Desfazer', () => { for (const a of antes) PC.gravar(a.id, { estado: a.estado }); }, 9000);
+    return true;
+  }
+  function passoMissoes(corpo, api) {
+    if (!mestre) { corpo.append(h('p', { class: 'lbp-vazio', text: 'As missões são de quem mestra.' })); return true; }
+    const lista = emAndamento();
+    const bloco = a => {
+      const m = a.m, and = M.andamento(m, a.pc), quem = a.quem.map(nomePc);
+      const objs = and.objs.map(o => h('label', { style: 'display:flex;gap:6px;align-items:center;margin:2px 0' },
+        h('input', { type: 'checkbox', checked: o.ok || null, onchange: ev => {
+          const antes = copia(docDaMissao(a)), Dn = M.marcarObjetivo(docDaMissao(a), a.id, o.id, ev.target.checked, a.pc); if (!Dn) return;
+          salvarDaMissao(a, Dn); api.repintar();
+          toast('Objetivo ' + (ev.target.checked ? 'feito' : 'desmarcado') + ': ' + (o.t || ''), 'Desfazer', () => { salvarDaMissao(a, antes); api.repintar(); });
+        } }), h('span', { text: (o.t || 'Objetivo') + (o.op ? ' (opcional)' : '') })));
+      const mudar = e => {
+        const antes = copia(docDaMissao(a)), Dn = M.mudarEstado(docDaMissao(a), a.id, e, a.pc); if (!Dn) return;
+        const mm = Dn.ms[a.id], ja = mm && (mm.quem === 'todos' ? mm.pegas[a.pc] && mm.pegas[a.pc].repDada : mm.repDada);
+        if (e === 'feita' && mm && mm.rep && mm.rep.length && !ja && darReputacao(mm, a.quem)) { if (mm.quem === 'todos') mm.pegas[a.pc].repDada = true; else mm.repDada = true; }
+        salvarDaMissao(a, Dn);
+        if (e === 'feita' && naMesa && a.quem.length) entregar = { a, quem: a.quem.slice(), t: m.t || 'Missão', r: m.r || '' };
+        api.repintar();
+        toast('“' + (m.t || 'Missão') + '”: ' + M.estadoDe(e).n + '.', 'Desfazer', () => { salvarDaMissao(a, antes); if (entregar && entregar.a.id === a.id) entregar = null; api.repintar(); }, 9000);
+      };
+      return h('div', { class: 'lbp-bloco' },
+        h('h3', { text: m.t || 'Missão sem título' }),
+        h('div', { class: 'lbp-dica', text: (a.onde === 'pc' ? 'Da história' : M.QUEM.find(x => x.k === m.quem) ? M.QUEM.find(x => x.k === m.quem).curto : '') + (quem.length ? ' · ' + quem.join(', ') : '') + (and.total ? ' · ' + and.feitos + ' de ' + and.total + ' objetivos' : '') }),
+        objs.length ? h('div', { style: 'margin:6px 0' }, objs) : null,
+        m.r ? h('div', { style: 'margin:4px 0' }, h('b', { text: 'Recompensa: ' }), m.r) : null,
+        m.rep && m.rep.length ? h('div', { class: 'lbp-dica', text: 'Reputação ao cumprir: ' + m.rep.map(repTxt).join(', ') }) : null,
+        h('div', { style: 'display:flex;gap:6px;margin-top:6px' },
+          h('button', { type: 'button', class: 'lbp-mini pri', text: 'Cumprida', onclick: () => mudar('feita') }),
+          h('button', { type: 'button', class: 'lbp-mini', text: 'Falhou', onclick: () => mudar('falhou') })));
+    };
+    // a entrega da recompensa da que acabou de ser cumprida
+    if (entregar) {
+      const en = entregar, linhas = en.quem.map(id => h('tr', {}, h('td', {}, h('b', { text: nomePc(id) })),
+        h('td', {}, h('input', { type: 'number', step: 1, 'data-lp': id, placeholder: '0', style: 'width:84px', 'aria-label': 'Lapros para ' + nomePc(id) })),
+        h('td', {}, h('input', { type: 'number', step: 1, 'data-xp': id, placeholder: '0', style: 'width:72px', 'aria-label': 'XP para ' + nomePc(id) }))));
+      const caixa = h('div', { class: 'lbp-bloco', style: 'border-color:var(--teal,#4fb3a1)' },
+        h('h3', { text: 'Entregar a recompensa: ' + en.t }),
+        en.r ? h('p', { style: 'margin:0 0 6px' }, h('b', { text: 'Recompensa: ' }), en.r) : null,
+        h('p', { class: 'lbp-dica', style: 'margin:0 0 6px', text: 'Lapros e XP vão direto para a ficha de cada um. Itens: pela aba Bolsas e itens da ficha.' }),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', { text: 'Quem' }), h('th', { text: 'Lapros' }), h('th', { text: 'XP' }))), h('tbody', {}, linhas)),
+        h('div', { style: 'display:flex;gap:6px;margin-top:6px' },
+          h('button', { type: 'button', class: 'lbp-mini pri', text: 'Entregar', onclick: () => {
+            const lp = {}, xp = {};
+            caixa.querySelectorAll('[data-lp]').forEach(i => { lp[i.dataset.lp] = Math.round(+i.value || 0); });
+            caixa.querySelectorAll('[data-xp]').forEach(i => { xp[i.dataset.xp] = Math.round(+i.value || 0); });
+            darNaFicha(en.quem, lp, xp, en.t); entregar = null; api.repintar();
+          } }),
+          h('button', { type: 'button', class: 'lbp-mini', text: 'Sem recompensa na ficha', onclick: () => { entregar = null; api.repintar(); } })));
+      corpo.append(caixa);
+    }
+    if (!lista.length) { corpo.append(h('p', { class: 'lbp-vazio', text: 'Nenhuma missão em andamento.' })); return true; }
+    corpo.append(h('p', { class: 'lbp-dica', style: 'margin-top:0', text: 'Marque os objetivos feitos e diga se a missão foi cumprida ou falhou.' }), ...lista.map(bloco));
+    return true;
+  }
+  function passoAPasso(pedido) {
+    if (!window.TC || !TC.lembretesPassos) return;
+    entregar = null;
+    TC.lembretesPassos.rodar(pedido, { passo: (p, corpo, api) => (p === 'missoes' ? passoMissoes(corpo, api) : false) });
   }
   if (DEBUG) window.__mis = { M, quadro, rasc, docPc, personagens, meus, pegarMissao, abrir, abrirDeFora, editar, get mestre() { return mestre; }, set mestre(v) { mestre = v; }, get aba() { return aba; }, pintar };
   partida().catch(e => {

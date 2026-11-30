@@ -553,6 +553,7 @@ dialog:has(.dl.bn){width:min(520px,calc(100% - 24px))}
 .lembr-ed li { grid-template-columns: 1fr auto auto; }
 .lembr-ed input[type=text] { width: 100%; }
 .lembr-sub { color: var(--fg-3); font-size: 13px; margin: 0; }
+.lembr-comecar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 6px; }
 .dl .err { color: var(--danger); font-weight: 600; min-height: 0; }
 .dl .err:empty { display: none; }
 .dl .nt { font-size: 12.5px; color: var(--fg-3); }
@@ -782,13 +783,13 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/tags.js?v=4"></script>
 <script src="tc/conquistas.js?v=3"></script>
 <script src="tc/aptidoes.js?v=2"></script>
-<script src="tc/lembretes.js?v=1"></script>
+<script src="tc/lembretes.js?v=2"></script>
 <script src="tc/bonus.js?v=2"></script>
 <script>
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.11.29-02';
+  const VERSAO = '2026.11.30-01';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1235,6 +1236,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (m.t === 'ola') { responder(estadoPonte(abaDaMoldura(fonte))); entregarAlvo(fonte, responder); }
     else if (m.t === 'ir') { if (typeof m.aba === 'string' && pode(abaPossivel(m.aba))) irPara(abaPossivel(m.aba), m.alvo); }
     else if (m.t === 'busca') abrirBusca();                // (lote 7, parte 6) Ctrl+K de dentro de um sistema
+    else if (m.t === 'lembretes') aoLembretesDoSistema(m, abaDaMoldura(fonte));     // (lote 217) o passo a passo
     else if (m.t === 'rolagem' && mesas.atual) aoVivo.deSistema(m.origem, m.dados).catch(e => toast((m.origem === 'arvore' ? 'O aviso para o jogador não foi: ' : 'A rolagem não chegou à mesa: ') + e.message));
     else if (m.t === 'dados.abrir') {
       try { const c = TC.dados.col(m.col); c.pronta.then(() => responder({ t: 'dados.tudo', col: m.col, n: m.n, linhas: c.todas({ arquivo: true }) }), e => responder({ t: 'dados.erro', n: m.n, erro: e.message })); }
@@ -3371,8 +3373,52 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!podeLembretes() || dlg.open || ler('tinycats:testes-sem-lembretes') === '1') return;
     const k = 'tinycats:lembretes-visto:' + a.id, dia = TC.lembretes.hoje();
     if (!TC.lembretes.deveAbrir(ler(k), dia)) return;
+    // (lote 217) abre sozinho só para o dono da mesa (o mestre auxiliar usa pelo menu): direto no passo a passo
+    if (a.papel !== 'mestre') return;
     gravar(k, dia);
+    const dl = docLembretes();
+    if (TC.lembretes.fila(dl ? dl.dados : null, dia, true).length) comecarPassoAPasso(); else janelaLembretes();
+  }
+  /* (lote 217) O passo a passo dos lembretes. A fila (os itens com janelinha, na ordem da lista, sem os feitos hoje)
+     vai em pedaços da mesma aba: a casca abre a aba com o alvo { lembretes: { passos, de, total } }, o sistema mostra a
+     janela de cada passo e, no fim do pedaço, conta como foi (TC.ponte.lembretes: feitos, pulados, parar). Os feitos
+     ganham a marca do dia. No fim, a lista volta com as marcas. */
+  let pap = null;
+  function comecarPassoAPasso(soId) {
+    if (!podeLembretes()) return;
+    const L = TC.lembretes, dia = L.hoje(), dl = docLembretes();
+    let f = L.fila(dl ? dl.dados : null, dia, !soId);
+    if (soId) f = f.filter(x => x.id === soId);
+    if (!f.length) { toast('Os passos de hoje já estão todos feitos.'); janelaLembretes(); return; }
+    pap = { dia, pedacos: L.pedacos(f), i: 0, feitos: [], pulados: [], total: f.length, so: !!soId };
+    if (dlg.open) fecharJanela();
+    proximoPedaco();
+  }
+  function proximoPedaco() {
+    if (!pap) return;
+    const pd = pap.pedacos[pap.i];
+    if (!pd) { fimPassoAPasso(false); return; }
+    if (!pode(pd.aba)) { pap.pulados.push(...pd.itens.map(x => x.id)); pap.i++; proximoPedaco(); return; }
+    const de = pap.pedacos.slice(0, pap.i).reduce((n, x) => n + x.itens.length, 0);
+    pap.aba = pd.aba;
+    irPara(pd.aba, { lembretes: { passos: pd.itens.map(x => ({ id: x.id, p: x.p, t: x.t, n: x.n })), de, total: pap.total, so: pap.so } });
+  }
+  function aoLembretesDoSistema(m, aba) {
+    if (!pap || (aba && pap.aba && aba !== pap.aba)) return;
+    const pd = pap.pedacos[pap.i], ids = new Set(pd ? pd.itens.map(x => x.id) : []);
+    const feitos = (Array.isArray(m.feitos) ? m.feitos : []).filter(x => ids.has(x)), pulados = (Array.isArray(m.pulados) ? m.pulados : []).filter(x => ids.has(x));
+    pap.feitos.push(...feitos); pap.pulados.push(...pulados);
+    if (feitos.length) { const dl = docLembretes(); gravarLembretes(TC.lembretes.marcarVarios(dl ? dl.dados : null, pap.dia, feitos)); }
+    if (m.parar) { fimPassoAPasso(true); return; }
+    pap.i++;
+    proximoPedaco();
+  }
+  function fimPassoAPasso(parou) {
+    const p = pap; pap = null;
+    if (!p) return;
+    if (p.so) { toast(p.feitos.length ? 'Feito.' : 'Ficou para depois.'); return; }
     janelaLembretes();
+    toast((parou ? 'Passo a passo parado. ' : 'Fim do passo a passo. ') + (p.feitos.length === 1 ? '1 feito' : p.feitos.length + ' feitos') + (p.pulados.length ? ', ' + p.pulados.length + ' para depois' : '') + '.');
   }
   function janelaLembretes(editando) {
     if (!podeLembretes()) return;
@@ -3387,11 +3433,15 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       } });
       return h('li', { class: feitos.has(it.id) ? 'feito' : null }, cx,
         h('label', { class: 'lt', for: idc }, h('span', { text: it.t }), pend ? h('span', { class: 'lp', text: pend }) : null),
-        it.ir && at ? h('button', { type: 'button', class: 'btn sm', text: 'Abrir ' + at.nome, onclick: () => { fecharJanela(); abrir(it.ir); } }) : h('span'));
+        it.p ? h('button', { type: 'button', class: 'btn sm', text: 'Preencher', title: 'Abre a janelinha deste lembrete (' + at.nome + ')', onclick: () => comecarPassoAPasso(it.id) })
+          : it.ir && at ? h('button', { type: 'button', class: 'btn sm', text: 'Abrir ' + at.nome, onclick: () => { fecharJanela(); abrir(it.ir); } }) : h('span'));
     };
+    const nFila = L.fila(dados, dia, true).length;
     const resumo = h('p', { class: 'lembr-sub' });
     const pintarResumo = () => { const n = f.querySelectorAll('.lembr input:checked').length; resumo.textContent = n === itens.length && n ? 'Tudo em dia. Bom jogo!' : 'Feitos hoje: ' + n + ' de ' + itens.length + '. Amanhã a lista volta desmarcada.'; };
     const f = h('form', { class: 'dl', id: 'f-lembretes' }, h('h2', { text: 'Lembretes de hoje' }), resumo,
+      nFila ? h('div', { class: 'lembr-comecar' }, h('button', { type: 'button', class: 'btn pri', id: 'lb-comecar', text: 'Começar o passo a passo (' + (nFila === 1 ? '1 passo' : nFila + ' passos') + ')', onclick: () => comecarPassoAPasso() }),
+        h('span', { class: 'lembr-sub', text: 'Uma janelinha de cada vez, já com os campos. Dá para pular e parar.' })) : null,
       itens.length ? h('div', { class: 'lembr' }, h('ul', null, itens.map(linha))) : h('p', { text: 'A lista está vazia. Use "Editar a lista" para criar itens.' }),
       h('div', { class: 'pe' }, h('button', { type: 'button', class: 'btn', text: 'Editar a lista', onclick: () => janelaLembretes(true) }), h('button', { type: 'submit', class: 'btn pri', text: 'Fechar' })));
     f.addEventListener('submit', ev => { ev.preventDefault(); fecharJanela(); });
@@ -3402,7 +3452,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const L = TC.lembretes, lista = h('ul');
     const opcoes = ir => L.ATALHOS.map(a => h('option', { value: a.id, selected: a.id === ir || null, text: a.nome }));
     const linha = it => {
-      const li = h('li', { 'data-id': it.id, 'data-k': it.k || '' },
+      const li = h('li', { 'data-id': it.id, 'data-k': it.k || '', 'data-p': it.p || '' },
         h('input', { type: 'text', value: it.t, maxlength: String(L.LIM.texto), 'aria-label': 'O lembrete' }),
         h('select', { 'aria-label': 'Abre a aba' }, opcoes(it.ir)),
         h('button', { type: 'button', class: 'btn sm', title: 'Tirar este item', 'aria-label': 'Tirar: ' + it.t, onclick: () => li.remove() }, icone(X_SVG)));
@@ -3418,7 +3468,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       h('div', { class: 'pe' }, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => janelaLembretes() }), h('button', { type: 'submit', class: 'btn pri', text: 'Salvar' })));
     f.addEventListener('submit', ev => {
       ev.preventDefault();
-      const novos = [...lista.children].map(li => ({ id: li.dataset.id, t: li.querySelector('input').value, ir: li.querySelector('select').value, k: li.dataset.k || undefined }));
+      const novos = [...lista.children].map(li => ({ id: li.dataset.id, t: li.querySelector('input').value, ir: li.querySelector('select').value, k: li.dataset.k || undefined, p: li.dataset.p || undefined }));
       const igualPadrao = JSON.stringify(L.itensDe({ itens: novos })) === JSON.stringify(L.itensDe(null)), antes = docLembretes();
       gravarLembretes(L.comItens(antes ? antes.dados : null, igualPadrao ? null : novos));
       janelaLembretes();

@@ -2017,7 +2017,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <div class="wrap solo" id="tab-mesa" hidden><main id="mesa"></main></div>
 <div class="wrap solo" id="tab-eventos" hidden><main id="eventos"></main></div>
 
-<script src="../tc/ponte.js?v=24"></script>
+<script src="../tc/ponte.js?v=25"></script>
 <script src="../tc/rules.js?v=40"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
@@ -2031,6 +2031,8 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=1"></script>
 <script src="leitura.js?v=2"></script>
+<script src="../tc/lembretes-passos.js?v=1"></script>
+<script src="lembretes.js?v=1"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=2"></script>
 <script src="../tc/simbolos.js?v=2"></script>
@@ -6186,6 +6188,7 @@ document.getElementById('fileIn').onchange=e=>{if(e.target.files[0])importar(e.t
   // outro sistema do site pediu para abrir uma ficha ("Abrir a ficha", no Acampamento)
   // (lote 7, parte 6) a busca rápida do site também pede um item: { pc, item } nos equipamentos, { pc, bolsa } na bolsa
   try{ if(window.TC && TC.ponte && TC.ponte.aoIr) TC.ponte.aoIr(a=>{
+    if(a && a.lembretes && typeof FichasLembretes!=='undefined'){ FichasLembretes.abrir(a.lembretes); return; }     // (lote 217) o passo a passo dos lembretes
     if(FichasCriacao.pedido(a)) return;          // (lote 26) dar ficha, criar o personagem, o background
     if(!a || !a.pc) return;
     const pc=S.personagens.find(p=>p.id===a.pc);

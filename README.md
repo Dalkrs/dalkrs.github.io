@@ -4539,3 +4539,23 @@ continua igual à das Cenas (123).
   ("Dain usou Reflexo das Sombras."); o custo escrito no texto, quem joga desconta à mão.
 - **Leitura**: a meta "Skill" dá uma passiva/habilidade escrita à mão (o tipo vem do livro), com o id do prêmio.
 
+### Os lembretes do mestre em passo a passo (lote 217)
+
+- **A fila** (`tc/lembretes.js`): o item com `p` (o passo) tem janelinha (`PASSOS`: fichas, aptidoes, leitura,
+  extras, lapros, ferimentos, relacoes, conferencia — nas Fichas —; missoes; descanso — nas Bases —; tempo e clima —
+  no Mapa-múndi). `fila` dá os passos na ordem da lista (sem os feitos hoje) e `pedacos`, os trechos seguidos da mesma
+  aba. A lista guardada antes do lote (sem `pv: 2`) ganha os passos novos no fim; o "luas" virou parte do "tempo".
+- **A casca** (`index.html`, `comecarPassoAPasso`): abre sozinho na 1ª vez do dia só para o dono da mesa (o mestre
+  auxiliar usa o menu, "Lembretes do dia…", que tem "Começar o passo a passo" e um "Preencher" em cada item com
+  passo). Cada pedaço vai para a aba com o alvo `{ lembretes: { passos, de, total, so } }`; o sistema responde por
+  `TC.ponte.lembretes({ feitos, pulados, parar })` e os feitos viram a marca do dia (`marcarVarios`).
+- **A janelinha** (`tc/lembretes-passos.js`, em cada sistema): não é modal (os avisos com Desfazer e as janelas do
+  sistema ficam por cima); Parar, "Deixar para depois" e "Feito · próximo". Os passos: `fichas/lembretes.js` (Vida,
+  XP e "Subir"; os NPCs que andam com o grupo não ganham XP — a régua do guia de níveis pergunta se o nível está certo;
+  o quadro das aptidões; Ler; extraordinários com motivo; lapros; Curado e Acabou; reputação e relacionamentos; o que
+  entrou sozinho), `missoes/missoes.js` (objetivos, Cumprida/Falhou e a entrega de lapros e XP na ficha),
+  `acampamento/acampamento.js` (a janela de sempre do descanso) e `mundo/mundo.js` (Próximo dia, Passar N dias, as
+  luas da noite; o clima de agora à mão e os eventos de hoje, mostrar/esconder).
+- **Sem novidade pública**: a versão entra no `novidades.json` com o item `interno`.
+- **Testes**: `aptidoes.test.js` (a fila), `fichas-lote217.test.js`, `lote217.rede.test.js`, `lembretes.rede.test.js`.
+

@@ -4115,5 +4115,5 @@
     irPara, fmt, plural, dataTxt, janela, confirmar, icone, abrirAba, pintar, X_SVG, focar: k => { focarDepois = k; },
     campoCor, lerNum, fmtCampo, mesmoMapa, bandeiraFac,           // (lote 10) a economia e a bandeira (mundo/reino-painel.js)
     depoisDasPropostas };                                          // (lote 12) a semana espera o dia da campanha
-  window.MundoPainel = { iniciar, abrirAba, abaPorNumero, redesenhar: pintar, seguirLiga, novoTexto, mostrar, mostrarFaccao, kit };
+  window.MundoPainel = { iniciar, abrirAba, abaPorNumero, redesenhar: pintar, seguirLiga, novoTexto, mostrar, mostrarFaccao, kit, passarTempoMundo, passarDias };
 })();

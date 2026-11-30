@@ -7,8 +7,13 @@
    O mestre marca o que fez (as marcas valem para aquele dia) e pode mudar a lista: renomear, tirar, criar itens e
    voltar à lista de costume.
 
-   Onde fica: o documento escudo:lembretes (só quem mestra), { itens: [{ id, t, ir, k }], feitos: { dia, ids: [] } }.
+   Onde fica: o documento escudo:lembretes (só quem mestra), { itens: [{ id, t, ir, k, p }], feitos: { dia, ids: [] } }.
    Sem `itens`, vale a lista de costume (PADRAO).
+
+   (lote 217) O passo a passo: o item com `p` (o passo) tem uma janelinha de preencher, que o sistema dele abre
+   sozinho (PASSOS: em que aba, e o nome). "Começar" vai de passo em passo, na ordem da lista; os itens sem passo
+   (as cenas, o planejamento, o Jornal) continuam só com o atalho. A lista guardada antes do lote 217 ganha os passos
+   novos no fim (`pv`).
 
      navegador   <script src="tc/lembretes.js"></script> → window.TC.lembretes
      Node        const L = require('./tc/lembretes.js')
@@ -25,14 +30,34 @@
     { id: 'oficina', nome: 'Oficina' }, { id: 'rolador', nome: 'Rolador' }]);
   /* k: o que o item conta (o site sabe calcular): 'aptidoes' (as prontas para subir), 'descanso' (o descanso longo do
      dia do mundo ainda não aconteceu) */
+  /* (lote 217) os passos com janelinha: o id, a aba que abre a janela e o nome curto */
+  const PASSOS = Object.freeze([
+    { p: 'fichas', aba: 'fichas', n: 'Vida, XP e nível' },
+    { p: 'aptidoes', aba: 'fichas', n: 'Aptidões' },
+    { p: 'leitura', aba: 'fichas', n: 'Leitura' },
+    { p: 'extras', aba: 'fichas', n: 'Pontos extraordinários' },
+    { p: 'lapros', aba: 'fichas', n: 'Lapros e pagamentos' },
+    { p: 'ferimentos', aba: 'fichas', n: 'Ferimentos e bônus que acabam' },
+    { p: 'relacoes', aba: 'fichas', n: 'Reputação e relações' },
+    { p: 'conferencia', aba: 'fichas', n: 'O que entrou sozinho' },
+    { p: 'missoes', aba: 'missoes', n: 'Missões' },
+    { p: 'descanso', aba: 'acampamento', n: 'Descanso longo' },
+    { p: 'tempo', aba: 'mundo', n: 'Tempo e luas' },
+    { p: 'clima', aba: 'mundo', n: 'Clima e eventos' }].map(Object.freeze));
+  const passoDe = p => PASSOS.find(x => x.p === p) || null;
   const PADRAO = Object.freeze([
-    { id: 'fichas', t: 'Atualizar as fichas (Vida, XP, itens ganhos)', ir: 'fichas' },
-    { id: 'aptidoes', t: 'Dar XP nas aptidões que foram usadas', ir: 'fichas', k: 'aptidoes' },
-    { id: 'relacoes', t: 'Atualizar relacionamentos e reputação', ir: 'fichas' },
-    { id: 'descanso', t: 'Dar descanso longo, se o grupo descansou', ir: 'acampamento', k: 'descanso' },
-    { id: 'missoes', t: 'Conferir as missões (o que terminou, o que é novo)', ir: 'missoes' },
-    { id: 'tempo', t: 'Passar o tempo no Mapa-múndi (dias de viagem)', ir: 'mundo' },
-    { id: 'luas', t: 'Olhar as luas: a Lua do olho subiu?', ir: 'mundo' },
+    { id: 'fichas', t: 'Atualizar as fichas (Vida, XP e o nível dos NPCs)', ir: 'fichas', p: 'fichas' },
+    { id: 'aptidoes', t: 'Dar XP nas aptidões que foram usadas', ir: 'fichas', k: 'aptidoes', p: 'aptidoes' },
+    { id: 'leitura', t: 'Rolar a leitura de quem leu', ir: 'fichas', p: 'leitura' },
+    { id: 'extras', t: 'Dar os pontos extraordinários da sessão', ir: 'fichas', p: 'extras' },
+    { id: 'lapros', t: 'Lapros: ganhos e gastos', ir: 'fichas', p: 'lapros' },
+    { id: 'ferimentos', t: 'Ferimentos que saram e bônus que acabaram', ir: 'fichas', p: 'ferimentos' },
+    { id: 'relacoes', t: 'Atualizar relacionamentos e reputação', ir: 'fichas', p: 'relacoes' },
+    { id: 'conferencia', t: 'Conferir o que entrou sozinho nas fichas', ir: 'fichas', p: 'conferencia' },
+    { id: 'missoes', t: 'Conferir as missões (o que terminou, o que é novo)', ir: 'missoes', p: 'missoes' },
+    { id: 'descanso', t: 'Dar descanso longo, se o grupo descansou', ir: 'acampamento', k: 'descanso', p: 'descanso' },
+    { id: 'tempo', t: 'Passar o tempo no Mapa-múndi e olhar as luas', ir: 'mundo', p: 'tempo' },
+    { id: 'clima', t: 'O clima e os eventos do dia', ir: 'mundo', p: 'clima' },
     { id: 'cenas', t: 'Revisar as cenas da próxima sessão', ir: 'cenas' },
     { id: 'plano', t: 'Revisar o planejamento no Escudo do mestre', ir: 'escudo' },
     { id: 'jornal', t: 'Escrever o resumo da última sessão no Jornal', ir: 'jornal' },
@@ -53,13 +78,34 @@
     if (!t) return null;
     const o = { id: x.id, t, ir: ATALHOS.some(a => a.id === x.ir) ? x.ir : '' };
     if (KS.includes(x.k)) o.k = x.k;
+    // o passo: o dado, ou (na lista de antes do lote 217) o do item de costume com o mesmo id; a "luas" de antes
+    // virou parte do "tempo"
+    const p = passoDe(x.p) ? x.p : passoDe(x.id) && PADRAO.some(y => y.id === x.id && y.p) ? x.id : '';
+    if (p) { o.p = p; o.ir = passoDe(p).aba; }
     return o;
   }
+  const PV = 2;
   // os itens que valem (os do documento, ou os de costume)
   function itensDe(dados) {
     if (!ehObj(dados) || !Array.isArray(dados.itens)) return PADRAO.map(x => Object.assign({}, x));
     const out = [], vistos = new Set();
-    for (const x of dados.itens) { const i = umItem(x); if (i && !vistos.has(i.id) && out.length < LIM.itens) { vistos.add(i.id); out.push(i); } }
+    for (const x of dados.itens) {
+      if (dados.pv !== PV && ehObj(x) && x.id === 'luas' && !x.p) continue;        // (lote 217) as luas foram para o "tempo"
+      const i = umItem(x); if (i && !vistos.has(i.id) && out.length < LIM.itens) { vistos.add(i.id); out.push(i); }
+    }
+    // (lote 217) a lista guardada antes do passo a passo ganha os passos novos no fim
+    if (dados.pv !== PV) for (const x of PADRAO) if (x.p && !vistos.has(x.id) && !out.some(i => i.p === x.p) && out.length < LIM.itens) { vistos.add(x.id); out.push(Object.assign({}, x)); }
+    return out;
+  }
+  // a fila do passo a passo: os itens com passo, na ordem da lista (sem os já feitos hoje, se pedir)
+  function fila(dados, dia, semFeitos) {
+    const f = new Set(semFeitos ? feitosDe(dados, dia) : []);
+    return itensDe(dados).filter(i => i.p && !f.has(i.id)).map(i => ({ id: i.id, p: i.p, aba: passoDe(i.p).aba, t: i.t, n: passoDe(i.p).n }));
+  }
+  /* A fila em pedaços seguidos da mesma aba (a casca abre cada aba uma vez e o sistema dela faz os passos do pedaço). */
+  function pedacos(f) {
+    const out = [];
+    for (const x of f) { const u = out[out.length - 1]; if (u && u.aba === x.aba) u.itens.push(x); else out.push({ aba: x.aba, itens: [x] }); }
     return out;
   }
   // os ids marcados hoje (as marcas de outro dia não valem)
@@ -75,11 +121,13 @@
     d.feitos = { dia, ids: [...ids].filter(x => itensDe(d).some(i => i.id === x)) };
     return d;
   }
+  // várias marcas de uma vez (o fim de um pedaço do passo a passo)
+  function marcarVarios(dados, dia, ids) { let d = dados; for (const id of ids || []) d = marcar(d, dia, id, true); return d; }
   // a lista nova (do editor) → os dados novos; null volta à lista de costume
   function comItens(dados, itens) {
     const d = ehObj(dados) ? JSON.parse(JSON.stringify(dados)) : {};
-    if (itens == null) delete d.itens;
-    else d.itens = itensDe({ itens });
+    if (itens == null) { delete d.itens; delete d.pv; }
+    else { d.itens = itensDe({ itens, pv: PV }); d.pv = PV; }
     if (d.feitos && Array.isArray(d.feitos.ids)) d.feitos.ids = d.feitos.ids.filter(x => itensDe(d).some(i => i.id === x));
     return d;
   }
@@ -101,7 +149,7 @@
   // abre sozinha? só uma vez por dia (o dia de verdade) e por mesa, neste aparelho
   const deveAbrir = (vistoEm, dia) => vistoEm !== dia;
 
-  const API = { DOC, LIM, ATALHOS, PADRAO, hoje, itensDe, feitosDe, marcar, comItens, contaAptidoes, pendente, deveAbrir };
+  const API = { DOC, LIM, ATALHOS, PADRAO, PASSOS, passoDe, hoje, itensDe, feitosDe, marcar, marcarVarios, comItens, fila, pedacos, contaAptidoes, pendente, deveAbrir };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else { root.TC = root.TC || {}; root.TC.lembretes = API; }
 })(typeof window !== 'undefined' ? window : globalThis);
