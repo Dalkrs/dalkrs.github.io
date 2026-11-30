@@ -307,7 +307,8 @@ table.attr tr:last-child td{border-bottom:0}
 .mesa-oferta{margin:0 0 10px;padding:10px;border:1px dashed var(--brass-soft);border-radius:var(--r);background:var(--brass-fundo);font-size:13px}
 .mesa-oferta p{margin:0 0 8px}
 .mesa-falha{margin:14px;padding:12px 14px;border:1px solid var(--rubric-borda);border-radius:var(--r);background:var(--rubric-fundo)}
-.papel-jogador #actsMais,.papel-jogador #btnCfg,.papel-jogador #btnRegraEq,.papel-jogador #btnFlush,.papel-jogador #btnImport,.papel-jogador #btnGrupo,.papel-jogador nav.tabs button[data-tab="mesa"],.papel-jogador .grab{display:none}
+#btnForca{border-color:var(--brass,#d9a441);color:var(--brass,#e8c27a);font-weight:600}
+.papel-jogador #btnForca,.papel-jogador #actsMais,.papel-jogador #btnCfg,.papel-jogador #btnRegraEq,.papel-jogador #btnFlush,.papel-jogador #btnImport,.papel-jogador #btnGrupo,.papel-jogador nav.tabs button[data-tab="mesa"],.papel-jogador .grab{display:none}
 .rescard input.fml{font-family:var(--monof);font-size:12.5px}
 .fmlerr{color:var(--rubric);font-size:11.5px;margin-top:4px;font-family:var(--monof)}
 .vars{font-size:11.5px;color:var(--ink-soft);line-height:1.7}
@@ -1970,6 +1971,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
       <button type="button" data-modoficha="completo" title="Todos os campos da ficha">Completo</button>
     </div>
     <button class="ghost" id="btnTema" title="Alternar entre automático, claro e escuro"></button>
+    <button class="ghost" id="btnForca" title="A tabela do grupo: só atributo e atributo + equipamento, em verde, branco ou vermelho, e as peças atrasadas">⚖ Força do grupo</button>
     <button class="ghost" id="btnExport">Exportar</button>
     <!-- (lote 69) o que mexe na mesa inteira fica no "⋯": as tabelas, importar e apagar -->
     <details class="fmais acts-mais" id="actsMais">
@@ -2022,7 +2024,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=3"></script>
-<script src="../tc/tags.js?v=4"></script>
+<script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=22"></script>
 <script src="extras.js?v=30"></script>
 <script src="../tc/reputacao.js?v=1"></script>
@@ -2033,7 +2035,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="leitura.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
-<script src="forca.js?v=1"></script>
+<script src="forca.js?v=2"></script>
 <script src="lembretes.js?v=3"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=2"></script>
@@ -6173,6 +6175,7 @@ if(document.documentElement.classList.contains('menus-abertos')) document.queryS
 document.addEventListener('click',ev=>{ if(document.documentElement.classList.contains('menus-abertos')) return; for(const d of document.querySelectorAll('details.fmais[open]')) if(!d.contains(ev.target) || ev.target.closest('.fmais-m button')) d.open=false; },true);
 document.getElementById('btnCfg').onclick=abrirCfg;
 // (lote 89) a regra dos equipamentos para a mesa toda (só quem mestra; nada muda até "Aplicar")
+document.getElementById('btnForca').onclick=()=>{ if(typeof FichasForca!=='undefined') FichasForca.abrirGrupo(); };
 document.getElementById('btnRegraEq').onclick=()=>{const m=document.getElementById('actsMais');if(m)m.open=false;FichasExtras.ajustarARegra(S.personagens||[],()=>render());};
 document.getElementById('btnExport').onclick=exportar;
 document.getElementById('btnImport').onclick=()=>document.getElementById('fileIn').click();

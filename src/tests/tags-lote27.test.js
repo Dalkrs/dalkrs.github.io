@@ -10,8 +10,8 @@ const doc = JSON.stringify({ formato: 'urgm-skilltree-doc', versao: 4,
   biblioteca: { nome: 'Urgm', pools: [{ id: 'p1', nome: 'Pontos', cor: '#D9A441', padrao: 20 }], naturezas: [], usos: [],
     tipos: { pequeno: { nome: 'Pequeno', raio: 10, custo: 1, forma: 'circulo' }, notavel: { nome: 'Notável', raio: 18, custo: 2, forma: 'circulo' }, keystone: { nome: 'Keystone', raio: 27, custo: 4, forma: 'hexagono' } },
     arvores: [{ id: 'aA', nome: 'Aégis', categoria: 'classe', secreta: false, senha: '', nodes: [
-      mk('r', [], 'Juramento', '', { tipo: 'keystone', graus: [{ custos: {}, texto: '' }] }),
-      mk('b', ['r'], 'Golpe de Escudo', 'O alvo fica Atordoado; a inimiga fica Atordoada. Gasta Égide. Deixa o chão como Terra Morta. O Zumbido também.') ] }], cofres: [] },
+      mk('r', [], 'Lei do Escudo', '', { tipo: 'keystone', graus: [{ custos: {}, texto: '' }] }),
+      mk('b', ['r'], 'Golpe de Escudo', 'O alvo fica Atordoado; a inimiga fica Atordoada. Gasta Juramento. Deixa o chão como Areia movediça. O Zumbido também.') ] }], cofres: [] },
   personagens: [{ id: 'c_dain', nome: 'Dain', arvores: ['aA'], arvoreAtual: 'aA', pontos: { p1: 20 }, alocados: {}, ordemLivre: true }] });
 
 (async () => {
@@ -25,14 +25,14 @@ const doc = JSON.stringify({ formato: 'urgm-skilltree-doc', versao: 4,
 
   await passo('as prontas', async () => {
     const r = await E(async () => { await TC.tags.pronto; const l = TC.tags.lista(); return { n: l.length, tipos: [...new Set(l.map(x => x.tipo))].sort(), semNum: l.every(x => !/\d/.test(x.texto)), todos: l.every(x => x.texto) }; });
-    ok(r.n > 250 && r.tipos.join() === 'condicao,efeito,recurso', 'as três espécies prontas: ' + JSON.stringify(r));
+    ok(r.n > 200 && r.tipos.join() === 'condicao,efeito,recurso', 'as três espécies prontas: ' + JSON.stringify(r));
     ok(r.semNum && r.todos, 'todas com explicação, e nenhuma com número');
   });
 
   await passo('o sublinhado e a telinha', async () => {
     await E(() => { selecionado = 'b'; desenhar(); pintarPainel(); }); await w(500);
     const s = await sublinhados();
-    ok(['Atordoado', 'Atordoada', 'Égide', 'Terra Morta'].every(x => s.includes(x)), 'no texto: a condição (e a outra forma), o recurso e o efeito ganham o sublinhado: ' + JSON.stringify(s));
+    ok(['Atordoado', 'Atordoada', 'Juramento', 'Areia movediça'].every(x => s.includes(x)), 'no texto: a condição (e a outra forma), o recurso e o efeito ganham o sublinhado: ' + JSON.stringify(s));
     const pos = await E(() => { const p = document.getElementById('descJog'), tn = [...p.childNodes].find(n => n.nodeType === 3 && n.nodeValue.includes('Atordoado')), i = tn.nodeValue.indexOf('Atordoado'), r = new Range(); r.setStart(tn, i); r.setEnd(tn, i + 9); const q = r.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
     await P.mouse.move(pos.x, pos.y); await w(250);
     const d = await E(() => { const x = document.querySelector('.tc-tag-dica'); return x && x.classList.contains('on') ? x.textContent : ''; });
@@ -61,14 +61,14 @@ const doc = JSON.stringify({ formato: 'urgm-skilltree-doc', versao: 4,
     ok((await sublinhados()).includes('Zumbido'), 'e ela passa a valer no texto (o do painel do jogador)');
     await E(() => trocarModo('mestre')); await w(300);
     await P.locator('#btTags').click(); await w(200);
-    await P.locator('#tgBusca').fill('Égide'); await w(100);
+    await P.locator('#tgBusca').fill('Juramento'); await w(100);
     await P.locator('.sel-aba[data-tipo="recurso"]').click(); await w(100);
-    await P.locator('#tgLista .tg-item', { hasText: 'Égide' }).click(); await w(100);
+    await P.locator('#tgLista .tg-item', { hasText: 'Juramento' }).click(); await w(100);
     await P.locator('#tgApagar').click(); await w(150);
     await P.locator('#veuDlg .btn.perigo').click(); await w(200);
-    ok(await E(() => !TC.tags.porNome('Égide')), 'apagar uma pronta');
+    ok(await E(() => !TC.tags.porNome('Juramento')), 'apagar uma pronta');
     await P.locator('#tgVoltarApagadas').click(); await w(150);
-    ok(await E(() => !!TC.tags.porNome('Égide')), 'e trazer de volta');
+    ok(await E(() => !!TC.tags.porNome('Juramento')), 'e trazer de volta');
     await P.keyboard.press('Escape'); await w(100);
     ok(await P.locator('#veuTags.on').count() === 0, 'Esc fecha');
   });

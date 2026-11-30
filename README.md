@@ -4614,3 +4614,12 @@ O × de um equipamento (Bolsas e itens) e o × de um item da bolsa abrem uma jan
 (`confirmarApagar` em `fichas/extras.js`): "Tem certeza que quer apagar X?", "Cancelar" (com o foco) e "Apagar para
 sempre". Esc e clicar fora cancelam. Depois de apagar, o "Desfazer" de sempre continua. Para todos (mestre e quem joga).
 Testes: `fichas-regras.test.js`, `fichas-lote7.test.js`.
+
+### O glossário do mundo novo e o botão Força do grupo (lote 222)
+
+- **`tc/tags.json` refeito** (versão 2, `tags.json?v=5`): as condições gerais com o mundo do Bruno (deuses do Adendo,
+  Iroma, Mã'Nizaria), sem números; as condições das árvores de agora (lotes 185, 205, 214) com a árvore em `de`; as
+  de raças, subraças e classes que não existem mais saíram (o que sumiu da biblioteca da mesa "Novo RPG"); os recursos
+  são as barras de agora (o `barraDef` de cada árvore). Os nomes seguem o Adendo (Volkhum'Pan, Lushras, Calastiel).
+  A mesa não tinha mudanças do mestre (`arvore:tags`), então nada dele foi sobrescrito.
+- **Fichas**: o botão "⚖ Força do grupo" no alto (só quem mestra) abre a tabela de `fichas/forca.js`.

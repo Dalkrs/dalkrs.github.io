@@ -102,6 +102,14 @@ const estado = JSON.stringify({ v: 1, cfg, personagens: [dain, lia, rato], situa
     ok(await P.locator('dialog.lbp').count() === 0 && await P.locator('#ficha .fz-aviso').isVisible(), 'fechar volta para a ficha');
   });
 
+  await passo('(lote 222) o botão Força do grupo', async () => {
+    ok(await P.locator('#btnForca').isVisible(), 'o botão "Força do grupo" no alto das Fichas');
+    await P.locator('#btnForca').click(); await w(400);
+    ok(await P.locator('dialog.lbp[open] .fz-tab').isVisible() && await P.locator('dialog.lbp tr[data-fzpc]').count() === 3, 'abre a tabela do grupo');
+    await foto('l222-botao');
+    await P.locator('dialog.lbp .lbp-f button.pri').click(); await w(300);
+  });
+
   await passo('o passo dos lembretes', async () => {
     await P.evaluate(() => FichasLembretes.abrir({ passos: [{ id: 'equip', p: 'equip', n: 'Equipamentos e força do grupo', t: 'x' }], de: 1, total: 13 })); await w(400);
     ok(await P.locator('dialog.lbp h2').innerText() === 'Equipamentos e força do grupo' && await P.locator('dialog.lbp .fz-tab').isVisible(), 'o passo "equip" mostra a mesma tabela');
