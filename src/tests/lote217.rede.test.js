@@ -64,10 +64,10 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
     await passo('começar pelo menu', async () => {
       await M.locator('#btnConta').click(); await w(300);
       await M.locator('#mn-lembretes').click(); await w(500);
-      ok(/Começar o passo a passo \(12 passos\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista do dia oferece o passo a passo (12 passos)');
+      ok(/Começar o passo a passo \(13 passos\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista do dia oferece o passo a passo (13 passos)');
       await M.locator('#lb-comecar').click();
       ok(await ate(async () => { F = await quadro(M, /\/fichas\//); return F && await F.locator('dialog.lbp[open]').count() === 1; }, 30000), '"Começar": a janelinha abre nas Fichas');
-      ok(await titulo(F) === 'Vida, XP e nível' && /passo 1 de 12/i.test(await F.locator('dialog.lbp .lbp-k').innerText()), 'no passo 1 de 12: Vida, XP e nível');
+      ok(await titulo(F) === 'Vida, XP e nível' && /passo 1 de 13/i.test(await F.locator('dialog.lbp .lbp-k').innerText()), 'no passo 1 de 13: Vida, XP e nível');
     });
     await passo('Vida, XP e nível', async () => {
       const txt = await F.locator('dialog.lbp .lbp-b').innerText();
@@ -102,7 +102,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
     let Mi = null, A = null, Mu = null;
     await passo('Missões, Bases e Mapa-múndi', async () => {
       ok(await ate(async () => { Mi = await quadro(M, /\/missoes\//); return Mi && await Mi.locator('dialog.lbp[open]').count() === 1; }, 30000), 'a casca leva às Missões, já na janelinha');
-      ok(await titulo(Mi) === 'Missões' && /passo 9 de 12/i.test(await Mi.locator('dialog.lbp .lbp-k').innerText()), 'o passo 9 de 12');
+      ok(await titulo(Mi) === 'Missões' && /passo 9 de 13/i.test(await Mi.locator('dialog.lbp .lbp-k').innerText()), 'o passo 9 de 13');
       const tm = await Mi.locator('dialog.lbp .lbp-b').innerText();
       ok(/Resgatar o ferreiro/.test(tm) && /Recompensa: 50 lapros/.test(tm) && /Dain/.test(tm), 'a missão em andamento, com a recompensa e quem faz');
       await Mi.locator('dialog.lbp input[type=checkbox]').first().check(); await w(400);
@@ -132,9 +132,16 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       ok(!mm.oc && mm.ch.k === 'tempestade' && mm.ch.mao, 'o evento passa a ser visto; o clima de agora vira Tempestade (à mão)');
       await foto(M, 'l217-clima');
       await feito(Mu);
+      // (lote 218) o último: o Caderno, em tela cheia, no capítulo "Próxima sessão" com as quatro seções
+      ok(await ate(() => M.locator('#nt-faixa').isVisible()) && /Passo 13 de 13 · Planejar a próxima sessão/.test(await M.locator('#nt-faixa').innerText()), '(lote 218) o passo 13: o Caderno, com a faixa do passo');
+      ok(await M.evaluate(() => document.getElementById('notas').classList.contains('cheia')) && await M.locator('#nt-tit').inputValue() === 'Próxima sessão', 'em tela cheia, no capítulo "Próxima sessão"');
+      ok(j(await M.locator('#nt-texto h3').allInnerTexts()) === j(['Plano da próxima sessão', 'Durante o jogo', 'Estado dos personagens', 'Segredos do mundo']), 'com as quatro seções');
+      await foto(M, 'l218-caderno-passo');
+      await M.locator('#nt-faixa button', { hasText: 'Pronto, próximo' }).click();
       ok(await ate(() => M.locator('#f-lembretes').isVisible()), 'no fim, a lista volta');
+      ok(await M.locator('#notas').isHidden(), 'e o Caderno, aberto pelo passo, fecha');
       const d = await doc();
-      ok(d && d.feitos && d.feitos.ids.length === 11 && !d.feitos.ids.includes('leitura'), 'cada Feito virou a marca do dia (11); o que ficou para depois, não: ' + j(d && d.feitos));
+      ok(d && d.feitos && d.feitos.ids.length === 12 && d.feitos.ids.includes('caderno') && !d.feitos.ids.includes('leitura'), 'cada Feito virou a marca do dia (12, com o Caderno); o que ficou para depois, não: ' + j(d && d.feitos));
       ok(/Começar o passo a passo \(1 passo\)/.test(await M.locator('#lb-comecar').innerText()), 'a lista oferece o que falta (1 passo)');
       await foto(M, 'l217-lista');
     });
@@ -143,7 +150,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_dain', 'Dain', 
       ok(await ate(async () => { F = await quadro(M, /\/fichas\//); return F && await F.locator('dialog.lbp[open]').count() === 1 && await titulo(F) === 'Leitura'; }), '"Preencher" abre só aquele passo');
       ok(/Feito · fechar/.test(await F.locator('dialog.lbp .lbp-f button.pri').innerText()), 'com "Feito · fechar"');
       await feito(F);
-      ok(await ate(async () => { const d = await doc(); return d.feitos.ids.length === 12; }), 'e marca o feito');
+      ok(await ate(async () => { const d = await doc(); return d.feitos.ids.length === 13; }), 'e marca o feito');
     });
     await apagarMesaTela(M, nomeMesa); apagada = true;
   } finally {

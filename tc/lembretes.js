@@ -43,7 +43,8 @@
     { p: 'missoes', aba: 'missoes', n: 'Missões' },
     { p: 'descanso', aba: 'acampamento', n: 'Descanso longo' },
     { p: 'tempo', aba: 'mundo', n: 'Tempo e luas' },
-    { p: 'clima', aba: 'mundo', n: 'Clima e eventos' }].map(Object.freeze));
+    { p: 'clima', aba: 'mundo', n: 'Clima e eventos' },
+    { p: 'caderno', aba: 'caderno', n: 'Planejar a próxima sessão' }].map(Object.freeze));   // (lote 218) a casca abre o Caderno
   const passoDe = p => PASSOS.find(x => x.p === p) || null;
   const PADRAO = Object.freeze([
     { id: 'fichas', t: 'Atualizar as fichas (Vida, XP e o nível dos NPCs)', ir: 'fichas', p: 'fichas' },
@@ -58,6 +59,7 @@
     { id: 'descanso', t: 'Dar descanso longo, se o grupo descansou', ir: 'acampamento', k: 'descanso', p: 'descanso' },
     { id: 'tempo', t: 'Passar o tempo no Mapa-múndi e olhar as luas', ir: 'mundo', p: 'tempo' },
     { id: 'clima', t: 'O clima e os eventos do dia', ir: 'mundo', p: 'clima' },
+    { id: 'caderno', t: 'Planejar a próxima sessão no Caderno', ir: 'caderno', p: 'caderno', desde: 3 },
     { id: 'cenas', t: 'Revisar as cenas da próxima sessão', ir: 'cenas' },
     { id: 'plano', t: 'Revisar o planejamento no Escudo do mestre', ir: 'escudo' },
     { id: 'jornal', t: 'Escrever o resumo da última sessão no Jornal', ir: 'jornal' },
@@ -84,17 +86,19 @@
     if (p) { o.p = p; o.ir = passoDe(p).aba; }
     return o;
   }
-  const PV = 2;
+  const semDesde = x => { const o = Object.assign({}, x); delete o.desde; return o; };
+  const PV = 3;                                   // 2: o passo a passo (lote 217) · 3: o Caderno (lote 218)
   // os itens que valem (os do documento, ou os de costume)
   function itensDe(dados) {
-    if (!ehObj(dados) || !Array.isArray(dados.itens)) return PADRAO.map(x => Object.assign({}, x));
+    if (!ehObj(dados) || !Array.isArray(dados.itens)) return PADRAO.map(semDesde);
     const out = [], vistos = new Set();
     for (const x of dados.itens) {
-      if (dados.pv !== PV && ehObj(x) && x.id === 'luas' && !x.p) continue;        // (lote 217) as luas foram para o "tempo"
+      if ((Number(dados.pv) || 1) < 2 && ehObj(x) && x.id === 'luas' && !x.p) continue;        // (lote 217) as luas foram para o "tempo"
       const i = umItem(x); if (i && !vistos.has(i.id) && out.length < LIM.itens) { vistos.add(i.id); out.push(i); }
     }
     // (lote 217) a lista guardada antes do passo a passo ganha os passos novos no fim
-    if (dados.pv !== PV) for (const x of PADRAO) if (x.p && !vistos.has(x.id) && !out.some(i => i.p === x.p) && out.length < LIM.itens) { vistos.add(x.id); out.push(Object.assign({}, x)); }
+    const pv = Number(dados.pv) || 1;
+    if (pv < PV) for (const x of PADRAO) if (x.p && (x.desde || 2) > pv && !vistos.has(x.id) && !out.some(i => i.p === x.p) && out.length < LIM.itens) { vistos.add(x.id); out.push(semDesde(x)); }
     return out;
   }
   // a fila do passo a passo: os itens com passo, na ordem da lista (sem os já feitos hoje, se pedir)

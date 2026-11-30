@@ -21,7 +21,14 @@
    tudo e não escreve nada: os cadernos se chamam "Do mestre", "Do grupo" e "Dos jogadores" (com os auxiliares, e com
    ele mesmo, se também participa da mesa), e aparecem também os capítulos apagados, marcados e no fim da lista — os
    que quem mestra apagou (o banco guarda a linha, com o texto: dados.notasApagadas os busca) e os que quem joga marcou
-   como apagados (daqui em diante o texto fica guardado junto da marca; os de antes não têm mais o texto). */
+   como apagados (daqui em diante o texto fica guardado junto da marca; os de antes não têm mais o texto).
+   (lote 218) O Caderno do mestre (no lugar do txt do PC): abre em tela cheia ou pequena (⤢, lembrado neste aparelho);
+   "+ Seções" põe as quatro partes (Plano da próxima sessão, Durante o jogo, Estado dos personagens, Segredos do
+   mundo); "Versões" guarda o texto de antes (a cada 10 minutos de escrita, até 20, no documento "notasv:<id>", só do
+   mestre) e a cópia deste aparelho (a última de cada capítulo, para a internet que cai); "Colar txt" separa um texto
+   em capítulos pelas linhas que parecem título e mostra antes de criar; anotar(texto) põe uma linha com a hora no
+   capítulo da sessão do dia ("Sessão de 30/11", criado sozinho); abrirPlano(faixa) abre o capítulo "Próxima sessão"
+   (com as seções, se ainda não existe), com a faixa do passo a passo dos lembretes em cima. */
 (() => {
   'use strict';
   const PRE = 'notas:', PRE_J = 'notasj:', PRE_G = 'notasg:';
@@ -80,7 +87,7 @@
   const novoId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function iniciar(o) {
-    const { mesas, dados, toast, confirmar, botao, painel, guarda } = o;
+    const { mesas, dados, toast, confirmar, botao, painel, guarda } = o, botaoAnotar = o.botaoAnotar || null;
     const ir = typeof o.ir === 'function' ? o.ir : () => {};
     const eu = typeof o.eu === 'function' ? o.eu : () => null;
     let atual = null, filtro = { q: '', tag: '', camp: '*', pc: '' }, tSalvar = 0, pendente = null;
@@ -114,6 +121,7 @@
       const cap = (l, x, apag, apagEm) => {
         const campId = l.id.includes('@') ? l.id.split('@')[1] : null;
         return { id: l.id, dono: l.dono_id || null, pc: typeof x.pc === 'string' && x.pc ? x.pc : null, t: String(x.t || 'Sem título').slice(0, MAX_TIT), tags: Array.isArray(x.tags) ? x.tags.map(String).slice(0, MAX_TAGS) : [],
+          sessao: typeof x.sessao === 'string' ? x.sessao : null, plano: !!x.plano,
           camp: cad === 'grupo' ? campId : typeof x.camp === 'string' && x.camp ? x.camp : null, html: String(x.html || ''), ord: Number(x.ord) || 0, em: Number(x.em) || 0, apag, apagEm };
       };
       const marcada = l => !!(aud() && l && !l.apagado && l.dados && typeof l.dados === 'object' && l.dados.apagada);
@@ -143,7 +151,9 @@
       const d = D();
       if (!d || soLer()) return;
       const dd = { v: 1, t: x.t, tags: x.tags, camp: id.startsWith(PRE_G) ? null : x.camp || null, html: x.html, ord: x.ord || 0, pc: x.pc || null, em: Date.now() };
-      if (id.startsWith(PRE)) { if (eMestre()) d.gravar(id, { dados: dd, vis: 'mestre' }); }
+      if (x.sessao) dd.sessao = x.sessao;
+      if (x.plano) dd.plano = 1;
+      if (id.startsWith(PRE)) { if (eMestre()) { d.gravar(id, { dados: dd, vis: 'mestre' }); guardarCopia(id, dd); guardarVersao(id, dd); } }
       else if (id.startsWith(PRE_J)) { if (id.startsWith(PRE_J + eu() + ':')) d.gravar(id, { dados: dd, vis: 'mestre', dono_id: eu() }); }
       else if (id.startsWith(PRE_G)) {
         const l = d.pegar(id);
@@ -235,7 +245,8 @@
             h('option', { value: '*', text: 'Todas' }), h('option', { value: 'mundo', text: 'Do mundo' }), camps.map(x => h('option', { value: x.id, text: x.nome }))) : null,
           pcs.length ? h('select', { id: 'nt-pc', 'aria-label': 'Filtrar por personagem', onchange: e => { filtro.pc = e.target.value; gravarUi(); pintar(); } },
             h('option', { value: '', text: 'Todos os personagens' }), pcs.map(x => h('option', { value: x.id, text: x.nome }))) : null,
-          ler ? null : h('button', { type: 'button', class: 'btn pri sm', id: 'nt-novo', text: '+ Capítulo', onclick: novo })),
+          ler ? null : h('button', { type: 'button', class: 'btn pri sm', id: 'nt-novo', text: '+ Capítulo', onclick: novo }),
+          !ler && eMestre() && cad === 'meu' ? h('button', { type: 'button', class: 'btn sm', id: 'nt-colar', title: 'Cole o seu txt: o site separa em capítulos e mostra antes de criar', text: 'Colar txt', onclick: janelaColar }) : null),
         tags.length ? h('div', { class: 'nt-tags', role: 'group', 'aria-label': 'Filtrar por tag' }, tags.map(t => h('button', { type: 'button', class: 'nt-tag' + (filtro.tag === t ? ' on' : ''), 'aria-pressed': String(filtro.tag === t), text: t, onclick: () => { filtro.tag = filtro.tag === t ? '' : t; gravarUi(); pintar(); } }))) : null,
         h('ul', { class: 'nt-lista', id: 'nt-lista' }));
       const corpo = c ? h('div', { class: 'nt-ed', 'data-cap': c.id },
@@ -252,6 +263,8 @@
         ler ? null : h('div', { class: 'nt-bar', role: 'toolbar', 'aria-label': 'Formatação' },
           [['bold', null, 'N', 'Negrito'], ['italic', null, 'I', 'Itálico'], ['formatBlock', 'h3', 'T', 'Título'], ['formatBlock', 'p', '¶', 'Texto'], ['insertUnorderedList', null, '•', 'Lista'], ['insertOrderedList', null, '1.', 'Lista numerada']]
             .map(([k, a, txt, nome]) => h('button', { type: 'button', class: 'nt-b nt-b-' + k + (a ? '-' + a : ''), title: nome, 'aria-label': nome, text: txt, onmousedown: e => e.preventDefault(), onclick: () => cmd(k, a) })),
+          eMestre() && cad === 'meu' ? h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-secoes', title: 'Põe as quatro partes: Plano da próxima sessão, Durante o jogo, Estado dos personagens, Segredos do mundo', text: '+ Seções', onmousedown: e => e.preventDefault(), onclick: () => inserirSecoes() }) : null,
+          eMestre() && cad === 'meu' ? h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-versoes', title: 'O texto de antes: as versões guardadas e a cópia deste aparelho', text: 'Versões', onclick: () => janelaVersoes(c) }) : null,
           h('span', { class: 'nt-salvo', id: 'nt-salvo', text: 'salva sozinho' }),
           h('button', { type: 'button', class: 'nt-b nt-x', id: 'nt-apagar', title: 'Apagar este capítulo', 'aria-label': 'Apagar este capítulo', text: 'Apagar', onclick: () => apagar(c) })),
         h('div', { class: 'nt-texto', id: 'nt-texto', contenteditable: ler ? 'false' : 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto do capítulo',
@@ -420,15 +433,192 @@
       salvarJa();
       apagadasBanco = [];
       botao.hidden = !mesas.atual;                 // (lote 52) numa mesa, todos têm o bloco (quem joga, o caderno dele e o do grupo)
+      // (lote 218) para quem mestra, o botão diz "Caderno" e ao lado vem o "Anotar"
+      const m = !!mesas.atual && eMestre(), rot = botao.querySelector('.nt-rot');
+      botao.classList.toggle('rotulado', m); if (rot) rot.hidden = !m;
+      botao.title = m ? 'O Caderno do mestre' : 'Bloco de notas';
+      if (botaoAnotar) botaoAnotar.hidden = !m;
       if (!mesas.atual) { painel.hidden = true; botao.setAttribute('aria-pressed', 'false'); return; }
       if (cad === 'jog' && !eMestre()) cad = 'meu';
       const d = D();
       if (d) d.pronta.then(() => { if (!painel.hidden) pintar(); }, () => {});
       if (guarda.ler('tinycats:notas-aberto') === '1') abrir(true);
     }
-    painel.append(h('div', { class: 'nt-h' }, h('strong', { text: 'Bloco de notas' }), h('span', { class: 'nt-so', id: 'nt-so', text: 'só você vê' }),
+
+    /* ---- (lote 218) o Caderno do mestre ---- */
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // tela cheia ou pequena (lembrado neste aparelho)
+    function tela(cheia) {
+      painel.classList.toggle('cheia', !!cheia);
+      const b = painel.querySelector('#nt-cheia');
+      if (b) { b.setAttribute('aria-pressed', String(!!cheia)); b.title = cheia ? 'Tela pequena' : 'Tela cheia'; b.setAttribute('aria-label', b.title); b.textContent = cheia ? '⤡' : '⤢'; }
+      const n = painel.querySelector('#nt-nome'); if (n) n.textContent = eMestre() ? 'Caderno' : 'Bloco de notas';
+      guarda.gravar('tinycats:notas-cheia', cheia ? '1' : '0');
+    }
+    const SECOES = ['Plano da próxima sessão', 'Durante o jogo', 'Estado dos personagens', 'Segredos do mundo'];
+    const htmlSecoes = () => SECOES.map(t => '<h3>' + t + '</h3><p><br></p>').join('');
+    function inserirSecoes() {
+      const ed = painel.querySelector('#nt-texto'); if (!ed) return;
+      ed.focus();
+      const vazio = !textoDe(ed.innerHTML);
+      if (vazio) { ed.innerHTML = htmlSecoes(); ed.dispatchEvent(new Event('input')); }
+      else { try { document.execCommand('insertHTML', false, htmlSecoes()); } catch (e) { ed.innerHTML += htmlSecoes(); } ed.dispatchEvent(new Event('input')); }
+    }
+    // a cópia deste aparelho: a última de cada capítulo do mestre (os 30 mais recentes), para a internet que cai
+    const chaveCopia = () => 'tinycats:caderno-copia:' + (mesas.atual ? mesas.atual.id : '');
+    function lerCopias() { try { return JSON.parse(guarda.ler(chaveCopia()) || '{}') || {}; } catch (e) { return {}; } }
+    function guardarCopia(id, dd) {
+      try {
+        const c = lerCopias(); c[id] = { t: dd.t, html: dd.html, em: dd.em };
+        const ids = Object.keys(c).sort((a, b) => (c[b].em || 0) - (c[a].em || 0));
+        for (const k of ids.slice(30)) delete c[k];
+        guarda.gravar(chaveCopia(), JSON.stringify(c));
+      } catch (e) { /* sem espaço neste aparelho */ }
+    }
+    // as versões: o texto como estava, a cada 10 minutos de escrita (até 20), no documento notasv:<id> (só o mestre)
+    const idVersoes = id => 'notasv:' + id.slice(PRE.length);
+    const versoesDe = id => { const d = D(), l = d && d.pegar(idVersoes(id)); return l && !l.apagado && l.dados && Array.isArray(l.dados.l) ? l.dados.l : []; };
+    const ultimoGuardado = new Map();               // capítulo → o html que entrou na última versão (nesta sessão)
+    function guardarVersao(id, dd, forcar) {
+      const d = D(); if (!d || !eMestre()) return;
+      const l = versoesDe(id), u = l[0];
+      if (!dd.html || (u && u.html === dd.html) || ultimoGuardado.get(id) === dd.html) return;
+      if (!forcar && u && Date.now() - (u.em || 0) < 10 * 60 * 1000) return;
+      ultimoGuardado.set(id, dd.html);
+      d.gravar(idVersoes(id), { dados: { v: 1, l: [{ em: Date.now(), t: dd.t, html: dd.html }].concat(l).slice(0, 20) }, vis: 'mestre' });
+    }
+    // uma janelinha por cima do caderno
+    function sobre(titulo, ...conteudo) {
+      fecharSobre();
+      const fechar = h('button', { type: 'button', class: 'ib', 'aria-label': 'Fechar', text: '×', onclick: fecharSobre });
+      const caixa = h('div', { class: 'nt-sobre', id: 'nt-sobre', role: 'dialog', 'aria-label': titulo }, h('div', { class: 'nt-sobre-c' }, h('div', { class: 'nt-sobre-h' }, h('strong', { text: titulo }), fechar), h('div', { class: 'nt-sobre-b' }, ...conteudo)));
+      caixa.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharSobre(); } });
+      painel.append(caixa); fechar.focus();
+      return caixa;
+    }
+    function fecharSobre() { const x = painel.querySelector('#nt-sobre'); if (x) x.remove(); }
+    function janelaVersoes(c) {
+      salvarJa();
+      const vs = versoesDe(c.id), cp = lerCopias()[c.id];
+      const voltar = (html, rotulo) => {
+        const agora = capitulos().find(x => x.id === c.id); if (!agora) return;
+        guardarVersao(c.id, { t: agora.t, html: agora.html }, true);
+        gravar(c.id, Object.assign({}, agora, { html }));
+        fecharSobre(); pintar();
+        toast('O capítulo voltou para ' + rotulo + '. O texto de antes ficou nas versões.');
+      };
+      const linha = (rotulo, html) => h('li', { class: 'nt-ver' }, h('div', {}, h('b', { text: rotulo }), h('small', { text: textoDe(html).slice(0, 140) || '(vazio)' })),
+        h('button', { type: 'button', class: 'btn sm', text: 'Voltar para esta', onclick: () => voltar(html, rotulo) }));
+      sobre('Versões de “' + c.t + '”',
+        h('p', { class: 'nt-dica', text: 'O caderno guarda o texto como estava a cada 10 minutos de escrita (as 20 últimas) e, neste aparelho, a última cópia. Voltar guarda o de agora antes.' }),
+        h('ul', { class: 'nt-vers' },
+          cp && cp.html !== c.html ? linha('Cópia deste aparelho (' + quando(cp.em) + ')', cp.html) : null,
+          vs.map(v => linha(quando(v.em), v.html))),
+        !vs.length && !(cp && cp.html !== c.html) ? h('p', { class: 'nt-dica', text: 'Ainda não há versões deste capítulo. A primeira entra depois de 10 minutos de escrita.' }) : null);
+    }
+    /* "Colar txt": separa o texto em capítulos. É título a linha curta que está em MAIÚSCULAS, termina com ":",
+       começa com "#" ou tem embaixo uma linha só de "=" ou "-". O resto vira o texto do capítulo de cima. */
+    function separarTxt(txt) {
+      const ls = String(txt || '').replace(/\r/g, '').split('\n'), out = [];
+      const ehTitulo = (l, prox) => {
+        const t = l.trim();
+        if (!t || t.length > 70) return false;
+        if (/^#{1,4}\s*\S/.test(t)) return true;
+        if (prox != null && /^\s*(=){3,}\s*$|^\s*(-){3,}\s*$/.test(prox) && t.length <= 70) return true;
+        if (/:$/.test(t) && t.split(/\s+/).length <= 8) return true;
+        const letras = t.replace(/[^A-Za-zÀ-ÿ]/g, '');
+        return letras.length >= 3 && letras === letras.toUpperCase() && t.split(/\s+/).length <= 8;
+      };
+      let cur = null;
+      for (let i = 0; i < ls.length; i++) {
+        const l = ls[i], prox = ls[i + 1];
+        if (/^\s*(=){3,}\s*$|^\s*(-){3,}\s*$/.test(l) && cur && !cur.corpo.length) continue;
+        if (ehTitulo(l, prox)) {
+          const t = l.trim().replace(/^#{1,4}\s*/, '').replace(/:$/, '').trim();
+          cur = { t: t.charAt(0) + t.slice(1).toLowerCase() === t || t !== t.toUpperCase() ? t : t.charAt(0) + t.slice(1).toLowerCase(), corpo: [] };
+          out.push(cur); continue;
+        }
+        if (!cur) { cur = { t: 'Do txt', corpo: [] }; out.push(cur); }
+        cur.corpo.push(l);
+      }
+      return out.map(c => ({ t: c.t.slice(0, MAX_TIT) || 'Sem título', corpo: c.corpo.join('\n').replace(/^\n+|\n+$/g, '') })).filter(c => c.t || c.corpo);
+    }
+    const htmlDoTxt = corpo => String(corpo || '').split(/\n\s*\n/).map(par => '<p>' + par.split('\n').map(esc).join('<br>') + '</p>').join('') || '<p><br></p>';
+    function janelaColar() {
+      salvarJa();
+      const area = h('textarea', { class: 'nt-colar', rows: '12', placeholder: 'Cole aqui o seu txt…', 'aria-label': 'O texto do txt' });
+      const prev = h('div', { class: 'nt-prev' });
+      let partes = [];
+      const pintarPrev = () => {
+        prev.replaceChildren(partes.length ? h('p', { class: 'nt-dica', text: 'O site achou ' + (partes.length === 1 ? '1 capítulo' : partes.length + ' capítulos') + '. Mude os títulos ou junte um capítulo com o de cima antes de criar.' }) : null,
+          ...partes.map((pt, i) => h('div', { class: 'nt-prev-i' },
+            h('input', { value: pt.t, maxlength: String(MAX_TIT), 'aria-label': 'Título do capítulo ' + (i + 1), oninput: e => { pt.t = e.target.value; } }),
+            i ? h('button', { type: 'button', class: 'btn sm', text: 'Juntar com o de cima', onclick: () => { partes[i - 1].corpo += '\n\n' + pt.t + '\n' + pt.corpo; partes.splice(i, 1); pintarPrev(); } }) : null,
+            h('small', { text: (pt.corpo.split('\n').filter(x => x.trim()).length) + ' linha(s): ' + pt.corpo.replace(/\s+/g, ' ').slice(0, 90) }))),
+          partes.length ? h('div', { class: 'nt-l', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn pri sm', id: 'nt-colar-ok', text: 'Criar ' + (partes.length === 1 ? '1 capítulo' : partes.length + ' capítulos'), onclick: criar })) : null);
+      };
+      const criar = () => {
+        const cs = capitulos(), camp = campDaVista(), ids = [];
+        let ord = cs.reduce((m, c) => Math.max(m, c.ord), 0);
+        for (const pt of partes) { const id = PRE + novoId(); ids.push(id); gravar(id, { t: (pt.t || 'Sem título').trim(), tags: ['txt'], camp, html: htmlDoTxt(pt.corpo), ord: ++ord, pc: null }, true); }
+        fecharSobre();
+        if (ids.length) { atual = ids[0]; filtro = { q: '', tag: '', camp: '*', pc: '' }; gravarUi(); pintar(); }
+        toast((ids.length === 1 ? '1 capítulo criado' : ids.length + ' capítulos criados') + ' do seu txt (com a tag "txt").', 'Desfazer', () => { const d = D(); if (d) for (const id of ids) d.apagar(id); atual = null; gravarUi(); pintar(); });
+      };
+      sobre('Colar o meu txt', h('p', { class: 'nt-dica', text: 'Cole o texto inteiro. É título a linha curta em MAIÚSCULAS, que termina com ":" ou começa com "#". O resto vira o texto do capítulo.' }), area,
+        h('div', { class: 'nt-l', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn sm', id: 'nt-separar', text: 'Separar em capítulos', onclick: () => { partes = separarTxt(area.value); pintarPrev(); } })), prev);
+      area.focus();
+    }
+    // o dia de hoje (do relógio) e o capítulo da sessão de hoje
+    const hojeK = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    /* anotar: uma linha com a hora no capítulo da sessão do dia ("Sessão de 30/11", criado sozinho). → o id. */
+    function anotar(texto) {
+      const t = String(texto || '').trim().slice(0, 1000);
+      if (!t || !eMestre() || !D()) return null;
+      salvarJa();
+      const k = hojeK(), d = new Date(), hora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const cad0 = cad; cad = 'meu';
+      let c = capitulos().find(x => x.sessao === k);
+      const linha = '<p><b>' + hora + '</b> ' + esc(t) + '</p>';
+      if (c) gravar(c.id, Object.assign({}, c, { html: (textoDe(c.html) ? c.html : '') + linha }));
+      else {
+        const id = PRE + novoId(), cs = capitulos();
+        gravar(id, { t: 'Sessão de ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'), tags: ['sessão'], camp: campDaVista(), html: linha, ord: cs.reduce((m, x) => Math.max(m, x.ord), 0) + 1, pc: null, sessao: k }, true);
+        c = { id };
+      }
+      cad = cad0;
+      if (!painel.hidden && atual === c.id && cad === 'meu') { const ed = painel.querySelector('#nt-texto'); if (ed && document.activeElement !== ed) pintar(); }
+      else if (!painel.hidden) pintarLista();
+      return c.id;
+    }
+    /* abrirPlano(faixa): o capítulo "Próxima sessão" (o marcado como plano; criado com as seções, se não existe), em tela
+       cheia; faixa: { texto, botoes: [{ texto, pri, acao }] } em cima do caderno (o passo a passo dos lembretes). */
+    function abrirPlano(faixa) {
+      if (!mesas.atual || !eMestre()) return false;
+      salvarJa();
+      cad = 'meu';
+      let c = capitulos().find(x => x.plano);
+      if (!c) {
+        const id = PRE + novoId(), cs = capitulos();
+        gravar(id, { t: 'Próxima sessão', tags: ['plano'], camp: campDaVista(), html: htmlSecoes(), ord: -1, pc: null, plano: 1 }, true);
+        c = { id };
+      }
+      atual = c.id; filtro = { q: '', tag: '', camp: '*', pc: '' }; gravarUi();
+      if (painel.hidden) abrir(true); else pintar();
+      tela(true);
+      mostrarFaixa(faixa);
+      return true;
+    }
+    function mostrarFaixa(faixa) {
+      const f = painel.querySelector('#nt-faixa'); if (!f) return;
+      if (!faixa) { f.hidden = true; f.replaceChildren(); return; }
+      f.replaceChildren(h('span', { text: faixa.texto || '' }), ...(faixa.botoes || []).map(b => h('button', { type: 'button', class: 'btn sm' + (b.pri ? ' pri' : ''), text: b.texto, onclick: () => { salvarJa(); mostrarFaixa(null); b.acao(); } })));
+      f.hidden = false;
+    }
+    painel.append(h('div', { class: 'nt-h' }, h('strong', { id: 'nt-nome', text: 'Bloco de notas' }), h('span', { class: 'nt-so', id: 'nt-so', text: 'só você vê' }),
+      h('button', { type: 'button', class: 'ib nt-cheia', id: 'nt-cheia', title: 'Tela cheia', 'aria-label': 'Tela cheia', 'aria-pressed': 'false', text: '⤢', onclick: () => tela(!painel.classList.contains('cheia')) }),
       h('button', { type: 'button', class: 'ib nt-fechar', id: 'nt-fechar', title: 'Fechar o bloco de notas', 'aria-label': 'Fechar o bloco de notas', text: '×', onclick: () => { abrir(false); botao.focus(); } })),
-      h('div', { id: 'nt-filtros' }), h('div', { class: 'nt-corpo', id: 'nt-corpo' }));
+      h('div', { class: 'nt-faixa', id: 'nt-faixa', hidden: true }), h('div', { id: 'nt-filtros' }), h('div', { class: 'nt-corpo', id: 'nt-corpo' }));
     botao.addEventListener('click', () => abrir(painel.hidden));
     mesas.on('muda', mesaMudou);
     let tPcs = 0, assPcs = '';
@@ -436,6 +626,7 @@
       // (lote 52) os personagens do filtro: só redesenha quando a lista de nomes muda (o HP do combate não mexe no bloco)
       if (col === 'personagens') { if (!painel.hidden) { clearTimeout(tPcs); tPcs = setTimeout(() => { const ass = JSON.stringify(personagens()); if (ass !== assPcs) { assPcs = ass; pintar(); } }, 400); } return; }
       if (col !== 'documentos' || !l || typeof l.id !== 'string' || !l.id.startsWith('notas') || painel.hidden) return;
+      if (l.id.startsWith('notasv:')) return;                  // (lote 218) as versões não mudam a tela
       if (aud() && l.apagado) { clearTimeout(tApag); tApag = setTimeout(buscarApagadas, 1500); }      // (lote 124) alguém apagou um capítulo
       if (origem === 'local') { const s = painel.querySelector('#nt-salvo'); if (s) s.textContent = 'salvando…'; return; }
       pintar();                                                // (outro aparelho, ou alguém do grupo, mexeu)
@@ -443,8 +634,35 @@
     dados.on('pendentes', n => { const s = painel.querySelector('#nt-salvo'); if (s && !n) s.textContent = 'salvo'; });
     window.addEventListener('pagehide', salvarJa);
     document.addEventListener('visibilitychange', () => { if (document.hidden) salvarJa(); });
+    // (lote 218) "Anotar": uma linha com a hora no capítulo da sessão de hoje, sem abrir o caderno
+    function popAnotar() {
+      const velho = document.getElementById('anotar-pop'); if (velho) { velho.remove(); return; }
+      const r = botaoAnotar.getBoundingClientRect();
+      const inp = h('input', { type: 'text', maxlength: '1000', placeholder: 'O que aconteceu? (Enter guarda)', 'aria-label': 'Anotar no caderno' });
+      const pop = h('div', { class: 'anotar-pop', id: 'anotar-pop', role: 'dialog', 'aria-label': 'Anotar no caderno' }, inp,
+        h('small', { text: 'Vai para o capítulo "Sessão de ' + new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '", com a hora. Esc fecha.' }));
+      pop.style.top = Math.round(r.bottom + 6) + 'px';
+      pop.style.left = Math.max(10, Math.min(window.innerWidth - 430, Math.round(r.left - 200))) + 'px';
+      const fechar = () => { pop.remove(); document.removeEventListener('mousedown', fora, true); };
+      const fora = e => { if (!pop.contains(e.target) && e.target !== botaoAnotar && !botaoAnotar.contains(e.target)) fechar(); };
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); fechar(); botaoAnotar.focus(); }
+        else if (e.key === 'Enter') {
+          e.preventDefault();
+          const t = inp.value.trim(); if (!t) return;
+          if (anotar(t)) { inp.value = ''; toast('Anotado no caderno da sessão de hoje.'); }
+          else toast('Não deu para anotar agora.');
+        }
+      });
+      document.body.append(pop);
+      document.addEventListener('mousedown', fora, true);
+      inp.focus();
+    }
+    if (botaoAnotar) botaoAnotar.addEventListener('click', popAnotar);
     mesaMudou();
-    return { abrir, salvarJa, limpar, abrirCap };
+    tela(guarda.ler('tinycats:notas-cheia') === '1');
+    mesas.on('muda', () => tela(painel.classList.contains('cheia')));
+    return { abrir, salvarJa, limpar, abrirCap, anotar, abrirPlano, mostrarFaixa, tela, separarTxt, eMestre };
   }
   (window.TC || (window.TC = {})).notas = { iniciar, limpar };
 })();

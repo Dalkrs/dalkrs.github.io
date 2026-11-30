@@ -4559,3 +4559,23 @@ continua igual à das Cenas (123).
 - **Sem novidade pública**: a versão entra no `novidades.json` com o item `interno`.
 - **Testes**: `aptidoes.test.js` (a fila), `fichas-lote217.test.js`, `lote217.rede.test.js`, `lembretes.rede.test.js`.
 
+
+### O Caderno do mestre (lote 218)
+
+O bloco de notas do mestre virou o Caderno, para o Bruno largar o txt do PC (`tc/notas.js`).
+- **Botões**: para quem mestra, o botão da barra diz "Caderno" e ao lado vem "Anotar" (em tela estreita, só os ícones).
+  Quem joga continua com o bloco de sempre (pode usar a tela cheia; não tem "Anotar", "+ Seções", "Versões" nem "Colar txt").
+- **Tela cheia ou pequena**: ⤢/⤡ no cabeçalho (`.notas.cheia`, lista à esquerda e folha larga); lembrado em
+  `tinycats:notas-cheia`.
+- **"+ Seções"**: põe as quatro partes (Plano da próxima sessão, Durante o jogo, Estado dos personagens, Segredos do mundo).
+- **Versões**: a cada 10 minutos de escrita o texto de antes vai para `notasv:<id>` (vis mestre, até 20). "Voltar
+  para esta" guarda o de agora antes. A cópia deste aparelho (a última de cada capítulo, os 30 mais recentes) fica em
+  `tinycats:caderno-copia:<mesa>`, para a internet que cai, e aparece na mesma janela.
+- **Colar txt**: separa pelas linhas curtas em MAIÚSCULAS, terminadas em ":" ou começadas com "#" (ou com "===" embaixo).
+  Mostra antes: dá para renomear e juntar um capítulo com o de cima. Cria com a tag "txt" e Desfazer.
+- **Anotar**: uma caixinha; Enter põe `<b>HH:MM</b> texto` no capítulo "Sessão de DD/MM" (criado sozinho, marcado
+  com `sessao: AAAA-MM-DD`).
+- **Lembrete** "Planejar a próxima sessão no Caderno" (passo `caderno`, `pv: 3`; a lista do lote 217 ganha só ele):
+  a casca abre o capítulo "Próxima sessão" (marcado com `plano`, criado com as seções) em tela cheia, com a faixa do
+  passo (Pronto, próximo · Pular · Parar). Se o Caderno estava fechado, fecha de novo depois.
+- **Sem novidade pública** (item `interno`). **Testes**: `lote218.rede.test.js`, `lote217.rede.test.js`, `aptidoes.test.js`.
