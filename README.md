@@ -4597,3 +4597,13 @@ Quem está atrasado para o nível (Fase A da super atualização).
 - **Lembretes**: o passo `equip` ("Conferir os equipamentos e a força do grupo"), o 2º da lista de costume (`pv: 4`; nas
   listas guardadas, entra logo depois do último item das Fichas).
 - **Testes**: `forca-lote219.test.js`, `aptidoes.test.js`, `lote217.rede.test.js`, `lembretes.rede.test.js`.
+
+### Os pontos parados (lote 220)
+
+Fase B da super atualização: upar sem esquecer. Só aviso — a ficha não muda sozinha.
+- **No passo "Vida, XP e nível"** (`fichas/lembretes.js`, `pontosDe`): embaixo de cada personagem, os atributos — no
+  modo livre (quem joga), "X pontos de atributo para distribuir" (`calcular().limite − usados`); no automático (os
+  NPCs), onde o nível pôs os pontos (`nat − ant`) — e os pontos de árvore de cada tipo (`FichasQuadros.pontosParados`):
+  os de nível que faltam dar até o teto e os sem gastar. Em cima, a lista de quem tem pontos parados.
+- **Subir de nível** (nos lembretes e na ficha): o aviso diz quantos pontos novos de atributo ficaram para distribuir.
+- **Testes**: `fichas-lote220.test.js`.

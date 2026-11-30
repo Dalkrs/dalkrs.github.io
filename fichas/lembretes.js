@@ -1,7 +1,9 @@
 /* Tiny Cats · Fichas · os passos dos lembretes do mestre (lote 217).
    A casca abre as Fichas com { lembretes: { passos, de, total } } e cada passo aparece numa janelinha
    (TC.lembretesPassos), já com os campos de todos os personagens da campanha:
-     · fichas       a Vida e o XP de cada personagem de jogador (o "+XP" soma, com o histórico; com a barra cheia,
+     · fichas       (lote 220: e embaixo do nome, os pontos parados — atributo para distribuir, no livre, ou onde o
+                    automático pôs; os de árvore que faltam dar ou estão sem gastar — só aviso)
+                    a Vida e o XP de cada personagem de jogador (o "+XP" soma, com o histórico; com a barra cheia,
                     "Subir de nível"); os NPCs que andam com o grupo não ganham XP: o nível deles segue os
                     personagens, e a régua (o guia de níveis) pergunta "está no nível certo?" (−1, +1, igualar);
      · aptidoes     o quadro das aptidões dos personagens (o mesmo da aba Mesa);
@@ -93,22 +95,60 @@ window.FichasLembretes = (() => {
     const est = pc.estado || (pc.estado = {}), h = Array.isArray(est.xpHist) ? est.xpHist : [];
     h.push(Object.assign({ t: Date.now() }, linha)); est.xpHist = h.slice(-100);
   }
+  /* (lote 220) Os pontos parados, para o mestre só ver (não mexe na ficha): os de atributo que quem joga ainda não
+     distribuiu (no modo livre) ou, no automático, onde o nível pôs os pontos; e os de árvore que faltam dar (abaixo do
+     teto do nível) ou que estão sem gastar. → { html, alerta (há o que fazer) } */
+  const ATR = [['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']];
+  function pontosDe(pc) {
+    let c; try { c = calcular(pc); } catch (err) { return { html: '', alerta: false }; }
+    const ls = [], n = +pc.level || 1;
+    let alerta = false;
+    const manual = pc.atrMan && typeof pc.atrMan === 'object' && Object.keys(pc.atrMan).length;
+    if (c.livre) {
+      const d = Math.round((c.limite - c.usados) * 10) / 10;
+      if (d > 0) { alerta = true; ls.push(`<b class="lbp-pts-a">${nx(d)} ${d === 1 ? 'ponto' : 'pontos'} de atributo para distribuir</b> <span class="lbp-dica">(usou ${nx(c.usados)} de ${nx(c.limite)} no nível ${n})</span>`); }
+      else if (d < 0) { alerta = true; ls.push(`<b class="lbp-pts-a">${nx(-d)} ${d === -1 ? 'ponto' : 'pontos'} de atributo acima do nível</b> <span class="lbp-dica">(usou ${nx(c.usados)} de ${nx(c.limite)})</span>`); }
+      else ls.push('<span class="lbp-dica">Atributos: todos os pontos do nível distribuídos.</span>');
+    } else if (!manual && c.nat && c.ant) {
+      const ds = ATR.map(([k, r]) => [r, Math.round(((+c.nat[k] || 0) - (+c.ant[k] || 0)) * 10) / 10]).filter(x => x[1] > 0);
+      ls.push(`<span class="lbp-dica">Atributos no automático${n > 1 && ds.length ? ' — no nível ' + n + ' entraram: ' + ds.map(([r, v]) => r + ' +' + nx(v)).join(', ') : ''}.</span>`);
+    }
+    const tp = typeof FichasQuadros !== 'undefined' && FichasQuadros.pontosParados ? FichasQuadros.pontosParados(pc) : [];
+    for (const t of tp) {
+      const partes = [];
+      if (t.faltam > 0) partes.push((t.faltam === 1 ? 'falta dar 1 ponto' : 'faltam dar ' + t.faltam + ' pontos') + ' de nível (teto ' + t.teto + ')');
+      if (t.livre > 0) partes.push(t.livre === 1 ? '1 sem gastar na árvore' : t.livre + ' sem gastar na árvore');
+      alerta = true;
+      ls.push(`<b class="lbp-pts-a">${e(t.nome)}:</b> ${e(partes.join(' · '))}`);
+    }
+    return { html: ls.length ? '<div class="lbp-pts">' + ls.map(x => '<div>' + x + '</div>').join('') + '</div>' : '', alerta };
+  }
+  function estiloPts() {
+    if (document.getElementById('lbp-pts-css')) return;
+    const st = document.createElement('style'); st.id = 'lbp-pts-css';
+    st.textContent = '.lbp .lbp-pts{font-size:13px;display:grid;gap:2px;margin:2px 0 0;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.03)}.lbp .lbp-pts-a{color:var(--brass,#e8c27a)}.lbp tr.lbp-ptsl td{border-top:0;padding-top:0}';
+    document.head.appendChild(st);
+  }
   function passoFichas(corpo, api) {
+    estiloPts();
     const js = jogadores(), ns = companheiros(), R = RR();
     if (!js.length && !ns.length) return false;
     const nivelGrupo = js.length ? Math.max(...js.map(p => +p.level || 1)) : null;
     const linhaJ = pc => {
+      const pts = pontosDe(pc);
       const v = vidaDe(pc), x = R && R.xpDe ? R.xpDe(pc.estado, pc.level) : null, prox = (+pc.level || 1) + 1;
       return `<tr data-lbpc="${e(pc.id)}"><td><b>${nome(pc)}</b><div class="lbp-dica">nível ${e(pc.level || 1)}</div></td>
         <td>${v ? `<input type="number" data-lbvida="${e(pc.id)}" value="${v.atual}" style="width:76px" aria-label="${e(v.r.nome + ' de ' + (pc.nome || ''))}"> <span class="lbp-dica">/ ${v.max} ${e(v.r.nome)}</span>` : '<span class="lbp-dica">—</span>'}</td>
         <td>${x ? `<span>${nx(x.v)} / ${nx(x.max)}</span>${x.cheia ? ' <b style="color:var(--teal,#4fb3a1)">cheia</b>' : ` <span class="lbp-dica">faltam ${nx(x.falta)}</span>`}` : '—'}</td>
         <td>${x ? `<input type="text" inputmode="numeric" data-lbxp="${e(pc.id)}" placeholder="+10" style="width:70px" aria-label="${e('XP ganho por ' + (pc.nome || ''))}"> <button type="button" class="lbp-mini" data-lbxpok="${e(pc.id)}">Dar</button>
-          ${x.cheia && existeNivel(prox) ? ` <button type="button" class="lbp-mini pri" data-lbsobe="${e(pc.id)}">Subir para o ${prox}</button>` : ''}` : ''}</td></tr>`;
+          ${x.cheia && existeNivel(prox) ? ` <button type="button" class="lbp-mini pri" data-lbsobe="${e(pc.id)}">Subir para o ${prox}</button>` : ''}` : ''}</td></tr>`
+        + (pts.html ? `<tr class="lbp-ptsl" data-lbpts="${e(pc.id)}"><td colspan="4">${pts.html}</td></tr>` : '');
     };
     const linhaN = pc => {
       const n = +pc.level || 1, dif = nivelGrupo == null ? 0 : n - nivelGrupo;
       return `<div class="lbp-bloco" data-lbnpc="${e(pc.id)}"><h3>${nome(pc)} <span class="lbp-dica">· nível ${n}${dif ? ' (' + (dif > 0 ? dif + ' acima' : -dif + ' abaixo') + ' do grupo)' : ' (o mesmo do grupo)'}</span></h3>
         <div class="lbp-dica">No nível ${n}, no mundo: ${e(regua(n))}</div>
+        ${pontosDe(pc).html}
         <p style="margin:6px 0">Será que ${nome(pc)} está no nível certo?</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${existeNivel(n - 1) ? `<button type="button" class="lbp-mini" data-lbnv="${e(pc.id)}|${n - 1}" title="${e('Nível ' + (n - 1) + ': ' + regua(n - 1))}">Descer para o ${n - 1}</button>` : ''}
@@ -117,7 +157,9 @@ window.FichasLembretes = (() => {
           ${nivelGrupo != null && nivelGrupo !== n && existeNivel(nivelGrupo) ? `<button type="button" class="lbp-mini" data-lbnv="${e(pc.id)}|${nivelGrupo}">Igualar ao grupo (${nivelGrupo})</button>` : ''}
         </div></div>`;
     };
-    corpo.innerHTML = (js.length ? `<p class="lbp-dica" style="margin-top:0">A Vida grava ao sair do campo. No XP, escreva quanto ganhou (+10) ou perdeu (−5) e "Dar".</p>
+    const parados = js.concat(ns).filter(pc => pontosDe(pc).alerta).map(pc => pc.nome || 'Sem nome');
+    corpo.innerHTML = (parados.length ? `<p class="lbp-pts-aviso" style="margin:0 0 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--brass,#d9a441)"><b>Pontos parados:</b> ${e(parados.join(', '))}. Confira embaixo do nome (só aviso: a ficha não muda).</p>` : '')
+      + (js.length ? `<p class="lbp-dica" style="margin-top:0">A Vida grava ao sair do campo. No XP, escreva quanto ganhou (+10) ou perdeu (−5) e "Dar".</p>
       <table><thead><tr><th>Personagem</th><th>Vida</th><th>XP</th><th>Ganhou</th></tr></thead><tbody>${js.map(linhaJ).join('')}</tbody></table>` : '')
       + (ns.length ? `<h3 style="margin:16px 0 4px;font-size:15px">NPCs que andam com o grupo</h3>
       <p class="lbp-dica" style="margin:0 0 8px">NPC não ganha XP: o nível segue o grupo${nivelGrupo != null ? ' (os jogadores estão no nível ' + nivelGrupo + ')' : ''}. A régua é a do guia de níveis.</p>${ns.map(linhaN).join('')}` : '');
@@ -155,7 +197,10 @@ window.FichasLembretes = (() => {
       pc.estado = R.subirNivelXp(pc.estado || {}, pc.level); pc.level = prox;
       registrarXp(pc, { nv: prox, a: x.v, v: R.xpDe(pc.estado, pc.level).v });
       save(); api.repintar();
-      aviso((pc.nome || '') + ' subiu para o nível ' + prox + '.', () => {
+      // (lote 220) quantos pontos de atributo novos ficaram para distribuir (no modo livre)
+      let novos = '';
+      try { const c = calcular(pc); if (c.livre) { const d = Math.round((c.limite - c.usados) * 10) / 10; if (d > 0) novos = ' ' + nx(d) + (d === 1 ? ' ponto novo' : ' pontos novos') + ' de atributo para distribuir.'; } } catch (err) { /* sem conta */ }
+      aviso((pc.nome || '') + ' subiu para o nível ' + prox + '.' + novos, () => {
         const ag = R.xpDe(pc.estado, pc.level).v;
         pc.level = antes.level; if (antes.xp) pc.estado.xp = antes.xp; else delete pc.estado.xp;
         registrarXp(pc, { nv: antes.level, a: ag, v: R.xpDe(pc.estado, pc.level).v, desf: 1 }); save(); api.repintar();

@@ -128,7 +128,10 @@ const FichasQuadros = (() => {
       registrarXp(pc, { nv: prox, a: x.v, v: agora().v });       // (lote 136)
       save(); render(); U().refocar('#f_xp');
       const d = agora();
-      aviso(pc.nome + ' subiu para o nível ' + prox + '. XP: ' + nx(d.v) + ' de ' + nx(d.max) + '.', 'Desfazer', () => {
+      // (lote 220) os pontos de atributo novos, no modo livre
+      let novos = '';
+      try { const c = calcular(pc); if (c.livre) { const q = Math.round((c.limite - c.usados) * 10) / 10; if (q > 0) novos = ' ' + nx(q) + (q === 1 ? ' ponto novo' : ' pontos novos') + ' de atributo para distribuir.'; } } catch (err) { /* sem conta */ }
+      aviso(pc.nome + ' subiu para o nível ' + prox + '. XP: ' + nx(d.v) + ' de ' + nx(d.max) + '.' + novos, 'Desfazer', () => {
         const ag = agora().v;
         pc.level = antes.level; if (antes.xp) U().estadoDe(pc).xp = antes.xp; else if (pc.estado) delete pc.estado.xp;
         registrarXp(pc, { nv: antes.level, a: ag, v: agora().v, desf: 1 });
@@ -563,5 +566,15 @@ const FichasQuadros = (() => {
   function ligar(host, pc) { ligarXp(host, pc); ligarAscensao(host, pc); ligarCorpo(host, pc); ligarMissoes(host, pc); }
   // (lote 16) os ferimentos abertos, por extenso, para o resumo da ficha
   const feridasAbertas = pc => feridasDe(pc).map(f => RR().textoDoFerimento(f));
-  return { htmlXp, painelAscensao, tetoHtml, painelCorpo, htmlPenalidades, blocoMissoes, contaAtivas, ligar, aoVivo, usaCorpo, usaXp, feridasAbertas };
+  /* (lote 220) Os pontos de árvore de um personagem, por tipo: { id, nome, nivel, teto (null: o mestre distribui),
+     faltam (os de nível que o teto ainda deixa dar), livre (os que ele tem e não gastou na árvore) } — só os que pedem
+     atenção (faltam > 0 ou livre > 0). Para o passo "Vida, XP e nível" dos lembretes. */
+  function pontosParados(pc) {
+    const R = window.TC && TC.rules && TC.rules.contaDoTeto ? TC.rules : null;
+    return tiposDePonto().map(pl => {
+      const p = partesDe(pc, pl), c = R ? R.contaDoTeto(pl, p.nivel, pc && pc.level) : null;
+      return { id: pl.id, nome: pl.nome || pl.id, nivel: p.nivel, teto: c ? c.teto : null, faltam: c && c.estado === 'abaixo' ? -c.d : 0, livre: Math.max(0, p.livre) };
+    }).filter(x => x.faltam > 0 || x.livre > 0);
+  }
+  return { htmlXp, painelAscensao, tetoHtml, painelCorpo, htmlPenalidades, blocoMissoes, contaAtivas, ligar, aoVivo, usaCorpo, usaXp, feridasAbertas, pontosParados };
 })();
