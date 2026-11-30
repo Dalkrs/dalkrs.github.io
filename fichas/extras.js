@@ -281,6 +281,35 @@ const FichasExtras = (() => {
   const ELEM = () => { const R = RE(); return R && R.ELEM_DANO ? ESP().filter(d => R.ELEM_DANO.includes(d.k)) : []; };
   const NOME_K = k => (NOMES_K[k] || k);
   const NOMES_K = { DP: 'Dano fixo', FOR: 'FOR', DES: 'DES', VIT: 'VIT', CAN: 'CAN', AGI: 'AGI', DFF: 'DEF F', DFM: 'DEF M', ESQ: 'Esquiva', BLQ: 'Bloqueio', FUR: 'FUR', PER: 'PER' };
+  /* (lote 221) Antes de apagar um item (o × da lista e o × da bolsa): uma janela grande e vermelha — "Apagar X?",
+     "Apagar para sempre" e "Cancelar" (o foco começa no Cancelar; Esc e clicar fora cancelam). o: { nome, texto, volta
+     (o botão que recebe o foco de volta ao cancelar) }; sim(): o que apagar faz. */
+  function confirmarApagar(o, sim) {
+    if (!document.getElementById('apg-css')) {
+      const st = document.createElement('style'); st.id = 'apg-css';
+      st.textContent = 'dialog.apg{border:2px solid #e05c5c;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--panel,#1c1f26);color:var(--ink,#e8e6e3);box-shadow:0 24px 70px #000a}'
+        + 'dialog.apg::backdrop{background:#000b}.apg-c{padding:22px 24px 18px;text-align:center}.apg-ic{font-size:44px;line-height:1;color:#f08a8a}'
+        + '.apg h2{margin:8px 0 6px;font-size:24px;line-height:1.2}.apg h2 b{color:#f3a0a0}.apg p{margin:0 0 6px;font-size:15px}.apg .apg-d{color:var(--ink-soft,#9aa0aa);font-size:13.5px}'
+        + '.apg-f{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}.apg-f button{font:inherit;font-size:15px;font-weight:700;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid var(--line-2,#3a3f4b);background:transparent;color:inherit}'
+        + '.apg-f .apg-sim{background:#d64545;border-color:#d64545;color:#fff}.apg-f .apg-sim:hover{background:#e05c5c}';
+      document.head.appendChild(st);
+    }
+    const dl = document.createElement('dialog');
+    dl.className = 'apg'; dl.setAttribute('aria-labelledby', 'apg-t');
+    dl.innerHTML = `<div class="apg-c"><div class="apg-ic" aria-hidden="true">⚠</div>
+      <h2 id="apg-t">Tem certeza que quer apagar <b>${esc(o.nome)}</b>?</h2>
+      <p>${esc(o.texto || '')}</p><p class="apg-d">Logo depois ainda aparece um "Desfazer" embaixo da tela, por alguns segundos.</p>
+      <div class="apg-f"><button type="button" class="apg-nao">Cancelar</button><button type="button" class="apg-sim">Apagar para sempre</button></div></div>`;
+    let feito = false;
+    const fechar = ok => { if (feito) return; feito = true; try { dl.close(); } catch (e) { /* já fechou */ } dl.remove(); if (ok) sim(); else if (o.volta && o.volta.isConnected) o.volta.focus(); };
+    dl.querySelector('.apg-nao').onclick = () => fechar(false);
+    dl.querySelector('.apg-sim').onclick = () => fechar(true);
+    dl.addEventListener('cancel', ev => { ev.preventDefault(); fechar(false); });
+    dl.addEventListener('click', ev => { if (ev.target === dl) fechar(false); });
+    document.body.appendChild(dl);
+    dl.showModal();
+    dl.querySelector('.apg-nao').focus();
+  }
   function htmlEtiquetas(it) {
     const R = RE(); if (!R) return '';
     const t = R.textoEtiquetas(it);
@@ -1000,7 +1029,8 @@ const FichasExtras = (() => {
       if (v) it.troca = v; else delete it.troca;
       save(); desenhar(render, sel('data-itemtroca', it.id));
     });
-    qa(painel, '[data-itemdel]').forEach(b => b.onclick = () => {
+    qa(painel, '[data-itemdel]').forEach(b => b.onclick = () => confirmarApagar({ nome: String((item(b.dataset.itemdel) || {}).nome || '').trim() || 'item sem nome',
+      texto: 'O equipamento sai da ficha de ' + (pc.nome || 'quem é') + '.', volta: b }, () => {
       const i = (pc.itens || []).findIndex(x => x && x.id === b.dataset.itemdel); if (i < 0) return;
       const it = pc.itens[i];
       pc.itens = pc.itens.filter(x => x !== it); itensAbertos.delete(it.id); nivelAberto.delete(it.id);
@@ -1010,7 +1040,7 @@ const FichasExtras = (() => {
         if (!pc.itens.some(x => x.id === it.id)) pc.itens.splice(Math.min(i, pc.itens.length), 0, it);
         save(); render();
       });
-    });
+    }));
     // (lote 7) o tipo
     qa(painel, '[data-ittipo]').forEach(s => s.onchange = () => {
       const it = item(s.dataset.ittipo); if (!it) return;
@@ -2030,13 +2060,14 @@ const FichasExtras = (() => {
       redesenhar('[data-bolstep="' + id + '"][data-d="' + b.dataset.d + '"]');
       if (document.activeElement === document.body) refocar('[data-bolqtd="' + id + '"]');      // o "−" que chegou a zero fica desabilitado
     });
-    qa(painel, '[data-boldel]').forEach(b => b.onclick = () => {
+    qa(painel, '[data-boldel]').forEach(b => b.onclick = () => confirmarApagar({ nome: String((lista().find(x => x && x.id === b.dataset.boldel) || {}).nome || '').trim() || 'item sem nome',
+      texto: 'Sai da bolsa de ' + (pc.nome || 'quem é') + ', com tudo o que tem dele' + (qtdDe(pc, b.dataset.boldel) ? ' (' + qtdDe(pc, b.dataset.boldel) + ')' : '') + '.', volta: b }, () => {
       const id = b.dataset.boldel, i = lista().findIndex(x => x && x.id === id); if (i < 0) return;
       const [era] = lista().splice(i, 1), n = qtdDe(pc, id);
       delete mapaDe(pc, 'qtd')[id]; if (bolsaPede === id) bolsaPede = null;
       redesenhar();
       aviso((era.nome ? '“' + era.nome + '”' : 'O item') + ' saiu da bolsa.', 'Desfazer', () => { lista().splice(Math.min(i, lista().length), 0, era); if (n) mapaDe(pc, 'qtd')[id] = n; redesenhar(); });
-    });
+    }));
     qa(painel, '[data-boluse]').forEach(b => b.onclick = () => {
       const id = b.dataset.boluse, c = calcular(pc), it = RR().bolsa(pc, pc.estado).find(x => x.id === id); if (!it) return;
       bolsaEm = null;

@@ -124,12 +124,20 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_s
   await P.locator('.toast button').last().click(); await w(350);
   it = (await sel()).itens;
   ok(it[0].equipado !== false && it[1].equipado === false && it[2].equipado !== false, 'Desfazer: tudo volta como estava antes de equipar a Brasa (ela guardada, os outros dois equipados)');
-  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await w(300);
+  // (lote 221) o × pergunta antes, numa janela grande; Cancelar (o foco começa nele) não apaga
+  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await w(200);
+  ok(await P.locator('dialog.apg[open]').isVisible() && /Tem certeza que quer apagar Manto do Vento\?/.test(await P.locator('dialog.apg h2').innerText()) && await P.evaluate(() => document.activeElement && document.activeElement.classList.contains('apg-nao')), '(lote 221) o × abre a janela "Tem certeza que quer apagar Manto do Vento?", com o foco no Cancelar');
+  if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/l221-apagar.png' });
+  await P.keyboard.press('Escape'); await w(200);
+  ok(await P.locator('dialog.apg').count() === 0 && (await sel()).itens.length === 3, 'Esc cancela: nada sai');
+  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await P.locator('dialog.apg .apg-nao').click(); await w(200);
+  ok((await sel()).itens.length === 3, 'Cancelar: nada sai');
+  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(300);
   ok((await sel()).itens.length === 2 && /saiu da ficha/.test(await toast()), 'tirar um item avisa, com Desfazer');
   await P.locator('.toast button').last().click(); await w(300);
   ok((await sel()).itens.length === 3 && (await sel()).itens[2].nome === 'Manto do Vento', 'e o Desfazer o traz de volta, no mesmo lugar');
-  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await w(200);
-  await P.locator('[data-itemdel="' + it[1].id + '"]').click(); await w(200);
+  await P.locator('[data-itemdel="' + it[2].id + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(200);
+  await P.locator('[data-itemdel="' + it[1].id + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(200);
   await P.locator('[data-itemed="it1"]').click(); await w(250);
   await P.locator('[data-itemrel="it1"]').uncheck(); await P.locator('[data-itemtroca="it1"]').fill(''); await P.locator('[data-itemtroca="it1"]').press('Tab'); await w(300);
   await P.locator('[data-itemed="it1"]').click(); await w(250);
@@ -189,11 +197,11 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_s
   ok(await eqs() === 'Manto da Geada, Espada do Gelo I, Bainha de Selene, Luva da Geada' && /Equipou Espada do Gelo I no lugar de Espada do Gelo II; junto: Luva da Geada\./.test(await toast()), 'a I de volta traz a Luva junto: ' + await toast());
   await foto('fichas-itens-complementares');
   // a espada sai da ficha: a Luva (que dependia só dela) passa a funcionar sozinha; a Bainha, com a II, continua presa ao grupo
-  await P.locator('[data-itemdel="' + e1 + '"]').click(); await w(300);
+  await P.locator('[data-itemdel="' + e1 + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(300);
   ok(await chipReq(lu) === '' && await chipReq(ba) === 'sem efeito · Espada de gelo', 'tirar a Espada do Gelo I da ficha: a Luva fica sem requisito (não prende a nada que não existe); a Bainha, sem espada equipada, fica "sem efeito"');
   await P.locator('.toast button', { hasText: 'Desfazer' }).last().click(); await w(300);
   ok(await chipReq(lu) === 'com Espada do Gelo I' && await chipReq(ba) === 'com Espada de gelo', '(Desfazer devolve a espada, e as duas voltam a depender dela)');
-  for (const id of [lu, ba, e2, e1]) { await P.locator('[data-itemdel="' + id + '"]').click(); await w(200); }
+  for (const id of [lu, ba, e2, e1]) { await P.locator('[data-itemdel="' + id + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(200); }
   ok((await sel()).itens.length === 1 && (await calc()).def.DFF === dff0, '(de volta: só o Manto da Geada)');
 
   // ---------- a aba Defesas ----------
@@ -343,7 +351,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_s
   ok((await sel()).estado.qtd[idB] === 3, 'e dá para desfazer');
   await P.locator(`[data-bolstep="${idB}"][data-d="-1"]`).click(); await P.locator(`[data-bolstep="${idB}"][data-d="-1"]`).click(); await P.locator(`[data-bolstep="${idB}"][data-d="-1"]`).click(); await w(300);
   ok((await sel()).estado.qtd[idB] === 0 && await P.locator(`[data-boluse="${idB}"]`).isDisabled() && await P.locator(`[data-bolstep="${idB}"][data-d="-1"]`).isDisabled(), 'sem unidades, "Usar" e "−" ficam desligados (a quantidade não fica negativa)');
-  await P.locator(`[data-boldel="${idB}"]`).click(); await w(300);
+  await P.locator(`[data-boldel="${idB}"]`).click(); await P.locator('dialog.apg .apg-sim').click(); await w(300);
   ok((await sel()).bolsa.length === 1 && !(idB in (await sel()).estado.qtd), 'tirar o item da bolsa leva a quantidade junto');
   await P.locator('.toast button', { hasText: 'Desfazer' }).click(); await w(300);
   ok((await sel()).bolsa.length === 2 && (await sel()).bolsa[1].nome === 'Bomba de fumaça', 'e Desfazer o devolve');

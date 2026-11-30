@@ -290,7 +290,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_d
     await P.keyboard.type('Amuleto de jade'); await w(250);
     const novo = (await dain()).itens.slice(-1)[0];
     ok(novo.nome === 'Amuleto de jade' && novo.tipo === 'acessorio' && await P.locator('[data-itcard="' + novo.id + '"]').isVisible(), 'com "Acessórios" no filtro, o item novo já vem acessório (e aparece)');
-    await P.locator('[data-itemdel="' + novo.id + '"]').click(); await w(250);
+    await P.locator('[data-itemdel="' + novo.id + '"]').click(); await P.locator('dialog.apg .apg-sim').click(); await w(250);
     await P.locator('[data-itfil="limpar"]').click(); await w(150);
   });
 

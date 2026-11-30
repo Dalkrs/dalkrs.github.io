@@ -4607,3 +4607,10 @@ Fase B da super atualização: upar sem esquecer. Só aviso — a ficha não mud
   os de nível que faltam dar até o teto e os sem gastar. Em cima, a lista de quem tem pontos parados.
 - **Subir de nível** (nos lembretes e na ficha): o aviso diz quantos pontos novos de atributo ficaram para distribuir.
 - **Testes**: `fichas-lote220.test.js`.
+
+### Apagar item pede confirmação (lote 221)
+
+O × de um equipamento (Bolsas e itens) e o × de um item da bolsa abrem uma janela grande e vermelha
+(`confirmarApagar` em `fichas/extras.js`): "Tem certeza que quer apagar X?", "Cancelar" (com o foco) e "Apagar para
+sempre". Esc e clicar fora cancelam. Depois de apagar, o "Desfazer" de sempre continua. Para todos (mestre e quem joga).
+Testes: `fichas-regras.test.js`, `fichas-lote7.test.js`.
