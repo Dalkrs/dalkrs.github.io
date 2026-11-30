@@ -293,7 +293,26 @@ const fazerListaDeNivel = C => {
     troca(document.getElementById(C.idMesa), quadroMesa(), null);
     if (typeof atualizarMarcaAptidoes === 'function') atualizarMarcaAptidoes(pc);     // (lote 175) a marca da aba junta aptidões, desvantagens e vícios
   }
-  return { painel, ligar, quadroMesa, listaDe, prontasDe, usa, editor, escolher, bibDe, semearTudo, C };
+  /* (lote 215) O prêmio de um livro (a aba Leitura): a aptidão entra no nível 1, com a barra vazia (o id vem do
+     livro, para saber tirar depois); se o personagem já tem uma com o mesmo nome, nada muda. tirarDeFora tira só a que
+     o livro deu. Sem Desfazer (quem volta é a barra do livro). → true se mudou. */
+  function darDeFora(pc, x) {
+    if (!A() || !mestra() || !usa(pc) || !x || !x.id) return false;
+    const l = listaDe(pc), n = String(x.n || '').trim().toLowerCase();
+    if (l.some(a => a.id === x.id || (n && a.n.trim().toLowerCase() === n))) return false;
+    const r = A().mudar(l, { t: 'nova', id: x.id, n: x.n, d: x.d || '' });
+    if (!r.mudou) return false;
+    gravar(pc, r.lista, true); return true;
+  }
+  function tirarDeFora(pc, id) {
+    if (!A() || !mestra() || !usa(pc)) return false;
+    const l = listaDe(pc);
+    if (!l.some(a => a.id === id)) return false;
+    const r = A().mudar(l, { t: 'tirar', id });
+    if (!r.mudou) return false;
+    gravar(pc, r.lista, true); return true;
+  }
+  return { painel, ligar, quadroMesa, listaDe, prontasDe, usa, editor, escolher, bibDe, semearTudo, darDeFora, tirarDeFora, C };
 };
 
 const FichasApt = fazerListaDeNivel({

@@ -4,7 +4,7 @@
 //     ▲ enche, com "+"; ⇄ balança) e a estrela;
 //   · tocar na linha abre o texto inteiro; "Abrir todas" / "Fechar todas";
 //   · o filtro de um toque: Todas · Reações · os papéis desta ficha · Favoritas, somando com os de antes (e as escritas
-//     à mão: Reativo conta como reação); cada ficha lembra;
+//     à mão ficaram na aba Skills únicas, no lote 215); cada ficha lembra;
 //   · a estrela: a favorita vai para o topo (skills.fav), com Desfazer; a ordem das favoritas muda arrastando a alça
 //     ou com Alt e as setas;
 //   · "Distribuir pontos" mostra o ícone e as etiquetas pequenas; no celular, cabe.
@@ -43,7 +43,6 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
   const linhas = () => P.evaluate(() => [...document.querySelectorAll('#habsDaArvore .skl')].filter(x => !x.hidden).map(x => ({
     k: x.dataset.skkey, nome: x.querySelector('.skl-nome').firstChild.textContent.trim(), ic: (x.querySelector('.tci-quadro') || {}).getAttribute ? x.querySelector('.tci-quadro').getAttribute('aria-label') || '' : '',
     etq: [...x.querySelectorAll('.tci-chip')].map(c => c.textContent.replace(/\s+/g, ' ').trim()), fav: x.classList.contains('fav') })));
-  const mao = () => P.evaluate(() => [...document.querySelectorAll('#painelHabs [data-habmao]')].filter(x => !x.hidden).map(x => x.querySelector('[data-habnome]').value));
   const fav = () => P.evaluate(() => JSON.parse(JSON.stringify(S.personagens[0].skills.fav || [])));
   const L = k => P.locator('#habsDaArvore .skl[data-skkey="' + k + '"]');
   await P.goto(t.base + 'fichas/', { waitUntil: 'load' }); await w(1400);
@@ -51,12 +50,13 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
 
   await passo('as linhas', async () => {
     const l = await linhas(), por = Object.fromEntries(l.map(x => [x.k, x]));
-    ok(j(l.map(x => x.k)) === j(['n_lucro', 'n_dreno', 'n_garra', 'n_lamina', 'n_nada', 'n_veu', 'n_comp', 'n_raiz', 'u:u1']), 'uma linha por skill, na ordem de sempre (pelo tipo de uso, depois o nome), e a única no fim: ' + j(l.map(x => x.k)));
+    ok(j(l.map(x => x.k)) === j(['n_lucro', 'n_dreno', 'n_garra', 'n_lamina', 'n_nada', 'n_veu', 'n_comp', 'n_raiz']), 'uma linha por skill da árvore, na ordem de sempre (pelo tipo de uso, depois o nome); a única foi para a aba Skills únicas: ' + j(l.map(x => x.k)));
     ok(por.n_lamina.ic === 'Ofensiva, gasta 3 Geada de Selene' && j(por.n_lamina.etq) === j(['▼3 Geada de Selene']), 'Lâmina Gélida (grau 2): a espada e "▼ 3 Geada de Selene" — o número do grau comprado; o SP não conta: ' + j(por.n_lamina));
     ok(por.n_veu.ic === 'Suporte, reação, gasta 2 Geada de Selene', 'Véu de Neve: a cruz com o raio da reação');
     ok(j(por.n_garra.etq) === j(['▲2 Barra Bestial']) && j(por.n_lucro.etq) === j(['▲Geada de Selene']), '"+2": ▲ 2 Barra Bestial; a passiva que enche, sem custo: ▲ e o nome da barra da árvore');
     ok(j(por.n_dreno.etq) === j(['▼4 Geada de Selene', '▲Geada de Selene']) && j(por.n_comp.etq) === j(['⇄3 Compasso']), 'os dois: ▼ 4 e ▲; balança: ⇄ 3 Compasso');
-    ok(por.n_nada.ic === '' && !por.n_nada.etq.length && por['u:u1'].ic === 'Suporte, gasta 1 Geada', 'sem papel: o quadrado vazio, sem etiqueta; a skill única com o papel dela');
+    const u1 = await P.evaluate(() => { const x = document.querySelector('#habsUnicas .skl[data-skkey="u:u1"] .tci-quadro'); return x ? x.getAttribute('aria-label') : null; });
+    ok(por.n_nada.ic === '' && !por.n_nada.etq.length && u1 === 'Suporte, gasta 1 Geada', 'sem papel: o quadrado vazio, sem etiqueta; a skill única (na aba dela) com o papel dela');
     const d = await L('n_lamina').evaluate(x => { const s = x.querySelector('.skl-desc'); return { umaLinha: s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height < 24, de: x.querySelector('.skl-de').textContent, corpo: x.querySelector('.skl-corpo').hidden }; });
     ok(d.umaLinha && d.de === 'Kitsune Selene' && d.corpo, 'o texto em uma linha só, a árvore embaixo; o resto, fechado');
     await foto('l43-ficha-lista');
@@ -68,10 +68,10 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
     ok(a.exp === 'true' && a.corpo && /Dano \+4/.test(a.txt) && /Custo de uso: 3 Geada de Selene/.test(a.txt), 'tocar abre o texto inteiro (o grau, o custo de uso): ' + a.txt.replace(/\s+/g, ' ').slice(0, 120));
     await L('n_lamina').locator('.skl-linha').click(); await w(150);
     ok(await L('n_lamina').locator('.skl-corpo').isHidden(), 'tocar de novo fecha');
-    const bt = P.locator('[data-sklabrirtodas]');
+    const bt = P.locator('#abafichac-skills [data-sklabrirtodas]');
     ok((await bt.innerText()) === 'Abrir todas', '"Abrir todas" no cabeçalho');
     await bt.click(); await w(150);
-    ok(await P.locator('#habsDaArvore .skl-corpo:not([hidden])').count() === 9 && (await bt.innerText()) === 'Fechar todas', '"Abrir todas" abre as nove; o botão vira "Fechar todas"');
+    ok(await P.locator('#habsDaArvore .skl-corpo:not([hidden])').count() === 8 && (await bt.innerText()) === 'Fechar todas', '"Abrir todas" abre as oito; o botão vira "Fechar todas"');
     await foto('l43-ficha-abertas', true);
     await bt.click(); await w(150);
     ok(await P.locator('#habsDaArvore .skl-corpo:not([hidden])').count() === 0, '"Fechar todas" fecha');
@@ -81,9 +81,9 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
     const bts = await P.locator('#skf-rapido [data-skfp]').allInnerTexts();
     ok(j(bts.map(x => x.trim())) === j(['Todas', 'Reações', 'Ofensivas', 'Suporte', 'Controle', 'Movimento', 'Utilidade']), 'a fileira: Todas, Reações e os papéis desta ficha (sem Favoritas ainda): ' + j(bts));
     await P.locator('#skf-rapido [data-skfp="reacao"]').click(); await w(200);
-    ok(j((await linhas()).map(x => x.k)) === j(['n_veu']) && j(await mao()) === j(['Contra-golpe']), 'Reações: o Véu de Neve e a escrita à mão "Reativo"');
+    ok(j((await linhas()).map(x => x.k)) === j(['n_veu']), 'Reações: o Véu de Neve (a escrita à mão "Reativo" está na aba Skills únicas)');
     await P.locator('#skf-rapido [data-skfp="ofensiva"]').click(); await w(200);
-    ok(j((await linhas()).map(x => x.k)) === j(['n_garra', 'n_lamina']) && (await mao()).length === 0, 'Ofensivas: a Garra e a Lâmina (as escritas à mão somem)');
+    ok(j((await linhas()).map(x => x.k)) === j(['n_garra', 'n_lamina']), 'Ofensivas: a Garra e a Lâmina');
     await P.locator('#skf-busca').fill('garra'); await w(250);
     ok(j((await linhas()).map(x => x.k)) === j(['n_garra']), 'soma com a busca ("garra")');
     await P.locator('#skf-busca').fill(''); await w(250);
@@ -92,7 +92,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
     ok(await P.locator('#skf-rapido [data-skfp="ofensiva"][aria-pressed="true"]').count() === 1 && (await linhas()).length === 2, 'a ficha lembra (depois de recarregar, Ofensivas continua)');
     await foto('l43-ficha-filtro');
     await P.locator('#skf-rapido [data-skfp="ofensiva"]').click(); await w(200);
-    ok((await linhas()).length === 9 && await P.locator('#skf-rapido [data-skfp=""][aria-pressed="true"]').count() === 1, 'tocar de novo no que está ligado volta para Todas');
+    ok((await linhas()).length === 8 && await P.locator('#skf-rapido [data-skfp=""][aria-pressed="true"]').count() === 1, 'tocar de novo no que está ligado volta para Todas');
   });
 
   await passo('as favoritas', async () => {

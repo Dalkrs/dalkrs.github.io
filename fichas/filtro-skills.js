@@ -1,6 +1,7 @@
 /* (lote 23) Os filtros da aba Skills da ficha: a busca (pelo nome e pelo texto) e o botão "Filtros (n)", que abre os
-   chips — o tipo de uso (Ativa, Reação, Passiva…), a origem (cada árvore, a skill única, a escrita à mão) e a barra
-   (▲ soma, ▼ gasta, com custo de uso). Valem para os cartões de "Aprendidas" e para as "Passivas e habilidades".
+   chips — o tipo de uso (Ativa, Reação, Passiva…), a origem (cada árvore) e a barra (▲ soma, ▼ gasta, com custo de
+   uso). Valem para os cartões de "Aprendidas" (lote 215: só as da árvore — as skills únicas e as escritas à mão têm a
+   aba delas, Skills únicas).
    Dentro de um grupo de chips, basta um bater; entre os grupos, todos. Cada ficha lembra o filtro dela, neste
    navegador. Só esconde: nada muda na ficha.
    (lote 43) Em cima, o filtro de um toque do guia de ícones: Todas · Reações · os papéis (Ofensivas, Defensivas…) ·
@@ -8,7 +9,6 @@
 window.FichasFiltroSk = (() => {
   const KEY = 'tinycats:filtroSk';
   const GRUPOS = [{ k: 'uso', nome: 'Uso' }, { k: 'orig', nome: 'Origem' }, { k: 'barra', nome: 'Barra' }];
-  const MAO_USO = { Ativo: 'ativa', Reativo: 'reacao', Passivo: 'passiva', Inativo: 'inativa' };
   const NOME_EXTRA = { inativa: 'Inativa', _: 'Sem tipo', ativa: 'Ativa', reacao: 'Reação', passiva: 'Passiva' };
   let aberto = false;                                   // o painel dos chips (vale para todas as fichas, só nesta tela)
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -32,17 +32,12 @@ window.FichasFiltroSk = (() => {
     const u = (typeof usoArv === 'function') ? usoArv(id) : null;
     return u ? u.nome : (NOME_EXTRA[id] || id);
   }
-  function usoDaMao(h) {
-    const tp = h.tipo || 'Ativo';
-    if (tp === 'Inativo') return 'inativa';
-    const u = (typeof usoDoTipoHab === 'function') ? usoDoTipoHab(tp) : null;
-    return u ? u.id : (MAO_USO[tp] || 'ativa');
-  }
   /* Tudo o que a aba mostra, cada um com o que os filtros olham. */
   function itens(pc) {
     const R = window.TC && TC.rules, out = [];
     // (lote 43) o papel, o tempo, as etiquetas da barra e a estrela vêm da lista das aprendidas (fichas/skills-lista.js)
-    const lista = window.FichasSkLista ? FichasSkLista.itens(pc) : [];
+    // (lote 215) só as da árvore: as skills únicas e as escritas à mão foram para a aba Skills únicas
+    const lista = window.FichasSkLista ? FichasSkLista.itens(pc, 'arv') : [];
     for (const it of lista) {
       let custo = false; try { custo = !!(it.uso && R && R.custoDeUso && R.custoDeUso(it.uso).length); } catch (e) { custo = false; }
       const usos = (it.usos || []).filter(u => (typeof usoArv === 'function') ? usoArv(u) : true), etq = it.etq || [];
@@ -52,11 +47,6 @@ window.FichasFiltroSk = (() => {
         soma: etq.some(e => e.k === 'enche'), gasta: etq.some(e => e.k === 'gasta'), balanca: etq.some(e => e.k === 'balanca'), custo,
         papel: it.papel || '', reacao: it.tempo === 'reacao', fav: !!it.fav,
         texto: norm(arv ? [it.nome, it.desc, it.texto, it.arvore && it.arvore.nome].join(' ') : [it.nome, it.desc, 'skill unica'].join(' ')) });
-    }
-    for (const h of (pc.habilidades || [])) {
-      const u = usoDaMao(h);
-      out.push({ sel: '[data-habmao="' + CSS.escape(h.id) + '"]', uso: [u], orig: 'mao', origNome: 'À mão', soma: false, gasta: false, balanca: false, custo: false,
-        papel: '', reacao: u === 'reacao' || (h.tipo || '') === 'Reativo', fav: false, texto: norm([h.nome, h.desc].join(' ')) });
     }
     return out;
   }
@@ -127,8 +117,6 @@ window.FichasFiltroSk = (() => {
     host.querySelectorAll('.skf-nada').forEach(x => x.remove());
     const grade = host.querySelector('#habsDaArvore');
     if (grade && ativo(f) && grade.children.length && ![...grade.children].some(x => !x.hidden)) grade.insertAdjacentHTML('afterend', '<div class="hint skf-nada">Nenhuma das aprendidas bate com o filtro.</div>');
-    const habs = host.querySelector('#painelHabs .bd');
-    if (habs && ativo(f) && (pc.habilidades || []).length && ![...habs.querySelectorAll('[data-habmao]')].some(x => !x.hidden)) habs.insertAdjacentHTML('afterbegin', '<div class="hint skf-nada">Nenhuma das escritas à mão bate com o filtro.</div>');
   }
   function redesenharChips(host, pc) {
     const box = host.querySelector('#skFiltro'); if (!box) return;

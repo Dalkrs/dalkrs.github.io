@@ -2,6 +2,17 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.11.29-01",
+      "data": "2026-11-29",
+      "titulo": "Skills únicas e Leitura na ficha",
+      "itens": [
+        { "tipo": "novo", "texto": "Fichas: a aba Skills únicas junta as skills que o personagem aprendeu fora da árvore e as passivas e habilidades escritas à mão. A aba Skills fica só com a árvore." },
+        { "tipo": "novo", "texto": "Cenas: no painel de barras, ao lado da raça e da classe, o bloco Únicas mostra as skills únicas. Usar gasta o custo (SP, a barra da classe…) e conta na mesa ao vivo." },
+        { "tipo": "novo", "texto": "Fichas: a aba Leitura mostra os livros que o personagem está lendo. Cada leitura rola um dado (o normal é 1d100) e enche a barra do livro. Em cada meta o personagem ganha uma skill, uma aptidão ou um conhecimento, que entra sozinho na ficha." },
+        { "tipo": "novo", "mestre": true, "texto": "Fichas, aba Leitura: a Estante guarda os livros da mesa (o total, o dado, o bônus fixo, as metas e os prêmios). Dá para esconder os prêmios até o jogador chegar lá, mudar os pontos à mão e dar a um personagem outro dado ou outro bônus." }
+      ]
+    },
+    {
       "versao": "2026.11.26-04",
       "data": "2026-11-26",
       "titulo": "Raça nova: Antro Lebre",

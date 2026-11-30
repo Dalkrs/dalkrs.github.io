@@ -305,6 +305,24 @@ function passivasHTML(ator){
   </div>`;
 }
 
+/* (lote 215) O bloco "Únicas", ao lado das abas da raça e da classe: as skills únicas da ficha (ator.unicas, que as
+   Cenas montam: [{ id, nome, desc, tipo ('Ativa', 'Passiva'…), custo (o texto: "10 SP"), usar (dá para usar: a ativa,
+   ou a que tem custo), falta (o que falta para usar, ou '') }]). "Usar" gasta o custo na ficha e conta na mesa (as
+   Cenas fazem: opts.aoUnica). ator.aba === 'u' é este bloco. */
+const ESTRELA_U = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
+const temUnicas = ator => Array.isArray(ator.unicas) && ator.unicas.length > 0;
+function unicasHTML(ator){
+  const L = ator.unicas || [];
+  return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Skills únicas de ${esc(ator.nome)}">
+    ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}">
+      <div class="pb-uil"><b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
+        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': conta na mesa')}">Usar</button>` : ''}</div>
+      ${u.desc ? `<p class="pb-ud">${esc(u.desc).replace(/\n/g, '<br>')}</p>` : ''}
+    </div>`).join('')}
+    <p class="pb-uvazio">${L.length === 1 ? '1 skill única' : L.length + ' skills únicas'} · na ficha, aba Skills únicas</p>
+  </div>`;
+}
+
 /* o: { papel ('mestre' | 'jogador'), desfazer (há o que desfazer), esconder (o jogador pode esconder o painel) }
    ("Fim do combate", uma barra só, é do mestre: o fim de todas vem com o "Encerrar" da aba Turnos. As abas, os botões
    e os ganhos não ganham o sublinhado do glossário; a linha de estado, sim.) */
@@ -314,8 +332,18 @@ function painelHTML(ator, o){
   if (!ator.aberto){
     return { cls: 'pb moeda', html: `<div class="pb-face">${faceSVG(b)}</div><div class="pb-mv">${ator.barras.map(x => `<span style="color:${x.def.cor}">${svgIcone(x.def.id, 14)}<b>${esc(mostra(x))}</b></span>`).join('')}<small>${esc(ator.nome)}</small></div>` };
   }
-  const so = ator.barras.length === 1;
-  const abas = ator.barras.map((x, i) => `<button type="button" class="pb-aba" role="tab" aria-selected="${i === ator.aba}" data-a="__aba" data-i="${i}" style="--ac:${x.def.cor}" title="${esc(x.def.arvore)}">${svgIcone(x.def.id, 15)}<span>${esc(x.def.barra)}</span>${so ? `<small>${esc(x.def.arvore)}</small>` : `<b>${esc(mostra(x))}</b>`}</button>`).join('');
+  const so = ator.barras.length === 1 && !temUnicas(ator), naU = ator.aba === 'u' && temUnicas(ator);
+  const abas = ator.barras.map((x, i) => `<button type="button" class="pb-aba" role="tab" aria-selected="${i === ator.aba}" data-a="__aba" data-i="${i}" style="--ac:${x.def.cor}" title="${esc(x.def.arvore)}">${svgIcone(x.def.id, 15)}<span>${esc(x.def.barra)}</span>${so ? `<small>${esc(x.def.arvore)}</small>` : `<b>${esc(mostra(x))}</b>`}</button>`).join('')
+    + (temUnicas(ator) ? `<button type="button" class="pb-aba pb-aba-u" role="tab" aria-selected="${naU}" data-a="__aba" data-i="u" style="--ac:#D9A441" title="As skills únicas de ${esc(ator.nome)} (fora da árvore)">${ESTRELA_U}<span>Únicas</span><b>${ator.unicas.length}</b></button>` : '');
+  if (naU) {
+    const mestre0 = o.papel === 'mestre';
+    return { cls: 'pb', html: `
+    <div class="pb-cab" data-sem-tags><span class="pb-quem">${esc(ator.nome)}${ator.dono === 'mestre' ? ' <em>NPC</em>' : ''}</span>
+      <button type="button" class="pb-x" data-a="__recolher" aria-label="${mestre0 ? 'Fechar o painel' : 'Recolher o painel'}" title="${mestre0 ? 'Fechar' : 'Recolher (vira a moeda)'}">${mestre0 ? '✕' : '▾'}</button></div>
+    <div class="pb-abas" role="tablist" data-sem-tags>${abas}</div>
+    ${ator.avisoU ? `<div class="pb-estado" aria-live="polite"><span class="aviso">${esc(ator.avisoU)}</span></div>` : ''}
+    ${unicasHTML(ator)}` };
+  }
   const linha = b.aviso ? `<span class="aviso">${esc(b.aviso)}</span>` : d.linha.call(d, b.s, ctxDe(ator, b));
   const acoes = d.acoes.call(d, b.s, ctxDe(ator, b));
   b.aviso = '';
@@ -349,7 +377,7 @@ function desenharPainel(el){
   if (!ator.aberto){ el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', `${ator.nome}: abrir o painel de barras`); el.title = `${ator.nome}: ${ator.barras.map(x => x.def.barra + ' ' + mostra(x)).join(', ')}`; }
   else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.setAttribute('aria-label', `Painel de barras de ${ator.nome}`); el.removeAttribute('title'); }
   // (o foco fica onde estava, quando o elemento continua lá depois de redesenhar)
-  const a = el.ownerDocument && el.ownerDocument.activeElement, foco = a && el.contains(a) ? (a.dataset.k ? `[data-k="${a.dataset.k}"]` : a.dataset.a ? `[data-a="${a.dataset.a}"]${a.dataset.i ? `[data-i="${a.dataset.i}"]` : ''}${a.dataset.q ? `[data-q="${a.dataset.q}"]` : ''}` : a.dataset.ga ? `[data-ga="${a.dataset.ga}"]` : a.dataset.g ? `[data-g="${a.dataset.g}"]` : a.dataset.gp ? `[data-gp="${a.dataset.gp}"]` : a.dataset.gm ? `[data-gm="${a.dataset.gm}"]` : null) : null;
+  const a = el.ownerDocument && el.ownerDocument.activeElement, foco = a && el.contains(a) ? (a.dataset.k ? `[data-k="${a.dataset.k}"]` : a.dataset.a ? `[data-a="${a.dataset.a}"]${a.dataset.i ? `[data-i="${a.dataset.i}"]` : ''}${a.dataset.q ? `[data-q="${a.dataset.q}"]` : ''}${a.dataset.u ? `[data-u="${a.dataset.u}"]` : ''}` : a.dataset.ga ? `[data-ga="${a.dataset.ga}"]` : a.dataset.g ? `[data-g="${a.dataset.g}"]` : a.dataset.gp ? `[data-gp="${a.dataset.gp}"]` : a.dataset.gm ? `[data-gm="${a.dataset.gm}"]` : null) : null;
   el.innerHTML = html;
   // (lote 182) a lista de passivas fica à esquerda do painel (fixa na tela, para não ser cortada pela rolagem dele)
   const pp = el.querySelector('.pb-pass');
@@ -387,7 +415,8 @@ function ligarPainel(el){
     if (bt.dataset.gp){ const g = d.ganhos.find(x => x.id === bt.dataset.gp), n = (b.cont[g.id] || 0) + 1; if (g.max && n > g.max) { b.aviso = `${g.c}: no máximo ${g.max}.`; return redesenha(); } antes(ator, b); b.cont[g.id] = n; return mudou(ator); }
     if (bt.dataset.gm){ antes(ator, b); b.cont[bt.dataset.gm] = Math.max(0, (b.cont[bt.dataset.gm] || 0) - 1); return mudou(ator); }
     const a = bt.dataset.a; if (!a) return;
-    if (a === '__aba'){ ator.aba = +bt.dataset.i; return redesenha(); }
+    if (a === '__aba'){ ator.aba = bt.dataset.i === 'u' ? 'u' : +bt.dataset.i; ator.avisoU = ''; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
+    if (a === '__unica'){ ator.avisoU = ''; if (opts().aoUnica) opts().aoUnica(ator, bt.dataset.u); return redesenha(); }
     if (a === '__passivas'){ ator.passAberto = !ator.passAberto; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
     if (a === '__recolher'){ if (opts().aoFechar) opts().aoFechar(ator); else ator.aberto = false; return redesenha(); }
     if (a === '__esconder'){ if (opts().aoEsconder) opts().aoEsconder(ator); return; }

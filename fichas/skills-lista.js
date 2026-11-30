@@ -24,16 +24,18 @@ window.FichasSkLista = (() => {
   /* Tudo o que a lista mostra: [{ key ("id" do nó; "u:" + id da única), tipo ('arv' | 'unica'), nome, papel, tempo,
      etq (as etiquetas da barra), fav, … }], com as favoritas primeiro (na ordem delas) e o resto como vinha (as da
      árvore, na ordem das árvores; depois as únicas). */
-  function itens(pc) {
+  /* (lote 215) so: 'arv' (só as da árvore: a aba Skills) ou 'unica' (só as skills únicas: a aba Skills únicas); sem
+     so, todas. */
+  function itens(pc, so) {
     const r = R(), k = (typeof contasDe === 'function') ? contasDe(pc) : null, usosBib = ((typeof BIBX === 'function' && BIBX()) || {}).usos, out = [];
-    const linhas = (typeof habsDaArvore === 'function') ? habsDaArvore(pc) : [];
+    const linhas = so === 'unica' ? [] : (typeof habsDaArvore === 'function') ? habsDaArvore(pc) : [];
     for (const { n, grau, arvore, texto, uso } of linhas) {
       let etq = [];
       try { etq = r ? r.etiquetasDaBarra(n, { grau: grau - 1, uso: uso || null, barra: r.barraDasEtiquetas(arvore), vars: k && k.vars, cfg: k && k.cfg }) : []; } catch (e) { etq = []; }
       out.push({ key: n.id, tipo: 'arv', n, grau, gs: grausDe(n).length, arvore, texto: texto || '', uso: uso || null, nome: n.nome || '(sem nome)', desc: n.desc || '', cor: n.cor || '',
         usos: n.usos || [], bonus: somaBonus(n, grau), papel: r ? r.papelDe(n) : null, tempo: r ? r.tempoDe(n.usos, usosBib) : null, etq });
     }
-    const unicas = (typeof unicasDaFicha === 'function') ? unicasDaFicha(pc) : [];
+    const unicas = so === 'arv' ? [] : (typeof unicasDaFicha === 'function') ? unicasDaFicha(pc) : [];
     for (const u of unicas) {
       let etq = [];
       try { etq = r ? r.etiquetasDaBarra({ graus: [{ uso: u.uso || null }], barraEfeito: u.barraEfeito }, { vars: k && k.vars, cfg: k && k.cfg }) : []; } catch (e) { etq = []; }
@@ -76,18 +78,20 @@ window.FichasSkLista = (() => {
       </div>
     </div>`;
   }
-  function html(pc) {
-    const its = itens(pc);
+  const idLista = so => (so === 'unica' ? 'habsUnicas' : 'habsDaArvore');
+  function html(pc, so) {
+    const its = itens(pc, so);
     if (!its.length) return '';
     const k = (typeof contasDe === 'function') ? contasDe(pc) : null, ed = podeMexer(pc), nFav = its.filter(x => x.fav).length;
-    return `<div class="skl-lista" id="habsDaArvore">${its.map(it => linha(pc, it, k, ed, nFav)).join('')}</div>`;
+    return `<div class="skl-lista" id="${idLista(so)}" data-sklso="${so || ''}">${its.map(it => linha(pc, it, k, ed, nFav)).join('')}</div>`;
   }
-  // o botão do cabeçalho "Aprendidas"
-  function botaoAbrir(pc) {
-    if (!itens(pc).length) return '';
-    return `<button type="button" class="mini" data-sklabrirtodas="1">${todasAbertas(pc) ? 'Fechar todas' : 'Abrir todas'}</button>`;
+  // o botão do cabeçalho "Aprendidas" (e o da aba Skills únicas)
+  function botaoAbrir(pc, so) {
+    if (!itens(pc, so).length) return '';
+    return `<button type="button" class="mini" data-sklabrirtodas="${so || '1'}">${todasAbertas(pc, so) ? 'Fechar todas' : 'Abrir todas'}</button>`;
   }
-  function todasAbertas(pc) { const its = itens(pc), ab = abertasDe(pc); return its.length > 0 && its.every(it => ab.has(it.key)); }
+  function todasAbertas(pc, so) { const its = itens(pc, so), ab = abertasDe(pc); return its.length > 0 && its.every(it => ab.has(it.key)); }
+  const soDoBotao = b => (b.dataset.sklabrirtodas === 'arv' || b.dataset.sklabrirtodas === 'unica' ? b.dataset.sklabrirtodas : undefined);
 
   function abrir(host, pc, key, sim) {
     const ab = abertasDe(pc);
@@ -98,7 +102,7 @@ window.FichasSkLista = (() => {
     if (bt) bt.setAttribute('aria-expanded', String(!!sim));
     if (c) c.hidden = !sim;
   }
-  function pintarBotao(host, pc) { const b = host.querySelector('[data-sklabrirtodas]'); if (b) b.textContent = todasAbertas(pc) ? 'Fechar todas' : 'Abrir todas'; }
+  function pintarBotao(host, pc) { host.querySelectorAll('[data-sklabrirtodas]').forEach(b => { b.textContent = todasAbertas(pc, soDoBotao(b)) ? 'Fechar todas' : 'Abrir todas'; }); }
 
   // a ordem nova das favoritas que aparecem; as que não aparecem agora (uma skill solta) continuam guardadas, no fim
   const comAsOutras = (pc, ordem) => ordem.concat(favDe(pc).filter(x => !ordem.includes(x)));
@@ -122,21 +126,25 @@ window.FichasSkLista = (() => {
   const focar = (key, sel) => setTimeout(() => { const el = document.querySelector('.skl[data-skkey="' + CSS.escape(key) + '"] ' + sel); if (el) el.focus(); }, 0);
 
   function ligar(host, pc) {
-    const lista = host.querySelector('.skl-lista');
     host.querySelectorAll('[data-sklabrir]').forEach(b => b.onclick = () => { const k = b.dataset.sklabrir; abrir(host, pc, k, !abertasDe(pc).has(k)); pintarBotao(host, pc); });
     host.querySelectorAll('[data-sklabrirtodas]').forEach(b => b.onclick = () => {
-      const todas = todasAbertas(pc);
-      itens(pc).forEach(it => abrir(host, pc, it.key, !todas));
+      const so = soDoBotao(b), todas = todasAbertas(pc, so);
+      itens(pc, so).forEach(it => abrir(host, pc, it.key, !todas));
       pintarBotao(host, pc);
     });
     host.querySelectorAll('[data-skfav]').forEach(b => b.onclick = () => { const k = b.dataset.skfav; if (!podeMexer(pc)) return; alternarFav(pc, k); focar(k, '[data-skfav]'); });
-    if (!lista || !podeMexer(pc)) return;
+    if (!podeMexer(pc)) return;
+    // (lote 215) uma lista em cada aba (as da árvore; as skills únicas): cada uma ordena as favoritas dela
+    host.querySelectorAll('.skl-lista').forEach(lista => ligarLista(lista, pc));
+  }
+  function ligarLista(lista, pc) {
+    const so = lista.dataset.sklso === 'arv' || lista.dataset.sklso === 'unica' ? lista.dataset.sklso : undefined;
     // a ordem das favoritas: arrastar a alça (o mouse e o dedo) ou Alt e as setas
-    host.querySelectorAll('[data-skalca]').forEach(h => {
+    lista.querySelectorAll('[data-skalca]').forEach(h => {
       h.onkeydown = e => {
         if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
         e.preventDefault();
-        const vis = itens(pc).filter(x => x.fav).map(x => x.key), k = h.dataset.skalca, i = vis.indexOf(k), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+        const vis = itens(pc, so).filter(x => x.fav).map(x => x.key), k = h.dataset.skalca, i = vis.indexOf(k), j = i + (e.key === 'ArrowUp' ? -1 : 1);
         if (i < 0 || j < 0 || j >= vis.length) return;
         vis.splice(i, 1); vis.splice(j, 0, k);
         gravarFav(pc, comAsOutras(pc, vis), null); focar(k, '[data-skalca]');

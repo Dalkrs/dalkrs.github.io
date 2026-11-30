@@ -1124,6 +1124,27 @@ const Fichas = (() => {
     if (on) syncAll(charId);                 // (o mestre: o token acompanha já, sem esperar a volta do banco)
     return true;
   }
+  /* (lote 215) As skills únicas da ficha (o que o mestre deu só para este personagem, fora da árvore), para o bloco
+     "Únicas" do painel de barras: [{ id, nome, desc, usos, custos: [{ barra, v (quanto: sempre ≥ 0), enche (o "+":
+     soma em vez de gastar), conta (a conta que não deu número), rec (o recurso da ficha com esse nome, ou null),
+     atual, min, max }] }]. O texto já vem com as contas do personagem ({CAN*2} vira número). */
+  function unicas(charId) {
+    const l = get(charId), R0 = R();
+    if (!l || !l.skills || !R0 || !R0.unicasDe) return [];
+    const lista = R0.unicasDe(l.skills);
+    if (!lista.length) return [];
+    let vars = null, recs = [];
+    try { vars = R0.calcular(pcDe(l), cfg(), extra(l)).vars; } catch (e) { vars = null; }
+    try { recs = resumo(l).recursos || []; } catch (e) { recs = []; }
+    const achar = b => { const n = norm(b); return recs.find(r => norm(r.nome) === n || norm(r.id) === n) || null; };
+    const comContas = t => { try { return R0.textoComContas ? R0.textoComContas(t, vars, cfg()) : t; } catch (e) { return t; } };
+    return lista.map(u => ({ id: u.id, nome: u.nome, desc: comContas(u.desc || ''), usos: u.usos || [],
+      custos: (R0.custoDeUso(u.uso, vars, cfg()) || []).map(c => {
+        const r = achar(c.barra), enche = /^\s*\+/.test(String(c.expr || ''));
+        return { barra: c.barra, v: c.v != null && isFinite(c.v) ? Math.abs(c.v) : null, enche, conta: c.v == null ? c.expr : null,
+          rec: r ? r.id : null, atual: r ? r.atual : null, min: r ? r.min || 0 : 0, max: r ? r.max : null };
+      }) }));
+  }
   /* (lote 37) A corrupção do personagem do token (ver tc/corrupcao.js): { tipo, n, cor } ou null. O documento dela tem o
      dono do personagem como dono: só chega a quem mestra e a esse jogador — para os outros, nada (nem a aura). */
   function corrDoTok(t) {
@@ -1157,7 +1178,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, unicas, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

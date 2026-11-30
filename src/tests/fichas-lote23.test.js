@@ -1,6 +1,7 @@
 // Fichas, lote 23 (sem mesa): os filtros da aba Skills.
 //   · a busca (pelo nome e pelo texto, sem acento) e o botão "Filtros (n)", que abre os chips: Uso, Origem e Barra;
-//   · valem para os cartões de "Aprendidas" e para as "Passivas e habilidades" (escritas à mão);
+//   · valem para os cartões de "Aprendidas" — (lote 215) só as da árvore: as skills únicas e as escritas à mão foram
+//     para a aba Skills únicas, que não tem filtro;
 //   · dentro de um grupo, basta um chip bater; entre os grupos, todos; cada chip diz quantos aparecem;
 //   · cada ficha lembra o filtro dela (também ao recarregar); "Limpar" volta tudo; nada muda na ficha;
 //   · a barra especial ganha o "Começa em" (o estado natural dela, para o "Restaurar energias" das Cenas).
@@ -42,15 +43,17 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     ok(await P.locator('#skFiltro #skf-busca').isVisible() && /^Filtros\s*▾$/.test((await P.locator('#skf-abrir').innerText()).trim()) && await P.locator('#skf-painel').isHidden() && await P.locator('#skf-limpar').isHidden(),
       'a aba Skills tem a busca e o botão "Filtros ▾" (o painel fechado, sem o Limpar)');
     const v = await vis();
-    ok(v.cartoes.length === 6 && v.mao.length === 2, 'sem filtro, tudo à vista: 6 cartões e 2 escritas à mão — ' + j(v));
+    ok(v.cartoes.length === 5 && await P.evaluate(() => document.getElementById('painelHabs').closest('[data-abafichac]').dataset.abafichac) === 'unicas', 'sem filtro, tudo à vista: os 5 cartões da árvore (a única e as escritas à mão estão na aba Skills únicas) — ' + j(v));
   });
   await passo('a busca', async () => {
     await P.locator('#skf-busca').fill('dano'); await w(250);
     let v = await vis();
-    ok(j(v.cartoes) === j(['Palma explosiva']) && j(v.mao) === j(['Grito de guerra']), 'a busca "dano" acha pelo texto, nos cartões e nas escritas à mão: ' + j(v));
-    ok(/Mostrando 2 de 8/.test(await P.locator('#skf-conta').innerText()) && await P.locator('#skf-limpar').isVisible(), 'diz "Mostrando 2 de 8" e aparece o Limpar');
+    ok(j(v.cartoes) === j(['Palma explosiva']), 'a busca "dano" acha pelo texto: ' + j(v));
+    ok(/Mostrando 1 de 5/.test(await P.locator('#skf-conta').innerText()) && await P.locator('#skf-limpar').isVisible(), 'diz "Mostrando 1 de 5" e aparece o Limpar');
+    await P.locator('#skf-busca').fill('raposa'); await w(250);
+    ok(j((await vis()).cartoes) === j(['Raiz da raposa']), 'acha pelo texto e pelo nome ("raposa" → Raiz da raposa)');
     await P.locator('#skf-busca').fill('agucado'); await w(250);
-    ok(j((await vis()).mao) === j(['Faro aguçado']) && (await vis()).cartoes.length === 0, 'sem acento também acha ("agucado" → Faro aguçado)');
+    ok((await vis()).cartoes.length === 0, 'a escrita à mão já não entra na busca da aba Skills ("agucado")');
     ok(await P.locator('.skf-nada', { hasText: 'aprendidas' }).count() === 1, 'e avisa quando nenhuma das aprendidas bate');
     await P.locator('#skf-busca').fill(''); await w(250);
   });
@@ -58,38 +61,36 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     await P.locator('#skf-abrir').click(); await w(200);
     ok(await P.locator('#skf-painel').isVisible() && j((await P.locator('#skf-painel .skf-g > .eyebrow').allInnerTexts()).map(x => x.toUpperCase())) === j(['USO', 'ORIGEM', 'BARRA']), 'Filtros abre os três grupos: Uso, Origem, Barra');
     const nomes = async k => (await P.locator('#skFiltro [data-skf="' + k + '"]').allInnerTexts()).map(x => x.replace(/\s+/g, ' ').trim());
-    ok(j(await nomes('orig')) === j(['Monge 3', 'Kitsune 2', 'Skill única 1', 'À mão 2']), 'Origem: cada árvore, a única e as à mão, com quantos: ' + j(await nomes('orig')));
-    ok(j(await nomes('barra')) === j(['▲ enche 1', '▼ gasta 1', 'Com custo 1']), 'Barra: ▲ enche, ▼ gasta, com custo (lote 43: pelo barraEfeito ou pelo custo): ' + j(await nomes('barra')));
+    ok(j(await nomes('orig')) === j(['Monge 3', 'Kitsune 2']), 'Origem: cada árvore, com quantos: ' + j(await nomes('orig')));
+    ok(j(await nomes('barra')) === j(['▲ enche 1', '▼ gasta 1']), 'Barra: ▲ enche, ▼ gasta (lote 43: pelo barraEfeito ou pelo custo): ' + j(await nomes('barra')));
     await chip('uso', 'Ativa').click(); await w(200);
     let v = await vis();
-    ok(j(v.cartoes) === j(['Palma explosiva', 'Sangue do dragão']) && j(v.mao) === j(['Grito de guerra']), 'o chip "Ativa": as ativas da árvore, a única ativa e a escrita à mão do tipo Ativo — ' + j(v));
+    ok(j(v.cartoes) === j(['Palma explosiva']), 'o chip "Ativa": as ativas da árvore — ' + j(v));
     ok(/Filtros \(1\)/.test(await P.locator('#skf-abrir').innerText()) && await chip('uso', 'Ativa').getAttribute('aria-pressed') === 'true', 'o botão mostra "Filtros (1)" e o chip fica marcado');
     await chip('uso', 'Reação').click(); await w(200);
     v = await vis();
-    ok(j(v.cartoes) === j(['Palma explosiva', 'Esquiva lunar', 'Sangue do dragão']), 'dois chips do mesmo grupo somam (Ativa ou Reação): ' + j(v.cartoes));
+    ok(j(v.cartoes) === j(['Palma explosiva', 'Esquiva lunar']), 'dois chips do mesmo grupo somam (Ativa ou Reação): ' + j(v.cartoes));
     await chip('orig', 'Monge').click(); await w(200);
     v = await vis();
-    ok(j(v.cartoes) === j(['Palma explosiva']) && v.mao.length === 0, 'chips de grupos diferentes se cruzam (Ativa/Reação e Monge): ' + j(v));
+    ok(j(v.cartoes) === j(['Palma explosiva']), 'chips de grupos diferentes se cruzam (Ativa/Reação e Monge): ' + j(v));
     await chip('orig', 'Monge').click(); await chip('uso', 'Ativa').click(); await chip('uso', 'Reação').click(); await w(200);
     await chip('barra', 'enche').click(); await w(200);
     ok(j((await vis()).cartoes) === j(['Respiro']), '"▲ enche": só a que enche a barra especial (Respiro, +1 de Ki)');
-    await chip('barra', 'enche').click(); await chip('barra', 'Com custo').click(); await w(200);
-    ok(j((await vis()).cartoes) === j(['Sangue do dragão']), '"Com custo": só a que tem custo de uso (10 SP)');
-    await chip('barra', 'Com custo').click(); await chip('orig', 'À mão').click(); await w(200);
+    await chip('barra', 'enche').click(); await chip('orig', 'Kitsune').click(); await w(200);
     v = await vis();
-    ok(v.cartoes.length === 0 && v.mao.length === 2, '"À mão": só as escritas à mão');
+    ok(j(v.cartoes) === j(['Esquiva lunar', 'Raiz da raposa']), '"Kitsune": só as da árvore da Kitsune — ' + j(v));
     await foto('l23-skills-filtro');
   });
   await passo('cada ficha lembra o dela', async () => {
     await P.locator('#lista .pc', { has: P.locator('.nm', { hasText: /^Lia$/ }) }).click(); await w(400);
-    ok(await P.locator('#skf-busca').inputValue() === '' && !/\(/.test(await P.locator('#skf-abrir').innerText()) && (await vis()).mao.length === 1, 'a Lia abre sem filtro (o filtro é de cada ficha)');
+    ok(await P.locator('#skf-busca').count() === 0, 'a Lia, sem nada da árvore, não tem filtro (a habilidade dela está na aba Skills únicas)');
     await P.locator('#lista .pc', { has: P.locator('.nm', { hasText: /^Dain X$/ }) }).click(); await w(400);
-    ok(/Filtros \(1\)/.test(await P.locator('#skf-abrir').innerText()) && (await vis()).cartoes.length === 0, 'o Dain volta com o filtro dele ("À mão")');
+    ok(/Filtros \(1\)/.test(await P.locator('#skf-abrir').innerText()) && (await vis()).cartoes.length === 2, 'o Dain volta com o filtro dele ("Kitsune")');
     await P.reload({ waitUntil: 'load' }); await w(1200);
-    ok(/Filtros \(1\)/.test(await P.locator('#skf-abrir').innerText()) && (await vis()).cartoes.length === 0, 'e continua depois de recarregar');
+    ok(/Filtros \(1\)/.test(await P.locator('#skf-abrir').innerText()) && (await vis()).cartoes.length === 2, 'e continua depois de recarregar');
     await P.locator('#skf-limpar').click(); await w(200);
     const v = await vis();
-    ok(v.cartoes.length === 6 && v.mao.length === 2 && await P.locator('#skf-limpar').isHidden() && await P.evaluate(k => !(JSON.parse(localStorage.getItem(k) || '{}').pc_dain), 'tinycats:filtroSk'), '"Limpar" mostra tudo de novo (e esquece o filtro da ficha)');
+    ok(v.cartoes.length === 5 && await P.locator('#skf-limpar').isHidden() && await P.evaluate(k => !(JSON.parse(localStorage.getItem(k) || '{}').pc_dain), 'tinycats:filtroSk'), '"Limpar" mostra tudo de novo (e esquece o filtro da ficha)');
     ok(await P.evaluate(() => S.personagens[0].habilidades.length === 2 && Object.keys(S.personagens[0].skills.alocados).length === 5), 'nada mudou na ficha');
   });
   await passo('o começa em da barra especial', async () => {

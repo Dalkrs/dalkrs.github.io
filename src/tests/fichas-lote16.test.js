@@ -41,8 +41,8 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
 
   await passo('as abas e o resumo', async () => {
     const abas = await P.locator('#ficha [data-abaficha]').allInnerTexts();
-    ok(j(abas.map(x => x.replace(/\d+$/, '').trim().toUpperCase())) === j(['ATRIBUTOS', 'BOLSAS E ITENS', 'SOCIAL', 'SKILLS', 'APTIDÕES', 'NOTAS']) && await visiveis() === 'atributos', 'seis abas (lote 131: Aptidões); abre em Atributos: ' + j(abas));
-    ok(/^SKILLS\s*6$/i.test((await P.locator('#ficha [data-abaficha="skills"]').innerText()).trim()), 'a aba Skills diz quantas: 2 da árvore + 1 única + 3 escritas à mão = 6');
+    ok(j(abas.map(x => x.replace(/\d+$/, '').trim().toUpperCase())) === j(['ATRIBUTOS', 'BOLSAS E ITENS', 'SOCIAL', 'SKILLS', 'SKILLS ÚNICAS', 'APTIDÕES', 'LEITURA', 'NOTAS']) && await visiveis() === 'atributos', 'oito abas (lote 131: Aptidões; lote 215: Skills únicas e Leitura); abre em Atributos: ' + j(abas));
+    ok(/^SKILLS\s*2$/i.test((await P.locator('#ficha [data-abaficha="skills"]').innerText()).trim()) && /^SKILLS ÚNICAS\s*4$/i.test((await P.locator('#ficha [data-abaficha="unicas"]').innerText()).trim()), 'a aba Skills diz quantas da árvore (2); a Skills únicas, 1 única + 3 escritas à mão = 4');
     const rs = P.locator('#resumo');
     ok(await rs.locator('[data-resatual="hppc_dain"]').inputValue() === '70' && await rs.locator('.rsnums').count() === 1 && await rs.locator('#f_lapros').inputValue() === '50', 'no resumo: a barra de HP (70), os atributos e as defesas, os lapros (50)');
     ok(/Caixinha\s*0/.test(await rs.locator('.cxchip').innerText()) && /ferimento/.test(await rs.locator('.rschip.ruim').innerText()) && await rs.locator('.rschip.mente-san').count() === 1 && await rs.locator('.rschip.mente-conf').count() === 1, 'e os selos: a caixinha do grupo, o ferimento aberto, a Sanidade e o Conforto');
@@ -107,10 +107,17 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
   await passo('a aba Skills', async () => {
     await aba('skills');
     // (lote 43: uma linha por skill; "Abrir todas" mostra o texto inteiro de cada uma)
-    await P.locator('[data-sklabrirtodas]').click(); await w(200);
+    await P.locator('#abafichac-skills [data-sklabrirtodas]').click(); await w(200);
     const cards = await P.locator('#habsDaArvore .skl').evaluateAll(l => l.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
-    ok(cards.length === 3 && /Punho de Titânio grau 2\/2/.test(cards[0]) && /Golpes desarmados causam \d+ de dano/.test(cards[0]) && /Na ficha: FOR \+2/.test(cards[0]) && /Sangue do dragão Skill única (Ativa )?Cura \d+ de HP\. Na ficha: VIT \+3 Custo de uso: 10 SP/i.test(cards[2]),
-      'um cartão para cada aprendida (o grau, o texto com a conta do personagem, o bônus) e para a skill única: ' + j(cards));
+    ok(cards.length === 2 && /Punho de Titânio grau 2\/2/.test(cards[0]) && /Golpes desarmados causam \d+ de dano/.test(cards[0]) && /Na ficha: FOR \+2/.test(cards[0]) && await P.locator('#habsDaArvore .skl.unica').count() === 0,
+      'um cartão para cada aprendida da árvore (o grau, o texto com a conta do personagem, o bônus): ' + j(cards));
+    ok(/1 única →/.test(await P.locator('#abafichac-skills [data-irpara="unicas"]').innerText()), 'e o atalho "1 única →" para a aba Skills únicas');
+    await P.locator('#abafichac-skills [data-irpara="unicas"]').click(); await w(250);
+    ok(await visiveis() === 'unicas', 'o atalho leva à aba Skills únicas');
+    await P.locator('#abafichac-unicas [data-sklabrirtodas]').click(); await w(200);
+    const un = await P.locator('#habsUnicas .skl').evaluateAll(l => l.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    ok(un.length === 1 && /Sangue do dragão Skill única (Ativa )?Cura \d+ de HP\. Na ficha: VIT \+3 Custo de uso: 10 SP/i.test(un[0]) && await P.locator('#abafichac-unicas #painelHabs [data-habmao]').count() === 3,
+      'a aba Skills únicas: o cartão da skill única (o texto com a conta, o bônus, o custo) e, embaixo, as 3 escritas à mão: ' + j(un));
     ok(await S0(() => calcular(S.personagens[0]).tot.VIT - calcular(Object.assign({}, S.personagens[0], { skills: Object.assign({}, S.personagens[0].skills, { unicas: [] }) })).tot.VIT) === 3, 'o +3 de VIT da skill única conta nos atributos');
     ok(await P.locator('[data-skabrir]').count() === 0 && await P.locator('#habsDaArvore input, #habsDaArvore textarea, #habsDaArvore select').count() === 0 && await P.locator('#habsDaArvore button:not([data-sklabrir]):not([data-skfav])').count() === 0, 'sem mesa, sem o "Abrir na Árvore"; as linhas são só leitura (abrir e a estrela)');
     await foto('l16-ficha-skills');
@@ -121,7 +128,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     await P.locator('[data-puok]').click(); await w(400);
     let s = await S0(() => [S.personagens[0].habilidades.map(h => h.nome), S.personagens[0].skills.unicas.map(u => u.nome + ':' + (u.usos || []).join())]);
     ok(j(s) === j([['Grito de guerra', 'Velho truque'], ['Sangue do dragão:ativa', 'Faro aguçado:passiva']]) && /1 habilidade virou skill única de Dain X/.test(await toast()), 'o Faro vira skill única (Passiva); as outras continuam escritas à mão: ' + j(s));
-    ok((await P.locator('#habsDaArvore .skl.unica').count()) === 2, 'e já aparece nas aprendidas');
+    ok((await P.locator('#habsUnicas .skl.unica').count()) === 2, 'e já aparece em cima, nas skills únicas');
     await P.locator('.toast button').click(); await w(300);
     s = await S0(() => [S.personagens[0].habilidades.map(h => h.nome), S.personagens[0].skills.unicas.map(u => u.nome)]);
     ok(j(s) === j([['Faro aguçado', 'Grito de guerra', 'Velho truque'], ['Sangue do dragão']]), 'o Desfazer põe tudo como estava');

@@ -4504,3 +4504,26 @@ continua igual à das Cenas (123).
   tutorial resolve, há dica e resposta; os que o mestre escreve), `escudo-lote209.test.js` (a galeria, o tutorial e os
   editores na tela de 1366×768) e `escudo-lote209.rede.test.js` (o jogador joga quatro deles na aba Pistas, pelo banco).
   Nos testes de antes, `passosPuzzle(p)` (em `lib.js`) leva ao passo onde está o botão que eles clicam.
+
+### Skills únicas e Leitura na ficha (lote 215)
+
+- **A aba Skills únicas** (Fichas): as skills únicas (`skills.unicas`, o que o mestre cria na Árvore só para o
+  personagem) e as passivas e habilidades escritas à mão saíram da aba Skills, que fica só com a árvore e a Ascensão.
+  `FichasSkLista.itens(pc, so)` / `html(pc, so)` recebem `so` (`'arv'` ou `'unica'`); o filtro da aba Skills
+  (`filtro-skills.js`) olha só as da árvore. Na aba Skills, "N únicas →" leva à aba nova.
+- **O bloco Únicas nas Cenas** (`tc/barras-painel.js`, `src/cenas/src/js/10i-painel-barras.js`): no painel de barras, ao
+  lado das abas da raça e da classe, a aba "Únicas" (`ator.aba === 'u'`) lista as skills únicas da ficha
+  (`Fichas.unicas(charId)`: o texto com as contas e o custo resolvido). "Usar" gasta o custo — na barra do painel com
+  esse nome (ou com o mesmo recurso da ficha), senão no recurso da ficha (SP, HP…) — e conta na mesa ao vivo. Sem
+  saldo, ou com custo que não deu número, só avisa. A passiva sem custo só aparece. O NPC sem ficha não tem o bloco.
+- **A aba Leitura** (`tc/leitura.js`, as contas; `fichas/leitura.js`, a tela): os livros que o personagem lê (o pet não
+  tem). A estante (os livros, com o total, o dado — `1d100` por padrão —, o bônus fixo, as metas e os prêmios, e
+  `esconder`) fica com quem mestra: numa mesa, em `fichas:segredos` (`leituraBib`); fora dela, em `tc:leituraBib`. A
+  ficha leva a cópia (`ficha.leitura`): o que o jogador pode ver (o prêmio escondido não vai), os pontos (`pts`), o
+  ajuste do personagem (`aj: { dado, fixa }`) e as últimas leituras. Lê o dono da ficha e quem mestra; a rolagem vai
+  para a mesa ao vivo. **O prêmio entra no aparelho de quem mestra** (`FichasLeitura.aoDesenhar`, no começo do
+  `render()`): a meta passada dá a skill (vira skill única, id `lv…`), a aptidão (`FichasApt.darDeFora`, nível 1) ou o
+  conhecimento (fica na aba); a barra que volta para trás da meta tira o prêmio. Se ninguém que mestra estiver com as
+  Fichas abertas, o prêmio entra quando abrir.
+- **Testes**: `leitura-nucleo.test.js` (as contas), `fichas-lote215.test.js` (sem mesa, na tela de 1366×768) e
+  `lote215.rede.test.js` (o jogador lê e o aparelho do mestre dá o prêmio; o bloco Únicas e o "Usar" nas Cenas).

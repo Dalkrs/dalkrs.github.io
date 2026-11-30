@@ -1171,6 +1171,19 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-aba small { font-size: 11.5px; color: var(--pb-apoio); font-weight: 400; }
 .pb-aba[aria-selected="true"] { border-color: var(--ac); color: var(--pb-tinta); background: #ffffff0a; }
 .pb-abas .pb-aba:only-child { border-color: transparent; padding-left: 4px; color: var(--pb-tinta); cursor: default; font-weight: 700; }
+/* (lote 215) o bloco Únicas: as skills únicas da ficha, ao lado da raça e da classe */
+.pb-aba-u svg { color: var(--ac); flex: none; }
+.pb-unicas { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+.pb-ui { border: 1px solid var(--pb-linha); border-radius: 10px; padding: 7px 9px; background: #ffffff05; }
+.pb-uil { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pb-un { font-size: 14px; }
+.pb-ut { font-size: 11.5px; color: var(--pb-apoio); }
+.pb-uc { font: 800 12px var(--ui); color: var(--pb-gasta); }
+.pb-uusar { margin-left: auto; border: 1px solid #D9A441; background: transparent; color: #E8C27A; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 12.5px; }
+.pb-uusar:hover { background: #D9A4411F; }
+.pb-uusar.off { opacity: .45; }
+.pb-ud { margin: 5px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--pb-apoio); }
+.pb-uvazio { margin: 0; font-size: 11.5px; color: var(--pb-apoio); }
 .pb-face { position: relative; display: grid; place-items: center; padding-top: 2px; }
 .pb-face svg { width: 200px; height: 200px; display: block; }
 .pb-face svg .clic { cursor: pointer; }

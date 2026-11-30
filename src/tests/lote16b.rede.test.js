@@ -149,15 +149,15 @@ const mapa = { id: 'mp_vale', nome: 'Vale de Brenn', cal: { dia: 1, ano0: 300 },
     ok(await ate(async () => { AJ = await quadro(J, /\/arvore\//); return AJ && (await AJ.locator('#blocoUnicas .unica').count()) === 1; }, 40000), 'o jogador vê a skill única do Dain na Árvore dele');
     ok(/Cura \d+ de HP/.test(await AJ.locator('#blocoUnicas .unica').innerText()) && await AJ.locator('#btUnica').count() === 0 && await AJ.locator('[data-unied]').count() === 0, 'com a conta no número do Dain; sem "+ Skill única" e sem Editar (é com o mestre)');
     await foto(J, 'l16-arvore-unica-jogador', AJ.locator('#blocoUnicas'));
-    // e na ficha, nos cartões da aba Skills
+    // e na ficha, na aba Skills únicas (lote 215)
     await J.locator('#tab-fichas').click(); await w(400, J);
-    await aba(G, 'skills', J);
-    ok(await ate(async () => (await G.locator('#habsDaArvore .skl.unica').count()) === 1), '(na ficha do jogador, a linha da skill única)');
-    await G.locator('#habsDaArvore .skl.unica .skl-linha').click(); await w(200, J);
-    ok(/Sangue do dragão Skill única (Ativa )?Cura \d+ de HP\. Na ficha: VIT \+3 Custo de uso: 10 SP/i.test((await G.locator('#habsDaArvore .skl.unica').innerText()).replace(/\s+/g, ' ')), 'na ficha do jogador, a skill única (aberta: o texto, o bônus, o custo)');
+    await aba(G, 'unicas', J);
+    ok(await ate(async () => (await G.locator('#habsUnicas .skl.unica').count()) === 1), '(na ficha do jogador, a linha da skill única)');
+    await G.locator('#habsUnicas .skl.unica .skl-linha').click(); await w(200, J);
+    ok(/Sangue do dragão Skill única (Ativa )?Cura \d+ de HP\. Na ficha: VIT \+3 Custo de uso: 10 SP/i.test((await G.locator('#habsUnicas .skl.unica').innerText()).replace(/\s+/g, ' ')), 'na ficha do jogador, a skill única (aberta: o texto, o bônus, o custo)');
     ok(await G.evaluate(() => { const p = S.personagens.find(x => x.id === 'pc_dain'); return calcular(p).tot.VIT - calcular(Object.assign({}, p, { skills: Object.assign({}, p.skills, { unicas: [] }) })).tot.VIT; }) === 3, 'e o +3 de VIT conta');
-    ok(await G.locator('[data-skabrir="pc_dain"]').isVisible(), '"Abrir na Árvore", na ficha dele');
-    await G.locator('[data-skabrir="pc_dain"]').click(); await w(800, J);
+    ok(await G.locator('#abafichac-unicas [data-skabrir="pc_dain"]').isVisible(), '"Abrir na Árvore", na ficha dele');
+    await G.locator('#abafichac-unicas [data-skabrir="pc_dain"]').click(); await w(800, J);
     ok(await ate(async () => (await J.locator('#tab-arvore').getAttribute('aria-selected')) === 'true' && await AJ.evaluate(() => personagemAtual().id) === 'pc_dain'), 'leva à Árvore, no Dain');
     await J.locator('#tab-fichas').click(); await w(300, J);
   }, 'unicas');

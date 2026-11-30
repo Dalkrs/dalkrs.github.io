@@ -980,6 +980,47 @@ button.apagar:disabled{background:var(--rubric-off);border-color:var(--rubric-bo
 .skl.aberta .skl-desc{display:none}
 .skl-de{color:var(--ink-soft);font-size:12px;line-height:1.3}
 .skl.unica .skl-de{color:var(--brass-ink)}
+/* (lote 215) a aba Leitura */
+.lvs{display:grid;gap:10px}
+.lvcard{border:1px solid var(--line-2);border-radius:var(--r);background:var(--campo);padding:9px 11px;display:grid;gap:7px}
+.lvcard.fim{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-borda)}
+.lvtopo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvnome{font-weight:600;font-size:15px}
+.lvfim{font-size:12px;font-weight:600;color:var(--teal);border:1px solid var(--teal-borda);border-radius:999px;padding:0 8px}
+.lvpts{margin-left:auto;font-size:15px;font-weight:600}
+.lvpts small{font-weight:400;color:var(--ink-soft)}
+.lvd{margin:0;font-size:13px;color:var(--ink-2)}
+.lvbarra{position:relative;height:12px;border-radius:6px;background:var(--campo-sut);border:1px solid var(--line-2);overflow:visible}
+.lvbarra i{display:block;height:100%;border-radius:6px;background:var(--brass)}
+.lvcard.fim .lvbarra i{background:var(--teal)}
+.lvmarco{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--ink-soft)}
+.lvmarco.ok{background:var(--teal)}
+.lvmetas{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}
+.lvmetas li{color:var(--ink-2)}
+.lvmetas li.ok{color:var(--ink)}
+.lvem{display:inline-block;min-width:52px;color:var(--ink-soft)}
+.lvmetas li.ok .lvem{color:var(--teal);font-weight:600}
+.lvtipo{font-size:11.5px;font-weight:600;border:1px solid var(--line-2);border-radius:999px;padding:0 7px}
+.lvmd{color:var(--ink-soft)}
+.lvesc{font-style:italic;color:var(--ink-soft)}
+.lvacoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvcampo{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-soft)}
+.lvcampo input{width:74px;padding:3px 6px}
+.lvhist{font-size:12px}
+.lvcon{margin-top:12px;border-top:1px solid var(--line-2);padding-top:8px}
+.lvcon ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.lvnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lvmeta-ed{display:grid;grid-template-columns:76px 150px 110px 1fr auto;gap:6px;align-items:end;border:1px solid var(--line-2);border-radius:var(--r);padding:6px 8px;margin-top:6px}
+.lvmeta-ed .lvmeta-uso[hidden]{display:none}
+.lvmeta-ed .lvmeta-desc{grid-column:1/-1}
+.lvmeta-ed:has(.lvmeta-uso[hidden]) .lvmeta-nome{grid-column:3/5}
+.lvest{display:grid;gap:6px}
+.lvestl{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line-2);border-radius:var(--r);padding:7px 9px}
+.lvescolha{display:block;width:100%;text-align:left;border:1px solid var(--line-2);border-radius:var(--r);background:var(--campo);padding:8px 10px;cursor:pointer}
+.lvescolha:hover{border-color:var(--brass)}
+@media (max-width:620px){.lvnums{grid-template-columns:1fr 1fr}.lvmeta-ed{grid-template-columns:1fr 1fr}.lvmeta-ed .lvmeta-nome{grid-column:1/-1}}
+/* (lote 215) o atalho "2 únicas →" na aba Skills */
+button.linklike{background:none;border:0;padding:0;color:var(--brass-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font:inherit}
 .skl-dir{display:flex;align-items:center;gap:6px;justify-self:end;flex-wrap:wrap;justify-content:flex-end}
 .skl-fav{all:unset;box-sizing:border-box;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--ink-fraco);cursor:pointer}
 .skl-fav svg.tci{width:19px;height:19px}
@@ -1987,7 +2028,9 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=3"></script>
-<script src="aptidoes.js?v=3"></script>
+<script src="aptidoes.js?v=4"></script>
+<script src="../tc/leitura.js?v=1"></script>
+<script src="leitura.js?v=1"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=2"></script>
 <script src="../tc/simbolos.js?v=2"></script>
@@ -1997,8 +2040,8 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="formas.js?v=1"></script>
 <script src="../tc/missoes.js?v=3"></script>
 <script src="quadros.js?v=11"></script>
-<script src="skills-lista.js?v=1"></script>
-<script src="filtro-skills.js?v=3"></script>
+<script src="skills-lista.js?v=2"></script>
+<script src="filtro-skills.js?v=4"></script>
 <script src="criacao.js?v=4"></script>
 <script src="../tc/corrupcao.js?v=1"></script>
 <script src="corrupcao.js?v=1"></script>
@@ -3346,7 +3389,9 @@ function renderFicha(){
   ${htmlCaixinha(pc)}`)}
   ${parte('social', `${FichasExtras.painelMente(pc)}${typeof FichasRep!=='undefined'? FichasRep.painel(pc) : ''}`)}
   ${parte('skills', (typeof FichasCaudas!=='undefined'? FichasCaudas.painel(pc) : '') + (typeof FichasCaudasNirus!=='undefined'? FichasCaudasNirus.painel(pc) : '') + (typeof FichasCaudasAyto!=='undefined'? FichasCaudasAyto.painel(pc) : '') + (typeof FichasFormas!=='undefined'? FichasFormas.painel(pc) : '') + htmlAbaSkills(pc))}
+  ${parte('unicas', htmlAbaUnicas(pc))}
   ${pc.petDe||typeof FichasApt==='undefined'? '' : parte('aptidoes', FichasApt.painel(pc) + (typeof FichasDesv!=='undefined'? FichasDesv.painel(pc) : '') + (typeof FichasVic!=='undefined'? FichasVic.painel(pc) : ''))}
+  ${pc.petDe||typeof FichasLeitura==='undefined'? '' : parte('leitura', FichasLeitura.painel(pc))}
   ${FichasTropas.tem(pc)? parte('tropas', FichasTropas.htmlAba(pc)) : ''}
   ${parte('notas', htmlAbaNotas(pc))}
   ${(()=>{ const cb=FichasCorr.htmlBarra(pc); return cb? `<details class="so-mestre-fim" id="soMestreFim"${corrAbertaFim?' open':''}><summary><span class="corr-so">Só o mestre</span> Corrupção${FichasCorr.htmlEtiqueta(pc)? ' · '+esc(FichasCorr.estadoDe(pc)? 'estágio '+FichasCorr.estadoDe(pc).n : 'ligada') : ''}</summary>${cb}</details>` : ''; })()}
@@ -3368,9 +3413,10 @@ const estaqueEscondido=pc=>!!(pc&&pc.estaqueOculto) && FichasMesa.ativo() && !Fi
    Sanidade e o Conforto. As abas: Atributos (quem é, a tabela, a flor e a rolagem, as barras e os recursos, o corpo e os
    bônus temporários) · Bolsas e itens · Social · Skills · Notas (o Estaque, as missões e as anotações). A aba aberta
    fica lembrada nesta tela (S.abaFicha); a de antes do lote 16 (as abas de baixo) abre em Atributos. */
-const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills','Skills'],['aptidoes','Aptidões'],['notas','Notas']];
+/* (lote 215) Skills únicas (as únicas e as escritas à mão, fora da árvore) e Leitura (os livros que o personagem lê). */
+const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills','Skills'],['unicas','Skills únicas'],['aptidoes','Aptidões'],['leitura','Leitura'],['notas','Notas']];
 // (lote 40) a aba Tropas: só nas fichas com tropa (entre Aptidões e Notas). (lote 131) Pet não tem aptidões.
-const abasDaFicha=pc=>{ const b=pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes') : ABAS_FICHA, i=b.findIndex(x=>x[0]==='notas');
+const abasDaFicha=pc=>{ const b=pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes'&&x[0]!=='leitura') : ABAS_FICHA, i=b.findIndex(x=>x[0]==='notas');
   return pc && FichasTropas.tem(pc)? b.slice(0,i).concat([['tropas','Tropas']], b.slice(i)) : b; };
 const abaDaFicha=pc=>{ const a=S.abaFicha; return abasDaFicha(pc).some(x=>x[0]===a)? a : 'atributos'; };
 /* (lote 131) ▲: aptidões prontas para subir. (lote 175) ▼: desvantagens prontas para piorar; ⚠: vícios com necessidade
@@ -3391,7 +3437,9 @@ function atualizarMarcaAptidoes(pc){
 }
 function marcaDaAba(pc,k){
   if(k==='tropas') return FichasTropas.marca(pc);
-  if(k==='skills'){ const n=(pc.habilidades||[]).length+habsDaArvore(pc).length+unicasDaFicha(pc).length; return n||''; }
+  if(k==='skills'){ const n=habsDaArvore(pc).length; return n||''; }
+  if(k==='unicas'){ const n=(pc.habilidades||[]).length+unicasDaFicha(pc).length; return n||''; }
+  if(k==='leitura') return typeof FichasLeitura!=='undefined'? FichasLeitura.marca(pc) : '';
   if(k==='bolsas'){ const n=(pc.itens||[]).length; return n||''; }
   if(k==='aptidoes') return marcaAptidoes(pc);
   if(k==='notas'){ const n=FichasQuadros.contaAtivas(pc); return n? n : ((!estaqueEscondido(pc)&&(pc.estaque?.a||pc.estaque?.b))||(pc.notas||'').trim())? '•' : ''; }
@@ -3739,19 +3787,32 @@ function htmlAniversario(pc){
     <span class="hint">No calendário do mundo${cal.mapa?' ('+esc(cal.mapa)+')':''}.</span>
   </div>`;
 }
-// a aba Skills: as da árvore, a Ascensão (os pontos) e as passivas e habilidades escritas à mão
+// a aba Skills: as da árvore e a Ascensão (os pontos). (lote 215) As únicas e as escritas à mão têm a aba delas.
 function htmlAbaSkills(pc){
   return `<div class="panel" style="margin-bottom:18px" id="painelSkills">
       <div class="hd"><span class="eyebrow">Skills</span></div>
       <div class="bd">${window.FichasFiltroSk? FichasFiltroSk.html(pc) : ''}${blocoSkills(pc)}</div>
     </div>
-    ${FichasQuadros.painelAscensao(pc)}
+    ${FichasQuadros.painelAscensao(pc)}`;
+}
+/* (lote 215) A aba Skills únicas: o que o personagem aprendeu fora da árvore — as skills únicas (o mestre cria na Árvore,
+   no modo Jogador, só para este personagem; já vêm aprendidas) e as passivas e habilidades escritas à mão. Nas Cenas,
+   o painel de barras mostra as mesmas skills únicas no bloco "Únicas", ao lado da raça e da classe. */
+function htmlAbaUnicas(pc){
+  const u=unicasDaFicha(pc), n=u.length;
+  return `<div class="panel" style="margin-bottom:18px" id="painelUnicas">
+      <div class="hd"><span class="eyebrow">Skills únicas</span>
+        <span class="hint" style="margin-left:8px">${n? (n===1?'1 skill única':n+' skills únicas') : 'nenhuma ainda'}</span>
+        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc,'unica') : ''}${botaoAbrirArvore(pc)}</span></div>
+      <div class="bd">${n && window.FichasSkLista? FichasSkLista.html(pc,'unica')
+        : `<div class="hint">Nenhuma skill única. ${podeCriarUnicaNaFicha(pc)? 'Crie na Árvore (modo Jogador, neste personagem: “+ Skill única”), ou passe uma habilidade escrita à mão, aqui embaixo.' : 'São as skills que o mestre dá só para este personagem, fora da árvore.'}</div>`}</div>
+    </div>
     <div class="panel" style="margin-bottom:18px" id="painelHabs">
       <div class="hd"><span class="eyebrow">Passivas e habilidades</span>
         <span class="hint" style="margin-left:8px">${TIPOS_HAB.map(t=>{const n=(pc.habilidades||[]).filter(h=>(h.tipo||'Ativo')===t).length;
             return n?`${n} ${t.toLowerCase()}${n>1?'s':''}`:''}).filter(Boolean).join(' · ')||'nenhuma escrita à mão'}</span>
         <span style="margin-left:auto;display:flex;gap:6px">
-          ${(pc.habilidades||[]).length && podeCriarUnicaNaFicha(pc)?'<button class="mini" data-habunicas="1" title="Cada habilidade escrita à mão vira uma skill única (aparece nos cartões, em cima, e na Árvore). Mostra antes o que vai mudar; dá para desfazer.">Passar para skills únicas…</button>':''}
+          ${(pc.habilidades||[]).length && podeCriarUnicaNaFicha(pc)?'<button class="mini" data-habunicas="1" title="Cada habilidade escrita à mão vira uma skill única (aparece em cima, nesta aba, e na Árvore). Mostra antes o que vai mudar; dá para desfazer.">Passar para skills únicas…</button>':''}
           <button class="mini primary" data-habadd="1">+ Habilidade</button></span></div>
       <div class="bd">
         ${(pc.habilidades||[]).length? (pc.habilidades||[]).map(h=>{const tp=h.tipo||'Ativo';return `
@@ -4068,6 +4129,7 @@ function ligarFicha(pc){
   FichasExtras.ligarMente(host, pc);
   if(typeof FichasRep!=='undefined') FichasRep.ligar(host, pc);          // (lote 126) a reputação com as facções
   if(typeof FichasApt!=='undefined') FichasApt.ligar(host, pc);          // (lote 131) as aptidões
+  if(typeof FichasLeitura!=='undefined') FichasLeitura.ligar(host);      // (lote 215) a aba Leitura
   if(typeof FichasDesv!=='undefined') FichasDesv.ligar(host, pc);        // (lote 175) as desvantagens
   if(typeof FichasVic!=='undefined') FichasVic.ligar(host, pc);          // (lote 175) os vícios
   if(typeof FichasCaudas!=='undefined'){ const kc=host.querySelector('#painelCaudas'); if(kc) FichasCaudas.ligar(kc, pc); } if(typeof FichasCaudasNirus!=='undefined'){ const kn=host.querySelector('#painelCaudasNirus'); if(kn) FichasCaudasNirus.ligar(kn, pc); } if(typeof FichasCaudasAyto!=='undefined'){ const ka=host.querySelector('#painelCaudasAyto'); if(ka) FichasCaudasAyto.ligar(ka, pc); } if(typeof FichasFormas!=='undefined'){ const fm=host.querySelector('#painelFormas'); if(fm) FichasFormas.ligar(fm, pc); }   // (lote 173) as caudas da Kitsune
@@ -5061,7 +5123,7 @@ function unicasDaFicha(pc){ const R=window.TC&&TC.rules; try{ return R&&R.unicas
 const textoDoBonus=b=>b? Object.keys(b).map(k=>k+' '+(b[k]>=0?'+':'−')+Math.abs(b[k])).join(', ') : '';
 /* (lote 43) As aprendidas: uma linha por skill, com o ícone do papel, a marca de tempo e as etiquetas da barra; as
    favoritas no topo; tocar abre o texto inteiro (ver fichas/skills-lista.js). */
-function htmlCartoesSkills(pc){ return window.FichasSkLista? FichasSkLista.html(pc) : ''; }
+function htmlCartoesSkills(pc){ return window.FichasSkLista? FichasSkLista.html(pc,'arv') : ''; }
 /* (lote 16) As habilidades escritas à mão viram skills únicas (o que o mestre cria na Árvore, só para o personagem): a
    janela mostra antes cada uma, com o tipo de uso que ela ganha — as inativas vêm desmarcadas —, e só muda o que
    ficar marcado. Depois, dá para desfazer. Quem faz: quem mestra (sem mesa, quem usa a página). */
@@ -5083,7 +5145,7 @@ function abrirPassarParaUnicas(pc){
     m.innerHTML=`<div class="sheet" style="max-width:620px">
       <div class="hd"><span class="eyebrow">Passar para skills únicas</span><button class="mini" data-pux style="margin-left:auto">Cancelar</button></div>
       <div class="bd">
-        <p style="margin:0 0 10px;font-size:14px">Cada habilidade marcada sai de “Passivas e habilidades” e vira uma <strong>skill única</strong> de ${esc(pc.nome||'este personagem')}: aparece nos cartões da aba Skills e na Árvore, já aprendida. O nome e o texto vão como estão.</p>
+        <p style="margin:0 0 10px;font-size:14px">Cada habilidade marcada sai de “Passivas e habilidades” e vira uma <strong>skill única</strong> de ${esc(pc.nome||'este personagem')}: aparece em cima, nesta aba, e na Árvore, já aprendida. O nome e o texto vão como estão.</p>
         <div class="puops">${habs.map(h=>{ const u=usoDoTipoHab(h.tipo), tp=h.tipo||'Ativo';
           return `<label class="puop${marcadas.has(h.id)?' on':''}"><input type="checkbox" data-pu="${esc(h.id)}" ${marcadas.has(h.id)?'checked':''}>
             <span class="pucorpo"><b>${esc(String(h.nome||'').trim()||'(sem nome)')}</b> <span class="hint">${esc(tp)} → ${u? 'uso “'+esc(u.nome)+'”' : 'sem tipo de uso'}</span>
@@ -5336,9 +5398,7 @@ function abrirDisputa(pc){
 /* =================== ABA SKILLS DA FICHA =================== */
 function blocoSkills(pc){
   arvPara(pc);
-  if(!temBib()) return (unicasDaFicha(pc).length? `<div class="skbloco"><div class="skhd estatico"><span class="eyebrow">Aprendidas</span>
-      <span class="hint">${unicasDaFicha(pc).length===1?'1 skill única':unicasDaFicha(pc).length+' skills únicas'}</span><span style="margin-left:auto;display:flex;gap:6px">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc) : ''}${botaoAbrirArvore(pc)}</span></div>
-      <div class="skcorpo">${htmlCartoesSkills(pc)}</div></div>` : '') + `
+  if(!temBib()) return `
     <div class="semarv">
       <h3>Nenhuma árvore carregada</h3>
       <p>Importe o arquivo que o mestre exporta no app de árvores — o backup completo ou o pacote. As árvores ficam disponíveis para todos os personagens; o que cada um equipa e aloca fica na ficha dele.</p>
@@ -5414,8 +5474,8 @@ function blocoSkills(pc){
   const tabela = `<div class="skbloco">
     <div class="skhd estatico">
       <span class="eyebrow">Aprendidas</span>
-      <span class="hint">${escolhidas.length===1?'1 da árvore':escolhidas.length+' da árvore'}${unicas.length?' · '+(unicas.length===1?'1 única':unicas.length+' únicas'):''}${perdidas?` · ${perdidas} de ramo trancado`:''}</span>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc) : ''}${escolhidas.length||unicas.length?'<button class="mini" data-skcopiar="1">Copiar tabela</button>':''}${botaoAbrirArvore(pc)}</span>
+      <span class="hint">${escolhidas.length===1?'1 da árvore':escolhidas.length+' da árvore'}${perdidas?` · ${perdidas} de ramo trancado`:''}${unicas.length?` · <button type="button" class="linklike" data-irpara="unicas" title="As skills únicas ficam na aba Skills únicas">${unicas.length===1?'1 única':unicas.length+' únicas'} →</button>`:''}</span>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc,'arv') : ''}${escolhidas.length||unicas.length?'<button class="mini" data-skcopiar="1">Copiar tabela</button>':''}${botaoAbrirArvore(pc)}</span>
     </div>
     <div class="skcorpo">
       ${htmlCartoesSkills(pc) || `<div class="hint">Nada aprendido ainda. ${botaoAbrirArvore(pc)? 'Na Árvore, escolha os nódulos (o que for pego aparece aqui, um cartão para cada).' : 'O que for pego em “Distribuir pontos”, aqui embaixo, aparece aqui, um cartão para cada.'}</div>`}
@@ -5995,6 +6055,8 @@ function aplicarTema(k){
 const elencoDeTeste=(()=>{ try{ return localStorage.getItem('tinycats:testes-ficha-editar')==='1'; }catch(e){ return false; } })();
 function elencoComoSeletor(){ const n=S.personagens.filter(p=>!FichasMesa.arquivada(p)).length; return !elencoDeTeste && FichasMesa.ativo() && !FichasMesa.mestre() && n>0 && n<=2; }
 function render(){
+  // (lote 215) a leitura que chegou da mesa (a de um jogador): quem mestra dá ou tira os prêmios dos livros
+  try{ if(typeof FichasLeitura!=='undefined') FichasLeitura.aoDesenhar(); }catch(e){ console.error(e); }
   const aba=S.aba||'fichas';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===aba));
   ['fichas','mesa','eventos'].forEach(t=>{document.getElementById('tab-'+t).hidden = (t!==aba)});
