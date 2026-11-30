@@ -55,8 +55,8 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], sit
     ok(por.n_veu.ic === 'Suporte, reação, gasta 2 Geada de Selene', 'Véu de Neve: a cruz com o raio da reação');
     ok(j(por.n_garra.etq) === j(['▲2 Barra Bestial']) && j(por.n_lucro.etq) === j(['▲Geada de Selene']), '"+2": ▲ 2 Barra Bestial; a passiva que enche, sem custo: ▲ e o nome da barra da árvore');
     ok(j(por.n_dreno.etq) === j(['▼4 Geada de Selene', '▲Geada de Selene']) && j(por.n_comp.etq) === j(['⇄3 Compasso']), 'os dois: ▼ 4 e ▲; balança: ⇄ 3 Compasso');
-    const u1 = await P.evaluate(() => { const x = document.querySelector('#habsUnicas .skl[data-skkey="u:u1"] .tci-quadro'); return x ? x.getAttribute('aria-label') : null; });
-    ok(por.n_nada.ic === '' && !por.n_nada.etq.length && u1 === 'Suporte, gasta 1 Geada', 'sem papel: o quadrado vazio, sem etiqueta; a skill única (na aba dela) com o papel dela');
+    const u1 = await P.evaluate(() => (S.personagens[0].habilidades || []).find(h => h.id === 'u1'));
+    ok(por.n_nada.ic === '' && !por.n_nada.etq.length && u1 && u1.tipo === 'Ativo' && /Custo: 1 Geada/.test(u1.desc), 'sem papel: o quadrado vazio, sem etiqueta; (lote 216) a skill única virou escrita à mão, com o custo anotado');
     const d = await L('n_lamina').evaluate(x => { const s = x.querySelector('.skl-desc'); return { umaLinha: s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height < 24, de: x.querySelector('.skl-de').textContent, corpo: x.querySelector('.skl-corpo').hidden }; });
     ok(d.umaLinha && d.de === 'Kitsune Selene' && d.corpo, 'o texto em uma linha só, a árvore embaixo; o resto, fechado');
     await foto('l43-ficha-lista');

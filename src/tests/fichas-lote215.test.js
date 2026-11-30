@@ -1,7 +1,7 @@
 // Fichas, lote 215 (sem mesa: quem usa a página é o mestre):
 //   · a aba Leitura: a estante (o livro novo, com o total, o dado, o bônus, as metas e o esconder), "+ Dar livro",
 //     Ler (rola o dado + o bônus e enche a barra), os pontos à mão, o ajuste do personagem (outro dado);
-//   · os prêmios entram sozinhos: a skill vira skill única (na aba Skills únicas), a aptidão entra em Aptidões, o
+//   · os prêmios entram sozinhos: a skill vira passiva/habilidade (lote 216; na aba Passivas e habilidades), a aptidão entra em Aptidões, o
 //     conhecimento fica na aba; a barra voltando para trás da meta tira o prêmio; Desfazer;
 //   · mudar o livro na estante muda na ficha (os pontos ficam);
 //   · o pet não tem a aba Leitura.
@@ -28,7 +28,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
 
   await passo('a aba e a estante', async () => {
     const abas = (await P.locator('#ficha [data-abaficha]').allInnerTexts()).map(x => x.replace(/\d+$/, '').trim());
-    ok(abas.includes('Skills únicas') && abas.includes('Leitura'), 'as abas novas: ' + j(abas));
+    ok(abas.includes('Passivas e habilidades') && abas.includes('Leitura'), 'as abas novas: ' + j(abas));
     // (cabem na tela do notebook do Bruno, sem quebrar em duas linhas)
     const linhas = await S0(() => new Set([...document.querySelectorAll('#ficha [data-abaficha]')].map(b => Math.round(b.getBoundingClientRect().top))).size);
     ok(linhas === 1, 'as oito abas numa linha só, em 1366 px');
@@ -72,12 +72,12 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
 
   await passo('os prêmios', async () => {
     await pts(120);
-    let s = await S0(() => ({ u: (S.personagens[0].skills.unicas || []).map(u => u.nome + ':' + (u.usos || []).join()), l: S.personagens[0].leitura[0] }));
-    ok(j(s.u) === j(['Olho rúnico:']) || /Olho rúnico/.test(j(s.u)), 'aos 120: a skill dos 100 vira skill única — ' + j(s.u));
+    let s = await S0(() => ({ u: (S.personagens[0].habilidades || []).map(h => h.nome + ':' + h.tipo), l: S.personagens[0].leitura[0] }));
+    ok(j(s.u) === j(['Olho rúnico:Passivo']), 'aos 120: a skill dos 100 vira passiva escrita à mão (o tipo do livro) — ' + j(s.u));
     ok(s.l.metas[0].ok && s.l.metas[0].nome === 'Olho rúnico' && !s.l.metas[1].nome, 'a meta alcançada mostra o prêmio na ficha; a de cima continua escondida');
     ok(/ganhou Skill: Olho rúnico/.test(await P.locator('.toast').innerText()), 'o aviso: ganhou Skill: Olho rúnico');
-    await aba('unicas');
-    ok(await P.locator('#habsUnicas .skl', { hasText: 'Olho rúnico' }).count() === 1, 'e aparece na aba Skills únicas');
+    await aba('habs');
+    ok(await P.locator('#painelHabs [data-habnome]').evaluateAll(l => l.map(i => i.value).join()) === 'Olho rúnico', 'e aparece na aba Passivas e habilidades');
     await aba('leitura');
     await pts(300);
     s = await S0(() => ({ apt: FichasApt.listaDe(S.personagens[0]).map(a => a.n + ':' + a.nv), l: S.personagens[0].leitura[0] }));
@@ -85,16 +85,16 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
     ok(/A queda de Hemvria/.test(await P.locator('.lvcon').innerText()) && /lido até o fim/.test(await P.locator('.lvcard').innerText()) && await P.locator('[data-lvler]').count() === 0, 'o conhecimento aparece em "Conhecimentos"; o livro foi lido até o fim (sem o Ler)');
     await foto('l215-leitura');
     await pts(150);
-    s = await S0(() => ({ u: (S.personagens[0].skills.unicas || []).length, apt: FichasApt.listaDe(S.personagens[0]).length, l: S.personagens[0].leitura[0] }));
+    s = await S0(() => ({ u: (S.personagens[0].habilidades || []).length, apt: FichasApt.listaDe(S.personagens[0]).length, l: S.personagens[0].leitura[0] }));
     ok(s.u === 1 && s.apt === 0 && !s.l.metas[1].ok && !s.l.metas[1].nome && !s.l.metas[2].ok, 'voltou para 150: a aptidão e o conhecimento saem (e voltam a ficar escondidos); a skill dos 100 fica');
     await P.locator('.toast button', { hasText: 'Desfazer' }).click(); await w(400);
     s = await S0(() => ({ apt: FichasApt.listaDe(S.personagens[0]).length, l: S.personagens[0].leitura[0] }));
     ok(s.apt === 1 && s.l.pts === 300, 'Desfazer: volta a 300, com a aptidão');
     await pts(0);
-    s = await S0(() => ({ u: (S.personagens[0].skills.unicas || []).length, apt: FichasApt.listaDe(S.personagens[0]).length }));
+    s = await S0(() => ({ u: (S.personagens[0].habilidades || []).length, apt: FichasApt.listaDe(S.personagens[0]).length }));
     ok(s.u === 0 && s.apt === 0, 'a 0: tudo sai');
     await P.locator('.toast button', { hasText: 'Desfazer' }).click(); await w(400);
-    s = await S0(() => ({ u: (S.personagens[0].skills.unicas || []).length, apt: FichasApt.listaDe(S.personagens[0]).length, p: S.personagens[0].leitura[0].pts }));
+    s = await S0(() => ({ u: (S.personagens[0].habilidades || []).length, apt: FichasApt.listaDe(S.personagens[0]).length, p: S.personagens[0].leitura[0].pts }));
     ok(s.u === 1 && s.apt === 1 && s.p === 300, 'Desfazer de novo: tudo volta — ' + JSON.stringify(s));
   });
 
@@ -110,7 +110,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
     const l = (await leitura())[0];
     ok(l.nome === 'Tratado das Runas, 2ª ed.' && l.pts === 50 && l.aj.dado === '1d20', 'o nome novo chega à ficha; os pontos e o ajuste ficam');
     await P.locator('[data-lvtira]').click(); await P.locator('[data-lvtira]').click(); await w(400);
-    ok((await leitura()).length === 0 && await S0(() => !(S.personagens[0].skills.unicas || []).length), '"Tirar" (duas vezes): o livro sai, e o que ele deu sai junto');
+    ok((await leitura()).length === 0 && await S0(() => !(S.personagens[0].habilidades || []).length), '"Tirar" (duas vezes): o livro sai, e o que ele deu sai junto');
   });
 
   await passo('o pet', async () => {

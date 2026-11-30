@@ -3702,7 +3702,12 @@ function usoLer(t){
   });
   return usoLimpo(out);
 }
+/* (lote 216) As skills únicas acabaram: o que o personagem tem fora da árvore fica nas Fichas, aba Passivas e
+   habilidades (as que existiam viram passivas e habilidades quando quem mestra abre as Fichas). O bloco sai. */
 function blocoUnicas(p){
+  return '';
+}
+function blocoUnicasAntigo(p){
   const l = p.unicas || [], pode = podeCriarUnica();
   return `<div class="bloco" id="blocoUnicas"><h2>Skills únicas${l.length ? ' · ' + l.length : ''}</h2>
     ${l.length ? `<ul class="unicas">${l.map(u=>{

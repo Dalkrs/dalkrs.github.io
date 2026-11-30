@@ -135,15 +135,9 @@ const doc = JSON.stringify({ formato: 'urgm-skilltree-doc', versao: 4,
   });
 
   await passo('a skill única', async () => {
+    // (lote 216) as skills únicas acabaram (viraram passivas e habilidades da ficha): o editor delas saiu da Árvore
     await E(() => { ui.modo = 'jogador'; pintarPainel(); }); await w(200);
-    await P.locator('#btUnica').click(); await w(300);
-    const M = P.locator('.modal').last();
-    await M.locator('input').first().fill('Sopro Protetor');
-    await M.locator('.chips[data-campo] [data-v="suporte"]').click();
-    await M.locator('.chips[data-campo] [data-v="enche"]').click();
-    await M.locator('button', { hasText: 'Criar' }).click(); await w(300);
-    const u = await E(() => (personagemAtual().unicas || [])[0]);
-    ok(u && u.nome === 'Sopro Protetor' && u.papel === 'suporte' && u.barraEfeito === 'enche', 'a skill única guarda o papel e o efeito: ' + j(u));
+    ok(await P.locator('#btUnica').count() === 0, 'sem o "+ Skill única"');
   });
 
   const errs = t.errs.filter(e => !/favicon/i.test(e));

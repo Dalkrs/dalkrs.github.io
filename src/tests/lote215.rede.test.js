@@ -1,10 +1,10 @@
 // Lote 215, numa mesa de verdade (banco local de ensaio, ou o real com TC_REAL=1): o mestre (Bruno) e um jogador (Dalmo).
 //   · Leitura: o mestre cria o livro na estante (prêmios escondidos) e dá ao Dain, que é do Dalmo. A estante fica no
 //     documento que só o mestre recebe; na ficha, só o ponto de cada meta. O Dalmo lê (o dado com o bônus), a
-//     rolagem vai para a mesa ao vivo; o aparelho do mestre vê a barra passar da meta e dá o prêmio (a skill vira
-//     skill única), que o Dalmo passa a ver.
-//   · Skills únicas no painel de barras das Cenas: um NPC com a barra de classe (Bárbaro: Ira) e skills únicas — o bloco
-//     "Únicas" ao lado da Ira; "Usar" gasta o custo (10 SP na ficha; 2 de Ira no painel) e conta na mesa; sem SP, avisa.
+//     rolagem vai para a mesa ao vivo; o aparelho do mestre vê a barra passar da meta e dá o prêmio (lote 216: a skill
+//     vira passiva/habilidade escrita à mão), que o Dalmo passa a ver.
+//   · As passivas e habilidades no painel de barras das Cenas: um NPC com a barra de classe (Bárbaro) — o bloco
+//     "Habilidades" ao lado dela; "Usar" (ativa e reativa) avisa na mesa; a passiva só aparece; a inativa, não.
 const { start, checker } = require('./lib');
 const { contas, entrar, loginTela, criarMesaTela, entrarMesaTela, apagarMesaTela } = require('./contas');
 const { ok, end } = checker();
@@ -73,27 +73,25 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
       const l = await G.evaluate(() => S.personagens[0].leitura[0]);
       ok(l.pts >= 61 && l.pts <= 160, 'Ler: 1d100+60 (' + l.pts + ')');
       ok(await ate(async () => (await registro(mesa)).some(x => /Leitura · Tratado das Runas/.test(x))), 'a leitura aparece na mesa ao vivo — ' + (await registro(mesa)).join(' || ').slice(0, 400));
-      ok(await ate(async () => { const b = await noBanco(M, 'personagens', 'pc_dain', mesa); return b && (b.skills.unicas || []).some(u => u.nome === 'Olho rúnico') && b.ficha.leitura[0].metas[0].ok; }, 30000),
-        'o aparelho do mestre deu o prêmio: a skill única "Olho rúnico" na ficha do Dain (no banco)');
+      ok(await ate(async () => { const b = await noBanco(M, 'personagens', 'pc_dain', mesa); return b && (b.ficha.habilidades || []).some(h => h.nome === 'Olho rúnico' && h.tipo === 'Ativo') && b.ficha.leitura[0].metas[0].ok; }, 30000),
+        'o aparelho do mestre deu o prêmio: a habilidade "Olho rúnico" na ficha do Dain (no banco)');
       ok(await ate(async () => /Olho rúnico/.test(await G.locator('#painelLeitura').innerText())), 'e o Dalmo passa a ver o prêmio alcançado');
-      await G.locator('#ficha [data-abaficha="unicas"]').click(); await w(300, J);
-      ok(await ate(async () => (await G.locator('#habsUnicas .skl', { hasText: 'Olho rúnico' }).count()) === 1), 'e a skill na aba Skills únicas dele');
+      await G.locator('#ficha [data-abaficha="habs"]').click(); await w(300, J);
+      ok(await ate(async () => (await G.locator('#painelHabs [data-habnome]').evaluateAll(l => l.map(i => i.value))).includes('Olho rúnico')), 'e a habilidade na aba Passivas e habilidades dele');
       await foto(J, 'l215-jogador-unicas');
     });
 
-    await passo('o painel de barras: o bloco Únicas', async () => {
+    await passo('o painel de barras: o bloco Habilidades', async () => {
       await M.evaluate(() => {
         const bib = { nome: 'Urgm', pools: [{ id: 'p1', nome: 'Pontos', cor: '#D9A441', padrao: 10 }], usos: [{ id: 'ativa', nome: 'Ativa', sigla: 'At' }, { id: 'passiva', nome: 'Passiva', sigla: 'Pa' }], naturezas: [], tipos: { notavel: { nome: 'Notável', raio: 18, custo: 2, forma: 'circulo' } }, cofres: [],
           arvores: [{ id: 'aasemzgk9a', nome: 'Bárbaro', categoria: 'classe', nodes: [{ id: 'b0', nome: 'Ira', tipo: 'notavel', pais: [], usos: [], desc: 'Ira (barra): máximo 20; começa em 0.', graus: [{ custos: {}, texto: '' }] }] }] };
         TC.dados.col('documentos').gravar('arvore:biblioteca', { vis: 'mestre', dados: bib });
         const P = TC.dados.col('personagens');
         const f = Object.assign(TC.rules.personagemPadrao('Ogro', 'pc_ogro'), { tier: 'C', level: 3, barrasArv: 1,
-          recursos: [{ id: 'hp', nome: 'HP', fml: '100' }, { id: 'pa_aasemzgk9a', nome: 'Ira', fml: '20', comeca: '0', arvs: ['aasemzgk9a'], cat: 'classe', comb: 'inicio' }, { id: 'sp', nome: 'SP', fml: '15' }] });
-        P.gravar('pc_ogro', { nome: 'Ogro', ficha: f, dono_id: null, vis: 'mestre', ordem: 1, estado: { rec: { pa_aasemzgk9a: 5 } },
-          skills: { arvores: ['aasemzgk9a'], pontos: {}, alocados: { b0: 1 }, unicas: [
-            { id: 'u1', nome: 'Rugido', desc: 'Assusta quem estiver perto.', uso: [{ b: 'SP', v: '10' }], usos: ['ativa'] },
-            { id: 'u2', nome: 'Pancada', desc: 'Um golpe que custa Ira.', uso: [{ b: 'Ira', v: '2' }], usos: ['ativa'] },
-            { id: 'u3', nome: 'Couro grosso', desc: 'Aguenta frio.', usos: ['passiva'] }] } });
+          recursos: [{ id: 'hp', nome: 'HP', fml: '100' }, { id: 'pa_aasemzgk9a', nome: 'Ira', fml: '20', comeca: '0', arvs: ['aasemzgk9a'], cat: 'classe', comb: 'inicio' }, { id: 'sp', nome: 'SP', fml: '15' }],
+          habilidades: [{ id: 'h1', nome: 'Rugido', desc: 'Pago 10 SP: assusta quem estiver perto.', tipo: 'Ativo' }, { id: 'h2', nome: 'Contra-golpe', desc: 'Revida.', tipo: 'Reativo' },
+            { id: 'h3', nome: 'Couro grosso', desc: 'Aguenta frio.', tipo: 'Passivo' }, { id: 'h4', nome: 'Velho truque', desc: 'Esquecido.', tipo: 'Inativo' }] });
+        P.gravar('pc_ogro', { nome: 'Ogro', ficha: f, dono_id: null, vis: 'mestre', ordem: 1, estado: { rec: { pa_aasemzgk9a: 5 } }, skills: { arvores: ['aasemzgk9a'], pontos: {}, alocados: { b0: 1 } } });
       });
       ok(await ate(() => M.evaluate(() => TC.dados.pendentes === 0)), '(o Ogro sobe)');
       await M.locator('#tab-cenas').click();
@@ -104,21 +102,16 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
       const tok = await C.evaluate(() => __tc.Store.scene().tokens.find(x => x.char === 'pc_ogro').id);
       await C.evaluate(id => __tc.PainelBarras.abrirNpc(id), tok); await w(500);
       const abas = await C.locator('#pbHost .pb:not(.moeda) .pb-aba').allInnerTexts();
-      ok(abas.length === 2 && /Sangue Quente\s*5/.test(abas[0]) && /Únicas\s*3/.test(abas[1]), 'o painel do Ogro: a aba da barra do Bárbaro (Sangue Quente, a Ira da ficha) e o bloco "Únicas 3" — ' + j(abas));
+      ok(abas.length === 2 && /Sangue Quente\s*5/.test(abas[0]) && /Habilidades\s*3/.test(abas[1]), 'o painel do Ogro: a barra do Bárbaro e o bloco "Habilidades 3" (a inativa não conta) — ' + j(abas));
       await C.locator('#pbHost .pb-aba-u').click(); await w(300);
       const txt = await C.locator('#pbHost .pb-unicas').innerText();
-      ok(/Rugido/.test(txt) && /▼ 10 SP/.test(txt) && /Pancada/.test(txt) && /▼ 2 Ira/.test(txt) && /Couro grosso/.test(txt) && await C.locator('#pbHost .pb-uusar').count() === 2, 'as três skills únicas, com o custo; "Usar" nas duas ativas (a passiva só mostra) — ' + txt.replace(/\n/g, ' | ').slice(0, 200));
+      ok(/Rugido/.test(txt) && /Contra-golpe/.test(txt) && /Reação/.test(txt) && /Couro grosso/.test(txt) && !/Velho truque/.test(txt) && await C.locator('#pbHost .pb-uusar').count() === 2, 'as passivas e habilidades da ficha; "Usar" na ativa e na reativa; a passiva só aparece; a inativa não — ' + txt.replace(/\n/g, ' | ').slice(0, 200));
       await foto(M, 'l215-painel-unicas');
-      await C.locator('#pbHost .pb-uusar[data-u="u1"]').click(); await w(600);
-      ok(await ate(async () => { const b = await noBanco(M, 'personagens', 'pc_ogro', mesa); return b && b.estado.rec.sp === 5; }), 'Usar o Rugido: 15 − 10 = 5 de SP na ficha (no banco)');
-      ok(await ate(async () => (await registro(mesa)).some(x => /Ogro usou Rugido \(−10 SP\)/.test(x))), 'e conta na mesa ao vivo: "Ogro usou Rugido (−10 SP)."');
-      ok(await C.locator('#pbHost .pb-aba-u[aria-selected="true"]').count() === 1, 'o painel continua no bloco Únicas');
-      await C.locator('#pbHost .pb-uusar[data-u="u1"]').click(); await w(400);
-      ok(/Falta SP/.test(await C.locator('#pbHost .pb:not(.moeda)').innerText()), 'sem SP (5, custa 10): o aviso, e nada muda');
-      await C.locator('#pbHost .pb-uusar[data-u="u2"]').click(); await w(600);
-      ok(await ate(async () => { const b = await noBanco(M, 'personagens', 'pc_ogro', mesa); return b && b.estado.rec.pa_aasemzgk9a === 3; }), 'a Pancada gasta 2 de Ira — a mesma barra do painel (5 → 3)');
-      await C.locator('#pbHost .pb-aba').first().click(); await w(300);
-      ok(/3/.test(await C.locator('#pbHost .pb-valor').innerText()), 'na aba da Ira, o 3');
+      await C.locator('#pbHost .pb-uusar[data-u="h1"]').click(); await w(600);
+      ok(await ate(async () => (await registro(mesa)).some(x => /Ogro usou Rugido\./.test(x))), 'Usar: "Ogro usou Rugido." na mesa ao vivo');
+      ok(/desconte à mão/.test(await C.locator('#pbHost .pb:not(.moeda)').innerText()) && await C.locator('#pbHost .pb-aba-u[aria-selected="true"]').count() === 1, 'o painel lembra de descontar o custo à mão, e continua no bloco');
+      const b = await noBanco(M, 'personagens', 'pc_ogro', mesa);
+      ok(b && !('sp' in (b.estado.rec || {})) && b.estado.rec.pa_aasemzgk9a === 5, 'nada é descontado sozinho');
     });
     await apagarMesaTela(M, nomeMesa); apagada = true;
   } finally {

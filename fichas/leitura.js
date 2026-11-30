@@ -1,7 +1,7 @@
 /* Tiny Cats · Fichas · a aba Leitura (lote 215).
    Os livros que o personagem está lendo — de jogador ou NPC. Cada livro tem uma barra (100 de 500, 0 de 300…) que
    enche a cada leitura: um dado (o normal é 1d100) mais um bônus fixo, se o livro tiver. Em cada meta da barra o
-   personagem ganha alguma coisa: uma skill (vira skill única, na aba Skills únicas), uma aptidão (na aba Aptidões) ou
+   personagem ganha alguma coisa: uma skill (vira passiva/habilidade, na aba Passivas e habilidades), uma aptidão (na aba Aptidões) ou
    um conhecimento (fica nesta aba).
      · A estante (só quem mestra): os livros, com o total, o dado, o bônus, as metas e os prêmios, e a escolha de
        esconder ou mostrar os prêmios ao jogador antes de ele chegar lá. Numa mesa, em fichas:segredos (leituraBib);
@@ -10,10 +10,11 @@
        fichas que o leem (os pontos de cada uma ficam).
      · Ler: o dono da ficha e quem mestra. A rolagem vai para a mesa ao vivo. Quem mestra pode mudar os pontos à mão e
        dar a um personagem outro dado ou outro bônus (o ajuste).
+     · (lote 216) A skill do livro vira uma passiva/habilidade escrita à mão (aba Passivas e habilidades).
      · O prêmio entra sozinho, no aparelho de quem mestra, quando a barra passa da meta; se a barra voltar para trás
        dela, o prêmio sai.
    As contas são de TC.leitura (tc/leitura.js). Usa da página: S, save, render, renderFicha, rolarExpressao, logar,
-   skillsDe, usoDoTipoHab, toast; e FichasMesa, FichasExtras, FichasApt. */
+   toast; e FichasMesa, FichasExtras, FichasApt. */
 window.FichasLeitura = (() => {
   'use strict';
   const L = () => (window.TC && TC.leitura) || null;
@@ -56,20 +57,25 @@ window.FichasLeitura = (() => {
   /* ---------- os prêmios (no aparelho de quem mestra) ---------- */
   function darPremio(pc, c, m) {
     const id = L().idDoPremio(c.id, m.id);
+    // (lote 216) a skill vira uma passiva/habilidade escrita à mão (o tipo vem do livro: Ativo, Passivo, Reativo)
     if (m.tipo === 'skill') {
-      const sk = skillsDe(pc), l = Array.isArray(sk.unicas) ? sk.unicas : (sk.unicas = []);
-      if (l.some(u => u && u.id === id)) return false;
-      const u = typeof usoDoTipoHab === 'function' ? usoDoTipoHab(m.uso || 'Ativo') : null;
-      const x = { id, nome: (m.nome || 'Skill de ' + c.nome).slice(0, 80), desc: ((m.desc ? m.desc + '\n' : '') + '» Do livro “' + c.nome + '”.').slice(0, 2000) };
-      if (u) x.usos = [u.id];
-      l.push(x); return true;
+      const l = Array.isArray(pc.habilidades) ? pc.habilidades : (pc.habilidades = []);
+      if (l.some(h => h && h.id === id)) return false;
+      l.push({ id, nome: (m.nome || 'Habilidade de ' + c.nome).slice(0, 80), desc: ((m.desc ? m.desc + '\n' : '') + '» Do livro “' + c.nome + '”.').slice(0, 2000), tipo: m.uso || 'Ativo' });
+      return true;
     }
     if (m.tipo === 'aptidao') return typeof FichasApt !== 'undefined' && FichasApt.darDeFora ? FichasApt.darDeFora(pc, { id, n: m.nome || 'Aptidão de ' + c.nome, d: m.desc || '' }) : false;
     return true;                                         // (o conhecimento fica na própria aba)
   }
   function tirarPremio(pc, c, m) {
     const id = L().idDoPremio(c.id, m.id);
-    if (m.tipo === 'skill') { const sk = skillsDe(pc); if (!Array.isArray(sk.unicas) || !sk.unicas.some(u => u && u.id === id)) return false; sk.unicas = sk.unicas.filter(u => !u || u.id !== id); if (!sk.unicas.length) delete sk.unicas; return true; }
+    if (m.tipo === 'skill') {
+      let mudou = false;
+      if (Array.isArray(pc.habilidades) && pc.habilidades.some(h => h && h.id === id)) { pc.habilidades = pc.habilidades.filter(h => !h || h.id !== id); mudou = true; }
+      const sk = pc.skills;                       // (a de antes do lote 216, se ainda for skill única)
+      if (sk && Array.isArray(sk.unicas) && sk.unicas.some(u => u && u.id === id)) { sk.unicas = sk.unicas.filter(u => !u || u.id !== id); if (!sk.unicas.length) delete sk.unicas; mudou = true; }
+      return mudou;
+    }
     if (m.tipo === 'aptidao') return typeof FichasApt !== 'undefined' && FichasApt.tirarDeFora ? FichasApt.tirarDeFora(pc, id) : false;
     return true;
   }
@@ -302,10 +308,10 @@ window.FichasLeitura = (() => {
     };
   }
   // uma foto da estante e das leituras de todos (para o Desfazer de uma mudança na estante)
-  const foto = () => ({ bib: bibDe(), pcs: (S.personagens || []).map(pc => [pc.id, JSON.parse(JSON.stringify(pc.leitura || null)), JSON.parse(JSON.stringify((pc.skills && pc.skills.unicas) || null))]) });
+  const foto = () => ({ bib: bibDe(), pcs: (S.personagens || []).map(pc => [pc.id, JSON.parse(JSON.stringify(pc.leitura || null)), JSON.parse(JSON.stringify(pc.habilidades || null))]) });
   function voltarFoto(f) {
     porBib(f.bib);
-    for (const [id, lt, un] of f.pcs) { const pc = pcDe(id); if (!pc) continue; if (lt) pc.leitura = lt; else delete pc.leitura; const sk = skillsDe(pc); if (un) sk.unicas = un; else delete sk.unicas; }
+    for (const [id, lt, hb] of f.pcs) { const pc = pcDe(id); if (!pc) continue; if (lt) pc.leitura = lt; else delete pc.leitura; if (hb) pc.habilidades = hb; else delete pc.habilidades; }
     conferirTudo(); save(); renderFicha();
   }
   function estante(pcAtual) {

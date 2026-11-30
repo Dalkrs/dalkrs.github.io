@@ -128,56 +128,24 @@ const PainelBarras = (() => {
     }
     return out;
   }
-  /* (lote 215) As skills únicas da ficha, para o bloco "Únicas" do painel (ao lado da raça e da classe): [{ id, nome,
-     desc, tipo, custo (o texto), usar, falta, custos }]. Só de quem tem ficha (o NPC sem ficha não tem). */
-  const NOME_USO = { ativa: 'Ativa', passiva: 'Passiva', reacao: 'Reação', postura: 'Postura', melhoria: 'Melhoria' };
-  const normB = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-  function unicasDoTok(t, barras) {
-    if (!t.char || typeof Fichas === 'undefined' || !Fichas.unicas) return [];
+  /* (lote 216) As passivas e habilidades da ficha (as escritas à mão), para o bloco "Habilidades" do painel, ao lado da
+     raça e da classe: [{ id, nome, desc, tipo, usar }]. As ativas e as reativas têm "Usar", que só avisa na mesa (o
+     custo, se houver, quem joga desconta à mão); as passivas só aparecem. Só de quem tem ficha. */
+  function unicasDoTok(t) {
+    if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = [];
-    try { L = Fichas.unicas(t.char); } catch (e) { L = []; }
-    return L.map(u => {
-      const tipo = (u.usos || []).map(x => NOME_USO[x] || (x ? x.charAt(0).toUpperCase() + x.slice(1) : '')).filter(Boolean).join(' · ');
-      const passiva = (u.usos || []).length > 0 && (u.usos || []).every(x => x === 'passiva' || x === 'melhoria');
-      // (a barra do painel: pelo nome dela, ou porque o custo cai no mesmo recurso da ficha — a Ira da ficha é o Sangue Quente do painel)
-      const custos = (u.custos || []).map(c => Object.assign({}, c, { painel: (barras || []).find(b => (c.rec && b.ref === c.rec) || normB(b.def.barra) === normB(c.barra)) || null }));
-      let falta = '';
-      for (const c of custos) {
-        if (c.v == null) { falta = 'O custo “' + c.conta + ' ' + c.barra + '” não deu número: desconte à mão.'; break; }
-        if (c.enche) continue;
-        const atual = c.painel ? c.painel.v : c.atual, min = c.painel ? c.painel.min : c.min;
-        if (!c.painel && !c.rec) { falta = 'A ficha não tem a barra “' + c.barra + '”: desconte à mão.'; break; }
-        if (atual != null && atual - c.v < (min || 0)) { falta = 'Falta ' + c.barra + ': ' + u.nome + ' custa ' + c.v + ' (tem ' + atual + ').'; break; }
-      }
-      return { id: u.id, nome: u.nome, desc: u.desc, tipo, custo: custos.map(c => (c.enche ? '+' : '') + (c.v != null ? c.v : c.conta) + ' ' + c.barra).join(' · '),
-        usar: !passiva || custos.length > 0, falta, custos };
-    });
+    try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
+    return L.map(h => ({ id: h.id, nome: h.nome, desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo: '', usar: h.tipo !== 'Passivo', falta: '' }));
   }
-  /* "Usar", no bloco Únicas: gasta o custo (na barra do painel com esse nome, ou na barra da ficha — SP, HP…), conta na
-     mesa ao vivo e grava. Sem custo, só conta na mesa. */
   function usarUnica(ator, id) {
     const t = Store.get('tokens', ator.tok), u = (ator.unicas || []).find(x => x.id === id);
-    if (!t || !u) return;
-    if (u.falta) { ator.avisoU = u.falta; return; }
-    if (ator.char && Fichas.papel && Fichas.papel() !== 'mestre' && !(Fichas.eu && Fichas.get(ator.char) && Fichas.get(ator.char).dono_id === Fichas.eu())) { ator.avisoU = 'Esta ficha não é sua.'; return; }
-    antesDeMexer(ator);
-    const rec = {}, partes = [];
-    for (const c of u.custos) {
-      if (c.painel) {
-        const b = ator.barras.find(x => x === c.painel || x.def.id === c.painel.def.id);
-        if (!b) continue;
-        PB().mexer(ator, b, ctx => { ctx.v = c.enche ? b.v + c.v : b.v - c.v; });
-      } else if (c.rec) {
-        const atual = c.atual != null ? c.atual : (c.max != null ? c.max : 0);
-        let novo = c.enche ? atual + c.v : atual - c.v;
-        if (c.max != null) novo = Math.min(c.max, novo);
-        rec[c.rec] = Math.max(c.min || 0, novo);
-      }
-      partes.push((c.enche ? '+' : '−') + c.v + ' ' + c.barra);
-    }
-    if (Object.keys(rec).length && !Fichas.gravarPainel(ator.char, rec, null)) { ator.avisoU = 'Não deu para gravar: esta ficha não é sua.'; return; }
-    ator.logar(`${ator.nome} usou ${u.nome}${partes.length ? ' (' + partes.join(', ') + ')' : ''}.`);
-    gravar(ator, 'Painel: skill única');
+    ator.avisoBom = false;
+    if (!t || !u || !u.usar) return;
+    const l = ator.char ? Fichas.get(ator.char) : null;
+    if (Fichas.papel && Fichas.papel() !== 'mestre' && !(l && Fichas.eu && l.dono_id === Fichas.eu())) { ator.avisoU = 'Esta ficha não é sua.'; return; }
+    ator.logar(`${ator.nome} usou ${u.nome}.`);
+    publicarLinhas(ator, t);
+    ator.avisoU = `${u.nome}: avisado na mesa. Se tiver custo, desconte à mão.`; ator.avisoBom = true;
   }
   // os outros tokens da cena, para escolher o Escolhido, o Protegido, o Distraído
   function alvosDe(t) {
@@ -207,7 +175,7 @@ const PainelBarras = (() => {
       conds: () => ((Store.get('tokens', t.id) || t).conds || []) };          // (lote 195) o Fluxo das agulhas
     ator.logar = texto => { ator.linhas.push(texto); };
     try { ator.passivas = passivasDe(t); } catch (e) { ator.passivas = []; }      // (lote 182) o botão ◆ das passivas
-    try { ator.unicas = unicasDoTok(t, barras); } catch (e) { ator.unicas = []; }  // (lote 215) o bloco Únicas
+    try { ator.unicas = unicasDoTok(t); } catch (e) { ator.unicas = []; }          // (lote 216) o bloco Habilidades
     if (ator.aba === 'u' && !ator.unicas.length) ator.aba = 0;
     ator.passAberto = !!m.passAberto;
     Object.assign(ator, alvosDe(t));

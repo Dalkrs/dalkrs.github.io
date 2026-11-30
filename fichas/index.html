@@ -2030,7 +2030,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="../tc/aptidoes.js?v=3"></script>
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=1"></script>
-<script src="leitura.js?v=1"></script>
+<script src="leitura.js?v=2"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=2"></script>
 <script src="../tc/simbolos.js?v=2"></script>
@@ -3389,7 +3389,7 @@ function renderFicha(){
   ${htmlCaixinha(pc)}`)}
   ${parte('social', `${FichasExtras.painelMente(pc)}${typeof FichasRep!=='undefined'? FichasRep.painel(pc) : ''}`)}
   ${parte('skills', (typeof FichasCaudas!=='undefined'? FichasCaudas.painel(pc) : '') + (typeof FichasCaudasNirus!=='undefined'? FichasCaudasNirus.painel(pc) : '') + (typeof FichasCaudasAyto!=='undefined'? FichasCaudasAyto.painel(pc) : '') + (typeof FichasFormas!=='undefined'? FichasFormas.painel(pc) : '') + htmlAbaSkills(pc))}
-  ${parte('unicas', htmlAbaUnicas(pc))}
+  ${parte('habs', htmlAbaHabs(pc))}
   ${pc.petDe||typeof FichasApt==='undefined'? '' : parte('aptidoes', FichasApt.painel(pc) + (typeof FichasDesv!=='undefined'? FichasDesv.painel(pc) : '') + (typeof FichasVic!=='undefined'? FichasVic.painel(pc) : ''))}
   ${pc.petDe||typeof FichasLeitura==='undefined'? '' : parte('leitura', FichasLeitura.painel(pc))}
   ${FichasTropas.tem(pc)? parte('tropas', FichasTropas.htmlAba(pc)) : ''}
@@ -3413,8 +3413,9 @@ const estaqueEscondido=pc=>!!(pc&&pc.estaqueOculto) && FichasMesa.ativo() && !Fi
    Sanidade e o Conforto. As abas: Atributos (quem é, a tabela, a flor e a rolagem, as barras e os recursos, o corpo e os
    bônus temporários) · Bolsas e itens · Social · Skills · Notas (o Estaque, as missões e as anotações). A aba aberta
    fica lembrada nesta tela (S.abaFicha); a de antes do lote 16 (as abas de baixo) abre em Atributos. */
-/* (lote 215) Skills únicas (as únicas e as escritas à mão, fora da árvore) e Leitura (os livros que o personagem lê). */
-const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills','Skills'],['unicas','Skills únicas'],['aptidoes','Aptidões'],['leitura','Leitura'],['notas','Notas']];
+/* (lote 215) Passivas e habilidades (as escritas à mão, fora da árvore: também aparecem no painel de barras das Cenas)
+   e Leitura (os livros que o personagem lê). (lote 216) As skills únicas acabaram: viraram passivas e habilidades. */
+const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills','Skills'],['habs','Passivas e habilidades'],['aptidoes','Aptidões'],['leitura','Leitura'],['notas','Notas']];
 // (lote 40) a aba Tropas: só nas fichas com tropa (entre Aptidões e Notas). (lote 131) Pet não tem aptidões.
 const abasDaFicha=pc=>{ const b=pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes'&&x[0]!=='leitura') : ABAS_FICHA, i=b.findIndex(x=>x[0]==='notas');
   return pc && FichasTropas.tem(pc)? b.slice(0,i).concat([['tropas','Tropas']], b.slice(i)) : b; };
@@ -3438,7 +3439,7 @@ function atualizarMarcaAptidoes(pc){
 function marcaDaAba(pc,k){
   if(k==='tropas') return FichasTropas.marca(pc);
   if(k==='skills'){ const n=habsDaArvore(pc).length; return n||''; }
-  if(k==='unicas'){ const n=(pc.habilidades||[]).length+unicasDaFicha(pc).length; return n||''; }
+  if(k==='habs'){ const n=(pc.habilidades||[]).length; return n||''; }
   if(k==='leitura') return typeof FichasLeitura!=='undefined'? FichasLeitura.marca(pc) : '';
   if(k==='bolsas'){ const n=(pc.itens||[]).length; return n||''; }
   if(k==='aptidoes') return marcaAptidoes(pc);
@@ -3795,24 +3796,14 @@ function htmlAbaSkills(pc){
     </div>
     ${FichasQuadros.painelAscensao(pc)}`;
 }
-/* (lote 215) A aba Skills únicas: o que o personagem aprendeu fora da árvore — as skills únicas (o mestre cria na Árvore,
-   no modo Jogador, só para este personagem; já vêm aprendidas) e as passivas e habilidades escritas à mão. Nas Cenas,
-   o painel de barras mostra as mesmas skills únicas no bloco "Únicas", ao lado da raça e da classe. */
-function htmlAbaUnicas(pc){
-  const u=unicasDaFicha(pc), n=u.length;
-  return `<div class="panel" style="margin-bottom:18px" id="painelUnicas">
-      <div class="hd"><span class="eyebrow">Skills únicas</span>
-        <span class="hint" style="margin-left:8px">${n? (n===1?'1 skill única':n+' skills únicas') : 'nenhuma ainda'}</span>
-        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc,'unica') : ''}${botaoAbrirArvore(pc)}</span></div>
-      <div class="bd">${n && window.FichasSkLista? FichasSkLista.html(pc,'unica')
-        : `<div class="hint">Nenhuma skill única. ${podeCriarUnicaNaFicha(pc)? 'Crie na Árvore (modo Jogador, neste personagem: “+ Skill única”), ou passe uma habilidade escrita à mão, aqui embaixo.' : 'São as skills que o mestre dá só para este personagem, fora da árvore.'}</div>`}</div>
-    </div>
-    <div class="panel" style="margin-bottom:18px" id="painelHabs">
+/* (lote 215) A aba Passivas e habilidades: o que o personagem tem fora da árvore, escrito à mão. Nas Cenas, o painel de
+   barras mostra as mesmas no bloco "Habilidades", ao lado da raça e da classe (as inativas, não). */
+function htmlAbaHabs(pc){
+  return `<div class="panel" style="margin-bottom:18px" id="painelHabs">
       <div class="hd"><span class="eyebrow">Passivas e habilidades</span>
-        <span class="hint" style="margin-left:8px">${TIPOS_HAB.map(t=>{const n=(pc.habilidades||[]).filter(h=>(h.tipo||'Ativo')===t).length;
+        <span class="hint" style="margin-left:8px" title="Nas Cenas, as ativas e as reativas aparecem no painel de barras, com Usar (avisa na mesa; o custo se desconta à mão)">${TIPOS_HAB.map(t=>{const n=(pc.habilidades||[]).filter(h=>(h.tipo||'Ativo')===t).length;
             return n?`${n} ${t.toLowerCase()}${n>1?'s':''}`:''}).filter(Boolean).join(' · ')||'nenhuma escrita à mão'}</span>
         <span style="margin-left:auto;display:flex;gap:6px">
-          ${(pc.habilidades||[]).length && podeCriarUnicaNaFicha(pc)?'<button class="mini" data-habunicas="1" title="Cada habilidade escrita à mão vira uma skill única (aparece em cima, nesta aba, e na Árvore). Mostra antes o que vai mudar; dá para desfazer.">Passar para skills únicas…</button>':''}
           <button class="mini primary" data-habadd="1">+ Habilidade</button></span></div>
       <div class="bd">
         ${(pc.habilidades||[]).length? (pc.habilidades||[]).map(h=>{const tp=h.tipo||'Ativo';return `
@@ -5119,6 +5110,33 @@ function textoComContas(texto, k){ const R=window.TC&&TC.rules; return R&&R.text
 /* (lote 16) A aba Skills é um resumo: um cartão para cada coisa que o personagem aprendeu na árvore e para cada skill
    única dele (as que o mestre cria só para ele, na Árvore: já vêm aprendidas) — o tipo de uso, o grau, o texto com as
    contas no número dele, o bônus e o custo de usar. Só leitura: muda pela Árvore ("Abrir na Árvore"). */
+/* (lote 216) As skills únicas acabaram: as que existiam viram passivas e habilidades escritas à mão — o nome, o tipo
+   (passiva → Passivo, reação → Reativo, o resto → Ativo) e o texto, com o custo e o bônus anotados embaixo (o bônus
+   deixa de somar sozinho). O id fica o mesmo (o prêmio de um livro sabe tirar depois). Quem faz: quem mestra (sem
+   mesa, quem usa a página), nas fichas que pode mexer. → quantas viraram. */
+function migrarUnicas(){
+  if(FichasMesa.ativo() && !FichasMesa.mestre()) return 0;
+  const R=window.TC&&TC.rules; let n=0;
+  for(const pc of S.personagens||[]){
+    const sk=pc.skills; if(!sk||!Array.isArray(sk.unicas)||!sk.unicas.length) continue;
+    if(FichasMesa.ativo() && !FichasMesa.podeEditar(pc)) continue;
+    const habs=Array.isArray(pc.habilidades)? pc.habilidades : (pc.habilidades=[]);
+    for(const u of sk.unicas){
+      if(!u||typeof u!=='object') continue;
+      const id=typeof u.id==='string'&&u.id? u.id : uid();
+      if(habs.some(h=>h&&h.id===id)) continue;
+      const us=Array.isArray(u.usos)? u.usos : [];
+      const tipo=us.some(x=>x==='reacao')? 'Reativo' : (us.length && us.every(x=>x==='passiva'||x==='melhoria'))? 'Passivo' : 'Ativo';
+      let custo=''; try{ custo=R&&R.textoDoCusto? R.textoDoCusto(u.uso) : ''; }catch(e){ custo=''; }
+      const bonus=u.bonus&&typeof u.bonus==='object'? textoDoBonus(u.bonus) : '';
+      const desc=[String(u.desc||''), custo?'Custo: '+custo:'', bonus?'Bônus anotado (não soma mais sozinho): '+bonus:''].filter(Boolean).join('\n');
+      habs.push({id, nome:String(u.nome||'Sem nome').slice(0,80), desc:desc.slice(0,2000), tipo}); n++;
+    }
+    delete sk.unicas;
+    if(Array.isArray(sk.fav)){ sk.fav=sk.fav.filter(x=>!String(x).startsWith('u:')); if(!sk.fav.length) delete sk.fav; }
+  }
+  return n;
+}
 function unicasDaFicha(pc){ const R=window.TC&&TC.rules; try{ return R&&R.unicasDe? R.unicasDe(pc.skills) : []; }catch(e){ return []; } }
 const textoDoBonus=b=>b? Object.keys(b).map(k=>k+' '+(b[k]>=0?'+':'−')+Math.abs(b[k])).join(', ') : '';
 /* (lote 43) As aprendidas: uma linha por skill, com o ícone do papel, a marca de tempo e as etiquetas da barra; as
@@ -5474,8 +5492,8 @@ function blocoSkills(pc){
   const tabela = `<div class="skbloco">
     <div class="skhd estatico">
       <span class="eyebrow">Aprendidas</span>
-      <span class="hint">${escolhidas.length===1?'1 da árvore':escolhidas.length+' da árvore'}${perdidas?` · ${perdidas} de ramo trancado`:''}${unicas.length?` · <button type="button" class="linklike" data-irpara="unicas" title="As skills únicas ficam na aba Skills únicas">${unicas.length===1?'1 única':unicas.length+' únicas'} →</button>`:''}</span>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc,'arv') : ''}${escolhidas.length||unicas.length?'<button class="mini" data-skcopiar="1">Copiar tabela</button>':''}${botaoAbrirArvore(pc)}</span>
+      <span class="hint">${escolhidas.length===1?'1 da árvore':escolhidas.length+' da árvore'}${perdidas?` · ${perdidas} de ramo trancado`:''}</span>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${window.FichasSkLista? FichasSkLista.botaoAbrir(pc,'arv') : ''}${escolhidas.length?'<button class="mini" data-skcopiar="1">Copiar tabela</button>':''}${botaoAbrirArvore(pc)}</span>
     </div>
     <div class="skcorpo">
       ${htmlCartoesSkills(pc) || `<div class="hint">Nada aprendido ainda. ${botaoAbrirArvore(pc)? 'Na Árvore, escolha os nódulos (o que for pego aparece aqui, um cartão para cada).' : 'O que for pego em “Distribuir pontos”, aqui embaixo, aparece aqui, um cartão para cada.'}</div>`}
@@ -6055,6 +6073,8 @@ function aplicarTema(k){
 const elencoDeTeste=(()=>{ try{ return localStorage.getItem('tinycats:testes-ficha-editar')==='1'; }catch(e){ return false; } })();
 function elencoComoSeletor(){ const n=S.personagens.filter(p=>!FichasMesa.arquivada(p)).length; return !elencoDeTeste && FichasMesa.ativo() && !FichasMesa.mestre() && n>0 && n<=2; }
 function render(){
+  // (lote 216) as skills únicas que ainda existam viram passivas e habilidades
+  try{ const n=migrarUnicas(); if(n){ save(); toast(n===1? '1 skill única virou passiva/habilidade escrita à mão (aba Passivas e habilidades).' : n+' skills únicas viraram passivas e habilidades escritas à mão (aba Passivas e habilidades).'); } }catch(e){ console.error(e); }
   // (lote 215) a leitura que chegou da mesa (a de um jogador): quem mestra dá ou tira os prêmios dos livros
   try{ if(typeof FichasLeitura!=='undefined') FichasLeitura.aoDesenhar(); }catch(e){ console.error(e); }
   const aba=S.aba||'fichas';

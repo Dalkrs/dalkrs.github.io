@@ -72,50 +72,9 @@ const doc = JSON.stringify({ formato: 'urgm-skilltree-doc', versao: 4,
   });
 
   await passo('as skills únicas', async () => {
+    // (lote 216) as skills únicas acabaram: o que fica fora da árvore são as passivas e habilidades da ficha
     await E(() => trocarModo('jogador')); await w(400);
-    ok(await P.locator('#blocoUnicas').count() === 1 && /Nenhuma/.test(await P.locator('#blocoUnicas').innerText()) && await P.locator('#btUnica').count() === 1, 'no modo jogador, o personagem tem o bloco "Skills únicas" (sem mesa, quem usa a página cria)');
-    await P.locator('#btUnica').click(); await w(300);
-    const c = i => P.locator('#dlg [data-campo="' + i + '"]');
-    ok(await P.locator('#dlg h2').innerText() === 'Nova skill única' && /Só de Selene: já vem aprendida/.test(await P.locator('#dlg').innerText()), 'a janela "Nova skill única" explica');
-    await c(0).fill('Sangue do dragão'); await c(1).fill('Uma vez por cena, cura {VIT*2} de HP.');
-    await c(2).fill('FOR +2, HP +10'); await c(3).fill('dez');
-    await P.locator('#dlg [data-campo="4"] [data-v="ativa"]').click();
-    await foto('l16-arvore-unica-janela', P.locator('#dlg'));
-    await P.locator('#dlg .rodape .btn.ouro').click(); await w(200);
-    ok(/O custo de uso fica assim: 10 SP, CAN\/2 Energia/.test(await P.locator('#dlgErro').innerText()) && await P.locator('#veuDlg.on').count() === 1, 'custo de uso que não dá para ler: recusa, com o jeito certo');
-    await c(3).fill('10 SP, CAN/2 Energia');
-    await P.locator('#dlg .rodape .btn.ouro').click(); await w(400);
-    const u = await E(() => personagemAtual().unicas);
-    ok(u && u.length === 1 && u[0].nome === 'Sangue do dragão' && j(u[0].bonus) === j({ FOR: 2, HP: 10 }) && j(u[0].uso) === j([{ b: 'SP', v: '10' }, { b: 'Energia', v: 'CAN/2' }]) && j(u[0].usos) === j(['ativa']) && /^u/.test(u[0].id), 'criada, com o bônus, o custo de uso e o tipo: ' + j(u));
-    const card = (await P.locator('#blocoUnicas .unica').innerText()).replace(/\s+/g, ' ');
-    ok(/Sangue do dragão/.test(card) && /ATIVA/i.test(card) && /Uma vez por cena, cura VIT\*2 de HP\./.test(card) && /Na ficha: FOR \+2, HP \+10/.test(card) && /Custo de uso: 10 SP · CAN\/2 Energia/.test(card), 'o cartão mostra tudo (sem mesa, a conta aparece escrita): ' + card);
-    ok(/criada para Selene \(já aprendida\)/.test(await P.locator('#dica').innerText()), 'o aviso: ' + await P.locator('#dica').innerText());
-    ok((await salvo()).personagens[0].unicas.length === 1, '(gravada neste navegador)');
-    await foto('l16-arvore-unica', P.locator('#painel'));
-    await E(() => desfazer()); await w(300);
-    ok(!(await E(() => personagemAtual().unicas)) && /Nenhuma/.test(await P.locator('#blocoUnicas').innerText()), 'o Desfazer (↺) tira a skill');
-    await E(() => refazer()); await w(300);
-    ok((await E(() => personagemAtual().unicas)).length === 1, 'e o Refazer a devolve');
-    // editar
-    await P.locator('#blocoUnicas [data-unied]').click(); await w(300);
-    ok(await c(0).inputValue() === 'Sangue do dragão' && await c(2).inputValue() === 'FOR +2, HP +10' && await c(3).inputValue() === '10 SP, CAN/2 Energia' && (await P.locator('#dlg [data-campo="4"] [data-v="ativa"]').getAttribute('aria-pressed')) === 'true', 'Editar abre com o que ela tem');
-    await c(0).fill('Sangue do dragão ancestral'); await c(2).fill('');
-    await P.locator('#dlg .rodape .btn.ouro').click(); await w(300);
-    const u2 = (await E(() => personagemAtual().unicas))[0];
-    ok(u2.nome === 'Sangue do dragão ancestral' && !u2.bonus && u2.id === u[0].id, 'salva: o nome novo, sem o bônus, o mesmo id');
-    // a busca acha a skill única do personagem
-    await P.locator('#busca').fill('dragao'); await w(300);
-    ok(await P.locator('#buscaRes [data-brunica]').count() === 1 && /skill única/.test(await P.locator('#buscaRes').innerText()), 'a busca (sem acento) acha a skill única do personagem');
-    await P.locator('#buscaRes [data-brunica]').click(); await w(200);
-    ok(await P.locator('#blocoUnicas .unica.piscar').count() === 1, 'um clique leva até ela (o cartão pisca)');
-    await P.locator('#busca').fill(''); await w(200);
-    // apagar
-    await P.locator('#blocoUnicas [data-unidel]').click(); await w(300);
-    ok(/Apagar “Sangue do dragão ancestral” de Selene\?/.test(await P.locator('#dlg').innerText()), 'Apagar pergunta antes');
-    await P.locator('#dlg .rodape .btn.ouro').click(); await w(300);
-    ok(!(await E(() => personagemAtual().unicas)) && /apagada/.test(await P.locator('#dica').innerText()), 'apagada, com o aviso');
-    await E(() => desfazer()); await w(300);
-    ok((await E(() => personagemAtual().unicas)).length === 1, 'e o Desfazer a devolve');
+    ok(await P.locator('#blocoUnicas, #btUnica').count() === 0, 'a Árvore não tem mais o bloco "Skills únicas" nem o "+ Skill única"');
   });
 
   const erros = t.errs.filter(e => !/favicon/i.test(e));

@@ -4527,3 +4527,15 @@ continua igual à das Cenas (123).
   Fichas abertas, o prêmio entra quando abrir.
 - **Testes**: `leitura-nucleo.test.js` (as contas), `fichas-lote215.test.js` (sem mesa, na tela de 1366×768) e
   `lote215.rede.test.js` (o jogador lê e o aparelho do mestre dá o prêmio; o bloco Únicas e o "Usar" nas Cenas).
+
+### As skills únicas viram passivas e habilidades (lote 216)
+
+- **Não existem mais skills únicas.** A aba da ficha virou **Passivas e habilidades** (`habs`): só as escritas à mão.
+  Ao abrir as Fichas, quem mestra passa as skills únicas que ainda existam para a lista escrita à mão (`migrarUnicas`):
+  o mesmo id, o tipo (passiva → Passivo, reação → Reativo, o resto → Ativo) e o texto, com o custo e o bônus anotados
+  embaixo — o bônus deixa de somar sozinho. A Árvore não tem mais o bloco nem o "+ Skill única".
+- **Nas Cenas**, o bloco do painel de barras se chama **Habilidades** e mostra as passivas e habilidades da ficha
+  (`Fichas.habilidades(charId)`; as inativas não). As ativas e as reativas têm "Usar", que só avisa na mesa ao vivo
+  ("Dain usou Reflexo das Sombras."); o custo escrito no texto, quem joga desconta à mão.
+- **Leitura**: a meta "Skill" dá uma passiva/habilidade escrita à mão (o tipo vem do livro), com o id do prêmio.
+

@@ -134,32 +134,14 @@ const mapa = { id: 'mp_vale', nome: 'Vale de Brenn', cal: { dia: 1, ano0: 300 },
   }, 'corte');
 
   await passo('as skills únicas', async () => {
+    // (lote 216) as skills únicas acabaram: a Árvore não cria mais (o que fica fora da árvore são as passivas e
+    // habilidades da ficha, que as Cenas mostram no painel de barras — o lote215.rede.test.js confere)
     await M.locator('#tab-arvore').click();
     let AM = null;
     ok(await ate(async () => { AM = await quadro(M, /\/arvore\//); return AM && await AM.evaluate(() => typeof personagemAtual === 'function' && doc.personagens.some(p => p.id === 'pc_dain')); }, 40000), '(o mestre abre a Árvore, com o Dain)');
     await AM.evaluate(() => { trocarModo('jogador'); trocarPersonagem('pc_dain'); }); await w(400);
-    await AM.click('#btUnica'); await AM.waitForSelector('#dlg [data-campo="0"]');
-    await AM.fill('#dlg [data-campo="0"]', 'Sangue do dragão'); await AM.fill('#dlg [data-campo="1"]', 'Cura {VIT*2} de HP.');
-    await AM.fill('#dlg [data-campo="2"]', 'VIT +3'); await AM.fill('#dlg [data-campo="3"]', '10 SP');
-    await AM.click('#dlg .rodape .btn.ouro'); await w(600);
-    ok(await ate(async () => { const l = await linha(M, 'pc_dain'); return l.skills.unicas && l.skills.unicas.length === 1 && l.skills.unicas[0].nome === 'Sangue do dragão' && j(l.skills.unicas[0].bonus) === j({ VIT: 3 }) && await parado(M); }), 'o mestre cria a skill única do Dain: vai para as skills dele, na mesa');
-    // o jogador: na Árvore dele, vê (sem criar)
-    await J.locator('#tab-arvore').click();
-    let AJ = null;
-    ok(await ate(async () => { AJ = await quadro(J, /\/arvore\//); return AJ && (await AJ.locator('#blocoUnicas .unica').count()) === 1; }, 40000), 'o jogador vê a skill única do Dain na Árvore dele');
-    ok(/Cura \d+ de HP/.test(await AJ.locator('#blocoUnicas .unica').innerText()) && await AJ.locator('#btUnica').count() === 0 && await AJ.locator('[data-unied]').count() === 0, 'com a conta no número do Dain; sem "+ Skill única" e sem Editar (é com o mestre)');
-    await foto(J, 'l16-arvore-unica-jogador', AJ.locator('#blocoUnicas'));
-    // e na ficha, na aba Skills únicas (lote 215)
-    await J.locator('#tab-fichas').click(); await w(400, J);
-    await aba(G, 'unicas', J);
-    ok(await ate(async () => (await G.locator('#habsUnicas .skl.unica').count()) === 1), '(na ficha do jogador, a linha da skill única)');
-    await G.locator('#habsUnicas .skl.unica .skl-linha').click(); await w(200, J);
-    ok(/Sangue do dragão Skill única (Ativa )?Cura \d+ de HP\. Na ficha: VIT \+3 Custo de uso: 10 SP/i.test((await G.locator('#habsUnicas .skl.unica').innerText()).replace(/\s+/g, ' ')), 'na ficha do jogador, a skill única (aberta: o texto, o bônus, o custo)');
-    ok(await G.evaluate(() => { const p = S.personagens.find(x => x.id === 'pc_dain'); return calcular(p).tot.VIT - calcular(Object.assign({}, p, { skills: Object.assign({}, p.skills, { unicas: [] }) })).tot.VIT; }) === 3, 'e o +3 de VIT conta');
-    ok(await G.locator('#abafichac-unicas [data-skabrir="pc_dain"]').isVisible(), '"Abrir na Árvore", na ficha dele');
-    await G.locator('#abafichac-unicas [data-skabrir="pc_dain"]').click(); await w(800, J);
-    ok(await ate(async () => (await J.locator('#tab-arvore').getAttribute('aria-selected')) === 'true' && await AJ.evaluate(() => personagemAtual().id) === 'pc_dain'), 'leva à Árvore, no Dain');
-    await J.locator('#tab-fichas').click(); await w(300, J);
+    ok(await AM.locator('#btUnica, #blocoUnicas').count() === 0, 'sem o bloco das skills únicas');
+    await M.locator('#tab-fichas').click(); await w(300);
   }, 'unicas');
 
   await passo('o guia de quem joga', async () => {

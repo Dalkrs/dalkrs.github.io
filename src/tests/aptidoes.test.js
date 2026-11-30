@@ -63,7 +63,7 @@ const estado = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc, pc2], situacoes: 
   const passo = async (nome, fn) => { try { await fn(); } catch (e) { ok(false, nome + ' — parou: ' + String((e && e.message) || e).split('\n')[0]); } };
   await P.goto(t.base + 'fichas/', { waitUntil: 'load' }); await w(1200);
   await passo('a aba', async () => {
-    ok(await E(() => [...document.querySelectorAll('[data-abaficha]')].map(b => b.dataset.abaficha).join()) === 'atributos,bolsas,social,skills,unicas,aptidoes,leitura,notas', 'a aba Aptidões, depois das Skills e das Skills únicas (lote 215)');
+    ok(await E(() => [...document.querySelectorAll('[data-abaficha]')].map(b => b.dataset.abaficha).join()) === 'atributos,bolsas,social,skills,habs,aptidoes,leitura,notas', 'a aba Aptidões, depois das Skills e das Passivas e habilidades (lote 215)');
     await P.locator('[data-abaficha="aptidoes"]').click(); await w(300);
     ok(await P.locator('#painelApt').isVisible() && /Nenhuma aptidão ainda/.test(await P.locator('#painelApt').innerText()), 'vazia: o convite para criar');
     await P.locator('[data-aptnova]').click(); await w(200);

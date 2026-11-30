@@ -305,7 +305,8 @@ function passivasHTML(ator){
   </div>`;
 }
 
-/* (lote 215) O bloco "Únicas", ao lado das abas da raça e da classe: as skills únicas da ficha (ator.unicas, que as
+/* (lote 215; lote 216: as passivas e habilidades da ficha, no lugar das skills únicas) O bloco "Habilidades", ao lado
+   das abas da raça e da classe (ator.unicas, que as
    Cenas montam: [{ id, nome, desc, tipo ('Ativa', 'Passiva'…), custo (o texto: "10 SP"), usar (dá para usar: a ativa,
    ou a que tem custo), falta (o que falta para usar, ou '') }]). "Usar" gasta o custo na ficha e conta na mesa (as
    Cenas fazem: opts.aoUnica). ator.aba === 'u' é este bloco. */
@@ -313,13 +314,13 @@ const ESTRELA_U = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 const temUnicas = ator => Array.isArray(ator.unicas) && ator.unicas.length > 0;
 function unicasHTML(ator){
   const L = ator.unicas || [];
-  return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Skills únicas de ${esc(ator.nome)}">
+  return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Passivas e habilidades de ${esc(ator.nome)}">
     ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}">
       <div class="pb-uil"><b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
-        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': conta na mesa')}">Usar</button>` : ''}</div>
+        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : ''}</div>
       ${u.desc ? `<p class="pb-ud">${esc(u.desc).replace(/\n/g, '<br>')}</p>` : ''}
     </div>`).join('')}
-    <p class="pb-uvazio">${L.length === 1 ? '1 skill única' : L.length + ' skills únicas'} · na ficha, aba Skills únicas</p>
+    <p class="pb-uvazio">Usar avisa na mesa; o custo se desconta à mão · na ficha, aba Passivas e habilidades</p>
   </div>`;
 }
 
@@ -334,14 +335,14 @@ function painelHTML(ator, o){
   }
   const so = ator.barras.length === 1 && !temUnicas(ator), naU = ator.aba === 'u' && temUnicas(ator);
   const abas = ator.barras.map((x, i) => `<button type="button" class="pb-aba" role="tab" aria-selected="${i === ator.aba}" data-a="__aba" data-i="${i}" style="--ac:${x.def.cor}" title="${esc(x.def.arvore)}">${svgIcone(x.def.id, 15)}<span>${esc(x.def.barra)}</span>${so ? `<small>${esc(x.def.arvore)}</small>` : `<b>${esc(mostra(x))}</b>`}</button>`).join('')
-    + (temUnicas(ator) ? `<button type="button" class="pb-aba pb-aba-u" role="tab" aria-selected="${naU}" data-a="__aba" data-i="u" style="--ac:#D9A441" title="As skills únicas de ${esc(ator.nome)} (fora da árvore)">${ESTRELA_U}<span>Únicas</span><b>${ator.unicas.length}</b></button>` : '');
+    + (temUnicas(ator) ? `<button type="button" class="pb-aba pb-aba-u" role="tab" aria-selected="${naU}" data-a="__aba" data-i="u" style="--ac:#D9A441" title="As passivas e habilidades de ${esc(ator.nome)} (as da ficha, fora da árvore)">${ESTRELA_U}<span>Habilidades</span><b>${ator.unicas.length}</b></button>` : '');
   if (naU) {
     const mestre0 = o.papel === 'mestre';
     return { cls: 'pb', html: `
     <div class="pb-cab" data-sem-tags><span class="pb-quem">${esc(ator.nome)}${ator.dono === 'mestre' ? ' <em>NPC</em>' : ''}</span>
       <button type="button" class="pb-x" data-a="__recolher" aria-label="${mestre0 ? 'Fechar o painel' : 'Recolher o painel'}" title="${mestre0 ? 'Fechar' : 'Recolher (vira a moeda)'}">${mestre0 ? '✕' : '▾'}</button></div>
     <div class="pb-abas" role="tablist" data-sem-tags>${abas}</div>
-    ${ator.avisoU ? `<div class="pb-estado" aria-live="polite"><span class="aviso">${esc(ator.avisoU)}</span></div>` : ''}
+    ${ator.avisoU ? `<div class="pb-estado" aria-live="polite">${ator.avisoBom ? `<em>${esc(ator.avisoU)}</em>` : `<span class="aviso">${esc(ator.avisoU)}</span>`}</div>` : ''}
     ${unicasHTML(ator)}` };
   }
   const linha = b.aviso ? `<span class="aviso">${esc(b.aviso)}</span>` : d.linha.call(d, b.s, ctxDe(ator, b));

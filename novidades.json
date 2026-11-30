@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.11.29-02",
+      "data": "2026-11-29",
+      "titulo": "Passivas e habilidades no lugar das skills únicas",
+      "itens": [
+        { "tipo": "melhorou", "texto": "Fichas: as skills únicas acabaram. A aba agora se chama Passivas e habilidades e tem só as escritas à mão. As skills únicas que existiam viraram passivas e habilidades, com o custo e o bônus anotados no texto." },
+        { "tipo": "melhorou", "texto": "Cenas: no painel de barras, o bloco Habilidades mostra as passivas e habilidades da ficha (as inativas, não). Usar avisa na mesa; o custo se desconta à mão." },
+        { "tipo": "melhorou", "texto": "Fichas, aba Leitura: a meta de Skill agora dá uma passiva/habilidade." }
+      ]
+    },
+    {
       "versao": "2026.11.29-01",
       "data": "2026-11-29",
       "titulo": "Skills únicas e Leitura na ficha",

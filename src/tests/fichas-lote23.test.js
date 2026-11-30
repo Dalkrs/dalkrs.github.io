@@ -43,7 +43,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     ok(await P.locator('#skFiltro #skf-busca').isVisible() && /^Filtros\s*▾$/.test((await P.locator('#skf-abrir').innerText()).trim()) && await P.locator('#skf-painel').isHidden() && await P.locator('#skf-limpar').isHidden(),
       'a aba Skills tem a busca e o botão "Filtros ▾" (o painel fechado, sem o Limpar)');
     const v = await vis();
-    ok(v.cartoes.length === 5 && await P.evaluate(() => document.getElementById('painelHabs').closest('[data-abafichac]').dataset.abafichac) === 'unicas', 'sem filtro, tudo à vista: os 5 cartões da árvore (a única e as escritas à mão estão na aba Skills únicas) — ' + j(v));
+    ok(v.cartoes.length === 5 && await P.evaluate(() => document.getElementById('painelHabs').closest('[data-abafichac]').dataset.abafichac) === 'habs', 'sem filtro, tudo à vista: os 5 cartões da árvore (as escritas à mão estão na aba Passivas e habilidades) — ' + j(v));
   });
   await passo('a busca', async () => {
     await P.locator('#skf-busca').fill('dano'); await w(250);
@@ -91,7 +91,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     await P.locator('#skf-limpar').click(); await w(200);
     const v = await vis();
     ok(v.cartoes.length === 5 && await P.locator('#skf-limpar').isHidden() && await P.evaluate(k => !(JSON.parse(localStorage.getItem(k) || '{}').pc_dain), 'tinycats:filtroSk'), '"Limpar" mostra tudo de novo (e esquece o filtro da ficha)');
-    ok(await P.evaluate(() => S.personagens[0].habilidades.length === 2 && Object.keys(S.personagens[0].skills.alocados).length === 5), 'nada mudou na ficha');
+    ok(await P.evaluate(() => S.personagens[0].habilidades.length === 3 && Object.keys(S.personagens[0].skills.alocados).length === 5), 'nada mudou na ficha (lote 216: a skill única virou a terceira escrita à mão, ao abrir)');
   });
   await passo('o começa em da barra especial', async () => {
     const aba = await P.evaluate(() => { const e = document.getElementById('especiais'); const c = e && e.closest('[data-abafichac]'); return c ? c.dataset.abafichac : null; });
