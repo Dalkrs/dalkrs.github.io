@@ -2,6 +2,18 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-06",
+      "data": "2026-12-01",
+      "titulo": "Treinos, e livros que dão habilidades e revelam lugares",
+      "itens": [
+        { "tipo": "novo", "texto": "Treinos: funcionam como os livros (rola o dado, a barra sobe e, nas metas, vem o prêmio), com o botão \"Treinar\". A aba da ficha virou \"Livros e treinos\", com as duas partes." },
+        { "tipo": "novo", "texto": "Os prêmios dos livros e dos treinos agora podem ser: uma habilidade da biblioteca (pronta, com mapa, graus e Overdrive), aptidão, desvantagem, vício ou conhecimento." },
+        { "tipo": "novo", "texto": "Um treino pode dar pontos num atributo (ex.: +2 em Agilidade), que somam nas contas da ficha e das Cenas." },
+        { "tipo": "novo", "mestre": true, "texto": "Um livro pode revelar um lugar escondido do Mapa-múndi: quando a barra chega lá, o marcador aparece para os jogadores e a névoa abre em volta." },
+        { "tipo": "melhorou", "mestre": true, "texto": "A estante tem duas prateleiras: Livros e Treinos." }
+      ]
+    },
+    {
       "versao": "2026.12.01-05",
       "data": "2026-12-01",
       "titulo": "Criar habilidade: menos chance de errar",

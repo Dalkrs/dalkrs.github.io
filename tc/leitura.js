@@ -14,8 +14,28 @@
 (function (raiz) {
   'use strict';
   const LIM = Object.freeze({ livros: 200, leituras: 40, metas: 20, nome: 80, desc: 1500, hist: 12, total: 100000, fixa: 1000 });
-  const TIPOS = Object.freeze([['skill', 'Skill'], ['aptidao', 'Aptidão'], ['conhecimento', 'Conhecimento']]);
-  const NOME_TIPO = Object.freeze({ skill: 'Skill', aptidao: 'Aptidão', conhecimento: 'Conhecimento' });
+  /* (lote 231) Livros e treinos: o treino é igual ao livro (o dado, a barra, as metas), só que mora noutra prateleira
+     da estante (k: 'treino') e "treina" em vez de "ler". Os prêmios agora:
+       hab           uma habilidade da biblioteca (a Oficina): ref = o id do molde
+       aptidao/desv  uma aptidão ou desvantagem (ref, se veio da biblioteca; nome e texto sempre)
+       vicio         um vício da biblioteca (ref)
+       conhecimento  fica na própria aba
+       local         (só livro) revela um lugar escondido no Mapa-múndi: mapa = o id do mapa, ref = o do marcador
+       atrib         (só treino) pontos num atributo: ch = FOR, AGI, ESQ…; v = quanto
+       skill         a de antes (uma habilidade escrita à mão): continua valendo, mas não se cria mais */
+  const TIPOS = Object.freeze([['hab', 'Habilidade'], ['aptidao', 'Aptidão'], ['desv', 'Desvantagem'], ['vicio', 'Vício'], ['conhecimento', 'Conhecimento'], ['local', 'Lugar no mapa'], ['atrib', 'Ponto de atributo']]);
+  const TIPOS_DE = Object.freeze({ livro: Object.freeze(['hab', 'aptidao', 'desv', 'vicio', 'conhecimento', 'local']), treino: Object.freeze(['hab', 'aptidao', 'desv', 'vicio', 'conhecimento', 'atrib']) });
+  const NOME_TIPO = Object.freeze({ skill: 'Skill', hab: 'Habilidade', aptidao: 'Aptidão', desv: 'Desvantagem', vicio: 'Vício', conhecimento: 'Conhecimento', local: 'Lugar no mapa', atrib: 'Ponto de atributo' });
+  const ATRIB = Object.freeze([['FOR', 'Força'], ['DES', 'Destreza'], ['VIT', 'Vitalidade'], ['CAN', 'Canalização'], ['AGI', 'Agilidade'], ['ESQ', 'Esquiva'], ['FUR', 'Furtividade'], ['PER', 'Percepção'], ['DFF', 'Defesa Física'], ['DFM', 'Defesa Mágica'], ['BLQ', 'Bloqueio']]);
+  const kindDe = x => (x === 'treino' ? 'treino' : 'livro');
+  // o que cada prêmio guarda além do nome e do texto
+  function extras(x, tipo) {
+    const o = {};
+    if (['hab', 'aptidao', 'desv', 'vicio', 'local'].includes(tipo) && typeof x.ref === 'string' && /^[A-Za-z0-9_:.-]{1,60}$/.test(x.ref)) o.ref = x.ref;
+    if (tipo === 'local' && typeof x.mapa === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(x.mapa)) o.mapa = x.mapa;
+    if (tipo === 'atrib') { o.ch = ATRIB.some(a => a[0] === x.ch) ? x.ch : 'FOR'; o.v = int(x.v, -50, 50, 1) || 1; }
+    return o;
+  }
   const USOS = Object.freeze(['Ativo', 'Passivo', 'Reativo']);
   const DADO_PADRAO = '1d100';
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -37,7 +57,7 @@
   function metaDe(x, total) {
     if (!ehObj(x) || !idOk(x.id)) return null;
     const tipo = NOME_TIPO[x.tipo] ? x.tipo : 'conhecimento';
-    const m = { id: x.id, em: int(x.em, 1, total, total), tipo, nome: linha(x.nome, LIM.nome), desc: txt(x.desc, LIM.desc) };
+    const m = Object.assign({ id: x.id, em: int(x.em, 1, total, total), tipo, nome: linha(x.nome, LIM.nome), desc: txt(x.desc, LIM.desc) }, extras(x, tipo));
     if (tipo === 'skill' && USOS.includes(x.uso)) m.uso = x.uso;
     return m;
   }
@@ -45,8 +65,10 @@
   function livroDe(x) {
     if (!ehObj(x) || !idOk(x.id)) return null;
     const total = int(x.total, 1, LIM.total, 100);
-    const l = { id: x.id, nome: linha(x.nome, LIM.nome) || 'Livro sem nome', desc: txt(x.desc, LIM.desc), total, dado: dadoLimpo(x.dado) || DADO_PADRAO,
+    const k = kindDe(x.k);
+    const l = { id: x.id, nome: linha(x.nome, LIM.nome) || (k === 'treino' ? 'Treino sem nome' : 'Livro sem nome'), desc: txt(x.desc, LIM.desc), total, dado: dadoLimpo(x.dado) || DADO_PADRAO,
       fixa: int(x.fixa, -LIM.fixa, LIM.fixa, 0), esconder: !!x.esconder, metas: [] };
+    if (k === 'treino') l.k = 'treino';
     const vistos = new Set();
     for (const y of Array.isArray(x.metas) ? x.metas : []) {
       const m = metaDe(y, total);
@@ -75,15 +97,18 @@
     if ((!esconder || m.ok) && NOME_TIPO[x.tipo]) {
       m.tipo = x.tipo; m.nome = linha(x.nome, LIM.nome); m.desc = txt(x.desc, LIM.desc);
       if (x.tipo === 'skill' && USOS.includes(x.uso)) m.uso = x.uso;
+      Object.assign(m, extras(x, x.tipo));
     }
     return m;
   }
   function leituraDe(x) {
     if (!ehObj(x) || !idOk(x.id)) return null;
     const total = int(x.total, 1, LIM.total, 100), esconder = !!x.esconder;
-    const c = { id: x.id, nome: linha(x.nome, LIM.nome) || 'Livro sem nome', desc: txt(x.desc, LIM.desc), total, dado: dadoLimpo(x.dado) || DADO_PADRAO,
+    const k = kindDe(x.k);
+    const c = { id: x.id, nome: linha(x.nome, LIM.nome) || (k === 'treino' ? 'Treino sem nome' : 'Livro sem nome'), desc: txt(x.desc, LIM.desc), total, dado: dadoLimpo(x.dado) || DADO_PADRAO,
       fixa: int(x.fixa, -LIM.fixa, LIM.fixa, 0), esconder, pts: int(x.pts, 0, total, 0), metas: [] };
     if (idOk(x.l)) c.l = x.l;
+    if (k === 'treino') c.k = 'treino';
     if (ehObj(x.aj)) {
       const aj = {}, d = dadoLimpo(x.aj.dado);
       if (d) aj.dado = d;
@@ -122,7 +147,7 @@
     const l = livroDe(livro);
     if (!l || !idOk(id)) return null;
     const a = antiga ? leituraDe(antiga) : null, oks = new Map(((a && a.metas) || []).filter(m => m.ok).map(m => [m.id, m]));
-    return leituraDe({ id, l: l.id, nome: l.nome, desc: l.desc, total: l.total, dado: l.dado, fixa: l.fixa, esconder: l.esconder,
+    return leituraDe({ id, l: l.id, k: l.k, nome: l.nome, desc: l.desc, total: l.total, dado: l.dado, fixa: l.fixa, esconder: l.esconder,
       pts: a ? a.pts : 0, aj: a && a.aj, hist: a && a.hist,
       metas: l.metas.map(m => Object.assign({}, m, oks.has(m.id) ? { ok: true } : {})) });
   }
@@ -159,7 +184,7 @@
       const n = { id: m.id, em: m.em };
       if (ok) n.ok = true;
       const p = premio || m;
-      if ((ok || !x.esconder) && NOME_TIPO[p.tipo]) { n.tipo = p.tipo; n.nome = p.nome || ''; n.desc = p.desc || ''; if (p.uso) n.uso = p.uso; }
+      if ((ok || !x.esconder) && NOME_TIPO[p.tipo]) { n.tipo = p.tipo; n.nome = p.nome || ''; n.desc = p.desc || ''; if (p.uso) n.uso = p.uso; Object.assign(n, extras(p, p.tipo)); }
       return n;
     });
     return leituraDe(x);
@@ -172,9 +197,18 @@
     for (const c of norm(lista)) for (const m of c.metas) if (m.ok && m.tipo === 'conhecimento') out.push({ nome: m.nome || 'Conhecimento', desc: m.desc || '', livro: c.nome });
     return out;
   }
-  const textoDoPremio = m => (m && m.tipo ? NOME_TIPO[m.tipo] + (m.nome ? ': ' + m.nome : '') : 'Prêmio escondido');
+  const nomeAtrib = ch => (ATRIB.find(a => a[0] === ch) || [ch, ch])[1];
+  // o nome que aparece: o do ponto de atributo é a conta (+2 em Agilidade)
+  const nomeDoPremio = m => (m && m.tipo === 'atrib' ? (m.v > 0 ? '+' : '−') + Math.abs(m.v || 1) + ' em ' + nomeAtrib(m.ch) : (m && m.nome) || '');
+  const textoDoPremio = m => (m && m.tipo ? NOME_TIPO[m.tipo] + (nomeDoPremio(m) ? ': ' + nomeDoPremio(m) : '') : 'Prêmio escondido');
+  // (lote 231) os lugares que os livros revelaram: [{ nome, desc, livro }]
+  function lugares(lista) {
+    const out = [];
+    for (const c of norm(lista)) for (const m of c.metas) if (m.ok && m.tipo === 'local') out.push({ nome: m.nome || 'Um lugar', desc: m.desc || '', livro: c.nome });
+    return out;
+  }
 
-  const api = { LIM, TIPOS, NOME_TIPO, USOS, DADO_PADRAO, dadoLimpo, livroDe, normBib, leituraDe, norm, copiaDoLivro, dadoDe, depoisDe, terminado, fracao, proxima,
+  const api = { TIPOS_DE, ATRIB, kindDe, nomeAtrib, nomeDoPremio, lugares, LIM, TIPOS, NOME_TIPO, USOS, DADO_PADRAO, dadoLimpo, livroDe, normBib, leituraDe, norm, copiaDoLivro, dadoDe, depoisDe, terminado, fracao, proxima,
     aConferir, marcar, idDoPremio, conhecimentos, textoDoPremio };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.TC = raiz.TC || {}; raiz.TC.leitura = api; }

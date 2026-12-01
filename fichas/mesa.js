@@ -913,7 +913,29 @@ const FichasMesa = (() => {
     if (mudou) D.gravar('arvore:pacote', { dados: out, vis: 'mesa' });
     return mudou;
   }
-  return { gravarArvores, corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
+  /* (lote 231) Os lugares escondidos dos mapas da mesa (os marcadores ocultos), para o prêmio "Lugar no mapa" de um
+     livro: [{ mapa, mapaNome, id, nome }], em ordem de nome. Só quem mestra (é quem lê os mapas). */
+  function lugaresOcultos() {
+    const out = [];
+    if (!ativo || !D || !mestre()) return out;
+    for (const l of D.todas()) {
+      if (!l || l.apagado || typeof l.id !== 'string' || !l.id.startsWith('mundo:mapa:') || !l.dados || !Array.isArray(l.dados.objs)) continue;
+      const mapa = l.id.slice(11), mapaNome = String(l.dados.nome || 'Mapa');
+      for (const o of l.dados.objs) if (o && o.oculto && o.k === 'm' && typeof o.id === 'string') out.push({ mapa, mapaNome, id: o.id, nome: String(o.nome || '').trim() || 'Lugar sem nome' });
+    }
+    return out.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+  /* O pedido para revelar um lugar: vai para fichas:revelar (só o mestre), e o Mapa-múndi (no aparelho do mestre) tira o
+     "escondido" do marcador, abre a névoa em volta e publica para os jogadores. Um pedido por prêmio (o id). */
+  function pedirRevelar(p) {
+    if (!ativo || !D || !mestre() || !p || !p.mapa || !p.obj) return false;
+    const l = D.pegar('fichas:revelar'), ps = l && !l.apagado && l.dados && Array.isArray(l.dados.pedidos) ? l.dados.pedidos.slice() : [];
+    if (ps.some(x => x && x.id === p.id)) return false;
+    ps.push({ id: p.id, mapa: p.mapa, obj: p.obj, por: String(p.por || '').slice(0, 120), t: Date.now() });
+    D.gravar('fichas:revelar', { dados: { pedidos: ps.slice(-100) }, vis: 'mestre' });
+    return true;
+  }
+  return { lugaresOcultos, pedirRevelar, gravarArvores, corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
     preparar, falhou, depoisDeAbrir, htmlDono, ligarDono, nomeDoDono, calendario, trazer, podeEditar, ativo: () => ativo, mestre, deJogador, htmlOlho, ligarOlhos, garantirRelacoes, ativoNaFicha, lugarNaFicha,
     ehNpc, segDe, porSeg, mexerRel, relsDe, repSegDe, porRepSeg, aptSegDe, porAptSeg, listaSegDe, porListaSeg, faccoesDaMesa, esquecer, OLHO, OLHO_FECHADO, ancorar, comCursor, depoisDoGesto, listaEmUso,
     campanhas, campEmVista, encerrada, nomeDaCampanha, blocos, blocoDe, emOrdem, opcoesDePcs, avisarDeFora, nascer, organiza,

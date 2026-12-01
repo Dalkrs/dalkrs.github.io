@@ -1732,6 +1732,41 @@
       if (saiu.length) App.toast((saiu.length === 1 ? saiu[0] + ' deixou' : saiu.join(', ') + ' deixaram') + ' de ser a tropa de uma ficha (a tropa saiu das Fichas).');
     }
   }
+  /* (lote 231) Os lugares que um livro revelou (as Fichas pedem em fichas:revelar): o marcador deixa de ser escondido,
+     a névoa abre em volta dele, o mapa publica para os jogadores e o pedido sai da fila. Só no aparelho do mestre. */
+  const DOC_REVELAR = 'fichas:revelar', RAIO_REVELAR = 60;
+  let revelarAdiado = 0;
+  function revelarDepois(ms = 300) { clearTimeout(revelarAdiado); revelarAdiado = setTimeout(revelarPedidos, ms); }
+  function revelarPedidos() {
+    revelarAdiado = 0;
+    if (App.papel !== 'mestre' || modo !== 'mesa' || !D) return;
+    const l = D.pegar(DOC_REVELAR), d = dadosDoc(l), ps = d && Array.isArray(d.pedidos) ? d.pedidos.filter(p => p && typeof p.mapa === 'string' && typeof p.obj === 'string') : [];
+    if (!ps.length) return;
+    if (ocupado()) { revelarDepois(ESPERA.fora); return; }
+    const nomes = [];
+    for (const id of [...new Set(ps.map(p => p.mapa))]) {
+      const aberto = !!App.mapa && App.mapa.id === id, base = aberto ? App.mapa : docMapa(id);
+      if (!base) continue;
+      const rasc = N.copia(base);
+      let mudou = false;
+      for (const p of ps.filter(x => x.mapa === id)) {
+        const o = (rasc.objs || []).find(x => x && x.id === p.obj);
+        if (!o) continue;
+        if (o.oculto) { o.oculto = false; mudou = true; nomes.push(o.nome || 'um lugar'); }
+        const x = Number(o.x), y = Number(o.y);
+        if (rasc.nevoa && rasc.nevoa.on && Number.isFinite(x) && Number.isFinite(y) && N.nevoaCobre && N.nevoaCobre(rasc, x, y)) {
+          rasc.nevoa.ops = (rasc.nevoa.ops || []).concat([{ t: '+', x, y, r: RAIO_REVELAR }]); mudou = true;     // ('+' revela, '-' cobre)
+        }
+      }
+      if (!mudou) continue;
+      const nm = N.normalizarMapa(rasc); nm.id = id;
+      const jn = j(nm);
+      if (aberto) { aplicarDeFora(nm, jn, null); gravarDoc(); publicar(); }
+      else { gravarDocMesa(PRE_MAPA + id, comColuna({ dados: nm, vis: 'mestre' }, campsDoMapa(id), PRE_MAPA + id)); sombraDoc.set(id, jn); sincronizarPub(id); }
+    }
+    gravarDocMesa(DOC_REVELAR, { dados: { pedidos: [] }, vis: 'mestre' });
+    if (nomes.length) App.toast('Um livro revelou no mapa: ' + nomes.join(', ') + '.');
+  }
   // o bônus da veterania nas batalhas: o das tabelas base das Fichas
   function lerVeterania() { const G = window.MundoGuerra, T = TT(); if (G && G.usarVeterania && T) G.usarVeterania(T.normCfg(cfgFichas()).vet); }
   /* O que o painel usa: as fichas que dá para ligar, a tropa de uma, desligar e a batalha que entra no diário. */
@@ -1825,6 +1860,7 @@
       marcarSalvo('ok', 'Salvo na mesa');
       if (!docsMapas().length) oferecerLocais();
       lerVeterania();                                                    // (lote 41) o bônus da veterania das Fichas
+      revelarDepois(900);                                                // (lote 231) os lugares que os livros revelaram
       fichasParaTropasDepois(600);                                       // (lote 41) os exércitos ligados acompanham as fichas                         // (a mesa não tem mapa nenhum, em campanha nenhuma)
     } else {
       const idx = lerIndice();
@@ -1861,6 +1897,7 @@
         if (App.papel === 'mestre') fichasParaTropasDepois();
         return;
       }
+      if (l && l.id === DOC_REVELAR) { if (App.papel === 'mestre') revelarDepois(); return; }      // (lote 231)
       if (!l || typeof l.id !== 'string' || !l.id.startsWith('mundo:')) return;
       if (l.id === 'mundo:modelos') { App.emit('modelos'); App.emit('muda', { origem: 'fora' }); return; }      // (lote 63)
       if (l.id.startsWith(PRE_RAB)) { App.emit('rabiscos'); return; }          // (lote 17) a caneta: só redesenha (o mapa não mudou)

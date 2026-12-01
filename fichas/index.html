@@ -1012,15 +1012,24 @@ button.apagar:disabled{background:var(--rubric-off);border-color:var(--rubric-bo
 .lvcon{margin-top:12px;border-top:1px solid var(--line-2);padding-top:8px}
 .lvcon ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 .lvnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.lvmeta-ed{display:grid;grid-template-columns:76px 150px 110px 1fr auto;gap:6px;align-items:end;border:1px solid var(--line-2);border-radius:var(--r);padding:6px 8px;margin-top:6px}
-.lvmeta-ed .lvmeta-uso[hidden]{display:none}
-.lvmeta-ed .lvmeta-desc{grid-column:1/-1}
-.lvmeta-ed:has(.lvmeta-uso[hidden]) .lvmeta-nome{grid-column:3/5}
+/* (lote 231) a meta: "em", "ganha", o × e embaixo os campos do prêmio */
+.lvmeta-ed{display:grid;grid-template-columns:76px 190px 1fr auto;gap:6px;align-items:end;border:1px solid var(--line-2);border-radius:var(--r);padding:6px 8px;margin-top:6px}
+.lvmeta-ed>[data-lvmx]{grid-column:4}
+.lvmeta-campos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end}
+.lvmeta-campos .lvmeta-desc,.lvmeta-campos .lvmeta-aviso{grid-column:1/-1}
+.lvmeta-campos .lvmeta-ref:only-child{grid-column:1/-1}
+.lvmeta-aviso{margin:0}
+.lvmeta-busca{margin-bottom:4px}
+.lvparte{margin-bottom:14px}
+.lvparte-hd{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.lvparte-hd .mini{margin-left:auto}
+.lvprat{margin-bottom:14px}
+.lv-hab{border-color:var(--brass,#d9a441)}.lv-desv,.lv-vicio{border-color:#c25a5a}.lv-local{border-color:#4f8fe6}.lv-atrib{border-color:var(--teal,#3fb7a3)}
 .lvest{display:grid;gap:6px}
 .lvestl{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line-2);border-radius:var(--r);padding:7px 9px}
 .lvescolha{display:block;width:100%;text-align:left;border:1px solid var(--line-2);border-radius:var(--r);background:var(--campo);padding:8px 10px;cursor:pointer}
 .lvescolha:hover{border-color:var(--brass)}
-@media (max-width:620px){.lvnums{grid-template-columns:1fr 1fr}.lvmeta-ed{grid-template-columns:1fr 1fr}.lvmeta-ed .lvmeta-nome{grid-column:1/-1}}
+@media (max-width:620px){.lvnums{grid-template-columns:1fr 1fr}.lvmeta-ed{grid-template-columns:1fr 1fr auto}.lvmeta-campos{grid-template-columns:1fr}}
 /* (lote 215) o atalho "2 únicas →" na aba Skills */
 button.linklike{background:none;border:0;padding:0;color:var(--brass-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font:inherit}
 .skl-dir{display:flex;align-items:center;gap:6px;justify-self:end;flex-wrap:wrap;justify-content:flex-end}
@@ -2128,19 +2137,19 @@ html.modo-hab #tab-oficina{display:block!important}
 <div class="wrap solo" id="tab-oficina" hidden><main id="oficinaPagina"></main></div>
 
 <script src="../tc/ponte.js?v=25"></script>
-<script src="../tc/rules.js?v=41"></script>
+<script src="../tc/rules.js?v=42"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=3"></script>
 <script src="../tc/tags.js?v=5"></script>
-<script src="mesa.js?v=24"></script>
+<script src="mesa.js?v=25"></script>
 <script src="extras.js?v=31"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=3"></script>
 <script src="aptidoes.js?v=4"></script>
-<script src="../tc/leitura.js?v=1"></script>
-<script src="leitura.js?v=3"></script>
+<script src="../tc/leitura.js?v=2"></script>
+<script src="leitura.js?v=4"></script>
 <script src="../tc/habilidades.js?v=4"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
@@ -2150,7 +2159,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="forca.js?v=2"></script>
 <script src="lembretes.js?v=3"></script>
 <script src="../tc/vicios.js?v=2"></script>
-<script src="vicios.js?v=2"></script>
+<script src="vicios.js?v=3"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
 <script src="caudas.js?v=5"></script>
@@ -3535,7 +3544,7 @@ const estaqueEscondido=pc=>!!(pc&&pc.estaqueOculto) && FichasMesa.ativo() && !Fi
 /* (lote 215) Passivas e habilidades (as escritas à mão, fora da árvore: também aparecem no painel de barras das Cenas)
    e Leitura (os livros que o personagem lê). (lote 216) As skills únicas acabaram: viraram passivas e habilidades. */
 const SKILLS_DE_ARVORE=(()=>{ try{ return localStorage.getItem('tinycats:skills-de-arvore')==='1'; }catch(e){ return false; } })();
-const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills',SKILLS_DE_ARVORE?'Skills':'Raça e classe'],['habs','Passivas e habilidades'],['aptidoes','Aptidões'],['leitura','Leitura'],['notas','Notas']];
+const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills',SKILLS_DE_ARVORE?'Skills':'Raça e classe'],['habs','Passivas e habilidades'],['aptidoes','Aptidões'],['leitura','Livros e treinos'],['notas','Notas']];
 // (lote 40) a aba Tropas: só nas fichas com tropa (entre Aptidões e Notas). (lote 131) Pet não tem aptidões.
 const abasDaFicha=pc=>{ const b=pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes'&&x[0]!=='leitura') : ABAS_FICHA, i=b.findIndex(x=>x[0]==='notas');
   return pc && FichasTropas.tem(pc)? b.slice(0,i).concat([['tropas','Tropas']], b.slice(i)) : b; };

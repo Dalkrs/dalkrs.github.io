@@ -47,12 +47,14 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
 
     await passo('o mestre: a estante e o livro', async () => {
       await F.locator('#ficha [data-abaficha="leitura"]').click(); await w(300);
+      // (lote 231) a habilidade da biblioteca que o livro dá
+      await F.evaluate(() => { S.segredos = Object.assign({}, S.segredos || {}, { habBib: [{ id: 'hm_olho', nome: 'Olho rúnico', tipo: 'Ativo', cat: 'especial', desc: 'Vê runas escondidas.' }] }); save(); }); await w(300);
       await F.locator('[data-lvestante]').click(); await w(250);
-      await F.locator('[data-lvestnovo]').click(); await w(250);
+      await F.locator('[data-lvestnovo="livro"]').click(); await w(250);
       await F.locator('[data-lvn]').fill('Tratado das Runas'); await F.locator('[data-lvt]').fill('300'); await F.locator('[data-lvfixa]').fill('60');
       await F.locator('[data-lvmmais]').click(); await F.locator('[data-lvmmais]').click(); await w(150);
       const ls = F.locator('[data-lvm]');
-      await ls.nth(0).locator('[data-lvmem]').fill('50'); await ls.nth(0).locator('[data-lvmnome]').fill('Olho rúnico'); await ls.nth(0).locator('[data-lvmdesc]').fill('Vê runas escondidas.');
+      await ls.nth(0).locator('[data-lvmem]').fill('50'); await ls.nth(0).locator('[data-lvmref]').selectOption('hm_olho');
       await ls.nth(1).locator('[data-lvmem]').fill('290'); await ls.nth(1).locator('[data-lvmtipo]').selectOption('aptidao'); await ls.nth(1).locator('[data-lvmnome]').fill('Ler runas');
       await F.locator('[data-lvesc]').check();
       await F.locator('[data-lvok]').click(); await w(400);
@@ -65,7 +67,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
 
     await passo('o jogador lê', async () => {
       await G.locator('#ficha [data-abaficha="leitura"]').click(); await w(300, J);
-      ok(await ate(async () => /Tratado das Runas/.test(await G.locator('#painelLeitura').innerText())), 'o Dalmo vê o livro na aba Leitura');
+      ok(await ate(async () => /Tratado das Runas/.test(await G.locator('#painelLeitura').innerText())), 'o Dalmo vê o livro na aba Livros e treinos');
       const txt = await G.locator('#painelLeitura').innerText();
       ok(/0\s*de 300/.test(txt) && (txt.match(/Prêmio escondido/g) || []).length === 2 && !/Olho rúnico/.test(txt) && await G.locator('[data-lvestante], [data-lvpts], [data-lvtira]').count() === 0,
         'vê 0 de 300 e as metas com "Prêmio escondido" (sem a estante, sem os pontos à mão)');

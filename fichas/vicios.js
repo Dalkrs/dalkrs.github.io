@@ -320,5 +320,23 @@ const FichasVic = (() => {
     troca(document.getElementById('vicMesa'), quadroMesa(), null);
     if (typeof atualizarMarcaAptidoes === 'function') atualizarMarcaAptidoes(pc);
   }
-  return { painel, ligar, quadroMesa, listaDe, alerta, usa, editor, escolher, cumprir, bibDe, avancarTudo };
+  /* (lote 231) O prêmio de um livro ou de um treino: o vício da biblioteca entra com a necessidade em 0 (o id vem do
+     prêmio, para saber tirar depois); se a ficha já tem esse vício, nada muda. → true se mudou. */
+  function darDeFora(pc, x) {
+    if (!V() || !mestra() || !usa(pc) || !x || !x.id) return false;
+    const l = listaDe(pc), mo = x.ref ? bibDe().find(b => b.id === x.ref) : null;
+    if (l.some(v => v.id === x.id || (mo && v.m === mo.id))) return false;
+    let v = mo ? V().doMolde(mo, x.id) : null;
+    if (!v) { if (!x.n) return false; v = { id: x.id, n: x.n, d: x.d || '' }; }
+    const h = hojeDoMundo(), r = V().mudar(l, Object.assign({ t: 'nova' }, v, h ? { dia: h.dia, mp: h.mp } : {}));
+    if (!r.mudou) return false;
+    gravar(pc, r.lista, true); return true;
+  }
+  function tirarDeFora(pc, id) {
+    if (!V() || !mestra() || !usa(pc)) return false;
+    const r = V().mudar(listaDe(pc), { t: 'tirar', id });
+    if (!r.mudou) return false;
+    gravar(pc, r.lista, true); return true;
+  }
+  return { painel, ligar, quadroMesa, listaDe, alerta, usa, editor, escolher, cumprir, bibDe, avancarTudo, darDeFora, tirarDeFora };
 })();

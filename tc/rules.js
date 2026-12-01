@@ -1162,9 +1162,16 @@
   const arvoresDesligadas = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('tinycats:skills-de-arvore') !== '1'; } catch (e) { return false; } };
   function bonusDaArvore(skills, biblioteca, fontes) {
     const out = {};
-    if (arvoresDesligadas()) return out;
     const anota = (ch, v, arv, no) => { if (!fontes || !v) return; (fontes[ch] = fontes[ch] || []).push({ arv, no, v }); };
     const sk = skills || {};
+    /* (lote 231) os pontos de atributo que os treinos deram (skills.ganhos: { idDoPrêmio: { k: 'AGI', v: 2, n: 'Corrida' } }).
+       Valem sempre, com ou sem as árvores. */
+    if (sk.ganhos && typeof sk.ganhos === 'object') for (const id of Object.keys(sk.ganhos)) {
+      const g = sk.ganhos[id], v = g && numFinito(g.v), cod = g && codigoBonus(g.k);
+      if (v == null || !v || !cod) continue;
+      somar(out, cod, v); anota(cod, v, 'Treino', g.n || id);
+    }
+    if (arvoresDesligadas()) return out;
     const equipadas = Array.isArray(sk.arvores) ? sk.arvores : [];
     const al = sk.alocados || {};
     // (com os ramos trancados que o mestre abriu para este personagem)
