@@ -2,6 +2,18 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-05",
+      "data": "2026-12-01",
+      "titulo": "Criar habilidade: menos chance de errar",
+      "itens": [
+        { "tipo": "melhorou", "texto": "\"Onde pega\" já começa certo: com Dano, em Um alvo; só com cura ou proteção, Em você. Dá para trocar." },
+        { "tipo": "melhorou", "texto": "Os tiers de dano e cura dizem o que são: I fraco, II médio, III forte, IV muito forte, V devastador." },
+        { "tipo": "melhorou", "texto": "As condições mais usadas viraram botões; as outras ficam em \"Outra…\". O teste para escapar e em quem fica, em \"Mais detalhes\"." },
+        { "tipo": "melhorou", "texto": "O passo Pronto mostra os graus e o Overdrive e avisa o que parece errado (dano em quem usa, custo 0, condição sem escolher…)." },
+        { "tipo": "melhorou", "texto": "Criando uma habilidade, não aparece mais \"Inativa\" (só ao editar)." }
+      ]
+    },
+    {
       "versao": "2026.12.01-04",
       "data": "2026-12-01",
       "titulo": "O Overdrive muda o jeito da habilidade",

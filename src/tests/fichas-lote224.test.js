@@ -68,10 +68,13 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(/De quem é/.test(await m.locator('.wz-p.on').innerText()), 'Enter no nome leva ao passo 2');
     await clic('[data-wz="cat"][data-v="classe"]'); await clic('[data-wz="vin"][data-v="Samurai"]'); await vai();
     await clic('[data-wz="ef"][data-v="dano"]'); await clic('[data-tier="d"][data-v="2"]');
-    await clic('[data-wz="ef"][data-v="cond"]'); await m.locator('[data-cc="0"]').selectOption('caido'); await m.locator('[data-ce="0"]').selectOption('vigor');
+    await clic('[data-wz="ef"][data-v="cond"]'); await clic('[data-wz="cond"][data-v="caido"]');
+    await clic('[data-ci="0"] .wz-det summary'); await m.locator('[data-ce="0"]').selectOption('vigor');
+    ok(/fraco/.test(await m.locator('[data-tier="d"][data-v="1"]').innerText()) && /devastador/.test(await m.locator('[data-tier="d"][data-v="5"]').innerText()), '(lote 230) os tiers com nome (I fraco … V devastador)');
     await clic('[data-wz="ef"][data-v="inv"]'); await m.locator('[data-wzt="invnome"]').fill('Redemoinho'); await clic('[data-num="invn"][data-d="1"]');
     await foto('l228-passo-faz');
     await vai();
+    ok(await m.locator('[data-wz="mira"][data-v="alvo"].on').count() === 1, '(lote 230) com Dano, “Onde pega” já começa em Um alvo');
     await clic('[data-wz="mira"][data-v="alvo"]'); await clic('[data-num="al"][data-d="-1"]', 2);
     await clic('[data-wz="forma"][data-v="cone"]'); await clic('[data-num="r"][data-d="1"]', 2);
     ok(await m.locator('.wz-lado .hb-hex polygon[fill="rgba(224,85,85,.85)"]').count() > 3, 'o desenho: a área que pega inimigos fica vermelha');
@@ -94,6 +97,8 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     const prev = await m.locator('[data-wzprev]').innerText();
     ok(/3 de Postura/.test(prev) && /Cone de 3/.test(prev) && /Dano tier II/.test(prev) && /Caído/.test(prev) && /2× Redemoinho/.test(prev), 'o cartão ao lado junta tudo: ' + prev);
     await vai(); await foto('l228-passo-pronto');
+    ok(await m.locator('.wz-gl li').count() >= 2 && /O corte chega mais longe/.test(await m.locator('.wz-gl').innerText()) && /Overdrive/.test(await m.locator('.wz-gl').innerText()), '(lote 230) o Pronto mostra os graus e o Overdrive');
+    ok(await m.locator('.wz-avisos').count() === 0, '(lote 230) nada errado, nenhum aviso');
     ok(/Criar a habilidade/.test(await m.locator('[data-wzvai]').innerText()), 'no fim: Criar a habilidade');
     await vai(); await w(300);
     const h = await S0(() => S.personagens[0].habilidades.find(x => x.nome === 'Corte do Vento'));
