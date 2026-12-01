@@ -281,7 +281,7 @@
   let mascara, mascBase, mascOps, nevRect;
   const GRADE = 'mundoGradeHex';
   let gradePat = null, gradePath = null, gradeRect = null, hexTer = null, hexChave = null;
-  let M = null, indice = new Map(), ctxAtual = null, ultFundo = null;   // (lote 236: ultFundo, o último clique no fundo, para o duplo)   // o mapa desenhado no último quadro (App.vista())
+  let M = null, indice = new Map(), ctxAtual = null, ultFundo = null, nevVistos = { id: null, n: 0 };   // (lote 237: nevVistos, as clareiras já desenhadas)   // (lote 236: ultFundo, o último clique no fundo, para o duplo)   // o mapa desenhado no último quadro (App.vista())
   let mapaId = null, L = 0, A = 0, zAplicado = 0;
   const recs = new Map();                        // id → { el, chave }: só reconstrói o objeto que mudou
   let nevRef = null;
@@ -2214,7 +2214,7 @@
     let extra = (ctx.mestre ? 'M' : 'J') + ctx.fb;
     if (o.mis && o.mis.ref && ctx.mestre) extra += '|mis' + JSON.stringify(App.missaoDaFicha ? App.missaoDaFicha(o.mis.ref, o.mis.oid) : null);
     if (o.k === 'r') { const fid = facEfetiva(ctx.m, o), f = fid && ctx.fac.get(fid); extra += (f ? f.cor : '') + '|' + (o.pai || '') + '|' + JSON.stringify(filhasDe(ctx.m, o)) + chaveBr(ctx, fid) + '|' + JSON.stringify(modoDe(ctx, o)) + (o.ocup ? '|oc' + corOcup(ctx, o) : ''); }
-    else if (o.k === 'g') extra += '|' + JSON.stringify(bolinhasDe(ctx, o)) + chaveBr(ctx, o.fac) + (o.desc && ctx.mestre && N().descansandoAgora && N().descansandoAgora(ctx.m, o) ? '|zz' : '') + (o.pausado && ctx.mestre ? '|pa' : '') + (o.veic ? '|v' + JSON.stringify(o.veic) + (o.rota && !o.pausado ? 'r' : '') : '') + (o.acampado ? '|ac' : '');
+    else if (o.k === 'g') extra += '|' + JSON.stringify(bolinhasDe(ctx, o)) + chaveBr(ctx, o.fac) + (o.desc && ctx.mestre && N().descansandoAgora && N().descansandoAgora(ctx.m, o) ? '|zz' : '') + (o.pausado && ctx.mestre ? '|pa' : '') + (o.veic ? '|v' + JSON.stringify(o.veic) : '') + (o.rota && !o.pausado ? '|r' : '') + (o.acampado ? '|ac' : '');
     else if (o.k === 'f') { const a = o.a && ctx.fac.get(o.a), b = o.b && ctx.fac.get(o.b); extra += (a ? a.cor : '') + '/' + (b ? b.cor : '') + '|' + faseNoDia(o, ctx.dia) + chaveBr(ctx, o.a) + chaveBr(ctx, o.b); }
     else if (o.k === 't') extra += '|' + andadoDe(ctx.m, o) + '|mar' + trechosDeMar(ctx, o.pts).join(',');
     else if (o.k === 'a') { const f = o.fac && ctx.fac.get(o.fac); extra += (f ? f.cor : ''); }
@@ -2300,6 +2300,13 @@
     el.setAttribute('class', 'glifo');
     el.setAttribute('transform', `translate(${-tam / 2} ${-tam / 2}) scale(${tam / 24})`);
     return el;
+  }
+  /* (lote 237) Um desenho em pixel (mundo/pixel.js): um <path> por cor, centrado em (0, dy), com a largura larg. */
+  function pixelArte(rows, cor, larg, classe, dy) {
+    const PX = window.MundoPixel, w = Math.max(...rows.map(x => x.length)), hh = rows.length, k = larg / w;
+    const g = s('g', { class: 'px ' + (classe || ''), transform: 'translate(' + d3(-w * k / 2) + ' ' + d3(-hh * k / 2 + (dy || 0)) + ') scale(' + d3(k) + ')' });
+    for (const c of PX.caminhos(rows, cor)) g.append(s('path', { d: c.d, fill: c.cor }));
+    return g;
   }
   /* (lote 8) A bandeira do clã ligado a uma facção — ou, sem clã, a bandeira própria dela (lote 10) —: o brasão
      (desenhado pelo núcleo do Clã, ou a imagem, quando é do banco), com largura w, centrado em (x, y), num grupo de
@@ -2580,10 +2587,13 @@
     fx.append(
       s('title', { texto: (o.nome ? o.nome + ' · ' : '') + def.nome + (o.rumor ? ' (boato)' : '') + (o.cerco ? ' · cercado' + (nCerco ? ' por ' + nCerco : '') : '') + (o.conq && o.conq.ok ? ' · conquistado' : '') }),
       s('circle', { class: 'alvo', r: 16, fill: 'transparent' }), arte);
+    // (lote 237) o lugar em pixel (mundo/pixel.js), com a cor dele; sem desenho em pixel, o selo redondo de antes
+    const pxIc = window.MundoPixel && MundoPixel.icone(o.ic);
+    if (pxIc) g0.classList.add('mar-px');
     arte.append(...[
       cerc ? s('circle', { class: 'cerco-anel', r: 18.5, stroke: cerc, 'data-cerco': o.cerco.fac || '' }) : null,
-      s('circle', { class: 'selo', r: 14, fill: cor }),
-      glifo(def, 19)].filter(Boolean));
+      pxIc ? s('circle', { class: 'px-sombra', r: 15 }) : s('circle', { class: 'selo', r: 14, fill: cor }),
+      pxIc ? pixelArte(pxIc, cor, 27, 'px-lugar') : glifo(def, 19)].filter(Boolean));
     if (o.rumor) arte.append(s('circle', { class: 'rumor-bola', cx: 12, cy: -12, r: 7.5, fill: '#2b3243', stroke: '#f3ead2' }), s('text', { class: 'interroga', x: 12, y: -8, 'text-anchor': 'middle', 'font-size': 11, texto: '?' }));
     if (o.falso) arte.append(s('path', { class: 'risco', d: 'M-12 12L12 -12' }));
     // (lote 64) o lugar conquistado: uma bandeirinha na cor de quem conquistou, no alto à direita
@@ -2792,6 +2802,16 @@
       rows.forEach((ln, y) => [...ln].forEach((c2, x) => { if (P[c2]) spr.append(s('rect', { x, y, width: 1.04, height: 1.04, fill: P[c2] })); }));
       mexe.append(spr); arte.append(mexe);
       if (o.veic.vazio) arte.append(s('g', { class: 'veic-vazio', transform: 'translate(15 -13)' }, s('title', { texto: 'Sem ' + o.veic.vazio.toLowerCase() }), s('circle', { r: 6.5 }), s('text', { y: 3.5, 'text-anchor': 'middle', 'font-size': 10, texto: '!' })));
+    } else if (window.MundoPixel && MundoPixel.grupo(o.tipo)) {
+      /* (lote 237) o grupo a pé em pixel: o bando de aventureiros (ou a patrulha, ou a caravana), na cor do grupo; as
+         pernas trocam enquanto ele viaja */
+      const fr = MundoPixel.grupo(o.tipo), cor = o.cor || '#e6ab4f', larg = o.tipo === 'caravana' ? 46 : o.tipo === 'patrulha' ? 34 : 38;
+      g0.classList.add('gru-px', 'gpx-' + (o.tipo || 'bando'));
+      if (o.rota && !o.pausado) g0.classList.add('em-viagem');
+      arte.append(s('circle', { class: 'px-alvo', r: 19.5 }), s('ellipse', { class: 'px-chao', cx: 0, cy: 12, rx: 16, ry: 3.4 }));
+      const mexe = s('g', { class: 'veic-mexe' });
+      mexe.append(pixelArte(fr.A, cor, larg, 'qa', -1), pixelArte(fr.B, cor, larg, 'qb', -1));
+      arte.append(mexe);
     } else arte.append(
       s('circle', { class: 'grupo-anel', r: 19.5 }),
       s('circle', { class: 'grupo-base', r: 15, fill: o.cor || '#e6ab4f' }));
@@ -2799,6 +2819,7 @@
     const TG = o.tipo ? dicionario('TIPOS_GRUPO')[o.tipo] : null;
     if (AR) { /* (o desenho do tipo do exército já está) */ }
     else if (o.veic && window.TC && TC.veiculos && TC.veiculos.SPRITES) { /* (lote 235: o desenho do veículo já está; sem sigla) */ }
+    else if (window.MundoPixel && MundoPixel.grupo(o.tipo)) { if (TG) g0.classList.add('gru-mundo', 'gru-' + o.tipo); }   /* (lote 237: o desenho em pixel já está) */
     else if (TG) { g0.classList.add('gru-mundo', 'gru-' + o.tipo); const gl = glifo(TG, 19); gl.classList.add('gru-glifo'); if (clara(o.cor || '#e6ab4f')) gl.classList.add('escura'); arte.append(gl); }
     else arte.append(s('text', { class: 'sigla' + (clara(o.cor || '#e6ab4f') ? ' escura' : ''), y: 4.3, 'text-anchor': 'middle', 'font-size': 11.5, texto: String(o.sigla || '').slice(0, 3) }));
     const selo = seloDeHonra(o);
@@ -2973,15 +2994,25 @@
     const chave = ops.length + ':' + L + 'x' + A;
     if (nevRef === ops && mascOps.__chave === chave) return;
     nevRef = ops; mascOps.__chave = chave;
+    /* (lote 237) a névoa que acabou de abrir (um livro, o mestre de outro aparelho): as clareiras novas crescem devagar,
+       com o som de mágica. O pincel deste aparelho não anima (cada traço já aparece na hora). */
+    const antes = nevVistos.id === m.id ? nevVistos.n : null;
+    nevVistos = { id: m.id, n: ops.length };
+    const novos = antes != null && ops.length > antes && ops.length - antes <= 60 && !pincelando && !g && !App.gesto ? ops.slice(antes) : null;
+    const anima = !!novos && novos.every(op => op && op.t === '+' && op.r > 0);
     const frag = document.createDocumentFragment();
     let tipo = null, d = '';
     const fecha = () => { if (d) frag.append(s('path', { d, fill: tipo === '+' ? '#000' : '#fff' })); d = ''; };
-    for (const op of ops) {
+    for (const op of (anima ? ops.slice(0, antes) : ops)) {
       if (!op || !(op.r > 0)) continue;
       if (op.t !== tipo) { fecha(); tipo = op.t; }
       d += circulo(op.x, op.y, op.r);
     }
     fecha();
+    if (anima) {
+      novos.forEach((op, i) => frag.append(s('circle', { class: 'nev-abre', cx: um(op.x), cy: um(op.y), r: um(op.r), fill: '#000', style: 'animation-delay:' + Math.min(i * 40, 800) + 'ms' })));
+      if (window.TinySom) TinySom.tocar('revela');
+    }
     mascOps.replaceChildren(frag);
   }
 

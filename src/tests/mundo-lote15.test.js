@@ -19,7 +19,7 @@ async function passo(nome, fn) { try { await fn(); } catch (e) { ok(false, nome 
   const foto = async nome => { if (process.env.TC_SCRATCH) { require('fs').mkdirSync(path.join(process.env.TC_SCRATCH, 'fotos'), { recursive: true }); await P.screenshot({ path: path.join(process.env.TC_SCRATCH, 'fotos', nome + '.png') }); } };
   const forca = id => A(id => { const g = document.querySelector(`[data-id="${id}"] .forca`); if (!g) return null; return { t: [...g.querySelectorAll('text')].map(x => x.textContent), k: [...g.children].filter(x => x.tagName === 'g').map(x => x.getAttribute('class')), titulo: (g.querySelector('title') || {}).textContent || '' }; }, id);
   const campo = k => F.locator(`#pane [data-k="${k}"]`);
-  const centro = id => A(id => { const el = document.querySelector(`[data-id="${id}"] .grupo-base`); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id);
+  const centro = id => A(id => { const el = document.querySelector(`[data-id="${id}"] .grupo-base, [data-id="${id}"] .px-alvo`); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id);
 
   await passo('o mapa', async () => {
     await P.goto(t.base + 'mundo/?debug', { waitUntil: 'load' });

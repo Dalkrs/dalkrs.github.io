@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="../tc/tema.js?v=1"></script>
+<script src="../tc/som.js?v=1"></script>
 <title>Mapa-múndi · Tiny Cats</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Grenze:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=Cinzel:wght@600;700&display=swap">
 <style>
@@ -232,6 +233,21 @@ svg text.rotulo.regua-txt { font-family: var(--ui); fill: #fff3d6; }
 @media (prefers-reduced-motion: reduce) { .veic-mexe, .veic-sombra { animation: none !important; } }
 .veic-vazio circle { fill: #d9534f; stroke: #14171f; stroke-width: 1.5; }
 .veic-vazio text { fill: #fff; font-weight: 800; }
+/* (lote 237) os lugares e os grupos em pixel; a névoa que abre devagar */
+.px { shape-rendering: crispEdges; }
+.mar-px .px-sombra { fill: rgba(11,13,20,.22); }
+.gru-px .px-alvo { fill: rgba(11,13,20,.22); stroke: rgba(255,255,255,.14); stroke-width: 1.2; }
+.gru-px .px-chao { fill: rgba(0,0,0,.3); }
+.gru-px .qb { visibility: hidden; }
+.gru-px.em-viagem .qa { animation: pxPassoA .56s steps(1) infinite; }
+.gru-px.em-viagem .qb { animation: pxPassoB .56s steps(1) infinite; }
+.gru-px.em-viagem .veic-mexe { animation: pxPula .28s ease-in-out infinite alternate; }
+@keyframes pxPassoA { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes pxPassoB { 0% { visibility: hidden; } 50% { visibility: visible; } }
+@keyframes pxPula { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+.nev-abre { animation: nevAbre 1.6s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes nevAbre { from { r: 0; } }
+@media (prefers-reduced-motion: reduce) { .gru-px .qa, .gru-px .qb, .gru-px .veic-mexe, .nev-abre { animation: none !important; } .gru-px .qb { visibility: hidden !important; } }
 .pedido-rota { fill: none; stroke: #e6ab4f; stroke-width: 2.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .acampa-bola { fill: #2a2f3c; stroke: #e6ab4f; stroke-width: 1.5; }
 .acampa-tenda { fill: #e6ab4f; stroke: #14171f; stroke-width: .8; }
@@ -1669,6 +1685,7 @@ dialog.mundo-dl.luas-dl .lua-fases .lin > label, dialog.mundo-dl.luas-dl .lua-fa
 <script src="../tc/missoes.js?v=3"></script>
 <script src="../tc/veiculos.js?v=3"></script>      <!-- (lote 235) o desenho do veículo no ícone do grupo -->      <!-- (lote 129) as missões da aba Missões, para a missão ligada no mapa -->
 <script src="nucleo.js?v=59"></script>
+<script src="pixel.js?v=1"></script>      <!-- (lote 237) os desenhos em pixel -->
 <script src="guerra.js?v=8"></script>
 <script src="reino.js?v=15"></script>
 <script src="corte.js?v=4"></script>
@@ -1676,8 +1693,8 @@ dialog.mundo-dl.luas-dl .lua-fases .lin > label, dialog.mundo-dl.luas-dl .lua-fa
 <script src="intrigas.js?v=2"></script>
 <script src="campanha.js?v=6"></script>
 <script src="camadas.js?v=4"></script>
-<script src="tela.js?v=41"></script>
-<script src="painel.js?v=66"></script>
+<script src="tela.js?v=42"></script>
+<script src="painel.js?v=67"></script>
 <script src="luas.js?v=1"></script>
 <script src="guerra-painel.js?v=16"></script>
 <script src="exercitos-painel.js?v=1"></script>

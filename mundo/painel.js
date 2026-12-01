@@ -2585,6 +2585,7 @@
     if (!gs.length) return;
     // (lote 235) a rota que nasceu do clique: chegou, e o mestre escolhe apagar (sem clicar, ela fica)
     const auto = gs.filter(g => { const r = g.rota ? achar(m, g.rota) : null; return r && r.auto; });
+    if (window.TinySom) TinySom.tocar('fanfarra');   // (lote 237) chegou
     if (auto.length === 1 && gs.length === 1) { const g = auto[0]; App.toast(nomeDe(g, m) + ' chegou! A rota pode sumir ou ficar.', 'Apagar a rota', () => apagarRotaAuto(g.id), 15000); return; }
     if (gs.length === 1) { const g = gs[0]; App.toast(nomeDe(g, m) + ' — chegou ao fim da rota.', 'Voltar pela mesma rota', () => voltarPelaRota(g.id)); return; }
     App.toast('Chegaram ao fim da rota: ' + gs.map(g => nomeDe(g, m)).join(', ') + '. Para voltar pela mesma rota: Seleção → o grupo.');
@@ -2617,6 +2618,7 @@
     const v = novaId ? N_.viagem(App.mapa, achar(App.mapa, id)) : null, tpd = (App.mapa.cal && App.mapa.cal.tpd) || 10;
     const tempos = v && v.total ? Math.ceil(v.total / N_.passoDe(achar(App.mapa, id), tpd)) : 0;
     const quanto = tempos ? (tempos >= tpd ? '~' + (Math.round(tempos / tpd * 10) / 10).toString().replace('.', ',') + ' dias' : tempos + ' tempos') : '';
+    if (window.TinySom) TinySom.tocar('passo');   // (lote 237)
     if (quem) App.toast((quem.nome || 'Um jogador') + ' criou a rota de ' + nomeDe(achar(App.mapa, id), App.mapa) + ': ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto : '') + '.', 'Desfazer', () => App.desfazer());
     else App.toast('Rota criada: ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto + ' de viagem' : '') + '. Passe o tempo para viajar.', 'Desfazer', () => App.desfazer());
     return true;
@@ -2681,6 +2683,7 @@
   function acampar(id, sim) {
     mudarObj(id, sim ? 'descansar' : 'seguir viagem', x => { if (sim) { x.pausado = true; x.acampado = true; } else { delete x.pausado; delete x.acampado; } });
     const o = achar(App.mapa, id);
+    if (window.TinySom) TinySom.tocar(sim ? 'fogo' : 'passo');   // (lote 237)
     if (o) App.toast(nomeDe(o, App.mapa) + (sim ? ' acampou aqui. "Seguir viagem" continua a rota.' : ' seguiu viagem.'));
   }
   // O ajuste à mão da marcha (− tempo, + tempo, as bolinhas): o grupo muda de lugar na rota, e o tempo do mundo fica.

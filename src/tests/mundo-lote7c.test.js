@@ -73,7 +73,7 @@ const Y = 346.41;          // a fileira de hexágonos r = 10 (em pé, de 40 unid
     car = await sel(L);
     const o = await obj(L, car);
     ok(o && o.tipo === 'caravana' && o.oculto === true && o.sigla === 'CAR' && o.pt === 2 && await rotulo(L) === 'nova caravana', 'a caravana nasce escondida, com a sigla, a cor e o passo dela: ' + j(o && [o.tipo, o.oculto, o.sigla, o.pt]));
-    const tok = await A(L, id => { const g = document.querySelector(`#mundo .gru[data-id="${id}"]`); return g ? { mundo: g.classList.contains('gru-mundo'), glifo: !!g.querySelector('.gru-glifo'), sigla: !!g.querySelector('.sigla') } : null; }, car);
+    const tok = await A(L, id => { const g = document.querySelector(`#mundo .gru[data-id="${id}"]`); return g ? { mundo: g.classList.contains('gru-mundo'), glifo: !!g.querySelector('.gru-glifo, .px'), sigla: !!g.querySelector('.sigla') } : null; }, car);
     ok(tok && tok.mundo && tok.glifo && !tok.sigla, 'no mapa, o desenho da caravana no lugar da sigla: ' + j(tok));
     await aba(L, 'selecao');
     ok(await campo(L, `o:${car}:ver`).count() === 1 && !(await campo(L, `o:${car}:ver`).isChecked()) && await campo(L, `o:${car}:oculto`).count() === 0, '"Os jogadores veem" (desmarcado) no lugar do "Esconder dos jogadores"');

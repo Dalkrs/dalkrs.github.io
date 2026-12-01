@@ -144,7 +144,7 @@ const meio = (a, css) => A(a, css => { const r = document.querySelector(css).get
     ok(await L.F.locator('#camPop [data-k="destravar"]').isVisible(), 'aparece o "Destravar todas"');
     await A(L, () => __mundo.App.selecionar([])); await espera(150);
     await L.F.click('#zCamadas'); await espera(150);                         // (fecha a janelinha)
-    const p = await meio(L, '#mundo svg [data-id="cid"] .selo');
+    const p = await meio(L, '#mundo svg [data-id="cid"] .alvo');
     await L.P.mouse.click(p.x, p.y); await espera(300);
     ok(j(await sel(L)) === j(['reg']), 'clicar na cidade travada pega a região embaixo dela: ' + j(await sel(L)));
     await A(L, id => __mundo.App.selecionar([id]), 'cid');
@@ -159,7 +159,7 @@ const meio = (a, css) => A(a, css => { const r = document.querySelector(css).get
     await apertarAviso(L, 'Destravar');
     ok(j(await sel(L)) === j(['cid']) && !/\btrava\b/.test(await A(L, () => document.querySelector('#mundo svg [data-id="cid"]').getAttribute('class'))), '"Destravar" destrava a camada e escolhe a cidade');
     await A(L, () => __mundo.App.selecionar([])); await espera(150);
-    const p2 = await meio(L, '#mundo svg [data-id="cid"] .selo');                // (o "Destravar" centralizou a cidade)
+    const p2 = await meio(L, '#mundo svg [data-id="cid"] .alvo');                // (o "Destravar" centralizou a cidade)
     await L.P.mouse.click(p2.x, p2.y); await espera(300);
     ok(j(await sel(L)) === j(['cid']), 'destravada, o clique na cidade pega a cidade: ' + j(await sel(L)));
   });
