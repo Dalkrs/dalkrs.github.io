@@ -4656,3 +4656,20 @@ Fase 2 do plano "Editor de habilidades".
   saem dos lembretes. Nada do que foi comprado é apagado.
 - **Bases**: o descanso enche o Overdrive (`od.curto`, `od.longo`).
 - **Testes**: `src/cenas/test/lote225.js`, `fichas-lote224.test.js`, `lote215.rede.test.js`.
+
+### A Oficina de habilidades (lote 226)
+
+Fase 3 do plano "Editor de habilidades".
+- **Sem os números das árvores**: `TC.rules.bonusDaArvore` devolve `{}` no navegador (a não ser com
+  `tinycats:skills-de-arvore = 1`; os testes de antes ligam). No Node, conta como antes.
+- **Oficina** (`fichas/habilidades.js`): a janela "Oficina de habilidades" tem as abas Habilidades e Raças e classes. A
+  segunda lista as raças e as classes da biblioteca de árvores (a barra; quantas habilidades são dela). "+ Classe" e
+  "+ Raça" criam uma árvore sem nós com `barraDef.simples` (nome, cor, máximo, início, teto, fim do combate, `ganhos`
+  [{ t, v }]); grava a biblioteca de árvores pela `FichasMesa.gravarArvores` (o pacote dos jogadores sai quando a aba
+  Árvore vê a biblioteca nova). As de antes ficam só na lista (o painel delas é feito à mão).
+- **Cenas** (`tc/barras-painel.js`): `barraDaArvore` cai em `simples(arv)`, que registra um painel `gen_<id>` com o
+  anel, o teto e os botões "como enche".
+- **Copiar de uma árvore** (no editor): a árvore e a habilidade; o editor se preenche com o nome, o texto, o custo (a
+  barra e o número do grau 1), o que faz no mapa (`TC.habsAcoes` ou `TC.habsLer`) e o texto dos graus 2 a 5.
+- **O aviso vermelho** (casca, `avisoDoMestre`): para quem mestra, até "Li e entendi" (`tinycats:aviso-mestre:habilidades-226`).
+- **Testes**: `fichas-lote224.test.js`, `src/cenas/test/lote225.js`, `lote226.rede.test.js`.

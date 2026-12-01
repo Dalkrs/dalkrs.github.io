@@ -1132,7 +1132,29 @@ function barraDaArvore(arv){
   const nome = normNome(typeof arv === 'string' ? '' : arv.nome);
   if (!nome) return null;
   const d = BARRAS.find(x => normNome(x.arvore) === nome);
-  return d ? d.id : null;
+  if (d) return d.id;
+  return typeof arv === 'object' ? simples(arv) : null;
+}
+/* (lote 226) A classe ou a raça que o mestre cria na Oficina de habilidades (barraDef.simples): um painel simples, sem
+   mecânica própria — o anel com o número, o teto por rodada e os botões "como enche" que ele escreveu ("+2 quando
+   acerta"). A mecânica especial (cartas, caudas, posturas) continua sendo feita à mão, como a do Ninja. */
+function simples(arv){
+  const bd = arv && arv.barraDef;
+  if (!bd || !bd.simples || typeof bd.nome !== 'string' || !bd.nome.trim()) return null;
+  const id = 'gen_' + String(arv.id).replace(/[^a-zA-Z0-9_]/g, '');
+  const assinatura = JSON.stringify([arv.nome, bd]);
+  if (BARRA[id] && BARRA[id].__ass === assinatura) return id;
+  if (BARRA[id]) { const i = BARRAS.indexOf(BARRA[id]); if (i >= 0) BARRAS.splice(i, 1); delete BARRA[id]; }
+  const max = Math.max(1, Math.min(99, Math.round(Number(bd.max)) || 20)), ini = Math.max(0, Math.min(max, Math.round(Number(bd.inicio)) || 0));
+  const teto = Number.isFinite(parseInt(bd.teto, 10)) ? parseInt(bd.teto, 10) : (arv.categoria === 'classe' ? 6 : null);
+  const ganhos = (Array.isArray(bd.ganhos) ? bd.ganhos : []).filter(g => g && String(g.t || '').trim() && Number(g.v))
+    .slice(0, 8).map(g => ({ c: String(g.t).trim().slice(0, 60), t: String(g.t).trim().slice(0, 120), v: Math.round(Number(g.v)) }));
+  const cor = /^#[0-9a-f]{6}$/i.test(bd.cor || '') ? bd.cor : '#9FB4C8';
+  const def = classe({ id, cat: arv.categoria === 'raca' ? 'raca' : 'classe', arvore: String(arv.nome || 'Classe nova'), barra: bd.nome.trim().slice(0, 30), cor, glifo: '', inicio: ini, max, teto,
+    icone: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5V17.5M6.5 12H17.5"/>', ganhos });
+  def.fim = bd.comb === 'fica' ? 'fica' : 'inicio';
+  def.__ass = assinatura;
+  return id;
 }
 // a lista para o mestre escolher (NPC sem ficha): por categoria e nome
 const ORDEM_CAT = ['classe', 'raca', 'linhagem', 'bencao', 'escola'];
@@ -1141,7 +1163,7 @@ const lista = () => BARRAS.slice().sort((a, b) => (ORDEM_CAT.indexOf(a.cat) - OR
 
 const api = {
   BARRAS, BARRA, ICONES, KIT, ARVORES, BENCAO_SELENE, YANATO, POCOES, lacosDe,
-  barraDaArvore, lista, instancia, guardar, ctxDe, mexer, valorGanho, pendente, aplicar, tocarAgora, usarHab, habsHTML,
+  barraDaArvore, simples, lista, instancia, guardar, ctxDe, mexer, valorGanho, pendente, aplicar, tocarAgora, usarHab, habsHTML,
   comecarTurno, terminarTurno, fimDoCombate, painelHTML, desenharPainel, ligarPainel, faceSVG, seloDe, seloHTML,
   svgIcone, iconeSolto, mostra, tetoDe, esc
 };

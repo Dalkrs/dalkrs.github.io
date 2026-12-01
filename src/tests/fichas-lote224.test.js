@@ -32,7 +32,7 @@ const cfg = R.cfgPadrao();
 const dain = Object.assign(R.personagemPadrao('Dain'), { id: 'pc_dain', nome: 'Dain', level: 3,
   recursos: [{ id: 'r1', nome: 'Postura', fml: '20' }], skills: { arvores: ['arv_sam'], pontos: {}, alocados: {} },
   habilidades: [{ id: 'hv', nome: 'Olho de Águia', desc: 'Vê longe.', tipo: 'Passivo' }, { id: 'hj', nome: 'Truque Sujo', desc: 'Areia nos olhos.', tipo: 'Ativo', autor: 'jogador', sp: { m: 'alvo', al: 1, c: [['cego', 1, 'DES', 'a']] } }] });
-const bib = { nome: 'x', pools: [], arvores: [{ id: 'arv_sam', nome: 'Samurai', categoria: 'classe', nodes: [] }, { id: 'arv_hum', nome: 'Humano', categoria: 'raca', nodes: [] }] };
+const bib = { nome: 'x', pools: [], arvores: [{ id: 'arv_sam', nome: 'Samurai', categoria: 'classe', nodes: [{ id: 'n_sam_x', nome: 'Corte Cruzado', tipo: 'ativa', desc: 'Ramo do Vento\nDois cortes em X.', graus: [{ texto: 'Um alvo colado: Dano tier II.', uso: [{ b: 'Postura', v: '-3' }] }, { texto: 'Dano tier III.', uso: [{ b: 'Postura', v: '-3' }] }] }], barraDef: { nome: 'Postura', max: 20, inicio: 4 } }, { id: 'arv_hum', nome: 'Humano', categoria: 'raca', nodes: [] }] };
 const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: [], tabelas: [], log: [], sel: 'pc_dain', selSit: null, aba: 'fichas', grupos: [] });
 (async () => {
   const t = await start();
@@ -109,6 +109,36 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok((await P.locator('#painelHabs .hb-topo > b').allInnerTexts()).includes('Postura do Trovão') && await P.locator('[data-hbdar="hm_x"]').count() === 0, 'dar: entra na ficha e sai das disponíveis');
   });
 
+  await passo('(lote 226) a Oficina: copiar da árvore', async () => {
+    await P.locator('[data-hbnova]').click(); await w(300);
+    const m = P.locator('.itjanela');
+    await m.locator('[data-hcopiar]').click(); await w(150);
+    await m.locator('[data-ca]').selectOption('arv_sam'); await m.locator('[data-cn]').selectOption('n_sam_x'); await m.locator('[data-cok]').click(); await w(300);
+    const m2 = P.locator('.itjanela');
+    ok(await m2.locator('[data-hn]').inputValue() === 'Corte Cruzado' && await m2.locator('[data-hcb]').inputValue() === 'Postura' && await m2.locator('[data-hcv]').inputValue() === '3', 'copiar: o nome e o custo (3 de Postura) vêm da árvore');
+    ok(await m2.locator('[data-hcat]').inputValue() === 'classe' && await m2.locator('[data-hvin]').inputValue() === 'Samurai' && /Dano tier II/.test(await m2.locator('[data-hd]').inputValue()) && await m2.locator('[data-g="1"] [data-gtxt]').inputValue() === 'Dano tier III.', 'a classe, o texto e o grau 2 da árvore');
+    await m2.locator('[data-jcancela]').click(); await w(200);
+  });
+
+  await passo('(lote 226) a Oficina: raças e classes', async () => {
+    await P.locator('[data-hbbib]').click(); await w(300);
+    const m = P.locator('.itjanela');
+    ok(/Oficina de habilidades/.test(await m.innerText()), 'a janela se chama Oficina de habilidades');
+    await m.locator('[data-oaba="rc"]').click(); await w(200);
+    ok(j(await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()) === j(['Samurai', 'Humano']), 'as classes e as raças: ' + j(await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()));
+    await m.locator('[data-rcnova="classe"]').click(); await w(150);
+    await m.locator('[data-rn]').fill('Pistoleiro'); await m.locator('[data-rb]').fill('Pólvora'); await m.locator('[data-rmax]').fill('12'); await m.locator('[data-rini]').fill('3');
+    await m.locator('[data-rgt]').first().fill('acertou um tiro'); await m.locator('[data-rgv]').first().fill('2');
+    await foto('l226-classe-nova');
+    await m.locator('[data-rok]').click(); await w(300);
+    const a = await S0(() => S.bib.arvores.find(x => x.nome === 'Pistoleiro'));
+    ok(a && a.categoria === 'classe' && a.barraDef.simples && a.barraDef.nome === 'Pólvora' && a.barraDef.max === 12 && a.barraDef.ganhos[0].v === 2, 'a classe nova entra na biblioteca de árvores, com a barra simples');
+    ok((await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()).includes('Pistoleiro'), 'e aparece na lista');
+    const pb = await S0(() => { const d = TC.barras.defDaArvore(S.bib.arvores.find(x => x.nome === 'Pistoleiro')); return d && d.nome + '|' + d.max + '|' + d.inicio; });
+    ok(pb === 'Pólvora|12|3', 'a barra que ela cria na ficha: ' + pb);
+    await m.locator('[data-jcancela]').last().click(); await w(200);
+  });
+
   await passo('(lote 225) sem as habilidades das árvores', async () => {
     const { page: Q } = await t.device({ name: 'fichas-l225', w: 1300, h: 850, seed: { urgm_calc_atributos_v1: estado, 'tinycats:skills-de-arvore': '0' } });
     await Q.goto(t.base + 'fichas/', { waitUntil: 'load' }); await Q.waitForTimeout(1200);
@@ -116,6 +146,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     const tx = await Q.locator('#painelSkills').innerText();
     ok(/As habilidades agora nascem no editor/.test(tx) && /Árvores equipadas/.test(tx) && !/Distribuir pontos/.test(tx) && !/Aprendidas/.test(tx), 'a aba Skills: só a raça e a classe (Árvores equipadas), sem as aprendidas e sem distribuir pontos');
     ok(await Q.evaluate(() => FichasQuadros.pontosParados(S.personagens[0]).length) === 0, 'e sem pontos de árvore parados nos lembretes');
+    ok(await Q.evaluate(() => Object.keys(TC.rules.bonusDaArvore({ arvores: ['arv_sam'], alocados: { n_sam_x: 1 } }, S.bib)).length) === 0, '(lote 226) os nós das árvores não somam mais nos números');
   });
 
   const fora = t.errs.filter(e => !/favicon|fonts\.g/i.test(e));

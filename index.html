@@ -675,6 +675,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   .versao span { display: none; }
   .versao { padding: 0 7px; }
 }
+.aviso-mestre { position: fixed; inset: 0; z-index: 2000; background: rgba(40,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.aviso-mestre-c { width: min(640px, 100%); max-height: 92vh; overflow: auto; background: #b3121c; color: #fff; border: 4px solid #ff4d4d; border-radius: 16px; padding: 22px 26px; box-shadow: 0 0 0 6px rgba(255,77,77,.35), 0 24px 70px #000; }
+.aviso-mestre-ic { font-size: 54px; line-height: 1; text-align: center; }
+.aviso-mestre h2 { margin: 6px 0 12px; font: 800 26px/1.2 var(--display); text-align: center; text-transform: uppercase; letter-spacing: .02em; }
+.aviso-mestre ol { margin: 0 0 16px; padding-left: 22px; display: grid; gap: 8px; font-size: 16px; line-height: 1.45; font-weight: 600; }
+.aviso-mestre .btn { display: block; margin: 0 auto; background: #fff; color: #b3121c; border-color: #fff; font-weight: 800; font-size: 16px; padding: 10px 22px; }
 </style>
 </head>
 <body>
@@ -798,7 +804,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/supabase.js?v=1"></script>
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=3"></script>
-<script src="tc/rules.js?v=40"></script>
+<script src="tc/rules.js?v=41"></script>
 <script src="tc/tc.js?v=62"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
@@ -828,7 +834,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.11.30-09';
+  const VERSAO = '2026.12.01-01';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2686,7 +2692,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!a || !TC.rules) return;
     let P, D;
     try { P = TC.dados.col('personagens'); D = TC.dados.col('documentos'); } catch (e) { return; }
-    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); pintarDados(); repintarPedidosAbertos(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
+    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); pintarDados(); repintarPedidosAbertos(); avisoDoMestre(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
   }
   function pintarDados() {
     const a = mesas.atual;
@@ -3406,6 +3412,26 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     let descanso = false;
     try { descanso = descansoPendente(); } catch (e) { /* idem */ }
     return { aptidoes, descanso };
+  }
+  /* (lote 226) Um aviso grande, em vermelho forte, para quem mestra: o que mudou nas habilidades e nas árvores. Aparece
+     até ele clicar "Li e entendi" (neste aparelho). */
+  const AVISO_MESTRE = { k: 'tinycats:aviso-mestre:habilidades-226', t: 'Atenção, mestre: as habilidades mudaram', l: [
+    'As habilidades das árvores saíram da ficha e das Cenas. Nada foi apagado: o que cada um comprou continua guardado.',
+    'Os números que os nós das árvores davam (atributos, defesas, Vida extra) também saíram da ficha. Confira a ficha de cada um.',
+    'As habilidades agora nascem no editor: ficha → aba "Passivas e habilidades" → "+ Habilidade".',
+    'O botão "Oficina…" (na mesma aba) tem todas as habilidades, as raças e as classes. Lá dá para criar uma classe ou raça nova.',
+    'No editor, "Copiar de uma árvore…" traz uma habilidade antiga pronta para você mudar.',
+    'Cada uso nas Cenas soma pontos: Básico, Avançado, Elite, Absoluto e Supremo. No Supremo, o Overdrive.'] };
+  function avisoDoMestre() {
+    const a = mesas.atual;
+    if (!a || a.papel !== 'mestre' || ler(AVISO_MESTRE.k) === '1' || ler('tinycats:testes-sem-lembretes') === '1' || document.getElementById('aviso-mestre')) return;
+    const caixa = h('div', { id: 'aviso-mestre', class: 'aviso-mestre', role: 'alertdialog', 'aria-labelledby': 'aviso-mestre-t' },
+      h('div', { class: 'aviso-mestre-c' }, h('div', { class: 'aviso-mestre-ic', 'aria-hidden': 'true', text: '⚠' }),
+        h('h2', { id: 'aviso-mestre-t', text: AVISO_MESTRE.t }),
+        h('ol', {}, ...AVISO_MESTRE.l.map(t => h('li', { text: t }))),
+        h('button', { type: 'button', class: 'btn', id: 'aviso-mestre-ok', text: 'Li e entendi', onclick: () => { gravar(AVISO_MESTRE.k, '1'); caixa.remove(); } })));
+    document.body.append(caixa);
+    caixa.querySelector('#aviso-mestre-ok').focus();
   }
   function conferirLembretes() {
     const a = mesas.atual;

@@ -30,6 +30,10 @@ const { open } = require('./lib');
   const tx = page.locator('.ha-janela');
   chk(await tx.count() === 1 && /Teste de Vigor/.test(await tx.innerText()) && /Dano tier II/.test(await tx.innerText()), 'a janela Resolver: o teste de Vigor e o Dano tier II');
   if (process.env.FOTOS) await page.screenshot({ path: process.env.FOTOS + '/l225-resolver.png' });
+  // (lote 226) a classe nova da Oficina: um painel simples, com a barra e os botões "como enche"
+  const g = await ev(() => { const PB = window.TC.painelBarras, id = PB.barraDaArvore({ id: 'aPist', nome: 'Pistoleiro', categoria: 'classe', barraDef: { simples: true, nome: 'Pólvora', max: 12, inicio: 3, teto: '4', ganhos: [{ t: 'acertou um tiro', v: 2 }] } });
+    const d = PB.BARRA[id]; return d && [id, d.barra, d.max, d.inicio, d.teto, d.ganhos.map(x => x.c + ':' + x.v).join()].join('|'); });
+  chk(g === 'gen_aPist|Pólvora|12|3|4|acertou um tiro:2', '(lote 226) a classe nova tem o painel simples: ' + g);
   console.log(ok + ' verificações passaram' + (fail ? ', ' + fail + ' falharam' : ''));
   await t.close(); process.exit(fail ? 1 : 0);
 })();

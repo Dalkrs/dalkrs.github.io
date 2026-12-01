@@ -884,7 +884,16 @@ const FichasMesa = (() => {
       if (l && !l.apagado && (l.dono_id || null) !== (pc._dono || null)) D.gravar(pre + pc.id, { dono_id: pc._dono || null });
     }
   }
-  return { corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
+  /* (lote 226) Gravar a biblioteca de árvores (as raças e as classes criadas na Oficina de habilidades): só quem mestra a
+     Árvore; conferindo a versão (o que mudou em outro aparelho não é desfeito). O pacote dos jogadores é montado pela
+     aba Árvore quando ela vê a biblioteca nova. → true se gravou. */
+  function gravarArvores(b) {
+    if (!ativo || !mestraArvore() || !b || !Array.isArray(b.arvores)) return false;
+    const l = D.pegar('arvore:biblioteca'), base = l && !l.apagado && Number.isFinite(l.rev) ? { rev: l.rev, dados: l.dados } : undefined;
+    D.gravar('arvore:biblioteca', { dados: JSON.parse(JSON.stringify(b)), vis: 'mestre' }, base, { cas: true });
+    return true;
+  }
+  return { gravarArvores, corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
     preparar, falhou, depoisDeAbrir, htmlDono, ligarDono, nomeDoDono, calendario, trazer, podeEditar, ativo: () => ativo, mestre, deJogador, htmlOlho, ligarOlhos, garantirRelacoes, ativoNaFicha, lugarNaFicha,
     ehNpc, segDe, porSeg, mexerRel, relsDe, repSegDe, porRepSeg, aptSegDe, porAptSeg, listaSegDe, porListaSeg, faccoesDaMesa, esquecer, OLHO, OLHO_FECHADO, ancorar, comCursor, depoisDoGesto, listaEmUso,
     campanhas, campEmVista, encerrada, nomeDaCampanha, blocos, blocoDe, emOrdem, opcoesDePcs, avisarDeFora, nascer, organiza,

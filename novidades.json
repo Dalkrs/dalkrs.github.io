@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-01",
+      "data": "2026-12-01",
+      "titulo": "A Oficina de habilidades",
+      "itens": [
+        { "tipo": "novo", "mestre": true, "texto": "A Oficina de habilidades (o botão \"Oficina…\" na aba Passivas e habilidades): as habilidades e, numa aba, todas as raças e classes. \"+ Classe\" e \"+ Raça\" criam uma nova do zero, com a barra e os botões de como ela enche; nas Cenas, ela ganha um painel simples." },
+        { "tipo": "novo", "texto": "No editor, \"Copiar de uma árvore…\" traz uma habilidade antiga (nome, texto, custo, o que faz no mapa e os graus) para mudar." },
+        { "tipo": "melhorou", "texto": "Os números que os nós das árvores davam (atributos, defesas, Vida extra) saíram da ficha, junto com as habilidades das árvores." }
+      ]
+    },
+    {
       "versao": "2026.11.30-09",
       "data": "2026-11-30",
       "titulo": "As habilidades do editor nas Cenas",

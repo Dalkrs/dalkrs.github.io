@@ -1157,8 +1157,12 @@
   const CHAVE_INI = 'inicio@';
   /* (lote 212) fontes (opcional): { chave → [{ arv, no, v }] } — de onde veio cada bônus (a árvore e a habilidade), para a
      ficha dizer "+32 da Origem: Kitsune Ayto (Kitsune Ayto)". A chave é a mesma do resultado (FOR, HP, Vida por VIT…). */
+  /* (lote 226) As habilidades das árvores saíram (as habilidades nascem no editor): os nós comprados não somam mais nos
+     números. No navegador, tinycats:skills-de-arvore = 1 liga de volta (os testes de antes ligam). No Node, contam. */
+  const arvoresDesligadas = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('tinycats:skills-de-arvore') !== '1'; } catch (e) { return false; } };
   function bonusDaArvore(skills, biblioteca, fontes) {
     const out = {};
+    if (arvoresDesligadas()) return out;
     const anota = (ch, v, arv, no) => { if (!fontes || !v) return; (fontes[ch] = fontes[ch] || []).push({ arv, no, v }); };
     const sk = skills || {};
     const equipadas = Array.isArray(sk.arvores) ? sk.arvores : [];
