@@ -227,9 +227,12 @@ function tokensIn(path, sc) {
 
 // Número de dano ou cura que sobe do token quando uma barra muda: o nome da barra e o quanto, com sinal
 // ("Vida −8", "Fé +2"). Vale para qualquer caminho que mexa numa barra, porque nasce da própria alteração.
-function floatDelta(t, delta, tag, color) {
-  if (!delta) return;
-  App.floats.push({ id: t.id, text: (tag ? tag + ' ' : '') + (delta > 0 ? '+' : '−') + fmt(Math.abs(delta)), c: color || (delta > 0 ? '#86e8ad' : '#ff8f80'), t0: performance.now() });
+// (lote 239) a Vida (a barra que o golpe e a cura mexem): o nome diz
+const ehVida = b => !!b && /^(hp|vida|pv)\b/i.test(String(b.n || '').trim());
+function floatDelta(t, delta, tag, color, soSinal) {
+  if (!delta && !soSinal) return;
+  const big = !soSinal && t && t.bars && t.bars.some(b => ehVida(b) && b.m > 0 && Math.abs(delta) >= b.m * 0.25);   // o golpe grande: maior e com tremida
+  App.floats.push({ id: t.id, text: soSinal ? tag : (tag ? tag + ' ' : '') + (delta > 0 ? '+' : '−') + fmt(Math.abs(delta)), c: color || (delta > 0 ? '#86e8ad' : '#ff8f80'), t0: performance.now(), big, neg: soSinal ? tag === '−' : delta < 0 });
   if (App.floats.length > 30) App.floats.shift();
   Render.request();
 }

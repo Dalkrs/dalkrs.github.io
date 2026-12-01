@@ -1149,8 +1149,9 @@ classe({ id: 'mana', arvore: 'Classes', barra: 'Mana', cor: '#62b6ff', inicio: 5
 { const m = BARRA.mana; m.face = function (s, v) { return MANA_ARTE(v); }; }
 function MANA_ARTE(v){
   const f = Math.max(0, Math.min(1, v / 20));
-  return KIT.encher('mana', MANA_FLAMA, f, '#3d8fe0', { base: 206, topo: 12, fundo: '#141a26', contorno: '#bfe3ff', traco: 3 })
-    + `<path d="${MANA_MIOLO}" fill="#bfe9ff" opacity="${(0.15 + 0.6 * f).toFixed(2)}" pointer-events="none"/>`;
+  // (lote 239) a chama balança e o miolo pisca (o CSS das Cenas anima as classes mana-chama e mana-miolo)
+  return `<g class="mana-chama">` + KIT.encher('mana', MANA_FLAMA, f, '#3d8fe0', { base: 206, topo: 12, fundo: '#141a26', contorno: '#bfe3ff', traco: 3 })
+    + `<g class="mana-miolo" opacity="${(0.15 + 0.6 * f).toFixed(2)}"><path d="${MANA_MIOLO}" fill="#bfe9ff" pointer-events="none"/></g></g>`;
 }
 const BENCAO_SELENE = 'aq0onsk37x';                          // (do mundo antigo; nenhuma árvore liga mais nela)
 const POR_ID = {};

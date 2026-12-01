@@ -627,8 +627,14 @@ const Render = (() => {
           }
         } else {
           c.fillStyle = 'rgba(10,12,18,0.82)'; rr(c, x, y, w, bh, bh * 0.3); c.fill();
-          const f = clamp(b.v / b.m, 0, 1), fn = barNeg(b);
-          if (f > 0) { c.fillStyle = b.c; rr(c, x, y, w * f, bh, bh * 0.3); c.fill(); }
+          let f = clamp(b.v / b.m, 0, 1), cor = b.c;
+          const fn = barNeg(b), ideia = mode !== 'num' && ehVida(b);
+          // (lote 239) a vida de quem não se vê os números (o inimigo, para quem joga): só uma ideia, em 4 blocos —
+          // inteiro (verde), ferido (amarelo), muito ferido (laranja), quase morto (vermelho)
+          if (ideia) { const q = f > 0 ? Math.ceil(f * 4 - 1e-9) : 0; f = q / 4; cor = ['#e0695f', '#e0695f', '#e8913a', '#e6c34f', '#6fbf8f'][q]; }
+          if (f > 0) { c.fillStyle = cor; rr(c, x, y, w * f, bh, bh * 0.3); c.fill(); }
+          // os blocos: 10 na barra com números, 4 na que é só uma ideia
+          { const nb = ideia ? 4 : 10; if (w / nb >= 4 * px && bh >= 3 * px) { c.save(); rr(c, x, y, w, bh, bh * 0.3); c.clip(); c.fillStyle = 'rgba(8,10,16,0.75)'; for (let i = 1; i < nb; i++) c.fillRect(x + (w * i) / nb - 0.6 * px, y, 1.2 * px, bh); c.restore(); } }
           // Abaixo de zero: a parte negativa, riscada, cresce da esquerda (quanto do piso já foi gasto).
           if (fn > 0) {
             const wn = Math.max(bh * 0.7, w * fn), passo = Math.max(3 * px, bh * 0.62);
@@ -1008,12 +1014,14 @@ const Render = (() => {
       const k = seen.get(f.id) || 0;
       seen.set(f.id, k + 1);
       const age = clamp((now - f.t0) / 1500, 0, 1), [cx, cy, half] = tokC(t, sc);
-      const fs = clamp(sc.cell * 0.36, 16 * px, 28 * px);
+      // (lote 239) estilo arcade: o número nasce grande e encolhe (o "pop"), o golpe grande treme e sai maior
+      const pop = reduce.matches ? 1 : age < 0.12 ? 1.7 - (age / 0.12) * 0.7 : 1, treme = f.big && !reduce.matches && age < 0.3 ? Math.sin(now / 18) * 3 * px : 0;
+      const fs = clamp(sc.cell * 0.36, 16 * px, 28 * px) * (f.big ? 1.35 : 1) * pop;
       const y = cy - half * 0.15 - (reduce.matches ? 0 : age * sc.cell * 0.6) - k * fs * 1.05;
       ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
-      ctx.font = `700 ${fs}px ${FONT_UI}`;
-      ctx.lineWidth = fs * 0.24; ctx.strokeStyle = 'rgba(8,10,16,0.92)'; ctx.strokeText(f.text, cx, y);
-      ctx.fillStyle = f.c; ctx.fillText(f.text, cx, y);
+      ctx.font = `800 ${fs}px ${FONT_UI}`;
+      ctx.lineWidth = fs * 0.28; ctx.strokeStyle = 'rgba(8,10,16,0.95)'; ctx.strokeText(f.text, cx + treme, y);
+      ctx.fillStyle = f.c; ctx.fillText(f.text, cx + treme, y);
     }
     ctx.restore();
   }

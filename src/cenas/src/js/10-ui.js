@@ -7,7 +7,7 @@ const UI = (() => {
   const el = {
     top: $('#top'), banner: $('#banner'), rail: $('#rail'), opts: $('#opts'), hud: $('#hud'), hint: $('#hint'), hintBox: $('#hintBox'),
     status: $('#status'), side: $('#side'), layer: $('#layer'), toasts: $('#toasts'), stage: $('#stage'),
-    fileImg: $('#fileImg'), fileJson: $('#fileJson'), drop: $('#drop'), toastsTop: $('#toastsTop'), turnb: $('#turnb'), cine: $('#cine'), veil: $('#veilchip'), zonas: $('#zonas'), combos: $('#combos'),
+    fileImg: $('#fileImg'), fileJson: $('#fileJson'), drop: $('#drop'), toastsTop: $('#toastsTop'), turnb: $('#turnb'), fila: $('#fila'), cine: $('#cine'), veil: $('#veilchip'), zonas: $('#zonas'), combos: $('#combos'),
   };
   const secOpen = {};
   const barOpen = {};               // opções abertas de uma barra: "idDoToken:índice"
@@ -4040,6 +4040,26 @@ const UI = (() => {
     if (ended.length && el.zonas.hidden) somAviso('condicao');          // (lote 28: com aviso de zona junto, toca só o da zona)
     if (!voltou) depoisDaVez(antes, d);                   // (lote 22: os reforços da rodada, a tela das barrinhas; refazer a vez que já passou não repete)
   }
+  /* (lote 239) A fila de retratos, no alto da cena, enquanto os turnos correm: quem joga agora (maior, com "Vez") e os
+     próximos, na ordem, com a borda vermelha dos inimigos e a azul dos aliados; a rodada no começo. As linhas invisíveis
+     ficam só para o mestre. */
+  function filaArcade() {
+    const box = el.fila; if (!box) return;
+    const sc = Store.scene(), tn = sc && sc.turn;
+    if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
+    const lista = tn.list.filter(e => isGM() || !e.inv);
+    const i0 = Math.max(0, lista.findIndex(e => e.id === tn.cur)), ord = lista.slice(i0).concat(lista.slice(0, i0)).slice(0, 10);
+    const k = JSON.stringify([tn.cur, tn.round, ord.map(e => { const t = turnToks(e)[0]; return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e)]; })]);
+    if (box.__k === k) return;
+    box.__k = k;
+    box.replaceChildren(h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1), text: 'R' + (tn.round || 1) }), ...ord.map((e, i) => {
+      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e);
+      return h('span', { class: 'fila-p' + (i === 0 ? ' agora' : '') + (ini ? ' ini' : ' ali'), title: (i === 0 ? 'Vez de ' : '') + nome },
+        t ? tokenAvatar(t, i === 0 ? 44 : 32) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) }),
+        i === 0 ? h('small', { text: 'Vez' }) : null);
+    }));
+    box.hidden = false;
+  }
   function turnBanner() {
     const sc = Store.scene(), tn = sc.turn;
     const key = turnKeyOf(sc);
@@ -4374,7 +4394,7 @@ const UI = (() => {
     pruneSel();
     try { if (Vision.isDirty()) Vision.update(sc, App.viewer); }   // a faixa do jogador depende do que ele enxerga
     catch (err) { /* a visão fica pendente; quem avisa do problema é o desenho do mapa */ }
-    renderTop(); renderBanner(); renderRail(); renderOpts(); renderSide(); renderHud(); renderVeil(); turnBanner(); status();
+    renderTop(); renderBanner(); renderRail(); renderOpts(); renderSide(); renderHud(); renderVeil(); turnBanner(); filaArcade(); status();
     if (typeof PainelBarras !== 'undefined') PainelBarras.render();      // (lote 44) o painel de barras, no canto
     if (typeof Mestre !== 'undefined') Mestre.vigiar();                   // (lote 47) o som de um momento, em todos os aparelhos
     if (modalEl && modalLive) { if (digitandoNaJanela()) janelaAdiada = true; else modalLive(); }      // (lote 24: digitando, espera)

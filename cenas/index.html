@@ -696,6 +696,23 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 }
 .opts:not([hidden]) ~ .turnb { top: 60px; }
 .turnb-t { white-space: nowrap; }
+/* (lote 239) a fila de retratos dos turnos, no alto à esquerda da cena */
+.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 5px 8px; max-width: calc(100% - 24px); overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); pointer-events: none; }
+.opts:not([hidden]) ~ .fila { top: 60px; }
+.fila-r { font: 800 12px var(--ui, sans-serif); color: var(--lamp); padding: 0 4px 0 0; border-right: 1px solid var(--line); margin-right: 2px; }
+.fila-p { position: relative; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; opacity: .82; transition: transform .25s; }
+.fila-p.ini { border-color: #e0695f; }
+.fila-p.agora { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--lamp), 0 0 12px color-mix(in srgb, var(--lamp) 60%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
+.fila-p small { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); background: var(--lamp); color: #1d1503; font: 800 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; }
+.fila-v { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--fg-2); font: 700 12px var(--ui, sans-serif); }
+@keyframes filaVez { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 20px color-mix(in srgb, var(--lamp) 85%, transparent); } }
+/* (lote 239) a Mana tremeluz: a chama balança e o miolo pisca */
+.mana-chama { transform-box: view-box; transform-origin: 110px 206px; animation: manaTreme 2.2s ease-in-out infinite; }
+.mana-miolo { transform-box: view-box; transform-origin: 110px 190px; animation: manaMiolo .9s ease-in-out infinite alternate; }
+@keyframes manaTreme { 0%, 100% { transform: skewX(0deg) scaleY(1); } 25% { transform: skewX(-2.2deg) scaleY(1.025); } 50% { transform: skewX(1.2deg) scaleY(.985); } 75% { transform: skewX(2deg) scaleY(1.02); } }
+@keyframes manaMiolo { from { transform: scale(.92, .96); opacity: .75; } to { transform: scale(1.06, 1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora { animation: none !important; } }
 .turnb-c { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; color: var(--fg-2); font-size: 12.5px; white-space: nowrap; }
 .turnb-x { width: 24px; height: 24px; }
 /* (lote 7) A faixa de cinema: a vez de quem joga, no meio da cena, por uns dois segundos — para o mestre e para o
@@ -1550,9 +1567,9 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=24"></script>
+<script src="../tc/barras-painel.js?v=25"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
-<script src="../tc/habilidades.js?v=5"></script>
+<script src="../tc/habilidades.js?v=6"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -1567,6 +1584,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
       <canvas id="cv" aria-label="Mapa da cena"></canvas>
       <div class="opts" id="opts" hidden></div>
       <div class="turnb" id="turnb" role="status" hidden></div>
+      <div class="fila" id="fila" aria-label="Ordem dos turnos" hidden></div>
       <div class="cine" id="cine" aria-live="polite" hidden></div>
       <div class="dock">
         <div class="zonas" id="combos" role="status" hidden></div>
@@ -11947,9 +11965,12 @@ function tokensIn(path, sc) {
 
 // Número de dano ou cura que sobe do token quando uma barra muda: o nome da barra e o quanto, com sinal
 // ("Vida −8", "Fé +2"). Vale para qualquer caminho que mexa numa barra, porque nasce da própria alteração.
-function floatDelta(t, delta, tag, color) {
-  if (!delta) return;
-  App.floats.push({ id: t.id, text: (tag ? tag + ' ' : '') + (delta > 0 ? '+' : '−') + fmt(Math.abs(delta)), c: color || (delta > 0 ? '#86e8ad' : '#ff8f80'), t0: performance.now() });
+// (lote 239) a Vida (a barra que o golpe e a cura mexem): o nome diz
+const ehVida = b => !!b && /^(hp|vida|pv)\b/i.test(String(b.n || '').trim());
+function floatDelta(t, delta, tag, color, soSinal) {
+  if (!delta && !soSinal) return;
+  const big = !soSinal && t && t.bars && t.bars.some(b => ehVida(b) && b.m > 0 && Math.abs(delta) >= b.m * 0.25);   // o golpe grande: maior e com tremida
+  App.floats.push({ id: t.id, text: soSinal ? tag : (tag ? tag + ' ' : '') + (delta > 0 ? '+' : '−') + fmt(Math.abs(delta)), c: color || (delta > 0 ? '#86e8ad' : '#ff8f80'), t0: performance.now(), big, neg: soSinal ? tag === '−' : delta < 0 });
   if (App.floats.length > 30) App.floats.shift();
   Render.request();
 }
@@ -19020,8 +19041,14 @@ const Render = (() => {
           }
         } else {
           c.fillStyle = 'rgba(10,12,18,0.82)'; rr(c, x, y, w, bh, bh * 0.3); c.fill();
-          const f = clamp(b.v / b.m, 0, 1), fn = barNeg(b);
-          if (f > 0) { c.fillStyle = b.c; rr(c, x, y, w * f, bh, bh * 0.3); c.fill(); }
+          let f = clamp(b.v / b.m, 0, 1), cor = b.c;
+          const fn = barNeg(b), ideia = mode !== 'num' && ehVida(b);
+          // (lote 239) a vida de quem não se vê os números (o inimigo, para quem joga): só uma ideia, em 4 blocos —
+          // inteiro (verde), ferido (amarelo), muito ferido (laranja), quase morto (vermelho)
+          if (ideia) { const q = f > 0 ? Math.ceil(f * 4 - 1e-9) : 0; f = q / 4; cor = ['#e0695f', '#e0695f', '#e8913a', '#e6c34f', '#6fbf8f'][q]; }
+          if (f > 0) { c.fillStyle = cor; rr(c, x, y, w * f, bh, bh * 0.3); c.fill(); }
+          // os blocos: 10 na barra com números, 4 na que é só uma ideia
+          { const nb = ideia ? 4 : 10; if (w / nb >= 4 * px && bh >= 3 * px) { c.save(); rr(c, x, y, w, bh, bh * 0.3); c.clip(); c.fillStyle = 'rgba(8,10,16,0.75)'; for (let i = 1; i < nb; i++) c.fillRect(x + (w * i) / nb - 0.6 * px, y, 1.2 * px, bh); c.restore(); } }
           // Abaixo de zero: a parte negativa, riscada, cresce da esquerda (quanto do piso já foi gasto).
           if (fn > 0) {
             const wn = Math.max(bh * 0.7, w * fn), passo = Math.max(3 * px, bh * 0.62);
@@ -19401,12 +19428,14 @@ const Render = (() => {
       const k = seen.get(f.id) || 0;
       seen.set(f.id, k + 1);
       const age = clamp((now - f.t0) / 1500, 0, 1), [cx, cy, half] = tokC(t, sc);
-      const fs = clamp(sc.cell * 0.36, 16 * px, 28 * px);
+      // (lote 239) estilo arcade: o número nasce grande e encolhe (o "pop"), o golpe grande treme e sai maior
+      const pop = reduce.matches ? 1 : age < 0.12 ? 1.7 - (age / 0.12) * 0.7 : 1, treme = f.big && !reduce.matches && age < 0.3 ? Math.sin(now / 18) * 3 * px : 0;
+      const fs = clamp(sc.cell * 0.36, 16 * px, 28 * px) * (f.big ? 1.35 : 1) * pop;
       const y = cy - half * 0.15 - (reduce.matches ? 0 : age * sc.cell * 0.6) - k * fs * 1.05;
       ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
-      ctx.font = `700 ${fs}px ${FONT_UI}`;
-      ctx.lineWidth = fs * 0.24; ctx.strokeStyle = 'rgba(8,10,16,0.92)'; ctx.strokeText(f.text, cx, y);
-      ctx.fillStyle = f.c; ctx.fillText(f.text, cx, y);
+      ctx.font = `800 ${fs}px ${FONT_UI}`;
+      ctx.lineWidth = fs * 0.28; ctx.strokeStyle = 'rgba(8,10,16,0.95)'; ctx.strokeText(f.text, cx + treme, y);
+      ctx.fillStyle = f.c; ctx.fillText(f.text, cx + treme, y);
     }
     ctx.restore();
   }
@@ -21420,7 +21449,7 @@ const UI = (() => {
   const el = {
     top: $('#top'), banner: $('#banner'), rail: $('#rail'), opts: $('#opts'), hud: $('#hud'), hint: $('#hint'), hintBox: $('#hintBox'),
     status: $('#status'), side: $('#side'), layer: $('#layer'), toasts: $('#toasts'), stage: $('#stage'),
-    fileImg: $('#fileImg'), fileJson: $('#fileJson'), drop: $('#drop'), toastsTop: $('#toastsTop'), turnb: $('#turnb'), cine: $('#cine'), veil: $('#veilchip'), zonas: $('#zonas'), combos: $('#combos'),
+    fileImg: $('#fileImg'), fileJson: $('#fileJson'), drop: $('#drop'), toastsTop: $('#toastsTop'), turnb: $('#turnb'), fila: $('#fila'), cine: $('#cine'), veil: $('#veilchip'), zonas: $('#zonas'), combos: $('#combos'),
   };
   const secOpen = {};
   const barOpen = {};               // opções abertas de uma barra: "idDoToken:índice"
@@ -25453,6 +25482,26 @@ const UI = (() => {
     if (ended.length && el.zonas.hidden) somAviso('condicao');          // (lote 28: com aviso de zona junto, toca só o da zona)
     if (!voltou) depoisDaVez(antes, d);                   // (lote 22: os reforços da rodada, a tela das barrinhas; refazer a vez que já passou não repete)
   }
+  /* (lote 239) A fila de retratos, no alto da cena, enquanto os turnos correm: quem joga agora (maior, com "Vez") e os
+     próximos, na ordem, com a borda vermelha dos inimigos e a azul dos aliados; a rodada no começo. As linhas invisíveis
+     ficam só para o mestre. */
+  function filaArcade() {
+    const box = el.fila; if (!box) return;
+    const sc = Store.scene(), tn = sc && sc.turn;
+    if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
+    const lista = tn.list.filter(e => isGM() || !e.inv);
+    const i0 = Math.max(0, lista.findIndex(e => e.id === tn.cur)), ord = lista.slice(i0).concat(lista.slice(0, i0)).slice(0, 10);
+    const k = JSON.stringify([tn.cur, tn.round, ord.map(e => { const t = turnToks(e)[0]; return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e)]; })]);
+    if (box.__k === k) return;
+    box.__k = k;
+    box.replaceChildren(h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1), text: 'R' + (tn.round || 1) }), ...ord.map((e, i) => {
+      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e);
+      return h('span', { class: 'fila-p' + (i === 0 ? ' agora' : '') + (ini ? ' ini' : ' ali'), title: (i === 0 ? 'Vez de ' : '') + nome },
+        t ? tokenAvatar(t, i === 0 ? 44 : 32) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) }),
+        i === 0 ? h('small', { text: 'Vez' }) : null);
+    }));
+    box.hidden = false;
+  }
   function turnBanner() {
     const sc = Store.scene(), tn = sc.turn;
     const key = turnKeyOf(sc);
@@ -25787,7 +25836,7 @@ const UI = (() => {
     pruneSel();
     try { if (Vision.isDirty()) Vision.update(sc, App.viewer); }   // a faixa do jogador depende do que ele enxerga
     catch (err) { /* a visão fica pendente; quem avisa do problema é o desenho do mapa */ }
-    renderTop(); renderBanner(); renderRail(); renderOpts(); renderSide(); renderHud(); renderVeil(); turnBanner(); status();
+    renderTop(); renderBanner(); renderRail(); renderOpts(); renderSide(); renderHud(); renderVeil(); turnBanner(); filaArcade(); status();
     if (typeof PainelBarras !== 'undefined') PainelBarras.render();      // (lote 44) o painel de barras, no canto
     if (typeof Mestre !== 'undefined') Mestre.vigiar();                   // (lote 47) o som de um momento, em todos os aparelhos
     if (modalEl && modalLive) { if (digitandoNaJanela()) janelaAdiada = true; else modalLive(); }      // (lote 24: digitando, espera)
@@ -57297,13 +57346,17 @@ function barFloats(op, inv) {
   if (!inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars) return;
   const t = Store.get('tokens', op.id), was = inv.p.bars, now = op.p.bars;
   if (!t || was.length !== now.length) return;
+  let som = '';
   now.forEach((b, i) => {
     const a = was[i];
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
-    if (barMode(t, b) !== 'num') return;                                         // quem não vê os números não vê o quanto mudou
+    if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
+    // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
+    if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && barMode(t, b) === 'bar') floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
     if (barX(a) !== barX(b)) floatDelta(t, Math.round((barX(b) - barX(a)) * 10) / 10, 'Sobrevida', SOBRE_COR);
     if (a.v !== b.v) floatDelta(t, Math.round((b.v - a.v) * 10) / 10, b.n);
   });
+  if (som) { try { const S = window.TinySom || (window.top && window.top.TinySom); if (S) S.tocar(som); } catch (e) { /* outra origem: sem som */ } }
 }
 
 /* A casca do site abre as Cenas do mestre também em segundo plano (ele está em outra aba): a página roda, mas não

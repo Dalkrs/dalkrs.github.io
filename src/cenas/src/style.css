@@ -651,6 +651,23 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 }
 .opts:not([hidden]) ~ .turnb { top: 60px; }
 .turnb-t { white-space: nowrap; }
+/* (lote 239) a fila de retratos dos turnos, no alto à esquerda da cena */
+.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 5px 8px; max-width: calc(100% - 24px); overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); pointer-events: none; }
+.opts:not([hidden]) ~ .fila { top: 60px; }
+.fila-r { font: 800 12px var(--ui, sans-serif); color: var(--lamp); padding: 0 4px 0 0; border-right: 1px solid var(--line); margin-right: 2px; }
+.fila-p { position: relative; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; opacity: .82; transition: transform .25s; }
+.fila-p.ini { border-color: #e0695f; }
+.fila-p.agora { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--lamp), 0 0 12px color-mix(in srgb, var(--lamp) 60%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
+.fila-p small { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); background: var(--lamp); color: #1d1503; font: 800 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; }
+.fila-v { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--fg-2); font: 700 12px var(--ui, sans-serif); }
+@keyframes filaVez { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 20px color-mix(in srgb, var(--lamp) 85%, transparent); } }
+/* (lote 239) a Mana tremeluz: a chama balança e o miolo pisca */
+.mana-chama { transform-box: view-box; transform-origin: 110px 206px; animation: manaTreme 2.2s ease-in-out infinite; }
+.mana-miolo { transform-box: view-box; transform-origin: 110px 190px; animation: manaMiolo .9s ease-in-out infinite alternate; }
+@keyframes manaTreme { 0%, 100% { transform: skewX(0deg) scaleY(1); } 25% { transform: skewX(-2.2deg) scaleY(1.025); } 50% { transform: skewX(1.2deg) scaleY(.985); } 75% { transform: skewX(2deg) scaleY(1.02); } }
+@keyframes manaMiolo { from { transform: scale(.92, .96); opacity: .75; } to { transform: scale(1.06, 1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora { animation: none !important; } }
 .turnb-c { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; color: var(--fg-2); font-size: 12.5px; white-space: nowrap; }
 .turnb-x { width: 24px; height: 24px; }
 /* (lote 7) A faixa de cinema: a vez de quem joga, no meio da cena, por uns dois segundos — para o mestre e para o

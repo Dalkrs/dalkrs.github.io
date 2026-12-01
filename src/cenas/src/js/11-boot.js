@@ -130,13 +130,17 @@ function barFloats(op, inv) {
   if (!inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars) return;
   const t = Store.get('tokens', op.id), was = inv.p.bars, now = op.p.bars;
   if (!t || was.length !== now.length) return;
+  let som = '';
   now.forEach((b, i) => {
     const a = was[i];
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
-    if (barMode(t, b) !== 'num') return;                                         // quem não vê os números não vê o quanto mudou
+    if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
+    // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
+    if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && barMode(t, b) === 'bar') floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
     if (barX(a) !== barX(b)) floatDelta(t, Math.round((barX(b) - barX(a)) * 10) / 10, 'Sobrevida', SOBRE_COR);
     if (a.v !== b.v) floatDelta(t, Math.round((b.v - a.v) * 10) / 10, b.n);
   });
+  if (som) { try { const S = window.TinySom || (window.top && window.top.TinySom); if (S) S.tocar(som); } catch (e) { /* outra origem: sem som */ } }
 }
 
 /* A casca do site abre as Cenas do mestre também em segundo plano (ele está em outra aba): a página roda, mas não
