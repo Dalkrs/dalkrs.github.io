@@ -281,7 +281,7 @@
   let mascara, mascBase, mascOps, nevRect;
   const GRADE = 'mundoGradeHex';
   let gradePat = null, gradePath = null, gradeRect = null, hexTer = null, hexChave = null;
-  let M = null, indice = new Map(), ctxAtual = null;   // o mapa desenhado no último quadro (App.vista())
+  let M = null, indice = new Map(), ctxAtual = null, ultFundo = null;   // (lote 236: ultFundo, o último clique no fundo, para o duplo)   // o mapa desenhado no último quadro (App.vista())
   let mapaId = null, L = 0, A = 0, zAplicado = 0;
   const recs = new Map();                        // id → { el, chave }: só reconstrói o objeto que mudou
   let nevRef = null;
@@ -3859,6 +3859,11 @@
         + (tq ? '' : ' Esc volta para Selecionar.');
     }
     if (App.papel === 'mestre' && App.comoJogador) return 'Vendo como jogador: assim os jogadores veem o mapa. Nada aqui muda o mapa.';
+    // (lote 236) quem joga, com o veículo dele escolhido
+    if (!podeEditar() && App.papel !== 'mestre' && App.aBordo) {
+      const s1 = App.sel || [], gv = s1.length === 1 ? M.objs.find(o => o.id === s1[0] && o.k === 'g') : null;
+      if (gv && App.aBordo(gv, App.eu)) return (tq ? 'Toque duas vezes' : 'Clique duas vezes') + ' num lugar para levar "' + (gv.nome || 'o grupo') + '" até lá (o caminho mais rápido).';
+    }
     if (!podeEditar()) return tq ? 'Toque num lugar para ler sobre ele. Arraste para andar; pince para aproximar.' : 'Clique num lugar para ler sobre ele. Arraste para andar pelo mapa; a roda do mouse aproxima.';
     // (lote 7, parte 5b) um clique pedido pelo painel (a parada na rota)
     if (pegando) return pegando.dica + (tq ? '' : ' Esc cancela.');
@@ -4369,6 +4374,23 @@
     if (pegando && (gg.tipo === 'fundo' || gg.tipo === 'objeto')) { const pg = pegando; pegando = null; palco.classList.remove('pegando'); atualizarDica(); pg.ok(p); return; }
     switch (gg.tipo) {
       case 'fundo': {
+        // (lote 236) quem joga, com o veículo dele escolhido: dois cliques num lugar pedem a rota até lá
+        if (!editar && !gg.shift && M && App.aBordo && App.pedirRota && !(App.papel === 'mestre')) {
+          const s1 = App.sel || [], gv = s1.length === 1 ? M.objs.find(o => o.id === s1[0] && o.k === 'g') : null;
+          if (gv && App.aBordo(gv, App.eu)) {
+            const agora = Date.now(), ant = ultFundo;
+            ultFundo = { t: agora, x: p.x, y: p.y };
+            if (ant && agora - ant.t < 500 && Math.hypot(p.x - ant.x, p.y - ant.y) < 24 / (V.z || 1)) {
+              ultFundo = null;
+              if (App.pedirRota('ir', gv.id, p)) {
+                C.tra.append(s('circle', { class: 'pedido-rota', cx: um(p.x), cy: um(p.y), r: 10 / (V.z || 1) }));
+                setTimeout(() => { const c = C.tra.querySelector('.pedido-rota'); if (c) c.remove(); }, 2500);
+                App.toast('Rota pedida: ela aparece no mapa em instantes.');
+              }
+            }
+            break;
+          }
+        }
         // (lote 235) um grupo escolhido e um clique no mapa: a rota mais rápida até lá
         const s0 = App.sel || [], g1 = s0.length === 1 && editar && ferramenta() === 'sel' && !gg.shift && M ? M.objs.find(o => o.id === s0[0] && o.k === 'g') : null;
         if (g1 && App.rotaRapida && App.rotaRapida(g1.id, p)) break;
@@ -4818,6 +4840,7 @@
   }
 
   window.MundoTela = {
+    dica: () => atualizarDica(),   // (lote 236) o painel pede quando os personagens chegam
     iniciar,
     redesenhar,
     centrar,

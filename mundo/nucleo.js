@@ -2466,6 +2466,7 @@
         { const sp = pontos(o.sp, 2); if (sp) g.sp = sp; }
         // (lote 29) os personagens (as fichas dos jogadores) que andam com este grupo: as lojas do lugar onde ele está
         // aparecem para eles (o banco confere o hexágono)
+        if (Number.isFinite(Number(o.rq)) && Number(o.rq) > 0) g.rq = Math.round(Number(o.rq));   // (lote 236) o último pedido de jogador já feito
         if (!g.tipo && Array.isArray(o.pcs)) { const pcs = [...new Set(o.pcs.filter(x => typeof x === 'string' && /^[^\s:@]{1,64}$/.test(x)))].slice(0, 12); if (pcs.length) g.pcs = pcs; }
         return normAndar(o, g, true);
       case 'r': {
@@ -2515,6 +2516,7 @@
         const t = Object.assign(b, { pts, via: escolha(VIAS, o.via, 'trilha') });
         if (sim(o.esc)) t.esc = true;           // (lote 7, parte 5b) escondida no mapa: só aparece, fina, ao selecionar
         if (sim(o.auto)) t.auto = true;         // (lote 235) a rota que nasceu do clique (grupo → hexágono): na chegada, o mestre escolhe apagar
+        if (t.auto && typeof o.por === 'string' && /^[\w-]{1,64}$/.test(o.por)) t.por = o.por;   // (lote 236) o jogador que pediu a rota
         return t;
       }
       case 'f': {

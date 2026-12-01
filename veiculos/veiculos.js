@@ -75,7 +75,7 @@
     // quem joga: no documento dele
     const l = D.pegar(PRE_POS + eu), pos = Object.assign({}, (l && l.dados && l.dados.pos) || {});
     pos[v.id] = Object.assign({}, pos[v.id] || {}, { [id]: [x, y, agora, an.id] });
-    D.gravar(PRE_POS + eu, { dados: { pos }, vis: 'mesa', dono_id: eu });
+    D.gravar(PRE_POS + eu, { dados: Object.assign({}, (l && l.dados) || {}, { pos }), vis: 'mesa', dono_id: eu });   // (lote 236: o pedido de rota do Mapa-múndi fica)
     pintar(); return true;
   }
   // (lote 234) a Vida de um personagem (como no Acampamento): { atual, max } ou null

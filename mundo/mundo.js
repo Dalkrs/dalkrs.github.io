@@ -1773,6 +1773,28 @@
      suprimentos) o que o veículo diz, se o Bruno ligou o gasto. */
   const PRE_VEIC = 'mundo:veic:', PRE_VEICPOS = 'mundo:veicpos:';
   let veicAdiado = 0;
+  /* (lote 236) Quem joga pede a rota do veículo dele (e descansar, seguir viagem, apagar a rota dele) no documento dos
+     bonecos (mundo:veicpos:<conta>, campo rota); o mapa do mestre lê e faz (App.pedidoDeRota, no painel). */
+  let pedAdiado = 0;
+  function pedidosDepois(ms = 300) { clearTimeout(pedAdiado); pedAdiado = setTimeout(lerPedidos, ms); }
+  function lerPedidos() {
+    pedAdiado = 0;
+    if (App.papel !== 'mestre' || modo !== 'mesa' || !D || !App.mapa || !App.pedidoDeRota) return;
+    if (ocupado()) { pedidosDepois(ESPERA.fora); return; }
+    for (const l of D.todas()) {
+      const d = dadosDoc(l);
+      if (d && d.rota && l.id.startsWith(PRE_VEICPOS)) { try { App.pedidoDeRota(d.rota, l.id.slice(PRE_VEICPOS.length)); } catch (e) { console.warn('pedido de rota', e); } }
+    }
+  }
+  App.pedidosDepois = pedidosDepois;   // (o painel chama quando os personagens chegam: dá para conferir quem está a bordo)
+  App.pedirRota = (acao, gid, p) => {
+    if (modo !== 'mesa' || !D || !App.eu || !App.mapa) return false;
+    const l = D.pegar(PRE_VEICPOS + App.eu), velho = dadosDoc(l) || {};
+    const rota = { acao, mapa: App.mapa.id, g: gid, n: Date.now() };
+    if (p) { rota.x = Math.round(p.x * 10) / 10; rota.y = Math.round(p.y * 10) / 10; }
+    D.gravar(PRE_VEICPOS + App.eu, { dados: Object.assign({}, velho, { rota }), vis: 'mesa', dono_id: App.eu });
+    return true;
+  };
   function veiculosDepois(ms = 300) { clearTimeout(veicAdiado); veicAdiado = setTimeout(veiculosParaGrupos, ms); }
   function veiculosDaMesa() {
     const out = [];
@@ -1925,6 +1947,7 @@
       lerVeterania();                                                    // (lote 41) o bônus da veterania das Fichas
       revelarDepois(900);                                                // (lote 231) os lugares que os livros revelaram
       veiculosDepois(1000);                                              // (lote 233) os grupos a bordo dos veículos
+      pedidosDepois(1400);                                               // (lote 236) as rotas que os jogadores pediram
       fichasParaTropasDepois(600);                                       // (lote 41) os exércitos ligados acompanham as fichas                         // (a mesa não tem mapa nenhum, em campanha nenhuma)
     } else {
       const idx = lerIndice();
@@ -1962,7 +1985,7 @@
         return;
       }
       if (l && l.id === DOC_REVELAR) { if (App.papel === 'mestre') revelarDepois(); return; }      // (lote 231)
-      if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEICPOS)) return;                  // (lote 233) os bonecos: nada no mapa
+      if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEICPOS)) { if (App.papel === 'mestre') pedidosDepois(); return; }   // (lote 233) os bonecos; (lote 236) e os pedidos de rota
       if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEIC)) { if (App.papel === 'mestre') veiculosDepois(); return; }
       if (!l || typeof l.id !== 'string' || !l.id.startsWith('mundo:')) return;
       if (l.id === 'mundo:modelos') { App.emit('modelos'); App.emit('muda', { origem: 'fora' }); return; }      // (lote 63)

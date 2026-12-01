@@ -1521,6 +1521,14 @@
       if (p) out.push(nota('Viagem: ' + p));
       const b = Array.isArray(o.bol) ? { feitas: o.bol[0], total: o.bol[1], terreno: '' } : null;
       if (b) out.push(fileiraDeBolinhas(o, b, false));
+      // (lote 236) quem joga, a bordo do veículo deste grupo: a rota com dois cliques, descansar e apagar a rota dele
+      if (App.papel !== 'mestre' && App.aBordo && App.pedirRota && App.aBordo(o, App.eu)) {
+        const r = o.rota ? achar(v, o.rota) : null, minha = !!(r && r.auto && r.por === App.eu);
+        out.push(h('div', { class: 'sec', 'data-k': 'ler:veic' }, h('b', { text: 'Você está a bordo' + (o.veic.nome ? ' de ' + o.veic.nome : '') }),
+          nota(o.veic.vazio ? 'Sem ' + o.veic.vazio.toLowerCase() + ': o veículo não anda.' : 'Clique duas vezes num lugar do mapa para criar a rota até lá. O grupo anda quando o tempo passar.'),
+          linha(o.rota ? botao(o.acampado ? 'Seguir viagem' : 'Descansar aqui', () => { App.pedirRota(o.acampado ? 'seguir' : 'acampar', o.id); App.toast('Pedido enviado.'); }, { c: 'sm' + (o.acampado ? ' pri' : ''), k: 'ler:acampa' }) : null,
+            minha ? botao('Apagar minha rota', () => { App.pedirRota('apagar', o.id); App.toast('Pedido enviado.'); }, { c: 'sm', k: 'ler:apagar-rota' }) : null)));
+      }
       // (lote 8, parte 6) o exército: os nomes (o comandante, as unidades e o tipo), sem os números
       if (o.tipo === 'exercito' && GP()) { const ex = GP().leituraExercito(o, v); if (ex) out.push(ex); }
       // (lote 6) a honra, com o histórico (todos veem)
@@ -2288,7 +2296,7 @@
     ouvePcs = true;
     const sig = () => P.todas().map(l => l ? [l.id, l.nome, l.dono_id, l.campanha, !!l.apagado, !!(l.ficha && l.ficha.petDe)].join('|') : '').join(';');
     let t = 0;
-    const depois = () => { clearTimeout(t); t = setTimeout(() => { const s0 = sig(); if (s0 !== assinaturaPcs) { assinaturaPcs = s0; agendar(); } }, 150); };
+    const depois = () => { clearTimeout(t); t = setTimeout(() => { const s0 = sig(); if (s0 !== assinaturaPcs) { assinaturaPcs = s0; agendar(); if (window.MundoTela && MundoTela.dica) MundoTela.dica(); if (App.papel === 'mestre' && App.pedidosDepois) App.pedidosDepois(); } }, 150); };
     assinaturaPcs = sig();
     if (P.pronta && typeof P.pronta.then === 'function') P.pronta.then(depois, () => {});
     if (typeof P.aoMudar === 'function') P.aoMudar(depois);
@@ -2584,7 +2592,7 @@
   /* (lote 235) A rota rápida: o mestre escolhe o grupo e clica num hexágono; o site procura o caminho mais rápido (o
      terreno, as pontes, o veículo a bordo) e cria a rota, só de ida, do lugar do grupo até lá. A rota de clique que o
      grupo seguia antes sai (a desenhada à mão fica no mapa). */
-  function rotaRapida(id, p) {
+  function rotaRapida(id, p, quem) {
     if (!App.podeEditar()) return false;
     const m = App.mapa, g = achar(m, id), N_ = N();
     if (!g || g.k !== 'g' || !N_.temGrade(m)) return false;
@@ -2601,6 +2609,7 @@
       if (velha && velha.auto && !d.objs.some(o => o !== gg && o.rota === velha.id)) d.objs = d.objs.filter(o => o !== velha);
       const t = N_.objNovo('t', { pts, via: 'trilha' });
       t.nome = 'Rota de ' + (gg.nome || 'grupo'); t.auto = true; novaId = t.id;
+      if (quem) { t.por = quem.conta; gg.rq = quem.n; }
       d.objs.push(t);
       gg.x = pts[0][0]; gg.y = pts[0][1]; gg.rota = t.id; gg.prog = 0; gg.modo = 'ida';
       delete gg.sentido; delete gg.espera; delete gg.pausado; delete gg.acampado;
@@ -2608,8 +2617,57 @@
     const v = novaId ? N_.viagem(App.mapa, achar(App.mapa, id)) : null, tpd = (App.mapa.cal && App.mapa.cal.tpd) || 10;
     const tempos = v && v.total ? Math.ceil(v.total / N_.passoDe(achar(App.mapa, id), tpd)) : 0;
     const quanto = tempos ? (tempos >= tpd ? '~' + (Math.round(tempos / tpd * 10) / 10).toString().replace('.', ',') + ' dias' : tempos + ' tempos') : '';
-    App.toast('Rota criada: ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto + ' de viagem' : '') + '. Passe o tempo para viajar.', 'Desfazer', () => App.desfazer());
+    if (quem) App.toast((quem.nome || 'Um jogador') + ' criou a rota de ' + nomeDe(achar(App.mapa, id), App.mapa) + ': ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto : '') + '.', 'Desfazer', () => App.desfazer());
+    else App.toast('Rota criada: ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto + ' de viagem' : '') + '. Passe o tempo para viajar.', 'Desfazer', () => App.desfazer());
     return true;
+  }
+  /* (lote 236) Os pedidos de quem joga, no aparelho do mestre: o jogador com personagem a bordo de um veículo (o grupo
+     marcado com ele, ou qualquer jogador quando o grupo não tem personagens marcados) cria a rota até um lugar (pode ser
+     na névoa), descansa, segue viagem ou apaga a rota que ele mesmo criou. Cada pedido tem um número (n): o grupo guarda
+     o último feito (rq), e um pedido velho (mais de 15 minutos) não vale. */
+  function personagensDe(conta) {
+    const T = window.TC;
+    if (!T || !T.dados || !T.dados.disponivel()) return null;
+    try { const P = T.dados.col('personagens'); ouvirPersonagens(P); return P.todas().filter(l => l && !l.apagado && l.dono_id === conta).map(l => l.id); } catch (e) { return null; }
+  }
+  function aBordo(g, conta) {
+    if (!g || g.k !== 'g' || g.tipo || !g.veic || !conta) return false;
+    const st = (window.TC && TC.ponte && TC.ponte.estado) || {}, mb = (st.membros || []).find(x => x && x.id === conta);
+    if (!mb || (mb.cargo ? mb.cargo === 'mestre' : mb.papel !== 'jogador')) return false;
+    if (!Array.isArray(g.pcs) || !g.pcs.length) return true;
+    const meus = personagensDe(conta);
+    return !!meus && meus.some(id => g.pcs.includes(id));
+  }
+  function pedidoDeRota(ped, conta) {
+    const m = App.mapa;
+    if (!m || !ped || typeof ped !== 'object' || ped.mapa !== m.id || !App.podeEditar()) return;
+    const n = Math.round(Number(ped.n)) || 0, g = achar(m, ped.g);
+    if (!g || !(n > (g.rq || 0)) || Date.now() - n > 15 * 60 * 1000 || n > Date.now() + 60000) return;
+    if (!aBordo(g, conta)) return;
+    const st = (window.TC && TC.ponte && TC.ponte.estado) || {}, mb = (st.membros || []).find(x => x && x.id === conta) || {};
+    const nome = mb.nome || mb.apelido || 'Um jogador', marca = d => { const x = achar(d, g.id); if (x) x.rq = n; return x; };
+    if (ped.acao === 'ir') {
+      const x = Number(ped.x), y = Number(ped.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > (m.larg || 2000) || y > (m.alt || 1400)) { App.mudar('pedido', d => { marca(d); }); return; }
+      if (!rotaRapida(g.id, { x, y }, { conta, nome, n })) App.mudar('pedido', d => { marca(d); });
+      return;
+    }
+    if (ped.acao === 'acampar' || ped.acao === 'seguir') {
+      const sim = ped.acao === 'acampar';
+      App.mudar(sim ? 'descansar' : 'seguir viagem', d => { const x = marca(d); if (!x) return false; if (sim) { x.pausado = true; x.acampado = true; } else { delete x.pausado; delete x.acampado; } });
+      App.toast(nome + (sim ? ' fez ' + nomeDe(g, m) + ' acampar.' : ' fez ' + nomeDe(g, m) + ' seguir viagem.'));
+      return;
+    }
+    if (ped.acao === 'apagar') {
+      App.mudar('apagar a rota', d => {
+        const x = marca(d); if (!x) return false;
+        const r = x.rota ? achar(d, x.rota) : null;
+        if (!r || !r.auto || r.por !== conta) return;
+        if (!d.objs.some(o => o !== x && o.rota === r.id)) d.objs = d.objs.filter(o => o !== r);
+        x.rota = null; x.prog = 0; delete x.sentido; delete x.espera;
+      });
+      App.toast(nome + ' apagou a rota de ' + nomeDe(g, m) + '.');
+    }
   }
   function apagarRotaAuto(id) {
     App.mudar('apagar a rota', d => {
@@ -4097,6 +4155,7 @@
     App.toast = toast;
     App.confirmar = confirmar;
     App.rotaRapida = rotaRapida;   // (lote 235) o clique no mapa com o grupo escolhido
+    App.pedidoDeRota = pedidoDeRota; App.aBordo = aBordo;   // (lote 236) os pedidos de quem joga
     App.abaAberta = () => aba;
     // (lote 63) o modo de trabalho e os modelos de unidade
     App.on('modo', () => pintar());
