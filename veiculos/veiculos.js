@@ -15,6 +15,9 @@
   const TERRENOS = [['pl', 'Planície', 5], ['fl', 'Floresta', 10], ['co', 'Colina', 8], ['mo', 'Montanha', 15], ['pa', 'Pântano', 15], ['de', 'Deserto', 10], ['ne', 'Neve', 15]];
   let st = null, naMesa = false, mestre = true, eu = null, D = null, P = null;
   let sel = null, ferr = 'mover', bonecoSel = null, pintando = false, aba = 'planta';
+  // (lote 234) a planta: o andar à vista, o quadradinho, o objeto e o cômodo escolhidos, o zoom e o desfazer
+  let andarSel = null, tile = 'piso', objSel = 'cama', comodoSel = null, zoom = 1, arrasto = null;
+  const hist = new Map();             // id do veículo → { antes: [fotos], depois: [fotos] }
   const sujos = new Map();            // id → veículo por gravar (as mudanças viram uma gravação só, um pouco depois)
   let tGravar = 0;
 
@@ -52,7 +55,8 @@
   // os personagens: { id, nome, dono, cor }
   function pcs() {
     if (!P) return [];
-    return P.todas().filter(l => l && !l.apagado && !(l.ficha && l.ficha.petDe)).map(l => ({ id: l.id, nome: l.nome || (l.ficha && l.ficha.nome) || 'Sem nome', dono: l.dono_id || null, cor: (l.ficha && /^#[0-9a-f]{6}$/i.test(l.ficha.cor || '') ? l.ficha.cor : null) }));
+    return P.todas().filter(l => l && !l.apagado && !(l.ficha && l.ficha.petDe)).map(l => ({ id: l.id, nome: l.nome || (l.ficha && l.ficha.nome) || 'Sem nome', dono: l.dono_id || null,
+      cor: (l.ficha && /^#[0-9a-f]{6}$/i.test(l.ficha.cor || '') ? l.ficha.cor : null), img: (l.ficha && typeof l.ficha.img === 'string' && /^https:\/\//.test(l.ficha.img) ? l.ficha.img : null), l }));
   }
   const pcDe = id => pcs().find(p => p.id === id) || null;
   const meu = id => { const p = pcDe(id); return !!p && !!eu && p.dono === eu; };
@@ -63,15 +67,29 @@
     return D.todas().filter(l => l && !l.apagado && typeof l.id === 'string' && l.id.startsWith(PRE_POS) && l.dados).map(l => ({ conta: l.id.slice(PRE_POS.length), pos: l.dados.pos }));
   }
   const posicoes = v => V.posicoes(v, docsJog(), id => { const p = pcDe(id); return p ? p.dono : null; });
-  function moverBoneco(v, id, x, y) {
-    if (!podeMover(id) || !V.anda(v, x, y)) return false;
+  function moverBoneco(v, id, x, y, andar) {
+    const an = V.andarDe(v, andar || andarSel);
+    if (!an || !podeMover(id) || !V.anda(v, x, y, an.id)) return false;
     const agora = Date.now();
-    if (mestre) { const n = V.norm(v); n.pos[id] = [x, y, agora]; gravar(n); return true; }
+    if (mestre) { const n = V.norm(v); n.pos[id] = [x, y, agora, an.id]; gravar(n); return true; }
     // quem joga: no documento dele
     const l = D.pegar(PRE_POS + eu), pos = Object.assign({}, (l && l.dados && l.dados.pos) || {});
-    pos[v.id] = Object.assign({}, pos[v.id] || {}, { [id]: [x, y, agora] });
+    pos[v.id] = Object.assign({}, pos[v.id] || {}, { [id]: [x, y, agora, an.id] });
     D.gravar(PRE_POS + eu, { dados: { pos }, vis: 'mesa', dono_id: eu });
     pintar(); return true;
+  }
+  // (lote 234) a Vida de um personagem (como no Acampamento): { atual, max } ou null
+  const R = () => window.TC && TC.rules;
+  function vidaDe(p) {
+    if (!p || !p.l || !R()) return null;
+    try {
+      const d = naMesa ? D.pegar('fichas:cfg') : null, cfg = (d && d.dados && d.dados.v) || R().cfgPadrao();
+      const b = naMesa ? (D.pegar('arvore:biblioteca') || D.pegar('arvore:pacote')) : null, bib = b && b.dados && Array.isArray(b.dados.arvores) ? b.dados : null;
+      const pc = Object.assign({}, p.l.ficha || {}, { id: p.id, nome: p.nome });
+      const rs = R().resumo(pc, cfg, { arvore: R().bonusDaArvore(p.l.skills, bib) }, p.l.estado || {});
+      const hp = rs.recursos.find(r => /^(hp|vida)$/i.test(r.id) || /^(hp|vida)$/i.test(String(r.nome || '').trim()));
+      return hp && hp.max > 0 ? { atual: Math.round(hp.atual), max: Math.round(hp.max) } : null;
+    } catch (_) { return null; }
   }
   // os grupos dos mapas da mesa (para "embarcar"): [{ mapa, mapaNome, g, nome }]
   function grupos() {
@@ -144,33 +162,74 @@
       <div class="aba-corpo">${aba === 'planta' ? planta(v) : aba === 'comodos' ? comodos(v) : diario(v)}</div>`;
     ligarPainel(v);
   }
+  /* ---------------- (lote 234) a planta ---------------- */
+  const FERR = [['mover', 'Mover', 'Arrastar os bonecos'], ['pincel', 'Pincel', 'Pintar quadradinho por quadradinho'], ['sala', 'Sala', 'Arrastar um retângulo: parede em volta e piso dentro'],
+    ['balde', 'Balde', 'Pintar a área inteira de uma vez'], ['objeto', 'Objeto', 'Pôr cama, mesa, baú…'], ['comodo', 'Cômodo', 'Pintar a área de um cômodo'], ['apagar', 'Apagar', 'Tirar quadradinho, objeto e cômodo']];
+  const COR_OBJ = V.COR_OBJ;
+  function spriteObj(id) {
+    const o = V.OBJS.find(x => x[0] === id); if (!o) return '';
+    let r = ''; o[2].forEach((ln, y) => [...ln].forEach((c, x) => { if (COR_OBJ[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COR_OBJ[c]}"/>`; }));
+    return `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  }
+  const andarAtual = v => { const a = V.andarDe(v, andarSel); andarSel = a ? a.id : null; return a; };
+  function tamCel(v, an) {
+    const caixa = document.querySelector('.aba-corpo'), largura = Math.max(300, (caixa ? caixa.clientWidth : 900) - 90);
+    return Math.max(12, Math.min(64, Math.floor(Math.min(largura / an.w, 46) * zoom)));
+  }
   function planta(v) {
-    const pos = posicoes(v), cel = Math.max(18, Math.min(38, Math.floor(Math.min(760 / v.w, 420 / v.h))));
-    const ferramentas = mestre ? `<div class="ferr">${[['mover', 'Mover'], ...V.CELS.map(c => [c[0], c[1]]), ['vazio', 'Apagar']].map(([k, n]) =>
-      `<button type="button" class="px-bt${ferr === k ? ' on' : ''}" data-ferr="${k}"${V.COR_CEL[k] ? ` style="--t:${V.COR_CEL[k]}"` : ''}>${V.COR_CEL[k] ? '<i class="amostra"></i>' : ''}${n}</button>`).join('')}
-      <span class="sep"></span><button type="button" class="px-bt" data-tam="w-">◀</button><span class="px tam">${v.w}×${v.h}</span><button type="button" class="px-bt" data-tam="w+">▶</button><button type="button" class="px-bt" data-tam="h-">▲</button><button type="button" class="px-bt" data-tam="h+">▼</button></div>` : '';
+    const an = andarAtual(v), pos = posicoes(v), cel = tamCel(v, an), h0 = hist.get(v.id) || { antes: [], depois: [] };
+    const paleta = ferr === 'pincel' || ferr === 'balde' ? `<div class="paleta">${V.CELS.map(c => `<button type="button" class="px-bt${tile === c[0] ? ' on' : ''}" data-tile="${c[0]}" style="--t:${c[2]}"><i class="amostra"></i>${c[1]}</button>`).join('')}</div>`
+      : ferr === 'objeto' ? `<div class="paleta">${V.OBJS.map(o => `<button type="button" class="px-bt obj-bt${objSel === o[0] ? ' on' : ''}" data-objsel="${o[0]}" title="${e(o[1])}">${spriteObj(o[0])}<span>${e(o[1])}</span></button>`).join('')}</div>`
+      : ferr === 'comodo' ? `<div class="paleta">${v.comodos.map(c => `<button type="button" class="px-bt${comodoSel === c.id ? ' on' : ''}" data-comsel="${e(c.id)}" style="--t:${c.cor}"><i class="amostra"></i>${e(c.nome)}</button>`).join('')}<button type="button" class="px-bt" data-comnovo>+ Cômodo</button><span class="dica">Escolha o cômodo e clique dentro da sala: a área até as paredes fica dele. Clique de novo para tirar.</span></div>`
+      : ferr === 'sala' ? '<div class="paleta"><span class="dica">Arraste na grade de um canto ao outro da sala. Depois, ponha portas com o Pincel.</span></div>'
+      : ferr === 'apagar' ? '<div class="paleta"><span class="dica">Clique ou arraste: tira o objeto; clicando de novo, o quadradinho.</span></div>' : '';
+    const barra = mestre ? `<div class="ferr">${FERR.map(([k, n, t]) => `<button type="button" class="px-bt${ferr === k ? ' on' : ''}" data-ferr="${k}" title="${e(t)}">${n}</button>`).join('')}
+        <span class="esp"></span><button type="button" class="px-bt" data-desfaz title="Desfazer (Ctrl+Z)"${h0.antes.length ? '' : ' disabled'}>↶</button><button type="button" class="px-bt" data-refaz title="Refazer (Ctrl+Y)"${h0.depois.length ? '' : ' disabled'}>↷</button>
+        <button type="button" class="px-bt" data-zoom="-1" title="Menos zoom">−</button><span class="tam">${Math.round(zoom * 100)}%</span><button type="button" class="px-bt" data-zoom="1" title="Mais zoom">+</button></div>${paleta}`
+      : `<div class="ferr"><span class="dica">Arraste o seu boneco até onde ele vai.</span><span class="esp"></span><button type="button" class="px-bt" data-zoom="-1">−</button><span class="tam">${Math.round(zoom * 100)}%</span><button type="button" class="px-bt" data-zoom="1">+</button></div>`;
+    const andares = `<div class="andares">${v.andares.map(a => `<button type="button" class="andar${a.id === an.id ? ' on' : ''}" data-andar="${e(a.id)}">${e(a.nome)}</button>`).join('')}
+      ${mestre ? `<button type="button" class="andar novo" data-andarnovo title="Um andar novo, do mesmo tamanho">+ Andar</button><span class="esp"></span>
+        <input class="andar-nome" data-andarnome value="${e(an.nome)}" maxlength="30" aria-label="Nome deste andar">
+        ${v.andares.length > 1 ? '<button type="button" class="px-bt danger" data-andarx>Tirar andar</button>' : ''}
+        <select data-modelo aria-label="Começar de uma planta pronta"><option value="">Planta pronta…</option>${V.MODELOS.map(m => `<option value="${m[0]}">${e(m[1])}</option>`).join('')}</select>` : ''}</div>`;
     let grade = '';
-    for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) { const t = v.cel[x + ',' + y]; grade += `<div class="cel ${t || 'vz'}" data-x="${x}" data-y="${y}"></div>`; }
-    const rot = v.comodos.map(c => `<div class="rot-com" style="left:${c.x * cel}px;top:${c.y * cel}px">${e(c.nome)}</div>`).join('');
-    const bon = v.trip.map(id => {
-      const p = pcDe(id), q = pos[id], nome = p ? p.nome : 'Alguém';
-      return `<button type="button" class="bon${bonecoSel === id ? ' sel' : ''}${podeMover(id) ? '' : ' fixo'}" data-bon="${e(id)}" style="left:${q[0] * cel}px;top:${q[1] * cel}px;width:${cel}px;height:${cel}px;--b:${(p && p.cor) || corDe(id)}" title="${e(nome)}${podeMover(id) ? ' — clique e depois clique onde ele vai' : ''}">${e(nome.slice(0, 2).toUpperCase())}</button>`;
+    for (let y = 0; y < an.h; y++) for (let x = 0; x < an.w; x++) {
+      const k = x + ',' + y, t = an.cel[k], o = an.obj[k], ar = an.area[k], c = ar ? v.comodos.find(z => z.id === ar) : null;
+      grade += `<div class="cel ${t || 'vz'}" data-x="${x}" data-y="${y}"${c ? ` style="--area:${c.cor}"` : ''}>${o ? spriteObj(o) : ''}</div>`;
+    }
+    // o nome de cada cômodo, no meio da área dele
+    const rot = v.comodos.map(c => {
+      const cs = Object.keys(an.area).filter(k => an.area[k] === c.id).map(k => k.split(',').map(Number));
+      if (!cs.length) return '';
+      const mx = cs.reduce((s2, p) => s2 + p[0], 0) / cs.length, my = cs.reduce((s2, p) => s2 + p[1], 0) / cs.length;
+      return `<div class="rot-com" style="left:${(mx + 0.5) * cel}px;top:${(my + 0.5) * cel}px;--t:${c.cor}">${e(c.nome)}</div>`;
     }).join('');
-    const trip = v.trip.map(id => { const p = pcDe(id); return `<span class="trip-p" style="--b:${(p && p.cor) || corDe(id)}"><i></i>${e(p ? p.nome : 'Alguém')}${mestre ? `<button type="button" class="x" data-tiratrip="${e(id)}" aria-label="Tirar do veículo">×</button>` : ''}</span>`; }).join('');
+    const bon = v.trip.filter(id => pos[id] && pos[id][3] === an.id).map(id => {
+      const p = pcDe(id), q = pos[id], nome = p ? p.nome : 'Alguém', vd = vidaDe(p), f = vd ? vd.atual / vd.max : null;
+      const dot = f == null ? '' : `<i class="vd ${f > 0.6 ? 'bem' : f > 0.3 ? 'meio' : 'mal'}"></i>`;
+      const tip = nome + (vd ? ' · Vida ' + vd.atual + '/' + vd.max : '');
+      return `<button type="button" class="bon${bonecoSel === id ? ' sel' : ''}${podeMover(id) ? '' : ' fixo'}" data-bon="${e(id)}" data-tip="${e(tip)}" aria-label="${e(tip)}"
+        style="left:${q[0] * cel}px;top:${q[1] * cel}px;width:${cel}px;height:${cel}px;--b:${(p && p.cor) || corDe(id)}">${p && p.img ? `<img src="${e(p.img)}" alt="" draggable="false" data-ini="${e(nome.slice(0, 2).toUpperCase())}">` : `<span>${e(nome.slice(0, 2).toUpperCase())}</span>`}${dot}</button>`;
+    }).join('');
+    const borda = (lado, rot2) => mestre ? `<div class="borda b-${lado}"><button type="button" data-tam="${lado}+" title="Mais uma ${rot2}">+</button><button type="button" data-tam="${lado}-" title="Uma ${rot2} a menos">−</button></div>` : '';
+    const trip = v.trip.map(id => { const p = pcDe(id), q = pos[id], a = q ? V.andarDe(v, q[3]) : null;
+      return `<span class="trip-p" style="--b:${(p && p.cor) || corDe(id)}">${p && p.img ? `<img src="${e(p.img)}" alt="">` : '<i></i>'}${e(p ? p.nome : 'Alguém')}${v.andares.length > 1 && a ? ` <small>· ${e(a.nome)}</small>` : ''}${mestre ? `<button type="button" class="x" data-tiratrip="${e(id)}" aria-label="Tirar do veículo">×</button>` : ''}</span>`; }).join('');
     const fora = pcs().filter(p => !v.trip.includes(p.id));
-    return `${ferramentas}
-      <div class="planta-caixa"><div class="planta" style="--cel:${cel}px;grid-template-columns:repeat(${v.w}, ${cel}px);width:${v.w * cel}px" data-planta>${grade}${rot}${bon}</div></div>
-      <p class="dica">${mestre ? (ferr === 'mover' ? 'Clique num boneco e depois onde ele vai. Para desenhar, escolha Piso, Parede, Porta… e clique ou arraste na grade.' : 'Clique ou arraste para pintar. “Mover” volta a mexer os bonecos.') : 'Clique no seu boneco e depois onde ele vai.'}</p>
+    return `${barra}${andares}
+      <div class="planta-caixa"><div class="planta-moldura">${borda('c', 'linha em cima')}${borda('e', 'coluna à esquerda')}
+        <div class="planta" style="--cel:${cel}px;grid-template-columns:repeat(${an.w}, ${cel}px);width:${an.w * cel}px" data-planta>${grade}${rot}${bon}<div class="ret" data-ret hidden></div></div>
+        ${borda('d', 'coluna à direita')}${borda('b', 'linha embaixo')}</div></div>
+      <p class="dica">${an.w} × ${an.h} quadradinhos${mestre ? ' · os botões + e − em volta da grade aumentam ou diminuem cada lado' : ''}${bonecoSel ? ' · boneco escolhido: clique onde ele vai (pode ser em outro andar)' : ''}</p>
       <div class="trip"><span class="eyebrow">A bordo</span>${trip || '<span class="dica">Ninguém.</span>'}
         ${mestre && fora.length ? `<select data-addtrip aria-label="Pôr alguém a bordo"><option value="">+ Pôr a bordo…</option>${fora.map(p => `<option value="${e(p.id)}">${e(p.nome)}</option>`).join('')}</select>` : ''}</div>`;
   }
   const corDe = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 70% 60%)`; };
   function comodos(v) {
     return `<div class="coms">${v.comodos.map(c => `<div class="com" data-com="${e(c.id)}">
-        ${mestre ? `<input class="px-in" data-comnome value="${e(c.nome)}" maxlength="40" aria-label="Nome do cômodo">` : `<b class="px">${e(c.nome)}</b>`}
+        ${mestre ? `<div class="com-topo"><input type="color" data-comcor value="${e(c.cor)}" aria-label="Cor do cômodo"><input class="px-in" data-comnome value="${e(c.nome)}" maxlength="40" aria-label="Nome do cômodo"></div>` : `<b style="color:${c.cor}">${e(c.nome)}</b>`}
         ${mestre ? `<textarea data-comnota rows="2" maxlength="400" placeholder="Anotações deste cômodo">${e(c.nota)}</textarea><button type="button" class="px-bt danger" data-comx>Tirar</button>` : (c.nota ? `<p>${e(c.nota)}</p>` : '')}
       </div>`).join('') || '<div class="dica">Nenhum cômodo.</div>'}</div>
-      ${mestre ? '<button type="button" class="px-bt" data-comnovo>+ Cômodo</button> <span class="dica">O nome do cômodo aparece na planta, no quadradinho de cima à esquerda dele (mude em Ajustes → posição).</span>' : ''}`;
+      ${mestre ? '<button type="button" class="px-bt" data-comnovo>+ Cômodo</button> <span class="dica">Na Planta, a ferramenta “Cômodo” pinta a área de cada um; o nome aparece no meio dela.</span>' : ''}`;
   }
   function diario(v) {
     const fmtD = t => { try { return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
@@ -185,33 +244,8 @@
     qa('[data-mexe]').forEach(b => b.onclick = () => gravar(V.mexerBarra(pegar(v.id), b.dataset.mexe, +b.dataset.d)));
     const gs = q('[data-gasto]'); if (gs) gs.onclick = () => { const n = pegar(v.id); n.gasta = !n.gasta; gravar(n, true); toast(n.gasta ? 'Gasto ligado: cada dia de viagem gasta ' + fmt(n.gd) + '.' : 'Gasto desligado: a viagem não gasta nada.'); };
     const cf = q('[data-cfg]'); if (cf) cf.onclick = () => ajustes(v.id);
-    // a planta
-    qa('[data-ferr]').forEach(b => b.onclick = () => { ferr = b.dataset.ferr; bonecoSel = null; painel(); });
-    qa('[data-tam]').forEach(b => b.onclick = () => {
-      const n = pegar(v.id), k = b.dataset.tam;
-      if (k === 'w+') n.w++; if (k === 'w-') n.w--; if (k === 'h+') n.h++; if (k === 'h-') n.h--;
-      gravar(n);
-    });
-    const pl = q('[data-planta]');
-    if (pl) {
-      const celDe = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest ? t.closest('.cel') : null; };
-      pl.onpointerdown = ev => {
-        const bon = ev.target.closest('[data-bon]');
-        if (bon && ferr === 'mover') { if (podeMover(bon.dataset.bon)) { bonecoSel = bon.dataset.bon; pl.querySelectorAll('.bon').forEach(b => b.classList.toggle('sel', b === bon)); } return; }
-        const c = ev.target.closest('.cel'); if (!c) return;
-        if (ferr !== 'mover' && mestre) { pintando = true; pintar1(v.id, c); try { pl.setPointerCapture(ev.pointerId); } catch (_) { /* */ } ev.preventDefault(); }
-      };
-      pl.onpointermove = ev => { if (pintando) { const c = celDe(ev); if (c) pintar1(v.id, c); } };
-      pl.onpointerup = ev => {
-        if (pintando) { pintando = false; gravar(pegar(v.id)); return; }
-        if (ferr !== 'mover' || !bonecoSel) return;
-        const c = celDe(ev); if (!c) return;
-        const x = +c.dataset.x, y = +c.dataset.y, quem = bonecoSel;
-        if (ev.target.closest('[data-bon]') && ev.target.closest('[data-bon]').dataset.bon === quem) return;      // (só escolheu)
-        if (!V.anda(pegar(v.id), x, y)) { toast('Ali não dá para ficar (parede, janela ou motor).'); return; }
-        bonecoSel = null; moverBoneco(pegar(v.id), quem, x, y);
-      };
-    }
+    // a planta (lote 234)
+    ligarPlanta(v, el);
     const at = q('[data-addtrip]'); if (at) at.onchange = () => { if (!at.value) return; const n = pegar(v.id); n.trip.push(at.value); gravar(n, true); };
     qa('[data-tiratrip]').forEach(b => b.onclick = () => { const n = pegar(v.id); n.trip = n.trip.filter(x => x !== b.dataset.tiratrip); delete n.pos[b.dataset.tiratrip]; gravar(n, true); });
     // os cômodos
@@ -219,20 +253,127 @@
       const id = box.dataset.com, nm = box.querySelector('[data-comnome]'), nt = box.querySelector('[data-comnota]'), x = box.querySelector('[data-comx]');
       const muda = f => { const n = pegar(v.id), c = n.comodos.find(y => y.id === id); if (c) { f(c); sujos.set(n.id, V.norm(n)); clearTimeout(tGravar); tGravar = setTimeout(() => { gravarAgora(); }, 900); } };
       if (nm) nm.oninput = () => muda(c => { c.nome = nm.value; });
+      const cc = box.querySelector('[data-comcor]'); if (cc) cc.onchange = () => { const n = pegar(v.id), c = n.comodos.find(y => y.id === id); if (c) { c.cor = cc.value; gravar(n, true); } };
       if (nt) nt.oninput = () => muda(c => { c.nota = nt.value; });
-      if (x) x.onclick = () => { const n = pegar(v.id); n.comodos = n.comodos.filter(c => c.id !== id); gravar(n, true); };
+      if (x) x.onclick = () => { const n = pegar(v.id); foto(n); n.comodos = n.comodos.filter(c => c.id !== id); for (const an of n.andares) for (const k of Object.keys(an.area)) if (an.area[k] === id) delete an.area[k]; gravar(n, true); };
     });
-    const cn = q('[data-comnovo]'); if (cn) cn.onclick = () => { const n = pegar(v.id), p = V.livre(n, []); n.comodos.push({ id: 'cm' + Math.random().toString(36).slice(2, 8), nome: 'Cômodo', x: p[0], y: p[1], nota: '' }); gravar(n, true); };
+    qa('[data-comnovo]').forEach(cn => cn.onclick = () => { const n = pegar(v.id), id = 'cm' + Math.random().toString(36).slice(2, 8); n.comodos.push({ id, nome: 'Cômodo ' + (n.comodos.length + 1), cor: V.CORES_COMODO[n.comodos.length % V.CORES_COMODO.length], nota: '' }); comodoSel = id; gravar(n, true); });
     // o diário
     const dk = q('[data-diaok]'); if (dk) dk.onclick = () => { const t = q('[data-dianovo]').value.trim(); if (!t) return; const n = pegar(v.id); n.dia.push({ t: Date.now(), txt: t, q: 'mestre' }); if (n.dia.length > V.LIM.dia) n.dia.shift(); gravar(n, true); };
     qa('[data-diax]').forEach(b => b.onclick = () => { const n = pegar(v.id); n.dia.splice(+b.dataset.diax, 1); gravar(n, true); });
   }
-  function pintar1(id, c) {
-    const v = sujos.get(id) || pegar(id), k = c.dataset.x + ',' + c.dataset.y;
-    if (ferr === 'vazio') delete v.cel[k]; else v.cel[k] = ferr;
-    sujos.set(id, v);
-    c.className = 'cel ' + (ferr === 'vazio' ? 'vz' : ferr);
+  /* (lote 234) o desfazer: uma foto da planta (os andares e os cômodos) antes de cada mudança */
+  function foto(v) {
+    const h = hist.get(v.id) || { antes: [], depois: [] };
+    h.antes.push(JSON.stringify({ andares: v.andares, comodos: v.comodos })); if (h.antes.length > 60) h.antes.shift();
+    h.depois = []; hist.set(v.id, h);
   }
+  function voltar(id, para) {
+    const h = hist.get(id), v = pegar(id); if (!h || !v) return;
+    const de = para === 'desfaz' ? h.antes : h.depois, vai = para === 'desfaz' ? h.depois : h.antes;
+    if (!de.length) return;
+    vai.push(JSON.stringify({ andares: v.andares, comodos: v.comodos }));
+    const f = JSON.parse(de.pop()); v.andares = f.andares; v.comodos = f.comodos;
+    gravar(v, true);
+  }
+  // um toque de ferramenta num quadradinho (o pincel e o apagar vão pintando enquanto arrasta; o desenho fica para o fim)
+  function pintar1(v, an, c) {
+    const k = c.dataset.x + ',' + c.dataset.y;
+    if (ferr === 'pincel') { if (an.cel[k] === tile) return; an.cel[k] = tile; c.className = 'cel ' + tile; }
+    else if (ferr === 'apagar') {
+      if (an.obj[k]) { delete an.obj[k]; const s2 = c.querySelector('svg'); if (s2) s2.remove(); return; }
+      if (!an.cel[k] && !an.area[k]) return;
+      delete an.cel[k]; delete an.area[k]; c.className = 'cel vz'; c.style.removeProperty('--area');
+    }
+  }
+  function ligarPlanta(v0, el) {
+    const q = s2 => el.querySelector(s2), qa = s2 => [...el.querySelectorAll(s2)];
+    qa('[data-ferr]').forEach(b => b.onclick = () => { ferr = b.dataset.ferr; bonecoSel = null; if (ferr === 'comodo' && !comodoSel && v0.comodos[0]) comodoSel = v0.comodos[0].id; painel(); });
+    qa('[data-tile]').forEach(b => b.onclick = () => { tile = b.dataset.tile; painel(); });
+    qa('[data-objsel]').forEach(b => b.onclick = () => { objSel = b.dataset.objsel; painel(); });
+    qa('[data-comsel]').forEach(b => b.onclick = () => { comodoSel = b.dataset.comsel; painel(); });
+    qa('[data-zoom]').forEach(b => b.onclick = () => { zoom = Math.max(0.5, Math.min(2, Math.round((zoom + 0.25 * +b.dataset.zoom) * 100) / 100)); painel(); });
+    const dz = q('[data-desfaz]'); if (dz) dz.onclick = () => voltar(v0.id, 'desfaz');
+    const rz = q('[data-refaz]'); if (rz) rz.onclick = () => voltar(v0.id, 'refaz');
+    qa('[data-andar]').forEach(b => b.onclick = () => { andarSel = b.dataset.andar; painel(); });
+    const an0 = q('[data-andarnovo]'); if (an0) an0.onclick = () => {
+      const v = pegar(v0.id), base = V.andarDe(v, andarSel); foto(v);
+      const id = 'a' + Math.random().toString(36).slice(2, 7), novo = V.sala({ id, nome: 'Andar ' + (v.andares.length + 1), w: base.w, h: base.h, cel: {}, obj: {}, area: {} }, 0, 0, base.w - 1, base.h - 1);
+      v.andares.push(novo); andarSel = id; gravar(v, true);
+    };
+    const nm = q('[data-andarnome]'); if (nm) nm.onchange = () => { const v = pegar(v0.id), a = V.andarDe(v, andarSel); if (a) { foto(v); a.nome = nm.value; gravar(v, true); } };
+    const ax = q('[data-andarx]'); if (ax) ax.onclick = () => {
+      if (ax.dataset.certeza !== '1') { ax.dataset.certeza = '1'; ax.textContent = 'Clique de novo: tira o andar'; return; }
+      const v = pegar(v0.id); foto(v); v.andares = v.andares.filter(a => a.id !== andarSel); andarSel = v.andares[0].id; gravar(v, true); toast('O andar saiu (↶ desfaz).');
+    };
+    const md = q('[data-modelo]'); if (md) md.onchange = () => {
+      if (!md.value) return;
+      const v = pegar(v0.id), m = V.modelo(md.value), nomeM = (V.MODELOS.find(x => x[0] === md.value) || [])[1];
+      foto(v); v.andares = m.andares; v.comodos = m.comodos; v.pos = {}; andarSel = m.andares[0].id; gravar(v, true);
+      toast('A planta virou “' + nomeM + '”. Os bonecos voltaram ao começo (↶ desfaz).');
+    };
+    qa('[data-tam]').forEach(b => b.onclick = () => { const v = pegar(v0.id), k = b.dataset.tam; foto(v); gravar(V.redimensionar(v, andarSel, k[0], k[1] === '+' ? 1 : -1), true); });
+    // o retrato que não abre (o endereço caiu): volta às iniciais
+    qa('.bon img[data-ini]').forEach(im => { const troca = () => { const sp = document.createElement('span'); sp.textContent = im.dataset.ini; im.replaceWith(sp); }; if (im.complete && !im.naturalWidth) troca(); else im.onerror = troca; });
+    const pl = q('[data-planta]'); if (!pl) return;
+    const celDe = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest ? t.closest('.cel') : null; };
+    const ret = q('[data-ret]'), cel = parseFloat(pl.style.getPropertyValue('--cel')) || 24;
+    let v = null, an = null, ini = null;
+    pl.onpointerdown = ev => {
+      const bon = ev.target.closest('[data-bon]');
+      // o boneco: arrastar (ou clicar e depois clicar onde ele vai)
+      if (bon && (ferr === 'mover' || !mestre)) {
+        if (!podeMover(bon.dataset.bon)) return;
+        arrasto = { id: bon.dataset.bon, el: bon, x0: ev.clientX, y0: ev.clientY, mexeu: false };
+        try { pl.setPointerCapture(ev.pointerId); } catch (_) { /* */ }
+        ev.preventDefault(); return;
+      }
+      const c = ev.target.closest('.cel'); if (!c || !mestre || ferr === 'mover') return;
+      v = pegar(v0.id); an = V.andarDe(v, andarSel); foto(v);
+      const x = +c.dataset.x, y = +c.dataset.y;
+      if (ferr === 'balde') { V.balde(an, x, y, tile); gravar(v, true); v = null; return; }
+      if (ferr === 'objeto') { const k = x + ',' + y; if (an.obj[k] === objSel) delete an.obj[k]; else an.obj[k] = objSel; gravar(v, true); v = null; return; }
+      if (ferr === 'comodo') {
+        if (!comodoSel) { toast('Crie um cômodo primeiro (+ Cômodo).'); v = null; return; }
+        const k = x + ',' + y; V.areaDoComodo(an, x, y, an.area[k] === comodoSel ? null : comodoSel); gravar(v, true); v = null; return;
+      }
+      if (ferr === 'sala') { ini = [x, y]; ret.hidden = false; Object.assign(ret.style, { left: x * cel + 'px', top: y * cel + 'px', width: cel + 'px', height: cel + 'px' }); }
+      else { pintando = true; pintar1(v, an, c); }
+      try { pl.setPointerCapture(ev.pointerId); } catch (_) { /* */ }
+      ev.preventDefault();
+    };
+    pl.onpointermove = ev => {
+      if (arrasto) {
+        const dx = ev.clientX - arrasto.x0, dy = ev.clientY - arrasto.y0;
+        if (!arrasto.mexeu && Math.abs(dx) + Math.abs(dy) < 5) return;
+        arrasto.mexeu = true; arrasto.el.classList.add('arrastando'); arrasto.el.style.transform = `translate(${dx}px, ${dy}px)`; return;
+      }
+      if (ini) { const c = celDe(ev); if (!c) return; const x = +c.dataset.x, y = +c.dataset.y; Object.assign(ret.style, { left: Math.min(ini[0], x) * cel + 'px', top: Math.min(ini[1], y) * cel + 'px', width: (Math.abs(x - ini[0]) + 1) * cel + 'px', height: (Math.abs(y - ini[1]) + 1) * cel + 'px' }); return; }
+      if (pintando) { const c = celDe(ev); if (c) pintar1(v, an, c); }
+    };
+    pl.onpointerup = ev => {
+      if (arrasto) {
+        const a = arrasto; arrasto = null; a.el.style.transform = ''; a.el.classList.remove('arrastando');
+        if (!a.mexeu) { bonecoSel = bonecoSel === a.id ? null : a.id; pl.querySelectorAll('.bon').forEach(b => b.classList.toggle('sel', b.dataset.bon === bonecoSel)); return; }
+        const c = celDe(ev); if (!c) return;
+        if (!moverBoneco(pegar(v0.id), a.id, +c.dataset.x, +c.dataset.y, andarSel)) toast('Ali não dá para ficar (parede, janela ou motor).');
+        bonecoSel = null; return;
+      }
+      if (ini) { const c = celDe(ev) || null, x = c ? +c.dataset.x : ini[0], y = c ? +c.dataset.y : ini[1]; ret.hidden = true; V.sala(an, ini[0], ini[1], x, y); ini = null; gravar(v, true); v = null; return; }
+      if (pintando) { pintando = false; gravar(v, true); v = null; return; }
+      // clicou num quadradinho com um boneco escolhido: ele vai para lá (pode ser em outro andar)
+      if (bonecoSel && (ferr === 'mover' || !mestre)) {
+        const c = celDe(ev); if (!c) return;
+        if (!moverBoneco(pegar(v0.id), bonecoSel, +c.dataset.x, +c.dataset.y, andarSel)) { toast('Ali não dá para ficar (parede, janela ou motor).'); return; }
+        bonecoSel = null;
+      }
+    };
+  }
+  document.addEventListener('keydown', ev => {
+    if (!mestre || !sel || aba !== 'planta' || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    const z = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z', y = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y';
+    if (z && !ev.shiftKey) { ev.preventDefault(); voltar(sel, 'desfaz'); } else if ((z && ev.shiftKey) || y) { ev.preventDefault(); voltar(sel, 'refaz'); }
+  });
 
   /* os ajustes: o nome, o tipo, a cor, a velocidade, os terrenos, o gasto, o grupo a bordo, as barras, a posição dos
      cômodos, esconder, apagar */
@@ -251,7 +392,6 @@
       ${!naMesa ? '<p class="dica">Fora de uma mesa, não há grupos do mapa para embarcar.</p>' : ''}
       <fieldset><legend>Barras</legend>${v.barras.map(b => `<div class="lin barra-ed" data-b="${e(b.id)}"><label>Nome<input data-bn value="${e(b.nome)}" maxlength="30"></label><label>Máximo<input type="number" min="1" data-bm value="${b.max}"></label><label>Cor<input type="color" data-bc value="${e(b.cor)}"></label><button type="button" class="px-bt danger" data-bx>Tirar</button></div>`).join('')}
         <button type="button" class="px-bt" data-bmais>+ Barra</button></fieldset>
-      ${v.comodos.length ? `<fieldset><legend>Onde fica o nome de cada cômodo na planta</legend>${v.comodos.map(c => `<div class="lin" data-cp="${e(c.id)}"><span>${e(c.nome)}</span><label>Coluna<input type="number" min="1" max="${v.w}" data-cx value="${c.x + 1}"></label><label>Linha<input type="number" min="1" max="${v.h}" data-cy value="${c.y + 1}"></label></div>`).join('')}</fieldset>` : ''}
       <label class="chk"><input type="checkbox" data-a="oc"${v.oc ? ' checked' : ''}> Esconder dos jogadores</label>
       <div class="pe"><button type="button" class="px-bt danger" data-apagar>Apagar o veículo</button><span class="esp"></span><button value="cancel" class="px-bt">Cancelar</button><button type="button" class="px-bt pri" data-ok>Salvar</button></div>
     </form>`;
@@ -273,7 +413,6 @@
       const g = a('grupo').value; if (g) { const [mapa, gid] = g.split('|'); n.grupo = { mapa, g: gid }; } else delete n.grupo;
       const fica = new Set(qa('.barra-ed').map(r => r.dataset.b));
       n.barras = n.barras.filter(b => fica.has(b.id)).map(b => { const r = q('.barra-ed[data-b="' + CSS.escape(b.id) + '"]'); return Object.assign({}, b, { nome: r.querySelector('[data-bn]').value, max: +r.querySelector('[data-bm]').value, cor: r.querySelector('[data-bc]').value }); });
-      qa('[data-cp]').forEach(r => { const c = n.comodos.find(x => x.id === r.dataset.cp); if (c) { c.x = (+r.querySelector('[data-cx]').value || 1) - 1; c.y = (+r.querySelector('[data-cy]').value || 1) - 1; } });
       dlg.close(); gravar(n, true); toast('Ajustes salvos.');
     };
     dlg.showModal();
@@ -287,9 +426,9 @@
     lista();
     if (!$('dlg').open) painel();
   }
-  $('lista').addEventListener('click', ev => { const b = ev.target.closest('[data-sel]'); if (b) { sel = b.dataset.sel; bonecoSel = null; pintar(); } });
-  $('btNave').onclick = () => { const v = V.novo('nave'); sel = v.id; gravar(v, true); ajustes(v.id); };
-  $('btCarroca').onclick = () => { const v = V.novo('carroca'); sel = v.id; gravar(v, true); ajustes(v.id); };
+  $('lista').addEventListener('click', ev => { const b = ev.target.closest('[data-sel]'); if (b) { sel = b.dataset.sel; bonecoSel = null; andarSel = null; pintar(); } });
+  $('btNave').onclick = () => { const v = V.novo('nave'); sel = v.id; andarSel = null; gravar(v, true); ajustes(v.id); };
+  $('btCarroca').onclick = () => { const v = V.novo('carroca'); sel = v.id; andarSel = null; gravar(v, true); ajustes(v.id); };
 
   async function partida() {
     const TCx = window.TC;
@@ -302,7 +441,7 @@
         D = TCx.dados.col('documentos'); P = TCx.dados.col('personagens');
         await Promise.all([D.pronta, P.pronta]);
         let t = 0;
-        const depois = () => { clearTimeout(t); t = setTimeout(() => { if (!pintando && !document.activeElement.closest('[data-com], .dia-novo')) pintar(); }, 120); };
+        const depois = () => { clearTimeout(t); t = setTimeout(() => { if (!pintando && !arrasto && !document.activeElement.closest('[data-com], .dia-novo, [data-andarnome]')) pintar(); }, 120); };
         D.aoMudar(l => { if (l && typeof l.id === 'string' && (l.id.startsWith(PRE) || l.id.startsWith(PRE_POS) || l.id.startsWith('mundo:mapa:'))) depois(); });
         P.aoMudar(depois);
       }

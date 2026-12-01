@@ -22,7 +22,7 @@ const { ok, end } = checker();
   try {
     await J.goto(t.base + '?debug', { waitUntil: 'load' }); await loginTela(J, c.jog1, c.senha); await entrarMesaTela(J, cod, 'Dalmo');
     const jog = await J.evaluate(() => TC.conta.usuario.id);
-    await M.evaluate(id => TC.dados.col('personagens').gravar('pc_dain', { nome: 'Dain', ficha: { nome: 'Dain' }, skills: { arvores: [], pontos: {}, alocados: {} }, estado: {}, dono_id: id, vis: 'mesa', ordem: 0 }), jog);
+    await M.evaluate(id => TC.dados.col('personagens').gravar('pc_dain', { nome: 'Dain', ficha: { nome: 'Dain', img: 'https://exemplo.invalid/dain.png' }, skills: { arvores: [], pontos: {}, alocados: {} }, estado: {}, dono_id: id, vis: 'mesa', ordem: 0 }), jog);
     // o mapa, com o grupo numa estrada
     await M.locator('#modo-mundo').click().catch(() => {}); await M.waitForTimeout(300);
     await M.locator('#tab-mundo').click(); let W = null;
@@ -52,9 +52,11 @@ const { ok, end } = checker();
     await J.locator('#tab-veiculos').click(); let F = null;
     ok(await ate(async () => { F = quadro(J, /\/veiculos\//); return F && /ANDORINHA/i.test(await F.locator('#painel').innerText()); }), 'e a Andorinha, com as barras');
     ok(await F.locator('#acoes').isHidden() && await F.locator('[data-mexe], [data-cfg], [data-ferr]').count() === 0, 'sem criar, sem mexer nas barras, sem pintar');
-    await F.locator('[data-bon="pc_dain"]').click(); await J.waitForTimeout(150);
-    await F.locator('.cel[data-x="10"][data-y="3"]').click(); await J.waitForTimeout(600);
-    ok(await ate(async () => { const d = await doc(J, 'mundo:veicpos:' + jog); return d && d.pos && d.pos.vcand && d.pos.vcand.pc_dain && d.pos.vcand.pc_dain[0] === 10; }), 'o Dalmo move o boneco do Dain (no documento dele, mundo:veicpos)');
+    ok(await F.locator('[data-bon="pc_dain"] img').getAttribute('src') === 'https://exemplo.invalid/dain.png', '(lote 234) o boneco herda o retrato da ficha');
+    // (lote 234) arrastar o boneco até o lugar
+    const b0 = await F.locator('[data-bon="pc_dain"]').boundingBox(), c0 = await F.locator('.cel[data-x="10"][data-y="3"]').boundingBox();
+    await J.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2); await J.mouse.down(); await J.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2, { steps: 8 }); await J.mouse.up(); await J.waitForTimeout(600);
+    ok(await ate(async () => { const d = await doc(J, 'mundo:veicpos:' + jog); return d && d.pos && d.pos.vcand && d.pos.vcand.pc_dain && d.pos.vcand.pc_dain[0] === 10; }), 'o Dalmo arrasta o boneco do Dain (no documento dele, mundo:veicpos)');
     await foto(J, 'l233-jogador');
     await M.locator('#tab-veiculos').click(); let FM = null;
     ok(await ate(async () => { FM = quadro(M, /\/veiculos\//); if (!FM) return false; const st = await FM.locator('[data-bon="pc_dain"]').getAttribute('style'); void st; return await FM.evaluate(() => { const b = document.querySelector('[data-bon="pc_dain"]'), cel = parseFloat(getComputedStyle(document.querySelector('[data-planta]')).getPropertyValue('--cel')); return !!b && Math.round(parseFloat(b.style.left) / cel) === 10; }); }), 'o mestre vê o boneco onde o Dalmo deixou');

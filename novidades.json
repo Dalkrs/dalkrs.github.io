@@ -2,6 +2,17 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-09",
+      "data": "2026-12-01",
+      "titulo": "Planta dos veículos: construir ficou mais fácil",
+      "itens": [
+        { "tipo": "melhorou", "texto": "Os bonecos da planta usam o retrato da ficha, com a borda na cor do personagem. Passando o mouse: o nome e a Vida; a bolinha mostra se ele está ferido." },
+        { "tipo": "melhorou", "texto": "Dá para arrastar o boneco com o mouse até o lugar (ou clicar nele e depois onde ele vai, até em outro andar)." },
+        { "tipo": "novo", "mestre": true, "texto": "Ferramentas novas: Sala (arrasta um retângulo: parede em volta e piso dentro), Balde (pinta a área toda), Objeto (cama, mesa, baú, barril, timão, canhão, escada…) e Cômodo (pinta a área do cômodo; o nome fica no meio)." },
+        { "tipo": "novo", "mestre": true, "texto": "Andares em abas, plantas prontas (nave pequena, nave grande com 3 andares, carroça coberta, diligência), desfazer e refazer (Ctrl+Z), zoom e botões + e − em cada lado da grade." }
+      ]
+    },
+    {
       "versao": "2026.12.01-08",
       "data": "2026-12-01",
       "titulo": "Veículos: naves e carroças",

@@ -7,8 +7,11 @@
        com outro custo (ter: { idDoTerreno: cubos }) e o gasto: ligado ou não (gasta), de qual barra (gb) e quanto por
        dia de viagem (gd);
      · o grupo do mapa que está a bordo (grupo: { mapa, g }): o grupo anda na velocidade e nos terrenos do veículo;
-     · a planta de dentro: uma grade (w × h) de quadradinhos (cel: { "x,y": tipo }), os cômodos (nomes e anotações num
-       quadradinho), a tripulação (os personagens a bordo: trip) e onde cada boneco está (pos: { pc: [x, y, t] });
+     · (lote 234) a planta de dentro, em andares (andares: [{ id, nome, w, h, cel, obj, area }]): a grade de
+       quadradinhos (cel: { "x,y": tipo }), os objetos por cima (obj: { "x,y": cama, mesa, baú… }) e a área de cada
+       cômodo (area: { "x,y": idDoCômodo }); os cômodos (comodos: [{ id, nome, cor, nota }]); a tripulação (trip) e
+       onde cada boneco está (pos: { pc: [x, y, t, andar] }). Os veículos de antes (uma grade só, w/h/cel, e o cômodo
+       num quadradinho, x/y) viram o primeiro andar;
      · o diário de bordo (dia: [{ t, txt, q }]);
      · escondido dos jogadores (oc).
    Quem joga move o próprio boneco num documento dele (mundo:veicpos:<conta>: { pos: { veic: { pc: [x, y, t] } } }); vale
@@ -21,6 +24,24 @@
   const CELS = Object.freeze([['piso', 'Piso', '#7a6a55'], ['parede', 'Parede', '#2d2a35'], ['porta', 'Porta', '#c98a3c'], ['janela', 'Janela', '#6fb7e8'],
     ['motor', 'Motor', '#d65b4a'], ['carga', 'Carga', '#8a7a3a'], ['leme', 'Leme', '#5fbf8f']]);
   const COR_CEL = Object.freeze(Object.fromEntries(CELS.map(c => [c[0], c[2]])));
+  /* (lote 234) os objetos da planta, em pixels 8×8 (k preto, w madeira, l madeira clara, m metal, r vermelho, y amarelo,
+     g verde, c pano, b azul, o laranja) */
+  const OBJS = Object.freeze([
+    ['cama', 'Cama', ['........', '.cccccc.', '.cccccc.', '.rrrrrr.', '.rrrrrr.', '.rrrrrr.', '.w....w.', '........']],
+    ['rede', 'Rede', ['........', 'w......w', '.c....c.', '..cccc..', '........', '........', '........', '........']],
+    ['mesa', 'Mesa', ['........', '........', 'llllllll', 'wwwwwwww', '.w....w.', '.w....w.', '.w....w.', '........']],
+    ['cadeira', 'Cadeira', ['..w.....', '..w.....', '..w.....', '..llll..', '..w..w..', '..w..w..', '........', '........']],
+    ['bau', 'Baú', ['........', '.wwwwww.', 'wllllllw', 'wyyyyyyw', 'wlllyllw', 'wllllllw', 'wwwwwwww', '........']],
+    ['barril', 'Barril', ['..wwww..', '.wllllw.', '.mmmmmm.', '.wllllw.', '.wllllw.', '.mmmmmm.', '.wllllw.', '..wwww..']],
+    ['caixa', 'Caixa', ['........', '.wwwwww.', '.wlwwlw.', '.wwllww.', '.wwllww.', '.wlwwlw.', '.wwwwww.', '........']],
+    ['timao', 'Timão', ['...w....', '.w.w.w..', '..www...', 'wwwlwww.', '..www...', '.w.w.w..', '...w....', '........']],
+    ['canhao', 'Canhão', ['........', '........', '.mmmmmm.', 'kmmmmmmm', '.mmmmmm.', '..w..w..', '.www.www', '........']],
+    ['fogareiro', 'Fogareiro', ['...o....', '..oyo...', '..oyyo..', '.mmmmmm.', '.m....m.', '.mmmmmm.', '........', '........']],
+    ['lampiao', 'Lampião', ['...k....', '..kkk...', '..yyy...', '.kyoyk..', '..yyy...', '..kkk...', '........', '........']],
+    ['escada', 'Escada', ['.w....w.', '.wwwwww.', '.w....w.', '.wwwwww.', '.w....w.', '.wwwwww.', '.w....w.', '........']],
+  ]);
+  const COR_OBJ = Object.freeze({ k: '#0b0d14', w: '#7a4a22', l: '#b9824a', m: '#8f9aa8', r: '#c94a3a', y: '#f2c14e', g: '#5fbf8f', c: '#efe3c4', b: '#4f8fe6', o: '#ff9b3d' });
+  const CORES_COMODO = Object.freeze(['#e6ab4f', '#6fb7e8', '#7ed36b', '#e07a9b', '#9b7be0', '#5fd0c0', '#f08a4b', '#c8c86a']);
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const idOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x);
   const txt = (x, n) => String(x == null ? '' : x).replace(/\r/g, '').trim().slice(0, n);
@@ -46,26 +67,109 @@
       ter: { pa: 30, mo: 40 }, w: 8, h: 5,
     };
   }
-  function plantaPadrao(tipo, w, h) {
-    const cel = {};
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const borda = x === 0 || y === 0 || x === w - 1 || y === h - 1;
-      cel[x + ',' + y] = borda ? 'parede' : 'piso';
+  /* ---------- (lote 234) as plantas prontas ---------- */
+  const andarVazio = (id, nome, w, h) => ({ id, nome, w, h, cel: {}, obj: {}, area: {} });
+  // a sala: parede em volta e piso dentro (de x0,y0 a x1,y1, os dois cantos incluídos)
+  function sala(an, x0, y0, x1, y1, comodo) {
+    const ax = Math.min(x0, x1), bx = Math.max(x0, x1), ay = Math.min(y0, y1), by = Math.max(y0, y1);
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
+      if (x < 0 || y < 0 || x >= an.w || y >= an.h) continue;
+      const k = x + ',' + y, borda = x === ax || x === bx || y === ay || y === by;
+      if (borda) { if (an.cel[k] !== 'porta' && an.cel[k] !== 'janela') an.cel[k] = 'parede'; delete an.obj[k]; delete an.area[k]; }
+      else { an.cel[k] = 'piso'; if (comodo) an.area[k] = comodo; }
     }
-    if (tipo === 'nave') {
-      cel[(w - 2) + ',' + Math.floor(h / 2)] = 'leme'; cel['1,' + Math.floor(h / 2)] = 'motor'; cel['1,' + (Math.floor(h / 2) - 1)] = 'motor';
-      for (let y = 1; y < h - 1; y++) cel[Math.floor(w / 2) + ',' + y] = y === Math.floor(h / 2) ? 'porta' : 'parede';
-      cel[Math.floor(w / 4) + ',0'] = 'janela'; cel[Math.floor(3 * w / 4) + ',0'] = 'janela'; cel['2,' + (h - 2)] = 'carga'; cel['3,' + (h - 2)] = 'carga';
-    } else {
-      cel['1,1'] = 'carga'; cel['2,1'] = 'carga'; cel[(w - 1) + ',' + Math.floor(h / 2)] = 'porta';
-    }
-    return cel;
+    return an;
   }
-  function novo(tipo, nome) {
-    const t = tipo === 'nave' ? 'nave' : 'carroca', p = padraoDe(t);
+  // o balde: pinta a área contínua do mesmo tipo (de quadradinhos ou de vazio) a partir de x, y
+  function balde(an, x, y, tipo) {
+    const k0 = x + ',' + y, de = an.cel[k0] || null, para = tipo === 'vazio' ? null : tipo;
+    if (de === para) return an;
+    const fila = [[x, y]], visto = new Set([k0]);
+    while (fila.length) {
+      const [cx, cy] = fila.shift(), k = cx + ',' + cy;
+      if (para) an.cel[k] = para; else { delete an.cel[k]; delete an.obj[k]; delete an.area[k]; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, nk = nx + ',' + ny;
+        if (nx < 0 || ny < 0 || nx >= an.w || ny >= an.h || visto.has(nk) || (an.cel[nk] || null) !== de) continue;
+        visto.add(nk); fila.push([nx, ny]);
+      }
+    }
+    return an;
+  }
+  // a área de um cômodo: pinta as células de piso ligadas a x, y (até as paredes) com o cômodo (ou tira)
+  function areaDoComodo(an, x, y, comodo) {
+    const k0 = x + ',' + y; if (!an.cel[k0] || an.cel[k0] === 'parede') return an;
+    const fila = [[x, y]], visto = new Set([k0]);
+    while (fila.length) {
+      const [cx, cy] = fila.shift(), k = cx + ',' + cy;
+      if (comodo) an.area[k] = comodo; else delete an.area[k];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, nk = nx + ',' + ny, c = an.cel[nk];
+        if (nx < 0 || ny < 0 || nx >= an.w || ny >= an.h || visto.has(nk) || !c || c === 'parede' || c === 'porta' || c === 'janela') continue;
+        visto.add(nk); fila.push([nx, ny]);
+      }
+    }
+    return an;
+  }
+  const MODELOS = Object.freeze([['naveP', 'Nave pequena', 'nave'], ['naveG', 'Nave grande (3 andares)', 'nave'], ['carroca', 'Carroça coberta', 'carroca'], ['diligencia', 'Diligência', 'carroca']]);
+  // → { andares, comodos }
+  function modelo(qual) {
+    const obj = (an, x, y, o) => { an.obj[x + ',' + y] = o; };
+    if (qual === 'naveG') {
+      const cm = [{ id: 'cm1', nome: 'Ponte', cor: CORES_COMODO[1] }, { id: 'cm2', nome: 'Cabines', cor: CORES_COMODO[3] }, { id: 'cm3', nome: 'Refeitório', cor: CORES_COMODO[0] }, { id: 'cm4', nome: 'Porão', cor: CORES_COMODO[2] }, { id: 'cm5', nome: 'Motores', cor: CORES_COMODO[6] }];
+      const p = sala(andarVazio('a1', 'Ponte', 22, 10), 13, 2, 20, 7, 'cm1');
+      p.cel['20,4'] = 'janela'; p.cel['20,5'] = 'janela'; p.cel['16,2'] = 'janela'; p.cel['16,7'] = 'janela'; p.cel['19,4'] = 'leme';
+      obj(p, 18, 4, 'timao'); obj(p, 18, 5, 'cadeira'); obj(p, 15, 3, 'lampiao'); obj(p, 14, 6, 'escada'); obj(p, 15, 6, 'mesa');
+      const c = sala(andarVazio('a2', 'Convés', 22, 10), 1, 1, 20, 8);
+      sala(c, 1, 1, 8, 4, 'cm2'); sala(c, 1, 5, 8, 8, 'cm2'); sala(c, 8, 1, 20, 8, 'cm3');
+      c.cel['8,2'] = 'porta'; c.cel['8,7'] = 'porta'; c.cel['20,4'] = 'janela'; c.cel['12,1'] = 'janela'; c.cel['12,8'] = 'janela';
+      obj(c, 2, 2, 'cama'); obj(c, 2, 3, 'cama'); obj(c, 2, 6, 'cama'); obj(c, 2, 7, 'cama'); obj(c, 6, 2, 'bau'); obj(c, 6, 7, 'bau');
+      obj(c, 12, 4, 'mesa'); obj(c, 13, 4, 'mesa'); obj(c, 12, 3, 'cadeira'); obj(c, 13, 5, 'cadeira'); obj(c, 17, 2, 'fogareiro'); obj(c, 14, 6, 'escada');
+      obj(c, 19, 2, 'canhao'); obj(c, 19, 7, 'canhao'); obj(c, 10, 4, 'lampiao');
+      const po = sala(andarVazio('a3', 'Porão', 22, 10), 1, 1, 20, 8, 'cm4');
+      sala(po, 1, 1, 6, 8, 'cm5'); po.cel['6,4'] = 'porta'; po.cel['2,3'] = 'motor'; po.cel['2,4'] = 'motor'; po.cel['2,5'] = 'motor'; po.cel['2,6'] = 'motor';
+      for (const [x, y] of [[9, 2], [10, 2], [11, 2], [9, 7], [10, 7], [16, 2], [17, 2]]) obj(po, x, y, 'caixa');
+      for (const [x, y] of [[12, 7], [13, 7], [18, 7], [19, 7]]) obj(po, x, y, 'barril');
+      obj(po, 14, 6, 'escada'); obj(po, 4, 2, 'lampiao');
+      return { andares: [p, c, po], comodos: cm };
+    }
+    if (qual === 'carroca') {
+      const an = sala(andarVazio('a1', 'Carroça', 10, 6), 0, 0, 9, 5);
+      sala(an, 0, 0, 3, 5, 'cm1'); sala(an, 3, 0, 9, 5, 'cm2'); an.cel['3,2'] = 'porta'; an.cel['3,3'] = 'porta'; an.cel['9,3'] = 'porta';
+      obj(an, 1, 2, 'cadeira'); obj(an, 1, 3, 'cadeira'); obj(an, 4, 1, 'caixa'); obj(an, 5, 1, 'caixa'); obj(an, 4, 4, 'barril'); obj(an, 7, 1, 'bau'); obj(an, 7, 4, 'rede'); obj(an, 6, 2, 'lampiao');
+      return { andares: [an], comodos: [{ id: 'cm1', nome: 'Boleia', cor: CORES_COMODO[0] }, { id: 'cm2', nome: 'Caçamba', cor: CORES_COMODO[2] }] };
+    }
+    if (qual === 'diligencia') {
+      const an = sala(andarVazio('a1', 'Diligência', 12, 6), 0, 0, 11, 5);
+      sala(an, 0, 0, 3, 5, 'cm1'); sala(an, 3, 0, 11, 5, 'cm2'); an.cel['3,2'] = 'porta'; an.cel['7,0'] = 'porta'; an.cel['7,5'] = 'porta'; an.cel['5,0'] = 'janela'; an.cel['9,0'] = 'janela'; an.cel['5,5'] = 'janela'; an.cel['9,5'] = 'janela';
+      obj(an, 1, 2, 'cadeira'); obj(an, 1, 3, 'cadeira'); for (const x of [4, 5, 9, 10]) { obj(an, x, 1, 'cadeira'); obj(an, x, 4, 'cadeira'); } obj(an, 7, 2, 'lampiao');
+      return { andares: [an], comodos: [{ id: 'cm1', nome: 'Boleia', cor: CORES_COMODO[0] }, { id: 'cm2', nome: 'Cabine', cor: CORES_COMODO[1] }] };
+    }
+    // a nave pequena
+    const an = sala(andarVazio('a1', 'Convés', 16, 8), 0, 0, 15, 7);
+    sala(an, 0, 0, 8, 7, 'cm2'); sala(an, 8, 0, 15, 7, 'cm1');
+    an.cel['8,3'] = 'porta'; an.cel['8,4'] = 'porta'; an.cel['4,0'] = 'janela'; an.cel['12,0'] = 'janela'; an.cel['15,3'] = 'janela'; an.cel['15,4'] = 'janela'; an.cel['14,3'] = 'leme'; an.cel['1,3'] = 'motor'; an.cel['1,4'] = 'motor';
+    obj(an, 13, 3, 'timao'); obj(an, 13, 4, 'cadeira'); obj(an, 10, 1, 'cama'); obj(an, 10, 6, 'cama'); obj(an, 11, 2, 'lampiao');
+    obj(an, 3, 1, 'caixa'); obj(an, 4, 1, 'caixa'); obj(an, 3, 6, 'barril'); obj(an, 4, 6, 'barril'); obj(an, 6, 6, 'bau');
+    return { andares: [an], comodos: [{ id: 'cm1', nome: 'Cabine', cor: CORES_COMODO[1] }, { id: 'cm2', nome: 'Porão', cor: CORES_COMODO[2] }] };
+  }
+  function novo(tipo, nome, qual) {
+    const t = tipo === 'nave' ? 'nave' : 'carroca', p = padraoDe(t), md = modelo(qual || (t === 'nave' ? 'naveP' : 'carroca'));
     return norm({ id: 'vc' + rnd(), tipo: t, nome: nome || (t === 'nave' ? 'Nave sem nome' : 'Carroça sem nome'), cor: p.cor, vel: p.vel, ter: p.ter,
-      gasta: p.gasta, gb: p.gb, gd: p.gd, barras: p.barras, w: p.w, h: p.h, cel: plantaPadrao(t, p.w, p.h),
-      comodos: t === 'nave' ? [{ id: 'cm1', nome: 'Cabine', x: Math.floor(p.w * 3 / 4), y: 2, nota: '' }, { id: 'cm2', nome: 'Porão', x: 3, y: p.h - 3, nota: '' }] : [{ id: 'cm1', nome: 'Caçamba', x: 3, y: 2, nota: '' }] });
+      gasta: p.gasta, gb: p.gb, gd: p.gd, barras: p.barras, andares: md.andares, comodos: md.comodos });
+  }
+  /* (lote 234) aumentar ou diminuir a grade de um andar por um lado ('e' esquerda, 'd' direita, 'c' cima, 'b' baixo):
+     o que está desenhado acompanha (e o que sai da grade some). Os bonecos desse andar também andam. → o veículo novo */
+  function redimensionar(v, andarId, lado, d) {
+    const x = norm(v); if (!x) return v;
+    const an = x.andares.find(a => a.id === andarId); if (!an) return x;
+    const dx = lado === 'e' ? d : 0, dy = lado === 'c' ? d : 0;
+    const w = Math.max(3, Math.min(LIM.w, an.w + (lado === 'e' || lado === 'd' ? d : 0))), h = Math.max(3, Math.min(LIM.h, an.h + (lado === 'c' || lado === 'b' ? d : 0)));
+    if (w === an.w && h === an.h) return x;
+    const mexe = o => { const n = {}; for (const k of Object.keys(o)) { const [a, b] = k.split(',').map(Number), nx = a + dx, ny = b + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h) n[nx + ',' + ny] = o[k]; } return n; };
+    an.cel = mexe(an.cel); an.obj = mexe(an.obj); an.area = mexe(an.area); an.w = w; an.h = h;
+    for (const id of Object.keys(x.pos)) { const p = x.pos[id]; if ((p[3] || x.andares[0].id) === andarId) x.pos[id] = [Math.max(0, Math.min(w - 1, p[0] + dx)), Math.max(0, Math.min(h - 1, p[1] + dy)), p[2], andarId]; }
+    return norm(x);
   }
 
   /* ---------- a forma ---------- */
@@ -79,19 +183,32 @@
     const tipo = x.tipo === 'nave' ? 'nave' : 'carroca', p = padraoDe(tipo);
     const v = { id: x.id, tipo, nome: linha(x.nome, LIM.nome) || (tipo === 'nave' ? 'Nave sem nome' : 'Carroça sem nome'), cor: corOk(x.cor) || p.cor,
       vel: num(x.vel, 0.5, 100, p.vel), gasta: x.gasta === true, gd: num(x.gd, 0, 9999, p.gd), barras: [], ter: {},
-      w: int(x.w, 3, LIM.w, p.w), h: int(x.h, 3, LIM.h, p.h), cel: {}, comodos: [], trip: [], pos: {}, dia: [] };
+      andares: [], comodos: [], trip: [], pos: {}, dia: [] };
     const vistos = new Set();
     for (const b of Array.isArray(x.barras) ? x.barras : []) { const n = normBarra(b); if (n && !vistos.has(n.id) && v.barras.length < LIM.barras) { vistos.add(n.id); v.barras.push(n); } }
     v.gb = v.barras.some(b => b.id === x.gb) ? x.gb : (v.barras[0] ? v.barras[0].id : null);
     if (ehObj(x.ter)) for (const k of Object.keys(x.ter)) if (/^[A-Za-z0-9_-]{1,20}$/.test(k)) { const c = Number(x.ter[k]); if (Number.isFinite(c) && c >= 0) v.ter[k] = Math.min(999, Math.round(c * 10) / 10); }
-    if (ehObj(x.cel)) for (const k of Object.keys(x.cel)) {
-      const m = /^(\d{1,2}),(\d{1,2})$/.exec(k);
-      if (m && +m[1] < v.w && +m[2] < v.h && COR_CEL[x.cel[k]]) v.cel[k] = x.cel[k];
-    }
+    // os cômodos: { id, nome, cor, nota } (os de antes tinham x/y: o quadradinho vira o começo da área)
+    const velhos = [];
     for (const c of Array.isArray(x.comodos) ? x.comodos : []) {
       if (!ehObj(c) || !idOk(c.id) || v.comodos.length >= LIM.comodos) continue;
-      v.comodos.push({ id: c.id, nome: linha(c.nome, 40) || 'Cômodo', x: int(c.x, 0, v.w - 1, 0), y: int(c.y, 0, v.h - 1, 0), nota: txt(c.nota, LIM.nota) });
+      v.comodos.push({ id: c.id, nome: linha(c.nome, 40) || 'Cômodo', cor: corOk(c.cor) || CORES_COMODO[v.comodos.length % CORES_COMODO.length], nota: txt(c.nota, LIM.nota) });
+      if (Number.isFinite(+c.x) && Number.isFinite(+c.y)) velhos.push([c.id, +c.x, +c.y]);
     }
+    const ids = new Set(v.comodos.map(c => c.id));
+    // os andares (um veículo de antes: a grade dele vira o primeiro andar)
+    const fonte = Array.isArray(x.andares) && x.andares.length ? x.andares : [{ id: 'a1', nome: tipo === 'nave' ? 'Convés' : 'Carroça', w: x.w || p.w, h: x.h || p.h, cel: x.cel, obj: {}, area: {}, velho: true }];
+    for (const a of fonte) {
+      if (!ehObj(a) || !idOk(a.id) || v.andares.length >= 6 || v.andares.some(y => y.id === a.id)) continue;
+      const an = { id: a.id, nome: linha(a.nome, 30) || 'Andar', w: int(a.w, 3, LIM.w, p.w), h: int(a.h, 3, LIM.h, p.h), cel: {}, obj: {}, area: {} };
+      const dentro = k => { const m = /^(\d{1,2}),(\d{1,2})$/.exec(k); return !!m && +m[1] < an.w && +m[2] < an.h; };
+      if (ehObj(a.cel)) for (const k of Object.keys(a.cel)) if (dentro(k) && COR_CEL[a.cel[k]]) an.cel[k] = a.cel[k];
+      if (ehObj(a.obj)) for (const k of Object.keys(a.obj)) if (dentro(k) && OBJS.some(o => o[0] === a.obj[k])) an.obj[k] = a.obj[k];
+      if (ehObj(a.area)) for (const k of Object.keys(a.area)) if (dentro(k) && ids.has(a.area[k])) an.area[k] = a.area[k];
+      if (a.velho) for (const [cid, cx, cy] of velhos) areaDoComodo(an, cx, cy, cid);
+      v.andares.push(an);
+    }
+    if (!v.andares.length) v.andares.push({ id: 'a1', nome: 'Convés', w: p.w, h: p.h, cel: {}, obj: {}, area: {} });
     for (const id of Array.isArray(x.trip) ? x.trip : []) if (idOk(id) && !v.trip.includes(id) && v.trip.length < LIM.trip) v.trip.push(id);
     if (ehObj(x.pos)) for (const id of Object.keys(x.pos)) { const p = posOk(x.pos[id], v); if (p && v.trip.includes(id)) v.pos[id] = p; }
     for (const d of Array.isArray(x.dia) ? x.dia : []) {
@@ -103,18 +220,24 @@
     if (x.oc === true) v.oc = true;
     return v;
   }
+  // a posição de um boneco: [x, y, quando, andar] (sem andar: o primeiro)
   function posOk(p, v) {
     if (!Array.isArray(p) || p.length < 2) return null;
-    const x = int(p[0], 0, v.w - 1, -1), y = int(p[1], 0, v.h - 1, -1);
-    return x < 0 || y < 0 ? null : [x, y, int(p[2], 0, 9e15, 0)];
+    const an = (v.andares || []).find(a => a.id === p[3]) || (v.andares || [])[0];
+    if (!an) return null;
+    const x = int(p[0], 0, an.w - 1, -1), y = int(p[1], 0, an.h - 1, -1);
+    return x < 0 || y < 0 ? null : [x, y, int(p[2], 0, 9e15, 0), an.id];
   }
 
   /* ---------- a planta ---------- */
-  const anda = (v, x, y) => { const c = v.cel[x + ',' + y]; return !!c && c !== 'parede' && c !== 'janela' && c !== 'motor'; };
-  // o primeiro quadradinho livre (para um boneco que acabou de embarcar)
-  function livre(v, ocupados) {
-    for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) if (anda(v, x, y) && !(ocupados || []).some(p => p[0] === x && p[1] === y)) return [x, y];
-    return [0, 0];
+  const andarDe = (v, id) => (v.andares || []).find(a => a.id === id) || (v.andares || [])[0] || null;
+  // dá para ficar num quadradinho? (piso, porta, carga ou leme; um objeto por cima não atrapalha)
+  const anda = (v, x, y, andarId) => { const an = andarDe(v, andarId); const c = an && an.cel[x + ',' + y]; return !!c && c !== 'parede' && c !== 'janela' && c !== 'motor'; };
+  // o primeiro quadradinho livre (para um boneco que acabou de embarcar), no primeiro andar
+  function livre(v, ocupados, andarId) {
+    const an = andarDe(v, andarId); if (!an) return [0, 0, 0, null];
+    for (let y = 0; y < an.h; y++) for (let x = 0; x < an.w; x++) if (anda(v, x, y, an.id) && !(ocupados || []).some(p => p[0] === x && p[1] === y && (p[3] || an.id) === an.id)) return [x, y, 0, an.id];
+    return [0, 0, 0, an.id];
   }
   /* onde está cada boneco: a posição mais nova entre a do veículo (o mestre) e a de quem joga (doc do jogador: só os
      personagens dele contam — donoDe(pc) → conta). → { pc: [x, y] } */
@@ -131,7 +254,7 @@
       }
     }
     const ocup = [];
-    for (const id of v.trip) { if (!out[id]) out[id] = livre(v, ocup).concat([0]); ocup.push(out[id]); }
+    for (const id of v.trip) { if (!out[id]) out[id] = livre(v, ocup); ocup.push(out[id]); }
     return out;
   }
 
@@ -153,7 +276,7 @@
   // o que vai para o grupo do mapa: a velocidade, os terrenos e o nome (o Mapa-múndi guarda no grupo)
   const noGrupo = v => ({ id: v.id, nome: v.nome, tipo: v.tipo, pt: v.vel, ter: Object.assign({}, v.ter), gasta: !!v.gasta });
 
-  const api = { LIM, TIPOS, CELS, COR_CEL, padraoDe, plantaPadrao, novo, norm, posOk, anda, livre, posicoes, barra, mexerBarra, gastar, noGrupo };
+  const api = { OBJS, COR_OBJ, CORES_COMODO, MODELOS, modelo, sala, balde, areaDoComodo, redimensionar, andarDe, LIM, TIPOS, CELS, COR_CEL, padraoDe, novo, norm, posOk, anda, livre, posicoes, barra, mexerBarra, gastar, noGrupo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.TC = raiz.TC || {}; raiz.TC.veiculos = api; }
 })(typeof window !== 'undefined' ? window : globalThis);
