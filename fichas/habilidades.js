@@ -99,12 +99,18 @@ window.FichasHabs = (() => {
       custo: u ? { b: String(u.b || (bd && bd.nome) || '').trim(), v: Math.abs(parseInt(String(u.v), 10)) || 0 } : null, sp,
       graus: gs.length > 1 ? [1, 2, 3, 4].map(i => ({ txt: gs[i] ? String(gs[i].texto || '').slice(0, 400) : '' })) : undefined };
   }
-  const barrasDe = pc => [...new Set(((pc && pc.recursos) || []).map(r => String((r && r.nome) || '').trim()).filter(Boolean).concat(['Vida']))];
+  const barrasDe = pc => [...new Set(['Mana'].concat(((pc && pc.recursos) || []).map(r => String((r && r.nome) || '').trim()).filter(Boolean), ['Vida']))];   // (lote 238: a Mana, de todas as classes, sempre)
+  // (lote 238) a natureza da habilidade: o desenho do elemento e a cor do tipo de dano (a Proibida, roxa, por cima)
+  const R_ = () => (window.TC && TC.rules) || null;
+  function elemSvg(k, px) { const R = R_(); return R && R.svgElem && R.ELEM_INFO && R.ELEM_INFO[k] ? `<span class="hb-el" style="color:${R.ELEM_INFO[k].cor}" title="${e(R.ELEM_INFO[k].nome)}">${R.svgElem(k, px || 14)}</span>` : ''; }
+  function corDaHab(h) { const H = window.TC && TC.habilidades; if (!H || !h) return ''; if (h.proib) return H.COR_PROIBIDA; const t = (H.TDS || []).find(x => x[0] === h.td); return t ? t[2] : ''; }
 
   /* ---------- o desenho ---------- */
   const NOME_CAT = { classe: 'Classe', raca: 'Raça', especial: 'Especial' };
   function chips(h) {
+    const H = window.TC && TC.habilidades, td = H && (H.TDS || []).find(x => x[0] === h.td);
     return `<span class="hb-chip t-${e((h.tipo || 'Ativo').toLowerCase())}">${e(h.tipo)}</span><span class="hb-chip">${e(NOME_CAT[h.cat] || 'Especial')}${h.vin ? ' · ' + e(h.vin) : ''}</span>`
+      + (td ? `<span class="hb-chip hb-td" style="--hc:${td[2]}">${e(td[1])}</span>` : '') + (h.proib ? `<span class="hb-chip hb-td" style="--hc:${H.COR_PROIBIDA}">Proibida</span>` : '') + (h.el ? elemSvg(h.el) : '')
       + (h.autor ? `<span class="hb-chip hb-${h.autor}" title="Escrita por ${h.autor === 'mestre' ? 'quem mestra' : 'um jogador'}">${h.autor === 'mestre' ? 'Mestre' : 'Jogador'}</span>` : '');
   }
   function cartao(pc, h, ed, M_) {
@@ -221,7 +227,7 @@ window.FichasHabs = (() => {
     const gs0 = h.graus || [];
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
-      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '',
+      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib,
       custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -247,7 +253,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = { fx: st.z.fx, t: st.z.t };
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t };
-      return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin,
+      return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length) ? st.od : null };
@@ -291,7 +297,12 @@ window.FichasHabs = (() => {
       }
       if (k === 'faz') {
         const bloco = (x, html) => st.ef.has(x) ? `<div class="wz-sub" data-sub="${x}">${html}</div>` : '';
-        return pergunta('O que ela faz no mapa?', 'Clique em quantos quiser. Se ela só existe no texto, não clique em nada e siga.')
+        const R = R_(), TDS = Hh.TDS || [];
+        const natureza = pergunta('Que tipo de dano ela dá?', 'A cor ajuda a reconhecer a habilidade nas Cenas.')
+          + `<div class="wz-chips wz-td">${card('td', '', 'Nenhum', '', !st.td)}${TDS.map(([x, n, c]) => card('td', x, n, '', st.td === x, 'td-cor" style="--hc:' + c)).join('')}`
+          + `${card('proib', st.proib ? '0' : '1', 'Proibida', '', st.proib, 'td-cor" style="--hc:' + (Hh.COR_PROIBIDA || '#b48cf0'))}</div>`
+          + (R && R.ELEM_INFO ? pergunta('Tem elemento?') + `<div class="wz-chips wz-els">${card('el', '', 'Nenhum', '', !st.el)}${(Hh.ELEMS || []).filter(k => R.ELEM_INFO[k]).map(k => `<button type="button" class="wz-card wz-elc${st.el === k ? ' on' : ''}" data-wz="el" data-v="${k}" aria-pressed="${st.el === k}">${elemSvg(k, 16)}<b>${e(R.ELEM_INFO[k].nome)}</b></button>`).join('')}</div>` : '');
+        return natureza + pergunta('O que ela faz no mapa?', 'Clique em quantos quiser. Se ela só existe no texto, não clique em nada e siga.')
           + `<div class="wz-cards wz-ef">${EF.map(([x, n, t]) => card('ef', x, n, t, st.ef.has(x), 'ef-' + x)).join('')}</div>`
           + bloco('dano', `<span class="wz-rot">Quanto dano? (tier)</span>${tierBtns('d', st.d)}`)
           + bloco('cura', `<span class="wz-rot">Quanta cura? (tier)</span>${tierBtns('cu', st.cu)}`)
@@ -427,6 +438,9 @@ window.FichasHabs = (() => {
         else if (g === 'vin') st.vin = val;
         else if (g === 'ef') { if (st.ef.has(val)) st.ef.delete(val); else st.ef.add(val); if (val === 'cura' && st.ef.has('cura') && !st.ef.has('dano') && !temArea()) st.q = 'a'; }
         else if (g === 'mvk') st.mv.k = val;
+        else if (g === 'td') st.td = val;                       // (lote 238)
+        else if (g === 'el') st.el = val;
+        else if (g === 'proib') st.proib = val === '1';
         else if (g === 'invk') st.inv.clone = val === 'clone';
         else if (g === 'cond') { const i = st.c.findIndex(c => c[0] === val); if (i >= 0) st.c.splice(i, 1); else st.c.push([val, 1, '', 'a']); }
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }

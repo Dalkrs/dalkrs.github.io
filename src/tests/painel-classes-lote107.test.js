@@ -7,7 +7,7 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log('FALHOU: ' + m); } };
 const ator = b => ({ nome: 'Teste', dono: 'jogador', barras: [b], aba: 0, aberto: true, linhas: [], logar(t) { this.linhas.push(t); }, rodada: () => 1,
   alvos: [{ nome: 'Orc' }], aliados: [{ nome: 'Ana' }], fila: [], pedirMapa(sp, h) { this.fila.push({ sp, h }); } });
 
-ok(P.BARRAS.length === 24, 'as 24 barras do mundo novo (lote 118: o Malho do Ferreiro; lote 173: as Caudas da Kitsune; lote 183: as da Kitsune Nirus; lote 205: as da Kitsune Ayto)');
+ok(P.BARRAS.length === 25 && !!P.BARRA.mana, 'as 24 barras do mundo novo (lote 118: o Malho do Ferreiro; lote 173: as Caudas da Kitsune; lote 183: as da Kitsune Nirus; lote 205: as da Kitsune Ayto) e a Mana (lote 238)');
 { // (lote 182) o botão ◆ das passivas e a lista à esquerda
   const b = P.instancia('ninja', 3, null, {}), at = { chave: 'x', nome: 'Dain', dono: 'jogador', barras: [b], aba: 0, aberto: true, linhas: [], rodada: () => 1, logar(){},
     passivas: [{ arv: 'Kitsune', cat: 'raca', itens: [{ nome: 'Pé Leve', grau: 2, tipo: 'passiva', desc: 'Anda sem som.\nNo nível 2: E sem rastro.' }] }, { arv: 'Ninja', cat: 'classe', itens: [{ nome: 'Lâmina Fina', grau: 1, tipo: 'melhoria', desc: '+1 tier.' }] }] };
@@ -33,7 +33,7 @@ ok(P.BARRAS.length === 24, 'as 24 barras do mundo novo (lote 118: o Malho do Fer
   ok(novo.podre && novo.podre.ba_a_kitsune === 1 && C.bibDaFicha(novo).some(p => p.n === 'Grito'), '(lote 174) a cauda podre vira o podre da barra Caudas, e o poder entra na biblioteca');
   ok(C.daFicha(novo)[0].p.n === 'Grito' && novo.rec.x === 1, '(lote 173) a ficha e o painel usam o mesmo lugar (estado.pb.kitsune.s.caudas)');
 }
-ok(P.barraDaArvore('a_kare_ma') === 'karema' && P.barraDaArvore({ id: 'outro', nome: 'Lobisomem' }) === 'lobisomem' && P.barraDaArvore('azavpm5qd8') === null, 'a ligação pela árvore (id e nome); as do mundo antigo não ligam mais');
+ok(P.barraDaArvore('a_kare_ma') === 'mana' && P.barraDaArvore({ id: 'outro', nome: 'Lobisomem' }) === 'lobisomem' && P.barraDaArvore({ id: 'gn', nome: 'Gunner', categoria: 'classe' }) === 'mana' && P.barraDaArvore('azavpm5qd8') === null, 'a ligação pela árvore (id e nome); toda classe usa a Mana (lote 238); as do mundo antigo não ligam mais');
 for (const d of P.BARRAS) {
   try {
     const b = P.instancia(d.id, d.inicio, null, {}), a = ator(b);

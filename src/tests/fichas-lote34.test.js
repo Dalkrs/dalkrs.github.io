@@ -25,11 +25,13 @@ ok(B.defDaArvore({ id: 'aq0onsk37x', categoria: 'outra', nodes: [{ pais: [], des
 const mao = B.defDaArvore({ id: 'aaj23w9sif', categoria: 'raca', barraDef: { nome: 'Calor', max: 25, inicio: 6, enche: 'golpes' }, nodes: [] });
 ok(mao.nome === 'Calor' && mao.max === 25 && mao.inicio === 6 && mao.de === 'arvore' && B.defDaArvore({ id: 'aaj23w9sif', categoria: 'raca', barraDef: { nenhuma: true }, nodes: [] }) === null, 'o que o mestre pôs na árvore vale (e "não cria barra" também)');
 const txt = B.defDaArvore({ id: 'x1', categoria: 'classe', nodes: [{ pais: [], desc: 'Fúria (barra): máximo 10; começa em 0.' }] });
-ok(txt.nome === 'Fúria' && txt.max === 10 && txt.inicio === 0 && txt.de === 'texto', 'sem o guia: o texto da árvore — ' + j(txt));
+ok(txt.nome === 'Mana' && txt.max === 20 && txt.inicio === 5 && txt.de === 'mana', '(lote 238) a classe usa a Mana, de 0 a 20 (começa em 5 sem nada dizer) — ' + j(txt));
+const txtR = B.defDaArvore({ id: 'x2', categoria: 'raca', nodes: [{ pais: [], desc: 'Fúria (barra): máximo 10; começa em 0.' }] });
+ok(txtR.nome === 'Fúria' && txtR.max === 10 && txtR.inicio === 0 && txtR.de === 'texto', 'a raça sem o guia: o texto da árvore — ' + j(txtR));
 const arvs = { o1: { id: 'aijv2xkz3l', nome: 'Oradora · Paciência', categoria: 'raca', nodes: [] }, o2: { id: 'a24nmazt4x', nome: 'Oradora · Rast', categoria: 'raca', nodes: [] }, cl: { id: 'aasemzgk9a', nome: 'Bárbaro', categoria: 'classe', nodes: [] }, ra: { id: 'aaj23w9sif', nome: 'Anão da Forja', categoria: 'raca', nodes: [] } };
 const porId = id => Object.values(arvs).find(a => a.id === id) || null;
 const dp = B.doPersonagem(['aasemzgk9a', 'aijv2xkz3l', 'a24nmazt4x', 'aaj23w9sif'], porId);
-ok(j(dp.map(b => b.nome + ':' + b.arvs.length)) === j(['Palavras:2', 'Calor da Forja:1', 'Ira:1']), 'as raças antes da classe; as duas Oradoras dividem as Palavras — ' + j(dp.map(b => b.nome)));
+ok(j(dp.map(b => b.nome + ':' + b.arvs.length)) === j(['Palavras:2', 'Calor da Forja:1', 'Mana:1']), 'as raças antes da classe; as duas Oradoras dividem as Palavras — ' + j(dp.map(b => b.nome)));
 const ord = B.ordenar([{ id: 'x', nome: 'Energia' }, { id: 'c', nome: 'Ira', arvs: ['a'], cat: 'classe' }, { id: 'h', nome: 'HP' }, { id: 's', nome: 'SP' }, { id: 'r', nome: 'Veio', arvs: ['b'], cat: 'raca' }]);
 ok(j(ord.map(r => r.nome)) === j(['Energia', 'HP', 'SP', 'Veio', 'Ira']), 'a ordem: depois do HP e do SP, a raça e depois a classe — ' + j(ord.map(r => r.nome)));
 ok(R.inicioDoGrau({ texto: '+1 de Calor inicial' }) === 1 && R.inicioDoGrau({ texto: '+4 Palavras iniciais' }) === 4 && R.inicioDoGrau({ texto: 'Começa com +2 de Dívida (a inicial nunca passa de 4).' }) === null && R.inicioDoGrau({ ini: 0, texto: '+4 de X inicial' }) === 0 && R.inicioDoGrau({ ini: 3, texto: '' }) === 3,
@@ -95,9 +97,9 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
 
   await passo('as outras fichas', async () => {
     const a = await aviso();
-    ok(/As barras de raça, classe e linhagem agora são barras comuns, depois do HP e do SP, em 3 fichas/.test(a) && /Lia \(Calor da Forja\)/.test(a) && /Kai \(Ira\)/.test(a) && /Mei \(Palavras\)/.test(a), 'as Fichas abrem: as outras três trocam, num aviso só — ' + a);
+    ok(/As barras de raça, classe e linhagem agora são barras comuns, depois do HP e do SP, em 3 fichas/.test(a) && /Lia \(Calor da Forja\)/.test(a) && /Kai \(Mana\)/.test(a) && /Mei \(Palavras\)/.test(a), 'as Fichas abrem: as outras três trocam, num aviso só — ' + a);
     const k = await ficha('pc_kai'), m = await ficha('pc_mei'), l = await ficha('pc_lia');
-    ok(j(k.rec.map(r => r.nome)) === j(['HP', 'SP', 'Ira', 'Energia']) && k.pd.length === 0 && k.estRec.pa_aasemzgk9a === 3, 'o Kai: a Ira especial (3) virou a barra comum, depois do HP e do SP, com o 3 — ' + j(k));
+    ok(j(k.rec.map(r => r.nome)) === j(['HP', 'SP', 'Mana', 'Energia']) && k.pd.length === 0 && k.estRec.pa_aasemzgk9a === 3, 'o Kai: a Ira especial (3) virou a barra comum, depois do HP e do SP, com o 3 — ' + j(k));
     ok(m.rec.filter(r => r.nome === 'Palavras').length === 1 && j(m.rec.find(r => r.nome === 'Palavras').arvs) === j(['aijv2xkz3l', 'a24nmazt4x']), 'a Mei (duas Oradoras): uma barra Palavras só, das duas');
     ok(l.estRec.pa_aasemzgk9a === undefined && l.estRec.pa_aaj23w9sif === 7 && l.pd.length === 0, 'a Lia: o Calor da Forja ficou com o 7');
     await foto('l34-fichas-aviso');

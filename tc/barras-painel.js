@@ -255,17 +255,32 @@ function ganhosHTML(b){
 /* (lote 107) As habilidades da ficha que gastam esta barra (b.habs, que as Cenas montam: [{ id, nome, custo, inverso,
    patamar, desc, usos }]). Usar gasta a barra (ou, na barra que sobe, como a Toxicidade, soma), respeita o patamar que o
    topo exige, conta na mesa ao vivo e, se a habilidade põe algo no mapa (def.mapa[nome]), pede às Cenas. */
+/* (lote 238) A cor de uma habilidade pelo tipo de dano (Força vermelha, Canalização azul, Híbrida verde) — e a Proibida,
+   roxa, por cima de qualquer tipo — e o desenho do elemento (Fogo, Água…), do TC.rules. */
+const COR_TD = { forca: '#e0695f', canal: '#5aa8e6', hib: '#6fbf8f' }, COR_PROIBIDA = '#b48cf0';
+const corDaHab = h => (h && h.proib ? COR_PROIBIDA : h && COR_TD[h.td]) || '';
+function elemDaHab(h){
+  const R = root.TC && root.TC.rules;
+  if (!h || !h.el || !R || !R.ELEM_INFO || !R.ELEM_INFO[h.el] || !R.svgElem) return '';
+  return `<span class="pb-hab-el" title="${esc(R.ELEM_INFO[h.el].nome)}" style="color:${R.ELEM_INFO[h.el].cor}">${R.svgElem(h.el, 13)}</span>`;
+}
 function habsHTML(b){
-  const L = Array.isArray(b.habs) ? b.habs : [];
-  if (!L.length) return '';
+  const Lt = Array.isArray(b.habs) ? b.habs : [];
+  if (!Lt.length) return '';
   const d = b.def;
-  const linhas = L.map((h, i) => {
+  // (lote 238) na Mana, as abas das classes: escolhe a classe e aparecem as habilidades dela
+  const classes = d.id === 'mana' ? [...new Set(Lt.map(h => h.classe || 'Outras'))] : [];
+  if (classes.length && !classes.includes(b.s.cl)) b.s.cl = classes[0];
+  const abasCl = classes.length > 1 ? `<div class="pb-cls" role="tablist">${classes.map(c => `<button type="button" class="pb-cl" role="tab" data-a="__classe" data-c="${esc(c)}" aria-selected="${c === b.s.cl}">${esc(c)}</button>`).join('')}</div>` : '';
+  const L = Lt.map((h, i) => [h, i]).filter(([h]) => !classes.length || (h.classe || 'Outras') === b.s.cl);
+  const linhas = L.map(([h, i]) => {
     const falta = h.inverso ? false : h.custo > b.v, trava = (h.patamar && b.v < h.patamar) || !!h.bloq;   // (lote 225) bloq: o Overdrive que não encheu
     const mapa = h.acao || (d.mapa && d.mapa[h.nome]) ? ' <i class="pb-hab-mapa" title="Age no mapa">◈</i>' : '';
     const custo = h.custo ? (h.inverso ? '▲' : '▼') + h.custo : '·';
-    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}" data-hab="${i}" title="${esc(h.desc || h.nome)}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${esc(h.nome)}${mapa} <b>${custo}</b></button>`;
+    const cor = corDaHab(h), tipo = h.proib ? 'Proibida' : h.td ? { forca: 'Força', canal: 'Canalização', hib: 'Híbrida' }[h.td] : '';
+    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}"${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${elemDaHab(h)}${esc(h.nome)}${mapa} <b>${custo}</b></button>`;
   }).join('');
-  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3><div class="pb-chips">${linhas}</div></div></div>`;
+  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}<div class="pb-chips">${linhas || '<em>Nenhuma habilidade ativa desta classe.</em>'}</div></div></div>`;
 }
 function usarHab(ator, b, i){
   const h = (b.habs || [])[i]; if (!h) return;
@@ -418,6 +433,7 @@ function ligarPainel(el){
     if (bt.dataset.gp){ const g = d.ganhos.find(x => x.id === bt.dataset.gp), n = (b.cont[g.id] || 0) + 1; if (g.max && n > g.max) { b.aviso = `${g.c}: no máximo ${g.max}.`; return redesenha(); } antes(ator, b); b.cont[g.id] = n; return mudou(ator); }
     if (bt.dataset.gm){ antes(ator, b); b.cont[bt.dataset.gm] = Math.max(0, (b.cont[bt.dataset.gm] || 0) - 1); return mudou(ator); }
     const a = bt.dataset.a; if (!a) return;
+    if (a === '__classe'){ b.s.cl = bt.dataset.c; return redesenha(); }   // (lote 238) a aba da classe, na Mana
     if (a === '__aba'){ ator.aba = bt.dataset.i === 'u' ? 'u' : +bt.dataset.i; ator.avisoU = ''; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
     if (a === '__unica'){ ator.avisoU = ''; if (opts().aoUnica) opts().aoUnica(ator, bt.dataset.u); return redesenha(); }
     if (a === '__passivas'){ ator.passAberto = !ator.passAberto; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
@@ -1120,6 +1136,22 @@ const ARVORES = {
   sacerdote: ['a_sacerdote'], artifice: ['a_artifice'], alquimista: ['a_alquimista'], ferreiro: ['a_ferreiro'], bardo: ['a_bardo'], shaji: ['a_shaji'],
   karema: ['a_kare_ma'], cartomante: ['a_cartomante'], vampiro: ['a_vampiro'], lobisomem: ['a_lobisomem'], kitsune: ['a_kitsune'], nirus: ['a_kitsune_nirus'], ayto: ['a_kitsune_ayto']
 };
+/* (lote 238) A Mana: a energia de todas as classes, de 0 a 20. Começa onde a classe diz (5, se nada diz), ganha +2 no
+   começo de cada turno e o resto quem joga põe pelas reações (o "Ajuste" e o "+1 Reação"). Sem teto por rodada. O
+   desenho é um só: a chama que enche. As habilidades ficam em abas, uma por classe (Mago, Gunner, Ninja…). */
+const MANA_FLAMA = 'M110 12C124 46 166 70 168 124C170 172 142 206 110 206C78 206 50 172 52 128C53 98 70 80 84 58C88 82 98 92 105 96C99 68 102 40 110 12Z';
+const MANA_MIOLO = 'M110 100C118 120 136 132 136 156C136 176 124 190 110 190C96 190 84 176 84 158C84 144 92 134 98 126C100 138 105 142 108 144C106 128 106 114 110 100Z';
+classe({ id: 'mana', arvore: 'Classes', barra: 'Mana', cor: '#62b6ff', inicio: 5, teto: null, demo: 12,
+  icone: '<path d="M12 2.8C13.6 6.6 18.2 9 18.2 14.4C18.2 18.4 15.4 21.2 12 21.2S5.8 18.4 5.8 14.6C5.8 11.8 7.6 10 9 8C9.3 10.4 10.4 11.4 11.2 11.8C10.6 8.6 11 5.6 12 2.8Z"/>',
+  ganhos: [{ c: 'Reação', v: 1, quando: 'agora' }],
+  aoComecarTurno(s, ctx){ ctx.ganhar(2, 'começo do turno', { foraTeto: true }); }
+});
+{ const m = BARRA.mana; m.face = function (s, v) { return MANA_ARTE(v); }; }
+function MANA_ARTE(v){
+  const f = Math.max(0, Math.min(1, v / 20));
+  return KIT.encher('mana', MANA_FLAMA, f, '#3d8fe0', { base: 206, topo: 12, fundo: '#141a26', contorno: '#bfe3ff', traco: 3 })
+    + `<path d="${MANA_MIOLO}" fill="#bfe9ff" opacity="${(0.15 + 0.6 * f).toFixed(2)}" pointer-events="none"/>`;
+}
 const BENCAO_SELENE = 'aq0onsk37x';                          // (do mundo antigo; nenhuma árvore liga mais nela)
 const POR_ID = {};
 for (const k of Object.keys(ARVORES)) for (const a of ARVORES[k]) POR_ID[a] = k;
@@ -1128,11 +1160,14 @@ const normNome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/
 function barraDaArvore(arv){
   if (!arv) return null;
   const id = typeof arv === 'string' ? arv : arv.id;
+  // (lote 238) toda classe usa a Mana
+  if (typeof arv === 'object' && arv.categoria === 'classe') return 'mana';
+  if (id && POR_ID[id] && BARRA[POR_ID[id]] && BARRA[POR_ID[id]].cat === 'classe') return 'mana';
   if (id && POR_ID[id]) return POR_ID[id];
   const nome = normNome(typeof arv === 'string' ? '' : arv.nome);
   if (!nome) return null;
   const d = BARRAS.find(x => normNome(x.arvore) === nome);
-  if (d) return d.id;
+  if (d) return d.cat === 'classe' ? 'mana' : d.id;
   return typeof arv === 'object' ? simples(arv) : null;
 }
 /* (lote 226) A classe ou a raça que o mestre cria na Oficina de habilidades (barraDef.simples): um painel simples, sem
@@ -1163,7 +1198,7 @@ const lista = () => BARRAS.slice().sort((a, b) => (ORDEM_CAT.indexOf(a.cat) - OR
 
 const api = {
   BARRAS, BARRA, ICONES, KIT, ARVORES, BENCAO_SELENE, YANATO, POCOES, lacosDe,
-  barraDaArvore, simples, lista, instancia, guardar, ctxDe, mexer, valorGanho, pendente, aplicar, tocarAgora, usarHab, habsHTML,
+  barraDaArvore, simples, corDaHab, COR_TD, COR_PROIBIDA, lista, instancia, guardar, ctxDe, mexer, valorGanho, pendente, aplicar, tocarAgora, usarHab, habsHTML,
   comecarTurno, terminarTurno, fimDoCombate, painelHTML, desenharPainel, ligarPainel, faceSVG, seloDe, seloHTML,
   svgIcone, iconeSolto, mostra, tetoDe, esc
 };

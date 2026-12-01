@@ -104,7 +104,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
       const tok = await C.evaluate(() => __tc.Store.scene().tokens.find(x => x.char === 'pc_ogro').id);
       await C.evaluate(id => __tc.PainelBarras.abrirNpc(id), tok); await w(500);
       const abas = await C.locator('#pbHost .pb:not(.moeda) .pb-aba').allInnerTexts();
-      ok(abas.length === 2 && /Sangue Quente\s*5/.test(abas[0]) && /Habilidades\s*3/.test(abas[1]), 'o painel do Ogro: a barra do Bárbaro e o bloco "Habilidades 3" (a inativa não conta) — ' + j(abas));
+      ok(abas.length === 2 && /Mana\s*5/.test(abas[0]) && /Habilidades\s*3/.test(abas[1]), 'o painel do Ogro: a barra do Bárbaro (lote 238: a Mana) e o bloco "Habilidades 3" (a inativa não conta) — ' + j(abas));
       await C.locator('#pbHost .pb-aba-u').click(); await w(300);
       const txt = await C.locator('#pbHost .pb-unicas').innerText();
       ok(/Rugido/.test(txt) && /Contra-golpe/.test(txt) && /Reação/.test(txt) && /Couro grosso/.test(txt) && !/Velho truque/.test(txt) && await C.locator('#pbHost .pb-uusar').count() === 2, 'as passivas e habilidades da ficha; "Usar" na ativa e na reativa; a passiva só aparece; a inativa não — ' + txt.replace(/\n/g, ' | ').slice(0, 200));

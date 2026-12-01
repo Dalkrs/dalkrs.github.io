@@ -131,12 +131,20 @@
   const barraDaArvore = a => !!a && (CATS.includes(a.categoria) || (a.categoria === 'escola' && ESCOLAS_COM_BARRA.includes(a.id))) && !SEM_BARRA.includes(a.id);
   /* A barra que a árvore cria na ficha, ou null (a árvore não é de raça, classe ou linhagem; ou o mestre disse que ela
      não cria barra; ou não há o que ler). */
+  /* (lote 238) Todas as classes usam a mesma energia: a Mana, de 0 a 20. Cada classe ainda diz onde ela começa (o início
+     de antes, ou 5); duas classes no mesmo personagem dividem uma Mana só (a de mesmo nome vira uma, com o maior início).
+     No começo de cada turno, +2 (as Cenas fazem); o resto, quem joga põe pelas reações. As raças seguem com a barra delas. */
+  const MANA = Object.freeze({ nome: 'Mana', min: 0, max: 20, inicio: 5, comb: 'inicio', fim: 'volta ao início', teto: '—', enche: '+2 no começo de cada turno; o resto, quem joga põe pelas reações' });
   function defDaArvore(a) {
     if (!barraDaArvore(a)) return null;
     let d = null, de = null;
-    if (ehObj(a.barraDef)) { d = limpar(a.barraDef); de = 'arvore'; if (d && d.nenhuma) return null; }
+    if (ehObj(a.barraDef)) { d = limpar(a.barraDef); de = 'arvore'; if (d && d.nenhuma && a.categoria !== 'classe') return null; }
     if (!d && PADRAO[a.id]) { d = limpar(PADRAO[a.id]); de = 'guia'; }
-    if (!d) { d = doTexto(a); de = 'texto'; }
+    if (!d && a.categoria !== 'classe') { d = doTexto(a); de = 'texto'; }
+    if (a.categoria === 'classe') {
+      const ini = d && d.inicio != null && !d.nenhuma ? Math.max(0, Math.min(20, d.inicio)) : MANA.inicio;
+      return Object.assign({}, MANA, { inicio: ini, cat: 'classe', de: 'mana' });
+    }
     return d ? Object.assign(d, { cat: a.categoria, de }) : null;
   }
   // o guia para esta árvore (o que a Oficina mostra antes de o mestre mexer), ou null
@@ -187,7 +195,7 @@
     return b.inicio == null ? f : f + ', começa em ' + (b.inicio < 0 ? '−' + Math.abs(b.inicio) : b.inicio);
   }
 
-  const api = { CATS, NOME_CAT, ESCOLAS_COM_BARRA, ORDEM, COMBS, SEM_BARRA, FASES, PADRAO, limpar, doTexto, doGuia, defDaArvore, barraDaArvore, doPersonagem, recurso, ehDeArvore, ordenar, faixaTexto, normNome };
+  const api = { MANA, CATS, NOME_CAT, ESCOLAS_COM_BARRA, ORDEM, COMBS, SEM_BARRA, FASES, PADRAO, limpar, doTexto, doGuia, defDaArvore, barraDaArvore, doPersonagem, recurso, ehDeArvore, ordenar, faixaTexto, normNome };
   (root.TC || (root.TC = {})).barras = api;
   if (typeof window !== 'undefined' && window && window !== root) (window.TC || (window.TC = root.TC)).barras = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

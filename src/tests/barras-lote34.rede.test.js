@@ -60,9 +60,9 @@ const j = JSON.stringify;
         skills: { arvores: ['aasemzgk9a'], pontos: {}, alocados: { b0: 1 } }, estado: { pd: { pa_aasemzgk9a: 6 } }, dono_id: null, vis: 'mestre', ordem: 4 });
     });
     ok(await ate(() => parado()), '(as fichas e a biblioteca sobem para a mesa)');
-    ok(await ate(() => M.evaluate(() => { const l = TC.dados.col('personagens').pegar('pc_rui'), r = l && l.ficha && (l.ficha.recursos || []).find(x => x.nome === 'Ira');
+    ok(await ate(() => M.evaluate(() => { const l = TC.dados.col('personagens').pegar('pc_rui'), r = l && l.ficha && (l.ficha.recursos || []).find(x => x.nome === 'Mana');
       return !!r && Array.isArray(r.arvs) && r.arvs[0] === 'aasemzgk9a' && !(l.ficha.poderes || []).length && l.estado.rec && l.estado.rec[r.id] === 6 && l.ficha.barrasArv === 1; }), 30000),
-      'as Fichas abertas do mestre trocam a Ira especial do Rui pela comum, com o 6, e a mesa recebe');
+      'as Fichas abertas do mestre trocam a Ira especial do Rui pela comum (lote 238: agora a Mana), com o 6, e a mesa recebe');
     await M.locator('#tab-cenas').click();
     let C = null;
     ok(await ate(async () => { C = await quadro(M, /\/cenas\//); return C && await C.evaluate(() => !!window.__tc && !!__tc.Store.scene() && __tc.Nuvem.modo() === 'mestre' && __tc.Fichas.on() && !!__tc.Fichas.get('pc_kai')); }, 40000), '(o mestre abre as Cenas da mesa)');

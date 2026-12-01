@@ -2027,6 +2027,10 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .wz-card.q-a.on{border-color:#4f8fe6;background:rgba(79,143,230,.15)}.wz-card.q-a.on b::before{color:#4f8fe6}
 .wz-card.q-t.on{border-color:#a774e0;background:rgba(167,116,224,.15)}.wz-card.q-t.on b::before{color:#a774e0}
 .wz-chips{display:flex;flex-wrap:wrap;gap:6px}.wz-chips .wz-card{padding:7px 12px;flex-direction:row}
+/* (lote 238) o tipo de dano (a cor), a Proibida e o elemento */
+.wz-card.td-cor{border-left:6px solid var(--hc)}.wz-card.td-cor.on{border-color:var(--hc);background:color-mix(in srgb,var(--hc) 18%,transparent)}
+.wz-elc{align-items:center;gap:6px}.hb-el{display:inline-flex;vertical-align:-2px}.hb-el svg{display:block}
+.hb-chip.hb-td{border-color:var(--hc);color:var(--hc)}
 .wz-sub{margin-top:10px;padding:10px 12px;border-left:3px solid var(--brass,#d9a441);background:rgba(255,255,255,.025);border-radius:0 10px 10px 0;display:flex;flex-direction:column;gap:6px}
 .wz-rot{font-size:13px;font-weight:600;opacity:.85}
 .wz-tiers{display:flex;gap:6px}
@@ -2140,7 +2144,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/rules.js?v=42"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
-<script src="../tc/barras.js?v=3"></script>
+<script src="../tc/barras.js?v=4"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=25"></script>
 <script src="extras.js?v=31"></script>
@@ -2150,10 +2154,10 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=4"></script>
-<script src="../tc/habilidades.js?v=4"></script>
+<script src="../tc/habilidades.js?v=5"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=5"></script>
+<script src="habilidades.js?v=6"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
@@ -4137,6 +4141,26 @@ function barrasDeArvore(pc){
       out.itens.push({tipo:'convertida', b, rec, valor, de:pw.nome});
     }else out.itens.push({tipo:'nova', b, rec});
   }
+  // (lote 238) a Mana: todas as classes usam a mesma barra. As barras de classe de antes (Foco, Almas, Graça…) viram uma
+  // só, a Mana: a primeira já ganhou o nome novo acima; as outras saem, e o maior valor de agora fica.
+  for(const b of barras){
+    if(b.cat!=='classe') continue;
+    const grupo=pc.recursos.filter(x=>B.ehDeArvore(x) && x.arvs.some(id=>b.arvs.includes(id)));
+    if(grupo.length<2) continue;
+    const fica=grupo.find(x=>norm(x.nome)===norm(b.nome))||grupo[0];
+    const est=Object.assign({},pc.estado||{}), rc=Object.assign({},est.rec||{});
+    let v=Number(rc[fica.id]);
+    for(const x of grupo){
+      if(x===fica) continue;
+      const vx=Number(rc[x.id]); if(rc[x.id]!=null && Number.isFinite(vx) && (!Number.isFinite(v) || rc[fica.id]==null || vx>v)) v=vx;
+      delete rc[x.id];
+    }
+    if(Number.isFinite(v)) rc[fica.id]=Math.max(b.min,Math.min(b.max,Math.round(v)));
+    est.rec=rc; pc.estado=est;
+    pc.recursos=pc.recursos.filter(x=>x===fica || !grupo.includes(x));
+    Object.assign(fica, B.recurso(b,fica.id), {arvDef:assinaturaBarra(b)});
+    out.mudou=true; out.itens.push({tipo:'mana', b, rec:fica, valor:Number.isFinite(v)? rc[fica.id] : null, de:grupo.filter(x=>x!==fica).length+1});
+  }
   if(out.itens.some(x=>x.tipo!=='ja')) pc.recursos=B.ordenar(pc.recursos);
   // (a troca de uma vez só fica feita quando todas as árvores equipadas estão aqui: a biblioteca pode chegar depois)
   if(migrar && !equipadas.some(id=>!arvPorId(id))){ pc.barrasArv=1; out.mudou=true; }
@@ -4150,6 +4174,7 @@ function deOndeVem(b){
 }
 function textoBarraDeArvore(x){
   const B=TC.barras, b=x.b;
+  if(x.tipo==='mana') return `As ${x.de} barras de classe viraram uma só: Mana, de 0 a 20${x.valor!=null? ' (o valor '+x.valor+' ficou)' : ''}.`;
   if(x.tipo==='convertida') return `A barra ${x.de} agora é uma barra comum (${b.nome}, ${B.faixaTexto(b)}), ${deOndeVem(b)}: o valor ${x.valor} ficou.`;
   if(x.tipo==='ja') return `A barra ${b.nome} que já estava na ficha agora é a ${deOndeVem(b)}.`;
   return `A barra ${b.nome} chegou ${deOndeVem(b)} (${B.faixaTexto(b)}).`;

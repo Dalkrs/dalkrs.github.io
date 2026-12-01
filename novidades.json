@@ -2,6 +2,18 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-13",
+      "data": "2026-12-01",
+      "titulo": "Mana: a energia de todas as classes",
+      "itens": [
+        { "tipo": "novo", "texto": "Todas as classes usam a mesma energia: a Mana, de 0 a 20. Quem tem duas classes tem uma Mana só. As barras de classe de antes viraram Mana, com o valor que tinham." },
+        { "tipo": "novo", "texto": "Nas Cenas, a Mana é uma chama que enche. Ganha +2 no começo de cada turno; o resto você põe pelas reações (o botão +1 Reação ou o Ajuste)." },
+        { "tipo": "novo", "texto": "As habilidades ficam em abas por classe: clique em Mago, Gunner ou Ninja para ver as ativas de cada uma." },
+        { "tipo": "novo", "texto": "Cada habilidade mostra a cor do tipo de dano (Força vermelha, Canalização azul, Híbrida verde; Proibida roxa) e o desenho do elemento." },
+        { "tipo": "novo", "texto": "No editor de habilidades, o passo \"O que faz\" pergunta o tipo de dano, se ela é Proibida e o elemento.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.01-12",
       "data": "2026-12-01",
       "titulo": "O Mapa-múndi ganhou cara de jogo",

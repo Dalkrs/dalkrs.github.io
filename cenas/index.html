@@ -1257,6 +1257,13 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-par { display: inline-flex; }
 .pb-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--pb-linha); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: transparent; color: var(--pb-tinta); line-height: 1.2; height: auto; }
 .pb-chip b { font-weight: 800; color: var(--pb-enche); }
+/* (lote 238) a habilidade com cor (Força vermelha, Canalização azul, Híbrida verde, Proibida roxa) e o elemento; as abas das classes, na Mana */
+.pb-hab-cor { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, transparent); box-shadow: inset 3px 0 0 var(--hc); }
+.pb-hab-el { display: inline-flex; margin-right: -1px; }
+.pb-hab-el svg { display: block; }
+.pb-cls { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.pb-cl { border: 1px solid var(--pb-linha); background: transparent; color: var(--pb-apoio); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; font-weight: 700; height: auto; }
+.pb-cl[aria-selected="true"] { background: var(--c, #62b6ff); color: #0b0d14; border-color: var(--c, #62b6ff); }
 .pb-chip i { font-style: normal; font-weight: 800; color: var(--pb-apoio); font-size: 12px; }
 .pb-chip.on { background: #4FC3D61F; border-color: var(--pb-enche); }
 .pb-chip.perda b { color: var(--pb-gasta); }
@@ -1543,9 +1550,9 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=23"></script>
+<script src="../tc/barras-painel.js?v=24"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
-<script src="../tc/habilidades.js?v=3"></script>
+<script src="../tc/habilidades.js?v=5"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14447,6 +14454,7 @@ const Fichas = (() => {
           const x = Hb.norm(h); if (!x) return o;
           const p = Hb.prog(l.estado, x.id), g = Hb.grauDe(x, p.u), ef = Hb.efetiva(x, g);
           Object.assign(o, { cat: x.cat, grau: g, nomeGrau: Hb.GRAUS[g], custo: ef.custo, sp: ef.sp, u: p.u, o: p.o });
+          if (x.vin) o.vin = x.vin; if (x.el) o.el = x.el; if (x.td) o.td = x.td; if (x.proib) o.proib = true;   // (lote 238) a classe, o elemento, o tipo de dano e a Proibida
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
         return o;
@@ -55761,16 +55769,24 @@ const PainelBarras = (() => {
      ficha, todas as da árvore. [{ id, nome, custo, inverso (a barra que sobe, como a Toxicidade), patamar, desc, usos }] */
   /* (lote 225) As habilidades do editor que gastam esta barra (pelo nome da barra no custo). As das árvores saíram das
      Cenas: as árvores agora são para coisas bem específicas; as habilidades nascem no editor. */
-  const mesmaBarra = (nome, def) => { const n = String(nome || '').trim().toLowerCase(); return !!n && (n === String(def.barra || '').toLowerCase() || n === String(def.id || '').toLowerCase()); };
+  const mesmaBarra = (nome, def, h) => {
+    const n = String(nome || '').trim().toLowerCase();
+    if (!n) return false;
+    if (n === String(def.barra || '').toLowerCase() || n === String(def.id || '').toLowerCase()) return true;
+    // (lote 238) a Mana: a habilidade de classe, ou a que ainda diz a barra de classe de antes (Foco, Almas, Graça…)
+    if (def.id === 'mana') { if (h && h.cat === 'classe' && n !== 'vida') return true; const P0 = PB(); return !!P0 && P0.BARRAS.some(x => x.cat === 'classe' && String(x.barra || '').toLowerCase() === n); }
+    return false;
+  };
   function habsDoEditor(t, def) {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
     const out = [];
     for (const h of L) {
-      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def)) continue;
-      out.push({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] });
-      if (h.od) out.push({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] });
+      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib };   // (lote 238)
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
     }
     return out;
   }

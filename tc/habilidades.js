@@ -30,6 +30,10 @@
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
   const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
+  // (lote 238) os elementos (os mesmos do dano de elemento das armas: TC.rules.ELEM_INFO) e os tipos de dano, com a cor
+  const ELEMS = Object.freeze(['FOGO', 'AGUA', 'PEDRA', 'GELO', 'TROVAO', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI']);
+  const TDS = Object.freeze([['forca', 'Força', '#e0695f'], ['canal', 'Canalização', '#5aa8e6'], ['hib', 'Híbrida', '#6fbf8f']]);
+  const COR_PROIBIDA = '#b48cf0';
   // as condições e as zonas das Cenas (o mesmo id), para escolher no editor
   const CONDS = [["veneno", "Envenenado"], ["sangue", "Sangrando"], ["hemorragia", "Hemorragia"], ["fogo", "Queimando"], ["gelo", "Congelado"], ["resfriado", "Resfriado"], ["molhado", "Molhado"], ["oleo", "Óleo"], ["eletrizado", "Eletrizado"], ["corroido", "Corroído"], ["enregelado", "Enregelado"], ["ventania", "Ventania"], ["atordoado", "Atordoado"], ["paralisia", "Paralisado"], ["emaranhado", "Emaranhado"], ["agarrado", "Agarrado"], ["caido", "Caído"], ["inconsciente", "Inconsciente"], ["petrificado", "Petrificado"], ["sono", "Adormecido"], ["preso", "Preso"], ["sonolento", "Sonolento"], ["enraizado", "Enraizado"], ["furia", "Fúria"], ["grito", "Grito de Batalha"], ["provocado", "Provocado"], ["defendendo", "Defendendo"], ["desarmado", "Desarmado"], ["concentrando", "Concentrando"], ["vulneravel", "Vulnerável"], ["determinado", "Determinado"], ["distraido", "Distraído"], ["exposto", "Exposto"], ["escolhido", "Escolhido"], ["protegido", "Protegido"], ["medo", "Amedrontado"], ["abalado", "Abalado"], ["paranoico", "Paranoico"], ["confuso", "Confuso"], ["enfeiticado", "Enfeitiçado"], ["silenciado", "Silenciado"], ["amaldicoado", "Amaldiçoado"], ["marcado", "Marcado"], ["transformado", "Transformado"], ["possuido", "Possuído"], ["refletindo", "Refletindo"], ["enlouquecido", "Enlouquecido"], ["cego", "Cego"], ["surdo", "Surdo"], ["fraquejado", "Fraquejado"], ["exausto", "Exausto"], ["doente", "Doente"], ["ofuscado", "Ofuscado"], ["agigantado", "Agigantado"], ["encolhido", "Encolhido"], ["lento", "Lento"], ["acelerado", "Acelerado"], ["voando", "Voando"], ["escondido", "Escondido"], ["oculto", "Oculto"], ["invisivel", "Invisível"], ["etereo", "Etéreo"], ["escudado", "Escudado"], ["abencoado", "Abençoado"], ["inspirado", "Inspirado"], ["regeneracao", "Regeneração"]];
   const ZONAS = [["fogo", "Fogo"], ["gelo", "Gelo"], ["raio", "Raio"], ["agua", "Água"], ["vento", "Vento"], ["terra", "Terra"], ["veneno", "Veneno"], ["nevoa", "Névoa"], ["sombra", "Sombra"], ["cura", "Cura"], ["sagrado", "Luz sagrada"], ["arcano", "Magia arcana"], ["antimagia", "Antimagia"], ["lava", "Lava"], ["areia", "Areia movediça"], ["tempestade", "Tempestade de raios"], ["nevasca", "Nevasca"], ["acida", "Chuva ácida"], ["escuridao", "Escuridão mágica"], ["teia", "Teia"], ["barreira", "Barreira de força"], ["circulo", "Círculo arcano"], ["silencio", "Silêncio"], ["toxica", "Nuvem tóxica"], ["espinhos", "Espinhos e raízes"], ["esporos", "Esporos"], ["pantano", "Pântano"], ["aura", "Aura sagrada"], ["consagrado", "Chão consagrado"], ["chamasNegras", "Chamas negras"], ["maldicao", "Maldição"], ["gelado", "Chão congelado"], ["fumaca", "Fumaça"], ["brasas", "Brasas"], ["cristais", "Muralha de cristais de gelo"], ["cinzas", "Cinzas vulcânicas"], ["correnteza", "Correnteza"], ["aguaEletrica", "Água eletrificada"], ["vortice", "Vórtice"], ["gravidade", "Gravidade pesada"], ["tempo", "Distorção do tempo"], ["runas", "Runas-armadilha"], ["selos", "Formação de selos"], ["oleo", "Óleo derramado"], ["lama", "Lama"], ["jardim", "Jardim florescendo"], ["espiritos", "Névoa de espíritos"], ["santuario", "Santuário"], ["luaSangue", "Lua de sangue"], ["chaoRachado", "Chão Rachado"], ["arapuca", "Arapuca"], ["totem", "Totem"]];
@@ -101,6 +105,10 @@
     if (x.autor === 'mestre' || x.autor === 'jogador') h.autor = x.autor;
     if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) h.custo = { b: txt(x.custo.b, 40).trim(), v: int(x.custo.v, 0, 999, 0) };
     const sp = normSp(x.sp); if (sp) h.sp = sp;
+    // (lote 238) o elemento (os do TC.rules: FOGO, AGUA…), o tipo de dano (Força, Canalização, Híbrida) e a Proibida
+    if (typeof x.el === 'string' && ELEMS.includes(x.el)) h.el = x.el;
+    if (TDS.some(k => k[0] === x.td)) h.td = x.td;
+    if (x.proib === true) h.proib = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
       h.graus = [0, 1, 2, 3].map(i => {
@@ -193,7 +201,7 @@
     return p.filter(Boolean).join(' · ');
   }
 
-  const API = { GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

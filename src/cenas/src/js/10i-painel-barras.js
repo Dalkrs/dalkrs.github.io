@@ -85,16 +85,24 @@ const PainelBarras = (() => {
      ficha, todas as da árvore. [{ id, nome, custo, inverso (a barra que sobe, como a Toxicidade), patamar, desc, usos }] */
   /* (lote 225) As habilidades do editor que gastam esta barra (pelo nome da barra no custo). As das árvores saíram das
      Cenas: as árvores agora são para coisas bem específicas; as habilidades nascem no editor. */
-  const mesmaBarra = (nome, def) => { const n = String(nome || '').trim().toLowerCase(); return !!n && (n === String(def.barra || '').toLowerCase() || n === String(def.id || '').toLowerCase()); };
+  const mesmaBarra = (nome, def, h) => {
+    const n = String(nome || '').trim().toLowerCase();
+    if (!n) return false;
+    if (n === String(def.barra || '').toLowerCase() || n === String(def.id || '').toLowerCase()) return true;
+    // (lote 238) a Mana: a habilidade de classe, ou a que ainda diz a barra de classe de antes (Foco, Almas, Graça…)
+    if (def.id === 'mana') { if (h && h.cat === 'classe' && n !== 'vida') return true; const P0 = PB(); return !!P0 && P0.BARRAS.some(x => x.cat === 'classe' && String(x.barra || '').toLowerCase() === n); }
+    return false;
+  };
   function habsDoEditor(t, def) {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
     const out = [];
     for (const h of L) {
-      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def)) continue;
-      out.push({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] });
-      if (h.od) out.push({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] });
+      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib };   // (lote 238)
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
     }
     return out;
   }
