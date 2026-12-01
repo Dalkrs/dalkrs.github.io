@@ -21,7 +21,7 @@ const legado = JSON.stringify({ version: 1, activeHistoryId: 'h_teste', mode: 'f
     const nomes = await page.locator('.tab:visible').allInnerTexts();
     ok(nomes.join('|') === 'Cenas|Fichas|Missões|Escudo do mestre', 'só as abas da Sessão à mostra: ' + nomes.join('|'));
     const grupos = await page.evaluate(() => [...document.querySelectorAll('.grupo')].map(g => g.dataset.g + ':' + [...g.querySelectorAll('.tab')].filter(x => !x.hidden).map(x => x.id.slice(4)).join(',')));
-    ok(grupos.join(' ') === 'sessao:cenas,fichas,missoes,escudo mundo:mundo,jornal,cla,conquistas,livro descanso:acampamento,meditacao,jogos,bancada,baralho preparar:oficina,habilidades,bestiario,itens', 'as abas de cada modo (sem mesa, cada um mestra: a Oficina no lugar da Árvore): ' + grupos.join(' '));
+    ok(grupos.join(' ') === 'sessao:cenas,fichas,missoes,escudo mundo:mundo,jornal,cla,conquistas,veiculos descanso:acampamento,meditacao,jogos,bancada,baralho preparar:oficina,habilidades,bestiario,itens', 'as abas de cada modo (sem mesa, cada um mestra: a Oficina no lugar da Árvore): ' + grupos.join(' '));
     const cores = await page.evaluate(() => [...document.querySelectorAll('.modo svg')].map(x => getComputedStyle(x).color));
     ok(new Set(cores).size === 4, 'cada modo com uma cor: ' + cores.join(' '));
     // (lote 228) o Rolador não tem aba na barra: abre pelo botão do Escudo do mestre

@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-08",
+      "data": "2026-12-01",
+      "titulo": "Veículos: naves e carroças",
+      "itens": [
+        { "tipo": "novo", "texto": "A aba Veículos, no Mundo: as naves e as carroças do grupo, com o desenho, as barras (combustível e casco, ou suprimentos e estrutura), a velocidade e o diário de bordo." },
+        { "tipo": "novo", "texto": "A planta de dentro de cada veículo, em quadradinhos: cada um move o boneco do próprio personagem de um cômodo para outro." },
+        { "tipo": "novo", "mestre": true, "texto": "O grupo do Mapa-múndi pode embarcar num veículo: anda na velocidade dele e paga o terreno dele (a nave voa sobre montanha e pântano; a carroça atola). Com o gasto ligado, cada dia de viagem gasta o combustível ou os suprimentos." }
+      ]
+    },
+    {
       "versao": "2026.12.01-07",
       "data": "2026-12-01",
       "titulo": "Sem o Bestiário do clã",
