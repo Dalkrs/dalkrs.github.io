@@ -40,6 +40,14 @@
     ['lampiao', 'Lampião', ['...k....', '..kkk...', '..yyy...', '.kyoyk..', '..yyy...', '..kkk...', '........', '........']],
     ['escada', 'Escada', ['.w....w.', '.wwwwww.', '.w....w.', '.wwwwww.', '.w....w.', '.wwwwww.', '.w....w.', '........']],
   ]);
+  // (lote 235) o desenho de cada tipo de veículo, em pixels (a = a cor do veículo, b = mais escura, w = vidro, k = contorno,
+  // r = roda, f = fogo, c = pano, d = pano mais escuro) — a aba Veículos e o ícone no Mapa-múndi usam o mesmo
+  const SPRITES = Object.freeze({
+    nave: ['.........kkkk.........', '.......kkwwwwkk........', '....kkkaawwaaakkk......', '..kkaaaaaaaaaaaaaakk...', 'kkaaaabbbbbbbbbbaaaakf.',
+      'kbbbbbbbbbbbbbbbbbbbkff', '.kkkbbbbbbbbbbbbbkkk.f.', '....kkk.......kkk......'],
+    carroca: ['....kkkkkkkkkk....', '...kccccccccccck..', '..kcccdcccdcccck..', '..kccccccccccccck.', '.kbbbbbbbbbbbbbbk.',
+      '.kaaaaaaaaaaaaaak.', '.kkkkkkkkkkkkkkkk.', '..krrrk....krrrk..', '..krkrk....krkrk..', '...kkk......kkk...'],
+  });
   const COR_OBJ = Object.freeze({ k: '#0b0d14', w: '#7a4a22', l: '#b9824a', m: '#8f9aa8', r: '#c94a3a', y: '#f2c14e', g: '#5fbf8f', c: '#efe3c4', b: '#4f8fe6', o: '#ff9b3d' });
   const CORES_COMODO = Object.freeze(['#e6ab4f', '#6fb7e8', '#7ed36b', '#e07a9b', '#9b7be0', '#5fd0c0', '#f08a4b', '#c8c86a']);
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -276,7 +284,7 @@
   // o que vai para o grupo do mapa: a velocidade, os terrenos e o nome (o Mapa-múndi guarda no grupo)
   const noGrupo = v => ({ id: v.id, nome: v.nome, tipo: v.tipo, pt: v.vel, ter: Object.assign({}, v.ter), gasta: !!v.gasta });
 
-  const api = { OBJS, COR_OBJ, CORES_COMODO, MODELOS, modelo, sala, balde, areaDoComodo, redimensionar, andarDe, LIM, TIPOS, CELS, COR_CEL, padraoDe, novo, norm, posOk, anda, livre, posicoes, barra, mexerBarra, gastar, noGrupo };
+  const api = { SPRITES, OBJS, COR_OBJ, CORES_COMODO, MODELOS, modelo, sala, balde, areaDoComodo, redimensionar, andarDe, LIM, TIPOS, CELS, COR_CEL, padraoDe, novo, norm, posOk, anda, livre, posicoes, barra, mexerBarra, gastar, noGrupo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.TC = raiz.TC || {}; raiz.TC.veiculos = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

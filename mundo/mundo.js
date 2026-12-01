@@ -1797,7 +1797,8 @@
       for (const g of rasc.objs) {
         if (!g || g.k !== 'g') continue;
         const v = porGrupo.get(id + '|' + g.id);
-        const quer = v ? N.normVeicDoGrupo({ id: v.id, nome: v.nome, tipo: v.tipo, pt: v.vel, ter: v.ter, gasta: v.gasta === true }) : null;
+        const bg = v && v.gasta === true && Array.isArray(v.barras) ? v.barras.find(b => b && b.id === v.gb) : null;
+        const quer = v ? N.normVeicDoGrupo({ id: v.id, nome: v.nome, tipo: v.tipo, pt: v.vel, ter: v.ter, gasta: v.gasta === true, cor: v.cor, vazio: bg && !(Number(bg.val) > 0) ? (bg.nome || 'Combustível') : '' }) : null;
         if (j(quer) === j(g.veic || null)) continue;
         if (quer) g.veic = quer; else delete g.veic;
         mudou = true;

@@ -2214,7 +2214,7 @@
     let extra = (ctx.mestre ? 'M' : 'J') + ctx.fb;
     if (o.mis && o.mis.ref && ctx.mestre) extra += '|mis' + JSON.stringify(App.missaoDaFicha ? App.missaoDaFicha(o.mis.ref, o.mis.oid) : null);
     if (o.k === 'r') { const fid = facEfetiva(ctx.m, o), f = fid && ctx.fac.get(fid); extra += (f ? f.cor : '') + '|' + (o.pai || '') + '|' + JSON.stringify(filhasDe(ctx.m, o)) + chaveBr(ctx, fid) + '|' + JSON.stringify(modoDe(ctx, o)) + (o.ocup ? '|oc' + corOcup(ctx, o) : ''); }
-    else if (o.k === 'g') extra += '|' + JSON.stringify(bolinhasDe(ctx, o)) + chaveBr(ctx, o.fac) + (o.desc && ctx.mestre && N().descansandoAgora && N().descansandoAgora(ctx.m, o) ? '|zz' : '') + (o.pausado && ctx.mestre ? '|pa' : '');
+    else if (o.k === 'g') extra += '|' + JSON.stringify(bolinhasDe(ctx, o)) + chaveBr(ctx, o.fac) + (o.desc && ctx.mestre && N().descansandoAgora && N().descansandoAgora(ctx.m, o) ? '|zz' : '') + (o.pausado && ctx.mestre ? '|pa' : '') + (o.veic ? '|v' + JSON.stringify(o.veic) + (o.rota && !o.pausado ? 'r' : '') : '') + (o.acampado ? '|ac' : '');
     else if (o.k === 'f') { const a = o.a && ctx.fac.get(o.a), b = o.b && ctx.fac.get(o.b); extra += (a ? a.cor : '') + '/' + (b ? b.cor : '') + '|' + faseNoDia(o, ctx.dia) + chaveBr(ctx, o.a) + chaveBr(ctx, o.b); }
     else if (o.k === 't') extra += '|' + andadoDe(ctx.m, o) + '|mar' + trechosDeMar(ctx, o.pts).join(',');
     else if (o.k === 'a') { const f = o.fac && ctx.fac.get(o.fac); extra += (f ? f.cor : ''); }
@@ -2777,12 +2777,28 @@
       g0.classList.add('gru-mundo', 'gru-arma', 'gru-' + o.tipo); g0.dataset.arma = o.arma;
       arte.append(s('circle', { class: 'arma-anel', r: 18.5, stroke: fc }), s('circle', { class: 'arma-base', r: 15 }));
       const gl = glifo({ svg: AR.svg }, 19); gl.classList.add('arma-glifo'); arte.append(gl);
+    } else if (o.veic && window.TC && TC.veiculos && TC.veiculos.SPRITES) {
+      /* (lote 235) a bordo de um veículo: o desenho dele no lugar do token (a carroça balança e a nave flutua enquanto
+         viajam; a nave deixa a sombra no chão) */
+      const rows = TC.veiculos.SPRITES[o.veic.tipo] || TC.veiculos.SPRITES.carroca, w = Math.max(...rows.map(x => x.length)), hh = rows.length, nave = o.veic.tipo === 'nave';
+      const px = (nave ? 52 : 44) / w, cor = o.veic.cor || (nave ? '#6fb7e8' : '#c98a3c');
+      const esc = c => { const n = parseInt(c.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.round(x * 0.62).toString(16).padStart(2, '0')).join(''); };
+      const P = { a: cor, b: esc(cor), w: '#bfe9ff', k: '#0b0d14', r: '#5a4a3a', f: '#ff9b3d', c: '#efe3c4', d: '#cdb85e' };
+      g0.classList.add('gru-veic', 'veic-' + (nave ? 'nave' : 'carroca'));
+      if (o.rota && !o.pausado && !o.veic.vazio) g0.classList.add('em-viagem');
+      arte.append(s('circle', { class: 'veic-alvo', r: 19.5 }));
+      if (nave) arte.append(s('ellipse', { class: 'veic-sombra', cx: 0, cy: 17, rx: 15, ry: 3.6 }));
+      const mexe = s('g', { class: 'veic-mexe' }), spr = s('g', { class: 'veic-spr', transform: 'translate(' + d3(-w * px / 2) + ' ' + d3(-hh * px / 2 - (nave ? 7 : 1)) + ') scale(' + d3(px) + ')' });
+      rows.forEach((ln, y) => [...ln].forEach((c2, x) => { if (P[c2]) spr.append(s('rect', { x, y, width: 1.04, height: 1.04, fill: P[c2] })); }));
+      mexe.append(spr); arte.append(mexe);
+      if (o.veic.vazio) arte.append(s('g', { class: 'veic-vazio', transform: 'translate(15 -13)' }, s('title', { texto: 'Sem ' + o.veic.vazio.toLowerCase() }), s('circle', { r: 6.5 }), s('text', { y: 3.5, 'text-anchor': 'middle', 'font-size': 10, texto: '!' })));
     } else arte.append(
       s('circle', { class: 'grupo-anel', r: 19.5 }),
       s('circle', { class: 'grupo-base', r: 15, fill: o.cor || '#e6ab4f' }));
     // (lote 7, parte 5b) a caravana, a patrulha e o exército: o desenho do tipo no lugar da sigla
     const TG = o.tipo ? dicionario('TIPOS_GRUPO')[o.tipo] : null;
     if (AR) { /* (o desenho do tipo do exército já está) */ }
+    else if (o.veic && window.TC && TC.veiculos && TC.veiculos.SPRITES) { /* (lote 235: o desenho do veículo já está; sem sigla) */ }
     else if (TG) { g0.classList.add('gru-mundo', 'gru-' + o.tipo); const gl = glifo(TG, 19); gl.classList.add('gru-glifo'); if (clara(o.cor || '#e6ab4f')) gl.classList.add('escura'); arte.append(gl); }
     else arte.append(s('text', { class: 'sigla' + (clara(o.cor || '#e6ab4f') ? ' escura' : ''), y: 4.3, 'text-anchor': 'middle', 'font-size': 11.5, texto: String(o.sigla || '').slice(0, 3) }));
     const selo = seloDeHonra(o);
@@ -2797,8 +2813,11 @@
       arte.append(s('g', { class: 'dorme', transform: 'translate(-15 15) scale(1.15)' }, s('title', { texto: 'Descansando (do ' + jn.de + 'º ao ' + jn.ate + 'º tempo)' }),
         s('circle', { class: 'dorme-bola', r: 8.5 }), s('text', { class: 'dorme-z', x: -0.5, y: 3.6, 'text-anchor': 'middle', 'font-size': 9.5, texto: 'zZ' })));
     }
+    // (lote 235) acampado ("Descansar"): a barraca embaixo à esquerda — todos veem
+    if (o.acampado) arte.append(s('g', { class: 'acampa', transform: 'translate(-16 14)' }, s('title', { texto: 'Acampado' }),
+      s('circle', { class: 'acampa-bola', r: 8.5 }), s('path', { class: 'acampa-tenda', d: 'M-5 4 L0 -5 L5 4 Z M0 -5 L0 4' })));
     // (lote 170) parado pelo mestre: "⏸" embaixo à esquerda — só o mestre
-    if (o.pausado && ctx.mestre) arte.append(s('g', { class: 'dorme pausado', transform: 'translate(-15 15) scale(1.15)' }, s('title', { texto: 'Parado pelo mestre: anda depois de "Retomar"' }),
+    if (o.pausado && !o.acampado && ctx.mestre) arte.append(s('g', { class: 'dorme pausado', transform: 'translate(-15 15) scale(1.15)' }, s('title', { texto: 'Parado pelo mestre: anda depois de "Retomar"' }),
       s('circle', { class: 'dorme-bola', r: 8.5 }), s('text', { class: 'dorme-z', x: 0, y: 3.4, 'text-anchor': 'middle', 'font-size': 9, texto: '❚❚' })));
     if (forca) fx.append(seloDaForca(o, forca));
     if (vet != null) fx.append(seloDaVeterania(vet, yVet));
@@ -3844,6 +3863,9 @@
     // (lote 7, parte 5b) um clique pedido pelo painel (a parada na rota)
     if (pegando) return pegando.dica + (tq ? '' : ' Esc cancela.');
     const f = ferramenta(), n = rasc ? rasc.pts.length : 0;
+    // (lote 235) o grupo escolhido: um clique no mapa cria a rota
+    { const s0 = App.sel || [], g1 = f === 'sel' && s0.length === 1 ? M.objs.find(o => o.id === s0[0] && o.k === 'g') : null;
+      if (g1 && N().temGrade(M)) return Cl + ' num hexágono para criar a rota de "' + (g1.nome || 'grupo') + '" até lá (o caminho mais rápido).' + (tq ? '' : ' Esc solta o grupo.'); }
     // no celular a dica é curta e sem teclas: os chips de cima fazem o papel do Enter, do Backspace e do Esc
     const fim = tq ? '' : ' Backspace tira o último ponto; Esc cancela.';
     switch (f) {
@@ -4346,9 +4368,13 @@
     // (lote 7, parte 5b) o clique que o painel pediu (escolherPonto): vai para quem pediu, e nada mais acontece
     if (pegando && (gg.tipo === 'fundo' || gg.tipo === 'objeto')) { const pg = pegando; pegando = null; palco.classList.remove('pegando'); atualizarDica(); pg.ok(p); return; }
     switch (gg.tipo) {
-      case 'fundo':
-        if (!gg.shift && (App.sel || []).length) App.selecionar([]);
+      case 'fundo': {
+        // (lote 235) um grupo escolhido e um clique no mapa: a rota mais rápida até lá
+        const s0 = App.sel || [], g1 = s0.length === 1 && editar && ferramenta() === 'sel' && !gg.shift && M ? M.objs.find(o => o.id === s0[0] && o.k === 'g') : null;
+        if (g1 && App.rotaRapida && App.rotaRapida(g1.id, p)) break;
+        if (!gg.shift && s0.length) App.selecionar([]);
         break;
+      }
       case 'objeto': {
         const duplo = ehDuplo(e, gg.idObj);
         const sel = App.sel || [];

@@ -1758,7 +1758,9 @@
     const g = objQueAnda(mapa, grupoId), N_ = Math.max(0, Math.floor(num(n, 1)));
     if (!g) return marchar(mapa, grupoId, 0);
     // (lote 170) parado pelo mestre: não anda (nem conta a parada ou o descanso) até "Retomar"
-    if (g.pausado) return { ok: false, pausado: true, msg: 'Está parado: aperte "Retomar" para seguir a rota' };
+    if (g.pausado) return { ok: false, pausado: true, msg: g.acampado ? 'Está acampado: aperte "Seguir viagem" para continuar' : 'Está parado: aperte "Retomar" para seguir a rota' };
+    // (lote 235) a bordo de um veículo sem combustível (ou sem suprimentos): não anda
+    if (ehObj(g.veic) && g.veic.vazio) return { ok: false, semComb: true, msg: 'Sem ' + g.veic.vazio.toLowerCase() + ': ' + (g.veic.nome || 'o veículo') + ' não anda' };
     const tpd = tpdDe(mapa && mapa.cal), pt = passoDe(g, tpd), jan = g.k === 'g' ? janelaDeDescanso(g, tpd) : null;
     if (!(Array.isArray(g.paradas) && g.paradas.length) && !(g.espera > 0) && !jan) return marchar(mapa, grupoId, pt * N_);
     const t0 = inteiro(mapa && ehObj(mapa.cal) ? mapa.cal.tempo : 0, 0, 0, tpd - 1);
@@ -2332,6 +2334,56 @@
     if (tem(MIS_E, mis.e)) return mis.e;
     return mis.ok ? 'feita' : 'ativa';
   }
+  /* (lote 235) A rota mais rápida de um hexágono a outro, para quem anda (g: o grupo, com o veículo dele): procura o
+     caminho que custa menos tempo — o terreno (ou o do veículo), as pontes e as trilhas, o peso dos eventos —, sem
+     entrar na água (a nave entra) nem numa passagem fechada. → [{ q, r }] do começo ao fim, ou null (sem caminho). */
+  const AGUA_TEX = new Set(['ondas', 'lago', 'raso', 'fundo']);
+  function rotaMaisRapida(m, de, para, g) {
+    if (!temGrade(m) || !de || !para) return null;
+    const orient = (gradeDe(m) || {}).orient === 'deitado' ? 'deitado' : 'pe', viz = VIZINHOS_HEX[orient];
+    const voa = !!(g && ehObj(g.veic) && g.veic.tipo === 'nave'), L = num(m.larg, 2000), A = num(m.alt, 1400);
+    const dentro = (q, r) => { const c = centroHex(m, q, r); return c.x >= 0 && c.y >= 0 && c.x <= L && c.y <= A; };
+    const custo = (q, r) => {
+      const i = hexInfo(m, q, r);
+      if (i.fechado) return Infinity;
+      if (!voa && i.terreno && (AGUA_TEX.has(texDoTerreno(i.terreno)) || TEX_AGUA[texDoTerreno(i.terreno)]) && i.de !== 'ponte') return Infinity;
+      return Math.max(0.5, custoNoVeiculo(m, q, r, g));
+    };
+    let menor = 2;   // a estimada: barata o bastante (estrada, trilha) para o caminho achado ser o melhor
+    if (g && ehObj(g.veic) && ehObj(g.veic.ter)) for (const k of Object.keys(g.veic.ter)) menor = Math.min(menor, Math.max(0.5, num(g.veic.ter[k], 5)));
+    const kk = (q, r) => q + ',' + r, alvo = kk(para.q, para.r);
+    if (!dentro(para.q, para.r) || custo(para.q, para.r) === Infinity) return null;
+    // a fila por prioridade (um heap simples)
+    const heap = [], push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r2 = l + 1; let mi = i; if (l < heap.length && heap[l][0] < heap[mi][0]) mi = l; if (r2 < heap.length && heap[r2][0] < heap[mi][0]) mi = r2; if (mi === i) break; [heap[mi], heap[i]] = [heap[i], heap[mi]]; i = mi; } } return top; };
+    const gs = new Map([[kk(de.q, de.r), 0]]), vem = new Map(), h = (q, r) => distHex({ q, r }, para) * menor;
+    push(h(de.q, de.r), kk(de.q, de.r));
+    let n = 0;
+    while (heap.length && n++ < 250000) {
+      const [, k] = pop();
+      if (k === alvo) { const out = []; let x = k; while (x) { const [q, r] = x.split(',').map(Number); out.push({ q, r }); x = vem.get(x); } return out.reverse(); }
+      const [q, r] = k.split(',').map(Number), g0 = gs.get(k);
+      for (const [, dq, dr] of viz) {
+        const nq = q + dq, nr = r + dr, nk = kk(nq, nr);
+        if (!dentro(nq, nr)) continue;
+        const c = custo(nq, nr); if (c === Infinity) continue;
+        const ng = g0 + c;
+        if (ng < (gs.has(nk) ? gs.get(nk) : Infinity)) { gs.set(nk, ng); vem.set(nk, k); push(ng + h(nq, nr), nk); }
+      }
+    }
+    return null;
+  }
+  // os pontos da rota (os centros dos hexágonos onde o caminho vira; a reta entre eles passa pelos mesmos hexágonos)
+  function pontosDoCaminho(m, cam) {
+    if (!cam || !cam.length) return [];
+    const c = h0 => { const p = centroHex(m, h0.q, h0.r); return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; };
+    const out = [c(cam[0])];
+    for (let i = 1; i < cam.length; i++) {
+      const d = [cam[i].q - cam[i - 1].q, cam[i].r - cam[i - 1].r], prox = cam[i + 1] ? [cam[i + 1].q - cam[i].q, cam[i + 1].r - cam[i].r] : null;
+      if (!prox || prox[0] !== d[0] || prox[1] !== d[1]) out.push(c(cam[i]));
+    }
+    return out;
+  }
   // (lote 233) o veículo a bordo do grupo: { id, nome, tipo, pt (cubos por tempo), ter: { terreno: cubos }, gasta }
   function normVeicDoGrupo(v) {
     if (!ehObj(v) || typeof v.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(v.id)) return null;
@@ -2340,6 +2392,9 @@
     if (ehObj(v.ter)) for (const k of Object.keys(v.ter)) if (/^[A-Za-z0-9_-]{1,20}$/.test(k)) { const c = num(v.ter[k], NaN); if (Number.isFinite(c) && c >= 0) ter[k] = Math.min(999, c); }
     if (Object.keys(ter).length) out.ter = ter;
     if (v.gasta === true) out.gasta = true;
+    if (typeof v.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.cor)) out.cor = v.cor.toLowerCase();
+    // (lote 235) a barra do gasto acabou: o grupo não anda (vazio = o nome da barra: "Combustível", "Suprimentos")
+    if (typeof v.vazio === 'string' && v.vazio.trim()) out.vazio = texto(v.vazio, 'Combustível', 30).trim();
     return out;
   }
   function normAndar(o, out, comParadas) {
@@ -2347,6 +2402,7 @@
     // (na volta: indo e voltando, ou — lote 9 — "Voltar pela mesma rota" de quem só ia; o circuito não volta)
     if (out.modo !== 'circuito' && num(o.sentido, 1) < 0) out.sentido = -1;
     if (o.pausado === true) out.pausado = true;                // (lote 170) parado pelo mestre até "Retomar"
+    if (o.pausado === true && o.acampado === true) out.acampado = true;   // (lote 235) parado para descansar: acampa ali
     const vc = normVeicDoGrupo(o.veic); if (vc) out.veic = vc;  // (lote 233) a bordo de um veículo
     if (!comParadas) return out;
     const ps = normParadas(o.paradas);
@@ -2458,6 +2514,7 @@
         if (!pts) return null;
         const t = Object.assign(b, { pts, via: escolha(VIAS, o.via, 'trilha') });
         if (sim(o.esc)) t.esc = true;           // (lote 7, parte 5b) escondida no mapa: só aparece, fina, ao selecionar
+        if (sim(o.auto)) t.auto = true;         // (lote 235) a rota que nasceu do clique (grupo → hexágono): na chegada, o mestre escolhe apagar
         return t;
       }
       case 'f': {
@@ -4292,7 +4349,7 @@
     TIPOS_GRUPO, ARMAS_IDS, MODOS_ROTA, MAX_PARADAS, camposDoTipo, tracarRota, encontrosNoCaminho, temposDaParada, nomeDaParada, marchar,
     CLIMAS, CLIMA_ESTACOES, AJUSTES_CLIMA, ZONAS, estacaoDoMes, estacaoDe, ESTACOES_NOMES, tabelaPadraoDoMes, chancesDoClima, climaSorteado, climaDoDia, regiaoDoClima, climaNoPonto, zonasNoPonto, efeitoDasZonas, sorteioDoDia,
     HONRA, TERRENOS_NOVOS, TERRENOS_L54, TERRENOS_L57, TERRENOS_L93, TEX_AGUA, redeDoHex, trilhasDoMapa, margemDoHex, meioDoLado, VIZ_REDE, TEX_VIA, mudarHonra, facMudar, facNovoRecurso, facTirarRecurso, terrenosQueFaltam,
-    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo,
+    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, rotaMaisRapida, pontosDoCaminho, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo,
     normBr,
     MIS_E, situacaoDaMissao,
     CADA_CLIMA, VIZINHOS_CLIMA, cadaDe, trechoDoTempo, trechoAgora, trechosDoDia, comecoDoTrecho, climaDoTrecho, climaSorteadoDoTrecho, climasDoDia, passoDoClima,

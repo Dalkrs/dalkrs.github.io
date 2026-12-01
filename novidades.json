@@ -2,6 +2,18 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-10",
+      "data": "2026-12-01",
+      "titulo": "Veículos no Mapa-múndi",
+      "itens": [
+        { "tipo": "novo", "texto": "O grupo a bordo de uma carroça ou nave aparece no mapa com o desenho do veículo. A carroça balança e a nave flutua, com a sombra no chão." },
+        { "tipo": "novo", "texto": "Rota com dois cliques: escolha o grupo e clique num hexágono. O site traça o caminho mais rápido, pensando no terreno e no veículo.", "mestre": true },
+        { "tipo": "novo", "texto": "Botão \"Descansar aqui\": o grupo para e acampa. \"Seguir viagem\" continua.", "mestre": true },
+        { "tipo": "novo", "texto": "Quando o combustível ou os suprimentos acabam, o veículo para de andar." },
+        { "tipo": "melhorou", "texto": "Na chegada de uma rota feita com clique, dá para apagar a rota. Sem clicar, ela fica.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.01-09",
       "data": "2026-12-01",
       "titulo": "Planta dos veículos: construir ficou mais fácil",

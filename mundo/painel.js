@@ -2368,7 +2368,8 @@
           h('small', { class: 'note', text: 'Ajuste à mão: o tempo do mundo não muda.' })));
       } else out.push(h('div', { class: 'row' }, nota('Defina a grade de hexágonos do mapa para medir a viagem.'), botao('Abrir a aba Terreno', () => abrirAba('terreno'), { c: 'sm', k: 'o:ir-grade' })));
     }
-    if (rota) out.push(linha(botaoPausa(o)));                                          // (lote 170) Parar / Retomar
+    if (rota) out.push(linha(o.acampado ? botao('Seguir viagem', () => acampar(id, false), { c: 'sm pri', k: 'o:' + id + ':acampa', title: 'Desmonta o acampamento e segue a rota no próximo tempo' })
+      : botaoPausa(o), o.acampado ? null : botao('Descansar aqui', () => acampar(id, true), { c: 'sm', k: 'o:' + id + ':acampa', title: 'Para a viagem e acampa neste lugar (o tempo passa e o grupo fica)' })));   // (lote 170) Parar / Retomar; (lote 235) Descansar
     out.push(linha(
       botao('Andar 1 tempo', () => andar(id, 'tempo'), { c: 'pri', k: 'o:andar', off: !rota || !!o.pausado, title: o.pausado ? 'Está parado: aperte "Retomar" primeiro' : rota ? 'O grupo anda pela rota os cubos de um tempo de marcha, de hexágono em hexágono' : 'Escolha uma rota primeiro' }),
       botao('Andar 1 dia', () => andar(id, 'dia'), { k: 'o:andar-dia', off: !rota || !!o.pausado, title: o.pausado ? 'Está parado: aperte "Retomar" primeiro' : rota ? 'Anda os tempos que faltam para acabar o dia, e o dia passa' : 'Escolha uma rota primeiro' }),
@@ -2574,8 +2575,55 @@
   function avisarChegada(ids) {
     const m = App.mapa, gs = ids.map(id => achar(m, id)).filter(Boolean);
     if (!gs.length) return;
+    // (lote 235) a rota que nasceu do clique: chegou, e o mestre escolhe apagar (sem clicar, ela fica)
+    const auto = gs.filter(g => { const r = g.rota ? achar(m, g.rota) : null; return r && r.auto; });
+    if (auto.length === 1 && gs.length === 1) { const g = auto[0]; App.toast(nomeDe(g, m) + ' chegou! A rota pode sumir ou ficar.', 'Apagar a rota', () => apagarRotaAuto(g.id), 15000); return; }
     if (gs.length === 1) { const g = gs[0]; App.toast(nomeDe(g, m) + ' — chegou ao fim da rota.', 'Voltar pela mesma rota', () => voltarPelaRota(g.id)); return; }
     App.toast('Chegaram ao fim da rota: ' + gs.map(g => nomeDe(g, m)).join(', ') + '. Para voltar pela mesma rota: Seleção → o grupo.');
+  }
+  /* (lote 235) A rota rápida: o mestre escolhe o grupo e clica num hexágono; o site procura o caminho mais rápido (o
+     terreno, as pontes, o veículo a bordo) e cria a rota, só de ida, do lugar do grupo até lá. A rota de clique que o
+     grupo seguia antes sai (a desenhada à mão fica no mapa). */
+  function rotaRapida(id, p) {
+    if (!App.podeEditar()) return false;
+    const m = App.mapa, g = achar(m, id), N_ = N();
+    if (!g || g.k !== 'g' || !N_.temGrade(m)) return false;
+    const de = N_.hexDe(m, g.x, g.y), para = N_.hexDe(m, p.x, p.y);
+    if (!de || !para || (de.q === para.q && de.r === para.r)) return false;
+    const cam = N_.rotaMaisRapida(m, de, para, g);
+    if (!cam) { App.toast('Não há caminho até lá' + (g.veic && g.veic.tipo === 'nave' ? '.' : ' (água ou passagem fechada no meio).')); return true; }
+    const pts = N_.pontosDoCaminho(m, cam);
+    if (pts.length < 2) return false;
+    let novaId = null;
+    App.mudar('rota rápida', d => {
+      const gg = achar(d, id); if (!gg) return false;
+      const velha = gg.rota ? achar(d, gg.rota) : null;
+      if (velha && velha.auto && !d.objs.some(o => o !== gg && o.rota === velha.id)) d.objs = d.objs.filter(o => o !== velha);
+      const t = N_.objNovo('t', { pts, via: 'trilha' });
+      t.nome = 'Rota de ' + (gg.nome || 'grupo'); t.auto = true; novaId = t.id;
+      d.objs.push(t);
+      gg.x = pts[0][0]; gg.y = pts[0][1]; gg.rota = t.id; gg.prog = 0; gg.modo = 'ida';
+      delete gg.sentido; delete gg.espera; delete gg.pausado; delete gg.acampado;
+    });
+    const v = novaId ? N_.viagem(App.mapa, achar(App.mapa, id)) : null, tpd = (App.mapa.cal && App.mapa.cal.tpd) || 10;
+    const tempos = v && v.total ? Math.ceil(v.total / N_.passoDe(achar(App.mapa, id), tpd)) : 0;
+    const quanto = tempos ? (tempos >= tpd ? '~' + (Math.round(tempos / tpd * 10) / 10).toString().replace('.', ',') + ' dias' : tempos + ' tempos') : '';
+    App.toast('Rota criada: ' + (cam.length - 1) + ' hexágonos' + (quanto ? ', ' + quanto + ' de viagem' : '') + '. Passe o tempo para viajar.', 'Desfazer', () => App.desfazer());
+    return true;
+  }
+  function apagarRotaAuto(id) {
+    App.mudar('apagar a rota', d => {
+      const g = achar(d, id); if (!g || !g.rota) return false;
+      const r = achar(d, g.rota);
+      if (r && r.auto && !d.objs.some(o => o !== g && o.rota === r.id)) d.objs = d.objs.filter(o => o !== r);
+      g.rota = null; g.prog = 0; delete g.sentido; delete g.espera;
+    });
+  }
+  // (lote 235) Descansar: para a viagem e acampa ali (o grupo não anda com o tempo); "Seguir viagem" desmonta
+  function acampar(id, sim) {
+    mudarObj(id, sim ? 'descansar' : 'seguir viagem', x => { if (sim) { x.pausado = true; x.acampado = true; } else { delete x.pausado; delete x.acampado; } });
+    const o = achar(App.mapa, id);
+    if (o) App.toast(nomeDe(o, App.mapa) + (sim ? ' acampou aqui. "Seguir viagem" continua a rota.' : ' seguiu viagem.'));
   }
   // O ajuste à mão da marcha (− tempo, + tempo, as bolinhas): o grupo muda de lugar na rota, e o tempo do mundo fica.
   function ajustarMarcha(id, o, rotulo) {
@@ -4048,6 +4096,7 @@
     App = app;
     App.toast = toast;
     App.confirmar = confirmar;
+    App.rotaRapida = rotaRapida;   // (lote 235) o clique no mapa com o grupo escolhido
     App.abaAberta = () => aba;
     // (lote 63) o modo de trabalho e os modelos de unidade
     App.on('modo', () => pintar());
