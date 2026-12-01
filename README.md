@@ -4673,3 +4673,10 @@ Fase 3 do plano "Editor de habilidades".
   barra e o número do grau 1), o que faz no mapa (`TC.habsAcoes` ou `TC.habsLer`) e o texto dos graus 2 a 5.
 - **O aviso vermelho** (casca, `avisoDoMestre`): para quem mestra, até "Li e entendi" (`tinycats:aviso-mestre:habilidades-226`).
 - **Testes**: `fichas-lote224.test.js`, `src/cenas/test/lote225.js`, `lote226.rede.test.js`.
+
+### Raça e classe novas chegam na hora (lote 227)
+
+`FichasMesa.gravarArvores` também põe as raças e as classes da Oficina (`barraDef.simples`, sem nós nem segredos) no
+pacote dos jogadores (`arvore:pacote`), trocando só elas; o resto fica como a aba Árvore montou. Só quando o pacote
+estava em dia com a biblioteca (se não estava, a aba Árvore ainda tem o que montar, e monta tudo). Teste:
+`lote227.rede.test.js`.

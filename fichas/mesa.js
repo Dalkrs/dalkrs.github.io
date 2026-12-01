@@ -890,8 +890,28 @@ const FichasMesa = (() => {
   function gravarArvores(b) {
     if (!ativo || !mestraArvore() || !b || !Array.isArray(b.arvores)) return false;
     const l = D.pegar('arvore:biblioteca'), base = l && !l.apagado && Number.isFinite(l.rev) ? { rev: l.rev, dados: l.dados } : undefined;
+    // o pacote estava em dia com a biblioteca? (se não estava, a aba Árvore ainda tem o que montar: ela monta tudo)
+    const lp0 = D.pegar('arvore:pacote'), emDia = !!(lp0 && !lp0.apagado && l && (lp0.rev || 0) >= (l.rev || 0));
     D.gravar('arvore:biblioteca', { dados: JSON.parse(JSON.stringify(b)), vis: 'mestre' }, base, { cas: true });
+    if (emDia) publicarSimples(b);
     return true;
+  }
+  /* (lote 227) As raças e as classes da Oficina chegam aos jogadores na hora: entram (ou mudam) no pacote deles. Elas não
+     têm nós nem segredos, então vão como estão. O resto do pacote fica como a aba Árvore montou. */
+  function publicarSimples(b) {
+    const lp = D.pegar('arvore:pacote'), pac = lp && !lp.apagado && lp.dados && Array.isArray(lp.dados.arvores) ? lp.dados : null;
+    const novas = (b.arvores || []).filter(a => a && a.barraDef && a.barraDef.simples);
+    if (!novas.length) return false;
+    const out = pac ? JSON.parse(JSON.stringify(pac)) : { nome: b.nome || 'Biblioteca', arvores: [] };
+    let mudou = false;
+    for (const a of novas) {
+      const limpa = JSON.parse(JSON.stringify(a)); delete limpa.senha; delete limpa.secreta;
+      const i = out.arvores.findIndex(x => x && x.id === a.id);
+      if (i < 0) { out.arvores.push(limpa); mudou = true; }
+      else if (JSON.stringify(out.arvores[i]) !== JSON.stringify(limpa)) { out.arvores[i] = limpa; mudou = true; }
+    }
+    if (mudou) D.gravar('arvore:pacote', { dados: out, vis: 'mesa' });
+    return mudou;
   }
   return { gravarArvores, corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
     preparar, falhou, depoisDeAbrir, htmlDono, ligarDono, nomeDoDono, calendario, trazer, podeEditar, ativo: () => ativo, mestre, deJogador, htmlOlho, ligarOlhos, garantirRelacoes, ativoNaFicha, lugarNaFicha,
