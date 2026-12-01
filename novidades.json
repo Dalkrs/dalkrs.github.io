@@ -2,6 +2,15 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.01-04",
+      "data": "2026-12-01",
+      "titulo": "O Overdrive muda o jeito da habilidade",
+      "itens": [
+        { "tipo": "novo", "texto": "No editor, o Overdrive pode mudar o jeito que a habilidade pega: onde (em você, em volta, um alvo, um lugar), a área (círculo, cone, linha), o tamanho e quem pega (inimigos, aliados, todos). Um segundo desenho mostra como fica no Overdrive." },
+        { "tipo": "melhorou", "texto": "A aba Árvore, no Descanso, só aparece para quem tem um personagem com uma árvore de habilidades. Os pontos da árvore continuam sendo postos lá mesmo." }
+      ]
+    },
+    {
       "versao": "2026.12.01-03",
       "data": "2026-12-01",
       "titulo": "Criar habilidade em passo a passo",

@@ -24,6 +24,11 @@ const cfg = R.cfgPadrao();
   ok(Hb.odCheio(h, { u: 60, o: 5 }) && Hb.usar(h, { u: 60, o: 5 }, true).o === 0, 'cheio: o uso do Overdrive zera a barra');
   ok(Hb.bonus(h, { u: 3, o: 0 }, 12).u === 15 && Hb.bonus(h, { u: 3, o: 0 }, -9).u === 0, 'o bônus à mão (+12, e nunca abaixo de 0)');
   ok(j(Hb.efeitos(h)) === j(['dano', 'condicao', 'zona']), 'os efeitos para o filtro');
+  { const x = Hb.norm({ nome: 'z', sp: { m: 'ponto', al: 5, f: 'cone', r: 3, q: 't', d: 2 }, graus: [{}, {}, {}, {}], od: { sp: { f: 'circ', q: 'i', r: 4 } } });
+    const o = Hb.efetiva(x, 4, true).sp, n = Hb.efetiva(x, 4).sp;
+    ok(o.f === 'circ' && o.q === 'i' && o.r === 4 && o.al === 5 && n.f === 'cone' && n.q === 't', '(lote 229) o Overdrive muda a natureza (cone de todos → círculo de inimigos); fora dele, igual');
+    const y = Hb.norm({ nome: 'y', sp: { m: 'alvo', al: 3, d: 1 }, od: { sp: { m: 'volta', r: 2 } } }), oy = Hb.efetiva(y, 4, true).sp;
+    ok(oy.m === 'volta' && oy.r === 2 && oy.q === 'i' && oy.al === undefined, '(lote 229) e arruma o resto (um alvo → em volta, sem alcance)'); }
   const velha = Hb.norm({ id: 'x', nome: 'Velha', desc: 'a', tipo: 'Passivo' });
   ok(velha.nome === 'Velha' && velha.tipo === 'Passivo' && velha.cat === 'especial' && !velha.sp, 'a escrita à mão de antes passa sem perder nada');
 }
@@ -82,6 +87,9 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(await m.locator('[data-odabre]').count() === 0, 'o Overdrive só aparece depois do Supremo');
     await clic('[data-gabre="3"]'); await clic('[data-odabre]');
     await m.locator('[data-wzt="odtxt"]').fill('Tufão: o cone vira um círculo enorme'); await clic('[data-num="odmax"][data-d="-1"]', 6); await clic('.wz-grau.od .wz-det summary'); await clic('[data-num="or"][data-d="1"]', 3);
+    // (lote 229) o Overdrive muda a natureza: o cone vira círculo e pega os aliados
+    await clic('.wz-grau.od .wz-det:has(.wz-odsp) summary'); await clic('[data-wz="odf"][data-v="circ"]'); await clic('[data-wz="odq"][data-v="a"]');
+    ok(await m.locator('.wz-lado .hb-hex').count() === 2 && await m.locator('.wz-lado .hb-hex').nth(1).locator('polygon[fill="rgba(79,143,230,.85)"]').count() > 3, '(lote 229) o Overdrive com outra natureza ganha um segundo desenho (círculo azul)');
     await foto('l228-passo-graus');
     const prev = await m.locator('[data-wzprev]').innerText();
     ok(/3 de Postura/.test(prev) && /Cone de 3/.test(prev) && /Dano tier II/.test(prev) && /Caído/.test(prev) && /2× Redemoinho/.test(prev), 'o cartão ao lado junta tudo: ' + prev);
@@ -89,7 +97,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(/Criar a habilidade/.test(await m.locator('[data-wzvai]').innerText()), 'no fim: Criar a habilidade');
     await vai(); await w(300);
     const h = await S0(() => S.personagens[0].habilidades.find(x => x.nome === 'Corte do Vento'));
-    ok(h && h.cat === 'classe' && h.vin === 'Samurai' && h.autor === 'mestre' && h.custo.v === 3 && h.sp.f === 'cone' && h.sp.al === 4 && h.sp.inv.n === 2 && h.graus[0].mais.al === 2 && h.od.max === 4 && h.od.mais.r === 3 && h.m, 'grava tudo na ficha, com a etiqueta de mestre e ligada à biblioteca');
+    ok(h && h.cat === 'classe' && h.vin === 'Samurai' && h.autor === 'mestre' && h.custo.v === 3 && h.sp.f === 'cone' && h.sp.al === 4 && h.sp.inv.n === 2 && h.graus[0].mais.al === 2 && h.od.max === 4 && h.od.mais.r === 3 && h.od.sp && h.od.sp.f === 'circ' && h.od.sp.q === 'a' && h.m, 'grava tudo na ficha, com a etiqueta de mestre e ligada à biblioteca');
     ok((await S0(() => FichasHabs.bibDe())).some(x => x.nome === 'Corte do Vento'), 'e entra na biblioteca');
   });
 

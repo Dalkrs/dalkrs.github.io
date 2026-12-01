@@ -78,7 +78,7 @@ mkdir -p "$(dirname "$SITE")"
   echo '<script src="../tc/caudas.js?v=5"></script>'             # (lote 173) as caudas da Kitsune
   echo '<script src="../tc/barras-painel.js?v=23"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
-  echo '<script src="../tc/habilidades.js?v=2"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
+  echo '<script src="../tc/habilidades.js?v=3"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
   echo '<script src="../tc/habs-ler.js?v=5"></script>'           # (lote 205) e o que não está lá, lido do texto da árvore na hora
   echo '<script src="../tc/formas.js?v=2"></script>'             # (lote 188) as formas (a imagem da transformação)
   echo '<script src="../tc/npc.js?v=1"></script>'                # (lote 49) o gerador de NPC, para os moradores do lugar povoado

@@ -226,7 +226,7 @@ window.FichasHabs = (() => {
       z: sp0.z ? { fx: sp0.z.fx, t: sp0.z.t } : { fx: 'fogo', t: 3 },
       inv: sp0.inv ? Object.assign({}, sp0.inv) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3 },
       graus: [0, 1, 2, 3].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}) }; }),
-      od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}) } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {} },
+      od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}) } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {} },
     };
     if (!st.c.length) st.c = [['', 1, '', 'a']];
     // quantos graus já estão abertos (os que têm algo escrito ou números fora do padrão) e se o Overdrive está aberto
@@ -245,7 +245,7 @@ window.FichasHabs = (() => {
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin,
         custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
-        od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length) ? st.od : null };
+        od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length) ? st.od : null };
     }
 
     /* os pedacinhos de tela */
@@ -258,6 +258,18 @@ window.FichasHabs = (() => {
     // os números que melhoram ficam fechados (abrem sozinhos se já tiverem algo): primeiro, só a frase
     const maisHtmlWz = (mais, pre) => { const l = maisCampos(); return l.length ? `<details class="wz-det"${l.some(k => mais[k]) ? ' open' : ''}><summary>Números (opcional): ${l.map(k => MAIS_ROT[k].replace(/^[+−] /, '').toLowerCase()).join(', ')}</summary><div class="wz-mais">${l.map(k => passoNum(pre + k, mais[k] || 0, 0, 99, MAIS_ROT[k])).join('')}</div></details>` : ''; };
 
+    // (lote 229) o Overdrive pode mudar a natureza: onde pega, a área, o tamanho e quem pega ("Igual" = como a habilidade)
+    const odEf = () => Hh.spDoOd(ler().sp, st.od.sp);
+    function odNatureza() {
+      const o = st.od.sp, x = odEf(), tem = Object.keys(o).length, areaOd = x.m === 'volta' || !!x.f;
+      const igual = (g, on) => card(g, '=', 'Igual', '', on);
+      return `<details class="wz-det"${tem ? ' open' : ''}><summary>Mudar o jeito que ele pega (opcional): onde, a área, quem</summary><div class="wz-odsp">
+        <span class="wz-rot">Onde pega no Overdrive?</span><div class="wz-chips">${igual('odm', o.m === undefined)}${Hh.MIRAS.map(([v, n]) => card('odm', v, n, '', o.m === v)).join('')}</div>
+        ${x.m === 'alvo' || x.m === 'ponto' ? `<div class="wz-linha">${passoNum('odal', x.al || 6, 1, 30, 'até quantos hexágonos')}</div>` : ''}
+        ${x.m !== 'volta' ? `<span class="wz-rot">Que área?</span><div class="wz-chips">${igual('odf', o.f === undefined)}${Hh.FORMAS.map(([v, n]) => card('odf', v, v ? n : 'Só um', '', o.f === v)).join('')}</div>` : ''}
+        ${areaOd ? `<div class="wz-linha">${passoNum('odr', x.r || 1, 1, 10, 'tamanho da área')}</div><span class="wz-rot">Quem a área pega?</span><div class="wz-chips">${igual('odq', o.q === undefined)}${Hh.QUEM.map(([v, n]) => card('odq', v, n, '', o.q === v, 'q-' + v)).join('')}</div>` : ''}
+        ${tem ? '<button type="button" class="mini" data-odigual>Voltar tudo para igual</button>' : ''}</div></details>`;
+    }
     function telaDe(k) {
       if (k === 'nome') return pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
         + `<input class="wz-nome" data-wzt="nome" maxlength="80" value="${e(st.nome)}" placeholder="ex.: Lança de Gelo" autocomplete="off">
@@ -317,7 +329,7 @@ window.FichasHabs = (() => {
               <input data-wzt="odtxt" maxlength="400" value="${e(st.od.txt)}" placeholder="O que o Overdrive faz? (ex.: a lança vira uma chuva de gelo)">
               <div class="wz-linha">${passoNum('odmax', st.od.max, 1, 100, 'tamanho da barra')}${passoNum('oduso', st.od.uso, 0, 100, 'enche por uso')}</div>
               <div class="wz-linha">${passoNum('odcurto', st.od.curto, 0, 100, 'descanso curto')}${passoNum('odlongo', st.od.longo, 0, 100, 'descanso longo')}</div>
-              ${maisHtmlWz(st.od.mais, 'o')}</div>`
+              ${maisHtmlWz(st.od.mais, 'o')}${odNatureza()}</div>`
           : `<button type="button" class="wz-abrir od" data-odabre>+ Liberar o <b>Overdrive</b></button>`;
         return html;
       }
@@ -342,7 +354,8 @@ window.FichasHabs = (() => {
     function pintarLado() {
       const x = Hh.norm(ler());
       v('[data-wzprev]').innerHTML = `<div class="wz-mini"><b>${e(x.nome || 'Sem nome')}</b><div>${chips(x)}</div><div class="hb-rs">${e(Hh.resumo(x, 0) || 'só o texto, nada no mapa')}</div></div>`;
-      v('[data-hex]').innerHTML = hexSvg(x.sp, corDe(x.sp));
+      const ods = odAberto && Object.keys(st.od.sp).length ? Hh.efetiva(x, 4, true).sp : null;
+      v('[data-hex]').innerHTML = hexSvg(x.sp, corDe(x.sp)) + (ods ? `<span class="eyebrow" style="display:block;margin-top:6px">No Overdrive</span>${hexSvg(ods, corDe(ods))}` : '');
     }
     function pintar(focar) {
       const k = PASSOS[passo][0];
@@ -367,6 +380,7 @@ window.FichasHabs = (() => {
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) st.custo.v = n; }, 0, 999],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
+      odal: [() => odEf().al || 6, n => { st.od.sp.al = n; }, 1, 30], odr: [() => odEf().r || 1, n => { st.od.sp.r = n; }, 1, 10],
       odcurto: [() => st.od.curto, n => { st.od.curto = n; }, 0, 100], odlongo: [() => st.od.longo, n => { st.od.longo = n; }, 0, 100],
     };
     function num(k) {
@@ -391,6 +405,7 @@ window.FichasHabs = (() => {
         else if (g === 'mira') { st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
         else if (g === 'forma') st.f = val;
         else if (g === 'quem') st.q = val;
+        else if (g === 'odm' || g === 'odf' || g === 'odq') { const k = g.slice(2); if (val === '=') delete st.od.sp[k]; else st.od.sp[k] = val; }
         else if (g === 'cb') st.custo = val ? { b: val, v: st.custo && st.custo.v ? st.custo.v : 1 } : null;
         pintar(sel);
       });
@@ -422,6 +437,7 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-gabre]').forEach(b => b.onclick = () => { gAbertos = +b.dataset.gabre + 1; pintar(`[data-gtxt="${gAbertos - 1}"]`); });
       qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {} }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
       const oa = q(corpo, '[data-odabre]'); if (oa) oa.onclick = () => { odAberto = true; pintar('[data-wzt="odtxt"]'); };
+      const oi = q(corpo, '[data-odigual]'); if (oi) oi.onclick = () => { st.od.sp = {}; pintar(); };
       const of = q(corpo, '[data-odfecha]'); if (of) of.onclick = () => { odAberto = false; pintar('[data-odabre]'); };
       // (lote 226) copiar de uma árvore: o editor se preenche (e dá para mudar tudo antes de salvar)
       const bc = q(corpo, '[data-hcopiar]');

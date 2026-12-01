@@ -66,6 +66,31 @@
     }
     return o;
   }
+  /* (lote 229) o Overdrive pode mudar a natureza da habilidade: onde ela pega (m), o alcance (al), a área (f; '' = sem área),
+     o tamanho (r), quem a área pega (q) e até quantos (mx). Só o que mudar fica guardado; o resto é igual à habilidade. */
+  function normOdSp(x) {
+    if (!ehObj(x)) return null;
+    const o = {};
+    if (MIRAS.some(k => k[0] === x.m)) o.m = x.m;
+    if (x.al != null && x.al !== '') o.al = int(x.al, 1, LIM.al, 6);
+    if (typeof x.f === 'string' && FORMAS.some(k => k[0] === x.f)) o.f = x.f;
+    if (x.r != null && x.r !== '') o.r = int(x.r, 1, LIM.r, 1);
+    if (QUEM.some(k => k[0] === x.q)) o.q = x.q;
+    if (x.mx != null && x.mx !== '') o.mx = int(x.mx, 0, 20, 0);
+    return Object.keys(o).length ? o : null;
+  }
+  // a mira e a área do Overdrive: a da habilidade com o que o Overdrive muda (e arrumada de novo)
+  function spDoOd(sp, osp) {
+    if (!osp) return sp;
+    const x = Object.assign({}, sp || { m: 'si' });
+    for (const k of ['m', 'al', 'f', 'r', 'q', 'mx']) if (osp[k] !== undefined) x[k] = osp[k];
+    if (x.f === '') delete x.f;
+    if (x.m !== 'alvo' && x.m !== 'ponto') delete x.al; else if (!x.al) x.al = 6;
+    if (x.m === 'volta') delete x.f;
+    if (x.m === 'volta' || x.f) { x.r = x.r || 1; x.q = x.q || 'i'; } else { delete x.r; delete x.q; delete x.mx; }
+    if (!x.mx) delete x.mx;
+    return x;
+  }
   // → a habilidade arrumada (as escritas à mão de antes, { id, nome, desc, tipo }, passam sem perder nada)
   function norm(x) {
     if (!ehObj(x)) return null;
@@ -85,9 +110,10 @@
         return o;
       });
     }
-    if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length)) {
+    if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length || normOdSp(x.od.sp))) {
       h.od = { txt: txt(x.od.txt, LIM.txt), max: int(x.od.max, 1, LIM.od, 10), uso: int(x.od.uso, 0, LIM.od, 1), curto: int(x.od.curto, 0, LIM.od, 0), longo: int(x.od.longo, 0, LIM.od, 0) };
       const mais = normMais(x.od.mais); if (Object.keys(mais).length) h.od.mais = mais;
+      const osp = normOdSp(x.od.sp); if (osp) h.od.sp = osp;
     }
     return h;
   }
@@ -119,8 +145,9 @@
   /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */
   function efetiva(h, g, od) {
     const s = somaMais(h, g, od), custo = h.custo ? { b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) } : null;
-    if (!h.sp) return { custo, sp: null };
-    const sp = JSON.parse(JSON.stringify(h.sp));
+    const base = od && h.od && h.od.sp ? spDoOd(h.sp, h.od.sp) : h.sp;
+    if (!base) return { custo, sp: null };
+    const sp = JSON.parse(JSON.stringify(base));
     if (sp.d) sp.d = Math.min(5, sp.d + s.d); else if (s.d && (sp.m === 'alvo' || sp.r)) sp.d = Math.min(5, s.d);
     if (sp.cu) sp.cu = Math.min(5, sp.cu + s.cu); else if (s.cu) sp.cu = Math.min(5, s.cu);
     if (sp.al) sp.al = Math.min(LIM.al, sp.al + s.al);
@@ -167,7 +194,7 @@
   }
 
   const API = { GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
-    norm, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
+    norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

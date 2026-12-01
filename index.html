@@ -834,7 +834,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.01-03';
+  const VERSAO = '2026.12.01-04';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -889,7 +889,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'livro', get nome() { return mestraAba('cla') ? 'Bestiário do clã' : 'Bestiário'; }, src: 'livro/', dados: true, grupo: 'mundo', soLivro: true, permissao: 'cla' },
     { id: 'acampamento', nome: 'Bases', src: 'acampamento/', dados: true, grupo: 'descanso' },
     { id: 'meditacao', nome: 'Meditação', src: 'meditacao/', dados: true, grupo: 'descanso' },      // (lote 6) a meditação dos personagens
-    { id: 'arvore', nome: 'Árvore', src: 'arvore/', dados: true, grupo: 'descanso', soJogador: true },
+    { id: 'arvore', nome: 'Árvore', src: 'arvore/', dados: true, grupo: 'descanso', soJogador: true, soArvore: true },   // (lote 229) só se um personagem seu tem uma árvore com habilidades
     { id: 'jogos', nome: 'Jogos de Tabuleiro', src: 'jogos/', dados: true, grupo: 'descanso' },          // (lote 167/169) xadrez, damas, tablut e o Destino de Hemvria: online entre a mesa (com aposta) ou contra o computador     // (lote 24) a árvore de quem joga; quem mestra usa a Oficina
     { id: 'bancada', nome: 'Bancada', src: 'bancada/', dados: true, grupo: 'descanso', permissao: 'fichas' },   // (lote 228) da Sessão para o Descanso   // (lote 142) os minigames de ofício: alquimia, ferreiro e invenção (a Bancada saiu do Acampamento)
     { id: 'baralho', nome: 'Baralho', src: 'baralho/', dados: true, grupo: 'descanso' },   // (lote 228) da Sessão para o Descanso                     // (lote 105) as cartas da Cartomante (a mão é secreta)           // (lote 31) o que o mestre entregou (aparece quando há alguma)
@@ -932,11 +932,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   let mestraAba = () => true;                     // (a parte da mesa, mais abaixo, troca por quem sabe)
   let lojaPerto = () => false;                    // (lote 29) a parte da mesa troca: há uma loja aberta perto de um personagem seu?
   let temPistas = () => false;
+  let temArvore = () => true;                     // (lote 229) a aba Árvore de quem joga: algum personagem seu tem uma árvore (com nós)?
   let temQuadros = () => false;                   // (lote 143) algum jogador já montou um quadro de pistas (para a aba aparecer ao mestre)                    // (lote 31) a parte da mesa troca: o mestre entregou alguma pista a esta pessoa?
   let temLivro = () => false;                     // (lote 36) a parte da mesa troca: o livro de um clã desta pessoa foi liberado?
   // (a permissão de uma aba: a Oficina é a Árvore de quem mestra — vale o que vale para a Árvore)
   const permDe = id => { const a = ABAS.find(x => x.id === id); return (a && a.permissao) || id; };
-  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
+  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && !(a.soArvore && !mestraAba(permDe(id)) && !temArvore()) && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
   // a Árvore e a Oficina são a mesma página: quem pede uma e só pode a outra vai para a outra
   const abaPossivel = id => (pode(id) ? id : id === 'arvore' && pode('oficina') ? 'oficina' : id === 'oficina' && pode('arvore') ? 'arvore' : id);
   const daHash = () => (location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
@@ -3099,15 +3100,30 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   // (lote 143) o Quadro de pistas: para quem mestra, a aba aparece quando o banco entrega o quadro de algum jogador
   temQuadros = () => { try { return mesas.atual ? TC.dados.col('documentos').todas().some(l => l && !l.apagado && typeof l.id === 'string' && l.id.startsWith('quadroj:')) : false; } catch (e) { return false; } };
   let quadrosAntes = false, tQuadros = 0;
+  /* (lote 229) A aba Árvore, para quem joga: só quando um personagem seu tem equipada uma árvore com habilidades (nós).
+     As raças e as classes simples da Oficina (sem nós) não contam. Sem mesa, fica sempre. */
+  temArvore = () => {
+    if (!mesas.atual || ler('tinycats:skills-de-arvore') === '1') return true;   // (com as árvores ligadas de volta, como antes)
+    try {
+      const eu = conta.usuario && conta.usuario.id, D = TC.dados.col('documentos');
+      const pac = D.todas().find(l => l && !l.apagado && l.id === 'arvore:pacote'), arvs = (pac && pac.dados && Array.isArray(pac.dados.arvores)) ? pac.dados.arvores : [];
+      const comNos = new Set(arvs.filter(a => a && Array.isArray(a.nodes) && a.nodes.length).map(a => a.id));
+      return TC.dados.col('personagens').todas().some(l => l && !l.apagado && eu && l.dono_id === eu && l.skills && Array.isArray(l.skills.arvores) && l.skills.arvores.some(id => comNos.has(id)));
+    } catch (e) { return true; }
+  };
+  let arvoreAntes = null, tArvore = 0;
+  const conferirArvore = () => { const t = temArvore(); if (t !== arvoreAntes) { arvoreAntes = t; pintarAbas(); } };
+  TC.dados.on('muda', (col, linha) => { if (col === 'personagens' || (col === 'documentos' && linha && linha.id === 'arvore:pacote')) { clearTimeout(tArvore); tArvore = setTimeout(conferirArvore, 250); } });
   const conferirQuadros = () => { const t = temQuadros(); if (t !== quadrosAntes) { quadrosAntes = t; pintarAbas(); } };
   TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && linha.id.startsWith('quadroj:')) { clearTimeout(tQuadros); tQuadros = setTimeout(conferirQuadros, 250); } });
   const conferirLivro = () => { const t = temLivro(); if (t !== livroAntes) { livroAntes = t; pintarAbas(); } };
   TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && linha.id.startsWith('cla:lpub:')) { clearTimeout(tLivro); tLivro = setTimeout(conferirLivro, 250); } });
   function vigiarLivro() {
     const a = mesas.atual;
-    conferirLivro(); conferirQuadros();
+    conferirLivro(); conferirQuadros(); conferirArvore();
     if (!a) return;
-    try { TC.dados.col('documentos').pronta.then(() => { if (mesas.atual === a) { conferirLivro(); conferirQuadros(); } }, () => { /* sem os documentos, sem a aba */ }); } catch (e) { /* idem */ }
+    try { TC.dados.col('documentos').pronta.then(() => { if (mesas.atual === a) { conferirLivro(); conferirQuadros(); conferirArvore(); } }, () => { /* sem os documentos, sem a aba */ }); } catch (e) { /* idem */ }
+    try { TC.dados.col('personagens').pronta.then(() => { if (mesas.atual === a) conferirArvore(); }, () => {}); } catch (e) { /* idem */ }
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
