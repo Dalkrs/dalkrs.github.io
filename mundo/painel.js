@@ -2482,6 +2482,8 @@
       const g0 = achar(m0, gid), g = achar(m, gid);
       if (!g0 || !g || g0.k !== 'g') continue;
       if (f.hexes > 0 || f.cubos > 0) gruposQueAndaram.push(gid);
+      // (lote 233) a bordo de um veículo com o gasto ligado: a viagem gasta
+      if (App.veiculos && f.cubos > 0) { const av = App.veiculos.gastar(g, f.cubos); if (av) avisos.push(av); }
       const nome = nomeDe(g0, m0);
       if (f.parou) { avisos.push(nome + ' — parado: "' + f.parou.nome + '" fecha a passagem.'); continue; }
       const antes = new Set(N_.pesoNoPonto(m0, g0.x, g0.y).eventos.map(e => e.id));
@@ -2559,6 +2561,9 @@
       t = N().passarTempos(mm.cal, n); mm.cal.dia = t.dia; mm.cal.tempo = t.tempo;
     });
     if (ok !== false) {
+      // (lote 233) a bordo de um veículo com o gasto ligado: a viagem gasta o combustível (ou os suprimentos)
+      const gv = achar(App.mapa, id), av = gv && App.veiculos ? App.veiculos.gastar(gv, r.cubos) : null;
+      if (av) App.toast(av);
       avisoDesfazer(r.msg + '. ' + depoisDaMarcha(App.mapa, t, n));
       sugerirEncontros(r.hexes > 0 || r.cubos > 0 ? [id] : [], !!(t && t.dias > 0));          // (lote 32)
       const g = achar(App.mapa, id);

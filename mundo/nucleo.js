@@ -1466,10 +1466,19 @@
   const n1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
   const plHex = n => (n === 1 ? '1 hexágono' : n + ' hexágonos');
   // o custo acumulado até cada hexágono do caminho (o primeiro é de onde se sai: 0)
-  function custosDoCaminho(m, cam) {
+  function custosDoCaminho(m, cam, g) {
     const acum = [0];
-    for (let i = 1; i < cam.length; i++) acum.push(acum[i - 1] + custoHex(m, cam[i].q, cam[i].r));
+    for (let i = 1; i < cam.length; i++) acum.push(acum[i - 1] + custoNoVeiculo(m, cam[i].q, cam[i].r, g));
     return acum;
+  }
+  /* (lote 233) O veículo do grupo (g.veic, que o Mapa-múndi copia do veículo da aba Veículos): os terrenos que ele
+     atravessa com outro custo (ter: { idDoTerreno: cubos }). A ponte, a trilha e o custo à mão de um hexágono ficam;
+     o peso dos eventos (uma tempestade, uma guerra) soma por cima, como sempre. */
+  function custoNoVeiculo(m, q, r, g) {
+    const i = hexInfo(m, q, r), ter = g && ehObj(g.veic) && ehObj(g.veic.ter) ? g.veic.ter : null;
+    if (!ter || !i.terreno || (i.de !== 'terreno' && i.de !== 'regiao')) return i.custo;
+    const c = num(ter[i.terreno.id], NaN);
+    return Number.isFinite(c) && c >= 0 ? Math.round((c + (i.extra || 0)) * 10) / 10 : i.custo;
   }
   // A rota de quem anda (um grupo, ou um evento que anda: lote 7, parte 5b) em hexágonos: o caminho, o custo acumulado e
   // o total (null sem rota ou sem grade). O caminho é o do sentido de agora: indo e voltando, na volta é a rota ao
@@ -1485,7 +1494,7 @@
     const rota = g && g.rota ? objDe(mapa, g.rota, 't') : null;
     if (!rota || !Array.isArray(rota.pts) || rota.pts.length < 2 || !temGrade(mapa)) return null;
     const { cam, mar } = caminhoComMar(mapa, ptsDaRota(rota, g));
-    let acum = custosDoCaminho(mapa, cam);
+    let acum = custosDoCaminho(mapa, cam, g);
     // (lote 17) a travessia por mar: os dias da ligação, no passo de quem anda (os hexágonos do mar dividem o tempo)
     if (mar.length) {
       const tpd = tpdDe(mapa.cal), porDia = passoDe(g, tpd) * tpd, c = [0];
@@ -1559,7 +1568,8 @@
      tempo, se for o caso) com App.mudar. */
   const tpdDe = cal => inteiro(ehObj(cal) ? cal.tpd : null, TEMPOS_DIA, 1, MAX_TEMPOS);
   // os cubos de um tempo de marcha do grupo (um grupo de antes só tinha os cubos por dia)
-  const passoDe = (g, tpd) => { const n = num(g && g.pt, NaN); return Number.isFinite(n) && n > 0 ? n : num(g && g.cubos, CUBOS_DIA) / (tpd || TEMPOS_DIA); };
+  const passoDe = (g, tpd) => { const nv = g && ehObj(g.veic) ? num(g.veic.pt, NaN) : NaN; if (Number.isFinite(nv) && nv > 0) return nv;     // (lote 233) a bordo: a velocidade do veículo
+    const n = num(g && g.pt, NaN); return Number.isFinite(n) && n > 0 ? n : num(g && g.cubos, CUBOS_DIA) / (tpd || TEMPOS_DIA); };
   // Passar n tempos de marcha no calendário: a cada tpd tempos, um dia. → { dia, tempo, dias (quantos dias passaram) }
   function passarTempos(cal, n) {
     const tpd = tpdDe(cal), t0 = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1), dia0 = inteiro(ehObj(cal) ? cal.dia : 0, 0, 0, 1e9);
@@ -2322,11 +2332,22 @@
     if (tem(MIS_E, mis.e)) return mis.e;
     return mis.ok ? 'feita' : 'ativa';
   }
+  // (lote 233) o veículo a bordo do grupo: { id, nome, tipo, pt (cubos por tempo), ter: { terreno: cubos }, gasta }
+  function normVeicDoGrupo(v) {
+    if (!ehObj(v) || typeof v.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(v.id)) return null;
+    const out = { id: v.id, nome: texto(v.nome, 'Veículo', 60).trim() || 'Veículo', tipo: v.tipo === 'nave' ? 'nave' : 'carroca', pt: limitar(num(v.pt, 3), 0.5, 100) };
+    const ter = {};
+    if (ehObj(v.ter)) for (const k of Object.keys(v.ter)) if (/^[A-Za-z0-9_-]{1,20}$/.test(k)) { const c = num(v.ter[k], NaN); if (Number.isFinite(c) && c >= 0) ter[k] = Math.min(999, c); }
+    if (Object.keys(ter).length) out.ter = ter;
+    if (v.gasta === true) out.gasta = true;
+    return out;
+  }
   function normAndar(o, out, comParadas) {
     if (o.modo === 'volta' || o.modo === 'circuito') out.modo = o.modo;
     // (na volta: indo e voltando, ou — lote 9 — "Voltar pela mesma rota" de quem só ia; o circuito não volta)
     if (out.modo !== 'circuito' && num(o.sentido, 1) < 0) out.sentido = -1;
     if (o.pausado === true) out.pausado = true;                // (lote 170) parado pelo mestre até "Retomar"
+    const vc = normVeicDoGrupo(o.veic); if (vc) out.veic = vc;  // (lote 233) a bordo de um veículo
     if (!comParadas) return out;
     const ps = normParadas(o.paradas);
     if (ps.length) out.paradas = ps;
@@ -4271,7 +4292,7 @@
     TIPOS_GRUPO, ARMAS_IDS, MODOS_ROTA, MAX_PARADAS, camposDoTipo, tracarRota, encontrosNoCaminho, temposDaParada, nomeDaParada, marchar,
     CLIMAS, CLIMA_ESTACOES, AJUSTES_CLIMA, ZONAS, estacaoDoMes, estacaoDe, ESTACOES_NOMES, tabelaPadraoDoMes, chancesDoClima, climaSorteado, climaDoDia, regiaoDoClima, climaNoPonto, zonasNoPonto, efeitoDasZonas, sorteioDoDia,
     HONRA, TERRENOS_NOVOS, TERRENOS_L54, TERRENOS_L57, TERRENOS_L93, TEX_AGUA, redeDoHex, trilhasDoMapa, margemDoHex, meioDoLado, VIZ_REDE, TEX_VIA, mudarHonra, facMudar, facNovoRecurso, facTirarRecurso, terrenosQueFaltam,
-    nevoaCobre, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo,
+    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo,
     normBr,
     MIS_E, situacaoDaMissao,
     CADA_CLIMA, VIZINHOS_CLIMA, cadaDe, trechoDoTempo, trechoAgora, trechosDoDia, comecoDoTrecho, climaDoTrecho, climaSorteadoDoTrecho, climasDoDia, passoDoClima,

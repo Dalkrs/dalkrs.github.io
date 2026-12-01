@@ -1767,6 +1767,68 @@
     gravarDocMesa(DOC_REVELAR, { dados: { pedidos: [] }, vis: 'mestre' });
     if (nomes.length) App.toast('Um livro revelou no mapa: ' + nomes.join(', ') + '.');
   }
+  /* (lote 233) Os veículos (a aba Veículos: mundo:veic:<id>). O grupo que está a bordo (o veículo diz: grupo { mapa, g })
+     guarda uma cópia do que muda a viagem — a velocidade, os terrenos, se gasta —, que o Mapa-múndi acerta aqui, no
+     aparelho do mestre, quando um veículo muda. E o gasto: cada dia de viagem a bordo tira do combustível (ou dos
+     suprimentos) o que o veículo diz, se o Bruno ligou o gasto. */
+  const PRE_VEIC = 'mundo:veic:', PRE_VEICPOS = 'mundo:veicpos:';
+  let veicAdiado = 0;
+  function veiculosDepois(ms = 300) { clearTimeout(veicAdiado); veicAdiado = setTimeout(veiculosParaGrupos, ms); }
+  function veiculosDaMesa() {
+    const out = [];
+    if (!D) return out;
+    for (const l of D.todas()) { const d = dadosDoc(l); if (d && l.id.startsWith(PRE_VEIC)) out.push(Object.assign({}, d, { id: l.id.slice(PRE_VEIC.length) })); }
+    return out;
+  }
+  function veiculosParaGrupos() {
+    veicAdiado = 0;
+    if (App.papel !== 'mestre' || modo !== 'mesa' || !D) return;
+    if (ocupado()) { veiculosDepois(ESPERA.fora); return; }
+    const vs = veiculosDaMesa(), porGrupo = new Map();
+    for (const v of vs) if (v.grupo && typeof v.grupo.mapa === 'string' && typeof v.grupo.g === 'string') porGrupo.set(v.grupo.mapa + '|' + v.grupo.g, v);
+    for (const l of docsMapas()) {
+      const id = l.id.slice(PRE_MAPA.length), aberto = !!App.mapa && App.mapa.id === id, cru = dadosDoc(l);
+      const temAlgum = cru && Array.isArray(cru.objs) && cru.objs.some(o => o && o.k === 'g' && (o.veic || porGrupo.has(id + '|' + o.id)));
+      if (!aberto && !temAlgum) continue;
+      const base = aberto ? App.mapa : docMapa(id);
+      if (!base) continue;
+      const rasc = N.copia(base);
+      let mudou = false;
+      for (const g of rasc.objs) {
+        if (!g || g.k !== 'g') continue;
+        const v = porGrupo.get(id + '|' + g.id);
+        const quer = v ? N.normVeicDoGrupo({ id: v.id, nome: v.nome, tipo: v.tipo, pt: v.vel, ter: v.ter, gasta: v.gasta === true }) : null;
+        if (j(quer) === j(g.veic || null)) continue;
+        if (quer) g.veic = quer; else delete g.veic;
+        mudou = true;
+      }
+      if (!mudou) continue;
+      const nm = N.normalizarMapa(rasc); nm.id = id;
+      const jn = j(nm);
+      if (aberto) { if (jn === jAtual) continue; aplicarDeFora(nm, jn, null); gravarDoc(); publicar(); }
+      else { gravarDocMesa(PRE_MAPA + id, comColuna({ dados: nm, vis: 'mestre' }, campsDoMapa(id), PRE_MAPA + id)); sombraDoc.set(id, jn); sincronizarPub(id); }
+    }
+  }
+  /* O gasto da viagem: o grupo a bordo andou `cubos` (no passo do veículo); dias = os tempos andados ÷ os tempos do dia.
+     → o aviso (ou null). */
+  function gastarVeiculo(g, cubos) {
+    if (App.papel !== 'mestre' || modo !== 'mesa' || !D || !g || !g.veic || !g.veic.gasta || !(cubos > 0)) return null;
+    const l = D.pegar(PRE_VEIC + g.veic.id), v = dadosDoc(l);
+    if (!v || v.gasta !== true || !Array.isArray(v.barras)) return null;
+    const tpd = Math.max(1, (App.mapa && App.mapa.cal && App.mapa.cal.tpd) || 10), pt = Math.max(0.5, Number(v.vel) || g.veic.pt || 3);
+    const dias = (cubos / pt) / tpd, b = v.barras.find(x => x && x.id === v.gb);
+    if (!b) return null;
+    const antes = Number(b.val) || 0, gasto = (Number(v.gd) || 0) * dias, depois = Math.max(0, Math.round((antes - gasto) * 10) / 10);
+    if (depois === antes) return null;
+    const novo = Object.assign({}, v, { barras: v.barras.map(x => (x === b ? Object.assign({}, x, { val: depois }) : x)) });
+    delete novo.id;
+    gravarDocMesa(PRE_VEIC + g.veic.id, { dados: Object.assign(novo, { id: g.veic.id }), vis: l.vis || 'mesa' });
+    const nome = v.nome || 'O veículo', bn = b.nome || 'a barra';
+    if (depois <= 0) return nome + ': acabou ' + bn.toLowerCase() + '!';
+    if (depois <= (Number(b.max) || 1) * 0.2) return nome + ': ' + bn.toLowerCase() + ' no fim (' + String(depois).replace('.', ',') + ').';
+    return null;
+  }
+  App.veiculos = { gastar: gastarVeiculo };
   // o bônus da veterania nas batalhas: o das tabelas base das Fichas
   function lerVeterania() { const G = window.MundoGuerra, T = TT(); if (G && G.usarVeterania && T) G.usarVeterania(T.normCfg(cfgFichas()).vet); }
   /* O que o painel usa: as fichas que dá para ligar, a tropa de uma, desligar e a batalha que entra no diário. */
@@ -1861,6 +1923,7 @@
       if (!docsMapas().length) oferecerLocais();
       lerVeterania();                                                    // (lote 41) o bônus da veterania das Fichas
       revelarDepois(900);                                                // (lote 231) os lugares que os livros revelaram
+      veiculosDepois(1000);                                              // (lote 233) os grupos a bordo dos veículos
       fichasParaTropasDepois(600);                                       // (lote 41) os exércitos ligados acompanham as fichas                         // (a mesa não tem mapa nenhum, em campanha nenhuma)
     } else {
       const idx = lerIndice();
@@ -1898,6 +1961,8 @@
         return;
       }
       if (l && l.id === DOC_REVELAR) { if (App.papel === 'mestre') revelarDepois(); return; }      // (lote 231)
+      if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEICPOS)) return;                  // (lote 233) os bonecos: nada no mapa
+      if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEIC)) { if (App.papel === 'mestre') veiculosDepois(); return; }
       if (!l || typeof l.id !== 'string' || !l.id.startsWith('mundo:')) return;
       if (l.id === 'mundo:modelos') { App.emit('modelos'); App.emit('muda', { origem: 'fora' }); return; }      // (lote 63)
       if (l.id.startsWith(PRE_RAB)) { App.emit('rabiscos'); return; }          // (lote 17) a caneta: só redesenha (o mapa não mudou)
