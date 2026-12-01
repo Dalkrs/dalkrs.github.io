@@ -52,27 +52,44 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(b.length === 1 && b[0].nome === 'Truque Sujo' && b[0].autor === 'jogador' && mj === b[0].id, 'a do jogador entrou sozinha na biblioteca (ligada à ficha)');
   });
 
-  await passo('o editor', async () => {
+  await passo('o editor (lote 228: em passo a passo)', async () => {
     await P.locator('[data-hbnova]').click(); await w(300);
     const m = P.locator('.itjanela');
-    await m.locator('[data-hn]').fill('Corte do Vento');
-    await m.locator('[data-hcat]').selectOption('classe'); await m.locator('[data-hvin]').selectOption('Samurai');
-    await m.locator('[data-hcb]').fill('Postura'); await m.locator('[data-hcv]').fill('3');
-    await m.locator('[data-sm]').selectOption('alvo'); await m.locator('[data-sal]').fill('4');
-    await m.locator('[data-sf]').selectOption('cone'); await m.locator('[data-sr]').fill('3');
-    await m.locator('[data-sd]').selectOption('2');
-    await m.locator('[data-cmais]').click(); await m.locator('[data-ccond]').selectOption('caido'); await m.locator('[data-cteste]').selectOption('vigor');
-    await m.locator('[data-si]').selectOption('tok'); await m.locator('[data-sin]').fill('Redemoinho'); await m.locator('[data-sinn]').fill('2');
-    await m.locator('[data-g="1"] [data-gpts]').fill('10'); await m.locator('[data-g="1"] [data-gtxt]').fill('O corte chega mais longe'); await m.locator('[data-g="1"] [data-gal]').fill('2');
-    await m.locator('[data-otxt]').fill('Tufão: o cone vira um círculo enorme'); await m.locator('[data-omax]').fill('4'); await m.locator('[data-or]').fill('3');
-    await w(200);
-    const prev = await m.locator('[data-prev]').innerText();
-    ok(/3 de Postura/.test(prev) && /Cone de 3/.test(prev) && /Dano tier II/.test(prev) && /Caído/.test(prev) && /2× Redemoinho/.test(prev), 'a prévia junta tudo: ' + prev);
-    ok(await m.locator('.hb-hex polygon').count() > 50 && await m.locator('.hb-hex polygon[fill^="rgba(230,171,79,.75"]').count() > 3, 'o desenho de hexágonos mostra a área');
-    await foto('l224-editor');
-    await m.locator('[data-hok]').click(); await w(400);
+    const vai = async () => { await m.locator('[data-wzvai]').click(); await w(120); };
+    const clic = async (sel, n) => { for (let i = 0; i < (n || 1); i++) await m.locator(sel).first().click(); await w(60); };
+    ok(await m.locator('.wz-p').count() === 7 && /1\s*Nome/.test(await m.locator('.wz-p.on').innerText()), 'sete passos; começa no Nome');
+    await vai(); ok(/escreva o nome/i.test(await m.locator('[data-herro]').innerText()), 'sem nome, não segue');
+    await m.locator('[data-wzt="nome"]').fill('Corte do Vento'); await m.locator('[data-wzt="nome"]').press('Enter'); await w(120);
+    ok(/De quem é/.test(await m.locator('.wz-p.on').innerText()), 'Enter no nome leva ao passo 2');
+    await clic('[data-wz="cat"][data-v="classe"]'); await clic('[data-wz="vin"][data-v="Samurai"]'); await vai();
+    await clic('[data-wz="ef"][data-v="dano"]'); await clic('[data-tier="d"][data-v="2"]');
+    await clic('[data-wz="ef"][data-v="cond"]'); await m.locator('[data-cc="0"]').selectOption('caido'); await m.locator('[data-ce="0"]').selectOption('vigor');
+    await clic('[data-wz="ef"][data-v="inv"]'); await m.locator('[data-wzt="invnome"]').fill('Redemoinho'); await clic('[data-num="invn"][data-d="1"]');
+    await foto('l228-passo-faz');
+    await vai();
+    await clic('[data-wz="mira"][data-v="alvo"]'); await clic('[data-num="al"][data-d="-1"]', 2);
+    await clic('[data-wz="forma"][data-v="cone"]'); await clic('[data-num="r"][data-d="1"]', 2);
+    ok(await m.locator('.wz-lado .hb-hex polygon[fill="rgba(224,85,85,.85)"]').count() > 3, 'o desenho: a área que pega inimigos fica vermelha');
+    await clic('[data-wz="quem"][data-v="a"]');
+    ok(await m.locator('.wz-lado .hb-hex polygon[fill="rgba(79,143,230,.85)"]').count() > 3, 'e azul quando pega aliados');
+    await clic('[data-wz="quem"][data-v="i"]');
+    await foto('l228-passo-onde');
+    await vai();
+    await clic('[data-wz="cb"][data-v="Postura"]'); await clic('[data-num="cv"][data-d="1"]', 2); await vai();
+    ok(await m.locator('[data-gabre]').count() === 1 && await m.locator('.wz-grau.trancado').count() === 3, 'os graus: só o Avançado para liberar; os outros trancados');
+    await clic('[data-gabre="0"]'); await m.locator('[data-gtxt="0"]').fill('O corte chega mais longe'); await clic('[data-gi="0"] .wz-det summary'); await clic('[data-num="g0al"][data-d="1"]', 2);
+    await clic('[data-gabre="1"]'); await clic('[data-gabre="2"]');
+    ok(await m.locator('[data-odabre]').count() === 0, 'o Overdrive só aparece depois do Supremo');
+    await clic('[data-gabre="3"]'); await clic('[data-odabre]');
+    await m.locator('[data-wzt="odtxt"]').fill('Tufão: o cone vira um círculo enorme'); await clic('[data-num="odmax"][data-d="-1"]', 6); await clic('.wz-grau.od .wz-det summary'); await clic('[data-num="or"][data-d="1"]', 3);
+    await foto('l228-passo-graus');
+    const prev = await m.locator('[data-wzprev]').innerText();
+    ok(/3 de Postura/.test(prev) && /Cone de 3/.test(prev) && /Dano tier II/.test(prev) && /Caído/.test(prev) && /2× Redemoinho/.test(prev), 'o cartão ao lado junta tudo: ' + prev);
+    await vai(); await foto('l228-passo-pronto');
+    ok(/Criar a habilidade/.test(await m.locator('[data-wzvai]').innerText()), 'no fim: Criar a habilidade');
+    await vai(); await w(300);
     const h = await S0(() => S.personagens[0].habilidades.find(x => x.nome === 'Corte do Vento'));
-    ok(h && h.cat === 'classe' && h.vin === 'Samurai' && h.autor === 'mestre' && h.custo.v === 3 && h.sp.f === 'cone' && h.sp.inv.n === 2 && h.graus[0].mais.al === 2 && h.od.max === 4 && h.m, 'grava tudo na ficha, com a etiqueta de mestre e ligada à biblioteca');
+    ok(h && h.cat === 'classe' && h.vin === 'Samurai' && h.autor === 'mestre' && h.custo.v === 3 && h.sp.f === 'cone' && h.sp.al === 4 && h.sp.inv.n === 2 && h.graus[0].mais.al === 2 && h.od.max === 4 && h.od.mais.r === 3 && h.m, 'grava tudo na ficha, com a etiqueta de mestre e ligada à biblioteca');
     ok((await S0(() => FichasHabs.bibDe())).some(x => x.nome === 'Corte do Vento'), 'e entra na biblioteca');
   });
 
@@ -115,9 +132,14 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await m.locator('[data-hcopiar]').click(); await w(150);
     await m.locator('[data-ca]').selectOption('arv_sam'); await m.locator('[data-cn]').selectOption('n_sam_x'); await m.locator('[data-cok]').click(); await w(300);
     const m2 = P.locator('.itjanela');
-    ok(await m2.locator('[data-hn]').inputValue() === 'Corte Cruzado' && await m2.locator('[data-hcb]').inputValue() === 'Postura' && await m2.locator('[data-hcv]').inputValue() === '3', 'copiar: o nome e o custo (3 de Postura) vêm da árvore');
-    ok(await m2.locator('[data-hcat]').inputValue() === 'classe' && await m2.locator('[data-hvin]').inputValue() === 'Samurai' && /Dano tier II/.test(await m2.locator('[data-hd]').inputValue()) && await m2.locator('[data-g="1"] [data-gtxt]').inputValue() === 'Dano tier III.', 'a classe, o texto e o grau 2 da árvore');
-    await m2.locator('[data-jcancela]').click(); await w(200);
+    ok(await m2.locator('[data-wzt="nome"]').inputValue() === 'Corte Cruzado' && /Dano tier II/.test(await m2.locator('[data-wzt="desc"]').inputValue()), 'copiar: o nome e o texto vêm da árvore');
+    await m2.locator('[data-ir="1"]').click(); await w(100);
+    ok(await m2.locator('[data-wz="cat"][data-v="classe"].on').count() === 1 && await m2.locator('[data-wz="vin"][data-v="Samurai"].on').count() === 1, 'a classe Samurai');
+    await m2.locator('[data-ir="4"]').click(); await w(100);
+    ok(await m2.locator('[data-wz="cb"][data-v="Postura"].on').count() === 1 && await m2.locator('[data-numv="cv"]').innerText() === '3', 'o custo (3 de Postura)');
+    await m2.locator('[data-ir="5"]').click(); await w(100);
+    ok(await m2.locator('[data-gtxt="0"]').inputValue() === 'Dano tier III.', 'e o grau 2 da árvore (já aberto)');
+    await m2.locator('[data-jx]').click(); await w(200);
   });
 
   await passo('(lote 226) a Oficina: raças e classes', async () => {
@@ -144,7 +166,8 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await Q.goto(t.base + 'fichas/', { waitUntil: 'load' }); await Q.waitForTimeout(1200);
     await Q.locator('#ficha [data-abaficha="skills"]').click(); await Q.waitForTimeout(300);
     const tx = await Q.locator('#painelSkills').innerText();
-    ok(/As habilidades agora nascem no editor/.test(tx) && /Árvores equipadas/.test(tx) && !/Distribuir pontos/.test(tx) && !/Aprendidas/.test(tx), 'a aba Skills: só a raça e a classe (Árvores equipadas), sem as aprendidas e sem distribuir pontos');
+    ok(/Raça e classe/.test(tx) && /Samurai/.test(tx) && /Humano/.test(tx) && !/Árvores equipadas/.test(tx) && !/Distribuir pontos/.test(tx) && !/Aprendidas/.test(tx) && !/nódulo/.test(tx), '(lote 228) a aba "Raça e classe": só marcar a raça e a classe, sem árvores, sem aprendidas e sem distribuir pontos');
+    ok(await Q.locator('#painelAsc').count() === 0 && /Raça e classe/.test(await Q.locator('#ficha [data-abaficha="skills"]').innerText()), '(lote 228) sem a Ascensão; a aba se chama Raça e classe');
     ok(await Q.evaluate(() => FichasQuadros.pontosParados(S.personagens[0]).length) === 0, 'e sem pontos de árvore parados nos lembretes');
     ok(await Q.evaluate(() => Object.keys(TC.rules.bonusDaArvore({ arvores: ['arv_sam'], alocados: { n_sam_x: 1 } }, S.bib)).length) === 0, '(lote 226) os nós das árvores não somam mais nos números');
   });

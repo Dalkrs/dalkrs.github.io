@@ -143,7 +143,10 @@ window.FichasHabs = (() => {
   }
 
   /* ---------- o desenho de hexágonos da área ---------- */
-  function hexSvg(sp) {
+  // (lote 228) cor: 'i' o que pega inimigos (vermelho), 'a' aliados (azul), 't' os dois (roxo); quem usa é dourado
+  const HEX_COR = { i: ['rgba(224,85,85,.85)', 'rgba(224,85,85,.4)'], a: ['rgba(79,143,230,.85)', 'rgba(79,143,230,.4)'], t: ['rgba(167,116,224,.85)', 'rgba(167,116,224,.4)'] };
+  function hexSvg(sp, cor) {
+    const C = HEX_COR[cor] || HEX_COR[(typeof corDe === 'function' ? corDe(sp) : 'i')] || HEX_COR.i;
     const R = 5, s = 9, cel = [], w = Math.sqrt(3) * s;
     const px = (qq, rr) => [w * (qq + rr / 2) + 120, 1.5 * s * rr + 80];
     const dist = (a, b) => (Math.abs(a[0] - b[0]) + Math.abs(a[0] + a[1] - b[0] - b[1]) + Math.abs(a[1] - b[1])) / 2;
@@ -164,9 +167,9 @@ window.FichasHabs = (() => {
       if (dist([qq, rr], [0, 0]) > R) continue;
       const [x, y] = px(qq, rr), pts = [0, 1, 2, 3, 4, 5].map(i => { const a = (60 * i - 30) * Math.PI / 180; return (x + s * Math.cos(a)).toFixed(1) + ',' + (y + s * Math.sin(a)).toFixed(1); }).join(' ');
       const eu = qq === 0 && rr === 0, al = (sp && (sp.m === 'alvo' || sp.m === 'ponto') && qq === alvo[0] && rr === alvo[1]);
-      cel.push(`<polygon points="${pts}" fill="${eu ? '#4a7fd6' : pega([qq, rr]) ? 'rgba(230,171,79,.75)' : al ? 'rgba(230,171,79,.4)' : 'rgba(255,255,255,.05)'}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`);
+      cel.push(`<polygon points="${pts}" fill="${eu ? '#e8c27a' : pega([qq, rr]) ? C[0] : al ? C[1] : 'rgba(255,255,255,.05)'}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`);
     }
-    return `<svg class="hb-hex" viewBox="0 0 240 160" role="img" aria-label="A área no mapa: azul é quem usa, laranja é o que a habilidade pega">${cel.join('')}</svg>`;
+    return `<svg class="hb-hex" viewBox="0 0 240 160" role="img" aria-label="A área no mapa: dourado é quem usa; vermelho pega inimigos, azul pega aliados, roxo pega todos">${cel.join('')}</svg>`;
   }
 
   /* ---------- o editor ---------- */
@@ -181,130 +184,274 @@ window.FichasHabs = (() => {
       <select data-cquem>${opts([['a', 'no alvo'], ['s', 'em você']], c[3] || 'a')}</select>
       <button type="button" class="mini danger" data-cx aria-label="Tirar a condição">×</button></div>`;
   }
+  /* ---------- (lote 228) o editor em passo a passo ----------
+     Uma pergunta por tela, com botões grandes: 1 Nome → 2 De quem é → 3 O que faz → 4 Onde pega → 5 Custo → 6 Graus → 7 Pronto.
+     As pílulas no alto dizem em que passo está (e levam a qualquer um); o cartão da habilidade vai se montando ao lado.
+     Os graus se abrem um por vez (Avançado, depois Elite…), e o Overdrive só depois do Supremo. No desenho, o vermelho é o
+     que pega inimigos, o azul o que pega aliados, o roxo os dois; o dourado é quem usa. O que sai é o mesmo formato de antes. */
+  const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
+  const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
+  const CAT_TXT = { classe: 'Vem da classe do personagem.', raca: 'Vem da raça do personagem.', especial: 'Única: bênção, prêmio, segredo… (a aba dourada).' };
+  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.']];
+  const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
+  const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
+  const MAIS_ROT = { d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados' };
+  const PTS0 = [10, 25, 50, 100];
+
+  // a cor do que a habilidade pega: 'i' inimigos (vermelho), 'a' aliados (azul), 't' os dois (roxo)
+  function corDe(sp) {
+    if (!sp) return 'i';
+    if (sp.m === 'volta' || sp.f) return sp.q || 'i';
+    if (sp.d) return 'i';
+    if (sp.cu) return 'a';
+    if (sp.c && sp.c.length && !sp.d) return sp.c.every(c => ['protegido', 'escudado', 'abencoado', 'inspirado', 'regeneracao', 'acelerado', 'determinado', 'invisivel', 'oculto', 'escondido', 'voando', 'agigantado'].includes(c[0])) ? 'a' : 'i';
+    return 'i';
+  }
+
   function editor(pc, h0, aoSalvar, naBib) {
     const ex = X(), Hh = H(); if (!ex || !Hh) return;
-    const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'especial' }), sp = h.sp || { m: 'si' }, gs = h.graus || [{}, {}, {}, {}], od = h.od || {};
-    const barras = pc ? barrasDe(pc) : [...new Set((S.personagens || []).flatMap(barrasDe))];
+    const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'especial' });
+    const sp0 = h.sp || {};
+    const barras = pc ? barrasDe(pc) : [...new Set((S.personagens || []).flatMap(barrasDe).concat(['Vida']))];
     const vins = { classe: nomesDe('classe'), raca: nomesDe('raca') };
-    const inv = sp.inv || null;
-    const { m, fechar } = ex.janela(h0 ? 'Editar: ' + (h.nome || 'habilidade') : 'Nova habilidade', `
-      <div class="hb-ed">
-      ${arvoresComNos().length ? '<div class="hb-copiar"><button type="button" class="mini" data-hcopiar>Copiar de uma árvore…</button> <span class="hint">Traz o nome, o texto, o custo, o que faz no mapa e os graus de uma habilidade de árvore.</span><div data-hcopiar-box hidden></div></div>' : ''}
-      <fieldset><legend>1. O básico</legend>
-        <label class="f"><span class="eyebrow">Nome</span><input data-hn maxlength="80" value="${e(h.nome)}" placeholder="ex.: Lança de Gelo" autocomplete="off"></label>
-        <div class="hb-l">
-          <label class="f"><span class="eyebrow">Tipo</span><select data-ht>${opts(Hh.TIPOS.map(t => [t, t]), h.tipo)}</select></label>
-          <label class="f"><span class="eyebrow">Categoria</span><select data-hcat>${opts(Hh.CATS, h.cat)}</select></label>
-          <label class="f"><span class="eyebrow">Pertence a</span><select data-hvin><option value="">— nenhuma —</option></select></label>
-        </div>
-        <label class="f"><span class="eyebrow">Descrição</span><textarea rows="2" data-hd maxlength="2000" placeholder="O que ela faz, com as palavras do mestre">${e(h.desc)}</textarea></label>
-      </fieldset>
-      <fieldset><legend>2. O custo</legend><div class="hb-l">
-        <label class="f"><span class="eyebrow">Barra</span><input data-hcb list="hb-barras" value="${e(h.custo ? h.custo.b : '')}" placeholder="ex.: Postura, Chi, Vida (em branco: sem custo)" autocomplete="off"><datalist id="hb-barras">${barras.map(b => `<option value="${e(b)}">`).join('')}</datalist></label>
-        <label class="f"><span class="eyebrow">Quanto</span><input type="number" min="0" max="999" data-hcv value="${h.custo ? h.custo.v : ''}" placeholder="0"></label></div>
-      </fieldset>
-      <fieldset><legend>3. No mapa</legend><div class="hb-mapa"><div>
-        <div class="hb-l"><label class="f"><span class="eyebrow">Mira</span><select data-sm>${opts(Hh.MIRAS, sp.m)}</select></label>
-          <label class="f" data-sal-l><span class="eyebrow">Alcance</span><input type="number" min="1" max="30" data-sal value="${sp.al || 6}"></label></div>
-        <div class="hb-l"><label class="f" data-sf-l><span class="eyebrow">Área</span><select data-sf>${opts(Hh.FORMAS, sp.f || '')}</select></label>
-          <label class="f" data-sr-l><span class="eyebrow">Tamanho</span><input type="number" min="1" max="10" data-sr value="${sp.r || 1}"></label>
-          <label class="f" data-sq-l><span class="eyebrow">Pega</span><select data-sq>${opts(Hh.QUEM, sp.q || 'i')}</select></label>
-          <label class="f" data-smx-l><span class="eyebrow">Até (alvos)</span><input type="number" min="0" max="20" data-smx value="${sp.mx || ''}" placeholder="todos"></label></div>
-      </div><div data-hex></div></div></fieldset>
-      <fieldset><legend>4. Os efeitos</legend>
-        <div class="hb-l"><label class="f"><span class="eyebrow">Dano</span><select data-sd>${tiers(sp.d)}</select></label>
-          <label class="f"><span class="eyebrow">Cura</span><select data-scu>${tiers(sp.cu)}</select></label>
-          <label class="f"><span class="eyebrow">Mover</span><select data-smv>${opts(Hh.MOVER, sp.mv ? sp.mv.k : '')}</select></label>
-          <label class="f"><span class="eyebrow">Cédulas</span><input type="number" min="1" max="30" data-smvd value="${sp.mv ? sp.mv.d : 2}"></label></div>
-        <span class="eyebrow">Condições</span><div data-conds>${(sp.c || []).map(condLinha).join('')}</div>
-        <button type="button" class="mini" data-cmais>+ Condição</button>
-        <div class="hb-l" style="margin-top:8px"><label class="f"><span class="eyebrow">Zona no chão</span><select data-sz><option value="">— nenhuma —</option>${opts(Hh.ZONAS, sp.z ? sp.z.fx : '')}</select></label>
-          <label class="f"><span class="eyebrow">Turnos</span><input type="number" min="1" max="20" data-szt value="${sp.z ? sp.z.t : 3}"></label></div>
-        <div class="hb-l"><label class="f"><span class="eyebrow">Invocar</span><select data-si>${opts([['', 'Nada'], ['tok', 'Um token'], ['clone', 'Cópias de quem usa']], inv ? (inv.clone ? 'clone' : 'tok') : '')}</select></label>
-          <label class="f" data-si-t><span class="eyebrow">Nome</span><input data-sin maxlength="40" value="${e(inv && !inv.clone ? inv.nome : '')}" placeholder="ex.: Lobo de Sombra"></label>
-          <label class="f" data-si-t><span class="eyebrow">Cor</span><input type="color" data-sic value="${inv && inv.cor ? inv.cor : '#8a6fd1'}"></label>
-          <label class="f" data-si-t><span class="eyebrow">Tamanho</span><input type="number" min="1" max="4" data-sit value="${inv && inv.tam ? inv.tam : 1}"></label>
-          <label class="f" data-si-t><span class="eyebrow">Vida</span><input type="number" min="1" max="9999" data-siv value="${inv && inv.vida ? inv.vida : 10}"></label>
-          <label class="f" data-si-n><span class="eyebrow">Quantos</span><input type="number" min="1" max="9" data-sinn value="${inv ? inv.n : 1}"></label>
-          <label class="f" data-si-n><span class="eyebrow">Turnos</span><input type="number" min="1" max="20" data-sitt value="${inv ? inv.t : 3}"></label></div>
-      </fieldset>
-      <fieldset><legend>5. Os graus (pontos de uso)</legend>
-        <p class="hint" style="margin:0 0 6px">Cada uso nas Cenas soma 1 ponto. Escreva quantos pontos cada grau pede e o que melhora.</p>
-        ${[1, 2, 3, 4].map(i => { const g = gs[i - 1] || {}; return `<div class="hb-grau-ed" data-g="${i}"><b>${Hh.GRAUS[i]}</b>
-          <label>pontos <input type="number" min="1" data-gpts value="${g.pts || [10, 25, 50, 100][i - 1]}"></label>
-          <input data-gtxt maxlength="400" value="${e(g.txt || '')}" placeholder="O que melhora (escrito)">${maisHtml(g.mais, 'g')}</div>`; }).join('')}
-      </fieldset>
-      <fieldset><legend>6. O Overdrive (no Supremo)</legend>
-        <label class="f"><span class="eyebrow">O que ele faz</span><input data-otxt maxlength="400" value="${e(od.txt || '')}" placeholder="ex.: a lança vira uma chuva de gelo (em branco: sem Overdrive)"></label>
-        <div class="hb-l"><label class="f"><span class="eyebrow">Barra</span><input type="number" min="1" max="100" data-omax value="${od.max || 10}"></label>
-          <label class="f"><span class="eyebrow">Enche por uso</span><input type="number" min="0" max="100" data-ouso value="${od.uso == null ? 1 : od.uso}"></label>
-          <label class="f"><span class="eyebrow">Descanso curto</span><input type="number" min="0" max="100" data-ocurto value="${od.curto || 0}"></label>
-          <label class="f"><span class="eyebrow">Descanso longo</span><input type="number" min="0" max="100" data-olongo value="${od.longo || 0}"></label></div>
-        ${maisHtml(od.mais, 'o')}
-      </fieldset>
-      <div class="hb-prev"><span class="eyebrow">Prévia</span> <span data-prev></span></div>
-      <p class="hint itjerro" data-herro hidden></p>
-      <div class="modalacts"><span style="margin-left:auto;display:flex;gap:8px"><button type="button" data-jcancela>Cancelar</button><button type="button" class="primary" data-hok>${h0 ? 'Salvar' : 'Criar'}</button></span></div>
-      </div>`, 760);
-    const v = s => q(m, s), num = s => +(v(s).value || 0);
-    const pintarVin = () => { const c = v('[data-hcat]').value, sel = v('[data-hvin]'), atual = sel.value || h.vin || '';
-      const l = c === 'especial' ? [] : vins[c] || []; sel.innerHTML = '<option value="">— nenhuma —</option>' + l.map(n => `<option${n === atual ? ' selected' : ''}>${e(n)}</option>`).join('') + (atual && !l.includes(atual) && c !== 'especial' ? `<option selected>${e(atual)}</option>` : ''); sel.disabled = c === 'especial'; };
-    const mais = pre => { const o = {}; for (const k of ['d', 'cu', 'al', 'r', 'custo', 'n']) { const x = q(m, `[data-${pre}${k}]`); if (x && +x.value) o[k] = +x.value; } return o; };
-    const maisDe = (el, pre) => { const o = {}; for (const k of ['d', 'cu', 'al', 'r', 'custo', 'n']) { const x = q(el, `[data-${pre}${k}]`); if (x && +x.value) o[k] = +x.value; } return o; };
-    function ler() {
-      const mi = v('[data-sm]').value, f = v('[data-sf]').value, iv = v('[data-si]').value;
-      const s = { m: mi, al: num('[data-sal]'), f, r: num('[data-sr]'), q: v('[data-sq]').value, mx: num('[data-smx]'), d: num('[data-sd]'), cu: num('[data-scu]'),
-        c: qa(m, '[data-hbcond]').map(r => [q(r, '[data-ccond]').value, +q(r, '[data-cturn]').value || 0, q(r, '[data-cteste]').value, q(r, '[data-cquem]').value]).filter(c => c[0]) };
-      if (v('[data-smv]').value) s.mv = { k: v('[data-smv]').value, d: num('[data-smvd]') };
-      if (v('[data-sz]').value) s.z = { fx: v('[data-sz]').value, t: num('[data-szt]') };
-      if (iv === 'clone') s.inv = { clone: true, n: num('[data-sinn]'), t: num('[data-sitt]') };
-      else if (iv === 'tok') s.inv = { nome: v('[data-sin]').value || 'Invocação', cor: v('[data-sic]').value, tam: num('[data-sit]'), vida: num('[data-siv]'), n: num('[data-sinn]'), t: num('[data-sitt]') };
-      const cb = v('[data-hcb]').value.trim();
-      return { id: h.id, m: h.m, autor: h.autor, nome: v('[data-hn]').value.trim(), desc: v('[data-hd]').value, tipo: v('[data-ht]').value, cat: v('[data-hcat]').value, vin: v('[data-hcat]').value === 'especial' ? '' : v('[data-hvin]').value,
-        custo: cb ? { b: cb, v: num('[data-hcv]') } : null, sp: s,
-        graus: qa(m, '[data-g]').map(r => ({ pts: +q(r, '[data-gpts]').value, txt: q(r, '[data-gtxt]').value, mais: maisDe(r, 'g') })),
-        od: v('[data-otxt]').value.trim() || Object.keys(mais('o')).length ? { txt: v('[data-otxt]').value, max: num('[data-omax]'), uso: num('[data-ouso]'), curto: num('[data-ocurto]'), longo: num('[data-olongo]'), mais: mais('o') } : null };
-    }
-    function pintar() {
-      const mi = v('[data-sm]').value, f = v('[data-sf]').value, iv = v('[data-si]').value;
-      v('[data-sal-l]').hidden = !(mi === 'alvo' || mi === 'ponto');
-      v('[data-sf-l]').hidden = mi === 'volta';
-      const area = mi === 'volta' || !!f; v('[data-sr-l]').hidden = !area; v('[data-sq-l]').hidden = !area; v('[data-smx-l]').hidden = !area;
-      qa(m, '[data-si-t]').forEach(x => { x.hidden = iv !== 'tok'; }); qa(m, '[data-si-n]').forEach(x => { x.hidden = !iv; });
-      v('[data-smvd]').closest('label').hidden = !v('[data-smv]').value; v('[data-szt]').closest('label').hidden = !v('[data-sz]').value;
-      const x = Hh.norm(ler());
-      v('[data-hex]').innerHTML = hexSvg(x && x.sp);
-      v('[data-prev]').textContent = (x && Hh.resumo(x, 0)) || 'sem custo e sem efeito no mapa (só a descrição)';
-    }
-    const ligarCond = r => { q(r, '[data-cx]').onclick = () => { r.remove(); pintar(); }; };
-    qa(m, '[data-hbcond]').forEach(ligarCond);
-    v('[data-cmais]').onclick = () => { v('[data-conds]').insertAdjacentHTML('beforeend', condLinha()); ligarCond(v('[data-conds]').lastElementChild); pintar(); };
-    v('[data-hcat]').onchange = () => { pintarVin(); pintar(); };
-    m.addEventListener('input', pintar); m.addEventListener('change', pintar);
-    pintarVin(); pintar(); v('[data-hn]').focus();
-    // (lote 226) copiar de uma árvore: escolhe a árvore e a habilidade; o editor se preenche (e dá para mudar tudo antes de salvar)
-    const bc = v('[data-hcopiar]');
-    if (bc) bc.onclick = () => {
-      const box = v('[data-hcopiar-box]'); box.hidden = !box.hidden; if (box.hidden) return;
-      const arvs = arvoresComNos();
-      box.innerHTML = `<div class="hb-l" style="margin-top:6px"><label class="f"><span class="eyebrow">Árvore</span><select data-ca>${arvs.map(a => `<option value="${e(a.id)}">${e(a.nome)} (${e(NOME_CAT[a.categoria] || a.categoria)})</option>`).join('')}</select></label>
-        <label class="f"><span class="eyebrow">Habilidade</span><select data-cn></select></label><span style="align-self:end"><button type="button" class="mini primary" data-cok>Copiar</button></span></div>`;
-      const nos = () => { const a = arvs.find(x => x.id === q(box, '[data-ca]').value); q(box, '[data-cn]').innerHTML = (a ? a.nodes : []).filter(n => n && n.nome).map(n => `<option value="${e(n.id)}">${e(n.nome)}</option>`).join(''); };
-      q(box, '[data-ca]').onchange = nos; nos();
-      q(box, '[data-cok]').onclick = () => {
-        const a = arvs.find(x => x.id === q(box, '[data-ca]').value), n = a && a.nodes.find(x => x.id === q(box, '[data-cn]').value); if (!n) return;
-        const c = daArvore(a, n); fechar();
-        editor(pc, Object.assign(c, { id: h.id, m: h.m, autor: h.autor }), aoSalvar, naBib);
-      };
+    const gs0 = h.graus || [];
+    // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
+    const st = {
+      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '',
+      custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
+      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
+      m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
+      d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
+      mv: sp0.mv ? { k: sp0.mv.k, d: sp0.mv.d } : { k: 'empurra', d: 2 },
+      z: sp0.z ? { fx: sp0.z.fx, t: sp0.z.t } : { fx: 'fogo', t: 3 },
+      inv: sp0.inv ? Object.assign({}, sp0.inv) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3 },
+      graus: [0, 1, 2, 3].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}) }; }),
+      od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}) } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {} },
     };
-    v('[data-hok]').onclick = () => {
-      const x = ler(), erro = v('[data-herro]');
-      if (!x.nome) { erro.textContent = 'Escreva o nome da habilidade.'; erro.hidden = false; v('[data-hn]').focus(); return; }
+    if (!st.c.length) st.c = [['', 1, '', 'a']];
+    // quantos graus já estão abertos (os que têm algo escrito ou números fora do padrão) e se o Overdrive está aberto
+    let gAbertos = 0; st.graus.forEach((g, i) => { if (g.txt.trim() || Object.keys(g.mais).length || g.pts !== PTS0[i]) gAbertos = i + 1; });
+    let odAberto = !!h.od; if (odAberto) gAbertos = 4;
+    let passo = 0; const vistos = new Set([0]);
+
+    function ler() {
+      const s = { m: st.m, al: st.al, f: st.m === 'volta' ? '' : st.f, r: st.r, q: st.q, mx: st.mx };
+      if (st.ef.has('dano')) s.d = st.d;
+      if (st.ef.has('cura')) s.cu = st.cu;
+      if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
+      if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
+      if (st.ef.has('zona')) s.z = { fx: st.z.fx, t: st.z.t };
+      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t };
+      return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin,
+        custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s,
+        graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
+        od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length) ? st.od : null };
+    }
+
+    /* os pedacinhos de tela */
+    const card = (grupo, val, titulo, txt, on, extra) => `<button type="button" class="wz-card${on ? ' on' : ''}${extra ? ' ' + extra : ''}" data-wz="${grupo}" data-v="${e(val)}" aria-pressed="${on}"><b>${e(titulo)}</b>${txt ? `<span>${e(txt)}</span>` : ''}</button>`;
+    const passoNum = (k, val, lo, hi, rot, vazio) => `<div class="wz-num"><span class="wz-rot">${e(rot)}</span><button type="button" class="wz-mm" data-num="${k}" data-d="-1" aria-label="Menos">−</button><output data-numv="${k}">${val || !vazio ? val : e(vazio)}</output><button type="button" class="wz-mm" data-num="${k}" data-d="1" aria-label="Mais">+</button></div>`;
+    const tierBtns = (k, v) => `<div class="wz-tiers">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="wz-tier${v === i ? ' on' : ''}" data-tier="${k}" data-v="${i}" aria-pressed="${v === i}">${Hh.ROM[i]}</button>`).join('')}</div>`;
+    const pergunta = (t, ajuda) => `<h3 class="wz-q">${t}</h3>${ajuda ? `<p class="wz-ajuda">${ajuda}</p>` : ''}`;
+    const temArea = () => st.m === 'volta' || !!st.f;
+    const maisCampos = () => [['d', st.ef.has('dano')], ['cu', st.ef.has('cura')], ['al', st.m === 'alvo' || st.m === 'ponto'], ['r', temArea()], ['custo', !!(st.custo && st.custo.b)], ['n', st.ef.has('inv')]].filter(x => x[1]).map(x => x[0]);
+    // os números que melhoram ficam fechados (abrem sozinhos se já tiverem algo): primeiro, só a frase
+    const maisHtmlWz = (mais, pre) => { const l = maisCampos(); return l.length ? `<details class="wz-det"${l.some(k => mais[k]) ? ' open' : ''}><summary>Números (opcional): ${l.map(k => MAIS_ROT[k].replace(/^[+−] /, '').toLowerCase()).join(', ')}</summary><div class="wz-mais">${l.map(k => passoNum(pre + k, mais[k] || 0, 0, 99, MAIS_ROT[k])).join('')}</div></details>` : ''; };
+
+    function telaDe(k) {
+      if (k === 'nome') return pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
+        + `<input class="wz-nome" data-wzt="nome" maxlength="80" value="${e(st.nome)}" placeholder="ex.: Lança de Gelo" autocomplete="off">
+          <textarea class="wz-desc" rows="3" data-wzt="desc" maxlength="2000" placeholder="O que ela faz, com as suas palavras (opcional)">${e(st.desc)}</textarea>
+          ${pergunta('Como ela funciona?')}
+          <div class="wz-cards">${Hh.TIPOS.map(t => card('tipo', t, t === 'Ativo' ? 'Ativa' : t === 'Reativo' ? 'Reativa' : t === 'Passivo' ? 'Passiva' : 'Inativa', TIPO_TXT[t], st.tipo === t)).join('')}</div>
+          ${arvoresComNos().length ? '<div class="hb-copiar"><button type="button" class="mini" data-hcopiar>Copiar de uma árvore…</button> <span class="hint">Traz uma habilidade pronta de uma árvore antiga.</span><div data-hcopiar-box hidden></div></div>' : ''}`;
+      if (k === 'dono') {
+        const l = st.cat === 'especial' ? [] : vins[st.cat] || [];
+        return pergunta('De quem é essa habilidade?')
+          + `<div class="wz-cards">${Hh.CATS.map(([c, n]) => card('cat', c, n, CAT_TXT[c], st.cat === c, c === 'especial' ? 'ouro' : '')).join('')}</div>
+          ${st.cat === 'especial' ? '' : pergunta(st.cat === 'raca' ? 'De qual raça?' : 'De qual classe?', l.length ? 'Ela aparece para dar na ficha de quem for dessa ' + (st.cat === 'raca' ? 'raça' : 'classe') + '.' : 'Ainda não há ' + (st.cat === 'raca' ? 'raças' : 'classes') + '. Dá para criar na Oficina (aba Raças e classes) e voltar aqui.')
+            + `<div class="wz-chips">${card('vin', '', 'Nenhuma', '', !st.vin)}${l.concat(st.vin && !l.includes(st.vin) ? [st.vin] : []).map(n => card('vin', n, n, '', st.vin === n)).join('')}</div>`}`;
+      }
+      if (k === 'faz') {
+        const bloco = (x, html) => st.ef.has(x) ? `<div class="wz-sub" data-sub="${x}">${html}</div>` : '';
+        return pergunta('O que ela faz no mapa?', 'Toque em quantos quiser. Se ela só existe no texto, não toque em nada e siga.')
+          + `<div class="wz-cards wz-ef">${EF.map(([x, n, t]) => card('ef', x, n, t, st.ef.has(x), 'ef-' + x)).join('')}</div>`
+          + bloco('dano', `<span class="wz-rot">Quanto dano? (tier)</span>${tierBtns('d', st.d)}`)
+          + bloco('cura', `<span class="wz-rot">Quanta cura? (tier)</span>${tierBtns('cu', st.cu)}`)
+          + bloco('cond', `<span class="wz-rot">Quais condições?</span>${st.c.map((c, i) => `<div class="hb-cond" data-ci="${i}"><select data-cc="${i}"><option value="">— escolha —</option>${opts(Hh.CONDS, c[0])}</select>
+              ${passoNum('ct' + i, c[1] || 1, 1, 20, 'turnos')}<select data-ce="${i}" title="Quem pega faz um teste para escapar?">${opts(Hh.TESTES, c[2] || '')}</select>
+              <select data-cq="${i}">${opts([['a', 'em quem pega'], ['s', 'em quem usa']], c[3] || 'a')}</select>${st.c.length > 1 ? `<button type="button" class="mini danger" data-cx="${i}" aria-label="Tirar">×</button>` : ''}</div>`).join('')}
+              <button type="button" class="mini" data-cmais>+ Outra condição</button>`)
+          + bloco('mover', `<span class="wz-rot">Mover como?</span><div class="wz-chips">${Hh.MOVER.filter(x => x[0]).map(([x, n]) => card('mvk', x, n, '', st.mv.k === x)).join('')}</div>${passoNum('mvd', st.mv.d, 1, 30, 'cédulas')}`)
+          + bloco('zona', `<span class="wz-rot">Que zona fica no chão?</span><select data-zfx>${opts(Hh.ZONAS, st.z.fx)}</select>${passoNum('zt', st.z.t, 1, 20, 'turnos')}`)
+          + bloco('inv', `<span class="wz-rot">Invocar o quê?</span><div class="wz-chips">${card('invk', 'tok', 'Um bicho ou ser', '', !st.inv.clone)}${card('invk', 'clone', 'Cópias de quem usa', '', !!st.inv.clone)}</div>
+              ${st.inv.clone ? '' : `<div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-wzt="invnome" maxlength="40" value="${e(st.inv.nome || '')}" placeholder="ex.: Lobo de Sombra"></label>
+                <label class="f" style="max-width:80px"><span class="eyebrow">Cor</span><input type="color" data-wzt="invcor" value="${e(st.inv.cor || '#8a6fd1')}"></label></div>
+                <div class="wz-linha">${passoNum('invvida', st.inv.vida || 10, 1, 9999, 'vida')}${passoNum('invtam', st.inv.tam || 1, 1, 4, 'tamanho')}</div>`}
+              <div class="wz-linha">${passoNum('invn', st.inv.n || 1, 1, 9, 'quantos')}${passoNum('invt', st.inv.t || 3, 1, 20, 'turnos')}</div>`);
+      }
+      if (k === 'onde') return pergunta('Onde ela pega?')
+        + `<div class="wz-cards">${Hh.MIRAS.map(([x, n]) => card('mira', x, n, MIRA_TXT[x], st.m === x)).join('')}</div>`
+        + (st.m === 'alvo' || st.m === 'ponto' ? `<div class="wz-linha">${passoNum('al', st.al, 1, 30, 'até quantos hexágonos')}</div>` : '')
+        + (st.m !== 'volta' ? pergunta('Pega uma área?') + `<div class="wz-chips">${Hh.FORMAS.map(([x, n]) => card('forma', x, x ? n : 'Não, só um', '', st.f === x)).join('')}</div>` : '')
+        + (temArea() ? `<div class="wz-linha">${passoNum('r', st.r, 1, 10, 'tamanho da área')}${passoNum('mx', st.mx, 0, 20, 'até quantos alvos', 'todos')}</div>`
+          + pergunta('Quem a área pega?') + `<div class="wz-chips">${Hh.QUEM.map(([x, n]) => card('quem', x, n, '', st.q === x, 'q-' + x)).join('')}</div>` : '');
+      if (k === 'custo') return pergunta('Quanto ela custa para usar?', 'Escolha a barra que ela gasta. Se for de graça, toque em “Sem custo”.')
+        + `<div class="wz-chips">${card('cb', '', 'Sem custo', '', !(st.custo && st.custo.b))}${barras.map(b => card('cb', b, b, '', !!st.custo && st.custo.b === b)).join('')}</div>
+          <label class="f" style="max-width:260px;margin-top:8px"><span class="eyebrow">Outra barra (escreva)</span><input data-wzt="cbx" maxlength="40" value="${st.custo && st.custo.b && !barras.includes(st.custo.b) ? e(st.custo.b) : ''}" placeholder="ex.: Chi" autocomplete="off"></label>`
+        + (st.custo && st.custo.b ? `<div class="wz-linha">${passoNum('cv', st.custo.v, 0, 999, 'quanto gasta')}</div>` : '');
+      if (k === 'graus') {
+        const GR = Hh.GRAUS;
+        let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, toque no próximo.')
+          + `<div class="wz-grau feito"><span class="hb-grau g0">Básico</span> <span class="hint">é a habilidade como você montou nos passos anteriores.</span></div>`;
+        for (let i = 0; i < 4; i++) {
+          const g = st.graus[i];
+          if (i < gAbertos) html += `<div class="wz-grau aberto" data-gi="${i}"><div class="wz-grau-hd"><span class="hb-grau g${i + 1}">${GR[i + 1]}</span>${passoNum('gp' + i, g.pts, 1, 100000, 'com quantos usos')}${i === gAbertos - 1 && !odAberto ? `<button type="button" class="mini" data-gfecha="${i}" title="Fecha este grau (o que foi escrito nele some)">Fechar</button>` : ''}</div>
+              <input data-gtxt="${i}" maxlength="400" value="${e(g.txt)}" placeholder="O que melhora neste grau? (ex.: a lança atravessa dois inimigos)">
+              ${maisHtmlWz(g.mais, 'g' + i)}</div>`;
+          else if (i === gAbertos) html += `<button type="button" class="wz-abrir" data-gabre="${i}">+ Liberar o grau <b>${GR[i + 1]}</b></button>`;
+          else html += `<div class="wz-grau trancado"><span class="hb-grau">${GR[i + 1]}</span> <span class="hint">🔒 abre depois do ${GR[i]}</span></div>`;
+        }
+        if (gAbertos >= 4) html += odAberto
+          ? `<div class="wz-grau aberto od"><div class="wz-grau-hd"><span class="hb-grau g4">Overdrive</span><span class="hint">a barra especial do Supremo</span><button type="button" class="mini" data-odfecha title="Sem Overdrive">Fechar</button></div>
+              <input data-wzt="odtxt" maxlength="400" value="${e(st.od.txt)}" placeholder="O que o Overdrive faz? (ex.: a lança vira uma chuva de gelo)">
+              <div class="wz-linha">${passoNum('odmax', st.od.max, 1, 100, 'tamanho da barra')}${passoNum('oduso', st.od.uso, 0, 100, 'enche por uso')}</div>
+              <div class="wz-linha">${passoNum('odcurto', st.od.curto, 0, 100, 'descanso curto')}${passoNum('odlongo', st.od.longo, 0, 100, 'descanso longo')}</div>
+              ${maisHtmlWz(st.od.mais, 'o')}</div>`
+          : `<button type="button" class="wz-abrir od" data-odabre>+ Liberar o <b>Overdrive</b></button>`;
+        return html;
+      }
+      // pronto
+      const x = Hh.norm(ler());
+      return pergunta(x.nome ? 'Tudo certo com “' + e(x.nome) + '”?' : 'Falta o nome', x.nome ? 'Confira o cartão. Para mudar algo, toque no passo lá em cima.' : 'Volte ao passo 1 e escreva o nome.')
+        + `<div class="wz-final">${pc ? cartao(pc, Object.assign({}, x, { id: '__previa' }), false, false) : `<div class="hb-card"><div class="hb-topo"><b>${e(x.nome || 'Sem nome')}</b> ${chips(x)}</div>${Hh.resumo(x, 0) ? `<div class="hb-rs">${e(Hh.resumo(x, 0))}</div>` : ''}${x.desc ? `<p class="hb-d">${e(x.desc)}</p>` : ''}</div>`}</div>`;
+    }
+
+    const { m, fechar } = ex.janela(h0 ? 'Editar: ' + (h.nome || 'habilidade') : 'Nova habilidade', `
+      <div class="wz">
+        <ol class="wz-passos" role="tablist" aria-label="Os passos"></ol>
+        <div class="wz-meio"><div class="wz-corpo" data-wzcorpo></div>
+          <aside class="wz-lado" aria-label="Como ela está ficando"><span class="eyebrow">Como está ficando</span><div data-wzprev></div><div data-hex></div>
+            <div class="wz-leg"><i class="eu"></i>quem usa <i class="ini"></i>inimigos <i class="ali"></i>aliados <i class="tod"></i>todos</div></aside></div>
+        <p class="hint itjerro" data-herro hidden></p>
+        <div class="modalacts wz-pe"><button type="button" data-wzvolta>← Voltar</button><span style="margin-left:auto;display:flex;gap:8px">
+          ${h0 ? '<button type="button" data-hok2>Salvar já</button>' : ''}<button type="button" class="primary" data-wzvai>Próximo →</button></span></div>
+      </div>`, 860);
+    const v = s => q(m, s);
+
+    function pintarLado() {
+      const x = Hh.norm(ler());
+      v('[data-wzprev]').innerHTML = `<div class="wz-mini"><b>${e(x.nome || 'Sem nome')}</b><div>${chips(x)}</div><div class="hb-rs">${e(Hh.resumo(x, 0) || 'só o texto, nada no mapa')}</div></div>`;
+      v('[data-hex]').innerHTML = hexSvg(x.sp, corDe(x.sp));
+    }
+    function pintar(focar) {
+      const k = PASSOS[passo][0];
+      v('.wz-passos').innerHTML = PASSOS.map(([pk, n], i) => `<li><button type="button" role="tab" class="wz-p${i === passo ? ' on' : ''}${vistos.has(i) && i !== passo ? ' visto' : ''}" data-ir="${i}" aria-selected="${i === passo}"><i>${vistos.has(i) && i < passo ? '✓' : i + 1}</i><span>${n}</span></button></li>`).join('');
+      v('[data-wzcorpo]').innerHTML = telaDe(k);
+      v('[data-wzvolta]').hidden = passo === 0;
+      const ult = passo === PASSOS.length - 1;
+      v('[data-wzvai]').textContent = ult ? (h0 ? 'Salvar' : 'Criar a habilidade') : 'Próximo →';
+      v('[data-herro]').hidden = true;
+      pintarLado();
+      ligarTela();
+      const f = focar && v(focar); if (f) f.focus(); else if (k === 'nome') { const n = v('[data-wzt="nome"]'); if (n && !focar) n.focus(); }
+    }
+    function irPasso(i) {
+      if (i > 0 && !st.nome.trim()) { passo = 0; pintar(); const er = v('[data-herro]'); er.textContent = 'Primeiro, escreva o nome da habilidade.'; er.hidden = false; return; }
+      passo = Math.max(0, Math.min(PASSOS.length - 1, i)); vistos.add(passo); pintar(); v('[data-wzcorpo]').scrollTop = 0;
+    }
+    const NUM = {
+      al: [() => st.al, n => { st.al = n; }, 1, 30], r: [() => st.r, n => { st.r = n; }, 1, 10], mx: [() => st.mx, n => { st.mx = n; }, 0, 20],
+      mvd: [() => st.mv.d, n => { st.mv.d = n; }, 1, 30], zt: [() => st.z.t, n => { st.z.t = n; }, 1, 20],
+      invvida: [() => st.inv.vida || 10, n => { st.inv.vida = n; }, 1, 9999], invtam: [() => st.inv.tam || 1, n => { st.inv.tam = n; }, 1, 4],
+      invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
+      cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) st.custo.v = n; }, 0, 999],
+      odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
+      odcurto: [() => st.od.curto, n => { st.od.curto = n; }, 0, 100], odlongo: [() => st.od.longo, n => { st.od.longo = n; }, 0, 100],
+    };
+    function num(k) {
+      if (NUM[k]) return NUM[k];
+      let mt;
+      if ((mt = /^ct(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][1] || 1, n => { st.c[i][1] = n; }, 1, 20]; }
+      if ((mt = /^gp(\d)$/.exec(k))) { const i = +mt[1]; return [() => st.graus[i].pts, n => { st.graus[i].pts = n; }, i ? st.graus[i - 1].pts + 1 : 1, 100000]; }
+      if ((mt = /^g(\d)(d|cu|al|r|custo|n)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, 0, 99]; }
+      if ((mt = /^o(d|cu|al|r|custo|n)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, 0, 99]; }
+      return null;
+    }
+    function ligarTela() {
+      const corpo = v('[data-wzcorpo]');
+      qa(corpo, '[data-wz]').forEach(b => b.onclick = () => {
+        const g = b.dataset.wz, val = b.dataset.v, sel = `[data-wz="${g}"][data-v="${CSS.escape(val)}"]`;
+        if (g === 'tipo') st.tipo = val;
+        else if (g === 'cat') { st.cat = val; if (val === 'especial' || !(vins[val] || []).includes(st.vin)) st.vin = ''; }
+        else if (g === 'vin') st.vin = val;
+        else if (g === 'ef') { if (st.ef.has(val)) st.ef.delete(val); else st.ef.add(val); if (val === 'cura' && st.ef.has('cura') && !st.ef.has('dano') && !temArea()) st.q = 'a'; }
+        else if (g === 'mvk') st.mv.k = val;
+        else if (g === 'invk') st.inv.clone = val === 'clone';
+        else if (g === 'mira') { st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
+        else if (g === 'forma') st.f = val;
+        else if (g === 'quem') st.q = val;
+        else if (g === 'cb') st.custo = val ? { b: val, v: st.custo && st.custo.v ? st.custo.v : 1 } : null;
+        pintar(sel);
+      });
+      qa(corpo, '[data-tier]').forEach(b => b.onclick = () => { st[b.dataset.tier] = +b.dataset.v; pintar(`[data-tier="${b.dataset.tier}"][data-v="${b.dataset.v}"]`); });
+      qa(corpo, '[data-num]').forEach(b => b.onclick = () => {
+        const k = b.dataset.num, n = num(k); if (!n) return;
+        const [get, set, lo, hi] = n, novo = Math.max(lo, Math.min(hi, (+get() || 0) + (+b.dataset.d) * (k.startsWith('gp') ? 5 : 1)));
+        set(novo); const o = q(corpo, `[data-numv="${k}"]`); if (o) o.textContent = novo || (k === 'mx' ? 'todos' : novo);
+        // subir os pontos de um grau empurra os de cima (cada grau pede mais que o anterior)
+        if (k.startsWith('gp')) { for (let i = 1; i < 4; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
+        pintarLado();
+      });
+      qa(corpo, '[data-wzt]').forEach(i => i.oninput = () => {
+        const k = i.dataset.wzt, val = i.value;
+        if (k === 'nome') st.nome = val; else if (k === 'desc') st.desc = val;
+        else if (k === 'invnome') st.inv.nome = val; else if (k === 'invcor') st.inv.cor = val;
+        else if (k === 'odtxt') st.od.txt = val;
+        else if (k === 'cbx') { st.custo = val.trim() ? { b: val.trim(), v: st.custo && st.custo.v ? st.custo.v : 1 } : null; qa(corpo, '[data-wz="cb"]').forEach(b => { const on = b.dataset.v === (st.custo ? st.custo.b : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+        pintarLado();
+      });
+      const nome = q(corpo, '[data-wzt="nome"]'); if (nome) nome.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); irPasso(1); } };
+      qa(corpo, '[data-gtxt]').forEach(i => i.oninput = () => { st.graus[+i.dataset.gtxt].txt = i.value; });
+      qa(corpo, '[data-cc]').forEach(s => s.onchange = () => { st.c[+s.dataset.cc][0] = s.value; pintarLado(); });
+      qa(corpo, '[data-ce]').forEach(s => s.onchange = () => { st.c[+s.dataset.ce][2] = s.value; pintarLado(); });
+      qa(corpo, '[data-cq]').forEach(s => s.onchange = () => { st.c[+s.dataset.cq][3] = s.value; pintarLado(); });
+      qa(corpo, '[data-cx]').forEach(b => b.onclick = () => { st.c.splice(+b.dataset.cx, 1); pintar('[data-cmais]'); });
+      const cm = q(corpo, '[data-cmais]'); if (cm) cm.onclick = () => { st.c.push(['', 1, '', 'a']); pintar(`[data-cc="${st.c.length - 1}"]`); };
+      const zf = q(corpo, '[data-zfx]'); if (zf) zf.onchange = () => { st.z.fx = zf.value; pintarLado(); };
+      qa(corpo, '[data-gabre]').forEach(b => b.onclick = () => { gAbertos = +b.dataset.gabre + 1; pintar(`[data-gtxt="${gAbertos - 1}"]`); });
+      qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {} }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
+      const oa = q(corpo, '[data-odabre]'); if (oa) oa.onclick = () => { odAberto = true; pintar('[data-wzt="odtxt"]'); };
+      const of = q(corpo, '[data-odfecha]'); if (of) of.onclick = () => { odAberto = false; pintar('[data-odabre]'); };
+      // (lote 226) copiar de uma árvore: o editor se preenche (e dá para mudar tudo antes de salvar)
+      const bc = q(corpo, '[data-hcopiar]');
+      if (bc) bc.onclick = () => {
+        const box = q(corpo, '[data-hcopiar-box]'); box.hidden = !box.hidden; if (box.hidden) return;
+        const arvs = arvoresComNos();
+        box.innerHTML = `<div class="hb-l" style="margin-top:6px"><label class="f"><span class="eyebrow">Árvore</span><select data-ca>${arvs.map(a => `<option value="${e(a.id)}">${e(a.nome)} (${e(NOME_CAT[a.categoria] || a.categoria)})</option>`).join('')}</select></label>
+          <label class="f"><span class="eyebrow">Habilidade</span><select data-cn></select></label><span style="align-self:end"><button type="button" class="mini primary" data-cok>Copiar</button></span></div>`;
+        const nos = () => { const a = arvs.find(x => x.id === q(box, '[data-ca]').value); q(box, '[data-cn]').innerHTML = (a ? a.nodes : []).filter(n => n && n.nome).map(n => `<option value="${e(n.id)}">${e(n.nome)}</option>`).join(''); };
+        q(box, '[data-ca]').onchange = nos; nos();
+        q(box, '[data-cok]').onclick = () => {
+          const a = arvs.find(x => x.id === q(box, '[data-ca]').value), n = a && a.nodes.find(x => x.id === q(box, '[data-cn]').value); if (!n) return;
+          const c = daArvore(a, n); fechar();
+          editor(pc, Object.assign(c, { id: h.id, m: h.m, autor: h.autor }), aoSalvar, naBib);
+        };
+      };
+    }
+    function salvar() {
+      const x = ler();
+      if (!x.nome) { irPasso(0); return; }
       if (!x.autor) x.autor = mestra() ? 'mestre' : 'jogador';
       const novo = Hh.norm(x);
       fechar();
       aoSalvar(novo);
-    };
+    }
+    v('.wz-passos').addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) irPasso(+b.dataset.ir); });
+    v('[data-wzvolta]').onclick = () => irPasso(passo - 1);
+    v('[data-wzvai]').onclick = () => (passo === PASSOS.length - 1 ? salvar() : irPasso(passo + 1));
+    const s2 = v('[data-hok2]'); if (s2) s2.onclick = salvar;
+    pintar();
   }
 
   /* ---------- gravar ---------- */
@@ -342,9 +489,9 @@ window.FichasHabs = (() => {
   function biblioteca(pcAtual) {
     const ex = X(), Hh = H(); if (!ex || !Hh || !mestra()) return;
     conferir();
-    const filtro = { q: '', vin: '', ef: '', autor: '' };
+    const filtro = pagHost ? filtroPag : { q: '', vin: '', ef: '', autor: '' };
     const vinsT = [...new Set(nomesDe('raca').concat(nomesDe('classe')).concat(bibDe().map(b => b.vin).filter(Boolean)))];
-    const { m, fechar } = ex.janela('Oficina de habilidades', `
+    const corpo = `
       <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button></div>
       <div data-opainel="rc" hidden></div>
       <div data-opainel="h">
@@ -356,7 +503,10 @@ window.FichasHabs = (() => {
       </div>
       <div data-blista class="hb-bib"></div>
       <div class="modalacts"><button type="button" class="primary" data-bnova>+ Nova habilidade</button></div></div>
-      <div class="modalacts"><span style="margin-left:auto"><button type="button" data-jcancela>Fechar</button></span></div>`, 800);
+      ${pagHost ? '' : '<div class="modalacts"><span style="margin-left:auto"><button type="button" data-jcancela>Fechar</button></span></div>'}`;
+    // (lote 228) no Preparar → Habilidades, a Oficina é a página inteira (e não uma janela)
+    const { m, fechar } = pagHost ? (() => { pagHost.innerHTML = `<div class="panel hb-pagina"><div class="hd"><span class="eyebrow">Oficina de habilidades</span><span class="hint" style="margin-left:8px">crie as habilidades e dê aos personagens; as raças e as classes ficam na segunda aba</span></div><div class="bd">${corpo}</div></div>`; return { m: pagHost, fechar: () => {} }; })()
+      : ex.janela('Oficina de habilidades', corpo, 800);
     qa(m, '[data-oaba]').forEach(b => b.onclick = () => {
       qa(m, '[data-oaba]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
       qa(m, '[data-opainel]').forEach(p => { p.hidden = p.dataset.opainel !== b.dataset.oaba; });
@@ -389,6 +539,17 @@ window.FichasHabs = (() => {
     q(m, '[data-fau]').onchange = ev => { filtro.autor = ev.target.value; pintar(); };
     q(m, '[data-bnova]').onclick = () => { fechar(); editor(null, null, novo => { const f0 = foto(); novo.autor = 'mestre'; const mo = Hh.molde(novo); porBib(bibDe().concat([mo])); save(); renderFicha(); aviso('“' + mo.nome + '” entrou na biblioteca.', () => voltarFoto(f0)); biblioteca(pcAtual); }); };
     pintar();
+    if (pagHost) { q(m, '[data-fq]').value = filtro.q; q(m, '[data-fvin]').value = filtro.vin; q(m, '[data-fef]').value = filtro.ef; q(m, '[data-fau]').value = filtro.autor; }
+  }
+  /* (lote 228) a página da Oficina (fichas/?habilidades, a aba Habilidades do Preparar) */
+  let pagHost = null;
+  const filtroPag = { q: '', vin: '', ef: '', autor: '' };
+  function pagina(host) {
+    if (!host) return;
+    if (!mestra()) { pagHost = null; host.innerHTML = '<div class="panel"><div class="bd"><p class="hint">A Oficina de habilidades é de quem mestra.</p></div></div>'; return; }
+    const ocupado = host.firstChild && (host.contains(document.activeElement) || document.querySelector('.modal'));
+    pagHost = host; if (ocupado) return;
+    biblioteca(null);
   }
 
   /* ---------- (lote 226) as raças e as classes, na Oficina ----------
@@ -477,5 +638,5 @@ window.FichasHabs = (() => {
     });
   }
 
-  return { painel, ligar, conferir, bibDe, biblioteca, editor, lista, prog, gravarProg, hexSvg };
+  return { painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
 })();

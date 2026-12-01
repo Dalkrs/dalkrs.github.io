@@ -834,7 +834,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.01-02';
+  const VERSAO = '2026.12.01-03';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -846,6 +846,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     cla: '<path d="M12 3 4 6v6c0 4.5 3.4 7.8 8 9 4.6-1.2 8-4.5 8-9V6z"/><path d="M12 3v18"/><path d="M4 11.5h16"/>',
     // (lote 36) o Bestiário do clã: o livro aberto, com três arranhões de garra na página
     livro: '<path d="M3 5.5c3-1.2 6-1.2 9 .8 3-2 6-2 9-.8V19c-3-1.2-6-1.2-9 .8-3-2-6-2-9-.8z"/><path d="M12 6.3v13.5"/><path d="M5.6 11.2l3.4-3M5.8 14.4l3.6-3.4M6.4 17.2l3-2.8"/>',
+    habilidades: '<path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3.1L7 19l1.4-6.2L4 9l5.8-.7z"/>',   // (lote 228) a estrela da Oficina de habilidades
     oficina: '<path d="M14.5 5.5a3.5 3.5 0 0 0 4.6 4.6l1.4 1.4-9 9a2 2 0 0 1-2.8-2.8l9-9z"/><path d="M5 3v4M3 5h4M19 15v4M17 17h4"/>',
     // (lote 29) o Bestiário: a caveira com as presas
     bestiario: '<path d="M12 3c-4.4 0-8 3.1-8 7 0 2.4 1.3 4.5 3.3 5.8V19a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-3.2c2-1.3 3.3-3.4 3.3-5.8 0-3.9-3.6-7-8-7z"/><circle cx="9" cy="10.5" r="1.6"/><circle cx="15" cy="10.5" r="1.6"/><path d="M10.5 20v-2.5M13.5 20v-2.5"/>',
@@ -875,12 +876,10 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'fichas', nome: 'Fichas', src: 'fichas/', dados: true, grupo: 'sessao' },
     { id: 'missoes', nome: 'Missões', src: 'missoes/', dados: true, grupo: 'sessao', permissao: 'fichas' },   // (lote 123) o quadro de missões e as de cada personagem (quem mestra as Fichas, mestra)
     { id: 'quadro', nome: 'Quadro de pistas', src: 'quadro/', dados: true, grupo: 'sessao', permissao: 'escudo', soQuadro: true },   // (lote 143) os quadros de cada jogador: quem joga sempre vê; o mestre, quando algum jogador já montou um
-    { id: 'bancada', nome: 'Bancada', src: 'bancada/', dados: true, grupo: 'sessao', permissao: 'fichas' },   // (lote 142) os minigames de ofício: alquimia, ferreiro e invenção (a Bancada saiu do Acampamento)
-    { id: 'rolador', nome: 'Rolador', src: 'rolador/', soMestre: true, dados: true, grupo: 'sessao' },      // ferramenta do mestre: numa mesa, os jogadores não a veem (e os históricos ficam na mesa)
+    { id: 'rolador', nome: 'Rolador', src: 'rolador/', soMestre: true, dados: true, grupo: 'sessao', dentro: 'escudo' },   // (lote 228) sem botão na barra: abre pelo Escudo do mestre      // ferramenta do mestre: numa mesa, os jogadores não a veem (e os históricos ficam na mesa)
     { id: 'escudo', nome: 'Escudo do mestre', src: 'escudo/', dados: true, grupo: 'sessao', soMestre: true }, // (lote 31) o roteiro, os relógios, os handouts e os puzzles
     { id: 'loja', nome: 'Loja', src: 'loja/', dados: true, grupo: 'sessao', soPerto: true },                 // (lote 29) aparece quando um personagem seu está no hexágono de uma loja
     { id: 'pistas', nome: 'Pistas', src: 'pistas/', dados: true, grupo: 'sessao', soPistas: true },
-    { id: 'baralho', nome: 'Baralho', src: 'baralho/', dados: true, grupo: 'sessao' },                     // (lote 105) as cartas da Cartomante (a mão é secreta)           // (lote 31) o que o mestre entregou (aparece quando há alguma)
     { id: 'mundo', nome: 'Mapa-múndi', src: 'mundo/', dados: true, grupo: 'mundo' },
     { id: 'jornal', nome: 'Jornal', src: 'jornal/', dados: true, grupo: 'mundo' },          // (lote 6) o jornal da mesa
     { id: 'cla', nome: 'Clã', src: 'cla/', dados: true, grupo: 'mundo' },                   // (lote 6) os clãs da mesa
@@ -892,8 +891,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'meditacao', nome: 'Meditação', src: 'meditacao/', dados: true, grupo: 'descanso' },      // (lote 6) a meditação dos personagens
     { id: 'arvore', nome: 'Árvore', src: 'arvore/', dados: true, grupo: 'descanso', soJogador: true },
     { id: 'jogos', nome: 'Jogos de Tabuleiro', src: 'jogos/', dados: true, grupo: 'descanso' },          // (lote 167/169) xadrez, damas, tablut e o Destino de Hemvria: online entre a mesa (com aposta) ou contra o computador     // (lote 24) a árvore de quem joga; quem mestra usa a Oficina
+    { id: 'bancada', nome: 'Bancada', src: 'bancada/', dados: true, grupo: 'descanso', permissao: 'fichas' },   // (lote 228) da Sessão para o Descanso   // (lote 142) os minigames de ofício: alquimia, ferreiro e invenção (a Bancada saiu do Acampamento)
+    { id: 'baralho', nome: 'Baralho', src: 'baralho/', dados: true, grupo: 'descanso' },   // (lote 228) da Sessão para o Descanso                     // (lote 105) as cartas da Cartomante (a mão é secreta)           // (lote 31) o que o mestre entregou (aparece quando há alguma)
     // (lote 24) a Oficina de árvores: a mesma página da Árvore, aberta no modo de quem mestra (montar e editar as árvores)
-    { id: 'oficina', nome: 'Oficina', src: 'arvore/?oficina', dados: true, grupo: 'preparar', soMestre: true, permissao: 'arvore' },
+    { id: 'oficina', nome: 'Árvores', src: 'arvore/?oficina', dados: true, grupo: 'preparar', soMestre: true, permissao: 'arvore' },
+    // (lote 228) a Oficina de habilidades na página inteira (a mesma das Fichas): criar, editar e dar as habilidades; raças e classes
+    { id: 'habilidades', nome: 'Habilidades', src: 'fichas/?habilidades', dados: true, grupo: 'preparar', soMestre: true, permissao: 'fichas' },
     // (lote 29) o Bestiário: os inimigos do mestre, prontos para puxar para a cena (só quem mestra)
     { id: 'bestiario', nome: 'Bestiário', src: 'bestiario/', dados: true, grupo: 'preparar', soMestre: true },
     { id: 'itens', nome: 'Itens', src: 'itens/', dados: true, grupo: 'preparar', soMestre: true },          // (lote 29) o catálogo, as lojas e as receitas
@@ -906,8 +909,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const GRUPOS = [
     { id: 'sessao', nome: 'Sessão', dica: 'A mesa rodando: as cenas, as fichas' },
     { id: 'mundo', nome: 'Mundo', dica: 'O mapa-múndi, o jornal, o clã e as conquistas' },
-    { id: 'descanso', nome: 'Descanso', dica: 'O acampamento, a meditação, a árvore e os jogos de tabuleiro' },
-    { id: 'preparar', nome: 'Preparar', dica: 'O que se monta antes da sessão' },
+    { id: 'descanso', nome: 'Descanso', dica: 'O acampamento, a meditação, a árvore, a bancada, o baralho e os jogos' },
+    { id: 'preparar', nome: 'Preparar', dica: 'O que se monta antes da sessão: as árvores, as habilidades, os inimigos e os itens' },
   ];
   let souAdmin = false;                           // (lote 27) conta.ehAdmin(), conferido ao entrar
   const ORIGENS = { rolador: 'Rolador', ficha: 'Fichas', cena: 'Cenas', mundo: 'Mapa-múndi', arvore: 'Árvore', acampamento: 'Acampamento', meditacao: 'Meditação', escudo: 'Escudo do mestre', pistas: 'Pistas', baralho: 'Baralho', jogos: 'Jogos de Tabuleiro' };
@@ -1030,7 +1033,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   function pintarAbas() {
     for (const a of ABAS) {
       const ok = pode(a.id);
-      $('tab-' + a.id).hidden = !ok;
+      $('tab-' + a.id).hidden = !ok || !!a.dentro;       // (lote 228) a aba "dentro" de outra (o Rolador, no Escudo) não tem botão
       if (a.soLivro) { const sp = $('tab-' + a.id).querySelector('span'); if (sp && sp.textContent !== a.nome) sp.textContent = a.nome; }
       if (!ok && frames[a.id]) { frames[a.id].remove(); delete frames[a.id]; }
     }
@@ -1099,7 +1102,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       if (abaDoModo[a.grupo] !== id) { abaDoModo[a.grupo] = id; gravar(CHAVE_MODO_ABA, JSON.stringify(abaDoModo)); }
       if (daHash() !== id) history.replaceState(null, '', '#/' + id);
       document.title = a.nome + ' · Tiny Cats';
-      for (const x of ABAS) $('tab-' + x.id).setAttribute('aria-selected', x.id === id ? 'true' : 'false');
+      for (const x of ABAS) $('tab-' + x.id).setAttribute('aria-selected', x.id === id || x.id === a.dentro ? 'true' : 'false');
       pop.href = a.src;
       pintarGrupos();
       mostrarAbaAberta();

@@ -19,19 +19,24 @@ const legado = JSON.stringify({ version: 1, activeHistoryId: 'h_teste', mode: 'f
     ok(j(await page.locator('.modo:visible').allInnerTexts()) === j(['Sessão', 'Mundo', 'Descanso', 'Preparar']), 'os quatro modos no alto');
     ok(await page.locator('.modo[aria-checked="true"]').innerText() === 'Sessão', 'em Cenas, o modo Sessão');
     const nomes = await page.locator('.tab:visible').allInnerTexts();
-    ok(nomes.join('|') === 'Cenas|Fichas|Missões|Bancada|Rolador|Escudo do mestre|Baralho', 'só as abas da Sessão à mostra: ' + nomes.join('|'));
+    ok(nomes.join('|') === 'Cenas|Fichas|Missões|Escudo do mestre', 'só as abas da Sessão à mostra: ' + nomes.join('|'));
     const grupos = await page.evaluate(() => [...document.querySelectorAll('.grupo')].map(g => g.dataset.g + ':' + [...g.querySelectorAll('.tab')].filter(x => !x.hidden).map(x => x.id.slice(4)).join(',')));
-    ok(grupos.join(' ') === 'sessao:cenas,fichas,missoes,bancada,rolador,escudo,baralho mundo:mundo,jornal,cla,conquistas,livro descanso:acampamento,meditacao,jogos preparar:oficina,bestiario,itens', 'as abas de cada modo (sem mesa, cada um mestra: a Oficina no lugar da Árvore): ' + grupos.join(' '));
+    ok(grupos.join(' ') === 'sessao:cenas,fichas,missoes,escudo mundo:mundo,jornal,cla,conquistas,livro descanso:acampamento,meditacao,jogos,bancada,baralho preparar:oficina,habilidades,bestiario,itens', 'as abas de cada modo (sem mesa, cada um mestra: a Oficina no lugar da Árvore): ' + grupos.join(' '));
     const cores = await page.evaluate(() => [...document.querySelectorAll('.modo svg')].map(x => getComputedStyle(x).color));
     ok(new Set(cores).size === 4, 'cada modo com uma cor: ' + cores.join(' '));
-    const esperado = { jornal: /Jornal · Tiny Cats/, cenas: /Cenas · Tiny Cats/, mundo: /Mapa-múndi · Tiny Cats/, acampamento: /Acampamento · Tiny Cats/, fichas: /Fichas · Tiny Cats/, oficina: /Árvore de Habilidades · Tiny Cats/, meditacao: /Meditação · Tiny Cats/, cla: /Clã · Tiny Cats/, conquistas: /Conquistas · Tiny Cats/, rolador: /Rolador · Tiny Cats/, bestiario: /Bestiário · Tiny Cats/, itens: /Itens · Tiny Cats/ };
-    const MODO = { jornal: 'mundo', mundo: 'mundo', cla: 'mundo', acampamento: 'descanso', meditacao: 'descanso', oficina: 'preparar', bestiario: 'preparar', itens: 'preparar' };
-    for (const id of ['jornal', 'cenas', 'mundo', 'acampamento', 'fichas', 'oficina', 'meditacao', 'cla', 'bestiario', 'itens', 'rolador']) {
+    // (lote 228) o Rolador não tem aba na barra: abre pelo botão do Escudo do mestre
+    const abrirRolador = async () => { if (!(await page.locator('#tab-escudo').isVisible())) { await page.locator('#modo-sessao').click(); await w(page, 300); }
+      await page.locator('#tab-escudo').click(); await w(page, 1300);
+      await page.frame({ url: /\/escudo\// }).locator('#btRolador').click(); await w(page, 1300); };
+    const esperado = { jornal: /Jornal · Tiny Cats/, cenas: /Cenas · Tiny Cats/, mundo: /Mapa-múndi · Tiny Cats/, acampamento: /Acampamento · Tiny Cats/, fichas: /Fichas · Tiny Cats/, oficina: /Árvore de Habilidades · Tiny Cats/, meditacao: /Meditação · Tiny Cats/, cla: /Clã · Tiny Cats/, conquistas: /Conquistas · Tiny Cats/, rolador: /Rolador · Tiny Cats/, habilidades: /Habilidades · Tiny Cats/, bestiario: /Bestiário · Tiny Cats/, itens: /Itens · Tiny Cats/ };
+    const MODO = { jornal: 'mundo', mundo: 'mundo', cla: 'mundo', acampamento: 'descanso', meditacao: 'descanso', oficina: 'preparar', habilidades: 'preparar', bestiario: 'preparar', itens: 'preparar' };
+    for (const id of ['jornal', 'cenas', 'mundo', 'acampamento', 'fichas', 'oficina', 'habilidades', 'meditacao', 'cla', 'bestiario', 'itens', 'rolador']) {
+      if (id === 'rolador') { await abrirRolador(); } else {
       if (!(await page.locator('#tab-' + id).isVisible())) { await page.locator('#modo-' + (MODO[id] || 'sessao')).click(); await w(page, 300); }
-      await page.locator('#tab-' + id).click(); await w(page, 1300);
+      await page.locator('#tab-' + id).click(); await w(page, 1300); }
       ok(page.url().endsWith('#/' + id), `aba ${id}: endereço com #/${id}`);
-      ok(await page.locator('#tab-' + id).getAttribute('aria-selected') === 'true', `aba ${id} marcada`);
-      const f = page.frame({ url: new RegExp('/' + (id === 'oficina' ? 'arvore/\\?oficina' : id + '/')) });
+      ok(await page.locator('#tab-' + (id === 'rolador' ? 'escudo' : id)).getAttribute('aria-selected') === 'true', `aba ${id} marcada` + (id === 'rolador' ? ' (o Rolador marca o Escudo do mestre)' : ''));
+      const f = page.frame({ url: new RegExp('/' + (id === 'oficina' ? 'arvore/\\?oficina' : id === 'habilidades' ? 'fichas/\\?habilidades' : id + '/(\\?|$)')) });
       ok(!!f, `aba ${id}: moldura criada`);
       if (!f) continue;
       ok(esperado[id].test(await f.title()), `aba ${id}: título da página — ${await f.title()}`);
@@ -42,12 +47,12 @@ const legado = JSON.stringify({ version: 1, activeHistoryId: 'h_teste', mode: 'f
       ok(!/urgm|lirian/i.test(texto), `aba ${id}: sem o nome antigo no que aparece`);
       ok(texto.length > 80, `aba ${id}: a página desenhou conteúdo`);
     }
-    ok(await page.locator('iframe').count() === 11, 'as onze molduras continuam vivas depois de visitadas');
+    ok(await page.locator('iframe').count() === 13, 'as treze molduras continuam vivas depois de visitadas');
     // estado preservado ao trocar de aba: escreve no Rolador, sai e volta
     const fr = page.frame({ url: /\/rolador\// });
     await fr.locator('#fTitle').fill('Teste de permanência');
     await page.locator('#tab-cenas').click(); await w(page, 300);
-    await page.locator('#tab-rolador').click(); await w(page, 300);
+    await abrirRolador();
     ok(await fr.locator('#fTitle').inputValue() === 'Teste de permanência', 'o Rolador mantém o que estava digitado ao trocar de aba');
     // a aba lembrada na próxima visita
     await page.goto(t.base, { waitUntil: 'load' }); await w(page, 1200);
@@ -55,7 +60,7 @@ const legado = JSON.stringify({ version: 1, activeHistoryId: 'h_teste', mode: 'f
     ok((await page.locator('#pop').getAttribute('href')) === 'rolador/', 'o botão de outra janela aponta para o sistema aberto');
     // endereço direto de um sistema
     await page.goto(t.base + '#/arvore', { waitUntil: 'load' }); await w(page, 1200);
-    ok(await page.title() === 'Oficina · Tiny Cats', 'endereço com #/arvore, para quem mestra, abre a Oficina');
+    ok(await page.title() === 'Árvores · Tiny Cats', 'endereço com #/arvore, para quem mestra, abre a Oficina (lote 228: Árvores)');
     const of = page.frame({ url: /\/arvore\/\?oficina/ });
     ok(!!of && await of.evaluate(() => document.getElementById('btMestre').getAttribute('aria-pressed')) === 'true', 'a Oficina abre a Árvore no modo de quem mestra');
     await page.context().close();
