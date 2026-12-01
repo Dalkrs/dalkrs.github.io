@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.11.30-09",
+      "data": "2026-11-30",
+      "titulo": "As habilidades do editor nas Cenas",
+      "itens": [
+        { "tipo": "novo", "texto": "Nas Cenas, as habilidades do editor aparecem no painel: as que gastam a barra da raça ou da classe, na aba dela; as especiais (e as de Vida ou sem custo), na aba dourada. Elas agem no mapa (mira, área, a janela Resolver) como as de antes." },
+        { "tipo": "novo", "texto": "Cada uso soma 1 ponto de uso; subir de grau avisa na mesa. No Supremo, o botão do Overdrive acende quando a barra enche (com o uso e com o descanso nas Bases)." },
+        { "tipo": "melhorou", "texto": "As habilidades das árvores saíram da ficha e das Cenas: a árvore fica só para a raça, a classe e o resto do personagem. O que foi comprado continua guardado." }
+      ]
+    },
+    {
       "versao": "2026.11.30-08",
       "data": "2026-11-30",
       "titulo": "O editor de habilidades",

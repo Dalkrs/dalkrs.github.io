@@ -83,7 +83,27 @@ const PainelBarras = (() => {
   }
   /* (lote 107) As habilidades que gastam a barra: as que o personagem tem na ficha (o grau comprado), ou, no NPC sem
      ficha, todas as da árvore. [{ id, nome, custo, inverso (a barra que sobe, como a Toxicidade), patamar, desc, usos }] */
+  /* (lote 225) As habilidades do editor que gastam esta barra (pelo nome da barra no custo). As das árvores saíram das
+     Cenas: as árvores agora são para coisas bem específicas; as habilidades nascem no editor. */
+  const mesmaBarra = (nome, def) => { const n = String(nome || '').trim().toLowerCase(); return !!n && (n === String(def.barra || '').toLowerCase() || n === String(def.id || '').toLowerCase()); };
+  function habsDoEditor(t, def) {
+    if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
+    let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
+    const out = [];
+    for (const h of L) {
+      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def)) continue;
+      out.push({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] });
+      if (h.od) out.push({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] });
+    }
+    return out;
+  }
+  // (os testes antigos, e quem quiser voltar atrás neste aparelho, ligam as árvores de novo: tinycats:skills-de-arvore = 1)
+  const arvoresLigadas = () => { try { return localStorage.getItem('tinycats:skills-de-arvore') === '1'; } catch (e) { return false; } };
   function habsDe(t, arvs, def) {
+    return (arvoresLigadas() ? habsDeArvore(t, arvs, def) : []).concat(habsDoEditor(t, def));
+  }
+  function habsDeArvore(t, arvs, def) {
     const out = [], al = (() => { if (!t.char) return null; const l = Fichas.get(t.char); return l && l.skills && l.skills.alocados && typeof l.skills.alocados === 'object' ? l.skills.alocados : {}; })();
     const ids = arvs && arvs.length ? arvs : ((PB().ARVORES || {})[def.id] || []);
     for (const aid of ids) {
@@ -107,6 +127,9 @@ const PainelBarras = (() => {
   /* (lote 182) As passivas que o personagem já comprou, de todas as árvores da ficha (o NPC sem ficha não tem):
      [{ arv, cat, itens: [{ nome, grau, desc, tipo }] }] — a descrição junta o texto de cada nível comprado. */
   function passivasDe(t) {
+    if (arvoresLigadas()) return passivasDeArvore(t);               // (lote 225) as passivas das árvores saíram das Cenas; as do editor vêm no bloco Habilidades
+  }
+  function passivasDeArvore(t) {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.arvore) return [];
     const l = Fichas.get(t.char), sk = l && l.skills && typeof l.skills === 'object' ? l.skills : null;
     if (!sk) return [];
@@ -135,7 +158,18 @@ const PainelBarras = (() => {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = [];
     try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
-    return L.map(h => ({ id: h.id, nome: h.nome, desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo: '', usar: h.tipo !== 'Passivo', falta: '' }));
+    // (lote 225) as que gastam uma barra que o token tem ficam na aba dessa barra; aqui, as outras (as especiais, as sem custo, as de Vida)
+    let nomes = [];
+    try { nomes = barrasDoToken(t).map(x => { const d = PB().BARRA[x.id] || {}; return [String(d.barra || '').toLowerCase(), String(x.id || '').toLowerCase()]; }).flat(); } catch (e) { nomes = []; }
+    const out = [];
+    for (const h of L) {
+      if (h.tipo !== 'Passivo' && h.custo && nomes.includes(String(h.custo.b || '').trim().toLowerCase())) continue;
+      const custo = h.custo && h.custo.v ? h.custo.v + ' de ' + h.custo.b : '';
+      out.push({ id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo', falta: '', sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
+        custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
+    }
+    return out;
   }
   function usarUnica(ator, id) {
     const t = Store.get('tokens', ator.tok), u = (ator.unicas || []).find(x => x.id === id);
@@ -143,9 +177,17 @@ const PainelBarras = (() => {
     if (!t || !u || !u.usar) return;
     const l = ator.char ? Fichas.get(ator.char) : null;
     if (Fichas.papel && Fichas.papel() !== 'mestre' && !(l && Fichas.eu && l.dono_id === Fichas.eu())) { ator.avisoU = 'Esta ficha não é sua.'; return; }
-    ator.logar(`${ator.nome} usou ${u.nome}.`);
-    publicarLinhas(ator, t);
-    ator.avisoU = `${u.nome}: avisado na mesa. Se tiver custo, desconte à mão.`; ator.avisoBom = true;
+    // (lote 225) a habilidade do editor que age no mapa: a mira e a janela Resolver, como as da barra
+    const fazer = () => {
+      ator.logar(`${ator.nome} usou ${u.nome}${u.custo ? ' (' + u.custo + ')' : ''}.`);
+      if (u.ed) ator.depoisDeHab(u);
+      publicarLinhas(ator, t);
+    };
+    if (u.sp && typeof HabAcao !== 'undefined' && HabAcao.comecar(ator, t, { v: 1e9 }, { id: 'ed:' + u.hid, nome: u.nome, desc: u.desc, sp: u.sp, custo: 0 }, fazer)) {
+      ator.avisoU = u.sp.m === 'alvo' || u.sp.m === 'ponto' ? `${u.nome}: escolha no mapa.` : `${u.nome}: feito no mapa.`; ator.avisoBom = true; return;
+    }
+    fazer();
+    ator.avisoU = `${u.nome}: avisado na mesa.${u.custo ? ' Desconte ' + u.custo + ' à mão.' : ''}`; ator.avisoBom = true;
   }
   // os outros tokens da cena, para escolher o Escolhido, o Protegido, o Distraído
   function alvosDe(t) {
@@ -180,6 +222,12 @@ const PainelBarras = (() => {
     ator.passAberto = !!m.passAberto;
     Object.assign(ator, alvosDe(t));
     ator.fila = [];
+    // (lote 225) cada uso de uma habilidade do editor soma 1 ponto de uso (e enche o Overdrive); subir de grau avisa na mesa
+    ator.depoisDeHab = h => {
+      if (!h || !h.ed || !h.hid || !ator.char || !Fichas.usoHab) return;
+      const r = Fichas.usoHab(ator.char, h.hid, !!h.od);
+      if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
+    };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
     // (lote 185) a habilidade que age no mapa (TC.habsAcoes): a mira, e o que ela faz; o mapa antigo por nome fica de fora
     ator.antesDeHab = (b, i, fazer) => {

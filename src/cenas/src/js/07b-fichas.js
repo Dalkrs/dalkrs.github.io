@@ -1134,9 +1134,33 @@ const Fichas = (() => {
     let vars = null;
     try { vars = R0.calcular(pcDe(l), cfg(), extra(l)).vars; } catch (e) { vars = null; }
     const comContas = t => { try { return R0.textoComContas ? R0.textoComContas(t, vars, cfg()) : t; } catch (e) { return t; } };
+    const Hb = window.TC && window.TC.habilidades;
     return lista.filter(h => h && typeof h === 'object' && (String(h.nome || '').trim() || String(h.desc || '').trim()) && (h.tipo || 'Ativo') !== 'Inativo')
-      .slice(0, 40).map((h, i) => ({ id: String(h.id || 'h' + i), nome: String(h.nome || '').trim().slice(0, 80) || 'Sem nome', desc: comContas(String(h.desc || '').slice(0, 2000)),
-        tipo: ['Ativo', 'Reativo', 'Passivo'].includes(h.tipo) ? h.tipo : 'Ativo' }));
+      .slice(0, 40).map((h, i) => {
+        const o = { id: String(h.id || 'h' + i), nome: String(h.nome || '').trim().slice(0, 80) || 'Sem nome', desc: comContas(String(h.desc || '').slice(0, 2000)),
+          tipo: ['Ativo', 'Reativo', 'Passivo'].includes(h.tipo) ? h.tipo : 'Ativo' };
+        // (lote 225) o editor de habilidades: o grau pelos pontos de uso, o custo e o que faz no mapa agora, e o Overdrive
+        if (Hb) {
+          const x = Hb.norm(h); if (!x) return o;
+          const p = Hb.prog(l.estado, x.id), g = Hb.grauDe(x, p.u), ef = Hb.efetiva(x, g);
+          Object.assign(o, { cat: x.cat, grau: g, nomeGrau: Hb.GRAUS[g], custo: ef.custo, sp: ef.sp, u: p.u, o: p.o });
+          if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
+        }
+        return o;
+      });
+  }
+  /* (lote 225) Um uso de uma habilidade do editor: +1 ponto de uso (e o Overdrive enche; se foi o Overdrive, ele zera).
+     Grava no estado da ficha (estado.hab), como o painel grava as barras. → { subiu (o grau novo) } | null */
+  function usoHab(charId, hid, od) {
+    const l = get(charId), Hb = window.TC && window.TC.habilidades;
+    if (!P || !Hb || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
+    const h = Hb.norm((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).find(x => x && x.id === hid));
+    if (!h) return null;
+    const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
+    const r = Hb.usar(h, Hb.prog(e, hid), !!od);
+    hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
+    P.gravar(charId, { estado: est });
+    return { subiu: r.subiu };
   }
   /* (lote 37) A corrupção do personagem do token (ver tc/corrupcao.js): { tipo, n, cor } ou null. O documento dela tem o
      dono do personagem como dono: só chega a quem mestra e a esse jogador — para os outros, nada (nem a aura). */
@@ -1171,7 +1195,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

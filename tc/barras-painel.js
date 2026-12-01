@@ -260,10 +260,10 @@ function habsHTML(b){
   if (!L.length) return '';
   const d = b.def;
   const linhas = L.map((h, i) => {
-    const falta = h.inverso ? false : h.custo > b.v, trava = h.patamar && b.v < h.patamar;
+    const falta = h.inverso ? false : h.custo > b.v, trava = (h.patamar && b.v < h.patamar) || !!h.bloq;   // (lote 225) bloq: o Overdrive que não encheu
     const mapa = h.acao || (d.mapa && d.mapa[h.nome]) ? ' <i class="pb-hab-mapa" title="Age no mapa">◈</i>' : '';
     const custo = h.custo ? (h.inverso ? '▲' : '▼') + h.custo : '·';
-    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}" data-hab="${i}" title="${esc(h.desc || h.nome)}${trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${esc(h.nome)}${mapa} <b>${custo}</b></button>`;
+    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}" data-hab="${i}" title="${esc(h.desc || h.nome)}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${esc(h.nome)}${mapa} <b>${custo}</b></button>`;
   }).join('');
   return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3><div class="pb-chips">${linhas}</div></div></div>`;
 }
@@ -271,6 +271,7 @@ function usarHab(ator, b, i){
   const h = (b.habs || [])[i]; if (!h) return;
   mexer(ator, b, ctx => {
     const d = b.def;
+    if (h.bloq) return ctx.aviso(h.bloq);
     if (h.patamar && b.v < h.patamar) return ctx.aviso(`${h.nome} exige ${h.patamar} de ${d.barra}.`);
     if (!h.inverso && h.custo > b.v) return ctx.aviso(`Falta ${d.barra}: ${h.nome} custa ${h.custo}.`);
     let custo = h.custo;
@@ -280,6 +281,7 @@ function usarHab(ator, b, i){
     const delta = h.inverso ? '+' + (b.v - antes) : '−' + (antes - b.v);
     ctx.log(`${ctx.nome} usou ${h.nome}${custo ? ' (' + delta + ' ' + d.barra + ')' : ''}.`);
     if (d.aoUsar) d.aoUsar(b.s, h, ctx);
+    if (ator.depoisDeHab) ator.depoisDeHab(h);                 // (lote 225) os pontos de uso e o Overdrive da habilidade do editor
     const sp = d.mapa && d.mapa[h.nome];
     if (sp && ator.pedirMapa) ator.pedirMapa(sp, h, b);
   });

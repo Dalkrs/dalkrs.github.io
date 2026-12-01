@@ -4643,3 +4643,16 @@ Fase 1 do plano "Editor de habilidades" (doc do projeto).
   por raça ou classe, efeito e autor). As escritas por jogadores entram sozinhas na biblioteca no aparelho de quem
   mestra (`conferir`). As da biblioteca ligadas à raça ou à classe do personagem aparecem para dar.
 - **Testes**: `fichas-lote224.test.js` (e os de antes da aba: lote 16, 23, 215).
+
+### As habilidades do editor nas Cenas (lote 225)
+
+Fase 2 do plano "Editor de habilidades".
+- **Cenas** (`10i-painel-barras.js`): `habsDe` traz as habilidades do editor que gastam a barra (pelo nome no custo);
+  `unicasDoTok` (a aba dourada) traz as outras (especiais, de Vida, sem custo). As das árvores e as passivas das árvores
+  saíram (`tinycats:skills-de-arvore = 1` liga de volta neste aparelho; os testes de antes ligam pelo `lib.js`).
+  `HabAcao.specDe` usa o `h.sp` da habilidade. Cada uso chama `ator.depoisDeHab` → `Fichas.usoHab` (estado.hab: +1 ponto,
+  o Overdrive enche; o uso do Overdrive zera). O Overdrive é um botão a mais, travado (`bloq`) até encher.
+- **Fichas**: a aba Skills mostra só "Árvores equipadas" (a raça, a classe e o resto) e o aviso; os pontos de árvore
+  saem dos lembretes. Nada do que foi comprado é apagado.
+- **Bases**: o descanso enche o Overdrive (`od.curto`, `od.longo`).
+- **Testes**: `src/cenas/test/lote225.js`, `fichas-lote224.test.js`, `lote215.rede.test.js`.

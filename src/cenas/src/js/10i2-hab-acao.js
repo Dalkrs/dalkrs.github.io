@@ -26,7 +26,8 @@ const HabAcao = (() => {
   let janelaAberta = false;
 
   const tirarAviso = () => { for (const x of document.querySelectorAll('.toast[data-k="hab-mira"]')) x.remove(); };
-  const specDe = h => { const a = A(); return a && h && h.id ? formaGrande(h, a.de(h.id, h.grau || 1)) : null; };
+  const specDe = h => { if (h && h.sp) return h.sp;                        // (lote 225) a habilidade do editor
+    const a = A(); return a && h && h.id ? formaGrande(h, a.de(h.id, h.grau || 1)) : null; };
   /* (lote 193) a forma grande (TC.formas.grande): Transformado e Agigantado em quem usa, pelos mesmos turnos (sem número,
      até alguém tirar). Quando o texto ("Vira urso: … garras de Dano tier III") virou um golpe num alvo, ele vira a forma
      em você: as garras são da forma, não um ataque na hora de vestir. fg marca as duas condições como da forma. */

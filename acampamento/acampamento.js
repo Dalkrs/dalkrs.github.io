@@ -1270,6 +1270,16 @@
         if (ln.poderes.length) { const pd = est.pd && typeof est.pd === 'object' ? est.pd : (est.pd = {}); for (const x of ln.poderes) pd[x.id] = x.para; }
         // (lote 55) o descanso longo enche o cinto de poções da Yanato
         if (plano.tipo === 'longo' && N.encherCinto(est)) naFicha.push(ln.nome + ': cinto de poções cheio');
+        // (lote 225) o descanso enche o Overdrive das habilidades no Supremo
+        try {
+          const Hb = window.TC && TC.habilidades, hs = Hb && l.ficha && Array.isArray(l.ficha.habilidades) ? Hb.lista(l.ficha.habilidades) : [];
+          let n = 0;
+          for (const h of hs) {
+            const p0 = Hb.prog(est, h.id), p1 = Hb.descanso(h, p0, plano.tipo === 'longo' ? 'longo' : 'curto');
+            if (p1.o !== p0.o) { est.hab = Object.assign({}, est.hab || {}, { [h.id]: { u: p1.u, o: p1.o } }); n++; }
+          }
+          if (n) naFicha.push(ln.nome + ': Overdrive ' + (n === 1 ? 'de 1 habilidade' : 'de ' + n + ' habilidades') + ' enchendo');
+        } catch (e) { /* sem as habilidades: segue */ }
         fichas.push(antes);
         P.gravar(l.id, campos);
       }

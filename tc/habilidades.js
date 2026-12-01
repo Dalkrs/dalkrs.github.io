@@ -14,10 +14,10 @@
        od: o Overdrive (no Supremo) { txt, max (o tamanho da barra), uso (quanto enche a cada uso), curto, longo, mais } }
    O progresso de cada personagem fica no estado (estado.hab[id] = { u: pontos de uso, o: o Overdrive }): o dono da ficha
    grava, e as Cenas também, a cada uso.
-     navegador   <script src="../tc/habilidades.js"></script> → window.TC.habilidades
+     navegador   o script tc/habilidades.js → window.TC.habilidades
      Node        const H = require('./tc/habilidades.js')
    ======================================================================= */
-(function (root) {
+; (function (root) {
   'use strict';
   const GRAUS = Object.freeze(['Básico', 'Avançado', 'Elite', 'Absoluto', 'Supremo']);
   const TIPOS = Object.freeze(['Ativo', 'Reativo', 'Passivo', 'Inativo']);

@@ -570,6 +570,7 @@ const FichasQuadros = (() => {
      faltam (os de nível que o teto ainda deixa dar), livre (os que ele tem e não gastou na árvore) } — só os que pedem
      atenção (faltam > 0 ou livre > 0). Para o passo "Vida, XP e nível" dos lembretes. */
   function pontosParados(pc) {
+    if (!(typeof SKILLS_DE_ARVORE !== 'undefined' && SKILLS_DE_ARVORE)) return [];   // (lote 225) sem as habilidades das árvores, sem pontos de árvore
     const R = window.TC && TC.rules && TC.rules.contaDoTeto ? TC.rules : null;
     return tiposDePonto().map(pl => {
       const p = partesDe(pc, pl), c = R ? R.contaDoTeto(pl, p.nivel, pc && pc.level) : null;

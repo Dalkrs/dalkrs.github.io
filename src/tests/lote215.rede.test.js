@@ -109,7 +109,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
       await foto(M, 'l215-painel-unicas');
       await C.locator('#pbHost .pb-uusar[data-u="h1"]').click(); await w(600);
       ok(await ate(async () => (await registro(mesa)).some(x => /Ogro usou Rugido\./.test(x))), 'Usar: "Ogro usou Rugido." na mesa ao vivo');
-      ok(/desconte à mão/.test(await C.locator('#pbHost .pb:not(.moeda)').innerText()) && await C.locator('#pbHost .pb-aba-u[aria-selected="true"]').count() === 1, 'o painel lembra de descontar o custo à mão, e continua no bloco');
+      ok(/avisado na mesa/.test(await C.locator('#pbHost .pb:not(.moeda)').innerText()) && await C.locator('#pbHost .pb-aba-u[aria-selected="true"]').count() === 1, 'o painel avisa que foi para a mesa (sem custo, nada a descontar), e continua no bloco');
       const b = await noBanco(M, 'personagens', 'pc_ogro', mesa);
       ok(b && !('sp' in (b.estado.rec || {})) && b.estado.rec.pa_aasemzgk9a === 5, 'nada é descontado sozinho');
     });

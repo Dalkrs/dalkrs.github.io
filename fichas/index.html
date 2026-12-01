@@ -2066,7 +2066,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=1"></script>
 <script src="leitura.js?v=3"></script>
-<script src="../tc/habilidades.js?v=1"></script>
+<script src="../tc/habilidades.js?v=2"></script>
 <script src="habilidades.js?v=1"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
@@ -2080,7 +2080,7 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="../tc/formas.js?v=2"></script>
 <script src="formas.js?v=1"></script>
 <script src="../tc/missoes.js?v=3"></script>
-<script src="quadros.js?v=12"></script>
+<script src="quadros.js?v=13"></script>
 <script src="skills-lista.js?v=2"></script>
 <script src="filtro-skills.js?v=4"></script>
 <script src="criacao.js?v=4"></script>
@@ -5544,8 +5544,12 @@ function blocoSkills(pc){
     </div>
   </div>`;
 
+  // (lote 225) as habilidades das árvores saíram (da ficha e das Cenas): a árvore fica só para dizer a raça, a classe e o resto;
+  // as habilidades nascem no editor (aba Passivas e habilidades). Os pontos e o que foi comprado continuam guardados.
+  if(!SKILLS_DE_ARVORE) return `<p class="hint" style="margin:0 0 10px">As habilidades agora nascem no editor, na aba <b>Passivas e habilidades</b>. Aqui fica só a raça, a classe e o resto do personagem.</p>` + equipar;
   return barra + tabela + distribuir + equipar;
 }
+const SKILLS_DE_ARVORE=(()=>{ try{ return localStorage.getItem('tinycats:skills-de-arvore')==='1'; }catch(e){ return false; } })();
 /* (lote 43) Na lista "Distribuir pontos": o ícone do papel e a marca de tempo, pequenos, e as etiquetas da barra (do grau
    comprado, ou do primeiro) — os mesmos da lista das aprendidas. */
 function marcaBarraHtml(n, a, grau){

@@ -75,6 +75,8 @@ async function start(opt = {}) {
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('tinycats:tema')) localStorage.setItem('tinycats:tema', 'aparelho'); } catch (e) { /* página sem armazenamento */ } });
     // as Fichas abrem no modo Simples (o padrão); os testes, que mexem em todos os campos, no Completo — a não ser que escolham (o.seed)
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('tinycats:fichas:modo')) localStorage.setItem('tinycats:fichas:modo', 'completo'); } catch (e) { /* página sem armazenamento */ } });
+    // (lote 225) as habilidades das árvores saíram da ficha e das Cenas; os testes de antes (que as usam) ligam de volta, a não ser que escolham (o.seed)
+    await ctx.addInitScript(() => { try { if (localStorage.getItem('tinycats:skills-de-arvore') === null) localStorage.setItem('tinycats:skills-de-arvore', '1'); } catch (e) { /* página sem armazenamento */ } });
     /* Texto solto que denuncia um valor vazio escrito na tela: "null", "undefined", "NaN" ou "[object Object]" como o
        texto inteiro de um pedaço da página (é o que o navegador escreve quando um desses vai parar num append). Fica
        conferindo o tempo todo, em toda página e moldura que o teste abrir; quem acha avisa pelo console — e os testes

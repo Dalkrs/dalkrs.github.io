@@ -109,6 +109,15 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok((await P.locator('#painelHabs .hb-topo > b').allInnerTexts()).includes('Postura do Trovão') && await P.locator('[data-hbdar="hm_x"]').count() === 0, 'dar: entra na ficha e sai das disponíveis');
   });
 
+  await passo('(lote 225) sem as habilidades das árvores', async () => {
+    const { page: Q } = await t.device({ name: 'fichas-l225', w: 1300, h: 850, seed: { urgm_calc_atributos_v1: estado, 'tinycats:skills-de-arvore': '0' } });
+    await Q.goto(t.base + 'fichas/', { waitUntil: 'load' }); await Q.waitForTimeout(1200);
+    await Q.locator('#ficha [data-abaficha="skills"]').click(); await Q.waitForTimeout(300);
+    const tx = await Q.locator('#painelSkills').innerText();
+    ok(/As habilidades agora nascem no editor/.test(tx) && /Árvores equipadas/.test(tx) && !/Distribuir pontos/.test(tx) && !/Aprendidas/.test(tx), 'a aba Skills: só a raça e a classe (Árvores equipadas), sem as aprendidas e sem distribuir pontos');
+    ok(await Q.evaluate(() => FichasQuadros.pontosParados(S.personagens[0]).length) === 0, 'e sem pontos de árvore parados nos lembretes');
+  });
+
   const fora = t.errs.filter(e => !/favicon|fonts\.g/i.test(e));
   if (fora.length) console.log('CONSOLE:\n' + fora.slice(0, 8).join('\n'));
   ok(fora.length === 0, 'sem erros no console');
