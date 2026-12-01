@@ -834,7 +834,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.01-06';
+  const VERSAO = '2026.12.01-07';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -886,7 +886,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'conquistas', nome: 'Conquistas', src: 'conquistas/', dados: true, grupo: 'mundo' }, // (lote 117) as conquistas de cada jogador
     // (lote 36) o Bestiário do clã: o livro de caça. Quem mestra o Clã monta (e o vê sempre, com o nome "Bestiário do
     // clã", para não confundir com o Bestiário dele); quem joga o vê quando o livro de um clã em que está foi liberado.
-    { id: 'livro', get nome() { return mestraAba('cla') ? 'Bestiário do clã' : 'Bestiário'; }, src: 'livro/', dados: true, grupo: 'mundo', soLivro: true, permissao: 'cla' },
+    // (lote 232) desligado a pedido do Dalmo: a aba some para todos (os livros dos clãs continuam guardados na mesa)
+    { id: 'livro', get nome() { return mestraAba('cla') ? 'Bestiário do clã' : 'Bestiário'; }, src: 'livro/', dados: true, grupo: 'mundo', soLivro: true, permissao: 'cla', desligada: true },
     { id: 'acampamento', nome: 'Bases', src: 'acampamento/', dados: true, grupo: 'descanso' },
     { id: 'meditacao', nome: 'Meditação', src: 'meditacao/', dados: true, grupo: 'descanso' },      // (lote 6) a meditação dos personagens
     { id: 'arvore', nome: 'Árvore', src: 'arvore/', dados: true, grupo: 'descanso', soJogador: true, soArvore: true },   // (lote 229) só se um personagem seu tem uma árvore com habilidades
@@ -937,7 +938,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   let temLivro = () => false;                     // (lote 36) a parte da mesa troca: o livro de um clã desta pessoa foi liberado?
   // (a permissão de uma aba: a Oficina é a Árvore de quem mestra — vale o que vale para a Árvore)
   const permDe = id => { const a = ABAS.find(x => x.id === id); return (a && a.permissao) || id; };
-  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && !(a.soArvore && !mestraAba(permDe(id)) && !temArvore()) && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
+  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && !a.desligada && !(a.soArvore && !mestraAba(permDe(id)) && !temArvore()) && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
   // a Árvore e a Oficina são a mesma página: quem pede uma e só pode a outra vai para a outra
   const abaPossivel = id => (pode(id) ? id : id === 'arvore' && pode('oficina') ? 'oficina' : id === 'oficina' && pode('arvore') ? 'arvore' : id);
   const daHash = () => (location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
