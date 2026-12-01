@@ -4629,3 +4629,17 @@ Testes: `fichas-regras.test.js`, `fichas-lote7.test.js`.
 Na aba Leitura, o cartão de cada livro tem "Editar" (só quem mestra): abre o editor do livro da estante
 (`editarDaFicha` em `fichas/leitura.js`). Se o livro não está mais na estante, ele volta para ela a partir do que a ficha
 tem e então abre. Teste: `fichas-lote215.test.js`.
+
+### O editor de habilidades (lote 224)
+
+Fase 1 do plano "Editor de habilidades" (doc do projeto).
+- **As contas** (`tc/habilidades.js`, `TC.habilidades`): a habilidade `{ id, m, nome, desc, tipo, cat, vin, autor, custo,
+  sp, graus, od }`. O `sp` é o mesmo formato das habilidades das árvores no mapa (lote 185). Os graus (Avançado, Elite,
+  Absoluto, Supremo) pedem pontos de uso e somam melhorias (`mais`: +Dano, +Cura, +Alcance, +Área, −Custo, +Tokens); o
+  Overdrive (no Supremo) tem a barra, quanto enche por uso e no descanso, e o que soma. O progresso de cada personagem
+  fica em `estado.hab[id] = { u, o }`.
+- **A tela** (`fichas/habilidades.js`, `FichasHabs`): a aba Passivas e habilidades com os cartões (grau, barra de uso,
+  Overdrive, bônus à mão), o editor (com o desenho de hexágonos e a prévia) e a biblioteca (`segredos.habBib`; filtros
+  por raça ou classe, efeito e autor). As escritas por jogadores entram sozinhas na biblioteca no aparelho de quem
+  mestra (`conferir`). As da biblioteca ligadas à raça ou à classe do personagem aparecem para dar.
+- **Testes**: `fichas-lote224.test.js` (e os de antes da aba: lote 16, 23, 215).

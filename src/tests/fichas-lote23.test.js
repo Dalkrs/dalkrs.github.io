@@ -34,7 +34,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
   // o que aparece: os cartões (nome) e as escritas à mão (nome)
   const vis = () => P.evaluate(() => ({
     cartoes: [...document.querySelectorAll('#habsDaArvore .skl')].filter(x => !x.hidden).map(x => x.querySelector('.skl-nome').firstChild.textContent.trim()),
-    mao: [...document.querySelectorAll('#painelHabs [data-habmao]')].filter(x => !x.hidden).map(x => x.querySelector('[data-habnome]').value) }));
+    mao: [...document.querySelectorAll('#painelHabs .hb-card')].filter(x => !x.hidden).map(x => x.querySelector('.hb-topo > b').textContent) }));
   const chip = (k, txt) => P.locator('#skFiltro [data-skf="' + k + '"]', { hasText: txt });
   await P.goto(t.base + 'fichas/', { waitUntil: 'load' }); await w(1200);
   await P.locator('#ficha [data-abaficha="skills"]').click(); await w(300);

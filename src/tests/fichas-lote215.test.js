@@ -77,7 +77,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, pe
     ok(s.l.metas[0].ok && s.l.metas[0].nome === 'Olho rúnico' && !s.l.metas[1].nome, 'a meta alcançada mostra o prêmio na ficha; a de cima continua escondida');
     ok(/ganhou Skill: Olho rúnico/.test(await P.locator('.toast').innerText()), 'o aviso: ganhou Skill: Olho rúnico');
     await aba('habs');
-    ok(await P.locator('#painelHabs [data-habnome]').evaluateAll(l => l.map(i => i.value).join()) === 'Olho rúnico', 'e aparece na aba Passivas e habilidades');
+    ok(await P.locator('#painelHabs .hb-topo > b').evaluateAll(l => l.map(i => i.textContent).join()) === 'Olho rúnico', 'e aparece na aba Passivas e habilidades');
     await aba('leitura');
     await pts(300);
     s = await S0(() => ({ apt: FichasApt.listaDe(S.personagens[0]).map(a => a.n + ':' + a.nv), l: S.personagens[0].leitura[0] }));

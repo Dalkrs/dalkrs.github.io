@@ -1950,6 +1950,39 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .reprow .olho{width:26px;height:26px;padding:0;border:0;background:transparent;border-radius:50%;color:var(--ink-fraco);display:grid;place-items:center;cursor:pointer}
 .reprow .relmarca{grid-column:1/-1}
 @media (max-width:720px){.reprow{grid-template-columns:1fr auto auto}.reprow .repbar{grid-column:1/-1}}
+/* (lote 224) o editor de habilidades */
+.hb-card{border:1px solid var(--line-2,#333a46);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:rgba(255,255,255,.02)}
+.hb-card.off{opacity:.55}
+.hb-topo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hb-topo>b{font-size:15px}
+.hb-chip{font-size:11.5px;border:1px solid var(--line-2,#3a3f4b);border-radius:999px;padding:1px 8px;color:var(--ink-soft,#aab)}
+.hb-chip.hb-mestre{border-color:#d9a441;color:#e8c27a}.hb-chip.hb-jogador{border-color:#5fae9e;color:#8fe0cb}
+.hb-grau{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 8px;background:#2b3240;color:#cfd6e4}
+.hb-grau.g1{background:#24405e;color:#9cc8ff}.hb-grau.g2{background:#3b2d5e;color:#cdb2ff}.hb-grau.g3{background:#5e3a1f;color:#ffc58a}.hb-grau.g4{background:#5e1f2f;color:#ff9db4}
+.hb-rs{font-size:13px;color:var(--brass,#e8c27a);margin:6px 0 2px}
+.hb-d{margin:4px 0;font-size:13.5px;white-space:pre-wrap}
+.hb-prog{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hb-uso{width:160px;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;display:inline-block}
+.hb-uso i{display:block;height:100%;background:#d9a441}.hb-uso.od i{background:linear-gradient(90deg,#e05c5c,#f3a03a)}
+.hb-od{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hb-bonus{margin-left:auto;font-size:12px;display:flex;align-items:center;gap:4px}.hb-bonus input{width:64px}
+.hb-disp{margin:0 0 10px;padding:8px 10px;border:1px dashed var(--brass,#d9a441);border-radius:10px}
+.hb-disp-l{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.hb-ed fieldset{border:1px solid var(--line-2,#333a46);border-radius:10px;margin:0 0 10px;padding:8px 12px}
+.hb-ed legend{font-weight:700;font-size:13px;padding:0 6px}
+.hb-l{display:flex;gap:8px;flex-wrap:wrap}.hb-l .f{flex:1;min-width:110px}
+.hb-mapa{display:grid;grid-template-columns:1fr 240px;gap:10px;align-items:start}
+@media(max-width:640px){.hb-mapa{grid-template-columns:1fr}}
+.hb-hex{width:240px;height:160px;background:rgba(0,0,0,.2);border-radius:8px}
+.hb-cond{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.hb-cond input{width:52px}
+.hb-grau-ed{display:grid;grid-template-columns:80px 110px 1fr;gap:6px;align-items:center;margin:6px 0}
+.hb-grau-ed input[data-gpts]{width:70px}.hb-grau-ed .hb-mais{grid-column:1/-1}
+.hb-mais{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}.hb-mais input{width:46px}
+.hb-prev{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(217,164,65,.08);font-size:13px}
+.hb-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.hb-filtros input{flex:1;min-width:160px}
+.hb-bib{max-height:56vh;overflow:auto;display:grid;gap:6px}
+.hb-bl{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line-2,#333a46);border-radius:9px}
+.hb-bl>div{flex:1;min-width:0}.hb-bacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -2026,13 +2059,15 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 <script src="../tc/barras.js?v=3"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=22"></script>
-<script src="extras.js?v=30"></script>
+<script src="extras.js?v=31"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=3"></script>
 <script src="aptidoes.js?v=4"></script>
 <script src="../tc/leitura.js?v=1"></script>
 <script src="leitura.js?v=3"></script>
+<script src="../tc/habilidades.js?v=1"></script>
+<script src="habilidades.js?v=1"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
@@ -3806,6 +3841,7 @@ function htmlAbaSkills(pc){
 /* (lote 215) A aba Passivas e habilidades: o que o personagem tem fora da árvore, escrito à mão. Nas Cenas, o painel de
    barras mostra as mesmas no bloco "Habilidades", ao lado da raça e da classe (as inativas, não). */
 function htmlAbaHabs(pc){
+  if(typeof FichasHabs!=='undefined' && window.TC && TC.habilidades) return FichasHabs.painel(pc);   // (lote 224) o editor de habilidades
   return `<div class="panel" style="margin-bottom:18px" id="painelHabs">
       <div class="hd"><span class="eyebrow">Passivas e habilidades</span>
         <span class="hint" style="margin-left:8px" title="Nas Cenas, as ativas e as reativas aparecem no painel de barras, com Usar (avisa na mesa; o custo se desconta à mão)">${TIPOS_HAB.map(t=>{const n=(pc.habilidades||[]).filter(h=>(h.tipo||'Ativo')===t).length;
@@ -4128,6 +4164,7 @@ function ligarFicha(pc){
   if(typeof FichasRep!=='undefined') FichasRep.ligar(host, pc);          // (lote 126) a reputação com as facções
   if(typeof FichasApt!=='undefined') FichasApt.ligar(host, pc);          // (lote 131) as aptidões
   if(typeof FichasLeitura!=='undefined') FichasLeitura.ligar(host);      // (lote 215) a aba Leitura
+  if(typeof FichasHabs!=='undefined') FichasHabs.ligar(host);            // (lote 224) o editor de habilidades
   if(typeof FichasDesv!=='undefined') FichasDesv.ligar(host, pc);        // (lote 175) as desvantagens
   if(typeof FichasVic!=='undefined') FichasVic.ligar(host, pc);          // (lote 175) os vícios
   if(typeof FichasCaudas!=='undefined'){ const kc=host.querySelector('#painelCaudas'); if(kc) FichasCaudas.ligar(kc, pc); } if(typeof FichasCaudasNirus!=='undefined'){ const kn=host.querySelector('#painelCaudasNirus'); if(kn) FichasCaudasNirus.ligar(kn, pc); } if(typeof FichasCaudasAyto!=='undefined'){ const ka=host.querySelector('#painelCaudasAyto'); if(ka) FichasCaudasAyto.ligar(ka, pc); } if(typeof FichasFormas!=='undefined'){ const fm=host.querySelector('#painelFormas'); if(fm) FichasFormas.ligar(fm, pc); }   // (lote 173) as caudas da Kitsune
@@ -6084,6 +6121,8 @@ function render(){
   try{ const n=migrarUnicas(); if(n){ save(); toast(n===1? '1 skill única virou passiva/habilidade escrita à mão (aba Passivas e habilidades).' : n+' skills únicas viraram passivas e habilidades escritas à mão (aba Passivas e habilidades).'); } }catch(e){ console.error(e); }
   // (lote 215) a leitura que chegou da mesa (a de um jogador): quem mestra dá ou tira os prêmios dos livros
   try{ if(typeof FichasLeitura!=='undefined') FichasLeitura.aoDesenhar(); }catch(e){ console.error(e); }
+  // (lote 224) as habilidades escritas por jogadores entram na biblioteca (no aparelho de quem mestra)
+  try{ if(typeof FichasHabs!=='undefined') FichasHabs.conferir(); }catch(e){ console.error(e); }
   const aba=S.aba||'fichas';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===aba));
   ['fichas','mesa','eventos'].forEach(t=>{document.getElementById('tab-'+t).hidden = (t!==aba)});

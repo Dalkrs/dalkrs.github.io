@@ -2,6 +2,17 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.11.30-08",
+      "data": "2026-11-30",
+      "titulo": "O editor de habilidades",
+      "itens": [
+        { "tipo": "novo", "texto": "Na ficha, a aba Passivas e habilidades ganhou um editor: o custo (a barra e quanto), a mira e a área no mapa (com um desenho de hexágonos), Dano e Cura em tier, condições, mover, zona no chão e invocar token ou cópias." },
+        { "tipo": "novo", "texto": "As habilidades evoluem com o uso: Básico, Avançado, Elite, Absoluto e Supremo. No Supremo, o Overdrive: uma barra que enche a cada uso e no descanso, e libera um uso especial." },
+        { "tipo": "novo", "texto": "Quem joga escreve as próprias habilidades, e elas valem na hora." },
+        { "tipo": "novo", "mestre": true, "texto": "A biblioteca de habilidades: filtros por raça, classe, efeito e autor (mestre ou jogador), \"Dar a…\", as disponíveis da raça e da classe na ficha e o bônus de pontos de uso à mão (+5, -2)." }
+      ]
+    },
+    {
       "versao": "2026.11.30-07",
       "data": "2026-11-30",
       "titulo": "Editar o livro na ficha",

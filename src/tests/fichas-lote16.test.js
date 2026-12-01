@@ -114,7 +114,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [dain, li
     // (lote 216) as skills únicas acabaram: ao abrir, a do Dain virou a quarta escrita à mão (o custo e o bônus anotados)
     ok(await P.locator('#abafichac-skills [data-irpara]').count() === 0, 'a aba Skills não fala mais de skills únicas');
     await aba('habs');
-    ok(await visiveis() === 'habs' && await P.locator('#abafichac-habs #painelHabs [data-habmao]').count() === 4 && await P.locator('#habsUnicas, [data-habunicas]').count() === 0, 'a aba Passivas e habilidades: as 4 escritas à mão, sem nada de skill única');
+    ok(await visiveis() === 'habs' && await P.locator('#abafichac-habs #painelHabs .hb-card').count() === 4 && await P.locator('#habsUnicas, [data-habunicas]').count() === 0, 'a aba Passivas e habilidades: as 4 escritas à mão, sem nada de skill única');
     const sd = await S0(() => { const p = S.personagens[0]; return { h: p.habilidades.find(h => h.id === 'u1'), u: p.skills.unicas }; });
     ok(sd.h && sd.h.nome === 'Sangue do dragão' && sd.h.tipo === 'Ativo' && /Custo: 10 SP/.test(sd.h.desc) && /Bônus anotado .*VIT \+3/.test(sd.h.desc) && sd.u === undefined, 'o Sangue do dragão virou escrita à mão (Ativo; o custo e o bônus anotados) e saiu das skills: ' + j(sd));
     ok(await S0(() => calcular(S.personagens[0]).tot.VIT - calcular(Object.assign({}, S.personagens[0], { skills: Object.assign({}, S.personagens[0].skills, { unicas: [] }) })).tot.VIT) === 0, 'o +3 de VIT deixa de somar sozinho');

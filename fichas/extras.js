@@ -2117,7 +2117,7 @@ const FichasExtras = (() => {
   }
 
   return {
-    aviso, janela, imagemOk, iniciais, miniatura,
+    aviso, janela, confirmarApagar, imagemOk, iniciais, miniatura,
     htmlRetrato, ligarRetrato, guardarImagem,
     htmlLapros, ligarLapros, laprosDe, lerLapros, MOEDA,
     painelItens, ligarItens, ajustarARegra, chipsBonus, chipElem, abrirItem, mostrarItem, itemNovo, bonusDoItem, ligarEfeitos, htmlEfeitosEquipados,

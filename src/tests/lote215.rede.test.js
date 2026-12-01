@@ -77,7 +77,7 @@ const local = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], ta
         'o aparelho do mestre deu o prêmio: a habilidade "Olho rúnico" na ficha do Dain (no banco)');
       ok(await ate(async () => /Olho rúnico/.test(await G.locator('#painelLeitura').innerText())), 'e o Dalmo passa a ver o prêmio alcançado');
       await G.locator('#ficha [data-abaficha="habs"]').click(); await w(300, J);
-      ok(await ate(async () => (await G.locator('#painelHabs [data-habnome]').evaluateAll(l => l.map(i => i.value))).includes('Olho rúnico')), 'e a habilidade na aba Passivas e habilidades dele');
+      ok(await ate(async () => (await G.locator('#painelHabs .hb-topo > b').evaluateAll(l => l.map(i => i.textContent))).includes('Olho rúnico')), 'e a habilidade na aba Passivas e habilidades dele');
       await foto(J, 'l215-jogador-unicas');
     });
 

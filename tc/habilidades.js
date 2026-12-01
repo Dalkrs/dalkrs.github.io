@@ -1,0 +1,173 @@
+/* =======================================================================
+   TC.habilidades — o editor de habilidades (lote 224). Lógica pura (Node e navegador).
+
+   Uma habilidade (na ficha: ficha.habilidades; na biblioteca: segredos.habBib) é escrita no editor:
+     { id, m (o molde da biblioteca), nome, desc, tipo ('Ativo' | 'Reativo' | 'Passivo' | 'Inativo'),
+       cat ('classe' | 'raca' | 'especial'), vin (a raça ou a classe a que pertence, pelo nome), autor ('mestre' | 'jogador'),
+       custo: { b (a barra, pelo nome; 'Vida' também vale), v },
+       sp: o que ela faz no mapa — o mesmo formato das habilidades das árvores (tc/habs-acoes.js, lote 185):
+         m 'si' | 'volta' | 'alvo' | 'ponto' · al alcance · f 'circ' | 'cone' | 'line' · r área · q 'i' | 'a' | 't' ·
+         mx máximo de alvos · d tier do Dano · cu tier da Cura · c [[condição, turnos, teste, 'a' | 's']] ·
+         mv { k 'empurra' | 'puxa' | 'salta' | 'troca', d } · z { fx, t } · inv { nome, cor, tam, vida, t, n } | { clone, n, t }
+       graus: os 4 graus depois do Básico (Avançado, Elite, Absoluto, Supremo), cada um { pts (os pontos de uso que pede),
+              txt (o que melhora, escrito), mais: { d, cu, al, r, custo (o quanto baixa), n (mais tokens) } },
+       od: o Overdrive (no Supremo) { txt, max (o tamanho da barra), uso (quanto enche a cada uso), curto, longo, mais } }
+   O progresso de cada personagem fica no estado (estado.hab[id] = { u: pontos de uso, o: o Overdrive }): o dono da ficha
+   grava, e as Cenas também, a cada uso.
+     navegador   <script src="../tc/habilidades.js"></script> → window.TC.habilidades
+     Node        const H = require('./tc/habilidades.js')
+   ======================================================================= */
+(function (root) {
+  'use strict';
+  const GRAUS = Object.freeze(['Básico', 'Avançado', 'Elite', 'Absoluto', 'Supremo']);
+  const TIPOS = Object.freeze(['Ativo', 'Reativo', 'Passivo', 'Inativo']);
+  const CATS = Object.freeze([['classe', 'Classe'], ['raca', 'Raça'], ['especial', 'Especial']]);
+  const MIRAS = Object.freeze([['si', 'Em você'], ['volta', 'Em volta de você'], ['alvo', 'Um alvo'], ['ponto', 'Um lugar']]);
+  const FORMAS = Object.freeze([['', 'Nenhuma'], ['circ', 'Círculo'], ['cone', 'Cone'], ['line', 'Linha']]);
+  const QUEM = Object.freeze([['i', 'Inimigos'], ['a', 'Aliados'], ['t', 'Todos']]);
+  const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
+  const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
+  const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
+  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
+  // as condições e as zonas das Cenas (o mesmo id), para escolher no editor
+  const CONDS = [["veneno", "Envenenado"], ["sangue", "Sangrando"], ["hemorragia", "Hemorragia"], ["fogo", "Queimando"], ["gelo", "Congelado"], ["resfriado", "Resfriado"], ["molhado", "Molhado"], ["oleo", "Óleo"], ["eletrizado", "Eletrizado"], ["corroido", "Corroído"], ["enregelado", "Enregelado"], ["ventania", "Ventania"], ["atordoado", "Atordoado"], ["paralisia", "Paralisado"], ["emaranhado", "Emaranhado"], ["agarrado", "Agarrado"], ["caido", "Caído"], ["inconsciente", "Inconsciente"], ["petrificado", "Petrificado"], ["sono", "Adormecido"], ["preso", "Preso"], ["sonolento", "Sonolento"], ["enraizado", "Enraizado"], ["furia", "Fúria"], ["grito", "Grito de Batalha"], ["provocado", "Provocado"], ["defendendo", "Defendendo"], ["desarmado", "Desarmado"], ["concentrando", "Concentrando"], ["vulneravel", "Vulnerável"], ["determinado", "Determinado"], ["distraido", "Distraído"], ["exposto", "Exposto"], ["escolhido", "Escolhido"], ["protegido", "Protegido"], ["medo", "Amedrontado"], ["abalado", "Abalado"], ["paranoico", "Paranoico"], ["confuso", "Confuso"], ["enfeiticado", "Enfeitiçado"], ["silenciado", "Silenciado"], ["amaldicoado", "Amaldiçoado"], ["marcado", "Marcado"], ["transformado", "Transformado"], ["possuido", "Possuído"], ["refletindo", "Refletindo"], ["enlouquecido", "Enlouquecido"], ["cego", "Cego"], ["surdo", "Surdo"], ["fraquejado", "Fraquejado"], ["exausto", "Exausto"], ["doente", "Doente"], ["ofuscado", "Ofuscado"], ["agigantado", "Agigantado"], ["encolhido", "Encolhido"], ["lento", "Lento"], ["acelerado", "Acelerado"], ["voando", "Voando"], ["escondido", "Escondido"], ["oculto", "Oculto"], ["invisivel", "Invisível"], ["etereo", "Etéreo"], ["escudado", "Escudado"], ["abencoado", "Abençoado"], ["inspirado", "Inspirado"], ["regeneracao", "Regeneração"]];
+  const ZONAS = [["fogo", "Fogo"], ["gelo", "Gelo"], ["raio", "Raio"], ["agua", "Água"], ["vento", "Vento"], ["terra", "Terra"], ["veneno", "Veneno"], ["nevoa", "Névoa"], ["sombra", "Sombra"], ["cura", "Cura"], ["sagrado", "Luz sagrada"], ["arcano", "Magia arcana"], ["antimagia", "Antimagia"], ["lava", "Lava"], ["areia", "Areia movediça"], ["tempestade", "Tempestade de raios"], ["nevasca", "Nevasca"], ["acida", "Chuva ácida"], ["escuridao", "Escuridão mágica"], ["teia", "Teia"], ["barreira", "Barreira de força"], ["circulo", "Círculo arcano"], ["silencio", "Silêncio"], ["toxica", "Nuvem tóxica"], ["espinhos", "Espinhos e raízes"], ["esporos", "Esporos"], ["pantano", "Pântano"], ["aura", "Aura sagrada"], ["consagrado", "Chão consagrado"], ["chamasNegras", "Chamas negras"], ["maldicao", "Maldição"], ["gelado", "Chão congelado"], ["fumaca", "Fumaça"], ["brasas", "Brasas"], ["cristais", "Muralha de cristais de gelo"], ["cinzas", "Cinzas vulcânicas"], ["correnteza", "Correnteza"], ["aguaEletrica", "Água eletrificada"], ["vortice", "Vórtice"], ["gravidade", "Gravidade pesada"], ["tempo", "Distorção do tempo"], ["runas", "Runas-armadilha"], ["selos", "Formação de selos"], ["oleo", "Óleo derramado"], ["lama", "Lama"], ["jardim", "Jardim florescendo"], ["espiritos", "Névoa de espíritos"], ["santuario", "Santuário"], ["luaSangue", "Lua de sangue"], ["chaoRachado", "Chão Rachado"], ["arapuca", "Arapuca"], ["totem", "Totem"]];
+
+  const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const txt = (s, n) => String(s == null ? '' : s).replace(/\s+$/, '').slice(0, n);
+  const int = (v, lo, hi, pad) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : pad; };
+  const de = (lista, v, pad) => (lista.some(x => x[0] === v) ? v : pad);
+  const rnd = () => Math.random().toString(36).slice(2, 10);
+
+  function normMais(x) {
+    const o = {}; if (!ehObj(x)) return o;
+    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }
+    return o;
+  }
+  function normSp(x) {
+    if (!ehObj(x)) return null;
+    const m = de(MIRAS, x.m, 'si'), o = { m };
+    if (m === 'alvo' || m === 'ponto') o.al = int(x.al, 1, LIM.al, 6);
+    const f = de(FORMAS, x.f || '', '');
+    if (m === 'volta') o.r = int(x.r, 1, LIM.r, 1);
+    else if (f) { o.f = f; o.r = int(x.r, 1, LIM.r, 1); }
+    if (m === 'volta' || f) { o.q = de(QUEM, x.q, 'i'); const mx = int(x.mx, 0, 20, 0); if (mx) o.mx = mx; }
+    const d = int(x.d, 0, 5, 0), cu = int(x.cu, 0, 5, 0); if (d) o.d = d; if (cu) o.cu = cu;
+    const c = (Array.isArray(x.c) ? x.c : []).filter(Array.isArray).map(y => [String(y[0] || ''), int(y[1], 0, LIM.t, 1), de(TESTES, y[2] || '', '') || null, y[3] === 's' ? 's' : 'a'])
+      .filter(y => CONDS.some(k => k[0] === y[0])).slice(0, 6);
+    if (c.length) o.c = c;
+    if (ehObj(x.mv) && de(MOVER, x.mv.k, '')) o.mv = { k: x.mv.k, d: int(x.mv.d, 1, LIM.al, 2) };
+    if (ehObj(x.z) && ZONAS.some(k => k[0] === x.z.fx)) o.z = { fx: x.z.fx, t: int(x.z.t, 1, LIM.t, 3) };
+    if (ehObj(x.inv)) {
+      if (x.inv.clone) o.inv = { clone: true, n: int(x.inv.n, 1, LIM.n, 1), t: int(x.inv.t, 1, LIM.t, 3) };
+      else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: int(x.inv.tam, 1, 4, 1),
+        vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
+    }
+    return o;
+  }
+  // → a habilidade arrumada (as escritas à mão de antes, { id, nome, desc, tipo }, passam sem perder nada)
+  function norm(x) {
+    if (!ehObj(x)) return null;
+    const h = { id: txt(x.id, 40) || 'hb_' + rnd(), nome: txt(x.nome, LIM.nome), desc: txt(x.desc, LIM.desc), tipo: TIPOS.includes(x.tipo) ? x.tipo : 'Ativo' };
+    if (x.m) h.m = txt(x.m, 40);
+    h.cat = de(CATS, x.cat, 'especial');
+    if (x.vin) h.vin = txt(x.vin, 60).trim();
+    if (x.autor === 'mestre' || x.autor === 'jogador') h.autor = x.autor;
+    if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) h.custo = { b: txt(x.custo.b, 40).trim(), v: int(x.custo.v, 0, 999, 0) };
+    const sp = normSp(x.sp); if (sp) h.sp = sp;
+    if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
+      let ant = 0;
+      h.graus = [0, 1, 2, 3].map(i => {
+        const g = ehObj(x.graus[i]) ? x.graus[i] : {};
+        const pts = Math.max(ant + 1, int(g.pts, 1, LIM.pts, Math.max(ant + 1, [10, 25, 50, 100][i]))); ant = pts;
+        const o = { pts, txt: txt(g.txt, LIM.txt) }, mais = normMais(g.mais); if (Object.keys(mais).length) o.mais = mais;
+        return o;
+      });
+    }
+    if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length)) {
+      h.od = { txt: txt(x.od.txt, LIM.txt), max: int(x.od.max, 1, LIM.od, 10), uso: int(x.od.uso, 0, LIM.od, 1), curto: int(x.od.curto, 0, LIM.od, 0), longo: int(x.od.longo, 0, LIM.od, 0) };
+      const mais = normMais(x.od.mais); if (Object.keys(mais).length) h.od.mais = mais;
+    }
+    return h;
+  }
+  const lista = l => (Array.isArray(l) ? l.map(norm).filter(Boolean).slice(0, LIM.lista) : []);
+  // o molde (para a biblioteca): a habilidade sem o que é de cada personagem
+  const molde = h => { const x = norm(h); if (!x) return null; x.id = x.m || x.id; delete x.m; return x; };
+  const normBib = l => (Array.isArray(l) ? l.map(molde).filter(Boolean).slice(0, LIM.bib) : []);
+  // a cópia de um molde para uma ficha (ligada pelo m); id: o da cópia que já existia
+  const copia = (mo, id) => { const x = norm(mo); if (!x) return null; x.m = mo.id; x.id = id || 'hb_' + rnd(); return x; };
+
+  /* ---------- o progresso ---------- */
+  const prog = (estado, id) => { const p = estado && ehObj(estado.hab) && ehObj(estado.hab[id]) ? estado.hab[id] : {}; return { u: int(p.u, 0, LIM.pts, 0), o: int(p.o, 0, LIM.od, 0) }; };
+  // o grau (0 = Básico … 4 = Supremo) com u pontos de uso
+  const grauDe = (h, u) => (h && h.graus ? h.graus.filter(g => u >= g.pts).length : 0);
+  // quanto falta para o próximo grau: { de, ate, prox (o nome) } | null (no Supremo ou sem graus)
+  function proximo(h, u) {
+    const g = grauDe(h, u); if (!h || !h.graus || g >= 4) return null;
+    return { de: g ? h.graus[g - 1].pts : 0, ate: h.graus[g].pts, prox: GRAUS[g + 1] };
+  }
+  const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= 4);
+  // a soma do que melhora até o grau g (e no Overdrive)
+  function somaMais(h, g, od) {
+    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0 };
+    const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
+    if (h && h.graus) for (let i = 0; i < Math.min(4, g); i++) pega(h.graus[i].mais);
+    if (od && h && h.od) pega(h.od.mais);
+    return s;
+  }
+  /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */
+  function efetiva(h, g, od) {
+    const s = somaMais(h, g, od), custo = h.custo ? { b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) } : null;
+    if (!h.sp) return { custo, sp: null };
+    const sp = JSON.parse(JSON.stringify(h.sp));
+    if (sp.d) sp.d = Math.min(5, sp.d + s.d); else if (s.d && (sp.m === 'alvo' || sp.r)) sp.d = Math.min(5, s.d);
+    if (sp.cu) sp.cu = Math.min(5, sp.cu + s.cu); else if (s.cu) sp.cu = Math.min(5, s.cu);
+    if (sp.al) sp.al = Math.min(LIM.al, sp.al + s.al);
+    if (sp.r) sp.r = Math.min(LIM.r, sp.r + s.r);
+    if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
+    return { custo, sp };
+  }
+  // um uso: +1 ponto de uso; no Supremo, o Overdrive enche. odUsado: foi o uso do Overdrive (zera a barra)
+  function usar(h, p, odUsado) {
+    const u = Math.min(LIM.pts, p.u + 1), g0 = grauDe(h, p.u), g1 = grauDe(h, u);
+    let o = p.o;
+    if (odUsado) o = 0;
+    else if (temOd(h, u)) o = Math.min(h.od.max, o + (h.od.uso || 0));
+    return { u, o, subiu: g1 > g0 ? GRAUS[g1] : null };
+  }
+  // o bônus à mão (treino): +5, −2 nos pontos de uso
+  const bonus = (h, p, n) => { const u = Math.max(0, Math.min(LIM.pts, p.u + Math.round(Number(n) || 0))); return { u, o: temOd(h, u) ? Math.min(h.od.max, p.o) : 0 }; };
+  // o descanso enche o Overdrive ('curto' | 'longo')
+  const descanso = (h, p, tipo) => (temOd(h, p.u) ? { u: p.u, o: Math.min(h.od.max, p.o + (h.od[tipo] || 0)) } : p);
+  const odCheio = (h, p) => temOd(h, p.u) && p.o >= h.od.max;
+
+  /* ---------- os filtros da biblioteca ---------- */
+  function efeitos(h) {
+    const sp = h && h.sp, out = [];
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
+    return out.length ? out : ['nenhum'];
+  }
+  // um resumo curto do que ela faz (para a lista e a prévia)
+  function resumo(h, g, od) {
+    const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
+    if (e.custo) p.push((e.custo.v ? e.custo.v + ' de ' : '') + e.custo.b);
+    if (sp) {
+      const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
+      p.push(mira + (sp.al ? ' (até ' + sp.al + ')' : ''));
+      if (sp.f || sp.m === 'volta') p.push(((FORMAS.find(x => x[0] === sp.f) || [])[1] || 'Círculo') + ' de ' + sp.r + ' · ' + ((QUEM.find(x => x[0] === sp.q) || [])[1] || '').toLowerCase() + (sp.mx ? ' (até ' + sp.mx + ')' : ''));
+      if (sp.d) p.push('Dano tier ' + ROM[sp.d]);
+      if (sp.cu) p.push('Cura tier ' + ROM[sp.cu]);
+      for (const c of sp.c || []) p.push(((CONDS.find(k => k[0] === c[0]) || [])[1] || c[0]) + (c[1] ? ' ' + c[1] + 't' : '') + (c[2] ? ' (teste ' + ((TESTES.find(k => k[0] === c[2]) || [])[1] || c[2]) + ')' : '') + (c[3] === 's' ? ' em você' : ''));
+      if (sp.mv) p.push(((MOVER.find(k => k[0] === sp.mv.k) || [])[1] || '') + ' ' + sp.mv.d);
+      if (sp.z) p.push('Zona: ' + ((ZONAS.find(k => k[0] === sp.z.fx) || [])[1] || sp.z.fx) + ' ' + sp.z.t + 't');
+      if (sp.inv) p.push(sp.inv.clone ? sp.inv.n + ' cópia(s) ' + sp.inv.t + 't' : sp.inv.n + '× ' + sp.inv.nome + ' ' + sp.inv.t + 't');
+    }
+    return p.filter(Boolean).join(' · ');
+  }
+
+  const API = { GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+    norm, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
+  (root.TC || (root.TC = {})).habilidades = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
