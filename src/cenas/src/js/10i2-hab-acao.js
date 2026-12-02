@@ -184,15 +184,21 @@ const HabAcao = (() => {
     if (typeof c.txt === 'string' && c.txt.trim()) o.txt = c.txt.trim().slice(0, 160);
     return o.c || o.el ? o : null;
   }
-  const extrasHab = h => { const o = { cor: corDaHab(h) }, cb = normCombo(h.combo); if (cb) o.combo = cb; return o; };
-  function efeito(de, pl, sc) {
+  const ANIM_OK = /^[a-z]{3,10}$/;
+  const extrasHab = h => { const o = { cor: corDaHab(h) }, cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  function efeito(de, pl, sc, quem) {
     try {
       if (!sc || !de || !App.habFx) return;
       const [x0, y0] = centro(de, sc), cor = HEX.test(pl.hab.cor || '') ? pl.hab.cor : '#ffd27a';
       const alvo = pl.alvos.length === 1 && !pl.area ? sc.tokens.find(t => t.id === pl.alvos[0]) : null;
       const [x1, y1] = alvo ? centro(alvo, sc) : [pl.x, pl.y];
       const longe = Math.hypot(x1 - x0, y1 - y0) > sc.cell * 0.6;
-      App.habFx.push({ x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, t0: performance.now(), seed: Math.random() * 6 });
+      const Hb = window.TC && window.TC.habilidades;
+      const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
+      const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
+      App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
+      // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
+      if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
       if (App.habFx.length > 6) App.habFx.shift();
       Render.request();
     } catch (e) { /* sem o efeito: segue */ }
@@ -541,9 +547,9 @@ const HabAcao = (() => {
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
-    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
-    efeito(de, pl, sc);
+    efeito(de, pl, sc, quem);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
   }

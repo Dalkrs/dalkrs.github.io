@@ -21,7 +21,12 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
     await P.locator('[data-wzauto]').click(); await w(150);
     ok(/Dano de fogo tier II/.test(await P.inputValue('.wz-desc')), '"Escrever sozinho" monta a frase: ' + (await P.inputValue('.wz-desc')).slice(0, 80));
     if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l243-nome.png' });
-    for (let i = 0; i < 4; i++) { await P.locator('[data-wzvai]').click(); await w(200); }
+    for (let i = 0; i < 3; i++) { await P.locator('[data-wzvai]').click(); await w(200); }
+    // (lote 246) a animação no mapa, no passo Onde pega
+    await P.locator('summary', { hasText: 'Animação no mapa' }).click(); await w(100);
+    await P.locator('[data-wz="an"][data-v="bola"]').click(); await w(150);
+    ok(/Bola de energia/.test(await P.locator('summary', { hasText: 'Animação no mapa' }).innerText()), '(lote 246) escolher a animação: Bola de energia');
+    await P.locator('[data-wzvai]').click(); await w(200);
     const bal = await P.locator('.wz-bal').innerText();
     ok(/tier II/.test(bal) && /Custo certo/.test(bal), 'no Custo: a prévia do dano e o semáforo (verde): ' + bal.replace(/\n/g, ' | '));
     await P.locator('[data-wz="rec"][data-v="combate"]').click(); await w(150);
@@ -31,7 +36,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
     for (let i = 0; i < 2; i++) { await P.locator('[data-wzvai]').click(); await w(200); }
     await P.locator('[data-wzvai]').click(); await w(400);
     const x = (await bibL()).find(h => h.nome === 'Bola de Fogo');
-    ok(x && x.ic === 'chama' && x.rec && x.rec.k === 'combate' && x.req === 'Faísca' && x.combo && x.combo.c === 'oleo' && !x.rasc, 'salva com ícone, recarga, pré-requisito e combo: ' + j(x && { ic: x.ic, rec: x.rec, req: x.req, combo: x.combo }));
+    ok(x && x.ic === 'chama' && x.rec && x.rec.k === 'combate' && x.req === 'Faísca' && x.combo && x.combo.c === 'oleo' && !x.rasc && x.an === 'bola', 'salva com ícone, recarga, pré-requisito e combo: ' + j(x && { ic: x.ic, rec: x.rec, req: x.req, combo: x.combo }));
   });
   await passo('a reação', async () => {
     await P.locator('button', { hasText: /Nova habilidade/ }).first().click(); await w(400);

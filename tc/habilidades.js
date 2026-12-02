@@ -224,6 +224,7 @@
       if (c.c || c.el) h.combo = c;
     }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
+    if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
@@ -389,7 +390,22 @@
     return 'Combo (' + [c, el].filter(Boolean).join(' ou ') + '): +' + (h.combo.t || 1) + ' tier' + (h.combo.txt ? ' — ' + h.combo.txt : '');
   };
 
-  const API = { RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  /* (lote 246) As animações no mapa, para o mestre escolher em cada habilidade: [chave, nome, grupo]. Sem escolha, a
+     automática (animAuto): cura → brilho; área → explosão; só em si → aura; o resto → o tiro de pixel. */
+  const ANIMS = Object.freeze([
+    ['tiro', 'Tiro de pixel', 'Projéteis'], ['flecha', 'Flecha', 'Projéteis'], ['faca', 'Faca girando', 'Projéteis'], ['bola', 'Bola de energia', 'Projéteis'], ['pedra', 'Pedra em arco', 'Projéteis'], ['raio', 'Raio', 'Projéteis'],
+    ['corte', 'Corte', 'Corpo a corpo'], ['estocada', 'Estocada', 'Corpo a corpo'], ['impacto', 'Impacto (treme)', 'Corpo a corpo'], ['garra', 'Garras', 'Corpo a corpo'],
+    ['explosao', 'Explosão', 'Área'], ['onda', 'Onda de choque', 'Área'], ['chuva', 'Chuva de meteoros', 'Área'], ['nevoa', 'Névoa', 'Área'], ['raioceu', 'Raio do céu', 'Área'],
+    ['cura', 'Brilho de cura', 'Cura e buffs'], ['escudo', 'Escudo', 'Cura e buffs'], ['aura', 'Aura', 'Cura e buffs'],
+  ]);
+  function animAuto(h) {
+    const sp = h && h.sp; if (!sp) return 'aura';
+    if (sp.cu && !sp.d) return 'cura';
+    if (sp.m === 'volta' || sp.f) return 'explosao';
+    if (sp.m === 'si') return 'aura';
+    return 'tiro';
+  }
+  const API = { RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

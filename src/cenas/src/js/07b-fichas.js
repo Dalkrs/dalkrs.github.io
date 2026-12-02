@@ -1149,7 +1149,7 @@ const Fichas = (() => {
           if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
           // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
-          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.combo) o.combo = x.combo;
+          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }

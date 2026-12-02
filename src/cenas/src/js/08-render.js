@@ -974,34 +974,122 @@ const Render = (() => {
     ctx.restore();
   }
 
-  /* (lote 243) O efeito de usar uma habilidade: um tiro de quadradinhos (pixel) na cor do elemento, de quem usou até o
-     alvo (ou o centro da área), e um estouro lá — ou só o estouro em volta de quem usou. Some em ~1 s. */
+  /* (lote 243 / 246) O efeito de usar uma habilidade, em pixel, na cor do elemento. f.an escolhe a animação:
+     projéteis (tiro, flecha, faca, bola, pedra, raio) voam de quem usou até o alvo e estouram; corpo a corpo (corte,
+     estocada, impacto, garra) acontecem no alvo; área (explosao, onda, chuva, nevoa, raioceu) no centro da área; cura e
+     buffs (cura, escudo, aura) em quem recebe. Cada uma dura ~1,1 s (a chuva, 1,5 s). */
+  const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300 };
+  const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1 };
   function drawHabFx(sc, px, now) {
     if (!App.habFx || !App.habFx.length) return;
-    App.habFx = App.habFx.filter(f => now - f.t0 < 1100);
-    const still = reduce.matches, q = Math.max(3, sc.cell * 0.12);
+    App.habFx = App.habFx.filter(f => now - f.t0 < (FX_DUR[f.an] || 1100));
+    const still = reduce.matches, q = Math.max(3, sc.cell * 0.12), C = sc.cell;
+    const sq = (x, y, s, cor, al) => { ctx.globalAlpha = al == null ? 1 : Math.max(0, al); ctx.fillStyle = cor; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s)); };
+    const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
     ctx.save();
     for (const f of App.habFx) {
-      const age = (now - f.t0) / 1100, voo = f.x1 != null ? 0.42 : 0, cor = f.c || '#ffd27a';
-      if (voo && age < voo && !still) {
-        const k = age / voo, x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-        for (let i = 0; i < 5; i++) {
-          const kk = Math.max(0, k - i * 0.05), xx = f.x0 + (f.x1 - f.x0) * kk, yy = f.y0 + (f.y1 - f.y0) * kk;
-          ctx.globalAlpha = 1 - i * 0.18; ctx.fillStyle = i ? cor : '#ffffff';
-          ctx.fillRect(Math.round(xx - q / 2), Math.round(yy - q / 2), q, q);
+      const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
+      const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : 0.42) : 0;
+      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9);
+      // ---- o voo ----
+      if (voa && age < voo && !still) {
+        const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);
+        const at = kk => [f.x0 + (tx - f.x0) * kk, f.y0 + (ty - f.y0) * kk - (an === 'pedra' ? Math.sin(kk * Math.PI) * C * 1.6 : 0)];
+        const [x, y] = at(k);
+        if (an === 'raio') { for (let j = 0; j < 2; j++) zig(f.x0, f.y0, tx, ty, 9, C * 0.35, j ? '#ffffff' : cor, (j ? 1.5 : 4) * px, f.seed + j + Math.floor(now / 60)); ctx.globalAlpha = 1; continue; }
+        if (an === 'flecha') {
+          ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+          ctx.fillStyle = '#d9c7a0'; ctx.fillRect(-C * 0.5, -q * 0.25, C * 0.5, q * 0.5);
+          ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(q * 1.4, 0); ctx.lineTo(0, -q * 0.8); ctx.lineTo(0, q * 0.8); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.fillRect(-C * 0.5, -q * 0.7, q, q * 0.45); ctx.fillRect(-C * 0.5, q * 0.25, q, q * 0.45);
+          ctx.restore(); continue;
         }
-        ctx.globalAlpha = 1; ctx.fillStyle = cor; ctx.fillRect(Math.round(x - q), Math.round(y - q), q * 2, q * 2);
+        if (an === 'faca') { ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(k * 18); ctx.fillStyle = '#e8eef5'; ctx.fillRect(-q * 1.6, -q * 0.3, q * 3.2, q * 0.6); ctx.fillStyle = cor; ctx.fillRect(-q * 1.6, -q * 0.3, q, q * 0.6); ctx.restore(); continue; }
+        if (an === 'bola') {
+          for (let i = 6; i >= 0; i--) { const [xx, yy] = at(Math.max(0, k - i * 0.035)); sq(xx, yy, q * (2.6 - i * 0.3), i ? cor : '#ffffff', 1 - i * 0.13); }
+          ctx.globalAlpha = 0.35; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, q * 3, 0, TAU); ctx.fill(); continue;
+        }
+        if (an === 'pedra') { for (let i = 4; i > 0; i--) { const [xx, yy] = at(Math.max(0, k - i * 0.04)); sq(xx, yy, q * 0.7, '#a08a70', 0.6 - i * 0.12); } sq(x, y, q * 2.2, cor); sq(x - q * 0.4, y - q * 0.4, q * 0.8, '#ffffff', 0.6); continue; }
+        for (let i = 0; i < 5; i++) { const [xx, yy] = at(Math.max(0, k - i * 0.05)); sq(xx, yy, q, i ? cor : '#ffffff', 1 - i * 0.18); }
+        sq(x, y, q * 2, cor); continue;
+      }
+      const b = still ? 0.5 : voo ? Math.min(1, (age - voo) / (1 - voo)) : age;   // 0 → 1 depois do voo
+      const fade = Math.max(0, 1 - b);
+      // ---- corpo a corpo ----
+      if (an === 'corte') {
+        const ang = Math.atan2(ty - f.y0, tx - f.x0) || 0, sw = Math.min(1, b * 2.2), Rr = C * 0.75;
+        ctx.globalAlpha = fade; ctx.lineCap = 'round';
+        for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(tx, ty, Rr - j * q * 0.6, ang - 1.2, ang - 1.2 + 2.4 * sw); ctx.strokeStyle = j === 1 ? '#ffffff' : cor; ctx.lineWidth = (j === 1 ? 2 : 4) * px; ctx.stroke(); }
+        ctx.lineCap = 'butt'; continue;
+      }
+      if (an === 'estocada') {
+        const ang = Math.atan2(ty - f.y0, tx - f.x0) || 0, L = C * 1.1 * Math.min(1, b * 3);
+        ctx.globalAlpha = fade; ctx.save(); ctx.translate(tx - Math.cos(ang) * C * 0.6, ty - Math.sin(ang) * C * 0.6); ctx.rotate(ang);
+        ctx.fillStyle = cor; ctx.fillRect(0, -q * 0.5, L, q); ctx.fillStyle = '#fff'; ctx.fillRect(L - q, -q * 0.9, q * 1.4, q * 1.8); ctx.restore();
+        for (let i = 0; i < 6; i++) { const a2 = (i / 6) * TAU + f.seed; sq(tx + Math.cos(a2) * C * 0.5 * b, ty + Math.sin(a2) * C * 0.5 * b, q * 0.7, cor, fade); }
         continue;
       }
-      const b = still ? 0.5 : Math.min(1, (age - voo) / (1 - voo)), cx = f.x1 != null ? f.x1 : f.x0, cy = f.y1 != null ? f.y1 : f.y0;
-      const R = sc.cell * (f.r ? Math.max(0.8, f.r) : 0.9) * (0.3 + b * 0.9);
-      ctx.globalAlpha = Math.max(0, 1 - b);
-      for (let i = 0; i < 12; i++) {
-        const a = i / 12 * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2);
-        ctx.fillStyle = i % 2 ? cor : '#ffffff';
-        ctx.fillRect(Math.round(cx + Math.cos(a) * d - q / 2), Math.round(cy + Math.sin(a) * d - q / 2), q, q);
+      if (an === 'garra') {
+        ctx.lineCap = 'round';
+        for (let j = 0; j < 3; j++) { const kk = Math.min(1, Math.max(0, (b - j * 0.12) * 3)); if (!kk) continue; const ox = (j - 1) * q * 1.6; ctx.globalAlpha = fade; ctx.beginPath(); ctx.moveTo(tx - C * 0.45 + ox, ty - C * 0.45); ctx.lineTo(tx - C * 0.45 + ox + C * 0.9 * kk, ty - C * 0.45 + C * 0.9 * kk); ctx.strokeStyle = j === 1 ? '#fff' : cor; ctx.lineWidth = 4 * px; ctx.stroke(); }
+        ctx.lineCap = 'butt'; continue;
       }
-      ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, TAU); ctx.stroke();
+      if (an === 'impacto') {
+        const jx = still ? 0 : Math.sin(now / 18) * q * 0.6 * fade, R = C * (0.4 + b * 1.1);
+        ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 5 * px * fade + 1; ctx.beginPath(); ctx.arc(tx + jx, ty, R, 0, TAU); ctx.stroke();
+        for (let i = 0; i < 7; i++) { const a2 = (i / 7) * TAU + f.seed; zig(tx, ty, tx + Math.cos(a2) * R, ty + Math.sin(a2) * R, 3, q * 0.6, '#ffffff', 1.5 * px, f.seed + i); }
+        sq(tx, ty, q * 3 * fade, '#ffffff', fade); continue;
+      }
+      // ---- área ----
+      if (an === 'onda') {
+        const R = Math.max(R0 * 1.3, C) * b, cx = f.x1 != null && f.r ? tx : f.x0, cy = f.x1 != null && f.r ? ty : f.y0;
+        for (let j = 0; j < 3; j++) { const rr = R - j * q * 1.5; if (rr <= 0) continue; ctx.globalAlpha = fade * (1 - j * 0.3); ctx.strokeStyle = j ? cor : '#ffffff'; ctx.lineWidth = (4 - j) * px; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); }
+        continue;
+      }
+      if (an === 'chuva') {
+        const n = 7, R = Math.max(R0, C);
+        for (let i = 0; i < n; i++) {
+          const st = i / n * 0.55, kk = (age - st) / 0.3; if (kk < 0) continue;
+          const a2 = f.seed * 3 + i * 2.4, d = R * ((i * 37 % 10) / 10) * 0.9, gx = tx + Math.cos(a2) * d, gy = ty + Math.sin(a2) * d;
+          if (kk < 1 && !still) { const y = gy - C * 4 * (1 - kk), x = gx - C * 1.5 * (1 - kk); for (let t2 = 0; t2 < 4; t2++) sq(x - t2 * q * 0.6, y - t2 * q * 1.4, q * (1.8 - t2 * 0.35), t2 ? cor : '#fff', 1 - t2 * 0.2); }
+          else { const e2 = Math.min(1, (kk - 1) / 1.2); for (let j = 0; j < 6; j++) { const a3 = j / 6 * TAU; sq(gx + Math.cos(a3) * C * 0.45 * e2, gy + Math.sin(a3) * C * 0.45 * e2, q * 0.8, j % 2 ? cor : '#fff', 1 - e2); } }
+        }
+        continue;
+      }
+      if (an === 'nevoa') {
+        const R = Math.max(R0, C);
+        for (let i = 0; i < 9; i++) { const a2 = i / 9 * TAU + f.seed + age * 0.8, d = R * (0.3 + (i % 3) * 0.25); ctx.globalAlpha = 0.28 * Math.sin(Math.min(1, age) * Math.PI); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, C * (0.55 + (i % 2) * 0.2), 0, TAU); ctx.fill(); }
+        continue;
+      }
+      if (an === 'raioceu') {
+        if (age < 0.45 || still) { const top = ty - C * 7; for (let j = 0; j < 2; j++) zig(tx + (j ? 2 : 0), top, tx, ty, 10, C * 0.5, j ? '#ffffff' : cor, (j ? 2 : 5) * px, f.seed + j + Math.floor(now / 70)); }
+        ctx.globalAlpha = Math.max(0, 0.5 - age); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(tx, ty, Math.max(R0, C) * 1.2, 0, TAU); ctx.fill();
+        for (let i = 0; i < 10; i++) { const a2 = i / 10 * TAU + f.seed; sq(tx + Math.cos(a2) * C * b * 1.2, ty + Math.sin(a2) * C * b * 1.2, q, i % 2 ? cor : '#fff', fade); }
+        continue;
+      }
+      // ---- cura e buffs ----
+      if (an === 'cura') {
+        for (let i = 0; i < 12; i++) {
+          const ph = ((i * 0.13 + age) % 1), xx = tx + Math.sin(i * 2.1 + f.seed) * C * 0.45, yy = ty + C * 0.4 - ph * C * 1.4, al = Math.sin(ph * Math.PI) * (1 - age * 0.6);
+          const s2 = q * 0.55; sq(xx, yy, s2, i % 3 ? cor : '#ffffff', al); sq(xx - s2, yy, s2, cor, al * 0.8); sq(xx + s2, yy, s2, cor, al * 0.8); sq(xx, yy - s2, s2, cor, al * 0.8); sq(xx, yy + s2, s2, cor, al * 0.8);
+        }
+        continue;
+      }
+      if (an === 'escudo') {
+        const R = C * 0.75 * (0.85 + 0.15 * Math.sin(age * 12)); ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 4 * px;
+        ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a2 = i / 6 * TAU + Math.PI / 6; const xx = tx + Math.cos(a2) * R, yy = ty + Math.sin(a2) * R; if (i) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke();
+        ctx.globalAlpha = fade * 0.25; ctx.fillStyle = cor; ctx.fill(); continue;
+      }
+      if (an === 'aura') {
+        for (let j = 0; j < 3; j++) { const ph = (age * 2 + j / 3) % 1; ctx.globalAlpha = (1 - ph) * (1 - age * 0.5); ctx.strokeStyle = j % 2 ? '#ffffff' : cor; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.arc(tx, ty, C * (0.45 + ph * 0.6), 0, TAU); ctx.stroke(); }
+        continue;
+      }
+      // ---- o estouro (tiro, os outros projéteis e a explosão) ----
+      const big = an === 'explosao' || an === 'bola', R = R0 * (big ? 1.25 : 1) * (0.3 + b * 0.9);
+      if (big) { ctx.globalAlpha = fade * 0.35; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx, ty, R, 0, TAU); ctx.fill(); }
+      const npart = big ? 18 : 12;
+      for (let i = 0; i < npart; i++) { const a2 = i / npart * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2); sq(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, q * (an === 'pedra' ? 0.8 : 1), an === 'pedra' ? (i % 2 ? '#a08a70' : cor) : (i % 2 ? cor : '#ffffff'), fade); }
+      ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(tx, ty, R * 0.7, 0, TAU); ctx.stroke();
     }
     ctx.restore();
   }

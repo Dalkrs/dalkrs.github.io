@@ -263,7 +263,7 @@ const Nuvem = (() => {
     if (cv && ehObj(cv.ack)) definirAcks(contasDe(cv));
     else if (daProj) definirAcks(contasDe(pv));            // (cena guardada antes de a conta ir junto com ela: vale a da projeção)
     else darPorVistos();
-    if (daProj && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-6);
+    if (daProj && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
     /* Quem abre a mesa passa a transmitir (é onde o mestre está agora) e confere a projeção. */
     const abrirTransmitindo = () => {
       if (!idx.noAr) return;
@@ -323,7 +323,7 @@ const Nuvem = (() => {
     if (modo !== 'mestre' || !idx.noAr || idx.tx === meu) return false;
     idx.tx = meu;
     const pv = dadosMestre(PUB_V);
-    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-6);
+    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
     esquecer(PUB_M); esquecer(PUB_V);                      // o que está lá foi escrito por outro aparelho: a projeção daqui vai inteira
     pararVigias();
     metaSuja = true; arSujo = true; pubSuja = true; agendar();
@@ -803,10 +803,24 @@ const Nuvem = (() => {
     porPing({ id: uid('pg'), x: op.x, y: op.y, c: p ? p.color : '#4fb8e0', n: p ? p.name : 'Jogador', by: quem, cena: sc.id }, sc.id === S.current);
   }
   function porPing(p, mostrarAqui) {
-    pings.push(p); if (pings.length > 6) pings.shift();
+    pings.push(p); if (pings.length > 16) pings.shift();   // (lote 246: 16, com os efeitos e os números)
     pingsVistos.add(p.id);
     if (mostrarAqui) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c, n: p.n }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     pubSuja = true; agendar();
+  }
+
+  /* (lote 246) O efeito de uma habilidade, para os jogadores verem: vai junto com os sinais (pings) que o mestre publica.
+     by = quem pediu (o aparelho dele já mostrou e não repete). */
+  function fxHab(f, by) {
+    if (modo !== 'mestre') return;
+    const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', by: by || 'mestre', cena: S.current }, false);
+  }
+
+  // (lote 246) o número do golpe ou da cura num token cuja Vida os jogadores não veem em números
+  function numFx(tokId, n, nome) {
+    if (modo !== 'mestre' || !isFinite(n) || !n) return;
+    porPing({ id: uid('nm'), k: 'num', tok: String(tokId).slice(0, 40), n: Math.max(-9999, Math.min(9999, n)), l: String(nome || 'Vida').slice(0, 20), by: 'mestre', cena: S.current }, false);
   }
 
   /* ---------------- jogador ---------------- */
@@ -989,6 +1003,8 @@ const Nuvem = (() => {
       if (!ehObj(p) || pingsVistos.has(p.id)) continue;
       pingsVistos.add(p.id);
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
+      if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); Render.request(); } continue; }   // (lote 246)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -1192,7 +1208,7 @@ const Nuvem = (() => {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
-        cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
+        cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }
@@ -1341,7 +1357,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),

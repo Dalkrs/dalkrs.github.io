@@ -1611,7 +1611,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=28"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=11"></script>
+<script src="../tc/habilidades.js?v=12"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14682,7 +14682,7 @@ const Fichas = (() => {
           if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
           // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
-          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.combo) o.combo = x.combo;
+          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
@@ -15740,7 +15740,7 @@ const Nuvem = (() => {
     if (cv && ehObj(cv.ack)) definirAcks(contasDe(cv));
     else if (daProj) definirAcks(contasDe(pv));            // (cena guardada antes de a conta ir junto com ela: vale a da projeção)
     else darPorVistos();
-    if (daProj && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-6);
+    if (daProj && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
     /* Quem abre a mesa passa a transmitir (é onde o mestre está agora) e confere a projeção. */
     const abrirTransmitindo = () => {
       if (!idx.noAr) return;
@@ -15800,7 +15800,7 @@ const Nuvem = (() => {
     if (modo !== 'mestre' || !idx.noAr || idx.tx === meu) return false;
     idx.tx = meu;
     const pv = dadosMestre(PUB_V);
-    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-6);
+    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
     esquecer(PUB_M); esquecer(PUB_V);                      // o que está lá foi escrito por outro aparelho: a projeção daqui vai inteira
     pararVigias();
     metaSuja = true; arSujo = true; pubSuja = true; agendar();
@@ -16280,10 +16280,24 @@ const Nuvem = (() => {
     porPing({ id: uid('pg'), x: op.x, y: op.y, c: p ? p.color : '#4fb8e0', n: p ? p.name : 'Jogador', by: quem, cena: sc.id }, sc.id === S.current);
   }
   function porPing(p, mostrarAqui) {
-    pings.push(p); if (pings.length > 6) pings.shift();
+    pings.push(p); if (pings.length > 16) pings.shift();   // (lote 246: 16, com os efeitos e os números)
     pingsVistos.add(p.id);
     if (mostrarAqui) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c, n: p.n }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     pubSuja = true; agendar();
+  }
+
+  /* (lote 246) O efeito de uma habilidade, para os jogadores verem: vai junto com os sinais (pings) que o mestre publica.
+     by = quem pediu (o aparelho dele já mostrou e não repete). */
+  function fxHab(f, by) {
+    if (modo !== 'mestre') return;
+    const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', by: by || 'mestre', cena: S.current }, false);
+  }
+
+  // (lote 246) o número do golpe ou da cura num token cuja Vida os jogadores não veem em números
+  function numFx(tokId, n, nome) {
+    if (modo !== 'mestre' || !isFinite(n) || !n) return;
+    porPing({ id: uid('nm'), k: 'num', tok: String(tokId).slice(0, 40), n: Math.max(-9999, Math.min(9999, n)), l: String(nome || 'Vida').slice(0, 20), by: 'mestre', cena: S.current }, false);
   }
 
   /* ---------------- jogador ---------------- */
@@ -16466,6 +16480,8 @@ const Nuvem = (() => {
       if (!ehObj(p) || pingsVistos.has(p.id)) continue;
       pingsVistos.add(p.id);
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
+      if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); Render.request(); } continue; }   // (lote 246)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -16669,7 +16685,7 @@ const Nuvem = (() => {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
-        cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
+        cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }
@@ -16818,7 +16834,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
@@ -19634,34 +19650,122 @@ const Render = (() => {
     ctx.restore();
   }
 
-  /* (lote 243) O efeito de usar uma habilidade: um tiro de quadradinhos (pixel) na cor do elemento, de quem usou até o
-     alvo (ou o centro da área), e um estouro lá — ou só o estouro em volta de quem usou. Some em ~1 s. */
+  /* (lote 243 / 246) O efeito de usar uma habilidade, em pixel, na cor do elemento. f.an escolhe a animação:
+     projéteis (tiro, flecha, faca, bola, pedra, raio) voam de quem usou até o alvo e estouram; corpo a corpo (corte,
+     estocada, impacto, garra) acontecem no alvo; área (explosao, onda, chuva, nevoa, raioceu) no centro da área; cura e
+     buffs (cura, escudo, aura) em quem recebe. Cada uma dura ~1,1 s (a chuva, 1,5 s). */
+  const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300 };
+  const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1 };
   function drawHabFx(sc, px, now) {
     if (!App.habFx || !App.habFx.length) return;
-    App.habFx = App.habFx.filter(f => now - f.t0 < 1100);
-    const still = reduce.matches, q = Math.max(3, sc.cell * 0.12);
+    App.habFx = App.habFx.filter(f => now - f.t0 < (FX_DUR[f.an] || 1100));
+    const still = reduce.matches, q = Math.max(3, sc.cell * 0.12), C = sc.cell;
+    const sq = (x, y, s, cor, al) => { ctx.globalAlpha = al == null ? 1 : Math.max(0, al); ctx.fillStyle = cor; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s)); };
+    const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
     ctx.save();
     for (const f of App.habFx) {
-      const age = (now - f.t0) / 1100, voo = f.x1 != null ? 0.42 : 0, cor = f.c || '#ffd27a';
-      if (voo && age < voo && !still) {
-        const k = age / voo, x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-        for (let i = 0; i < 5; i++) {
-          const kk = Math.max(0, k - i * 0.05), xx = f.x0 + (f.x1 - f.x0) * kk, yy = f.y0 + (f.y1 - f.y0) * kk;
-          ctx.globalAlpha = 1 - i * 0.18; ctx.fillStyle = i ? cor : '#ffffff';
-          ctx.fillRect(Math.round(xx - q / 2), Math.round(yy - q / 2), q, q);
+      const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
+      const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : 0.42) : 0;
+      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9);
+      // ---- o voo ----
+      if (voa && age < voo && !still) {
+        const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);
+        const at = kk => [f.x0 + (tx - f.x0) * kk, f.y0 + (ty - f.y0) * kk - (an === 'pedra' ? Math.sin(kk * Math.PI) * C * 1.6 : 0)];
+        const [x, y] = at(k);
+        if (an === 'raio') { for (let j = 0; j < 2; j++) zig(f.x0, f.y0, tx, ty, 9, C * 0.35, j ? '#ffffff' : cor, (j ? 1.5 : 4) * px, f.seed + j + Math.floor(now / 60)); ctx.globalAlpha = 1; continue; }
+        if (an === 'flecha') {
+          ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+          ctx.fillStyle = '#d9c7a0'; ctx.fillRect(-C * 0.5, -q * 0.25, C * 0.5, q * 0.5);
+          ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(q * 1.4, 0); ctx.lineTo(0, -q * 0.8); ctx.lineTo(0, q * 0.8); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.fillRect(-C * 0.5, -q * 0.7, q, q * 0.45); ctx.fillRect(-C * 0.5, q * 0.25, q, q * 0.45);
+          ctx.restore(); continue;
         }
-        ctx.globalAlpha = 1; ctx.fillStyle = cor; ctx.fillRect(Math.round(x - q), Math.round(y - q), q * 2, q * 2);
+        if (an === 'faca') { ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(k * 18); ctx.fillStyle = '#e8eef5'; ctx.fillRect(-q * 1.6, -q * 0.3, q * 3.2, q * 0.6); ctx.fillStyle = cor; ctx.fillRect(-q * 1.6, -q * 0.3, q, q * 0.6); ctx.restore(); continue; }
+        if (an === 'bola') {
+          for (let i = 6; i >= 0; i--) { const [xx, yy] = at(Math.max(0, k - i * 0.035)); sq(xx, yy, q * (2.6 - i * 0.3), i ? cor : '#ffffff', 1 - i * 0.13); }
+          ctx.globalAlpha = 0.35; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, q * 3, 0, TAU); ctx.fill(); continue;
+        }
+        if (an === 'pedra') { for (let i = 4; i > 0; i--) { const [xx, yy] = at(Math.max(0, k - i * 0.04)); sq(xx, yy, q * 0.7, '#a08a70', 0.6 - i * 0.12); } sq(x, y, q * 2.2, cor); sq(x - q * 0.4, y - q * 0.4, q * 0.8, '#ffffff', 0.6); continue; }
+        for (let i = 0; i < 5; i++) { const [xx, yy] = at(Math.max(0, k - i * 0.05)); sq(xx, yy, q, i ? cor : '#ffffff', 1 - i * 0.18); }
+        sq(x, y, q * 2, cor); continue;
+      }
+      const b = still ? 0.5 : voo ? Math.min(1, (age - voo) / (1 - voo)) : age;   // 0 → 1 depois do voo
+      const fade = Math.max(0, 1 - b);
+      // ---- corpo a corpo ----
+      if (an === 'corte') {
+        const ang = Math.atan2(ty - f.y0, tx - f.x0) || 0, sw = Math.min(1, b * 2.2), Rr = C * 0.75;
+        ctx.globalAlpha = fade; ctx.lineCap = 'round';
+        for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(tx, ty, Rr - j * q * 0.6, ang - 1.2, ang - 1.2 + 2.4 * sw); ctx.strokeStyle = j === 1 ? '#ffffff' : cor; ctx.lineWidth = (j === 1 ? 2 : 4) * px; ctx.stroke(); }
+        ctx.lineCap = 'butt'; continue;
+      }
+      if (an === 'estocada') {
+        const ang = Math.atan2(ty - f.y0, tx - f.x0) || 0, L = C * 1.1 * Math.min(1, b * 3);
+        ctx.globalAlpha = fade; ctx.save(); ctx.translate(tx - Math.cos(ang) * C * 0.6, ty - Math.sin(ang) * C * 0.6); ctx.rotate(ang);
+        ctx.fillStyle = cor; ctx.fillRect(0, -q * 0.5, L, q); ctx.fillStyle = '#fff'; ctx.fillRect(L - q, -q * 0.9, q * 1.4, q * 1.8); ctx.restore();
+        for (let i = 0; i < 6; i++) { const a2 = (i / 6) * TAU + f.seed; sq(tx + Math.cos(a2) * C * 0.5 * b, ty + Math.sin(a2) * C * 0.5 * b, q * 0.7, cor, fade); }
         continue;
       }
-      const b = still ? 0.5 : Math.min(1, (age - voo) / (1 - voo)), cx = f.x1 != null ? f.x1 : f.x0, cy = f.y1 != null ? f.y1 : f.y0;
-      const R = sc.cell * (f.r ? Math.max(0.8, f.r) : 0.9) * (0.3 + b * 0.9);
-      ctx.globalAlpha = Math.max(0, 1 - b);
-      for (let i = 0; i < 12; i++) {
-        const a = i / 12 * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2);
-        ctx.fillStyle = i % 2 ? cor : '#ffffff';
-        ctx.fillRect(Math.round(cx + Math.cos(a) * d - q / 2), Math.round(cy + Math.sin(a) * d - q / 2), q, q);
+      if (an === 'garra') {
+        ctx.lineCap = 'round';
+        for (let j = 0; j < 3; j++) { const kk = Math.min(1, Math.max(0, (b - j * 0.12) * 3)); if (!kk) continue; const ox = (j - 1) * q * 1.6; ctx.globalAlpha = fade; ctx.beginPath(); ctx.moveTo(tx - C * 0.45 + ox, ty - C * 0.45); ctx.lineTo(tx - C * 0.45 + ox + C * 0.9 * kk, ty - C * 0.45 + C * 0.9 * kk); ctx.strokeStyle = j === 1 ? '#fff' : cor; ctx.lineWidth = 4 * px; ctx.stroke(); }
+        ctx.lineCap = 'butt'; continue;
       }
-      ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, TAU); ctx.stroke();
+      if (an === 'impacto') {
+        const jx = still ? 0 : Math.sin(now / 18) * q * 0.6 * fade, R = C * (0.4 + b * 1.1);
+        ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 5 * px * fade + 1; ctx.beginPath(); ctx.arc(tx + jx, ty, R, 0, TAU); ctx.stroke();
+        for (let i = 0; i < 7; i++) { const a2 = (i / 7) * TAU + f.seed; zig(tx, ty, tx + Math.cos(a2) * R, ty + Math.sin(a2) * R, 3, q * 0.6, '#ffffff', 1.5 * px, f.seed + i); }
+        sq(tx, ty, q * 3 * fade, '#ffffff', fade); continue;
+      }
+      // ---- área ----
+      if (an === 'onda') {
+        const R = Math.max(R0 * 1.3, C) * b, cx = f.x1 != null && f.r ? tx : f.x0, cy = f.x1 != null && f.r ? ty : f.y0;
+        for (let j = 0; j < 3; j++) { const rr = R - j * q * 1.5; if (rr <= 0) continue; ctx.globalAlpha = fade * (1 - j * 0.3); ctx.strokeStyle = j ? cor : '#ffffff'; ctx.lineWidth = (4 - j) * px; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); }
+        continue;
+      }
+      if (an === 'chuva') {
+        const n = 7, R = Math.max(R0, C);
+        for (let i = 0; i < n; i++) {
+          const st = i / n * 0.55, kk = (age - st) / 0.3; if (kk < 0) continue;
+          const a2 = f.seed * 3 + i * 2.4, d = R * ((i * 37 % 10) / 10) * 0.9, gx = tx + Math.cos(a2) * d, gy = ty + Math.sin(a2) * d;
+          if (kk < 1 && !still) { const y = gy - C * 4 * (1 - kk), x = gx - C * 1.5 * (1 - kk); for (let t2 = 0; t2 < 4; t2++) sq(x - t2 * q * 0.6, y - t2 * q * 1.4, q * (1.8 - t2 * 0.35), t2 ? cor : '#fff', 1 - t2 * 0.2); }
+          else { const e2 = Math.min(1, (kk - 1) / 1.2); for (let j = 0; j < 6; j++) { const a3 = j / 6 * TAU; sq(gx + Math.cos(a3) * C * 0.45 * e2, gy + Math.sin(a3) * C * 0.45 * e2, q * 0.8, j % 2 ? cor : '#fff', 1 - e2); } }
+        }
+        continue;
+      }
+      if (an === 'nevoa') {
+        const R = Math.max(R0, C);
+        for (let i = 0; i < 9; i++) { const a2 = i / 9 * TAU + f.seed + age * 0.8, d = R * (0.3 + (i % 3) * 0.25); ctx.globalAlpha = 0.28 * Math.sin(Math.min(1, age) * Math.PI); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, C * (0.55 + (i % 2) * 0.2), 0, TAU); ctx.fill(); }
+        continue;
+      }
+      if (an === 'raioceu') {
+        if (age < 0.45 || still) { const top = ty - C * 7; for (let j = 0; j < 2; j++) zig(tx + (j ? 2 : 0), top, tx, ty, 10, C * 0.5, j ? '#ffffff' : cor, (j ? 2 : 5) * px, f.seed + j + Math.floor(now / 70)); }
+        ctx.globalAlpha = Math.max(0, 0.5 - age); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(tx, ty, Math.max(R0, C) * 1.2, 0, TAU); ctx.fill();
+        for (let i = 0; i < 10; i++) { const a2 = i / 10 * TAU + f.seed; sq(tx + Math.cos(a2) * C * b * 1.2, ty + Math.sin(a2) * C * b * 1.2, q, i % 2 ? cor : '#fff', fade); }
+        continue;
+      }
+      // ---- cura e buffs ----
+      if (an === 'cura') {
+        for (let i = 0; i < 12; i++) {
+          const ph = ((i * 0.13 + age) % 1), xx = tx + Math.sin(i * 2.1 + f.seed) * C * 0.45, yy = ty + C * 0.4 - ph * C * 1.4, al = Math.sin(ph * Math.PI) * (1 - age * 0.6);
+          const s2 = q * 0.55; sq(xx, yy, s2, i % 3 ? cor : '#ffffff', al); sq(xx - s2, yy, s2, cor, al * 0.8); sq(xx + s2, yy, s2, cor, al * 0.8); sq(xx, yy - s2, s2, cor, al * 0.8); sq(xx, yy + s2, s2, cor, al * 0.8);
+        }
+        continue;
+      }
+      if (an === 'escudo') {
+        const R = C * 0.75 * (0.85 + 0.15 * Math.sin(age * 12)); ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 4 * px;
+        ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a2 = i / 6 * TAU + Math.PI / 6; const xx = tx + Math.cos(a2) * R, yy = ty + Math.sin(a2) * R; if (i) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke();
+        ctx.globalAlpha = fade * 0.25; ctx.fillStyle = cor; ctx.fill(); continue;
+      }
+      if (an === 'aura') {
+        for (let j = 0; j < 3; j++) { const ph = (age * 2 + j / 3) % 1; ctx.globalAlpha = (1 - ph) * (1 - age * 0.5); ctx.strokeStyle = j % 2 ? '#ffffff' : cor; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.arc(tx, ty, C * (0.45 + ph * 0.6), 0, TAU); ctx.stroke(); }
+        continue;
+      }
+      // ---- o estouro (tiro, os outros projéteis e a explosão) ----
+      const big = an === 'explosao' || an === 'bola', R = R0 * (big ? 1.25 : 1) * (0.3 + b * 0.9);
+      if (big) { ctx.globalAlpha = fade * 0.35; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx, ty, R, 0, TAU); ctx.fill(); }
+      const npart = big ? 18 : 12;
+      for (let i = 0; i < npart; i++) { const a2 = i / npart * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2); sq(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, q * (an === 'pedra' ? 0.8 : 1), an === 'pedra' ? (i % 2 ? '#a08a70' : cor) : (i % 2 ? cor : '#ffffff'), fade); }
+      ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(tx, ty, R * 0.7, 0, TAU); ctx.stroke();
     }
     ctx.restore();
   }
@@ -56123,7 +56227,7 @@ const PainelBarras = (() => {
     const out = [], ctx = ctxRec();
     for (const h of L) {
       if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
@@ -56996,15 +57100,21 @@ const HabAcao = (() => {
     if (typeof c.txt === 'string' && c.txt.trim()) o.txt = c.txt.trim().slice(0, 160);
     return o.c || o.el ? o : null;
   }
-  const extrasHab = h => { const o = { cor: corDaHab(h) }, cb = normCombo(h.combo); if (cb) o.combo = cb; return o; };
-  function efeito(de, pl, sc) {
+  const ANIM_OK = /^[a-z]{3,10}$/;
+  const extrasHab = h => { const o = { cor: corDaHab(h) }, cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  function efeito(de, pl, sc, quem) {
     try {
       if (!sc || !de || !App.habFx) return;
       const [x0, y0] = centro(de, sc), cor = HEX.test(pl.hab.cor || '') ? pl.hab.cor : '#ffd27a';
       const alvo = pl.alvos.length === 1 && !pl.area ? sc.tokens.find(t => t.id === pl.alvos[0]) : null;
       const [x1, y1] = alvo ? centro(alvo, sc) : [pl.x, pl.y];
       const longe = Math.hypot(x1 - x0, y1 - y0) > sc.cell * 0.6;
-      App.habFx.push({ x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, t0: performance.now(), seed: Math.random() * 6 });
+      const Hb = window.TC && window.TC.habilidades;
+      const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
+      const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
+      App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
+      // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
+      if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
       if (App.habFx.length > 6) App.habFx.shift();
       Render.request();
     } catch (e) { /* sem o efeito: segue */ }
@@ -57353,9 +57463,9 @@ const HabAcao = (() => {
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
-    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
-    efeito(de, pl, sc);
+    efeito(de, pl, sc, quem);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
   }
@@ -57887,7 +57997,10 @@ function barFloats(op, inv) {
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
     if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
     // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
-    if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && barMode(t, b) === 'bar') floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
+    // (lote 246) quem não vê os números da Vida recebe o número do golpe e da cura pelo mestre (Nuvem.numFx), não o "−"
+    if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && !(typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador())) floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
+    // o mestre: a Vida que os jogadores não veem em números — manda o quanto mudou, para todos verem o dano e a cura
+    if (a.v !== b.v && ehVida(b) && isGM() && !t.hidden && (b.vis || t.barVis) !== 'num' && typeof Nuvem !== 'undefined' && Nuvem.numFx) Nuvem.numFx(t.id, Math.round((b.v - a.v) * 10) / 10, b.n);
     if (barX(a) !== barX(b)) floatDelta(t, Math.round((barX(b) - barX(a)) * 10) / 10, 'Sobrevida', SOBRE_COR);
     if (a.v !== b.v) floatDelta(t, Math.round((b.v - a.v) * 10) / 10, b.n);
   });

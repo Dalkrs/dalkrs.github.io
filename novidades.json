@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-05",
+      "data": "2026-12-02",
+      "titulo": "Animações para todos e números de dano",
+      "itens": [
+        { "tipo": "corrigido", "texto": "Os jogadores agora veem as animações das habilidades usadas nas Cenas (antes só quem usava e o mestre viam)." },
+        { "tipo": "novo", "texto": "O número do dano e da cura aparece para todos, mesmo quando a Vida do inimigo está escondida." },
+        { "tipo": "novo", "texto": "18 animações para escolher em cada habilidade (editor, passo Onde pega → Animação no mapa): projéteis (tiro, flecha, faca, bola de energia, pedra, raio), corpo a corpo (corte, estocada, impacto, garras), área (explosão, onda de choque, chuva de meteoros, névoa, raio do céu) e cura e buffs (brilho, escudo, aura). Sem escolha, a automática.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-04",
       "data": "2026-12-02",
       "titulo": "O pedido de habilidade chega grande para o mestre",
