@@ -696,23 +696,50 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 }
 .opts:not([hidden]) ~ .turnb { top: 60px; }
 .turnb-t { white-space: nowrap; }
-/* (lote 239) a fila de retratos dos turnos, no alto à esquerda da cena */
-.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 5px 8px; max-width: calc(100% - 24px); overflow: hidden;
-  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); pointer-events: none; }
+/* (lote 239 / 246) a barra de turnos, no alto à esquerda da cena */
+.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: calc(100% - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); }
 .opts:not([hidden]) ~ .fila { top: 60px; }
-.fila-r { font: 800 12px var(--ui, sans-serif); color: var(--lamp); padding: 0 4px 0 0; border-right: 1px solid var(--line); margin-right: 2px; }
-.fila-p { position: relative; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; opacity: .82; transition: transform .25s; }
+.fila-r { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--lamp); padding: 0 8px 0 2px; border-right: 1px solid var(--line); }
+.fila-r small { font: 700 9.5px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
+.fila-r b { font: 800 20px var(--ui, sans-serif); }
+.fila-p { position: relative; flex: none; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; cursor: pointer; transition: transform .15s, opacity .2s; margin-bottom: 8px; }
+.fila-p:hover { transform: translateY(-2px); }
 .fila-p.ini { border-color: #e0695f; }
-.fila-p.agora { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--lamp), 0 0 12px color-mix(in srgb, var(--lamp) 60%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
-.fila-p small { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); background: var(--lamp); color: #1d1503; font: 800 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; }
-.fila-v { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--fg-2); font: 700 12px var(--ui, sans-serif); }
+.fila-p.jogou { opacity: .38; filter: grayscale(.7); }
+.fila-p.caiu, .fila-card.caiu .fila-av { filter: grayscale(1) brightness(.7); }
+.fila-cav { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -55%); font-size: 18px; filter: drop-shadow(0 1px 2px #000); pointer-events: none; }
+.fila-p small { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: var(--raised); color: var(--fg); font: 700 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; white-space: nowrap; }
+.fila-p small:not(.fila-nm) { background: var(--lamp); color: #1d1503; }
+.fila-p.voce { box-shadow: 0 0 0 2px #45c2ac, 0 0 10px #45c2ac; }
+.fila-p.voce small { background: #45c2ac; color: #04201a; }
+.fila-seta { flex: none; color: var(--fg-3, #8a8f9c); font: 800 16px var(--ui, sans-serif); margin: 0 -2px 8px; }
+.fila-seta.jogou { opacity: .35; }
+.fila-card { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 2px solid #5aa8e6; background: color-mix(in srgb, #5aa8e6 12%, var(--surface)); cursor: pointer;
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 14px color-mix(in srgb, var(--lamp) 55%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
+.fila-card.ini { border-color: #e0695f; background: color-mix(in srgb, #e0695f 12%, var(--surface)); }
+.fila-av { position: relative; display: inline-flex; }
+.fila-tx { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
+.fila-tx small { font: 700 10px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; color: var(--lamp); }
+.fila-tx strong { font: 800 16px var(--ui, sans-serif); color: var(--fg); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.fila-hp { display: flex; align-items: center; gap: 6px; }
+.fila-hp-b { width: 90px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.fila-hp-b i { display: block; height: 100%; }
+.fila-hp b { font: 700 11px var(--mono, monospace); color: var(--fg-2); }
+.fila-cs { display: flex; gap: 4px; flex-wrap: wrap; }
+.fila-c { position: relative; display: inline-flex; }
+.fila-c b { position: absolute; right: -5px; bottom: -5px; min-width: 13px; height: 13px; border-radius: 7px; background: #111; color: #fff; font: 800 9px/13px var(--ui, sans-serif); text-align: center; padding: 0 2px; }
+.fila-cmais { font: 700 11px var(--ui, sans-serif); color: var(--fg-2); }
+.fila-fim { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; margin-left: 6px; padding: 4px 10px; border-left: 3px double var(--lamp); color: var(--fg-2); font: 700 10px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .06em; }
+.fila-fim b { color: var(--lamp); font-size: 13px; }
+.turnb-prox { background: #45c2ac; color: #04201a; font-weight: 800; padding: 2px 8px; border-radius: 8px; }
 @keyframes filaVez { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 20px color-mix(in srgb, var(--lamp) 85%, transparent); } }
 /* (lote 239) a Mana tremeluz: a chama balança e o miolo pisca */
 .mana-chama { transform-box: view-box; transform-origin: 110px 206px; animation: manaTreme 2.2s ease-in-out infinite; }
 .mana-miolo { transform-box: view-box; transform-origin: 110px 190px; animation: manaMiolo .9s ease-in-out infinite alternate; }
 @keyframes manaTreme { 0%, 100% { transform: skewX(0deg) scaleY(1); } 25% { transform: skewX(-2.2deg) scaleY(1.025); } 50% { transform: skewX(1.2deg) scaleY(.985); } 75% { transform: skewX(2deg) scaleY(1.02); } }
 @keyframes manaMiolo { from { transform: scale(.92, .96); opacity: .75; } to { transform: scale(1.06, 1.08); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora, .fila-card { animation: none !important; } }
 .turnb-c { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; color: var(--fg-2); font-size: 12.5px; white-space: nowrap; }
 .turnb-x { width: 24px; height: 24px; }
 /* (lote 7) A faixa de cinema: a vez de quem joga, no meio da cena, por uns dois segundos — para o mestre e para o
@@ -25868,21 +25895,62 @@ const UI = (() => {
   /* (lote 239) A fila de retratos, no alto da cena, enquanto os turnos correm: quem joga agora (maior, com "Vez") e os
      próximos, na ordem, com a borda vermelha dos inimigos e a azul dos aliados; a rodada no começo. As linhas invisíveis
      ficam só para o mestre. */
+  /* (lote 246) A barra de turnos, mais clara: na ordem da iniciativa — quem já jogou nesta rodada fica apagado à
+     esquerda; quem joga agora vem num cartão grande (retrato, nome, Vida e as condições com as rodadas que faltam); os
+     próximos seguem com setas; no fim, a divisória "Fim da rodada → R+1". Quem caiu (Vida 0) ganha a caveira. Clicar num
+     retrato seleciona o token e leva a câmera até ele (e abre o painel, se for de quem clica). O próximo, quando é do
+     jogador, diz "Você". */
+  function vidaDe(t) { const b = t && Array.isArray(t.bars) ? t.bars.find(x => x && x.on && x.m > 0 && ehVida(x)) : null; return b || null; }
+  function caido(t) { const b = vidaDe(t); return !!(b && b.v <= 0); }
+  function irAoTok(t) {
+    if (!t) return;
+    const sc = Store.scene(); setSel([{ c: 'tokens', id: t.id }]);
+    try { const [cx, cy] = centroTok(t, sc); Render.centerOn(cx, cy); } catch (e) { /* sem câmera */ }
+    try { if (typeof PainelBarras !== 'undefined' && PainelBarras.abrirDe) PainelBarras.abrirDe(t.id); } catch (e) { /* sem painel */ }
+  }
+  function vidaMini(t) {
+    const b = vidaDe(t); if (!b) return null;
+    const modo = barMode(t, b); if (modo === 'none') return null;
+    const p = Math.max(0, Math.min(1, b.v / b.m));
+    const cor = p > 0.66 ? '#4fc27a' : p > 0.33 ? '#e6c14f' : p > 0.1 ? '#e8893c' : '#e0574c';
+    return h('span', { class: 'fila-hp', title: modo === 'num' ? `${b.n}: ${Math.round(b.v)} de ${b.m}` : b.n },
+      h('span', { class: 'fila-hp-b' }, h('i', { style: { width: Math.round(p * 100) + '%', background: cor } })),
+      modo === 'num' ? h('b', { text: `${Math.round(b.v)}/${b.m}` }) : null);
+  }
   function filaArcade() {
     const box = el.fila; if (!box) return;
     const sc = Store.scene(), tn = sc && sc.turn;
     if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
-    const lista = tn.list.filter(e => isGM() || !e.inv);
-    const i0 = Math.max(0, lista.findIndex(e => e.id === tn.cur)), ord = lista.slice(i0).concat(lista.slice(0, i0)).slice(0, 10);
-    const k = JSON.stringify([tn.cur, tn.round, ord.map(e => { const t = turnToks(e)[0]; return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e)]; })]);
+    const lista = tn.list.filter(e => isGM() || !e.inv).slice(0, 14);
+    const iCur = lista.findIndex(e => e.id === tn.cur);
+    const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length : '']; })]);
     if (box.__k === k) return;
     box.__k = k;
-    box.replaceChildren(h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1), text: 'R' + (tn.round || 1) }), ...ord.map((e, i) => {
-      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e);
-      return h('span', { class: 'fila-p' + (i === 0 ? ' agora' : '') + (ini ? ' ini' : ' ali'), title: (i === 0 ? 'Vez de ' : '') + nome },
-        t ? tokenAvatar(t, i === 0 ? 44 : 32) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) }),
-        i === 0 ? h('small', { text: 'Vez' }) : null);
-    }));
+    // o próximo (depois de quem joga, dando a volta)
+    const iProx = iCur < 0 ? -1 : (iCur + 1) % lista.length, proxT = iProx >= 0 ? turnToks(lista[iProx])[0] : null, proxMeu = !isGM() && proxT && ownsTok(proxT) && iProx !== iCur;
+    const kids = [h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1) }, h('small', { text: 'Rodada' }), h('b', { text: String(tn.round || 1) }))];
+    lista.forEach((e, i) => {
+      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e), cai = t && caido(t);
+      const jogou = iCur >= 0 && i < iCur, agora = i === iCur;
+      const av = t ? tokenAvatar(t, agora ? 58 : 34) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) });
+      const clique = t ? { onclick: () => irAoTok(Store.get('tokens', t.id)), role: 'button', tabindex: '0', onkeydown: ev => { if (ev.key === 'Enter') irAoTok(Store.get('tokens', t.id)); } } : {};
+      if (agora) {
+        const conds = t ? (t.conds || []).map(id => COND_BY_ID[id]).filter(Boolean) : [], info = t ? t.cinfo || {} : {};
+        const cc = conds.slice(0, 4).map(c => { const d = (info[c.id] || {}).d; return h('span', { class: 'fila-c', title: c.n + (d ? ` · faltam ${d} ${d === 1 ? 'rodada' : 'rodadas'}` : '') }, h('span', { class: 'chip-i', style: { background: c.c } }, icon(c.i, 11)), d ? h('b', { text: String(d) }) : null); });
+        if (conds.length > 4) cc.push(h('span', { class: 'fila-c fila-cmais', text: '+' + (conds.length - 4) }));
+        kids.push(h('span', Object.assign({ class: 'fila-card' + (ini ? ' ini' : ' ali') + (cai ? ' caiu' : ''), title: 'Vez de ' + nome + (t ? ' — clique para ir até ele' : '') }, clique),
+          h('span', { class: 'fila-av' }, av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null),
+          h('span', { class: 'fila-tx' }, h('small', { text: 'Vez de' }), h('strong', { text: nome }), t ? vidaMini(t) : null, cc.length ? h('span', { class: 'fila-cs' }, cc) : null)));
+        return;
+      }
+      if (i > 0 && !(i - 1 === iCur)) kids.push(h('span', { class: 'fila-seta' + (jogou ? ' jogou' : ''), text: '›', 'aria-hidden': 'true' }));
+      else if (i - 1 === iCur) kids.push(h('span', { class: 'fila-seta', text: '›', 'aria-hidden': 'true' }));
+      kids.push(h('span', Object.assign({ class: 'fila-p' + (ini ? ' ini' : ' ali') + (jogou ? ' jogou' : '') + (cai ? ' caiu' : '') + (i === iProx && proxMeu ? ' voce' : ''), title: nome + (jogou ? ' (já jogou)' : '') + (cai ? ' — caído' : '') }, clique),
+        av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null,
+        i === iProx ? h('small', { text: proxMeu ? 'Você' : 'Próx.' }) : h('small', { class: 'fila-nm', text: String(nome || '').split(' ')[0].slice(0, 9) })));
+    });
+    kids.push(h('span', { class: 'fila-fim', title: 'Quando o último jogar, começa a rodada ' + ((tn.round || 1) + 1) }, h('span', { text: 'Fim da rodada' }), h('b', { text: '→ R' + ((tn.round || 1) + 1) })));
+    box.replaceChildren(...kids);
     box.hidden = false;
   }
   function turnBanner() {
@@ -25916,11 +25984,15 @@ const UI = (() => {
     // a faixa de cinema: o mestre, sempre; o jogador, na vez de um token dele. Os outros jogadores: a faixa pequena.
     const meu = !isGM() && (t ? ownsTok(t) : membros.some(ownsTok));
     if (isGM() || meu) { hideTurn(); cinema(sc, e, t, membros, conds, meu, rodadaNova); return; }
+    // (lote 246) o jogador cujo turno vem logo depois: "Você é o próximo!"
+    const vis = tn.list.filter(x => !x.inv), iv = vis.findIndex(x => x.id === tn.cur), px = iv >= 0 && vis.length > 1 ? vis[(iv + 1) % vis.length] : null;
+    const proxMeu = !!(px && turnToks(px).some(ownsTok));
     hideCine();
     el.turnb.replaceChildren();
     addKids(el.turnb, [
       t ? tokenAvatar(t, 26) : membros.length ? h('span', { class: 'band-av' }, membros.slice(0, 3).map(k => tokenAvatar(k, 22))) : null,
       h('span', { class: 'turnb-t' }, 'Vez de ', h('strong', { text: turnLabel(e, t ? tokName(t) : e.name) })),
+      proxMeu ? h('span', { class: 'turnb-prox', text: '⏭ Você é o próximo!' }) : null,
       isGM() && e.inv ? h('span', { class: 'turnb-inv', text: 'invisível para os jogadores' }) : null,
       conds.map(c => {
         const ci = info[c.id] || {};
@@ -25931,7 +26003,8 @@ const UI = (() => {
     ]);
     el.turnb.hidden = false;
     clearTimeout(turnTimer);
-    turnTimer = setTimeout(hideTurn, conds.length ? 7000 : 4000);
+    turnTimer = setTimeout(hideTurn, conds.length || proxMeu ? 7000 : 4000);
+    if (proxMeu) { try { Som.tocar('aliado'); } catch (er) { /* sem som */ } }
   }
 
   /* ================= (lote 7) A faixa de cinema =================
@@ -56745,6 +56818,14 @@ const PainelBarras = (() => {
     else toast(sl.titulo, { key: 'painel-selo' });
     return true;
   }
+  // (lote 246) abrir o painel do token clicado na barra de turnos: o NPC (mestre) ou um token do próprio jogador
+  function abrirDe(id) {
+    const t = Store.get('tokens', id), sc = Store.scene();
+    if (!t || !sc || !ligado()) return;
+    if (!deJogador(t)) { if (isGM()) abrirNpc(id); return; }
+    if (!meus(sc).some(x => x.id === id)) return;
+    const k = chaveDe(t); mem.set(k, Object.assign({ aba: 0 }, mem.get(k), { aberto: true })); render();
+  }
   function abrirNpc(id) {
     const t = Store.get('tokens', id);
     if (!t || deJogador(t)) return;
@@ -56910,7 +56991,7 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { render, ligado, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

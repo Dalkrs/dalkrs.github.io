@@ -14,8 +14,8 @@ const { open } = require('./lib');
   });
   await ev(ids => { const { Act, Store } = __tc; Act.turnAdd([Store.get('tokens', ids.a), Store.get('tokens', ids.b)]); const tn = JSON.parse(JSON.stringify(Store.scene().turn)); tn.on = true; tn.round = 1; Store.tx('Começar', () => Store.scn({ turn: tn })); __tc.UI.refresh && __tc.UI.refresh(); }, ids);
   await w(400);
-  const f = await ev(() => { const b = document.querySelector('#fila'); return b && !b.hidden ? { n: b.querySelectorAll('.fila-p').length, agora: b.querySelectorAll('.fila-p.agora').length, r: (b.querySelector('.fila-r') || {}).textContent } : null; });
-  chk(f && f.n >= 2 && f.agora === 1 && f.r === 'R1', 'a fila de retratos: todos na ordem, quem joga agora em destaque, a rodada: ' + JSON.stringify(f));
+  const f = await ev(() => { const b = document.querySelector('#fila'); return b && !b.hidden ? { n: b.querySelectorAll('.fila-p, .fila-card').length, agora: b.querySelectorAll('.fila-card').length, r: (b.querySelector('.fila-r b') || {}).textContent } : null; });
+  chk(f && f.n >= 2 && f.agora === 1 && f.r === '1', 'a fila de retratos: todos na ordem, quem joga agora em destaque, a rodada: ' + JSON.stringify(f));
   // o golpe: o número sobe com o pop
   await ev(ids => { const { Store } = __tc, tk = Store.get('tokens', ids.b), bars = tk.bars.map((x, i) => i ? x : Object.assign({}, x, { v: 18 })); Store.tx('Dano', () => Store.upd('tokens', ids.b, { bars })); }, ids);
   await w(80);

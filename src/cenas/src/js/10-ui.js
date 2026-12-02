@@ -4043,21 +4043,62 @@ const UI = (() => {
   /* (lote 239) A fila de retratos, no alto da cena, enquanto os turnos correm: quem joga agora (maior, com "Vez") e os
      próximos, na ordem, com a borda vermelha dos inimigos e a azul dos aliados; a rodada no começo. As linhas invisíveis
      ficam só para o mestre. */
+  /* (lote 246) A barra de turnos, mais clara: na ordem da iniciativa — quem já jogou nesta rodada fica apagado à
+     esquerda; quem joga agora vem num cartão grande (retrato, nome, Vida e as condições com as rodadas que faltam); os
+     próximos seguem com setas; no fim, a divisória "Fim da rodada → R+1". Quem caiu (Vida 0) ganha a caveira. Clicar num
+     retrato seleciona o token e leva a câmera até ele (e abre o painel, se for de quem clica). O próximo, quando é do
+     jogador, diz "Você". */
+  function vidaDe(t) { const b = t && Array.isArray(t.bars) ? t.bars.find(x => x && x.on && x.m > 0 && ehVida(x)) : null; return b || null; }
+  function caido(t) { const b = vidaDe(t); return !!(b && b.v <= 0); }
+  function irAoTok(t) {
+    if (!t) return;
+    const sc = Store.scene(); setSel([{ c: 'tokens', id: t.id }]);
+    try { const [cx, cy] = centroTok(t, sc); Render.centerOn(cx, cy); } catch (e) { /* sem câmera */ }
+    try { if (typeof PainelBarras !== 'undefined' && PainelBarras.abrirDe) PainelBarras.abrirDe(t.id); } catch (e) { /* sem painel */ }
+  }
+  function vidaMini(t) {
+    const b = vidaDe(t); if (!b) return null;
+    const modo = barMode(t, b); if (modo === 'none') return null;
+    const p = Math.max(0, Math.min(1, b.v / b.m));
+    const cor = p > 0.66 ? '#4fc27a' : p > 0.33 ? '#e6c14f' : p > 0.1 ? '#e8893c' : '#e0574c';
+    return h('span', { class: 'fila-hp', title: modo === 'num' ? `${b.n}: ${Math.round(b.v)} de ${b.m}` : b.n },
+      h('span', { class: 'fila-hp-b' }, h('i', { style: { width: Math.round(p * 100) + '%', background: cor } })),
+      modo === 'num' ? h('b', { text: `${Math.round(b.v)}/${b.m}` }) : null);
+  }
   function filaArcade() {
     const box = el.fila; if (!box) return;
     const sc = Store.scene(), tn = sc && sc.turn;
     if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
-    const lista = tn.list.filter(e => isGM() || !e.inv);
-    const i0 = Math.max(0, lista.findIndex(e => e.id === tn.cur)), ord = lista.slice(i0).concat(lista.slice(0, i0)).slice(0, 10);
-    const k = JSON.stringify([tn.cur, tn.round, ord.map(e => { const t = turnToks(e)[0]; return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e)]; })]);
+    const lista = tn.list.filter(e => isGM() || !e.inv).slice(0, 14);
+    const iCur = lista.findIndex(e => e.id === tn.cur);
+    const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length : '']; })]);
     if (box.__k === k) return;
     box.__k = k;
-    box.replaceChildren(h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1), text: 'R' + (tn.round || 1) }), ...ord.map((e, i) => {
-      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e);
-      return h('span', { class: 'fila-p' + (i === 0 ? ' agora' : '') + (ini ? ' ini' : ' ali'), title: (i === 0 ? 'Vez de ' : '') + nome },
-        t ? tokenAvatar(t, i === 0 ? 44 : 32) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) }),
-        i === 0 ? h('small', { text: 'Vez' }) : null);
-    }));
+    // o próximo (depois de quem joga, dando a volta)
+    const iProx = iCur < 0 ? -1 : (iCur + 1) % lista.length, proxT = iProx >= 0 ? turnToks(lista[iProx])[0] : null, proxMeu = !isGM() && proxT && ownsTok(proxT) && iProx !== iCur;
+    const kids = [h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1) }, h('small', { text: 'Rodada' }), h('b', { text: String(tn.round || 1) }))];
+    lista.forEach((e, i) => {
+      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e), cai = t && caido(t);
+      const jogou = iCur >= 0 && i < iCur, agora = i === iCur;
+      const av = t ? tokenAvatar(t, agora ? 58 : 34) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) });
+      const clique = t ? { onclick: () => irAoTok(Store.get('tokens', t.id)), role: 'button', tabindex: '0', onkeydown: ev => { if (ev.key === 'Enter') irAoTok(Store.get('tokens', t.id)); } } : {};
+      if (agora) {
+        const conds = t ? (t.conds || []).map(id => COND_BY_ID[id]).filter(Boolean) : [], info = t ? t.cinfo || {} : {};
+        const cc = conds.slice(0, 4).map(c => { const d = (info[c.id] || {}).d; return h('span', { class: 'fila-c', title: c.n + (d ? ` · faltam ${d} ${d === 1 ? 'rodada' : 'rodadas'}` : '') }, h('span', { class: 'chip-i', style: { background: c.c } }, icon(c.i, 11)), d ? h('b', { text: String(d) }) : null); });
+        if (conds.length > 4) cc.push(h('span', { class: 'fila-c fila-cmais', text: '+' + (conds.length - 4) }));
+        kids.push(h('span', Object.assign({ class: 'fila-card' + (ini ? ' ini' : ' ali') + (cai ? ' caiu' : ''), title: 'Vez de ' + nome + (t ? ' — clique para ir até ele' : '') }, clique),
+          h('span', { class: 'fila-av' }, av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null),
+          h('span', { class: 'fila-tx' }, h('small', { text: 'Vez de' }), h('strong', { text: nome }), t ? vidaMini(t) : null, cc.length ? h('span', { class: 'fila-cs' }, cc) : null)));
+        return;
+      }
+      if (i > 0 && !(i - 1 === iCur)) kids.push(h('span', { class: 'fila-seta' + (jogou ? ' jogou' : ''), text: '›', 'aria-hidden': 'true' }));
+      else if (i - 1 === iCur) kids.push(h('span', { class: 'fila-seta', text: '›', 'aria-hidden': 'true' }));
+      kids.push(h('span', Object.assign({ class: 'fila-p' + (ini ? ' ini' : ' ali') + (jogou ? ' jogou' : '') + (cai ? ' caiu' : '') + (i === iProx && proxMeu ? ' voce' : ''), title: nome + (jogou ? ' (já jogou)' : '') + (cai ? ' — caído' : '') }, clique),
+        av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null,
+        i === iProx ? h('small', { text: proxMeu ? 'Você' : 'Próx.' }) : h('small', { class: 'fila-nm', text: String(nome || '').split(' ')[0].slice(0, 9) })));
+    });
+    kids.push(h('span', { class: 'fila-fim', title: 'Quando o último jogar, começa a rodada ' + ((tn.round || 1) + 1) }, h('span', { text: 'Fim da rodada' }), h('b', { text: '→ R' + ((tn.round || 1) + 1) })));
+    box.replaceChildren(...kids);
     box.hidden = false;
   }
   function turnBanner() {
@@ -4091,11 +4132,15 @@ const UI = (() => {
     // a faixa de cinema: o mestre, sempre; o jogador, na vez de um token dele. Os outros jogadores: a faixa pequena.
     const meu = !isGM() && (t ? ownsTok(t) : membros.some(ownsTok));
     if (isGM() || meu) { hideTurn(); cinema(sc, e, t, membros, conds, meu, rodadaNova); return; }
+    // (lote 246) o jogador cujo turno vem logo depois: "Você é o próximo!"
+    const vis = tn.list.filter(x => !x.inv), iv = vis.findIndex(x => x.id === tn.cur), px = iv >= 0 && vis.length > 1 ? vis[(iv + 1) % vis.length] : null;
+    const proxMeu = !!(px && turnToks(px).some(ownsTok));
     hideCine();
     el.turnb.replaceChildren();
     addKids(el.turnb, [
       t ? tokenAvatar(t, 26) : membros.length ? h('span', { class: 'band-av' }, membros.slice(0, 3).map(k => tokenAvatar(k, 22))) : null,
       h('span', { class: 'turnb-t' }, 'Vez de ', h('strong', { text: turnLabel(e, t ? tokName(t) : e.name) })),
+      proxMeu ? h('span', { class: 'turnb-prox', text: '⏭ Você é o próximo!' }) : null,
       isGM() && e.inv ? h('span', { class: 'turnb-inv', text: 'invisível para os jogadores' }) : null,
       conds.map(c => {
         const ci = info[c.id] || {};
@@ -4106,7 +4151,8 @@ const UI = (() => {
     ]);
     el.turnb.hidden = false;
     clearTimeout(turnTimer);
-    turnTimer = setTimeout(hideTurn, conds.length ? 7000 : 4000);
+    turnTimer = setTimeout(hideTurn, conds.length || proxMeu ? 7000 : 4000);
+    if (proxMeu) { try { Som.tocar('aliado'); } catch (er) { /* sem som */ } }
   }
 
   /* ================= (lote 7) A faixa de cinema =================

@@ -651,23 +651,50 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 }
 .opts:not([hidden]) ~ .turnb { top: 60px; }
 .turnb-t { white-space: nowrap; }
-/* (lote 239) a fila de retratos dos turnos, no alto à esquerda da cena */
-.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 5px 8px; max-width: calc(100% - 24px); overflow: hidden;
-  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); pointer-events: none; }
+/* (lote 239 / 246) a barra de turnos, no alto à esquerda da cena */
+.fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: calc(100% - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); }
 .opts:not([hidden]) ~ .fila { top: 60px; }
-.fila-r { font: 800 12px var(--ui, sans-serif); color: var(--lamp); padding: 0 4px 0 0; border-right: 1px solid var(--line); margin-right: 2px; }
-.fila-p { position: relative; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; opacity: .82; transition: transform .25s; }
+.fila-r { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--lamp); padding: 0 8px 0 2px; border-right: 1px solid var(--line); }
+.fila-r small { font: 700 9.5px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
+.fila-r b { font: 800 20px var(--ui, sans-serif); }
+.fila-p { position: relative; flex: none; display: inline-flex; flex-direction: column; align-items: center; border-radius: 50%; padding: 2px; border: 2px solid #5aa8e6; cursor: pointer; transition: transform .15s, opacity .2s; margin-bottom: 8px; }
+.fila-p:hover { transform: translateY(-2px); }
 .fila-p.ini { border-color: #e0695f; }
-.fila-p.agora { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--lamp), 0 0 12px color-mix(in srgb, var(--lamp) 60%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
-.fila-p small { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); background: var(--lamp); color: #1d1503; font: 800 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; }
-.fila-v { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--fg-2); font: 700 12px var(--ui, sans-serif); }
+.fila-p.jogou { opacity: .38; filter: grayscale(.7); }
+.fila-p.caiu, .fila-card.caiu .fila-av { filter: grayscale(1) brightness(.7); }
+.fila-cav { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -55%); font-size: 18px; filter: drop-shadow(0 1px 2px #000); pointer-events: none; }
+.fila-p small { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: var(--raised); color: var(--fg); font: 700 9.5px var(--ui, sans-serif); padding: 0 5px; border-radius: 6px; white-space: nowrap; }
+.fila-p small:not(.fila-nm) { background: var(--lamp); color: #1d1503; }
+.fila-p.voce { box-shadow: 0 0 0 2px #45c2ac, 0 0 10px #45c2ac; }
+.fila-p.voce small { background: #45c2ac; color: #04201a; }
+.fila-seta { flex: none; color: var(--fg-3, #8a8f9c); font: 800 16px var(--ui, sans-serif); margin: 0 -2px 8px; }
+.fila-seta.jogou { opacity: .35; }
+.fila-card { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 2px solid #5aa8e6; background: color-mix(in srgb, #5aa8e6 12%, var(--surface)); cursor: pointer;
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 14px color-mix(in srgb, var(--lamp) 55%, transparent); animation: filaVez 1.4s ease-in-out infinite; }
+.fila-card.ini { border-color: #e0695f; background: color-mix(in srgb, #e0695f 12%, var(--surface)); }
+.fila-av { position: relative; display: inline-flex; }
+.fila-tx { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
+.fila-tx small { font: 700 10px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; color: var(--lamp); }
+.fila-tx strong { font: 800 16px var(--ui, sans-serif); color: var(--fg); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.fila-hp { display: flex; align-items: center; gap: 6px; }
+.fila-hp-b { width: 90px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.fila-hp-b i { display: block; height: 100%; }
+.fila-hp b { font: 700 11px var(--mono, monospace); color: var(--fg-2); }
+.fila-cs { display: flex; gap: 4px; flex-wrap: wrap; }
+.fila-c { position: relative; display: inline-flex; }
+.fila-c b { position: absolute; right: -5px; bottom: -5px; min-width: 13px; height: 13px; border-radius: 7px; background: #111; color: #fff; font: 800 9px/13px var(--ui, sans-serif); text-align: center; padding: 0 2px; }
+.fila-cmais { font: 700 11px var(--ui, sans-serif); color: var(--fg-2); }
+.fila-fim { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; margin-left: 6px; padding: 4px 10px; border-left: 3px double var(--lamp); color: var(--fg-2); font: 700 10px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .06em; }
+.fila-fim b { color: var(--lamp); font-size: 13px; }
+.turnb-prox { background: #45c2ac; color: #04201a; font-weight: 800; padding: 2px 8px; border-radius: 8px; }
 @keyframes filaVez { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 20px color-mix(in srgb, var(--lamp) 85%, transparent); } }
 /* (lote 239) a Mana tremeluz: a chama balança e o miolo pisca */
 .mana-chama { transform-box: view-box; transform-origin: 110px 206px; animation: manaTreme 2.2s ease-in-out infinite; }
 .mana-miolo { transform-box: view-box; transform-origin: 110px 190px; animation: manaMiolo .9s ease-in-out infinite alternate; }
 @keyframes manaTreme { 0%, 100% { transform: skewX(0deg) scaleY(1); } 25% { transform: skewX(-2.2deg) scaleY(1.025); } 50% { transform: skewX(1.2deg) scaleY(.985); } 75% { transform: skewX(2deg) scaleY(1.02); } }
 @keyframes manaMiolo { from { transform: scale(.92, .96); opacity: .75; } to { transform: scale(1.06, 1.08); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mana-chama, .mana-miolo, .fila-p.agora, .fila-card { animation: none !important; } }
 .turnb-c { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; color: var(--fg-2); font-size: 12.5px; white-space: nowrap; }
 .turnb-x { width: 24px; height: 24px; }
 /* (lote 7) A faixa de cinema: a vez de quem joga, no meio da cena, por uns dois segundos — para o mestre e para o

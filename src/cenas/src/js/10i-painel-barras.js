@@ -629,6 +629,14 @@ const PainelBarras = (() => {
     else toast(sl.titulo, { key: 'painel-selo' });
     return true;
   }
+  // (lote 246) abrir o painel do token clicado na barra de turnos: o NPC (mestre) ou um token do próprio jogador
+  function abrirDe(id) {
+    const t = Store.get('tokens', id), sc = Store.scene();
+    if (!t || !sc || !ligado()) return;
+    if (!deJogador(t)) { if (isGM()) abrirNpc(id); return; }
+    if (!meus(sc).some(x => x.id === id)) return;
+    const k = chaveDe(t); mem.set(k, Object.assign({ aba: 0 }, mem.get(k), { aberto: true })); render();
+  }
   function abrirNpc(id) {
     const t = Store.get('tokens', id);
     if (!t || deJogador(t)) return;
@@ -794,7 +802,7 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { render, ligado, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

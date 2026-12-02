@@ -2,6 +2,17 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-06",
+      "data": "2026-12-02",
+      "titulo": "A barra de turnos ficou mais clara",
+      "itens": [
+        { "tipo": "melhorou", "texto": "Quem joga agora aparece num cartão grande: retrato, nome, a Vida e as condições com quantas rodadas faltam." },
+        { "tipo": "melhorou", "texto": "Quem já jogou na rodada fica apagado; quem caiu ganha uma caveira; e no fim aparece \"Fim da rodada → R4\"." },
+        { "tipo": "novo", "texto": "Clicar num retrato leva até o token (e abre o painel, se for seu)." },
+        { "tipo": "novo", "texto": "Aviso \"Você é o próximo!\" para o jogador cujo turno vem logo depois." }
+      ]
+    },
+    {
       "versao": "2026.12.02-05",
       "data": "2026-12-02",
       "titulo": "Animações para todos e números de dano",
