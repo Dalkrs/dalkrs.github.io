@@ -195,6 +195,26 @@ window.FichasLeitura = (() => {
     try { logar({ tipo: 'livre', quem: pc.nome, pc: pc.id, det: (ehTreino(c) ? 'Treino · ' : 'Leitura · ') + c.nome + ' · ' + r.expr + '  ' + r.detalhe + ' → ' + pts + ' de ' + c.total, total: r.total, dd: r.dd }); } catch (err) { /* sem registro */ }
     const base = (pc.nome || 'O personagem') + ' ' + W(c).leu + ' “' + c.nome + '”: +' + r.total + ' (' + pts + ' de ' + c.total + ')' + (pts >= c.total ? ' — ' + W(c).terminou : '.');
     depois(pc, base, mestra() ? () => { voltarPara(pc, antes); depois(pc, 'A leitura foi desfeita.'); } : null);
+    efeitoDeLer(pc, c, pts);
+  }
+  /* (lote 242) Com cara de jogo: o livro abre (ou o haltere sobe, no treino) por cima do cartão, os blocos novos piscam,
+     e os sons — a página, a meta alcançada (moeda) e o fim (fanfarra). */
+  function efeitoDeLer(pc, c, pts) {
+    const meta = (c.metas || []).some(m => c.pts < m.em && pts >= m.em), fim = pts >= c.total;
+    try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) { S0.tocar(ehTreino(c) ? 'passo' : 'livro'); if (fim) setTimeout(() => S0.tocar('fanfarra'), 500); else if (meta) setTimeout(() => S0.tocar('moeda'), 400); } } catch (e) { /* sem som */ }
+    setTimeout(() => {
+      const card = document.querySelector('[data-lvc="' + (window.CSS && CSS.escape ? CSS.escape(pc.id + '|' + c.id) : pc.id + '|' + c.id) + '"]');
+      if (!card) return;
+      const fx = document.createElement('div');
+      fx.className = 'lvfx' + (ehTreino(c) ? ' treino' : '') + (fim ? ' fim' : meta ? ' meta' : '');
+      fx.setAttribute('aria-hidden', 'true');
+      fx.innerHTML = ehTreino(c)
+        ? '<svg viewBox="0 0 64 40" width="64" height="40"><g class="lvh"><rect x="6" y="10" width="8" height="20" rx="2"/><rect x="50" y="10" width="8" height="20" rx="2"/><rect x="14" y="17" width="36" height="6" rx="2"/></g></svg>'
+        : '<svg viewBox="0 0 64 40" width="64" height="40"><path class="lvcapa" d="M32 8 L6 4 V34 L32 38 L58 34 V4 Z"/><path class="lvpag e" d="M32 10 L9 7 V31 L32 35 Z"/><path class="lvpag d" d="M32 10 L55 7 V31 L32 35 Z"/><path class="lvvira" d="M32 10 L55 7 V31 L32 35 Z"/></svg>';
+      card.append(fx);
+      card.classList.add('lvpulso');
+      setTimeout(() => { fx.remove(); card.classList.remove('lvpulso'); }, 1500);
+    }, 60);
   }
   // quem mestra muda os pontos à mão, ou o ajuste deste personagem
   function mudarCopia(pc, cid, fn, aviso) {

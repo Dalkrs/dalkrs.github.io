@@ -768,6 +768,17 @@
       podeAqui && item.fx.length < 8 ? h('button', { type: 'button', class: 'btn sm', id: `${pre}-fxnovo`, style: 'justify-self:start', text: '+ Efeito na ficha', onclick: () => { const it = N.item('fx'); focoDepois = `${pre}-fxt-${it.id}`; abertos.add(`${pre}-ef`); set('efeito na ficha', x => { x.fx.push(it); }); } }) : null);
   }
 
+  /* (lote 242) A despensa em blocos, com cara de jogo: quantos descansos longos as rações guardadas aguentam (um bloco
+     por descanso, até 10), verde com folga, amarelo com 2 ou menos, vermelho quando não dá para o próximo. */
+  function despensa(rac, custo) {
+    const da = custo > 0 ? Math.floor(rac / custo) : (rac > 0 ? 10 : 0), mostra = Math.min(10, da), cor = da === 0 ? 'vazia' : da <= 2 ? 'pouca' : 'boa';
+    return h('div', { class: 'despensa ' + cor, role: 'img', 'aria-label': custo > 0 ? 'Dá para ' + da + (da === 1 ? ' descanso longo' : ' descansos longos') : rac + ' rações' },
+      h('span', { class: 'desp-rot', text: custo > 0 ? (da === 0 ? 'Não dá para o próximo descanso longo' : 'Dá para ' + da + (da === 1 ? ' descanso longo' : ' descansos longos') + (da > 10 ? '' : '')) : 'Rações guardadas' }),
+      h('span', { class: 'desp-blocos' }, ...Array.from({ length: 10 }, (_, i) => h('i', { class: i < mostra ? 'on' : '' }))),
+      da > 10 ? h('b', { class: 'desp-mais', text: '+' + (da - 10) }) : null);
+  }
+  // os blocos de uma provisão (uma ração por bloco, até 20)
+  const blocosDe = q => h('span', { class: 'pv-blocos', 'aria-hidden': 'true' }, ...Array.from({ length: Math.min(20, q) }, () => h('i')), q > 20 ? h('b', { text: '+' + (q - 20) }) : null);
   function abaProvisoes() {
     const rac = N.racoes(camp), n = presentes().length, porP = camp.regras.longo.prov, ef = N.efeitos(camp), custo = Math.max(0, porP * n + ef.prov);
     const sobe = (id, d) => mudar('reordenar as provisões', c => { const i = c.provisoes.findIndex(x => x.id === id), k = i + d; if (i < 0 || k < 0 || k >= c.provisoes.length) return false; c.provisoes.splice(k, 0, c.provisoes.splice(i, 1)[0]); });
@@ -794,6 +805,7 @@
           botaoIcone('pv-dn-' + p.id, BAIXO, 'Gastar depois', () => { focoDepois = 'pv-dn-' + p.id; sobe(p.id, 1); }, { disabled: i === camp.provisoes.length - 1 }),
           h('span', { class: 'qtd-rot', text: 'Rações' }), passo)]
         : h('div', { class: 'lin' }, nome, passo),
+        p.qtd > 0 ? blocosDe(p.qtd) : null,
         // o que esta ração faz em quem a come: no descanso (Conforto, Sanidade, recuperação) e na ficha
         podeAqui ? dobra('pv-' + p.id + '-ef', ['Ao comer: ', h('b', { text: resumo || 'só mata a fome' })],
           h('div', { class: 'efs tres' }, efR('conf', 'Conforto'), efR('san', 'Sanidade'), efR('rec', 'Recup. %')),
@@ -816,6 +828,7 @@
         h('div', { class: 'servir' }, servirLinha('longo'), servirLinha('curto')),
         h('p', { class: 'note', text: 'A provisão servida sai primeiro, depois a lista de cima para baixo, em rodízio: uma ração para cada, depois mais uma para cada… Quem come uma ração com efeito ganha o efeito dela; numa de banquete, todos ganham. Na hora do descanso dá para servir outra.' }))
         : h('p', { class: 'note', text: 'O descanso longo serve ' + nomeDe(camp.servir.longo) + '; o curto, ' + nomeDe(camp.servir.curto) + '.' }),
+      despensa(rac, custo),
       quantoComem(),
       lista.length ? lista : h('p', { class: 'note', text: 'Nenhuma provisão guardada. Cada unidade vale uma ração.' }),
       podeAqui ? h('button', { type: 'button', class: 'btn', id: 'pv-novo', text: '+ Provisão', onclick: () => { const it = N.item('provisoes'); focoDepois = 'pv-n-' + it.id; mudar('nova provisão', c => { c.provisoes.push(it); }); } }) : null,
@@ -1245,6 +1258,7 @@
     return feito;
   }
   function descansar(plano) {
+    try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) { S0.tocar('fogo'); setTimeout(() => S0.tocar('cura'), 450); } } catch (e) { /* sem som */ }   // (lote 242)
     const fichas = [], agora = Date.now(), naFicha = [];
     if (naMesa()) {
       for (const ln of plano.linhas) {

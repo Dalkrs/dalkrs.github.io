@@ -109,6 +109,9 @@
     if (typeof x.el === 'string' && ELEMS.includes(x.el)) h.el = x.el;
     if (TDS.some(k => k[0] === x.td)) h.td = x.td;
     if (x.proib === true) h.proib = true;
+    // (lote 241) o encantamento que se mantém: as condições dele não acabam sozinhas; no começo de cada turno de quem
+    // lançou, ele paga "man" (1 a 5) da barra do custo para manter, ou solta (sem barra, acaba)
+    { const mn = Math.round(Number(x.man)); if (mn >= 1 && mn <= 5) h.man = mn; }
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
       h.graus = [0, 1, 2, 3].map(i => {
@@ -187,6 +190,7 @@
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
     if (e.custo) p.push((e.custo.v ? e.custo.v + ' de ' : '') + e.custo.b);
+    if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
       p.push(mira + (sp.al ? ' (até ' + sp.al + ')' : ''));

@@ -99,7 +99,7 @@ const PainelBarras = (() => {
     const out = [];
     for (const h of L) {
       if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib };   // (lote 238)
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0 };   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
@@ -237,6 +237,11 @@ const PainelBarras = (() => {
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
     };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
+    // (lote 241) os encantamentos que este token mantém (as condições marcadas com enc nos tokens da cena)
+    ator.encs = encsDe(t);
+    const pelaNuvem = (id, como) => typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador() && Nuvem.pedirEnc && Nuvem.pedirEnc(t.id, id, como);
+    ator.manterEnc = id => { if (!pelaNuvem(id, 'manter')) mexerEnc(t.id, id, 'manter'); };
+    ator.soltarEnc = id => { if (!pelaNuvem(id, 'soltar')) mexerEnc(t.id, id, 'soltar'); };
     // (lote 185) a habilidade que age no mapa (TC.habsAcoes): a mira, e o que ela faz; o mapa antigo por nome fica de fora
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
@@ -524,6 +529,52 @@ const PainelBarras = (() => {
   }
 
   /* ---------------- turno e fim do combate (no aparelho de quem passa a vez) ---------------- */
+  /* (lote 241) Os encantamentos mantidos: cada condição posta por um encantamento guarda enc (a habilidade), encDe (o
+     token de quem lançou), encR (a rodada paga), encC (o custo) e encN (o nome). → [{ id, nome, c, pago, alvos }] */
+  function encsDe(t) {
+    const sc = Store.scene(); if (!sc) return [];
+    const r = (sc.turn && sc.turn.round) || 1, por = new Map();
+    for (const x of sc.tokens) for (const [cid, i] of Object.entries(x.cinfo || {})) {
+      if (!i || !i.enc || i.encDe !== t.id || !(x.conds || []).includes(cid)) continue;
+      const e = por.get(i.enc) || { id: i.enc, nome: i.encN || 'Encantamento', c: i.encC || 1, pago: true, alvos: [], conds: [] };
+      if (!(i.encR >= r)) e.pago = false;
+      const nm = tokName(x); if (nm && !e.alvos.includes(nm)) e.alvos.push(nm);
+      e.conds.push([x.id, cid]);
+      por.set(i.enc, e);
+    }
+    return [...por.values()];
+  }
+  function mexerEnc(deId, encId, como, semTx) {
+    const sc = Store.scene(); if (!sc) return;
+    const r = (sc.turn && sc.turn.round) || 1;
+    const faz = () => {
+      for (const x of sc.tokens) {
+        const info = Object.assign({}, x.cinfo || {}); let mudou = false, conds = (x.conds || []).slice();
+        for (const [cid, i] of Object.entries(info)) {
+          if (!i || i.enc !== encId || i.encDe !== deId) continue;
+          if (como === 'manter') info[cid] = Object.assign({}, i, { encR: r });
+          else { delete info[cid]; conds = conds.filter(c => c !== cid); }
+          mudou = true;
+        }
+        if (mudou) Store.upd('tokens', x.id, { conds, cinfo: info });
+      }
+    };
+    if (semTx) faz(); else Store.tx(como === 'manter' ? 'Manter o encantamento' : 'Soltar o encantamento', faz);
+  }
+  /* No fim do turno de quem lançou, o encantamento que não foi pago nesta rodada acaba; no começo, o que não dá para
+     pagar (falta barra) acaba também. */
+  function encsNaVez(toks, momento) {
+    for (const t of toks) {
+      const L = encsDe(t); if (!L.length) continue;
+      const a = atorDe(t), b = a && (a.barras.find(x => x.def.id === 'mana') || a.barras[0]);
+      for (const e of L) {
+        const acaba = momento === 'fim' ? !e.pago : (!e.pago && (!b || b.v < e.c));
+        if (!acaba) continue;
+        mexerEnc(t.id, e.id, 'soltar');
+        try { if (typeof toast === 'function') toast(`${e.nome} acabou: ${momento === 'fim' ? 'não foi mantido nesta rodada' : 'falta ' + (b ? b.def.barra : 'barra') + ' para manter'}.`); } catch (er) { /* sem aviso */ }
+      }
+    }
+  }
   function rodarEm(toks, fn, rotulo) {
     const P0 = PB();
     for (const t of toks) {
@@ -542,9 +593,10 @@ const PainelBarras = (() => {
     if (!tn.on || tn.cur === antes.cur) return;
     if (antes.on && antes.cur) {
       const e = tn.list.find(x => x.id === antes.cur);
-      if (e) rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras');
+      if (e) { rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(turnToks(e), 'fim'); }
     }
     rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a), 'Começo do turno: painel de barras');
+    encsNaVez(daVez(sc), 'comeco');
   }
   // a tela das barrinhas não abre na vez de quem tem painel (o painel já está lá)
   const temPainel = t => ligado() && barrasDoToken(t).length > 0;
@@ -633,5 +685,5 @@ const PainelBarras = (() => {
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
   return { render, ligado, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
-    deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar };
+    deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

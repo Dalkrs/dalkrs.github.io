@@ -171,7 +171,7 @@ const HabAcao = (() => {
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
     else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
-    const plano = { de: de.id, hab: { id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (isGM()) return decidir(plano, null);
     // o jogador: o que é só dele vale agora; o resto vai ao mestre
     const local = soMeu(plano, de);
@@ -323,9 +323,11 @@ const HabAcao = (() => {
         }
       }
       // você: as condições em quem usou
+      const mant = pl.hab && pl.hab.man > 0 ? String(pl.hab.hid || pl.hab.id || pl.hab.nome).slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
       const condEm = (t, cid, tur, n, forma) => {
         const t0 = Store.get('tokens', t.id) || t, conds = t0.conds.includes(cid) ? t0.conds : t0.conds.concat(cid), info = Object.assign({}, t0.cinfo);
         const cur = Object.assign({}, info[cid]);
+        if (mant) { delete cur.d; delete cur.d0; Object.assign(cur, { enc: mant, encDe: de.id, encR: (Store.scene().turn && Store.scene().turn.round) || 1, encC: pl.hab.man, encN: String(pl.hab.nome || '').replace(/ · .*$/, '').slice(0, 60) }); tur = 0; }   // dura até soltar (ou faltar barra)
         if (tur > 0) { cur.d = tur; cur.d0 = tur; }
         if (forma) cur.f = 1;                              // (lote 193) da forma: sai com ela
         const cd = COND_BY_ID[cid];
@@ -452,7 +454,8 @@ const HabAcao = (() => {
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
-    const pl = { de: de.id, hab: { id: op.hab.id, nome, grau, texto }, sp: sp2, x, y, area, alvos };
+    const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null), sp: sp2, x, y, area, alvos };
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) return false;
     setTimeout(() => decidir(pl, quem), 0);
     return true;

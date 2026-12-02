@@ -638,6 +638,12 @@ dialog:has(.dl.bn){width:min(520px,calc(100% - 24px))}
 .cqan b { font-size: 15px; overflow-wrap: anywhere; }
 .cqan span.d { font-size: 13px; color: var(--fg-2); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .cqan { transition: none; } }
+/* (lote 242) as faíscas em pixel do anúncio */
+.cqfx { position: absolute; left: 41px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.cqfx i { position: absolute; width: 6px; height: 6px; image-rendering: pixelated; opacity: 0; }
+.cqan.on .cqfx i { animation: cqFaisca .9s cubic-bezier(.2,.7,.3,1) var(--d) forwards; }
+@keyframes cqFaisca { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .cqfx { display: none; } }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100vw - 24px)); padding: 9px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line-strong); box-shadow: var(--shadow); }
 .toast button { border: 0; background: none; color: var(--lamp-ink); font-weight: 700; padding: 0; }
 
@@ -839,7 +845,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.01-14';
+  const VERSAO = '2026.12.02-01';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2880,6 +2886,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const CQ = TC.conquistas;
   const chaveCq = () => (mesas.atual ? 'tinycats:conq:vistos:' + mesas.atual.id : null);
   function tocarConquista(rar) {
+    try { if (window.TinySom && !TinySom.pref().on) return; } catch (e) { /* segue */ }   // (lote 242: "Sons de jogo" desligado: sem o plim)
     try {
       if (!garantirAudio()) return;
       const soar = () => {
@@ -2918,6 +2925,10 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       let foi = false;
       const sair = () => { if (foi) return; foi = true; el.classList.remove('on'); setTimeout(() => { el.remove(); proximo(); }, 380); };
       el.addEventListener('click', () => { sair(); if (pode('conquistas')) abrir('conquistas'); });
+      // (lote 242) as faíscas em pixel que saltam do troféu, na cor da raridade (mais na rara, na épica, na lendária)
+      const fx = h('div', { class: 'cqfx', 'aria-hidden': 'true' }), nf = 12 + ({ rara: 6, epica: 12, lendaria: 20 }[x.rar] || 0);
+      for (let i = 0; i < nf; i++) { const a = (i / nf) * Math.PI * 2 + Math.random() * 0.4, r = 40 + Math.random() * 50; fx.append(h('i', { style: `--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px;--d:${Math.round(Math.random() * 120)}ms;background:${i % 3 ? x.cor : '#fff6d8'}` })); }
+      el.append(fx);
       document.body.append(el);
       requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
       setTimeout(sair, x.oculta ? 6000 : 8000);

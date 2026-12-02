@@ -227,7 +227,7 @@ window.FichasHabs = (() => {
     const gs0 = h.graus || [];
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
-      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib,
+      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -254,7 +254,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('zona')) s.z = { fx: st.z.fx, t: st.z.t };
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t };
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
-        custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s,
+        custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length) ? st.od : null };
     }
@@ -331,7 +331,11 @@ window.FichasHabs = (() => {
       if (k === 'custo') return pergunta('Quanto ela custa para usar?', 'Escolha a barra que ela gasta. Se for de graça, clique em “Sem custo”.')
         + `<div class="wz-chips">${card('cb', '', 'Sem custo', '', !(st.custo && st.custo.b))}${barras.map(b => card('cb', b, b, '', !!st.custo && st.custo.b === b)).join('')}</div>
           <label class="f" style="max-width:260px;margin-top:8px"><span class="eyebrow">Outra barra (escreva)</span><input data-wzt="cbx" maxlength="40" value="${st.custo && st.custo.b && !barras.includes(st.custo.b) ? e(st.custo.b) : ''}" placeholder="ex.: Chi" autocomplete="off"></label>`
-        + (st.custo && st.custo.b ? `<div class="wz-linha">${passoNum('cv', st.custo.v, 0, 999, 'quanto gasta')}</div>` : '');
+        + (st.custo && st.custo.b ? `<div class="wz-linha">${passoNum('cv', st.custo.v, 0, 999, 'quanto gasta')}</div>`
+          // (lote 241) o encantamento que se mantém: as condições dela não acabam sozinhas; a cada turno, quem lançou paga para manter
+          + pergunta('Ela se mantém?', 'Um encantamento (como a Estática das Sombras) fica ativo enquanto quem lançou pagar, a cada turno, o custo de manter. As condições dela não acabam sozinhas.')
+          + `<div class="wz-chips">${card('man', '0', 'Não, acaba sozinha', '', !(st.man > 0))}${card('man', '1', 'Sim, se mantém', '', st.man > 0)}</div>`
+          + (st.man > 0 ? `<div class="wz-linha">${passoNum('mn', st.man, 1, 5, 'por turno, para manter')}</div>` : '') : '');
       if (k === 'graus') {
         const GR = Hh.GRAUS;
         let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo.')
@@ -371,7 +375,7 @@ window.FichasHabs = (() => {
         + `<div class="wz-final">${pc ? cartao(pc, Object.assign({}, x, { id: '__previa' }), false, false) : `<div class="hb-card"><div class="hb-topo"><b>${e(x.nome || 'Sem nome')}</b> ${chips(x)}</div>${Hh.resumo(x, 0) ? `<div class="hb-rs">${e(Hh.resumo(x, 0))}</div>` : ''}${x.desc ? `<p class="hb-d">${e(x.desc)}</p>` : ''}</div>`}${extra}</div>`;
     }
 
-    const { m, fechar } = ex.janela(h0 ? 'Editar: ' + (h.nome || 'habilidade') : 'Nova habilidade', `
+    const { m, fechar, guardar } = ex.janela(h0 ? 'Editar: ' + (h.nome || 'habilidade') : 'Nova habilidade', `
       <div class="wz">
         <ol class="wz-passos" role="tablist" aria-label="Os passos"></ol>
         <div class="wz-meio"><div class="wz-corpo" data-wzcorpo></div>
@@ -416,6 +420,7 @@ window.FichasHabs = (() => {
       invvida: [() => st.inv.vida || 10, n => { st.inv.vida = n; }, 1, 9999], invtam: [() => st.inv.tam || 1, n => { st.inv.tam = n; }, 1, 4],
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) st.custo.v = n; }, 0, 999],
+      mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
       odal: [() => odEf().al || 6, n => { st.od.sp.al = n; }, 1, 30], odr: [() => odEf().r || 1, n => { st.od.sp.r = n; }, 1, 10],
       odcurto: [() => st.od.curto, n => { st.od.curto = n; }, 0, 100], odlongo: [() => st.od.longo, n => { st.od.longo = n; }, 0, 100],
@@ -441,6 +446,7 @@ window.FichasHabs = (() => {
         else if (g === 'td') st.td = val;                       // (lote 238)
         else if (g === 'el') st.el = val;
         else if (g === 'proib') st.proib = val === '1';
+        else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'invk') st.inv.clone = val === 'clone';
         else if (g === 'cond') { const i = st.c.findIndex(c => c[0] === val); if (i >= 0) st.c.splice(i, 1); else st.c.push([val, 1, '', 'a']); }
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
@@ -508,6 +514,9 @@ window.FichasHabs = (() => {
     v('[data-wzvai]').onclick = () => (passo === PASSOS.length - 1 ? salvar() : irPasso(passo + 1));
     const s2 = v('[data-hok2]'); if (s2) s2.onclick = salvar;
     pintar();
+    // (lote 241) clicar fora pergunta antes de fechar; "Salvar e fechar" guarda até onde foi (sem nome, vira "Rascunho")
+    const ini = JSON.stringify(ler());
+    if (typeof guardar === 'function') guardar({ sujo: () => JSON.stringify(ler()) !== ini, salvar: () => { if (!String(st.nome || '').trim()) st.nome = 'Rascunho'; salvar(); } });
   }
 
   /* ---------- gravar ---------- */

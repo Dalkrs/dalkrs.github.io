@@ -128,7 +128,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await m.locator('[data-fvin]').selectOption(''); await m.locator('[data-fau]').selectOption('jogador'); await w(150);
     ok(j(await m.locator('.hb-bl b').allInnerTexts()) === j(['Truque Sujo']), 'o filtro de autor');
     await foto('l224-biblioteca');
-    await m.locator('[data-jcancela]').last().click(); await w(200);
+    await m.locator('[data-jcancela]').last().click(); await w(200); if (await P.locator('.jsair').count()) { await P.locator('.jsair [data-js="desc"]').click(); await P.waitForTimeout(150); }   // (lote 241: a pergunta antes de fechar)
   });
 
   await passo('disponíveis da classe', async () => {
@@ -152,7 +152,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(await m2.locator('[data-wz="cb"][data-v="Postura"].on').count() === 1 && await m2.locator('[data-numv="cv"]').innerText() === '3', 'o custo (3 de Postura)');
     await m2.locator('[data-ir="5"]').click(); await w(100);
     ok(await m2.locator('[data-gtxt="0"]').inputValue() === 'Dano tier III.', 'e o grau 2 da árvore (já aberto)');
-    await m2.locator('[data-jx]').click(); await w(200);
+    await m2.locator('[data-jx]').click(); await w(200); if (await P.locator('.jsair').count()) { await P.locator('.jsair [data-js="desc"]').click(); await P.waitForTimeout(150); }   // (lote 241: a pergunta antes de fechar)
   });
 
   await passo('(lote 226) a Oficina: raças e classes', async () => {
@@ -170,8 +170,8 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(a && a.categoria === 'classe' && a.barraDef.simples && a.barraDef.nome === 'Pólvora' && a.barraDef.max === 12 && a.barraDef.ganhos[0].v === 2, 'a classe nova entra na biblioteca de árvores, com a barra simples');
     ok((await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()).includes('Pistoleiro'), 'e aparece na lista');
     const pb = await S0(() => { const d = TC.barras.defDaArvore(S.bib.arvores.find(x => x.nome === 'Pistoleiro')); return d && d.nome + '|' + d.max + '|' + d.inicio; });
-    ok(pb === 'Pólvora|12|3', 'a barra que ela cria na ficha: ' + pb);
-    await m.locator('[data-jcancela]').last().click(); await w(200);
+    ok(pb === 'Mana|20|3', '(lote 238) a classe cria a Mana na ficha (começa onde a classe diz): ' + pb);
+    await m.locator('[data-jcancela]').last().click(); await w(200); if (await P.locator('.jsair').count()) { await P.locator('.jsair [data-js="desc"]').click(); await P.waitForTimeout(150); }   // (lote 241: a pergunta antes de fechar)
   });
 
   await passo('(lote 225) sem as habilidades das árvores', async () => {

@@ -1145,6 +1145,7 @@ const Fichas = (() => {
           const p = Hb.prog(l.estado, x.id), g = Hb.grauDe(x, p.u), ef = Hb.efetiva(x, g);
           Object.assign(o, { cat: x.cat, grau: g, nomeGrau: Hb.GRAUS[g], custo: ef.custo, sp: ef.sp, u: p.u, o: p.o });
           if (x.vin) o.vin = x.vin; if (x.el) o.el = x.el; if (x.td) o.td = x.td; if (x.proib) o.proib = true;   // (lote 238) a classe, o elemento, o tipo de dano e a Proibida
+          if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
         return o;

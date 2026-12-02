@@ -264,6 +264,17 @@ function elemDaHab(h){
   if (!h || !h.el || !R || !R.ELEM_INFO || !R.ELEM_INFO[h.el] || !R.svgElem) return '';
   return `<span class="pb-hab-el" title="${esc(R.ELEM_INFO[h.el].nome)}" style="color:${R.ELEM_INFO[h.el].cor}">${R.svgElem(h.el, 13)}</span>`;
 }
+/* (lote 241) Os encantamentos que se mantêm (ator.encs, que as Cenas montam: [{ id, nome, c, pago, alvos }]): no
+   começo de cada turno de quem lançou, "Manter" paga o custo (c) desta barra; "Soltar" acaba na hora. Sem barra para
+   pagar, ele acaba (as Cenas fazem). Só aparece na barra de onde o custo sai (a Mana). */
+function encsHTML(ator, b){
+  const L = (Array.isArray(ator.encs) ? ator.encs : []).filter(x => !x.barra || x.barra === b.def.id);
+  if (!L.length) return '';
+  return `<div class="pb-caixa pb-encs" data-sem-tags><div class="pb-grupo"><h3>Encantamentos mantidos</h3>${L.map(x => `<div class="pb-enc${x.pago ? '' : ' deve'}">
+    <span><b>${esc(x.nome)}</b><small>${x.alvos && x.alvos.length ? 'em ' + esc(x.alvos.join(', ')) + ' · ' : ''}${x.pago ? 'pago nesta rodada' : `manter custa ${x.c} de ${esc(b.def.barra)}`}</small></span>
+    ${x.pago ? '' : `<button type="button" class="pb-chip" data-a="__manter" data-e="${esc(x.id)}"${x.c > b.v ? ' disabled title="Falta ' + esc(b.def.barra) + '"' : ''}>Manter <b>−${x.c}</b></button>`}
+    <button type="button" class="pb-chip" data-a="__soltar" data-e="${esc(x.id)}">Soltar</button></div>`).join('')}</div></div>`;
+}
 function habsHTML(b){
   const Lt = Array.isArray(b.habs) ? b.habs : [];
   if (!Lt.length) return '';
@@ -376,6 +387,7 @@ function painelHTML(ator, o){
     <div class="pb-estado" aria-live="polite">${linha}</div>
     ${acoes ? `<div class="pb-caixa" data-sem-tags><div class="pb-acoes">${acoes}</div></div>` : ''}
     ${ganhosHTML(b)}
+    ${encsHTML(ator, b)}
     ${habsHTML(b)}
     <div class="pb-rodape" data-sem-tags><span class="pb-mao">Ajuste <button type="button" data-a="__menos" aria-label="Tirar 1 de ${esc(d.barra)}">−</button><button type="button" data-a="__mais" aria-label="Pôr 1 de ${esc(d.barra)}">+</button></span>
       ${o.desfazer ? `<button type="button" class="pb-fim" data-a="__desfazer" title="Volta o último toque neste painel">Desfazer</button>` : ''}
@@ -434,6 +446,17 @@ function ligarPainel(el){
     if (bt.dataset.gm){ antes(ator, b); b.cont[bt.dataset.gm] = Math.max(0, (b.cont[bt.dataset.gm] || 0) - 1); return mudou(ator); }
     const a = bt.dataset.a; if (!a) return;
     if (a === '__classe'){ b.s.cl = bt.dataset.c; return redesenha(); }   // (lote 238) a aba da classe, na Mana
+    // (lote 241) os encantamentos mantidos: pagar para manter, ou soltar
+    if (a === '__manter' || a === '__soltar'){
+      const x = (ator.encs || []).find(e => e.id === bt.dataset.e); if (!x) return;
+      if (a === '__soltar'){ if (ator.soltarEnc) ator.soltarEnc(x.id); ator.logar && ator.logar(`${ator.nome} soltou ${x.nome}.`); return redesenha(); }
+      mexer(ator, b, ctx => {
+        if (x.c > b.v) return ctx.aviso(`Falta ${b.def.barra} para manter ${x.nome}.`);
+        ctx.v = b.v - x.c; ctx.log(`${ctx.nome} manteve ${x.nome} (−${x.c} ${b.def.barra}).`);
+        if (ator.manterEnc) ator.manterEnc(x.id);
+      });
+      return;
+    }
     if (a === '__aba'){ ator.aba = bt.dataset.i === 'u' ? 'u' : +bt.dataset.i; ator.avisoU = ''; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
     if (a === '__unica'){ ator.avisoU = ''; if (opts().aoUnica) opts().aoUnica(ator, bt.dataset.u); return redesenha(); }
     if (a === '__passivas'){ ator.passAberto = !ator.passAberto; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }

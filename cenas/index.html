@@ -1278,6 +1278,13 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-hab-cor { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, transparent); box-shadow: inset 3px 0 0 var(--hc); }
 .pb-hab-el { display: inline-flex; margin-right: -1px; }
 .pb-hab-el svg { display: block; }
+/* (lote 241) os encantamentos mantidos */
+.pb-enc { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--pb-linha); }
+.pb-enc:first-of-type { border-top: 0; }
+.pb-enc > span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.pb-enc small { color: var(--pb-apoio); font-size: 11.5px; }
+.pb-enc.deve { animation: encDeve 1.2s ease-in-out infinite; }
+@keyframes encDeve { 50% { background: color-mix(in srgb, var(--c, #62b6ff) 14%, transparent); } }
 .pb-cls { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
 .pb-cl { border: 1px solid var(--pb-linha); background: transparent; color: var(--pb-apoio); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; font-weight: 700; height: auto; }
 .pb-cl[aria-selected="true"] { background: var(--c, #62b6ff); color: #0b0d14; border-color: var(--c, #62b6ff); }
@@ -1567,9 +1574,9 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=25"></script>
+<script src="../tc/barras-painel.js?v=26"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
-<script src="../tc/habilidades.js?v=7"></script>
+<script src="../tc/habilidades.js?v=8"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14636,6 +14643,7 @@ const Fichas = (() => {
           const p = Hb.prog(l.estado, x.id), g = Hb.grauDe(x, p.u), ef = Hb.efetiva(x, g);
           Object.assign(o, { cat: x.cat, grau: g, nomeGrau: Hb.GRAUS[g], custo: ef.custo, sp: ef.sp, u: p.u, o: p.o });
           if (x.vin) o.vin = x.vin; if (x.el) o.el = x.el; if (x.td) o.td = x.td; if (x.proib) o.proib = true;   // (lote 238) a classe, o elemento, o tipo de dano e a Proibida
+          if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
         return o;
@@ -16126,7 +16134,8 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'ping') { pingDe(quem, op, sc); continue; }
               if (ehObj(op) && op.t === 'andar') { if (moverDeAndar(Array.isArray(op.ids) ? op.ids : [op.id], sc.id, op.para, quem, typeof op.p === 'string' ? op.p : null)) tocadas.add(op.para); continue; }   // (lote 78/82) a escada
               if (ehObj(op) && op.t === 'item') { Fichas.usoPedido(quem, op, sc); continue; }      // um item da bolsa dele, num token (lote 5)
-              if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }      // (lote 185) uma habilidade nos alvos: a janela do mestre
+              if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
+              if (ehObj(op) && op.t === 'enc') { const d = sc.tokens.find(t => t.id === op.de); if (d && (d.owner === quem || d.owner === '*') && typeof PainelBarras !== 'undefined' && PainelBarras.mexerEnc) PainelBarras.mexerEnc(d.id, String(op.enc || ''), op.como === 'manter' ? 'manter' : 'soltar'); continue; }   // (lote 241)      // (lote 185) uma habilidade nos alvos: a janela do mestre
               const v = Proj.validar(op, quem, sc);         // contra a cena como está agora: as anteriores do lote já valeram
               if (!v || !Store.remoteIn(sc.id, [v])) continue;
               // token ligado a uma ficha, numa cena que o mestre não tem aberta: a ficha acompanha mesmo assim
@@ -16591,8 +16600,15 @@ const Nuvem = (() => {
      ao mestre, que vê a janela Resolver e aplica. op = { t: 'hab', de: token, hab: { id, nome, grau, texto }, x, y, alvos } */
   function usarHab(op) {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
-    pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400) },
+    pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
+      man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60) },   // (lote 241: o encantamento que se mantém)
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
+    return true;
+  }
+  /* (lote 241) Manter ou soltar um encantamento (o mapa do mestre muda as condições, que podem estar no token de outro) */
+  function pedirEnc(de, enc, como) {
+    if (modo !== 'jogador' || vazia) return false;
+    pedir([{ t: 'enc', de: String(de || '').slice(0, 60), enc: String(enc || '').slice(0, 60), como: como === 'manter' ? 'manter' : 'soltar' }]);
     return true;
   }
   function ping(x, y) {
@@ -16734,7 +16750,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, usarItem, usarHab, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
@@ -55994,7 +56010,7 @@ const PainelBarras = (() => {
     const out = [];
     for (const h of L) {
       if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib };   // (lote 238)
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0 };   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
@@ -56132,6 +56148,11 @@ const PainelBarras = (() => {
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
     };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
+    // (lote 241) os encantamentos que este token mantém (as condições marcadas com enc nos tokens da cena)
+    ator.encs = encsDe(t);
+    const pelaNuvem = (id, como) => typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador() && Nuvem.pedirEnc && Nuvem.pedirEnc(t.id, id, como);
+    ator.manterEnc = id => { if (!pelaNuvem(id, 'manter')) mexerEnc(t.id, id, 'manter'); };
+    ator.soltarEnc = id => { if (!pelaNuvem(id, 'soltar')) mexerEnc(t.id, id, 'soltar'); };
     // (lote 185) a habilidade que age no mapa (TC.habsAcoes): a mira, e o que ela faz; o mapa antigo por nome fica de fora
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
@@ -56419,6 +56440,52 @@ const PainelBarras = (() => {
   }
 
   /* ---------------- turno e fim do combate (no aparelho de quem passa a vez) ---------------- */
+  /* (lote 241) Os encantamentos mantidos: cada condição posta por um encantamento guarda enc (a habilidade), encDe (o
+     token de quem lançou), encR (a rodada paga), encC (o custo) e encN (o nome). → [{ id, nome, c, pago, alvos }] */
+  function encsDe(t) {
+    const sc = Store.scene(); if (!sc) return [];
+    const r = (sc.turn && sc.turn.round) || 1, por = new Map();
+    for (const x of sc.tokens) for (const [cid, i] of Object.entries(x.cinfo || {})) {
+      if (!i || !i.enc || i.encDe !== t.id || !(x.conds || []).includes(cid)) continue;
+      const e = por.get(i.enc) || { id: i.enc, nome: i.encN || 'Encantamento', c: i.encC || 1, pago: true, alvos: [], conds: [] };
+      if (!(i.encR >= r)) e.pago = false;
+      const nm = tokName(x); if (nm && !e.alvos.includes(nm)) e.alvos.push(nm);
+      e.conds.push([x.id, cid]);
+      por.set(i.enc, e);
+    }
+    return [...por.values()];
+  }
+  function mexerEnc(deId, encId, como, semTx) {
+    const sc = Store.scene(); if (!sc) return;
+    const r = (sc.turn && sc.turn.round) || 1;
+    const faz = () => {
+      for (const x of sc.tokens) {
+        const info = Object.assign({}, x.cinfo || {}); let mudou = false, conds = (x.conds || []).slice();
+        for (const [cid, i] of Object.entries(info)) {
+          if (!i || i.enc !== encId || i.encDe !== deId) continue;
+          if (como === 'manter') info[cid] = Object.assign({}, i, { encR: r });
+          else { delete info[cid]; conds = conds.filter(c => c !== cid); }
+          mudou = true;
+        }
+        if (mudou) Store.upd('tokens', x.id, { conds, cinfo: info });
+      }
+    };
+    if (semTx) faz(); else Store.tx(como === 'manter' ? 'Manter o encantamento' : 'Soltar o encantamento', faz);
+  }
+  /* No fim do turno de quem lançou, o encantamento que não foi pago nesta rodada acaba; no começo, o que não dá para
+     pagar (falta barra) acaba também. */
+  function encsNaVez(toks, momento) {
+    for (const t of toks) {
+      const L = encsDe(t); if (!L.length) continue;
+      const a = atorDe(t), b = a && (a.barras.find(x => x.def.id === 'mana') || a.barras[0]);
+      for (const e of L) {
+        const acaba = momento === 'fim' ? !e.pago : (!e.pago && (!b || b.v < e.c));
+        if (!acaba) continue;
+        mexerEnc(t.id, e.id, 'soltar');
+        try { if (typeof toast === 'function') toast(`${e.nome} acabou: ${momento === 'fim' ? 'não foi mantido nesta rodada' : 'falta ' + (b ? b.def.barra : 'barra') + ' para manter'}.`); } catch (er) { /* sem aviso */ }
+      }
+    }
+  }
   function rodarEm(toks, fn, rotulo) {
     const P0 = PB();
     for (const t of toks) {
@@ -56437,9 +56504,10 @@ const PainelBarras = (() => {
     if (!tn.on || tn.cur === antes.cur) return;
     if (antes.on && antes.cur) {
       const e = tn.list.find(x => x.id === antes.cur);
-      if (e) rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras');
+      if (e) { rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(turnToks(e), 'fim'); }
     }
     rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a), 'Começo do turno: painel de barras');
+    encsNaVez(daVez(sc), 'comeco');
   }
   // a tela das barrinhas não abre na vez de quem tem painel (o painel já está lá)
   const temPainel = t => ligado() && barrasDoToken(t).length > 0;
@@ -56528,7 +56596,7 @@ const PainelBarras = (() => {
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
   return { render, ligado, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
-    deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar };
+    deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
 /* ---------------------------------------------------------------
    10i2. AS HABILIDADES AGEM NO MAPA (lote 185)
@@ -56703,7 +56771,7 @@ const HabAcao = (() => {
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
     else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
-    const plano = { de: de.id, hab: { id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (isGM()) return decidir(plano, null);
     // o jogador: o que é só dele vale agora; o resto vai ao mestre
     const local = soMeu(plano, de);
@@ -56855,9 +56923,11 @@ const HabAcao = (() => {
         }
       }
       // você: as condições em quem usou
+      const mant = pl.hab && pl.hab.man > 0 ? String(pl.hab.hid || pl.hab.id || pl.hab.nome).slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
       const condEm = (t, cid, tur, n, forma) => {
         const t0 = Store.get('tokens', t.id) || t, conds = t0.conds.includes(cid) ? t0.conds : t0.conds.concat(cid), info = Object.assign({}, t0.cinfo);
         const cur = Object.assign({}, info[cid]);
+        if (mant) { delete cur.d; delete cur.d0; Object.assign(cur, { enc: mant, encDe: de.id, encR: (Store.scene().turn && Store.scene().turn.round) || 1, encC: pl.hab.man, encN: String(pl.hab.nome || '').replace(/ · .*$/, '').slice(0, 60) }); tur = 0; }   // dura até soltar (ou faltar barra)
         if (tur > 0) { cur.d = tur; cur.d0 = tur; }
         if (forma) cur.f = 1;                              // (lote 193) da forma: sai com ela
         const cd = COND_BY_ID[cid];
@@ -56984,7 +57054,8 @@ const HabAcao = (() => {
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
-    const pl = { de: de.id, hab: { id: op.hab.id, nome, grau, texto }, sp: sp2, x, y, area, alvos };
+    const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null), sp: sp2, x, y, area, alvos };
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) return false;
     setTimeout(() => decidir(pl, quem), 0);
     return true;

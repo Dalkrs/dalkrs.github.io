@@ -756,12 +756,35 @@ const FichasExtras = (() => {
       <div class="hd"><span class="eyebrow">${esc(titulo)}</span><button type="button" class="mini" data-jx style="margin-left:auto">Cancelar</button></div>
       <div class="bd">${corpo}</div></div>`;
     const fechar = () => { m.remove(); document.removeEventListener('keydown', tecla, true); if (volta && volta.isConnected) volta.focus({ preventScroll: true }); };
-    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } };
-    m.addEventListener('click', e => { if (e.target === m) fechar(); });
+    /* (lote 241) O clique fora (ou o Esc, ou o Cancelar) não fecha de uma vez o que foi mexido: pergunta "Salvar e
+       fechar / Descartar / Continuar editando". Mexido = algum campo mudou desde que a janela abriu (ou o que a tela
+       disser, por guardar({ sujo })); salvar = o botão principal da janela (ou o que a tela disser, guardar({ salvar })). */
+    const g = { sujo: null, salvar: null };
+    const foto = () => qa(m, 'input, textarea, select').map(i => (i.type === 'checkbox' || i.type === 'radio') ? (i.checked ? '1' : '0') : i.value).join('\u0001');
+    let foto0 = null;
+    setTimeout(() => { if (m.isConnected) foto0 = foto(); }, 0);
+    const sujo = () => { try { return g.sujo ? !!g.sujo() : foto0 != null && foto() !== foto0; } catch (e) { return false; } };
+    const salvarPadrao = () => { const p = qa(m, '.modalacts .primary').filter(b => !b.disabled && b.offsetParent); return p.length === 1 ? p[0] : null; };
+    function tentarFechar() {
+      if (!sujo()) return fechar();
+      const ja = q(m, '.jsair'); if (ja) { const b = q(ja, 'button'); if (b) b.focus(); return; }
+      const podeSalvar = !!(g.salvar || salvarPadrao());
+      const box = document.createElement('div'); box.className = 'jsair'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', 'Fechar sem terminar?');
+      box.innerHTML = `<div class="jsair-c"><b>Fechar sem terminar?</b><p>Você já mexeu nesta tela. O que fazer com o que fez até aqui?</p>
+        <div class="jsair-b">${podeSalvar ? '<button type="button" class="primary" data-js="salvar">Salvar e fechar</button>' : ''}<button type="button" class="danger" data-js="desc">Descartar</button><button type="button" data-js="cont">Continuar editando</button></div></div>`;
+      q(m, '.sheet').append(box);
+      const sai = () => box.remove();
+      q(box, '[data-js="cont"]').onclick = sai;
+      q(box, '[data-js="desc"]').onclick = fechar;
+      const bs = q(box, '[data-js="salvar"]'); if (bs) bs.onclick = () => { sai(); if (g.salvar) g.salvar(); else { const p = salvarPadrao(); if (p) p.click(); } };
+      q(box, '[data-js="cont"]').focus();
+    }
+    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const ja = q(m, '.jsair'); if (ja) ja.remove(); else tentarFechar(); } };
+    m.addEventListener('click', e => { if (e.target === m) tentarFechar(); });
     document.addEventListener('keydown', tecla, true);
     document.body.append(m);
-    qa(m, '[data-jx], [data-jcancela]').forEach(b => b.onclick = fechar);
-    return { m, fechar };
+    qa(m, '[data-jx], [data-jcancela]').forEach(b => b.onclick = tentarFechar);
+    return { m, fechar, guardar: o => Object.assign(g, o || {}) };
   }
   const tipoNovoId = () => 'tp_' + uid().replace(/[^a-z0-9]/gi, '').slice(0, 12);
   // o nome de um tipo novo (ou renomeado) serve? — devolve o nome arrumado, ou um aviso

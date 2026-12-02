@@ -40,5 +40,24 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [rui], si
     const salvo = await P.evaluate(() => { let L = []; try { L = JSON.parse(localStorage.getItem('tc:habBib') || '[]'); } catch (e) { L = []; } L = [].concat(L || [], ...(S.personagens || []).map(p => p.habilidades || [])); return L.find(x => x && x.nome === 'Bola de Fogo') || null; });
     ok(salvo && salvo.td === 'canal' && salvo.el === 'FOGO' && salvo.proib === true, 'salva com o tipo, o elemento e a Proibida: ' + j(salvo) + (salvo ? '' : ' ' + h));
   });
+  await passo('a pergunta antes de fechar (lote 241)', async () => {
+    await P.goto(t.base + 'fichas/?habilidades', { waitUntil: 'load' }); await w(1200);
+    await P.locator('button', { hasText: /Nova habilidade/ }).first().click(); await w(400);
+    await P.fill('.wz-nome', 'Estática das Sombras'); await w(100);
+    await P.mouse.click(5, 5); await w(300);
+    ok(await P.locator('.jsair').count() === 1 && await P.locator('.itjanela').count() === 1, 'clicar fora não fecha: pergunta "Fechar sem terminar?"');
+    if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l241-fechar.png' });
+    await P.locator('.jsair [data-js="cont"]').click(); await w(150);
+    ok(await P.locator('.jsair').count() === 0 && await P.locator('.itjanela').count() === 1, '"Continuar editando" volta para a tela, com tudo');
+    // o custo: "Ela se mantém?"
+    for (let i = 0; i < 4; i++) { await P.locator('[data-wzvai]').click(); await w(200); }
+    await P.locator('[data-wz="cb"][data-v="Mana"]').click(); await w(150);
+    await P.locator('[data-wz="man"][data-v="1"]').click(); await w(150);
+    ok(await P.locator('[data-wz="man"][data-v="1"].on').count() === 1, 'no Custo: "Sim, se mantém", com o custo por turno');
+    await P.keyboard.press('Escape'); await w(200);
+    await P.locator('.jsair [data-js="salvar"]').click(); await w(400);
+    const salvo = await P.evaluate(() => { let L = []; try { L = JSON.parse(localStorage.getItem('tc:habBib') || '[]'); } catch (e) { L = []; } return (L || []).find(x => x && x.nome === 'Estática das Sombras') || null; });
+    ok(await P.locator('.itjanela').count() === 0 && salvo && salvo.man === 1 && salvo.custo && salvo.custo.b === 'Mana', '"Salvar e fechar" guarda até onde foi (com o "se mantém"): ' + j(salvo && { man: salvo.man, custo: salvo.custo }));
+  });
   await t.close(); end();
 })();

@@ -26,12 +26,16 @@ const fichas = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc('pc_d
 
   // ================= rações: o que cada descanso serve, e o que a comida faz =================
   await aba('provisoes');
+  { const d = await A(() => ({ desp: !!document.querySelector('.despensa .desp-blocos'), blocos: document.querySelectorAll('.despensa .desp-blocos i').length, pv: document.querySelectorAll('.pv-blocos').length }));
+    ok(d.desp && d.blocos === 10, '(lote 242) a despensa em blocos (quantos descansos longos dá): ' + JSON.stringify(d));
+    if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l242-despensa.png' }); }
   for (const [nome, q] of [['Carne seca', 10], ['Ensopado de javali', 2]]) {
     await P.locator('#pv-novo').click(); await w(); await P.keyboard.type(nome); await P.keyboard.press('Enter'); await w();
     const id = await A(n => __acamp.camp.provisoes.find(p => p.nome === n).id, nome);
     await campo('#pv-q-' + id, q);
   }
   const idEns = await A(() => __acamp.camp.provisoes[1].id), idCarne = await A(() => __acamp.camp.provisoes[0].id);
+  { await w(300); const d = await A(() => ({ pv: document.querySelectorAll('.pv-blocos i').length, on: document.querySelectorAll('.despensa .desp-blocos i.on').length })); ok(d.pv > 0 && d.on > 0, '(lote 242) cada provisão mostra as rações em blocos, e a despensa enche: ' + JSON.stringify(d)); if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l242-despensa2.png' }); }
   ok(await P.locator('#sv-longo').count() === 1 && await P.locator('#sv-longo').inputValue() === '' && await P.locator('#sv-curto-prov').inputValue() === '0', 'cada descanso diz o que serve (sem escolher: a ordem da lista) e quantas rações cada um come');
   await P.locator('#sv-longo').selectOption(idEns); await w();
   ok(await A(() => __acamp.camp.servir.longo) === idEns, 'o descanso longo passa a servir o ensopado');

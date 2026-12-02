@@ -60,7 +60,7 @@ const estado = j({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], t
     ok(/Asas do Vento/.test(await P.locator('.kbibl').innerText()), '(lote 174) o poder já está na biblioteca');
     await P.locator('[data-kbib]').first().click(); await w(100);
     ok(await P.locator('[data-kn]').inputValue() === 'Asas do Vento' && await P.locator('[data-ka]').isChecked(), '(lote 174) puxar da biblioteca preenche o poder');
-    await P.locator('[data-jcancela]').first().click(); await w(150);
+    await P.locator('[data-jcancela]').first().click(); await w(150); if (await P.locator('.jsair').count()) { await P.locator('.jsair [data-js="desc"]').click(); await P.waitForTimeout(150); }   // (lote 241: a pergunta antes de fechar)
     ok(/Asas do Vento/.test(await P.locator('#painelCaudas').innerText()), 'o cartão mostra o poder');
     await P.locator('[data-kusar="2"]').click(); await w(300);
     const d = await E(() => TC.caudas.daFicha(S.personagens[0].estado)[2]);

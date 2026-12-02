@@ -177,7 +177,7 @@ const fazerListaDeNivel = C => {
     const v = a || { n: '', d: '', nv: 1, teto: PD.teto, xp: 0, max: PD.max, tx: {}, oc: false };
     const ligadas = a && a.m ? (A().usos(todasListas())[a.m] || []).filter(id => id !== pc.id).map(id => (pcDe(id) || {}).nome || 'sem nome') : [];
     const niveis = t => Array.from({ length: t }, (_, i) => i + 1).map(i => `<label class="f aptnvtx"><span class="eyebrow">Nível ${i}</span><textarea rows="1" data-${P}tx="${i}" maxlength="${L.texto}" placeholder="${C.exTx(i)}">${e((v.tx || {})[i] || '')}</textarea></label>`).join('');
-    const { m, fechar } = ex.janela(a ? `${C.N} de ` + (pc.nome || 'personagem') : `Nova ${C.n} para ` + (pc.nome || 'o personagem'), `
+    const { m, fechar, guardar } = ex.janela(a ? `${C.N} de ` + (pc.nome || 'personagem') : `Nova ${C.n} para ` + (pc.nome || 'o personagem'), `
       ${ligadas.length ? `<p class="hint" style="margin:0 0 8px">Esta ${C.n} também está ${ligadas.length === 1 ? 'na ficha de ' + e(ligadas[0]) : 'em ' + ligadas.length + ' outras fichas (' + e(ligadas.join(', ')) + ')'}. Mudar o nome, a descrição, o nível máximo, o XP para ${C.verbo} ou o texto dos níveis muda em todas. O nível e a barra de cada ficha não mudam.</p>` : ''}
       <label class="f"><span class="eyebrow">Nome</span><input data-${P}n maxlength="${L.nome}" value="${e(v.n)}" placeholder="${C.ex1}" autocomplete="off"></label>
       <label class="f"><span class="eyebrow">Descrição curta (o jogador vê)</span><textarea rows="2" data-${P}d maxlength="${L.desc}" placeholder="${C.exD}">${e(v.d)}</textarea></label>
@@ -205,6 +205,8 @@ const fazerListaDeNivel = C => {
       if (a) mexer(pc, Object.assign({ t: 'editar', id: a.id }, campos), `A ${C.n} ` + n + ' foi salva.');
       else mexer(pc, Object.assign({ t: 'nova', id: novoId() }, campos), `A ${C.n} ` + n + ' foi criada para ' + (pc.nome || 'o personagem') + '.');
     };
+    // (lote 241) "Salvar e fechar" ao clicar fora: sem nome, ganha um ("… sem nome") para não perder o que foi escrito
+    if (guardar) guardar({ salvar: () => { if (!nome.value.trim()) nome.value = `${C.N} sem nome`; q(m, `[data-${P}ok]`).click(); } });
     const tira = q(m, `[data-${P}tira]`);
     if (tira) tira.onclick = () => {
       if (tira.dataset.certeza !== '1') { tira.dataset.certeza = '1'; tira.textContent = 'Clique de novo para tirar'; return; }

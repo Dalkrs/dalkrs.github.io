@@ -105,6 +105,16 @@
     return h('div', { class: 'dica', 'aria-hidden': 'true' }, q.length ? [h('b', { text: 'Quem já ganhou: ' }), q.join(', ')] : 'Ninguém ganhou ainda.');
   };
   const rotQuem = quem => { const q = (quem || []).map(x => nomeDe(x.u)); return q.length ? 'Quem já ganhou: ' + q.join(', ') : 'Ninguém ganhou ainda.'; };
+  /* (lote 242) O troféu em pixel, no canto da conquista ganha: na cor da raridade (y = a cor; w = o brilho; k = o contorno) */
+  const TROFEU = ['..kkkkkkkk..','kkyyyyyyyykk','kykyyyyyyyky','kykyywyyyyky','.kkyywyyyykk.','..kyyyyyyk..','...kyyyyk...','....kyyk....','.....kk.....','....kyyk....','..kkyyyykk..','..kkkkkkkk..'];
+  function trofeuPx(cor) {
+    const P = { k: '#14171f', y: cor, w: '#fff6d8' }, w = 12;
+    let d = '';
+    const por = {};
+    TROFEU.forEach((ln, y) => [...ln].forEach((c, x) => { if (P[c]) (por[c] = por[c] || []).push('M' + x + ' ' + y + 'h1v1h-1z'); }));
+    for (const c in por) d += `<path d="${por[c].join('')}" fill="${P[c]}"/>`;
+    return `<svg viewBox="0 0 ${w} 12" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">${d}</svg>`;
+  }
   function cartao(x, modo, quem, extra) {
     const R = C.rarDe(x.rar), oc = modo === 'oculta';
     const el = h('article', { class: 'cq ' + modo, style: '--cor:' + R.cor, tabindex: '0', 'data-cq': x.id,
@@ -117,7 +127,8 @@
         !oc && C.textoPremio(x) ? h('span', { class: 'premio', text: 'Prêmio: ' + C.textoPremio(x) }) : null,
         x.em ? h('span', { class: 'quando', text: 'Conquistada em ' + quando(x.em) }) : null,
         extra || null),
-      modo === 'mestre' ? null : dicaQuem(quem));
+      modo === 'mestre' ? null : dicaQuem(quem),
+      modo === 'ganha' ? h('span', { class: 'cq-trofeu', title: 'Conquistada', html: trofeuPx(R.cor) }) : null);
     return el;
   }
   function secao(titulo, conta, ajuda, itens) {

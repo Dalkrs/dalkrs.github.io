@@ -2,6 +2,19 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-01",
+      "data": "2026-12-02",
+      "titulo": "Construções, encantamentos mantidos e mais cara de jogo",
+      "itens": [
+        { "tipo": "novo", "texto": "Construções para as habilidades: Estacas, Domo de proteção, Barricada de madeira, Muralha de fogo, Gaiola, Muralhas de ossos e de sombras, Torre de vigia, Pontes de gelo e de pedra e Espelho mágico. As que têm vida caem quando ela zera.", "mestre": true },
+        { "tipo": "novo", "texto": "Encantamento que se mantém: no Custo da habilidade, \"Ela se mantém?\". As condições dela não acabam sozinhas; no turno seguinte, o painel pede \"Manter\" (paga a Mana) ou \"Soltar\". Sem pagar até o fim do turno, ou sem Mana, ela acaba." },
+        { "tipo": "melhorou", "texto": "Clicar fora da tela de criação (habilidade, aptidão…) não fecha mais de uma vez: pergunta se quer salvar, descartar ou continuar.", "mestre": true },
+        { "tipo": "melhorou", "texto": "Acampamento: a despensa mostra em blocos quantos descansos longos as rações aguentam; cada provisão mostra as rações em blocos. O descanso tem som." },
+        { "tipo": "melhorou", "texto": "Livros e treinos: a barra em blocos; ao ler, o livro abre (no treino, o haltere sobe), com som de página, de meta e de fim." },
+        { "tipo": "melhorou", "texto": "Conquistas: as ganhas têm um troféu em pixel na cor da raridade; o anúncio solta faíscas. Com os \"Sons de jogo\" desligados, o anúncio fica sem som." }
+      ]
+    },
+    {
       "versao": "2026.12.01-14",
       "data": "2026-12-01",
       "titulo": "Combate com cara de jogo",
