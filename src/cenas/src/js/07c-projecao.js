@@ -142,6 +142,8 @@ const Proj = (() => {
       if (t.showName === false) o.name = '???';
       o.bars = t.bars.map(b => barraPublica(b, b.vis || t.barVis));
       o.auras = (t.auras || []).filter(a => a.pub).map(a => clone(a));
+      // (lote 248) o lado (Aliado, Inimigo, Neutro) vai junto, antes de a ficha sair: o do token, ou o da ficha
+      try { const lf = !t.lado && t.char && typeof Fichas !== 'undefined' && Fichas.get ? Fichas.get(t.char) : null, ld = t.lado || (lf && lf.ficha ? String(lf.ficha.lado || '') : ''); if (['Aliado', 'Inimigo', 'Neutro'].includes(ld)) o.lado = ld; else delete o.lado; } catch (e) { /* sem o lado */ }
       o.char = null; o.ini = 0; o.inis = [];                          // (nem a iniciativa de cada turno de um chefe)
       delete o.st;                                                    // os números do token são do mestre e do dono
       o.vis = { on: false, range: 0, dark: 0 };                       // o que o token do mestre enxerga não é da conta dos jogadores
@@ -703,5 +705,5 @@ const Proj = (() => {
     return sc;
   }
 
-  return { difVivo, aplicarVivo, MAX_ANDARES, COLS, VIVO, MAX_NIVEIS, igual, imgsDe, partes, juntar, projetar, validar, diferenca, aplicarEm, normIndice, normPastas, normModelos, mapaDeDonos, trocarDonos, idOk, idCena, resumo };
+  return { tokenPublico, difVivo, aplicarVivo, MAX_ANDARES, COLS, VIVO, MAX_NIVEIS, igual, imgsDe, partes, juntar, projetar, validar, diferenca, aplicarEm, normIndice, normPastas, normModelos, mapaDeDonos, trocarDonos, idOk, idCena, resumo };
 })();

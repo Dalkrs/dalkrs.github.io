@@ -2523,7 +2523,8 @@ const UI = (() => {
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
           Luta.podeAtaque() ? btn('Ataque com defesa…', () => Luta.ataque([t]), { icon: 'shield', id: 'tk-ataque', title: 'Um ataque contra este token: você diz o dano e qual defesa desconta; quem defende pode rolar (tecla K)' }) : null),
-        field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack')),
+        field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
+        isGM() && !t.prop ? field('Lado (na barra de turnos)', seg('tk-lado', t.lado || '', [['', 'Automático'], ['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro']], v => U({ lado: v || null })), 'stack') : null),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
       menteBox(t),
       fadigaBox(t),
@@ -4065,20 +4066,21 @@ const UI = (() => {
       h('span', { class: 'fila-hp-b' }, h('i', { style: { width: Math.round(p * 100) + '%', background: cor } })),
       modo === 'num' ? h('b', { text: `${Math.round(b.v)}/${b.m}` }) : null);
   }
+  const tokNeutro = t => { if (!t) return false; if (t.lado) return t.lado === 'Neutro'; const l = t.char ? Fichas.get(t.char) : null; return !!(l && l.ficha && l.ficha.lado === 'Neutro'); };
   function filaArcade() {
     const box = el.fila; if (!box) return;
     const sc = Store.scene(), tn = sc && sc.turn;
     if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
     const lista = tn.list.filter(e => isGM() || !e.inv).slice(0, 14);
     const iCur = lista.findIndex(e => e.id === tn.cur);
-    const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length : '']; })]);
+    const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length + (t.lado || '') : '']; })]);
     if (box.__k === k) return;
     box.__k = k;
     // o próximo (depois de quem joga, dando a volta)
     const iProx = iCur < 0 ? -1 : (iCur + 1) % lista.length, proxT = iProx >= 0 ? turnToks(lista[iProx])[0] : null, proxMeu = !isGM() && proxT && ownsTok(proxT) && iProx !== iCur;
     const kids = [h('span', { class: 'fila-r', title: 'Rodada ' + (tn.round || 1) }, h('small', { text: 'Rodada' }), h('b', { text: String(tn.round || 1) }))];
     lista.forEach((e, i) => {
-      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, nome = turnName(e), cai = t && caido(t);
+      const t = turnToks(e)[0], ini = t ? tokInimigo(t) : false, neu = tokNeutro(t), nome = turnName(e), cai = t && caido(t);
       const jogou = iCur >= 0 && i < iCur, agora = i === iCur;
       const av = t ? tokenAvatar(t, agora ? 58 : 34) : h('span', { class: 'fila-v', text: String(nome || '?').slice(0, 2) });
       const clique = t ? { onclick: () => irAoTok(Store.get('tokens', t.id)), role: 'button', tabindex: '0', onkeydown: ev => { if (ev.key === 'Enter') irAoTok(Store.get('tokens', t.id)); } } : {};
@@ -4086,14 +4088,14 @@ const UI = (() => {
         const conds = t ? (t.conds || []).map(id => COND_BY_ID[id]).filter(Boolean) : [], info = t ? t.cinfo || {} : {};
         const cc = conds.slice(0, 4).map(c => { const d = (info[c.id] || {}).d; return h('span', { class: 'fila-c', title: c.n + (d ? ` · faltam ${d} ${d === 1 ? 'rodada' : 'rodadas'}` : '') }, h('span', { class: 'chip-i', style: { background: c.c } }, icon(c.i, 11)), d ? h('b', { text: String(d) }) : null); });
         if (conds.length > 4) cc.push(h('span', { class: 'fila-c fila-cmais', text: '+' + (conds.length - 4) }));
-        kids.push(h('span', Object.assign({ class: 'fila-card' + (ini ? ' ini' : ' ali') + (cai ? ' caiu' : ''), title: 'Vez de ' + nome + (t ? ' — clique para ir até ele' : '') }, clique),
+        kids.push(h('span', Object.assign({ class: 'fila-card' + (neu ? ' neu' : ini ? ' ini' : ' ali') + (cai ? ' caiu' : ''), title: 'Vez de ' + nome + (t ? ' — clique para ir até ele' : '') }, clique),
           h('span', { class: 'fila-av' }, av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null),
           h('span', { class: 'fila-tx' }, h('small', { text: 'Vez de' }), h('strong', { text: nome }), t ? vidaMini(t) : null, cc.length ? h('span', { class: 'fila-cs' }, cc) : null)));
         return;
       }
       if (i > 0 && !(i - 1 === iCur)) kids.push(h('span', { class: 'fila-seta' + (jogou ? ' jogou' : ''), text: '›', 'aria-hidden': 'true' }));
       else if (i - 1 === iCur) kids.push(h('span', { class: 'fila-seta', text: '›', 'aria-hidden': 'true' }));
-      kids.push(h('span', Object.assign({ class: 'fila-p' + (ini ? ' ini' : ' ali') + (jogou ? ' jogou' : '') + (cai ? ' caiu' : '') + (i === iProx && proxMeu ? ' voce' : ''), title: nome + (jogou ? ' (já jogou)' : '') + (cai ? ' — caído' : '') }, clique),
+      kids.push(h('span', Object.assign({ class: 'fila-p' + (neu ? ' neu' : ini ? ' ini' : ' ali') + (jogou ? ' jogou' : '') + (cai ? ' caiu' : '') + (i === iProx && proxMeu ? ' voce' : ''), title: nome + (jogou ? ' (já jogou)' : '') + (cai ? ' — caído' : '') }, clique),
         av, cai ? h('span', { class: 'fila-cav', text: '💀' }) : null,
         i === iProx ? h('small', { text: proxMeu ? 'Você' : 'Próx.' }) : h('small', { class: 'fila-nm', text: String(nome || '').split(' ')[0].slice(0, 9) })));
     });
@@ -4168,6 +4170,7 @@ const UI = (() => {
   // de que lado está o token: a ficha diz (Aliado, Inimigo, Neutro); sem ficha e sem dono, é do mestre — conta como inimigo
   function tokInimigo(t) {
     if (!t) return false;
+    if (['Aliado', 'Inimigo', 'Neutro'].includes(t.lado)) return t.lado === 'Inimigo';   // (lote 248) o lado que o mestre pôs no token (ou que veio da ficha, para o jogador)
     const l = t.char ? Fichas.get(t.char) : null, lado = l && l.ficha ? String(l.ficha.lado || '') : '';
     if (lado) return lado === 'Inimigo';
     return !t.owner && !t.char;

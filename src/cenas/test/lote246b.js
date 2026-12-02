@@ -25,6 +25,12 @@ const { open } = require('./lib');
   if (process.env.FOTOS) await page.screenshot({ path: process.env.FOTOS + '/l246-fila.png', clip: { x: 0, y: 40, width: 900, height: 140 } });
   await page.locator('#fila .fila-p').first().click(); await w(300);
   chk((await ev(() => (__tc.App.sel || []).map(x => x.id).join())) === ids.a, 'clicar no retrato seleciona o token');
+  // (lote 248) o lado: o do token (o mestre escolhe) e o da ficha, que vai ao jogador mesmo sem a ficha
+  await ev(ids => { const { Store } = __tc; Store.tx('Lado', () => { Store.upd('tokens', ids.a, { lado: 'Aliado' }); Store.upd('tokens', ids.b, { lado: 'Neutro' }); }); __tc.UI.refresh && __tc.UI.refresh(); }, ids); await w(300);
+  const cls = await ev(() => [...document.querySelectorAll('#fila .fila-p')].map(x => x.className));
+  chk(/ali/.test(cls[0]) && /neu/.test(cls[1]), '(lote 248) o lado que o mestre põe: Aliado azul, Neutro cinza: ' + JSON.stringify(cls));
+  const pub = await ev(id => { const { Store, Fichas, Proj } = __tc; Fichas.get = c => (c === 'cx' ? { ficha: { lado: 'Aliado' } } : null); const t = Object.assign({}, Store.get('tokens', id), { char: 'cx', lado: undefined }); const o = Proj.tokenPublico ? Proj.tokenPublico(t, new Set()) : null; return o && { lado: o.lado, char: o.char }; }, ids.d);
+  chk(pub && pub.lado === 'Aliado' && pub.char === null, '(lote 248) para o jogador, o token do mestre leva o lado da ficha (sem a ficha): ' + JSON.stringify(pub));
   console.log(ok + ' verificações passaram' + (fail ? ', ' + fail + ' falharam' : ''));
   await t.close(); process.exit(fail ? 1 : 0);
 })();

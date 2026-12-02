@@ -2,6 +2,15 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-08",
+      "data": "2026-12-02",
+      "titulo": "Aliados com a cor certa na barra de turnos",
+      "itens": [
+        { "tipo": "corrigido", "texto": "Os aliados do grupo (fichas marcadas como Aliado) apareciam com o círculo vermelho de inimigo para os jogadores. Agora aparecem em azul." },
+        { "tipo": "novo", "texto": "No token, \"Lado (na barra de turnos)\": Automático, Aliado, Inimigo ou Neutro (cinza) — para os tokens sem ficha, como os membros do grupo.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-07",
       "data": "2026-12-02",
       "titulo": "Raças e classes editáveis",
