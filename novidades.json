@@ -2,6 +2,14 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-10",
+      "data": "2026-12-02",
+      "titulo": "Aviso de aniversário para o mestre",
+      "itens": [
+        { "tipo": "novo", "texto": "Quando a data do mundo chega no aniversário de alguém (fichas de NPC e de jogadores, membros do clã, soldados das tropas), aparece um aviso grande com som de festa: o nome, a idade e de quem é. Três dias antes, um lembrete menor. Só o mestre vê.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-09",
       "data": "2026-12-02",
       "titulo": "Cenas mais leves e o lado do token na criação",

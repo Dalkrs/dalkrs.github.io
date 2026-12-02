@@ -628,6 +628,23 @@ dialog:has(.dl.bn){width:min(520px,calc(100% - 24px))}
 .sono strong { display: block; margin-bottom: 2px; }
 .sono p { margin: 0; font-size: 13px; line-height: 1.35; }
 /* (lote 117) o anúncio de uma conquista: no alto, para todos que estão no site */
+.anivg { position: fixed; inset: 0; z-index: 2147482500; display: flex; align-items: center; justify-content: center; background: rgba(6,8,14,.6); opacity: 0; transition: opacity .3s; }
+.anivg.on { opacity: 1; }
+.anivg-f { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(620px, 94vw); padding: 34px 30px 28px; border-radius: 18px; background: linear-gradient(180deg, #2a1830, #17121f); border: 4px solid #ff6b9a; box-shadow: 0 0 60px rgba(255,107,154,.45), 0 20px 60px rgba(0,0,0,.6); text-align: center; color: #fff; transform: scale(.85); transition: transform .35s cubic-bezier(.2,1.4,.4,1); }
+.anivg.on .anivg-f { transform: scale(1); }
+.anivg-bolo { width: 96px; height: 96px; image-rendering: pixelated; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23ffd27a'/%3E%3Crect x='7' y='3' width='2' height='3' fill='%23fff'/%3E%3Crect x='2' y='6' width='12' height='3' fill='%23ff6b9a'/%3E%3Crect x='2' y='9' width='12' height='2' fill='%23fff3e0'/%3E%3Crect x='2' y='11' width='12' height='3' fill='%23c97a4a'/%3E%3Crect x='1' y='14' width='14' height='1' fill='%23ddd'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%23fff'/%3E%3Crect x='8' y='7' width='1' height='1' fill='%23fff'/%3E%3Crect x='11' y='7' width='1' height='1' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat; animation: anivPula 1s ease-in-out infinite; }
+@keyframes anivPula { 50% { transform: translateY(-6px); } }
+.anivg-k { font: 800 18px/1.2 var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: #ffd27a; }
+.anivg-p { display: flex; flex-direction: column; gap: 2px; }
+.anivg-p b { font-size: clamp(34px, 5.5vw, 56px); line-height: 1.05; }
+.anivg-p span { font-size: 20px; color: #f2d7e2; }
+.anivg-mais, .anivg-s { font-size: 15px; color: #cbb6c4; }
+.anivg-ok { margin-top: 8px; font-size: 24px; font-weight: 800; padding: 14px 40px; border-radius: 12px; border: 0; background: #ff6b9a; color: #2a0716; cursor: pointer; }
+.anivg-ok:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.anivg .cqfx { position: absolute; left: 50%; top: 80px; }
+.anivg.on .cqfx i { --d: 0s; width: 9px; height: 9px; animation: cqFaisca 1.2s cubic-bezier(.2,.7,.3,1) .1s forwards; }
+.anivl .ic { font-size: 28px; }
+@media (prefers-reduced-motion: reduce) { .anivg-bolo { animation: none; } .anivg-f { transition: none; } }
 .cqan { position: fixed; top: 64px; left: 50%; z-index: 2147482000; display: flex; align-items: center; gap: 14px; width: min(460px, calc(100vw - 24px)); padding: 12px 16px 12px 12px;
   border-radius: 14px; background: var(--raised); border: 2px solid var(--cor); box-shadow: var(--shadow), 0 0 28px color-mix(in srgb, var(--cor) 45%, transparent);
   transform: translate(-50%, -18px) scale(.96); opacity: 0; transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), opacity .25s; cursor: pointer; }
@@ -845,7 +862,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.02-09';
+  const VERSAO = '2026.12.02-10';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2723,7 +2740,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!a || !TC.rules) return;
     let P, D;
     try { P = TC.dados.col('personagens'); D = TC.dados.col('documentos'); } catch (e) { return; }
-    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); pintarDados(); repintarPedidosAbertos(); avisoDoMestre(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
+    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); conferirAniversarios(); pintarDados(); repintarPedidosAbertos(); avisoDoMestre(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
   }
   function pintarDados() {
     const a = mesas.atual;
@@ -2959,6 +2976,101 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (esperar) setTimeout(() => conferirConquistas((tentativa || 0) + 1), 1500);
   }
   TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && (linha.id === CQ.PUB || linha.id.startsWith(CQ.PRE_J))) conferirConquistas(); });
+  /* (lote 250) Os aniversários, só para o mestre: quando a data do mundo chega no dia, um aviso GRANDE no meio da tela,
+     com som de festa (das fichas — NPCs e personagens dos jogadores —, dos membros dos clãs e dos soldados das tropas);
+     e, 3 dias antes, um lembrete menor. A data "chega" quando muda (o mestre passa o tempo): na primeira vez neste
+     navegador, o dia de hoje só fica anotado. Cada aviso aparece uma vez. */
+  function aniversariosDe(D, P) {
+    const out = [], vistosPc = new Set();
+    for (const l of P.todas()) {
+      if (!l || l.apagado) continue;
+      const f = l.ficha || {}; if (!f.aniv) continue;
+      vistosPc.add(l.id);
+      out.push({ k: 'pc:' + l.id, nome: String(f.nome || l.nome || 'Personagem'), aniv: f.aniv, de: l.dono_id ? 'Personagem de jogador' : 'NPC' });
+    }
+    for (const l of D.todas()) {
+      if (!l || l.apagado || typeof l.id !== 'string' || !l.dados) continue;
+      const d = l.dados;
+      if (l.id.startsWith('cla:c:')) {
+        const md = d.membros && d.membros.dados ? d.membros.dados : {};
+        for (const c of Object.values(d.cargos || {})) for (const p of (c && Array.isArray(c.gente) ? c.gente : [])) {
+          if (!p || (p.pc && vistosPc.has(p.pc))) continue;
+          const n = md[p.id] && md[p.id].nasc; if (!n) continue;
+          out.push({ k: 'cla:' + l.id + ':' + p.id, nome: String(p.nome || 'Membro'), aniv: n, de: 'Membro do clã ' + (d.nome || '') });
+        }
+      } else if (l.id.startsWith('fichas:tropas:')) {
+        for (const u of Array.isArray(d.unid) ? d.unid : []) for (const s of (u && Array.isArray(u.sold) ? u.sold : [])) {
+          if (!s || !s.nasc) continue;
+          out.push({ k: 'tr:' + l.id + ':' + s.id, nome: String(s.nome || 'Soldado'), aniv: s.nasc, de: 'Tropa' + (u.nome ? ' · ' + u.nome : '') });
+        }
+      }
+    }
+    return out;
+  }
+  let anivTimer = 0;
+  function conferirAniversarios() {
+    clearTimeout(anivTimer);
+    anivTimer = setTimeout(() => {
+      const a = mesas.atual;
+      if (!a || a.papel !== 'mestre' || !dadosProntos || !TC.calendario || !TC.rules) return;
+      const D = TC.dados.col('documentos'), P = TC.dados.col('personagens'), R = TC.rules;
+      const cal = TC.calendario.doMundo(D.todas(), { pegar: id => D.pegar(id), mestre: true });
+      if (!cal.hoje) return;
+      const dia = cal.hoje.a + '-' + cal.hoje.m + '-' + cal.hoje.d, kDia = 'tinycats:aniv:dia:' + a.id, antes = ler(kDia);
+      gravar(kDia, dia);
+      if (!antes || antes === dia) return;                          // (a primeira vez, ou o mesmo dia: nada chegou)
+      const kVis = 'tinycats:aniv:vistos:' + a.id;
+      let vistos; try { vistos = JSON.parse(ler(kVis) || '[]'); } catch (e) { vistos = []; }
+      if (!Array.isArray(vistos)) vistos = [];
+      const hoje = [], logo = [];
+      for (const p of aniversariosDe(D, P)) {
+        const ok = R.anivOk ? R.anivOk(p.aniv, cal.meses) : null, x = ok ? R.aniversario(ok, cal.hoje, cal.meses) : null;
+        if (!x) continue;
+        const kh = p.k + '@' + dia;
+        if (x.hoje && !vistos.includes(kh + 'h')) { hoje.push(Object.assign({ idade: x.idade }, p)); vistos.push(kh + 'h'); }
+        else if (x.faltam === 3 && !vistos.includes(kh + '3')) { logo.push(p); vistos.push(kh + '3'); }
+      }
+      gravar(kVis, JSON.stringify(vistos.slice(-300)));
+      if (hoje.length) avisoAniversario(hoje, cal);
+      if (logo.length) lembreteAniversario(logo);
+    }, 400);
+  }
+  function avisoAniversario(lista, cal) {
+    try { if (window.TinySom && TinySom.pref().on) TinySom.tocar('fanfarra'); } catch (e) { /* sem som */ }
+    const data = cal.hoje.d + ' de ' + ((cal.meses[cal.hoje.m] || {}).nome || '');
+    const fechar = () => { box.classList.remove('on'); setTimeout(() => box.remove(), 300); document.removeEventListener('keydown', tecla, true); };
+    const tecla = ev => { if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); fechar(); } };
+    const box = h('div', { class: 'anivg', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Aniversário' },
+      h('div', { class: 'anivg-f' },
+        h('div', { class: 'anivg-bolo', 'aria-hidden': 'true' }),
+        h('span', { class: 'anivg-k', text: 'Aniversário · ' + data }),
+        ...lista.slice(0, 6).map(p => h('div', { class: 'anivg-p' }, h('b', { text: p.nome }), h('span', { text: (p.idade != null ? 'faz ' + p.idade + (p.idade === 1 ? ' ano' : ' anos') + ' · ' : '') + p.de }))),
+        lista.length > 6 ? h('span', { class: 'anivg-mais', text: 'e mais ' + (lista.length - 6) }) : null,
+        h('span', { class: 'anivg-s', text: 'Só você (o mestre) vê este aviso.' }),
+        h('button', { type: 'button', class: 'anivg-ok', text: 'Fechar', onclick: fechar })));
+    const fx = h('div', { class: 'cqfx', 'aria-hidden': 'true' });
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r = 120 + Math.random() * 120; fx.append(h('i', { style: `--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px;background:${['#ff6b9a', '#ffd27a', '#6fd1ff', '#9dff8a', '#c79bff'][i % 5]}` })); }
+    box.firstChild.append(fx);
+    document.body.append(box);
+    document.addEventListener('keydown', tecla, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
+    try { box.querySelector('.anivg-ok').focus(); } catch (e) { /* sem foco */ }
+  }
+  function lembreteAniversario(lista) {
+    try { if (window.TinySom && TinySom.pref().on) TinySom.tocar('moeda'); } catch (e) { /* sem som */ }
+    const el = h('div', { class: 'cqan anivl', role: 'status', style: '--cor:#ff6b9a' },
+      h('div', { class: 'ic', text: '🎂' }),
+      h('div', { class: 'tx' }, h('span', { class: 'rar', text: 'Em 3 dias' }), h('b', { text: 'Aniversário de ' + lista.map(p => p.nome).slice(0, 3).join(', ') + (lista.length > 3 ? ' e mais ' + (lista.length - 3) : '') }),
+        h('span', { class: 'd', text: 'Só você (o mestre) vê este lembrete.' })));
+    const sair = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 380); };
+    el.addEventListener('click', sair);
+    document.body.append(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    setTimeout(sair, 12000);
+  }
+  TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && (linha.id.startsWith('mundo:') || linha.id.startsWith('jornal:'))) conferirAniversarios(); });
+  window.__aniv = { conferir: conferirAniversarios, aviso: avisoAniversario, lembrete: lembreteAniversario, de: aniversariosDe };   // (para os testes)
+
   TC.dados.on('muda', col => { if ((col === 'personagens' || col === 'documentos') && dadosProntos) { clearTimeout(tDados); tDados = setTimeout(() => { pintarDados(); repintarPedidosAbertos(); }, 200); } });
   aoVivo.on('estado', c => { const s = $('sinal'); s.classList.toggle('on', c); s.title = c ? 'Ao vivo' : 'Atualizando a cada poucos segundos'; });
   /* (lote 86) o sono da mesa (ver tc.js): o cartão no canto, sem cobrir a mesa, e a saída por inatividade */
