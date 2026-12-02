@@ -38449,6 +38449,19 @@ const Pixelizar = (() => {
     }
     return out;
   }
+  // o ruído: um subquadrado que discorda de quase todos os vizinhos vira o que eles são (o pátio de pedras misturadas
+  // fica um pátio só); a água e o assoalho não mudam
+  function alisar(ch, W, H) {
+    const src = ch.slice(), FIXO = new Set([97, 119]), cnt = new Map();
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+      const k = j * W + i; if (FIXO.has(src[k])) continue;
+      cnt.clear();
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const v = src[k + b * W + a]; cnt.set(v, (cnt.get(v) || 0) + 1); }
+      let best = src[k], n = cnt.get(best);
+      for (const [v, c] of cnt) if (c > n && !FIXO.has(v)) { best = v; n = c; }
+      if (n >= 5) ch[k] = best;
+    }
+  }
   // as linhas de um subquadrado só somem no filtro de cantos do desenho: a rua, o muro e a praça engordam um pouco
   // por cima do campo (a terra batida, só onde há casas — no mato ela ficaria grande demais)
   function engordar(ch, W, H, comTerra) {
@@ -38466,6 +38479,7 @@ const Pixelizar = (() => {
   const um = v => Math.round(v * 10) / 10;
   function plano(p, pint) {
     const W = p.W * Q, H = p.H * Q, chao = chaoDe(p, pint), o = [];
+    alisar(chao, W, H);
     engordar(chao, W, H, (p.predios || p.casas || []).length > 0);
     const pinta = (x0, y0, x1, y1, m) => { const v = m.charCodeAt(0); for (let j = Math.max(0, Math.floor(y0 * Q)); j < Math.min(H, Math.ceil(y1 * Q)); j++) for (let i = Math.max(0, Math.floor(x0 * Q)); i < Math.min(W, Math.ceil(x1 * Q)); i++) chao[j * W + i] = v; };
     const tels = TEL[p.estilo] || TEL.comum;
@@ -38515,9 +38529,15 @@ const Pixelizar = (() => {
     return { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
-  const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo']);
-  const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && !p.arredores && p.modo !== 'bairros' && p.W && p.H && (p.predios || p.casas));
-  return { plano, material, vale };
+  const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);
+  const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.modo !== 'bairros' && p.W && p.H);
+  // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
+  // sobe a imagem pintada de sempre
+  function aplicar(sc, p, pint, pedido) {
+    if (!pedido || !p || !p.W || !p.H) return false;
+    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; sc.px = px; return true; } catch (e) { console.error(e); return false; }
+  }
+  return { plano, material, vale, aplicar };
 })();
 /* ---------------------------------------------------------------
    10f3. NAVIO — o navio como lugar (lote 7, parte 4b)
@@ -44855,7 +44875,7 @@ const Arredores = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Paisagem.PAL[pA.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
-    try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc, ad), ex.pixel)) { try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); } }
     MO.montar(sc, pA, sc.cell, { relevo: ex.relevo !== false });
     const tmp = { tokens: [], walls: [], lights: [], shapes: [], effects: [], tone: sc.tone, light: sc.light, cell: sc.cell, cols: pL.W, rows: pL.H };
     ad.montar(tmp, semRelevoTirado(p), sc.cell, { relevo: ex.relevo !== false });
@@ -46116,7 +46136,7 @@ const Interior = (() => {
     sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
     sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
     sc.bgColor = '#16130f'; sc.bg.stretch = true;
-    try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + M) * c, y1: (y1 + M) * c, x2: (x2 + M) * c, y2: (y2 + M) * c, open: false, locked: false });
     for (const s of Estilos.paredesDaCasa({ x: 0, y: 0, w: p.W, h: p.H, forma: p.forma, corte: p.corte || 2, proa: p.proa, porta: p.porta, janelas: p.janelas })) parede(s.x1, s.y1, s.x2, s.y2, s.k);
     for (const pw of p.paredes) {
@@ -46213,7 +46233,7 @@ const Interior = (() => {
     relevoTxt: 'Com relevo e formas (o estrado, o palco, a água, a luz das janelas)',
     criar(p, nome, ex) {
       const st = ex && ex.op ? ex.op : {}, fora = st.fora && Store.S.scenes[st.fora] ? Store.S.scenes[st.fora] : null;
-      return criar(p, nome, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora }).then(sc => {
+      return criar(p, nome, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora, pixel: !!(ex && ex.pixel) }).then(sc => {
         const t = fora && st.tok ? (fora.tokens || []).find(x => x.id === st.tok) : null;
         if (t && Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);
         sc._interiorFora = fora ? fora.name : null;
@@ -50179,7 +50199,7 @@ const Masmorra = (() => {
     sc.tone = breu.id; sc.light = breu.light;
     sc.weather = { k: '', pow: 0.6 };
     sc.bgColor = (PAL_M[p.tipo] || PAL_M.pedra).rocha[0]; sc.bg.stretch = true;
-    try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel)) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k, extra) => { if (Math.hypot(x2 - x1, y2 - y1) < 0.05) return; sc.walls.push(Object.assign({ id: uid('wl'), k: k || 'wall', x1: x1 * c, y1: y1 * c, x2: x2 * c, y2: y2 * c, open: false, locked: false }, extra || null)); };
     const idsParede = [];
     for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }
@@ -50467,7 +50487,7 @@ const Masmorra = (() => {
     gerar: (st, comum) => gerar(Object.assign({ zonas: st.zonas, erosao: st.erosao, tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: comum && comum.estilo, seed: comum && comum.seed, segredos: st.segredos, descida: st.descida, larg: st.larg || largPadrao(st.tipo) }, gerar61(st))),
     previa, resumo, partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
-    criar: (p, nome, ex) => { ex = ex || {}; const sob = cenaDeCima(ex.op && ex.op.sob); return criar(p, nome, sob ? Store.S.scenes[sob] : null, { relevo: ex.relevo !== false, id: ex.id }); },
+    criar: (p, nome, ex) => { ex = ex || {}; const sob = cenaDeCima(ex.op && ex.op.sob); return criar(p, nome, sob ? Store.S.scenes[sob] : null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },
     semHora: true,
     relevoTxt: 'Com relevo (os estrados, os sarcófagos, a água, o abismo)',
     dica: '"Gerar outro" sorteia outro nível, com as mesmas escolhas (a masmorra não tem partes para travar).',
@@ -50571,7 +50591,7 @@ const Arena = (() => {
     previa: (cv, p, mw, mh, op) => Masmorra.previa(cv, p, mw, mh, op), resumo: p => Masmorra.resumo(p),
     partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
-    criar: (p, nome, ex) => { ex = ex || {}; return Masmorra.criar(p, nome, null, { relevo: ex.relevo !== false, id: ex.id }); },
+    criar: (p, nome, ex) => { ex = ex || {}; return Masmorra.criar(p, nome, null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },
     semHora: true,
     relevoTxt: 'Com relevo (o lugar do chefe, o abismo, a lava)',
     dica: '"Gerar outro" sorteia outra arena do mesmo tipo, com as mesmas fases.',
@@ -52078,7 +52098,7 @@ const LugaresFora = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    try { const cv = pintar(p, res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), ex.pixel)) { try { const cv = pintar(p, res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) { if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue; sc.walls.push({ id: uid('wl'), k: w.k || 'wall', x1: w.x1 * c, y1: w.y1 * c, x2: w.x2 * c, y2: w.y2 * c, open: false, locked: false, secret: false }); }
     for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, false); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
     if (ex.relevo !== false) for (const rr of p.relevo) sc.shapes.push(Object.assign(Estilos.terrenoNaCena(rr, c, 0, 0), { a: 0.3 }));
@@ -54049,7 +54069,7 @@ const Furtividade = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: !andar && WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = p.fundo ? '#16151a' : KIT().palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel)) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) {
       if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue;
       const k2 = w.secret ? 'door' : (w.k || 'wall');
@@ -56598,7 +56618,9 @@ const Gerador = (() => {
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
       if (rp && comum.pixel && Pixelizar.vale(L, E.plano)) {
-        try { const g = fundo.getContext('2d'), pc = PixelMapa.desenhar(Pixelizar.plano(E.plano, L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false) : null)); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, E.plano.W * cell, E.plano.H * cell); g.imageSmoothingEnabled = true; if (!(L.id === 'vila' || L.id === 'cidade')) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
+        try { const g = fundo.getContext('2d'), pint = L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
+            : E.plano.arredores || !E.plano.pintados ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; } : null,
+            pc = PixelMapa.desenhar(Pixelizar.plano(E.plano, pint)); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, E.plano.W * cell, E.plano.H * cell); g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água
       if (Tempo.vale(L)) { try { Tempo.previa(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 153) o tempo, por baixo dos números da história

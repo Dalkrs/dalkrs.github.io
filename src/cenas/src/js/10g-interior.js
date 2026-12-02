@@ -572,7 +572,7 @@ const Interior = (() => {
     sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
     sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
     sc.bgColor = '#16130f'; sc.bg.stretch = true;
-    try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + M) * c, y1: (y1 + M) * c, x2: (x2 + M) * c, y2: (y2 + M) * c, open: false, locked: false });
     for (const s of Estilos.paredesDaCasa({ x: 0, y: 0, w: p.W, h: p.H, forma: p.forma, corte: p.corte || 2, proa: p.proa, porta: p.porta, janelas: p.janelas })) parede(s.x1, s.y1, s.x2, s.y2, s.k);
     for (const pw of p.paredes) {
@@ -669,7 +669,7 @@ const Interior = (() => {
     relevoTxt: 'Com relevo e formas (o estrado, o palco, a água, a luz das janelas)',
     criar(p, nome, ex) {
       const st = ex && ex.op ? ex.op : {}, fora = st.fora && Store.S.scenes[st.fora] ? Store.S.scenes[st.fora] : null;
-      return criar(p, nome, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora }).then(sc => {
+      return criar(p, nome, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora, pixel: !!(ex && ex.pixel) }).then(sc => {
         const t = fora && st.tok ? (fora.tokens || []).find(x => x.id === st.tok) : null;
         if (t && Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);
         sc._interiorFora = fora ? fora.name : null;

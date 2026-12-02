@@ -85,7 +85,7 @@ const Arena = (() => {
     previa: (cv, p, mw, mh, op) => Masmorra.previa(cv, p, mw, mh, op), resumo: p => Masmorra.resumo(p),
     partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
-    criar: (p, nome, ex) => { ex = ex || {}; return Masmorra.criar(p, nome, null, { relevo: ex.relevo !== false, id: ex.id }); },
+    criar: (p, nome, ex) => { ex = ex || {}; return Masmorra.criar(p, nome, null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },
     semHora: true,
     relevoTxt: 'Com relevo (o lugar do chefe, o abismo, a lava)',
     dica: '"Gerar outro" sorteia outra arena do mesmo tipo, com as mesmas fases.',

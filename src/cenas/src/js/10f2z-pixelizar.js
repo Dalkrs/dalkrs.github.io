@@ -51,6 +51,19 @@ const Pixelizar = (() => {
     }
     return out;
   }
+  // o ruído: um subquadrado que discorda de quase todos os vizinhos vira o que eles são (o pátio de pedras misturadas
+  // fica um pátio só); a água e o assoalho não mudam
+  function alisar(ch, W, H) {
+    const src = ch.slice(), FIXO = new Set([97, 119]), cnt = new Map();
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+      const k = j * W + i; if (FIXO.has(src[k])) continue;
+      cnt.clear();
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const v = src[k + b * W + a]; cnt.set(v, (cnt.get(v) || 0) + 1); }
+      let best = src[k], n = cnt.get(best);
+      for (const [v, c] of cnt) if (c > n && !FIXO.has(v)) { best = v; n = c; }
+      if (n >= 5) ch[k] = best;
+    }
+  }
   // as linhas de um subquadrado só somem no filtro de cantos do desenho: a rua, o muro e a praça engordam um pouco
   // por cima do campo (a terra batida, só onde há casas — no mato ela ficaria grande demais)
   function engordar(ch, W, H, comTerra) {
@@ -68,6 +81,7 @@ const Pixelizar = (() => {
   const um = v => Math.round(v * 10) / 10;
   function plano(p, pint) {
     const W = p.W * Q, H = p.H * Q, chao = chaoDe(p, pint), o = [];
+    alisar(chao, W, H);
     engordar(chao, W, H, (p.predios || p.casas || []).length > 0);
     const pinta = (x0, y0, x1, y1, m) => { const v = m.charCodeAt(0); for (let j = Math.max(0, Math.floor(y0 * Q)); j < Math.min(H, Math.ceil(y1 * Q)); j++) for (let i = Math.max(0, Math.floor(x0 * Q)); i < Math.min(W, Math.ceil(x1 * Q)); i++) chao[j * W + i] = v; };
     const tels = TEL[p.estilo] || TEL.comum;
@@ -117,7 +131,13 @@ const Pixelizar = (() => {
     return { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
-  const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo']);
-  const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && !p.arredores && p.modo !== 'bairros' && p.W && p.H && (p.predios || p.casas));
-  return { plano, material, vale };
+  const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);
+  const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.modo !== 'bairros' && p.W && p.H);
+  // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
+  // sobe a imagem pintada de sempre
+  function aplicar(sc, p, pint, pedido) {
+    if (!pedido || !p || !p.W || !p.H) return false;
+    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; sc.px = px; return true; } catch (e) { console.error(e); return false; }
+  }
+  return { plano, material, vale, aplicar };
 })();
