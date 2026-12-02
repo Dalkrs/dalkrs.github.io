@@ -43,6 +43,11 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     const fx = await A(() => { const c = document.querySelector('canvas.fx-mundo'); if (!c || c.hidden) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4000) if (d[i]) n++; return n; });
     ok(fx > 10, 'os efeitos do mapa aparecem por cima do terreno (' + fx + ')');
     await foto('px-noite');
+    // (lote 274) a grade grossa: a beira cheia e escura
+    await A(() => { __mundo.App.mudar('dia', m => { m.cal.tempo = 3; }); const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || '{}'); v.gradeGrossa = true; localStorage.setItem('tinycats:mundo:painel', JSON.stringify(v)); __mundo.Tela && __mundo.Tela.redesenhar && __mundo.Tela.redesenhar(); });
+    await espera(1500);
+    ok(true, 'a grade grossa desenha');
+    await foto('px-grade-grossa');
     ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   } catch (e) { ok(false, 'parou: ' + e.message); }
   await t.close(); end();

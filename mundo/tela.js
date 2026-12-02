@@ -107,6 +107,8 @@
   const toqueGrosso = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
   // (lote 7, parte 5a) "Animar os eventos" (o painel guarda, neste navegador): ligado de começo
   // (lote 255) o terreno em pixel (o padrão; quem preferir a aquarela desliga, neste aparelho)
+  // (lote 274) a grade grossa (para quem enxerga pouco): pontos cheios e escuros, e aparece desde mais longe
+  const gradeGrossa = () => { try { const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || 'null'); return !!(v && v.gradeGrossa); } catch (e) { return false; } };
   const emPixel = () => { try { const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || 'null'); return !(v && v.pixel === false); } catch (e) { return true; } };
   const animarEventos = () => { try { const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || 'null'); return !(v && v.animar === false); } catch (e) { return true; } };
   const semMovimento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -437,7 +439,7 @@
     svg.style.transform = `scale(${1 / V.z})`;
     for (const el of svg.getElementsByClassName('fixo')) el.setAttribute('transform', tf(el.__x, el.__y));
     for (const el of svg.getElementsByClassName('nome-linha')) ajustarNomeLinha(el, V.z);
-    if (gradePath) gradePath.setAttribute('stroke-width', (1.2 / V.z).toFixed(4));
+    if (gradePath) gradePath.setAttribute('stroke-width', ((gradeGrossa() ? 3 : 1.2) / V.z).toFixed(4));
     aplicarOpacidadeGrade();                     // (lote 63) a grade aparece aos poucos com o zoom
     arrumarRotulos();
     if (!g) desenharSelecao();
@@ -886,7 +888,7 @@
   }
   function aplicarOpacidadeGrade() { if (gradeRect) { const o = opacidadeGrade(); gradeRect.style.opacity = String(Math.round(o * 1000) / 1000); gradeRect.dataset.op = String(o); } }
   // a assinatura das linhas no canvas dos hexágonos (mudou: o desenho é refeito)
-  const assinaturaGradeHex = () => (gradeVis.linhas && !gradeVis.ferr ? 'g' + gradeVis.alfa : '-');
+  const assinaturaGradeHex = () => (gradeVis.linhas && !gradeVis.ferr ? 'g' + gradeVis.alfa + (gradeGrossa() ? 'G' : '') : '-');
   function desenharGrade(m) {
     // (lote 7) As linhas da grade e a tinta dos hexágonos pintados são coisas separadas: esconder a grade ("Mostrar a
     // grade" desligado) tira só as linhas — a tinta continua no mapa, para todos.
@@ -902,7 +904,7 @@
       for (const [k, v] of [['x', cg.x], ['y', cg.y], ['width', cg.w], ['height', cg.h]]) gradePat.setAttribute(k, d3(v));
       gradePath.setAttribute('d', cg.d);
     }
-    gradePath.setAttribute('stroke-width', (1.2 / (zAplicado || V.z)).toFixed(4));
+    gradePath.setAttribute('stroke-width', ((gradeGrossa() ? 3 : 1.2) / (zAplicado || V.z)).toFixed(4));
     gradeRect.setAttribute('width', L); gradeRect.setAttribute('height', A);
     Object.assign(gradeVis, { linhas, ferr, alfa: Number(gr.alfa) || 0, tam: gr.tam, pintado: !!hexDados });
     aplicarOpacidadeGrade();
@@ -1245,12 +1247,15 @@
     }
     // 5) a grade: pontos alternados na beira dos hexágonos de terra (aparece aos poucos de perto)
     if (o.gs && o.gs !== '-') {
-      const fade = limitar((tam * o.z - 16) / 20, 0, 1), alfa = Number(o.gs.slice(1)) || 0;
+      const grossa = o.gs.endsWith('G'), fade = limitar((tam * o.z - (grossa ? 6 : 16)) / 20, 0, 1), alfa = parseFloat(o.gs.slice(1)) || 0;
       if (fade > 0 && alfa > 0) {
-        const a = limitar(alfa * 1.1 * fade, 0.12, 0.6);
+        const a = grossa ? limitar(0.55 + alfa * 0.4, 0.55, 0.9) * Math.max(0.6, fade) : limitar(alfa * 1.1 * fade, 0.12, 0.6);
+        const lg = grossa ? 1 : 0;        // (grossa: a beira de 2 pontos, cheia)
         for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) {
           const i = y * W + x; if (idx[i] < 0 || ters[idx[i]].agua) continue;
-          if ((hq[i] !== hq[i - 1] || hr[i] !== hr[i - 1] || hq[i] !== hq[i - W] || hr[i] !== hr[i - W]) && ((x + y) & 1) === 0) put(x, y, [20, 18, 24], a);
+          if (!(hq[i] !== hq[i - 1] || hr[i] !== hr[i - 1] || hq[i] !== hq[i - W] || hr[i] !== hr[i - W])) continue;
+          if (grossa) { for (let b = 0; b <= lg; b++) for (let c2 = 0; c2 <= lg; c2++) put(x - b, y - c2, [16, 14, 20], a); }
+          else if (((x + y) & 1) === 0) put(x, y, [20, 18, 24], a);
         }
       }
     }
@@ -1351,7 +1356,7 @@
     } else if (/neve|nevasca/.test(ck)) {
       c.fillStyle = 'rgba(250,252,255,0.85)';
       for (let i = 0; i < 180; i++) { const x = ((hashPx(i, 1, 22) * W + Math.sin(T + i) * 20 * dpr + T * 20 * dpr) % W), y = ((hashPx(i, 2, 22) * H + T * 60 * dpr * (0.6 + hashPx(i, 3, 22) * 0.6)) % H); c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P); }
-    } else if (/nevoa|neblina|nublado/.test(ck)) {
+    } else if (/nevoa|neblina/.test(ck)) {
       c.fillStyle = /nublado/.test(ck) ? 'rgba(200,205,215,0.12)' : 'rgba(225,230,236,0.22)';
       for (let y = 0; y < H; y += P) for (let x = ((y / P) % 2) * P; x < W; x += P * 2) c.fillRect(x, y, P, P);
     }
@@ -1506,11 +1511,11 @@
     }
     // (lote 63) a grade, em tinta fina, só nos hexágonos de terra e só de perto (aparece aos poucos entre 16 e 36 px)
     if (o.gs && o.gs !== '-') {
-      const fade = limitar((d.m.grade.tam * o.z - 16) / 20, 0, 1), alfa = Number(o.gs.slice(1)) || 0;
+      const fade = limitar((d.m.grade.tam * o.z - 16) / 20, 0, 1), alfa = parseFloat(o.gs.slice(1)) || 0;
       if (fade > 0 && alfa > 0) {
         const AG = N().TEX_AGUA || {};
         c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
-        c.globalCompositeOperation = 'source-over'; c.strokeStyle = TINTA; c.globalAlpha = limitar(alfa * 0.3 * fade, 0, 0.45); c.lineWidth = 0.9 / o.z; c.lineJoin = 'round';
+        c.globalCompositeOperation = 'source-over'; c.strokeStyle = TINTA; c.globalAlpha = limitar(alfa * 0.3 * fade, 0, 0.45); c.lineWidth = (o.gs.endsWith('G') ? 2.6 : 0.9) / o.z; if (o.gs.endsWith('G')) c.globalAlpha = Math.max(c.globalAlpha, 0.6); c.lineJoin = 'round';
         c.beginPath();
         let n = 0;
         for (const { t, hs } of d.lista) { if (AG[t.tex]) continue; for (const p of hs) if (perto(p)) { hexNoCaminho(c, d.m, p.q, p.r, p.x, p.y); n++; } }
