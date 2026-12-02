@@ -529,6 +529,7 @@
     if (qTudo) { cancelAnimationFrame(qTudo); qTudo = 0; }
     if (!App || !svg) return;
     if (mundoEl) mundoEl.classList.toggle('em-pixel', emPixel());      // (lote 255) o terreno sem suavizar
+    if (emPixel() && animarEventos()) fxMundoLigar();                   // (lote 273) a água, as nuvens, o clima, o dia e a noite
     // no meio de um arrasto o provisório manda; o resto espera o gesto acabar
     if (g && (g.tipo === 'mover' || g.tipo === 'alca' || g.tipo === 'pincel' || g.tipo === 'hexpincel' || g.tipo === 'pintura' || g.tipo === 'carimbos' || g.tipo === 'rabisco')) { adiado = true; return; }
     adiado = false;
@@ -1258,6 +1259,121 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, hh);
     c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, W, H, 0, 0, W * k / kk, H * k / kk); c.imageSmoothingEnabled = true;
     if (hexCv) hexCv.dataset.pixel = W + 'x' + H;
+  }
+  /* (lote 273) Os efeitos do Mapa-múndi em pixel: um canvas do tamanho da tela, por baixo dos ícones (dentro do #mundo,
+     acompanhando a vista), redesenhado uns 15 quadros por segundo:
+     · a água viva: pontos de brilho que acendem e apagam no mar, nos lagos e nos rios, e a correnteza descendo o rio;
+     · as nuvens: sombras pontilhadas que passam com o vento; o clima de agora (chuva, tempestade com relâmpago, neve,
+       névoa) por cima;
+     · o dia e a noite: no fim do dia o mapa avermelha e à noite escurece, e as cidades, vilas, castelos, portos e
+       templos acendem janelinhas.
+     Só no modo pixel e com "Animar os eventos" ligado; parado com a aba escondida. */
+  let fxCv = null, fxCtx = null, fxRaf = 0, fxUlt = 0, fxRio = null, fxRioN = -1;
+  function fxMundoLigar() {
+    if (!mundoEl || fxRaf) return;
+    if (!fxCv) { fxCv = h('canvas', { class: 'fx-mundo', 'aria-hidden': 'true' }); fxCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;image-rendering:pixelated'; mundoEl.insertBefore(fxCv, svg); fxCtx = fxCv.getContext('2d'); }
+    const passo = ts => {
+      fxRaf = 0;
+      if (!emPixel() || !animarEventos() || !M) { if (fxCv) fxCv.hidden = true; return; }
+      fxRaf = requestAnimationFrame(passo);
+      if (document.hidden || ts - fxUlt < 66) return;
+      fxUlt = ts;
+      try { fxMundoQuadro(ts / 1000); } catch (e) { /* um quadro que falha não para o mapa */ }
+    };
+    fxRaf = requestAnimationFrame(passo);
+  }
+  function fxMundoQuadro(T) {
+    const m = M, d = hexDados, t = tamanho();
+    if (!m || !t.w || !t.h) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.ceil(t.w * dpr), H = Math.ceil(t.h * dpr);
+    fxCv.hidden = false;
+    if (fxCv.nextSibling !== svg && svg.parentNode === mundoEl) mundoEl.insertBefore(fxCv, svg);      // (logo abaixo dos ícones, acima do terreno)
+    if (fxCv.width !== W || fxCv.height !== H) { fxCv.width = W; fxCv.height = H; }
+    const st = fxCv.style; st.left = (-V.x / V.z) + 'px'; st.top = (-V.y / V.z) + 'px'; st.width = (t.w / V.z) + 'px'; st.height = (t.h / V.z) + 'px';
+    const c = fxCtx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    const k = V.z * dpr, sx = x => (x * V.z + V.x) * dpr, sy = y => (y * V.z + V.y) * dpr;
+    const tam = (m.grade && m.grade.tam) || 20, ps = Math.max(1, Math.round(tam * k / PXH));       // o ponto do mapa, em pixels da tela
+    const dentro = (x, y, mg) => x > -mg && y > -mg && x < W + mg && y < H + mg;
+    const AG = N().TEX_AGUA || {};
+    // 1) a água viva
+    if (d && tam * k >= 10) {
+      let n = 0;
+      for (const { t: tr, hs } of d.lista) {
+        if (!AG[tr.tex]) continue;
+        for (const p of hs) {
+          const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, tam * k)) continue;
+          for (let j = 0; j < 3; j++) {
+            const a = hashPx(p.q, p.r, j + 40), ph = Math.sin(T * (1.6 + a) + a * 20);
+            if (ph < 0.6) continue;
+            const ox = (hashPx(p.q, p.r, j + 50) - 0.5) * tam * 0.7 * k, oy = (hashPx(p.q, p.r, j + 60) - 0.5) * tam * 0.6 * k;
+            c.fillStyle = ph > 0.9 ? 'rgba(240,250,255,0.9)' : 'rgba(190,225,245,0.7)';
+            c.fillRect(Math.round((X + ox) / ps) * ps, Math.round((Y + oy) / ps) * ps, ps * (ph > 0.9 ? 2 : 1), ps);
+          }
+          if (++n > 6000) break;
+        }
+      }
+      // a correnteza: pontos claros descendo cada rio pela curva dele
+      if (d.rede && d.rede.length) {
+        if (fxRioN !== d.n) { fxRioN = d.n; fxRio = []; for (const p of d.rede) { if (p.tipo !== 'rio') continue; try { for (const cv of curvasDaRede(p, tam, 97)) if (cv.pts && cv.pts.length > 1) fxRio.push({ pts: cv.pts, x: p.x, y: p.y, s: hashPx(p.q, p.r, 7) }); } catch (e) { /* */ } } }
+        c.fillStyle = 'rgba(200,230,250,0.85)';
+        for (const r of fxRio) {
+          if (!dentro(sx(r.x), sy(r.y), tam * k)) continue;
+          const u = (T * 0.35 + r.s) % 1, i = Math.min(r.pts.length - 2, Math.floor(u * (r.pts.length - 1))), f = u * (r.pts.length - 1) - i;
+          const x = r.pts[i][0] + (r.pts[i + 1][0] - r.pts[i][0]) * f, y = r.pts[i][1] + (r.pts[i + 1][1] - r.pts[i][1]) * f;
+          c.fillRect(Math.round(sx(x) / ps) * ps, Math.round(sy(y) / ps) * ps, ps, ps);
+        }
+      }
+    }
+    // 2) as nuvens: sombras pontilhadas, levadas pelo vento (o mesmo desenho em todo aparelho: só o tempo)
+    const L0 = m.larg || 6000, A0 = m.alt || 6000, passoN = Math.max(ps, 3);
+    c.fillStyle = 'rgba(12,16,30,0.2)';
+    for (let i = 0; i < 9; i++) {
+      const rx = (220 + hashPx(i, 1, 3) * 360) * (L0 / 6000), ry = rx * 0.45;
+      const cx = ((hashPx(i, 2, 3) * L0 + T * (14 + hashPx(i, 4, 3) * 10)) % (L0 + rx * 2)) - rx, cy = hashPx(i, 3, 3) * A0;
+      const X0 = sx(cx - rx), X1 = sx(cx + rx), Y0 = sy(cy - ry), Y1 = sy(cy + ry);
+      if (X1 < 0 || Y1 < 0 || X0 > W || Y0 > H) continue;
+      const bolhas = [0, 1, 2, 3].map(b => [cx + (hashPx(i, b, 8) - 0.5) * rx, cy + (hashPx(i, b, 9) - 0.5) * ry * 0.8, rx * (0.45 + hashPx(i, b, 10) * 0.35), ry * (0.6 + hashPx(i, b, 11) * 0.3)]);
+      for (let y = Math.max(0, Math.floor(Y0 / passoN) * passoN); y < Math.min(H, Y1); y += passoN) for (let x = Math.max(0, Math.floor(X0 / passoN) * passoN); x < Math.min(W, X1); x += passoN) {
+        if (((x / passoN) + (y / passoN)) % 2) continue;
+        const mx = (x / dpr - V.x) / V.z, my = (y / dpr - V.y) / V.z;
+        if (bolhas.some(([bx, by, ax, ay]) => ((mx - bx) / ax) ** 2 + ((my - by) / ay) ** 2 < 1)) c.fillRect(x, y, passoN, passoN);
+      }
+    }
+    // 3) o clima de agora, por cima (na tela: o mesmo tamanho de ponto em qualquer zoom)
+    let ck = '';
+    try { ck = N().climaDoDia(m, m.cal.dia, null).k || ''; } catch (e) { ck = ''; }
+    const P = Math.max(2, Math.round(3 * dpr));
+    if (/chuva|tempest|garoa/.test(ck)) {
+      c.fillStyle = 'rgba(190,215,245,0.55)';
+      const n = /tempest/.test(ck) ? 260 : 150;
+      for (let i = 0; i < n; i++) { const x = ((hashPx(i, 1, 21) * W + T * 90 * dpr) % W), y = ((hashPx(i, 2, 21) * H + T * 520 * dpr * (0.8 + hashPx(i, 3, 21) * 0.4)) % H); c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P * 3); }
+      if (/tempest/.test(ck) && Math.sin(T * 0.9) > 0.985) { c.fillStyle = 'rgba(235,240,255,0.35)'; c.fillRect(0, 0, W, H); }
+    } else if (/neve|nevasca/.test(ck)) {
+      c.fillStyle = 'rgba(250,252,255,0.85)';
+      for (let i = 0; i < 180; i++) { const x = ((hashPx(i, 1, 22) * W + Math.sin(T + i) * 20 * dpr + T * 20 * dpr) % W), y = ((hashPx(i, 2, 22) * H + T * 60 * dpr * (0.6 + hashPx(i, 3, 22) * 0.6)) % H); c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P); }
+    } else if (/nevoa|neblina|nublado/.test(ck)) {
+      c.fillStyle = /nublado/.test(ck) ? 'rgba(200,205,215,0.12)' : 'rgba(225,230,236,0.22)';
+      for (let y = 0; y < H; y += P) for (let x = ((y / P) % 2) * P; x < W; x += P * 2) c.fillRect(x, y, P, P);
+    }
+    // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
+    const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;
+    const noite = f >= 0.8 || f < 0.1, tarde = !noite && f >= 0.65;
+    if (tarde) { c.fillStyle = 'rgba(255,130,60,0.13)'; c.fillRect(0, 0, W, H); }
+    if (noite) {
+      c.fillStyle = 'rgba(8,14,40,0.42)'; c.fillRect(0, 0, W, H);
+      const LUZ = { cidade: 6, vila: 3, castelo: 4, porto: 5, templo: 3, torre: 2, capital: 8 };
+      for (const o of m.objs || []) {
+        if (o.k !== 'm' || !LUZ[o.ic] || (o.oculto && !mestreVe())) continue;
+        const X = sx(o.x), Y = sy(o.y); if (!dentro(X, Y, 60)) continue;
+        const nl = LUZ[o.ic], esp = Math.max(P * 2, tam * k * 0.12);
+        c.fillStyle = 'rgba(255,190,90,0.16)'; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if ((x + y) % 2 === 0 && x * x + y * y <= 10) c.fillRect(Math.round((X + x * esp * 0.6) / P) * P, Math.round((Y + y * esp * 0.6) / P) * P, P, P);
+        for (let i = 0; i < nl; i++) {
+          if (Math.sin(T * (0.7 + hashPx(i, 3, o.x | 0)) + i * 2.3) < -0.6) continue;              // uma janela apaga de vez em quando
+          const ox = (hashPx(i, 1, o.x | 0) - 0.5) * esp * 3, oy = (hashPx(i, 2, o.y | 0) - 0.5) * esp * 2;
+          c.fillStyle = i % 3 ? '#ffd27a' : '#fff0b0'; c.fillRect(Math.round((X + ox) / P) * P, Math.round((Y + oy) / P) * P, P, P);
+        }
+      }
+    }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {

@@ -37,6 +37,12 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     await espera(1500);
     ok(Date.now() - t1 < 8000, 'de perto também desenha (' + await A(() => document.querySelector('canvas.hex-desenho').dataset.pixel) + ')');
     await foto('px-perto');
+    // (lote 273) os efeitos: o canvas por cima do terreno aparece e anima; à noite, escurece
+    await A(() => __mundo.App.mudar('noite', m => { m.cal.tempo = 9; m.objs = (m.objs || []).concat([{ k: 'm', id: 'mk_px1', ic: 'cidade', nome: 'Luzinha', x: 1300, y: 950 }]); }));
+    await espera(800);
+    const fx = await A(() => { const c = document.querySelector('canvas.fx-mundo'); if (!c || c.hidden) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4000) if (d[i]) n++; return n; });
+    ok(fx > 10, 'os efeitos do mapa aparecem por cima do terreno (' + fx + ')');
+    await foto('px-noite');
     ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   } catch (e) { ok(false, 'parou: ' + e.message); }
   await t.close(); end();
