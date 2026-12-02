@@ -133,6 +133,16 @@ const Pixelizar = (() => {
           if (dentro) chao[j * W + i] = v;
         }
     };
+    // (lote 262) direto do plano: a água e as ruas saem do próprio traçado do gerador (nítidas, na largura certa),
+    // por cima do que a leitura das cores achou
+    for (const ag of p.aguas || []) {
+      if (!Array.isArray(ag.pts) || ag.pts.length < 2) continue;
+      if (ag.k === 'lago' && ag.pts.length > 2) poli(ag.pts, 'a'); else if (ag.hw) faixa(ag.pts, ag.hw * 2, 'a');
+    }
+    const cidadeGrande = (p.predios || []).length > 60 || p.lugar === 'cidadeGrande';
+    const TIPO = { estrada: 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 't' };
+    for (const c of p.caminhos || []) if (Array.isArray(c.pts) && c.pts.length > 1 && c.hw) faixa(c.pts, Math.max(0.9, c.hw * 2), TIPO[c.tipo] || 'e');
+    for (const r of p.ruas || []) if (Array.isArray(r.pts) && r.pts.length > 1 && r.hw) faixa(r.pts, Math.max(0.9, r.hw * 2), p.casas ? 'e' : r.k === 'principal' ? 'R' : 'r');
     const MAT_D = { pier: ['pier', 'w'], passarela: ['madeira', 'w'], ponte: ['pedra', 'c'], ponteTroncos: ['madeira', 'w'], molhe: ['pedra', 'c'], caisPorto: ['pedra', 'c'], quebraMar: ['pedra', 'm'], plataformaPedra: ['pedra', 'P'] };
     for (const d of p.pintados || []) {
       const md = MAT_D[d.k];
@@ -159,7 +169,15 @@ const Pixelizar = (() => {
     for (const d of ps) if (d.k === 'muralha' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 1.1, 'm');
     for (const d of ps) if (d.k === 'paredeFina' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 0.5, 'm');
     for (const d of ps) if (d.k === 'torre' && d.r) o.push(['o', um(d.x), um(d.y), um(Math.min(3, d.r))]);
-    if (p.praca && p.praca.r && !p.predios) { disco(p.praca.x, p.praca.y, p.praca.r, 'p'); o.push(['f', um(p.praca.x), um(p.praca.y), 0.6, 0]); }
+    if (p.praca && p.praca.r) { disco(p.praca.x, p.praca.y, p.praca.r, 'p'); o.push(['f', um(p.praca.x), um(p.praca.y), p.praca.r > 3.5 ? 1.2 : 0.6, p.praca.r > 3.5 ? 1 : 0]); }
+    // (lote 262) a cidade: o largo da feira, as barracas, o rio e a muralha com as torres e os portões
+    if (p.largo && p.largo.w) pinta(p.largo.x, p.largo.y, p.largo.x + p.largo.w, p.largo.y + p.largo.h, 'p');
+    for (const b of p.barracas || []) if (b.w) o.push(['s', um(b.x), um(b.y), um(b.w), um(b.h || 1.5), (b.cor | 0) % 5]);
+    if (p.rio && Array.isArray(p.rio.pts) && p.rio.hw) faixa(p.rio.pts, p.rio.hw * 2, 'a');
+    if (p.muralha && Array.isArray(p.ring) && p.ring.length > 2) {
+      o.push(['W', 1.1, 1, [].concat(...p.ring.map(q => [um(q[0]), um(q[1])])), (p.portoes || []).map(g => [um(g.x), um(g.y), 1.8])]);
+      for (const [x, y] of p.ring) o.push(['o', um(x), um(y), 1.4]);
+    }
     for (const b of p.pontes || (p.ponte ? [p.ponte] : [])) {
       if (b.x == null || !b.comp) continue;
       const ux = Math.cos(b.ang || 0), uy = Math.sin(b.ang || 0), m = p.estilo === 'anao' || p.estilo === 'desertico' ? 'c' : 'w';
