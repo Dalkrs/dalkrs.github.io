@@ -24,7 +24,7 @@
   --reac-soft: rgba(169, 142, 232, .15);
   --shadow: 0 12px 34px rgba(0, 0, 0, .5);
   --ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  --display: "Grenze", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --display: "Pixelify Sans", "Grenze", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 /* tema claro (tc/tema.js) */
