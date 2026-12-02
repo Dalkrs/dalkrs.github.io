@@ -56,7 +56,7 @@ const PixelMapa = (() => {
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -125,6 +125,7 @@ const PixelMapa = (() => {
     switch (m) {
       case 103: { if (h32(x, y, 3) < 0.012) return PAL.G4; return dith(0.65 * n1 + 0.35 * n2, x, y, CG); }         // g
       case 116: return vnoise(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
+      case 70: return (y >> 1) % 2 ? dith(0.4 + 0.5 * n1, x, y, CD) : dith(0.5 + 0.4 * n2, x, y, CJ);                // F (lote 258: a plantação, em fileiras)
       case 101: return dith(0.55 * n1 + 0.45 * n2, x, y, CD);                                                     // e (lote 252: a estrada de terra, sem grama)
       case 106: return dith(0.6 * n2 + 0.4 * n1, x, y, CJ);                                                       // j
       case 114: return pedra(x, y, 3, 2, RUA, PAL.C0, 4, true);                                                    // r
@@ -351,9 +352,21 @@ const PixelMapa = (() => {
         return d < Math.max(1, R * 0.18) ? PAL.W4 : d < R * 0.72 ? (d > R * 0.72 - 1.2 && yy < Y ? PAL.W0 : PAL.W2) : muroCor(xx, yy);
       } };
     }
-    const FAZ = { h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte };
-    const SOMBRA = { h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
-    const ORDEM = { B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
+    // (lote 258) a cerca: postes a cada 4 pontos e a travessa de madeira entre eles
+    function cerca(o) {
+      const [, x0, y0, x1, y1] = o, X0 = P8(x0), Y0 = P8(y0), X1 = P8(x1), Y1 = P8(y1);
+      const m = caixa(Math.min(X0, X1) - 1, Math.min(Y0, Y1) - 1, Math.max(X0, X1) + 2, Math.max(Y0, Y1) + 2, PW, PH); if (!m) return { m };
+      const n = Math.max(1, Math.round(Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0)))), poste = new Set();
+      for (let t = 0; t <= n; t++) {
+        const x = Math.round(X0 + (X1 - X0) * t / n) - m.x0, y = Math.round(Y0 + (Y1 - Y0) * t / n) - m.y0;
+        if (x < 0 || y < 0 || x >= m.w || y >= m.h) continue;
+        m.d[y * m.w + x] = 1; if (t % 4 === 0) poste.add(y * m.w + x);
+      }
+      return { m, contorno: null, cor: (xx, yy, i, j) => poste.has(j * m.w + i) ? hx('#4a3020') : hx('#8a6238') };
+    }
+    const FAZ = { x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte };
+    const SOMBRA = { x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
+    const ORDEM = { x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     for (const o of lista) {
@@ -362,7 +375,7 @@ const PixelMapa = (() => {
       if (!r || !r.m) continue;
       const [dx, dy, f] = SOMBRA[o[0]];
       sombra(r.m, dx, dy, f);
-      pinta(r.m, r.cor, r.contorno || (o[0] === 'W' || o[0] === 'o' ? null : PAL.O0));
+      pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' ? null : PAL.O0));
       if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.18) chamines.push(o);
     }
     // as chaminés (3x3, a boca escura)
