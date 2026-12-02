@@ -20667,8 +20667,11 @@ const Render = (() => {
       // (lote 81) um fundo grande: a cópia reduzida que basta para o zoom de agora (pixels da imagem por pixel da tela)
       const dw = sc.bg.stretch ? W : W * (sc.bg.scale || 1), dpr = window.devicePixelRatio || 1;
       const img = Assets.escolher(bg, bg.naturalWidth / (dw * z * dpr));
+      // (lote 256) o fundo em pixel (as cidades grandes convertidas): ampliado sem suavizar
+      if (sc.bg.pixel) ctx.imageSmoothingEnabled = bg.naturalWidth / (dw * z * dpr) > 1;
       if (sc.bg.stretch) ctx.drawImage(img, 0, 0, W, H);
       else ctx.drawImage(img, sc.bg.dx || 0, sc.bg.dy || 0, dw, dw * bg.naturalHeight / bg.naturalWidth);
+      ctx.imageSmoothingEnabled = true;
     }
     // (lote 251) o plano em pixel: desenhado uma vez (no cache) e ampliado sem suavizar quando o pixel de arte cabe
     { const pxc = sc.px ? PixelMapa.canvasDe(sc) : null;
