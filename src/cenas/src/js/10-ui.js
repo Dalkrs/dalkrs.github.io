@@ -1211,6 +1211,9 @@ const UI = (() => {
       gm ? { label: 'Barras padrão dos tokens…', icon: 'sliders', run: () => barDefaultsBox(null) } : null,
       gm ? '-' : null,
       { label: 'Animar efeitos e clima', check: App.anim, run: () => { App.anim = !App.anim; Store.S.prefs.anim = App.anim; Persist.meta(); Render.request(); } },
+      // (lote 269) os efeitos nas cenas em pixel: em pontinhos, e caprichados (mais partículas, vento e bichos) ou leves
+      { label: 'Efeitos em pontinhos (mapa em pixel)', check: App.fxPixel !== false, run: () => { App.fxPixel = App.fxPixel === false; Store.S.prefs.fxPixel = App.fxPixel; Persist.meta(); Render.request(); } },
+      { label: 'Efeitos caprichados (desligue se pesar)', check: App.fxRico !== false, run: () => { App.fxRico = App.fxRico === false; Store.S.prefs.fxRico = App.fxRico; Persist.meta(); Render.request(); } },
       { label: 'Atalhos de teclado', icon: 'help', run: helpBox },
       gm ? { label: 'Rever o tutorial', icon: 'play', run: () => Tour.start() } : null,
       gm ? { label: 'Rever as novidades do gerador', icon: 'play', run: () => Novidades.start() } : null,      // (lote 157)

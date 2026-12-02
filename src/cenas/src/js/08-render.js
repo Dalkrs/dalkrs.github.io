@@ -7,7 +7,8 @@
    --------------------------------------------------------------- */
 const Render = (() => {
   const cv = $('#cv'), stage = $('#stage');
-  const ctx = cv.getContext('2d');
+  const ctx0 = cv.getContext('2d');
+  let ctx = ctx0;                                           // (lote 269: troca por um canvas pequeno no efeito em pixel)
   const live = document.createElement('canvas'), lctx = live.getContext('2d');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let dpr = 1, cw = 0, ch = 0, need = true, raf = 0, last = 0, tNow = 0, broke = false;
@@ -1211,6 +1212,43 @@ const Render = (() => {
     }
   }
 
+  /* (lote 269) O efeito em pixel: na cena com o mapa em pixel, o clima e os efeitos das habilidades são desenhados num
+     canvas pequeno, de 8 pontos por quadrado (o tamanho do ponto do mapa), com a transparência em degraus, e ampliados
+     sem suavizar — a chuva, a neve, o fogo e o raio saem em pontinhos. De longe (o ponto menor que 1,5 pixel da tela),
+     desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
+  let pxOff = null;
+  function emPixel(sc, fn, px) {
+    if (!sc || !sc.px || App.fxPixel === false) return fn(px);
+    const v = App.view, a = 8 / sc.cell;
+    if (v.z / a < 1.5) return fn(px);
+    const vx = Math.floor(v.x * a) / a, vy = Math.floor(v.y * a) / a, Wo = Math.ceil((cw / v.z) * a) + 2, Ho = Math.ceil((ch / v.z) * a) + 2;
+    if (Wo * Ho > 3e6) return fn(px);
+    if (!pxOff) pxOff = document.createElement('canvas');
+    if (pxOff.width !== Wo || pxOff.height !== Ho) { pxOff.width = Wo; pxOff.height = Ho; }
+    const oc = pxOff.getContext('2d');
+    oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalAlpha = 1; oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, Wo, Ho);
+    oc.setTransform(a, 0, 0, a, -vx * a, -vy * a);
+    const antes = ctx; ctx = oc;
+    let algo = true;
+    try { fn(1 / a); } finally { ctx = antes; }
+    // a transparência em pontilhado e a cor cheia (sem o meio-tom da borda)
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    const im = oc.getImageData(0, 0, Wo, Ho), D = im.data;
+    algo = false;
+    // o meio-transparente vira pontilhado (a ordem de Bayer): a neblina e o brilho viram pontinhos, sem véu liso
+    const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let i = 3, n = 0; i < D.length; i += 4, n++) {
+      const al = D[i]; if (!al) continue; algo = true;
+      if (al >= 90) { D[i] = al >= 200 ? 255 : 215; continue; }              // a partícula (a gota, o floco, a faísca): cheia
+      const x = n % Wo, y = (n / Wo) | 0, lim = (BY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      D[i] = al / 255 * 1.15 > lim ? Math.max(150, Math.min(235, al * 1.5)) : 0;
+    }
+    if (!algo) return;
+    oc.putImageData(im, 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(pxOff, vx, vy, Wo / a, Ho / a); ctx.restore();
+  }
+
   /* Clima sobre o mapa. As partículas não guardam estado: a posição de cada uma sai do
      tempo e de um sorteio fixo por ladrilho, então só se calculam as que estão na tela. */
   function drawWeather(sc, px, t) {
@@ -1237,7 +1275,7 @@ const Render = (() => {
       ctx.beginPath();
       each(Math.round(26 * pow), (ox, oy, i, s) => {
         const x = ox + wrap(h(i, 1, s) * T + Math.sin(t * 0.7 + i) * cell * 0.5 + t * cell * 0.3), y = oy + wrap(h(i, 2, s) * T + t * T * (0.09 + h(i, 3, s) * 0.06));
-        const r = cell * (0.035 + h(i, 4, s) * 0.04);
+        const r = Math.max(px * 0.62, cell * (0.035 + h(i, 4, s) * 0.04));
         ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
       });
       ctx.fill();
@@ -1252,7 +1290,7 @@ const Render = (() => {
       ctx.beginPath();
       each(Math.round(16 * pow), (ox, oy, i, s) => {
         const x = ox + wrap(h(i, 1, s) * T + Math.sin(t * 0.5 + i) * cell * 0.7), y = oy + wrap(h(i, 2, s) * T + t * T * (0.05 + h(i, 3, s) * 0.04));
-        const r = cell * (0.03 + h(i, 4, s) * 0.035);
+        const r = Math.max(px * 0.62, cell * (0.03 + h(i, 4, s) * 0.035));
         ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
       });
       ctx.fill();
@@ -1573,14 +1611,14 @@ const Render = (() => {
 
     // A neblina fica por baixo dos tokens, para eles continuarem legíveis; chuva, neve e afins caem por cima de tudo.
     const mist = !!sc.weather && WEATHER_CHAO.has(sc.weather.k);      // (lote 158: e a névoa rasteira e as sombras das nuvens)
-    if (mist) drawWeather(sc, px, t);
+    if (mist) emPixel(sc, p2 => drawWeather(sc, p2, t), px);
 
     layer(c => drawUpper(c, sc, px, t));
 
     for (const s of sc.shapes) if (s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); }
     ctx.globalAlpha = 1;
 
-    if (!mist) drawWeather(sc, px, t);
+    if (!mist) emPixel(sc, p2 => drawWeather(sc, p2, t), px);
 
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
@@ -1603,7 +1641,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
-    drawHabFx(sc, px, ts);
+    emPixel(sc, p2 => drawHabFx(sc, p2, ts), px);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     UI.frame();
   }
 

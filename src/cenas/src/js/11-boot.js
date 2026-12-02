@@ -175,6 +175,7 @@ async function start(snap) {
     } else criar();
   }
   App.anim = Store.S.prefs.anim !== false;
+  App.fxPixel = Store.S.prefs.fxPixel !== false; App.fxRico = Store.S.prefs.fxRico !== false;     // (lote 269)
   App.showVision = !!Store.S.prefs.showVision;
   const nasceuEscondida = !naTela();
   if (!nasceuEscondida && window.innerWidth < 900) App.sideOpen = false;
