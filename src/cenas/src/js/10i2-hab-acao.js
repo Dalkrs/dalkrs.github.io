@@ -241,9 +241,48 @@ const HabAcao = (() => {
   /* ---------------- a janela Resolver (do mestre) ---------------- */
   function decidir(pl, quem) {
     if (!precisaJanela(pl) && !quem) return aplicar(pl, padrao(pl));
+    if (quem) return pedidoGrande(pl, quem);   // (lote 245) o pedido do jogador: grande, na cara do mestre
     if (janelaAberta) { fila.push({ pl, quem }); UI.toast(`Mais uma habilidade esperando: ${pl.hab.nome}.`, { key: 'hab-fila' }); return; }
     abrirJanela(pl, quem);
   }
+  /* (lote 245) O pedido do jogador, GRANDE: uma faixa no meio da tela, como a da vez — o retrato, "Dain pede", o nome
+     da habilidade bem grande, o texto, e dois botões enormes: Aceitar (abre a janela de resolver, ou aplica) e Recusar.
+     Fica até o mestre decidir (não some sozinha), com som. Mais de um pedido: um de cada vez. */
+  const filaGrande = [];
+  let grandeAberto = null;
+  function pedidoGrande(pl, quem) {
+    if (grandeAberto || janelaAberta) { filaGrande.push({ pl, quem }); return; }
+    const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
+    if (!de) return proximoGrande();
+    const jog = (Store.S.players || []).find(p => p.id === quem), quemN = nomeDe(de) + (jog && jog.name && jog.name !== nomeDe(de) ? ' (' + jog.name + ')' : '');
+    const fim = () => { if (grandeAberto) grandeAberto.remove(); grandeAberto = null; document.removeEventListener('keydown', tecla, true); };
+    const aceitar = () => {
+      fim();
+      if (pl.soTexto) { UI.toast(`${pl.hab.nome}: aceito. Faça à mão o que ela pede.`, { key: 'hab-ped' }); try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`O mestre aceitou: ${quemN} usa ${pl.hab.nome}.`); } catch (e) { /* sem chat */ } proximoGrande(); return; }
+      if (precisaJanela(pl)) abrirJanela(pl, quem); else { aplicar(pl, padrao(pl)); proximoGrande(); }
+    };
+    const recusar = () => { fim(); UI.toast(`${pl.hab.nome}: recusado.`, { key: 'hab-ped' }); proximoGrande(); };
+    const tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); recusar(); } };
+    const kit = UI.kit || {}, av = kit.tokenAvatar ? kit.tokenAvatar(de, 96) : null;
+    const box = h('div', { class: 'pedg', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': `${quemN} pede para usar ${pl.hab.nome}` },
+      h('div', { class: 'pedg-f', style: { '--pedg-c': HEX.test(pl.hab.cor || '') ? pl.hab.cor : '#ffd27a' } },
+        av ? h('span', { class: 'pedg-av' }, av) : null,
+        h('div', { class: 'pedg-tx' },
+          h('span', { class: 'pedg-k', text: quemN + ' pede para usar' }),
+          h('span', { class: 'pedg-n', text: pl.hab.nome }),
+          pl.hab.texto ? h('span', { class: 'pedg-d', text: pl.hab.texto.length > 220 ? pl.hab.texto.slice(0, 217) + '…' : pl.hab.texto }) : null,
+          pl.alvos && pl.alvos.length ? h('span', { class: 'pedg-d', text: 'Em: ' + pl.alvos.map(id => nomeDe(sc.tokens.find(t => t.id === id))).join(', ') }) : null,
+          filaGrande.length ? h('span', { class: 'pedg-q', text: `+${filaGrande.length} esperando` }) : null,
+          h('div', { class: 'pedg-b' },
+            h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, text: pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
+            h('button', { type: 'button', class: 'pedg-nao', onclick: recusar, text: '✖ Recusar' })))));
+    (document.querySelector('#stage') || document.body).appendChild(box);
+    grandeAberto = box;
+    document.addEventListener('keydown', tecla, true);
+    try { box.querySelector('.pedg-sim').focus(); } catch (e) { /* sem foco */ }
+    try { if (typeof Som !== 'undefined' && Som.tocar) Som.tocar('sua'); const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar('revela'); } catch (e) { /* sem som */ }
+  }
+  function proximoGrande() { const p = filaGrande.shift(); if (p) setTimeout(() => pedidoGrande(p.pl, p.quem), 120); }
   function abrirJanela(pl, quem, esc0) {
     const sc = Store.scene(), de = sc.tokens.find(t => t.id === pl.de), sp = pl.sp, esc = esc0 || padrao(pl);
     if (!de) return;
@@ -297,7 +336,7 @@ const HabAcao = (() => {
     if ((sp.tira || []).length) extra.push(h('div', { class: 'ha-nota', text: `Sai dos alvos: ${sp.tira.map(condTxt).join(', ')}.` }));
     if (sp.mv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.mv, onchange: ev => { esc.mv = ev.target.checked; } }), h('span', { text: { empurra: `Empurrar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'} (quem falhar no teste)`, puxa: `Puxar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'}`, salta: `${nomeDe(de)} vai até o lugar`, troca: 'Trocar de lugar' }[sp.mv.k] })));
     for (const cid of (sp.c || []).filter(c => c[3] === 's').map(c => c[0])) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.si.includes(cid), onchange: ev => { esc.si = ev.target.checked ? esc.si.concat(cid) : esc.si.filter(x => x !== cid); } }), h('span', { text: `${condTxt(cid)} em ${nomeDe(de)}` })));
-    const fechar = () => { janelaAberta = false; const prox = fila.shift(); if (prox) setTimeout(() => abrirJanela(prox.pl, prox.quem), 60); };
+    const fechar = () => { janelaAberta = false; const prox = fila.shift(); if (prox) setTimeout(() => abrirJanela(prox.pl, prox.quem), 60); else proximoGrande(); };
     UI.modal({
       title: `${pl.hab.nome}${pl.hab.grau > 1 ? ' (nível ' + pl.hab.grau + ')' : ''} — ${nomeDe(de)}`,
       cls: 'ha-janela',
@@ -485,8 +524,16 @@ const HabAcao = (() => {
     if (!de || !(de.owner === quem || de.owner === '*')) return false;              // só o token dele
     // (lote 188) a forma: a imagem da ficha dele, na hora (sem janela)
     if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!u; }
-    const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9), sp = A() && A().de(op.hab.id, grau);
-    if (!sp) return false;
+    const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);
+    // (lote 245) a habilidade do editor ('ed:' / 'od:'): o que ela faz vem da ficha do personagem (não das árvores)
+    let sp = null;
+    if (/^(ed|od):/.test(op.hab.id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) {
+      const hid = op.hab.id.slice(3), x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === hid);
+      if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
+    }
+    if (!sp) sp = A() && A().de(op.hab.id, grau);
+    // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
+    if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, quem), 0); return true; }
     const x = typeof op.x === 'number' && isFinite(op.x) ? op.x : centro(de, sc)[0], y = typeof op.y === 'number' && isFinite(op.y) ? op.y : centro(de, sc)[1];
     const alvos = (Array.isArray(op.alvos) ? op.alvos : []).filter(id => typeof id === 'string' && sc.tokens.some(t => t.id === id && !t.hidden)).slice(0, 12);
     const nome = String(op.hab.nome || 'Habilidade').slice(0, 60), texto = String(op.hab.texto || '').slice(0, 400);
@@ -495,7 +542,7 @@ const HabAcao = (() => {
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
-    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) return false;
+    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     efeito(de, pl, sc);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
@@ -516,5 +563,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
 })();

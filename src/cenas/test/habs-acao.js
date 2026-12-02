@@ -76,6 +76,8 @@ const { open } = require('./lib');
   chk(await ev(ids => __tc.HabAcao.pedidoDe('p1', { t: 'hab', de: ids.a, hab: { id: 'n_ninja_axa', nome: 'Sombra que Segura', grau: 1, texto: 'x' }, x: 0, y: 0, alvos: [ids.b] }, __tc.Store.scene()), ids), 'o pedido do dono do token vale');
   chk(!(await ev(ids => __tc.HabAcao.pedidoDe('p2', { t: 'hab', de: ids.a, hab: { id: 'n_ninja_axa', nome: 'x', grau: 1 }, alvos: [ids.b] }, __tc.Store.scene()), ids)), 'o pedido de outro jogador não vale');
   await w(200);
+  chk(await page.locator('.pedg').count() === 1, '(lote 245) o pedido aparece grande antes');
+  await page.locator('.pedg .pedg-sim').click(); await w(300);
   chk(/Pedido de/.test(await page.locator('.ha-janela').innerText()), 'a janela diz de quem é o pedido');
   await page.locator('.ha-janela .modal-a button', { hasText: 'Recusar' }).click(); await w(100);
   chk(!(await page.locator('.ha-janela').count()), 'Recusar fecha sem aplicar');

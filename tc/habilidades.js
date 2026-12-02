@@ -236,6 +236,14 @@
         return o;
       });
     }
+    /* (lote 245) os graus vazios (sem texto, sem números, sem mudar área ou condição) não contam: a habilidade "sempre
+       Básico" (o editor guardava os 3 com os pontos padrão) não sobe de grau. Os vazios do fim saem; se todos são vazios
+       e não há Overdrive, ela fica sem graus. */
+    if (h.graus) {
+      const cheio = g => !!(g.txt.trim() || g.mais || g.sp || g.c || g.tira);
+      const tem = !!(x.od && ehObj(x.od));
+      if (!tem) { while (h.graus.length && !cheio(h.graus[h.graus.length - 1])) h.graus.pop(); if (!h.graus.length) delete h.graus; }
+    }
     if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length || normOdSp(x.od.sp) || normConds(x.od.c).length || (Array.isArray(x.od.tira) && x.od.tira.length))) {
       h.od = { txt: txt(x.od.txt, LIM.txt), max: int(x.od.max, 1, LIM.od, 10), uso: int(x.od.uso, 0, LIM.od, 1), curto: int(x.od.curto, 0, LIM.od, 0), longo: int(x.od.longo, 0, LIM.od, 0) };
       const mais = normMais(x.od.mais); if (Object.keys(mais).length) h.od.mais = mais;

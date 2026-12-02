@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-04",
+      "data": "2026-12-02",
+      "titulo": "O pedido de habilidade chega grande para o mestre",
+      "itens": [
+        { "tipo": "corrigido", "texto": "O pedido do jogador para usar uma habilidade criada no editor (ex.: Reflexo das Sombras) não chegava ao mestre. Agora chega." },
+        { "tipo": "novo", "texto": "O pedido aparece grande no meio da tela do mestre, com o nome da habilidade em letras enormes e os botões Aceitar e Recusar. Fica até ele decidir.", "mestre": true },
+        { "tipo": "corrigido", "texto": "Habilidade sem graus (sempre Básico) não sobe mais para Avançado." }
+      ]
+    },
+    {
       "versao": "2026.12.02-03",
       "data": "2026-12-02",
       "titulo": "Os graus na ordem do Bruno",
