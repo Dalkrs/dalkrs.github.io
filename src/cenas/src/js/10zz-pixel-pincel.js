@@ -25,7 +25,7 @@ const PixelPincel = (() => {
     if (!isGM() || !sc) return false;
     const px = PixelMapa.planoDe(sc);
     if (!px) { UI.toast('Esta cena não tem o mapa em pixel (ou ele ainda está carregando).'); return false; }
-    ed = { scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    ed = { est: sc.px.est || px.est || 'verao', noite: !!(sc.px.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;
@@ -33,7 +33,7 @@ const PixelPincel = (() => {
   function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } PixelMapa.previa(null); Render.request(); }
   function guardar() { ed.hist.push({ chao: ed.chao.slice(), objs: JSON.stringify(ed.objs) }); if (ed.hist.length > 15) ed.hist.shift(); }
   function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; ed.objs = JSON.parse(h_.objs); desenharPrevia(); }
-  function planoAtual() { return { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; }
+  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; return p; }
   function desenharPrevia() {
     if (!ed) return;
     const cv = PixelMapa.desenhar(planoAtual());
@@ -136,6 +136,8 @@ const PixelPincel = (() => {
         h('span', { text: 'Porta para:' }), seg('pxp-vir', ed.virada, [['N', 'Norte'], ['L', 'Leste'], ['S', 'Sul'], ['O', 'Oeste']], v => { ed.virada = v; })) : null,
       ed.ferr === 'peca' ? h('div', { class: 'pxp-l' }, seg('pxp-pc', ed.peca, PECAS, v => { ed.peca = v; })) : null,
       ed.ferr === 'girar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Clique numa casa (gira 90°), num prédio, numa torre quadrada ou numa ponte.' })) : null,
+      h('div', { class: 'pxp-l' }, h('span', { text: 'Estação:' }), seg('pxp-est', ed.est, PixelMapa.ESTACAO_NOMES, v => { ed.est = v; ed.mexeu = true; desenharPrevia(); }),
+        seg('pxp-noite', ed.noite ? '1' : '0', [['0', 'Dia'], ['1', 'Noite']], v => { ed.noite = v === '1'; ed.mexeu = true; desenharPrevia(); })),
       h('div', { class: 'pxp-l pxp-b' },
         h('button', { type: 'button', class: 'btn', onclick: desfazer, disabled: !ed.hist.length }, 'Desfazer'),
         h('button', { type: 'button', class: 'btn', onclick: () => { if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); } }, 'Cancelar'),

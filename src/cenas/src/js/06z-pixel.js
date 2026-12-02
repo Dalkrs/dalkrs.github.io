@@ -54,6 +54,23 @@ const PixelMapa = (() => {
     verde: ['#2a4a2e', '#365e3a', '#467a4a', '#5f9862'], areia: ['#7d6a48', '#9a8458', '#b39c68', '#cbb680'],
   }).forEach(([k, v]) => { ROOF[k] = v.map(hx); });
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
+  // (lote 259) as estações: trocam as cores da grama, do mato e das árvores (e a neve nos telhados) só enquanto desenha
+  const ESTACOES = {
+    primavera: { G2: '#55894c', G3: '#74a65c', G4: '#9cc777', T3: '#5d9150', T4: '#e8a6c0' },
+    outono: { G0: '#3f4429', G1: '#545530', G2: '#6d6936', G3: '#8a7f3e', G4: '#a6964a', F0: '#2c3024', F1: '#3a3e2a', F2: '#4a4d31',
+      T0: '#3a1e12', T1: '#6e2f14', T2: '#a84a18', T3: '#d0722a', T4: '#e8a040' },
+    inverno: { G0: '#9aa8b3', G1: '#b9c6cf', G2: '#d2dde3', G3: '#e7eef1', G4: '#f7fafb', F0: '#7d8a95', F1: '#93a1ac', F2: '#aab7c1',
+      T0: '#13241a', T1: '#1f3a26', T2: '#2c4f33', T3: '#c9d6dd', T4: '#eef4f7', W0: '#2a4a63', W1: '#3f6683', W2: '#5d86a3', W3: '#8fb3cc', W4: '#d6e8f2',
+      D1: '#8a7a66', D2: '#a1937f', M1: '#7e7265' },
+  };
+  const ESTACAO_NOMES = [['verao', 'Verão'], ['primavera', 'Primavera'], ['outono', 'Outono'], ['inverno', 'Inverno']];
+  function comEstacao(est, fn) {
+    const t = ESTACOES[est]; if (!t) return fn();
+    const guarda = [];
+    for (const [k, v] of Object.entries(t)) { const a = PAL[k], n = hx(v); guarda.push([a, a.slice()]); a[0] = n[0]; a[1] = n[1]; a[2] = n[2]; }
+    if (est === 'inverno') for (const pal of Object.values(ROOF)) for (const i of [2, 3]) { const a = pal[i], n = hx(i === 3 ? '#f2f6f8' : '#d3dde4'); guarda.push([a, a.slice()]); a[0] = n[0]; a[1] = n[1]; a[2] = n[2]; }
+    try { return fn(); } finally { for (const [a, v] of guarda) { a[0] = v[0]; a[1] = v[1]; a[2] = v[2]; } }
+  }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
     ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação']];
@@ -183,7 +200,8 @@ const PixelMapa = (() => {
   const borda = (m, i, j) => { const x = m.x0 + i, y = m.y0 + j; return !dentro(m, x - 1, y) || !dentro(m, x + 1, y) || !dentro(m, x, y - 1) || !dentro(m, x, y + 1); };
 
   /* ---------------- o desenho ---------------- */
-  function desenhar(px) {
+  function desenhar(px) { return comEstacao(px.est, () => desenhar0(px)); }
+  function desenhar0(px) {
     const q = px.q || 2, W = px.W, H = px.H, PW = W * S, PH = H * S, B = S / q;
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     const g = cv.getContext('2d'), im = g.createImageData(PW, PH), D = im.data;
@@ -384,11 +402,25 @@ const PixelMapa = (() => {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + j - 1; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, i === 1 && j === 1 ? PAL.O0 : PAL.K2); }
       for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + 2; if (x >= 0 && y < PH) put(y * PW + x, PAL.K0); }
     }
+    // (lote 259) a noite: tudo escurece e azula; as janelas das casas e os lampiões acendem
+    if (px.noite) {
+      for (let k = 0; k < D.length; k += 4) { D[k] = D[k] * 0.72; D[k + 1] = D[k + 1] * 0.76; D[k + 2] = Math.min(255, D[k + 2] * 0.9 + 6); }
+      const acende = (x, y) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; put(y * PW + x, h32(x, y, 3) < 0.5 ? PAL.Y0 : [255, 190, 90]); };
+      for (const o of lista) {
+        if (o[0] !== 'h' && o[0] !== 'b') continue;
+        if (h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 5) < 0.3) continue;              // umas casas dormem
+        if (o[0] === 'h') {
+          const a = o[3] * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), X = P8(o[1]) - fx * P8(o[5]) * 0.5, Y = P8(o[2]) - fy * P8(o[5]) * 0.5;
+          const ox = -fy, oy = fx, l = P8(o[4]) * 0.25;
+          acende(Math.round(X + ox * l), Math.round(Y + oy * l)); acende(Math.round(X - ox * l), Math.round(Y - oy * l));
+        } else { const X0 = P8(o[1]), X1 = P8(o[3]), Y1 = Math.round(P8(o[4])) - 1; for (let x = X0 + 3; x < X1 - 2; x += 5) acende(Math.round(x), Y1); }
+      }
+    }
     // os lampiões: o halo em losango e a luz
     for (const o of lista) {
       if (o[0] !== 'y') continue;
       const X = Math.round(P8(o[1])), Y = Math.round(P8(o[2]));
-      for (const [rr, f] of [[5, 1.10], [3, 1.18]]) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) {
+      for (const [rr, f] of px.noite ? [[9, 1.5], [6, 1.6], [3, 1.5]] : [[5, 1.10], [3, 1.18]]) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) {
         if (Math.abs(i) + Math.abs(j) > rr) continue; const x = X + i, y = Y + j; if (x < 0 || y < 0 || x >= PW || y >= PH) continue;
         const k = (y * PW + x) * 4; D[k] = Math.min(255, D[k] * f + 10); D[k + 1] = Math.min(255, D[k + 1] * f + 6); D[k + 2] = Math.min(255, D[k + 2] * f);
       }
@@ -408,13 +440,13 @@ const PixelMapa = (() => {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
     if (!px) return null;
-    const k = sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length;
+    const k = sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0);
     let c = cache.get(sc.id);
     if (c && c.k === k) return c.cv;
-    try { c = { k, cv: desenhar(px) }; } catch (e) { console.error(e); return null; }
+    try { c = { k, cv: desenhar(px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
     return c.cv;
   }
-  return { S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa };
+  return { S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, ESTACAO_NOMES };
 })();

@@ -172,16 +172,20 @@ const Pixelizar = (() => {
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
     const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
-    return { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+    const out = { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+    // (lote 259) a estação do lugar gerado
+    const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
+    return out;
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);
   const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.modo !== 'bairros' && p.W && p.H);
   // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
   // sobe a imagem pintada de sempre
-  function aplicar(sc, p, pint, pedido) {
+  function aplicar(sc, p, pint, pedido, hora) {
     if (!pedido || !p || !p.W || !p.H) return false;
-    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; sc.px = px; return true; } catch (e) { console.error(e); return false; }
+    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1; sc.px = px; return true; } catch (e) { console.error(e); return false; }
   }
   return { plano, material, vale, aplicar };
 })();

@@ -1543,7 +1543,7 @@ const Furtividade = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: !andar && WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = p.fundo ? '#16151a' : KIT().palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel)) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel, ex && (ex.hora === 'breu' ? 'noite' : ex.hora))) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) {
       if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue;
       const k2 = w.secret ? 'door' : (w.k || 'wall');

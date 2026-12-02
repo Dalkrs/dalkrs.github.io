@@ -12061,6 +12061,23 @@ const PixelMapa = (() => {
     verde: ['#2a4a2e', '#365e3a', '#467a4a', '#5f9862'], areia: ['#7d6a48', '#9a8458', '#b39c68', '#cbb680'],
   }).forEach(([k, v]) => { ROOF[k] = v.map(hx); });
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
+  // (lote 259) as estações: trocam as cores da grama, do mato e das árvores (e a neve nos telhados) só enquanto desenha
+  const ESTACOES = {
+    primavera: { G2: '#55894c', G3: '#74a65c', G4: '#9cc777', T3: '#5d9150', T4: '#e8a6c0' },
+    outono: { G0: '#3f4429', G1: '#545530', G2: '#6d6936', G3: '#8a7f3e', G4: '#a6964a', F0: '#2c3024', F1: '#3a3e2a', F2: '#4a4d31',
+      T0: '#3a1e12', T1: '#6e2f14', T2: '#a84a18', T3: '#d0722a', T4: '#e8a040' },
+    inverno: { G0: '#9aa8b3', G1: '#b9c6cf', G2: '#d2dde3', G3: '#e7eef1', G4: '#f7fafb', F0: '#7d8a95', F1: '#93a1ac', F2: '#aab7c1',
+      T0: '#13241a', T1: '#1f3a26', T2: '#2c4f33', T3: '#c9d6dd', T4: '#eef4f7', W0: '#2a4a63', W1: '#3f6683', W2: '#5d86a3', W3: '#8fb3cc', W4: '#d6e8f2',
+      D1: '#8a7a66', D2: '#a1937f', M1: '#7e7265' },
+  };
+  const ESTACAO_NOMES = [['verao', 'Verão'], ['primavera', 'Primavera'], ['outono', 'Outono'], ['inverno', 'Inverno']];
+  function comEstacao(est, fn) {
+    const t = ESTACOES[est]; if (!t) return fn();
+    const guarda = [];
+    for (const [k, v] of Object.entries(t)) { const a = PAL[k], n = hx(v); guarda.push([a, a.slice()]); a[0] = n[0]; a[1] = n[1]; a[2] = n[2]; }
+    if (est === 'inverno') for (const pal of Object.values(ROOF)) for (const i of [2, 3]) { const a = pal[i], n = hx(i === 3 ? '#f2f6f8' : '#d3dde4'); guarda.push([a, a.slice()]); a[0] = n[0]; a[1] = n[1]; a[2] = n[2]; }
+    try { return fn(); } finally { for (const [a, v] of guarda) { a[0] = v[0]; a[1] = v[1]; a[2] = v[2]; } }
+  }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
     ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação']];
@@ -12190,7 +12207,8 @@ const PixelMapa = (() => {
   const borda = (m, i, j) => { const x = m.x0 + i, y = m.y0 + j; return !dentro(m, x - 1, y) || !dentro(m, x + 1, y) || !dentro(m, x, y - 1) || !dentro(m, x, y + 1); };
 
   /* ---------------- o desenho ---------------- */
-  function desenhar(px) {
+  function desenhar(px) { return comEstacao(px.est, () => desenhar0(px)); }
+  function desenhar0(px) {
     const q = px.q || 2, W = px.W, H = px.H, PW = W * S, PH = H * S, B = S / q;
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     const g = cv.getContext('2d'), im = g.createImageData(PW, PH), D = im.data;
@@ -12391,11 +12409,25 @@ const PixelMapa = (() => {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + j - 1; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, i === 1 && j === 1 ? PAL.O0 : PAL.K2); }
       for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + 2; if (x >= 0 && y < PH) put(y * PW + x, PAL.K0); }
     }
+    // (lote 259) a noite: tudo escurece e azula; as janelas das casas e os lampiões acendem
+    if (px.noite) {
+      for (let k = 0; k < D.length; k += 4) { D[k] = D[k] * 0.72; D[k + 1] = D[k + 1] * 0.76; D[k + 2] = Math.min(255, D[k + 2] * 0.9 + 6); }
+      const acende = (x, y) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; put(y * PW + x, h32(x, y, 3) < 0.5 ? PAL.Y0 : [255, 190, 90]); };
+      for (const o of lista) {
+        if (o[0] !== 'h' && o[0] !== 'b') continue;
+        if (h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 5) < 0.3) continue;              // umas casas dormem
+        if (o[0] === 'h') {
+          const a = o[3] * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), X = P8(o[1]) - fx * P8(o[5]) * 0.5, Y = P8(o[2]) - fy * P8(o[5]) * 0.5;
+          const ox = -fy, oy = fx, l = P8(o[4]) * 0.25;
+          acende(Math.round(X + ox * l), Math.round(Y + oy * l)); acende(Math.round(X - ox * l), Math.round(Y - oy * l));
+        } else { const X0 = P8(o[1]), X1 = P8(o[3]), Y1 = Math.round(P8(o[4])) - 1; for (let x = X0 + 3; x < X1 - 2; x += 5) acende(Math.round(x), Y1); }
+      }
+    }
     // os lampiões: o halo em losango e a luz
     for (const o of lista) {
       if (o[0] !== 'y') continue;
       const X = Math.round(P8(o[1])), Y = Math.round(P8(o[2]));
-      for (const [rr, f] of [[5, 1.10], [3, 1.18]]) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) {
+      for (const [rr, f] of px.noite ? [[9, 1.5], [6, 1.6], [3, 1.5]] : [[5, 1.10], [3, 1.18]]) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) {
         if (Math.abs(i) + Math.abs(j) > rr) continue; const x = X + i, y = Y + j; if (x < 0 || y < 0 || x >= PW || y >= PH) continue;
         const k = (y * PW + x) * 4; D[k] = Math.min(255, D[k] * f + 10); D[k + 1] = Math.min(255, D[k + 1] * f + 6); D[k + 2] = Math.min(255, D[k + 2] * f);
       }
@@ -12415,15 +12447,15 @@ const PixelMapa = (() => {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
     if (!px) return null;
-    const k = sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length;
+    const k = sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0);
     let c = cache.get(sc.id);
     if (c && c.k === k) return c.cv;
-    try { c = { k, cv: desenhar(px) }; } catch (e) { console.error(e); return null; }
+    try { c = { k, cv: desenhar(px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
     return c.cv;
   }
-  return { S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa };
+  return { S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, ESTACAO_NOMES };
 })();
 /* ---------------------------------------------------------------
    7. APP — estado da interface, regras de permissão e ações comuns
@@ -32716,7 +32748,7 @@ const Vila = (() => {
     // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
     let px = null;
     if (ex && ex.pixel) { try { px = Pixelizar.plano(p, (q, cc) => pintar(q, cc)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
-    if (px) sc.px = px;
+    if (px) { if (ex && (ex.hora === 'noite' || ex.hora === 'breu')) px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, c, ex);
     normalizeScene(sc);
@@ -34308,7 +34340,7 @@ const Cidade = (() => {
       // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
       let px = null;
       if (ex.pixel) { try { px = Pixelizar.plano(p, (q, c) => pintar(q, c, false)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
-      if (px) sc.px = px;
+      if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
       else { try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
       montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     }
@@ -38242,7 +38274,7 @@ const Encontro = (() => {
     // (lote 252) "Desenho em pixel": o plano vira o sc.px (editável pelo pincel) e não sobe imagem de fundo
     let px = null;
     if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
-    if (px) sc.px = px;
+    if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     normalizeScene(sc);
@@ -38586,16 +38618,20 @@ const Pixelizar = (() => {
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
     const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
-    return { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+    const out = { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+    // (lote 259) a estação do lugar gerado
+    const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
+    return out;
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);
   const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.modo !== 'bairros' && p.W && p.H);
   // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
   // sobe a imagem pintada de sempre
-  function aplicar(sc, p, pint, pedido) {
+  function aplicar(sc, p, pint, pedido, hora) {
     if (!pedido || !p || !p.W || !p.H) return false;
-    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; sc.px = px; return true; } catch (e) { console.error(e); return false; }
+    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1; sc.px = px; return true; } catch (e) { console.error(e); return false; }
   }
   return { plano, material, vale, aplicar };
 })();
@@ -44935,7 +44971,7 @@ const Arredores = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Paisagem.PAL[pA.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc, ad), ex.pixel)) { try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc, ad), ex.pixel, ex.hora === 'breu' ? 'noite' : ex.hora)) { try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); } }
     MO.montar(sc, pA, sc.cell, { relevo: ex.relevo !== false });
     const tmp = { tokens: [], walls: [], lights: [], shapes: [], effects: [], tone: sc.tone, light: sc.light, cell: sc.cell, cols: pL.W, rows: pL.H };
     ad.montar(tmp, semRelevoTirado(p), sc.cell, { relevo: ex.relevo !== false });
@@ -46196,7 +46232,7 @@ const Interior = (() => {
     sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
     sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
     sc.bgColor = '#16130f'; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + M) * c, y1: (y1 + M) * c, x2: (x2 + M) * c, y2: (y2 + M) * c, open: false, locked: false });
     for (const s of Estilos.paredesDaCasa({ x: 0, y: 0, w: p.W, h: p.H, forma: p.forma, corte: p.corte || 2, proa: p.proa, porta: p.porta, janelas: p.janelas })) parede(s.x1, s.y1, s.x2, s.y2, s.k);
     for (const pw of p.paredes) {
@@ -50259,7 +50295,7 @@ const Masmorra = (() => {
     sc.tone = breu.id; sc.light = breu.light;
     sc.weather = { k: '', pow: 0.6 };
     sc.bgColor = (PAL_M[p.tipo] || PAL_M.pedra).rocha[0]; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel)) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k, extra) => { if (Math.hypot(x2 - x1, y2 - y1) < 0.05) return; sc.walls.push(Object.assign({ id: uid('wl'), k: k || 'wall', x1: x1 * c, y1: y1 * c, x2: x2 * c, y2: y2 * c, open: false, locked: false }, extra || null)); };
     const idsParede = [];
     for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }
@@ -52158,7 +52194,7 @@ const LugaresFora = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), ex.pixel)) { try { const cv = pintar(p, res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), ex.pixel, ex.hora === 'breu' ? 'noite' : ex.hora)) { try { const cv = pintar(p, res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) { if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue; sc.walls.push({ id: uid('wl'), k: w.k || 'wall', x1: w.x1 * c, y1: w.y1 * c, x2: w.x2 * c, y2: w.y2 * c, open: false, locked: false, secret: false }); }
     for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, false); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
     if (ex.relevo !== false) for (const rr of p.relevo) sc.shapes.push(Object.assign(Estilos.terrenoNaCena(rr, c, 0, 0), { a: 0.3 }));
@@ -54129,7 +54165,7 @@ const Furtividade = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: !andar && WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = p.fundo ? '#16151a' : KIT().palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel)) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel, ex && (ex.hora === 'breu' ? 'noite' : ex.hora))) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) {
       if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue;
       const k2 = w.secret ? 'door' : (w.k || 'wall');
@@ -58694,7 +58730,7 @@ const PixelPincel = (() => {
     if (!isGM() || !sc) return false;
     const px = PixelMapa.planoDe(sc);
     if (!px) { UI.toast('Esta cena não tem o mapa em pixel (ou ele ainda está carregando).'); return false; }
-    ed = { scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    ed = { est: sc.px.est || px.est || 'verao', noite: !!(sc.px.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;
@@ -58702,7 +58738,7 @@ const PixelPincel = (() => {
   function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } PixelMapa.previa(null); Render.request(); }
   function guardar() { ed.hist.push({ chao: ed.chao.slice(), objs: JSON.stringify(ed.objs) }); if (ed.hist.length > 15) ed.hist.shift(); }
   function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; ed.objs = JSON.parse(h_.objs); desenharPrevia(); }
-  function planoAtual() { return { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; }
+  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; return p; }
   function desenharPrevia() {
     if (!ed) return;
     const cv = PixelMapa.desenhar(planoAtual());
@@ -58805,6 +58841,8 @@ const PixelPincel = (() => {
         h('span', { text: 'Porta para:' }), seg('pxp-vir', ed.virada, [['N', 'Norte'], ['L', 'Leste'], ['S', 'Sul'], ['O', 'Oeste']], v => { ed.virada = v; })) : null,
       ed.ferr === 'peca' ? h('div', { class: 'pxp-l' }, seg('pxp-pc', ed.peca, PECAS, v => { ed.peca = v; })) : null,
       ed.ferr === 'girar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Clique numa casa (gira 90°), num prédio, numa torre quadrada ou numa ponte.' })) : null,
+      h('div', { class: 'pxp-l' }, h('span', { text: 'Estação:' }), seg('pxp-est', ed.est, PixelMapa.ESTACAO_NOMES, v => { ed.est = v; ed.mexeu = true; desenharPrevia(); }),
+        seg('pxp-noite', ed.noite ? '1' : '0', [['0', 'Dia'], ['1', 'Noite']], v => { ed.noite = v === '1'; ed.mexeu = true; desenharPrevia(); })),
       h('div', { class: 'pxp-l pxp-b' },
         h('button', { type: 'button', class: 'btn', onclick: desfazer, disabled: !ed.hist.length }, 'Desfazer'),
         h('button', { type: 'button', class: 'btn', onclick: () => { if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); } }, 'Cancelar'),

@@ -2208,7 +2208,7 @@ const Encontro = (() => {
     // (lote 252) "Desenho em pixel": o plano vira o sc.px (editável pelo pincel) e não sobe imagem de fundo
     let px = null;
     if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
-    if (px) sc.px = px;
+    if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     normalizeScene(sc);

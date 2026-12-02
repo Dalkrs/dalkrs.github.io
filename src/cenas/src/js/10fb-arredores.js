@@ -447,7 +447,7 @@ const Arredores = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Paisagem.PAL[pA.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc, ad), ex.pixel)) { try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc, ad), ex.pixel, ex.hora === 'breu' ? 'noite' : ex.hora)) { try { const cv = pintar(p, MO.resolucao(p.W, p.H), ad); const as = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = as.id; } catch (e) { console.error(e); } }
     MO.montar(sc, pA, sc.cell, { relevo: ex.relevo !== false });
     const tmp = { tokens: [], walls: [], lights: [], shapes: [], effects: [], tone: sc.tone, light: sc.light, cell: sc.cell, cols: pL.W, rows: pL.H };
     ad.montar(tmp, semRelevoTirado(p), sc.cell, { relevo: ex.relevo !== false });
