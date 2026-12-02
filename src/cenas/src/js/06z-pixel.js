@@ -155,7 +155,7 @@ const PixelMapa = (() => {
       case 65: return dith(0.5 * n1 + 0.5 * n2, x, y, CA);                                                         // A
       case 110: return dith(0.5 * n1 + 0.5 * n2, x, y, CN);                                                        // n
       case 107: return pedra(x, y, 7, 5, CR, PAL.R0, 11, true);                                                    // k
-      case 119: return MAD[x & 3];                                                                                 // w
+      case 119: { const pl = (x / 3) | 0, off = (h32(pl, 0, 21) * 12) | 0, jy = (y + off) % 12; if (x % 3 === 0) return PAL.B1; if (jy === 0) return PAL.B0; return MAD[(h32(pl, (y + off) >> 4, 22) * 4) | 0]; }   // w (lote 261: tábuas com emendas)                                                                                 // w
       case 76: return dith(0.5 * n1 + 0.5 * vnoise(x, y, 4, 12), x, y, CLV);                                       // L
       case 97: return null;                                                                                        // a (à parte)
       default: return dith(0.65 * n1 + 0.35 * n2, x, y, CF);                                                       // . (fora)

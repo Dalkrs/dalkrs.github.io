@@ -1532,6 +1532,25 @@ const Props = (() => {
     if (def.fw && t.fw > 0 && t.fh > 0) { const [w, h] = tokWH(t); R = t.fw * sc.cell / 2; B = t.fh * sc.cell / 2; cx = t.x + w * sc.cell / 2; cy = t.y + h * sc.cell / 2; }
     // (lote 249) O objeto parado vira uma imagem guardada (sprite): desenhar centenas de objetos em vetor a cada quadro
     // pesava (a cena grande caía para ~7 quadros por segundo). Os que se mexem (fogo, def.vivo) seguem em vetor.
+    // (lote 261) na cena com o mapa em pixel, o objeto parado sai em pixel também: desenhado pequeno (8 pontos por casa),
+    // com as cores contadas, a borda dura e o contorno escuro; ampliado sem suavizar
+    if (SPR_ON && sc.px && !def.fogo && !def.vivo && !def.semCache && pixelOk()) {
+      const lado = Math.max(R, B) * 2 * 1.5, qz = 8 / sc.cell, W = Math.ceil(lado * qz);
+      if (W >= 3 && W <= 400) {
+        const apag = !!(def.luz && t.light && t.light.on === false), est = estado(t);
+        const k = ['px', t.prop, R, B, t.rot || 0, est, apag ? 1 : 0, t.chamaCor || '', t.color || '', t.mq || '', t.cores ? JSON.stringify(t.cores) : '', t.bras ? JSON.stringify(t.bras) : '', t.q || '', semente, sc.cell].join('|');
+        let spr = SPR.get(k);
+        if (spr) { SPR.delete(k); SPR.set(k, spr); }
+        else {
+          const big = 4, cb = document.createElement('canvas'); cb.width = cb.height = W * big;
+          const gb = cb.getContext('2d'); gb.translate(W * big / 2, W * big / 2); gb.scale(qz * big, qz * big); gb.rotate(ang);
+          APAGADO = apag; CHAMA = t.chamaCor || ''; EST = est;
+          let okD = true; try { def.draw(gb, R, tm, semente, ang, t, B); } catch (e) { okD = false; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
+          if (okD) { spr = pixelar(cb, W); SPR.set(k, spr); sprPx += W * W; }
+        }
+        if (spr) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; return; }
+      }
+    }
     if (SPR_ON && !def.fogo && !def.vivo && !def.semCache) {
       const m = c.getTransform(), esc = Math.hypot(m.a, m.b) || 1, qz = Math.pow(2, Math.round(Math.log2(esc) * 3) / 3);
       const lado = Math.max(R, B) * 2 * 1.5, W = Math.ceil(lado * qz);
@@ -1560,6 +1579,27 @@ const Props = (() => {
     c.restore();
   }
   const SPR = new Map(); let sprPx = 0, SPR_ON = true;
+  // (lote 261) o objeto em pixel: reduz com a média (do desenho 4x maior), conta as cores, endurece a borda e contorna
+  let PX_ON = true;
+  const pixelOk = () => PX_ON;
+  function pixelar(cb, W) {
+    const sm = document.createElement('canvas'); sm.width = sm.height = W;
+    const g = sm.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cb, 0, 0, W, W);
+    const im = g.getImageData(0, 0, W, W), d = im.data, n = W * W, cheio = new Uint8Array(n);
+    const nivel = v => Math.min(255, Math.round(v / 36) * 36 + 8);
+    for (let i = 0; i < n; i++) {
+      const a = d[i * 4 + 3];
+      if (a < 100) { d[i * 4 + 3] = 0; continue; }
+      cheio[i] = 1; const f = 255 / a;                         // (a cor sem o meio-transparente da borda)
+      d[i * 4] = nivel(Math.min(255, d[i * 4] * f)); d[i * 4 + 1] = nivel(Math.min(255, d[i * 4 + 1] * f)); d[i * 4 + 2] = nivel(Math.min(255, d[i * 4 + 2] * f)); d[i * 4 + 3] = 255;
+    }
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (cheio[i]) continue;
+      if ((x > 0 && cheio[i - 1]) || (x < W - 1 && cheio[i + 1]) || (y > 0 && cheio[i - W]) || (y < W - 1 && cheio[i + W])) { d[i * 4] = 23; d[i * 4 + 1] = 22; d[i * 4 + 2] = 27; d[i * 4 + 3] = 200; }
+    }
+    g.putImageData(im, 0, 0);
+    return sm;
+  }
   /* (lote 121) Desenha o objeto id num canvas qualquer (as prévias dos geradores): o canto (x, y) e as medidas em
      quadrados (fw × fh, de pé; o giro troca), cell: o lado do quadrado em pixels. */
   function desenhar(g, id, x, y, fw, fh, rot, cell, tm) {
@@ -1666,5 +1706,5 @@ const Props = (() => {
   function registrar(id, def) { P[id] = def; if (!ORDER.includes(id)) ORDER.push(id); }
   function grupo(id, n) { if (!G.some(g => g.id === id)) G.push({ id, n }); }
   const kit = { caixa, sombra, linha, grad, radial, hsh, MAD, PED, FER, chama, brasa, pedrinha, tabua, folhas, osso, cranio, tom, apagado: () => APAGADO, est: () => EST, chamaCor: () => CHAMA };
-  return { sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
+  return { pixel: { liga: v => { PX_ON = !!v; SPR.clear(); sprPx = 0; } }, sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
 })();
