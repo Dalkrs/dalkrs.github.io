@@ -1602,10 +1602,12 @@ const Render = (() => {
 
     // Luz e escuridão sobre o mapa
     if (vo.dark) {
+      if (vo.px) ctx.imageSmoothingEnabled = false;                  // (lote 270) a luz em pixel: ampliada sem suavizar
       ctx.globalCompositeOperation = 'screen';
       ctx.drawImage(vo.glow, 0, 0, vo.w, vo.h);
       ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(vo.dark, 0, 0, vo.w, vo.h);
+      ctx.imageSmoothingEnabled = true;
       if (motion()) drawFlicker(sc, t);
     }
 

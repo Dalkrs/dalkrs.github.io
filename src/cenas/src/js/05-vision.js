@@ -9,6 +9,30 @@
      veil ........ só para o mestre: escurece o que nenhum jogador vê agora
    --------------------------------------------------------------- */
 const Vision = (() => {
+  // (lote 270) a luz em pixel: o canvas da escuridão (ou do brilho) reduzido para 8 pontos por quadrado; a escuridão em
+  // 4 degraus com o pontilhado de Bayer entre eles; o brilho em faixas de cor. Volta um canvas pequeno (ampliado sem
+  // suavizar no desenho).
+  const LUZPX = { d: null, g: null }, BY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function luzPixel(src, sc, qual) {
+    const W = Math.max(1, Math.round(sc.cols * 8)), H = Math.max(1, Math.round(sc.rows * 8));
+    let c = LUZPX[qual];
+    if (!c) { c = LUZPX[qual] = document.createElement('canvas'); c.g = c.getContext('2d', { willReadFrequently: true }); }
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    const im = g.getImageData(0, 0, W, H), D = im.data;
+    for (let i = 0, n = 0; i < D.length; i += 4, n++) {
+      const x = n % W, y = (n / W) | 0, lim = (BY4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      if (qual === 'd') {
+        const a = D[i + 3] / 255, nv = a * 4, base = Math.floor(nv), frac = nv - base;
+        D[i + 3] = Math.round(Math.min(4, base + (frac > lim ? 1 : 0)) * 255 / 4);
+      } else {
+        for (let k = 0; k < 3; k++) { const v = D[i + k] / 255 * 5, b = Math.floor(v); D[i + k] = Math.min(255, Math.round((b + (v - b > lim ? 1 : 0)) * 51)); }
+      }
+    }
+    g.putImageData(im, 0, 0);
+    c.pxW = W; c.pxH = H;
+    return c;
+  }
   const FOG = 'rgb(6,8,14)';
   const mk = (w, hh, opt) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; c.g = c.getContext('2d', opt); return c; };
   const clear = c => { c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.globalCompositeOperation = 'source-over'; c.g.globalAlpha = 1; c.g.clearRect(0, 0, c.width, c.height); };
@@ -282,6 +306,9 @@ const Vision = (() => {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalCompositeOperation = 'source-over';
       out.dark = cDark; out.glow = cGlow;
+      // (lote 270) na cena com o mapa em pixel: a escuridão em degraus pontilhados e a luz em faixas, no ponto do mapa
+      if (sc.px && App.fxPixel !== false) { try { out.dark = luzPixel(cDark, sc, 'd'); out.glow = luzPixel(cGlow, sc, 'g'); out.px = true; } catch (e) { out.px = false; } }
+      else out.px = false;
     } else { out.dark = null; out.glow = null; }
 
     // 4) Névoa
