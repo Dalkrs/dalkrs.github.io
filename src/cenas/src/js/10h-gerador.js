@@ -228,8 +228,9 @@ const Gerador = (() => {
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
       if (rp && comum.pixel && Pixelizar.vale(L, E.plano)) {
-        try { const g = fundo.getContext('2d'), pint = L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
-            : E.plano.arredores || !E.plano.pintados ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; } : null,
+        try { const g = fundo.getContext('2d'), pint = E.plano.arredores ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; }
+            : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
+            : !E.plano.pintados ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; } : null,
             pc = PixelMapa.desenhar(Pixelizar.plano(E.plano, pint)); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, E.plano.W * cell, E.plano.H * cell); g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água

@@ -1077,7 +1077,7 @@
       st.left = x0 + 'px'; st.top = y0 + 'px'; st.width = (w / k) + 'px'; st.height = (hh / k) + 'px';
     };
     if (!grande) mostrar();
-    const passos = passosHex(d, alvo.getContext('2d'), { x0, y0, k, w, hh, R, perto, comDesenhos, x1v: x1, y1v: y1, z, gs });
+    const passos = (emPixel() ? passosHexPixel : passosHex)(d, alvo.getContext('2d'), { x0, y0, k, w, hh, R, perto, comDesenhos, x1v: x1, y1v: y1, z, gs });
     const fim = () => {
       if (grande) { mostrar(); hexCtx.setTransform(1, 0, 0, 1, 0, 0); hexCtx.globalCompositeOperation = 'source-over'; hexCtx.globalAlpha = 1; hexCtx.clearRect(0, 0, w, hh); hexCtx.drawImage(alvo, 0, 0); }
       hexFeito = feito; hexPedido = null;
@@ -1105,6 +1105,159 @@
     if (!foraCv) foraCv = document.createElement('canvas');
     if (foraCv.width !== w || foraCv.height !== hh) { foraCv.width = w; foraCv.height = hh; }
     return foraCv;
+  }
+  /* (lote 267) O Mapa-múndi em pixel nativo: o terreno é desenhado ponto a ponto numa imagem de 32 pontos por hexágono
+     (ou na resolução da tela, de longe) e ampliado sem suavizar. Cada ponto pertence a um hexágono só (a borda em
+     degraus); o chão é o tom do terreno em pontilhado; a costa ganha espuma e beira; cada hexágono ganha os desenhos
+     do terreno em pontos (árvores, montes, colinas, juncos, lavoura…); o rio e a estrada são linhas grossas de pontos
+     pela mesma curva de sempre; a grade, pontos alternados na beira dos hexágonos de terra. */
+  const PXH = 32;                                                          // pontos por hexágono (o Dalmo escolheu 32)
+  const rgbDe = s0 => { const s = String(s0 || '#888888'); return [parseInt(s.slice(1, 3), 16) || 0, parseInt(s.slice(3, 5), 16) || 0, parseInt(s.slice(5, 7), 16) || 0]; };
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const hashPx = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const PX_FORMAS = {
+    arv: ['..cc..', '.cbbc.', 'cbbbbc', 'cbbbbd', '.dbbd.', '..ee..', '..ee..'],
+    arvP: ['.cc.', 'cbbc', 'cbbd', '.dd.', '.ee.'],
+    pin: ['..c..', '.cbc.', '.cbd.', 'cbbbd', '.cbd.', 'cbbbd', '..e..'],
+    seca: ['e.e.e', '.e.e.', '..e..', '..e..'],
+    monte: ['.....l.....', '....lbd....', '...llbdd...', '..lbbbbdd..', '.lbbbbbbdd.', 'lbbbbbbbbdd'],
+    neveM: ['.....n.....', '....nnd....', '...nnbdd...', '..lbbbbdd..', '.lbbbbbbdd.', 'lbbbbbbbbdd'],
+    monteG: ['.......l.......', '......llb......', '.....llbbd.....', '....lllbbbd....', '...llbbbbbdd...', '..lllbbbbbbdd..', '.llbbbbbbbbbdd.', 'lllbbbbbbbbbddd'],
+    colina: ['..lll..', '.lbbbd.', 'lbbbbdd'],
+    pedra: ['.ll.', 'lbbd', '.dd.'],
+    junco: ['c.c.c', 'c.c.c', 'd.d.d'],
+    tufo: ['c.c', '.c.'],
+    ponto: ['l'],
+    onda: ['ll..ll', '..ll..'],
+    ruina: ['d.d.d', 'd...d', 'ddddd'],
+    cristal: ['.l.', 'lbl', 'lbd', '.d.'],
+    lava: ['ff.', 'fyf', '.ff'],
+  };
+  const PX_TEX = {
+    arvores: [['arv', 4], ['arvP', 2]], selva: [['arv', 5], ['pin', 2]], gigante: [['arv', 3], ['arv', 2]], morta: [['seca', 3]], oasis: [['arvP', 2]],
+    montes: [['monteG', 1], ['monte', 1]], geleira: [['neveM', 1]], colinas: [['colina', 2]], desfiladeiro: [['pedra', 3]], juncos: [['junco', 3]], charneca: [['tufo', 3]],
+    savana: [['tufo', 3]], mato: [['tufo', 2]], areia: [['ponto', 4]], neve: [['ponto', 3]], tundra: [['tufo', 2]], ruinas: [['ruina', 2]],
+    cristais: [['cristal', 3]], lava: [['lava', 3]], ondas: [['onda', 2]], raso: [['onda', 1]], fundo: [['onda', 1]], devastada: [['pedra', 2]], corrompida: [['seca', 2]],
+  };
+  function* passosHexPixel(d, c, o) {
+    const { x0, y0, k, w, hh } = o, m = d.m, g = m.grade, tam = g.tam, s = tam / Math.sqrt(3), gx = Number(g.x) || 0, gy = Number(g.y) || 0, deit = g.orient === 'deitado';
+    const kk = Math.min(k, PXH / tam);                                      // pontos da imagem por unidade do mapa
+    const W = Math.max(1, Math.ceil(w * kk / k)), H = Math.max(1, Math.ceil(hh * kk / k));
+    const AG = N().TEX_AGUA || {};
+    // os terrenos: índice por hexágono, a cor em 4 tons e se é água
+    const ters = [], porHex = new Map();
+    for (const { t, hs } of d.lista) {
+      const i = ters.length, base = rgbDe(aq(t.cor)), agua = !!AG[t.tex];
+      const tons = [0.8, 0.9, 1, 1.08].map(f => base.map(v => Math.min(255, Math.round(v * f))));
+      ters.push({ t, tons, agua, tex: t.tex || 'liso', base });
+      for (const p of hs) porHex.set((p.q + 8192) * 16384 + (p.r + 8192), i);
+    }
+    const im = c.createImageData(W, H), D = im.data, idx = new Int32Array(W * H).fill(-1), hq = new Int32Array(W * H), hr = new Int32Array(W * H);
+    const R3 = Math.sqrt(3);
+    // 1) cada ponto: o hexágono, o terreno e o tom
+    for (let y = 0; y < H; y++) {
+      const my = y0 + (y + 0.5) / kk - gy;
+      for (let x = 0; x < W; x++) {
+        const mx = x0 + (x + 0.5) / kk - gx;
+        let qf, rf;
+        if (deit) { qf = (2 / 3 * mx) / s; rf = (-1 / 3 * mx + R3 / 3 * my) / s; } else { qf = (R3 / 3 * mx - 1 / 3 * my) / s; rf = (2 / 3 * my) / s; }
+        const sf = -qf - rf; let q = Math.round(qf), r = Math.round(rf); const ss = Math.round(sf);
+        const dq = Math.abs(q - qf), dr = Math.abs(r - rf), ds = Math.abs(ss - sf);
+        if (dq > dr && dq > ds) q = -r - ss; else if (dr > ds) r = -q - ss;
+        const i = y * W + x; hq[i] = q; hr[i] = r;
+        const ti = porHex.get((q + 8192) * 16384 + (r + 8192));
+        if (ti == null) continue;
+        idx[i] = ti;
+        // o tom: pontilhado ordenado sobre um ruído suave, preso ao mapa (não anda quando o mapa anda)
+        const ax = Math.floor(mx * PXH / tam), ay = Math.floor(my * PXH / tam);
+        const n = 0.5 + 0.28 * Math.sin(ax * 0.31 + ay * 0.17) * Math.cos(ay * 0.23 - ax * 0.11) + (hashPx(ax, ay, 7) - 0.5) * 0.35;
+        let v = Math.floor(n * 4 + (BAYER4[(ay & 3) * 4 + (ax & 3)] / 16 - 0.5) * 0.9); v = v < 0 ? 0 : v > 3 ? 3 : v;
+        const cor = ters[ti].tons[v], k4 = i * 4;
+        D[k4] = cor[0]; D[k4 + 1] = cor[1]; D[k4 + 2] = cor[2]; D[k4 + 3] = 255;
+      }
+      if (y % 64 === 63) yield;
+    }
+    const put = (x, y, cor, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const k4 = (y * W + x) * 4; if (a == null || a >= 1) { D[k4] = cor[0]; D[k4 + 1] = cor[1]; D[k4 + 2] = cor[2]; D[k4 + 3] = 255; } else { D[k4] = D[k4] * (1 - a) + cor[0] * a; D[k4 + 1] = D[k4 + 1] * (1 - a) + cor[1] * a; D[k4 + 2] = D[k4 + 2] * (1 - a) + cor[2] * a; } };
+    // 2) a costa: na água, a espuma clara junto da terra (e um ponto mais longe); na terra, a beira mais escura
+    const esp = Math.max(1, Math.round(kk * tam / 16));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, ti = idx[i]; if (ti < 0) continue;
+      const ag = ters[ti].agua;
+      let perto_ = 0;
+      for (let dd = 1; dd <= esp * 2 && !perto_; dd++) for (const [dx, dy] of [[dd, 0], [-dd, 0], [0, dd], [0, -dd]]) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const tj = idx[yy * W + xx]; if (tj >= 0 && ters[tj].agua !== ag) { perto_ = dd; break; }
+      }
+      if (!perto_) continue;
+      if (ag) { if (perto_ <= esp) put(x, y, [232, 242, 246], 0.85); else if ((x + y) % 2 === 0) put(x, y, [190, 220, 235], 0.5); }
+      else if (perto_ <= Math.max(1, esp >> 1)) put(x, y, [0, 0, 0], 0.25);
+    }
+    yield;
+    // 3) os desenhos de cada hexágono (de perto o bastante para ver: o hexágono com 12 pontos ou mais)
+    const pxHexImg = tam * kk;
+    if (pxHexImg >= 12) {
+      const esc = Math.max(1, Math.round(pxHexImg / PXH));
+      const carimbo = (cx, cy, f, base) => {
+        const rows = PX_FORMAS[f], cores = { b: base.map(v => v * 0.72), c: [base[0] * 0.75, Math.min(255, base[1] * 0.95 + 18), base[2] * 0.7], d: base.map(v => v * 0.5), e: [92, 60, 38], l: base.map(v => Math.min(255, v * 1.28 + 10)), n: [240, 246, 250], f: [255, 122, 42], y: [255, 210, 74] };
+        const H0 = rows.length, W0 = rows[0].length;
+        for (let j = 0; j < H0; j++) for (let i = 0; i < W0; i++) { const ch = rows[j][i]; if (ch === '.') continue; const col = cores[ch]; for (let a = 0; a < esc; a++) for (let b = 0; b < esc; b++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy + (j - H0) * esc) + b, col); }
+        // a sombrinha embaixo (os de pé no chão)
+        if (f !== 'onda' && f !== 'ponto') for (let i = 0; i < W0; i++) for (let a = 0; a < esc; a++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy) + 0, [0, 0, 0], 0.22);
+      };
+      let n = 0;
+      for (const { t, hs } of d.lista) {
+        const lista = PX_TEX[t.tex]; if (!lista) continue;
+        const base = rgbDe(aq(t.cor));
+        for (const p of hs) {
+          if (p.rede) continue;
+          const cx = (p.x - x0) * kk, cy = (p.y - y0) * kk;
+          if (cx < -pxHexImg || cy < -pxHexImg || cx > W + pxHexImg || cy > H + pxHexImg) continue;
+          for (const [f, qt0] of lista) {
+            const qt = pxHexImg < 20 ? 1 : qt0;
+            for (let j = 0; j < qt; j++) {
+              const a = hashPx(p.q * 7 + j, p.r * 13 + j, 3) * 6.28, rr = qt === 1 ? 0.04 : 0.16 + hashPx(p.q, p.r, j + 9) * 0.2;
+              carimbo(cx + Math.cos(a + j * 2.1) * rr * pxHexImg, cy + Math.sin(a + j * 2.1) * rr * pxHexImg * 0.8 + pxHexImg * 0.18, f, base);
+            }
+          }
+          if (++n % 400 === 0) yield;
+        }
+      }
+    }
+    // 4) o rio, a lava e a estrada: a mesma curva de sempre, em linha grossa de pontos (a borda e o miolo)
+    if (d.rede && d.rede.length) {
+      const disco = (x, y, r, cor, a) => { const ri = Math.ceil(r); for (let j = -ri; j <= ri; j++) for (let i = -ri; i <= ri; i++) if (i * i + j * j <= r * r + 0.3) put(Math.round(x) + i, Math.round(y) + j, cor, a); };
+      const traco = (pts, r, cor, a) => { for (let n = 0; n + 1 < pts.length; n++) { const [xa, ya] = pts[n], [xb, yb] = pts[n + 1]; const X0 = (xa - x0) * kk, Y0 = (ya - y0) * kk, X1 = (xb - x0) * kk, Y1 = (yb - y0) * kk, L = Math.max(1, Math.ceil(Math.hypot(X1 - X0, Y1 - Y0))); for (let t = 0; t <= L; t++) disco(X0 + (X1 - X0) * t / L, Y0 + (Y1 - Y0) * t / L, r, cor, a); } };
+      const u = tam * kk;
+      const ESTILO = { rio: [[0.13, [36, 73, 110]], [0.095, [63, 116, 179]], [0.03, [150, 200, 230]]], lava: [[0.12, [90, 28, 16]], [0.085, [224, 98, 42]], [0.03, [255, 200, 90]]], fenda: [[0.1, [92, 72, 52]], [0.065, [48, 36, 30]], [0.03, [26, 20, 18]]],
+        via1: [[0.07, [110, 82, 54]], [0.045, [184, 148, 106]]], via2: [[0.075, [85, 82, 76]], [0.05, [169, 163, 154]]], via3: [[0.08, [80, 76, 70]], [0.055, [205, 196, 172]]] };
+      for (const ordem of ['fenda', 'rio', 'lava', 'via']) for (const p of d.rede) {
+        if (p.tipo !== ordem || !o.perto(p)) continue;
+        const est = ESTILO[p.tipo === 'via' ? 'via' + (p.via || 1) : p.tipo] || ESTILO.via1;
+        let cs; try { cs = curvasDaRede(Object.assign(p, { agua: p.tipo === 'rio' || p.tipo === 'fenda' ? aguaVizinha(m, p) : null }), tam, 97); } catch (e) { cs = []; }
+        for (const [lg, cor] of est) for (const cv of cs) if (cv.pts && cv.pts.length > 1) traco(cv.pts, Math.max(0.6, lg * u), cor);
+        // a ponte: tábuas atravessadas
+        if (p.ponte && (p.tipo === 'rio' || p.tipo === 'fenda')) {
+          try { const pts = curvasDaRede(Object.assign({}, p, { tipo: 'via', liga: [p.ponte.a, p.ponte.b], agua: null }), tam, 211)[0].pts; traco(pts, Math.max(1, 0.08 * u), [74, 48, 30]); traco(pts, Math.max(0.6, 0.055 * u), [158, 112, 64]); } catch (e) { /* sem ponte */ }
+        }
+      }
+      yield;
+    }
+    // 5) a grade: pontos alternados na beira dos hexágonos de terra (aparece aos poucos de perto)
+    if (o.gs && o.gs !== '-') {
+      const fade = limitar((tam * o.z - 16) / 20, 0, 1), alfa = Number(o.gs.slice(1)) || 0;
+      if (fade > 0 && alfa > 0) {
+        const a = limitar(alfa * 1.1 * fade, 0.12, 0.6);
+        for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) {
+          const i = y * W + x; if (idx[i] < 0 || ters[idx[i]].agua) continue;
+          if ((hq[i] !== hq[i - 1] || hr[i] !== hr[i - 1] || hq[i] !== hq[i - W] || hr[i] !== hr[i - W]) && ((x + y) & 1) === 0) put(x, y, [20, 18, 24], a);
+        }
+      }
+    }
+    // a imagem, ampliada sem suavizar no canvas da tela
+    const img = document.createElement('canvas'); img.width = W; img.height = H; img.getContext('2d').putImageData(im, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, hh);
+    c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, W, H, 0, 0, W * k / kk, H * k / kk); c.imageSmoothingEnabled = true;
+    if (hexCv) hexCv.dataset.pixel = W + 'x' + H;
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {
@@ -4819,7 +4972,10 @@
     mascara.append(mascBase, mascOps);
     gradePath = s('path', { class: 'grade-linha', fill: 'none' });
     gradePat = s('pattern', { id: GRADE, patternUnits: 'userSpaceOnUse', width: 1, height: 1 }, gradePath);
-    svg.append(s('defs', null, mascara, gradePat));
+    // (lote 267) a névoa em pixel: um pontilhado de dois tons (o padrão em pontos de tela, preso ao mapa)
+    const pxNev = s('pattern', { id: 'mundoNevoaPx', patternUnits: 'userSpaceOnUse', width: 8, height: 8 },
+      s('rect', { width: 8, height: 8, fill: '#05070c' }), s('rect', { width: 4, height: 4, fill: '#0d1222' }), s('rect', { x: 4, y: 4, width: 4, height: 4, fill: '#0d1222' }));
+    svg.append(s('defs', null, mascara, gradePat, pxNev));
     // (a região fica por baixo de tudo — das estradas, dos rios e dos carimbos —; o nome dela, por cima deles: nreg)
     // (lote 17) zag: a zona de guerra automática; mlan: as rotas por mar; set e setg: as setas (as livres e as das marchas);
     // hexr: os recursos dos hexágonos (com o pincel); rab: a caneta
@@ -4828,6 +4984,7 @@
     gradeRect = s('rect', { class: 'grade', x: 0, y: 0, fill: `url(#${GRADE})` });
     C.hex.append(hexTer, gradeRect);
     nevRect = s('rect', { class: 'nevoa', mask: `url(#${MASCARA})` });
+    if (emPixel()) nevRect.setAttribute('fill', 'url(#mundoNevoaPx)');
     C.nev.append(nevRect);
     mundoEl.append(svg);
     montarTrilho();

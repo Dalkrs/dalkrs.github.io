@@ -269,7 +269,7 @@ const desfazer = async a => { await a.F.click('#btDesfazer'); await a.F.waitForT
     for (const tema of ['dark', 'light']) {
       await L.P.emulateMedia({ colorScheme: tema }); await espera(200);
       const lt = await letras();
-      ok(!!lt.reg && lt.reg.f === 'Cinzel' && luz(lt.reg.fill) > 200 && luz(lt.reg.stroke) >= 0 && luz(lt.reg.stroke) < 40 && !!lt.rio && lt.rio.f === 'Cinzel' && luz(lt.rio.fill) > 150 && luz(lt.rio.stroke) >= 0 && luz(lt.rio.stroke) < 40 && !!lt.livre && lt.livre.f !== 'Cinzel',
+      ok(!!lt.reg && ['Cinzel', 'Pixelify Sans'].includes(lt.reg.f) && luz(lt.reg.fill) > 200 && luz(lt.reg.stroke) >= 0 && luz(lt.reg.stroke) < 40 && !!lt.rio && ['Cinzel', 'Pixelify Sans'].includes(lt.rio.f) && luz(lt.rio.fill) > 150 && luz(lt.rio.stroke) >= 0 && luz(lt.rio.stroke) < 40 && !!lt.livre && lt.livre.f !== 'Cinzel',
         'tema ' + (tema === 'dark' ? 'escuro' : 'claro') + ': os nomes do mapa (a região, o rio) em Cinzel, letra clara com contorno escuro; o texto livre continua com a letra escolhida: ' + j(lt));
       await foto('desenho-nomes-' + tema);
     }
