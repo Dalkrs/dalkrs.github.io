@@ -1191,7 +1191,8 @@ const Nuvem = (() => {
   function usarHab(op) {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
-      man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60) },   // (lote 241: o encantamento que se mantém)
+      man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
+        cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }

@@ -103,6 +103,16 @@ window.FichasHabs = (() => {
   // (lote 238) a natureza da habilidade: o desenho do elemento e a cor do tipo de dano (a Proibida, roxa, por cima)
   const R_ = () => (window.TC && TC.rules) || null;
   function elemSvg(k, px) { const R = R_(); return R && R.svgElem && R.ELEM_INFO && R.ELEM_INFO[k] ? `<span class="hb-el" style="color:${R.ELEM_INFO[k].cor}" title="${e(R.ELEM_INFO[k].nome)}">${R.svgElem(k, px || 14)}</span>` : ''; }
+  // (lote 243) a régua do mestre (cfg.regua; sem ela, a aprovada) e o atributo da prévia (o da ficha; sem ficha, 16)
+  const reguaAtual = () => (S.cfg && Array.isArray(S.cfg.regua) ? S.cfg.regua : null);
+  function atribDe(pc, td) {
+    let t = null; try { if (pc && typeof calcular === 'function') t = calcular(pc).tot; } catch (er) { t = null; }
+    if (!t) return { v: 16, de: 'um personagem médio de nível 5' };
+    const v = td === 'forca' ? t.FOR : td === 'canal' ? t.CAN : td === 'hib' ? Math.round((t.FOR + t.CAN) / 2) : Math.max(t.FOR, t.CAN);
+    return { v: Number(v) || 0, de: (pc.nome || 'o personagem') + ' (' + (td === 'forca' ? 'FOR' : td === 'canal' ? 'CAN' : td === 'hib' ? 'média de FOR e CAN' : 'o maior entre FOR e CAN') + ' ' + v + ')' };
+  }
+  const corIc = h => { const R = R_(); return (h.el && R && R.ELEM_INFO && R.ELEM_INFO[h.el] && R.ELEM_INFO[h.el].cor) || corDaHab(h) || '#e6ab4f'; };
+  const icHtml = (h, px) => { const Hh = H(); return h && h.ic && Hh && Hh.iconeSvg ? `<span class="hb-ic">${Hh.iconeSvg(h.ic, corIc(h), px || 18)}</span>` : ''; };
   function corDaHab(h) { const H = window.TC && TC.habilidades; if (!H || !h) return ''; if (h.proib) return H.COR_PROIBIDA; const t = (H.TDS || []).find(x => x[0] === h.td); return t ? t[2] : ''; }
 
   /* ---------- o desenho ---------- */
@@ -110,6 +120,8 @@ window.FichasHabs = (() => {
   function chips(h) {
     const H = window.TC && TC.habilidades, td = H && (H.TDS || []).find(x => x[0] === h.td);
     return `<span class="hb-chip t-${e((h.tipo || 'Ativo').toLowerCase())}">${e(h.tipo)}</span><span class="hb-chip">${e(NOME_CAT[h.cat] || 'Especial')}${h.vin ? ' · ' + e(h.vin) : ''}</span>`
+      + (h.rasc ? '<span class="hb-chip hb-rasc">Rascunho</span>' : '') + (h.rec && H && H.textoRecarga ? `<span class="hb-chip">${e(H.textoRecarga(h.rec))}</span>` : '')
+      + (h.gat && H && H.GATILHOS ? `<span class="hb-chip">${e((H.GATILHOS.find(g => g[0] === h.gat) || [, ''])[1])}</span>` : '')
       + (td ? `<span class="hb-chip hb-td" style="--hc:${td[2]}">${e(td[1])}</span>` : '') + (h.proib ? `<span class="hb-chip hb-td" style="--hc:${H.COR_PROIBIDA}">Proibida</span>` : '') + (h.el ? elemSvg(h.el) : '')
       + (h.autor ? `<span class="hb-chip hb-${h.autor}" title="Escrita por ${h.autor === 'mestre' ? 'quem mestra' : 'um jogador'}">${h.autor === 'mestre' ? 'Mestre' : 'Jogador'}</span>` : '');
   }
@@ -228,6 +240,7 @@ window.FichasHabs = (() => {
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', rasc: !!h.rasc,   // (lote 243)
       custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -255,6 +268,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t };
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
+        rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length) ? st.od : null };
     }
@@ -281,12 +295,37 @@ window.FichasHabs = (() => {
         ${areaOd ? `<div class="wz-linha">${passoNum('odr', x.r || 1, 1, 10, 'tamanho da área')}</div><span class="wz-rot">Quem a área pega?</span><div class="wz-chips">${igual('odq', o.q === undefined)}${Hh.QUEM.map(([v, n]) => card('odq', v, n, '', o.q === v, 'q-' + v)).join('')}</div>` : ''}
         ${tem ? '<button type="button" class="mini" data-odigual>Voltar tudo para igual</button>' : ''}</div></details>`;
     }
+    // (lote 243) o semáforo do custo e a prévia do dano, pela régua
+    function balanca() {
+      const x = ler(), sm = Hh.semaforo ? Hh.semaforo(x, reguaAtual()) : null, t = x.sp && (x.sp.d || x.sp.cu);
+      if (!t) return '';
+      const at = atribDe(pc, st.td), n = Hh.danoPrevisto(t, at.v, reguaAtual()), R = Hh.normRegua(reguaAtual())[t];
+      const msg = !sm ? '' : sm.k === 'barata' ? 'Barata para esse tier: a régua pede de ' + sm.cmin + ' a ' + sm.cmax + ' de ' + x.custo.b + (sm.area ? ' (área: um pouco mais)' : '') + '.'
+        : sm.k === 'cara' ? 'Cara para esse tier: a régua pede de ' + sm.cmin + ' a ' + sm.cmax + '.' : 'Custo certo para esse tier (' + sm.cmin + ' a ' + sm.cmax + ').';
+      return `<div class="wz-bal${sm ? ' ' + sm.k : ''}"><b>${x.sp.cu && !x.sp.d ? 'Cura' : 'Dano'} tier ${Hh.ROM[t]} (${e(R.n)}): ~${n}</b><span class="hint">Com ${e(at.de)}. Um inimigo comum do mesmo nível aguenta uns 5 golpes.</span>${msg ? `<span class="wz-sem">${sm.k === 'ok' ? '●' : '▲'} ${e(msg)}</span>` : ''}</div>`;
+    }
+    function regrasExtras() {
+      const nomes = bibDe().map(b => b.nome).filter(n => n && n !== st.nome).sort((a, c) => a.localeCompare(c, 'pt'));
+      const R = R_(), cb = st.combo || {};
+      return `<details class="wz-det"${st.req || st.combo ? ' open' : ''}><summary>Regras extras (opcional): pré-requisito e combo</summary>
+        <label class="f"><span class="eyebrow">Precisa ter antes (pré-requisito)</span><input data-wzt="req" list="wz-req-l" maxlength="80" value="${e(st.req)}" placeholder="ex.: Faísca" autocomplete="off"><datalist id="wz-req-l">${nomes.map(n => `<option value="${e(n)}">`).join('')}</datalist></label>
+        <span class="wz-rot">Combo: fica mais forte se o alvo estiver…</span>
+        <div class="wz-linha"><select data-wzs="comboc"><option value="">— condição —</option>${Hh.CONDS.map(([c, n]) => `<option value="${c}"${cb.c === c ? ' selected' : ''}>${e(n)}</option>`).join('')}</select>
+          ${R && R.ELEM_INFO ? `<select data-wzs="comboel"><option value="">— ou com o elemento —</option>${(Hh.ELEMS || []).filter(k => R.ELEM_INFO[k]).map(k => `<option value="${k}"${cb.el === k ? ' selected' : ''}>${e(R.ELEM_INFO[k].nome)}</option>`).join('')}</select>` : ''}
+          <select data-wzs="combot">${[1, 2, 3].map(i => `<option value="${i}"${(cb.t || 1) === i ? ' selected' : ''}>+${i} tier</option>`).join('')}</select></div>
+        <input data-wzt="combotxt" maxlength="160" value="${e(cb.txt || '')}" placeholder="O que acontece no combo (opcional), ex.: o raio pula para outro alvo" autocomplete="off">
+      </details>`;
+    }
     function telaDe(k) {
-      if (k === 'nome') return pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
+      if (k === 'nome') return (!h0 && Hh.MODELOS ? `<div class="wz-modelos"><span class="wz-rot">Começar de um modelo (opcional):</span><div class="wz-chips">${Hh.MODELOS.map((mo, i) => `<button type="button" class="wz-card wz-mod" data-wzmod="${i}">${Hh.iconeSvg(mo.ic, corIc(mo), 16)}<b>${e(mo.nome)}</b></button>`).join('')}</div></div>` : '')
+        + pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
         + `<input class="wz-nome" data-wzt="nome" maxlength="80" value="${e(st.nome)}" placeholder="ex.: Lança de Gelo" autocomplete="off">
           <textarea class="wz-desc" rows="3" data-wzt="desc" maxlength="2000" placeholder="O que ela faz, com as suas palavras (opcional)">${e(st.desc)}</textarea>
+          <div class="wz-auto"><button type="button" class="mini" data-wzauto title="Escreve a frase a partir do que você marcou nos passos (o efeito, onde pega, o custo…)">✎ Escrever sozinho</button><span class="hint">Monta o texto pelo que foi marcado; depois é só ajustar.</span></div>
+          ${pergunta('Ícone (opcional)')}<div class="wz-chips wz-ics">${card('ic', '', 'Nenhum', '', !st.ic)}${Object.keys(Hh.ICONES || {}).map(k2 => `<button type="button" class="wz-card wz-icc${st.ic === k2 ? ' on' : ''}" data-wz="ic" data-v="${k2}" aria-pressed="${st.ic === k2}" title="${e(Hh.ICONE_NOME[k2])}">${Hh.iconeSvg(k2, corIc(st), 22)}</button>`).join('')}</div>
           ${pergunta('Como ela funciona?')}
           <div class="wz-cards">${Hh.TIPOS.filter(t => t !== 'Inativo' || h0 || st.tipo === 'Inativo').map(t => card('tipo', t, t === 'Ativo' ? 'Ativa' : t === 'Reativo' ? 'Reativa' : t === 'Passivo' ? 'Passiva' : 'Inativa', TIPO_TXT[t], st.tipo === t)).join('')}</div>
+          ${st.tipo === 'Reativo' && Hh.GATILHOS ? pergunta('Quando ela dispara?', 'Nas Cenas, na hora certa, aparece a pergunta "Usar a reação?" para o dono do token.') + `<div class="wz-chips">${card('gat', '', 'Só quando eu usar', '', !st.gat)}${Hh.GATILHOS.map(([g, n]) => card('gat', g, n, '', st.gat === g)).join('')}</div>` : ''}
           ${arvoresComNos().length ? '<div class="hb-copiar"><button type="button" class="mini" data-hcopiar>Copiar de uma árvore…</button> <span class="hint">Traz uma habilidade pronta de uma árvore antiga.</span><div data-hcopiar-box hidden></div></div>' : ''}`;
       if (k === 'dono') {
         const l = st.cat === 'especial' ? [] : vins[st.cat] || [];
@@ -335,7 +374,14 @@ window.FichasHabs = (() => {
           // (lote 241) o encantamento que se mantém: as condições dela não acabam sozinhas; a cada turno, quem lançou paga para manter
           + pergunta('Ela se mantém?', 'Um encantamento (como a Estática das Sombras) fica ativo enquanto quem lançou pagar, a cada turno, o custo de manter. As condições dela não acabam sozinhas.')
           + `<div class="wz-chips">${card('man', '0', 'Não, acaba sozinha', '', !(st.man > 0))}${card('man', '1', 'Sim, se mantém', '', st.man > 0)}</div>`
-          + (st.man > 0 ? `<div class="wz-linha">${passoNum('mn', st.man, 1, 5, 'por turno, para manter')}</div>` : '') : '');
+          + (st.man > 0 ? `<div class="wz-linha">${passoNum('mn', st.man, 1, 5, 'por turno, para manter')}</div>` : '') : '')
+          + balanca()
+          // (lote 243) a recarga: o limite de usos
+          + pergunta('Tem limite de usos?', 'Nas Cenas, depois do limite, o botão dela fica travado e mostra quanto falta.')
+          + `<div class="wz-chips">${card('rec', '', 'Sem limite', '', !st.rec)}${(Hh.RECARGAS || []).map(([r, n]) => card('rec', r, n, '', !!st.rec && st.rec.k === r)).join('')}</div>`
+          + (st.rec ? `<div class="wz-linha">${passoNum('recn', st.rec.n, 1, 20, st.rec.k === 'turnos' ? 'turnos de espera' : 'vezes')}</div>`
+            + (st.rec.k === 'descanso' ? `<div class="wz-chips">${card('recd', 'curto', 'Volta no descanso curto', '', st.rec.d === 'curto')}${card('recd', 'longo', 'Volta no descanso longo', '', st.rec.d !== 'curto')}</div>` : '') : '')
+          + regrasExtras();
       if (k === 'graus') {
         const GR = Hh.GRAUS;
         let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo.')
@@ -421,6 +467,7 @@ window.FichasHabs = (() => {
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) st.custo.v = n; }, 0, 999],
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
+      recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
       odal: [() => odEf().al || 6, n => { st.od.sp.al = n; }, 1, 30], odr: [() => odEf().r || 1, n => { st.od.sp.r = n; }, 1, 10],
       odcurto: [() => st.od.curto, n => { st.od.curto = n; }, 0, 100], odlongo: [() => st.od.longo, n => { st.od.longo = n; }, 0, 100],
@@ -447,6 +494,10 @@ window.FichasHabs = (() => {
         else if (g === 'el') st.el = val;
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
+        else if (g === 'ic') st.ic = val;                       // (lote 243)
+        else if (g === 'gat') st.gat = val;
+        else if (g === 'rec') st.rec = val ? { k: val, n: st.rec && st.rec.n ? st.rec.n : 1, d: st.rec && st.rec.d ? st.rec.d : 'longo' } : null;
+        else if (g === 'recd') { if (st.rec) st.rec.d = val; }
         else if (g === 'invk') st.inv.clone = val === 'clone';
         else if (g === 'cond') { const i = st.c.findIndex(c => c[0] === val); if (i >= 0) st.c.splice(i, 1); else st.c.push([val, 1, '', 'a']); }
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
@@ -470,11 +521,24 @@ window.FichasHabs = (() => {
         if (k === 'nome') st.nome = val; else if (k === 'desc') st.desc = val;
         else if (k === 'invnome') st.inv.nome = val; else if (k === 'invcor') st.inv.cor = val;
         else if (k === 'odtxt') st.od.txt = val;
+        else if (k === 'req') st.req = val.trim();
+        else if (k === 'combotxt') { st.combo = Object.assign({}, st.combo || { t: 1 }); st.combo.txt = val; }
         else if (k === 'cbx') { st.custo = val.trim() ? { b: val.trim(), v: st.custo && st.custo.v ? st.custo.v : 1 } : null; qa(corpo, '[data-wz="cb"]').forEach(b => { const on = b.dataset.v === (st.custo ? st.custo.b : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
         pintarLado();
       });
       const nome = q(corpo, '[data-wzt="nome"]'); if (nome) nome.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); irPasso(1); } };
       qa(corpo, '[data-gtxt]').forEach(i => i.oninput = () => { st.graus[+i.dataset.gtxt].txt = i.value; });
+      // (lote 243) o combo, o modelo e o "Escrever sozinho"
+      qa(corpo, '[data-wzs]').forEach(sl => sl.onchange = () => { const k2 = sl.dataset.wzs; st.combo = Object.assign({ t: 1 }, st.combo || {}); if (k2 === 'comboc') st.combo.c = sl.value; else if (k2 === 'comboel') st.combo.el = sl.value; else st.combo.t = +sl.value; if (!st.combo.c && !st.combo.el) st.combo = st.combo.txt ? st.combo : null; pintarLado(); });
+      qa(corpo, '[data-wzmod]').forEach(b => b.onclick = () => {
+        const mo = Hh.norm(JSON.parse(JSON.stringify(Hh.MODELOS[+b.dataset.wzmod]))), sp = mo.sp || {};
+        Object.assign(st, { nome: mo.nome, desc: mo.desc || '', tipo: mo.tipo, el: mo.el || '', td: mo.td || '', ic: mo.ic || '', man: mo.man || 0, gat: mo.gat || '', rec: mo.rec ? Object.assign({}, mo.rec) : null,
+          custo: mo.custo ? Object.assign({}, mo.custo) : null, m: sp.m || 'si', al: sp.al || 6, f: sp.f || '', r: sp.r || 1, q: sp.q || 'i', d: sp.d || 1, cu: sp.cu || 1, c: (sp.c || []).map(c => c.slice()),
+          z: sp.z ? Object.assign({}, sp.z) : st.z, mv: sp.mv ? Object.assign({}, sp.mv) : st.mv });
+        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean));
+        miraTocada = true; pintar('[data-wzt="nome"]');
+      });
+      const au = q(corpo, '[data-wzauto]'); if (au) au.onclick = () => { st.desc = Hh.descAuto(ler(), R_()); const d = q(corpo, '[data-wzt="desc"]'); if (d) d.value = st.desc; pintarLado(); };
       qa(corpo, '[data-ce]').forEach(s => s.onchange = () => { st.c[+s.dataset.ce][2] = s.value; pintarLado(); });
       qa(corpo, '[data-cq]').forEach(s => s.onchange = () => { st.c[+s.dataset.cq][3] = s.value; pintarLado(); });
       qa(corpo, '[data-cx]').forEach(b => b.onclick = () => { st.c.splice(+b.dataset.cx, 1); pintar('[data-coutra]'); });
@@ -501,7 +565,8 @@ window.FichasHabs = (() => {
         };
       };
     }
-    function salvar() {
+    function salvar(rascunho) {
+      if (rascunho !== true) st.rasc = false;            // (lote 243) terminar pelo "Criar" tira a marca de rascunho
       const x = ler();
       if (!x.nome) { irPasso(0); return; }
       if (!x.autor) x.autor = mestra() ? 'mestre' : 'jogador';
@@ -516,7 +581,7 @@ window.FichasHabs = (() => {
     pintar();
     // (lote 241) clicar fora pergunta antes de fechar; "Salvar e fechar" guarda até onde foi (sem nome, vira "Rascunho")
     const ini = JSON.stringify(ler());
-    if (typeof guardar === 'function') guardar({ sujo: () => JSON.stringify(ler()) !== ini, salvar: () => { if (!String(st.nome || '').trim()) st.nome = 'Rascunho'; salvar(); } });
+    if (typeof guardar === 'function') guardar({ sujo: () => JSON.stringify(ler()) !== ini, salvar: () => { if (!String(st.nome || '').trim()) st.nome = 'Rascunho'; st.rasc = true; salvar(true); } });
   }
 
   /* ---------- gravar ---------- */
@@ -565,6 +630,8 @@ window.FichasHabs = (() => {
         <select data-fvin><option value="">Raça ou classe: todas</option><option value="-">Especiais (sem raça nem classe)</option>${vinsT.map(n => `<option>${e(n)}</option>`).join('')}</select>
         <select data-fef><option value="">Efeito: todos</option>${opts(Hh.EFEITOS, '')}</select>
         <select data-fau><option value="">Autor: todos</option><option value="mestre">Mestre</option><option value="jogador">Jogador</option></select>
+        <select data-fras><option value="">Todas</option><option value="1">Só os rascunhos</option></select>
+        <button type="button" class="mini" data-bregua title="Os números da régua: o dano e o custo de cada tier (o semáforo e a prévia do editor usam)">Régua…</button>
       </div>
       <div data-blista class="hb-bib"></div>
       <div class="modalacts"><button type="button" class="primary" data-bnova>+ Nova habilidade</button></div></div>
@@ -580,16 +647,23 @@ window.FichasHabs = (() => {
     const pintar = () => {
       const quem = {}; for (const pc of S.personagens || []) for (const h of lista(pc)) if (h.m) (quem[h.m] = quem[h.m] || []).push(pc.nome || '?');
       const b = bibDe().filter(x => (!filtro.q || x.nome.toLowerCase().includes(filtro.q.toLowerCase()))
-        && (!filtro.vin || (filtro.vin === '-' ? !x.vin : x.vin === filtro.vin)) && (!filtro.ef || Hh.efeitos(x).includes(filtro.ef)) && (!filtro.autor || x.autor === filtro.autor))
+        && (!filtro.vin || (filtro.vin === '-' ? !x.vin : x.vin === filtro.vin)) && (!filtro.ef || Hh.efeitos(x).includes(filtro.ef)) && (!filtro.autor || x.autor === filtro.autor) && (!filtro.ras || x.rasc))
         .sort((a, c) => a.nome.localeCompare(c.nome, 'pt'));
-      q(m, '[data-blista]').innerHTML = b.map(x => `<div class="hb-bl"><div><b>${e(x.nome)}</b> ${chips(x)}<div class="hint">${e(Hh.resumo(x, 0) || x.desc.slice(0, 120))}</div>${quem[x.id] ? `<div class="hint">Com: ${e(quem[x.id].join(', '))}</div>` : ''}</div>
+      q(m, '[data-blista]').innerHTML = b.map(x => `<div class="hb-bl"><div>${icHtml(x)}<b>${e(x.nome)}</b> ${chips(x)}<div class="hint">${e(Hh.resumo(x, 0) || x.desc.slice(0, 120))}</div>${quem[x.id] ? `<div class="hint">Com: ${e(quem[x.id].join(', '))}</div>` : ''}</div>
         <span class="hb-bacts">${pcAtual && podeEd(pcAtual) && !lista(pcAtual).some(h => h.m === x.id) ? `<button type="button" class="mini primary" data-bdar="${e(x.id)}">Dar a ${e(pcAtual.nome || 'este')}</button>` : ''}
-        <button type="button" class="mini" data-bed="${e(x.id)}">Editar</button><button type="button" class="mini danger" data-bx="${e(x.id)}">Apagar</button></span></div>`).join('')
+        <button type="button" class="mini" data-bed="${e(x.id)}">Editar</button><button type="button" class="mini" data-bdup="${e(x.id)}" title="Faz uma cópia para virar outra (ex.: Bola de Fogo → Bola de Gelo)">Duplicar</button><button type="button" class="mini danger" data-bx="${e(x.id)}">Apagar</button></span></div>`).join('')
         || '<div class="hint">Nenhuma habilidade com esses filtros.</div>';
       qa(m, '[data-bdar]').forEach(bt => bt.onclick = () => { const x = bibDe().find(y => y.id === bt.dataset.bdar); if (x) { dar(pcAtual, x); pintar(); } });
       qa(m, '[data-bed]').forEach(bt => bt.onclick = () => { const x = bibDe().find(y => y.id === bt.dataset.bed); if (!x) return; fechar();
         editor(null, Object.assign({}, x, { m: x.id }), novo => { const f0 = foto(), mo = Hh.molde(Object.assign(novo, { m: x.id })); porBib(bibDe().map(y => (y.id === mo.id ? mo : y))); const n = espalhar(mo); save(); renderFicha();
           aviso('“' + mo.nome + '” foi salva' + (n ? ' (mudou em ' + (n === 1 ? '1 ficha' : n + ' fichas') + ')' : '') + '.', () => voltarFoto(f0)); biblioteca(pcAtual); }); });
+      // (lote 243) duplicar: a cópia entra na biblioteca e abre no editor
+      qa(m, '[data-bdup]').forEach(bt => bt.onclick = () => {
+        const x = bibDe().find(y => y.id === bt.dataset.bdup); if (!x) return;
+        const f0 = foto(), c = Hh.molde(Object.assign(JSON.parse(JSON.stringify(x)), { id: 'hb_' + rnd(), nome: (x.nome + ' (cópia)').slice(0, 80) }));
+        porBib(bibDe().concat(c)); save(); pintar();
+        aviso('“' + c.nome + '” foi criada. Clique em Editar para mudar o que quiser.', () => voltarFoto(f0));
+      });
       qa(m, '[data-bx]').forEach(bt => bt.onclick = () => {
         const x = bibDe().find(y => y.id === bt.dataset.bx); if (!x) return;
         const n = (quem[x.id] || []).length;
@@ -602,6 +676,8 @@ window.FichasHabs = (() => {
     q(m, '[data-fvin]').onchange = ev => { filtro.vin = ev.target.value; pintar(); };
     q(m, '[data-fef]').onchange = ev => { filtro.ef = ev.target.value; pintar(); };
     q(m, '[data-fau]').onchange = ev => { filtro.autor = ev.target.value; pintar(); };
+    q(m, '[data-fras]').onchange = ev => { filtro.ras = ev.target.value === '1'; pintar(); };   // (lote 243)
+    q(m, '[data-bregua]').onclick = () => editarRegua();
     q(m, '[data-bnova]').onclick = () => { fechar(); editor(null, null, novo => { const f0 = foto(); novo.autor = 'mestre'; const mo = Hh.molde(novo); porBib(bibDe().concat([mo])); save(); renderFicha(); aviso('“' + mo.nome + '” entrou na biblioteca.', () => voltarFoto(f0)); biblioteca(pcAtual); }); };
     pintar();
     if (pagHost) { q(m, '[data-fq]').value = filtro.q; q(m, '[data-fvin]').value = filtro.vin; q(m, '[data-fef]').value = filtro.ef; q(m, '[data-fau]').value = filtro.autor; }
@@ -609,6 +685,24 @@ window.FichasHabs = (() => {
   /* (lote 228) a página da Oficina (fichas/?habilidades, a aba Habilidades do Preparar) */
   let pagHost = null;
   const filtroPag = { q: '', vin: '', ef: '', autor: '' };
+  /* (lote 243) A régua: o dano (atributo × multiplicador + soma) e o custo (de–até) de cada tier. O mestre muda; vale para o
+     semáforo e a prévia do editor, em todas as fichas (cfg.regua). "Voltar à aprovada" põe os números de antes. */
+  function editarRegua() {
+    const ex = X(), Hh = H(); if (!ex || !Hh || !mestra()) return;
+    const r = Hh.normRegua(reguaAtual());
+    const linha = i => `<tr><th>${Hh.ROM[i]} <small>${e(r[i].n)}</small></th><td><input type="number" step="0.1" min="0" max="10" data-rg="${i}a" value="${r[i].a}"></td><td><input type="number" min="-50" max="99" data-rg="${i}b" value="${r[i].b}"></td>
+      <td><input type="number" min="0" max="99" data-rg="${i}cmin" value="${r[i].cmin}"></td><td><input type="number" min="0" max="99" data-rg="${i}cmax" value="${r[i].cmax}"></td></tr>`;
+    const { m, fechar } = ex.janela('Régua das habilidades', `<p class="hint" style="margin-top:0">Dano = atributo × multiplicador + soma. O custo é de quanto a quanto (na Mana). Numa área, a régua pede um pouco mais.</p>
+      <table class="hb-regua"><thead><tr><th>Tier</th><th>× atributo</th><th>+ soma</th><th>Custo de</th><th>até</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map(linha).join('')}</tbody></table>
+      <div class="modalacts"><button type="button" data-rgvolta>Voltar à aprovada</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" data-jcancela>Cancelar</button><button type="button" class="primary" data-rgok>Salvar</button></span></div>`, 560);
+    q(m, '[data-rgvolta]').onclick = () => { const a = Hh.normRegua(null); for (let i = 1; i <= 5; i++) for (const k of ['a', 'b', 'cmin', 'cmax']) q(m, `[data-rg="${i}${k}"]`).value = a[i][k]; };
+    q(m, '[data-rgok]').onclick = () => {
+      const nova = [null]; for (let i = 1; i <= 5; i++) { const o = {}; for (const k of ['a', 'b', 'cmin', 'cmax']) o[k] = Number(q(m, `[data-rg="${i}${k}"]`).value); nova.push(o); }
+      const antes = S.cfg && S.cfg.regua ? JSON.parse(JSON.stringify(S.cfg.regua)) : null;
+      S.cfg = Object.assign({}, S.cfg, { regua: Hh.normRegua(nova) }); save(); fechar();
+      aviso('A régua foi salva.', () => { if (antes) S.cfg.regua = antes; else delete S.cfg.regua; save(); });
+    };
+  }
   function pagina(host) {
     if (!host) return;
     if (!mestra()) { pagHost = null; host.innerHTML = '<div class="panel"><div class="bd"><p class="hint">A Oficina de habilidades é de quem mestra.</p></div></div>'; return; }
@@ -647,10 +741,13 @@ window.FichasHabs = (() => {
     host.innerHTML = `<div class="hb-ed"><fieldset><legend>${a0 ? 'Editar: ' + e(a0.nome) : c === 'classe' ? 'Classe nova' : 'Raça nova'}</legend>
       <div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-rn maxlength="40" value="${e(a0 ? a0.nome : '')}" placeholder="${c === 'classe' ? 'ex.: Pistoleiro' : 'ex.: Antro Raposa'}"></label>
         <label class="f"><span class="eyebrow">Cor</span><input type="color" data-rcor value="${e(bd.cor || '#9fb4c8')}"></label></div>
-      <span class="eyebrow">A barra</span>
-      <div class="hb-l"><label class="f"><span class="eyebrow">Nome da barra</span><input data-rb maxlength="30" value="${e(bd.nome || '')}" placeholder="ex.: Pólvora"></label>
-        <label class="f"><span class="eyebrow">Máximo</span><input type="number" min="1" max="99" data-rmax value="${bd.max || 20}"></label>
-        <label class="f"><span class="eyebrow">Começa em</span><input type="number" min="0" max="99" data-rini value="${bd.inicio == null ? 0 : bd.inicio}"></label>
+      ${c === 'raca' ? `<div class="hb-l"><label class="f"><span class="eyebrow">Vida inicial (a base da raça)</span><input type="number" min="1" max="200" data-rvida value="${a0 && a0.vidaBase ? a0.vidaBase : 30}"></label>
+        <span class="hint" style="align-self:end">A ficha soma a Vida que vem da VIT a esta base (referência: Roedor 20, Humano 30, Bovino 40).</span></div>` : `<p class="hint">A classe usa a Mana (0 a 20), igual a todas. Aqui você escolhe só onde ela começa no combate.</p>`}
+      <span class="eyebrow">${c === 'raca' ? 'A barra da raça' : 'A Mana'}</span>
+      <div class="hb-l"${c === 'raca' ? '' : ' hidden'}><label class="f"><span class="eyebrow">Nome da barra</span><input data-rb maxlength="30" value="${e(bd.nome || '')}" placeholder="ex.: Pólvora"></label>
+        <label class="f"><span class="eyebrow">Máximo</span><input type="number" min="1" max="99" data-rmax value="${bd.max || 20}"></label></div>
+      <div class="hb-l"><label class="f"><span class="eyebrow">Começa em</span><input type="number" min="0" max="99" data-rini value="${bd.inicio == null ? 0 : bd.inicio}"></label></div>
+      <div class="hb-l"${c === 'raca' ? '' : ' hidden'}>
         <label class="f"><span class="eyebrow">Teto por rodada</span><input data-rteto maxlength="10" value="${e(bd.teto == null ? '' : bd.teto)}" placeholder="sem teto"></label>
         <label class="f"><span class="eyebrow">No fim do combate</span><select data-rcomb>${opts([['inicio', 'Volta ao começo'], ['fica', 'Fica como está']], bd.comb || 'inicio')}</select></label></div>
       <span class="eyebrow">Como enche (os botões do painel nas Cenas)</span>
@@ -662,16 +759,18 @@ window.FichasHabs = (() => {
     q(host, '[data-rok]').onclick = () => {
       const nome = q(host, '[data-rn]').value.trim(), bn = q(host, '[data-rb]').value.trim(), err = q(host, '[data-rerro]');
       const bib = S.bib && Array.isArray(S.bib.arvores) ? JSON.parse(JSON.stringify(S.bib)) : { nome: 'Biblioteca', arvores: [] };
-      if (!nome || !bn) { err.textContent = 'Escreva o nome e o nome da barra.'; err.hidden = false; return; }
+      const ehRaca = (a0 ? a0.categoria : cat) === 'raca';
+      if (!nome || (ehRaca && !bn)) { err.textContent = ehRaca ? 'Escreva o nome e o nome da barra.' : 'Escreva o nome da classe.'; err.hidden = false; return; }
       if (bib.arvores.some(a => a && a.id !== (a0 && a0.id) && String(a.nome).trim().toLowerCase() === nome.toLowerCase())) { err.textContent = 'Já existe uma raça ou classe com esse nome.'; err.hidden = false; return; }
-      const max = Math.max(1, Math.min(99, +q(host, '[data-rmax]').value || 20));
-      const def = { simples: true, nome: bn, cor: q(host, '[data-rcor]').value, min: 0, max, inicio: Math.max(0, Math.min(max, +q(host, '[data-rini]').value || 0)), teto: q(host, '[data-rteto]').value.trim(),
+      const max = ehRaca ? Math.max(1, Math.min(99, +q(host, '[data-rmax]').value || 20)) : 20;
+      const vida = ehRaca ? Math.max(1, Math.min(200, Math.round(+q(host, '[data-rvida]').value || 30))) : 0;   // (lote 243) a Vida inicial da raça
+      const def = { simples: true, nome: ehRaca ? bn : 'Mana', cor: q(host, '[data-rcor]').value, min: 0, max, inicio: Math.max(0, Math.min(max, +q(host, '[data-rini]').value || 0)), teto: q(host, '[data-rteto]').value.trim(),
         comb: q(host, '[data-rcomb]').value === 'fica' ? 'fica' : 'inicio', fim: q(host, '[data-rcomb]').value === 'fica' ? 'Fica como está no fim do combate.' : 'Volta ao começo no fim do combate.',
         ganhos: qa(host, '.hb-rg').map(r => ({ t: q(r, '[data-rgt]').value.trim(), v: Math.round(+q(r, '[data-rgv]').value || 0) })).filter(g => g.t && g.v), obs: q(host, '[data-robs]').value.trim() };
       def.enche = def.ganhos.map(g => (g.v > 0 ? '+' : '') + g.v + ' ' + g.t).join('. ');
       const antes = S.bib ? JSON.parse(JSON.stringify(S.bib)) : null;
-      if (a0) { const a = bib.arvores.find(x => x.id === a0.id); a.nome = nome; a.barraDef = def; }
-      else bib.arvores.push({ id: 'a' + rnd(), nome, categoria: cat, nodes: [], barraDef: def });
+      if (a0) { const a = bib.arvores.find(x => x.id === a0.id); a.nome = nome; a.barraDef = def; if (vida) a.vidaBase = vida; else delete a.vidaBase; }
+      else bib.arvores.push(Object.assign({ id: 'a' + rnd(), nome, categoria: cat, nodes: [], barraDef: def }, vida ? { vidaBase: vida } : null));
       gravarArvores(bib);
       aviso((a0 ? '“' + nome + '” foi salva.' : (cat === 'classe' ? 'A classe' : 'A raça') + ' “' + nome + '” foi criada.') + ' Ela já aparece para equipar nas fichas.', antes ? () => gravarArvores(antes) : null);
       racasEClasses(host, verHabs);

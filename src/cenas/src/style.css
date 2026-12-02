@@ -1230,6 +1230,15 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--pb-linha); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: transparent; color: var(--pb-tinta); line-height: 1.2; height: auto; }
 .pb-chip b { font-weight: 800; color: var(--pb-enche); }
 /* (lote 238) a habilidade com cor (Força vermelha, Canalização azul, Híbrida verde, Proibida roxa) e o elemento; as abas das classes, na Mana */
+.pb-hab-ic { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
+.pb-hab-ic svg { image-rendering: pixelated; }
+.pb-hab-reac { font-style: normal; color: #ffd27a; margin-left: 3px; }
+.pb-hab:has(.pb-hab-trava) { flex-wrap: wrap; }
+.pb-hab-trava { display: block; flex-basis: 100%; font-size: 11px; font-weight: 500; opacity: .95; color: #ffcf8a; margin-top: 2px; text-align: left; }
+.pb-hab.off .pb-hab-trava { opacity: 1; }
+.ha-combo { color: #ffd27a; font-weight: 700; font-size: 12.5px; }
+.rq-hab { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.rq-hab button { text-align: left; }
 .pb-hab-cor { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, transparent); box-shadow: inset 3px 0 0 var(--hc); }
 .pb-hab-el { display: inline-flex; margin-right: -1px; }
 .pb-hab-el svg { display: block; }

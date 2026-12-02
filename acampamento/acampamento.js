@@ -1293,6 +1293,12 @@
             if (p1.o !== p0.o) { est.hab = Object.assign({}, est.hab || {}, { [h.id]: { u: p1.u, o: p1.o } }); n++; }
           }
           if (n) naFicha.push(ln.nome + ': Overdrive ' + (n === 1 ? 'de 1 habilidade' : 'de ' + n + ' habilidades') + ' enchendo');
+          // (lote 243) a recarga: o descanso devolve os usos (os "por descanso"; no longo, também os de combate e de turnos)
+          if (Hb.recDescanso && est.hrc && typeof est.hrc === 'object') {
+            const hrc = Object.assign({}, est.hrc); let v = 0;
+            for (const h of hs) if (hrc[h.id]) { const r = Hb.recDescanso(h, hrc[h.id], plano.tipo === 'longo' ? 'longo' : 'curto'); if (r === null) { delete hrc[h.id]; v++; } }
+            if (v) { est.hrc = hrc; naFicha.push(ln.nome + ': ' + (v === 1 ? '1 habilidade recarregada' : v + ' habilidades recarregadas')); }
+          }
         } catch (e) { /* sem as habilidades: segue */ }
         fichas.push(antes);
         P.gravar(l.id, campos);

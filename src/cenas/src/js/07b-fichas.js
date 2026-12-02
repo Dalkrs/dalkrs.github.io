@@ -1135,6 +1135,7 @@ const Fichas = (() => {
     try { vars = R0.calcular(pcDe(l), cfg(), extra(l)).vars; } catch (e) { vars = null; }
     const comContas = t => { try { return R0.textoComContas ? R0.textoComContas(t, vars, cfg()) : t; } catch (e) { return t; } };
     const Hb = window.TC && window.TC.habilidades;
+    const todas = Hb ? lista.map(x => Hb.norm(x)).filter(Boolean) : [];   // (lote 243) para o pré-requisito
     return lista.filter(h => h && typeof h === 'object' && (String(h.nome || '').trim() || String(h.desc || '').trim()) && (h.tipo || 'Ativo') !== 'Inativo')
       .slice(0, 40).map((h, i) => {
         const o = { id: String(h.id || 'h' + i), nome: String(h.nome || '').trim().slice(0, 80) || 'Sem nome', desc: comContas(String(h.desc || '').slice(0, 2000)),
@@ -1146,6 +1147,10 @@ const Fichas = (() => {
           Object.assign(o, { cat: x.cat, grau: g, nomeGrau: Hb.GRAUS[g], custo: ef.custo, sp: ef.sp, u: p.u, o: p.o });
           if (x.vin) o.vin = x.vin; if (x.el) o.el = x.el; if (x.td) o.td = x.td; if (x.proib) o.proib = true;   // (lote 238) a classe, o elemento, o tipo de dano e a Proibida
           if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
+          // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
+          if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
+          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.combo) o.combo = x.combo;
+          if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
         return o;
@@ -1153,7 +1158,7 @@ const Fichas = (() => {
   }
   /* (lote 225) Um uso de uma habilidade do editor: +1 ponto de uso (e o Overdrive enche; se foi o Overdrive, ele zera).
      Grava no estado da ficha (estado.hab), como o painel grava as barras. → { subiu (o grau novo) } | null */
-  function usoHab(charId, hid, od) {
+  function usoHab(charId, hid, od, ctx) {
     const l = get(charId), Hb = window.TC && window.TC.habilidades;
     if (!P || !Hb || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
     const h = Hb.norm((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).find(x => x && x.id === hid));
@@ -1161,8 +1166,23 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
+    // (lote 243) a recarga: o que este uso gastou
+    if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     P.gravar(charId, { estado: est });
     return { subiu: r.subiu };
+  }
+  /* (lote 243) A chave do dia de hoje no mundo (o calendário do mestre), para a recarga "por dia de jogo"; null sem ele */
+  function diaDeHoje() {
+    try { const C = window.TC && window.TC.calendario; return C && D ? C.chaveDeHoje(D.todas(), { pegar: id => D.pegar(id), mestre: papel === 'mestre' }) : null; } catch (e) { return null; }
+  }
+  // (lote 243) o mestre devolve os usos de uma habilidade (ou de todas, sem hid) na mão
+  function recarregar(charId, hid) {
+    const l = get(charId);
+    if (!P || !l || papel !== 'mestre') return false;
+    const e = l.estado || {}, hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {});
+    if (hid) delete hrc[hid]; else for (const k of Object.keys(hrc)) delete hrc[k];
+    P.gravar(charId, { estado: Object.assign({}, e, { hrc }) });
+    return true;
   }
   /* (lote 37) A corrupção do personagem do token (ver tc/corrupcao.js): { tipo, n, cor } ou null. O documento dela tem o
      dono do personagem como dono: só chega a quem mestra e a esse jogador — para os outros, nada (nem a aura). */
@@ -1197,7 +1217,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

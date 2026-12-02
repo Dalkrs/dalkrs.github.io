@@ -10,7 +10,7 @@ const App = {
   mouse: { sx: 0, sy: 0, x: 0, y: 0, inside: false },
   keys: { space: false },
   tab: 'sel', sideOpen: true,
-  clip: [], pings: [], floats: [],
+  clip: [], pings: [], floats: [], habFx: [],
   hoverTok: null,                   // o token sob o cursor (para mostrar os números dele)
   iniRolls: new Map(),              // iniciativas roladas pela mesa ao vivo que o mestre ainda pode anotar: id da ficha → { v, d, b, nome, at }
   escolhaReal: null,                // (lote 8) escolhendo no mapa o real de um Clone: o id do real de agora

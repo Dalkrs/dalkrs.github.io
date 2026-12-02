@@ -289,9 +289,14 @@ function habsHTML(b){
     const mapa = h.acao || (d.mapa && d.mapa[h.nome]) ? ' <i class="pb-hab-mapa" title="Age no mapa">◈</i>' : '';
     const custo = h.custo ? (h.inverso ? '▲' : '▼') + h.custo : '·';
     const cor = corDaHab(h), tipo = h.proib ? 'Proibida' : h.td ? { forca: 'Força', canal: 'Canalização', hib: 'Híbrida' }[h.td] : '';
-    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}"${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${elemDaHab(h)}${esc(h.nome)}${mapa} <b>${custo}</b></button>`;
+    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}"${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">🔒 ${esc(h.bloq)}</span>` : ''}</button>`;
   }).join('');
   return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}<div class="pb-chips">${linhas || '<em>Nenhuma habilidade ativa desta classe.</em>'}</div></div></div>`;
+}
+// (lote 243) o ícone de pixel da habilidade (o do editor), na cor dela
+function icDaHab(h, cor){
+  const Hb = typeof window !== 'undefined' && window.TC && window.TC.habilidades;
+  return h.ic && Hb && Hb.iconeSvg ? `<span class="pb-hab-ic" aria-hidden="true">${Hb.iconeSvg(h.ic, cor || '#e8d6a8', 14)}</span>` : '';
 }
 function usarHab(ator, b, i){
   const h = (b.habs || [])[i]; if (!h) return;

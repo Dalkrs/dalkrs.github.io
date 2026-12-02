@@ -1171,6 +1171,11 @@
       if (v == null || !v || !cod) continue;
       somar(out, cod, v); anota(cod, v, 'Treino', g.n || id);
     }
+    /* (lote 243) a Vida inicial da raça criada na Oficina (a árvore com vidaBase): soma no HP, com ou sem as árvores.
+       Mestiço: só a primeira raça com vidaBase conta. */
+    { const eq = Array.isArray(sk.arvores) ? sk.arvores : [], L = biblioteca && Array.isArray(biblioteca.arvores) ? biblioteca.arvores : [];
+      const r = eq.map(id => L.find(a => a && a.id === id)).find(a => a && a.categoria === 'raca' && numFinito(a.vidaBase) > 0);
+      if (r) { const kh = codigoBonus('HP') || 'HP'; somar(out, kh, numFinito(r.vidaBase)); anota(kh, numFinito(r.vidaBase), r.nome || r.id, 'vida inicial da raça'); } }
     if (arvoresDesligadas()) return out;
     const equipadas = Array.isArray(sk.arvores) ? sk.arvores : [];
     const al = sk.alocados || {};

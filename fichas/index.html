@@ -2040,6 +2040,18 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .wz-card.q-i.on{border-color:#e05555;background:rgba(224,85,85,.15)}.wz-card.q-i.on b::before{color:#e05555}
 .wz-card.q-a.on{border-color:#4f8fe6;background:rgba(79,143,230,.15)}.wz-card.q-a.on b::before{color:#4f8fe6}
 .wz-card.q-t.on{border-color:#a774e0;background:rgba(167,116,224,.15)}.wz-card.q-t.on b::before{color:#a774e0}
+/* (lote 243) os modelos, o ícone, o "Escrever sozinho", o semáforo e a régua */
+.wz-modelos{margin:0 0 12px;padding:8px 10px;border:1px dashed var(--line-2);border-radius:10px}
+.wz-mod{flex-direction:row;align-items:center;gap:6px;padding:6px 10px}
+.wz-auto{display:flex;align-items:center;gap:8px;margin:4px 0 6px}
+.wz-ics .wz-icc{padding:5px;min-width:0}.wz-icc svg,.hb-ic svg{display:block}
+.hb-ic{display:inline-flex;vertical-align:-4px;margin-right:6px}
+.wz-bal{display:grid;gap:3px;margin:10px 0;padding:9px 11px;border-radius:10px;border:1px solid var(--line-2);background:var(--campo-sut)}
+.wz-bal.ok{border-color:#6fbf8f}.wz-bal.barata,.wz-bal.cara{border-color:#e6c34f}
+.wz-sem{font-weight:600}.wz-bal.ok .wz-sem{color:#6fbf8f}.wz-bal.barata .wz-sem,.wz-bal.cara .wz-sem{color:#e6c34f}
+.hb-chip.hb-rasc{border-style:dashed;color:#e6c34f;border-color:#e6c34f}
+.hb-regua{width:100%;border-collapse:collapse}.hb-regua th,.hb-regua td{padding:4px 6px;text-align:left}.hb-regua input{width:72px}
+.hb-regua th small{color:var(--fg-3);font-weight:400}
 /* (lote 241) a pergunta antes de fechar o que foi mexido */
 .itjanela .sheet{position:relative}
 .jsair{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(8,10,16,.62);border-radius:inherit;padding:16px}
@@ -2161,7 +2173,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <div class="wrap solo" id="tab-oficina" hidden><main id="oficinaPagina"></main></div>
 
 <script src="../tc/ponte.js?v=25"></script>
-<script src="../tc/rules.js?v=42"></script>
+<script src="../tc/rules.js?v=43"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=4"></script>
@@ -2174,10 +2186,10 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="aptidoes.js?v=5"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=5"></script>
-<script src="../tc/habilidades.js?v=8"></script>
+<script src="../tc/habilidades.js?v=9"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=7"></script>
+<script src="habilidades.js?v=8"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>

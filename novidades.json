@@ -2,6 +2,23 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-02",
+      "data": "2026-12-02",
+      "titulo": "Criar habilidades ficou mais fácil",
+      "itens": [
+        { "tipo": "novo", "texto": "Modelos prontos para começar uma habilidade (Bola de Fogo, Cura em Área, Muralha de Pedra e mais 5): um clique enche o editor.", "mestre": true },
+        { "tipo": "novo", "texto": "Botão “Escrever sozinho”: monta a descrição a partir do que foi marcado.", "mestre": true },
+        { "tipo": "novo", "texto": "Ícones de pixel para as habilidades, que aparecem também no painel das Cenas." },
+        { "tipo": "novo", "texto": "No passo Custo: quanto de dano o tier dá e um semáforo dizendo se o custo está barato, certo ou caro. A régua de dano e custo pode ser mudada pelo mestre (botão Régua…).", "mestre": true },
+        { "tipo": "novo", "texto": "Limite de usos: vezes por combate, por descanso (curto ou longo), esperar turnos ou vezes por dia de jogo. Nas Cenas o botão trava e mostra quanto falta; o descanso do Acampamento recarrega." },
+        { "tipo": "novo", "texto": "Reações com gatilho: ao perder Vida (também quando o mestre desconta à mão), quando um aliado cai, no começo do turno e quando um inimigo chega perto. Aparece a pergunta “Usar reação?” para o dono do token." },
+        { "tipo": "novo", "texto": "Pré-requisito (a habilidade só libera se o personagem tiver outra) e combo (+tier quando o alvo está com uma condição)." },
+        { "tipo": "novo", "texto": "Usar uma habilidade nas Cenas solta um tiro de pixel na cor do elemento, com estouro no alvo." },
+        { "tipo": "novo", "texto": "Duplicar uma habilidade, e rascunhos: fechar o editor no meio guarda como rascunho (filtro “Só os rascunhos”).", "mestre": true },
+        { "tipo": "melhorou", "texto": "Na Oficina, a raça nova tem Vida inicial e a barra dela; a classe nova usa a Mana e não pede barra.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-01",
       "data": "2026-12-02",
       "titulo": "Construções, encantamentos mantidos e mais cara de jogo",

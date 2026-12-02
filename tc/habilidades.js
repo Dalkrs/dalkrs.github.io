@@ -34,6 +34,87 @@
   const ELEMS = Object.freeze(['FOGO', 'AGUA', 'PEDRA', 'GELO', 'TROVAO', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI']);
   const TDS = Object.freeze([['forca', 'Força', '#e0695f'], ['canal', 'Canalização', '#5aa8e6'], ['hib', 'Híbrida', '#6fbf8f']]);
   const COR_PROIBIDA = '#b48cf0';
+  /* (lote 243) A recarga (o limite de usos), os gatilhos da reação e a régua (dano e custo de cada tier). */
+  const RECARGAS = Object.freeze([['combate', 'Vezes por combate'], ['descanso', 'Vezes por descanso'], ['turnos', 'Esperar turnos'], ['dia', 'Vezes por dia de jogo']]);
+  const GATILHOS = Object.freeze([['dano', 'Ao perder vida'], ['aliado', 'Quando um aliado cair'], ['turno', 'No começo do meu turno'], ['perto', 'Quando um inimigo chega perto']]);
+  // a régua aprovada: dano = atributo × a + b; custo de cmin a cmax (o mestre pode mudar: cfg.regua)
+  const REGUA = Object.freeze([null, { n: 'leve', a: 0.5, b: 3, cmin: 3, cmax: 5 }, { n: 'médio', a: 1, b: 3, cmin: 6, cmax: 9 }, { n: 'forte', a: 1.5, b: 0, cmin: 10, cmax: 14 },
+    { n: 'topo', a: 2, b: 0, cmin: 16, cmax: 18 }, { n: 'topo máximo', a: 2.5, b: 0, cmin: 18, cmax: 20 }]);
+  function normRegua(r) {
+    if (!Array.isArray(r)) return REGUA.slice();
+    return REGUA.map((d, i) => {
+      if (!d) return null;
+      const x = ehObj(r[i]) ? r[i] : {}, n = (v, lo, hi, p) => { const k = Number(v); return Number.isFinite(k) ? Math.max(lo, Math.min(hi, k)) : p; };
+      const cmin = Math.round(n(x.cmin, 0, 99, d.cmin));
+      return { n: d.n, a: n(x.a, 0, 10, d.a), b: Math.round(n(x.b, -50, 99, d.b)), cmin, cmax: Math.max(cmin, Math.round(n(x.cmax, 0, 99, d.cmax))) };
+    });
+  }
+  const danoPrevisto = (tier, atrib, regua) => { const r = normRegua(regua)[tier]; return r ? Math.max(1, Math.round((Number(atrib) || 0) * r.a + r.b)) : 0; };
+  // o semáforo do custo (na barra da classe, a Mana): 'barata', 'ok' ou 'cara' para o tier do dano (ou da cura)
+  function semaforo(h, regua) {
+    const sp = (h && h.sp) || {}, t = sp.d || sp.cu, c = h && h.custo;
+    if (!t || !c || String(c.b).toLowerCase() === 'vida') return null;
+    const r = normRegua(regua)[t]; if (!r) return null;
+    const area = sp.m === 'volta' || !!sp.f, cmin = r.cmin + (area ? 2 : 0), cmax = r.cmax + (area ? 3 : 0);
+    return { k: c.v < cmin ? 'barata' : c.v > cmax ? 'cara' : 'ok', cmin, cmax, area };
+  }
+  /* Os ícones em pixel (10 × 10): a = a cor (do elemento, ou do tipo de dano), w = o brilho, k = o contorno */
+  const ICONES = Object.freeze({
+    espada: ['........kk', '.......kwk', '......kwk.', '.....kwk..', 'k...kwk...', 'kk.kwk....', '.kkwk.....', '..kkk.....', '.kk.kk....', 'kk...k....'],
+    escudo: ['.kkkkkkkk.', 'kwaaaaaaak', 'kwaaaaaaak', 'kwaaaaaaak', 'kaaaaaaaak', '.kaaaaaak.', '.kaaaaaak.', '..kaaaak..', '...kaak...', '....kk....'],
+    chama: ['....k.....', '...kak....', '...kaak...', '..kaaak.k.', '..kaaaakak', '.kaaawaaak', '.kaawwwaak', 'kaawwwwaak', '.kaawwaak.', '..kkkkkk..'],
+    gota: ['....kk....', '....kk....', '...kaak...', '...kaak...', '..kaaaak..', '.kawaaaak.', '.kawaaaak.', '.kaaaaaak.', '..kaaaak..', '...kkkk...'],
+    raio: ['.....kkkk.', '....kaak..', '...kaak...', '..kaaakkk.', '.kaaaaaak.', '.kkkkaak..', '....kak...', '...kak....', '..kak.....', '..kk......'],
+    folha: ['......kkk.', '....kkaak.', '...kaaaak.', '..kaawaak.', '.kaawaaak.', '.kawaaak..', '.kwaaak...', 'kwkkkk....', 'k.........', '..........'],
+    estrela: ['....kk....', '....kk....', '...kaak...', 'kkkkaakkkk', '.kaaaaaak.', '..kaaaak..', '..kaaaak..', '.kaakkaak.', '.kak..kak.', '.kk....kk.'],
+    caveira: ['..kkkkkk..', '.kwwwwwwk.', 'kwwwwwwwwk', 'kwkkwwkkwk', 'kwkkwwkkwk', 'kwwwkkwwwk', '.kwwwwwwk.', '..kwkwkwk.', '..kkkkkk..', '..........'],
+    olho: ['..........', '...kkkk...', '.kkwwwwkk.', 'kwwwkkwwwk', 'kwwkaakwwk', 'kwwkaakwwk', 'kwwwkkwwwk', '.kkwwwwkk.', '...kkkk...', '..........'],
+    coracao: ['..........', '.kk...kk..', 'kaak.kaak.', 'kawakaaaak', 'kaaaaaaaak', '.kaaaaaak.', '..kaaaak..', '...kaak...', '....kk....', '..........'],
+    punho: ['..........', '..kkkkkk..', '.kakakakk.', '.kakakaak.', '.kkkkkkak.', '.kaaaaaak.', '.kaaaaaak.', '..kaaaak..', '..kaaaak..', '..kkkkkk..'],
+    runa: ['...kkkk...', '..kaaaak..', '.kaakkaak.', 'kaak..kaak', 'kak.kk.kak', 'kak.kk.kak', 'kaak..kaak', '.kaakkaak.', '..kaaaak..', '...kkkk...'],
+  });
+  const ICONE_NOME = { espada: 'Espada', escudo: 'Escudo', chama: 'Chama', gota: 'Gota', raio: 'Raio', folha: 'Folha', estrela: 'Estrela', caveira: 'Caveira', olho: 'Olho', coracao: 'Coração', punho: 'Punho', runa: 'Runa' };
+  // o ícone em SVG (cor: a do elemento, ou do tipo de dano, ou o dourado)
+  function iconeSvg(k, cor, px) {
+    const L = ICONES[k]; if (!L) return '';
+    const P = { k: '#14171f', w: '#fff6d8', a: cor || '#e6ab4f' }, por = {};
+    L.forEach((ln, y) => [...ln].forEach((c, x) => { if (P[c]) (por[c] = por[c] || []).push('M' + x + ' ' + y + 'h1v1h-1z'); }));
+    return `<svg viewBox="0 0 10 10" width="${px || 18}" height="${px || 18}" shape-rendering="crispEdges" aria-hidden="true">${Object.keys(por).map(c => `<path d="${por[c].join('')}" fill="${P[c]}"/>`).join('')}</svg>`;
+  }
+  /* Os modelos prontos (para começar de um exemplo): o que está aqui vai direto para o editor */
+  const MODELOS = Object.freeze([
+    { nome: 'Bola de Fogo', desc: 'Uma esfera de fogo que explode no lugar escolhido.', tipo: 'Ativo', el: 'FOGO', td: 'canal', ic: 'chama', custo: { b: 'Mana', v: 8 }, sp: { m: 'ponto', al: 8, f: 'circ', r: 2, q: 'i', d: 2, c: [['fogo', 1, null, 'a']] } },
+    { nome: 'Cura em Área', desc: 'Uma luz quente que fecha as feridas de quem está perto.', tipo: 'Ativo', el: 'LUZ', td: 'canal', ic: 'coracao', custo: { b: 'Mana', v: 7 }, sp: { m: 'volta', r: 2, q: 'a', cu: 2 } },
+    { nome: 'Muralha de Pedra', desc: 'Uma parede de pedra sobe do chão e barra a passagem.', tipo: 'Ativo', el: 'PEDRA', td: 'canal', ic: 'escudo', custo: { b: 'Mana', v: 6 }, sp: { m: 'ponto', al: 8, f: 'line', r: 3, q: 't', z: { fx: 'muralhaNatu', t: 3 } } },
+    { nome: 'Golpe que Derruba', desc: 'Um golpe pesado que joga o alvo no chão.', tipo: 'Ativo', td: 'forca', ic: 'punho', custo: { b: 'Mana', v: 5 }, sp: { m: 'alvo', al: 1, q: 'i', d: 2, c: [['caido', 1, 'vigor', 'a']] } },
+    { nome: 'Lâmina Encantada', desc: 'A arma brilha com o elemento enquanto quem lançou mantiver.', tipo: 'Ativo', el: 'TROVAO', td: 'hib', ic: 'espada', custo: { b: 'Mana', v: 4 }, man: 1, sp: { m: 'si', q: 'i', c: [['eletrizado', 2, null, 's']] } },
+    { nome: 'Domo de Proteção', desc: 'Uma cúpula de luz que ninguém atravessa.', tipo: 'Ativo', el: 'LUZ', td: 'canal', ic: 'escudo', custo: { b: 'Mana', v: 10 }, sp: { m: 'volta', r: 2, q: 't', z: { fx: 'domo', t: 3 } } },
+    { nome: 'Contra-ataque', desc: 'Quando leva um golpe, devolve na hora.', tipo: 'Reativo', gat: 'dano', td: 'forca', ic: 'espada', custo: { b: 'Mana', v: 3 }, rec: { k: 'turnos', n: 2 }, sp: { m: 'alvo', al: 1, q: 'i', d: 1 } },
+    { nome: 'Grito de Guerra', desc: 'Um grito que dá coragem aos aliados por perto.', tipo: 'Ativo', td: 'forca', ic: 'estrela', custo: { b: 'Mana', v: 4 }, rec: { k: 'combate', n: 1 }, sp: { m: 'volta', r: 3, q: 'a', c: [['abencoado', 2, null, 'a']] } },
+  ]);
+  /* A descrição automática: o que foi marcado, numa frase que o mestre só ajusta */
+  function descAuto(h, R) {
+    const x = norm(h); if (!x) return '';
+    const sp = x.sp || {}, p = [], ROMx = ROM, EL = (R && R.ELEM_INFO) || {};
+    const de = x.el && EL[x.el] ? ' de ' + EL[x.el].nome.toLowerCase() : '';
+    const onde = sp.m === 'si' ? 'em quem usa' : sp.m === 'volta' ? 'em volta de quem usa' + (sp.r ? ' (até ' + sp.r + ')' : '') : sp.m === 'alvo' ? 'num alvo' + (sp.al ? ' a até ' + sp.al : '') : sp.m === 'ponto' ? 'num lugar' + (sp.al ? ' a até ' + sp.al : '') : '';
+    const forma = sp.f ? ({ circ: 'num círculo', cone: 'num cone', line: 'numa linha' }[sp.f] || '') + ' de ' + (sp.r || 1) : '';
+    const quem = sp.f || sp.m === 'volta' ? ({ i: 'os inimigos', a: 'os aliados', t: 'todos' }[sp.q] || '') : '';
+    if (sp.d) p.push('Dano' + de + ' tier ' + ROMx[sp.d]);
+    if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
+    for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
+    if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + ' por ' + sp.z.t + ' turnos'); }
+    if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
+    let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
+    f = f.charAt(0).toUpperCase() + f.slice(1);
+    if (x.custo) f += ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
+    if (x.man) f += ' Se mantém: ' + x.man + ' de ' + (x.custo ? x.custo.b : 'Mana') + ' por turno.';
+    if (x.rec) f += ' ' + textoRecarga(x.rec) + '.';
+    if (x.gat) f += ' Dispara: ' + (GATILHOS.find(g => g[0] === x.gat) || [, ''])[1].toLowerCase() + '.';
+    return f;
+  }
+  const textoRecarga = r => !r ? '' : r.k === 'turnos' ? 'Depois de usar, espera ' + r.n + (r.n === 1 ? ' turno' : ' turnos') : r.k === 'combate' ? r.n + (r.n === 1 ? ' vez' : ' vezes') + ' por combate'
+    : r.k === 'descanso' ? r.n + (r.n === 1 ? ' vez' : ' vezes') + ' por descanso ' + (r.d === 'curto' ? 'curto' : 'longo') : r.n + (r.n === 1 ? ' vez' : ' vezes') + ' por dia de jogo';
   // as condições e as zonas das Cenas (o mesmo id), para escolher no editor
   const CONDS = [["veneno", "Envenenado"], ["sangue", "Sangrando"], ["hemorragia", "Hemorragia"], ["fogo", "Queimando"], ["gelo", "Congelado"], ["resfriado", "Resfriado"], ["molhado", "Molhado"], ["oleo", "Óleo"], ["eletrizado", "Eletrizado"], ["corroido", "Corroído"], ["enregelado", "Enregelado"], ["ventania", "Ventania"], ["atordoado", "Atordoado"], ["paralisia", "Paralisado"], ["emaranhado", "Emaranhado"], ["agarrado", "Agarrado"], ["caido", "Caído"], ["inconsciente", "Inconsciente"], ["petrificado", "Petrificado"], ["sono", "Adormecido"], ["preso", "Preso"], ["sonolento", "Sonolento"], ["enraizado", "Enraizado"], ["furia", "Fúria"], ["grito", "Grito de Batalha"], ["provocado", "Provocado"], ["defendendo", "Defendendo"], ["desarmado", "Desarmado"], ["concentrando", "Concentrando"], ["vulneravel", "Vulnerável"], ["determinado", "Determinado"], ["distraido", "Distraído"], ["exposto", "Exposto"], ["escolhido", "Escolhido"], ["protegido", "Protegido"], ["medo", "Amedrontado"], ["abalado", "Abalado"], ["paranoico", "Paranoico"], ["confuso", "Confuso"], ["enfeiticado", "Enfeitiçado"], ["silenciado", "Silenciado"], ["amaldicoado", "Amaldiçoado"], ["marcado", "Marcado"], ["transformado", "Transformado"], ["possuido", "Possuído"], ["refletindo", "Refletindo"], ["enlouquecido", "Enlouquecido"], ["cego", "Cego"], ["surdo", "Surdo"], ["fraquejado", "Fraquejado"], ["exausto", "Exausto"], ["doente", "Doente"], ["ofuscado", "Ofuscado"], ["agigantado", "Agigantado"], ["encolhido", "Encolhido"], ["lento", "Lento"], ["acelerado", "Acelerado"], ["voando", "Voando"], ["escondido", "Escondido"], ["oculto", "Oculto"], ["invisivel", "Invisível"], ["etereo", "Etéreo"], ["escudado", "Escudado"], ["abencoado", "Abençoado"], ["inspirado", "Inspirado"], ["regeneracao", "Regeneração"]];
   const ZONAS = [["fogo", "Fogo"], ["gelo", "Gelo"], ["raio", "Raio"], ["agua", "Água"], ["vento", "Vento"], ["terra", "Terra"], ["veneno", "Veneno"], ["nevoa", "Névoa"], ["sombra", "Sombra"], ["cura", "Cura"], ["sagrado", "Luz sagrada"], ["arcano", "Magia arcana"], ["antimagia", "Antimagia"], ["lava", "Lava"], ["areia", "Areia movediça"], ["tempestade", "Tempestade de raios"], ["nevasca", "Nevasca"], ["acida", "Chuva ácida"], ["escuridao", "Escuridão mágica"], ["teia", "Teia"], ["barreira", "Barreira de força"], ["circulo", "Círculo arcano"], ["silencio", "Silêncio"], ["toxica", "Nuvem tóxica"], ["espinhos", "Espinhos e raízes"], ["esporos", "Esporos"], ["pantano", "Pântano"], ["aura", "Aura sagrada"], ["consagrado", "Chão consagrado"], ["chamasNegras", "Chamas negras"], ["maldicao", "Maldição"], ["gelado", "Chão congelado"], ["fumaca", "Fumaça"], ["brasas", "Brasas"], ["cristais", "Muralha de cristais de gelo"], ["cinzas", "Cinzas vulcânicas"], ["correnteza", "Correnteza"], ["aguaEletrica", "Água eletrificada"], ["vortice", "Vórtice"], ["gravidade", "Gravidade pesada"], ["tempo", "Distorção do tempo"], ["runas", "Runas-armadilha"], ["selos", "Formação de selos"], ["oleo", "Óleo derramado"], ["lama", "Lama"], ["jardim", "Jardim florescendo"], ["espiritos", "Névoa de espíritos"], ["santuario", "Santuário"], ["luaSangue", "Lua de sangue"], ["chaoRachado", "Chão Rachado"], ["arapuca", "Arapuca"], ["totem", "Totem"], ["muralhaNatu", "Muralha de pedra (barra a passagem)"], ["pilarPedra", "Pilar de pedra (barra a passagem)"], ["estacas", "Estacas (dano ao entrar)"], ["domo", "Domo de proteção"], ["barricada", "Barricada de madeira"], ["muralhaFogo", "Muralha de fogo"], ["gaiola", "Gaiola (prende um alvo)"], ["muralhaOssos", "Muralha de ossos"], ["muralhaSombras", "Muralha de sombras"], ["torreVigia", "Torre de vigia"], ["ponteGelo", "Ponte de gelo"], ["pontePedra", "Ponte de pedra"], ["espelho", "Espelho mágico"]];   // (lote 240: as construções)   // (lote 239: as paredes de pedra das Cenas)
@@ -112,6 +193,17 @@
     // (lote 241) o encantamento que se mantém: as condições dele não acabam sozinhas; no começo de cada turno de quem
     // lançou, ele paga "man" (1 a 5) da barra do custo para manter, ou solta (sem barra, acaba)
     { const mn = Math.round(Number(x.man)); if (mn >= 1 && mn <= 5) h.man = mn; }
+    // (lote 243) a recarga, o gatilho da reação, o pré-requisito, o combo, o ícone e o rascunho
+    if (ehObj(x.rec) && RECARGAS.some(r => r[0] === x.rec.k)) { h.rec = { k: x.rec.k, n: int(x.rec.n, 1, 20, 1) }; if (x.rec.k === 'descanso') h.rec.d = x.rec.d === 'curto' ? 'curto' : 'longo'; }
+    if (h.tipo === 'Reativo' && GATILHOS.some(g => g[0] === x.gat)) h.gat = x.gat;
+    if (txt(x.req, 80).trim()) h.req = txt(x.req, 80).trim();
+    if (ehObj(x.combo) && (txt(x.combo.c, 40) || txt(x.combo.el, 12))) {
+      const c = {}; if (txt(x.combo.c, 40)) c.c = txt(x.combo.c, 40); if (ELEMS.includes(x.combo.el)) c.el = x.combo.el;
+      c.t = int(x.combo.t, 0, 3, 1); if (txt(x.combo.txt, 160).trim()) c.txt = txt(x.combo.txt, 160).trim();
+      if (c.c || c.el) h.combo = c;
+    }
+    if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
+    if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
       h.graus = [0, 1, 2, 3].map(i => {
@@ -205,7 +297,53 @@
     return p.filter(Boolean).join(' · ');
   }
 
-  const API = { ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  /* (lote 243) A recarga, nas Cenas. O que já foi gasto mora no estado da ficha: estado.hrc[id] = { n (usos), cb (o combate),
+     r (a rodada do último uso), dia (a chave do dia do mundo) }. ctx = { cb: o combate de agora (null fora dele), r: a rodada,
+     dia: a chave do dia de hoje (null sem calendário) }. */
+  const recDe = (estado, id) => (estado && ehObj(estado.hrc) && ehObj(estado.hrc[id]) ? estado.hrc[id] : {});
+  function recLivre(h, rc, ctx) {
+    const r = h && h.rec; rc = rc || {}; ctx = ctx || {};
+    if (!r) return { ok: true, falta: '' };
+    const n = Math.max(0, Math.round(Number(rc.n) || 0)), vz = x => x + (x === 1 ? ' vez' : ' vezes');
+    if (r.k === 'combate') { const u = rc.cb === (ctx.cb || null) ? n : 0; return { ok: u < r.n, falta: u < r.n ? '' : 'Já usou ' + vz(u) + ' neste combate. Volta no próximo.' }; }
+    if (r.k === 'descanso') return { ok: n < r.n, falta: n < r.n ? '' : 'Já usou ' + vz(n) + '. Volta no descanso ' + (r.d === 'curto' ? 'curto ou longo' : 'longo') + '.' };
+    if (r.k === 'dia') { const u = (rc.dia || null) === (ctx.dia || null) ? n : 0; return { ok: u < r.n, falta: u < r.n ? '' : 'Já usou ' + vz(u) + ' hoje. Volta amanhã (no mundo).' }; }
+    if (r.k === 'turnos') {
+      if (!ctx.cb || rc.cb !== ctx.cb || rc.r == null) return { ok: true, falta: '' };
+      const falta = r.n - ((Number(ctx.r) || 1) - Number(rc.r));
+      return { ok: falta <= 0, falta: falta <= 0 ? '' : 'Espere ' + falta + (falta === 1 ? ' turno.' : ' turnos.') };
+    }
+    return { ok: true, falta: '' };
+  }
+  function recUsar(h, rc, ctx) {
+    const r = h && h.rec; rc = rc || {}; ctx = ctx || {};
+    if (!r) return null;
+    const n = Math.max(0, Math.round(Number(rc.n) || 0));
+    if (r.k === 'combate') return { n: (rc.cb === (ctx.cb || null) ? n : 0) + 1, cb: ctx.cb || null };
+    if (r.k === 'descanso') return { n: n + 1 };
+    if (r.k === 'dia') return { n: ((rc.dia || null) === (ctx.dia || null) ? n : 0) + 1, dia: ctx.dia || null };
+    if (r.k === 'turnos') return { cb: ctx.cb || null, r: Number(ctx.r) || 1 };
+    return null;
+  }
+  // o descanso devolve: → o novo (null = apagar) ou undefined (não mexe)
+  function recDescanso(h, rc, tipo) {
+    const r = h && h.rec; if (!r || !rc) return undefined;
+    if (r.k === 'descanso' && (r.d === 'curto' || tipo === 'longo')) return null;
+    if (tipo === 'longo' && (r.k === 'combate' || r.k === 'turnos' || (r.k === 'dia' && !rc.dia))) return null;
+    return undefined;
+  }
+  // o pré-requisito: a ficha tem uma habilidade com esse nome (que não esteja Inativa)
+  const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+  const reqOk = (h, lista) => !h || !h.req || (Array.isArray(lista) && lista.some(x => x && x.id !== h.id && x.tipo !== 'Inativo' && semAc(x.nome) === semAc(h.req)));
+  // o combo: o alvo tem a condição (ids das condições dele) ou o elemento (o dele, ou de uma condição)
+  const comboAtivo = (h, conds, els) => !!(h && h.combo && ((h.combo.c && Array.isArray(conds) && conds.includes(h.combo.c)) || (h.combo.el && Array.isArray(els) && els.includes(h.combo.el))));
+  const textoCombo = h => {
+    if (!h || !h.combo) return '';
+    const c = h.combo.c ? (CONDS.find(x => x[0] === h.combo.c) || [, h.combo.c])[1] : '', el = h.combo.el || '';
+    return 'Combo (' + [c, el].filter(Boolean).join(' ou ') + '): +' + (h.combo.t || 1) + ' tier' + (h.combo.txt ? ' — ' + h.combo.txt : '');
+  };
+
+  const API = { RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

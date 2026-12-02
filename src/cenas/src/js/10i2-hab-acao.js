@@ -165,13 +165,49 @@ const HabAcao = (() => {
   }
 
   /* ---------------- o plano: quem pega, o que faz ---------------- */
+  /* (lote 243) a cor do efeito (o elemento, o tipo de dano ou o dourado) e o combo da habilidade, para o plano e o pedido */
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const COR_EL = { FOGO: '#f08a3c', AGUA: '#4d9be8', PEDRA: '#b08a63', GELO: '#9fe0f0', TROVAO: '#f2d64b', PLANTA: '#6fbf5a', VENTO: '#b8e6d0', LUZ: '#fff1b0', SOMBRAS: '#8a6fd1', PSI: '#e07ad8' };   // (sem o rules.js)
+  function corDaHab(h) {
+    const R = window.TC && window.TC.rules, Hb = window.TC && window.TC.habilidades;
+    if (h.el && R && R.ELEM_INFO && R.ELEM_INFO[h.el]) return R.ELEM_INFO[h.el].cor;
+    if (h.el && COR_EL[h.el]) return COR_EL[h.el];
+    if (h.proib && Hb) return Hb.COR_PROIBIDA;
+    const td = Hb && (Hb.TDS || []).find(x => x[0] === h.td);
+    return td ? td[2] : '#ffd27a';
+  }
+  function normCombo(c) {
+    if (!c || typeof c !== 'object') return null;
+    const o = { t: clamp(Math.round(Number(c.t) || 1), 1, 3) };
+    if (typeof c.c === 'string' && COND_BY_ID[c.c]) o.c = c.c;
+    if (typeof c.el === 'string' && /^[A-Z]{2,10}$/.test(c.el)) o.el = c.el;
+    if (typeof c.txt === 'string' && c.txt.trim()) o.txt = c.txt.trim().slice(0, 160);
+    return o.c || o.el ? o : null;
+  }
+  const extrasHab = h => { const o = { cor: corDaHab(h) }, cb = normCombo(h.combo); if (cb) o.combo = cb; return o; };
+  function efeito(de, pl, sc) {
+    try {
+      if (!sc || !de || !App.habFx) return;
+      const [x0, y0] = centro(de, sc), cor = HEX.test(pl.hab.cor || '') ? pl.hab.cor : '#ffd27a';
+      const alvo = pl.alvos.length === 1 && !pl.area ? sc.tokens.find(t => t.id === pl.alvos[0]) : null;
+      const [x1, y1] = alvo ? centro(alvo, sc) : [pl.x, pl.y];
+      const longe = Math.hypot(x1 - x0, y1 - y0) > sc.cell * 0.6;
+      App.habFx.push({ x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, t0: performance.now(), seed: Math.random() * 6 });
+      if (App.habFx.length > 6) App.habFx.shift();
+      Render.request();
+    } catch (e) { /* sem o efeito: segue */ }
+  }
+  // o alvo tem o combo? (a condição está nele; o elemento, o mestre confere)
+  const temCombo = (cb, t) => !!(cb && cb.c && t && Array.isArray(t.conds) && t.conds.includes(cb.c));
+
   function planejar({ de, h, sp, x, y, alvo }) {
     const sc = Store.scene();
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
     else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
-    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa
     if (isGM()) return decidir(plano, null);
     // o jogador: o que é só dele vale agora; o resto vai ao mestre
     const local = soMeu(plano, de);
@@ -218,7 +254,8 @@ const HabAcao = (() => {
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id), e = esc.alvos[id];
       if (!t || !e) continue;
-      const nIn = tierTxt ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 999, step: 1, placeholder: tierTxt, value: e.n || '', 'aria-label': tierTxt + ' em ' + nomeDe(t), oninput: ev => { e.n = ev.target.value; } }) : null;
+      const cbOk = temCombo(pl.hab.combo, t), tierT = cbOk && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, (sp.d || sp.cu) + pl.hab.combo.t)] + ' (combo)' : tierTxt;
+      const nIn = tierTxt ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 999, step: 1, placeholder: tierT, value: e.n || '', 'aria-label': tierTxt + ' em ' + nomeDe(t), oninput: ev => { e.n = ev.target.value; } }) : null;
       const res = h('span', { class: 'ha-res', text: e.disp || '' });
       // (lote 185) a mesma Disputa do mestre (tecla C): quem usou × o alvo; quem perder sofre
       const disp = typeof Luta !== 'undefined' && Luta.disputa ? h('button', { type: 'button', class: 'btn sm ha-disp', text: 'Disputa', title: `Abre a Disputa: ${nomeDe(de)} × ${nomeDe(t)}`, onclick: () => {
@@ -248,6 +285,7 @@ const HabAcao = (() => {
       }, 'data-cid': cid }), h('span', { text: (escolhas(sp).includes(cid) ? '◇ ' : '') + condTxt(cid) + ((sp.c.find(c => c[0] === cid) || [])[1] ? ' (' + sp.c.find(c => c[0] === cid)[1] + ' t)' : '') })))) : null;
       linhas.push(h('div', { class: 'ha-alvo' },
         h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', checked: e.on, onchange: ev => { e.on = ev.target.checked; } }), h('b', { text: nomeDe(t) })),
+        cbOk ? h('span', { class: 'ha-combo', text: '✦ Combo! +' + pl.hab.combo.t + ' tier' + (pl.hab.combo.txt ? ' — ' + pl.hab.combo.txt : ''), title: 'O alvo tem ' + ((COND_BY_ID[pl.hab.combo.c] || {}).n || pl.hab.combo.c) }) : null,
         disp, temTeste ? null : (e.disp ? h('span', { class: 'ha-res', text: e.disp }) : null), nIn, teste, cs,
         sp.lp ? h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: e.lp, onchange: ev => { e.lp = ev.target.checked; } }), h('span', { text: 'Tirar as condições ruins' })) : null));
     }
@@ -266,6 +304,7 @@ const HabAcao = (() => {
       body: h('div', { class: 'ha-box' },
         quem ? h('p', { class: 'ha-ped', text: `Pedido de ${(playerById(quem) || {}).name || 'um jogador'}.` }) : null,
         pl.hab.texto ? h('p', { class: 'ha-txt', text: pl.hab.texto }) : null,
+        pl.hab.combo && pl.hab.combo.el ? h('p', { class: 'ha-nota', text: `Combo: +${pl.hab.combo.t} tier se o alvo estiver com ${(((window.TC && TC.rules && TC.rules.ELEM_INFO) || {})[pl.hab.combo.el] || {}).nome || pl.hab.combo.el} (confira e some na mão)${pl.hab.combo.txt ? ' — ' + pl.hab.combo.txt : ''}.` }) : null,
         linhas.length ? h('div', { class: 'ha-alvos' }, ...linhas) : h('p', { class: 'ha-vazio', text: 'Nenhum alvo na área.' }),
         extra.length ? h('div', { class: 'ha-extra' }, ...extra) : null,
         tierTxt ? h('p', { class: 'ha-nota', text: `${tierTxt}: escreva quanto foi em cada alvo (vazio não muda a Vida).` }) : null),
@@ -455,8 +494,9 @@ const HabAcao = (() => {
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
-    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null), sp: sp2, x, y, area, alvos };
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) return false;
+    efeito(de, pl, sc);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
   }

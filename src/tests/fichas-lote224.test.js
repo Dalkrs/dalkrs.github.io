@@ -162,12 +162,11 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await m.locator('[data-oaba="rc"]').click(); await w(200);
     ok(j(await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()) === j(['Samurai', 'Humano']), 'as classes e as raças: ' + j(await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()));
     await m.locator('[data-rcnova="classe"]').click(); await w(150);
-    await m.locator('[data-rn]').fill('Pistoleiro'); await m.locator('[data-rb]').fill('Pólvora'); await m.locator('[data-rmax]').fill('12'); await m.locator('[data-rini]').fill('3');
-    await m.locator('[data-rgt]').first().fill('acertou um tiro'); await m.locator('[data-rgv]').first().fill('2');
+    await m.locator('[data-rn]').fill('Pistoleiro'); await m.locator('[data-rini]').fill('3');   // (lote 243) a classe usa a Mana: não pede a barra
     await foto('l226-classe-nova');
     await m.locator('[data-rok]').click(); await w(300);
     const a = await S0(() => S.bib.arvores.find(x => x.nome === 'Pistoleiro'));
-    ok(a && a.categoria === 'classe' && a.barraDef.simples && a.barraDef.nome === 'Pólvora' && a.barraDef.max === 12 && a.barraDef.ganhos[0].v === 2, 'a classe nova entra na biblioteca de árvores, com a barra simples');
+    ok(a && a.categoria === 'classe' && a.barraDef.simples && a.barraDef.nome === 'Mana' && a.barraDef.max === 20, 'a classe nova entra na biblioteca de árvores, com a Mana');
     ok((await m.locator('[data-opainel="rc"] .hb-bl b').allInnerTexts()).includes('Pistoleiro'), 'e aparece na lista');
     const pb = await S0(() => { const d = TC.barras.defDaArvore(S.bib.arvores.find(x => x.nome === 'Pistoleiro')); return d && d.nome + '|' + d.max + '|' + d.inicio; });
     ok(pb === 'Mana|20|3', '(lote 238) a classe cria a Mana na ficha (começa onde a classe diz): ' + pb);

@@ -37,7 +37,7 @@ const Render = (() => {
   const motion = () => App.anim && !reduce.matches;
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
-    if (App.pings.length || App.floats.length || lapisAnima) return true;
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima) return true;
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -974,6 +974,38 @@ const Render = (() => {
     ctx.restore();
   }
 
+  /* (lote 243) O efeito de usar uma habilidade: um tiro de quadradinhos (pixel) na cor do elemento, de quem usou até o
+     alvo (ou o centro da área), e um estouro lá — ou só o estouro em volta de quem usou. Some em ~1 s. */
+  function drawHabFx(sc, px, now) {
+    if (!App.habFx || !App.habFx.length) return;
+    App.habFx = App.habFx.filter(f => now - f.t0 < 1100);
+    const still = reduce.matches, q = Math.max(3, sc.cell * 0.12);
+    ctx.save();
+    for (const f of App.habFx) {
+      const age = (now - f.t0) / 1100, voo = f.x1 != null ? 0.42 : 0, cor = f.c || '#ffd27a';
+      if (voo && age < voo && !still) {
+        const k = age / voo, x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
+        for (let i = 0; i < 5; i++) {
+          const kk = Math.max(0, k - i * 0.05), xx = f.x0 + (f.x1 - f.x0) * kk, yy = f.y0 + (f.y1 - f.y0) * kk;
+          ctx.globalAlpha = 1 - i * 0.18; ctx.fillStyle = i ? cor : '#ffffff';
+          ctx.fillRect(Math.round(xx - q / 2), Math.round(yy - q / 2), q, q);
+        }
+        ctx.globalAlpha = 1; ctx.fillStyle = cor; ctx.fillRect(Math.round(x - q), Math.round(y - q), q * 2, q * 2);
+        continue;
+      }
+      const b = still ? 0.5 : Math.min(1, (age - voo) / (1 - voo)), cx = f.x1 != null ? f.x1 : f.x0, cy = f.y1 != null ? f.y1 : f.y0;
+      const R = sc.cell * (f.r ? Math.max(0.8, f.r) : 0.9) * (0.3 + b * 0.9);
+      ctx.globalAlpha = Math.max(0, 1 - b);
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2);
+        ctx.fillStyle = i % 2 ? cor : '#ffffff';
+        ctx.fillRect(Math.round(cx + Math.cos(a) * d - q / 2), Math.round(cy + Math.sin(a) * d - q / 2), q, q);
+      }
+      ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Miras: um retículo em volta do alvo, na cor de quem mira.
   function drawTargets(sc, px) {
     if (!sc.targets.length) return;
@@ -1444,6 +1476,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
+    drawHabFx(sc, px, ts);
     UI.frame();
   }
 

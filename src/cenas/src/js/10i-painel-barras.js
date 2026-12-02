@@ -93,13 +93,26 @@ const PainelBarras = (() => {
     if (def.id === 'mana') { if (h && h.cat === 'classe' && n !== 'vida') return true; const P0 = PB(); return !!P0 && P0.BARRAS.some(x => x.cat === 'classe' && String(x.barra || '').toLowerCase() === n); }
     return false;
   };
+  /* (lote 243) o momento, para a recarga: o combate de agora (null fora dele), a rodada e o dia do mundo */
+  function ctxRec() {
+    const sc = Store.scene(), tn = sc && sc.turn;
+    return { cb: tn && tn.on ? (tn.cid || 'cb') : null, r: (tn && tn.round) || 1, dia: Fichas.diaDeHoje ? Fichas.diaDeHoje() : null };
+  }
+  // o que trava a habilidade agora: o pré-requisito que falta, ou a recarga
+  function travaDe(h, ctx) {
+    if (h.req && h.reqOk === false) return 'Precisa ter antes: ' + h.req + '.';
+    const Hb = window.TC && window.TC.habilidades;
+    if (h.rec && Hb && Hb.recLivre) { const r = Hb.recLivre(h, h.rc, ctx); if (!r.ok) return r.falta; }
+    return '';
+  }
   function habsDoEditor(t, def) {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
-    const out = [];
+    const out = [], ctx = ctxRec();
     for (const h of L) {
       if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0 };   // (lote 238; lote 241: man, o encantamento que se mantém)
+      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
@@ -233,7 +246,7 @@ const PainelBarras = (() => {
     // (lote 225) cada uso de uma habilidade do editor soma 1 ponto de uso (e enche o Overdrive); subir de grau avisa na mesa
     ator.depoisDeHab = h => {
       if (!h || !h.ed || !h.hid || !ator.char || !Fichas.usoHab) return;
-      const r = Fichas.usoHab(ator.char, h.hid, !!h.od);
+      const r = Fichas.usoHab(ator.char, h.hid, !!h.od, ctxRec());   // (lote 243: a recarga)
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
     };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
@@ -361,6 +374,7 @@ const PainelBarras = (() => {
     const primeira = ultCur === undefined;
     ultCur = cur;
     const vez = daVez(sc);
+    if (!primeira && cur) for (const t of vez) perguntar(t, 'turno', 'começou o turno');   // (lote 243) a reação do começo do turno
     if (isGM()) {
       const npc = vez.find(t => !deJogador(t) && barrasDoToken(t).length);
       if (npc) { focoNpc = npc.id; const k = chaveDe(npc); mem.set(k, Object.assign({}, mem.get(k), { aberto: true })); }
@@ -371,6 +385,95 @@ const PainelBarras = (() => {
       const k = chaveDe(t), naVez = vez.some(x => x.id === t.id);
       mem.set(k, Object.assign({ aba: 0 }, mem.get(k), { aberto: naVez }));
     }
+  }
+
+  /* ---------------- (lote 243) as reações ----------------
+     As habilidades Reativas do editor têm um gatilho (h.gat): 'dano' (o token perdeu Vida — pelo ataque ou à mão),
+     'aliado' (um aliado caiu a 0), 'turno' (começou a vez dele) e 'perto' (um inimigo chegou a 1 cédula). Na hora, o
+     aparelho do dono do token (o do jogador; o do mestre, para os NPCs ou fora de uma mesa) pergunta "Usar reação?",
+     com as reações que dá para pagar agora. Escolher uma usa a habilidade como pelo painel (a mira, se tiver). */
+  const NOME_GAT = { dano: 'perdeu Vida', aliado: 'viu um aliado cair', turno: 'começou o turno', perto: 'tem um inimigo perto' };
+  function pergunto(t) {
+    if (!t || !t.char || t.prop || !ligado()) return false;
+    const sc = Store.scene(); if (!sc) return false;
+    if (isGM()) return !deJogador(t) || !(typeof Nuvem !== 'undefined' && Nuvem.on && Nuvem.on());
+    return meus(sc).some(x => x.id === t.id);
+  }
+  function reacoesDe(t, gat) {
+    const a = atorDe(t), out = [];
+    if (!a) return out;
+    a.barras.forEach((b, bi) => (b.habs || []).forEach((h, i) => {
+      if (!h.ed || h.gat !== gat || h.bloq) return;
+      if (!h.inverso && h.custo > b.v) return;
+      if (h.patamar && b.v < h.patamar) return;
+      out.push({ bi, i, h, b });
+    }));
+    return out;
+  }
+  const filaReac = [], vistos = new Map();
+  let reacAberta = false;
+  function perguntar(t, gat, motivo) {
+    if (!pergunto(t)) return false;
+    const k = t.id + ':' + gat, agora = Date.now();
+    if (vistos.has(k) && agora - vistos.get(k) < 1500) return false;     // (o mesmo golpe não pergunta duas vezes)
+    if (!reacoesDe(t, gat).length) return false;
+    vistos.set(k, agora);
+    filaReac.push({ tok: t.id, gat, motivo });
+    setTimeout(proximaReac, 120);   // (depois que a janela que mudou a Vida fechar)
+    return true;
+  }
+  function proximaReac() {
+    if (reacAberta || !filaReac.length) return;
+    if (document.querySelector('.scrim .modal')) { setTimeout(proximaReac, 700); return; }   // outra janela aberta: espera
+    const p = filaReac.shift(), t = Store.get('tokens', p.tok), L = t ? reacoesDe(t, p.gat) : [];
+    if (!t || !L.length) return proximaReac();
+    reacAberta = true;
+    try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar('revela'); } catch (e) { /* sem som */ }
+    const fim = () => { reacAberta = false; setTimeout(proximaReac, 80); };
+    const Hb = window.TC && window.TC.habilidades;
+    const card = UI.modal({
+      title: 'Usar reação?', cls: 'rq-janela',
+      body: h('div', {},
+        h('p', { class: 'modal-p', text: `${tokName(t)} ${p.motivo || NOME_GAT[p.gat] || ''}.` }),
+        h('div', { class: 'rq-hab' }, ...L.map(r => h('button', { type: 'button', class: 'btn', 'data-reac': r.bi + ':' + r.i,
+          onclick: () => { UI.closeModal ? UI.closeModal() : (card && card.closest('.scrim') && card.closest('.scrim').remove()); fim(); usarReacao(t.id, r.bi, r.i); } },
+          h('b', { text: String(r.h.nome) }), h('span', { text: ` · ${r.h.custo ? r.h.custo + ' de ' + r.b.def.barra : 'sem custo'}` + (r.h.rec && Hb ? ' · ' + Hb.textoRecarga(r.h.rec) : '') }))))),
+      actions: [{ label: 'Não usar', run: () => { fim(); } }],
+      onCancel: fim,
+    });
+    return card;
+  }
+  function usarReacao(tokId, bi, i) {
+    const t = Store.get('tokens', tokId), a = t && atorDe(t);
+    if (!a || !a.barras[bi]) return false;
+    const b = a.barras[bi], o = opcoes(a);
+    const fazer = () => { o.aoAntes(a, b); PB().usarHab(a, b, i); o.aoMexer(a); render(); };
+    if (a.antesDeHab && a.antesDeHab(b, i, fazer)) { render(); return true; }
+    fazer();
+    return true;
+  }
+  const pertoDe = (sc, a, b) => { const c = sc.cell, ax = a.x + a.size * c / 2, ay = a.y + a.size * c / 2, bx = b.x + b.size * c / 2, by = b.y + b.size * c / 2;
+    return Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= ((a.size + b.size) / 2 + 1) * c + 1; };
+  // o que muda no mapa (Store 'live', com o estado de antes): a Vida que desce, o aliado que cai, o inimigo que chega
+  function aoLive(op, inv) {
+    try {
+      if (!inv || op.t !== 'upd' || op.c !== 'tokens' || !inv.p || !ligado()) return;
+      const sc = Store.scene(), t = Store.get('tokens', op.id);
+      if (!sc || !t) return;
+      if (op.p.bars && inv.p.bars && op.p.bars.length === inv.p.bars.length) {
+        let caiu = false, perdeu = 0;
+        op.p.bars.forEach((b, i) => { const a = inv.p.bars[i]; if (!a || !b || !ehVida(b) || a.n !== b.n) return; if (b.v < a.v) perdeu += a.v - b.v; if (a.v > 0 && b.v <= 0) caiu = true; });
+        if (perdeu > 0 && !caiu) perguntar(t, 'dano', `perdeu ${Math.round(perdeu * 10) / 10} de Vida`);
+        if (caiu) for (const x of sc.tokens) if (x.id !== t.id && !x.prop && deJogador(x) === deJogador(t)) perguntar(x, 'aliado', `viu ${tokName(t)} cair`);
+      }
+      if (('x' in op.p || 'y' in op.p) && 'x' in inv.p && !t.prop) {
+        const antes = Object.assign({}, t, { x: inv.p.x, y: inv.p.y != null ? inv.p.y : t.y });
+        for (const x of sc.tokens) {
+          if (x.id === t.id || x.prop || deJogador(x) === deJogador(t) || (x.hidden && !isGM())) continue;
+          if (pertoDe(sc, t, x) && !pertoDe(sc, antes, x)) perguntar(x, 'perto', `viu ${tokName(t)} chegar perto`);
+        }
+      }
+    } catch (e) { /* a reação é um extra: nunca quebra o mapa */ }
   }
 
   /* ---------------- desenhar ---------------- */
@@ -683,7 +786,7 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { render, ligado, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { render, ligado, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

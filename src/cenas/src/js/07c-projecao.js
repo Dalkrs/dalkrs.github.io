@@ -162,7 +162,7 @@ const Proj = (() => {
       return o;
     });
     // (a vez de um token oculto não aponta para ninguém: os jogadores não ficam sabendo que há mais alguém na ordem)
-    const o = { on: !!tn.on, round: tn.round || 1, cur: list.some(e => e.id === tn.cur) ? tn.cur : null, list };
+    const o = { on: !!tn.on, cid: typeof tn.cid === 'string' ? tn.cid.slice(0, 30) : null, round: tn.round || 1, cur: list.some(e => e.id === tn.cur) ? tn.cur : null, list };
     if (o.on && tn.list.some(e => e.id === tn.cur && e.inv)) o.mestre = true;
     return o;
   }
