@@ -3447,7 +3447,9 @@
       ? h('div', { class: 'lista' }, ativos.map(e => itemLista(e, v, mestre, (N_.EVENTOS[e.tipo] || N_.EVENTOS.guerra).nome + ' · força ' + e.forca + (ed && e.fim != null ? ' · até ' + dataTxt(v, e.fim) : ''))))
       : nota('Nenhum evento acontecendo hoje.'),
       // (lote 7, parte 5a) os desenhos dos eventos se mexem devagar; quem preferir, desliga (só neste aparelho)
-      caixa('hoje:animar', 'Animar os eventos (neste aparelho)', ler().animar !== false, v => { lembrar({ animar: !!v }); const T = Tela(); if (T) T.redesenhar(); })));
+      caixa('hoje:animar', 'Animar os eventos (neste aparelho)', ler().animar !== false, v => { lembrar({ animar: !!v }); const T = Tela(); if (T) T.redesenhar(); }),
+      // (lote 255) o terreno em pixel ou em aquarela
+      caixa('hoje:pixel', 'Terreno em pixel (neste aparelho)', ler().pixel !== false, v => { lembrar({ pixel: !!v }); location.reload(); })));      // (o terreno é refeito do zero)
     // (lote 7, parte 5a) os eventos na viagem dos grupos: quem está dentro de um evento que pesa e quem está parado
     // antes de uma passagem fechada (só o mestre: o peso é dele)
     if (ed) { const nv = naViagem(v); if (nv.length) out.push(secao('Os eventos na viagem', h('div', { class: 'lista' }, nv.map(([g, txt]) => h('button', { type: 'button', class: 'li clic', 'data-k': 'nv:' + g.id, onclick: () => irPara(g.id) }, icone(g, v), h('span', { class: 'tx' }, h('b', { text: nomeDe(g, v) }), h('small', { text: txt }))))))); }

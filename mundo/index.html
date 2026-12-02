@@ -85,6 +85,7 @@ button { cursor: pointer; }
 .mundo .papel { background: var(--paper); background-image: linear-gradient(rgba(127,127,127,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(127,127,127,.12) 1px, transparent 1px); background-size: 100px 100px; }
 .mundo svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .mundo canvas.pintura, .mundo canvas.hex-desenho { position: absolute; left: 0; top: 0; pointer-events: none; }
+.mundo.em-pixel canvas.pintura, .mundo.em-pixel canvas.hex-desenho { image-rendering: pixelated; }
 .opts { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; }
 .opts > * { pointer-events: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--fg-2); box-shadow: 0 2px 8px rgba(0,0,0,.25); }

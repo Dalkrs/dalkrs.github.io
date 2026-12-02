@@ -106,6 +106,8 @@
   const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
   const toqueGrosso = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
   // (lote 7, parte 5a) "Animar os eventos" (o painel guarda, neste navegador): ligado de começo
+  // (lote 255) o terreno em pixel (o padrão; quem preferir a aquarela desliga, neste aparelho)
+  const emPixel = () => { try { const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || 'null'); return !(v && v.pixel === false); } catch (e) { return true; } };
   const animarEventos = () => { try { const v = JSON.parse(localStorage.getItem('tinycats:mundo:painel') || 'null'); return !(v && v.animar === false); } catch (e) { return true; } };
   const semMovimento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const num = (v, casas) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -526,6 +528,7 @@
   function redesenhar() {
     if (qTudo) { cancelAnimationFrame(qTudo); qTudo = 0; }
     if (!App || !svg) return;
+    if (mundoEl) mundoEl.classList.toggle('em-pixel', emPixel());      // (lote 255) o terreno sem suavizar
     // no meio de um arrasto o provisório manda; o resto espera o gesto acabar
     if (g && (g.tipo === 'mover' || g.tipo === 'alca' || g.tipo === 'pincel' || g.tipo === 'hexpincel' || g.tipo === 'pintura' || g.tipo === 'carimbos' || g.tipo === 'rabisco')) { adiado = true; return; }
     adiado = false;
@@ -663,18 +666,18 @@
     c.lineCap = 'round'; c.lineJoin = 'round';
     const linha = () => { c.beginPath(); c.moveTo(P[0][0], P[0][1]); if (P.length === 1) c.lineTo(P[0][0] + 0.01, P[0][1]); for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]); };
     c.globalCompositeOperation = t ? 'source-over' : 'destination-out';
-    if (macio) {
+    if (macio && !emPixel()) {
       c.strokeStyle = t ? t.cor : '#000';
       c.globalAlpha = t ? 0.16 : 0.3; c.lineWidth = op.r * 2.5; linha(); c.stroke();
       c.globalAlpha = t ? 0.3 : 0.5; c.lineWidth = op.r * 2.22; linha(); c.stroke();
     }
-    c.globalAlpha = 1; c.strokeStyle = t ? texturaDe(t) : '#000'; c.lineWidth = op.r * 2; linha(); c.stroke();
+    c.globalAlpha = 1; c.imageSmoothingEnabled = !emPixel(); c.strokeStyle = t ? texturaDe(t) : '#000'; c.lineWidth = op.r * 2; linha(); c.stroke();
     c.restore();
   }
   // A textura de um terreno: um ladrilho que se repete, de 1/26 do mapa (o desenho miúdo acompanha o tamanho do mapa).
   function texturaDe(t) {
     const unid = limitar(Math.max(L, A) / 26, 16, 800), px = Math.round(limitar(unid * pintK, 24, 192));
-    const chave = [t.cor, t.tex, px, unid].join('|');
+    const chave = [t.cor, t.tex, px, unid, emPixel()].join('|');
     let pat = texturas.get(chave);
     if (pat) return pat;
     pat = pintCtx.createPattern(ladrilho(t.cor, t.tex || 'liso', px), 'repeat');
@@ -683,9 +686,46 @@
     texturas.set(chave, pat);
     return pat;
   }
+  // (lote 255) O ladrilho em pixel: 16 × 16 pontos, quatro tons da cor do terreno em pontilhado (sem costura) e o
+  // desenho da textura em pontos (árvores, ondas, montes, pedras, tufos…); ampliado sem suavizar.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const MOTIVOS = {
+    arvores: [[2, 2, 'ar'], [10, 6, 'ar'], [5, 11, 'ar'], [13, 13, 'ar']], selva: [[1, 1, 'ar'], [7, 3, 'ar'], [12, 1, 'ar'], [4, 9, 'ar'], [10, 10, 'ar'], [14, 7, 'ar']],
+    montes: [[3, 9, 'mo'], [11, 3, 'mo']], colinas: [[4, 8, 'co'], [12, 2, 'co']], pedras: [[3, 3, 'pe'], [11, 7, 'pe'], [6, 13, 'pe']],
+    ondas: [[2, 3, 'on'], [9, 9, 'on'], [4, 14, 'on']], mato: [[2, 4, 'tu'], [9, 2, 'tu'], [13, 10, 'tu'], [5, 12, 'tu']], savana: [[3, 5, 'tu'], [12, 12, 'ar']],
+    juncos: [[3, 3, 'ju'], [10, 8, 'ju'], [6, 13, 'ju']], areia: [[4, 4, 'po'], [11, 10, 'po'], [8, 1, 'po']], neve: [[3, 6, 'po'], [12, 12, 'po']],
+    tundra: [[4, 3, 'tu'], [11, 11, 'po']], lava: [[3, 4, 'la'], [10, 11, 'la']], cristais: [[4, 4, 'cr'], [11, 10, 'cr']], ruinas: [[4, 5, 'ru'], [11, 12, 'ru']],
+    lavoura: [[0, 2, 'li'], [0, 6, 'li'], [0, 10, 'li'], [0, 14, 'li']], arrozal: [[0, 3, 'li'], [0, 11, 'li']],
+  };
+  const FORMAS = {
+    ar: ['.cc.', 'cbbc', 'cbbd', '.dd.', '.ee.'], mo: ['...l...', '..lbl..', '.lbbbd.', 'lbbbbdd'], co: ['.ll..', 'lbbbd'], pe: ['.l.', 'lbd', '.d.'],
+    on: ['l.l.', '.l.l'], tu: ['c.c', '.c.'], ju: ['c.c', 'c.c', 'd.d'], po: ['l'], la: ['ff', 'fy'], cr: ['.l', 'lb', 'bd'], ru: ['d.d', 'ddd'], li: ['dddddddddddddddd'],
+  };
+  function ladrilhoPx(cor, tex, T) {
+    const N = 16, sm = document.createElement('canvas'); sm.width = sm.height = N;
+    const g = sm.getContext('2d'), base = aq(cor);
+    const tons = [misturar(base, '#000000', 0.16), misturar(base, '#000000', 0.06), base, misturar(base, '#ffffff', 0.1)];
+    let sem = 7; for (const ch of String(tex) + cor) sem = (sem * 31 + ch.charCodeAt(0)) % 2147483647;
+    const ruido = (x, y) => { const a = Math.sin((x * 12.9898 + y * 78.233 + sem % 97) * 1.0) * 43758.5453; return a - Math.floor(a); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const n = 0.5 + 0.35 * Math.sin((x + sem % 5) * 0.785) * Math.cos((y + sem % 3) * 0.785) + (ruido(x, y) - 0.5) * 0.3;
+      let v = Math.floor(n * 4 + (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.9); v = v < 0 ? 0 : v > 3 ? 3 : v;
+      g.fillStyle = tons[v]; g.fillRect(x, y, 1, 1);
+    }
+    const cores = { b: misturar(base, '#000000', 0.25), c: misturar(base, '#1e5a2a', 0.55), d: misturar(base, '#000000', 0.45), e: '#5a3a24', l: misturar(base, '#ffffff', 0.35), f: '#ff7a2a', y: '#ffd24a' };
+    if (/arvore|selva|savana/.test(tex)) cores.b = misturar(base, '#173f1f', 0.6);
+    for (const [mx, my, f] of MOTIVOS[tex] || []) {
+      const rows = FORMAS[f];
+      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const k = r[i]; if (k === '.') continue; g.fillStyle = cores[k]; g.fillRect((mx + i) % N, (my + j) % N, 1, 1); } });
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = T;
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(sm, 0, 0, T, T);
+    return cv;
+  }
   // O ladrilho (desenhado numa caixa de 64 e escalado): a cor do terreno, manchas de aquarela e o desenho da textura,
   // espalhado sem amontoar e repetido nas bordas, para emendar sem costura.
   function ladrilho(cor, tex, T) {
+    if (emPixel()) return ladrilhoPx(cor, tex, T);
     const cv = document.createElement('canvas');
     cv.width = cv.height = T;
     const x = cv.getContext('2d'), esc = tintaDe(cor, 0.45), cla = misturar(aq(cor), '#ffffff', 0.3);
@@ -944,7 +984,7 @@
   // (os da textura, de outro tamanho, embolavam com eles)
   function texturaHex(ctx, t, k, liso) {
     const unid = limitar(Math.max(L, A) / 26, 16, 800), px = Math.round(limitar(unid * k, 24, 192));
-    const tex = liso ? 'liso' : t.tex || 'liso', chave = [t.cor, tex, px, unid].join('|');
+    const tex = liso ? 'liso' : t.tex || 'liso', chave = [t.cor, tex, px, unid, emPixel()].join('|');
     let pat = texturasHex.get(chave);
     if (pat) return pat;
     pat = ctx.createPattern(ladrilho(t.cor, tex, px), 'repeat');
@@ -1082,7 +1122,7 @@
     // (lote 7) a tinta: para cada tipo de terreno, os hexágonos dele numa máscara maior e desfocada, cheia com a textura
     // do terreno — onde dois terrenos se encontram, um se mistura com o outro (a borda macia), sem fresta. Depois, a volta
     // de toda a área pintada recorta a tinta (com a borda macia dela, mais curta): por fora, a tinta não avança.
-    const macio = FILTRO_OK ? limitar(d.m.grade.tam * k * 0.42, 0, 20) : 0, comBorda = macio >= 0.75;      // (lote 63: era 0,3 e até 14 px)
+    const macio = FILTRO_OK && !emPixel() ? limitar(d.m.grade.tam * k * 0.42, 0, 20) : 0, comBorda = macio >= 0.75;      // (lote 63: era 0,3 e até 14 px)
     const sm = comBorda ? limitar(1.25 / macio, 0.12, 1) : 1, ks = k * sm;
     const mw2 = Math.max(1, Math.ceil(w * sm)), mh2 = Math.max(1, Math.ceil(hh * sm));
     const mc = mascaraHex(mw2, mh2), mx = mc.getContext('2d'), tc = trabalhoHex(w, hh), tx = tc.getContext('2d');
@@ -1138,6 +1178,7 @@
       tx.drawImage(mc, px * sm, py * sm, pw * sm, ph * sm, px, py, pw, ph);
       tx.globalCompositeOperation = 'source-in';
       tx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+      tx.imageSmoothingEnabled = !emPixel();
       tx.fillStyle = texturaHex(tx, t, k, comDesenhos);
       tx.fillRect(cx[0], cx[1], cx[2] - cx[0], cx[3] - cx[1]);
       tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over';

@@ -2,6 +2,14 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-15",
+      "data": "2026-12-02",
+      "titulo": "Mapa-múndi em pixel",
+      "itens": [
+        { "tipo": "melhorou", "texto": "O terreno do Mapa-múndi (o pintado à mão e o de cada hexágono) agora é desenhado em pixel: árvores, montes, ondas, pedras e tufos em pontinhos, com a borda reta. Quem preferir a aquarela de antes desliga em Hoje → “Terreno em pixel” (vale só no aparelho)." }
+      ]
+    },
+    {
       "versao": "2026.12.02-14",
       "data": "2026-12-02",
       "titulo": "Letra em pixel nos títulos",
