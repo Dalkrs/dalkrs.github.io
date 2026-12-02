@@ -2519,12 +2519,17 @@ const UI = (() => {
     const L = t.light, V = t.vis;
     /* (lote 26) Na ordem de quem joga: primeiro o que se mexe durante a sessão (barras, condições, números, ferimentos),
        depois, fechados e com o resumo no título, os ajustes do token. */
-    return [head,
+    // (lote 249) o lado, logo no alto (quem cria o token escolhe na hora): Aliado, Inimigo ou Neutro
+    const ladoAuto = !t.lado ? (tokInimigo(t) ? 'Inimigo' : 'Aliado') : '';
+    const ladoRow = !t.prop ? h('div', { class: 'tk-lado' + (!t.lado && !t.char && !t.owner ? ' novo' : '') },
+      h('span', { class: 'tk-lado-r', text: 'Lado' }),
+      seg('tk-lado', t.lado || '', [['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro'], ['', 'Automático' + (ladoAuto ? ' (' + ladoAuto + ')' : '')]], v => U({ lado: v || null }, 'Lado do token'))) : null;
+    return [head, ladoRow,
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
           Luta.podeAtaque() ? btn('Ataque com defesa…', () => Luta.ataque([t]), { icon: 'shield', id: 'tk-ataque', title: 'Um ataque contra este token: você diz o dano e qual defesa desconta; quem defende pode rolar (tecla K)' }) : null),
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
-        isGM() && !t.prop ? field('Lado (na barra de turnos)', seg('tk-lado', t.lado || '', [['', 'Automático'], ['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro']], v => U({ lado: v || null })), 'stack') : null),
+),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
       menteBox(t),
       fadigaBox(t),
@@ -4071,6 +4076,9 @@ const UI = (() => {
     const box = el.fila; if (!box) return;
     const sc = Store.scene(), tn = sc && sc.turn;
     if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
+    // (lote 249) a barra fica logo abaixo da faixa de opções da ferramenta, quando ela está aberta (não a cobre)
+    const op = box.parentNode && box.parentNode.querySelector('.opts:not([hidden])');
+    box.style.top = op ? (op.offsetTop + op.offsetHeight + 8) + 'px' : '';
     const lista = tn.list.filter(e => isGM() || !e.inv).slice(0, 14);
     const iCur = lista.findIndex(e => e.id === tn.cur);
     const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length + (t.lado || '') : '']; })]);

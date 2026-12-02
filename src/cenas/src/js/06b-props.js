@@ -1530,6 +1530,27 @@ const Props = (() => {
     const ang = rad(t.rot || 0), semente = (hashStr(t.id) % 997) + 1;
     let R = t.size * sc.cell / 2, B = R, cx = t.x + R, cy = t.y + R;
     if (def.fw && t.fw > 0 && t.fh > 0) { const [w, h] = tokWH(t); R = t.fw * sc.cell / 2; B = t.fh * sc.cell / 2; cx = t.x + w * sc.cell / 2; cy = t.y + h * sc.cell / 2; }
+    // (lote 249) O objeto parado vira uma imagem guardada (sprite): desenhar centenas de objetos em vetor a cada quadro
+    // pesava (a cena grande caía para ~7 quadros por segundo). Os que se mexem (fogo, def.vivo) seguem em vetor.
+    if (SPR_ON && !def.fogo && !def.vivo && !def.semCache) {
+      const m = c.getTransform(), esc = Math.hypot(m.a, m.b) || 1, qz = Math.pow(2, Math.round(Math.log2(esc) * 3) / 3);
+      const lado = Math.max(R, B) * 2 * 1.5, W = Math.ceil(lado * qz);
+      if (W > 4 && W <= 1600) {
+        const apag = !!(def.luz && t.light && t.light.on === false), est = estado(t);
+        const k = [t.prop, R, B, t.rot || 0, est, apag ? 1 : 0, t.chamaCor || '', t.color || '', t.mq || '', t.cores ? JSON.stringify(t.cores) : '', t.bras ? JSON.stringify(t.bras) : '', t.q || '', semente, qz.toFixed(3)].join('|');
+        let spr = SPR.get(k);
+        if (spr) { SPR.delete(k); SPR.set(k, spr); }          // (o usado agora vai para o fim: o mais velho sai primeiro)
+        else {
+          spr = document.createElement('canvas'); spr.width = spr.height = W;
+          const g = spr.getContext('2d');
+          g.translate(W / 2, W / 2); g.scale(qz, qz); g.rotate(ang);
+          APAGADO = apag; CHAMA = t.chamaCor || ''; EST = est;
+          try { def.draw(g, R, tm, semente, ang, t, B); } catch (e) { spr = null; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
+          if (spr) { SPR.set(k, spr); sprPx += W * W; while (SPR.size > 1 && (SPR.size > 900 || sprPx > 60e6)) { const [k0, v0] = SPR.entries().next().value; sprPx -= v0.width * v0.height; SPR.delete(k0); } }
+        }
+        if (spr) { c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); return; }
+      }
+    }
     c.save();
     c.translate(cx, cy); c.rotate(ang);
     APAGADO = !!(def.luz && t.light && t.light.on === false);
@@ -1538,6 +1559,7 @@ const Props = (() => {
     try { def.draw(c, R, tm, semente, ang, t, B); } finally { APAGADO = false; EST = ''; CHAMA = ''; }
     c.restore();
   }
+  const SPR = new Map(); let sprPx = 0, SPR_ON = true;
   /* (lote 121) Desenha o objeto id num canvas qualquer (as prévias dos geradores): o canto (x, y) e as medidas em
      quadrados (fw × fh, de pé; o giro troca), cell: o lado do quadrado em pixels. */
   function desenhar(g, id, x, y, fw, fh, rot, cell, tm) {
@@ -1644,5 +1666,5 @@ const Props = (() => {
   function registrar(id, def) { P[id] = def; if (!ORDER.includes(id)) ORDER.push(id); }
   function grupo(id, n) { if (!G.some(g => g.id === id)) G.push({ id, n }); }
   const kit = { caixa, sombra, linha, grad, radial, hsh, MAD, PED, FER, chama, brasa, pedrinha, tabua, folhas, osso, cranio, tom, apagado: () => APAGADO, est: () => EST, chamaCor: () => CHAMA };
-  return { P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
+  return { sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
 })();

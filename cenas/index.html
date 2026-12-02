@@ -698,7 +698,8 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .turnb-t { white-space: nowrap; }
 /* (lote 239 / 246) a barra de turnos, no alto à esquerda da cena */
 .fila { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: calc(100% - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
-  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); }
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); pointer-events: none; }
+.fila-p, .fila-card { pointer-events: auto; }   /* (só os retratos pegam o clique; o resto deixa passar para o mapa) */
 .opts:not([hidden]) ~ .fila { top: 60px; }
 .fila-r { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--lamp); padding: 0 8px 0 2px; border-right: 1px solid var(--line); }
 .fila-r small { font: 700 9.5px var(--ui, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
@@ -1623,6 +1624,11 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .ha-res { font-weight: 700; min-width: 54px; }
 .ha-conds, .ha-extra { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .ha-nota, .ha-vazio { margin: 0; font-size: 12.5px; color: var(--muted, #a9a39a); }
+
+/* (lote 249) o lado do token, no alto do painel */
+.tk-lado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); }
+.tk-lado.novo { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp) inset; }
+.tk-lado-r { font: 700 12px var(--ui, sans-serif); color: var(--fg-2); text-transform: uppercase; letter-spacing: .06em; }
 </style>
 </head>
 <body>
@@ -6979,6 +6985,27 @@ const Props = (() => {
     const ang = rad(t.rot || 0), semente = (hashStr(t.id) % 997) + 1;
     let R = t.size * sc.cell / 2, B = R, cx = t.x + R, cy = t.y + R;
     if (def.fw && t.fw > 0 && t.fh > 0) { const [w, h] = tokWH(t); R = t.fw * sc.cell / 2; B = t.fh * sc.cell / 2; cx = t.x + w * sc.cell / 2; cy = t.y + h * sc.cell / 2; }
+    // (lote 249) O objeto parado vira uma imagem guardada (sprite): desenhar centenas de objetos em vetor a cada quadro
+    // pesava (a cena grande caía para ~7 quadros por segundo). Os que se mexem (fogo, def.vivo) seguem em vetor.
+    if (SPR_ON && !def.fogo && !def.vivo && !def.semCache) {
+      const m = c.getTransform(), esc = Math.hypot(m.a, m.b) || 1, qz = Math.pow(2, Math.round(Math.log2(esc) * 3) / 3);
+      const lado = Math.max(R, B) * 2 * 1.5, W = Math.ceil(lado * qz);
+      if (W > 4 && W <= 1600) {
+        const apag = !!(def.luz && t.light && t.light.on === false), est = estado(t);
+        const k = [t.prop, R, B, t.rot || 0, est, apag ? 1 : 0, t.chamaCor || '', t.color || '', t.mq || '', t.cores ? JSON.stringify(t.cores) : '', t.bras ? JSON.stringify(t.bras) : '', t.q || '', semente, qz.toFixed(3)].join('|');
+        let spr = SPR.get(k);
+        if (spr) { SPR.delete(k); SPR.set(k, spr); }          // (o usado agora vai para o fim: o mais velho sai primeiro)
+        else {
+          spr = document.createElement('canvas'); spr.width = spr.height = W;
+          const g = spr.getContext('2d');
+          g.translate(W / 2, W / 2); g.scale(qz, qz); g.rotate(ang);
+          APAGADO = apag; CHAMA = t.chamaCor || ''; EST = est;
+          try { def.draw(g, R, tm, semente, ang, t, B); } catch (e) { spr = null; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
+          if (spr) { SPR.set(k, spr); sprPx += W * W; while (SPR.size > 1 && (SPR.size > 900 || sprPx > 60e6)) { const [k0, v0] = SPR.entries().next().value; sprPx -= v0.width * v0.height; SPR.delete(k0); } }
+        }
+        if (spr) { c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); return; }
+      }
+    }
     c.save();
     c.translate(cx, cy); c.rotate(ang);
     APAGADO = !!(def.luz && t.light && t.light.on === false);
@@ -6987,6 +7014,7 @@ const Props = (() => {
     try { def.draw(c, R, tm, semente, ang, t, B); } finally { APAGADO = false; EST = ''; CHAMA = ''; }
     c.restore();
   }
+  const SPR = new Map(); let sprPx = 0, SPR_ON = true;
   /* (lote 121) Desenha o objeto id num canvas qualquer (as prévias dos geradores): o canto (x, y) e as medidas em
      quadrados (fw × fh, de pé; o giro troca), cell: o lado do quadrado em pixels. */
   function desenhar(g, id, x, y, fw, fh, rot, cell, tm) {
@@ -7093,7 +7121,7 @@ const Props = (() => {
   function registrar(id, def) { P[id] = def; if (!ORDER.includes(id)) ORDER.push(id); }
   function grupo(id, n) { if (!G.some(g => g.id === id)) G.push({ id, n }); }
   const kit = { caixa, sombra, linha, grad, radial, hsh, MAD, PED, FER, chama, brasa, pedrinha, tabua, folhas, osso, cranio, tom, apagado: () => APAGADO, est: () => EST, chamaCor: () => CHAMA };
-  return { P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
+  return { sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
 })();
 /* ---------------------------------------------------------------
    6b2. OBJETOS NOVOS (lote 48) — o mercado e a cidade, o templo e a cripta, a forja e a oficina, o oriental e os
@@ -18801,13 +18829,14 @@ const Render = (() => {
       const d = tk.prop ? Props.P[tk.prop] : null;
       if (!d || !d.fogo || (tk.light && tk.light.on === false) || (!gm && tk.hidden)) continue;
       const [x0, y0, R] = tokC(tk, sc), k = hashStr(tk.id) % 97, grande = ['fogueira', 'lareira', 'fornalha', 'braseiro', 'carvao', 'circuloInvocacao'].includes(tk.prop);
+      if (!naVista(x0, y0 - R * 2, R * 4)) continue;          // (lote 249)
       const n = grande ? 6 : 3, sobe = R * (grande ? 3.4 : 2.2);
       c.save();
       for (let i = 0; i < n; i++) {
         const f = ((t * 0.16 + i / n + k * 0.013) % 1), y = y0 - f * sobe, x = x0 + Math.sin(f * 5 + i * 1.7 + k) * R * 0.35 + f * R * 0.5;
         const r = R * (0.18 + f * (grande ? 0.75 : 0.45));
         c.globalAlpha = (1 - f) * (f < 0.1 ? f * 10 : 1) * (grande ? 0.22 : 0.16);
-        c.fillStyle = radial0(c, x, y, r); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.drawImage(fumacaSpr(), x - r, y - r, r * 2, r * 2);   // (lote 249) a mancha pronta, não um gradiente por fiapo
       }
       c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (grande ? 6 : 2); i++) {
@@ -18817,11 +18846,25 @@ const Render = (() => {
       c.restore();
     }
   }
+  let fumacaCv = null;
+  function fumacaSpr() {
+    if (fumacaCv) return fumacaCv;
+    fumacaCv = document.createElement('canvas'); fumacaCv.width = fumacaCv.height = 64;
+    const g = fumacaCv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(150,150,150,0.9)'); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return fumacaCv;
+  }
   const radial0 = (c, x, y, r) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(150,150,150,0.9)'); g.addColorStop(1, 'rgba(120,120,120,0)'); return g; };
+  /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
+     depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
+  const escondido = () => document.hidden || cw < 2 || ch < 2;
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
-    const anim = animating();
-    if (need || (anim && ts - last > 30)) {
+    const anim = !escondido() && animating();
+    // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
+    if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {
       need = false; last = ts; tNow = ts / 1000;
       const t0 = performance.now();
       try { draw(ts); broke = false; }
@@ -18843,6 +18886,8 @@ const Render = (() => {
     c.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
   }
 
+  // (lote 249) está na tela? (um círculo do mundo: o centro e o raio) — para não desenhar o que não se vê
+  const naVista = (x, y, r) => { const v = App.view, w = cw / v.z, h = ch / v.z; return x + r >= v.x && y + r >= v.y && x - r <= v.x + w && y - r <= v.y + h; };
   /* ---- Câmera ---- */
   const toScreen = (x, y) => [(x - App.view.x) * App.view.z, (y - App.view.y) * App.view.z];
   function zoomAt(sx, sy, z) {
@@ -19508,19 +19553,31 @@ const Render = (() => {
   }
   /* O brilho que tremula das chamas: um clarão quente, que cresce e diminui sem ritmo certo, dentro do que a luz
      alcança (o polígono dela, que as paredes cortam). Só com a cena em penumbra ou no escuro. */
+  const brilhos = new Map();
+  function brilhoSpr(c) {
+    let cv0 = brilhos.get(c); if (cv0) return cv0;
+    cv0 = document.createElement('canvas'); cv0.width = cv0.height = 128;
+    const g = cv0.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, hexA(c, 0.22)); gr.addColorStop(0.45, hexA(c, 0.11)); gr.addColorStop(1, hexA(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    if (brilhos.size > 40) brilhos.clear();
+    brilhos.set(c, cv0); return cv0;
+  }
   function drawFlicker(sc, t) {
     const fl = Vision.out.flick;
     if (!fl.length || sc.light === 'claro') return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const f of fl) {
+      if (!naVista(f.x, f.y, f.r)) continue;                 // (lote 249) a luz fora da tela não pisca
       const k = hashStr(String(f.k)) % 97, n = 0.5 + 0.28 * Math.sin(t * 7.3 + k) + 0.22 * Math.sin(t * 12.9 + k * 1.7);
+      if (!f.path) { const p = new Path2D(); p.moveTo(f.poly[0], f.poly[1]); for (let i = 2; i < f.poly.length; i += 2) p.lineTo(f.poly[i], f.poly[i + 1]); p.closePath(); f.path = p; }
       ctx.save();
-      ctx.beginPath(); ctx.moveTo(f.poly[0], f.poly[1]); for (let i = 2; i < f.poly.length; i += 2) ctx.lineTo(f.poly[i], f.poly[i + 1]); ctx.closePath(); ctx.clip();
+      ctx.clip(f.path);
       const r = f.r * (0.9 + 0.1 * n);
-      const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-      gr.addColorStop(0, hexA(f.c, 0.1 + 0.12 * n)); gr.addColorStop(0.45, hexA(f.c, 0.05 + 0.06 * n)); gr.addColorStop(1, hexA(f.c, 0));
-      ctx.fillStyle = gr; ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+      // (lote 249) o brilho pronto da cor (um só por cor), com a força pela transparência — antes, um gradiente novo por luz a cada quadro
+      ctx.globalAlpha = Math.max(0, Math.min(1, (0.1 + 0.12 * n) / 0.22));
+      ctx.drawImage(brilhoSpr(f.c), f.x - r, f.y - r, r * 2, r * 2);
       ctx.restore();
     }
     ctx.restore();
@@ -24374,12 +24431,17 @@ const UI = (() => {
     const L = t.light, V = t.vis;
     /* (lote 26) Na ordem de quem joga: primeiro o que se mexe durante a sessão (barras, condições, números, ferimentos),
        depois, fechados e com o resumo no título, os ajustes do token. */
-    return [head,
+    // (lote 249) o lado, logo no alto (quem cria o token escolhe na hora): Aliado, Inimigo ou Neutro
+    const ladoAuto = !t.lado ? (tokInimigo(t) ? 'Inimigo' : 'Aliado') : '';
+    const ladoRow = !t.prop ? h('div', { class: 'tk-lado' + (!t.lado && !t.char && !t.owner ? ' novo' : '') },
+      h('span', { class: 'tk-lado-r', text: 'Lado' }),
+      seg('tk-lado', t.lado || '', [['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro'], ['', 'Automático' + (ladoAuto ? ' (' + ladoAuto + ')' : '')]], v => U({ lado: v || null }, 'Lado do token'))) : null;
+    return [head, ladoRow,
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
           Luta.podeAtaque() ? btn('Ataque com defesa…', () => Luta.ataque([t]), { icon: 'shield', id: 'tk-ataque', title: 'Um ataque contra este token: você diz o dano e qual defesa desconta; quem defende pode rolar (tecla K)' }) : null),
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
-        isGM() && !t.prop ? field('Lado (na barra de turnos)', seg('tk-lado', t.lado || '', [['', 'Automático'], ['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro']], v => U({ lado: v || null })), 'stack') : null),
+),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
       menteBox(t),
       fadigaBox(t),
@@ -25926,6 +25988,9 @@ const UI = (() => {
     const box = el.fila; if (!box) return;
     const sc = Store.scene(), tn = sc && sc.turn;
     if (!tn || !tn.on || !tn.list.length) { if (!box.hidden) { box.hidden = true; box.replaceChildren(); box.__k = ''; } return; }
+    // (lote 249) a barra fica logo abaixo da faixa de opções da ferramenta, quando ela está aberta (não a cobre)
+    const op = box.parentNode && box.parentNode.querySelector('.opts:not([hidden])');
+    box.style.top = op ? (op.offsetTop + op.offsetHeight + 8) + 'px' : '';
     const lista = tn.list.filter(e => isGM() || !e.inv).slice(0, 14);
     const iCur = lista.findIndex(e => e.id === tn.cur);
     const k = JSON.stringify([tn.cur, tn.round, lista.map(e => { const t = turnToks(e)[0]; const b = vidaDe(t); return [e.id, t ? t.img || '' : '', t ? t.color || '' : '', turnName(e), b ? [b.v, b.m] : 0, t ? (t.conds || []).join() + JSON.stringify(t.cinfo || {}).length + (t.lado || '') : '']; })]);

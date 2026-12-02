@@ -95,13 +95,14 @@ const Render = (() => {
       const d = tk.prop ? Props.P[tk.prop] : null;
       if (!d || !d.fogo || (tk.light && tk.light.on === false) || (!gm && tk.hidden)) continue;
       const [x0, y0, R] = tokC(tk, sc), k = hashStr(tk.id) % 97, grande = ['fogueira', 'lareira', 'fornalha', 'braseiro', 'carvao', 'circuloInvocacao'].includes(tk.prop);
+      if (!naVista(x0, y0 - R * 2, R * 4)) continue;          // (lote 249)
       const n = grande ? 6 : 3, sobe = R * (grande ? 3.4 : 2.2);
       c.save();
       for (let i = 0; i < n; i++) {
         const f = ((t * 0.16 + i / n + k * 0.013) % 1), y = y0 - f * sobe, x = x0 + Math.sin(f * 5 + i * 1.7 + k) * R * 0.35 + f * R * 0.5;
         const r = R * (0.18 + f * (grande ? 0.75 : 0.45));
         c.globalAlpha = (1 - f) * (f < 0.1 ? f * 10 : 1) * (grande ? 0.22 : 0.16);
-        c.fillStyle = radial0(c, x, y, r); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.drawImage(fumacaSpr(), x - r, y - r, r * 2, r * 2);   // (lote 249) a mancha pronta, não um gradiente por fiapo
       }
       c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (grande ? 6 : 2); i++) {
@@ -111,11 +112,25 @@ const Render = (() => {
       c.restore();
     }
   }
+  let fumacaCv = null;
+  function fumacaSpr() {
+    if (fumacaCv) return fumacaCv;
+    fumacaCv = document.createElement('canvas'); fumacaCv.width = fumacaCv.height = 64;
+    const g = fumacaCv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(150,150,150,0.9)'); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return fumacaCv;
+  }
   const radial0 = (c, x, y, r) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(150,150,150,0.9)'); g.addColorStop(1, 'rgba(120,120,120,0)'); return g; };
+  /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
+     depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
+  const escondido = () => document.hidden || cw < 2 || ch < 2;
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
-    const anim = animating();
-    if (need || (anim && ts - last > 30)) {
+    const anim = !escondido() && animating();
+    // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
+    if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {
       need = false; last = ts; tNow = ts / 1000;
       const t0 = performance.now();
       try { draw(ts); broke = false; }
@@ -137,6 +152,8 @@ const Render = (() => {
     c.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
   }
 
+  // (lote 249) está na tela? (um círculo do mundo: o centro e o raio) — para não desenhar o que não se vê
+  const naVista = (x, y, r) => { const v = App.view, w = cw / v.z, h = ch / v.z; return x + r >= v.x && y + r >= v.y && x - r <= v.x + w && y - r <= v.y + h; };
   /* ---- Câmera ---- */
   const toScreen = (x, y) => [(x - App.view.x) * App.view.z, (y - App.view.y) * App.view.z];
   function zoomAt(sx, sy, z) {
@@ -802,19 +819,31 @@ const Render = (() => {
   }
   /* O brilho que tremula das chamas: um clarão quente, que cresce e diminui sem ritmo certo, dentro do que a luz
      alcança (o polígono dela, que as paredes cortam). Só com a cena em penumbra ou no escuro. */
+  const brilhos = new Map();
+  function brilhoSpr(c) {
+    let cv0 = brilhos.get(c); if (cv0) return cv0;
+    cv0 = document.createElement('canvas'); cv0.width = cv0.height = 128;
+    const g = cv0.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, hexA(c, 0.22)); gr.addColorStop(0.45, hexA(c, 0.11)); gr.addColorStop(1, hexA(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    if (brilhos.size > 40) brilhos.clear();
+    brilhos.set(c, cv0); return cv0;
+  }
   function drawFlicker(sc, t) {
     const fl = Vision.out.flick;
     if (!fl.length || sc.light === 'claro') return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const f of fl) {
+      if (!naVista(f.x, f.y, f.r)) continue;                 // (lote 249) a luz fora da tela não pisca
       const k = hashStr(String(f.k)) % 97, n = 0.5 + 0.28 * Math.sin(t * 7.3 + k) + 0.22 * Math.sin(t * 12.9 + k * 1.7);
+      if (!f.path) { const p = new Path2D(); p.moveTo(f.poly[0], f.poly[1]); for (let i = 2; i < f.poly.length; i += 2) p.lineTo(f.poly[i], f.poly[i + 1]); p.closePath(); f.path = p; }
       ctx.save();
-      ctx.beginPath(); ctx.moveTo(f.poly[0], f.poly[1]); for (let i = 2; i < f.poly.length; i += 2) ctx.lineTo(f.poly[i], f.poly[i + 1]); ctx.closePath(); ctx.clip();
+      ctx.clip(f.path);
       const r = f.r * (0.9 + 0.1 * n);
-      const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-      gr.addColorStop(0, hexA(f.c, 0.1 + 0.12 * n)); gr.addColorStop(0.45, hexA(f.c, 0.05 + 0.06 * n)); gr.addColorStop(1, hexA(f.c, 0));
-      ctx.fillStyle = gr; ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+      // (lote 249) o brilho pronto da cor (um só por cor), com a força pela transparência — antes, um gradiente novo por luz a cada quadro
+      ctx.globalAlpha = Math.max(0, Math.min(1, (0.1 + 0.12 * n) / 0.22));
+      ctx.drawImage(brilhoSpr(f.c), f.x - r, f.y - r, r * 2, r * 2);
       ctx.restore();
     }
     ctx.restore();
