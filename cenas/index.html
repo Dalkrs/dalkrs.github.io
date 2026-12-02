@@ -1275,6 +1275,14 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--pb-linha); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: transparent; color: var(--pb-tinta); line-height: 1.2; height: auto; }
 .pb-chip b { font-weight: 800; color: var(--pb-enche); }
 /* (lote 238) a habilidade com cor (Força vermelha, Canalização azul, Híbrida verde, Proibida roxa) e o elemento; as abas das classes, na Mana */
+.pb-ods { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+.pb-od-t { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #ffd27a; }
+.pb-od { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.pb-od-nome { font-weight: 600; }
+.pb-od-bl { display: inline-flex; gap: 2px; }
+.pb-od-bl i { width: 7px; height: 10px; background: rgba(255,255,255,.12); display: inline-block; }
+.pb-od-bl i.on { background: #ffd27a; box-shadow: 0 0 4px #ffb84a; }
+.pb-od-b { padding: 2px 7px; font-size: 11.5px; }
 .pb-hab-ic { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
 .pb-hab-ic svg { image-rendering: pixelated; }
 .pb-hab-reac { font-style: normal; color: #ffd27a; margin-left: 3px; }
@@ -1583,10 +1591,10 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=27"></script>
+<script src="../tc/barras-painel.js?v=28"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=9"></script>
+<script src="../tc/habilidades.js?v=10"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14692,6 +14700,18 @@ const Fichas = (() => {
     P.gravar(charId, { estado: Object.assign({}, e, { hrc }) });
     return true;
   }
+  /* (lote 244) A barra do Overdrive à mão (o mestre ou o dono): v = '+1', '-1', 'cheio' ou 'vazio'. → o novo valor | null */
+  function odAjustar(charId, hid, v) {
+    const l = get(charId), Hb = window.TC && window.TC.habilidades;
+    if (!P || !Hb || !Hb.odPor || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
+    const h = Hb.norm((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).find(x => x && x.id === hid));
+    if (!h || !h.od) return null;
+    const e = l.estado || {}, p0 = Hb.prog(e, hid), alvo = v === 'cheio' ? h.od.max : v === 'vazio' ? 0 : p0.o + (Number(v) || 0), p1 = Hb.odPor(h, p0, alvo);
+    if (p1.o === p0.o) return p0.o;
+    const hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {}); hab[hid] = { u: p1.u, o: p1.o };
+    P.gravar(charId, { estado: Object.assign({}, e, { hab }) });
+    return p1.o;
+  }
   /* (lote 37) A corrupção do personagem do token (ver tc/corrupcao.js): { tipo, n, cor } ou null. O documento dela tem o
      dono do personagem como dono: só chega a quem mestra e a esse jogador — para os outros, nada (nem a aura). */
   function corrDoTok(t) {
@@ -14725,7 +14745,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -56090,7 +56110,7 @@ const PainelBarras = (() => {
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
   }
@@ -56223,6 +56243,14 @@ const PainelBarras = (() => {
       if (!h || !h.ed || !h.hid || !ator.char || !Fichas.usoHab) return;
       const r = Fichas.usoHab(ator.char, h.hid, !!h.od, ctxRec());   // (lote 243: a recarga)
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
+    };
+    // (lote 244) a barra do Overdrive à mão (o mestre ou o dono): '+1', '-1', 'cheio', 'vazio'
+    if (ator.char && Fichas.odAjustar) ator.odPor = (hid, v) => {
+      const n = Fichas.odAjustar(ator.char, hid, v);
+      if (n == null) return false;
+      try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar(v === 'cheio' ? 'critico' : 'clique'); } catch (e) { /* sem som */ }
+      setTimeout(render, 60);
+      return true;
     };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
     // (lote 241) os encantamentos que este token mantém (as condições marcadas com enc nos tokens da cena)

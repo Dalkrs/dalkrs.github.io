@@ -1184,6 +1184,18 @@ const Fichas = (() => {
     P.gravar(charId, { estado: Object.assign({}, e, { hrc }) });
     return true;
   }
+  /* (lote 244) A barra do Overdrive à mão (o mestre ou o dono): v = '+1', '-1', 'cheio' ou 'vazio'. → o novo valor | null */
+  function odAjustar(charId, hid, v) {
+    const l = get(charId), Hb = window.TC && window.TC.habilidades;
+    if (!P || !Hb || !Hb.odPor || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
+    const h = Hb.norm((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).find(x => x && x.id === hid));
+    if (!h || !h.od) return null;
+    const e = l.estado || {}, p0 = Hb.prog(e, hid), alvo = v === 'cheio' ? h.od.max : v === 'vazio' ? 0 : p0.o + (Number(v) || 0), p1 = Hb.odPor(h, p0, alvo);
+    if (p1.o === p0.o) return p0.o;
+    const hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {}); hab[hid] = { u: p1.u, o: p1.o };
+    P.gravar(charId, { estado: Object.assign({}, e, { hab }) });
+    return p1.o;
+  }
   /* (lote 37) A corrupção do personagem do token (ver tc/corrupcao.js): { tipo, n, cor } ou null. O documento dela tem o
      dono do personagem como dono: só chega a quem mestra e a esse jogador — para os outros, nada (nem a aura). */
   function corrDoTok(t) {
@@ -1217,7 +1229,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

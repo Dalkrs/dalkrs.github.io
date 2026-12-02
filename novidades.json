@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-03",
+      "data": "2026-12-02",
+      "titulo": "Os graus na ordem do Bruno",
+      "itens": [
+        { "tipo": "melhorou", "texto": "Os graus agora são Básico → Avançado → Supremo → Absoluto, e o Overdrive abre ao chegar no Absoluto. As habilidades que já existiam foram passadas: o Elite virou Supremo e o que o Supremo antigo melhorava foi para o Absoluto." },
+        { "tipo": "novo", "texto": "A barra do Overdrive pode ser mexida à mão (−1, +1, Encher, Esvaziar), na ficha e no painel das Cenas, pelo mestre ou pelo dono — para quando outra atividade encher a barra." },
+        { "tipo": "novo", "texto": "Cada grau (e o Overdrive) pode pôr, trocar ou tirar condições e buffs, e mudar onde a habilidade pega e a área.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-02",
       "data": "2026-12-02",
       "titulo": "Criar habilidades ficou mais fácil",

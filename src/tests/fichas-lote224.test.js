@@ -14,12 +14,12 @@ const cfg = R.cfgPadrao();
 /* ---------------- as contas ---------------- */
 { const h = Hb.norm({ nome: 'Bola de Fogo', custo: { b: 'Preparo', v: 4 }, sp: { m: 'ponto', al: 8, f: 'circ', r: 2, q: 'i', d: 2, c: [['fogo', 2, 'vigor', 'a']], z: { fx: 'fogo', t: 2 } },
     graus: [{ pts: 5, mais: { d: 1 } }, { pts: 15, mais: { r: 1 } }, {}, { pts: 60, mais: { custo: 2 } }], od: { txt: 'Meteoro', max: 5, uso: 1, longo: 2, mais: { d: 2, r: 2 } } });
-  ok(j(h.graus.map(g => g.pts)) === j([5, 15, 50, 60]), 'os graus: os pontos sobem sempre (o vazio pega 50)');
-  ok(Hb.grauDe(h, 4) === 0 && Hb.grauDe(h, 5) === 1 && Hb.grauDe(h, 60) === 4, 'o grau pelos pontos de uso');
-  const e4 = Hb.efetiva(h, 4), od = Hb.efetiva(h, 4, true);
-  ok(e4.custo.v === 2 && e4.sp.d === 3 && e4.sp.r === 3 && od.sp.d === 5 && od.sp.r === 5, 'no Supremo: custo 2, Dano III, área 3; o Overdrive: Dano V, área 5');
+  ok(j(h.graus.map(g => g.pts)) === j([5, 15, 60]), '(lote 244) os 4 graus antigos viram 3 (o Supremo antigo entra no Absoluto)');
+  ok(Hb.grauDe(h, 4) === 0 && Hb.grauDe(h, 5) === 1 && Hb.grauDe(h, 60) === 3, 'o grau pelos pontos de uso');
+  const e4 = Hb.efetiva(h, 3), od = Hb.efetiva(h, 3, true);
+  ok(e4.custo.v === 2 && e4.sp.d === 3 && e4.sp.r === 3 && od.sp.d === 5 && od.sp.r === 5, 'no Absoluto: custo 2, Dano III, área 3; o Overdrive: Dano V, área 5');
   let p = Hb.usar(h, { u: 59, o: 0 });
-  ok(p.u === 60 && p.subiu === 'Supremo' && p.o === 1, 'o uso que chega ao Supremo avisa e já enche o Overdrive');
+  ok(p.u === 60 && p.subiu === 'Absoluto' && p.o === 1, 'o uso que chega ao Absoluto avisa e já enche o Overdrive');
   p = Hb.descanso(h, p, 'longo'); ok(p.o === 3, 'o descanso longo enche');
   ok(Hb.odCheio(h, { u: 60, o: 5 }) && Hb.usar(h, { u: 60, o: 5 }, true).o === 0, 'cheio: o uso do Overdrive zera a barra');
   ok(Hb.bonus(h, { u: 3, o: 0 }, 12).u === 15 && Hb.bonus(h, { u: 3, o: 0 }, -9).u === 0, 'o bônus à mão (+12, e nunca abaixo de 0)');
@@ -84,11 +84,11 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await foto('l228-passo-onde');
     await vai();
     await clic('[data-wz="cb"][data-v="Postura"]'); await clic('[data-num="cv"][data-d="1"]', 2); await vai();
-    ok(await m.locator('[data-gabre]').count() === 1 && await m.locator('.wz-grau.trancado').count() === 3, 'os graus: só o Avançado para liberar; os outros trancados');
+    ok(await m.locator('[data-gabre]').count() === 1 && await m.locator('.wz-grau.trancado').count() === 2, 'os graus: só o Avançado para liberar; os outros trancados');
     await clic('[data-gabre="0"]'); await m.locator('[data-gtxt="0"]').fill('O corte chega mais longe'); await clic('[data-gi="0"] .wz-det summary'); await clic('[data-num="g0al"][data-d="1"]', 2);
-    await clic('[data-gabre="1"]'); await clic('[data-gabre="2"]');
-    ok(await m.locator('[data-odabre]').count() === 0, 'o Overdrive só aparece depois do Supremo');
-    await clic('[data-gabre="3"]'); await clic('[data-odabre]');
+    await clic('[data-gabre="1"]');
+    ok(await m.locator('[data-odabre]').count() === 0, 'o Overdrive só aparece depois do Absoluto');
+    await clic('[data-gabre="2"]'); await clic('[data-odabre]');
     await m.locator('[data-wzt="odtxt"]').fill('Tufão: o cone vira um círculo enorme'); await clic('[data-num="odmax"][data-d="-1"]', 6); await clic('.wz-grau.od .wz-det summary'); await clic('[data-num="or"][data-d="1"]', 3);
     // (lote 229) o Overdrive muda a natureza: o cone vira círculo e pega os aliados
     await clic('.wz-grau.od .wz-det:has(.wz-odsp) summary'); await clic('[data-wz="odf"][data-v="circ"]'); await clic('[data-wz="odq"][data-v="a"]');
@@ -113,7 +113,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(/Avançado/.test(await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-grau').innerText()) && /O corte chega mais longe/.test(await P.locator('.hb-card', { hasText: 'Corte do Vento' }).innerText()), '+12: Avançado, com o texto do grau');
     ok(/até 6/.test(await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-rs').innerText()), 'e o alcance já conta o grau (4 + 2)');
     await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('[data-hbbonus]').fill('+200'); await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('[data-hbbonus]').press('Enter'); await w(400);
-    ok(/Supremo/.test(await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-grau').innerText()) && await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-od').isVisible(), 'no Supremo aparece a barra do Overdrive');
+    ok(/Absoluto/.test(await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-grau').innerText()) && await P.locator('.hb-card', { hasText: 'Corte do Vento' }).locator('.hb-od').isVisible(), '(lote 244) no Absoluto aparece a barra do Overdrive');
     await foto('l224-cartao');
   });
 

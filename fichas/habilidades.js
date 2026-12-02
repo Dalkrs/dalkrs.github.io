@@ -1,8 +1,8 @@
 /* Tiny Cats · Fichas · o editor de habilidades (lote 224). A aba "Passivas e habilidades".
    · Cada habilidade é escrita no editor: o básico (nome, tipo, categoria, a raça ou a classe a que pertence), o custo (a
      barra e quanto), a mira e a área no mapa (com um desenho de hexágonos), os efeitos (Dano e Cura em tier, condições,
-     mover, zona no chão, invocar token ou cópias), os graus (Básico → Avançado → Elite → Absoluto → Supremo: os pontos de
-     uso de cada um e o que melhora) e o Overdrive (no Supremo: a barra, quanto enche por uso e no descanso, e o que faz).
+     mover, zona no chão, invocar token ou cópias), os graus (Básico → Avançado → Supremo → Absoluto: os pontos de
+     uso de cada um e o que melhora) e o Overdrive (abre no Absoluto: a barra, quanto enche por uso e no descanso, e o que faz).
    · A biblioteca (só quem mestra; numa mesa, fichas:segredos habBib): filtros por raça, classe, efeito e autor (mestre ou
      jogador). "Dar a…" põe a habilidade na ficha (ligada: mudar na biblioteca muda em todas as fichas; os pontos de uso de
      cada personagem ficam).
@@ -129,7 +129,7 @@ window.FichasHabs = (() => {
     const Hh = H(), p = prog(pc, h.id), g = Hh.grauDe(h, p.u), px = Hh.proximo(h, p.u), k = e(pc.id + '|' + h.id);
     const barra = h.graus ? (px ? `<div class="hb-uso" title="${p.u} pontos de uso; ${px.prox} em ${px.ate}"><i style="width:${Math.round(Math.max(0, Math.min(1, (p.u - px.de) / Math.max(1, px.ate - px.de))) * 100)}%"></i></div><span class="hint">${p.u} de ${px.ate} para ${e(px.prox)}</span>`
       : `<span class="hint">${p.u} pontos de uso</span>`) : `<span class="hint">${p.u} pontos de uso</span>`;
-    const od = Hh.temOd(h, p.u) ? `<div class="hb-od"><b>Overdrive</b> <div class="hb-uso od" title="${p.o} de ${h.od.max}"><i style="width:${Math.round(p.o / h.od.max * 100)}%"></i></div> <span class="hint">${p.o} de ${h.od.max}${Hh.odCheio(h, p) ? ' · pronto' : ''}</span>${h.od.txt ? `<div class="hint">${e(h.od.txt)}</div>` : ''}</div>` : '';
+    const od = Hh.temOd(h, p.u) ? `<div class="hb-od"><b>Overdrive</b> <div class="hb-uso od" title="${p.o} de ${h.od.max}"><i style="width:${Math.round(p.o / h.od.max * 100)}%"></i></div> <span class="hint">${p.o} de ${h.od.max}${Hh.odCheio(h, p) ? ' · pronto' : ''}</span>${ed ? `<span class="hb-odbtn" title="Mexer na barra à mão (outra atividade encheu, ou o mestre decidiu)"><button type="button" class="mini" data-hbod="${k}" data-v="-1" aria-label="Menos 1">−1</button><button type="button" class="mini" data-hbod="${k}" data-v="1" aria-label="Mais 1">+1</button><button type="button" class="mini" data-hbod="${k}" data-v="cheio">Encher</button><button type="button" class="mini" data-hbod="${k}" data-v="vazio">Esvaziar</button></span>` : ''}${h.od.txt ? `<div class="hint">${e(h.od.txt)}</div>` : ''}</div>` : '';
     const gtxt = h.graus && g > 0 && h.graus[g - 1].txt ? `<div class="hint">${e(Hh.GRAUS[g])}: ${e(h.graus[g - 1].txt)}</div>` : '';
     const rs = Hh.resumo(h, g);
     return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}" data-hbc="${k}">
@@ -205,7 +205,7 @@ window.FichasHabs = (() => {
   /* ---------- (lote 228) o editor em passo a passo ----------
      Uma pergunta por tela, com botões grandes: 1 Nome → 2 De quem é → 3 O que faz → 4 Onde pega → 5 Custo → 6 Graus → 7 Pronto.
      As pílulas no alto dizem em que passo está (e levam a qualquer um); o cartão da habilidade vai se montando ao lado.
-     Os graus se abrem um por vez (Avançado, depois Elite…), e o Overdrive só depois do Supremo. No desenho, o vermelho é o
+     Os graus se abrem um por vez (Avançado, depois Supremo…), e o Overdrive só depois do Absoluto. No desenho, o vermelho é o
      que pega inimigos, o azul o que pega aliados, o roxo os dois; o dourado é quem usa. O que sai é o mesmo formato de antes. */
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
@@ -214,7 +214,7 @@ window.FichasHabs = (() => {
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
   const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
   const MAIS_ROT = { d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados' };
-  const PTS0 = [10, 25, 50, 100];
+  const PTS0 = [10, 25, 50];   // (lote 244) Avançado, Supremo, Absoluto
   // (lote 230) o que cada tier quer dizer, nos botões; as condições mais usadas viram botões (as outras, em "Outra…")
   const TIER_NOME = ['', 'fraco', 'médio', 'forte', 'muito forte', 'devastador'];
   const CONDS_COMUNS = ['veneno', 'fogo', 'gelo', 'sangue', 'atordoado', 'caido', 'lento', 'cego', 'medo', 'provocado', 'protegido', 'inspirado'];
@@ -248,14 +248,14 @@ window.FichasHabs = (() => {
       mv: sp0.mv ? { k: sp0.mv.k, d: sp0.mv.d } : { k: 'empurra', d: 2 },
       z: sp0.z ? { fx: sp0.z.fx, t: sp0.z.t } : { fx: 'fogo', t: 3 },
       inv: sp0.inv ? Object.assign({}, sp0.inv) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3 },
-      graus: [0, 1, 2, 3].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}) }; }),
-      od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}) } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {} },
+      graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
+      od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}), c: (h.od.c || []).map(y => y.slice()), tira: (h.od.tira || []).slice() } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {}, c: [], tira: [] },
     };
     // (lote 230) a mira começa certa sozinha (dano → um alvo) até a pessoa escolher; numa habilidade que já existe, fica a dela
     let miraTocada = !!(h0 && h.sp);
     // quantos graus já estão abertos (os que têm algo escrito ou números fora do padrão) e se o Overdrive está aberto
-    let gAbertos = 0; st.graus.forEach((g, i) => { if (g.txt.trim() || Object.keys(g.mais).length || g.pts !== PTS0[i]) gAbertos = i + 1; });
-    let odAberto = !!h.od; if (odAberto) gAbertos = 4;
+    let gAbertos = 0; st.graus.forEach((g, i) => { if (g.txt.trim() || Object.keys(g.mais).length || Object.keys(g.sp).length || g.c.length || g.tira.length || g.pts !== PTS0[i]) gAbertos = i + 1; });
+    let odAberto = !!h.od; if (odAberto) gAbertos = Hh.NG;
     let passo = 0; const vistos = new Set([0]);
 
     function ler() {
@@ -269,8 +269,8 @@ window.FichasHabs = (() => {
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
-        graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais })),
-        od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length) ? st.od : null };
+        graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
+        od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
 
     /* os pedacinhos de tela */
@@ -283,17 +283,45 @@ window.FichasHabs = (() => {
     // os números que melhoram ficam fechados (abrem sozinhos se já tiverem algo): primeiro, só a frase
     const maisHtmlWz = (mais, pre) => { const l = maisCampos(); return l.length ? `<details class="wz-det"${l.some(k => mais[k]) ? ' open' : ''}><summary>Números (opcional): ${l.map(k => MAIS_ROT[k].replace(/^[+−] /, '').toLowerCase()).join(', ')}</summary><div class="wz-mais">${l.map(k => passoNum(pre + k, mais[k] || 0, 0, 99, MAIS_ROT[k])).join('')}</div></details>` : ''; };
 
-    // (lote 229) o Overdrive pode mudar a natureza: onde pega, a área, o tamanho e quem pega ("Igual" = como a habilidade)
-    const odEf = () => Hh.spDoOd(ler().sp, st.od.sp);
-    function odNatureza() {
-      const o = st.od.sp, x = odEf(), tem = Object.keys(o).length, areaOd = x.m === 'volta' || !!x.f;
+    /* (lote 229 / 244) o Overdrive — e agora cada grau — pode mudar a natureza: onde pega, a área, o tamanho e quem pega
+       ("Igual" = como estava antes dele), e as condições: as que entram (ou trocam a de mesmo nome) e as que saem.
+       pre: 'od' (o Overdrive) ou 'gs0', 'gs1', 'gs2' (os graus Avançado, Supremo e Absoluto) */
+    const passoDe = pre => (pre === 'od' ? st.od : st.graus[+pre.slice(2)]);
+    const ordemPassos = () => [...st.graus.slice(0, gAbertos).map((g, i) => 'gs' + i), ...(odAberto ? ['od'] : [])];
+    function spAntes(pre) {
+      let sp = ler().sp; const c0 = () => (Array.isArray(sp.c) ? sp.c.slice() : []);
+      for (const k of ordemPassos()) {
+        if (k === pre) break;
+        const p = passoDe(k); sp = Hh.spDoOd(sp, Object.keys(p.sp).length ? p.sp : null);
+        let c = c0(); if (p.tira.length) c = c.filter(y => !p.tira.includes(y[0])); for (const y of p.c) { c = c.filter(z => z[0] !== y[0]); c.push(y); }
+        sp = Object.assign({}, sp, { c });
+      }
+      return sp;
+    }
+    const spDepois = pre => Hh.spDoOd(spAntes(pre), Object.keys(passoDe(pre).sp).length ? passoDe(pre).sp : null);
+    const odEf = () => spDepois('od');
+    const nomeC = id => (Hh.CONDS.find(x => x[0] === id) || [])[1] || id;
+    function natureza(pre, rotulo) {
+      const P = passoDe(pre), o = P.sp, x = spDepois(pre), tem = Object.keys(o).length, areaX = x.m === 'volta' || !!x.f;
       const igual = (g, on) => card(g, '=', 'Igual', '', on);
-      return `<details class="wz-det"${tem ? ' open' : ''}><summary>Mudar o jeito que ele pega (opcional): onde, a área, quem</summary><div class="wz-odsp">
-        <span class="wz-rot">Onde pega no Overdrive?</span><div class="wz-chips">${igual('odm', o.m === undefined)}${Hh.MIRAS.map(([v, n]) => card('odm', v, n, '', o.m === v)).join('')}</div>
-        ${x.m === 'alvo' || x.m === 'ponto' ? `<div class="wz-linha">${passoNum('odal', x.al || 6, 1, 30, 'até quantos hexágonos')}</div>` : ''}
-        ${x.m !== 'volta' ? `<span class="wz-rot">Que área?</span><div class="wz-chips">${igual('odf', o.f === undefined)}${Hh.FORMAS.map(([v, n]) => card('odf', v, v ? n : 'Só um', '', o.f === v)).join('')}</div>` : ''}
-        ${areaOd ? `<div class="wz-linha">${passoNum('odr', x.r || 1, 1, 10, 'tamanho da área')}</div><span class="wz-rot">Quem a área pega?</span><div class="wz-chips">${igual('odq', o.q === undefined)}${Hh.QUEM.map(([v, n]) => card('odq', v, n, '', o.q === v, 'q-' + v)).join('')}</div>` : ''}
-        ${tem ? '<button type="button" class="mini" data-odigual>Voltar tudo para igual</button>' : ''}</div></details>`;
+      return `<details class="wz-det"${tem ? ' open' : ''}><summary>Mudar onde pega e a área (opcional)</summary><div class="wz-odsp">
+        <span class="wz-rot">Onde pega ${e(rotulo)}?</span><div class="wz-chips">${igual(pre + 'm', o.m === undefined)}${Hh.MIRAS.map(([v, n]) => card(pre + 'm', v, n, '', o.m === v)).join('')}</div>
+        ${x.m === 'alvo' || x.m === 'ponto' ? `<div class="wz-linha">${passoNum(pre + 'al', x.al || 6, 1, 30, 'até quantos hexágonos')}</div>` : ''}
+        ${x.m !== 'volta' ? `<span class="wz-rot">Que área?</span><div class="wz-chips">${igual(pre + 'f', o.f === undefined)}${Hh.FORMAS.map(([v, n]) => card(pre + 'f', v, v ? n : 'Só um', '', o.f === v)).join('')}</div>` : ''}
+        ${areaX ? `<div class="wz-linha">${passoNum(pre + 'r', x.r || 1, 1, 10, 'tamanho da área')}</div><span class="wz-rot">Quem a área pega?</span><div class="wz-chips">${igual(pre + 'q', o.q === undefined)}${Hh.QUEM.map(([v, n]) => card(pre + 'q', v, n, '', o.q === v, 'q-' + v)).join('')}</div>` : ''}
+        ${tem ? `<button type="button" class="mini" data-spigual="${pre}">Voltar tudo para igual</button>` : ''}</div></details>`;
+    }
+    // as condições do grau: as que já vêm de antes (dá para tirar) e as novas (entram ou trocam a de mesmo nome)
+    function condsDoPasso(pre) {
+      const P = passoDe(pre), antes = spAntes(pre).c || [], tem = P.c.length || P.tira.length;
+      const jaTem = new Set([...antes.map(y => y[0]).filter(id => !P.tira.includes(id)), ...P.c.map(y => y[0])]);
+      return `<details class="wz-det"${tem ? ' open' : ''}><summary>Condições e buffs (opcional): pôr, trocar ou tirar</summary><div class="wz-gconds">
+        ${antes.length ? `<span class="wz-rot">Já vêm de antes — clique para tirar:</span><div class="wz-chips">${antes.map(y => `<button type="button" class="wz-card${P.tira.includes(y[0]) ? ' off' : ' on'}" data-gtira="${pre}" data-v="${e(y[0])}" aria-pressed="${!P.tira.includes(y[0])}"><b>${P.tira.includes(y[0]) ? '✕ ' : ''}${e(nomeC(y[0]))}</b><span>${P.tira.includes(y[0]) ? 'sai neste grau' : 'continua'}</span></button>`).join('')}</div>` : ''}
+        ${P.c.map((y, j) => `<div class="wz-cond"><b>+ ${e(nomeC(y[0]))}</b>${passoNum('gc' + pre + '_' + j, y[1] || 1, 1, 20, 'por quantos turnos')}
+          <select data-gcq="${pre}" data-j="${j}">${opts([['a', 'em quem a habilidade pega'], ['s', 'em quem usa']], y[3] || 'a')}</select>
+          <button type="button" class="mini" data-gcx="${pre}" data-j="${j}" aria-label="Tirar">✕</button></div>`).join('')}
+        <label class="f" style="max-width:300px"><span class="eyebrow">Pôr uma condição ou buff</span><select data-gcadd="${pre}"><option value="">— escolha —</option>${opts(Hh.CONDS.filter(x => !jaTem.has(x[0])), '')}</select></label>
+        <p class="hint">Se escolher uma que já existe (ex.: Lento → Congelado: tire o Lento e ponha o Congelado), ela troca.</p></div></details>`;
     }
     // (lote 243) o semáforo do custo e a prévia do dano, pela régua
     function balanca() {
@@ -384,22 +412,22 @@ window.FichasHabs = (() => {
           + regrasExtras();
       if (k === 'graus') {
         const GR = Hh.GRAUS;
-        let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo.')
+        let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo. A ordem: Básico → Avançado → Supremo → Absoluto, e o Overdrive.')
           + `<div class="wz-grau feito"><span class="hb-grau g0">Básico</span> <span class="hint">é a habilidade como você montou nos passos anteriores.</span></div>`;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < Hh.NG; i++) {
           const g = st.graus[i];
           if (i < gAbertos) html += `<div class="wz-grau aberto" data-gi="${i}"><div class="wz-grau-hd"><span class="hb-grau g${i + 1}">${GR[i + 1]}</span>${passoNum('gp' + i, g.pts, 1, 100000, 'com quantos usos')}${i === gAbertos - 1 && !odAberto ? `<button type="button" class="mini" data-gfecha="${i}" title="Fecha este grau (o que foi escrito nele some)">Fechar</button>` : ''}</div>
               <input data-gtxt="${i}" maxlength="400" value="${e(g.txt)}" placeholder="O que melhora neste grau? (ex.: a lança atravessa dois inimigos)">
-              ${maisHtmlWz(g.mais, 'g' + i)}</div>`;
+              ${maisHtmlWz(g.mais, 'g' + i)}${natureza('gs' + i, 'no ' + GR[i + 1])}${condsDoPasso('gs' + i)}</div>`;
           else if (i === gAbertos) html += `<button type="button" class="wz-abrir" data-gabre="${i}">+ Liberar o grau <b>${GR[i + 1]}</b></button>`;
           else html += `<div class="wz-grau trancado"><span class="hb-grau">${GR[i + 1]}</span> <span class="hint">🔒 abre depois do ${GR[i]}</span></div>`;
         }
-        if (gAbertos >= 4) html += odAberto
-          ? `<div class="wz-grau aberto od"><div class="wz-grau-hd"><span class="hb-grau g4">Overdrive</span><span class="hint">a barra especial do Supremo</span><button type="button" class="mini" data-odfecha title="Sem Overdrive">Fechar</button></div>
+        if (gAbertos >= Hh.NG) html += odAberto
+          ? `<div class="wz-grau aberto od"><div class="wz-grau-hd"><span class="hb-grau g4">Overdrive</span><span class="hint">abre no Absoluto: a barra enche com o uso (e o mestre ou o dono pode encher à mão)</span><button type="button" class="mini" data-odfecha title="Sem Overdrive">Fechar</button></div>
               <input data-wzt="odtxt" maxlength="400" value="${e(st.od.txt)}" placeholder="O que o Overdrive faz? (ex.: a lança vira uma chuva de gelo)">
               <div class="wz-linha">${passoNum('odmax', st.od.max, 1, 100, 'tamanho da barra')}${passoNum('oduso', st.od.uso, 0, 100, 'enche por uso')}</div>
               <div class="wz-linha">${passoNum('odcurto', st.od.curto, 0, 100, 'descanso curto')}${passoNum('odlongo', st.od.longo, 0, 100, 'descanso longo')}</div>
-              ${maisHtmlWz(st.od.mais, 'o')}${odNatureza()}</div>`
+              ${maisHtmlWz(st.od.mais, 'o')}${natureza('od', 'no Overdrive')}${condsDoPasso('od')}</div>`
           : `<button type="button" class="wz-abrir od" data-odabre>+ Liberar o <b>Overdrive</b></button>`;
         return html;
       }
@@ -414,7 +442,7 @@ window.FichasHabs = (() => {
       if (x.custo && !x.custo.v) avisos.push('O custo está em 0 de ' + x.custo.b + '. Se for de graça, escolha “Sem custo”.');
       if (odAberto && !x.od) avisos.push('O Overdrive foi aberto, mas está vazio: escreva o que ele faz, ou ele não entra.');
       const grausTxt = (x.graus || []).map((g, i) => i < gAbertos && (g.txt || g.mais) ? `<li><span class="hb-grau g${i + 1}">${Hh.GRAUS[i + 1]}</span> com ${g.pts} usos${g.txt ? ': ' + e(g.txt) : ''}${Hh.resumo(x, i + 1) !== Hh.resumo(x, i) ? ` <span class="hint">(${e(Hh.resumo(x, i + 1))})</span>` : ''}</li>` : '').join('');
-      const odTxt = x.od ? `<li><span class="hb-grau g4">Overdrive</span> ${e(x.od.txt || '')} <span class="hint">(${e(Hh.resumo(x, 4, true))})</span></li>` : '';
+      const odTxt = x.od ? `<li><span class="hb-grau g4">Overdrive</span> ${e(x.od.txt || '')} <span class="hint">(${e(Hh.resumo(x, Hh.NG, true))})</span></li>` : '';
       const extra = (grausTxt || odTxt ? `<ul class="wz-gl">${grausTxt}${odTxt}</ul>` : '<p class="hint">Sem graus escritos: ela sobe de grau com o uso, sem melhorar.</p>')
         + (avisos.length ? `<div class="wz-avisos"><b>Confira antes de criar:</b><ul>${avisos.map(a => '<li>' + e(a) + '</li>').join('')}</ul></div>` : '');
       return pergunta(x.nome ? 'Tudo certo com “' + e(x.nome) + '”?' : 'Falta o nome', x.nome ? 'Confira o cartão. Para mudar algo, clique no passo lá em cima.' : 'Volte ao passo 1 e escreva o nome.')
@@ -469,12 +497,13 @@ window.FichasHabs = (() => {
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
-      odal: [() => odEf().al || 6, n => { st.od.sp.al = n; }, 1, 30], odr: [() => odEf().r || 1, n => { st.od.sp.r = n; }, 1, 10],
       odcurto: [() => st.od.curto, n => { st.od.curto = n; }, 0, 100], odlongo: [() => st.od.longo, n => { st.od.longo = n; }, 0, 100],
     };
     function num(k) {
       if (NUM[k]) return NUM[k];
       let mt;
+      if ((mt = /^(od|gs\d)(al|r)$/.exec(k))) { const pre = mt[1], c = mt[2]; return [() => spDepois(pre)[c] || (c === 'al' ? 6 : 1), n => { passoDe(pre).sp[c] = n; }, 1, c === 'al' ? 30 : 10]; }
+      if ((mt = /^gc(od|gs\d)_(\d+)$/.exec(k))) { const y = passoDe(mt[1]).c[+mt[2]]; return [() => y[1] || 1, n => { y[1] = n; }, 1, 20]; }
       if ((mt = /^ct(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][1] || 1, n => { st.c[i][1] = n; }, 1, 20]; }
       if ((mt = /^gp(\d)$/.exec(k))) { const i = +mt[1]; return [() => st.graus[i].pts, n => { st.graus[i].pts = n; }, i ? st.graus[i - 1].pts + 1 : 1, 100000]; }
       if ((mt = /^g(\d)(d|cu|al|r|custo|n)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, 0, 99]; }
@@ -503,7 +532,7 @@ window.FichasHabs = (() => {
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
         else if (g === 'forma') st.f = val;
         else if (g === 'quem') st.q = val;
-        else if (g === 'odm' || g === 'odf' || g === 'odq') { const k = g.slice(2); if (val === '=') delete st.od.sp[k]; else st.od.sp[k] = val; }
+        else if (/^(od|gs\d)[mfq]$/.test(g)) { const P = passoDe(g.slice(0, -1)), k = g.slice(-1); if (val === '=') delete P.sp[k]; else P.sp[k] = val; }
         else if (g === 'cb') st.custo = val ? { b: val, v: st.custo && st.custo.v ? st.custo.v : 1 } : null;
         pintar(sel);
       });
@@ -545,9 +574,14 @@ window.FichasHabs = (() => {
       const co = q(corpo, '[data-coutra]'); if (co) co.onchange = () => { if (co.value) { st.c.push([co.value, 1, '', BUFFS.includes(co.value) ? 's' : 'a']); pintar('[data-coutra]'); } };
       const zf = q(corpo, '[data-zfx]'); if (zf) zf.onchange = () => { st.z.fx = zf.value; pintarLado(); };
       qa(corpo, '[data-gabre]').forEach(b => b.onclick = () => { gAbertos = +b.dataset.gabre + 1; pintar(`[data-gtxt="${gAbertos - 1}"]`); });
-      qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {} }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
+      qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {}, sp: {}, c: [], tira: [] }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
       const oa = q(corpo, '[data-odabre]'); if (oa) oa.onclick = () => { odAberto = true; pintar('[data-wzt="odtxt"]'); };
-      const oi = q(corpo, '[data-odigual]'); if (oi) oi.onclick = () => { st.od.sp = {}; pintar(); };
+      qa(corpo, '[data-spigual]').forEach(b => b.onclick = () => { passoDe(b.dataset.spigual).sp = {}; pintar(); });
+      // (lote 244) as condições de cada grau
+      qa(corpo, '[data-gtira]').forEach(b => b.onclick = () => { const P = passoDe(b.dataset.gtira), v = b.dataset.v; P.tira = P.tira.includes(v) ? P.tira.filter(x => x !== v) : [...P.tira, v]; pintar(); });
+      qa(corpo, '[data-gcadd]').forEach(sl => sl.onchange = () => { if (!sl.value) return; const P = passoDe(sl.dataset.gcadd); P.c.push([sl.value, 1, null, BUFFS.includes(sl.value) ? 's' : 'a']); pintar(); });
+      qa(corpo, '[data-gcq]').forEach(sl => sl.onchange = () => { passoDe(sl.dataset.gcq).c[+sl.dataset.j][3] = sl.value; });
+      qa(corpo, '[data-gcx]').forEach(b => b.onclick = () => { passoDe(b.dataset.gcx).c.splice(+b.dataset.j, 1); pintar(); });
       const of = q(corpo, '[data-odfecha]'); if (of) of.onclick = () => { odAberto = false; pintar('[data-odabre]'); };
       // (lote 226) copiar de uma árvore: o editor se preenche (e dá para mudar tudo antes de salvar)
       const bc = q(corpo, '[data-hcopiar]');
@@ -791,6 +825,15 @@ window.FichasHabs = (() => {
       const x = doK(b.dataset.hbx), h = lista(x.pc).find(y => y.id === x.hid); if (!h) return;
       const tira = () => { const f0 = foto(); gravarLista(x.pc, lista(x.pc).filter(y => y.id !== h.id)); save(); renderFicha(); aviso('“' + (h.nome || 'A habilidade') + '” saiu da ficha.', () => voltarFoto(f0)); };
       const ex = X(); if (ex && ex.confirmarApagar) ex.confirmarApagar({ nome: h.nome || 'esta habilidade', texto: 'A habilidade sai da ficha de ' + (x.pc.nome || 'quem é') + (h.m ? ' (na biblioteca, ela fica).' : '.'), volta: b }, tira); else tira();
+    });
+    // (lote 244) a barra do Overdrive à mão: o mestre ou o dono enche, esvazia ou mexe de 1 em 1
+    qa(pn, '[data-hbod]').forEach(b => b.onclick = () => {
+      const x = doK(b.dataset.hbod), h = lista(x.pc).find(y => y.id === x.hid); if (!h || !h.od) return;
+      const p0 = prog(x.pc, h.id), v = b.dataset.v, alvo = v === 'cheio' ? h.od.max : v === 'vazio' ? 0 : p0.o + Number(v);
+      const f0 = foto(), p1 = H().odPor(h, p0, alvo); if (p1.o === p0.o) return;
+      gravarProg(x.pc, h.id, p1); save(); renderFicha();
+      try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar(p1.o >= h.od.max ? 'critico' : 'clique'); } catch (er) { /* sem som */ }
+      aviso((h.nome || 'A habilidade') + ': Overdrive em ' + p1.o + ' de ' + h.od.max + (p1.o >= h.od.max ? ' (pronto)' : '') + '.', () => voltarFoto(f0));
     });
     qa(pn, '[data-hbbonus]').forEach(i => i.onkeydown = ev => {
       if (ev.key !== 'Enter') return; ev.preventDefault();

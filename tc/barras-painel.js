@@ -291,7 +291,13 @@ function habsHTML(b){
     const cor = corDaHab(h), tipo = h.proib ? 'Proibida' : h.td ? { forca: 'Força', canal: 'Canalização', hib: 'Híbrida' }[h.td] : '';
     return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}"${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">🔒 ${esc(h.bloq)}</span>` : ''}</button>`;
   }).join('');
-  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}<div class="pb-chips">${linhas || '<em>Nenhuma habilidade ativa desta classe.</em>'}</div></div></div>`;
+  // (lote 244) a barra do Overdrive de cada habilidade (no Absoluto): blocos, e os botões à mão para quem pode mexer
+  const ods = L.filter(([h]) => h.od && h.odmax).map(([h]) => {
+    const n = Math.min(20, h.odmax), cheios = Math.round(Math.min(1, (h.odv || 0) / h.odmax) * n);
+    return `<div class="pb-od"><span class="pb-od-nome">${esc(String(h.nome).replace(/ · Overdrive$/, ''))}</span><span class="pb-od-bl" title="${h.odv || 0} de ${h.odmax}">${Array.from({ length: n }, (_, j) => `<i${j < cheios ? ' class="on"' : ''}></i>`).join('')}</span><b>${h.odv || 0}/${h.odmax}</b>`
+      + (b.podeOd ? ['-1', '1', 'cheio', 'vazio'].map(v => `<button type="button" class="pb-chip pb-od-b" data-a="__od" data-h="${esc(h.hid)}" data-v="${v}">${{ '-1': '−1', '1': '+1', cheio: 'Encher', vazio: 'Esvaziar' }[v]}</button>`).join('') : '') + `</div>`;
+  }).join('');
+  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}<div class="pb-chips">${linhas || '<em>Nenhuma habilidade ativa desta classe.</em>'}</div>${ods ? `<div class="pb-ods"><span class="pb-od-t">Overdrive</span>${ods}</div>` : ''}</div></div>`;
 }
 // (lote 243) o ícone de pixel da habilidade (o do editor), na cor dela
 function icDaHab(h, cor){
@@ -393,7 +399,7 @@ function painelHTML(ator, o){
     ${acoes ? `<div class="pb-caixa" data-sem-tags><div class="pb-acoes">${acoes}</div></div>` : ''}
     ${ganhosHTML(b)}
     ${encsHTML(ator, b)}
-    ${habsHTML(b)}
+    ${(b.podeOd = !!ator.odPor, habsHTML(b))}
     <div class="pb-rodape" data-sem-tags><span class="pb-mao">Ajuste <button type="button" data-a="__menos" aria-label="Tirar 1 de ${esc(d.barra)}">−</button><button type="button" data-a="__mais" aria-label="Pôr 1 de ${esc(d.barra)}">+</button></span>
       ${o.desfazer ? `<button type="button" class="pb-fim" data-a="__desfazer" title="Volta o último toque neste painel">Desfazer</button>` : ''}
       ${mestre ? `<button type="button" class="pb-fim" data-a="__fim" title="Só esta barra; “Encerrar”, na aba Turnos, faz o fim de todas">Fim do combate</button>` : ''}</div>
@@ -450,7 +456,8 @@ function ligarPainel(el){
     if (bt.dataset.gp){ const g = d.ganhos.find(x => x.id === bt.dataset.gp), n = (b.cont[g.id] || 0) + 1; if (g.max && n > g.max) { b.aviso = `${g.c}: no máximo ${g.max}.`; return redesenha(); } antes(ator, b); b.cont[g.id] = n; return mudou(ator); }
     if (bt.dataset.gm){ antes(ator, b); b.cont[bt.dataset.gm] = Math.max(0, (b.cont[bt.dataset.gm] || 0) - 1); return mudou(ator); }
     const a = bt.dataset.a; if (!a) return;
-    if (a === '__classe'){ b.s.cl = bt.dataset.c; return redesenha(); }   // (lote 238) a aba da classe, na Mana
+    if (a === '__classe'){ b.s.cl = bt.dataset.c; return redesenha(); }
+    if (a === '__od'){ if (ator.odPor) ator.odPor(bt.dataset.h, bt.dataset.v); return redesenha(); }   // (lote 244) o Overdrive à mão   // (lote 238) a aba da classe, na Mana
     // (lote 241) os encantamentos mantidos: pagar para manter, ou soltar
     if (a === '__manter' || a === '__soltar'){
       const x = (ator.encs || []).find(e => e.id === bt.dataset.e); if (!x) return;

@@ -115,7 +115,7 @@ const PainelBarras = (() => {
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas));
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
   }
@@ -248,6 +248,14 @@ const PainelBarras = (() => {
       if (!h || !h.ed || !h.hid || !ator.char || !Fichas.usoHab) return;
       const r = Fichas.usoHab(ator.char, h.hid, !!h.od, ctxRec());   // (lote 243: a recarga)
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
+    };
+    // (lote 244) a barra do Overdrive à mão (o mestre ou o dono): '+1', '-1', 'cheio', 'vazio'
+    if (ator.char && Fichas.odAjustar) ator.odPor = (hid, v) => {
+      const n = Fichas.odAjustar(ator.char, hid, v);
+      if (n == null) return false;
+      try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar(v === 'cheio' ? 'critico' : 'clique'); } catch (e) { /* sem som */ }
+      setTimeout(render, 60);
+      return true;
     };
     ator.pedirMapa = (sp, h) => { if (!ator.pulaMapa) ator.fila.push({ sp, h }); };
     // (lote 241) os encantamentos que este token mantém (as condições marcadas com enc nos tokens da cena)

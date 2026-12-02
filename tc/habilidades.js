@@ -9,9 +9,9 @@
          m 'si' | 'volta' | 'alvo' | 'ponto' · al alcance · f 'circ' | 'cone' | 'line' · r área · q 'i' | 'a' | 't' ·
          mx máximo de alvos · d tier do Dano · cu tier da Cura · c [[condição, turnos, teste, 'a' | 's']] ·
          mv { k 'empurra' | 'puxa' | 'salta' | 'troca', d } · z { fx, t } · inv { nome, cor, tam, vida, t, n } | { clone, n, t }
-       graus: os 4 graus depois do Básico (Avançado, Elite, Absoluto, Supremo), cada um { pts (os pontos de uso que pede),
+       graus: os 3 graus depois do Básico (Avançado, Supremo, Absoluto; lote 244 — antes eram 4), cada um { pts (os pontos de uso que pede),
               txt (o que melhora, escrito), mais: { d, cu, al, r, custo (o quanto baixa), n (mais tokens) } },
-       od: o Overdrive (no Supremo) { txt, max (o tamanho da barra), uso (quanto enche a cada uso), curto, longo, mais } }
+       od: o Overdrive (abre no Absoluto) { txt, max (o tamanho da barra), uso (quanto enche a cada uso), curto, longo, mais } }
    O progresso de cada personagem fica no estado (estado.hab[id] = { u: pontos de uso, o: o Overdrive }): o dono da ficha
    grava, e as Cenas também, a cada uso.
      navegador   o script tc/habilidades.js → window.TC.habilidades
@@ -19,7 +19,9 @@
    ======================================================================= */
 ; (function (root) {
   'use strict';
-  const GRAUS = Object.freeze(['Básico', 'Avançado', 'Elite', 'Absoluto', 'Supremo']);
+  // (lote 244) a ordem do Bruno: Básico → Avançado → Supremo → Absoluto; o Overdrive abre ao chegar no Absoluto
+  const GRAUS = Object.freeze(['Básico', 'Avançado', 'Supremo', 'Absoluto']);
+  const NG = 3;   // os graus depois do Básico
   const TIPOS = Object.freeze(['Ativo', 'Reativo', 'Passivo', 'Inativo']);
   const CATS = Object.freeze([['classe', 'Classe'], ['raca', 'Raça'], ['especial', 'Especial']]);
   const MIRAS = Object.freeze([['si', 'Em você'], ['volta', 'Em volta de você'], ['alvo', 'Um alvo'], ['ponto', 'Um lugar']]);
@@ -130,6 +132,16 @@
     for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }
     return o;
   }
+  // as condições: [[id, turnos, teste, 'a' (no alvo) | 's' (em si)]]
+  const normConds = l => (Array.isArray(l) ? l : []).filter(Array.isArray).map(y => [String(y[0] || ''), int(y[1], 0, LIM.t, 1), de(TESTES, y[2] || '', '') || null, y[3] === 's' ? 's' : 'a'])
+    .filter(y => CONDS.some(k => k[0] === y[0])).slice(0, 6);
+  /* (lote 244) o que um grau (ou o Overdrive) muda nas condições: c (as que entram, ou trocam a de mesmo id) e
+     tira (os ids das que saem) */
+  function normCondMuda(o, x) {
+    const c = normConds(x && x.c); if (c.length) o.c = c;
+    const t = (Array.isArray(x && x.tira) ? x.tira : []).map(String).filter(id => CONDS.some(k => k[0] === id)).slice(0, 6); if (t.length) o.tira = [...new Set(t)];
+    return o;
+  }
   function normSp(x) {
     if (!ehObj(x)) return null;
     const m = de(MIRAS, x.m, 'si'), o = { m };
@@ -139,8 +151,7 @@
     else if (f) { o.f = f; o.r = int(x.r, 1, LIM.r, 1); }
     if (m === 'volta' || f) { o.q = de(QUEM, x.q, 'i'); const mx = int(x.mx, 0, 20, 0); if (mx) o.mx = mx; }
     const d = int(x.d, 0, 5, 0), cu = int(x.cu, 0, 5, 0); if (d) o.d = d; if (cu) o.cu = cu;
-    const c = (Array.isArray(x.c) ? x.c : []).filter(Array.isArray).map(y => [String(y[0] || ''), int(y[1], 0, LIM.t, 1), de(TESTES, y[2] || '', '') || null, y[3] === 's' ? 's' : 'a'])
-      .filter(y => CONDS.some(k => k[0] === y[0])).slice(0, 6);
+    const c = normConds(x.c);
     if (c.length) o.c = c;
     if (ehObj(x.mv) && de(MOVER, x.mv.k, '')) o.mv = { k: x.mv.k, d: int(x.mv.d, 1, LIM.al, 2) };
     if (ehObj(x.z) && ZONAS.some(k => k[0] === x.z.fx)) o.z = { fx: x.z.fx, t: int(x.z.t, 1, LIM.t, 3) };
@@ -176,6 +187,16 @@
     if (!x.mx) delete x.mx;
     return x;
   }
+  /* (lote 244) os graus guardados do jeito antigo eram 4 (Avançado, Elite, Absoluto, Supremo); agora são 3 (Avançado,
+     Supremo, Absoluto). Só renomeia: o Elite vira o Supremo, e o Absoluto fica com o que o Absoluto e o Supremo antigos
+     davam (os pontos do Absoluto; os textos juntos; as melhorias somadas). */
+  function grausNovos(l) {
+    const g = [0, 1, 2, 3].map(i => (ehObj(l[i]) ? l[i] : null));
+    if (l.length <= NG || !g[3]) return [g[0], g[1], g[2]];
+    const a = g[2] || {}, b = g[3], mais = Object.assign({}, a.mais || {});
+    for (const k of Object.keys(b.mais || {})) mais[k] = (Number(mais[k]) || 0) + (Number(b.mais[k]) || 0);
+    return [g[0], g[1], { pts: a.pts != null ? a.pts : b.pts, txt: [a.txt, b.txt].map(t => String(t || '').trim()).filter(Boolean).join(' ').slice(0, LIM.txt), mais, sp: a.sp, c: a.c, tira: a.tira }];
+  }
   // → a habilidade arrumada (as escritas à mão de antes, { id, nome, desc, tipo }, passam sem perder nada)
   function norm(x) {
     if (!ehObj(x)) return null;
@@ -206,17 +227,20 @@
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
-      h.graus = [0, 1, 2, 3].map(i => {
-        const g = ehObj(x.graus[i]) ? x.graus[i] : {};
-        const pts = Math.max(ant + 1, int(g.pts, 1, LIM.pts, Math.max(ant + 1, [10, 25, 50, 100][i]))); ant = pts;
+      h.graus = grausNovos(x.graus).map((g, i) => {
+        g = ehObj(g) ? g : {};
+        const pts = Math.max(ant + 1, int(g.pts, 1, LIM.pts, Math.max(ant + 1, [10, 25, 50][i]))); ant = pts;
         const o = { pts, txt: txt(g.txt, LIM.txt) }, mais = normMais(g.mais); if (Object.keys(mais).length) o.mais = mais;
+        const gsp = normOdSp(g.sp); if (gsp) o.sp = gsp;   // (lote 244) onde pega e a área, neste grau
+        normCondMuda(o, g);                                  // (lote 244) as condições que entram ou saem
         return o;
       });
     }
-    if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length || normOdSp(x.od.sp))) {
+    if (ehObj(x.od) && (txt(x.od.txt, LIM.txt).trim() || Object.keys(normMais(x.od.mais)).length || normOdSp(x.od.sp) || normConds(x.od.c).length || (Array.isArray(x.od.tira) && x.od.tira.length))) {
       h.od = { txt: txt(x.od.txt, LIM.txt), max: int(x.od.max, 1, LIM.od, 10), uso: int(x.od.uso, 0, LIM.od, 1), curto: int(x.od.curto, 0, LIM.od, 0), longo: int(x.od.longo, 0, LIM.od, 0) };
       const mais = normMais(x.od.mais); if (Object.keys(mais).length) h.od.mais = mais;
       const osp = normOdSp(x.od.sp); if (osp) h.od.sp = osp;
+      normCondMuda(h.od, x.od);
     }
     return h;
   }
@@ -229,28 +253,40 @@
 
   /* ---------- o progresso ---------- */
   const prog = (estado, id) => { const p = estado && ehObj(estado.hab) && ehObj(estado.hab[id]) ? estado.hab[id] : {}; return { u: int(p.u, 0, LIM.pts, 0), o: int(p.o, 0, LIM.od, 0) }; };
-  // o grau (0 = Básico … 4 = Supremo) com u pontos de uso
-  const grauDe = (h, u) => (h && h.graus ? h.graus.filter(g => u >= g.pts).length : 0);
+  // o grau (0 = Básico … 3 = Absoluto) com u pontos de uso
+  const grauDe = (h, u) => (h && h.graus ? Math.min(NG, h.graus.filter(g => u >= g.pts).length) : 0);
   // quanto falta para o próximo grau: { de, ate, prox (o nome) } | null (no Supremo ou sem graus)
   function proximo(h, u) {
-    const g = grauDe(h, u); if (!h || !h.graus || g >= 4) return null;
+    const g = grauDe(h, u); if (!h || !h.graus || g >= NG) return null;
     return { de: g ? h.graus[g - 1].pts : 0, ate: h.graus[g].pts, prox: GRAUS[g + 1] };
   }
-  const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= 4);
+  const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= NG);
   // a soma do que melhora até o grau g (e no Overdrive)
   function somaMais(h, g, od) {
     const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0 };
     const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
-    if (h && h.graus) for (let i = 0; i < Math.min(4, g); i++) pega(h.graus[i].mais);
+    if (h && h.graus) for (let i = 0; i < Math.min(NG, g); i++) pega(h.graus[i].mais);
     if (od && h && h.od) pega(h.od.mais);
     return s;
   }
   /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */
   function efetiva(h, g, od) {
     const s = somaMais(h, g, od), custo = h.custo ? { b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) } : null;
-    const base = od && h.od && h.od.sp ? spDoOd(h.sp, h.od.sp) : h.sp;
+    // (lote 244) cada grau aberto (e o Overdrive) pode mudar onde pega, a área e as condições
+    const passos = [];
+    if (h.graus) for (let i = 0; i < Math.min(NG, g); i++) passos.push(h.graus[i]);
+    if (od && h.od) passos.push(h.od);
+    let base = h.sp;
+    for (const p of passos) if (p.sp) base = spDoOd(base, p.sp);
+    if (!base && passos.some(p => p.c)) base = { m: 'si' };
     if (!base) return { custo, sp: null };
     const sp = JSON.parse(JSON.stringify(base));
+    for (const p of passos) {
+      let c = Array.isArray(sp.c) ? sp.c.slice() : [];
+      if (p.tira) c = c.filter(y => !p.tira.includes(y[0]));
+      if (p.c) for (const y of p.c) { c = c.filter(z => z[0] !== y[0]); c.push(y.slice()); }
+      if (c.length) sp.c = c.slice(0, 8); else delete sp.c;
+    }
     if (sp.d) sp.d = Math.min(5, sp.d + s.d); else if (s.d && (sp.m === 'alvo' || sp.r)) sp.d = Math.min(5, s.d);
     if (sp.cu) sp.cu = Math.min(5, sp.cu + s.cu); else if (s.cu) sp.cu = Math.min(5, s.cu);
     if (sp.al) sp.al = Math.min(LIM.al, sp.al + s.al);
@@ -271,6 +307,8 @@
   // o descanso enche o Overdrive ('curto' | 'longo')
   const descanso = (h, p, tipo) => (temOd(h, p.u) ? { u: p.u, o: Math.min(h.od.max, p.o + (h.od[tipo] || 0)) } : p);
   const odCheio = (h, p) => temOd(h, p.u) && p.o >= h.od.max;
+  // (lote 244) a barra do Overdrive à mão (o mestre ou o dono): v = o novo valor (0 até o máximo)
+  const odPor = (h, p, v) => (temOd(h, p.u) ? { u: p.u, o: Math.max(0, Math.min(h.od.max, Math.round(Number(v) || 0))) } : p);
 
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
@@ -344,7 +382,7 @@
   };
 
   const API = { RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
-    norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, efeitos, resumo };
+    norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

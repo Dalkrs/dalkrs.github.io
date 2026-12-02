@@ -14,6 +14,7 @@ const { open } = require('./lib');
         { id: 'rev', nome: 'Revide', tipo: 'Reativo', gat: 'dano', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 2 }, desc: 'revida', sp: { m: 'si', c: [['abencoado', 1, '', 's']] }, ic: 'punho', td: 'forca' },
         { id: 'esc', nome: 'Escudo Rápido', tipo: 'Reativo', gat: 'perto', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 1 }, desc: 'escudo', sp: { m: 'si' } },
         { id: 'esp', nome: 'Espera', tipo: 'Ativo', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 1 }, desc: 'x', rec: { k: 'turnos', n: 2 }, rc: { cb: 'cbT', r: 1 } },
+        { id: 'lg', nome: 'Lança', tipo: 'Ativo', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 1 }, desc: 'x', od: { v: 2, max: 6, cheio: false, txt: 'chuva' } },
         { id: 'pre', nome: 'Raio Duplo', tipo: 'Ativo', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 1 }, desc: 'x', req: 'Raio', reqOk: false },
       ],
       c2: [{ id: 'vin', nome: 'Vingança', tipo: 'Reativo', gat: 'aliado', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 1 }, desc: 'x', sp: { m: 'si' } },
@@ -26,6 +27,7 @@ const { open } = require('./lib');
     Fichas.habilidades = c => (window.__habs[c] || []).map(h => Object.assign({ grau: 0 }, h));
     Fichas.usoHab = (c, hid, od, ctx) => { window.__usos.push([c, hid, ctx && ctx.cb]); return null; };
     Fichas.gravarPainel = () => true;
+    window.__od = []; Fichas.odAjustar = (c, hid, v) => { window.__od.push([hid, v]); return 6; };
     Fichas.diaDeHoje = () => '1-0-1';
     if (!Store.S.players.some(p => p.id === 'pl_d')) Store.S.players.push({ id: 'pl_d', name: 'Dalmo', color: '#4fb8e0' });
     const vida = tk => { tk.bars[0] = Object.assign({}, tk.bars[0], { n: 'Vida', v: 30, m: 30, on: true }); return tk; };
@@ -66,6 +68,11 @@ const { open } = require('./lib');
   const chip = await ev(() => { const r = document.querySelector('.pb-hab .pb-hab-ic svg'), tv = [...document.querySelectorAll('.pb-hab-trava')].map(x => x.textContent); return { ic: !!r, tv }; });
   chk(chip.ic && chip.tv.some(x => /Espere/.test(x)), 'no painel: o ícone de pixel e o porquê do botão travado: ' + JSON.stringify(chip));
   if (process.env.FOTOS) await page.screenshot({ path: process.env.FOTOS + '/l243-painel.png' });
+  // (lote 244) a barra do Overdrive no painel, com os botões à mão
+  const od = await ev(() => ({ n: document.querySelectorAll('.pb-od').length, bl: document.querySelectorAll('.pb-od-bl i.on').length }));
+  chk(od.n === 1 && od.bl === 2, '(lote 244) o painel mostra a barra do Overdrive (2 de 6): ' + JSON.stringify(od));
+  await page.locator('.pb-od-b', { hasText: 'Encher' }).click(); await w(200);
+  chk(JSON.stringify(await ev(() => window.__od)) === '[["lg","cheio"]]', '(lote 244) Encher no painel enche a barra');
   // 7. o combo na janela Resolver, e o efeito no mapa
   await ev(b => { const { Store } = __tc; Store.tx('Óleo', () => Store.upd('tokens', b, { conds: ['oleo'] })); }, ids.b);
   await ev(a => { const { Store, HabAcao } = __tc; return HabAcao.comecar({}, Store.get('tokens', a), { v: 1e9 }, { id: 'ed:bf', nome: 'Faísca', custo: 0, desc: 'Faísca', el: 'FOGO', combo: { c: 'oleo', t: 1 }, sp: { m: 'alvo', al: 10, d: 2 } }, () => {}); }, ids.a);
