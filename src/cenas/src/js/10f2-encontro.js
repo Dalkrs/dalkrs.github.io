@@ -2205,7 +2205,11 @@ const Encontro = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Paisagem.PAL[p.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
-    try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    // (lote 252) "Desenho em pixel": o plano vira o sc.px (editável pelo pincel) e não sobe imagem de fundo
+    let px = null;
+    if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if (px) sc.px = px;
+    else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();

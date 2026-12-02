@@ -1318,7 +1318,11 @@ const Cidade = (() => {
     } else {
       sc.cols = p.W; sc.rows = p.H;
       sc.fog.dynamic = true; sc.fog.explored = true;
-      try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+      // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
+      let px = null;
+      if (ex.pixel) { try { px = Pixelizar.plano(p, (q, c) => pintar(q, c, false)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+      if (px) sc.px = px;
+      else { try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
       montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     }
     normalizeScene(sc);

@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-12",
+      "data": "2026-12-02",
+      "titulo": "Os geradores saem em pixel",
+      "itens": [
+        { "tipo": "novo", "texto": "Gerar um lugar tem a opção “Desenho em pixel” (ligada de começo): vilarejo, cidade, cidade grande, tribo, porto, encontro, região livre, ruínas e lugares do mundo criam a cena já em pixel, com as casas, as árvores, os píeres e os barcos como peças. A prévia mostra como vai ficar.", "mestre": true },
+        { "tipo": "melhorou", "texto": "A cena gerada em pixel não sobe imagem de fundo (fica mais leve) e pode ser retocada com o pincel.", "mestre": true },
+        { "tipo": "novo", "texto": "Pincel: chão novo “Estrada de terra”.", "mestre": true }
+      ]
+    },
+    {
       "versao": "2026.12.02-11",
       "data": "2026-12-02",
       "titulo": "Mapas em pixel: o motor e o pincel",

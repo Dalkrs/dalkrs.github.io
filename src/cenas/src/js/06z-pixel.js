@@ -55,7 +55,7 @@ const PixelMapa = (() => {
   }).forEach(([k, v]) => { ROOF[k] = v.map(hx); });
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
   // os materiais do chão: [nome, o que mostra no pincel]
-  const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
+  const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
     ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
@@ -125,6 +125,7 @@ const PixelMapa = (() => {
     switch (m) {
       case 103: { if (h32(x, y, 3) < 0.012) return PAL.G4; return dith(0.65 * n1 + 0.35 * n2, x, y, CG); }         // g
       case 116: return vnoise(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
+      case 101: return dith(0.55 * n1 + 0.45 * n2, x, y, CD);                                                     // e (lote 252: a estrada de terra, sem grama)
       case 106: return dith(0.6 * n2 + 0.4 * n1, x, y, CJ);                                                       // j
       case 114: return pedra(x, y, 3, 2, RUA, PAL.C0, 4, true);                                                    // r
       case 82: return pedra(x, y, 4, 3, RUAG, PAL.C0, 5, true);                                                    // R

@@ -1044,7 +1044,11 @@ const Vila = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === (ex && ex.clima)) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (PAL[p.terreno] || PAL.campo).base;
-    try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
+    let px = null;
+    if (ex && ex.pixel) { try { px = Pixelizar.plano(p, (q, cc) => pintar(q, cc)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if (px) sc.px = px;
+    else { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, c, ex);
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();

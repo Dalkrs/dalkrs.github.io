@@ -41,7 +41,7 @@ async function open(opt = {}) {
   const base = `http://127.0.0.1:${srv.address().port}/`;
   const url = `${base}${opt.file || 'page.html'}${opt.debug === false ? (opt.query || '').replace(/^&/, '?') : '?debug' + (opt.query || '')}`;
   if (opt.arredores !== true) {
-    const semArredores = () => page.evaluate(() => { try { if (window.__tc && __tc.App && __tc.App.opt && __tc.App.opt.genArr == null) __tc.App.opt.genArr = 'nenhum'; } catch (e) { /* (a página sem as Cenas) */ } }).catch(() => {});
+    const semArredores = () => page.evaluate(() => { try { if (window.__tc && __tc.App && __tc.App.opt && __tc.App.opt.genArr == null) __tc.App.opt.genArr = 'nenhum'; if (window.__tc && __tc.App && __tc.App.opt && __tc.App.opt.genPixel == null) __tc.App.opt.genPixel = false; } catch (e) { /* (a página sem as Cenas) */ } }).catch(() => {});
     page.on('load', semArredores);
   }
   await page.goto(url, { waitUntil: 'load' });

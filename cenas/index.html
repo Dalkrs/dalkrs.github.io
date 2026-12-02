@@ -12062,7 +12062,7 @@ const PixelMapa = (() => {
   }).forEach(([k, v]) => { ROOF[k] = v.map(hx); });
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
   // os materiais do chão: [nome, o que mostra no pincel]
-  const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
+  const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
     ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
@@ -12132,6 +12132,7 @@ const PixelMapa = (() => {
     switch (m) {
       case 103: { if (h32(x, y, 3) < 0.012) return PAL.G4; return dith(0.65 * n1 + 0.35 * n2, x, y, CG); }         // g
       case 116: return vnoise(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
+      case 101: return dith(0.55 * n1 + 0.45 * n2, x, y, CD);                                                     // e (lote 252: a estrada de terra, sem grama)
       case 106: return dith(0.6 * n2 + 0.4 * n1, x, y, CJ);                                                       // j
       case 114: return pedra(x, y, 3, 2, RUA, PAL.C0, 4, true);                                                    // r
       case 82: return pedra(x, y, 4, 3, RUAG, PAL.C0, 5, true);                                                    // R
@@ -32696,7 +32697,11 @@ const Vila = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === (ex && ex.clima)) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (PAL[p.terreno] || PAL.campo).base;
-    try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
+    let px = null;
+    if (ex && ex.pixel) { try { px = Pixelizar.plano(p, (q, cc) => pintar(q, cc)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if (px) sc.px = px;
+    else { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, c, ex);
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();
@@ -34284,7 +34289,11 @@ const Cidade = (() => {
     } else {
       sc.cols = p.W; sc.rows = p.H;
       sc.fog.dynamic = true; sc.fog.explored = true;
-      try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+      // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
+      let px = null;
+      if (ex.pixel) { try { px = Pixelizar.plano(p, (q, c) => pintar(q, c, false)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+      if (px) sc.px = px;
+      else { try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
       montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     }
     normalizeScene(sc);
@@ -38214,7 +38223,11 @@ const Encontro = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Paisagem.PAL[p.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
-    try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+    // (lote 252) "Desenho em pixel": o plano vira o sc.px (editável pelo pincel) e não sobe imagem de fundo
+    let px = null;
+    if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if (px) sc.px = px;
+    else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();
@@ -38382,6 +38395,129 @@ const Encontro = (() => {
   const motor = { contexto, vegetacao, enfeites, marcadores, lugarDePe, pintar, montar, previa, previaSobre, criarPlano, resolucao, sub, portaNoLado, foraDaPorta, CH, LEVE, blob, elipse, faixa, ladosDaFaixa, curva, perto, lerp, distLinha, dentroPoli, PINTORES,
     telinha, recorte, TER, ENFEITES, PEDRINHAS, especieDe, zonaNaCena, pintaObjeto, LINHAS_PINTADAS };
   return { TAMANHOS, TERRENOS, TERRENOS_LUGARES, TER, BIOMA, baseDoLugar, CAMINHOS, SIT, costaBase, daBeira, naCosta, RUMO_TERRA, corredor, opcoesDe, aplicarOpcoes, camValido, gerar, pintar, montar, criar, previa, resumo, parteEm, travaDe, limparTrava, nomePadrao, curva, blob, faixa, cruzamento, LUGAR, motor };
+})();
+/* ---------------------------------------------------------------
+   10f2z. O PLANO DO GERADOR VIRA MAPA EM PIXEL (lote 252)
+   Todo gerador que cria a cena pelo MO.criarPlano (vila, cidade, cidade grande, porto, tribo, ruínas, natureza,
+   região, lugares do mundo) passa por aqui quando "Desenho em pixel" está ligado:
+   · o chão: o desenho pintado do gerador, num tamanho pequeno (8 pontos por casa), é lido subquadrado por
+     subquadrado e cada cor vira o material mais parecido (água, grama, terra, rua, areia, neve, rocha, lava…);
+   · as peças: as casas do plano viram casas em pixel (telhado pelo estilo), as árvores viram árvores, os navios e as
+     casas abertas viram assoalho;
+   O resultado é o sc.px (o plano editável pelo pincel). As paredes, portas, luzes e entradas continuam as de sempre.
+   --------------------------------------------------------------- */
+const Pixelizar = (() => {
+  const Q = 2, PTS = 12, SUB = PTS / Q;
+  const TEL = {
+    comum: ['barro', 'barro', 'barro2', 'ardosia', 'tabua'], oriental: ['laca', 'chumbo', 'laca', 'verde'], nordico: ['tabua', 'sape', 'tabua', 'ardosia'],
+    desertico: ['areia', 'areia', 'barro2'], elfico: ['verde', 'cobre', 'verde'], anao: ['pedra', 'ardosia', 'chumbo'], orc: ['sape', 'tabua', 'sape'],
+    konaito: ['laca', 'verde', 'tabua'], kobold: ['pedra', 'sape', 'tabua'], antro: ['sape', 'tabua', 'barro'], silk: ['ardosia', 'cobre', 'ardosia2'],
+    vampiro: ['ardosia2', 'chumbo', 'ardosia2'], magitec: ['cobre', 'chumbo', 'ardosia'],
+  };
+  // as linhas finas (rua, muro, praça, cais) ganham do fundo: um subquadrado com um pouco de rua é rua
+  const PESO = { e: 2.6, r: 3, p: 3, t: 2.2, k: 2.5, w: 3, a: 1.6, A: 1.4, P: 3 };
+  const ok = r => PixelMapa.ROOF.includes(r) ? r : 'barro';
+  const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return h; };
+  // a cor de um ponto → o material (os códigos das letras de PixelMapa.MATS)
+  function material(r, g, b, pal) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx, s = mx ? (mx - mn) / mx : 0;
+    let h = 0;
+    if (mx !== mn) { const d = mx - mn; h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    if (r > 190 && g > 50 && g < 150 && b < 70 && s > 0.6) return 'L';                         // lava
+    if (v > 205 && s < 0.13) return 'n';                                                        // neve
+    if (b > r + 12 && b >= g - 6 && s > 0.15) return 'a';                                       // água
+    if (h >= 165 && h < 215 && s > 0.2 && v > 60) return 'a';
+    if (s < 0.16) return v < 55 ? 'k' : v < 150 ? (pal === 'masmorra' ? 'P' : 'r') : 'p';      // os cinzas: rocha, rua, praça
+    if (h >= 65 && h < 170) return v < 62 ? '.' : (v > 150 && s < 0.55 ? 'j' : 'g');            // os verdes
+    if (h >= 22 && h < 50 && s >= 0.2 && s < 0.58 && v >= 105 && v < 205) return 'e';           // a terra batida das ruas
+    if (h >= 33 && h < 65) return v > 185 && s < 0.5 ? 'A' : v < 80 ? 'l' : 't';                // amarelados: areia, lama, terra
+    if (h < 33 || h >= 330) return v < 70 ? 'l' : 't';                                          // os marrons e avermelhados
+    return v < 70 ? 'k' : 'r';
+  }
+  function chaoDe(p, pint) {
+    const cv = pint ? pint(p, PTS) : Encontro.motor.pintar(p, PTS), g = cv.getContext('2d'), W = p.W * Q, H = p.H * Q;
+    const d = g.getImageData(0, 0, cv.width, cv.height).data, cw = cv.width;
+    const out = new Uint8Array(W * H), conta = new Map();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      conta.clear();
+      for (let y = j * SUB; y < (j + 1) * SUB; y++) for (let x = i * SUB; x < (i + 1) * SUB; x++) {
+        const k = (y * cw + x) * 4, m = material(d[k], d[k + 1], d[k + 2], p.pal);
+        conta.set(m, (conta.get(m) || 0) + (PESO[m] || 1));
+      }
+      let best = 'g', n = -1; for (const [m, c] of conta) if (c > n) { n = c; best = m; }
+      out[j * W + i] = best.charCodeAt(0);
+    }
+    return out;
+  }
+  // as linhas de um subquadrado só somem no filtro de cantos do desenho: a rua, o muro e a praça engordam um pouco
+  // por cima do campo (a terra batida, só onde há casas — no mato ela ficaria grande demais)
+  function engordar(ch, W, H, comTerra) {
+    const FUNDO = new Set(['g', '.', 'j', 'l'].map(c => c.charCodeAt(0)));
+    const LINHA = new Set(['r', 'p', 'k', 'P', 'R'].concat(comTerra ? ['e'] : []).map(c => c.charCodeAt(0)));
+    const src = ch.slice();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; if (!FUNDO.has(src[k])) continue;
+      const viz = [i > 0 ? src[k - 1] : 0, i < W - 1 ? src[k + 1] : 0, j > 0 ? src[k - W] : 0, j < H - 1 ? src[k + W] : 0];
+      // só engorda para o lado direito e para baixo (a linha fica com 2, sem dobrar a largura dos dois lados)
+      const a = viz[0], b = viz[2];
+      if (LINHA.has(a)) ch[k] = a; else if (LINHA.has(b)) ch[k] = b;
+    }
+  }
+  const um = v => Math.round(v * 10) / 10;
+  function plano(p, pint) {
+    const W = p.W * Q, H = p.H * Q, chao = chaoDe(p, pint), o = [];
+    engordar(chao, W, H, (p.predios || p.casas || []).length > 0);
+    const pinta = (x0, y0, x1, y1, m) => { const v = m.charCodeAt(0); for (let j = Math.max(0, Math.floor(y0 * Q)); j < Math.min(H, Math.ceil(y1 * Q)); j++) for (let i = Math.max(0, Math.floor(x0 * Q)); i < Math.min(W, Math.ceil(x1 * Q)); i++) chao[j * W + i] = v; };
+    const tels = TEL[p.estilo] || TEL.comum;
+    (p.predios || p.casas || []).forEach((k, n) => {
+      if (!(k.w > 0 && k.h > 0)) return;
+      if (k.aberto || (k.moveis && !p.predios)) { pinta(k.x, k.y, k.x + k.w, k.y + k.h, 'w'); return; }      // a casa aberta: o assoalho (as paredes são as de verdade)
+      pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
+      const tel = ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
+      if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
+      else o.push(k.w >= k.h ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 90, um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 0, um(k.h), um(k.w), tel]);
+    });
+    // o que o gerador desenhou por cima: píeres, molhes e pontes (caixa, faixa ou polígono) e os barcos
+    const faixa = (pts, larg, m) => {
+      const v = m.charCodeAt(0), r = (larg || 1) / 2;
+      for (let n = 0; n + 1 < pts.length; n++) {
+        const [x1, y1] = pts[n], [x2, y2] = pts[n + 1], L = Math.hypot(x2 - x1, y2 - y1) || 1;
+        for (let j = Math.max(0, Math.floor((Math.min(y1, y2) - r) * Q)); j < Math.min(H, Math.ceil((Math.max(y1, y2) + r) * Q)); j++)
+          for (let i = Math.max(0, Math.floor((Math.min(x1, x2) - r) * Q)); i < Math.min(W, Math.ceil((Math.max(x1, x2) + r) * Q)); i++) {
+            const px = (i + 0.5) / Q, py = (j + 0.5) / Q, t = Math.max(0, Math.min(1, ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / (L * L)));
+            if (Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1))) <= r) chao[j * W + i] = v;
+          }
+      }
+    };
+    const poli = (pts, m) => {
+      const v = m.charCodeAt(0), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      for (let j = Math.max(0, Math.floor(Math.min(...ys) * Q)); j < Math.min(H, Math.ceil(Math.max(...ys) * Q)); j++)
+        for (let i = Math.max(0, Math.floor(Math.min(...xs) * Q)); i < Math.min(W, Math.ceil(Math.max(...xs) * Q)); i++) {
+          const px = (i + 0.5) / Q, py = (j + 0.5) / Q; let dentro = false;
+          for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > py) !== (yb > py) && px < (xb - xa) * (py - ya) / (yb - ya) + xa) dentro = !dentro; }
+          if (dentro) chao[j * W + i] = v;
+        }
+    };
+    const MAT_D = { pier: ['pier', 'w'], passarela: ['madeira', 'w'], ponte: ['pedra', 'c'], ponteTroncos: ['madeira', 'w'], molhe: ['pedra', 'c'], caisPorto: ['pedra', 'c'], quebraMar: ['pedra', 'm'], plataformaPedra: ['pedra', 'P'] };
+    for (const d of p.pintados || []) {
+      const md = MAT_D[d.k];
+      if (md && d.w > 0 && d.h > 0 && d.x != null) o.push(['B', um(d.x), um(d.y), um(d.x + d.w), um(d.y + d.h), md[0]]);
+      else if (md && Array.isArray(d.pts) && d.pts.length > 1) { if (d.larg) faixa(d.pts, d.larg, md[1]); else if (d.pts.length > 2) poli(d.pts, md[1]); }
+      else if ((d.k === 'barco' || d.k === 'canoa') && d.x != null) o.push(['v', um(d.x), um(d.y), um(Math.max(1.6, Math.min(4, d.L || 2.4)))]);
+    }
+    for (const nv of p.navios || []) pinta(nv.x, nv.y, nv.x + (nv.L || 4), nv.y + (nv.B || 2), 'w');
+    for (const a of p.arvores || []) if (a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
+    for (const r of p.rochas || []) if (r.r) pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k');
+    // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
+    const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
+    const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
+    const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
+    return { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+  }
+  // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
+  const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo']);
+  const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && !p.arredores && p.modo !== 'bairros' && p.W && p.H && (p.predios || p.casas));
+  return { plano, material, vale };
 })();
 /* ---------------------------------------------------------------
    10f3. NAVIO — o navio como lugar (lote 7, parte 4b)
@@ -56343,9 +56479,9 @@ const Gerador = (() => {
     if (!isGM()) return;
     const K = UI.kit, { field, seg, btn, note, iconBtn } = K;
     let L = lugar(lugarId) || lugar(App.opt.genLugar) || LUGARES[0];
-    const comum = { estilo: Estilos.valido(App.opt.genEstilo), hora: TONES.some(t => t.id === App.opt.genHora) ? App.opt.genHora : 'dia', clima: WEATHERS.some(w => w[0] === App.opt.genClima) ? App.opt.genClima : '', relevo: App.opt.genRelevo !== false, estacao: Estacoes.valida(App.opt.genEstacao) };
+    const comum = { estilo: Estilos.valido(App.opt.genEstilo), hora: TONES.some(t => t.id === App.opt.genHora) ? App.opt.genHora : 'dia', clima: WEATHERS.some(w => w[0] === App.opt.genClima) ? App.opt.genClima : '', relevo: App.opt.genRelevo !== false, pixel: App.opt.genPixel !== false, estacao: Estacoes.valida(App.opt.genEstacao) };
     comumAtual = comum;
-    const lembrarComum = () => { App.opt.genEstilo = comum.estilo; App.opt.genHora = comum.hora; App.opt.genClima = comum.clima; App.opt.genRelevo = comum.relevo; App.opt.genEstacao = comum.estacao; App.opt.genLugar = L.id; };
+    const lembrarComum = () => { App.opt.genEstilo = comum.estilo; App.opt.genHora = comum.hora; App.opt.genClima = comum.clima; App.opt.genRelevo = comum.relevo; App.opt.genPixel = comum.pixel; App.opt.genEstacao = comum.estacao; App.opt.genLugar = L.id; };
     // (lote 13, parte 13c) a estação vai só para os lugares de fora (os outros não a conhecem)
     const comEstacao = (l, o) => (l.aceitaEstacao ? Object.assign(o, { estacao: comum.estacao }) : o);
     // o estado de cada aba (as escolhas, a semente, o que está travado e o plano na tela): trocar de aba não perde nada
@@ -56460,6 +56596,10 @@ const Gerador = (() => {
       if (Trama.vale(L, E.op) && Trama.prefs().on) { try { Trama.tecer(E.plano, Trama.prefs()); } catch (e) { console.error(e); } }      // (lote 152) a história da missão
       let rp = null;
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
+      // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
+      if (rp && comum.pixel && Pixelizar.vale(L, E.plano)) {
+        try { const g = fundo.getContext('2d'), pc = PixelMapa.desenhar(Pixelizar.plano(E.plano, L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false) : null)); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, E.plano.W * cell, E.plano.H * cell); g.imageSmoothingEnabled = true; if (!(L.id === 'vila' || L.id === 'cidade')) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
+      }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água
       if (Tempo.vale(L)) { try { Tempo.previa(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 153) o tempo, por baixo dos números da história
       if (E.plano.trama && !(rp && rp.trama)) Trama.desenhar(fundo.getContext('2d'), E.plano, cell);
@@ -56617,6 +56757,7 @@ const Gerador = (() => {
           L.semHora ? null : field('Hora do dia', seg('ger-hora', comum.hora, TONES.map(t => [t.id, t.n]), v => { comum.hora = v; lembrarComum(); pintar(); desenhar(); }), 'stack'),
           L.semHora ? null : field('Clima', selClima('ger-clima', comum.clima, v => { comum.clima = v; lembrarComum(); pintar(); }), 'stack'),      // (lote 158: 23 climas, em grupos)
           L.aceitaEstacao ? field('Estação', seg('ger-estacao', comum.estacao, Estacoes.LISTA, v => { comum.estacao = v; lembrarComum(); pintar(); refazer(); }), 'stack') : null,
+          K.toggle('ger-pixel', comum.pixel, v => { comum.pixel = v; lembrarComum(); pintar(); }, 'Desenho em pixel (dá para pintar depois com o pincel)'),
           K.toggle('ger-relevo', comum.relevo, v => { comum.relevo = v; lembrarComum(); pintar(); refazer(); }, L.relevoTxt || 'Com relevo e formas (água, plataformas, torres, bandeirinhas)'),
           temEv(L) ? K.toggle('ger-eventos', comum.comEventos, v => { comum.comEventos = v; pintar(); refazer(); }, textoEventos(evDaAba(L))) : null),
         bloco('tema', 'Objetos do tema', Temas.resumoBloco(L, E.op), ...Temas.controles(K, L, E.op, () => pintar())),      // (lote 158) as 15 categorias
@@ -56649,7 +56790,7 @@ const Gerador = (() => {
           const b = UI.kit.card() && UI.kit.card().querySelector('.modal-a .btn.primary');
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const E = estadoDe(L), p = E.plano, l = L;
-          l.criar(p, inNome.value, { hora: comum.hora, clima: climaDe(l), relevo: comum.relevo, id: idPedido, op: E.op, o: comEstacao(l, Object.assign(l.opcoesDe(E.op), { estilo: comum.estilo, relevo: comum.relevo })) }).then(async sc => {
+          l.criar(p, inNome.value, { pixel: comum.pixel, hora: comum.hora, clima: climaDe(l), relevo: comum.relevo, id: idPedido, op: E.op, o: comEstacao(l, Object.assign(l.opcoesDe(E.op), { estilo: comum.estilo, relevo: comum.relevo })) }).then(async sc => {
             // (lote 156) o sombreado do relevo gasto pela água, no fundo
             if (Erosao.MAPAS.has(p)) { try { if (await Erosao.noFundo(sc, p)) Persist.scene(sc.id); } catch (e) { console.error(e); } }
             // (lote 153) o tempo primeiro (as portas da história ficam de fora), depois a história
@@ -58457,7 +58598,7 @@ const Mestre = (() => {
 const PixelPincel = (() => {
   let ed = null;            // { scId, q, W, H, chao, objs, hist: [], ferr, mat, tam, tel, pintando, mexeu }
   let faixa = null;
-  const COR_MAT = { '.': '#30503a', g: '#4f7d4a', t: '#735d40', j: '#6c9a57', r: '#6f6e79', R: '#84838d', p: '#a19fa6', c: '#93877b', l: '#65523f', P: '#8a8790', a: '#2c5e86', m: '#62616d', A: '#c2aa72', n: '#d2dde3', k: '#6e6a60', w: '#7a5838', L: '#e0622a' };
+  const COR_MAT = { '.': '#30503a', g: '#4f7d4a', t: '#735d40', e: '#8a6a45', j: '#6c9a57', r: '#6f6e79', R: '#84838d', p: '#a19fa6', c: '#93877b', l: '#65523f', P: '#8a8790', a: '#2c5e86', m: '#62616d', A: '#c2aa72', n: '#d2dde3', k: '#6e6a60', w: '#7a5838', L: '#e0622a' };
   const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde']];
   const ativo = () => !!ed;
 
@@ -58887,7 +59028,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { PixelMapa, PixelPincel, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
