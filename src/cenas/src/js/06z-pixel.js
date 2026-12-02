@@ -73,7 +73,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['_', 'Como era (a imagem)']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['_', 'Como era (a imagem)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -136,13 +136,15 @@ const PixelMapa = (() => {
   const CG = ['G0', 'G1', 'G2', 'G3'].map(P_), CF = ['F0', 'F1', 'F2'].map(P_), CD = ['D0', 'D1', 'D2'].map(P_), CL = ['M0', 'M1', 'M2'].map(P_), CJ = ['G1', 'G2', 'G3', 'G4'].map(P_);
   const CW = ['W0', 'W1', 'W2'].map(P_), CA = ['A0', 'A1', 'A2', 'A3'].map(P_), CN = ['N0', 'N1', 'N2', 'N3'].map(P_), CR = ['R0', 'R1', 'R2', 'R3'].map(P_), CLV = ['L0', 'L1', 'L2', 'L3'].map(P_);
   const RUA = ['C1', 'C2', 'C2', 'C3'].map(P_), RUAG = ['C2', 'C3', 'C3', 'C4'].map(P_), PRA = ['P1', 'P2', 'P2', 'P3'].map(P_), CAI = ['Q1', 'Q2', 'Q2', 'Q3'].map(P_);
-  const CS = ['D2', 'A0', 'G3', 'A1'].map(P_);
+  const CS = ['G3', 'A1', 'G4', 'A0'].map(P_);
+  const CG2 = ['R1', 'R2', 'R3', 'Q2'].map(P_);
   const MURO = ['K2', 'K2', 'K3'].map(P_), PAT = ['P1', 'P1', 'P2'].map(P_), MAD = ['B2', 'B3', 'B2', 'B1'].map(P_);
   function corDoChao(m, x, y) {
     const n1 = vnoise(x, y, 14, 1), n2 = vnoise(x, y, 5, 2);
     switch (m) {
       case 103: { if (h32(x, y, 3) < 0.012) return PAL.G4; return dith(0.65 * n1 + 0.35 * n2, x, y, CG); }         // g
       case 116: return vnoise(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
+      case 71: return dith(0.5 * n1 + 0.5 * n2, x, y, CG2);                                                       // G (lote 268: o cascalho, a pedra solta clara)
       case 83: return dith(0.45 * n1 + 0.55 * n2, x, y, CS);                                                       // S (lote 266: o capim seco da savana)
       case 70: return (y >> 1) % 2 ? dith(0.4 + 0.5 * n1, x, y, CD) : dith(0.5 + 0.4 * n2, x, y, CJ);                // F (lote 258: a plantação, em fileiras)
       case 101: return dith(0.55 * n1 + 0.45 * n2, x, y, CD);                                                     // e (lote 252: a estrada de terra, sem grama)

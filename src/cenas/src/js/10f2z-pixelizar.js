@@ -137,6 +137,52 @@ const Pixelizar = (() => {
         }
       }
     }
+    // (lote 268) a natureza aberta em pixel nativo: o fundo da paleta, os biomas, e o relevo do plano (a água, a mata, a
+    // montanha, o morro, o fosso, a praia); da leitura das cores só as manchas grandes do que o plano não conta
+    if (!base && p.pal && Array.isArray(p.relevo)) {
+      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', costa: 'g', pantano: 'l', vulcao: 'G', caverna: 'G' };
+      const nb = BN[p.pal] || 'g', B = nb.charCodeAt(0), FORTE = new Set('aAnLwcPpRrm'.split('').map(c => c.charCodeAt(0)));
+      const ox = Math.max(0, Math.round((CW / Q - p.W) / 2)), oy = Math.max(0, Math.round((CH / Q - p.H) / 2));
+      const visto = new Uint8Array(C.length), fila = [];
+      for (let k0 = 0; k0 < C.length; k0++) {
+        if (visto[k0]) continue;
+        const v = C[k0];
+        if (!FORTE.has(v) || v === B) { visto[k0] = 1; C[k0] = B; continue; }
+        fila.length = 0; fila.push(k0); visto[k0] = 1;
+        for (let n = 0; n < fila.length; n++) { const k = fila[n], x = k % CW; for (const d of [x > 0 ? -1 : 0, x < CW - 1 ? 1 : 0, -CW, CW]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= C.length || visto[k2] || C[k2] !== v) continue; visto[k2] = 1; fila.push(k2); } }
+        if (fila.length < (v === 97 ? 10 : 24)) for (const k of fila) C[k] = B;
+      }
+      // na natureza, a pedra lida (a rua, a praça, o calçamento, a rocha) é pedra solta: cascalho
+      const PEDRA = new Set('rpRPk'.split('').map(c => c.charCodeAt(0))), GV = 71;
+      for (let k = 0; k < C.length; k++) if (PEDRA.has(C[k])) C[k] = GV;
+      const dentroPoli = (pts, cb) => {
+        const xs = pts.map(q => q[0] + ox), ys = pts.map(q => q[1] + oy), X0 = Math.max(0, Math.floor(Math.min(...xs) * Q)), X1 = Math.min(CW, Math.ceil(Math.max(...xs) * Q)), Y0 = Math.max(0, Math.floor(Math.min(...ys) * Q)), Y1 = Math.min(CH, Math.ceil(Math.max(...ys) * Q));
+        for (let j = Y0; j < Y1; j++) for (let i = X0; i < X1; i++) {
+          const px_ = (i + 0.5) / Q - ox, py_ = (j + 0.5) / Q - oy; let dentro = false;
+          for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > py_) !== (yb > py_) && px_ < (xb - xa) * (py_ - ya) / (yb - ya) + xa) dentro = !dentro; }
+          if (dentro) cb(j * CW + i);
+        }
+      };
+      const faixaC = (pts, r, v) => {
+        for (let n = 0; n + 1 < pts.length; n++) {
+          const [xa, ya] = pts[n], [xb, yb] = pts[n + 1], L = Math.hypot(xb - xa, yb - ya) || 1;
+          for (let j = Math.max(0, Math.floor((Math.min(ya, yb) - r + oy) * Q)); j < Math.min(CH, Math.ceil((Math.max(ya, yb) + r + oy) * Q)); j++)
+            for (let i = Math.max(0, Math.floor((Math.min(xa, xb) - r + ox) * Q)); i < Math.min(CW, Math.ceil((Math.max(xa, xb) + r + ox) * Q)); i++) {
+              const px_ = (i + 0.5) / Q - ox, py_ = (j + 0.5) / Q - oy, t = Math.max(0, Math.min(1, ((px_ - xa) * (xb - xa) + (py_ - ya) * (yb - ya)) / (L * L)));
+              if (Math.hypot(px_ - xa - t * (xb - xa), py_ - ya - t * (yb - ya)) <= r) C[j * CW + i] = v;
+            }
+        }
+      };
+      for (const bi of p.biomas || []) { const m = (BN[bi.pal] || nb).charCodeAt(0); for (const pts of bi.pts || []) if (Array.isArray(pts) && pts.length > 2) dentroPoli(pts, k => { if (!FORTE.has(C[k]) || C[k] === B) C[k] = m; }); }
+      const REL = { mata: '.', montanha: 'G', morro: 'j', fosso: 'e' };
+      for (const r of p.relevo) {
+        if (!Array.isArray(r.pts) || r.pts.length < 2) continue;
+        if (r.t === 'agua') { if (r.k === 'free' && r.sw) faixaC(r.pts, r.sw / 2, 97); else if (r.pts.length > 2) dentroPoli(r.pts, k => { C[k] = 97; }); continue; }
+        const m = REL[r.t]; if (!m || r.pts.length < 3) continue;
+        const v = m.charCodeAt(0); dentroPoli(r.pts, k => { if (C[k] !== 97) C[k] = v; });
+      }
+      for (const d of p.pintados || []) if (d.k === 'praia' && Array.isArray(d.pts) && d.pts.length > 2) dentroPoli(d.pts, k => { if (C[k] !== 97) C[k] = 65; });
+    }
     const OX = Math.max(0, Math.round((CW / Q - p.W) / 2)), OY = Math.max(0, Math.round((CH / Q - p.H) / 2));
     const W = p.W * Q, H = p.H * Q, o = [], chao = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) chao[j * W + i] = C[(j + OY * Q) * CW + i + OX * Q] || 103;
@@ -233,7 +279,7 @@ const Pixelizar = (() => {
     }
     for (const nv of p.navios || []) pinta(nv.x, nv.y, nv.x + (nv.L || 4), nv.y + (nv.B || 2), 'w');
     for (const a of p.arvores || []) if (a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
-    for (const r of p.rochas || []) if (r.r) pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k');
+    for (const r of p.rochas || []) if (r.r) pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, p.relevo && !(p.predios || []).length ? 'G' : 'k');
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
