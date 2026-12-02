@@ -1,6 +1,7 @@
 {
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
+    {"versao": "2026.12.02-17", "data": "2026-12-02", "titulo": "Mapas em pixel mais fiéis", "itens": [{"tipo": "melhorou", "texto": "Mapas gerados em pixel: as praças redondas ganham fonte, a muralha da cidade grande e as torres viram peças, as pontes do vilarejo aparecem, e o castelo sai com pátio de pedra liso, salas e paredes.", "mestre": true}]},
     {
       "versao": "2026.12.02-16",
       "data": "2026-12-02",
