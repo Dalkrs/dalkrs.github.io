@@ -73,7 +73,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['_', 'Como era (a imagem)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -232,6 +232,7 @@ const PixelMapa = (() => {
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const i = y * PW + x, m = lab[i];
       if (m === 97) { const n = 0.55 * vnoise(x, y, 10, 51) + 0.45 * Math.min(1, dist[i] / (2.5 * S)); put(i, dist[i] <= 1.5 ? PAL.W0 : dith(n, x, y, CW)); continue; }
+      if (m === 95) { D[i * 4 + 3] = 0; continue; }                 // (lote 263) '_': deixa ver a imagem de baixo
       put(i, corDoChao(m, x, y));
       // o meio-fio: a beira da rua contra a terra fica 1 pixel mais escura
       if (!PAV.has(String.fromCharCode(m)) && m !== 109) {
@@ -250,7 +251,7 @@ const PixelMapa = (() => {
 
     // 4) as peças: a sombra dura, depois a peça; "cobre" marca o que já foi desenhado por cima do chão
     const cobre = new Uint8Array(PW * PH), somb = new Uint8Array(PW * PH);
-    const escurece = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
+    const escurece = (i, f) => { if (D[i * 4 + 3] === 0) { D[i * 4 + 3] = Math.round((1 - f) * 255); return; } D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
     function sombra(m, dx, dy, f) {
       if (!m) return;
       f = f || 0.62;
