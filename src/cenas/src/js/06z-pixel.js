@@ -428,6 +428,11 @@ const PixelMapa = (() => {
       if (X >= 0 && Y >= 0 && X < PW && Y < PH) put(Y * PW + X, PAL.Y0);
     }
     g.putImageData(im, 0, 0);
+    // (lote 260) o que mexe: uns pontos da água (os brilhos), os lampiões (a chama) e as chaminés (a fumaça)
+    const agua = [];
+    for (let k = 0, n = 0; k < lab.length; k++) if (lab[k] === 97 || lab[k] === 76) { if (h32(k % PW, (k / PW) | 0, 11) < 0.035 && n++ < 6000) agua.push(k % PW, (k / PW) | 0, lab[k] === 76 ? 1 : 0); }
+    cv._fx = { PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
+      fumaca: chamines.slice(0, 300).map(o => { const a = o[3] * Math.PI / 180; return [P8(o[1]) + Math.cos(a) * P8(o[5]) * 0.22, P8(o[2]) + Math.sin(a) * P8(o[5]) * 0.22]; }), noite: !!px.noite };
     return cv;
   }
 
@@ -448,5 +453,36 @@ const PixelMapa = (() => {
     if (cache.size > 4) cache.delete(cache.keys().next().value);
     return c.cv;
   }
-  return { S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, ESTACAO_NOMES };
+  // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
+  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length)); }
+  function desenharFx(ctx, cv, k, t, vis) {
+    const f = cv && cv._fx; if (!f) return;
+    const T = t / 1000, sq = Math.max(k, 0.5);
+    // a água: um ponto claro que acende e apaga em ondas (cada um no seu tempo)
+    for (let i = 0; i < f.agua.length; i += 3) {
+      const x = f.agua[i], y = f.agua[i + 1]; if (!vis(x * k, y * k)) continue;
+      const ph = Math.sin(T * 2.2 + x * 0.37 + y * 0.23 + (x * 13 + y * 7) % 6);
+      if (ph < 0.55) continue;
+      ctx.fillStyle = f.agua[i + 2] ? (ph > 0.85 ? '#ffd24a' : '#ff9a3a') : (ph > 0.85 ? '#e8f6ff' : '#9fd3e6');
+      ctx.fillRect(x * k, y * k, sq * (ph > 0.85 ? 2 : 1), sq);
+    }
+    // os lampiões: a chama treme
+    for (const [x, y] of f.luzes) {
+      if (!vis(x * k, y * k)) continue;
+      const fl = 0.55 + 0.45 * Math.abs(Math.sin(T * 9 + x) * Math.sin(T * 5.3 + y));
+      ctx.globalAlpha = (f.noite ? 0.35 : 0.18) * fl; ctx.fillStyle = '#ffcc66';
+      const r = (f.noite ? 6 : 4) * k; ctx.fillRect(x * k - r, y * k - r * 0.5, r * 2, r); ctx.fillRect(x * k - r * 0.5, y * k - r, r, r * 2);
+      ctx.globalAlpha = 1; ctx.fillStyle = fl > 0.7 ? '#fff2b0' : '#ffb347'; ctx.fillRect(x * k - sq / 2, y * k - sq / 2, sq, sq);
+    }
+    // as chaminés: três bolinhas de fumaça subindo e sumindo
+    for (const [x, y] of f.fumaca) {
+      if (!vis(x * k, y * k)) continue;
+      for (let n = 0; n < 3; n++) {
+        const u = (T * 0.45 + n / 3 + (x * 0.013 + y * 0.007)) % 1, sx = x + Math.sin(u * 5 + x) * 2 + u * 4, sy = y - u * 14, s2 = (1 + u * 2) * k;
+        ctx.globalAlpha = 0.55 * (1 - u); ctx.fillStyle = f.noite ? '#6a7088' : '#c9c9cf'; ctx.fillRect(sx * k - s2 / 2, sy * k - s2 / 2, s2, s2);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  return { temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, ESTACAO_NOMES };
 })();

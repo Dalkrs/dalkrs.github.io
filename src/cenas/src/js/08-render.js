@@ -40,7 +40,7 @@ const Render = (() => {
     if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima) return true;
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
-    return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
+    return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
   }
   // (lote 48) a água das áreas de terreno corre (os rios, os riachos) e ondula (os lagos)
   const temAgua = sc => sc.shapes.some(x => x.ter && x.ter.t === 'agua');
@@ -1523,7 +1523,11 @@ const Render = (() => {
     }
     // (lote 251) o plano em pixel: desenhado uma vez (no cache) e ampliado sem suavizar quando o pixel de arte cabe
     { const pxc = sc.px ? PixelMapa.canvasDe(sc) : null;
-      if (pxc) { const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore(); } }
+      if (pxc) {
+        const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
+        // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
+        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40)); ctx.restore(); }
+      } }
     drawTerrain(sc, px, W, H);
     drawAgua(sc, px, t);                                   // (lote 48) a água que corre
     drawGrid(sc, px);
