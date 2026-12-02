@@ -383,9 +383,25 @@ const PixelMapa = (() => {
       }
       return { m, contorno: null, cor: (xx, yy, i, j) => poste.has(j * m.w + i) ? hx('#4a3020') : hx('#8a6238') };
     }
-    const FAZ = { x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte };
-    const SOMBRA = { x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
-    const ORDEM = { x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
+    // (lote 264) o muro grosso de pedra (as paredes de verdade da cena, quando px.muros): tijolos ao longo do muro,
+    // a beira de cima clara e o contorno escuro
+    function muro(o) {
+      const [, x1, y1, x2, y2, lg] = o, A = [P8(x1), P8(y1)], Bp = [P8(x2), P8(y2)], hw = Math.max(1.5, P8(lg || 0.4) / 2);
+      const m = caixa(Math.min(A[0], Bp[0]) - hw - 1, Math.min(A[1], Bp[1]) - hw - 1, Math.max(A[0], Bp[0]) + hw + 1, Math.max(A[1], Bp[1]) + hw + 1, PW, PH); if (!m) return { m };
+      const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L2 = dx * dx + dy * dy || 1, hor = Math.abs(dx) >= Math.abs(dy);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
+        const px_ = m.x0 + i + 0.5, py_ = m.y0 + j + 0.5, t = Math.max(0, Math.min(1, ((px_ - A[0]) * dx + (py_ - A[1]) * dy) / L2));
+        const ex = A[0] + t * dx - px_, ey = A[1] + t * dy - py_;
+        if (Math.max(Math.abs(ex), Math.abs(ey)) <= hw) m.d[j * m.w + i] = 1;
+      }
+      return { m, cor: (xx, yy) => {
+        const c = hor ? pedra(xx, yy, 5, 3, MURO, PAL.K1, 31, true) : pedra(yy, xx, 5, 3, MURO, PAL.K1, 31, true);
+        return c;
+      } };
+    }
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte };
+    const SOMBRA = { M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     for (const o of lista) {
@@ -442,14 +458,28 @@ const PixelMapa = (() => {
   // (lote 251) a prévia do pincel: enquanto o mestre pinta, a cena mostra este canvas no lugar do salvo
   let prev = null;
   function previa(v) { if (v !== undefined) prev = v; return prev; }
+  function murosDe(sc) {
+    const ms = [], c = sc.cell;
+    for (const w of sc.walls || []) {
+      if (w.inv || !(w.k === 'wall' || w.k === 'mureta' || (w.k === 'door' && w.secret))) continue;
+      ms.push(['M', w.x1 / c, w.y1 / c, w.x2 / c, w.y2 / c, w.k === 'mureta' ? 0.3 : 0.62]);
+      if (ms.length > 4000) break;
+    }
+    return ms;
+  }
   function canvasDe(sc) {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
     if (!px) return null;
-    const k = sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0);
+    // (lote 264) os muros: as paredes de verdade (parede e porta secreta; a mureta mais fina), em quadrados
+    const ms = (sc.px.muros || px.muros) ? murosDe(sc) : [];
+    let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
+    const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0);
     let c = cache.get(sc.id);
     if (c && c.k === k) return c.cv;
-    try { c = { k, cv: desenhar(px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px) }; } catch (e) { console.error(e); return null; }
+    let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
+    if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
+    try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
     return c.cv;
@@ -485,5 +515,5 @@ const PixelMapa = (() => {
       ctx.globalAlpha = 1;
     }
   }
-  return { temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, ESTACAO_NOMES };
+  return { temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();

@@ -38,7 +38,7 @@ const Pixelizar = (() => {
     return v < 70 ? 'k' : 'r';
   }
   function chaoDe(p, pint) {
-    const cv = pint ? pint(p, PTS) : Encontro.motor.pintar(p, PTS), g = cv.getContext('2d'), W = p.W * Q, H = p.H * Q;
+    const cv = pint ? pint(p, PTS) : Encontro.motor.pintar(p, PTS), g = cv.getContext('2d'), W = Math.round(cv.width / PTS) * Q, H = Math.round(cv.height / PTS) * Q;
     const d = g.getImageData(0, 0, cv.width, cv.height).data, cw = cv.width;
     const out = new Uint8Array(W * H), conta = new Map();
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -50,7 +50,7 @@ const Pixelizar = (() => {
       let best = 'g', n = -1; for (const [m, c] of conta) if (c > n) { n = c; best = m; }
       out[j * W + i] = best.charCodeAt(0);
     }
-    return out;
+    return { out, W, H };
   }
   // o ruído: um subquadrado que discorda de quase todos os vizinhos vira o que eles são (o pátio de pedras misturadas
   // fica um pátio só); a água e o assoalho não mudam
@@ -98,10 +98,15 @@ const Pixelizar = (() => {
   }
   const um = v => Math.round(v * 10) / 10;
   function plano(p, pint) {
-    const W = p.W * Q, H = p.H * Q, chao = chaoDe(p, pint), o = [];
-    alisar(chao, W, H);
-    cinzas(chao, W, H);
-    engordar(chao, W, H, (p.predios || p.casas || []).length > 0);
+    // (lote 264) o desenho do gerador pode ter uma margem em volta do plano (o interior): o chão é lido no desenho
+    // inteiro, o plano trabalha no miolo e no fim tudo volta para o tamanho do desenho, com as peças deslocadas
+    const lido = chaoDe(p, pint), CW = lido.W, CH = lido.H, C = lido.out;
+    alisar(C, CW, CH);
+    cinzas(C, CW, CH);
+    engordar(C, CW, CH, (p.predios || p.casas || []).length > 0);
+    const OX = Math.max(0, Math.round((CW / Q - p.W) / 2)), OY = Math.max(0, Math.round((CH / Q - p.H) / 2));
+    const W = p.W * Q, H = p.H * Q, o = [], chao = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) chao[j * W + i] = C[(j + OY * Q) * CW + i + OX * Q] || 103;
     const pinta = (x0, y0, x1, y1, m) => { const v = m.charCodeAt(0); for (let j = Math.max(0, Math.floor(y0 * Q)); j < Math.min(H, Math.ceil(y1 * Q)); j++) for (let i = Math.max(0, Math.floor(x0 * Q)); i < Math.min(W, Math.ceil(x1 * Q)); i++) chao[j * W + i] = v; };
     const tels = TEL[p.estilo] || TEL.comum;
     (p.predios || p.casas || []).forEach((k, n) => {
@@ -190,7 +195,17 @@ const Pixelizar = (() => {
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
     const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
-    const out = { v: 1, q: Q, W: p.W, H: p.H, c: PixelMapa.encodar(chao), o: objs, n: 1 };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < C.length) C[k] = chao[j * W + i]; }
+    if (OX || OY) for (const x of objs) {
+      const d2 = (a, b) => { x[a] = um(x[a] + OX); x[b] = um(x[b] + OY); };
+      if ('bqBx'.includes(x[0])) { d2(1, 2); d2(3, 4); }
+      else if (x[0] === 'W') { for (let n = 0; n < x[3].length; n += 2) { x[3][n] = um(x[3][n] + OX); x[3][n + 1] = um(x[3][n + 1] + OY); } for (const g of x[4]) { g[0] = um(g[0] + OX); g[1] = um(g[1] + OY); } }
+      else d2(1, 2);
+    }
+    const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 };
+    // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há
+    // telhado fechado por cima delas
+    if (!objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;
     // (lote 259) a estação do lugar gerado
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
