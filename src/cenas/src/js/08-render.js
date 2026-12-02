@@ -1564,7 +1564,7 @@ const Render = (() => {
       if (pxc) {
         const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
         // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
-        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40)); ctx.restore(); }
+        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false); ctx.restore(); }
       } }
     drawTerrain(sc, px, W, H);
     drawAgua(sc, px, t);                                   // (lote 48) a água que corre

@@ -12531,7 +12531,11 @@ const PixelMapa = (() => {
     // (lote 260) o que mexe: uns pontos da água (os brilhos), os lampiões (a chama) e as chaminés (a fumaça)
     const agua = [];
     for (let k = 0, n = 0; k < lab.length; k++) if (lab[k] === 97 || lab[k] === 76) { if (h32(k % PW, (k / PW) | 0, 11) < 0.035 && n++ < 6000) agua.push(k % PW, (k / PW) | 0, lab[k] === 76 ? 1 : 0); }
-    cv._fx = { PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
+    // (lote 271) o vento e a vida: as copas das árvores, uns pontos de grama e se é noite
+    const grama = [];
+    for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
+    const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
+    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.slice(0, 300).map(o => { const a = o[3] * Math.PI / 180; return [P8(o[1]) + Math.cos(a) * P8(o[5]) * 0.22, P8(o[2]) + Math.sin(a) * P8(o[5]) * 0.22]; }), noite: !!px.noite };
     return cv;
   }
@@ -12568,10 +12572,49 @@ const PixelMapa = (() => {
     return c.cv;
   }
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
-  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length)); }
-  function desenharFx(ctx, cv, k, t, vis) {
+  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.copas && f.copas.length) || (f.grama && f.grama.length))); }
+  function desenharFx(ctx, cv, k, t, vis, rico) {
     const f = cv && cv._fx; if (!f) return;
     const T = t / 1000, sq = Math.max(k, 0.5);
+    // (lote 271) o vento: uma onda que atravessa o mapa; as copas balançam (uns pontos claros e escuros que andam 1 ponto)
+    // e a grama se curva onde a onda passa; de dia, uns pássaros cruzam o céu (com a sombra); de noite, vagalumes
+    const vento = (x, y) => Math.sin(x * 0.045 + y * 0.02 - T * 1.8);
+    for (const [x, y, r] of f.copas || []) {
+      if (!vis(x * k, y * k)) continue;
+      const w = vento(x, y), d = w > 0.35 ? 1 : w < -0.35 ? -1 : 0;
+      if (!d) continue;
+      ctx.fillStyle = 'rgba(190,230,140,0.55)';
+      for (let i = 0; i < 3; i++) { const a = i * 2.1 + x, xx = Math.round(x + Math.cos(a) * r * 0.5) + d, yy = Math.round(y + Math.sin(a) * r * 0.45 - r * 0.2); ctx.fillRect(xx * k, yy * k, sq, sq); }
+      ctx.fillStyle = 'rgba(10,30,14,0.45)'; ctx.fillRect((Math.round(x + r * 0.6) - d) * k, Math.round(y + r * 0.3) * k, sq, sq);
+    }
+    if (rico !== false) {
+      ctx.fillStyle = 'rgba(200,240,150,0.6)';
+      for (let i = 0; i < (f.grama || []).length; i += 2) {
+        const x = f.grama[i], y = f.grama[i + 1]; if (!vis(x * k, y * k)) continue;
+        const w = vento(x, y); if (w < 0.55) continue;
+        ctx.fillRect((x + (w > 0.85 ? 1 : 0)) * k, (y - 1) * k, sq, sq); ctx.fillRect(x * k, y * k, sq, sq);
+      }
+      if (!f.noite) {
+        // os pássaros: um bando pequeno que cruza o mapa a cada uns segundos, em V, com a sombra no chão
+        for (let b = 0; b < 3; b++) {
+          const ciclo = 26 + b * 7, u = ((T + b * 9.3) % ciclo) / ciclo, y0 = f.PH * (0.2 + 0.3 * b), x = -20 + u * (f.PW + 40), y = y0 + Math.sin(u * 9 + b) * 6;
+          const bate = Math.sin(T * 9 + b) > 0 ? 1 : 0;
+          for (let n = 0; n < 3; n++) {
+            const px_ = x - n * 6, py_ = y + (n % 2) * 4 + n * 2;
+            if (!vis(px_ * k, py_ * k)) continue;
+            ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect((px_ + 6) * k, (py_ + 14) * k, sq * 3, sq);
+            ctx.fillStyle = '#2a2a30'; ctx.fillRect(px_ * k, py_ * k, sq, sq); ctx.fillRect((px_ - 1) * k, (py_ - bate) * k, sq, sq); ctx.fillRect((px_ + 1) * k, (py_ - bate) * k, sq, sq);
+          }
+        }
+      } else {
+        for (let i = 0; i < Math.min(60, (f.grama || []).length / 2); i++) {
+          const x0 = f.grama[i * 2], y0 = f.grama[i * 2 + 1], x = x0 + Math.sin(T * 0.7 + i) * 4, y = y0 - 3 + Math.cos(T * 0.5 + i * 2) * 3;
+          if (!vis(x * k, y * k)) continue;
+          const tw = Math.sin(T * 2.3 + i * 1.7); if (tw < 0.3) continue;
+          ctx.fillStyle = tw > 0.8 ? '#f4ff9a' : '#c8f060'; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq, sq);
+        }
+      }
+    }
     // a água: um ponto claro que acende e apaga em ondas (cada um no seu tempo)
     for (let i = 0; i < f.agua.length; i += 3) {
       const x = f.agua[i], y = f.agua[i + 1]; if (!vis(x * k, y * k)) continue;
@@ -20904,7 +20947,7 @@ const Render = (() => {
       if (pxc) {
         const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
         // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
-        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40)); ctx.restore(); }
+        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false); ctx.restore(); }
       } }
     drawTerrain(sc, px, W, H);
     drawAgua(sc, px, t);                                   // (lote 48) a água que corre
