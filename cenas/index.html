@@ -56294,15 +56294,24 @@ const PainelBarras = (() => {
     if (h.rec && Hb && Hb.recLivre) { const r = Hb.recLivre(h, h.rc, ctx); if (!r.ok) return r.falta; }
     return '';
   }
-  function habsDoEditor(t, def) {
+  /* (lote 247) a habilidade de raça vai para a barra da raça dela (pelo "De quem é"), mesmo sem custo ou com o custo
+     noutra barra que o token não tem; os nomes das raças desta barra vêm das árvores (arvs) */
+  function daRaca(h, def, arvs) {
+    if (!h || h.cat !== 'raca' || !h.vin || def.cat !== 'raca' || !Array.isArray(arvs)) return false;
+    const v = String(h.vin).trim().toLowerCase();
+    return arvs.some(aid => { const a = Fichas.arvore ? Fichas.arvore(aid) : null; return a && String(a.nome || '').trim().toLowerCase() === v; });
+  }
+  function habsDoEditor(t, def, arvs) {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
     const out = [], ctx = ctxRec();
     for (const h of L) {
-      if (h.tipo === 'Passivo' || !h.custo || !mesmaBarra(h.custo.b, def, h)) continue;
+      const raca = daRaca(h, def, arvs);
+      if (h.tipo === 'Passivo' || (!raca && (!h.custo || !mesmaBarra(h.custo.b, def, h)))) continue;
+      if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
-      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: h.custo.v || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
@@ -56311,7 +56320,7 @@ const PainelBarras = (() => {
   // (os testes antigos, e quem quiser voltar atrás neste aparelho, ligam as árvores de novo: tinycats:skills-de-arvore = 1)
   const arvoresLigadas = () => { try { return localStorage.getItem('tinycats:skills-de-arvore') === '1'; } catch (e) { return false; } };
   function habsDe(t, arvs, def) {
-    return (arvoresLigadas() ? habsDeArvore(t, arvs, def) : []).concat(habsDoEditor(t, def));
+    return (arvoresLigadas() ? habsDeArvore(t, arvs, def) : []).concat(habsDoEditor(t, def, arvs));
   }
   function habsDeArvore(t, arvs, def) {
     const out = [], al = (() => { if (!t.char) return null; const l = Fichas.get(t.char); return l && l.skills && l.skills.alocados && typeof l.skills.alocados === 'object' ? l.skills.alocados : {}; })();

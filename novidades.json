@@ -2,6 +2,16 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.02-07",
+      "data": "2026-12-02",
+      "titulo": "Raças e classes editáveis",
+      "itens": [
+        { "tipo": "novo", "texto": "Oficina → Raças e classes: todas têm o botão Editar, inclusive as de antes (nelas muda o nome e a Vida inicial; a barra feita à mão fica). Mudar o nome leva as habilidades junto.", "mestre": true },
+        { "tipo": "novo", "texto": "Botão \"Transferir tudo…\": passa todas as habilidades de uma raça ou classe para outra, na biblioteca e em todas as fichas (com Desfazer).", "mestre": true },
+        { "tipo": "melhorou", "texto": "As habilidades de raça aparecem no painel das Cenas, na barra da raça, mesmo sem custo." }
+      ]
+    },
+    {
       "versao": "2026.12.02-06",
       "data": "2026-12-02",
       "titulo": "A barra de turnos ficou mais clara",

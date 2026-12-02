@@ -773,15 +773,43 @@ window.FichasHabs = (() => {
     const barra = a => { try { const d = TC.barras && TC.barras.defDaArvore(a); return d ? d.nome + ' (' + (d.min || 0) + ' a ' + d.max + (d.inicio != null ? ', começa em ' + d.inicio : '') + ')' : 'sem barra'; } catch (_) { return ''; } };
     const linha = a => `<div class="hb-bl"><div><b>${e(a.nome)}</b> <span class="hb-chip">${a.categoria === 'classe' ? 'Classe' : 'Raça'}</span>${a.barraDef && a.barraDef.simples ? ' <span class="hb-chip hb-mestre">Nova (Oficina)</span>' : ''}
         <div class="hint">Barra: ${e(barra(a))}${a.barraDef && a.barraDef.simples ? '' : ' · painel próprio'}</div></div>
-      <span class="hb-bacts"><button type="button" class="mini" data-rcver="${e(a.nome)}">Habilidades (${contas[a.nome] || 0})</button>${a.barraDef && a.barraDef.simples ? `<button type="button" class="mini" data-rced="${e(a.id)}">Editar</button>` : ''}</span></div>`;
-    host.innerHTML = `<p class="hint" style="margin-top:0">As raças e as classes de antes continuam iguais. Uma nova, criada aqui, já aparece para equipar na ficha (Skills → Árvores equipadas), cria a barra dela e tem um painel simples nas Cenas. Mecânica especial (cartas, caudas, posturas) é pedida ao Claude.</p>
+      <span class="hb-bacts"><button type="button" class="mini" data-rcver="${e(a.nome)}">Habilidades (${contas[a.nome] || 0})</button><button type="button" class="mini" data-rced="${e(a.id)}">Editar</button>${contas[a.nome] ? `<button type="button" class="mini" data-rctr="${e(a.id)}" title="Passar todas as habilidades desta para outra raça ou classe">Transferir tudo…</button>` : ''}</span></div>`;
+    host.innerHTML = `<p class="hint" style="margin-top:0">Todas podem ser editadas (nas de antes, a barra fica como está). Uma nova, criada aqui, já aparece para equipar na ficha (Skills → Árvores equipadas), cria a barra dela e tem um painel simples nas Cenas. Mecânica especial (cartas, caudas, posturas) é pedida ao Claude.</p>
       <div class="hb-bib">${lista.map(linha).join('') || '<div class="hint">Nenhuma raça ou classe.</div>'}</div>
       <div class="modalacts"><button type="button" class="primary" data-rcnova="classe">+ Classe</button><button type="button" data-rcnova="raca">+ Raça</button></div>`;
     qa(host, '[data-rcver]').forEach(b => b.onclick = () => verHabs(b.dataset.rcver));
     qa(host, '[data-rcnova]').forEach(b => b.onclick = () => formRC(host, null, b.dataset.rcnova, verHabs));
     qa(host, '[data-rced]').forEach(b => b.onclick = () => formRC(host, bib.arvores.find(a => a.id === b.dataset.rced), null, verHabs));
+    qa(host, '[data-rctr]').forEach(b => b.onclick = () => transferirTudo(host, bib.arvores.find(a => a.id === b.dataset.rctr), lista, verHabs));
+  }
+  /* (lote 247) Passar as habilidades de uma raça ou classe para outra: na biblioteca e em todas as fichas, o "De quem é"
+     (vin) troca, e a categoria segue a do destino. Os pontos de uso ficam (o id de cada habilidade não muda). */
+  function trocarVin(de, para, cat) {
+    let n = 0; const mexe = h => { if (h && h.vin === de) { h.vin = para; if (cat) h.cat = cat; n++; return true; } return false; };
+    const b = bibDe(); if (b.some(mexe)) porBib(b);
+    for (const pc of S.personagens || []) { const l = lista(pc); let m = false; for (const h of l) m = mexe(h) || m; if (m) gravarLista(pc, l); }
+    return n;
+  }
+  function transferirTudo(host, a0, todas, verHabs) {
+    if (!a0) return;
+    const n = bibDe().filter(h => h.vin === a0.nome).length, outros = todas.filter(a => a.id !== a0.id);
+    host.innerHTML = `<div class="hb-ed"><fieldset><legend>Transferir tudo de ${e(a0.nome)}</legend>
+      <p>As <b>${n}</b> habilidades de <b>${e(a0.nome)}</b> passam a ser da raça ou classe que você escolher, na biblioteca e em todas as fichas. ${e(a0.nome)} fica sem habilidades (e continua existindo).</p>
+      <label class="f"><span class="eyebrow">Passar para</span><select data-trpara><option value="">— escolha —</option>${outros.map(a => `<option value="${e(a.id)}">${e(a.nome)} (${a.categoria === 'classe' ? 'Classe' : 'Raça'})</option>`).join('')}</select></label>
+      </fieldset><p class="hint itjerro" data-rerro hidden></p>
+      <div class="modalacts"><button type="button" data-rvolta>Voltar</button><span style="margin-left:auto"><button type="button" class="primary" data-trok>Transferir</button></span></div></div>`;
+    q(host, '[data-rvolta]').onclick = () => racasEClasses(host, verHabs);
+    q(host, '[data-trok]').onclick = () => {
+      const d = outros.find(a => a.id === q(host, '[data-trpara]').value), err = q(host, '[data-rerro]');
+      if (!d) { err.textContent = 'Escolha para onde vão as habilidades.'; err.hidden = false; return; }
+      const f0 = foto(), k = trocarVin(a0.nome, d.nome, d.categoria === 'raca' ? 'raca' : 'classe');
+      save(); renderFicha();
+      aviso(`${k} ${k === 1 ? 'habilidade passou' : 'habilidades passaram'} de ${a0.nome} para ${d.nome}.`, () => voltarFoto(f0));
+      racasEClasses(host, verHabs);
+    };
   }
   function formRC(host, a0, cat, verHabs) {
+    const antiga = !!(a0 && !(a0.barraDef && a0.barraDef.simples));   // (lote 247) as de antes: o nome, a cor e a Vida; a barra é feita à mão
     const bd = (a0 && a0.barraDef) || { nome: '', max: cat === 'raca' ? 5 : 20, inicio: cat === 'raca' ? 5 : 4, teto: cat === 'raca' ? '' : '6', comb: cat === 'raca' ? 'fica' : 'inicio', ganhos: [] };
     const c = a0 ? a0.categoria : cat, gs = (bd.ganhos || []).concat([{}, {}, {}, {}]).slice(0, Math.max(4, (bd.ganhos || []).length + 1));
     host.innerHTML = `<div class="hb-ed"><fieldset><legend>${a0 ? 'Editar: ' + e(a0.nome) : c === 'classe' ? 'Classe nova' : 'Raça nova'}</legend>
@@ -789,6 +817,7 @@ window.FichasHabs = (() => {
         <label class="f"><span class="eyebrow">Cor</span><input type="color" data-rcor value="${e(bd.cor || '#9fb4c8')}"></label></div>
       ${c === 'raca' ? `<div class="hb-l"><label class="f"><span class="eyebrow">Vida inicial (a base da raça)</span><input type="number" min="1" max="200" data-rvida value="${a0 && a0.vidaBase ? a0.vidaBase : 30}"></label>
         <span class="hint" style="align-self:end">A ficha soma a Vida que vem da VIT a esta base (referência: Roedor 20, Humano 30, Bovino 40).</span></div>` : `<p class="hint">A classe usa a Mana (0 a 20), igual a todas. Aqui você escolhe só onde ela começa no combate.</p>`}
+      ${antiga ? `<p class="hint">Esta ${c === 'raca' ? 'raça' : 'classe'} é das de antes: a barra e o painel dela são feitos à mão e ficam como estão. Aqui muda o nome${c === 'raca' ? ' e a Vida inicial' : ''}. Mudar o nome leva junto as habilidades ligadas a ela.</p><div hidden>` : ''}
       <span class="eyebrow">${c === 'raca' ? 'A barra da raça' : 'A Mana'}</span>
       <div class="hb-l"${c === 'raca' ? '' : ' hidden'}><label class="f"><span class="eyebrow">Nome da barra</span><input data-rb maxlength="30" value="${e(bd.nome || '')}" placeholder="ex.: Pólvora"></label>
         <label class="f"><span class="eyebrow">Máximo</span><input type="number" min="1" max="99" data-rmax value="${bd.max || 20}"></label></div>
@@ -799,14 +828,14 @@ window.FichasHabs = (() => {
       <span class="eyebrow">Como enche (os botões do painel nas Cenas)</span>
       <div data-rgs>${gs.map(g => `<div class="hb-l hb-rg"><input data-rgt maxlength="60" value="${e(g.t || '')}" placeholder="ex.: acertou um tiro" style="flex:3"><label class="f" style="flex:1;min-width:80px"><span class="eyebrow">Quanto</span><input type="number" min="-20" max="20" data-rgv value="${g.v || ''}" placeholder="+2"></label></div>`).join('')}</div>
       <label class="f"><span class="eyebrow">Observação (o que o mestre quer lembrar)</span><input data-robs maxlength="300" value="${e(bd.obs || '')}"></label>
-      </fieldset><p class="hint itjerro" data-rerro hidden></p>
+      ${antiga ? '</div>' : ''}</fieldset><p class="hint itjerro" data-rerro hidden></p>
       <div class="modalacts"><button type="button" data-rvolta>Voltar</button><span style="margin-left:auto"><button type="button" class="primary" data-rok>${a0 ? 'Salvar' : 'Criar'}</button></span></div></div>`;
     q(host, '[data-rvolta]').onclick = () => racasEClasses(host, verHabs);
     q(host, '[data-rok]').onclick = () => {
       const nome = q(host, '[data-rn]').value.trim(), bn = q(host, '[data-rb]').value.trim(), err = q(host, '[data-rerro]');
       const bib = S.bib && Array.isArray(S.bib.arvores) ? JSON.parse(JSON.stringify(S.bib)) : { nome: 'Biblioteca', arvores: [] };
       const ehRaca = (a0 ? a0.categoria : cat) === 'raca';
-      if (!nome || (ehRaca && !bn)) { err.textContent = ehRaca ? 'Escreva o nome e o nome da barra.' : 'Escreva o nome da classe.'; err.hidden = false; return; }
+      if (!nome || (ehRaca && !bn && !antiga)) { err.textContent = ehRaca ? 'Escreva o nome e o nome da barra.' : 'Escreva o nome da classe.'; err.hidden = false; return; }
       if (bib.arvores.some(a => a && a.id !== (a0 && a0.id) && String(a.nome).trim().toLowerCase() === nome.toLowerCase())) { err.textContent = 'Já existe uma raça ou classe com esse nome.'; err.hidden = false; return; }
       const max = ehRaca ? Math.max(1, Math.min(99, +q(host, '[data-rmax]').value || 20)) : 20;
       const vida = ehRaca ? Math.max(1, Math.min(200, Math.round(+q(host, '[data-rvida]').value || 30))) : 0;   // (lote 243) a Vida inicial da raça
@@ -815,10 +844,16 @@ window.FichasHabs = (() => {
         ganhos: qa(host, '.hb-rg').map(r => ({ t: q(r, '[data-rgt]').value.trim(), v: Math.round(+q(r, '[data-rgv]').value || 0) })).filter(g => g.t && g.v), obs: q(host, '[data-robs]').value.trim() };
       def.enche = def.ganhos.map(g => (g.v > 0 ? '+' : '') + g.v + ' ' + g.t).join('. ');
       const antes = S.bib ? JSON.parse(JSON.stringify(S.bib)) : null;
-      if (a0) { const a = bib.arvores.find(x => x.id === a0.id); a.nome = nome; a.barraDef = def; if (vida) a.vidaBase = vida; else delete a.vidaBase; }
+      const f0 = foto();
+      if (a0) {
+        const a = bib.arvores.find(x => x.id === a0.id); a.nome = nome;
+        if (!antiga) a.barraDef = def;
+        if (vida) a.vidaBase = vida; else if (!antiga) delete a.vidaBase;
+        if (a0.nome !== nome) trocarVin(a0.nome, nome);   // (lote 247) o novo nome leva as habilidades junto
+      }
       else bib.arvores.push(Object.assign({ id: 'a' + rnd(), nome, categoria: cat, nodes: [], barraDef: def }, vida ? { vidaBase: vida } : null));
       gravarArvores(bib);
-      aviso((a0 ? '“' + nome + '” foi salva.' : (cat === 'classe' ? 'A classe' : 'A raça') + ' “' + nome + '” foi criada.') + ' Ela já aparece para equipar nas fichas.', antes ? () => gravarArvores(antes) : null);
+      aviso((a0 ? '“' + nome + '” foi salva.' : (cat === 'classe' ? 'A classe' : 'A raça') + ' “' + nome + '” foi criada.') + ' Ela já aparece para equipar nas fichas.', antes ? () => { gravarArvores(antes); voltarFoto(f0); } : null);
       racasEClasses(host, verHabs);
     };
     q(host, '[data-rn]').focus();
