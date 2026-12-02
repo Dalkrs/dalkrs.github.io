@@ -1584,3 +1584,14 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .tk-lado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); }
 .tk-lado.novo { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp) inset; }
 .tk-lado-r { font: 700 12px var(--ui, sans-serif); color: var(--fg-2); text-transform: uppercase; letter-spacing: .06em; }
+
+/* (lote 251) o pincel do mapa em pixel: faixa embaixo, botões grandes */
+.pxp { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 8px;
+  max-width: min(96vw, 980px); padding: 12px 14px; background: var(--raised); border: 2px solid var(--lamp); border-radius: 12px; box-shadow: 0 8px 30px #0009; font-size: 15px; }
+.pxp-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pxp-t { font-size: 17px; margin-right: 6px; }
+.pxp .seg-b { padding: 6px 12px; font-size: 15px; }
+.pxp-mat { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 8px; border: 2px solid transparent; background: #ffffff10; color: inherit; font-size: 14px; cursor: pointer; }
+.pxp-mat i { width: 18px; height: 18px; border-radius: 3px; display: inline-block; outline: 1px solid #0006; }
+.pxp-mat.on { border-color: var(--lamp); background: #ffffff22; }
+.pxp-b { justify-content: flex-end; }

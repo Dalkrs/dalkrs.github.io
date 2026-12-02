@@ -1387,6 +1387,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
     if (typeof PainelBarras !== 'undefined' && PainelBarras.cliqueNoSelo(p)) return;      // (lote 44) o selo do painel de barras
+    if (typeof PixelPincel !== 'undefined' && PixelPincel.down(p, e)) return;              // (lote 251) o pincel do mapa em pixel
     const t = T[App.tool];
     if (t.down) t.down(p, e);
   });
@@ -1409,6 +1410,7 @@ const Tools = (() => {
       return;
     }
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
+    if (typeof PixelPincel !== 'undefined' && PixelPincel.move(p, e)) return;
     const t = T[App.tool];
     if (t.move) t.move(p, e);
     UI.status();
@@ -1422,6 +1424,7 @@ const Tools = (() => {
       if (!moved && e.type === 'pointerup') UI.contextMenu(p, e.clientX, e.clientY);
       return;
     }
+    if (typeof PixelPincel !== 'undefined' && PixelPincel.up(world(e), e)) return;
     const t = T[App.tool];
     if (e.type !== 'pointerup') { resetState(); Render.request(); return; }
     if (t.up) t.up(p, e);

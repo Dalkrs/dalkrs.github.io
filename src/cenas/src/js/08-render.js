@@ -1518,6 +1518,9 @@ const Render = (() => {
       if (sc.bg.stretch) ctx.drawImage(img, 0, 0, W, H);
       else ctx.drawImage(img, sc.bg.dx || 0, sc.bg.dy || 0, dw, dw * bg.naturalHeight / bg.naturalWidth);
     }
+    // (lote 251) o plano em pixel: desenhado uma vez (no cache) e ampliado sem suavizar quando o pixel de arte cabe
+    { const pxc = sc.px ? PixelMapa.canvasDe(sc) : null;
+      if (pxc) { const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore(); } }
     drawTerrain(sc, px, W, H);
     drawAgua(sc, px, t);                                   // (lote 48) a água que corre
     drawGrid(sc, px);

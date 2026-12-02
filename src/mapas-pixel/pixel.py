@@ -58,6 +58,8 @@ def borda(m, n=1): return cv2.subtract(m, cv2.erode(m, np.ones((3, 3), np.uint8)
 def desloca(m, dx, dy): return np.roll(np.roll(m, dy, 0), dx, 1)
 
 cv = np.zeros((HP, WP, 3), np.float32)
+OBJ = []                                  # (lote 251) as peças do plano em pixel
+r1 = lambda v: round(float(v), 1)
 def pinta(m, cor):
     cv[m > 0] = cor if isinstance(cor, np.ndarray) else PAL[cor]
 def pinta_arr(m, arr): cv[m > 0] = arr[m > 0]
@@ -267,6 +269,7 @@ def casa(cx, cy, n, larg, fundo, tipo):
     # um pixel de folga em volta (a casa vizinha encosta, mas não se sobrepõe)
     reg_o |= m
     casas.append((x0, y0, m, c, n, t, hd, tipo))
+    OBJ.append(['h', r1(cx / S), r1(cy / S), round(math.degrees(math.atan2(n[1], n[0]))), r1(larg), r1(fundo), str(tipo)])
     return True
 fr = (d > 0.5 * S) & (d < 1.6 * S)
 ys, xs = np.nonzero(fr[::2, ::2]); ys, xs = ys * 2, xs * 2
@@ -328,6 +331,7 @@ for (x0, y0, m, c, n, t, hd, tipo) in casas:
 # ---------------- os prédios especiais ----------------
 log('especiais')
 def telhado_ret(x0, y0, x1, y1, tipo, horiz=None):
+    OBJ.append(['b', r1(x0), r1(y0), r1(x1), r1(y1), tipo, -1 if horiz is None else (1 if horiz else 0)])
     m = rect(mask(), x0, y0, x1, y1)
     sombra(m, 3, 4)
     a, b, c, e = (int(round(v * S)) for v in (x0, y0, x1, y1))
@@ -347,10 +351,12 @@ def telhado_ret(x0, y0, x1, y1, tipo, horiz=None):
     return m
 # a catedral: a nave e o transepto em chumbo, a abside redonda, as três torres
 for i, (a, b, c, e) in enumerate(L.CATEDRAL): telhado_ret(a, b, c, e, 'chumbo', horiz=(c - a) >= (e - b))
+OBJ.append(['c', L.APSE[0], L.APSE[1], L.APSE[2], 'chumbo'])
 ap = disc(mask(), *L.APSE) & ~rect(mask(), 80, 38.5, 108, 45.5)
 pinta(ap, ROOF['chumbo'][2]); pinta(ap & (xx > L.APSE[0] * S) & ((yy > L.APSE[1] * S) * 255).astype(np.uint8), ROOF['chumbo'][0])
 pinta(borda(ap), 'O0')
 def torre_q(x0, y0, x1, y1, telhado=None):
+    OBJ.append(['q', r1(x0), r1(y0), r1(x1), r1(y1), telhado or ''])
     m = rect(mask(), x0, y0, x1, y1)
     sombra(m, 4, 5, 0.55)
     if telhado:   # o telhado de pirâmide: quatro triângulos
@@ -379,7 +385,8 @@ def portoes(gates, r):
     g = mask()
     for (x, y), _ in gates: disc(g, x, y, r)
     return g
-def muralha(pl, w, gaps, closed=True):
+def muralha(pl, w, gaps, closed=True, gl=()):
+    OBJ.append(['W', w, 1 if closed else 0, [r1(v) for p_ in pl for v in p_], [[r1(x), r1(y), rr] for (x, y), rr in gl]])
     band = pline(mask(), pl, w, closed=closed) & ~gaps
     pinta_arr(band, TX['muro'])
     walk = pline(mask(), pl, max(0.3, w * 0.4), closed=closed) & ~gaps
@@ -390,6 +397,7 @@ def muralha(pl, w, gaps, closed=True):
     pinta(bd & (((xx + yy) // 2 % 2 == 1) * 255).astype(np.uint8), 'K0')
     return band
 def torre_r(x, y, r):
+    OBJ.append(['o', r1(x), r1(y), r1(r)])
     m = disc(mask(), x, y, r)
     sombra(m, 3, 4, 0.55)
     pinta_arr(m, TX['muro'])
@@ -416,8 +424,8 @@ gap_out, gap_old = portoes(L.GATES_OUT, 1.6), portoes(L.GATES_OLD, 1.4)
 gap_cas = mask()
 for (x, y), _ in L.GATE_CAS: disc(gap_cas, x, y, 1.3)
 sombra(wall_out | wall_old | wall_cas, 3, 4, 0.6)
-muralha(L.OUT, WALL_OUT, gap_out); muralha(L.OLD, WALL_OLD, gap_old)
-muralha([(cx0, cy0), (cx1, cy0), (cx1, cy1), (cx0, cy1)], WALL_CAS, gap_cas)
+muralha(L.OUT, WALL_OUT, gap_out, gl=[(g, 1.6) for g, _ in L.GATES_OUT]); muralha(L.OLD, WALL_OLD, gap_old, gl=[(g, 1.4) for g, _ in L.GATES_OLD])
+muralha([(cx0, cy0), (cx1, cy0), (cx1, cy1), (cx0, cy1)], WALL_CAS, gap_cas, gl=[(g, 1.3) for g, _ in L.GATE_CAS])
 # as grades onde o rio passa pela muralha
 for pl, w in ((L.OUT, WALL_OUT), (L.OLD, WALL_OLD)):
     bm = pline(mask(), pl, w + .2, closed=True) & river
@@ -435,6 +443,7 @@ for (x, y), lado in L.GATE_CAS:
 log('pontes')
 for (y, hw, nome, mat) in L.BRIDGES:
     x = L.riox(y); x0, x1 = x - L.RHW - 1.6, x + L.RHW + 1.6
+    OBJ.append(['B', r1(x0), r1(y - hw), r1(x1), r1(y + hw), mat])
     m = rect(mask(), x0, y - hw, x1, y + hw)
     sombra(m, 0, 3, 0.55)
     if mat == 'pedra':
@@ -450,6 +459,7 @@ for (y, hw, nome, mat) in L.BRIDGES:
 # ---------------- os detalhes: píeres, barcos, barracas, fontes, a estátua ----------------
 log('detalhes')
 def barco(bx, by, bl):
+    OBJ.append(['v', r1(bx), r1(by), r1(bl)])
     m = mask(); cv2.ellipse(m, (int(bx * S), int(by * S)), (int(bl / 2 * S), int(.55 * S)), 0, 0, 360, 255, -1, cv2.LINE_8)
     sombra(m, 1, 2, 0.6)
     pinta(m, 'B1')
@@ -461,12 +471,13 @@ for y in np.arange(110, 160, 6.5):
     for side in (-1, 1):
         if rng.random() < 0.3: continue
         x = L.riox(y) + side * (L.RHW + 0.2); x2 = x - side * 2.2
+        OBJ.append(['B', r1(min(x, x2)), r1(y), r1(max(x, x2)), r1(y + .8), 'madeira'])
         m = rect(mask(), min(x, x2), y, max(x, x2), y + .8)
         sombra(m, 1, 2, 0.6); pinta_arr(m, TX['madeira_v']); pinta(borda(m), 'O0')
         if rng.random() < 0.75: barco(x2 + side * 0.3 - side * 1.0, y + 1.7 + rng.random() * .4, 2.2 + rng.random() * 1.6)
 TOLDOS = [('#a8402f', '#e8dcc0'), ('#2f5f86', '#e8dcc0'), ('#c69432', '#7a2c26'), ('#4f7a38', '#e8dcc0'), ('#7a2f45', '#e0c27a')]
 def barraca(x, y, w, h):
-    c1, c2 = (hx(c) for c in TOLDOS[rng.integers(len(TOLDOS))])
+    ci = int(rng.integers(len(TOLDOS))); c1, c2 = (hx(c) for c in TOLDOS[ci]); OBJ.append(['s', r1(x), r1(y), r1(w), r1(h), ci])
     a, b = int(round(x * S)), int(round(y * S)); ww, hh = max(4, int(round(w * S))), max(3, int(round(h * S)))
     m = mask(); m[b:b + hh, a:a + ww] = 255
     sombra(m, 1, 2, 0.6)
@@ -482,6 +493,7 @@ for x in np.arange(147.5, 159, 2.2):
     for y in (142, 145.5):
         if rng.random() < 0.6: barraca(x, y, 1.4, 1.0)
 def fonte(x, y, r, estatua=False):
+    OBJ.append(['f', r1(x), r1(y), r1(r), 1 if estatua else 0])
     m = disc(mask(), x, y, r); sombra(m, 1, 2, 0.6)
     pinta_arr(m, TX['muro']); pinta(borda(m), 'O0')
     if estatua:
@@ -498,6 +510,7 @@ for i in range(5):
 # ---------------- as árvores ----------------
 log('árvores')
 def arvore(x, y, r, fora=False):
+    OBJ.append(['T', r1(x), r1(y), r1(r), 1 if fora else 0])
     m = disc(mask(), x, y, r)
     if not m.any(): return
     sombra(m, 2, 3, 0.55)
@@ -549,6 +562,7 @@ for pts, hw in L.MAIN:
 for pl in (L.PRACA_LUZ, L.MERCADO):
     for p in pl: lamps.append(np.array(p) + (np.mean(pl, 0) - p) * .06)
 for p in lamps:
+    OBJ.append(['y', r1(p[0]), r1(p[1])])
     px, py = int(p[0] * S), int(p[1] * S)
     # o halo em losango (pixel), dois tons quentes, e o lampião
     for rr, f in ((5, 1.10), (3, 1.18)):
@@ -565,3 +579,26 @@ big = cv2.resize(img, (WP * AMP, HP * AMP), interpolation=cv2.INTER_NEAREST)
 if OUTF.endswith('.webp'): cv2.imwrite(OUTF, big, [cv2.IMWRITE_WEBP_QUALITY, 101])
 else: cv2.imwrite(OUTF, big)
 log('pronto', OUTF, big.shape)
+
+# ---------------- (lote 251) o plano em pixel para as Cenas ----------------
+import json
+Q = 2; B_ = S // Q
+lab = np.full((L.H * Q, L.W * Q), ord('.'), np.uint8)
+def amostra(m): return m[B_ // 2::B_, B_ // 2::B_][:L.H * Q, :L.W * Q] > 0
+cityA = amostra(city)
+lab[cityA] = ord('t')
+lab[amostra(yard) & amostra(((bmap == 5) * 255).astype(np.uint8))] = ord('j')
+lab[amostra(rect(mask(), cx0 + 1, cy0 + 1, cx1 - 1, cy1 - 1))] = ord('P')
+lab[amostra(rect(mask(), 162.5, 53, 180, 58.5))] = ord('t')
+lab[amostra(rect(mask(), 155, 24.5, 171, 29))] = ord('j')
+ss = amostra(streets_sec); lab[ss] = ord('r'); lab[ss & amostra(((bmap == 1) * 255).astype(np.uint8))] = ord('l')
+lab[amostra(streets_main)] = ord('R'); lab[amostra(quay)] = ord('c'); lab[amostra(plazas)] = ord('p')
+lab[amostra(embank)] = ord('m'); lab[amostra(river)] = ord('a')
+fl = lab.ravel(); out = []; i = 0
+while i < len(fl):
+    j = i + 1
+    while j < len(fl) and fl[j] == fl[i]: j += 1
+    out.append(chr(fl[i]) + (str(j - i) if j - i > 1 else '')); i = j
+px = {'v': 1, 'q': Q, 'W': L.W, 'H': L.H, 'c': ''.join(out), 'o': OBJ, 'n': 1}
+json.dump(px, open('px_hemvria.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+log('plano:', len(px['c']), 'letras de chão,', len(OBJ), 'peças,', len(json.dumps(px, separators=(',', ':'))) // 1024, 'KB')

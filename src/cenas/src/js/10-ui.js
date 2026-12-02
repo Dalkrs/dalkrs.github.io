@@ -3637,6 +3637,7 @@ const UI = (() => {
           a ? h('span', { class: 'bg-prev', style: { backgroundImage: `url("${a.url}")` } }) : null,
           btn(a ? 'Trocar imagem' : 'Escolher imagem', () => pickImage(fl => bgFromFile(fl[0])), { icon: 'image' }),
           a ? btn('Remover', () => S({ bg: Object.assign({}, bg, { asset: null }) }, 'Remover fundo')) : null),
+        sc.px ? h('div', { class: 'row' }, btn('Pintar o mapa em pixel', () => PixelPincel.abrir(), { icon: 'terrain', id: 'bg-pxpincel' })) : null,
         a ? [
           toggle('bg-stretch', bg.stretch, v => S({ bg: Object.assign({}, bg, { stretch: v }) }), 'Esticar para preencher a cena'),
           !bg.stretch ? h('div', { class: 'grid3' },
