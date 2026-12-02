@@ -296,16 +296,19 @@ const HabAcao = (() => {
     const sp = pl.sp, cell = sc.cell, vez = sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === de.id) : null;
     const quem = de.owner && de.owner !== '*' ? de.owner : null, local = !!o.soLocal;
     let clones = 0;
+    // (lote 240) a construção com vida (a muralha, o domo, a gaiola): nasce com a vida dela, como pela aba Efeitos
+    const comVida = e => { const pr = FX.P[e.fx]; if (pr && pr.pv > 0) { e.pv = pr.pv; e.pvm = pr.pv; } return e; };
     const limites = [];                                     // (lote 195) contadores que chegaram ao máximo
     Store.tx(pl.hab.nome, () => {
       // a zona no chão
       if (esc.zona && sp.z && pl.area) {
         const a = pl.area;
-        Store.add('effects', { id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: a.k, x: a.x, y: a.y, r: a.r, w: a.w || 1, rw: 3, rh: 2, ang: a.ang || 60, dir: a.dir || 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null });
+        Store.add('effects', comVida({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: a.k, x: a.x, y: a.y, r: a.r, w: a.w || 1, rw: 3, rh: 2, ang: a.ang || 60, dir: a.dir || 0, pow: 0.8,
+          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }));
       } else if (esc.zona && sp.z && !pl.area) {
-        Store.add('effects', { id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: 'circ', x: pl.x, y: pl.y, r: Math.max(0.5, Number(sp.r) || 1), w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null });
+        const umaCel = (FX.P[sp.z.fx] || {}).k === 'quad';      // (lote 240) a Gaiola, o Pilar, a Torre: uma cédula no lugar (ou em volta do alvo)
+        Store.add('effects', comVida({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: umaCel ? 'quad' : 'circ', x: pl.x, y: pl.y, r: umaCel ? 0.5 : Math.max(0.5, Number(sp.r) || 1), w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8,
+          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }));
       }
       // a invocação comum: no lugar clicado (ou em volta de quem usa)
       if (esc.inv && sp.inv && !sp.inv.clone) {

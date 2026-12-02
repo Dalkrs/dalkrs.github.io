@@ -383,7 +383,9 @@ const Proj = (() => {
   const MAX_INV = 8, MAX_EF_PAINEL = 6;
   const FX_PAINEL = ['fumaca', 'escuridao', 'toxica', 'vento', 'vortice', 'tempestade', 'circuloProtecao', 'barreira', 'espinhos', 'chaoEspinhos', 'terra', 'cura', 'sagrado', 'consagrado',
     'fogo', 'gelado', 'nevasca', 'teia', 'oleo', 'runas', 'acida', 'aguaEletrica', 'muralhaNatu', 'portal', 'silencio', 'raizesNirus', 'bosqueNirus', 'lama', 'esporos', 'seloYana',
-    'luzLanterna', 'maldicao', 'espiritos', 'brasas', 'cristais', 'sombra', 'luaSangue'];
+    'luzLanterna', 'maldicao', 'espiritos', 'brasas', 'cristais', 'sombra', 'luaSangue',
+    // (lote 240) as construções
+    'pilarPedra', 'estacas', 'domo', 'barricada', 'muralhaFogo', 'gaiola', 'muralhaOssos', 'muralhaSombras', 'torreVigia', 'ponteGelo', 'pontePedra', 'espelho'];
   function invocacaoLimpa(v, quem, sc) {
     if (!ehObj(v) || !idOk(v.id) || !ehObj(v.inv) || sc.tokens.some(t => t.id === v.id)) return null;
     const de = sc.tokens.find(t => t.id === v.inv.de && !t.inv && (t.owner === quem || t.owner === '*'));
