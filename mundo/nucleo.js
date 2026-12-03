@@ -2592,6 +2592,8 @@
     if (c.noi != null && c.noi !== '') out.noi = inteiro(c.noi, null, 1, MAX_TEMPOS + 1);
     if (out.ent == null) delete out.ent;
     if (out.noi == null) delete out.noi;
+    // (lote 281) até que tempo vai a noite (sem ele, até o fim do dia). O Bruno: a noite vai do 6º ao 9º tempo
+    if (c.nfim != null && c.nfim !== '') { const v = inteiro(c.nfim, null, 1, MAX_TEMPOS); if (v != null) out.nfim = v; }
     return out;
   }
   /* (lote 7, parte 4b) A hora de um tempo do dia, para as cenas: o entardecer começa no 8º tempo de 10 e a noite no
@@ -2600,12 +2602,13 @@
   const noiDe = tpd => (tpd >= 4 ? tpd - 1 : tpd + 1);
   function quandoEscurece(cal) {
     const tpd = tpdDe(cal), ent = ehObj(cal) && Number.isInteger(cal.ent) ? cal.ent : entDe(tpd), noi = ehObj(cal) && Number.isInteger(cal.noi) ? cal.noi : noiDe(tpd);
-    return { ent, noi, padraoEnt: entDe(tpd), padraoNoi: noiDe(tpd) };
+    const nfim = ehObj(cal) && Number.isInteger(cal.nfim) ? cal.nfim : tpd;
+    return { ent, noi, nfim, padraoEnt: entDe(tpd), padraoNoi: noiDe(tpd) };
   }
   // 'dia', 'entardecer' ou 'noite', pelo tempo de agora (1º, 2º… do dia)
   function horaDoTempo(cal) {
     const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1, q = quandoEscurece(cal);
-    return t >= q.noi ? 'noite' : t >= q.ent ? 'entardecer' : 'dia';
+    return t >= q.noi && t <= q.nfim ? 'noite' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
   }
   function normImg(v, larg, alt) {
     if (!ehObj(v) || typeof v.url !== 'string' || v.url.length > 2048 || !/^(https?:\/\/|idb:)/i.test(v.url)) return null;

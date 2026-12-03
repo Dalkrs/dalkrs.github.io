@@ -3903,7 +3903,10 @@
         campoNumero('mapa:ent', 'Entardecer a partir do tempo', cal.ent == null ? null : cal.ent, n => App.mudar('mudar quando entardece', mm => { if ((mm.cal.ent == null ? null : mm.cal.ent) === n) return false; if (n == null) delete mm.cal.ent; else mm.cal.ent = n; }),
           { min: 1, max, vazio: null, ph: String(q.padraoEnt), dica: 'As cenas geradas do mapa saem com a luz do entardecer a partir deste tempo do dia.' }),
         campoNumero('mapa:noi', 'Noite a partir do tempo', cal.noi == null ? null : cal.noi, n => App.mudar('mudar quando anoitece', mm => { if ((mm.cal.noi == null ? null : mm.cal.noi) === n) return false; if (n == null) delete mm.cal.noi; else mm.cal.noi = n; }),
-          { min: 1, max, vazio: null, ph: String(q.padraoNoi), dica: 'E de noite a partir deste. Um tempo maior que o último do dia quer dizer "nunca".' }))]; })()));
+          { min: 1, max, vazio: null, ph: String(q.padraoNoi), dica: 'E de noite a partir deste. Um tempo maior que o último do dia quer dizer "nunca".' }),
+        // (lote 281) até quando é noite (vazio: até o fim do dia)
+        campoNumero('mapa:nfim', 'Noite até o tempo', cal.nfim == null ? null : cal.nfim, n => App.mudar('mudar quando amanhece', mm => { if ((mm.cal.nfim == null ? null : mm.cal.nfim) === n) return false; if (n == null) delete mm.cal.nfim; else mm.cal.nfim = n; }),
+          { min: 1, max: max - 1, vazio: null, ph: String((cal && cal.tpd) || 10), dica: 'A noite vai até este tempo (ele incluído). Depois dele volta a ser dia.' }))]; })()));
     // (lote 7, parte 5c) a tabela do clima
     out.push(secTabelaClima(m));
     // névoa

@@ -1362,7 +1362,9 @@
     }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
     const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;
-    const noite = f >= 0.8 || f < 0.1, tarde = !noite && f >= 0.65;
+    // (lote 281) a hora vem do calendário do mapa (o mesmo das cenas): o Bruno pôs a noite do 6º ao 9º tempo
+    const hr = N() && N().horaDoTempo ? N().horaDoTempo(m.cal) : (f >= 0.8 || f < 0.1 ? 'noite' : f >= 0.65 ? 'entardecer' : 'dia');
+    const noite = hr === 'noite', tarde = hr === 'entardecer';
     if (tarde) { c.fillStyle = 'rgba(255,130,60,0.13)'; c.fillRect(0, 0, W, H); }
     if (noite) {
       c.fillStyle = 'rgba(8,14,40,0.42)'; c.fillRect(0, 0, W, H);
