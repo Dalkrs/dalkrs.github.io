@@ -1713,7 +1713,10 @@ const FichasExtras = (() => {
     qa(host, '[data-resopc]').forEach(d => d.addEventListener('toggle', () => { if (d.open) resAbertas.add(d.dataset.resopc); else resAbertas.delete(d.dataset.resopc); }));
     const campo = (attr, chave) => qa(host, '[data-' + attr + ']').forEach(i => {
       const rec = () => (pc.recursos || []).find(x => x.id === i.dataset[attr]);
-      i.oninput = () => { const r = rec(); if (!r) return; const v = i.value.trim().slice(0, 80); if (v) r[chave] = v; else delete r[chave]; save(); };
+      i.oninput = () => { const r = rec(); if (!r) return; const v = i.value.trim().slice(0, 80); if (v) r[chave] = v; else delete r[chave];
+        // (lote 290) o "Começa em" de uma barra de árvore mudado aqui é um caso especial deste personagem: a classe não muda mais
+        if (chave === 'comeca' && Array.isArray(r.arvs) && r.arvs.length) { if (v) r.comecaMao = true; else { delete r.comecaMao; delete r.arvDef; } }
+        save(); };
       i.onchange = () => { if (!rec()) return; save(); desenhar(render, '[data-' + attr + '="' + CSS.escape(i.dataset[attr]) + '"]'); };
     });
     campo('rescomeca', 'comeca'); campo('respiso', 'piso');

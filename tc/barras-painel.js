@@ -1171,12 +1171,12 @@ const ARVORES = {
   sacerdote: ['a_sacerdote'], artifice: ['a_artifice'], alquimista: ['a_alquimista'], ferreiro: ['a_ferreiro'], bardo: ['a_bardo'], shaji: ['a_shaji'],
   karema: ['a_kare_ma'], cartomante: ['a_cartomante'], vampiro: ['a_vampiro'], lobisomem: ['a_lobisomem'], kitsune: ['a_kitsune'], nirus: ['a_kitsune_nirus'], ayto: ['a_kitsune_ayto']
 };
-/* (lote 238) A Mana: a energia de todas as classes, de 0 a 20. Começa onde a classe diz (5, se nada diz), ganha +2 no
+/* (lote 238) A Mana: a energia de todas as classes, de 0 a 20. Começa em 4 (lote 290; a classe especial e o personagem especial têm o deles), ganha +2 no
    começo de cada turno e o resto quem joga põe pelas reações (o "Ajuste" e o "+1 Reação"). Sem teto por rodada. O
    desenho é um só: a chama que enche. As habilidades ficam em abas, uma por classe (Mago, Gunner, Ninja…). */
 const MANA_FLAMA = 'M110 12C124 46 166 70 168 124C170 172 142 206 110 206C78 206 50 172 52 128C53 98 70 80 84 58C88 82 98 92 105 96C99 68 102 40 110 12Z';
 const MANA_MIOLO = 'M110 100C118 120 136 132 136 156C136 176 124 190 110 190C96 190 84 176 84 158C84 144 92 134 98 126C100 138 105 142 108 144C106 128 106 114 110 100Z';
-classe({ id: 'mana', arvore: 'Classes', barra: 'Mana', cor: '#62b6ff', inicio: 5, teto: null, demo: 12,
+classe({ id: 'mana', arvore: 'Classes', barra: 'Mana', cor: '#62b6ff', inicio: 4, teto: null, demo: 12,
   icone: '<path d="M12 2.8C13.6 6.6 18.2 9 18.2 14.4C18.2 18.4 15.4 21.2 12 21.2S5.8 18.4 5.8 14.6C5.8 11.8 7.6 10 9 8C9.3 10.4 10.4 11.4 11.2 11.8C10.6 8.6 11 5.6 12 2.8Z"/>',
   ganhos: [{ c: 'Reação', v: 1, quando: 'agora' }],
   aoComecarTurno(s, ctx){ ctx.ganhar(2, 'começo do turno', { foraTeto: true }); }

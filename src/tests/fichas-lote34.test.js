@@ -25,7 +25,7 @@ ok(B.defDaArvore({ id: 'aq0onsk37x', categoria: 'outra', nodes: [{ pais: [], des
 const mao = B.defDaArvore({ id: 'aaj23w9sif', categoria: 'raca', barraDef: { nome: 'Calor', max: 25, inicio: 6, enche: 'golpes' }, nodes: [] });
 ok(mao.nome === 'Calor' && mao.max === 25 && mao.inicio === 6 && mao.de === 'arvore' && B.defDaArvore({ id: 'aaj23w9sif', categoria: 'raca', barraDef: { nenhuma: true }, nodes: [] }) === null, 'o que o mestre pôs na árvore vale (e "não cria barra" também)');
 const txt = B.defDaArvore({ id: 'x1', categoria: 'classe', nodes: [{ pais: [], desc: 'Fúria (barra): máximo 10; começa em 0.' }] });
-ok(txt.nome === 'Mana' && txt.max === 20 && txt.inicio === 5 && txt.de === 'mana', '(lote 238) a classe usa a Mana, de 0 a 20 (começa em 5 sem nada dizer) — ' + j(txt));
+ok(txt.nome === 'Mana' && txt.max === 20 && txt.inicio === 4 && txt.de === 'mana', '(lote 238/290) a classe usa a Mana, de 0 a 20 (começa em 4) — ' + j(txt));
 const txtR = B.defDaArvore({ id: 'x2', categoria: 'raca', nodes: [{ pais: [], desc: 'Fúria (barra): máximo 10; começa em 0.' }] });
 ok(txtR.nome === 'Fúria' && txtR.max === 10 && txtR.inicio === 0 && txtR.de === 'texto', 'a raça sem o guia: o texto da árvore — ' + j(txtR));
 const arvs = { o1: { id: 'aijv2xkz3l', nome: 'Oradora · Paciência', categoria: 'raca', nodes: [] }, o2: { id: 'a24nmazt4x', nome: 'Oradora · Rast', categoria: 'raca', nodes: [] }, cl: { id: 'aasemzgk9a', nome: 'Bárbaro', categoria: 'classe', nodes: [] }, ra: { id: 'aaj23w9sif', nome: 'Anão da Forja', categoria: 'raca', nodes: [] } };

@@ -111,6 +111,7 @@
     const o = { nome, min, max, inicio: ini, comb };
     for (const k of ['fim', 'teto']) o[k] = texto(x[k], 120);
     for (const k of ['enche', 'obs']) o[k] = texto(x[k], 400);
+    if (x.especial === true) o.especial = true;        // (lote 290) a classe especial: a Mana começa no início dela, não em 4
     return o;
   }
   /* O que o texto da árvore diz (o jeito de antes, do lote 28): "Compasso: uma balança de −10 a +10 que começa em 0" vale
@@ -134,7 +135,9 @@
   /* (lote 238) Todas as classes usam a mesma energia: a Mana, de 0 a 20. Cada classe ainda diz onde ela começa (o início
      de antes, ou 5); duas classes no mesmo personagem dividem uma Mana só (a de mesmo nome vira uma, com o maior início).
      No começo de cada turno, +2 (as Cenas fazem); o resto, quem joga põe pelas reações. As raças seguem com a barra delas. */
-  const MANA = Object.freeze({ nome: 'Mana', min: 0, max: 20, inicio: 5, comb: 'inicio', fim: 'volta ao início', teto: '—', enche: '+2 no começo de cada turno; o resto, quem joga põe pelas reações' });
+  /* (lote 290) Toda classe começa a Mana em 4. A classe marcada como especial na Oficina começa no início dela; e o
+     personagem que é um caso especial (a Elizavetha, em 6) tem o "Começa em" dele na ficha, que a classe não muda. */
+  const MANA = Object.freeze({ nome: 'Mana', min: 0, max: 20, inicio: 4, comb: 'inicio', fim: 'volta ao início', teto: '—', enche: '+2 no começo de cada turno; o resto, quem joga põe pelas reações' });
   function defDaArvore(a) {
     if (!barraDaArvore(a)) return null;
     let d = null, de = null;
@@ -142,7 +145,7 @@
     if (!d && PADRAO[a.id]) { d = limpar(PADRAO[a.id]); de = 'guia'; }
     if (!d && a.categoria !== 'classe') { d = doTexto(a); de = 'texto'; }
     if (a.categoria === 'classe') {
-      const ini = d && d.inicio != null && !d.nenhuma ? Math.max(0, Math.min(20, d.inicio)) : MANA.inicio;
+      const ini = d && d.especial && d.inicio != null && !d.nenhuma ? Math.max(0, Math.min(20, d.inicio)) : MANA.inicio;
       return Object.assign({}, MANA, { inicio: ini, cat: 'classe', de: 'mana' });
     }
     return d ? Object.assign(d, { cat: a.categoria, de }) : null;

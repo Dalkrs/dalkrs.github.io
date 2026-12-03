@@ -2180,10 +2180,10 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/rules.js?v=43"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
-<script src="../tc/barras.js?v=4"></script>
+<script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=25"></script>
-<script src="extras.js?v=32"></script>
+<script src="extras.js?v=33"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=3"></script>
@@ -4132,6 +4132,13 @@ function barrasDasArvores(pc){
    passa a ser a da árvore). Duas árvores com a mesma barra (as Oradoras: as Palavras) dividem uma. A barra que segue a
    árvore acompanha o que o mestre muda nela na Oficina (o nome, a faixa, o início). → { mudou, itens: [{ tipo: 'nova' |
    'convertida' | 'ja', b, rec, valor?, de? }], antes } — antes: o que o Desfazer devolve. */
+/* (lote 290) quando o começo da barra muda (a Mana de 5 para 4), o valor de agora acompanha se estava no começo antigo
+   (fora do combate, a barra está no começo). */
+function acertaValor(pc,r,c0){
+  if(r.comeca===c0 || !/^\d+$/.test(String(c0||'')) || !/^\d+$/.test(String(r.comeca||''))) return;
+  const est=Object.assign({},pc.estado||{}), rc=Object.assign({},est.rec||{});
+  if(rc[r.id]==null || Number(rc[r.id])===Number(c0)){ rc[r.id]=Number(r.comeca); est.rec=rc; pc.estado=est; }
+}
 function assinaturaBarra(b){ return [b.nome,b.min,b.max,b.inicio==null?'':b.inicio,b.comb].join('|'); }
 function barrasDeArvore(pc){
   const R=window.TC&&TC.rules, B=window.TC&&TC.barras, out={mudou:false, itens:[], antes:null};
@@ -4152,7 +4159,7 @@ function barrasDeArvore(pc){
     let r=pc.recursos.find(x=>B.ehDeArvore(x) && x.arvs.some(id=>b.arvs.includes(id)));
     if(r){
       const ass=assinaturaBarra(b);
-      if(r.arvDef!==ass){ const n=B.recurso(b,r.id); Object.assign(r,{nome:n.nome,fml:n.fml,comeca:n.comeca,cat:n.cat,comb:n.comb,arvDef:ass}); if(n.piso) r.piso=n.piso; else delete r.piso; out.mudou=true; }
+      if(r.arvDef!==ass){ const n=B.recurso(b,r.id), c0=r.comeca; Object.assign(r,{nome:n.nome,fml:n.fml,cat:n.cat,comb:n.comb,arvDef:ass}); if(!r.comecaMao) r.comeca=n.comeca; if(n.piso) r.piso=n.piso; else delete r.piso; acertaValor(pc,r,c0); out.mudou=true; }
       const faltam=b.arvs.filter(id=>!r.arvs.includes(id)); if(faltam.length){ r.arvs=r.arvs.concat(faltam); out.mudou=true; }
       continue;
     }
@@ -4194,7 +4201,7 @@ function barrasDeArvore(pc){
     if(Number.isFinite(v)) rc[fica.id]=Math.max(b.min,Math.min(b.max,Math.round(v)));
     est.rec=rc; pc.estado=est;
     pc.recursos=pc.recursos.filter(x=>x===fica || !grupo.includes(x));
-    Object.assign(fica, B.recurso(b,fica.id), {arvDef:assinaturaBarra(b)});
+    { const c0=fica.comeca, mao=fica.comecaMao; Object.assign(fica, B.recurso(b,fica.id), {arvDef:assinaturaBarra(b)}); if(mao){ fica.comeca=c0; fica.comecaMao=true; } }
     out.mudou=true; out.itens.push({tipo:'mana', b, rec:fica, valor:Number.isFinite(v)? rc[fica.id] : null, de:grupo.filter(x=>x!==fica).length+1});
   }
   if(out.itens.some(x=>x.tipo!=='ja')) pc.recursos=B.ordenar(pc.recursos);

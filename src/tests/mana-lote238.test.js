@@ -11,7 +11,9 @@ const j = JSON.stringify;
 const A = { mago: { id: 'cm', categoria: 'classe', nome: 'Mago', nodes: [] }, gun: { id: 'cg', categoria: 'classe', nome: 'Gunner', nodes: [] }, nec: { id: 'a6u9yzd4xi', categoria: 'classe', nome: 'X', nodes: [] }, anao: { id: 'aaj23w9sif', categoria: 'raca', nome: 'Anão', nodes: [] } };
 const dp = B.doPersonagem(['aaj23w9sif', 'cm', 'cg', 'a6u9yzd4xi'], id => Object.values(A).find(a => a.id === id));
 ok(j(dp.map(b => [b.nome, b.max, b.arvs.length])) === j([['Calor da Forja', 20, 1], ['Mana', 20, 3]]), 'três classes, uma Mana só; a raça segue com a barra dela: ' + j(dp.map(b => b.nome)));
-ok(dp[1].inicio === 5, 'a Mana começa no maior início das classes (5)');
+ok(dp[1].inicio === 4, '(lote 290) a Mana começa em 4 em toda classe');
+{ const esp = { id: 'ce', categoria: 'classe', nome: 'Especial', nodes: [], barraDef: { nome: 'X', max: 20, inicio: 7, especial: true } }, velha = { id: 'cv', categoria: 'classe', nome: 'Velha', nodes: [], barraDef: { nome: 'Foco', max: 20, inicio: 9 } };
+  ok(B.defDaArvore(velha).inicio === 4 && B.defDaArvore(esp).inicio === 7, '(lote 290) a classe velha (Início 9) começa em 4; a classe especial, no Início dela (7)'); }
 // o painel: toda classe abre a Mana; +2 no começo do turno
 ok(P.barraDaArvore(A.gun) === 'mana' && P.barraDaArvore('a_necromante') === 'mana' && P.barraDaArvore('a_kitsune') === 'kitsune', 'no painel, toda classe abre a Mana (e a raça, a dela)');
 const b = P.instancia('mana', 6, null, {}), at = { chave: 'x', nome: 'Dain', dono: 'jogador', barras: [b], aba: 0, aberto: true, linhas: [], rodada: () => 1, logar(t){ this.linhas.push(t); } };

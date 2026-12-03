@@ -639,7 +639,7 @@ a.lk-no:hover{text-decoration-thickness:2px}
 <script src="../tc/rules.js?v=43"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/simbolos.js?v=2"></script>
-<script src="../tc/barras.js?v=4"></script>
+<script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=15"></script>
 <script src="layout.js?v=1"></script>
@@ -3294,6 +3294,7 @@ function blocoBarraArv(a){
   return `<div class="grupo barra-arv" id="grupoBarraArv"><span class="rot">Barra da ${esc(cat)}</span>
     <p class="nota" style="margin-top:0">Uma barra comum na ficha, depois do HP e do SP, que nasce quando a ${esc(cat)} entra no personagem. ${de}</p>
     <label class="caixa"><input type="checkbox" id="abNenhuma" ${nenhuma ? 'checked' : ''}> Esta árvore não cria barra</label>
+    ${a.categoria === 'classe' ? `<label class="caixa" title="Toda classe começa a Mana em 4. Marque para esta classe começar no Início daqui de baixo."><input type="checkbox" id="abEspecial" ${d.especial ? 'checked' : ''} ${dis}> Classe especial: a Mana começa no Início abaixo (as outras começam em 4)</label>` : ''}
     <div class="grupo"><label class="rot" for="abNome">Nome</label><input id="abNome" class="campo ab-campo" data-k="nome" value="${esc(d.nome)}" maxlength="30" ${dis}></div>
     <div class="grupo linha3">
       <div><label class="rot" for="abMin">Mínimo</label><input id="abMin" class="campo ab-campo" data-k="min" type="number" max="0" step="1" value="${d.min}" ${dis}></div>
@@ -3368,6 +3369,8 @@ function ligarMestre(){
   const mudaBarra = (rot, chave, fn) => { registrar(rot, chave); const d = efetivaBarraArv(a) || {}; const x = Object.assign({}, d); delete x.cat; delete x.de; fn(x); const l = TC.barras.limpar(x); if(l) a.barraDef = l; salvar(); };
   $$('.ab-campo').forEach(i=>i.onchange = e=>{ const k = i.dataset.k; mudaBarra('barra da árvore', 'abarradef'+a.id+k, x=>{ const v = e.target.value; x[k] = ['min','max','inicio'].includes(k) ? (v.trim()==='' ? (k==='inicio' ? null : x[k]) : +v) : v; if(k==='inicio' && v.trim()==='' && x.comb==='inicio') x.comb = 'fica'; }); pintarPainel(); });
   $$('[data-abcomb]').forEach(b=>b.onclick = ()=>{ mudaBarra('barra da árvore: o começo do combate', null, x=>{ x.comb = b.dataset.abcomb; if(x.comb!=='fica' && x.inicio==null) x.inicio = 0; }); pintarPainel(); });
+  // (lote 290) a classe especial: a Mana dela começa no Início (as outras, em 4)
+  on('#abEspecial', 'change', e=>{ mudaBarra(e.target.checked ? 'classe especial: a Mana começa no Início' : 'a Mana começa em 4', null, x=>{ if(e.target.checked){ x.especial = true; if(x.inicio==null) x.inicio = 4; } else delete x.especial; }); pintarPainel(); });
   on('#abNenhuma', 'change', e=>{ registrar(e.target.checked ? 'a árvore não cria barra' : 'a árvore cria barra', null); if(e.target.checked) a.barraDef = {nenhuma:true}; else delete a.barraDef; salvar(); pintarPainel(); });
   on('#abGuia', 'click', ()=>{ registrar('barra da árvore: voltar ao guia', null); delete a.barraDef; salvar(); pintarPainel(); aviso('A barra voltou a ser a do guia de barras.'); });
   on('#aBarra', 'change', e=>{ registrar('barra especial da árvore', 'abarra'+a.id); const v = e.target.value.trim().slice(0,30); if(v) a.barra = v; else delete a.barra; salvar(); desenhar(); pintarPainel(); });
