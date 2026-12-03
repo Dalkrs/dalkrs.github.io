@@ -278,6 +278,8 @@ const Render = (() => {
     return pat;
   }
   // O contorno da área (para preencher ou traçar). No pincel, é o caminho pintado (a largura vem do traço).
+  // (lote 311) o mesmo caminho, sem começar um novo (para somar a outro, como o furo do recorte)
+  function terPath2(c, s) { const bp = c.beginPath; c.beginPath = () => {}; try { terPath(c, s); } finally { c.beginPath = bp; } }
   function terPath(c, s) {
     c.beginPath();
     if (s.k === 'rect') c.rect(s.x, s.y, s.w, s.h);
@@ -334,8 +336,33 @@ const Render = (() => {
       pinta('#2a2430', 0.62);
       recorte(() => { terPath(c, s); c.lineWidth = Math.min(cell * 0.6, (passo * 2 + niveis * passo)) * 2 + (pincel ? w : 0); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.stroke(); pontos((x, y, i, j) => { if (hz(i, j, 11) < 0.05) { c.fillStyle = '#4a4050'; c.fillRect(x, y, passo, passo); } }); });
       borda('rgba(170,150,120,0.8)', passo * 0.8, 0, -passo * 0.5);
+    } else if (t === 'morro') {
+      /* (lote 311) o morro como na arte em pixel vista de cima: o chão de cima continua o mesmo; embaixo dele aparece a
+         face da encosta (uma faixa de terra e capim mais escura, da altura do morro), com a linha escura no pé; no alto, a
+         beirada clara. Sem mancha por cima. */
+      const hh = passo * (1.2 + Math.min(5, niveis) * 0.7);
+      const fora = () => { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5); terPath2(c, s); c.clip('evenodd'); };
+      if (!pincel) {
+        // a face: o morro descido hh, só a parte que fica para fora (embaixo)
+        for (let k2 = 0; k2 < 3; k2++) { c.save(); fora(); c.translate(0, hh * (k2 + 1) / 3); c.fillStyle = ['#7d8a46', '#6a7a3c', '#566632'][k2]; area(); c.restore(); }
+        // os risquinhos da encosta
+        c.save(); fora(); c.translate(0, hh); terPath(c, s); c.clip(); c.restore();
+        c.save(); fora(); c.translate(0, hh); terPath(c, s); c.lineWidth = passo * 0.8; c.strokeStyle = 'rgba(30,36,18,0.8)'; c.stroke(); c.restore();
+        // a beirada clara no alto (por dentro)
+        c.save(); terPath(c, s); c.clip(); terPath(c, s); c.lineWidth = passo * 1.1; c.strokeStyle = 'rgba(214,230,140,0.55)'; c.stroke(); c.restore();
+      } else {
+        // o pincel: a face desenhada numa camada à parte e o alto do morro apagado nela (o chão de cima continua o mesmo)
+        const cv0 = c.canvas, off = document.createElement('canvas'); off.width = cv0.width; off.height = cv0.height;
+        const g = off.getContext('2d'), tf = c.getTransform(); g.setTransform(tf); g.lineJoin = g.lineCap = 'round'; g.lineWidth = w;
+        for (let k2 = 3; k2 >= 1; k2--) { g.save(); g.translate(0, hh * k2 / 3); terPath(g, s); g.strokeStyle = ['#7d8a46', '#6a7a3c', '#566632'][k2 - 1]; g.stroke(); g.restore(); }
+        g.save(); g.translate(0, hh + passo * 0.4); terPath(g, s); g.lineWidth = w + passo * 0.8; g.globalCompositeOperation = 'destination-over'; g.strokeStyle = 'rgba(30,36,18,0.8)'; g.stroke(); g.restore();
+        g.save(); g.globalCompositeOperation = 'destination-out'; terPath(g, s); g.lineWidth = w; g.strokeStyle = '#000'; g.stroke(); g.restore();
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(off, 0, 0); c.restore();
+        // a beirada clara no alto
+        c.save(); c.translate(0, -w * 0.5 + passo * 0.5); terPath(c, s); c.lineWidth = Math.max(2, passo * 0.9); c.strokeStyle = 'rgba(214,230,140,0.55)'; c.stroke(); c.restore();
+      }
     } else {
-      // Morro, Plataforma, Montanha: a sombra que cai (pela altura), a face de cima, a beira clara e a encosta
+      // Plataforma, Montanha: a sombra que cai (pela altura), a face de cima, a beira clara e a encosta
       const desloc = h > 0 ? (passo * 1.5 + niveis * passo * 1.2) : 0;
       if (desloc) { c.save(); c.translate(desloc * 0.5, desloc); c.globalAlpha = 0.45; c.fillStyle = '#0c0a08'; c.strokeStyle = '#0c0a08'; area(); c.restore(); }
       const base = t === 'plataforma' ? '#a88458' : t === 'montanha' ? '#7d7f88' : '#8d9a55';
