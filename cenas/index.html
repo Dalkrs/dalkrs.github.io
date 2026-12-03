@@ -33290,9 +33290,9 @@ const Som = (() => {
    --------------------------------------------------------------- */
 const Cidade = (() => {
   const TAMANHOS = {
-    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 36], padrao: 26, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
-    media: { n: 'Média', W: 80, H: 56, predios: [24, 60], padrao: 42, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
-    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 100], padrao: 70, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
+    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 36], padrao: 32, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
+    media: { n: 'Média', W: 80, H: 56, predios: [24, 60], padrao: 54, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
+    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 100], padrao: 86, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
   };
   const MODOS = [['completa', 'Cena completa'], ['bairros', 'Mapa de bairros']];
   const TERRENOS_C = [['campo', 'Campo'], ['floresta', 'Floresta'], ['areia', 'Deserto'], ['neve', 'Neve']];
@@ -33882,27 +33882,43 @@ const Cidade = (() => {
     // (lote 61) os prédios públicos: os banhos, a guilda e a escola (mais um de cada na grande), entre os primeiros
     if (o.publicos) especiais.unshift(...(tam === 'grande' ? ['guilda', 'banhos', 'escola', 'guilda', 'banhos'] : ['guilda', 'banhos', 'escola']));
     for (const k of predios) { const i = especiais.indexOf(k.tipo); if (i >= 0) especiais.splice(i, 1); }
-    for (const fr of frentes) {
-      if (predios.length >= want) break;
-      if (at(fr.i, fr.j) !== 0) continue;
+    /* (lote 278) As fileiras: depois de cada prédio, o próximo tenta encostar nele, do mesmo lado da rua, com a frente na
+       mesma linha (como as casas geminadas de uma rua de verdade), até a rua acabar ou não caber mais. enc: 'a' (o
+       prédio novo começa na casa fr) ou 'b' (termina nela). */
+    const seguir = [], FILEIRA = { nobres: 1, centro: 4, mercado: 5, pobres: 6, porto: 5, rio: 3, quartel: 3 };
+    const tentar = fr => {
+      if (at(fr.i, fr.j) !== 0) return null;
       const b = bairroDe(fr.i + 0.5, fr.j + 0.5), L = LOTES[b], frente0 = ri(L.w[0], L.w[1]), fundo0 = ri(L.h[0], L.h[1]);
       const horiz = fr.lado === 'n' || fr.lado === 's';
       let feito = null;
       for (const [frente, fundo] of [[frente0, fundo0], [frente0, fundo0 - 1], [frente0 - 1, fundo0], [frente0 - 1, fundo0 - 1], [frente0, fundo0 - 2]]) {
         if (frente < Math.max(3, L.w[0] - 1) || fundo < Math.max(3, L.h[0] - 1)) continue;
         const w = horiz ? frente : fundo, h = horiz ? fundo : frente;
-        for (const d of [0, -1, 1, -2, 2]) {
-          const x = horiz ? fr.i - Math.floor(frente / 2) + d : fr.lado === 'o' ? fr.i : fr.i - fundo + 1;
-          const y = horiz ? (fr.lado === 'n' ? fr.j : fr.j - fundo + 1) : fr.j - Math.floor(frente / 2) + d;
+        const base = fr.enc === 'a' ? 0 : fr.enc === 'b' ? -(frente - 1) : -Math.floor(frente / 2);
+        for (const d of fr.enc ? (fr.enc === 'a' ? [0, 1] : [0, -1]) : [0, -1, 1, -2, 2]) {
+          const x = horiz ? fr.i + base + d : fr.lado === 'o' ? fr.i : fr.i - fundo + 1;
+          const y = horiz ? (fr.lado === 'n' ? fr.j : fr.j - fundo + 1) : fr.j + base + d;
           if (cabe(x, y, w, h, L.gap) && portaLivre(portaNoLado(x, y, w, h, fr.lado))) { feito = [x, y, w, h]; break; }
         }
         if (feito) break;
       }
-      if (!feito) continue;
+      if (!feito) return null;
       const [x, y, w, h] = feito, tipo = especiais.length && b !== 'nobres' && rnd() < 0.4 ? especiais.shift() : pick(TIPO_DO_BAIRRO[b]);
       const porta = portaNoLado(x, y, w, h, fr.lado);
       predios.push({ tipo, x, y, w, h, porta, bairro: b, forma: formaDoEstilo(estilo, tipo, w, h) });
       ocupar(x, y, w, h, 3); frente(porta);
+      // os vizinhos da fileira: logo depois de cada ponta da frente (com o espaço do bairro), se ainda dá para a rua
+      const [dx, dy] = DIR[fr.lado], fi = fr.lado === 'l' ? x + w - 1 : x, fj = fr.lado === 's' ? y + h - 1 : y;
+      const viz = horiz ? [[x + w + L.gap, fj, 'a'], [x - 1 - L.gap, fj, 'b']] : [[fi, y + h + L.gap, 'a'], [fi, y - 1 - L.gap, 'b']];
+      // (quantas casas por fileira: o bairro nobre tem casas soltas; o pobre e o mercado, fileiras compridas)
+      const n = (fr.n || 0) + 1, lim = FILEIRA[b] || 3;
+      if (n < lim) for (const [i, j, enc] of viz) if (at(i, j) === 0 && at(i + dx, j + dy) === 1) seguir.push({ i, j, lado: fr.lado, enc, n });
+      return true;
+    };
+    for (const fr of frentes) {
+      if (predios.length >= want) break;
+      if (!tentar(fr)) continue;
+      while (seguir.length && predios.length < want) tentar(seguir.pop());
     }
     // os pátios: o laguinho no jardim da casa do senhor; a torre de vigia e os alvos de tiro no pátio do quartel (no canto
     // mais longe do prédio). As casas deles ficam ocupadas (as árvores do jardim não caem em cima)
