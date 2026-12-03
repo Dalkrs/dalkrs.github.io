@@ -619,18 +619,19 @@ const PixelMapa = (() => {
   }
   /* (lote 293) Vários planos numa cena só (os andares lado a lado): cada um deslocado ox quadrados para a direita; o resto
      do chão fica vazio (o vão escuro). → o plano junto (W × H quadrados) */
+  // (lote 295) o deslocamento de cada plano: ox (só para a direita) ou [ox, oy]
   function juntar(planos, oxs, W, H) {
     const q = planos[0].q || 2, CW = W * q, CH = H * q, chao = new Uint8Array(CW * CH).fill(86);      // 'V': o vão escuro
-    const o = [];
+    const o = [], f1 = v => +v.toFixed(1);
     planos.forEach((px, k) => {
-      const d = decodar(px), pw = px.W * q, ph = px.H * q, ox = Math.round(oxs[k] * q);
-      for (let j = 0; j < ph && j < CH; j++) for (let i = 0; i < pw && ox + i < CW; i++) chao[j * CW + ox + i] = d[j * pw + i];
-      const dx = oxs[k];
+      const dx = Array.isArray(oxs[k]) ? oxs[k][0] : oxs[k], dy = Array.isArray(oxs[k]) ? oxs[k][1] : 0;
+      const d = decodar(px), pw = px.W * q, ph = px.H * q, ox = Math.round(dx * q), oy = Math.round(dy * q);
+      for (let j = 0; j < ph && oy + j < CH; j++) { if (oy + j < 0) continue; for (let i = 0; i < pw && ox + i < CW; i++) if (ox + i >= 0) chao[(oy + j) * CW + ox + i] = d[j * pw + i]; }
       for (const pc of px.o || []) {
         const n = pc.slice();
-        if ('hocTsvfyR'.includes(n[0])) n[1] = +(n[1] + dx).toFixed(1);
-        else if ('bqBMx'.includes(n[0])) { n[1] = +(n[1] + dx).toFixed(1); n[3] = +(n[3] + dx).toFixed(1); }
-        else if (n[0] === 'W') { n[3] = (n[3] || []).map((v, i) => (i % 2 ? v : +(v + dx).toFixed(1))); n[4] = (n[4] || []).map(g2 => [+(g2[0] + dx).toFixed(1), g2[1], g2[2]]); }
+        if ('hocTsvfyR'.includes(n[0])) { n[1] = f1(n[1] + dx); n[2] = f1(n[2] + dy); }
+        else if ('bqBMx'.includes(n[0])) { n[1] = f1(n[1] + dx); n[3] = f1(n[3] + dx); n[2] = f1(n[2] + dy); n[4] = f1(n[4] + dy); }
+        else if (n[0] === 'W') { n[3] = (n[3] || []).map((v, i) => f1(v + (i % 2 ? dy : dx))); n[4] = (n[4] || []).map(g2 => [f1(g2[0] + dx), f1(g2[1] + dy), g2[2]]); }
         o.push(n);
       }
     });

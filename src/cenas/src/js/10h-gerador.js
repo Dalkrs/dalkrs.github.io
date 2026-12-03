@@ -471,5 +471,57 @@ const Gerador = (() => {
       }],
     });
   }
-  return { LUGARES, abrir, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
+  /* (lote 295) O mapa que continua: gera o pedaço vizinho (uma Região livre, do tamanho da borda) e emenda do lado
+     pedido (n, s, l, o) na mesma cena — o chão em pixel, as árvores, as pedras, as luzes e as paredes. Para o norte e o
+     oeste, o que já estava anda para dar lugar. Só no mapa em pixel. → a cena, ou null */
+  function deslocar(o, dx, dy) {
+    if (!o || typeof o !== 'object') return;
+    for (const k of ['x', 'x1', 'x2', 'cx']) if (Number.isFinite(o[k])) o[k] += dx;
+    for (const k of ['y', 'y1', 'y2', 'cy']) if (Number.isFinite(o[k])) o[k] += dy;
+    if (Array.isArray(o.pts)) o.pts = o.pts.map((v, i) => (Array.isArray(v) ? [v[0] + dx, v[1] + dy].concat(v.slice(2)) : Number.isFinite(v) ? v + (i % 2 ? dy : dx) : v));
+  }
+  function moverTudo(sc, dx, dy) {
+    for (const k of ['tokens', 'walls', 'lights', 'shapes', 'effects', 'fogOps']) for (const o of sc[k] || []) deslocar(o, dx, dy);
+    if (dx || dy) sc.explored = {};
+  }
+  const DESFAZ = new WeakMap();      // (fora da cena: o banco do navegador não guarda função)
+  const desfazerContinuar = sc => { const f = DESFAZ.get(sc); if (!f) return false; DESFAZ.delete(sc); f(); return true; };
+  async function continuar(sc, lado, bioma) {
+    if (!sc || !PixelMapa.valido(sc.px) || sc.px.src) return null;
+    const L = LUGARES.find(l => l.id === 'regiao'); if (!L) return null;
+    const vert = lado === 'n' || lado === 's', W = vert ? sc.cols : Math.max(24, Math.round(sc.rows * 1.2)), H = vert ? Math.max(18, Math.round(sc.cols * 0.6)) : sc.rows;
+    if ((vert ? sc.rows + H : sc.cols + W) > 400) return null;
+    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H });
+    const p = L.gerar(st, { seed: 1 + Math.floor(Math.random() * 2147483000), estilo: 'comum' });
+    // a cena do pedaço é feita sem ir para a lista (é só para tirar as peças dela)
+    const a = Store.addScene, ps = Persist.scene, pm = Persist.meta; let cap = null;
+    Store.addScene = x => { cap = x; }; Persist.scene = () => {}; Persist.meta = () => {};
+    let novo;
+    try { novo = await L.criar(p, 'pedaço', { pixel: true, hora: sc.tone, relevo: true, o: st }); } finally { Store.addScene = a; Persist.scene = ps; Persist.meta = pm; }
+    novo = cap || novo;
+    if (!novo || !PixelMapa.valido(novo.px)) return null;
+    const c = sc.cell, k = novo.cell ? c / novo.cell : 1;
+    if (k !== 1) for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) { for (const f of ['x', 'y', 'x1', 'y1', 'x2', 'y2']) if (Number.isFinite(o[f])) o[f] *= k; if (Array.isArray(o.pts)) o.pts = o.pts.map(v => (Array.isArray(v) ? v.map((u, i) => (i < 2 ? u * k : u)) : v * k)); }
+    const nW = novo.cols, nH = novo.rows;
+    let cols = sc.cols, rows = sc.rows, offVelho = [0, 0], offNovo = [0, 0];
+    if (lado === 'l') { offNovo = [sc.cols, 0]; cols += nW; rows = Math.max(rows, nH); }
+    else if (lado === 's') { offNovo = [0, sc.rows]; rows += nH; cols = Math.max(cols, nW); }
+    else if (lado === 'o') { offVelho = [nW, 0]; cols += nW; rows = Math.max(rows, nH); }
+    else { offVelho = [0, nH]; rows += nH; cols = Math.max(cols, nW); }
+    const velhoPx = sc.px, antes = JSON.parse(JSON.stringify(sc));
+    DESFAZ.set(sc, () => { for (const k of Object.keys(sc)) delete sc[k]; Object.assign(sc, antes); normalizeScene(sc); Persist.scene(sc.id); if (typeof Render !== 'undefined') Render.request(); });
+    {
+      moverTudo(sc, offVelho[0] * c, offVelho[1] * c);
+      if (Array.isArray(sc.andaresJ)) for (const x of sc.andaresJ) { x.x0 += offVelho[0]; x.x1 += offVelho[0]; }
+      moverTudo(novo, offNovo[0] * c, offNovo[1] * c);
+      for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) sc[key].push(o);
+      sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
+      sc.px.n = (velhoPx.n || 0) + 1;
+      sc.cols = cols; sc.rows = rows;
+    }
+    normalizeScene(sc); Persist.scene(sc.id);
+    if (typeof Render !== 'undefined') Render.request();
+    return sc;
+  }
+  return { LUGARES, abrir, continuar, desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
 })();

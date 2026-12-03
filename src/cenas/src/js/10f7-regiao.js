@@ -276,7 +276,7 @@ const Regiao = (() => {
 
   function gerar(o) {
     o = o || {};
-    const tam = TAMANHOS[o.tamanho] ? o.tamanho : 'medio', { W, H } = TAMANHOS[tam];
+    const tam = TAMANHOS[o.tamanho] ? o.tamanho : "medio", { W, H } = Number.isFinite(o.W) && Number.isFinite(o.H) ? { W: clamp(Math.round(o.W), 16, 160), H: clamp(Math.round(o.H), 12, 160) } : TAMANHOS[tam];      // (lote 295: o tamanho pedido, para emendar no mapa)
     const bioma = B.valido(o.bioma), BB = B.BIO[bioma], mistura = B.mistura(o.mistura);
     const aguaPedida = AGUAS.some(a => a[0] === o.agua) ? o.agua : 'surpresa', caminho = CAMINHOS.some(c => c[0] === o.caminho) ? o.caminho : 'trilha';
     const estilo = Estilos.valido(o.estilo), seed = (Math.round(Number(o.seed)) >>> 0) || 1, comMarcas = o.marcas !== false;
