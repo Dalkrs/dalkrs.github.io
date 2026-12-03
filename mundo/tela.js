@@ -1138,7 +1138,7 @@
   };
   const PX_TEX = {
     arvores: [['arv', 4], ['arvP', 2]], selva: [['arv', 5], ['pin', 2]], gigante: [['arv', 3], ['arv', 2]], morta: [['seca', 3]], oasis: [['arvP', 2]],
-    montes: [['monteG', 1], ['monte', 1]], geleira: [['neveM', 1]], colinas: [['colina', 2]], desfiladeiro: [['pedra', 3]], juncos: [['junco', 3]], charneca: [['tufo', 3]],
+    arrozal: [['junco', 2]], montes: [['monteG', 1], ['monte', 1]], geleira: [['neveM', 1]], colinas: [['colina', 2]], desfiladeiro: [['pedra', 3]], juncos: [['junco', 3]], charneca: [['tufo', 3]],
     savana: [['tufo', 3]], mato: [['tufo', 2]], areia: [['ponto', 4]], neve: [['ponto', 3]], tundra: [['tufo', 2]], ruinas: [['ruina', 2]],
     cristais: [['cristal', 3]], lava: [['lava', 3]], ondas: [['onda', 2]], raso: [['onda', 1]], fundo: [['onda', 1]], devastada: [['pedra', 2]], corrompida: [['seca', 2]],
   };
@@ -1157,25 +1157,67 @@
     }
     const im = c.createImageData(W, H), D = im.data, idx = new Int32Array(W * H).fill(-1), hq = new Int32Array(W * H), hr = new Int32Array(W * H);
     const R3 = Math.sqrt(3);
+    const hexEm = (mx, my) => {
+      let qf, rf;
+      if (deit) { qf = (2 / 3 * mx) / s; rf = (-1 / 3 * mx + R3 / 3 * my) / s; } else { qf = (R3 / 3 * mx - 1 / 3 * my) / s; rf = (2 / 3 * my) / s; }
+      const sf = -qf - rf; let q = Math.round(qf), r = Math.round(rf); const ss = Math.round(sf);
+      const dq = Math.abs(q - qf), dr = Math.abs(r - rf), ds = Math.abs(ss - sf);
+      if (dq > dr && dq > ds) q = -r - ss; else if (dr > ds) r = -q - ss;
+      return [q, r];
+    };
+    const chave = (q, r) => (q + 8192) * 16384 + (r + 8192);
+    /* (lote 306) as bordas sem degrau de hexágono: o terreno de cada ponto é lido num lugar um pouco deslocado por um ruído
+       suave (o desenho "entorta" a borda: floresta, campo, montanha, deserto e o litoral se encontram em curvas). A grade
+       continua nos hexágonos certos. No hexágono do rio, cada lado fica com o terreno do vizinho daquele lado (sem o
+       remendo de outra cor). Entre vizinhos estranhos (a neve e o campo, o deserto e a floresta, o sal e a mata), a beira
+       ganha a faixa de passagem (a tundra, a savana, o campo). O Arrozal ganha as faixas de água dos canteiros. */
+    const redeSet = new Set((d.rede || []).filter(p => p.tipo === 'rio' || p.tipo === 'via' || p.tipo === 'lava').map(p => chave(p.q, p.r)));
+    const vn = (x, y, sc0, sm) => { const X = x / sc0, Y = y / sc0, xi = Math.floor(X), yi = Math.floor(Y), fx = X - xi, fy = Y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = hashPx(xi, yi, sm), b = hashPx(xi + 1, yi, sm), c2 = hashPx(xi, yi + 1, sm), d2 = hashPx(xi + 1, yi + 1, sm); return (a * (1 - sx) + b * sx) * (1 - sy) + (c2 * (1 - sx) + d2 * sx) * sy; };
+    const VIZ6 = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+    const idTer = ters.map(x => x.t.id), porId = new Map(ters.map((x, i) => [x.t.id, i]));
+    const PASSA = { 'ne|pl': 'tu', 'ne|sv': 'tu', 'de|ne': 'tu', 'de|fl': 'sv', 'de|fg': 'sv', 'fl|sa': 'pl', 'pl|sa': 'de', 'az|de': 'sv', 'gl|pl': 'tu', 'la|de': 'sv', 'de|se': 'sv' };
+    const COR_PASSA = { tu: [183, 195, 181], sv: [198, 178, 106], pl: [163, 191, 106], de: [224, 192, 122] };
+    const ampW = s * 0.42, fino = tam * kk >= 10;        // (de longe: um ruído só e sem a faixa de passagem, que nem se vê)
+    const terEm = (mx, my) => {
+      const [q, r] = hexEm(mx, my), k0 = chave(q, r); let ti = porHex.get(k0);
+      if (ti != null && redeSet.has(k0)) {
+        // o hexágono do rio ou da estrada: o terreno do vizinho para o lado em que o ponto está
+        const c0 = N().centroHex(m, q, r), ang = Math.atan2(my + gy - c0.y, mx + gx - c0.x);
+        let melhor = -1, bd = 9;
+        for (let n = 0; n < 6; n++) { const [dq, dr] = VIZ6[n], kn = chave(q + dq, r + dr); const tn = porHex.get(kn); if (tn == null || redeSet.has(kn) || ters[tn].agua) continue;
+          const cn = N().centroHex(m, q + dq, r + dr), an = Math.atan2(cn.y - c0.y, cn.x - c0.x); let da = Math.abs(an - ang); if (da > Math.PI) da = 2 * Math.PI - da; if (da < bd) { bd = da; melhor = tn; } }
+        if (melhor >= 0) ti = melhor;
+      }
+      return ti;
+    };
     // 1) cada ponto: o hexágono, o terreno e o tom
     for (let y = 0; y < H; y++) {
       const my = y0 + (y + 0.5) / kk - gy;
       for (let x = 0; x < W; x++) {
         const mx = x0 + (x + 0.5) / kk - gx;
-        let qf, rf;
-        if (deit) { qf = (2 / 3 * mx) / s; rf = (-1 / 3 * mx + R3 / 3 * my) / s; } else { qf = (R3 / 3 * mx - 1 / 3 * my) / s; rf = (2 / 3 * my) / s; }
-        const sf = -qf - rf; let q = Math.round(qf), r = Math.round(rf); const ss = Math.round(sf);
-        const dq = Math.abs(q - qf), dr = Math.abs(r - rf), ds = Math.abs(ss - sf);
-        if (dq > dr && dq > ds) q = -r - ss; else if (dr > ds) r = -q - ss;
+        const [q, r] = hexEm(mx, my);
         const i = y * W + x; hq[i] = q; hr[i] = r;
-        const ti = porHex.get((q + 8192) * 16384 + (r + 8192));
-        if (ti == null) continue;
+        const ti0 = porHex.get(chave(q, r));
+        if (ti0 == null) continue;
+        const wx = (vn(mx, my, s * 0.9, 91) - 0.5) * 2 * ampW + (fino ? (vn(mx, my, s * 0.3, 93) - 0.5) * ampW * 0.5 : 0), wy = (vn(mx, my, s * 0.9, 97) - 0.5) * 2 * ampW + (fino ? (vn(mx, my, s * 0.3, 99) - 0.5) * ampW * 0.5 : 0);
+        let ti = terEm(mx + wx, my + wy); if (ti == null) ti = terEm(mx, my); if (ti == null) ti = ti0;
         idx[i] = ti;
         // o tom: pontilhado ordenado sobre um ruído suave, preso ao mapa (não anda quando o mapa anda)
         const ax = Math.floor(mx * PXH / tam), ay = Math.floor(my * PXH / tam);
         const n = 0.5 + 0.28 * Math.sin(ax * 0.31 + ay * 0.17) * Math.cos(ay * 0.23 - ax * 0.11) + (hashPx(ax, ay, 7) - 0.5) * 0.35;
         let v = Math.floor(n * 4 + (BAYER4[(ay & 3) * 4 + (ax & 3)] / 16 - 0.5) * 0.9); v = v < 0 ? 0 : v > 3 ? 3 : v;
-        const cor = ters[ti].tons[v], k4 = i * 4;
+        let cor = ters[ti].tons[v];
+        // a faixa de passagem entre vizinhos estranhos: perto da beira, metade dos pontos com a cor da passagem
+        const ta = fino ? terEm(mx - wx * 0.9, my - wy * 0.9) : null;
+        if (ta != null && ta !== ti && !ters[ta].agua && !ters[ti].agua) {
+          const par = [idTer[ti], idTer[ta]].sort().join('|'), pa = PASSA[par];
+          if (pa && BAYER4[(ay & 3) * 4 + (ax & 3)] < 10) { const pi = porId.get(pa); cor = pi != null ? ters[pi].tons[v] : COR_PASSA[pa]; }
+          else if (BAYER4[(ay & 3) * 4 + (ax & 3)] < 4) cor = ters[ta].tons[v];
+        }
+        // o arrozal: as faixas alagadas entre os canteiros
+        if (ters[ti].tex === 'arrozal' && (ay % 5 === 0)) cor = [Math.round(cor[0] * 0.55 + 40), Math.round(cor[1] * 0.6 + 70), Math.round(cor[2] * 0.5 + 95)];
+        const k4 = i * 4;
         D[k4] = cor[0]; D[k4 + 1] = cor[1]; D[k4 + 2] = cor[2]; D[k4 + 3] = 255;
       }
       if (y % 64 === 63) yield;
@@ -1193,17 +1235,23 @@
       }
       if (!perto_) continue;
       if (ag) { if (perto_ <= esp) put(x, y, [232, 242, 246], 0.85); else if ((x + y) % 2 === 0) put(x, y, [190, 220, 235], 0.5); }
-      else if (perto_ <= Math.max(1, esp >> 1)) put(x, y, [0, 0, 0], 0.25);
+      else {
+        // (lote 306) a beira da terra: a montanha cai em paredão de rocha; o campo, a lavoura e a savana ganham praia de areia
+        const tx = ters[ti].tex;
+        if (tx === 'montes' || tx === 'colinas' || tx === 'desfiladeiro') { if (perto_ <= esp + 1) put(x, y, perto_ <= 1 ? [52, 46, 44] : [92, 84, 78], 0.85); }
+        else if (/^(mato|savana|lavoura|arrozal|tundra|charneca)$/.test(tx)) { if (perto_ <= esp + 1) put(x, y, (x * 3 + y) % 5 ? [226, 208, 156] : [206, 186, 130], 0.85); }
+        else if (perto_ <= Math.max(1, esp >> 1)) put(x, y, [0, 0, 0], 0.25);
+      }
     }
     yield;
     // 3) os desenhos de cada hexágono (de perto o bastante para ver: o hexágono com 12 pontos ou mais)
     const pxHexImg = tam * kk;
     if (pxHexImg >= 12) {
       const esc = Math.max(1, Math.round(pxHexImg / PXH));
-      const carimbo = (cx, cy, f, base) => {
+      const carimbo = (cx, cy, f, base, neve) => {
         const rows = PX_FORMAS[f], cores = { b: base.map(v => v * 0.72), c: [base[0] * 0.75, Math.min(255, base[1] * 0.95 + 18), base[2] * 0.7], d: base.map(v => v * 0.5), e: [92, 60, 38], l: base.map(v => Math.min(255, v * 1.28 + 10)), n: [240, 246, 250], f: [255, 122, 42], y: [255, 210, 74] };
         const H0 = rows.length, W0 = rows[0].length;
-        for (let j = 0; j < H0; j++) for (let i = 0; i < W0; i++) { const ch = rows[j][i]; if (ch === '.') continue; const col = cores[ch]; for (let a = 0; a < esc; a++) for (let b = 0; b < esc; b++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy + (j - H0) * esc) + b, col); }
+        for (let j = 0; j < H0; j++) for (let i = 0; i < W0; i++) { const ch = rows[j][i]; if (ch === '.') continue; const col = neve && j < Math.ceil(H0 * 0.35) ? (ch === 'd' ? [196, 208, 218] : cores.n) : cores[ch]; for (let a = 0; a < esc; a++) for (let b = 0; b < esc; b++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy + (j - H0) * esc) + b, col); }
         // a sombrinha embaixo (os de pé no chão)
         if (f !== 'onda' && f !== 'ponto') for (let i = 0; i < W0; i++) for (let a = 0; a < esc; a++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy) + 0, [0, 0, 0], 0.22);
       };
@@ -1215,11 +1263,14 @@
           if (p.rede) continue;
           const cx = (p.x - x0) * kk, cy = (p.y - y0) * kk;
           if (cx < -pxHexImg || cy < -pxHexImg || cx > W + pxHexImg || cy > H + pxHexImg) continue;
-          for (const [f, qt0] of lista) {
+          // (lote 306) a montanha: no meio da cordilheira, o pico alto com neve no cume; na beira, o sopé (morros baixos)
+          let lista2 = lista, neve = false;
+          if (t.tex === 'montes') { const ti2 = porHex.get(chave(p.q, p.r)); let nv = 0; for (const [dq, dr] of VIZ6) { const tn = porHex.get(chave(p.q + dq, p.r + dr)); if (tn === ti2) nv++; } lista2 = nv >= 5 ? [['monteG', 1], ['monteG', 1]] : nv <= 2 ? [['colina', 2], ['monte', 1]] : lista; neve = nv >= 5; }
+          for (const [f, qt0] of lista2) {
             const qt = pxHexImg < 20 ? 1 : qt0;
             for (let j = 0; j < qt; j++) {
               const a = hashPx(p.q * 7 + j, p.r * 13 + j, 3) * 6.28, rr = qt === 1 ? 0.04 : 0.16 + hashPx(p.q, p.r, j + 9) * 0.2;
-              carimbo(cx + Math.cos(a + j * 2.1) * rr * pxHexImg, cy + Math.sin(a + j * 2.1) * rr * pxHexImg * 0.8 + pxHexImg * 0.18, f, base);
+              carimbo(cx + Math.cos(a + j * 2.1) * rr * pxHexImg, cy + Math.sin(a + j * 2.1) * rr * pxHexImg * 0.8 + pxHexImg * 0.18, f, base, neve && f === 'monteG');
             }
           }
           if (++n % 400 === 0) yield;
@@ -1233,14 +1284,37 @@
       const u = tam * kk;
       const ESTILO = { rio: [[0.13, [36, 73, 110]], [0.095, [63, 116, 179]], [0.03, [150, 200, 230]]], lava: [[0.12, [90, 28, 16]], [0.085, [224, 98, 42]], [0.03, [255, 200, 90]]], fenda: [[0.1, [92, 72, 52]], [0.065, [48, 36, 30]], [0.03, [26, 20, 18]]],
         via1: [[0.07, [110, 82, 54]], [0.045, [184, 148, 106]]], via2: [[0.075, [85, 82, 76]], [0.05, [169, 163, 154]]], via3: [[0.08, [80, 76, 70]], [0.055, [205, 196, 172]]] };
-      for (const ordem of ['fenda', 'rio', 'lava', 'via']) for (const p of d.rede) {
-        if (p.tipo !== ordem || !o.perto(p)) continue;
-        const est = ESTILO[p.tipo === 'via' ? 'via' + (p.via || 1) : p.tipo] || ESTILO.via1;
-        let cs; try { cs = curvasDaRede(Object.assign(p, { agua: p.tipo === 'rio' || p.tipo === 'fenda' ? aguaVizinha(m, p) : null }), tam, 97); } catch (e) { cs = []; }
-        for (const [lg, cor] of est) for (const cv of cs) if (cv.pts && cv.pts.length > 1) traco(cv.pts, Math.max(0.6, lg * u), cor);
+      /* (lote 306) o rio inteiro de uma vez, camada por camada (a margem de todos, depois a água de todos, depois o brilho):
+         sem a emenda escura na beira de cada hexágono. Ele engrossa rio abaixo (pela distância até a nascente) e tem a
+         beira verde (o capim e o junco da margem). */
+      if (!d._largRio) {
+        const kq = (q, r) => q + ',' + r, rios = new Map(d.rede.filter(p => p.tipo === 'rio').map(p => [kq(p.q, p.r), p])), dist = new Map(), fila = [];
+        const VZ = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+        for (const [k2, p] of rios) { const n = VZ.filter(([a, b]) => rios.has(kq(p.q + a, p.r + b))).length, ag = !!aguaVizinha(m, p); if (n <= 1 && !ag) { dist.set(k2, 0); fila.push(p); } }
+        for (let i = 0; i < fila.length; i++) { const p = fila[i], d0 = dist.get(kq(p.q, p.r)); for (const [a, b] of VZ) { const k2 = kq(p.q + a, p.r + b); if (rios.has(k2) && !dist.has(k2)) { dist.set(k2, d0 + 1); fila.push(rios.get(k2)); } } }
+        d._largRio = k2 => { const v = dist.get(k2); return v == null ? 1.1 : 0.7 + Math.min(1, v / 14) * 0.75; };
+      }
+      for (const ordem of ['fenda', 'rio', 'lava', 'via']) {
+        const lote = [];
+        for (const p of d.rede) {
+          if (p.tipo !== ordem || !o.perto(p)) continue;
+          const est = ESTILO[p.tipo === 'via' ? 'via' + (p.via || 1) : p.tipo] || ESTILO.via1;
+          let cs; try { cs = curvasDaRede(Object.assign(p, { agua: p.tipo === 'rio' || p.tipo === 'fenda' ? aguaVizinha(m, p) : null }), tam, 97); } catch (e) { cs = []; }
+          lote.push({ p, est, cs, f: p.tipo === 'rio' ? d._largRio(p.q + ',' + p.r) : 1 });
+        }
+        if (ordem === 'rio') {
+          // a margem: uma faixa de capim e junco em volta da água, pontilhada (marcada uma vez só, sem escurecer por cima)
+          const beira = new Uint8Array(W * H);
+          for (const { cs, f, est } of lote) for (const cv of cs) if (cv.pts && cv.pts.length > 1) { const r0 = Math.max(1.5, est[0][0] * u * f * 2.2); for (let n = 0; n + 1 < cv.pts.length; n++) { const [xa, ya] = cv.pts[n], [xb, yb] = cv.pts[n + 1]; const X0 = (xa - x0) * kk, Y0 = (ya - y0) * kk, X1 = (xb - x0) * kk, Y1 = (yb - y0) * kk, L = Math.max(1, Math.ceil(Math.hypot(X1 - X0, Y1 - Y0))); for (let t2 = 0; t2 <= L; t2++) { const cx = X0 + (X1 - X0) * t2 / L, cy = Y0 + (Y1 - Y0) * t2 / L, ri = Math.ceil(r0); for (let j = -ri; j <= ri; j++) for (let i2 = -ri; i2 <= ri; i2++) if (i2 * i2 + j * j <= r0 * r0) { const xx = Math.round(cx) + i2, yy = Math.round(cy) + j; if (xx >= 0 && yy >= 0 && xx < W && yy < H) beira[yy * W + xx] = 1; } } } }
+          for (let i2 = 0; i2 < beira.length; i2++) if (beira[i2]) { const xx = i2 % W, yy = (i2 / W) | 0, hh2 = hashPx(xx, yy, 23); if (hh2 < 0.45) put(xx, yy, hh2 < 0.12 ? [118, 150, 66] : [72, 112, 54], 0.6); }
+        }
+        const nCam = Math.max(0, ...lote.map(x => x.est.length));
+        for (let L = 0; L < nCam; L++) for (const { cs, f, est } of lote) { const cam = est[L]; if (!cam) continue; for (const cv of cs) if (cv.pts && cv.pts.length > 1) traco(cv.pts, Math.max(0.6, cam[0] * u * f), cam[1]); }
+        for (const { p } of lote) {
         // a ponte: tábuas atravessadas
         if (p.ponte && (p.tipo === 'rio' || p.tipo === 'fenda')) {
           try { const pts = curvasDaRede(Object.assign({}, p, { tipo: 'via', liga: [p.ponte.a, p.ponte.b], agua: null }), tam, 211)[0].pts; traco(pts, Math.max(1, 0.08 * u), [74, 48, 30]); traco(pts, Math.max(0.6, 0.055 * u), [158, 112, 64]); } catch (e) { /* sem ponte */ }
+        }
         }
       }
       yield;

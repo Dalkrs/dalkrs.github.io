@@ -1,3 +1,4 @@
+// Lote 305: a análise do gerador das Cenas (bordas, água, estradas, árvores, pedras) em 15 cenas. FOTO=1 guarda as fotos.
 const { open } = require('./lib');
 const fs = require('fs');
 (async () => {
@@ -40,7 +41,7 @@ const fs = require('fs');
       const mats = {}; for (let k = 0; k < W * H; k++) { const c = ch(k); mats[c] = (mats[c] || 0) + 1; }
       return { bioma: st.bioma, W: px.W, H: px.H, mats: Object.entries(mats).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a, b]) => a + ':' + Math.round(b * 100 / (W * H)) + '%').join(' '), borda: borda + bordaH, retaPct: Math.round((reta + retaH) * 100 / Math.max(1, borda + bordaH)), aguas, aguaMiuda, rioSoUmaBeira, viaNaAgua, vias: vias.length, viaSolta, viaMiuda, arvores: ar.length, arErr, arSozinhas: soz, pedras: pedras.length, pedErr };
     }, [id, seed]);
-    if (process.env.FOTO) await page.screenshot({ path: `' + (process.env.TC_SCRATCH || '/tmp') + '/c_${id}_${seed}.png` });
+    if (process.env.FOTO) await page.screenshot({ path: `${process.env.TC_SCRATCH || '/tmp'}/c_${id}_${seed}.png` });
     out.push(id + ' ' + seed + ' ' + JSON.stringify(r));
   }
   console.log(out.join('\n'));
