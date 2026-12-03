@@ -340,7 +340,7 @@ const Render = (() => {
     for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) { any = true; break; }
     if (!any) return;
     // (lote 275) na cena em pixel, o terreno pintado sai no ponto do mapa (8 por quadrado)
-    if (sc.px && App.fxPixel !== false) {
+    if (App.fxPixel !== false) {
       emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) drawTer(ctx, s, sc, p2); ctx.restore(); }, px, 8, TER_ALPHA);
       return;
     }
@@ -1249,14 +1249,14 @@ const Render = (() => {
      desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
   let pxOff = null, emPx = false;                       // (lote 282) emPx: desenhando dentro do emPixel agora
   function emPixel(sc, fn, px, dens, alfa) {
-    if (!sc || !sc.px || App.fxPixel === false) return fn(px);
+    if (!sc || App.fxPixel === false) return fn(px);      // (lote 300: o site inteiro é pixel — toda cena, com ou sem chão em pixel)
     const v = App.view, a = (dens || 8) / sc.cell;      // (lote 275: dens = pontos por quadrado; o chão 8, as formas 16)
     if (v.z / a < 1.5) return fn(px);
     const vx = Math.floor(v.x * a) / a, vy = Math.floor(v.y * a) / a, Wo = Math.ceil((cw / v.z) * a) + 2, Ho = Math.ceil((ch / v.z) * a) + 2;
     if (Wo * Ho > 3e6) return fn(px);
     if (!pxOff) pxOff = document.createElement('canvas');
     if (pxOff.width !== Wo || pxOff.height !== Ho) { pxOff.width = Wo; pxOff.height = Ho; }
-    const oc = pxOff.getContext('2d');
+    const oc = pxOff.getContext('2d', { willReadFrequently: true });
     oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalAlpha = 1; oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, Wo, Ho);
     oc.setTransform(a, 0, 0, a, -vx * a, -vy * a);
     const antes = ctx; ctx = oc;
@@ -1702,7 +1702,7 @@ const Render = (() => {
       ctx.drawImage(live, 0, 0);
       setWorld(ctx);
     };
-    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked && sc.px) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16); else layer(c => drawFx(c, sc, px, t, false)); }
+    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16); else layer(c => drawFx(c, sc, px, t, false)); }
 
     // Tom da hora do dia: colore o mapa, não os tokens
     const tone = TONES.find(x => x.id === sc.tone);

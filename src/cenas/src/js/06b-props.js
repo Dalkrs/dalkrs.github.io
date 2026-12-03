@@ -1534,7 +1534,7 @@ const Props = (() => {
     // pesava (a cena grande caía para ~7 quadros por segundo). Os que se mexem (fogo, def.vivo) seguem em vetor.
     // (lote 261) na cena com o mapa em pixel, o objeto parado sai em pixel também: desenhado pequeno (8 pontos por casa),
     // com as cores contadas, a borda dura e o contorno escuro; ampliado sem suavizar
-    if (SPR_ON && sc.px && !def.fogo && !def.vivo && !def.semCache && pixelOk()) {
+    if (SPR_ON && !def.fogo && !def.vivo && !def.semCache && pixelOk()) {
       const lado = Math.max(R, B) * 2 * 1.5, qz = 32 / sc.cell, W = Math.ceil(lado * qz);
       if (W >= 3 && W <= 600) {
         const apag = !!(def.luz && t.light && t.light.on === false), est = estado(t);
@@ -1553,7 +1553,7 @@ const Props = (() => {
     }
     // (lote 276) o que tem fogo ou vida (braseiro, tocha, fogueira, bicho): em pixel também, refeito a cada quadro (sem
     // guardar), no mesmo tamanho de ponto dos objetos parados
-    if (sc.px && (def.fogo || def.vivo || def.semCache) && pixelOk()) {
+    if ((def.fogo || def.vivo || def.semCache) && pixelOk()) {
       const lado = Math.max(R, B) * 2 * 1.5, qz = 32 / sc.cell, W = Math.ceil(lado * qz);
       if (W >= 3 && W <= 400) {
         const big = 3;
