@@ -24,9 +24,13 @@ const Sozinha = (() => {
   // o lugar (o canto de cima à esquerda) de um retângulo w × h: na margem (a 1,5–3 da água) ou perto do meio
   function lugar(K, w, h, d) {
     const { W, H } = K; let melhor = null, nota = -1e9;
+    // (lote 315) nada em cima de morro ou montanha
+    const altos = (K.P.relevo || []).filter(r => (r.t === 'morro' || r.t === 'montanha') && Array.isArray(r.pts) && r.pts.length > 2)
+      .map(r => RelevoLimpa.dentroDe({ k: r.k === 'free' ? 'free' : 'poly', sw: r.sw, pts: Array.isArray(r.pts[0]) ? [].concat(...r.pts) : r.pts }, 1));
+    const noAlto = (i, j) => altos.some(f => f(i + 0.5, j + 0.5));
     for (let y = 2; y + h <= H - 2; y++) for (let x = 2; x + w <= W - 2; x++) {
       let ok = true, dm = 1e9;
-      for (let j = y - 1; j <= y + h && ok; j++) for (let i = x - 1; i <= x + w; i++) { const v = K.at(i, j), borda = j < y || j >= y + h || i < x || i >= x + w; if (!(livre(v) || (borda && v === 1))) { ok = false; break; } if (d) dm = Math.min(dm, d[j * W + i]); }
+      for (let j = y - 1; j <= y + h && ok; j++) for (let i = x - 1; i <= x + w; i++) { const v = K.at(i, j), borda = j < y || j >= y + h || i < x || i >= x + w; if (!(livre(v) || (borda && v === 1)) || (!borda && altos.length && noAlto(i, j))) { ok = false; break; } if (d) dm = Math.min(dm, d[j * W + i]); }
       if (!ok) continue;
       const cx = x + w / 2, cy = y + h / 2;
       let s = -Math.hypot(cx - W / 2, cy - H / 2) * 0.15 + K.rT() * 0.8;

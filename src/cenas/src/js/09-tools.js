@@ -1026,7 +1026,16 @@ const Tools = (() => {
   }
   function addTerrain(geo) {
     const sc = Store.scene(), s = Combate.newTerrain(geo, App.opt.terType, terAlt(sc));
-    Store.tx('Terreno', () => Store.add('shapes', s));
+    // (lote 315) o morro e a montanha tiram do mapa em pixel o que não cabe em cima deles (a água, a estrada, a casa…)
+    const lp = typeof RelevoLimpa !== 'undefined' && isGM() ? RelevoLimpa.plano(sc, s) : null;
+    Store.tx('Terreno', () => { Store.add('shapes', s); if (lp && lp.px) Store.scn({ px: lp.px }); });
+    if (lp) {
+      const o = [];
+      if (lp.r.mat) o.push('a água e a estrada de cima viraram chão');
+      if (lp.r.pecas) o.push(lp.r.pecas === 1 ? '1 peça (casa, ponte, barraca…) saiu' : lp.r.pecas + ' peças (casas, pontes, barracas…) saíram');
+      if (lp.r.presas) o.push((lp.r.presas === 1 ? 'a casa com paredes ficou' : lp.r.presas + ' casas com paredes ficaram') + ' (tire pelas Paredes, se quiser)');
+      UI.toast('Morro: ' + o.join('; ') + '. Desfazer volta.', { key: 'morrolimpa' });
+    }
     return s;
   }
   function hitTerrain(p) {
