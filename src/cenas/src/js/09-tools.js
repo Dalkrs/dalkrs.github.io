@@ -170,7 +170,21 @@ const Tools = (() => {
         if (d < bd) { bd = d; best = [x, y]; }
       }
     }
-    return best || snapPt(sc, p.x, p.y, free, 0.5);
+    if (best) return best;
+    // (lote 280) perto do meio de uma parede: o ponto cai em cima dela (a parede nova sai encostada, em T, sem fresta)
+    let melhor = null, md = 9 / App.view.z;
+    for (const w of sc.walls) {
+      if (w.id === skipId) continue;
+      const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L2 = dx * dx + dy * dy; if (L2 < 1) continue;
+      const t = Math.max(0, Math.min(1, ((p.x - w.x1) * dx + (p.y - w.y1) * dy) / L2)), qx = w.x1 + dx * t, qy = w.y1 + dy * t, d = Math.hypot(p.x - qx, p.y - qy);
+      if (d < md) { md = d; melhor = { w, qx, qy, dx, dy, L2 }; }
+    }
+    if (melhor) {
+      const { w, qx, qy, dx, dy, L2 } = melhor, g2 = snapPt(sc, qx, qy, free, 0.5);
+      const t = ((g2[0] - w.x1) * dx + (g2[1] - w.y1) * dy) / L2, lx = w.x1 + dx * t, ly = w.y1 + dy * t;
+      return t >= 0 && t <= 1 && Math.hypot(g2[0] - lx, g2[1] - ly) < 0.5 ? g2 : [qx, qy];
+    }
+    return snapPt(sc, p.x, p.y, free, 0.5);
   }
   // (lote 130) Shift ao levantar a parede: ela fica reta (de pé ou deitada) ou a 45°, a partir do canto anterior
   function travar(q, e) {
@@ -783,6 +797,23 @@ const Tools = (() => {
     Store.tx(WALL_LABELS[kind] || 'Parede', () => Store.add('walls', w));
     chain = w.k === 'door' ? null : { x: x2, y: y2, cx: x2, cy: y2 };
   }
+  /* (lote 280) A porta (ou janela, cortina, porta secreta) num clique: clicar numa parede põe a abertura em cima dela,
+     do tamanho de um quadrado, encaixada na grade e certinha na linha da parede (sem precisar acertar os dois pontos).
+     Shift+clique continua selecionando a parede. */
+  const ABRE = { door: 1, secret: 1, window: 1, veil: 1 };
+  function abrirNaParede(w, p, e) {
+    const sc = Store.scene(), kind = App.opt.wallKind, dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy);
+    if (!ABRE[kind] || w.k !== 'wall' || L < sc.cell * 0.9) return false;
+    const ux = dx / L, uy = dy / L, tam = Math.min(L, sc.cell * ABRE[kind]);
+    let a = (p.x - w.x1) * ux + (p.y - w.y1) * uy - tam / 2;
+    if (!solto(e)) a = Math.round(a / (sc.cell * 0.5)) * sc.cell * 0.5;
+    a = Math.max(0, Math.min(L - tam, a));
+    const nw = newWall(w.x1 + ux * a, w.y1 + uy * a, w.x1 + ux * (a + tam), w.y1 + uy * (a + tam), kind);
+    Store.tx(WALL_LABELS[kind], () => Store.add('walls', nw));
+    setSel([{ c: 'walls', id: nw.id }]);
+    UI.toast((WALL_LABELS[kind] || 'Abertura') + ' posta na parede. Puxe as pontas para aumentar.', { key: 'abre' });
+    return true;
+  }
   function selectWall(hit, e) {
     if (e.shiftKey) setSel(selHas('walls', hit.id) ? App.sel.filter(s => s.id !== hit.id) : App.sel.filter(s => s.c === 'walls').concat({ c: 'walls', id: hit.id }));
     else setSel([{ c: 'walls', id: hit.id }]);
@@ -791,7 +822,8 @@ const Tools = (() => {
     get hint() {
       return App.opt.wallMode === 'room'
         ? 'Arraste um retângulo para levantar as quatro paredes de uma sala. Clique numa parede para selecioná-la. Alt inverte a grade (Shift+G troca Na grade / Livre).'
-        : 'Clique para começar e a cada canto; Enter, Esc ou clique duplo termina. Shift deixa a parede reta ou a 45°. Alt inverte a grade (Shift+G troca Na grade / Livre).';
+        : ABRE[App.opt.wallKind] ? 'Clique numa parede para pôr a ' + (WALL_LABELS[App.opt.wallKind] || '').toLowerCase() + ' nela (Shift+clique seleciona a parede). Ou desenhe com dois cliques, como a parede.'
+        : 'Clique para começar e a cada canto; Enter, Esc ou clique duplo termina. Para sair do meio de outra parede, arraste a partir dela (encosta sem fresta). Shift deixa a parede reta ou a 45°. Alt inverte a grade (Shift+G troca Na grade / Livre).';
     },
     cursor: 'crosshair',
     down(p, e) {
@@ -834,6 +866,7 @@ const Tools = (() => {
       const q = travar(snapWall(p, solto(e)), e);
       if (chain) { addWall(chain.x, chain.y, q[0], q[1]); Render.request(); return; }
       const hit = hitWall(p);
+      if (hit && !e.shiftKey && abrirNaParede(hit, p, e)) { Render.request(); return; }
       if (hit) { selectWall(hit, e); return; }
       if (App.sel.length) setSel([]);
       chain = { x: q[0], y: q[1], cx: q[0], cy: q[1] };

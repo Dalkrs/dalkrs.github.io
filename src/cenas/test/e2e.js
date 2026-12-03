@@ -205,12 +205,18 @@ const { open } = require('./lib');
   await drag(6, 12, 6, 13);
   s = await S();
   ok(s.walls.length === w0 + 3 && s.walls[s.walls.length - 1].k === 'door', 'porta criada arrastando');
+  await key('w');                                // (lote 280: com a porta escolhida, o clique na parede põe uma porta nela)
   await click(4.5, 10);                          // clique na parede seleciona
   s = await S();
   ok(s.sel.length === 1 && s.sel[0].c === 'walls', 'clique seleciona a parede');
   await key('Delete');
   s = await S();
   ok(s.walls.length === w0 + 2, 'Delete apaga a parede');
+  await key('Control+z');
+  // (lote 280) a porta num clique: clicar no meio da parede, com a Porta, põe uma porta de um quadrado certinha nela
+  await key('d'); await click(4.6, 10.1);
+  const pq = await ev(() => { const sc = __urgm.Store.scene(), w = sc.walls[sc.walls.length - 1]; return { k: w.k, y1: w.y1 / sc.cell, y2: w.y2 / sc.cell, l: Math.abs(w.x2 - w.x1) / sc.cell }; });
+  ok(pq.k === 'door' && pq.y1 === 10 && pq.y2 === 10 && Math.abs(pq.l - 1) < 1e-6, 'um clique na parede põe a porta nela ' + JSON.stringify(pq));
   await key('Control+z');
   errsAt('paredes');
 
