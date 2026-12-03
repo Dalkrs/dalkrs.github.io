@@ -1639,6 +1639,7 @@ const Render = (() => {
   }
 
   /* ---- Quadro completo ---- */
+  let vidaPx = null;
   function draw(ts) {
     const sc = Store.scene();
     if (!sc || cw < 2) return;
@@ -1676,10 +1677,15 @@ const Render = (() => {
       if (pxc) {
         const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
         // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
-        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false); ctx.restore(); }
-      } }
+        vidaPx = motion() && artePx >= 0.6 ? pxc : null;
+      } else vidaPx = null; }
     drawTerrain(sc, px, W, H);
-    drawAgua(sc, px, t);                                   // (lote 48) a água que corre
+    emPixel(sc, p2 => drawAgua(sc, p2, t), px, 16);       // (lote 48) a água que corre (lote 303: em pixel também)
+    // (lote 260/303) a vida do mapa em pixel, por cima do chão e da água pintada: o capim, a água, os bichos e os tokens no chão
+    if (vidaPx) {
+      const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
+      ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks); ctx.restore();
+    }
     drawGrid(sc, px);
     ctx.restore();
 

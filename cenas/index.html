@@ -12629,6 +12629,36 @@ const PixelMapa = (() => {
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
     cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.slice(0, 300).map(chamPos), noite: !!px.noite };
+    /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
+       volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
+       cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */
+    {
+      const tufos = [], margem = [], fluxo = [], largo = [];
+      for (let k = 0, n = 0; k < lab.length && n < 14000; k++) {
+        const v = lab[k], x = k % PW, y = (k / PW) | 0;
+        if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) {
+          const hh = h32(x, y, 29); if (hh >= 0.07) continue;
+          tufos.push(x, y, v === 83 ? 1 : (v === 106 && hh < 0.02) || hh < 0.003 ? 2 : v === 70 ? 3 : 0); n++;
+        }
+      }
+      const ehAgua = k => lab[k] === 97;
+      const corre = (x, y, dx, dy) => { let n = 0; for (let i = 1; i < 48; i++) { const xx = x + dx * i, yy = y + dy * i; if (xx < 0 || yy < 0 || xx >= PW || yy >= PH || !ehAgua(yy * PW + xx)) break; n++; } return n; };
+      for (let k = 0, nm = 0, nf = 0, nl = 0; k < lab.length; k++) {
+        if (lab[k] !== 97) continue;
+        const x = k % PW, y = (k / PW) | 0;
+        let tx = 0, ty = 0;
+        if (x > 0 && !ehAgua(k - 1)) tx--; if (x < PW - 1 && !ehAgua(k + 1)) tx++; if (y > 0 && !ehAgua(k - PW)) ty--; if (y < PH - 1 && !ehAgua(k + PW)) ty++;
+        if ((tx || ty) && nm < 5000 && h32(x, y, 31) < 0.16) { margem.push(x, y, tx, ty); nm++; continue; }
+        if (h32(x, y, 37) >= 0.012) continue;
+        // o sentido da água: a direção em que ela corre mais longe (o comprido do rio); a largura, pelo lado
+        const D4 = [[1, 0], [0, 1], [1, 1], [1, -1]].map(([dx, dy]) => [dx, dy, corre(x, y, dx, dy) + corre(x, y, -dx, -dy)]);
+        D4.sort((a, b) => b[2] - a[2]);
+        const largura = D4[3][2];
+        if (largura < 30 && D4[0][2] > largura * 1.6 && nf < 3000) { const l = Math.hypot(D4[0][0], D4[0][1]); fluxo.push(x, y, D4[0][0] / l, D4[0][1] / l); nf++; }
+        else if (nl < 2000) { largo.push(x, y); nl++; }
+      }
+      Object.assign(cv._fx, { tufos, margem, fluxo, largo, lab, S, est: px.est || '' });
+    }
     return cv;
   }
 
@@ -12664,9 +12694,10 @@ const PixelMapa = (() => {
     return c.cv;
   }
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
-  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.copas && f.copas.length) || (f.grama && f.grama.length))); }
-  function desenharFx(ctx, cv, k, t, vis, rico) {
+  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
+  function desenharFx(ctx, cv, k, t, vis, rico, sc, toks) {
     const f = cv && cv._fx; if (!f) return;
+    if (rico !== false) try { vida(ctx, cv, k, t, vis, sc, toks); } catch (e) { if (!desenharFx._err) { desenharFx._err = 1; console.error(e); } }
     const T = t / 1000, sq = Math.max(k, 0.5);
     // (lote 271) o vento: uma onda que atravessa o mapa; as copas balançam (uns pontos claros e escuros que andam 1 ponto)
     // e a grama se curva onde a onda passa; de dia, uns pássaros cruzam o céu (com a sombra); de noite, vagalumes
@@ -12680,12 +12711,7 @@ const PixelMapa = (() => {
       ctx.fillStyle = 'rgba(10,30,14,0.45)'; ctx.fillRect((Math.round(x + r * 0.6) - d) * k, Math.round(y + r * 0.3) * k, sq, sq);
     }
     if (rico !== false) {
-      ctx.fillStyle = 'rgba(200,240,150,0.6)';
-      for (let i = 0; i < (f.grama || []).length; i += 2) {
-        const x = f.grama[i], y = f.grama[i + 1]; if (!vis(x * k, y * k)) continue;
-        const w = vento(x, y); if (w < 0.55) continue;
-        ctx.fillRect((x + (w > 0.85 ? 1 : 0)) * k, (y - 1) * k, sq, sq); ctx.fillRect(x * k, y * k, sq, sq);
-      }
+      // (lote 303: o capim agora é desenhado em vida(), fiapo a fiapo)
       if (!f.noite) {
         // os pássaros: um bando pequeno que cruza o mapa a cada uns segundos, em V, com a sombra no chão
         for (let b = 0; b < 3; b++) {
@@ -12732,6 +12758,122 @@ const PixelMapa = (() => {
       }
       ctx.globalAlpha = 1;
     }
+  }
+  /* (lote 303) O mapa vivo, por cima do chão: o capim e as flores ao vento (mais forte com vento, chuva ou tempestade), as
+     borboletas de dia, as folhas que caem das copas, a correnteza dos rios, a espuma da beira, os círculos e os peixes da
+     água larga; e os tokens: a grama abre em volta de quem está no capim, a água faz círculos em volta de quem está nela, e
+     quem anda na neve, na areia, na lama ou na terra deixa pegadas (que somem em ~1 minuto). Só neste aparelho. */
+  const pegadas = [], ondeEstava = new Map();
+  function forcaDoVento(sc) {
+    const w = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '';
+    return /tempest|furac|venda/.test(w) ? 2.6 : /vento/.test(w) ? 2.1 : /chuva|garoa/.test(w) ? 1.5 : /neve|nevasc/.test(w) ? 1.2 : 1;
+  }
+  function vida(ctx, cv, k, t, vis, sc, toks) {
+    const f = cv._fx; if (!f || !f.tufos) return;
+    const T = t / 1000, sq = Math.max(k, 0.5), V = forcaDoVento(sc), outono = f.est === 'outono', inverno = f.est === 'inverno';
+    const sopro = (x, y) => Math.sin(x * 0.045 + y * 0.02 - T * 1.8 * V) * 0.7 + Math.sin(x * 0.11 - T * 3.1 * V + y * 0.05) * 0.3;
+    // 1) o capim: um fiapo de 2 a 3 pontos; a ponta dobra para o lado do vento
+    const COR = [['#5f9a3c', '#8fc85a'], ['#a58a45', '#d4bb6a'], ['#5f9a3c', null], ['#8a8a30', '#c9c060']];
+    const FLOR = ['#f2e14c', '#f07aa8', '#ffffff', '#b48cf0', '#ff9a4a'];
+    if (k * (window.devicePixelRatio || 1) >= 0.9) for (let i = 0; i < f.tufos.length; i += 3) {
+      const x = f.tufos[i], y = f.tufos[i + 1], tp = f.tufos[i + 2];
+      if (!vis(x * k, y * k)) continue;
+      const w = sopro(x, y) * V, d = w > 1.1 ? 2 : w > 0.35 ? 1 : w < -0.9 ? -1 : 0;
+      const [c0, c1] = COR[tp];
+      ctx.fillStyle = inverno ? '#c9d3d8' : c0; ctx.fillRect(x * k, y * k, sq, sq);
+      ctx.fillRect((x + (d > 1 ? 1 : 0)) * k, (y - 1) * k, sq, sq);
+      if (tp === 2) { ctx.fillStyle = FLOR[(x * 7 + y * 3) % FLOR.length]; ctx.fillRect((x + d) * k, (y - 2) * k, sq, sq); }
+      else if (c1) { ctx.fillStyle = inverno ? '#eef3f5' : c1; ctx.fillRect((x + d) * k, (y - 2) * k, sq, sq); }
+    }
+    if (!f.noite) {
+      // 2) as borboletas: perto das flores, voo em oito com a asa batendo
+      const flores = []; for (let i = 0; i < f.tufos.length && flores.length < 40; i += 3) if (f.tufos[i + 2] === 2) flores.push(f.tufos[i], f.tufos[i + 1]);
+      if (!inverno) for (let b = 0; b < Math.min(8, flores.length / 2); b++) {
+        const fx0 = flores[(b * 5 % (flores.length / 2)) * 2], fy0 = flores[(b * 5 % (flores.length / 2)) * 2 + 1];
+        const x = fx0 + Math.sin(T * 0.9 + b) * 14 + Math.sin(T * 2.3 + b * 2) * 3, y = fy0 - 8 + Math.sin(T * 1.8 + b * 3) * 6;
+        if (!vis(x * k, y * k)) continue;
+        const aberta = Math.sin(T * 14 + b) > 0, cor = ['#f2e14c', '#f07aa8', '#7ab8ff', '#ffffff'][b % 4];
+        ctx.fillStyle = cor; ctx.fillRect(Math.round(x - (aberta ? 1 : 0)) * k, Math.round(y) * k, sq, sq); ctx.fillRect(Math.round(x + (aberta ? 1 : 0)) * k, Math.round(y) * k, sq, sq);
+        ctx.fillStyle = '#2a2230'; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq * 0.6, sq);
+      }
+    }
+    // 3) as folhas que caem das copas (mais no outono e com vento)
+    const nFolhas = Math.min((f.copas || []).length, Math.round((outono ? 22 : 8) * V));
+    for (let i = 0; i < nFolhas; i++) {
+      const [cx0, cy0, r] = f.copas[(i * 7) % f.copas.length], ciclo = 5 + (i % 4), u = ((T + i * 1.37) % ciclo) / ciclo;
+      const x = cx0 + (h32(i, 3, 41) - 0.5) * r + u * 26 * V + Math.sin(u * 12 + i) * 3, y = cy0 - r * 0.3 + u * 22;
+      if (!vis(x * k, y * k)) continue;
+      ctx.globalAlpha = u < 0.85 ? 1 : (1 - u) / 0.15; ctx.fillStyle = outono ? (i % 2 ? '#d9822b' : '#b8562a') : inverno ? '#e8eef2' : (i % 2 ? '#7fb24a' : '#5a8a35');
+      ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq, sq); ctx.globalAlpha = 1;
+    }
+    // 4) a correnteza: tracinhos claros que andam no sentido do rio
+    for (let i = 0; i < f.fluxo.length; i += 4) {
+      const x0 = f.fluxo[i], y0 = f.fluxo[i + 1], dx = f.fluxo[i + 2], dy = f.fluxo[i + 3];
+      const u = ((T * 0.9 + h32(x0, y0, 43) * 3) % 3) / 3, x = x0 + dx * (u * 18 - 9), y = y0 + dy * (u * 18 - 9);
+      if (!vis(x * k, y * k)) continue;
+      ctx.globalAlpha = Math.sin(u * Math.PI) * 0.8; ctx.fillStyle = '#d8f0ff';
+      ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq, sq); ctx.fillRect(Math.round(x - dx) * k, Math.round(y - dy) * k, sq, sq);
+      ctx.globalAlpha = 1;
+    }
+    // 5) a beira: a espuma vai e volta
+    for (let i = 0; i < f.margem.length; i += 4) {
+      const x = f.margem[i], y = f.margem[i + 1]; if (!vis(x * k, y * k)) continue;
+      const w = Math.sin(T * 1.6 + x * 0.21 + y * 0.17); if (w < 0.2) continue;
+      const o = w > 0.75 ? 0 : 1;
+      ctx.fillStyle = w > 0.75 ? 'rgba(255,255,255,0.85)' : 'rgba(220,240,255,0.55)';
+      ctx.fillRect((x - f.margem[i + 2] * o) * k, (y - f.margem[i + 3] * o) * k, sq, sq);
+    }
+    // 6) a água larga: um círculo que abre aqui e ali, e um peixe que pula de vez em quando
+    if (f.largo.length) {
+      for (let r = 0; r < 4; r++) {
+        const ciclo = 3.5 + r, j = Math.floor((T + r * 1.7) / ciclo), u = ((T + r * 1.7) % ciclo) / ciclo, idx = (Math.floor(h32(j, r, 47) * f.largo.length / 2)) * 2;
+        const x = f.largo[idx], y = f.largo[idx + 1]; if (!vis(x * k, y * k)) continue;
+        anel(ctx, x, y, 1 + u * 6, k, sq, `rgba(220,240,255,${(0.7 * (1 - u)).toFixed(2)})`);
+      }
+      if (!inverno) { const ciclo = 7, j = Math.floor(T / ciclo), u = (T % ciclo) / ciclo, idx = (Math.floor(h32(j, 9, 53) * f.largo.length / 2)) * 2, x0 = f.largo[idx], y0 = f.largo[idx + 1];
+        if (u < 0.14 && vis(x0 * k, y0 * k)) { const v = u / 0.14, x = x0 - 4 + v * 8, y = y0 - Math.sin(v * Math.PI) * 7; ctx.fillStyle = '#c8d6e0'; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq * 2, sq); ctx.fillStyle = '#7a8a96'; ctx.fillRect(Math.round(x + 2) * k, Math.round(y) * k, sq, sq); }
+        else if (u < 0.3 && vis(x0 * k, y0 * k)) anel(ctx, x0 + 4, y0, 1 + (u - 0.14) * 40, k, sq, `rgba(235,248,255,${(0.8 * (1 - (u - 0.14) / 0.16)).toFixed(2)})`); }
+    }
+    // 7) os tokens no chão
+    if (toks && toks.length && f.lab) {
+      const agora = performance.now();
+      for (const tk of toks) {
+        const x = Math.round(tk.x / k), y = Math.round(tk.y / k), r = Math.max(4, tk.r / k);
+        if (x < 0 || y < 0 || x >= f.PW || y >= f.PH) continue;
+        const sob = f.lab[y * f.PW + x];
+        // as pegadas: andou mais de meio quadrado, ficam marcas no caminho
+        const ant = ondeEstava.get(tk.id);
+        if (ant && (ant[0] !== x || ant[1] !== y)) {
+          const dist = Math.hypot(x - ant[0], y - ant[1]), passo = f.S * 0.45;
+          if (dist > f.S * 0.4 && dist < f.S * 40) for (let s2 = passo; s2 < dist; s2 += passo) {
+            const px_ = ant[0] + (x - ant[0]) * s2 / dist, py_ = ant[1] + (y - ant[1]) * s2 / dist, chao = f.lab[Math.round(py_) * f.PW + Math.round(px_)];
+            if (chao === 110 || chao === 65 || chao === 108 || chao === 116 || chao === 101) { const lado = (pegadas.length % 2 ? 1 : -1) * 2; pegadas.push([px_ - (y - ant[1]) / dist * lado, py_ + (x - ant[0]) / dist * lado, agora, chao]); }
+          }
+          if (pegadas.length > 600) pegadas.splice(0, pegadas.length - 600);
+        }
+        ondeEstava.set(tk.id, [x, y]);
+        if (sob === 97) { for (let n = 0; n < 2; n++) { const u = ((T * 0.8 + n / 2) % 1); anel(ctx, x, y, r * 1.1 + u * r * 1.1, k, sq, `rgba(230,246,255,${(0.75 * (1 - u)).toFixed(2)})`); } }
+        else if (sob === 103 || sob === 83 || sob === 106 || sob === 46 || sob === 70) {
+          // o capim abre em volta: fiapos deitados para fora
+          ctx.fillStyle = sob === 83 ? '#c2a85a' : '#7fb24a';
+          for (let a = 0; a < 10; a++) { const ang = a / 10 * Math.PI * 2 + 0.3, bx = x + Math.cos(ang) * (r + 1), by = y + Math.sin(ang) * (r * 0.8 + 1); ctx.fillRect(Math.round(bx) * k, Math.round(by) * k, sq, sq); ctx.fillRect(Math.round(bx + Math.cos(ang) * 2) * k, Math.round(by + Math.sin(ang) * 1.5) * k, sq, sq); }
+        }
+      }
+    }
+    if (pegadas.length) {
+      const agora = performance.now();
+      for (let i = pegadas.length - 1; i >= 0; i--) {
+        const [x, y, t0, chao] = pegadas[i], idade = (agora - t0) / 60000; if (idade >= 1) { pegadas.splice(i, 1); continue; }
+        if (!vis(x * k, y * k)) continue;
+        ctx.globalAlpha = (1 - idade) * 0.7; ctx.fillStyle = chao === 110 ? '#8fa6b8' : chao === 65 ? '#a8864e' : '#3e2c1c';
+        ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq * 2, sq); ctx.fillRect(Math.round(x) * k, Math.round(y + 1) * k, sq, sq);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function anel(ctx, x, y, r, k, sq, cor) {
+    ctx.fillStyle = cor; const n = Math.max(8, Math.round(r * 5));
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(a) * r) * k, Math.round(y + Math.sin(a) * r * 0.6) * k, sq, sq); }
   }
   /* (lote 293) Vários planos numa cena só (os andares lado a lado): cada um deslocado ox quadrados para a direita; o resto
      do chão fica vazio (o vão escuro). → o plano junto (W × H quadrados) */
@@ -21147,6 +21289,7 @@ const Render = (() => {
   }
 
   /* ---- Quadro completo ---- */
+  let vidaPx = null;
   function draw(ts) {
     const sc = Store.scene();
     if (!sc || cw < 2) return;
@@ -21184,10 +21327,15 @@ const Render = (() => {
       if (pxc) {
         const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
         // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
-        if (motion() && artePx >= 0.6) { ctx.save(); PixelMapa.desenharFx(ctx, pxc, W / pxc.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false); ctx.restore(); }
-      } }
+        vidaPx = motion() && artePx >= 0.6 ? pxc : null;
+      } else vidaPx = null; }
     drawTerrain(sc, px, W, H);
-    drawAgua(sc, px, t);                                   // (lote 48) a água que corre
+    emPixel(sc, p2 => drawAgua(sc, p2, t), px, 16);       // (lote 48) a água que corre (lote 303: em pixel também)
+    // (lote 260/303) a vida do mapa em pixel, por cima do chão e da água pintada: o capim, a água, os bichos e os tokens no chão
+    if (vidaPx) {
+      const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
+      ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks); ctx.restore();
+    }
     drawGrid(sc, px);
     ctx.restore();
 
