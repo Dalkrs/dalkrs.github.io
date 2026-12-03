@@ -2915,6 +2915,8 @@ const Masmorra = (() => {
     if (tipo === 'subsolo' || tipo === 'arena' || tipo === 'gelo' || tipo === 'vulcanica' || (p.especiais && p.especiais.includes('ponte'))) { p.lavas = borda((i, j) => at(i, j) === LAVA, 11); p.gelos = borda((i, j) => at(i, j) === GELO, 13); }
     for (const l of p.aguas) p.relevo.unshift({ t: 'agua', alt: -1.5, k: 'poly', pts: l });
     for (const l of p.abismos) p.relevo.unshift({ t: 'fosso', alt: -10, k: 'poly', pts: l });
+    // (lote 291) o caminho livre: nada fecha a passagem; sala sem porta ganha porta secreta; sala abarrotada perde o excesso
+    try { if (typeof Furtividade !== 'undefined' && Furtividade.caminhoLivre) Furtividade.caminhoLivre(p); } catch (e) { /* fica como estava */ }
     return p;
   }
   const nomePadrao = p => NOME[p.tipo] + ' — nível ' + p.nivel;

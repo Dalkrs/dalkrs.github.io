@@ -12,7 +12,7 @@ const { open } = require('./lib');
     const passa = (a, b, c, d) => !bloq.has(Math.min(a, c) + ',' + Math.min(b, d) + '|' + Math.max(a, c) + ',' + Math.max(b, d));
     const S = p.salas || []; salas += S.length;
     const bfs = (comMoveis) => { const vis = new Set(), fila = [];
-      const ini = []; if (terreo) { for (let x = 0; x < W; x++) ini.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) ini.push([0, y], [W - 1, y]); }
+      const ini = []; const ch = p.chegada; if (ch && (Number.isFinite(ch.x) || Array.isArray(ch))) ini.push(Array.isArray(ch) ? [Math.floor(ch[0]), Math.floor(ch[1])] : [Math.floor(ch.x), Math.floor(ch.y)]); for (const k2 of ['sobe', 'desce', 'descida']) { const v = p[k2]; if (v && Number.isFinite(v.x)) ini.push([Math.floor(v.x), Math.floor(v.y)]); else if (Array.isArray(v) && Number.isFinite(v[0])) ini.push([Math.floor(v[0]), Math.floor(v[1])]); } for (const o of p.objetos || []) if (/^(escada|alcapao)/.test(o.id)) ini.push([Math.floor(o.x), Math.floor(o.y)]); if (terreo) { for (let x = 0; x < W; x++) ini.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) ini.push([0, y], [W - 1, y]); }
       else for (const a of p.marcas || []) if (a && Number.isFinite(a.x)) ini.push([Math.floor(a.x), Math.floor(a.y)]);
       if (!terreo && !ini.length && S[0]) ini.push([S[0].x, S[0].y]);
       for (const [x, y] of ini) if (!(comMoveis && oc.has(x + ',' + y))) { vis.add(x + ',' + y); fila.push([x, y]); }
@@ -25,7 +25,7 @@ const { open } = require('./lib');
       if (livres / (q.w * q.h) < 0.35 && q.w * q.h > 2) add('sala abarrotada', tag + ' ' + q.papel);
       if ((q.w < 2 || q.h < 2) && q.papel !== 'corredor') add('sala com 1 quadrado de largura', tag + ' ' + q.papel); }
   }
-  for (const id of ['mansao', 'casarao', 'guilda', 'fortaleza', 'torre']) for (let seed = 1; seed <= 8; seed++) { const L = __tc.Gerador.LUGARES.find(l => l.id === id); let p; try { p = L.gerar(L.padrao(), { seed, estilo: 'comum' }); } catch (e) { add('erro', id + ' ' + e.message); continue; } tot++; analisa(p, id + ' s' + seed, true); for (const a of p.andares || []) analisa(a, id + ' s' + seed + ' ' + (a.nomeAndar || a.nivel), false); }
+  for (const id of ['mansao', 'casarao', 'guilda', 'fortaleza', 'torre', 'acampamento', 'ruas', 'masmorra', 'catacumbas', 'castelo', 'ruinas', 'arena']) for (let seed = 1; seed <= 8; seed++) { const L = __tc.Gerador.LUGARES.find(l => l.id === id); let p; try { p = L.gerar(L.padrao(), { seed, estilo: 'comum' }); } catch (e) { add('erro', id + ' ' + e.message); continue; } tot++; analisa(p, id + ' s' + seed, true); for (const a of p.andares || []) analisa(a, id + ' s' + seed + ' ' + (a.nomeAndar || a.nivel), false); }
   return { R, ex, tot, salas, d: window.__d };
 });
   console.log(JSON.stringify(r.R)); let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FALHOU:', m); } };
