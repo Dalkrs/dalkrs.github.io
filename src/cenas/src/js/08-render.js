@@ -1255,6 +1255,72 @@ const Render = (() => {
     ctx.drawImage(pxOff, vx, vy, Wo / a, Ho / a); ctx.restore();
   }
 
+  /* (lote 286) O abrigo: não chove (nem neva, nem venta) dentro das construções. Os quadrados cobertos são os fechados
+     por paredes (de fora não se chega neles sem cruzar uma parede, porta ou janela: o interior de um prédio, uma sala
+     fechada) e os que ficam debaixo de um telhado no mapa em pixel (as casas e os prédios). Um lugar ao ar livre dentro
+     do prédio (um pátio sem teto, uma parede caída) continua com clima. Guardado até as paredes mudarem. */
+  const ABRIGO = new WeakMap();
+  function abrigoDe(sc) {
+    const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell; if (!C || !R || C * R > 40000) return null;
+    let assin = C + 'x' + R + ':' + sc.walls.length;
+    for (const w of sc.walls) assin += ',' + Math.round(w.x1 + w.y1 * 3 + w.x2 * 7 + w.y2 * 11);
+    const ob = sc.px && Array.isArray(sc.px.o) ? sc.px.o : null; assin += ':' + (ob ? ob.length : 0);
+    const ant = ABRIGO.get(sc); if (ant && ant.assin === assin) return ant.path;
+    const cobre = new Uint8Array(C * R);
+    // os telhados do pixel (casas 'h' e prédios 'b'): o retângulo, virado pelo ângulo
+    if (ob) for (const o of ob) if ((o[0] === 'h' || o[0] === 'b') && Number.isFinite(o[1])) {
+      const a = (o[3] || 0) * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, hw = (o[4] || 1) / 2, hd = (o[5] || 1) / 2;
+      const rr = Math.ceil(Math.hypot(hw, hd));
+      for (let j = Math.max(0, Math.floor(o[2] - rr)); j <= Math.min(R - 1, Math.ceil(o[2] + rr)); j++) for (let i = Math.max(0, Math.floor(o[1] - rr)); i <= Math.min(C - 1, Math.ceil(o[1] + rr)); i++) {
+        const dx = i + 0.5 - o[1], dy = j + 0.5 - o[2];
+        if (Math.abs(dx * tx + dy * ty) < hw && Math.abs(dx * nx + dy * ny) < hd) cobre[j * C + i] = 1;
+      }
+    }
+    // os fechados por paredes: o que não se alcança das beiradas da cena andando entre os centros dos quadrados
+    if (sc.walls.length) {
+      const ws = sc.walls.filter(w => w.k !== 'mureta').map(w => [w.x1 / cell, w.y1 / cell, w.x2 / cell, w.y2 / cell]);      // (a mureta não cobre)
+      const corta = (ax, ay, bx, by) => { for (const [x1, y1, x2, y2] of ws) { const d1 = (x2 - x1) * (ay - y1) - (y2 - y1) * (ax - x1), d2 = (x2 - x1) * (by - y1) - (y2 - y1) * (bx - x1), d3 = (bx - ax) * (y1 - ay) - (by - ay) * (x1 - ax), d4 = (bx - ax) * (y2 - ay) - (by - ay) * (x2 - ax); if (d1 * d2 <= 0 && d3 * d4 <= 0 && (d1 || d2) && (d3 || d4)) return true; } return false; };
+      const vis = new Uint8Array(C * R), fila = [];
+      for (let i = 0; i < C; i++) for (const j of [0, R - 1]) if (!vis[j * C + i]) { vis[j * C + i] = 1; fila.push(j * C + i); }
+      for (let j = 0; j < R; j++) for (const i of [0, C - 1]) if (!vis[j * C + i]) { vis[j * C + i] = 1; fila.push(j * C + i); }
+      while (fila.length) {
+        const k = fila.pop(), i = k % C, j = (k / C) | 0;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= C || j2 >= R) continue;
+          const k2 = j2 * C + i2; if (vis[k2] || corta(i + 0.5, j + 0.5, i2 + 0.5, j2 + 0.5)) continue;
+          vis[k2] = 1; fila.push(k2);
+        }
+      }
+      // cada pedaço fechado: um prédio por dentro fica coberto; um fechado com casas dentro (a cidade murada, o pátio do
+      // castelo) é ao ar livre, menos debaixo dos telhados
+      const telhado = cobre.slice(), feito = new Uint8Array(C * R);
+      for (let k0 = 0; k0 < C * R; k0++) {
+        if (vis[k0] || feito[k0]) continue;
+        const comp = [k0], pilha = [k0]; feito[k0] = 1;
+        while (pilha.length) {
+          const k = pilha.pop(), i = k % C, j = (k / C) | 0;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= C || j2 >= R) continue;
+            const k2 = j2 * C + i2; if (vis[k2] || feito[k2] || corta(i + 0.5, j + 0.5, i2 + 0.5, j2 + 0.5)) continue;
+            feito[k2] = 1; comp.push(k2); pilha.push(k2);
+          }
+        }
+        const nTel = comp.reduce((n, k) => n + telhado[k], 0);
+        if (!(nTel > 0 && comp.length > nTel * 1.5)) for (const k of comp) cobre[k] = 1;
+      }
+    }
+    // o caminho do que fica ao ar livre: a cena inteira menos os quadrados cobertos (par-ímpar), em faixas por linha
+    let tem = false; const path = new Path2D(); path.rect(-cell * 50, -cell * 50, (C + 100) * cell, (R + 100) * cell);
+    for (let j = 0; j < R; j++) { let i = 0; while (i < C) { if (!cobre[j * C + i]) { i++; continue; } let f = i; while (f < C && cobre[j * C + f]) f++; path.rect(i * cell, j * cell, (f - i) * cell, cell); tem = true; i = f; } }
+    const res = tem ? path : null; ABRIGO.set(sc, { assin, path: res }); return res;
+  }
+  function comAbrigo(sc, fn) {
+    if (sc.weather && sc.weather.abrigo === false) return fn();      // (o mestre pode querer chuva dentro, de propósito)
+    const ab = abrigoDe(sc); if (!ab) return fn();
+    ctx.save(); ctx.clip(ab, 'evenodd');
+    try { fn(); } finally { ctx.restore(); }
+  }
+
   /* Clima sobre o mapa. As partículas não guardam estado: a posição de cada uma sai do
      tempo e de um sorteio fixo por ladrilho, então só se calculam as que estão na tela. */
   function drawWeather(sc, px, t) {
@@ -1630,14 +1696,14 @@ const Render = (() => {
 
     // A neblina fica por baixo dos tokens, para eles continuarem legíveis; chuva, neve e afins caem por cima de tudo.
     const mist = !!sc.weather && WEATHER_CHAO.has(sc.weather.k);      // (lote 158: e a névoa rasteira e as sombras das nuvens)
-    if (mist) emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16);      // (lote 282: 16 pontos por quadrado, gotas finas)
+    if (mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));      // (lote 282: 16 pontos por quadrado, gotas finas; 286: não dentro das construções)
 
     layer(c => drawUpper(c, sc, px, t));
 
     for (const s of sc.shapes) if (s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); }
     ctx.globalAlpha = 1;
 
-    if (!mist) emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16);
+    if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
