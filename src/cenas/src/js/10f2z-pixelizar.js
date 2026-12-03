@@ -140,7 +140,7 @@ const Pixelizar = (() => {
     // (lote 268) a natureza aberta em pixel nativo: o fundo da paleta, os biomas, e o relevo do plano (a água, a mata, a
     // montanha, o morro, o fosso, a praia); da leitura das cores só as manchas grandes do que o plano não conta
     if (!base && p.pal && Array.isArray(p.relevo)) {
-      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', costa: 'g', pantano: 'l', vulcao: 'G', caverna: 'G' };
+      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', areia: 'A', praia: 'A', gelo: 'n', costa: 'g', pantano: 'l', vulcao: 'G', caverna: 'G' };   // (lote 305: areia/praia/gelo — o deserto saía de grama)
       const nb = BN[p.pal] || 'g', B = nb.charCodeAt(0), FORTE = new Set('aAnLwcPpRrm'.split('').map(c => c.charCodeAt(0)));
       const ox = Math.max(0, Math.round((CW / Q - p.W) / 2)), oy = Math.max(0, Math.round((CH / Q - p.H) / 2));
       const visto = new Uint8Array(C.length), fila = [];
@@ -176,13 +176,20 @@ const Pixelizar = (() => {
         }
       };
       for (const bi of p.biomas || []) { const m = (BN[bi.pal] || nb).charCodeAt(0); for (const pts of bi.pts || []) if (Array.isArray(pts) && pts.length > 2) dentroPoli(pts, k => { if (!FORTE.has(C[k]) || C[k] === B) C[k] = m; }); }
-      const REL = { mata: '.', montanha: 'G', morro: 'j', fosso: 'e' };
+      // (lote 305) o morro é capim mais seco (não Jardim); o fosso é terra (não estrada), com a beira de rocha (o paredão do
+      // penhasco); o lago congelado é gelo
+      const REL = { mata: '.', montanha: 'G', morro: nb === 'g' ? 'S' : nb, fosso: 't' }, fossos = new Uint8Array(C.length);
       for (const r of p.relevo) {
         if (!Array.isArray(r.pts) || r.pts.length < 2) continue;
         if (r.t === 'agua') { if (r.k === 'free' && r.sw) faixaC(r.pts, r.sw / 2, 97); else if (r.pts.length > 2) dentroPoli(r.pts, k => { C[k] = 97; }); continue; }
         const m = REL[r.t]; if (!m || r.pts.length < 3) continue;
-        const v = m.charCodeAt(0); dentroPoli(r.pts, k => { if (C[k] !== 97) C[k] = v; });
+        const v = m.charCodeAt(0); dentroPoli(r.pts, k => { if (C[k] !== 97) { C[k] = v; if (r.t === 'fosso') fossos[k] = 1; } });
       }
+      for (let k = 0; k < C.length; k++) if (fossos[k] && C[k] !== 97) { const x = k % CW; if ((x > 0 && !fossos[k - 1]) || (x < CW - 1 && !fossos[k + 1]) || (k >= CW && !fossos[k - CW]) || (k + CW < C.length && !fossos[k + CW])) C[k] = 107; }
+      for (const ag of p.aguas || []) if (ag && ag.tipo === 'gelo' && Array.isArray(ag.pts) && ag.pts.length > 2) dentroPoli(ag.pts, k => { C[k] = 73; });
+      if (nb === 'n' || p.sit === 'congelado') for (let k = 0; k < C.length; k++) if (C[k] === 97) C[k] = 73;      // (lote 305) na neve, a água parada vira gelo
+      // as poças miúdas soltas (2 a 4 subquadrados de água no meio da areia ou da grama) somem
+      { const vis = new Uint8Array(C.length); for (let k0 = 0; k0 < C.length; k0++) { if (vis[k0] || C[k0] !== 97) continue; const f = [k0]; vis[k0] = 1; for (let n = 0; n < f.length; n++) { const k = f[n], x = k % CW; for (const d of [x > 0 ? -1 : 0, x < CW - 1 ? 1 : 0, -CW, CW]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= C.length || vis[k2] || C[k2] !== 97) continue; vis[k2] = 1; f.push(k2); } } if (f.length <= Q * Q * 3) for (const k of f) C[k] = B; } }
       for (const d of p.pintados || []) if (d.k === 'praia' && Array.isArray(d.pts) && d.pts.length > 2) dentroPoli(d.pts, k => { if (C[k] !== 97) C[k] = 65; });
     }
     const OX = Math.max(0, Math.round((CW / Q - p.W) / 2)), OY = Math.max(0, Math.round((CH / Q - p.H) / 2));
@@ -285,14 +292,37 @@ const Pixelizar = (() => {
       faixa([[b.x - ux * b.comp / 2, b.y - uy * b.comp / 2], [b.x + ux * b.comp / 2, b.y + uy * b.comp / 2]], b.larg || 1.4, m);
     }
     for (const nv of p.navios || []) pinta(nv.x, nv.y, nv.x + (nv.L || 4), nv.y + (nv.B || 2), 'w');
-    for (const a of p.arvores || []) if (a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
+    /* (lote 305) as árvores: nenhuma em cima de rocha, estrada, rua, água ou piso; na natureza, a árvore sozinha ganha
+       companhia (vira um bosquinho) ou sai — a mata fica em grupos, não salpicada */
+    const matEm = (x, y) => { const i = Math.floor(x * Q), j = Math.floor(y * Q); return i >= 0 && j >= 0 && i < W && j < H ? chao[j * W + i] : 0; };
+    const RUIM_T = new Set('kerRaPpwcLmI'.split('').map(c => c.charCodeAt(0))), RUIM_R = new Set('erRaPpwcI'.split('').map(c => c.charCodeAt(0)));
+    const hz = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    let arv = (p.arvores || []).filter(a => a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1 && !RUIM_T.has(matEm(a.x, a.y)));
+    if (p.relevo && !(p.predios || []).length && arv.length > 3) {
+      const mais = [], sai = new Set();
+      for (const a of arv) {
+        if (arv.some(b => b !== a && Math.hypot(b.x - a.x, b.y - a.y) < 2.4)) continue;
+        const h0 = hz(a.x, a.y, 1);
+        if (h0 < 0.6) { for (let n = 0, m = 1 + (h0 < 0.3 ? 1 : 0); n < m; n++) { const an = hz(a.x, a.y, 2 + n) * Math.PI * 2, d = 1.3 + hz(a.x, a.y, 5 + n) * 0.7, x = a.x + Math.cos(an) * d, y = a.y + Math.sin(an) * d; if (x > 0.5 && y > 0.5 && x < p.W - 0.5 && y < p.H - 0.5 && !RUIM_T.has(matEm(x, y)) && matEm(x, y) && !arv.concat(mais).some(b => Math.hypot(b.x - x, b.y - y) < 1.1)) mais.push({ x, y, r: (a.r || 1) * (0.75 + hz(x, y, 9) * 0.3) }); } }
+        else if (h0 < 0.85) sai.add(a);
+      }
+      arv = arv.filter(a => !sai.has(a)).concat(mais);
+    }
+    for (const a of arv) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
     // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
-    for (const r of p.rochas || []) if (r.r) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
+    for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
     const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < C.length) C[k] = chao[j * W + i]; }
+    // (lote 305) depois de tudo pintado: o lugar coberto de neve (mais de um terço do chão, sem contar a água): a água parada congela
+    if (!(p.predios || p.casas || []).length) { let ne = 0, ag = 0; for (let k = 0; k < C.length; k++) { if (C[k] === 110) ne++; else if (C[k] === 97) ag++; } if (ne > (C.length - ag) * 0.34) for (let k = 0; k < C.length; k++) if (C[k] === 97) C[k] = 73; }
+    // (lote 305) os pedacinhos soltos de estrada (até 2 quadrados, sem ligar a nada) somem no chão em volta
+    { const E = 101, vis = new Uint8Array(C.length);
+      for (let k0 = 0; k0 < C.length; k0++) { if (vis[k0] || C[k0] !== E) continue; const f = [k0], viz = new Map(); vis[k0] = 1;
+        for (let n = 0; n < f.length; n++) { const k = f[n], x = k % CW; for (const d of [x > 0 ? -1 : 0, x < CW - 1 ? 1 : 0, -CW, CW]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= C.length) continue; if (C[k2] !== E) { viz.set(C[k2], (viz.get(C[k2]) || 0) + 1); continue; } if (!vis[k2]) { vis[k2] = 1; f.push(k2); } } }
+        if (f.length <= Q * Q * 2) { let m = 103, nm = -1; for (const [v, c] of viz) if (c > nm && v !== 97) { nm = c; m = v; } for (const k of f) C[k] = m; } } }
     if (OX || OY) for (const x of objs) {
       const d2 = (a, b) => { x[a] = um(x[a] + OX); x[b] = um(x[b] + OY); };
       if ('bqBx'.includes(x[0])) { d2(1, 2); d2(3, 4); }
@@ -315,7 +345,13 @@ const Pixelizar = (() => {
   // sobe a imagem pintada de sempre
   function aplicar(sc, p, pint, pedido, hora) {
     if (!pedido || !p || !p.W || !p.H) return false;
-    try { const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1; sc.px = px; return true; } catch (e) { console.error(e); return false; }
+    try {
+      const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1; sc.px = px;
+      // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
+      // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
+      if ((p.aguas || []).some(a => a && a.tipo === 'gelo')) sc.effects = (sc.effects || []).filter(e => e.fx !== 'gelado');
+      return true;
+    } catch (e) { console.error(e); return false; }
   }
   return { plano, material, vale, aplicar };
 })();

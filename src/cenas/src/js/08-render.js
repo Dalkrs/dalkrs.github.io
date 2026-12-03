@@ -341,7 +341,9 @@ const Render = (() => {
     if (!any) return;
     // (lote 275) na cena em pixel, o terreno pintado sai no ponto do mapa (8 por quadrado)
     if (App.fxPixel !== false) {
-      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) drawTer(ctx, s, sc, p2); ctx.restore(); }, px, 8, TER_ALPHA);
+      // (lote 305) na cena com chão em pixel, o relevo que veio do gerador já está no chão: só o pintado à mão aparece
+      const pxOk = !!(sc.px && PixelMapa.valido(sc.px));
+      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera)) drawTer(ctx, s, sc, p2); ctx.restore(); }, px, 8, TER_ALPHA);
       return;
     }
     lctx.setTransform(1, 0, 0, 1, 0, 0);

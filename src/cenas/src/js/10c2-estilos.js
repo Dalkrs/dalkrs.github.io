@@ -831,6 +831,7 @@ const Estilos = (() => {
     const geo = r.k === 'rect' || r.k === 'ell' ? { k: r.k, x: (r.x + dx) * c, y: (r.y + dy) * c, w: r.w * c, h: r.h * c } : { k: r.k, pts: ptsNaCena(r.pts, c, dx, dy), sw: r.k === 'free' ? Math.max(4, (r.sw || 1) * c) : 0 };
     const sh = Combate.newTerrain(geo, r.t, r.alt);
     if (r.a != null && r.a < 0.5) sh.a = r.a;          // (lote 54) a área leve (o fundo já desenha o que ela é)
+    sh.gera = 1;                                       // (lote 305) veio do gerador: na cena em pixel, o chão já mostra
     return sh;
   }
   function formaNaCena(f, c, dx, dy) {

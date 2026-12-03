@@ -74,7 +74,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -214,6 +214,18 @@ const PixelMapa = (() => {
     // 1) os materiais por pixel, com os cantos arredondados (o filtro da maioria, 2 vezes)
     let lab = new Uint8Array(PW * PH);
     for (let y = 0; y < PH; y++) { const r = Math.floor(y / B) * CW_; for (let x = 0; x < PW; x++) lab[y * PW + x] = chao[r + Math.floor(x / B)]; }
+    /* (lote 305) as bordas da natureza sem degrau: cada ponto do chão natural pega o material de um vizinho um pouco
+       deslocado por um ruído suave (o "entortar" do domínio) — grama, terra, areia, neve, rocha, lama e água se encontram em
+       curvas e dentes miúdos, não em escada. Ruas, pisos, pátios e o que é construído ficam retos. */
+    if (B >= 2) {
+      const NAT = new Set('g.tjlAnkSGFaLm'.split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
+      for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+        const i = y * PW + x; if (!NAT.has(src[i])) continue;
+        const wx = Math.round((vnoise(x, y, 9, 61) - 0.5) * 2 * amp + (vnoise(x, y, 3, 71) - 0.5) * amp * 0.6), wy = Math.round((vnoise(x, y, 9, 67) - 0.5) * 2 * amp + (vnoise(x, y, 3, 73) - 0.5) * amp * 0.6);
+        const xx = Math.min(PW - 1, Math.max(0, x + wx)), yy = Math.min(PH - 1, Math.max(0, y + wy)), v = src[yy * PW + xx];
+        if (v !== src[i] && NAT.has(v)) lab[i] = v;
+      }
+    }
     for (let it = 0; it < 2; it++) {
       const nv = lab.slice();
       for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
@@ -239,6 +251,10 @@ const PixelMapa = (() => {
       if (m === 97) { const n = 0.55 * vnoise(x, y, 10, 51) + 0.45 * Math.min(1, dist[i] / (2.5 * S)); put(i, dist[i] <= 1.5 ? PAL.W0 : dith(n, x, y, CW)); continue; }
       if (m === 95) { D[i * 4 + 3] = 0; continue; }                 // (lote 263) '_': deixa ver a imagem de baixo
       if (m === 86) { put(i, [13, 11, 9]); continue; }               // (lote 294) 'V': o vão escuro entre os mapas
+      if (m === 73) {                                                // (lote 305) 'I': o gelo (o lago congelado), com as rachaduras
+        const n = vnoise(x, y, 14, 81), rr = Math.abs(vnoise(x, y, 7, 83) - 0.5), borda = [x > 0 ? lab[i - 1] : m, x < PW - 1 ? lab[i + 1] : m, y > 0 ? lab[i - PW] : m, y < PH - 1 ? lab[i + PW] : m].some(v => v !== 73);
+        put(i, borda ? [150, 186, 208] : rr < 0.018 ? [138, 176, 204] : n > 0.62 ? [236, 246, 252] : ((x + y) % 2 && n > 0.45) ? [214, 234, 246] : [196, 224, 240]); continue;
+      }
       put(i, corDoChao(m, x, y));
       // o meio-fio: a beira da rua contra a terra fica 1 pixel mais escura
       if (!PAV.has(String.fromCharCode(m)) && m !== 109) {

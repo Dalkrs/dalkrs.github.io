@@ -78,7 +78,7 @@ const Marcas = (() => {
   // o gelo na água do chão em pixel: a água ('a') vira neve enquanto a marca durar; os pontos ficam guardados nela
   function congelar(sc, s, x, y, r) {
     if (!sc.px || sc.px.src || typeof PixelMapa === 'undefined' || !PixelMapa.valido(sc.px)) return;
-    const q = sc.px.q || 2, W = sc.px.W * q, H = sc.px.H * q, d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    const q = sc.px.q || 2, W = sc.px.W * q, H = sc.px.H * q, d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'I'.charCodeAt(0);   // (lote 305: vira gelo de verdade)
     const cx = x / sc.cell * q, cy = y / sc.cell * q, rr = r / sc.cell * q, idx = [];
     for (let j = Math.max(0, Math.floor(cy - rr)); j < Math.min(H, Math.ceil(cy + rr)); j++) for (let i = Math.max(0, Math.floor(cx - rr)); i < Math.min(W, Math.ceil(cx + rr)); i++) {
       const k = j * W + i; if (d[k] === A && Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= rr) { d[k] = N; idx.push(k); if (idx.length >= 4000) break; }
@@ -90,7 +90,7 @@ const Marcas = (() => {
   }
   function degelar(sc, s) {
     if (!Array.isArray(s.agua) || !sc.px || !PixelMapa.valido(sc.px)) return;
-    const d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    const d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'I'.charCodeAt(0);
     for (const k of s.agua) if (d[k] === N) d[k] = A;
     Store.scn({ px: Object.assign({}, sc.px, { c: PixelMapa.encodar(d) }) });
   }

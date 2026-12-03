@@ -2211,6 +2211,8 @@ const Encontro = (() => {
     if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
+    // (lote 305) o lago congelado em pixel já é gelo: os círculos do chão gelado em cima dele saem
+    if (px && (p.aguas || []).some(a => a && a.tipo === 'gelo')) sc.effects = sc.effects.filter(e => e.fx !== 'gelado');
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();
     return sc;
