@@ -185,7 +185,7 @@ const HabAcao = (() => {
     return o.c || o.el ? o : null;
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
-  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
   function efeito(de, pl, sc, quem) {
     try {
       if (!sc || !de || !App.habFx) return;

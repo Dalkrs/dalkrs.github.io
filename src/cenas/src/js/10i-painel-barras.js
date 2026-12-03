@@ -77,7 +77,7 @@ const PainelBarras = (() => {
     for (const id of Object.keys(t.pb)) {
       const def = P0.BARRA[id], b = (t.bars || []).find(x => x && x.ref === PRE + id);
       if (!def || !b) continue;
-      out.push({ id, ref: PRE + id, v: Number(b.v) || 0, min: -barLo(b), max: b.m, inicio: def.inicio, guard: t.pb[id] || null, arvs: null });
+      out.push({ id, ref: PRE + id, v: Number(b.v) || 0, min: -barLo(b), max: b.m, inicio: Number.isFinite(b.st) ? b.st : def.inicio, guard: t.pb[id] || null, arvs: null });
     }
     return out;
   }
@@ -783,6 +783,15 @@ const PainelBarras = (() => {
     return sec('s-pbar', 'Painel de barras', bs.length > 0 || !t.char, ...filhos);
   }
   // o mestre escolhe a barra do NPC sem ficha: uma barra no token (o número) e o estado do painel
+  /* (lote 298) O inimigo RP nasce com a Mana (a barra do painel: +2 no começo de cada turno, até 20), começando no que o
+     mestre pôs na criação. Mexe no token antes de ele entrar na cena. */
+  function manaNoToken(t, ini) {
+    const P0 = PB(), d = P0 && P0.BARRA.mana; if (!d) return false;
+    const v = Math.max(0, Math.min(d.max, Math.round(Number(ini) || 0)));
+    t.bars = (t.bars || []).filter(b => !(b && b.ref === PRE + 'mana')).concat([cleanBar({ n: d.barra, c: d.cor, v, m: d.max, k: 'bar', on: true, vis: '', ref: PRE + 'mana', st: v })]);
+    t.pb = { mana: P0.guardar(P0.instancia('mana', v)) };
+    return true;
+  }
   function escolherBarra(t, id) {
     const P0 = PB(), t0 = Store.get('tokens', t.id); if (!t0) return;
     const antes = t0.pb && typeof t0.pb === 'object' ? Object.keys(t0.pb) : [];
@@ -811,7 +820,7 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { manaNoToken, render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

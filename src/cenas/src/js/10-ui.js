@@ -2131,8 +2131,79 @@ const UI = (() => {
   const CH_PERG = 'tinycats:cenas:perguntarToken';
   const perguntarToken = () => { try { return localStorage.getItem(CH_PERG) !== '0'; } catch (e) { return true; } };
   const setPerguntarToken = on => { try { localStorage.setItem(CH_PERG, on ? '1' : '0'); } catch (e) { /* sem armazenamento */ } };
+  /* (lote 298, pedido do Dalmo) O token novo do mestre (sem dono): o nome, o lado (Inimigo já vem marcado), o tipo e a
+     Vida. RP: o personagem com nome — nasce com a Mana (começa em 4, o mestre muda ali; +2 no começo de cada turno, até
+     20). Mob: só a Vida, e as barrinhas que o mestre quiser criar ali mesmo. */
+  function inimigoBox(t, done) {
+    const o = App.opt;
+    let tipo = o.ntTipo === 'rp' ? 'rp' : 'mob', lado = ['Inimigo', 'Aliado', 'Neutro'].includes(o.ntLado) ? o.ntLado : 'Inimigo';
+    const vida0 = (t.bars.find(b => VIDA_NOMES.test(String(b.n || '').trim())) || t.bars[0] || { n: 'Vida', c: '#d6524b', m: 10 });
+    const extras = [];
+    const nome = h('input', { type: 'text', class: 'in', id: 'nt-nome', value: t.name, maxlength: 60, autocomplete: 'off', 'data-focus': '', 'aria-label': 'Nome do token' });
+    const ini = h('input', { type: 'number', class: 'in num', id: 'nt-ini', value: clampIni(t.ini), min: -99, max: 99, step: 1, 'aria-label': 'Bônus de iniciativa', title: 'A rolagem é 1d20 + este valor' });
+    const hp = h('input', { type: 'number', class: 'in num', id: 'nt-hp', value: vida0.m || 10, min: 1, max: 999999, step: 1, 'aria-label': 'Vida (HP)' });
+    const lo = h('input', { type: 'number', class: 'in num', id: 'nt-lo', value: barLo(vida0), min: 0, step: 1, 'aria-label': 'Até quanto a Vida pode ficar negativa (0: não fica)' });
+    const mana = h('input', { type: 'number', class: 'in num', id: 'nt-mana', value: 4, min: 0, max: 20, step: 1, 'aria-label': 'Mana no começo' });
+    const nao = h('input', { type: 'checkbox', id: 'nt-nao', class: 'ck' });
+    const R = typeof Roupas !== 'undefined' ? Roupas : null;
+    const roupa = R ? h('select', { class: 'in', id: 'nt-roupa', 'aria-label': 'A roupa (para os disfarces)' },
+      h('option', { value: '', text: 'Nenhuma', selected: !(t.roupa && t.roupa.k) || null }),
+      [...new Set(R.LISTA.map(x => x.g))].map(g => h('optgroup', { label: g }, R.LISTA.filter(x => x.g === g).map(x => h('option', { value: x.id, text: x.n, selected: t.roupa && t.roupa.k === x.id ? true : null }))))) : null;
+    const meio = h('div', { class: 'nt-meio' });
+    const lerN = (el, lo2, hi) => clamp(Math.round(parseFloat(String(el.value).replace(',', '.')) || 0), lo2, hi);
+    const pinta = () => {
+      const kids = [];
+      if (tipo === 'rp') {
+        kids.push(h('div', { class: 'nt-aviso' }, h('b', { text: 'Mana' }), h('span', { text: ' começa em ' }), mana,
+          h('p', { class: 'note', text: '+2 no começo de cada turno. Máximo 20.' })));
+      } else {
+        kids.push(h('p', { class: 'note', text: 'Mob: só a Vida. Precisa de outra barra? Crie aqui.' }));
+        extras.forEach((b, i) => kids.push(h('div', { class: 'row nt-extra' },
+          h('input', { type: 'text', class: 'in', id: `nt-x${i}-n`, value: b.n, maxlength: 24, 'aria-label': 'Nome da barrinha', oninput: e => { b.n = e.target.value; } }),
+          h('input', { type: 'number', class: 'in num', id: `nt-x${i}-m`, value: b.m, min: 0, step: 1, 'aria-label': 'Máximo de ' + b.n, oninput: e => { const v = parseFloat(e.target.value); if (isFinite(v) && v >= 0) b.m = v; } }),
+          iconBtn('trash', 'Tirar esta barrinha', () => { extras.splice(i, 1); pinta(); }, { size: 15, id: `nt-x${i}-del` }))));
+        if (extras.length < MAX_BARS - 1) kids.push(btn('Criar barrinha', () => { extras.push({ n: 'Barra ' + (extras.length + 1), m: 10, c: BAR_COLORS[(extras.length + 1) % BAR_COLORS.length] }); pinta(); const el = document.getElementById(`nt-x${extras.length - 1}-n`); if (el) { el.focus(); el.select(); } }, { icon: 'plus', kind: 'small', id: 'nt-xadd' }));
+      }
+      meio.replaceChildren(...kids);
+    };
+    // (a escolha acende na hora: a janela não se redesenha toda)
+    const acende = (el, i) => el.querySelectorAll('.seg-b').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
+    const OPT_T = [['rp', 'RP (tem Mana)'], ['mob', 'Mob (só Vida)']], OPT_L = [['Inimigo', 'Inimigo'], ['Aliado', 'Aliado'], ['Neutro', 'Neutro']];
+    const segTipo = seg('nt-tipo', tipo, OPT_T, v => { tipo = v; acende(segTipo, OPT_T.findIndex(x => x[0] === v)); pinta(); });
+    const segLado = seg('nt-lado', lado, OPT_L, v => { lado = v; acende(segLado, OPT_L.findIndex(x => x[0] === v)); });
+    pinta();
+    const body = h('div', { class: 'bd nt' },
+      h('div', { class: 'nt-top' }, field('Nome', nome, 'stack'), field('Iniciativa', ini, 'stack')),
+      field('Lado', segLado, 'stack'),
+      field('Tipo', segTipo, 'stack'),
+      h('div', { class: 'nt-top' }, field('Vida (HP)', hp, 'stack'), field('Negativo até', lo, 'stack')),
+      meio,
+      roupa ? field('Roupa (para os disfarces)', roupa, 'stack') : null,
+      h('label', { class: 'o-ck bd-ck' }, nao, h('span', { text: 'Criar os próximos sem perguntar (volta nas Barras padrão…)' })));
+    modal({
+      title: 'Token novo', body,
+      actions: [{ label: 'Cancelar' }, {
+        label: 'Criar token', kind: 'primary', run: () => {
+          if (nao.checked) setPerguntarToken(false);
+          o.ntTipo = tipo; o.ntLado = lado;
+          const antes = t.name;
+          t.name = nome.value.trim().slice(0, 60) || t.name;
+          if (t.name !== antes) t.color = TOKEN_COLORS[hashStr(t.name) % TOKEN_COLORS.length];
+          t.ini = clampIni(ini.value);
+          t.lado = lado;
+          const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
+          t.bars = [cleanBar({ n: vida0.n || 'Vida', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
+          if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
+          else if (typeof PainelBarras !== 'undefined') PainelBarras.manaNoToken(t, lerN(mana, 0, 20));
+          if (roupa) { if (roupa.value) t.roupa = { k: roupa.value }; else delete t.roupa; }
+          setTimeout(() => done(t), 0);
+        },
+      }],
+    });
+  }
   function novoTokenBox(t, done) {
     if (!perguntarToken()) { done(t); return; }
+    if (!t.owner && isGM()) return inimigoBox(t, done);
     const bars = t.bars.map(b => Object.assign({}, b));
     // (lote 193) a barra do HP: a do nome de vida (HP, PV, Vida…), ou a primeira
     const iVida = Math.max(0, bars.findIndex(b => VIDA_NOMES.test(String(b.n || '').trim())));
@@ -3972,8 +4043,11 @@ const UI = (() => {
       if (gm) items.push({ label: 'Novo token aqui', icon: 'token', run: () => {
         const [x, y] = snapTok(sc, p.x - sc.cell / 2, p.y - sc.cell / 2, 1, false);
         const t = newToken(sc, x, y);
-        Store.tx('Criar token', () => Store.add('tokens', t));
-        setSel([{ c: 'tokens', id: t.id }]); Tools.set('select'); openTab('sel', 'tk-name');
+        novoTokenBox(t, tk => {        // (lote 298) o nome, o lado, RP ou Mob, a Vida e a Mana
+          if (Store.scene() !== sc) return;
+          Store.tx('Criar token', () => Store.add('tokens', tk));
+          setSel([{ c: 'tokens', id: tk.id }]); Tools.set('select'); openTab('sel');
+        });
       } });
       { const f = gm ? Arena.proxima(sc) : null; if (f) items.push({ label: 'Acionar a ' + f.nome.toLowerCase() + ' da arena…', icon: 'next', run: () => Arena.acionar(f.i) }); }
       if (gm && Rondas.guardas(sc).length) items.push({ label: 'Avançar rondas', icon: 'ronda', key: 'Shift+W', run: () => Rondas.avancar() });      // (lote 121)

@@ -1411,6 +1411,11 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .menu-pasta.dentro { padding-left: 22px; }
 /* (lote 118) a janela do token novo: o nome e a iniciativa em cima, as barras embaixo */
 .nt-top { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; margin-bottom: 10px; }
+.nt-meio { margin: 4px 0 12px; display: grid; gap: 8px; }
+.nt-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(98,182,255,.12); border: 1px solid rgba(98,182,255,.45); font-size: 16px; }
+.nt-aviso .in.num { width: 72px; font-size: 16px; }
+.nt-aviso .note { flex-basis: 100%; margin: 0; }
+.nt-extra { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; }
 .nt-list { grid-template-columns: auto 18px minmax(0, 1fr) 80px 96px; margin-bottom: 8px; }
 .nt-lo { display: flex; align-items: center; gap: 4px; }      /* (lote 193) o HP negativo até */
 .nt-lo .in.num { min-width: 0; width: 100%; }
