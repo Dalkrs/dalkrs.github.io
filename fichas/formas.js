@@ -12,8 +12,13 @@ const FichasFormas = (() => {
   const pode = pc => !M() || M().podeEditar(pc);
   // as formas compradas: [{ id, nome, arv, img }]
   function lista(pc) {
-    if (!F() || !pc || !pc.skills || !Array.isArray(pc.skills.arvores)) return [];
-    const al = pc.skills.alocados || {}, bib = typeof BIBX === 'function' ? (BIBX() || {}) : {}, fm = F().normFormas(pc.formas), out = [];
+    if (!F() || !pc) return [];
+    const fm = F().normFormas(pc.formas), out = [];
+    // (lote 302) as transformações do editor de habilidades (efeito Transformação)
+    const H = window.TC && TC.habilidades;
+    if (H) for (const x of H.lista(pc.habilidades)) if (x && x.sp && x.sp.tf && /^[A-Za-z0-9_-]{1,60}$/.test(x.id)) out.push({ id: x.id, nome: x.nome, arv: 'Transformação' + (x.sp.tf.t ? ' · ' + x.sp.tf.t + ' turnos' : ''), img: fm[x.id] || null });
+    if (!pc.skills || !Array.isArray(pc.skills.arvores)) return out;
+    const al = pc.skills.alocados || {}, bib = typeof BIBX === 'function' ? (BIBX() || {}) : {};
     for (const a of (bib.arvores || []).filter(x => pc.skills.arvores.includes(x.id))) {
       for (const n of a.nodes || []) {
         const origem = /_o$/.test(n.id || '');

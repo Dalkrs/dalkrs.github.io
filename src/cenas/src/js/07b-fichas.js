@@ -1150,6 +1150,7 @@ const Fichas = (() => {
           // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
+          if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }

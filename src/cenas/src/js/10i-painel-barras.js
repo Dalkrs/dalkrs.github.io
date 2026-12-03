@@ -116,11 +116,16 @@ const PainelBarras = (() => {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
     const out = [], ctx = ctxRec();
+    const norma = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    const fh = t.tf && t.conds && t.conds.includes('transformado') ? String(t.tf.h || '').replace(/^(ed|od):/, '') : '', fx = fh ? L.find(y => y && y.id === fh) : null;
+    const formaAgora = fx ? norma(fx.nome) : null;
     for (const h of L) {
       const raca = daRaca(h, def, arvs);
       if (h.tipo === 'Passivo' || (!raca && (!h.custo || !mesmaBarra(h.custo.b, def, h)))) continue;
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
+      if (h.forma && norma(h.forma) !== formaAgora) continue;
+      const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,

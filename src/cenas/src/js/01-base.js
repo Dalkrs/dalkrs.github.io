@@ -1246,7 +1246,8 @@ function normalizeScene(sc) {
     // que faltam, at: a vez de quem pôs (a conta anda nela), de: o token de quem pôs }. Some quando d chega a 0.
     if (t.inv && typeof t.inv === 'object' && !Array.isArray(t.inv) && !t.char && !t.prop) {
       const idv = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v) ? v : null);
-      t.inv = { d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) };
+      const dn = clamp(Math.round(Number(t.inv.dn)) || 0, 0, 5);      // (lote 301) o dano da invocação (tier)
+      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null);
     } else delete t.inv;
     // (lote 199) a ilusão do Feiticeiro: o id do token que a vê. Ela só aparece para o mestre e para o dono desse token.
     if (typeof t.il === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.il) && !t.char && !t.prop) { /* fica */ } else delete t.il;

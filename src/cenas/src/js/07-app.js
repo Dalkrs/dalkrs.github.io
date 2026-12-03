@@ -330,7 +330,13 @@ function acertarCondicoes(t, antes) {
     }
   }
   // (lote 188) a forma acabou (o Transformado saiu): o token volta à imagem de antes
-  if (t.tf && typeof t.tf === 'object' && !conds.includes('transformado')) { p.img = t.tf.img || null; p.imgChar = !!t.tf.imgChar; p.tf = null; }
+  // (lote 302) a Vida da forma acabou: a forma acaba
+  if (t.tf && typeof t.tf === 'object' && conds.includes('transformado') && (t.bars || []).some(b => b.ref === 'forma' && b.v <= 0)) { conds = conds.filter(c => c !== 'transformado'); delete info.transformado; mudou = true; }
+  if (t.tf && typeof t.tf === 'object' && !conds.includes('transformado')) {
+    p.img = t.tf.img || null; p.imgChar = !!t.tf.imgChar; p.tf = null;
+    if (t.tf.size0 > 0 && t.tf.size0 !== t.size) { const [x, y] = snapTok(Store.scene(), t.x, t.y, t.tf.size0, false); Object.assign(p, { size: t.tf.size0, x, y }); }   // (lote 302) o tamanho de antes
+    if ((t.bars || []).some(b => b.ref === 'forma')) p.bars = (p.bars || t.bars).filter(b => b.ref !== 'forma');   // (lote 302) a Vida da forma sai
+  }
   /* (lote 8) a Ferida permanente e as barras podres andam juntas: a condição tirada leva o podre de todas as barras; a
      barra que apodreceu (pela ficha, por exemplo) traz a condição; e a última barra que deixou de estar podre a leva. */
   const podres = bs => (bs || []).some(b => barPod(b) > 0);

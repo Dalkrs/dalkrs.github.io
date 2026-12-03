@@ -31,7 +31,7 @@
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
-  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
+  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
   // (lote 238) os elementos (os mesmos do dano de elemento das armas: TC.rules.ELEM_INFO) e os tipos de dano, com a cor
   const ELEMS = Object.freeze(['FOGO', 'AGUA', 'PEDRA', 'GELO', 'TROVAO', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI']);
   const TDS = Object.freeze([['forca', 'Força', '#e0695f'], ['canal', 'Canalização', '#5aa8e6'], ['hib', 'Híbrida', '#6fbf8f']]);
@@ -106,6 +106,8 @@
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
     if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + ' por ' + sp.z.t + ' turnos'); }
+    if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
+    if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam > 1 ? ', tamanho ' + sp.tf.tam : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
@@ -129,7 +131,8 @@
 
   function normMais(x) {
     const o = {}; if (!ehObj(x)) return o;
-    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }
+    // (lote 301) iv: + Vida da invocação (e da forma) · id: + Dano da invocação (tier) · it: + Tamanho (da invocação e da forma)
+    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }
     return o;
   }
   // as condições: [[id, turnos, teste, 'a' (no alvo) | 's' (em si)]]
@@ -159,7 +162,10 @@
       if (x.inv.clone) o.inv = { clone: true, n: int(x.inv.n, 1, LIM.n, 1), t: int(x.inv.t, 1, LIM.t, 3) };
       else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: int(x.inv.tam, 1, 4, 1),
         vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
+      const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
     }
+    // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
+    if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: int(x.tf.tam, 1, 4, 1), vida: int(x.tf.vida, 0, 9999, 0) };
     return o;
   }
   /* (lote 229) o Overdrive pode mudar a natureza da habilidade: onde ela pega (m), o alcance (al), a área (f; '' = sem área),
@@ -226,6 +232,7 @@
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo
+    { const fo = txt(x.forma, LIM.nome).trim(); if (fo) h.forma = fo; }   // (lote 302) só se usa transformado nesta forma (o nome da transformação)
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
@@ -273,7 +280,7 @@
   const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= NG);
   // a soma do que melhora até o grau g (e no Overdrive)
   function somaMais(h, g, od) {
-    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0 };
+    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0 };
     const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
     if (h && h.graus) for (let i = 0; i < Math.min(NG, g); i++) pega(h.graus[i].mais);
     if (od && h && h.od) pega(h.od.mais);
@@ -302,6 +309,8 @@
     if (sp.al) sp.al = Math.min(LIM.al, sp.al + s.al);
     if (sp.r) sp.r = Math.min(LIM.r, sp.r + s.r);
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
+    if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) sp.inv.tam = Math.min(4, sp.inv.tam + s.it); }
+    if (sp.tf) { if (s.iv) sp.tf.vida = Math.min(9999, sp.tf.vida + s.iv); if (s.it) sp.tf.tam = Math.min(4, sp.tf.tam + s.it); }
     return { custo, sp };
   }
   // um uso: +1 ponto de uso; no Supremo, o Overdrive enche. odUsado: foi o uso do Overdrive (zera a barra)
@@ -323,7 +332,7 @@
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
     const sp = h && h.sp, out = [];
-    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
     return out.length ? out : ['nenhum'];
   }
   // um resumo curto do que ela faz (para a lista e a prévia)

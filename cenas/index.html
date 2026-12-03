@@ -1661,7 +1661,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=29"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=13"></script>
+<script src="../tc/habilidades.js?v=14"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2951,7 +2951,8 @@ function normalizeScene(sc) {
     // que faltam, at: a vez de quem pôs (a conta anda nela), de: o token de quem pôs }. Some quando d chega a 0.
     if (t.inv && typeof t.inv === 'object' && !Array.isArray(t.inv) && !t.char && !t.prop) {
       const idv = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v) ? v : null);
-      t.inv = { d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) };
+      const dn = clamp(Math.round(Number(t.inv.dn)) || 0, 0, 5);      // (lote 301) o dano da invocação (tier)
+      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null);
     } else delete t.inv;
     // (lote 199) a ilusão do Feiticeiro: o id do token que a vê. Ela só aparece para o mestre e para o dono desse token.
     if (typeof t.il === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.il) && !t.char && !t.prop) { /* fica */ } else delete t.il;
@@ -13088,7 +13089,13 @@ function acertarCondicoes(t, antes) {
     }
   }
   // (lote 188) a forma acabou (o Transformado saiu): o token volta à imagem de antes
-  if (t.tf && typeof t.tf === 'object' && !conds.includes('transformado')) { p.img = t.tf.img || null; p.imgChar = !!t.tf.imgChar; p.tf = null; }
+  // (lote 302) a Vida da forma acabou: a forma acaba
+  if (t.tf && typeof t.tf === 'object' && conds.includes('transformado') && (t.bars || []).some(b => b.ref === 'forma' && b.v <= 0)) { conds = conds.filter(c => c !== 'transformado'); delete info.transformado; mudou = true; }
+  if (t.tf && typeof t.tf === 'object' && !conds.includes('transformado')) {
+    p.img = t.tf.img || null; p.imgChar = !!t.tf.imgChar; p.tf = null;
+    if (t.tf.size0 > 0 && t.tf.size0 !== t.size) { const [x, y] = snapTok(Store.scene(), t.x, t.y, t.tf.size0, false); Object.assign(p, { size: t.tf.size0, x, y }); }   // (lote 302) o tamanho de antes
+    if ((t.bars || []).some(b => b.ref === 'forma')) p.bars = (p.bars || t.bars).filter(b => b.ref !== 'forma');   // (lote 302) a Vida da forma sai
+  }
   /* (lote 8) a Ferida permanente e as barras podres andam juntas: a condição tirada leva o podre de todas as barras; a
      barra que apodreceu (pela ficha, por exemplo) traz a condição; e a última barra que deixou de estar podre a leva. */
   const podres = bs => (bs || []).some(b => barPod(b) > 0);
@@ -15501,6 +15508,7 @@ const Fichas = (() => {
           // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
+          if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
@@ -25516,7 +25524,9 @@ const UI = (() => {
     const ladoRow = !t.prop ? h('div', { class: 'tk-lado' + (!t.lado && !t.char && !t.owner ? ' novo' : '') },
       h('span', { class: 'tk-lado-r', text: 'Lado' }),
       seg('tk-lado', t.lado || '', [['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro'], ['', 'Automático' + (ladoAuto ? ' (' + ladoAuto + ')' : '')]], v => U({ lado: v || null }, 'Lado do token'))) : null;
-    return [head, ladoRow,
+    // (lote 301) a invocação: quantos turnos faltam e o ataque dela (o tier que a habilidade deu, pelo grau)
+    const invRow = t.inv ? h('p', { class: 'note tk-inv', text: 'Invocação · some em ' + t.inv.d + (t.inv.d === 1 ? ' turno' : ' turnos') + (t.inv.dn ? ' · Ataque: Dano tier ' + ['', 'I', 'II', 'III', 'IV', 'V'][t.inv.dn] : '') }) : null;
+    return [head, ladoRow, invRow,
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
           Luta.podeAtaque() ? btn('Ataque com defesa…', () => Luta.ataque([t]), { icon: 'shield', id: 'tk-ataque', title: 'Um ataque contra este token: você diz o dano e qual defesa desconta; quem defende pode rolar (tecla K)' }) : null),
@@ -58321,11 +58331,16 @@ const PainelBarras = (() => {
     if (!t.char || typeof Fichas === 'undefined' || !Fichas.habilidades) return [];
     let L = []; try { L = Fichas.habilidades(t.char); } catch (e) { L = []; }
     const out = [], ctx = ctxRec();
+    const norma = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    const fh = t.tf && t.conds && t.conds.includes('transformado') ? String(t.tf.h || '').replace(/^(ed|od):/, '') : '', fx = fh ? L.find(y => y && y.id === fh) : null;
+    const formaAgora = fx ? norma(fx.nome) : null;
     for (const h of L) {
       const raca = daRaca(h, def, arvs);
       if (h.tipo === 'Passivo' || (!raca && (!h.custo || !mesmaBarra(h.custo.b, def, h)))) continue;
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
-      const marcas = { classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
+      if (h.forma && norma(h.forma) !== formaAgora) continue;
+      const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
@@ -59431,14 +59446,15 @@ const HabAcao = (() => {
       }
       // a invocação comum: no lugar clicado (ou em volta de quem usa)
       if (esc.inv && sp.inv && !sp.inv.clone) {
-        const n = clamp(sp.inv.n || 1, 1, 6), tam = [0.5, 1, 2].includes(sp.inv.tam) ? sp.inv.tam : 1;
+        const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;
           const bars = barDefaults().map((b, j) => (j === 0 && sp.inv.vida > 0 ? Object.assign({}, b, { v: sp.inv.vida, m: sp.inv.vida, on: true }) : Object.assign({}, b, { on: false })));
           const [sx, sy] = snapPt(sc, bx + Math.cos(ang) * dist - tam * cell / 2, by + Math.sin(ang) * dist - tam * cell / 2, false, 1);
           Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
-            inv: { d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id } }));
+            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
+            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '' }));
         }
       }
       // você: as condições em quem usou
@@ -59494,6 +59510,8 @@ const HabAcao = (() => {
     });
     for (const [tid, cd] of limites) setTimeout(() => { if (UI.sugerirLimite) UI.sugerirLimite(tid, cd); }, 80);   // (lote 195) Agulhas no Corpo chegou a 3: o teste e o Corpo Travado
     if (!local) try { marcasDaHab(sc, pl); } catch (e) { /* a marca é enfeite */ }
+    // (lote 302) a transformação: quem usa vira a forma (a imagem da ficha, o tamanho, a Vida da forma)
+    if (sp.tf && !local && isGM()) { const t2 = Store.get('tokens', de.id) || de; vestir(t2, pl.hab, urlDaForma(t2, pl.hab), sp.tf); }      // (o do jogador: pelo pedido, em pedidoDe)
     // os clones: as cópias do personagem (o sistema de Clone), com a condição durando os turnos da habilidade
     if (!local && esc.inv && sp.inv && sp.inv.clone) {
       const t = Store.get('tokens', de.id);
@@ -59531,7 +59549,14 @@ const HabAcao = (() => {
   function urlDaForma(t, h) {
     if (!t || !t.char || !h || !h.id || typeof Fichas === 'undefined') return null;
     const l = Fichas.get(t.char), fm = l && l.ficha && F() ? F().normFormas(l.ficha.formas) : {};
-    return fm[h.id] || null;
+    return fm[h.id] || fm[String(h.id).replace(/^(ed|od):/, '')] || null;      // (lote 302: as do editor de habilidades)
+  }
+  // (lote 302) a transformação do editor (sp.tf) da habilidade do personagem
+  function tfDe(t, hid) {
+    if (!t || !t.char || typeof Fichas === 'undefined' || !Fichas.habilidades || !/^(ed|od):/.test(hid || '')) return null;
+    const x = (Fichas.habilidades(t.char) || []).find(y => y && y.id === hid.slice(3));
+    const sp = x && (hid.startsWith('od:') ? x.od && x.od.sp : x.sp);
+    return sp && sp.tf ? sp.tf : null;
   }
   const temForma = (t, h) => !!urlDaForma(t, h);
   function turnosDaForma(h) {
@@ -59549,13 +59574,19 @@ const HabAcao = (() => {
     vestir(t, h, url);
     return true;
   }
-  function vestir(t, h, url) {
-    const a = Assets.register(url, 0, 0, 'token', h.nome || 'Forma'), tur = turnosDaForma(h);
-    const tf = t.tf && typeof t.tf === 'object' ? t.tf : { img: t.img || null, imgChar: !!t.imgChar };
+  function vestir(t, h, url, tfx) {
+    tfx = tfx || tfDe(t, h.id);
+    if (!url && !tfx) return;
+    const a = url ? Assets.register(url, 0, 0, 'token', h.nome || 'Forma') : null, tur = tfx ? tfx.t || 0 : turnosDaForma(h);
+    const tf = t.tf && typeof t.tf === 'object' ? t.tf : { img: t.img || null, imgChar: !!t.imgChar, size0: t.size };
     const info = Object.assign({}, t.cinfo), cur = Object.assign({}, info.transformado);
     if (tur > 0) { cur.d = tur; cur.d0 = tur; } else { delete cur.d; delete cur.d0; }
     if (Object.keys(cur).length) info.transformado = cur; else delete info.transformado;
-    Store.tx('Forma: ' + (h.nome || ''), () => Store.upd('tokens', t.id, { img: a.id, imgChar: false, tf: Object.assign({}, tf, { h: h.id }), conds: t.conds.includes('transformado') ? t.conds : t.conds.concat('transformado'), cinfo: info }));
+    // (lote 302) o tamanho da forma e a Vida da forma (uma barra a mais, que some quando a forma acaba)
+    const extra = {};
+    if (tfx && tfx.tam > 0 && tfx.tam !== t.size) { const [x, y] = snapTok(Store.scene(), t.x, t.y, tfx.tam, false); Object.assign(extra, { size: tfx.tam, x, y }); }
+    if (tfx && tfx.vida > 0) extra.bars = t.bars.filter(b => b.ref !== 'forma').concat([cleanBar({ n: 'Vida da forma', c: '#c0503c', v: tfx.vida, m: tfx.vida, k: 'bar', on: true, vis: '', ref: 'forma' })]);
+    Store.tx('Forma: ' + (h.nome || ''), () => Store.upd('tokens', t.id, Object.assign(a ? { img: a.id, imgChar: false } : {}, extra, { tf: Object.assign({}, tf, { h: h.id }), conds: t.conds.includes('transformado') ? t.conds : t.conds.concat('transformado'), cinfo: info })));
   }
 
   /* ---------------- o pedido de um jogador, no aparelho do mestre ---------------- */
@@ -59565,7 +59596,7 @@ const HabAcao = (() => {
     const de = sc.tokens.find(t => t.id === op.de);
     if (!de || !(de.owner === quem || de.owner === '*')) return false;              // só o token dele
     // (lote 188) a forma: a imagem da ficha dele, na hora (sem janela)
-    if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!u; }
+    if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u || tfDe(de, op.hab.id)) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!(u || tfDe(de, op.hab.id)); }
     const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);
     // (lote 245) a habilidade do editor ('ed:' / 'od:'): o que ela faz vem da ficha do personagem (não das árvores)
     let sp = null;
@@ -59574,6 +59605,8 @@ const HabAcao = (() => {
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
     if (!sp) sp = A() && A().de(op.hab.id, grau);
+    // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
+    if (sp && sp.tf) { setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60) }, urlDaForma(de, { id: op.hab.id }), sp.tf), 0); if (!(sp.d || sp.cu || (sp.c || []).length || sp.z || sp.inv || sp.mv)) return true; }
     // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
     if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, quem), 0); return true; }
     const x = typeof op.x === 'number' && isFinite(op.x) ? op.x : centro(de, sc)[0], y = typeof op.y === 'number' && isFinite(op.y) ? op.y : centro(de, sc)[1];
