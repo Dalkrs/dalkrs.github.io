@@ -12795,6 +12795,7 @@ const PixelMapa = (() => {
     const FLOR = ['#f2e14c', '#f07aa8', '#ffffff', '#b48cf0', '#ff9a4a'];
     if (k * (window.devicePixelRatio || 1) >= 0.9) for (let i = 0; i < f.tufos.length; i += 3) {
       const x = f.tufos[i], y = f.tufos[i + 1], tp = f.tufos[i + 2];
+      if (f.bloq && f.bloq[y * f.PW + x]) continue;
       if (!vis(x * k, y * k)) continue;
       const w = sopro(x, y) * V, d = w > 1.1 ? 2 : w > 0.35 ? 1 : w < -0.9 ? -1 : 0;
       const [c0, c1] = COR[tp];
@@ -19961,6 +19962,64 @@ const Render = (() => {
       }
     }
   }
+  /* (lote 310, pedido do Dalmo) O terreno desenhado no chão, em pixel, em vez da mancha lisa por cima: a Mata vira moitas e
+     capim alto; o Morro e a Plataforma ganham a encosta (a beira clara em cima, a sombra embaixo, que cai mais longe quanto
+     mais alto); o Fosso, a beira escura por dentro; a Água, água com ondinhas e a espuma na margem; a Montanha, rocha com
+     rachaduras. A regra (altura, terreno difícil) continua a mesma. O pincel (k 'free') também. */
+  function drawTerPx(c, s, sc, px) {
+    const d = TERRENO_POR_ID[s.ter.t], t = d.id, h = Number(s.ter.h) || 0, cell = sc.cell, pincel = s.k === 'free', w = pincel ? Math.max(4, s.sw || 0) : 0;
+    const niveis = clamp(Math.abs(h) / (sc.grid.unit || 1), 0, 6), passo = cell / 8;
+    const area = () => { terPath(c, s); if (pincel) { c.lineWidth = w; c.stroke(); } else c.fill(); };
+    const caixa = () => { let xs, ys; if (s.pts) { xs = s.pts.filter((_, i) => !(i % 2)); ys = s.pts.filter((_, i) => i % 2); } else { xs = [s.x, s.x + s.w]; ys = [s.y, s.y + s.h]; } const m = w / 2 + cell; return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]; };
+    const clipa = () => { terPath(c, s); if (pincel) { c.save(); c.lineWidth = w; c.restore(); } c.clip(); };
+    const hz = (x, y, k2) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k2 * 37.719) * 43758.5453; return v - Math.floor(v); };
+    // dentro da área: o retângulo, a elipse, o polígono, ou perto da linha do pincel
+    const dentro = (x, y) => {
+      if (s.k === 'rect') return x >= Math.min(s.x, s.x + s.w) && x <= Math.max(s.x, s.x + s.w) && y >= Math.min(s.y, s.y + s.h) && y <= Math.max(s.y, s.y + s.h);
+      if (s.k === 'ell') { const rx = Math.abs(s.w / 2), ry = Math.abs(s.h / 2); return ((x - s.x - s.w / 2) / rx) ** 2 + ((y - s.y - s.h / 2) / ry) ** 2 <= 1; }
+      const p = s.pts || [];
+      if (pincel) { const r2 = (w / 2) ** 2; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], L = (bx - ax) ** 2 + (by - ay) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)); if ((x - ax - u * (bx - ax)) ** 2 + (y - ay - u * (by - ay)) ** 2 <= r2) return true; } return p.length === 2 && (x - p[0]) ** 2 + (y - p[1]) ** 2 <= r2; }
+      let d2 = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d2 = !d2; } return d2;
+    };
+    const pontos = (fn) => { const [x0, y0, x1, y1] = caixa(); for (let y = Math.floor(y0 / passo) * passo; y < y1; y += passo) for (let x = Math.floor(x0 / passo) * passo; x < x1; x += passo) if (dentro(x + passo / 2, y + passo / 2)) fn(x, y, Math.round(x / passo), Math.round(y / passo)); };
+    const borda = (cor, lw, dx, dy) => { c.save(); c.translate(dx || 0, dy || 0); terPath(c, s); c.lineWidth = lw + (pincel ? w : 0); c.strokeStyle = cor; c.stroke(); c.restore(); };
+    c.save(); c.lineJoin = c.lineCap = 'round';
+    // a área do pincel vira um contorno grosso: para recortar, desenha numa camada e usa como máscara
+    const recorte = fn => {
+      if (!pincel) { c.save(); terPath(c, s); c.clip(); fn(); c.restore(); return; }
+      c.save(); fn(true); c.restore();      // (o pincel: os pontos já vêm só de dentro da linha)
+    };
+    const pinta = (cor, a) => { c.save(); c.globalAlpha = a; c.fillStyle = cor; c.strokeStyle = cor; area(); c.restore(); };
+    if (t === 'agua') {
+      pinta('#2f6aa8', 0.85); pinta('#3f86c2', 0.55);
+      recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 3); if (v < 0.07) { c.fillStyle = v < 0.02 ? '#e8f6ff' : '#9fd3e6'; c.fillRect(x, y, passo * (v < 0.035 ? 2 : 1), passo); } }));
+      borda('rgba(232,244,250,0.9)', passo * 1.2); borda('#24507e', passo * 0.6);
+    } else if (t === 'mata') {
+      pinta('#3c6e3a', 0.6);
+      recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 5); if (v < 0.22) { const alto = v < 0.06; c.fillStyle = v < 0.11 ? '#6faa4a' : '#2c5a2e'; c.fillRect(x, y, passo, passo * (alto ? 3 : 2)); if (alto) { c.fillStyle = '#9fd06a'; c.fillRect(x, y - passo, passo, passo); } } }));
+      recorte(() => pontos((x, y, i, j) => { if (i % 5 || j % 5) return; const v = hz(i, j, 9); if (v < 0.35) { c.fillStyle = '#2f5a2c'; c.beginPath(); c.arc(x + (v - 0.17) * cell, y, passo * 2.4, 0, TAU); c.fill(); c.fillStyle = '#5c9640'; c.beginPath(); c.arc(x + (v - 0.17) * cell - passo * 0.6, y - passo * 0.6, passo * 1.3, 0, TAU); c.fill(); } }));
+      borda('rgba(30,60,30,0.55)', passo * 0.8);
+    } else if (t === 'fosso') {
+      pinta('#2a2430', 0.62);
+      recorte(() => { terPath(c, s); c.lineWidth = Math.min(cell * 0.6, (passo * 2 + niveis * passo)) * 2 + (pincel ? w : 0); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.stroke(); pontos((x, y, i, j) => { if (hz(i, j, 11) < 0.05) { c.fillStyle = '#4a4050'; c.fillRect(x, y, passo, passo); } }); });
+      borda('rgba(170,150,120,0.8)', passo * 0.8, 0, -passo * 0.5);
+    } else {
+      // Morro, Plataforma, Montanha: a sombra que cai (pela altura), a face de cima, a beira clara e a encosta
+      const desloc = h > 0 ? (passo * 1.5 + niveis * passo * 1.2) : 0;
+      if (desloc) { c.save(); c.translate(desloc * 0.5, desloc); c.globalAlpha = 0.45; c.fillStyle = '#0c0a08'; c.strokeStyle = '#0c0a08'; area(); c.restore(); }
+      const base = t === 'plataforma' ? '#a88458' : t === 'montanha' ? '#7d7f88' : '#8d9a55';
+      pinta(base, t === 'morro' ? 0.38 : 0.62);
+      recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 13);
+        if (t === 'montanha') { if (v < 0.05) { c.fillStyle = '#4a4c55'; c.fillRect(x, y, passo, passo * 2); } else if (v < 0.1) { c.fillStyle = '#b8bac2'; c.fillRect(x, y, passo, passo); } }
+        else if (t === 'plataforma') { if (j % 4 === 0) { c.fillStyle = 'rgba(70,50,30,0.5)'; c.fillRect(x, y, passo, passo * 0.5); } else if (v < 0.04) { c.fillStyle = '#c9a678'; c.fillRect(x, y, passo, passo); } }
+        else if (v < 0.08) { c.fillStyle = v < 0.03 ? '#c8d27a' : '#5f7a3a'; c.fillRect(x, y, passo, passo); } }));
+      // a encosta: claro em cima e à esquerda, escuro embaixo e à direita
+      recorte(() => { c.save(); c.translate(passo, passo * 1.2); terPath(c, s); c.restore(); c.lineWidth = passo * 2.2 + (pincel ? w : 0); c.strokeStyle = 'rgba(255,240,200,0.45)'; c.stroke();
+        c.save(); c.translate(-passo, -passo * 1.2); terPath(c, s); c.restore(); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.stroke(); });
+      borda(t === 'plataforma' ? '#5a3e22' : 'rgba(40,36,26,0.7)', passo * 0.6);
+    }
+    c.restore();
+  }
   function drawTer(c, s, sc, px) {
     const d = TERRENO_POR_ID[s.ter.t], h = Number(s.ter.h) || 0, pat = terPattern(c, d);
     const borda = tone(d.c, -0.5), pincel = s.k === 'free', w = pincel ? Math.max(4, s.sw || 0) : 0;
@@ -20011,7 +20070,7 @@ const Render = (() => {
     if (App.fxPixel !== false) {
       // (lote 305) na cena com chão em pixel, o relevo que veio do gerador já está no chão: só o pintado à mão aparece
       const pxOk = !!(sc.px && PixelMapa.valido(sc.px));
-      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera)) drawTer(ctx, s, sc, p2); ctx.restore(); }, px, 8, TER_ALPHA);
+      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera)) { try { drawTerPx(ctx, s, sc, p2); } catch (e) { drawTer(ctx, s, sc, p2); } } ctx.restore(); }, px, 16);      // (lote 310: o terreno em pixel, no chão)
       return;
     }
     lctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -21402,6 +21461,20 @@ const Render = (() => {
 
   /* ---- Quadro completo ---- */
   let vidaPx = null;
+  // (lote 310) onde há terreno pintado que não é de capim (água, fosso, plataforma, montanha): uma máscara na resolução da arte
+  let bloqC = { k: '', m: null };
+  function bloqueioTer(sc, cv) {
+    const ts = sc.shapes.filter(s => isTer(s) && s.ter.t !== 'mata' && s.ter.t !== 'morro' && !(s.gera && sc.px));
+    if (!ts.length) return null;
+    const k = cv.width + 'x' + cv.height + ':' + ts.map(s => s.id + (s.x || 0) + (s.pts ? s.pts.length + s.pts[0] : 0)).join(',');
+    if (bloqC.k === k) return bloqC.m;
+    const off = document.createElement('canvas'); off.width = cv.width; off.height = cv.height; const g = off.getContext('2d', { willReadFrequently: true }), f = cv.width / (sc.cols * sc.cell);
+    g.setTransform(f, 0, 0, f, 0, 0); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+    for (const s of ts) { terPath(g, s); if (s.k === 'free') { g.lineWidth = Math.max(4, s.sw || 0); g.stroke(); } else g.fill(); }
+    const D = g.getImageData(0, 0, off.width, off.height).data, m = new Uint8Array(off.width * off.height);
+    for (let i = 0; i < m.length; i++) m[i] = D[i * 4 + 3] > 40 ? 1 : 0;
+    bloqC = { k, m }; return m;
+  }
   function draw(ts) {
     const sc = Store.scene();
     if (!sc || cw < 2) return;
@@ -21446,6 +21519,7 @@ const Render = (() => {
     // (lote 260/303) a vida do mapa em pixel, por cima do chão e da água pintada: o capim, a água, os bichos e os tokens no chão
     if (vidaPx) {
       const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
+      vidaPx._fx && (vidaPx._fx.bloq = bloqueioTer(sc, vidaPx));      // (lote 310) o capim não nasce na água, no fosso, na plataforma e na rocha pintados
       ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks); ctx.restore();
     }
     drawGrid(sc, px);

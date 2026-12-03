@@ -678,6 +678,7 @@ const PixelMapa = (() => {
     const FLOR = ['#f2e14c', '#f07aa8', '#ffffff', '#b48cf0', '#ff9a4a'];
     if (k * (window.devicePixelRatio || 1) >= 0.9) for (let i = 0; i < f.tufos.length; i += 3) {
       const x = f.tufos[i], y = f.tufos[i + 1], tp = f.tufos[i + 2];
+      if (f.bloq && f.bloq[y * f.PW + x]) continue;
       if (!vis(x * k, y * k)) continue;
       const w = sopro(x, y) * V, d = w > 1.1 ? 2 : w > 0.35 ? 1 : w < -0.9 ? -1 : 0;
       const [c0, c1] = COR[tp];
