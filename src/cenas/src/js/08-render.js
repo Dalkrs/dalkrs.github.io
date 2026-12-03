@@ -1041,9 +1041,98 @@ const Render = (() => {
      buffs (cura, escudo, aura) em quem recebe. Cada uma dura ~1,1 s (a chuva, 1,5 s). */
   const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300 };
   const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1 };
+  /* (lote 304) A magia com o jeito do elemento, o contato com o chão e a luz. Por cima da animação escolhida (tiro, bola,
+     onda…): no caminho, o rastro do elemento; no impacto, o efeito dele (labareda, cristais, raio do céu, respingo, pedras,
+     cipós, redemoinho, coluna de luz, tentáculos de sombra, anéis rosa); no chão, a onda de poeira (ou o respingo, se cair
+     na água); e a luz da magia, que clareia em volta por um instante. Tudo em pontos (passa pelo pixel da cena). */
+  function tempoDoImpacto(f) { const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
+  const EL_COR = { FOGO: ['#ffe27a', '#ff9a3a', '#e0482a', '#6a5a58'], GELO: ['#ffffff', '#bfe8ff', '#6fb8e8', '#3a78b0'], TROVAO: ['#ffffff', '#fff27a', '#9fd8ff', '#5a7aff'],
+    AGUA: ['#ffffff', '#9fd8ff', '#4f9ae0', '#2a5a9a'], PLANTA: ['#c8f07a', '#7fc84a', '#3f8a35', '#6a4a2a'], VENTO: ['#ffffff', '#e0f0f0', '#b8d8d0', '#90b0a8'],
+    LUZ: ['#ffffff', '#fff6c8', '#ffe27a', '#ffc84a'], SOMBRAS: ['#9a6ac8', '#5a3a7a', '#2a1a3a', '#0e0814'], PSI: ['#ffd0f0', '#ff8ad8', '#d050b0', '#7a2a7a'],
+    PEDRA: ['#d8c8a8', '#a8907a', '#7a6a58', '#4a3e34'] };
+  function elFx(f, now, sq, zig, q, C) {
+    const el = f.el, pal = EL_COR[el] || null, sc = Store.scene();
+    if (!pal && !f.td) return;
+    const an = f.an || 'tiro', ti = f.t0 + tempoDoImpacto(f), e = (now - ti) / 1000;
+    const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, R = C * (f.r ? Math.max(0.8, f.r) : 0.9);
+    const rnd = i => { const v = Math.sin(i * 12.9898 + f.seed * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const P = pal || EL_COR.PEDRA;
+    // ---- no caminho: o rastro ----
+    if (e < 0 && f.x1 != null) {
+      const k = Math.max(0, (now - f.t0) / Math.max(1, ti - f.t0)), x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k;
+      luz(x, y, C * 1.2, P[1], 0.35);
+      for (let i = 0; i < 10; i++) {
+        const back = rnd(i) * 0.22, kk = Math.max(0, k - back), bx = f.x0 + (tx - f.x0) * kk, by = f.y0 + (ty - f.y0) * kk, vida = back / 0.22;
+        let dx = (rnd(i + 3) - 0.5) * q * 2, dy = (rnd(i + 5) - 0.5) * q * 2;
+        if (el === 'FOGO') dy -= vida * C * 0.5; else if (el === 'AGUA' || el === 'GELO') dy += vida * C * 0.5; else if (el === 'SOMBRAS') dy -= vida * C * 0.25; else if (el === 'VENTO') { const a = vida * 9 + i; dx += Math.cos(a) * q * 2; dy += Math.sin(a) * q * 2; }
+        sq(bx + dx, by + dy, q * (el === 'GELO' || el === 'LUZ' ? 0.6 : 0.8), P[Math.min(3, Math.floor(vida * 4))], 1 - vida);
+      }
+      return;
+    }
+    if (e < 0 || e > 1.5) return;
+    const fade = Math.max(0, 1 - e / 1.5);
+    // ---- a luz da magia ----
+    if (pal) luz(tx, ty, Math.max(R, C) * 1.7, el === 'SOMBRAS' ? '#2a1a3a' : P[1], (el === 'SOMBRAS' ? 0 : 0.32) * Math.max(0, 1 - e / 0.8));
+    // ---- o chão: a onda de poeira (ou o respingo na água) ----
+    { const naAgua = (() => { try { const cv = sc && sc.px ? PixelMapa.canvasDe(sc) : null, fx = cv && cv._fx; if (!fx || !fx.lab) return false; const k2 = sc.cols * sc.cell / cv.width, xx = Math.round(tx / k2), yy = Math.round(ty / k2); return fx.lab[yy * fx.PW + xx] === 97; } catch (er) { return false; } })();
+      const u = Math.min(1, e / 0.6), rr = Math.max(R, C * 0.8) * (0.5 + u * 0.9), n = 26;
+      if (u < 1) for (let i = 0; i < n; i++) { const a = i / n * TAU, j = rnd(i + 11) * q; sq(tx + Math.cos(a) * (rr + j), ty + C * 0.25 + Math.sin(a) * (rr + j) * 0.45, q * (naAgua ? 0.7 : 0.9), naAgua ? (i % 2 ? '#ffffff' : '#bfe8ff') : (i % 3 ? '#b8a684' : '#8a7a60'), (1 - u) * 0.8); }
+      if (naAgua && e < 0.8) for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.15 + rnd(i) * 0.7), v = C * (0.6 + rnd(i + 1)), tt = e * 1.6; sq(tx + Math.cos(a) * v * tt, ty + Math.sin(a) * v * tt + C * 2.2 * tt * tt, q * 0.7, '#e8f6ff', 1 - e / 0.8); }
+    }
+    if (!pal) return;
+    // ---- o elemento ----
+    const N = Math.round(6 + Math.min(14, (R / C) * 4));
+    if (el === 'FOGO') {
+      for (let i = 0; i < N; i++) {
+        const a = rnd(i) * TAU, d = Math.sqrt(rnd(i + 1)) * R * 0.8, bx = tx + Math.cos(a) * d, by = ty + Math.sin(a) * d * 0.7, h = C * (0.5 + rnd(i + 2) * 0.7) * Math.min(1, e * 4) * fade;
+        for (let k = 0; k < 6; k++) { const kk = k / 6, w = q * (1.8 - kk * 1.4), fl = Math.sin(now / 60 + i * 3 + k) * q * 0.4 * kk; sq(bx + fl, by - h * kk, w, P[Math.min(3, Math.floor(kk * 3.2))], fade); }
+      }
+      for (let i = 0; i < 12; i++) { const tt = (e * 1.3 + rnd(i + 7)) % 1, a = rnd(i + 9) * TAU; sq(tx + Math.cos(a) * R * 0.5 + Math.sin(tt * 8 + i) * q, ty - tt * C * 2, q * 0.5, tt < 0.5 ? P[0] : P[1], (1 - tt) * fade); }
+    } else if (el === 'GELO') {
+      const cresce = Math.min(1, e / 0.35), quebra = e > 0.9 ? (e - 0.9) / 0.6 : 0;
+      for (let i = 0; i < N; i++) { const a = i / N * TAU + rnd(i) * 0.4, L = R * (0.45 + rnd(i + 1) * 0.5) * cresce;
+        for (let k = 0; k < 7; k++) { const kk = k / 7, d = L * kk, dd = quebra * C * rnd(i + k) * 0.8; sq(tx + Math.cos(a) * d + Math.cos(a) * dd, ty + Math.sin(a) * d * 0.8 + Math.sin(a) * dd + quebra * quebra * C, q * (1.4 - kk), k % 2 ? P[1] : P[0], 1 - quebra); } }
+    } else if (el === 'TROVAO') {
+      for (const t0 of [0, 0.18, 0.4]) { const u = e - t0; if (u < 0 || u > 0.2) continue; const ox = (rnd(t0 * 10) - 0.5) * R; zig(tx + ox + C * 0.6, ty - C * 7, tx + ox * 0.3, ty, 10, C * 0.5, P[0], Math.max(2, q * 0.9), f.seed + t0 * 50); zig(tx + ox + C * 0.6, ty - C * 7, tx + ox * 0.3, ty, 10, C * 0.5, P[2], Math.max(1, q * 0.4), f.seed + t0 * 50); if (sc && !App.tela) App.tela = { k: 'clarao', t0: performance.now() - 250 }; }
+      for (let i = 0; i < 14; i++) { const a = rnd(i) * TAU, d = R * rnd(i + 2) * Math.min(1, e * 3); if (Math.sin(now / 40 + i * 5) > 0.2) sq(tx + Math.cos(a) * d, ty + Math.sin(a) * d * 0.7, q * 0.6, i % 2 ? P[1] : P[2], fade); }
+    } else if (el === 'AGUA') {
+      for (let i = 0; i < N + 6; i++) { const a = -Math.PI * rnd(i), v = C * (0.8 + rnd(i + 1) * 1.4), tt = Math.min(e, 1); const x = tx + Math.cos(a) * v * tt * (rnd(i + 4) < 0.5 ? -1 : 1), y = ty + Math.sin(a) * v * tt + C * 2.6 * tt * tt; sq(x, y, q * 0.8, i % 3 ? P[1] : P[0], fade); }
+      for (let r2 = 0; r2 < 2; r2++) { const u = Math.min(1, (e - r2 * 0.25) / 0.9); if (u <= 0) continue; const rr = R * (0.3 + u), n = 30; for (let i = 0; i < n; i++) { const a = i / n * TAU; sq(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr * 0.5, q * 0.6, P[1], (1 - u) * 0.8); } }
+    } else if (el === 'PEDRA' || (f.td === 'forca' && !el)) {
+      for (let i = 0; i < N; i++) { const a = -Math.PI * (0.1 + rnd(i) * 0.8), v = C * (1 + rnd(i + 1) * 1.6), tt = Math.min(e, 1.1); const x = tx + Math.cos(a) * v * tt * (i % 2 ? 1 : -1), y = ty + Math.sin(a) * v * tt + C * 3.2 * tt * tt; if (y < ty + C * 0.4) sq(x, y, q * (1 + rnd(i + 3)), P[1 + (i % 3)], fade); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, u = Math.min(1, e / 1.2), rr = R * (0.4 + u * 0.8); ctx.globalAlpha = 0.45 * (1 - u); ctx.fillStyle = '#b8a888'; const s2 = C * (0.4 + u * 0.5); ctx.fillRect(Math.round(tx + Math.cos(a) * rr - s2 / 2), Math.round(ty + Math.sin(a) * rr * 0.5 - s2 / 2), Math.round(s2), Math.round(s2)); }
+    } else if (el === 'PLANTA') {
+      for (let i = 0; i < N; i++) { const a = i / N * TAU + rnd(i), L = R * (0.5 + rnd(i + 1) * 0.6) * Math.min(1, e / 0.5), cv0 = (rnd(i + 2) - 0.5) * 2;
+        for (let k = 0; k < 9; k++) { const kk = k / 9, d = L * kk, aa = a + cv0 * kk * 1.2; const x = tx + Math.cos(aa) * d, y = ty + Math.sin(aa) * d * 0.75; if (d > L) break; sq(x, y, q * 0.8, P[k === 8 ? 0 : 2], fade); if (k % 3 === 2) sq(x + q, y - q, q * 0.7, P[1], fade); } }
+    } else if (el === 'VENTO') {
+      for (let i = 0; i < 28; i++) { const u = (i / 28 + e * 0.6) % 1, a = u * TAU * 3 + e * 9, rr = R * (0.2 + u * 0.8); sq(tx + Math.cos(a) * rr, ty - u * C * 2.2 + Math.sin(a) * rr * 0.3, q * 0.7, i % 3 ? P[1] : P[0], fade * (1 - u * 0.5)); }
+      for (let i = 0; i < 6; i++) { const u = (e * 0.8 + i / 6) % 1, a = u * TAU * 2 + i; sq(tx + Math.cos(a) * R * 0.9, ty - u * C * 1.5, q * 0.6, i % 2 ? '#7fb24a' : '#b8862a', fade); }
+    } else if (el === 'LUZ') {
+      const w = Math.max(C * 0.6, R * 0.6) * (1 - Math.min(1, e / 1.2) * 0.6);
+      ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = P[1]; ctx.fillRect(Math.round(tx - w / 2), Math.round(ty - C * 8), Math.round(w), Math.round(C * 8));
+      ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = P[0]; ctx.fillRect(Math.round(tx - w / 5), Math.round(ty - C * 8), Math.round(w / 2.5), Math.round(C * 8));
+      for (let i = 0; i < 14; i++) { const a = rnd(i) * TAU, d = R * rnd(i + 1); if (Math.sin(now / 70 + i * 4) > 0.3) sq(tx + Math.cos(a) * d, ty + Math.sin(a) * d * 0.7 - e * C * 0.6, q * 0.6, P[0], fade); }
+    } else if (el === 'SOMBRAS') {
+      const u = Math.min(1, e / 0.5), volta = e > 1 ? (e - 1) / 0.5 : 0;
+      for (let i = 0; i < N; i++) { const a = i / N * TAU + rnd(i) * 0.5, L = R * (0.6 + rnd(i + 1) * 0.5) * u * (1 - volta);
+        for (let k = 0; k < 8; k++) { const kk = k / 8, d = L * kk, aa = a + Math.sin(now / 160 + i + kk * 4) * 0.35; sq(tx + Math.cos(aa) * d, ty + Math.sin(aa) * d * 0.7, q * (1.3 - kk), P[2 + (k % 2)], 0.9 * fade); } }
+      ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#0e0814'; ctx.beginPath(); ctx.ellipse(tx, ty, R * u, R * u * 0.6, 0, 0, TAU); ctx.fill();
+    } else if (el === 'PSI') {
+      for (let r2 = 0; r2 < 4; r2++) { const u = ((e * 1.2 + r2 / 4) % 1), rr = R * (0.2 + u), n = 26; for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + r2) % 2) continue; sq(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr * 0.6, q * 0.6, P[r2 % 3], (1 - u) * fade); } }
+      for (let i = 0; i < 8; i++) { const a = rnd(i) * TAU + e * 2, d = R * 0.5 * rnd(i + 1); sq(tx + Math.cos(a) * d, ty + Math.sin(a) * d - e * C * 0.4, q * 0.6, P[0], fade); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // a luz da magia: um brilho que soma (clareia o que está em volta), em pontos
+  function luz(x, y, r, cor, a) {
+    if (!(a > 0.01)) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cor); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
+  }
   function drawHabFx(sc, px, now) {
     if (!App.habFx || !App.habFx.length) return;
-    App.habFx = App.habFx.filter(f => now - f.t0 < (FX_DUR[f.an] || 1100));
+    App.habFx = App.habFx.filter(f => now - f.t0 < Math.max(FX_DUR[f.an] || 1100, f.el || f.td ? tempoDoImpacto(f) + 1500 : 0));
     const still = reduce.matches, q = Math.max(3, sc.cell * 0.12), C = sc.cell;
     const sq = (x, y, s, cor, al) => { ctx.globalAlpha = al == null ? 1 : Math.max(0, al); ctx.fillStyle = cor; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s)); };
     const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
@@ -1147,11 +1236,14 @@ const Render = (() => {
       }
       // ---- o estouro (tiro, os outros projéteis e a explosão) ----
       const big = an === 'explosao' || an === 'bola', R = R0 * (big ? 1.25 : 1) * (0.3 + b * 0.9);
-      if (big) { ctx.globalAlpha = fade * 0.35; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx, ty, R, 0, TAU); ctx.fill(); }
+      if (big) { ctx.globalAlpha = fade * (f.el ? 0.14 : 0.35); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(tx, ty, R, 0, TAU); ctx.fill(); }
       const npart = big ? 18 : 12;
       for (let i = 0; i < npart; i++) { const a2 = i / npart * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2); sq(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, q * (an === 'pedra' ? 0.8 : 1), an === 'pedra' ? (i % 2 ? '#a08a70' : cor) : (i % 2 ? cor : '#ffffff'), fade); }
       ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(tx, ty, R * 0.7, 0, TAU); ctx.stroke();
     }
+    // (lote 304) o elemento, o chão e a luz, por cima da animação escolhida
+    if (!still) for (const f of App.habFx) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
   }
 
@@ -1762,7 +1854,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
-    emPixel(sc, p2 => drawHabFx(sc, p2, ts), px);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
+    emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
     treme = [0, 0];
     if (telaViva() && motion()) {

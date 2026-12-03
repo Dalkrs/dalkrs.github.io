@@ -196,6 +196,7 @@ const HabAcao = (() => {
       const Hb = window.TC && window.TC.habilidades;
       const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
       const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
+      if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
       // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
       if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
