@@ -3983,6 +3983,9 @@ const UI = (() => {
       if (Luta.podeDescanso() && Store.scene().tokens.some(t => t.char && !t.clone)) items.push({ label: 'Descanso curto do grupo…', icon: 'rest', run: () => Luta.descansoCurto() });
       if (App.clip.length && (gm || can('draw') || can('fx'))) items.push({ label: 'Colar aqui', icon: 'copy', key: 'Ctrl+V', run: () => Act.pasteAt(p.x, p.y) });
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
+      // (lote 296) as marcas da batalha à mão (o mestre) e o botão de limpar
+      if (gm) for (const [m, nm] of [['queimado', 'Queimado'], ['cratera', 'Cratera'], ['gelo', 'Gelo'], ['sangue', 'Sangue']]) items.push({ label: 'Marca no chão: ' + nm, icon: 'brush', run: () => { const r = sc.cell * (m === 'sangue' ? 0.5 : 1); Store.tx('Marca no chão', () => Store.add('shapes', { id: uid('sh'), k: 'marca', m, x: p.x - r, y: p.y - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 })); } });
+      if (gm && sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const ids = sc.shapes.filter(s => s.k === 'marca').map(s => s.id); Store.tx('Limpar as marcas', () => { for (const id of ids) Store.del('shapes', id); }); toast(ids.length + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
       items.push({ label: 'Enquadrar a cena', icon: 'fit', key: '0', run: () => { Render.fit(); status(); } });
     }
     menu(cx, cy, items);

@@ -362,6 +362,17 @@ const Render = (() => {
     c.lineWidth = s.sw || 0; c.lineJoin = c.lineCap = 'round';
     c.strokeStyle = s.s; if (s.f) c.fillStyle = s.f;
     switch (s.k) {
+      // (lote 296) a marca da batalha no chão: queimado, cratera, gelo ou sangue (no mapa em pixel, sai em pontinhos)
+      case 'marca': {
+        const cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = Math.max(4, Math.min(s.w, s.h) / 2);
+        let sd = (s.seed || 7) >>> 0; const rn = () => { sd = (sd * 1103515245 + 12345) >>> 0; return (sd >>> 8) / 16777216; };
+        const blob = (r, cor, n) => { c.fillStyle = cor; c.beginPath(); const k = n || 11; for (let i = 0; i <= k; i++) { const a = i / k * TAU, rr = r * (0.72 + rn() * 0.4); i ? c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : c.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+        if (s.m === 'queimado') { blob(R, 'rgba(28,20,14,0.72)'); blob(R * 0.6, 'rgba(12,9,7,0.8)'); for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.8; c.fillStyle = rn() < 0.5 ? 'rgba(255,120,40,0.85)' : 'rgba(90,70,55,0.7)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.08, R * 0.08); } }
+        else if (s.m === 'cratera') { blob(R, 'rgba(70,52,36,0.7)'); blob(R * 0.75, 'rgba(38,28,20,0.82)'); c.strokeStyle = 'rgba(160,130,95,0.6)'; c.lineWidth = R * 0.1; c.beginPath(); c.arc(cx - R * 0.06, cy - R * 0.06, R * 0.8, Math.PI * 0.9, Math.PI * 1.6); c.stroke(); for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = R * (0.95 + rn() * 0.35); c.fillStyle = 'rgba(110,90,70,0.8)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.1); } }
+        else if (s.m === 'gelo') { blob(R, 'rgba(200,232,250,0.62)'); blob(R * 0.55, 'rgba(235,248,255,0.7)'); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 4; i++) { const a = rn() * TAU; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * 0.85, cy + Math.sin(a) * R * 0.85); c.stroke(); } }
+        else { for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = rn() * R * 0.7, r2 = R * (0.12 + rn() * 0.22); c.fillStyle = i ? 'rgba(115,10,16,0.78)' : 'rgba(95,6,12,0.85)'; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        break;
+      }
       case 'rect':
         if (s.f) c.fillRect(s.x, s.y, s.w, s.h);
         if (s.sw > 0) c.strokeRect(s.x, s.y, s.w, s.h);
