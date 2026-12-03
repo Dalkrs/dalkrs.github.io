@@ -538,6 +538,7 @@ const PixelMapa = (() => {
         const v = lab[k], x = k % PW, y = (k / PW) | 0;
         if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) {
           const hh = h32(x, y, 29); if (hh >= 0.07) continue;
+          if (cobre[k] || (y > 1 && cobre[k - PW]) || (y > 2 && cobre[k - 2 * PW])) continue;      // (lote 309) nada de capim por cima da árvore, da casa ou da pedra
           tufos.push(x, y, v === 83 ? 1 : (v === 106 && hh < 0.02) || hh < 0.003 ? 2 : v === 70 ? 3 : 0); n++;
         }
       }

@@ -1155,7 +1155,8 @@ function normalizeScene(sc) {
   if (Array.isArray(sc.momentos)) { sc.momentos = sc.momentos.map(cleanMomento).filter(Boolean).slice(0, 20); if (!sc.momentos.length) delete sc.momentos; } else delete sc.momentos;
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
-  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
+  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;
+  { const v = Number(sc.sangue); if (sc.sangue == null || !Number.isFinite(v) || v === 15) delete sc.sangue; else sc.sangue = Math.max(0, Math.min(100, Math.round(v))); }      // (lote 309) o sangue a partir de quanto % da Vida      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
   if (Array.isArray(sc.andaresJ)) { sc.andaresJ = sc.andaresJ.filter(a => a && Number.isFinite(a.x0) && Number.isFinite(a.x1)).slice(0, 12).map(a => Object.assign({ n: Math.round(Number(a.n) || 0), nome: String(a.nome || '').slice(0, 30), x0: a.x0, x1: a.x1 }, a.teto ? { teto: true } : null)); if (!sc.andaresJ.length) delete sc.andaresJ; } else delete sc.andaresJ;

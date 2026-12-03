@@ -32,13 +32,16 @@ const Marcas = (() => {
     'ponteTabuas portaoMadeira biomboPano cestoRoupa banquinho estandarte bandeiras cadeirasPlateia sacoDormir carrinho carrinhoMao bancada').split(' '));
   const SEG = 12000;
   const EL_OK = el => typeof el === 'string' && !!DO_EL[el];
+  // (lote 309) o sangue só escorre do golpe que tira pelo menos esta parte da Vida máxima (o mestre muda na aba Cena; começa em 15%)
+  const limiar = sc => { const v = Number(sc && sc.sangue); return (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 15) / 100; };
+  const passa = (sc, perda, max) => perda / Math.max(1, max || 10) >= limiar(sc) - 1e-9;
   /* (lote 308, pedido do Dalmo) O sangue de todo golpe: a Vida de um token caiu (por qualquer caminho — o número na barra,
      o Descontar, o ataque, a habilidade), sai sangue embaixo dele, maior quanto maior o golpe. Não sangra: o objeto de
      cenário, e o golpe de uma magia de elemento (ela já deixa a marca dela). Só no aparelho de quem mestra (é ele quem
      grava), juntando os golpes de um mesmo instante numa vez só. */
   const semSangue = new Map(); let filaS = [], tS = 0;
   function sangueDoGolpe(tokId, perda, max) {
-    if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
+    if (App.marcasAuto === false || !isGM() || !(perda > 0) || !passa(Store.scene(), perda, max)) return;
     filaS.push([tokId, perda, max]);
     if (!tS) tS = setTimeout(() => {
       tS = 0; const sc = Store.scene(), l = filaS; filaS = []; if (!sc) return;
@@ -181,5 +184,34 @@ const Marcas = (() => {
   function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1)]], 'Marca no chão'); }
   // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
   setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
-  return { sangueDoGolpe, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+  /* (lote 309) No aparelho do jogador: o golpe no token aparece na hora (o sangue local, só deste aparelho), enquanto o
+     pedido vai para o mestre, que grava o sangue de verdade quando receber (na hora, se estiver com a mesa aberta; depois,
+     quando abrir). O local some quando o de verdade chega perto dele, ou em 2 minutos. */
+  const locais0 = [];
+  function sangueLocal(tokId, perda, max) {
+    if (App.marcasAuto === false || isGM() || !(perda > 0)) return;
+    const sc = Store.scene(), t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
+    locais0.push({ cena: sc.id, t0: Date.now(), ja: new Set(sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue').map(s => s.id)), s: { id: 'loc' + Math.random(), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, seed: Math.floor(Math.random() * 99999) + 1 } });
+    if (locais0.length > 40) locais0.shift();
+    Render.request();
+  }
+  function locais(sc) {
+    if (!locais0.length || !sc) return [];
+    const agora = Date.now(), reais = sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue');
+    for (let i = locais0.length - 1; i >= 0; i--) {
+      const l = locais0[i], cx = l.s.x + l.s.w / 2, cy = l.s.y + l.s.h / 2;
+      if (agora - l.t0 > 120000 || (l.cena === sc.id && reais.some(s => !l.ja.has(s.id) && Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy) < sc.cell * 1.2))) locais0.splice(i, 1);
+    }
+    return locais0.filter(l => l.cena === sc.id).map(l => l.s);
+  }
+  // (lote 309) o golpe que chegou ao mestre numa cena que não é a aberta: o sangue vai direto para aquela cena
+  function sangueEm(sceneId, tokId, perda, max) {
+    if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
+    const sc = Store.S.scenes[sceneId], t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
+    Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
+    if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
+  }
+  return { sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
 })();

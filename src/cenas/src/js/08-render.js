@@ -1784,7 +1784,8 @@ const Render = (() => {
     ctx.restore();
 
     // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
-    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1; }, px, 16);
+    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
+      if (typeof Marcas !== 'undefined') for (const s of Marcas.locais(sc)) drawShape(ctx, s); }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
     ctx.globalAlpha = 1;
 
     // Para os jogadores com névoa, cada nível vivo só aparece dentro do que eles enxergam.

@@ -2860,7 +2860,8 @@ function normalizeScene(sc) {
   if (Array.isArray(sc.momentos)) { sc.momentos = sc.momentos.map(cleanMomento).filter(Boolean).slice(0, 20); if (!sc.momentos.length) delete sc.momentos; } else delete sc.momentos;
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
-  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
+  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;
+  { const v = Number(sc.sangue); if (sc.sangue == null || !Number.isFinite(v) || v === 15) delete sc.sangue; else sc.sangue = Math.max(0, Math.min(100, Math.round(v))); }      // (lote 309) o sangue a partir de quanto % da Vida      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
   if (Array.isArray(sc.andaresJ)) { sc.andaresJ = sc.andaresJ.filter(a => a && Number.isFinite(a.x0) && Number.isFinite(a.x1)).slice(0, 12).map(a => Object.assign({ n: Math.round(Number(a.n) || 0), nome: String(a.nome || '').slice(0, 30), x0: a.x0, x1: a.x1 }, a.teto ? { teto: true } : null)); if (!sc.andaresJ.length) delete sc.andaresJ; } else delete sc.andaresJ;
@@ -3020,7 +3021,7 @@ const Store = (() => {
   const MAX_UNDO = 120;
 
   const on = (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); };
-  const emit = (ev, a, b) => { for (const fn of subs[ev] || []) fn(a, b); };
+  const emit = (ev, a, b, c) => { for (const fn of subs[ev] || []) fn(a, b, c); };
 
   const scene = () => S.scenes[S.current];
   const get = (c, id) => { const sc = scene(); return sc && sc[c] ? sc[c].find(o => o.id === id) : undefined; };
@@ -3187,7 +3188,7 @@ const Store = (() => {
         const inv = raw(op, sc);
         if (!inv) continue;
         done.push(op); invs.unshift(inv);
-        if (aqui) emit('live', op, inv);
+        if (aqui) emit('live', op, inv); else emit('fora', op, inv, sceneId);      // (lote 309) o que mudou numa cena que não está aberta
       }
       if (done.length) emit('commit', { sceneId, label: '', ops: done, inv: invs, remote: true });
       return done.length;
@@ -12654,6 +12655,7 @@ const PixelMapa = (() => {
         const v = lab[k], x = k % PW, y = (k / PW) | 0;
         if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) {
           const hh = h32(x, y, 29); if (hh >= 0.07) continue;
+          if (cobre[k] || (y > 1 && cobre[k - PW]) || (y > 2 && cobre[k - 2 * PW])) continue;      // (lote 309) nada de capim por cima da árvore, da casa ou da pedra
           tufos.push(x, y, v === 83 ? 1 : (v === 106 && hh < 0.02) || hh < 0.003 ? 2 : v === 70 ? 3 : 0); n++;
         }
       }
@@ -21450,7 +21452,8 @@ const Render = (() => {
     ctx.restore();
 
     // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
-    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1; }, px, 16);
+    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
+      if (typeof Marcas !== 'undefined') for (const s of Marcas.locais(sc)) drawShape(ctx, s); }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
     ctx.globalAlpha = 1;
 
     // Para os jogadores com névoa, cada nível vivo só aparece dentro do que eles enxergam.
@@ -26928,6 +26931,11 @@ const UI = (() => {
         field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light }, 'Hora do dia')), 'stack'),
         // (lote 295) o mapa que continua: o pedaço vizinho, emendado do lado escolhido (só no mapa em pixel)
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', h('div', { class: 'seg', id: 'sc-continuar' }, [['n', '↑ Norte'], ['o', '← Oeste'], ['l', 'Leste →'], ['s', 'Sul ↓']].map(([k, t]) => h('button', { type: 'button', class: 'seg-b', 'data-continuar': k, title: 'Gera a natureza vizinha e emenda deste lado', onclick: async ev => { ev.currentTarget.disabled = true; const r = await Gerador.continuar(Store.scene(), k); toast(r ? 'O mapa continuou para o ' + t.replace(/[↑↓←→]/g, '').trim().toLowerCase() + '.' : 'Não deu para continuar: o mapa precisa estar em pixel e caber (até 400 quadrados).', r ? { action: 'Desfazer', run: () => { Gerador.desfazerContinuar(r); refresh(); } } : null); refresh(); } }, t))), 'stack') : null,
+        // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
+        isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
+          h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
+          h('span', { class: 'note', text: '% da Vida máxima do token (0 = todo golpe)' }),
+          btn('Usar em todas as cenas', () => { const v = sc.sangue != null ? sc.sangue : 15; let n = 0; for (const id of Store.S.order) { const s2 = Store.S.scenes[id]; if (!s2 || id === sc.id) continue; if (v === 15) delete s2.sangue; else s2.sangue = v; try { Persist.scene(id); } catch (e) { /* segue */ } n++; } toast(`Sangue a partir de ${v}% em ${n + 1} ${n ? 'cenas' : 'cena'}.`); }, { kind: 'small', id: 'sc-sangue-todas' })), 'stack') : null,
         // (lote 285) no amanhecer e no entardecer, a cor do céu (rosado, acinzentado)
         sc.tone === 'amanhecer' || sc.tone === 'entardecer' ? field('Céu', seg('sc-ceu', sc.ceu || '', [['', 'De sempre'], ['rosa', 'Rosado'], ['cinza', 'Acinzentado']], v => S({ ceu: v || undefined }, 'Cor do céu')), 'stack') : null,
         field('Luz ambiente', seg('sc-light', sc.light, [['claro', 'Claro'], ['penumbra', 'Penumbra'], ['escuro', 'Escuro']], v => S({ light: v }, 'Luz ambiente')), 'stack'),
@@ -59972,13 +59980,16 @@ const Marcas = (() => {
     'ponteTabuas portaoMadeira biomboPano cestoRoupa banquinho estandarte bandeiras cadeirasPlateia sacoDormir carrinho carrinhoMao bancada').split(' '));
   const SEG = 12000;
   const EL_OK = el => typeof el === 'string' && !!DO_EL[el];
+  // (lote 309) o sangue só escorre do golpe que tira pelo menos esta parte da Vida máxima (o mestre muda na aba Cena; começa em 15%)
+  const limiar = sc => { const v = Number(sc && sc.sangue); return (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 15) / 100; };
+  const passa = (sc, perda, max) => perda / Math.max(1, max || 10) >= limiar(sc) - 1e-9;
   /* (lote 308, pedido do Dalmo) O sangue de todo golpe: a Vida de um token caiu (por qualquer caminho — o número na barra,
      o Descontar, o ataque, a habilidade), sai sangue embaixo dele, maior quanto maior o golpe. Não sangra: o objeto de
      cenário, e o golpe de uma magia de elemento (ela já deixa a marca dela). Só no aparelho de quem mestra (é ele quem
      grava), juntando os golpes de um mesmo instante numa vez só. */
   const semSangue = new Map(); let filaS = [], tS = 0;
   function sangueDoGolpe(tokId, perda, max) {
-    if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
+    if (App.marcasAuto === false || !isGM() || !(perda > 0) || !passa(Store.scene(), perda, max)) return;
     filaS.push([tokId, perda, max]);
     if (!tS) tS = setTimeout(() => {
       tS = 0; const sc = Store.scene(), l = filaS; filaS = []; if (!sc) return;
@@ -60121,7 +60132,36 @@ const Marcas = (() => {
   function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1)]], 'Marca no chão'); }
   // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
   setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
-  return { sangueDoGolpe, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+  /* (lote 309) No aparelho do jogador: o golpe no token aparece na hora (o sangue local, só deste aparelho), enquanto o
+     pedido vai para o mestre, que grava o sangue de verdade quando receber (na hora, se estiver com a mesa aberta; depois,
+     quando abrir). O local some quando o de verdade chega perto dele, ou em 2 minutos. */
+  const locais0 = [];
+  function sangueLocal(tokId, perda, max) {
+    if (App.marcasAuto === false || isGM() || !(perda > 0)) return;
+    const sc = Store.scene(), t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
+    locais0.push({ cena: sc.id, t0: Date.now(), ja: new Set(sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue').map(s => s.id)), s: { id: 'loc' + Math.random(), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, seed: Math.floor(Math.random() * 99999) + 1 } });
+    if (locais0.length > 40) locais0.shift();
+    Render.request();
+  }
+  function locais(sc) {
+    if (!locais0.length || !sc) return [];
+    const agora = Date.now(), reais = sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue');
+    for (let i = locais0.length - 1; i >= 0; i--) {
+      const l = locais0[i], cx = l.s.x + l.s.w / 2, cy = l.s.y + l.s.h / 2;
+      if (agora - l.t0 > 120000 || (l.cena === sc.id && reais.some(s => !l.ja.has(s.id) && Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy) < sc.cell * 1.2))) locais0.splice(i, 1);
+    }
+    return locais0.filter(l => l.cena === sc.id).map(l => l.s);
+  }
+  // (lote 309) o golpe que chegou ao mestre numa cena que não é a aberta: o sangue vai direto para aquela cena
+  function sangueEm(sceneId, tokId, perda, max) {
+    if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
+    const sc = Store.S.scenes[sceneId], t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
+    Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
+    if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
+  }
+  return { sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -60783,7 +60823,7 @@ function barFloats(op, inv) {
     const a = was[i];
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
     if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
-    if (a.v > b.v && ehVida(b) && typeof Marcas !== 'undefined') Marcas.sangueDoGolpe(t.id, a.v - b.v, b.m);      // (lote 308) todo golpe sangra
+    if (a.v > b.v && ehVida(b) && typeof Marcas !== 'undefined') { if (isGM()) Marcas.sangueDoGolpe(t.id, a.v - b.v, b.m); else Marcas.sangueLocal(t.id, a.v - b.v, b.m); }      // (lote 308/309) todo golpe sangra
     // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
     // (lote 246) quem não vê os números da Vida recebe o número do golpe e da cura pelo mestre (Nuvem.numFx), não o "−"
     if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && !(typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador())) floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
@@ -60829,6 +60869,11 @@ async function start(snap) {
   const nasceuEscondida = !naTela();
   if (!nasceuEscondida && window.innerWidth < 900) App.sideOpen = false;
 
+  // (lote 309) o golpe numa cena que o mestre não está vendo (o jogador estava em outra): o sangue vai para lá
+  Store.on('fora', (op, inv, sid) => { try {
+    if (!isGM() || !inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars || typeof Marcas === 'undefined') return;
+    op.p.bars.forEach((b, i) => { const a = inv.p.bars[i]; if (a && a.on && b.on && a.n === b.n && a.m === b.m && a.v > b.v && ehVida(b)) Marcas.sangueEm(sid, op.id, a.v - b.v, b.m); });
+  } catch (e) { /* segue */ } });
   Store.on('live', (op, inv) => { Vision.onOp(op, inv); barFloats(op, inv); if (typeof PainelBarras !== 'undefined' && PainelBarras.aoLive) PainelBarras.aoLive(op, inv); Render.request(); });
   Store.on('commit', e => { Persist.scene(e.sceneId); UI.refresh(); Render.request(); });
   Store.on('sel', () => { Vision.selChanged(); UI.refresh(); Render.request(); });

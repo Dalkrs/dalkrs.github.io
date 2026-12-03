@@ -135,7 +135,7 @@ function barFloats(op, inv) {
     const a = was[i];
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
     if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
-    if (a.v > b.v && ehVida(b) && typeof Marcas !== 'undefined') Marcas.sangueDoGolpe(t.id, a.v - b.v, b.m);      // (lote 308) todo golpe sangra
+    if (a.v > b.v && ehVida(b) && typeof Marcas !== 'undefined') { if (isGM()) Marcas.sangueDoGolpe(t.id, a.v - b.v, b.m); else Marcas.sangueLocal(t.id, a.v - b.v, b.m); }      // (lote 308/309) todo golpe sangra
     // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
     // (lote 246) quem não vê os números da Vida recebe o número do golpe e da cura pelo mestre (Nuvem.numFx), não o "−"
     if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && !(typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador())) floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
@@ -181,6 +181,11 @@ async function start(snap) {
   const nasceuEscondida = !naTela();
   if (!nasceuEscondida && window.innerWidth < 900) App.sideOpen = false;
 
+  // (lote 309) o golpe numa cena que o mestre não está vendo (o jogador estava em outra): o sangue vai para lá
+  Store.on('fora', (op, inv, sid) => { try {
+    if (!isGM() || !inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars || typeof Marcas === 'undefined') return;
+    op.p.bars.forEach((b, i) => { const a = inv.p.bars[i]; if (a && a.on && b.on && a.n === b.n && a.m === b.m && a.v > b.v && ehVida(b)) Marcas.sangueEm(sid, op.id, a.v - b.v, b.m); });
+  } catch (e) { /* segue */ } });
   Store.on('live', (op, inv) => { Vision.onOp(op, inv); barFloats(op, inv); if (typeof PainelBarras !== 'undefined' && PainelBarras.aoLive) PainelBarras.aoLive(op, inv); Render.request(); });
   Store.on('commit', e => { Persist.scene(e.sceneId); UI.refresh(); Render.request(); });
   Store.on('sel', () => { Vision.selChanged(); UI.refresh(); Render.request(); });

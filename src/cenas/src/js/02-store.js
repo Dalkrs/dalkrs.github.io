@@ -18,7 +18,7 @@ const Store = (() => {
   const MAX_UNDO = 120;
 
   const on = (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); };
-  const emit = (ev, a, b) => { for (const fn of subs[ev] || []) fn(a, b); };
+  const emit = (ev, a, b, c) => { for (const fn of subs[ev] || []) fn(a, b, c); };
 
   const scene = () => S.scenes[S.current];
   const get = (c, id) => { const sc = scene(); return sc && sc[c] ? sc[c].find(o => o.id === id) : undefined; };
@@ -185,7 +185,7 @@ const Store = (() => {
         const inv = raw(op, sc);
         if (!inv) continue;
         done.push(op); invs.unshift(inv);
-        if (aqui) emit('live', op, inv);
+        if (aqui) emit('live', op, inv); else emit('fora', op, inv, sceneId);      // (lote 309) o que mudou numa cena que não está aberta
       }
       if (done.length) emit('commit', { sceneId, label: '', ops: done, inv: invs, remote: true });
       return done.length;
