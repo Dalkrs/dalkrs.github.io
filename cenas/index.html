@@ -12374,8 +12374,14 @@ const PixelMapa = (() => {
       const cant = [[X + tx * hw + nx * hd, Y + ty * hw + ny * hd], [X - tx * hw + nx * hd, Y - ty * hw + ny * hd], [X - tx * hw - nx * hd, Y - ty * hw - ny * hd], [X + tx * hw - nx * hd, Y + ty * hw - ny * hd]];
       const xs = cant.map(p => p[0]), ys = cant.map(p => p[1]);
       const m = poli(caixa(Math.min(...xs), Math.min(...ys), Math.max(...xs) + 1, Math.max(...ys) + 1, PW, PH), cant);
+      // (lote 279) o telhado de quatro águas (em parte das casas mais largas que fundas): as pontas viram triângulos
+      const quatro = larg >= fundo * 0.9 && larg >= 3 && h32(Math.round(cx * 10), Math.round(cy * 10), 21) < 0.42;
       return { m, cor: (x, y) => {
-        const s = (x + 0.5 - X) * nx + (y + 0.5 - Y) * ny;
+        const s = (x + 0.5 - X) * nx + (y + 0.5 - Y) * ny, t = (x + 0.5 - X) * tx + (y + 0.5 - Y) * ty;
+        if (quatro && hw - Math.abs(t) < hd - Math.abs(s)) {
+          const e = hw - Math.abs(t), luzT = -(tx * -0.7071 + ty * -0.7071) * Math.sign(t);
+          return telhado(pal, e, luzT > 0 ? 2 : 0, Math.floor(e) % 2 === 0);
+        }
         const lado = Math.sign(s), luzN = -(nx * -0.7071 + ny * -0.7071) * lado;
         const face = Math.abs(s) < 0.75 ? 3 : luzN > 0 ? 2 : 1;
         return telhado(pal, s, face, Math.abs(s) >= 0.75 && (Math.floor(Math.abs(s)) % 2 === 0));
@@ -12501,6 +12507,8 @@ const PixelMapa = (() => {
     const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
+    // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
+    const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
     for (const o of lista) {
       if (o[0] === 'y') continue;
       let r; try { r = FAZ[o[0]](o); } catch (e) { continue; }
@@ -12508,13 +12516,38 @@ const PixelMapa = (() => {
       const [dx, dy, f] = SOMBRA[o[0]];
       sombra(r.m, dx, dy, f);
       pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' ? null : PAL.O0));
-      if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.18) chamines.push(o);
+      if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
     }
     // as chaminés (3x3, a boca escura)
     for (const o of chamines) {
-      const a = o[3] * Math.PI / 180, X = Math.round(P8(o[1]) + Math.cos(a) * P8(o[5]) * 0.22), Y = Math.round(P8(o[2]) + Math.sin(a) * P8(o[5]) * 0.22);
+      const [X, Y] = chamPos(o);
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + j - 1; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, i === 1 && j === 1 ? PAL.O0 : PAL.K2); }
       for (let i = 0; i < 3; i++) { const x = X + i - 1, y = Y + 2; if (x >= 0 && y < PH) put(y * PW + x, PAL.K0); }
+    }
+    /* (lote 279) A fachada vista de cima: a porta na beira da frente (a da rua), com o degrau de pedra do lado de fora;
+       em parte das casas, um toldo listrado sobre a porta ou uma água-furtada (a janelinha no telhado da frente). */
+    const naCasa = (o, t0, t1, s0, s1, cor) => {
+      const a = o[3] * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, X = P8(o[1]), Y = P8(o[2]);
+      const cs = [[t0, s0], [t1, s0], [t0, s1], [t1, s1]].map(([t, s2]) => [X + tx * t + nx * s2, Y + ty * t + ny * s2]);
+      const xa = Math.floor(Math.min(...cs.map(c => c[0]))), xb = Math.ceil(Math.max(...cs.map(c => c[0]))), ya = Math.floor(Math.min(...cs.map(c => c[1]))), yb = Math.ceil(Math.max(...cs.map(c => c[1])));
+      for (let y = Math.max(0, ya); y <= Math.min(PH - 1, yb); y++) for (let x = Math.max(0, xa); x <= Math.min(PW - 1, xb); x++) {
+        const dx = x + 0.5 - X, dy = y + 0.5 - Y, t = dx * tx + dy * ty, s2 = dx * nx + dy * ny;
+        if (t >= t0 && t < t1 && s2 >= s0 && s2 < s1) { const c = typeof cor === 'function' ? cor(t - t0, s2 - s0) : cor; if (c) put(y * PW + x, c); }
+      }
+    };
+    for (const o of lista) {
+      if (o[0] !== 'h') continue;
+      const hd = P8(o[5]) / 2, hw = P8(o[4]) / 2, hs = k => h32(Math.round(o[1] * 10), Math.round(o[2] * 10), k);
+      const dp = Math.round((hs(31) - 0.5) * hw * 0.5);                                   // a porta, perto do meio da frente
+      naCasa(o, dp - 1.5, dp + 1.5, -hd - 2, -hd, PAL.Q2);                                 // o degrau
+      naCasa(o, dp - 1, dp + 1, -hd - 0.6, -hd + 0.6, PAL.M0);                             // a porta
+      if (hs(33) < 0.3) {                                                                  // o toldo listrado
+        const tc = TOLDOS[Math.floor(hs(34) * TOLDOS.length) % TOLDOS.length];
+        naCasa(o, dp - hw * 0.45 - 1, dp + hw * 0.45 + 1, -hd - 3, -hd - 1, (t) => (Math.floor(t / 2) % 2 ? tc[1] : tc[0]));
+      } else if (o[5] >= 4 && hs(35) < 0.55) {                                             // a água-furtada no telhado da frente
+        const dt = Math.round((hs(36) - 0.5) * hw);
+        naCasa(o, dt - 2, dt + 2, -hd * 0.62, -hd * 0.62 + 3, (t, s2) => (s2 < 1 ? PAL.K1 : t >= 1 && t < 3 ? (px.noite ? PAL.Y0 : PAL.W1) : PAL.K2));
+      }
     }
     // (lote 259) a noite: tudo escurece e azula; as janelas das casas e os lampiões acendem
     if (px.noite) {
@@ -12550,7 +12583,7 @@ const PixelMapa = (() => {
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
     cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
-      fumaca: chamines.slice(0, 300).map(o => { const a = o[3] * Math.PI / 180; return [P8(o[1]) + Math.cos(a) * P8(o[5]) * 0.22, P8(o[2]) + Math.sin(a) * P8(o[5]) * 0.22]; }), noite: !!px.noite };
+      fumaca: chamines.slice(0, 300).map(chamPos), noite: !!px.noite };
     return cv;
   }
 
@@ -38911,7 +38944,12 @@ const Pixelizar = (() => {
       // (lote 266) a tenda, a oca e a iurte (redondas): a cúpula de palha
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
-      else o.push(k.w >= k.h ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 90, um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 0, um(k.h), um(k.w), tel]);
+      else {
+        // (lote 279) a casa olha para o lado da porta (a porta e o degrau saem na rua); sem porta, pelo formato
+        const ld = k.porta && k.porta.lado, ANG = { n: 90, s: 270, o: 0, l: 180 };
+        if (ld && ANG[ld] != null) o.push(ld === 'n' || ld === 's' ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), ANG[ld], um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), ANG[ld], um(k.h), um(k.w), tel]);
+        else o.push(k.w >= k.h ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 90, um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 0, um(k.h), um(k.w), tel]);
+      }
     });
     // o que o gerador desenhou por cima: píeres, molhes e pontes (caixa, faixa ou polígono) e os barcos
     const faixa = (pts, larg, m) => {

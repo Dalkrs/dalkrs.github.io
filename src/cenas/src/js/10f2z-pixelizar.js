@@ -196,7 +196,12 @@ const Pixelizar = (() => {
       // (lote 266) a tenda, a oca e a iurte (redondas): a cúpula de palha
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
-      else o.push(k.w >= k.h ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 90, um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 0, um(k.h), um(k.w), tel]);
+      else {
+        // (lote 279) a casa olha para o lado da porta (a porta e o degrau saem na rua); sem porta, pelo formato
+        const ld = k.porta && k.porta.lado, ANG = { n: 90, s: 270, o: 0, l: 180 };
+        if (ld && ANG[ld] != null) o.push(ld === 'n' || ld === 's' ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), ANG[ld], um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), ANG[ld], um(k.h), um(k.w), tel]);
+        else o.push(k.w >= k.h ? ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 90, um(k.w), um(k.h), tel] : ['h', um(k.x + k.w / 2), um(k.y + k.h / 2), 0, um(k.h), um(k.w), tel]);
+      }
     });
     // o que o gerador desenhou por cima: píeres, molhes e pontes (caixa, faixa ou polígono) e os barcos
     const faixa = (pts, larg, m) => {
