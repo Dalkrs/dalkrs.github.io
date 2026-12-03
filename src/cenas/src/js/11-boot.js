@@ -272,7 +272,7 @@ async function start(snap) {
       Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao,
         nome: typeof ger.nome === 'string' ? ger.nome : null, id: typeof alvo.cena === 'string' ? alvo.cena : null,
         // (lote 7, parte 5a) o que os eventos do mapa levam para a cena: as zonas que a cobrem, o chão seco e os nomes deles
-        fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true,
+        fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true, ceu: ger.ceu === 'rosa' || ger.ceu === 'cinza' ? ger.ceu : null,
         eventos: Array.isArray(ger.eventos) ? ger.eventos.filter(x => typeof x === 'string').map(x => x.slice(0, 60)).slice(0, 6) : null,
         // (lote 14, parte 14a) o hexágono do mapa (o chão dele e dos vizinhos, o rio e os caminhos) e as outras abas já preenchidas
         hex: ger.hex && typeof ger.hex === 'object' ? ger.hex : null, ops: ger.ops && typeof ger.ops === 'object' ? ger.ops : null,

@@ -952,10 +952,15 @@ const wallBlocksMove = w => !wallOpen(w) && w.k !== 'veil';
 
 const TONES = [
   { id: 'dia', n: 'Dia', light: 'claro', tint: null },
+  { id: 'amanhecer', n: 'Amanhecer', light: 'claro', tint: 'rgba(255,185,165,0.26)' },      // (lote 285)
   { id: 'entardecer', n: 'Entardecer', light: 'claro', tint: 'rgba(255,150,70,0.30)' },
   { id: 'noite', n: 'Noite', light: 'penumbra', tint: 'rgba(70,100,190,0.40)' },
   { id: 'breu', n: 'Breu', light: 'escuro', tint: 'rgba(40,50,90,0.35)' },
 ];
+/* (lote 285) O céu do amanhecer e do entardecer numa região: rosado (o Vale das mil torres) ou acinzentado (as zonas
+   vulcânicas). Nas outras horas, o tom de sempre. */
+const CEU_TINT = { amanhecer: { rosa: 'rgba(255,150,200,0.34)', cinza: 'rgba(165,160,160,0.42)' }, entardecer: { rosa: 'rgba(255,125,175,0.36)', cinza: 'rgba(150,140,140,0.45)' } };
+const tintDoCeu = (tone, ceu) => (ceu && CEU_TINT[tone.id] && CEU_TINT[tone.id][ceu]) || tone.tint;
 const WEATHERS = [['', 'Nenhum'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['neblina', 'Neblina'], ['cinzas', 'Cinzas e brasas'], ['vagalumes', 'Vaga-lumes'], ['folhas', 'Folhas ao vento'], ['petalas', 'Pétalas ao vento'], ['poeira', 'Poeira no ar'],
   // (lote 158) os climas novos
   ['tempestade', 'Tempestade com raios'], ['garoa', 'Garoa'], ['granizo', 'Granizo'], ['nevasca', 'Nevasca'], ['areia', 'Tempestade de areia'],
@@ -1138,6 +1143,7 @@ function normalizeScene(sc) {
   if (Array.isArray(sc.momentos)) { sc.momentos = sc.momentos.map(cleanMomento).filter(Boolean).slice(0, 20); if (!sc.momentos.length) delete sc.momentos; } else delete sc.momentos;
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
+  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   if (Number.isFinite(Number(sc.nivel)) && sc.nivel !== null && sc.nivel !== '') sc.nivel = clamp(Math.round(Number(sc.nivel)), -20, 50); else delete sc.nivel;
   if (sc.soEscada === true) sc.soEscada = true; else delete sc.soEscada;

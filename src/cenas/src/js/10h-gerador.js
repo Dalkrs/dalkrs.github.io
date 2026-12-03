@@ -446,6 +446,7 @@ const Gerador = (() => {
             const tp = Tempo.prefs();
             const txtTp = Tempo.vale(l) && Tempo.liga(tp) ? await Tempo.aplicar(sc, Object.assign({}, tp, { mascara: Tempo.mascaraDe(p), proteger: p.trama ? p.trama.passos.filter(x => x.porta).map(x => x.porta).concat(p.trama.atalho ? [p.trama.atalho.porta] : []) : [] }), p.seed).catch(e => { console.error(e); return ''; }) : '';
             if (usaEv(l) && evDaAba(l).fx.length) cobrirComZonas(sc, evDaAba(l).fx);
+            if (pre && (pre.ceu === 'rosa' || pre.ceu === 'cinza')) { sc.ceu = pre.ceu; Persist.scene(sc.id); }      // (lote 285) o céu da região do mapa
             // (lote 158) os objetos do tema, antes de povoar (os inimigos e os moradores ficam fora deles)
             let txtTema = '';
             try {

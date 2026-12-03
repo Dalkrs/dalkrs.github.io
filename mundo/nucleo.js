@@ -2476,6 +2476,7 @@
         const itens = (Array.isArray(enc.itens) ? enc.itens : []).filter(ehObj).slice(0, 200).map(it => ({ p: inteiro(it.p, 1, 1, 1e6), txt: texto(it.txt) }));
         const r = Object.assign(b, { pts, fac: idRef(o.fac), cor: cor(o.cor, ''), custo: custoOuNada(o.custo), enc: { chance: inteiro(enc.chance, 0, 0, 100), itens }, pai: idRef(o.pai) });
         if (tem(ESTILOS_CENA, o.estilo)) r.estilo = o.estilo;          // (lote 7, parte 4b) o estilo das cenas geradas aqui
+        if (tem(CEUS, o.ceu)) r.ceu = o.ceu;                            // (lote 285) a cor do céu no amanhecer e no entardecer
         // (lote 7, parte 5c) o clima: o ajuste da região, o de hoje escolhido à mão e (na projeção) o de hoje pronto
         const aj = normAjusteClima(o.clima), chj = normDiaK(o.chj);
         if (aj) r.clima = aj;
@@ -2592,6 +2593,8 @@
     if (c.noi != null && c.noi !== '') out.noi = inteiro(c.noi, null, 1, MAX_TEMPOS + 1);
     if (out.ent == null) delete out.ent;
     if (out.noi == null) delete out.noi;
+    // (lote 285) até que tempo vai o amanhecer (sem ele, não há amanhecer)
+    if (c.ama != null && c.ama !== '') { const v = inteiro(c.ama, null, 0, MAX_TEMPOS); if (v) out.ama = v; }
     // (lote 281) até que tempo vai a noite (sem ele, até o fim do dia). O Bruno: a noite vai do 6º ao 9º tempo
     if (c.nfim != null && c.nfim !== '') { const v = inteiro(c.nfim, null, 1, MAX_TEMPOS); if (v != null) out.nfim = v; }
     return out;
@@ -2603,12 +2606,20 @@
   function quandoEscurece(cal) {
     const tpd = tpdDe(cal), ent = ehObj(cal) && Number.isInteger(cal.ent) ? cal.ent : entDe(tpd), noi = ehObj(cal) && Number.isInteger(cal.noi) ? cal.noi : noiDe(tpd);
     const nfim = ehObj(cal) && Number.isInteger(cal.nfim) ? cal.nfim : tpd;
-    return { ent, noi, nfim, padraoEnt: entDe(tpd), padraoNoi: noiDe(tpd) };
+    const ama = ehObj(cal) && Number.isInteger(cal.ama) ? cal.ama : 0;
+    return { ent, noi, nfim, ama, padraoEnt: entDe(tpd), padraoNoi: noiDe(tpd) };
   }
   // 'dia', 'entardecer' ou 'noite', pelo tempo de agora (1º, 2º… do dia)
   function horaDoTempo(cal) {
     const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1, q = quandoEscurece(cal);
-    return t >= q.noi && t <= q.nfim ? 'noite' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
+    return t >= q.noi && t <= q.nfim ? 'noite' : t <= q.ama ? 'amanhecer' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
+  }
+  /* (lote 285) A cor do céu no amanhecer e no entardecer: 'rosa' (o Vale das mil torres), 'cinza' (as zonas vulcânicas)
+     ou null (a de sempre). Vem da região mais de dentro que tem uma (sobe pelos pais). */
+  const CEUS = { rosa: 'Rosado', cinza: 'Acinzentado' };
+  function ceuNoPonto(mapa, x, y) {
+    for (const r0 of regioesEm(mapa, x, y)) { let r = r0; for (let i = 0; r && i < 20; i++) { if (tem(CEUS, r.ceu)) return r.ceu; r = r.pai ? (mapa.objs || []).find(o => o.id === r.pai && o.k === 'r') : null; } }
+    return null;
   }
   function normImg(v, larg, alt) {
     if (!ehObj(v) || typeof v.url !== 'string' || v.url.length > 2048 || !/^(https?:\/\/|idb:)/i.test(v.url)) return null;
@@ -4354,7 +4365,7 @@
     TIPOS_GRUPO, ARMAS_IDS, MODOS_ROTA, MAX_PARADAS, camposDoTipo, tracarRota, encontrosNoCaminho, temposDaParada, nomeDaParada, marchar,
     CLIMAS, CLIMA_ESTACOES, AJUSTES_CLIMA, ZONAS, estacaoDoMes, estacaoDe, ESTACOES_NOMES, tabelaPadraoDoMes, chancesDoClima, climaSorteado, climaDoDia, regiaoDoClima, climaNoPonto, zonasNoPonto, efeitoDasZonas, sorteioDoDia,
     HONRA, TERRENOS_NOVOS, TERRENOS_L54, TERRENOS_L57, TERRENOS_L93, TEX_AGUA, redeDoHex, trilhasDoMapa, margemDoHex, meioDoLado, VIZ_REDE, TEX_VIA, mudarHonra, facMudar, facNovoRecurso, facTirarRecurso, terrenosQueFaltam,
-    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, rotaMaisRapida, pontosDoCaminho, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo,
+    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, rotaMaisRapida, pontosDoCaminho, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo, CEUS, ceuNoPonto,
     normBr,
     MIS_E, situacaoDaMissao,
     CADA_CLIMA, VIZINHOS_CLIMA, cadaDe, trechoDoTempo, trechoAgora, trechosDoDia, comecoDoTrecho, climaDoTrecho, climaSorteadoDoTrecho, climasDoDia, passoDoClima,

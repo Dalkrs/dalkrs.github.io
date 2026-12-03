@@ -1613,7 +1613,7 @@ const Render = (() => {
     if (tone && tone.tint) {
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = tone.tint; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = tintDoCeu(tone, sc.ceu); ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
 

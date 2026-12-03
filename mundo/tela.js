@@ -1430,10 +1430,29 @@
     }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
     const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;
-    // (lote 281) a hora vem do calendário do mapa (o mesmo das cenas): o Bruno pôs a noite do 6º ao 9º tempo
+    // (lote 281) a hora vem do calendário do mapa (o mesmo das cenas): amanhecer, dia, entardecer e noite (aba Mapa)
     const hr = N() && N().horaDoTempo ? N().horaDoTempo(m.cal) : (f >= 0.8 || f < 0.1 ? 'noite' : f >= 0.65 ? 'entardecer' : 'dia');
     const noite = hr === 'noite', tarde = hr === 'entardecer';
-    if (tarde) { c.fillStyle = 'rgba(255,130,60,0.13)'; c.fillRect(0, 0, W, H); }
+    const manha = hr === 'amanhecer';
+    if (tarde) { c.fillStyle = 'rgba(255,130,60,0.16)'; c.fillRect(0, 0, W, H); }
+    if (manha) { c.fillStyle = 'rgba(255,175,150,0.15)'; c.fillRect(0, 0, W, H); }      // (lote 285) o amanhecer: dourado-rosado
+    /* (lote 285) o céu de algumas regiões nessas horas: rosado (o Vale das mil torres) ou acinzentado (as zonas
+       vulcânicas e todo hexágono de lava), por cima, hexágono a hexágono */
+    if ((tarde || manha) && d && N().ceuNoPonto) {
+      if (!fxClima.ceu) fxClima.ceu = new Map();
+      const cor = { rosa: manha ? 'rgba(255,120,190,0.22)' : 'rgba(255,100,170,0.24)', cinza: 'rgba(95,92,95,0.32)' }, caminhos = { rosa: new Path2D(), cinza: new Path2D() }, rr = tam * k / Math.sqrt(3) + 0.5;
+      let feitos = 0, algum = false;
+      for (const { t: tr, hs } of d.lista) for (const p of hs) {
+        const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, tam * k)) continue;
+        let cu = tr.tex === 'lava' ? 'cinza' : fxClima.ceu.get(p.q + ',' + p.r);
+        if (cu === undefined) { if (feitos++ > 3000) continue; try { cu = N().ceuNoPonto(m, p.x, p.y) || null; } catch (e) { cu = null; } fxClima.ceu.set(p.q + ',' + p.r, cu); }
+        if (!cu) continue;
+        const pa = caminhos[cu]; algum = true;
+        for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; pa[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); }
+        pa.closePath();
+      }
+      if (algum) for (const kk of ['rosa', 'cinza']) { c.fillStyle = cor[kk]; c.fill(caminhos[kk]); }
+    }
     if (noite) {
       c.fillStyle = 'rgba(8,14,40,0.42)'; c.fillRect(0, 0, W, H);
       const LUZ = { cidade: 6, vila: 3, castelo: 4, porto: 5, templo: 3, torre: 2, capital: 8 };

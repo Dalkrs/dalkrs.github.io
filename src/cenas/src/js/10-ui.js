@@ -3668,6 +3668,8 @@ const UI = (() => {
         field('Na diagonal', seg('gr-d', g.diag, [['cheb', 'Conta 1 quadrado'], ['eucl', 'Distância real']], v => S({ grid: Object.assign({}, g, { diag: v }) })), 'stack'))),
       acc(secR('c-amb', 'Ambiente', true, [(TONES.find(x => x.id === sc.tone) || TONES[0]).n, { claro: 'claro', penumbra: 'penumbra', escuro: 'escuro' }[sc.light] || '', sc.weather.k ? (WEATHERS.find(x => x[0] === sc.weather.k) || ['', ''])[1].toLowerCase() : 'sem clima'].filter(Boolean).join(' · '),
         field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light }, 'Hora do dia')), 'stack'),
+        // (lote 285) no amanhecer e no entardecer, a cor do céu (rosado, acinzentado)
+        sc.tone === 'amanhecer' || sc.tone === 'entardecer' ? field('Céu', seg('sc-ceu', sc.ceu || '', [['', 'De sempre'], ['rosa', 'Rosado'], ['cinza', 'Acinzentado']], v => S({ ceu: v || undefined }, 'Cor do céu')), 'stack') : null,
         field('Luz ambiente', seg('sc-light', sc.light, [['claro', 'Claro'], ['penumbra', 'Penumbra'], ['escuro', 'Escuro']], v => S({ light: v }, 'Luz ambiente')), 'stack'),
         note((sc.light === 'claro' ? 'Tudo iluminado. As fontes de luz não fazem diferença.' : sc.light === 'penumbra' ? 'Dá para enxergar, mas escuro. As fontes de luz clareiam ao redor.' : 'Os jogadores só enxergam o que alguma luz alcança, ou o que a visão no escuro deles permite.') + ' A hora do dia colore o mapa e já escolhe a luz; dá para trocar a luz depois.'),
         field('Clima', selClima('sc-wk', sc.weather.k || '', v => S({ weather: Object.assign({}, sc.weather, { k: v }) }, 'Clima'))),      // (lote 158: em grupos)

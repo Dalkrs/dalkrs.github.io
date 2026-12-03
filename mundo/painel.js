@@ -1929,7 +1929,7 @@
      a erupção e os meteoros, cinzas; o inverno, neve; a assombração, neblina; a magia e o reino secreto, vaga-lumes), a
      hora (o eclipse escurece; a lua de sangue faz noite, se for de dia), as zonas que cobrem a cena (a Lua de sangue, a
      Névoa de espíritos) e o chão seco (a seca) — N().cenaNoPonto */
-  function horaComEventos(h0, c) { return c.hora === 'breu' ? 'breu' : c.hora === 'noite' && (h0 === 'dia' || h0 === 'entardecer') ? 'noite' : h0; }
+  function horaComEventos(h0, c) { return c.hora === 'breu' ? 'breu' : c.hora === 'noite' && (h0 === 'dia' || h0 === 'entardecer' || h0 === 'amanhecer') ? 'noite' : h0; }
   // o estilo da região mais de dentro que tiver um (subindo pelas de fora dela)
   function estiloNoPonto(m, x, y) {
     for (const r of N().regioesEm(m, x, y)) { let o = r, n = 0; while (o && n < 12) { if (o.estilo) return o.estilo; o = o.pai ? achar(m, o.pai) : null; n++; } }
@@ -1939,6 +1939,8 @@
   const estacaoNoPonto = (m, c) => (c.eventos.some(e => e && e.tipo === 'inverno') ? 'inverno' : N().estacaoDe(m.cal, N().dataDe(m.cal, m.cal && m.cal.dia).mes));
   const comum = (m, x, y) => {
     const e = estiloNoPonto(m, x, y), c = N().cenaNoPonto(m, x, y), out = { hora: horaComEventos(N().horaDoTempo(m.cal), c), clima: c.clima, estacao: estacaoNoPonto(m, c) };
+    // (lote 285) o céu da região (rosado, acinzentado) ou o da lava
+    { let cu = N().ceuNoPonto ? N().ceuNoPonto(m, x, y) : null; try { const tr = terrenoNoPonto(m, x, y); if (!cu && tr && tr.tex === 'lava') cu = 'cinza'; } catch (er) { /* sem o terreno */ } if (cu) out.ceu = cu; }
     // (lote 7, parte 5c) sem clima de evento, o clima do dia (o da região, ou o do mundo)
     if (!out.clima && N().climaNoPonto) { const cl = N().CLIMAS[N().climaNoPonto(m, x, y).k]; if (cl && cl.cena) out.clima = cl.cena; }
     if (e) out.estilo = e;
@@ -2729,6 +2731,10 @@
     out.push(campoEscolha('o:' + id + ':estilo', 'Estilo das cenas', o.estilo || '', [['', p ? 'O de ' + nomeDe(p, m) : 'Nenhum (o da janela)']].concat(Object.entries(N().ESTILOS_CENA || {})),
       grava('mudar o estilo das cenas', (x, v) => { if ((x.estilo || '') === v) return false; if (v) x.estilo = v; else delete x.estilo; }),
       { dica: 'O estilo (Comum, Oriental, Nórdico…) com que a aba Cenas gera os lugares e os encontros daqui. Só o mestre vê.' }));
+    // (lote 285) a cor do céu no amanhecer e no entardecer (no mapa e nas cenas geradas aqui)
+    out.push(campoEscolha('o:' + id + ':ceu', 'Céu no amanhecer e no entardecer', o.ceu || '', [['', p ? 'O de ' + nomeDe(p, m) : 'O de sempre']].concat(Object.entries(N().CEUS || {})),
+      grava('mudar a cor do céu', (x, v) => { if ((x.ceu || '') === v) return false; if (v) x.ceu = v; else delete x.ceu; }),
+      { dica: 'Rosado ou acinzentado nas horas do amanhecer e do entardecer. Os hexágonos de lava ficam acinzentados sempre.' }));
     // o custo de viajar por aqui: vale para cada hexágono com o centro dentro dela (menos o que tem custo próprio)
     out.push(campoNumero('o:' + id + ':custo', 'Custo de cada hexágono aqui (cubos)', o.custo, grava('mudar o custo da região', (x, n) => { x.custo = n; }),
       { decimal: true, min: 0.1, max: 9999, vazio: null, ph: 'o do terreno', dica: 'Vazio: cada hexágono custa o do terreno dele' + (p ? ' (o custo de ' + nomeDe(p, m) + ' não vale aqui dentro)' : '') + '. Só o mestre vê.' }));
@@ -3904,6 +3910,9 @@
           { min: 1, max, vazio: null, ph: String(q.padraoEnt), dica: 'As cenas geradas do mapa saem com a luz do entardecer a partir deste tempo do dia.' }),
         campoNumero('mapa:noi', 'Noite a partir do tempo', cal.noi == null ? null : cal.noi, n => App.mudar('mudar quando anoitece', mm => { if ((mm.cal.noi == null ? null : mm.cal.noi) === n) return false; if (n == null) delete mm.cal.noi; else mm.cal.noi = n; }),
           { min: 1, max, vazio: null, ph: String(q.padraoNoi), dica: 'E de noite a partir deste. Um tempo maior que o último do dia quer dizer "nunca".' }),
+        // (lote 285) até quando é amanhecer (vazio: sem amanhecer)
+        campoNumero('mapa:ama', 'Amanhecer até o tempo', cal.ama == null ? null : cal.ama, n => App.mudar('mudar quando amanhece', mm => { if ((mm.cal.ama == null ? null : mm.cal.ama) === n) return false; if (n == null) delete mm.cal.ama; else mm.cal.ama = n; }),
+          { min: 1, max: max - 1, vazio: null, ph: 'sem', dica: 'Do 1º tempo até este (ele incluído) é amanhecer. Vazio: o dia começa direto.' }),
         // (lote 281) até quando é noite (vazio: até o fim do dia)
         campoNumero('mapa:nfim', 'Noite até o tempo', cal.nfim == null ? null : cal.nfim, n => App.mudar('mudar quando amanhece', mm => { if ((mm.cal.nfim == null ? null : mm.cal.nfim) === n) return false; if (n == null) delete mm.cal.nfim; else mm.cal.nfim = n; }),
           { min: 1, max: max - 1, vazio: null, ph: String((cal && cal.tpd) || 10), dica: 'A noite vai até este tempo (ele incluído). Depois dele volta a ser dia.' }))]; })()));

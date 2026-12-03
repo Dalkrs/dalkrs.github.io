@@ -2652,10 +2652,15 @@ const wallBlocksMove = w => !wallOpen(w) && w.k !== 'veil';
 
 const TONES = [
   { id: 'dia', n: 'Dia', light: 'claro', tint: null },
+  { id: 'amanhecer', n: 'Amanhecer', light: 'claro', tint: 'rgba(255,185,165,0.26)' },      // (lote 285)
   { id: 'entardecer', n: 'Entardecer', light: 'claro', tint: 'rgba(255,150,70,0.30)' },
   { id: 'noite', n: 'Noite', light: 'penumbra', tint: 'rgba(70,100,190,0.40)' },
   { id: 'breu', n: 'Breu', light: 'escuro', tint: 'rgba(40,50,90,0.35)' },
 ];
+/* (lote 285) O céu do amanhecer e do entardecer numa região: rosado (o Vale das mil torres) ou acinzentado (as zonas
+   vulcânicas). Nas outras horas, o tom de sempre. */
+const CEU_TINT = { amanhecer: { rosa: 'rgba(255,150,200,0.34)', cinza: 'rgba(165,160,160,0.42)' }, entardecer: { rosa: 'rgba(255,125,175,0.36)', cinza: 'rgba(150,140,140,0.45)' } };
+const tintDoCeu = (tone, ceu) => (ceu && CEU_TINT[tone.id] && CEU_TINT[tone.id][ceu]) || tone.tint;
 const WEATHERS = [['', 'Nenhum'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['neblina', 'Neblina'], ['cinzas', 'Cinzas e brasas'], ['vagalumes', 'Vaga-lumes'], ['folhas', 'Folhas ao vento'], ['petalas', 'Pétalas ao vento'], ['poeira', 'Poeira no ar'],
   // (lote 158) os climas novos
   ['tempestade', 'Tempestade com raios'], ['garoa', 'Garoa'], ['granizo', 'Granizo'], ['nevasca', 'Nevasca'], ['areia', 'Tempestade de areia'],
@@ -2838,6 +2843,7 @@ function normalizeScene(sc) {
   if (Array.isArray(sc.momentos)) { sc.momentos = sc.momentos.map(cleanMomento).filter(Boolean).slice(0, 20); if (!sc.momentos.length) delete sc.momentos; } else delete sc.momentos;
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
+  if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   if (Number.isFinite(Number(sc.nivel)) && sc.nivel !== null && sc.nivel !== '') sc.nivel = clamp(Math.round(Number(sc.nivel)), -20, 50); else delete sc.nivel;
   if (sc.soEscada === true) sc.soEscada = true; else delete sc.soEscada;
@@ -21043,7 +21049,7 @@ const Render = (() => {
     if (tone && tone.tint) {
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = tone.tint; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = tintDoCeu(tone, sc.ceu); ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
 
@@ -26379,6 +26385,8 @@ const UI = (() => {
         field('Na diagonal', seg('gr-d', g.diag, [['cheb', 'Conta 1 quadrado'], ['eucl', 'Distância real']], v => S({ grid: Object.assign({}, g, { diag: v }) })), 'stack'))),
       acc(secR('c-amb', 'Ambiente', true, [(TONES.find(x => x.id === sc.tone) || TONES[0]).n, { claro: 'claro', penumbra: 'penumbra', escuro: 'escuro' }[sc.light] || '', sc.weather.k ? (WEATHERS.find(x => x[0] === sc.weather.k) || ['', ''])[1].toLowerCase() : 'sem clima'].filter(Boolean).join(' · '),
         field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light }, 'Hora do dia')), 'stack'),
+        // (lote 285) no amanhecer e no entardecer, a cor do céu (rosado, acinzentado)
+        sc.tone === 'amanhecer' || sc.tone === 'entardecer' ? field('Céu', seg('sc-ceu', sc.ceu || '', [['', 'De sempre'], ['rosa', 'Rosado'], ['cinza', 'Acinzentado']], v => S({ ceu: v || undefined }, 'Cor do céu')), 'stack') : null,
         field('Luz ambiente', seg('sc-light', sc.light, [['claro', 'Claro'], ['penumbra', 'Penumbra'], ['escuro', 'Escuro']], v => S({ light: v }, 'Luz ambiente')), 'stack'),
         note((sc.light === 'claro' ? 'Tudo iluminado. As fontes de luz não fazem diferença.' : sc.light === 'penumbra' ? 'Dá para enxergar, mas escuro. As fontes de luz clareiam ao redor.' : 'Os jogadores só enxergam o que alguma luz alcança, ou o que a visão no escuro deles permite.') + ' A hora do dia colore o mapa e já escolhe a luz; dá para trocar a luz depois.'),
         field('Clima', selClima('sc-wk', sc.weather.k || '', v => S({ weather: Object.assign({}, sc.weather, { k: v }) }, 'Clima'))),      // (lote 158: em grupos)
@@ -57531,6 +57539,7 @@ const Gerador = (() => {
             const tp = Tempo.prefs();
             const txtTp = Tempo.vale(l) && Tempo.liga(tp) ? await Tempo.aplicar(sc, Object.assign({}, tp, { mascara: Tempo.mascaraDe(p), proteger: p.trama ? p.trama.passos.filter(x => x.porta).map(x => x.porta).concat(p.trama.atalho ? [p.trama.atalho.porta] : []) : [] }), p.seed).catch(e => { console.error(e); return ''; }) : '';
             if (usaEv(l) && evDaAba(l).fx.length) cobrirComZonas(sc, evDaAba(l).fx);
+            if (pre && (pre.ceu === 'rosa' || pre.ceu === 'cinza')) { sc.ceu = pre.ceu; Persist.scene(sc.id); }      // (lote 285) o céu da região do mapa
             // (lote 158) os objetos do tema, antes de povoar (os inimigos e os moradores ficam fora deles)
             let txtTema = '';
             try {
@@ -59744,7 +59753,7 @@ async function start(snap) {
       Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao,
         nome: typeof ger.nome === 'string' ? ger.nome : null, id: typeof alvo.cena === 'string' ? alvo.cena : null,
         // (lote 7, parte 5a) o que os eventos do mapa levam para a cena: as zonas que a cobrem, o chão seco e os nomes deles
-        fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true,
+        fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true, ceu: ger.ceu === 'rosa' || ger.ceu === 'cinza' ? ger.ceu : null,
         eventos: Array.isArray(ger.eventos) ? ger.eventos.filter(x => typeof x === 'string').map(x => x.slice(0, 60)).slice(0, 6) : null,
         // (lote 14, parte 14a) o hexágono do mapa (o chão dele e dos vizinhos, o rio e os caminhos) e as outras abas já preenchidas
         hex: ger.hex && typeof ger.hex === 'object' ? ger.hex : null, ops: ger.ops && typeof ger.ops === 'object' ? ger.ops : null,
