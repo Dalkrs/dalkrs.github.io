@@ -1273,7 +1273,7 @@ const Render = (() => {
   const ABRIGO = new WeakMap();
   function abrigoDe(sc) {
     const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell; if (!C || !R || C * R > 40000) return null;
-    let assin = C + 'x' + R + ':' + sc.walls.length;
+    let assin = C + 'x' + R + ':' + sc.walls.length + ':' + (sc.andaresJ || []).map(a => a.x0 + (a.teto ? 't' : '')).join('');
     for (const w of sc.walls) assin += ',' + Math.round(w.x1 + w.y1 * 3 + w.x2 * 7 + w.y2 * 11);
     const ob = sc.px && Array.isArray(sc.px.o) ? sc.px.o : null; assin += ':' + (ob ? ob.length : 0);
     const ant = ABRIGO.get(sc); if (ant && ant.assin === assin) return ant.path;
@@ -1287,9 +1287,13 @@ const Render = (() => {
         if (Math.abs(dx * tx + dy * ty) < hw && Math.abs(dx * nx + dy * ny) < hd) cobre[j * C + i] = 1;
       }
     }
+    // (lote 297) os andares com teto (os de cima, os porões, o interior da casa): cobertos inteiros
+    const AJ = sc.andaresJ || [];
+    if (AJ.length > 1) for (let i = 0; i < C; i++) if (!AJ.some(a => i + 0.5 >= a.x0 && i + 0.5 < a.x1)) for (let j = 0; j < R; j++) cobre[j * C + i] = 1;      // (o vão entre os andares)
+    for (const a of AJ) if (a.teto) for (let j = 0; j < R; j++) for (let i = Math.max(0, Math.floor(a.x0)); i < Math.min(C, Math.ceil(a.x1)); i++) cobre[j * C + i] = 1;
     // os fechados por paredes: o que não se alcança das beiradas da cena andando entre os centros dos quadrados
     if (sc.walls.length) {
-      const ws = sc.walls.filter(w => w.k !== 'mureta').map(w => [w.x1 / cell, w.y1 / cell, w.x2 / cell, w.y2 / cell]);      // (a mureta não cobre)
+      const ws = sc.walls.filter(w => w.k !== 'mureta' && !w.inv).map(w => [w.x1 / cell, w.y1 / cell, w.x2 / cell, w.y2 / cell]);      // (a mureta não cobre)
       const corta = (ax, ay, bx, by) => { for (const [x1, y1, x2, y2] of ws) { const d1 = (x2 - x1) * (ay - y1) - (y2 - y1) * (ax - x1), d2 = (x2 - x1) * (by - y1) - (y2 - y1) * (bx - x1), d3 = (bx - ax) * (y1 - ay) - (by - ay) * (x1 - ax), d4 = (bx - ax) * (y2 - ay) - (by - ay) * (x2 - ax); if (d1 * d2 <= 0 && d3 * d4 <= 0 && (d1 || d2) && (d3 || d4)) return true; } return false; };
       const vis = new Uint8Array(C * R), fila = [];
       for (let i = 0; i < C; i++) for (const j of [0, R - 1]) if (!vis[j * C + i]) { vis[j * C + i] = 1; fila.push(j * C + i); }

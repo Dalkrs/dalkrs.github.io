@@ -790,10 +790,7 @@ const Interior = (() => {
     if (!Array.isArray(fora.andaresJ) || !fora.andaresJ.length) fora.andaresJ = [{ n: 0, nome: 'Lado de fora', x0: 0, x1: W0 }];
     for (const q of planos) {
       const ox = oxDe[q.nivel || 0], nm = nomeCasa + (planos.length > 1 ? ' — ' + (q.nivel ? PlantaAndares.nomeAndar(q.nivel) : 'térreo') : '');
-      const x0 = ox * c, x1 = (ox + Wf) * c, y1 = Hf * c;
-      for (const [ax, ay, bx, by] of [[x0, 0, x1, 0], [x1, 0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, 0]]) fora.walls.push({ id: uid('wl'), k: 'wall', x1: ax, y1: ay, x2: bx, y2: by, open: false, locked: false, inv: true, name: 'Beira do interior' });
-      fora.shapes.push({ id: uid('sh'), k: 'text', x: x0 + c * 0.6, y: y1 + c * 0.2, txt: nm, fs: Math.round(c * 0.9), s: '#f2e3b8', locked: true, layer: 'top' });
-      fora.andaresJ.push({ n: fora.andaresJ.length, nome: nm, x0: ox, x1: ox + Wf });
+      beiraDoAndar(fora, ox, Wf, Hf, nm, fora.andaresJ.length, true);
     }
     // a Entrada leva para dentro; a Saída (junto da porta, por dentro), de volta
     const tok = tokId ? fora.tokens.find(t => t.id === tokId) : null, t0 = p, ox0 = oxDe[0] != null ? oxDe[0] : oxDe[planos[0].nivel || 0];
@@ -827,10 +824,7 @@ const Interior = (() => {
     sc.andaresJ = [];
     for (const q of planos) {
       const ox = oxDe[q.nivel || 0], nm = q.nivel ? PlantaAndares.nomeAndar(q.nivel) : 'Térreo';
-      const x0 = ox * c, x1 = (ox + Wf) * c, y0 = 0, y1 = Hf * c;
-      for (const [ax, ay, bx, by] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]) sc.walls.push({ id: uid('wl'), k: 'wall', x1: ax, y1: ay, x2: bx, y2: by, open: false, locked: false, inv: true, name: 'Beira do andar' });
-      sc.shapes.push({ id: uid('sh'), k: 'text', x: x0 + c * 0.6, y: y1 + c * 0.2, txt: nm.charAt(0).toUpperCase() + nm.slice(1), fs: Math.round(c * 0.9), s: '#f2e3b8', locked: true, layer: 'top' });
-      sc.andaresJ.push({ n: q.nivel || 0, nome: nm, x0: ox, x1: ox + Wf });
+      beiraDoAndar(sc, ox, Wf, Hf, nm, q.nivel || 0, true);
     }
     normalizeScene(sc);
     Store.addScene(sc); Persist.scene(sc.id); Persist.meta();

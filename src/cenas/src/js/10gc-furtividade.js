@@ -1619,7 +1619,7 @@ const Furtividade = (() => {
     sc.tone = tom.id; sc.light = tom.light;
     sc.weather = { k: !andar && WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = p.fundo ? '#16151a' : KIT().palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel, ex && (ex.hora === 'breu' ? 'noite' : ex.hora))) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    if (!Pixelizar.aplicar(sc, p, (q, cc) => KIT().pintar(q, cc), ex && ex.pixel, ex && (ex.hora === 'breu' ? 'noite' : ex.hora)) && !ex._semFundo) { try { const cv = KIT().pintar(p, KIT().res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) {
       if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue;
       const k2 = w.secret ? 'door' : (w.k || 'wall');
@@ -1678,6 +1678,7 @@ const Furtividade = (() => {
     // de noite: com a hora em Dia (a de começo), a cena sai de Noite; Entardecer e Breu valem como escolhidos
     const tom = TONES.find(t => t.id === (ex.horaLivre ? ex.hora : ex.hora && ex.hora !== 'dia' ? ex.hora : 'noite')) || TONES[0];      // (lote 150: o sob medida usa a hora escolhida)
     const planos = [p].concat(Array.isArray(p.andares) ? p.andares : []), multi = planos.length > 1;
+    if (multi && !ex.separados) return juntos(planos, base, ex, tom);
     const cenas = planos.map((q, i) => newScene(i ? (base.slice(0, 40) + ' — ' + (q.nomeAndar || 'andar')).slice(0, 60) : base));
     if (typeof ex.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(ex.id) && !Store.S.scenes[ex.id]) cenas[0].id = ex.id;
     const ids = {};
@@ -1688,6 +1689,60 @@ const Furtividade = (() => {
     for (const [sc] of ordem) { Store.addScene(sc); Persist.scene(sc.id); }
     Persist.meta();
     return cenas[0];
+  }
+
+  /* (lote 297) Com andares: TODOS NA MESMA CENA, lado a lado (do porão, à esquerda, ao último andar, à direita), com o
+     vão escuro e a moldura de cada andar (a divisão: onde um termina e o outro começa). Cada andar é montado numa cena de
+     rascunho (que não vai para a lista) e as peças passam para a cena única, empurradas para o lugar dele. A escada leva
+     o token ao mesmo lugar no outro andar ("Subir"/"Descer" quando ele pisa nela). O térreo fica com o clima; os outros,
+     com teto. → a cena */
+  const VAO = 4;
+  async function juntos(planos, base, ex, tom) {
+    const ord = planos.slice().sort((a, b) => (a.nivel || 0) - (b.nivel || 0));
+    const sc = newScene(base), c = sc.cell, W = Math.max(...ord.map(q => q.W)), H = Math.max(...ord.map(q => q.H));
+    if (typeof ex.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(ex.id) && !Store.S.scenes[ex.id]) sc.id = ex.id;
+    const oxDe = {}, ids = {}, rasc = [];
+    ord.forEach((q, i) => { oxDe[q.nivel || 0] = i * (W + VAO); });
+    for (const q of ord) { const r = newScene('rascunho'); r.cell = c; ids[q.nivel || 0] = r.id; rasc.push([q, r]); }
+    for (const [q, r] of rasc) await montar(r, q, Object.assign({}, ex, { _semFundo: true }), tom, ids);
+    sc.cols = ord.length * W + (ord.length - 1) * VAO; sc.rows = H + 2;
+    const t0 = rasc.find(([q]) => !(q.nivel || 0)) || rasc[0];
+    for (const k of ['tone', 'light', 'weather', 'bgColor']) sc[k] = JSON.parse(JSON.stringify(t0[1][k]));
+    sc.fog.dynamic = true; sc.fog.explored = true;
+    const mv = (o, dx) => {
+      for (const k of ['x', 'x1', 'x2', 'cx']) if (Number.isFinite(o[k])) o[k] += dx * c;
+      if (Array.isArray(o.pts)) o.pts = o.pts.map((v, i) => (Array.isArray(v) ? [v[0] + dx * c, v[1]].concat(v.slice(2)) : Number.isFinite(v) && !(i % 2) ? v + dx * c : v));
+      for (const r of [o.ronda, o.ronda && o.ronda.guardada]) if (r && Array.isArray(r.pts)) r.pts = r.pts.map(pt => [pt[0] + dx, pt[1]]);
+    };
+    const salas = [];
+    for (const [q, r] of rasc) {
+      const dx = oxDe[q.nivel || 0];
+      for (const k of ['tokens', 'walls', 'lights', 'shapes', 'effects']) for (const o of r[k] || []) { mv(o, dx); sc[k].push(o); }
+      for (const s2 of (r.comodos && r.comodos.salas) || []) salas.push(Object.assign({}, s2, { x: s2.x + dx }));
+    }
+    sc.comodos = Object.assign({}, t0[1].comodos, { salas });
+    // as escadas: em vez de trocar de cena, levam ao mesmo lugar no outro andar
+    const doRasc = {}; for (const [q, r] of rasc) doRasc[r.id] = q.nivel || 0;
+    for (const t of sc.tokens) if (t.cena && doRasc[t.cena] != null) {
+      const para = doRasc[t.cena], de = Math.floor((t.x / c + 0.01) / (W + VAO)), daqui = ord[de] ? ord[de].nivel || 0 : 0;
+      const lx = t.x - (oxDe[daqui] || 0) * c;
+      t.leva = { x: lx + oxDe[para] * c, y: t.y, nome: para ? NOME_ANDAR(para) : 'térreo', sobe: para > daqui };
+      delete t.cena;
+    }
+    // o chão: em pixel, os planos juntos; senão, os desenhos lado a lado numa imagem só
+    const pxs = rasc.map(([, r]) => r.px);
+    if (pxs.every(px => PixelMapa.valido(px) && !px.src)) sc.px = PixelMapa.juntar(pxs, ord.map(q => oxDe[q.nivel || 0]), sc.cols, sc.rows);
+    else {
+      try {
+        const cv = document.createElement('canvas'); cv.width = sc.cols * c; cv.height = sc.rows * c; const g = cv.getContext('2d'); g.fillStyle = '#0d0b09'; g.fillRect(0, 0, cv.width, cv.height);
+        for (const q of ord) g.drawImage(KIT().pintar(q, KIT().res(q.W, q.H)), oxDe[q.nivel || 0] * c, 0, q.W * c, q.H * c);
+        const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; sc.bg.stretch = true;
+      } catch (e) { console.error(e); }
+    }
+    for (const q of ord) beiraDoAndar(sc, oxDe[q.nivel || 0], q.W, q.H, q.nivel ? NOME_ANDAR(q.nivel) : 'térreo', q.nivel || 0, !!q.nivel);
+    normalizeScene(sc);
+    Store.addScene(sc); Persist.scene(sc.id); Persist.meta();
+    return sc;
   }
 
   /* ================= as abas da janela ================= */
@@ -1767,7 +1822,7 @@ const Furtividade = (() => {
       criar: (p, nome, ex) => criar(p, nome, ex),
       relevoTxt: 'Com relevo',
       dica: '"Gerar outro" sorteia outro lugar, com as mesmas escolhas. Na prévia: os guardas em vermelho (com a rota tracejada), o alvo em amarelo, os esconderijos tracejados. Com o calor ligado: quanto mais vermelho, mais vigiado; o caminho curto em amarelo, o seguro em verde.',
-      nota: NOTAS[id] + (ANDARES_OK[id] ? ' Com andares, cada andar e o porão viram uma cena (do mesmo tamanho), ligadas pelas escadas.' : '') + ' Sai uma cena nova, de noite (com a hora em Dia; Entardecer e Breu valem como escolhidos): só você vê as rotas, os cones de visão e as marcas; "Avançar rondas" (no grupo Mestre, à esquerda) faz os guardas andarem.',
+      nota: NOTAS[id] + (ANDARES_OK[id] ? ' Com andares, todos ficam na mesma cena, lado a lado, com uma moldura dividindo um andar do outro; a escada leva ao outro andar.' : '') + ' Sai uma cena nova, de noite (com a hora em Dia; Entardecer e Breu valem como escolhidos): só você vê as rotas, os cones de visão e as marcas; "Avançar rondas" (no grupo Mestre, à esquerda) faz os guardas andarem.',
       feito: sc => `"${sc.name}" criada: os guardas estão nos postos e nas rondas. "Avançar rondas" (no grupo Mestre, à esquerda, ou no botão direito) faz eles andarem.` }, semPartes);
   }
   /* (lote 150) o lugar sob medida, na janela: a ficha (o terreno, a casa, os anexos, os guardas) e os andares de sempre */

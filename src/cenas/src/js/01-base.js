@@ -1024,6 +1024,18 @@ function newScene(name) {
   };
 }
 
+/* (lote 297) A beira de um andar na cena de andares juntos: a linha invisível em volta (com a visão limitada, cada um vê
+   só o andar em que está), a MOLDURA que se vê (a divisão: onde um andar termina e o outro começa), o nome escrito embaixo
+   e a entrada na barra Andares. teto: sem chuva nem clima nesse andar todo. (ox, w, h em quadrados) */
+function beiraDoAndar(sc, ox, w, h, nome, n, teto) {
+  const c = sc.cell, x0 = ox * c, x1 = (ox + w) * c, y1 = h * c;
+  for (const [ax, ay, bx, by] of [[x0, 0, x1, 0], [x1, 0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, 0]]) sc.walls.push({ id: uid('wl'), k: 'wall', x1: ax, y1: ay, x2: bx, y2: by, open: false, locked: false, inv: true, name: 'Beira do andar' });
+  const e = Math.max(3, Math.round(c * 0.14));
+  sc.shapes.push({ id: uid('sh'), k: 'rect', x: x0 - e / 2, y: -e / 2, w: x1 - x0 + e, h: y1 + e, s: '#e8c26a', sw: e, a: 0.9, locked: true, divisa: true });
+  sc.shapes.push({ id: uid('sh'), k: 'text', x: x0 + c * 0.6, y: y1 + c * 0.25, txt: nome.charAt(0).toUpperCase() + nome.slice(1), fs: Math.round(c * 0.9), s: '#f2e3b8', locked: true, layer: 'top' });
+  if (!Array.isArray(sc.andaresJ)) sc.andaresJ = [];
+  sc.andaresJ.push(Object.assign({ n, nome, x0: ox, x1: ox + w }, teto ? { teto: true } : null));
+}
 function newToken(scene, x, y, extra) {
   const n = scene.tokens.length + 1;
   const name = (extra && extra.name) || 'Token ' + n;
@@ -1146,7 +1158,7 @@ function normalizeScene(sc) {
   if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
-  if (Array.isArray(sc.andaresJ)) { sc.andaresJ = sc.andaresJ.filter(a => a && Number.isFinite(a.x0) && Number.isFinite(a.x1)).slice(0, 12).map(a => ({ n: Math.round(Number(a.n) || 0), nome: String(a.nome || '').slice(0, 30), x0: a.x0, x1: a.x1 })); if (!sc.andaresJ.length) delete sc.andaresJ; } else delete sc.andaresJ;
+  if (Array.isArray(sc.andaresJ)) { sc.andaresJ = sc.andaresJ.filter(a => a && Number.isFinite(a.x0) && Number.isFinite(a.x1)).slice(0, 12).map(a => Object.assign({ n: Math.round(Number(a.n) || 0), nome: String(a.nome || '').slice(0, 30), x0: a.x0, x1: a.x1 }, a.teto ? { teto: true } : null)); if (!sc.andaresJ.length) delete sc.andaresJ; } else delete sc.andaresJ;
   if (Number.isFinite(Number(sc.nivel)) && sc.nivel !== null && sc.nivel !== '') sc.nivel = clamp(Math.round(Number(sc.nivel)), -20, 50); else delete sc.nivel;
   if (sc.soEscada === true) sc.soEscada = true; else delete sc.soEscada;
   for (const w of sc.walls) {
