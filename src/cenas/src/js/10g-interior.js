@@ -768,6 +768,42 @@ const Interior = (() => {
      visão livre, vê todos. O nome de cada andar fica escrito em cima dele, e a barra "Andares" leva a câmera até ele.
      → a cena */
   const VAO = 4;
+  /* (lote 294) Entrar na casa da cidade: o interior entra NA MESMA CENA, à direita do mapa de fora (que cresce), com
+     todos os andares dele. A Entrada da casa leva para dentro (o botão "Entrar" quando o token para nela) e a Saída, de
+     volta. A barra Andares ganha "Lado de fora" e os andares da casa. Só no mapa em pixel (o chão cresce junto). → a cena
+     de fora, ou null (não deu: segue o jeito de antes) */
+  function anexar(p, fora, op, tokId) {
+    if (!fora || !PixelMapa.valido(fora.px) || fora.px.src) return null;
+    const planos = [p].concat(p.andares || []).sort((a, b) => (a.nivel || 0) - (b.nivel || 0));
+    const pxs = planos.map(q => { try { const px = Pixelizar.plano(q, (qq, cc) => pintar(qq, cc)); return PixelMapa.valido(px) ? px : null; } catch (e) { return null; } });
+    if (!pxs.every(Boolean)) return null;
+    const c = fora.cell, W0 = fora.cols, Wf = p.W + 2 * M, Hf = p.H + 2 * M, oxDe = {};
+    planos.forEach((q, i) => { oxDe[q.nivel || 0] = W0 + VAO + i * (Wf + VAO); });
+    const cols = W0 + VAO + planos.length * (Wf + VAO) - VAO, rows = Math.max(fora.rows, Hf + 2);
+    if (cols > 400 || rows > 400) return null;
+    const antes = { px: fora.px, cols: fora.cols, rows: fora.rows };
+    const multi = { sc: fora, junto: true, anexo: true, oxDe, ids: {} };
+    for (const q of planos) { multi.ox = oxDe[q.nivel || 0]; criar1(q, null, null, op, multi, false); }
+    fora.px = PixelMapa.juntar([antes.px].concat(pxs), [0].concat(planos.map(q => oxDe[q.nivel || 0])), cols, rows);
+    fora.cols = cols; fora.rows = rows;
+    const nomeCasa = (p.nome || PLANTAS[p.tipo].n);
+    if (!Array.isArray(fora.andaresJ) || !fora.andaresJ.length) fora.andaresJ = [{ n: 0, nome: 'Lado de fora', x0: 0, x1: W0 }];
+    for (const q of planos) {
+      const ox = oxDe[q.nivel || 0], nm = nomeCasa + (planos.length > 1 ? ' — ' + (q.nivel ? PlantaAndares.nomeAndar(q.nivel) : 'térreo') : '');
+      const x0 = ox * c, x1 = (ox + Wf) * c, y1 = Hf * c;
+      for (const [ax, ay, bx, by] of [[x0, 0, x1, 0], [x1, 0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, 0]]) fora.walls.push({ id: uid('wl'), k: 'wall', x1: ax, y1: ay, x2: bx, y2: by, open: false, locked: false, inv: true, name: 'Beira do interior' });
+      fora.shapes.push({ id: uid('sh'), k: 'text', x: x0 + c * 0.6, y: y1 + c * 0.2, txt: nm, fs: Math.round(c * 0.9), s: '#f2e3b8', locked: true, layer: 'top' });
+      fora.andaresJ.push({ n: fora.andaresJ.length, nome: nm, x0: ox, x1: ox + Wf });
+    }
+    // a Entrada leva para dentro; a Saída (junto da porta, por dentro), de volta
+    const tok = tokId ? fora.tokens.find(t => t.id === tokId) : null, t0 = p, ox0 = oxDe[0] != null ? oxDe[0] : oxDe[planos[0].nivel || 0];
+    const dentro = { x: (t0.entra[0] + M + ox0) * c, y: (t0.entra[1] + M) * c };
+    const s2 = Props.novo(fora, 'saida', dentro.x, dentro.y, 1, true); s2.name = 'Saída: ' + nomeCasa;
+    if (tok) { tok.leva = { x: dentro.x, y: dentro.y, nome: nomeCasa.toLowerCase() + ' (por dentro)', sobe: true, entrar: true }; delete tok.cena; s2.leva = { x: tok.x, y: tok.y, nome: 'lado de fora', sobe: false, sair: true }; }
+    fora.tokens.push(s2);
+    normalizeScene(fora); Persist.scene(fora.id);
+    return fora;
+  }
   async function criar(p, nome, fora, op) {
     const base = String(nome || '').trim().slice(0, 60) || (p.nome || PLANTAS[p.tipo].n) + ' — por dentro';
     if (!Array.isArray(p.andares) || !p.andares.length) return criar1(p, base, fora, op, null, true);
@@ -807,10 +843,12 @@ const Interior = (() => {
     const OX = (multi && multi.ox) || 0, MX = M + OX;
     if (!multi || !multi.junto) { sc.cols = p.W + 2 * M; sc.rows = p.H + 2 * M; }
     const c = sc.cell;
-    sc.fog.dynamic = true; sc.fog.explored = true;
-    sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
-    sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
-    sc.bgColor = '#16130f'; sc.bg.stretch = true;
+    if (!multi || !multi.anexo) {                         // (lote 294: anexado à cena de fora, a cena fica como estava)
+      sc.fog.dynamic = true; sc.fog.explored = true;
+      sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
+      sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
+      sc.bgColor = '#16130f'; sc.bg.stretch = true;
+    }
     if (multi && multi.junto) { /* (o chão de todos os andares é montado junto, no criar) */ }
     else if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + MX) * c, y1: (y1 + M) * c, x2: (x2 + MX) * c, y2: (y2 + M) * c, open: false, locked: false });
@@ -911,6 +949,11 @@ const Interior = (() => {
     relevoTxt: 'Com relevo e formas (o estrado, o palco, a água, a luz das janelas)',
     criar(p, nome, ex) {
       const st = ex && ex.op ? ex.op : {}, fora = st.fora && Store.S.scenes[st.fora] ? Store.S.scenes[st.fora] : null;
+      // (lote 294) a casa da cidade em pixel: o interior entra na mesma cena
+      if (fora && st.tok && (!ex || ex.pixel) && PixelMapa.valido(fora.px)) {
+        const ja = anexar(p, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora, pixel: true }, st.tok);
+        if (ja) { ja._interiorFora = null; return Promise.resolve(ja); }
+      }
       return criar(p, nome, fora, { relevo: !ex || ex.relevo !== false, hora: ex && ex.hora, pixel: !!(ex && ex.pixel) }).then(sc => {
         const t = fora && st.tok ? (fora.tokens || []).find(x => x.id === st.tok) : null;
         if (t && Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);

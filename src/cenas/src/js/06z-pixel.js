@@ -74,7 +74,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['_', 'Como era (a imagem)']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -238,6 +238,7 @@ const PixelMapa = (() => {
       const i = y * PW + x, m = lab[i];
       if (m === 97) { const n = 0.55 * vnoise(x, y, 10, 51) + 0.45 * Math.min(1, dist[i] / (2.5 * S)); put(i, dist[i] <= 1.5 ? PAL.W0 : dith(n, x, y, CW)); continue; }
       if (m === 95) { D[i * 4 + 3] = 0; continue; }                 // (lote 263) '_': deixa ver a imagem de baixo
+      if (m === 86) { put(i, [13, 11, 9]); continue; }               // (lote 294) 'V': o vão escuro entre os mapas
       put(i, corDoChao(m, x, y));
       // o meio-fio: a beira da rua contra a terra fica 1 pixel mais escura
       if (!PAV.has(String.fromCharCode(m)) && m !== 109) {
@@ -619,7 +620,7 @@ const PixelMapa = (() => {
   /* (lote 293) Vários planos numa cena só (os andares lado a lado): cada um deslocado ox quadrados para a direita; o resto
      do chão fica vazio (o vão escuro). → o plano junto (W × H quadrados) */
   function juntar(planos, oxs, W, H) {
-    const q = planos[0].q || 2, CW = W * q, CH = H * q, chao = new Uint8Array(CW * CH).fill(95);      // '_': sem chão
+    const q = planos[0].q || 2, CW = W * q, CH = H * q, chao = new Uint8Array(CW * CH).fill(86);      // 'V': o vão escuro
     const o = [];
     planos.forEach((px, k) => {
       const d = decodar(px), pw = px.W * q, ph = px.H * q, ox = Math.round(oxs[k] * q);

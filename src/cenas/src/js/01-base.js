@@ -1247,7 +1247,7 @@ function normalizeScene(sc) {
     // (lote 7) o objeto que leva a outra cena (a entrada de uma casa, a saída, uma escada): o id da cena
     if (!(t.prop && typeof t.cena === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.cena))) delete t.cena;
     // (lote 293) a escada que leva a outro andar da mesma cena: { x, y (onde chega), nome, sobe }
-    if (t.prop && t.leva && Number.isFinite(t.leva.x) && Number.isFinite(t.leva.y)) t.leva = { x: t.leva.x, y: t.leva.y, nome: String(t.leva.nome || 'outro andar').slice(0, 30), sobe: !!t.leva.sobe }; else delete t.leva;
+    if (t.prop && t.leva && Number.isFinite(t.leva.x) && Number.isFinite(t.leva.y)) t.leva = Object.assign({ x: t.leva.x, y: t.leva.y, nome: String(t.leva.nome || 'outro andar').slice(0, 40), sobe: !!t.leva.sobe }, t.leva.entrar ? { entrar: true } : null, t.leva.sair ? { sair: true } : null); else delete t.leva;
     // (lote 78) a passagem que leva a outro andar no ar (só na cena que o jogador recebe: ver Proj.projetar)
     if (!(t.prop && typeof t.vai === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.vai))) delete t.vai;
     // (lote 82) a passagem que leva ao pisar (o mestre marca; o jogador recebe "pisa" junto com o destino)
