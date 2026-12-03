@@ -1273,7 +1273,7 @@
      · o dia e a noite: no fim do dia o mapa avermelha e à noite escurece, e as cidades, vilas, castelos, portos e
        templos acendem janelinhas.
      Só no modo pixel e com "Animar os eventos" ligado; parado com a aba escondida. */
-  let fxCv = null, fxCtx = null, fxRaf = 0, fxUlt = 0, fxRio = null, fxRioN = -1;
+  let fxCv = null, fxCtx = null, fxRaf = 0, fxUlt = 0, fxRio = null, fxRioN = -1, fxClima = null; const fxVeus = new Map();
   function fxMundoLigar() {
     if (!mundoEl || fxRaf) return;
     if (!fxCv) { fxCv = h('canvas', { class: 'fx-mundo', 'aria-hidden': 'true' }); fxCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;image-rendering:pixelated'; mundoEl.insertBefore(fxCv, svg); fxCtx = fxCv.getContext('2d'); }
@@ -1344,21 +1344,89 @@
         if (bolhas.some(([bx, by, ax, ay]) => ((mx - bx) / ax) ** 2 + ((my - by) / ay) ** 2 < 1)) c.fillRect(x, y, passoN, passoN);
       }
     }
-    // 3) o clima de agora, por cima (na tela: o mesmo tamanho de ponto em qualquer zoom)
-    let ck = '';
-    try { ck = N().climaDoDia(m, m.cal.dia, null).k || ''; } catch (e) { ck = ''; }
-    const P = Math.max(2, Math.round(3 * dpr));
-    if (/chuva|tempest|garoa/.test(ck)) {
-      c.fillStyle = 'rgba(190,215,245,0.55)';
-      const n = /tempest/.test(ck) ? 260 : 150;
-      for (let i = 0; i < n; i++) { const x = ((hashPx(i, 1, 21) * W + T * 90 * dpr) % W), y = ((hashPx(i, 2, 21) * H + T * 520 * dpr * (0.8 + hashPx(i, 3, 21) * 0.4)) % H); c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P * 3); }
-      if (/tempest/.test(ck) && Math.sin(T * 0.9) > 0.985) { c.fillStyle = 'rgba(235,240,255,0.35)'; c.fillRect(0, 0, W, H); }
-    } else if (/neve|nevasca/.test(ck)) {
-      c.fillStyle = 'rgba(250,252,255,0.85)';
-      for (let i = 0; i < 180; i++) { const x = ((hashPx(i, 1, 22) * W + Math.sin(T + i) * 20 * dpr + T * 20 * dpr) % W), y = ((hashPx(i, 2, 22) * H + T * 60 * dpr * (0.6 + hashPx(i, 3, 22) * 0.6)) % H); c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P); }
-    } else if (/nevoa|neblina/.test(ck)) {
-      c.fillStyle = /nublado/.test(ck) ? 'rgba(200,205,215,0.12)' : 'rgba(225,230,236,0.22)';
-      for (let y = 0; y < H; y += P) for (let x = ((y / P) % 2) * P; x < W; x += P * 2) c.fillRect(x, y, P, P);
+    // 3) (lote 283) o clima, mais forte e variado: cada hexágono com o clima da região dele (o mesmo das cenas) e o
+    //    jeito do terreno — tempestade com raios, granizo no frio, nevasca nas montanhas e geleiras, ventania (e
+    //    tempestade de areia no deserto e na savana), neblina no mar e nos pântanos. Pontos do tamanho do mapa.
+    const P = Math.max(2, Math.round(2 * dpr)), px = (x, y, w2, h2) => c.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, (w2 || 1) * P, (h2 || 1) * P);
+    let ckG = '';
+    try { ckG = N().climaDoDia(m, m.cal.dia, null).k || ''; } catch (e) { ckG = ''; }
+    const chave = m.cal.dia + ':' + m.cal.tempo + ':' + (d ? d.n : 0) + ':' + (m.regioes || []).length + ':' + ckG;
+    if (!fxClima || fxClima.chave !== chave) fxClima = { chave, k: new Map() };
+    const climaHex = p => {
+      const id = p.q + ',' + p.r; let v = fxClima.k.get(id);
+      if (v === undefined) { if (fxClima.novos++ > 3000) return null; try { v = N().climaNoPonto ? N().climaNoPonto(m, p.x, p.y).k || ckG : ckG; } catch (e) { v = ckG; } fxClima.k.set(id, v); }
+      return v;
+    };
+    fxClima.novos = 0;
+    const FRIO = /montes|geleira|neve|tundra|cristais/, AREIA = /areia|savana|oasis|desfiladeiro/, BREJO = /juncos|aguaNegra/, MAR = /ondas|raso|fundo|lago/;
+    const hx = tam * k, area = Math.min(3, Math.max(0.01, (hx / 70) ** 2)), perto = n => Math.max(1, Math.round(n * Math.min(1, hx / 40))), contaB = (base, h0) => { const n = base * area; return Math.floor(n) + (h0 < n % 1 ? 1 : 0); }, veus = new Map();
+    const tempestades = [];
+    let gasto = 0;
+    if (d && hx >= 4) for (const { t: tr, hs } of d.lista) {
+      const tex = tr.tex || '';
+      for (const p of hs) {
+        const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue;
+        const ck = climaHex(p); if (ck == null) continue;                  // (ainda não calculado: no próximo quadro)
+        const w2 = hx * 0.95, h2 = hx * 0.95, x0 = X - w2 / 2, y0 = Y - h2 / 2;
+        const sem = (j, s2) => hashPx(p.q * 7 + j, p.r * 13 + j, s2), conta = base => contaB(base, sem(0, 99));
+        const cai = (n, vel, vento, cor, larg, alto) => {            // partículas que caem dentro do hexágono
+          c.fillStyle = cor;
+          for (let j = 0; j < n && gasto < 16000; j++, gasto++) {
+            const yy = (sem(j, 2) * h2 + T * vel * dpr * (0.8 + sem(j, 3) * 0.4)) % h2, xx = ((sem(j, 1) * w2 + T * vento * dpr + yy * vento / Math.max(1, vel)) % w2 + w2) % w2;
+            px(x0 + xx, y0 + yy, larg, alto);
+          }
+        };
+        const veu = (cor, densidade) => {                            // o véu pontilhado (só dentro do hexágono), por um ladrilho pronto
+          const ch2 = cor + densidade + ':' + P; let pt = fxVeus.get(ch2);
+          if (!pt) { const tl = document.createElement('canvas'); tl.width = tl.height = P * densidade; const g2 = tl.getContext('2d'); g2.fillStyle = cor; for (let j = 0; j < densidade; j++) g2.fillRect(j * P, j * P, P, P); pt = c.createPattern(tl, 'repeat'); fxVeus.set(ch2, pt); }
+          // (no formato do hexágono, de ponta para cima; todos os do mesmo véu num caminho só, pintado no fim)
+          let vv = veus.get(ch2); if (!vv) { vv = { pt, path: new Path2D() }; veus.set(ch2, vv); }
+          const rr = hx / Math.sqrt(3) + 0.5;
+          for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; vv.path[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); }
+          vv.path.closePath();
+        };
+        const sopra = (n, cor, comp, vel) => {                       // riscos de vento, da esquerda para a direita
+          c.fillStyle = cor;
+          for (let j = 0; j < n && gasto < 16000; j++, gasto++) { const xx = (sem(j, 5) * w2 + T * vel * dpr) % w2, yy = sem(j, 6) * h2; px(x0 + xx, y0 + yy, comp, 1); }
+        };
+        if (/tempest/.test(ck)) {
+          veu('rgba(10,14,30,0.6)', 2);
+          if (FRIO.test(tex)) cai(conta(12), 240, 40, 'rgba(240,248,255,0.95)', 2, 2);              // o granizo
+          else cai(conta(22), 520, 120, 'rgba(185,210,245,0.8)', 1, perto(4));
+          tempestades.push(p);
+        } else if (/chuva|garoa/.test(ck)) {
+          if (/chuva/.test(ck)) veu('rgba(20,30,50,0.32)', 5);
+          cai(conta(/garoa/.test(ck) ? 8 : 14), 420, 60, 'rgba(190,215,245,0.75)', 1, perto(/garoa/.test(ck) ? 2 : 3));
+        } else if (/neve/.test(ck)) {
+          if (FRIO.test(tex)) { veu('rgba(235,240,250,0.35)', 3); cai(conta(20), 160, 260, 'rgba(250,252,255,0.95)', 1, 1); sopra(conta(4), 'rgba(250,252,255,0.6)', 4, 300); }   // a nevasca
+          else cai(conta(10), 60, 25, 'rgba(250,252,255,0.9)', 1, 1);
+        } else if (/vento/.test(ck)) {
+          if (AREIA.test(tex)) { veu('rgba(210,170,100,0.45)', 3); sopra(conta(14), 'rgba(235,200,130,0.85)', 2, 260); }      // a tempestade de areia
+          else sopra(conta(6), 'rgba(235,242,250,0.65)', 5, 220);
+        } else if (/calor/.test(ck) && AREIA.test(tex)) {
+          sopra(conta(4), 'rgba(240,210,150,0.55)', 1, 60);
+        } else if (/frio/.test(ck) && FRIO.test(tex)) {
+          sopra(conta(3), 'rgba(245,250,255,0.55)', 3, 160);
+        }
+        // a neblina: com névoa em todo lugar (mais grossa no mar e no brejo); no pântano, sempre um pouco, que passa
+        if (/nevoa|neblina/.test(ck)) veu(BREJO.test(tex) || MAR.test(tex) ? 'rgba(225,230,236,0.5)' : 'rgba(225,230,236,0.3)', BREJO.test(tex) || MAR.test(tex) ? 2 : 3);
+        else if (BREJO.test(tex)) { c.fillStyle = 'rgba(220,228,232,0.4)'; for (let j = 0; j < conta(10); j++, gasto++) px(x0 + ((sem(j, 8) * w2 + T * 12 * dpr) % w2), y0 + sem(j, 9) * h2, 3, 1); }
+      }
+    }
+    c.globalCompositeOperation = 'destination-over';               // (o véu por baixo das gotas e dos flocos)
+    for (const vv of veus.values()) { c.fillStyle = vv.pt; c.fill(vv.path); }
+    c.globalCompositeOperation = 'source-over';
+    // os raios: de vez em quando um raio em pontos cai num hexágono de tempestade, com o clarão em volta
+    if (tempestades.length) {
+      const per = 4, q = Math.floor(T / per), l = T - q * per;
+      if (l < 0.35) {
+        const p = tempestades[Math.floor(hashPx(q, 3, 77) * tempestades.length) % tempestades.length], X = sx(p.x), Y = sy(p.y);
+        c.fillStyle = `rgba(235,240,255,${(l < 0.08 ? 0.35 : l < 0.15 ? 0 : 0.2) * (1 - l / 0.35)})`; c.fillRect(X - hx * 1.5, Y - hx * 2.5, hx * 3, hx * 3);
+        if (l < 0.08 || (l > 0.15 && l < 0.3)) {
+          c.fillStyle = '#f6f9ff'; let x = X + (hashPx(q, 4, 77) - 0.5) * hx * 0.4, y = Y - hx * 2.2;
+          while (y < Y) { px(x, y, 1, 2); y += 2 * P; x += (hashPx(q, Math.round(y), 78) - 0.5) * 3 * P; }
+        }
+      }
     }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
     const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;

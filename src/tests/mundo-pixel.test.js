@@ -48,6 +48,15 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     await espera(1500);
     ok(true, 'a grade grossa desenha');
     await foto('px-grade-grossa');
+    // (lote 283) o clima variado: cada faixa do mapa com um clima (tempestade, neve, vento, névoa) e o terreno decide o jeito
+    await A(() => { const NN = (__mundo.App && __mundo.App.N) || window.MundoNucleo, f = (m, x) => ({ k: x < 700 ? 'tempestade' : x < 1300 ? 'neve' : x < 1900 ? 'vento' : 'nevoa' });
+      for (const o of [NN, window.MundoNucleo]) if (o) o.climaNoPonto = (m, x, y) => f(m, x); __mundo.App.mudar('clima', m => { m.cal.tempo = 2; }); });
+    await espera(1500);
+    const fx2 = await A(() => { const c = document.querySelector('canvas.fx-mundo'); if (!c || c.hidden) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 400) if (d[i]) n++; return n; });
+    ok(fx2 > 200, 'o clima por região aparece forte (' + fx2 + ')');
+    await foto('px-clima');
+    await P.mouse.move(683, 400); for (let i = 0; i < 6; i++) { await P.mouse.wheel(0, 400); await espera(60); } await espera(1200);
+    await foto('px-clima-longe');
     ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   } catch (e) { ok(false, 'parou: ' + e.message); }
   await t.close(); end();
