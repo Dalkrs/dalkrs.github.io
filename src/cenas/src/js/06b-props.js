@@ -1551,6 +1551,20 @@ const Props = (() => {
         if (spr) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; return; }
       }
     }
+    // (lote 276) o que tem fogo ou vida (braseiro, tocha, fogueira, bicho): em pixel também, refeito a cada quadro (sem
+    // guardar), no mesmo tamanho de ponto dos objetos parados
+    if (sc.px && (def.fogo || def.vivo || def.semCache) && pixelOk()) {
+      const lado = Math.max(R, B) * 2 * 1.5, qz = 32 / sc.cell, W = Math.ceil(lado * qz);
+      if (W >= 3 && W <= 400) {
+        const big = 3;
+        if (!PXV.cb || PXV.cb.width !== W * big) { PXV.cb = document.createElement('canvas'); PXV.cb.width = PXV.cb.height = W * big; }
+        const gb = PXV.cb.getContext('2d'); gb.setTransform(1, 0, 0, 1, 0, 0); gb.clearRect(0, 0, W * big, W * big);
+        gb.translate(W * big / 2, W * big / 2); gb.scale(qz * big, qz * big); gb.rotate(ang);
+        APAGADO = !!(def.luz && t.light && t.light.on === false); CHAMA = t.chamaCor || ''; EST = estado(t);
+        let okD = true; try { def.draw(gb, R, tm, semente, ang, t, B); } catch (e) { okD = false; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
+        if (okD) { const spr = pixelar(PXV.cb, W); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; return; }
+      }
+    }
     if (SPR_ON && !def.fogo && !def.vivo && !def.semCache) {
       const m = c.getTransform(), esc = Math.hypot(m.a, m.b) || 1, qz = Math.pow(2, Math.round(Math.log2(esc) * 3) / 3);
       const lado = Math.max(R, B) * 2 * 1.5, W = Math.ceil(lado * qz);
@@ -1580,7 +1594,7 @@ const Props = (() => {
   }
   const SPR = new Map(); let sprPx = 0, SPR_ON = true;
   // (lote 261) o objeto em pixel: reduz com a média (do desenho 4x maior), conta as cores, endurece a borda e contorna
-  let PX_ON = true;
+  let PX_ON = true; const PXV = { cb: null };
   const pixelOk = () => PX_ON;
   function pixelar(cb, W) {
     const sm = document.createElement('canvas'); sm.width = sm.height = W;

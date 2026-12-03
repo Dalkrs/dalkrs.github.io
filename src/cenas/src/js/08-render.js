@@ -1635,7 +1635,7 @@ const Render = (() => {
     if (gm && vo.veil) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.drawImage(vo.veil, 0, 0, vo.w, vo.h); ctx.restore(); }
 
     // Interface sobre o mapa
-    if (gm) { drawWalls(sc, px); drawLights(sc, px); }
+    if (gm) { emPixel(sc, p2 => drawWalls(sc, p2), px, 32); drawLights(sc, px); }       // (lote 276: as linhas das paredes em pixel, na cena em pixel)
     for (const s of doorSpots(sc)) drawOpening(ctx, s, px, gm);
     drawDurations(sc, px);
     drawPvZonas(sc, px);
