@@ -54790,8 +54790,60 @@ const Furtividade = (() => {
   }
 
   // o fim de todo plano: o resumo do que entrou
+  /* (lote 289) O caminho livre nos prédios de infiltração: nenhum móvel na frente de uma porta, e toda sala se alcança a
+     pé (de fora do prédio, no térreo; da escada, nos outros andares). Se um móvel fecha o caminho, ele sai — nunca a
+     escada, o portão, o alvo, uma armadilha ou um esconderijo. Na sala abarrotada (menos de 1/3 do chão livre), sai o
+     que sobra até abrir. */
+  function caminhoLivre(p) {
+    const W = Math.ceil(p.W), H = Math.ceil(p.H), S = p.salas || [], obs = p.objetos || [];
+    if (!S.length || W * H > 40000) return;
+    const PASSA = /^(tapete|portao|grade|pisa|vela|candel|tocha|lampiao|luz|folha|flor|planta|grama|escada|alcapao|lustre|hera|espelho|estandarte|toalheiro|quadro|placaPressao|marca)/;
+    const FICA = o => /^(escada|alcapao|portao|grade|hera|cofre)/.test(o.id) || o.armadilha || o.alvo || o.esconde || o.segredo || o.oculto;
+    const bloq = new Set();
+    for (const w of p.paredes || []) { if (w.k === 'door' || w.k === 'secret' || w.k === 'veil') continue; const v = w.x1 === w.x2;
+      if (v) for (let t = Math.min(w.y1, w.y2); t < Math.max(w.y1, w.y2); t++) bloq.add((w.x1 - 1) + ',' + t + '|' + w.x1 + ',' + t);
+      else for (let t = Math.min(w.x1, w.x2); t < Math.max(w.x1, w.x2); t++) bloq.add(t + ',' + (w.y1 - 1) + '|' + t + ',' + w.y1); }
+    const passa = (a, b, c, d) => !bloq.has(Math.min(a, c) + ',' + Math.min(b, d) + '|' + Math.max(a, c) + ',' + Math.max(b, d));
+    const cels = o => { const sz = o.fw ? dimsDe(o.fw, o.fh, o.rot) : [o.s || 1, o.s || 1], out = []; for (let y = Math.floor(o.y + 1e-6); y < Math.ceil(o.y + sz[1] - 1e-6); y++) for (let x = Math.floor(o.x + 1e-6); x < Math.ceil(o.x + sz[0] - 1e-6); x++) out.push(x + ',' + y); return out; };
+    const tira = o => { const k = obs.indexOf(o); if (k >= 0) obs.splice(k, 1); };
+    // 1) a frente das portas
+    const portaCels = new Set();
+    for (const w of p.paredes || []) if (w.k === 'door' || w.k === 'secret') { const v = w.x1 === w.x2; for (let t = Math.min(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t < Math.max(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t++) { if (v) { portaCels.add((w.x1 - 1) + ',' + t); portaCels.add(w.x1 + ',' + t); } else { portaCels.add(t + ',' + (w.y1 - 1)); portaCels.add(t + ',' + w.y1); } } }
+    for (const o of obs.slice()) if (!PASSA.test(o.id) && !FICA(o) && cels(o).some(k => portaCels.has(k))) tira(o);
+    // 2) toda sala se alcança
+    const naSala = (x, y) => S.some(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+    const ocup = sem => { const oc = new Set(); for (const o of obs) if (o !== sem && !PASSA.test(o.id)) for (const k of cels(o)) oc.add(k); return oc; };
+    const ini = [];
+    if (!p.nivel) { for (let x = 0; x < W; x++) ini.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) ini.push([0, y], [W - 1, y]); }
+    for (const o of obs) if (/^(escada|alcapao)/.test(o.id)) ini.push([Math.floor(o.x), Math.floor(o.y)]);
+    if (!ini.length) return;
+    const alcance = oc => { const vis = new Set(), fila = []; for (const [x, y] of ini) { const k = x + ',' + y; if (!vis.has(k) && !oc.has(k)) { vis.add(k); fila.push([x, y]); } }
+      while (fila.length) { const [x, y] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x2 = x + dx, y2 = y + dy, k = x2 + ',' + y2; if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H || vis.has(k) || oc.has(k) || !passa(x, y, x2, y2)) continue; vis.add(k); fila.push([x2, y2]); } }
+      return vis; };
+    const semObs = alcance(new Set());
+    const falta = oc => { const vis = alcance(oc); let f = 0; for (const q of S) { let alv = 0, ok = false; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) { const k = x + ',' + y; if (!semObs.has(k) || oc.has(k)) continue; alv++; if (vis.has(k)) ok = true; else f++; } if (alv && !ok) f += 1000; } return { f, vis }; };
+    for (let volta = 0; volta < 40; volta++) {
+      const oc = ocup(null), { f, vis } = falta(oc); if (f <= 0) break;
+      const cand = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && cels(o).some(k => { const [x, y] = k.split(',').map(Number); return naSala(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => vis.has((x + dx) + ',' + (y + dy))); }));
+      if (!cand.length) break;
+      let melhor = null; for (const o of cand) { const g = falta(ocup(o)).f; if (!melhor || g < melhor.g) melhor = { o, g }; }
+      tira(melhor.o);
+    }
+    // 3) a sala abarrotada
+    for (const q of S) {
+      const area = q.w * q.h; if (area < 4) continue;
+      for (let volta = 0; volta < 12; volta++) {
+        const oc = ocup(null); let livres = 0; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (!oc.has(x + ',' + y)) livres++;
+        if (livres / area >= 0.36) break;
+        const c2 = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && cels(o).some(k => { const [x, y] = k.split(',').map(Number); return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; }));
+        if (!c2.length) break;
+        tira(c2[c2.length - 1]);
+      }
+    }
+  }
   function fim(p, lugar, o) {
     delete p.guardas_;
+    try { caminhoLivre(p); } catch (e) { /* o caminho livre é um conserto: se falhar, fica como estava */ }
     if (!p.andares) p.andares = [];
     p.lugar = lugar; p.tamanho = o.tamanho; p.guardasOp = o.guardas; p.alvoOp = o.alvo || 'sorteio';
     return p;
