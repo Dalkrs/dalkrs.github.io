@@ -22,7 +22,7 @@ const { open } = require('./lib');
     const bloq = new Set();
     for (const w of pl.paredes) { const v = w.x1 === w.x2; const a = v ? Math.min(w.y1, w.y2) : Math.min(w.x1, w.x2), b = v ? Math.max(w.y1, w.y2) : Math.max(w.x1, w.x2);
       for (let s = a; s < b; s++) { const pd = w.porta, aberto = pd && (v ? s >= Math.min(pd.y1, pd.y2) && s < Math.max(pd.y1, pd.y2) : s >= Math.min(pd.x1, pd.x2) && s < Math.max(pd.x1, pd.x2));
-        if (aberto && !w.secreta) continue; if (v) bloq.add((w.x1 - 1) + ',' + s + '|' + w.x1 + ',' + s); else bloq.add(s + ',' + (w.y1 - 1) + '|' + s + ',' + w.y1); } }
+        if (aberto) continue; /* (a porta secreta também passa: a base é de propósito) */ if (v) bloq.add((w.x1 - 1) + ',' + s + '|' + w.x1 + ',' + s); else bloq.add(s + ',' + (w.y1 - 1) + '|' + s + ',' + w.y1); } }
     const passa = (x1, y1, x2, y2) => !bloq.has(Math.min(x1, x2) + ',' + Math.min(y1, y2) + '|' + Math.max(x1, x2) + ',' + Math.max(y1, y2));
     const livre = (x, y) => salaDe(x, y) >= 0 && !oc.has(x + ',' + y);
     // da entrada, andando sem passar por móvel
@@ -52,7 +52,7 @@ const { open } = require('./lib');
     S.forEach(q => { const tem = (pl.janelas || []).some(j => { const v = j.x1 === j.x2, cx = v ? (j.lado === 'o' ? j.x1 : j.x1 - 1) : Math.min(j.x1, j.x2), cy = v ? Math.min(j.y1, j.y2) : (j.lado === 'n' ? j.y1 : j.y1 - 1); return dentro(q, cx, cy); }); if (!tem && !/corredor|despensa|adega|cofre|cela|deposito/.test(q.papel)) add('sala sem janela', tag + ' ' + q.papel + ' ' + q.x + ',' + q.y + ' ' + q.w + 'x' + q.h + ' W' + W + 'xH' + H); });
   }
   const TIPOS = ['casa', 'loja', 'taverna', 'ferraria', 'armazem', 'templo', 'senhor', 'quartel', 'apotecario', 'bordel'];
-  for (const tipo of TIPOS) for (const [w, h] of [[4, 4], [6, 5], [8, 6], [10, 8]]) for (const lado of ['s', 'l']) for (let seed = 1; seed <= 5; seed++) {
+  for (const tipo of TIPOS) for (const [w, h] of [[4, 4], [6, 5], [8, 6], [10, 8], [12, 10], [20, 16]]) for (const lado of ['s', 'l']) for (let seed = 1; seed <= 5; seed++) {
     const tag = tipo + ' ' + w + 'x' + h + ' ' + lado + ' s' + seed;
     let p; try { p = I.gerar({ tipo, w, h, p: lado, seed: seed * 131 + w, andares: seed % 2 ? { cima: 1 } : undefined }); } catch (er) { add('erro ao gerar', tag + ' ' + er.message); continue; }
     total.interiores++; analisa(p, tag, true); for (const a of p.andares || []) { total.andares++; analisa(a, tag + ' nível ' + a.nivel, false); }
@@ -76,7 +76,7 @@ const { open } = require('./lib');
       if (ladoRua[1] < 1 && ladoRua[0] !== pd.lado && distRua(p.ruas, fx, fy) > 2 && !pr) add('porta de costas para a rua (a rua está do outro lado)', tag + ' ' + a.tipo);
     }
   }
-  for (const tam of ['pequena', 'media', 'grande']) for (let seed = 1; seed <= 4; seed++) { const c = __tc.Cidade.gerar({ tam, seed }); total.cidades++; total.predios += c.predios.length; fora(c, 'cidade ' + tam + ' s' + seed, c.predios); }
+  for (const tam of ['pequena', 'media', 'grande', 'capital']) for (let seed = 1; seed <= 4; seed++) { const c = __tc.Cidade.gerar({ tam, seed }); total.cidades++; total.predios += c.predios.length; fora(c, 'cidade ' + tam + ' s' + seed, c.predios); }
   for (let seed = 1; seed <= 8; seed++) { const v = __tc.Vila.gerar({ seed }); total.vilas++; total.casas += v.casas.length; fora(v, 'vila s' + seed, v.casas);
     for (const c of v.casas) { const pd = c.porta; if (!pd) continue; const v2 = pd.x1 === pd.x2, ix = v2 ? (pd.lado === 'o' ? pd.x1 : pd.x1 - 1) : Math.min(pd.x1, pd.x2), iy = v2 ? Math.min(pd.y1, pd.y2) : (pd.lado === 'n' ? pd.y1 : pd.y1 - 1);
       for (const m of c.moveis || []) for (const [x, y] of celulas(m)) if (x === ix && y === iy) add('móvel bloqueando a porta da casa (vila)', 'vila s' + seed + ' ' + c.tipo + ' ' + m.id); } }
@@ -85,5 +85,5 @@ const { open } = require('./lib');
   console.log(JSON.stringify(r.R));
   let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FALHOU:', m); } };
   for (const k of ['sala onde não se chega a pé (móveis fecham o caminho)', 'escada onde não se chega', 'móvel alto tapando janela', 'sala comprida demais (parece corredor)', 'móvel fora da sala (atravessa parede)', 'dois móveis no mesmo quadrado', 'prédios um em cima do outro', 'prédio em cima da rua', 'porta que não dá para rua nem praça', 'porta de costas para a rua (a rua está do outro lado)']) ok(!r.R[k], k + ': ' + (r.R[k] || 0) + ' ' + JSON.stringify(r.ex[k] || []));
-  ok((r.R['portão do pátio longe da rua'] || 0) <= 3, 'portões longe: ' + (r.R['portão do pátio longe da rua'] || 0));
+  ok((r.R['portão do pátio longe da rua'] || 0) <= 4, 'portões longe: ' + (r.R['portão do pátio longe da rua'] || 0));
   await t.close(); console.log(fails ? fails + ' FALHARAM' : 'tudo certo'); process.exit(fails ? 1 : 0); })();

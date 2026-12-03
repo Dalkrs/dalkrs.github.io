@@ -21,6 +21,8 @@ const Cidade = (() => {
     pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 36], padrao: 32, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
     media: { n: 'Média', W: 80, H: 56, predios: [24, 60], padrao: 54, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
     grande: { n: 'Grande', W: 96, H: 68, predios: [36, 100], padrao: 86, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
+    // (lote 292) a capital: com o mapa em pixel (leve), cabe uma cidade bem maior
+    capital: { n: 'Capital', W: 140, H: 100, predios: [60, 200], padrao: 150, praca: 6, hw: 1.75, anel: true, passoX: [16, 20], passoY: [14, 18] },
   };
   const MODOS = [['completa', 'Cena completa'], ['bairros', 'Mapa de bairros']];
   const TERRENOS_C = [['campo', 'Campo'], ['floresta', 'Floresta'], ['areia', 'Deserto'], ['neve', 'Neve']];
@@ -608,7 +610,7 @@ const Cidade = (() => {
     frentes.sort((a, b) => b.pr - a.pr);
     const especiais = ['taverna', 'taverna', 'ferraria', 'armazem', 'armazem'].concat(tam === 'pequena' ? [] : ['armazem', 'ferraria']);
     // (lote 61) os prédios públicos: os banhos, a guilda e a escola (mais um de cada na grande), entre os primeiros
-    if (o.publicos) especiais.unshift(...(tam === 'grande' ? ['guilda', 'banhos', 'escola', 'guilda', 'banhos'] : ['guilda', 'banhos', 'escola']));
+    if (o.publicos) especiais.unshift(...(tam === 'grande' || tam === 'capital' ? ['guilda', 'banhos', 'escola', 'guilda', 'banhos'] : ['guilda', 'banhos', 'escola']));
     for (const k of predios) { const i = especiais.indexOf(k.tipo); if (i >= 0) especiais.splice(i, 1); }
     /* (lote 278) As fileiras: depois de cada prédio, o próximo tenta encostar nele, do mesmo lado da rua, com a frente na
        mesma linha (como as casas geminadas de uma rua de verdade), até a rua acabar ou não caber mais. enc: 'a' (o
