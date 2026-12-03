@@ -65,13 +65,15 @@ const { open } = require('./lib');
       for (let j = i + 1; j < lista.length; j++) { const b = lista[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) add('prédios um em cima do outro', tag + ' ' + a.tipo + '/' + b.tipo); }
       const pd = a.porta; if (!pd) { add('prédio sem porta', tag + ' ' + a.tipo); continue; }
       const mx = (pd.x1 + pd.x2) / 2, my = (pd.y1 + pd.y2) / 2, [dx, dy] = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] }[pd.lado] || [0, 0], fx = mx + dx * 1, fy = my + dy * 1;
-      const dr = distRua(p.ruas, fx, fy), pr = p.praca && fx >= p.praca.x - 1 && fx <= p.praca.x + p.praca.w + 1 && fy >= p.praca.y - 1 && fy <= p.praca.y + p.praca.h + 1;
+      const dr = distRua(p.ruas, fx, fy), pr = p.praca && (p.praca.r != null ? Math.hypot(fx - p.praca.x, fy - p.praca.y) <= p.praca.r + 2 : fx >= p.praca.x - 1 && fx <= p.praca.x + p.praca.w + 1 && fy >= p.praca.y - 1 && fy <= p.praca.y + p.praca.h + 1);
+      const pat = (p.patios || []).find(q => a.x >= q.x && a.y >= q.y && a.x + a.w <= q.x + q.w && a.y + a.h <= q.y + q.h);
+      if (pat) { const g = pat.portao, gx = (g.x1 + g.x2) / 2, gy = (g.y1 + g.y2) / 2, [ex, ey] = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] }[g.lado]; const dg = distRua(p.ruas, gx + ex, gy + ey); if (dg > 2.5) add('portão do pátio longe da rua', tag + ' ' + a.tipo + ' (' + dg.toFixed(1) + ')'); continue; }
       if (dr > 2.5 && !pr) add('porta que não dá para rua nem praça', tag + ' ' + a.tipo + ' (' + dr.toFixed(1) + ' quadrados da rua)');
       if (lista.some(b => b !== a && fx >= b.x && fx < b.x + b.w && fy >= b.y && fy < b.y + b.h)) add('porta dando na parede de outro prédio', tag + ' ' + a.tipo);
       // em cima da rua
       let emRua = 0; for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) if (distRua(p.ruas, x + 0.5, y + 0.5) < -0.2) emRua++; if (emRua) add('prédio em cima da rua', tag + ' ' + a.tipo + ' (' + emRua + ' quadrados)');
       const ladoRua = ['n', 's', 'o', 'l'].map(l => { const [ex2, ey2] = { n: [a.x + a.w / 2, a.y - 1], s: [a.x + a.w / 2, a.y + a.h + 1], o: [a.x - 1, a.y + a.h / 2], l: [a.x + a.w + 1, a.y + a.h / 2] }[l]; return [l, distRua(p.ruas, ex2, ey2)]; }).sort((u, v) => u[1] - v[1])[0];
-      if (ladoRua[1] < 1 && ladoRua[0] !== pd.lado && distRua(p.ruas, fx, fy) > 2) add('porta de costas para a rua (a rua está do outro lado)', tag + ' ' + a.tipo);
+      if (ladoRua[1] < 1 && ladoRua[0] !== pd.lado && distRua(p.ruas, fx, fy) > 2 && !pr) add('porta de costas para a rua (a rua está do outro lado)', tag + ' ' + a.tipo);
     }
   }
   for (const tam of ['pequena', 'media', 'grande']) for (let seed = 1; seed <= 4; seed++) { const c = __tc.Cidade.gerar({ tam, seed }); total.cidades++; total.predios += c.predios.length; fora(c, 'cidade ' + tam + ' s' + seed, c.predios); }
@@ -82,7 +84,6 @@ const { open } = require('./lib');
 });
   console.log(JSON.stringify(r.R));
   let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FALHOU:', m); } };
-  for (const k of ['sala onde não se chega a pé (móveis fecham o caminho)', 'escada onde não se chega', 'móvel alto tapando janela', 'sala comprida demais (parece corredor)', 'móvel fora da sala (atravessa parede)', 'dois móveis no mesmo quadrado', 'prédios um em cima do outro', 'prédio em cima da rua']) ok(!r.R[k], k + ': ' + (r.R[k] || 0) + ' ' + JSON.stringify(r.ex[k] || []));
-  ok((r.R['porta que não dá para rua nem praça'] || 0) <= 2, 'portas longe da rua: ' + (r.R['porta que não dá para rua nem praça'] || 0));
-  ok((r.R['porta de costas para a rua (a rua está do outro lado)'] || 0) <= 2, 'portas de costas: ' + (r.R['porta de costas para a rua (a rua está do outro lado)'] || 0));
+  for (const k of ['sala onde não se chega a pé (móveis fecham o caminho)', 'escada onde não se chega', 'móvel alto tapando janela', 'sala comprida demais (parece corredor)', 'móvel fora da sala (atravessa parede)', 'dois móveis no mesmo quadrado', 'prédios um em cima do outro', 'prédio em cima da rua', 'porta que não dá para rua nem praça', 'porta de costas para a rua (a rua está do outro lado)']) ok(!r.R[k], k + ': ' + (r.R[k] || 0) + ' ' + JSON.stringify(r.ex[k] || []));
+  ok((r.R['portão do pátio longe da rua'] || 0) <= 3, 'portões longe: ' + (r.R['portão do pátio longe da rua'] || 0));
   await t.close(); console.log(fails ? fails + ' FALHARAM' : 'tudo certo'); process.exit(fails ? 1 : 0); })();
