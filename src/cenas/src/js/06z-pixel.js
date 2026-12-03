@@ -21,6 +21,7 @@
      ['v', x, y, comp]   o barco
      ['f', x, y, r, estatua (0/1)]   a fonte
      ['y', x, y]   o lampião
+     ['R', x, y, r]   a pedra grande (lote 287)
    --------------------------------------------------------------- */
 const PixelMapa = (() => {
   const S = 8;                                                   // pixels de arte por quadrado
@@ -381,6 +382,21 @@ const PixelMapa = (() => {
         return d < Math.max(1, R * 0.18) ? PAL.W4 : d < R * 0.72 ? (d > R * 0.72 - 1.2 && yy < Y ? PAL.W0 : PAL.W2) : muroCor(xx, yy);
       } };
     }
+    // (lote 287) a pedra grande (o matacão): um bloco arredondado e irregular, claro em cima e à esquerda, com o contorno
+    // escuro e umas rachaduras — e não uma mancha de calçamento no chão
+    function matacao(o) {
+      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2, P8(r)), sd = Math.round(x * 31 + y * 17);
+      const raio = a => R * (0.82 + 0.18 * Math.sin(a * 3 + sd) * Math.cos(a * 2 - sd * 0.7));
+      const dentro = (xx, yy) => { const dx = xx + 0.5 - X, dy = (yy + 0.5 - Y) * 1.15; return Math.hypot(dx, dy) < raio(Math.atan2(dy, dx)); };
+      const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) m.d[j * m.w + i] = dentro(m.x0 + i, m.y0 + j) ? 1 : 0;
+      return { m, cor: (xx, yy) => {
+        if (!dentro(xx - 1, yy) || !dentro(xx + 1, yy) || !dentro(xx, yy - 1) || !dentro(xx, yy + 1)) return PAL.K0;          // o contorno
+        const l = ((X - xx) + (Y - yy)) / R;                                                                              // a luz de cima e da esquerda
+        if (((xx * 7 + yy * 13 + sd) % 23) === 0) return PAL.K0;                                                          // a rachadura
+        return l > 0.55 ? PAL.K3 : l > -0.1 ? PAL.K2 : PAL.K1;
+      } };
+    }
     // (lote 258) a cerca: postes a cada 4 pontos e a travessa de madeira entre eles
     function cerca(o) {
       const [, x0, y0, x1, y1, grossa] = o, X0 = P8(x0), Y0 = P8(y0), X1 = P8(x1), Y1 = P8(y1);
@@ -414,9 +430,9 @@ const PixelMapa = (() => {
         return c;
       } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte };
-    const SOMBRA = { M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, T: 8, y: 9 };
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, T: 8, y: 9 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)

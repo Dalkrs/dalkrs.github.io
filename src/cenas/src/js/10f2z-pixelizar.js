@@ -150,7 +150,9 @@ const Pixelizar = (() => {
         if (!FORTE.has(v) || v === B) { visto[k0] = 1; C[k0] = B; continue; }
         fila.length = 0; fila.push(k0); visto[k0] = 1;
         for (let n = 0; n < fila.length; n++) { const k = fila[n], x = k % CW; for (const d of [x > 0 ? -1 : 0, x < CW - 1 ? 1 : 0, -CW, CW]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= C.length || visto[k2] || C[k2] !== v) continue; visto[k2] = 1; fila.push(k2); } }
-        if (fila.length < (v === 97 ? 10 : 24)) for (const k of fila) C[k] = B;
+        // (lote 287) a pedra lida (rocha, rua, calçamento) só fica se for uma mancha grande: as pedras da margem do lago
+        // e as sombras cinzas viravam manchas de calçamento
+        if (fila.length < (v === 97 ? 10 : 'rpRPk'.includes(String.fromCharCode(v)) ? 96 : 24)) for (const k of fila) C[k] = B;
       }
       // na natureza, a pedra lida (a rua, a praça, o calçamento, a rocha) é pedra solta: cascalho
       const PEDRA = new Set('rpRPk'.split('').map(c => c.charCodeAt(0))), GV = 71;
@@ -284,7 +286,8 @@ const Pixelizar = (() => {
     }
     for (const nv of p.navios || []) pinta(nv.x, nv.y, nv.x + (nv.L || 4), nv.y + (nv.B || 2), 'w');
     for (const a of p.arvores || []) if (a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
-    for (const r of p.rochas || []) if (r.r) pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, p.relevo && !(p.predios || []).length ? 'G' : 'k');
+    // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
+    for (const r of p.rochas || []) if (r.r) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
