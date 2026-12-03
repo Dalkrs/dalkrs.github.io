@@ -228,10 +228,27 @@ const Gerador = (() => {
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
       if (rp && comum.pixel && Pixelizar.vale(L, E.plano)) {
-        try { const g = fundo.getContext('2d'), pint = E.plano.arredores ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; }
+        // (lote 275) a prévia do lugar desenha no tamanho dela (o interior com a margem em volta): o desenho volta para
+        // 12 pontos por quadrado antes de ser lido, e a imagem em pixel cobre a prévia inteira, com a margem
+        const pelaPrevia = (q, c) => {
+          const cv = document.createElement('canvas'), r = L.previa(cv, q, q.W * c * 3, q.H * c * 3, { relevo: false }), cp = (r && r.cell) || c;
+          if (cp === c) return cv;
+          const o = document.createElement('canvas'); o.width = Math.round(cv.width / cp * c); o.height = Math.round(cv.height / cp * c);
+          const go = o.getContext('2d'); go.imageSmoothingEnabled = true; go.drawImage(cv, 0, 0, o.width, o.height); return o;
+        };
+        try { const g = fundo.getContext('2d'), pint = E.plano.arredores ? pelaPrevia
             : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
-            : !E.plano.pintados ? (q, c) => { const cv = document.createElement('canvas'); L.previa(cv, q, q.W * c, q.H * c, { relevo: false }); return cv; } : null,
-            pc = PixelMapa.desenhar(Pixelizar.plano(E.plano, pint)); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, E.plano.W * cell, E.plano.H * cell); g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
+            : !E.plano.pintados ? pelaPrevia : null,
+            pl = Pixelizar.plano(E.plano, pint);
+          // as paredes do plano (o interior) viram os muros de pedra na prévia, com as portas em azul por cima
+          const mx = (pl.W - E.plano.W) / 2, my = (pl.H - E.plano.H) / 2, PAR = Array.isArray(E.plano.paredes) && pl.muros ? E.plano.paredes.filter(w => w && w.x1 != null) : [];
+          if (PAR.length) {
+            pl.o = pl.o.concat(PAR.map(w => ['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, 0.62]));
+            const X1 = mx + E.plano.W, Y1 = my + E.plano.H;      // a volta da casa
+            pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
+          }
+          const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
+          if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água
       if (Tempo.vale(L)) { try { Tempo.previa(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 153) o tempo, por baixo dos números da história

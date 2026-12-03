@@ -1535,8 +1535,8 @@ const Props = (() => {
     // (lote 261) na cena com o mapa em pixel, o objeto parado sai em pixel também: desenhado pequeno (8 pontos por casa),
     // com as cores contadas, a borda dura e o contorno escuro; ampliado sem suavizar
     if (SPR_ON && sc.px && !def.fogo && !def.vivo && !def.semCache && pixelOk()) {
-      const lado = Math.max(R, B) * 2 * 1.5, qz = 8 / sc.cell, W = Math.ceil(lado * qz);
-      if (W >= 3 && W <= 400) {
+      const lado = Math.max(R, B) * 2 * 1.5, qz = 32 / sc.cell, W = Math.ceil(lado * qz);
+      if (W >= 3 && W <= 600) {
         const apag = !!(def.luz && t.light && t.light.on === false), est = estado(t);
         const k = ['px', t.prop, R, B, t.rot || 0, est, apag ? 1 : 0, t.chamaCor || '', t.color || '', t.mq || '', t.cores ? JSON.stringify(t.cores) : '', t.bras ? JSON.stringify(t.bras) : '', t.q || '', semente, sc.cell].join('|');
         let spr = SPR.get(k);

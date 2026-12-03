@@ -336,6 +336,11 @@ const Render = (() => {
     let any = false;
     for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) { any = true; break; }
     if (!any) return;
+    // (lote 275) na cena em pixel, o terreno pintado sai no ponto do mapa (8 por quadrado)
+    if (sc.px && App.fxPixel !== false) {
+      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) drawTer(ctx, s, sc, p2); ctx.restore(); }, px, 8, TER_ALPHA);
+      return;
+    }
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.globalCompositeOperation = 'source-over'; lctx.globalAlpha = 1;
     lctx.clearRect(0, 0, live.width, live.height);
@@ -1217,9 +1222,9 @@ const Render = (() => {
      sem suavizar — a chuva, a neve, o fogo e o raio saem em pontinhos. De longe (o ponto menor que 1,5 pixel da tela),
      desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
   let pxOff = null;
-  function emPixel(sc, fn, px) {
+  function emPixel(sc, fn, px, dens, alfa) {
     if (!sc || !sc.px || App.fxPixel === false) return fn(px);
-    const v = App.view, a = 8 / sc.cell;
+    const v = App.view, a = (dens || 8) / sc.cell;      // (lote 275: dens = pontos por quadrado; o chão 8, as formas 16)
     if (v.z / a < 1.5) return fn(px);
     const vx = Math.floor(v.x * a) / a, vy = Math.floor(v.y * a) / a, Wo = Math.ceil((cw / v.z) * a) + 2, Ho = Math.ceil((ch / v.z) * a) + 2;
     if (Wo * Ho > 3e6) return fn(px);
@@ -1245,7 +1250,7 @@ const Render = (() => {
     }
     if (!algo) return;
     oc.putImageData(im, 0, 0);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alfa == null ? 1 : alfa; ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(pxOff, vx, vy, Wo / a, Ho / a); ctx.restore();
   }
 
@@ -1571,7 +1576,8 @@ const Render = (() => {
     drawGrid(sc, px);
     ctx.restore();
 
-    for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); }
+    // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
+    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1; }, px, 16);
     ctx.globalAlpha = 1;
 
     // Para os jogadores com névoa, cada nível vivo só aparece dentro do que eles enxergam.
@@ -1589,7 +1595,7 @@ const Render = (() => {
       ctx.drawImage(live, 0, 0);
       setWorld(ctx);
     };
-    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) layer(c => drawFx(c, sc, px, t, false));
+    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked && sc.px) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16); else layer(c => drawFx(c, sc, px, t, false)); }
 
     // Tom da hora do dia: colore o mapa, não os tokens
     const tone = TONES.find(x => x.id === sc.tone);
