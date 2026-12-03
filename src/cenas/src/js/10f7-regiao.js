@@ -366,6 +366,7 @@ const Regiao = (() => {
     }
     const clareiras = poePontos(K, F, escolhidos, estilo, tam, vau, chegada);
     proprios(K, F);
+    const soz = Sozinha.poe(K, o.sozinha);            // (lote 314) a construção sozinha (na margem, se tem água)
     // (lote 13, parte 13c) a história do lugar e o achado raro entram depois da vegetação: guardar o que havia antes
     const comHist = hist.length > 0 || o.achados === true, A13 = comHist || GU ? Historia.antes(K) : null;
     // a mata (o relevo) onde o bosque fecha, nos biomas de mato; as árvores se juntam nos bosques
@@ -444,7 +445,7 @@ const Regiao = (() => {
     if (p.hex) partes.push(HexCena.resumoTxt(p.hex));
     return partes.join(' · ') + '.';
   }
-  const lembrar = st => { const o = App.opt; o.regBio = st.bioma; o.regMis = st.mistura; o.regAgua = st.agua; o.regCam = st.caminho; o.regTam = st.tamanho; o.regMarcas = st.marcas; o.regTracado = Tracado.soMudadas(st.t || Tracado.padrao()); o.regHist = Historia.valida(st.historia); o.regAchados = st.achados !== false; o.regErosao = st.erosao || 'nada'; };
+  const lembrar = st => { const o = App.opt; o.regBio = st.bioma; o.regMis = st.mistura; o.regAgua = st.agua; o.regCam = st.caminho; o.regTam = st.tamanho; o.regMarcas = st.marcas; o.regSoz = st.sozinha; o.regTracado = Tracado.soMudadas(st.t || Tracado.padrao()); o.regHist = Historia.valida(st.historia); o.regAchados = st.achados !== false; o.regErosao = st.erosao || 'nada'; };
   // (o relevo natural não vale aqui: a Região já nasce do relevo)
   const tracadoDe = o => Object.assign(Tracado.limpar(o), { relevoNat: false, praca: 'centro', muroForma: null });
   function padrao() {
@@ -452,7 +453,7 @@ const Regiao = (() => {
     return { bioma: B.BIO[o.regBio] ? o.regBio : 'floresta', mistura: B.mistura(o.regMis), agua: AGUAS.some(a => a[0] === o.regAgua) ? o.regAgua : 'surpresa', caminho: CAMINHOS.some(c => c[0] === o.regCam) ? o.regCam : 'trilha',
       tamanho: TAMANHOS[o.regTam] ? o.regTam : 'medio', marcas: o.regMarcas !== false, t: tracadoDe(o.regTracado),
       historia: Historia.valida(o.regHist), achados: o.regAchados !== false,        // (lote 13, parte 13c) a história do lugar e os achados raros
-      erosao: Erosao.FORCAS.some(x => x[0] === o.regErosao) ? o.regErosao : 'nada' };      // (lote 156) a erosão
+      erosao: Erosao.FORCAS.some(x => x[0] === o.regErosao) ? o.regErosao : 'nada', sozinha: Sozinha.valido(o.regSoz) };      // (lote 156) a erosão
   }
   /* ctx.hex (lote 14, parte 14a): o hexágono do Mapa-múndi, quando a janela usa ele — o rio e os caminhos dele ficam no
      lugar da Água e do Caminho (e da rosa do Traçado); sem rio ou sem caminho no mapa, a escolha continua */
@@ -472,6 +473,8 @@ const Regiao = (() => {
       h('div', { class: 'ger-l' },
         field('Água', rioHex ? doMapa('reg-agua-hex', rioHex) : seg('reg-agua', st.agua, AGUAS, v => muda('agua', v)), 'stack'),
         field('Caminho', camHex ? doMapa('reg-cam-hex', camHex) : seg('reg-cam', st.caminho, CAMINHOS, v => muda('caminho', v)), 'stack')),
+      field('Construção sozinha', seg('reg-soz', Sozinha.valido(st.sozinha), Sozinha.TIPOS, v => { st.sozinha = v; lembrar(st); mudou(true); }), 'stack'),
+      note('Com rio, lago ou mar, ela fica na margem, com a porta virada para a água.'),
       // (lote 13, parte 13c) a história do lugar e os achados raros
       Historia.campo(st, K, () => { lembrar(st); mudou(true); }, 'reg'),
       toggle('reg-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
@@ -483,7 +486,7 @@ const Regiao = (() => {
         rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + '.' : null }));
   }
   const opcoesDe = st => Object.assign({ bioma: st.bioma, mistura: st.mistura, agua: st.agua, caminho: st.caminho, tamanho: st.tamanho, marcas: !!st.marcas },
-    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
+    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
   function aplicarOpcoes(st, o, op) {
     if (B.BIO[o.bioma]) st.bioma = o.bioma;
     if (typeof o.mistura === 'string' && B.FRACAO[o.mistura] != null) st.mistura = o.mistura;
@@ -495,6 +498,7 @@ const Regiao = (() => {
     if (Array.isArray(o.historia) || (op && op.modelo)) st.historia = Historia.valida(o.historia);
     if (typeof o.achados === 'boolean') st.achados = o.achados; else if (op && op.modelo) st.achados = false;
     if (Erosao.FORCAS.some(x => x[0] === o.erosao)) st.erosao = o.erosao; else if (op && op.modelo) st.erosao = 'nada';
+    st.sozinha = Sozinha.valido(o.sozinha);
     st.t = tracadoDe(o);
     lembrar(st);
   }

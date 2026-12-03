@@ -21,7 +21,7 @@ const { open } = require('./lib');
   let a = tela(2, 7), b = tela(9, 7); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.up(); await w(80);
   chk((await ed()).endsWith('x'), 'arrastar com Cerca põe a cerca');
   // casa grande virada para o leste
-  await page.locator('.pxp .seg-b', { hasText: /^Casa$/ }).click();
+  await page.locator('.pxp .seg-b', { hasText: /^Casa pronta$/ }).click();
   await page.locator('.pxp .seg-b', { hasText: /^Grande$/ }).click();
   await page.locator('.pxp .seg-b', { hasText: /^Leste$/ }).click();
   await clica(6, 11);

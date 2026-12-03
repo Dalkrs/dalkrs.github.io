@@ -1324,6 +1324,14 @@ const UI = (() => {
           onclick: () => { listaAberta = aberta ? null : gi; if (typeof Mestre !== 'undefined') Mestre.fecharPainel(); renderRail(); if (listaAberta != null) { const gb = document.getElementById('tool-grupo-' + (ID_GRUPO[gi] || gi)), l = gb && gb.parentNode.querySelector('.rail-lista'), b = l && (l.querySelector('.rail-item.on') || l.querySelector('.rail-item')); if (b) b.focus(); } }}, icon(mostra.i, 20), h('span', { class: 'junto-seta', 'aria-hidden': 'true' })),
         lista));
     });
+    // (lote 314) o pincel do mapa em pixel, à vista (só o mestre, na Construção, numa cena com o mapa em pixel)
+    { const scP = Store.scene();
+      if (isGM() && !Tools.mestrando() && scP && scP.px && typeof PixelPincel !== 'undefined') {
+        const on = PixelPincel.ativo();
+        kids.push(h('button', { type: 'button', class: 'tool grade-chave pincel-px' + (on ? ' on' : ''), id: 'tool-pxpincel', title: on ? 'Fechar o pincel do mapa' : 'Pincel: pintar o chão, desenhar casas e pôr árvores e peças no mapa em pixel',
+          'aria-label': 'Pincel do mapa em pixel', 'aria-pressed': String(on), onclick: () => { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); renderRail(); } },
+          icon('brush', 18), h('span', { class: 'grade-tx', text: 'Pincel', 'aria-hidden': 'true' })));
+      } }
     // (lote 130) a chave da grade (só o mestre, e só na Construção — lote 138): aceso = Na grade; apagado = Livre
     if (isGM() && !Tools.mestrando()) {
       const ng = Tools.naGrade();

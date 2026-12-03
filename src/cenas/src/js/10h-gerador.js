@@ -429,6 +429,7 @@ const Gerador = (() => {
         h('div', { class: 'row ger-acoes' }, btOutro, btSoltar, h('span', { class: 'ger-sem' }, inSemente)),
         dica, resumo,
         field('Nome da cena', inNome, 'stack'),
+        K.toggle('ger-pincel', App.opt.gerPincel === true, v => { App.opt.gerPincel = v; }, 'Pintar à mão depois de criar: o Pincel abre logo (chão, casas, árvores e peças)'),
         h('div', { class: 'ger-mds' }, h('span', { class: 'lb', text: 'Modelos' }), md),
         nota),
       h('div', { class: 'ger-op ger-lado' }, ctl));
@@ -464,6 +465,7 @@ const Gerador = (() => {
             const conta = campoPedido ? Campo.montar(sc, campoPedido, comum.campoPor) : null;
             UI.closeModal();
             UI.switchScene(sc.id);
+            if (App.opt.gerPincel === true && sc.px && typeof PixelPincel !== 'undefined') setTimeout(() => { PixelPincel.abrir(); UI.refresh(); }, 400);      // (lote 314)
             UI.toast(l.feito(sc, p) + (conta ? ' ' + Campo.feitoTxt(campoPedido, conta) : '') + (txtTema ? ' ' + txtTema : '') + (txtPov ? ' ' + txtPov : '') + (txtMi ? ' ' + txtMi : '') + (txtTp ? ' ' + txtTp : '') + (txtTr ? ' ' + txtTr : '') + (txtMu ? ' ' + txtMu : '') + (txtMq ? ' ' + txtMq : ''), { long: true });
           }, err => { console.error(err); if (b) { b.disabled = false; b.textContent = 'Criar a cena'; } UI.toast('Não deu para criar a cena: ' + ((err && err.message) || 'falha ao guardar o fundo') + '.'); });
           return false;

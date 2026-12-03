@@ -41,7 +41,7 @@ const fs = require('fs'), path = require('path');
     chk(ed1.agua > 6 && ed1.mexeu, 'arrastar o pincel pinta a água no chão');
     chk(await ev(() => __tc.Store.scene().px.c) === antes, 'pintar não grava nada antes de Salvar');
     // casa
-    await page.locator('.pxp .seg-b', { hasText: /^Casa$/ }).click();
+    await page.locator('.pxp .seg-b', { hasText: /^Casa pronta$/ }).click();
     await page.locator('.pxp .seg-b', { hasText: /^Ardósia$/ }).click();
     a = tela(10.5, 6.5); await page.mouse.click(a.x, a.y); await w(100);
     chk(await ev(() => { const o = __tc.PixelPincel._ed().objs; return o.length === 3 && o[2][0] === 'h' && o[2][6] === 'ardosia'; }), 'clicar com Casa põe uma casa com o telhado escolhido');
