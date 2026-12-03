@@ -1661,7 +1661,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=29"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=12"></script>
+<script src="../tc/habilidades.js?v=13"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -17114,6 +17114,9 @@ const Nuvem = (() => {
     porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', by: by || 'mestre', cena: S.current }, false);
   }
 
+  // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
+  function fxTela(k) { if (modo === 'mestre' && (k === 'clarao' || k === 'treme')) porPing({ id: uid('fx'), k: 'tela', te: k, x: 0, y: 0, cena: S.current, by: eu }); }
+
   // (lote 246) o número do golpe ou da cura num token cuja Vida os jogadores não veem em números
   function numFx(tokId, n, nome) {
     if (modo !== 'mestre' || !isFinite(n) || !n) return;
@@ -17301,6 +17304,7 @@ const Nuvem = (() => {
       pingsVistos.add(p.id);
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
+      if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
       if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); Render.request(); } continue; }   // (lote 246)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
@@ -17654,7 +17658,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
@@ -19534,7 +19538,7 @@ const Render = (() => {
   const motion = () => App.anim && !reduce.matches;
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima) return true;
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva()) return true;
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -19621,7 +19625,7 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima;
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
@@ -19644,9 +19648,12 @@ const Render = (() => {
     if (anim || need) raf = requestAnimationFrame(frame);
   }
 
+  // (lote 299) o tremor da cratera: a tela inteira chacoalha por meio segundo (calculado uma vez por quadro)
+  let treme = [0, 0];
+  const telaViva = () => App.tela && performance.now() - App.tela.t0 < (App.tela.k === 'treme' ? 520 : 420);
   function setWorld(c) {
     const v = App.view, k = dpr * v.z;
-    c.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
+    c.setTransform(k, 0, 0, k, -v.x * k + treme[0] * dpr, -v.y * k + treme[1] * dpr);
   }
 
   // (lote 249) está na tela? (um círculo do mundo: o centro e o raio) — para não desenhar o que não se vê
@@ -19860,13 +19867,25 @@ const Render = (() => {
     switch (s.k) {
       // (lote 296) a marca da batalha no chão: queimado, cratera, gelo ou sangue (no mapa em pixel, sai em pontinhos)
       case 'marca': {
+        // (lote 296/299) a marca da batalha no chão; as que passam com o tempo vão sumindo
         const cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = Math.max(4, Math.min(s.w, s.h) / 2);
         let sd = (s.seed || 7) >>> 0; const rn = () => { sd = (sd * 1103515245 + 12345) >>> 0; return (sd >>> 8) / 16777216; };
         const blob = (r, cor, n) => { c.fillStyle = cor; c.beginPath(); const k = n || 11; for (let i = 0; i <= k; i++) { const a = i / k * TAU, rr = r * (0.72 + rn() * 0.4); i ? c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : c.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+        const pinta = (cor, n, r0, r1, d) => { for (let i = 0; i < n; i++) { const a = rn() * TAU, dd = rn() * R * (d || 0.85), r2 = R * (r0 + rn() * (r1 - r0)); c.fillStyle = cor; c.beginPath(); c.arc(cx + Math.cos(a) * dd, cy + Math.sin(a) * dd, r2, 0, TAU); c.fill(); } };
+        const risco = (cor, n, larg, comp) => { c.strokeStyle = cor; c.lineWidth = Math.max(1, R * larg); c.lineCap = 'round'; for (let i = 0; i < n; i++) { let a = rn() * TAU, x = cx, y = cy; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (rn() - 0.5) * 1.2; x += Math.cos(a) * R * comp / 4; y += Math.sin(a) * R * comp / 4; c.lineTo(x, y); } c.stroke(); } };
+        const ga = c.globalAlpha; if (typeof Marcas !== 'undefined') c.globalAlpha = ga * Marcas.resta(s);
         if (s.m === 'queimado') { blob(R, 'rgba(28,20,14,0.72)'); blob(R * 0.6, 'rgba(12,9,7,0.8)'); for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.8; c.fillStyle = rn() < 0.5 ? 'rgba(255,120,40,0.85)' : 'rgba(90,70,55,0.7)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.08, R * 0.08); } }
         else if (s.m === 'cratera') { blob(R, 'rgba(70,52,36,0.7)'); blob(R * 0.75, 'rgba(38,28,20,0.82)'); c.strokeStyle = 'rgba(160,130,95,0.6)'; c.lineWidth = R * 0.1; c.beginPath(); c.arc(cx - R * 0.06, cy - R * 0.06, R * 0.8, Math.PI * 0.9, Math.PI * 1.6); c.stroke(); for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = R * (0.95 + rn() * 0.35); c.fillStyle = 'rgba(110,90,70,0.8)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.1); } }
         else if (s.m === 'gelo') { blob(R, 'rgba(200,232,250,0.62)'); blob(R * 0.55, 'rgba(235,248,255,0.7)'); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 4; i++) { const a = rn() * TAU; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * 0.85, cy + Math.sin(a) * R * 0.85); c.stroke(); } }
-        else { for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = rn() * R * 0.7, r2 = R * (0.12 + rn() * 0.22); c.fillStyle = i ? 'rgba(115,10,16,0.78)' : 'rgba(95,6,12,0.85)'; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        else if (s.m === 'raio') { blob(R * 0.55, 'rgba(30,26,30,0.55)'); risco('rgba(20,16,22,0.85)', 6, 0.07, 1.0); risco('rgba(150,210,255,0.9)', 3, 0.03, 0.8); for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = 'rgba(220,240,255,0.95)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.07, R * 0.07); } }
+        else if (s.m === 'poca') { blob(R, 'rgba(40,90,140,0.45)'); blob(R * 0.7, 'rgba(70,130,190,0.45)'); c.strokeStyle = 'rgba(200,230,255,0.6)'; c.lineWidth = Math.max(1, R * 0.04); c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.35, R * 0.15, -0.3, 0, TAU); c.stroke(); }
+        else if (s.m === 'raizes') { blob(R * 0.9, 'rgba(60,90,40,0.45)'); risco('rgba(85,60,35,0.9)', 7, 0.07, 1.05); pinta('rgba(90,150,60,0.85)', 10, 0.06, 0.12, 0.95); }
+        else if (s.m === 'vento') { c.strokeStyle = 'rgba(225,230,210,0.6)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 5; i++) { const y = cy + (rn() - 0.5) * R * 1.4, x0 = cx - R * (0.5 + rn() * 0.5); c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo(cx, y - R * 0.25, x0 + R * 1.3, y + R * 0.05); c.stroke(); } for (let i = 0; i < 8; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = rn() < 0.5 ? 'rgba(160,120,50,0.9)' : 'rgba(110,150,60,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.06); } }
+        else if (s.m === 'luz') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,248,210,0.75)'); g.addColorStop(0.6, 'rgba(255,230,150,0.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(255,255,235,0.95)', 9, 0.03, 0.06); }
+        else if (s.m === 'sombra') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(10,6,20,0.85)'); g.addColorStop(0.7, 'rgba(20,10,35,0.6)'); g.addColorStop(1, 'rgba(20,10,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.05, 0, TAU); c.fill(); pinta('rgba(120,60,170,0.5)', 5, 0.05, 0.1); }
+        else if (s.m === 'psi') { for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R * 0.5, r2 = R * (0.4 + rn() * 0.4), g = c.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2); g.addColorStop(0, 'rgba(255,140,210,0.45)'); g.addColorStop(1, 'rgba(255,140,210,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        else pinta('rgba(115,10,16,0.78)', 7, 0.12, 0.34, 0.7);
+        c.globalAlpha = ga;
         break;
       }
       case 'rect':
@@ -20313,7 +20332,7 @@ const Render = (() => {
     }
     drawFx(c, sc, px, t, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
-    for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) drawProp(c, tk, sc, px, t);
+    for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
@@ -21238,6 +21257,13 @@ const Render = (() => {
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
+    // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
+    treme = [0, 0];
+    if (telaViva() && motion()) {
+      const age = performance.now() - App.tela.t0;
+      if (App.tela.k === 'clarao') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(235,245,255,${(0.75 * (1 - age / 420)).toFixed(3)})`; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); }
+      else { const a = 9 * (1 - age / 520); treme = [Math.sin(age / 18) * a, Math.cos(age / 23) * a * 0.7]; }
+    } else if (App.tela && !telaViva()) App.tela = null;
     UI.frame();
   }
 
@@ -26441,7 +26467,8 @@ const UI = (() => {
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
       const sc = Store.scene(), tn = sc.turn;
-      if (typeof PainelBarras !== 'undefined') PainelBarras.depoisDaVez(antes);      // (lote 44) o fim e o começo do turno no painel de barras
+      if (typeof PainelBarras !== 'undefined') PainelBarras.depoisDaVez(antes);
+      if (typeof Marcas !== 'undefined' && novaRodada) Marcas.passar();      // (lote 299) as marcas que acabaram nesta rodada      // (lote 44) o fim e o começo do turno no painel de barras
       Mestre.depoisDaVez();                                                          // (lote 47) na vez de quem está travado, o aviso de pular
       if (comecou || novaRodada) setTimeout(() => Mestre.naRodada(Store.scene().turn.round || 1), 0);      // (lote 47) os lembretes da rodada
       if (comecou && P.combate) { telaBarrinhas('O combate começou: as barrinhas', tokensDoCombate(sc)); return; }
@@ -26937,9 +26964,14 @@ const UI = (() => {
       if (Luta.podeDescanso() && Store.scene().tokens.some(t => t.char && !t.clone)) items.push({ label: 'Descanso curto do grupo…', icon: 'rest', run: () => Luta.descansoCurto() });
       if (App.clip.length && (gm || can('draw') || can('fx'))) items.push({ label: 'Colar aqui', icon: 'copy', key: 'Ctrl+V', run: () => Act.pasteAt(p.x, p.y) });
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
-      // (lote 296) as marcas da batalha à mão (o mestre) e o botão de limpar
-      if (gm) for (const [m, nm] of [['queimado', 'Queimado'], ['cratera', 'Cratera'], ['gelo', 'Gelo'], ['sangue', 'Sangue']]) items.push({ label: 'Marca no chão: ' + nm, icon: 'brush', run: () => { const r = sc.cell * (m === 'sangue' ? 0.5 : 1); Store.tx('Marca no chão', () => Store.add('shapes', { id: uid('sh'), k: 'marca', m, x: p.x - r, y: p.y - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 })); } });
-      if (gm && sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const ids = sc.shapes.filter(s => s.k === 'marca').map(s => s.id); Store.tx('Limpar as marcas', () => { for (const id of ids) Store.del('shapes', id); }); toast(ids.length + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
+      // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
+      if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
+          const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
+          menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));
+        } });
+        if (sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const n = Marcas.limpar(sc); toast(n + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
+      }
       items.push({ label: 'Enquadrar a cena', icon: 'fit', key: '0', run: () => { Render.fit(); status(); } });
     }
     menu(cx, cy, items);
@@ -28534,6 +28566,9 @@ const Luta = (() => {
     };
     const dano0 = String(o.dano == null ? '' : o.dano).replace(/^[+-]/, '').trim();
     const inNome = h('input', { id: 'at-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Ataque', autocomplete: 'off', 'aria-label': 'Nome do ataque (opcional)' });
+    // (lote 299) o elemento da arma: a marca dele fica no chão, no alvo (sem elemento: só o sangue)
+    const ELN = { FOGO: 'Fogo', TROVAO: 'Trovão', GELO: 'Gelo', AGUA: 'Água', PLANTA: 'Planta', VENTO: 'Vento', LUZ: 'Luz', SOMBRAS: 'Sombras', PSI: 'Psicológico', PEDRA: 'Pedra' };
+    const selEl = h('select', { id: 'at-el', class: 'in', 'aria-label': 'Elemento do ataque (a marca no chão)' }, h('option', { value: '', text: 'Nenhum (só o sangue)' }), Object.entries(ELN).map(([k, n]) => h('option', { value: k, text: n, selected: App.opt.atqEl === k ? true : null })));
     const inDano = h('input', { id: 'at-dano', class: 'in bar-v', type: 'text', inputmode: 'decimal', placeholder: '30', autocomplete: 'off', 'data-focus': '', value: /^\d+([.,]\d+)?$/.test(dano0) ? dano0 : '', 'aria-label': 'Dano do ataque' });
     const selBar = h('select', { id: 'at-barra', class: 'in' }, names.map(n => h('option', { value: n, text: n })));
     selBar.value = barra0;
@@ -28694,6 +28729,8 @@ const Luta = (() => {
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
       const feitos = Combate.aplicarAtaque(linhas, barra, rotulo);
+      App.opt.atqEl = selEl.value;
+      try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, selEl.value); } } catch (e) { console.error(e); }
       fecharAtaque('aplicado');
       // o resultado, para a mesa: só de quem os jogadores podem ver com números (nunca de um token oculto)
       let avisou = false;
@@ -28730,6 +28767,7 @@ const Luta = (() => {
       onCancel: () => fecharAtaque('cancelado'),
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
+        field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
         linhaModo,
@@ -59178,7 +59216,7 @@ const HabAcao = (() => {
     return o.c || o.el ? o : null;
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
-  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
   function efeito(de, pl, sc, quem) {
     try {
       if (!sc || !de || !App.habFx) return;
@@ -59370,15 +59408,7 @@ const HabAcao = (() => {
   /* (lote 296) As marcas da batalha que a habilidade deixa no chão (desenhos travados, k 'marca'): o fogo e o trovão
      queimam; o gelo congela; a pedra e o golpe de Força abrem cratera; o dano de Força ou Híbrido em alguém deixa sangue
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
-  function marcasDaHab(sc, pl) {
-    if (!App.marcasAuto && App.marcasAuto !== undefined) return;
-    const el = pl.hab.el, td = pl.hab.td, cell = sc.cell, novas = [];
-    const m = el === 'FOGO' || el === 'TROVAO' ? 'queimado' : el === 'GELO' ? 'gelo' : el === 'PEDRA' || (td === 'forca' && pl.area) ? 'cratera' : null;
-    if (m) { const a = pl.area, x = a ? a.x : pl.x, y = a ? a.y : pl.y, r = a && a.r ? Math.min(6, a.r) * cell : cell * 0.7; if (Number.isFinite(x) && Number.isFinite(y)) novas.push({ m, x, y, r }); }
-    if ((td === 'forca' || td === 'hib') && pl.sp && pl.sp.d) for (const id of pl.alvos || []) { const t = sc.tokens.find(k => k.id === id); if (t) { const [cx, cy] = centro(t, sc); novas.push({ m: 'sangue', x: cx, y: cy, r: cell * 0.45 }); } }
-    if (!novas.length) return;
-    Store.tx('Marcas da batalha', () => { for (const n of novas.slice(0, 8)) Store.add('shapes', { id: uid('sh'), k: 'marca', m: n.m, x: n.x - n.r, y: n.y - n.r, w: n.r * 2, h: n.r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 }); });
-  }
+  function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
   function aplicar(pl, esc, o = {}) {
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;
@@ -59576,6 +59606,168 @@ const HabAcao = (() => {
     return out;
   }
   return { formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+})();
+/* =====================================================================
+   (lote 299) O toque de cada magia e de cada ataque no mundo.
+   ---------------------------------------------------------------------
+   Toda habilidade deixa a marca do elemento dela no chão e mexe no que está em volta:
+     Fogo ....... chão queimado (fica); acende tochas e fogueiras; queima barris, caixas e móveis; clareia por 2 rodadas
+     Trovão ..... chão rachado (fica); clarão na tela de todos
+     Gelo ....... gelo no chão (4 rodadas); a água vira gelo enquanto durar
+     Água ....... poça (3 rodadas); apaga o fogo
+     Planta ..... raízes e mato (fica)
+     Vento ...... folhas e poeira varridas (1 rodada); apaga o fogo
+     Luz ........ chão brilhando (2 rodadas); clareia e revela o que está escondido
+     Sombras .... mancha escura (3 rodadas)
+     Psicológico  névoa rosa (2 rodadas)
+     Pedra ...... cratera (fica); quebra portas e janelas; a tela treme
+   O golpe de Força sem elemento, em área, abre cratera; o dano de Força ou Híbrido deixa sangue embaixo do alvo.
+   No editor de habilidades, o mestre troca o toque (campo mk) ou desliga ('nada'). O ataque com defesa também deixa
+   sangue e, se o mestre escolher o elemento da arma, a marca dele.
+   Duração: em combate, por rodadas; fora dele, ~12 segundos por rodada. As que ficam saem no "Limpar as marcas".
+   ===================================================================== */
+const Marcas = (() => {
+  const TIPOS = {
+    queimado: { n: 'Queimado', dur: 0 }, raio: { n: 'Chão rachado', dur: 0 }, cratera: { n: 'Cratera', dur: 0 },
+    sangue: { n: 'Sangue', dur: 0 }, raizes: { n: 'Raízes e mato', dur: 0 }, gelo: { n: 'Gelo', dur: 4 },
+    poca: { n: 'Poça', dur: 3 }, vento: { n: 'Folhas e poeira', dur: 1 }, luz: { n: 'Chão brilhando', dur: 2 },
+    sombra: { n: 'Sombra', dur: 3 }, psi: { n: 'Névoa rosa', dur: 2 },
+  };
+  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'sangue'];
+  const DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
+  // o que pega fogo (madeira, pano, palha)
+  const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
+    'escrivaninha sofa poltrona cortina mesaLonga camaCasal mesaBanquete tapete almofada bancoIgreja beliche catre barricada barrisPolvora palicada ' +
+    'ponteTabuas portaoMadeira biomboPano cestoRoupa banquinho estandarte bandeiras cadeirasPlateia sacoDormir carrinho carrinhoMao bancada').split(' '));
+  const SEG = 12000;                                              // fora de combate: uma "rodada" de marca
+  const toqueDe = (hab, area) => {
+    if (!hab || hab.mk === 'nada') return null;
+    if (hab.mk && TIPOS[hab.mk]) return hab.mk;
+    return DO_EL[hab.el] || (hab.td === 'forca' && area ? 'cratera' : null);
+  };
+  const rodada = sc => (sc.turn && sc.turn.on ? sc.turn.round || 1 : null);
+  function nova(sc, m, x, y, r) {
+    const d = (TIPOS[m] || {}).dur || 0, rd = rodada(sc);
+    return Object.assign({ id: uid('sh'), k: 'marca', m, x: x - r, y: y - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 },
+      d ? (rd != null ? { ateR: rd + d } : { ateT: Date.now() + d * SEG }) : null);
+  }
+  const perto = (t, sc, x, y, r) => { const [w, hh] = tokWH(t), cx = t.x + w * sc.cell / 2, cy = t.y + hh * sc.cell / 2; return Math.hypot(cx - x, cy - y) <= r + Math.min(w, hh) * sc.cell * 0.35; };
+  const meioDe = w => [(w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2];
+  /* O mundo em volta (dentro de Store.tx). → o que mudou, para o aviso */
+  function mundo(sc, m, x, y, r) {
+    const c = sc.cell, feito = [], P = Props.P;
+    const comLuz = (nome, cor, bright, dim, dur) => { const rd = rodada(sc); Store.add('lights', Object.assign({ id: uid('lz'), name: nome, x, y, bright, dim, c: cor, on: true, fl: true, marca: true }, rd != null ? { ateR: rd + dur } : { ateT: Date.now() + dur * SEG })); };
+    if (m === 'queimado') {
+      let ac = 0, qm = 0;
+      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r)) {
+        const def = P[t.prop] || {};
+        if (def.fogo && t.light && t.light.on === false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: true }) }); ac++; }
+        else if (QUEIMA.has(t.prop) && !t.queimado) { Store.upd('tokens', t.id, { queimado: true }); qm++; }
+      }
+      comLuz('Fogo da magia', '#ff9a40', Math.max(1, r / c), r / c + 2, 2);
+      if (ac) feito.push(ac + (ac === 1 ? ' fogo aceso' : ' fogos acesos'));
+      if (qm) feito.push(qm + (qm === 1 ? ' objeto queimado' : ' objetos queimados'));
+    } else if (m === 'poca' || m === 'vento') {
+      let ap = 0;
+      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
+      for (const e of sc.effects.slice()) if (/fogo|chama|incend|brasa/i.test(e.fx || '') && Math.hypot(e.x - x, e.y - y) <= r + (e.r || 1) * c * 0.5) { Store.del('effects', e.id); ap++; }
+      if (ap) feito.push(ap + (ap === 1 ? ' fogo apagado' : ' fogos apagados'));
+    } else if (m === 'cratera') {
+      let q = 0;
+      for (const w of sc.walls) if ((w.k === 'door' || w.k === 'window') && !w.inv) { const [mx, my] = meioDe(w); if (Math.hypot(mx - x, my - y) <= r + c * 0.5 && !(w.open && w.quebrada)) { Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); q++; } }
+      if (q) feito.push(q + (q === 1 ? ' porta quebrada' : ' portas quebradas'));
+    } else if (m === 'luz') {
+      let rv = 0;
+      for (const t of sc.tokens) if (t.hidden && perto(t, sc, x, y, r) && !(t.owner && t.owner !== '*')) { Store.upd('tokens', t.id, { hidden: false }); rv++; }
+      comLuz('Luz da magia', '#fff2c4', Math.max(1, r / c), r / c + 3, 2);
+      if (rv) feito.push(rv + (rv === 1 ? ' coisa revelada' : ' coisas reveladas'));
+    }
+    return feito;
+  }
+  // o gelo na água do chão em pixel: a água ('a') vira neve enquanto a marca durar; os pontos ficam guardados nela
+  function congelar(sc, s, x, y, r) {
+    if (!sc.px || sc.px.src || typeof PixelMapa === 'undefined' || !PixelMapa.valido(sc.px)) return;
+    const q = sc.px.q || 2, W = sc.px.W * q, H = sc.px.H * q, d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    const cx = x / sc.cell * q, cy = y / sc.cell * q, rr = r / sc.cell * q, idx = [];
+    for (let j = Math.max(0, Math.floor(cy - rr)); j < Math.min(H, Math.ceil(cy + rr)); j++) for (let i = Math.max(0, Math.floor(cx - rr)); i < Math.min(W, Math.ceil(cx + rr)); i++) {
+      const k = j * W + i; if (d[k] === A && Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= rr) { d[k] = N; idx.push(k); if (idx.length >= 4000) break; }
+    }
+    if (!idx.length) return;
+    s.agua = idx;
+    Store.scn({ px: Object.assign({}, sc.px, { c: PixelMapa.encodar(d) }) });
+    return true;
+  }
+  function degelar(sc, s) {
+    if (!Array.isArray(s.agua) || !sc.px || !PixelMapa.valido(sc.px)) return;
+    const d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    for (const k of s.agua) if (d[k] === N) d[k] = A;
+    Store.scn({ px: Object.assign({}, sc.px, { c: PixelMapa.encodar(d) }) });
+  }
+  // o clarão e o tremor: na tela de quem está aqui e, pelo mestre, na dos jogadores
+  function tela(k) { App.tela = { k, t0: performance.now() }; Render.request(); }
+  /* A habilidade usada (pl: o plano da HabAcao). */
+  function daHab(sc, pl) {
+    if (App.marcasAuto === false) return;
+    const hab = pl.hab || {}, a = pl.area, cell = sc.cell, novas = [];
+    if (hab.mk === 'nada') return;
+    const m = toqueDe(hab, !!a);
+    const x = a ? a.x : pl.x, y = a ? a.y : pl.y, r = a && a.r ? Math.min(6, a.r) * cell : cell * 0.7;
+    if (m && Number.isFinite(x) && Number.isFinite(y)) novas.push([m, x, y, r]);
+    if ((hab.td === 'forca' || hab.td === 'hib') && pl.sp && pl.sp.d) for (const id of pl.alvos || []) { const t = sc.tokens.find(k => k.id === id); if (t) { const [w, hh] = tokWH(t); novas.push(['sangue', t.x + w * cell / 2, t.y + hh * cell / 2, cell * 0.45]); } }
+    aplicar(sc, novas, 'Marcas: ' + (hab.nome || 'habilidade'));
+  }
+  /* O ataque com defesa: sangue em quem tomou dano e, com o elemento escolhido, a marca dele (pequena, no alvo). */
+  function doAtaque(sc, toks, el) {
+    if (App.marcasAuto === false) return;
+    const cell = sc.cell, novas = [], m = DO_EL[el] || null;
+    for (const t of toks) { const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2; novas.push(['sangue', cx, cy, cell * 0.45]); if (m) novas.push([m, cx, cy, cell * 0.8]); }
+    aplicar(sc, novas, 'Marcas do ataque');
+  }
+  function aplicar(sc, novas, rotulo) {
+    if (!novas.length) return;
+    let feito = [], te = null;
+    Store.tx(rotulo, () => {
+      for (const [m, x, y, r] of novas.slice(0, 10)) {
+        const s = nova(sc, m, x, y, r);
+        if (m === 'gelo') congelar(sc, s, x, y, r);
+        Store.add('shapes', s);
+        feito = feito.concat(mundo(sc, m, x, y, r));
+        if (m === 'raio') te = 'clarao'; else if (m === 'cratera' && !te) te = 'treme';
+      }
+    });
+    if (te) { tela(te); if (isGM() && typeof Nuvem !== 'undefined' && Nuvem.fxTela) Nuvem.fxTela(te); }
+    if (feito.length) UI.toast(feito.join(' · ') + '.', { key: 'marcas', action: 'Desfazer', run: Tools.undo });
+  }
+  /* O tempo passa (o mestre): as marcas e as luzes que acabaram saem; o gelo devolve a água. */
+  function passar(sc) {
+    sc = sc || Store.scene();
+    if (!sc || !isGM()) return 0;
+    const rd = rodada(sc), agora = Date.now();
+    const acabou = o => (o.ateR != null && (rd == null || rd >= o.ateR)) || (o.ateT != null && agora >= o.ateT);
+    // (a feita em combate sai quando o combate acaba; a de fora de combate, pelo relógio)
+    const sh = sc.shapes.filter(s => s.k === 'marca' && acabou(s)), lz = sc.lights.filter(l => l.marca && acabou(l));
+    if (!sh.length && !lz.length) return 0;
+    Store.tx('As marcas passam', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
+    return sh.length + lz.length;
+  }
+  // quanto da marca ainda resta (0..1), para ela ir sumindo
+  function resta(s) {
+    const sc = Store.scene(); if (!sc) return 1;
+    const d = (TIPOS[s.m] || {}).dur || 0; if (!d) return 1;
+    if (s.ateR != null) { const rd = rodada(sc); return rd == null ? 1 : Math.max(0.25, Math.min(1, (s.ateR - rd) / d)); }
+    if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - Date.now()) / (d * SEG)));
+    return 1;
+  }
+  function limpar(sc) {
+    const sh = sc.shapes.filter(s => s.k === 'marca'), lz = sc.lights.filter(l => l.marca);
+    Store.tx('Limpar as marcas', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
+    return sh.length;
+  }
+  // a marca à mão (o mestre, pelo botão direito)
+  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1)]], 'Marca no chão'); }
+  // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
+  setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
+  return { TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -60425,7 +60617,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

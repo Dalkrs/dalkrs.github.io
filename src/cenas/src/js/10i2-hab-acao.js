@@ -185,7 +185,7 @@ const HabAcao = (() => {
     return o.c || o.el ? o : null;
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
-  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
   function efeito(de, pl, sc, quem) {
     try {
       if (!sc || !de || !App.habFx) return;
@@ -377,15 +377,7 @@ const HabAcao = (() => {
   /* (lote 296) As marcas da batalha que a habilidade deixa no chão (desenhos travados, k 'marca'): o fogo e o trovão
      queimam; o gelo congela; a pedra e o golpe de Força abrem cratera; o dano de Força ou Híbrido em alguém deixa sangue
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
-  function marcasDaHab(sc, pl) {
-    if (!App.marcasAuto && App.marcasAuto !== undefined) return;
-    const el = pl.hab.el, td = pl.hab.td, cell = sc.cell, novas = [];
-    const m = el === 'FOGO' || el === 'TROVAO' ? 'queimado' : el === 'GELO' ? 'gelo' : el === 'PEDRA' || (td === 'forca' && pl.area) ? 'cratera' : null;
-    if (m) { const a = pl.area, x = a ? a.x : pl.x, y = a ? a.y : pl.y, r = a && a.r ? Math.min(6, a.r) * cell : cell * 0.7; if (Number.isFinite(x) && Number.isFinite(y)) novas.push({ m, x, y, r }); }
-    if ((td === 'forca' || td === 'hib') && pl.sp && pl.sp.d) for (const id of pl.alvos || []) { const t = sc.tokens.find(k => k.id === id); if (t) { const [cx, cy] = centro(t, sc); novas.push({ m: 'sangue', x: cx, y: cy, r: cell * 0.45 }); } }
-    if (!novas.length) return;
-    Store.tx('Marcas da batalha', () => { for (const n of novas.slice(0, 8)) Store.add('shapes', { id: uid('sh'), k: 'marca', m: n.m, x: n.x - n.r, y: n.y - n.r, w: n.r * 2, h: n.r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 }); });
-  }
+  function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
   function aplicar(pl, esc, o = {}) {
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;

@@ -3561,7 +3561,8 @@ const UI = (() => {
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
       const sc = Store.scene(), tn = sc.turn;
-      if (typeof PainelBarras !== 'undefined') PainelBarras.depoisDaVez(antes);      // (lote 44) o fim e o começo do turno no painel de barras
+      if (typeof PainelBarras !== 'undefined') PainelBarras.depoisDaVez(antes);
+      if (typeof Marcas !== 'undefined' && novaRodada) Marcas.passar();      // (lote 299) as marcas que acabaram nesta rodada      // (lote 44) o fim e o começo do turno no painel de barras
       Mestre.depoisDaVez();                                                          // (lote 47) na vez de quem está travado, o aviso de pular
       if (comecou || novaRodada) setTimeout(() => Mestre.naRodada(Store.scene().turn.round || 1), 0);      // (lote 47) os lembretes da rodada
       if (comecou && P.combate) { telaBarrinhas('O combate começou: as barrinhas', tokensDoCombate(sc)); return; }
@@ -4057,9 +4058,14 @@ const UI = (() => {
       if (Luta.podeDescanso() && Store.scene().tokens.some(t => t.char && !t.clone)) items.push({ label: 'Descanso curto do grupo…', icon: 'rest', run: () => Luta.descansoCurto() });
       if (App.clip.length && (gm || can('draw') || can('fx'))) items.push({ label: 'Colar aqui', icon: 'copy', key: 'Ctrl+V', run: () => Act.pasteAt(p.x, p.y) });
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
-      // (lote 296) as marcas da batalha à mão (o mestre) e o botão de limpar
-      if (gm) for (const [m, nm] of [['queimado', 'Queimado'], ['cratera', 'Cratera'], ['gelo', 'Gelo'], ['sangue', 'Sangue']]) items.push({ label: 'Marca no chão: ' + nm, icon: 'brush', run: () => { const r = sc.cell * (m === 'sangue' ? 0.5 : 1); Store.tx('Marca no chão', () => Store.add('shapes', { id: uid('sh'), k: 'marca', m, x: p.x - r, y: p.y - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 })); } });
-      if (gm && sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const ids = sc.shapes.filter(s => s.k === 'marca').map(s => s.id); Store.tx('Limpar as marcas', () => { for (const id of ids) Store.del('shapes', id); }); toast(ids.length + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
+      // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
+      if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
+          const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
+          menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));
+        } });
+        if (sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const n = Marcas.limpar(sc); toast(n + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
+      }
       items.push({ label: 'Enquadrar a cena', icon: 'fit', key: '0', run: () => { Render.fit(); status(); } });
     }
     menu(cx, cy, items);

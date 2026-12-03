@@ -1,0 +1,162 @@
+/* =====================================================================
+   (lote 299) O toque de cada magia e de cada ataque no mundo.
+   ---------------------------------------------------------------------
+   Toda habilidade deixa a marca do elemento dela no chão e mexe no que está em volta:
+     Fogo ....... chão queimado (fica); acende tochas e fogueiras; queima barris, caixas e móveis; clareia por 2 rodadas
+     Trovão ..... chão rachado (fica); clarão na tela de todos
+     Gelo ....... gelo no chão (4 rodadas); a água vira gelo enquanto durar
+     Água ....... poça (3 rodadas); apaga o fogo
+     Planta ..... raízes e mato (fica)
+     Vento ...... folhas e poeira varridas (1 rodada); apaga o fogo
+     Luz ........ chão brilhando (2 rodadas); clareia e revela o que está escondido
+     Sombras .... mancha escura (3 rodadas)
+     Psicológico  névoa rosa (2 rodadas)
+     Pedra ...... cratera (fica); quebra portas e janelas; a tela treme
+   O golpe de Força sem elemento, em área, abre cratera; o dano de Força ou Híbrido deixa sangue embaixo do alvo.
+   No editor de habilidades, o mestre troca o toque (campo mk) ou desliga ('nada'). O ataque com defesa também deixa
+   sangue e, se o mestre escolher o elemento da arma, a marca dele.
+   Duração: em combate, por rodadas; fora dele, ~12 segundos por rodada. As que ficam saem no "Limpar as marcas".
+   ===================================================================== */
+const Marcas = (() => {
+  const TIPOS = {
+    queimado: { n: 'Queimado', dur: 0 }, raio: { n: 'Chão rachado', dur: 0 }, cratera: { n: 'Cratera', dur: 0 },
+    sangue: { n: 'Sangue', dur: 0 }, raizes: { n: 'Raízes e mato', dur: 0 }, gelo: { n: 'Gelo', dur: 4 },
+    poca: { n: 'Poça', dur: 3 }, vento: { n: 'Folhas e poeira', dur: 1 }, luz: { n: 'Chão brilhando', dur: 2 },
+    sombra: { n: 'Sombra', dur: 3 }, psi: { n: 'Névoa rosa', dur: 2 },
+  };
+  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'sangue'];
+  const DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
+  // o que pega fogo (madeira, pano, palha)
+  const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
+    'escrivaninha sofa poltrona cortina mesaLonga camaCasal mesaBanquete tapete almofada bancoIgreja beliche catre barricada barrisPolvora palicada ' +
+    'ponteTabuas portaoMadeira biomboPano cestoRoupa banquinho estandarte bandeiras cadeirasPlateia sacoDormir carrinho carrinhoMao bancada').split(' '));
+  const SEG = 12000;                                              // fora de combate: uma "rodada" de marca
+  const toqueDe = (hab, area) => {
+    if (!hab || hab.mk === 'nada') return null;
+    if (hab.mk && TIPOS[hab.mk]) return hab.mk;
+    return DO_EL[hab.el] || (hab.td === 'forca' && area ? 'cratera' : null);
+  };
+  const rodada = sc => (sc.turn && sc.turn.on ? sc.turn.round || 1 : null);
+  function nova(sc, m, x, y, r) {
+    const d = (TIPOS[m] || {}).dur || 0, rd = rodada(sc);
+    return Object.assign({ id: uid('sh'), k: 'marca', m, x: x - r, y: y - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 },
+      d ? (rd != null ? { ateR: rd + d } : { ateT: Date.now() + d * SEG }) : null);
+  }
+  const perto = (t, sc, x, y, r) => { const [w, hh] = tokWH(t), cx = t.x + w * sc.cell / 2, cy = t.y + hh * sc.cell / 2; return Math.hypot(cx - x, cy - y) <= r + Math.min(w, hh) * sc.cell * 0.35; };
+  const meioDe = w => [(w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2];
+  /* O mundo em volta (dentro de Store.tx). → o que mudou, para o aviso */
+  function mundo(sc, m, x, y, r) {
+    const c = sc.cell, feito = [], P = Props.P;
+    const comLuz = (nome, cor, bright, dim, dur) => { const rd = rodada(sc); Store.add('lights', Object.assign({ id: uid('lz'), name: nome, x, y, bright, dim, c: cor, on: true, fl: true, marca: true }, rd != null ? { ateR: rd + dur } : { ateT: Date.now() + dur * SEG })); };
+    if (m === 'queimado') {
+      let ac = 0, qm = 0;
+      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r)) {
+        const def = P[t.prop] || {};
+        if (def.fogo && t.light && t.light.on === false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: true }) }); ac++; }
+        else if (QUEIMA.has(t.prop) && !t.queimado) { Store.upd('tokens', t.id, { queimado: true }); qm++; }
+      }
+      comLuz('Fogo da magia', '#ff9a40', Math.max(1, r / c), r / c + 2, 2);
+      if (ac) feito.push(ac + (ac === 1 ? ' fogo aceso' : ' fogos acesos'));
+      if (qm) feito.push(qm + (qm === 1 ? ' objeto queimado' : ' objetos queimados'));
+    } else if (m === 'poca' || m === 'vento') {
+      let ap = 0;
+      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
+      for (const e of sc.effects.slice()) if (/fogo|chama|incend|brasa/i.test(e.fx || '') && Math.hypot(e.x - x, e.y - y) <= r + (e.r || 1) * c * 0.5) { Store.del('effects', e.id); ap++; }
+      if (ap) feito.push(ap + (ap === 1 ? ' fogo apagado' : ' fogos apagados'));
+    } else if (m === 'cratera') {
+      let q = 0;
+      for (const w of sc.walls) if ((w.k === 'door' || w.k === 'window') && !w.inv) { const [mx, my] = meioDe(w); if (Math.hypot(mx - x, my - y) <= r + c * 0.5 && !(w.open && w.quebrada)) { Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); q++; } }
+      if (q) feito.push(q + (q === 1 ? ' porta quebrada' : ' portas quebradas'));
+    } else if (m === 'luz') {
+      let rv = 0;
+      for (const t of sc.tokens) if (t.hidden && perto(t, sc, x, y, r) && !(t.owner && t.owner !== '*')) { Store.upd('tokens', t.id, { hidden: false }); rv++; }
+      comLuz('Luz da magia', '#fff2c4', Math.max(1, r / c), r / c + 3, 2);
+      if (rv) feito.push(rv + (rv === 1 ? ' coisa revelada' : ' coisas reveladas'));
+    }
+    return feito;
+  }
+  // o gelo na água do chão em pixel: a água ('a') vira neve enquanto a marca durar; os pontos ficam guardados nela
+  function congelar(sc, s, x, y, r) {
+    if (!sc.px || sc.px.src || typeof PixelMapa === 'undefined' || !PixelMapa.valido(sc.px)) return;
+    const q = sc.px.q || 2, W = sc.px.W * q, H = sc.px.H * q, d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    const cx = x / sc.cell * q, cy = y / sc.cell * q, rr = r / sc.cell * q, idx = [];
+    for (let j = Math.max(0, Math.floor(cy - rr)); j < Math.min(H, Math.ceil(cy + rr)); j++) for (let i = Math.max(0, Math.floor(cx - rr)); i < Math.min(W, Math.ceil(cx + rr)); i++) {
+      const k = j * W + i; if (d[k] === A && Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= rr) { d[k] = N; idx.push(k); if (idx.length >= 4000) break; }
+    }
+    if (!idx.length) return;
+    s.agua = idx;
+    Store.scn({ px: Object.assign({}, sc.px, { c: PixelMapa.encodar(d) }) });
+    return true;
+  }
+  function degelar(sc, s) {
+    if (!Array.isArray(s.agua) || !sc.px || !PixelMapa.valido(sc.px)) return;
+    const d = PixelMapa.decodar(sc.px), A = 'a'.charCodeAt(0), N = 'n'.charCodeAt(0);
+    for (const k of s.agua) if (d[k] === N) d[k] = A;
+    Store.scn({ px: Object.assign({}, sc.px, { c: PixelMapa.encodar(d) }) });
+  }
+  // o clarão e o tremor: na tela de quem está aqui e, pelo mestre, na dos jogadores
+  function tela(k) { App.tela = { k, t0: performance.now() }; Render.request(); }
+  /* A habilidade usada (pl: o plano da HabAcao). */
+  function daHab(sc, pl) {
+    if (App.marcasAuto === false) return;
+    const hab = pl.hab || {}, a = pl.area, cell = sc.cell, novas = [];
+    if (hab.mk === 'nada') return;
+    const m = toqueDe(hab, !!a);
+    const x = a ? a.x : pl.x, y = a ? a.y : pl.y, r = a && a.r ? Math.min(6, a.r) * cell : cell * 0.7;
+    if (m && Number.isFinite(x) && Number.isFinite(y)) novas.push([m, x, y, r]);
+    if ((hab.td === 'forca' || hab.td === 'hib') && pl.sp && pl.sp.d) for (const id of pl.alvos || []) { const t = sc.tokens.find(k => k.id === id); if (t) { const [w, hh] = tokWH(t); novas.push(['sangue', t.x + w * cell / 2, t.y + hh * cell / 2, cell * 0.45]); } }
+    aplicar(sc, novas, 'Marcas: ' + (hab.nome || 'habilidade'));
+  }
+  /* O ataque com defesa: sangue em quem tomou dano e, com o elemento escolhido, a marca dele (pequena, no alvo). */
+  function doAtaque(sc, toks, el) {
+    if (App.marcasAuto === false) return;
+    const cell = sc.cell, novas = [], m = DO_EL[el] || null;
+    for (const t of toks) { const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2; novas.push(['sangue', cx, cy, cell * 0.45]); if (m) novas.push([m, cx, cy, cell * 0.8]); }
+    aplicar(sc, novas, 'Marcas do ataque');
+  }
+  function aplicar(sc, novas, rotulo) {
+    if (!novas.length) return;
+    let feito = [], te = null;
+    Store.tx(rotulo, () => {
+      for (const [m, x, y, r] of novas.slice(0, 10)) {
+        const s = nova(sc, m, x, y, r);
+        if (m === 'gelo') congelar(sc, s, x, y, r);
+        Store.add('shapes', s);
+        feito = feito.concat(mundo(sc, m, x, y, r));
+        if (m === 'raio') te = 'clarao'; else if (m === 'cratera' && !te) te = 'treme';
+      }
+    });
+    if (te) { tela(te); if (isGM() && typeof Nuvem !== 'undefined' && Nuvem.fxTela) Nuvem.fxTela(te); }
+    if (feito.length) UI.toast(feito.join(' · ') + '.', { key: 'marcas', action: 'Desfazer', run: Tools.undo });
+  }
+  /* O tempo passa (o mestre): as marcas e as luzes que acabaram saem; o gelo devolve a água. */
+  function passar(sc) {
+    sc = sc || Store.scene();
+    if (!sc || !isGM()) return 0;
+    const rd = rodada(sc), agora = Date.now();
+    const acabou = o => (o.ateR != null && (rd == null || rd >= o.ateR)) || (o.ateT != null && agora >= o.ateT);
+    // (a feita em combate sai quando o combate acaba; a de fora de combate, pelo relógio)
+    const sh = sc.shapes.filter(s => s.k === 'marca' && acabou(s)), lz = sc.lights.filter(l => l.marca && acabou(l));
+    if (!sh.length && !lz.length) return 0;
+    Store.tx('As marcas passam', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
+    return sh.length + lz.length;
+  }
+  // quanto da marca ainda resta (0..1), para ela ir sumindo
+  function resta(s) {
+    const sc = Store.scene(); if (!sc) return 1;
+    const d = (TIPOS[s.m] || {}).dur || 0; if (!d) return 1;
+    if (s.ateR != null) { const rd = rodada(sc); return rd == null ? 1 : Math.max(0.25, Math.min(1, (s.ateR - rd) / d)); }
+    if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - Date.now()) / (d * SEG)));
+    return 1;
+  }
+  function limpar(sc) {
+    const sh = sc.shapes.filter(s => s.k === 'marca'), lz = sc.lights.filter(l => l.marca);
+    Store.tx('Limpar as marcas', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
+    return sh.length;
+  }
+  // a marca à mão (o mestre, pelo botão direito)
+  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1)]], 'Marca no chão'); }
+  // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
+  setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
+  return { TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+})();

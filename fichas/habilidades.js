@@ -240,7 +240,7 @@ window.FichasHabs = (() => {
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
-      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -268,7 +268,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t };
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
-        rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
+        rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
@@ -354,6 +354,15 @@ window.FichasHabs = (() => {
         ${grupos.map(g => `<span class="wz-rot">${e(g)}</span><div class="wz-chips">${Hh.ANIMS.filter(a => a[2] === g).map(([k2, n]) => card('an', k2, n, '', st.an === k2)).join('')}</div>`).join('')}
         <p class="hint">Aparece no mapa das Cenas para todos quando a habilidade é usada, na cor do elemento.</p></div></details>`;
     }
+    // (lote 299) o toque no mundo: a marca no chão e o que ela faz em volta. Automático vem do elemento.
+    function toqueHtml() {
+      if (!Hh.TOQUES) return '';
+      const auto = Hh.toqueAuto(ler()), nomeT = k2 => k2 === 'nada' ? 'Nenhum' : (Hh.TOQUES.find(a => a[0] === k2) || [, 'nenhum'])[1];
+      return `<details class="wz-det"${st.mk ? ' open' : ''}><summary>Marca no mapa: ${e(st.mk ? nomeT(st.mk) : 'automática (' + (auto ? nomeT(auto) : 'nenhuma') + ')')}</summary><div class="wz-anims">
+        <div class="wz-chips">${card('mk', '', 'Automática', auto ? nomeT(auto) : 'pelo elemento', !st.mk)}${card('mk', 'nada', 'Nenhuma', 'não mexe no mapa', st.mk === 'nada')}</div>
+        <div class="wz-chips">${Hh.TOQUES.map(([k2, n, sub]) => card('mk', k2, n, sub, st.mk === k2)).join('')}</div>
+        <p class="hint">Quando a habilidade é usada nas Cenas, a marca fica no chão e mexe no que está em volta.</p></div></details>`;
+    }
     function telaDe(k) {
       if (k === 'nome') return (!h0 && Hh.MODELOS ? `<div class="wz-modelos"><span class="wz-rot">Começar de um modelo (opcional):</span><div class="wz-chips">${Hh.MODELOS.map((mo, i) => `<button type="button" class="wz-card wz-mod" data-wzmod="${i}">${Hh.iconeSvg(mo.ic, corIc(mo), 16)}<b>${e(mo.nome)}</b></button>`).join('')}</div></div>` : '')
         + pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
@@ -405,7 +414,7 @@ window.FichasHabs = (() => {
         + (st.m !== 'volta' ? pergunta('Pega uma área?') + `<div class="wz-chips">${Hh.FORMAS.map(([x, n]) => card('forma', x, x ? n : 'Não, só um', '', st.f === x)).join('')}</div>` : '')
         + (temArea() ? `<div class="wz-linha">${passoNum('r', st.r, 1, 10, 'tamanho da área')}${passoNum('mx', st.mx, 0, 20, 'até quantos alvos', 'todos')}</div>`
           + pergunta('Quem a área pega?') + `<div class="wz-chips">${Hh.QUEM.map(([x, n]) => card('quem', x, n, '', st.q === x, 'q-' + x)).join('')}</div>` : '')
-        + animHtml();
+        + animHtml() + toqueHtml();
       if (k === 'custo') return pergunta('Quanto ela custa para usar?', 'Escolha a barra que ela gasta. Se for de graça, clique em “Sem custo”.')
         + `<div class="wz-chips">${card('cb', '', 'Sem custo', '', !(st.custo && st.custo.b))}${barras.map(b => card('cb', b, b, '', !!st.custo && st.custo.b === b)).join('')}</div>
           <label class="f" style="max-width:260px;margin-top:8px"><span class="eyebrow">Outra barra (escreva)</span><input data-wzt="cbx" maxlength="40" value="${st.custo && st.custo.b && !barras.includes(st.custo.b) ? e(st.custo.b) : ''}" placeholder="ex.: Chi" autocomplete="off"></label>`
@@ -535,6 +544,7 @@ window.FichasHabs = (() => {
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;
+        else if (g === 'mk') st.mk = val;                       // (lote 299)
         else if (g === 'an') st.an = val;                       // (lote 246)                       // (lote 243)
         else if (g === 'gat') st.gat = val;
         else if (g === 'rec') st.rec = val ? { k: val, n: st.rec && st.rec.n ? st.rec.n : 1, d: st.rec && st.rec.d ? st.rec.d : 'longo' } : null;

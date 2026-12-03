@@ -225,6 +225,7 @@
     }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
+    if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
@@ -405,7 +406,17 @@
     if (sp.m === 'si') return 'aura';
     return 'tiro';
   }
-  const API = { RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  /* (lote 299) O toque no mundo: a marca que a habilidade deixa no chão e o que ela faz em volta (as Cenas, 10i3-marcas.js).
+     '' = automático pelo elemento; 'nada' = não mexe no mapa. */
+  const TOQUES = Object.freeze([
+    ['queimado', 'Chão queimado', 'acende tochas, queima móveis, clareia'], ['raio', 'Chão rachado', 'clarão na tela'], ['gelo', 'Gelo', 'congela a água (4 rodadas)'],
+    ['poca', 'Poça', 'apaga o fogo (3 rodadas)'], ['raizes', 'Raízes e mato', 'fica no chão'], ['vento', 'Folhas e poeira', 'apaga o fogo (1 rodada)'],
+    ['luz', 'Chão brilhando', 'clareia e revela o escondido (2 rodadas)'], ['sombra', 'Sombra', 'mancha escura (3 rodadas)'], ['psi', 'Névoa rosa', '2 rodadas'],
+    ['cratera', 'Cratera', 'quebra portas, a tela treme'], ['sangue', 'Sangue', 'fica no chão'],
+  ]);
+  const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
+  function toqueAuto(h) { return TOQUE_DO_EL[h && h.el] || (h && h.td === 'forca' && h.sp && h.sp.f && h.sp.f !== 'alvo' ? 'cratera' : ''); }
+  const API = { TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

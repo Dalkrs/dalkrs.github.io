@@ -627,6 +627,9 @@ const Luta = (() => {
     };
     const dano0 = String(o.dano == null ? '' : o.dano).replace(/^[+-]/, '').trim();
     const inNome = h('input', { id: 'at-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Ataque', autocomplete: 'off', 'aria-label': 'Nome do ataque (opcional)' });
+    // (lote 299) o elemento da arma: a marca dele fica no chão, no alvo (sem elemento: só o sangue)
+    const ELN = { FOGO: 'Fogo', TROVAO: 'Trovão', GELO: 'Gelo', AGUA: 'Água', PLANTA: 'Planta', VENTO: 'Vento', LUZ: 'Luz', SOMBRAS: 'Sombras', PSI: 'Psicológico', PEDRA: 'Pedra' };
+    const selEl = h('select', { id: 'at-el', class: 'in', 'aria-label': 'Elemento do ataque (a marca no chão)' }, h('option', { value: '', text: 'Nenhum (só o sangue)' }), Object.entries(ELN).map(([k, n]) => h('option', { value: k, text: n, selected: App.opt.atqEl === k ? true : null })));
     const inDano = h('input', { id: 'at-dano', class: 'in bar-v', type: 'text', inputmode: 'decimal', placeholder: '30', autocomplete: 'off', 'data-focus': '', value: /^\d+([.,]\d+)?$/.test(dano0) ? dano0 : '', 'aria-label': 'Dano do ataque' });
     const selBar = h('select', { id: 'at-barra', class: 'in' }, names.map(n => h('option', { value: n, text: n })));
     selBar.value = barra0;
@@ -787,6 +790,8 @@ const Luta = (() => {
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
       const feitos = Combate.aplicarAtaque(linhas, barra, rotulo);
+      App.opt.atqEl = selEl.value;
+      try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, selEl.value); } } catch (e) { console.error(e); }
       fecharAtaque('aplicado');
       // o resultado, para a mesa: só de quem os jogadores podem ver com números (nunca de um token oculto)
       let avisou = false;
@@ -823,6 +828,7 @@ const Luta = (() => {
       onCancel: () => fecharAtaque('cancelado'),
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
+        field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
         linhaModo,

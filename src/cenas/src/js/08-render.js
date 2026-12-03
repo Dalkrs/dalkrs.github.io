@@ -38,7 +38,7 @@ const Render = (() => {
   const motion = () => App.anim && !reduce.matches;
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima) return true;
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva()) return true;
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -125,7 +125,7 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima;
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
@@ -148,9 +148,12 @@ const Render = (() => {
     if (anim || need) raf = requestAnimationFrame(frame);
   }
 
+  // (lote 299) o tremor da cratera: a tela inteira chacoalha por meio segundo (calculado uma vez por quadro)
+  let treme = [0, 0];
+  const telaViva = () => App.tela && performance.now() - App.tela.t0 < (App.tela.k === 'treme' ? 520 : 420);
   function setWorld(c) {
     const v = App.view, k = dpr * v.z;
-    c.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
+    c.setTransform(k, 0, 0, k, -v.x * k + treme[0] * dpr, -v.y * k + treme[1] * dpr);
   }
 
   // (lote 249) está na tela? (um círculo do mundo: o centro e o raio) — para não desenhar o que não se vê
@@ -364,13 +367,25 @@ const Render = (() => {
     switch (s.k) {
       // (lote 296) a marca da batalha no chão: queimado, cratera, gelo ou sangue (no mapa em pixel, sai em pontinhos)
       case 'marca': {
+        // (lote 296/299) a marca da batalha no chão; as que passam com o tempo vão sumindo
         const cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = Math.max(4, Math.min(s.w, s.h) / 2);
         let sd = (s.seed || 7) >>> 0; const rn = () => { sd = (sd * 1103515245 + 12345) >>> 0; return (sd >>> 8) / 16777216; };
         const blob = (r, cor, n) => { c.fillStyle = cor; c.beginPath(); const k = n || 11; for (let i = 0; i <= k; i++) { const a = i / k * TAU, rr = r * (0.72 + rn() * 0.4); i ? c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : c.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+        const pinta = (cor, n, r0, r1, d) => { for (let i = 0; i < n; i++) { const a = rn() * TAU, dd = rn() * R * (d || 0.85), r2 = R * (r0 + rn() * (r1 - r0)); c.fillStyle = cor; c.beginPath(); c.arc(cx + Math.cos(a) * dd, cy + Math.sin(a) * dd, r2, 0, TAU); c.fill(); } };
+        const risco = (cor, n, larg, comp) => { c.strokeStyle = cor; c.lineWidth = Math.max(1, R * larg); c.lineCap = 'round'; for (let i = 0; i < n; i++) { let a = rn() * TAU, x = cx, y = cy; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (rn() - 0.5) * 1.2; x += Math.cos(a) * R * comp / 4; y += Math.sin(a) * R * comp / 4; c.lineTo(x, y); } c.stroke(); } };
+        const ga = c.globalAlpha; if (typeof Marcas !== 'undefined') c.globalAlpha = ga * Marcas.resta(s);
         if (s.m === 'queimado') { blob(R, 'rgba(28,20,14,0.72)'); blob(R * 0.6, 'rgba(12,9,7,0.8)'); for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.8; c.fillStyle = rn() < 0.5 ? 'rgba(255,120,40,0.85)' : 'rgba(90,70,55,0.7)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.08, R * 0.08); } }
         else if (s.m === 'cratera') { blob(R, 'rgba(70,52,36,0.7)'); blob(R * 0.75, 'rgba(38,28,20,0.82)'); c.strokeStyle = 'rgba(160,130,95,0.6)'; c.lineWidth = R * 0.1; c.beginPath(); c.arc(cx - R * 0.06, cy - R * 0.06, R * 0.8, Math.PI * 0.9, Math.PI * 1.6); c.stroke(); for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = R * (0.95 + rn() * 0.35); c.fillStyle = 'rgba(110,90,70,0.8)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.1); } }
         else if (s.m === 'gelo') { blob(R, 'rgba(200,232,250,0.62)'); blob(R * 0.55, 'rgba(235,248,255,0.7)'); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 4; i++) { const a = rn() * TAU; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * 0.85, cy + Math.sin(a) * R * 0.85); c.stroke(); } }
-        else { for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = rn() * R * 0.7, r2 = R * (0.12 + rn() * 0.22); c.fillStyle = i ? 'rgba(115,10,16,0.78)' : 'rgba(95,6,12,0.85)'; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        else if (s.m === 'raio') { blob(R * 0.55, 'rgba(30,26,30,0.55)'); risco('rgba(20,16,22,0.85)', 6, 0.07, 1.0); risco('rgba(150,210,255,0.9)', 3, 0.03, 0.8); for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = 'rgba(220,240,255,0.95)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.07, R * 0.07); } }
+        else if (s.m === 'poca') { blob(R, 'rgba(40,90,140,0.45)'); blob(R * 0.7, 'rgba(70,130,190,0.45)'); c.strokeStyle = 'rgba(200,230,255,0.6)'; c.lineWidth = Math.max(1, R * 0.04); c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.35, R * 0.15, -0.3, 0, TAU); c.stroke(); }
+        else if (s.m === 'raizes') { blob(R * 0.9, 'rgba(60,90,40,0.45)'); risco('rgba(85,60,35,0.9)', 7, 0.07, 1.05); pinta('rgba(90,150,60,0.85)', 10, 0.06, 0.12, 0.95); }
+        else if (s.m === 'vento') { c.strokeStyle = 'rgba(225,230,210,0.6)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 5; i++) { const y = cy + (rn() - 0.5) * R * 1.4, x0 = cx - R * (0.5 + rn() * 0.5); c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo(cx, y - R * 0.25, x0 + R * 1.3, y + R * 0.05); c.stroke(); } for (let i = 0; i < 8; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = rn() < 0.5 ? 'rgba(160,120,50,0.9)' : 'rgba(110,150,60,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.06); } }
+        else if (s.m === 'luz') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,248,210,0.75)'); g.addColorStop(0.6, 'rgba(255,230,150,0.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(255,255,235,0.95)', 9, 0.03, 0.06); }
+        else if (s.m === 'sombra') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(10,6,20,0.85)'); g.addColorStop(0.7, 'rgba(20,10,35,0.6)'); g.addColorStop(1, 'rgba(20,10,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.05, 0, TAU); c.fill(); pinta('rgba(120,60,170,0.5)', 5, 0.05, 0.1); }
+        else if (s.m === 'psi') { for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R * 0.5, r2 = R * (0.4 + rn() * 0.4), g = c.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2); g.addColorStop(0, 'rgba(255,140,210,0.45)'); g.addColorStop(1, 'rgba(255,140,210,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        else pinta('rgba(115,10,16,0.78)', 7, 0.12, 0.34, 0.7);
+        c.globalAlpha = ga;
         break;
       }
       case 'rect':
@@ -817,7 +832,7 @@ const Render = (() => {
     }
     drawFx(c, sc, px, t, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
-    for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) drawProp(c, tk, sc, px, t);
+    for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
@@ -1742,6 +1757,13 @@ const Render = (() => {
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
+    // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
+    treme = [0, 0];
+    if (telaViva() && motion()) {
+      const age = performance.now() - App.tela.t0;
+      if (App.tela.k === 'clarao') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(235,245,255,${(0.75 * (1 - age / 420)).toFixed(3)})`; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); }
+      else { const a = 9 * (1 - age / 520); treme = [Math.sin(age / 18) * a, Math.cos(age / 23) * a * 0.7]; }
+    } else if (App.tela && !telaViva()) App.tela = null;
     UI.frame();
   }
 
