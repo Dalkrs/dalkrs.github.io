@@ -46244,7 +46244,7 @@ const Interior = (() => {
     loja: { n: 'Loja', salas: ['loja', 'deposito', 'quarto'], min: 2 },
     taverna: { n: 'Taverna', salas: ['salao', 'cozinha', 'despensa', 'quarto'], min: 3, grande: 0.58 },      // (lote 277: a despensa atrás da cozinha; os quartos dos hóspedes ficam no andar de cima)
     ferraria: { n: 'Ferraria', salas: ['forja', 'deposito'], min: 2, grande: 0.62 },
-    armazem: { n: 'Armazém', salas: ['armazem', 'escritorio'], min: 1, grande: 0.72 },
+    armazem: { n: 'Armazém', salas: ['armazem', 'escritorio', 'deposito'], min: 1, grande: 0.72 },      // (lote 288: a faixa dos fundos vira escritório e depósito)
     templo: { n: 'Templo', salas: ['nave', 'sacristia'], min: 2, grande: 0.72 },
     senhor: { n: 'Casa do senhor', salas: ['nobre', 'biblioteca', 'quarto', 'banheiro', 'cozinha', 'quarto'], min: 4, grande: 0.42 },
     quartel: { n: 'Quartel', salas: ['refeitorio', 'dormitorio', 'arsenal'], min: 3 },
@@ -46448,7 +46448,7 @@ const Interior = (() => {
     // a casa logo para dentro da porta (lote 141: num andar sem porta, a casa da escada de baixo)
     const entra = ex && ex.entra ? ex.entra.slice() : lado === 'n' ? [d, 0] : lado === 's' ? [d, H - 1] : lado === 'o' ? [0, d] : [W - 1, d];
     // as salas: divide a maior até ter quantas o tipo pede (pela área); (lote 141) num andar com lista, quantas a lista pede
-    const lista0 = ex && ex.lista && ex.lista.length ? ex.lista : null, baseL = ex && ex.baseLista && ex.baseLista.length && W >= 8 ? ex.baseLista : null;
+    let lista0 = ex && ex.lista && ex.lista.length ? ex.lista.slice() : null; const baseL = ex && ex.baseLista && ex.baseLista.length && W >= 8 ? ex.baseLista : null;
     const cabem = area => Math.max(1, Math.floor(area / 14));
     const n = lista0 ? clamp(lista0.length, 1, cabem(W * H)) : clamp(Math.round((W * H) / 34), PL.min, PL.salas.length);
     const salas = [{ x: 0, y: 0, w: W, h: H }], paredes = [];
@@ -46489,7 +46489,9 @@ const Interior = (() => {
           faixas.forEach((f, i) => {
             const quer = i === faixas.length - 1 ? resta : clamp(Math.round(nR * f[1] / (a + b)), 1, Math.max(1, resta - 1));
             resta -= quer;
-            const kk = clamp(quer, 1, Math.max(1, Math.floor(comp / 3)));
+            // (lote 288) nenhum quarto mais comprido que 7 quadrados ao longo do corredor: sobrando corredor, entra mais um quarto
+            const kk = clamp(Math.max(quer, Math.ceil(comp / 7)), 1, Math.max(1, Math.floor(comp / 3)));
+            if (kk > quer && lista0) for (let x2 = quer; x2 < kk; x2++) lista0.push('quarto');
             let ini = 0;
             for (let j = 0; j < kk; j++) {
               const fim = j === kk - 1 ? comp : clamp(ini + Math.round((comp - ini) / (kk - j) + r(-0.6, 0.6)), ini + 3, comp - 3 * (kk - j - 1));
@@ -46513,6 +46515,15 @@ const Interior = (() => {
       if (!cand.length) break;
       const [q, k] = cand[0], emPe = q.w >= q.h, L = emPe ? q.w : q.h;   // emPe: a parede nova é vertical (divide a largura)
       dividir(k, emPe, clamp(Math.round(L * r(0.38, 0.62)), 3, L - 3));
+    }
+    // (lote 288) nenhuma sala comprida demais (mais de 3,5 vezes o lado curto, com 8 ou mais de comprimento): parte ao meio
+    if (!feitoCorr) for (let k = 0; k < salas.length && salas.length < 12; k++) {
+      const q = salas[k], lg = Math.max(q.w, q.h), ct = Math.min(q.w, q.h);
+      if (lg < 8 || lg / ct <= 3.5 || contem(q, entra)) continue;
+      const h0 = Math.floor(lg / 2), b = q.w >= q.h ? { x: q.x + h0, y: q.y, w: q.w - h0, h: q.h } : { x: q.x, y: q.y + h0, w: q.w, h: q.h - h0 };
+      if (q.w >= q.h) q.w = h0; else q.h = h0;
+      if (q.base) b.base = true;
+      salas.push(b); k--;
     }
     // os papéis: a sala da porta é a primeira; as outras, das maiores para as menores
     const comuns = salas.filter(q => !q.base || (ex && ex.base));
@@ -46570,15 +46581,20 @@ const Interior = (() => {
       if (q.x + q.w === W) lados.push('l');
       for (const l of lados.sort(() => rnd() - 0.5)) {
         const horiz = l === 'n' || l === 's', a0 = (horiz ? q.x : q.y), a1 = a0 + (horiz ? q.w : q.h), lim = horiz ? W : H;
-        const lo = Math.max(a0 + 1, corte + 1), hi = Math.min(a1 - 2, lim - corte - 2);
-        if (hi < lo) continue;
+        let lo = Math.max(a0 + 1, corte + 1), hi = Math.min(a1 - 2, lim - corte - 2);
+        if (hi < lo) { lo = Math.max(a0, corte); hi = Math.min(a1 - 1, lim - corte - 1) - 0; if (a1 - a0 < 2) continue; hi = Math.min(hi, a1 - 1); if (hi > lo) hi = lo; }      // (lote 288) parede curta: a janela no meio dela
         let p0 = Math.floor((lo + hi) / 2);
-        if (l === lado && Math.abs(p0 - d) < 2) p0 = p0 + 2 <= hi ? p0 + 2 : p0 - 2 >= lo ? p0 - 2 : -1;
+        if (hi < lo) continue;
+        if (l === lado && !(ex && ex.semPorta) && Math.abs(p0 - d) < 2) p0 = p0 + 2 <= hi ? p0 + 2 : p0 - 2 >= lo ? p0 - 2 : -1;
         if (p0 < lo || p0 > hi) continue;
         janelas.push(horiz ? { lado: l, x1: p0, y1: l === 'n' ? 0 : H, x2: p0 + 1, y2: l === 'n' ? 0 : H } : { lado: l, x1: l === 'o' ? 0 : W, y1: p0, x2: l === 'o' ? 0 : W, y2: p0 + 1 });
         break;
       }
     }
+    // (lote 288) o quadrado de dentro de cada janela: o móvel alto (estante, armário, fogão, lareira) não fica na frente dela
+    const diantejanela = new Set();
+    for (const jn of janelas) { const v = jn.x1 === jn.x2, i0 = v ? (jn.lado === 'o' ? jn.x1 : jn.x1 - 1) : Math.min(jn.x1, jn.x2), j0 = v ? Math.min(jn.y1, jn.y2) : (jn.lado === 'n' ? jn.y1 : jn.y1 - 1); diantejanela.add(i0 + ',' + j0); }
+    const ALTO = /^(estante|armario|guardaRoupa|prateleira\w*|lareira|forno|fogao|cristaleira|relogioPe|aparador)$/;
     // os móveis de cada sala: longe das portas, fora dos cantos cortados
     const fora = (i, j) => corte && (i + j < corte || (W - 1 - i) + j < corte || i + (H - 1 - j) < corte || (W - 1 - i) + (H - 1 - j) < corte);
     const passagens = new Set();
@@ -46766,6 +46782,7 @@ const Interior = (() => {
         for (let j = q.y; j + s <= q.y + q.h; j++) for (let i = q.x; i + s <= q.x + q.w; i++) {
           let ok = true;
           for (let b = 0; b < s && ok; b++) for (let a = 0; a < s && ok; a++) if (!livre(i + a, j + b, tap)) ok = false;
+          if (ok && ALTO.test(id)) for (let b = 0; b < s && ok; b++) for (let a = 0; a < s && ok; a++) if (diantejanela.has((i + a) + ',' + (j + b))) ok = false;
           if (ok) lugares.push([i, j]);
         }
         if (!lugares.length) continue;
@@ -46807,6 +46824,42 @@ const Interior = (() => {
           if (rente) rot = deCostas(esc[0], esc[1], s, q);
         }
         poe(id, esc[0], esc[1], rot, false);
+      }
+    }
+    /* (lote 288) O caminho livre: em cada sala, todo o chão sem móvel precisa se alcançar a pé a partir das portas (e da
+       escada). Se uma fileira de móveis fechou um pedaço (a mesa com as cadeiras de lado a lado numa sala estreita), tira
+       o móvel que mais abre caminho, um de cada vez, até ficar tudo ligado — nunca o essencial (a cama, o balcão, o fogão…). */
+    const ESSENCIAL = /^(cama|balcao|fogao|forno|altar|bigorna|braseiro|lareira|banheira|latrina|trono)$/;
+    for (const q of lista) {
+      const dentroQ = (i, j) => i >= q.x && j >= q.y && i < q.x + q.w && j < q.y + q.h && !fora(i, j);
+      const cels = m => { const [mw, mh] = dims(m), out = []; for (let j = Math.floor(m.y + 1e-6); j < Math.ceil(m.y + mh - 1e-6); j++) for (let i = Math.floor(m.x + 1e-6); i < Math.ceil(m.x + mw - 1e-6); i++) out.push(i + ',' + j); return out; };
+      const req = [...passagens].filter(k => { const [i, j] = k.split(',').map(Number); return dentroQ(i, j); });
+      if (!req.length) continue;
+      const alcance = sem => {
+        const oc = new Set(); for (const m of q.moveis) if (m !== sem && m.id !== 'tapete') for (const k of cels(m)) oc.add(k);
+        const vis = new Set(), fila = req.filter(k => !oc.has(k)).slice(0, 1); fila.forEach(k => vis.add(k));      // (de uma porta só: as outras têm de ser alcançadas)
+        while (fila.length) { const [i, j] = fila.pop().split(',').map(Number); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + di) + ',' + (j + dj); if (!vis.has(k) && dentroQ(i + di, j + dj) && !oc.has(k)) { vis.add(k); fila.push(k); } } }
+        let livres = 0; for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) if (dentroQ(i, j) && !oc.has(i + ',' + j)) livres++;
+        return { falta: livres - vis.size + req.filter(k => oc.has(k)).length * 50 };
+      };
+      for (let volta = 0; volta < 20; volta++) {
+        const agora = alcance(null).falta; if (agora <= 0) break;
+        let melhor = null;
+        for (const m of q.moveis) { if (m.id === 'tapete' || ESSENCIAL.test(m.id)) continue; const f = alcance(m).falta; if (!melhor || f < melhor.f || (f === melhor.f && !m.arranjo && melhor.m.arranjo)) melhor = { m, f }; }
+        if (!melhor) break;
+        if (melhor.f >= agora) {
+          // nenhum sozinho resolve (a barreira tem várias peças): tira o último posto que encosta no pedaço fechado
+          const oc = new Set(); for (const m of q.moveis) if (m.id !== 'tapete') for (const k of cels(m)) oc.add(k);
+          const vis = new Set(), fila = req.filter(k => !oc.has(k)).slice(0, 1); fila.forEach(k => vis.add(k));
+          while (fila.length) { const [i, j] = fila.pop().split(',').map(Number); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + di) + ',' + (j + dj); if (!vis.has(k) && dentroQ(i + di, j + dj) && !oc.has(k)) { vis.add(k); fila.push(k); } } }
+          const encostaVis = m => cels(m).some(k => { const [i, j] = k.split(',').map(Number); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => vis.has((i + di) + ',' + (j + dj))); });
+          let cand = q.moveis.filter(m => m.id !== 'tapete' && !ESSENCIAL.test(m.id) && encostaVis(m));
+          if (!cand.length) cand = q.moveis.filter(m => m.id !== 'tapete' && encostaVis(m) && q.moveis.filter(o2 => o2.id === m.id).length > 1);      // (o essencial que se repete: uma das camas do dormitório)
+          if (!cand.length) break;
+          q.moveis.splice(q.moveis.indexOf(cand[cand.length - 1]), 1);
+          continue;
+        }
+        q.moveis.splice(q.moveis.indexOf(melhor.m), 1);
       }
     }
     // os feixes de luz que entram pelas janelas (a cor vem da hora, na cena): da janela para dentro da sala, abrindo
