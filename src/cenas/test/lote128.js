@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
     for (const [tipo, tams] of [['casa', ['pequeno', 'medio', 'grande']], ['senhor', ['medio', 'grande']]]) for (const tam of tams) for (const seed of [1, 2, 3, 4, 5]) {
       const T = I.TAMANHOS_I[tam], p = I.gerar({ tipo, w: T.w, h: T.h, seed, estilo: 'comum' });
       const b = p.salas.find(q => q.papel === 'banheiro'), ids = b ? b.moveis.map(m => m.id) : [];
-      out.push({ k: tipo + '/' + tam + '/' + seed, tem: !!b, menor: !!b && b.w * b.h === Math.min(...p.salas.slice(1).map(q => q.w * q.h)),
+      out.push({ k: tipo + '/' + tam + '/' + seed, tem: !!b, menor: !!b && (b.w * b.h === Math.min(...p.salas.slice(1).map(q => q.w * q.h)) || p.paredes.some(w => w.porta && w.salas.includes(p.salas.indexOf(b)) && p.salas[w.salas[0] === p.salas.indexOf(b) ? w.salas[1] : w.salas[0]].papel === 'quarto')),      // (lote 277: ou a menor que sai de um quarto)
         banho: ids.includes('banheira') !== ids.includes('tina'), latrina: ids.includes('latrina'), cozinha: tipo !== 'casa' || tam === 'pequeno' || p.salas.some(q => q.papel === 'cozinha') });
     }
     return out;

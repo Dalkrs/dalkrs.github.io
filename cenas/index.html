@@ -46050,7 +46050,7 @@ const Interior = (() => {
   const PLANTAS = {
     casa: { n: 'Casa', salas: ['sala', 'quarto', 'banheiro', 'cozinha'], min: 3 },      // (lote 128: o banheiro)
     loja: { n: 'Loja', salas: ['loja', 'deposito', 'quarto'], min: 2 },
-    taverna: { n: 'Taverna', salas: ['salao', 'cozinha', 'quarto', 'quarto'], min: 3, grande: 0.58 },
+    taverna: { n: 'Taverna', salas: ['salao', 'cozinha', 'despensa', 'quarto'], min: 3, grande: 0.58 },      // (lote 277: a despensa atrás da cozinha; os quartos dos hóspedes ficam no andar de cima)
     ferraria: { n: 'Ferraria', salas: ['forja', 'deposito'], min: 2, grande: 0.62 },
     armazem: { n: 'Armazém', salas: ['armazem', 'escritorio'], min: 1, grande: 0.72 },
     templo: { n: 'Templo', salas: ['nave', 'sacristia'], min: 2, grande: 0.72 },
@@ -46185,6 +46185,30 @@ const Interior = (() => {
   /* Um andar. ex (lote 141): { nivel, lista (os papéis das salas, a primeira é a da escada de baixo), entra (a casa da
      escada de baixo), semPorta, subsolo (sem janelas, piso de lajes), escadas [{ x, y, para, de, oculto }], base (o
      andar todo é a base secreta), baseLista (o porão se divide: a base fica atrás de uma parede com a porta secreta) } */
+  /* (lote 277) A lógica das salas: de que sala cada uma sai (a cozinha sai do salão, a despensa da cozinha, o banheiro
+     do quarto…). Na escolha das salas, cada papel fica numa sala vizinha da que ele prefere; e as portas de dentro
+     seguem essa ordem (uma árvore a partir da sala da entrada), sem passar por um quarto ou um banheiro para chegar a
+     outra sala. PRIV: as salas de onde não se sai para outras (a não ser as que pedem isso). */
+  const PREF = {
+    cozinha: ['salao', 'sala', 'refeitorio', 'nobre', 'loja', 'botica', 'salaoNoturno', 'escritorioMadame'],
+    despensa: ['cozinha', 'salao', 'loja', 'refeitorio'], adega: ['cozinha', 'despensa'],
+    deposito: ['loja', 'forja', 'cozinha', 'armazem', 'salao', 'botica', 'escritorio'],
+    quarto: ['sala', 'nobre', 'salao', 'loja', 'refeitorio', 'botica', 'biblioteca', 'galeria'],
+    banheiro: ['quarto', 'sala', 'nobre', 'dormitorio', 'alcova'],
+    sacristia: ['nave'], escritorio: ['armazem', 'loja', 'forja'], biblioteca: ['nobre', 'sala', 'galeria'],
+    dormitorio: ['refeitorio', 'arsenal'], arsenal: ['refeitorio', 'dormitorio'], laboratorio: ['botica', 'escritorio'],
+    alcova: ['salaoNoturno'], escritorioMadame: ['salaoNoturno'], alcovaFundos: ['cozinha', 'escritorioMadame', 'salaoNoturno', 'alcova'],      // (no aperto, pelo corredor das alcovas)
+    cofre: ['escritorio', 'reuniao', 'escritorioMadame'], cela: ['reuniao', 'arsenal', 'deposito'],
+  };
+  const PRIV = new Set(['quarto', 'banheiro', 'alcova', 'alcovaFundos', 'cela', 'cofre', 'despensa', 'sacristia', 'adega', 'laboratorio']);
+  // o trecho de parede que duas salas dividem (ou null): { v (vertical), c (a linha), s0, s1 }
+  function junta(a, b) {
+    if (a.x + a.w === b.x || b.x + b.w === a.x) { const s0 = Math.max(a.y, b.y), s1 = Math.min(a.y + a.h, b.y + b.h); if (s1 > s0) return { v: true, c: a.x + a.w === b.x ? b.x : a.x, s0, s1 }; }
+    if (a.y + a.h === b.y || b.y + b.h === a.y) { const s0 = Math.max(a.x, b.x), s1 = Math.min(a.x + a.w, b.x + b.w); if (s1 > s0) return { v: false, c: a.y + a.h === b.y ? b.y : a.y, s0, s1 }; }
+    return null;
+  }
+  // quão bem a sala filho sai da sala pai (menos é melhor)
+  const notaLig = (filho, pai) => { const k = (PREF[filho] || []).indexOf(pai); return k >= 0 ? k : PRIV.has(pai) ? 60 : 20; };
   function gerar1(o, ex) {
     const tipo = tipoValido(o.tipo), PL = PLANTAS[tipo], estilo = Estilos.valido(o.estilo);
     const W = clamp(Math.round(Number(o.w) || 4) * 2, 6, 24), H = clamp(Math.round(Number(o.h) || 4) * 2, 6, 24);
@@ -46241,14 +46265,47 @@ const Interior = (() => {
     const primeira = comuns.find(q => contem(q, entra)) || comuns[0];
     const resto = comuns.filter(q => q !== primeira).sort((a, b) => b.w * b.h - a.w * a.h);
     const daBase = ex && ex.base ? [] : salas.filter(q => q.base).sort((a, b) => b.w * b.h - a.w * a.h);
-    const lista = [primeira].concat(resto, daBase);
-    // (lote 128) o banheiro fica com a menor sala (a lista vai das maiores para as menores)
-    // (lote 141) num andar com lista, os papéis vêm dela (a mais, a última se repete); a base, com os dela
-    const L = lista0 || PL.salas, nc = 1 + resto.length;
-    const pap = lista.slice(0, nc).map((q, i) => L[Math.min(i, L.length - 1)]), kb = pap.indexOf('banheiro');
+    // (lote 128) o banheiro fica com a menor sala; (lote 141) num andar com lista, os papéis vêm dela (a mais, a última
+    // se repete); a base, com os dela. (lote 277) Cada papel vai para a sala vizinha da que ele prefere (a cozinha junto
+    // do salão, a despensa junto da cozinha, o banheiro junto do quarto); empatando, a maior (o banheiro, a menor)
+    const L = lista0 || PL.salas, nc = 1 + resto.length, area = q => q.w * q.h;
+    const pap = Array.from({ length: nc }, (_, i) => L[Math.min(i, L.length - 1)]), kb = pap.indexOf('banheiro');
     if (kb > 0 && kb < pap.length - 1) { pap.splice(kb, 1); pap.push('banheiro'); }
-    daBase.forEach((q, i) => pap.push(baseL[Math.min(i, baseL.length - 1)]));
-    lista.forEach((q, i) => { q.papel = pap[i]; q.moveis = []; });
+    primeira.papel = pap[0];
+    const feitas = [primeira], livres = resto.slice();
+    // (as salas de passagem primeiro: a cozinha e o escritório pegam as vizinhas do salão; os quartos, o que sobra)
+    const ordem = pap.slice(1).map((papel, k) => [papel, k]).sort((x, y) => (PRIV.has(x[0]) ? 1 : 0) - (PRIV.has(y[0]) ? 1 : 0) || x[1] - y[1]).map(x => x[0]);
+    for (let i = 0; i < ordem.length; i++) {
+      const papel = ordem[i], nota = q => Math.min(99, ...feitas.filter(f => junta(q, f)).map(f => notaLig(papel, f.papel)));
+      livres.sort((a, b) => nota(a) - nota(b) || (papel === 'banheiro' ? area(a) - area(b) : area(b) - area(a)));
+      const q = livres.shift(); q.papel = papel; feitas.push(q);
+    }
+    daBase.forEach((q, i) => { q.papel = baseL[Math.min(i, baseL.length - 1)]; });
+    const lista = feitas.concat(daBase);
+    lista.forEach(q => { q.moveis = []; });
+    // (lote 277) as portas de dentro: só onde faz sentido. Parte da sala da entrada e liga, uma a uma, a sala que melhor
+    // sai de uma já ligada (pela PREF), pelo trecho de parede que elas dividem; a base só por uma porta (a secreta)
+    {
+      const segs = [];
+      for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) { const jt = junta(lista[i], lista[j]); if (jt) segs.push(Object.assign(jt, { a: i, b: j })); }
+      const lig = new Set([0]);
+      for (let volta = 0; lig.size < lista.length && volta < 60; volta++) {
+        let melhor = null;
+        for (const sg of segs) {
+          if (sg.porta || lig.has(sg.a) === lig.has(sg.b)) continue;
+          const f = lig.has(sg.a) ? sg.b : sg.a, pai = f === sg.a ? sg.b : sg.a, Q = lista[f], P2 = lista[pai];
+          const nota = notaLig(Q.papel, P2.papel) + (sg.s1 - sg.s0 < 3 ? 5 : 0) + (!!Q.base !== !!P2.base ? 200 : 0);
+          if (!melhor || nota < melhor.nota) melhor = { sg, f, nota };
+        }
+        if (!melhor) break;
+        const sg = melhor.sg, len = sg.s1 - sg.s0, lo = sg.s0 + (len >= 3 ? 1 : 0), hi = Math.max(lo, sg.s1 - (len >= 3 ? 2 : 1)), pd = ri(lo, hi);
+        sg.porta = sg.v ? { x1: sg.c, y1: pd, x2: sg.c, y2: pd + 1 } : { x1: pd, y1: sg.c, x2: pd + 1, y2: sg.c };
+        if (!(ex && ex.base) && !!lista[sg.a].base !== !!lista[sg.b].base) sg.secreta = true;
+        lig.add(melhor.f);
+      }
+      paredes.length = 0;
+      for (const sg of segs) paredes.push(Object.assign(sg.v ? { x1: sg.c, y1: sg.s0, x2: sg.c, y2: sg.s1 } : { x1: sg.s0, y1: sg.c, x2: sg.s1, y2: sg.c }, { porta: sg.porta || null, salas: [sg.a, sg.b] }, sg.secreta ? { secreta: true } : null));
+    }
     // as janelas: uma por sala, numa parede de fora (nos lados retos, longe da porta de entrada); no porão, nenhuma
     const janelas = [];
     for (const q of ex && ex.subsolo ? [] : lista) {
@@ -46274,7 +46331,7 @@ const Interior = (() => {
     const passagem = (i, j) => passagens.add(i + ',' + j);
     // diante da porta de entrada (duas casas) e dos dois lados de cada porta de dentro
     { const di = lado === 'l' ? -1 : lado === 'o' ? 1 : 0, dj = lado === 's' ? -1 : lado === 'n' ? 1 : 0; for (let k = 0; k < 2; k++) passagem(entra[0] + di * k, entra[1] + dj * k); }
-    for (const pw of paredes) { const p = pw.porta; if (p.x1 === p.x2) { passagem(p.x1 - 1, p.y1); passagem(p.x1, p.y1); } else { passagem(p.x1, p.y1 - 1); passagem(p.x1, p.y1); } }
+    for (const pw of paredes) { const p = pw.porta; if (!p) continue; if (p.x1 === p.x2) { passagem(p.x1 - 1, p.y1); passagem(p.x1, p.y1); } else { passagem(p.x1, p.y1 - 1); passagem(p.x1, p.y1); } }
     for (const e of (ex && ex.escadas) || []) passagem(e.x, e.y);      // (lote 141) as escadas ficam livres
     const TR = TROCA[estilo] || {}, EX = EXTRA[estilo] || {};
     // o relevo (as áreas de terreno: o estrado, o palco, a água, o alçapão) e as formas de enfeite, em quadrados da planta
@@ -46346,11 +46403,15 @@ const Interior = (() => {
           if (u < 2 || V < len + 2) return;
           // encostado num dos lados (o outro lado fica aberto, para passar), o mais longe das portas
           let melhor = null;
+          const iq = lista.indexOf(q), wc = q.papel === 'salao' ? paredes.find(w => w.porta && w.salas && w.salas.includes(iq) && /cozinha|despensa/.test(lista[w.salas[0] === iq ? w.salas[1] : w.salas[0]].papel)) : null;
+          const pCoz = wc ? [wc.porta.x1, wc.porta.y1] : null;
           for (const v0 of [0, V - len]) {
             const cel = Array.from({ length: len }, (_, k) => ij(u, v0 + k));
             if (!cel.every(([i, j]) => livreS(i, j, 1))) continue;
             let dist = Infinity;
             for (const ps of passagens) { const [pi, pj] = ps.split(',').map(Number); for (const [i, j] of cel) dist = Math.min(dist, Math.abs(pi - i) + Math.abs(pj - j)); }
+            // (lote 277) no salão, o balcão fica do lado da porta da cozinha (quem serve sai da cozinha e já está atrás dele)
+            if (pCoz) { let dc = Infinity; for (const [i, j] of cel) dc = Math.min(dc, Math.abs(pCoz[0] - i) + Math.abs(pCoz[1] - j)); dist = 1000 - dc; }
             if (!melhor || dist > melhor.dist) melhor = { v0, dist, cel };
           }
           if (!melhor) return;
@@ -46536,7 +46597,7 @@ const Interior = (() => {
     for (const pw of p.paredes) {
       const pd = pw.porta, horiz = pw.y1 === pw.y2;
       // (lote 141) a parede da porta secreta sai inteira no fundo (quem olha não vê o vão)
-      const pedacos = pw.secreta ? (horiz ? [[pw.x1, pw.x2]] : [[pw.y1, pw.y2]]) : horiz ? [[pw.x1, pd.x1], [pd.x2, pw.x2]] : [[pw.y1, pd.y1], [pd.y2, pw.y2]];
+      const pedacos = pw.secreta || !pd ? (horiz ? [[pw.x1, pw.x2]] : [[pw.y1, pw.y2]]) : horiz ? [[pw.x1, pd.x1], [pd.x2, pw.x2]] : [[pw.y1, pd.y1], [pd.y2, pw.y2]];
       for (const [a, b] of pedacos) {
         if (b <= a) continue;
         g.strokeStyle = P.cor; g.lineWidth = lw; g.beginPath();
@@ -46561,7 +46622,7 @@ const Interior = (() => {
     const seg = (s, cor, w) => { g.strokeStyle = cor; g.lineWidth = w; g.beginPath(); g.moveTo((s.x1 + M) * cell, (s.y1 + M) * cell); g.lineTo((s.x2 + M) * cell, (s.y2 + M) * cell); g.stroke(); };
     g.lineCap = 'round';
     if (p.porta) seg(p.porta, '#7fd1ff', Math.max(2, cell * 0.24));
-    for (const pw of p.paredes) seg(pw.porta, pw.secreta ? '#c58bff' : '#7fd1ff', Math.max(2, cell * 0.2));
+    for (const pw of p.paredes) if (pw.porta) seg(pw.porta, pw.secreta ? '#c58bff' : '#7fd1ff', Math.max(2, cell * 0.2));
     // (lote 141) as escadas: amarelas; a escondida, roxa
     for (const e of p.escadas || []) { g.fillStyle = e.oculto ? '#c58bff' : '#ffd34d'; g.fillRect((e.x + M) * cell + cell * 0.2, (e.y + M) * cell + cell * 0.2, cell * 0.6, cell * 0.6); g.strokeStyle = '#1a1208'; g.lineWidth = 1; g.strokeRect((e.x + M) * cell + cell * 0.2, (e.y + M) * cell + cell * 0.2, cell * 0.6, cell * 0.6); }
     for (const j of p.janelas) seg(j, '#bff3ff', Math.max(2, cell * 0.2));
@@ -46612,6 +46673,7 @@ const Interior = (() => {
     for (const s of Estilos.paredesDaCasa({ x: 0, y: 0, w: p.W, h: p.H, forma: p.forma, corte: p.corte || 2, proa: p.proa, porta: p.porta, janelas: p.janelas })) parede(s.x1, s.y1, s.x2, s.y2, s.k);
     for (const pw of p.paredes) {
       const pd = pw.porta, horiz = pw.y1 === pw.y2;
+      if (!pd) { parede(pw.x1, pw.y1, pw.x2, pw.y2); continue; }      // (lote 277) parede sem porta
       if (horiz) { if (pd.x1 > pw.x1) parede(pw.x1, pw.y1, pd.x1, pw.y1); parede(pd.x1, pw.y1, pd.x2, pw.y1, 'door'); if (pw.x2 > pd.x2) parede(pd.x2, pw.y1, pw.x2, pw.y1); }
       else { if (pd.y1 > pw.y1) parede(pw.x1, pw.y1, pw.x1, pd.y1); parede(pw.x1, pd.y1, pw.x1, pd.y2, 'door'); if (pw.y2 > pd.y2) parede(pw.x1, pd.y2, pw.x1, pw.y2); }
       if (pw.secreta) { const w = sc.walls[sc.walls.length - (horiz ? (pw.x2 > pd.x2 ? 2 : 1) : (pw.y2 > pd.y2 ? 2 : 1))]; if (w && w.k === 'door') { w.secret = true; w.name = 'Passagem secreta (a base)'; } }      // (lote 141) a porta secreta da base
