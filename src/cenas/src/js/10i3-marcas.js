@@ -30,7 +30,29 @@ const Marcas = (() => {
   const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
     'escrivaninha sofa poltrona cortina mesaLonga camaCasal mesaBanquete tapete almofada bancoIgreja beliche catre barricada barrisPolvora palicada ' +
     'ponteTabuas portaoMadeira biomboPano cestoRoupa banquinho estandarte bandeiras cadeirasPlateia sacoDormir carrinho carrinhoMao bancada').split(' '));
-  const SEG = 12000;                                              // fora de combate: uma "rodada" de marca
+  const SEG = 12000;
+  const EL_OK = el => typeof el === 'string' && !!DO_EL[el];
+  /* (lote 308, pedido do Dalmo) O sangue de todo golpe: a Vida de um token caiu (por qualquer caminho — o número na barra,
+     o Descontar, o ataque, a habilidade), sai sangue embaixo dele, maior quanto maior o golpe. Não sangra: o objeto de
+     cenário, e o golpe de uma magia de elemento (ela já deixa a marca dela). Só no aparelho de quem mestra (é ele quem
+     grava), juntando os golpes de um mesmo instante numa vez só. */
+  const semSangue = new Map(); let filaS = [], tS = 0;
+  function sangueDoGolpe(tokId, perda, max) {
+    if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
+    filaS.push([tokId, perda, max]);
+    if (!tS) tS = setTimeout(() => {
+      tS = 0; const sc = Store.scene(), l = filaS; filaS = []; if (!sc) return;
+      const cell = sc.cell, novas = [];
+      for (const [id, pd, mx] of l) {
+        const ate = semSangue.get(id); if (ate && ate > Date.now()) continue;      // (a magia de elemento: só a marca dela)
+        const t = sc.tokens.find(k => k.id === id); if (!t || t.prop) continue;
+        const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2, f = Math.min(1, pd / Math.max(1, mx || 10));
+        novas.push(['sangue', cx + (Math.random() - 0.5) * cell * 0.3, cy + (Math.random() - 0.5) * cell * 0.3, cell * (0.3 + f * 0.5)]);
+        if (f >= 0.3) novas.push(['sangue', cx + (Math.random() - 0.5) * cell, cy + (Math.random() - 0.5) * cell, cell * 0.28]);
+      }
+      if (novas.length) aplicar(sc, novas, 'Sangue do golpe');
+    }, 80);
+  }                                              // fora de combate: uma "rodada" de marca
   const toqueDe = (hab, area) => {
     if (!hab || hab.mk === 'nada') return null;
     if (hab.mk && TIPOS[hab.mk]) return hab.mk;
@@ -104,14 +126,15 @@ const Marcas = (() => {
     const m = toqueDe(hab, !!a);
     const x = a ? a.x : pl.x, y = a ? a.y : pl.y, r = a && a.r ? Math.min(6, a.r) * cell : cell * 0.7;
     if (m && Number.isFinite(x) && Number.isFinite(y)) novas.push([m, x, y, r]);
-    if ((hab.td === 'forca' || hab.td === 'hib') && pl.sp && pl.sp.d) for (const id of pl.alvos || []) { const t = sc.tokens.find(k => k.id === id); if (t) { const [w, hh] = tokWH(t); novas.push(['sangue', t.x + w * cell / 2, t.y + hh * cell / 2, cell * 0.45]); } }
+    // (lote 308) o sangue agora sai sozinho de toda Vida que cai (sangueDoGolpe); a magia de elemento não sangra
+    if (EL_OK(hab.el)) for (const id of pl.alvos || []) semSangue.set(id, Date.now() + 2500);
     aplicar(sc, novas, 'Marcas: ' + (hab.nome || 'habilidade'));
   }
   /* O ataque com defesa: sangue em quem tomou dano e, com o elemento escolhido, a marca dele (pequena, no alvo). */
   function doAtaque(sc, toks, el) {
     if (App.marcasAuto === false) return;
     const cell = sc.cell, novas = [], m = DO_EL[el] || null;
-    for (const t of toks) { const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2; novas.push(['sangue', cx, cy, cell * 0.45]); if (m) novas.push([m, cx, cy, cell * 0.8]); }
+    for (const t of toks) { const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2; if (m) { novas.push([m, cx, cy, cell * 0.8]); semSangue.set(t.id, Date.now() + 2500); } }      // (o sangue: sangueDoGolpe)
     aplicar(sc, novas, 'Marcas do ataque');
   }
   function aplicar(sc, novas, rotulo) {
@@ -158,5 +181,5 @@ const Marcas = (() => {
   function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1)]], 'Marca no chão'); }
   // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
   setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
-  return { TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+  return { sangueDoGolpe, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
 })();

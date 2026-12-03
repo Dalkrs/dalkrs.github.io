@@ -13,13 +13,15 @@ const { open } = require('./lib');
     T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl));
     const pl2 = { de: a.id, hab: { id: 'h2', nome: 'Golpe', td: 'forca' }, sp: { m: 'alvo', d: '1d8' }, x: b.x, y: b.y, area: null, alvos: [b.id] };
     T.HabAcao.aplicar(pl2, T.HabAcao.padrao(pl2));
+    // (lote 308) o sangue sai de toda Vida que cai
+    { const k = S.get('tokens', b.id); S.tx('g', () => S.upd('tokens', b.id, { bars: k.bars.map((x, i) => (i === 0 ? Object.assign({}, x, { v: x.v - 3 }) : x)) })); await new Promise(r => setTimeout(r, 250)); }
     const sc2 = S.scene(), ms = sc2.shapes.filter(s => s.k === 'marca').map(s => s.m);
     T.Render.request(); await new Promise(r => setTimeout(r, 300));
     return { ms };
   });
   console.log(JSON.stringify(r));
   ok(r.ms.includes('queimado'), 'o fogo deixou queimado');
-  ok(r.ms.includes('sangue'), 'o golpe de Força deixou sangue embaixo do alvo');
+  ok(r.ms.includes('sangue'), 'o golpe deixou sangue embaixo do alvo');
   // o mestre limpa pelo menu do mapa
   const c = await page.evaluate(() => { const S = __tc.Store, sc = S.scene(), ids = sc.shapes.filter(s => s.k === 'marca').map(s => s.id); S.tx('Limpar', () => { for (const id of ids) S.del('shapes', id); }); return S.scene().shapes.filter(s => s.k === 'marca').length; });
   ok(c === 0, 'limpou as marcas');

@@ -135,6 +135,7 @@ function barFloats(op, inv) {
     const a = was[i];
     if (!a.on || !b.on || a.n !== b.n || a.m !== b.m) return;                    // só conta quando foi o valor que mudou
     if (a.v !== b.v && ehVida(b)) som = b.v < a.v ? 'dano' : 'cura';
+    if (a.v > b.v && ehVida(b) && typeof Marcas !== 'undefined') Marcas.sangueDoGolpe(t.id, a.v - b.v, b.m);      // (lote 308) todo golpe sangra
     // (lote 239) quem não vê os números não vê o quanto mudou: na Vida, só o golpe ("−") ou a cura ("+")
     // (lote 246) quem não vê os números da Vida recebe o número do golpe e da cura pelo mestre (Nuvem.numFx), não o "−"
     if (barMode(t, b) !== 'num') { if (a.v !== b.v && ehVida(b) && !(typeof Nuvem !== 'undefined' && Nuvem.jogador && Nuvem.jogador())) floatDelta(t, 0, b.v < a.v ? '−' : '+', b.v < a.v ? '#ff8f80' : '#86e8ad', true); return; }
