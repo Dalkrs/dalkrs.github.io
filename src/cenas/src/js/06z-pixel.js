@@ -636,7 +636,7 @@ const PixelMapa = (() => {
     }
     // a água: um ponto claro que acende e apaga em ondas (cada um no seu tempo)
     for (let i = 0; i < f.agua.length; i += 3) {
-      const x = f.agua[i], y = f.agua[i + 1]; if (!vis(x * k, y * k)) continue;
+      const x = f.agua[i], y = f.agua[i + 1]; if (!vis(x * k, y * k) || (f.bloq && f.bloq[y * f.PW + x])) continue;
       const ph = Math.sin(T * 2.2 + x * 0.37 + y * 0.23 + (x * 13 + y * 7) % 6);
       if (ph < 0.55) continue;
       ctx.fillStyle = f.agua[i + 2] ? (ph > 0.85 ? '#ffd24a' : '#ff9a3a') : (ph > 0.85 ? '#e8f6ff' : '#9fd3e6');
@@ -672,6 +672,7 @@ const PixelMapa = (() => {
   function vida(ctx, cv, k, t, vis, sc, toks) {
     const f = cv._fx; if (!f || !f.tufos) return;
     const T = t / 1000, sq = Math.max(k, 0.5), V = forcaDoVento(sc), outono = f.est === 'outono', inverno = f.est === 'inverno';
+    const livre = (x, y) => !f.bloq || !f.bloq[Math.round(y) * f.PW + Math.round(x)];   // (lote 312) nada da água passa por cima da ponte
     const sopro = (x, y) => Math.sin(x * 0.045 + y * 0.02 - T * 1.8 * V) * 0.7 + Math.sin(x * 0.11 - T * 3.1 * V + y * 0.05) * 0.3;
     // 1) o capim: um fiapo de 2 a 3 pontos; a ponta dobra para o lado do vento
     const COR = [['#5f9a3c', '#8fc85a'], ['#a58a45', '#d4bb6a'], ['#5f9a3c', null], ['#8a8a30', '#c9c060']];
@@ -712,14 +713,14 @@ const PixelMapa = (() => {
     for (let i = 0; i < f.fluxo.length; i += 4) {
       const x0 = f.fluxo[i], y0 = f.fluxo[i + 1], dx = f.fluxo[i + 2], dy = f.fluxo[i + 3];
       const u = ((T * 0.9 + h32(x0, y0, 43) * 3) % 3) / 3, x = x0 + dx * (u * 18 - 9), y = y0 + dy * (u * 18 - 9);
-      if (!vis(x * k, y * k)) continue;
+      if (!vis(x * k, y * k) || !livre(x, y)) continue;
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.8; ctx.fillStyle = '#d8f0ff';
       ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq, sq); ctx.fillRect(Math.round(x - dx) * k, Math.round(y - dy) * k, sq, sq);
       ctx.globalAlpha = 1;
     }
     // 5) a beira: a espuma vai e volta
     for (let i = 0; i < f.margem.length; i += 4) {
-      const x = f.margem[i], y = f.margem[i + 1]; if (!vis(x * k, y * k)) continue;
+      const x = f.margem[i], y = f.margem[i + 1]; if (!vis(x * k, y * k) || !livre(x, y)) continue;
       const w = Math.sin(T * 1.6 + x * 0.21 + y * 0.17); if (w < 0.2) continue;
       const o = w > 0.75 ? 0 : 1;
       ctx.fillStyle = w > 0.75 ? 'rgba(255,255,255,0.85)' : 'rgba(220,240,255,0.55)';
@@ -729,11 +730,11 @@ const PixelMapa = (() => {
     if (f.largo.length) {
       for (let r = 0; r < 4; r++) {
         const ciclo = 3.5 + r, j = Math.floor((T + r * 1.7) / ciclo), u = ((T + r * 1.7) % ciclo) / ciclo, idx = (Math.floor(h32(j, r, 47) * f.largo.length / 2)) * 2;
-        const x = f.largo[idx], y = f.largo[idx + 1]; if (!vis(x * k, y * k)) continue;
+        const x = f.largo[idx], y = f.largo[idx + 1]; if (!vis(x * k, y * k) || !livre(x, y)) continue;
         anel(ctx, x, y, 1 + u * 6, k, sq, `rgba(220,240,255,${(0.7 * (1 - u)).toFixed(2)})`);
       }
       if (!inverno) { const ciclo = 7, j = Math.floor(T / ciclo), u = (T % ciclo) / ciclo, idx = (Math.floor(h32(j, 9, 53) * f.largo.length / 2)) * 2, x0 = f.largo[idx], y0 = f.largo[idx + 1];
-        if (u < 0.14 && vis(x0 * k, y0 * k)) { const v = u / 0.14, x = x0 - 4 + v * 8, y = y0 - Math.sin(v * Math.PI) * 7; ctx.fillStyle = '#c8d6e0'; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq * 2, sq); ctx.fillStyle = '#7a8a96'; ctx.fillRect(Math.round(x + 2) * k, Math.round(y) * k, sq, sq); }
+        if (!livre(x0, y0)) {} else if (u < 0.14 && vis(x0 * k, y0 * k)) { const v = u / 0.14, x = x0 - 4 + v * 8, y = y0 - Math.sin(v * Math.PI) * 7; ctx.fillStyle = '#c8d6e0'; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, sq * 2, sq); ctx.fillStyle = '#7a8a96'; ctx.fillRect(Math.round(x + 2) * k, Math.round(y) * k, sq, sq); }
         else if (u < 0.3 && vis(x0 * k, y0 * k)) anel(ctx, x0 + 4, y0, 1 + (u - 0.14) * 40, k, sq, `rgba(235,248,255,${(0.8 * (1 - (u - 0.14) / 0.16)).toFixed(2)})`); }
     }
     // 7) os tokens no chão

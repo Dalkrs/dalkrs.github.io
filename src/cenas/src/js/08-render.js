@@ -323,44 +323,56 @@ const Render = (() => {
       c.save(); fn(true); c.restore();      // (o pincel: os pontos já vêm só de dentro da linha)
     };
     const pinta = (cor, a) => { c.save(); c.globalAlpha = a; c.fillStyle = cor; c.strokeStyle = cor; area(); c.restore(); };
+    // (lote 311/312) a encosta vista de cima: a forma descida hh, só a parte que aparece embaixo, em três faixas, com a linha do pé e a beirada clara no alto
+    const encosta = (hh, cores, pe, rim) => {
+      if (!pincel) {
+        const fora = () => { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5); terPath2(c, s); c.clip('evenodd'); };
+        for (let k2 = 0; k2 < 3; k2++) { c.save(); fora(); c.translate(0, hh * (k2 + 1) / 3); c.fillStyle = cores[k2]; area(); c.restore(); }
+        c.save(); fora(); c.translate(0, hh); terPath(c, s); c.lineWidth = passo * 0.8; c.strokeStyle = pe; c.stroke(); c.restore();
+        c.save(); terPath(c, s); c.clip(); terPath(c, s); c.lineWidth = passo * 1.1; c.strokeStyle = rim; c.stroke(); c.restore();
+      } else {
+        const cv0 = c.canvas, off = document.createElement('canvas'); off.width = cv0.width; off.height = cv0.height;
+        const g = off.getContext('2d'); g.setTransform(c.getTransform()); g.lineJoin = g.lineCap = 'round'; g.lineWidth = w;
+        for (let k2 = 3; k2 >= 1; k2--) { g.save(); g.translate(0, hh * k2 / 3); terPath(g, s); g.strokeStyle = cores[k2 - 1]; g.stroke(); g.restore(); }
+        g.save(); g.translate(0, hh + passo * 0.4); terPath(g, s); g.lineWidth = w + passo * 0.8; g.globalCompositeOperation = 'destination-over'; g.strokeStyle = pe; g.stroke(); g.restore();
+        g.save(); g.globalCompositeOperation = 'destination-out'; terPath(g, s); g.lineWidth = w; g.strokeStyle = '#000'; g.stroke(); g.restore();
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(off, 0, 0); c.restore();
+        c.save(); c.translate(0, -w * 0.5 + passo * 0.5); terPath(c, s); c.lineWidth = Math.max(2, passo * 0.9); c.strokeStyle = rim; c.stroke(); c.restore();
+      }
+    };
     if (t === 'agua') {
       pinta('#2f6aa8', 0.85); pinta('#3f86c2', 0.55);
       recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 3); if (v < 0.07) { c.fillStyle = v < 0.02 ? '#e8f6ff' : '#9fd3e6'; c.fillRect(x, y, passo * (v < 0.035 ? 2 : 1), passo); } }));
       borda('rgba(232,244,250,0.9)', passo * 1.2); borda('#24507e', passo * 0.6);
     } else if (t === 'mata') {
-      pinta('#3c6e3a', 0.6);
-      recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 5); if (v < 0.22) { const alto = v < 0.06; c.fillStyle = v < 0.11 ? '#6faa4a' : '#2c5a2e'; c.fillRect(x, y, passo, passo * (alto ? 3 : 2)); if (alto) { c.fillStyle = '#9fd06a'; c.fillRect(x, y - passo, passo, passo); } } }));
-      recorte(() => pontos((x, y, i, j) => { if (i % 5 || j % 5) return; const v = hz(i, j, 9); if (v < 0.35) { c.fillStyle = '#2f5a2c'; c.beginPath(); c.arc(x + (v - 0.17) * cell, y, passo * 2.4, 0, TAU); c.fill(); c.fillStyle = '#5c9640'; c.beginPath(); c.arc(x + (v - 0.17) * cell - passo * 0.6, y - passo * 0.6, passo * 1.3, 0, TAU); c.fill(); } }));
-      borda('rgba(30,60,30,0.55)', passo * 0.8);
+      /* (lote 312) a mata em pixel: moitas redondas em blocos, cada uma com sombra no pé, o corpo e o brilho em cima.
+         Nada de mancha lisa e nada passando da borda: só nasce moita onde o centro dela fica dentro da área. */
+      const q = passo, R = 3;
+      const moita = (cx, cy, r, cores) => { for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const d2 = xx * xx + yy * yy; if (d2 > r * r + r * 0.6) continue; const cor = yy < -r * 0.35 && xx < r * 0.3 ? cores[2] : (yy > r * 0.35 || xx > r * 0.55 ? cores[0] : cores[1]); c.fillStyle = cor; c.fillRect(cx + xx * q, cy + yy * q, q, q); } };
+      const lista = [];
+      pontos((x, y, i, j) => { if ((i + (j % 2) * 2) % 4 || j % 3) return; const v = hz(i, j, 5); const r = v < 0.25 ? R + 1 : v < 0.7 ? R : R - 1; const dx = Math.round((hz(i, j, 6) - 0.5) * 2) * q;
+        const cx = x + dx, cy = y; if (!dentro(cx + q / 2, cy + q / 2)) return; lista.push([cx, cy, r, v]); });
+      lista.sort((m, n) => m[1] - n[1]);
+      // primeiro as sombras de todas, depois as moitas de trás para a frente
+      c.fillStyle = 'rgba(16,30,14,0.45)'; for (const [cx, cy, r] of lista) for (let xx = -r; xx <= r; xx++) { const hgt = Math.max(1, Math.round(Math.sqrt(Math.max(0, r * r - xx * xx)) * 0.45)); c.fillRect(cx + xx * q + q, cy + (r - hgt + 2) * q, q, hgt * q); }
+      for (const [cx, cy, r, v] of lista) {
+        moita(cx, cy, r, v < 0.5 ? ['#24502a', '#3f7a3a', '#6fae4c'] : ['#2a5a2c', '#4a8a3e', '#86c058']);
+        if (v > 0.85) { c.fillStyle = '#e8d46a'; c.fillRect(cx - q, cy - q, q, q); }  // uma florzinha de vez em quando
+      }
     } else if (t === 'fosso') {
       pinta('#2a2430', 0.62);
       recorte(() => { terPath(c, s); c.lineWidth = Math.min(cell * 0.6, (passo * 2 + niveis * passo)) * 2 + (pincel ? w : 0); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.stroke(); pontos((x, y, i, j) => { if (hz(i, j, 11) < 0.05) { c.fillStyle = '#4a4050'; c.fillRect(x, y, passo, passo); } }); });
       borda('rgba(170,150,120,0.8)', passo * 0.8, 0, -passo * 0.5);
     } else if (t === 'morro') {
-      /* (lote 311) o morro como na arte em pixel vista de cima: o chão de cima continua o mesmo; embaixo dele aparece a
-         face da encosta (uma faixa de terra e capim mais escura, da altura do morro), com a linha escura no pé; no alto, a
-         beirada clara. Sem mancha por cima. */
-      const hh = passo * (1.2 + Math.min(5, niveis) * 0.7);
-      const fora = () => { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5); terPath2(c, s); c.clip('evenodd'); };
-      if (!pincel) {
-        // a face: o morro descido hh, só a parte que fica para fora (embaixo)
-        for (let k2 = 0; k2 < 3; k2++) { c.save(); fora(); c.translate(0, hh * (k2 + 1) / 3); c.fillStyle = ['#7d8a46', '#6a7a3c', '#566632'][k2]; area(); c.restore(); }
-        // os risquinhos da encosta
-        c.save(); fora(); c.translate(0, hh); terPath(c, s); c.clip(); c.restore();
-        c.save(); fora(); c.translate(0, hh); terPath(c, s); c.lineWidth = passo * 0.8; c.strokeStyle = 'rgba(30,36,18,0.8)'; c.stroke(); c.restore();
-        // a beirada clara no alto (por dentro)
-        c.save(); terPath(c, s); c.clip(); terPath(c, s); c.lineWidth = passo * 1.1; c.strokeStyle = 'rgba(214,230,140,0.55)'; c.stroke(); c.restore();
-      } else {
-        // o pincel: a face desenhada numa camada à parte e o alto do morro apagado nela (o chão de cima continua o mesmo)
-        const cv0 = c.canvas, off = document.createElement('canvas'); off.width = cv0.width; off.height = cv0.height;
-        const g = off.getContext('2d'), tf = c.getTransform(); g.setTransform(tf); g.lineJoin = g.lineCap = 'round'; g.lineWidth = w;
-        for (let k2 = 3; k2 >= 1; k2--) { g.save(); g.translate(0, hh * k2 / 3); terPath(g, s); g.strokeStyle = ['#7d8a46', '#6a7a3c', '#566632'][k2 - 1]; g.stroke(); g.restore(); }
-        g.save(); g.translate(0, hh + passo * 0.4); terPath(g, s); g.lineWidth = w + passo * 0.8; g.globalCompositeOperation = 'destination-over'; g.strokeStyle = 'rgba(30,36,18,0.8)'; g.stroke(); g.restore();
-        g.save(); g.globalCompositeOperation = 'destination-out'; terPath(g, s); g.lineWidth = w; g.strokeStyle = '#000'; g.stroke(); g.restore();
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(off, 0, 0); c.restore();
-        // a beirada clara no alto
-        c.save(); c.translate(0, -w * 0.5 + passo * 0.5); terPath(c, s); c.lineWidth = Math.max(2, passo * 0.9); c.strokeStyle = 'rgba(214,230,140,0.55)'; c.stroke(); c.restore();
-      }
+      // o chão de cima continua o mesmo; embaixo, a face de terra e capim
+      encosta(passo * (1.2 + Math.min(5, niveis) * 0.7), ['#7d8a46', '#6a7a3c', '#566632'], 'rgba(30,36,18,0.8)', 'rgba(214,230,140,0.55)');
+    } else if (t === 'plataforma') {
+      /* (lote 312) a plataforma é construída (piso, ponte, píer): o piso de tábuas em pixel em cima e, embaixo, a lateral
+         de madeira/pedra da altura dela, com a linha do pé e a quina clara. Sem a sombra preta deslocada. */
+      pinta('#a88458', 0.9);
+      recorte(() => pontos((x, y, i, j) => { const v = hz(i, j, 13); if (j % 3 === 0) { c.fillStyle = 'rgba(70,50,30,0.55)'; c.fillRect(x, y, passo, passo * 0.5); } else if ((i + (Math.floor(j / 3) % 2) * 3) % 7 === 0) { c.fillStyle = 'rgba(70,50,30,0.35)'; c.fillRect(x, y, passo * 0.5, passo); } else if (v < 0.05) { c.fillStyle = '#c9a678'; c.fillRect(x, y, passo, passo); } }));
+      if (h > 0) encosta(passo * (1.5 + Math.min(5, niveis) * 0.8), ['#7a5a36', '#664a2c', '#523a22'], 'rgba(28,18,10,0.85)', 'rgba(240,214,160,0.7)');
+      else borda('#5a3e22', passo * 0.6);
     } else {
       // Plataforma, Montanha: a sombra que cai (pela altura), a face de cima, a beira clara e a encosta
       const desloc = h > 0 ? (passo * 1.5 + niveis * passo * 1.2) : 0;
@@ -420,7 +432,9 @@ const Render = (() => {
     }
     c.restore();
   }
-  function drawTerrain(sc, px, W, H) {
+  // (lote 312) a plataforma alta (ponte, píer) sai depois da água que corre, para a correnteza passar por baixo dela
+  const altoPlat = s => s.ter.t === 'plataforma' && (Number(s.ter.h) || 0) > 0;
+  function drawTerrain(sc, px, W, H, fase) {
     let any = false;
     for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) { any = true; break; }
     if (!any) return;
@@ -428,9 +442,10 @@ const Render = (() => {
     if (App.fxPixel !== false) {
       // (lote 305) na cena com chão em pixel, o relevo que veio do gerador já está no chão: só o pintado à mão aparece
       const pxOk = !!(sc.px && PixelMapa.valido(sc.px));
-      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera)) { try { drawTerPx(ctx, s, sc, p2); } catch (e) { drawTer(ctx, s, sc, p2); } } ctx.restore(); }, px, 16);      // (lote 310: o terreno em pixel, no chão)
+      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera) && (fase === 'alto') === altoPlat(s)) { try { drawTerPx(ctx, s, sc, p2); } catch (e) { drawTer(ctx, s, sc, p2); } } ctx.restore(); }, px, 16);      // (lote 310: o terreno em pixel, no chão)
       return;
     }
+    if (fase === 'alto') return;
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.globalCompositeOperation = 'source-over'; lctx.globalAlpha = 1;
     lctx.clearRect(0, 0, live.width, live.height);
@@ -1822,7 +1837,7 @@ const Render = (() => {
   // (lote 310) onde há terreno pintado que não é de capim (água, fosso, plataforma, montanha): uma máscara na resolução da arte
   let bloqC = { k: '', m: null };
   function bloqueioTer(sc, cv) {
-    const ts = sc.shapes.filter(s => isTer(s) && s.ter.t !== 'mata' && s.ter.t !== 'morro' && !(s.gera && sc.px));
+    const ts = sc.shapes.filter(s => isTer(s) && s.ter.t !== 'morro' && !(s.gera && sc.px));
     if (!ts.length) return null;
     const k = cv.width + 'x' + cv.height + ':' + ts.map(s => s.id + (s.x || 0) + (s.pts ? s.pts.length + s.pts[0] : 0)).join(',');
     if (bloqC.k === k) return bloqC.m;
@@ -1874,6 +1889,7 @@ const Render = (() => {
       } else vidaPx = null; }
     drawTerrain(sc, px, W, H);
     emPixel(sc, p2 => drawAgua(sc, p2, t), px, 16);       // (lote 48) a água que corre (lote 303: em pixel também)
+    drawTerrain(sc, px, W, H, 'alto');
     // (lote 260/303) a vida do mapa em pixel, por cima do chão e da água pintada: o capim, a água, os bichos e os tokens no chão
     if (vidaPx) {
       const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
