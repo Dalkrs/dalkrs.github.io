@@ -1403,6 +1403,45 @@
         }
       }
     }
+    /* (lote 306) o mundo vivo: as copas das florestas balançam (pontos claros e escuros que vão e voltam com o vento), a
+       fumaça sobe das cidades, vilas e castelos, e bandos de pássaros cruzam o mapa com a sombra no chão */
+    if (d && tam * k >= 8) {
+      const VENTO = (x, y) => Math.sin(x * 0.004 + y * 0.002 - T * 1.6);
+      let n = 0;
+      for (const { t: tr, hs } of d.lista) {
+        if (!/^(arvores|selva|gigante|oasis|morta)$/.test(tr.tex)) continue;
+        for (const p of hs) {
+          if (p.rede) continue;
+          const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, tam * k)) continue;
+          const w = VENTO(p.x, p.y); if (Math.abs(w) < 0.35) continue;
+          for (let j = 0; j < 3; j++) {
+            const ox = (hashPx(p.q, p.r, j + 70) - 0.5) * tam * 0.7 * k + (w > 0 ? ps : -ps), oy = (hashPx(p.q, p.r, j + 80) - 0.5) * tam * 0.6 * k;
+            c.fillStyle = j % 2 ? 'rgba(170,215,120,0.55)' : 'rgba(10,30,14,0.35)';
+            c.fillRect(Math.round((X + ox) / ps) * ps, Math.round((Y + oy) / ps) * ps, ps, ps);
+          }
+          if (++n > 5000) break;
+        }
+      }
+    }
+    { const FUMA = { cidade: 3, vila: 2, castelo: 2, porto: 2, capital: 4, estalagem: 1, fazenda: 1, forte: 1, acampamento: 1, mina: 1, serraria: 1 };
+      const pp = Math.max(ps, Math.round(2 * dpr));
+      for (const o of m.objs || []) {
+        if (o.k !== 'm' || !FUMA[o.ic] || (o.oculto && !mestreVe())) continue;
+        const X = sx(o.x), Y = sy(o.y); if (!dentro(X, Y, 80)) continue;
+        for (let ch = 0; ch < FUMA[o.ic]; ch++) {
+          const bx = X + (hashPx(ch, 5, o.x | 0) - 0.5) * 18 * dpr, by = Y - 8 * dpr;
+          for (let b = 0; b < 4; b++) { const u = (T * 0.25 + b / 4 + hashPx(ch, 6, o.y | 0)) % 1, xx = bx + Math.sin(u * 5 + ch) * 3 * dpr + u * 10 * dpr, yy = by - u * 34 * dpr, sz = pp * (1 + Math.floor(u * 2));
+            c.fillStyle = `rgba(210,210,215,${(0.5 * (1 - u)).toFixed(2)})`; c.fillRect(Math.round(xx / pp) * pp, Math.round(yy / pp) * pp, sz, sz); }
+        }
+      }
+      // os pássaros: três bandos em V que cruzam a vista, com a sombra embaixo
+      for (let b = 0; b < 3; b++) {
+        const ciclo = 40 + b * 13, u = ((T + b * 17) % ciclo) / ciclo, y0 = H * (0.18 + 0.28 * b) + Math.sin(T * 0.3 + b) * 20 * dpr, x = -60 + u * (W + 120), bate = Math.sin(T * 8 + b) > 0 ? 1 : 0;
+        for (let nn = 0; nn < 5; nn++) { const bx2 = x - nn * 9 * dpr, by2 = y0 + Math.abs(nn - 2) * 6 * dpr - (nn === 2 ? 0 : 0);
+          c.fillStyle = 'rgba(0,0,0,0.16)'; c.fillRect(Math.round((bx2 + 14 * dpr) / pp) * pp, Math.round((by2 + 30 * dpr) / pp) * pp, pp * 2, pp);
+          c.fillStyle = '#2a2a32'; c.fillRect(Math.round(bx2 / pp) * pp, Math.round(by2 / pp) * pp, pp, pp); c.fillRect(Math.round((bx2 - pp) / pp) * pp, Math.round((by2 - bate * pp) / pp) * pp, pp, pp); c.fillRect(Math.round((bx2 + pp) / pp) * pp, Math.round((by2 - bate * pp) / pp) * pp, pp, pp); }
+      }
+    }
     // 2) as nuvens: sombras pontilhadas, levadas pelo vento (o mesmo desenho em todo aparelho: só o tempo)
     const L0 = m.larg || 6000, A0 = m.alt || 6000, passoN = Math.max(ps, 3);
     c.fillStyle = 'rgba(12,16,30,0.2)';
