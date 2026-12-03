@@ -753,7 +753,7 @@ const Interior = (() => {
   }
   const resumo = p => {
     const todos = [p].concat(p.andares || []), n = todos.reduce((s, q) => s + q.salas.length, 0), m = todos.reduce((s, q) => s + q.salas.reduce((s2, x) => s2 + x.moveis.length, 0), 0);
-    return `${n} ${n === 1 ? 'sala' : 'salas'} · ${m} móveis · ${p.W} × ${p.H} quadrados` + (p.and ? ` · ${PlantaAndares.resumo(p.and)} (${todos.length} cenas ligadas pelas escadas)` : '') + '.';
+    return `${n} ${n === 1 ? 'sala' : 'salas'} · ${m} móveis · ${p.W} × ${p.H} quadrados` + (p.and ? ` · ${PlantaAndares.resumo(p.and)} (${todos.length} andares numa cena só)` : '') + '.';
   };
 
   /* ================= a cena ================= */
@@ -762,30 +762,58 @@ const Interior = (() => {
      noite, uma luz em cada sala. */
   /* (lote 141) Com andares: uma cena para cada (do mesmo tamanho), ligadas pelas escadas; o andar de cada cena
      (sc.nivel) põe a ordem na barra de andares. A Saída fica no térreo. → a cena do térreo */
+  /* (lote 293) Com andares: TODOS NA MESMA CENA, lado a lado (do porão, à esquerda, ao último andar, à direita), com um
+     vão escuro entre eles. A escada leva o token ao mesmo lugar no outro andar (sem cena nova para pôr no ar); com a
+     visão limitada, cada um só vê o andar em que está (uma linha invisível em volta de cada andar barra a vista); com a
+     visão livre, vê todos. O nome de cada andar fica escrito em cima dele, e a barra "Andares" leva a câmera até ele.
+     → a cena */
+  const VAO = 4;
   async function criar(p, nome, fora, op) {
     const base = String(nome || '').trim().slice(0, 60) || (p.nome || PLANTAS[p.tipo].n) + ' — por dentro';
     if (!Array.isArray(p.andares) || !p.andares.length) return criar1(p, base, fora, op, null, true);
-    const planos = [p].concat(p.andares), cenas = planos.map((q, i) => newScene(i ? (base.slice(0, 40) + ' — ' + (q.nomeAndar || 'andar')).slice(0, 60) : base)), ids = {};
-    planos.forEach((q, i) => { ids[q.nivel || 0] = cenas[i].id; });
-    for (let i = 0; i < planos.length; i++) { await criar1(planos[i], null, fora, op, { sc: cenas[i], ids }, false); cenas[i].nivel = planos[i].nivel || 0; }
-    // na lista, de baixo para cima (o porão, o térreo, os de cima)
-    for (const [sc] of cenas.map((sc, i) => [sc, planos[i].nivel || 0]).sort((a, b) => a[1] - b[1])) {
-      Store.addScene(sc); Persist.scene(sc.id);
-      if (fora) { UI.porNaFamilia(sc.id, fora.id); UI.herdarCampanha(sc.id, fora.id); }
+    const planos = [p].concat(p.andares).sort((a, b) => (a.nivel || 0) - (b.nivel || 0));
+    const sc = newScene(base), c = sc.cell, Wf = p.W + 2 * M, Hf = p.H + 2 * M, oxDe = {};
+    planos.forEach((q, i) => { oxDe[q.nivel || 0] = i * (Wf + VAO); });
+    sc.cols = planos.length * Wf + (planos.length - 1) * VAO; sc.rows = Hf + 2;            // (uma faixa a mais em cima, para os nomes)
+    const multi = { sc, junto: true, oxDe, ids: {} };
+    for (const q of planos) { multi.ox = oxDe[q.nivel || 0]; await criar1(q, null, fora, op, multi, false); }
+    // o chão: em pixel, os planos de cada andar juntos; senão, os desenhos lado a lado numa imagem só
+    const pxs = op && op.pixel ? planos.map(q => { try { const px = Pixelizar.plano(q, (qq, cc) => pintar(qq, cc)); return PixelMapa.valido(px) ? px : null; } catch (e) { return null; } }) : [];
+    if (pxs.length && pxs.every(Boolean)) { sc.px = PixelMapa.juntar(pxs, planos.map(q => oxDe[q.nivel || 0]), sc.cols, sc.rows); if (op && op.hora === 'noite') sc.px.noite = 1; }
+    else {
+      try {
+        const cv = document.createElement('canvas'); cv.width = sc.cols * c; cv.height = sc.rows * c; const g = cv.getContext('2d'); g.fillStyle = '#0d0b09'; g.fillRect(0, 0, cv.width, cv.height);
+        for (const q of planos) g.drawImage(pintar(q, c), oxDe[q.nivel || 0] * c, 0);
+        const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id;
+      } catch (e) { console.error(e); }
     }
-    Persist.meta();
-    return cenas[0];
+    // em volta de cada andar: a linha invisível que barra a vista (com a visão limitada, cada um vê só o andar dele) e o nome
+    sc.andaresJ = [];
+    for (const q of planos) {
+      const ox = oxDe[q.nivel || 0], nm = q.nivel ? PlantaAndares.nomeAndar(q.nivel) : 'Térreo';
+      const x0 = ox * c, x1 = (ox + Wf) * c, y0 = 0, y1 = Hf * c;
+      for (const [ax, ay, bx, by] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]) sc.walls.push({ id: uid('wl'), k: 'wall', x1: ax, y1: ay, x2: bx, y2: by, open: false, locked: false, inv: true, name: 'Beira do andar' });
+      sc.shapes.push({ id: uid('sh'), k: 'text', x: x0 + c * 0.6, y: y1 + c * 0.2, txt: nm.charAt(0).toUpperCase() + nm.slice(1), fs: Math.round(c * 0.9), s: '#f2e3b8', locked: true, layer: 'top' });
+      sc.andaresJ.push({ n: q.nivel || 0, nome: nm, x0: ox, x1: ox + Wf });
+    }
+    normalizeScene(sc);
+    Store.addScene(sc); Persist.scene(sc.id); Persist.meta();
+    if (fora) { UI.porNaFamilia(sc.id, fora.id); UI.herdarCampanha(sc.id, fora.id); }
+    return sc;
   }
   async function criar1(p, nome, fora, op, multi, guardar) {
     const sc = multi ? multi.sc : newScene(nome);
-    sc.cols = p.W + 2 * M; sc.rows = p.H + 2 * M;
+    // (lote 293) os andares na mesma cena: cada um deslocado ox quadrados para a direita (o MX é a margem dele)
+    const OX = (multi && multi.ox) || 0, MX = M + OX;
+    if (!multi || !multi.junto) { sc.cols = p.W + 2 * M; sc.rows = p.H + 2 * M; }
     const c = sc.cell;
     sc.fog.dynamic = true; sc.fog.explored = true;
     sc.tone = op && TONES.some(t => t.id === op.hora) ? op.hora : fora ? fora.tone : 'dia';      // (lote 149) a hora escolhida na janela
     sc.light = fora && sc.tone === fora.tone ? fora.light : sc.tone === 'dia' ? 'claro' : 'penumbra';
     sc.bgColor = '#16130f'; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
-    const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + M) * c, y1: (y1 + M) * c, x2: (x2 + M) * c, y2: (y2 + M) * c, open: false, locked: false });
+    if (multi && multi.junto) { /* (o chão de todos os andares é montado junto, no criar) */ }
+    else if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    const parede = (x1, y1, x2, y2, k) => sc.walls.push({ id: uid('wl'), k: k || 'wall', x1: (x1 + MX) * c, y1: (y1 + M) * c, x2: (x2 + MX) * c, y2: (y2 + M) * c, open: false, locked: false });
     for (const s of Estilos.paredesDaCasa({ x: 0, y: 0, w: p.W, h: p.H, forma: p.forma, corte: p.corte || 2, proa: p.proa, porta: p.porta, janelas: p.janelas })) parede(s.x1, s.y1, s.x2, s.y2, s.k);
     for (const pw of p.paredes) {
       const pd = pw.porta, horiz = pw.y1 === pw.y2;
@@ -796,31 +824,32 @@ const Interior = (() => {
     }
     // (lote 141) as escadas (e o alçapão escondido da base, que só o mestre vê): levam ao outro andar
     for (const e of p.escadas || []) {
-      const id = e.oculto ? 'alcapao' : 'escada', t = Props.novo(sc, id, (e.x + M) * c, (e.y + M) * c, 1, !!e.oculto);
+      const id = e.oculto ? 'alcapao' : 'escada', t = Props.novo(sc, id, (e.x + MX) * c, (e.y + M) * c, 1, !!e.oculto);
       t.name = e.oculto ? 'Alçapão secreto: desce para a base' : (e.para > e.de ? 'Escada que sobe: ' : 'Escada que desce: ') + PlantaAndares.nomeAndar(e.para);
       if (id === 'escada') t.rot = e.para > e.de ? 180 : 0; else t.est = 'fechado';
-      if (multi && multi.ids[e.para]) t.cena = multi.ids[e.para];
+      if (multi && multi.junto && multi.oxDe[e.para] != null) { t.leva = { x: (e.x + M + multi.oxDe[e.para]) * c, y: (e.y + M) * c, nome: PlantaAndares.nomeAndar(e.para), sobe: e.para > e.de }; }      // (lote 293) leva ao mesmo lugar no outro andar, nesta cena
+      else if (multi && multi.ids[e.para]) t.cena = multi.ids[e.para];
       sc.tokens.push(t);
     }
     const noite = sc.tone === 'noite' || sc.tone === 'breu';
     for (const q of p.salas) {
       const ms = q.moveis.slice().sort((a, b) => (a.id === 'tapete' ? 0 : 1) - (b.id === 'tapete' ? 0 : 1));
       for (const mv of ms) if (Props.P[mv.id]) {
-        const tk = Props.novo(sc, mv.id, (mv.x + M) * c, (mv.y + M) * c, mv.s, false);
+        const tk = Props.novo(sc, mv.id, (mv.x + MX) * c, (mv.y + M) * c, mv.s, false);
         if (mv.rot) tk.rot = mv.rot;
-        if (mv.fw) { tk.fw = mv.fw; tk.fh = mv.fh; tk.size = Math.max(mv.fw, mv.fh); tk.x = (mv.x + M) * c; tk.y = (mv.y + M) * c; delete tk.q0; }      // (lote 121) já no lugar certo
+        if (mv.fw) { tk.fw = mv.fw; tk.fh = mv.fh; tk.size = Math.max(mv.fw, mv.fh); tk.x = (mv.x + MX) * c; tk.y = (mv.y + M) * c; delete tk.q0; }      // (lote 121) já no lugar certo
         sc.tokens.push(tk);
       }
-      if (noite && !(PLANTAS[p.tipo] && PLANTAS[p.tipo].fogo)) sc.lights.push({ id: uid('lz'), name: 'Luz da sala', x: (q.x + M + q.w / 2) * c, y: (q.y + M + q.h / 2) * c, bright: 1.5, dim: Math.max(3, Math.round(Math.max(q.w, q.h) * 0.8)), c: '#ffc77a', on: true, fl: true });
+      if (noite && !(PLANTAS[p.tipo] && PLANTAS[p.tipo].fogo)) sc.lights.push({ id: uid('lz'), name: 'Luz da sala', x: (q.x + MX + q.w / 2) * c, y: (q.y + M + q.h / 2) * c, bright: 1.5, dim: Math.max(3, Math.round(Math.max(q.w, q.h) * 0.8)), c: '#ffc77a', on: true, fl: true });
     }
     // o relevo (o estrado, o palco, a água, o alçapão), as formas de enfeite (travadas) e os feixes de luz das janelas
     if (!op || op.relevo !== false) {
-      for (const r of p.relevo || []) sc.shapes.push(Estilos.terrenoNaCena(r, c, M, M));
-      for (const f of (p.formas || []).concat(feixes(p, sc.tone))) sc.shapes.push(Estilos.formaNaCena(f, c, M, M));
+      for (const r of p.relevo || []) sc.shapes.push(Estilos.terrenoNaCena(r, c, MX, M));
+      for (const f of (p.formas || []).concat(feixes(p, sc.tone))) sc.shapes.push(Estilos.formaNaCena(f, c, MX, M));
     }
     // a Saída: logo para dentro da porta de entrada (só no térreo)
     if (fora && !p.nivel) {
-      const s = Props.novo(sc, 'saida', (p.entra[0] + M) * c, (p.entra[1] + M) * c, 1, true);
+      const s = Props.novo(sc, 'saida', (p.entra[0] + MX) * c, (p.entra[1] + M) * c, 1, true);
       s.cena = fora.id; sc.tokens.push(s);
     }
     normalizeScene(sc);
@@ -891,7 +920,7 @@ const Interior = (() => {
     },
     feito(sc, p) {
       const dentro = sc._interiorFora ? `, dentro de "${sc._interiorFora}"` : ''; delete sc._interiorFora;
-      return p.andares && p.andares.length ? `"${sc.name}" criada${dentro}: ${PlantaAndares.resumo(p.and)}, ${p.andares.length + 1} cenas ligadas pelas escadas.` + (dentro ? ' A Saída, junto da porta, leva de volta.' : '')
+      return p.andares && p.andares.length ? `"${sc.name}" criada${dentro}: ${PlantaAndares.resumo(p.and)}, os ${p.andares.length + 1} andares lado a lado nesta cena (a escada leva ao outro; a barra Andares leva a câmera).` + (dentro ? ' A Saída, junto da porta, leva de volta.' : '')
         : `"${sc.name}" criada${dentro}: ${p.salas.length === 1 ? 'uma sala' : p.salas.length + ' salas'}.` + (dentro ? ' A Saída, junto da porta, leva de volta.' : '');
     },
     dica: '"Gerar outro" sorteia outra planta para o mesmo prédio. Na prévia: as portas em azul, as escadas em amarelo, a passagem da base em roxo.',

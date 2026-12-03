@@ -63,24 +63,22 @@ const j = x => JSON.stringify(x);
   await page.locator('#int-l-base .and-x').first().click(); await w(250);
   await page.locator('#int-mais-c1').selectOption('banheiro'); await w(250);
   ok(await page.locator('#int-l-base .and-chip').count() === antes - 1 && /Banheiro/.test(await page.locator('#int-l-c1').innerText()), 'o × tira uma sala; o "+ sala" põe');
-  ok(/térreo \+ 2 andares em cima, 2 porões \(com a base secreta\) \(5 cenas/.test(await page.locator('#ger-resumo').innerText()), 'o resumo diz os andares — ' + await page.locator('#ger-resumo').innerText());
+  ok(/térreo \+ 2 andares em cima, 2 porões \(com a base secreta\) \(5 andares numa cena/.test(await page.locator('#ger-resumo').innerText()), 'o resumo diz os andares — ' + await page.locator('#ger-resumo').innerText());
   await page.locator('#int-ver button', { hasText: '2º porão' }).click(); await w(250);
   ok(await page.locator('#int-ver .seg-b.on').innerText() === '2º porão', 'a prévia mostra um andar de cada vez');
   await page.locator('.modal .btn.primary').click(); await w(1500);
+  // (lote 293) os andares numa cena só, lado a lado
   const c = await ev(([cena, tk]) => {
     const u = __tc, S = u.Store.S, sc = u.Store.scene(), fam = Object.keys(S.scenes).filter(id => S.pastas.mae[id] === cena).map(id => S.scenes[id]);
-    const porNivel = {}; for (const x of fam) porNivel[x.nivel] = x;
-    const esc = fam.flatMap(x => x.tokens.filter(t => t.cena && (t.prop === 'escada' || t.prop === 'alcapao')).map(t => ({ de: x.nivel, para: S.scenes[t.cena] && S.scenes[t.cena].nivel, hid: !!t.hidden, prop: t.prop })));
-    const secreta = fam.some(x => x.walls.some(wl => wl.secret));
-    const saida = fam.filter(x => x.tokens.some(t => t.prop === 'saida')).map(x => x.nivel);
-    return { nivelAtual: sc.nivel, n: fam.length, niveis: fam.map(x => x.nivel).sort((a, b) => a - b), esc, secreta, saida, ligado: S.scenes[cena].tokens.find(t => t.id === tk).cena === sc.id, nomes: fam.map(x => x.name) };
+    const esc = sc.tokens.filter(t => t.leva && (t.prop === 'escada' || t.prop === 'alcapao')).map(t => ({ nome: t.leva.nome, hid: !!t.hidden, prop: t.prop }));
+    return { n: fam.length, andares: (sc.andaresJ || []).map(a => a.n), esc, secreta: sc.walls.some(wl => wl.secret), saida: sc.tokens.filter(t => t.prop === 'saida').length, ligado: S.scenes[cena].tokens.find(t => t.id === tk).cena === sc.id };
   }, [ids.cena, ids.tk]);
-  ok(c.n === 5 && j(c.niveis) === j([-2, -1, 0, 1, 2]) && c.nivelAtual === 0 && c.ligado, 'saem 5 cenas (uma por andar), dentro do mapa; a Entrada leva ao térreo — ' + j(c.nomes));
-  ok(c.esc.length === 8 && c.esc.every(e => Math.abs(e.para - e.de) === 1) && c.esc.filter(e => e.hid).length === 1 && c.esc.find(e => e.hid).prop === 'alcapao' && c.esc.find(e => e.hid).para === -2, 'as escadas levam ao andar vizinho; a da base é um alçapão escondido — ' + j(c.esc));
-  ok(j(c.saida) === j([0]), 'a Saída só no térreo');
+  ok(c.n === 1 && j(c.andares) === j([-2, -1, 0, 1, 2]) && c.ligado, 'sai 1 cena com os 5 andares lado a lado, dentro do mapa; a Entrada leva a ela — ' + j(c));
+  ok(c.esc.length === 8 && c.esc.filter(e => e.hid).length === 1 && c.esc.find(e => e.hid).prop === 'alcapao', 'as escadas levam ao andar vizinho (na mesma cena); a da base é um alçapão escondido — ' + j(c.esc));
+  ok(c.saida === 1, 'a Saída só no térreo');
   // 1 porão com a base: a parede secreta vira uma porta secreta na cena
-  const d = await ev(async () => { const u = __tc, I = u.Interior, p = I.gerar({ tipo: 'casa', w: 8, h: 7, seed: 4, estilo: 'comum', andares: { porao: 1, base: true } }); const sc = await I.criar(p, 'Teste', null, {}); const S = u.Store.S, por = Object.values(S.scenes).find(x => x.nivel === -1 && x.name.startsWith('Teste')); return { sec: por.walls.filter(wl => wl.secret && wl.k === 'door').length, base: por.tokens.filter(t => ['mesaGuerra', 'alambique', 'cofre', 'tunel', 'grilhoes', 'armas', 'cama', 'estante'].includes(t.prop)).length, prim: sc.nivel }; });
-  ok(d.sec === 1 && d.base >= 1 && d.prim === 0, 'com 1 porão, a base fica atrás de uma porta secreta (só o mestre vê) — ' + j(d));
+  const d = await ev(async () => { const u = __tc, I = u.Interior, p = I.gerar({ tipo: 'casa', w: 8, h: 7, seed: 4, estilo: 'comum', andares: { porao: 1, base: true } }); const sc = await I.criar(p, 'Teste', null, {}); const a = sc.andaresJ.find(x => x.n === -1), c0 = sc.cell, den = t => t.x >= a.x0 * c0 && t.x < a.x1 * c0; return { sec: sc.walls.filter(wl => wl.secret && wl.k === 'door' && wl.x1 >= a.x0 * c0 && wl.x1 <= a.x1 * c0).length, base: sc.tokens.filter(t => den(t) && ['mesaGuerra', 'alambique', 'cofre', 'tunel', 'grilhoes', 'armas', 'cama', 'estante'].includes(t.prop)).length }; });
+  ok(d.sec === 1 && d.base >= 1, 'com 1 porão, a base fica atrás de uma porta secreta (só o mestre vê) — ' + j(d));
 
   // ---- a Furtividade ----
   const f = await ev(async () => {

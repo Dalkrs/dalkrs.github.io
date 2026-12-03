@@ -370,8 +370,29 @@ const Tools = (() => {
       }
     }
     Store.commit();
+    escadaLocal(g.items.filter(it => it.c === 'tokens').map(it => it.id));      // (lote 293)
     // (lote 22) o token que terminou em cima de um ponto de reforço é guardado nele (o mestre; com o Desfazer)
     if (typeof Reforco !== 'undefined') Reforco.soltouEm(g.items.filter(it => it.c === 'tokens').map(it => it.id));
+  }
+  /* (lote 293) A escada de dentro da cena (os andares lado a lado): o token que para em cima dela (ou a 1 quadrado)
+     ganha o aviso com o botão "Subir para o 1º andar" — leva ao mesmo lugar no outro andar, e a câmera vai junto. */
+  function escadaLocal(ids) {
+    const sc = Store.scene(); if (!sc) return;
+    for (const id of ids) {
+      const t = Store.get('tokens', id); if (!t || t.prop) continue;
+      const e = sc.tokens.find(o => o.prop && o.leva && Math.abs(o.x - t.x) <= sc.cell * 1.05 && Math.abs(o.y - t.y) <= sc.cell * 1.05);
+      if (!e) continue;
+      const L = e.leva, rot = (L.sobe ? 'Subir para o ' : 'Descer para o ') + L.nome;
+      UI.toast(tokName(t) + ' está na escada.', { key: 'escada', action: rot.replace('o térreo', 'térreo'), dur: 9000, run: () => irPelaEscada(t.id, e.id) });
+      return;
+    }
+  }
+  function irPelaEscada(tid, eid) {
+    const sc = Store.scene(), t = Store.get('tokens', tid), e = Store.get('tokens', eid); if (!sc || !t || !e || !e.leva) return;
+    const nx = e.leva.x + (t.x - e.x), ny = e.leva.y + (t.y - e.y);
+    Store.tx('Mudar de andar', () => Store.upd('tokens', t.id, { x: nx, y: ny }));
+    if (Render.centerOn) Render.centerOn(nx + sc.cell / 2, ny + sc.cell / 2);
+    UI.toast(tokName(t) + ' foi para o ' + e.leva.nome + '.', { key: 'escada' });
   }
   function nudge(dx, dy) {
     const sc = Store.scene(), toks = selOf('tokens').filter(t => can('moveToken', t) && !(mestrando() && t.prop));
@@ -384,6 +405,7 @@ const Tools = (() => {
       }
     }
     Store.tx('Mover', () => { for (const m of moves) Store.upd('tokens', m.t.id, { x: m.to[0], y: m.to[1] }); });
+    escadaLocal(moves.map(m => m.t.id));      // (lote 293)
     return true;
   }
 

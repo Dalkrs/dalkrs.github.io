@@ -684,6 +684,7 @@ const UI = (() => {
       gm ? sceneBtn : h('span', { class: 'scene-b flat' }, icon('map', 17), h('span', { class: 'scene-n', text: Nuvem.semCena() ? 'Sem cena' : sc.name })),
       // (lote 138) as cenas ligadas a esta (os andares do prédio) num botão só, ao lado do nome da cena
       Nuvem.jogador() ? andaresJogador() : gm ? andaresMestre(sc) : null,
+      andaresJuntos(sc),
       air,
       // (lote 83) a visão do mestre: Construção (mexe em tudo) ou Mestrando (só os tokens andam)
       gm && !Nuvem.jogador() ? visaoSeg() : null,
@@ -1018,6 +1019,17 @@ const UI = (() => {
         refresh();
       } },
     ] });
+  }
+  /* (lote 293) Os andares lado a lado na mesma cena: um botão grande por andar leva a câmera até ele (e "Todos" mostra a
+     cena inteira). Para todo mundo: o mestre manda em todos, e cada jogador olha o andar que quiser (com a visão
+     limitada, só vê o que o token dele vê). */
+  function andaresJuntos(sc) {
+    const A = sc && sc.andaresJ; if (!A || A.length < 2) return null;
+    const ir = a => { const c = sc.cell; App.view.z = Math.min(App.view.z || 1, 3); Render.centerOn((a.x0 + a.x1) / 2 * c, sc.rows * c / 2); Render.request(); };
+    return h('div', { class: 'andares-b', role: 'group', 'aria-label': 'Andares desta cena', id: 'andaresJ' },
+      h('span', { class: 'andar-rot', text: 'Andares:' }),
+      A.slice().reverse().map(a => h('button', { type: 'button', class: 'andar-b', 'data-andarj': String(a.n), title: 'Ver o ' + a.nome, onclick: () => ir(a) }, h('span', { text: a.nome.charAt(0).toUpperCase() + a.nome.slice(1) }))),
+      h('button', { type: 'button', class: 'andar-b', title: 'Ver todos os andares', onclick: () => { if (Render.fit) Render.fit(); Render.request(); } }, h('span', { text: 'Todos' })));
   }
   // (lote 78) o jogador: a barra dos andares no topo (onde o token dele está, e olhar os outros)
   function andaresJogador() {

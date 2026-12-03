@@ -1145,6 +1145,8 @@ function normalizeScene(sc) {
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
   if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
+  // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
+  if (Array.isArray(sc.andaresJ)) { sc.andaresJ = sc.andaresJ.filter(a => a && Number.isFinite(a.x0) && Number.isFinite(a.x1)).slice(0, 12).map(a => ({ n: Math.round(Number(a.n) || 0), nome: String(a.nome || '').slice(0, 30), x0: a.x0, x1: a.x1 })); if (!sc.andaresJ.length) delete sc.andaresJ; } else delete sc.andaresJ;
   if (Number.isFinite(Number(sc.nivel)) && sc.nivel !== null && sc.nivel !== '') sc.nivel = clamp(Math.round(Number(sc.nivel)), -20, 50); else delete sc.nivel;
   if (sc.soEscada === true) sc.soEscada = true; else delete sc.soEscada;
   for (const w of sc.walls) {
@@ -1244,6 +1246,8 @@ function normalizeScene(sc) {
     else delete t.mist;
     // (lote 7) o objeto que leva a outra cena (a entrada de uma casa, a saída, uma escada): o id da cena
     if (!(t.prop && typeof t.cena === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.cena))) delete t.cena;
+    // (lote 293) a escada que leva a outro andar da mesma cena: { x, y (onde chega), nome, sobe }
+    if (t.prop && t.leva && Number.isFinite(t.leva.x) && Number.isFinite(t.leva.y)) t.leva = { x: t.leva.x, y: t.leva.y, nome: String(t.leva.nome || 'outro andar').slice(0, 30), sobe: !!t.leva.sobe }; else delete t.leva;
     // (lote 78) a passagem que leva a outro andar no ar (só na cena que o jogador recebe: ver Proj.projetar)
     if (!(t.prop && typeof t.vai === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.vai))) delete t.vai;
     // (lote 82) a passagem que leva ao pisar (o mestre marca; o jogador recebe "pisa" junto com o destino)
