@@ -20022,6 +20022,12 @@ const Render = (() => {
       const lista = [];
       pontos((x, y, i, j) => { if ((i + (j % 2) * 2) % 4 || j % 3) return; const v = hz(i, j, 5); const r = v < 0.25 ? R + 1 : v < 0.7 ? R : R - 1; const dx = Math.round((hz(i, j, 6) - 0.5) * 2) * q;
         const cx = x + dx, cy = y; if (!dentro(cx + q / 2, cy + q / 2)) return; lista.push([cx, cy, r, v]); });
+      // (lote 313) a mata fica embaixo das árvores: não nasce moita onde a copa de uma árvore do mapa em pixel cobre
+      { const pcv = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.canvasDe(sc) : null, cp = pcv && pcv._fx && pcv._fx.copas;
+        if (cp) { const fz = pcv.width / (sc.cols * sc.cell);
+          for (let n = lista.length - 1; n >= 0; n--) { const [cx, cy, r] = lista[n], mx = (cx + q / 2) * fz, my = (cy + q / 2) * fz, rr = r * q * fz;
+            const lb = pcv._fx.lab, sob = lb && lb[Math.round(my) * pcv._fx.PW + Math.round(mx)]; if (sob === 97 || sob === 73) { lista.splice(n, 1); continue; }   // nem na água nem no gelo
+            for (const [tx, ty, tr] of cp) if ((mx - tx) ** 2 + (my - ty) ** 2 < (tr + rr * 0.6) ** 2) { lista.splice(n, 1); break; } } } }
       lista.sort((m, n) => m[1] - n[1]);
       // primeiro as sombras de todas, depois as moitas de trás para a frente
       c.fillStyle = 'rgba(16,30,14,0.45)'; for (const [cx, cy, r] of lista) for (let xx = -r; xx <= r; xx++) { const hgt = Math.max(1, Math.round(Math.sqrt(Math.max(0, r * r - xx * xx)) * 0.45)); c.fillRect(cx + xx * q + q, cy + (r - hgt + 2) * q, q, hgt * q); }
