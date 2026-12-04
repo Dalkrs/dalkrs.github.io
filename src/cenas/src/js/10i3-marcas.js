@@ -175,8 +175,9 @@ const Marcas = (() => {
     if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - Date.now()) / (d * SEG)));
     return 1;
   }
-  function limpar(sc) {
-    const sh = sc.shapes.filter(s => s.k === 'marca'), lz = sc.lights.filter(l => l.marca);
+  function limpar(sc, so) {
+    // (lote 316) so === 'sangue': só o sangue (e o que o sangue deixa: nada de luz)
+    const sh = sc.shapes.filter(s => s.k === 'marca' && (!so || s.m === so)), lz = so ? [] : sc.lights.filter(l => l.marca);
     Store.tx('Limpar as marcas', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
     return sh.length;
   }

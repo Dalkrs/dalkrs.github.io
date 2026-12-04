@@ -493,7 +493,10 @@ const Gerador = (() => {
     const L = LUGARES.find(l => l.id === 'regiao'); if (!L) return null;
     const vert = lado === 'n' || lado === 's', W = vert ? sc.cols : Math.max(24, Math.round(sc.rows * 1.2)), H = vert ? Math.max(18, Math.round(sc.cols * 0.6)) : sc.rows;
     if ((vert ? sc.rows + H : sc.cols + W) > 400) return null;
-    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H });
+    // (lote 316) o que chega na borda (a água e os caminhos) continua no pedaço novo; ele nasce sem rio nem caminho próprio
+    // que chegue na emenda (às vezes, um lago no meio), sem construção sozinha e sem o traçado guardado
+    const faixas = Emenda.bordaDe(sc.px, lado);
+    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H, agua: Emenda.temAgua(faixas) || Math.random() < 0.5 ? 'nenhuma' : 'lago', caminho: 'nenhum', sozinha: 'nada', t: Tracado.limpar({}) });
     const p = L.gerar(st, { seed: 1 + Math.floor(Math.random() * 2147483000), estilo: 'comum' });
     // a cena do pedaço é feita sem ir para a lista (é só para tirar as peças dela)
     const a = Store.addScene, ps = Persist.scene, pm = Persist.meta; let cap = null;
@@ -520,6 +523,7 @@ const Gerador = (() => {
       sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
       sc.px.n = (velhoPx.n || 0) + 1;
       sc.cols = cols; sc.rows = rows;
+      try { Emenda.continuar(sc, faixas, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }
     }
     normalizeScene(sc); Persist.scene(sc.id);
     if (typeof Render !== 'undefined') Render.request();

@@ -3768,6 +3768,7 @@ const UI = (() => {
         isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
           h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
           h('span', { class: 'note', text: '% da Vida máxima do token (0 = todo golpe)' }),
+          btn('Limpar o sangue desta cena', () => { const n = Marcas.limpar(sc, 'sangue'); toast(n ? (n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.') : 'Não há sangue nesta cena.', n ? { action: 'Desfazer', run: Tools.undo } : null); }, { kind: 'small', id: 'sc-sangue-limpar', icon: 'trash' }),      // (lote 316)
           btn('Usar em todas as cenas', () => { const v = sc.sangue != null ? sc.sangue : 15; let n = 0; for (const id of Store.S.order) { const s2 = Store.S.scenes[id]; if (!s2 || id === sc.id) continue; if (v === 15) delete s2.sangue; else s2.sangue = v; try { Persist.scene(id); } catch (e) { /* segue */ } n++; } toast(`Sangue a partir de ${v}% em ${n + 1} ${n ? 'cenas' : 'cena'}.`); }, { kind: 'small', id: 'sc-sangue-todas' })), 'stack') : null,
         // (lote 285) no amanhecer e no entardecer, a cor do céu (rosado, acinzentado)
         sc.tone === 'amanhecer' || sc.tone === 'entardecer' ? field('Céu', seg('sc-ceu', sc.ceu || '', [['', 'De sempre'], ['rosa', 'Rosado'], ['cinza', 'Acinzentado']], v => S({ ceu: v || undefined }, 'Cor do céu')), 'stack') : null,
@@ -4079,6 +4080,7 @@ const UI = (() => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
           menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));
         } });
+        if (sc.shapes.some(s => s.k === 'marca' && s.m === 'sangue')) items.push({ label: 'Limpar o sangue', icon: 'trash', run: () => { const n = Marcas.limpar(sc, 'sangue'); toast(n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 316)
         if (sc.shapes.some(s => s.k === 'marca')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const n = Marcas.limpar(sc); toast(n + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
       }
       items.push({ label: 'Enquadrar a cena', icon: 'fit', key: '0', run: () => { Render.fit(); status(); } });
