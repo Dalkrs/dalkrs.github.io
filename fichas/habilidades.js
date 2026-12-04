@@ -242,7 +242,7 @@ window.FichasHabs = (() => {
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
-      custo: h.custo ? { b: h.custo.b, v: h.custo.v } : null,
+      custo: h.custo ? Object.assign({ b: h.custo.b, v: h.custo.v }, h.custo.ate > h.custo.v ? { ate: h.custo.ate } : null) : null,
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
       d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
@@ -270,7 +270,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
-        custo: st.custo && st.custo.b ? { b: st.custo.b, v: st.custo.v } : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
+        custo: st.custo && st.custo.b ? Object.assign({ b: st.custo.b, v: st.custo.v }, st.custo.ate > st.custo.v ? { ate: st.custo.ate } : null) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
@@ -434,7 +434,8 @@ window.FichasHabs = (() => {
       if (k === 'custo') return pergunta('Quanto ela custa para usar?', 'Escolha a barra que ela gasta. Se for de graça, clique em “Sem custo”.')
         + `<div class="wz-chips">${card('cb', '', 'Sem custo', '', !(st.custo && st.custo.b))}${barras.map(b => card('cb', b, b, '', !!st.custo && st.custo.b === b)).join('')}</div>
           <label class="f" style="max-width:260px;margin-top:8px"><span class="eyebrow">Outra barra (escreva)</span><input data-wzt="cbx" maxlength="40" value="${st.custo && st.custo.b && !barras.includes(st.custo.b) ? e(st.custo.b) : ''}" placeholder="ex.: Chi" autocomplete="off"></label>`
-        + (st.custo && st.custo.b ? `<div class="wz-linha">${passoNum('cv', st.custo.v, 0, 999, 'quanto gasta')}</div>`
+        + (st.custo && st.custo.b ? `<div class="wz-chips" style="margin-top:10px">${card('cfx', 'fixo', 'Fixo', 'Sempre o mesmo número', !(st.custo.ate > 0))}${card('cfx', 'faixa', 'Faixa (de … a …)', 'O mestre escolhe quanto, na hora do pedido', st.custo.ate > 0)}</div>`
+          + `<div class="wz-linha">${st.custo.ate > 0 ? passoNum('cv', st.custo.v, 0, 999, 'de (o mínimo)') + passoNum('cva', st.custo.ate, 1, 999, 'até (o máximo)') : passoNum('cv', st.custo.v, 0, 999, 'quanto gasta')}</div>`
           // (lote 241) o encantamento que se mantém: as condições dela não acabam sozinhas; a cada turno, quem lançou paga para manter
           + pergunta('Ela se mantém?', 'Um encantamento (como a Estática das Sombras) fica ativo enquanto quem lançou pagar, a cada turno, o custo de manter. As condições dela não acabam sozinhas.')
           + `<div class="wz-chips">${card('man', '0', 'Não, acaba sozinha', '', !(st.man > 0))}${card('man', '1', 'Sim, se mantém', '', st.man > 0)}</div>`
@@ -531,7 +532,8 @@ window.FichasHabs = (() => {
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       invdn: [() => st.inv.dn || 0, n => { st.inv.dn = n; }, 0, 5],   // (lote 301)
       tft: [() => st.tf.t, n => { st.tf.t = n; }, 0, 20], tftam: [() => st.tf.tam || 1, n => { st.tf.tam = n; }, 1, 4], tfvida: [() => st.tf.vida || 0, n => { st.tf.vida = n; }, 0, 9999],   // (lote 302)
-      cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) st.custo.v = n; }, 0, 999],
+      cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) { st.custo.v = n; if (st.custo.ate > 0 && st.custo.ate <= n) st.custo.ate = n + 1; } }, 0, 999],
+      cva: [() => st.custo && st.custo.ate ? st.custo.ate : 0, n => { if (st.custo) st.custo.ate = Math.max(n, (st.custo.v || 0) + 1); }, 1, 999],      // (lote 317) a faixa: o máximo
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
@@ -574,7 +576,8 @@ window.FichasHabs = (() => {
         else if (g === 'forma') st.f = val;
         else if (g === 'quem') st.q = val;
         else if (/^(od|gs\d)[mfq]$/.test(g)) { const P = passoDe(g.slice(0, -1)), k = g.slice(-1); if (val === '=') delete P.sp[k]; else P.sp[k] = val; }
-        else if (g === 'cb') st.custo = val ? { b: val, v: st.custo && st.custo.v ? st.custo.v : 1 } : null;
+        else if (g === 'cb') st.custo = val ? Object.assign({ b: val, v: st.custo && st.custo.v ? st.custo.v : 1 }, st.custo && st.custo.ate ? { ate: st.custo.ate } : null) : null;
+        else if (g === 'cfx' && st.custo) { if (val === 'faixa') { if (!(st.custo.ate > st.custo.v)) st.custo.ate = (st.custo.v || 1) + 4; } else delete st.custo.ate; }      // (lote 317)
         pintar(sel);
       });
       qa(corpo, '[data-tier]').forEach(b => b.onclick = () => { st[b.dataset.tier] = +b.dataset.v; pintar(`[data-tier="${b.dataset.tier}"][data-v="${b.dataset.v}"]`); });

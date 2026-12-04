@@ -1268,6 +1268,18 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pedg-n { font: 800 clamp(40px, 6vw, 72px)/1.05 var(--display, inherit); color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.5); animation: pedgPulso 1.4s ease-in-out infinite; }
 .pedg-d { font-size: 22px; line-height: 1.35; color: #e8e2d4; }
 .pedg-q { font-size: 18px; color: #ffcf8a; }
+.pedg-custo { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--pedg-c) 45%, transparent); }
+.pedg-ck { font-size: 20px; font-weight: 700; color: #fff3d6; }
+.pedg-cl { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #e9dcc0; }
+.pedg-cr { flex: 1; min-width: 180px; height: 28px; accent-color: var(--pedg-c); background: linear-gradient(90deg, transparent 0 var(--ok, 100%), rgba(200,60,60,0.45) var(--ok, 100%) 100%); border-radius: 8px; }
+.pedg-cn { width: 76px; font-size: 22px; font-weight: 800; text-align: center; padding: 6px; }
+.pedg-cx { font-size: 15px; color: #ffb4a0; }
+.pedg-solo { --pedg-c: #e6ab4f; }
+.pedg-solo .pedg-custo { background: transparent; border: 0; padding: 0; }
+.pedg-solo .pedg-ck { font-size: 15px; color: inherit; }
+.pedg-solo .pedg-cl { font-size: 14px; color: inherit; }
+.pedg-solo .pedg-cn { font-size: 18px; }
+.pedg-solo .pedg-cx { font-size: 13px; }
 .pedg-b { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
 .pedg-b button { font-size: 30px; font-weight: 800; line-height: 1; font-family: inherit; padding: 20px 34px; border-radius: 14px; border: 0; cursor: pointer; }
 .pedg-sim { background: #3fbf72; color: #08140c; }

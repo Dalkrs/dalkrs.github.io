@@ -111,7 +111,7 @@
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
-    if (x.custo) f += ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
+    if (x.custo) f += x.custo.ate > x.custo.v ? ' Custa de ' + x.custo.v + ' a ' + x.custo.ate + ' de ' + x.custo.b + ' (o mestre decide).' : ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
     if (x.man) f += ' Se mantém: ' + x.man + ' de ' + (x.custo ? x.custo.b : 'Mana') + ' por turno.';
     if (x.rec) f += ' ' + textoRecarga(x.rec) + '.';
     if (x.gat) f += ' Dispara: ' + (GATILHOS.find(g => g[0] === x.gat) || [, ''])[1].toLowerCase() + '.';
@@ -211,7 +211,7 @@
     h.cat = de(CATS, x.cat, 'especial');
     if (x.vin) h.vin = txt(x.vin, 60).trim();
     if (x.autor === 'mestre' || x.autor === 'jogador') h.autor = x.autor;
-    if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) h.custo = { b: txt(x.custo.b, 40).trim(), v: int(x.custo.v, 0, 999, 0) };
+    if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) { h.custo = { b: txt(x.custo.b, 40).trim(), v: int(x.custo.v, 0, 999, 0) }; const ate = int(x.custo.ate, 0, 999, 0); if (ate > h.custo.v) h.custo.ate = ate; }   // (lote 317) ate: a faixa (o mestre escolhe)
     const sp = normSp(x.sp); if (sp) h.sp = sp;
     // (lote 238) o elemento (os do TC.rules: FOGO, AGUA…), o tipo de dano (Força, Canalização, Híbrida) e a Proibida
     if (typeof x.el === 'string' && ELEMS.includes(x.el)) h.el = x.el;
@@ -288,7 +288,7 @@
   }
   /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */
   function efetiva(h, g, od) {
-    const s = somaMais(h, g, od), custo = h.custo ? { b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) } : null;
+    const s = somaMais(h, g, od), custo = h.custo ? Object.assign({ b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) }, h.custo.ate > h.custo.v ? { ate: Math.max(1, h.custo.ate - s.custo) } : null) : null;
     // (lote 244) cada grau aberto (e o Overdrive) pode mudar onde pega, a área e as condições
     const passos = [];
     if (h.graus) for (let i = 0; i < Math.min(NG, g); i++) passos.push(h.graus[i]);
@@ -338,7 +338,7 @@
   // um resumo curto do que ela faz (para a lista e a prévia)
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
-    if (e.custo) p.push((e.custo.v ? e.custo.v + ' de ' : '') + e.custo.b);
+    if (e.custo) p.push(e.custo.ate > e.custo.v ? e.custo.v + ' a ' + e.custo.ate + ' de ' + e.custo.b : (e.custo.v ? e.custo.v + ' de ' : '') + e.custo.b);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';

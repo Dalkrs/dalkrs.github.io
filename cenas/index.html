@@ -1313,6 +1313,18 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pedg-n { font: 800 clamp(40px, 6vw, 72px)/1.05 var(--display, inherit); color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.5); animation: pedgPulso 1.4s ease-in-out infinite; }
 .pedg-d { font-size: 22px; line-height: 1.35; color: #e8e2d4; }
 .pedg-q { font-size: 18px; color: #ffcf8a; }
+.pedg-custo { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--pedg-c) 45%, transparent); }
+.pedg-ck { font-size: 20px; font-weight: 700; color: #fff3d6; }
+.pedg-cl { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #e9dcc0; }
+.pedg-cr { flex: 1; min-width: 180px; height: 28px; accent-color: var(--pedg-c); background: linear-gradient(90deg, transparent 0 var(--ok, 100%), rgba(200,60,60,0.45) var(--ok, 100%) 100%); border-radius: 8px; }
+.pedg-cn { width: 76px; font-size: 22px; font-weight: 800; text-align: center; padding: 6px; }
+.pedg-cx { font-size: 15px; color: #ffb4a0; }
+.pedg-solo { --pedg-c: #e6ab4f; }
+.pedg-solo .pedg-custo { background: transparent; border: 0; padding: 0; }
+.pedg-solo .pedg-ck { font-size: 15px; color: inherit; }
+.pedg-solo .pedg-cl { font-size: 14px; color: inherit; }
+.pedg-solo .pedg-cn { font-size: 18px; }
+.pedg-solo .pedg-cx { font-size: 13px; }
 .pedg-b { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
 .pedg-b button { font-size: 30px; font-weight: 800; line-height: 1; font-family: inherit; padding: 20px 34px; border-radius: 14px; border: 0; cursor: pointer; }
 .pedg-sim { background: #3fbf72; color: #08140c; }
@@ -1658,10 +1670,10 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=29"></script>
+<script src="../tc/barras-painel.js?v=30"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=14"></script>
+<script src="../tc/habilidades.js?v=15"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -17285,6 +17297,8 @@ const Nuvem = (() => {
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
+  // (lote 317) a resposta do mestre ao pedido com faixa de custo: vai só para o jogador que pediu
+  function custoHab(o) { if (modo !== 'mestre' || !ehObj(o) || typeof o.para !== 'string') return; porPing({ id: uid('cu'), k: 'custo', para: o.para, pid: String(o.pid || ''), ok: !!o.ok, v: Math.max(0, Math.round(Number(o.v) || 0)), x: 0, y: 0, cena: S.current, by: eu }); }
   function fxTela(k) { if (modo === 'mestre' && (k === 'clarao' || k === 'treme')) porPing({ id: uid('fx'), k: 'tela', te: k, x: 0, y: 0, cena: S.current, by: eu }); }
 
   // (lote 246) o número do golpe ou da cura num token cuja Vida os jogadores não veem em números
@@ -17472,6 +17486,7 @@ const Nuvem = (() => {
     for (const p of Array.isArray(vp.pings) ? vp.pings : []) {
       if (!ehObj(p) || pingsVistos.has(p.id)) continue;
       pingsVistos.add(p.id);
+      if (p.k === 'custo') { if (p.para === eu && typeof PainelBarras !== 'undefined' && PainelBarras.pagouFaixa) PainelBarras.pagouFaixa(p); continue; }   // (lote 317)
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
@@ -17680,6 +17695,7 @@ const Nuvem = (() => {
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
         cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
+      fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0) } : undefined,   // (lote 317) a faixa de custo
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }
@@ -17828,7 +17844,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
@@ -58996,8 +59012,8 @@ const PainelBarras = (() => {
       if (h.forma && norma(h.forma) !== formaAgora) continue;
       const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
-      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
-      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
@@ -59150,6 +59166,24 @@ const PainelBarras = (() => {
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
       if (typeof HabAcao === 'undefined' || !h || !tok) return false;
+      // (lote 317) a faixa de custo: o mestre escolhe quanto (de … a …). O jogador não paga nada agora: o pedido vai ao
+      // mestre, e a barra só desce quando ele aceitar, no valor que ele escolher. O mestre, no NPC dele, escolhe antes.
+      if (h.custoAte > h.custo && !h.inverso) {
+        if (h.custo > b.v) return false;                             // (o painel avisa: falta barra)
+        const fx = { b: b.def.barra, min: h.custo, max: h.custoAte };
+        if (isGM() || !deJogador(tok)) {
+          escolherCusto(h.nome, fx, b.v, v => { h.custo = v; h.custoAte = 0; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
+          return true;
+        }
+        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now() });
+        const hh = Object.assign({}, h, { faixa: Object.assign({ pid }, fx) });
+        if (!HabAcao.comecar(ator, tok, b, hh, () => {})) {
+          const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: tok.id, hab: { id: h.id, nome: String(h.nome).replace(/ · .*$/, ''), grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, fx: hh.faixa, alvos: [] });
+          toast(ok ? `${h.nome}: o pedido foi ao mestre. Ele escolhe quanto custa (de ${fx.min} a ${fx.max} de ${fx.b}).` : `${h.nome}: a mesa precisa estar no ar para pedir ao mestre.`, { key: 'hab-ped', long: true });
+          if (!ok) pendFaixa.delete(pid);
+        }
+        return true;
+      }
       // (lote 188) a habilidade de transformação com imagem na ficha: o token veste a forma depois de gastar a barra
       const veste = () => { if (HabAcao.temForma(tok, h)) HabAcao.forma(tok.id, h); };
       if (HabAcao.comecar(ator, tok, b, h, () => { ator.pulaMapa = true; try { fazer(); } finally { ator.pulaMapa = false; } veste(); })) return true;
@@ -59694,7 +59728,32 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { manaNoToken, render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  /* (lote 317) a faixa de custo ---------------------------------------------------------------
+     pendFaixa: os pedidos deste jogador esperando o mestre (pid → o token, a habilidade, a barra). */
+  const pendFaixa = new Map();
+  // a janelinha do mestre para escolher o custo (no NPC dele, antes de usar): a barrinha e o número
+  function escolherCusto(nome, fx, tem, ok) {
+    const cap = Math.min(fx.max, Math.max(0, Math.floor(tem)));
+    const corpo = HabAcao.campoCusto(fx, cap);
+    UI.modal({ title: String(nome).replace(/ · .*$/, '') + ': quanto custa?', body: h('div', { class: 'pedg-solo' }, corpo.el), actions: [{ label: 'Cancelar' }, corpo.falta ? null : { label: 'Usar', kind: 'primary', run: () => ok(corpo.valor()) }] });
+  }
+  // a resposta do mestre chegou (no aparelho do jogador): paga o que ele escolheu, ou avisa que recusou
+  function pagouFaixa(p) {
+    const pend = pendFaixa.get(p.pid); if (!pend) return;
+    pendFaixa.delete(p.pid);
+    if (!p.ok) { toast(`O mestre recusou ${String(pend.nome).replace(/ · .*$/, '')}: nada foi gasto.`, { key: 'hab-ped' }); return; }
+    const t = Store.get('tokens', pend.tok), P0 = PB(); if (!t || !P0) return;
+    const ator = atorDe(t), b = ator && ator.barras.find(x => x.def.id === pend.b), i = b ? (b.habs || []).findIndex(x => x.id === pend.hid) : -1;
+    if (i < 0) return;
+    const h = b.habs[i], v = Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)));
+    h.custo = v; h.custoAte = 0;
+    ator.pulaMapa = true;
+    try { P0.usarHab(ator, b, i); } finally { ator.pulaMapa = false; }
+    gravar(ator, 'Habilidade');
+    toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
+    render();
+  }
+  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
@@ -59914,8 +59973,15 @@ const HabAcao = (() => {
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
     else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
-    efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa
+    if (!(h.faixa && !isGM())) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar)
     if (isGM()) return decidir(plano, null);
+    // (lote 317) a faixa de custo: nada vale agora; tudo vai ao mestre, que escolhe o custo e aplica
+    if (h.faixa) {
+      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, alvos: plano.alvos, fx: h.faixa });
+      UI.toast(ok ? `${h.nome}: o pedido foi ao mestre. Ele escolhe quanto custa (de ${h.faixa.min} a ${h.faixa.max} de ${h.faixa.b}).` : `${h.nome}: a mesa precisa estar no ar para pedir ao mestre.`, { key: 'hab-ped', long: true });
+      if (!ok && typeof PainelBarras !== 'undefined' && PainelBarras.pendFaixa) PainelBarras.pendFaixa.delete(h.faixa.pid);
+      return;
+    }
     // o jogador: o que é só dele vale agora; o resto vai ao mestre
     const local = soMeu(plano, de);
     if (local) aplicar(plano, padrao(plano), { soLocal: true });
@@ -59963,12 +60029,19 @@ const HabAcao = (() => {
     if (!de) return proximoGrande();
     const jog = (Store.S.players || []).find(p => p.id === quem), quemN = nomeDe(de) + (jog && jog.name && jog.name !== nomeDe(de) ? ' (' + jog.name + ')' : '');
     const fim = () => { if (grandeAberto) grandeAberto.remove(); grandeAberto = null; document.removeEventListener('keydown', tecla, true); };
+    // (lote 317) a faixa de custo: a barrinha (e o número) para o mestre escolher quanto custa
+    const cf = pl.fx ? campoCusto(pl.fx, capDe(de, pl.fx)) : null;
+    const responde = ok => { if (pl.fx && typeof Nuvem !== 'undefined' && Nuvem.custoHab) Nuvem.custoHab({ para: quem, pid: pl.fx.pid, ok, v: ok && cf ? cf.valor() : 0 }); };
     const aceitar = () => {
+      if (cf && cf.falta) return;
+      responde(true);
+      if (cf && !pl.soTexto) try { efeito(de, pl, sc); } catch (e) { /* sem o efeito */ }
+      if (cf) try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`${quemN} usa ${pl.hab.nome}: custa ${cf.valor()} de ${pl.fx.b}.`); } catch (e) { /* sem chat */ }
       fim();
       if (pl.soTexto) { UI.toast(`${pl.hab.nome}: aceito. Faça à mão o que ela pede.`, { key: 'hab-ped' }); try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`O mestre aceitou: ${quemN} usa ${pl.hab.nome}.`); } catch (e) { /* sem chat */ } proximoGrande(); return; }
       if (precisaJanela(pl)) abrirJanela(pl, quem); else { aplicar(pl, padrao(pl)); proximoGrande(); }
     };
-    const recusar = () => { fim(); UI.toast(`${pl.hab.nome}: recusado.`, { key: 'hab-ped' }); proximoGrande(); };
+    const recusar = () => { responde(false); fim(); UI.toast(`${pl.hab.nome}: recusado.`, { key: 'hab-ped' }); proximoGrande(); };
     const tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); recusar(); } };
     const kit = UI.kit || {}, av = kit.tokenAvatar ? kit.tokenAvatar(de, 96) : null;
     const box = h('div', { class: 'pedg', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': `${quemN} pede para usar ${pl.hab.nome}` },
@@ -59980,14 +60053,36 @@ const HabAcao = (() => {
           pl.hab.texto ? h('span', { class: 'pedg-d', text: pl.hab.texto.length > 220 ? pl.hab.texto.slice(0, 217) + '…' : pl.hab.texto }) : null,
           pl.alvos && pl.alvos.length ? h('span', { class: 'pedg-d', text: 'Em: ' + pl.alvos.map(id => nomeDe(sc.tokens.find(t => t.id === id))).join(', ') }) : null,
           filaGrande.length ? h('span', { class: 'pedg-q', text: `+${filaGrande.length} esperando` }) : null,
+          cf ? cf.el : null,
           h('div', { class: 'pedg-b' },
-            h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, text: pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
+            h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, disabled: !!(cf && cf.falta), text: cf && cf.falta ? 'Falta ' + pl.fx.b : pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
             h('button', { type: 'button', class: 'pedg-nao', onclick: recusar, text: '✖ Recusar' })))));
     (document.querySelector('#stage') || document.body).appendChild(box);
     grandeAberto = box;
     document.addEventListener('keydown', tecla, true);
     try { box.querySelector('.pedg-sim').focus(); } catch (e) { /* sem foco */ }
     try { if (typeof Som !== 'undefined' && Som.tocar) Som.tocar('sua'); const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar('revela'); } catch (e) { /* sem som */ }
+  }
+  /* (lote 317) a faixa de custo: quanto da barra o token tem agora, e o campo (a barrinha de arrastar e o número para
+     digitar; acima do que ele tem fica bloqueado) → { el, valor(), falta } */
+  function capDe(t, fx) {
+    const nm = String(fx.b || '').trim().toLowerCase(), b = (t.bars || []).find(x => x && String(x.n || '').trim().toLowerCase() === nm);
+    return b ? Math.max(0, Math.floor(Number(b.v) || 0)) : fx.max;
+  }
+  function campoCusto(fx, tem) {
+    const cap = Math.min(fx.max, tem), falta = cap < fx.min;
+    let v = falta ? fx.min : Math.round((fx.min + cap) / 2);
+    const num = h('input', { type: 'number', class: 'in num pedg-cn', min: fx.min, max: falta ? fx.min : cap, step: 1, value: v, disabled: falta, 'aria-label': 'Custo em ' + fx.b });
+    const bar = h('input', { type: 'range', class: 'pedg-cr', min: fx.min, max: fx.max, step: 1, value: v, disabled: falta, 'aria-label': 'Custo em ' + fx.b + ', de ' + fx.min + ' a ' + fx.max });
+    const pinta = () => { const p = fx.max > fx.min ? (Math.min(cap, fx.max) - fx.min) / (fx.max - fx.min) * 100 : 100; bar.style.setProperty('--ok', Math.max(0, p) + '%'); };
+    const por = n => { n = Math.round(Number(n)); if (!isFinite(n)) n = v; v = Math.max(fx.min, Math.min(falta ? fx.min : cap, n)); num.value = v; bar.value = v; };
+    bar.oninput = () => por(bar.value); num.oninput = () => { if (num.value !== '') por(num.value); }; num.onchange = () => por(num.value);
+    pinta();
+    const el = h('div', { class: 'pedg-custo' },
+      h('span', { class: 'pedg-ck', text: `Quanto custa? De ${fx.min} a ${fx.max} de ${fx.b}` }),
+      h('div', { class: 'pedg-cl' }, h('span', { text: String(fx.min) }), bar, h('span', { text: String(fx.max) }), num),
+      cap < fx.max ? h('span', { class: 'pedg-cx', text: falta ? `Tem só ${tem} de ${fx.b}: não dá nem o mínimo.` : `Acima de ${cap} fica bloqueado: tem só ${tem} de ${fx.b}.` }) : null);
+    return { el, valor: () => v, falta };
   }
   function proximoGrande() { const p = filaGrande.shift(); if (p) setTimeout(() => pedidoGrande(p.pl, p.quem), 120); }
   function abrirJanela(pl, quem, esc0) {
@@ -60250,6 +60345,8 @@ const HabAcao = (() => {
     if (!op || typeof op.de !== 'string' || !op.hab || typeof op.hab.id !== 'string') return false;
     const de = sc.tokens.find(t => t.id === op.de);
     if (!de || !(de.owner === quem || de.owner === '*')) return false;              // só o token dele
+    // (lote 317) a faixa de custo: o mestre escolhe quanto na janela do pedido
+    const fx = op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); return mx > mn ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx } : null; })() : null;
     // (lote 188) a forma: a imagem da ficha dele, na hora (sem janela)
     if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u || tfDe(de, op.hab.id)) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!(u || tfDe(de, op.hab.id)); }
     const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);
@@ -60263,15 +60360,16 @@ const HabAcao = (() => {
     // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
     if (sp && sp.tf) { setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60) }, urlDaForma(de, { id: op.hab.id }), sp.tf), 0); if (!(sp.d || sp.cu || (sp.c || []).length || sp.z || sp.inv || sp.mv)) return true; }
     // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
-    if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, quem), 0); return true; }
+    if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande(Object.assign({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, fx ? { fx } : null), quem), 0); return true; }
     const x = typeof op.x === 'number' && isFinite(op.x) ? op.x : centro(de, sc)[0], y = typeof op.y === 'number' && isFinite(op.y) ? op.y : centro(de, sc)[1];
     const alvos = (Array.isArray(op.alvos) ? op.alvos : []).filter(id => typeof id === 'string' && sc.tokens.some(t => t.id === id && !t.hidden)).slice(0, 12);
     const nome = String(op.hab.nome || 'Habilidade').slice(0, 60), texto = String(op.hab.texto || '').slice(0, 400);
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
-    const sp2 = Object.assign({}, sp); delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a');
+    const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     efeito(de, pl, sc, quem);
     setTimeout(() => decidir(pl, quem), 0);
@@ -60293,7 +60391,7 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
 })();
 /* =====================================================================
    (lote 299) O toque de cada magia e de cada ataque no mundo.

@@ -127,8 +127,8 @@ const PainelBarras = (() => {
       if (h.forma && norma(h.forma) !== formaAgora) continue;
       const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
-      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
-      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, inverso: false, patamar: 0,
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
@@ -281,6 +281,24 @@ const PainelBarras = (() => {
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
       if (typeof HabAcao === 'undefined' || !h || !tok) return false;
+      // (lote 317) a faixa de custo: o mestre escolhe quanto (de … a …). O jogador não paga nada agora: o pedido vai ao
+      // mestre, e a barra só desce quando ele aceitar, no valor que ele escolher. O mestre, no NPC dele, escolhe antes.
+      if (h.custoAte > h.custo && !h.inverso) {
+        if (h.custo > b.v) return false;                             // (o painel avisa: falta barra)
+        const fx = { b: b.def.barra, min: h.custo, max: h.custoAte };
+        if (isGM() || !deJogador(tok)) {
+          escolherCusto(h.nome, fx, b.v, v => { h.custo = v; h.custoAte = 0; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
+          return true;
+        }
+        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now() });
+        const hh = Object.assign({}, h, { faixa: Object.assign({ pid }, fx) });
+        if (!HabAcao.comecar(ator, tok, b, hh, () => {})) {
+          const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: tok.id, hab: { id: h.id, nome: String(h.nome).replace(/ · .*$/, ''), grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, fx: hh.faixa, alvos: [] });
+          toast(ok ? `${h.nome}: o pedido foi ao mestre. Ele escolhe quanto custa (de ${fx.min} a ${fx.max} de ${fx.b}).` : `${h.nome}: a mesa precisa estar no ar para pedir ao mestre.`, { key: 'hab-ped', long: true });
+          if (!ok) pendFaixa.delete(pid);
+        }
+        return true;
+      }
       // (lote 188) a habilidade de transformação com imagem na ficha: o token veste a forma depois de gastar a barra
       const veste = () => { if (HabAcao.temForma(tok, h)) HabAcao.forma(tok.id, h); };
       if (HabAcao.comecar(ator, tok, b, h, () => { ator.pulaMapa = true; try { fazer(); } finally { ator.pulaMapa = false; } veste(); })) return true;
@@ -825,7 +843,32 @@ const PainelBarras = (() => {
   }
 
   // as Cenas avisam quando mudam (o desenho geral e o mapa)
-  return { manaNoToken, render, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  /* (lote 317) a faixa de custo ---------------------------------------------------------------
+     pendFaixa: os pedidos deste jogador esperando o mestre (pid → o token, a habilidade, a barra). */
+  const pendFaixa = new Map();
+  // a janelinha do mestre para escolher o custo (no NPC dele, antes de usar): a barrinha e o número
+  function escolherCusto(nome, fx, tem, ok) {
+    const cap = Math.min(fx.max, Math.max(0, Math.floor(tem)));
+    const corpo = HabAcao.campoCusto(fx, cap);
+    UI.modal({ title: String(nome).replace(/ · .*$/, '') + ': quanto custa?', body: h('div', { class: 'pedg-solo' }, corpo.el), actions: [{ label: 'Cancelar' }, corpo.falta ? null : { label: 'Usar', kind: 'primary', run: () => ok(corpo.valor()) }] });
+  }
+  // a resposta do mestre chegou (no aparelho do jogador): paga o que ele escolheu, ou avisa que recusou
+  function pagouFaixa(p) {
+    const pend = pendFaixa.get(p.pid); if (!pend) return;
+    pendFaixa.delete(p.pid);
+    if (!p.ok) { toast(`O mestre recusou ${String(pend.nome).replace(/ · .*$/, '')}: nada foi gasto.`, { key: 'hab-ped' }); return; }
+    const t = Store.get('tokens', pend.tok), P0 = PB(); if (!t || !P0) return;
+    const ator = atorDe(t), b = ator && ator.barras.find(x => x.def.id === pend.b), i = b ? (b.habs || []).findIndex(x => x.id === pend.hid) : -1;
+    if (i < 0) return;
+    const h = b.habs[i], v = Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)));
+    h.custo = v; h.custoAte = 0;
+    ator.pulaMapa = true;
+    try { P0.usarHab(ator, b, i); } finally { ator.pulaMapa = false; }
+    gravar(ator, 'Habilidade');
+    toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
+    render();
+  }
+  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
