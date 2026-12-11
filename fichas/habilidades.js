@@ -371,7 +371,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('tf')) return '';
       const nomes = [...new Set((pc ? lista(pc) : []).filter(x => x && x.sp && x.sp.tf && x.id !== (h0 && h0.id)).map(x => x.nome))];
       return `<details class="wz-det"${st.forma ? ' open' : ''}><summary>Só transformado: ${e(st.forma || 'não (sempre pode usar)')}</summary><div class="wz-anims">
-        <div class="wz-chips">${card('forma', '', 'Sempre', 'em qualquer forma', !st.forma)}${nomes.map(n => card('forma', n, n, 'só nesta forma', st.forma === n)).join('')}</div>
+        <div class="wz-chips">${card('tforma', '', 'Sempre', 'em qualquer forma', !st.forma)}${nomes.map(n => card('tforma', n, n, 'só nesta forma', st.forma === n)).join('')}</div>
         <label class="f"><span class="eyebrow">Ou escreva o nome da transformação</span><input data-wzt="forma" maxlength="80" value="${e(st.forma || '')}" placeholder="ex.: Forma de Urso" autocomplete="off"></label>
         <p class="hint">Nas Cenas, ela só aparece para usar enquanto o personagem está nessa forma.</p></div></details>`;
     }
@@ -564,7 +564,7 @@ window.FichasHabs = (() => {
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;
-        else if (g === 'forma') st.forma = val;                 // (lote 302)
+        else if (g === 'tforma') st.forma = val;                // (lote 302; lote 321: 'tforma' — o 'forma' é a área, e o clique no Círculo caía aqui)
         else if (g === 'mk') st.mk = val;                       // (lote 299)
         else if (g === 'an') st.an = val;                       // (lote 246)                       // (lote 243)
         else if (g === 'gat') st.gat = val;

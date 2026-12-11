@@ -232,7 +232,7 @@
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo
-    { const fo = txt(x.forma, LIM.nome).trim(); if (fo) h.forma = fo; }   // (lote 302) só se usa transformado nesta forma (o nome da transformação)
+    { const fo = txt(x.forma, LIM.nome).trim(); if (fo && !/^(circ|cone|line)$/.test(fo)) h.forma = fo; }   // (lote 321: 'circ'/'cone'/'line' eram a área caindo aqui por engano)   // (lote 302) só se usa transformado nesta forma (o nome da transformação)
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
