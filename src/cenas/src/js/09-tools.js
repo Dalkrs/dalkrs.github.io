@@ -1445,11 +1445,13 @@ const Tools = (() => {
       return;
     }
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
+    if (e.button === 2 && typeof Ataque !== 'undefined' && Ataque.ativa()) { Ataque.cancelar(); return; }        // (lote 318) a mira do ataque
     if (e.button === 2) { rdown = { sx: e.clientX, sy: e.clientY, vx: App.view.x, vy: App.view.y, moved: false }; return; }
     if (e.button !== 0) return;
     // (lote 8) escolhendo o real de um Clone: o clique escolhe (não seleciona nem arrasta)
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
+    if (typeof Ataque !== 'undefined' && Ataque.clique(p)) return;                        // (lote 318) a mira do ataque
     if (typeof PainelBarras !== 'undefined' && PainelBarras.cliqueNoSelo(p)) return;      // (lote 44) o selo do painel de barras
     if (typeof PixelPincel !== 'undefined' && PixelPincel.down(p, e)) return;              // (lote 251) o pincel do mapa em pixel
     const t = T[App.tool];
@@ -1474,6 +1476,7 @@ const Tools = (() => {
       return;
     }
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
+    if (typeof Ataque !== 'undefined') Ataque.mover(p);                                   // (lote 318)
     if (typeof PixelPincel !== 'undefined' && PixelPincel.move(p, e)) return;
     const t = T[App.tool];
     if (t.move) t.move(p, e);
@@ -1619,6 +1622,11 @@ const Tools = (() => {
       if (toks.length) Luta.ataque(toks);
       else UI.toast('Para o ataque com defesa, passe o mouse sobre um token (ou selecione os alvos) e aperte K.');
       return;
+    }
+    // (lote 318) A: atacar com o token selecionado que é seu (o mestre: qualquer um); Shift+A: a mira de antes (marcar o alvo)
+    if (lk === 'a' && !e.shiftKey && typeof Ataque !== 'undefined') {
+      const meu = selOf('tokens').filter(x => !x.prop && (isGM() || ownsTok(x)));
+      if (meu.length === 1 || (!isGM() && Store.scene().tokens.filter(x => ownsTok(x) && !x.prop).length === 1)) { if (!e.repeat) Ataque.atacar(meu[0] || null); return; }
     }
     if (lk === 'a') {                       // mira: o token sob o cursor, ou os selecionados
       if (!can('target')) return;

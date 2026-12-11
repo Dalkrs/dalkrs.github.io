@@ -608,6 +608,14 @@ const Fichas = (() => {
     return lista.filter(it => it && it.id != null && it.equipado !== false && R().distDoItem(it))
       .map(it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Arma', d: R().distDoItem(it), tiro: R().danoDoTiro(it) }));
   }
+  /* (lote 318) Todas as armas equipadas da ficha deste token (de perto e à distância), para o Atacar:
+     → [{ id, nome, dist (a munição, ou null), tiro (o dano fixo da arma), chaves (os atributos da arma), elem }] */
+  function armas(t) {
+    const l = t && t.char ? get(t.char) : null;
+    if (!l || !l.ficha || !Array.isArray(l.ficha.itens) || typeof R().pecaDoItem !== 'function') return [];
+    return l.ficha.itens.filter(it => it && it.id != null && it.equipado !== false && (R().pecaDoItem(it) === 'arma' || R().distDoItem(it)))
+      .map(it => { const tiro = R().danoDoTiro(it); return { id: String(it.id), nome: String(it.nome || '').trim() || 'Arma', dist: R().distDoItem(it), tiro, chaves: (R().chavesDaPeca(it, 'arma') || []).filter(k => k !== 'DP'), elem: tiro.elem || [] }; });
+  }
   /* Disparar (gasta 1) ou recarregar (gasta 1 pente e enche) uma arma à distância — grava na ficha e avisa a mesa no
      disparo. → { ok, nome, d, tiro, desfazer() } ou { ok: false, error } */
   function municao(t, id, op) {
@@ -1230,7 +1238,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

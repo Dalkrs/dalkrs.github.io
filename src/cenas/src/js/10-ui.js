@@ -4013,6 +4013,7 @@ const UI = (() => {
         }
       }
       if (toks.length === 1 && Luta.podeAtributos(o)) items.push({ label: 'Rolar atributo…', icon: 'die', key: 'F', run: () => Luta.atributos(o) });
+      if (toks.length === 1 && !o.prop && (gm || ownsTok(o)) && typeof Ataque !== 'undefined') items.push({ label: 'Atacar…', icon: 'ping', key: 'A', run: () => Ataque.atacar(o) });      // (lote 318)
       if (gm) items.push({ label: 'Disputa…', icon: 'die', key: 'C', run: () => Luta.disputa(toks) });
       if (gm && toks.length > 1) items.push({ label: 'Dano, cura ou condição…', icon: 'area', run: () => areaBox(`Aplicar a ${toks.length} tokens`, toks, null) });
       if (gm && toks.length > 1) items.push({ label: 'Sobrevida…', icon: 'shield', run: () => sobreBox(toks, `Sobrevida a ${toks.length} tokens`) });

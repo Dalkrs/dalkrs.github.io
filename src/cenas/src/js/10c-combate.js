@@ -187,7 +187,7 @@ const Luta = (() => {
       pop.dist.replaceChildren(...ad.map(a => { const T = a.d.tipo, vazio = !a.d.bal;
         return h('div', { class: 'pop-dist-l', 'data-arma': a.id },
           h('span', { class: 'pop-dist-n', title: T.nome + ' · dano fixo ' + a.tiro.texto }, h('b', { text: a.nome }), h('small', { text: T.tiro + ' ' + a.d.bal + '/' + a.d.cap + ' · ' + T.pente + ' ' + a.d.pen })),
-          h('button', { type: 'button', class: 'btn small primary', id: 'fp-tiro-' + a.id, disabled: vazio, title: vazio ? (a.d.pen ? 'Sem ' + T.tiro.toLowerCase() + ': recarregue.' : 'Acabou a munição.') : 'Gasta 1 e manda o dano (' + a.tiro.texto + ') para a mesa', onclick: () => usarMunicao(t, a.id, 'disparar') }, h('span', { text: 'Disparar · ' + a.tiro.texto })),
+          h('button', { type: 'button', class: 'btn small primary', id: 'fp-tiro-' + a.id, disabled: vazio, title: vazio ? (a.d.pen ? 'Sem ' + T.tiro.toLowerCase() + ': recarregue.' : 'Acabou a munição.') : 'Gasta 1 e manda o dano (' + a.tiro.texto + ') para a mesa', onclick: () => { if (typeof Ataque !== 'undefined') { const ar = Ataque.armasDe(t).find(x => x.id === a.id); if (ar) { fecharPop(); Ataque.escolher(t, ar); return; } } usarMunicao(t, a.id, 'disparar'); } }, h('span', { text: 'Disparar · ' + a.tiro.texto })),
           h('button', { type: 'button', class: 'btn small', id: 'fp-recarga-' + a.id, disabled: !a.d.pen || a.d.bal >= a.d.cap, title: a.d.bal >= a.d.cap ? 'Já está cheia.' : !a.d.pen ? 'Não há ' + T.umPente + '.' : 'Gasta 1 ' + T.umPente + ' e enche (' + a.d.cap + ')', onclick: () => usarMunicao(t, a.id, 'recarregar') }, h('span', { text: 'Recarregar' })));
       })); }
     if (document.activeElement !== pop.fx) pop.fx.value = fixaAtual(t);
@@ -224,6 +224,7 @@ const Luta = (() => {
     if (!r.ok) { toast(r.error, { key: 'tiro-' + t.id }); return; }
     const T = r.d.tipo, resta = r.d.bal ? 'restam ' + r.d.bal + ' ' + (r.d.bal === 1 ? T.um : T.tiro.toLowerCase()) : r.d.pen ? 'vazia: recarregue' : 'acabou a munição';
     if (op === 'recarregar' && pop && pop.tokId === t.id) pop.res = null;
+    if (op === 'recarregar' && typeof Ataque !== 'undefined') Ataque.recarregou(t, r.d);      // (lote 318) o pente enchendo
     if (op === 'recarregar') toast(`${r.nome} recarregada: ${T.tiro.toLowerCase()} ${r.d.bal}/${r.d.cap}, ${T.pente.toLowerCase()} ${r.d.pen}.`, { action: 'Desfazer', run: () => { r.desfazer(); if (pop) pintarPop(); }, key: 'tiro-' + t.id });
     else {
       toast(`${tokName(t)} disparou ${r.nome}: dano ${r.tiro.texto} (${resta}).`, { action: 'Desfazer', run: () => { r.desfazer(); if (pop) pintarPop(); }, long: true, key: 'tiro-' + t.id });
@@ -626,10 +627,10 @@ const Luta = (() => {
       pedido: null, pedindo: false, card: null, cena: Store.S.current,
     };
     const dano0 = String(o.dano == null ? '' : o.dano).replace(/^[+-]/, '').trim();
-    const inNome = h('input', { id: 'at-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Ataque', autocomplete: 'off', 'aria-label': 'Nome do ataque (opcional)' });
+    const inNome = h('input', { id: 'at-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Ataque', autocomplete: 'off', 'aria-label': 'Nome do ataque (opcional)', value: o.nome ? String(o.nome).slice(0, 40) : '' });
     // (lote 299) o elemento da arma: a marca dele fica no chão, no alvo (sem elemento: só o sangue)
     const ELN = { FOGO: 'Fogo', TROVAO: 'Trovão', GELO: 'Gelo', AGUA: 'Água', PLANTA: 'Planta', VENTO: 'Vento', LUZ: 'Luz', SOMBRAS: 'Sombras', PSI: 'Psicológico', PEDRA: 'Pedra' };
-    const selEl = h('select', { id: 'at-el', class: 'in', 'aria-label': 'Elemento do ataque (a marca no chão)' }, h('option', { value: '', text: 'Nenhum (só o sangue)' }), Object.entries(ELN).map(([k, n]) => h('option', { value: k, text: n, selected: App.opt.atqEl === k ? true : null })));
+    const selEl = h('select', { id: 'at-el', class: 'in', 'aria-label': 'Elemento do ataque (a marca no chão)' }, h('option', { value: '', text: 'Nenhum (só o sangue)' }), Object.entries(ELN).map(([k, n]) => h('option', { value: k, text: n, selected: (o.el != null ? o.el === k : App.opt.atqEl === k) ? true : null })));
     const inDano = h('input', { id: 'at-dano', class: 'in bar-v', type: 'text', inputmode: 'decimal', placeholder: '30', autocomplete: 'off', 'data-focus': '', value: /^\d+([.,]\d+)?$/.test(dano0) ? dano0 : '', 'aria-label': 'Dano do ataque' });
     const selBar = h('select', { id: 'at-barra', class: 'in' }, names.map(n => h('option', { value: n, text: n })));
     selBar.value = barra0;
@@ -787,6 +788,8 @@ const Luta = (() => {
       const falta = vs.filter(x => x.v.falta);
       if (falta.length) { toast(falta.length === 1 ? `Falta a defesa de ${falta[0].v.t.name}: role por ele ou use a defesa inteira.` : `Faltam ${falta.length} defesas: role por eles ou use a defesa inteira.`); return false; }
       App.opt.atqMin = minimo(); App.opt.atqAvisar = st.avisar;
+      // (lote 318) o golpe sai no mapa primeiro (o tiro voa); o dano entra quando ele chega
+      if (o.animar && !st.animou) { st.animou = true; const ms = o.animar(); setTimeout(() => { try { aplicar(); } catch (e) { console.error(e); } }, ms || 0); return; }
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
       const feitos = Combate.aplicarAtaque(linhas, barra, rotulo);
@@ -819,15 +822,17 @@ const Luta = (() => {
       };
       if (feitos.length) toast(`${rotulo}: aplicado em ${feitos.length} ${feitos.length === 1 ? 'token' : 'tokens'}.`, { action: 'Desfazer', run: desfazer });
       else toast('Nada mudou: nenhum dano passou.');
+      if (o.depois) try { o.depois(linhas, barra); } catch (e) { console.error(e); }      // (lote 318) o golpe final, o fim do confronto
     };
     for (const el of [inDano, inMin, inMax]) el.addEventListener('input', paint);
     selBar.addEventListener('change', paint);
     const todos = on => { st.rows.forEach(r => { r.on = on; }); paint(); };
     const card = UI.modal({
       title: o.titulo ? 'Ataque com defesa · ' + String(o.titulo).replace(/^Aplicar a /, '') : 'Ataque com defesa', wide: true,
-      onCancel: () => fecharAtaque('cancelado'),
+      onCancel: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); },
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
+        o.rolarDano ? h('div', { class: 'atq-rd' }, btn(`🎲 Rolar o dano da arma (${o.rolarDano.rot} ${o.rolarDano.valor}${o.rolarDano.valor - o.rolarDano.fixa > 0 ? ' · 1d' + (o.rolarDano.valor - o.rolarDano.fixa) + (o.rolarDano.fixa ? ' + ' + o.rolarDano.fixa : '') : ''})`, () => { const r = o.rolarDano.rolar(); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }), note('Os dados rolam na tela de todos.')) : null,      // (lote 318)
         field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
@@ -838,7 +843,7 @@ const Luta = (() => {
         lista,
         toggle('at-avisar', st.avisar, v => { st.avisar = v; }, 'Avisar a mesa do resultado'),
         note('O aviso lista só quem os jogadores podem ver com números; token oculto nunca entra. Nada muda antes de "Aplicar", e dá para desfazer.')),
-      actions: [{ label: 'Cancelar', run: () => fecharAtaque('cancelado') }, { label: 'Aplicar', kind: 'primary', run: aplicar }],
+      actions: [{ label: 'Cancelar', run: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); } }, { label: o.animar ? 'Aplicar e atacar' : 'Aplicar', kind: 'primary', run: aplicar }],
     });
     st.card = card;
     K.live(paint);

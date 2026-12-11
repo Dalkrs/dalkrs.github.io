@@ -566,6 +566,7 @@ const Render = (() => {
     const s = t.size * sc.cell, cx = t.x + s / 2, cy = t.y + s / 2, r = s / 2 - s * 0.05;
     const dead = t.conds.includes('morto');
     c.save();
+    if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
     if (t.hidden || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
     // (lote 37) a aura da corrupção: só quem recebe a corrupção do personagem (o dono e quem mestra) a vê
     const corr = !dead && typeof Fichas !== 'undefined' && Fichas.corrDoTok ? Fichas.corrDoTok(t) : null;
@@ -1147,8 +1148,8 @@ const Render = (() => {
      projéteis (tiro, flecha, faca, bola, pedra, raio) voam de quem usou até o alvo e estouram; corpo a corpo (corte,
      estocada, impacto, garra) acontecem no alvo; área (explosao, onda, chuva, nevoa, raioceu) no centro da área; cura e
      buffs (cura, escudo, aura) em quem recebe. Cada uma dura ~1,1 s (a chuva, 1,5 s). */
-  const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300 };
-  const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1 };
+  const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300, bala: 800 };
+  const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1, bala: 1 };
   /* (lote 304) A magia com o jeito do elemento, o contato com o chão e a luz. Por cima da animação escolhida (tiro, bola,
      onda…): no caminho, o rastro do elemento; no impacto, o efeito dele (labareda, cristais, raio do céu, respingo, pedras,
      cipós, redemoinho, coluna de luz, tentáculos de sombra, anéis rosa); no chão, a onda de poeira (ou o respingo, se cair
@@ -1247,13 +1248,21 @@ const Render = (() => {
     ctx.save();
     for (const f of App.habFx) {
       const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
-      const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : 0.42) : 0;
+      const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
       const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9);
       // ---- o voo ----
       if (voa && age < voo && !still) {
         const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);
         const at = kk => [f.x0 + (tx - f.x0) * kk, f.y0 + (ty - f.y0) * kk - (an === 'pedra' ? Math.sin(kk * Math.PI) * C * 1.6 : 0)];
         const [x, y] = at(k);
+        // (lote 318) a bala: o clarão no cano e o risco de luz voando
+        if (an === 'bala') {
+          if (k < 0.6) { const ang0 = ang; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(f.x0 + Math.cos(ang0) * C * 0.45, f.y0 + Math.sin(ang0) * C * 0.45, q * (2.4 - k * 2), 0, TAU); ctx.fill(); ctx.fillStyle = '#ff9a2a'; ctx.beginPath(); ctx.arc(f.x0 + Math.cos(ang0) * C * 0.45, f.y0 + Math.sin(ang0) * C * 0.45, q * (1.4 - k), 0, TAU); ctx.fill(); }
+          const [xa, ya] = at(Math.max(0, k - 0.35)); ctx.globalAlpha = 1; ctx.lineCap = 'round';
+          ctx.strokeStyle = cor; ctx.lineWidth = q * 0.9; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(x, y); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = q * 0.35; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(x, y); ctx.stroke(); ctx.lineCap = 'butt';
+          continue;
+        }
         if (an === 'raio') { for (let j = 0; j < 2; j++) zig(f.x0, f.y0, tx, ty, 9, C * 0.35, j ? '#ffffff' : cor, (j ? 1.5 : 4) * px, f.seed + j + Math.floor(now / 60)); ctx.globalAlpha = 1; continue; }
         if (an === 'flecha') {
           ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
@@ -1273,6 +1282,11 @@ const Render = (() => {
       }
       const b = still ? 0.5 : voo ? Math.min(1, (age - voo) / (1 - voo)) : age;   // 0 → 1 depois do voo
       const fade = Math.max(0, 1 - b);
+      // (lote 318) errou: o projétil passou; só a poeira lá longe
+      if (f.er && voa) { for (let i = 0; i < 5; i++) { const a2 = i / 5 * TAU + f.seed; sq(tx + Math.cos(a2) * C * 0.3 * b, ty + Math.sin(a2) * C * 0.3 * b, q * 0.8, '#b8a890', fade * 0.8); } continue; }
+      // (lote 318) a bala acertou: as faíscas (no crítico, maiores)
+      if (an === 'bala') { const Rb = C * (f.cr ? 0.9 : 0.5) * b; for (let i = 0; i < 8; i++) { const a2 = i / 8 * TAU + f.seed; sq(tx + Math.cos(a2) * Rb, ty + Math.sin(a2) * Rb, q * (f.cr ? 1.2 : 0.8), i % 2 ? '#ffffff' : cor, fade); } sq(tx, ty, q * 2.5 * fade, '#ffffff', fade); continue; }
+      if (f.cr && b < 0.35) { ctx.globalAlpha = (0.35 - b) * 1.6; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(tx, ty, C * 1.3, 0, TAU); ctx.fill(); }
       // ---- corpo a corpo ----
       if (an === 'corte') {
         const ang = Math.atan2(ty - f.y0, tx - f.x0) || 0, sw = Math.min(1, b * 2.2), Rr = C * 0.75;
@@ -1976,6 +1990,7 @@ const Render = (() => {
     Tools.drawPreview(ctx, px, sc);
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
+    if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     // (lote 65) os rabiscos do lápis, por cima de tudo (da névoa também: são recados para a mesa)
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);

@@ -1,0 +1,483 @@
+/* ---------------------------------------------------------------
+   10k. O ATAQUE COM CARA DE JOGO (lote 318)
+   Atacar com uma arma (a espada, o revólver, o arco…), do começo ao fim, para todos verem:
+   1. Quem ataca escolhe a arma (as da ficha; o NPC sem ficha, um golpe pronto) — pelo "Atacar…" do token ou pela
+      tecla A — e clica no alvo (a mira: a linha e o alvo vermelho; Esc ou o botão direito cancela). A arma de fogo, o
+      arco e a besta gastam 1 na hora; sem munição, o clique seco.
+   2. O mestre prepara o confronto: o atributo de quem ataca e, a cada ataque, contra o quê — o alvo rola um atributo
+      dele, ou um número a vencer.
+   3. A tela de confronto abre para todos: os dois lados, os dados grandes rolando no meio da tela. Cada um rola o seu
+      (o jogador o dele; o mestre o do NPC, e pode rolar por um jogador que demora).
+   4. Errou: o tiro passa direto e o "Errou!" aparece. Acertou: o mestre abre o dano (a arma já preenche; ele escolhe a
+      defesa ou a defesa mágica); só quando ele aplica, o golpe sai no mapa — o tiro, o corte —, o som, o alvo dá um
+      tranco, o número do dano salta. Crítico (o dado no máximo): a tela treme, o dourado. Vida a zero: o golpe final.
+   Os sons são feitos aqui no navegador (sem arquivo). Têm chave própria: "tinycats:som-golpes" (ligado por padrão).
+   --------------------------------------------------------------- */
+const Ataque = (() => {
+  const toast = (t, o) => UI.toast(t, o);
+  /* ================= os sons ================= */
+  let ac = null;
+  const somOn = () => { try { return localStorage.getItem('tinycats:som-golpes') !== '0'; } catch (e) { return true; } };
+  function audio() {
+    if (ac) return ac;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { ac = new AC(); } catch (e) { ac = null; }
+    return ac;
+  }
+  function ruido(a, t0, dur, vol, tipo, f0, f1, q) {
+    const buf = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * dur)), a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = buf; f.type = tipo || 'bandpass'; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f0, t0); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t0); s.stop(t0 + dur + 0.02);
+  }
+  function tom(a, t0, f0, f1, tipo, vol, dur) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  const SONS = {
+    bala: (a, t) => { ruido(a, t, 0.22, 0.9, 'lowpass', 4000, 300); tom(a, t, 160, 40, 'sine', 0.7, 0.25); ruido(a, t + 0.02, 0.5, 0.12, 'bandpass', 900, 200, 0.6); },
+    flecha: (a, t) => { tom(a, t, 320, 140, 'triangle', 0.28, 0.18); ruido(a, t + 0.03, 0.3, 0.25, 'bandpass', 600, 2400, 2); },
+    faca: (a, t) => { ruido(a, t, 0.25, 0.3, 'bandpass', 1200, 3000, 3); },
+    corte: (a, t) => { ruido(a, t, 0.22, 0.5, 'bandpass', 500, 3500, 2.5); tom(a, t + 0.14, 2600, 2400, 'sine', 0.06, 0.35); },
+    estocada: (a, t) => { ruido(a, t, 0.14, 0.4, 'bandpass', 900, 2500, 2); tom(a, t + 0.1, 130, 60, 'sine', 0.4, 0.15); },
+    garra: (a, t) => { for (let i = 0; i < 3; i++) ruido(a, t + i * 0.06, 0.1, 0.35, 'bandpass', 1500 + i * 300, 3000, 2); },
+    impacto: (a, t) => { tom(a, t, 150, 45, 'sine', 0.8, 0.3); ruido(a, t, 0.18, 0.5, 'lowpass', 700, 200); },
+    acerto: (a, t) => { tom(a, t, 110, 50, 'sine', 0.55, 0.2); ruido(a, t, 0.1, 0.35, 'lowpass', 1200, 300); },
+    errou: (a, t) => { ruido(a, t, 0.35, 0.25, 'bandpass', 300, 1500, 1.5); },
+    seco: (a, t) => { tom(a, t, 1900, 1200, 'square', 0.12, 0.03); tom(a, t + 0.01, 400, 300, 'triangle', 0.1, 0.05); },
+    recarga: (a, t) => { tom(a, t, 1500, 900, 'square', 0.1, 0.03); ruido(a, t + 0.08, 0.16, 0.25, 'bandpass', 2000, 900, 2); tom(a, t + 0.3, 1200, 700, 'square', 0.13, 0.04); },
+    dados: (a, t) => { for (let i = 0; i < 9; i++) { const tt = t + i * 0.09 + Math.random() * 0.04; tom(a, tt, 900 + Math.random() * 900, 0, 'triangle', 0.08 * (1 - i / 11), 0.05); } },
+    pousou: (a, t) => { tom(a, t, 520, 0, 'triangle', 0.18, 0.12); },
+    critico: (a, t) => { for (const [f, d] of [[523, 0], [659, 0.06], [784, 0.12], [1047, 0.18]]) tom(a, t + d, f, 0, 'sine', 0.22, 0.9); ruido(a, t, 0.6, 0.08, 'highpass', 5000); },
+    falha: (a, t) => { tom(a, t, 300, 120, 'sawtooth', 0.12, 0.5); },
+    abatido: (a, t) => { tom(a, t, 90, 40, 'sine', 0.8, 1.4); tom(a, t, 135, 60, 'sine', 0.35, 1.1); ruido(a, t, 0.4, 0.4, 'lowpass', 400, 80); },
+  };
+  function som(k) {
+    if (!somOn() || !SONS[k]) return;
+    const a = audio(); if (!a) return;
+    try { if (a.state === 'suspended') a.resume(); SONS[k](a, a.currentTime + 0.01); } catch (e) { /* o navegador ainda não deixou tocar */ }
+  }
+
+  /* ================= as armas ================= */
+  const GENERICOS = [['g-espada', 'Golpe de espada', 'corte', 'FOR'], ['g-pancada', 'Pancada (clava, martelo)', 'impacto', 'FOR'], ['g-lanca', 'Estocada (lança)', 'estocada', 'FOR'],
+    ['g-garra', 'Garras / mordida', 'garra', 'FOR'], ['g-soco', 'Soco', 'impacto', 'FOR'], ['g-tiro', 'Tiro', 'bala', 'DES'], ['g-flecha', 'Flecha', 'flecha', 'DES'], ['g-faca', 'Faca arremessada', 'faca', 'DES']];
+  const ARMAS_AN = new Set(['bala', 'flecha', 'faca', 'corte', 'estocada', 'garra', 'impacto']);
+  function animDe(nome, dist) {
+    if (dist) return dist.k === 'fogo' ? 'bala' : 'flecha';
+    const n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    if (/pistola|mosquete|revolver|espingarda|rifle|fuzil|garrucha/.test(n)) return 'bala';
+    if (/\barco\b|besta/.test(n)) return 'flecha';
+    if (/shuriken|kunai|dardo|azagaia|chakram/.test(n)) return 'faca';
+    if (/lanca|yari|tridente|naginata|rapieira|florete|estilete|adaga|punhal|faca|alabarda|glaive/.test(n)) return 'estocada';
+    if (/machad|martelo|maca|clava|mangual|bastao|cajado|tonfa|nunchaku|punho|soco|manopla/.test(n)) return 'impacto';
+    if (/garra|mordida/.test(n)) return 'garra';
+    return 'corte';
+  }
+  const ELS = new Set(['FOGO', 'TROVAO', 'GELO', 'AGUA', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI', 'PEDRA']);
+  function armasDe(t) {
+    const out = [];
+    const da = typeof Fichas !== 'undefined' && Fichas.armas ? Fichas.armas(t) : [];
+    for (const a of da) out.push({ id: a.id, nome: a.nome, an: animDe(a.nome, a.dist), dist: a.dist ? { k: a.dist.k, bal: a.dist.bal, cap: a.dist.cap, pen: a.dist.pen, um: a.dist.tipo.um } : null,
+      dano: a.dist || a.tiro.dp ? a.tiro.dp : null, atr: a.chaves[0] || (a.dist ? 'DES' : 'FOR'), el: a.elem[0] && ELS.has(String(a.elem[0][0]).toUpperCase()) ? String(a.elem[0][0]).toUpperCase() : '', ficha: true });
+    if (out.length) out.push({ id: 'g-soco', nome: 'Desarmado (soco)', an: 'impacto', dist: null, dano: null, atr: 'FOR', el: '' });
+    else for (const [id, nome, an, atr] of GENERICOS) out.push({ id, nome, an, dist: null, dano: null, atr, el: '' });
+    return out;
+  }
+  const pode = t => !!t && !t.prop && (isGM() || ownsTok(t));
+  const centro = t => { const sc = Store.scene(), s = (t.size || 1) * sc.cell; return [t.x + s / 2, t.y + s / 2]; };
+  const nomeTok = t => (t ? (t.showName === false && !isGM() ? '???' : t.name) : '?');
+
+  /* ================= escolher a arma (o menu junto do token) ================= */
+  function atacar(t0) {
+    const sc = Store.scene();
+    let t = t0 || null;
+    if (!t) { const sel = (typeof selOf === 'function' ? selOf('tokens') : []).filter(pode); t = sel[0] || null; }
+    if (!t) { const meus = sc.tokens.filter(x => ownsTok(x) && !x.prop); if (!isGM() && meus.length === 1) t = meus[0]; }
+    if (!pode(t)) { toast(isGM() ? 'Selecione quem ataca e aperte A (ou "Atacar…" no token).' : 'Selecione o seu personagem e aperte A.'); return; }
+    const lista = armasDe(t);
+    const lembr = (App.opt.atqArma || {})[t.id];
+    const card = UI.modal({
+      title: `${nomeTok(t)} ataca com…`,
+      body: h('div', { class: 'atq-armas' }, lista.map((a, i) => {
+        const vazio = a.dist && !a.dist.bal;
+        return h('button', { type: 'button', class: 'atq-arma' + (a.id === lembr ? ' on' : ''), id: 'atq-arma-' + i, 'data-focus': a.id === lembr || (!lembr && i === 0) ? '' : null,
+          onclick: () => { UI.closeModal(); escolheu(t, a); } },
+          h('span', { class: 'atq-ic atq-ic-' + a.an, 'aria-hidden': 'true' }),
+          h('b', { text: a.nome }),
+          h('small', { text: a.dist ? `${a.dist.bal}/${a.dist.cap} ${a.dist.um}${a.dist.bal === 1 ? '' : 's'}${vazio ? ' · vazia' : ''}` : a.dano ? 'dano ' + a.dano : '' }));
+      })),
+      actions: [{ label: 'Cancelar' }],
+    });
+    return card;
+  }
+  function escolheu(t, a) {
+    App.opt.atqArma = Object.assign({}, App.opt.atqArma, { [t.id]: a.id });
+    if (a.dist && !a.dist.bal) { semMunicao(t, a); return; }
+    mira = { de: t.id, arma: a, x: null, y: null };
+    toast(`${a.nome}: clique no alvo. Esc ou o botão direito cancela.`, { key: 'atq-mira' });
+    Render.request();
+  }
+  function semMunicao(t, a) {
+    som('seco');
+    const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 0.6, 'click!', '#c9c9c9');
+    toast(`${a.nome} está vazia: ${a.dist.pen ? 'recarregue (no token: Recarregar)' : 'acabou a munição'}.`, { key: 'atq-vazia' });
+  }
+
+  /* ================= a mira ================= */
+  let mira = null;
+  const ativa = () => !!mira;
+  function cancelar() { if (!mira) return; mira = null; Render.request(); toast('Ataque cancelado.', { key: 'atq-mira' }); }
+  function mover(p) { if (!mira) return; mira.x = p.x; mira.y = p.y; Render.request(); }
+  function clique(p) {
+    if (!mira) return false;
+    const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
+    if (!hit || hit.id === mira.de) { toast('Clique num token para atacar (Esc cancela).', { key: 'atq-mira' }); return true; }
+    const m = mira; mira = null; Render.request();
+    const de = Store.get('tokens', m.de), alvo = Store.get('tokens', hit.id);
+    if (de && alvo) disparar(de, m.arma, alvo);
+    return true;
+  }
+  function disparar(de, arma, alvo) {
+    // a munição sai na hora (o tiro foi dado)
+    if (arma.dist && arma.ficha && typeof Fichas !== 'undefined' && Fichas.municao) {
+      const r = Fichas.municao(de, arma.id, 'disparar');
+      if (!r.ok) { if (/recarregue|acabou/i.test(r.error || '')) semMunicao(de, Object.assign({}, arma, { dist: Object.assign({}, arma.dist, { bal: 0 }) })); else toast(r.error); return; }
+      const [x, y] = centro(de); flutua(x, y - Store.scene().cell * 0.7, `${r.d.bal}/${r.d.cap}`, r.d.bal ? '#ffe6a8' : '#ff9a8a');
+    }
+    const op = { de: de.id, alvo: alvo.id, arma: { id: arma.id, nome: arma.nome, an: arma.an, dano: arma.dano, atr: arma.atr, el: arma.el } };
+    if (isGM()) { preparar(op, null); return; }
+    const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq(Object.assign({ t: 'atq' }, op));
+    toast(ok ? `${arma.nome} em ${nomeTok(alvo)}: o mestre abre o confronto.` : 'A mesa precisa estar no ar para atacar.', { key: 'atq-ped' });
+  }
+
+  /* ================= o mestre prepara o confronto ================= */
+  const comFicha = t => !!(t && typeof Fichas !== 'undefined' && Fichas.ligado(t) && Fichas.podeRolar(t));
+  const fixa = t => { try { return Luta.fixaAtual(t); } catch (e) { return 0; } };
+  const quemRola = t => { if (!t || !t.owner || t.owner === '*') return 'gm'; return Store.S.players.some(p => p.id === t.owner) ? t.owner : 'gm'; };
+  const nomeAtr = k => { try { return (window.TC && TC.rules && TC.rules.NOMES && TC.rules.NOMES[k]) || k; } catch (e) { return k; } };
+  const valorMem = new Map();
+  function lado(t, k) {
+    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(fixa(t), it[2]), quem: quemRola(t) }; }
+    const v = valorMem.has(t.id) ? valorMem.get(t.id) : 40;
+    return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(fixa(t), v), quem: quemRola(t) };
+  }
+  function preparar(op, quem) {
+    const sc = Store.scene(), de = Store.get('tokens', op.de), alvo = Store.get('tokens', op.alvo);
+    if (!de || !alvo) return;
+    const { field, seg, inSelect } = UI.kit;
+    const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30 };
+    const corpo = h('div', { class: 'atq-prep' });
+    const paint = () => {
+      const fa = comFicha(de), fb = comFicha(alvo);
+      corpo.replaceChildren(
+        h('p', { class: 'atq-prep-q', text: `${de.name} ataca ${alvo.name} com ${op.arma.nome}${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
+        field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
+          : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
+        field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
+        st.contra === 'alvo'
+          ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', Fichas.rolaveis(alvo).some(x => x[0] === st.atrB) ? st.atrB : 'AGI', Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; })
+            : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
+          : field('Precisa tirar (ou mais)', h('input', { id: 'atq-p-num', class: 'in num', type: 'number', min: 1, max: 100000, value: st.num, oninput: e => { st.num = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'));
+    };
+    paint();
+    UI.modal({
+      title: 'Preparar o confronto', body: corpo,
+      onCancel: () => recusou(op, quem),
+      actions: [{ label: 'Recusar', run: () => recusou(op, quem) }, { label: 'Abrir o confronto', kind: 'primary', run: () => {
+        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num;
+        if (!comFicha(de)) valorMem.set(de.id, st.vA);
+        if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
+        const a = lado(de, st.atr);
+        const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB);
+        abrir({ id: uid('cf'), cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null });
+      } }],
+    });
+  }
+  function recusou(op, quem) { if (quem) pub({ s: 'recusado', para: quem, arma: op.arma.nome }); }
+
+  /* ================= o confronto (o mestre manda; todos veem) ================= */
+  let C = null, tela = null;
+  const visto = { a: false, b: false, fim: false }, anim = { a: false, b: false };
+  function pub(o) { if (isGM() && typeof Nuvem !== 'undefined' && Nuvem.atqPing) Nuvem.atqPing(o); }
+  function abrir(c) { C = c; visto.a = visto.b = visto.fim = false; desenharTela(); pub({ s: 'conf', c: C }); }
+  // o mestre rola (o dele, ou pelo jogador que pediu)
+  function rolarLado(L) {
+    if (!C || C['r' + L]) return;
+    const S = C[L]; if (!S || S.num != null) return;
+    // o valor de agora (a ficha pode ter mudado)
+    const t = Store.get('tokens', S.tok);
+    if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(fixa(t), it[2]); } }
+    const r = Combate.rolarFixa(S.valor, S.fixa);
+    if (!r.ok) { toast(r.error); return; }
+    C['r' + L] = { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa };
+    const pronto = C.ra && (C.b.num != null || C.rb);
+    if (pronto) {
+      const alvoN = C.b.num != null ? C.b.num : C.rb.total;
+      C.crit = !!(C.ra.die > 1 && C.ra.d === C.ra.die);
+      C.falha = !!(C.ra.die > 1 && C.ra.d === 1);
+      C.fim = C.ra.total > alvoN ? 'acertou' : C.ra.total < alvoN ? 'errou' : 'empate';
+      if (C.b.num != null && C.ra.total === alvoN) C.fim = 'acertou';      // (o número: "tirar ou mais")
+      registrar();
+    }
+    desenharTela(); pub({ s: 'conf', c: C });
+    if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), 2300);
+  }
+  function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
+  function registrar() {
+    if (typeof Ext === 'undefined' || !Ext.roll) return;
+    const como = r => (r.die ? `${r.d} no d${r.die}${r.fixa ? ' + ' + r.fixa : ''}` : 'fixa total');
+    const b = C.b.num != null ? `precisava de ${C.b.num}` : `${C.b.nome} (${C.b.rot} ${C.b.valor}): ${C.rb.total} (${como(C.rb)})`;
+    const res = C.fim === 'acertou' ? (C.crit ? 'acertou em cheio (crítico)' : 'acertou') : C.fim === 'errou' ? 'errou' : 'empate';
+    try { Ext.roll({ kind: 'aviso', titulo: 'Confronto · ' + C.arma.nome, resumo: `${C.a.nome} (${C.a.rot} ${C.a.valor}): ${C.ra.total} (${como(C.ra)}) × ${b} → ${res}.` }); } catch (e) { console.error(e); }
+  }
+  // depois do veredito: errou → o tiro passa; acertou → o dano (o mestre)
+  function depois(c) {
+    if (!isGM() || C !== c) return;
+    const de = Store.get('tokens', c.de), alvo = Store.get('tokens', c.alvo);
+    if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) golpe(c, de, alvo, true); fechar(); return; }
+    fecharTela(true);
+    const arma = c.arma;
+    let rolarDano = null;
+    if (!(arma.dano > 0) && comFicha(de)) { const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', it = Fichas.rolaveis(de).find(x => x[0] === k); if (it) rolarDano = { rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]) }; }
+    Luta.ataque([alvo], {
+      dano: arma.dano > 0 ? arma.dano : '', nome: arma.nome, el: arma.el || '', titulo: `${de.name} → ${alvo.name}`,
+      rolarDano: rolarDano ? Object.assign({ rolar: () => { const r = Combate.rolarFixa(rolarDano.valor, rolarDano.fixa); if (r.ok) { dadoSolo({ titulo: 'Dano · ' + arma.nome, r: { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa } }); pub({ s: 'dado', titulo: 'Dano · ' + arma.nome, r: { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa } }); } return r; } }, rolarDano) : null,
+      animar: () => { golpe(c, de, alvo, false); return 380; },
+      depois: (linhas, barra) => {
+        // o golpe final: a barra (Vida) chegou a zero
+        for (const l of linhas) { const t = Store.get('tokens', l.t.id), i = t ? Combate.barraDe(t, barra) : -1; if (t && i >= 0 && l.final > 0 && Number(t.bars[i].v) <= 0) { abatido(t.id); pub({ s: 'abatido', tok: t.id }); } }
+        fechar();
+      },
+      aoCancelar: () => fechar(),
+    });
+  }
+  function fechar() { fecharTela(); if (C) pub({ s: 'fim', id: C.id }); C = null; }
+  // o golpe no mapa (para todos): o tiro, o corte; errou: passa ao lado
+  function golpe(c, de, alvo, errou) {
+    const [x0, y0] = centro(de), [ax, ay] = centro(alvo), sc = Store.scene();
+    let x1 = ax, y1 = ay;
+    if (errou) { const ang = Math.atan2(ay - y0, ax - x0) + (Math.random() < 0.5 ? 0.35 : -0.35), L = Math.hypot(ax - x0, ay - y0) + sc.cell * 1.6; x1 = x0 + Math.cos(ang) * L; y1 = y0 + Math.sin(ang) * L; }
+    const COR = { FOGO: '#ff8a3a', GELO: '#9ad8ff', TROVAO: '#ffe45c', AGUA: '#5aa8ff', PLANTA: '#7fd36a', VENTO: '#cfe9df', LUZ: '#fff1a8', SOMBRAS: '#9b7bd6', PSI: '#e58bd8', PEDRA: '#b59a78' };
+    const f = { x0, y0, x1, y1, r: 0, c: COR[c.arma.el] || (c.arma.an === 'bala' ? '#ffe08a' : '#f2f2f2'), an: ARMAS_AN.has(c.arma.an) ? c.arma.an : 'corte', er: errou ? 1 : 0, cr: !errou && c.crit ? 1 : 0, tk: alvo.id };
+    efeitoLocal(f);
+    if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
+  }
+  // o efeito chegou (aqui, ou de um sinal do mestre)
+  function efeitoLocal(f) {
+    if (!App.habFx) App.habFx = [];
+    App.habFx.push(Object.assign({}, f, { t0: performance.now(), seed: Math.random() * 6 })); if (App.habFx.length > 6) App.habFx.shift();
+    som(f.an);
+    const sc = Store.scene(), voo = f.an === 'bala' ? 120 : (f.an === 'flecha' || f.an === 'faca') ? 330 : 120;
+    setTimeout(() => {
+      if (f.er) { som('errou'); flutua(f.x1, f.y1 - sc.cell * 0.4, 'Errou!', '#d8d8d8'); return; }
+      som('acerto');
+      const t = f.tk ? Store.get('tokens', f.tk) : null;
+      if (t && !(App.efTok && App.efTok[t.id] && App.efTok[t.id].k === 'abatido')) { const ang = Math.atan2(f.y1 - f.y0, f.x1 - f.x0); App.efTok = App.efTok || {}; App.efTok[t.id] = { k: 'tranco', t0: performance.now(), dx: Math.cos(ang) * sc.cell * (f.cr ? 0.45 : 0.25), dy: Math.sin(ang) * sc.cell * (f.cr ? 0.45 : 0.25) }; }
+      if (f.cr) { som('critico'); flutua(f.x1, f.y1 - sc.cell * 0.9, 'CRÍTICO!', '#ffd447', 1.6); try { if (typeof Marcas !== 'undefined') Marcas.tela('treme'); } catch (e) { /* sem tremor */ } }
+      Render.request();
+    }, voo);
+  }
+  function abatido(tokId) {
+    const t = Store.get('tokens', tokId); if (!t) return;
+    App.efTok = App.efTok || {}; App.efTok[tokId] = { k: 'abatido', t0: performance.now() }; App.ultimoAbatido = tokId;
+    som('abatido');
+    const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 1.1, 'ABATIDO', '#ff6a5a', 1.5);
+    const v = h('div', { class: 'atq-vinheta' }); document.body.append(v); setTimeout(() => v.remove(), 1700);
+    Render.request();
+  }
+  // um texto que sobe e some no mapa (o "click!", o "Errou!", o "5/6")
+  const textos = [];
+  function flutua(x, y, txt, cor, tam) { textos.push({ x, y, txt, cor, tam: tam || 1, t0: performance.now() }); if (textos.length > 12) textos.shift(); Render.request(); }
+
+  /* ================= a tela de confronto (o desenho, igual para todos) ================= */
+  const avatar = t => { try { return UI.kit.tokenAvatar(t); } catch (e) { return h('span', { class: 'atq-av', text: String(t && t.name || '?').slice(0, 2) }); } };
+  function fecharTela(manter) { if (tela) { tela.remove(); tela = null; } if (!manter) { clearTimeout(fecharTela.tm); } }
+  const euRolo = S => S && S.quem && (S.quem === 'gm' ? isGM() : !isGM() && S.quem === App.viewer);
+  function pedirRolar(L) {
+    if (isGM()) { rolarLado(L); return; }
+    const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqRolar', id: C.id, lado: L });
+    if (!ok) toast('A mesa precisa estar no ar.');
+    else { const b = tela && tela.querySelector('#atq-rolar-' + L); if (b) { b.disabled = true; b.textContent = 'Rolando…'; } }
+  }
+  function desenharTela() {
+    if (!C) { fecharTela(); return; }
+    const sc = Store.scene(); if (C.cena && C.cena !== sc.id) return;
+    const de = Store.get('tokens', C.de), alvo = Store.get('tokens', C.alvo);
+    const novo = !tela;
+    if (novo) { tela = h('div', { class: 'atq-conf', role: 'dialog', 'aria-label': 'Confronto' }); document.body.append(tela); som('pousou'); }
+    const ladoEl = (L, t) => {
+      const S = C[L], r = C['r' + L];
+      if (S.num != null) return h('div', { class: 'atq-l atq-l-num' }, h('div', { class: 'atq-ln', text: 'Precisa tirar' }), h('div', { class: 'atq-dado atq-num', text: String(S.num) }), h('div', { class: 'atq-lr', text: 'ou mais' }));
+      const quemN = S.quem === 'gm' ? 'o mestre' : ((Store.S.players.find(p => p.id === S.quem) || {}).name || 'o jogador');
+      return h('div', { class: 'atq-l', 'data-l': L },
+        t ? avatar(t) : null,
+        h('div', { class: 'atq-ln', text: S.nome }),
+        h('div', { class: 'atq-lr', text: `${S.rot} ${S.valor}` + (S.valor - S.fixa > 0 ? ` · 1d${S.valor - S.fixa}${S.fixa ? ' + ' + S.fixa : ''}` : ' · fixa total') }),
+        h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
+        h('div', { class: 'atq-tot', id: 'atq-tot-' + L, text: r && visto[L] && !anim[L] ? `= ${r.total}` : '' }),
+        r ? null : euRolo(S) ? h('button', { type: 'button', class: 'atq-rolar', id: 'atq-rolar-' + L, onclick: () => pedirRolar(L), text: '🎲 Rolar' })
+          : h('div', { class: 'atq-esp' }, h('span', { text: `esperando ${quemN}…` }), isGM() ? h('button', { type: 'button', class: 'atq-por', id: 'atq-por-' + L, onclick: () => rolarLado(L), text: 'rolar por ele' }) : null));
+    };
+    const ver = h('div', { class: 'atq-ver', id: 'atq-ver' });
+    tela.replaceChildren(h('div', { class: 'atq-card' },
+      h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
+      h('div', { class: 'atq-lados' }, ladoEl('a', de), h('div', { class: 'atq-vs', text: 'VS' }), ladoEl('b', alvo)),
+      ver,
+      isGM() ? h('button', { type: 'button', class: 'atq-x', id: 'atq-cancelar', title: 'Cancelar o confronto', onclick: () => fechar(), text: '×' }) : null));
+    // os dados que acabaram de chegar rolam; o veredito vem depois deles
+    let espera = 0;
+    for (const L of ['a', 'b']) if (C['r' + L] && !visto[L]) { rolarDado(L, C['r' + L], espera); espera += 700; }
+    const ultimo = espera ? espera + 1150 : 0;
+    if (C.fim && !visto.fim) setTimeout(() => veredito(), ultimo);
+    else if (C.fim) veredito(true);
+  }
+  // (o dado é procurado a cada passo: a tela pode ser redesenhada no meio, quando chega o outro lado)
+  function rolarDado(L, r, atraso) {
+    visto[L] = true; anim[L] = true;
+    setTimeout(() => {
+      som('dados');
+      const die = Math.max(1, r.die || 1), t0 = performance.now();
+      const it = setInterval(() => {
+        const el = tela && tela.querySelector('#atq-dado-' + L), tot = tela && tela.querySelector('#atq-tot-' + L);
+        if (!el) { clearInterval(it); anim[L] = false; return; }
+        el.classList.remove('vazio'); el.classList.add('rolando');
+        el.textContent = String(1 + Math.floor(Math.random() * die));
+        if (performance.now() - t0 > 1050) {
+          clearInterval(it); anim[L] = false;
+          el.textContent = String(r.die ? r.d : r.total); el.classList.remove('rolando'); el.classList.add('pousou');
+          if (r.die > 1 && r.d === r.die) el.classList.add('max'); if (r.die > 1 && r.d === 1) el.classList.add('min');
+          if (tot) tot.textContent = `= ${r.total}`; som('pousou');
+        }
+      }, 55);
+    }, atraso);
+  }
+  function veredito(ja) {
+    if (!C || !tela) return;
+    visto.fim = true;
+    const v = tela.querySelector('#atq-ver'); if (!v) return;
+    tela.classList.toggle('acertou', C.fim === 'acertou'); tela.classList.toggle('errou', C.fim === 'errou'); tela.classList.toggle('crit', !!(C.crit && C.fim === 'acertou'));
+    if (C.fim === 'empate') {
+      v.replaceChildren(h('b', { text: 'Empate!' }), isGM() ? h('span', { class: 'atq-emp' }, h('button', { type: 'button', id: 'atq-emp-sim', onclick: () => decidirEmpate('acertou'), text: 'Acertou' }), h('button', { type: 'button', id: 'atq-emp-nao', onclick: () => decidirEmpate('errou'), text: 'Errou' })) : h('small', { text: 'o mestre decide' }));
+      return;
+    }
+    const txt = C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
+    v.replaceChildren(h('b', { text: txt }), C.fim === 'acertou' && !isGM() ? h('small', { text: 'o mestre está definindo o dano…' }) : null);
+    if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
+    if (!isGM()) { clearTimeout(fecharTela.tm); fecharTela.tm = setTimeout(() => { if (C && C.fim === 'errou') { C = null; fecharTela(); } }, 4000); }
+  }
+  function dadoSolo(o) {
+    const el = h('div', { class: 'atq-solo' }, h('div', { class: 'atq-card' }, h('div', { class: 'atq-tit', text: o.titulo }), h('div', { class: 'atq-dado vazio', id: 'atq-dado-s', text: '?' }), h('div', { class: 'atq-tot', id: 'atq-tot-s' })));
+    document.body.append(el);
+    const r = o.r, d = el.querySelector('#atq-dado-s'), tot = el.querySelector('#atq-tot-s'), die = Math.max(1, r.die || 1), t0 = performance.now();
+    som('dados'); d.classList.remove('vazio'); d.classList.add('rolando');
+    const it = setInterval(() => { d.textContent = String(1 + Math.floor(Math.random() * die)); if (performance.now() - t0 > 1000) { clearInterval(it); d.textContent = String(r.die ? r.d : r.total); d.classList.remove('rolando'); d.classList.add('pousou'); tot.textContent = `= ${r.total}`; som('pousou'); } }, 55);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  /* ================= o que chega pela mesa ================= */
+  // no mestre: o pedido do jogador (atacar, ou rolar o lado dele)
+  function pedidoDe(quem, op, sc) {
+    if (!op || typeof op !== 'object') return false;
+    if (op.t === 'atq') {
+      const de = sc.tokens.find(t => t.id === op.de), alvo = sc.tokens.find(t => t.id === op.alvo);
+      if (!de || !alvo || !(de.owner === quem || de.owner === '*') || !op.arma) return false;
+      const a = op.arma, arma = { id: String(a.id || '').slice(0, 60), nome: String(a.nome || 'Ataque').slice(0, 60), an: ARMAS_AN.has(a.an) ? a.an : 'corte', dano: Number(a.dano) > 0 ? Math.round(Number(a.dano)) : null, atr: /^[A-Z]{3}$/.test(a.atr || '') ? a.atr : 'FOR', el: ELS.has(a.el) ? a.el : '' };
+      setTimeout(() => preparar({ de: de.id, alvo: alvo.id, arma }, quem), 0);
+      return true;
+    }
+    if (op.t === 'atqRolar') {
+      if (!C || op.id !== C.id || !(op.lado === 'a' || op.lado === 'b')) return false;
+      const S = C[op.lado]; if (!S || S.quem !== quem) return false;
+      rolarLado(op.lado); return true;
+    }
+    return false;
+  }
+  // em todos: o sinal do mestre (a tela de confronto, o dado do dano, o golpe final, o fim)
+  function chegou(p) {
+    if (!p || isGM()) return;
+    if (p.s === 'conf' && p.c && typeof p.c === 'object') {
+      if (!C || C.id !== p.c.id) { visto.a = visto.b = visto.fim = false; fecharTela(); }
+      C = p.c; desenharTela(); return;
+    }
+    if (p.s === 'fim') { if (C && (!p.id || C.id === p.id)) { C = null; fecharTela(); } return; }
+    if (p.s === 'dado' && p.r) { dadoSolo(p); return; }
+    if (p.s === 'abatido' && p.tok) { abatido(p.tok); return; }
+    if (p.s === 'recusado' && p.para === App.viewer) { toast(`O mestre recusou o ataque (${p.arma || 'arma'}).`, { key: 'atq-ped' }); }
+  }
+  // o efeito de arma que chegou nos sinais (o som, o tranco, o "Errou!", o crítico)
+  function fxChegou(f) { if (ARMAS_AN.has(f.an) && (f.tk || f.er)) { const x = Object.assign({}, f); App.habFx.pop(); efeitoLocal(x); } }
+  // a recarga: o pente enchendo junto do token
+  function recarregou(t, d) {
+    som('recarga');
+    App.efTok = App.efTok || {}; App.efTok[t.id] = { k: 'pente', t0: performance.now(), cap: d.cap, bal: d.bal };
+    Render.request();
+  }
+
+  document.addEventListener('keydown', e => { if (mira && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
+
+  /* ================= o desenho no mapa ================= */
+  function desenhar(ctx, px, sc) {
+    const now = performance.now();
+    let vivo = false;
+    if (mira) {
+      const de = Store.get('tokens', mira.de);
+      if (de && mira.x != null) {
+        const [x0, y0] = centro(de), C2 = sc.cell;
+        const hit = Tools.hitTest({ x: mira.x, y: mira.y }, { tokensOnly: true, noProps: true }), alvo = hit && hit.id !== de.id ? Store.get('tokens', hit.id) : null;
+        const [x1, y1] = alvo ? centro(alvo) : [mira.x, mira.y];
+        ctx.save();
+        ctx.setLineDash([C2 * 0.18, C2 * 0.12]); ctx.lineDashOffset = -now / 30; ctx.lineWidth = Math.max(2, 3 * px); ctx.strokeStyle = alvo ? '#ff5a4a' : 'rgba(255,220,160,0.8)';
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+        const R = alvo ? (alvo.size || 1) * C2 * 0.55 : C2 * 0.3, gira = now / 600;
+        ctx.strokeStyle = alvo ? '#ff5a4a' : '#ffdca0'; ctx.lineWidth = Math.max(2, 3 * px);
+        ctx.beginPath(); ctx.arc(x1, y1, R, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 4; i++) { const a = gira + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x1 + Math.cos(a) * R * 0.7, y1 + Math.sin(a) * R * 0.7); ctx.lineTo(x1 + Math.cos(a) * R * 1.25, y1 + Math.sin(a) * R * 1.25); ctx.stroke(); }
+        if (alvo) { ctx.font = `700 ${Math.round(C2 * 0.32)}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ff5a4a'; ctx.fillText(mira.arma.nome, x1, y1 - R - C2 * 0.15); }
+        ctx.restore(); vivo = true;
+      }
+    }
+    // o pente enchendo
+    for (const [id, ef] of Object.entries(App.efTok || {})) {
+      if (ef.k !== 'pente') continue;
+      const t = Store.get('tokens', id), a = (now - ef.t0) / 1100;
+      if (!t || a > 1) { delete App.efTok[id]; continue; }
+      const [x, y] = centro(t), C2 = sc.cell, n = Math.min(12, ef.cap), w = C2 * 0.12, gap = w * 0.5, larg = n * (w + gap), x0 = x - larg / 2, yy = y - (t.size || 1) * C2 * 0.75;
+      ctx.save(); ctx.globalAlpha = a > 0.8 ? (1 - a) / 0.2 : 1;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x0 - gap, yy - w * 2.2, larg + gap, w * 3);
+      for (let i = 0; i < n; i++) { const on = i < Math.round(Math.min(1, a / 0.7) * Math.min(n, ef.bal)); ctx.fillStyle = on ? '#ffd27a' : 'rgba(255,255,255,0.15)'; ctx.fillRect(x0 + i * (w + gap), yy - w * 1.8, w, w * 2.2); }
+      ctx.restore(); vivo = true;
+    }
+    // os textos que sobem
+    for (let i = textos.length - 1; i >= 0; i--) {
+      const tx = textos[i], a = (now - tx.t0) / 1300;
+      if (a > 1) { textos.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = a > 0.7 ? (1 - a) / 0.3 : 1; ctx.textAlign = 'center';
+      const fs = Math.round(sc.cell * 0.34 * tx.tam * (a < 0.12 ? 0.6 + a * 3.3 : 1));
+      ctx.font = `900 ${fs}px system-ui`; ctx.lineWidth = Math.max(3, fs * 0.18); ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      const y = tx.y - a * sc.cell * 0.6;
+      ctx.strokeText(tx.txt, tx.x, y); ctx.fillStyle = tx.cor; ctx.fillText(tx.txt, tx.x, y);
+      ctx.restore(); vivo = true;
+    }
+    if (vivo) Render.request();
+  }
+  // o tranco e a queda do token (o 08-render chama no corpo do token, dentro do save)
+  function noToken(c, t, cx, cy) {
+    const ef = App.efTok && App.efTok[t.id]; if (!ef) return;
+    const a = performance.now() - ef.t0;
+    if (ef.k === 'tranco') { if (a > 300) { delete App.efTok[t.id]; return; } const k = Math.sin(a / 300 * Math.PI); c.translate(ef.dx * k, ef.dy * k); Render.request(); return; }
+    if (ef.k === 'abatido') {
+      if (a > 1600) { delete App.efTok[t.id]; return; }
+      const k = Math.min(1, a / 900), q = 1 - Math.pow(1 - k, 3);
+      c.translate(cx, cy); c.rotate(q * 1.2); c.scale(1 - q * 0.12, 1 - q * 0.12); c.translate(-cx, -cy);
+      c.filter = `grayscale(${Math.round(q * 100)}%) brightness(${1 - q * 0.35})`;
+      Render.request();
+    }
+  }
+
+  return { atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+})();

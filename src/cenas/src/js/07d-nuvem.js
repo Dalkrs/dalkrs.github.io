@@ -725,6 +725,7 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'andar') { if (moverDeAndar(Array.isArray(op.ids) ? op.ids : [op.id], sc.id, op.para, quem, typeof op.p === 'string' ? op.p : null)) tocadas.add(op.para); continue; }   // (lote 78/82) a escada
               if (ehObj(op) && op.t === 'item') { Fichas.usoPedido(quem, op, sc); continue; }      // um item da bolsa dele, num token (lote 5)
               if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
+              if (ehObj(op) && (op.t === 'atq' || op.t === 'atqRolar')) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque
               if (ehObj(op) && op.t === 'enc') { const d = sc.tokens.find(t => t.id === op.de); if (d && (d.owner === quem || d.owner === '*') && typeof PainelBarras !== 'undefined' && PainelBarras.mexerEnc) PainelBarras.mexerEnc(d.id, String(op.enc || ''), op.como === 'manter' ? 'manter' : 'soltar'); continue; }   // (lote 241)      // (lote 185) uma habilidade nos alvos: a janela do mestre
               const v = Proj.validar(op, quem, sc);         // contra a cena como está agora: as anteriores do lote já valeram
               if (!v || !Store.remoteIn(sc.id, [v])) continue;
@@ -814,12 +815,22 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, by: by || 'mestre', cena: S.current }, false);
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
   // (lote 317) a resposta do mestre ao pedido com faixa de custo: vai só para o jogador que pediu
   function custoHab(o) { if (modo !== 'mestre' || !ehObj(o) || typeof o.para !== 'string') return; porPing({ id: uid('cu'), k: 'custo', para: o.para, pid: String(o.pid || ''), ok: !!o.ok, v: Math.max(0, Math.round(Number(o.v) || 0)), x: 0, y: 0, cena: S.current, by: eu }); }
+  // (lote 318) o ataque: o pedido do jogador (atacar, rolar o lado dele) e o sinal do mestre (a tela de confronto)
+  function pedirAtq(op) {
+    if (modo !== 'jogador' || vazia || !ehObj(op)) return false;
+    const s40 = v => String(v == null ? '' : v).slice(0, 40);
+    if (op.t === 'atq' && ehObj(op.arma)) pedir([{ t: 'atq', de: s40(op.de), alvo: s40(op.alvo), arma: { id: String(op.arma.id || '').slice(0, 60), nome: String(op.arma.nome || '').slice(0, 60), an: s40(op.arma.an), dano: Number(op.arma.dano) > 0 ? Math.round(Number(op.arma.dano)) : null, atr: s40(op.arma.atr), el: s40(op.arma.el) } }]);
+    else if (op.t === 'atqRolar') pedir([{ t: 'atqRolar', id: s40(op.id), lado: op.lado === 'b' ? 'b' : 'a' }]);
+    else return false;
+    return true;
+  }
+  function atqPing(o) { if (modo !== 'mestre' || !ehObj(o)) return; porPing(Object.assign({}, o, { id: uid('aq'), k: 'atq', x: 0, y: 0, cena: S.current, by: eu })); }
   function fxTela(k) { if (modo === 'mestre' && (k === 'clarao' || k === 'treme')) porPing({ id: uid('fx'), k: 'tela', te: k, x: 0, y: 0, cena: S.current, by: eu }); }
 
   // (lote 246) o número do golpe ou da cura num token cuja Vida os jogadores não veem em números
@@ -1007,11 +1018,12 @@ const Nuvem = (() => {
     for (const p of Array.isArray(vp.pings) ? vp.pings : []) {
       if (!ehObj(p) || pingsVistos.has(p.id)) continue;
       pingsVistos.add(p.id);
+      if (p.k === 'atq') { if ((!p.cena || p.cena === S.current) && typeof Ataque !== 'undefined') Ataque.chegou(p); continue; }   // (lote 318) o confronto
       if (p.k === 'custo') { if (p.para === eu && typeof PainelBarras !== 'undefined' && PainelBarras.pagouFaixa) PainelBarras.pagouFaixa(p); continue; }   // (lote 317)
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); Render.request(); } continue; }   // (lote 246)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -1365,7 +1377,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
