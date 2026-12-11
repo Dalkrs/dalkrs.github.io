@@ -137,8 +137,7 @@ const Ataque = (() => {
     if (!mira) return;
     mira.x = p.x; mira.y = p.y;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true }), id = hit && hit.id !== mira.de ? hit.id : null;
-    mira.alvo = id;
-    Render.request();
+    if (id !== mira.alvo) { mira.alvo = id; Render.request(); }      // (o resto segue na animação do mapa, que se segura no mapa pesado)
   }
   function clique(p) {
     if (!mira) return false;
@@ -470,21 +469,29 @@ const Ataque = (() => {
       ctx.strokeText(tx.txt, tx.x, y); ctx.fillStyle = tx.cor; ctx.fillText(tx.txt, tx.x, y);
       ctx.restore(); vivo = true;
     }
-    if (vivo) Render.request();
   }
   // o tranco e a queda do token (o 08-render chama no corpo do token, dentro do save)
+  /* (lote 319) o que está mexendo (a mira, os textos, o tranco, a queda, o pente) entra na animação do mapa, que já se
+     segura no mapa pesado (~10 a 20 quadros por segundo). Pedir um quadro novo a cada quadro (Render.request) fazia o
+     mapa inteiro — a névoa, a visão, as luzes — ser redesenhado 60 vezes por segundo e travava a máquina do mestre. */
+  function animando() {
+    if (mira || textos.length) return true;
+    const ef = App.efTok; if (!ef) return false;
+    const agora = performance.now();
+    for (const id in ef) { const e = ef[id], dur = e.k === 'tranco' ? 300 : e.k === 'abatido' ? 1600 : 1100; if (agora - e.t0 < dur) return true; delete ef[id]; }
+    return false;
+  }
   function noToken(c, t, cx, cy) {
     const ef = App.efTok && App.efTok[t.id]; if (!ef) return;
     const a = performance.now() - ef.t0;
-    if (ef.k === 'tranco') { if (a > 300) { delete App.efTok[t.id]; return; } const k = Math.sin(a / 300 * Math.PI); c.translate(ef.dx * k, ef.dy * k); Render.request(); return; }
+    if (ef.k === 'tranco') { if (a > 300) { delete App.efTok[t.id]; return; } const k = Math.sin(a / 300 * Math.PI); c.translate(ef.dx * k, ef.dy * k); return; }
     if (ef.k === 'abatido') {
       if (a > 1600) { delete App.efTok[t.id]; return; }
       const k = Math.min(1, a / 900), q = 1 - Math.pow(1 - k, 3);
       c.translate(cx, cy); c.rotate(q * 1.2); c.scale(1 - q * 0.12, 1 - q * 0.12); c.translate(-cx, -cy);
       c.globalAlpha *= 1 - q * 0.45;      // (sem filtro de canvas: o filtro pesa demais em máquina fraca)
-      Render.request();
     }
   }
 
-  return { atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();
