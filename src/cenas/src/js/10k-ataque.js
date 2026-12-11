@@ -132,7 +132,14 @@ const Ataque = (() => {
   let mira = null;
   const ativa = () => !!mira;
   function cancelar() { if (!mira) return; mira = null; Render.request(); toast('Ataque cancelado.', { key: 'atq-mira' }); }
-  function mover(p) { if (!mira) return; mira.x = p.x; mira.y = p.y; Render.request(); }
+  // (o alvo sob o cursor é achado aqui, quando o mouse mexe — não a cada quadro do mapa)
+  function mover(p) {
+    if (!mira) return;
+    mira.x = p.x; mira.y = p.y;
+    const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true }), id = hit && hit.id !== mira.de ? hit.id : null;
+    mira.alvo = id;
+    Render.request();
+  }
   function clique(p) {
     if (!mira) return false;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
@@ -428,7 +435,7 @@ const Ataque = (() => {
       const de = Store.get('tokens', mira.de);
       if (de && mira.x != null) {
         const [x0, y0] = centro(de), C2 = sc.cell;
-        const hit = Tools.hitTest({ x: mira.x, y: mira.y }, { tokensOnly: true, noProps: true }), alvo = hit && hit.id !== de.id ? Store.get('tokens', hit.id) : null;
+        const alvo = mira.alvo ? Store.get('tokens', mira.alvo) : null;
         const [x1, y1] = alvo ? centro(alvo) : [mira.x, mira.y];
         ctx.save();
         ctx.setLineDash([C2 * 0.18, C2 * 0.12]); ctx.lineDashOffset = -now / 30; ctx.lineWidth = Math.max(2, 3 * px); ctx.strokeStyle = alvo ? '#ff5a4a' : 'rgba(255,220,160,0.8)';
@@ -474,7 +481,7 @@ const Ataque = (() => {
       if (a > 1600) { delete App.efTok[t.id]; return; }
       const k = Math.min(1, a / 900), q = 1 - Math.pow(1 - k, 3);
       c.translate(cx, cy); c.rotate(q * 1.2); c.scale(1 - q * 0.12, 1 - q * 0.12); c.translate(-cx, -cy);
-      c.filter = `grayscale(${Math.round(q * 100)}%) brightness(${1 - q * 0.35})`;
+      c.globalAlpha *= 1 - q * 0.45;      // (sem filtro de canvas: o filtro pesa demais em máquina fraca)
       Render.request();
     }
   }

@@ -24,6 +24,9 @@ const { open } = require('./lib');
   const [bx, by] = await tela(ids[1]);
   await page.mouse.move(bx - 30, by - 20); await page.mouse.move(bx, by); await w(150);
   if (F) await page.screenshot({ path: F + '/l318-mira.png' });
+  // (lote 319) mirando, o mapa não pode travar: o alvo sob o cursor é achado no movimento do mouse, não a cada quadro
+  const fps = await ev(() => new Promise(res => { const t0 = performance.now(); let n = 0; const f = () => { n++; if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res(n / 1.5); }; requestAnimationFrame(f); }));
+  chk(fps >= 20, 'mirando, o mapa segue leve (' + Math.round(fps) + ' quadros por segundo)');
   await page.mouse.click(bx, by); await w(300);
   chk(await page.locator('.modal', { hasText: 'Preparar o confronto' }).count() === 1, 'o mestre prepara o confronto');
   await page.fill('#atq-p-va', '100'); await page.fill('#atq-p-vb', '1');
