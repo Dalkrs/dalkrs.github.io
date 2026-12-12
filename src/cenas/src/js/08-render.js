@@ -1283,6 +1283,7 @@ const Render = (() => {
       const b = still ? 0.5 : voo ? Math.min(1, (age - voo) / (1 - voo)) : age;   // 0 → 1 depois do voo
       const fade = Math.max(0, 1 - b);
       // (lote 318) errou: o projétil passou; só a poeira lá longe
+      if (f.np && voa) continue;      // (lote 322) entrou no portal: sem impacto
       if (f.er && voa) { for (let i = 0; i < 5; i++) { const a2 = i / 5 * TAU + f.seed; sq(tx + Math.cos(a2) * C * 0.3 * b, ty + Math.sin(a2) * C * 0.3 * b, q * 0.8, '#b8a890', fade * 0.8); } continue; }
       // (lote 318) a bala acertou: as faíscas (no crítico, maiores)
       if (an === 'bala') { const Rb = C * (f.cr ? 0.9 : 0.5) * b; for (let i = 0; i < 8; i++) { const a2 = i / 8 * TAU + f.seed; sq(tx + Math.cos(a2) * Rb, ty + Math.sin(a2) * Rb, q * (f.cr ? 1.2 : 0.8), i % 2 ? '#ffffff' : cor, fade); } sq(tx, ty, q * 2.5 * fade, '#ffffff', fade); continue; }
@@ -1991,6 +1992,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
+    if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição
     // (lote 65) os rabiscos do lápis, por cima de tudo (da névoa também: são recados para a mesa)
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);

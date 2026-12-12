@@ -372,6 +372,7 @@ function atravessar(t, antes, sc) {
     if (dentro(ax, ay, g.x, g.y) || dentro(ax, ay, g.x2, g.y2)) continue;          // já estava num dos círculos: não atravessa
     const ent = dentro(bx, by, g.x, g.y), sai = !ent && dentro(bx, by, g.x2, g.y2);
     if (!ent && !sai) continue;
+    if (typeof Especial !== 'undefined' && !Especial.passa(e, t, sc)) continue;      // (lote 322) o portal só dos aliados
     const h = t.size * sc.cell / 2, [cx, cy] = ent ? [g.x2, g.y2] : [g.x, g.y];
     const [x, y] = snapTok(sc, cx - h, cy - h, t.size, false);
     return { x, y, portal: e.id };
@@ -1535,11 +1536,18 @@ const Act = {
       if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null)) tn.cur = tn.list[0].id;
       turnPularSurpresos(tn);
       Store.tx('Iniciar combate', () => Store.scn({ turn: tn }));
+      if (typeof Especial !== 'undefined') Especial.comecou(Store.scene());      // (lote 322) a primeira foto, para o Rebobinar
       return ended;
     }
     let i = tn.list.findIndex(e => e.id === tn.cur);
     const from = i, fromRound = tn.round;
     const leaving = i >= 0 ? tn.list[i] : null;
+    // (lote 322) o Acelerado joga de novo (uma vez por rodada): a vez fica com ele
+    if (d > 0 && typeof Especial !== 'undefined' && Especial.segura(sc, tn, leaving)) {
+      Store.tx('Acelerado: joga de novo', () => Store.scn({ turn: tn }));
+      UI.toast(`${(sc.tokens.find(t => t.id === leaving.token) || {}).name || 'Ele'} está acelerado: joga de novo.`, { key: 'turno-ex' });
+      return ended;
+    }
     let wrapped = false, fresh = false;
     i += d;
     if (i >= tn.list.length) { i = 0; tn.round++; wrapped = true; }
@@ -1550,6 +1558,11 @@ const Act = {
       else if (i > 0) i--; else break;
     }
     tn.cur = tn.list[i].id;
+    // (lote 322) o Parado no tempo é pulado; o Lento vai para o fim da rodada
+    const avEx = d > 0 && typeof Especial !== 'undefined' ? Especial.ajeita(sc, tn) : [];
+    if (tn.round !== fromRound) wrapped = true;
+    i = tn.list.findIndex(e => e.id === tn.cur);
+    if (avEx.length) setTimeout(() => UI.toast(avEx.join(' '), { key: 'turno-ex' }), 50);
     if (d > 0) tn.andou = true;                                         // (lote 80) a vez já passou: rolar não mexe mais nela
     if (d < 0 && i === from && tn.round === fromRound) return ended;     // já está no começo: nada a voltar
     if (d > 0 && tn.list[i].reac) delete tn.list[i].reac;               // a vez chegou: a espera pela reação acabou
@@ -1594,6 +1607,7 @@ const Act = {
         }
       }
     });
+    if (d > 0 && typeof Especial !== 'undefined') Especial.depois(Store.scene(), Store.scene().turn, wrapped);      // (lote 322) a foto da rodada e o eco
     return ended;
   },
 };

@@ -210,7 +210,7 @@ window.FichasHabs = (() => {
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
   const CAT_TXT = { classe: 'Vem da classe do personagem.', raca: 'Vem da raça do personagem.', especial: 'Única: bênção, prêmio, segredo… (a aba dourada).' };
-  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.']];
+  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
   const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
   const MAIS_ROT = { d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados', iv: '+ Vida (invocação/forma)', id: '+ Dano da invocação (tier)', it: '+ Tamanho (invocação/forma)' };
@@ -243,13 +243,14 @@ window.FichasHabs = (() => {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? Object.assign({ b: h.custo.b, v: h.custo.v }, h.custo.ate > h.custo.v ? { ate: h.custo.ate } : null) : null,
-      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover' }[x])).filter(Boolean)),
+      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
       d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
       mv: sp0.mv ? { k: sp0.mv.k, d: sp0.mv.d } : { k: 'empurra', d: 2 },
       z: sp0.z ? { fx: sp0.z.fx, t: sp0.z.t } : { fx: 'fogo', t: 3 },
       inv: sp0.inv ? Object.assign({ dn: 0 }, sp0.inv) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3, dn: 0 },
-      tf: sp0.tf ? Object.assign({}, sp0.tf) : { t: 3, tam: 1, vida: 0 }, forma: h.forma || '',   // (lote 302)
+      tf: sp0.tf ? Object.assign({}, sp0.tf) : { t: 3, tam: 1, vida: 0 }, forma: h.forma || '',
+      ex: sp0.ex ? Object.assign({ q: 'todos', tr: 0 }, sp0.ex) : { k: 'portal', t: 3, q: 'todos', tr: 0 },   // (lote 322) o efeito especial   // (lote 302)
       graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
       od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}), c: (h.od.c || []).map(y => y.slice()), tira: (h.od.tira || []).slice() } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {}, c: [], tira: [] },
     };
@@ -269,6 +270,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('zona')) s.z = { fx: st.z.fx, t: st.z.t };
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
+      if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? Object.assign({ b: st.custo.b, v: st.custo.v }, st.custo.ate > st.custo.v ? { ate: st.custo.ate } : null) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
@@ -312,6 +314,8 @@ window.FichasHabs = (() => {
         ${x.m === 'alvo' || x.m === 'ponto' ? `<div class="wz-linha">${passoNum(pre + 'al', x.al || 6, 1, 30, 'até quantos hexágonos')}</div>` : ''}
         ${x.m !== 'volta' ? `<span class="wz-rot">Que área?</span><div class="wz-chips">${igual(pre + 'f', o.f === undefined)}${Hh.FORMAS.map(([v, n]) => card(pre + 'f', v, v ? n : 'Só um', '', o.f === v)).join('')}</div>` : ''}
         ${areaX ? `<div class="wz-linha">${passoNum(pre + 'r', x.r || 1, 1, 10, 'tamanho da área')}</div><span class="wz-rot">Quem a área pega?</span><div class="wz-chips">${igual(pre + 'q', o.q === undefined)}${Hh.QUEM.map(([v, n]) => card(pre + 'q', v, n, '', o.q === v, 'q-' + v)).join('')}</div>` : ''}
+        ${st.ef.has('esp') && st.ex.k === 'portal' ? `<span class="wz-rot">O portal ${e(rotulo)}: quem passa?</span><div class="wz-chips">${igual(pre + 'exq', o.exq === undefined)}${card(pre + 'exq', 'todos', 'Qualquer token', '', o.exq === 'todos')}${card(pre + 'exq', 'aliados', 'Só os aliados', '', o.exq === 'aliados')}</div>
+          <span class="wz-rot">Tiros e magias passam?</span><div class="wz-chips">${igual(pre + 'extr', o.extr === undefined)}${card(pre + 'extr', '1', 'Passam', '', o.extr === 1)}${card(pre + 'extr', '0', 'Não passam', '', o.extr === 0)}</div>` : ''}
         ${tem ? `<button type="button" class="mini" data-spigual="${pre}">Voltar tudo para igual</button>` : ''}</div></details>`;
     }
     // as condições do grau: as que já vêm de antes (dá para tirar) e as novas (entram ou trocam a de mesmo nome)
@@ -422,7 +426,18 @@ window.FichasHabs = (() => {
               <p class="hint">Para crescer com o grau (Vida, dano, tamanho e quantos), abra "Números" em cada grau, mais abaixo.</p>`)
           + bloco('tf', `<span class="wz-rot">A forma</span>
               <div class="wz-linha">${passoNum('tft', st.tf.t, 0, 20, 'turnos (0 = até tirar)')}${passoNum('tftam', st.tf.tam || 1, 1, 4, 'tamanho')}${passoNum('tfvida', st.tf.vida || 0, 0, 9999, 'Vida da forma (0 = nenhuma)')}</div>
-              <p class="hint">A imagem da forma: quem joga põe na ficha, na aba das habilidades. Nas Cenas, o token troca de imagem e de tamanho; com Vida da forma, ganha essa barra e volta ao normal quando ela acaba.</p>`);
+              <p class="hint">A imagem da forma: quem joga põe na ficha, na aba das habilidades. Nas Cenas, o token troca de imagem e de tamanho; com Vida da forma, ganha essa barra e volta ao normal quando ela acaba.</p>`)
+          + bloco('esp', (() => {      // (lote 322) o efeito especial: um card para cada, com o desenho e o que faz
+            const ESP = Hh.ESPECIAIS || [], grupos = [...new Set(ESP.map(x => x[2]))], ex = st.ex;
+            const semTurno = ['rebobinar', 'eco', 'premonicao'].includes(ex.k);
+            return `<span class="wz-rot">Qual efeito?</span>` + grupos.map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-cards wz-ex">${ESP.filter(x => x[2] === gp).map(([k, n, , t]) => card('exk', k, n, t, ex.k === k, 'ex-' + k)).join('')}</div></div>`).join('')
+              + (semTurno ? '' : `<div class="wz-linha">${passoNum('ext', ex.t || 2, 1, 20, ex.k === 'portal' ? 'turnos aberto' : 'turnos')}</div>`)
+              + (ex.k === 'portal' ? `<span class="wz-rot">Quem passa pelo portal?</span><div class="wz-chips">${card('exq', 'todos', 'Qualquer token', '', ex.q !== 'aliados')}${card('exq', 'aliados', 'Só os aliados de quem abriu', '', ex.q === 'aliados')}</div>
+                  <div class="wz-chips">${card('extr', ex.tr ? '0' : '1', 'Tiros e magias também passam', 'um tiro que entra num círculo sai pelo outro', !!ex.tr)}</div>
+                  <p class="hint">Nas Cenas: quem usa clica onde fica a entrada e depois onde fica a saída. Para mudar quem passa num grau, abra "Mudar onde pega" no grau.</p>` : '')
+              + (ex.k === 'eco' ? `<p class="hint">Na rodada seguinte, na vez de quem usou, a habilidade acontece de novo no mesmo lugar, com os mesmos números.</p>` : '')
+              + (ex.k === 'premonicao' ? `<p class="hint">O site rola o próximo dado do alvo agora e mostra ao jogador: no próximo confronto ou teste, o dado sai assim.</p>` : '');
+          })());
       }
       if (k === 'onde') return pergunta('Onde ela pega?')
         + `<div class="wz-cards">${Hh.MIRAS.map(([x, n]) => card('mira', x, n, MIRA_TXT[x], st.m === x)).join('')}</div>`
@@ -533,6 +548,7 @@ window.FichasHabs = (() => {
       invdn: [() => st.inv.dn || 0, n => { st.inv.dn = n; }, 0, 5],   // (lote 301)
       tft: [() => st.tf.t, n => { st.tf.t = n; }, 0, 20], tftam: [() => st.tf.tam || 1, n => { st.tf.tam = n; }, 1, 4], tfvida: [() => st.tf.vida || 0, n => { st.tf.vida = n; }, 0, 9999],   // (lote 302)
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) { st.custo.v = n; if (st.custo.ate > 0 && st.custo.ate <= n) st.custo.ate = n + 1; } }, 0, 999],
+      ext: [() => st.ex.t || 2, n => { st.ex.t = n; }, 1, 20],      // (lote 322)
       cva: [() => st.custo && st.custo.ate ? st.custo.ate : 0, n => { if (st.custo) st.custo.ate = Math.max(n, (st.custo.v || 0) + 1); }, 1, 999],      // (lote 317) a faixa: o máximo
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
@@ -564,6 +580,9 @@ window.FichasHabs = (() => {
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;
+        else if (g === 'exk') { st.ex.k = val; const mz = ((Hh.ESPECIAIS || []).find(x => x[0] === val) || [])[4]; if (mz && !miraTocada) st.m = mz; if (val === 'portal' && st.m !== 'ponto') st.m = 'ponto'; }   // (lote 322)
+        else if (g === 'exq') st.ex.q = val;
+        else if (g === 'extr') st.ex.tr = val === '1' ? 1 : 0;
         else if (g === 'tforma') st.forma = val;                // (lote 302; lote 321: 'tforma' — o 'forma' é a área, e o clique no Círculo caía aqui)
         else if (g === 'mk') st.mk = val;                       // (lote 299)
         else if (g === 'an') st.an = val;                       // (lote 246)                       // (lote 243)
@@ -575,6 +594,7 @@ window.FichasHabs = (() => {
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
         else if (g === 'forma') st.f = val;
         else if (g === 'quem') st.q = val;
+        else if (/^(od|gs\d)(exq|extr)$/.test(g)) { const m = g.match(/^(od|gs\d)(exq|extr)$/), P = passoDe(m[1]); if (val === '=') delete P.sp[m[2]]; else P.sp[m[2]] = m[2] === 'extr' ? Number(val) : val; }   // (lote 322) o portal no grau
         else if (/^(od|gs\d)[mfq]$/.test(g)) { const P = passoDe(g.slice(0, -1)), k = g.slice(-1); if (val === '=') delete P.sp[k]; else P.sp[k] = val; }
         else if (g === 'cb') st.custo = val ? Object.assign({ b: val, v: st.custo && st.custo.v ? st.custo.v : 1 }, st.custo && st.custo.ate ? { ate: st.custo.ate } : null) : null;
         else if (g === 'cfx' && st.custo) { if (val === 'faixa') { if (!(st.custo.ate > st.custo.v)) st.custo.ate = (st.custo.v || 1) + 4; } else delete st.custo.ate; }      // (lote 317)
@@ -609,7 +629,7 @@ window.FichasHabs = (() => {
         Object.assign(st, { nome: mo.nome, desc: mo.desc || '', tipo: mo.tipo, el: mo.el || '', td: mo.td || '', ic: mo.ic || '', man: mo.man || 0, gat: mo.gat || '', rec: mo.rec ? Object.assign({}, mo.rec) : null,
           custo: mo.custo ? Object.assign({}, mo.custo) : null, m: sp.m || 'si', al: sp.al || 6, f: sp.f || '', r: sp.r || 1, q: sp.q || 'i', d: sp.d || 1, cu: sp.cu || 1, c: (sp.c || []).map(c => c.slice()),
           z: sp.z ? Object.assign({}, sp.z) : st.z, mv: sp.mv ? Object.assign({}, sp.mv) : st.mv });
-        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover' }[x])).filter(Boolean));
+        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp' }[x])).filter(Boolean));
         miraTocada = true; pintar('[data-wzt="nome"]');
       });
       const au = q(corpo, '[data-wzauto]'); if (au) au.onclick = () => { st.desc = Hh.descAuto(ler(), R_()); const d = q(corpo, '[data-wzt="desc"]'); if (d) d.value = st.desc; pintarLado(); };

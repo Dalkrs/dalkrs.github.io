@@ -27,6 +27,18 @@
   const MIRAS = Object.freeze([['si', 'Em você'], ['volta', 'Em volta de você'], ['alvo', 'Um alvo'], ['ponto', 'Um lugar']]);
   const FORMAS = Object.freeze([['', 'Nenhuma'], ['circ', 'Círculo'], ['cone', 'Cone'], ['line', 'Linha']]);
   const QUEM = Object.freeze([['i', 'Inimigos'], ['a', 'Aliados'], ['t', 'Todos']]);
+  /* (lote 322) Os efeitos especiais: o que a habilidade faz de diferente no mapa (o portal, o tempo, a mente…).
+     [k, nome, grupo, o que faz, mira sugerida]. sp.ex = { k, t (turnos) [, q 'todos'|'aliados', tr 0|1 (o portal)] } */
+  const ESPECIAIS = Object.freeze([
+    ['portal', 'Portal', 'Espaço', 'Dois círculos ligados: quem entra num sai no outro.', 'ponto'],
+    ['parar', 'Parar o tempo', 'Tempo', 'O alvo fica cinza e congelado: não age.', 'alvo'],
+    ['rebobinar', 'Rebobinar', 'Tempo', 'O alvo volta ao lugar e à Vida de 1 rodada atrás.', 'alvo'],
+    ['acelerar', 'Acelerar', 'Tempo', 'O alvo age duas vezes na rodada.', 'alvo'],
+    ['lentidao', 'Lentidão', 'Tempo', 'O alvo vai para o fim da fila da rodada.', 'alvo'],
+    ['eco', 'Eco temporal', 'Tempo', 'A habilidade se repete sozinha na rodada seguinte, no mesmo lugar.', ''],
+    ['premonicao', 'Premonição', 'Tempo', 'O próximo dado do alvo já sai sabido: o jogador vê antes.', 'alvo'],
+    ['envelhecer', 'Envelhecer', 'Tempo', 'O alvo fica velho e fraco (sépia) por uns turnos.', 'alvo'],
+  ]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -109,6 +121,7 @@
     if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam > 1 ? ', tamanho ' + sp.tf.tam : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
+    if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (sp.ex.k !== 'rebobinar' && sp.ex.k !== 'eco' && sp.ex.k !== 'premonicao' ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
     if (x.custo) f += x.custo.ate > x.custo.v ? ' Custa de ' + x.custo.v + ' a ' + x.custo.ate + ' de ' + x.custo.b + ' (o mestre decide).' : ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
@@ -166,6 +179,8 @@
     }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: int(x.tf.tam, 1, 4, 1), vida: int(x.tf.vida, 0, 9999, 0) };
+    // (lote 322) o efeito especial
+    if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } }
     return o;
   }
   /* (lote 229) o Overdrive pode mudar a natureza da habilidade: onde ela pega (m), o alcance (al), a área (f; '' = sem área),
@@ -179,6 +194,8 @@
     if (x.r != null && x.r !== '') o.r = int(x.r, 1, LIM.r, 1);
     if (QUEM.some(k => k[0] === x.q)) o.q = x.q;
     if (x.mx != null && x.mx !== '') o.mx = int(x.mx, 0, 20, 0);
+    if (x.exq === 'todos' || x.exq === 'aliados') o.exq = x.exq;      // (lote 322) o portal, neste grau: quem passa
+    if (x.extr === 0 || x.extr === 1 || x.extr === '0' || x.extr === '1') o.extr = Number(x.extr);   // e se tiros e magias passam
     return Object.keys(o).length ? o : null;
   }
   // a mira e a área do Overdrive: a da habilidade com o que o Overdrive muda (e arrumada de novo)
@@ -191,6 +208,8 @@
     if (x.m === 'volta') delete x.f;
     if (x.m === 'volta' || x.f) { x.r = x.r || 1; x.q = x.q || 'i'; } else { delete x.r; delete x.q; delete x.mx; }
     if (!x.mx) delete x.mx;
+    if (x.ex && (osp.exq !== undefined || osp.extr !== undefined)) { x.ex = Object.assign({}, x.ex); if (osp.exq !== undefined) x.ex.q = osp.exq; if (osp.extr !== undefined) x.ex.tr = osp.extr; }
+    delete x.exq; delete x.extr;
     return x;
   }
   /* (lote 244) os graus guardados do jeito antigo eram 4 (Avançado, Elite, Absoluto, Supremo); agora são 3 (Avançado,
@@ -332,7 +351,7 @@
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
     const sp = h && h.sp, out = [];
-    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
     return out.length ? out : ['nenhum'];
   }
   // um resumo curto do que ela faz (para a lista e a prévia)
@@ -425,7 +444,7 @@
   ]);
   const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   function toqueAuto(h) { return TOQUE_DO_EL[h && h.el] || (h && h.td === 'forca' && h.sp && h.sp.f && h.sp.f !== 'alvo' ? 'cratera' : ''); }
-  const API = { TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ESPECIAIS, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

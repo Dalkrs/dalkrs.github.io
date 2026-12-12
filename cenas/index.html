@@ -1732,7 +1732,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=30"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=16"></script>
+<script src="../tc/habilidades.js?v=17"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2113,6 +2113,9 @@ const ICONS = {
   c_faminto: 'M3.500 12h17a8.500 8.500 0 0 1-17 0zM15 3.500L12 12M18.500 5L14.500 12',
   c_bebado: 'M5.500 6.500h9v11a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2zM14.500 9h2a2 2 0 0 1 2 2v2.500a2 2 0 0 1-2 2h-2M8.500 10v6M11.500 10v6M6 4.500c1-1 2.500-1 3.500 0s2.500 1 3.500 0',
   c_surdo: 'M8 17.500c0 1.700 1.300 3 3 3s3-1.300 3-3c0-2.800 4-3.800 4-8.500a6 6 0 0 0-12 0M10 9a2 2 0 0 1 4 0c0 1.500-2 1.800-2 3.500M3.500 3.500l17 17',
+  c_tempo: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',      // (lote 322)
+  c_envelhecido: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9',
+  c_premonicao: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
   c_lento: 'M3.500 18.500h13a3 3 0 0 0 3-3v-6M10.500 18.500a5 5 0 1 1 5-5 2.500 2.500 0 1 1-2.500-2.500M19.500 9.500l1.300-3.200M19.500 9.500L17 7.200',
   c_acelerado: 'M4 6l7 6-7 6M12.500 6l7 6-7 6',
   c_voando: { d: 'M2 9.500c4-1.300 7.200.8 10 3.800 2.800-3 6-5.100 10-3.800-3 1-5 3-6 5.800-1.300 2.400-6.700 2.400-8 0-1-2.800-3-4.800-6-5.800z', fill: true },
@@ -2522,6 +2525,9 @@ const CONDS = [
   { id: 'ferida', n: 'Ferida permanente', c: '#7a8a3a', i: 'c_ferida', g: 'corpo' },
   { id: 'lento', n: 'Lento', c: '#6f8f6a', i: 'c_lento', g: 'ritmo' },
   { id: 'acelerado', n: 'Acelerado', c: '#2ea6c9', i: 'c_acelerado', g: 'ritmo' },
+  { id: 'tempoParado', n: 'Parado no tempo', c: '#8f9bb3', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
+  { id: 'envelhecido', n: 'Envelhecido', c: '#a0875c', i: 'c_envelhecido', g: 'ritmo' },
+  { id: 'premonicao', n: 'Premonição', c: '#9b7bd6', i: 'c_premonicao', g: 'ritmo' },      // o próximo dado já sabido (cinfo.premonicao.p, em %)
   { id: 'voando', n: 'Voando', c: '#6aa8d8', i: 'c_voando', g: 'ritmo' },
   { id: 'escondido', n: 'Escondido', c: '#3f4a5e', i: 'c_escondido', g: 'ritmo' },      // (lote 185)
   { id: 'oculto', n: 'Oculto', c: '#4b4f63', i: 'c_oculto', g: 'ritmo' },
@@ -13364,6 +13370,7 @@ function atravessar(t, antes, sc) {
     if (dentro(ax, ay, g.x, g.y) || dentro(ax, ay, g.x2, g.y2)) continue;          // já estava num dos círculos: não atravessa
     const ent = dentro(bx, by, g.x, g.y), sai = !ent && dentro(bx, by, g.x2, g.y2);
     if (!ent && !sai) continue;
+    if (typeof Especial !== 'undefined' && !Especial.passa(e, t, sc)) continue;      // (lote 322) o portal só dos aliados
     const h = t.size * sc.cell / 2, [cx, cy] = ent ? [g.x2, g.y2] : [g.x, g.y];
     const [x, y] = snapTok(sc, cx - h, cy - h, t.size, false);
     return { x, y, portal: e.id };
@@ -14527,11 +14534,18 @@ const Act = {
       if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null)) tn.cur = tn.list[0].id;
       turnPularSurpresos(tn);
       Store.tx('Iniciar combate', () => Store.scn({ turn: tn }));
+      if (typeof Especial !== 'undefined') Especial.comecou(Store.scene());      // (lote 322) a primeira foto, para o Rebobinar
       return ended;
     }
     let i = tn.list.findIndex(e => e.id === tn.cur);
     const from = i, fromRound = tn.round;
     const leaving = i >= 0 ? tn.list[i] : null;
+    // (lote 322) o Acelerado joga de novo (uma vez por rodada): a vez fica com ele
+    if (d > 0 && typeof Especial !== 'undefined' && Especial.segura(sc, tn, leaving)) {
+      Store.tx('Acelerado: joga de novo', () => Store.scn({ turn: tn }));
+      UI.toast(`${(sc.tokens.find(t => t.id === leaving.token) || {}).name || 'Ele'} está acelerado: joga de novo.`, { key: 'turno-ex' });
+      return ended;
+    }
     let wrapped = false, fresh = false;
     i += d;
     if (i >= tn.list.length) { i = 0; tn.round++; wrapped = true; }
@@ -14542,6 +14556,11 @@ const Act = {
       else if (i > 0) i--; else break;
     }
     tn.cur = tn.list[i].id;
+    // (lote 322) o Parado no tempo é pulado; o Lento vai para o fim da rodada
+    const avEx = d > 0 && typeof Especial !== 'undefined' ? Especial.ajeita(sc, tn) : [];
+    if (tn.round !== fromRound) wrapped = true;
+    i = tn.list.findIndex(e => e.id === tn.cur);
+    if (avEx.length) setTimeout(() => UI.toast(avEx.join(' '), { key: 'turno-ex' }), 50);
     if (d > 0) tn.andou = true;                                         // (lote 80) a vez já passou: rolar não mexe mais nela
     if (d < 0 && i === from && tn.round === fromRound) return ended;     // já está no começo: nada a voltar
     if (d > 0 && tn.list[i].reac) delete tn.list[i].reac;               // a vez chegou: a espera pela reação acabou
@@ -14586,6 +14605,7 @@ const Act = {
         }
       }
     });
+    if (d > 0 && typeof Especial !== 'undefined') Especial.depois(Store.scene(), Store.scene().turn, wrapped);      // (lote 322) a foto da rodada e o eco
     return ended;
   },
 };
@@ -17361,7 +17381,7 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
@@ -17569,7 +17589,7 @@ const Nuvem = (() => {
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -17775,6 +17795,8 @@ const Nuvem = (() => {
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
         cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0) } : undefined,   // (lote 317) a faixa de custo
+      x2: typeof op.x2 === 'number' && isFinite(op.x2) ? op.x2 : undefined, y2: typeof op.y2 === 'number' && isFinite(op.y2) ? op.y2 : undefined,   // (lote 322) a saída do portal
+      ex: ehObj(op.ex) && typeof op.ex.k === 'string' ? { k: op.ex.k.slice(0, 20), q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 } : undefined,
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }
@@ -21048,6 +21070,7 @@ const Render = (() => {
       const b = still ? 0.5 : voo ? Math.min(1, (age - voo) / (1 - voo)) : age;   // 0 → 1 depois do voo
       const fade = Math.max(0, 1 - b);
       // (lote 318) errou: o projétil passou; só a poeira lá longe
+      if (f.np && voa) continue;      // (lote 322) entrou no portal: sem impacto
       if (f.er && voa) { for (let i = 0; i < 5; i++) { const a2 = i / 5 * TAU + f.seed; sq(tx + Math.cos(a2) * C * 0.3 * b, ty + Math.sin(a2) * C * 0.3 * b, q * 0.8, '#b8a890', fade * 0.8); } continue; }
       // (lote 318) a bala acertou: as faíscas (no crítico, maiores)
       if (an === 'bala') { const Rb = C * (f.cr ? 0.9 : 0.5) * b; for (let i = 0; i < 8; i++) { const a2 = i / 8 * TAU + f.seed; sq(tx + Math.cos(a2) * Rb, ty + Math.sin(a2) * Rb, q * (f.cr ? 1.2 : 0.8), i % 2 ? '#ffffff' : cor, fade); } sq(tx, ty, q * 2.5 * fade, '#ffffff', fade); continue; }
@@ -21756,6 +21779,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
+    if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição
     // (lote 65) os rabiscos do lápis, por cima de tudo (da névoa também: são recados para a mesa)
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
@@ -28588,6 +28612,7 @@ const Luta = (() => {
       const v = clamp(int(pop.valor.value, 0), 0, 100000);
       valorMem.set(t.id, v);
       r = Combate.rolarFixa(v + mais.atr, fixa, vant); nome = 'Valor ' + v;
+      if (typeof Especial !== 'undefined') r = Especial.noDado(t.id, r);      // (lote 322) a premonição
       if (r.ok) r = Object.assign({}, r, { base: v, ma: mais.atr, mr: mais.res, total: r.total + mais.res });
       if (r.ok && Ext.roll) { try { Ext.roll({ kind: 'atributo', name: t.name, tokenId: t.id, attr: '', attrNome: 'valor avulso', atributo: r.atributo, fixa: r.fixa, d: r.dieValue, total: r.total, base: r.base, ma: r.ma, mr: r.mr, ...vantDaMesa(r) }); } catch (e) { console.error(e); } }
     } else { r = Fichas.rolar(t, k, fixa, mais, null, vant); nome = r.nome || k; }
@@ -28910,7 +28935,8 @@ const Luta = (() => {
     const rolar = () => {
       const ca = conta(st.a), cb = conta(st.b);
       if (ca.t && cb.t && ca.t.id === cb.t.id) { toast('Os dois lados são o mesmo token. Escolha outro num deles.'); return false; }
-      const ra = Combate.rolarFixa(ca.valor, ca.fixa, st.a.vant), rb = Combate.rolarFixa(cb.valor, cb.fixa, st.b.vant);
+      let ra = Combate.rolarFixa(ca.valor, ca.fixa, st.a.vant), rb = Combate.rolarFixa(cb.valor, cb.fixa, st.b.vant);
+      if (typeof Especial !== 'undefined') { if (ca.t) ra = Especial.noDado(ca.t.id, ra); if (cb.t) rb = Especial.noDado(cb.t.id, rb); }      // (lote 322) a premonição
       if (!ra.ok || !rb.ok) { toast((!ra.ok ? ca.nome : cb.nome) + ': ' + (!ra.ok ? ra.error : rb.error)); return false; }
       const empate = ra.total === rb.total, venceuA = ra.total > rb.total;
       const veredito = empate ? 'Empate em ' + ra.total
@@ -29394,6 +29420,7 @@ const Luta = (() => {
       else {
         valorMem.set(v.t.id, v.valor);
         res = Combate.rolarFixa(v.valor, fixa, r.vant);
+        if (typeof Especial !== 'undefined') res = Especial.noDado(v.t.id, res);      // (lote 322)
         if (res.ok && Ext.roll) { try { Ext.roll({ kind: 'atributo', name: v.t.name, tokenId: v.t.id, attr: '', attrNome: nomeAtr(st.atr) + ' (valor avulso)', atributo: res.atributo, fixa: res.fixa, d: res.dieValue, total: res.total, ...vantDaMesa(res) }); } catch (e) { console.error(e); } }
       }
       if (!res.ok) { toast(v.t.name + ': ' + res.error); return false; }
@@ -59984,13 +60011,22 @@ const HabAcao = (() => {
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
       [x, y] = centro(alvo, sc);
       const lim = alcancePx(sp, de, sc) + meio(alvo, sc);
-      if (Math.hypot(x - cx, y - cy) > lim) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
+      const via = typeof Especial !== 'undefined' ? Especial.viaPortal(sc, cx, cy, x, y) : null;      // (lote 322) pelo portal: o alcance conta pelo outro lado
+      const dist = via ? Math.hypot(via.a[0] - cx, via.a[1] - cy) + Math.hypot(x - via.b[0], y - via.b[1]) : Math.hypot(x - cx, y - cy);
+      if (dist > lim) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
     } else if (sp.al > 0 && Math.hypot(x - cx, y - cy) > alcancePx(sp, de, sc)) {
       UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true;
     }
+    // (lote 322) o portal: o primeiro clique é a entrada; o segundo, a saída
+    if (typeof Especial !== 'undefined' && Especial.doisCliques(sp) && !mira.p1) {
+      mira.p1 = { x, y };
+      UI.toast(`${h.nome}: agora clique onde fica a saída do portal. Esc cancela.`, { key: 'hab-mira', long: true });
+      Render.request(); return true;
+    }
     const m = mira; mira = null; Render.request(); tirarAviso();
     m.fazer();
-    planejar({ de, h: m.h, sp: m.sp, x, y, alvo });
+    if (m.p1) planejar({ de, h: m.h, sp: m.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
+    else planejar({ de, h: m.h, sp: m.sp, x, y, alvo });
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
@@ -60010,6 +60046,13 @@ const HabAcao = (() => {
       ctx.strokeStyle = hexA(COR, 0.85); ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.stroke(); ctx.setLineDash([]);
     }
     const p = mira.p;
+    if (mira.p1) {      // (lote 322) a entrada do portal já marcada: o círculo dela e a linha até a saída
+      const rr = Math.max(0.5, Number(sp.r) || 1) * sc.cell;
+      ctx.beginPath(); ctx.arc(mira.p1.x, mira.p1.y, rr, 0, TAU); ctx.fillStyle = 'rgba(160,110,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#d7a6ff'; ctx.lineWidth = 2.5 * px; ctx.stroke();
+      if (p) { ctx.setLineDash([6 * px, 6 * px]); ctx.beginPath(); ctx.moveTo(mira.p1.x, mira.p1.y); ctx.lineTo(p.x, p.y); ctx.strokeStyle = 'rgba(215,166,255,0.8)'; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.strokeStyle = '#d7a6ff'; ctx.stroke(); }
+      ctx.restore(); return;
+    }
     if (p) {
       const fora = sp.al > 0 && Math.hypot(p.x - cx, p.y - cy) > R;
       if (sp.m === 'alvo') {
@@ -60064,6 +60107,15 @@ const HabAcao = (() => {
       const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
       const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
+      // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
+      const via = longe && /^(tiro|flecha|faca|bola|pedra|raio)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
+      if (via) {
+        const f1 = Object.assign({}, f, { x1: via.a[0], y1: via.a[1], np: 1 }), f2 = Object.assign({}, f, { x0: via.b[0], y0: via.b[1] });
+        App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f1));
+        setTimeout(() => { App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f2)); if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f2, quem); Render.request(); }, 220);
+        if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, quem);
+        if (App.habFx.length > 6) App.habFx.shift(); Render.request(); return;
+      }
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
       // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
       if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
@@ -60074,18 +60126,19 @@ const HabAcao = (() => {
   // o alvo tem o combo? (a condição está nele; o elemento, o mestre confere)
   const temCombo = (cb, t) => !!(cb && cb.c && t && Array.isArray(t.conds) && t.conds.includes(cb.c));
 
-  function planejar({ de, h, sp, x, y, alvo }) {
+  function planejar({ de, h, sp, x, y, alvo, x2, y2 }) {
     const sc = Store.scene();
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
-    else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
+    else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM())) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar)
     if (isGM()) return decidir(plano, null);
     // (lote 317) a faixa de custo: nada vale agora; tudo vai ao mestre, que escolhe o custo e aplica
     if (h.faixa) {
-      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, alvos: plano.alvos, fx: h.faixa });
+      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: plano.alvos, fx: h.faixa });
       UI.toast(ok ? `${h.nome}: o pedido foi ao mestre. Ele escolhe quanto custa (de ${h.faixa.min} a ${h.faixa.max} de ${h.faixa.b}).` : `${h.nome}: a mesa precisa estar no ar para pedir ao mestre.`, { key: 'hab-ped', long: true });
       if (!ok && typeof PainelBarras !== 'undefined' && PainelBarras.pendFaixa) PainelBarras.pendFaixa.delete(h.faixa.pid);
       return;
@@ -60094,12 +60147,12 @@ const HabAcao = (() => {
     const local = soMeu(plano, de);
     if (local) aplicar(plano, padrao(plano), { soLocal: true });
     if (precisaMestre(plano)) {
-      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, alvos: plano.alvos });
+      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: plano.alvos });
       UI.toast(ok ? `${h.nome}: o pedido foi para o mestre.` : `${h.nome}: o mestre aplica na mesa (a cena precisa estar no ar).`, { key: 'hab-ped' });
     }
   }
   const soMeu = (pl, de) => !!(pl.sp.z || (pl.sp.inv && !pl.sp.inv.clone) || (pl.sp.c || []).some(c => c[3] === 's') || (pl.sp.mv && pl.sp.mv.k === 'salta'));
-  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone));
+  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex);      // (lote 322: o efeito especial é do mestre)
   // precisa da janela: teste, dano ou cura em alguém, ou um pedido de jogador
   const precisaJanela = pl => !!(pl.alvos.length && (pl.sp.d || pl.sp.cu || (pl.sp.c || []).some(c => c[2] && c[3] === 'a') || pl.sp.lp || pl.sp.il || (pl.sp.tira || []).length || escolhas(pl.sp).length));
   /* (lote 195) a escolha: as condições marcadas com 'e' (o 5º campo) são opções, e o alvo leva só sp.um delas (1, se não
@@ -60110,7 +60163,7 @@ const HabAcao = (() => {
 
   // o que vem marcado na janela
   function padrao(pl) {
-    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
+    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv, ex: !!sp.ex, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id);
       if (!t) continue;
@@ -60291,6 +60344,7 @@ const HabAcao = (() => {
     // (lote 240) a construção com vida (a muralha, o domo, a gaiola): nasce com a vida dela, como pela aba Efeitos
     const comVida = e => { const pr = FX.P[e.fx]; if (pr && pr.pv > 0) { e.pv = pr.pv; e.pvm = pr.pv; } return e; };
     const limites = [];                                     // (lote 195) contadores que chegaram ao máximo
+    let avisosEx = [];
     Store.tx(pl.hab.nome, () => {
       // a zona no chão
       if (esc.zona && sp.z && pl.area) {
@@ -60365,7 +60419,10 @@ const HabAcao = (() => {
         if (esc.mv && sp.mv && (sp.mv.k === 'empurra' || sp.mv.k === 'puxa')) empurrar(sc, de, Store.get('tokens', id), sp.mv.k === 'empurra' ? sp.mv.d : -sp.mv.d);
         if (esc.mv && sp.mv && sp.mv.k === 'troca') { const a = Store.get('tokens', de.id), b = Store.get('tokens', id); Store.upd('tokens', a.id, { x: b.x, y: b.y }); Store.upd('tokens', b.id, { x: a.x, y: a.y }); }
       }
+      // (lote 322) o efeito especial: o portal, o tempo…
+      if (sp.ex && typeof Especial !== 'undefined') avisosEx = Especial.aplicar(sc, de, pl, esc, vez, condEm);
     });
+    if (avisosEx.length) UI.toast(avisosEx.join(' '), { key: 'hab-ex', long: true });
     for (const [tid, cd] of limites) setTimeout(() => { if (UI.sugerirLimite) UI.sugerirLimite(tid, cd); }, 80);   // (lote 195) Agulhas no Corpo chegou a 3: o teste e o Corpo Travado
     if (!local) try { marcasDaHab(sc, pl); } catch (e) { /* a marca é enfeite */ }
     // (lote 302) a transformação: quem usa vira a forma (a imagem da ficha, o tamanho, a Vida da forma)
@@ -60465,6 +60522,8 @@ const HabAcao = (() => {
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
     if (!sp) sp = A() && A().de(op.hab.id, grau);
+    // (lote 322) o portal no grau do jogador: quem passa e os tiros (o resto do efeito é o da ficha)
+    if (sp && sp.ex && op.ex && typeof op.ex === 'object' && op.ex.k === sp.ex.k && sp.ex.k === 'portal') sp = Object.assign({}, sp, { ex: Object.assign({}, sp.ex, { q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 }) });
     // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
     if (sp && sp.tf) { setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60) }, urlDaForma(de, { id: op.hab.id }), sp.tf), 0); if (!(sp.d || sp.cu || (sp.c || []).length || sp.z || sp.inv || sp.mv)) return true; }
     // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
@@ -60477,8 +60536,9 @@ const HabAcao = (() => {
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
-    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
+    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     efeito(de, pl, sc, quem);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
@@ -60499,7 +60559,7 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
 })();
 /* =====================================================================
    (lote 299) O toque de cada magia e de cada ataque no mundo.
@@ -60718,6 +60778,215 @@ const Marcas = (() => {
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
   return { sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+})();
+/* ---------------------------------------------------------------
+   10i4. OS EFEITOS ESPECIAIS DAS HABILIDADES (lote 322)
+   O que o "Efeito especial" do editor (sp.ex) faz nas Cenas. Quem aplica é sempre o mestre (o pedido do jogador vai
+   para ele), dentro do mesmo passo da habilidade (o mesmo Desfazer).
+   · Portal: dois círculos ligados (a entrada onde clicou e a saída no segundo clique), por t turnos. Quem passa: todos ou
+     só os aliados de quem abriu; com "tiros e magias", o tiro de quem está junto de um círculo sai pelo outro.
+   · Parar o tempo: a condição "Parado no tempo" (o token fica cinza; na ordem, a vez passa por cima).
+   · Rebobinar: volta o lugar e as barras do começo da rodada anterior (o mestre guarda isso a cada rodada).
+   · Acelerar: "Acelerado" — quando a vez dele acaba, ele joga de novo (uma vez por rodada).
+   · Lentidão: "Lento" — quando chega a vez dele, ele vai para o fim da fila da rodada (uma vez por rodada).
+   · Eco temporal: na rodada seguinte, na vez de quem usou, a habilidade acontece de novo (o mesmo lugar e os números).
+   · Premonição: o site rola agora o próximo dado do alvo (em %); no próximo confronto ou teste dele, o dado sai assim.
+   · Envelhecer: "Envelhecido" (o token em sépia) por t turnos.
+   --------------------------------------------------------------- */
+const Especial = (() => {
+  const NOS_ALVOS = new Set(['parar', 'rebobinar', 'acelerar', 'lentidao', 'premonicao', 'envelhecer']);
+  const precisaAlvo = sp => !!(sp && sp.ex && NOS_ALVOS.has(sp.ex.k));
+  const doisCliques = sp => !!(sp && sp.ex && sp.ex.k === 'portal');
+  const centro = (t, sc) => tokC(t, sc);
+
+  /* ---------- a memória das rodadas (para o Rebobinar): o lugar e as barras de cada token no começo de cada rodada ---------- */
+  const fotos = new Map();          // `${cena}:${token}` → [{ r, x, y, bars }]
+  function fotografar(sc, r) {
+    for (const t of sc.tokens) {
+      if (t.prop) continue;
+      const k = sc.id + ':' + t.id, l = (fotos.get(k) || []).filter(f => f.r !== r);
+      l.push({ r, x: t.x, y: t.y, bars: JSON.parse(JSON.stringify(t.bars || [])) });
+      while (l.length > 3) l.shift();
+      fotos.set(k, l);
+    }
+  }
+
+  /* ---------- o eco: a habilidade que volta na rodada seguinte ---------- */
+  const ecos = [];                  // { cena, r, at, pl, esc }
+
+  /* ---------- aplicar (dentro do passo da habilidade, em HabAcao.aplicar) ---------- */
+  function aplicar(sc, de, pl, esc, vez, condEm) {
+    const ex = pl.sp && pl.sp.ex; if (!ex || esc.ex === false) return [];
+    const avisos = [], round = (sc.turn && sc.turn.round) || 1;
+    let alvos = pl.alvos.filter(id => esc.alvos[id] && esc.alvos[id].on).map(id => Store.get('tokens', id)).filter(Boolean);
+    if (!alvos.length && pl.sp.m === 'si') alvos = [Store.get('tokens', de.id) || de];
+    const nome = t => (t.showName === false ? 'o alvo' : t.name);
+    if (ex.k === 'portal') {
+      const cell = sc.cell, r = Math.max(0.5, Number(pl.sp.r) || 1);
+      let x2 = Number(pl.x2), y2 = Number(pl.y2);
+      if (!Number.isFinite(x2) || !Number.isFinite(y2)) { const o = saidaDoPortal({ x: pl.x, y: pl.y, r }, sc); x2 = o.x2; y2 = o.y2; }
+      const quem = de.owner && de.owner !== '*' ? de.owner : undefined;
+      Store.add('effects', { id: uid('fx'), fx: 'portal', k: 'circ', x: pl.x, y: pl.y, r, x2, y2, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8, token: null, gm: false, by: quem, pb: true,
+        seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(ex.t || 3, 1, 20), dur0: clamp(ex.t || 3, 1, 20), at: vez ? vez.id : null, apply: null,
+        pq: ex.q === 'aliados' ? 'aliados' : 'todos', ptr: ex.tr ? 1 : 0, pde: de.id });
+      avisos.push(`Portal aberto por ${ex.t || 3} turnos${ex.q === 'aliados' ? ' (só os aliados passam)' : ''}${ex.tr ? '; tiros e magias passam' : ''}.`);
+      void cell;
+    }
+    for (const t of alvos) {
+      if (ex.k === 'parar') { condEm(t, 'tempoParado', ex.t || 1, 0); avisos.push(`${nome(t)} parou no tempo.`); }
+      else if (ex.k === 'acelerar') { condEm(t, 'acelerado', ex.t || 1, 0); avisos.push(`${nome(t)} acelerou: age duas vezes por rodada.`); }
+      else if (ex.k === 'lentidao') { condEm(t, 'lento', ex.t || 1, 0); avisos.push(`${nome(t)} ficou lento: vai para o fim da fila.`); }
+      else if (ex.k === 'envelhecer') { condEm(t, 'envelhecido', ex.t || 2, 0); avisos.push(`${nome(t)} envelheceu.`); }
+      else if (ex.k === 'premonicao') {
+        const p = 1 + Math.floor(Math.random() * 100);
+        condEm(t, 'premonicao', 0, 0);
+        const t2 = Store.get('tokens', t.id), info = Object.assign({}, t2.cinfo); info.premonicao = Object.assign({}, info.premonicao, { p });
+        Store.upd('tokens', t.id, { cinfo: info });
+        avisos.push(`Premonição de ${nome(t)}: o próximo dado sai em ${p}% (${p >= 75 ? 'alto' : p <= 25 ? 'baixo' : 'no meio'}).`);
+        try { if (typeof Ext !== 'undefined' && Ext.roll) Ext.roll({ kind: 'aviso', titulo: 'Premonição · ' + nome(t), resumo: `O próximo dado de ${nome(t)} já está escrito: ${p}% do dado (${p >= 75 ? 'alto' : p <= 25 ? 'baixo' : 'no meio'}).` }); } catch (e) { /* sem a mesa */ }
+      } else if (ex.k === 'rebobinar') {
+        const l = fotos.get(sc.id + ':' + t.id) || [], f = l.filter(x => x.r < round).pop() || l.filter(x => x.r === round)[0];
+        if (!f) { avisos.push(`${nome(t)}: não há rodada guardada para voltar (o combate precisa ter passado uma rodada).`); continue; }
+        Store.upd('tokens', t.id, { x: f.x, y: f.y, bars: f.bars });
+        avisos.push(`${nome(t)} voltou no tempo (rodada ${f.r}).`);
+      }
+    }
+    if (ex.k === 'eco') {
+      if (!sc.turn || !sc.turn.on) avisos.push('Eco temporal: só funciona com o combate andando (Turnos).');
+      else ecos.push({ cena: sc.id, r: round + 1, at: vez ? vez.id : sc.turn.cur, pl: JSON.parse(JSON.stringify(pl)), esc: JSON.parse(JSON.stringify(esc)), nome: pl.hab.nome });
+    }
+    return avisos;
+  }
+
+  /* ---------- a ordem da rodada (Act.turnStep chama) ---------- */
+  // antes de andar: o Acelerado joga de novo (uma vez por rodada) → true se a vez fica com ele
+  function segura(sc, tn, leaving) {
+    if (!leaving || !leaving.token) return false;
+    const t = sc.tokens.find(x => x.id === leaving.token);
+    if (!t || !t.conds.includes('acelerado') || t.conds.includes('tempoParado') || leaving.bis === tn.round) return false;
+    leaving.bis = tn.round;
+    return true;
+  }
+  // depois de andar: o Parado no tempo é pulado; o Lento vai para o fim (uma vez por rodada) → avisos
+  const pulados = [];      // quem foi pulado (parado no tempo): a condição conta na vez que ele perdeu
+  function ajeita(sc, tn) {
+    const av = [];
+    for (let n = 0; n < tn.list.length * 2; n++) {
+      const i = tn.list.findIndex(e => e.id === tn.cur), e = tn.list[i], t = e && e.token ? sc.tokens.find(x => x.id === e.token) : null;
+      if (!t) break;
+      if (t.conds.includes('tempoParado')) {
+        av.push(`${t.name} está parado no tempo: a vez passa.`);
+        pulados.push(t.id);
+        if (i + 1 >= tn.list.length) { tn.round++; tn.cur = tn.list[0].id; fotografar(sc, tn.round); } else tn.cur = tn.list[i + 1].id;
+        continue;
+      }
+      if (t.conds.includes('lento') && e.lento !== tn.round && i < tn.list.length - 1) {
+        e.lento = tn.round;
+        tn.list.splice(i, 1); tn.list.push(e);
+        tn.cur = tn.list[i].id;
+        av.push(`${t.name} está lento: vai para o fim da rodada.`);
+        continue;
+      }
+      break;
+    }
+    return av;
+  }
+  // a rodada virou: a foto; e o eco que chegou na vez certa
+  function depois(sc, tn, virou) {
+    if (virou) fotografar(sc, tn.round);
+    if (pulados.length) {
+      const ids = pulados.splice(0);
+      Store.tx('Parado no tempo: a vez passou', () => { for (const id of ids) {
+        const t = Store.get('tokens', id), c = t && t.cinfo && t.cinfo.tempoParado; if (!t || !c) continue;
+        const info = Object.assign({}, t.cinfo);
+        if (c.d > 0 && c.d - 1 <= 0) { delete info.tempoParado; Store.upd('tokens', id, { cinfo: info, conds: t.conds.filter(x => x !== 'tempoParado') }); }
+        else if (c.d > 0) { info.tempoParado = Object.assign({}, c, { d: c.d - 1 }); Store.upd('tokens', id, { cinfo: info }); }
+      } });
+    }
+    for (let i = ecos.length - 1; i >= 0; i--) {
+      const e = ecos[i];
+      if (e.cena !== sc.id) continue;
+      if (tn.round > e.r || (tn.round === e.r && (!e.at || e.at === tn.cur))) {
+        ecos.splice(i, 1);
+        if (tn.round > e.r) continue;
+        const pl = Object.assign({}, e.pl, { sp: Object.assign({}, e.pl.sp, { ex: undefined }) });     // (o eco não ecoa de novo)
+        setTimeout(() => { try { HabAcao.efeitoDe && HabAcao.efeitoDe(pl); HabAcao.aplicarPlano(pl, e.esc); UI.toast(`Eco temporal: ${e.nome} acontece de novo.`, { key: 'eco' }); } catch (er) { console.error(er); } }, 250);
+      }
+    }
+  }
+  function comecou(sc) { fotografar(sc, (sc.turn && sc.turn.round) || 1); }
+
+  /* ---------- o portal ---------- */
+  // o lado do token (como o do painel: o que o mestre pôs; o da ficha; sem dono e sem ficha = inimigo)
+  function lado(t) {
+    if (!t) return 'a';
+    if (['Aliado', 'Inimigo', 'Neutro'].includes(t.lado)) return t.lado === 'Inimigo' ? 'i' : 'a';
+    const l = t.char && typeof Fichas !== 'undefined' && Fichas.get ? Fichas.get(t.char) : null, ld = l && l.ficha ? String(l.ficha.lado || '') : '';
+    if (ld) return ld === 'Inimigo' ? 'i' : 'a';
+    return !t.owner && !t.char ? 'i' : 'a';
+  }
+  // pode passar por este portal?
+  function passa(e, t, sc) {
+    if (!e || e.pq !== 'aliados') return true;
+    const dono = e.pde && sc.tokens.find(x => x.id === e.pde);
+    if (!dono) return true;
+    return t.id === dono.id || lado(t) === lado(dono);
+  }
+  /* o tiro pelo portal: quem atira está junto de um círculo (até 1,5 cédula da borda) de um portal com "tiros e magias"
+     e o alvo fica mais perto pelo outro lado → { a: [x, y] (a boca de entrada), b: [x, y] (a de saída) } ou null */
+  function viaPortal(sc, x0, y0, x1, y1) {
+    let melhor = null, dmin = Math.hypot(x1 - x0, y1 - y0);
+    for (const e of sc.effects || []) {
+      if (e.fx !== 'portal' || !e.ptr || !Number.isFinite(e.x2)) continue;
+      const g = FX.geom(e, sc), folga = g.R + sc.cell * 1.5;
+      for (const [ax, ay, bx, by] of [[g.x, g.y, g.x2, g.y2], [g.x2, g.y2, g.x, g.y]]) {
+        if (Math.hypot(ax - x0, ay - y0) > folga) continue;
+        const d = Math.hypot(ax - x0, ay - y0) + Math.hypot(x1 - bx, y1 - by);
+        if (d < dmin) { dmin = d; melhor = { a: [ax, ay], b: [bx, by] }; }
+      }
+    }
+    return melhor;
+  }
+
+  /* ---------- a premonição no dado: o próximo dado do token sai no % guardado ---------- */
+  function noDado(tokId, r) {
+    if (!tokId || !r || !r.ok || !(r.die > 1)) return r;
+    const t = Store.get('tokens', tokId), inf = t && t.cinfo && t.cinfo.premonicao;
+    if (!t || !t.conds.includes('premonicao') || !inf || !(inf.p > 0)) return r;
+    const d = Math.max(1, Math.min(r.die, Math.ceil(inf.p / 100 * r.die)));
+    const out = Object.assign({}, r, { total: r.total - r.dieValue + d, dieValue: d, premonicao: inf.p });
+    const info = Object.assign({}, t.cinfo); delete info.premonicao;
+    Store.tx('Premonição: o dado que já se sabia', () => Store.upd('tokens', t.id, { conds: t.conds.filter(c => c !== 'premonicao'), cinfo: info }));
+    UI.toast(`Premonição: o dado de ${t.name} saiu como previsto (${d} no d${r.die}).`, { key: 'premo' });
+    return out;
+  }
+
+  /* ---------- o desenho: cinza no parado, sépia no velho, o rastro no acelerado, o olho na premonição ---------- */
+  function desenhar(ctx, px, sc) {
+    for (const t of sc.tokens) {
+      if (t.prop || !t.conds || !t.conds.length || (typeof tokShown === 'function' && !tokShown(t, sc))) continue;
+      const p = t.conds.includes('tempoParado'), v = t.conds.includes('envelhecido'), a = t.conds.includes('acelerado'), pr = t.conds.includes('premonicao');
+      if (!p && !v && !a && !pr) continue;
+      const [cx, cy] = centro(t, sc), R = (t.size || 1) * sc.cell / 2;
+      ctx.save();
+      if (a) { for (let k = 1; k <= 2; k++) { ctx.globalAlpha = 0.18 / k; ctx.fillStyle = '#2ea6c9'; ctx.beginPath(); ctx.arc(cx - k * R * 0.35, cy, R * 0.92, 0, Math.PI * 2); ctx.fill(); } }
+      if (v) { ctx.globalAlpha = 0.42; ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.94, 0, Math.PI * 2); ctx.fill(); }
+      if (p) {
+        ctx.globalAlpha = 0.55; ctx.fillStyle = '#7d8aa3'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.strokeStyle = '#eef3ff'; ctx.lineWidth = Math.max(2, R * 0.08); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.45, 0, Math.PI * 2); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - R * 0.32); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * 0.22, cy + R * 0.1); ctx.stroke();
+      }
+      if (pr) {
+        const ex = cx, ey = cy - R * 1.2, w = R * 0.5;
+        ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(20,14,34,0.7)'; ctx.beginPath(); ctx.ellipse(ex, ey, w, w * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#c9a8ff'; ctx.lineWidth = Math.max(1.5, R * 0.06); ctx.stroke();
+        ctx.fillStyle = '#c9a8ff'; ctx.beginPath(); ctx.arc(ex, ey, w * 0.28, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  return { precisaAlvo, doisCliques, aplicar, segura, ajeita, depois, comecou, passa, viaPortal, noDado, desenhar, _fotos: fotos, _ecos: ecos };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -61311,8 +61580,9 @@ const Ataque = (() => {
     // o valor de agora (a ficha pode ter mudado)
     const t = Store.get('tokens', S.tok);
     if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(fixa(t), it[2]); } }
-    const r = Combate.rolarFixa(S.valor, S.fixa);
+    let r = Combate.rolarFixa(S.valor, S.fixa);
     if (!r.ok) { toast(r.error); return; }
+    if (typeof Especial !== 'undefined') r = Especial.noDado(S.tok, r);      // (lote 322) a premonição
     C['r' + L] = { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa };
     const pronto = C.ra && (C.b.num != null || C.rb);
     if (pronto) {
@@ -61363,6 +61633,14 @@ const Ataque = (() => {
     if (errou) { const ang = Math.atan2(ay - y0, ax - x0) + (Math.random() < 0.5 ? 0.35 : -0.35), L = Math.hypot(ax - x0, ay - y0) + sc.cell * 1.6; x1 = x0 + Math.cos(ang) * L; y1 = y0 + Math.sin(ang) * L; }
     const COR = { FOGO: '#ff8a3a', GELO: '#9ad8ff', TROVAO: '#ffe45c', AGUA: '#5aa8ff', PLANTA: '#7fd36a', VENTO: '#cfe9df', LUZ: '#fff1a8', SOMBRAS: '#9b7bd6', PSI: '#e58bd8', PEDRA: '#b59a78' };
     const f = { x0, y0, x1, y1, r: 0, c: COR[c.arma.el] || (c.arma.an === 'bala' ? '#ffe08a' : '#f2f2f2'), an: ARMAS_AN.has(c.arma.an) ? c.arma.an : 'corte', er: errou ? 1 : 0, cr: !errou && c.crit ? 1 : 0, tk: alvo.id };
+    // (lote 322) pelo portal (com "tiros e magias"): o tiro entra num círculo e sai pelo outro
+    const via = typeof Especial !== 'undefined' && (f.an === 'bala' || f.an === 'flecha' || f.an === 'faca') ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
+    if (via) {
+      const f1 = Object.assign({}, f, { x1: via.a[0], y1: via.a[1], er: 0, cr: 0, tk: undefined, np: 1 });
+      efeitoLocal(f1); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, null);
+      setTimeout(() => { const f2 = Object.assign({}, f, { x0: via.b[0], y0: via.b[1] }); efeitoLocal(f2); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f2, null); }, 160);
+      return;
+    }
     efeitoLocal(f);
     if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
   }
@@ -61372,6 +61650,7 @@ const Ataque = (() => {
     App.habFx.push(Object.assign({}, f, { t0: performance.now(), seed: Math.random() * 6 })); if (App.habFx.length > 6) App.habFx.shift();
     som(f.an);
     const sc = Store.scene(), voo = f.an === 'bala' ? 120 : (f.an === 'flecha' || f.an === 'faca') ? 330 : 120;
+    if (f.np) return;      // (lote 322) a primeira perna do tiro pelo portal: só entra no círculo
     setTimeout(() => {
       if (f.er) { som('errou'); flutua(f.x1, f.y1 - sc.cell * 0.4, 'Errou!', '#d8d8d8'); return; }
       som('acerto');
@@ -62206,7 +62485,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

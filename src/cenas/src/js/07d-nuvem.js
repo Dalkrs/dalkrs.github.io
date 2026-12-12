@@ -815,7 +815,7 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
@@ -1023,7 +1023,7 @@ const Nuvem = (() => {
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -1229,6 +1229,8 @@ const Nuvem = (() => {
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
         cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0) } : undefined,   // (lote 317) a faixa de custo
+      x2: typeof op.x2 === 'number' && isFinite(op.x2) ? op.x2 : undefined, y2: typeof op.y2 === 'number' && isFinite(op.y2) ? op.y2 : undefined,   // (lote 322) a saída do portal
+      ex: ehObj(op.ex) && typeof op.ex.k === 'string' ? { k: op.ex.k.slice(0, 20), q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 } : undefined,
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }

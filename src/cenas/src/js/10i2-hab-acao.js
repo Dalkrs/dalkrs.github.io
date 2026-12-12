@@ -117,13 +117,22 @@ const HabAcao = (() => {
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
       [x, y] = centro(alvo, sc);
       const lim = alcancePx(sp, de, sc) + meio(alvo, sc);
-      if (Math.hypot(x - cx, y - cy) > lim) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
+      const via = typeof Especial !== 'undefined' ? Especial.viaPortal(sc, cx, cy, x, y) : null;      // (lote 322) pelo portal: o alcance conta pelo outro lado
+      const dist = via ? Math.hypot(via.a[0] - cx, via.a[1] - cy) + Math.hypot(x - via.b[0], y - via.b[1]) : Math.hypot(x - cx, y - cy);
+      if (dist > lim) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
     } else if (sp.al > 0 && Math.hypot(x - cx, y - cy) > alcancePx(sp, de, sc)) {
       UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true;
     }
+    // (lote 322) o portal: o primeiro clique é a entrada; o segundo, a saída
+    if (typeof Especial !== 'undefined' && Especial.doisCliques(sp) && !mira.p1) {
+      mira.p1 = { x, y };
+      UI.toast(`${h.nome}: agora clique onde fica a saída do portal. Esc cancela.`, { key: 'hab-mira', long: true });
+      Render.request(); return true;
+    }
     const m = mira; mira = null; Render.request(); tirarAviso();
     m.fazer();
-    planejar({ de, h: m.h, sp: m.sp, x, y, alvo });
+    if (m.p1) planejar({ de, h: m.h, sp: m.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
+    else planejar({ de, h: m.h, sp: m.sp, x, y, alvo });
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
@@ -143,6 +152,13 @@ const HabAcao = (() => {
       ctx.strokeStyle = hexA(COR, 0.85); ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.stroke(); ctx.setLineDash([]);
     }
     const p = mira.p;
+    if (mira.p1) {      // (lote 322) a entrada do portal já marcada: o círculo dela e a linha até a saída
+      const rr = Math.max(0.5, Number(sp.r) || 1) * sc.cell;
+      ctx.beginPath(); ctx.arc(mira.p1.x, mira.p1.y, rr, 0, TAU); ctx.fillStyle = 'rgba(160,110,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#d7a6ff'; ctx.lineWidth = 2.5 * px; ctx.stroke();
+      if (p) { ctx.setLineDash([6 * px, 6 * px]); ctx.beginPath(); ctx.moveTo(mira.p1.x, mira.p1.y); ctx.lineTo(p.x, p.y); ctx.strokeStyle = 'rgba(215,166,255,0.8)'; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.strokeStyle = '#d7a6ff'; ctx.stroke(); }
+      ctx.restore(); return;
+    }
     if (p) {
       const fora = sp.al > 0 && Math.hypot(p.x - cx, p.y - cy) > R;
       if (sp.m === 'alvo') {
@@ -197,6 +213,15 @@ const HabAcao = (() => {
       const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
       const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
+      // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
+      const via = longe && /^(tiro|flecha|faca|bola|pedra|raio)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
+      if (via) {
+        const f1 = Object.assign({}, f, { x1: via.a[0], y1: via.a[1], np: 1 }), f2 = Object.assign({}, f, { x0: via.b[0], y0: via.b[1] });
+        App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f1));
+        setTimeout(() => { App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f2)); if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f2, quem); Render.request(); }, 220);
+        if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, quem);
+        if (App.habFx.length > 6) App.habFx.shift(); Render.request(); return;
+      }
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
       // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
       if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
@@ -207,18 +232,19 @@ const HabAcao = (() => {
   // o alvo tem o combo? (a condição está nele; o elemento, o mestre confere)
   const temCombo = (cb, t) => !!(cb && cb.c && t && Array.isArray(t.conds) && t.conds.includes(cb.c));
 
-  function planejar({ de, h, sp, x, y, alvo }) {
+  function planejar({ de, h, sp, x, y, alvo, x2, y2 }) {
     const sc = Store.scene();
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
-    else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length)) alvos = dentro(area, sc, de, sp);
+    else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM())) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar)
     if (isGM()) return decidir(plano, null);
     // (lote 317) a faixa de custo: nada vale agora; tudo vai ao mestre, que escolhe o custo e aplica
     if (h.faixa) {
-      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, alvos: plano.alvos, fx: h.faixa });
+      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: plano.alvos, fx: h.faixa });
       UI.toast(ok ? `${h.nome}: o pedido foi ao mestre. Ele escolhe quanto custa (de ${h.faixa.min} a ${h.faixa.max} de ${h.faixa.b}).` : `${h.nome}: a mesa precisa estar no ar para pedir ao mestre.`, { key: 'hab-ped', long: true });
       if (!ok && typeof PainelBarras !== 'undefined' && PainelBarras.pendFaixa) PainelBarras.pendFaixa.delete(h.faixa.pid);
       return;
@@ -227,12 +253,12 @@ const HabAcao = (() => {
     const local = soMeu(plano, de);
     if (local) aplicar(plano, padrao(plano), { soLocal: true });
     if (precisaMestre(plano)) {
-      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, alvos: plano.alvos });
+      const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: plano.alvos });
       UI.toast(ok ? `${h.nome}: o pedido foi para o mestre.` : `${h.nome}: o mestre aplica na mesa (a cena precisa estar no ar).`, { key: 'hab-ped' });
     }
   }
   const soMeu = (pl, de) => !!(pl.sp.z || (pl.sp.inv && !pl.sp.inv.clone) || (pl.sp.c || []).some(c => c[3] === 's') || (pl.sp.mv && pl.sp.mv.k === 'salta'));
-  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone));
+  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex);      // (lote 322: o efeito especial é do mestre)
   // precisa da janela: teste, dano ou cura em alguém, ou um pedido de jogador
   const precisaJanela = pl => !!(pl.alvos.length && (pl.sp.d || pl.sp.cu || (pl.sp.c || []).some(c => c[2] && c[3] === 'a') || pl.sp.lp || pl.sp.il || (pl.sp.tira || []).length || escolhas(pl.sp).length));
   /* (lote 195) a escolha: as condições marcadas com 'e' (o 5º campo) são opções, e o alvo leva só sp.um delas (1, se não
@@ -243,7 +269,7 @@ const HabAcao = (() => {
 
   // o que vem marcado na janela
   function padrao(pl) {
-    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
+    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv, ex: !!sp.ex, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id);
       if (!t) continue;
@@ -424,6 +450,7 @@ const HabAcao = (() => {
     // (lote 240) a construção com vida (a muralha, o domo, a gaiola): nasce com a vida dela, como pela aba Efeitos
     const comVida = e => { const pr = FX.P[e.fx]; if (pr && pr.pv > 0) { e.pv = pr.pv; e.pvm = pr.pv; } return e; };
     const limites = [];                                     // (lote 195) contadores que chegaram ao máximo
+    let avisosEx = [];
     Store.tx(pl.hab.nome, () => {
       // a zona no chão
       if (esc.zona && sp.z && pl.area) {
@@ -498,7 +525,10 @@ const HabAcao = (() => {
         if (esc.mv && sp.mv && (sp.mv.k === 'empurra' || sp.mv.k === 'puxa')) empurrar(sc, de, Store.get('tokens', id), sp.mv.k === 'empurra' ? sp.mv.d : -sp.mv.d);
         if (esc.mv && sp.mv && sp.mv.k === 'troca') { const a = Store.get('tokens', de.id), b = Store.get('tokens', id); Store.upd('tokens', a.id, { x: b.x, y: b.y }); Store.upd('tokens', b.id, { x: a.x, y: a.y }); }
       }
+      // (lote 322) o efeito especial: o portal, o tempo…
+      if (sp.ex && typeof Especial !== 'undefined') avisosEx = Especial.aplicar(sc, de, pl, esc, vez, condEm);
     });
+    if (avisosEx.length) UI.toast(avisosEx.join(' '), { key: 'hab-ex', long: true });
     for (const [tid, cd] of limites) setTimeout(() => { if (UI.sugerirLimite) UI.sugerirLimite(tid, cd); }, 80);   // (lote 195) Agulhas no Corpo chegou a 3: o teste e o Corpo Travado
     if (!local) try { marcasDaHab(sc, pl); } catch (e) { /* a marca é enfeite */ }
     // (lote 302) a transformação: quem usa vira a forma (a imagem da ficha, o tamanho, a Vida da forma)
@@ -598,6 +628,8 @@ const HabAcao = (() => {
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
     if (!sp) sp = A() && A().de(op.hab.id, grau);
+    // (lote 322) o portal no grau do jogador: quem passa e os tiros (o resto do efeito é o da ficha)
+    if (sp && sp.ex && op.ex && typeof op.ex === 'object' && op.ex.k === sp.ex.k && sp.ex.k === 'portal') sp = Object.assign({}, sp, { ex: Object.assign({}, sp.ex, { q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 }) });
     // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
     if (sp && sp.tf) { setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60) }, urlDaForma(de, { id: op.hab.id }), sp.tf), 0); if (!(sp.d || sp.cu || (sp.c || []).length || sp.z || sp.inv || sp.mv)) return true; }
     // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
@@ -610,8 +642,9 @@ const HabAcao = (() => {
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
-    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone)) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
+    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     efeito(de, pl, sc, quem);
     setTimeout(() => decidir(pl, quem), 0);
     return true;
@@ -632,5 +665,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
 })();

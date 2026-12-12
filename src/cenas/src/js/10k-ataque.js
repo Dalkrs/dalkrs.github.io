@@ -218,8 +218,9 @@ const Ataque = (() => {
     // o valor de agora (a ficha pode ter mudado)
     const t = Store.get('tokens', S.tok);
     if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(fixa(t), it[2]); } }
-    const r = Combate.rolarFixa(S.valor, S.fixa);
+    let r = Combate.rolarFixa(S.valor, S.fixa);
     if (!r.ok) { toast(r.error); return; }
+    if (typeof Especial !== 'undefined') r = Especial.noDado(S.tok, r);      // (lote 322) a premonição
     C['r' + L] = { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa };
     const pronto = C.ra && (C.b.num != null || C.rb);
     if (pronto) {
@@ -270,6 +271,14 @@ const Ataque = (() => {
     if (errou) { const ang = Math.atan2(ay - y0, ax - x0) + (Math.random() < 0.5 ? 0.35 : -0.35), L = Math.hypot(ax - x0, ay - y0) + sc.cell * 1.6; x1 = x0 + Math.cos(ang) * L; y1 = y0 + Math.sin(ang) * L; }
     const COR = { FOGO: '#ff8a3a', GELO: '#9ad8ff', TROVAO: '#ffe45c', AGUA: '#5aa8ff', PLANTA: '#7fd36a', VENTO: '#cfe9df', LUZ: '#fff1a8', SOMBRAS: '#9b7bd6', PSI: '#e58bd8', PEDRA: '#b59a78' };
     const f = { x0, y0, x1, y1, r: 0, c: COR[c.arma.el] || (c.arma.an === 'bala' ? '#ffe08a' : '#f2f2f2'), an: ARMAS_AN.has(c.arma.an) ? c.arma.an : 'corte', er: errou ? 1 : 0, cr: !errou && c.crit ? 1 : 0, tk: alvo.id };
+    // (lote 322) pelo portal (com "tiros e magias"): o tiro entra num círculo e sai pelo outro
+    const via = typeof Especial !== 'undefined' && (f.an === 'bala' || f.an === 'flecha' || f.an === 'faca') ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
+    if (via) {
+      const f1 = Object.assign({}, f, { x1: via.a[0], y1: via.a[1], er: 0, cr: 0, tk: undefined, np: 1 });
+      efeitoLocal(f1); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, null);
+      setTimeout(() => { const f2 = Object.assign({}, f, { x0: via.b[0], y0: via.b[1] }); efeitoLocal(f2); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f2, null); }, 160);
+      return;
+    }
     efeitoLocal(f);
     if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
   }
@@ -279,6 +288,7 @@ const Ataque = (() => {
     App.habFx.push(Object.assign({}, f, { t0: performance.now(), seed: Math.random() * 6 })); if (App.habFx.length > 6) App.habFx.shift();
     som(f.an);
     const sc = Store.scene(), voo = f.an === 'bala' ? 120 : (f.an === 'flecha' || f.an === 'faca') ? 330 : 120;
+    if (f.np) return;      // (lote 322) a primeira perna do tiro pelo portal: só entra no círculo
     setTimeout(() => {
       if (f.er) { som('errou'); flutua(f.x1, f.y1 - sc.cell * 0.4, 'Errou!', '#d8d8d8'); return; }
       som('acerto');

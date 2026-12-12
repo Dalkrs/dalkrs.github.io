@@ -337,6 +337,9 @@ const ICONS = {
   c_faminto: 'M3.500 12h17a8.500 8.500 0 0 1-17 0zM15 3.500L12 12M18.500 5L14.500 12',
   c_bebado: 'M5.500 6.500h9v11a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2zM14.500 9h2a2 2 0 0 1 2 2v2.500a2 2 0 0 1-2 2h-2M8.500 10v6M11.500 10v6M6 4.500c1-1 2.500-1 3.500 0s2.500 1 3.500 0',
   c_surdo: 'M8 17.500c0 1.700 1.300 3 3 3s3-1.300 3-3c0-2.800 4-3.800 4-8.500a6 6 0 0 0-12 0M10 9a2 2 0 0 1 4 0c0 1.500-2 1.800-2 3.500M3.500 3.500l17 17',
+  c_tempo: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',      // (lote 322)
+  c_envelhecido: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9',
+  c_premonicao: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
   c_lento: 'M3.500 18.500h13a3 3 0 0 0 3-3v-6M10.500 18.500a5 5 0 1 1 5-5 2.500 2.500 0 1 1-2.500-2.500M19.500 9.500l1.300-3.200M19.500 9.500L17 7.200',
   c_acelerado: 'M4 6l7 6-7 6M12.500 6l7 6-7 6',
   c_voando: { d: 'M2 9.500c4-1.300 7.200.8 10 3.800 2.800-3 6-5.100 10-3.800-3 1-5 3-6 5.800-1.300 2.400-6.700 2.400-8 0-1-2.800-3-4.800-6-5.800z', fill: true },
@@ -746,6 +749,9 @@ const CONDS = [
   { id: 'ferida', n: 'Ferida permanente', c: '#7a8a3a', i: 'c_ferida', g: 'corpo' },
   { id: 'lento', n: 'Lento', c: '#6f8f6a', i: 'c_lento', g: 'ritmo' },
   { id: 'acelerado', n: 'Acelerado', c: '#2ea6c9', i: 'c_acelerado', g: 'ritmo' },
+  { id: 'tempoParado', n: 'Parado no tempo', c: '#8f9bb3', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
+  { id: 'envelhecido', n: 'Envelhecido', c: '#a0875c', i: 'c_envelhecido', g: 'ritmo' },
+  { id: 'premonicao', n: 'Premonição', c: '#9b7bd6', i: 'c_premonicao', g: 'ritmo' },      // o próximo dado já sabido (cinfo.premonicao.p, em %)
   { id: 'voando', n: 'Voando', c: '#6aa8d8', i: 'c_voando', g: 'ritmo' },
   { id: 'escondido', n: 'Escondido', c: '#3f4a5e', i: 'c_escondido', g: 'ritmo' },      // (lote 185)
   { id: 'oculto', n: 'Oculto', c: '#4b4f63', i: 'c_oculto', g: 'ritmo' },

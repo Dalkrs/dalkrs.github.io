@@ -110,6 +110,7 @@ const Luta = (() => {
       const v = clamp(int(pop.valor.value, 0), 0, 100000);
       valorMem.set(t.id, v);
       r = Combate.rolarFixa(v + mais.atr, fixa, vant); nome = 'Valor ' + v;
+      if (typeof Especial !== 'undefined') r = Especial.noDado(t.id, r);      // (lote 322) a premonição
       if (r.ok) r = Object.assign({}, r, { base: v, ma: mais.atr, mr: mais.res, total: r.total + mais.res });
       if (r.ok && Ext.roll) { try { Ext.roll({ kind: 'atributo', name: t.name, tokenId: t.id, attr: '', attrNome: 'valor avulso', atributo: r.atributo, fixa: r.fixa, d: r.dieValue, total: r.total, base: r.base, ma: r.ma, mr: r.mr, ...vantDaMesa(r) }); } catch (e) { console.error(e); } }
     } else { r = Fichas.rolar(t, k, fixa, mais, null, vant); nome = r.nome || k; }
@@ -432,7 +433,8 @@ const Luta = (() => {
     const rolar = () => {
       const ca = conta(st.a), cb = conta(st.b);
       if (ca.t && cb.t && ca.t.id === cb.t.id) { toast('Os dois lados são o mesmo token. Escolha outro num deles.'); return false; }
-      const ra = Combate.rolarFixa(ca.valor, ca.fixa, st.a.vant), rb = Combate.rolarFixa(cb.valor, cb.fixa, st.b.vant);
+      let ra = Combate.rolarFixa(ca.valor, ca.fixa, st.a.vant), rb = Combate.rolarFixa(cb.valor, cb.fixa, st.b.vant);
+      if (typeof Especial !== 'undefined') { if (ca.t) ra = Especial.noDado(ca.t.id, ra); if (cb.t) rb = Especial.noDado(cb.t.id, rb); }      // (lote 322) a premonição
       if (!ra.ok || !rb.ok) { toast((!ra.ok ? ca.nome : cb.nome) + ': ' + (!ra.ok ? ra.error : rb.error)); return false; }
       const empate = ra.total === rb.total, venceuA = ra.total > rb.total;
       const veredito = empate ? 'Empate em ' + ra.total
@@ -916,6 +918,7 @@ const Luta = (() => {
       else {
         valorMem.set(v.t.id, v.valor);
         res = Combate.rolarFixa(v.valor, fixa, r.vant);
+        if (typeof Especial !== 'undefined') res = Especial.noDado(v.t.id, res);      // (lote 322)
         if (res.ok && Ext.roll) { try { Ext.roll({ kind: 'atributo', name: v.t.name, tokenId: v.t.id, attr: '', attrNome: nomeAtr(st.atr) + ' (valor avulso)', atributo: res.atributo, fixa: res.fixa, d: res.dieValue, total: res.total, ...vantDaMesa(res) }); } catch (e) { console.error(e); } }
       }
       if (!res.ok) { toast(v.t.name + ': ' + res.error); return false; }
