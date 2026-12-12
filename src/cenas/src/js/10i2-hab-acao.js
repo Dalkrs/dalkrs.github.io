@@ -126,7 +126,7 @@ const HabAcao = (() => {
     // (lote 322) o portal: o primeiro clique é a entrada; o segundo, a saída
     if (typeof Especial !== 'undefined' && Especial.doisCliques(sp) && !mira.p1) {
       mira.p1 = { x, y };
-      UI.toast(`${h.nome}: agora clique onde fica a saída do portal. Esc cancela.`, { key: 'hab-mira', long: true });
+      UI.toast(`${h.nome}: agora clique ${sp.ex.k === 'muralha' ? 'onde a muralha termina' : 'onde fica a saída do portal'}. Esc cancela.`, { key: 'hab-mira', long: true });
       Render.request(); return true;
     }
     const m = mira; mira = null; Render.request(); tirarAviso();
@@ -665,5 +665,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
 })();

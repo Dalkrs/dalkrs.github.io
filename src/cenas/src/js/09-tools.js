@@ -195,7 +195,7 @@ const Tools = (() => {
     const d = (ax + ay) / 2;
     return [chain.x + Math.sign(dx) * d, chain.y + Math.sign(dy) * d];
   }
-  const blockedPath = (sc, ax, ay, bx, by) => Walls.blocksMove(sc, ax, ay, bx, by);
+  const blockedPath = (sc, ax, ay, bx, by, id) => { if (id) { const t = Store.get('tokens', id); if (t && t.conds && t.conds.includes('etereo')) return false; } return Walls.blocksMove(sc, ax, ay, bx, by); };      // (lote 323) o fantasma atravessa
 
   /* ---- Alças do objeto selecionado ---- */
   function handles() {
@@ -343,7 +343,7 @@ const Tools = (() => {
     const livre = (ax, ay) => g.items.every(it => {
       if (it.c !== 'tokens') return true;
       const hf = it.size[0] * sc.cell / 2, hg = it.size[1] * sc.cell / 2;
-      return !blockedPath(sc, it.x + vdx + hf, it.y + vdy + hg, it.x + ax + hf, it.y + ay + hg);
+      return !blockedPath(sc, it.x + vdx + hf, it.y + vdy + hg, it.x + ax + hf, it.y + ay + hg, it.id);
     });
     if (livre(dx, dy)) { g.vdx = dx; g.vdy = dy; return [dx, dy]; }
     // o mais longe que dá no caminho reto (busca binária), encaixado na grade — e conferido de novo depois de encaixar
@@ -362,7 +362,7 @@ const Tools = (() => {
       for (const it of g.items) {
         if (it.c !== 'tokens') continue;
         const t = Store.get('tokens', it.id), hf = it.size[0] * sc.cell / 2, hg = it.size[1] * sc.cell / 2;
-        if (t && blockedPath(sc, it.x + hf, it.y + hg, t.x + hf, t.y + hg)) {
+        if (t && blockedPath(sc, it.x + hf, it.y + hg, t.x + hf, t.y + hg, t.id)) {
           Store.cancel();
           UI.toast('Há uma parede no caminho.');
           return;
@@ -401,7 +401,7 @@ const Tools = (() => {
     if (!isGM() && sc.blockMove) {
       for (const m of moves) {
         const [hw, hh] = tokWH(m.t).map(v => v * sc.cell / 2);
-        if (blockedPath(sc, m.t.x + hw, m.t.y + hh, m.to[0] + hw, m.to[1] + hh)) { UI.toast('Há uma parede no caminho.'); return true; }
+        if (blockedPath(sc, m.t.x + hw, m.t.y + hh, m.to[0] + hw, m.to[1] + hh, m.t.id)) { UI.toast('Há uma parede no caminho.'); return true; }
       }
     }
     Store.tx('Mover', () => { for (const m of moves) Store.upd('tokens', m.t.id, { x: m.to[0], y: m.to[1] }); });

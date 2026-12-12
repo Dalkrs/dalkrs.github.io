@@ -752,6 +752,15 @@ const CONDS = [
   { id: 'tempoParado', n: 'Parado no tempo', c: '#8f9bb3', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
   { id: 'envelhecido', n: 'Envelhecido', c: '#a0875c', i: 'c_envelhecido', g: 'ritmo' },
   { id: 'premonicao', n: 'Premonição', c: '#9b7bd6', i: 'c_premonicao', g: 'ritmo' },      // o próximo dado já sabido (cinfo.premonicao.p, em %)
+  // (lote 323) os efeitos especiais da mente, do espaço e do corpo
+  { id: 'alucinando', n: 'Alucinando', c: '#b07fd8', i: 'c_iludido', g: 'mente' },          // cinfo.alucinando.k: 'inimigos' | 'paredes' (x, y)
+  { id: 'sussurros', n: 'Ouvindo sussurros', c: '#8f7ac4', i: 'c_loucura', g: 'mente' },     // cinfo.sussurros.txt: a frase do mestre
+  { id: 'banido', n: 'Banido', c: '#7a68b0', i: 'c_portaAberta', g: 'ritmo' },              // some do mapa e perde a vez
+  { id: 'invisReal', n: 'Invisível de verdade', c: '#9aa8bc', i: 'c_invisivel', g: 'ritmo' }, // só o dono e o mestre veem
+  { id: 'polimorfo', n: 'Polimorfo', c: '#5e8f3a', i: 'c_transformado', g: 'corpo' },       // t.pm: como era antes
+  { id: 'espelho', n: 'Espelho', c: '#9fd8e8', i: 'c_refletindo', g: 'corpo' },             // o próximo dano volta
+  { id: 'eloAlma', n: 'Elo de alma', c: '#d9a83a', i: 'c_eloLuz', g: 'corpo' },             // cinfo.eloAlma.com: o outro do elo
+  { id: 'cacado', n: 'Marca de caça', c: '#ff5a3a', i: 'c_mira', g: 'corpo' },              // todos veem, mesmo na névoa
   { id: 'voando', n: 'Voando', c: '#6aa8d8', i: 'c_voando', g: 'ritmo' },
   { id: 'escondido', n: 'Escondido', c: '#3f4a5e', i: 'c_escondido', g: 'ritmo' },      // (lote 185)
   { id: 'oculto', n: 'Oculto', c: '#4b4f63', i: 'c_oculto', g: 'ritmo' },

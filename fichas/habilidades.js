@@ -270,7 +270,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('zona')) s.z = { fx: st.z.fx, t: st.z.t };
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
-      if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null);   // (lote 322)
+      if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, st.ex.k === 'sussurros' && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? Object.assign({ b: st.custo.b, v: st.custo.v }, st.custo.ate > st.custo.v ? { ate: st.custo.ate } : null) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
@@ -429,12 +429,16 @@ window.FichasHabs = (() => {
               <p class="hint">A imagem da forma: quem joga põe na ficha, na aba das habilidades. Nas Cenas, o token troca de imagem e de tamanho; com Vida da forma, ganha essa barra e volta ao normal quando ela acaba.</p>`)
           + bloco('esp', (() => {      // (lote 322) o efeito especial: um card para cada, com o desenho e o que faz
             const ESP = Hh.ESPECIAIS || [], grupos = [...new Set(ESP.map(x => x[2]))], ex = st.ex;
-            const semTurno = ['rebobinar', 'eco', 'premonicao'].includes(ex.k);
+            const semTurno = ['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(ex.k);
             return `<span class="wz-rot">Qual efeito?</span>` + grupos.map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-cards wz-ex">${ESP.filter(x => x[2] === gp).map(([k, n, , t]) => card('exk', k, n, t, ex.k === k, 'ex-' + k)).join('')}</div></div>`).join('')
               + (semTurno ? '' : `<div class="wz-linha">${passoNum('ext', ex.t || 2, 1, 20, ex.k === 'portal' ? 'turnos aberto' : 'turnos')}</div>`)
               + (ex.k === 'portal' ? `<span class="wz-rot">Quem passa pelo portal?</span><div class="wz-chips">${card('exq', 'todos', 'Qualquer token', '', ex.q !== 'aliados')}${card('exq', 'aliados', 'Só os aliados de quem abriu', '', ex.q === 'aliados')}</div>
                   <div class="wz-chips">${card('extr', ex.tr ? '0' : '1', 'Tiros e magias também passam', 'um tiro que entra num círculo sai pelo outro', !!ex.tr)}</div>
                   <p class="hint">Nas Cenas: quem usa clica onde fica a entrada e depois onde fica a saída. Para mudar quem passa num grau, abra "Mudar onde pega" no grau.</p>` : '')
+              + (ex.k === 'polimorfo' ? `<label class="f" style="max-width:260px"><span class="eyebrow">Vira que bicho?</span><input data-wzt="exnome" maxlength="30" value="${e(ex.nome || 'Sapo')}" placeholder="ex.: Sapo, Galinha, Rato"></label>` : '')
+              + (ex.k === 'sussurros' ? `<label class="f"><span class="eyebrow">Uma frase sua (opcional; sem ela, o site sorteia)</span><input data-wzt="extxt" maxlength="120" value="${e(ex.txt || '')}" placeholder="ex.: ele sabe o que você fez"></label>` : '')
+              + (ex.k === 'muralha' ? `<p class="hint">Nas Cenas: quem usa clica no começo e no fim da muralha. Ela some quando os turnos acabam.</p>` : '')
+              + (['loucura', 'fenda', 'buraco', 'ancora'].includes(ex.k) ? `<p class="hint">A zona usa o tamanho da área (em "Onde pega", escolha Círculo e o tamanho). Sem área, fica com 2 de raio.</p>` : '')
               + (ex.k === 'eco' ? `<p class="hint">Na rodada seguinte, na vez de quem usou, a habilidade acontece de novo no mesmo lugar, com os mesmos números.</p>` : '')
               + (ex.k === 'premonicao' ? `<p class="hint">O site rola o próximo dado do alvo agora e mostra ao jogador: no próximo confronto ou teste, o dado sai assim.</p>` : '');
           })());
@@ -580,7 +584,7 @@ window.FichasHabs = (() => {
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;
-        else if (g === 'exk') { st.ex.k = val; const mz = ((Hh.ESPECIAIS || []).find(x => x[0] === val) || [])[4]; if (mz && !miraTocada) st.m = mz; if (val === 'portal' && st.m !== 'ponto') st.m = 'ponto'; }   // (lote 322)
+        else if (g === 'exk') { st.ex.k = val; const mz = ((Hh.ESPECIAIS || []).find(x => x[0] === val) || [])[4]; if (mz && !miraTocada) st.m = mz; if ((val === 'portal' || val === 'muralha' || val === 'piscar') && st.m !== 'ponto') st.m = 'ponto'; }   // (lote 322)
         else if (g === 'exq') st.ex.q = val;
         else if (g === 'extr') st.ex.tr = val === '1' ? 1 : 0;
         else if (g === 'tforma') st.forma = val;                // (lote 302; lote 321: 'tforma' — o 'forma' é a área, e o clique no Círculo caía aqui)
@@ -613,6 +617,8 @@ window.FichasHabs = (() => {
         const k = i.dataset.wzt, val = i.value;
         if (k === 'nome') st.nome = val; else if (k === 'desc') st.desc = val;
         else if (k === 'forma') st.forma = val.trim();
+        else if (k === 'exnome') st.ex.nome = val.trim();      // (lote 323)
+        else if (k === 'extxt') st.ex.txt = val.trim();
         else if (k === 'invnome') st.inv.nome = val; else if (k === 'invcor') st.inv.cor = val;
         else if (k === 'odtxt') st.od.txt = val;
         else if (k === 'req') st.req = val.trim();

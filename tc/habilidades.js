@@ -38,6 +38,33 @@
     ['eco', 'Eco temporal', 'Tempo', 'A habilidade se repete sozinha na rodada seguinte, no mesmo lugar.', ''],
     ['premonicao', 'Premonição', 'Tempo', 'O próximo dado do alvo já sai sabido: o jogador vê antes.', 'alvo'],
     ['envelhecer', 'Envelhecer', 'Tempo', 'O alvo fica velho e fraco (sépia) por uns turnos.', 'alvo'],
+    // (lote 323) a mente
+    ['loucura', 'Reino da loucura', 'Loucura e mente', 'Uma zona: a tela de quem está dentro ondula e troca de cor, e o passo sai ao contrário.', 'ponto'],
+    ['alucinacao', 'Alucinação', 'Loucura e mente', 'Só o alvo vê inimigos que não existem.', 'alvo'],
+    ['paredes', 'Paredes falsas', 'Loucura e mente', 'Só o alvo vê paredes em volta dele.', 'alvo'],
+    ['medo', 'Medo', 'Loucura e mente', 'Na vez dele, o alvo é empurrado para longe de quem lançou.', 'alvo'],
+    ['confusao', 'Confusão', 'Loucura e mente', 'Na vez dele, o site sorteia quem ele ataca: o mais perto.', 'alvo'],
+    ['controle', 'Controle mental', 'Loucura e mente', 'Quem lançou passa a mover o alvo por uns turnos.', 'alvo'],
+    ['sussurros', 'Sussurros', 'Loucura e mente', 'Frases estranhas aparecem e somem na tela do alvo.', 'alvo'],
+    ['cegueira', 'Cegueira', 'Loucura e mente', 'A visão do alvo fecha para 1 quadrado.', 'alvo'],
+    // (lote 323) o espaço e o corpo
+    ['piscar', 'Piscar', 'Espaço', 'Quem usa some e reaparece no lugar clicado.', 'ponto'],
+    ['fenda', 'Fenda dimensional', 'Espaço', 'Uma zona que puxa todos para o centro a cada rodada.', 'ponto'],
+    ['banimento', 'Banimento', 'Espaço', 'O alvo some do mapa por uns turnos e volta no mesmo lugar.', 'alvo'],
+    ['ancora', 'Âncora dimensional', 'Espaço', 'Uma área onde portal e piscar não funcionam.', 'ponto'],
+    ['espelho', 'Espelho', 'Espaço', 'O próximo golpe ou magia volta para quem atacou.', 'si'],
+    ['buraco', 'Buraco negro', 'Espaço', 'Puxa tudo a cada rodada; quem está no centro se machuca (o mestre dá o dano).', 'ponto'],
+    ['encolher', 'Encolher', 'Corpo', 'O alvo fica com metade do tamanho por uns turnos.', 'alvo'],
+    ['crescer', 'Crescer', 'Corpo', 'O alvo fica com o dobro do tamanho por uns turnos.', 'alvo'],
+    ['fantasma', 'Fantasma', 'Corpo', 'Atravessa paredes por uns turnos, meio transparente.', 'si'],
+    ['invisivel', 'Invisível de verdade', 'Corpo', 'Some da tela dos outros jogadores (o mestre e o dono veem).', 'si'],
+    ['petrificar', 'Petrificar', 'Corpo', 'Vira estátua: não age nem se move.', 'alvo'],
+    ['polimorfo', 'Polimorfo', 'Corpo', 'Vira um bicho (outro nome, cor e tamanho) por uns turnos.', 'alvo'],
+    // (lote 323) o campo de batalha
+    ['muralha', 'Muralha que se ergue', 'Campo de batalha', 'Uma parede de verdade (bloqueia passagem e visão), em dois cliques.', 'ponto'],
+    ['levitar', 'Levitar', 'Campo de batalha', 'Flutua com uma sombra embaixo: não pisa em runas nem cai.', 'alvo'],
+    ['elo', 'Elo de alma', 'Campo de batalha', 'Liga quem usa ao alvo: o dano que um leva é dividido com o outro.', 'alvo'],
+    ['marca', 'Marca de caça', 'Campo de batalha', 'O alvo fica visível para todos, mesmo na névoa.', 'alvo'],
   ]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
@@ -121,7 +148,7 @@
     if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam > 1 ? ', tamanho ' + sp.tf.tam : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
-    if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (sp.ex.k !== 'rebobinar' && sp.ex.k !== 'eco' && sp.ex.k !== 'premonicao' ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
+    if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
     if (x.custo) f += x.custo.ate > x.custo.v ? ' Custa de ' + x.custo.v + ' a ' + x.custo.ate + ' de ' + x.custo.b + ' (o mestre decide).' : ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
@@ -180,7 +207,7 @@
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: int(x.tf.tam, 1, 4, 1), vida: int(x.tf.vida, 0, 9999, 0) };
     // (lote 322) o efeito especial
-    if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } }
+    if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } if (x.ex.k === 'polimorfo') o.ex.nome = txt(x.ex.nome, 30).trim() || 'Sapo'; if (x.ex.k === 'sussurros' && txt(x.ex.txt, 120).trim()) o.ex.txt = txt(x.ex.txt, 120).trim(); }
     return o;
   }
   /* (lote 229) o Overdrive pode mudar a natureza da habilidade: onde ela pega (m), o alcance (al), a área (f; '' = sem área),

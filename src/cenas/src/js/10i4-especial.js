@@ -11,11 +11,31 @@
    · Eco temporal: na rodada seguinte, na vez de quem usou, a habilidade acontece de novo (o mesmo lugar e os números).
    · Premonição: o site rola agora o próximo dado do alvo (em %); no próximo confronto ou teste dele, o dado sai assim.
    · Envelhecer: "Envelhecido" (o token em sépia) por t turnos.
+   (lote 323) A mente, o espaço, o corpo e o campo de batalha:
+   · Zonas (Reino da loucura, Fenda, Buraco negro, Âncora): um efeito no chão (e.exk). A loucura ondula a tela de quem
+     tem token dentro e inverte o passo dele; a fenda e o buraco puxam 1 quadrado por rodada; a âncora barra portal e piscar.
+   · Alucinação (inimigos falsos, pelas ilusões) e Paredes falsas: só o alvo vê. Medo: na vez dele, é empurrado 2
+     quadrados para longe de quem lançou. Confusão: na vez dele, o aviso de quem está mais perto. Controle mental: o dono
+     do token vira o de quem lançou, até o Enfeitiçado sair. Sussurros: frases na tela do alvo. Cegueira: visão de 1.
+   · Piscar (teleporte), Banimento (some e perde a vez), Espelho (o próximo dano volta), Encolher/Crescer, Fantasma
+     (atravessa parede), Invisível de verdade, Petrificar, Polimorfo (vira bicho e volta).
+   · Muralha (paredes de verdade que somem com os turnos), Levitar, Elo de alma (o dano se divide), Marca de caça.
    --------------------------------------------------------------- */
 const Especial = (() => {
-  const NOS_ALVOS = new Set(['parar', 'rebobinar', 'acelerar', 'lentidao', 'premonicao', 'envelhecer']);
+  const NOS_ALVOS = new Set(['parar', 'rebobinar', 'acelerar', 'lentidao', 'premonicao', 'envelhecer',
+    'alucinacao', 'paredes', 'medo', 'confusao', 'controle', 'sussurros', 'cegueira', 'banimento', 'espelho', 'encolher', 'crescer',
+    'fantasma', 'invisivel', 'petrificar', 'polimorfo', 'levitar', 'elo', 'marca']);
+  const ZONAS = { loucura: 'esporos', fenda: 'vortice', buraco: 'gravidade', ancora: 'selos' };
+  const NOME_ZONA = { loucura: 'Reino da loucura', fenda: 'Fenda dimensional', buraco: 'Buraco negro', ancora: 'Âncora dimensional' };
   const precisaAlvo = sp => !!(sp && sp.ex && NOS_ALVOS.has(sp.ex.k));
-  const doisCliques = sp => !!(sp && sp.ex && sp.ex.k === 'portal');
+  const doisCliques = sp => !!(sp && sp.ex && (sp.ex.k === 'portal' || sp.ex.k === 'muralha'));
+  const SIMPLES = { cegueira: ['cego', 'ficou cego: enxerga só 1 quadrado'], confusao: ['confuso', 'ficou confuso'], encolher: ['encolhido', 'encolheu'],
+    crescer: ['agigantado', 'cresceu'], fantasma: ['etereo', 'virou fantasma: atravessa paredes'], invisivel: ['invisReal', 'sumiu da vista dos outros'],
+    petrificar: ['petrificado', 'virou pedra'], levitar: ['voando', 'flutua'], marca: ['cacado', 'foi marcado: todos o veem'],
+    sussurros: ['sussurros', 'começou a ouvir sussurros'], banimento: ['banido', 'foi banido para outro plano'], espelho: ['espelho', 'está com um espelho: o próximo dano volta'] };
+  const dentroDe = (e, sc, x, y) => { const g = FX.geom(e, sc); return Math.hypot(x - g.x, y - g.y) <= g.R; };
+  const zonas = (sc, k) => (sc.effects || []).filter(e => e.exk === k);
+  const ancorado = (sc, x, y) => zonas(sc, 'ancora').some(e => dentroDe(e, sc, x, y));
   const centro = (t, sc) => tokC(t, sc);
 
   /* ---------- a memória das rodadas (para o Rebobinar): o lugar e as barras de cada token no começo de cada rodada ---------- */
@@ -51,7 +71,70 @@ const Especial = (() => {
       avisos.push(`Portal aberto por ${ex.t || 3} turnos${ex.q === 'aliados' ? ' (só os aliados passam)' : ''}${ex.tr ? '; tiros e magias passam' : ''}.`);
       void cell;
     }
+    if (ZONAS[ex.k]) {
+      const r = Math.max(1, Number(pl.sp.r) || 2), d = clamp(ex.t || 3, 1, 20);
+      Store.add('effects', { id: uid('fx'), fx: ZONAS[ex.k], exk: ex.k, k: 'circ', x: pl.x, y: pl.y, r, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8, token: null, gm: false,
+        by: de.owner && de.owner !== '*' ? de.owner : undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: d, dur0: d, at: vez ? vez.id : null, apply: null, pde: de.id });
+      avisos.push(`${NOME_ZONA[ex.k]} aberto por ${d} turnos.`);
+    }
+    if (ex.k === 'muralha') {
+      let x2 = Number(pl.x2), y2 = Number(pl.y2);
+      if (!Number.isFinite(x2) || !Number.isFinite(y2)) { x2 = pl.x + sc.cell * 3; y2 = pl.y; }
+      const sn = v => Math.round(v / (sc.cell / 2)) * (sc.cell / 2), d = clamp(ex.t || 3, 1, 20);
+      const w = { id: uid('wl'), x1: sn(pl.x), y1: sn(pl.y), x2: sn(x2), y2: sn(y2), open: false, locked: false, k: 'wall', secret: false, exm: { d, at: vez ? vez.id : null } };
+      if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) >= sc.cell / 2) { Store.add('walls', w); avisos.push(`A muralha se ergueu por ${d} turnos.`); }
+    }
+    if (ex.k === 'piscar') {
+      const t = Store.get('tokens', de.id) || de, [cx, cy] = centro(t, sc), s = Math.max(1, t.size || 1);
+      if (ancorado(sc, cx, cy) || ancorado(sc, pl.x, pl.y)) avisos.push('A âncora dimensional segura: não dá para piscar daqui.');
+      else {
+        const [px, py] = snapPt(sc, pl.x - s * sc.cell / 2, pl.y - s * sc.cell / 2, false, 1);
+        Store.upd('tokens', t.id, { x: clamp(px, 0, sc.cols * sc.cell - s * sc.cell), y: clamp(py, 0, sc.rows * sc.cell - s * sc.cell) });
+        avisos.push(`${nome(t)} piscou.`);
+      }
+    }
+    const info = (t, k, o) => { const t2 = Store.get('tokens', t.id); if (!t2) return; const i = Object.assign({}, t2.cinfo); i[k] = Object.assign({}, i[k], o); Store.upd('tokens', t.id, { cinfo: i }); };
     for (const t of alvos) {
+      if (SIMPLES[ex.k]) {
+        const [cid, txt] = SIMPLES[ex.k]; condEm(t, cid, ex.t || 1, 0);
+        if (cid === 'sussurros' && ex.txt) info(t, 'sussurros', { txt: ex.txt });
+        avisos.push(`${nome(t)} ${txt}.`);
+        continue;
+      }
+      if (ex.k === 'medo') { condEm(t, 'medo', ex.t || 1, 0); info(t, 'medo', { de: de.id }); avisos.push(`${nome(t)} ficou com medo de ${nome(de)}.`); continue; }
+      if (ex.k === 'alucinacao' || ex.k === 'paredes') {
+        condEm(t, 'alucinando', ex.t || 2, 0);
+        const [cx, cy] = centro(Store.get('tokens', t.id) || t, sc);
+        info(t, 'alucinando', ex.k === 'paredes' ? { k: 'paredes', x: cx, y: cy } : { k: 'inimigos' });
+        if (ex.k === 'alucinacao' && HabAcao.ilusaoEm) HabAcao.ilusaoEm(sc, de, Store.get('tokens', t.id) || t, { n: 2, nome: 'Inimigo', cor: '#8a2a3a', t: ex.t || 2 }, vez);
+        avisos.push(ex.k === 'paredes' ? `${nome(t)} vê paredes que não existem.` : `${nome(t)} vê inimigos que não existem.`);
+        continue;
+      }
+      if (ex.k === 'controle') {
+        const t2 = Store.get('tokens', t.id) || t, dono = de.owner && de.owner !== '*' ? de.owner : null;
+        condEm(t2, 'enfeiticado', ex.t || 1, 0);
+        const t3 = Store.get('tokens', t.id);
+        Store.upd('tokens', t.id, Object.assign({ owner: dono }, t3.ctl ? {} : { ctl: { o: t2.owner || null } }));
+        avisos.push(`${nome(t)} está sob o controle de ${nome(de)}.`);
+        continue;
+      }
+      if (ex.k === 'polimorfo') {
+        const t2 = Store.get('tokens', t.id) || t;
+        condEm(t2, 'polimorfo', ex.t || 2, 0);
+        const p = { name: String(ex.nome || 'Sapo').slice(0, 40), img: null, color: '#5e8f3a' };
+        if (!Store.get('tokens', t.id).pm) p.pm = { name: t2.name, img: t2.img || null, color: t2.color, size: t2.size, imgChar: !!t2.imgChar };
+        if ((t2.size || 1) > 1) { const [x, y] = snapTok(sc, t2.x, t2.y, 1, false); Object.assign(p, { size: 1, x, y }); }
+        Store.upd('tokens', t.id, p);
+        avisos.push(`${nome(t2)} virou ${p.name}.`);
+        continue;
+      }
+      if (ex.k === 'elo') {
+        if (t.id === de.id) { avisos.push('O elo precisa de outro alvo.'); continue; }
+        condEm(t, 'eloAlma', ex.t || 2, 0); info(t, 'eloAlma', { com: de.id });
+        condEm(de, 'eloAlma', ex.t || 2, 0); info(de, 'eloAlma', { com: t.id });
+        avisos.push(`${nome(de)} e ${nome(t)} estão ligados: o dano se divide.`);
+        continue;
+      }
       if (ex.k === 'parar') { condEm(t, 'tempoParado', ex.t || 1, 0); avisos.push(`${nome(t)} parou no tempo.`); }
       else if (ex.k === 'acelerar') { condEm(t, 'acelerado', ex.t || 1, 0); avisos.push(`${nome(t)} acelerou: age duas vezes por rodada.`); }
       else if (ex.k === 'lentidao') { condEm(t, 'lento', ex.t || 1, 0); avisos.push(`${nome(t)} ficou lento: vai para o fim da fila.`); }
@@ -93,9 +176,10 @@ const Especial = (() => {
     for (let n = 0; n < tn.list.length * 2; n++) {
       const i = tn.list.findIndex(e => e.id === tn.cur), e = tn.list[i], t = e && e.token ? sc.tokens.find(x => x.id === e.token) : null;
       if (!t) break;
-      if (t.conds.includes('tempoParado')) {
-        av.push(`${t.name} está parado no tempo: a vez passa.`);
-        pulados.push(t.id);
+      if (t.conds.includes('tempoParado') || t.conds.includes('banido')) {
+        const cid = t.conds.includes('tempoParado') ? 'tempoParado' : 'banido';
+        av.push(cid === 'banido' ? `${t.name} está banido: a vez passa.` : `${t.name} está parado no tempo: a vez passa.`);
+        pulados.push([t.id, cid]);
         if (i + 1 >= tn.list.length) { tn.round++; tn.cur = tn.list[0].id; fotografar(sc, tn.round); } else tn.cur = tn.list[i + 1].id;
         continue;
       }
@@ -115,11 +199,11 @@ const Especial = (() => {
     if (virou) fotografar(sc, tn.round);
     if (pulados.length) {
       const ids = pulados.splice(0);
-      Store.tx('Parado no tempo: a vez passou', () => { for (const id of ids) {
-        const t = Store.get('tokens', id), c = t && t.cinfo && t.cinfo.tempoParado; if (!t || !c) continue;
+      Store.tx('A vez passou', () => { for (const [id, cid] of ids) {
+        const t = Store.get('tokens', id), c = t && t.cinfo && t.cinfo[cid]; if (!t || !c) continue;
         const info = Object.assign({}, t.cinfo);
-        if (c.d > 0 && c.d - 1 <= 0) { delete info.tempoParado; Store.upd('tokens', id, { cinfo: info, conds: t.conds.filter(x => x !== 'tempoParado') }); }
-        else if (c.d > 0) { info.tempoParado = Object.assign({}, c, { d: c.d - 1 }); Store.upd('tokens', id, { cinfo: info }); }
+        if (c.d > 0 && c.d - 1 <= 0) { delete info[cid]; Store.upd('tokens', id, { cinfo: info, conds: t.conds.filter(x => x !== cid) }); }
+        else if (c.d > 0) { info[cid] = Object.assign({}, c, { d: c.d - 1 }); Store.upd('tokens', id, { cinfo: info }); }
       } });
     }
     for (let i = ecos.length - 1; i >= 0; i--) {
@@ -132,6 +216,40 @@ const Especial = (() => {
         setTimeout(() => { try { HabAcao.efeitoDe && HabAcao.efeitoDe(pl); HabAcao.aplicarPlano(pl, e.esc); UI.toast(`Eco temporal: ${e.nome} acontece de novo.`, { key: 'eco' }); } catch (er) { console.error(er); } }, 250);
       }
     }
+    vezDe(Store.scene(), tn, virou);
+  }
+  /* (lote 323) a vez chegou: o medo empurra, a confusão avisa, a muralha conta; a rodada virou: a fenda e o buraco puxam */
+  function vezDe(sc, tn, virou) {
+    if (!sc || !tn) return;
+    const e = tn.list.find(x => x.id === tn.cur), t = e && e.token ? sc.tokens.find(x => x.id === e.token) : null, av = [];
+    const muros = (sc.walls || []).filter(w => w.exm && (w.exm.at ? w.exm.at === tn.cur : virou));
+    const puxar = virou ? (sc.effects || []).filter(f => f.exk === 'fenda' || f.exk === 'buraco') : [];
+    const medo = t && t.conds.includes('medo') && t.cinfo && t.cinfo.medo && t.cinfo.medo.de ? sc.tokens.find(x => x.id === t.cinfo.medo.de) : null;
+    if (!muros.length && !puxar.length && !medo && !(t && t.conds.includes('confuso'))) return;
+    Store.tx('Efeitos especiais da vez', () => {
+      for (const w of muros) { if (w.exm.d - 1 <= 0) { Store.del('walls', w.id); av.push('A muralha caiu.'); } else Store.upd('walls', w.id, { exm: Object.assign({}, w.exm, { d: w.exm.d - 1 }) }); }
+      if (medo && HabAcao.empurrar) { HabAcao.empurrar(sc, medo, t, 2); av.push(`${t.name} foge de medo.`); }
+      for (const f of puxar) {
+        const g = FX.geom(f, sc);
+        for (const k of sc.tokens) {
+          if (k.prop || k.conds.includes('voando') || k.conds.includes('banido')) continue;
+          const [cx, cy] = centro(k, sc), dd = Math.hypot(cx - g.x, cy - g.y);
+          if (dd > g.R + sc.cell * 0.5) continue;
+          if (dd > sc.cell * 0.75) {
+            const s = Math.max(1, k.size || 1), nx = cx + (g.x - cx) / dd * sc.cell, ny = cy + (g.y - cy) / dd * sc.cell;
+            if (Walls.blocksMove(sc, cx, cy, nx, ny)) continue;
+            const [px, py] = snapPt(sc, nx - s * sc.cell / 2, ny - s * sc.cell / 2, false, 1);
+            Store.upd('tokens', k.id, { x: px, y: py });
+          } else if (f.exk === 'buraco') av.push(`${k.name} está no centro do buraco negro: o mestre dá o dano.`);
+        }
+      }
+    });
+    if (t && t.conds.includes('confuso')) {
+      const [cx, cy] = centro(t, sc);
+      const perto = sc.tokens.filter(k => k.id !== t.id && !k.prop && !k.il && !k.conds.includes('morto') && !k.conds.includes('banido')).sort((a, b) => { const [ax, ay] = centro(a, sc), [bx, by] = centro(b, sc); return Math.hypot(ax - cx, ay - cy) - Math.hypot(bx - cx, by - cy); })[0];
+      av.push(perto ? `${t.name} está confuso: ataca quem está mais perto — ${perto.name}.` : `${t.name} está confuso.`);
+    }
+    if (av.length) setTimeout(() => UI.toast(av.join(' '), { key: 'turno-ex2' }), 120);
   }
   function comecou(sc) { fotografar(sc, (sc.turn && sc.turn.round) || 1); }
 
@@ -146,6 +264,7 @@ const Especial = (() => {
   }
   // pode passar por este portal?
   function passa(e, t, sc) {
+    if (e && e.fx === 'portal') { const g = FX.geom(e, sc); if (ancorado(sc, g.x, g.y) || (Number.isFinite(g.x2) && ancorado(sc, g.x2, g.y2))) return false; }
     if (!e || e.pq !== 'aliados') return true;
     const dono = e.pde && sc.tokens.find(x => x.id === e.pde);
     if (!dono) return true;
@@ -182,6 +301,7 @@ const Especial = (() => {
 
   /* ---------- o desenho: cinza no parado, sépia no velho, o rastro no acelerado, o olho na premonição ---------- */
   function desenhar(ctx, px, sc) {
+    desenhar2(ctx, sc);
     for (const t of sc.tokens) {
       if (t.prop || !t.conds || !t.conds.length || (typeof tokShown === 'function' && !tokShown(t, sc))) continue;
       const p = t.conds.includes('tempoParado'), v = t.conds.includes('envelhecido'), a = t.conds.includes('acelerado'), pr = t.conds.includes('premonicao');
@@ -205,5 +325,121 @@ const Especial = (() => {
     }
   }
 
-  return { precisaAlvo, doisCliques, aplicar, segura, ajeita, depois, comecou, passa, viaPortal, noDado, desenhar, _fotos: fotos, _ecos: ecos };
+  /* ---------- (lote 323) o desenho das etapas 2 a 4 ---------- */
+  function desenhar2(ctx, sc) {
+    const gm = isGM(), cell = sc.cell;
+    // a muralha: pedra por cima da parede
+    for (const w of sc.walls || []) {
+      if (!w.exm) continue;
+      ctx.save(); ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#6b5a45'; ctx.lineWidth = cell * 0.34; ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      ctx.setLineDash([cell * 0.22, cell * 0.08]); ctx.strokeStyle = '#a8916f'; ctx.lineWidth = cell * 0.2; ctx.stroke();
+      ctx.restore();
+    }
+    for (const t of sc.tokens) {
+      if (t.prop || !t.conds || !t.conds.length) continue;
+      const c = id => t.conds.includes(id);
+      if (!(c('banido') || c('invisReal') || c('etereo') || c('petrificado') || c('voando') || c('cacado') || c('alucinando') || c('eloAlma') || c('espelho') || c('enfeiticado'))) continue;
+      const [cx, cy] = centro(t, sc), R = (t.size || 1) * cell / 2;
+      ctx.save();
+      if (c('voando')) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.05, R * 0.7, R * 0.22, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (c('banido') && gm) { ctx.globalAlpha = 0.6; ctx.strokeStyle = '#c9a8ff'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      if ((c('invisReal') || c('etereo')) && (typeof tokShown !== 'function' || tokShown(t, sc))) { ctx.globalAlpha = 0.45; ctx.fillStyle = c('etereo') ? '#bfe8ff' : '#e8e8f0'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.98, 0, Math.PI * 2); ctx.fill(); }
+      if (c('petrificado')) {
+        ctx.globalAlpha = 0.62; ctx.fillStyle = '#8b8b86'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.8; ctx.strokeStyle = '#4e4e4a'; ctx.lineWidth = Math.max(1, R * 0.05); ctx.beginPath(); ctx.moveTo(cx - R * 0.5, cy - R * 0.3); ctx.lineTo(cx - R * 0.1, cy); ctx.lineTo(cx - R * 0.25, cy + R * 0.45); ctx.moveTo(cx + R * 0.2, cy - R * 0.6); ctx.lineTo(cx + R * 0.35, cy - R * 0.1); ctx.stroke();
+      }
+      if (c('cacado')) {
+        ctx.globalAlpha = 0.95; ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = Math.max(2, R * 0.07);
+        ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + dx * R * 0.9, cy + dy * R * 0.9); ctx.lineTo(cx + dx * R * 1.35, cy + dy * R * 1.35); }
+        ctx.stroke();
+      }
+      if (c('espelho')) { ctx.globalAlpha = 0.8; ctx.strokeStyle = '#dff6ff'; ctx.lineWidth = Math.max(2, R * 0.08); ctx.beginPath(); ctx.arc(cx, cy, R * 1.08, -2.4, -0.7); ctx.stroke(); }
+      if (c('enfeiticado') && t.ctl) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#e07ad8'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 3; k++) { ctx.moveTo(cx - R * 0.4 + k * R * 0.4, cy - R * 1.5); ctx.lineTo(cx - R * 0.4 + k * R * 0.4, cy - R * 1.05); } ctx.stroke(); }
+      if (c('eloAlma') && t.cinfo && t.cinfo.eloAlma && t.cinfo.eloAlma.com && t.id < t.cinfo.eloAlma.com) {
+        const o = sc.tokens.find(x => x.id === t.cinfo.eloAlma.com);
+        if (o && (typeof tokShown !== 'function' || tokShown(o, sc))) { const [ox, oy] = centro(o, sc); ctx.globalAlpha = 0.6; ctx.strokeStyle = '#ffd36a'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ox, oy); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      // as paredes falsas: só quem está iludido (o mestre vê tracejado)
+      const al = t.cinfo && t.cinfo.alucinando;
+      if (c('alucinando') && al && al.k === 'paredes' && (gm || (typeof ownsTok === 'function' && ownsTok(t)))) {
+        ctx.globalAlpha = gm ? 0.45 : 1; ctx.strokeStyle = '#3a3530'; ctx.lineWidth = cell * 0.22; if (gm) ctx.setLineDash([8, 6]);
+        const r = cell * 1.6; ctx.beginPath(); ctx.rect(al.x - r, al.y - r, r * 2, r * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ---------- (lote 323) o que vale no fim de cada passo: o elo divide o dano, o espelho devolve, a loucura inverte o passo ---------- */
+  const vidaDe = bs => (typeof barraDaVida === 'function' ? barraDaVida(bs || []) : null);
+  const comVida = (bs, v) => { const d = vidaDe(bs); return (bs || []).map(b => b === d ? Object.assign({}, b, { v }) : b); };
+  Store.aoFechar(tx => {
+    const sc = Store.scene(); if (!sc) return;
+    const ids = [...new Set(tx.fwd.filter(op => op.t === 'upd' && op.c === 'tokens').map(op => op.id))];
+    if (isGM()) for (const id of ids) {
+      const t = Store.get('tokens', id); if (!t || !t.conds || !(t.conds.includes('eloAlma') || t.conds.includes('espelho'))) continue;
+      const a = antesDoToken(tx.inv, id, ['bars']); if (!Array.isArray(a.bars)) continue;
+      const d = vidaDe(t.bars), av = vidaDe(a.bars); if (!d || !av || !(av.v > d.v)) continue;
+      const perda = av.v - d.v;
+      if (t.conds.includes('espelho')) {
+        const info = Object.assign({}, t.cinfo); delete info.espelho;
+        Store.upd('tokens', id, { bars: comVida(t.bars, av.v), conds: t.conds.filter(x => x !== 'espelho'), cinfo: info });
+        const vz = sc.turn && sc.turn.on ? (sc.turn.list.find(e => e.id === sc.turn.cur) || {}).token : null, o = vz && vz !== id ? Store.get('tokens', vz) : null, ov = o && vidaDe(o.bars);
+        if (ov) Store.upd('tokens', o.id, { bars: comVida(o.bars, ov.v - perda) });
+        setTimeout(() => UI.toast(o ? `O espelho de ${t.name} devolveu ${perda} de dano para ${o.name}.` : `O espelho de ${t.name} parou ${perda} de dano.`, { key: 'espelho' }), 30);
+        continue;
+      }
+      const com = t.cinfo && t.cinfo.eloAlma && t.cinfo.eloAlma.com, o = com && Store.get('tokens', com), ov = o && vidaDe(o.bars);
+      if (!o || !ov || ids.includes(com)) continue;            // (os dois mudaram no mesmo passo: já é a divisão)
+      const metade = Math.floor(perda / 2); if (!metade) continue;
+      Store.upd('tokens', id, { bars: comVida(t.bars, d.v + metade) });
+      Store.upd('tokens', o.id, { bars: comVida(o.bars, ov.v - metade) });
+      setTimeout(() => UI.toast(`Elo de alma: ${o.name} levou ${metade} do dano de ${t.name}.`, { key: 'elo' }), 30);
+    }
+    // a loucura: o passo de quem começou dentro dela sai ao contrário (no aparelho de quem moveu, sem ser o mestre)
+    if (!isGM() && zonas(sc, 'loucura').length) for (const id of ids) {
+      const t = Store.get('tokens', id); if (!t || t.prop || typeof ownsTok !== 'function' || !ownsTok(t)) continue;
+      const a = antesDoToken(tx.inv, id, ['x', 'y']); if (!('x' in a || 'y' in a)) continue;
+      const ax = a.x == null ? t.x : a.x, ay = a.y == null ? t.y : a.y, h = (t.size || 1) * sc.cell / 2;
+      if (!zonas(sc, 'loucura').some(e => dentroDe(e, sc, ax + h, ay + h))) continue;
+      const nx = clamp(2 * ax - t.x, 0, sc.cols * sc.cell - h * 2), ny = clamp(2 * ay - t.y, 0, sc.rows * sc.cell - h * 2);
+      if (Walls.blocksMove(sc, ax + h, ay + h, nx + h, ny + h)) { Store.upd('tokens', id, { x: ax, y: ay }); continue; }
+      Store.upd('tokens', id, { x: nx, y: ny });
+      setTimeout(() => UI.toast('A loucura: o passo saiu ao contrário.', { key: 'loucura' }), 30);
+    }
+  });
+
+  /* ---------- (lote 323) a tela de quem está iludido: a loucura ondula, os sussurros aparecem ---------- */
+  const FRASES = ['ele sabe', 'não olhe para trás', 'você já esteve aqui', 'eles mentem para você', 'conte os passos', 'a porta não é uma porta',
+    'quem está atrás de você?', 'não confie no mestre', 'falta pouco', 'você ouviu isso?', 'o chão respira', 'volte'];
+  let ultimoSuss = 0;
+  function tela() {
+    try {
+      const sc = Store.scene(); if (!sc || isGM() || typeof ownsTok !== 'function') { document.body.classList.remove('tc-loucura'); return; }
+      const meus = sc.tokens.filter(t => !t.prop && ownsTok(t));
+      const louco = zonas(sc, 'loucura').length && meus.some(t => { const [cx, cy] = centro(t, sc); return zonas(sc, 'loucura').some(e => dentroDe(e, sc, cx, cy)); });
+      document.body.classList.toggle('tc-loucura', !!louco);
+      const ouve = meus.find(t => t.conds && t.conds.includes('sussurros'));
+      if (ouve && Date.now() - ultimoSuss > 5500) { ultimoSuss = Date.now(); sussurro(ouve.cinfo && ouve.cinfo.sussurros && ouve.cinfo.sussurros.txt); }
+    } catch (e) { /* a tela não pode quebrar o resto */ }
+  }
+  function sussurro(txt) {
+    const f = Math.random() < 0.4 && txt ? txt : FRASES[Math.floor(Math.random() * FRASES.length)];
+    const d = document.createElement('div'); d.className = 'tc-sussurro'; d.textContent = f;
+    d.style.left = (10 + Math.random() * 70) + '%'; d.style.top = (15 + Math.random() * 60) + '%';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 4200);
+  }
+  if (typeof document !== 'undefined') {
+    const st = document.createElement('style');
+    st.textContent = `@keyframes tcLouca{0%{filter:hue-rotate(0deg) saturate(1.4)}50%{filter:hue-rotate(180deg) saturate(2) blur(.6px)}100%{filter:hue-rotate(360deg) saturate(1.4)}}
+@keyframes tcOnda{0%,100%{transform:skewX(0deg)}25%{transform:skewX(1.2deg)}75%{transform:skewX(-1.2deg)}}
+body.tc-loucura canvas{animation:tcLouca 6s linear infinite, tcOnda 3.2s ease-in-out infinite}
+.tc-sussurro{position:fixed;z-index:9999;pointer-events:none;font-family:inherit;font-size:20px;color:#d9c2ff;letter-spacing:.06em;text-shadow:0 0 8px #000,0 0 2px #000;opacity:0;animation:tcSuss 4.2s ease-in-out forwards}
+@keyframes tcSuss{0%{opacity:0;transform:translateY(6px)}20%{opacity:.9}80%{opacity:.7}100%{opacity:0;transform:translateY(-14px)}}`;
+    document.head.appendChild(st);
+    setInterval(tela, 800);
+  }
+
+  return { precisaAlvo, doisCliques, aplicar, vezDe, ancorado, sussurro, segura, ajeita, depois, comecou, passa, viaPortal, noDado, desenhar, _fotos: fotos, _ecos: ecos };
 })();

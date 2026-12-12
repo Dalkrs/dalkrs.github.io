@@ -85,7 +85,11 @@ function tokShown(t, sc) {
   if (isGM()) return true;
   if (t.hidden) return false;
   if (t.il) return ilVe(t);                                 // (lote 199) a ilusão: só quem está iludido (e sem névoa)
+  const cs = t.conds || [];
+  if (cs.includes('banido')) return false;                  // (lote 323) banido: some para os jogadores
   if (ownsTok(t)) return true;
+  if (cs.includes('invisReal')) return false;               // (lote 323) invisível de verdade: só o dono (e o mestre)
+  if (cs.includes('cacado')) return true;                   // (lote 323) a marca de caça: aparece mesmo na névoa
   const [cx, cy] = tokC(t, sc);
   return Vision.canSee(cx, cy);
 }
@@ -330,6 +334,12 @@ function acertarCondicoes(t, antes) {
     }
   }
   // (lote 188) a forma acabou (o Transformado saiu): o token volta à imagem de antes
+  // (lote 323) o controle mental acabou (o Enfeitiçado saiu): o dono volta; o polimorfo acabou: o token volta a ser quem era
+  if (t.ctl && typeof t.ctl === 'object' && !conds.includes('enfeiticado')) { p.owner = t.ctl.o || null; p.ctl = null; }
+  if (t.pm && typeof t.pm === 'object' && !conds.includes('polimorfo')) {
+    Object.assign(p, { name: t.pm.name, img: t.pm.img || null, color: t.pm.color, imgChar: !!t.pm.imgChar, pm: null });
+    if (t.pm.size > 0 && t.pm.size !== t.size) { const [x, y] = snapTok(Store.scene(), t.x, t.y, t.pm.size, false); Object.assign(p, { size: t.pm.size, x, y }); }
+  }
   // (lote 302) a Vida da forma acabou: a forma acaba
   if (t.tf && typeof t.tf === 'object' && conds.includes('transformado') && (t.bars || []).some(b => b.ref === 'forma' && b.v <= 0)) { conds = conds.filter(c => c !== 'transformado'); delete info.transformado; mudou = true; }
   if (t.tf && typeof t.tf === 'object' && !conds.includes('transformado')) {
@@ -594,11 +604,12 @@ Store.aoFechar(tx => {
   for (const id of andou) {
     const t = Store.get('tokens', id), antes = antesDoToken(tx.inv, id, ['x', 'y']), v = atravessar(t, antes, sc);
     if (v) { Store.upd('tokens', id, { x: v.x, y: v.y }); Store.emit('portal', { tok: id, fx: v.portal }); continue; }
-    for (const r of runasPisadas(t, antes, sc)) Store.emit('runas', { tok: id, fx: r.id });
+    const voa = t && t.conds && t.conds.includes('voando');          // (lote 323) quem flutua não pisa nas runas nem cai
+    if (!voa) for (const r of runasPisadas(t, antes, sc)) Store.emit('runas', { tok: id, fx: r.id });
     // (lote 82) parou numa passagem que leva ao pisar: troca de andar logo depois do passo (com o aviso e o Desfazer)
     { const p = typeof Andares !== 'undefined' ? Andares.pisou(sc, t) : null; if (p && isGM()) Store.emit('pisou', { tok: id, p: p.id, para: p.cena }); }
     // (lote 18) a queda de um penhasco: o aviso sugere o dano (nada muda sozinho)
-    const q = typeof Relevo !== 'undefined' ? Relevo.quedaDoPasso(sc, t, antes) : null;
+    const q = typeof Relevo !== 'undefined' && !voa ? Relevo.quedaDoPasso(sc, t, antes) : null;
     if (q) Store.emit('queda', q);
   }
   // (lote 8) o Clone: depois de tudo do passo (o dano, a condição que saiu, o que mudou no real)
