@@ -222,6 +222,7 @@ const PixelMapa = (() => {
     for (const [x, y] of seq) circ(m, x, y, hw);
     return m;
   }
+  const dentroCaixa = (m, x, y) => x >= m.x0 && y >= m.y0 && x < m.x0 + m.w && y < m.y0 + m.h;      // (lote 327)
   const dentro = (m, x, y) => x >= m.x0 && y >= m.y0 && x < m.x0 + m.w && y < m.y0 + m.h && m.d[(y - m.y0) * m.w + (x - m.x0)] === 1;
   const borda = (m, i, j) => { const x = m.x0 + i, y = m.y0 + j; return !dentro(m, x - 1, y) || !dentro(m, x + 1, y) || !dentro(m, x, y - 1) || !dentro(m, x, y + 1); };
 
@@ -411,8 +412,8 @@ const PixelMapa = (() => {
     function arvore(o) {
       const [, x, y, r, fora] = o, X = P8(x), Y = P8(y), R = P8(r);
       const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
-      const cores = (fora ? ['T0', 'T1', 'T2', 'T3'] : ['T1', 'T2', 'T3', 'T4']).map(P_);
-      return { m, contorno: fora ? PAL.T0 : PAL.O0, cor: (xx, yy) => {
+      const cores = fora === 2 ? [[52, 42, 28], [78, 62, 38], [104, 86, 50], [128, 110, 64]] : (fora ? ['T0', 'T1', 'T2', 'T3'] : ['T1', 'T2', 'T3', 'T4']).map(P_);      // (lote 327: 2 = a árvore seca)
+      return { m, contorno: fora === 2 ? [30, 24, 16] : fora ? PAL.T0 : PAL.O0, cor: (xx, yy) => {
         const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 1.3 + y) * Math.cos(dy * 1.1 + x) * 0.25;
         let v = 0.5 + 0.45 * luz + lump + (by(xx, yy) - 0.5) * 0.35; v = v < 0 ? 0 : v > 0.999 ? 0.999 : v;
         return cores[Math.floor(v * 4)];
@@ -441,6 +442,31 @@ const PixelMapa = (() => {
     }
     // (lote 287) a pedra grande (o matacão): um bloco arredondado e irregular, claro em cima e à esquerda, com o contorno
     // escuro e umas rachaduras — e não uma mancha de calçamento no chão
+    /* (lote 327) as plantinhas do spray: o junco (as hastes com a ponta marrom), as flores (os pontinhos de cor) e os
+       cogumelos (o chapéu vermelho de pintas). [k, x, y, r, semente] */
+    function juncos(o) {
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.35))), sd = sd0 || Math.round(x * 13 + y * 7), hh = Math.round(R * 1.7);
+      const m = caixa(X - R - 1, Y - hh - 1, X + R + 2, Y + 2, PW, PH); if (!m) return { m };
+      const hastes = []; for (let k = 0; k < 5 + (sd % 3); k++) { const dx = Math.round((h32(k, sd, 201) - 0.5) * 2 * R), alt = Math.round(hh * (0.55 + 0.45 * h32(k, sd, 203))); hastes.push([X + dx, alt]); }
+      const ponta = new Set(), hasteDe = new Map();
+      for (const [hx_, alt] of hastes) for (let t = 0; t <= alt; t++) { const xx = hx_ + (t > alt * 0.6 && (hx_ & 1) ? 1 : 0), yy = Y - t; if (dentroCaixa(m, xx, yy)) { m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; hasteDe.set(yy * PW + xx, t); if (t >= alt - 1 && h32(hx_, alt, 205) < 0.6) ponta.add(yy * PW + xx); } }
+      return { m, contorno: null, cor: (xx, yy) => ponta.has(yy * PW + xx) ? [107, 74, 42] : (hasteDe.get(yy * PW + xx) || 0) < 2 ? PAL.T1 : ((xx + yy) & 1 ? PAL.T3 : PAL.T4) };
+    }
+    const FLOR_COR = [[230, 90, 110], [240, 200, 70], [240, 240, 235], [170, 120, 220], [250, 150, 60]];
+    function flores(o) {
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.3))), sd = sd0 || Math.round(x * 11 + y * 5);
+      const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
+      const cor = new Map(), c0 = FLOR_COR[sd % FLOR_COR.length];
+      for (let k = 0; k < 6; k++) { const xx = X + Math.round((h32(k, sd, 211) - 0.5) * 2 * R), yy = Y + Math.round((h32(k, sd, 213) - 0.5) * 2 * R); if (!dentroCaixa(m, xx, yy)) continue; m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; cor.set(yy * PW + xx, k % 3 ? c0 : PAL.T3); if (dentroCaixa(m, xx, yy + 1)) { m.d[(yy + 1 - m.y0) * m.w + (xx - m.x0)] = 1; cor.set((yy + 1) * PW + xx, PAL.T2); } }
+      return { m, contorno: null, cor: (xx, yy) => cor.get(yy * PW + xx) || PAL.T2 };
+    }
+    function cogumelos(o) {
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round(x * 17 + y * 3);
+      const m = caixa(X - 4, Y - 4, X + 5, Y + 3, PW, PH); if (!m) return { m };
+      const cor = new Map(), um_ = (xx, yy, c) => { if (!dentroCaixa(m, xx, yy)) return; m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; cor.set(yy * PW + xx, c); };
+      for (let k = 0; k < 2 + (sd % 2); k++) { const cx = X + (k - 1) * 2 + (sd % 2), cy = Y - (k % 2); um_(cx, cy + 1, [236, 226, 206]); um_(cx - 1, cy, [196, 52, 44]); um_(cx, cy, (k + sd) % 3 ? [196, 52, 44] : [250, 240, 230]); um_(cx + 1, cy, [160, 40, 36]); um_(cx, cy - 1, [222, 80, 64]); }
+      return { m, cor: (xx, yy) => cor.get(yy * PW + xx) || [196, 52, 44] };
+    }
     function matacao(o) {
       const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2, P8(r)), sd = Math.round(x * 31 + y * 17);
       const raio = a => R * (0.82 + 0.18 * Math.sin(a * 3 + sd) * Math.cos(a * 2 - sd * 0.7));
@@ -487,9 +513,9 @@ const PixelMapa = (() => {
         return c;
       } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, T: 8, y: 9 };
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)

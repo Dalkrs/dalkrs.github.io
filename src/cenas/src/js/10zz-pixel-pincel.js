@@ -54,15 +54,97 @@ const PixelPincel = (() => {
     fechar();
   }
   // ---------------- o que o clique faz ----------------
+  /* (lote 327) o pincel redondo; o Natural tem a borda irregular, que se mistura com o chão vizinho */
+  const hz = (i, j, s) => { let h_ = (i * 374761393 + j * 668265263 + s * 2246822519) >>> 0; h_ = Math.imul(h_ ^ (h_ >>> 13), 1274126177) >>> 0; return (h_ >>> 8) / 16777216; };
+  const suave = (i, j) => (Math.sin(i * 0.45 + j * 0.13) + Math.sin(i * 0.17 - j * 0.41) + 2) / 4;
+  const gDe = p => { const sub = Store.scene().cell / ed.q; return [Math.floor(p.x / sub), Math.floor(p.y / sub)]; };
+  function poe(i, j, v) { const W = ed.W * ed.q, H = ed.H * ed.q; if (i < 0 || j < 0 || i >= W || j >= H || ed.chao[j * W + i] === v) return false; ed.chao[j * W + i] = v; (ed.blocos || (ed.blocos = [])).push([i, j]); return true; }
   function pintaEm(p) {
-    const sc = Store.scene(), c = sc.cell, sub = c / ed.q, gi = Math.floor(p.x / sub), gj = Math.floor(p.y / sub), r = ed.tam;
-    const W = ed.W * ed.q, H = ed.H * ed.q, v = ed.mat.charCodeAt(0);
+    const [gi, gj] = gDe(p), r = ed.tam, v = ed.mat.charCodeAt(0), nat = ed.modo === 'natural';
     let mudou = false;
-    for (let j = gj - Math.floor((r - 1) / 2); j < gj - Math.floor((r - 1) / 2) + r; j++) for (let i = gi - Math.floor((r - 1) / 2); i < gi - Math.floor((r - 1) / 2) + r; i++) {
-      if (i < 0 || j < 0 || i >= W || j >= H) continue;
-      if (ed.chao[j * W + i] !== v) { ed.chao[j * W + i] = v; mudou = true; ed.blocos.push([i, j]); }
+    if (r <= 1 && !nat) mudou = poe(gi, gj, v);
+    else {
+      const R = nat ? Math.max(1.6, r * 0.75) : r / 2, lim = Math.ceil(R * 1.5) + 1;
+      for (let dj = -lim; dj <= lim; dj++) for (let di = -lim; di <= lim; di++) {
+        const d = Math.hypot(di + (r % 2 ? 0 : 0.5), dj + (r % 2 ? 0 : 0.5)), i = gi + di, j = gj + dj;
+        const ok = nat ? d < R * (0.65 + 0.7 * suave(i, j)) && (d < R * 0.7 || hz(i, j, 7) < 0.75) : d <= R;
+        if (ok && poe(i, j, v)) mudou = true;
+      }
     }
     if (mudou) { ed.mexeu = true; blocosNaPrevia(); }
+  }
+  // o balde: enche o pedaço do mesmo chão (só o que se toca pelos lados)
+  function balde(p) {
+    const [gi, gj] = gDe(p), W = ed.W * ed.q, H = ed.H * ed.q; if (gi < 0 || gj < 0 || gi >= W || gj >= H) return 0;
+    const de = ed.chao[gj * W + gi], v = ed.mat.charCodeAt(0); if (de === v) return 0;
+    const fila = [gj * W + gi]; ed.chao[fila[0]] = v; let n = 1;
+    while (fila.length && n < 120000) {
+      const k = fila.pop(), i = k % W, j = (k / W) | 0;
+      for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (a < 0 || b < 0 || a >= W || b >= H) continue; const kk = b * W + a; if (ed.chao[kk] === de) { ed.chao[kk] = v; fila.push(kk); n++; } }
+    }
+    return n;
+  }
+  // as formas: a linha (da grossura do pincel), o retângulo e o círculo cheios
+  function formaFeita(f) {
+    const v = ed.mat.charCodeAt(0), [a0, a1] = f.a, [b0, b1] = f.b;
+    if (f.k === 'ret') { for (let j = Math.min(a1, b1); j <= Math.max(a1, b1); j++) for (let i = Math.min(a0, b0); i <= Math.max(a0, b0); i++) poe(i, j, v); }
+    else if (f.k === 'circ') { const R = Math.hypot(b0 - a0, b1 - a1), L = Math.ceil(R); for (let dj = -L; dj <= L; dj++) for (let di = -L; di <= L; di++) if (Math.hypot(di, dj) <= R + 0.3) poe(a0 + di, a1 + dj, v); }
+    else { const n = Math.max(1, Math.ceil(Math.hypot(b0 - a0, b1 - a1) * 2)), R = Math.max(0.5, ed.tam / 2); for (let t = 0; t <= n; t++) { const x = a0 + (b0 - a0) * t / n, y = a1 + (b1 - a1) * t / n, L = Math.ceil(R); for (let dj = -L; dj <= L; dj++) for (let di = -L; di <= L; di++) if (Math.hypot(di, dj) <= R) poe(Math.round(x) + di, Math.round(y) + dj, v); } }
+    ed.blocos = []; ed.mexeu = true; desenharPrevia();
+  }
+  /* (lote 327) o traço: o rio, o riacho, a estrada e a trilha, pelo caminho que o mouse fez (alisado). O que estava
+     embaixo (árvores, pedras, plantinhas) sai; a estrada e a trilha não entram na água. */
+  const TRACOS = [['rio', 'Rio'], ['riacho', 'Riacho'], ['estrada', 'Estrada'], ['trilha', 'Trilha']];
+  const LARG = { rio: 3, riacho: 1.4, estrada: 2, trilha: 1 };
+  function alisar(pts) {
+    let q = pts; for (let it = 0; it < 3 && q.length > 2; it++) { const o = [q[0]]; for (let k = 0; k + 1 < q.length; k++) { const [ax, ay] = q[k], [bx, by] = q[k + 1]; o.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]); } o.push(q[q.length - 1]); q = o; }
+    return q;
+  }
+  function tracoFeito(pts) {
+    if (pts.length < 2) return false;
+    const c = Store.scene().cell, Q = ed.q, W = ed.W * Q, tipo = ed.traco || 'rio', larg = LARG[tipo] * Q, agua = 97, v = tipo === 'rio' || tipo === 'riacho' ? agua : 101;
+    const lis = alisar(pts.map(p => [p.x / c * Q, p.y / c * Q]));
+    let n = 0;
+    for (let k = 0; k + 1 < lis.length; k++) {
+      const [ax, ay] = lis[k], [bx, by] = lis[k + 1], passos = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
+      for (let t = 0; t <= passos; t++) {
+        const x = ax + (bx - ax) * t / passos, y = ay + (by - ay) * t / passos, R = larg / 2 * (tipo === 'trilha' ? 0.8 + 0.4 * suave(Math.round(x), Math.round(y)) : 1), L = Math.ceil(R) + 1;
+        for (let dj = -L; dj <= L; dj++) for (let di = -L; di <= L; di++) {
+          const i = Math.floor(x) + di, j = Math.floor(y) + dj; if (Math.hypot(i + 0.5 - x, j + 0.5 - y) > R) continue;
+          if (v !== agua && ed.chao[j * W + i] === agua) continue;
+          if (poe(i, j, v)) n++;
+        }
+      }
+    }
+    // o que estava em cima do traço sai
+    const perto = (x, y, m) => lis.some(([px_, py_]) => Math.hypot(x * Q - px_, y * Q - py_) < larg / 2 + m * Q);
+    ed.objs = ed.objs.filter(o => !('TRJZK'.includes(o[0]) && perto(o[1], o[2], o[0] === 'T' ? (o[3] || 0.9) * 0.6 : 0.2)));
+    ed.blocos = []; ed.mexeu = true; desenharPrevia();
+    return n > 0;
+  }
+  /* (lote 327) o spray: espalha árvores, pedras, juncos, flores ou cogumelos no círculo do mouse (ou tira) */
+  const SPRAY = [['arvore', 'Árvores'], ['seca', 'Árvores secas'], ['pedra', 'Pedras'], ['juncos', 'Juncos'], ['flores', 'Flores'], ['cogumelos', 'Cogumelos']];
+  const SPRAY_K = { arvore: 'T', seca: 'T', pedra: 'R', juncos: 'J', flores: 'Z', cogumelos: 'K' }, SPRAY_DIST = { T: 1.3, R: 0.9, J: 0.5, Z: 0.45, K: 0.5 };
+  const SPRAY_RAIO = { P: 1.5, M: 3, G: 5 }, SPRAY_DENS = { pouca: 0.35, media: 0.8, muita: 1.6 };
+  let sprayT = 0;
+  function sprayEm(p, forcar) {
+    const agora = performance.now(); if (!forcar && agora - sprayT < 90) return; sprayT = agora;
+    const c = Store.scene().cell, cx = p.x / c, cy = p.y / c, R = SPRAY_RAIO[ed.sprayTam || 'M'], it = ed.spray || 'arvore', K = SPRAY_K[it], dmin = SPRAY_DIST[K];
+    if (ed.sprayTirar) { const antes = ed.objs.length; ed.objs = ed.objs.filter(o => !(o[0] === K && Math.hypot(o[1] - cx, o[2] - cy) < R)); if (ed.objs.length !== antes) { ed.mexeu = true; desenharPrevia(); } return; }
+    const W = ed.W * ed.q, n = Math.max(1, Math.round(R * R * SPRAY_DENS[ed.sprayDens || 'media'] * (K === 'T' ? 0.25 : 0.6)));
+    let poe_ = 0;
+    for (let t = 0; t < n * 3 && poe_ < n; t++) {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R, x = Math.round((cx + Math.cos(a) * d) * 10) / 10, y = Math.round((cy + Math.sin(a) * d) * 10) / 10;
+      if (x < 0.3 || y < 0.3 || x > ed.W - 0.3 || y > ed.H - 0.3) continue;
+      const m = ed.chao[Math.floor(y * ed.q) * W + Math.floor(x * ed.q)];
+      if (m === 97 && K !== 'J') continue;                                   // na água, só o junco
+      if ([114, 82, 112, 80, 119, 99, 109].includes(m)) continue;            // nada na rua, na praça, no pátio, no assoalho, no cais, no muro
+      if (ed.objs.some(o => SPRAY_DIST[o[0]] && Math.hypot(o[1] - x, o[2] - y) < Math.max(dmin, SPRAY_DIST[o[0]]) * (o[0] === 'T' && K === 'T' ? 1 : 0.7))) continue;
+      const sd = 1 + Math.floor(Math.random() * 9999);
+      ed.objs.push(K === 'T' ? ['T', x, y, Math.round((0.65 + Math.random() * 0.55) * 10) / 10, it === 'seca' ? 2 : 0] : K === 'R' ? ['R', x, y, Math.round((0.25 + Math.random() * 0.3) * 100) / 100] : [K, x, y, K === 'J' ? 0.35 : 0.3, sd]);
+      poe_++;
+    }
+    if (poe_) { ed.mexeu = true; desenharPrevia(); }
   }
   function blocosNaPrevia() {
     const pv = PixelMapa.previa(); if (!pv || !ed.blocos.length) return;
@@ -86,6 +168,7 @@ const PixelPincel = (() => {
         case 'o': case 'c': case 'T': case 'f': ok = Math.hypot(x - o[1], y - o[2]) < o[3]; break;
         case 'v': ok = Math.abs(x - o[1]) < o[3] / 2 && Math.abs(y - o[2]) < 0.6; break;
         case 'y': ok = Math.hypot(x - o[1], y - o[2]) < 0.5; break;
+        case 'R': case 'J': case 'Z': case 'K': ok = Math.hypot(x - o[1], y - o[2]) < Math.max(0.45, o[3] || 0); break;      // (lote 327)
         case 'x': { const L2 = (o[3] - o[1]) ** 2 + (o[4] - o[2]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - o[1]) * (o[3] - o[1]) + (y - o[2]) * (o[4] - o[2])) / L2)); ok = Math.hypot(x - o[1] - t * (o[3] - o[1]), y - o[2] - t * (o[4] - o[2])) < 0.5; break; }
         default: ok = false;           // (a muralha não sai pelo pincel: ela é parede de verdade na cena)
       }
@@ -98,7 +181,15 @@ const PixelPincel = (() => {
     const sc = Store.scene(); if (!sc || sc.id !== ed.scId) { fechar(); return false; }
     const c = sc.cell;
     guardar();
-    if (ed.ferr === 'chao') { ed.pintando = true; ed.blocos = []; pintaEm(p); return true; }
+    if (ed.ferr === 'chao') {
+      const md = ed.modo || 'pincel';
+      if (md === 'balde') { const n = balde(p); if (n) { ed.mexeu = true; desenharPrevia(); } else ed.hist.pop(); return true; }
+      if (md === 'gota') { const [gi, gj] = gDe(p), v = ed.chao[gj * ed.W * ed.q + gi]; ed.hist.pop(); if (v) { ed.mat = String.fromCharCode(v); ed.modo = 'pincel'; const nm = (PixelMapa.MATS.find(m => m[0] === ed.mat) || [])[1]; UI.toast('Conta-gotas: ' + (nm || ed.mat) + '. Voltou para o Pincel.', { key: 'pxgota' }); montarFaixa(); } return true; }
+      if (md === 'linha' || md === 'ret' || md === 'circ') { const g0 = gDe(p); ed.forma = { k: md, a: g0, b: g0 }; Render.request(); return true; }
+      ed.pintando = true; ed.blocos = []; pintaEm(p); return true;
+    }
+    if (ed.ferr === 'tracar') { ed.traco0 = [p]; Render.request(); return true; }
+    if (ed.ferr === 'spray') { ed.sprayando = true; sprayEm(p, true); return true; }
     if (ed.ferr === 'desenhar') { const q0 = [Math.round(p.x / c), Math.round(p.y / c)]; ed.ret = { a: q0, b: q0 }; Render.request(); return true; }      // (lote 314) arrasta o tamanho
     if (ed.ferr === 'casa') { const [l, f] = TAM[ed.casaTam]; ed.objs.push(['h', um(p.x / c), um(p.y / c), VIRADA[ed.virada], l, f, ed.tel]); ed.mexeu = true; desenharPrevia(); return true; }
     if (ed.ferr === 'peca') {
@@ -120,9 +211,19 @@ const PixelPincel = (() => {
     if (ed.ferr === 'apagar') { const k = acertaPeca(p); if (k >= 0) { ed.objs.splice(k, 1); ed.mexeu = true; desenharPrevia(); } else { ed.hist.pop(); UI.toast('Nenhuma peça aqui (casa, árvore, torre, barraca…). A muralha sai pelas Paredes.', { key: 'pxap' }); } return true; }
     return true;
   }
-  function move(p) { if (!ed) return false; if (ed.pintando) pintaEm(p); if (ed.ret) { const c = Store.scene().cell; ed.ret.b = [Math.round(p.x / c), Math.round(p.y / c)]; Render.request(); } return true; }
+  function move(p) {
+    if (!ed) return false;
+    ed.mira = p;
+    if (ed.forma) ed.forma.b = gDe(p);
+    if (ed.traco0) { const u = ed.traco0[ed.traco0.length - 1], c = Store.scene().cell; if (Math.hypot(p.x - u.x, p.y - u.y) > c * 0.35) ed.traco0.push(p); }
+    if (ed.sprayando) sprayEm(p);
+    if (ed.ferr === 'chao' || ed.ferr === 'spray' || ed.ferr === 'tracar') Render.request();
+    if (ed.pintando) pintaEm(p); if (ed.ret) { const c = Store.scene().cell; ed.ret.b = [Math.round(p.x / c), Math.round(p.y / c)]; Render.request(); } return true; }
   function up(p) {
     if (!ed) return false;
+    if (ed.forma) { const f = ed.forma; ed.forma = null; f.b = gDe(p); formaFeita(f); return true; }
+    if (ed.traco0) { const pts = ed.traco0.concat([p]); ed.traco0 = null; if (!tracoFeito(pts)) { ed.hist.pop(); UI.toast('Arraste no mapa o caminho do rio ou da estrada.', { key: 'pxtr' }); } Render.request(); return true; }
+    if (ed.sprayando) { ed.sprayando = false; return true; }
     if (ed.ret) { const c = Store.scene().cell; ed.ret.b = [Math.round(p.x / c), Math.round(p.y / c)]; fazCasa(); return true; }
     if (ed.cerca) { const c = Store.scene().cell, a = ed.cerca, b = [um(p.x / c), um(p.y / c)]; ed.cerca = null; if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.8) { ed.objs.push(['x', a[0], a[1], b[0], b[1]]); ed.mexeu = true; desenharPrevia(); } else { ed.hist.pop(); UI.toast('Arraste para desenhar a cerca.', { key: 'pxcer' }); } return true; }
     if (ed.pintando) { ed.pintando = false; setTimeout(desenharPrevia, 10); } return true; }
@@ -178,6 +279,7 @@ const PixelPincel = (() => {
   }
   // o retângulo que está sendo arrastado (no mapa, por cima)
   function desenhar(ctx, sc) {
+    if (ed && sc.id === ed.scId) desenharMira(ctx, sc);
     if (!ed || !ed.ret || sc.id !== ed.scId) return;
     const R = retDe(ed.ret), c = sc.cell;
     ctx.save(); ctx.lineWidth = Math.max(2, c * 0.06); ctx.setLineDash([c * 0.2, c * 0.12]); ctx.strokeStyle = '#ffd35a'; ctx.fillStyle = 'rgba(255,211,90,0.15)';
@@ -185,17 +287,45 @@ const PixelPincel = (() => {
     ctx.setLineDash([]); ctx.fillStyle = '#ffd35a'; ctx.font = `600 ${Math.round(c * 0.4)}px system-ui`; ctx.fillText(R.w + ' × ' + R.h, R.x * c + 4, R.y * c - 6);
     ctx.restore();
   }
+  // (lote 327) o que aparece por cima enquanto pinta: o círculo do pincel ou do spray, a forma e o traço
+  function desenharMira(ctx, sc) {
+    const c = sc.cell, sub = c / ed.q;
+    ctx.save(); ctx.lineWidth = Math.max(1.5, c * 0.04); ctx.strokeStyle = '#ffd35a'; ctx.fillStyle = 'rgba(255,211,90,0.12)';
+    if (ed.forma) {
+      const [a0, a1] = ed.forma.a, [b0, b1] = ed.forma.b; ctx.setLineDash([c * 0.18, c * 0.1]); ctx.beginPath();
+      if (ed.forma.k === 'ret') ctx.rect(Math.min(a0, b0) * sub, Math.min(a1, b1) * sub, (Math.abs(b0 - a0) + 1) * sub, (Math.abs(b1 - a1) + 1) * sub);
+      else if (ed.forma.k === 'circ') ctx.arc((a0 + 0.5) * sub, (a1 + 0.5) * sub, Math.max(sub / 2, Math.hypot(b0 - a0, b1 - a1) * sub), 0, Math.PI * 2);
+      else { ctx.lineWidth = Math.max(2, ed.tam * sub); ctx.lineCap = 'round'; ctx.moveTo((a0 + 0.5) * sub, (a1 + 0.5) * sub); ctx.lineTo((b0 + 0.5) * sub, (b1 + 0.5) * sub); }
+      if (ed.forma.k !== 'linha') ctx.fill(); ctx.stroke();
+    } else if (ed.traco0 && ed.traco0.length) {
+      const tipo = ed.traco || 'rio'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = LARG[tipo] * c; ctx.strokeStyle = tipo === 'rio' || tipo === 'riacho' ? 'rgba(79,141,179,0.6)' : 'rgba(163,136,93,0.65)';
+      ctx.beginPath(); ed.traco0.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); if (ed.mira) ctx.lineTo(ed.mira.x, ed.mira.y); ctx.stroke();
+    } else if (ed.mira && (ed.ferr === 'spray' || (ed.ferr === 'chao' && ['pincel', 'natural'].includes(ed.modo || 'pincel')))) {
+      const R = ed.ferr === 'spray' ? SPRAY_RAIO[ed.sprayTam || 'M'] * c : Math.max(sub / 2, (ed.modo === 'natural' ? Math.max(1.6, ed.tam * 0.75) : ed.tam / 2) * sub);
+      ctx.setLineDash([c * 0.12, c * 0.08]); ctx.strokeStyle = ed.sprayTirar && ed.ferr === 'spray' ? '#f0786e' : '#ffd35a';
+      ctx.beginPath(); ctx.arc(ed.mira.x, ed.mira.y, R, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   // ---------------- a faixa de baixo ----------------
   function montarFaixa() {
     if (faixa) faixa.remove();
     const seg = (id, val, ops, fn) => h('div', { class: 'seg pxp-seg', role: 'group' }, ops.map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (v === val ? ' on' : ''), 'data-v': v, 'aria-pressed': String(v === val), onclick: () => { fn(v); montarFaixa(); } }, n)));
-    faixa = h('div', { class: 'pxp', role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
-      h('div', { class: 'pxp-l' },
+    faixa = h('div', { class: 'pxp' + (ed.mini ? ' mini' : ''), role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
+      h('div', { class: 'pxp-l pxp-topo' },
         h('b', { class: 'pxp-t', text: 'Pintar o mapa' }),
-        seg('pxp-f', ed.ferr, [['chao', 'Chão'], ['desenhar', 'Desenhar casa'], ['casa', 'Casa pronta'], ['peca', 'Peça'], ['girar', 'Girar'], ['apagar', 'Apagar peça']], v => { ed.ferr = v; })),
+        h('button', { type: 'button', class: 'btn pxp-mini', title: ed.mini ? 'Mostrar as opções' : 'Esconder as opções (para ver mais do mapa)', onclick: () => { ed.mini = !ed.mini; montarFaixa(); } }, ed.mini ? '▴ Opções' : '▾ Esconder'),
+        seg('pxp-f', ed.ferr, [['chao', 'Chão'], ['tracar', 'Rio e estrada'], ['spray', 'Spray'], ['desenhar', 'Desenhar casa'], ['casa', 'Casa pronta'], ['peca', 'Peça'], ['girar', 'Girar'], ['apagar', 'Apagar peça']], v => { ed.ferr = v; })),
+      ed.ferr === 'chao' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Como:' }), seg('pxp-modo', ed.modo || 'pincel', [['pincel', 'Pincel'], ['natural', 'Natural'], ['balde', 'Balde'], ['gota', 'Conta-gotas'], ['linha', 'Linha'], ['ret', 'Retângulo'], ['circ', 'Círculo']], v => { ed.modo = v; }),
+        h('span', { class: 'pxp-dica', text: { pincel: 'Pinta redondo.', natural: 'A borda sai irregular e se mistura com o chão vizinho.', balde: 'Clique: enche o pedaço do mesmo chão.', gota: 'Clique no mapa para pegar o chão dele.', linha: 'Arraste: uma linha reta.', ret: 'Arraste: um retângulo cheio.', circ: 'Arraste do meio para fora: um círculo cheio.' }[ed.modo || 'pincel'] })) : null,
+      ed.ferr === 'tracar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'O quê:' }), seg('pxp-tr', ed.traco || 'rio', TRACOS, v => { ed.traco = v; }), h('span', { class: 'pxp-dica', text: 'Arraste o caminho no mapa. Ao soltar, ele vira rio ou estrada, com a curva alisada. As árvores de cima saem.' })) : null,
+      ed.ferr === 'spray' ? h('div', { class: 'pxp-l' }, seg('pxp-sp', ed.spray || 'arvore', SPRAY, v => { ed.spray = v; }),
+        h('span', { text: 'Tamanho:' }), seg('pxp-spt', ed.sprayTam || 'M', [['P', 'Pequeno'], ['M', 'Médio'], ['G', 'Grande']], v => { ed.sprayTam = v; }),
+        h('span', { text: 'Quanto:' }), seg('pxp-spd', ed.sprayDens || 'media', [['pouca', 'Pouco'], ['media', 'Médio'], ['muita', 'Muito']], v => { ed.sprayDens = v; }),
+        seg('pxp-spx', ed.sprayTirar ? '1' : '0', [['0', 'Pôr'], ['1', 'Tirar']], v => { ed.sprayTirar = v === '1'; })) : null,
       ed.ferr === 'chao' ? h('div', { class: 'pxp-l pxp-mats' },
         PixelMapa.MATS.map(([k, n]) => h('button', { type: 'button', class: 'pxp-mat' + (k === ed.mat ? ' on' : ''), 'data-m': k, title: n, onclick: () => { ed.mat = k; montarFaixa(); } }, h('i', { style: { background: COR_MAT[k] } }), n)),
-        seg('pxp-tam', String(ed.tam), [['1', 'Fino'], ['2', 'Médio'], ['4', 'Grosso']], v => { ed.tam = Number(v); })) : null,
+        seg('pxp-tam', String(ed.tam), [['1', 'Fino'], ['2', 'Médio'], ['4', 'Grosso'], ['8', 'Enorme']], v => { ed.tam = Number(v); })) : null,
       ed.ferr === 'desenhar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Arraste no mapa o tamanho da casa. Por dentro:' }),
         seg('pxp-dentro', ed.dentro || 'fechada', [['fechada', 'Fechada (telhado)'], ['aberta', 'Aberta (paredes e móveis)']], v => { ed.dentro = v; }),
         h('span', { text: 'Porta para:' }), seg('pxp-vir2', ed.virada, [['N', 'Norte'], ['L', 'Leste'], ['S', 'Sul'], ['O', 'Oeste']], v => { ed.virada = v; })) : null,

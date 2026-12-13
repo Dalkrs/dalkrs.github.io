@@ -1612,6 +1612,10 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pxp-mat i { width: 18px; height: 18px; border-radius: 3px; display: inline-block; outline: 1px solid #0006; }
 .pxp-mat.on { border-color: var(--lamp); background: #ffffff22; }
 .pxp-b { justify-content: flex-end; }
+.pxp-dica { opacity: .75; font-size: 14px; }      /* (lote 327) */
+.pxp-mats .pxp-mat { padding: 3px 8px; font-size: 13px; }
+.pxp-mini { margin-left: auto; }
+.pxp.mini .pxp-l:not(.pxp-topo):not(.pxp-b) { display: none; }
 
 /* ---------------- (lote 318) o ataque com cara de jogo ---------------- */
 .atq-armas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
