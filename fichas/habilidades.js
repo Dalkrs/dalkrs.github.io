@@ -279,6 +279,54 @@ window.FichasHabs = (() => {
     }
 
     /* os pedacinhos de tela */
+
+    /* (lote 324) O guia dos efeitos especiais, para o Bruno: blocos curtos — como criar (o que escolher no editor) e o
+       que acontece nas Cenas. [k] → [como criar, nas Cenas, cuidado (opcional)] */
+    const GUIA_ESP = {
+      portal: ['Mira: Ponto. Escolha os turnos, quem passa e se os tiros passam.', 'Clique na entrada e depois na saída. Quem pisa num círculo sai no outro.', 'Para mudar quem passa num grau, use "Mudar onde pega" no grau.'],
+      parar: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica cinza com um relógio. Na ordem, a vez dele passa por cima.'],
+      rebobinar: ['Mira: Alvo. Não tem turnos.', 'O alvo volta para o lugar e para a Vida do começo da rodada anterior.', 'Precisa de uma rodada já passada no combate. Fica guardado só no aparelho do mestre.'],
+      acelerar: ['Mira: Alvo. Escolha os turnos.', 'Quando a vez do alvo acaba, ele joga de novo (uma vez por rodada).'],
+      lentidao: ['Mira: Alvo. Escolha os turnos.', 'Quando chega a vez do alvo, ele vai para o fim da fila da rodada.'],
+      eco: ['Combine com dano, cura ou zona. Não tem turnos.', 'Na rodada seguinte, na vez de quem usou, a habilidade acontece de novo, no mesmo lugar.', 'Só funciona com o combate andando.'],
+      premonicao: ['Mira: Alvo. Não tem turnos.', 'O site rola agora o próximo dado do alvo e mostra. No próximo confronto, o dado sai assim.', 'Não vale na rolagem pela ficha.'],
+      envelhecer: ['Mira: Alvo. Escolha os turnos.', 'O token fica em sépia. Use junto com uma condição (Fraco, Lento) se quiser regra.'],
+      loucura: ['Mira: Ponto. Em "Onde pega", escolha Círculo e o tamanho.', 'Nasce uma zona roxa. A tela de quem tem token dentro ondula e muda de cor, e o passo dele sai ao contrário.', 'O mestre anda normal.'],
+      alucinacao: ['Mira: Alvo. Escolha os turnos.', 'Dois inimigos falsos aparecem perto do alvo. Só o dono do alvo vê. Somem com os turnos.'],
+      paredes: ['Mira: Alvo. Escolha os turnos.', 'O dono do alvo vê paredes em volta dele. Elas não seguram ninguém. O mestre vê tracejado.'],
+      medo: ['Mira: Alvo. Escolha os turnos.', 'Na vez do alvo, ele é empurrado 2 quadrados para longe de quem lançou.'],
+      confusao: ['Mira: Alvo. Escolha os turnos.', 'Na vez do alvo, aparece o aviso de quem está mais perto. É quem ele ataca.'],
+      controle: ['Mira: Alvo. Escolha os turnos.', 'O alvo passa a ser de quem lançou: ele move e usa. Quando o Enfeitiçado sai, o dono volta.'],
+      sussurros: ['Mira: Alvo. Escolha os turnos. Se quiser, escreva uma frase.', 'Frases estranhas aparecem e somem na tela do dono do alvo, a cada poucos segundos.'],
+      cegueira: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica Cego: a visão dele fecha para 1 quadrado.'],
+      piscar: ['Mira: Ponto. Escolha o alcance.', 'Quem usa some e aparece no lugar clicado.', 'Não funciona dentro nem para dentro de uma Âncora.'],
+      fenda: ['Mira: Ponto. Em "Onde pega", escolha Círculo e o tamanho.', 'A cada rodada, todos dentro (e na beira) são puxados 1 quadrado para o centro.'],
+      banimento: ['Mira: Alvo. Escolha os turnos.', 'O alvo some da tela dos jogadores e perde a vez. Volta no mesmo lugar.'],
+      ancora: ['Mira: Ponto. Em "Onde pega", escolha Círculo e o tamanho.', 'Dentro da zona, ninguém pisca e o portal não leva ninguém.'],
+      espelho: ['Mira: Si mesmo. Escolha os turnos.', 'O próximo dano que o token levar volta para quem está na vez.', 'Fora do combate, o dano só é parado.'],
+      buraco: ['Mira: Ponto. Em "Onde pega", escolha Círculo e o tamanho.', 'Puxa como a fenda. Quem fica no centro gera um aviso: o mestre dá o dano.'],
+      encolher: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica com metade do tamanho e volta sozinho.'],
+      crescer: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica com o dobro do tamanho e volta sozinho.'],
+      fantasma: ['Mira: Si mesmo. Escolha os turnos.', 'O token fica meio transparente e atravessa paredes ao ser arrastado.'],
+      invisivel: ['Mira: Si mesmo. Escolha os turnos.', 'Só o dono e o mestre veem o token. Os outros jogadores, não.'],
+      petrificar: ['Mira: Alvo. Escolha os turnos.', 'O token vira estátua cinza (Petrificado). O lembrete da vez avisa que ele não age.'],
+      polimorfo: ['Mira: Alvo. Escolha os turnos e escreva o bicho (o padrão é Sapo).', 'O token troca de nome e cor e fica pequeno. No fim, volta a ser quem era.'],
+      muralha: ['Mira: Ponto. Escolha os turnos.', 'Clique no começo e no fim. Nasce uma parede de pedra de verdade: bloqueia passagem e visão. Cai com os turnos.'],
+      levitar: ['Mira: Alvo. Escolha os turnos.', 'O token flutua com uma sombra embaixo. Não pisa em runas nem cai de penhasco.'],
+      elo: ['Mira: Alvo (outro token). Escolha os turnos.', 'Quem usa e o alvo ficam ligados por uma linha dourada. O dano de um é dividido com o outro.', 'Vale para o dano dado nas Cenas.'],
+      marca: ['Mira: Alvo. Escolha os turnos.', 'O alvo ganha uma mira vermelha e aparece para todos, mesmo na névoa.'],
+    };
+    function guiaEsp(ESP, atual) {
+      const grupos = [...new Set(ESP.map(x => x[2]))];
+      return `<div class="wz-guia" data-wzguiabox>
+        <div class="wz-guia-top"><b>Como funcionam os efeitos especiais</b><button type="button" class="wz-card wz-guia-x" data-wz="guia" data-v="0">Fechar o guia</button></div>
+        <ol class="wz-guia-passos"><li>Escolha um efeito aqui embaixo.</li><li>Acerte os turnos e a mira (o editor já sugere a mira certa).</li><li>Nas Cenas, use a habilidade como sempre. O mestre confirma.</li></ol>`
+        + grupos.map(gp => `<section class="wz-guia-g"><span class="eyebrow">${e(gp)}</span>` + ESP.filter(x => x[2] === gp).map(([k, n, , o]) => {
+          const g = GUIA_ESP[k] || [];
+          return `<article class="wz-guia-i${k === atual ? ' on' : ''}"><div class="wz-guia-h"><b>${e(n)}</b><button type="button" class="wz-card wz-guia-usa" data-wz="exk" data-v="${e(k)}">${k === atual ? '✓ Escolhido' : 'Usar este'}</button></div>
+            <p><span>O que faz</span>${e(o)}</p>${g[0] ? `<p><span>Como criar</span>${e(g[0])}</p>` : ''}${g[1] ? `<p><span>Nas Cenas</span>${e(g[1])}</p>` : ''}${g[2] ? `<p class="wz-guia-c"><span>Atenção</span>${e(g[2])}</p>` : ''}</article>`;
+        }).join('') + `</section>`).join('') + `</div>`;
+    }
     const card = (grupo, val, titulo, txt, on, extra) => `<button type="button" class="wz-card${on ? ' on' : ''}${extra ? ' ' + extra : ''}" data-wz="${grupo}" data-v="${e(val)}" aria-pressed="${on}"><b>${e(titulo)}</b>${txt ? `<span>${e(txt)}</span>` : ''}</button>`;
     const passoNum = (k, val, lo, hi, rot, vazio) => `<div class="wz-num"><span class="wz-rot">${e(rot)}</span><button type="button" class="wz-mm" data-num="${k}" data-d="-1" aria-label="Menos">−</button><output data-numv="${k}">${val || !vazio ? val : e(vazio)}</output><button type="button" class="wz-mm" data-num="${k}" data-d="1" aria-label="Mais">+</button></div>`;
     const tierBtns = (k, v) => `<div class="wz-tiers">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="wz-tier${v === i ? ' on' : ''}" data-tier="${k}" data-v="${i}" aria-pressed="${v === i}">${Hh.ROM[i]}<small>${TIER_NOME[i]}</small></button>`).join('')}</div>`;
@@ -430,7 +478,7 @@ window.FichasHabs = (() => {
           + bloco('esp', (() => {      // (lote 322) o efeito especial: um card para cada, com o desenho e o que faz
             const ESP = Hh.ESPECIAIS || [], grupos = [...new Set(ESP.map(x => x[2]))], ex = st.ex;
             const semTurno = ['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(ex.k);
-            return `<span class="wz-rot">Qual efeito?</span>` + grupos.map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-cards wz-ex">${ESP.filter(x => x[2] === gp).map(([k, n, , t]) => card('exk', k, n, t, ex.k === k, 'ex-' + k)).join('')}</div></div>`).join('')
+            return `<div class="wz-linha" style="align-items:center"><span class="wz-rot">Qual efeito?</span><button type="button" class="wz-card wz-guia-abre" data-wz="guia" data-v="${st.guia ? 0 : 1}" style="margin-left:auto">${st.guia ? 'Fechar o guia' : '❔ Como funciona?'}</button></div>` + (st.guia ? guiaEsp(ESP, ex.k) : '') + grupos.map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-cards wz-ex">${ESP.filter(x => x[2] === gp).map(([k, n, , t]) => card('exk', k, n, t, ex.k === k, 'ex-' + k)).join('')}</div></div>`).join('')
               + (semTurno ? '' : `<div class="wz-linha">${passoNum('ext', ex.t || 2, 1, 20, ex.k === 'portal' ? 'turnos aberto' : 'turnos')}</div>`)
               + (ex.k === 'portal' ? `<span class="wz-rot">Quem passa pelo portal?</span><div class="wz-chips">${card('exq', 'todos', 'Qualquer token', '', ex.q !== 'aliados')}${card('exq', 'aliados', 'Só os aliados de quem abriu', '', ex.q === 'aliados')}</div>
                   <div class="wz-chips">${card('extr', ex.tr ? '0' : '1', 'Tiros e magias também passam', 'um tiro que entra num círculo sai pelo outro', !!ex.tr)}</div>
@@ -584,7 +632,8 @@ window.FichasHabs = (() => {
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;
-        else if (g === 'exk') { st.ex.k = val; const mz = ((Hh.ESPECIAIS || []).find(x => x[0] === val) || [])[4]; if (mz && !miraTocada) st.m = mz; if ((val === 'portal' || val === 'muralha' || val === 'piscar') && st.m !== 'ponto') st.m = 'ponto'; }   // (lote 322)
+        else if (g === 'guia') st.guia = val === '1';      // (lote 324) o guia dos efeitos
+        else if (g === 'exk') { if (b.closest('[data-wzguiabox]')) st.guia = false; st.ex.k = val; const mz = ((Hh.ESPECIAIS || []).find(x => x[0] === val) || [])[4]; if (mz && !miraTocada) st.m = mz; if ((val === 'portal' || val === 'muralha' || val === 'piscar') && st.m !== 'ponto') st.m = 'ponto'; }   // (lote 322)
         else if (g === 'exq') st.ex.q = val;
         else if (g === 'extr') st.ex.tr = val === '1' ? 1 : 0;
         else if (g === 'tforma') st.forma = val;                // (lote 302; lote 321: 'tforma' — o 'forma' é a área, e o clique no Círculo caía aqui)
