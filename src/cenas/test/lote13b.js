@@ -257,7 +257,7 @@ const OURO = { casos: [
       out.nomes = ['savana', 'costa', 'tundra'].map(id => E.nomePadrao(E.gerar({ terreno: id, seed: 2 })));
       return out;
     });
-    ok(j(r.ter) === j(['estrada', 'floresta', 'deserto', 'montanha', 'pantano', 'neve', 'campo', 'selva', 'corrompida', 'lava', 'cristais', 'savana', 'costa', 'tundra', 'agua']), 'os quinze terrenos, com a Savana, a Costa e a Tundra antes da Água: ' + j(r.ter));
+    ok(j(r.ter) === j(['estrada', 'floresta', 'deserto', 'montanha', 'pantano', 'enxofre', 'neve', 'campo', 'selva', 'corrompida', 'lava', 'cristais', 'savana', 'costa', 'tundra', 'agua']), 'os quinze terrenos, com a Savana, a Costa e a Tundra antes da Água: ' + j(r.ter));
     ok(j(r.sits) === j({ savana: ['Bebedouro', 'Cupinzeiros', 'Baobá gigante', 'Rochedo dos leões'], costa: ['Enseada', 'Falésia', 'Naufrágio na areia', 'Piscinas de maré'], tundra: ['Fontes quentes', 'Ossada de mamute', 'Acampamento de caçadores', 'Campo de pedras'] }), 'as quatro situações de cada um: ' + j(r.sits));
     ok(r.sempreNovo.every(Boolean), 'os terrenos novos nascem sempre no chão novo (mesmo sem pedir)');
     for (const [id, res] of Object.entries(r.sit)) ok(res.every(x => x === 1), `${id}: nos três tamanhos, com o que ela tem de seu — ` + j(res));

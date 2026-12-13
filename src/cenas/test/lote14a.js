@@ -332,7 +332,7 @@ function sorteados(k) {
       out.semHex = [JSON.stringify(E.gerar(Object.assign({}, b0, { hex: null }))) === JSON.stringify(E.gerar(b0)), JSON.stringify(E.gerar(Object.assign({}, b0, { hex: PE['1,-1'] }))) === JSON.stringify(E.gerar(b0))];
       // as situações todas dos terrenos de chão, no hexágono: sem erro
       out.erros = [];
-      for (const T of E.TERRENOS) { if (T.id === 'agua' || T.id === 'pantano') continue; for (const s of T.sit) { try { const q = E.gerar(op(h0, { terreno: T.id, situacao: s[0] })); if (!q.hex) out.erros.push(T.id + '.' + s[0] + ': sem hex'); } catch (e) { out.erros.push(T.id + '.' + s[0] + ': ' + e.message); } } }
+      for (const T of E.TERRENOS) { if (T.id === 'agua' || T.id === 'pantano' || T.comoPantano) continue; for (const s of T.sit) { try { const q = E.gerar(op(h0, { terreno: T.id, situacao: s[0] })); if (!q.hex) out.erros.push(T.id + '.' + s[0] + ': sem hex'); } catch (e) { out.erros.push(T.id + '.' + s[0] + ': ' + e.message); } } }
       // o rio do mapa acaba na água do vizinho
       const rf = rios[0] || null, marR = pr.aguas.filter(a => a.k === 'lago' && a.tipo === 'mar'), ult = rf && rf.pts[rf.pts.length - 1];
       out.rioNaAgua = !!ult && marR.some(m => M.dentroPoli(m.pts, ult[0], ult[1]) || M.distLinha(m.pts.concat([m.pts[0]]), ult[0], ult[1]) < 1.5);

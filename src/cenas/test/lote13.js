@@ -117,7 +117,7 @@ const SHOTS = process.env.FOTOS;
       out.ms = Math.round((performance.now() - t0) / 5);
       return out;
     });
-    ok(j(r.ids) === j(['floresta', 'campo', 'deserto', 'montanha', 'pantano', 'neve', 'selva', 'corrompida', 'lava', 'cristais', 'savana', 'costa', 'tundra']) && r.tabela, 'a tabela: os doze biomas de antes e a savana, a costa e a tundra; cada um com três vizinhos da tabela, a paleta, a pedra (os de pedra) e as alturas');
+    ok(j(r.ids) === j(['floresta', 'campo', 'deserto', 'montanha', 'pantano', 'enxofre', 'neve', 'selva', 'corrompida', 'lava', 'cristais', 'savana', 'costa', 'tundra']) && r.tabela, 'a tabela: os doze biomas de antes e a savana, a costa e a tundra; cada um com três vizinhos da tabela, a paleta, a pedra (os de pedra) e as alturas');
     ok(r.mesmo && r.outro, 'a mesma semente dá o mesmo chão; outra semente, outro');
     const M = r.mistura;
     ok(M.pouca.media > 0.1 && M.pouca.media < 0.21 && M.media.media > 0.24 && M.media.media < 0.38 && M.muita.media > 0.4 && M.muita.media < 0.56, 'a Mistura: a parte da cena que é dos vizinhos — uns 16% na pouca, 32% na média, 48% na muita: ' + j([M.pouca.media, M.media.media, M.muita.media]));

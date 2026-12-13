@@ -36,6 +36,9 @@ const Biomas = (() => {
       rocha: true, pedra: 'rocha', alto: [0.26, 0.09], clareira: 'terra', pref: 'alto', viz: ['floresta', 'neve', 'tundra'] },
     { id: 'pantano', n: 'Pântano', em: 'no pântano', pal: 'pantano', ter: 'pantano', dens: 0.1, arv: (E, r) => (r() < 0.6 ? 'mangue' : 'morta'), enf: ['toco', 'cogumelos', 'arbusto'], pedrinhas: 0, juncos: 0.4, mata: true,
       rocha: false, alto: [0.07, 0.02], morro: ['#9aa878', '#454f33', '#1d2316'], clareira: 'ilha', pref: 'baixo', poca: 'agua', viz: ['floresta', 'selva', 'corrompida'] },
+    // (lote 325) o Pântano Amarelo (do Mapa-múndi: o charco de enxofre dos Kobolds): o chão ocre, a água amarela, a névoa
+    { id: 'enxofre', n: 'Pântano amarelo', em: 'no Pântano Amarelo', pal: 'enxofre', ter: 'pantano', dens: 0.05, arv: (E, r) => (r() < 0.75 ? 'morta' : 'mangue'), enf: ['toco', 'cogumelos'], pedrinhas: 0, juncos: 0.25, mata: false,
+      rocha: false, alto: [0.07, 0.02], morro: ['#c9b26a', '#7a6630', '#2e2410'], clareira: 'ilha', pref: 'baixo', poca: 'agua', viz: ['pantano', 'montanha', 'corrompida'] },
     { id: 'neve', n: 'Neve', em: 'na neve', pal: 'neve', ter: 'neve', dens: 0.07, arv: E => (E.arvore.neve === 'rocha' ? 'rocha' : 'pinheiro'), enf: ['pedra', 'toco', 'pedra'], pedrinhas: 4, juncos: 0, neve: true,
       rocha: true, pedra: 'neve', alto: [0.18, 0.06], clareira: 'neveFunda', pref: 'alto', lago: 'gelo', viz: ['tundra', 'montanha', 'floresta'] },
     { id: 'selva', n: 'Selva', em: 'na selva', pal: 'selva', ter: 'selva', dens: 0.18, arv: (E, r) => (r() < 0.82 ? 'selva' : 'palmeira'), enf: ['arbusto', 'flores', 'cogumelos', 'arbusto'], pedrinhas: 2, juncos: 0.25, mata: true,

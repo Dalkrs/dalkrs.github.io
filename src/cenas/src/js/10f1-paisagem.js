@@ -22,8 +22,10 @@ const Paisagem = (() => {
   const PAL = Object.assign({}, Vila.PAL, {
     rocha: { base: '#6b675e', manchas: ['#5f5b53', '#78736a', '#625d55', '#7f7a70', '#55524b'], fios: ['#8a857a', '#4a4741'], rua: ['#5a5246', '#73695a', '#857a69'], copa: ['#2f4a3c', '#3a5a49', '#456a56'], luz: '#7d8a6a', agua: ['#2f5e7d', '#3f7396', '#5d8fb0'], margem: '#4f4a42' },
     canion: { base: '#a8673f', manchas: ['#9a5c37', '#b8754a', '#8f5332', '#c08055', '#87492b'], fios: ['#c98e62', '#7a4227'], rua: ['#b98a5a', '#c99c6c', '#d6ad80'], copa: ['#5e7a3a', '#6f8c45', '#4f6a30'], luz: '#87a457', agua: ['#356f8c', '#4683a0', '#69a2bc'], margem: '#8a5a36' },
-    pantano: { base: '#3e4a33', manchas: ['#36412c', '#4a5638', '#2f3a28', '#55603f', '#3a3a2a'], fios: ['#5f6e45', '#2c3324'], rua: ['#4a4232', '#5e5440', '#6e634c'], copa: ['#2b3d26', '#34492d', '#3d5535'], luz: '#56704a', agua: ['#2e4a40', '#3b5a4c', '#567564'], margem: '#3a3426' },
+    pantano: { base: '#3e4a33', manchas: ['#36412c', '#4a5638', '#2f3a28', '#55603f', '#3a3a2a'], fios: ['#5f6e45', '#2c3324'], rua: ['#4a4232', '#5e5440', '#6e634c'], copa: ['#2b3d26', '#34492d', '#3d5535'], luz: '#56704a', agua: ['#2e4a56', '#3b5a64', '#56707a'], margem: '#3a3426' },      // (lote 325: a água um pouco mais azul, para o pixel ler como água)
     selva: { base: '#2f4f2a', manchas: ['#28452a', '#3a5f33', '#2d4a2a', '#45693a', '#23401f'], fios: ['#4f7a3f', '#203a1d'], rua: ['#5a4630', '#6e5840', '#7d6850'], copa: ['#1f4a24', '#2a5e2c', '#357236'], luz: '#5a8f4a', agua: ['#2a5a5a', '#367070', '#4f8a86'], margem: '#3a3222' },
+    // (lote 325) o Pântano Amarelo (o enxofre): o chão ocre, a crosta amarela, a água turva (no pixel, ela fica amarela)
+    enxofre: { base: '#8a7030', manchas: ['#7a6326', '#93782e', '#6e5a22', '#ad8f38', '#5e4b1e'], fios: ['#c9b24a', '#4a3a1a'], rua: ['#6e5a34', '#7e6a40', '#8e7a4c'], copa: ['#4a4a26', '#55552c', '#606032'], luz: '#d8c450', agua: ['#3a5a6a', '#476a78', '#5a7e8a'], margem: '#4a3a1a' },
     corrompida: { base: '#463c4e', manchas: ['#3c3344', '#524659', '#372f3e', '#5c4f63', '#30293a'], fios: ['#6a5a73', '#2a2430'], rua: ['#4a4048', '#5c5058', '#6a5e66'], copa: ['#3a2f40', '#4a3d52', '#5a4b62'], luz: '#7a5a8a', agua: ['#3e2f4a', '#4f3b5c', '#6a5078'], margem: '#2e2634' },
     basalto: { base: '#2c2624', manchas: ['#241f1d', '#37302c', '#2f2826', '#403632', '#1e1a19'], fios: ['#4d423c', '#161312'], rua: ['#3a332e', '#4a423c', '#5a514a'], copa: ['#2d2a28', '#383330', '#433d39'], luz: '#5a4a40', agua: ['#5a1a08', '#c2410c', '#ff8a2a'], margem: '#1a1514' },
     cristal: { base: '#555f6c', manchas: ['#4b5462', '#606b79', '#46505e', '#6a7585', '#3f4855'], fios: ['#7c8a9c', '#383f4a'], rua: ['#5a6270', '#6c7482', '#7e8694'], copa: ['#3f5a6a', '#4a6a7c', '#557a8e'], luz: '#8ab4d6', agua: ['#2f5e8a', '#4a7fb0', '#7fb2dc'], margem: '#3e4654' },
@@ -33,10 +35,10 @@ const Paisagem = (() => {
     tundra: { base: '#8c9384', manchas: ['#81887a', '#979e8e', '#788070', '#a3a998', '#6f7668'], fios: ['#b3b8a3', '#5c6354'], rua: ['#776d5e', '#8b8170', '#9d9382'], copa: ['#2f4a3c', '#3a5a49', '#456a56'], luz: '#c3ccc2', agua: ['#4c7790', '#6790a6', '#90b3c6'], margem: '#6b7064' },
   });
   // o desenho miúdo de cada chão: o capim, as ondinhas da areia, o brilho da neve, as rachaduras da rocha, as ondas
-  const FIOS = { campo: 'capim', floresta: 'capim', pantano: 'capim', selva: 'capim', savana: 'capim', areia: 'areia', canion: 'areia', neve: 'neve', rocha: 'racha', basalto: 'racha', corrompida: 'racha', cristal: 'racha', mar: 'onda', tundra: 'tundra' };
+  const FIOS = { campo: 'capim', floresta: 'capim', pantano: 'capim', enxofre: 'racha', selva: 'capim', savana: 'capim', areia: 'areia', canion: 'areia', neve: 'neve', rocha: 'racha', basalto: 'racha', corrompida: 'racha', cristal: 'racha', mar: 'onda', tundra: 'tundra' };
   // as cores das pedras e dos penhascos de cada chão: [clara, média, escura]
   const PEDRA = { campo: ['#a3a7ae', '#757a83', '#4e535b'], floresta: ['#9aa09a', '#6f766f', '#474d47'], areia: ['#d9b98a', '#b08a5c', '#7a5a38'], neve: ['#e8eef2', '#aab6c0', '#6f7c88'],
-    rocha: ['#a8a39a', '#7d786f', '#4d4a44'], canion: ['#d08a5a', '#a8633a', '#6e3a20'], pantano: ['#8a8f7a', '#62675a', '#3e4238'], selva: ['#8e9a86', '#66725e', '#3f4a3a'],
+    rocha: ['#a8a39a', '#7d786f', '#4d4a44'], canion: ['#d08a5a', '#a8633a', '#6e3a20'], pantano: ['#8a8f7a', '#62675a', '#3e4238'], enxofre: ['#b8a46a', '#8a7a4a', '#5a4e2e'], selva: ['#8e9a86', '#66725e', '#3f4a3a'],
     corrompida: ['#7a6a86', '#53465e', '#2e2636'], basalto: ['#5a524c', '#3a3430', '#1c1918'], cristal: ['#a8b6c8', '#7a889a', '#4c5666'], mar: ['#8a8f96', '#61666d', '#3c4046'], savana: ['#b8a888', '#8e8062', '#5e533e'],
     tundra: ['#b8bdb4', '#8a9088', '#5a5f58'] };
   const pedraDe = pal => PEDRA[pal] || PEDRA.campo;

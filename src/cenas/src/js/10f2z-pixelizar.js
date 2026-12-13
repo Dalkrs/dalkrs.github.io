@@ -21,7 +21,14 @@ const Pixelizar = (() => {
   const ok = r => PixelMapa.ROOF.includes(r) ? r : 'barro';
   const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return h; };
   // a cor de um ponto → o material (os códigos das letras de PixelMapa.MATS)
+  /* (lote 325) o chão natural do pântano vira o brejo (o lodo com poças) e o do Pântano Amarelo, o lodo de enxofre */
   function material(r, g, b, pal) {
+    const m = material0(r, g, b, pal);
+    if (pal === 'pantano' && 'g.tlj'.includes(m)) return 'b';
+    if (pal === 'enxofre' && 'g.tljA'.includes(m)) return 'y';
+    return m;
+  }
+  function material0(r, g, b, pal) {
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx, s = mx ? (mx - mn) / mx : 0;
     let h = 0;
     if (mx !== mn) { const d = mx - mn; h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
@@ -107,7 +114,7 @@ const Pixelizar = (() => {
     // (lote 266) o chão nativo: nos lugares ao ar livre (com paleta ou terreno), o fundo vem da paleta do lugar, limpo; da
     // leitura das cores só ficam as manchas grandes do que o plano não conta (o mar, a areia, a pedra, a neve, a lava, o
     // calçamento) — a grama, a terra e o mato manchados somem
-    const BASE = { campo: 'g', floresta: '.', selva: '.', savana: 'S', rocha: 'k', montanha: 'k', neve: 'n', deserto: 'A', costa: 'g', pantano: 'l', vulcao: 'k', estrada: 'g' };
+    const BASE = { campo: 'g', floresta: '.', selva: '.', savana: 'S', rocha: 'k', montanha: 'k', neve: 'n', deserto: 'A', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'k', estrada: 'g' };
     // (só nos povoados: na natureza aberta, a leitura das cores guarda melhor o relevo, as manchas e as margens)
     const base = (p.predios || p.casas || []).length ? (BASE[p.pal] || BASE[p.terreno]) : null;
     if (base) {
@@ -140,7 +147,7 @@ const Pixelizar = (() => {
     // (lote 268) a natureza aberta em pixel nativo: o fundo da paleta, os biomas, e o relevo do plano (a água, a mata, a
     // montanha, o morro, o fosso, a praia); da leitura das cores só as manchas grandes do que o plano não conta
     if (!base && p.pal && Array.isArray(p.relevo)) {
-      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', areia: 'A', praia: 'A', gelo: 'n', costa: 'g', pantano: 'l', vulcao: 'G', caverna: 'G' };   // (lote 305: areia/praia/gelo — o deserto saía de grama)
+      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', areia: 'A', praia: 'A', gelo: 'n', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'G', caverna: 'G' };   // (lote 305: areia/praia/gelo — o deserto saía de grama)
       const nb = BN[p.pal] || 'g', B = nb.charCodeAt(0), FORTE = new Set('aAnLwcPpRrm'.split('').map(c => c.charCodeAt(0)));
       const ox = Math.max(0, Math.round((CW / Q - p.W) / 2)), oy = Math.max(0, Math.round((CH / Q - p.H) / 2));
       const visto = new Uint8Array(C.length), fila = [];

@@ -32,6 +32,8 @@ const Encontro = (() => {
     { id: 'deserto', n: 'Deserto', em: 'no deserto', pal: 'areia', dens: 0.015, sit: [['dunas', 'Dunas'], ['oasis', 'Oásis'], ['ossada', 'Ossada gigante'], ['canion', 'Cânion']] },
     { id: 'montanha', n: 'Montanha', em: 'na montanha', pal: 'rocha', dens: 0.03, sit: [['desfiladeiro', 'Desfiladeiro'], ['cordas', 'Ponte de corda'], ['encosta', 'Trilha na encosta'], ['plato', 'Platô de pedras']] },
     { id: 'pantano', n: 'Pântano', em: 'no pântano', pal: 'pantano', dens: 0.12, sit: [['ilhas', 'Ilhas e água rasa'], ['passarela', 'Passarela de tábuas'], ['palafita', 'Cabana na palafita'], ['raizes', 'Raízes e névoa']] },
+    // (lote 325) o Pântano Amarelo: as mesmas situações do pântano, no chão de enxofre (a conta é a do pântano)
+    { id: 'enxofre', n: 'Pântano amarelo', em: 'no Pântano Amarelo', pal: 'enxofre', comoPantano: true, dens: 0.08, sit: [['ilhas', 'Ilhas e água rasa'], ['passarela', 'Passarela de tábuas'], ['palafita', 'Cabana na palafita'], ['raizes', 'Raízes e névoa']] },
     { id: 'neve', n: 'Neve', em: 'na neve', pal: 'neve', dens: 0.08, sit: [['lago', 'Lago congelado'], ['pinheiros', 'Pinheiros'], ['cabana', 'Cabana do caçador'], ['fenda', 'Fenda no gelo']] },
     { id: 'campo', n: 'Campo', em: 'no campo', pal: 'campo', dens: 0.025, sit: [['plantacao', 'Plantação'], ['moinho', 'Moinho e celeiro'], ['capim', 'Capim alto'], ['morro', 'Morro de pedras']] },
     { id: 'selva', n: 'Selva', em: 'na selva', pal: 'selva', dens: 0.2, sit: [['mata', 'Mata fechada'], ['cachoeira', 'Rio e cachoeira'], ['colossal', 'Árvore colossal'], ['flores', 'Flores gigantes']] },
@@ -1899,6 +1901,8 @@ const Encontro = (() => {
   }
   function gerar(o) {
     o = o || {};
+    // (lote 325) o Pântano Amarelo é o pântano com o chão de enxofre
+    if (o.terreno === 'enxofre') { const p = gerar(Object.assign({}, o, { terreno: 'pantano', _palX: 'enxofre' })); if (p) { p.terrenoNome = 'enxofre'; p.bioId = 'enxofre'; } return p; }
     const tam = TAMANHOS[o.tamanho] ? o.tamanho : 'medio', W = TAMANHOS[tam].W, H = TAMANHOS[tam].H;
     const T = TER[o.terreno] || TERRENOS[0], lugarId = T.id, base0 = T.base || T.id, estilo = Estilos.valido(o.estilo), seed = (Math.round(Number(o.seed)) >>> 0) || 1;
     const caminho = camValido(base0, o.caminho), sitPedida = T.sit.some(s => s[0] === o.situacao) ? o.situacao : 'surpresa';
@@ -1916,7 +1920,7 @@ const Encontro = (() => {
     const sT = trava ? trava.s : (sub(seed, 1) % 2147483000) + 1;
     const pal0 = terreno === 'deserto' && sit === 'canion' ? 'canion' : terreno === 'campo' && sit === 'capim' ? 'savana' : terreno === 'agua' && sit === 'barco' ? (estilo === 'desertico' ? 'savana' : 'campo') : (T.palSit && T.palSit[sit]) || Tb.pal;
     // (lote 7, parte 5a) a seca do Mapa-múndi: o chão verde vira o capim seco (o resto do sorteio é o mesmo)
-    const pal = o.seco && SECO[pal0] ? SECO[pal0] : pal0;
+    const pal = o._palX || (o.seco && SECO[pal0] ? SECO[pal0] : pal0);
     const K = contexto(W, H, terreno, sit, estilo, caminho, sT, pal);
     K.hex = comHex ? hex : null;                                    // (lote 58: a beira da água e a fenda do Mapa-múndi)
     // (lote 8, parte 5) o traçado escolhido na janela: o rio, as pontes, os caminhos da rosa e o relevo natural

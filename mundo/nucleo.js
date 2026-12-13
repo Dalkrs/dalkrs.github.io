@@ -1188,7 +1188,7 @@
   // como no Encontro); o hexágono sem terreno não diz nada (null)
   const BIOMA_DA_TEX = { mato: 'campo', liso: 'campo', arvores: 'floresta', colinas: 'campo', montes: 'montanha', pedras: 'montanha', juncos: 'pantano', areia: 'deserto', neve: 'neve',
     ondas: 'agua', lavoura: 'campo', ruinas: 'campo', lava: 'lava', cristais: 'cristais', selva: 'selva', savana: 'savana', tundra: 'tundra', corrompida: 'corrompida',
-    lago: 'agua', raso: 'agua', fundo: 'agua', desfiladeiro: 'montanha', geleira: 'neve', morta: 'floresta', oasis: 'deserto', charneca: 'campo', devastada: 'campo' };     // (lote 17)
+    lago: 'agua', raso: 'agua', fundo: 'agua', desfiladeiro: 'montanha', geleira: 'neve', morta: 'floresta', oasis: 'deserto', charneca: 'campo', devastada: 'campo', enxofre: 'enxofre' };     // (lote 17) (lote 325: o Pântano Amarelo)
   // (lote 58) a beira da água pelo terreno da terra (a mesma conta da costa desenhada no mapa)
   const MARGEM_DA_TEX = { montes: 'rocha', desfiladeiro: 'rocha', pedras: 'rocha', cristais: 'rocha', lava: 'rocha', neve: 'gelo', geleira: 'gelo', tundra: 'gelo',
     juncos: 'junco', arvores: 'junco', selva: 'junco', morta: 'junco', charneca: 'junco', oasis: 'junco' };
