@@ -23,6 +23,39 @@ const Emenda = (() => {
     return faixas.filter(f => f.t1 - f.t0 >= (f.c === 1 ? 2 : 1));
   }
   const temAgua = fs => fs.some(f => f.c === 1);
+  /* (lote 326) O chão que chega na borda: o bioma do mapa de antes, pelo que se pisa numa faixa junto do lado pedido (a
+     água, os caminhos e o que é construído não contam). → { id (o bioma), mat (o código do chão mais comum) } */
+  const BIO_DO_MAT = { 121: 'enxofre', 98: 'pantano', 108: 'pantano', 65: 'deserto', 110: 'neve', 73: 'neve', 83: 'savana', 107: 'montanha', 71: 'montanha', 76: 'lava', 46: 'floresta', 103: 'campo', 106: 'campo', 116: 'campo', 70: 'campo' };
+  function biomaDaBorda(px, lado) {
+    const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), fx = Math.min(W, 8 * q), fy = Math.min(H, 8 * q);
+    const [x0, x1, y0, y1] = lado === 'l' ? [W - fx, W, 0, H] : lado === 'o' ? [0, fx, 0, H] : lado === 's' ? [0, W, H - fy, H] : [0, W, 0, fy];
+    const conta = new Map();
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const v = ch[y * W + x]; if (BIO_DO_MAT[v]) conta.set(v, (conta.get(v) || 0) + 1); }
+    let mat = 103, n = -1; for (const [v, c] of conta) if (c > n) { n = c; mat = v; }
+    // a mata (o '.') com a grama: floresta; o lodo de enxofre e o brejo ganham mesmo em minoria grande (o pântano tem muita água)
+    const tem = v => conta.get(v) || 0, tot = [...conta.values()].reduce((a, b) => a + b, 0) || 1;
+    if (tem(121) / tot > 0.25) mat = 121; else if ((tem(98) + tem(108)) / tot > 0.3 && mat !== 121) mat = tem(98) >= tem(108) ? 98 : 108;
+    return { id: BIO_DO_MAT[mat] || 'campo', mat };
+  }
+  /* (lote 326) A transição: o pedaço novo é de outro bioma; perto da emenda, o chão de antes entra nele e vai sumindo aos
+     poucos (em manchas, não em degrau). g: { lado, novo: [x0, y0, w, h] em quadrados, mat (o chão de antes) } */
+  const NATURAL = new Set('g.tjlAnkSGFby'.split('').map(c => c.charCodeAt(0)));
+  function transicao(sc, g) {
+    const px = sc.px, q = px.q || 2, PW = px.W * q, ch = PixelMapa.decodar(px), [nx, ny, nw, nh] = g.novo.map(v => v * q), lado = g.lado;
+    const prof = lado === 'l' || lado === 'o' ? nw : nh, D = Math.max(4, Math.round(prof * 0.55)), mat = g.mat;
+    if (!mat) return 0;
+    const ruido = (x, y) => { const a = Math.sin(x * 0.37 + y * 0.11) * 0.5 + Math.sin(x * 0.13 - y * 0.29) * 0.5; return (a + 1) / 2; };
+    let n = 0;
+    for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
+      const k = j * PW + i; if (!NATURAL.has(ch[k]) || ch[k] === mat) continue;
+      const d = lado === 'l' ? i - nx : lado === 'o' ? nx + nw - 1 - i : lado === 's' ? j - ny : ny + nh - 1 - j;
+      if (d >= D) continue;
+      const p = Math.pow(1 - d / D, 1.2);
+      if (ruido(i, j) * 0.7 + 0.3 * ((i * 7919 + j * 104729) % 97) / 97 < p) { ch[k] = mat; n++; }
+    }
+    if (n) px.c = PixelMapa.encodar(ch);
+    return n;
+  }
   /* depois de juntar: continua as faixas dentro do pedaço novo. g: { lado, q, cols, rows, novo: [x0, y0, w, h] em
      quadrados } → quantas continuou */
   function continuar(sc, faixas, g) {
@@ -80,5 +113,5 @@ const Emenda = (() => {
     for (const fm of formas) { const sh = Combate.newTerrain({ k: 'free', pts: fm.pts, sw: fm.sw }, 'agua', -1.2); sh.gera = 1; sc.shapes.push(sh); }
     return feitas;
   }
-  return { bordaDe, temAgua, continuar };
+  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao };
 })();
