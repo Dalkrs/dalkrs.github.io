@@ -49,6 +49,11 @@ const PixelMapa = (() => {
     E0: '#5e4b1e', E1: '#7a6326', E2: '#93782e', E3: '#ad8f38', E4: '#c4ae46', E5: '#ddca72', E6: '#3e3016',
     WY0: '#3e3c16', WY1: '#5e5a1e', WY2: '#7c7626', WY3: '#b8ad40', WY4: '#ece27e',
     WB0: '#172219', WB1: '#203126', WB2: '#2b4030', WB3: '#56704a', WB4: '#9fb884',
+    // (lote 328) o basalto e a cinza; a terra corrompida; a tundra; o chão de cristal
+    X0: '#18161a', X1: '#26232a', X2: '#35313a', X3: '#57525c', X4: '#ff7a2a', X5: '#ffc24a',
+    U0: '#2a2030', U1: '#3a2c44', U2: '#4a3a56', U3: '#5e4a6c', U4: '#c04ad8', U5: '#140e18',
+    Z0: '#55604e', Z1: '#68745e', Z2: '#7c8770', Z3: '#d9e4ea', Z4: '#eef5f8',
+    Q0: '#5e6878', Q1: '#76808f', Q2: '#8e98a6', Q3: '#cfe4f2', Q4: '#9ad8ff',
   }).forEach(([k, v]) => { PAL[k] = hx(v); });
   const ROOF = {};
   Object.entries({
@@ -79,7 +84,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -145,6 +150,7 @@ const PixelMapa = (() => {
   const CS = ['G3', 'A1', 'G4', 'A0'].map(P_);
   const CG2 = ['R1', 'R2', 'R3', 'Q2'].map(P_);
   const CJB = ['J1', 'J2', 'J3', 'J2'].map(P_), CEY = ['E1', 'E2', 'E3', 'E2'].map(P_);
+  const CBX = ['X1', 'X2', 'X1', 'X3'].map(P_), CCU = ['U1', 'U2', 'U3', 'U2'].map(P_), CTZ = ['Z0', 'Z1', 'Z2', 'Z1'].map(P_), CQZ = ['Q0', 'Q1', 'Q2', 'Q1'].map(P_);
   const CWY = ['WY0', 'WY1', 'WY2'].map(P_), CWB = ['WB0', 'WB1', 'WB2'].map(P_);
   const MURO = ['K2', 'K2', 'K3'].map(P_), PAT = ['P1', 'P1', 'P2'].map(P_), MAD = ['B2', 'B3', 'B2', 'B1'].map(P_);
   function corDoChao(m, x, y) {
@@ -175,6 +181,30 @@ const PixelMapa = (() => {
         if (p > 0.7) return PAL.J0;                                                                                // a beira da poça
         if (h32(x, y, 97) < 0.02) return PAL.J4;                                                                   // os fiapos de junco
         return m2 > 0.8 ? dith(0.5 * n1 + 0.5 * n2, x, y, CL) : dith(0.55 * n1 + 0.45 * n2, x, y, CJB);           // o lodo e o musgo
+      }
+      case 120: {                                                                                                  // x (lote 328: o basalto)
+        const r_ = Math.abs(vnoise(x, y, 9, 121) - 0.5), cz = vnoise(x, y, 13, 123);
+        if (r_ < 0.012 && h32(x, y, 125) < 0.8) return h32(x, y, 127) < 0.35 ? PAL.X5 : PAL.X4;                     // a rachadura que brilha
+        if (r_ < 0.03) return PAL.X0;
+        if (cz > 0.7) return dith(0.5 + 0.5 * n2, x, y, ['X2', 'X3', 'X3'].map(P_));                                  // a cinza
+        return dith(0.55 * n1 + 0.45 * n2, x, y, CBX);
+      }
+      case 117: {                                                                                                  // u (lote 328: a terra corrompida)
+        const r_ = Math.abs(vnoise(x, y, 8, 131) - 0.5);
+        if (r_ < 0.018) return PAL.U5;                                                                             // as rachaduras
+        if (h32(x, y, 133) < 0.006) return PAL.U4;                                                                 // os pontinhos que brilham
+        return dith(0.5 * n1 + 0.5 * n2, x, y, CCU);
+      }
+      case 122: {                                                                                                  // z (lote 328: a tundra)
+        const nv_ = vnoise(x, y, 10, 141);
+        if (nv_ > 0.7) return nv_ > 0.78 ? PAL.Z4 : PAL.Z3;                                                        // as manchas de neve
+        if (h32(x, y, 143) < 0.01) return PAL.Z3;
+        return dith(0.55 * n1 + 0.45 * n2, x, y, CTZ);
+      }
+      case 81: {                                                                                                   // Q (lote 328: o chão de cristal)
+        if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.Q3 : PAL.Q4;                               // o brilho
+        const fa = ((x + y * 2) >> 2) + ((x * 2 - y) >> 3);
+        return (fa & 3) === 0 && n2 > 0.55 ? PAL.Q2 : dith(0.5 * n1 + 0.5 * n2, x, y, CQZ);                        // as faces
       }
       case 121: {                                                                                                  // y (lote 325: o lodo de enxofre)
         const c = vnoise(x, y, 7, 101), r2 = vnoise(x, y, 3, 103);
@@ -240,7 +270,7 @@ const PixelMapa = (() => {
        deslocado por um ruído suave (o "entortar" do domínio) — grama, terra, areia, neve, rocha, lama e água se encontram em
        curvas e dentes miúdos, não em escada. Ruas, pisos, pátios e o que é construído ficam retos. */
     if (B >= 2) {
-      const NAT = new Set('g.tjlAnkSGFaLmby'.split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
+      const NAT = new Set('g.tjlAnkSGFaLmbyxuzQ'.split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
         const i = y * PW + x; if (!NAT.has(src[i])) continue;
         const wx = Math.round((vnoise(x, y, 9, 61) - 0.5) * 2 * amp + (vnoise(x, y, 3, 71) - 0.5) * amp * 0.6), wy = Math.round((vnoise(x, y, 9, 67) - 0.5) * 2 * amp + (vnoise(x, y, 3, 73) - 0.5) * amp * 0.6);
@@ -887,6 +917,14 @@ const PixelMapa = (() => {
     });
     const out = { v: 1, q, W, H, c: encodar(chao), o, n: 1 };
     for (const k of ['est', 'noite', 'muros']) if (planos[0][k] != null) out[k] = planos[0][k];
+    // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
+    const bios = [];
+    planos.forEach((px, k) => {
+      const dx = Array.isArray(oxs[k]) ? oxs[k][0] : oxs[k], dy = Array.isArray(oxs[k]) ? oxs[k][1] : 0;
+      const l = px.bio ? [[px.bio, 0, 0, px.W, px.H]] : Array.isArray(px.bios) ? px.bios : [];
+      for (const b of l) if (Array.isArray(b) && b.length === 5) bios.push([b[0], b[1] + dx, b[2] + dy, b[3], b[4]]);
+    });
+    if (bios.length) out.bios = bios.slice(-40);
     return out;
   }
   return { juntar, temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };

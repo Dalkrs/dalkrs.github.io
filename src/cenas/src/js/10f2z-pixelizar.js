@@ -22,10 +22,20 @@ const Pixelizar = (() => {
   const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return h; };
   // a cor de um ponto → o material (os códigos das letras de PixelMapa.MATS)
   /* (lote 325) o chão natural do pântano vira o brejo (o lodo com poças) e o do Pântano Amarelo, o lodo de enxofre */
+  const BIO_DA_PAL = { floresta: 'floresta', campo: 'campo', areia: 'deserto', rocha: 'montanha', pantano: 'pantano', enxofre: 'enxofre', neve: 'neve', selva: 'selva', corrompida: 'corrompida', basalto: 'lava', cristal: 'cristais', savana: 'savana', tundra: 'tundra' };
+  function bioDoPlano(p) {
+    const ok = id => (typeof Biomas !== 'undefined' && Biomas.BIO[id] ? id : null);
+    return ok(p.bioId) || ok(p.bioma) || ok(p.terreno) || ok(BIO_DA_PAL[p.pal]) || null;
+  }
   function material(r, g, b, pal) {
     const m = material0(r, g, b, pal);
     if (pal === 'pantano' && 'g.tlj'.includes(m)) return 'b';
     if (pal === 'enxofre' && 'g.tljA'.includes(m)) return 'y';
+    // (lote 328) os quatro que saíam de grama: a lava (o basalto), a terra corrompida, a tundra e os cristais
+    if (pal === 'basalto' && 'g.tljSGk'.includes(m)) return 'x';
+    if (pal === 'corrompida' && 'g.tljSGk'.includes(m)) return 'u';
+    if (pal === 'tundra' && 'g.tljSG'.includes(m)) return 'z';
+    if (pal === 'cristal' && 'g.tljSGk'.includes(m)) return 'Q';
     return m;
   }
   function material0(r, g, b, pal) {
@@ -114,7 +124,7 @@ const Pixelizar = (() => {
     // (lote 266) o chão nativo: nos lugares ao ar livre (com paleta ou terreno), o fundo vem da paleta do lugar, limpo; da
     // leitura das cores só ficam as manchas grandes do que o plano não conta (o mar, a areia, a pedra, a neve, a lava, o
     // calçamento) — a grama, a terra e o mato manchados somem
-    const BASE = { campo: 'g', floresta: '.', selva: '.', savana: 'S', rocha: 'k', montanha: 'k', neve: 'n', deserto: 'A', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'k', estrada: 'g' };
+    const BASE = { campo: 'g', floresta: '.', selva: '.', savana: 'S', rocha: 'k', montanha: 'k', neve: 'n', deserto: 'A', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'k', estrada: 'g', basalto: 'x', corrompida: 'u', tundra: 'z', cristal: 'Q' };
     // (só nos povoados: na natureza aberta, a leitura das cores guarda melhor o relevo, as manchas e as margens)
     const base = (p.predios || p.casas || []).length ? (BASE[p.pal] || BASE[p.terreno]) : null;
     if (base) {
@@ -147,7 +157,7 @@ const Pixelizar = (() => {
     // (lote 268) a natureza aberta em pixel nativo: o fundo da paleta, os biomas, e o relevo do plano (a água, a mata, a
     // montanha, o morro, o fosso, a praia); da leitura das cores só as manchas grandes do que o plano não conta
     if (!base && p.pal && Array.isArray(p.relevo)) {
-      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', areia: 'A', praia: 'A', gelo: 'n', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'G', caverna: 'G' };   // (lote 305: areia/praia/gelo — o deserto saía de grama)
+      const BN = { campo: 'g', floresta: 'g', selva: '.', savana: 'S', rocha: 'G', montanha: 'G', neve: 'n', deserto: 'A', areia: 'A', praia: 'A', gelo: 'n', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'G', caverna: 'G', basalto: 'x', corrompida: 'u', tundra: 'z', cristal: 'Q' };   // (lote 305: areia/praia/gelo — o deserto saía de grama)
       const nb = BN[p.pal] || 'g', B = nb.charCodeAt(0), FORTE = new Set('aAnLwcPpRrm'.split('').map(c => c.charCodeAt(0)));
       const ox = Math.max(0, Math.round((CW / Q - p.W) / 2)), oy = Math.max(0, Math.round((CH / Q - p.H) / 2));
       const visto = new Uint8Array(C.length), fila = [];
@@ -336,7 +346,11 @@ const Pixelizar = (() => {
       else if (x[0] === 'W') { for (let n = 0; n < x[3].length; n += 2) { x[3][n] = um(x[3][n] + OX); x[3][n + 1] = um(x[3][n + 1] + OY); } for (const g of x[4]) { g[0] = um(g[0] + OX); g[1] = um(g[1] + OY); } }
       else d2(1, 2);
     }
+    // (lote 328) na terra corrompida e nos cristais, o cascalho dos planaltos vira o chão deles
+    { const tr = { corrompida: [71, 117], cristais: [71, 81] }[bioDoPlano(p)]; if (tr) for (let k = 0; k < C.length; k++) if (C[k] === tr[0]) C[k] = tr[1]; }
     const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 };
+    // (lote 328) o bioma do mapa fica guardado (para o Continuar saber o que continua): [id, x, y, w, h], em quadrados
+    { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }
     // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há
     // telhado fechado por cima delas
     if (!objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;

@@ -25,8 +25,39 @@ const Emenda = (() => {
   const temAgua = fs => fs.some(f => f.c === 1);
   /* (lote 326) O chão que chega na borda: o bioma do mapa de antes, pelo que se pisa numa faixa junto do lado pedido (a
      água, os caminhos e o que é construído não contam). → { id (o bioma), mat (o código do chão mais comum) } */
-  const BIO_DO_MAT = { 121: 'enxofre', 98: 'pantano', 108: 'pantano', 65: 'deserto', 110: 'neve', 73: 'neve', 83: 'savana', 107: 'montanha', 71: 'montanha', 76: 'lava', 46: 'floresta', 103: 'campo', 106: 'campo', 116: 'campo', 70: 'campo' };
+  const BIO_DO_MAT = { 120: 'lava', 117: 'corrompida', 122: 'tundra', 81: 'cristais', 121: 'enxofre', 98: 'pantano', 108: 'pantano', 65: 'deserto', 110: 'neve', 73: 'neve', 83: 'savana', 107: 'montanha', 71: 'montanha', 76: 'lava', 46: 'floresta', 103: 'campo', 106: 'campo', 116: 'campo', 70: 'campo' };
+  /* (lote 328) Primeiro o que o mapa guarda: o bioma escolhido à mão (px.bio) e os biomas de cada pedaço gerado (px.bios:
+     o que encosta mais naquele lado). Só os mapas de antes, sem nada guardado, são adivinhados pelo chão. Um vizinho com
+     chão próprio (o deserto, a neve, o pântano…) que cobre mais da metade da borda ganha do bioma guardado: é ele que
+     chega na emenda. */
+  const PROPRIO = new Set([121, 98, 65, 110, 83, 71, 107, 120, 117, 122, 81]);
+  const MAT_DO_BIO = { enxofre: 121, pantano: 98, deserto: 65, neve: 110, savana: 83, montanha: 71, lava: 120, corrompida: 117, tundra: 122, cristais: 81, floresta: 46, selva: 46, campo: 103, costa: 103 };
+  function biomaGuardado(px, lado) {
+    if (px.bio && typeof Biomas !== 'undefined' && Biomas.BIO[px.bio]) return px.bio;
+    if (!Array.isArray(px.bios)) return null;
+    const W = px.W, H = px.H, conta = new Map();
+    for (const b of px.bios) {
+      if (!Array.isArray(b) || typeof Biomas === 'undefined' || !Biomas.BIO[b[0]]) continue;
+      const [id, x, y, w, h] = b;
+      const toca = lado === 'l' ? (x + w >= W - 0.01 ? Math.min(H, y + h) - Math.max(0, y) : 0) : lado === 'o' ? (x <= 0.01 ? Math.min(H, y + h) - Math.max(0, y) : 0)
+        : lado === 's' ? (y + h >= H - 0.01 ? Math.min(W, x + w) - Math.max(0, x) : 0) : (y <= 0.01 ? Math.min(W, x + w) - Math.max(0, x) : 0);
+      if (toca > 0) conta.set(id, (conta.get(id) || 0) + toca);
+    }
+    let id = null, n = 0; for (const [k, v] of conta) if (v > n) { n = v; id = k; }
+    return id;
+  }
   function biomaDaBorda(px, lado) {
+    const guard = biomaGuardado(px, lado), chao = biomaPeloChao(px, lado);
+    if (px.bio && guard) return { id: guard, mat: MAT_DO_BIO[guard] || chao.mat, como: 'escolhido' };
+    if (guard) {
+      // (o cascalho e a rocha não contam: os biomas de pedra fazem planaltos assim; a areia da costa é a praia dela)
+      const viz = (Biomas.BIO[guard] && Biomas.BIO[guard].viz) || [];
+      if (chao.id !== guard && PROPRIO.has(chao.mat) && chao.mat !== 71 && chao.mat !== 107 && viz.includes(chao.id) && !(guard === 'costa' && chao.mat === 65) && chao.parte > 0.5) return Object.assign(chao, { como: 'vizinho' });
+      return { id: guard, mat: chao.id === guard ? chao.mat : (MAT_DO_BIO[guard] || chao.mat), como: 'guardado' };
+    }
+    return Object.assign(chao, { como: 'adivinhado' });
+  }
+  function biomaPeloChao(px, lado) {
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), fx = Math.min(W, 8 * q), fy = Math.min(H, 8 * q);
     const [x0, x1, y0, y1] = lado === 'l' ? [W - fx, W, 0, H] : lado === 'o' ? [0, fx, 0, H] : lado === 's' ? [0, W, H - fy, H] : [0, W, 0, fy];
     const conta = new Map();
@@ -35,11 +66,14 @@ const Emenda = (() => {
     // a mata (o '.') com a grama: floresta; o lodo de enxofre e o brejo ganham mesmo em minoria grande (o pântano tem muita água)
     const tem = v => conta.get(v) || 0, tot = [...conta.values()].reduce((a, b) => a + b, 0) || 1;
     if (tem(121) / tot > 0.25) mat = 121; else if ((tem(98) + tem(108)) / tot > 0.3 && mat !== 121) mat = tem(98) >= tem(108) ? 98 : 108;
-    return { id: BIO_DO_MAT[mat] || 'campo', mat };
+    // (lote 328) a mata: com um quarto do chão, é floresta; com mais da metade, selva
+    let id = BIO_DO_MAT[mat] || 'campo';
+    if (!PROPRIO.has(mat) || mat === 107) { const m = tem(46) / tot; if (m > 0.55) id = 'selva'; else if (m > 0.25) id = 'floresta'; }
+    return { id, mat, parte: tem(mat) / tot };
   }
   /* (lote 326) A transição: o pedaço novo é de outro bioma; perto da emenda, o chão de antes entra nele e vai sumindo aos
      poucos (em manchas, não em degrau). g: { lado, novo: [x0, y0, w, h] em quadrados, mat (o chão de antes) } */
-  const NATURAL = new Set('g.tjlAnkSGFby'.split('').map(c => c.charCodeAt(0)));
+  const NATURAL = new Set('g.tjlAnkSGFbyxuzQ'.split('').map(c => c.charCodeAt(0)));
   function transicao(sc, g) {
     const px = sc.px, q = px.q || 2, PW = px.W * q, ch = PixelMapa.decodar(px), [nx, ny, nw, nh] = g.novo.map(v => v * q), lado = g.lado;
     const prof = lado === 'l' || lado === 'o' ? nw : nh, D = Math.max(4, Math.round(prof * 0.55)), mat = g.mat;
@@ -54,6 +88,33 @@ const Emenda = (() => {
       if (ruido(i, j) * 0.7 + 0.3 * ((i * 7919 + j * 104729) % 97) / 97 < p) { ch[k] = mat; n++; }
     }
     if (n) px.c = PixelMapa.encodar(ch);
+    n += transicaoDasPlantas(sc, g, D / q, ch, PW);
+    return n;
+  }
+  /* (lote 328) As árvores e as plantas na transição: perto da emenda, o pedaço novo fica com as do lado de antes (como num
+     espelho da emenda) e as dele vão aparecendo aos poucos, com a mesma conta do chão. */
+  function transicaoDasPlantas(sc, g, Dq, ch, PW) {
+    const px = sc.px, q = px.q || 2, [nx, ny, nw, nh] = g.novo, lado = g.lado, PL = 'TRJZK';
+    const seam = lado === 'l' ? nx : lado === 'o' ? nx + nw : lado === 's' ? ny : ny + nh;
+    const vert = lado === 'l' || lado === 'o', dentroNovo = o => o[1] >= nx && o[1] < nx + nw && o[2] >= ny && o[2] < ny + nh;
+    const prof = o => Math.abs((vert ? o[1] : o[2]) - seam), pDe = d => (d >= Dq ? 0 : Math.pow(1 - d / Dq, 1.2));
+    const h_ = (a, b) => { let x = (Math.round(a * 10) * 374761393 + Math.round(b * 10) * 668265263) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return (x >>> 8) / 16777216; };
+    const chaoEm = (x, y) => ch[Math.floor(y * q) * PW + Math.floor(x * q)];
+    let n = 0;
+    // as do pedaço novo, perto da emenda, saem com a chance da transição
+    const fica = px.o.filter(o => !(PL.includes(o[0]) && dentroNovo(o) && h_(o[1], o[2]) < pDe(prof(o))));
+    n += px.o.length - fica.length;
+    // as do lado de antes, junto da emenda, entram espelhadas
+    const velhas = px.o.filter(o => PL.includes(o[0]) && !dentroNovo(o) && prof(o) < Dq);
+    for (const o of velhas) {
+      const d = prof(o), c = o.slice();
+      if (vert) c[1] = Math.round((2 * seam - o[1]) * 10) / 10; else c[2] = Math.round((2 * seam - o[2]) * 10) / 10;
+      if (!dentroNovo(c) || h_(c[1] + 0.3, c[2]) >= pDe(d)) continue;
+      const m = chaoEm(c[1], c[2]);
+      if ((m === 97 && c[0] !== 'J') || m === 101 || m === 114 || m === 82) continue;          // nada na água (fora o junco) nem no caminho
+      fica.push(c); n++;
+    }
+    px.o = fica;
     return n;
   }
   /* depois de juntar: continua as faixas dentro do pedaço novo. g: { lado, q, cols, rows, novo: [x0, y0, w, h] em
