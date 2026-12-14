@@ -62149,28 +62149,42 @@ const Ataque = (() => {
   const quemRola = t => { if (!t || !t.owner || t.owner === '*') return 'gm'; return Store.S.players.some(p => p.id === t.owner) ? t.owner : 'gm'; };
   const nomeAtr = k => { try { return (window.TC && TC.rules && TC.rules.NOMES && TC.rules.NOMES[k]) || k; } catch (e) { return k; } };
   const valorMem = new Map();
-  function lado(t, k) {
-    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(fixa(t), it[2]), quem: quemRola(t) }; }
+  /* (lote 338) fx: a fixa escolhida na janela do mestre para este lado (vem da ficha do jogador, ou da última que o
+     mestre usou para o token); fica guardada no lado (S.fx) para valer também quando o dado for rolado depois. */
+  function lado(t, k, fx) {
+    const f = fx != null ? Math.max(0, Math.round(+fx || 0)) : fixa(t);
+    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(f, it[2]), fx: f, quem: quemRola(t) }; }
     const v = valorMem.has(t.id) ? valorMem.get(t.id) : 40;
-    return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(fixa(t), v), quem: quemRola(t) };
+    return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(f, v), fx: f, quem: quemRola(t) };
   }
+  const fixaDaFicha = t => { try { return comFicha(t) || (typeof Fichas !== 'undefined' && Fichas.ligado(t)) ? Fichas.fixaPadrao(t) : null; } catch (e) { return null; } };
   function preparar(op, quem) {
     const sc = Store.scene(), de = Store.get('tokens', op.de), alvo = Store.get('tokens', op.alvo);
     if (!de || !alvo) return;
     const { field, seg, inSelect } = UI.kit;
-    const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30 };
+    const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    // (lote 338) a fixa de cada lado: a do jogador vem da ficha dele; o mestre pode mudar aqui (fica lembrada no token)
+    const campoFixa = (id, t, chave) => {
+      const ff = fixaDaFicha(t);
+      return field('Fixando' + (ff != null ? ` (na ficha: ${ff})` : ''), h('input', { id, class: 'in num', type: 'number', min: 0, max: 99999, step: 1, value: st[chave],
+        title: 'Regra da fixa: rola um dado de (atributo − fixa) lados e soma a fixa',
+        oninput: e => { st[chave] = Math.max(0, Math.round(Number(e.target.value) || 0)); try { Luta.guardarFixa(t, st[chave]); } catch (er) { /* sem a luta */ } } }), 'stack');
+    };
     const corpo = h('div', { class: 'atq-prep' });
     const paint = () => {
       const fa = comFicha(de), fb = comFicha(alvo);
-      corpo.replaceChildren(
+      corpo.replaceChildren(...[
         h('p', { class: 'atq-prep-q', text: `${de.name} ataca ${alvo.name} com ${op.arma.nome}${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
+        campoFixa('atq-p-fa', de, 'fA'),
         field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
         st.contra === 'alvo'
           ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', Fichas.rolaveis(alvo).some(x => x[0] === st.atrB) ? st.atrB : 'AGI', Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; })
             : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
-          : field('Precisa tirar (ou mais)', h('input', { id: 'atq-p-num', class: 'in num', type: 'number', min: 1, max: 100000, value: st.num, oninput: e => { st.num = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'));
+          : null,
+        st.contra === 'alvo' ? campoFixa('atq-p-fb', alvo, 'fB')
+          : field('Precisa tirar (ou mais)', h('input', { id: 'atq-p-num', class: 'in num', type: 'number', min: 1, max: 100000, value: st.num, oninput: e => { st.num = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')].filter(Boolean));
     };
     paint();
     UI.modal({
@@ -62180,8 +62194,8 @@ const Ataque = (() => {
         App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
-        const a = lado(de, st.atr);
-        const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB);
+        const a = lado(de, st.atr, st.fA);
+        const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB, st.fB);
         abrir({ id: uid('cf'), cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null });
       } }],
     });
@@ -62199,7 +62213,7 @@ const Ataque = (() => {
     const S = C[L]; if (!S || S.num != null) return;
     // o valor de agora (a ficha pode ter mudado)
     const t = Store.get('tokens', S.tok);
-    if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(fixa(t), it[2]); } }
+    if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(S.fx != null ? S.fx : fixa(t), it[2]); } }
     let r = Combate.rolarFixa(S.valor, S.fixa);
     if (!r.ok) { toast(r.error); return; }
     if (typeof Especial !== 'undefined') r = Especial.noDado(S.tok, r);      // (lote 322) a premonição
