@@ -200,8 +200,12 @@ const PainelBarras = (() => {
     const out = [];
     for (const h of L) {
       if (h.tipo !== 'Passivo' && h.custo && nomes.includes(String(h.custo.b || '').trim().toLowerCase())) continue;
-      const custo = h.custo && h.custo.v ? h.custo.v + ' de ' + h.custo.b : '';
-      out.push({ id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo', falta: '', sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      const Hb = window.TC && window.TC.habilidades, custo = h.custo && (h.custo.v || h.custo.mais) ? (Hb && Hb.custoTxt ? Hb.custoTxt(h.custo) : h.custo.v + ' de ' + h.custo.b) : '';
+      // (lote 330) o personagem não tem NENHUMA das barras do custo: aparece travada, com o aviso
+      const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
+      const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
+      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : '';
+      out.push({ id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
@@ -307,12 +311,17 @@ const PainelBarras = (() => {
           const n = String(nome || '').trim().toLowerCase(), tb = (tok.bars || []).find(x => x && String(x.n || '').trim().toLowerCase() === n);
           return tb ? { tn: tb.n, v: Number(tb.v) || 0, max: Number(tb.m) || 0, min: 0, def: { barra: tb.n, max: Number(tb.m) || 0, min: 0 } } : null;
         };
-        const outras = h.cm.mais.map(m => { const bb = de(m.b); return { m, bb, v: bb ? valorCusto(m, bb).v : 0 }; });
+        const outras = h.cm.mais.map(m => { const bb = de(m.b), r = bb ? valorCusto(m, bb) : { v: 0, ate: 0 }; return { m, bb, v: r.v, ate: r.ate }; });
+        // (lote 330) cada barra pode ter a sua faixa: a fixa paga direto; a de faixa vai para o mestre escolher
+        const alvoDe = o => (o.bb.tn ? { tn: o.bb.tn } : { ref: o.bb.ref }), poe = o => {
+          if (o.ate > o.v) h._fx = (h._fx || []).concat([Object.assign({ b: o.bb.def.barra, min: o.v, max: o.ate }, alvoDe(o))]);
+          else h._extra = (h._extra || []).concat([Object.assign({ v: o.v }, alvoDe(o))]);
+        };
         const seguir = () => { h._pago = true; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); };
         if (h.cm.k === 'e') {
           const falta = outras.find(o => !o.bb || o.v > o.bb.v);
           if (falta) { toast(`${h.nome}: ${falta.bb ? 'falta ' + falta.m.b + ' (custa ' + falta.v + ')' : 'este personagem não tem a barra ' + falta.m.b}.`, { key: 'hab-ped' }); return true; }
-          h._extra = outras.map(o => (o.bb.tn ? { tn: o.bb.tn, v: o.v } : { ref: o.bb.ref, v: o.v }));
+          delete h._extra; delete h._fx; outras.forEach(poe);
           seguir(); return true;
         }
         const ops = [{ bb: b, v: h.custo, ate: h.custoAte, prim: true }].concat(outras);
@@ -322,7 +331,7 @@ const PainelBarras = (() => {
             const pode = !!o.bb && o.v <= o.bb.v;
             return { label: (pode ? '' : '✕ ') + rot(o), kind: pode ? 'primary' : undefined, disabled: !pode, run: () => {
               if (!pode) { toast(`Não dá: ${rot(o)}.`, { key: 'hab-ped' }); return; }
-              if (o.prim) delete h._extra; else { h._extra = [o.bb.tn ? { tn: o.bb.tn, v: o.v } : { ref: o.bb.ref, v: o.v }]; h.custo = 0; h.custoAte = 0; }
+              delete h._extra; delete h._fx; if (!o.prim) { poe(o); h.custo = 0; h.custoAte = 0; }
               seguir();
             } };
           })) });
@@ -330,14 +339,20 @@ const PainelBarras = (() => {
       }
       // (lote 317) a faixa de custo: o mestre escolhe quanto (de … a …). O jogador não paga nada agora: o pedido vai ao
       // mestre, e a barra só desce quando ele aceitar, no valor que ele escolher. O mestre, no NPC dele, escolhe antes.
-      if (h.custoAte > h.custo && !h.inverso) {
-        if (h.custo > b.v) return false;                             // (o painel avisa: falta barra)
-        const fx = { b: b.def.barra, min: h.custo, max: h.custoAte };
+      // (lote 330) e a faixa das outras barras (h._fx): o mestre escolhe cada uma, separado
+      const faixas = (h.custoAte > h.custo && !h.inverso ? [{ b: b.def.barra, min: h.custo, max: h.custoAte, prim: true }] : []).concat(h._fx || []);
+      if (faixas.length) {
+        if (h.custoAte > h.custo && h.custo > b.v) return false;                             // (o painel avisa: falta barra)
+        const temDe = f => (f.prim ? b.v : f.tn ? Number(((tok.bars || []).find(x => x && x.n === f.tn) || {}).v) || 0 : ((ator.barras.find(x => x.ref === f.ref) || {}).v || 0));
+        const falta = faixas.find(f => !f.prim && f.min > temDe(f));
+        if (falta) { toast(`${h.nome}: falta ${falta.b} (o mínimo é ${falta.min}).`, { key: 'hab-ped' }); delete h._fx; delete h._pago; return true; }
+        const aplicar = vals => { faixas.forEach((f, k) => { const v = vals[k]; if (f.prim) h.custo = v; else h._extra = (h._extra || []).concat([Object.assign({ v }, f.tn ? { tn: f.tn } : { ref: f.ref })]); }); h.custoAte = 0; delete h._fx; };
+        const fx = { b: faixas[0].b, min: faixas[0].min, max: faixas[0].max }; if (faixas.length > 1) fx.mais = faixas.slice(1).map(f => ({ b: f.b, min: f.min, max: f.max }));
         if (isGM() || !deJogador(tok)) {
-          escolherCusto(h.nome, fx, b.v, v => { h.custo = v; h.custoAte = 0; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
+          escolherCustos(h.nome, faixas, faixas.map(temDe), vals => { aplicar(vals); if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
           return true;
         }
-        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now(), extra: h._extra || null });
+        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now(), extra: h._extra || null, faixas: faixas.map(f => (f.prim ? { prim: true } : f.tn ? { tn: f.tn } : { ref: f.ref })) });
         const hh = Object.assign({}, h, { faixa: Object.assign({ pid }, fx) });
         if (!HabAcao.comecar(ator, tok, b, hh, () => {})) {
           const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: tok.id, hab: { id: h.id, nome: String(h.nome).replace(/ · .*$/, ''), grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, fx: hh.faixa, alvos: [] });
@@ -903,6 +918,13 @@ const PainelBarras = (() => {
     const base = c.pb === 'atual' ? bb.v : (bb.max != null ? bb.max : bb.def.max), pc = n => (n ? Math.max(1, Math.ceil(n * Math.max(0, base) / 100)) : 0);
     return { v: pc(c.v), ate: c.ate > c.v ? pc(c.ate) : 0 };
   }
+  // (lote 330) várias faixas (uma por barra), numa janela só: o mestre escolhe cada uma
+  function escolherCustos(nome, faixas, tems, ok) {
+    if (faixas.length === 1) return escolherCusto(nome, faixas[0], tems[0], v => ok([v]));
+    const campos = faixas.map((f, k) => HabAcao.campoCusto(f, Math.min(f.max, Math.max(0, Math.floor(tems[k])))));
+    const falta = campos.some(c => c.falta);
+    UI.modal({ title: String(nome).replace(/ · .*$/, '') + ': quanto custa?', body: elH('div', { class: 'pedg-solo' }, ...campos.map(c => c.el)), actions: [{ label: 'Cancelar' }, falta ? null : { label: 'Usar', kind: 'primary', run: () => ok(campos.map(c => c.valor())) }].filter(Boolean) });
+  }
   function escolherCusto(nome, fx, tem, ok) {
     const cap = Math.min(fx.max, Math.max(0, Math.floor(tem)));
     const corpo = HabAcao.campoCusto(fx, cap);
@@ -918,7 +940,13 @@ const PainelBarras = (() => {
     if (i < 0) return;
     const h = b.habs[i], v = Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)));
     h.custo = v; h.custoAte = 0;
-    if (pend.extra) { h._extra = pend.extra; h._pago = true; }      // (lote 329) as outras barras do "e"
+    if (pend.extra) { h._extra = pend.extra.slice(); h._pago = true; }      // (lote 329) as outras barras do "e"
+    // (lote 330) a faixa de cada barra: os números que o mestre escolheu, na ordem
+    if (Array.isArray(pend.faixas)) {
+      const vals = [v].concat(Array.isArray(p.vs) ? p.vs.map(x => Math.max(0, Math.min(999, Math.round(Number(x) || 0)))) : []);
+      h.custo = 0; h._pago = true;
+      pend.faixas.forEach((f, k) => { const val = vals[k] || 0; if (f.prim) h.custo = val; else h._extra = (h._extra || []).concat([Object.assign({ v: val }, f.tn ? { tn: f.tn } : { ref: f.ref })]); });
+    }
     ator.pulaMapa = true;
     try { P0.usarHab(ator, b, i); } finally { ator.pulaMapa = false; }
     gravar(ator, 'Habilidade');

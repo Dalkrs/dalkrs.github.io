@@ -33,11 +33,13 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
   await P.locator('[data-wz="ck"][data-v="ou"]').click(); await w(250);
   ok(await P.locator('.wz-cmais').count() === 1, '"Uma OU outra": aparece a outra barra');
   const m0 = P.locator('[data-numin="cm0"]'); await m0.fill('6'); await m0.press('Enter'); await w(200);
+  await P.locator('[data-wz="cmf0"][data-v="faixa"]').click(); await w(200);
+  const n0 = P.locator('[data-numin="cn0"]'); await n0.fill('12'); await n0.press('Enter'); await w(200);
   if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l329-custo.png', fullPage: false });
   const frase = await P.locator('.wz-cmais ~ .hint').first().innerText().catch(() => '');
   ok(/15%/.test(frase) && / ou /.test(frase), 'a frase do custo: ' + frase);
   for (let i = 0; i < 3; i++) { await P.locator('[data-wzvai]').click(); await w(250); }
   const x = (await bibL()).find(h => h.nome === 'Pacto de Sangue');
-  ok(x && x.custo && x.custo.p === 1 && x.custo.pb === 'atual' && x.custo.v === 15 && x.custo.k === 'ou' && x.custo.mais && x.custo.mais[0].v === 6, 'salva: ' + JSON.stringify(x && x.custo));
+  ok(x && x.custo && x.custo.p === 1 && x.custo.pb === 'atual' && x.custo.v === 15 && x.custo.k === 'ou' && x.custo.mais && x.custo.mais[0].v === 6 && x.custo.mais[0].ate === 12, 'salva: ' + JSON.stringify(x && x.custo));
   await t.close(); end();
 })();

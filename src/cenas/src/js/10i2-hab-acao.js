@@ -298,12 +298,13 @@ const HabAcao = (() => {
     const fim = () => { if (grandeAberto) grandeAberto.remove(); grandeAberto = null; document.removeEventListener('keydown', tecla, true); };
     // (lote 317) a faixa de custo: a barrinha (e o número) para o mestre escolher quanto custa
     const cf = pl.fx ? campoCusto(pl.fx, capDe(de, pl.fx)) : null;
-    const responde = ok => { if (pl.fx && typeof Nuvem !== 'undefined' && Nuvem.custoHab) Nuvem.custoHab({ para: quem, pid: pl.fx.pid, ok, v: ok && cf ? cf.valor() : 0 }); };
+    const cfs = pl.fx && Array.isArray(pl.fx.mais) ? pl.fx.mais.map(f => campoCusto(f, capDe(de, f))) : [];      // (lote 330) a faixa de cada outra barra
+    const responde = ok => { if (pl.fx && typeof Nuvem !== 'undefined' && Nuvem.custoHab) Nuvem.custoHab({ para: quem, pid: pl.fx.pid, ok, v: ok && cf ? cf.valor() : 0, vs: ok ? cfs.map(c => c.valor()) : [] }); };
     const aceitar = () => {
       if (cf && cf.falta) return;
       responde(true);
       if (cf && !pl.soTexto) try { efeito(de, pl, sc); } catch (e) { /* sem o efeito */ }
-      if (cf) try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`${quemN} usa ${pl.hab.nome}: custa ${cf.valor()} de ${pl.fx.b}.`); } catch (e) { /* sem chat */ }
+      if (cf) try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`${quemN} usa ${pl.hab.nome}: custa ${[cf.valor() + ' de ' + pl.fx.b].concat(cfs.map((c, k) => c.valor() + ' de ' + pl.fx.mais[k].b)).join(' e ')}.`); } catch (e) { /* sem chat */ }
       fim();
       if (pl.soTexto) { UI.toast(`${pl.hab.nome}: aceito. Faça à mão o que ela pede.`, { key: 'hab-ped' }); try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`O mestre aceitou: ${quemN} usa ${pl.hab.nome}.`); } catch (e) { /* sem chat */ } proximoGrande(); return; }
       if (precisaJanela(pl)) abrirJanela(pl, quem); else { aplicar(pl, padrao(pl)); proximoGrande(); }
@@ -320,9 +321,9 @@ const HabAcao = (() => {
           pl.hab.texto ? h('span', { class: 'pedg-d', text: pl.hab.texto.length > 220 ? pl.hab.texto.slice(0, 217) + '…' : pl.hab.texto }) : null,
           pl.alvos && pl.alvos.length ? h('span', { class: 'pedg-d', text: 'Em: ' + pl.alvos.map(id => nomeDe(sc.tokens.find(t => t.id === id))).join(', ') }) : null,
           filaGrande.length ? h('span', { class: 'pedg-q', text: `+${filaGrande.length} esperando` }) : null,
-          cf ? cf.el : null,
+          cf ? cf.el : null, ...cfs.map(c => c.el),
           h('div', { class: 'pedg-b' },
-            h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, disabled: !!(cf && cf.falta), text: cf && cf.falta ? 'Falta ' + pl.fx.b : pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
+            h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, disabled: !!((cf && cf.falta) || cfs.some(c => c.falta)), text: (cf && cf.falta) || cfs.some(c => c.falta) ? 'Falta ' + (cf && cf.falta ? pl.fx.b : pl.fx.mais[cfs.findIndex(c => c.falta)].b) : pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
             h('button', { type: 'button', class: 'pedg-nao', onclick: recusar, text: '✖ Recusar' })))));
     (document.querySelector('#stage') || document.body).appendChild(box);
     grandeAberto = box;
@@ -617,7 +618,11 @@ const HabAcao = (() => {
     const de = sc.tokens.find(t => t.id === op.de);
     if (!de || !(de.owner === quem || de.owner === '*')) return false;              // só o token dele
     // (lote 317) a faixa de custo: o mestre escolhe quanto na janela do pedido
-    const fx = op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); return mx > mn ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx } : null; })() : null;
+    const fx = op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); if (!(mx > mn)) return null;
+      const o = { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx };
+      // (lote 330) as faixas das outras barras
+      if (Array.isArray(op.fx.mais)) { const m = op.fx.mais.filter(f => f && typeof f === 'object').slice(0, 2).map(f => ({ b: String(f.b || '').slice(0, 40), min: clamp(Math.round(Number(f.min) || 0), 0, 999), max: clamp(Math.round(Number(f.max) || 0), 0, 999) })).filter(f => f.b && f.max > f.min); if (m.length) o.mais = m; }
+      return o; })() : null;
     // (lote 188) a forma: a imagem da ficha dele, na hora (sem janela)
     if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u || tfDe(de, op.hab.id)) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!(u || tfDe(de, op.hab.id)); }
     const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);

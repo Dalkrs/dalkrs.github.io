@@ -511,11 +511,12 @@ window.FichasHabs = (() => {
           + `<div class="wz-chips">${card('ck', 'um', 'Só com essa', '', !st.custo.k)}${card('ck', 'ou', 'Uma OU outra', 'Quem usa escolhe na hora', st.custo.k === 'ou')}${card('ck', 'e', 'Todas juntas', 'Gasta de cada uma', st.custo.k === 'e')}</div>`
           + (st.custo.k ? (st.custo.mais || []).map((m, i) => `<div class="wz-cmais"><span class="wz-rot">${st.custo.k === 'ou' ? 'ou' : 'e'}</span>
               <select data-cmb="${i}" aria-label="A outra barra">${barras.filter(b => b !== st.custo.b).concat(barras.includes(m.b) || m.b === st.custo.b ? [] : [m.b]).map(b => `<option${b === m.b ? ' selected' : ''}>${e(b)}</option>`).join('')}</select>
-              ${passoNum('cm' + i, m.v, 0, m.p ? 100 : 999, m.p ? 'quantos %' : 'quanto')}
+              <span class="wz-chips">${card('cmf' + i, 'fixo', 'Fixo', '', !(m.ate > 0))}${card('cmf' + i, 'faixa', 'Faixa', '', m.ate > 0)}</span>
+              ${m.ate > 0 ? passoNum('cm' + i, m.v, 0, m.p ? 100 : 999, 'de') + passoNum('cn' + i, m.ate, 1, m.p ? 100 : 999, 'até') : passoNum('cm' + i, m.v, 0, m.p ? 100 : 999, m.p ? 'quantos %' : 'quanto')}
               <span class="wz-chips">${card('cmu' + i, 'v', 'Valor', '', !m.p)}${card('cmu' + i, 'p', '%', '', !!m.p)}${m.p ? card('cmp' + i, 'max', 'do máximo', '', m.pb !== 'atual') + card('cmp' + i, 'atual', 'do que tem', '', m.pb === 'atual') : ''}</span>
               <button type="button" class="mini" data-wz="cmx" data-v="${i}" title="Tirar esta barra">✕</button></div>`).join('')
               + ((st.custo.mais || []).length < 2 ? `<div class="wz-chips" style="margin-top:6px">${card('cma', '1', '+ Mais uma barra', '', false)}</div>` : '')
-              + `<p class="hint">${e(H().custoTxt(H().normCusto(st.custo)) || '')}${st.custo.k === 'ou' ? ' — quem usa escolhe na hora.' : '.'}${st.custo.ate > 0 ? ' A faixa vale só para a primeira barra.' : ''}</p>` : '')
+              + `<p class="hint">${e(H().custoTxt(H().normCusto(st.custo)) || '')}${st.custo.k === 'ou' ? ' — quem usa escolhe na hora.' : '.'}${st.custo.ate > 0 || (st.custo.mais || []).some(m => m.ate > 0) ? ' Na faixa, o mestre escolhe quanto, barra por barra.' : ''}</p>` : '')
           // (lote 241) o encantamento que se mantém: as condições dela não acabam sozinhas; a cada turno, quem lançou paga para manter
           + pergunta('Ela se mantém?', 'Um encantamento (como a Estática das Sombras) fica ativo enquanto quem lançou pagar, a cada turno, o custo de manter. As condições dela não acabam sozinhas.')
           + `<div class="wz-chips">${card('man', '0', 'Não, acaba sozinha', '', !(st.man > 0))}${card('man', '1', 'Sim, se mantém', '', st.man > 0)}</div>`
@@ -616,7 +617,9 @@ window.FichasHabs = (() => {
       ext: [() => st.ex.t || 2, n => { st.ex.t = n; }, 1, 20],      // (lote 322)
       cva: [() => st.custo && st.custo.ate ? st.custo.ate : 0, n => { if (st.custo) st.custo.ate = Math.max(n, (st.custo.v || 0) + 1); }, 1, 999],
       cm0: [() => st.custo && st.custo.mais && st.custo.mais[0] ? st.custo.mais[0].v : 0, n => { if (st.custo && st.custo.mais && st.custo.mais[0]) st.custo.mais[0].v = n; }, 0, 999],      // (lote 329)
-      cm1: [() => st.custo && st.custo.mais && st.custo.mais[1] ? st.custo.mais[1].v : 0, n => { if (st.custo && st.custo.mais && st.custo.mais[1]) st.custo.mais[1].v = n; }, 0, 999],      // (lote 317) a faixa: o máximo
+      cm1: [() => st.custo && st.custo.mais && st.custo.mais[1] ? st.custo.mais[1].v : 0, n => { if (st.custo && st.custo.mais && st.custo.mais[1]) st.custo.mais[1].v = n; }, 0, 999],
+      cn0: [() => st.custo && st.custo.mais && st.custo.mais[0] ? st.custo.mais[0].ate || 0 : 0, n => { const m = st.custo && st.custo.mais && st.custo.mais[0]; if (m) m.ate = Math.max(n, (m.v || 0) + 1); }, 1, 999],      // (lote 330) a faixa das outras barras
+      cn1: [() => st.custo && st.custo.mais && st.custo.mais[1] ? st.custo.mais[1].ate || 0 : 0, n => { const m = st.custo && st.custo.mais && st.custo.mais[1]; if (m) m.ate = Math.max(n, (m.v || 0) + 1); }, 1, 999],      // (lote 317) a faixa: o máximo
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
@@ -625,6 +628,7 @@ window.FichasHabs = (() => {
     function num(k) {
       // (lote 329) o custo em %: no máximo 100
       if (NUM[k] && /^(cv|cva)$/.test(k) && st.custo && st.custo.p) return [NUM[k][0], NUM[k][1], NUM[k][2], 100];
+      if (NUM[k] && /^cn\d$/.test(k)) { const m = st.custo && st.custo.mais && st.custo.mais[+k.slice(2)]; return m && m.p ? [NUM[k][0], NUM[k][1], 1, 100] : NUM[k]; }
       if (NUM[k] && /^cm\d$/.test(k)) { const m = st.custo && st.custo.mais && st.custo.mais[+k.slice(2)]; return m && m.p ? [NUM[k][0], NUM[k][1], 0, 100] : NUM[k]; }
       if (NUM[k]) return NUM[k];
       let mt;
@@ -679,6 +683,7 @@ window.FichasHabs = (() => {
         else if (g === 'cmx' && st.custo && st.custo.mais) { st.custo.mais.splice(+val, 1); if (!st.custo.mais.length) { delete st.custo.k; delete st.custo.mais; } }
         else if (/^cmu\d$/.test(g) && st.custo && st.custo.mais) { const m = st.custo.mais[+g.slice(3)]; if (m) { if (val === 'p') { m.p = 1; m.pb = m.pb || 'max'; m.v = Math.min(m.v || 10, 100); } else { delete m.p; delete m.pb; } } }
         else if (/^cmp\d$/.test(g) && st.custo && st.custo.mais) { const m = st.custo.mais[+g.slice(3)]; if (m) m.pb = val; }
+        else if (/^cmf\d$/.test(g) && st.custo && st.custo.mais) { const m = st.custo.mais[+g.slice(3)]; if (m) { if (val === 'faixa') { if (!(m.ate > m.v)) m.ate = Math.min(m.p ? 100 : 999, (m.v || 1) + 4); } else delete m.ate; } }      // (lote 330)
         else if (g === 'cfx' && st.custo) { if (val === 'faixa') { if (!(st.custo.ate > st.custo.v)) st.custo.ate = (st.custo.v || 1) + 4; } else delete st.custo.ate; }      // (lote 317)
         pintar(sel);
       });
@@ -689,7 +694,7 @@ window.FichasHabs = (() => {
         set(novo); const o = q(corpo, `[data-numv="${k}"]`); if (o) o.value = novo || (k === 'mx' ? '' : novo);
         // subir os pontos de um grau empurra os de cima (cada grau pede mais que o anterior)
         if (k.startsWith('gp')) { for (let i = 1; i < 4; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
-        if (/^(cv|cva|cm\d)$/.test(k)) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 329) a frase do custo
+        if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 329) a frase do custo
         pintarLado();
       });
       // (lote 329) o número digitado à mão: vale ao sair da caixinha (ou no Enter), dentro do mínimo e do máximo
@@ -700,7 +705,7 @@ window.FichasHabs = (() => {
           const [get, set, lo, hi] = n, d = parseInt(String(i.value).replace(/[^\d-]/g, ''), 10), novo = Math.max(lo, Math.min(hi, Number.isFinite(d) ? d : lo));
           set(novo); i.value = novo || (k === 'mx' ? '' : novo);
           if (k.startsWith('gp')) { for (let j = 1; j < 4; j++) if (st.graus[j].pts <= st.graus[j - 1].pts) st.graus[j].pts = st.graus[j - 1].pts + 1; pintar(`[data-numin="${k}"]`); return; }
-          if (/^(cv|cva|cm\d)$/.test(k)) { pintar(`[data-numin="${k}"]`); return; }
+          if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-numin="${k}"]`); return; }
           pintarLado();
         };
       });

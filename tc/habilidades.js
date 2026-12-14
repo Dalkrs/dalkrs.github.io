@@ -335,7 +335,7 @@
   }
   /* (lote 329) O custo: uma barra (b, v), ou a faixa (ate), em valor ou em % (p: 1; pb: 'max' do máximo da barra, 'atual'
      do que tem agora), e mais barras: k 'ou' (o jogador escolhe com qual paga, na hora) ou 'e' (paga todas). As outras
-     barras não têm faixa. */
+     barras também podem ter faixa (lote 330). */
   function normCusto(x) {
     const um_ = (y, faixa) => {
       const o = { b: txt(y.b, 40).trim(), v: int(y.v, 0, 999, 0) };
@@ -345,7 +345,7 @@
     };
     const c = um_(x, true);
     if ((x.k === 'ou' || x.k === 'e') && Array.isArray(x.mais)) {
-      const mais = x.mais.filter(y => ehObj(y) && txt(y.b, 40).trim() && txt(y.b, 40).trim().toLowerCase() !== c.b.toLowerCase()).slice(0, 2).map(y => um_(y, false));
+      const mais = x.mais.filter(y => ehObj(y) && txt(y.b, 40).trim() && txt(y.b, 40).trim().toLowerCase() !== c.b.toLowerCase()).slice(0, 2).map(y => um_(y, true));      // (lote 330) cada barra com a sua faixa
       if (mais.length) { c.k = x.k; c.mais = mais; }
     }
     return c;

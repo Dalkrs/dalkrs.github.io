@@ -820,7 +820,7 @@ const Nuvem = (() => {
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
   // (lote 317) a resposta do mestre ao pedido com faixa de custo: vai só para o jogador que pediu
-  function custoHab(o) { if (modo !== 'mestre' || !ehObj(o) || typeof o.para !== 'string') return; porPing({ id: uid('cu'), k: 'custo', para: o.para, pid: String(o.pid || ''), ok: !!o.ok, v: Math.max(0, Math.round(Number(o.v) || 0)), x: 0, y: 0, cena: S.current, by: eu }); }
+  function custoHab(o) { if (modo !== 'mestre' || !ehObj(o) || typeof o.para !== 'string') return; porPing({ id: uid('cu'), k: 'custo', para: o.para, pid: String(o.pid || ''), ok: !!o.ok, v: Math.max(0, Math.round(Number(o.v) || 0)), vs: Array.isArray(o.vs) ? o.vs.slice(0, 2).map(x => Math.max(0, Math.round(Number(x) || 0))) : undefined, x: 0, y: 0, cena: S.current, by: eu }); }
   // (lote 318) o ataque: o pedido do jogador (atacar, rolar o lado dele) e o sinal do mestre (a tela de confronto)
   function pedirAtq(op) {
     if (modo !== 'jogador' || vazia || !ehObj(op)) return false;
@@ -1228,7 +1228,7 @@ const Nuvem = (() => {
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
       man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
         cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
-      fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0) } : undefined,   // (lote 317) a faixa de custo
+      fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0), mais: Array.isArray(op.fx.mais) ? op.fx.mais.slice(0, 2).map(f => ({ b: String((f && f.b) || '').slice(0, 40), min: Math.round(Number(f && f.min) || 0), max: Math.round(Number(f && f.max) || 0) })) : undefined } : undefined,   // (lote 317) a faixa de custo
       x2: typeof op.x2 === 'number' && isFinite(op.x2) ? op.x2 : undefined, y2: typeof op.y2 === 'number' && isFinite(op.y2) ? op.y2 : undefined,   // (lote 322) a saída do portal
       ex: ehObj(op.ex) && typeof op.ex.k === 'string' ? { k: op.ex.k.slice(0, 20), q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 } : undefined,
       forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);

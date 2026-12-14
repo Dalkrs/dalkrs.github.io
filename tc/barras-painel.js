@@ -356,7 +356,7 @@ function unicasHTML(ator){
   return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Passivas e habilidades de ${esc(ator.nome)}">
     ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}">
       <div class="pb-uil"><b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
-        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : ''}</div>
+        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : u.falta ? `<span class="pb-uc pb-ufalta" title="${esc(u.falta)}">🔒 ${esc(u.falta)}</span>` : ''}</div>
       ${u.desc ? `<p class="pb-ud">${esc(u.desc).replace(/\n/g, '<br>')}</p>` : ''}
     </div>`).join('')}
     <p class="pb-uvazio">Usar avisa na mesa; o custo se desconta à mão · na ficha, aba Passivas e habilidades</p>
