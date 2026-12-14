@@ -1602,6 +1602,7 @@
      · os Cristais brilham em azul; o Círculo de Pedras acende à noite;
      · o Resíduo de metal solta poeira de ferrugem e faíscas; a Cratera pulsa em roxo.
      camada 'baixo': por baixo da noite (o gás, a poeira, as gotas, o redemoinho); 'alto': por cima (o que brilha). */
+  const VEL_FX = 0.5;      // (lote 336) os efeitos novos (lugares, vida, luas) andam na metade do ritmo: estavam rápidos demais
   let fxLug = null;
   if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug, vida: () => fxVid, estacoes: () => fxEst };      // (para os testes)
   const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -1634,7 +1635,7 @@
     return fxLug;
   }
   function fxLugares(c, o, camada) {
-    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
+    const T = o.T * VEL_FX, { m, d, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
     if (!d || tam * k < 6) return;
     const L = lugaresDo(m, d), pp = Math.max(ps, Math.round(1.5 * dpr)), hx = tam * k, rr = hx / Math.sqrt(3) + 0.5;
     const pt = (x, y, n, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x / pp) * pp, Math.round(y / pp) * pp, pp * (n || 1), pp * (n || 1)); };
@@ -1742,7 +1743,7 @@
     return fxVid;
   }
   function fxVida(c, o, camada) {
-    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
+    const T = o.T * VEL_FX, { m, d, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
     if (!d || tam * k < 6) return;
     const Vd = vidaDo(m, d), pp = Math.max(ps, Math.round(1.5 * dpr)), hx = tam * k;
     const pt = (x, y, n, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x / pp) * pp, Math.round(y / pp) * pp, pp * (n || 1), pp * (n || 1)); };
@@ -1804,7 +1805,7 @@
   /* (lote 334) As luas à noite: cada lua no céu ilumina o mapa com a cor dela (mais forte na cheia) e brilha na água; a
      lua de mau agouro (a Lua do olho: luz 'sangue') avermelha o mapa, que pulsa, com a borda mais escura. */
   function fxLuas(c, o) {
-    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H } = o;
+    const T = o.T * VEL_FX, { m, d, sx, sy, k, ps, dpr, tam, dentro, W, H } = o;
     if (!m.cal || !Array.isArray(m.cal.luas) || !N().luasDoDia) return;
     const cruas = new Map(m.cal.luas.map(l => [l.id, l])), ceu = N().luasDoDia(m.cal, m.cal.dia).filter(l => l.ceu);
     if (!ceu.length) return;
@@ -1843,7 +1844,7 @@
      · no verão quente e seco (muito sol e calor, pouca chuva), o capim amarela.
      Desenhado com ladrilhos prontos (um padrão por tipo e força), hexágono a hexágono, por baixo da noite. */
   let fxEst = null; const fxLadrilhos = new Map();
-  function ladrilho(tipo, forca, pp) {
+  function ladrilhoEst(tipo, forca, pp) {
     const ch = tipo + ':' + forca + ':' + pp; if (fxLadrilhos.has(ch)) return fxLadrilhos.get(ch);
     const n = 16, cv = document.createElement('canvas'); cv.width = cv.height = n * pp; const g = cv.getContext('2d');
     const CORES = { neve: ['#ffffff', '#eef4fa', '#dfe8f2'], gelo: ['#dff1fb', '#c4e2f2', '#ffffff'], outono: ['#e0a02a', '#d9722a', '#b8402a', '#c9a23a'], pelada: ['#6b5a45', '#7d6a52'], flores: ['#f07ab0', '#f2d24a', '#ffffff', '#b08ae8', '#f09048'], seca: ['#c9b25a', '#b89c48', '#d8c478'] };
@@ -1905,7 +1906,7 @@
       }
     }
     const ancora = typeof DOMMatrix !== 'undefined' ? new DOMMatrix().translate(sx(0), sy(0)) : null;      // (o padrão preso ao mapa: não escorrega ao andar)
-    for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilho(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); c.fillStyle = pat; c.fill(pa); }
+    for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilhoEst(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); c.fillStyle = pat; c.fill(pa); }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {
