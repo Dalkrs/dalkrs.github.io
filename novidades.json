@@ -1,6 +1,7 @@
 {
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
+    {"versao": "2026.12.14-11", "data": "2026-12-02", "titulo": "Tela do confronto fecha", "itens": [{"tipo": "melhorou", "texto": "Depois que o mestre aplica o dano, a tela do confronto agora fecha também para os jogadores.", "mestre": true}]},
     {"versao": "2026.12.14-10", "data": "2026-12-02", "titulo": "Fixa no confronto", "itens": [{"tipo": "melhorou", "texto": "No confronto do ataque, a janela do mestre agora tem a fixa de quem ataca e a do alvo. A do jogador vem da ficha dele, e o dado sai com a fixa mesmo quando o jogador rola depois.", "mestre": true}]},
     {"versao": "2026.12.14-09", "data": "2026-12-02", "titulo": "Mapa-múndi mais leve e regiões travadas", "itens": [{"tipo": "melhorou", "texto": "O zoom e o arrasto do Mapa-múndi ficaram bem mais leves. As regiões e as zonas agora começam travadas: para mexer nelas, abra o cadeado ao lado do zoom.", "mestre": true}]},
     {"versao": "2026.12.14-08", "data": "2026-12-02", "titulo": "Mar de volta no Mapa-múndi", "itens": [{"tipo": "melhorou", "texto": "O mar pintado à mão voltou a aparecer. Os efeitos novos (fumaça, chamas, navios, carroças, luas) agora andam na metade do ritmo.", "mestre": true}]},

@@ -277,7 +277,9 @@ const Ataque = (() => {
       aoCancelar: () => fechar(),
     });
   }
-  function fechar() { fecharTela(); if (C) pub({ s: 'fim', id: C.id }); C = null; }
+  // (lote 339) o id do confronto vai em "cf": o "id" do sinal é trocado pelo da mesa (era por isso que a tela ficava
+  // aberta nos jogadores depois do dano)
+  function fechar() { fecharTela(); if (C) pub({ s: 'fim', cf: C.id }); C = null; }
   // o golpe no mapa (para todos): o tiro, o corte; errou: passa ao lado
   function golpe(c, de, alvo, errou) {
     const [x0, y0] = centro(de), [ax, ay] = centro(alvo), sc = Store.scene();
@@ -398,7 +400,7 @@ const Ataque = (() => {
     const txt = C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
     v.replaceChildren(h('b', { text: txt }), C.fim === 'acertou' && !isGM() ? h('small', { text: 'o mestre está definindo o dano…' }) : null);
     if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
-    if (!isGM()) { clearTimeout(fecharTela.tm); fecharTela.tm = setTimeout(() => { if (C && C.fim === 'errou') { C = null; fecharTela(); } }, 4000); }
+    if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? 4000 : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
   }
   function dadoSolo(o) {
     const el = h('div', { class: 'atq-solo' }, h('div', { class: 'atq-card' }, h('div', { class: 'atq-tit', text: o.titulo }), h('div', { class: 'atq-dado vazio', id: 'atq-dado-s', text: '?' }), h('div', { class: 'atq-tot', id: 'atq-tot-s' })));
@@ -428,13 +430,15 @@ const Ataque = (() => {
     return false;
   }
   // em todos: o sinal do mestre (a tela de confronto, o dado do dano, o golpe final, o fim)
+  const fechados = new Set();
   function chegou(p) {
     if (!p || isGM()) return;
     if (p.s === 'conf' && p.c && typeof p.c === 'object') {
+      if (fechados.has(p.c.id)) return;          // (lote 339) um sinal velho não reabre um confronto que já fechou
       if (!C || C.id !== p.c.id) { visto.a = visto.b = visto.fim = false; fecharTela(); }
       C = p.c; desenharTela(); return;
     }
-    if (p.s === 'fim') { if (C && (!p.id || C.id === p.id)) { C = null; fecharTela(); } return; }
+    if (p.s === 'fim') { if (p.cf) fechados.add(p.cf); if (C && (!p.cf || C.id === p.cf)) { C = null; fecharTela(); } else if (!C) fecharTela(); return; }
     if (p.s === 'dado' && p.r) { dadoSolo(p); return; }
     if (p.s === 'abatido' && p.tok) { abatido(p.tok); return; }
     if (p.s === 'recusado' && p.para === App.viewer) { toast(`O mestre recusou o ataque (${p.arma || 'arma'}).`, { key: 'atq-ped' }); }
