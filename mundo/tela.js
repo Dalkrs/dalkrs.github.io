@@ -1541,6 +1541,8 @@
         }
       }
     }
+    const fxL = { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H, noite: false };      // (lote 332) os lugares do mundo
+    try { fxLugares(c, fxL, 'baixo'); } catch (e) { /* um efeito que falha não para o mapa */ }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
     const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;
     // (lote 281) a hora vem do calendário do mapa (o mesmo das cenas): amanhecer, dia, entardecer e noite (aba Mapa)
@@ -1580,6 +1582,128 @@
           c.fillStyle = i % 3 ? '#ffd27a' : '#fff0b0'; c.fillRect(Math.round((X + ox) / P) * P, Math.round((Y + oy) / P) * P, P, P);
         }
       }
+    }
+    fxL.noite = noite; try { fxLugares(c, fxL, 'alto'); } catch (e) { /* idem */ }
+  }
+  /* (lote 332) Os lugares do mundo, cada um com o seu efeito (no pixel, com "Animar os eventos"). Pelo terreno (vale em
+     qualquer mapa) e, nos lugares com nome, pelo marcador ou pela região do mapa do Bruno:
+     · a lava (Lava e Rio de lava): pulsa, solta faíscas e fumaça; na região da Caldeira, a coluna de fumaça do vulcão;
+     · o Pântano de enxofre: nuvens de gás amarelo que passam devagar e bolhas;
+     · o Rio que sobe: da Nascente do Rio que Sobe, as gotas sobem em arco até os Picos Flutuantes, e as pedras flutuam;
+     · o Norte gelado: à noite, a aurora (faixas verdes e roxas que ondulam);
+     · o Vale do Crepúsculo (e a Charneca do crepúsculo): o entardecer que não acaba, mesmo de dia e de noite;
+     · a Água do Vazio (o Lago do Vazio): o redemoinho escuro; o Rio Negro (os rios do Bosque dos Sussurros): sem brilho;
+     · os Cristais brilham em azul; o Círculo de Pedras acende à noite;
+     · o Resíduo de metal solta poeira de ferrugem e faíscas; a Cratera pulsa em roxo.
+     camada 'baixo': por baixo da noite (o gás, a poeira, as gotas, o redemoinho); 'alto': por cima (o que brilha). */
+  let fxLug = null;
+  if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug };      // (para os testes)
+  const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function lugaresDo(m, d) {
+    const chave = d.n + ':' + (m.objs || []).length;
+    if (fxLug && fxLug.chave === chave) return fxLug;
+    const porTex = new Map();
+    for (const { t: tr, hs } of d.lista) { const l = porTex.get(tr.tex) || []; for (const p of hs) l.push(p); porTex.set(tr.tex, l); }
+    const regs = (m.objs || []).filter(o => o.k === 'r' && Array.isArray(o.pts) && o.pts.length > 2), marcos = (m.objs || []).filter(o => o.k === 'm');
+    const reg = re => regs.find(o => re.test(semAcento(o.nome))) || null, marco = re => marcos.find(o => re.test(semAcento(o.nome))) || null;
+    const xy = p => (Array.isArray(p) ? { x: p[0], y: p[1] } : p);
+    const caixa = r => { if (!r) return null; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of r.pts) { const p = xy(q); x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+    const dentroR = (r, x, y) => { try { return N().dentroPoligono({ x, y }, r.pts); } catch (e) { return false; } };
+    const norte = reg(/norte gelado/), crep = reg(/crepusculo/), sussurros = reg(/sussurro/), caldeira = reg(/caldeira/);
+    const terraDe = re => { const out = []; for (const [tex, l] of porTex) if (re.test(tex)) out.push(...l); return out; };
+    // os rios do Bosque dos Sussurros (o Rio Negro) e os que encostam na Água do Vazio
+    const vazio = porTex.get('aguaNegra') || [], R2 = (m.grade.tam * 2.2) ** 2;
+    const rioNegro = (d.rede || []).filter(p => p.tipo === 'rio' && ((sussurros && dentroR(sussurros, p.x, p.y)) || vazio.some(v => (v.x - p.x) ** 2 + (v.y - p.y) ** 2 < R2)));
+    // o entardecer eterno: os hexágonos da região do Vale do Crepúsculo (ou da Charneca do crepúsculo)
+    const crepH = crep ? d.lista.flatMap(x => x.hs).filter(p => dentroR(crep, p.x, p.y)) : (porTex.get('crepusculo') || []);
+    // o redemoinho: os grupos de Água do Vazio (o centro de cada lago escuro), ou o marcador do Lago do Vazio
+    const lagoM = marco(/lago do vazio/), giros = [];
+    if (lagoM) giros.push({ x: lagoM.x, y: lagoM.y, r: m.grade.tam * 2 });
+    else if (vazio.length) { const g = vazio.reduce((a, p) => ({ x: a.x + p.x / vazio.length, y: a.y + p.y / vazio.length }), { x: 0, y: 0 }); giros.push({ x: g.x, y: g.y, r: m.grade.tam * Math.min(4, 1 + Math.sqrt(vazio.length) * 0.6) }); }
+    // a aurora: a caixa da região do Norte gelado (ou da neve e da geleira no terço de cima)
+    let aurora = caixa(norte);
+    if (!aurora) { const fr = terraDe(/^(neve|geleira)$/).filter(p => p.y < (m.alt || 6000) * 0.33); if (fr.length > 3) { aurora = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; for (const p of fr) { aurora.x0 = Math.min(aurora.x0, p.x); aurora.y0 = Math.min(aurora.y0, p.y); aurora.x1 = Math.max(aurora.x1, p.x); aurora.y1 = Math.max(aurora.y1, p.y); } } }
+    fxLug = { chave, lava: terraDe(/^(lava|rioLava)$/), enxofre: porTex.get('enxofre') || [], cristais: porTex.get('cristais') || [], residuo: porTex.get('residuo') || [], cratera: porTex.get('cratera') || [],
+      rioNegro, crepH, crepReg: crep, giros, aurora, auroraReg: norte, caldeira: caixa(caldeira), nascente: marco(/rio que sobe/), picos: marco(/flutua/), circulo: marco(/circulo de pedras/), crateraM: marco(/cratera do golpe/) };
+    return fxLug;
+  }
+  function fxLugares(c, o, camada) {
+    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
+    if (!d || tam * k < 6) return;
+    const L = lugaresDo(m, d), pp = Math.max(ps, Math.round(1.5 * dpr)), hx = tam * k, rr = hx / Math.sqrt(3) + 0.5;
+    const pt = (x, y, n, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x / pp) * pp, Math.round(y / pp) * pp, pp * (n || 1), pp * (n || 1)); };
+    const hexPath = (pa, X, Y) => { for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; pa[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } pa.closePath(); };
+    const vis = (lst, f, lim) => { let n = 0; for (const p of lst) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; f(p, X, Y); if (++n > (lim || 2500)) break; } };
+    if (camada === 'baixo') {
+      // o entardecer eterno (por baixo da noite: de noite, o vale continua alaranjado — ver o 'alto')
+      if (L.crepH.length) { const pa = new Path2D(); vis(L.crepH, (p, X, Y) => hexPath(pa, X, Y), 4000); c.fillStyle = 'rgba(255,120,55,0.2)'; c.fill(pa); }
+      // a fumaça da lava (e a coluna do vulcão na Caldeira)
+      vis(L.lava, (p, X, Y) => { if (hashPx(p.q, p.r, 301) > 0.25) return; for (let b = 0; b < 4; b++) { const u = (T * 0.18 + b / 4 + hashPx(p.q, p.r, 302)) % 1; pt(X + Math.sin(u * 4 + p.q) * hx * 0.15 + u * hx * 0.3, Y - u * hx * 1.4, 1 + Math.floor(u * 3), `rgba(70,62,60,${(0.45 * (1 - u)).toFixed(2)})`); } });
+      if (L.caldeira) { const X = sx(L.caldeira.cx), Y = sy(L.caldeira.cy); if (dentro(X, Y, hx * 6)) for (let b = 0; b < 14; b++) { const u = (T * 0.08 + b / 14) % 1; pt(X + Math.sin(u * 6 + b) * hx * 0.4 + u * hx * 1.2, Y - u * hx * 4, 2 + Math.floor(u * 4), `rgba(60,55,55,${(0.5 * (1 - u)).toFixed(2)})`); } }
+      // o gás amarelo do enxofre e as bolhas
+      vis(L.enxofre, (p, X, Y) => {
+        for (let j = 0; j < 2; j++) { const dx = ((T * (6 + j * 3) * dpr + hashPx(p.q, p.r, 310 + j) * hx * 3) % (hx * 2)) - hx, dy = (hashPx(p.q, p.r, 312 + j) - 0.5) * hx * 0.6, a = 0.2 + 0.1 * Math.sin(T * 0.7 + j + p.q);
+          c.fillStyle = `rgba(222,205,80,${a.toFixed(3)})`; for (let yy = -2; yy <= 2; yy++) for (let xx = -4; xx <= 4; xx++) if ((xx + yy) % 2 === 0 && xx * xx / 16 + yy * yy / 4 <= 1) c.fillRect(Math.round((X + dx + xx * pp * 1.6) / pp) * pp, Math.round((Y + dy + yy * pp * 1.6) / pp) * pp, pp, pp); }
+        const u = (T * 0.9 + hashPx(p.q, p.r, 315)) % 1; if (u < 0.5) pt(X + (hashPx(p.q, p.r, 316) - 0.5) * hx * 0.6, Y + (hashPx(p.q, p.r, 317) - 0.5) * hx * 0.5 - u * pp * 2, u > 0.4 ? 2 : 1, u > 0.4 ? 'rgba(255,246,170,0.9)' : 'rgba(216,200,80,0.85)');
+      }, 1500);
+      // o Rio que sobe: as gotas sobem da nascente (em arco até os Picos Flutuantes, se houver)
+      if (L.nascente) {
+        const a = L.nascente, b = L.picos, AX = sx(a.x), AY = sy(a.y);
+        if (dentro(AX, AY, hx * 10) || (b && dentro(sx(b.x), sy(b.y), hx * 10))) for (let g = 0; g < 26; g++) {
+          const u = (T * 0.12 + g / 26) % 1, jit = (hashPx(g, 3, 320) - 0.5) * hx * 0.3;
+          let x, y; if (b) { x = a.x + (b.x - a.x) * u; y = a.y + (b.y - a.y) * u - Math.sin(u * Math.PI) * tam * 4; } else { x = a.x; y = a.y - u * tam * 5; }
+          pt(sx(x) + jit, sy(y), Math.max(1, Math.round(hx / 14 / pp)), u > 0.85 ? 'rgba(220,245,255,0.7)' : 'rgba(150,210,250,0.95)');
+        }
+      }
+      // os Picos Flutuantes: três pedras que sobem e descem, com a sombra no chão
+      if (L.picos) { const X = sx(L.picos.x), Y = sy(L.picos.y); if (dentro(X, Y, hx * 3)) for (let i = 0; i < 3; i++) {
+        const q = Math.max(pp, Math.round(hx / 9)), ox = (i - 1) * hx * 0.7, sobe = Math.sin(T * 0.8 + i * 2) * q * 1.5, py = Y - hx * (0.75 + (i % 2) * 0.25) + sobe;
+        c.fillStyle = `rgba(0,0,0,${(0.18 + 0.06 * Math.sin(T * 0.8 + i * 2)).toFixed(2)})`; c.fillRect(Math.round((X + ox - q * 2) / q) * q, Math.round((Y + hx * 0.2) / q) * q, q * 5, q);
+        for (let yy = 0; yy < 3; yy++) for (let xx = -2 + yy; xx <= 2 - yy; xx++) { c.fillStyle = yy === 0 ? (xx % 2 ? '#7fae5c' : '#5c8746') : yy === 1 ? '#857e70' : '#5e584e'; c.fillRect(Math.round((X + ox + xx * q) / q) * q, Math.round((py + yy * q) / q) * q, q, q); }
+      } }
+      // o redemoinho do Vazio: braços escuros girando para o centro
+      for (const gz of L.giros) { const X = sx(gz.x), Y = sy(gz.y), R = gz.r * k; if (!dentro(X, Y, R)) continue;
+        for (let a = 0; a < 3; a++) for (let s = 0; s < 22; s++) { const f = s / 22, an = T * 0.6 + a * 2.094 + f * 5, rad = R * (1 - f); pt(X + Math.cos(an) * rad, Y + Math.sin(an) * rad * 0.6, 2, `rgba(${30 + f * 50 | 0},10,${60 + f * 60 | 0},${(0.35 + f * 0.5).toFixed(2)})`); }
+        pt(X - pp, Y - pp, 2, 'rgba(5,0,12,0.85)'); }
+      // o Rio Negro: sem brilho (um véu escuro por cima dele)
+      if (L.rioNegro.length) { const pa = new Path2D(); vis(L.rioNegro, (p, X, Y) => hexPath(pa, X, Y)); c.fillStyle = 'rgba(12,8,22,0.38)'; c.fill(pa); }
+      // a poeira de ferrugem do Resíduo
+      vis(L.residuo, (p, X, Y) => { for (let j = 0; j < 3; j++) { const u = (T * 0.2 + hashPx(p.q, p.r, 330 + j)) % 1; pt(X - hx * 0.5 + u * hx, Y + (hashPx(p.q, p.r, 333 + j) - 0.5) * hx * 0.6 + Math.sin(u * 6) * pp, 1, `rgba(170,95,50,${(0.6 * Math.sin(u * Math.PI)).toFixed(2)})`); } });
+    } else {
+      // a lava que pulsa e as faíscas
+      vis(L.lava, (p, X, Y) => { const a = 0.5 + 0.5 * Math.sin(T * 1.7 + hashPx(p.q, p.r, 340) * 6);
+        for (let j = 0; j < 3; j++) pt(X + (hashPx(p.q, p.r, 341 + j) - 0.5) * hx * 0.7, Y + (hashPx(p.q, p.r, 344 + j) - 0.5) * hx * 0.6, 1, `rgba(255,${150 + a * 80 | 0},60,${(0.35 + a * 0.5).toFixed(2)})`);
+        const u = (T * 0.7 + hashPx(p.q, p.r, 347)) % 1; if (u < 0.6) pt(X + (hashPx(p.q, p.r, 348) - 0.5) * hx * 0.5 + Math.sin(u * 9) * pp, Y - u * hx * 0.9, 1, `rgba(255,${200 - u * 120 | 0},80,${(1 - u).toFixed(2)})`); });
+      // os cristais que brilham
+      vis(L.cristais, (p, X, Y) => { for (let j = 0; j < 3; j++) { const ph = Math.sin(T * (2 + hashPx(p.q, p.r, 350 + j)) + j * 2 + p.q); if (ph < 0.55) continue; const cx = X + (hashPx(p.q, p.r, 353 + j) - 0.5) * hx * 0.7, cy = Y + (hashPx(p.q, p.r, 356 + j) - 0.5) * hx * 0.6, cor = ph > 0.9 ? 'rgba(235,250,255,0.95)' : 'rgba(140,205,255,0.85)';
+        pt(cx, cy, 1, cor); if (ph > 0.85) { pt(cx - pp, cy, 1, cor); pt(cx + pp, cy, 1, cor); pt(cx, cy - pp, 1, cor); pt(cx, cy + pp, 1, cor); } } });
+      // a cratera: o pulso roxo (o marcador da Cratera do Golpe ganha um anel que se abre)
+      if (L.cratera.length) { const a = 0.12 + 0.1 * (0.5 + 0.5 * Math.sin(T * 1.3)), pa = new Path2D(); vis(L.cratera, (p, X, Y) => hexPath(pa, X, Y)); c.fillStyle = `rgba(150,60,220,${a.toFixed(3)})`; c.fill(pa); }
+      if (L.crateraM) { const X = sx(L.crateraM.x), Y = sy(L.crateraM.y), u = (T * 0.35) % 1, R = hx * (0.4 + u * 1.6); if (dentro(X, Y, R)) { c.fillStyle = `rgba(190,110,255,${(0.7 * (1 - u)).toFixed(2)})`; for (let i = 0; i < 40; i++) { const an = i / 40 * Math.PI * 2; c.fillRect(Math.round((X + Math.cos(an) * R) / pp) * pp, Math.round((Y + Math.sin(an) * R * 0.7) / pp) * pp, pp, pp); } } }
+      // o Resíduo: faíscas nas carcaças
+      vis(L.residuo, (p, X, Y) => { const u = (T * 1.1 + hashPx(p.q, p.r, 360)) % 3; if (u < 0.12) { const cx = X + (hashPx(p.q, p.r, 361) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 362) - 0.5) * hx * 0.5; pt(cx, cy, 1, '#fff6c0'); pt(cx + pp, cy - pp, 1, '#ffc24a'); pt(cx - pp, cy + pp, 1, '#ffc24a'); } });
+      // o Vale do Crepúsculo à noite: continua alaranjado (o pacto não deixa a noite cair)
+      if (noite && L.crepH.length) { const pa = new Path2D(); vis(L.crepH, (p, X, Y) => hexPath(pa, X, Y), 4000); c.fillStyle = 'rgba(255,140,70,0.28)'; c.fill(pa); }
+      // o Círculo de Pedras: à noite, as pedras acendem em azul
+      if (L.circulo) { const X = sx(L.circulo.x), Y = sy(L.circulo.y); if (dentro(X, Y, hx * 2)) { const forca = noite ? 1 : 0.35;
+        for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + 0.2, a = (0.5 + 0.5 * Math.sin(T * 1.5 + i)) * forca, cx = X + Math.cos(an) * hx * 0.55, cy = Y + Math.sin(an) * hx * 0.38;
+          c.fillStyle = `rgba(120,190,255,${(a * 0.25).toFixed(2)})`; c.fillRect(Math.round((cx - pp * 2) / pp) * pp, Math.round((cy - pp * 2) / pp) * pp, pp * 5, pp * 5); pt(cx, cy, 1, `rgba(200,235,255,${(0.4 + a * 0.6).toFixed(2)})`); } } }
+      // a aurora: à noite, por cima do norte
+      if (noite && L.aurora) { const a = L.aurora, X0 = sx(a.x0), X1 = sx(a.x1), Y0 = sy(a.y0), Y1 = sy(a.y1);
+        if (X1 > 0 && X0 < o.W && Y1 > 0 && Y0 < o.H) {
+          c.save();
+          if (L.auroraReg) { const pa = new Path2D(); L.auroraReg.pts.forEach((q, i) => { const p = Array.isArray(q) ? { x: q[0], y: q[1] } : q; pa[i ? 'lineTo' : 'moveTo'](sx(p.x), sy(p.y)); }); pa.closePath(); c.clip(pa); }
+          const passo = pp * 2, alto = (Y1 - Y0);
+          for (let x = Math.max(0, Math.floor(X0 / passo) * passo); x < Math.min(o.W, X1); x += passo) {
+            const f = (x - X0) / Math.max(1, X1 - X0);
+            for (let fx2 = 0; fx2 < 2; fx2++) {
+              const base = Y0 + alto * (0.25 + fx2 * 0.3) + Math.sin(f * 7 + T * 0.5 + fx2 * 2) * alto * 0.08, comp = alto * (0.12 + 0.08 * Math.sin(f * 11 + T * 0.8 + fx2));
+              const brilho = 0.5 + 0.5 * Math.sin(f * 15 - T * 1.2 + fx2 * 3); if (brilho < 0.15) continue;
+              for (let y = 0; y < comp; y += pp) { const g = y / comp, al = (1 - g) * 0.55 * brilho; c.fillStyle = fx2 ? `rgba(170,110,255,${al.toFixed(3)})` : `rgba(90,255,170,${al.toFixed(3)})`; c.fillRect(x, Math.round((base - y) / pp) * pp, passo - (x / passo % 2 ? pp : 0), pp); }
+            }
+          }
+          c.restore();
+        } }
     }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
