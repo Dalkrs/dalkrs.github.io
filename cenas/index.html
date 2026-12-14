@@ -1736,7 +1736,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=31"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=20"></script>
+<script src="../tc/habilidades.js?v=22"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14752,8 +14752,16 @@ const Act = {
           if (!(e.dur > 0)) continue;
           const anchored = !!e.at && tn.list.some(x => x.id === e.at);
           if (!(anchored ? tn.cur === e.at : wrapped)) continue;
-          if (e.dur - 1 <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); }
-          else Store.upd('effects', e.id, { dur: e.dur - 1 });
+          if (e.dur - 1 <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); continue; }
+          // (lote 331) a zona que cresce, diminui ou pulsa: muda na vez de quem lançou
+          const zc = e.zc, p = { dur: e.dur - 1 };
+          if (zc && zc.k) {
+            const r = Number(e.r) || 1, d = Math.max(0.5, Number(zc.d) || 1), ate = Number(zc.ate) || 0, r0 = Number(zc.r0) || r;
+            if (zc.k === 'cresce') p.r = Math.min(Math.max(ate, r), r + d);
+            else if (zc.k === 'diminui') { p.r = Math.max(ate, r - d); if (p.r <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n} (encolheu até sumir)`); continue; } }
+            else { const lo = Math.min(r0, ate), hi = Math.max(r0, ate), dir = zc.dir === -1 ? -1 : 1; let n = r + dir * d, nd = dir; if (n >= hi) { n = hi; nd = -1; } if (n <= lo) { n = lo; nd = 1; } p.r = n; if (nd !== dir) p.zc = Object.assign({}, zc, { dir: nd }); }
+          }
+          Store.upd('effects', e.id, p);
         }
       }
     });
@@ -60710,6 +60718,8 @@ const HabAcao = (() => {
     const quem = de.owner && de.owner !== '*' ? de.owner : null, local = !!o.soLocal;
     let clones = 0;
     // (lote 240) a construção com vida (a muralha, o domo, a gaiola): nasce com a vida dela, como pela aba Efeitos
+    // (lote 331) a zona que muda de tamanho: guarda como (cresce, diminui, pulsa), quanto por vez e até quanto
+    const zcDe = (z, r) => (z && z.cr && z.cr.k ? { zc: { k: z.cr.k, d: z.cr.d || 1, ate: Number(z.cr.ate) || 0, r0: r, dir: 1 } } : null);
     const comVida = e => { const pr = FX.P[e.fx]; if (pr && pr.pv > 0) { e.pv = pr.pv; e.pvm = pr.pv; } return e; };
     const limites = [];                                     // (lote 195) contadores que chegaram ao máximo
     let avisosEx = [];
@@ -60717,12 +60727,14 @@ const HabAcao = (() => {
       // a zona no chão
       if (esc.zona && sp.z && pl.area) {
         const a = pl.area;
-        Store.add('effects', comVida({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: a.k, x: a.x, y: a.y, r: a.r, w: a.w || 1, rw: 3, rh: 2, ang: a.ang || 60, dir: a.dir || 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }));
+        const rz = sp.z.r > 0 ? sp.z.r : a.r;      // (lote 331) o raio da zona: o dela, ou o da área
+        Store.add('effects', comVida(Object.assign({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: a.k, x: a.x, y: a.y, r: rz, w: a.w || 1, rw: 3, rh: 2, ang: a.ang || 60, dir: a.dir || 0, pow: 0.8,
+          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }, zcDe(sp.z, rz))));
       } else if (esc.zona && sp.z && !pl.area) {
         const umaCel = (FX.P[sp.z.fx] || {}).k === 'quad';      // (lote 240) a Gaiola, o Pilar, a Torre: uma cédula no lugar (ou em volta do alvo)
-        Store.add('effects', comVida({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: umaCel ? 'quad' : 'circ', x: pl.x, y: pl.y, r: umaCel ? 0.5 : Math.max(0.5, Number(sp.r) || 1), w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }));
+        const rz = umaCel && !(sp.z.r > 0) ? 0.5 : sp.z.r > 0 ? sp.z.r : Math.max(0.5, Number(sp.r) || 1);      // (lote 331)
+        Store.add('effects', comVida(Object.assign({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: umaCel && !(sp.z.r > 0) ? 'quad' : 'circ', x: pl.x, y: pl.y, r: rz, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8,
+          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }, zcDe(sp.z, rz))));
       }
       // a invocação comum: no lugar clicado (ou em volta de quem usa)
       if (esc.inv && sp.inv && !sp.inv.clone) {

@@ -1613,8 +1613,16 @@ const Act = {
           if (!(e.dur > 0)) continue;
           const anchored = !!e.at && tn.list.some(x => x.id === e.at);
           if (!(anchored ? tn.cur === e.at : wrapped)) continue;
-          if (e.dur - 1 <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); }
-          else Store.upd('effects', e.id, { dur: e.dur - 1 });
+          if (e.dur - 1 <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); continue; }
+          // (lote 331) a zona que cresce, diminui ou pulsa: muda na vez de quem lançou
+          const zc = e.zc, p = { dur: e.dur - 1 };
+          if (zc && zc.k) {
+            const r = Number(e.r) || 1, d = Math.max(0.5, Number(zc.d) || 1), ate = Number(zc.ate) || 0, r0 = Number(zc.r0) || r;
+            if (zc.k === 'cresce') p.r = Math.min(Math.max(ate, r), r + d);
+            else if (zc.k === 'diminui') { p.r = Math.max(ate, r - d); if (p.r <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n} (encolheu até sumir)`); continue; } }
+            else { const lo = Math.min(r0, ate), hi = Math.max(r0, ate), dir = zc.dir === -1 ? -1 : 1; let n = r + dir * d, nd = dir; if (n >= hi) { n = hi; nd = -1; } if (n <= lo) { n = lo; nd = 1; } p.r = n; if (nd !== dir) p.zc = Object.assign({}, zc, { dir: nd }); }
+          }
+          Store.upd('effects', e.id, p);
         }
       }
     });
