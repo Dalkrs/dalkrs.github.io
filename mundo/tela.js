@@ -1542,6 +1542,7 @@
       }
     }
     const fxL = { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H, noite: false };      // (lote 332) os lugares do mundo
+    try { fxEstacoes(c, fxL); } catch (e) { /* (lote 335) as estações */ }
     try { fxLugares(c, fxL, 'baixo'); } catch (e) { /* um efeito que falha não para o mapa */ }
     try { fxVida(c, fxL, 'baixo'); } catch (e) { /* idem (lote 333) */ }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
@@ -1602,7 +1603,7 @@
      · o Resíduo de metal solta poeira de ferrugem e faíscas; a Cratera pulsa em roxo.
      camada 'baixo': por baixo da noite (o gás, a poeira, as gotas, o redemoinho); 'alto': por cima (o que brilha). */
   let fxLug = null;
-  if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug, vida: () => fxVid };      // (para os testes)
+  if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug, vida: () => fxVid, estacoes: () => fxEst };      // (para os testes)
   const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function lugaresDo(m, d) {
     const chave = d.n + ':' + (m.objs || []).length;
@@ -1832,6 +1833,79 @@
           const [r, g, b, f] = cores[(p.q + p.r) % cores.length], ph = Math.sin(T * (1.1 + hashPx(p.q, p.r, 990)) + hashPx(p.q, p.r, 991) * 20); if (ph < 0.75 - f * 0.2) continue;
           c.fillStyle = `rgba(${r},${g},${b},${(0.5 + f * 0.4).toFixed(2)})`; c.fillRect(Math.round((X + (hashPx(p.q, p.r, 992) - 0.5) * tam * k * 0.6) / pp) * pp, Math.round((Y + (hashPx(p.q, p.r, 993) - 0.5) * tam * k * 0.5) / pp) * pp, pp * 2, pp);
           if (++n > 4000) break; } } }
+  }
+  /* (lote 335) As estações mudam o mapa, pela lógica do clima de cada região (o mesmo que o mapa sorteia dia a dia):
+     · a neve se acumula nos dias de neve (e um pouco nos de frio) e derrete nos dias de sol, calor e chuva — olhando os
+       últimos 14 dias da região do hexágono; quanto mais neve, mais branco;
+     · os lagos e os rios congelam depois de vários dias de neve e frio seguidos;
+     · no outono, as florestas vão ficando amarelas, laranjas e vermelhas (mais no fim da estação; no inverno, peladas);
+     · na primavera, as flores aparecem nas planícies, colinas e lavouras (mais depois de chuva);
+     · no verão quente e seco (muito sol e calor, pouca chuva), o capim amarela.
+     Desenhado com ladrilhos prontos (um padrão por tipo e força), hexágono a hexágono, por baixo da noite. */
+  let fxEst = null; const fxLadrilhos = new Map();
+  function ladrilho(tipo, forca, pp) {
+    const ch = tipo + ':' + forca + ':' + pp; if (fxLadrilhos.has(ch)) return fxLadrilhos.get(ch);
+    const n = 16, cv = document.createElement('canvas'); cv.width = cv.height = n * pp; const g = cv.getContext('2d');
+    const CORES = { neve: ['#ffffff', '#eef4fa', '#dfe8f2'], gelo: ['#dff1fb', '#c4e2f2', '#ffffff'], outono: ['#e0a02a', '#d9722a', '#b8402a', '#c9a23a'], pelada: ['#6b5a45', '#7d6a52'], flores: ['#f07ab0', '#f2d24a', '#ffffff', '#b08ae8', '#f09048'], seca: ['#c9b25a', '#b89c48', '#d8c478'] };
+    const dens = { neve: [0.18, 0.4, 0.75], gelo: [0.55, 0.55, 0.55], outono: [0.2, 0.38, 0.6], pelada: [0.2, 0.2, 0.2], flores: [0.025, 0.045, 0.07], seca: [0.15, 0.3, 0.5] }[tipo][forca];
+    const cs = CORES[tipo];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const h = hashPx(x, y, 777 + forca), j = hashPx(x, y, 778); if (h > dens) continue; g.fillStyle = cs[Math.floor(j * cs.length) % cs.length]; g.fillRect(x * pp, y * pp, pp, pp); }
+    if (tipo === 'gelo') { g.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < n; i++) g.fillRect(((i * 5) % n) * pp, i * pp, pp, pp); }
+    const pat = g.createPattern ? fxCtx.createPattern(cv, 'repeat') : null;
+    fxLadrilhos.set(ch, pat); return pat;
+  }
+  function estacoesDo(m, d) {
+    const cal = m.cal; if (!cal || !N().climaDoDia || !N().dataDe) return null;
+    const dia = Math.floor(Number(cal.dia) || 0), chave = d.n + ':' + dia + ':' + (m.regioes || m.objs || []).length;
+    if (fxEst && fxEst.chave === chave) return fxEst;
+    const dt = N().dataDe(cal, dia), est = N().estacaoDe(cal, dt.mes);
+    // a posição dentro da estação (0 no começo, 1 no fim): os meses seguidos da mesma estação
+    let ini = dt.mes, fim = dt.mes; const nm = (cal.meses || []).length || 12, estDe = i => N().estacaoDe(cal, ((i % nm) + nm) % nm);
+    for (let i = 0; i < nm && estDe(ini - 1) === est; i++) ini--;
+    for (let i = 0; i < nm && estDe(fim + 1) === est; i++) fim++;
+    const diasMes = Math.max(1, (cal.meses && cal.meses[dt.mes] && cal.meses[dt.mes].dias) || 30), prog = Math.min(1, ((dt.mes - ini + nm) % nm + (dt.diaMes - 1) / diasMes) / Math.max(1, fim - ini + 1));
+    fxEst = { chave, est, prog, porReg: new Map(), regHex: new Map(), dia };
+    return fxEst;
+  }
+  // o que aconteceu nos últimos dias numa região: a neve acumulada (0 a 1), os dias de gelo seguidos, a chuva e o calor
+  function historiaDaRegiao(m, E, reg) {
+    const id = reg ? reg.id : ''; if (E.porReg.has(id)) return E.porReg.get(id);
+    let neve = 0, geloSeq = 0, chuva = 0, quente = 0;
+    for (let i = 13; i >= 0; i--) {
+      let k = 'sol'; try { k = N().climaDoDia(m, E.dia - i, reg, 0).k; } catch (e) { k = 'sol'; }
+      if (k === 'neve') neve += 0.3; else if (k === 'frio') neve += 0.04; else if (k === 'calor') neve -= 0.35; else if (k === 'sol') neve -= E.est === 'inverno' ? 0.06 : 0.2; else if (k === 'chuva' || k === 'tempestade') neve -= 0.15; else neve -= 0.03;
+      neve = Math.max(0, Math.min(1, neve));
+      geloSeq = k === 'neve' || k === 'frio' ? geloSeq + 1 : 0;
+      if (i < 7) { if (k === 'chuva' || k === 'tempestade') chuva++; if (k === 'calor' || k === 'sol') quente++; if (k === 'calor') quente++; }
+    }
+    const r = { neve, gelo: geloSeq >= 3, chuva, quente }; E.porReg.set(id, r); return r;
+  }
+  function fxEstacoes(c, o) {
+    const { m, d, sx, sy, k, ps, dpr, tam, dentro } = o;
+    if (!d || tam * k < 4) return;
+    const E = estacoesDo(m, d); if (!E) return;
+    const pp = Math.max(1, Math.round(Math.max(ps, 1.5 * dpr))), hx = tam * k, rr = hx / Math.sqrt(3) + 0.5, AG = N().TEX_AGUA || {};
+    const caminhos = new Map(), poe = (tipo, forca, X, Y) => { const ch = tipo + ':' + forca; let pa = caminhos.get(ch); if (!pa) { pa = new Path2D(); caminhos.set(ch, pa); } for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; pa[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } pa.closePath(); };
+    let novos = 0;
+    const regDe = p => { const id = p.q + ',' + p.r; if (E.regHex.has(id)) return E.regHex.get(id); if (novos++ > 2500) return undefined; let r = null; try { r = N().regiaoDoClima ? N().regiaoDoClima(m, p.x, p.y, E.dia) : null; } catch (e) { r = null; } E.regHex.set(id, r); return r; };
+    const nivel = v => (v > 0.66 ? 2 : v > 0.33 ? 1 : 0);
+    for (const { t: tr, hs } of d.lista) {
+      const tex = tr.tex, agua = !!AG[tex] || tex === 'rio';
+      if (/^(lava|rioLava|neve|geleira|fundo|aguaNegra)$/.test(tex)) continue;
+      const floresta = /^(arvores|gigante)$/.test(tex), campo = /^(mato|colinas|lavoura|charneca)$/.test(tex), seco = /^(mato|colinas|savana|lavoura)$/.test(tex);
+      for (const p of hs) {
+        const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue;
+        const reg = regDe(p); if (reg === undefined) continue;
+        const H = historiaDaRegiao(m, E, reg);
+        if (agua) { if (H.gelo && tex !== 'ondas' && tex !== 'raso') poe('gelo', 0, X, Y); continue; }
+        if (H.neve > 0.08) { poe('neve', nivel(H.neve), X, Y); if (H.neve > 0.66) continue; }
+        if (floresta) { if (E.est === 'outono') poe('outono', E.prog > 0.66 ? 2 : E.prog > 0.33 ? 1 : 0, X, Y); else if (E.est === 'inverno' && H.neve < 0.33) poe('pelada', 0, X, Y); }
+        if (campo && E.est === 'primavera') poe('flores', Math.min(2, nivel(E.prog * 0.6 + H.chuva / 10)), X, Y);
+        if (seco && E.est === 'verao' && H.quente >= 7 && H.chuva <= 1) poe('seca', H.quente >= 11 ? 2 : H.quente >= 9 ? 1 : 0, X, Y);
+      }
+    }
+    const ancora = typeof DOMMatrix !== 'undefined' ? new DOMMatrix().translate(sx(0), sy(0)) : null;      // (o padrão preso ao mapa: não escorrega ao andar)
+    for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilho(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); c.fillStyle = pat; c.fill(pa); }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {
