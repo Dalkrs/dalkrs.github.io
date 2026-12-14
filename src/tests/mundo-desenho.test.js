@@ -303,6 +303,7 @@ const desfazer = async a => { await a.F.click('#btDesfazer'); await a.F.waitForT
     await botao(L, 'o:' + id.z + ':fase');
     let z = await obj(L, id.z);
     ok(z.fases.length === 1 && z.fases[0].dia === dia + 1 && j(z.fases[0].pts) === j(z.pts) && await rotulo(L) === 'nova fase da zona', 'Mudar a forma a partir de hoje: uma fase nova, com a forma de agora');
+    await L.F.click('#zTrava'); await espera(200);          // (lote 337) as zonas começam travadas: o cadeado destrava
     const v = await A(L, () => { const a = document.querySelector('#mundo svg .c-sel [data-alca="v"][data-i="2"]'); const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await L.P.mouse.move(v[0], v[1]); await L.P.mouse.down(); await L.P.mouse.move(v[0] + 120, v[1] + 60, { steps: 8 }); await L.P.mouse.up(); await espera(250);
     z = await obj(L, id.z);

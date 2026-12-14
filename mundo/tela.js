@@ -31,6 +31,12 @@
     z: 'nova zona de guerra', l: 'nova linha', c: 'novo carimbo', x: 'novo texto', a: 'nova seta' };
   // o que só se escolhe ao soltar (arrastar por cima ainda anda pelo mapa): áreas, linhas e os enfeites
   const LARGOS = new Set(['r', 't', 'f', 'z', 'l', 'c', 'x', 'a']);
+  /* (lote 337) As regiões (e os reinos dentro delas) e as zonas de guerra começam travadas: clicar escolhe e mostra, mas
+     arrastar só anda pelo mapa, e as alças dos cantos não aparecem. O mestre destrava no cadeado, ao lado do zoom
+     ("Editar regiões"); ao abrir o mapa de novo, voltam travadas. */
+  const TRAVAVEIS = new Set(['r', 'z']);
+  let regioesLivres = false, avisouTrava = false;
+  const travado = o => !!o && TRAVAVEIS.has(o.k) && !regioesLivres;
   // as fontes dos textos livres (Grenze e IM Fell English vêm do Google Fonts, no index.html)
   const FONTE_CSS = { mapa: "'Grenze', Georgia, serif", classica: "'IM Fell English', Georgia, 'Times New Roman', serif", simples: "'Atkinson Hyperlegible Next', system-ui, sans-serif" };
   const TINTA = '#2a2118';                        // a tinta escura dos carimbos e dos textos de mapa
@@ -538,6 +544,7 @@
     const m = safeVista();
     M = m;
     pintarTrilho();
+    pintarTrava();
     palco.className = 'palco ' + (podeEditar() || ferramenta() === 'w' ? 't-' + ferramenta() : 't-ver') + (g && g.tipo === 'pan' ? ' pan' : '');
     if (!m) {
       mundoEl.hidden = true; indice = new Map();
@@ -547,7 +554,7 @@
     mundoEl.hidden = false;
     indice = new Map((m.objs || []).map(o => [o.id, o]));
     if (m.id !== mapaId) {                     // outro mapa: limpa tudo e enquadra
-      mapaId = m.id; rasc = null; regua = null; g = null; App.gesto = false;
+      mapaId = m.id; regioesLivres = false; rasc = null; regua = null; g = null; App.gesto = false;
       for (const r of recs.values()) { r.el.remove(); if (r.el2) r.el2.remove(); }
       recs.clear(); nevRef = null;
       L = m.larg; A = m.alt; zAplicado = 0;
@@ -1361,10 +1368,37 @@
     };
     fxRaf = requestAnimationFrame(passo);
   }
+  /* (lote 337) Os hexágonos à vista, por uma grade de células (o mapa do Bruno tem uns 57 mil): os efeitos passam só
+     pelos que estão na tela, em vez de olhar todos a cada quadro. */
+  let fxVisCache = null;
+  function hexVisiveis(d, W, H, dpr, mg) {
+    if (!d) return null;
+    if (!d.__celulas) {
+      const CEL = 320, cel = new Map();
+      for (const it of d.lista) for (const p of it.hs) { const ch = Math.floor(p.x / CEL) + ':' + Math.floor(p.y / CEL); let l = cel.get(ch); if (!l) { l = new Map(); cel.set(ch, l); } let a = l.get(it); if (!a) { a = []; l.set(it, a); } a.push(p); }
+      d.__celulas = { CEL, cel };
+    }
+    const chave = d.n + ':' + V.x.toFixed(1) + ':' + V.y.toFixed(1) + ':' + V.z.toFixed(5) + ':' + W + ':' + H;
+    if (fxVisCache && fxVisCache.chave === chave) return fxVisCache.d;
+    const { CEL, cel } = d.__celulas, m0 = mg / V.z;
+    const x0 = (-V.x) / V.z - m0, y0 = (-V.y) / V.z - m0, x1 = (W / dpr - V.x) / V.z + m0, y1 = (H / dpr - V.y) / V.z + m0;
+    const porT = new Map();
+    for (let cx = Math.floor(x0 / CEL); cx <= Math.floor(x1 / CEL); cx++) for (let cy = Math.floor(y0 / CEL); cy <= Math.floor(y1 / CEL); cy++) {
+      const l = cel.get(cx + ':' + cy); if (!l) continue;
+      for (const [it, a] of l) { let b = porT.get(it); if (!b) { b = []; porT.set(it, b); } for (const p of a) b.push(p); }
+    }
+    const dv = Object.assign({}, d, { lista: [...porT].map(([it, hs]) => ({ t: it.t, semT: it.semT, hs })) });
+    fxVisCache = { chave, d: dv };
+    return dv;
+  }
+  const fxMovendo = () => !!(mundoEl && mundoEl.classList.contains('movendo')) || !!pinca || !!(g && (g.tipo === 'pan' || g.tipo === 'mover' || g.tipo === 'alca'));
   function fxMundoQuadro(T) {
-    const m = M, d = hexDados, t = tamanho();
+    const m = M, t = tamanho();
     if (!m || !t.w || !t.h) return;
+    // (lote 337) enquanto o mapa anda (arrasto, roda, pinça), o quadro de antes vai junto com o mapa: nada se refaz
+    if (fxMovendo()) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.ceil(t.w * dpr), H = Math.ceil(t.h * dpr);
+    const dTudo = hexDados, d = hexVisiveis(dTudo, W, H, dpr, ((M.grade && M.grade.tam) || 20) * 3);
     fxCv.hidden = false;
     if (fxCv.nextSibling !== svg && svg.parentNode === mundoEl) mundoEl.insertBefore(fxCv, svg);      // (logo abaixo dos ícones, acima do terreno)
     if (fxCv.width !== W || fxCv.height !== H) { fxCv.width = W; fxCv.height = H; }
@@ -1541,7 +1575,7 @@
         }
       }
     }
-    const fxL = { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H, noite: false };      // (lote 332) os lugares do mundo
+    const fxL = { m, d: dTudo, dv: d, T, sx, sy, k, ps, dpr, tam, dentro, W, H, noite: false };      // (lote 332) os lugares do mundo
     try { fxEstacoes(c, fxL); } catch (e) { /* (lote 335) as estações */ }
     try { fxLugares(c, fxL, 'baixo'); } catch (e) { /* um efeito que falha não para o mapa */ }
     try { fxVida(c, fxL, 'baixo'); } catch (e) { /* idem (lote 333) */ }
@@ -1829,7 +1863,7 @@
     }
     // o brilho da lua na água
     if (d && tam * k >= 10 && cores.length) { let n = 0;
-      for (const { t: tr, hs } of d.lista) { if (!AG[tr.tex]) continue;
+      for (const { t: tr, hs } of (o.dv || d).lista) { if (!AG[tr.tex]) continue;
         for (const p of hs) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, tam * k)) continue;
           const [r, g, b, f] = cores[(p.q + p.r) % cores.length], ph = Math.sin(T * (1.1 + hashPx(p.q, p.r, 990)) + hashPx(p.q, p.r, 991) * 20); if (ph < 0.75 - f * 0.2) continue;
           c.fillStyle = `rgba(${r},${g},${b},${(0.5 + f * 0.4).toFixed(2)})`; c.fillRect(Math.round((X + (hashPx(p.q, p.r, 992) - 0.5) * tam * k * 0.6) / pp) * pp, Math.round((Y + (hashPx(p.q, p.r, 993) - 0.5) * tam * k * 0.5) / pp) * pp, pp * 2, pp);
@@ -1881,32 +1915,46 @@
     }
     const r = { neve, gelo: geloSeq >= 3, chuva, quente }; E.porReg.set(id, r); return r;
   }
+  /* (lote 337) As estações mudam só de um dia para o outro: o desenho delas fica guardado num canvas à parte e é só
+     copiado a cada quadro. Refaz quando muda o dia, o mapa ou a vista (e não no meio do movimento). De longe (hexágono
+     pequeno na tela), cada hexágono vira um quadradinho: são dezenas de milhares e o contorno de cada um não aparece. */
+  let fxEstCv = null, fxEstChave = '';
   function fxEstacoes(c, o) {
-    const { m, d, sx, sy, k, ps, dpr, tam, dentro } = o;
+    const { m, d, sx, sy, k, ps, dpr, tam, dentro, W, H } = o, dv = o.dv || d;
     if (!d || tam * k < 4) return;
     const E = estacoesDo(m, d); if (!E) return;
     const pp = Math.max(1, Math.round(Math.max(ps, 1.5 * dpr))), hx = tam * k, rr = hx / Math.sqrt(3) + 0.5, AG = N().TEX_AGUA || {};
-    const caminhos = new Map(), poe = (tipo, forca, X, Y) => { const ch = tipo + ':' + forca; let pa = caminhos.get(ch); if (!pa) { pa = new Path2D(); caminhos.set(ch, pa); } for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; pa[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } pa.closePath(); };
-    let novos = 0;
-    const regDe = p => { const id = p.q + ',' + p.r; if (E.regHex.has(id)) return E.regHex.get(id); if (novos++ > 2500) return undefined; let r = null; try { r = N().regiaoDoClima ? N().regiaoDoClima(m, p.x, p.y, E.dia) : null; } catch (e) { r = null; } E.regHex.set(id, r); return r; };
-    const nivel = v => (v > 0.66 ? 2 : v > 0.33 ? 1 : 0);
-    for (const { t: tr, hs } of d.lista) {
-      const tex = tr.tex, agua = !!AG[tex] || tex === 'rio';
-      if (/^(lava|rioLava|neve|geleira|fundo|aguaNegra)$/.test(tex)) continue;
-      const floresta = /^(arvores|gigante)$/.test(tex), campo = /^(mato|colinas|lavoura|charneca)$/.test(tex), seco = /^(mato|colinas|savana|lavoura)$/.test(tex);
-      for (const p of hs) {
-        const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue;
-        const reg = regDe(p); if (reg === undefined) continue;
-        const H = historiaDaRegiao(m, E, reg);
-        if (agua) { if (H.gelo && tex !== 'ondas' && tex !== 'raso') poe('gelo', 0, X, Y); continue; }
-        if (H.neve > 0.08) { poe('neve', nivel(H.neve), X, Y); if (H.neve > 0.66) continue; }
-        if (floresta) { if (E.est === 'outono') poe('outono', E.prog > 0.66 ? 2 : E.prog > 0.33 ? 1 : 0, X, Y); else if (E.est === 'inverno' && H.neve < 0.33) poe('pelada', 0, X, Y); }
-        if (campo && E.est === 'primavera') poe('flores', Math.min(2, nivel(E.prog * 0.6 + H.chuva / 10)), X, Y);
-        if (seco && E.est === 'verao' && H.quente >= 7 && H.chuva <= 1) poe('seca', H.quente >= 11 ? 2 : H.quente >= 9 ? 1 : 0, X, Y);
+    const chave = E.chave + ':' + E.est + ':' + V.x.toFixed(1) + ':' + V.y.toFixed(1) + ':' + V.z.toFixed(5) + ':' + W + ':' + H + ':' + pp;
+    if (!fxEstCv) fxEstCv = document.createElement('canvas');
+    if (chave !== fxEstChave || E.faltam) {
+      if (fxEstCv.width !== W || fxEstCv.height !== H) { fxEstCv.width = W; fxEstCv.height = H; }
+      const cc = fxEstCv.getContext('2d'); cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, W, H);
+      const quad = hx < 9, meio = hx * 0.5;
+      const caminhos = new Map(), poe = (tipo, forca, X, Y) => { const ch = tipo + ':' + forca; let pa = caminhos.get(ch); if (!pa) { pa = new Path2D(); caminhos.set(ch, pa); } if (quad) { pa.rect(X - meio, Y - meio, hx, hx); return; } for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; pa[j ? 'lineTo' : 'moveTo'](X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } pa.closePath(); };
+      let novos = 0;
+      const regDe = p => { const id = p.q + ',' + p.r; if (E.regHex.has(id)) return E.regHex.get(id); if (novos++ > 2500) return undefined; let r = null; try { r = N().regiaoDoClima ? N().regiaoDoClima(m, p.x, p.y, E.dia) : null; } catch (e) { r = null; } E.regHex.set(id, r); return r; };
+      const nivel = v => (v > 0.66 ? 2 : v > 0.33 ? 1 : 0);
+      let faltou = false;
+      for (const { t: tr, hs } of dv.lista) {
+        const tex = tr.tex, agua = !!AG[tex] || tex === 'rio';
+        if (/^(lava|rioLava|neve|geleira|fundo|aguaNegra)$/.test(tex)) continue;
+        const floresta = /^(arvores|gigante)$/.test(tex), campo = /^(mato|colinas|lavoura|charneca)$/.test(tex), seco = /^(mato|colinas|savana|lavoura)$/.test(tex);
+        for (const p of hs) {
+          const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue;
+          const reg = regDe(p); if (reg === undefined) { faltou = true; continue; }
+          const Hh = historiaDaRegiao(m, E, reg);
+          if (agua) { if (Hh.gelo && tex !== 'ondas' && tex !== 'raso') poe('gelo', 0, X, Y); continue; }
+          if (Hh.neve > 0.08) { poe('neve', nivel(Hh.neve), X, Y); if (Hh.neve > 0.66) continue; }
+          if (floresta) { if (E.est === 'outono') poe('outono', E.prog > 0.66 ? 2 : E.prog > 0.33 ? 1 : 0, X, Y); else if (E.est === 'inverno' && Hh.neve < 0.33) poe('pelada', 0, X, Y); }
+          if (campo && E.est === 'primavera') poe('flores', Math.min(2, nivel(E.prog * 0.6 + Hh.chuva / 10)), X, Y);
+          if (seco && E.est === 'verao' && Hh.quente >= 7 && Hh.chuva <= 1) poe('seca', Hh.quente >= 11 ? 2 : Hh.quente >= 9 ? 1 : 0, X, Y);
+        }
       }
+      const ancora = typeof DOMMatrix !== 'undefined' ? new DOMMatrix().translate(sx(0), sy(0)) : null;      // (o padrão preso ao mapa: não escorrega ao andar)
+      for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilhoEst(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); cc.fillStyle = pat; cc.fill(pa); }
+      fxEstChave = chave; E.faltam = faltou;          // (as regiões que faltaram entram nos próximos quadros)
     }
-    const ancora = typeof DOMMatrix !== 'undefined' ? new DOMMatrix().translate(sx(0), sy(0)) : null;      // (o padrão preso ao mapa: não escorrega ao andar)
-    for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilhoEst(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); c.fillStyle = pat; c.fill(pa); }
+    c.drawImage(fxEstCv, 0, 0);
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {
@@ -3860,6 +3908,16 @@
   }
 
   /* seleção e alças */
+  let travaEl = null;
+  function pintarTrava() {
+    if (!travaEl) return;
+    travaEl.hidden = !podeEditar();
+    travaEl.classList.toggle('on', regioesLivres);
+    travaEl.setAttribute('aria-pressed', regioesLivres ? 'true' : 'false');
+    const t = regioesLivres ? 'Regiões destravadas (clique para travar)' : 'Regiões travadas (clique para editar)';
+    travaEl.title = t; travaEl.setAttribute('aria-label', t);
+    travaEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/>' + (regioesLivres ? '<path d="M8 11V7a4 4 0 0 1 7.5-2"/>' : '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '</svg>';
+  }
   function desenharSelecao(prov) {
     C.sel.replaceChildren();
     C.sel.removeAttribute('transform');
@@ -3889,7 +3947,7 @@
     // bandeirinhas das paradas; a prévia do traçado pedido no painel
     if (ids.length === 1 && unico && unico.rota && (unico.k === 'g' || unico.k === 'e') && podeEditar()) desenharRotaDe(unico);
     if (App.previaRota && Array.isArray(App.previaRota.pts) && App.previaRota.pts.length > 1) C.sel.append(s('path', { class: 'sel-rota previa', d: caminho(App.previaRota.pts) }));
-    if (ids.length !== 1 || !editar || !unico) return;
+    if (ids.length !== 1 || !editar || !unico || travado(unico)) return;
     const o = unico;
     // a alça do raio nunca fica em cima do selo (raio 0 ainda dá para puxar)
     if (o.k === 'e') { C.sel.append(alca('raio', 0, o.x + Math.max(raioNoDia(o, diaDaVista()), 30 / V.z), o.y)); return; }
@@ -5059,7 +5117,7 @@
       const a = editar && e.target.closest ? e.target.closest('[data-alca]') : null;
       if (a && C.sel.contains(a)) {
         const id = selecao()[0];
-        if (id) { comecar(e, 'alca', { idObj: id, alca: { tipo: a.getAttribute('data-alca'), i: Number(a.getAttribute('data-i')) || 0 } }); return; }
+        if (id && !travado(indice.get(id))) { comecar(e, 'alca', { idObj: id, alca: { tipo: a.getAttribute('data-alca'), i: Number(a.getAttribute('data-i')) || 0 } }); return; }
       }
       const id = idDoAlvo(e.target);
       if (id) {
@@ -5179,7 +5237,12 @@
       if (!editar || (g.area && !g.jaSel)) { g.tipo = 'pan'; palco.classList.add('pan'); return; }
       let ids = selecao();
       if (!ids.includes(g.idObj)) { ids = g.shift ? ids.concat(g.idObj) : [g.idObj]; App.selecionar(ids); }
-      const objs = ids.map(objEditavel).filter(Boolean);
+      const objs = ids.map(objEditavel).filter(o => o && !travado(o));
+      if (!objs.length) {
+        g.tipo = 'pan'; palco.classList.add('pan');
+        if (!avisouTrava && App.toast) { avisouTrava = true; App.toast('Regiões e zonas estão travadas. Para mexer nelas, abra o cadeado ao lado do zoom.'); }
+        return;
+      }
       g.tipo = 'mover'; g.ids = objs.map(o => o.id); g.objs = objs; g.dx = 0; g.dy = 0;
       desenharSelecao();
     }
@@ -5542,7 +5605,7 @@
   let tSetas = 0;
   function setaSegurada(ids, dx, dy) {
     if (!g) {
-      const objs = ids.map(objEditavel).filter(Boolean);
+      const objs = ids.map(objEditavel).filter(o => o && !travado(o));
       if (!objs.length) return;
       g = { tipo: 'mover', setas: true, ids: objs.map(o => o.id), objs, dx: 0, dy: 0 };
       App.gesto = true;
@@ -5612,6 +5675,11 @@
     dicaEl = document.getElementById('dica');
     railEl = document.getElementById('rail');
     zTxt = document.getElementById('zTxt');
+    travaEl = document.getElementById('zTrava');
+    if (travaEl) travaEl.addEventListener('click', () => {
+      regioesLivres = !regioesLivres; pintarTrava(); desenharSelecao();
+      if (App.toast) App.toast(regioesLivres ? 'Regiões e zonas destravadas: agora dá para arrastar e mexer nos cantos.' : 'Regiões e zonas travadas de novo.');
+    });
 
     svg = s('svg', { class: 'camadas', xmlns: NS, width: 1, height: 1 });
     svg.style.transformOrigin = '0 0';

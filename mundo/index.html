@@ -104,6 +104,7 @@ button { cursor: pointer; }
 /* (lote 8) as camadas: o botão na caixa do zoom (com um ponto quando há camada escondida ou travada) e a janelinha */
 .zoom .sep { width: 1px; align-self: stretch; margin: 5px 2px; background: var(--line); }
 .zoom .cam-bt { position: relative; }
+.zoom .trava.on { background: var(--lamp-soft); border-color: var(--lamp); color: var(--lamp-ink); }   /* (lote 337) as regiões destravadas */
 .zoom .cam-bt.mexido { color: var(--lamp-ink); }
 .zoom .cam-bt[aria-expanded="true"] { background: var(--lamp-soft); border-color: var(--lamp); color: var(--lamp-ink); }
 .cam-ponto { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--surface); }
@@ -1667,6 +1668,7 @@ dialog.mundo-dl.luas-dl .lua-fases .lin > label, dialog.mundo-dl.luas-dl .lua-fa
         <button type="button" class="ib" id="zMenos" title="Afastar" aria-label="Afastar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
         <b id="zTxt">100%</b>
         <button type="button" class="ib" id="zMais" title="Aproximar" aria-label="Aproximar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button type="button" class="ib trava" id="zTrava" hidden title="Regiões travadas (clique para editar)" aria-label="Regiões travadas (clique para editar)" aria-pressed="false"></button>
         <button type="button" class="ib" id="zCabe" title="Ver o mapa inteiro" aria-label="Ver o mapa inteiro"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
       <div class="vazio" id="vazio" hidden></div>
@@ -1702,7 +1704,7 @@ dialog.mundo-dl.luas-dl .lua-fases .lin > label, dialog.mundo-dl.luas-dl .lua-fa
 <script src="intrigas.js?v=2"></script>
 <script src="campanha.js?v=6"></script>
 <script src="camadas.js?v=4"></script>
-<script src="tela.js?v=57"></script>
+<script src="tela.js?v=58"></script>
 <script src="painel.js?v=71"></script>
 <script src="luas.js?v=2"></script>
 <script src="guerra-painel.js?v=16"></script>
