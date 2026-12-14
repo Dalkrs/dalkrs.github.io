@@ -1736,7 +1736,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=30"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=18"></script>
+<script src="../tc/habilidades.js?v=19"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -59429,6 +59429,7 @@ const PainelBarras = (() => {
       if (h.forma && norma(h.forma) !== formaAgora) continue;
       const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
+      if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
@@ -59546,6 +59547,8 @@ const PainelBarras = (() => {
       const b = P0.instancia(x.id, x.v, x.guard, { min: x.min, max: x.max });
       b.ref = x.ref; b.inicioFicha = x.inicio;
       try { b.habs = habsDe(t, x.arvs, P0.BARRA[x.id]); if (typeof HabAcao !== 'undefined') for (const h of b.habs) h.acao = HabAcao.temAcao(h); } catch (e) { b.habs = []; }
+      // (lote 329) o custo em %: vira número pela barra (do máximo ou do que tem agora)
+      for (const h of b.habs) if (h.cm && h.cm.p) { const r = valorCusto(h.cm, b); h.custo = r.v; h.custoAte = r.ate; }
       return b;
     });
     const ator = { chave, tok: t.id, char: t.char || null, nome: tokName(t), dono: deJogador(t) ? 'jogador' : 'mestre', barras,
@@ -59561,6 +59564,21 @@ const PainelBarras = (() => {
     ator.fila = [];
     // (lote 225) cada uso de uma habilidade do editor soma 1 ponto de uso (e enche o Overdrive); subir de grau avisa na mesa
     ator.depoisDeHab = h => {
+      // (lote 329) as outras barras do custo (a escolhida no "ou", ou as do "e"): descem agora, junto
+      if (h && Array.isArray(h._extra)) {
+        for (const x of h._extra) {
+          if (x.tn) {      // a barra do token (a Vida): desce no token
+            const tk = Store.get('tokens', ator.tok); if (!tk) continue;
+            const k = (tk.bars || []).findIndex(y => y && y.n === x.tn); if (k < 0) continue;
+            const bars = tk.bars.slice(), antes = Number(bars[k].v) || 0; bars[k] = barWith(bars[k], { v: Math.max(0, antes - x.v) });
+            Store.tx('Custo: ' + x.tn, () => Store.upd('tokens', tk.id, { bars }));
+            ator.logar(`${ator.nome} pagou ${antes - bars[k].v} de ${x.tn} (${String(h.nome).replace(/ · .*$/, '')}).`);
+            continue;
+          }
+          const bb = ator.barras.find(y => y.ref === x.ref); if (!bb) continue; const lo = bb.min != null ? bb.min : bb.def.min; const antes = bb.v; bb.v = Math.max(lo, bb.v - x.v); ator.logar(`${ator.nome} pagou ${antes - bb.v} de ${bb.def.barra} (${String(h.nome).replace(/ · .*$/, '')}).`); }
+        delete h._extra;
+      }
+      if (h) delete h._pago;
       if (!h || !h.ed || !h.hid || !ator.char || !Fichas.usoHab) return;
       const r = Fichas.usoHab(ator.char, h.hid, !!h.od, ctxRec());   // (lote 243: a recarga)
       if (r && r.subiu) { ator.logar(`${ator.nome}: ${String(h.nome).replace(/^⚡ /, '').replace(/ · .*$/, '')} subiu para ${r.subiu}!`); try { const tk = Store.get('tokens', ator.tok); if (tk) publicarLinhas(ator, tk); } catch (e) { /* sem a mesa */ } }
@@ -59583,6 +59601,35 @@ const PainelBarras = (() => {
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
       if (typeof HabAcao === 'undefined' || !h || !tok) return false;
+      // (lote 329) o custo com mais de uma barra: "ou" (quem usa escolhe agora) e "e" (todas descem juntas)
+      if (h.cm && h.cm.k && Array.isArray(h.cm.mais) && !h._pago) {
+        // a outra barra: uma do painel, ou uma barra do token (a Vida fica no token)
+        const de = nome => {
+          const pb = ator.barras.find(x => x !== b && mesmaBarra(nome, x.def)); if (pb) return pb;
+          const n = String(nome || '').trim().toLowerCase(), tb = (tok.bars || []).find(x => x && String(x.n || '').trim().toLowerCase() === n);
+          return tb ? { tn: tb.n, v: Number(tb.v) || 0, max: Number(tb.m) || 0, min: 0, def: { barra: tb.n, max: Number(tb.m) || 0, min: 0 } } : null;
+        };
+        const outras = h.cm.mais.map(m => { const bb = de(m.b); return { m, bb, v: bb ? valorCusto(m, bb).v : 0 }; });
+        const seguir = () => { h._pago = true; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); };
+        if (h.cm.k === 'e') {
+          const falta = outras.find(o => !o.bb || o.v > o.bb.v);
+          if (falta) { toast(`${h.nome}: ${falta.bb ? 'falta ' + falta.m.b + ' (custa ' + falta.v + ')' : 'este personagem não tem a barra ' + falta.m.b}.`, { key: 'hab-ped' }); return true; }
+          h._extra = outras.map(o => (o.bb.tn ? { tn: o.bb.tn, v: o.v } : { ref: o.bb.ref, v: o.v }));
+          seguir(); return true;
+        }
+        const ops = [{ bb: b, v: h.custo, ate: h.custoAte, prim: true }].concat(outras);
+        const rot = o => (o.ate > o.v ? o.v + ' a ' + o.ate : o.v) + ' de ' + (o.bb ? o.bb.def.barra : o.m.b) + (o.bb ? ` (tem ${o.bb.v})` : ' (não tem esta barra)');
+        UI.modal({ title: String(h.nome).replace(/ · .*$/, '') + ': pagar com qual?', body: elH('p', { class: 'hint', text: 'Esta habilidade aceita mais de uma barra. Escolha de qual sai o custo.' }),
+          actions: [{ label: 'Cancelar' }].concat(ops.map(o => {
+            const pode = !!o.bb && o.v <= o.bb.v;
+            return { label: (pode ? '' : '✕ ') + rot(o), kind: pode ? 'primary' : undefined, disabled: !pode, run: () => {
+              if (!pode) { toast(`Não dá: ${rot(o)}.`, { key: 'hab-ped' }); return; }
+              if (o.prim) delete h._extra; else { h._extra = [o.bb.tn ? { tn: o.bb.tn, v: o.v } : { ref: o.bb.ref, v: o.v }]; h.custo = 0; h.custoAte = 0; }
+              seguir();
+            } };
+          })) });
+        return true;
+      }
       // (lote 317) a faixa de custo: o mestre escolhe quanto (de … a …). O jogador não paga nada agora: o pedido vai ao
       // mestre, e a barra só desce quando ele aceitar, no valor que ele escolher. O mestre, no NPC dele, escolhe antes.
       if (h.custoAte > h.custo && !h.inverso) {
@@ -59592,7 +59639,7 @@ const PainelBarras = (() => {
           escolherCusto(h.nome, fx, b.v, v => { h.custo = v; h.custoAte = 0; if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
           return true;
         }
-        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now() });
+        const pid = uid('fx'); pendFaixa.set(pid, { tok: tok.id, hid: h.id, b: b.def.id, nome: h.nome, t0: Date.now(), extra: h._extra || null });
         const hh = Object.assign({}, h, { faixa: Object.assign({ pid }, fx) });
         if (!HabAcao.comecar(ator, tok, b, hh, () => {})) {
           const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: tok.id, hab: { id: h.id, nome: String(h.nome).replace(/ · .*$/, ''), grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, fx: hh.faixa, alvos: [] });
@@ -60149,6 +60196,15 @@ const PainelBarras = (() => {
      pendFaixa: os pedidos deste jogador esperando o mestre (pid → o token, a habilidade, a barra). */
   const pendFaixa = new Map();
   // a janelinha do mestre para escolher o custo (no NPC dele, antes de usar): a barrinha e o número
+  const elH = h;      // (lote 329) o h() de montar a tela (dentro das funções, "h" é a habilidade)
+  /* (lote 329) quanto custa numa barra: o número, ou o % (do máximo dela ou do que tem agora; arredonda para cima, no
+     mínimo 1) */
+  function valorCusto(c, bb) {
+    if (!c) return { v: 0, ate: 0 };
+    if (!c.p) return { v: c.v || 0, ate: c.ate || 0 };
+    const base = c.pb === 'atual' ? bb.v : (bb.max != null ? bb.max : bb.def.max), pc = n => (n ? Math.max(1, Math.ceil(n * Math.max(0, base) / 100)) : 0);
+    return { v: pc(c.v), ate: c.ate > c.v ? pc(c.ate) : 0 };
+  }
   function escolherCusto(nome, fx, tem, ok) {
     const cap = Math.min(fx.max, Math.max(0, Math.floor(tem)));
     const corpo = HabAcao.campoCusto(fx, cap);
@@ -60164,6 +60220,7 @@ const PainelBarras = (() => {
     if (i < 0) return;
     const h = b.habs[i], v = Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)));
     h.custo = v; h.custoAte = 0;
+    if (pend.extra) { h._extra = pend.extra; h._pago = true; }      // (lote 329) as outras barras do "e"
     ator.pulaMapa = true;
     try { P0.usarHab(ator, b, i); } finally { ator.pulaMapa = false; }
     gravar(ator, 'Habilidade');

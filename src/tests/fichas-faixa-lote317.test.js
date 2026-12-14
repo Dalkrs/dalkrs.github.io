@@ -18,7 +18,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
   await P.locator('[data-wz="cfx"][data-v="faixa"]').click(); await w(200);
   ok(await P.locator('[data-numv="cva"]').count() === 1, 'a faixa mostra o "até (o máximo)"');
   if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l317-faixa.png' });
-  const de = Number(await P.locator('[data-numv="cv"]').innerText()), ate = Number(await P.locator('[data-numv="cva"]').innerText());
+  const de = Number(await P.locator('[data-numv="cv"]').inputValue()), ate = Number(await P.locator('[data-numv="cva"]').inputValue());
   ok(ate > de, 'o máximo começa acima do mínimo: ' + de + ' a ' + ate);
   for (let i = 0; i < 3; i++) { await P.locator('[data-wzvai]').click(); await w(250); }
   const x = (await bibL()).find(h => h.nome === 'Mão Mágica');

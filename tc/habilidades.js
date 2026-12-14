@@ -4,7 +4,8 @@
    Uma habilidade (na ficha: ficha.habilidades; na biblioteca: segredos.habBib) é escrita no editor:
      { id, m (o molde da biblioteca), nome, desc, tipo ('Ativo' | 'Reativo' | 'Passivo' | 'Inativo'),
        cat ('classe' | 'raca' | 'especial'), vin (a raça ou a classe a que pertence, pelo nome), autor ('mestre' | 'jogador'),
-       custo: { b (a barra, pelo nome; 'Vida' também vale), v },
+       custo: { b (a barra, pelo nome; 'Vida' também vale), v, ate (a faixa), p (1: em %), pb ('max' | 'atual': % do quê),
+                k ('ou': o jogador escolhe com qual paga | 'e': paga com todas), mais: [{ b, v, p, pb }] (as outras barras, até 2) },
        sp: o que ela faz no mapa — o mesmo formato das habilidades das árvores (tc/habs-acoes.js, lote 185):
          m 'si' | 'volta' | 'alvo' | 'ponto' · al alcance · f 'circ' | 'cone' | 'line' · r área · q 'i' | 'a' | 't' ·
          mx máximo de alvos · d tier do Dano · cu tier da Cura · c [[condição, turnos, teste, 'a' | 's']] ·
@@ -94,7 +95,7 @@
   // o semáforo do custo (na barra da classe, a Mana): 'barata', 'ok' ou 'cara' para o tier do dano (ou da cura)
   function semaforo(h, regua) {
     const sp = (h && h.sp) || {}, t = sp.d || sp.cu, c = h && h.custo;
-    if (!t || !c || String(c.b).toLowerCase() === 'vida') return null;
+    if (!t || !c || c.p || String(c.b).toLowerCase() === 'vida') return null;
     const r = normRegua(regua)[t]; if (!r) return null;
     const area = sp.m === 'volta' || !!sp.f, cmin = r.cmin + (area ? 2 : 0), cmax = r.cmax + (area ? 3 : 0);
     return { k: c.v < cmin ? 'barata' : c.v > cmax ? 'cara' : 'ok', cmin, cmax, area };
@@ -151,7 +152,7 @@
     if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
-    if (x.custo) f += x.custo.ate > x.custo.v ? ' Custa de ' + x.custo.v + ' a ' + x.custo.ate + ' de ' + x.custo.b + ' (o mestre decide).' : ' Custa ' + x.custo.v + ' de ' + x.custo.b + '.';
+    if (x.custo) f += ' Custa ' + custoTxt(x.custo) + (x.custo.ate > x.custo.v ? ' (o mestre decide quanto)' : '') + (x.custo.k === 'ou' ? ' (quem usa escolhe)' : '') + '.';
     if (x.man) f += ' Se mantém: ' + x.man + ' de ' + (x.custo ? x.custo.b : 'Mana') + ' por turno.';
     if (x.rec) f += ' ' + textoRecarga(x.rec) + '.';
     if (x.gat) f += ' Dispara: ' + (GATILHOS.find(g => g[0] === x.gat) || [, ''])[1].toLowerCase() + '.';
@@ -257,7 +258,7 @@
     h.cat = de(CATS, x.cat, 'especial');
     if (x.vin) h.vin = txt(x.vin, 60).trim();
     if (x.autor === 'mestre' || x.autor === 'jogador') h.autor = x.autor;
-    if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) { h.custo = { b: txt(x.custo.b, 40).trim(), v: int(x.custo.v, 0, 999, 0) }; const ate = int(x.custo.ate, 0, 999, 0); if (ate > h.custo.v) h.custo.ate = ate; }   // (lote 317) ate: a faixa (o mestre escolhe)
+    if (ehObj(x.custo) && txt(x.custo.b, 40).trim()) h.custo = normCusto(x.custo);   // (lote 317) ate: a faixa (o mestre escolhe); (lote 329) %, e com qual barra
     const sp = normSp(x.sp); if (sp) h.sp = sp;
     // (lote 238) o elemento (os do TC.rules: FOGO, AGUA…), o tipo de dano (Força, Canalização, Híbrida) e a Proibida
     if (typeof x.el === 'string' && ELEMS.includes(x.el)) h.el = x.el;
@@ -332,9 +333,33 @@
     if (od && h && h.od) pega(h.od.mais);
     return s;
   }
+  /* (lote 329) O custo: uma barra (b, v), ou a faixa (ate), em valor ou em % (p: 1; pb: 'max' do máximo da barra, 'atual'
+     do que tem agora), e mais barras: k 'ou' (o jogador escolhe com qual paga, na hora) ou 'e' (paga todas). As outras
+     barras não têm faixa. */
+  function normCusto(x) {
+    const um_ = (y, faixa) => {
+      const o = { b: txt(y.b, 40).trim(), v: int(y.v, 0, 999, 0) };
+      if (y.p) { o.p = 1; o.v = Math.min(o.v, 100); o.pb = y.pb === 'atual' ? 'atual' : 'max'; }
+      const ate = faixa ? int(y.ate, 0, o.p ? 100 : 999, 0) : 0; if (ate > o.v) o.ate = ate;
+      return o;
+    };
+    const c = um_(x, true);
+    if ((x.k === 'ou' || x.k === 'e') && Array.isArray(x.mais)) {
+      const mais = x.mais.filter(y => ehObj(y) && txt(y.b, 40).trim() && txt(y.b, 40).trim().toLowerCase() !== c.b.toLowerCase()).slice(0, 2).map(y => um_(y, false));
+      if (mais.length) { c.k = x.k; c.mais = mais; }
+    }
+    return c;
+  }
+  // o custo em texto: "5 de Mana", "10% da Vida máxima", "5 de Mana ou 10% da Vida", "5 de Mana e 3 de Vida"
+  function custoTxt(c) {
+    if (!c) return '';
+    const um_ = y => y.p ? (y.ate > y.v ? y.v + ' a ' + y.ate + '%' : y.v + '%') + ' da ' + y.b + (y.pb === 'atual' ? ' que tem agora' : ' máxima') : (y.ate > y.v ? y.v + ' a ' + y.ate : y.v) + ' de ' + y.b;
+    return [c].concat(c.mais || []).map(um_).join(c.k === 'ou' ? ' ou ' : ' e ');
+  }
   /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */
   function efetiva(h, g, od) {
-    const s = somaMais(h, g, od), custo = h.custo ? Object.assign({ b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) }, h.custo.ate > h.custo.v ? { ate: Math.max(1, h.custo.ate - s.custo) } : null) : null;
+    const s = somaMais(h, g, od), custo = h.custo ? Object.assign({ b: h.custo.b, v: Math.max(0, h.custo.v - s.custo) }, h.custo.ate > h.custo.v ? { ate: Math.max(1, h.custo.ate - s.custo) } : null,
+      h.custo.p ? { p: 1, pb: h.custo.pb || 'max' } : null, h.custo.k && h.custo.mais ? { k: h.custo.k, mais: h.custo.mais.map(y => Object.assign({}, y, { v: Math.max(0, y.v - s.custo) })) } : null) : null;   // (lote 329) o −Custo baixa todas
     // (lote 244) cada grau aberto (e o Overdrive) pode mudar onde pega, a área e as condições
     const passos = [];
     if (h.graus) for (let i = 0; i < Math.min(NG, g); i++) passos.push(h.graus[i]);
@@ -384,7 +409,7 @@
   // um resumo curto do que ela faz (para a lista e a prévia)
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
-    if (e.custo) p.push(e.custo.ate > e.custo.v ? e.custo.v + ' a ' + e.custo.ate + ' de ' + e.custo.b : (e.custo.v ? e.custo.v + ' de ' : '') + e.custo.b);
+    if (e.custo) p.push(e.custo.v || e.custo.mais ? custoTxt(e.custo) : e.custo.b);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
@@ -471,7 +496,7 @@
   ]);
   const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   function toqueAuto(h) { return TOQUE_DO_EL[h && h.el] || (h && h.td === 'forca' && h.sp && h.sp.f && h.sp.f !== 'alvo' ? 'cratera' : ''); }
-  const API = { ESPECIAIS, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ESPECIAIS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

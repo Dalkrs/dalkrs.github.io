@@ -149,7 +149,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     await m2.locator('[data-ir="1"]').click(); await w(100);
     ok(await m2.locator('[data-wz="cat"][data-v="classe"].on').count() === 1 && await m2.locator('[data-wz="vin"][data-v="Samurai"].on').count() === 1, 'a classe Samurai');
     await m2.locator('[data-ir="4"]').click(); await w(100);
-    ok(await m2.locator('[data-wz="cb"][data-v="Postura"].on').count() === 1 && await m2.locator('[data-numv="cv"]').innerText() === '3', 'o custo (3 de Postura)');
+    ok(await m2.locator('[data-wz="cb"][data-v="Postura"].on').count() === 1 && await m2.locator('[data-numv="cv"]').inputValue() === '3', 'o custo (3 de Postura)');
     await m2.locator('[data-ir="5"]').click(); await w(100);
     ok(await m2.locator('[data-gtxt="0"]').inputValue() === 'Dano tier III.', 'e o grau 2 da árvore (já aberto)');
     await m2.locator('[data-jx]').click(); await w(200); if (await P.locator('.jsair').count()) { await P.locator('.jsair [data-js="desc"]').click(); await P.waitForTimeout(150); }   // (lote 241: a pergunta antes de fechar)
