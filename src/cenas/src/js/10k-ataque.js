@@ -155,6 +155,11 @@ const Ataque = (() => {
       if (!r.ok) { if (/recarregue|acabou/i.test(r.error || '')) semMunicao(de, Object.assign({}, arma, { dist: Object.assign({}, arma.dist, { bal: 0 }) })); else toast(r.error); return; }
       const [x, y] = centro(de); flutua(x, y - Store.scene().cell * 0.7, `${r.d.bal}/${r.d.cap}`, r.d.bal ? '#ffe6a8' : '#ff9a8a');
     }
+    // (lote 341) parar os tiros: o tiro que cruza a zona para no ar
+    if (arma.dist || /^(bala|flecha|faca)$/.test(arma.an)) {
+      const sc = Store.scene(), [x0, y0] = centro(de), [x1, y1] = centro(alvo), p = typeof Especial !== 'undefined' && Especial.tiroParado ? Especial.tiroParado(sc, x0, y0, x1, y1) : null;
+      if (p) { som('errou'); flutua(p[0], p[1] - sc.cell * 0.3, 'parou no ar!', '#cfe3ff'); toast(`${arma.nome}: o tiro parou no ar.`, { key: 'atq-parou' }); return; }
+    }
     const op = { de: de.id, alvo: alvo.id, arma: { id: arma.id, nome: arma.nome, an: arma.an, dano: arma.dano, atr: arma.atr, el: arma.el } };
     if (isGM()) { preparar(op, null); return; }
     const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq(Object.assign({ t: 'atq' }, op));
@@ -240,6 +245,7 @@ const Ataque = (() => {
     if (pronto) {
       const alvoN = C.b.num != null ? C.b.num : C.rb.total;
       C.crit = !!(C.ra.die > 1 && C.ra.d === C.ra.die);
+      if (C.ra.total >= (C.b.num != null ? C.b.num : C.rb.total) && typeof Especial !== 'undefined' && Especial.certeiro && Especial.certeiro(C.a.tok)) { C.crit = true; C.certeiro = true; }   // (lote 341) o golpe certeiro
       C.falha = !!(C.ra.die > 1 && C.ra.d === 1);
       C.fim = C.ra.total > alvoN ? 'acertou' : C.ra.total < alvoN ? 'errou' : 'empate';
       if (C.b.num != null && C.ra.total === alvoN) C.fim = 'acertou';      // (o número: "tirar ou mais")

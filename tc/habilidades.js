@@ -66,7 +66,55 @@
     ['levitar', 'Levitar', 'Campo de batalha', 'Flutua com uma sombra embaixo: não pisa em runas nem cai.', 'alvo'],
     ['elo', 'Elo de alma', 'Campo de batalha', 'Liga quem usa ao alvo: o dano que um leva é dividido com o outro.', 'alvo'],
     ['marca', 'Marca de caça', 'Campo de batalha', 'O alvo fica visível para todos, mesmo na névoa.', 'alvo'],
+    // (lote 341) mais tempo
+    ['bolha', 'Bolha do tempo', 'Tempo', 'Uma zona: quem está dentro fica parado (perde a vez) enquanto ela durar.', 'ponto'],
+    ['ampulheta', 'Ampulheta lenta', 'Tempo', 'Uma zona: quem começa a vez dentro dela vai para o fim da fila.', 'ponto'],
+    ['laco', 'Laço temporal', 'Tempo', 'No fim da vez, o alvo volta para onde estava no começo dela.', 'alvo'],
+    ['roubar', 'Roubar o tempo', 'Tempo', 'O alvo perde a próxima vez e quem usou ganha uma vez extra.', 'alvo'],
+    ['trocarVez', 'Trocar a vez', 'Tempo', 'Quem usa troca de lugar com o alvo na fila da rodada.', 'alvo'],
+    ['adiado', 'Dano adiado', 'Tempo', 'O dano que o alvo levar fica guardado e só cai na vez seguinte dele.', 'alvo'],
+    ['rejuvenescer', 'Rejuvenescer', 'Tempo', 'A Vida do alvo volta para a do começo da rodada anterior (o lugar não muda).', 'alvo'],
+    ['clonePassado', 'Clone do passado', 'Tempo', 'Uma cópia transparente de quem usou aparece ao lado e age por uns turnos.', 'si'],
+    ['visao', 'Visão do futuro', 'Tempo', 'Cada passo do alvo deixa uma seta no mapa, para todos verem para onde ele vai.', 'alvo'],
+    ['paradoxo', 'Paradoxo', 'Tempo', 'Quem usa e o alvo trocam de lugar no começo de cada rodada.', 'alvo'],
+    ['pararTiros', 'Parar os tiros', 'Tempo', 'Uma zona: tiros, flechas e facas que cruzam por ela param no ar.', 'ponto'],
+    ['pular', 'Pular a rodada', 'Tempo', 'O alvo some e só volta na rodada seguinte, no mesmo lugar.', 'alvo'],
+    // (lote 341) sorte e destino
+    ['sorte', 'Sorte', 'Sorte e destino', 'O próximo dado do alvo rola duas vezes e fica o maior.', 'alvo'],
+    ['azar', 'Azar', 'Sorte e destino', 'O próximo dado do alvo rola duas vezes e fica o menor.', 'alvo'],
+    ['destino', 'Destino selado', 'Sorte e destino', 'O próximo dado do alvo sai no máximo.', 'alvo'],
+    ['sina', 'Sina', 'Sorte e destino', 'O próximo dado do alvo sai no mínimo.', 'alvo'],
+    ['moeda', 'Moeda do destino', 'Sorte e destino', 'Cara ou coroa: na coroa, as condições da habilidade voltam para quem usou.', 'alvo'],
+    ['certeiro', 'Golpe certeiro', 'Sorte e destino', 'O próximo acerto do alvo no Atacar vira crítico.', 'alvo'],
+    // (lote 341) som
+    ['silencio', 'Silêncio', 'Som', 'Uma zona: quem está dentro não lança magia (Canalização).', 'ponto'],
+    ['grito', 'Grito atordoante', 'Som', 'Empurra 1 quadrado todos que estão em volta de quem usa.', 'volta'],
+    ['ninar', 'Canção de ninar', 'Som', 'O alvo dorme (perde a vez) até levar dano ou os turnos acabarem.', 'alvo'],
+    ['ventriloquo', 'Ventríloquo', 'Som', 'Uma fala aparece num balão em cima do alvo, para todos verem.', 'alvo'],
+    ['pegadas', 'Eco de passos', 'Som', 'O alvo deixa pegadas por onde anda, que todos veem.', 'alvo'],
+    // (lote 341) sangue
+    ['sugar', 'Sugar a vida', 'Sangue', 'Quem usa se cura com metade do dano que esta habilidade fez.', 'alvo'],
+    ['sangria', 'Sangria', 'Sangue', 'No começo de cada vez, o alvo sangra (o mestre dá o dano).', 'alvo'],
+    ['marionete', 'Marionete de sangue', 'Sangue', 'Por 1 turno, quem usa move o token do alvo.', 'alvo'],
+    ['pacto', 'Pacto de sangue', 'Sangue', 'Quem usa paga Vida (o mestre tira) e o próximo dado dele ganha metade a mais.', 'si'],
+    ['rastro', 'Rastro de sangue', 'Sangue', 'O alvo deixa uma trilha de sangue por onde anda, que todos veem.', 'alvo'],
+    // (lote 341) natureza
+    ['raizes', 'Raízes', 'Natureza', 'Raízes prendem o alvo: o token não anda.', 'alvo'],
+    ['espinhos', 'Espinhos', 'Natureza', 'Uma zona: quem anda dentro dela se fere (o mestre dá o dano).', 'ponto'],
+    ['nevoa', 'Névoa', 'Natureza', 'Uma zona: quem está dentro some da vista de quem está fora.', 'ponto'],
+    ['mato', 'Mato fechado', 'Natureza', 'Uma zona de terreno difícil: quem entra é avisado (anda metade).', 'ponto'],
+    ['chuva', 'Chamar a chuva', 'Natureza', 'Uma zona: apaga o fogo do chão e quem está pegando fogo dentro dela.', 'ponto'],
+    ['animais', 'Chamar animais', 'Natureza', 'Chegam 1d3 lobos do lado de quem usou, por uns turnos.', 'si'],
+    // (lote 341) luz e sombra
+    ['clarao', 'Clarão', 'Luz e sombra', 'Uma luz forte: quem é pego fica cego por uns turnos.', 'alvo'],
+    ['escuridao', 'Escuridão', 'Luz e sombra', 'Uma zona escura: quem está dentro some da vista de quem está fora.', 'ponto'],
+    ['passoSombra', 'Passo das sombras', 'Luz e sombra', 'Quem usa some numa sombra e aparece no lugar clicado, escondido.', 'ponto'],
+    ['farol', 'Farol', 'Luz e sombra', 'Uma luz forte em volta do alvo: todos o veem, mesmo na névoa.', 'alvo'],
+    ['sombraViva', 'Sombra viva', 'Luz e sombra', 'Uma sombra segue o alvo; no começo da vez dele, ela ataca (o mestre dá o dano).', 'alvo'],
+    ['imagens', 'Imagens espelhadas', 'Luz e sombra', 'Aparecem 3 cópias de quem usou; o golpe pode pegar uma cópia.', 'si'],
   ]);
+  // (lote 341) os efeitos que acontecem uma vez (sem "por N turnos")
+  const SEM_TURNOS = new Set(['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho', 'roubar', 'trocarVez', 'rejuvenescer', 'sorte', 'azar', 'destino', 'sina', 'moeda', 'certeiro', 'grito', 'sugar', 'pacto', 'passoSombra']);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -149,7 +197,7 @@
     if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam > 1 ? ', tamanho ' + sp.tf.tam : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
-    if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
+    if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!SEM_TURNOS.has(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
     if (x.custo) f += ' Custa ' + custoTxt(x.custo) + (x.custo.ate > x.custo.v ? ' (o mestre decide quanto)' : '') + (x.custo.k === 'ou' ? ' (quem usa escolhe)' : '') + '.';
@@ -214,7 +262,7 @@
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: int(x.tf.tam, 1, 4, 1), vida: int(x.tf.vida, 0, 9999, 0) };
     // (lote 322) o efeito especial
-    if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } if (x.ex.k === 'polimorfo') o.ex.nome = txt(x.ex.nome, 30).trim() || 'Sapo'; if (x.ex.k === 'sussurros' && txt(x.ex.txt, 120).trim()) o.ex.txt = txt(x.ex.txt, 120).trim(); }
+    if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } if (x.ex.k === 'polimorfo') o.ex.nome = txt(x.ex.nome, 30).trim() || 'Sapo'; if ((x.ex.k === 'sussurros' || x.ex.k === 'ventriloquo') && txt(x.ex.txt, 120).trim()) o.ex.txt = txt(x.ex.txt, 120).trim(); }
     return o;
   }
   /* (lote 229) o Overdrive pode mudar a natureza da habilidade: onde ela pega (m), o alcance (al), a área (f; '' = sem área),
@@ -607,7 +655,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { ESPECIAIS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

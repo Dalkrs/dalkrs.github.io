@@ -273,7 +273,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
-      if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, st.ex.k === 'sussurros' && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
+      if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
@@ -318,6 +318,47 @@ window.FichasHabs = (() => {
       levitar: ['Mira: Alvo. Escolha os turnos.', 'O token flutua com uma sombra embaixo. Não pisa em runas nem cai de penhasco.'],
       elo: ['Mira: Alvo (outro token). Escolha os turnos.', 'Quem usa e o alvo ficam ligados por uma linha dourada. O dano de um é dividido com o outro.', 'Vale para o dano dado nas Cenas.'],
       marca: ['Mira: Alvo. Escolha os turnos.', 'O alvo ganha uma mira vermelha e aparece para todos, mesmo na névoa.'],
+      // (lote 341) os 40 novos
+      bolha: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Nasce uma zona de relógio. Quem está dentro quando chega a vez perde a vez.'],
+      ampulheta: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Nasce uma zona de areia. Quem começa a vez dentro vai para o fim da fila (uma vez por rodada).'],
+      laco: ['Mira: Alvo. Escolha os turnos.', 'Quando a vez do alvo acaba, o token volta para onde estava no começo da vez.', 'Só funciona com o combate andando.'],
+      roubar: ['Mira: Alvo. Não tem turnos.', 'O alvo perde a próxima vez. Quem usou fica Acelerado por 1 turno (joga duas vezes).'],
+      trocarVez: ['Mira: Alvo. Não tem turnos.', 'Quem usa e o alvo trocam de lugar na fila da rodada.', 'Só funciona com o combate andando.'],
+      adiado: ['Mira: Alvo. Escolha os turnos.', 'O dano que o alvo leva não cai na hora: fica guardado. Na vez seguinte dele, cai tudo de uma vez.'],
+      rejuvenescer: ['Mira: Alvo. Não tem turnos.', 'A Vida do alvo volta para a do começo da rodada anterior. O lugar não muda.', 'Precisa de uma rodada já passada no combate.'],
+      clonePassado: ['Mira: Si mesmo. Escolha os turnos.', 'Uma cópia transparente de quem usou aparece ao lado, com o mesmo dono. Some com os turnos.'],
+      visao: ['Mira: Alvo. Escolha os turnos.', 'Cada vez que o alvo anda, fica uma seta roxa de onde ele saiu até onde chegou. Todos veem.'],
+      paradoxo: ['Mira: Alvo (outro token). Escolha os turnos.', 'No começo de cada rodada, quem usou e o alvo trocam de lugar.'],
+      pararTiros: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Quem atira com arma de fogo, arco ou faca através da zona: o tiro para no ar e não acerta.'],
+      pular: ['Mira: Alvo. Escolha os turnos (1 = só a próxima rodada).', 'O alvo some da tela dos jogadores e perde a vez. Volta no mesmo lugar.'],
+      sorte: ['Mira: Alvo. Não tem turnos.', 'No próximo dado do alvo (Atacar, Disputa, rolagem do token), o site rola dois e fica com o maior.', 'Não vale na rolagem pela ficha.'],
+      azar: ['Mira: Alvo. Não tem turnos.', 'No próximo dado do alvo, o site rola dois e fica com o menor.', 'Não vale na rolagem pela ficha.'],
+      destino: ['Mira: Alvo. Não tem turnos.', 'O próximo dado do alvo sai no máximo.', 'Não vale na rolagem pela ficha.'],
+      sina: ['Mira: Alvo. Não tem turnos.', 'O próximo dado do alvo sai no mínimo.', 'Não vale na rolagem pela ficha.'],
+      moeda: ['Mira: Alvo. Combine com condições.', 'O site joga a moeda e mostra. Na coroa, as condições que a habilidade pôs no alvo vão para quem usou.', 'O dano não volta sozinho: o mestre decide.'],
+      certeiro: ['Mira: Alvo (pode ser você). Não tem turnos.', 'No próximo Atacar do alvo, se acertar, vira crítico.'],
+      silencio: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Quem está dentro não consegue usar habilidade de Canalização (magia) no mapa. O site avisa.'],
+      grito: ['Mira: Em volta de você. Escolha o tamanho em "Onde pega".', 'Todos em volta de quem usou são empurrados 1 quadrado para longe.'],
+      ninar: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica Adormecido e perde a vez. Acorda quando leva dano ou quando os turnos acabam.'],
+      ventriloquo: ['Mira: Alvo. Escolha os turnos. Escreva a fala (ou o mestre escreve na hora).', 'Um balão com a fala aparece em cima do alvo, para todos. Parece que foi ele quem falou.'],
+      pegadas: ['Mira: Alvo. Escolha os turnos.', 'Por onde o alvo anda ficam pegadas, que todos veem.'],
+      sugar: ['Mira: Alvo. Use junto com Dano. Não tem turnos.', 'Quem usou se cura com metade do dano que a habilidade fez nos alvos.'],
+      sangria: ['Mira: Alvo. Escolha os turnos.', 'No começo de cada vez do alvo, o site avisa: ele sangra. O mestre dá o dano.'],
+      marionete: ['Mira: Alvo. Escolha os turnos.', 'Quem usou passa a mover o token do alvo. Quando acaba, o dono volta.'],
+      pacto: ['Mira: Si mesmo. Não tem turnos. Use com custo em Vida, se quiser.', 'O próximo dado de quem usou ganha metade a mais (sem passar do máximo).'],
+      rastro: ['Mira: Alvo. Escolha os turnos.', 'Por onde o alvo anda fica uma trilha de sangue, que todos veem.'],
+      raizes: ['Mira: Alvo. Escolha os turnos.', 'O alvo fica Enraizado. Se o jogador arrasta o token, ele volta para o lugar.', 'O mestre ainda pode mover.'],
+      espinhos: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Quem anda dentro da zona gera um aviso para o mestre: ele dá o dano.'],
+      nevoa: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Quem está dentro some da tela dos jogadores que estão fora. Quem está dentro se vê.'],
+      mato: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Quem entra na zona recebe o aviso: terreno difícil, anda metade.'],
+      chuva: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Apaga o fogo do chão dentro da zona e quem está Pegando fogo. A cada rodada, de novo.'],
+      animais: ['Mira: Si mesmo. Escolha os turnos.', 'Chegam 1 a 3 lobos (o site rola) do lado de quem usou, com o mesmo dono. Somem com os turnos.'],
+      clarao: ['Mira: Alvo ou área (cone, círculo). Escolha os turnos.', 'Quem é pego fica Cego: a visão fecha para 1 quadrado.'],
+      escuridao: ['Mira: Ponto. Escolha os turnos e o tamanho da área.', 'Uma zona escura. Quem está dentro some da tela dos jogadores que estão fora.'],
+      passoSombra: ['Mira: Ponto. Escolha o alcance.', 'Quem usa some e aparece no lugar clicado, já Escondido.', 'Não funciona dentro nem para dentro de uma Âncora.'],
+      farol: ['Mira: Alvo. Escolha os turnos.', 'Uma luz forte em volta do alvo. Todos o veem, mesmo na névoa e na escuridão.'],
+      sombraViva: ['Mira: Alvo. Escolha os turnos.', 'Uma sombra escura fica colada no alvo. No começo da vez dele, o site avisa: a sombra ataca. O mestre dá o dano.'],
+      imagens: ['Mira: Si mesmo. Escolha os turnos.', 'Aparecem 3 cópias de quem usou (o sistema de Clone). Quem ataca pode pegar uma cópia.'],
     };
     function guiaEsp(ESP, atual) {
       const grupos = [...new Set(ESP.map(x => x[2]))];
@@ -485,7 +526,7 @@ window.FichasHabs = (() => {
               <p class="hint">A imagem da forma: quem joga põe na ficha, na aba das habilidades. Nas Cenas, o token troca de imagem e de tamanho; com Vida da forma, ganha essa barra e volta ao normal quando ela acaba.</p>`)
           + bloco('esp', (() => {      // (lote 322) o efeito especial: um card para cada, com o desenho e o que faz
             const ESP = Hh.ESPECIAIS || [], grupos = [...new Set(ESP.map(x => x[2]))], ex = st.ex;
-            const semTurno = ['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(ex.k);
+            const semTurno = Hh.SEM_TURNOS ? Hh.SEM_TURNOS.has(ex.k) : ['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho'].includes(ex.k);
             return `<div class="wz-linha" style="align-items:center"><span class="wz-rot">Qual efeito?</span><button type="button" class="wz-card wz-guia-abre" data-wz="guia" data-v="${st.guia ? 0 : 1}" style="margin-left:auto">${st.guia ? 'Fechar o guia' : '❔ Como funciona?'}</button></div>` + (st.guia ? guiaEsp(ESP, ex.k) : '') + grupos.map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-cards wz-ex">${ESP.filter(x => x[2] === gp).map(([k, n, , t]) => card('exk', k, n, t, ex.k === k, 'ex-' + k)).join('')}</div></div>`).join('')
               + (semTurno ? '' : `<div class="wz-linha">${passoNum('ext', ex.t || 2, 1, 20, ex.k === 'portal' ? 'turnos aberto' : 'turnos')}</div>`)
               + (ex.k === 'portal' ? `<span class="wz-rot">Quem passa pelo portal?</span><div class="wz-chips">${card('exq', 'todos', 'Qualquer token', '', ex.q !== 'aliados')}${card('exq', 'aliados', 'Só os aliados de quem abriu', '', ex.q === 'aliados')}</div>
@@ -493,8 +534,9 @@ window.FichasHabs = (() => {
                   <p class="hint">Nas Cenas: quem usa clica onde fica a entrada e depois onde fica a saída. Para mudar quem passa num grau, abra "Mudar onde pega" no grau.</p>` : '')
               + (ex.k === 'polimorfo' ? `<label class="f" style="max-width:260px"><span class="eyebrow">Vira que bicho?</span><input data-wzt="exnome" maxlength="30" value="${e(ex.nome || 'Sapo')}" placeholder="ex.: Sapo, Galinha, Rato"></label>` : '')
               + (ex.k === 'sussurros' ? `<label class="f"><span class="eyebrow">Uma frase sua (opcional; sem ela, o site sorteia)</span><input data-wzt="extxt" maxlength="120" value="${e(ex.txt || '')}" placeholder="ex.: ele sabe o que você fez"></label>` : '')
+              + (ex.k === 'ventriloquo' ? `<label class="f"><span class="eyebrow">O que o balão diz? (opcional; sem ela, o mestre escreve na hora)</span><input data-wzt="extxt" maxlength="120" value="${e(ex.txt || '')}" placeholder="ex.: Eu me rendo!"></label>` : '')
               + (ex.k === 'muralha' ? `<p class="hint">Nas Cenas: quem usa clica no começo e no fim da muralha. Ela some quando os turnos acabam.</p>` : '')
-              + (['loucura', 'fenda', 'buraco', 'ancora'].includes(ex.k) ? `<p class="hint">A zona usa o tamanho da área (em "Onde pega", escolha Círculo e o tamanho). Sem área, fica com 2 de raio.</p>` : '')
+              + (['loucura', 'fenda', 'buraco', 'ancora', 'bolha', 'ampulheta', 'pararTiros', 'silencio', 'espinhos', 'nevoa', 'mato', 'chuva', 'escuridao'].includes(ex.k) ? `<p class="hint">A zona usa o tamanho da área (em "Onde pega", escolha Círculo e o tamanho). Sem área, fica com 2 de raio.</p>` : '')
               + (ex.k === 'eco' ? `<p class="hint">Na rodada seguinte, na vez de quem usou, a habilidade acontece de novo no mesmo lugar, com os mesmos números.</p>` : '')
               + (ex.k === 'premonicao' ? `<p class="hint">O site rola o próximo dado do alvo agora e mostra ao jogador: no próximo confronto ou teste, o dado sai assim.</p>` : '');
           })());

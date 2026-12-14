@@ -89,7 +89,8 @@ function tokShown(t, sc) {
   if (cs.includes('banido')) return false;                  // (lote 323) banido: some para os jogadores
   if (ownsTok(t)) return true;
   if (cs.includes('invisReal')) return false;               // (lote 323) invisível de verdade: só o dono (e o mestre)
-  if (cs.includes('cacado')) return true;                   // (lote 323) a marca de caça: aparece mesmo na névoa
+  if (cs.includes('cacado') || cs.includes('farol')) return true;      // (lote 323) a marca de caça (lote 341: e o farol) aparece mesmo na névoa
+  if (typeof Especial !== 'undefined' && Especial.escondidoNaZona && Especial.escondidoNaZona(t, sc)) return false;   // (lote 341) dentro da névoa ou da escuridão
   const [cx, cy] = tokC(t, sc);
   return Vision.canSee(cx, cy);
 }

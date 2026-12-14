@@ -86,6 +86,7 @@ const HabAcao = (() => {
     if (!sp || !t || !sc) return false;
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
+    if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
       mira = { ator, tok: t.id, h, sp, fazer, p: null };

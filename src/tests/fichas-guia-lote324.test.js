@@ -16,7 +16,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
   for (let i = 0; i < 2; i++) { await P.locator('[data-wzvai]').click(); await w(200); }
   await P.locator('[data-wz="ef"][data-v="esp"]').click(); await w(200);
   await P.locator('.wz-guia-abre').click(); await w(250);
-  ok(await P.locator('.wz-guia-i').count() === 32, 'o guia mostra os 32 efeitos: ' + await P.locator('.wz-guia-i').count());
+  ok(await P.locator('.wz-guia-i').count() === 72, 'o guia mostra os 72 efeitos: ' + await P.locator('.wz-guia-i').count());
   ok(await P.locator('.wz-guia-i', { hasText: 'Muralha' }).locator('text=Nas Cenas').count() === 1, 'cada efeito diz o que acontece nas Cenas');
   if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/fotos/l324-guia.png' });
   await P.locator('.wz-guia-i', { hasText: 'Muralha que se ergue' }).locator('.wz-guia-usa').click(); await w(250);

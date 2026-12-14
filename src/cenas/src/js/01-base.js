@@ -761,6 +761,24 @@ const CONDS = [
   { id: 'espelho', n: 'Espelho', c: '#9fd8e8', i: 'c_refletindo', g: 'corpo' },             // o próximo dano volta
   { id: 'eloAlma', n: 'Elo de alma', c: '#d9a83a', i: 'c_eloLuz', g: 'corpo' },             // cinfo.eloAlma.com: o outro do elo
   { id: 'cacado', n: 'Marca de caça', c: '#ff5a3a', i: 'c_mira', g: 'corpo' },              // todos veem, mesmo na névoa
+  // (lote 341) os 40 efeitos novos (tempo, sorte e destino, som, sangue, natureza, luz e sombra)
+  { id: 'lacoTempo', n: 'Laço temporal', c: '#8fa7d8', i: 'c_tempo', g: 'ritmo' },          // no fim da vez, volta ao lugar do começo dela
+  { id: 'tempoRoubado', n: 'Tempo roubado', c: '#6f7a93', i: 'c_tempo', g: 'ritmo' },       // perde a próxima vez
+  { id: 'adiado', n: 'Dano adiado', c: '#9a86c9', i: 'c_reboteAdiado', g: 'ritmo' },          // t.exAdi: o dano guardado, que cai na vez dele
+  { id: 'previsto', n: 'Visão do futuro', c: '#a77be0', i: 'c_premonicao', g: 'ritmo' },     // cinfo.previsto.pts: as setas
+  { id: 'paradoxo', n: 'Paradoxo', c: '#7f6ad6', i: 'c_tempo', g: 'ritmo' },                 // cinfo.paradoxo.com: o outro
+  { id: 'sorte', n: 'Sorte', c: '#4fae5a', i: 'c_inspirado', g: 'ritmo' },                   // o próximo dado: dois, fica o maior
+  { id: 'azar', n: 'Azar', c: '#6b6b4a', i: 'c_azarado', g: 'ritmo' },                       // o próximo dado: dois, fica o menor
+  { id: 'destinoSelado', n: 'Destino selado', c: '#d9b23a', i: 'c_premonicao', g: 'ritmo' }, // o próximo dado no máximo
+  { id: 'sina', n: 'Sina', c: '#5a5a66', i: 'c_maldicao', g: 'ritmo' },                       // o próximo dado no mínimo
+  { id: 'certeiro', n: 'Golpe certeiro', c: '#e0553a', i: 'c_mira', g: 'ritmo' },            // o próximo acerto vira crítico
+  { id: 'pactoSangue', n: 'Pacto de sangue', c: '#a3243a', i: 'c_pacto', g: 'ritmo' },        // o próximo dado ganha metade a mais
+  { id: 'pegadas', n: 'Eco de passos', c: '#9a8f80', i: 'c_farejado', g: 'corpo' },          // cinfo.pegadas.pts
+  { id: 'rastroSangue', n: 'Rastro de sangue', c: '#b3242c', i: 'c_sangue', g: 'corpo' },     // cinfo.rastroSangue.pts
+  { id: 'sangria', n: 'Sangria', c: '#c0303a', i: 'c_hemorragia', g: 'corpo' },              // no começo da vez: o mestre dá o dano
+  { id: 'farol', n: 'Farol', c: '#f2d25a', i: 'c_iluminado', g: 'corpo' },                   // todos veem, mesmo na névoa e na escuridão
+  { id: 'sombraViva', n: 'Sombra viva', c: '#3a3550', i: 'c_oculto', g: 'corpo' },            // no começo da vez: a sombra ataca
+  { id: 'falaFalsa', n: 'Ventríloquo', c: '#c98fd6', i: 'c_iludido', g: 'mente' },            // cinfo.falaFalsa.txt: o balão
   { id: 'voando', n: 'Voando', c: '#6aa8d8', i: 'c_voando', g: 'ritmo' },
   { id: 'escondido', n: 'Escondido', c: '#3f4a5e', i: 'c_escondido', g: 'ritmo' },      // (lote 185)
   { id: 'oculto', n: 'Oculto', c: '#4b4f63', i: 'c_oculto', g: 'ritmo' },
