@@ -1255,6 +1255,22 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-pips i.on { background: var(--pb-enche); }
 .pb-grupo + .pb-grupo { margin-top: 10px; }
 .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* (lote 340) a busca, os favoritos e os filtros das habilidades */
+.hf-barra { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; }
+.hf-l1 { display: flex; gap: 5px; align-items: center; }
+.hf-q { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #0006; color: inherit; font: inherit; font-size: 12px; }
+.hf-bt { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #ffffff08; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.hf-bt.on, .hf-fav.on { border-color: #d9a441; color: #ffd27a; background: #d9a44122; }
+.hf-l2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.hf-l2[hidden] { display: none; }
+.hf-sel { min-width: 0; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #0006; color: inherit; font: inherit; font-size: 12px; }
+.hf-nada { margin: 0; font-size: 12px; opacity: .75; }
+.hf-star { display: inline-block; margin-left: 4px; color: #cdb27a88; cursor: pointer; font-size: 13px; line-height: 1; }
+.hf-star.on { color: #ffd27a; }
+.hf-star:hover, .hf-star:focus-visible { color: #ffd27a; outline: none; }
+.pb-ui .hf-star { margin: 0 4px 0 0; }
+[data-hf][hidden] { display: none !important; }
+.hf-ativo .hf-vazio-cl { display: none; }
 .pb-par { display: inline-flex; }
 .pb-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--pb-linha); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: transparent; color: var(--pb-tinta); line-height: 1.2; height: auto; }
 .pb-chip b { font-weight: 800; color: var(--pb-enche); }

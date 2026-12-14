@@ -275,6 +275,12 @@ function encsHTML(ator, b){
     ${x.pago ? '' : `<button type="button" class="pb-chip" data-a="__manter" data-e="${esc(x.id)}"${x.c > b.v ? ' disabled title="Falta ' + esc(b.def.barra) + '"' : ''}>Manter <b>−${x.c}</b></button>`}
     <button type="button" class="pb-chip" data-a="__soltar" data-e="${esc(x.id)}">Soltar</button></div>`).join('')}</div></div>`;
 }
+/* (lote 340) a busca, os favoritos e os filtros das habilidades (TC.habilidades.filtroHTML): um filtro só, neste aparelho */
+const HF_F = { q: '', tp: '', el: '', g: '', o: '', fav: false, aberto: false };
+const HbF = () => (typeof window !== 'undefined' && window.TC && window.TC.habilidades && window.TC.habilidades.filtroHTML ? window.TC.habilidades : null);
+const hfA = h => (HbF() ? HbF().hfAttrs(h) : '');
+const hfS = h => (HbF() ? HbF().hfEstrela(h) : '');
+const hfBarra = n => (HbF() && n >= 1 ? HbF().filtroHTML(HF_F, { compacto: true }) : '');
 function habsHTML(b){
   const Lt = Array.isArray(b.habs) ? b.habs : [];
   if (!Lt.length) return '';
@@ -283,21 +289,22 @@ function habsHTML(b){
   const classes = d.id === 'mana' ? [...new Set(Lt.map(h => h.classe || 'Outras'))] : [];
   if (classes.length && !classes.includes(b.s.cl)) b.s.cl = classes[0];
   const abasCl = classes.length > 1 ? `<div class="pb-cls" role="tablist">${classes.map(c => `<button type="button" class="pb-cl" role="tab" data-a="__classe" data-c="${esc(c)}" aria-selected="${c === b.s.cl}">${esc(c)}</button>`).join('')}</div>` : '';
-  const L = Lt.map((h, i) => [h, i]).filter(([h]) => !classes.length || (h.classe || 'Outras') === b.s.cl);
+  const L = Lt.map((h, i) => [h, i]);          // (lote 340: todas; as de outra classe ficam escondidas, e aparecem na busca)
+  const fora = h => classes.length && (h.classe || 'Outras') !== b.s.cl;
   const linhas = L.map(([h, i]) => {
     const falta = h.inverso ? false : h.custo > b.v, trava = (h.patamar && b.v < h.patamar) || !!h.bloq;   // (lote 225) bloq: o Overdrive que não encheu
     const mapa = h.acao || (d.mapa && d.mapa[h.nome]) ? ' <i class="pb-hab-mapa" title="Age no mapa">◈</i>' : '';
     const custo = h.custoAte > h.custo ? '▼' + h.custo + '–' + h.custoAte : h.custo ? (h.inverso ? '▲' : '▼') + h.custo : '·';   // (lote 317: a faixa)
     const cor = corDaHab(h), tipo = h.proib ? 'Proibida' : h.td ? { forca: 'Força', canal: 'Canalização', hib: 'Híbrida' }[h.td] : '';
-    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}"${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">🔒 ${esc(h.bloq)}</span>` : ''}</button>`;
+    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}" ${hfA(h)}${fora(h) ? ' data-hffora="1" hidden' : ''}${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">🔒 ${esc(h.bloq)}</span>` : ''}${hfS(h)}</button>`;
   }).join('');
   // (lote 244) a barra do Overdrive de cada habilidade (no Absoluto): blocos, e os botões à mão para quem pode mexer
-  const ods = L.filter(([h]) => h.od && h.odmax).map(([h]) => {
+  const ods = L.filter(([h]) => h.od && h.odmax && !fora(h)).map(([h]) => {
     const n = Math.min(20, h.odmax), cheios = Math.round(Math.min(1, (h.odv || 0) / h.odmax) * n);
     return `<div class="pb-od"><span class="pb-od-nome">${esc(String(h.nome).replace(/ · Overdrive$/, ''))}</span><span class="pb-od-bl" title="${h.odv || 0} de ${h.odmax}">${Array.from({ length: n }, (_, j) => `<i${j < cheios ? ' class="on"' : ''}></i>`).join('')}</span><b>${h.odv || 0}/${h.odmax}</b>`
       + (b.podeOd ? ['-1', '1', 'cheio', 'vazio'].map(v => `<button type="button" class="pb-chip pb-od-b" data-a="__od" data-h="${esc(h.hid)}" data-v="${v}">${{ '-1': '−1', '1': '+1', cheio: 'Encher', vazio: 'Esvaziar' }[v]}</button>`).join('') : '') + `</div>`;
   }).join('');
-  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}<div class="pb-chips">${linhas || '<em>Nenhuma habilidade ativa desta classe.</em>'}</div>${ods ? `<div class="pb-ods"><span class="pb-od-t">Overdrive</span>${ods}</div>` : ''}</div></div>`;
+  return `<div class="pb-caixa pb-habs" data-sem-tags><div class="pb-grupo"><h3>Habilidades</h3>${abasCl}${hfBarra(Lt.length)}<div class="pb-chips">${linhas && L.some(([h]) => !fora(h)) ? linhas : (linhas || '') + '<em class="hf-vazio-cl">Nenhuma habilidade ativa desta classe.</em>'}</div>${ods ? `<div class="pb-ods"><span class="pb-od-t">Overdrive</span>${ods}</div>` : ''}</div></div>`;
 }
 // (lote 243) o ícone de pixel da habilidade (o do editor), na cor dela
 function icDaHab(h, cor){
@@ -354,8 +361,9 @@ const temUnicas = ator => Array.isArray(ator.unicas) && ator.unicas.length > 0;
 function unicasHTML(ator){
   const L = ator.unicas || [];
   return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Passivas e habilidades de ${esc(ator.nome)}">
-    ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}">
-      <div class="pb-uil"><b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
+    ${hfBarra(L.length)}
+    ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}" ${hfA(u)}>
+      <div class="pb-uil">${hfS(u)}<b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
         ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : u.falta ? `<span class="pb-uc pb-ufalta" title="${esc(u.falta)}">🔒 ${esc(u.falta)}</span>` : ''}</div>
       ${u.desc ? `<p class="pb-ud">${esc(u.desc).replace(/\n/g, '<br>')}</p>` : ''}
     </div>`).join('')}
@@ -418,7 +426,7 @@ function desenharPainel(el){
   if (!ator.aberto){ el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', `${ator.nome}: abrir o painel de barras`); el.title = `${ator.nome}: ${ator.barras.map(x => x.def.barra + ' ' + mostra(x)).join(', ')}`; }
   else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.setAttribute('aria-label', `Painel de barras de ${ator.nome}`); el.removeAttribute('title'); }
   // (o foco fica onde estava, quando o elemento continua lá depois de redesenhar)
-  const a = el.ownerDocument && el.ownerDocument.activeElement, foco = a && el.contains(a) ? (a.dataset.k ? `[data-k="${a.dataset.k}"]` : a.dataset.a ? `[data-a="${a.dataset.a}"]${a.dataset.i ? `[data-i="${a.dataset.i}"]` : ''}${a.dataset.q ? `[data-q="${a.dataset.q}"]` : ''}${a.dataset.u ? `[data-u="${a.dataset.u}"]` : ''}` : a.dataset.ga ? `[data-ga="${a.dataset.ga}"]` : a.dataset.g ? `[data-g="${a.dataset.g}"]` : a.dataset.gp ? `[data-gp="${a.dataset.gp}"]` : a.dataset.gm ? `[data-gm="${a.dataset.gm}"]` : null) : null;
+  const a = el.ownerDocument && el.ownerDocument.activeElement, foco = a && el.contains(a) ? (a.dataset.hfq ? '[data-hfq]' : a.dataset.hfs ? `[data-hfs="${a.dataset.hfs}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]` : a.dataset.a ? `[data-a="${a.dataset.a}"]${a.dataset.i ? `[data-i="${a.dataset.i}"]` : ''}${a.dataset.q ? `[data-q="${a.dataset.q}"]` : ''}${a.dataset.u ? `[data-u="${a.dataset.u}"]` : ''}` : a.dataset.ga ? `[data-ga="${a.dataset.ga}"]` : a.dataset.g ? `[data-g="${a.dataset.g}"]` : a.dataset.gp ? `[data-gp="${a.dataset.gp}"]` : a.dataset.gm ? `[data-gm="${a.dataset.gm}"]` : null) : null;
   el.innerHTML = html;
   // (lote 182) a lista de passivas fica à esquerda do painel (fixa na tela, para não ser cortada pela rolagem dele)
   const pp = el.querySelector('.pb-pass');
@@ -427,7 +435,8 @@ function desenharPainel(el){
     if (W.innerWidth > 700 && r.left > 240) { pp.style.right = Math.round(W.innerWidth - r.left + 8) + 'px'; pp.style.top = Math.round(Math.max(8, r.top)) + 'px'; pp.style.maxHeight = Math.round(Math.max(200, W.innerHeight - Math.max(8, r.top) - 12)) + 'px'; }
     else pp.classList.add('pb-pass-cima');
   }
-  if (foco) { try { const n = el.querySelector(foco); if (n) n.focus({ preventScroll: true }); } catch (e) { /* seletor estranho: deixa o foco */ } }
+  if (foco) { try { const n = el.querySelector(foco); if (n) { n.focus({ preventScroll: true }); if (n.dataset.hfq && n.setSelectionRange) n.setSelectionRange(n.value.length, n.value.length); } } catch (e) { /* seletor estranho: deixa o foco */ } }
+  if (HbF() && el.querySelector('[data-hf]')) HbF().hfLigar(el, HF_F);          // (lote 340) a busca e os filtros
   if (o.aoDesenhar) o.aoDesenhar();
 }
 

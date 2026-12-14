@@ -125,7 +125,7 @@ const PainelBarras = (() => {
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
-      const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
@@ -154,7 +154,7 @@ const PainelBarras = (() => {
         if (!u) continue;
         const v = String(u.v == null ? '' : u.v).trim(), custo = Math.abs(parseInt(v, 10)) || 0;
         const pm = /Exige (?:o patamar|a Mão cheia) \(?(\d+)/i.exec(String(n.desc || '') + ' ' + String(gr.texto || ''));
-        out.push({ id: n.id, nome: n.nome, grau: Math.min(Math.max(1, g), n.graus.length), custo, inverso: v.startsWith('+'), patamar: pm ? +pm[1] : (/Exige a Mão cheia/i.test(n.desc || '') ? 7 : 0),
+        out.push({ arv: true, id: n.id, nome: n.nome, grau: Math.min(Math.max(1, g), n.graus.length), custo, inverso: v.startsWith('+'), patamar: pm ? +pm[1] : (/Exige a Mão cheia/i.test(n.desc || '') ? 7 : 0),
           desc: String(gr.texto || '') + (n.desc ? '\n' + String(n.desc).replace(/^[^\n]*\n/, '') : ''), usos: n.usos || [] });
       }
     }
@@ -205,7 +205,7 @@ const PainelBarras = (() => {
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
       const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : '';
-      out.push({ id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      out.push({ m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }

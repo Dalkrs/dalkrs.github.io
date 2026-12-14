@@ -506,8 +506,109 @@
   ]);
   const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   function toqueAuto(h) { return TOQUE_DO_EL[h && h.el] || (h && h.td === 'forca' && h.sp && h.sp.f && h.sp.f !== 'alvo' ? 'cratera' : ''); }
+  /* (lote 340) Buscar, favoritar e filtrar as habilidades — o mesmo nas Cenas (o painel do token), na Oficina e na ficha.
+     Os favoritos são de cada pessoa: ficam neste navegador (tinycats:habFav), pela habilidade da biblioteca (h.m) ou pelo id.
+     A lista que filtra marca cada item com hfAttrs(h); a barra é filtroHTML(f); hfLigar(caixa, f) liga os toques;
+     hfAplicar(caixa, f) esconde o que não passa. f = { q, tp, el, g, o, fav } (tudo vazio: mostra todas). */
+  const HF_CHAVE = 'tinycats:habFav';
+  const hfNorm = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const hfEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function hfFavs() { try { const v = JSON.parse(root.localStorage.getItem(HF_CHAVE) || '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (e) { return new Set(); } }
+  const hfChave = h => String((h && (h.m || h.hid || h.id)) || '').replace(/^(ed|od):/, '');
+  function hfAlternar(k) {
+    const s = hfFavs(); k = String(k || ''); if (!k) return false;
+    if (s.has(k)) s.delete(k); else s.add(k);
+    try { root.localStorage.setItem(HF_CHAVE, JSON.stringify([...s].slice(-600))); } catch (e) { /* sem espaço */ }
+    return s.has(k);
+  }
+  const HF_TIPOS = Object.freeze([['Ativo', 'Ativa'], ['Reativo', 'Reação'], ['Passivo', 'Passiva']]);
+  const HF_ORIGENS = Object.freeze([['classe', 'Classe'], ['raca', 'Raça'], ['especial', 'Especial'], ['arvore', 'Árvore']]);
+  const grupoDoEspecial = k => { const x = ESPECIAIS.find(e => e[0] === k); return x ? x[2] : ''; };
+  const HF_GRUPOS = () => [...new Set(ESPECIAIS.map(e => e[2]))];
+  const nomeEl = k => { const R = root.TC && root.TC.rules; return (R && R.ELEM_INFO && R.ELEM_INFO[k] && R.ELEM_INFO[k].nome) || k; };
+  /* os dados de uma habilidade para o filtro (h: a do editor, ou o item do painel das Cenas, que traz tipo/cat/exk) */
+  function hfDados(h) {
+    const exk = (h && (h.exk || (h.sp && h.sp.ex && h.sp.ex.k))) || '';
+    const tipo = h && h.tipo ? ({ Ativa: 'Ativo', 'Reação': 'Reativo', Passiva: 'Passivo' }[h.tipo] || h.tipo) : 'Ativo';
+    const o = h && h.cat ? h.cat : (h && h.arv ? 'arvore' : (h && h.ed === false ? 'arvore' : 'especial'));
+    return { k: hfChave(h), n: hfNorm([h && h.nome, h && h.desc, h && h.vin].filter(Boolean).join(' ')), tp: tipo, el: (h && h.el) || '', g: grupoDoEspecial(exk), o };
+  }
+  function hfAttrs(h) {
+    const d = hfDados(h);
+    return `data-hf="1" data-hfk="${hfEsc(d.k)}" data-hfn="${hfEsc(d.n)}" data-hftp="${hfEsc(d.tp)}" data-hfel="${hfEsc(d.el)}" data-hfg="${hfEsc(d.g)}" data-hfo="${hfEsc(d.o)}"`;
+  }
+  function hfPassa(d, f, favs) {
+    if (!f) return true;
+    if (f.fav && !favs.has(d.k)) return false;
+    if (f.tp && d.tp !== f.tp) return false;
+    if (f.el && d.el !== f.el) return false;
+    if (f.g && d.g !== f.g) return false;
+    if (f.o && d.o !== f.o) return false;
+    if (f.q) { const pal = hfNorm(f.q).split(/\s+/).filter(Boolean); if (!pal.every(p => d.n.includes(p))) return false; }
+    return true;
+  }
+  /* a estrela de favorito (um span, para caber dentro do botão da habilidade nas Cenas) */
+  function hfEstrela(h) {
+    const k = hfChave(h), on = hfFavs().has(k);
+    return `<span class="hf-star${on ? ' on' : ''}" role="button" tabindex="0" data-hfav="${hfEsc(k)}" aria-pressed="${on}" aria-label="${on ? 'Tirar dos favoritos' : 'Pôr nos favoritos'}" title="${on ? 'Favorita (clique para tirar)' : 'Favoritar'}">${on ? '★' : '☆'}</span>`;
+  }
+  const hfOpts = (L, v, todos) => `<option value="">${todos}</option>` + L.map(([k, n]) => `<option value="${hfEsc(k)}"${k === v ? ' selected' : ''}>${hfEsc(n)}</option>`).join('');
+  /* a barra: a busca, "só favoritas" e os quatro filtros. o.compacto: os filtros atrás do botão "Filtros" (no painel das Cenas) */
+  function filtroHTML(f, o) {
+    f = f || {}; o = o || {};
+    const ativos = ['tp', 'el', 'g', 'o'].filter(k => f[k]).length;
+    const sel = (k, L, todos) => `<select class="hf-sel" data-hfs="${k}" aria-label="${hfEsc(todos)}">${hfOpts(L, f[k] || '', todos)}</select>`;
+    const filtros = sel('tp', HF_TIPOS, 'Tipo: todos') + sel('el', ELEMS.map(k => [k, nomeEl(k)]), 'Elemento: todos') + sel('g', HF_GRUPOS().map(g => [g, g]), 'Efeito especial: todos') + sel('o', HF_ORIGENS, 'Origem: todas');
+    return `<div class="hf-barra${o.compacto ? ' compacto' : ''}" data-hfbarra>
+      <div class="hf-l1"><input type="search" class="hf-q" data-hfq="1" placeholder="Procurar habilidade" value="${hfEsc(f.q || '')}" autocomplete="off" aria-label="Procurar habilidade">
+        <button type="button" class="hf-bt hf-fav${f.fav ? ' on' : ''}" data-hfsofav="1" aria-pressed="${!!f.fav}" title="Mostrar só as favoritas">★</button>
+        ${o.compacto ? `<button type="button" class="hf-bt hf-mais${f.aberto ? ' on' : ''}" data-hfmais="1" aria-expanded="${!!f.aberto}" title="Filtrar por tipo, elemento, efeito e origem">Filtros${ativos ? ' (' + ativos + ')' : ''}</button>` : ''}
+        ${ativos || f.q || f.fav ? '<button type="button" class="hf-bt hf-limpa" data-hflimpa="1" title="Tirar a busca e os filtros">Limpar</button>' : ''}</div>
+      <div class="hf-l2"${o.compacto && !f.aberto ? ' hidden' : ''}>${filtros}</div>
+      <p class="hf-nada" data-hfnada hidden>Nenhuma habilidade com essa busca.</p></div>`;
+  }
+  function hfAplicar(caixa, f) {
+    if (!caixa) return 0;
+    const favs = hfFavs(), ativo = !!(f && (f.q || f.tp || f.el || f.g || f.o || f.fav)); let n = 0, tot = 0;
+    caixa.classList.toggle('hf-ativo', ativo);
+    for (const it of caixa.querySelectorAll('[data-hf]')) {
+      const d = { k: it.dataset.hfk || '', n: it.dataset.hfn || '', tp: it.dataset.hftp || '', el: it.dataset.hfel || '', g: it.dataset.hfg || '', o: it.dataset.hfo || '' };
+      // (data-hffora: fora da aba de agora, como a classe no painel das Cenas — só aparece buscando ou filtrando)
+      const ok = hfPassa(d, f, favs) && (ativo || !it.dataset.hffora); it.hidden = !ok; it.classList.toggle('hf-esc', !ok); tot++; if (ok) n++;
+      const st = it.querySelector('[data-hfav]'); if (st) { const on = favs.has(st.dataset.hfav); st.classList.toggle('on', on); st.textContent = on ? '★' : '☆'; st.setAttribute('aria-pressed', String(on)); }
+    }
+    const nada = caixa.querySelector('[data-hfnada]'); if (nada) nada.hidden = !(tot && !n);
+    return n;
+  }
+  /* liga os toques da barra e das estrelas de uma caixa (uma vez por caixa). aoMudar(f): quando o filtro muda (para guardar). */
+  function hfLigar(caixa, f, aoMudar) {
+    if (!caixa) return;
+    caixa.__hf = f;
+    if (caixa.__hfLigado) { hfAplicar(caixa, f); return; }
+    caixa.__hfLigado = true;
+    const F = () => caixa.__hf, mudou = (redesenhaBarra) => {
+      hfAplicar(caixa, F());
+      if (redesenhaBarra) { const b = caixa.querySelector('[data-hfbarra]'); if (b) { const q = b.querySelector('[data-hfq]'), foco = q && q === caixa.ownerDocument.activeElement; b.outerHTML = filtroHTML(F(), { compacto: b.classList.contains('compacto') }); if (foco) { const q2 = caixa.querySelector('[data-hfq]'); if (q2) { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } } } }
+      if (aoMudar) aoMudar(F());
+    };
+    caixa.addEventListener('input', e => { const q = e.target.closest && e.target.closest('[data-hfq]'); if (!q) return; F().q = q.value; mudou(false); const b = caixa.querySelector('[data-hflimpa]'); if (!b && q.value) mudou(true); });
+    caixa.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-hfs]'); if (!s) return; F()[s.dataset.hfs] = s.value; mudou(true); });
+    const toque = e => {
+      const st = e.target.closest && e.target.closest('[data-hfav]');
+      if (st) { e.preventDefault(); e.stopPropagation(); hfAlternar(st.dataset.hfav); mudou(false); return true; }
+      const b = e.target.closest && e.target.closest('[data-hfsofav],[data-hfmais],[data-hflimpa]'); if (!b || !caixa.contains(b)) return false;
+      e.preventDefault(); e.stopPropagation();
+      if (b.dataset.hfsofav) F().fav = !F().fav;
+      else if (b.dataset.hfmais) F().aberto = !F().aberto;
+      else { const ab = F().aberto; for (const k of ['q', 'tp', 'el', 'g', 'o']) F()[k] = ''; F().fav = false; F().aberto = ab; }
+      mudou(true); return true;
+    };
+    caixa.addEventListener('click', toque, true);
+    caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
+    hfAplicar(caixa, f);
+  }
   const API = { ESPECIAIS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
-    norm, normOdSp, spDoOd, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
+    norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -132,8 +132,8 @@ window.FichasHabs = (() => {
     const od = Hh.temOd(h, p.u) ? `<div class="hb-od"><b>Overdrive</b> <div class="hb-uso od" title="${p.o} de ${h.od.max}"><i style="width:${Math.round(p.o / h.od.max * 100)}%"></i></div> <span class="hint">${p.o} de ${h.od.max}${Hh.odCheio(h, p) ? ' · pronto' : ''}</span>${ed ? `<span class="hb-odbtn" title="Mexer na barra à mão (outra atividade encheu, ou o mestre decidiu)"><button type="button" class="mini" data-hbod="${k}" data-v="-1" aria-label="Menos 1">−1</button><button type="button" class="mini" data-hbod="${k}" data-v="1" aria-label="Mais 1">+1</button><button type="button" class="mini" data-hbod="${k}" data-v="cheio">Encher</button><button type="button" class="mini" data-hbod="${k}" data-v="vazio">Esvaziar</button></span>` : ''}${h.od.txt ? `<div class="hint">${e(h.od.txt)}</div>` : ''}</div>` : '';
     const gtxt = h.graus && g > 0 && h.graus[g - 1].txt ? `<div class="hint">${e(Hh.GRAUS[g])}: ${e(h.graus[g - 1].txt)}</div>` : '';
     const rs = Hh.resumo(h, g);
-    return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}" data-hbc="${k}">
-      <div class="hb-topo"><b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e(Hh.GRAUS[g])}</span> ${chips(h)}
+    return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}" data-hbc="${k}" ${Hh.hfAttrs ? Hh.hfAttrs(h) : ''}>
+      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e(Hh.GRAUS[g])}</span> ${chips(h)}
         <span style="margin-left:auto;display:flex;gap:6px">${ed ? `<button type="button" class="mini" data-hbed="${k}">Editar</button><button type="button" class="mini danger" data-hbx="${k}" title="Tira esta habilidade da ficha">×</button>` : ''}</span></div>
       ${rs ? `<div class="hb-rs">${e(rs)}</div>` : ''}
       ${h.desc ? `<p class="hb-d">${e(h.desc)}</p>` : ''}
@@ -142,6 +142,8 @@ window.FichasHabs = (() => {
       ${od}
     </div>`;
   }
+  // (lote 340) a busca, os favoritos e os filtros da lista da ficha (um filtro só, neste aparelho)
+  const F_FICHA = { q: '', tp: '', el: '', g: '', o: '', fav: false };
   function painel(pc) {
     if (!H() || !pc) return '';
     const l = lista(pc), ed = podeEd(pc), M_ = mestra(), bib = M_ ? bibDe() : [];
@@ -155,6 +157,7 @@ window.FichasHabs = (() => {
           ${ed ? '<button type="button" class="mini primary" data-hbnova="1">+ Habilidade</button>' : ''}</span></div>
       <div class="bd">
         ${disp.length ? `<div class="hb-disp"><span class="eyebrow">Disponíveis de ${e(vins.join(' e '))}</span><div class="hb-disp-l">${disp.map(b => `<button type="button" class="mini" data-hbdar="${e(b.id)}" title="${e(H().resumo(b, 0) || b.desc || '')}">+ ${e(b.nome)}</button>`).join('')}</div></div>` : ''}
+        ${l.length > 1 && H().filtroHTML ? H().filtroHTML(F_FICHA) : ''}
         ${l.length ? l.map(h => cartao(pc, h, ed, M_)).join('') : `<div class="hint">Nenhuma habilidade ainda. ${ed ? '“+ Habilidade” abre o editor.' : ''}</div>`}
         ${FichasExtras.htmlEfeitosEquipados(pc)}
       </div></div>`;
@@ -830,7 +833,7 @@ window.FichasHabs = (() => {
   function biblioteca(pcAtual) {
     const ex = X(), Hh = H(); if (!ex || !Hh || !mestra()) return;
     conferir();
-    const filtro = pagHost ? filtroPag : { q: '', vin: '', ef: '', autor: '' };
+    const filtro = pagHost ? filtroPag : filtroJan;
     const vinsT = [...new Set(nomesDe('raca').concat(nomesDe('classe')).concat(bibDe().map(b => b.vin).filter(Boolean)))];
     const corpo = `
       <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button></div>
@@ -842,6 +845,11 @@ window.FichasHabs = (() => {
         <select data-fef><option value="">Efeito: todos</option>${opts(Hh.EFEITOS, '')}</select>
         <select data-fau><option value="">Autor: todos</option><option value="mestre">Mestre</option><option value="jogador">Jogador</option></select>
         <select data-fras><option value="">Todas</option><option value="1">Só os rascunhos</option></select>
+        ${Hh.HF_TIPOS ? `<select data-ftp><option value="">Tipo: todos</option>${Hh.HF_TIPOS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+        <select data-fel><option value="">Elemento: todos</option>${Hh.ELEMS.map(k => `<option value="${k}">${e((R_() && R_().ELEM_INFO && R_().ELEM_INFO[k] && R_().ELEM_INFO[k].nome) || k)}</option>`).join('')}</select>
+        <select data-fg><option value="">Efeito especial: todos</option>${Hh.HF_GRUPOS().map(g => `<option>${e(g)}</option>`).join('')}</select>
+        <select data-fo><option value="">Origem: todas</option>${Hh.HF_ORIGENS.filter(x => x[0] !== 'arvore').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+        <button type="button" class="mini hf-fav" data-ffav aria-pressed="false" title="Mostrar só as favoritas">★ Favoritas</button>` : ''}
         <button type="button" class="mini" data-bregua title="Os números da régua: o dano e o custo de cada tier (o semáforo e a prévia do editor usam)">Régua…</button>
       </div>
       <div data-blista class="hb-bib"></div>
@@ -857,13 +865,16 @@ window.FichasHabs = (() => {
     });
     const pintar = () => {
       const quem = {}; for (const pc of S.personagens || []) for (const h of lista(pc)) if (h.m) (quem[h.m] = quem[h.m] || []).push(pc.nome || '?');
-      const b = bibDe().filter(x => (!filtro.q || x.nome.toLowerCase().includes(filtro.q.toLowerCase()))
-        && (!filtro.vin || (filtro.vin === '-' ? !x.vin : x.vin === filtro.vin)) && (!filtro.ef || Hh.efeitos(x).includes(filtro.ef)) && (!filtro.autor || x.autor === filtro.autor) && (!filtro.ras || x.rasc))
+      const favs = Hh.hfFavs ? Hh.hfFavs() : new Set();
+      const b = bibDe().filter(x => (!filtro.q || Hh.hfDados({ nome: x.nome, desc: x.desc, vin: x.vin }).n.includes(String(filtro.q).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()))
+        && (!filtro.vin || (filtro.vin === '-' ? !x.vin : x.vin === filtro.vin)) && (!filtro.ef || Hh.efeitos(x).includes(filtro.ef)) && (!filtro.autor || x.autor === filtro.autor) && (!filtro.ras || x.rasc)
+        && (!Hh.hfPassa || Hh.hfPassa(Object.assign(Hh.hfDados(Object.assign({}, x, { m: x.id })), { n: '' }), { tp: filtro.tp, el: filtro.el, g: filtro.g, o: filtro.o, fav: filtro.fav }, favs)))
         .sort((a, c) => a.nome.localeCompare(c.nome, 'pt'));
-      q(m, '[data-blista]').innerHTML = b.map(x => `<div class="hb-bl"><div>${icHtml(x)}<b>${e(x.nome)}</b> ${chips(x)}<div class="hint">${e(Hh.resumo(x, 0) || x.desc.slice(0, 120))}</div>${quem[x.id] ? `<div class="hint">Com: ${e(quem[x.id].join(', '))}</div>` : ''}</div>
+      q(m, '[data-blista]').innerHTML = b.map(x => `<div class="hb-bl"><div>${Hh.hfEstrela ? Hh.hfEstrela({ m: x.id }) : ''}${icHtml(x)}<b>${e(x.nome)}</b> ${chips(x)}<div class="hint">${e(Hh.resumo(x, 0) || x.desc.slice(0, 120))}</div>${quem[x.id] ? `<div class="hint">Com: ${e(quem[x.id].join(', '))}</div>` : ''}</div>
         <span class="hb-bacts">${pcAtual && podeEd(pcAtual) && !lista(pcAtual).some(h => h.m === x.id) ? `<button type="button" class="mini primary" data-bdar="${e(x.id)}">Dar a ${e(pcAtual.nome || 'este')}</button>` : ''}
         <button type="button" class="mini" data-bed="${e(x.id)}">Editar</button><button type="button" class="mini" data-bdup="${e(x.id)}" title="Faz uma cópia para virar outra (ex.: Bola de Fogo → Bola de Gelo)">Duplicar</button><button type="button" class="mini danger" data-bx="${e(x.id)}">Apagar</button></span></div>`).join('')
         || '<div class="hint">Nenhuma habilidade com esses filtros.</div>';
+      qa(m, '[data-blista] [data-hfav]').forEach(st => st.onclick = ev => { ev.preventDefault(); Hh.hfAlternar(st.dataset.hfav); pintar(); });   // (lote 340) favoritar
       qa(m, '[data-bdar]').forEach(bt => bt.onclick = () => { const x = bibDe().find(y => y.id === bt.dataset.bdar); if (x) { dar(pcAtual, x); pintar(); } });
       qa(m, '[data-bed]').forEach(bt => bt.onclick = () => { const x = bibDe().find(y => y.id === bt.dataset.bed); if (!x) return; fechar();
         editor(null, Object.assign({}, x, { m: x.id }), novo => { const f0 = foto(), mo = Hh.molde(Object.assign(novo, { m: x.id })); porBib(bibDe().map(y => (y.id === mo.id ? mo : y))); const n = espalhar(mo); save(); renderFicha();
@@ -888,14 +899,18 @@ window.FichasHabs = (() => {
     q(m, '[data-fef]').onchange = ev => { filtro.ef = ev.target.value; pintar(); };
     q(m, '[data-fau]').onchange = ev => { filtro.autor = ev.target.value; pintar(); };
     q(m, '[data-fras]').onchange = ev => { filtro.ras = ev.target.value === '1'; pintar(); };   // (lote 243)
+    // (lote 340) tipo, elemento, efeito especial, origem e só as favoritas
+    for (const [sel, k] of [['[data-ftp]', 'tp'], ['[data-fel]', 'el'], ['[data-fg]', 'g'], ['[data-fo]', 'o']]) { const el = q(m, sel); if (el) { el.value = filtro[k] || ''; el.onchange = ev => { filtro[k] = ev.target.value; pintar(); }; } }
+    { const bf = q(m, '[data-ffav]'); if (bf) { const pinta = () => { bf.classList.toggle('on', !!filtro.fav); bf.setAttribute('aria-pressed', String(!!filtro.fav)); }; pinta(); bf.onclick = () => { filtro.fav = !filtro.fav; pinta(); pintar(); }; } }
     q(m, '[data-bregua]').onclick = () => editarRegua();
     q(m, '[data-bnova]').onclick = () => { fechar(); editor(null, null, novo => { const f0 = foto(); novo.autor = 'mestre'; const mo = Hh.molde(novo); porBib(bibDe().concat([mo])); save(); renderFicha(); aviso('“' + mo.nome + '” entrou na biblioteca.', () => voltarFoto(f0)); biblioteca(pcAtual); }); };
     pintar();
     if (pagHost) { q(m, '[data-fq]').value = filtro.q; q(m, '[data-fvin]').value = filtro.vin; q(m, '[data-fef]').value = filtro.ef; q(m, '[data-fau]').value = filtro.autor; }
   }
+  const filtroJan = { q: '', vin: '', ef: '', autor: '', tp: '', el: '', g: '', o: '', fav: false };          // (lote 340: lembrado entre aberturas)
   /* (lote 228) a página da Oficina (fichas/?habilidades, a aba Habilidades do Preparar) */
   let pagHost = null;
-  const filtroPag = { q: '', vin: '', ef: '', autor: '' };
+  const filtroPag = { q: '', vin: '', ef: '', autor: '', tp: '', el: '', g: '', o: '', fav: false };
   /* (lote 243) A régua: o dano (atributo × multiplicador + soma) e o custo (de–até) de cada tier. O mestre muda; vale para o
      semáforo e a prévia do editor, em todas as fichas (cfg.regua). "Voltar à aprovada" põe os números de antes. */
   function editarRegua() {
@@ -1029,6 +1044,7 @@ window.FichasHabs = (() => {
   function ligar(host) {
     const pn = host.querySelector('#painelHabs'); if (!pn || !pn.dataset.hbpc) return;
     const pc = pcDe(pn.dataset.hbpc); if (!pc) return;
+    if (H().hfLigar && pn.querySelector('[data-hfbarra]')) H().hfLigar(pn, F_FICHA);          // (lote 340)
     const nova = q(pn, '[data-hbnova]'); if (nova) nova.onclick = () => editor(pc, null, novo => salvarNaFicha(pc, novo));
     const bib = q(pn, '[data-hbbib]'); if (bib) bib.onclick = () => biblioteca(pc);
     qa(pn, '[data-hbdar]').forEach(b => b.onclick = () => { const x = bibDe().find(y => y.id === b.dataset.hbdar); if (x) dar(pc, x); });

@@ -1300,6 +1300,22 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-pips i.on { background: var(--pb-enche); }
 .pb-grupo + .pb-grupo { margin-top: 10px; }
 .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* (lote 340) a busca, os favoritos e os filtros das habilidades */
+.hf-barra { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; }
+.hf-l1 { display: flex; gap: 5px; align-items: center; }
+.hf-q { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #0006; color: inherit; font: inherit; font-size: 12px; }
+.hf-bt { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #ffffff08; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.hf-bt.on, .hf-fav.on { border-color: #d9a441; color: #ffd27a; background: #d9a44122; }
+.hf-l2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.hf-l2[hidden] { display: none; }
+.hf-sel { min-width: 0; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--pb-linha); background: #0006; color: inherit; font: inherit; font-size: 12px; }
+.hf-nada { margin: 0; font-size: 12px; opacity: .75; }
+.hf-star { display: inline-block; margin-left: 4px; color: #cdb27a88; cursor: pointer; font-size: 13px; line-height: 1; }
+.hf-star.on { color: #ffd27a; }
+.hf-star:hover, .hf-star:focus-visible { color: #ffd27a; outline: none; }
+.pb-ui .hf-star { margin: 0 4px 0 0; }
+[data-hf][hidden] { display: none !important; }
+.hf-ativo .hf-vazio-cl { display: none; }
 .pb-par { display: inline-flex; }
 .pb-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--pb-linha); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: transparent; color: var(--pb-tinta); line-height: 1.2; height: auto; }
 .pb-chip b { font-weight: 800; color: var(--pb-enche); }
@@ -1733,10 +1749,10 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=31"></script>
+<script src="../tc/barras-painel.js?v=32"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=22"></script>
+<script src="../tc/habilidades.js?v=23"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -59435,7 +59451,7 @@ const PainelBarras = (() => {
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
-      const marcas = { mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
@@ -59464,7 +59480,7 @@ const PainelBarras = (() => {
         if (!u) continue;
         const v = String(u.v == null ? '' : u.v).trim(), custo = Math.abs(parseInt(v, 10)) || 0;
         const pm = /Exige (?:o patamar|a Mão cheia) \(?(\d+)/i.exec(String(n.desc || '') + ' ' + String(gr.texto || ''));
-        out.push({ id: n.id, nome: n.nome, grau: Math.min(Math.max(1, g), n.graus.length), custo, inverso: v.startsWith('+'), patamar: pm ? +pm[1] : (/Exige a Mão cheia/i.test(n.desc || '') ? 7 : 0),
+        out.push({ arv: true, id: n.id, nome: n.nome, grau: Math.min(Math.max(1, g), n.graus.length), custo, inverso: v.startsWith('+'), patamar: pm ? +pm[1] : (/Exige a Mão cheia/i.test(n.desc || '') ? 7 : 0),
           desc: String(gr.texto || '') + (n.desc ? '\n' + String(n.desc).replace(/^[^\n]*\n/, '') : ''), usos: n.usos || [] });
       }
     }
@@ -59515,7 +59531,7 @@ const PainelBarras = (() => {
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
       const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : '';
-      out.push({ id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      out.push({ m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }

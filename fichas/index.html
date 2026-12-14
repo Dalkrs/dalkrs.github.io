@@ -2006,6 +2006,16 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .hb-abas{display:flex;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--line-2,#333a46)}.hb-aba{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.7}.hb-aba.on{border-bottom-color:var(--brass,#d9a441);opacity:1}
 .hb-copiar{margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line-2,#3a3f4b);border-radius:9px}
 .hb-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.hb-filtros input{flex:1;min-width:160px}
+/* (lote 340) a busca, os favoritos e os filtros das habilidades */
+.hf-barra{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.hf-l1{display:flex;gap:6px;align-items:center}.hf-q{flex:1;min-width:0}
+.hf-l2{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hf-l2[hidden]{display:none}
+@media(max-width:720px){.hf-l2{grid-template-columns:1fr 1fr}}
+.hf-bt{white-space:nowrap}.hf-bt.on,.hf-fav.on{border-color:#d9a441;color:#b07a10;background:#d9a44122}
+.hf-nada{margin:0;font-size:13px;opacity:.75}
+.hf-star{display:inline-block;margin-right:6px;color:#b9a27a;cursor:pointer;font-size:16px;line-height:1;user-select:none}
+.hf-star.on{color:#e0a81e}.hf-star:hover,.hf-star:focus-visible{color:#e0a81e;outline:none}
+[data-hf][hidden]{display:none!important}
 .hb-bib{max-height:56vh;overflow:auto;display:grid;gap:6px}
 .hb-bl{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line-2,#333a46);border-radius:9px}
 .hb-bl>div{flex:1;min-width:0}.hb-bacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -2207,10 +2217,10 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="aptidoes.js?v=5"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=5"></script>
-<script src="../tc/habilidades.js?v=22"></script>
+<script src="../tc/habilidades.js?v=23"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=22"></script>
+<script src="habilidades.js?v=23"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
