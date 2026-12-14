@@ -77,7 +77,7 @@ ok(ev && ev.tipo === 'horda' && ev.lua === 'olho' && N.EVENTOS.horda.nome === 'H
     const c0 = P.locator('dialog.luas-dl .lua-card').nth(0);
     await c0.locator('input[type=text]').first().fill('Yamaluna');
     await c0.locator('.lua-nomes input').nth(2).fill('Plena');
-    await c0.locator('select').selectOption('2');
+    await c0.locator('.lua-fases select').selectOption('2');
     await P.locator('dialog.luas-dl button[type=submit]').click(); await w(300);
     const l = (await mapaAgora()).cal.luas[0], dia = (await mapaAgora()).cal.dia;
     ok(l.nome === 'Yamaluna' && l.nomes[2] === 'Plena' && N.faseDaLua(l, dia).nome === 'Plena', 'mudar o nome, o nome da fase e a fase de hoje');

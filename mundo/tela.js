@@ -1570,7 +1570,9 @@
       if (algum) for (const kk of ['rosa', 'cinza']) { c.fillStyle = cor[kk]; c.fill(caminhos[kk]); }
     }
     if (noite) {
-      c.fillStyle = 'rgba(8,14,40,0.42)'; c.fillRect(0, 0, W, H);
+      // (lote 334) a luz das luas no céu deixa a noite menos escura (a cheia mais)
+      let luar = 0; try { if (m.cal && Array.isArray(m.cal.luas) && N().luasDoDia) { const cr = new Map(m.cal.luas.map(l => [l.id, l])); for (const l of N().luasDoDia(m.cal, m.cal.dia)) if (l.ceu && ((cr.get(l.id) || {}).luz || (l.id === 'olho' ? 'sangue' : 'normal')) === 'normal') luar += (l.fase ? l.fase.luz / 100 : 0.6) * 0.5; } } catch (e) { luar = 0; }
+      c.fillStyle = `rgba(8,14,40,${(0.42 - 0.12 * Math.min(1, luar)).toFixed(3)})`; c.fillRect(0, 0, W, H);
       const LUZ = { cidade: 6, vila: 3, castelo: 4, porto: 5, templo: 3, torre: 2, capital: 8 };
       for (const o of m.objs || []) {
         if (o.k !== 'm' || !LUZ[o.ic] || (o.oculto && !mestreVe())) continue;
@@ -1584,7 +1586,8 @@
         }
       }
     }
-    fxL.noite = noite; try { fxLugares(c, fxL, 'alto'); } catch (e) { /* idem */ }
+    fxL.noite = noite; if (noite) try { fxLuas(c, fxL); } catch (e) { /* idem (lote 334) */ }
+    try { fxLugares(c, fxL, 'alto'); } catch (e) { /* idem */ }
     try { fxVida(c, fxL, 'alto'); } catch (e) { /* idem */ }
   }
   /* (lote 332) Os lugares do mundo, cada um com o seu efeito (no pixel, com "Animar os eventos"). Pelo terreno (vale em
@@ -1796,6 +1799,39 @@
       if (noite) vis(Vd.floresta, (p, X, Y) => { for (let j = 0; j < 2; j++) { const ph = Math.sin(T * (1.5 + hashPx(p.q, p.r, 980 + j)) + j * 2.6 + p.q * 0.7); if (ph < 0.4) continue;
         pt(X + (hashPx(p.q, p.r, 982 + j) - 0.5) * hx * 0.7 + Math.sin(T * 0.7 + j) * pp * 2, Y + (hashPx(p.q, p.r, 984 + j) - 0.5) * hx * 0.6 + Math.cos(T * 0.6 + j) * pp * 2, 1, `rgba(220,255,120,${(0.4 + ph * 0.6).toFixed(2)})`); } }, 2500);
     }
+  }
+  /* (lote 334) As luas à noite: cada lua no céu ilumina o mapa com a cor dela (mais forte na cheia) e brilha na água; a
+     lua de mau agouro (a Lua do olho: luz 'sangue') avermelha o mapa, que pulsa, com a borda mais escura. */
+  function fxLuas(c, o) {
+    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H } = o;
+    if (!m.cal || !Array.isArray(m.cal.luas) || !N().luasDoDia) return;
+    const cruas = new Map(m.cal.luas.map(l => [l.id, l])), ceu = N().luasDoDia(m.cal, m.cal.dia).filter(l => l.ceu);
+    if (!ceu.length) return;
+    const pp = Math.max(ps, Math.round(1.5 * dpr)), AG = N().TEX_AGUA || {};
+    const rgb = hx => { const n = parseInt(String(hx || '#dddddd').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    let sangue = false; const cores = [];
+    for (const l of ceu) {
+      const cr = cruas.get(l.id) || {}, luz = cr.luz || (l.id === 'olho' ? 'sangue' : 'normal');
+      if (luz === 'nada') continue;
+      if (luz === 'sangue') { sangue = true; continue; }
+      const f = l.fase ? l.fase.luz / 100 : 0.6, [r, g, b] = rgb(l.cor);
+      c.fillStyle = `rgba(${r},${g},${b},${(0.03 + 0.06 * f).toFixed(3)})`; c.fillRect(0, 0, W, H);      // (o tom; a noite já ficou mais clara pela luz dela)
+      cores.push([r, g, b, f]);
+    }
+    if (sangue) {
+      const a = 0.17 + 0.07 * Math.sin(T * 1.2);
+      c.fillStyle = `rgba(120,8,14,${(a + 0.06).toFixed(3)})`; c.fillRect(0, 0, W, H);
+      const gr = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+      gr.addColorStop(0, 'rgba(60,0,0,0)'); gr.addColorStop(1, `rgba(60,0,0,${(0.35 + 0.1 * Math.sin(T * 1.2)).toFixed(3)})`); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      cores.push([255, 70, 60, 0.8]);
+    }
+    // o brilho da lua na água
+    if (d && tam * k >= 10 && cores.length) { let n = 0;
+      for (const { t: tr, hs } of d.lista) { if (!AG[tr.tex]) continue;
+        for (const p of hs) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, tam * k)) continue;
+          const [r, g, b, f] = cores[(p.q + p.r) % cores.length], ph = Math.sin(T * (1.1 + hashPx(p.q, p.r, 990)) + hashPx(p.q, p.r, 991) * 20); if (ph < 0.75 - f * 0.2) continue;
+          c.fillStyle = `rgba(${r},${g},${b},${(0.5 + f * 0.4).toFixed(2)})`; c.fillRect(Math.round((X + (hashPx(p.q, p.r, 992) - 0.5) * tam * k * 0.6) / pp) * pp, Math.round((Y + (hashPx(p.q, p.r, 993) - 0.5) * tam * k * 0.5) / pp) * pp, pp * 2, pp);
+          if (++n > 4000) break; } } }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {

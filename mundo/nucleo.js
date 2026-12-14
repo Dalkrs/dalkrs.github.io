@@ -544,6 +544,8 @@
       const nomes = FASES_LUA.map((f, i) => (Array.isArray(x.nomes) && typeof x.nomes[i] === 'string' && x.nomes[i].trim() ? x.nomes[i].trim().slice(0, 30) : f));
       const l = { id, nome: texto(x.nome).trim().slice(0, 40) || 'Lua ' + (out.length + 1), cor, fases: x.fases !== false, ciclo: inteiro(x.ciclo, 30, 2, 1000),
         desloc: 0, nomes, chance: inteiro(x.chance, 100, 0, 100), horda: x.horda === true };
+      // (lote 334) a luz no mapa: 'normal' (a cor dela, mais forte na cheia), 'sangue' (avermelha e pulsa), 'nada'
+      l.luz = x.luz === 'sangue' || x.luz === 'nada' ? x.luz : (x.luz == null && id === 'olho' ? 'sangue' : 'normal');
       l.desloc = inteiro(x.desloc, 0, 0, l.ciclo - 1);
       if (ehObj(x.forca) && Number.isInteger(x.forca.d) && x.forca.d >= 0) l.forca = { d: x.forca.d, v: x.forca.v !== false };
       out.push(l);

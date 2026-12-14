@@ -75,6 +75,8 @@
       document.addEventListener('keydown', ev => { if (aberto && ev.key === 'Escape') fechar(); });
     }
     const v = vista(), cal = v && v.cal, ls = cal ? N().luasDoDia(cal, cal.dia) : [];
+    // (lote 334) na primeira vez depois da novidade, o mestre recebe a janela das luas para configurar
+    try { const A = app(), k = 'tinycats:mundo:luasLuz:' + (A && A.mapa ? A.mapa.id : ''); if (ls.length && mestre() && A && A.mapa && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); setTimeout(() => { if (!document.querySelector('.luas-dl')) editar({ novo: true }); }, 900); } } catch (e) { /* sem guardar: não abre */ }
     const chave = JSON.stringify([ls, mestre(), cal ? cal.dia : null, aberto]);
     if (chave === ultimo) return;
     ultimo = chave;
@@ -82,6 +84,7 @@
     caixa.hidden = !v || (!ls.length && !mestre());
     if (caixa.hidden) { aberto = false; return; }
     if (!ls.length) {
+      try { const A = app(); if (mestre() && A && A.mapa) localStorage.setItem('tinycats:mundo:luasLuz:' + A.mapa.id, '1'); } catch (e) { /* (lote 334) mapa sem luas: a novidade não precisa abrir */ }
       caixa.append(h('button', { type: 'button', class: 'luas-bt luas-novo', title: 'Pôr as luas no céu deste mapa: a Lua Kitsune, a Lua secundária e a Lua do olho (você muda tudo depois)',
         onclick: porLuas }, desenho({ ceu: true, cor: '#d9d4ff', fase: { pos: 0.3, luz: 70 } }, 18), h('span', { text: 'Luas' })));
       return;
@@ -171,7 +174,8 @@
 
   /* ---------------- a janela "As luas" ---------------- */
   const FASE_POS = [0, 0.25, 0.5, 0.75];
-  function editar() {
+  function editar(op) {
+    op = op || {};
     const A = app();
     if (!A || !mestre() || !A.mapa) return;
     const idMapa = A.mapa.id, dia = Math.floor(A.mapa.cal.dia);
@@ -203,6 +207,10 @@
       chance.oninput = () => { l.chance = Math.max(0, Math.min(100, Math.round(Number(chance.value) || 0))); };
       const horda = h('input', { type: 'checkbox' }); horda.checked = !!l.horda;
       horda.onchange = () => { l.horda = horda.checked; prev(); };
+      // (lote 334) a luz da lua no Mapa-múndi, à noite
+      const luz = h('select', null, [['normal', 'Ilumina com a cor dela (mais forte na cheia)'], ['sangue', 'Avermelha o mapa e pulsa (lua de mau agouro)'], ['nada', 'Não muda a luz do mapa']].map(([v, t]) => h('option', { value: v, text: t })));
+      luz.value = l.luz || (l.id === 'olho' ? 'sangue' : 'normal'); l.luz = luz.value;
+      luz.onchange = () => { l.luz = luz.value; };
       const pv = h('span', { class: 'lua-prev' });
       function prev() { pv.replaceChildren(desenho({ ceu: true, cor: l.cor, horda: l.horda, fase: l.fases !== false ? N().faseDaLua(l, dia) : null }, 46)); }
       prev();
@@ -212,7 +220,8 @@
         h('label', { class: 'op' }, temF, h('span', { text: 'Ela tem fases (nova, crescente, cheia, minguante)' })),
         caixaF,
         campo('Chance de estar no céu numa noite (%)', chance, '100 = toda noite. A Lua do olho começa com 5.'),
-        h('label', { class: 'op' }, horda, h('span', { text: 'Quando ela sobe, começam as hordas (você é avisado e o mapa ganha uma Horda)' })));
+        h('label', { class: 'op' }, horda, h('span', { text: 'Quando ela sobe, começam as hordas (você é avisado e o mapa ganha uma Horda)' })),
+        campo('A luz no mapa, à noite', luz, 'No Mapa-múndi em pixel, quando ela está no céu.'));
     }
     function montar() {
       corpo.replaceChildren(...lista.map(card));
@@ -224,6 +233,7 @@
     const salvar = h('button', { type: 'submit', class: 'btn pri', text: 'Salvar as luas' });
     const form = h('form', { class: 'dl', novalidate: true },
       h('h2', { text: 'As luas' }),
+      op.novo ? h('p', { class: 'lua-novo', text: 'Novidade: as luas agora iluminam o Mapa-múndi à noite. Confira o nome, a cor, as fases e a chance de cada uma, e escolha como cada lua muda a luz do mapa. A Lua do olho já vem avermelhando o mapa quando sobe.' }) : null,
       h('p', { text: 'Os jogadores veem as luas e a fase delas, no canto do mapa. A chance e quando ela volta, só você.' }),
       corpo, err,
       h('div', { class: 'pe' }, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: fim }), salvar));
