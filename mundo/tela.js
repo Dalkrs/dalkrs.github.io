@@ -1543,6 +1543,7 @@
     }
     const fxL = { m, d, T, sx, sy, k, ps, dpr, tam, dentro, W, H, noite: false };      // (lote 332) os lugares do mundo
     try { fxLugares(c, fxL, 'baixo'); } catch (e) { /* um efeito que falha não para o mapa */ }
+    try { fxVida(c, fxL, 'baixo'); } catch (e) { /* idem (lote 333) */ }
     // 4) o dia e a noite: o fim do dia avermelha, a noite escurece; as cidades acendem
     const tpd = Math.max(1, Number(m.cal && m.cal.tpd) || 10), tempo = Math.max(0, Number(m.cal && m.cal.tempo) || 0) % tpd, f = tempo / tpd;
     // (lote 281) a hora vem do calendário do mapa (o mesmo das cenas): amanhecer, dia, entardecer e noite (aba Mapa)
@@ -1584,6 +1585,7 @@
       }
     }
     fxL.noite = noite; try { fxLugares(c, fxL, 'alto'); } catch (e) { /* idem */ }
+    try { fxVida(c, fxL, 'alto'); } catch (e) { /* idem */ }
   }
   /* (lote 332) Os lugares do mundo, cada um com o seu efeito (no pixel, com "Animar os eventos"). Pelo terreno (vale em
      qualquer mapa) e, nos lugares com nome, pelo marcador ou pela região do mapa do Bruno:
@@ -1597,7 +1599,7 @@
      · o Resíduo de metal solta poeira de ferrugem e faíscas; a Cratera pulsa em roxo.
      camada 'baixo': por baixo da noite (o gás, a poeira, as gotas, o redemoinho); 'alto': por cima (o que brilha). */
   let fxLug = null;
-  if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug };      // (para os testes)
+  if (/[?&]debug\b/.test(location.search)) window.__mundoFx = { lugares: () => fxLug, vida: () => fxVid };      // (para os testes)
   const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function lugaresDo(m, d) {
     const chave = d.n + ':' + (m.objs || []).length;
@@ -1704,6 +1706,95 @@
           }
           c.restore();
         } }
+    }
+  }
+  /* (lote 333) A vida no mapa: navios no mar e carroças nas estradas (andando de hexágono em hexágono, cada um no seu
+     caminho), a espuma das ondas na costa e de vez em quando uma baleia; o ar quente tremendo no deserto e o sal
+     brilhando; o fogo e a fumaça nos hexágonos destruídos pela guerra (e o roxo nos corrompidos); à noite, vaga-lumes
+     nas florestas; no outono, folhas caindo. 'baixo': por baixo da noite; 'alto': o que brilha. */
+  let fxVid = null;
+  function vidaDo(m, d) {
+    if (fxVid && fxVid.n === d.n) return fxVid;
+    const V6 = N().VIZ_REDE, mar = new Map(), fundo = [];
+    for (const { t: tr, hs } of d.lista) if (/^(ondas|fundo|raso)$/.test(tr.tex)) for (const p of hs) { mar.set(p.q + ',' + p.r, p); if (tr.tex === 'fundo') fundo.push(p); }
+    const via = new Map(); for (const p of d.rede || []) if (p.tipo === 'via') via.set(p.q + ',' + p.r, p);
+    // um caminho longo, andando ao acaso pelos vizinhos (sem voltar logo), o mesmo em todo aparelho
+    const caminho = (grafo, s0, passos) => {
+      const ks = [...grafo.keys()]; if (ks.length < 2) return null;
+      let cur = grafo.get(ks[Math.floor(hashPx(s0, 1, 901) * ks.length) % ks.length]), ant = null; const out = [cur];
+      for (let i = 0; i < passos; i++) {
+        const viz = V6.map(([dq, dr]) => grafo.get((cur.q + dq) + ',' + (cur.r + dr))).filter(Boolean), op = viz.filter(v => v !== ant);
+        const l = op.length ? op : viz; if (!l.length) break;
+        ant = cur; cur = l[Math.floor(hashPx(s0, i, 902) * l.length) % l.length]; out.push(cur);
+      }
+      return out.length > 2 ? out : null;
+    };
+    const navios = [], carros = [];
+    for (let i = 0; i < Math.min(8, Math.floor(mar.size / 30)); i++) { const c = caminho(mar, i + 11, 120); if (c) navios.push(c); }
+    for (let i = 0; i < Math.min(7, Math.floor(via.size / 10)); i++) { const c = caminho(via, i + 31, 120); if (c) carros.push(c); }
+    const floresta = [], quente = [], sal = [];
+    for (const { t: tr, hs } of d.lista) { if (/^(arvores|selva|gigante|juncos)$/.test(tr.tex)) floresta.push(...hs); if (tr.tex === 'areia') quente.push(...hs); if (tr.tex === 'sal') sal.push(...hs); }
+    fxVid = { n: d.n, navios, carros, fundo, floresta, quente, sal };
+    return fxVid;
+  }
+  function fxVida(c, o, camada) {
+    const { m, d, T, sx, sy, k, ps, dpr, tam, dentro, noite } = o;
+    if (!d || tam * k < 6) return;
+    const Vd = vidaDo(m, d), pp = Math.max(ps, Math.round(1.5 * dpr)), hx = tam * k;
+    const pt = (x, y, n, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x / pp) * pp, Math.round(y / pp) * pp, pp * (n || 1), pp * (n || 1)); };
+    const vis = (lst, f, lim) => { let n = 0; for (const p of lst) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; f(p, X, Y); if (++n > (lim || 2500)) break; } };
+    // onde está quem anda: pelo tempo, de hexágono em hexágono (vai e volta pelo caminho)
+    const andando = (cam, vel, s) => { const n = cam.length - 1, u = ((T * vel + s * 7) % (n * 2)), ida = u < n, f = ida ? u : n * 2 - u, i = Math.min(n - 1, Math.floor(f)), t = f - i, a = cam[ida ? i : i + 1], b = cam[ida ? i + 1 : i];
+      return { x: a.x + (b.x - a.x) * (ida ? t : 1 - t), y: a.y + (b.y - a.y) * (ida ? t : 1 - t), dx: ida ? b.x - a.x : a.x - b.x }; };
+    const ESTACAO = N().estacaoDe && N().dataDe && m.cal ? N().estacaoDe(m.cal, N().dataDe(m.cal, m.cal.dia).mes) : null;
+    if (camada === 'baixo') {
+      // a espuma: pontos brancos que chegam e voltam na beira da água
+      if (d.costa && d.costa.length && hx >= 10) {
+        const vai = 0.5 + 0.5 * Math.sin(T * 1.4);
+        for (const ch of d.costa) {
+          const [bx, by, bX, bY] = ch.caixa; if (sx(bX) < -20 || sx(bx) > o.W + 20 || sy(bY) < -20 || sy(by) > o.H + 20) continue;
+          for (let i = 0; i + 1 < ch.P.length; i += 2) {
+            const a = ch.P[i], b = ch.P[i + 1], tp = ch.T[i]; if (tp && tp.lago) continue;
+            const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, off = (1.5 + vai * 3) * pp / k;
+            if (hashPx(i, a[0] | 0, 910) < 0.45) continue;
+            pt(sx(a[0] + dy / l * off), sy(a[1] - dx / l * off), 1, `rgba(240,250,255,${(0.35 + 0.4 * (1 - vai)).toFixed(2)})`);
+          }
+        }
+      }
+      // a baleia: de tempos em tempos, num ponto do mar fundo, as costas aparecem e o jato sobe
+      if (Vd.fundo.length) { const per = 22, q = Math.floor(T / per), l = T - q * per;
+        if (l < 5) { const p = Vd.fundo[Math.floor(hashPx(q, 5, 920) * Vd.fundo.length) % Vd.fundo.length], X = sx(p.x), Y = sy(p.y);
+          if (dentro(X, Y, hx)) { const sobe = Math.sin(Math.min(1, l / 5) * Math.PI); for (let i = -3; i <= 3; i++) if (Math.abs(i) <= 3 * sobe) pt(X + i * pp, Y - (Math.abs(i) < 2 ? pp : 0), 1, '#3e5468');
+            if (l > 1 && l < 3) for (let j = 0; j < 5; j++) { const u = ((l - 1) / 2 + j / 5) % 1; pt(X + (j - 2) * pp * 0.6, Y - pp * 2 - u * pp * 6, 1, `rgba(235,245,255,${(1 - u).toFixed(2)})`); } } } }
+      const q2 = Math.max(pp, Math.round(hx / 14)), pq = (x, y, n, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x / q2) * q2, Math.round(y / q2) * q2, q2 * (n || 1), q2 * (n || 1)); };      // (o navio e a carroça crescem com o zoom)
+      // os navios: o casco, a vela e o rastro
+      for (let i = 0; i < Vd.navios.length; i++) { const s = andando(Vd.navios[i], 0.18, i), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue; const dir = s.dx >= 0 ? 1 : -1;
+        for (let j = 1; j <= 3; j++) pq(X - dir * q2 * (2 + j * 1.5), Y + q2, 1, `rgba(230,245,255,${(0.5 - j * 0.13).toFixed(2)})`);
+        for (let j = -2; j <= 2; j++) pq(X + j * q2, Y, 1, '#6b4a2a'); pq(X - dir * q2 * 2, Y - q2, 1, '#6b4a2a'); pq(X + dir * q2 * 2, Y - q2, 1, '#6b4a2a');
+        for (let j = 1; j <= 3; j++) pq(X, Y - j * q2, 1, '#4a3320'); pq(X + dir * q2, Y - q2 * 2, 1, '#f0ece0'); pq(X + dir * q2, Y - q2 * 3, 1, '#f0ece0'); pq(X + dir * q2 * 2, Y - q2 * 2, 1, '#e0dccf'); }
+      // as carroças: a cobertura de lona, as rodas e o boi na frente
+      for (let i = 0; i < Vd.carros.length; i++) { const s = andando(Vd.carros[i], 0.1, i + 3), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue; const dir = s.dx >= 0 ? 1 : -1;
+        pq(X - q2, Y - q2, 1, '#e6dcc0'); pq(X, Y - q2, 1, '#e6dcc0'); pq(X - q2, Y, 1, '#7a5432'); pq(X, Y, 1, '#7a5432'); pq(X - q2, Y + q2, 1, '#2a2a2a'); pq(X, Y + q2, 1, '#2a2a2a');
+        pq(X + dir * q2 * 2, Y, 1, '#5a4030'); pq(X + dir * q2 * 3, Y - q2 * (Math.sin(T * 6 + i) > 0 ? 1 : 0), 1, '#5a4030'); }
+      // o ar quente do deserto (de dia) e o sal brilhando
+      if (!noite) vis(Vd.quente, (p, X, Y) => { for (let j = 0; j < 2; j++) { const u = (T * 0.35 + hashPx(p.q, p.r, 930 + j)) % 1, yy = Y + hx * 0.3 - u * hx * 0.7, x0 = X - hx * 0.35 + hashPx(p.q, p.r, 932 + j) * hx * 0.2;
+        c.fillStyle = `rgba(255,240,200,${(0.22 * Math.sin(u * Math.PI)).toFixed(3)})`; for (let x = 0; x < hx * 0.5; x += pp) c.fillRect(Math.round((x0 + x) / pp) * pp, Math.round((yy + Math.sin(x / (pp * 3) + T * 3) * pp) / pp) * pp, pp, pp); } }, 1500);
+      vis(Vd.sal, (p, X, Y) => { for (let j = 0; j < 2; j++) { const ph = Math.sin(T * (2.5 + hashPx(p.q, p.r, 940 + j)) + j * 3 + p.r); if (ph > 0.8) pt(X + (hashPx(p.q, p.r, 942 + j) - 0.5) * hx * 0.7, Y + (hashPx(p.q, p.r, 944 + j) - 0.5) * hx * 0.6, 1, 'rgba(255,255,255,0.95)'); } });
+      // a guerra: a fumaça dos destruídos e o roxo dos corrompidos
+      const gh = m.guerra && m.guerra.hexes ? m.guerra.hexes : null;
+      if (gh) for (const kk of Object.keys(gh)) { const [q, r] = kk.split(',').map(Number), cc = N().centroHex(m, q, r), X = sx(cc.x), Y = sy(cc.y); if (!dentro(X, Y, hx)) continue;
+        if (gh[kk] === 'd') for (let b = 0; b < 5; b++) { const u = (T * 0.2 + b / 5 + hashPx(q, r, 950)) % 1; pt(X + Math.sin(u * 5 + b) * hx * 0.15 + u * hx * 0.25, Y - u * hx * 1.2, 1 + Math.floor(u * 3), `rgba(55,50,50,${(0.55 * (1 - u)).toFixed(2)})`); }
+        else for (let b = 0; b < 4; b++) { const u = (T * 0.25 + b / 4 + hashPx(q, r, 951)) % 1; pt(X + (hashPx(q, r, 952 + b) - 0.5) * hx * 0.6, Y + hx * 0.2 - u * hx * 0.8, 1, `rgba(160,70,200,${(0.6 * Math.sin(u * Math.PI)).toFixed(2)})`); } }
+      // o outono: folhas caindo nas florestas
+      if (ESTACAO === 'outono') vis(Vd.floresta, (p, X, Y) => { const u = (T * 0.3 + hashPx(p.q, p.r, 960)) % 1; if (u > 0.7) return; pt(X + (hashPx(p.q, p.r, 961) - 0.5) * hx * 0.6 + Math.sin(u * 12) * pp * 1.5, Y - hx * 0.3 + u * hx * 0.6, 1, hashPx(p.q, p.r, 962) < 0.5 ? '#d9722a' : '#c9a23a'); }, 1500);
+    } else {
+      // a guerra: o fogo que treme nos destruídos
+      const gh = m.guerra && m.guerra.hexes ? m.guerra.hexes : null;
+      if (gh) for (const kk of Object.keys(gh)) { if (gh[kk] !== 'd') continue; const [q, r] = kk.split(',').map(Number), cc = N().centroHex(m, q, r), X = sx(cc.x), Y = sy(cc.y); if (!dentro(X, Y, hx)) continue;
+        for (let j = 0; j < 6; j++) { const a = 0.5 + 0.5 * Math.sin(T * 7 + j * 1.7 + q); const fx_ = X + (hashPx(q, r, 970 + j) - 0.5) * hx * 0.55, fy_ = Y + (hashPx(q, r, 976 + j) - 0.5) * hx * 0.4; pt(fx_, fy_ - a * pp, 1, a > 0.6 ? '#ffd24a' : '#ff7a2a'); pt(fx_, fy_, 1, '#c0381a'); } }
+      // os vaga-lumes: à noite, nas florestas e nos brejos
+      if (noite) vis(Vd.floresta, (p, X, Y) => { for (let j = 0; j < 2; j++) { const ph = Math.sin(T * (1.5 + hashPx(p.q, p.r, 980 + j)) + j * 2.6 + p.q * 0.7); if (ph < 0.4) continue;
+        pt(X + (hashPx(p.q, p.r, 982 + j) - 0.5) * hx * 0.7 + Math.sin(T * 0.7 + j) * pp * 2, Y + (hashPx(p.q, p.r, 984 + j) - 0.5) * hx * 0.6 + Math.cos(T * 0.6 + j) * pp * 2, 1, `rgba(220,255,120,${(0.4 + ph * 0.6).toFixed(2)})`); } }, 2500);
     }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
