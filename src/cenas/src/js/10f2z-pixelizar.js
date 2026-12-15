@@ -332,6 +332,9 @@ const Pixelizar = (() => {
     // das ruas principais; os postes de cristal pelas ruas e a torre de cristal na praça; os canos de cobre e as chaminés
     // nos prédios grandes
     if (p.estilo === 'magitec') magitec(p, chao, W, H, o, um, matEm);
+    // (lote 344) os outros estilos com cara própria em pixel, e as peças de cidade (poço, carroça, caixas, varal, estátua, forca)
+    if (ESTILO_PX[p.estilo]) ESTILO_PX[p.estilo](p, chao, W, H, o, um, matEm);
+    pecasCidade(p, chao, W, H, o, um, matEm);
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -362,6 +365,77 @@ const Pixelizar = (() => {
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
     return out;
+  }
+  /* (lote 344) os estilos em pixel. Cada um muda o chão (o que é rua, o que é campo) e as árvores, e põe as suas peças. */
+  const C_ = s => new Set(s.split('').map(c => c.charCodeAt(0)));
+  const rndP = (a, b, s) => { const v = Math.sin(a * 127.1 + b * 311.7 + (s || 0) * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const ruidoP = (x, y, G, s) => { const sm = t => t * t * (3 - 2 * t), gx = x / G, gy = y / G, i = Math.floor(gx), j = Math.floor(gy), fx = sm(gx - i), fy = sm(gy - j); return (rndP(i, j, s) * (1 - fx) + rndP(i + 1, j, s) * fx) * (1 - fy) + (rndP(i, j + 1, s) * (1 - fx) + rndP(i + 1, j + 1, s) * fx) * fy; };
+  const trocaChao = (p, chao, W, fn) => { const Q2 = W / p.W; for (let k = 0; k < chao.length; k++) { const n = fn(chao[k], (k % W + 0.5) / Q2, (Math.floor(k / W) + 0.5) / Q2); if (n) chao[k] = n.charCodeAt(0); } };
+  const linhasDe = p => (p.ruas || []).concat(p.caminhos || []).filter(r => r && Array.isArray(r.pts) && r.pts.length > 1);
+  const aoLongo = (p, passo, fn) => { for (const r of linhasDe(p)) { let acc = 0; for (let n = 0; n + 1 < r.pts.length; n++) { const [a, b] = [r.pts[n], r.pts[n + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; for (let t = 0; t < L; t += 0.5) { acc += 0.5; if (acc < passo) continue; acc = 0; fn(a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L, nx, ny, r, Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI); } } } };
+  const ESTILO_PX = {
+    desertico(p, chao, W, H, o, um, matEm) {
+      const G = C_('g.jFtz');
+      trocaChao(p, chao, W, (m, x, y) => G.has(m) ? (ruidoP(x, y, 6, 1) < 0.78 ? 'A' : m === 116 ? null : 'S') : m === 101 ? 'A' : null);
+      for (const t of o) if (t[0] === 'T') t[4] = 3;
+      aoLongo(p, 14, (x, y, nx, ny) => { const lx = x + nx * 1.8, ly = y + ny * 1.8; if (matEm(lx, ly) === 65 && rndP(x, y, 3) < 0.5) o.push(['s', um(lx - 0.8), um(ly - 0.5), 1.6, 1.1, Math.floor(rndP(x, y, 4) * 5)]); });
+    },
+    nordico(p, chao, W, H, o, um, matEm) {
+      trocaChao(p, chao, W, (m, x, y) => m === 103 || m === 46 ? (ruidoP(x, y, 7, 2) > 0.7 ? 'n' : ruidoP(x, y, 5, 3) > 0.45 ? 'z' : null) : m === 106 ? 'z' : null);
+      for (const t of o) if (t[0] === 'T') t[4] = 1;
+      for (const h of o.slice()) if (h[0] === 'h' && rndP(h[1], h[2], 5) < 0.3) o.push(['a', um(h[1] + h[4] / 2 + 0.6), um(h[2]), 0]);
+    },
+    oriental(p, chao, W, H, o, um, matEm) {
+      const RUA = C_('rR');
+      trocaChao(p, chao, W, m => RUA.has(m) ? 'P' : null);
+      for (const t of o) if (t[0] === 'T' && rndP(t[1], t[2], 6) < 0.55) t[4] = 4;
+      aoLongo(p, 6, (x, y, nx, ny) => { const lx = x + nx * 1.6, ly = y + ny * 1.6; if (!AGUA_P.has(matEm(lx, ly))) o.push(['n', um(lx), um(ly)]); });
+      let nt = 0; for (const r of linhasDe(p).filter(r => r.k === 'principal' || r.tipo === 'estrada' || (r.hw || 0) >= 1.5)) { if (nt >= 4) break; const a = r.pts[0], b = r.pts[1]; o.push(['t', um(a[0] + (b[0] - a[0]) * 0.3), um(a[1] + (b[1] - a[1]) * 0.3), Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + 90, Math.max(2, Math.min(5, (r.hw || 1.2) * 2 + 1))]); nt++; }
+    },
+    elfico(p, chao, W, H, o, um, matEm) {
+      const RUA = C_('rReG');
+      trocaChao(p, chao, W, (m, x, y) => RUA.has(m) ? (ruidoP(x, y, 3, 4) < 0.5 ? 'j' : 'G') : m === 116 ? 'g' : null);
+      for (const t of o) if (t[0] === 'T') { t[4] = 5; if (rndP(t[1], t[2], 7) < 0.25) t[3] = Math.min(4, (t[3] || 1) * 1.9); }
+      for (let n = 0; n < Math.min(400, p.W * p.H / 60); n++) { const x = rndP(n, 1, 8) * p.W, y = rndP(n, 2, 8) * p.H; if (C_('gj').has(matEm(x, y))) o.push(['Z', um(x), um(y), 0.35, n]); }
+      for (const t of o.filter(t => t[0] === 'T' && t[3] > 2)) o.push(['y', um(t[1] + t[3] * 0.8), um(t[2] + t[3] * 0.6)]);
+    },
+    anao(p, chao, W, H, o, um, matEm) {
+      trocaChao(p, chao, W, (m, x, y) => m === 103 || m === 106 || m === 46 || m === 70 ? (ruidoP(x, y, 6, 5) > 0.55 ? 'k' : 'G') : m === 114 || m === 101 ? 'P' : null);
+      for (const t of o) if (t[0] === 'T') t[4] = 1;
+      for (const b of o.slice()) if (b[0] === 'b' && rndP(b[1], b[2], 9) < 0.5) o.push(['H', um(b[3] - 0.8), um(b[2] + 0.8), 0.8]);
+      let nl = 0; for (const f of o.filter(f => f[0] === 'f')) { if (nl++ > 3) break; f[0] = 'e'; f[4] = 0; }
+    },
+    orc(p, chao, W, H, o, um, matEm) {
+      trocaChao(p, chao, W, (m, x, y) => m === 114 || m === 82 || m === 112 ? 'l' : m === 103 || m === 106 ? (ruidoP(x, y, 5, 6) > 0.5 ? 'e' : 'S') : null);
+      for (const t of o) if (t[0] === 'T') t[4] = rndP(t[1], t[2], 10) < 0.4 ? 2 : 0;
+      for (const f of o.filter(f => f[0] === 'f').slice(0, 1)) { f[0] = 'g'; }
+      for (const h of o.slice()) if (h[0] === 'h' && rndP(h[1], h[2], 11) < 0.25) o.push(['a', um(h[1] - h[4] / 2 - 0.6), um(h[2]), 0]);
+    }
+  };
+  ESTILO_PX.konaito = ESTILO_PX.oriental;
+  const AGUA_P = C_('abmIL');
+  /* (lote 344) as peças de cidade: o poço nas praças, as carroças na beira das ruas, as caixas e os barris junto das casas,
+     os varais entre as casas pequenas, uma estátua no lugar de algumas fontes e, na cidade grande, a forca na praça */
+  function pecasCidade(p, chao, W, H, o, um, matEm) {
+    const casas = o.filter(t => t[0] === 'h' || t[0] === 'b'); if (casas.length < 6) return;
+    const dentroCasa = (x, y, m) => casas.some(c => c[0] === 'b' ? x > c[1] - m && x < c[3] + m && y > c[2] - m && y < c[4] + m : Math.hypot(x - c[1], y - c[2]) < Math.max(c[4], c[5]) / 2 + m);
+    const ocup = []; const livre = (x, y, r) => !AGUA_P.has(matEm(x, y)) && !dentroCasa(x, y, r) && !ocup.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r) && x > 1 && y > 1 && x < p.W - 1 && y < p.H - 1;
+    const poe = (t, x, y, r) => { o.push(t); ocup.push([x, y, r]); };
+    for (const t of o) if ('fsCq'.includes(t[0])) ocup.push([t[1], t[2], (t[0] === 'f' ? t[3] : 1) + 0.6]);
+    const PRACA = C_('pP');
+    // o poço: um para cada 25 casas, num pedaço de praça ou de terra perto delas
+    let pocos = Math.max(1, Math.round(casas.length / 25)), tent = 0;
+    while (pocos > 0 && tent++ < 400) { const c = casas[Math.floor(rndP(tent, 3, 21) * casas.length)], a = rndP(tent, 4, 21) * 6.283, d = 2.4 + rndP(tent, 5, 21) * 2, cx = c[0] === 'b' ? (c[1] + c[3]) / 2 : c[1], cy = c[0] === 'b' ? (c[2] + c[4]) / 2 : c[2], x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (livre(x, y, 0.9) && (PRACA.has(matEm(x, y)) || C_('te.gA').has(matEm(x, y)))) { poe(['p', um(x), um(y), 0.55], x, y, 0.9); pocos--; } }
+    // uma estátua no lugar de algumas fontes (não no oriental, nem no élfico)
+    if (!['oriental', 'konaito', 'elfico'].includes(p.estilo)) for (const f of o.filter(f => f[0] === 'f' && f[4] !== 1)) if (rndP(f[1], f[2], 22) < 0.35) { f[0] = 'e'; f[3] = Math.max(0.6, Math.min(1.4, f[3])); f[4] = rndP(f[1], f[2], 23) < 0.5 ? 1 : 0; }
+    // as carroças na beira das ruas
+    let nc = 0; aoLongo(p, 11, (x, y, nx, ny, r, ang) => { if (nc > casas.length / 8 || rndP(x, y, 24) > 0.3) return; const s = rndP(x, y, 25) < 0.5 ? 1 : -1, lx = x + nx * s * ((r.hw || 1) + 0.4), ly = y + ny * s * ((r.hw || 1) + 0.4); if (livre(lx, ly, 1.3)) { poe(['k', um(lx), um(ly), Math.round(ang)], lx, ly, 1.3); nc++; } });
+    // as caixas e os barris junto das casas
+    for (const c of casas) { if (rndP(c[1], c[2], 26) > 0.14) continue; const x = (c[0] === 'b' ? c[3] : c[1] + c[4] / 2) + 0.9, y = (c[0] === 'b' ? c[4] : c[2] + c[5] / 2) + 0.2; if (livre(x, y, 0.9)) poe(['a', um(x), um(y), Math.round(c[1] * 7 + c[2])], x, y, 0.9); }
+    // os varais entre casas pequenas vizinhas
+    if (!['magitec'].includes(p.estilo)) { const peq = casas.filter(c => c[0] === 'h'); let nv = 0; for (let i = 0; i < peq.length && nv < peq.length / 12; i++) { const a = peq[i]; if (rndP(a[1], a[2], 27) > 0.25) continue; const b = peq.find(q => q !== a && Math.hypot(q[1] - a[1], q[2] - a[2]) > 3 && Math.hypot(q[1] - a[1], q[2] - a[2]) < 6); if (!b) continue; const mx = (a[1] + b[1]) / 2, my = (a[2] + b[2]) / 2; if (!dentroCasa(mx, my, 0.2)) { o.push(['l', um(a[1]), um(a[2]), um(b[1]), um(b[2])]); nv++; } } }
+    // a forca, na praça da cidade grande
+    if (p.tipo === 'cidadeGrande' || (p.pintados || []).some(d => d.k === 'muralhaCidade')) { const f = o.find(f => f[0] === 'f' || f[0] === 'e'); if (f) { const x = f[1] + 3.5, y = f[2] + 1.5; if (livre(x, y, 1.2)) poe(['g', um(x), um(y)], x, y, 1.2); } }
   }
   function magitec(p, chao, W, H, o, um, matEm) {
     const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };

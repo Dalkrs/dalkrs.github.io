@@ -452,6 +452,22 @@ const PixelMapa = (() => {
     }
     function arvore(o) {
       const [, x, y, r, fora] = o, X = P8(x), Y = P8(y), R = P8(r);
+      if (fora === 3) {                                                                                             // (lote 344) a palmeira: as folhas em estrela
+        const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
+        const nf = 7, gir = h32(Math.round(x * 7), Math.round(y * 7), 301) * 6.283;
+        for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const dx = m.x0 + i + 0.5 - X, dy = m.y0 + j + 0.5 - Y, d = Math.hypot(dx, dy); if (d > R) continue; const a = Math.atan2(dy, dx) + gir, k = Math.abs(((a / (6.283 / nf)) % 1 + 1) % 1 - 0.5); if (d < 2 || k > 0.24 + 0.1 * (d / R)) m.d[j * m.w + i] = 1; }
+        return { m, contorno: [34, 70, 30], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 2 ? [126, 92, 50] : d < R * 0.45 ? [120, 184, 72] : d < R * 0.75 ? [92, 160, 60] : [70, 134, 48]; } };
+      }
+      if (fora === 4 || fora === 5) {                                                                               // (lote 344) a cerejeira (rosa) e a árvore élfica (gigante, com brilhos)
+        const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
+        const cs = fora === 4 ? [[176, 84, 120], [214, 120, 158], [240, 164, 196], [252, 206, 226]] : [[30, 82, 78], [44, 116, 100], [70, 156, 124], [120, 196, 150]];
+        return { m, contorno: fora === 4 ? [92, 40, 64] : [16, 44, 40], cor: (xx, yy) => {
+          const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 0.9 + y) * Math.cos(dy * 0.8 + x) * 0.28;
+          if (fora === 5 && h32(xx, yy, 307) < 0.012) return [214, 255, 236];
+          let v = 0.5 + 0.45 * luz + lump + (by(xx, yy) - 0.5) * 0.35; v = v < 0 ? 0 : v > 0.999 ? 0.999 : v;
+          return cs[Math.floor(v * 4)];
+        } };
+      }
       const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
       const cores = fora === 2 ? [[52, 42, 28], [78, 62, 38], [104, 86, 50], [128, 110, 64]] : (fora ? ['T0', 'T1', 'T2', 'T3'] : ['T1', 'T2', 'T3', 'T4']).map(P_);      // (lote 327: 2 = a árvore seca)
       return { m, contorno: fora === 2 ? [30, 24, 16] : fora ? PAL.T0 : PAL.O0, cor: (xx, yy) => {
@@ -621,9 +637,61 @@ const PixelMapa = (() => {
         return (yy - Y0) % 4 === 0 ? [44, 50, 62] : j < m.h / 2 ? [86, 96, 112] : [66, 74, 88];
       } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5 };
+    /* (lote 344) mais peças de cidade: o poço, a carroça, a estátua, as caixas e barris, o varal, a forca, o portão
+       oriental (torii) e a lanterna de papel */
+    function poco(o) {
+      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(4, P8(r || 0.6));
+      const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
+      return { m, contorno: [26, 24, 22], cor: (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy); if (Math.abs(dy) < 0.8 && Math.abs(dx) < R) return [110, 74, 40]; if (d < R * 0.55) return d < R * 0.3 ? [16, 30, 44] : [28, 52, 72]; return muroCor(xx, yy); } };
+    }
+    function carroca(o) {
+      const [, x, y, ang] = o, v = Math.abs(((ang || 0) % 180)) > 45 && Math.abs(((ang || 0) % 180)) < 135, L = P8(1.2), Wd = P8(0.55), X = P8(x), Y = P8(y);
+      const [hw, hh] = v ? [Wd, L] : [L, Wd], m = caixa(X - hw - 2, Y - hh - 2, X + hw + 3, Y + hh + 3, PW, PH); if (!m) return { m };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const dx = m.x0 + i + 0.5 - X, dy = m.y0 + j + 0.5 - Y, a = v ? dy : dx, b = v ? dx : dy; if ((Math.abs(a) <= L && Math.abs(b) <= Wd) || (Math.abs(b) <= Wd + 1.6 && Math.abs(Math.abs(a) - L * 0.45) < 1.6) || (a > L && a < L + P8(0.5) && Math.abs(Math.abs(b) - 1.5) < 0.8)) m.d[j * m.w + i] = 1; }
+      return { m, contorno: [30, 20, 12], cor: (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, a = v ? dy : dx, b = v ? dx : dy; if (Math.abs(b) > Wd) return [40, 36, 34]; if (a > L) return [120, 84, 48]; return ((v ? yy : xx) & 3) === 0 ? [104, 70, 38] : Math.abs(b) > Wd - 1.2 ? [118, 80, 44] : [150, 108, 62]; } };
+    }
+    function estatua(o) {
+      const [, x, y, r, bronze] = o, X = P8(x), Y = P8(y), R = Math.max(4, P8(r || 0.7));
+      const m = caixa(X - R, Y - R, X + R, Y + R, PW, PH); if (!m) return { m }; m.d.fill(1);
+      const c = bronze ? [[86, 70, 40], [150, 118, 62], [196, 162, 94]] : [[110, 110, 116], [168, 168, 176], [214, 214, 220]];
+      return { m, contorno: [24, 22, 24], cor: (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy * 1.2); if (d < R * 0.55) return dx + dy < -1 ? c[2] : dx + dy < 1.5 ? c[1] : c[0]; return Math.max(Math.abs(dx), Math.abs(dy)) > R - 1.2 ? PAL.K1 || [88, 86, 84] : muroCor(xx, yy); } };
+    }
+    function caixas(o) {
+      const [, x, y, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round(x * 17 + y * 5), n = 2 + (sd % 3);
+      const pecas = []; for (let k = 0; k < n; k++) pecas.push({ x: X + Math.round((h32(k, sd, 311) - 0.5) * 10), y: Y + Math.round((h32(k, sd, 313) - 0.5) * 8), barril: h32(k, sd, 317) < 0.45, s: 3 + Math.round(h32(k, sd, 319) * 2) });
+      const m = caixa(X - 9, Y - 8, X + 10, Y + 9, PW, PH); if (!m) return { m };
+      const de = (xx, yy) => pecas.find(p => p.barril ? Math.hypot(xx + 0.5 - p.x, yy + 0.5 - p.y) <= p.s * 0.75 : Math.abs(xx + 0.5 - p.x) <= p.s / 2 + 0.5 && Math.abs(yy + 0.5 - p.y) <= p.s / 2 + 0.5);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (de(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
+      return { m, contorno: [34, 22, 12], cor: (xx, yy) => { const p = de(xx, yy); if (!p) return [120, 84, 48]; if (p.barril) { const d = Math.hypot(xx + 0.5 - p.x, yy + 0.5 - p.y); return Math.abs(d - p.s * 0.45) < 0.6 ? [70, 66, 62] : d < 1 ? [92, 58, 30] : [138, 92, 50]; } return xx === p.x || yy === p.y ? [104, 70, 38] : [168, 124, 72]; } };
+    }
+    function varal(o) {
+      const [, x1, y1, x2, y2] = o, A = [P8(x1), P8(y1)], Bq = [P8(x2), P8(y2)], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]) || 1;
+      const m = caixa(Math.min(A[0], Bq[0]) - 3, Math.min(A[1], Bq[1]) - 3, Math.max(A[0], Bq[0]) + 4, Math.max(A[1], Bq[1]) + 5, PW, PH); if (!m) return { m };
+      const ux = (Bq[0] - A[0]) / L, uy = (Bq[1] - A[1]) / L, panos = [[196, 64, 52], [232, 224, 200], [70, 110, 170], [214, 176, 70], [110, 150, 90]];
+      const em = (xx, yy) => { const rx = xx + 0.5 - A[0], ry = yy + 0.5 - A[1], t = rx * ux + ry * uy, n = -rx * uy + ry * ux; if (t < 0 || t > L) return null; if (Math.abs(n) < 0.6) return 'c'; const k = Math.floor(t / 4); if (n > 0.6 && n < 3.2 && (t % 4) < 3 && h32(k, Math.round(x1 * 3), 321) < 0.7) return panos[k % panos.length]; return null; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
+      return { m, contorno: null, cor: (xx, yy) => { const c = em(xx, yy); return c === 'c' ? [60, 50, 40] : c; } };
+    }
+    function forca(o) {
+      const [, x, y] = o, X = P8(x), Y = P8(y), S2 = P8(1.1);
+      const m = caixa(X - S2, Y - S2, X + S2, Y + S2, PW, PH); if (!m) return { m }; m.d.fill(1);
+      return { m, contorno: [24, 16, 10], cor: (xx, yy, i, j) => { if (Math.abs(xx + 0.5 - (X + S2 * 0.4)) < 1.2 && yy < Y) return [64, 42, 22]; if (Math.abs(yy + 0.5 - (Y - S2 * 0.6)) < 1 ) return [76, 50, 26]; if (Math.hypot(xx + 0.5 - X, yy + 0.5 - (Y - S2 * 0.2)) < 1.4) return [20, 16, 14]; return (j & 3) === 0 ? [92, 62, 34] : [124, 86, 48]; } };
+    }
+    function torii(o) {
+      const [, x, y, ang, w] = o, v = Math.abs(((ang || 0) % 180)) > 45 && Math.abs(((ang || 0) % 180)) < 135, X = P8(x), Y = P8(y), L = P8((w || 2.4) / 2), E = P8(0.32);
+      const [hw, hh] = v ? [E + 2, L + 2] : [L + 2, E + 2], m = caixa(X - hw, Y - hh, X + hw, Y + hh, PW, PH); if (!m) return { m };
+      const em = (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, a = v ? dy : dx, b = v ? dx : dy; if (Math.abs(b) <= E && Math.abs(a) <= L + 1.5) return Math.abs(b) < E * 0.4 ? 'p' : 'v'; if (Math.abs(Math.abs(a) - L * 0.72) < 1.8 && Math.abs(b) <= E + 1.4) return 'c'; return null; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
+      return { m, contorno: [40, 12, 10], cor: (xx, yy) => { const t = em(xx, yy); return t === 'p' ? [36, 30, 30] : t === 'c' ? [150, 30, 24] : [204, 52, 38]; } };
+    }
+    function lanterna(o) {
+      const [, x, y] = o, X = P8(x), Y = P8(y), R = 2.4;
+      const m = circ(caixa(X - 3, Y - 3, X + 4, Y + 4, PW, PH), X, Y, R);
+      return { m, contorno: [60, 14, 10], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 1 ? [255, 214, 140] : (yy & 1) ? [214, 60, 40] : [236, 92, 56]; } };
+    }
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -705,7 +773,7 @@ const PixelMapa = (() => {
     const grama = [];
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
-    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
