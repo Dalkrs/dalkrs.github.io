@@ -1722,7 +1722,8 @@
       // o Rio Negro: sem brilho (um véu escuro por cima dele)
       if (L.rioNegro.length) { const pa = new Path2D(); vis(L.rioNegro, (p, X, Y) => hexPath(pa, X, Y)); c.fillStyle = 'rgba(12,8,22,0.38)'; c.fill(pa); }
       // a poeira de ferrugem do Resíduo
-      vis(L.residuo, (p, X, Y) => { for (let j = 0; j < 3; j++) { const u = (T * 0.2 + hashPx(p.q, p.r, 330 + j)) % 1; pt(X - hx * 0.5 + u * hx, Y + (hashPx(p.q, p.r, 333 + j) - 0.5) * hx * 0.6 + Math.sin(u * 6) * pp, 1, `rgba(170,95,50,${(0.6 * Math.sin(u * Math.PI)).toFixed(2)})`); } });
+      // (lote 348) mais calma: um grão só, em 4 de cada 10 hexágonos, devagar e mais apagado
+      vis(L.residuo, (p, X, Y) => { if (hashPx(p.q, p.r, 329) > 0.4) return; const u = (T * 0.07 + hashPx(p.q, p.r, 330)) % 1; pt(X - hx * 0.4 + u * hx * 0.8, Y + (hashPx(p.q, p.r, 333) - 0.5) * hx * 0.6 + Math.sin(u * 3) * pp * 0.5, 1, `rgba(170,95,50,${(0.32 * Math.sin(u * Math.PI)).toFixed(2)})`); });
     } else {
       // a lava que pulsa e as faíscas
       vis(L.lava, (p, X, Y) => { const a = 0.5 + 0.5 * Math.sin(T * 1.7 + hashPx(p.q, p.r, 340) * 6);
@@ -1736,7 +1737,7 @@
       if (L.cratera.length) { const a = 0.12 + 0.1 * (0.5 + 0.5 * Math.sin(T * 1.3)), pa = new Path2D(); vis(L.cratera, (p, X, Y) => hexPath(pa, X, Y)); c.fillStyle = `rgba(150,60,220,${a.toFixed(3)})`; c.fill(pa); }
       if (L.crateraM) { const X = sx(L.crateraM.x), Y = sy(L.crateraM.y), u = (T * 0.35) % 1, R = hx * (0.4 + u * 1.6); if (dentro(X, Y, R)) { c.fillStyle = `rgba(190,110,255,${(0.7 * (1 - u)).toFixed(2)})`; for (let i = 0; i < 40; i++) { const an = i / 40 * Math.PI * 2; c.fillRect(Math.round((X + Math.cos(an) * R) / pp) * pp, Math.round((Y + Math.sin(an) * R * 0.7) / pp) * pp, pp, pp); } } }
       // o Resíduo: faíscas nas carcaças
-      vis(L.residuo, (p, X, Y) => { const u = (T * 1.1 + hashPx(p.q, p.r, 360)) % 3; if (u < 0.12) { const cx = X + (hashPx(p.q, p.r, 361) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 362) - 0.5) * hx * 0.5; pt(cx, cy, 1, '#fff6c0'); pt(cx + pp, cy - pp, 1, '#ffc24a'); pt(cx - pp, cy + pp, 1, '#ffc24a'); } });
+      vis(L.residuo, (p, X, Y) => { const u = (T * 0.6 + hashPx(p.q, p.r, 360) * 9) % 9; if (u < 0.1) { const cx = X + (hashPx(p.q, p.r, 361) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 362) - 0.5) * hx * 0.5; pt(cx, cy, 1, '#fff6c0'); pt(cx + pp, cy - pp, 1, '#ffc24a'); pt(cx - pp, cy + pp, 1, '#ffc24a'); } });
       // o Vale do Crepúsculo à noite: continua alaranjado (o pacto não deixa a noite cair)
       if (noite && L.crepH.length) { const pa = new Path2D(); vis(L.crepH, (p, X, Y) => hexPath(pa, X, Y), 4000); c.fillStyle = 'rgba(255,140,70,0.28)'; c.fill(pa); }
       // o Círculo de Pedras: à noite, as pedras acendem em azul
