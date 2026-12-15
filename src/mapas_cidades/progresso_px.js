@@ -75,7 +75,7 @@ function gerarProgresso(PM) {
       let cortes = [[0, 1]];
       for (const g of gaps) {
         const t = ((g[0] - a[0]) * (b[0] - a[0]) + (g[1] - a[1]) * (b[1] - a[1])) / (L * L), px = a[0] + t * (b[0] - a[0]), py = a[1] + t * (b[1] - a[1]);
-        if (t > 0 && t < 1 && Math.hypot(px - g[0], py - g[1]) < 1.5) { const h = (g[2] / 2) / L; cortes = cortes.flatMap(([s, e]) => t - h > s && t + h < e ? [[s, t - h], [t + h, e]] : [[s, e]]); }
+        const h = (g[2] / 2) / L; if (t > -h && t < 1 + h && Math.hypot(px - g[0], py - g[1]) < 1.5) { const c0 = t - h, c1 = t + h; cortes = cortes.flatMap(([s, e]) => c1 <= s || c0 >= e ? [[s, e]] : [[s, Math.max(s, c0)], [Math.min(e, c1), e]].filter(([u, v]) => v - u > 1e-3)); }
       }
       for (const [s, e] of cortes) muros.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]);
     }
