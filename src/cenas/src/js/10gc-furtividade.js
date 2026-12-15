@@ -1827,7 +1827,10 @@ const Furtividade = (() => {
   }
   /* (lote 150) o lugar sob medida, na janela: a ficha (o terreno, a casa, os anexos, os guardas) e os andares de sempre */
   const NOME_SALA = x => (x === 'oficina' ? 'Oficina' : PlantaAndares.NOMES[x] || x);
-  const LUGAR_SOB = Object.assign({ id: 'sobmedida', n: 'Sob medida', aceitaEstacao: true,
+  /* (lote 342) a prévia em pixel: o chão pelo mesmo pintor da cena e os objetos por cima (como ficam na cena) */
+  const pintarPx = (q, c) => KIT().pintar(q, c);
+  const objetosPrevia = p => (p.objetos || []).map(o => ({ id: o.id, x: o.x, y: o.y, w: o.fw || o.s || 1, h: o.fh || o.s || 1, rot: o.rot }));
+  const LUGAR_SOB = Object.assign({ id: 'sobmedida', n: 'Sob medida', aceitaEstacao: true, pintarPx, objetosPrevia,
     padrao: () => { const sp = specLimpa(App.opt.sobSpec); return { spec: sp, and: PlantaAndares.normalizar(App.opt.sobAnd, catF('sobmedida')), dific: dificOk(App.opt.sobDific), titulo: '', notas: '', fora: [] }; },
     controles(st, K, mudou) {
       const S = st.spec, muda = fn => { fn(S); st.spec = specLimpa(S); App.opt.sobSpec = JSON.parse(JSON.stringify(st.spec)); mudou(true); };
@@ -1924,7 +1927,7 @@ const Furtividade = (() => {
     p.grade = g.join('');
     return fim(p, 'exemplo', { tamanho: st.tamanho, guardas: 'poucos' });
   }
-  const LUGAR_EX = Object.assign({ id: 'exemplo', n: 'Por exemplo', aceitaEstacao: false,
+  const LUGAR_EX = Object.assign({ id: 'exemplo', n: 'Por exemplo', aceitaEstacao: false, pintarPx, objetosPrevia,
     padrao: () => stEx(App.opt.exSt),
     controles(st, K, mudou) {
       const muda = (k, v) => { st[k] = v; App.opt.exSt = stEx(st); mudou(true); };

@@ -12326,7 +12326,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal'], ['O', 'Placas de metal (magitec)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -12442,6 +12442,17 @@ const PixelMapa = (() => {
         if (nv_ > 0.7) return nv_ > 0.78 ? PAL.Z4 : PAL.Z3;                                                        // as manchas de neve
         if (h32(x, y, 143) < 0.01) return PAL.Z3;
         return dith(0.55 * n1 + 0.45 * n2, x, y, CTZ);
+      }
+      case 79: {                                                                                                   // O (lote 342: as placas de metal do magitec)
+        const cy = y >> 3, xs = x + (cy & 1) * 8, bx = xs & 15, bq = y & 7, cx = xs >> 4;                          // placas de 16×8, desencontradas
+        if (bx === 0 || bq === 0) {                                                                                // a junta: escura, e às vezes a linha de luz
+          const luz = bx === 0 ? h32(cx, cy, 161) < 0.22 && bq > 1 && bq < 7 : h32(cx, cy, 167) < 0.14 && bx > 1 && bx < 15;
+          return luz ? (h32(x, y, 163) < 0.4 ? [160, 240, 250] : [95, 212, 230]) : [34, 40, 48];
+        }
+        if ((bx === 2 || bx === 14) && (bq === 2 || bq === 6)) return [138, 150, 164];                             // os rebites
+        const t = h32(cx, cy, 165), sh = bq === 1 || bx === 1 ? 1.1 : bq === 7 || bx === 15 ? 0.86 : 1;
+        const c = t < 0.33 ? [72, 82, 94] : t < 0.66 ? [80, 91, 104] : [66, 75, 86], d = (by(x, y) - 0.5) * 6 * n2;
+        return [c[0] * sh + d, c[1] * sh + d, c[2] * sh + d];
       }
       case 81: {                                                                                                   // Q (lote 328: o chão de cristal)
         if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.Q3 : PAL.Q4;                               // o brilho
@@ -12785,9 +12796,50 @@ const PixelMapa = (() => {
         return c;
       } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9 };
+    /* (lote 342) o magitec steampunk: o trilho do bonde, o bonde, o cristal (poste ou torre), o cano e a chaminé */
+    function segMask(x1, y1, x2, y2, hw) {
+      const A = [P8(x1), P8(y1)], Bp = [P8(x2), P8(y2)];
+      const m = caixa(Math.min(A[0], Bp[0]) - hw - 1, Math.min(A[1], Bp[1]) - hw - 1, Math.max(A[0], Bp[0]) + hw + 2, Math.max(A[1], Bp[1]) + hw + 2, PW, PH); if (!m) return null;
+      const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      const st = (xx, yy) => { const rx = xx + 0.5 - A[0], ry = yy + 0.5 - A[1]; return [rx * ux + ry * uy, -rx * uy + ry * ux]; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const [t, n] = st(m.x0 + i, m.y0 + j); if (t >= -0.5 && t <= L + 0.5 && Math.abs(n) <= hw) m.d[j * m.w + i] = 1; }
+      return { m, st, L };
+    }
+    function trilho(o) {
+      const [, x1, y1, x2, y2] = o, r = segMask(x1, y1, x2, y2, 3.2); if (!r) return { m: null };
+      return { m: r.m, contorno: null, cor: (xx, yy) => { const [t, n] = r.st(xx, yy), an = Math.abs(n); if (an >= 1.6 && an <= 2.6) return an < 2.1 ? [196, 204, 214] : [120, 128, 138]; return (Math.floor(t) % 4 === 0) ? [70, 52, 36] : [52, 58, 66]; } };
+    }
+    function bonde(o) {
+      const [, x, y, ang] = o, a = (ang || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), L = P8(1.4), Wd = P8(0.5), X = P8(x), Y = P8(y);
+      const m = caixa(X - L - 2, Y - L - 2, X + L + 3, Y + L + 3, PW, PH); if (!m) return { m };
+      const st = (xx, yy) => { const rx = xx + 0.5 - X, ry = yy + 0.5 - Y; return [rx * ux + ry * uy, -rx * uy + ry * ux]; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const [t, n] = st(m.x0 + i, m.y0 + j); if (Math.abs(t) <= L && Math.abs(n) <= Wd) m.d[j * m.w + i] = 1; }
+      return { m, cor: (xx, yy) => { const [t, n] = st(xx, yy); if (Math.abs(n) > Wd - 1 || Math.abs(t) > L - 1) return [92, 58, 30]; if (Math.abs(n) < 1.2 && Math.floor(t + L) % 4 < 2 && Math.abs(t) < L - 2) return [150, 220, 236]; return Math.abs(t) > L - 3 ? [200, 150, 60] : [176, 116, 46]; } };
+    }
+    function cristal(o) {
+      const [, x, y, r, grande] = o, X = P8(x), Y = P8(y), R = Math.max(2.5, P8(r || 0.4));
+      const m = circ(caixa(X - R - 2, Y - R - 2, X + R + 3, Y + R + 3, PW, PH), X, Y, R + 1);
+      return { m, cor: (xx, yy) => {
+        const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), dm = Math.abs(dx) + Math.abs(dy);
+        if (d > R) return [44, 52, 62];                                                                          // a base de metal
+        if (grande && d > R * 0.72) return d > R * 0.86 ? [70, 80, 92] : [181, 150, 74];                         // o anel de latão
+        if (dm > R * (grande ? 0.72 : 0.95)) return [40, 96, 120];
+        return dx + dy < -R * 0.3 ? [235, 252, 255] : dx < 0 ? [140, 232, 246] : dy < 0 ? [95, 212, 230] : [56, 160, 190];
+      } };
+    }
+    function cano(o) {
+      const [, x1, y1, x2, y2, larg] = o, r = segMask(x1, y1, x2, y2, Math.max(1, P8(larg || 0.3) / 2)); if (!r) return { m: null };
+      const hw = Math.max(1, P8(larg || 0.3) / 2);
+      return { m: r.m, cor: (xx, yy) => { const [t, n] = r.st(xx, yy); if (Math.floor(t) % 10 < 1) return [120, 86, 40]; return n < -hw * 0.3 ? [222, 158, 96] : n > hw * 0.4 ? [130, 76, 40] : [184, 112, 58]; } };
+    }
+    function chamine(o) {
+      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2.5, P8(r || 0.6));
+      const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
+      return { m, cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); if (d < R * 0.5) return [22, 20, 22]; if (d < R * 0.62) return [60, 52, 48]; return ((xx + (yy >> 1)) & 3) === 0 ? [96, 52, 40] : yy < Y ? [168, 92, 64] : [138, 72, 52]; } };
+    }
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -12869,8 +12921,8 @@ const PixelMapa = (() => {
     const grama = [];
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
-    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
-      fumaca: chamines.slice(0, 300).map(chamPos), noite: !!px.noite, bolhas, nevoaY };
+    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C').slice(0, 400).map(o => [P8(o[1]), P8(o[2])]),
+      fumaca: chamines.slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
        cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */
@@ -40205,6 +40257,10 @@ const Pixelizar = (() => {
     for (const a of arv) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
     // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
     for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
+    // (lote 342) o magitec steampunk: as ruas e as praças viram placas de metal com as linhas de luz; os bondes nos trilhos
+    // das ruas principais; os postes de cristal pelas ruas e a torre de cristal na praça; os canos de cobre e as chaminés
+    // nos prédios grandes
+    if (p.estilo === 'magitec') magitec(p, chao, W, H, o, um, matEm);
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -40235,6 +40291,54 @@ const Pixelizar = (() => {
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
     return out;
+  }
+  function magitec(p, chao, W, H, o, um, matEm) {
+    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const MET = 79, VIRA = new Set('rRpPc'.split('').map(c => c.charCodeAt(0)));
+    for (let k = 0; k < chao.length; k++) if (VIRA.has(chao[k])) chao[k] = MET;
+    // dentro da cidade o chão de terra e de grama também vira metal; sobram uns jardins (manchas grandes, pelo ruído)
+    const NATU = new Set('gtjeF.S'.split('').map(c => c.charCodeAt(0))), Q2 = W / p.W;
+    // o anel da cidade: o da cidade (p.ring) ou a maior muralha fechada da cidade grande
+    let anel = Array.isArray(p.ring) && p.ring.length > 2 ? p.ring : null;
+    if (!anel) { let melhor = 0; for (const d of p.pintados || []) if (d.k === 'muralhaCidade' && d.fechada !== false && Array.isArray(d.pts) && d.pts.length > 2) { let ar = 0; for (let a = 0, b = d.pts.length - 1; a < d.pts.length; b = a++) ar += (d.pts[b][0] + d.pts[a][0]) * (d.pts[b][1] - d.pts[a][1]); ar = Math.abs(ar); if (ar > melhor) { melhor = ar; anel = d.pts; } } }
+    const dentroAnel = (x, y) => { const r = anel; if (!Array.isArray(r) || r.length < 3) return true; let d = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [xa, ya] = r[a], [xb, yb] = r[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } return d; };
+    const sm = t => t * t * (3 - 2 * t), parque = (x, y) => { const G = 9, gx = x / G, gy = y / G, i = Math.floor(gx), j = Math.floor(gy), fx = sm(gx - i), fy = sm(gy - j), v = (a, b) => rnd(a + 0.37, b + 0.71); const n = (v(i, j) * (1 - fx) + v(i + 1, j) * fx) * (1 - fy) + (v(i, j + 1) * (1 - fx) + v(i + 1, j + 1) * fx) * fy; return n > 0.74; };
+    if (anel || (p.predios || []).length > 20) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; if (!NATU.has(chao[k])) continue; const x = (i + 0.5) / Q2, y = (j + 0.5) / Q2;
+      if (dentroAnel(x, y) && !parque(x, y)) chao[k] = MET;
+    }
+    const livre = (x, y) => matEm(x, y) === MET;
+    // a fonte da praça vira a torre de cristal
+    for (let n = o.length - 1; n >= 0; n--) if (o[n][0] === 'f') { const f = o[n]; o.splice(n, 1); o.push(['C', f[1], f[2], Math.max(1.4, Math.min(2.6, (f[3] || 1) * 2)), 1]); }
+    // as ruas principais: o trilho no meio e um bonde em algumas; os postes de cristal dos dois lados
+    const linhas = (p.ruas || []).concat(p.caminhos || []).filter(r => r && Array.isArray(r.pts) && r.pts.length > 1);
+    const princ = linhas.filter(r => r.k === 'principal' || r.tipo === 'estrada' || (r.hw || 0) >= 1.5);
+    const todas = linhas;
+    let bondes = 0, postes = 0;
+    princ.forEach((r, ri) => {
+      for (let n = 0; n + 1 < r.pts.length; n++) { const [a, b] = [r.pts[n], r.pts[n + 1]]; if (livre(a[0], a[1]) || livre(b[0], b[1]) || livre((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) o.push(['U', um(a[0]), um(a[1]), um(b[0]), um(b[1])]); }
+      if (bondes < 8 && r.pts.length > 2 && rnd(ri, 3) < 0.75) { const n = Math.floor(r.pts.length / 2), a = r.pts[n - 1], b = r.pts[n]; o.push(['u', um((a[0] + b[0]) / 2), um((a[1] + b[1]) / 2), Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI)]); bondes++; }
+    });
+    for (const r of todas) {
+      let acc = 0, lado = 1;
+      for (let n = 0; n + 1 < r.pts.length && postes < 260; n++) {
+        const [a, b] = [r.pts[n], r.pts[n + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, off = Math.max(0.6, (r.hw || 1) - 0.35);
+        for (let t = 0; t < L; t += 0.5) { acc += 0.5; if (acc < 7) continue; acc = 0; lado = -lado; const x = a[0] + (b[0] - a[0]) * t / L + nx * off * lado, y = a[1] + (b[1] - a[1]) * t / L + ny * off * lado; if (livre(x, y)) { o.push(['C', um(x), um(y), 0.32, 0]); postes++; } }
+      }
+    }
+    // sem ruas no plano (outros lugares): postes de cristal pelo metal, espalhados
+    if (!todas.length) for (let j = 2; j < p.H - 1; j += 6) for (let i = 2; i < p.W - 1; i += 6) { const x = i + rnd(i, j) * 2, y = j + rnd(j, i) * 2; if (livre(x, y) && postes < 200) { o.push(['C', um(x), um(y), 0.32, 0]); postes++; } }
+    // os prédios grandes: o cano de cobre num lado e, em muitos, a chaminé de tijolo (com fumaça)
+    let n = 0;
+    for (const b of o.slice()) {
+      if (b[0] !== 'b') continue;
+      const [, x0, y0, x1, y1] = b, h0 = rnd(x0, y0); n++;
+      if (h0 < 0.6) o.push(['N', um(x0 + 0.2), um(y1 + 0.3), um(x1 - 0.2), um(y1 + 0.3), 0.3]);
+      if (h0 < 0.45 || h0 > 0.85) o.push(['H', um(x1 - 0.7), um(y0 + 0.7), um(Math.min(1, 0.45 + (x1 - x0) * 0.04))]);
+    }
+    // nas casas pequenas: um cano de vez em quando
+    for (const h of o.slice()) if (h[0] === 'h' && rnd(h[1], h[2]) < 0.2) o.push(['N', um(h[1] - h[4] / 2), um(h[2] + h[5] / 2 + 0.25), um(h[1] + h[4] / 2), um(h[2] + h[5] / 2 + 0.25), 0.22]);
+    void W; void H; void n;
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);
@@ -48298,7 +48402,9 @@ const Interior = (() => {
     const T = TAMANHOS_I[st.tam] || TAMANHOS_I.medio;
     return { w: T.w, h: T.h, p: 's', f: estilo === 'elfico' && T.w >= 5 && T.h >= 5 ? 'oct' : 'ret' };
   };
-  const LUGAR = Object.assign({ id: 'interior', n: 'Interior',
+  /* (lote 342) a prévia em pixel: o chão pelo mesmo pintor da cena e os móveis por cima (como ficam na cena) */
+  const objetosPrevia = p => [].concat(...(p.salas || []).map(q => (q.moveis || []).map(mv => ({ id: mv.id, x: mv.x, y: mv.y, w: mv.fw || mv.s || 1, h: mv.fh || mv.s || 1, rot: mv.rot }))));
+  const LUGAR = Object.assign({ id: 'interior', n: 'Interior', pintarPx: (q, c) => pintar(q, c), objetosPrevia, margemPx: M,
     padrao: () => { const tipo = TIPOS_I.includes(App.opt.intTipo) ? App.opt.intTipo : 'casa'; return { tipo, tam: TAMANHOS_I[App.opt.intTam] ? App.opt.intTam : 'medio', and: PlantaAndares.normalizar(App.opt.intAnd, catDe(tipo)), ver: 0, predio: null, fora: null, tok: null }; },
     controles(st, K, mudou) {
       const tipos = soPredio(st) ? [st.tipo] : TIPOS_I;
@@ -56461,7 +56567,10 @@ const Furtividade = (() => {
   }
   /* (lote 150) o lugar sob medida, na janela: a ficha (o terreno, a casa, os anexos, os guardas) e os andares de sempre */
   const NOME_SALA = x => (x === 'oficina' ? 'Oficina' : PlantaAndares.NOMES[x] || x);
-  const LUGAR_SOB = Object.assign({ id: 'sobmedida', n: 'Sob medida', aceitaEstacao: true,
+  /* (lote 342) a prévia em pixel: o chão pelo mesmo pintor da cena e os objetos por cima (como ficam na cena) */
+  const pintarPx = (q, c) => KIT().pintar(q, c);
+  const objetosPrevia = p => (p.objetos || []).map(o => ({ id: o.id, x: o.x, y: o.y, w: o.fw || o.s || 1, h: o.fh || o.s || 1, rot: o.rot }));
+  const LUGAR_SOB = Object.assign({ id: 'sobmedida', n: 'Sob medida', aceitaEstacao: true, pintarPx, objetosPrevia,
     padrao: () => { const sp = specLimpa(App.opt.sobSpec); return { spec: sp, and: PlantaAndares.normalizar(App.opt.sobAnd, catF('sobmedida')), dific: dificOk(App.opt.sobDific), titulo: '', notas: '', fora: [] }; },
     controles(st, K, mudou) {
       const S = st.spec, muda = fn => { fn(S); st.spec = specLimpa(S); App.opt.sobSpec = JSON.parse(JSON.stringify(st.spec)); mudou(true); };
@@ -56558,7 +56667,7 @@ const Furtividade = (() => {
     p.grade = g.join('');
     return fim(p, 'exemplo', { tamanho: st.tamanho, guardas: 'poucos' });
   }
-  const LUGAR_EX = Object.assign({ id: 'exemplo', n: 'Por exemplo', aceitaEstacao: false,
+  const LUGAR_EX = Object.assign({ id: 'exemplo', n: 'Por exemplo', aceitaEstacao: false, pintarPx, objetosPrevia,
     padrao: () => stEx(App.opt.exSt),
     controles(st, K, mudou) {
       const muda = (k, v) => { st[k] = v; App.opt.exSt = stEx(st); mudou(true); };
@@ -58866,7 +58975,7 @@ const Gerador = (() => {
           const o = document.createElement('canvas'); o.width = Math.round(cv.width / cp * c); o.height = Math.round(cv.height / cp * c);
           const go = o.getContext('2d'); go.imageSmoothingEnabled = true; go.drawImage(cv, 0, 0, o.width, o.height); return o;
         };
-        try { const g = fundo.getContext('2d'), pint = E.plano.arredores ? pelaPrevia
+        try { const g = fundo.getContext('2d'), pint = L.pintarPx && !E.plano.arredores ? L.pintarPx : E.plano.arredores ? pelaPrevia
             : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
             : !E.plano.pintados ? pelaPrevia : null,
             pl = Pixelizar.plano(E.plano, pint);
@@ -58878,6 +58987,8 @@ const Gerador = (() => {
             pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
           }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
+          // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
+          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my; for (const o of L.objetosPrevia(E.plano)) if (o && Props.P[o.id]) { try { Props.desenhar(g, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, cell); } catch (er) { /* um objeto estranho não para a prévia */ } } }
           if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água

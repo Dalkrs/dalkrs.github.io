@@ -328,6 +328,10 @@ const Pixelizar = (() => {
     for (const a of arv) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
     // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
     for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
+    // (lote 342) o magitec steampunk: as ruas e as praças viram placas de metal com as linhas de luz; os bondes nos trilhos
+    // das ruas principais; os postes de cristal pelas ruas e a torre de cristal na praça; os canos de cobre e as chaminés
+    // nos prédios grandes
+    if (p.estilo === 'magitec') magitec(p, chao, W, H, o, um, matEm);
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -358,6 +362,54 @@ const Pixelizar = (() => {
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
     return out;
+  }
+  function magitec(p, chao, W, H, o, um, matEm) {
+    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const MET = 79, VIRA = new Set('rRpPc'.split('').map(c => c.charCodeAt(0)));
+    for (let k = 0; k < chao.length; k++) if (VIRA.has(chao[k])) chao[k] = MET;
+    // dentro da cidade o chão de terra e de grama também vira metal; sobram uns jardins (manchas grandes, pelo ruído)
+    const NATU = new Set('gtjeF.S'.split('').map(c => c.charCodeAt(0))), Q2 = W / p.W;
+    // o anel da cidade: o da cidade (p.ring) ou a maior muralha fechada da cidade grande
+    let anel = Array.isArray(p.ring) && p.ring.length > 2 ? p.ring : null;
+    if (!anel) { let melhor = 0; for (const d of p.pintados || []) if (d.k === 'muralhaCidade' && d.fechada !== false && Array.isArray(d.pts) && d.pts.length > 2) { let ar = 0; for (let a = 0, b = d.pts.length - 1; a < d.pts.length; b = a++) ar += (d.pts[b][0] + d.pts[a][0]) * (d.pts[b][1] - d.pts[a][1]); ar = Math.abs(ar); if (ar > melhor) { melhor = ar; anel = d.pts; } } }
+    const dentroAnel = (x, y) => { const r = anel; if (!Array.isArray(r) || r.length < 3) return true; let d = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [xa, ya] = r[a], [xb, yb] = r[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } return d; };
+    const sm = t => t * t * (3 - 2 * t), parque = (x, y) => { const G = 9, gx = x / G, gy = y / G, i = Math.floor(gx), j = Math.floor(gy), fx = sm(gx - i), fy = sm(gy - j), v = (a, b) => rnd(a + 0.37, b + 0.71); const n = (v(i, j) * (1 - fx) + v(i + 1, j) * fx) * (1 - fy) + (v(i, j + 1) * (1 - fx) + v(i + 1, j + 1) * fx) * fy; return n > 0.74; };
+    if (anel || (p.predios || []).length > 20) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; if (!NATU.has(chao[k])) continue; const x = (i + 0.5) / Q2, y = (j + 0.5) / Q2;
+      if (dentroAnel(x, y) && !parque(x, y)) chao[k] = MET;
+    }
+    const livre = (x, y) => matEm(x, y) === MET;
+    // a fonte da praça vira a torre de cristal
+    for (let n = o.length - 1; n >= 0; n--) if (o[n][0] === 'f') { const f = o[n]; o.splice(n, 1); o.push(['C', f[1], f[2], Math.max(1.4, Math.min(2.6, (f[3] || 1) * 2)), 1]); }
+    // as ruas principais: o trilho no meio e um bonde em algumas; os postes de cristal dos dois lados
+    const linhas = (p.ruas || []).concat(p.caminhos || []).filter(r => r && Array.isArray(r.pts) && r.pts.length > 1);
+    const princ = linhas.filter(r => r.k === 'principal' || r.tipo === 'estrada' || (r.hw || 0) >= 1.5);
+    const todas = linhas;
+    let bondes = 0, postes = 0;
+    princ.forEach((r, ri) => {
+      for (let n = 0; n + 1 < r.pts.length; n++) { const [a, b] = [r.pts[n], r.pts[n + 1]]; if (livre(a[0], a[1]) || livre(b[0], b[1]) || livre((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) o.push(['U', um(a[0]), um(a[1]), um(b[0]), um(b[1])]); }
+      if (bondes < 8 && r.pts.length > 2 && rnd(ri, 3) < 0.75) { const n = Math.floor(r.pts.length / 2), a = r.pts[n - 1], b = r.pts[n]; o.push(['u', um((a[0] + b[0]) / 2), um((a[1] + b[1]) / 2), Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI)]); bondes++; }
+    });
+    for (const r of todas) {
+      let acc = 0, lado = 1;
+      for (let n = 0; n + 1 < r.pts.length && postes < 260; n++) {
+        const [a, b] = [r.pts[n], r.pts[n + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, off = Math.max(0.6, (r.hw || 1) - 0.35);
+        for (let t = 0; t < L; t += 0.5) { acc += 0.5; if (acc < 7) continue; acc = 0; lado = -lado; const x = a[0] + (b[0] - a[0]) * t / L + nx * off * lado, y = a[1] + (b[1] - a[1]) * t / L + ny * off * lado; if (livre(x, y)) { o.push(['C', um(x), um(y), 0.32, 0]); postes++; } }
+      }
+    }
+    // sem ruas no plano (outros lugares): postes de cristal pelo metal, espalhados
+    if (!todas.length) for (let j = 2; j < p.H - 1; j += 6) for (let i = 2; i < p.W - 1; i += 6) { const x = i + rnd(i, j) * 2, y = j + rnd(j, i) * 2; if (livre(x, y) && postes < 200) { o.push(['C', um(x), um(y), 0.32, 0]); postes++; } }
+    // os prédios grandes: o cano de cobre num lado e, em muitos, a chaminé de tijolo (com fumaça)
+    let n = 0;
+    for (const b of o.slice()) {
+      if (b[0] !== 'b') continue;
+      const [, x0, y0, x1, y1] = b, h0 = rnd(x0, y0); n++;
+      if (h0 < 0.6) o.push(['N', um(x0 + 0.2), um(y1 + 0.3), um(x1 - 0.2), um(y1 + 0.3), 0.3]);
+      if (h0 < 0.45 || h0 > 0.85) o.push(['H', um(x1 - 0.7), um(y0 + 0.7), um(Math.min(1, 0.45 + (x1 - x0) * 0.04))]);
+    }
+    // nas casas pequenas: um cano de vez em quando
+    for (const h of o.slice()) if (h[0] === 'h' && rnd(h[1], h[2]) < 0.2) o.push(['N', um(h[1] - h[4] / 2), um(h[2] + h[5] / 2 + 0.25), um(h[1] + h[4] / 2), um(h[2] + h[5] / 2 + 0.25), 0.22]);
+    void W; void H; void n;
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo']);

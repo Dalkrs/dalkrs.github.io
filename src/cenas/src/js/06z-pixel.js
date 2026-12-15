@@ -84,7 +84,7 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal'], ['O', 'Placas de metal (magitec)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -200,6 +200,17 @@ const PixelMapa = (() => {
         if (nv_ > 0.7) return nv_ > 0.78 ? PAL.Z4 : PAL.Z3;                                                        // as manchas de neve
         if (h32(x, y, 143) < 0.01) return PAL.Z3;
         return dith(0.55 * n1 + 0.45 * n2, x, y, CTZ);
+      }
+      case 79: {                                                                                                   // O (lote 342: as placas de metal do magitec)
+        const cy = y >> 3, xs = x + (cy & 1) * 8, bx = xs & 15, bq = y & 7, cx = xs >> 4;                          // placas de 16×8, desencontradas
+        if (bx === 0 || bq === 0) {                                                                                // a junta: escura, e às vezes a linha de luz
+          const luz = bx === 0 ? h32(cx, cy, 161) < 0.22 && bq > 1 && bq < 7 : h32(cx, cy, 167) < 0.14 && bx > 1 && bx < 15;
+          return luz ? (h32(x, y, 163) < 0.4 ? [160, 240, 250] : [95, 212, 230]) : [34, 40, 48];
+        }
+        if ((bx === 2 || bx === 14) && (bq === 2 || bq === 6)) return [138, 150, 164];                             // os rebites
+        const t = h32(cx, cy, 165), sh = bq === 1 || bx === 1 ? 1.1 : bq === 7 || bx === 15 ? 0.86 : 1;
+        const c = t < 0.33 ? [72, 82, 94] : t < 0.66 ? [80, 91, 104] : [66, 75, 86], d = (by(x, y) - 0.5) * 6 * n2;
+        return [c[0] * sh + d, c[1] * sh + d, c[2] * sh + d];
       }
       case 81: {                                                                                                   // Q (lote 328: o chão de cristal)
         if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.Q3 : PAL.Q4;                               // o brilho
@@ -543,9 +554,50 @@ const PixelMapa = (() => {
         return c;
       } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9 };
+    /* (lote 342) o magitec steampunk: o trilho do bonde, o bonde, o cristal (poste ou torre), o cano e a chaminé */
+    function segMask(x1, y1, x2, y2, hw) {
+      const A = [P8(x1), P8(y1)], Bp = [P8(x2), P8(y2)];
+      const m = caixa(Math.min(A[0], Bp[0]) - hw - 1, Math.min(A[1], Bp[1]) - hw - 1, Math.max(A[0], Bp[0]) + hw + 2, Math.max(A[1], Bp[1]) + hw + 2, PW, PH); if (!m) return null;
+      const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      const st = (xx, yy) => { const rx = xx + 0.5 - A[0], ry = yy + 0.5 - A[1]; return [rx * ux + ry * uy, -rx * uy + ry * ux]; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const [t, n] = st(m.x0 + i, m.y0 + j); if (t >= -0.5 && t <= L + 0.5 && Math.abs(n) <= hw) m.d[j * m.w + i] = 1; }
+      return { m, st, L };
+    }
+    function trilho(o) {
+      const [, x1, y1, x2, y2] = o, r = segMask(x1, y1, x2, y2, 3.2); if (!r) return { m: null };
+      return { m: r.m, contorno: null, cor: (xx, yy) => { const [t, n] = r.st(xx, yy), an = Math.abs(n); if (an >= 1.6 && an <= 2.6) return an < 2.1 ? [196, 204, 214] : [120, 128, 138]; return (Math.floor(t) % 4 === 0) ? [70, 52, 36] : [52, 58, 66]; } };
+    }
+    function bonde(o) {
+      const [, x, y, ang] = o, a = (ang || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), L = P8(1.4), Wd = P8(0.5), X = P8(x), Y = P8(y);
+      const m = caixa(X - L - 2, Y - L - 2, X + L + 3, Y + L + 3, PW, PH); if (!m) return { m };
+      const st = (xx, yy) => { const rx = xx + 0.5 - X, ry = yy + 0.5 - Y; return [rx * ux + ry * uy, -rx * uy + ry * ux]; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const [t, n] = st(m.x0 + i, m.y0 + j); if (Math.abs(t) <= L && Math.abs(n) <= Wd) m.d[j * m.w + i] = 1; }
+      return { m, cor: (xx, yy) => { const [t, n] = st(xx, yy); if (Math.abs(n) > Wd - 1 || Math.abs(t) > L - 1) return [92, 58, 30]; if (Math.abs(n) < 1.2 && Math.floor(t + L) % 4 < 2 && Math.abs(t) < L - 2) return [150, 220, 236]; return Math.abs(t) > L - 3 ? [200, 150, 60] : [176, 116, 46]; } };
+    }
+    function cristal(o) {
+      const [, x, y, r, grande] = o, X = P8(x), Y = P8(y), R = Math.max(2.5, P8(r || 0.4));
+      const m = circ(caixa(X - R - 2, Y - R - 2, X + R + 3, Y + R + 3, PW, PH), X, Y, R + 1);
+      return { m, cor: (xx, yy) => {
+        const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), dm = Math.abs(dx) + Math.abs(dy);
+        if (d > R) return [44, 52, 62];                                                                          // a base de metal
+        if (grande && d > R * 0.72) return d > R * 0.86 ? [70, 80, 92] : [181, 150, 74];                         // o anel de latão
+        if (dm > R * (grande ? 0.72 : 0.95)) return [40, 96, 120];
+        return dx + dy < -R * 0.3 ? [235, 252, 255] : dx < 0 ? [140, 232, 246] : dy < 0 ? [95, 212, 230] : [56, 160, 190];
+      } };
+    }
+    function cano(o) {
+      const [, x1, y1, x2, y2, larg] = o, r = segMask(x1, y1, x2, y2, Math.max(1, P8(larg || 0.3) / 2)); if (!r) return { m: null };
+      const hw = Math.max(1, P8(larg || 0.3) / 2);
+      return { m: r.m, cor: (xx, yy) => { const [t, n] = r.st(xx, yy); if (Math.floor(t) % 10 < 1) return [120, 86, 40]; return n < -hw * 0.3 ? [222, 158, 96] : n > hw * 0.4 ? [130, 76, 40] : [184, 112, 58]; } };
+    }
+    function chamine(o) {
+      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2.5, P8(r || 0.6));
+      const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
+      return { m, cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); if (d < R * 0.5) return [22, 20, 22]; if (d < R * 0.62) return [60, 52, 48]; return ((xx + (yy >> 1)) & 3) === 0 ? [96, 52, 40] : yy < Y ? [168, 92, 64] : [138, 72, 52]; } };
+    }
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -627,8 +679,8 @@ const PixelMapa = (() => {
     const grama = [];
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
-    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y').slice(0, 300).map(o => [P8(o[1]), P8(o[2])]),
-      fumaca: chamines.slice(0, 300).map(chamPos), noite: !!px.noite, bolhas, nevoaY };
+    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C').slice(0, 400).map(o => [P8(o[1]), P8(o[2])]),
+      fumaca: chamines.slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
        cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */

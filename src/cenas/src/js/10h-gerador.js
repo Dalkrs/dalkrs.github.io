@@ -236,7 +236,7 @@ const Gerador = (() => {
           const o = document.createElement('canvas'); o.width = Math.round(cv.width / cp * c); o.height = Math.round(cv.height / cp * c);
           const go = o.getContext('2d'); go.imageSmoothingEnabled = true; go.drawImage(cv, 0, 0, o.width, o.height); return o;
         };
-        try { const g = fundo.getContext('2d'), pint = E.plano.arredores ? pelaPrevia
+        try { const g = fundo.getContext('2d'), pint = L.pintarPx && !E.plano.arredores ? L.pintarPx : E.plano.arredores ? pelaPrevia
             : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
             : !E.plano.pintados ? pelaPrevia : null,
             pl = Pixelizar.plano(E.plano, pint);
@@ -248,6 +248,8 @@ const Gerador = (() => {
             pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
           }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
+          // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
+          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my; for (const o of L.objetosPrevia(E.plano)) if (o && Props.P[o.id]) { try { Props.desenhar(g, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, cell); } catch (er) { /* um objeto estranho não para a prévia */ } } }
           if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água

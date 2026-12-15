@@ -907,7 +907,9 @@ const Interior = (() => {
     const T = TAMANHOS_I[st.tam] || TAMANHOS_I.medio;
     return { w: T.w, h: T.h, p: 's', f: estilo === 'elfico' && T.w >= 5 && T.h >= 5 ? 'oct' : 'ret' };
   };
-  const LUGAR = Object.assign({ id: 'interior', n: 'Interior',
+  /* (lote 342) a prévia em pixel: o chão pelo mesmo pintor da cena e os móveis por cima (como ficam na cena) */
+  const objetosPrevia = p => [].concat(...(p.salas || []).map(q => (q.moveis || []).map(mv => ({ id: mv.id, x: mv.x, y: mv.y, w: mv.fw || mv.s || 1, h: mv.fh || mv.s || 1, rot: mv.rot }))));
+  const LUGAR = Object.assign({ id: 'interior', n: 'Interior', pintarPx: (q, c) => pintar(q, c), objetosPrevia, margemPx: M,
     padrao: () => { const tipo = TIPOS_I.includes(App.opt.intTipo) ? App.opt.intTipo : 'casa'; return { tipo, tam: TAMANHOS_I[App.opt.intTam] ? App.opt.intTam : 'medio', and: PlantaAndares.normalizar(App.opt.intAnd, catDe(tipo)), ver: 0, predio: null, fora: null, tok: null }; },
     controles(st, K, mudou) {
       const tipos = soPredio(st) ? [st.tipo] : TIPOS_I;
