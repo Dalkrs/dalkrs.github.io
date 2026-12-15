@@ -170,6 +170,7 @@
     { id: 'et', nome: 'Estrada de terra', cor: '#a8865a', custo: 4, tex: 'estradaTerra' },
     { id: 'ep', nome: 'Estrada de pedra', cor: '#9c968b', custo: 3, tex: 'estradaPedra' },
     { id: 'ev', nome: 'Estrada pavimentada', cor: '#c4b89c', custo: 2, tex: 'estradaPav' },
+    { id: 'ee', nome: 'Estrada esquecida', cor: '#8a8258', custo: 5, tex: 'estradaEsquecida' },      // (lote 347) a de contrabando, apagada pelo mato
   ];
   /* (lote 57) O lago, de água doce (mais calmo e esverdeado que a Água do mar). A água toda (a Água, a rasa, a funda e o
      lago) vira um corpo só no desenho, com a margem do lado da terra; o Desfiladeiro passa a ligar sozinho aos vizinhos
@@ -196,7 +197,7 @@
     selva: { nome: 'Selva' }, savana: { nome: 'Savana' }, tundra: { nome: 'Tundra' }, corrompida: { nome: 'Corrompida' },
     raso: { nome: 'Água rasa' }, fundo: { nome: 'Mar profundo' }, desfiladeiro: { nome: 'Desfiladeiro' }, geleira: { nome: 'Geleira' },     // (lote 17)
     morta: { nome: 'Floresta morta' }, oasis: { nome: 'Oásis' }, charneca: { nome: 'Charneca' }, devastada: { nome: 'Terra devastada' },
-    rio: { nome: 'Rio' }, estradaTerra: { nome: 'Estrada de terra' }, estradaPedra: { nome: 'Estrada de pedra' }, estradaPav: { nome: 'Estrada pavimentada' },     // (lote 54)
+    rio: { nome: 'Rio' }, estradaTerra: { nome: 'Estrada de terra' }, estradaPedra: { nome: 'Estrada de pedra' }, estradaPav: { nome: 'Estrada pavimentada' }, estradaEsquecida: { nome: 'Estrada esquecida' },     // (lote 54; lote 347: a esquecida)
     lago: { nome: 'Lago' },                                                                                                       // (lote 57)
     // (lote 93) o rio de lava e oito desenhos novos (o sal, o enxofre, o arrozal, a mata gigante, o resíduo de metal, a
     // charneca do crepúsculo, a cratera e a água negra)
@@ -206,7 +207,7 @@
   };
   // (lote 54) o que liga: o rio (e a água em que ele deságua) e as estradas, pelo desenho do terreno (o nível da estrada:
   // 1 terra, 2 pedra, 3 pavimentada)
-  const TEX_VIA = { estradaTerra: 1, estradaPedra: 2, estradaPav: 3 }, TEX_AGUA = { ondas: 1, raso: 1, fundo: 1, lago: 1, aguaNegra: 1 };
+  const TEX_VIA = { estradaTerra: 1, estradaPedra: 2, estradaPav: 3, estradaEsquecida: 1 }, TEX_AGUA = { ondas: 1, raso: 1, fundo: 1, lago: 1, aguaNegra: 1 };
   // (lote 57) o desfiladeiro também é rede: a fenda liga às fendas, ao rio que corre no fundo dela e a uma água
   const ehRede = tex => tex === 'rio' || tex === 'rioLava' || tex === 'desfiladeiro' || !!TEX_VIA[tex];
   const TEX_PADRAO = Object.fromEntries(TERRENOS_PADRAO.map(t => [t.id, t.tex]));
@@ -979,7 +980,7 @@
     if (!ehRede(tex)) return null;
     let porMapa = null;
     if (cacheRede) { porMapa = cacheRede.get(m); if (!porMapa) { porMapa = new Map(); cacheRede.set(m, porMapa); } const k = q + ',' + r; if (porMapa.has(k)) return porMapa.get(k); }
-    const vz = vizinhosDaRede(m, q, r), out = { tipo: tex === 'rio' ? 'rio' : tex === 'rioLava' ? 'lava' : tex === 'desfiladeiro' ? 'fenda' : 'via', via: TEX_VIA[tex] || 0, liga: [], ponte: null, margem: margemDoHex(m, q, r) };
+    const vz = vizinhosDaRede(m, q, r), out = { tipo: tex === 'rio' ? 'rio' : tex === 'rioLava' ? 'lava' : tex === 'desfiladeiro' ? 'fenda' : 'via', via: TEX_VIA[tex] || 0, esq: tex === 'estradaEsquecida', liga: [], ponte: null, margem: margemDoHex(m, q, r) };
     const crua = ligaCrua(m, q, r, vz, tex);
     // o triângulo (três hexágonos da rede, cada um vizinho dos outros dois): sai a ligação dos dois que têm mais ligações
     // (no empate, a de chave menor) — o caminho continua passando pelos três, sem o desenho fechar um triângulo

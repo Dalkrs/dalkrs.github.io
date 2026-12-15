@@ -774,7 +774,7 @@
     const n = { mato: 9, arvores: 7, colinas: 4, montes: 4, juncos: 6, areia: 40, neve: 14, ondas: 4, pedras: 8,
       ruinas: 4, lava: 5, cristais: 6, selva: 10, savana: 6, tundra: 7, corrompida: 5,
       raso: 5, fundo: 4, desfiladeiro: 3, geleira: 5, morta: 6, oasis: 2, charneca: 8, devastada: 5,
-      rio: 4, estradaTerra: 10, estradaPedra: 12, estradaPav: 6, lago: 3,
+      rio: 4, estradaTerra: 10, estradaPedra: 12, estradaPav: 6, estradaEsquecida: 8, lago: 3,
       rioLava: 4, sal: 9, enxofre: 6, arrozal: 9, gigante: 4, residuo: 3, crepusculo: 8, cratera: 2, aguaNegra: 4 }[tex] || 0, pos = [];       // (lote 93)       // (lote 54)     // (lote 17: os oito novos)
     for (let i = 0; i < n; i++) {
       let melhor = null, dm = -1;
@@ -820,6 +820,7 @@
         case 'charneca': x.strokeStyle = misturar(cor, '#3a2a3a', 0.45); linhas([-3, 1, -1.5, -1.5], [0, 1.5, 0.3, -2], [3, 1, 1.8, -1.5]); x.fillStyle = '#c08cbb'; x.beginPath(); x.arc(-1.5, -2, 1, 0, 7); x.arc(1.8, -2, 1, 0, 7); x.arc(0.3, -2.6, 0.9, 0, 7); x.fill(); break;
         // (lote 54) o rio e as estradas (no pincel livre e nas amostras: no hexágono, a rede é que desenha)
         case 'rio': x.strokeStyle = cla; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-8, -1); x.bezierCurveTo(-4, -4, -1, 2, 3, -1); x.bezierCurveTo(5, -2.5, 7, -1, 9, 0); x.stroke(); break;
+        case 'estradaEsquecida': x.globalAlpha = 0.35; x.beginPath(); x.ellipse(0, 0, 1.2, 0.7, 0.4, 0, 7); x.fill(); x.globalAlpha = 1; break;
         case 'estradaTerra': x.globalAlpha = 0.6; x.beginPath(); x.ellipse(0, 0, 1.4, 0.8, 0.4, 0, 7); x.fill(); x.globalAlpha = 1; break;
         case 'estradaPedra': x.fillStyle = misturar(cor, '#000000', 0.12); x.beginPath(); x.moveTo(-3, -2); x.lineTo(2.5, -2.5); x.lineTo(3, 2); x.lineTo(-2.5, 2.5); x.closePath(); x.fill(); x.lineWidth = 0.8; x.stroke(); break;
         case 'estradaPav': x.lineWidth = 0.9; x.strokeStyle = misturar(cor, '#000000', 0.3); x.strokeRect(-6, -3.5, 12, 7); x.beginPath(); x.moveTo(0, -3.5); x.lineTo(0, 3.5); x.stroke(); break;
@@ -1290,7 +1291,7 @@
       const traco = (pts, r, cor, a) => { for (let n = 0; n + 1 < pts.length; n++) { const [xa, ya] = pts[n], [xb, yb] = pts[n + 1]; const X0 = (xa - x0) * kk, Y0 = (ya - y0) * kk, X1 = (xb - x0) * kk, Y1 = (yb - y0) * kk, L = Math.max(1, Math.ceil(Math.hypot(X1 - X0, Y1 - Y0))); for (let t = 0; t <= L; t++) disco(X0 + (X1 - X0) * t / L, Y0 + (Y1 - Y0) * t / L, r, cor, a); } };
       const u = tam * kk;
       const ESTILO = { rio: [[0.13, [36, 73, 110]], [0.095, [63, 116, 179]], [0.03, [150, 200, 230]]], lava: [[0.12, [90, 28, 16]], [0.085, [224, 98, 42]], [0.03, [255, 200, 90]]], fenda: [[0.1, [92, 72, 52]], [0.065, [48, 36, 30]], [0.03, [26, 20, 18]]],
-        via1: [[0.07, [110, 82, 54]], [0.045, [184, 148, 106]]], via2: [[0.075, [85, 82, 76]], [0.05, [169, 163, 154]]], via3: [[0.08, [80, 76, 70]], [0.055, [205, 196, 172]]] };
+        via1: [[0.07, [110, 82, 54]], [0.045, [184, 148, 106]]], viaE: [[0.05, [86, 82, 56]], [0.028, [138, 128, 92]]], via2: [[0.075, [85, 82, 76]], [0.05, [169, 163, 154]]], via3: [[0.08, [80, 76, 70]], [0.055, [205, 196, 172]]] };
       /* (lote 306) o rio inteiro de uma vez, camada por camada (a margem de todos, depois a água de todos, depois o brilho):
          sem a emenda escura na beira de cada hexágono. Ele engrossa rio abaixo (pela distância até a nascente) e tem a
          beira verde (o capim e o junco da margem). */
@@ -1305,7 +1306,7 @@
         const lote = [];
         for (const p of d.rede) {
           if (p.tipo !== ordem || !o.perto(p)) continue;
-          const est = ESTILO[p.tipo === 'via' ? 'via' + (p.via || 1) : p.tipo] || ESTILO.via1;
+          const est = ESTILO[p.tipo === 'via' ? (p.esq ? 'viaE' : 'via' + (p.via || 1)) : p.tipo] || ESTILO.via1;
           let cs; try { cs = curvasDaRede(Object.assign(p, { agua: p.tipo === 'rio' || p.tipo === 'fenda' ? aguaVizinha(m, p) : null }), tam, 97); } catch (e) { cs = []; }
           lote.push({ p, est, cs, f: p.tipo === 'rio' ? d._largRio(p.q + ',' + p.r) : 1 });
         }
@@ -1781,12 +1782,34 @@
       }
       return out.length > 2 ? out : null;
     };
-    const navios = [], carros = [];
-    for (let i = 0; i < Math.min(8, Math.floor(mar.size / 30)); i++) { const c = caminho(mar, i + 11, 120); if (c) navios.push(c); }
-    for (let i = 0; i < Math.min(7, Math.floor(via.size / 10)); i++) { const c = caminho(via, i + 31, 120); if (c) carros.push(c); }
+    /* (lote 347) Quem anda pelas estradas e pelo mar, com destino: as caravanas de cidade em cidade (pelo caminho mais curto
+       da rede de estradas, atravessando as pontes), as patrulhas indo e voltando perto dos fortes, os viajantes a pé nas
+       estradas de terra, os contrabandistas nas estradas esquecidas (à noite, com a lanterna) e os navios de porto a porto.
+       Os lugares escondidos (marcadores ocultos) só entram para quem mestra. */
+    const tam = (m.grade && m.grade.tam) || 20, kq = (q, r) => q + ',' + r, ponteH = new Set(); for (const p of d.rede || []) if (p.tipo === 'rio' || p.tipo === 'fenda') ponteH.add(kq(p.q, p.r));
+    const vizVia = p => { const out = []; for (const [dq, dr] of V6) { const a = via.get(kq(p.q + dq, p.r + dr)); if (a) out.push(a); else if (ponteH.has(kq(p.q + dq, p.r + dr))) { const b = via.get(kq(p.q + 2 * dq, p.r + 2 * dr)); if (b) out.push(b); } } return out; };
+    const bfs = (grafoViz, a, alvos, lim) => { const prev = new Map([[a, null]]), fila = [a]; for (let i = 0; i < fila.length && i < (lim || 20000); i++) { const u = fila[i]; if (u !== a && alvos.has(u)) { const cam = [u]; while (prev.get(cam[cam.length - 1])) cam.push(prev.get(cam[cam.length - 1])); return cam.reverse(); } for (const v of grafoViz(u)) if (!prev.has(v)) { prev.set(v, u); fila.push(v); } } return null; };
+    const marcos = (m.objs || []).filter(o => o.k === 'm' && (!o.oculto || mestreVe()));
+    const pertoDe = (grafo, o, raio) => { let melhor = null, dm = (raio * tam) ** 2; for (const p of grafo.values()) { const dd = (p.x - o.x) ** 2 + (p.y - o.y) ** 2; if (dd < dm) { dm = dd; melhor = p; } } return melhor; };
+    const navios = [], carros = [], patrulhas = [], viajantes = [], contraband = [];
+    if (via.size > 4) {
+      const cidades = marcos.filter(o => /^(cidade|castelo|porto)$/.test(o.ic)).map(o => pertoDe(via, o, 3)).filter(Boolean);
+      const alvo = new Set(cidades);
+      for (let i = 0; i < cidades.length && carros.length < 12; i++) { const resto = new Set([...alvo].filter(x => x !== cidades[i])); const cam = bfs(vizVia, cidades[i], resto); if (cam && cam.length > 3) carros.push(cam); }
+      for (let i = 0; carros.length < 4 && i < Math.min(7, Math.floor(via.size / 10)); i++) { const c = caminho(via, i + 31, 120); if (c) carros.push(c); }      // (sem cidades marcadas: ao acaso, como antes)
+      for (const o of marcos.filter(o => o.ic === 'forte').slice(0, 8)) { const a = pertoDe(via, o, 3); if (!a) continue; let cam = [a], ant = null, cur = a; for (let n = 0; n < 9; n++) { const viz = vizVia(cur).filter(v => v !== ant); if (!viz.length) break; ant = cur; cur = viz[Math.floor(hashPx(n, cur.q, 905) * viz.length) % viz.length]; cam.push(cur); } if (cam.length > 2) patrulhas.push(cam); }
+      const terra = new Map([...via].filter(([, p]) => p.via === 1 && !p.esq)), esq = new Map([...via].filter(([, p]) => p.esq));
+      for (let i = 0; i < Math.min(16, Math.ceil(terra.size / 12)); i++) { const c = caminho(terra, i + 31, 60); if (c) viajantes.push(c); }
+      for (let i = 0; i < Math.min(5, Math.ceil(esq.size / 12)); i++) { const c = caminho(esq, i + 51, 50); if (c) contraband.push(c); }
+    }
+    // os navios: de porto a porto (pela água), e alguns ao acaso
+    { const portos = marcos.filter(o => o.ic === 'porto' || o.ic === 'farol').map(o => pertoDe(mar, o, 4)).filter(Boolean), alvoP = new Set(portos);
+      const vizMar = p => V6.map(([dq, dr]) => mar.get(kq(p.q + dq, p.r + dr))).filter(Boolean);
+      for (let i = 0; i < portos.length && navios.length < 6; i++) { const cam = bfs(vizMar, portos[i], new Set([...alvoP].filter(x => x !== portos[i])), 60000); if (cam && cam.length > 4) navios.push(cam); }
+      for (let i = navios.length; i < Math.min(8, Math.floor(mar.size / 30)); i++) { const c = caminho(mar, i + 11, 120); if (c) navios.push(c); } }
     const floresta = [], quente = [], sal = [];
     for (const { t: tr, hs } of d.lista) { if (/^(arvores|selva|gigante|juncos)$/.test(tr.tex)) floresta.push(...hs); if (tr.tex === 'areia') quente.push(...hs); if (tr.tex === 'sal') sal.push(...hs); }
-    fxVid = { n: d.n, navios, carros, fundo, floresta, quente, sal };
+    fxVid = { n: d.n, navios, carros, patrulhas, viajantes, contraband, fundo, floresta, quente, sal };
     return fxVid;
   }
   function fxVida(c, o, camada) {
@@ -1824,10 +1847,20 @@
         for (let j = 1; j <= 3; j++) pq(X - dir * q2 * (2 + j * 1.5), Y + q2, 1, `rgba(230,245,255,${(0.5 - j * 0.13).toFixed(2)})`);
         for (let j = -2; j <= 2; j++) pq(X + j * q2, Y, 1, '#6b4a2a'); pq(X - dir * q2 * 2, Y - q2, 1, '#6b4a2a'); pq(X + dir * q2 * 2, Y - q2, 1, '#6b4a2a');
         for (let j = 1; j <= 3; j++) pq(X, Y - j * q2, 1, '#4a3320'); pq(X + dir * q2, Y - q2 * 2, 1, '#f0ece0'); pq(X + dir * q2, Y - q2 * 3, 1, '#f0ece0'); pq(X + dir * q2 * 2, Y - q2 * 2, 1, '#e0dccf'); }
-      // as carroças: a cobertura de lona, as rodas e o boi na frente
-      for (let i = 0; i < Vd.carros.length; i++) { const s = andando(Vd.carros[i], 0.1, i + 3), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue; const dir = s.dx >= 0 ? 1 : -1;
-        pq(X - q2, Y - q2, 1, '#e6dcc0'); pq(X, Y - q2, 1, '#e6dcc0'); pq(X - q2, Y, 1, '#7a5432'); pq(X, Y, 1, '#7a5432'); pq(X - q2, Y + q2, 1, '#2a2a2a'); pq(X, Y + q2, 1, '#2a2a2a');
-        pq(X + dir * q2 * 2, Y, 1, '#5a4030'); pq(X + dir * q2 * 3, Y - q2 * (Math.sin(T * 6 + i) > 0 ? 1 : 0), 1, '#5a4030'); }
+      // as caravanas: duas ou três carroças em fila (a lona colorida, as rodas e o boi na frente), de cidade em cidade
+      const LONA = ['#e6dcc0', '#d9a46a', '#b8d0e0', '#e0b8b8'];
+      for (let i = 0; i < Vd.carros.length; i++) { const cam = Vd.carros[i], vel = 0.06, nC = 2 + (i % 2);
+        for (let k2 = 0; k2 < nC; k2++) { const s = andando(cam, vel, i + 3 - k2 * 0.9 / vel / 7), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue; const dir = s.dx >= 0 ? 1 : -1, ln = LONA[(i + k2) % LONA.length];
+          pq(X - q2, Y - q2, 1, ln); pq(X, Y - q2, 1, ln); pq(X - q2, Y, 1, '#7a5432'); pq(X, Y, 1, '#7a5432'); pq(X - q2, Y + q2, 1, '#2a2a2a'); pq(X, Y + q2, 1, '#2a2a2a');
+          pq(X + dir * q2 * 2, Y, 1, '#5a4030'); pq(X + dir * q2 * 3, Y - q2 * (Math.sin(T * 6 + i + k2) > 0 ? 1 : 0), 1, '#5a4030'); } }
+      // as patrulhas: três soldados (o elmo de ferro, a capa vermelha) indo e voltando perto do forte
+      for (let i = 0; i < Vd.patrulhas.length; i++) for (let k2 = 0; k2 < 3; k2++) { const s = andando(Vd.patrulhas[i], 0.12, i * 5 + k2 * 0.25), X = sx(s.x) + k2 * q2 * 0.6, Y = sy(s.y) + (k2 % 2) * q2 * 0.5; if (!dentro(X, Y, 20)) continue;
+        pq(X, Y - q2, 1, '#9aa0a8'); pq(X, Y, 1, '#a8302a'); if (Math.sin(T * 8 + k2) > 0) pq(X, Y + q2 * 0.5, 1, '#3a2a20'); }
+      // os viajantes a pé nas estradas de terra
+      for (let i = 0; i < Vd.viajantes.length; i++) { const s = andando(Vd.viajantes[i], 0.05, i * 3), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue;
+        pt(X, Y - pp, 1, '#e8c89a'); pt(X, Y, 1, ['#4a6a8a', '#6a4a3a', '#5a7a4a', '#7a6a4a'][i % 4]); if (Math.sin(T * 7 + i) > 0) pt(X + pp, Y + pp, 1, '#3a2a20'); }
+      // os contrabandistas nas estradas esquecidas: o capuz escuro (e, à noite, a lanterna — ver o 'alto')
+      for (let i = 0; i < Vd.contraband.length; i++) { const s = andando(Vd.contraband[i], 0.04, i * 9), X = sx(s.x), Y = sy(s.y); if (!dentro(X, Y, 20)) continue; pt(X, Y - pp, 1, '#2a2430'); pt(X, Y, 1, '#3a3040'); pt(X + pp, Y, 1, '#6a5030'); }
       // o ar quente do deserto (de dia) e o sal brilhando
       if (!noite) vis(Vd.quente, (p, X, Y) => { for (let j = 0; j < 2; j++) { const u = (T * 0.35 + hashPx(p.q, p.r, 930 + j)) % 1, yy = Y + hx * 0.3 - u * hx * 0.7, x0 = X - hx * 0.35 + hashPx(p.q, p.r, 932 + j) * hx * 0.2;
         c.fillStyle = `rgba(255,240,200,${(0.22 * Math.sin(u * Math.PI)).toFixed(3)})`; for (let x = 0; x < hx * 0.5; x += pp) c.fillRect(Math.round((x0 + x) / pp) * pp, Math.round((yy + Math.sin(x / (pp * 3) + T * 3) * pp) / pp) * pp, pp, pp); } }, 1500);
@@ -1840,6 +1873,9 @@
       // o outono: folhas caindo nas florestas
       if (ESTACAO === 'outono') vis(Vd.floresta, (p, X, Y) => { const u = (T * 0.3 + hashPx(p.q, p.r, 960)) % 1; if (u > 0.7) return; pt(X + (hashPx(p.q, p.r, 961) - 0.5) * hx * 0.6 + Math.sin(u * 12) * pp * 1.5, Y - hx * 0.3 + u * hx * 0.6, 1, hashPx(p.q, p.r, 962) < 0.5 ? '#d9722a' : '#c9a23a'); }, 1500);
     } else {
+      // (lote 347) à noite, a lanterna dos contrabandistas balançando na estrada esquecida
+      if (noite) for (let i = 0; i < Vd.contraband.length; i++) { const s = andando(Vd.contraband[i], 0.04, i * 9), X = sx(s.x) + pp, Y = sy(s.y); if (!dentro(X, Y, 20)) continue; const a = 0.6 + 0.3 * Math.sin(T * 5 + i);
+        c.fillStyle = `rgba(255,190,90,${(a * 0.25).toFixed(2)})`; c.fillRect(Math.round((X - pp * 2) / pp) * pp, Math.round((Y - pp * 2) / pp) * pp, pp * 5, pp * 5); pt(X, Y, 1, `rgba(255,220,140,${a.toFixed(2)})`); }
       // a guerra: o fogo que treme nos destruídos
       const gh = m.guerra && m.guerra.hexes ? m.guerra.hexes : null;
       if (gh) for (const kk of Object.keys(gh)) { if (gh[kk] !== 'd') continue; const [q, r] = kk.split(',').map(Number), cc = N().centroHex(m, q, r), X = sx(cc.x), Y = sy(cc.y); if (!dentro(X, Y, hx)) continue;
@@ -1947,7 +1983,7 @@
       let novos = 0;
       const regDe = p => { const id = p.q + ',' + p.r; if (E.regHex.has(id)) return E.regHex.get(id); if (novos++ > 2500) return undefined; let r = null; try { r = N().regiaoDoClima ? N().regiaoDoClima(m, p.x, p.y, E.dia) : null; } catch (e) { r = null; } E.regHex.set(id, r); return r; };
       const nivel = v => (v > 0.66 ? 2 : v > 0.33 ? 1 : 0);
-      let faltou = false;
+      let faltou = false; const anim = { neve: [], gelo: [], der: [], calor: [] };      // (lote 347) o que se mexe por cima
       for (const { t: tr, hs } of dv.lista) {
         const tex = tr.tex, agua = !!AG[tex] || tex === 'rio';
         if (/^(lava|rioLava|neve|geleira|fundo|aguaNegra)$/.test(tex)) continue;
@@ -1956,18 +1992,42 @@
           const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue;
           const reg = regDe(p); if (reg === undefined) { faltou = true; continue; }
           const Hh = historiaDaRegiao(m, E, reg);
-          if (agua) { if (Hh.gelo && tex !== 'ondas' && tex !== 'raso') poe('gelo', 0, X, Y); continue; }
+          if (agua) { if (Hh.gelo && tex !== 'ondas' && tex !== 'raso') { poe('gelo', 0, X, Y); if (anim.gelo.length < 1500) anim.gelo.push(p); } continue; }
+          if (Hh.neve > 0.25 && E.est === 'inverno' && anim.neve.length < 2500) anim.neve.push(p);
+          if (Hh.neve > 0.08 && Hh.neve < 0.6 && (E.est === 'primavera' || E.est === 'verao' || Hh.quente >= 3) && anim.der.length < 1500) anim.der.push(p);
           if (Hh.neve > 0.08) { poe('neve', nivel(Hh.neve), X, Y); if (Hh.neve > 0.66) continue; }
           if (floresta) { if (E.est === 'outono') poe('outono', E.prog > 0.66 ? 2 : E.prog > 0.33 ? 1 : 0, X, Y); else if (E.est === 'inverno' && Hh.neve < 0.33) poe('pelada', 0, X, Y); }
           if (campo && E.est === 'primavera') poe('flores', Math.min(2, nivel(E.prog * 0.6 + Hh.chuva / 10)), X, Y);
-          if (seco && E.est === 'verao' && Hh.quente >= 7 && Hh.chuva <= 1) poe('seca', Hh.quente >= 11 ? 2 : Hh.quente >= 9 ? 1 : 0, X, Y);
+          if (seco && E.est === 'verao' && Hh.quente >= 7 && Hh.chuva <= 1) { poe('seca', Hh.quente >= 11 ? 2 : Hh.quente >= 9 ? 1 : 0, X, Y); if (anim.calor.length < 1200) anim.calor.push(p); }
         }
       }
       const ancora = typeof DOMMatrix !== 'undefined' ? new DOMMatrix().translate(sx(0), sy(0)) : null;      // (o padrão preso ao mapa: não escorrega ao andar)
       for (const [ch, pa] of caminhos) { const [tipo, f] = ch.split(':'), pat = ladrilhoEst(tipo, +f, pp); if (!pat) continue; if (ancora && pat.setTransform) pat.setTransform(ancora); cc.fillStyle = pat; cc.fill(pa); }
-      fxEstChave = chave; E.faltam = faltou;          // (as regiões que faltaram entram nos próximos quadros)
+      fxEstChave = chave; E.faltam = faltou; E.anim = anim;          // (as regiões que faltaram entram nos próximos quadros)
     }
     c.drawImage(fxEstCv, 0, 0);
+    /* (lote 347) as estações vivas: no inverno, a neve cai devagar onde a neve se acumulou; o gelo dos lagos e rios brilha;
+       na primavera e no verão, a neve que sobrou pinga e brilha derretendo; no verão seco, o ar quente treme no capim. */
+    const A = E.anim; if (!A || hx < 6) return;
+    const T = o.T * VEL_FX, q = Math.max(1, Math.round(Math.max(ps, 1.5 * dpr))), pt = (x, y, cor, w, h) => { c.fillStyle = cor; c.fillRect(Math.round(x / q) * q, Math.round(y / q) * q, q * (w || 1), q * (h || 1)); };
+    const lim = n => Math.max(1, Math.round(n * fxQual));
+    let n = 0;
+    for (const p of A.neve) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; if (++n > lim(1200)) break;
+      for (let j = 0; j < 2; j++) { const u = (T * 0.08 + hashPx(p.q, p.r, 1100 + j)) % 1; pt(X + (hashPx(p.q, p.r, 1102 + j) - 0.5) * hx * 0.8 + Math.sin(u * 9 + j) * q, Y - hx * 0.45 + u * hx * 0.9, `rgba(255,255,255,${(0.85 * Math.sin(u * Math.PI)).toFixed(2)})`); } }
+    n = 0;
+    for (const p of A.gelo) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; if (++n > lim(800)) break;
+      const ph = Math.sin(T * (0.5 + hashPx(p.q, p.r, 1110) * 0.4) + hashPx(p.q, p.r, 1111) * 6.28); if (ph < 0.9) continue;
+      const cx = X + (hashPx(p.q, p.r, 1112) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 1113) - 0.5) * hx * 0.5; pt(cx, cy, 'rgba(255,255,255,0.95)'); if (ph > 0.97) { pt(cx - q, cy, 'rgba(220,240,255,0.8)'); pt(cx + q, cy, 'rgba(220,240,255,0.8)'); pt(cx, cy - q, 'rgba(220,240,255,0.8)'); } }
+    n = 0;
+    for (const p of A.der) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; if (++n > lim(800)) break;
+      const u = (T * 0.3 + hashPx(p.q, p.r, 1120) * 3) % 3; if (u > 0.8) continue;
+      const cx = X + (hashPx(p.q, p.r, 1121) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 1122) - 0.5) * hx * 0.5;
+      pt(cx, cy + u * q * 3, `rgba(140,200,245,${(0.9 * (1 - u / 0.8)).toFixed(2)})`);                               // a gota que escorre
+      if (u > 0.5) pt(cx - q, cy + q * 3, `rgba(120,170,220,${(0.5).toFixed(2)})`, 3, 1); }                          // a poça
+    n = 0;
+    for (const p of A.calor) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; if (++n > lim(500)) break;
+      const u = (T * 0.3 + hashPx(p.q, p.r, 1130)) % 1, yy = Y + hx * 0.25 - u * hx * 0.6, x0 = X - hx * 0.3;
+      c.fillStyle = `rgba(255,236,190,${(0.16 * Math.sin(u * Math.PI)).toFixed(3)})`; for (let x = 0; x < hx * 0.6; x += q) c.fillRect(Math.round((x0 + x) / q) * q, Math.round((yy + Math.sin(x / (q * 3) + T * 3) * q) / q) * q, q, q); }
   }
   // os passos do desenho (um gerador: o desenho pequeno roda todos de uma vez; o grande, alguns por quadro)
   function* passosHex(d, c, o) {
