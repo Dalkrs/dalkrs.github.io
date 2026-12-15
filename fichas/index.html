@@ -1385,6 +1385,15 @@ ul.misobjs.ro li.ok{color:var(--ink-soft);text-decoration:line-through}
   .fered{grid-template-columns:1fr 1fr}
   .mispe{grid-template-columns:1fr}.misbd{padding-left:10px}
 }
+/* (lote 346) o histórico dos graus e as habilidades quase subindo */
+.hb-hist{list-style:none;margin:4px 0;padding:0;display:grid;gap:3px;font-size:13px;color:var(--fg-2)}
+.hb-hist li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;opacity:.78}
+.hb-hist li.atual{opacity:1;color:var(--fg)}
+.hb-quasechip,.mkup,.hb-quasebt{color:#7fd38a}
+.hb-quasechip{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700}
+.hb-card.hb-quase{box-shadow:0 0 0 1px rgba(127,211,138,.55) inset}
+.mkup{display:inline-flex;align-items:center;gap:1px;margin-left:5px;font-style:normal;font-weight:800;cursor:pointer}
+.so-quase .hb-card:not(.hb-quase){display:none}
 /* (lote 345) a situação do casal, as datas no topo, o topo em festa e o aviso das datas em cima da lista */
 .sitrow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:2px 0 4px}
 .sitrow select{height:28px;font-size:13px}
@@ -2238,7 +2247,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/habilidades.js?v=24"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=24"></script>
+<script src="habilidades.js?v=25"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
@@ -3680,7 +3689,7 @@ function atualizarMarcaAptidoes(pc){
 function marcaDaAba(pc,k){
   if(k==='tropas') return FichasTropas.marca(pc);
   if(k==='skills'){ const n=habsDaArvore(pc).length; return n||''; }
-  if(k==='habs'){ const n=(pc.habilidades||[]).length; return n||''; }
+  if(k==='habs'){ const n=(pc.habilidades||[]).length, nq=typeof FichasHabs!=='undefined'&&FichasHabs.quaseSubindo? FichasHabs.quaseSubindo(pc).length : 0; return nq? `${n}<i class="mkup" data-irquase="1" title="${nq===1?'1 habilidade quase subindo':nq+' habilidades quase subindo'} de grau: clique para ver">${FichasHabs.SETA}${nq}</i>` : (n||''); }   // (lote 346) a seta: as quase subindo
   if(k==='leitura') return typeof FichasLeitura!=='undefined'? FichasLeitura.marca(pc) : '';
   if(k==='bolsas'){ const n=(pc.itens||[]).length; return n||''; }
   if(k==='aptidoes') return marcaAptidoes(pc);
@@ -4532,7 +4541,7 @@ function ligarFicha(pc){
   const nt=host.querySelector('#f_notas');
   if(nt) nt.oninput=e=>patchLeve(()=>pc.notas=e.target.value);
   // (lote 16) as abas da ficha, e os atalhos do resumo para a parte de uma aba (os ferimentos, a Sanidade…)
-  host.querySelectorAll('[data-abaficha]').forEach(b=>b.onclick=()=>irParaAba(b.dataset.abaficha));
+  host.querySelectorAll('[data-abaficha]').forEach(b=>b.onclick=ev=>{ if(ev&&ev.target&&ev.target.closest&&ev.target.closest('[data-irquase]')&&FichasHabs.mostrarSoQuase){ FichasHabs.mostrarSoQuase(true); irParaAba(b.dataset.abaficha); render(); return; } irParaAba(b.dataset.abaficha); });
   host.querySelectorAll('[data-irpara]').forEach(b=>b.onclick=()=>{ const [k,alvo]=b.dataset.irpara.split('|'); irParaAba(k, alvo); });
   host.querySelector('#f_raca').addEventListener('input',()=>{ const m=host.querySelector('#rsmeta'); if(m) m.textContent=metaDaFicha(pc); });
   host.querySelector('#f_lado').addEventListener('change',()=>{ const m=host.querySelector('#rsmeta'); if(m) m.textContent=metaDaFicha(pc); });

@@ -125,15 +125,23 @@ window.FichasHabs = (() => {
       + (td ? `<span class="hb-chip hb-td" style="--hc:${td[2]}">${e(td[1])}</span>` : '') + (h.proib ? `<span class="hb-chip hb-td" style="--hc:${H.COR_PROIBIDA}">Proibida</span>` : '') + (h.el ? elemSvg(h.el) : '')
       + (h.autor ? `<span class="hb-chip hb-${h.autor}" title="Escrita por ${h.autor === 'mestre' ? 'quem mestra' : 'um jogador'}">${h.autor === 'mestre' ? 'Mestre' : 'Jogador'}</span>` : '');
   }
+  /* (lote 346) quase subindo: a habilidade que já fez 80% do caminho até o próximo grau */
+  const QUASE = 0.8;
+  function quase(pc, h) { const Hh = H(), p = prog(pc, h.id), px = Hh && h.graus ? Hh.proximo(h, p.u) : null; return px && px.ate > px.de && (p.u - px.de) >= QUASE * (px.ate - px.de) ? Object.assign({ u: p.u }, px) : null; }
+  const quaseSubindo = pc => (pc && Array.isArray(pc.habilidades) ? lista(pc).filter(h => h.tipo !== 'Inativo' && quase(pc, h)) : []);
+  let soQuase = false;
+  const SETA = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   function cartao(pc, h, ed, M_) {
     const Hh = H(), p = prog(pc, h.id), g = Hh.grauDe(h, p.u), px = Hh.proximo(h, p.u), k = e(pc.id + '|' + h.id);
     const barra = h.graus ? (px ? `<div class="hb-uso" title="${p.u} pontos de uso; ${px.prox} em ${px.ate}"><i style="width:${Math.round(Math.max(0, Math.min(1, (p.u - px.de) / Math.max(1, px.ate - px.de))) * 100)}%"></i></div><span class="hint">${p.u} de ${px.ate} para ${e(px.prox)}</span>`
       : `<span class="hint">${p.u} pontos de uso</span>`) : `<span class="hint">${p.u} pontos de uso</span>`;
     const od = Hh.temOd(h, p.u) ? `<div class="hb-od"><b>Overdrive</b> <div class="hb-uso od" title="${p.o} de ${h.od.max}"><i style="width:${Math.round(p.o / h.od.max * 100)}%"></i></div> <span class="hint">${p.o} de ${h.od.max}${Hh.odCheio(h, p) ? ' · pronto' : ''}</span>${ed ? `<span class="hb-odbtn" title="Mexer na barra à mão (outra atividade encheu, ou o mestre decidiu)"><button type="button" class="mini" data-hbod="${k}" data-v="-1" aria-label="Menos 1">−1</button><button type="button" class="mini" data-hbod="${k}" data-v="1" aria-label="Mais 1">+1</button><button type="button" class="mini" data-hbod="${k}" data-v="cheio">Encher</button><button type="button" class="mini" data-hbod="${k}" data-v="vazio">Esvaziar</button></span>` : ''}${h.od.txt ? `<div class="hint">${e(h.od.txt)}</div>` : ''}</div>` : '';
-    const gtxt = h.graus && g > 0 && h.graus[g - 1].txt ? `<div class="hint">${e(Hh.GRAUS[g])}: ${e(h.graus[g - 1].txt)}</div>` : '';
+    // (lote 346) o histórico dos graus: o que cada grau alcançado deu, do Avançado até o de agora
+    const gtxt = h.graus && g > 0 ? `<ul class="hb-hist">${h.graus.slice(0, g).map((gr, i) => { const dif = Hh.resumo(h, i + 1) !== Hh.resumo(h, i) ? Hh.resumo(h, i + 1) : ''; return gr.txt || dif ? `<li class="${i + 1 === g ? 'atual' : ''}"><span class="hb-grau g${i + 1}">${e(Hh.GRAUS[i + 1])}</span> ${e(gr.txt || '')}${dif && !gr.txt ? `<span class="hint">${e(dif)}</span>` : ''}</li>` : ''; }).join('')}</ul>` : '';
+    const qs = quase(pc, h);
     const rs = Hh.resumo(h, g);
-    return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}" data-hbc="${k}" ${Hh.hfAttrs ? Hh.hfAttrs(h) : ''}>
-      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e(Hh.GRAUS[g])}</span> ${chips(h)}
+    return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}${qs ? ' hb-quase' : ''}" data-hbc="${k}" ${Hh.hfAttrs ? Hh.hfAttrs(h) : ''}>
+      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e(Hh.GRAUS[g])}</span>${qs ? ` <span class="hb-quasechip" title="${qs.u} de ${qs.ate} usos: quase ${e(qs.prox)}">${SETA} quase ${e(qs.prox)}</span>` : ''} ${chips(h)}
         <span style="margin-left:auto;display:flex;gap:6px">${ed ? `<button type="button" class="mini" data-hbed="${k}">Editar</button><button type="button" class="mini danger" data-hbx="${k}" title="Tira esta habilidade da ficha">×</button>` : ''}</span></div>
       ${rs ? `<div class="hb-rs">${e(rs)}</div>` : ''}
       ${h.desc ? `<p class="hb-d">${e(h.desc)}</p>` : ''}
@@ -149,10 +157,12 @@ window.FichasHabs = (() => {
     const l = lista(pc), ed = podeEd(pc), M_ = mestra(), bib = M_ ? bibDe() : [];
     const vins = vinculosDe(pc), ja = new Set(l.map(h => h.m).filter(Boolean));
     const disp = M_ && ed ? bib.filter(b => b.vin && vins.includes(b.vin) && !ja.has(b.id)) : [];
-    const n = l.filter(h => h.tipo !== 'Inativo').length;
-    return `<div class="panel" style="margin-bottom:18px" id="painelHabs" data-hbpc="${e(pc.id)}">
+    const n = l.filter(h => h.tipo !== 'Inativo').length, nq = quaseSubindo(pc).length;
+    if (!nq) soQuase = false;
+    return `<div class="panel${soQuase ? ' so-quase' : ''}" style="margin-bottom:18px" id="painelHabs" data-hbpc="${e(pc.id)}">
       <div class="hd"><span class="eyebrow">Passivas e habilidades</span><span class="hint" style="margin-left:8px">${n ? (n === 1 ? '1 habilidade' : n + ' habilidades') : 'nenhuma'}</span>
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          ${nq ? `<button type="button" class="mini hb-quasebt" data-hbquase="1" aria-pressed="${soQuase}" title="${soQuase ? 'Mostrar todas de novo' : 'Mostrar só as que estão quase subindo de grau (80% do caminho)'}">${SETA} ${nq === 1 ? '1 quase subindo' : nq + ' quase subindo'}</button>` : ''}
           ${M_ ? '<button type="button" class="mini" data-hbbib="1" title="A Oficina de habilidades: todas as habilidades da mesa (com filtros), as raças e as classes">Oficina…</button>' : ''}
           ${ed ? '<button type="button" class="mini primary" data-hbnova="1">+ Habilidade</button>' : ''}</span></div>
       <div class="bd">
@@ -1087,6 +1097,7 @@ window.FichasHabs = (() => {
     const pn = host.querySelector('#painelHabs'); if (!pn || !pn.dataset.hbpc) return;
     const pc = pcDe(pn.dataset.hbpc); if (!pc) return;
     if (H().hfLigar && pn.querySelector('[data-hfbarra]')) H().hfLigar(pn, F_FICHA);          // (lote 340)
+    const bq = q(pn, '[data-hbquase]'); if (bq) bq.onclick = () => { soQuase = !soQuase; pn.classList.toggle('so-quase', soQuase); bq.setAttribute('aria-pressed', String(soQuase)); bq.title = soQuase ? 'Mostrar todas de novo' : 'Mostrar só as que estão quase subindo de grau (80% do caminho)'; };
     const nova = q(pn, '[data-hbnova]'); if (nova) nova.onclick = () => editor(pc, null, novo => salvarNaFicha(pc, novo));
     const bib = q(pn, '[data-hbbib]'); if (bib) bib.onclick = () => biblioteca(pc);
     qa(pn, '[data-hbdar]').forEach(b => b.onclick = () => { const x = bibDe().find(y => y.id === b.dataset.hbdar); if (x) dar(pc, x); });
@@ -1115,5 +1126,5 @@ window.FichasHabs = (() => {
     });
   }
 
-  return { painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
+  return { quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
 })();
