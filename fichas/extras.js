@@ -1393,6 +1393,45 @@ const FichasExtras = (() => {
   const COR_FORMA = 'M12 20.4 4.7 13.1a4.7 4.7 0 0 1 6.6-6.6l.7.7.7-.7a4.7 4.7 0 0 1 6.6 6.6z';
   const coracao = tipo => `<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path class="cf" d="${COR_FORMA}"/>${tipo === 'partido' ? '<path class="cr" d="M12.9 6.6 10.6 10.4l3 2.2-2.2 4.2"/>' : ''}</svg>`;
   const romTexto = v => { const n = Math.abs(v); return v > 0 ? n + (n === 1 ? ' coração' : ' corações') : v < 0 ? n + (n === 1 ? ' coração partido' : ' corações partidos') : 'nenhum coração'; };
+  /* (lote 345) a situação do casal: namorando, noivos, casados (com a data do casamento, no calendário do mundo) ou
+     separados. Fica na ficha (ficha.par, pela linha do relacionamento); quando o outro também é ficha da mesa, vale nos
+     dois (a marcação mais nova). */
+  const SIT_SVG = {
+    namoro: '<path d="M8.5 17.5 4 13a2.8 2.8 0 0 1 4-4l.5.5.5-.5a2.8 2.8 0 0 1 4 4z"/><path d="M15.5 14.5 11 10a2.8 2.8 0 0 1 4-4l.5.5.5-.5a2.8 2.8 0 0 1 4 4z"/>',
+    noivo: '<circle cx="12" cy="15" r="5.5"/><path d="M9.5 6.5 12 9.5l2.5-3L12 4z"/>',
+    casado: '<circle cx="9" cy="13" r="5"/><circle cx="15" cy="13" r="5"/>',
+    ex: '<path d="M7 9.5a5 5 0 0 0 1 8.4"/><path d="M11.5 18a5 5 0 0 0-1-8.5"/><circle cx="17" cy="13" r="5"/><path d="m11 4 1 3-1 2"/>' };
+  const SIT_NOME = { namoro: 'Namorando', noivo: 'Noivo(a)', casado: 'Casado(a)', ex: 'Ex / separado(a)' };
+  const simboloSit = (s, tam) => SIT_SVG[s] ? `<svg class="sitsvg sit-${s}" width="${tam || 17}" height="${tam || 17}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIT_SVG[s]}</svg>` : '';
+  const fichasDaMesa = () => S.personagens.map(p => ({ id: p.id, nome: p.nome, ficha: p }));
+  function sitDaLinha(pc, e) {
+    const R = window.TC && TC.rules; if (!R || !R.parDe) return null;
+    const meu = pc.par && pc.par[e.id];
+    if (!e.alvo) return meu && SIT_NOME[meu.s] ? { s: meu.s, d: meu.d || null, de: pc.id } : null;
+    const c = R.parDe(pc.id, fichasDaMesa()).find(x => x.com.id === e.alvo);
+    return c ? { s: c.s, d: c.d, de: c.a.id } : null;
+  }
+  const calF = () => { try { return FichasMesa.calendario(); } catch (er) { return { meses: [], hoje: null }; } };
+  function htmlSituacao(pc, e, nome, pode) {
+    const x = sitDaLinha(pc, e), s = x ? x.s : '', id = esc(e.id), cal = calF();
+    const deOutro = x && x.de !== pc.id ? (S.personagens.find(p => p.id === x.de) || {}).nome : '';
+    const data = s === 'casado' && x.d && window.TC && TC.calendario ? TC.calendario.texto(x.d, cal.meses.length ? cal.meses : null) : '';
+    return `<div class="sitrow" data-sitrow="${id}">
+      <span class="romrot">Situação</span>${simboloSit(s)}
+      ${pode ? `<select data-relsit="${id}" aria-label="Situação com ${esc(nome)}"><option value="">—</option>${Object.keys(SIT_NOME).map(k => `<option value="${k}" ${k === s ? 'selected' : ''}>${SIT_NOME[k]}</option>`).join('')}</select>`
+        : `<span class="sitnome">${s ? SIT_NOME[s] : '—'}</span>`}
+      ${s === 'casado' ? (pode ? `<button type="button" class="mini sitdata" data-sitdata="${id}" title="A data do casamento, no calendário do mundo">${data ? 'Casaram em ' + esc(data) : 'Pôr a data do casamento'}</button>` : data ? `<span class="hint">Casaram em ${esc(data)}</span>` : '') : ''}
+      ${deOutro ? `<span class="hint" title="Marcado na ficha de ${esc(deOutro)}: vale nas duas fichas">marcado por ${esc(deOutro)}</span>` : ''}
+    </div>`;
+  }
+  // o topo da ficha: as situações (menos a de separados) e as datas
+  function htmlParTopo(pc) {
+    const R = window.TC && TC.rules; if (!R || !R.parDe) return '';
+    const cal = calF(), ms = cal.meses.length ? cal.meses : null, visiveis = new Set(relsDe(pc).map(e => e.alvo).filter(Boolean));
+    const lista = R.parDe(pc.id, fichasDaMesa()).filter(c => c.s !== 'ex' && (c.com.id ? visiveis.has(c.com.id) : true));
+    return lista.map(c => { const d = c.s === 'casado' && c.d && TC.calendario ? TC.calendario.texto(c.d, ms) : '';
+      return `<span class="partopo sit-${c.s}">${simboloSit(c.s, 15)} ${esc(SIT_NOME[c.s].replace('(a)', ''))}${c.s === 'namoro' ? ' com' : c.s === 'ex' ? '' : ' com'} <b>${esc(c.com.nome)}</b>${d ? ' · desde ' + esc(d) : ''}</span>`; }).join('');
+  }
   function htmlRomance(e, nome, pode) {
     if (e.rom == null) return '';
     const v = e.rom, n = Math.abs(v), max = ROM(), id = esc(e.id);
@@ -1437,6 +1476,7 @@ const FichasExtras = (() => {
       </span>
       ${marca ? `<span class="relmarca">${marca}</span>` : ''}
       ${htmlRomance(e, nome, true)}
+      ${e.rom != null || sitDaLinha(pc, e) ? htmlSituacao(pc, e, nome, true) : ''}
       ${conf ? `<div class="relconf" role="group" aria-label="Confirmar"><span>${e.modo === 'valor'
         ? `Revelar a ${esc(FichasMesa.nomeDoDono(pc) || 'o jogador')} o valor (${sinal(v)}${e.rom != null ? ' · ' + romTexto(e.rom) : ''})?`
         : 'Mostrar esta linha a quem vê a ficha?'}</span>
@@ -1532,6 +1572,14 @@ const FichasExtras = (() => {
     });
     // romance
     qa(painel, '[data-romadd]').forEach(b => b.onclick = () => mexe({ t: 'rom', id: b.dataset.romadd, rom: 0 }, '[data-romstep="' + b.dataset.romadd + '|1"]'));
+    // (lote 345) a situação do casal e a data do casamento
+    const porSit = (id, mudar) => { const e = acha(id); if (!e) return; const atual = sitDaLinha(pc, e) || {}; pc.par = Object.assign({}, pc.par); const antes = pc.par[id]; pc.par[id] = Object.assign({ s: atual.s || 'nada', d: atual.d || null }, antes, mudar, { alvo: e.alvo || null, nome: e.nome || '', t: Date.now() }); if (!pc.par[id].d) delete pc.par[id].d; save(); render(); };
+    qa(painel, '[data-relsit]').forEach(sel => sel.onchange = () => porSit(sel.dataset.relsit, { s: sel.value || 'nada' }));
+    qa(painel, '[data-sitdata]').forEach(b => b.onclick = () => {
+      const id = b.dataset.sitdata, e = acha(id), x = e ? sitDaLinha(pc, e) : null, cal = calF();
+      if (!window.TC || !TC.calendario || !TC.calendario.escolher) return;
+      TC.calendario.escolher({ meses: cal.meses.length ? cal.meses : null, hoje: cal.hoje, valor: x && x.d, titulo: 'O casamento' + (e && e.nome ? ' com ' + e.nome : '') }).then(n => { if (n === undefined) return; porSit(id, { s: 'casado', d: n || null }); });
+    });
     qa(painel, '[data-romdel]').forEach(b => b.onclick = () => {
       const e = acha(b.dataset.romdel); if (!e) return;
       if (!FichasMesa.mexerRel(pc, { t: 'rom', id: e.id, rom: null })) return;
@@ -2149,7 +2197,7 @@ const FichasExtras = (() => {
     painelItens, ligarItens, ajustarARegra, chipsBonus, chipElem, abrirItem, mostrarItem, itemNovo, bonusDoItem, ligarEfeitos, htmlEfeitosEquipados,
     htmlSobrevida, ligarSobrevida, sobrevidaDe,
     ehLivre, tornarLivre, painelAtributosLivre, htmlBotaoModo, ligarAtributos,
-    painelMente, ligarMente, usaMente, valorMente, relsDe, MENTE,
+    painelMente, ligarMente, usaMente, valorMente, relsDe, MENTE, htmlParTopo, simboloSit,
     htmlAbasAtr, abaDefesas, painelDefesas, htmlTemp, htmlOpcoesBarra, htmlMaisDoItem, htmlTotaisExtras,
     painelTemporarios, painelBolsa, htmlIdentidade, ligarNovos, icoDef, opcoesDeCondicao,
     util: { q, qa, glifo, optBonus, refocar, mapaDe, estadoDe, sinalTxt, menos, comoMestre, desenhar }, aoVivo, desenhar,

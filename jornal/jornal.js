@@ -151,9 +151,16 @@
     if (!m || !MN || !m.cal || typeof m.cal !== 'object' || !P) return null;
     const cv = st && st.campanha ? st.campanha.id : null;
     const pcs = P.todas().filter(l => !l.apagado && l.ficha && l.ficha.aniv && (!cv || !l.campanha || l.campanha === cv)).map(l => ({ nome: l.nome, aniv: l.ficha.aniv }));
+    // (lote 345) os aniversários de casamento: um por casal (a marcação mais nova dos dois lados), com a data do casamento
+    { const vivas = P.todas().filter(l => !l.apagado && l.ficha && (!cv || !l.campanha || l.campanha === cv)), casais = new Map();
+      for (const l of vivas) { const par = l.ficha.par; if (!par || typeof par !== 'object') continue;
+        for (const k of Object.keys(par)) { const e = par[k]; if (!e || typeof e !== 'object') continue;
+          const chave = e.alvo ? [String(l.id), String(e.alvo)].sort().join('|') : l.id + '|' + k, ja = casais.get(chave);
+          if (!ja || (+e.t || 0) > ja.t) { const o = e.alvo ? vivas.find(x => x.id === e.alvo) : null; casais.set(chave, { t: +e.t || 0, s: e.s, d: e.d, nomes: [l.nome || 'Sem nome', (o && o.nome) || e.nome || 'Sem nome'] }); } } }
+      for (const c of casais.values()) if (c.s === 'casado' && c.d && typeof c.d === 'object') pcs.push({ nome: 'casamento de ' + c.nomes.join(' e '), aniv: c.d }); }
     const dia = Math.max(0, Math.floor(+m.cal.dia || 0));
     let r = null;
-    try { r = N.aniversarios(pcs, k => MN.dataDe(m.cal, dia + k)); } catch (e) { r = null; }
+    try { r = N.aniversarios(pcs, k => MN.dataDe(m.cal, dia + k), 4); } catch (e) { r = null; }
     return r ? Object.assign(r, { chave: m.id + ':' + dia }) : null;
   }
   function sugestaoAniversarios() {

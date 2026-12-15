@@ -1385,6 +1385,23 @@ ul.misobjs.ro li.ok{color:var(--ink-soft);text-decoration:line-through}
   .fered{grid-template-columns:1fr 1fr}
   .mispe{grid-template-columns:1fr}.misbd{padding-left:10px}
 }
+/* (lote 345) a situação do casal, as datas no topo, o topo em festa e o aviso das datas em cima da lista */
+.sitrow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:2px 0 4px}
+.sitrow select{height:28px;font-size:13px}
+.sitsvg{flex:none}
+.sit-namoro{color:#e0607e}.sit-noivo{color:#d9a441}.sit-casado{color:#e8c25a}.sit-ex{color:var(--fg-3)}
+.datastopo{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 4px;font-size:13px;color:var(--fg-2)}
+.partopo{display:inline-flex;align-items:center;gap:5px}
+.partopo b{color:var(--fg)}
+.festa-topo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:-4px 0 12px;padding:10px 14px;border-radius:10px;font-weight:600;
+  color:#2b1d05;background:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 6px,transparent 6px 14px),linear-gradient(90deg,#f0c75e,#f6dd8c,#f0c75e);box-shadow:0 0 0 1px #b8892a inset}
+.festa-topo.f-cas{background:repeating-linear-gradient(45deg,rgba(255,255,255,.2) 0 6px,transparent 6px 14px),linear-gradient(90deg,#f3a6bd,#f7d58b,#f3a6bd)}
+.festa-topo span{display:inline-flex;align-items:center;gap:6px}
+.festa-topo .sitsvg{color:#8a2340}
+.datasaviso{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.datachip{display:flex;align-items:center;gap:6px;text-align:left;padding:7px 10px;border-radius:9px;border:1px solid #b8892a;background:rgba(240,199,94,.14);color:var(--fg);font-size:12.5px;cursor:pointer}
+.datachip.hoje{background:rgba(240,199,94,.32);font-weight:700}
+.datachip.casamento .sitsvg{color:#e8c25a}
 /* o fim da linha (romance, olho, tirar), a linha guardada pelo mestre e a trilha de corações */
 .relfim{display:inline-flex;gap:4px;align-items:center}
 .relrow .olho{width:26px;height:26px;padding:0;border:0;background:transparent;border-radius:50%;color:var(--ink-fraco);display:grid;place-items:center}
@@ -2192,6 +2209,7 @@ html.modo-hab #tab-oficina{display:block!important}
     </div>
     <div class="abasel" id="abasElenco" role="tablist" aria-label="Quem está onde" hidden></div>
     <div class="selel" id="selElenco" hidden></div>
+    <div class="datasaviso" id="datasAviso" hidden></div>
     <ul id="lista"></ul>
   </aside>
 
@@ -2204,13 +2222,13 @@ html.modo-hab #tab-oficina{display:block!important}
 <div class="wrap solo" id="tab-oficina" hidden><main id="oficinaPagina"></main></div>
 
 <script src="../tc/ponte.js?v=25"></script>
-<script src="../tc/rules.js?v=43"></script>
+<script src="../tc/rules.js?v=44"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=25"></script>
-<script src="extras.js?v=33"></script>
+<script src="extras.js?v=34"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=3"></script>
@@ -2677,8 +2695,35 @@ function florSVG(c){
 }
 
 /* ---------- render: elenco ---------- */
+/* (lote 345) As datas perto (até 3 dias, no calendário do mundo): os aniversários de nascimento e os de casamento das
+   fichas da mesa. Um aviso em cima da lista, para todos; e, na ficha de quem faz, o topo em festa com a contagem. */
+const DIAS_FESTA=3;
+function datasPerto(){
+  const R=window.TC&&TC.rules, cal=calDaFicha(); if(!R||!R.datasProximas||!cal.hoje) return [];
+  return R.datasProximas(S.personagens.filter(p=>!FichasMesa.arquivada(p)).map(p=>({id:p.id,nome:p.nome,ficha:p})), cal.hoje, cal.meses, DIAS_FESTA);
+}
+function pintarDatasAviso(){
+  const el=document.getElementById('datasAviso'); if(!el) return;
+  const R=window.TC&&TC.rules, evs=datasPerto();
+  el.hidden=!evs.length;
+  el.innerHTML=evs.map(ev=>`<button type="button" class="datachip ${ev.tipo} ${ev.faltam===0?'hoje':''}" data-irficha="${esc(ev.tipo==='nasc'?ev.id:ev.ids[0]||'')}">${ev.tipo==='nasc'?'🎂':FichasExtras.simboloSit('casado',15)} ${esc(R.textoData(ev))}</button>`).join('');
+  el.querySelectorAll('[data-irficha]').forEach(b=>b.onclick=()=>{ const id=b.dataset.irficha; if(id&&S.personagens.some(p=>p.id===id)){ S.sel=id; save(); render(); } });
+}
+function htmlFesta(pc){
+  const R=window.TC&&TC.rules, evs=datasPerto().filter(ev=>ev.tipo==='nasc'? ev.id===pc.id : ev.ids.includes(pc.id));
+  if(!evs.length) return '';
+  const nasc=evs.some(ev=>ev.tipo==='nasc'), cas=evs.some(ev=>ev.tipo==='casamento');
+  return `<div class="festa-topo ${nasc?'f-nasc':''} ${cas?'f-cas':''}" role="status">${evs.map(ev=>`<span>${ev.tipo==='nasc'?'🎂':FichasExtras.simboloSit('casado',16)} ${esc(R.textoData(ev))}</span>`).join('')}</div>`;
+}
+function htmlDatasTopo(pc){
+  const cal=calDaFicha(), a=anivDe(pc), R=window.TC&&TC.rules, ok=a&&R&&R.anivOk? R.anivOk(a, cal.meses) : null;
+  const nasc=ok&&window.TC&&TC.calendario? `<span class="partopo">🎂 Nasceu em <b>${esc(TC.calendario.texto(ok, cal.meses.length?cal.meses:null))}</b></span>` : '';
+  const par=FichasExtras.htmlParTopo? FichasExtras.htmlParTopo(pc) : '';
+  return nasc||par? `<div class="datastopo">${nasc}${par}</div>` : '';
+}
 function renderLista(){
   const ul=document.getElementById('lista'); ul.innerHTML='';
+  try{ pintarDatasAviso(); }catch(e){}
   const tags=todasTags(), ft=S.filtroTags||[];
   const barra=document.getElementById('tagbar');
   barra.innerHTML = tags.length
@@ -3803,6 +3848,7 @@ function htmlResumo(pc,c){
       </span>
     </div>
     <div class="bd">
+      ${htmlFesta(pc)}
       <div class="idtopo">
       ${FichasExtras.htmlRetrato(pc, '')}
       <div class="idcorpo rscorpo">
@@ -3810,6 +3856,7 @@ function htmlResumo(pc,c){
           <label class="f so-editar"><span class="eyebrow">Nome</span><input id="f_nome" value="${esc(pc.nome)}"></label>
           <h2 class="rsnomej so-jogando">${esc(pc.nome||'Sem nome')}</h2>
           ${htmlTitulo(pc)}
+          ${htmlDatasTopo(pc)}
           <span class="rsmeta" id="rsmeta">${esc(metaDaFicha(pc))}</span>
           ${htmlLugarNaFicha(pc)}
         </div>

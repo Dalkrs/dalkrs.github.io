@@ -2136,6 +2136,53 @@
     const idade = x.a == null || !Number.isFinite(+hoje.a) ? null : Math.round(+hoje.a) - x.a - (ph < pa ? 1 : 0);
     return { hoje: faltam === 0, faltam, idade };
   }
+  /* (lote 345) A situação do casal, na aba Social: cada ficha guarda ficha.par = { [id da linha do relacionamento]:
+     { s: 'namoro' | 'noivo' | 'casado' | 'ex', alvo (a ficha do outro, se é da mesa), nome, d: { d, m, a } (a data do
+     casamento, no calendário do mundo), t (quando mudou) } }. Quando os dois são fichas da mesa, vale nos dois: a
+     marcação mais nova (t) dos dois lados é a que conta.
+     casais(fichas) → [{ a: { id, nome }, b: { id, nome }, s, d, t }] — um por casal (fichas: [{ id, nome, ficha }]).
+     parDe(id, fichas) → os casais em que a ficha `id` está, cada um com `com` (o outro).
+     datasProximas(fichas, hoje, meses, dias) → os aniversários (de nascimento e de casamento) que caem em até `dias`
+     dias: [{ tipo: 'nasc' | 'casamento', id(s), nome | nomes, faltam, anos }], os mais perto primeiro. */
+  const SITUACOES = { namoro: 'Namorando', noivo: 'Noivos', casado: 'Casados', ex: 'Separados' };
+  function casais(fichas) {
+    const por = new Map();
+    for (const f of Array.isArray(fichas) ? fichas : []) {
+      const par = f && f.ficha && ehObjeto(f.ficha.par) ? f.ficha.par : null; if (!par) continue;
+      for (const k of Object.keys(par)) {
+        const e = par[k]; if (!ehObjeto(e) || (!tem(SITUACOES, e.s) && e.s !== 'nada')) continue;
+        const alvo = e.alvo ? String(e.alvo) : null, outro = alvo ? fichas.find(x => x && x.id === alvo) : null;
+        const chave = alvo ? [String(f.id), alvo].sort().join('|') : String(f.id) + '|n:' + String(e.nome || k);
+        const c = { a: { id: String(f.id), nome: String(f.nome || 'Sem nome') }, b: { id: alvo, nome: String((outro && outro.nome) || e.nome || 'Sem nome') }, s: e.s, d: ehObjeto(e.d) ? e.d : null, t: numFinito(e.t) || 0 };
+        const ja = por.get(chave);
+        if (!ja || c.t > ja.t || (c.t === ja.t && !ja.d && c.d)) por.set(chave, c);
+      }
+    }
+    return [...por.values()].filter(c => c.s !== 'nada');
+  }
+  function parDe(id, fichas) {
+    const k = String(id);
+    return casais(fichas).filter(c => c.a.id === k || c.b.id === k).map(c => Object.assign({}, c, { com: c.a.id === k ? c.b : c.a }));
+  }
+  function datasProximas(fichas, hoje, meses, dias) {
+    const n = Math.max(0, Math.min(31, Math.round(numFinito(dias) == null ? 3 : dias))), out = [];
+    if (!ehObjeto(hoje) || !Array.isArray(meses) || !meses.length) return out;
+    for (const f of Array.isArray(fichas) ? fichas : []) {
+      const a = f && f.ficha && f.ficha.aniv, x = a ? aniversario(a, hoje, meses) : null;
+      if (x && x.faltam <= n) out.push({ tipo: 'nasc', id: String(f.id), nome: String(f.nome || 'Sem nome'), faltam: x.faltam, anos: x.idade == null ? null : x.idade + (x.faltam ? 1 : 0) });
+    }
+    for (const c of casais(fichas)) {
+      if (c.s !== 'casado' || !c.d) continue;
+      const x = aniversario(c.d, hoje, meses);
+      if (x && x.faltam <= n) out.push({ tipo: 'casamento', ids: [c.a.id, c.b.id].filter(Boolean), nomes: [c.a.nome, c.b.nome], faltam: x.faltam, anos: x.idade == null ? null : x.idade + (x.faltam ? 1 : 0) });
+    }
+    return out.sort((p, q) => p.faltam - q.faltam);
+  }
+  function textoData(ev) {
+    const quando = ev.faltam === 0 ? 'Hoje' : ev.faltam === 1 ? 'Amanhã' : 'Em ' + ev.faltam + ' dias';
+    const anos = ev.anos != null && ev.anos >= 0 ? ' (' + (ev.faltam === 0 ? 'faz ' : 'vai fazer ') + ev.anos + (ev.anos === 1 ? ' ano)' : ' anos)') : '';
+    return ev.tipo === 'nasc' ? quando + ': aniversário de ' + ev.nome + anos : quando + ': aniversário de casamento de ' + ev.nomes.join(' e ') + anos;
+  }
   function subirNivelXp(estado, nivel) {
     const x = xpDe(estado, nivel), e = Object.assign({}, estado), novo = Object.assign({}, estado && ehObjeto(estado.xp) ? estado.xp : {});
     novo.v = x.min + Math.max(0, x.v - x.max);
@@ -2463,7 +2510,7 @@
     PARTES, TIPOS_FER, GRAVIDADES, ESTADOS_FER, ferimentos, textoDoFerimento, sinalDeFerido, AMPUTAVEIS, ABAIXO, amputados,
     ROM_MAX, relacoes, temRelacoes, relacoesDoMestre, mexerRelacao, relacaoCom,
     MIS_ESTADOS, missoes,
-    XP_PASSO, xpDe, subirNivelXp, anivOk, aniversario,
+    XP_PASSO, xpDe, subirNivelXp, anivOk, aniversario, SITUACOES, casais, parDe, datasProximas, textoData,
     POR_NIVEL_PADRAO, porNivelDoTipo, tetoDoTipo, contaDoTeto, extrasDe, extraDoTipo,
     FAIXAS_EQ, MAT_MAX, PECAS, ELEM_DANO, ELEM_INFO, svgElem, elemDaFicha, limparElem, elemDaFaixa, danoDoItem, danoDoTiro, tetoArmadura, repartirArmadura, faixaDoNivel, faixaEq, etiquetasEq, textoEtiquetas, pecaDoItem, chavesDaPeca, valorDaFaixa, itemNaRegra, melhorarItem, outrosDaArma, OUTROS_ARMA, valorEq, ajusteDoItem, ajusteDaFicha
   };
