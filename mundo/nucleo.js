@@ -230,7 +230,8 @@
   };
   // As linhas do mapa (geografia, não viagem): o rio engrossa da nascente (o primeiro ponto) até a foz (o último);
   // a estrada é tracejada; a trilha, pontilhada. A cor de cada uma vem daqui, se o mestre não escolher outra.
-  const LINHAS = { rio: { nome: 'Rio', cor: '#4f86c0' }, estrada: { nome: 'Estrada', cor: '#8a5a2b' }, trilha: { nome: 'Trilha', cor: '#6b4a2b' } };
+  const LINHAS = { rio: { nome: 'Rio', cor: '#4f86c0' }, estrada: { nome: 'Estrada', cor: '#8a5a2b' }, trilha: { nome: 'Trilha', cor: '#6b4a2b' },
+    trem: { nome: 'Trilho de trem', cor: '#4a4650' } };                      // (lote 343) a ferrovia: dois trilhos com dormentes
   // As letras dos textos livres (a tela diz qual fonte é cada uma)
   const FONTES = { mapa: { nome: 'De mapa antigo' }, classica: { nome: 'Clássica, inclinada' }, simples: { nome: 'Simples' } };
   const RELACOES = { alianca: 'Aliança', neutra: 'Neutra', tensao: 'Tensão', guerra: 'Guerra' };
@@ -1262,7 +1263,7 @@
     for (const [d, dq, dr] of VIZINHOS_HEX[pe ? 'pe' : 'deitado']) viz[d] = biomaDoHex(m, q + dq, r + dr);
     for (const o of Array.isArray(m.objs) ? m.objs : []) {
       if (!ehObj(o) || !Array.isArray(o.pts) || o.pts.length < 2) continue;
-      const t = o.k === 'l' && tem(LINHAS, o.estilo) ? o.estilo : o.k === 't' && (o.via === 'estrada' || o.via === 'trilha') ? o.via : null;
+      const t = o.k === 'l' && o.estilo !== 'trem' && tem(LINHAS, o.estilo) ? o.estilo : o.k === 't' && (o.via === 'estrada' || o.via === 'trilha') ? o.via : null;
       if (t) for (const pc of recorteNoTijolo(o.pts, T)) { if (t === 'rio') rios.push(pc); else caminhos.push(Object.assign({ t }, pc)); }
     }
     // (lote 54) o rio e a estrada pintados no hexágono: do meio de um lado ligado, pelo centro, ao meio do outro

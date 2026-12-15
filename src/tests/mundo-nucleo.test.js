@@ -496,8 +496,8 @@ function mundo() {
   // catálogos
   ok(Object.keys(N.CARIMBOS).length >= 12 && Object.values(N.CARIMBOS).every(c => c.nome && /^#[0-9a-f]{6}$/.test(c.cor) && /^<path/.test(c.svg) && !/<script|on\w+=|href/i.test(c.svg)),
     'carimbos: pelo menos 12, com nome, cor e desenho (só path, nada executável)');
-  ok(j(Object.keys(N.LINHAS)) === j(['rio', 'estrada', 'trilha']) && Object.keys(N.FONTES).length === 3 && Object.keys(N.TEXTURAS).length === 40 && N.TERRENOS_PADRAO.every(t => N.TEXTURAS[t.tex]),
-    'linhas (rio, estrada, trilha), três letras para os textos, as texturas (lote 57: 31; lote 93: 40) — e cada terreno de começo com a sua');
+  ok(j(Object.keys(N.LINHAS)) === j(['rio', 'estrada', 'trilha', 'trem']) && Object.keys(N.FONTES).length === 3 && Object.keys(N.TEXTURAS).length === 40 && N.TERRENOS_PADRAO.every(t => N.TEXTURAS[t.tex]),
+    'linhas (rio, estrada, trilha e, no lote 343, o trilho de trem), três letras para os textos, as texturas (lote 57: 31; lote 93: 40) — e cada terreno de começo com a sua');
 
   // objetos novos
   const M0 = N.normalizarMapa({ cal: { dia: 12 }, faccoes: [{ id: 'fa', nome: 'Norte' }, { id: 'fb', nome: 'Sul' }], objs: [

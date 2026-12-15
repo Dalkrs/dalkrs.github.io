@@ -12349,7 +12349,7 @@ const PixelMapa = (() => {
     return s;
   }
   function valido(px) {
-    return !!(px && typeof px === 'object' && px.v === 1 && Number.isInteger(px.W) && Number.isInteger(px.H) && px.W > 0 && px.H > 0 && px.W <= 400 && px.H <= 400 && typeof px.c === 'string' && Array.isArray(px.o));
+    return !!(px && typeof px === 'object' && px.v === 1 && Number.isInteger(px.W) && Number.isInteger(px.H) && px.W > 0 && px.H > 0 && px.W <= 640 && px.H <= 640 && px.W * px.H <= 640 * 420 && typeof px.c === 'string' && Array.isArray(px.o));
   }
   /* O plano grande pode morar num arquivo do site (px.src = 'mapas/<nome>.json', ao lado das Cenas): a cena só aponta
      para ele, e o documento da cena fica leve. Quando o mestre pinta por cima, o plano passa a morar na cena. */
@@ -12837,10 +12837,36 @@ const PixelMapa = (() => {
       const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
       return { m, cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); if (d < R * 0.5) return [22, 20, 22]; if (d < R * 0.62) return [60, 52, 48]; return ((xx + (yy >> 1)) & 3) === 0 ? [96, 52, 40] : yy < Y ? [168, 92, 64] : [138, 72, 52]; } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5 };
-    const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 20000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
+    /* (lote 343) a ponte levadiça (sobre o fosso): tábuas grossas com faixas de ferro, as correntes dos dois lados e o
+       batente de ferro nas pontas; e o posto de guarda: a guarita de telhado de chapa, a faixa vermelha e branca e a luz */
+    function levadica(o) {
+      const [, x0, y0, x1, y1] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
+      m.d.fill(1);
+      const horiz = m.w >= m.h, Lg = horiz ? m.w : m.h, Cl = horiz ? m.h : m.w;
+      return { m, contorno: [24, 18, 14], cor: (x, y, i, j) => {
+        const a = horiz ? i : j, b = horiz ? j : i;
+        if (b < 2 || b >= Cl - 2) return (a & 3) < 2 ? [64, 66, 72] : [110, 112, 120];                           // as correntes
+        if (a < 3 || a >= Lg - 3) return [70, 74, 82];                                                             // o batente
+        if (a % 10 === 5) return [54, 50, 48];                                                                     // a faixa de ferro
+        const t = (a >> 1) & 1;
+        return b === 2 || b === Cl - 3 ? [92, 62, 36] : t ? [138, 96, 56] : [122, 84, 48];
+      } };
+    }
+    function posto(o) {
+      const [, x, y, w, hh] = o, X0 = P8(x - w / 2), Y0 = P8(y - hh / 2), X1 = P8(x + w / 2), Y1 = P8(y + hh / 2);
+      const m = caixa(X0, Y0, X1, Y1, PW, PH); if (!m) return { m };
+      m.d.fill(1);
+      const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2;
+      return { m, contorno: [20, 18, 22], cor: (xx, yy, i, j) => {
+        if (i < 2 || j < 2 || i >= m.w - 2 || j >= m.h - 2) return ((xx + yy) >> 1) & 1 ? [214, 54, 44] : [236, 232, 220];   // a faixa
+        if (Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) < 1.6) return [255, 214, 120];                               // a lanterna
+        return (yy - Y0) % 4 === 0 ? [44, 50, 62] : j < m.h / 2 ? [86, 96, 112] : [66, 74, 88];
+      } };
+    }
+    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto };
+    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55] };
+    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5 };
+    const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
     const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
@@ -12921,7 +12947,7 @@ const PixelMapa = (() => {
     const grama = [];
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
-    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C').slice(0, 400).map(o => [P8(o[1]), P8(o[2])]),
+    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de

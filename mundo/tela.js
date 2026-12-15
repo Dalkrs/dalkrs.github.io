@@ -22,7 +22,7 @@
     tipoGrupo: '', zonaTipo: 'tempestade',                                  // (lote 7, parte 5b) o tipo do grupo novo: '' (grupo), caravana, patrulha, exército
     setaFac: null, zAj: 'por', recPin: '', recQtd: 1, recSet: null };                      // (lote 17) a seta (a facção), o ajuste da zona, o recurso do pincel
   // a largura de cada desenho de linha, em pixels da tela, para Fina, Média, Larga e Bem larga (no rio: a da foz)
-  const LARGURAS = { rio: [6, 12, 20, 32], estrada: [2, 3.5, 5, 8], trilha: [1.5, 2.5, 4, 6] };
+  const LARGURAS = { rio: [6, 12, 20, 32], estrada: [2, 3.5, 5, 8], trilha: [1.5, 2.5, 4, 6], trem: [2, 3, 4.5, 6] };
   const CAMADA = { r: 'reg', f: 'fre', t: 'rot', e: 'eve', m: 'mar', g: 'gru', z: 'zon', l: 'lin', c: 'car', x: 'txt', a: 'set' };
   const APAGADO = { m: 'Marcador apagado.', g: 'Grupo apagado.', r: 'Região apagada.', e: 'Evento apagado.', t: 'Rota apagada.', f: 'Frente apagada.',
     z: 'Zona de guerra apagada.', l: 'Linha apagada.', c: 'Carimbo apagado.', x: 'Texto apagado.', a: 'Seta apagada.' };
@@ -3795,6 +3795,13 @@
       try { cont = N().contornoRio(o.pts, w, o.id); } catch (e) { /* núcleo antigo */ }
       g0.append(cont.length ? s('path', { class: 'rio', d: caminho(cont, true), fill: cor, stroke: misturar(cor, '#000000', 0.35) })
         : s('path', { class: 'lin-traco', d, stroke: cor, 'stroke-width': um(w) }));
+    } else if (o.estilo === 'trem') {
+      // (lote 343) o trilho de trem: os dormentes (traços de madeira atravessados) e os dois trilhos de ferro, paralelos
+      const lado = k => { const out = []; for (let i = 0; i < centro.length; i++) { const a = centro[Math.max(0, i - 1)], b = centro[Math.min(centro.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; out.push([centro[i][0] - dy / L * k, centro[i][1] + dx / L * k]); } return caminho(out); };
+      g0.append(s('path', { class: 'lin-fundo', d, 'stroke-width': um(w * 2.6) }),
+        s('path', { class: 'lin-dormente', d, stroke: '#7a5232', 'stroke-width': um(w * 1.9), 'stroke-dasharray': um(w * 0.45) + ' ' + um(w * 0.75), fill: 'none' }),
+        s('path', { class: 'lin-trilho', d: lado(w * 0.48), stroke: cor, 'stroke-width': um(Math.max(0.4, w * 0.22)), fill: 'none' }),
+        s('path', { class: 'lin-trilho', d: lado(-w * 0.48), stroke: cor, 'stroke-width': um(Math.max(0.4, w * 0.22)), fill: 'none' }));
     } else {
       const est = o.estilo === 'estrada';
       g0.append(s('path', { class: 'lin-fundo', d, 'stroke-width': um(w * 1.9) }),
@@ -4629,7 +4636,7 @@
         seletor('Lado B', val(opt('b')), lista, v => porOpt('b', v || null)));
     } else if (f === 'p') {
       const md = modoDesenho();
-      optsEl.append(...chips('des', md, [['carimbo', 'Carimbo', 'Árvores, montanhas, ondas… (arraste para espalhar vários)'], ['texto', 'Texto', 'Um texto livre no mapa'], ['linha', 'Rio e estrada', 'Rios, estradas e trilhas']]));
+      optsEl.append(...chips('des', md, [['carimbo', 'Carimbo', 'Árvores, montanhas, ondas… (arraste para espalhar vários)'], ['texto', 'Texto', 'Um texto livre no mapa'], ['linha', 'Rio e estrada', 'Rios, estradas, trilhas e trilhos de trem']]));
       if (md === 'carimbo') {
         const def = defCarimbo(opt('carimbo'));
         optsEl.append(
@@ -4843,7 +4850,7 @@
         const md = modoDesenho();
         if (md === 'carimbo') return `${Cl} para pôr ${defCarimbo(opt('carimbo')).nome.toLocaleLowerCase('pt-BR')}; arraste para espalhar vários.` + (tq ? '' : ' Cada clique ou traço é um passo de desfazer.');
         if (md === 'texto') return `${Cl} onde vai o texto.` + (tq ? '' : ' Esc volta para Selecionar.');
-        const qual = { rio: 'do rio (a nascente; ele engrossa até o último ponto, a foz)', estrada: 'da estrada', trilha: 'da trilha' }[opt('estilo')] || 'da linha';
+        const qual = { rio: 'do rio (a nascente; ele engrossa até o último ponto, a foz)', estrada: 'da estrada', trilha: 'da trilha', trem: 'do trilho de trem' }[opt('estilo')] || 'da linha';
         if (!n) return `${Cl} para pôr o começo ${qual}.`;
         return tq ? 'Toque para mais pontos; toque de novo no último para terminar.' : 'Clique para mais pontos (a linha passa por todos, suave). Duplo clique ou Enter termina.' + fim;
       }
@@ -5067,7 +5074,7 @@
       campos.estilo = opt('estilo');
       const ls = LARGURAS[campos.estilo] || LARGURAS.rio;
       campos.larg = um(Math.max(0.5, ls[limitar(Math.round(Number(opt('linNivel')) || 2), 1, 4) - 1] / V.z));     // em pixels da tela, como o pincel
-      rot = { rio: 'novo rio', estrada: 'nova estrada', trilha: 'nova trilha' }[campos.estilo] || null;
+      rot = { rio: 'novo rio', estrada: 'nova estrada', trilha: 'nova trilha', trem: 'novo trilho de trem' }[campos.estilo] || null;
     }
     criar(k, campos, rot);
     desenharRascunho(); desenharOpts(); atualizarDica();

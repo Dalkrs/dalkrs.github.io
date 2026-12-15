@@ -34,10 +34,12 @@ const fs = require('fs'), path = require('path');
   chk(/L\.objetosPrevia\(E\.plano\)/.test(fs.readFileSync(path.join(__dirname, '../src/js/10h-gerador.js'), 'utf8')), 'a prévia desenha os móveis por cima do chão em pixel');
   // 4) o plano da Cidade do Progresso
   const px = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../cenas/mapas/progresso_px.json'), 'utf8'));
-  const r4 = await ev(px => { const T = __tc, cv = T.PixelMapa.desenhar(px); const ch = T.PixelMapa.decodar(px); const n = c => ch.filter(v => v === c.charCodeAt(0)).length; return { valido: T.PixelMapa.valido(px), w: cv && cv.width, O: n('O'), j: n('j'), e: n('e'), W: px.o.filter(o => o[0] === 'W').length, q: px.o.filter(o => o[0] === 'q').length }; }, px);
-  chk(r4.valido && r4.w === 256 * 8, 'a Cidade do Progresso é um plano válido de 256 × 170 e desenha');
+  const r4 = await ev(px => { const T = __tc, cv = T.PixelMapa.desenhar(px); const ch = T.PixelMapa.decodar(px); const n = c => ch.filter(v => v === c.charCodeAt(0)).length; return { valido: T.PixelMapa.valido(px), w: cv && cv.width, O: n('O'), j: n('j'), e: n('e'), W: px.o.filter(o => o[0] === 'W').length, q: px.o.filter(o => o[0] === 'q').length, D: px.o.filter(o => o[0] === 'D').length, P: px.o.filter(o => o[0] === 'P').length, h: px.o.filter(o => o[0] === 'h').length }; }, px);
+  chk(r4.valido && r4.w === 624 * 8, 'a Cidade do Progresso (lote 343: seis vezes maior) é um plano válido de 624 × 416 e desenha');
   chk(r4.O > 10000 && r4.j > 5000 && r4.e > 5000, 'os três níveis: metal (Engenho), jardim (Alto do Cobre) e terra (Baixio)');
   chk(r4.W === 3 && r4.q >= 8, 'o muro de fora, os dois muros entre os níveis e as torres altas');
+  chk(r4.D === 6 && r4.P >= 24, 'seis pontes levadiças, com postos de guarda nas duas pontas');
+  chk(r4.h > 3000, 'muitas casinhas (' + r4.h + ')');
   chk(!erros.length, 'sem erros na página' + (erros.length ? ': ' + erros[0] : ''));
   console.log(ok + ' verificações passaram' + (fail ? ', ' + fail + ' falharam' : ''));
   await t.close(); process.exit(fail ? 1 : 0);
