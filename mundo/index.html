@@ -98,6 +98,9 @@ button { cursor: pointer; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--fg-2); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .chip[aria-pressed="true"] { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); }
 .chip input[type="range"] { width: 110px; }
+/* (lote 352) o botão de quem joga apagar os próprios traços */
+.chip.meus-rab { height: 34px; font-size: 14px; font-weight: 600; }
+.chip.meus-rab.on { border: 2px solid var(--lamp); background: var(--lamp-soft, rgba(230,171,79,.16)); color: var(--fg); }
 .dica { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 232px); padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); font-size: 13px; pointer-events: none; }
 .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); }
 .zoom b { min-width: 46px; text-align: center; font: 600 12px var(--mono); color: var(--fg-2); }
@@ -1704,7 +1707,7 @@ dialog.mundo-dl.luas-dl .lua-fases .lin > label, dialog.mundo-dl.luas-dl .lua-fa
 <script src="intrigas.js?v=2"></script>
 <script src="campanha.js?v=6"></script>
 <script src="camadas.js?v=4"></script>
-<script src="tela.js?v=61"></script>
+<script src="tela.js?v=62"></script>
 <script src="painel.js?v=71"></script>
 <script src="datas.js?v=1"></script>
 <script src="luas.js?v=2"></script>

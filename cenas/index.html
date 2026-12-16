@@ -25202,7 +25202,8 @@ const UI = (() => {
       kids.push(seg('o-lpm', md, [['some', 'Some em segundos', null, 'O rabisco apaga sozinho em poucos segundos'], ['fica', 'Fica até limpar', null, 'O rabisco fica na cena até alguém limpar']], v => { Lapis.modo(v); refresh(); }));
       kids.push(h('div', { class: 'o-g o-cores', role: 'group', 'aria-label': 'A cor do seu lápis' }, Lapis.CORES.map(c => h('button', { type: 'button', class: 'o-cor' + (c === minha ? ' on' : ''), id: 'o-lpc-' + c.slice(1), title: 'Esta cor', 'aria-label': 'Cor ' + c, 'aria-pressed': String(c === minha), style: 'background:' + c, onclick: () => { Lapis.mudarCor(c); refresh(); } }))));
       kids.push(btn('Desfazer o meu último', () => { Lapis.desfazer(sc.id); refresh(); }, { kind: 'small', id: 'o-lp-desf', disabled: !meus, title: 'Tira o seu último rabisco (Ctrl+Z)' }),
-        btn('Limpar os meus', () => { Lapis.limpar(sc.id, false, gm); refresh(); }, { kind: 'small', id: 'o-lp-meus', disabled: !meus }));
+        // (lote 352) o botão de quem joga apagar os próprios rabiscos: grande, com o nome do que faz e quantos são
+        btn(meus ? `Apagar os meus desenhos (${meus})` : 'Apagar os meus desenhos', () => { Lapis.limpar(sc.id, false, gm); refresh(); }, { kind: meus ? 'primary' : 'small', icon: 'trash', id: 'o-lp-meus', disabled: !meus, title: 'Apaga só os rabiscos que você fez nesta cena (o aviso deixa desfazer)' }));
       if (gm && Nuvem.on()) kids.push(btn('Limpar os de todos', () => { Lapis.limpar(sc.id, true, true); refresh(); }, { kind: 'small', id: 'o-lp-todos', disabled: !todos, title: 'Apaga os rabiscos de todos nesta cena (o aviso deixa desfazer)' }));
     } else if (t === 'ronda') {
       // (lote 121) a rota do guarda: de quem é, quantos pontos, tirar o último e terminar

@@ -4603,7 +4603,8 @@
     const meus = App.rabiscosMeus ? App.rabiscosMeus(M.id) : 0, todos = App.rabiscosDe ? App.rabiscosDe(M.id).length : 0;
     optsEl.append(
       chip({ title: 'Desfazer o seu último traço', disabled: !meus, onclick: () => App.desfazerRabisco(M.id) }, 'Desfazer o meu último'),
-      chip({ title: 'Apagar os seus traços neste mapa', disabled: !meus, onclick: () => App.limparRabiscos(M.id, false) }, 'Limpar os meus'));
+      // (lote 352) o botão de quem joga apagar os próprios traços: destacado, com o nome do que faz e quantos são
+      chip({ class: 'chip meus-rab' + (meus ? ' on' : ''), id: 'canetaApagarMeus', title: 'Apaga só os traços que você fez neste mapa (o aviso deixa desfazer)', disabled: !meus, onclick: () => App.limparRabiscos(M.id, false) }, meus ? `🗑 Apagar os meus desenhos (${meus})` : '🗑 Apagar os meus desenhos'));
     if (mestra) optsEl.append(chip({ class: 'chip per', title: 'Apagar os traços de todos neste mapa (o aviso deixa desfazer)', disabled: !todos, onclick: () => App.limparRabiscos(M.id, true) }, 'Limpar desenhos'));
   }
 
