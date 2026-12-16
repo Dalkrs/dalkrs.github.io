@@ -16,7 +16,7 @@
   const CSS = `
 .rr-fab { position: fixed; left: 14px; bottom: 14px; z-index: 900; width: 58px; height: 58px; border-radius: 16px; border: 2px solid var(--lamp);
   background: var(--raised); color: var(--lamp-ink); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
-.rr-fab:hover { background: var(--hover); } .rr-fab:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.rr-fab:hover { background: var(--hover); } .rr-fab { touch-action: none; } .rr-fab.arrastando { cursor: grabbing; opacity: .85; } .rr-fab:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
 .rr-fab svg { width: 34px; height: 34px; } .rr-fab .rr-k { position: absolute; right: -6px; top: -8px; font: 700 11px/1 var(--mono); background: var(--lamp); color: var(--on-lamp); padding: 3px 5px; border-radius: 6px; }
 .rr-dlg { width: min(760px, 96vw); max-height: 94vh; padding: 0; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-family: var(--ui); }
 .rr-dlg::backdrop { background: var(--scrim); }
@@ -96,8 +96,38 @@
       const jogadores = () => { try { return (aoVivo.personagens ? aoVivo.personagens() : []).filter(p => deps.contasDe && deps.contasDe(p.id)); } catch (e) { return []; } };
 
       // ---- o dado no canto ----
-      const fab = h('button', { type: 'button', class: 'rr-fab', id: 'rrFab', title: 'Rolagem rápida (F2)', 'aria-label': 'Rolagem rápida (F2)', hidden: true, html: DADO + '<span class="rr-k">F2</span>', onclick: () => abrir() });
+      const fab = h('button', { type: 'button', class: 'rr-fab', id: 'rrFab', title: 'Rolagem rápida (F2). Arraste para mudar de lugar.', 'aria-label': 'Rolagem rápida (F2)', hidden: true, html: DADO + '<span class="rr-k">F2</span>', onclick: () => { if (arrastou) { arrastou = false; return; } abrir(); } });
       document.body.append(fab);
+      /* (lote 353) o dado se arrasta para qualquer canto da tela e fica lá (guardado neste aparelho). Clicar sem
+         arrastar abre; arrastar mais de 6 px só muda o lugar. Se a janela encolher, ele volta para dentro. */
+      const CH_POS = 'tinycats:rapida:pos';
+      let arrastou = false;
+      const dentro = (x, y) => { const w = fab.offsetWidth || 58, hh = fab.offsetHeight || 58; return [Math.max(4, Math.min(window.innerWidth - w - 4, x)), Math.max(4, Math.min(window.innerHeight - hh - 4, y))]; };
+      const porEm = (x, y) => { const [a, b] = dentro(x, y); fab.style.left = a + 'px'; fab.style.top = b + 'px'; fab.style.right = 'auto'; fab.style.bottom = 'auto'; return [a, b]; };
+      const posGuardada = () => { try { const v = JSON.parse(guarda.ler(CH_POS) || 'null'); return Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? v : null; } catch (e) { return null; } };
+      const aplicarPos = () => { const v = posGuardada(); if (v) porEm(v[0], v[1]); };
+      aplicarPos();
+      window.addEventListener('resize', aplicarPos);
+      fab.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0) return;
+        const r = fab.getBoundingClientRect(), ox = ev.clientX - r.left, oy = ev.clientY - r.top, x0 = ev.clientX, y0 = ev.clientY;
+        let movendo = false;
+        arrastou = false;
+        try { fab.setPointerCapture(ev.pointerId); } catch (e) { /* segue */ }
+        const mover = e => {
+          if (!movendo && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+          movendo = true; fab.classList.add('arrastando');
+          porEm(e.clientX - ox, e.clientY - oy);
+        };
+        const soltar = () => {
+          fab.removeEventListener('pointermove', mover); fab.removeEventListener('pointerup', soltar); fab.removeEventListener('pointercancel', soltar);
+          fab.classList.remove('arrastando');
+          if (movendo) { arrastou = true; const r2 = fab.getBoundingClientRect(); guarda.gravar(CH_POS, JSON.stringify([Math.round(r2.left), Math.round(r2.top)])); }
+        };
+        fab.addEventListener('pointermove', mover); fab.addEventListener('pointerup', soltar); fab.addEventListener('pointercancel', soltar);
+      });
+      // botão direito no dado: volta para o canto de começo
+      fab.addEventListener('contextmenu', ev => { ev.preventDefault(); guarda.gravar(CH_POS, ''); fab.style.left = fab.style.top = fab.style.right = fab.style.bottom = ''; toast('O dado voltou para o canto.'); });
       const pintarFab = () => { const v = souMestre(); if (fab.hidden === v) fab.hidden = !v; };
       setInterval(pintarFab, 1500); pintarFab();
 
