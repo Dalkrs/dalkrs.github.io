@@ -33,7 +33,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
   ok(['salaoNoturno', 'alcova', 'escritorioMadame'].every(x => r4.papeis.includes(x)) && r4.tem.length === 4, 'as salas novas mobiliadas: ' + r4.tem.join(','));
   ok(r4.nomes.join('|') === 'Salão da casa noturna|Alcova|Escritório da madame', 'os nomes das salas');
   // o painel: a seção Cidade e comércio mostra a Casa noturna
-  await p.keyboard.press('j'); await w(400);
+  await p.evaluate(() => __tc.Tools.set('obj'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w(400);
   await p.locator('#o-osec .seg-b', { hasText: 'Cidade e comércio' }).click(); await w(200);
   await p.locator('#o-oc .seg-b', { hasText: 'Casa noturna' }).click(); await w(200);
   ok(await p.locator('#o-objs .o-obj').count() === 22, 'no painel, a Casa noturna com os 22 (lote 181: a barra e o palco do pole dance)');

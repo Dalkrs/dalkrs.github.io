@@ -101,8 +101,8 @@ const { open } = require('./lib');
   // a cor de um ponto do mapa (copiado para uma folha de um pixel, própria para leitura)
   const pixel = (x, y) => ev(([x, y]) => { const u = __tc, cv = u.Render.cv, k = cv.width / cv.getBoundingClientRect().width, [sx, sy] = u.Render.toScreen(x, y), c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, Math.round(sx * k), Math.round(sy * k), 1, 1, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; }, [x, y]);
   const antesDaTinta = await pixel(C * 23.5, C * 2.5);
-  await page.keyboard.press('q'); await w(250);
-  ok(await ev(() => __tc.App.tool) === 'terrain' && await page.locator('#tool-terrain.on').count() === 1 && (await page.locator('#tool-terrain').getAttribute('title')) === 'Terreno (Q)', 'a tecla Q liga a ferramenta Terreno, que também está no trilho');
+  await page.evaluate(() => __tc.Tools.set('terrain'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w(250);
+  ok(await ev(() => __tc.App.tool) === 'terrain' && await page.locator('#tool-terrain').count() === 0, '(lote 354) o Terreno antigo só por dentro: fora do trilho');
   ok(await page.locator('#o-tm .seg-b.on').innerText() === 'Pintar' && await page.locator('#o-ts .seg-b.on').innerText() === 'Pincel' && await page.locator('#o-tt').inputValue() === 'morro' && await page.locator('#o-th').inputValue() === '3' && await page.locator('#o-tz').count() === 1,
     'ela abre em Pintar, com o pincel, o Morro e a altura de fábrica dele (2 quadrados de 1,5 m = 3)');
   ok((await page.locator('#o-tt option').allInnerTexts()).join() === 'Morro,Montanha,Plataforma,Fosso,Água,Mata', 'os seis tipos: ' + (await page.locator('#o-tt option').allInnerTexts()).join());
@@ -190,7 +190,7 @@ const { open } = require('./lib');
   ok((await page.locator('.menu .menu-h').textContent()) === 'Mapa' && await page.locator('.menu-i', { hasText: 'Apagar' }).count() === 0, 'o botão direito, ali, abre o menu do mapa (não o de um desenho)');
   await page.keyboard.press('Escape'); await w();
   // Ajustar: selecionar, mover, esticar, trocar, apagar
-  await page.keyboard.press('q'); await w();
+  await page.evaluate(() => __tc.Tools.set('terrain'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w();
   await page.locator('#o-tm button', { hasText: 'Ajustar' }).click(); await w();
   await clicar(C * 2.9, C * 16);
   ok(await ev(() => { const u = __tc, s = u.selOf('shapes'); return s.length === 1 && s[0].ter.t === 'fosso'; }) && (await page.locator('.p-title').innerText()) === 'Fosso' && await page.locator('#tr-tipo').inputValue() === 'fosso' && await page.locator('#tr-alt').inputValue() === '-4.5' && await page.locator('#tr-larg').count() === 0,
@@ -358,7 +358,7 @@ const { open } = require('./lib');
   if (await page.locator('.menu-i', { hasText: 'Atalhos de teclado' }).count()) {
     await page.locator('.menu-i', { hasText: 'Atalhos de teclado' }).click(); await w(250);
     const ajuda = await page.locator('.modal').innerText();
-    ok(/\bQ\b[\s\S]*Terreno/.test(ajuda) && /\bF\b[\s\S]*Atributos do token/.test(ajuda) && /\bC\b[\s\S]*Disputa entre dois tokens/.test(ajuda), 'a janela de atalhos lista Q, F e C');
+    ok(!/\bQ\b[^\n]*Terreno/.test(ajuda) && /\bF\b[\s\S]*Atributos do token/.test(ajuda) && /\bC\b[\s\S]*Disputa entre dois tokens/.test(ajuda), 'a janela de atalhos lista F e C (o Q saiu no lote 354)');
     await page.keyboard.press('Escape'); await w();
   } else ok(false, 'não achei o item "Atalhos de teclado" no menu');
 

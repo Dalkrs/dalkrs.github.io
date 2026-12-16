@@ -47,7 +47,7 @@ const BRASAO = { cores: ['#5b3f8a', '#e8eaf0'], div: 'cortado', f: 'M6 6H94V58C9
   });
   await passo('a barra', async () => {
     await ev(() => { const { Store, App, setSel } = __tc; Store.tx('preparar', () => Store.scn({ cols: 30, rows: 20, light: 'penumbra' })); setSel([]); App.view.z = 1; __tc.Render.fit(); });
-    await page.keyboard.press('j'); await w(250);
+    await page.evaluate(() => __tc.Tools.set('obj'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w(250);
     const cats = await ev(() => __tc.ObjPainel.secoes().flatMap(z => z[2]).map(g => __tc.Props.G.find(x => x.id === g).n));      // (lote 179: as categorias nas 7 seções)
     ok(['Masmorra e chefe', 'Clã e sede', 'Linhagens', 'Viagem e acampamento'].every(n => cats.includes(n)), 'a barra da ferramenta Objetos tem as categorias (16 desde o lote 121; 15 desde o lote 61; 14 desde o lote 53; 13 desde o lote 48): ' + cats.join(' / '));
     for (const [g, nome] of [['masmorra', 'Masmorra e chefe'], ['cla', 'Clã e sede'], ['linhagem', 'Linhagens'], ['viagem', 'Viagem']]) {

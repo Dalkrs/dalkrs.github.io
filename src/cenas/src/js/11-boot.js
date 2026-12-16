@@ -165,7 +165,7 @@ async function start(snap) {
   if (!had && !Nuvem.on()) await buildSample();
   // (numa mesa que ainda não tem cenas, o mestre começa com uma cena vazia; a de exemplo fica no menu de cenas)
   if (!Store.scene()) {
-    const criar = () => { const sc = newScene('Nova cena'); Store.addScene(sc); Store.S.current = sc.id; Persist.scene(sc.id); Persist.meta(); return sc.id; };
+    const criar = () => { const sc = PixelMapa.emBranco(newScene('Nova cena'), 'g'); Store.addScene(sc); Store.S.current = sc.id; Persist.scene(sc.id); Persist.meta(); return sc.id; };
     /* Numa mesa com campanhas, a que está em vista pode ainda não ter cena (as da mesa são de outras campanhas). Com a
        página aberta em segundo plano, nada é criado sem o mestre ver: ela fica numa cena qualquer da mesa e, quando
        ele vem para cá, abre uma cena da campanha — ou cria a primeira dela. */

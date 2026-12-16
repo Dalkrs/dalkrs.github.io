@@ -377,7 +377,7 @@ const SHOTS = process.env.FOTOS;
     ok(j(r.props) === j([['movel', 1], ['movel', 1], ['perigo', 1]]), 'a pele e as armas são móveis; o totem é um marco: ' + j(r.props));
     // na ferramenta de objetos: as armas e a pele, em Móveis; o totem, em Perigos
     await ev(() => { const u = __tc, sc = u.newScene('Objetos'); u.Store.addScene(sc); u.Store.setCurrent(sc.id); u.Render.fit(); u.setSel([]); });
-    await page.keyboard.press('j'); await w(200);
+    await page.evaluate(() => __tc.Tools.set('obj'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w(200);
     await irCat(page, 'Móveis'); await w(150);
     ok(await page.locator('#o-obj-armas').count() === 1 && await page.locator('#o-obj-pele').count() === 1, 'na ferramenta de objetos, em Móveis: a pele e as armas');
     await irCat(page, 'Perigos'); await w(150);

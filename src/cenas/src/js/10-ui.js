@@ -550,14 +550,27 @@ const UI = (() => {
     Vision.invalidate();
     setTimeout(Render.fit, 0);
   }
+  /* (lote 354) A cena nova em branco já nasce em pixel art: o nome, o tamanho e o chão; ao criar, o pincel de pixel abre. */
+  const TAM_CENA = [['p', 'Pequena', 20, 15], ['m', 'Média', 30, 20], ['g', 'Grande', 50, 35], ['e', 'Enorme', 80, 60]];
+  const CHAO_CENA = [['g', 'Grama'], ['t', 'Terra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Pedra'], ['w', 'Assoalho'], ['V', 'Vazio escuro']];
   function newSceneFlow() {
-    promptBox('Nova cena', 'Nome da cena', 'Cena ' + (Store.S.order.length + 1), { ok: 'Criar' }).then(name => {
-      if (name == null) return;
-      const sc = newScene(name.trim() || 'Nova cena');
-      Store.addScene(sc); Persist.scene(sc.id);
-      switchScene(sc.id);
-      openTab('scene');
-    });
+    let tam = 'm', chao = 'g';
+    const nome = h('input', { class: 'in', id: 'nc-nome', maxlength: 60, value: 'Cena ' + (Store.S.order.length + 1), 'aria-label': 'Nome da cena' });
+    const seg = (id, lista, atual, mudar) => { const el = h('div', { class: 'seg', id, role: 'group' });
+      const pintar = v => el.replaceChildren(...lista.map(([k, n, w, hh]) => h('button', { type: 'button', class: 'seg-b' + (k === v ? ' on' : ''), 'data-k': k, 'aria-pressed': String(k === v), text: w ? `${n} (${w}×${hh})` : n, onclick: () => { mudar(k); pintar(k); } })));
+      pintar(atual); return el; };
+    modal({ title: 'Nova cena', text: 'A cena nasce em pixel art, com o chão escolhido. Depois, o pincel de pixel põe casas, árvores, ruas e o resto.',
+      body: h('div', { class: 'col' }, field('Nome', nome), field('Tamanho (em quadrados)', seg('nc-tam', TAM_CENA, tam, v => { tam = v; })), field('Chão', seg('nc-chao', CHAO_CENA, chao, v => { chao = v; }))),
+      actions: [{ label: 'Cancelar' }, { label: 'Criar', kind: 'primary', run: () => {
+        const t = TAM_CENA.find(x => x[0] === tam) || TAM_CENA[1];
+        const sc = newScene(nome.value.trim() || 'Nova cena');
+        sc.cols = t[2]; sc.rows = t[3];
+        PixelMapa.emBranco(sc, chao);
+        Store.addScene(sc); Persist.scene(sc.id);
+        switchScene(sc.id);
+        openTab('scene');
+        if (isGM() && typeof PixelPincel !== 'undefined') setTimeout(() => { try { PixelPincel.abrir(); } catch (e) { /* o botão do pincel fica no painel da cena */ } }, 120);
+      } }] });
   }
   // Uma cena de exemplo novinha, sem tocar nas cenas que já existem: boa para experimentar os recursos.
   async function sampleScene() {
@@ -607,7 +620,7 @@ const UI = (() => {
      mundo). Se não sobrou nenhuma, nasce uma cena vazia — a tela sempre tem uma cena aberta. */
   function irParaUmaDaVista() {
     let alvo = Store.S.order.find(id => Nuvem.naVista(id));
-    if (!alvo) { const n = newScene('Nova cena'); Store.addScene(n); Persist.scene(n.id); alvo = n.id; }
+    if (!alvo) { const n = PixelMapa.emBranco(newScene('Nova cena'), 'g'); Store.addScene(n); Persist.scene(n.id); alvo = n.id; }
     switchScene(alvo);
   }
   /* ---- Campanhas: de que campanha é a cena (só numa mesa com campanhas) ---- */
@@ -1234,8 +1247,8 @@ const UI = (() => {
   function helpBox() {
     const rows = [
       ['V', 'Selecionar'], ['H ou espaço + arrastar', 'Mover a câmera'], ['Roda do mouse', 'Aproximar e afastar'], ['0', 'Enquadrar a cena'],
-      ['T', 'Novo token'], ['J', 'Objetos de cenário: tochas, fogueiras, móveis, árvores, armadilhas'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
-      ['I', 'Luz'], ['U', 'Névoa manual'], ['Q', 'Terreno'], ['Y', 'Efeito de magia'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
+      ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
+      ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
       ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
@@ -2907,7 +2920,7 @@ const UI = (() => {
     promptBox('Uma cena nova, dentro desta', 'Nome da cena nova', `${fora.name} · dentro`.slice(0, 60), { ok: 'Criar' }).then(nome => {
       nome = String(nome || '').replace(/\s+/g, ' ').trim().slice(0, 60);
       if (!nome || Store.S.current !== fora.id || !Store.get('tokens', t.id)) return;
-      const sc = newScene(nome);
+      const sc = PixelMapa.emBranco(newScene(nome), 'w');      // (lote 354) em pixel: um interior começa no assoalho
       const s = Props.novo(sc, 'saida', Math.floor(sc.cols / 2) * sc.cell, Math.floor(sc.rows / 2) * sc.cell, 1, true);
       s.cena = fora.id; sc.tokens.push(s);                  // a saída de volta, no meio da cena nova
       normalizeScene(sc);
@@ -4594,6 +4607,7 @@ const UI = (() => {
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
   return {
+    newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,
     modalOpen: () => !!modalEl || Tour.active(),

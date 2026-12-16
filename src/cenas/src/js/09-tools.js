@@ -14,7 +14,7 @@ const Tools = (() => {
   let lastUp = null;         // último clique, para reconhecer clique duplo
 
   // (lote 6: E passou a ser os equipamentos do token e N, passar o turno; a Névoa foi para U e os Efeitos, para Y)
-  const KEYS = { v: 'select', h: 'pan', t: 'token', j: 'obj', b: 'free', l: 'line', r: 'rect', o: 'ell', p: 'poly', x: 'text', w: 'wall', d: 'wall', i: 'light', u: 'fog', q: 'terrain', y: 'fx', m: 'ruler', s: 'lapis' };
+  const KEYS = { v: 'select', h: 'pan', t: 'token', b: 'free', l: 'line', r: 'rect', o: 'ell', p: 'poly', x: 'text', w: 'wall', d: 'wall', i: 'light', u: 'fog', y: 'fx', m: 'ruler', s: 'lapis' };
   /* (lote 26) Os grupos do trilho, com nome: o que se usa jogando, as peças, o desenho (recolhido num botão só, que
      abre a lista) e o mapa. Os atalhos de teclado são os de sempre. */
   const GRUPOS = [{ n: 'Jogo' }, { n: 'Peças' }, { n: 'Desenho', rot: 'Montar', junto: true, i: 'pen' }, { n: 'Mapa', rot: 'Montar', junto: true, i: 'wall' }];      // (lote 138) Desenho e Mapa: um botão cada, sob "Montar"
@@ -25,7 +25,7 @@ const Tools = (() => {
     { id: 'ping', n: 'Ping (ou tecla G sobre o mapa)', k: 'G', i: 'ping', grp: 0, perm: 'ping' },
     { id: 'lapis', n: 'Lápis: rabiscar para todos verem', k: 'S', i: 'pen', grp: 0 },      // (lote 65) de todos, como a caneta do Mapa-múndi
     { id: 'token', n: 'Novo token', k: 'T', i: 'token', grp: 1, gm: true },
-    { id: 'obj', n: 'Objetos de cenário', k: 'J', i: 'obj', grp: 1, gm: true },
+    { id: 'obj', n: 'Objetos de cenário', i: 'obj', grp: -1, gm: true },      // (lote 354) fora do trilho: o pincel de pixel põe as peças
     { id: 'fx', n: 'Efeito de magia', k: 'Y', i: 'fx', grp: 1, perm: 'fx' },
     { id: 'free', n: 'Desenho livre', k: 'B', i: 'pen', grp: 2, perm: 'draw' },
     { id: 'line', n: 'Linha', k: 'L', i: 'line', grp: 2, perm: 'draw' },
@@ -36,7 +36,7 @@ const Tools = (() => {
     { id: 'wall', n: 'Paredes e portas', k: 'W', i: 'wall', grp: 3, gm: true },
     { id: 'light', n: 'Luz', k: 'I', i: 'light', grp: 3, gm: true },
     { id: 'fog', n: 'Névoa manual', k: 'U', i: 'fog', grp: 3, gm: true },
-    { id: 'terrain', n: 'Terreno', k: 'Q', i: 'terrain', grp: 3, gm: true },
+    { id: 'terrain', n: 'Terreno', i: 'terrain', grp: -1, gm: true },      // (lote 354) fora do trilho: o chão é pintado pelo pincel de pixel
     { id: 'ronda', n: 'Rota do guarda', i: 'ronda', grp: -1, gm: true },      // (lote 121) fora do trilho: vem do bloco "Guarda"
     { id: 'gradeImg', n: 'Ajustar a grade à imagem', i: 'gradeImg', grp: -1, gm: true },      // (lote 130) fora do trilho: vem do painel da cena
     { id: 'olhar', n: 'Os guardas olham para um ponto', i: 'ronda', grp: -1, gm: true },      // (lote 145) fora do trilho: vem do bloco "Guardas" e do painel do Mestre

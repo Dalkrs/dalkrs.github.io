@@ -1073,5 +1073,14 @@ const PixelMapa = (() => {
     if (bios.length) out.bios = bios.slice(-40);
     return out;
   }
-  return { juntar, temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  /* (lote 354) o plano em branco de uma cena nova: o chão todo de um material só, sem peças (o pincel faz o resto) */
+  function vazio(W, H, mat) {
+    W = Math.max(4, Math.min(640, Math.round(W) || 30)); H = Math.max(4, Math.min(420, Math.round(H) || 20));
+    const m = MAT_OK.has(mat) ? mat : 'g', q = 2;
+    return { v: 1, q, W, H, c: m + (W * q * H * q > 1 ? W * q * H * q : ''), o: [], n: 1 };
+  }
+  // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
+  const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
+  function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
+  return { vazio, emBranco, juntar, temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();

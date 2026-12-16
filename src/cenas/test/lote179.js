@@ -21,7 +21,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
   // (2) as seções
   const r2 = await ev(() => { const ss = __tc.ObjPainel.secoes(), gs = ss.flatMap(s => s[2]); return { n: ss.length, ids: ss.map(s => s[0]), todas: __tc.Props.G.every(g => gs.filter(x => x === g.id).length === 1) }; });
   ok(r2.n === 7 && !r2.ids.includes('outros') && r2.todas, 'as 7 seções, cada categoria numa só: ' + r2.ids.join(','));
-  await p.keyboard.press('j'); await w(400);
+  await p.evaluate(() => __tc.Tools.set('obj'));      /* (lote 354) a tecla saiu: a ferramenta antiga só por dentro */ await w(400);
   ok(await p.locator('#o-osec .seg-b').count() === 7 && await p.locator('#o-oc .seg-b').count() === 5 && await p.locator('#o-objs #o-obj-fogueira.on').count() === 1, 'a barra: 7 seções, as 5 categorias de Casa e móveis, a fogueira escolhida');
   await p.locator('#o-osec .seg-b', { hasText: 'Cidade e comércio' }).click(); await w(200);
   ok(await p.locator('#o-oc .seg-b', { hasText: 'Dia a dia' }).count() === 1 && await ev(() => __tc.App.opt.objCat) === 'mercado', 'a seção Cidade e comércio abre as categorias dela (e o Dia a dia)');

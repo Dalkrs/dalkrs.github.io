@@ -661,7 +661,7 @@ const Nuvem = (() => {
       const era = S.current === id;
       Store.removeScene(id); campDe.delete(id);
       if (idx.noAr === id) { idx.noAr = null; idx.tx = null; }
-      if (!S.order.length) { const n = newScene('Nova cena'); Store.addScene(n); cena(n.id); }
+      if (!S.order.length) { const n = PixelMapa.emBranco(newScene('Nova cena'), 'g'); Store.addScene(n); cena(n.id); }
       if (era) UI.switchScene(S.order.find(naVista) || S.order[0]);      // (de preferência, outra cena da campanha em vista)
       return;
     }
