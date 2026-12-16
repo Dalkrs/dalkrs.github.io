@@ -840,7 +840,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=3"></script>
 <script src="tc/rules.js?v=45"></script>
-<script src="tc/tc.js?v=64"></script>
+<script src="tc/tc.js?v=65"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -865,11 +865,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/aptidoes.js?v=2"></script>
 <script src="tc/lembretes.js?v=4"></script>
 <script src="tc/bonus.js?v=2"></script>
+<script src="tc/rapida.js?v=1"></script>
 <script>
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.15-8';
+  const VERSAO = '2026.12.16-1';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1284,6 +1285,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const TC = window.TC || {};
   if (!TC.conta || !TC.conta.disponivel()) { abrir(inicial()); return; }      // sem a biblioteca da nuvem, o site segue só com as abas
   const { conta, mesas, aoVivo } = TC;
+  let rapida = null;      // (lote 351)
   const btnConta = $('btnConta'), btnVivo = $('btnVivo'), vivo = $('vivo'), feed = $('feed'), menu = $('menu'), dlg = $('dlg');
   let naoLidas = 0;
   // o papel de alguém numa mesa, em palavras (m: a mesa aberta, um participante ou uma linha da lista de mesas)
@@ -1322,7 +1324,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ola') { responder(estadoPonte(abaDaMoldura(fonte))); entregarAlvo(fonte, responder); }
     else if (m.t === 'ir') { if (typeof m.aba === 'string' && pode(abaPossivel(m.aba))) irPara(abaPossivel(m.aba), m.alvo); }
-    else if (m.t === 'busca') abrirBusca();                // (lote 7, parte 6) Ctrl+K de dentro de um sistema
+    else if (m.t === 'busca') abrirBusca();
+    else if (m.t === 'rapida') { if (rapida) rapida.abrir(); }      // (lote 351) F2 de dentro de um sistema                // (lote 7, parte 6) Ctrl+K de dentro de um sistema
     else if (m.t === 'lembretes') aoLembretesDoSistema(m, abaDaMoldura(fonte));     // (lote 217) o passo a passo
     else if (m.t === 'rolagem' && mesas.atual) aoVivo.deSistema(m.origem, m.dados).catch(e => toast((m.origem === 'arvore' ? 'O aviso para o jogador não foi: ' : 'A rolagem não chegou à mesa: ') + e.message));
     else if (m.t === 'dados.abrir') {
@@ -2311,6 +2314,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const escudoCasca = TC.escudoCasca ? TC.escudoCasca.iniciar({ mesas, conta, dados: TC.dados, toast, irPara: (aba, alvo) => irPara(aba, alvo), pintarAbas, abrirJanela, fecharJanela,
     ocupadoAgora: () => ocupadoAgora(), atual: () => atual, botao: $('btnRoteiro'), painel: $('roteiro'), guarda: { ler, gravar } }) : null;
   if (escudoCasca) temPistas = escudoCasca.temPistas;
+  // (lote 351) a rolagem rápida do mestre: o dado no canto e o F2
+  rapida = TC.rapida ? TC.rapida.iniciar({ aoVivo, mesas, toast, contasDe: id => contasDe(id), guarda: { ler, gravar } }) : null;
   $('vivoX').addEventListener('click', () => { mostrarVivo(false, true); btnVivo.focus(); });
 
   function pintarQuem() {

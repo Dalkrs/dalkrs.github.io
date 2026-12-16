@@ -1,0 +1,251 @@
+/* Tiny Cats · a rolagem rápida do mestre (lote 351).
+   Para as rolagens em off e do mundo, sem token e sem sair do que está fazendo:
+   - um dado grande no canto da tela (só para quem mestra a mesa aberta) e a tecla F2, de qualquer aba;
+   - uma caixa de uma linha: "60 10" (atributo e fixa), "60", "d100", "2d6+3", "60 10 > 40" (compara). Enter rola;
+   - em segredo por padrão (só o mestre vê). O botão grande troca para "a mesa vê"; Shift+Enter rola aberto;
+   - o resultado aparece grande no meio da caixa. Espaço rola de novo a mesma coisa; cada rolagem fica no histórico
+     (clicar numa repete; as secretas têm "Mostrar à mesa");
+   - botões prontos: os dados soltos, as rolagens guardadas pelo mestre, os jogadores (os números da ficha, rolados
+     em segredo) e as tabelas de eventos do Rolador.
+   TC.rapida.iniciar({ aoVivo, mesas, toast, contasDe, guarda: { ler, gravar } }) → { abrir, fechar } */
+(() => {
+  'use strict';
+  const TC = (window.TC = window.TC || {});
+  if (TC.rapida) return;
+
+  const CSS = `
+.rr-fab { position: fixed; left: 14px; bottom: 14px; z-index: 900; width: 58px; height: 58px; border-radius: 16px; border: 2px solid var(--lamp);
+  background: var(--raised); color: var(--lamp-ink); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
+.rr-fab:hover { background: var(--hover); } .rr-fab:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.rr-fab svg { width: 34px; height: 34px; } .rr-fab .rr-k { position: absolute; right: -6px; top: -8px; font: 700 11px/1 var(--mono); background: var(--lamp); color: var(--on-lamp); padding: 3px 5px; border-radius: 6px; }
+.rr-dlg { width: min(760px, 96vw); max-height: 94vh; padding: 0; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-family: var(--ui); }
+.rr-dlg::backdrop { background: var(--scrim); }
+.rr-in { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; max-height: 94vh; overflow: auto; box-sizing: border-box; }
+.rr-top { display: flex; align-items: center; gap: 10px; }
+.rr-top h2 { margin: 0; font: 600 22px/1.2 var(--display); flex: 1; }
+.rr-vis { font: 700 16px/1 var(--ui); padding: 10px 14px; border-radius: 10px; border: 2px solid var(--secret); background: var(--secret-soft); color: var(--fg); cursor: pointer; }
+.rr-vis.aberta { border-color: var(--ok); background: rgba(111, 191, 143, .16); }
+.rr-x { font: 600 15px/1 var(--ui); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--fg-2); cursor: pointer; }
+.rr-linha { display: flex; gap: 8px; }
+.rr-txt { flex: 1; min-width: 0; font: 600 28px/1.2 var(--mono); padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--table); color: var(--fg); }
+.rr-txt:focus { outline: none; border-color: var(--lamp); }
+.rr-tit { width: 34%; font: 16px/1.2 var(--ui); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--table); color: var(--fg); }
+.rr-go { font: 700 20px/1 var(--ui); padding: 0 20px; border-radius: 12px; border: 0; background: var(--lamp); color: var(--on-lamp); cursor: pointer; }
+.rr-ajuda { margin: -4px 0 0; font-size: 14px; color: var(--fg-3); }
+.rr-ajuda b { color: var(--fg-2); font-family: var(--mono); }
+.rr-erro { margin: 0; font: 600 17px/1.3 var(--ui); color: var(--danger); }
+.rr-res { border-radius: 14px; border: 2px solid var(--line-strong); background: var(--raised); padding: 14px 16px; text-align: center; outline: none; }
+.rr-res:focus-visible { border-color: var(--lamp); }
+.rr-res.vazio { color: var(--fg-3); font-size: 16px; padding: 18px; }
+.rr-res .rr-tt { font: 600 18px/1.25 var(--ui); color: var(--fg-2); }
+.rr-res .rr-num { font: 700 84px/1 var(--mono); color: var(--fg); margin: 6px 0; }
+.rr-res .rr-item { font: 700 30px/1.25 var(--ui); color: var(--fg); margin: 8px 0; }
+.rr-res .rr-ver { display: inline-block; font: 800 22px/1 var(--ui); padding: 8px 14px; border-radius: 10px; margin-bottom: 6px; }
+.rr-res .rr-ver.passou { background: rgba(111, 191, 143, .22); color: #9fe0b9; } .rr-res .rr-ver.falhou { background: rgba(240, 120, 110, .2); color: #ffb0a8; }
+.rr-res .rr-det { font: 16px/1.3 var(--mono); color: var(--fg-2); }
+.rr-res .rr-quem { margin-top: 8px; font: 600 15px/1.2 var(--ui); color: var(--secret); } .rr-res .rr-quem.aberta { color: var(--ok); }
+.rr-res .rr-dica { margin-top: 6px; font-size: 14px; color: var(--fg-3); }
+.rr-sec { display: flex; flex-direction: column; gap: 6px; }
+.rr-sec h3 { margin: 0; font: 700 14px/1.2 var(--ui); color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em; }
+.rr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rr-chip { font: 600 16px/1 var(--ui); padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--fg); cursor: pointer; }
+.rr-chip:hover { background: var(--hover); } .rr-chip.on { border-color: var(--lamp); background: var(--lamp-soft); }
+.rr-chip small { color: var(--fg-3); font-weight: 500; margin-left: 4px; }
+.rr-chip.quieto { color: var(--fg-2); border-style: dashed; }
+.rr-chip .rr-del { margin-left: 8px; color: var(--fg-3); }
+.rr-nada { font-size: 14px; color: var(--fg-3); }
+.rr-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rr-hist li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--table); font-size: 16px; }
+.rr-hist .rr-h-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.rr-hist .rr-h-n { font: 700 20px/1 var(--mono); min-width: 54px; text-align: right; }
+.rr-hist .rr-h-v.passou { color: var(--ok); } .rr-hist .rr-h-v.falhou { color: var(--danger); }
+.rr-hist .rr-h-s { font-size: 13px; color: var(--secret); white-space: nowrap; }
+.rr-hist button { font: 600 13px/1 var(--ui); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg-2); cursor: pointer; }`;
+
+  const DADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/><circle cx="12" cy="7" r="1" fill="currentColor"/><circle cx="7.5" cy="13" r="1" fill="currentColor"/><circle cx="16.5" cy="13" r="1" fill="currentColor"/></svg>';
+  const SOLTOS = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100', '2d6', '3d6'];
+  const MAX_HIST = 40, MAX_PRONTOS = 40;
+
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const k in attrs || {}) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) el.append(c);
+    return el;
+  }
+
+  TC.rapida = {
+    iniciar(deps) {
+      const { aoVivo, mesas, toast } = deps;
+      const guarda = deps.guarda || { ler: () => null, gravar: () => {} };
+      const st = { secreta: true, ult: null, hist: [], pc: '', aba: 'prontos', ocupado: false };
+      document.head.append(h('style', { text: CSS }));
+
+      const souMestre = () => !!(mesas.atual && mesas.atual.papel === 'mestre');
+      const chaveProntos = () => 'tinycats:rapida:prontos:' + (mesas.atual ? mesas.atual.id : '');
+      const lerProntos = () => { try { const v = JSON.parse(guarda.ler(chaveProntos()) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x.n === 'string' && typeof x.t === 'string').slice(0, MAX_PRONTOS) : []; } catch (e) { return []; } };
+      const gravarProntos = l => guarda.gravar(chaveProntos(), l.length ? JSON.stringify(l.slice(0, MAX_PRONTOS)) : null);
+      // as tabelas de eventos do Rolador (guardadas neste navegador)
+      const tabelas = () => { try { const s = JSON.parse(localStorage.getItem('rolador-urgm:dados:v1') || '{}'); return Array.isArray(s.tables) ? s.tables.filter(t => t && t.name && typeof t.text === 'string' && t.text.trim()) : []; } catch (e) { return []; } };
+      const jogadores = () => { try { return (aoVivo.personagens ? aoVivo.personagens() : []).filter(p => deps.contasDe && deps.contasDe(p.id)); } catch (e) { return []; } };
+
+      // ---- o dado no canto ----
+      const fab = h('button', { type: 'button', class: 'rr-fab', id: 'rrFab', title: 'Rolagem rápida (F2)', 'aria-label': 'Rolagem rápida (F2)', hidden: true, html: DADO + '<span class="rr-k">F2</span>', onclick: () => abrir() });
+      document.body.append(fab);
+      const pintarFab = () => { const v = souMestre(); if (fab.hidden === v) fab.hidden = !v; };
+      setInterval(pintarFab, 1500); pintarFab();
+
+      // ---- a caixa ----
+      const txt = h('input', { class: 'rr-txt', id: 'rrTxt', type: 'text', maxlength: 120, autocomplete: 'off', spellcheck: 'false', placeholder: '60 10   ·   d100   ·   60 10 > 40', 'aria-label': 'O que rolar' });
+      const tit = h('input', { class: 'rr-tit', id: 'rrTit', type: 'text', maxlength: 120, autocomplete: 'off', placeholder: 'Do quê? (opcional)', 'aria-label': 'Nome da rolagem (opcional)' });
+      const vis = h('button', { type: 'button', class: 'rr-vis', id: 'rrVis', onclick: () => { st.secreta = !st.secreta; pintarVis(); txt.focus(); } });
+      const erro = h('p', { class: 'rr-erro', id: 'rrErro', role: 'alert', hidden: true });
+      const res = h('div', { class: 'rr-res vazio', id: 'rrRes', tabindex: '-1', 'aria-live': 'polite', text: 'O resultado aparece aqui, grande.' });
+      const abas = h('div', { class: 'rr-chips', role: 'tablist' });
+      const corpoAba = h('div', { class: 'rr-sec', id: 'rrAba' });
+      const hist = h('ol', { class: 'rr-hist', id: 'rrHist' });
+      const dlg = h('dialog', { class: 'rr-dlg', id: 'rrDlg', 'aria-label': 'Rolagem rápida' },
+        h('div', { class: 'rr-in' },
+          h('div', { class: 'rr-top' }, h('h2', { text: 'Rolagem rápida' }), vis, h('button', { type: 'button', class: 'rr-x', text: 'Fechar (Esc)', onclick: () => fechar() })),
+          h('div', { class: 'rr-linha' }, txt, tit, h('button', { type: 'button', class: 'rr-go', id: 'rrGo', text: 'Rolar', onclick: () => rolarTexto(st.secreta) })),
+          h('p', { class: 'rr-ajuda', html: '<b>Enter</b> rola · <b>Shift+Enter</b> rola para a mesa ver · <b>Espaço</b> (fora da caixa) rola de novo · <b>Esc</b> fecha' }),
+          erro, res,
+          h('div', { class: 'rr-sec' }, abas, corpoAba),
+          h('div', { class: 'rr-sec' }, h('h3', { text: 'Histórico desta sessão' }), hist)));
+      document.body.append(dlg);
+
+      function pintarVis() {
+        vis.classList.toggle('aberta', !st.secreta);
+        vis.textContent = st.secreta ? '🔒 Só você vê' : '👁 A mesa vê';
+        vis.title = st.secreta ? 'Em segredo: na mesa, só você vê. Clique para a mesa ver.' : 'A mesa vê. Clique para rolar em segredo.';
+      }
+      const mostrarErro = m => { erro.textContent = m || ''; erro.hidden = !m; };
+
+      // ---- rolar ----
+      async function executar(acao) {
+        if (st.ocupado) return;
+        st.ocupado = true; mostrarErro('');
+        let r;
+        try { r = await acao.rolar(acao.secreta); }
+        catch (e) { r = { erro: e && e.message ? e.message : 'A rolagem não foi.' }; }
+        finally { st.ocupado = false; }
+        if (!r || r.erro) { mostrarErro(r ? r.erro : 'A rolagem não foi.'); txt.focus(); return; }
+        st.ult = acao;
+        const item = { hora: new Date(), titulo: acao.nome(r), total: r.total, item: r.item || null, veredito: r.veredito || null, passou: r.passou, resumo: r.resumo || '', secreta: !!acao.secreta && !!mesas.atual, linha: r.linha && r.linha.id ? r.linha.id : null, acao };
+        st.hist.unshift(item); if (st.hist.length > MAX_HIST) st.hist.length = MAX_HIST;
+        pintarRes(item); pintarHist();
+        res.focus();      // fora da caixa de texto: o Espaço rola de novo
+      }
+      function rolarTexto(secreta) {
+        const t = txt.value.trim();
+        if (!t) { mostrarErro('Escreva o que rolar. Ex.: 60 10 ou d100.'); txt.focus(); return; }
+        const titulo = tit.value.trim();
+        executar({ secreta, rolar: s => aoVivo.rolarRapida(t, { titulo, secreta: s }), nome: () => titulo || t });
+        tit.value = '';      // o nome vale para esta rolagem (o Espaço repete com ele); a próxima começa sem nome
+      }
+      const rolarSolto = (t, n) => executar({ secreta: st.secreta, rolar: s => aoVivo.rolarRapida(t, { titulo: n || '', secreta: s }), nome: () => n || t });
+      function rolarJogador(pcId, it) {
+        const pc = aoVivo.personagem ? aoVivo.personagem(pcId) : null, ct = deps.contasDe(pcId);
+        if (!pc || !ct) { mostrarErro('A ficha desse personagem não chegou.'); return; }
+        const nomePc = ct.nome || pc.nome || 'Jogador';
+        executar({ secreta: st.secreta, nome: () => nomePc + ' · ' + it.nome,
+          rolar: async s => {
+            const c2 = deps.contasDe(pcId), it2 = (c2 && c2.itens.find(x => x.k === it.k)) || it;      // o número de agora (a ficha pode ter mudado)
+            const r = await aoVivo.rolarAtributo(pc, it2.nome, it2.valor, c2 ? c2.fixa : ct.fixa, { secreta: s, el: it2.el });
+            if (!r || !r.ok) return { erro: (r && (r.error || r.erro)) || 'A rolagem não foi.' };
+            return { total: r.total, resumo: (r.die ? r.dieValue + ' no d' + r.die + (r.fixa ? ' + ' + r.fixa : '') : 'fixa total') + ' · ' + it2.nome + ' ' + it2.valor, linha: r.linha };
+          } });
+      }
+      const rolarTabela = tb => executar({ secreta: st.secreta, rolar: s => aoVivo.rolarTabelaRapida(tb, { secreta: s }), nome: () => tb.name });
+      function repetir() { if (st.ult) executar(Object.assign({}, st.ult)); else txt.focus(); }
+
+      // ---- pintar ----
+      function pintarRes(it) {
+        res.classList.remove('vazio');
+        const kids = [h('div', { class: 'rr-tt', text: it.titulo })];
+        if (it.item != null) kids.push(h('div', { class: 'rr-item', id: 'rrNum', text: it.item }));
+        else kids.push(h('div', { class: 'rr-num', id: 'rrNum', text: String(it.total) }));
+        if (it.veredito) kids.push(h('div', { class: 'rr-ver ' + (it.passou ? 'passou' : 'falhou'), text: (it.passou ? 'PASSOU' : 'FALHOU') + ' · ' + it.veredito.split(',')[0] }));
+        if (it.resumo && it.item == null) kids.push(h('div', { class: 'rr-det', text: String(it.resumo).replace(/^[-−]?\d+ · /, '') }));
+        if (mesas.atual) kids.push(h('div', { class: 'rr-quem' + (it.secreta ? '' : ' aberta'), text: it.secreta ? '🔒 Só você viu' : '👁 A mesa viu' }));
+        kids.push(h('div', { class: 'rr-dica', text: 'Espaço: rolar de novo · digite para uma rolagem nova' }));
+        res.replaceChildren(...kids);
+      }
+      function pintarHist() {
+        if (!st.hist.length) { hist.replaceChildren(h('li', { class: 'rr-nada', text: 'Nenhuma rolagem ainda.' })); return; }
+        hist.replaceChildren(...st.hist.map((it, i) => h('li', {},
+          h('span', { class: 'rr-h-t', title: 'Clique para rolar de novo', text: it.hora.toTimeString().slice(0, 5) + '  ' + it.titulo + (it.item ? ' → ' + it.item : ''), onclick: () => executar(Object.assign({}, it.acao)) }),
+          it.veredito ? h('span', { class: 'rr-h-v ' + (it.passou ? 'passou' : 'falhou'), text: it.passou ? 'passou' : 'falhou' }) : null,
+          it.item == null ? h('span', { class: 'rr-h-n', text: String(it.total) }) : null,
+          it.secreta ? h('span', { class: 'rr-h-s', text: '🔒' }) : null,
+          it.secreta && it.linha && aoVivo.revelar ? h('button', { type: 'button', text: 'Mostrar à mesa', onclick: async () => { try { await aoVivo.revelar(it.linha); it.secreta = false; pintarHist(); if (i === 0) pintarRes(it); } catch (e) { toast(e.message); } } }) : null)));
+      }
+      function pintarAbas() {
+        const ABAS = [['prontos', 'Prontos'], ['jogadores', 'Jogadores'], ['tabelas', 'Tabelas']];
+        abas.replaceChildren(...ABAS.map(([k, n]) => h('button', { type: 'button', role: 'tab', class: 'rr-chip' + (st.aba === k ? ' on' : ''), 'aria-selected': st.aba === k ? 'true' : 'false', id: 'rrAba-' + k, text: n, onclick: () => { st.aba = k; pintarAbas(); } })));
+        if (st.aba === 'prontos') {
+          const pr = lerProntos();
+          corpoAba.replaceChildren(
+            h('div', { class: 'rr-chips' }, ...SOLTOS.map(d => h('button', { type: 'button', class: 'rr-chip', text: d, onclick: () => rolarSolto(d) }))),
+            h('div', { class: 'rr-chips', id: 'rrProntos' },
+              ...pr.map((p, i) => h('button', { type: 'button', class: 'rr-chip', title: 'Rolar: ' + p.t, onclick: e => { if (e.target.classList.contains('rr-del')) return; rolarSolto(p.t, p.n); } },
+                p.n, h('small', { text: p.t }), h('span', { class: 'rr-del', role: 'button', title: 'Tirar dos prontos', text: '×', onclick: () => { const l = lerProntos(); l.splice(i, 1); gravarProntos(l); pintarAbas(); } }))),
+              h('button', { type: 'button', class: 'rr-chip quieto', id: 'rrGuardar', text: '＋ Guardar a de agora', title: 'Guarda o que está escrito na caixa, com o nome do campo "Do quê?"', onclick: guardarPronto })));
+        } else if (st.aba === 'jogadores') {
+          const js = jogadores();
+          if (!js.length) { corpoAba.replaceChildren(h('p', { class: 'rr-nada', text: mesas.atual ? 'Nenhum personagem com ficha nesta mesa.' : 'Abra uma mesa para rolar pelos jogadores.' })); return; }
+          if (!js.some(p => p.id === st.pc)) st.pc = js[0].id;
+          const ct = deps.contasDe(st.pc);
+          corpoAba.replaceChildren(
+            h('div', { class: 'rr-chips' }, ...js.map(p => h('button', { type: 'button', class: 'rr-chip' + (p.id === st.pc ? ' on' : ''), text: p.nome || 'Sem nome', onclick: () => { st.pc = p.id; pintarAbas(); } }))),
+            ct ? h('div', { class: 'rr-chips', id: 'rrAtrs' }, ...ct.itens.map(it => h('button', { type: 'button', class: 'rr-chip', 'data-k': it.k, text: it.nome, onclick: () => rolarJogador(st.pc, it) }, h('small', { text: String(it.valor) })))) : null,
+            ct ? h('p', { class: 'rr-nada', text: 'Rola com a fixa da ficha (' + ct.fixa + '). O jogador não fica sabendo enquanto estiver "Só você vê".' }) : null);
+        } else {
+          const tb = tabelas();
+          corpoAba.replaceChildren(tb.length ? h('div', { class: 'rr-chips' }, ...tb.map(t => h('button', { type: 'button', class: 'rr-chip', text: t.name, onclick: () => rolarTabela(t) })))
+            : h('p', { class: 'rr-nada', text: 'Nenhuma tabela ainda. Elas são criadas no Rolador (Escudo do mestre → Rolador → Tabela).' }));
+        }
+      }
+      function guardarPronto() {
+        const t = txt.value.trim();
+        if (!t) { mostrarErro('Escreva na caixa o que guardar. Ex.: 40 10 (Percepção dos guardas).'); txt.focus(); return; }
+        const c = aoVivo.lerRapida(t);
+        if (c.type === 'erro') { mostrarErro(c.message); return; }
+        const l = lerProntos().filter(p => p.t !== t);
+        l.push({ n: (tit.value.trim() || t).slice(0, 40), t });
+        gravarProntos(l); mostrarErro(''); pintarAbas();
+        toast('Guardada nos prontos.');
+      }
+
+      // ---- teclado ----
+      txt.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); rolarTexto(ev.shiftKey ? false : st.secreta); } });
+      tit.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); rolarTexto(ev.shiftKey ? false : st.secreta); } });
+      dlg.addEventListener('keydown', ev => {
+        const naCaixa = ev.target === txt || ev.target === tit;
+        if (ev.key === 'F2') { ev.preventDefault(); txt.focus(); txt.select(); return; }
+        if (naCaixa) return;
+        if (ev.key === ' ' && !ev.repeat) { ev.preventDefault(); repetir(); return; }
+        // uma letra ou número fora da caixa: começa uma rolagem nova (a tecla vai para a caixa)
+        if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.target.tagName !== 'INPUT') { txt.value = ''; txt.focus(); }
+      });
+      dlg.addEventListener('close', () => { if (document.activeElement === document.body) { /* volta ao que estava */ } });
+
+      function abrir() {
+        if (!souMestre()) { if (mesas.atual) toast('A rolagem rápida é de quem mestra a mesa.'); else toast('Abra uma mesa para usar a rolagem rápida.'); return; }
+        if (dlg.open) { txt.focus(); txt.select(); return; }
+        st.secreta = true; pintarVis(); mostrarErro(''); pintarAbas(); pintarHist();
+        try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+        txt.focus(); txt.select();
+      }
+      function fechar() { if (dlg.open) dlg.close(); }
+      document.addEventListener('keydown', ev => { if (ev.key === 'F2' && !ev.repeat && !dlg.open) { ev.preventDefault(); abrir(); } });
+      return { abrir, fechar };
+    },
+  };
+})();

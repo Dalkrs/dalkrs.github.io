@@ -960,8 +960,49 @@
     const d = deResultado('fixa', ((pc && pc.nome ? pc.nome + ' · ' : '') + String(rotulo || '')).slice(0, 120), { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total, base: r.base, ma: r.ma, mr: r.mr });
     comVantNoResumo(d, r);
     comEl(d, mais && mais.el);
-    await aoVivo.rolagem(d, { quem: pc || null });
-    return r;
+    // (lote 351) mais.secreta: a rolagem rápida do mestre pelo jogador, em segredo (r.linha: a linha da mesa, para revelar depois)
+    const linha = await aoVivo.rolagem(d, Object.assign({ quem: pc || null }, mais && mais.secreta != null ? { secreta: !!mais.secreta } : {}));
+    return Object.assign({}, r, { linha: linha || null });
+  };
+  /* (lote 351) A rolagem rápida do mestre (F2): uma linha só. "60 10" (atributo e fixa), "60" (sem fixa), "60/10",
+     "2d6+3", "d100", "20" com d na frente… e "> 40" no fim compara. opt: { titulo, secreta, quem }.
+     Sem mesa aberta, rola e só devolve (não grava). → { ok, total, veredito, passou, resumo, titulo, linha } ou { erro } */
+  aoVivo.lerRapida = texto => {
+    let t = String(texto == null ? '' : texto).trim().replace(/^\/+/, '').replace(/,/g, ' ');
+    if (!t) return { type: 'erro', message: 'Escreva o que rolar. Ex.: 60 10 ou d100.' };
+    if (/^[a-z]+\s/i.test(t) && !/^\d*d\d/i.test(t)) t = t.replace(/^[a-z]+\s+/i, '');      // "f 60 10", "r 2d6" (o comando escrito à mão)
+    const temD = /\d*d\s*\d/i.test(t.split(/[<>=≥≤]/)[0]);
+    const c = temD ? D().command('/r ' + t) : D().command('/f ' + t.replace(/\s*\/\s*/, ' '));
+    // as mensagens do chat falam em "/f" e "/r": aqui, o jeito de escrever da caixa
+    if (c.type === 'erro') return { type: 'erro', message: String(c.message).replace(/Escreva algo como[^.]*\.?/g, '').replace(/O \/[a-z]+ /g, 'A rolagem ').replace(/\/[a-z]+ ?/g, '').trim() + ' Ex.: 60 10, d100 ou 60 10 > 40.' };
+    return c;
+  };
+  aoVivo.rolarRapida = async (texto, opt = {}) => {
+    const c = aoVivo.lerRapida(texto);
+    if (c.type === 'erro') return { erro: c.message };
+    let d;
+    const titulo = String(opt.titulo || '').trim().slice(0, 120);
+    if (c.type === 'dados') {
+      const r = D().rollExpr(c.expr);
+      if (!r.ok) return { erro: r.error };
+      d = deResultado('dados', titulo, { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check);
+    } else if (c.type === 'fixa') {
+      const r = D().rollFixa(c.atributo, c.fixa);
+      if (!r.ok) return { erro: r.error };
+      d = deResultado('fixa', titulo, { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total }, c.check);
+    } else return { erro: 'Não entendi. Escreva algo como 60 10, d100 ou 2d6+3 > 7.' };
+    let linha = null;
+    if (mesas.atual) linha = await aoVivo.rolagem(d, { quem: opt.quem || null, secreta: !!opt.secreta });
+    return { ok: true, total: d.total, veredito: d.veredito, passou: d.passou, resumo: d.resumo, titulo, linha };
+  };
+  // (lote 351) uma tabela de eventos do Rolador sorteada pela rolagem rápida: { name, text }
+  aoVivo.rolarTabelaRapida = async (tab, opt = {}) => {
+    const r = D().rollTable(tab);
+    if (!r.ok) return { erro: r.error };
+    const d = { k: 'tabela', titulo: String(tab.name || 'Tabela').slice(0, 120), total: null, resumo: String(r.itemText).slice(0, 600), veredito: null, passou: null };
+    let linha = null;
+    if (mesas.atual) linha = await aoVivo.rolagem(d, { quem: null, secreta: !!opt.secreta });
+    return { ok: true, total: null, item: r.itemText, n: r.itemIndex, de: r.itemCount, titulo: d.titulo, resumo: d.resumo, linha };
   };
   aoVivo.rolarIniciativa = async (pc, bonus, mais) => {
     const mr = Math.max(-999, Math.min(999, Math.round(Number(mais && mais.res) || 0)));

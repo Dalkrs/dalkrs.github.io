@@ -374,6 +374,8 @@
       ev.preventDefault();
       enviar({ t: 'busca' });
     });
+    // (lote 351) F2: a rolagem rápida do mestre, de dentro de qualquer sistema (na fase de captura: o mapa não segura a tecla)
+    document.addEventListener('keydown', ev => { if (ev.key === 'F2' && !ev.repeat && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); enviar({ t: 'rapida' }); } }, true);
   }
   if (canal) canal.onmessage = ev => { if (!naCasca) receber(ev.data); };
   TC.ponte = ponte; TC.dados = dados; TC.arquivos = arquivos;
