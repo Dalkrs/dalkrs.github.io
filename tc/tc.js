@@ -925,6 +925,28 @@
     const v = check ? D().verdict(x.total, check) : null;
     return comDd({ k, titulo: titulo || '', total: x.total, resumo: semTotal(D().summary(x)), veredito: v ? v.text : null, passou: v ? v.passed : null }, D().diceOf(x));
   }
+  /* (lote 349) vantagem e desvantagem nas rolagens com fixa: vant 1 rola duas vezes e fica o maior, -1 fica o menor,
+     2 (as duas marcadas) se anulam e rola uma vez. → a rolagem que ficou, com { vant, t2: o total que saiu, d2: o dado dele }. */
+  const vantOk = v => v === 1 || v === -1 || v === 2;
+  function comVant(rolar, vant) {
+    const a = rolar();
+    if (!a || !a.ok) return a;
+    if (vant === 2) return Object.assign({}, a, { vant: 2 });
+    if (!(vant === 1 || vant === -1) || !a.die) return a;
+    const b = rolar(); if (!b || !b.ok) return a;
+    const fica = (vant > 0 ? b.total > a.total : b.total < a.total) ? b : a, sai = fica === a ? b : a;
+    return Object.assign({}, fica, { vant, t2: sai.total, d2: sai.dieValue });
+  }
+  // a vantagem no resumo da linha (a rolagem descartada riscada) e o dado dela na conta do auditor
+  function comVantNoResumo(dados, r) {
+    if (!r || !dados) return dados;
+    if (r.vant === 2) dados.resumo = (String(dados.resumo || '') + ' · vantagem e desvantagem: se anularam').slice(0, 600);
+    else if ((r.vant === 1 || r.vant === -1) && r.t2 != null) {
+      dados.resumo = (String(dados.resumo || '') + ' · ' + (r.vant > 0 ? 'vantagem' : 'desvantagem') + ': ' + r.total + ' e ' + [...String(r.t2)].map(c => c + '\u0336').join('')).slice(0, 600);
+      if (r.die >= 2 && Number.isInteger(r.d2)) comDd(dados, (dados.dd || []).concat([[r.die, r.d2]]));
+    }
+    return dados;
+  }
   /* As rolagens da telinha de dados da mesa ao vivo (sem digitar comando). `pc`: o personagem de quem é a rolagem
      ({ id, nome, av }), que aparece ao lado de quem rolou.
        rolarAtributo  um atributo com a regra da fixa → { ok, total, die, dieValue, fixa } | { ok:false, error }.
@@ -933,9 +955,10 @@
                       Cenas do mestre (sis: { t:'ini', c, v, d, b }): lá, o mestre pode anotar o valor na ordem de turnos. */
   aoVivo.rolarAtributo = async (pc, rotulo, valor, fixa, mais) => {
     const v = Math.max(0, Math.round(Number(valor) || 0));
-    const r = D().rollFixaMais(v, fixa, mais);
+    const r = comVant(() => D().rollFixaMais(v, fixa, mais), mais && vantOk(mais.vant) ? mais.vant : 0);      // (lote 349) mais.vant
     if (!r.ok) return r;
     const d = deResultado('fixa', ((pc && pc.nome ? pc.nome + ' · ' : '') + String(rotulo || '')).slice(0, 120), { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total, base: r.base, ma: r.ma, mr: r.mr });
+    comVantNoResumo(d, r);
     comEl(d, mais && mais.el);
     await aoVivo.rolagem(d, { quem: pc || null });
     return r;
@@ -976,7 +999,7 @@
     const alvos = [];
     for (const x of (d && Array.isArray(d.alvos) ? d.alvos : [])) {
       if (alvos.length >= 40 || !x || typeof x.c !== 'string' || !x.c || x.c.length > 64 || alvos.some(y => y.c === x.c)) continue;
-      alvos.push({ c: x.c, n: curto(x.n, 60) || '?' });
+      alvos.push(Object.assign({ c: x.c, n: curto(x.n, 60) || '?' }, x.v === 1 || x.v === -1 || x.v === 2 ? { v: x.v } : {}));      // (lote 349) v: a vantagem que o mestre marcou
     }
     return alvos;
   };
@@ -1051,15 +1074,18 @@
     const ma = bm(mais && mais.atr), mr = bm(mais && mais.res);
     const base = Math.max(0, Math.round(Number(valor) || 0)), v = Math.max(0, base + ma), f = Math.min(Math.max(0, Math.round(Number(fixa) || 0)), v);
     let r = { ok: true, atributo: v, fixa: f, die: 0, dieValue: 0, total: 0 };
-    if (v >= 1) { r = D().rollFixa(v, f); if (!r.ok) throw new Error(r.error); }
-    if (mr) r = Object.assign({}, r, { total: r.total + mr });
+    const vt = mais && vantOk(mais.vant) ? mais.vant : 0;      // (lote 349) com vantagem ou desvantagem
+    if (v >= 1) { r = comVant(() => D().rollFixa(v, f), vt); if (!r.ok) throw new Error(r.error); }
+    if (mr) r = Object.assign({}, r, { total: r.total + mr }, r.t2 != null ? { t2: r.t2 + mr } : {});
     const geral = typeof pd.atr === 'string', nome = aoVivo.nomeDoPedido(pd), quem = pc.nome || alvo.n || '?';
     const titulo = (geral ? quem + ' · ' + (nome || pd.atr) + (pd.rot ? ' (' + pd.rot + ')' : '') : quem + ' · Defesa' + (nome ? ' (' + nome + ')' : '')).slice(0, 120);
     const x = { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total };
     if (ma || mr) Object.assign(x, { base, ma, mr });
     const dados = v >= 1 ? deResultado('fixa', titulo, x)
       : { k: 'fixa', titulo, total: r.total, resumo: (geral ? (nome || 'O atributo') + ' está em 0: nada a rolar' : 'A defesa está em 0: nada a rolar') + D().maisTexto(x), veredito: null, passou: null };
+    if (v >= 1) comVantNoResumo(dados, r);
     dados.sis = { t: geral ? 'ra' : 'rd', p: l.id, c: charId, v: r.total, a: r.atributo, f: r.fixa, d: r.dieValue };
+    if (r.vant) { dados.sis.vt = r.vant; if (r.t2 != null) dados.sis.t2 = r.t2; }
     if (ma) { dados.sis.ma = ma; dados.sis.b = base; }
     if (mr) dados.sis.mr = mr;
     await aoVivo.rolagem(dados, { quem: resumoPc(pc), secreta: false, id: 'rd' + resumoCurto(l.id + '|' + charId + '|' + conta.usuario.id), unico: geral ? 'Essa rolagem já foi feita.' : 'Essa defesa já foi rolada.' });
@@ -1132,6 +1158,7 @@
       // (lote 143) com vantagem ou desvantagem: a rolagem descartada aparece riscada, e o dado dela entra na conta do auditor
       const vt = (d.vant === 1 || d.vant === -1) && Number.isFinite(Number(d.t2)) ? d.vant : 0;
       if (vt) dados.resumo = (dados.resumo + ' · ' + (vt > 0 ? 'vantagem' : 'desvantagem') + ': ' + d.total + ' e ' + [...String(Math.round(Number(d.t2)))].map(c => c + '\u0336').join('')).slice(0, 600);
+      else if (d.vant === 2) dados.resumo = (dados.resumo + ' · vantagem e desvantagem: se anularam').slice(0, 600);      // (lote 349)
       comDd(dados, D().diceOf({ mode: 'fixa', atributo: d.atributo, fixa: d.fixa, dieValue: d.d }).concat(vt && Number.isInteger(Number(d.d2)) && d.atributo - d.fixa >= 2 ? [[d.atributo - d.fixa, Number(d.d2)]] : []));
       comEl(dados, d.el);
       if (d.oculto) opt.secreta = true;
@@ -1152,6 +1179,7 @@
       opt.quem = d.char ? aoVivo.personagem(d.char) : null;
       dados = { k: 'fixa', titulo: (String(d.name || '?') + ' · Defesa' + (d.defNome ? ' (' + String(d.defNome) + ')' : '')).slice(0, 120), total: d.total, resumo: semTotal(D().summary({ mode: 'fixa', atributo: d.atributo, fixa: d.fixa, dieValue: d.d, total: d.total })), veredito: null, passou: null };
       comDd(dados, D().diceOf({ mode: 'fixa', atributo: d.atributo, fixa: d.fixa, dieValue: d.d }));
+      comVantNoResumo(dados, { vant: d.vant === 1 || d.vant === -1 || d.vant === 2 ? d.vant : 0, total: d.total, t2: Number.isFinite(Number(d.t2)) ? Math.round(Number(d.t2)) : null, d2: Number.isInteger(Number(d.d2)) ? Number(d.d2) : null, die: d.atributo - d.fixa });      // (lote 349)
       if (d.oculto) opt.secreta = true;
       // rolada no lugar de um jogador, com o pedido em aberto: vale como a resposta dele (e todos veem, como veriam a dele)
       else if (typeof d.pedido === 'string' && d.pedido && typeof d.alvo === 'string' && d.alvo) {

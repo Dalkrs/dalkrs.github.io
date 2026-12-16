@@ -176,9 +176,9 @@ const Ataque = (() => {
      mestre usou para o token); fica guardada no lado (S.fx) para valer também quando o dado for rolado depois. */
   function lado(t, k, fx) {
     const f = fx != null ? Math.max(0, Math.round(+fx || 0)) : fixa(t);
-    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(f, it[2]), fx: f, quem: quemRola(t) }; }
+    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(f, it[2]), fx: f, quem: quemRola(t), vant: vantDe(t.id) }; }
     const v = valorMem.has(t.id) ? valorMem.get(t.id) : 40;
-    return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(f, v), fx: f, quem: quemRola(t) };
+    return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(f, v), fx: f, quem: quemRola(t), vant: vantDe(t.id) };
   }
   const fixaDaFicha = t => { try { return comFicha(t) || (typeof Fichas !== 'undefined' && Fichas.ligado(t)) ? Fichas.fixaPadrao(t) : null; } catch (e) { return null; } };
   function preparar(op, quem) {
@@ -223,6 +223,16 @@ const Ataque = (() => {
       } }],
     });
   }
+  /* (lote 349) a vantagem de cada lado do confronto. Antes de rolar, o mestre muda a de qualquer lado; o jogador, a do
+     lado dele (o pedido vai ao mestre). As duas marcadas se anulam. */
+  const vtDe = r => (r && (r.vant === 1 || r.vant === -1) && r.t2 != null ? ` · ${r.vant > 0 ? 'vantagem' : 'desvantagem'}: ${r.total} e ${riscado(r.t2)}` : r && r.vant === 2 ? ' · vantagem e desvantagem se anularam' : '');
+  const vtNome = v => (v === 1 ? 'com vantagem' : v === -1 ? 'com desvantagem' : v === 2 ? 'vantagem e desvantagem: se anulam' : '');
+  function mudarVant(L, v) {
+    if (!C || C['r' + L] || !C[L] || C[L].num != null) return;
+    if (!(v === 1 || v === -1 || v === 2)) v = 0;
+    if (!isGM()) { const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqVant', id: C.id, lado: L, v }); if (!ok) toast('A mesa precisa estar no ar.'); else { C[L].vant = v; desenharTela(); } return; }
+    C[L].vant = v; guardarVant(C[L].tok, v); desenharTela(); pub({ s: 'conf', c: C });
+  }
   function recusou(op, quem) { if (quem) pub({ s: 'recusado', para: quem, arma: op.arma.nome }); }
 
   /* ================= o confronto (o mestre manda; todos veem) ================= */
@@ -237,10 +247,10 @@ const Ataque = (() => {
     // o valor de agora (a ficha pode ter mudado)
     const t = Store.get('tokens', S.tok);
     if (t && comFicha(t) && S.k) { const it = Fichas.rolaveis(t).find(x => x[0] === S.k); if (it) { S.valor = it[2]; S.fixa = Math.min(S.fx != null ? S.fx : fixa(t), it[2]); } }
-    let r = Combate.rolarFixa(S.valor, S.fixa);
+    let r = Combate.rolarFixa(S.valor, S.fixa, S.vant || 0);      // (lote 349) com vantagem ou desvantagem
     if (!r.ok) { toast(r.error); return; }
     if (typeof Especial !== 'undefined') r = Especial.noDado(S.tok, r);      // (lote 322) a premonição
-    C['r' + L] = { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa };
+    C['r' + L] = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {});
     const pronto = C.ra && (C.b.num != null || C.rb);
     if (pronto) {
       const alvoN = C.b.num != null ? C.b.num : C.rb.total;
@@ -257,7 +267,7 @@ const Ataque = (() => {
   function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
   function registrar() {
     if (typeof Ext === 'undefined' || !Ext.roll) return;
-    const como = r => (r.die ? `${r.d} no d${r.die}${r.fixa ? ' + ' + r.fixa : ''}` : 'fixa total');
+    const como = r => (r.die ? `${r.d} no d${r.die}${r.fixa ? ' + ' + r.fixa : ''}` : 'fixa total') + vtDe(r);
     const b = C.b.num != null ? `precisava de ${C.b.num}` : `${C.b.nome} (${C.b.rot} ${C.b.valor}): ${C.rb.total} (${como(C.rb)})`;
     const res = C.fim === 'acertou' ? (C.crit ? 'acertou em cheio (crítico)' : 'acertou') : C.fim === 'errou' ? 'errou' : 'empate';
     try { Ext.roll({ kind: 'aviso', titulo: 'Confronto · ' + C.arma.nome, resumo: `${C.a.nome} (${C.a.rot} ${C.a.valor}): ${C.ra.total} (${como(C.ra)}) × ${b} → ${res}.` }); } catch (e) { console.error(e); }
@@ -270,10 +280,10 @@ const Ataque = (() => {
     fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;
-    if (!(arma.dano > 0) && comFicha(de)) { const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', it = Fichas.rolaveis(de).find(x => x[0] === k); if (it) rolarDano = { rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]) }; }
+    if (!(arma.dano > 0) && comFicha(de)) { const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', it = Fichas.rolaveis(de).find(x => x[0] === k); if (it) rolarDano = { rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) }; }
     Luta.ataque([alvo], {
       dano: arma.dano > 0 ? arma.dano : '', nome: arma.nome, el: arma.el || '', titulo: `${de.name} → ${alvo.name}`,
-      rolarDano: rolarDano ? Object.assign({ rolar: () => { const r = Combate.rolarFixa(rolarDano.valor, rolarDano.fixa); if (r.ok) { dadoSolo({ titulo: 'Dano · ' + arma.nome, r: { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa } }); pub({ s: 'dado', titulo: 'Dano · ' + arma.nome, r: { total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa } }); } return r; } }, rolarDano) : null,
+      rolarDano: rolarDano ? Object.assign({ rolar: vt => { const r = Combate.rolarFixa(rolarDano.valor, rolarDano.fixa, vt || 0); if (r.ok) { const rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: 'Dano · ' + arma.nome, r: rr }); pub({ s: 'dado', titulo: 'Dano · ' + arma.nome, r: rr }); } return r; } }, rolarDano) : null,
       animar: () => { golpe(c, de, alvo, false); return 380; },
       depois: (linhas, barra) => {
         // o golpe final: a barra (Vida) chegou a zero
@@ -356,6 +366,10 @@ const Ataque = (() => {
         t ? avatar(t) : null,
         h('div', { class: 'atq-ln', text: S.nome }),
         h('div', { class: 'atq-lr', text: `${S.rot} ${S.valor}` + (S.valor - S.fixa > 0 ? ` · 1d${S.valor - S.fixa}${S.fixa ? ' + ' + S.fixa : ''}` : ' · fixa total') }),
+        // (lote 349) a vantagem: antes de rolar, as caixinhas (para quem pode mexer) ou o selo; depois, a rolagem que saiu
+        !r && (isGM() || euRolo(S)) && Luta.vantBox ? h('div', { class: 'atq-vd' }, Luta.vantBox('atq-v-' + L, S.vant || 0, v => mudarVant(L, v), true))
+          : !r && S.vant ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: vtNome(S.vant) })
+          : r && r.vant && visto[L] && !anim[L] ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: vtDe(r).replace(/^ · /, '') }) : null,
         h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
         h('div', { class: 'atq-tot', id: 'atq-tot-' + L, text: r && visto[L] && !anim[L] ? `= ${r.total}` : '' }),
         r ? null : euRolo(S) ? h('button', { type: 'button', class: 'atq-rolar', id: 'atq-rolar-' + L, onclick: () => pedirRolar(L), text: '🎲 Rolar' })
@@ -413,8 +427,8 @@ const Ataque = (() => {
     document.body.append(el);
     const r = o.r, d = el.querySelector('#atq-dado-s'), tot = el.querySelector('#atq-tot-s'), die = Math.max(1, r.die || 1), t0 = performance.now();
     som('dados'); d.classList.remove('vazio'); d.classList.add('rolando');
-    const it = setInterval(() => { d.textContent = String(1 + Math.floor(Math.random() * die)); if (performance.now() - t0 > 1000) { clearInterval(it); d.textContent = String(r.die ? r.d : r.total); d.classList.remove('rolando'); d.classList.add('pousou'); tot.textContent = `= ${r.total}`; som('pousou'); } }, 55);
-    setTimeout(() => el.remove(), 2600);
+    const it = setInterval(() => { d.textContent = String(1 + Math.floor(Math.random() * die)); if (performance.now() - t0 > 1000) { clearInterval(it); d.textContent = String(r.die ? r.d : r.total); d.classList.remove('rolando'); d.classList.add('pousou'); tot.textContent = `= ${r.total}` + vtDe(r); som('pousou'); } }, 55);
+    setTimeout(() => el.remove(), r.vant ? 3600 : 2600);
   }
 
   /* ================= o que chega pela mesa ================= */
@@ -427,6 +441,11 @@ const Ataque = (() => {
       const a = op.arma, arma = { id: String(a.id || '').slice(0, 60), nome: String(a.nome || 'Ataque').slice(0, 60), an: ARMAS_AN.has(a.an) ? a.an : 'corte', dano: Number(a.dano) > 0 ? Math.round(Number(a.dano)) : null, atr: /^[A-Z]{3}$/.test(a.atr || '') ? a.atr : 'FOR', el: ELS.has(a.el) ? a.el : '' };
       setTimeout(() => preparar({ de: de.id, alvo: alvo.id, arma }, quem), 0);
       return true;
+    }
+    if (op.t === 'atqVant') {      // (lote 349) o jogador marcou a vantagem do lado dele
+      if (!C || op.id !== C.id || !(op.lado === 'a' || op.lado === 'b')) return false;
+      const S = C[op.lado]; if (!S || S.quem !== quem || C['r' + op.lado]) return false;
+      mudarVant(op.lado, op.v); return true;
     }
     if (op.t === 'atqRolar') {
       if (!C || op.id !== C.id || !(op.lado === 'a' || op.lado === 'b')) return false;

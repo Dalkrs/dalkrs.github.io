@@ -181,8 +181,10 @@ function focusKind(t) {
 /* ---- (lote 140) Vantagem e desvantagem: rola duas vezes e fica com o maior total (vantagem, vant = 1) ou com o menor
    (desvantagem, vant = -1). `rolar` faz uma rolagem ({ ok, total, die, dieValue, … }). A que ficou ganha { vant, outro:
    o total descartado, outroD: o dado descartado }. Sem dado (fixa total), rola uma vez só: não há o que escolher. ---- */
+// (lote 349) vant 2: as duas marcadas — uma anula a outra (rola uma vez só, e o texto diz que se anularam)
 function comVantagem(rolar, vant) {
   const a = rolar();
+  if (vant === 2 && a && a.ok) return Object.assign({}, a, { vant: 2 });
   if (!(vant === 1 || vant === -1) || !a || !a.ok || !a.die) return a;
   const b = rolar();
   if (!b || !b.ok) return a;
@@ -191,16 +193,17 @@ function comVantagem(rolar, vant) {
 }
 const riscado = v => [...String(v)].map(c => c + '\u0336').join('');
 // " · vantagem: 37 e 2̶5̶" (vazio sem vantagem)
-const vantTexto = r => (r && (r.vant === 1 || r.vant === -1) && r.outro != null ? ` · ${r.vant > 0 ? 'vantagem' : 'desvantagem'}: ${r.total} e ${riscado(r.outro)}` : '');
+const vantTexto = r => (r && (r.vant === 1 || r.vant === -1) && r.outro != null ? ` · ${r.vant > 0 ? 'vantagem' : 'desvantagem'}: ${r.total} e ${riscado(r.outro)}` : r && r.vant === 2 ? ' · vantagem e desvantagem: se anularam' : '');
 // o que vai para a mesa ao vivo junto da rolagem (o outro dado entra na conta do auditor)
-const vantDaMesa = r => (r && (r.vant === 1 || r.vant === -1) && r.outro != null ? { vant: r.vant, d2: r.outroD, t2: r.outro } : {});
-/* A vantagem lembrada de cada token, neste aparelho, até o mestre desmarcar: { idDoToken: 1 | -1 } */
+const vantDaMesa = r => (r && (r.vant === 1 || r.vant === -1) && r.outro != null ? { vant: r.vant, d2: r.outroD, t2: r.outro } : r && r.vant === 2 ? { vant: 2 } : {});
+/* A vantagem lembrada de cada token, neste aparelho, até o mestre desmarcar: { idDoToken: 1 | -1 | 2 (as duas) } */
 const VANT_K = 'tinycats:cenas:vant';
 const vantMem = (() => { let m = {}; try { const o = JSON.parse(localStorage.getItem(VANT_K) || '{}'); if (o && typeof o === 'object') m = o; } catch (e) { m = {}; } return m; })();
-const vantDe = id => (id && (vantMem[id] === 1 || vantMem[id] === -1) ? vantMem[id] : 0);
+const vantOk = v => v === 1 || v === -1 || v === 2;
+const vantDe = id => (id && vantOk(vantMem[id]) ? vantMem[id] : 0);
 function guardarVant(id, v) {
   if (!id) return;
-  if (v === 1 || v === -1) vantMem[id] = v; else delete vantMem[id];
+  if (vantOk(v)) vantMem[id] = v; else delete vantMem[id];
   const ks = Object.keys(vantMem); if (ks.length > 300) delete vantMem[ks[0]];
   try { localStorage.setItem(VANT_K, JSON.stringify(vantMem)); } catch (e) { /* sem armazenamento */ }
 }

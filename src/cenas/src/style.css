@@ -1655,6 +1655,12 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-l .av { width: 86px !important; height: 86px !important; box-shadow: 0 0 0 4px rgba(230,171,79,.6); }
 .atq-ln { font: 800 22px/1.1 var(--display, inherit); }
 .atq-lr { font: 600 14px/1.2 var(--mono); color: #cdbf9f; }
+/* (lote 349) a vantagem no confronto e no dano */
+.atq-vd { display: flex; justify-content: center; margin: 2px 0; }
+.atq-vt { font: 600 12px/1.2 var(--mono); color: #ffd36a; text-align: center; }
+.atq-rd-vd { display: inline-flex; margin-left: 6px; vertical-align: middle; }
+.vant-anula { font-size: 11px; color: var(--fg-3); }
+.vant-c.anula { opacity: .75; }
 .atq-vs { font: 900 44px/1 var(--display, inherit); color: #e6ab4f; text-shadow: 0 3px 0 rgba(0,0,0,.6); animation: atqVs 1.2s ease-in-out infinite; }
 .atq-dado { --cor: #f3ead8; width: 116px; height: 116px; display: grid; place-items: center; font: 900 52px/1 var(--mono); color: #1c1610; background: var(--cor);
   clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); filter: drop-shadow(0 6px 0 rgba(0,0,0,.5)); margin-top: 6px; }

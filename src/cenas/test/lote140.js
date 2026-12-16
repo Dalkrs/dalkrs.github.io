@@ -42,8 +42,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
   ok(await page.locator('#dis-a-vant').count() === 1 && await page.locator('#dis-b-desv').count() === 1, 'cada lado da disputa tem Vantagem e Desvantagem');
   await page.locator('#dis-a-vant').check(); await w();
   await page.locator('#dis-a-desv').check(); await w();
-  ok(!(await page.locator('#dis-a-vant').isChecked()) && await page.locator('#dis-a-desv').isChecked(), 'marcar Desvantagem desmarca a Vantagem');
-  await page.locator('#dis-a-vant').check(); await page.locator('#dis-b-vant').check(); await w();
+  // (lote 349) as duas marcadas se anulam: ficam as duas, com o aviso
+  ok(await page.locator('#dis-a-vant').isChecked() && await page.locator('#dis-a-desv').isChecked() && /se anulam/.test(await page.locator('.modal').innerText()), 'as duas marcadas ficam e se anulam');
+  await page.locator('#dis-a-desv').uncheck(); await page.locator('#dis-b-vant').check(); await w();
   await page.locator('#dis-a-valor').fill('50'); await page.locator('#dis-b-valor').fill('50'); await w();
   await page.locator('.modal .btn.primary').click(); await w(250);
   let d = (await rol()).pop();

@@ -67,11 +67,15 @@ const Luta = (() => {
      novo, o × ou um clique fora. Com ficha: um botão por atributo, com o valor de agora. Sem ficha: um valor
      digitado. Tudo com a regra da fixa; a rolagem vai para a mesa ao vivo como as outras. */
   let pop = null;                        // { el, tokId, res, grid, fx, chips, out, valor }
-  /* (lote 140) As caixinhas de Vantagem e Desvantagem: marcar uma desmarca a outra. mudar(1 | -1 | 0). */
-  function vantBox(idp, v, mudar, curto) {
-    const mk = (k, rotulo, rc) => h('label', { class: 'vant-c' + (v === k ? ' on' : ''), title: k > 0 ? 'Vantagem: rola duas vezes e fica com o maior' : 'Desvantagem: rola duas vezes e fica com o menor' },
-      h('input', { type: 'checkbox', class: 'ck', id: `${idp}-${k > 0 ? 'vant' : 'desv'}`, checked: v === k, 'aria-label': rotulo, onchange: e => mudar(e.target.checked ? k : 0) }), h('span', { text: curto ? rc : rotulo }));
-    return h('div', { class: 'vant' + (curto ? ' curto' : ''), id: idp + '-vd', role: 'group', 'aria-label': 'Vantagem ou desvantagem' }, mk(1, 'Vantagem', 'Vant.'), mk(-1, 'Desvantagem', 'Desv.'));
+  /* (lote 140) As caixinhas de Vantagem e Desvantagem. (lote 349) Cada uma marca sozinha; as duas marcadas se anulam
+     (o valor fica 2 e a rolagem sai normal). mudar(1 | -1 | 2 | 0). travado: só mostra. */
+  function vantBox(idp, v, mudar, curto, travado) {
+    const tem = k => v === k || v === 2;
+    const mk = (k, rotulo, rc) => h('label', { class: 'vant-c' + (tem(k) ? ' on' : '') + (v === 2 ? ' anula' : ''), title: k > 0 ? 'Vantagem: rola duas vezes e fica com o maior' : 'Desvantagem: rola duas vezes e fica com o menor' },
+      h('input', { type: 'checkbox', class: 'ck', id: `${idp}-${k > 0 ? 'vant' : 'desv'}`, checked: tem(k), disabled: !!travado, 'aria-label': rotulo,
+        onchange: e => { const va = k > 0 ? e.target.checked : tem(1), de = k < 0 ? e.target.checked : tem(-1); mudar(va && de ? 2 : va ? 1 : de ? -1 : 0); } }), h('span', { text: curto ? rc : rotulo }));
+    return h('div', { class: 'vant' + (curto ? ' curto' : ''), id: idp + '-vd', role: 'group', 'aria-label': 'Vantagem ou desvantagem' }, mk(1, 'Vantagem', 'Vant.'), mk(-1, 'Desvantagem', 'Desv.'),
+      v === 2 ? h('span', { class: 'vant-anula', text: curto ? 'se anulam' : 'as duas se anulam: rola normal' }) : null);
   }
   const valorMem = new Map();            // token sem ficha: o último valor rolado por ele
   function modoDoF(t) {
@@ -622,7 +626,7 @@ const Luta = (() => {
     const fora = new Set(o.fora || []);
     const defs = Combate.listaDefesas();
     const st = atq = {
-      rows: alvos.map(t => ({ id: t.id, on: !fora.has(t.id), st: '', r: null, manual: null })),
+      rows: alvos.map(t => ({ id: t.id, on: !fora.has(t.id), st: '', r: null, manual: null, vant: vantDe(t.id) })),      // (lote 349) vant: a da defesa
       defs: new Set((App.opt.atqDefs || []).filter(k => defs.some(d => d.k === k))),
       modo: App.opt.atqModo === 'rolam' ? 'rolam' : 'nao',
       avisar: App.opt.atqAvisar == null ? !(P && P.estado && P.estado.segredo) : !!App.opt.atqAvisar,
@@ -669,11 +673,11 @@ const Luta = (() => {
       if (!v || !v.comFicha || !st.defs.size) return;
       const nomeDef = Combate.nomeDasDefesas(chaves());
       let res = { ok: true, atributo: 0, fixa: 0, die: 0, dieValue: 0, total: 0 };
-      if (v.def >= 1) res = Combate.rolarFixa(v.def, fixaDaDefesa(v.t, v.def));
+      if (v.def >= 1) res = Combate.rolarFixa(v.def, fixaDaDefesa(v.t, v.def), r.vant || 0);      // (lote 349)
       if (!res.ok) { toast(res.error); return; }
       r.st = 'rolou'; r.r = { total: res.total, det: v.def >= 1 ? Combate.comoSaiu(res) : '', por: v.dono ? 'pelo mestre' : '' };
       if (Ext.roll && v.def >= 1) {
-        try { Ext.roll({ kind: 'defesa', name: v.t.name, tokenId: v.t.id, defNome: nomeDef, atributo: res.atributo, fixa: res.fixa, d: res.dieValue, total: res.total, pedido: st.pedido && !st.pedido.fim && v.dono ? st.pedido.id : null, alvo: v.t.char || null }); }
+        try { Ext.roll({ kind: 'defesa', name: v.t.name, tokenId: v.t.id, defNome: nomeDef, atributo: res.atributo, fixa: res.fixa, d: res.dieValue, total: res.total, ...vantDaMesa(res), pedido: st.pedido && !st.pedido.fim && v.dono ? st.pedido.id : null, alvo: v.t.char || null }); }
         catch (e) { console.error(e); }
       }
     };
@@ -721,7 +725,8 @@ const Luta = (() => {
         else { const q = barAfter(b, -v.final); res = `−${fmt(v.final)} · ${fmtV(b.v)} → ${fmtV(q.v)}` + (q.x !== undefined ? ` · sobrevida ${fmt(barX(b))} → ${fmt(q.x)}` : ''); }
         const acoes = [];
         if (r.on && b && v.comFicha && rolando()) {
-          if (v.falta) acoes.push(btn(v.dono ? 'Rolar por ele' : 'Rolar', () => { rolarPor(r); paint(); document.getElementById(`at-de-novo-${k}`) && document.getElementById(`at-de-novo-${k}`).focus(); }, { icon: 'die', kind: 'small', id: `at-rolar-${k}` }),
+          if (v.falta) acoes.push(vantBox(`at-v-${k}`, r.vant || 0, nv => { r.vant = nv; guardarVant(t.id, nv); paint(); }, true, !!(st.pedido && !st.pedido.fim && v.dono && st.pedido.chars.has(t.char))),      // (lote 349) a vantagem da defesa (vai junto no pedido)
+            btn(v.dono ? 'Rolar por ele' : 'Rolar', () => { rolarPor(r); paint(); document.getElementById(`at-de-novo-${k}`) && document.getElementById(`at-de-novo-${k}`).focus(); }, { icon: 'die', kind: 'small', id: `at-rolar-${k}` }),
             btn('Inteira', () => { r.st = 'inteira'; r.r = null; paint(); }, { kind: 'small', id: `at-inteira-${k}`, title: 'Não rola: desconta a defesa inteira' }));
           else acoes.push(btn(r.st === 'rolou' ? 'Descartar' : 'Voltar', () => { r.st = ''; r.r = null; paint(); }, { kind: 'small', id: `at-de-novo-${k}`, title: r.st === 'rolou' ? 'Descarta esta rolagem: o alvo volta a ficar sem defesa decidida' : 'Volta atrás: o alvo fica de novo sem defesa decidida' }));
         }
@@ -745,7 +750,7 @@ const Luta = (() => {
       for (const r of st.rows) {
         const v = ver(r);
         if (!v || !r.on || !v.b || !v.comFicha || !v.dono || !v.falta || vistos.has(v.t.char)) continue;
-        vistos.add(v.t.char); lst.push({ c: v.t.char, n: String((Fichas.get(v.t.char) || {}).nome || v.t.name).slice(0, 60) });
+        vistos.add(v.t.char); lst.push(Object.assign({ c: v.t.char, n: String((Fichas.get(v.t.char) || {}).nome || v.t.name).slice(0, 60) }, r.vant ? { v: r.vant } : {}));      // (lote 349) v: a vantagem marcada
       }
       if (!lst.length) return;
       st.pedindo = true; paint();
@@ -776,7 +781,8 @@ const Luta = (() => {
         if (!isFinite(total) || rolado < 0 || rolado > teto) { toast(`A rolagem de ${v.t.name} (${isFinite(total) ? total : '?'}) não cabe na defesa dele agora (${v.def}${ma ? ' ' + sinal(ma) : ''}${mr ? ', ' + sinal(mr) + ' no resultado' : ''}). Role por ele, ou use a defesa inteira.`); continue; }
         const dado = Math.round(Number(s.d)), fx = Math.round(Number(s.f)), at = Math.round(Number(s.a));
         const conta = at === teto && dado >= 1 && fx >= 0 && fx + dado === rolado ? `${dado} no d${at - fx}${fx ? ' + ' + fx : ''}` : '';
-        const bonus = [ma ? `${sinal(ma)} no atributo` : '', mr ? `${sinal(mr)} no resultado` : ''].filter(Boolean).join(' · ');
+        const t2 = Math.round(Number(s.t2)), vt = s.vt === 1 || s.vt === -1 ? (isFinite(t2) ? `${s.vt > 0 ? 'vantagem' : 'desvantagem'}: ${total} e ${riscado(t2)}` : (s.vt > 0 ? 'com vantagem' : 'com desvantagem')) : s.vt === 2 ? 'vantagem e desvantagem se anularam' : '';      // (lote 349)
+        const bonus = [ma ? `${sinal(ma)} no atributo` : '', mr ? `${sinal(mr)} no resultado` : '', vt].filter(Boolean).join(' · ');
         r.st = 'rolou'; r.r = { total, det: [conta, bonus].filter(Boolean).join(' · '), por: l.autor_id === eu ? 'pelo mestre' : '' };
         mudou = true;
       }
@@ -829,12 +835,16 @@ const Luta = (() => {
     for (const el of [inDano, inMin, inMax]) el.addEventListener('input', paint);
     selBar.addEventListener('change', paint);
     const todos = on => { st.rows.forEach(r => { r.on = on; }); paint(); };
+    // (lote 349) a vantagem no dano da arma
+    const danoVd = { v: o.rolarDano && o.rolarDano.vant ? o.rolarDano.vant : 0, el: h('span', { class: 'atq-rd-vd' }) };
+    const pintarDanoVd = () => danoVd.el.replaceChildren(vantBox('at-dano', danoVd.v, nv => { danoVd.v = nv; pintarDanoVd(); }, true));
+    if (o.rolarDano) pintarDanoVd();
     const card = UI.modal({
       title: o.titulo ? 'Ataque com defesa · ' + String(o.titulo).replace(/^Aplicar a /, '') : 'Ataque com defesa', wide: true,
       onCancel: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); },
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
-        o.rolarDano ? h('div', { class: 'atq-rd' }, btn(`🎲 Rolar o dano da arma (${o.rolarDano.rot} ${o.rolarDano.valor}${o.rolarDano.valor - o.rolarDano.fixa > 0 ? ' · 1d' + (o.rolarDano.valor - o.rolarDano.fixa) + (o.rolarDano.fixa ? ' + ' + o.rolarDano.fixa : '') : ''})`, () => { const r = o.rolarDano.rolar(); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }), note('Os dados rolam na tela de todos.')) : null,      // (lote 318)
+        o.rolarDano ? h('div', { class: 'atq-rd' }, btn(`🎲 Rolar o dano da arma (${o.rolarDano.rot} ${o.rolarDano.valor}${o.rolarDano.valor - o.rolarDano.fixa > 0 ? ' · 1d' + (o.rolarDano.valor - o.rolarDano.fixa) + (o.rolarDano.fixa ? ' + ' + o.rolarDano.fixa : '') : ''})`, () => { const r = o.rolarDano.rolar(danoVd.v); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }), danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem)
         field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
@@ -1058,6 +1068,6 @@ const Luta = (() => {
     if (epop) { try { pintarEquip(); } catch (e) { console.error(e); fecharEquip(); } }
   }
 
-  return { atacarComMana, botaoMana, manaDe, podeMana, MANA_ATR, nomeAtrMana, atributos, alternar, podeAtributos, disputa, grupo, ataque, podeAtaque, terrainPanel, inisBox, fixaAtual, guardarFixa, daMesa, refresh, fechar: fecharPop, aberto: () => !!pop,
+  return { vantBox, atacarComMana, botaoMana, manaDe, podeMana, MANA_ATR, nomeAtrMana, atributos, alternar, podeAtributos, disputa, grupo, ataque, podeAtaque, terrainPanel, inisBox, fixaAtual, guardarFixa, daMesa, refresh, fechar: fecharPop, aberto: () => !!pop,
     equipamentos, fecharEquip, equipAberto: () => !!epop, rolagemGeral, quemDescansa, podeDescanso, descansoCurto };
 })();

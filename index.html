@@ -406,6 +406,12 @@ dialog.pista { width: min(760px, calc(100% - 24px)); }
 .dados-l label { display: flex; align-items: center; gap: 6px; flex: none; font-size: 12.5px; color: var(--fg-2); font-weight: 600; }
 .dados-l input { width: 58px; height: 30px; padding: 0 6px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--raised); text-align: center; font-family: var(--mono); }
 .dados-mais { gap: 10px; flex-wrap: wrap; }
+/* (lote 349) vantagem e desvantagem: as duas marcadas se anulam */
+.vd { display: inline-flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.vd label { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 5px; border: 1px solid var(--line); border-radius: 999px; font-size: 11.5px; cursor: pointer; user-select: none; color: var(--fg-2); }
+.vd label input { margin: 0; }
+.vd label.on { border-color: var(--lamp); color: var(--fg); background: color-mix(in srgb, var(--lamp) 16%, transparent); }
+.vd .vd-an { font-size: 11px; color: var(--fg-3); }
 .dados-mais .dm-t { flex-basis: 100%; margin-bottom: -4px; font-size: 11.5px; color: var(--fg-3); font-weight: 600; }
 .dados-mais label { font-size: 12px; }
 .dados-mais input { width: 52px; height: 28px; }
@@ -807,6 +813,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
           <select id="dadosPc" aria-label="Personagem que rola"></select>
           <label title="Regra da fixa: rola um dado de (atributo − fixa) lados e soma a fixa">Fixando <input id="dadosFixa" type="number" min="0" step="1" inputmode="numeric" aria-label="Quanto fixar"></label>
         </div>
+        <div class="dados-l" id="dadosVant" role="group" aria-label="Vantagem ou desvantagem nas rolagens deste personagem"></div>
         <div class="dados-l dados-mais" role="group" aria-label="Bônus das rolagens deste personagem">
           <span class="dm-t" title="Ficam para as próximas rolagens deste personagem, neste aparelho, até você apagar">Bônus (ficam até você apagar)</span>
           <label title="Soma no atributo antes de rolar (muda o dado: atributo 40 com +5, fixando 15, rola 1d30 + 15)">+ atributo <input id="dadosMaisA" type="number" step="1" inputmode="numeric" placeholder="0" aria-label="Bônus no atributo"></label>
@@ -833,7 +840,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=3"></script>
 <script src="tc/rules.js?v=44"></script>
-<script src="tc/tc.js?v=63"></script>
+<script src="tc/tc.js?v=64"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -862,7 +869,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.15-6';
+  const VERSAO = '2026.12.15-7';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2378,7 +2385,16 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
      Os bônus da defesa (lote 6): + atributo (soma na defesa antes de rolar: muda o dado) e + resultado (soma depois); a
      conta vai junto, e o mestre a vê na janela do ataque. (lote 21) Ficam guardados para cada personagem, neste aparelho,
      até a pessoa apagar (o × zera): valem nos próximos pedidos dele. */
-  const pedFixa = new Map(), pedOcupado = new Set(), pedMais = new Map();
+  const pedFixa = new Map(), pedOcupado = new Set(), pedMais = new Map(), pedVant = new Map();
+  /* (lote 349) as caixinhas de Vantagem e Desvantagem. v: 0 | 1 | -1 | 2 (as duas: se anulam, rola normal). */
+  function vdBox(idp, v, mudar, travado) {
+    const tem = k => v === k || v === 2;
+    const mk = (k, rot) => { const ck = h('input', { type: 'checkbox', id: idp + (k > 0 ? '-vant' : '-desv'), checked: tem(k), disabled: !!travado });
+      ck.addEventListener('change', () => { const va = k > 0 ? ck.checked : tem(1), de = k < 0 ? ck.checked : tem(-1); mudar(va && de ? 2 : va ? 1 : de ? -1 : 0); });
+      return h('label', { class: tem(k) ? 'on' : '', title: k > 0 ? 'Vantagem: rola duas vezes e fica com o maior' : 'Desvantagem: rola duas vezes e fica com o menor' }, ck, h('span', { text: rot })); };
+    return h('span', { class: 'vd', id: idp }, mk(1, 'Vantagem'), mk(-1, 'Desvantagem'), v === 2 ? h('span', { class: 'vd-an', text: 'se anulam: rola normal' }) : null);
+  }
+  const vdOk = v => v === 1 || v === -1 || v === 2;
   const pedNum = el => { const t = String(el.value).trim().replace(',', '.'), n = Math.round(Number(t)); return t !== '' && isFinite(n) ? Math.max(-999, Math.min(999, n)) : 0; };
   // a soma das defesas pedidas (ou o atributo da rolagem geral), pela ficha do personagem → { valor, fixa } (null enquanto a ficha não chegou)
   function defesaDaFicha(id, chaves) {
@@ -2416,6 +2432,10 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       };
       const fx = h('input', { type: 'number', class: 'ped-fx', id: 'pedfx-' + chave, min: '0', max: String(df.valor), step: '1', value: pedFixa.has(chave) ? pedFixa.get(chave) : String(df.fixa), 'aria-label': 'Quanto fixar ' + (geral ? 'em ' + oQue : 'na defesa') + ' de ' + quem, title: 'Regra da fixa: rola um dado de (' + (geral ? 'atributo' : 'defesa') + ' − fixa) lados e soma a fixa', disabled: ocupado });
       const b = h('button', { type: 'button', class: 'btn pri sm', id: 'pedb-' + chave, disabled: ocupado, text: ocupado ? 'Rolando…' : geral ? 'Rolar' : 'Rolar a defesa' });
+      // (lote 349) a vantagem: começa na que o mestre marcou no pedido; o jogador pode mudar
+      const vAgora = () => (pedVant.has(chave) ? pedVant.get(chave) : vdOk(x.v) ? x.v : 0);
+      const vdEl = h('div', { class: 'ped-v' }, vdBox('pedvd-' + chave, vAgora(), nv => { pedVant.set(chave, nv); repintarPedido(l.id); }, ocupado),
+        vdOk(x.v) ? h('small', { class: 'vd-an', text: ' (o mestre marcou ' + (x.v === 2 ? 'as duas' : x.v > 0 ? 'vantagem' : 'desvantagem') + ')' }) : null);
       const rotulo = geral ? oQue : 'defesa';
       const qd = h('span', { text: rotulo + ' ' + df.valor + (!geral && nome ? ' (' + nome + ')' : '') });
       const zx = h('button', { type: 'button', class: 'dm-x', id: 'pedx-' + chave, title: 'Zerar os dois bônus', 'aria-label': 'Zerar os bônus de ' + quem, text: '×', disabled: ocupado });
@@ -2439,15 +2459,15 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       for (const c of [fx, ma, mr]) c.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); b.click(); } });
       b.addEventListener('click', async () => {
         if (pedOcupado.has(chave)) return;
-        const fixa = lerFixa(), mais = { atr: pedNum(ma), res: pedNum(mr) };
+        const fixa = lerFixa(), mais = { atr: pedNum(ma), res: pedNum(mr), vant: vAgora() };
         pedOcupado.add(chave); repintarPedido(l.id);
-        try { await aoVivo.responderDefesa(l, x.c, df.valor, fixa, mais); pedFixa.delete(chave); } catch (e) { toast((e && e.message) || 'A rolagem não chegou à mesa. Tente de novo.'); }
+        try { await aoVivo.responderDefesa(l, x.c, df.valor, fixa, mais); pedFixa.delete(chave); pedVant.delete(chave); } catch (e) { toast((e && e.message) || 'A rolagem não chegou à mesa. Tente de novo.'); }
         pedOcupado.delete(chave); repintarPedido(l.id);
       });
       return h('li', { class: 'ped-a meu' }, h('div', { class: 'ped-q' }, h('b', { text: quem }), qd),
         h('div', { class: 'ped-m', role: 'group', 'aria-label': 'Bônus de ' + quem }, h('span', { class: 'dm-t', text: 'Bônus (ficam até você apagar)', title: 'Ficam para os próximos pedidos deste personagem, neste aparelho, até você apagar' }),
           h('label', { title: (geral ? 'Soma no atributo' : 'Soma na defesa') + ' antes de rolar (muda o dado)' }, h('span', { text: '+ atributo' }), ma), h('label', { title: 'Soma no resultado, depois de rolar' }, h('span', { text: '+ resultado' }), mr), zx),
-        h('div', { class: 'ped-r' }, h('label', {}, h('span', { text: 'Fixando' }), fx), b));
+        vdEl, h('div', { class: 'ped-r' }, h('label', {}, h('span', { text: 'Fixando' }), fx), b));
     });
     const fim = est === 'aplicado' ? (geral ? 'O mestre encerrou a rolagem.' : 'O mestre já aplicou o ataque.') : est === 'cancelado' ? 'O mestre cancelou este pedido.' : est === 'expirado' ? 'Este pedido expirou.'
       : mestre ? (geral ? 'Você acompanha pela janela da rolagem geral, nas Cenas.' : 'Você acompanha e aplica pela janela do ataque, nas Cenas.') : null;
@@ -2678,12 +2698,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
      ferimentos. A fixa começa na da ficha; a que a pessoa digitar aqui fica neste aparelho (não muda a ficha). */
   const ROLAVEIS = ['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'];
   const dadosEl = $('dados'), dadosPc = $('dadosPc'), dadosFixa = $('dadosFixa'), dadosBotoes = $('dadosBotoes'), dadosMaisA = $('dadosMaisA'), dadosMaisR = $('dadosMaisR');
-  let dadosMem = { pc: '', fx: {}, mais: {}, def: {}, aberta: null }, dadosLista = '', dadosProntos = false, dadosOcupado = false, tDados = 0;
+  let dadosMem = { pc: '', fx: {}, mais: {}, def: {}, vant: {}, aberta: null }, dadosLista = '', dadosProntos = false, dadosOcupado = false, tDados = 0;
   const chaveDados = () => 'tinycats:dados:' + (mesas.atual ? mesas.atual.id + (mesas.atual.campanha ? '@' + mesas.atual.campanha : '') : '');      // (por mesa e por campanha em vista)
   function lerDadosMem() {
     const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-    try { const o = JSON.parse(ler(chaveDados()) || '{}') || {}; return { pc: typeof o.pc === 'string' ? o.pc : '', fx: obj(o.fx), mais: obj(o.mais), def: obj(o.def), aberta: typeof o.aberta === 'boolean' ? o.aberta : null }; }
-    catch (e) { return { pc: '', fx: {}, mais: {}, def: {}, aberta: null }; }
+    try { const o = JSON.parse(ler(chaveDados()) || '{}') || {}; return { pc: typeof o.pc === 'string' ? o.pc : '', fx: obj(o.fx), mais: obj(o.mais), def: obj(o.def), vant: obj(o.vant), aberta: typeof o.aberta === 'boolean' ? o.aberta : null }; }
+    catch (e) { return { pc: '', fx: {}, mais: {}, def: {}, vant: {}, aberta: null }; }
   }
   const guardarDadosMem = () => gravar(chaveDados(), JSON.stringify(dadosMem));
   // as contas da ficha de um personagem da mesa, com as tabelas da mesa, a árvore, os bônus temporários e os ferimentos
@@ -2722,6 +2742,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
      personagem, neste aparelho, até a pessoa apagar (o × zera os dois): valem em todas as rolagens dele. */
   const numMais = el => { const n = Math.round(Number(String(el.value).trim().replace(',', '.'))); return isFinite(n) ? Math.max(-999, Math.min(999, n)) : 0; };
   const maisAgora = () => ({ atr: numMais(dadosMaisA), res: numMais(dadosMaisR) });
+  const vantTelinha = () => { const v = dadosMem.vant && dadosMem.vant[dadosMem.pc]; return vdOk(v) ? v : 0; };      // (lote 349)
   const pintarMais = () => { dadosMaisA.classList.toggle('tem', !!numMais(dadosMaisA)); dadosMaisR.classList.toggle('tem', !!numMais(dadosMaisR)); $('dadosMaisX').hidden = !numMais(dadosMaisA) && !numMais(dadosMaisR); };
   // (lote 21) os bônus guardados do personagem escolhido vão para os campos (sem mexer no campo que a pessoa está digitando)
   function mostrarMaisGuardado() {
@@ -2766,6 +2787,10 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (document.activeElement !== dadosFixa || dadosFixa.dataset.pc !== dadosMem.pc) dadosFixa.value = guardada == null ? String(ct.fixa) : String(guardada);
     dadosFixa.dataset.pc = dadosMem.pc;
     mostrarMaisGuardado();
+    // (lote 349) a vantagem deste personagem: fica marcada (neste aparelho) até a pessoa desmarcar; não vale na iniciativa
+    { const vg = vantTelinha(), box = $('dadosVant');
+      if (box.dataset.k !== dadosMem.pc + ':' + vg + ':' + dadosOcupado) { box.dataset.k = dadosMem.pc + ':' + vg + ':' + dadosOcupado;
+        box.replaceChildren(vdBox('dadosVd', vg, nv => { dadosMem.vant = dadosMem.vant || {}; if (nv) dadosMem.vant[dadosMem.pc] = nv; else delete dadosMem.vant[dadosMem.pc]; guardarDadosMem(); pintarDados(); }, dadosOcupado)); } }
     const fixa = fixaAgora(ct), mais = maisAgora();
     const comMais = v => Math.max(0, v + mais.atr);
     const comoRola = v0 => { const v = comMais(v0), f = Math.min(fixa, v), r = mais.res ? (mais.res > 0 ? ' + ' : ' − ') + Math.abs(mais.res) : '';
@@ -2797,7 +2822,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!ct || !pc) return;
     dadosOcupado = true; pintarDados();
     try {
-      const mais = maisAgora();
+      const mais = Object.assign(maisAgora(), { vant: vantTelinha() });
       if (k === 'INI') await aoVivo.rolarIniciativa(pc, ct.ini, mais);        // (a iniciativa usa só o bônus no resultado; lote 21: os bônus ficam)
       else { const it = ct.itens.find(x => x.k === k); if (it) { const r = daBase && it.base != null ? await aoVivo.rolarAtributo(pc, it.nome + ' base', it.base, fixaAgora(ct), Object.assign({}, mais, { el: it.el })) : await aoVivo.rolarAtributo(pc, it.nome, it.valor, fixaAgora(ct), Object.assign({}, mais, { el: it.el })); if (!r.ok) toast(r.error); } }
       descer();
