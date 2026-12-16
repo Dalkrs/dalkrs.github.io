@@ -517,7 +517,7 @@ const HabAcao = (() => {
           if (i >= 0) { const q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); }
         }
         if (e.lp) {
-          const t2 = Store.get('tokens', id), ruins = new Set(['veneno', 'sangue', 'hemorragia', 'fogo', 'gelo', 'cego', 'medo', 'abalado', 'maldicao', 'confuso', 'enfeiticado', 'preso', 'lento', 'fraco', 'vulneravel', 'atordoado', 'paralisia', 'sonolento', 'adormecido', 'silencio', 'doente']);
+          const t2 = Store.get('tokens', id), ruins = new Set(['veneno', 'sangue', 'hemorragia', 'fogo', 'gelo', 'cego', 'medo', 'abalado', 'histeria', 'maldicao', 'confuso', 'enfeiticado', 'preso', 'lento', 'fraco', 'vulneravel', 'atordoado', 'paralisia', 'sonolento', 'adormecido', 'silencio', 'doente']);
           const info = Object.assign({}, t2.cinfo); for (const k of Object.keys(info)) if (ruins.has(k)) delete info[k];
           Store.upd('tokens', id, { conds: t2.conds.filter(c => !ruins.has(c)), cinfo: info });
         }

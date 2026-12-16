@@ -305,6 +305,7 @@ const ICONS = {
   c_cego: 'M3 3l18 18M10.6 5.7c.5-.1.9-.2 1.4-.2 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.4A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1',
   c_silencio: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM6 6l12 12',
   c_medo: 'M12 4v10M12 18.900v.2',
+  c_histeria: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.8 9.200l1.600.8M15.200 9.200l-1.600.8M12 12.800a1.900 2.400 0 1 0 0 4.800 1.900 2.400 0 0 0 0-4.800zM1.500 7.500l1.800 1M1.500 16.500l1.800-1M22.500 7.500l-1.800 1M22.500 16.500l-1.800-1',      // (lote 350) o grito
   c_paralisia: { d: 'M13.500 2.500L5 13.500h6l-1 8L18.500 10.500h-6z', fill: true },
   c_invisivel: 'M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8M17.700 17.700a8 8 0 0 1-2.200 1.500M6.300 6.300a8 8 0 0 1 2.200-1.500',
   c_escudo: { d: 'M12 3l7.500 2.800v5.400c0 4.600-3 8.300-7.500 9.800-4.500-1.500-7.500-5.200-7.500-9.800V5.800z', fill: true },
@@ -720,6 +721,7 @@ const CONDS = [
   { id: 'protegido', n: 'Protegido', c: '#4f8fd6', i: 'c_protegido', g: 'combate', r: 'Aégis' },
   { id: 'medo', n: 'Amedrontado', c: '#b0559f', i: 'c_medo', g: 'mente' },
   { id: 'abalado', n: 'Abalado', c: '#a5679a', i: 'c_abalado', g: 'mente', dur: 1 },      // (lote 185) o medo leve
+  { id: 'histeria', n: 'Histeria', c: '#d0457a', i: 'c_histeria', g: 'mente' },      // (lote 350) o medo forte que se espalha
   { id: 'paranoico', n: 'Paranoico', c: '#a13d63', i: 'c_paranoico', g: 'mente' },
   { id: 'confuso', n: 'Confuso', c: '#b77ad0', i: 'c_confuso', g: 'mente' },
   { id: 'enfeiticado', n: 'Enfeitiçado', c: '#e0609a', i: 'c_enfeiticado', g: 'mente' },

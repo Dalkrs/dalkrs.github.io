@@ -148,7 +148,7 @@
     {id:'furia', n:'Fúria', g:'combate'}, {id:'grito', n:'Grito de Batalha', g:'combate'}, {id:'provocado', n:'Provocado', g:'combate'},
     {id:'defendendo', n:'Defendendo', g:'combate'}, {id:'desarmado', n:'Desarmado', g:'combate'}, {id:'foco', n:'Concentrando', g:'combate'},
     {id:'vulneravel', n:'Vulnerável', g:'combate'}, {id:'determinado', n:'Determinado', g:'combate'}, {id:'medo', n:'Amedrontado', g:'mente'},
-    {id:'paranoico', n:'Paranoico', g:'mente'}, {id:'confuso', n:'Confuso', g:'mente'}, {id:'enfeiticado', n:'Enfeitiçado', g:'mente'},
+    {id:'histeria', n:'Histeria', g:'mente'}, {id:'paranoico', n:'Paranoico', g:'mente'}, {id:'confuso', n:'Confuso', g:'mente'}, {id:'enfeiticado', n:'Enfeitiçado', g:'mente'},
     {id:'silencio', n:'Silenciado', g:'mente'}, {id:'maldicao', n:'Amaldiçoado', g:'mente'}, {id:'marcado', n:'Marcado', g:'mente'},
     {id:'transformado', n:'Transformado', g:'mente'}, {id:'artefato', n:'Artefato Ativado', g:'mente'}, {id:'possuido', n:'Possuído', g:'mente'},
     {id:'refletindo', n:'Refletindo', g:'mente'}, {id:'enlouquecido', n:'Enlouquecido', g:'mente'}, {id:'qibloq', n:'Qi bloqueado', g:'mente'},

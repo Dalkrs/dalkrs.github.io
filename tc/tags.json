@@ -437,6 +437,20 @@
    "de": ""
   },
   {
+   "id": "c:histeria",
+   "nome": "Histeria",
+   "tipo": "condicao",
+   "texto": "Um medo forte, fora de controle: grita, treme e age sem pensar. O pânico pode se espalhar para quem está perto.",
+   "formas": [
+    "Histérico",
+    "Histérica",
+    "Histéricos",
+    "Histéricas"
+   ],
+   "de": "",
+   "cor": "#d0457a"
+  },
+  {
    "id": "c:paranoico",
    "nome": "Paranoico",
    "tipo": "condicao",
