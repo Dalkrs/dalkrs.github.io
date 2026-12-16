@@ -97,12 +97,12 @@ const mapa = { id: 'mp_guerra', nome: 'Guerra do Vau', larg: 2000, alt: 1400, gr
 
   await passo('o outro jogador não apaga o traço do primeiro', async () => {
     await KM.locator('#zCaneta').click(); await w(200, K);
-    ok(await KM.locator('#opts .chip', { hasText: 'Limpar os meus' }).isDisabled(), 'sem traços dele, "Limpar os meus" fica parado');
+    ok(await KM.locator('#opts .chip', { hasText: 'Apagar os meus desenhos' }).isDisabled(), 'sem traços dele, "Limpar os meus" fica parado');
     await arrastar(K, KM, [[300, 500], [600, 520]]);
     await KM.locator('#opts .chip', { hasText: 'Fica até limpar' }).click(); await w(150, K);
     await arrastar(K, KM, [[300, 600], [600, 620]]);
     ok(await ate(async () => (await tracos(MM)).filter(x => x.s === 0).length === 2 && await parado(K)), '(a Bia desenha também: o mestre vê os dois traços que ficam)');
-    await KM.locator('#opts .chip', { hasText: 'Limpar os meus' }).click(); await w(500, K);
+    await KM.locator('#opts .chip', { hasText: 'Apagar os meus desenhos' }).click(); await w(500, K);
     ok(await ate(async () => (await tracos(MM)).filter(x => x.s === 0).length === 1 && (await tracos(KM)).filter(x => x.s === 0).length === 1), '"Limpar os meus" só limpa os dela: o do Dalmo fica');
     // pelo banco, direto: o documento do Dalmo não é dela (nem para mudar, nem para criar um com o nome de outra pessoa)
     const mesa = await M.evaluate(() => TC.mesas.atual.id);
