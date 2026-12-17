@@ -532,7 +532,8 @@ window.FichasHabs = (() => {
               <div class="wz-linha">${passoNum('invn', st.inv.n || 1, 1, 9, 'quantos')}${passoNum('invt', st.inv.t || 3, 1, 20, 'turnos')}</div>
               <p class="hint">Para crescer com o grau (Vida, dano, tamanho e quantos), abra "Números" em cada grau, mais abaixo.</p>`)
           + bloco('tf', `<span class="wz-rot">A forma</span>
-              <div class="wz-linha">${passoNum('tft', st.tf.t, 0, 20, 'turnos (0 = até tirar)')}${passoNum('tftam', st.tf.tam || 1, 1, 4, 'tamanho')}${passoNum('tfvida', st.tf.vida || 0, 0, 9999, 'Vida da forma (0 = nenhuma)')}</div>
+              <div class="wz-linha">${passoNum('tft', st.tf.t, 0, 20, 'turnos (0 = até tirar)')}${passoNum('tfvida', st.tf.vida || 0, 0, 9999, 'Vida da forma (0 = nenhuma)')}</div>
+              <span class="wz-rot">O tamanho da forma</span><div class="wz-chips">${[[0, 'Não muda', 'fica do tamanho de sempre'], [0.5, '½', 'menor (cobra, rato, pássaro)'], [1, '1', 'um quadrado'], [2, '2', 'grande'], [3, '3', 'enorme'], [4, '4', 'gigante']].map(([v, n, t]) => card('tftam', String(v), n, t, (st.tf.tam == null ? 1 : st.tf.tam) === v)).join('')}</div>
               <p class="hint">A imagem da forma: quem joga põe na ficha, na aba das habilidades. Nas Cenas, o token troca de imagem e de tamanho; com Vida da forma, ganha essa barra e volta ao normal quando ela acaba.</p>`)
           + bloco('esp', (() => {      // (lote 322) o efeito especial: um card para cada, com o desenho e o que faz
             const ESP = Hh.ESPECIAIS || [], grupos = [...new Set(ESP.map(x => x[2]))], ex = st.ex;
@@ -675,7 +676,7 @@ window.FichasHabs = (() => {
       invvida: [() => st.inv.vida || 10, n => { st.inv.vida = n; }, 1, 9999], invtam: [() => st.inv.tam || 1, n => { st.inv.tam = n; }, 1, 4],
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       invdn: [() => st.inv.dn || 0, n => { st.inv.dn = n; }, 0, 5],   // (lote 301)
-      tft: [() => st.tf.t, n => { st.tf.t = n; }, 0, 20], tftam: [() => st.tf.tam || 1, n => { st.tf.tam = n; }, 1, 4], tfvida: [() => st.tf.vida || 0, n => { st.tf.vida = n; }, 0, 9999],   // (lote 302)
+      tft: [() => st.tf.t, n => { st.tf.t = n; }, 0, 20], tfvida: [() => st.tf.vida || 0, n => { st.tf.vida = n; }, 0, 9999],   // (lote 302)
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) { st.custo.v = n; if (st.custo.ate > 0 && st.custo.ate <= n) st.custo.ate = n + 1; } }, 0, 999],
       ext: [() => st.ex.t || 2, n => { st.ex.t = n; }, 1, 20],      // (lote 322)
       cva: [() => st.custo && st.custo.ate ? st.custo.ate : 0, n => { if (st.custo) st.custo.ate = Math.max(n, (st.custo.v || 0) + 1); }, 1, 999],
@@ -714,6 +715,7 @@ window.FichasHabs = (() => {
         else if (g === 'mvk') st.mv.k = val;
         else if (g === 'td') st.td = val;                       // (lote 238)
         else if (g === 'el') st.el = val;
+        else if (g === 'tftam') st.tf.tam = Number(val);      // (lote 360) o tamanho da forma, ½ incluso
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;

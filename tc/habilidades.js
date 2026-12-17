@@ -118,6 +118,9 @@
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+  // (lote 360) os tamanhos da forma da transformação: 0 = não muda; ½ = menor que um quadrado (a cobra, o rato)
+  const TAM_TF = [0, 0.5, 1, 2, 3, 4];
+  const tamTfTxt = v => (v === 0.5 ? '½' : String(v));
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
   const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
   // (lote 238) os elementos (os mesmos do dano de elemento das armas: TC.rules.ELEM_INFO) e os tipos de dano, com a cor
@@ -195,7 +198,7 @@
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
     if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + (sp.z.r ? ' de raio ' + sp.z.r : '') + ' por ' + sp.z.t + ' turnos' + (sp.z.cr ? ' (' + { cresce: 'cresce ' + sp.z.cr.d + ' por vez, até ' + sp.z.cr.ate, diminui: 'diminui ' + sp.z.cr.d + ' por vez' + (sp.z.cr.ate ? ', até ' + sp.z.cr.ate : ', até sumir'), pulsa: 'pulsa até ' + sp.z.cr.ate + ' e volta' }[sp.z.cr.k] + ')' : '')); }      // (lote 331)
     if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
-    if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam > 1 ? ', tamanho ' + sp.tf.tam : ''));
+    if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam && sp.tf.tam !== 1 ? ', tamanho ' + tamTfTxt(sp.tf.tam) : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!SEM_TURNOS.has(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
     let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
@@ -260,7 +263,7 @@
       const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
     }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
-    if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: int(x.tf.tam, 1, 4, 1), vida: int(x.tf.vida, 0, 9999, 0) };
+    if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: TAM_TF.includes(Number(x.tf.tam)) ? Number(x.tf.tam) : 1, vida: int(x.tf.vida, 0, 9999, 0) };      // (lote 360) tam: 0 (não muda), ½, 1 a 4
     // (lote 322) o efeito especial
     if (ehObj(x.ex) && ESPECIAIS.some(k => k[0] === x.ex.k)) { o.ex = { k: x.ex.k, t: int(x.ex.t, 1, LIM.t, 2) }; if (x.ex.k === 'portal') { o.ex.q = x.ex.q === 'aliados' ? 'aliados' : 'todos'; o.ex.tr = x.ex.tr ? 1 : 0; } if (x.ex.k === 'polimorfo') o.ex.nome = txt(x.ex.nome, 30).trim() || 'Sapo'; if ((x.ex.k === 'sussurros' || x.ex.k === 'ventriloquo') && txt(x.ex.txt, 120).trim()) o.ex.txt = txt(x.ex.txt, 120).trim(); }
     return o;
@@ -439,7 +442,7 @@
     }
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
     if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) sp.inv.tam = Math.min(4, sp.inv.tam + s.it); }
-    if (sp.tf) { if (s.iv) sp.tf.vida = Math.min(9999, sp.tf.vida + s.iv); if (s.it) sp.tf.tam = Math.min(4, sp.tf.tam + s.it); }
+    if (sp.tf) { if (s.iv) sp.tf.vida = Math.min(9999, sp.tf.vida + s.iv); if (s.it && sp.tf.tam > 0) { const i = TAM_TF.indexOf(sp.tf.tam); sp.tf.tam = TAM_TF[Math.min(TAM_TF.length - 1, Math.max(1, (i < 0 ? 2 : i) + s.it))]; } }      // (lote 360) cresce um degrau por ponto (½ → 1 → 2…)
     return { custo, sp };
   }
   // um uso: +1 ponto de uso; no Supremo, o Overdrive enche. odUsado: foi o uso do Overdrive (zera a barra)
