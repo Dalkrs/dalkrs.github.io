@@ -197,7 +197,7 @@ const Ataque = (() => {
     const paint = () => {
       const fa = comFicha(de), fb = comFicha(alvo);
       corpo.replaceChildren(...[
-        h('p', { class: 'atq-prep-q', text: `${de.name} ataca ${alvo.name} com ${op.arma.nome}${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
+        h('p', { class: 'atq-prep-q', text: (op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),
@@ -211,15 +211,17 @@ const Ataque = (() => {
     };
     paint();
     UI.modal({
-      title: 'Preparar o confronto', body: corpo,
-      onCancel: () => recusou(op, quem),
-      actions: [{ label: 'Recusar', run: () => recusou(op, quem) }, { label: 'Abrir o confronto', kind: 'primary', run: () => {
+      title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
+      onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
+      actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
         App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
         const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB, st.fB);
-        abrir({ id: uid('cf'), cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null });
+        const id = uid('cf');
+        if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
+        abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
       } }],
     });
   }
@@ -232,6 +234,34 @@ const Ataque = (() => {
     if (!(v === 1 || v === -1 || v === 2)) v = 0;
     if (!isGM()) { const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqVant', id: C.id, lado: L, v }); if (!ok) toast('A mesa precisa estar no ar.'); else { C[L].vant = v; desenharTela(); } return; }
     C[L].vant = v; guardarVant(C[L].tok, v); desenharTela(); pub({ s: 'conf', c: C });
+  }
+  /* (lote 355) A mesma tela do confronto para as habilidades e para a Disputa (tecla C): modo 'hab' (a habilidade em
+     um alvo: o resultado volta para quem chamou, que aplica) e 'disputa' (dois tokens, sem dano). Só o mestre abre. */
+  const retornos = new Map();
+  function disputar(de, alvo, o = {}) {
+    if (!isGM()) { toast('A disputa pelo mapa é do mestre.'); return false; }
+    if (!de || !alvo) return false;
+    preparar({ de: de.id, alvo: alvo.id, local: true, modo: o.modo || 'disputa', aoFim: o.aoFim || null, aoCancelar: o.aoCancelar || null,
+      arma: { nome: o.nome || 'Disputa', atr: o.atr || (App.opt.atqAtrDisp || 'FOR'), an: o.an || null, el: o.el || '' } }, null);
+    return true;
+  }
+  /* (lote 355) O valor de um lado, escrito à mão (por cima da ficha ou do que estava): o mestre muda qualquer lado;
+     o jogador, o lado dele (o pedido vai ao mestre). A fixa não passa do valor. */
+  function mudarValor(L, v, f) {
+    if (!C || C['r' + L] || !C[L] || C[L].num != null) return;
+    v = Math.max(1, Math.min(100000, Math.round(Number(v) || 0))); f = Math.max(0, Math.round(Number(f) || 0));
+    if (!(v >= 1)) return;
+    if (!isGM()) { const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqValor', id: C.id, lado: L, v, f }); if (!ok) toast('A mesa precisa estar no ar.'); return; }
+    const S = C[L];
+    if (!S.man) S.orig = { rot: S.rot, valor: S.valor, fixa: S.fixa };
+    Object.assign(S, { man: 1, rot: 'Valor escrito', valor: v, fixa: Math.min(f, v) });
+    desenharTela(); pub({ s: 'conf', c: C });
+  }
+  function voltarValor(L) {
+    if (!C || C['r' + L] || !C[L] || !C[L].man) return;
+    if (!isGM()) { const ok = typeof Nuvem !== 'undefined' && Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqValor', id: C.id, lado: L, volta: 1 }); if (!ok) toast('A mesa precisa estar no ar.'); return; }
+    const S = C[L]; Object.assign(S, S.orig || {}); delete S.man; delete S.orig;
+    desenharTela(); pub({ s: 'conf', c: C });
   }
   function recusou(op, quem) { if (quem) pub({ s: 'recusado', para: quem, arma: op.arma.nome }); }
 
@@ -262,20 +292,28 @@ const Ataque = (() => {
       registrar();
     }
     desenharTela(); pub({ s: 'conf', c: C });
-    if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), 2300);
+    if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);      // (lote 355) sem a janela do dano: o veredito fica na tela um pouco
   }
   function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
   function registrar() {
     if (typeof Ext === 'undefined' || !Ext.roll) return;
     const como = r => (r.die ? `${r.d} no d${r.die}${r.fixa ? ' + ' + r.fixa : ''}` : 'fixa total') + vtDe(r);
     const b = C.b.num != null ? `precisava de ${C.b.num}` : `${C.b.nome} (${C.b.rot} ${C.b.valor}): ${C.rb.total} (${como(C.rb)})`;
-    const res = C.fim === 'acertou' ? (C.crit ? 'acertou em cheio (crítico)' : 'acertou') : C.fim === 'errou' ? 'errou' : 'empate';
-    try { Ext.roll({ kind: 'aviso', titulo: 'Confronto · ' + C.arma.nome, resumo: `${C.a.nome} (${C.a.rot} ${C.a.valor}): ${C.ra.total} (${como(C.ra)}) × ${b} → ${res}.` }); } catch (e) { console.error(e); }
+    const res = C.modo ? (C.fim === 'acertou' ? C.a.nome + ' venceu' : C.fim === 'errou' ? (C.b.num != null ? C.a.nome + ' perdeu' : C.b.nome + ' venceu') : 'empate') : C.fim === 'acertou' ? (C.crit ? 'acertou em cheio (crítico)' : 'acertou') : C.fim === 'errou' ? 'errou' : 'empate';
+    try { Ext.roll({ kind: 'aviso', titulo: (C.modo === 'disputa' ? 'Disputa' : 'Confronto') + (C.modo === 'disputa' && C.arma.nome === 'Disputa' ? '' : ' · ' + C.arma.nome), resumo: `${C.a.nome} (${C.a.rot} ${C.a.valor}): ${C.ra.total} (${como(C.ra)}) × ${b} → ${res}.` }); } catch (e) { console.error(e); }
   }
   // depois do veredito: errou → o tiro passa; acertou → o dano (o mestre)
   function depois(c) {
     if (!isGM() || C !== c) return;
     const de = Store.get('tokens', c.de), alvo = Store.get('tokens', c.alvo);
+    // (lote 355) a disputa e a habilidade: sem a janela do dano da arma; o resultado volta para quem chamou
+    if (c.modo) {
+      const cb = retornos.get(c.id); retornos.delete(c.id);
+      if (c.modo === 'hab' && de && alvo && c.arma.an) golpe(c, de, alvo, c.fim !== 'acertou');
+      fechar();
+      if (cb) { try { cb({ venceu: c.fim === 'acertou', crit: !!c.crit, a: c.ra ? c.ra.total : null, b: c.b.num != null ? c.b.num : c.rb ? c.rb.total : null }); } catch (e) { console.error(e); } }
+      return;
+    }
     if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) golpe(c, de, alvo, true); fechar(); return; }
     fecharTela(true);
     const arma = c.arma;
@@ -352,6 +390,16 @@ const Ataque = (() => {
     if (!ok) toast('A mesa precisa estar no ar.');
     else { const b = tela && tela.querySelector('#atq-rolar-' + L); if (b) { b.disabled = true; b.textContent = 'Rolando…'; } }
   }
+  function valorManual(L, S) {
+    const iv = h('input', { class: 'atq-mv-in', id: 'atq-mv-' + L, type: 'number', min: 1, max: 100000, step: 1, placeholder: String(S.valor), 'aria-label': 'Valor escrito à mão', title: 'Escreva o valor (passa por cima da ficha)' });
+    const ifx = h('input', { class: 'atq-mv-in fx', id: 'atq-mf-' + L, type: 'number', min: 0, max: 100000, step: 1, value: String(S.fixa || 0), 'aria-label': 'Fixando', title: 'Fixando' });
+    const usar = () => { if (Number(iv.value) >= 1) mudarValor(L, iv.value, ifx.value); };
+    iv.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); usar(); } });
+    ifx.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); usar(); } });
+    return h('div', { class: 'atq-mv' }, h('span', { class: 'atq-mv-l', text: 'Valor' }), iv, h('span', { class: 'atq-mv-l', text: 'fixa' }), ifx,
+      h('button', { type: 'button', class: 'atq-mv-b', id: 'atq-mv-ok-' + L, text: 'Usar', onclick: usar }),
+      S.man ? h('button', { type: 'button', class: 'atq-mv-b', id: 'atq-mv-volta-' + L, text: 'Voltar à ficha', onclick: () => voltarValor(L) }) : null);
+  }
   function desenharTela() {
     if (!C) { fecharTela(); return; }
     const sc = Store.scene(); if (C.cena && C.cena !== sc.id) return;
@@ -366,6 +414,8 @@ const Ataque = (() => {
         t ? avatar(t) : null,
         h('div', { class: 'atq-ln', text: S.nome }),
         h('div', { class: 'atq-lr', text: `${S.rot} ${S.valor}` + (S.valor - S.fixa > 0 ? ` · 1d${S.valor - S.fixa}${S.fixa ? ' + ' + S.fixa : ''}` : ' · fixa total') }),
+        // (lote 355) o valor à mão: por cima da ficha ou do que estava (o mestre em qualquer lado; o jogador no dele)
+        !r && (isGM() || euRolo(S)) ? valorManual(L, S) : null,
         // (lote 349) a vantagem: antes de rolar, as caixinhas (para quem pode mexer) ou o selo; depois, a rolagem que saiu
         !r && (isGM() || euRolo(S)) && Luta.vantBox ? h('div', { class: 'atq-vd' }, Luta.vantBox('atq-v-' + L, S.vant || 0, v => mudarVant(L, v), true))
           : !r && S.vant ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: vtNome(S.vant) })
@@ -377,7 +427,7 @@ const Ataque = (() => {
     };
     const ver = h('div', { class: 'atq-ver', id: 'atq-ver' });
     tela.replaceChildren(h('div', { class: 'atq-card' },
-      h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
+      h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: C.modo === 'disputa' ? `Disputa · ${C.a.nome} × ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` + (C.arma.nome !== 'Disputa' ? ' · ' + C.arma.nome : '') : C.modo === 'hab' ? `${C.a.nome} usa ${C.arma.nome} em ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` : `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
       h('div', { class: 'atq-lados' }, ladoEl('a', de), h('div', { class: 'atq-vs', text: 'VS' }), ladoEl('b', alvo)),
       ver,
       isGM() ? h('button', { type: 'button', class: 'atq-x', id: 'atq-cancelar', title: 'Cancelar o confronto', onclick: () => fechar(), text: '×' }) : null));
@@ -417,8 +467,8 @@ const Ataque = (() => {
       v.replaceChildren(h('b', { text: 'Empate!' }), isGM() ? h('span', { class: 'atq-emp' }, h('button', { type: 'button', id: 'atq-emp-sim', onclick: () => decidirEmpate('acertou'), text: 'Acertou' }), h('button', { type: 'button', id: 'atq-emp-nao', onclick: () => decidirEmpate('errou'), text: 'Errou' })) : h('small', { text: 'o mestre decide' }));
       return;
     }
-    const txt = C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
-    v.replaceChildren(h('b', { text: txt }), C.fim === 'acertou' && !isGM() ? h('small', { text: 'o mestre está definindo o dano…' }) : null);
+    const txt = C.modo ? (C.fim === 'acertou' ? (C.crit ? `CRÍTICO! ${C.a.nome} venceu` : `${C.a.nome} venceu!`) : C.b.num != null ? `${C.a.nome} perdeu!` : `${C.b.nome} venceu!`) : C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
+    v.replaceChildren(h('b', { text: txt }), C.fim === 'acertou' && !isGM() && !C.modo ? h('small', { text: 'o mestre está definindo o dano…' }) : null);
     if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
     if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? 4000 : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
   }
@@ -440,6 +490,12 @@ const Ataque = (() => {
       if (!de || !alvo || !(de.owner === quem || de.owner === '*') || !op.arma) return false;
       const a = op.arma, arma = { id: String(a.id || '').slice(0, 60), nome: String(a.nome || 'Ataque').slice(0, 60), an: ARMAS_AN.has(a.an) ? a.an : 'corte', dano: Number(a.dano) > 0 ? Math.round(Number(a.dano)) : null, atr: /^[A-Z]{3}$/.test(a.atr || '') ? a.atr : 'FOR', el: ELS.has(a.el) ? a.el : '' };
       setTimeout(() => preparar({ de: de.id, alvo: alvo.id, arma }, quem), 0);
+      return true;
+    }
+    if (op.t === 'atqValor') {      // (lote 355) o jogador escreveu o valor do lado dele
+      if (!C || op.id !== C.id || !(op.lado === 'a' || op.lado === 'b')) return false;
+      const S = C[op.lado]; if (!S || S.quem !== quem || C['r' + op.lado]) return false;
+      if (op.volta) voltarValor(op.lado); else mudarValor(op.lado, op.v, op.f);
       return true;
     }
     if (op.t === 'atqVant') {      // (lote 349) o jogador marcou a vantagem do lado dele
@@ -546,5 +602,5 @@ const Ataque = (() => {
     }
   }
 
-  return { animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

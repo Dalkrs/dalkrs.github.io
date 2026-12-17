@@ -399,6 +399,8 @@ const Luta = (() => {
     let b0 = sel.find(t => a0 && t.id !== a0.id) || null;
     if (!b0) { const mira = sc.targets.find(x => x.by === App.viewer && (!a0 || x.t !== a0.id)); if (mira) b0 = Store.get('tokens', mira.t) || null; }
     if (!b0 && sob && a0 && sob.id !== a0.id) b0 = sob;
+    // (lote 355) com os dois tokens: a tela nova do confronto (a janela antiga fica para escolher quem disputa)
+    if (a0 && b0 && !o.antiga && !o.aoFechar && !App.opt.disputaAntiga && typeof Ataque !== 'undefined' && Ataque.disputar) { Ataque.disputar(a0, b0); return; }
     const st = { a: ladoDe(a0), b: ladoDe(b0), res: null };
     const corpo = h('div', { class: 'dis' });
     const tokDe = L => (L.tok ? Store.get('tokens', L.tok) : null);
@@ -790,7 +792,7 @@ const Luta = (() => {
     };
     const aplicar = () => {
       const d = dano();
-      if (d == null || !(d > 0)) { toast('Em "Dano", digite um número maior que zero.'); inDano.focus(); return false; }
+      if (d == null || !(d >= 0)) { toast('Em "Dano", digite um número (0 vale: o golpe não fez dano).'); inDano.focus(); return false; }      // (lote 355) o dano 0
       const vs = st.rows.map(r => ({ r, v: ver(r) })).filter(x => x.v && x.r.on && x.v.b);
       if (!vs.length) { toast('Marque pelo menos um token que tenha a barra escolhida.'); return false; }
       const falta = vs.filter(x => x.v.falta);

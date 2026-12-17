@@ -33,16 +33,17 @@ const { open } = require('./lib');
   await ev(p => __tc.HabAcao.clique(p), pb); await w(250);
   chk(await page.locator('.ha-janela').count() === 1, 'a janela Resolver abriu');
   chk(/Teste de Vigor/.test(await page.locator('.ha-janela').innerText()), 'mostra o teste de Vigor');
-  // a Disputa (a mesma do mestre) abre e volta para a janela com o resultado
+  // (lote 355) o Confronto: a tela nova (a das armas). Com o valor escrito à mão, Dain vence e a habilidade aplica direto
   await page.locator('.ha-janela .ha-disp').first().click(); await w(200);
-  chk(/Disputa · Sombra que Segura/.test(await page.locator('.modal').innerText()), 'o botão Disputa abre a tela de disputa');
-  await page.locator('.modal .modal-a button', { hasText: 'Rolar disputa' }).click(); await w(150);
-  if (process.env.FOTOS) await page.screenshot({ path: process.env.FOTOS + '/habs-disputa.png' });
-  await page.locator('.modal .modal-a button', { hasText: 'Voltar à habilidade' }).click(); await w(250);
-  chk(/venceu \(/.test(await page.locator('.ha-janela').innerText()), 'de volta à janela, com quem venceu a disputa');
-  await page.locator('.ha-janela input[type=radio]').first().check();
-  await page.locator('.ha-janela .modal-a button', { hasText: 'Aplicar' }).click(); await w(200);
-  chk(await ev(id => __tc.Store.get('tokens', id).conds.includes('preso'), ids.b), 'quem falhou ficou Preso');
+  chk(/Sombra que Segura/.test(await page.locator('.modal').innerText()), 'o botão Confronto abre o preparo do confronto');
+  await page.locator('.modal .modal-a button', { hasText: 'Abrir o confronto' }).click(); await w(300);
+  chk(await page.locator('.atq-conf').count() === 1 && /usa Sombra que Segura em Bandido/.test(await page.locator('.atq-conf').innerText()), 'a tela nova do confronto abriu');
+  await page.locator('#atq-mv-a').fill('90'); await page.locator('#atq-mf-a').fill('90'); await page.locator('#atq-mv-ok-a').click(); await w(100);
+  await page.locator('#atq-mv-b').fill('5'); await page.locator('#atq-mf-b').fill('5'); await page.locator('#atq-mv-ok-b').click(); await w(100);
+  await ev(() => { __tc.Ataque.rolarLado('a'); __tc.Ataque.rolarLado('b'); }); await w(7000);
+  chk(await ev(id => __tc.Store.get('tokens', id).conds.includes('preso'), ids.b), 'venceu: aplicou direto, o Bandido ficou Preso');
+  chk(await page.locator('.atq-conf').count() === 0 && await page.locator('.ha-janela').count() === 0, 'a tela fechou e a janela não voltou (era o único alvo)');
+  await ev(id => { const { Store } = __tc, t = Store.get('tokens', id); Store.tx('x', () => Store.upd('tokens', id, { conds: t.conds.filter(c => c !== 'preso') })); }, ids.b);
 
   // 3. Esc cancela a mira sem gastar
   await usar('n_ninja_axa', 1, 'Sombra que Segura');

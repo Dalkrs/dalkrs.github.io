@@ -1655,6 +1655,12 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-l .av { width: 86px !important; height: 86px !important; box-shadow: 0 0 0 4px rgba(230,171,79,.6); }
 .atq-ln { font: 800 22px/1.1 var(--display, inherit); }
 .atq-lr { font: 600 14px/1.2 var(--mono); color: #cdbf9f; }
+/* (lote 355) o valor escrito à mão no confronto */
+.atq-mv { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 2px; }
+.atq-mv-l { font: 600 11px/1 var(--mono); color: #b8ab8c; text-transform: uppercase; }
+.atq-mv-in { width: 64px; padding: 3px 5px; border-radius: 6px; border: 1px solid #5a5040; background: rgba(0,0,0,.35); color: #f3ead6; font: 600 14px/1.2 var(--mono); }
+.atq-mv-in.fx { width: 48px; }
+.atq-mv-b { padding: 3px 8px; border-radius: 6px; border: 1px solid #8a7550; background: rgba(230,171,79,.16); color: #f3ead6; font: 600 12px/1.2 var(--ui, sans-serif); cursor: pointer; }
 /* (lote 349) a vantagem no confronto e no dano */
 .atq-vd { display: flex; justify-content: center; margin: 2px 0; }
 .atq-vt { font: 600 12px/1.2 var(--mono); color: #ffd36a; text-align: center; }

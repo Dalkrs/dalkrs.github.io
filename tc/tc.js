@@ -2477,7 +2477,7 @@
   /* (lote 184) o título que o personagem escolheu, entre os que as conquistas do jogador deram (coluna conq) */
   const tituloDe = l => { const t = l && l.ficha && typeof l.ficha.titulo === 'string' ? l.ficha.titulo : ''; const ts = l && l.conq && Array.isArray(l.conq.titulos) ? l.conq.titulos : []; return t && ts.some(x => x && x.v === t) ? t : ''; };
   aoVivo.tituloDe = tituloDe;
-  const resumoPc = l => ({ id: l.id, nome: l.nome || 'Sem nome', av: l.ficha && aoVivo.imagemValida(l.ficha.img) ? l.ficha.img : null, camp: l.campanha || null, tit: tituloDe(l) || null });
+  const resumoPc = l => ({ id: l.id, nome: l.nome || 'Sem nome', meu: !!(conta.usuario && l.dono_id === conta.usuario.id), av: l.ficha && aoVivo.imagemValida(l.ficha.img) ? l.ficha.img : null, camp: l.campanha || null, tit: tituloDe(l) || null });
   /* Os personagens com que a pessoa pode falar e rolar: o jogador, os que ele controla; quem mestra, todos. Com
      campanhas, primeiro os da campanha em vista, depois os do mundo, depois os das outras. */
   aoVivo.personagens = () => {

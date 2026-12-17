@@ -10,6 +10,7 @@ const { open } = require('./lib');
   const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
   const t = await open({ w: 1440, h: 900 });
   const { page } = t;
+  await t.page.evaluate(() => { __tc.App.opt.disputaAntiga = true; });      // (lote 355) estes testes cobrem a janela antiga da Disputa (com dois tokens, agora a tela nova)
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const w = ms => page.waitForTimeout(ms || 150);
   // um ponto do mapa, em coordenadas da janela (o mapa muda de lugar quando aparece a faixa "Vendo como…")

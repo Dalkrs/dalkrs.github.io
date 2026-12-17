@@ -354,6 +354,38 @@ const HabAcao = (() => {
     return { el, valor: () => v, falta };
   }
   function proximoGrande() { const p = filaGrande.shift(); if (p) setTimeout(() => pedidoGrande(p.pl, p.quem), 120); }
+  function fimJanela() { janelaAberta = false; const prox = fila.shift(); if (prox) setTimeout(() => abrirJanela(prox.pl, prox.quem), 60); else proximoGrande(); }
+  /* (lote 355) A habilidade em um alvo pela tela do confronto. O resultado aplica direto:
+     - venceu: o alvo falhou (sofre as condições, o empurrão…). O dano tier, se não foi escrito, vem pela janela do dano;
+     - perdeu: o alvo resistiu (nada nele).
+     O que é da habilidade inteira (a zona, a invocação, as condições em quem usou) entra uma vez, quando acaba o último alvo. */
+  function confrontoHab(pl, quem, esc, id) {
+    const sc = Store.scene(), de = sc.tokens.find(t => t.id === pl.de), t = sc.tokens.find(x => x.id === id), e = esc.alvos[id];
+    if (!de || !t || !e) return;
+    const voltar = () => abrirJanela(pl, quem, esc);
+    const sp = pl.sp, anim = sp.d ? 'impacto' : null;
+    const ok = Ataque.disputar(de, t, { modo: 'hab', nome: pl.hab.nome, an: anim, aoCancelar: voltar, aoFim: r => {
+      e.disp = `${r.venceu ? nomeDe(de) : nomeDe(t)} venceu (${r.a} × ${r.b})`;
+      e.falhou = !!r.venceu; e.feito = true;
+      const resto = pl.alvos.filter(x => x !== id && esc.alvos[x] && esc.alvos[x].on && !esc.alvos[x].feito);
+      const ultimo = !resto.length;
+      const so = Object.assign({}, esc, { alvos: {} });
+      for (const k of pl.alvos) if (esc.alvos[k]) so.alvos[k] = Object.assign({}, esc.alvos[k], { on: false });
+      if (!ultimo) Object.assign(so, { zona: false, inv: false, il: false, si: [] });
+      const aplicarAgora = n => {
+        if (r.venceu) so.alvos[id] = Object.assign({}, e, { on: true, n: n != null ? n : e.n });
+        if (r.venceu || ultimo) aplicar(pl, so);
+        e.on = false;
+        if (ultimo) fimJanela(); else voltar();
+      };
+      // o dano tier que não foi escrito: a janela do dano (a mesma das armas), com as defesas do alvo
+      if (r.venceu && sp.d && !(Number(String(e.n).replace(',', '.')) > 0) && typeof Luta !== 'undefined' && Luta.ataque) {
+        Luta.ataque([t], { dano: '', nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[sp.d]}`,
+          depois: () => aplicarAgora(''), aoCancelar: () => aplicarAgora('') });
+      } else aplicarAgora(null);
+    } });
+    if (!ok) voltar();
+  }
   function abrirJanela(pl, quem, esc0) {
     const sc = Store.scene(), de = sc.tokens.find(t => t.id === pl.de), sp = pl.sp, esc = esc0 || padrao(pl);
     if (!de) return;
@@ -367,13 +399,10 @@ const HabAcao = (() => {
       const cbOk = temCombo(pl.hab.combo, t), tierT = cbOk && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, (sp.d || sp.cu) + pl.hab.combo.t)] + ' (combo)' : tierTxt;
       const nIn = tierTxt ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 999, step: 1, placeholder: tierT, value: e.n || '', 'aria-label': tierTxt + ' em ' + nomeDe(t), oninput: ev => { e.n = ev.target.value; } }) : null;
       const res = h('span', { class: 'ha-res', text: e.disp || '' });
-      // (lote 185) a mesma Disputa do mestre (tecla C): quem usou × o alvo; quem perder sofre
-      const disp = typeof Luta !== 'undefined' && Luta.disputa ? h('button', { type: 'button', class: 'btn sm ha-disp', text: 'Disputa', title: `Abre a Disputa: ${nomeDe(de)} × ${nomeDe(t)}`, onclick: () => {
-        Luta.disputa([Store.get('tokens', de.id), Store.get('tokens', id)].filter(Boolean), { titulo: `Disputa · ${pl.hab.nome}`, aoFechar: r => {
-          if (r) { const ganhou = r.a.total > r.b.total; e.falhou = ganhou; e.disp = `${ganhou ? nomeDe(de) : nomeDe(t)} venceu (${r.a.total} × ${r.b.total})`; }
-          abrirJanela(pl, quem, esc);
-        } });
-      } }) : null;
+      // (lote 355) o Confronto: a mesma tela nova das armas (quem usou × o alvo). Venceu: aplica direto neste alvo
+      // (com o dano: a janela do dano, se não estiver escrito); perdeu: o alvo resistiu. Volta para a janela se faltar alvo.
+      const disp = typeof Ataque !== 'undefined' && Ataque.disputar ? h('button', { type: 'button', class: 'btn sm ha-disp', id: 'ha-conf-' + id, text: e.feito ? 'Feito' : 'Confronto', disabled: !!e.feito,
+        title: `Abre o confronto: ${nomeDe(de)} × ${nomeDe(t)}`, onclick: () => confrontoHab(pl, quem, esc, id) }) : null;
       const teste = temTeste ? h('div', { class: 'ha-teste' },
         h('span', { class: 'ha-tl', text: 'Teste de ' + NOME_TESTE[temTeste[2]] + ':' }),
         ...(ATR_TESTE[temTeste[2]] || []).map(k => (Fichas.podeRolar && Fichas.podeRolar(t) ? h('button', { type: 'button', class: 'btn ghost sm', text: 'Rolar ' + k, onclick: () => {
@@ -407,7 +436,7 @@ const HabAcao = (() => {
     if ((sp.tira || []).length) extra.push(h('div', { class: 'ha-nota', text: `Sai dos alvos: ${sp.tira.map(condTxt).join(', ')}.` }));
     if (sp.mv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.mv, onchange: ev => { esc.mv = ev.target.checked; } }), h('span', { text: { empurra: `Empurrar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'} (quem falhar no teste)`, puxa: `Puxar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'}`, salta: `${nomeDe(de)} vai até o lugar`, troca: 'Trocar de lugar' }[sp.mv.k] })));
     for (const cid of (sp.c || []).filter(c => c[3] === 's').map(c => c[0])) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.si.includes(cid), onchange: ev => { esc.si = ev.target.checked ? esc.si.concat(cid) : esc.si.filter(x => x !== cid); } }), h('span', { text: `${condTxt(cid)} em ${nomeDe(de)}` })));
-    const fechar = () => { janelaAberta = false; const prox = fila.shift(); if (prox) setTimeout(() => abrirJanela(prox.pl, prox.quem), 60); else proximoGrande(); };
+    const fechar = fimJanela;
     UI.modal({
       title: `${pl.hab.nome}${pl.hab.grau > 1 ? ' (nível ' + pl.hab.grau + ')' : ''} — ${nomeDe(de)}`,
       cls: 'ha-janela',

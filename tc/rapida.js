@@ -84,7 +84,7 @@
     iniciar(deps) {
       const { aoVivo, mesas, toast } = deps;
       const guarda = deps.guarda || { ler: () => null, gravar: () => {} };
-      const st = { secreta: true, ult: null, hist: [], pc: '', aba: 'prontos', ocupado: false };
+      const st = { secreta: true, ult: null, hist: [], pc: '', aba: 'prontos', ocupado: false, comFixa: true };      // (lote 356) comFixa: rolar os personagens fixando ou não
       document.head.append(h('style', { text: CSS }));
 
       const souMestre = () => !!(mesas.atual && mesas.atual.papel === 'mestre');
@@ -184,10 +184,11 @@
         const pc = aoVivo.personagem ? aoVivo.personagem(pcId) : null, ct = deps.contasDe(pcId);
         if (!pc || !ct) { mostrarErro('A ficha desse personagem não chegou.'); return; }
         const nomePc = ct.nome || pc.nome || 'Jogador';
-        executar({ secreta: st.secreta, nome: () => nomePc + ' · ' + it.nome,
+        executar({ secreta: st.secreta, nome: () => nomePc + ' · ' + it.nome + (st.comFixa ? '' : ' (sem fixa)'),
           rolar: async s => {
             const c2 = deps.contasDe(pcId), it2 = (c2 && c2.itens.find(x => x.k === it.k)) || it;      // o número de agora (a ficha pode ter mudado)
-            const r = await aoVivo.rolarAtributo(pc, it2.nome, it2.valor, c2 ? c2.fixa : ct.fixa, { secreta: s, el: it2.el });
+            const fx = st.comFixa ? (c2 ? c2.fixa : ct.fixa) : 0;
+            const r = await aoVivo.rolarAtributo(pc, it2.nome, it2.valor, fx, { secreta: s, el: it2.el });
             if (!r || !r.ok) return { erro: (r && (r.error || r.erro)) || 'A rolagem não foi.' };
             return { total: r.total, resumo: (r.die ? r.dieValue + ' no d' + r.die + (r.fixa ? ' + ' + r.fixa : '') : 'fixa total') + ' · ' + it2.nome + ' ' + it2.valor, linha: r.linha };
           } });
@@ -217,7 +218,7 @@
           it.secreta && it.linha && aoVivo.revelar ? h('button', { type: 'button', text: 'Mostrar à mesa', onclick: async () => { try { await aoVivo.revelar(it.linha); it.secreta = false; pintarHist(); if (i === 0) pintarRes(it); } catch (e) { toast(e.message); } } }) : null)));
       }
       function pintarAbas() {
-        const ABAS = [['prontos', 'Prontos'], ['jogadores', 'Jogadores'], ['tabelas', 'Tabelas']];
+        const ABAS = [['prontos', 'Prontos'], ['jogadores', 'Personagens'], ['tabelas', 'Tabelas']];
         abas.replaceChildren(...ABAS.map(([k, n]) => h('button', { type: 'button', role: 'tab', class: 'rr-chip' + (st.aba === k ? ' on' : ''), 'aria-selected': st.aba === k ? 'true' : 'false', id: 'rrAba-' + k, text: n, onclick: () => { st.aba = k; pintarAbas(); } })));
         if (st.aba === 'prontos') {
           const pr = lerProntos();
@@ -229,13 +230,19 @@
               h('button', { type: 'button', class: 'rr-chip quieto', id: 'rrGuardar', text: '＋ Guardar a de agora', title: 'Guarda o que está escrito na caixa, com o nome do campo "Do quê?"', onclick: guardarPronto })));
         } else if (st.aba === 'jogadores') {
           const js = jogadores();
-          if (!js.length) { corpoAba.replaceChildren(h('p', { class: 'rr-nada', text: mesas.atual ? 'Nenhum personagem com ficha nesta mesa.' : 'Abra uma mesa para rolar pelos jogadores.' })); return; }
+          if (!js.length) { corpoAba.replaceChildren(h('p', { class: 'rr-nada', text: mesas.atual ? 'Nenhum personagem com ficha nesta mesa.' : 'Abra uma mesa para rolar pelos personagens.' })); return; }
           if (!js.some(p => p.id === st.pc)) st.pc = js[0].id;
           const ct = deps.contasDe(st.pc);
+          // (lote 356) os jogadores e os NPCs (as fichas do próprio mestre), separados; e rolar fixando ou não
+          const chipPc = p => h('button', { type: 'button', class: 'rr-chip' + (p.id === st.pc ? ' on' : ''), 'data-pc': p.id, text: p.nome || 'Sem nome', onclick: () => { st.pc = p.id; pintarAbas(); } });
+          const jog = js.filter(p => !p.meu), npc = js.filter(p => p.meu);
+          const fixaBt = (v, txt) => h('button', { type: 'button', class: 'rr-chip' + (st.comFixa === v ? ' on' : ''), id: v ? 'rrComFixa' : 'rrSemFixa', 'aria-pressed': String(st.comFixa === v), text: txt, onclick: () => { st.comFixa = v; pintarAbas(); } });
           corpoAba.replaceChildren(
-            h('div', { class: 'rr-chips' }, ...js.map(p => h('button', { type: 'button', class: 'rr-chip' + (p.id === st.pc ? ' on' : ''), text: p.nome || 'Sem nome', onclick: () => { st.pc = p.id; pintarAbas(); } }))),
+            jog.length ? h('h3', { text: 'Jogadores' }) : null, jog.length ? h('div', { class: 'rr-chips' }, ...jog.map(chipPc)) : null,
+            npc.length ? h('h3', { text: 'NPCs' }) : null, npc.length ? h('div', { class: 'rr-chips', id: 'rrNpcs' }, ...npc.map(chipPc)) : null,
+            ct ? h('div', { class: 'rr-chips', role: 'group', 'aria-label': 'Fixando ou não' }, fixaBt(true, 'Com fixa (' + ct.fixa + ')'), fixaBt(false, 'Sem fixa')) : null,
             ct ? h('div', { class: 'rr-chips', id: 'rrAtrs' }, ...ct.itens.map(it => h('button', { type: 'button', class: 'rr-chip', 'data-k': it.k, text: it.nome, onclick: () => rolarJogador(st.pc, it) }, h('small', { text: String(it.valor) })))) : null,
-            ct ? h('p', { class: 'rr-nada', text: 'Rola com a fixa da ficha (' + ct.fixa + '). O jogador não fica sabendo enquanto estiver "Só você vê".' }) : null);
+            ct ? h('p', { class: 'rr-nada', text: (st.comFixa ? 'Rola fixando ' + ct.fixa + ' (a fixa da ficha).' : 'Rola sem fixa: o dado do atributo inteiro.') + ' O jogador não fica sabendo enquanto estiver "Só você vê".' }) : null);
         } else {
           const tb = tabelas();
           corpoAba.replaceChildren(tb.length ? h('div', { class: 'rr-chips' }, ...tb.map(t => h('button', { type: 'button', class: 'rr-chip', text: t.name, onclick: () => rolarTabela(t) })))

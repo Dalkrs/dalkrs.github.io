@@ -6,6 +6,7 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
 (async () => {
   const t = await open({ w: 1440, h: 900 });
+  await t.page.evaluate(() => { __tc.App.opt.disputaAntiga = true; });      // (lote 355) estes testes cobrem a janela antiga da Disputa (com dois tokens, agora a tela nova)
   const { page } = t, ev = (fn, a) => page.evaluate(fn, a), w = ms => page.waitForTimeout(ms || 150);
   // as contas
   const c = await ev(() => {
