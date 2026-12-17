@@ -3,7 +3,7 @@
 const { open } = require('./lib');
 (async () => {
   const t = await open({ w: 1366, h: 820 }); const { page } = t; const ev = (fn, a) => page.evaluate(fn, a); const w = ms => page.waitForTimeout(ms);
-  let ok = 0, fail = 0; const chk = (c, m) => { if (c) ok++; else { fail++; console.log('FALHOU: ' + m); } };
+  let ok = 0, fail = 0, ok349; const chk = (c, m) => { if (c) ok++; else { fail++; console.log('FALHOU: ' + m); } };
   page.on('pageerror', e => console.log('PERR', e.message));
   // a regra
   const regra = await ev(() => {
@@ -31,8 +31,13 @@ const { open } = require('./lib');
   chk(await ev(() => __tc.Ataque._C().a.vant) === 1 && await ev(() => __tc.Ataque._C().b.vant) === -1, 'o atacante com vantagem e o alvo com desvantagem');
   await page.locator('#atq-v-b-vant').check(); await w(100);
   chk(await ev(() => __tc.Ataque._C().b.vant) === 2 && /se anulam/.test(await page.locator('.atq-conf').innerText()), 'as duas no alvo: se anulam');
-  await ev(() => { __tc.Ataque.rolarLado('a'); __tc.Ataque.rolarLado('b'); }); await w(3600);
+  await ev(() => { __tc.Ataque.rolarLado('a'); __tc.Ataque.rolarLado('b'); }); await w(1900);
   const r = await ev(() => { const C = __tc.Ataque._C(); return C ? { a: C.ra, b: C.rb } : null; });
+  // (lote 359) com vantagem, os dois dados: o outro fica apagado e riscado
+  ok349 = await page.locator('#atq-dado2-a.descartado').count() === 1 && (await page.locator('#atq-dado2-a').innerText()) === String(r.a.d2);
+  chk(ok349, 'o lado com vantagem mostra os dois dados (o outro riscado)');
+  chk(await page.locator('#atq-dado2-b').count() === 0, 'o lado que se anulou mostra um dado só');
+  await page.screenshot({ path: '/tmp/fest/vant.png' });
   chk(r && r.a.vant === 1 && r.a.t2 != null && r.a.total >= r.a.t2, 'o atacante rolou duas vezes e ficou o maior');
   chk(r && r.b.vant === 2 && r.b.t2 == null, 'o alvo rolou uma vez (se anularam)');
   const txt = await page.locator('.atq-conf').innerText().catch(() => '');

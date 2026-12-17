@@ -1675,6 +1675,10 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-dado.pousou { animation: atqPousa .45s cubic-bezier(.2,1.6,.4,1) both; }
 .atq-dado.max { --cor: #ffd447; box-shadow: 0 0 40px #ffd447; }
 .atq-dado.min { --cor: #ff8a7a; }
+/* (lote 359) vantagem e desvantagem: os dois dados lado a lado */
+.atq-dados { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.atq-dados .atq-dado { width: 96px; height: 96px; font-size: 44px; }
+.atq-dado.descartado { --cor: #8d8778; opacity: .5; text-decoration: line-through; text-decoration-thickness: 4px; box-shadow: none; }
 .atq-num { --cor: #cfd6ff; }
 .atq-tot { min-height: 30px; font: 900 28px/1 var(--mono); color: #fff; }
 .atq-rolar { margin-top: 4px; padding: 14px 28px; font: 900 24px/1 var(--display, inherit); color: #1c1610; background: #e6ab4f; border: 0; border-radius: 12px; cursor: pointer; animation: atqPulso 1s ease-in-out infinite; box-shadow: 0 5px 0 #8a5e1c; }

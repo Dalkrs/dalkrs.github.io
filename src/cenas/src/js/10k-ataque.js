@@ -280,7 +280,7 @@ const Ataque = (() => {
     let r = Combate.rolarFixa(S.valor, S.fixa, S.vant || 0);      // (lote 349) com vantagem ou desvantagem
     if (!r.ok) { toast(r.error); return; }
     if (typeof Especial !== 'undefined') r = Especial.noDado(S.tok, r);      // (lote 322) a premonição
-    C['r' + L] = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {});
+    C['r' + L] = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro, d2: r.outroD } : {});      // (lote 359) d2: o outro dado
     const pronto = C.ra && (C.b.num != null || C.rb);
     if (pronto) {
       const alvoN = C.b.num != null ? C.b.num : C.rb.total;
@@ -419,8 +419,12 @@ const Ataque = (() => {
         // (lote 349) a vantagem: antes de rolar, as caixinhas (para quem pode mexer) ou o selo; depois, a rolagem que saiu
         !r && (isGM() || euRolo(S)) && Luta.vantBox ? h('div', { class: 'atq-vd' }, Luta.vantBox('atq-v-' + L, S.vant || 0, v => mudarVant(L, v), true))
           : !r && S.vant ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: vtNome(S.vant) })
-          : r && r.vant && visto[L] && !anim[L] ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: vtDe(r).replace(/^ · /, '') }) : null,
-        h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
+          : r && r.vant ? h('div', { class: 'atq-vt', id: 'atq-vt-' + L, text: visto[L] && !anim[L] ? vtDe(r).replace(/^ · /, '') : '' }) : null,      // (lote 359) a linha fica; o texto entra quando o dado pousa
+        // (lote 359) com vantagem ou desvantagem, dois dados: o que vale e o outro (apagado e riscado quando pousa)
+        dois(L, S, r) ? h('div', { class: 'atq-dados' },
+          h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
+          h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou descartado' : ' vazio'), id: 'atq-dado2-' + L, title: 'O dado que não valeu', text: r && visto[L] && !anim[L] && r.d2 != null ? String(r.d2) : '?' }))
+        : h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
         h('div', { class: 'atq-tot', id: 'atq-tot-' + L, text: r && visto[L] && !anim[L] ? `= ${r.total}` : '' }),
         r ? null : euRolo(S) ? h('button', { type: 'button', class: 'atq-rolar', id: 'atq-rolar-' + L, onclick: () => pedirRolar(L), text: '🎲 Rolar' })
           : h('div', { class: 'atq-esp' }, h('span', { text: `esperando ${quemN}…` }), isGM() ? h('button', { type: 'button', class: 'atq-por', id: 'atq-por-' + L, onclick: () => rolarLado(L), text: 'rolar por ele' }) : null));
@@ -439,6 +443,7 @@ const Ataque = (() => {
     else if (C.fim) veredito(true);
   }
   // (o dado é procurado a cada passo: a tela pode ser redesenhada no meio, quando chega o outro lado)
+  const dois = (L, S, r) => (r ? (r.vant === 1 || r.vant === -1) && r.d2 != null : S.vant === 1 || S.vant === -1);
   function rolarDado(L, r, atraso) {
     visto[L] = true; anim[L] = true;
     setTimeout(() => {
@@ -449,11 +454,15 @@ const Ataque = (() => {
         if (!el) { clearInterval(it); anim[L] = false; return; }
         el.classList.remove('vazio'); el.classList.add('rolando');
         el.textContent = String(1 + Math.floor(Math.random() * die));
+        const el2 = tela.querySelector('#atq-dado2-' + L);
+        if (el2) { el2.classList.remove('vazio'); el2.classList.add('rolando'); el2.textContent = String(1 + Math.floor(Math.random() * die)); }
         if (performance.now() - t0 > 1050) {
           clearInterval(it); anim[L] = false;
+          if (el2) { el2.textContent = String(r.d2 != null ? r.d2 : '?'); el2.classList.remove('rolando'); el2.classList.add('pousou', 'descartado'); }
           el.textContent = String(r.die ? r.d : r.total); el.classList.remove('rolando'); el.classList.add('pousou');
           if (r.die > 1 && r.d === r.die) el.classList.add('max'); if (r.die > 1 && r.d === 1) el.classList.add('min');
           if (tot) tot.textContent = `= ${r.total}`; som('pousou');
+          const vt = tela.querySelector('#atq-vt-' + L); if (vt && r.vant) vt.textContent = vtDe(r).replace(/^ · /, '');
         }
       }, 55);
     }, atraso);
@@ -468,7 +477,7 @@ const Ataque = (() => {
       return;
     }
     const txt = C.modo ? (C.fim === 'acertou' ? (C.crit ? `CRÍTICO! ${C.a.nome} venceu` : `${C.a.nome} venceu!`) : C.b.num != null ? `${C.a.nome} perdeu!` : `${C.b.nome} venceu!`) : C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
-    v.replaceChildren(h('b', { text: txt }), C.fim === 'acertou' && !isGM() && !C.modo ? h('small', { text: 'o mestre está definindo o dano…' }) : null);
+    v.replaceChildren(...[h('b', { text: txt }), C.fim === 'acertou' && !isGM() && !C.modo ? h('small', { text: 'o mestre está definindo o dano…' }) : null].filter(Boolean));      // (lote 359) sem o "null"
     if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
     if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? 4000 : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
   }
