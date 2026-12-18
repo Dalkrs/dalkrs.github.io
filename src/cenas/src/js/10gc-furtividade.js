@@ -1877,9 +1877,10 @@ const Furtividade = (() => {
   const TAM_EX = { pequeno: { n: 'Pequeno', W: 30, H: 22 }, medio: { n: 'Médio', W: 40, H: 30 }, grande: { n: 'Grande', W: 52, H: 38 } };
   const CHAOS_EX = [['auto', 'Do exemplo'], ['laje', 'Pedra'], ['madeira', 'Madeira'], ['terra', 'Terra'], ['calcada', 'Calçada'], ['grama', 'Grama']];
   const FONTES_EX = [['pronto', 'Exemplos prontos'], ['desenho', 'O meu desenho'], ['cena', 'De uma cena']];
+  const EX_PISO = { w: 'madeira', b: 'madeira', c: 'calcada', d: 'terra', e: 'areia' }, ANDA_EX = /^[.wcdeb]$/;      // (lote 367)
   function stEx(o) {
     o = o && typeof o === 'object' ? o : {};
-    return { fonte: FONTES_EX.some(x => x[0] === o.fonte) ? o.fonte : 'pronto', pronto: Exemplo.PRONTOS[o.pronto] ? o.pronto : 'salas', desenho: Exemplo.valida(o.desenho) && o.desenho.length === 12 && o.desenho[0].length === 12 ? o.desenho.slice() : Exemplo.desenhoPadrao(),
+    return { fonte: FONTES_EX.some(x => x[0] === o.fonte) ? o.fonte : 'pronto', pronto: Exemplo.PRONTOS[o.pronto] ? o.pronto : 'salas', desenho: Exemplo.valida(o.desenho) && (o.desenho.length === 12 || o.desenho.length === 16) && o.desenho[0].length === o.desenho.length ? o.desenho.slice() : Exemplo.desenhoPadrao(),      // (lote 367: 12 ou 16)
       cena: typeof o.cena === 'string' ? o.cena : '', tamanho: TAM_EX[o.tamanho] ? o.tamanho : 'medio', sim: o.sim !== false, chao: CHAOS_EX.some(x => x[0] === o.chao) ? o.chao : 'auto' };
   }
   function exemploDe(st) {
@@ -1905,8 +1906,9 @@ const Furtividade = (() => {
     p.fundo = 'rocha';
     // o chão, por fileira (as casas iguais juntas)
     for (let y = 0; y < H; y++) { let x = 0; while (x < W) { const c = g[y][x]; let x2 = x; while (x2 < W && g[y][x2] === c) x2++; const w = x2 - x;
-      if (c === '.' || c === 'p') K.pinta('piso', { x, y, w, h: 1, tipo: chao });
-      else if (c === 'm') K.pinta('piso', { x, y, w, h: 1, tipo: 'grama' });
+      if (c === '.' || c === 'p' || c === 'r' || c === 'o') K.pinta('piso', { x, y, w, h: 1, tipo: chao });
+      else if (c === 'm' || c === 't') K.pinta('piso', { x, y, w, h: 1, tipo: 'grama' });
+      else if (EX_PISO[c]) K.pinta('piso', { x, y, w, h: 1, tipo: EX_PISO[c] });      // (lote 367) os chãos novos
       else if (c === 'a') { K.pinta('piso', { x, y, w, h: 1, tipo: 'terra' }); K.pinta('agua', { x, y, w, h: 1 }); p.relevo.push({ t: 'agua', alt: -1.5, k: 'rect', x, y, w, h: 1 }); }
       if (c === 'x' || c === 'a') K.ocupa(x, y, w, 1);
       x = x2; } }
@@ -1918,11 +1920,13 @@ const Furtividade = (() => {
     for (const [x1, y1, x2, y2] of portas) K.parede(x1, y1, x2, y2, 'door');
     // o mato: arbustos; as tochas rente às paredes
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === 'm' && K.r() < 0.35) K.poe1(K.r() < 0.3 ? 'arvore' : 'arbusto', x, y);
+    // (lote 367) a árvore, a pedra e a coluna: uma em cada quadrado pintado
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[y][x]; if (c === 't') K.poe1('arvore', x, y); else if (c === 'r') K.poe1('pedra', x, y); else if (c === 'o') K.poe1('coluna', x, y); }
     let tochas = 0;
-    for (let i = 0; i < 400 && tochas < Math.round(W * H / 110); i++) { const x = K.ri(1, W - 2), y = K.ri(1, H - 2); if (g[y][x] === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => X(x + dx, y + dy)) && K.poe1('tocha', x, y)) tochas++; }
+    for (let i = 0; i < 400 && tochas < Math.round(W * H / 110); i++) { const x = K.ri(1, W - 2), y = K.ri(1, H - 2); if (ANDA_EX.test(g[y][x]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => X(x + dx, y + dy)) && K.poe1('tocha', x, y)) tochas++; }
     // a chegada: o chão mais perto do meio de baixo
     let best = null, bd = Infinity;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' || g[y][x] === 'p') { const d = Math.abs(x - W / 2) + (H - 1 - y) * 1.5; if (d < bd) { bd = d; best = [x, y]; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ANDA_EX.test(g[y][x]) || g[y][x] === 'p') { const d = Math.abs(x - W / 2) + (H - 1 - y) * 1.5; if (d < bd) { bd = d; best = [x, y]; } }
     p.chegada = best ? [best[0], best[1] + 1] : [Math.floor(W / 2), H - 1];
     p.grade = g.join('');
     return fim(p, 'exemplo', { tamanho: st.tamanho, guardas: 'poucos' });
@@ -1935,8 +1939,8 @@ const Furtividade = (() => {
       return h('div', { class: 'ger-c' },
         K.field('O exemplo', K.seg('ex-fonte', st.fonte, FONTES_EX, v => muda('fonte', v)), 'stack'),
         st.fonte === 'pronto' ? K.field('Qual', K.seg('ex-pronto', st.pronto, Exemplo.LISTA, v => muda('pronto', v)), 'stack') : null,
-        st.fonte === 'desenho' ? h('div', {}, Exemplo.editor(st.desenho, K, d => muda('desenho', d)),
-          K.field('Começar de um pronto', K.inSelect('ex-do-pronto', '', [['', 'Escolha (troca o desenho)']].concat(Exemplo.LISTA), v => { if (!v) return; const g12 = Exemplo.PRONTOS[v].g.slice(0, 12).map(l => (l + 'x'.repeat(12)).slice(0, 12)); while (g12.length < 12) g12.push('x'.repeat(12)); muda('desenho', g12); }), 'stack')) : null,
+        st.fonte === 'desenho' ? h('div', {}, Exemplo.editor(st.desenho, K, d => muda('desenho', d), { chao: st.chao, mudarTamanho: (L, d) => muda('desenho', Exemplo.redimensionar(d, L)) }),
+          K.field('Começar de um pronto', K.inSelect('ex-do-pronto', '', [['', 'Escolha (troca o desenho)']].concat(Exemplo.LISTA), v => { if (!v) return; muda('desenho', Exemplo.redimensionar(Exemplo.PRONTOS[v].g, st.desenho.length)); }), 'stack')) : null,
         st.fonte === 'cena' ? K.field('A cena', K.inSelect('ex-cena', st.cena, [['', 'Escolha uma cena']].concat(Store.S.order.filter(id => Store.S.scenes[id]).map(id => [id, Store.S.scenes[id].name])), v => muda('cena', v)), 'stack') : null,
         st.fonte !== 'desenho' && g ? h('div', { class: 'ex-mini-w' }, Exemplo.miniatura(g)) : null,
         st.fonte === 'cena' && st.cena && !g ? K.note('Essa cena não tem paredes que fechem um lugar: escolha outra.') : null,

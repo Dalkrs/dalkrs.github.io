@@ -261,9 +261,17 @@ const Gerador = (() => {
             const X1 = mx + E.plano.W, Y1 = my + E.plano.H;      // a volta da casa
             pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
           }
+          // (lote 368) as casas abertas (o vilarejo, o povoado): as paredes viram muros na prévia, e os móveis vão por cima
+          const qA = E.plano.arredores && E.plano.lugar ? E.plano.lugar : E.plano, aA = qA !== E.plano ? Number(E.plano.a) || 0 : 0, movA = [];
+          if (!PAR.length) for (const k of (qA.casas || []).concat(qA.predios || [])) {
+            if (!k || !(k.aberto || (Array.isArray(k.moveis) && k.moveis.length)) || k.soDesenho || k.desenho) continue;
+            try { for (const w of Estilos.paredesDaCasa(k)) if (!w.k || w.k === 'wall') pl.o.push(['M', w.x1 + mx + aA, w.y1 + my + aA, w.x2 + mx + aA, w.y2 + my + aA, 0.5]); } catch (er) { /* a casa estranha fica sem muro */ }
+            for (const m of k.moveis || []) if (m && Props.P[m.id]) movA.push({ id: m.id, x: m.x + aA, y: m.y + aA, w: m.fw || m.s || 1, h: m.fh || m.s || 1, rot: m.rot || 0 });
+          }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
           // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
-          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }      // (lote 366: em pixel, como no mapa)
+          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }
+          if (movA.length && typeof Props !== 'undefined') objetosEmPixel(g, movA, mx, my, pl.W, pl.H, cell);      // (lote 366: em pixel, como no mapa)
           if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água

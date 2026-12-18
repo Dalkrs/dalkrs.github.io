@@ -8,8 +8,13 @@
    paredes viram casas de parede; um pedaço de até 24 × 24 do meio).
    --------------------------------------------------------------- */
 const Exemplo = (() => {
-  const CASAS = [['x', 'Parede'], ['.', 'Chão'], ['p', 'Porta'], ['a', 'Água'], ['m', 'Mato']];
-  const COR = { x: '#2a2622', '.': '#b9a98a', p: '#d4893a', a: '#3f7396', m: '#5d8a3e' };
+  const CASAS = [['x', 'Parede'], ['.', 'Chão'], ['p', 'Porta'], ['a', 'Água'], ['m', 'Mato'],
+    // (lote 367) mais tipos: os chãos, a ponte e o que fica em cima do chão (a árvore, a pedra, a coluna)
+    ['w', 'Assoalho'], ['c', 'Calçada'], ['d', 'Terra'], ['e', 'Areia'], ['b', 'Ponte'], ['t', 'Árvore'], ['r', 'Pedra'], ['o', 'Coluna']];
+  const COR = { x: '#2a2622', '.': '#b9a98a', p: '#d4893a', a: '#3f7396', m: '#5d8a3e', w: '#8a6040', c: '#9a9aa2', d: '#7a5a3a', e: '#d8c28a', b: '#a87848', t: '#2f6a32', r: '#6f6e79', o: '#c9c2b4' };
+  // (lote 367) a dica de cada tinta (o que ela vira no mapa)
+  const DICA = { x: 'Rocha e paredes (o fundo)', '.': 'O chão escolhido embaixo', p: 'Porta: no meio de uma parede de 1 quadrado', a: 'Água (não se anda)', m: 'Grama com arbustos',
+    w: 'Chão de tábuas', c: 'Chão de pedras (rua)', d: 'Chão de terra', e: 'Chão de areia', b: 'Tábuas por cima da água', t: 'Uma árvore em cada quadrado', r: 'Uma pedra em cada quadrado', o: 'Uma coluna em cada quadrado' };
   const PRONTOS = {
     labirinto: { n: 'Labirinto', chao: 'laje', cerca: true, g: [
       '.x.x...x...x',
@@ -89,7 +94,7 @@ const Exemplo = (() => {
       'mm.....m..mmm'] },
   };
   const LISTA = Object.keys(PRONTOS).map(k => [k, PRONTOS[k].n]);
-  const valida = g => Array.isArray(g) && g.length >= 4 && g.length <= 40 && g.every(l => typeof l === 'string' && l.length === g[0].length && l.length >= 4 && l.length <= 40 && /^[x.pam]+$/.test(l));
+  const valida = g => Array.isArray(g) && g.length >= 4 && g.length <= 40 && g.every(l => typeof l === 'string' && l.length === g[0].length && l.length >= 4 && l.length <= 40 && /^[x.pamwcdebtro]+$/.test(l));
   const vazio = (w, h) => Array.from({ length: h }, () => '.'.repeat(w));
   const desenhoPadrao = () => PRONTOS.salas.g.map(l => l.slice(0, 12)).slice(0, 12);
 
@@ -287,7 +292,7 @@ const Exemplo = (() => {
      desenho vai dar um mapa ruim (pouco chão, corredores finos demais). */
   const ed = { tinta: '.', hist: [] };
   function avaliar(g) {
-    const t = g.join(''), n = t.length, chao = (t.match(/[.p]/g) || []).length, agua = (t.match(/a/g) || []).length, mato = (t.match(/m/g) || []).length, parede = (t.match(/x/g) || []).length;
+    const t = g.join(''), n = t.length, chao = (t.match(/[.pwcdebro]/g) || []).length, agua = (t.match(/a/g) || []).length, mato = (t.match(/[mt]/g) || []).length, parede = (t.match(/x/g) || []).length;
     const avisos = [];
     if (chao / n < 0.25) avisos.push('pouco chão: o mapa vai sair quase todo de rocha');
     if (parede / n < 0.08 && chao / n > 0.8) avisos.push('quase sem parede: o mapa vai sair todo aberto');
@@ -297,37 +302,101 @@ const Exemplo = (() => {
     if (chao && fino / chao > 0.6) avisos.push('quase tudo é corredor de 1 quadrado: faça umas salas de 3 × 3 ou mais');
     return { chao: Math.round(chao / n * 100), agua: Math.round(agua / n * 100), mato: Math.round(mato / n * 100), parede: Math.round(parede / n * 100), avisos };
   }
-  function editor(g, K, aoMudar) {
-    let pintando = false, tintaAgora = ed.tinta;
-    const L = g.length, cel = Math.floor(300 / L), cv = h('canvas', { class: 'ex-cv', id: 'ex-cv', width: L * cel, height: L * cel, 'aria-label': 'O desenho do exemplo: clique e arraste para pintar; o botão direito pinta parede' });
+  /* (lote 367) O editor, mais fácil: as ferramentas (o pincel de 1, 2 ou 3 quadrados, o retângulo, o balde e a borracha),
+     a grade de 12 ou 16, e o desenho já em pixel (como o chão vai ficar no mapa), com a porta marcada. */
+  const FERR = [['pincel', 'Pincel'], ['ret', 'Retângulo'], ['balde', 'Balde'], ['borracha', 'Borracha']];
+  const ed2 = { ferr: 'pincel', tam: 1, chao: 'laje' };
+  // a cor de pixel de cada casa (o material do chão em pixel)
+  const MAT_DE = { x: 'k', a: 'a', m: 'g', t: 'g', w: 'w', b: 'w', c: 'r', d: 't', e: 'A' };
+  const CHAO_MAT = { laje: 'P', madeira: 'w', terra: 't', calcada: 'r', grama: 'g' };
+  function emPixel(linhas, chao) {
+    const L = linhas.length, q = 2, arr = new Uint8Array(L * q * L * q), o = [];
+    const ch = CHAO_MAT[chao] || 'P';
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      const k = linhas[y][x], m = (MAT_DE[k] || ch).charCodeAt(0);
+      for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) arr[(y * q + j) * L * q + x * q + i] = m;
+      if (k === 't') o.push(['T', x + 0.5, y + 0.5, 0.55, 0]);
+      else if (k === 'r') o.push(['R', x + 0.5, y + 0.5, 0.38]);
+      else if (k === 'o') o.push(['o', x + 0.5, y + 0.5, 0.32]);
+      else if (k === 'm' && (x * 7 + y * 13) % 3 === 0) o.push(['T', x + 0.5, y + 0.5, 0.3, 0]);
+    }
+    try { return PixelMapa.desenhar({ v: 1, q, W: L, H: L, c: PixelMapa.encodar(arr), o, n: 1 }); } catch (e) { return null; }
+  }
+  function editor(g, K, aoMudar, op) {
+    op = op || {};
+    if (op.chao) ed2.chao = op.chao === 'auto' ? 'laje' : op.chao;
+    let pintando = false, tintaAgora = ed.tinta, ini = null, fimR = null;
+    const L = g.length, cel = Math.floor(384 / L), cv = h('canvas', { class: 'ex-cv', id: 'ex-cv', width: L * cel, height: L * cel, 'aria-label': 'O desenho do exemplo: clique e arraste para pintar; o botão direito apaga (vira parede)' });
     const linhas = g.map(l => l.split(''));
-    const pinta = () => { const c = cv.getContext('2d'); for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { c.fillStyle = COR[linhas[y][x]] || '#000'; c.fillRect(x * cel, y * cel, cel, cel); c.strokeStyle = 'rgba(255,255,255,0.1)'; c.strokeRect(x * cel + 0.5, y * cel + 0.5, cel - 1, cel - 1); if (linhas[y][x] === 'p') { c.fillStyle = '#1a1208'; c.font = `700 ${Math.round(cel * 0.55)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', x * cel + cel / 2, y * cel + cel / 2 + 1); } } };
+    const pinta = () => {
+      const c = cv.getContext('2d'), img = emPixel(linhas, ed2.chao);
+      c.imageSmoothingEnabled = false;
+      if (img) c.drawImage(img, 0, 0, L * cel, L * cel);
+      else for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { c.fillStyle = COR[linhas[y][x]] || '#000'; c.fillRect(x * cel, y * cel, cel, cel); }
+      // a grade fina, as portas (o laranja) e a pedra das paredes mais escura (para ler o desenho)
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+        const k = linhas[y][x];
+        if (k === 'x') { c.fillStyle = 'rgba(10,8,6,0.45)'; c.fillRect(x * cel, y * cel, cel, cel); }
+        if (k === 'p') { c.fillStyle = '#d4893a'; c.fillRect(x * cel + cel * 0.2, y * cel + cel * 0.2, cel * 0.6, cel * 0.6); c.strokeStyle = '#3a2210'; c.lineWidth = 2; c.strokeRect(x * cel + cel * 0.2, y * cel + cel * 0.2, cel * 0.6, cel * 0.6); }
+        c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 1; c.strokeRect(x * cel + 0.5, y * cel + 0.5, cel - 1, cel - 1);
+      }
+      // o retângulo sendo arrastado
+      if (ini && fimR && ed2.ferr === 'ret') { const x0 = Math.min(ini[0], fimR[0]), y0 = Math.min(ini[1], fimR[1]), x1 = Math.max(ini[0], fimR[0]), y1 = Math.max(ini[1], fimR[1]); c.fillStyle = 'rgba(230,171,79,0.25)'; c.fillRect(x0 * cel, y0 * cel, (x1 - x0 + 1) * cel, (y1 - y0 + 1) * cel); c.strokeStyle = '#e6ab4f'; c.lineWidth = 3; c.strokeRect(x0 * cel + 1.5, y0 * cel + 1.5, (x1 - x0 + 1) * cel - 3, (y1 - y0 + 1) * cel - 3); }
+    };
     const casa = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * L), Math.floor((e.clientY - b.top) / b.height * L)]; };
-    const poe = e => { const [x, y] = casa(e); if (x < 0 || y < 0 || x >= L || y >= L || linhas[y][x] === tintaAgora) return; linhas[y][x] = tintaAgora; pinta(); };
+    const dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < L;
+    const pincel = (x, y, t) => { let mudou = false; const n = ed2.tam, o0 = -Math.floor((n - 1) / 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const xx = x + o0 + i, yy = y + o0 + j; if (dentro(xx, yy) && linhas[yy][xx] !== t) { linhas[yy][xx] = t; mudou = true; } } return mudou; };
+    const balde = (x, y, t) => { if (!dentro(x, y)) return; const de = linhas[y][x]; if (de === t) return; const fila = [[x, y]]; linhas[y][x] = t; while (fila.length) { const [a, b] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = a + dx, ny = b + dy; if (dentro(nx, ny) && linhas[ny][nx] === de) { linhas[ny][nx] = t; fila.push([nx, ny]); } } } };
     const fecha = () => aoMudar(linhas.map(l => l.join('')));
+    const guarda = () => { ed.hist.push(linhas.map(l => l.join(''))); if (ed.hist.length > 40) ed.hist.shift(); };
     cv.addEventListener('contextmenu', e => e.preventDefault());
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); ed.hist.push(linhas.map(l => l.join(''))); if (ed.hist.length > 30) ed.hist.shift(); tintaAgora = e.button === 2 ? 'x' : ed.tinta; pintando = true; cv.setPointerCapture(e.pointerId); poe(e); });
-    cv.addEventListener('pointermove', e => { if (pintando) poe(e); });
-    const fim = () => { if (!pintando) return; pintando = false; fecha(); };
+    cv.addEventListener('pointerdown', e => {
+      e.preventDefault(); guarda();
+      const apaga = e.button === 2 || ed2.ferr === 'borracha';
+      tintaAgora = apaga ? 'x' : ed.tinta;
+      const [x, y] = casa(e);
+      if (ed2.ferr === 'balde' && !apaga) { balde(x, y, tintaAgora); pinta(); fecha(); return; }
+      if (ed2.ferr === 'ret' && !apaga) { ini = [x, y]; fimR = [x, y]; pintando = true; cv.setPointerCapture(e.pointerId); pinta(); return; }
+      pintando = true; cv.setPointerCapture(e.pointerId); if (pincel(x, y, tintaAgora)) pinta();
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!pintando) return;
+      const [x, y] = casa(e);
+      if (ini) { const nx = Math.max(0, Math.min(L - 1, x)), ny = Math.max(0, Math.min(L - 1, y)); if (!fimR || fimR[0] !== nx || fimR[1] !== ny) { fimR = [nx, ny]; pinta(); } return; }
+      if (pincel(x, y, tintaAgora)) pinta();
+    });
+    const fim = () => {
+      if (!pintando) return; pintando = false;
+      if (ini && fimR) { const x0 = Math.min(ini[0], fimR[0]), y0 = Math.min(ini[1], fimR[1]), x1 = Math.max(ini[0], fimR[0]), y1 = Math.max(ini[1], fimR[1]); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) linhas[y][x] = tintaAgora; ini = fimR = null; }
+      fecha();
+    };
     cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim);
     setTimeout(pinta, 0);
-    const paleta = h('div', { class: 'ex-pal', id: 'ex-pal', role: 'group', 'aria-label': 'A tinta' }, CASAS.map(([k, n]) => h('button', { type: 'button', class: 'ex-tinta' + (k === ed.tinta ? ' on' : ''), id: 'ex-t-' + (k === '.' ? 'chao' : k), 'aria-pressed': String(k === ed.tinta), title: n, onclick: e => { ed.tinta = k; for (const b of e.currentTarget.parentNode.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } } }, h('span', { class: 'ex-amostra', style: { background: COR[k] } }), n)));
-    const av = avaliar(g);
+    const botao = (id, on, conteudo, title, fn, extra) => h('button', Object.assign({ type: 'button', class: 'ex-tinta' + (on ? ' on' : ''), id, 'aria-pressed': String(on), title, onclick: fn }, extra || {}), conteudo);
+    const paleta = h('div', { class: 'ex-pal', id: 'ex-pal', role: 'group', 'aria-label': 'A tinta' }, CASAS.map(([k, n]) => botao('ex-t-' + (k === '.' ? 'chao' : k), k === ed.tinta, [h('span', { class: 'ex-amostra', style: 'background:' + COR[k] }), n], DICA[k] || n, () => { ed.tinta = k; if (ed2.ferr === 'borracha') ed2.ferr = 'pincel'; aoMudar(linhas.map(l => l.join(''))); })));
+    const ferr = h('div', { class: 'ex-pal ex-ferr', id: 'ex-ferr', role: 'group', 'aria-label': 'A ferramenta' }, FERR.map(([k, n]) => botao('ex-f-' + k, ed2.ferr === k, n, k === 'pincel' ? 'Clique e arraste' : k === 'ret' ? 'Arraste uma caixa: ela enche com a tinta (bom para salas)' : k === 'balde' ? 'Clique numa área: ela toda vira a tinta' : 'Clique e arraste para apagar (vira parede)', () => { ed2.ferr = k; aoMudar(linhas.map(l => l.join(''))); })),
+      ed2.ferr === 'pincel' || ed2.ferr === 'borracha' ? h('span', { class: 'ex-tam' }, ' Tamanho:', [1, 2, 3].map(n => botao('ex-tam-' + n, ed2.tam === n, String(n), n === 1 ? '1 quadrado' : n + ' × ' + n + ' quadrados', () => { ed2.tam = n; aoMudar(linhas.map(l => l.join(''))); }))) : null);
+    const av = avaliar(linhas.map(l => l.join('')));
     return h('div', { class: 'ex-ed' },
-      h('ol', { class: 'ex-passos' }, h('li', { text: 'Escolha a tinta.' }), h('li', { text: 'Clique ou arraste na grade (o botão direito pinta parede).' }), h('li', { text: 'Ao soltar o mouse, a prévia faz o mapa grande no mesmo jeito.' })),
-      paleta, cv,
+      h('ol', { class: 'ex-passos' }, h('li', { text: 'Escolha a ferramenta e a tinta.' }), h('li', { text: 'Desenhe na grade. O botão direito apaga.' }), h('li', { text: 'Ao soltar o mouse, a prévia faz o mapa grande.' })),
+      h('div', { class: 'ex-rot', text: 'Ferramenta' }), ferr,
+      h('div', { class: 'ex-rot', text: 'Tinta' }), paleta, cv,
       h('div', { class: 'row ex-acoes' },
         K.btn('Desfazer', () => { const v = ed.hist.pop(); if (v) aoMudar(v); }, { kind: 'small', icon: 'undo', id: 'ex-desfazer', disabled: !ed.hist.length }),
-        K.btn('Encher com a tinta', () => { ed.hist.push(linhas.map(l => l.join(''))); aoMudar(Array.from({ length: L }, () => ed.tinta.repeat(L))); }, { kind: 'small', id: 'ex-encher' })),
+        K.btn('Encher com a tinta', () => { guarda(); aoMudar(Array.from({ length: L }, () => ed.tinta.repeat(L))); }, { kind: 'small', id: 'ex-encher' }),
+        K.btn('Limpar (tudo parede)', () => { guarda(); aoMudar(Array.from({ length: L }, () => 'x'.repeat(L))); }, { kind: 'small', id: 'ex-limpar' }),
+        op.mudarTamanho ? K.btn(L === 12 ? 'Grade maior (16)' : 'Grade menor (12)', () => { guarda(); op.mudarTamanho(L === 12 ? 16 : 12, linhas.map(l => l.join(''))); }, { kind: 'small', id: 'ex-grade' }) : null),
       h('p', { class: 'note ex-conta', id: 'ex-conta', text: `Chão ${av.chao}% · parede ${av.parede}%` + (av.agua ? ` · água ${av.agua}%` : '') + (av.mato ? ` · mato ${av.mato}%` : '') + '. O mapa sai com mais ou menos essa mistura.' }),
       av.avisos.length ? h('p', { class: 'note ex-aviso', id: 'ex-aviso', text: 'Atenção: ' + av.avisos.join('; ') + '.' }) : null,
-      K.note('Dica: o gerador copia os pedaços de 3 × 3 do desenho. Salas de 3 × 3 ou mais, corredores ligando tudo e uma porta (P) no meio de uma parede de 1 quadrado dão os melhores mapas.'));
+      K.note('Dica: o gerador copia os pedaços de 3 × 3 do desenho. Salas de 3 × 3 ou mais, corredores ligando tudo e uma porta no meio de uma parede de 1 quadrado dão os melhores mapas.'));
   }
+  // (lote 367) o desenho em outro tamanho de grade (corta ou completa com parede)
+  const redimensionar = (g, L) => { const out = g.slice(0, L).map(l => (l + 'x'.repeat(L)).slice(0, L)); while (out.length < L) out.push('x'.repeat(L)); return out; };
   // uma miniatura de um exemplo (o pronto, o da cena)
   function miniatura(g) {
     const H = g.length, W = g[0].length, cel = Math.max(4, Math.floor(180 / Math.max(W, H))), cv = h('canvas', { class: 'ex-mini', width: W * cel, height: H * cel });
     setTimeout(() => { const c = cv.getContext('2d'); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = COR[g[y][x]] || '#000'; c.fillRect(x * cel, y * cel, cel, cel); } }, 0);
     return cv;
   }
-  return { avaliar, CASAS, COR, PRONTOS, LISTA, valida, vazio, desenhoPadrao, aprender, gerar, fazer, limpar, daCena, editor, miniatura };
+  return { redimensionar, emPixel, DICA, avaliar, CASAS, COR, PRONTOS, LISTA, valida, vazio, desenhoPadrao, aprender, gerar, fazer, limpar, daCena, editor, miniatura };
 })();
