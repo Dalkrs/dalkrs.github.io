@@ -239,6 +239,8 @@ const Pixelizar = (() => {
       if (!(k.w > 0 && k.h > 0)) return;
       if (k.aberto || (k.moveis && !p.predios)) { pinta(k.x, k.y, k.x + k.w, k.y + k.h, 'w'); return; }      // a casa aberta: o assoalho (as paredes são as de verdade)
       // (lote 266) a tenda, a oca e a iurte (redondas): a cúpula de palha — (lote 364) sem a calçada em volta
+      // (lote 370) as moradias da tribo, cada uma com o seu desenho
+      if (/^(tenda|iurte|iglu|palafita|cabana)$/.test(k.desenho || '')) { o.push(['Y', um(k.x + k.w / 2), um(k.y + k.h / 2), um(k.w), um(k.h), k.desenho]); return; }
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
       const tel = ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);

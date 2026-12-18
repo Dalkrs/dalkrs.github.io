@@ -204,10 +204,11 @@
     rioLava: { nome: 'Rio de lava' }, sal: { nome: 'Sal' }, enxofre: { nome: 'Enxofre' }, arrozal: { nome: 'Arrozal' },
     gigante: { nome: 'Mata gigante' }, residuo: { nome: 'Resíduo de metal' }, crepusculo: { nome: 'Crepúsculo' },
     cratera: { nome: 'Cratera' }, aguaNegra: { nome: 'Água negra' },
+    sakura: { nome: 'Bosque de sakura' }, petalas: { nome: 'Prado das pétalas' }, carpas: { nome: 'Lago das carpas' },      // (lote 370: o Vale oriental)
   };
   // (lote 54) o que liga: o rio (e a água em que ele deságua) e as estradas, pelo desenho do terreno (o nível da estrada:
   // 1 terra, 2 pedra, 3 pavimentada)
-  const TEX_VIA = { estradaTerra: 1, estradaPedra: 2, estradaPav: 3, estradaEsquecida: 1 }, TEX_AGUA = { ondas: 1, raso: 1, fundo: 1, lago: 1, aguaNegra: 1 };
+  const TEX_VIA = { estradaTerra: 1, estradaPedra: 2, estradaPav: 3, estradaEsquecida: 1 }, TEX_AGUA = { ondas: 1, raso: 1, fundo: 1, lago: 1, aguaNegra: 1, carpas: 1 };
   // (lote 57) o desfiladeiro também é rede: a fenda liga às fendas, ao rio que corre no fundo dela e a uma água
   const ehRede = tex => tex === 'rio' || tex === 'rioLava' || tex === 'desfiladeiro' || !!TEX_VIA[tex];
   const TEX_PADRAO = Object.fromEntries(TERRENOS_PADRAO.map(t => [t.id, t.tex]));
@@ -1192,10 +1193,10 @@
   // como no Encontro); o hexágono sem terreno não diz nada (null)
   const BIOMA_DA_TEX = { mato: 'campo', liso: 'campo', arvores: 'floresta', colinas: 'campo', montes: 'montanha', pedras: 'montanha', juncos: 'pantano', areia: 'deserto', neve: 'neve',
     ondas: 'agua', lavoura: 'campo', ruinas: 'campo', lava: 'lava', cristais: 'cristais', selva: 'selva', savana: 'savana', tundra: 'tundra', corrompida: 'corrompida',
-    lago: 'agua', raso: 'agua', fundo: 'agua', desfiladeiro: 'montanha', geleira: 'neve', morta: 'floresta', oasis: 'deserto', charneca: 'campo', devastada: 'campo', enxofre: 'enxofre' };     // (lote 17) (lote 325: o Pântano Amarelo)
+    lago: 'agua', raso: 'agua', fundo: 'agua', desfiladeiro: 'montanha', geleira: 'neve', morta: 'floresta', oasis: 'deserto', charneca: 'campo', devastada: 'campo', enxofre: 'enxofre', sakura: 'floresta', petalas: 'campo', carpas: 'agua' };     // (lote 17) (lote 325: o Pântano Amarelo) (lote 370: o Vale oriental)
   // (lote 58) a beira da água pelo terreno da terra (a mesma conta da costa desenhada no mapa)
   const MARGEM_DA_TEX = { montes: 'rocha', desfiladeiro: 'rocha', pedras: 'rocha', cristais: 'rocha', lava: 'rocha', neve: 'gelo', geleira: 'gelo', tundra: 'gelo',
-    juncos: 'junco', arvores: 'junco', selva: 'junco', morta: 'junco', charneca: 'junco', oasis: 'junco' };
+    juncos: 'junco', arvores: 'junco', selva: 'junco', morta: 'junco', charneca: 'junco', oasis: 'junco', sakura: 'junco' };
   const texDoTerreno = t => (!t ? '' : t.tex || (TERRENOS_PADRAO.find(x => x.id === t.id) || {}).tex || '');
   // (lote 54) o rio e a estrada ficam com o bioma da margem (a cena do hexágono é a floresta, o campo… com a estrada nela)
   const biomaDoHex = (m, q, r) => {

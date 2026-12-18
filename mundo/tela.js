@@ -706,6 +706,7 @@
     juncos: [[3, 3, 'ju'], [10, 8, 'ju'], [6, 13, 'ju']], areia: [[4, 4, 'po'], [11, 10, 'po'], [8, 1, 'po']], neve: [[3, 6, 'po'], [12, 12, 'po']],
     tundra: [[4, 3, 'tu'], [11, 11, 'po']], lava: [[3, 4, 'la'], [10, 11, 'la']], cristais: [[4, 4, 'cr'], [11, 10, 'cr']], ruinas: [[4, 5, 'ru'], [11, 12, 'ru']],
     lavoura: [[0, 2, 'li'], [0, 6, 'li'], [0, 10, 'li'], [0, 14, 'li']], arrozal: [[0, 3, 'li'], [0, 11, 'li']],
+    sakura: [[2, 2, 'ar'], [10, 6, 'ar'], [5, 11, 'ar'], [13, 13, 'ar']], petalas: [[2, 4, 'tu'], [9, 2, 'tu'], [13, 10, 'tu']], carpas: [[2, 3, 'on'], [9, 9, 'on']],      // (lote 370)
   };
   const FORMAS = {
     ar: ['.cc.', 'cbbc', 'cbbd', '.dd.', '.ee.'], mo: ['...l...', '..lbl..', '.lbbbd.', 'lbbbbdd'], co: ['.ll..', 'lbbbd'], pe: ['.l.', 'lbd', '.d.'],
@@ -1144,7 +1145,14 @@
     cristal: ['.l.', 'lbl', 'lbd', '.d.'],
     lava: ['ff.', 'fyf', '.ff'],
   };
+  // (lote 370) o Vale oriental: a sakura (a copa rosa, de cores fixas), as pétalas no chão e a carpa no lago
+  PX_FORMAS.sak = ['..ss..', '.sSSs.', 'sSSSSt', 'sSSStt', '.tSSt.', '..ee..', '..ee..'];
+  PX_FORMAS.sakP = ['.ss.', 'sSSt', 'sStt', '.tt.', '.ee.'];
+  PX_FORMAS.pet = ['s..', '..S', '.s.'];
+  PX_FORMAS.carpa = ['ow.', '.oo'];
+  PX_FORMAS.lant = ['.d.', 'dyd', '.d.'];
   const PX_TEX = {
+    sakura: [['sak', 4], ['sakP', 2], ['pet', 2]], petalas: [['tufo', 2], ['pet', 4]], carpas: [['carpa', 2], ['onda', 1]],      // (lote 370)
     arvores: [['arv', 4], ['arvP', 2]], selva: [['arv', 5], ['pin', 2]], gigante: [['arv', 3], ['arv', 2]], morta: [['seca', 3]], oasis: [['arvP', 2]],
     arrozal: [['junco', 2]], montes: [['monteG', 1], ['monte', 1]], geleira: [['neveM', 1]], colinas: [['colina', 2]], desfiladeiro: [['pedra', 3]], juncos: [['junco', 3]], charneca: [['tufo', 3]],
     savana: [['tufo', 3]], mato: [['tufo', 2]], areia: [['ponto', 4]], neve: [['ponto', 3]], tundra: [['tufo', 2]], ruinas: [['ruina', 2]],
@@ -1247,7 +1255,7 @@
         // (lote 306) a beira da terra: a montanha cai em paredão de rocha; o campo, a lavoura e a savana ganham praia de areia
         const tx = ters[ti].tex;
         if (tx === 'montes' || tx === 'colinas' || tx === 'desfiladeiro') { if (perto_ <= esp + 1) put(x, y, perto_ <= 1 ? [52, 46, 44] : [92, 84, 78], 0.85); }
-        else if (/^(mato|savana|lavoura|arrozal|tundra|charneca)$/.test(tx)) { if (perto_ <= esp + 1) put(x, y, (x * 3 + y) % 5 ? [226, 208, 156] : [206, 186, 130], 0.85); }
+        else if (/^(mato|savana|lavoura|arrozal|tundra|charneca|petalas)$/.test(tx)) { if (perto_ <= esp + 1) put(x, y, (x * 3 + y) % 5 ? [226, 208, 156] : [206, 186, 130], 0.85); }
         else if (perto_ <= Math.max(1, esp >> 1)) put(x, y, [0, 0, 0], 0.25);
       }
     }
@@ -1257,7 +1265,7 @@
     if (pxHexImg >= 12) {
       const esc = Math.max(1, Math.round(pxHexImg / PXH));
       const carimbo = (cx, cy, f, base, neve) => {
-        const rows = PX_FORMAS[f], cores = { b: base.map(v => v * 0.72), c: [base[0] * 0.75, Math.min(255, base[1] * 0.95 + 18), base[2] * 0.7], d: base.map(v => v * 0.5), e: [92, 60, 38], l: base.map(v => Math.min(255, v * 1.28 + 10)), n: [240, 246, 250], f: [255, 122, 42], y: [255, 210, 74] };
+        const rows = PX_FORMAS[f], cores = { s: [246, 186, 210], S: [226, 140, 178], t: [176, 92, 132], o: [236, 118, 44], w: [246, 240, 232], b: base.map(v => v * 0.72), c: [base[0] * 0.75, Math.min(255, base[1] * 0.95 + 18), base[2] * 0.7], d: base.map(v => v * 0.5), e: [92, 60, 38], l: base.map(v => Math.min(255, v * 1.28 + 10)), n: [240, 246, 250], f: [255, 122, 42], y: [255, 210, 74] };
         const H0 = rows.length, W0 = rows[0].length;
         for (let j = 0; j < H0; j++) for (let i = 0; i < W0; i++) { const ch = rows[j][i]; if (ch === '.') continue; const col = neve && j < Math.ceil(H0 * 0.35) ? (ch === 'd' ? [196, 208, 218] : cores.n) : cores[ch]; for (let a = 0; a < esc; a++) for (let b = 0; b < esc; b++) put(Math.round(cx + (i - W0 / 2) * esc) + a, Math.round(cy + (j - H0) * esc) + b, col); }
         // a sombrinha embaixo (os de pé no chão)
@@ -1689,7 +1697,10 @@
     const vis = (lst, f, lim) => { let n = 0; for (const p of lst) { const X = sx(p.x), Y = sy(p.y); if (!dentro(X, Y, hx)) continue; f(p, X, Y); if (++n > (lim || 2500)) break; } };
     if (camada === 'baixo') {
       // o entardecer eterno (por baixo da noite: de noite, o vale continua alaranjado — ver o 'alto')
-      if (L.crepH.length) { const pa = new Path2D(); vis(L.crepH, (p, X, Y) => hexPath(pa, X, Y), 4000); c.fillStyle = 'rgba(255,120,55,0.2)'; c.fill(pa); }
+      // (lote 370) o Vale agora é oriental e espiritual (decisão do Bruno, 18 dez.): sem o laranja do entardecer; as pétalas de
+      // sakura caem devagar, rosadas, em parte dos hexágonos (as luzinhas de espírito ficam no 'alto', à noite)
+      if (L.crepH.length) vis(L.crepH, (p, X, Y) => { if (hashPx(p.q, p.r, 371) > 0.45) return; for (let b = 0; b < 3; b++) { const u = (T * (0.05 + hashPx(p.q, p.r, 372 + b) * 0.04) + b / 3 + hashPx(p.q, p.r, 375)) % 1, cx = X + (hashPx(p.q, p.r, 380 + b) - 0.5) * hx * 0.9 + Math.sin(u * 9 + b) * hx * 0.12 + u * hx * 0.25, cy = Y - hx * 0.45 + u * hx * 0.9, a = Math.sin(u * Math.PI) * 0.85;
+        pt(cx, cy, 1, `rgba(${b === 1 ? '255,214,228' : '244,166,196'},${a.toFixed(2)})`); } }, 2500);
       // a fumaça da lava (e a coluna do vulcão na Caldeira)
       vis(L.lava, (p, X, Y) => { if (hashPx(p.q, p.r, 301) > 0.25) return; for (let b = 0; b < 4; b++) { const u = (T * 0.18 + b / 4 + hashPx(p.q, p.r, 302)) % 1; pt(X + Math.sin(u * 4 + p.q) * hx * 0.15 + u * hx * 0.3, Y - u * hx * 1.4, 1 + Math.floor(u * 3), `rgba(70,62,60,${(0.45 * (1 - u)).toFixed(2)})`); } });
       if (L.caldeira) { const X = sx(L.caldeira.cx), Y = sy(L.caldeira.cy); if (dentro(X, Y, hx * 6)) for (let b = 0; b < 14; b++) { const u = (T * 0.08 + b / 14) % 1; pt(X + Math.sin(u * 6 + b) * hx * 0.4 + u * hx * 1.2, Y - u * hx * 4, 2 + Math.floor(u * 4), `rgba(60,55,55,${(0.5 * (1 - u)).toFixed(2)})`); } }
@@ -1739,7 +1750,9 @@
       // o Resíduo: faíscas nas carcaças
       vis(L.residuo, (p, X, Y) => { const u = (T * 0.6 + hashPx(p.q, p.r, 360) * 9) % 9; if (u < 0.1) { const cx = X + (hashPx(p.q, p.r, 361) - 0.5) * hx * 0.6, cy = Y + (hashPx(p.q, p.r, 362) - 0.5) * hx * 0.5; pt(cx, cy, 1, '#fff6c0'); pt(cx + pp, cy - pp, 1, '#ffc24a'); pt(cx - pp, cy + pp, 1, '#ffc24a'); } });
       // o Vale do Crepúsculo à noite: continua alaranjado (o pacto não deixa a noite cair)
-      if (noite && L.crepH.length) { const pa = new Path2D(); vis(L.crepH, (p, X, Y) => hexPath(pa, X, Y), 4000); c.fillStyle = 'rgba(255,140,70,0.28)'; c.fill(pa); }
+      // (lote 370) o Vale à noite: as luzinhas de espírito (o fogo-fátuo azul-claro) que sobem e somem, e as lanternas
+      if (noite && L.crepH.length) vis(L.crepH, (p, X, Y) => { if (hashPx(p.q, p.r, 391) > 0.3) return; const u = (T * (0.08 + hashPx(p.q, p.r, 392) * 0.06) + hashPx(p.q, p.r, 393)) % 1, a = Math.sin(u * Math.PI), cx = X + (hashPx(p.q, p.r, 394) - 0.5) * hx * 0.7 + Math.sin(T * 0.7 + p.q) * hx * 0.08, cy = Y + hx * 0.2 - u * hx * 0.6;
+        c.fillStyle = `rgba(150,230,255,${(a * 0.22).toFixed(3)})`; c.fillRect(Math.round((cx - pp) / pp) * pp, Math.round((cy - pp) / pp) * pp, pp * 3, pp * 3); pt(cx, cy, 1, `rgba(225,250,255,${(0.3 + a * 0.7).toFixed(2)})`); }, 2500);
       // o Círculo de Pedras: à noite, as pedras acendem em azul
       if (L.circulo) { const X = sx(L.circulo.x), Y = sy(L.circulo.y); if (dentro(X, Y, hx * 2)) { const forca = noite ? 1 : 0.35;
         for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + 0.2, a = (0.5 + 0.5 * Math.sin(T * 1.5 + i)) * forca, cx = X + Math.cos(an) * hx * 0.55, cy = Y + Math.sin(an) * hx * 0.38;
@@ -2135,7 +2148,7 @@
       for (const { t, semT, hs } of d.lista) for (const p of hs) {
         if (!perto(p) || p.rede) continue;
         if (t.tex === 'montes') montes.push({ p, t, semT });
-        else if (t.tex === 'arvores' || t.tex === 'selva' || t.tex === 'gigante') matas.push({ p, t });
+        else if (t.tex === 'arvores' || t.tex === 'selva' || t.tex === 'gigante' || t.tex === 'sakura') matas.push({ p, t });
         else if (t.tex === 'juncos') pantanos.push({ p, t });
       }
       c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
@@ -2733,7 +2746,7 @@
   /* (lote 63) Nos terrenos abertos (o capim, a areia, a savana…), nem todo hexágono ganha desenho: um ruído largo junta
      os desenhados em manchas e deixa clareiras, e o desenho sai do centro um pouco (sem a fila de carimbos alinhados da
      grade). O valor é a fração de hexágonos com desenho. */
-  const DESENHO_ABERTO = { mato: 0.42, savana: 0.5, areia: 0.42, tundra: 0.5, charneca: 0.55, crepusculo: 0.55, sal: 0.45, arrozal: 0.85, residuo: 0.55, neve: 0.4, colinas: 0.75, pedras: 0.6, raso: 0.4, fundo: 0.35, ondas: 0.4, lavoura: 0.85, devastada: 0.65, corrompida: 0.7 };
+  const DESENHO_ABERTO = { petalas: 0.6, mato: 0.42, savana: 0.5, areia: 0.42, tundra: 0.5, charneca: 0.55, crepusculo: 0.55, sal: 0.45, arrozal: 0.85, residuo: 0.55, neve: 0.4, colinas: 0.75, pedras: 0.6, raso: 0.4, fundo: 0.35, ondas: 0.4, lavoura: 0.85, devastada: 0.65, corrompida: 0.7 };
   function ruidoHex(q, r) {
     const fx = q / 3.2, fy = r / 3.2, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sm = t => t * t * (3 - 2 * t);
     const l = (a, b, t) => a + (b - a) * sm(t);
@@ -2791,6 +2804,28 @@
         for (const [dx, dy] of espalhar(4 + Math.floor(rnd() * 3), 0.72)) tufo(cx + dx * u, cy + dy * u, u * (0.09 + rnd() * 0.05), esc);
         if (rnd() < 0.5) { const [dx, dy] = ponto(0.6); circ(cx + dx * u, cy + dy * u, u * 0.035); enche(misturar(cor, '#fff2a8', 0.7)); }
         if (rnd() < 0.35) { const [dx, dy] = ponto(0.65), fl = ['#f4f1ea', '#e7a3c4', '#c7b6f2'][Math.floor(rnd() * 3)]; for (let i = 0; i < 3; i++) { circ(cx + dx * u + (i - 1) * u * 0.05, cy + dy * u + (i % 2) * u * 0.04, u * 0.022); enche(fl, 0.85); } }
+        break;
+      }
+      // (lote 370) o Vale oriental: as sakuras (a copa rosa), o prado com pétalas e o lago das carpas
+      case 'sakura': {
+        for (const [dx, dy] of espalhar(3 + Math.floor(rnd() * 2), 0.56)) {
+          const [x, y] = P(dx, dy), r = u * (0.18 + rnd() * 0.07);
+          sombra(x + r * 0.25, y + r * 1.25, r * 0.95, r * 0.36);
+          c.beginPath(); c.moveTo(x, y + r * 0.4); c.lineTo(x, y + r * 1.3); tra('#5a3a2a', lw * 1.3);
+          circ(x, y, r); enche('#e38cb2'); tra('#9a4a6c', lw);
+          circ(x - r * 0.3, y - r * 0.32, r * 0.45); enche('#f7c6da', 0.85);
+          for (let i = 0; i < 3; i++) { circ(x + (rnd() - 0.5) * r * 2.4, y + r * (1.2 + rnd() * 0.5), u * 0.022); enche('#f4b0cc', 0.9); }
+        }
+        break;
+      }
+      case 'petalas': {
+        for (const [dx, dy] of espalhar(3 + Math.floor(rnd() * 2), 0.7)) tufo(cx + dx * u, cy + dy * u, u * (0.08 + rnd() * 0.04), esc);
+        for (let i = 0; i < 5; i++) { const [dx, dy] = ponto(0.72); circ(cx + dx * u, cy + dy * u, u * 0.024); enche(i % 2 ? '#f7c6da' : '#e38cb2', 0.95); }
+        break;
+      }
+      case 'carpas': {
+        c.beginPath(); c.ellipse(cx, cy, u * 0.38, u * 0.14, 0, Math.PI * 1.05, Math.PI * 1.95); tra(cla, lw, 0.7);
+        for (let i = 0; i < 2; i++) { const [dx, dy] = ponto(0.5), x = cx + dx * u, y = cy + dy * u; c.beginPath(); c.ellipse(x, y, u * 0.07, u * 0.03, rnd() * 3, 0, Math.PI * 2); enche(i ? '#f4f0e8' : '#ec7a2e', 0.95); }
         break;
       }
       case 'arvores': {

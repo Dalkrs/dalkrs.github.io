@@ -12375,6 +12375,7 @@ const Props = (() => {
      ['q', x0, y0, x1, y1, telhado ('' = o topo de pedra, com ameias)]   a torre quadrada
      ['o', x, y, r]   a torre redonda
      ['c', x, y, r, telhado]   a cúpula/abside (um disco de telhado)
+     ['Y', cx, cy, larg, fundo, tipo]   a moradia da tribo (tenda, iurte, iglu, palafita, cabana) (lote 370)
      ['W', larg, fechada (0/1), [x, y, …], [[x, y, r], …] (os portões: os buracos)]   a muralha
      ['B', x0, y0, x1, y1, material ('pedra'|'madeira')]   a ponte (ou o píer: 'pier')
      ['T', x, y, r, fora (0/1)]   a árvore
@@ -12821,6 +12822,74 @@ const PixelMapa = (() => {
       const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
       return { m, cor: (xx, yy) => (xx + 0.5 > X && yy + 0.5 > Y ? pal[0] : xx + 0.5 < X && yy + 0.5 < Y ? pal[3] : pal[1]) };
     }
+    /* (lote 370) as moradias da tribo, cada uma com o seu desenho: ['Y', cx, cy, larg, fundo, tipo]
+       · tenda: o couro em gomos (claro e escuro, como o cone visto de cima) e as varas que se cruzam no meio;
+       · iurte: o feltro claro, a faixa colorida em volta e a roda de madeira do topo (a coroa);
+       · iglu: os blocos de neve em anéis e o túnel da entrada;
+       · palafita: o deck de tábuas nas estacas e a cabana de sapé no meio;
+       · cabana: a cabana redonda de sapé, com as camadas de palha. */
+    function moradia(o) {
+      const [, x, y, w, h, tipo] = o, X = P8(x), Y = P8(y), RX = P8(w) / 2, RY = P8(h) / 2, R = Math.min(RX, RY);
+      if (tipo === 'palafita') {
+        const m = caixa(X - RX, Y - RY, X + RX, Y + RY, PW, PH); if (!m) return { m }; m.d.fill(1);
+        const iw = RX * 0.62, ih = RY * 0.62, sape = ROOF.sape;
+        return { m, contorno: [40, 26, 16], cor: (xx, yy) => {
+          const dx = xx + 0.5 - X, dy = yy + 0.5 - Y;
+          if (Math.abs(dx) < iw && Math.abs(dy) < ih) {                                   // a cabana: o telhado de sapé em duas águas
+            const fx = Math.abs(dx) / iw, fy = Math.abs(dy) / ih, cume = fy < 0.12;
+            if (cume) return sape[3];
+            const lado = dy < 0 ? sape[2] : sape[1];
+            return ((yy + (xx >> 2)) % 3 === 0) ? [lado[0] * 0.85, lado[1] * 0.85, lado[2] * 0.85] : fx > 0.9 ? sape[0] : lado;
+          }
+          const canto = (Math.abs(Math.abs(dx) - RX + 1.5) < 1.5) && (Math.abs(Math.abs(dy) - RY + 1.5) < 1.5);
+          if (canto) return [58, 40, 24];                                                  // as estacas nos cantos
+          return (yy % 3 === 0) ? [92, 62, 38] : (h32(xx >> 3, yy / 3 | 0, 201) < 0.5 ? [138, 96, 58] : [124, 86, 52]);   // as tábuas do deck
+        } };
+      }
+      const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
+      if (!m) return { m };
+      if (tipo === 'iglu') {
+        // o túnel da entrada (para baixo)
+        const t = caixa(X - R * 0.32, Y + R * 0.6, X + R * 0.32, Y + R * 1.35, PW, PH);
+        if (t) { for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const xx = t.x0 + i, yy = t.y0 + j; if (dentroCaixa(m, xx, yy)) m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; } }
+        return { m, contorno: [92, 122, 146], cor: (xx, yy) => {
+          const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy);
+          if (d > R && dy > 0) return Math.abs(dx) < R * 0.14 ? [44, 58, 74] : [214, 232, 244];          // o túnel e a boca escura
+          const anel = Math.floor(d / 3), ang = Math.atan2(dy, dx), bloco = Math.floor((ang + Math.PI) / (Math.PI * 2) * (6 + anel * 3) + anel * 0.5);
+          if (d % 3 < 0.9 || Math.abs(((ang + Math.PI) / (Math.PI * 2) * (6 + anel * 3) + anel * 0.5) - bloco) < 0.08) return [160, 190, 212];   // as juntas
+          const luz = dx + dy < 0 ? 1.04 : 0.9, c = h32(bloco, anel, 203) < 0.5 ? [236, 244, 250] : [220, 234, 244];
+          return [c[0] * luz, c[1] * luz, c[2] * luz];
+        } };
+      }
+      if (tipo === 'iurte') {
+        return { m, contorno: [70, 52, 40], cor: (xx, yy) => {
+          const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+          if (d < R * 0.22) return d < R * 0.12 ? [44, 34, 26] : (Math.round(ang / (Math.PI / 4)) & 1 ? [150, 100, 56] : [120, 78, 42]);   // a coroa de madeira
+          if (d > R * 0.72 && d < R * 0.84) return (Math.floor((ang + Math.PI) * 6) & 1) ? [170, 46, 40] : [36, 80, 140];            // a faixa colorida
+          const luz = dx + dy < 0 ? 1.05 : 0.88, raio = (Math.floor((ang + Math.PI) / (Math.PI / 8)) & 1) ? 1 : 0.95;
+          return [222 * luz * raio, 210 * luz * raio, 186 * luz * raio];
+        } };
+      }
+      if (tipo === 'cabana') {
+        const sape = ROOF.sape;
+        return { m, cor: (xx, yy) => {
+          const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy);
+          if (d < R * 0.16) return sape[3];
+          const camada = Math.floor(d / 2.2) & 1, luz = dx + dy < 0 ? 1.06 : 0.86, c = camada ? sape[2] : sape[1];
+          return h32(xx, yy, 205) < 0.12 ? sape[0] : [c[0] * luz, c[1] * luz, c[2] * luz];
+        } };
+      }
+      // a tenda (o padrão): o couro em gomos e as varas no meio
+      const n = 8;
+      return { m, contorno: [52, 34, 20], cor: (xx, yy) => {
+        const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) + Math.PI;
+        if (d < R * 0.18) return h32(xx, yy, 207) < 0.5 ? [70, 50, 30] : [96, 70, 42];                    // as pontas das varas
+        const gomo = Math.floor(ang / (Math.PI * 2) * n), meio = Math.abs(ang / (Math.PI * 2) * n - gomo - 0.5);
+        if (meio > 0.44) return [92, 64, 38];                                                               // a costura
+        const luz = Math.cos(ang - Math.PI * 1.25) * 0.12 + 1, c = gomo & 1 ? [196, 160, 112] : [178, 140, 94];
+        return [c[0] * luz, c[1] * luz, c[2] * luz];
+      } };
+    }
     function muralha(o) {
       const [, w, fech, flat, gaps] = o, pts = []; for (let i = 0; i + 1 < flat.length; i += 2) pts.push([P8(flat[i]), P8(flat[i + 1])]);
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), hw = P8(w) / 2 + 2;
@@ -13076,9 +13145,9 @@ const PixelMapa = (() => {
       const m = circ(caixa(X - 3, Y - 3, X + 4, Y + 4, PW, PH), X, Y, R);
       return { m, contorno: [60, 14, 10], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 1 ? [255, 214, 140] : (yy & 1) ? [214, 60, 40] : [236, 92, 56]; } };
     }
-    const FAZ = { M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
-    const SOMBRA = { R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
+    const SOMBRA = { Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -40601,6 +40670,8 @@ const Pixelizar = (() => {
       if (!(k.w > 0 && k.h > 0)) return;
       if (k.aberto || (k.moveis && !p.predios)) { pinta(k.x, k.y, k.x + k.w, k.y + k.h, 'w'); return; }      // a casa aberta: o assoalho (as paredes são as de verdade)
       // (lote 266) a tenda, a oca e a iurte (redondas): a cúpula de palha — (lote 364) sem a calçada em volta
+      // (lote 370) as moradias da tribo, cada uma com o seu desenho
+      if (/^(tenda|iurte|iglu|palafita|cabana)$/.test(k.desenho || '')) { o.push(['Y', um(k.x + k.w / 2), um(k.y + k.h / 2), um(k.w), um(k.h), k.desenho]); return; }
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
       const tel = ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);

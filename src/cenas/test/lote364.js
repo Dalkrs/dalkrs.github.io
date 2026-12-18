@@ -3,7 +3,7 @@ const { open } = require('./lib');
 let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
 (async () => {
   const t = await open({ w: 1366, h: 900 }); const { page } = t;
-  for (const [id, tipos] of [['cidade', /[bh]/], ['tribo', /c/], ['porto', /[bh]/], ['vila', /[bhw]/]]) {
+  for (const [id, tipos] of [['cidade', /[bh]/], ['tribo', /[cY]/], ['porto', /[bh]/], ['vila', /[bhw]/]]) {
     await page.evaluate(() => { window.__semPixelTeste = false; __tc.App.opt.genEstilo = 'comum'; __tc.App.opt.genArr = 'medio'; __tc.Gerador.abrir(); }); await page.waitForTimeout(500);
     await page.locator(`#ger-lugar [data-lugar="${id}"]`).click(); await page.waitForTimeout(1500);
     await page.locator('.modal button', { hasText: 'Criar a cena' }).click(); await page.waitForTimeout(5000);

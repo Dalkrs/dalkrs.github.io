@@ -1922,8 +1922,8 @@
   // (o desenho do hexágono → o terreno do encontro e, às vezes, a situação; lote 13: a savana e a tundra nos terrenos delas)
   const ENC_DA_TEX = { mato: ['campo'], liso: ['campo'], arvores: ['floresta'], colinas: ['campo', 'morro'], montes: ['montanha'], juncos: ['pantano'], areia: ['deserto'], neve: ['neve'], ondas: ['agua', 'navio'], pedras: ['montanha'],
     lavoura: ['campo', 'plantacao'], ruinas: ['campo'], lava: ['lava'], cristais: ['cristais'], selva: ['selva'], savana: ['savana'], tundra: ['tundra'], corrompida: ['corrompida'],
-    lago: ['agua'], raso: ['agua'], fundo: ['agua', 'navio'], desfiladeiro: ['montanha'], geleira: ['neve'], morta: ['floresta'], oasis: ['deserto'], charneca: ['campo'], devastada: ['campo'], enxofre: ['enxofre'] };     // (lote 17) (lote 325: o Pântano Amarelo)
-  const VILA_DA_TEX = { arvores: 'floresta', selva: 'floresta', areia: 'areia', savana: 'areia', neve: 'neve', tundra: 'neve', geleira: 'neve', oasis: 'areia', morta: 'floresta' };
+    lago: ['agua'], raso: ['agua'], fundo: ['agua', 'navio'], desfiladeiro: ['montanha'], geleira: ['neve'], morta: ['floresta'], oasis: ['deserto'], charneca: ['campo'], devastada: ['campo'], enxofre: ['enxofre'], sakura: ['floresta'], petalas: ['campo'], carpas: ['agua'] };     // (lote 17) (lote 325: o Pântano Amarelo) (lote 370)
+  const VILA_DA_TEX = { arvores: 'floresta', selva: 'floresta', areia: 'areia', savana: 'areia', neve: 'neve', tundra: 'neve', geleira: 'neve', oasis: 'areia', morta: 'floresta', sakura: 'floresta' };
   function terrenoNoPonto(m, x, y) { const hx = N().hexDe(m, x, y); return hx ? N().hexInfo(m, hx.q, hx.r).terreno : null; }
   /* (lote 7, parte 5a) o que os eventos de hoje levam para a cena: o clima (a tempestade e a inundação, chuva; o incêndio,
      a erupção e os meteoros, cinzas; o inverno, neve; a assombração, neblina; a magia e o reino secreto, vaga-lumes), a
@@ -1944,6 +1944,8 @@
     // (lote 7, parte 5c) sem clima de evento, o clima do dia (o da região, ou o do mundo)
     if (!out.clima && N().climaNoPonto) { const cl = N().CLIMAS[N().climaNoPonto(m, x, y).k]; if (cl && cl.cena) out.clima = cl.cena; }
     if (e) out.estilo = e;
+    // (lote 370) no Vale oriental (o bosque de sakura e o prado das pétalas), sem outro clima, as pétalas ao vento
+    if (!out.clima) { try { const tr = terrenoNoPonto(m, x, y); if (tr && (tr.tex === 'sakura' || tr.tex === 'petalas')) out.clima = 'petalas'; } catch (er) { /* sem o terreno */ } }
     if (c.fx.length) out.fx = c.fx;
     if (c.seco) out.seco = true;
     if (c.eventos.length) out.eventos = c.eventos.map(x => N().nomeEvento(x)).slice(0, 6);
