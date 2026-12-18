@@ -535,6 +535,7 @@ const Arredores = (() => {
       quantasTravadas: p => L.quantasTravadas(doLugar(p)),
       baseDe: p => L.baseDe(doLugar(p)),
       travaDe: p => L.travaDe(doLugar(p)),
+      objetosPrevia: L.objetosPrevia ? p => L.objetosPrevia(p) : undefined,      // (lote 366: a caravana do Encontro; cada um desloca)
       nomePadrao: p => L.nomePadrao(doLugar(p)),
       criar: (p, nome, ex) => (p && p.arredores ? criar(L, ad, p, nome, ex) : L.criar(p, nome, ex)),
       feito: (sc, p) => L.feito(sc, doLugar(p)) + (p && p.arredores ? ' Os arredores (' + NOME[p.arredores] + ') vieram junto.' : ''),

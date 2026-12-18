@@ -382,6 +382,31 @@ const Fichas = (() => {
     P.gravar(t.char, { estado: est });
     return true;
   }
+
+  /* (lote 366) O grupo da mesa, para pôr numa cena nova (a caravana do Encontro): tokens novos (fora da cena), um por
+     personagem dos jogadores. Primeiro os da cena aberta (com a cara, o tamanho e as barras que já têm); sem nenhum lá,
+     as fichas dos jogadores da campanha em vista, com o que a ficha dá (o nome, as barras, a imagem). */
+  function grupoDaMesa(dest) {
+    const jogador = id => !!id && id !== '*' && !!playerById(id);
+    const out = [], ja = new Set();
+    const sc0 = Store.scene();
+    for (const t of (sc0 && sc0.tokens) || []) {
+      if (t.prop || t.clone || t.il || !t.char || ja.has(t.char)) continue;
+      const l = get(t.char);
+      if (!jogador(t.owner) && !(l && jogador(l.dono_id))) continue;
+      const n = JSON.parse(JSON.stringify(t));
+      n.id = uid('tk'); n.hidden = false; delete n.ronda; delete n.tf;
+      ja.add(t.char); out.push(n);
+    }
+    if (out.length) return out;
+    for (const l of chars()) {
+      if (!l || ja.has(l.id) || !jogador(l.dono_id) || (l.estado && l.estado.toldo) || pesoDa(l) > 0) continue;
+      const t = newToken(dest || sc0, 0, 0, { name: String(l.nome || '').trim().slice(0, 60) || 'Personagem', char: l.id, owner: l.dono_id });
+      if (l.ficha != null) { const b = soDaFicha(t, resumo(l), l); if (b) t.bars = b; const pr = remendo(t); if (pr) Object.assign(t, pr); }
+      ja.add(l.id); out.push(t);
+    }
+    return out;
+  }
   /* Liga (ou desliga) o token a uma ficha. Ligado, o token passa a ter o nome do personagem e só as barras da ficha;
      e, se ele não tinha dono e a ficha é de um jogador da mesa, o jogador passa a ser o dono do token. Tudo no mesmo
      passo de desfazer (desfazer traz de volta o nome e as barras de antes). Devolve { dono } com o nome dele, se foi
@@ -1238,7 +1263,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

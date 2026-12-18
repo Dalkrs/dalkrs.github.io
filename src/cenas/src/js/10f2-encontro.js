@@ -1510,6 +1510,87 @@ const Encontro = (() => {
     P.marcas = { chegada: ch, emboscada: em };
   }
 
+
+  /* (lote 366) A CARAVANA DO GRUPO: a carroça grande de toldo, com o grupo dentro.
+     · andando: a carroça (com os cavalos atrelados) no caminho, virada para onde ele vai, perto da chegada;
+     · parada: o acampamento — a carroça parada perto do caminho, os cavalos soltos, a fogueira, os sacos de dormir.
+     P.caravana = { modo, cx, cy, rot, lugares: [[x, y], …] } — os lugares (o canto de cada token, em quadrados) onde o
+     grupo entra na hora de montar a cena (o grupo é o da mesa: ver Fichas.grupoDaMesa). Os objetos do acampamento vão
+     para P.objetos; as árvores, as pedrinhas e os objetos que ficariam embaixo saem. */
+  const CEL_CARAVANA = v => v === 0 || v === 1 || v === 4;
+  function caravana(K, modo, seed) {
+    const P = K.P, { W, H } = K, rnd = mulberry((sub(seed, 366) % 2147483000) + 1);
+    const andando = modo !== 'parada', comp = andando ? 5 : 4;
+    // a pegada da carroça (de pé: 2 de largura, comp de comprimento), girada por rot (0: a frente para cima)
+    const caixaDe = (cx, cy, rot, m) => { const deitada = rot % 180 !== 0, w = (deitada ? comp : 2) + m * 2, h = (deitada ? 2 : comp) + m * 2; return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; };
+    const livre = (x0, y0, x1, y1, ok) => {
+      if (x0 < 0.5 || y0 < 0.5 || x1 > W - 0.5 || y1 > H - 0.5) return false;
+      for (let j = Math.floor(y0); j < Math.ceil(y1); j++) for (let i = Math.floor(x0); i < Math.ceil(x1); i++) if (!(ok || CEL_CARAVANA)(K.at(i, j))) return false;
+      return true;
+    };
+    const rotDe = (dx, dy) => ((Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 90) / 90) * 90) % 360 + 360) % 360;
+    const ch = P.marcas.chegada || [W / 2, H / 2];
+    let pos = null;
+    // no caminho: o ponto (com a direção do caminho) onde a carroça cabe, perto da chegada mas já dentro do mapa
+    const cams = (P.caminhos || []).slice().sort((a, b) => b.pts.length - a.pts.length);
+    for (const cm of cams) {
+      const pts = cm.pts;
+      for (let k = 2; k < pts.length - 2; k++) {
+        const [x, y] = pts[k], [ax, ay] = pts[k - 2], [bx, by] = pts[k + 2];
+        // (a carroça vai do lado de quem chega para o meio: a direção é a do caminho, no sentido que se afasta da chegada)
+        let dx = bx - ax, dy = by - ay;
+        if (Math.hypot(bx - ch[0], by - ch[1]) < Math.hypot(ax - ch[0], ay - ch[1])) { dx = -dx; dy = -dy; }
+        const rot = rotDe(dx, dy);
+        let cx = x, cy = y;
+        if (!andando) { const L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, lado = rnd() < 0.5 ? 1 : -1; cx = x + nx * lado * 3; cy = y + ny * lado * 3; }
+        const [x0, y0, x1, y1] = caixaDe(cx, cy, rot, andando ? 0 : 2.5);
+        if (!livre(x0, y0, x1, y1)) continue;
+        const nota = Math.abs(Math.hypot(cx - ch[0], cy - ch[1]) - (andando ? 6 : 8));
+        if (!pos || nota < pos.nota) pos = { cx, cy, rot, nota };
+      }
+    }
+    // sem caminho (ou sem lugar nele): da chegada para o meio do mapa
+    if (!pos) {
+      const f = P.foco || [W / 2, H / 2];
+      for (let t = 0.15; t <= 0.85 && !pos; t += 0.1) {
+        const cx = ch[0] + (f[0] - ch[0]) * t, cy = ch[1] + (f[1] - ch[1]) * t, rot = rotDe(f[0] - ch[0], f[1] - ch[1]);
+        for (const r of [rot, (rot + 90) % 360]) { const b = caixaDe(cx, cy, r, andando ? 0 : 2.5); if (livre(b[0], b[1], b[2], b[3], v => v !== 2 && v !== 3 && v !== 7 && v !== 8 && v !== 10 && v !== 9)) { pos = { cx, cy, rot: r }; break; } }
+      }
+    }
+    if (!pos) pos = { cx: clamp(ch[0], 3, W - 3), cy: clamp(ch[1], 3, H - 3), rot: 0 };
+    const { cx, cy, rot } = pos;
+    // a área limpa (a carroça e, no acampamento, a clareira em volta)
+    const [lx0, ly0, lx1, ly1] = caixaDe(cx, cy, rot, andando ? 0.4 : 3);
+    const fora = (x, y, r) => x + (r || 0) < lx0 || x - (r || 0) > lx1 || y + (r || 0) < ly0 || y - (r || 0) > ly1;
+    P.arvores = P.arvores.filter(a => fora(a.x, a.y, Math.min(a.r, 0.6)));
+    P.objetos = P.objetos.filter(o => fora(o.x + (o.s || 1) / 2, o.y + (o.s || 1) / 2, 0.3));
+    P.rochas = P.rochas.filter(r => r.grande || fora(r.x, r.y, 0));
+    // os lugares do grupo, de pé (x: 0..2, y: 0..comp, a frente em cima) e girados para o mapa
+    const gira = (lx, ly) => { const a = rot * Math.PI / 180, dx = lx - 1, dy = ly - comp / 2; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    const lugares = [];
+    if (andando) {
+      // na carroça (o banco do cocheiro e a caçamba: 2 × 3) e, se faltar, a pé ao lado dela
+      for (const [lx, ly] of [[0.5, 2.5], [1.5, 2.5], [0.5, 3.5], [1.5, 3.5], [0.5, 4.5], [1.5, 4.5], [-0.6, 3], [2.6, 3], [-0.6, 4.2], [2.6, 4.2], [-0.6, 1.8], [2.6, 1.8]]) { const [x, y] = gira(lx, ly); lugares.push([Math.round((x - 0.5) * 10) / 10, Math.round((y - 0.5) * 10) / 10]); }
+    } else {
+      // o acampamento: a fogueira ao lado da carroça, os sacos de dormir em roda e o grupo sentado em volta do fogo
+      const [fx, fy] = gira(-2.2, comp / 2 + 0.3);
+      P.objetos.push({ id: 'fogueira', x: Math.round((fx - 0.5) * 10) / 10, y: Math.round((fy - 0.5) * 10) / 10, s: 1 });
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.3, sx = fx + Math.cos(a) * 1.7, sy = fy + Math.sin(a) * 1.7;
+        lugares.push([Math.round((sx - 0.5) * 10) / 10, Math.round((sy - 0.5) * 10) / 10]);
+        if (i < 4) { const bx = fx + Math.cos(a) * 2.9, by = fy + Math.sin(a) * 2.9; if (K.dentro(bx, by, 0.6)) P.objetos.push({ id: 'sacoDormir', x: Math.round((bx - 0.5) * 10) / 10, y: Math.round((by - 0.5) * 10) / 10, s: 1, rot: Math.round(((a * 180 / Math.PI + 90) % 360) / 90) * 90 % 360 }); }
+      }
+      for (const [id, lx, ly] of [['lenha', -0.9, comp - 0.6], ['mochila', 2.9, comp - 1], ['tripe', -2.2, comp / 2 + 2.1]]) { const [x, y] = gira(lx, ly); if (K.dentro(x, y, 0.6)) P.objetos.push({ id, x: Math.round((x - 0.5) * 10) / 10, y: Math.round((y - 0.5) * 10) / 10, s: 1 }); }
+      // os dois cavalos soltos, do outro lado da carroça
+      P.cavalos = [];
+      for (const [lx, ly] of [[3.2, 0.8], [3.9, 2.4]]) { const [x, y] = gira(lx, ly); if (K.dentro(x, y, 1)) P.cavalos.push({ cx: Math.round(x * 10) / 10, cy: Math.round(y * 10) / 10, rot: (rot + (rnd() < 0.5 ? 0 : 180) + (rnd() < 0.5 ? 90 : 0)) % 360 }); }
+    }
+    P.caravana = { modo: andando ? 'andando' : 'parada', cx: Math.round(cx * 10) / 10, cy: Math.round(cy * 10) / 10, rot, lugares, s: rnd() * 1000 | 0 };
+    // a chegada do grupo é a caravana (o marcador do mestre vai para ela)
+    P.marcas.chegada = [Math.round(cx), Math.round(cy)];
+  }
+
   /* ================= o plano (conta pura) ================= */
   function limparTrava(t, o) {
     if (!t || typeof t !== 'object') return null;
@@ -1964,6 +2045,8 @@ const Encontro = (() => {
     Estacoes.noPlano(K, o.estacao);
     if (o.marcas !== false) marcadores(K);
     else K.P.marcas = {};
+    // (lote 366) a caravana do grupo (andando ou acampada)
+    if ((o.caravana === 'andando' || o.caravana === 'parada') && terreno !== 'agua' && !K.P.aguaToda) { if (o.marcas === false) marcadores(K); caravana(K, o.caravana, seed); if (o.marcas === false) K.P.marcas = {}; }
     const P = K.P;
     if (!P.tracado.length) P.tracado.push({ k: 'circ', x: P.foco[0], y: P.foco[1], r: 3 });
     delete P.dens; delete P.esp;
@@ -2165,6 +2248,8 @@ const Encontro = (() => {
     for (const w of p.paredes || []) parede(w.x1, w.y1, w.x2, w.y2, w.k, w.open ? { open: true } : w.trancada ? { locked: true } : null);      // (lote 126: o portão aberto, a porta selada)
     // (lote 13, parte 13b: o objeto escondido — a armadilha dos caçadores — nasce oculto: só o mestre vê)
     for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
+    // (lote 366) a caravana do grupo: a carroça (e os cavalos soltos, no acampamento) e o grupo dentro dela
+    if (p.caravana) poeCaravana(sc, p, c);
     // os marcadores ocultos: por onde o grupo chega e a boa emboscada
     if (p.marcas && p.marcas.chegada && Props.P.chegada) sc.tokens.push(Props.novo(sc, 'chegada', p.marcas.chegada[0] * c, p.marcas.chegada[1] * c, 1, true));
     if (p.marcas && p.marcas.emboscada && Props.P.emboscada) sc.tokens.push(Props.novo(sc, 'emboscada', p.marcas.emboscada[0] * c, p.marcas.emboscada[1] * c, 1, true));
@@ -2192,6 +2277,32 @@ const Encontro = (() => {
       for (const f of p.formas) sc.shapes.push(Estilos.formaNaCena(f, c, 0, 0));
       for (const z of p.zonas) sc.effects.push(zonaNaCena(z, c));
     }
+  }
+
+  /* (lote 366) Põe a caravana na cena: um objeto comprido girado, com o centro em (cx, cy) quadrados */
+  function objetoGirado(sc, id, cx, cy, rot, c, sd) {
+    const def = Props.P[id]; if (!def) return null;
+    const t = Props.novo(sc, id, 0, 0, def.size, false);
+    t.fw = def.fw; t.fh = def.fh; t.size = Math.max(def.fw, def.fh); t.rot = rot || 0; delete t.q0;
+    const [w, h] = tokWH(t);
+    t.x = clamp(cx * c - w * c / 2, 0, Math.max(0, sc.cols * c - w * c)); t.y = clamp(cy * c - h * c / 2, 0, Math.max(0, sc.rows * c - h * c));
+    if (sd != null) t.sd = sd;
+    sc.tokens.push(t);
+    return t;
+  }
+  function poeCaravana(sc, p, c) {
+    const K = p.caravana;
+    const car = objetoGirado(sc, K.modo === 'parada' ? 'carrocaToldo' : 'caravana', K.cx, K.cy, K.rot, c);
+    if (car) car.name = K.modo === 'parada' ? 'A carroça do grupo' : 'A caravana do grupo';
+    for (const cv of p.cavalos || []) objetoGirado(sc, 'cavalo', cv.cx, cv.cy, cv.rot, c);
+    // o grupo da mesa, nos lugares da caravana (sem mesa, ou sem ninguém do grupo, a caravana fica vazia)
+    const grupo = typeof Fichas !== 'undefined' && Fichas.grupoDaMesa ? Fichas.grupoDaMesa(sc) : [];
+    grupo.slice(0, K.lugares.length).forEach((t, i) => {
+      const [x, y] = K.lugares[i], s = Number(t.size) || 1;
+      t.x = clamp((x + 0.5 - s / 2) * c, 0, Math.max(0, sc.cols * c - s * c)); t.y = clamp((y + 0.5 - s / 2) * c, 0, Math.max(0, sc.rows * c - s * c));
+      sc.tokens.push(t);
+    });
+    p.grupoNaCaravana = Math.min(grupo.length, K.lugares.length);
   }
   // uma zona do plano vira um efeito da cena (solto no mapa, sem duração)
   function zonaNaCena(z, c) {
@@ -2287,6 +2398,7 @@ const Encontro = (() => {
   }
 
   /* ================= o lugar, para a janela do gerador ================= */
+  const CARAVANA = [['nenhuma', 'Sem caravana'], ['andando', 'Andando', null, 'A carroça no caminho, com o grupo dentro'], ['parada', 'Acampada', null, 'A carroça parada, a fogueira e o grupo em volta']];
   function padrao() {
     const o = App.opt, terreno = TER[o.encTer] ? o.encTer : 'estrada';
     const T = TER[terreno];
@@ -2294,9 +2406,9 @@ const Encontro = (() => {
       t: Tracado.limpar(o.encTracado),                                            // (lote 8) o traçado (a seção "Traçado")
       chao: 2, mistura: Biomas.mistura(o.encMis),                                 // (lote 13, parte 13b) o chão novo e a mistura dele
       historia: Historia.valida(o.encHist), achados: o.encAchados !== false,      // (13c) a história do lugar e os achados raros
-      erosao: Erosao.FORCAS.some(x => x[0] === o.encErosao) ? o.encErosao : 'nada', sozinha: Sozinha.valido(o.encSoz) };      // (lote 156) a erosão
+      erosao: Erosao.FORCAS.some(x => x[0] === o.encErosao) ? o.encErosao : 'nada', sozinha: Sozinha.valido(o.encSoz), caravana: CARAVANA.some(x => x[0] === o.encCaravana) ? o.encCaravana : 'nenhuma' };      // (lote 366) a caravana      // (lote 156) a erosão
   }
-  const lembrar = st => { App.opt.encSoz = st.sozinha; App.opt.encTer = st.terreno; App.opt.encSit = st.situacao; App.opt.encCam = st.caminho; App.opt.encTam = st.tamanho; App.opt.encMarcas = st.marcas; App.opt.encTracado = Tracado.soMudadas(st.t || Tracado.padrao()); App.opt.encMis = st.mistura; App.opt.encHist = Historia.valida(st.historia); App.opt.encAchados = st.achados !== false; App.opt.encErosao = st.erosao || 'nada'; };
+  const lembrar = st => { App.opt.encCaravana = st.caravana || 'nenhuma'; App.opt.encSoz = st.sozinha; App.opt.encTer = st.terreno; App.opt.encSit = st.situacao; App.opt.encCam = st.caminho; App.opt.encTam = st.tamanho; App.opt.encMarcas = st.marcas; App.opt.encTracado = Tracado.soMudadas(st.t || Tracado.padrao()); App.opt.encMis = st.mistura; App.opt.encHist = Historia.valida(st.historia); App.opt.encAchados = st.achados !== false; App.opt.encErosao = st.erosao || 'nada'; };
   /* ctx.hex (lote 14, parte 14a): o hexágono do Mapa-múndi, quando a janela usa ele — o chão novo vem junto, e o rio e os
      caminhos dele ficam no lugar da rosa do Traçado (o Caminho continua: é o da situação) */
   function controles(st, K, mudou, ctx) {
@@ -2319,6 +2431,7 @@ const Encontro = (() => {
       semChao ? null : chao === 2 ? field('Mistura', seg('enc-mis', Biomas.mistura(st.mistura), Biomas.MISTURAS, v => { st.mistura = v; lembrar(st); mudou(true, { soltar: true }); }), 'stack')
         : h('div', { class: 'ger-l', id: 'enc-chao-velho' }, note('Modelo de antes do chão novo: ele gera o mesmo lugar de sempre, sem as manchas dos vizinhos e os morros.'), btn('Usar o chão novo', usarNovo, { kind: 'small', id: 'enc-chao', title: 'Gera de novo com o chão dos biomas (o modelo guardado não muda)' })),
       // (lote 13, parte 13c) a história do lugar e os achados raros (na água e no pântano não há onde)
+      st.terreno === 'agua' ? null : field('Caravana do grupo', seg('enc-caravana', st.caravana || 'nenhuma', CARAVANA, v => { st.caravana = v; lembrar(st); mudou(true); }), 'stack'),      // (lote 366) o grupo entra sozinho na carroça
       semTerra ? null : field('Construção sozinha', seg('enc-soz', Sozinha.valido(st.sozinha), Sozinha.TIPOS, v => { st.sozinha = v; lembrar(st); mudou(true); }), 'stack'),      // (lote 314)
       semTerra ? null : Historia.campo(st, K, () => { lembrar(st); mudou(true); }, 'enc'),
       semTerra ? null : toggle('enc-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
@@ -2332,7 +2445,7 @@ const Encontro = (() => {
         rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + ' (o da situação vai até eles).' : null }));
   }
   const opcoesDe = st => Object.assign({ terreno: st.terreno, situacao: st.situacao, caminho: st.caminho, tamanho: st.tamanho, marcas: !!st.marcas }, st.chao === 2 ? { chao: 2, mistura: Biomas.mistura(st.mistura) } : null,
-    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
+    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.caravana && st.caravana !== 'nenhuma' ? { caravana: st.caravana } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
   // op.modelo: as escolhas vêm de um modelo guardado (o de antes do chão novo não tem o chão: fica no de antes)
   function aplicarOpcoes(st, o, op) {
     if (TER[o.terreno]) st.terreno = o.terreno;
@@ -2342,7 +2455,8 @@ const Encontro = (() => {
     if (TAMANHOS[o.tamanho]) st.tamanho = o.tamanho;
     if (typeof o.marcas === 'boolean') st.marcas = o.marcas;
     st.t = Tracado.limpar(o);
-    st.sozinha = Sozinha.valido(o.sozinha);                                                       // (lote 8: o traçado do modelo; sem ele, o automático)
+    st.sozinha = Sozinha.valido(o.sozinha);
+    st.caravana = CARAVANA.some(x => x[0] === o.caravana) ? o.caravana : 'nenhuma';      // (lote 366)                                                       // (lote 8: o traçado do modelo; sem ele, o automático)
     if (op && op.modelo) st.chao = o.chao === 2 ? 2 : 1;
     if (typeof o.mistura === 'string' && Biomas.FRACAO[o.mistura] != null) st.mistura = o.mistura;
     // (lote 13, parte 13c: o modelo de antes não tem a história nem os achados — fica sem eles, o mesmo lugar)
@@ -2374,12 +2488,22 @@ const Encontro = (() => {
   const baseDe = () => null;
   // (lote 13, parte 13c: aceitaEstacao — a janela mostra a Estação e passa a escolhida)
   // (lote 14, parte 14a) o Encontro aceita o hexágono de terra nos terrenos de chão de bioma (o pântano e a água cobrem tudo)
-  const LUGAR = { aceitaHex: (st, hex) => HexCena.aceita(hex) && !!BIOMA[st.terreno], biomaDe: st => BIOMA[st.terreno] || null, aceitaEstacao: true, id: 'encontro', n: 'Encontro', padrao, controles, opcoesDe, aplicarOpcoes, gerar: (st, comum) => Erosao.com(st.erosao, () => gerar(Object.assign({}, st, Tracado.soMudadas(st.t || Tracado.padrao()), comum))), previa, resumo, partes, parteEm, nomeDaParte, formaDaParte, travada, alternar, quantasTravadas, baseDe, travaDe, nomePadrao, criar,
+  // (lote 366) na prévia, a caravana e os objetos do acampamento (por cima do chão em pixel)
+  function objetosPrevia(p) {
+    const a = p && p.arredores && p.lugar ? Number(p.a) || 0 : 0, q = a ? p.lugar : p, K = q && q.caravana;
+    if (!K) return [];
+    const out = [], ob = (id, cx, cy, rot) => { const d = Props.P[id]; if (!d) return; const r4 = ((Math.round(rot / 90) % 4) + 4) % 4, w = r4 % 2 ? d.fh : d.fw, h = r4 % 2 ? d.fw : d.fh; out.push({ id, x: cx - w / 2 + a, y: cy - h / 2 + a, w: d.fw, h: d.fh, rot }); };
+    ob(K.modo === 'parada' ? 'carrocaToldo' : 'caravana', K.cx, K.cy, K.rot);
+    for (const cv of q.cavalos || []) ob('cavalo', cv.cx, cv.cy, cv.rot);
+    if (K.modo === 'parada') for (const o of q.objetos || []) if (['fogueira', 'sacoDormir', 'lenha', 'mochila', 'tripe'].includes(o.id)) out.push({ id: o.id, x: o.x + a, y: o.y + a, w: 1, h: 1, rot: o.rot || 0 });
+    return out;
+  }
+  const LUGAR = { aceitaHex: (st, hex) => HexCena.aceita(hex) && !!BIOMA[st.terreno], biomaDe: st => BIOMA[st.terreno] || null, aceitaEstacao: true, id: 'encontro', n: 'Encontro', padrao, controles, opcoesDe, aplicarOpcoes, gerar: (st, comum) => Erosao.com(st.erosao, () => gerar(Object.assign({}, st, Tracado.soMudadas(st.t || Tracado.padrao()), comum))), previa, resumo, partes, parteEm, nomeDaParte, formaDaParte, travada, alternar, quantasTravadas, baseDe, travaDe, nomePadrao, criar, objetosPrevia,
     relevoTxt: 'Com relevo, formas e zonas (água, penhascos, abismos, lama, gelo, lava)',
     aceitaSeco: true,                              // (lote 7, parte 5a) a seca do Mapa-múndi seca o chão
     dica: 'Clique no traçado da prévia (o caminho, a água, os morros e os penhascos, a peça do meio) para travar: "Gerar outro" troca só as árvores, as pedras e os objetos.',
     nota: 'Sai uma cena de batalha nova: o chão do terreno, com as manchas dos vizinhos e os morros longe da situação, o relevo, as zonas de efeito e as luzes onde a natureza pede, e paredes de visão só no que é grande (as pedras grandes, os troncos grossos, os paredões e as construções). Os marcadores de chegada e de emboscada nascem ocultos (só você vê; dá para apagar). Nada sai escrito; tudo continua editável; as cenas que já existem não mudam.',
-    feito: (sc, p) => `"${sc.name}" criada: ${resumo(p).replace(/\.$/, '')}. Tudo é editável.` };
+    feito: (sc, p) => `"${sc.name}" criada: ${resumo(p).replace(/\.$/, '')}. Tudo é editável.` + (p.caravana ? (p.grupoNaCaravana ? ` O grupo (${p.grupoNaCaravana}) já está ${p.caravana.modo === 'parada' ? 'no acampamento' : 'na caravana'}.` : ' A caravana está vazia: não achei os personagens dos jogadores (ponha os tokens e arraste para ela).') : '') };
   /* (lote 7, parte 4b) o motor, para os outros lugares de fora (a tribo, o porto): o contexto com a grade de ocupação e
      as peças (contexto), a vegetação e os enfeites do terreno, o desenho, a montagem da cena, a prévia, a cena e o
      registro de pintores */

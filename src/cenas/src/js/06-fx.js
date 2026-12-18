@@ -1333,7 +1333,14 @@ const FX = (() => {
     const e = { fx: id, k: 'circ', x: w / 2, y: hh / 2, r: 1.35, dir: 0, pow: 1, seed: 3 };
     const g = geom(e, { cell, tokens: [] });
     draw(g2, e, g, t, w / 56);
+    // (lote 365) a miniatura em pixel, como no mapa: encolhe (10 pontos por quadrado) e volta sem suavizar
+    const k = 10 / cell, sw = Math.max(8, Math.round(w * k)), sh = Math.max(8, Math.round(hh * k));
+    if (!thumbPx) thumbPx = document.createElement('canvas');
+    if (thumbPx.width !== sw || thumbPx.height !== sh) { thumbPx.width = sw; thumbPx.height = sh; }
+    const p2 = thumbPx.getContext('2d'); p2.clearRect(0, 0, sw, sh); p2.drawImage(cv, 0, 0, sw, sh);
+    g2.clearRect(0, 0, w, hh); g2.imageSmoothingEnabled = false; g2.drawImage(thumbPx, 0, 0, w, hh); g2.imageSmoothingEnabled = true;
   }
+  let thumbPx = null;
 
   return { P, ORDER, TAGS, geom, draw, thumb, hsh, blob, contorno, barreiras, mexeNaBarreira, ehBarreira, COMBOS, combinacoes, seTocam, pontoEm };
 })();

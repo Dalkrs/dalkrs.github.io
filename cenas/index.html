@@ -5662,7 +5662,14 @@ const FX = (() => {
     const e = { fx: id, k: 'circ', x: w / 2, y: hh / 2, r: 1.35, dir: 0, pow: 1, seed: 3 };
     const g = geom(e, { cell, tokens: [] });
     draw(g2, e, g, t, w / 56);
+    // (lote 365) a miniatura em pixel, como no mapa: encolhe (10 pontos por quadrado) e volta sem suavizar
+    const k = 10 / cell, sw = Math.max(8, Math.round(w * k)), sh = Math.max(8, Math.round(hh * k));
+    if (!thumbPx) thumbPx = document.createElement('canvas');
+    if (thumbPx.width !== sw || thumbPx.height !== sh) { thumbPx.width = sw; thumbPx.height = sh; }
+    const p2 = thumbPx.getContext('2d'); p2.clearRect(0, 0, sw, sh); p2.drawImage(cv, 0, 0, sw, sh);
+    g2.clearRect(0, 0, w, hh); g2.imageSmoothingEnabled = false; g2.drawImage(thumbPx, 0, 0, w, hh); g2.imageSmoothingEnabled = true;
   }
+  let thumbPx = null;
 
   return { P, ORDER, TAGS, geom, draw, thumb, hsh, blob, contorno, barreiras, mexeNaBarreira, ehBarreira, COMBOS, combinacoes, seTocam, pontoEm };
 })();
@@ -11866,6 +11873,104 @@ const Props = (() => {
   });
 })();
 /* ---------------------------------------------------------------
+   6cj. A CARAVANA DO GRUPO (lote 366) — a carroça grande de toldo, que o Encontro põe no mapa com o grupo dentro.
+   · caravana (2 × 5): a carroça andando, com os dois cavalos atrelados na frente (a frente é o lado de cima, de pé);
+   · carrocaToldo (2 × 4): a mesma carroça parada, com os varais no chão (o acampamento);
+   · cavalo (1 × 2): um cavalo solto, pastando (o acampamento).
+   Desenhos de cima, em pixel no mapa (como todo objeto), com R (a meia largura) e B (o meio comprimento).
+   --------------------------------------------------------------- */
+(() => {
+  const { caixa, linha, grad, MAD, FER } = Props.kit;
+  const reg = (id, def) => Props.registrar(id, def);
+  const TOLDO = [['#efe4c8', '#d6c7a2', '#b3a17a'], ['#e9d9b0', '#cdb88a', '#a8915f'], ['#e6e0d2', '#c9c1ae', '#a39a86']];
+  const PELO = [['#8a5a34', '#6a4226', '#3a2414'], ['#5a3a26', '#46301e', '#22160c'], ['#c8b08a', '#a8906a', '#6a5636'], ['#3a3236', '#2a2428', '#141014']];
+
+  // a roda de lado (vista de cima: um retângulo escuro com o aro de ferro)
+  function roda(c, x, y, m) {
+    caixa(c, x - m * 0.09, y - m * 0.3, m * 0.18, m * 0.6, m * 0.05);
+    c.fillStyle = '#3a2a1a'; c.fill(); c.lineWidth = m * 0.05; c.strokeStyle = FER.med; c.stroke();
+  }
+  // a carroça de toldo, de y0 (a frente, onde fica o banco do cocheiro) até y1 (a traseira)
+  function carroca(c, m, y0, y1, s) {
+    const t = TOLDO[s % TOLDO.length], w = m * 1.56, x = -w / 2;
+    // a sombra no chão (a luz vem do noroeste)
+    c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; caixa(c, x + m * 0.12, y0 + m * 0.14, w, y1 - y0, m * 0.12); c.fill(); c.restore();
+    // as quatro rodas, saindo dos lados
+    for (const sx of [-1, 1]) for (const yy of [y0 + m * 0.55, y1 - m * 0.45]) roda(c, sx * (w / 2 + m * 0.02), yy, m);
+    // a caixa de tábuas
+    caixa(c, x, y0, w, y1 - y0, m * 0.06); c.fillStyle = grad(c, x, 0, x + w, 0, [MAD.cla, MAD.med, MAD.esc]); c.fill(); linha(c, m * 0.07);
+    // o banco do cocheiro, na frente
+    caixa(c, x + m * 0.1, y0 + m * 0.08, w - m * 0.2, m * 0.3, m * 0.05); c.fillStyle = MAD.esc; c.fill(); linha(c, m * 0.04);
+    // o toldo: o pano em arco (claro do lado da luz, escuro do outro) e as costelas
+    const ty0 = y0 + m * 0.45, ty1 = y1 - m * 0.12, th = ty1 - ty0;
+    caixa(c, x - m * 0.04, ty0, w + m * 0.08, th, m * 0.3); c.fillStyle = grad(c, x, 0, x + w, 0, [t[0], t[1], t[2]]); c.fill();
+    c.strokeStyle = t[2]; c.lineWidth = m * 0.07;
+    const n = Math.max(3, Math.round(th / (m * 0.5)));
+    for (let i = 1; i < n; i++) { const yy = ty0 + th * i / n; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke(); }
+    // a cumeeira (o meio do arco, mais claro) e a boca do toldo na frente
+    c.fillStyle = 'rgba(255,250,235,0.45)'; c.fillRect(-w * 0.12, ty0 + m * 0.06, w * 0.12, th - m * 0.12);
+    c.fillStyle = '#2a1e12'; c.beginPath(); c.ellipse(0, ty0 + m * 0.06, w * 0.3, m * 0.12, 0, 0, Math.PI * 2); c.fill();
+    caixa(c, x - m * 0.04, ty0, w + m * 0.08, th, m * 0.3); linha(c, m * 0.06);
+    // o barril amarrado atrás
+    c.fillStyle = MAD.med; c.beginPath(); c.ellipse(-w * 0.28, y1 - m * 0.02, m * 0.2, m * 0.12, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+  }
+  // um cavalo de cima: o corpo, o pescoço e a cabeça para cima (a frente), a crina e o rabo
+  function cavalo(c, x, y, m, pelo, pastando) {
+    const [cl, me, es] = pelo;
+    c.save(); c.translate(x, y);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(m * 0.08, m * 0.1, m * 0.3, m * 0.72, 0, 0, Math.PI * 2); c.fill();
+    // o rabo
+    c.strokeStyle = es; c.lineWidth = m * 0.12; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, m * 0.6); c.quadraticCurveTo(m * 0.08, m * 0.8, 0, m * 0.95); c.stroke();
+    // o corpo
+    c.fillStyle = grad(c, -m * 0.28, 0, m * 0.28, 0, [cl, me, es]); c.beginPath(); c.ellipse(0, m * 0.12, m * 0.27, m * 0.55, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.05);
+    // o pescoço e a cabeça (pastando: a cabeça mais à frente e mais baixa, com o focinho no chão)
+    const hy = pastando ? -m * 0.78 : -m * 0.62;
+    c.fillStyle = me; c.beginPath(); c.ellipse(0, hy + m * 0.22, m * 0.14, m * 0.26, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+    c.fillStyle = cl; c.beginPath(); c.ellipse(0, hy - m * 0.08, m * 0.13, m * 0.2, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+    // as orelhas e a crina
+    c.fillStyle = es; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * m * 0.08, hy + m * 0.07, m * 0.045, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = es; c.lineWidth = m * 0.07; c.beginPath(); c.moveTo(0, hy + m * 0.1); c.lineTo(0, -m * 0.28); c.stroke();
+    c.restore();
+  }
+
+  reg('caravana', {
+    n: 'Caravana (andando)', g: 'viagem', size: 5, fw: 2, fh: 5, costas: 's',
+    draw(c, R, t, s, ang, tk, B) {
+      B = B || R * 2.5;
+      const m = R, y0 = -B, pelo = PELO[s % PELO.length];
+      // os varais e os arreios, da carroça até os cavalos
+      const yc = y0 + m * 2;
+      c.strokeStyle = MAD.esc; c.lineWidth = m * 0.08; c.lineCap = 'round';
+      for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * m * 0.18, yc + m * 0.1); c.lineTo(sx * m * 0.18, y0 + m * 0.6); c.stroke(); }
+      c.beginPath(); c.moveTo(-m * 0.7, yc - m * 0.12); c.lineTo(m * 0.7, yc - m * 0.12); c.stroke();
+      cavalo(c, -m * 0.46, y0 + m * 0.95, m, pelo, false);
+      cavalo(c, m * 0.46, y0 + m * 0.95, m, PELO[(s + 1) % PELO.length], false);
+      c.strokeStyle = '#2a1a0e'; c.lineWidth = m * 0.04;
+      for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * m * 0.46, y0 + m * 0.45); c.lineTo(sx * m * 0.2, yc + m * 0.2); c.stroke(); }
+      carroca(c, m, yc, B, s);
+    },
+  });
+  reg('carrocaToldo', {
+    n: 'Carroça de toldo (parada)', g: 'viagem', size: 4, fw: 2, fh: 4, costas: 's',
+    draw(c, R, t, s, ang, tk, B) {
+      B = B || R * 2;
+      const m = R, y0 = -B, yc = y0 + m;
+      // os varais no chão, na frente
+      c.strokeStyle = MAD.esc; c.lineWidth = m * 0.08; c.lineCap = 'round';
+      for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * m * 0.2, yc + m * 0.1); c.lineTo(sx * m * 0.12, y0 + m * 0.15); c.stroke(); }
+      c.beginPath(); c.moveTo(-m * 0.12, y0 + m * 0.25); c.lineTo(m * 0.12, y0 + m * 0.25); c.stroke();
+      carroca(c, m, yc, B, s);
+    },
+  });
+  reg('cavalo', {
+    n: 'Cavalo', g: 'viagem', size: 2, fw: 1, fh: 2, costas: 's',
+    draw(c, R, t, s, ang, tk, B) {
+      B = B || R * 2;
+      cavalo(c, 0, B * 0.12, R * 1.25, PELO[s % PELO.length], true);
+    },
+  });
+})();
+/* ---------------------------------------------------------------
    6d. AS ZONAS DAS CLASSES (lote 20)
    O chão e as áreas que as árvores de classe criam (os rituais do mago, os círculos do sacerdote, o Rastro de Pólvora do
    bruxo, a Fermata do bardo…), no grupo Classes da aba Efeitos, como as das raças: o desenho, a regra escrita, a
@@ -15364,6 +15469,31 @@ const Fichas = (() => {
     P.gravar(t.char, { estado: est });
     return true;
   }
+
+  /* (lote 366) O grupo da mesa, para pôr numa cena nova (a caravana do Encontro): tokens novos (fora da cena), um por
+     personagem dos jogadores. Primeiro os da cena aberta (com a cara, o tamanho e as barras que já têm); sem nenhum lá,
+     as fichas dos jogadores da campanha em vista, com o que a ficha dá (o nome, as barras, a imagem). */
+  function grupoDaMesa(dest) {
+    const jogador = id => !!id && id !== '*' && !!playerById(id);
+    const out = [], ja = new Set();
+    const sc0 = Store.scene();
+    for (const t of (sc0 && sc0.tokens) || []) {
+      if (t.prop || t.clone || t.il || !t.char || ja.has(t.char)) continue;
+      const l = get(t.char);
+      if (!jogador(t.owner) && !(l && jogador(l.dono_id))) continue;
+      const n = JSON.parse(JSON.stringify(t));
+      n.id = uid('tk'); n.hidden = false; delete n.ronda; delete n.tf;
+      ja.add(t.char); out.push(n);
+    }
+    if (out.length) return out;
+    for (const l of chars()) {
+      if (!l || ja.has(l.id) || !jogador(l.dono_id) || (l.estado && l.estado.toldo) || pesoDa(l) > 0) continue;
+      const t = newToken(dest || sc0, 0, 0, { name: String(l.nome || '').trim().slice(0, 60) || 'Personagem', char: l.id, owner: l.dono_id });
+      if (l.ficha != null) { const b = soDaFicha(t, resumo(l), l); if (b) t.bars = b; const pr = remendo(t); if (pr) Object.assign(t, pr); }
+      ja.add(l.id); out.push(t);
+    }
+    return out;
+  }
   /* Liga (ou desliga) o token a uma ficha. Ligado, o token passa a ter o nome do personagem e só as barras da ficha;
      e, se ele não tinha dono e a ficha é de um jogador da mesa, o jogador passa a ser o dono do token. Tudo no mesmo
      passo de desfazer (desfazer traz de volta o nome e as barras de antes). Devolve { dono } com o nome dele, se foi
@@ -16220,7 +16350,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -21093,11 +21223,15 @@ const Render = (() => {
   }
   function drawUpper(c, sc, px, t) {
     const gm = isGM();
+    // (lote 365) as auras e as magias que brilham também em pixel (antes só as do chão): desenhadas no quadro de pontinhos
+    // e o resultado cai na camada de agora (c: a da tela ou a da névoa do jogador)
+    const auras = [];
     for (const tk of sc.tokens) {
       if (!gm && tk.hidden) continue;
-      for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; drawAura(c, tk, a, sc, px); }
+      for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
-    drawFx(c, sc, px, t, true);
+    const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
+    if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
     for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
@@ -21620,8 +21754,9 @@ const Render = (() => {
      canvas pequeno, de 8 pontos por quadrado (o tamanho do ponto do mapa), com a transparência em degraus, e ampliados
      sem suavizar — a chuva, a neve, o fogo e o raio saem em pontinhos. De longe (o ponto menor que 1,5 pixel da tela),
      desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
-  let pxOff = null, emPx = false;                       // (lote 282) emPx: desenhando dentro do emPixel agora
-  function emPixel(sc, fn, px, dens, alfa) {
+  let pxOff = null, emPx = false;
+  const POSTER = new Uint8Array(256); for (let i = 0; i < 256; i++) POSTER[i] = Math.min(255, Math.round(i / 36) * 36 + (i > 200 ? 3 : 0));                       // (lote 282) emPx: desenhando dentro do emPixel agora
+  function emPixel(sc, fn, px, dens, alfa, alvo, poster) {      // (lote 365) alvo: o contexto onde o resultado cai (a camada da névoa do jogador); sem ele, o ctx
     if (!sc || App.fxPixel === false) return fn(px);      // (lote 300: o site inteiro é pixel — toda cena, com ou sem chão em pixel)
     const v = App.view, a = (dens || 8) / sc.cell;      // (lote 275: dens = pontos por quadrado; o chão 8, as formas 16)
     if (v.z / a < 1.5) return fn(px);
@@ -21644,14 +21779,16 @@ const Render = (() => {
     const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     for (let i = 3, n = 0; i < D.length; i += 4, n++) {
       const al = D[i]; if (!al) continue; algo = true;
+      if (poster) { D[i - 3] = POSTER[D[i - 3]]; D[i - 2] = POSTER[D[i - 2]]; D[i - 1] = POSTER[D[i - 1]]; }      // (lote 365) a magia em poucas cores, como pixel art
       if (al >= 90) { D[i] = al >= 200 ? 255 : 215; continue; }              // a partícula (a gota, o floco, a faísca): cheia
       const x = n % Wo, y = (n / Wo) | 0, lim = (BY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
       D[i] = al / 255 * 1.15 > lim ? Math.max(150, Math.min(235, al * 1.5)) : 0;
     }
     if (!algo) return;
     oc.putImageData(im, 0, 0);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alfa == null ? 1 : alfa; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(pxOff, vx, vy, Wo / a, Ho / a); ctx.restore();
+    const dst = alvo || ctx;
+    dst.save(); dst.imageSmoothingEnabled = false; dst.globalAlpha = alfa == null ? 1 : alfa; dst.globalCompositeOperation = 'source-over';
+    dst.drawImage(pxOff, vx, vy, Wo / a, Ho / a); dst.restore();
   }
 
   /* (lote 286) O abrigo: não chove (nem neva, nem venta) dentro das construções. Os quadrados cobertos são os fechados
@@ -22098,7 +22235,7 @@ const Render = (() => {
       ctx.drawImage(live, 0, 0);
       setWorld(ctx);
     };
-    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16); else layer(c => drawFx(c, sc, px, t, false)); }
+    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16, null, null, true); else layer(c => emPixel(sc, p2 => drawFx(emPx ? ctx : c, sc, p2, t, false), px, 16, null, c, true)); }      // (lote 365: o jogador com névoa também vê em pixel)
 
     // Tom da hora do dia: colore o mapa, não os tokens
     const tone = TONES.find(x => x.id === sc.tone);
@@ -39203,6 +39340,87 @@ const Encontro = (() => {
     P.marcas = { chegada: ch, emboscada: em };
   }
 
+
+  /* (lote 366) A CARAVANA DO GRUPO: a carroça grande de toldo, com o grupo dentro.
+     · andando: a carroça (com os cavalos atrelados) no caminho, virada para onde ele vai, perto da chegada;
+     · parada: o acampamento — a carroça parada perto do caminho, os cavalos soltos, a fogueira, os sacos de dormir.
+     P.caravana = { modo, cx, cy, rot, lugares: [[x, y], …] } — os lugares (o canto de cada token, em quadrados) onde o
+     grupo entra na hora de montar a cena (o grupo é o da mesa: ver Fichas.grupoDaMesa). Os objetos do acampamento vão
+     para P.objetos; as árvores, as pedrinhas e os objetos que ficariam embaixo saem. */
+  const CEL_CARAVANA = v => v === 0 || v === 1 || v === 4;
+  function caravana(K, modo, seed) {
+    const P = K.P, { W, H } = K, rnd = mulberry((sub(seed, 366) % 2147483000) + 1);
+    const andando = modo !== 'parada', comp = andando ? 5 : 4;
+    // a pegada da carroça (de pé: 2 de largura, comp de comprimento), girada por rot (0: a frente para cima)
+    const caixaDe = (cx, cy, rot, m) => { const deitada = rot % 180 !== 0, w = (deitada ? comp : 2) + m * 2, h = (deitada ? 2 : comp) + m * 2; return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; };
+    const livre = (x0, y0, x1, y1, ok) => {
+      if (x0 < 0.5 || y0 < 0.5 || x1 > W - 0.5 || y1 > H - 0.5) return false;
+      for (let j = Math.floor(y0); j < Math.ceil(y1); j++) for (let i = Math.floor(x0); i < Math.ceil(x1); i++) if (!(ok || CEL_CARAVANA)(K.at(i, j))) return false;
+      return true;
+    };
+    const rotDe = (dx, dy) => ((Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 90) / 90) * 90) % 360 + 360) % 360;
+    const ch = P.marcas.chegada || [W / 2, H / 2];
+    let pos = null;
+    // no caminho: o ponto (com a direção do caminho) onde a carroça cabe, perto da chegada mas já dentro do mapa
+    const cams = (P.caminhos || []).slice().sort((a, b) => b.pts.length - a.pts.length);
+    for (const cm of cams) {
+      const pts = cm.pts;
+      for (let k = 2; k < pts.length - 2; k++) {
+        const [x, y] = pts[k], [ax, ay] = pts[k - 2], [bx, by] = pts[k + 2];
+        // (a carroça vai do lado de quem chega para o meio: a direção é a do caminho, no sentido que se afasta da chegada)
+        let dx = bx - ax, dy = by - ay;
+        if (Math.hypot(bx - ch[0], by - ch[1]) < Math.hypot(ax - ch[0], ay - ch[1])) { dx = -dx; dy = -dy; }
+        const rot = rotDe(dx, dy);
+        let cx = x, cy = y;
+        if (!andando) { const L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, lado = rnd() < 0.5 ? 1 : -1; cx = x + nx * lado * 3; cy = y + ny * lado * 3; }
+        const [x0, y0, x1, y1] = caixaDe(cx, cy, rot, andando ? 0 : 2.5);
+        if (!livre(x0, y0, x1, y1)) continue;
+        const nota = Math.abs(Math.hypot(cx - ch[0], cy - ch[1]) - (andando ? 6 : 8));
+        if (!pos || nota < pos.nota) pos = { cx, cy, rot, nota };
+      }
+    }
+    // sem caminho (ou sem lugar nele): da chegada para o meio do mapa
+    if (!pos) {
+      const f = P.foco || [W / 2, H / 2];
+      for (let t = 0.15; t <= 0.85 && !pos; t += 0.1) {
+        const cx = ch[0] + (f[0] - ch[0]) * t, cy = ch[1] + (f[1] - ch[1]) * t, rot = rotDe(f[0] - ch[0], f[1] - ch[1]);
+        for (const r of [rot, (rot + 90) % 360]) { const b = caixaDe(cx, cy, r, andando ? 0 : 2.5); if (livre(b[0], b[1], b[2], b[3], v => v !== 2 && v !== 3 && v !== 7 && v !== 8 && v !== 10 && v !== 9)) { pos = { cx, cy, rot: r }; break; } }
+      }
+    }
+    if (!pos) pos = { cx: clamp(ch[0], 3, W - 3), cy: clamp(ch[1], 3, H - 3), rot: 0 };
+    const { cx, cy, rot } = pos;
+    // a área limpa (a carroça e, no acampamento, a clareira em volta)
+    const [lx0, ly0, lx1, ly1] = caixaDe(cx, cy, rot, andando ? 0.4 : 3);
+    const fora = (x, y, r) => x + (r || 0) < lx0 || x - (r || 0) > lx1 || y + (r || 0) < ly0 || y - (r || 0) > ly1;
+    P.arvores = P.arvores.filter(a => fora(a.x, a.y, Math.min(a.r, 0.6)));
+    P.objetos = P.objetos.filter(o => fora(o.x + (o.s || 1) / 2, o.y + (o.s || 1) / 2, 0.3));
+    P.rochas = P.rochas.filter(r => r.grande || fora(r.x, r.y, 0));
+    // os lugares do grupo, de pé (x: 0..2, y: 0..comp, a frente em cima) e girados para o mapa
+    const gira = (lx, ly) => { const a = rot * Math.PI / 180, dx = lx - 1, dy = ly - comp / 2; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    const lugares = [];
+    if (andando) {
+      // na carroça (o banco do cocheiro e a caçamba: 2 × 3) e, se faltar, a pé ao lado dela
+      for (const [lx, ly] of [[0.5, 2.5], [1.5, 2.5], [0.5, 3.5], [1.5, 3.5], [0.5, 4.5], [1.5, 4.5], [-0.6, 3], [2.6, 3], [-0.6, 4.2], [2.6, 4.2], [-0.6, 1.8], [2.6, 1.8]]) { const [x, y] = gira(lx, ly); lugares.push([Math.round((x - 0.5) * 10) / 10, Math.round((y - 0.5) * 10) / 10]); }
+    } else {
+      // o acampamento: a fogueira ao lado da carroça, os sacos de dormir em roda e o grupo sentado em volta do fogo
+      const [fx, fy] = gira(-2.2, comp / 2 + 0.3);
+      P.objetos.push({ id: 'fogueira', x: Math.round((fx - 0.5) * 10) / 10, y: Math.round((fy - 0.5) * 10) / 10, s: 1 });
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.3, sx = fx + Math.cos(a) * 1.7, sy = fy + Math.sin(a) * 1.7;
+        lugares.push([Math.round((sx - 0.5) * 10) / 10, Math.round((sy - 0.5) * 10) / 10]);
+        if (i < 4) { const bx = fx + Math.cos(a) * 2.9, by = fy + Math.sin(a) * 2.9; if (K.dentro(bx, by, 0.6)) P.objetos.push({ id: 'sacoDormir', x: Math.round((bx - 0.5) * 10) / 10, y: Math.round((by - 0.5) * 10) / 10, s: 1, rot: Math.round(((a * 180 / Math.PI + 90) % 360) / 90) * 90 % 360 }); }
+      }
+      for (const [id, lx, ly] of [['lenha', -0.9, comp - 0.6], ['mochila', 2.9, comp - 1], ['tripe', -2.2, comp / 2 + 2.1]]) { const [x, y] = gira(lx, ly); if (K.dentro(x, y, 0.6)) P.objetos.push({ id, x: Math.round((x - 0.5) * 10) / 10, y: Math.round((y - 0.5) * 10) / 10, s: 1 }); }
+      // os dois cavalos soltos, do outro lado da carroça
+      P.cavalos = [];
+      for (const [lx, ly] of [[3.2, 0.8], [3.9, 2.4]]) { const [x, y] = gira(lx, ly); if (K.dentro(x, y, 1)) P.cavalos.push({ cx: Math.round(x * 10) / 10, cy: Math.round(y * 10) / 10, rot: (rot + (rnd() < 0.5 ? 0 : 180) + (rnd() < 0.5 ? 90 : 0)) % 360 }); }
+    }
+    P.caravana = { modo: andando ? 'andando' : 'parada', cx: Math.round(cx * 10) / 10, cy: Math.round(cy * 10) / 10, rot, lugares, s: rnd() * 1000 | 0 };
+    // a chegada do grupo é a caravana (o marcador do mestre vai para ela)
+    P.marcas.chegada = [Math.round(cx), Math.round(cy)];
+  }
+
   /* ================= o plano (conta pura) ================= */
   function limparTrava(t, o) {
     if (!t || typeof t !== 'object') return null;
@@ -39657,6 +39875,8 @@ const Encontro = (() => {
     Estacoes.noPlano(K, o.estacao);
     if (o.marcas !== false) marcadores(K);
     else K.P.marcas = {};
+    // (lote 366) a caravana do grupo (andando ou acampada)
+    if ((o.caravana === 'andando' || o.caravana === 'parada') && terreno !== 'agua' && !K.P.aguaToda) { if (o.marcas === false) marcadores(K); caravana(K, o.caravana, seed); if (o.marcas === false) K.P.marcas = {}; }
     const P = K.P;
     if (!P.tracado.length) P.tracado.push({ k: 'circ', x: P.foco[0], y: P.foco[1], r: 3 });
     delete P.dens; delete P.esp;
@@ -39858,6 +40078,8 @@ const Encontro = (() => {
     for (const w of p.paredes || []) parede(w.x1, w.y1, w.x2, w.y2, w.k, w.open ? { open: true } : w.trancada ? { locked: true } : null);      // (lote 126: o portão aberto, a porta selada)
     // (lote 13, parte 13b: o objeto escondido — a armadilha dos caçadores — nasce oculto: só o mestre vê)
     for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
+    // (lote 366) a caravana do grupo: a carroça (e os cavalos soltos, no acampamento) e o grupo dentro dela
+    if (p.caravana) poeCaravana(sc, p, c);
     // os marcadores ocultos: por onde o grupo chega e a boa emboscada
     if (p.marcas && p.marcas.chegada && Props.P.chegada) sc.tokens.push(Props.novo(sc, 'chegada', p.marcas.chegada[0] * c, p.marcas.chegada[1] * c, 1, true));
     if (p.marcas && p.marcas.emboscada && Props.P.emboscada) sc.tokens.push(Props.novo(sc, 'emboscada', p.marcas.emboscada[0] * c, p.marcas.emboscada[1] * c, 1, true));
@@ -39885,6 +40107,32 @@ const Encontro = (() => {
       for (const f of p.formas) sc.shapes.push(Estilos.formaNaCena(f, c, 0, 0));
       for (const z of p.zonas) sc.effects.push(zonaNaCena(z, c));
     }
+  }
+
+  /* (lote 366) Põe a caravana na cena: um objeto comprido girado, com o centro em (cx, cy) quadrados */
+  function objetoGirado(sc, id, cx, cy, rot, c, sd) {
+    const def = Props.P[id]; if (!def) return null;
+    const t = Props.novo(sc, id, 0, 0, def.size, false);
+    t.fw = def.fw; t.fh = def.fh; t.size = Math.max(def.fw, def.fh); t.rot = rot || 0; delete t.q0;
+    const [w, h] = tokWH(t);
+    t.x = clamp(cx * c - w * c / 2, 0, Math.max(0, sc.cols * c - w * c)); t.y = clamp(cy * c - h * c / 2, 0, Math.max(0, sc.rows * c - h * c));
+    if (sd != null) t.sd = sd;
+    sc.tokens.push(t);
+    return t;
+  }
+  function poeCaravana(sc, p, c) {
+    const K = p.caravana;
+    const car = objetoGirado(sc, K.modo === 'parada' ? 'carrocaToldo' : 'caravana', K.cx, K.cy, K.rot, c);
+    if (car) car.name = K.modo === 'parada' ? 'A carroça do grupo' : 'A caravana do grupo';
+    for (const cv of p.cavalos || []) objetoGirado(sc, 'cavalo', cv.cx, cv.cy, cv.rot, c);
+    // o grupo da mesa, nos lugares da caravana (sem mesa, ou sem ninguém do grupo, a caravana fica vazia)
+    const grupo = typeof Fichas !== 'undefined' && Fichas.grupoDaMesa ? Fichas.grupoDaMesa(sc) : [];
+    grupo.slice(0, K.lugares.length).forEach((t, i) => {
+      const [x, y] = K.lugares[i], s = Number(t.size) || 1;
+      t.x = clamp((x + 0.5 - s / 2) * c, 0, Math.max(0, sc.cols * c - s * c)); t.y = clamp((y + 0.5 - s / 2) * c, 0, Math.max(0, sc.rows * c - s * c));
+      sc.tokens.push(t);
+    });
+    p.grupoNaCaravana = Math.min(grupo.length, K.lugares.length);
   }
   // uma zona do plano vira um efeito da cena (solto no mapa, sem duração)
   function zonaNaCena(z, c) {
@@ -39980,6 +40228,7 @@ const Encontro = (() => {
   }
 
   /* ================= o lugar, para a janela do gerador ================= */
+  const CARAVANA = [['nenhuma', 'Sem caravana'], ['andando', 'Andando', null, 'A carroça no caminho, com o grupo dentro'], ['parada', 'Acampada', null, 'A carroça parada, a fogueira e o grupo em volta']];
   function padrao() {
     const o = App.opt, terreno = TER[o.encTer] ? o.encTer : 'estrada';
     const T = TER[terreno];
@@ -39987,9 +40236,9 @@ const Encontro = (() => {
       t: Tracado.limpar(o.encTracado),                                            // (lote 8) o traçado (a seção "Traçado")
       chao: 2, mistura: Biomas.mistura(o.encMis),                                 // (lote 13, parte 13b) o chão novo e a mistura dele
       historia: Historia.valida(o.encHist), achados: o.encAchados !== false,      // (13c) a história do lugar e os achados raros
-      erosao: Erosao.FORCAS.some(x => x[0] === o.encErosao) ? o.encErosao : 'nada', sozinha: Sozinha.valido(o.encSoz) };      // (lote 156) a erosão
+      erosao: Erosao.FORCAS.some(x => x[0] === o.encErosao) ? o.encErosao : 'nada', sozinha: Sozinha.valido(o.encSoz), caravana: CARAVANA.some(x => x[0] === o.encCaravana) ? o.encCaravana : 'nenhuma' };      // (lote 366) a caravana      // (lote 156) a erosão
   }
-  const lembrar = st => { App.opt.encSoz = st.sozinha; App.opt.encTer = st.terreno; App.opt.encSit = st.situacao; App.opt.encCam = st.caminho; App.opt.encTam = st.tamanho; App.opt.encMarcas = st.marcas; App.opt.encTracado = Tracado.soMudadas(st.t || Tracado.padrao()); App.opt.encMis = st.mistura; App.opt.encHist = Historia.valida(st.historia); App.opt.encAchados = st.achados !== false; App.opt.encErosao = st.erosao || 'nada'; };
+  const lembrar = st => { App.opt.encCaravana = st.caravana || 'nenhuma'; App.opt.encSoz = st.sozinha; App.opt.encTer = st.terreno; App.opt.encSit = st.situacao; App.opt.encCam = st.caminho; App.opt.encTam = st.tamanho; App.opt.encMarcas = st.marcas; App.opt.encTracado = Tracado.soMudadas(st.t || Tracado.padrao()); App.opt.encMis = st.mistura; App.opt.encHist = Historia.valida(st.historia); App.opt.encAchados = st.achados !== false; App.opt.encErosao = st.erosao || 'nada'; };
   /* ctx.hex (lote 14, parte 14a): o hexágono do Mapa-múndi, quando a janela usa ele — o chão novo vem junto, e o rio e os
      caminhos dele ficam no lugar da rosa do Traçado (o Caminho continua: é o da situação) */
   function controles(st, K, mudou, ctx) {
@@ -40012,6 +40261,7 @@ const Encontro = (() => {
       semChao ? null : chao === 2 ? field('Mistura', seg('enc-mis', Biomas.mistura(st.mistura), Biomas.MISTURAS, v => { st.mistura = v; lembrar(st); mudou(true, { soltar: true }); }), 'stack')
         : h('div', { class: 'ger-l', id: 'enc-chao-velho' }, note('Modelo de antes do chão novo: ele gera o mesmo lugar de sempre, sem as manchas dos vizinhos e os morros.'), btn('Usar o chão novo', usarNovo, { kind: 'small', id: 'enc-chao', title: 'Gera de novo com o chão dos biomas (o modelo guardado não muda)' })),
       // (lote 13, parte 13c) a história do lugar e os achados raros (na água e no pântano não há onde)
+      st.terreno === 'agua' ? null : field('Caravana do grupo', seg('enc-caravana', st.caravana || 'nenhuma', CARAVANA, v => { st.caravana = v; lembrar(st); mudou(true); }), 'stack'),      // (lote 366) o grupo entra sozinho na carroça
       semTerra ? null : field('Construção sozinha', seg('enc-soz', Sozinha.valido(st.sozinha), Sozinha.TIPOS, v => { st.sozinha = v; lembrar(st); mudou(true); }), 'stack'),      // (lote 314)
       semTerra ? null : Historia.campo(st, K, () => { lembrar(st); mudou(true); }, 'enc'),
       semTerra ? null : toggle('enc-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
@@ -40025,7 +40275,7 @@ const Encontro = (() => {
         rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + ' (o da situação vai até eles).' : null }));
   }
   const opcoesDe = st => Object.assign({ terreno: st.terreno, situacao: st.situacao, caminho: st.caminho, tamanho: st.tamanho, marcas: !!st.marcas }, st.chao === 2 ? { chao: 2, mistura: Biomas.mistura(st.mistura) } : null,
-    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
+    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.caravana && st.caravana !== 'nenhuma' ? { caravana: st.caravana } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
   // op.modelo: as escolhas vêm de um modelo guardado (o de antes do chão novo não tem o chão: fica no de antes)
   function aplicarOpcoes(st, o, op) {
     if (TER[o.terreno]) st.terreno = o.terreno;
@@ -40035,7 +40285,8 @@ const Encontro = (() => {
     if (TAMANHOS[o.tamanho]) st.tamanho = o.tamanho;
     if (typeof o.marcas === 'boolean') st.marcas = o.marcas;
     st.t = Tracado.limpar(o);
-    st.sozinha = Sozinha.valido(o.sozinha);                                                       // (lote 8: o traçado do modelo; sem ele, o automático)
+    st.sozinha = Sozinha.valido(o.sozinha);
+    st.caravana = CARAVANA.some(x => x[0] === o.caravana) ? o.caravana : 'nenhuma';      // (lote 366)                                                       // (lote 8: o traçado do modelo; sem ele, o automático)
     if (op && op.modelo) st.chao = o.chao === 2 ? 2 : 1;
     if (typeof o.mistura === 'string' && Biomas.FRACAO[o.mistura] != null) st.mistura = o.mistura;
     // (lote 13, parte 13c: o modelo de antes não tem a história nem os achados — fica sem eles, o mesmo lugar)
@@ -40067,12 +40318,22 @@ const Encontro = (() => {
   const baseDe = () => null;
   // (lote 13, parte 13c: aceitaEstacao — a janela mostra a Estação e passa a escolhida)
   // (lote 14, parte 14a) o Encontro aceita o hexágono de terra nos terrenos de chão de bioma (o pântano e a água cobrem tudo)
-  const LUGAR = { aceitaHex: (st, hex) => HexCena.aceita(hex) && !!BIOMA[st.terreno], biomaDe: st => BIOMA[st.terreno] || null, aceitaEstacao: true, id: 'encontro', n: 'Encontro', padrao, controles, opcoesDe, aplicarOpcoes, gerar: (st, comum) => Erosao.com(st.erosao, () => gerar(Object.assign({}, st, Tracado.soMudadas(st.t || Tracado.padrao()), comum))), previa, resumo, partes, parteEm, nomeDaParte, formaDaParte, travada, alternar, quantasTravadas, baseDe, travaDe, nomePadrao, criar,
+  // (lote 366) na prévia, a caravana e os objetos do acampamento (por cima do chão em pixel)
+  function objetosPrevia(p) {
+    const a = p && p.arredores && p.lugar ? Number(p.a) || 0 : 0, q = a ? p.lugar : p, K = q && q.caravana;
+    if (!K) return [];
+    const out = [], ob = (id, cx, cy, rot) => { const d = Props.P[id]; if (!d) return; const r4 = ((Math.round(rot / 90) % 4) + 4) % 4, w = r4 % 2 ? d.fh : d.fw, h = r4 % 2 ? d.fw : d.fh; out.push({ id, x: cx - w / 2 + a, y: cy - h / 2 + a, w: d.fw, h: d.fh, rot }); };
+    ob(K.modo === 'parada' ? 'carrocaToldo' : 'caravana', K.cx, K.cy, K.rot);
+    for (const cv of q.cavalos || []) ob('cavalo', cv.cx, cv.cy, cv.rot);
+    if (K.modo === 'parada') for (const o of q.objetos || []) if (['fogueira', 'sacoDormir', 'lenha', 'mochila', 'tripe'].includes(o.id)) out.push({ id: o.id, x: o.x + a, y: o.y + a, w: 1, h: 1, rot: o.rot || 0 });
+    return out;
+  }
+  const LUGAR = { aceitaHex: (st, hex) => HexCena.aceita(hex) && !!BIOMA[st.terreno], biomaDe: st => BIOMA[st.terreno] || null, aceitaEstacao: true, id: 'encontro', n: 'Encontro', padrao, controles, opcoesDe, aplicarOpcoes, gerar: (st, comum) => Erosao.com(st.erosao, () => gerar(Object.assign({}, st, Tracado.soMudadas(st.t || Tracado.padrao()), comum))), previa, resumo, partes, parteEm, nomeDaParte, formaDaParte, travada, alternar, quantasTravadas, baseDe, travaDe, nomePadrao, criar, objetosPrevia,
     relevoTxt: 'Com relevo, formas e zonas (água, penhascos, abismos, lama, gelo, lava)',
     aceitaSeco: true,                              // (lote 7, parte 5a) a seca do Mapa-múndi seca o chão
     dica: 'Clique no traçado da prévia (o caminho, a água, os morros e os penhascos, a peça do meio) para travar: "Gerar outro" troca só as árvores, as pedras e os objetos.',
     nota: 'Sai uma cena de batalha nova: o chão do terreno, com as manchas dos vizinhos e os morros longe da situação, o relevo, as zonas de efeito e as luzes onde a natureza pede, e paredes de visão só no que é grande (as pedras grandes, os troncos grossos, os paredões e as construções). Os marcadores de chegada e de emboscada nascem ocultos (só você vê; dá para apagar). Nada sai escrito; tudo continua editável; as cenas que já existem não mudam.',
-    feito: (sc, p) => `"${sc.name}" criada: ${resumo(p).replace(/\.$/, '')}. Tudo é editável.` };
+    feito: (sc, p) => `"${sc.name}" criada: ${resumo(p).replace(/\.$/, '')}. Tudo é editável.` + (p.caravana ? (p.grupoNaCaravana ? ` O grupo (${p.grupoNaCaravana}) já está ${p.caravana.modo === 'parada' ? 'no acampamento' : 'na caravana'}.` : ' A caravana está vazia: não achei os personagens dos jogadores (ponha os tokens e arraste para ela).') : '') };
   /* (lote 7, parte 4b) o motor, para os outros lugares de fora (a tribo, o porto): o contexto com a grade de ocupação e
      as peças (contexto), a vegetação e os enfeites do terreno, o desenho, a montagem da cena, a prévia, a cena e o
      registro de pintores */
@@ -47141,6 +47402,7 @@ const Arredores = (() => {
       quantasTravadas: p => L.quantasTravadas(doLugar(p)),
       baseDe: p => L.baseDe(doLugar(p)),
       travaDe: p => L.travaDe(doLugar(p)),
+      objetosPrevia: L.objetosPrevia ? p => L.objetosPrevia(p) : undefined,      // (lote 366: a caravana do Encontro; cada um desloca)
       nomePadrao: p => L.nomePadrao(doLugar(p)),
       criar: (p, nome, ex) => (p && p.arredores ? criar(L, ad, p, nome, ex) : L.criar(p, nome, ex)),
       feito: (sc, p) => L.feito(sc, doLugar(p)) + (p && p.arredores ? ' Os arredores (' + NOME[p.arredores] + ') vieram junto.' : ''),
@@ -58997,6 +59259,20 @@ const Trama = (() => {
    cenas). Nada muda nas cenas que já existem até "Criar a cena".
    --------------------------------------------------------------- */
 const Gerador = (() => {
+
+  /* (lote 366) Os objetos da prévia em pixel, como no mapa: desenhados 4 vezes maiores, reduzidos a 8 pontos por quadrado
+     (a média), a borda endurecida, e postos na prévia sem suavizar. */
+  function objetosEmPixel(g, obs, ox, oy, W, H, cell) {
+    const A = document.createElement('canvas'), B = document.createElement('canvas');
+    A.width = W * 32; A.height = H * 32; B.width = W * 8; B.height = H * 8;
+    const a = A.getContext('2d'), b = B.getContext('2d', { willReadFrequently: true });
+    for (const o of obs) { try { Props.desenhar(a, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, 32); } catch (er) { /* um objeto estranho não para a prévia */ } }
+    b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high'; b.drawImage(A, 0, 0, B.width, B.height);
+    const im = b.getImageData(0, 0, B.width, B.height), D = im.data;
+    for (let i = 3; i < D.length; i += 4) if (D[i]) { D[i] = D[i] < 110 ? 0 : 255; }
+    b.putImageData(im, 0, 0);
+    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(B, 0, 0, W * cell, H * cell); g.imageSmoothingEnabled = sm;
+  }
   // (lote 14, parte 14c: o Vilarejo, a Cidade, a Tribo, as Ruínas e o Porto com os arredores — Arredores.envolver)
   // (lote 49) as catacumbas, o castelo e o cemitério; (lote 53) a cena do crime — e a ordem dos grupos da janela
   const LUGARES = [Arredores.LUGARES.vila, Arredores.LUGARES.cidade, CidadeGrande.LUGAR, Arredores.LUGARES.tribo, Arredores.LUGARES.porto,
@@ -59236,7 +59512,7 @@ const Gerador = (() => {
           }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
           // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
-          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my; for (const o of L.objetosPrevia(E.plano)) if (o && Props.P[o.id]) { try { Props.desenhar(g, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, cell); } catch (er) { /* um objeto estranho não para a prévia */ } } }
+          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }      // (lote 366: em pixel, como no mapa)
           if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água

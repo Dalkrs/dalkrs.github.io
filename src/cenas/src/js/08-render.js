@@ -935,11 +935,15 @@ const Render = (() => {
   }
   function drawUpper(c, sc, px, t) {
     const gm = isGM();
+    // (lote 365) as auras e as magias que brilham também em pixel (antes só as do chão): desenhadas no quadro de pontinhos
+    // e o resultado cai na camada de agora (c: a da tela ou a da névoa do jogador)
+    const auras = [];
     for (const tk of sc.tokens) {
       if (!gm && tk.hidden) continue;
-      for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; drawAura(c, tk, a, sc, px); }
+      for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
-    drawFx(c, sc, px, t, true);
+    const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
+    if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
     for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
@@ -1462,8 +1466,9 @@ const Render = (() => {
      canvas pequeno, de 8 pontos por quadrado (o tamanho do ponto do mapa), com a transparência em degraus, e ampliados
      sem suavizar — a chuva, a neve, o fogo e o raio saem em pontinhos. De longe (o ponto menor que 1,5 pixel da tela),
      desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
-  let pxOff = null, emPx = false;                       // (lote 282) emPx: desenhando dentro do emPixel agora
-  function emPixel(sc, fn, px, dens, alfa) {
+  let pxOff = null, emPx = false;
+  const POSTER = new Uint8Array(256); for (let i = 0; i < 256; i++) POSTER[i] = Math.min(255, Math.round(i / 36) * 36 + (i > 200 ? 3 : 0));                       // (lote 282) emPx: desenhando dentro do emPixel agora
+  function emPixel(sc, fn, px, dens, alfa, alvo, poster) {      // (lote 365) alvo: o contexto onde o resultado cai (a camada da névoa do jogador); sem ele, o ctx
     if (!sc || App.fxPixel === false) return fn(px);      // (lote 300: o site inteiro é pixel — toda cena, com ou sem chão em pixel)
     const v = App.view, a = (dens || 8) / sc.cell;      // (lote 275: dens = pontos por quadrado; o chão 8, as formas 16)
     if (v.z / a < 1.5) return fn(px);
@@ -1486,14 +1491,16 @@ const Render = (() => {
     const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     for (let i = 3, n = 0; i < D.length; i += 4, n++) {
       const al = D[i]; if (!al) continue; algo = true;
+      if (poster) { D[i - 3] = POSTER[D[i - 3]]; D[i - 2] = POSTER[D[i - 2]]; D[i - 1] = POSTER[D[i - 1]]; }      // (lote 365) a magia em poucas cores, como pixel art
       if (al >= 90) { D[i] = al >= 200 ? 255 : 215; continue; }              // a partícula (a gota, o floco, a faísca): cheia
       const x = n % Wo, y = (n / Wo) | 0, lim = (BY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
       D[i] = al / 255 * 1.15 > lim ? Math.max(150, Math.min(235, al * 1.5)) : 0;
     }
     if (!algo) return;
     oc.putImageData(im, 0, 0);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alfa == null ? 1 : alfa; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(pxOff, vx, vy, Wo / a, Ho / a); ctx.restore();
+    const dst = alvo || ctx;
+    dst.save(); dst.imageSmoothingEnabled = false; dst.globalAlpha = alfa == null ? 1 : alfa; dst.globalCompositeOperation = 'source-over';
+    dst.drawImage(pxOff, vx, vy, Wo / a, Ho / a); dst.restore();
   }
 
   /* (lote 286) O abrigo: não chove (nem neva, nem venta) dentro das construções. Os quadrados cobertos são os fechados
@@ -1940,7 +1947,7 @@ const Render = (() => {
       ctx.drawImage(live, 0, 0);
       setWorld(ctx);
     };
-    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16); else layer(c => drawFx(c, sc, px, t, false)); }
+    if (sc.effects.some(e => !(FX.P[e.fx] || FX.P.fogo).glow)) { if (!masked) emPixel(sc, p2 => drawFx(ctx, sc, p2, t, false), px, 16, null, null, true); else layer(c => emPixel(sc, p2 => drawFx(emPx ? ctx : c, sc, p2, t, false), px, 16, null, c, true)); }      // (lote 365: o jogador com névoa também vê em pixel)
 
     // Tom da hora do dia: colore o mapa, não os tokens
     const tone = TONES.find(x => x.id === sc.tone);

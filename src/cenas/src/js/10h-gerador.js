@@ -10,6 +10,20 @@
    cenas). Nada muda nas cenas que já existem até "Criar a cena".
    --------------------------------------------------------------- */
 const Gerador = (() => {
+
+  /* (lote 366) Os objetos da prévia em pixel, como no mapa: desenhados 4 vezes maiores, reduzidos a 8 pontos por quadrado
+     (a média), a borda endurecida, e postos na prévia sem suavizar. */
+  function objetosEmPixel(g, obs, ox, oy, W, H, cell) {
+    const A = document.createElement('canvas'), B = document.createElement('canvas');
+    A.width = W * 32; A.height = H * 32; B.width = W * 8; B.height = H * 8;
+    const a = A.getContext('2d'), b = B.getContext('2d', { willReadFrequently: true });
+    for (const o of obs) { try { Props.desenhar(a, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, 32); } catch (er) { /* um objeto estranho não para a prévia */ } }
+    b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high'; b.drawImage(A, 0, 0, B.width, B.height);
+    const im = b.getImageData(0, 0, B.width, B.height), D = im.data;
+    for (let i = 3; i < D.length; i += 4) if (D[i]) { D[i] = D[i] < 110 ? 0 : 255; }
+    b.putImageData(im, 0, 0);
+    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(B, 0, 0, W * cell, H * cell); g.imageSmoothingEnabled = sm;
+  }
   // (lote 14, parte 14c: o Vilarejo, a Cidade, a Tribo, as Ruínas e o Porto com os arredores — Arredores.envolver)
   // (lote 49) as catacumbas, o castelo e o cemitério; (lote 53) a cena do crime — e a ordem dos grupos da janela
   const LUGARES = [Arredores.LUGARES.vila, Arredores.LUGARES.cidade, CidadeGrande.LUGAR, Arredores.LUGARES.tribo, Arredores.LUGARES.porto,
@@ -249,7 +263,7 @@ const Gerador = (() => {
           }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
           // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
-          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my; for (const o of L.objetosPrevia(E.plano)) if (o && Props.P[o.id]) { try { Props.desenhar(g, o.id, o.x + ox, o.y + oy, o.w, o.h, o.rot, cell); } catch (er) { /* um objeto estranho não para a prévia */ } } }
+          if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }      // (lote 366: em pixel, como no mapa)
           if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água
