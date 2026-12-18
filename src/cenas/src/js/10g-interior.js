@@ -25,6 +25,14 @@ const Interior = (() => {
     // frente; as alcovas finas, o escritório da madame e as alcovas sujas dos fundos atrás)
     apotecario: { n: 'Apotecário', salas: ['botica', 'laboratorio', 'quarto'], min: 2, grande: 0.55 },
     bordel: { n: 'Casa noturna', salas: ['salaoNoturno', 'alcova', 'alcova', 'escritorioMadame', 'alcovaFundos', 'alcovaFundos', 'cozinha'], min: 4, grande: 0.42 },
+    // (lote 369) os prédios novos: a biblioteca, a torre do mago, a cadeia, o estábulo, a casa de banhos, a enfermaria e a guilda
+    biblioteca: { n: 'Biblioteca', salas: ['biblioteca', 'leitura', 'escritorio', 'deposito'], min: 2, grande: 0.6 },
+    magoTorre: { n: 'Torre do mago', salas: ['laboratorio', 'biblioteca', 'observatorio', 'quarto'], min: 3 },
+    cadeia: { n: 'Cadeia', salas: ['guarda', 'cela', 'cela', 'cela', 'arsenal'], min: 3, grande: 0.4 },
+    estabulo: { n: 'Estábulo', salas: ['baia', 'baia', 'baia', 'selaria'], min: 2 },
+    banhos: { n: 'Casa de banhos', salas: ['banhos', 'vestiario', 'banheiro'], min: 2, grande: 0.6 },
+    enfermaria: { n: 'Enfermaria', salas: ['enfermaria', 'botica', 'quarto'], min: 2, grande: 0.6 },
+    guilda: { n: 'Guilda', salas: ['salao', 'reuniao', 'escritorio', 'arsenal'], min: 3, grande: 0.5 },
     // (lote 7, parte 4b) o navio: a planta vem do Navio (do tamanho do convés, com o porão e as cabines)
     navio: { n: 'Navio', salas: ['capitao', 'cabine', 'porao', 'alojamento', 'paiol'], min: 1, so: true, planta: o => Navio.planta(Object.assign({}, o, { tipo: 'navio' })) },
     // (lote 7, parte 4b) as moradias da tribo: a planta vem da Tribo (uma sala só, redonda nas tendas, nas iurtes e nos
@@ -42,36 +50,36 @@ const Interior = (() => {
   // da loja; o palquinho do bardo; a mesa alta no estrado do salão nobre e as colunas; a tina da forja; o alçapão do
   // porão no armazém. O estrado, o palco, a pia, a tina e o alçapão são áreas de terreno (com a altura ou a fundura)
   const MOVEIS = {
-    sala: ['tapete', 'mesa', 'cadeira', 'cadeira', 'estante', 'bau'],
-    quarto: ['cama', 'bau', 'vela', 'tapete'],
+    sala: ['tapete', 'mesa', 'cadeira', 'cadeira', 'estante', 'bau', 'poltrona', 'comoda', 'quadro', 'cesto'],
+    quarto: ['cama', 'bau', 'vela', 'tapete', 'armario', 'penteadeira', 'comoda'],
     banheiro: ['banheira', 'latrina', 'lavatorio', 'espelho', 'toalheiro', 'tina'],      // (lote 128) se a banheira não cabe, a tina
     // (lote 54: os sacos de grãos e as frutas na cozinha, na loja e no depósito; o quadro de missões na taverna; o troféu
     //  no salão nobre; a pedra de amolar e os lingotes na forja; o atril no templo e na biblioteca; o boneco e o alvo no
     //  arsenal do quartel; a cortina na sacristia)
-    cozinha: ['fogao', 'piaCozinha', 'mesa', 'barril', 'jarro', 'sacos', 'prateleiraPanelas'],      // (lote 148: o fogão a lenha, a pia e as panelas)
-    loja: ['#balcao', 'estante', 'estante', 'caixote', 'barril', 'jarro', 'frutas', 'sacos'],
-    deposito: ['caixote', 'barril', 'caixote', 'estante', 'barril', 'sacos'],
-    salao: ['#balcao', '#palco', 'mesa', 'cadeira', 'cadeira', 'mesa', 'cadeira', 'cadeira', 'barril', 'mesa', 'cadeira', 'lareira', 'quadroMissoes'],      // (lote 284: a lareira no lugar do braseiro)
+    cozinha: ['fogao', 'piaCozinha', 'mesa', 'barril', 'jarro', 'sacos', 'prateleiraPanelas', 'pilhaLenha', 'cesto', 'frutas'],      // (lote 148: o fogão a lenha, a pia e as panelas)
+    loja: ['#balcao', 'estante', 'estante', 'caixote', 'barril', 'jarro', 'frutas', 'sacos', 'balanca', 'cesto', 'rolosTecido'],
+    deposito: ['caixote', 'barril', 'caixote', 'estante', 'barril', 'sacos', 'cesto', 'tonel'],
+    salao: ['#balcao', '#palco', 'mesa', 'cadeira', 'cadeira', 'mesa', 'cadeira', 'cadeira', 'barril', 'mesa', 'cadeira', 'lareira', 'quadroMissoes', 'chopeira', 'mesaJogo', 'canecas'],      // (lote 284: a lareira no lugar do braseiro)
     corredor: ['tapete', 'vela', 'candelabro'],      // (lote 284) o corredor dos quartos, no andar de cima
-    nobre: ['#mesaAlta', 'tapete', 'cadeira', 'cadeira', '#colunas', 'estatua', 'estatua', 'braseiro', 'estante', 'trofeu', 'sofa', 'poltrona', 'aparador', 'vasoGrande'],      // (lote 148: o sofá, a poltrona, o aparador e o vaso)
-    forja: ['braseiro', 'bigorna', '#tina', 'barril', 'caixote', 'bigorna', 'rebolo', 'lingotes'],
+    nobre: ['#mesaAlta', 'tapete', 'cadeira', 'cadeira', '#colunas', 'estatua', 'estatua', 'braseiro', 'estante', 'trofeu', 'sofa', 'poltrona', 'aparador', 'vasoGrande', 'relogioPe', 'quadro'],      // (lote 148: o sofá, a poltrona, o aparador e o vaso)
+    forja: ['braseiro', 'bigorna', '#tina', 'barril', 'caixote', 'bigorna', 'rebolo', 'lingotes', 'fole', 'carvao', 'armaduraSuporte', 'cavaleteArmas'],
     armazem: ['#alcapao', 'caixote', 'caixote', 'barril', 'estante', 'barril', 'caixote', 'jarro', 'barril', 'sacos', 'sacos'],
-    escritorio: ['mesa', 'cadeira', 'estante', 'bau'],
-    nave: ['altar', 'estatua', 'estatua', 'vela', 'vela', '#estrado', '#colunata', '#bancos', '#pia', 'atril'],
-    sacristia: ['estante', 'bau', 'vela', 'cortina'],
-    biblioteca: ['estante', 'estante', 'estante', 'mesa', 'cadeira', 'vela', 'atril'],
-    dormitorio: ['cama', 'cama', 'cama', 'cama', 'bau', 'bau'],
-    arsenal: ['estante', 'caixote', 'bau', 'estante', 'boneco', 'alvo'],
-    refeitorio: ['mesa', 'banco', 'banco', 'mesa', 'banco', 'banco', 'barril'],
+    escritorio: ['escrivaninha', 'cadeira', 'estante', 'bau', 'pilhaLivros', 'relogioPe'],
+    nave: ['altar', 'estatua', 'estatua', 'vela', 'vela', '#estrado', '#colunata', '#bancos', '#pia', 'atril', 'incensario', 'oferendas'],
+    sacristia: ['estante', 'bau', 'vela', 'cortina', 'armario', 'calice'],
+    biblioteca: ['estante', 'estante', 'estante', 'mesa', 'cadeira', 'vela', 'atril', 'estante', 'pilhaLivros', 'globoCeleste', 'poltrona'],
+    dormitorio: ['beliche', 'beliche', 'cama', 'cama', 'bau', 'bau', 'armario', 'beliche'],
+    arsenal: ['estante', 'caixote', 'bau', 'estante', 'boneco', 'alvo', 'armaduraSuporte', 'cavaleteArmas', 'posteEscudos'],
+    refeitorio: ['mesa', 'banco', 'banco', 'mesa', 'banco', 'banco', 'barril', 'canecas'],
     // (lote 141) os andares de cima, o porão e a base secreta
     sotao: ['bau', 'caixote', 'cestoRoupa', 'caixote', 'chamine', 'estatua'],
-    adega: ['prateleiraVinho', 'tonel', 'barril', 'barril', 'prateleiraVinho', 'vela'],
+    adega: ['prateleiraVinho', 'tonel', 'barril', 'barril', 'prateleiraVinho', 'vela', 'tonel'],
     despensa: ['barril', 'sacos', 'caixote', 'estante', 'jarro', 'sacos'],
-    galeria: ['tapete', 'estatua', 'estatua', 'candelabro', 'trofeu', 'estatua'],
-    cela: ['grilhoes', 'feno', 'jarro'],
+    galeria: ['tapete', 'estatua', 'estatua', 'candelabro', 'trofeu', 'estatua', 'quadro', 'vasoGrande'],
+    cela: ['grilhoes', 'catre', 'balde', 'feno'],
     reuniao: ['mesaGuerra', 'cadeira', 'cadeira', 'cadeira', 'cadeira', 'estante', 'candelabro'],
-    laboratorio: ['alambique', 'caldeirao', 'estante', 'jarro', 'vela', 'bau'],
-    cofre: ['cofre', 'cofre', 'bau', 'lingotes', 'sacos'],
+    laboratorio: ['alambique', 'caldeirao', 'estante', 'jarro', 'vela', 'bau', 'quadroRunas', 'cristalVidencia'],
+    cofre: ['cofre', 'cofre', 'bau', 'lingotes', 'sacos', 'sacoOuro'],
     // (lote 189) o apotecário e a casa noturna
     botica: ['#balcao', 'estante', 'estante', 'vasinhosErvas', 'jarro', 'balanca', 'cesto', 'pilhaLivros', 'sacos'],
     salaoNoturno: ['palcoPole', 'diva', 'diva', 'poltronaVeludo', 'mesinhaTacas', 'mesinhaTacas', 'poltronaVeludo', 'piano', 'narguile', 'velasCor', 'cortinaVeludo', 'mesinhaTacas'],
@@ -79,6 +87,15 @@ const Interior = (() => {
     alcovaFundos: ['colchaoChao', 'balde', 'garrafasChao', 'vela'],
     escritorioMadame: ['mesa', 'cadeira', 'livroCaixa', 'quadroChaves', 'cofre', 'cartasClientes', 'poltronaVeludo', 'candelabroCor'],
     tunel: ['tunel', 'escombros', 'caixote', 'lampiao'],
+    // (lote 369) as salas dos prédios novos
+    leitura: ['tapete', 'poltrona', 'poltrona', 'mesa', 'pilhaLivros', 'candelabro', 'estante', 'globoCeleste'],
+    observatorio: ['telescopio', 'globoCeleste', 'mesa', 'cadeira', 'quadroRunas', 'cristalVidencia', 'pergaminhosVoando', 'estante'],
+    guarda: ['mesa', 'cadeira', 'cadeira', 'molhoChaves', 'estante', 'quadroAvisos', 'lampiao', 'armaduraSuporte'],
+    baia: ['feno', 'cocho', 'cavalo', 'balde', 'feno'],
+    selaria: ['estante', 'bau', 'caixote', 'sacos', 'pilhaLenha', 'mourao'],
+    banhos: ['banheira', 'banheira', 'tina', 'toalheiro', 'vasoGrande', 'banquinho', 'espelho', 'jarrosAgua'],
+    vestiario: ['banco', 'armario', 'cestoRoupa', 'toalheiro', 'espelho', 'biomboPano'],
+    enfermaria: ['catre', 'catre', 'catre', 'catre', 'lavatorio', 'estante', 'jarro', 'balde', 'biomboPano', 'catre'],
   };
   // perto de quê cada móvel gosta de ficar (a cadeira junto da mesa, o baú e a vela junto da cama, as estátuas junto do altar)
   const PERTO = { cadeira: ['mesa', 'mesaGuerra'], banco: ['mesa'], vela: ['altar', 'cama', 'mesa'], bau: ['cama'], estatua: ['altar'], bigorna: ['braseiro'], jarro: ['braseiro', 'mesa'] };
@@ -86,7 +103,7 @@ const Interior = (() => {
   const TROCA = { oriental: { cadeira: 'almofada', vela: 'lanterna' }, desertico: { cadeira: 'almofada' }, anao: { vela: 'braseiro' } };
   const EXTRA = { nordico: { sala: 'fogueira', salao: 'fogueira', nobre: 'fogueira' }, elfico: { sala: 'flores', quarto: 'flores', salao: 'flores', nobre: 'flores' }, desertico: { sala: 'jarro', quarto: 'tapete' }, oriental: { sala: ['lanterna', 'tatame', 'bonsai'], quarto: ['tatame', 'biombo'], salao: ['lanterna', 'biombo'], nobre: ['lanterna', 'biombo', 'bonsai'] } };     // (lote 54: o tatame, o biombo e o bonsai)
   // o piso de cada tipo (pelo tipo do vilarejo que mais se parece)
-  const PISO_DE = { apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
+  const PISO_DE = { biblioteca: 'casa', magoTorre: 'casa', cadeia: 'ferraria', estabulo: 'armazem', banhos: 'capela', enfermaria: 'casa', guilda: 'taverna', apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
   const tipoValido = t => (PLANTAS[t] ? t : PLANTAS[DO_VILAREJO[t]] ? DO_VILAREJO[t] : 'casa');
   /* (lote 141) Os andares: as salas que o interior sabe mobiliar, os temas de cada andar e o da base secreta. */
   const TEMAS_CIMA = {
@@ -198,7 +215,8 @@ const Interior = (() => {
     sacristia: ['nave'], escritorio: ['armazem', 'loja', 'forja'], biblioteca: ['nobre', 'sala', 'galeria'],
     dormitorio: ['corredor', 'refeitorio', 'arsenal'], sotao: ['corredor'], arsenal: ['refeitorio', 'dormitorio'], laboratorio: ['botica', 'escritorio'],
     alcova: ['salaoNoturno', 'corredor'], escritorioMadame: ['salaoNoturno'], alcovaFundos: ['cozinha', 'escritorioMadame', 'salaoNoturno', 'alcova'],      // (no aperto, pelo corredor das alcovas)
-    cofre: ['escritorio', 'reuniao', 'escritorioMadame'], cela: ['reuniao', 'arsenal', 'deposito'],
+    cofre: ['escritorio', 'reuniao', 'escritorioMadame'], cela: ['guarda', 'cela', 'reuniao', 'arsenal', 'deposito'],
+    leitura: ['biblioteca'], observatorio: ['biblioteca', 'laboratorio'], selaria: ['baia'], vestiario: ['banhos'], baia: ['baia', 'selaria'],      // (lote 369)
   };
   const PRIV = new Set(['quarto', 'banheiro', 'alcova', 'alcovaFundos', 'cela', 'cofre', 'despensa', 'sacristia', 'adega', 'laboratorio']);
   // o trecho de parede que duas salas dividem (ou null): { v (vertical), c (a linha), s0, s1 }
@@ -917,7 +935,8 @@ const Interior = (() => {
         st.predio && st.fora ? K.note('O prédio da Entrada' + (Store.S.scenes[st.fora] ? ' de "' + Store.S.scenes[st.fora].name + '"' : '') + ': o tipo e as medidas vêm dele; a cena sai dentro dela, com a Saída junto da porta.') : null,
         K.field('Que prédio', K.seg('int-tipo', st.tipo, tipos.map(k => [k, PLANTAS[k].n]), v => { st.tipo = v; App.opt.intTipo = v; st.and = PlantaAndares.normalizar(st.and, catDe(v)); mudou(true); }), 'stack'),
         st.predio ? null : K.field('Tamanho', K.seg('int-tam', st.tam, Object.keys(TAMANHOS_I).map(k => [k, TAMANHOS_I[k].n, null, `${TAMANHOS_I[k].w * 2} × ${TAMANHOS_I[k].h * 2} quadrados`]), v => { st.tam = v; App.opt.intTam = v; mudou(true); }), 'stack'),
-        comAndaresI(st) ? h('details', { class: 'sec and-sec', id: 'int-and-sec', open: !!(st.and.cima || st.and.porao) }, h('summary', { text: 'Andares e porão' }),
+        comAndaresI(st) ? h('details', { class: 'sec and-sec', id: 'int-and-sec', open: true }, h('summary', { text: 'Andares e porão (escadas ligando os andares)' }),      // (lote 369: sempre aberto)
+         
           PlantaAndares.ui(st.and, catDe(st.tipo), a => { st.and = a; App.opt.intAnd = JSON.parse(JSON.stringify(a)); mudou(true); }, 'int')) : null,
         st.niveis && st.niveis.length > 1 ? K.field('Ver na prévia', K.seg('int-ver', st.ver, st.niveis.map(n => [n, n === 0 ? 'Térreo' : n < 0 ? (n === -1 ? '1º porão' : '2º porão') : n + 'º andar']), v => { st.ver = v; mudou(true); }), 'stack') : null].filter(Boolean));
     },

@@ -52,7 +52,7 @@ const j = x => JSON.stringify(x);
   const ids = await ev(() => { const u = __tc, sc = u.newScene('Mapa'); u.Store.addScene(sc); u.Persist.scene(sc.id); u.UI.switchScene(sc.id); const tk = u.Props.novo(u.Store.scene(), 'entrada', 6 * 64, 6 * 64, 1, false); u.Store.tx('x', () => u.Store.add('tokens', tk)); u.Interior.abrir(u.Store.get('tokens', tk.id)); return { cena: sc.id, tk: tk.id }; });
   await w(500);
   ok(await page.locator('#int-and-sec').count() === 1 && await page.locator('#int-cima').count() === 1, 'a janela do interior tem "Andares e porão"');
-  await page.locator('#int-and-sec > summary').click(); await w(150);
+  if (!(await page.evaluate(() => document.getElementById('int-and-sec').open))) await page.locator('#int-and-sec > summary').click(); await w(150);      // (lote 369: já vem aberto)
   await page.locator('#int-cima button', { hasText: /^2$/ }).click(); await w(250);
   await page.locator('#int-porao button', { hasText: '2 andares' }).click(); await w(250);
   await page.locator('.sw', { has: page.locator('#int-base') }).click(); await w(250);

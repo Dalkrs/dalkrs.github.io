@@ -304,7 +304,13 @@ const Pixelizar = (() => {
     const PISO = { calcada: 'P', pedra: 'P', lajes: 'P', madeira: 'w', tabuas: 'w', terra: 'e', grama: 'g', areia: 'A', cascalho: 'r' };
     const ps = p.pintados || [];
     for (const d of ps) if (d.k === 'piso' && d.w > 0 && d.h > 0 && PISO[d.tipo] !== null) pinta(d.x, d.y, d.x + d.w, d.y + d.h, PISO[d.tipo] || 'P');
-    for (const k of p.salas || []) if (k.w > 0 && k.h > 0) pinta(k.x, k.y, k.x + k.w, k.y + k.h, /estabulo|celeiro|ferraria/.test(k.papel || '') ? 'e' : /menagem|capela|salao|trono/.test(k.papel || '') ? 'p' : 'w');
+    // (lote 369) o chão de cada sala pelo uso dela: o ladrilho na cozinha e no banheiro, o taco nobre, o mármore do templo,
+    // a laje escura no porão e nas celas, a pedra no salão e na forja, a terra na baia
+    const PISO_SALA = [[/cozinha|banheiro|banhos|lavanderia|botica|laboratorio|enfermaria/, 'X'], [/nobre|biblioteca|escritorio|galeria|alcova|escritorioMadame|salaoNoturno|leitura/, 'H'],
+      [/nave|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra/, 'C'], [/forja|arsenal|treino/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
+      [/estabulo|celeiro|ferraria|baia/, 'e']];
+    const pisoSala = papel => { for (const [re, m] of PISO_SALA) if (re.test(papel || '')) return m; return 'w'; };
+    for (const k of p.salas || []) if (k.w > 0 && k.h > 0) pinta(k.x, k.y, k.x + k.w, k.y + k.h, pisoSala(k.papel));
     for (const d of ps) if (d.k === 'caminho' && Array.isArray(d.pts) && d.pts.length > 1) faixa(d.pts, d.w || 1.4, PISO[d.tipo] === 'P' ? 'r' : PISO[d.tipo] || 'e');
     for (const d of ps) if (d.k === 'muralha' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 1.1, 'm');
     // (lote 266) a paliçada da tribo (a cerca grossa de estacas), o chão limpo dentro dela e as torres de vigia

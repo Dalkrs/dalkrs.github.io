@@ -24,6 +24,7 @@ const PlantaAndares = (() => {
     salaoNoturno: 'Salão da casa noturna', alcova: 'Alcova', escritorioMadame: 'Escritório da madame',      // (lote 180)
     botica: 'Botica', alcovaFundos: 'Alcova dos fundos',      // (lote 189)
     corredor: 'Corredor',      // (lote 284)
+    leitura: 'Sala de leitura', observatorio: 'Observatório', baia: 'Baia', selaria: 'Selaria', banhos: 'Banhos', vestiario: 'Vestiário', enfermaria: 'Enfermaria',      // (lote 369)
   };
   const nome = p => NOMES[p] || p;
   const MAX_SALAS = 12;

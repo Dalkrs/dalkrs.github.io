@@ -2,7 +2,7 @@
    6cj. A CARAVANA DO GRUPO (lote 366) — a carroça grande de toldo, que o Encontro põe no mapa com o grupo dentro.
    · caravana (2 × 5): a carroça andando, com os dois cavalos atrelados na frente (a frente é o lado de cima, de pé);
    · carrocaToldo (2 × 4): a mesma carroça parada, com os varais no chão (o acampamento);
-   · cavalo (1 × 2): um cavalo solto, pastando (o acampamento).
+   (os cavalos soltos do acampamento são o Cavalo de sempre, do dia a dia)
    Desenhos de cima, em pixel no mapa (como todo objeto), com R (a meia largura) e B (o meio comprimento).
    --------------------------------------------------------------- */
 (() => {
@@ -86,13 +86,6 @@
       for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * m * 0.2, yc + m * 0.1); c.lineTo(sx * m * 0.12, y0 + m * 0.15); c.stroke(); }
       c.beginPath(); c.moveTo(-m * 0.12, y0 + m * 0.25); c.lineTo(m * 0.12, y0 + m * 0.25); c.stroke();
       carroca(c, m, yc, B, s);
-    },
-  });
-  reg('cavalo', {
-    n: 'Cavalo', g: 'viagem', size: 2, fw: 1, fh: 2, costas: 's',
-    draw(c, R, t, s, ang, tk, B) {
-      B = B || R * 2;
-      cavalo(c, 0, B * 0.12, R * 1.25, PELO[s % PELO.length], true);
     },
   });
 })();

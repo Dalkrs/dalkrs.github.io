@@ -84,7 +84,9 @@ const PixelMapa = (() => {
   }
   // os materiais do chão: [nome, o que mostra no pincel]
   const MATS = [['.', 'Campo de fora'], ['g', 'Grama'], ['t', 'Terra'], ['e', 'Estrada de terra'], ['j', 'Jardim'], ['r', 'Rua'], ['R', 'Rua larga'], ['p', 'Praça'], ['c', 'Cais'], ['l', 'Lama'],
-    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal'], ['O', 'Placas de metal (magitec)']];
+    ['P', 'Pátio'], ['a', 'Água'], ['m', 'Margem de pedra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Rocha'], ['w', 'Assoalho'], ['L', 'Lava'], ['F', 'Plantação'], ['S', 'Capim seco'], ['G', 'Cascalho'], ['I', 'Gelo'], ['_', 'Como era (a imagem)'], ['V', 'Vazio (escuro)'], ['b', 'Brejo'], ['y', 'Lodo de enxofre'], ['x', 'Basalto'], ['u', 'Terra corrompida'], ['z', 'Tundra'], ['Q', 'Chão de cristal'], ['O', 'Placas de metal (magitec)'],
+    // (lote 369) os chãos de dentro: o ladrilho em xadrez, o taco em espinha, o mármore e a laje escura do porão
+    ['X', 'Ladrilho (xadrez)'], ['H', 'Taco (espinha)'], ['D', 'Mármore'], ['C', 'Laje escura (porão)']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
   const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
 
@@ -211,6 +213,30 @@ const PixelMapa = (() => {
         const t = h32(cx, cy, 165), sh = bq === 1 || bx === 1 ? 1.1 : bq === 7 || bx === 15 ? 0.86 : 1;
         const c = t < 0.33 ? [72, 82, 94] : t < 0.66 ? [80, 91, 104] : [66, 75, 86], d = (by(x, y) - 0.5) * 6 * n2;
         return [c[0] * sh + d, c[1] * sh + d, c[2] * sh + d];
+      }
+      case 88: {                                                                                                   // X (lote 369: o ladrilho em xadrez — a cozinha, o banheiro)
+        const qx = x >> 2, qy = y >> 2, cl = (qx + qy) & 1, bx = x & 3, bq = y & 3, d = (by(x, y) - 0.5) * 10 * n2;
+        if (bx === 0 || bq === 0) return cl ? [150, 146, 136] : [44, 60, 66];
+        const c = cl ? [222, 216, 202] : [70, 104, 114], sh = bx === 1 || bq === 1 ? 1.08 : 1;
+        return [c[0] * sh + d, c[1] * sh + d, c[2] * sh + d];
+      }
+      case 72: {                                                                                                   // H (lote 369: o taco em espinha de peixe — a casa nobre, a biblioteca)
+        const u = (x + y) & 7, v = (x - y) & 7, lado = ((x >> 2) + (y >> 2)) & 1, k = lado ? u : v, faixa = lado ? (x - y) >> 2 : (x + y) >> 2;
+        if (k === 0) return [58, 36, 20];
+        const t = h32(faixa, lado, 171), c = t < 0.33 ? [150, 96, 54] : t < 0.66 ? [136, 86, 48] : [160, 106, 60], sh = k === 1 ? 1.1 : k === 7 ? 0.86 : 1;
+        return [c[0] * sh, c[1] * sh, c[2] * sh];
+      }
+      case 68: {                                                                                                   // D (lote 369: o mármore — o templo, o salão nobre)
+        const bx = x % 8, bq = y % 8;
+        if (bx === 0 || bq === 0) return [150, 144, 132];
+        const veio = Math.abs(vnoise(x, y, 7, 181) - 0.5) < 0.035 + 0.02 * n2;
+        const cl = ((x >> 3) + (y >> 3)) & 1, c = cl ? [228, 222, 210] : [206, 200, 188];
+        if (veio) return [c[0] - 46, c[1] - 46, c[2] - 40];
+        const d = (by(x, y) - 0.5) * 8 * n1; return [c[0] + d, c[1] + d, c[2] + d];
+      }
+      case 67: {                                                                                                   // C (lote 369: a laje escura do porão, da adega e das celas)
+        const r = pedra(x, y, 6, 4, [[64, 62, 66], [58, 56, 60], [70, 68, 72], [54, 52, 58]], [26, 24, 28], 191, true);
+        return h32(x, y, 193) < 0.02 ? [44, 58, 40] : r;                                                           // o musgo nas frestas
       }
       case 81: {                                                                                                   // Q (lote 328: o chão de cristal)
         if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.Q3 : PAL.Q4;                               // o brilho
