@@ -23,9 +23,18 @@ const PixelPincel = (() => {
   function abrir() {
     const sc = Store.scene();
     if (!isGM() || !sc) return false;
-    const px = PixelMapa.planoDe(sc);
-    if (!px) { UI.toast('Esta cena não tem o mapa em pixel (ou ele ainda está carregando).'); return false; }
-    ed = { muros: !!(sc.px.muros || px.muros), est: sc.px.est || px.est || 'verao', noite: !!(sc.px.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    let px = PixelMapa.planoDe(sc);
+    // (lote 362) a cena sem pixel (as antigas): começa uma pintura apagada por cima, do tamanho da cena; o que já estava
+    // (a imagem de fundo, a cor) continua aparecendo por baixo. Dá para desfazer.
+    if (!px && !sc.px) {
+      const W = Math.max(4, Math.min(640, sc.cols || 30)), H = Math.max(4, Math.min(420, sc.rows || 20));
+      Store.tx('Começar a pintar em pixel', () => Store.scn({ px: PixelMapa.vazio(W, H, '_') }));
+      UI.toast('Esta cena agora tem a pintura em pixel (apagada). O que estava nela continua por baixo.');
+      px = PixelMapa.planoDe(Store.scene());
+    }
+    if (!px) { UI.toast('O mapa em pixel ainda está carregando. Tente de novo em um instante.'); return false; }
+    const sp = Store.scene().px || {};
+    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;

@@ -23806,6 +23806,8 @@ const Tools = (() => {
       else UI.toast('Para mirar, passe o mouse sobre um token e aperte A.');
       return;
     }
+    // (lote 362) Q: o pincel do mapa em pixel (abre e fecha), para o mestre, em qualquer modo
+    if (lk === 'q' && isGM() && typeof PixelPincel !== 'undefined') { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); if (UI.refresh) UI.refresh(); return; }
     if (KEYS[lk] && CONSTRUCAO.has(KEYS[lk]) && mestrando()) { avisoMestrando(); return; }
     if (KEYS[lk] && allowed(KEYS[lk])) set(KEYS[lk], KEYS[lk] === 'wall' ? { wallKind: lk === 'd' ? 'door' : 'wall' } : null);
   });
@@ -25161,10 +25163,10 @@ const UI = (() => {
     });
     // (lote 314) o pincel do mapa em pixel, à vista (só o mestre, na Construção, numa cena com o mapa em pixel)
     { const scP = Store.scene();
-      if (isGM() && !Tools.mestrando() && scP && scP.px && typeof PixelPincel !== 'undefined') {
+      if (isGM() && scP && typeof PixelPincel !== 'undefined') {      // (lote 362) sempre à mão para o mestre: nos dois modos e em qualquer cena
         const on = PixelPincel.ativo();
-        kids.push(h('button', { type: 'button', class: 'tool grade-chave pincel-px' + (on ? ' on' : ''), id: 'tool-pxpincel', title: on ? 'Fechar o pincel do mapa' : 'Pincel: pintar o chão, desenhar casas e pôr árvores e peças no mapa em pixel',
-          'aria-label': 'Pincel do mapa em pixel', 'aria-pressed': String(on), onclick: () => { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); renderRail(); } },
+        kids.push(h('button', { type: 'button', class: 'tool grade-chave pincel-px' + (on ? ' on' : ''), id: 'tool-pxpincel', title: on ? 'Fechar o pincel do mapa (Q)' : '(Q) Pincel: pintar o chão, desenhar casas e pôr árvores e peças no mapa em pixel',
+          'aria-label': 'Pincel do mapa em pixel', 'aria-pressed': String(on), onclick: () => { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); renderRail(); } },      // (abrir numa cena sem pixel: começa uma pintura apagada por cima)
           icon('brush', 18), h('span', { class: 'grade-tx', text: 'Pincel', 'aria-hidden': 'true' })));
       } }
     // (lote 130) a chave da grade (só o mestre, e só na Construção — lote 138): aceso = Na grade; apagado = Livre
@@ -27570,7 +27572,7 @@ const UI = (() => {
           a ? h('span', { class: 'bg-prev', style: { backgroundImage: `url("${a.url}")` } }) : null,
           btn(a ? 'Trocar imagem' : 'Escolher imagem', () => pickImage(fl => bgFromFile(fl[0])), { icon: 'image' }),
           a ? btn('Remover', () => S({ bg: Object.assign({}, bg, { asset: null }) }, 'Remover fundo')) : null),
-        sc.px ? h('div', { class: 'row' }, btn('Pintar o mapa em pixel', () => PixelPincel.abrir(), { icon: 'terrain', id: 'bg-pxpincel' })) : null,
+        h('div', { class: 'row' }, btn(sc.px ? 'Pintar o mapa em pixel (Q)' : 'Começar a pintar em pixel (Q)', () => PixelPincel.abrir(), { icon: 'terrain', id: 'bg-pxpincel' })),      // (lote 362) também nas cenas antigas
         a ? [
           toggle('bg-stretch', bg.stretch, v => S({ bg: Object.assign({}, bg, { stretch: v }) }), 'Esticar para preencher a cena'),
           !bg.stretch ? h('div', { class: 'grid3' },
@@ -63319,9 +63321,18 @@ const PixelPincel = (() => {
   function abrir() {
     const sc = Store.scene();
     if (!isGM() || !sc) return false;
-    const px = PixelMapa.planoDe(sc);
-    if (!px) { UI.toast('Esta cena não tem o mapa em pixel (ou ele ainda está carregando).'); return false; }
-    ed = { muros: !!(sc.px.muros || px.muros), est: sc.px.est || px.est || 'verao', noite: !!(sc.px.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    let px = PixelMapa.planoDe(sc);
+    // (lote 362) a cena sem pixel (as antigas): começa uma pintura apagada por cima, do tamanho da cena; o que já estava
+    // (a imagem de fundo, a cor) continua aparecendo por baixo. Dá para desfazer.
+    if (!px && !sc.px) {
+      const W = Math.max(4, Math.min(640, sc.cols || 30)), H = Math.max(4, Math.min(420, sc.rows || 20));
+      Store.tx('Começar a pintar em pixel', () => Store.scn({ px: PixelMapa.vazio(W, H, '_') }));
+      UI.toast('Esta cena agora tem a pintura em pixel (apagada). O que estava nela continua por baixo.');
+      px = PixelMapa.planoDe(Store.scene());
+    }
+    if (!px) { UI.toast('O mapa em pixel ainda está carregando. Tente de novo em um instante.'); return false; }
+    const sp = Store.scene().px || {};
+    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;

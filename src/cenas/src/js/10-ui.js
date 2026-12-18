@@ -1339,10 +1339,10 @@ const UI = (() => {
     });
     // (lote 314) o pincel do mapa em pixel, à vista (só o mestre, na Construção, numa cena com o mapa em pixel)
     { const scP = Store.scene();
-      if (isGM() && !Tools.mestrando() && scP && scP.px && typeof PixelPincel !== 'undefined') {
+      if (isGM() && scP && typeof PixelPincel !== 'undefined') {      // (lote 362) sempre à mão para o mestre: nos dois modos e em qualquer cena
         const on = PixelPincel.ativo();
-        kids.push(h('button', { type: 'button', class: 'tool grade-chave pincel-px' + (on ? ' on' : ''), id: 'tool-pxpincel', title: on ? 'Fechar o pincel do mapa' : 'Pincel: pintar o chão, desenhar casas e pôr árvores e peças no mapa em pixel',
-          'aria-label': 'Pincel do mapa em pixel', 'aria-pressed': String(on), onclick: () => { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); renderRail(); } },
+        kids.push(h('button', { type: 'button', class: 'tool grade-chave pincel-px' + (on ? ' on' : ''), id: 'tool-pxpincel', title: on ? 'Fechar o pincel do mapa (Q)' : '(Q) Pincel: pintar o chão, desenhar casas e pôr árvores e peças no mapa em pixel',
+          'aria-label': 'Pincel do mapa em pixel', 'aria-pressed': String(on), onclick: () => { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); renderRail(); } },      // (abrir numa cena sem pixel: começa uma pintura apagada por cima)
           icon('brush', 18), h('span', { class: 'grade-tx', text: 'Pincel', 'aria-hidden': 'true' })));
       } }
     // (lote 130) a chave da grade (só o mestre, e só na Construção — lote 138): aceso = Na grade; apagado = Livre
@@ -3748,7 +3748,7 @@ const UI = (() => {
           a ? h('span', { class: 'bg-prev', style: { backgroundImage: `url("${a.url}")` } }) : null,
           btn(a ? 'Trocar imagem' : 'Escolher imagem', () => pickImage(fl => bgFromFile(fl[0])), { icon: 'image' }),
           a ? btn('Remover', () => S({ bg: Object.assign({}, bg, { asset: null }) }, 'Remover fundo')) : null),
-        sc.px ? h('div', { class: 'row' }, btn('Pintar o mapa em pixel', () => PixelPincel.abrir(), { icon: 'terrain', id: 'bg-pxpincel' })) : null,
+        h('div', { class: 'row' }, btn(sc.px ? 'Pintar o mapa em pixel (Q)' : 'Começar a pintar em pixel (Q)', () => PixelPincel.abrir(), { icon: 'terrain', id: 'bg-pxpincel' })),      // (lote 362) também nas cenas antigas
         a ? [
           toggle('bg-stretch', bg.stretch, v => S({ bg: Object.assign({}, bg, { stretch: v }) }), 'Esticar para preencher a cena'),
           !bg.stretch ? h('div', { class: 'grid3' },
