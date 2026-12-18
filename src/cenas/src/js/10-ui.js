@@ -552,14 +552,14 @@ const UI = (() => {
   }
   /* (lote 354) A cena nova em branco já nasce em pixel art: o nome, o tamanho e o chão; ao criar, o pincel de pixel abre. */
   const TAM_CENA = [['p', 'Pequena', 20, 15], ['m', 'Média', 30, 20], ['g', 'Grande', 50, 35], ['e', 'Enorme', 80, 60]];
-  const CHAO_CENA = [['g', 'Grama'], ['t', 'Terra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Pedra'], ['w', 'Assoalho'], ['V', 'Vazio escuro']];
+  const CHAO_CENA = [['_', 'Sem fundo (apagada)'], ['g', 'Grama'], ['t', 'Terra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Pedra'], ['w', 'Assoalho'], ['V', 'Vazio escuro']];
   function newSceneFlow() {
-    let tam = 'm', chao = 'g';
+    let tam = 'm', chao = '_';      // (lote 361) a cena nova vem apagada; o chão é escolha
     const nome = h('input', { class: 'in', id: 'nc-nome', maxlength: 60, value: 'Cena ' + (Store.S.order.length + 1), 'aria-label': 'Nome da cena' });
     const seg = (id, lista, atual, mudar) => { const el = h('div', { class: 'seg', id, role: 'group' });
       const pintar = v => el.replaceChildren(...lista.map(([k, n, w, hh]) => h('button', { type: 'button', class: 'seg-b' + (k === v ? ' on' : ''), 'data-k': k, 'aria-pressed': String(k === v), text: w ? `${n} (${w}×${hh})` : n, onclick: () => { mudar(k); pintar(k); } })));
       pintar(atual); return el; };
-    modal({ title: 'Nova cena', text: 'A cena nasce em pixel art, com o chão escolhido. Depois, o pincel de pixel põe casas, árvores, ruas e o resto.',
+    modal({ title: 'Nova cena', text: 'A cena nasce em pixel art e apagada (sem fundo). Se quiser, escolha um chão aqui. Depois, o pincel de pixel põe o chão, as casas, as árvores e o resto.',
       body: h('div', { class: 'col' }, field('Nome', nome), field('Tamanho (em quadrados)', seg('nc-tam', TAM_CENA, tam, v => { tam = v; })), field('Chão', seg('nc-chao', CHAO_CENA, chao, v => { chao = v; }))),
       actions: [{ label: 'Cancelar' }, { label: 'Criar', kind: 'primary', run: () => {
         const t = TAM_CENA.find(x => x[0] === tam) || TAM_CENA[1];
@@ -620,7 +620,7 @@ const UI = (() => {
      mundo). Se não sobrou nenhuma, nasce uma cena vazia — a tela sempre tem uma cena aberta. */
   function irParaUmaDaVista() {
     let alvo = Store.S.order.find(id => Nuvem.naVista(id));
-    if (!alvo) { const n = PixelMapa.emBranco(newScene('Nova cena'), 'g'); Store.addScene(n); Persist.scene(n.id); alvo = n.id; }
+    if (!alvo) { const n = PixelMapa.emBranco(newScene('Nova cena'), '_'); Store.addScene(n); Persist.scene(n.id); alvo = n.id; }
     switchScene(alvo);
   }
   /* ---- Campanhas: de que campanha é a cena (só numa mesa com campanhas) ---- */
@@ -2920,7 +2920,7 @@ const UI = (() => {
     promptBox('Uma cena nova, dentro desta', 'Nome da cena nova', `${fora.name} · dentro`.slice(0, 60), { ok: 'Criar' }).then(nome => {
       nome = String(nome || '').replace(/\s+/g, ' ').trim().slice(0, 60);
       if (!nome || Store.S.current !== fora.id || !Store.get('tokens', t.id)) return;
-      const sc = PixelMapa.emBranco(newScene(nome), 'w');      // (lote 354) em pixel: um interior começa no assoalho
+      const sc = PixelMapa.emBranco(newScene(nome), '_');      // (lote 354) em pixel; (lote 361) apagada
       const s = Props.novo(sc, 'saida', Math.floor(sc.cols / 2) * sc.cell, Math.floor(sc.rows / 2) * sc.cell, 1, true);
       s.cena = fora.id; sc.tokens.push(s);                  // a saída de volta, no meio da cena nova
       normalizeScene(sc);
