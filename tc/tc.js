@@ -925,6 +925,12 @@
     const v = check ? D().verdict(x.total, check) : null;
     return comDd({ k, titulo: titulo || '', total: x.total, resumo: semTotal(D().summary(x)), veredito: v ? v.text : null, passou: v ? v.passed : null }, D().diceOf(x));
   }
+  /* (lote 371) a contagem (/t): cada dado é um teste. O total em destaque é quantos passaram; o veredito diz quantos
+     passaram e quantos falharam (na soma de todos os grupos, quando há mais de um); a linha mostra cada dado com ✓ ou ✗. */
+  function deConta(titulo, r) {
+    const v = (r.grupos.length > 1 ? 'No total: ' : '') + D().contaVeredito(r);
+    return comDd({ k: 'conta', titulo: titulo || '', total: r.passaram, resumo: semTotal(D().summary(r)).slice(0, 600), veredito: v, passou: null }, D().diceOf(r));
+  }
   /* (lote 349) vantagem e desvantagem nas rolagens com fixa: vant 1 rola duas vezes e fica o maior, -1 fica o menor,
      2 (as duas marcadas) se anulam e rola uma vez. → a rolagem que ficou, com { vant, t2: o total que saiu, d2: o dado dele }. */
   const vantOk = v => v === 1 || v === -1 || v === 2;
@@ -968,8 +974,11 @@
      "2d6+3", "d100", "20" com d na frente… e "> 40" no fim compara. opt: { titulo, secreta, quem }.
      Sem mesa aberta, rola e só devolve (não grava). → { ok, total, veredito, passou, resumo, titulo, linha } ou { erro } */
   aoVivo.lerRapida = texto => {
-    let t = String(texto == null ? '' : texto).trim().replace(/^\/+/, '').replace(/,/g, ' ');
+    let t = String(texto == null ? '' : texto).trim().replace(/^\/+/, '');
     if (!t) return { type: 'erro', message: 'Escreva o que rolar. Ex.: 60 10 ou d100.' };
+    // (lote 371) "t 4d20 > 10" (ou "teste ..."): a contagem, cada dado é um teste — aqui a vírgula separa os grupos
+    if (/^(t|teste|testes)\s/i.test(t)) { const c = D().command('/' + t); return c.type === 'erro' ? { type: 'erro', message: String(c.message).replace(/\/(t|teste|testes) /g, 't ') } : c; }
+    t = t.replace(/,/g, ' ');
     if (/^[a-z]+\s/i.test(t) && !/^\d*d\d/i.test(t)) t = t.replace(/^[a-z]+\s+/i, '');      // "f 60 10", "r 2d6" (o comando escrito à mão)
     const temD = /\d*d\s*\d/i.test(t.split(/[<>=≥≤]/)[0]);
     const c = temD ? D().command('/r ' + t) : D().command('/f ' + t.replace(/\s*\/\s*/, ' '));
@@ -986,6 +995,10 @@
       const r = D().rollExpr(c.expr);
       if (!r.ok) return { erro: r.error };
       d = deResultado('dados', titulo, { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check);
+    } else if (c.type === 'conta') {      // (lote 371) "t 4d20 > 10": cada dado é um teste
+      const r = D().rollConta(c.grupos);
+      if (!r.ok) return { erro: r.error };
+      d = deConta(titulo, r);
     } else if (c.type === 'fixa') {
       const r = D().rollFixa(c.atributo, c.fixa);
       if (!r.ok) return { erro: r.error };
@@ -1158,6 +1171,12 @@
       const r = D().rollExpr(c.expr);
       if (!r.ok) return { erro: r.error };
       await aoVivo.rolagem(deResultado('dados', '', { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check));
+      return { ok: true };
+    }
+    if (c.type === 'conta') {      // (lote 371)
+      const r = D().rollConta(c.grupos);
+      if (!r.ok) return { erro: r.error };
+      await aoVivo.rolagem(deConta('', r));
       return { ok: true };
     }
     if (c.type === 'fixa') {

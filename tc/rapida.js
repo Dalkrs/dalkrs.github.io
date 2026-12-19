@@ -134,7 +134,7 @@
       setInterval(pintarFab, 1500); pintarFab();
 
       // ---- a caixa ----
-      const txt = h('input', { class: 'rr-txt', id: 'rrTxt', type: 'text', maxlength: 120, autocomplete: 'off', spellcheck: 'false', placeholder: '60 10   ·   d100   ·   60 10 > 40', 'aria-label': 'O que rolar' });
+      const txt = h('input', { class: 'rr-txt', id: 'rrTxt', type: 'text', maxlength: 120, autocomplete: 'off', spellcheck: 'false', placeholder: '60 10   ·   d100   ·   t 4d20 > 10', 'aria-label': 'O que rolar' });
       const tit = h('input', { class: 'rr-tit', id: 'rrTit', type: 'text', maxlength: 120, autocomplete: 'off', placeholder: 'Do quê? (opcional)', 'aria-label': 'Nome da rolagem (opcional)' });
       const vis = h('button', { type: 'button', class: 'rr-vis', id: 'rrVis', onclick: () => { st.secreta = !st.secreta; pintarVis(); txt.focus(); } });
       const erro = h('p', { class: 'rr-erro', id: 'rrErro', role: 'alert', hidden: true });
@@ -146,7 +146,7 @@
         h('div', { class: 'rr-in' },
           h('div', { class: 'rr-top' }, h('h2', { text: 'Rolagem rápida' }), vis, h('button', { type: 'button', class: 'rr-x', text: 'Fechar (Esc)', onclick: () => fechar() })),
           h('div', { class: 'rr-linha' }, txt, tit, h('button', { type: 'button', class: 'rr-go', id: 'rrGo', text: 'Rolar', onclick: () => rolarTexto(st.secreta) })),
-          h('p', { class: 'rr-ajuda', html: '<b>Enter</b> rola · <b>Shift+Enter</b> rola para a mesa ver · <b>Espaço</b> (fora da caixa) rola de novo · <b>Esc</b> fecha' }),
+          h('p', { class: 'rr-ajuda', html: '<b>t 4d20 &gt; 10</b> conta quantos dados passaram (vírgula separa grupos: <b>t 5d20 &gt; 10, 6d20 &gt; 8</b>) · <b>Enter</b> rola · <b>Shift+Enter</b> rola para a mesa ver · <b>Espaço</b> (fora da caixa) rola de novo · <b>Esc</b> fecha' }),
           erro, res,
           h('div', { class: 'rr-sec' }, abas, corpoAba),
           h('div', { class: 'rr-sec' }, h('h3', { text: 'Histórico desta sessão' }), hist)));

@@ -401,6 +401,7 @@
     if (!e || typeof e !== 'object') return '';
     if (e.type === 'sep') return typeof e.text === 'string' ? e.text : '';
     const mode = e.mode || (Array.isArray(e.sides) ? 'duelo' : Array.isArray(e.terms) ? 'dados' : e.atributo != null ? 'fixa' : e.itemText != null ? 'tabela' : '');
+    if (mode === 'conta') return Array.isArray(e.grupos) ? e.total + ' · ' + contaResumo(e, full) : '';      // (lote 371)
     if (mode === 'fixa') return e.total + ' · ' + fixaComp(e.atributo, e.fixa, e.dieValue) + maisTexto(e);
     if (mode === 'dados') return Array.isArray(e.terms) ? e.total + ' · ' + (e.expr || displayTerms(e.terms)) + ' → ' + rollsLine(e.terms, full) : '';
     if (mode === 'tabela') return (e.tableName ? e.tableName + ' → ' : '') + e.itemText + ' (' + e.itemIndex + ' de ' + e.itemCount + ')';
@@ -428,6 +429,7 @@
     if (!e || typeof e !== 'object') return out;
     const mode = e.mode || (Array.isArray(e.sides) ? 'duelo' : Array.isArray(e.terms) ? 'dados' : e.atributo != null ? 'fixa' : e.itemIndex != null ? 'tabela' : '');
     if (mode === 'fixa') push(e.atributo - e.fixa, e.dieValue);
+    else if (mode === 'conta') { for (const g of Array.isArray(e.grupos) ? e.grupos : []) for (const r of (g && Array.isArray(g.rolls) ? g.rolls : [])) push(g.sides, r); }      // (lote 371)
     else if (mode === 'dados') terms(e.terms);
     else if (mode === 'tabela') push(e.itemCount, e.itemIndex);
     else if (mode === 'duelo' && hasRounds(e)) {
@@ -603,13 +605,14 @@
   }
 
   /* ================= comandos do chat ================= */
-  const CMD = lookup({ r: 'dados', rolar: 'dados', roll: 'dados', fixa: 'fixa', f: 'fixa', me: 'me', ajuda: 'ajuda', help: 'ajuda', '?': 'ajuda' });
+  const CMD = lookup({ r: 'dados', rolar: 'dados', roll: 'dados', fixa: 'fixa', f: 'fixa', t: 'conta', teste: 'conta', testes: 'conta', me: 'me', ajuda: 'ajuda', help: 'ajuda', '?': 'ajuda' });
 
   const HELP = Object.freeze([
     { cmd: '/r <dados>', desc: 'Rola dados. Ex.: /r 2d6+3. Só o número de lados também vale: /r 20 rola 1d20. Também funciona com /rolar e /roll.' },
     { cmd: '/r <dados> <sinal> <alvo>', desc: 'Rola e diz se passou. Ex.: /r 1d20+5 >= 15. Sinais: >=, >, =, <= e <.' },
     { cmd: '/fixa <atributo> [fixa]', desc: 'Rola um atributo com fixa: um dado de (atributo − fixa) lados, mais a fixa. Ex.: /fixa 60 20. Sem a fixa, rola o atributo inteiro. Atalho: /f.' },
     { cmd: '/fixa <atributo> [fixa] <sinal> <alvo>', desc: 'Rola com fixa e diz se passou. Ex.: /fixa 60 20 >= 45.' },
+    { cmd: '/t <dados> <sinal> <alvo>', desc: 'Cada dado é um teste: conta quantos passaram e quantos falharam. Ex.: /t 4d20 > 10. O bônus vale para cada dado (/t 4d20+2 > 10). Vários grupos de uma vez, com vírgula: /t 5d20 > 10, 6d20 > 8.' },
     { cmd: '/me <ação>', desc: 'Conta uma ação do personagem. Ex.: /me saca a espada.' },
     { cmd: '/ajuda', desc: 'Mostra esta lista. Também funciona com /help e /?.' },
   ].map((x) => Object.freeze(x)));
@@ -656,7 +659,7 @@
 
   /*
     Lê uma linha do chat da mesa. Só interpreta; quem rola é rollExpr, rollFixa ou os build*.
-    Devolve { type: 'chat' | 'dados' | 'fixa' | 'me' | 'ajuda' | 'erro', ... }.
+    Devolve { type: 'chat' | 'dados' | 'fixa' | 'conta' | 'me' | 'ajuda' | 'erro', ... }.
   */
   function command(text) {
     const src = String(text == null ? '' : text).trim();
@@ -672,10 +675,78 @@
     const kind = CMD[name];
     if (kind === 'dados') return cmdDados(name, rest);
     if (kind === 'fixa') return cmdFixa(name, rest);
+    if (kind === 'conta') return cmdConta(name, rest);      // (lote 371)
     if (kind === 'me') return rest ? { type: 'me', text: rest } : erro('Falta dizer a ação. Escreva algo como /me saca a espada.');
     if (kind === 'ajuda') return { type: 'ajuda' };
     return erro('Não entendi o comando “/' + clip(m[1]) + '”. Escreva /ajuda para ver os comandos.');
   }
+
+
+  /* ================= contagem: cada dado é um teste (lote 371) ================= */
+  /*
+    "/t 5d20 > 10": rola os 5 dados e compara cada um com o alvo — quantos passaram e quantos falharam. O bônus
+    (os números da conta) vale para cada dado: "4d20+2 > 10" soma 2 em cada d20. Vários grupos separados por vírgula ou
+    ponto e vírgula, cada um com o seu alvo: "5d20 > 10, 6d20 > 8". Um grupo leva um tipo de dado só.
+  */
+  const MAX_GRUPOS = 8;
+  function lerGrupoConta(txt, name) {
+    const uso = 'Escreva algo como /' + name + ' 4d20 > 10.';
+    const sp = splitCheck(txt);
+    if (sp.error) return { error: sp.error };
+    let expr = sp.left.trim();
+    if (!expr) return { error: 'Falta o dado. ' + uso };
+    if (!sp.check) return { error: 'Falta o alvo de “' + clip(expr) + '”: cada dado é comparado com ele. ' + uso };
+    if (expr.length > 120) return { error: 'Esse grupo ficou comprido demais. ' + uso };
+    if (/^\d+$/.test(expr)) expr = '1d' + expr;
+    const p = parseDice(expr);
+    if (p.error) return { error: p.error };
+    const dados = p.terms.filter((t) => t.kind === 'dice');
+    if (dados.length !== 1 || dados[0].sign < 0) return { error: 'Na contagem, cada grupo leva um tipo de dado só (como 5d20), e o bônus vale para cada dado. ' + uso };
+    const bonus = p.terms.reduce((a, t) => a + (t.kind === 'num' ? t.sign * t.value : 0), 0);
+    return { expr: p.norm, count: dados[0].count, sides: dados[0].sides, bonus, check: sp.check };
+  }
+  function cmdConta(name, rest) {
+    const partes = String(rest || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    if (!partes.length) return erro('Falta o dado e o alvo. Escreva algo como /' + name + ' 4d20 > 10 ou /' + name + ' 5d20 > 10, 6d20 > 8.');
+    if (partes.length > MAX_GRUPOS) return erro('Use no máximo ' + MAX_GRUPOS + ' grupos de uma vez.');
+    const grupos = [];
+    let total = 0;
+    for (const x of partes) {
+      const g = lerGrupoConta(x, name);
+      if (g.error) return erro(g.error);
+      total += g.count;
+      grupos.push(g);
+    }
+    if (total > 300) return erro('São dados demais de uma vez (máximo 300).');
+    return { type: 'conta', grupos };
+  }
+  /* Rola os grupos: { ok, grupos: [{ expr, count, sides, bonus, check, rolls, passou: [true|false], passaram, falharam }],
+     passaram, falharam } — o "total" de uma contagem é quantos passaram. */
+  function rollConta(grupos) {
+    if (!Array.isArray(grupos) || !grupos.length) return { ok: false, error: 'Falta o dado e o alvo.' };
+    const out = [];
+    let ps = 0, fs = 0;
+    for (const g of grupos) {
+      if (!g || !Number.isSafeInteger(g.count) || !Number.isSafeInteger(g.sides) || g.count < 1 || g.count > 100 || g.sides < 2 || g.sides > 100000 || !normCheck(g.check)) return { ok: false, error: 'Esse grupo veio errado.' };
+      const bonus = Number.isSafeInteger(g.bonus) ? g.bonus : 0;
+      const rolls = Array.from({ length: g.count }, () => randInt(g.sides));
+      const passou = rolls.map((v) => OPS[g.check.op].test(v + bonus, g.check.target));
+      const p = passou.filter(Boolean).length;
+      ps += p; fs += g.count - p;
+      out.push({ expr: g.expr || (g.count + 'd' + g.sides + (bonus ? (bonus > 0 ? '+' : '') + bonus : '')), count: g.count, sides: g.sides, bonus, check: normCheck(g.check), rolls, passou, passaram: p, falharam: g.count - p });
+    }
+    return { ok: true, mode: 'conta', grupos: out, passaram: ps, falharam: fs, total: ps };
+  }
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  /* "3 passaram, 2 falharam" de um grupo (ou da contagem inteira) */
+  function contaVeredito(x) { return plural(x.passaram, 'passou', 'passaram') + ', ' + plural(x.falharam, 'falhou', 'falharam'); }
+  /* Uma linha por grupo: "5d20 > 10 → 3 passaram, 2 falharam: 12✓ 4✗ 18✓ 9✗ 15✓" (cada dado já com o bônus) */
+  function contaLinha(g, full) {
+    const vs = g.rolls.map((v, i) => (v + g.bonus) + (g.passou[i] ? '✓' : '✗'));
+    const lista = !full && vs.length > 20 ? vs.slice(0, 20).join(' ') + ' …' : vs.join(' ');
+    return g.expr + ' ' + OPS[g.check.op].sym + ' ' + g.check.target + ' → ' + contaVeredito(g) + ': ' + lista + (g.bonus ? ' (com ' + (g.bonus > 0 ? '+' : '−') + Math.abs(g.bonus) + ' em cada)' : '');
+  }
+  function contaResumo(e, full) { return (e.grupos || []).map((g) => contaLinha(g, full)).join(' · '); }
 
   /* ================= saída ================= */
   const api = Object.freeze({
@@ -685,6 +756,8 @@
     tokenizeDice, parseDice, displayTerms, compactTerms, bareTerms, rollTerms, rollExpr,
     // fixa
     readInt, validateFixa, rollFixa, rollFixaMais, maisTexto,
+    // contagem (lote 371)
+    rollConta, contaVeredito, contaResumo,
     // tabela
     tableItems, rollTable,
     // comparação
