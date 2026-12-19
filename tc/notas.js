@@ -265,6 +265,10 @@
             .map(([k, a, txt, nome]) => h('button', { type: 'button', class: 'nt-b nt-b-' + k + (a ? '-' + a : ''), title: nome, 'aria-label': nome, text: txt, onmousedown: e => e.preventDefault(), onclick: () => cmd(k, a) })),
           eMestre() && cad === 'meu' ? h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-secoes', title: 'Põe as quatro partes: Plano da próxima sessão, Durante o jogo, Estado dos personagens, Segredos do mundo', text: '+ Seções', onmousedown: e => e.preventDefault(), onclick: () => inserirSecoes() }) : null,
           eMestre() && cad === 'meu' ? h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-versoes', title: 'O texto de antes: as versões guardadas e a cópia deste aparelho', text: 'Versões', onclick: () => janelaVersoes(c) }) : null,
+          h('span', { class: 'nt-letra', role: 'group', 'aria-label': 'Tamanho da letra' },
+            h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-menos', title: 'Letra menor', 'aria-label': 'Letra menor', text: 'A−', onmousedown: e => e.preventDefault(), onclick: () => letra(-1) }),
+            h('button', { type: 'button', class: 'nt-b nt-b-txt nt-letra-v', id: 'nt-letra', title: 'Voltar ao tamanho normal', 'aria-label': 'Voltar a letra ao tamanho normal', text: '100%', onmousedown: e => e.preventDefault(), onclick: () => letra(0) }),
+            h('button', { type: 'button', class: 'nt-b nt-b-txt', id: 'nt-mais', title: 'Letra maior', 'aria-label': 'Letra maior', text: 'A+', onmousedown: e => e.preventDefault(), onclick: () => letra(1) })),
           h('span', { class: 'nt-salvo', id: 'nt-salvo', text: 'salva sozinho' }),
           h('button', { type: 'button', class: 'nt-b nt-x', id: 'nt-apagar', title: 'Apagar este capítulo', 'aria-label': 'Apagar este capítulo', text: 'Apagar', onclick: () => apagar(c) })),
         h('div', { class: 'nt-texto', id: 'nt-texto', contenteditable: ler ? 'false' : 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto do capítulo',
@@ -295,6 +299,7 @@
       const fp = painel.querySelector('#nt-pc'); if (fp) fp.value = filtro.pc;
       const fj = painel.querySelector('#nt-jog'); if (fj && jogSel) fj.value = jogSel;
       const edAgora = painel.querySelector('#nt-texto'); if (edAgora) renomearRefs(edAgora);      // (lote 27) os nomes de agora nos links
+      aplicarLetra();      // (lote 377)
       pintarLista();
     }
     function pintarLista() {
@@ -451,9 +456,26 @@
     function tela(cheia) {
       painel.classList.toggle('cheia', !!cheia);
       const b = painel.querySelector('#nt-cheia');
-      if (b) { b.setAttribute('aria-pressed', String(!!cheia)); b.title = cheia ? 'Tela pequena' : 'Tela cheia'; b.setAttribute('aria-label', b.title); b.textContent = cheia ? '⤡' : '⤢'; }
+      if (b) { b.setAttribute('aria-pressed', String(!!cheia)); b.title = cheia ? 'Tela pequena' : 'Tela cheia'; b.setAttribute('aria-label', b.title); b.textContent = cheia ? '⤡ Tela pequena' : '⤢ Tela cheia'; }
       const n = painel.querySelector('#nt-nome'); if (n) n.textContent = eMestre() ? 'Caderno' : 'Bloco de notas';
       guarda.gravar('tinycats:notas-cheia', cheia ? '1' : '0');
+    }
+    /* (lote 377) o tamanho da letra do texto (A− e A+), lembrado neste aparelho: de 14 até o dobro */
+    const LETRAS = [14, 16, 18, 21, 24, 28];
+    const letraAgora = () => { const n = Number(guarda.ler('tinycats:notas-letra')); return LETRAS.includes(n) && n !== 14 ? n : 0; };
+    function letra(passo) {
+      const at = letraAgora() || 14, i = LETRAS.indexOf(at);
+      const n = passo === 0 ? 0 : LETRAS[Math.max(0, Math.min(LETRAS.length - 1, i + passo))];
+      guarda.gravar('tinycats:notas-letra', n && n !== 14 ? String(n) : '');
+      aplicarLetra();
+    }
+    function aplicarLetra() {
+      const n = letraAgora();
+      if (n) painel.style.setProperty('--nt-fs', n + 'px'); else painel.style.removeProperty('--nt-fs');
+      const m = painel.querySelector('#nt-menos'), M = painel.querySelector('#nt-mais'), v = painel.querySelector('#nt-letra');
+      if (m) m.disabled = !n;
+      if (M) M.disabled = n === LETRAS[LETRAS.length - 1];
+      if (v) v.textContent = Math.round((n || 14) / 14 * 100) + '%';
     }
     const SECOES = ['Plano da próxima sessão', 'Durante o jogo', 'Estado dos personagens', 'Segredos do mundo'];
     const htmlSecoes = () => SECOES.map(t => '<h3>' + t + '</h3><p><br></p>').join('');
@@ -652,7 +674,7 @@
       f.hidden = false;
     }
     painel.append(h('div', { class: 'nt-h' }, h('strong', { id: 'nt-nome', text: 'Bloco de notas' }), h('span', { class: 'nt-so', id: 'nt-so', text: 'só você vê' }),
-      h('button', { type: 'button', class: 'ib nt-cheia', id: 'nt-cheia', title: 'Tela cheia', 'aria-label': 'Tela cheia', 'aria-pressed': 'false', text: '⤢', onclick: () => tela(!painel.classList.contains('cheia')) }),
+      h('button', { type: 'button', class: 'btn sm nt-cheia', id: 'nt-cheia', title: 'Tela cheia', 'aria-label': 'Tela cheia', 'aria-pressed': 'false', text: '⤢ Tela cheia', onclick: () => tela(!painel.classList.contains('cheia')) }),
       h('button', { type: 'button', class: 'ib nt-fechar', id: 'nt-fechar', title: 'Fechar o bloco de notas', 'aria-label': 'Fechar o bloco de notas', text: '×', onclick: () => { abrir(false); botao.focus(); } })),
       h('div', { class: 'nt-faixa', id: 'nt-faixa', hidden: true }), h('div', { id: 'nt-filtros' }), h('div', { class: 'nt-corpo', id: 'nt-corpo' }));
     botao.addEventListener('click', () => abrir(painel.hidden));
