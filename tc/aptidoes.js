@@ -32,13 +32,23 @@
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
   const copia = x => JSON.parse(JSON.stringify(x));
 
+  /* (lote 373) o contador: ct = true — uma barra de "agora de máximo" (as caudas de uma Kitsune, 3 de 9), sem nível:
+     xp é o agora (de 0 ao máximo) e max, o máximo. cor: a cor da barra (#rrggbb), opcional. */
+  const corOk = c => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : '');
   function umaDe(x) {
     if (!ehObj(x) || !idOk(x.id)) return null;
+    if (x.ct) {
+      const max = int(x.max, 1, LIM.max, PADRAO.max), c = { id: x.id, n: txt(x.n, LIM.nome) || 'Barra', d: txt(x.d, LIM.desc), nv: 1, teto: 1, xp: int(x.xp, 0, max, 0), max, tx: {}, oc: !!x.oc, ct: true };
+      if (corOk(x.cor)) c.cor = corOk(x.cor);
+      if (idOk(x.m)) c.m = x.m;
+      return c;
+    }
     const teto = int(x.teto, 1, LIM.teto, PADRAO.teto), nv = int(x.nv, 1, teto, 1);
     const tx = {};
     if (ehObj(x.tx)) for (const k of Object.keys(x.tx)) { const i = int(k, 1, teto, 0), t = txt(x.tx[k], LIM.texto); if (i && t && String(i) === k) tx[k] = t; }
     const a = { id: x.id, n: txt(x.n, LIM.nome) || 'Aptidão', d: txt(x.d, LIM.desc), nv, teto,
       xp: int(x.xp, 0, LIM.max * 10, 0), max: int(x.max, 1, LIM.max, PADRAO.max), tx, oc: !!x.oc };
+    if (corOk(x.cor)) a.cor = corOk(x.cor);
     if (idOk(x.m)) a.m = x.m;
     return a;
   }
@@ -60,8 +70,8 @@
     .filter(x => ehObj(x) && idOk(x.id)).slice(0, LIM.lista)
     .map(x => ({ id: x.id, n: txt(x.n, LIM.nome) || 'Aptidão', d: txt(x.d, LIM.desc), nv: int(x.nv, 1, LIM.teto, 1) }));
 
-  const noTeto = a => a.nv >= a.teto;
-  const pronta = a => !!a && !noTeto(a) && a.xp >= a.max;
+  const noTeto = a => !a.ct && a.nv >= a.teto;
+  const pronta = a => !!a && !a.ct && !noTeto(a) && a.xp >= a.max;
   const prontas = lista => norm(lista).filter(pronta);
   // a barra: 0 a 1 (no teto, cheia)
   const fracao = a => (noTeto(a) ? 1 : Math.max(0, Math.min(1, a.xp / a.max)));
@@ -95,10 +105,10 @@
     if (i < 0) return nada;
     const antes = l[i], a = copia(antes);
     if (op.t === 'tirar') { l.splice(i, 1); return { lista: l, mudou: true, pronta: false, a: null }; }
-    if (op.t === 'xp') { const d = Math.round(Number(op.d)); if (!Number.isFinite(d) || !d) return nada; a.xp = Math.max(0, a.xp + d); }
+    if (op.t === 'xp') { const d = Math.round(Number(op.d)); if (!Number.isFinite(d) || !d) return nada; a.xp = Math.max(0, a.xp + d); if (a.ct) a.xp = Math.min(a.max, a.xp); }
     else if (op.t === 'subir') { if (!pronta(a)) return nada; a.xp -= a.max; a.nv += 1; }
     else if (op.t === 'oc') a.oc = !!op.v;
-    else if (op.t === 'editar') { for (const k of ['n', 'd', 'max', 'teto', 'nv', 'oc', 'tx', 'xp']) if (op[k] !== undefined) a[k] = op[k]; }
+    else if (op.t === 'editar') { for (const k of ['n', 'd', 'max', 'teto', 'nv', 'oc', 'tx', 'xp', 'ct', 'cor']) if (op[k] !== undefined) a[k] = op[k]; if (op.ct !== undefined && !op.ct) delete a.ct; }
     else return nada;
     const b = umaDe(a);
     if (JSON.stringify(b) === JSON.stringify(antes)) return nada;
@@ -113,7 +123,11 @@
   function moldeDe(x) {
     if (!ehObj(x) || !idOk(x.id)) return null;
     const a = umaDe(Object.assign({}, x, { nv: 1, xp: 0, oc: false }));
-    return a && { id: a.id, n: a.n, d: a.d, teto: a.teto, max: a.max, tx: a.tx };
+    if (!a) return null;
+    const mo = { id: a.id, n: a.n, d: a.d, teto: a.teto, max: a.max, tx: a.tx };
+    if (a.ct) mo.ct = true;
+    if (a.cor) mo.cor = a.cor;
+    return mo;
   }
   function normBib(lista) {
     const out = [], vistos = new Set();
@@ -126,7 +140,7 @@
   }
   // o molde de uma aptidão de ficha (com o id que se der)
   const moldeDaAptidao = (a, id) => moldeDe(Object.assign({}, a, { id }));
-  const MOLDE = ['n', 'd', 'teto', 'max', 'tx'];
+  const MOLDE = ['n', 'd', 'teto', 'max', 'tx', 'ct', 'cor'];
   const mesmoMolde = (a, mo) => MOLDE.every(k => JSON.stringify(a[k]) === JSON.stringify(mo[k]));
   // põe o molde em todas as aptidões da lista ligadas a ele (o nível fica no novo teto, no máximo) → { lista, mudou }
   function aplicarMolde(lista, molde) {
@@ -136,14 +150,14 @@
     const out = l.map(a => {
       if (a.m !== mo.id || mesmoMolde(a, mo)) return a;
       mudou = true;
-      return umaDe(Object.assign({}, a, { n: mo.n, d: mo.d, teto: mo.teto, max: mo.max, tx: mo.tx }));
+      return umaDe(Object.assign({}, a, { n: mo.n, d: mo.d, teto: mo.teto, max: mo.max, tx: mo.tx, ct: !!mo.ct, cor: mo.cor || '' }));
     });
     return { lista: out, mudou };
   }
   // uma aptidão nova a partir de um molde: nível 1, barra vazia, ligada ao molde
   function doMolde(molde, id, oc) {
     const mo = moldeDe(molde);
-    return mo && idOk(id) ? umaDe({ id, m: mo.id, n: mo.n, d: mo.d, teto: mo.teto, max: mo.max, tx: mo.tx, nv: 1, xp: 0, oc: !!oc }) : null;
+    return mo && idOk(id) ? umaDe({ id, m: mo.id, n: mo.n, d: mo.d, teto: mo.teto, max: mo.max, tx: mo.tx, ct: !!mo.ct, cor: mo.cor, nv: 1, xp: 0, oc: !!oc }) : null;
   }
   /* Guardar na biblioteca as aptidões das fichas que ainda não têm molde (ou cujo molde sumiu): uma com o mesmo nome de
      um molde já guardado se liga a ele; senão, nasce um molde novo (o primeiro texto que aparecer). novoId() dá os ids.

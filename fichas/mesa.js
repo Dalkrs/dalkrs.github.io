@@ -497,7 +497,7 @@ const FichasMesa = (() => {
   }
   /* (lote 175) O mesmo, para qualquer lista por personagem em fichas:segredos: 'apt' (as aptidões), 'desv' (as
      desvantagens), 'vic' (os vícios). */
-  const LISTAS_SEG = ['apt', 'desv', 'vic'];
+  const LISTAS_SEG = ['apt', 'desv', 'vic', 'unq'];      // (lote 373) unq: os Únicos (só do mestre)
   const listaSegDe = (pc, k) => (ativo && mestre() && LISTAS_SEG.includes(k) ? ((S.segredos && S.segredos[k] && S.segredos[k][pc.id]) || null) : null);
   function porListaSeg(pc, k, lista) {
     if (!ativo || !mestre() || !LISTAS_SEG.includes(k)) return;

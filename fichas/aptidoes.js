@@ -84,14 +84,14 @@ const fazerListaDeNivel = C => {
   // a lista inteira (quem mestra) ou a que o jogador vê
   function listaDe(pc) {
     if (!A() || !pc) return [];
-    if (!mestra()) return A().doJogador(pc.estado, C.est);
+    if (!mestra()) return C.soMestre ? [] : A().doJogador(pc.estado, C.est);
     const seg = naMesa() ? M().listaSegDe(pc, C.seg) : null;
     return A().norm(seg || (pc.estado && pc.estado[C.est]) || []);
   }
   const prontasDe = pc => (mestra() && A() ? A().prontas(listaDe(pc)).length : 0);
   function gravar(pc, lista, semSalvar) {
     const est = Object.assign({}, pc.estado || {});
-    if (naMesa()) { M().porListaSeg(pc, C.seg, lista); const pub = A().publica(lista); if (pub.length) est[C.est] = pub; else delete est[C.est]; }
+    if (naMesa()) { M().porListaSeg(pc, C.seg, lista); const pub = C.soMestre ? [] : A().publica(lista); if (pub.length) est[C.est] = pub; else delete est[C.est]; }      // (lote 373) soMestre: o jogador nunca recebe
     else if (lista.length) est[C.est] = lista; else delete est[C.est];
     pc.estado = est;
     if (!semSalvar && typeof save === 'function') save();
@@ -118,6 +118,11 @@ const fazerListaDeNivel = C => {
 
   /* ---------- o desenho ---------- */
   function barra(a) {
+    if (a.ct) {      // (lote 373) o contador: agora de máximo, na cor que o mestre escolheu (e quadradinhos, se o máximo for pequeno)
+      const cor = a.cor ? ` style="--ct:${a.cor}"` : '';
+      const pontos = a.max <= 20 ? `<span class="ctpontos"${cor} aria-hidden="true">${Array.from({ length: a.max }, (_, i) => `<i class="${i < a.xp ? 'on' : ''}"></i>`).join('')}</span>` : `<div class="aptbar ctbar"${cor}><i style="width:${Math.round(A().fracao(a) * 100)}%"></i></div>`;
+      return `<span class="ctlinha" role="img" aria-label="${e(a.n + ': ' + a.xp + ' de ' + a.max)}">${pontos}</span><span class="aptxp ctnum"><b>${a.xp}</b> de ${a.max}</span>`;
+    }
     const pct = Math.round(A().fracao(a) * 100), teto = A().noTeto(a);
     return `<div class="aptbar${A().pronta(a) ? ' cheia' : ''}" role="img" aria-label="${e(teto ? 'Nível máximo' : 'XP ' + a.xp + ' de ' + a.max)}"><i style="width:${pct}%"></i></div>
       <span class="aptxp">${teto ? 'nível máximo' : a.xp + ' / ' + a.max + ' XP'}</span>`;
@@ -125,10 +130,20 @@ const fazerListaDeNivel = C => {
   // um cartão (quem mestra); `chave` = "personagem|aptidão"
   function cartaoMestre(pc, a, curto) {
     const k = e(pc.id + '|' + a.id), pr = A().pronta(a), tx = A().textoDoNivel(a);
-    const olho = naMesa() ? `<button type="button" class="olho" data-${P}olho="${k}" aria-pressed="${!a.oc}" title="${a.oc ? `Secreta: o jogador não vê esta ${C.n}. Clique para mostrar.` : 'O jogador vê o nome, a descrição e o nível. Clique para deixar secreta.'}" aria-label="${e(a.n + ': ' + (a.oc ? 'secreta' : 'o jogador vê'))}">${a.oc ? M().OLHO_FECHADO : M().OLHO}</button>` : '';
+    if (a.ct) {      // (lote 373) o cartão do contador: −1 e +1 grandes e a conta (+2 −1)
+      return `<div class="aptcard ctcard" data-${P}c="${k}">
+        <div class="apttopo"><b class="aptnome">${e(a.n)}</b><span class="aptnv">Contador</span>
+          <span class="aptacoes"><button type="button" class="mini" data-${P}ed="${k}">Editar</button></span></div>
+        ${!curto && a.d ? `<p class="aptd">${e(a.d)}</p>` : ''}
+        <div class="aptlinha">${barra(a)}</div>
+        <div class="aptmais"><button type="button" class="mini ctbt" data-${P}xp="${k}|-1" ${a.xp <= 0 ? 'disabled' : ''} aria-label="${e('Tirar 1 de ' + a.n)}">−1</button><button type="button" class="mini ctbt" data-${P}xp="${k}|1" ${a.xp >= a.max ? 'disabled' : ''} aria-label="${e('Somar 1 em ' + a.n)}">+1</button>
+          <input type="text" inputmode="numeric" data-${P}conta="${k}" placeholder="+2 −1" aria-label="${e(a.n + ': escreva +2, −1 ou +2 −1 e aperte Enter')}" autocomplete="off"></div>
+      </div>`;
+    }
+    const olho = naMesa() && !C.soMestre ? `<button type="button" class="olho" data-${P}olho="${k}" aria-pressed="${!a.oc}" title="${a.oc ? `Secreta: o jogador não vê esta ${C.n}. Clique para mostrar.` : 'O jogador vê o nome, a descrição e o nível. Clique para deixar secreta.'}" aria-label="${e(a.n + ': ' + (a.oc ? 'secreta' : 'o jogador vê'))}">${a.oc ? M().OLHO_FECHADO : M().OLHO}</button>` : '';
     return `<div class="aptcard${a.oc ? ' guardada' : ''}${pr ? ' pronta' : ''}" data-${P}c="${k}">
       <div class="apttopo"><b class="aptnome">${e(a.n)}</b><span class="aptnv">Nível ${a.nv}<small> de ${a.teto}</small></span>
-        ${a.oc && naMesa() ? `<span class="tagseg" title="Só você vê esta ${C.n}">secreta</span>` : ''}
+ ${a.oc && naMesa() && !C.soMestre ? `<span class="tagseg" title="Só você vê esta ${C.n}">secreta</span>` : ''}
         <span class="aptacoes">${olho}<button type="button" class="mini" data-${P}ed="${k}">Editar</button></span></div>
       ${!curto && a.d ? `<p class="aptd">${e(a.d)}</p>` : ''}
       ${!curto && tx ? `<p class="apttx"><span class="eyebrow">Nível ${a.nv}</span> ${e(tx)}</p>` : ''}
@@ -145,11 +160,12 @@ const fazerListaDeNivel = C => {
   }
   function painel(pc) {
     if (!A() || !usa(pc)) return '';
+    if (C.soMestre && !mestra()) return '';      // (lote 373) a aba toda é só de quem mestra
     const ls = listaDe(pc), M_ = mestra();
     const vazio = M_ ? C.vazioM : C.vazioJ;
     return `<div class="panel" id="${C.idPainel}" data-${P}pc="${e(pc.id)}">
       <div class="hd"><span class="eyebrow">${ICONE} ${C.Ns}</span>
-        <span class="hint" style="margin-left:auto">${M_ ? (naMesa() ? 'só você vê a barra e o texto de cada nível' : C.hint) : C.hint}</span>
+        <span class="hint" style="margin-left:auto">${C.soMestre ? C.hint : M_ ? (naMesa() ? 'só você vê a barra e o texto de cada nível' : C.hint) : C.hint}</span>
         ${M_ ? `<button type="button" class="mini primary" data-${P}nova>+ Nova ${C.n}</button>` : ''}</div>
       <div class="bd"><div class="apts">${ls.map(a => (M_ ? cartaoMestre(pc, a) : cartaoJogador(a))).join('') || `<div class="hint">${vazio}</div>`}</div></div>
     </div>`;
@@ -174,33 +190,49 @@ const fazerListaDeNivel = C => {
   function editor(pc, aid) {
     const ex = X(); if (!ex || !A() || !mestra()) return;
     const a = aid ? listaDe(pc).find(x => x.id === aid) : null, PD = A().PADRAO, L = A().LIM;
-    const v = a || { n: '', d: '', nv: 1, teto: PD.teto, xp: 0, max: PD.max, tx: {}, oc: false };
+    const v = a || { n: '', d: '', nv: 1, teto: PD.teto, xp: 0, max: C.contador ? 9 : PD.max, tx: {}, oc: false, ct: !!C.contador };
     const ligadas = a && a.m ? (A().usos(todasListas())[a.m] || []).filter(id => id !== pc.id).map(id => (pcDe(id) || {}).nome || 'sem nome') : [];
     const niveis = t => Array.from({ length: t }, (_, i) => i + 1).map(i => `<label class="f aptnvtx"><span class="eyebrow">Nível ${i}</span><textarea rows="1" data-${P}tx="${i}" maxlength="${L.texto}" placeholder="${C.exTx(i)}">${e((v.tx || {})[i] || '')}</textarea></label>`).join('');
     const { m, fechar, guardar } = ex.janela(a ? `${C.N} de ` + (pc.nome || 'personagem') : `Nova ${C.n} para ` + (pc.nome || 'o personagem'), `
       ${ligadas.length ? `<p class="hint" style="margin:0 0 8px">Esta ${C.n} também está ${ligadas.length === 1 ? 'na ficha de ' + e(ligadas[0]) : 'em ' + ligadas.length + ' outras fichas (' + e(ligadas.join(', ')) + ')'}. Mudar o nome, a descrição, o nível máximo, o XP para ${C.verbo} ou o texto dos níveis muda em todas. O nível e a barra de cada ficha não mudam.</p>` : ''}
       <label class="f"><span class="eyebrow">Nome</span><input data-${P}n maxlength="${L.nome}" value="${e(v.n)}" placeholder="${C.ex1}" autocomplete="off"></label>
-      <label class="f"><span class="eyebrow">Descrição curta (o jogador vê)</span><textarea rows="2" data-${P}d maxlength="${L.desc}" placeholder="${C.exD}">${e(v.d)}</textarea></label>
-      <div class="aptnums">
+      ${C.contador ? `<div class="f"><span class="eyebrow">Tipo de barra</span><div class="cttipos" role="radiogroup" aria-label="Tipo de barra">
+        <label class="cttipo"><input type="radio" name="${P}tipo" value="ct" ${v.ct ? 'checked' : ''}><b>Contador</b><small>Agora de máximo, sobe e desce (ex.: Caudas 3 de 9)</small></label>
+        <label class="cttipo"><input type="radio" name="${P}tipo" value="nv" ${v.ct ? '' : 'checked'}><b>De nível</b><small>Enche com XP e sobe de nível, com o texto de cada nível (como a aptidão)</small></label></div></div>
+        <label class="f"><span class="eyebrow">Cor da barra</span><input type="color" data-${P}cor value="${e(v.cor || '#e6ab4f')}"></label>` : ''}
+      <label class="f"><span class="eyebrow">${C.soMestre ? 'Descrição curta (só você vê)' : 'Descrição curta (o jogador vê)'}</span><textarea rows="2" data-${P}d maxlength="${L.desc}" placeholder="${C.exD}">${e(v.d)}</textarea></label>
+      ${C.contador ? `<div class="aptnums" data-${P}ctnums ${v.ct ? '' : 'hidden'}>
+        <label class="f"><span class="eyebrow">Agora</span><input type="number" min="0" max="${L.max}" data-${P}ctv value="${v.ct ? v.xp : 0}"></label>
+        <label class="f"><span class="eyebrow">Máximo</span><input type="number" min="1" max="${L.max}" data-${P}ctmax value="${v.ct ? v.max : 9}"></label></div>` : ''}
+      <div class="aptnums" data-${P}nvnums ${v.ct ? 'hidden' : ''}>
         <label class="f"><span class="eyebrow">Nível agora</span><input type="number" min="1" max="${L.teto}" data-${P}nv value="${v.nv}"></label>
         <label class="f"><span class="eyebrow">Nível máximo</span><input type="number" min="1" max="${L.teto}" data-${P}teto value="${v.teto}"></label>
         <label class="f"><span class="eyebrow">XP para ${C.verbo}</span><input type="number" min="1" max="${L.max}" data-${P}max value="${v.max}"></label>
         <label class="f"><span class="eyebrow">XP na barra</span><input type="number" min="0" data-${P}xpv value="${v.xp}"></label>
       </div>
-      ${naMesa() ? `<label class="chk" style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" data-${P}oc ${v.oc ? 'checked' : ''}> Secreta (o jogador não vê esta ${C.n})</label>` : ''}
-      <span class="eyebrow" style="display:block;margin-top:10px">O que cada nível dá (só você vê)</span>
-      <div data-${P}niveis>${niveis(v.teto)}</div>
+      ${naMesa() && !C.soMestre ? `<label class="chk" style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" data-${P}oc ${v.oc ? 'checked' : ''}> Secreta (o jogador não vê esta ${C.n})</label>` : ''}
+      <div data-${P}nvtx ${v.ct ? 'hidden' : ''}><span class="eyebrow" style="display:block;margin-top:10px">O que cada nível dá (só você vê)</span>
+      <div data-${P}niveis>${niveis(v.teto)}</div></div>
       <p class="hint itjerro" data-${P}erro hidden></p>
       <div class="modalacts">${a ? `<button type="button" class="danger" data-${P}tira>Tirar ${C.n}</button>` : ''}<span style="margin-left:auto;display:flex;gap:8px"><button type="button" data-jcancela>Cancelar</button><button type="button" class="primary" data-${P}ok>${a ? 'Salvar' : 'Criar'}</button></span></div>`, 560);
     const nome = q(m, `[data-${P}n]`), erro = q(m, `[data-${P}erro]`), teto = q(m, `[data-${P}teto]`), caixa = q(m, `[data-${P}niveis]`);
     const txs = () => { const o = {}; qa(m, `[data-${P}tx]`).forEach(t => { if (t.value.trim()) o[t.dataset[P + 'tx']] = t.value; }); return o; };
     teto.oninput = () => { const t = Math.max(1, Math.min(L.teto, Math.round(+teto.value) || 1)), guardado = Object.assign({}, v.tx, txs()); v.tx = guardado; caixa.innerHTML = niveis(t); };
     nome.focus();
+    // (lote 373) trocar o tipo mostra os campos certos
+    const tipoCt = () => { const r = q(m, `input[name="${P}tipo"]:checked`); return !!r && r.value === 'ct'; };
+    qa(m, `input[name="${P}tipo"]`).forEach(r => r.onchange = () => { const c = tipoCt(); const a1 = q(m, `[data-${P}ctnums]`), a2 = q(m, `[data-${P}nvnums]`), a3 = q(m, `[data-${P}nvtx]`); if (a1) a1.hidden = !c; if (a2) a2.hidden = c; if (a3) a3.hidden = c; });
     q(m, `[data-${P}ok]`).onclick = () => {
       const n = nome.value.trim();
       if (!n) { erro.textContent = `Escreva o nome da ${C.n}.`; erro.hidden = false; nome.focus(); return; }
       const oc = q(m, `[data-${P}oc]`);
-      const campos = { n, d: q(m, `[data-${P}d]`).value, nv: +q(m, `[data-${P}nv]`).value, teto: +teto.value, max: +q(m, `[data-${P}max]`).value, xp: +q(m, `[data-${P}xpv]`).value, tx: txs(), oc: oc ? oc.checked : false };
+      let campos = { n, d: q(m, `[data-${P}d]`).value, nv: +q(m, `[data-${P}nv]`).value, teto: +teto.value, max: +q(m, `[data-${P}max]`).value, xp: +q(m, `[data-${P}xpv]`).value, tx: txs(), oc: oc ? oc.checked : false };
+      if (C.contador) {      // (lote 373) o tipo e a cor
+        const cor = q(m, `[data-${P}cor]`);
+        campos.cor = cor ? cor.value : '';
+        campos.ct = tipoCt();
+        if (campos.ct) { campos.max = Math.max(1, Math.round(+q(m, `[data-${P}ctmax]`).value) || 1); campos.xp = Math.max(0, Math.min(campos.max, Math.round(+q(m, `[data-${P}ctv]`).value) || 0)); campos.nv = 1; campos.teto = 1; campos.tx = {}; }
+      }
       fechar();
       if (a) mexer(pc, Object.assign({ t: 'editar', id: a.id }, campos), `A ${C.n} ` + n + ' foi salva.');
       else mexer(pc, Object.assign({ t: 'nova', id: novoId() }, campos), `A ${C.n} ` + n + ' foi criada para ' + (pc.nome || 'o personagem') + '.');
@@ -223,13 +255,13 @@ const fazerListaDeNivel = C => {
       const linha = mo => {
         const quem = us[mo.id] || [], ja = tem.has(mo.id);
         return `<div class="aptbib" data-${P}bib="${e(mo.id)}" data-busca="${e(A().chave(mo.n + ' ' + mo.d))}">
-          <div class="aptbibt"><b>${e(mo.n)}</b><span class="hint">nível máximo ${mo.teto} · ${mo.max} XP para ${C.verbo} · ${quem.length === 1 ? 'em 1 ficha' : 'em ' + quem.length + ' fichas'}</span>
+          <div class="aptbibt"><b>${e(mo.n)}</b><span class="hint">${mo.ct ? 'contador até ' + mo.max : 'nível máximo ' + mo.teto + ' · ' + mo.max + ' XP para ' + C.verbo} · ${quem.length === 1 ? 'em 1 ficha' : 'em ' + quem.length + ' fichas'}</span>
             ${mo.d ? `<span class="aptd">${e(mo.d)}</span>` : ''}</div>
           <span class="aptbiba">${ja ? '<span class="hint">já está nesta ficha</span>' : `<button type="button" class="mini primary" data-${P}por="${e(mo.id)}">Pôr na ficha</button>`}
             ${quem.length ? '' : `<button type="button" class="mini danger" data-${P}tirabib="${e(mo.id)}" title="Nenhuma ficha usa: pode tirar da biblioteca">Tirar</button>`}</span>
         </div>`;
       };
-      return `<p class="hint" style="margin:0 0 8px">Toda ${C.n} que você cria fica guardada aqui. Puxe uma para ${e(pc.nome || 'esta ficha')}: ela começa no nível 1, com a barra vazia.</p>
+      return `<p class="hint" style="margin:0 0 8px">Toda ${C.n} que você cria fica guardada aqui. Puxe uma para ${e(pc.nome || 'esta ficha')}: ela começa ${C.contador ? 'vazia (o contador em 0, a de nível no nível 1)' : 'no nível 1, com a barra vazia'}.</p>
         ${bib.length > 6 ? `<input class="inm" data-${P}busca placeholder="Procurar (${C.ex1})" aria-label="Procurar na biblioteca de ${C.ns}" autocomplete="off" style="width:100%;margin-bottom:8px">` : ''}
         <div class="aptbibl">${bib.map(linha).join('') || `<p class="hint" style="margin:0">A biblioteca ainda está vazia. A primeira ${C.n} que você criar entra nela.</p>`}</div>
         <div class="modalacts"><span style="margin-left:auto;display:flex;gap:8px"><button type="button" data-jcancela>Cancelar</button><button type="button" class="primary" data-${P}criar>+ Criar uma nova</button></span></div>`;
@@ -342,4 +374,21 @@ const FichasDesv = fazerListaDeNivel({
   sobe: '▼ Piorar', sobeJa: 'Piorar agora', pode: 'pode piorar', subiu: 'piorou para o nível',
   pronta1: 'pronta para piorar', prontas: 'prontas para piorar', prontasT: 'Prontas para piorar', seta: '▼',
   dicaMesa: 'a barra enche até piorar · o jogador não vê a barra'
+});
+
+/* (lote 373) Os Únicos: as barras que só o mestre vê, para o que é só daquele personagem — as caudas de uma Kitsune, uma
+   habilidade única, uma linhagem de poder. Cada barra é um contador (agora de máximo, que sobe e desce) ou de nível
+   (como a aptidão). O jogador não vê nada: nem a aba. Moram em fichas:segredos, unq[personagem] (moldes em unqBib). */
+const ICONE_UNQ = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg>';
+const FichasUnq = fazerListaDeNivel({
+  p: 'unq', seg: 'unq', bib: 'unqBib', est: 'unq', local: 'tc:unqBib', icone: ICONE_UNQ, idPainel: 'painelUnq', idMesa: 'unqMesa',
+  soMestre: true, contador: true,
+  n: 'barra única', N: 'Barra única', ns: 'barras únicas', Ns: 'Únicos', verbo: 'subir',
+  vazioM: 'Nenhuma barra única ainda. Crie uma para o que é só deste personagem (ex.: Caudas da Kitsune, uma linhagem de poder).',
+  vazioJ: '',
+  hint: 'só você vê esta aba · o jogador não vê nada', ex1: 'ex.: Caudas', exD: 'ex.: As caudas da Kitsune. Enchem com descanso e meditação.',
+  exTx: i => 'O que o nível ' + i + ' dá',
+  sobe: '▲ Subir de nível', sobeJa: 'Subir agora', pode: 'pode subir de nível', subiu: 'subiu para o nível',
+  pronta1: 'pronta para subir', prontas: 'prontas para subir', prontasT: 'Prontas para subir de nível', seta: '▲',
+  dicaMesa: 'só você vê · as barras de cada personagem, num lugar só'
 });

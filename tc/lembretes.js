@@ -35,6 +35,7 @@
     { p: 'equip', aba: 'fichas', n: 'Equipamentos e força do grupo' },     // (lote 219)
     { p: 'fichas', aba: 'fichas', n: 'Vida, XP e nível' },
     { p: 'aptidoes', aba: 'fichas', n: 'Aptidões' },
+    { p: 'unicos', aba: 'fichas', n: 'Barras únicas' },     // (lote 373)
     { p: 'leitura', aba: 'fichas', n: 'Leitura' },
     { p: 'extras', aba: 'fichas', n: 'Pontos extraordinários' },
     { p: 'lapros', aba: 'fichas', n: 'Lapros e pagamentos' },
@@ -51,6 +52,7 @@
     { id: 'fichas', t: 'Atualizar as fichas (Vida, XP e o nível dos NPCs)', ir: 'fichas', p: 'fichas' },
     { id: 'equip', t: 'Conferir os equipamentos e a força do grupo', ir: 'fichas', p: 'equip', desde: 4 },
     { id: 'aptidoes', t: 'Dar XP nas aptidões que foram usadas', ir: 'fichas', k: 'aptidoes', p: 'aptidoes' },
+    { id: 'unicos', t: 'Atualizar as barras únicas (uma ficha de cada vez)', ir: 'fichas', p: 'unicos', desde: 5 },
     { id: 'leitura', t: 'Rolar a leitura de quem leu', ir: 'fichas', p: 'leitura' },
     { id: 'extras', t: 'Dar os pontos extraordinários da sessão', ir: 'fichas', p: 'extras' },
     { id: 'lapros', t: 'Lapros: ganhos e gastos', ir: 'fichas', p: 'lapros' },
@@ -89,7 +91,7 @@
     return o;
   }
   const semDesde = x => { const o = Object.assign({}, x); delete o.desde; return o; };
-  const PV = 4;                                   // 2: o passo a passo (lote 217) · 3: o Caderno (lote 218) · 4: a força (lote 219)
+  const PV = 5;                                   // 2: o passo a passo (lote 217) · 3: o Caderno (lote 218) · 4: a força (lote 219) · 5: os Únicos (lote 373)
   // os itens que valem (os do documento, ou os de costume)
   function itensDe(dados) {
     if (!ehObj(dados) || !Array.isArray(dados.itens)) return PADRAO.map(semDesde);

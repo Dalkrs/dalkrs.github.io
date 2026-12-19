@@ -1977,6 +1977,18 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 #painelDesv{margin-top:14px}
 #painelDesv .aptcard.pronta{border-color:var(--erro,#d0473e);box-shadow:0 0 0 1px color-mix(in srgb,var(--erro,#d0473e) 40%,transparent)}
 #painelDesv .aptbar.cheia i,#desvMesa .aptbar.cheia i{background:var(--erro,#d0473e)}
+/* (lote 373) os Únicos: o contador em quadradinhos grandes (ou a barra, se o máximo passar de 20), na cor escolhida */
+.ctlinha{display:flex;flex:1;min-width:0}
+.ctpontos{display:flex;flex-wrap:wrap;gap:3px}
+.ctpontos i{width:16px;height:16px;border-radius:4px;border:2px solid var(--ct,var(--teal));background:transparent}
+.ctpontos i.on{background:var(--ct,var(--teal))}
+.ctbar i{background:var(--ct,var(--teal))}
+.ctnum{font-size:14px}.ctnum b{font-size:20px;color:var(--ink)}
+.ctbt{min-width:42px;font-size:16px;font-weight:700}
+.cttipos{display:grid;gap:6px}
+.cttipo{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:start;padding:8px 10px;border:1px solid var(--line-2);border-radius:8px;cursor:pointer}
+.cttipo input{grid-row:span 2;margin-top:3px}.cttipo small{color:var(--ink-soft)}
+.cttipo:has(input:checked){border-color:var(--teal);background:var(--campo-sut)}
 .vicbar{flex:1;height:12px;border-radius:6px;background:var(--campo-sut);border:1px solid var(--line-2);overflow:hidden;position:relative}
 .vicbar i{display:block;height:100%}
 .vicbar b{position:absolute;top:0;bottom:0;width:1px;background:var(--line-2)}
@@ -2236,12 +2248,12 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
-<script src="mesa.js?v=25"></script>
+<script src="mesa.js?v=26"></script>
 <script src="extras.js?v=34"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
-<script src="../tc/aptidoes.js?v=3"></script>
-<script src="aptidoes.js?v=5"></script>
+<script src="../tc/aptidoes.js?v=4"></script>
+<script src="aptidoes.js?v=6"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=5"></script>
 <script src="../tc/habilidades.js?v=26"></script>
@@ -2251,7 +2263,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
-<script src="lembretes.js?v=3"></script>
+<script src="lembretes.js?v=4"></script>
 <script src="../tc/vicios.js?v=2"></script>
 <script src="vicios.js?v=3"></script>
 <script src="../tc/simbolos.js?v=2"></script>
@@ -3639,6 +3651,7 @@ function renderFicha(){
   ${parte('social', `${FichasExtras.painelMente(pc)}${typeof FichasRep!=='undefined'? FichasRep.painel(pc) : ''}`)}
   ${parte('skills', (typeof FichasCaudas!=='undefined'? FichasCaudas.painel(pc) : '') + (typeof FichasCaudasNirus!=='undefined'? FichasCaudasNirus.painel(pc) : '') + (typeof FichasCaudasAyto!=='undefined'? FichasCaudasAyto.painel(pc) : '') + (typeof FichasFormas!=='undefined'? FichasFormas.painel(pc) : '') + htmlAbaSkills(pc))}
   ${parte('habs', htmlAbaHabs(pc))}
+  ${pc.petDe||!unicosVisivel()? '' : parte('unicos', FichasUnq.painel(pc))}
   ${pc.petDe||typeof FichasApt==='undefined'? '' : parte('aptidoes', FichasApt.painel(pc) + (typeof FichasDesv!=='undefined'? FichasDesv.painel(pc) : '') + (typeof FichasVic!=='undefined'? FichasVic.painel(pc) : ''))}
   ${pc.petDe||typeof FichasLeitura==='undefined'? '' : parte('leitura', FichasLeitura.painel(pc))}
   ${FichasTropas.tem(pc)? parte('tropas', FichasTropas.htmlAba(pc)) : ''}
@@ -3665,9 +3678,11 @@ const estaqueEscondido=pc=>!!(pc&&pc.estaqueOculto) && FichasMesa.ativo() && !Fi
 /* (lote 215) Passivas e habilidades (as escritas à mão, fora da árvore: também aparecem no painel de barras das Cenas)
    e Leitura (os livros que o personagem lê). (lote 216) As skills únicas acabaram: viraram passivas e habilidades. */
 const SKILLS_DE_ARVORE=(()=>{ try{ return localStorage.getItem('tinycats:skills-de-arvore')==='1'; }catch(e){ return false; } })();
-const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills',SKILLS_DE_ARVORE?'Skills':'Raça e classe'],['habs','Passivas e habilidades'],['aptidoes','Aptidões'],['leitura','Livros e treinos'],['notas','Notas']];
+const ABAS_FICHA=[['atributos','Atributos'],['bolsas','Bolsas e itens'],['social','Social'],['skills',SKILLS_DE_ARVORE?'Skills':'Raça e classe'],['habs','Passivas e habilidades'],['aptidoes','Aptidões'],['unicos','Únicos'],['leitura','Livros e treinos'],['notas','Notas']];
+// (lote 373) a aba Únicos é só de quem mestra (o jogador nem vê a aba)
+const unicosVisivel=()=>typeof FichasUnq!=='undefined' && (!FichasMesa.ativo()||FichasMesa.mestre());
 // (lote 40) a aba Tropas: só nas fichas com tropa (entre Aptidões e Notas). (lote 131) Pet não tem aptidões.
-const abasDaFicha=pc=>{ const b=pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes'&&x[0]!=='leitura') : ABAS_FICHA, i=b.findIndex(x=>x[0]==='notas');
+const abasDaFicha=pc=>{ const b=(pc && pc.petDe? ABAS_FICHA.filter(x=>x[0]!=='aptidoes'&&x[0]!=='leitura') : ABAS_FICHA).filter(x=>x[0]!=='unicos'||(unicosVisivel()&&!(pc&&pc.petDe))), i=b.findIndex(x=>x[0]==='notas');
   return pc && FichasTropas.tem(pc)? b.slice(0,i).concat([['tropas','Tropas']], b.slice(i)) : b; };
 const abaDaFicha=pc=>{ const a=S.abaFicha; return abasDaFicha(pc).some(x=>x[0]===a)? a : 'atributos'; };
 /* (lote 131) ▲: aptidões prontas para subir. (lote 175) ▼: desvantagens prontas para piorar; ⚠: vícios com necessidade
@@ -3693,6 +3708,7 @@ function marcaDaAba(pc,k){
   if(k==='leitura') return typeof FichasLeitura!=='undefined'? FichasLeitura.marca(pc) : '';
   if(k==='bolsas'){ const n=(pc.itens||[]).length; return n||''; }
   if(k==='aptidoes') return marcaAptidoes(pc);
+  if(k==='unicos') return unicosVisivel()? (FichasUnq.listaDe(pc).length||'') : '';      // (lote 373)
   if(k==='notas'){ const n=FichasQuadros.contaAtivas(pc); return n? n : ((!estaqueEscondido(pc)&&(pc.estaque?.a||pc.estaque?.b))||(pc.notas||'').trim())? '•' : ''; }
   return '';
 }
@@ -4409,6 +4425,7 @@ function ligarFicha(pc){
   if(typeof FichasLeitura!=='undefined') FichasLeitura.ligar(host);      // (lote 215) a aba Leitura
   if(typeof FichasHabs!=='undefined') FichasHabs.ligar(host);            // (lote 224) o editor de habilidades
   if(typeof FichasDesv!=='undefined') FichasDesv.ligar(host, pc);        // (lote 175) as desvantagens
+  if(typeof FichasUnq!=='undefined') FichasUnq.ligar(host, pc);          // (lote 373) os Únicos (só de quem mestra)
   if(typeof FichasVic!=='undefined') FichasVic.ligar(host, pc);          // (lote 175) os vícios
   if(typeof FichasCaudas!=='undefined'){ const kc=host.querySelector('#painelCaudas'); if(kc) FichasCaudas.ligar(kc, pc); } if(typeof FichasCaudasNirus!=='undefined'){ const kn=host.querySelector('#painelCaudasNirus'); if(kn) FichasCaudasNirus.ligar(kn, pc); } if(typeof FichasCaudasAyto!=='undefined'){ const ka=host.querySelector('#painelCaudasAyto'); if(ka) FichasCaudasAyto.ligar(ka, pc); } if(typeof FichasFormas!=='undefined'){ const fm=host.querySelector('#painelFormas'); if(fm) FichasFormas.ligar(fm, pc); }   // (lote 173) as caudas da Kitsune
   FichasExtras.ligarEfeitos(host, pc);
@@ -4809,11 +4826,13 @@ function renderMesa(){
 
   ${typeof FichasApt!=='undefined'? FichasApt.quadroMesa() : ''}
   ${typeof FichasDesv!=='undefined'? FichasDesv.quadroMesa() : ''}
+  ${typeof FichasUnq!=='undefined'? FichasUnq.quadroMesa() : ''}
   ${typeof FichasVic!=='undefined'? FichasVic.quadroMesa() : ''}
   `;
   ligarMesa(sit);
   if(typeof FichasApt!=='undefined'){ const am=host.querySelector('#aptMesa'); if(am) FichasApt.ligar(am, null); }     // (lote 131) as aptidões de todos
   if(typeof FichasDesv!=='undefined'){ const dm=host.querySelector('#desvMesa'); if(dm) FichasDesv.ligar(dm, null); }     // (lote 175) as desvantagens
+  if(typeof FichasUnq!=='undefined'){ const um=host.querySelector('#unqMesa'); if(um) FichasUnq.ligar(um, null); }     // (lote 373) os Únicos
   if(typeof FichasVic!=='undefined'){ const vm=host.querySelector('#vicMesa'); if(vm) FichasVic.ligar(vm, null); }     // (lote 175) os vícios
 }
 function linhaParticipante(sit,pt){

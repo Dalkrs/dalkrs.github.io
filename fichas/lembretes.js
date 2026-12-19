@@ -377,6 +377,41 @@ window.FichasLembretes = (() => {
     return true;
   }
 
+  /* ---------- (lote 373) as barras únicas: um personagem de cada vez ---------- */
+  // as fichas de jogador com aba Únicos; o passo mostra uma (com "‹ Anterior" e "Próximo personagem ›")
+  let unqI = 0, unqDia = '';
+  function passoUnicos(corpo, api) {
+    if (typeof FichasUnq === 'undefined') return false;
+    const pcs = jogadores().filter(pc => FichasUnq.usa(pc));
+    if (!pcs.length) { corpo.innerHTML = '<p class="lbp-vazio">Nenhum personagem de jogador ainda.</p>'; return true; }
+    const dia = new Date().toDateString(); if (unqDia !== dia) { unqDia = dia; unqI = 0; }
+    unqI = Math.max(0, Math.min(pcs.length - 1, unqI));
+    const pc = pcs[unqI];
+    const topo = document.createElement('div');
+    topo.className = 'lbp-unq-topo';
+    topo.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
+    topo.innerHTML = `<button type="button" class="mini" data-lbunq="-1" ${unqI ? '' : 'disabled'}>‹ Anterior</button>
+      <b style="font-size:16px;flex:1;text-align:center">${nome(pc)} <span class="hint">(personagem ${unqI + 1} de ${pcs.length})</span></b>
+      <button type="button" class="mini${unqI < pcs.length - 1 ? ' primary' : ''}" data-lbunq="1" ${unqI < pcs.length - 1 ? '' : 'disabled'}>Próximo personagem ›</button>`;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = FichasUnq.painel(pc).replace(/id="painelUnq"/, 'id="lbUnq"');
+    corpo.append(topo, wrap);
+    FichasUnq.ligar(wrap, pc);
+    topo.querySelectorAll('[data-lbunq]').forEach(b => b.onclick = () => { unqI += +b.dataset.lbunq; api.repintar(); });
+    // (cada mudança redesenha a ficha aberta, não este passo: depois de um clique — e da janela que ele abriu —, redesenha)
+    const depois = () => {
+      const t = setInterval(() => {
+        if (!wrap.isConnected) { clearInterval(t); return; }
+        if (document.querySelector('dialog[open]:not(.lbp), .modal.itjanela')) return;
+        clearInterval(t); api.repintar();
+      }, 250);
+    };
+    wrap.addEventListener('click', ev => { if (ev.target.closest('button')) depois(); });
+    wrap.addEventListener('keydown', ev => { if (ev.key === 'Enter') depois(); });
+    if (pcs.length > 1 && unqI === pcs.length - 1) { const f = document.createElement('p'); f.className = 'lbp-dica'; f.textContent = 'Esse é o último personagem. Siga para o próximo lembrete.'; corpo.append(f); }
+    return true;
+  }
+
   /* ---------- 8. o que entrou sozinho ---------- */
   function passoConferencia(corpo) {
     const pcs = jogadores().concat(companheiros()), A = window.TC && TC.aptidoes, linhas = [];
@@ -394,7 +429,7 @@ window.FichasLembretes = (() => {
     return true;
   }
 
-  const PASSOS = { equip: (corpo, api) => (typeof FichasForca !== 'undefined' ? FichasForca.passoEquip(corpo, api) : false), fichas: passoFichas, aptidoes: passoAptidoes, leitura: passoLeitura, extras: passoExtras, lapros: passoLapros, ferimentos: passoFerimentos, relacoes: passoRelacoes, conferencia: passoConferencia };
+  const PASSOS = { equip: (corpo, api) => (typeof FichasForca !== 'undefined' ? FichasForca.passoEquip(corpo, api) : false), fichas: passoFichas, aptidoes: passoAptidoes, unicos: passoUnicos, leitura: passoLeitura, extras: passoExtras, lapros: passoLapros, ferimentos: passoFerimentos, relacoes: passoRelacoes, conferencia: passoConferencia };
   function abrir(pedido) {
     if (!window.TC || !TC.lembretesPassos || !pedido) return false;
     if (!mestra()) { toast('Os lembretes são de quem mestra.'); if (TC.ponte && TC.ponte.lembretes) TC.ponte.lembretes({ feitos: [], pulados: (pedido.passos || []).map(p => p.id), parar: false }); return true; }
