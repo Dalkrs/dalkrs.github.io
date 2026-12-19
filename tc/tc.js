@@ -928,6 +928,9 @@
   /* (lote 371) a contagem (/t): cada dado é um teste. O total em destaque é quantos passaram; o veredito diz quantos
      passaram e quantos falharam (na soma de todos os grupos, quando há mais de um); a linha mostra cada dado com ✓ ou ✗. */
   function deConta(titulo, r) {
+    // (lote 372) um dado só: o número grande é o que saiu no dado (com o bônus), e o veredito diz se passou
+    const g0 = r.grupos.length === 1 && r.grupos[0].count === 1 ? r.grupos[0] : null;
+    if (g0) return comDd({ k: 'conta', titulo: titulo || '', total: g0.rolls[0] + g0.bonus, resumo: semTotal(D().summary(r)).slice(0, 600), veredito: (g0.passou[0] ? '✓ Passou' : '✗ Não passou') + ' ' + D().OPS[g0.check.op].sym + ' ' + g0.check.target, passou: !!g0.passou[0] }, D().diceOf(r));
     const v = (r.grupos.length > 1 ? 'No total: ' : '') + D().contaVeredito(r);
     return comDd({ k: 'conta', titulo: titulo || '', total: r.passaram, resumo: semTotal(D().summary(r)).slice(0, 600), veredito: v, passou: null }, D().diceOf(r));
   }
