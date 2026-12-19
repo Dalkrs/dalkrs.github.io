@@ -1046,7 +1046,7 @@
   };
   // o nome do que um pedido pede: "Física + Fogo" (defesa) ou "Percepção" (rolagem geral)
   aoVivo.nomeDoAtributo = k => { const R = TC.rules; return (R && R.NOMES && typeof k === 'string' && R.NOMES[k]) || ''; };
-  aoVivo.nomeDoPedido = pd => (pd && typeof pd.atr === 'string' ? aoVivo.nomeDoAtributo(pd.atr) : aoVivo.nomeDasDefesas(pd && pd.defs));
+  aoVivo.nomeDoPedido = pd => (pd && typeof pd.ct === 'string' ? 'o teste ' + pd.ct : pd && typeof pd.atr === 'string' ? aoVivo.nomeDoAtributo(pd.atr) : aoVivo.nomeDasDefesas(pd && pd.defs));      // (lote 371: pd.ct, o teste de dados)
   const chavesRolaveis = () => { const R = TC.rules; return R && Array.isArray(R.CHAVES_BONUS) ? R.CHAVES_BONUS : []; };
   const curto = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
   const alvosLimpos = d => {
@@ -1068,6 +1068,39 @@
     const dados = { k: 'pedido', titulo: 'Rolem ' + nome + (rot ? ' · ' + rot : ''), total: null, resumo: (nome + '. Para: ' + alvos.map(x => x.n).join(', ') + '.').slice(0, 600), veredito: null, passou: null, pd: { rot, atr, alvos } };
     return gravar('rolagem', dados, { origem: 'cena', quem: null, secreta: false });
   };
+  /* (lote 371) O pedido de um teste de dados (o /t): cada jogador rola os mesmos dados, e cada dado é um teste. ct: o texto
+     do teste ("4d20 > 10" ou "5d20 > 10, 6d20 > 8"); o jogador só rola (os dados, o bônus e o alvo vêm do mestre). */
+  const lerTeste = ct => { const c = D().command('/t ' + String(ct == null ? '' : ct)); return c.type === 'conta' ? c : null; };
+  const textoDoTeste = c => c.grupos.map(g => g.expr.replace(/\s+/g, '') + ' ' + g.check.op + ' ' + g.check.target).join(', ');
+  aoVivo.pedirTeste = async d => {
+    const a = mesas.atual;
+    if (!a) throw new Error('Abra uma mesa primeiro.');
+    if (a.papel !== 'mestre') throw new Error('Só o mestre pede o teste.');
+    const c = lerTeste(d && d.ct), alvos = alvosLimpos(d);
+    if (!c) { const e = D().command('/t ' + String((d && d.ct) || '')); throw new Error(e.type === 'erro' ? String(e.message).replace(/\/t /g, '') : 'Escreva o teste, como 4d20 > 10.'); }
+    if (!alvos.length) throw new Error('O pedido veio vazio: escolha quem rola.');
+    const ct = textoDoTeste(c).slice(0, 200), rot = curto(d.rot, 40);
+    const dados = { k: 'pedido', titulo: 'Rolem o teste ' + ct + (rot ? ' · ' + rot : ''), total: null, resumo: ('Teste ' + ct + ' (cada dado é um teste). Para: ' + alvos.map(x => x.n).join(', ') + '.').slice(0, 600), veredito: null, passou: null, pd: { rot, ct, alvos } };
+    return gravar('rolagem', dados, { origem: d && d.origem === 'mesa' ? 'mesa' : 'cena', quem: null, secreta: false });
+  };
+  /* O jogador (ou o mestre, por um personagem) rola o teste pedido: o recado vai com sis.t = 'rt' — v: quantos passaram,
+     f: quantos falharam. */
+  aoVivo.responderTeste = async (l, charId) => {
+    const a = mesas.atual;
+    if (!a || !conta.usuario) throw new Error('Abra uma mesa primeiro.');
+    const est = aoVivo.estadoDoPedido(l);
+    if (est !== 'aberto') throw new Error(est === 'expirado' ? 'Este pedido já expirou.' : 'Este pedido já foi encerrado.');
+    const pd = l.dados.pd, alvo = pd.alvos.find(x => x && x.c === charId), pc = linhasPcs().find(x => x.id === charId);
+    if (typeof pd.ct !== 'string') throw new Error('Este pedido não é um teste de dados.');
+    if (!alvo || !pc) throw new Error('Esse personagem não está neste pedido.');
+    if (!(a.papel === 'mestre' || pc.dono_id === conta.usuario.id)) throw new Error('Esse personagem não é seu.');
+    const c = lerTeste(pd.ct); if (!c) throw new Error('O teste deste pedido veio errado.');
+    const r = D().rollConta(c.grupos); if (!r.ok) throw new Error(r.error);
+    const dados = deConta(((pc.nome || alvo.n || '?') + ' · Teste ' + pd.ct + (pd.rot ? ' (' + pd.rot + ')' : '')).slice(0, 120), r);
+    dados.sis = { t: 'rt', p: l.id, c: charId, v: r.passaram, f: r.falharam };
+    await aoVivo.rolagem(dados, { quem: resumoPc(pc), secreta: false, id: 'rd' + resumoCurto(l.id + '|' + charId + '|' + conta.usuario.id), unico: 'Esse teste já foi rolado.' });
+    return r;
+  };
   aoVivo.pedirDefesa = async d => {
     const a = mesas.atual;
     if (!a) throw new Error('Abra uma mesa primeiro.');
@@ -1083,7 +1116,7 @@
   // 'aberto' | 'aplicado' | 'cancelado' | 'expirado' (ou null, se a linha não é um pedido)
   aoVivo.estadoDoPedido = l => {
     const pd = l && l.dados && l.dados.k === 'pedido' ? l.dados.pd : null;
-    if (!pd || typeof pd !== 'object' || !Array.isArray(pd.alvos) || !(Array.isArray(pd.defs) || (typeof pd.atr === 'string' && pd.atr))) return null;
+    if (!pd || typeof pd !== 'object' || !Array.isArray(pd.alvos) || !(Array.isArray(pd.defs) || (typeof pd.atr === 'string' && pd.atr) || (typeof pd.ct === 'string' && pd.ct))) return null;
     if (pd.fim === 'aplicado' || pd.fim === 'cancelado') return pd.fim;
     const t = Date.parse(l.criado_em || '');
     return isFinite(t) && Date.now() + folga - t > PEDIDO_MS ? 'expirado' : 'aberto';
@@ -1097,7 +1130,7 @@
     const donos = new Map(linhasPcs().map(p => [p.id, p.dono_id]));
     for (const x of aoVivo.itens) {
       const s = x.dados && x.dados.sis;
-      if (!s || (s.t !== 'rd' && s.t !== 'ra') || s.p !== l.id || typeof s.c !== 'string' || out[s.c] || x.secreta) continue;
+      if (!s || (s.t !== 'rd' && s.t !== 'ra' && s.t !== 'rt') || s.p !== l.id || typeof s.c !== 'string' || out[s.c] || x.secreta) continue;
       if (!(mestres.has(x.autor_id) || (donos.get(s.c) && donos.get(s.c) === x.autor_id))) continue;
       out[s.c] = x;
     }
@@ -1161,7 +1194,29 @@
   };
 
   /* Uma linha digitada no chat: fala, ação ou comando (/r, /fixa, /me, /ajuda). Devolve { ok } | { erro } | { ajuda }. */
+  /* (lote 371) "/pedir 4d20 > 10 para Dain e Astie" (sem "para", ou "para todos": os personagens dos jogadores): o
+     pedido de um teste de dados, que aparece na mesa com o botão de rolar para cada jogador. */
+  async function pedirPeloChat(resto) {
+    const a = mesas.atual;
+    if (!a || a.papel !== 'mestre') return { erro: 'Só o mestre pede um teste.' };
+    const m = /^([\s\S]*?)(?:\s+para\s+([\s\S]+))?$/i.exec(String(resto || '').trim());
+    const ct = (m && m[1] || '').trim(), quem = (m && m[2] || '').trim();
+    if (!ct) return { erro: 'Escreva o teste e para quem. Ex.: /pedir 4d20 > 10 para Dain.' };
+    const mestres = new Set((a.membros || []).filter(x => x.papel === 'mestre').map(x => x.usuario_id));
+    const jog = linhasPcs().filter(l => l.dono_id && !mestres.has(l.dono_id) && (!l.campanha || !a.campanha || l.campanha === a.campanha));
+    let alvos = jog;
+    if (quem && !/^tod[oa]s$/i.test(quem)) {
+      const nomes = quem.split(/\s*,\s*|\s+e\s+/i).map(x => D().fold(x).trim()).filter(Boolean), falta = [];
+      alvos = [];
+      for (const n of nomes) { const l = linhasPcs().find(p => D().fold(p.nome || '').startsWith(n)); if (l) { if (!alvos.includes(l)) alvos.push(l); } else falta.push(n); }
+      if (falta.length) return { erro: 'Não achei o personagem “' + falta[0] + '”. Escreva o nome como está na ficha.' };
+    }
+    if (!alvos.length) return { erro: 'Não há personagens de jogadores para pedir o teste.' };
+    try { await aoVivo.pedirTeste({ ct, alvos: alvos.map(l => ({ c: l.id, n: l.nome || '?' })), origem: 'mesa' }); return { ok: true }; } catch (e) { return { erro: e.message }; }
+  }
   aoVivo.comando = async texto => {
+    const pm = /^\/pedir(?:\s+([\s\S]*))?$/i.exec(String(texto == null ? '' : texto).trim());
+    if (pm) return pedirPeloChat(pm[1]);
     const c = D().command(texto);
     if (c.type === 'chat') { if (!c.text) return { ok: true }; await aoVivo.fala(c.text); return { ok: true }; }
     if (c.type === 'me') { await aoVivo.acao(c.text); return { ok: true }; }
@@ -1227,6 +1282,16 @@
         dados.sis = { t: 'ra', p: d.pedido.slice(0, 64), c: d.alvo.slice(0, 64), v: d.total, a: d.atributo, f: d.fixa, d: d.d };
         opt.secreta = false;
       }
+    } else if (origem === 'cena' && d.kind === 'conta') {
+      // (lote 371) o teste de dados rolado pelo mestre na rolagem geral (por um NPC, ou no lugar de um jogador do pedido)
+      const c = lerTeste(d.ct);
+      const g = c && Array.isArray(d.grupos) && d.grupos.length === c.grupos.length ? d : null;
+      if (!g) return null;
+      const r = { mode: 'conta', grupos: g.grupos, passaram: g.passaram, falharam: g.falharam, total: g.passaram };
+      dados = deConta((String(d.name || '?') + ' · Teste ' + textoDoTeste(c) + (d.rot ? ' (' + String(d.rot).slice(0, 40) + ')' : '')).slice(0, 120), r);
+      opt.quem = d.char ? aoVivo.personagem(d.char) : null;
+      if (d.oculto) opt.secreta = true;
+      else if (typeof d.pedido === 'string' && d.pedido && typeof d.alvo === 'string' && d.alvo) { dados.sis = { t: 'rt', p: d.pedido.slice(0, 64), c: d.alvo.slice(0, 64), v: r.passaram, f: r.falharam }; opt.secreta = false; }
     } else if (origem === 'cena' && d.kind === 'disputa') {
       // disputa entre dois tokens: o título, o resumo e o veredito vêm prontos (passou = venceu o primeiro lado; null = empate)
       const vd = typeof d.veredito === 'string' && d.veredito.trim() ? d.veredito.trim().slice(0, 160) : null;

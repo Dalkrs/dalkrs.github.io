@@ -1756,7 +1756,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 </head>
 <body>
 <script src="../tc/ponte.js?v=26"></script>
-<script src="../tc/dice.js?v=4"></script>
+<script src="../tc/dice.js?v=5"></script>
 <script src="../tc/rules.js?v=44"></script>
 <script src="../tc/tags.js?v=4"></script>
 <script src="../tc/bestiario.js?v=5"></script>
@@ -29888,6 +29888,15 @@ const Luta = (() => {
       if (!st.pedido || st.pedido.fim || s.p !== st.pedido.id || !l.nova || typeof s.c !== 'string') return;
       const Pt = ponte(), eu = Pt ? Pt.estado.eu : null, ficha = Fichas.get(s.c);
       if (!ficha || !(l.autor_id === eu || (ficha.dono_id && ficha.dono_id === l.autor_id))) return;
+      if (s.t === 'rt' || ehTeste()) {      // (lote 371) o teste de dados: quantos passaram e quantos falharam
+        if (s.t !== 'rt' || !ehTeste()) return;
+        const p = Math.round(Number(s.v)), f = Math.round(Number(s.f));
+        if (!isFinite(p) || p < 0) return;
+        let mudouT = false;
+        for (const r of st.rows) { if (r.char !== s.c || r.st === 'rolou') continue; r.st = 'rolou'; r.r = { total: p, det: `${p} ${p === 1 ? 'passou' : 'passaram'}` + (isFinite(f) && f >= 0 ? `, ${f} ${f === 1 ? 'falhou' : 'falharam'}` : ''), por: l.autor_id === eu ? 'pelo mestre' : '' }; mudouT = true; }
+        if (mudouT) paint();
+        return;
+      }
       const total = Math.round(Number(s.v));
       const bm = n => { const x = Math.round(Number(n)); return isFinite(x) ? Math.max(-999, Math.min(999, x)) : 0; };
       const ma = bm(s.ma), mr = bm(s.mr), rolado = total - mr;
@@ -30004,6 +30013,9 @@ const Luta = (() => {
     ger = null;
     clearInterval(gerRelogio); gerRelogio = 0;
   }
+  // (lote 371) a rolagem geral também pede um teste de dados (o /t da mesa): cada dado é um teste, e conta quantos passaram
+  const TESTE = '#T';
+  const lerTesteGeral = txt => { const D = window.TC && TC.dice; if (!D) return { erro: 'Os dados da mesa ainda estão carregando.' }; const c = D.command('/t ' + String(txt || '')); return c.type === 'conta' ? { c } : { erro: String(c.message || 'Escreva o teste, como 4d20 > 10.').replace(/\/t /g, '') }; };
   function rolagemGeral() {
     if (!isGM()) { toast('A rolagem geral é do mestre.'); return; }
     fecharPop(); fecharEquip(); fecharGeral();
@@ -30015,21 +30027,27 @@ const Luta = (() => {
     const P = ponte();
     const st = ger = {
       quem: sel.length ? 'sel' : deJogador().length ? 'jog' : 'todos',
-      atr: ATR_GERAL.includes(App.opt.gerAtr) ? App.opt.gerAtr : App.opt.gerAtr === 'EMB' ? 'BLQ' : 'PER',
+      atr: ATR_GERAL.includes(App.opt.gerAtr) || App.opt.gerAtr === TESTE ? App.opt.gerAtr : App.opt.gerAtr === 'EMB' ? 'BLQ' : 'PER',
       rows: [], pedido: null, pedindo: false, cena: Store.S.current, card: null,
     };
     const linhasDe = quem => (quem === 'sel' ? sel.map(t => Store.get('tokens', t.id)).filter(Boolean) : quem === 'jog' ? deJogador() : todos())
       .map(t => ({ id: t.id, char: t.char || null, on: true, st: '', r: null, fixa: String(fixaAtual(t)), valor: String(valorMem.has(t.id) ? valorMem.get(t.id) : 40), vant: vantDe(t.id) }));
     st.rows = linhasDe(st.quem);
+    const inTeste = h('input', { id: 'ger-teste', class: 'in', type: 'text', maxlength: 120, value: typeof App.opt.gerTeste === 'string' && App.opt.gerTeste ? App.opt.gerTeste : '4d20 > 10', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'O teste: os dados, o sinal e o alvo',
+      title: 'Cada dado é um teste. Ex.: 4d20 > 10 · com bônus em cada dado: 4d20+2 > 10 · vários grupos: 5d20 > 10, 6d20 > 8',
+      oninput: () => { App.opt.gerTeste = inTeste.value; zerar(); paint(); } });
+    const ehTeste = () => st.atr === TESTE;
     const inNome = h('input', { id: 'ger-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Percepção na floresta', autocomplete: 'off', 'aria-label': 'Nome da rolagem (opcional)' });
     const selQuem = inSelect('ger-quem', st.quem, conjuntos, v => { if (st.pedido && !st.pedido.fim) { toast('Há um pedido em aberto. Cancele o pedido para mudar.'); selQuem.value = st.quem; return; } st.quem = v; st.rows = linhasDe(v); paint(); });
     const chips = h('div', { class: 'chips ger-atr', id: 'ger-atr', role: 'group', 'aria-label': 'O que rolar' });
     const lista = h('ul', { class: 'area-list ger-list', id: 'ger-lista' }), conta = h('span', { class: 'area-count', id: 'ger-conta' });
+    const testeEl = h('div', { class: 'field stack', id: 'ger-teste-campo' }, h('span', { class: 'lb', text: 'O teste (cada dado é um teste)' }), inTeste, h('small', { class: 'note', text: 'Ex.: 4d20 > 10 · com bônus em cada dado: 4d20+2 > 10 · vários grupos: 5d20 > 10, 6d20 > 8' }));
     const acoesEl = h('div', { class: 'atq-ped', id: 'ger-acoes' }), resumoEl = h('p', { class: 'ger-res', id: 'ger-resumo', role: 'status' });
     // tudo o que uma linha precisa, com a cena e a ficha de agora
     const ver = r => {
       const t = Store.get('tokens', r.id);
       if (!t) return null;
+      if (ehTeste()) { const ficha = comFicha(t); return { t, ficha, dono: ficha ? Fichas.donoQueJoga(t) : null, valor: 0 }; }      // (lote 371)
       const ficha = comFicha(t), item = ficha ? Fichas.rolaveis(t).find(x => x[0] === st.atr) : null;
       const dono = ficha ? Fichas.donoQueJoga(t) : null;
       const valor = item ? item[2] : clamp(int(r.valor, 0), 0, 100000);
@@ -30039,6 +30057,16 @@ const Luta = (() => {
     const rolarPor = r => {
       const v = ver(r);
       if (!v || r.st === 'rolou') return false;
+      if (ehTeste()) {      // (lote 371) o teste de dados: cada dado é um teste
+        const lt = lerTesteGeral(inTeste.value);
+        if (lt.erro) { toast(lt.erro); return false; }
+        const res = TC.dice.rollConta(lt.c.grupos);
+        if (!res.ok) { toast(v.t.name + ': ' + res.error); return false; }
+        const noLugarT = !!(v.dono && st.pedido && !st.pedido.fim && st.pedido.chars.has(r.char));
+        if (Ext.roll) { try { Ext.roll(Object.assign({ kind: 'conta', name: v.t.name, tokenId: v.t.id, ct: inTeste.value, rot: inNome.value.trim().slice(0, 40), grupos: res.grupos, passaram: res.passaram, falharam: res.falharam }, noLugarT ? { pedido: st.pedido.id, alvo: r.char } : {})); } catch (e) { console.error(e); } }
+        r.st = 'rolou'; r.r = { total: res.passaram, det: TC.dice.contaVeredito(res), por: noLugarT ? 'pelo mestre' : '' };
+        return true;
+      }
       const fixa = lerFixa(r, v);
       // (no lugar de um jogador, com o pedido em aberto: a rolagem vale como a resposta dele, e o cartão dele mostra)
       const noLugar = !!(v.dono && st.pedido && !st.pedido.fim && st.pedido.chars.has(r.char));
@@ -30061,7 +30089,10 @@ const Luta = (() => {
       const a = document.activeElement, card = K.card(), fid = a && a.id && card && card.contains(a) ? a.id : null;
       const travado = !!(st.pedido && !st.pedido.fim);
       chips.replaceChildren(...ATR_GERAL.map(k => h('button', { type: 'button', class: 'chip' + (st.atr === k ? ' on' : ''), id: 'ger-a-' + k, 'aria-pressed': String(st.atr === k), disabled: travado && st.atr !== k,
-        title: travado ? 'O pedido aos jogadores já foi feito com este atributo' : nomeAtr(k), onclick: () => { if (st.atr === k) return; st.atr = k; App.opt.gerAtr = k; zerar(); paint(); } }, rot(k))));
+        title: travado ? 'O pedido aos jogadores já foi feito com este atributo' : nomeAtr(k), onclick: () => { if (st.atr === k) return; st.atr = k; App.opt.gerAtr = k; zerar(); paint(); } }, rot(k))),
+        h('button', { type: 'button', class: 'chip' + (ehTeste() ? ' on' : ''), id: 'ger-a-teste', 'aria-pressed': String(ehTeste()), disabled: travado && !ehTeste(),
+          title: 'Teste de dados: cada dado é um teste, e conta quantos passaram (como o /t da mesa)', onclick: () => { if (ehTeste()) return; st.atr = TESTE; App.opt.gerAtr = TESTE; zerar(); paint(); } }, 'Teste de dados'));      // (lote 371)
+      inTeste.disabled = travado; testeEl.hidden = !ehTeste();
       selQuem.disabled = travado;
       const vs = st.rows.map(r => ({ r, v: ver(r) })).filter(x => x.v);
       const dentro = vs.filter(x => x.r.on), faltam = dentro.filter(x => x.r.st !== 'rolou');
@@ -30082,7 +30113,7 @@ const Luta = (() => {
       lista.replaceChildren(...vs.map(({ r, v }, k) => {
         const t = v.t, esperando = !!(r.on && r.st !== 'rolou' && v.dono && st.pedido && !st.pedido.fim && st.pedido.chars.has(r.char));
         const como = !r.on ? 'fica de fora' : r.st === 'rolou' ? `rolou ${r.r.total}` + (r.r.det ? ` (${r.r.det})` : '') + (r.r.por ? ` · ${r.r.por}` : '') : esperando ? `esperando ${v.dono.name}` : 'falta rolar';
-        const valor = v.ficha ? h('span', { class: 'ger-v', id: `ger-v-${k}`, title: nomeAtr(st.atr) + ' da ficha', text: `${rot(st.atr)} ${v.valor}` })
+        const valor = ehTeste() ? null : v.ficha ? h('span', { class: 'ger-v', id: `ger-v-${k}`, title: nomeAtr(st.atr) + ' da ficha', text: `${rot(st.atr)} ${v.valor}` })
           : h('label', { class: 'atq-man' }, h('span', { text: rot(st.atr) }), h('input', { id: `ger-val-${k}`, class: 'in num', type: 'number', min: 1, max: 100000, step: 1, value: r.valor, disabled: r.st === 'rolou', 'aria-label': `Valor de ${t.name}`, title: 'Este token não tem ficha: o valor a rolar',
             onchange: e => { r.valor = String(e.target.value); paint(); } }));
         const fx = h('label', { class: 'atq-man' }, h('span', { text: 'fixando' }), h('input', { id: `ger-fx-${k}`, class: 'in num', type: 'number', min: 0, max: 99999, step: 1, value: r.fixa, disabled: r.st === 'rolou', 'aria-label': `Quanto fixar na rolagem de ${t.name}`,
@@ -30095,13 +30126,13 @@ const Luta = (() => {
               h('input', { type: 'checkbox', class: 'ck', id: `ger-on-${k}`, checked: r.on, disabled: esperando || r.st === 'rolou', 'aria-label': 'Incluir ' + t.name, onchange: e => { r.on = e.target.checked; paint(); } }),
               tokenAvatar(t, 26), h('span', { class: 'area-n', text: t.name + (t.hidden ? ' (oculto)' : '') })),
             h('span', { class: 'area-res' + (r.st === 'rolou' ? ' ger-tot' : ''), id: `ger-res-${k}`, text: r.st === 'rolou' ? String(r.r.total) : '' })),
-          r.on ? h('div', { class: 'atq-2' }, h('span', { class: 'atq-como' + (r.st === 'rolou' ? '' : ' falta'), id: `ger-como-${k}`, text: como }), valor, r.st === 'rolou' ? null : fx,
-            r.st === 'rolou' || esperando ? null : vantBox(`ger-${k}`, r.vant, nv => { r.vant = nv; guardarVant(t.id, nv); paint(); }, true), acao) : null);      // (lote 140)
+          r.on ? h('div', { class: 'atq-2' }, h('span', { class: 'atq-como' + (r.st === 'rolou' ? '' : ' falta'), id: `ger-como-${k}`, text: como }), valor, r.st === 'rolou' || ehTeste() ? null : fx,
+            r.st === 'rolou' || esperando || ehTeste() ? null : vantBox(`ger-${k}`, r.vant, nv => { r.vant = nv; guardarVant(t.id, nv); paint(); }, true), acao) : null);      // (lote 140)
       }));
       // quem tirou mais (do maior para o menor; empate fica na ordem da lista)
       const feitos = dentro.filter(x => x.r.st === 'rolou').slice().sort((p, q) => q.r.r.total - p.r.r.total);
       resumoEl.hidden = !feitos.length;
-      resumoEl.textContent = feitos.length ? 'Do maior para o menor: ' + feitos.map(x => `${x.v.t.name} ${x.r.r.total}`).join(' · ') + (faltam.length ? ` (faltam ${faltam.length})` : '') : '';
+      resumoEl.textContent = feitos.length ? (ehTeste() ? 'Quantos passaram (do maior para o menor): ' : 'Do maior para o menor: ') + feitos.map(x => `${x.v.t.name} ${x.r.r.total}`).join(' · ') + (faltam.length ? ` (faltam ${faltam.length})` : '') : '';
       if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) n.focus({ preventScroll: true }); }
     };
     function pedir() {
@@ -30114,12 +30145,15 @@ const Luta = (() => {
         vistos.add(v.t.char); lst.push({ c: v.t.char, n: String((Fichas.get(v.t.char) || {}).nome || v.t.name).slice(0, 60) });
       }
       if (!lst.length) return;
+      const teste = ehTeste(), lt = teste ? lerTesteGeral(inTeste.value) : null;
+      if (lt && lt.erro) { toast(lt.erro); return; }
       st.pedindo = true; paint();
-      Pt.registro.pedir({ rot: inNome.value.trim().slice(0, 40), atr: st.atr, alvos: lst }).then(res => {
+      Pt.registro.pedir(Object.assign({ rot: inNome.value.trim().slice(0, 40), alvos: lst }, teste ? { ct: inTeste.value.trim() } : { atr: st.atr })).then(res => {
         st.pedindo = false;
         if (ger !== st) { try { Pt.registro.encerrar(res.id, 'cancelado'); } catch (e) { /* a janela já fechou */ } return; }
         st.pedido = { id: res.id, fim: null, chars: new Set(lst.map(x => x.c)) };
-        toast(lst.length === 1 ? `Pedido enviado: ${lst[0].n} rola ${nomeAtr(st.atr)} pela mesa ao vivo.` : `Pedido enviado: ${lst.length} personagens rolam ${nomeAtr(st.atr)} pela mesa ao vivo.`);
+        const oq = teste ? 'o teste ' + inTeste.value.trim() : nomeAtr(st.atr);
+        toast(lst.length === 1 ? `Pedido enviado: ${lst[0].n} rola ${oq} pela mesa ao vivo.` : `Pedido enviado: ${lst.length} personagens rolam ${oq} pela mesa ao vivo.`);
         paint();
       }, err => { st.pedindo = false; if (ger === st) { toast((err && err.message) || 'O pedido não chegou à mesa. Tente de novo.'); paint(); } });
     }
@@ -30153,6 +30187,7 @@ const Luta = (() => {
       body: h('div', { class: 'area atq ger' },
         h('div', { class: 'atq-top' }, field('Quem rola', selQuem, 'stack'), field('Nome (opcional)', inNome, 'stack')),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'O que rolar' }), chips),
+        testeEl,
         acoesEl,
         h('div', { class: 'area-bar' }, conta, h('span', { class: 'spacer' }), btn('Todos', () => todosMarcados(true), { kind: 'small' }), btn('Nenhum', () => todosMarcados(false), { kind: 'small' })),
         lista, resumoEl,
@@ -30171,7 +30206,7 @@ const Luta = (() => {
     const s = l && l.dados && l.dados.sis;
     if (!s || typeof s !== 'object' || !isGM()) return;
     if (s.t === 'rd' && atq) { try { atq.chegou(l, s); } catch (e) { console.error(e); } }
-    if (s.t === 'ra' && ger) { try { ger.chegou(l, s); } catch (e) { console.error(e); } }
+    if ((s.t === 'ra' || s.t === 'rt') && ger) { try { ger.chegou(l, s); } catch (e) { console.error(e); } }      // (lote 371: rt, o teste de dados)
   }
   window.addEventListener('pagehide', () => { if (atq) encerrarPedido('cancelado'); if (ger) encerrarGeral('cancelado'); });
   // a cena aberta passou a ser outra: os alvos eram da cena de antes, então a janela do ataque fecha (e o pedido, se havia, é cancelado)

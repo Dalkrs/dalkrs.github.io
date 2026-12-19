@@ -838,9 +838,9 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <noscript><p style="padding:20px">Ative o JavaScript do navegador para usar o Tiny Cats.</p></noscript>
 <script src="tc/supabase.js?v=1"></script>
 <script src="tc/config.js?v=1"></script>
-<script src="tc/dice.js?v=4"></script>
+<script src="tc/dice.js?v=5"></script>
 <script src="tc/rules.js?v=45"></script>
-<script src="tc/tc.js?v=67"></script>
+<script src="tc/tc.js?v=68"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -870,7 +870,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.18-7';
+  const VERSAO = '2026.12.18-8';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1356,7 +1356,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       aoVivo.historico().then(linhas => responder({ t: 'registro.tudo', n: m.n, linhas }), e => responder({ t: 'registro.erro', n: m.n, erro: e.message }));
     } else if (m.t === 'registro.pedir') {
       // o ataque com defesa das Cenas (ou a rolagem geral, com um atributo): o pedido vira uma linha da mesa ao vivo (só o mestre pede)
-      (m.dados && typeof m.dados.atr === 'string' ? aoVivo.pedirRolagem : aoVivo.pedirDefesa)(m.dados).then(l => responder({ t: 'registro.pedido', n: m.n, id: l && l.id }), e => responder({ t: 'registro.erro', n: m.n, erro: e.message }));
+      (m.dados && typeof m.dados.ct === 'string' ? aoVivo.pedirTeste : m.dados && typeof m.dados.atr === 'string' ? aoVivo.pedirRolagem : aoVivo.pedirDefesa)(m.dados)      /* (lote 371: ct, o teste de dados) */.then(l => responder({ t: 'registro.pedido', n: m.n, id: l && l.id }), e => responder({ t: 'registro.erro', n: m.n, erro: e.message }));
     } else if (m.t === 'registro.encerrar') {
       aoVivo.encerrarPedido(m.id, m.fim).catch(e => toast(e.message));
     } else if (m.t === 'item.usar' && mesas.atual) {
@@ -2410,7 +2410,44 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const valor = Math.max(0, Math.round(soma));
     return { valor, fixa: Math.min(valor, k.pc.rol ? Math.max(0, Math.round(+k.pc.rol.fixa || 0)) : 0) };
   }
+  /* (lote 371) O cartão do pedido de um teste de dados: cada jogador só clica em Rolar (os dados e o alvo vêm do
+     mestre); quem já rolou mostra quantos passaram e quantos falharam; embaixo, o resumo de todos. */
+  function cartaoDoTeste(l) {
+    const pd = l.dados.pd, est = aoVivo.estadoDoPedido(l), resp = aoVivo.respostasDoPedido(l), a = mesas.atual, mestre = a.papel === 'mestre', eu = conta.usuario.id;
+    let P = null;
+    try { P = TC.dados.col('personagens'); } catch (e) { P = null; }
+    const ehMestre = uid => a.membros.some(m => m.usuario_id === uid && m.papel === 'mestre');
+    const feitos = [];
+    const linhas = pd.alvos.filter(x => x && typeof x.c === 'string').slice(0, 40).map(x => {
+      const r = resp[x.c], pc = P ? P.pegar(x.c) : null, meu = !mestre && !!pc && pc.dono_id === eu, quem = (pc && pc.nome) || String(x.n || '?');
+      if (r) {
+        const s = r.dados && r.dados.sis, v = s && Number.isInteger(s.v) ? s.v : null, f = s && Number.isInteger(s.f) ? s.f : null;
+        if (v != null) feitos.push(quem + ' ' + v);
+        return h('li', { class: 'ped-a ok' }, h('b', { text: quem }), h('span', { text: (v != null ? v + (v === 1 ? ' passou' : ' passaram') + (f != null ? ', ' + f + (f === 1 ? ' falhou' : ' falharam') : '') : 'rolou') + (ehMestre(r.autor_id) && !(pc && pc.dono_id === r.autor_id) ? ' (pelo mestre)' : '') }));
+      }
+      if (est !== 'aberto') return h('li', { class: 'ped-a' }, h('b', { text: quem }), h('span', { text: 'não rolou' }));
+      if (!meu) return h('li', { class: 'ped-a' }, h('b', { text: quem }), h('span', { text: 'aguardando' }));
+      const chave = l.id + '|' + x.c, ocupado = pedOcupado.has(chave);
+      const b = h('button', { type: 'button', class: 'btn pri sm', id: 'pedb-' + chave, disabled: ocupado, text: ocupado ? 'Rolando…' : 'Rolar ' + pd.ct, title: 'Cada dado é um teste: conta quantos passaram' });
+      b.addEventListener('click', async () => {
+        if (pedOcupado.has(chave)) return;
+        pedOcupado.add(chave); repintarPedido(l.id);
+        try { await aoVivo.responderTeste(l, x.c); } catch (e) { toast((e && e.message) || 'A rolagem não chegou à mesa. Tente de novo.'); }
+        pedOcupado.delete(chave); repintarPedido(l.id);
+      });
+      return h('li', { class: 'ped-a meu' }, h('div', { class: 'ped-q' }, h('b', { text: quem })), h('div', { class: 'ped-r' }, b));
+    });
+    const fim = est === 'aplicado' ? 'O mestre encerrou o teste.' : est === 'cancelado' ? 'O mestre cancelou este pedido.' : est === 'expirado' ? 'Este pedido expirou.' : null;
+    return h('li', { class: 'it rol ped ' + est, 'data-id': l.id, 'data-ped': est, style: 'border-left-color:' + corDe(l.autor_id) },
+      h('div', { class: 'it-h' }, h('b', { text: l.autor_nome }), h('span', { class: 'or', text: l.origem === 'cena' ? 'Cenas' : 'Mesa' }), h('time', { text: hora(l.criado_em) })),
+      h('div', { class: 'tt', text: (pd.rot ? String(pd.rot).slice(0, 40) + ': ' : '') + 'rolem o teste ' + pd.ct }),
+      h('div', { class: 'ped-d', text: 'Cada dado é um teste: conta quantos passaram e quantos falharam.' }),
+      h('ul', { class: 'ped-l' }, ...linhas),
+      feitos.length ? h('div', { class: 'ped-f ped-resumo', text: 'Quantos passaram: ' + feitos.join(' · ') }) : null,
+      fim ? h('div', { class: 'ped-f', text: fim }) : null);
+  }
   function cartaoDoPedido(l) {
+    if (l.dados && l.dados.pd && typeof l.dados.pd.ct === 'string') return cartaoDoTeste(l);      // (lote 371)
     const d = l.dados, pd = d.pd, est = aoVivo.estadoDoPedido(l), resp = aoVivo.respostasDoPedido(l), a = mesas.atual, mestre = a.papel === 'mestre', eu = conta.usuario.id;
     // (a rolagem geral das Cenas: o mesmo cartão, com um atributo no lugar das defesas)
     const geral = typeof pd.atr === 'string', nome = aoVivo.nomeDoPedido(pd), validas = geral ? [pd.atr] : pd.defs.filter(k => typeof k === 'string');
@@ -2612,7 +2649,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     }
     // a defesa que alguém rolou a pedido aparece no cartão do pedido
     const sis = l.dados && l.dados.sis;
-    if (sis && (sis.t === 'rd' || sis.t === 'ra') && typeof sis.p === 'string') repintarPedido(sis.p);
+    if (sis && (sis.t === 'rd' || sis.t === 'ra' || sis.t === 'rt') && typeof sis.p === 'string') repintarPedido(sis.p);
     // um pedido de defesa para um personagem meu: se a mesa ao vivo está fechada, um aviso leva até ela
     if (novo && !velho && aoVivo.idade(l) < 90000 && pedidoParaMim(l)) {
       if (vivo.hidden) { const pd = l.dados.pd, oQue = typeof pd.atr === 'string' ? aoVivo.nomeDoPedido(pd) || 'um atributo' : 'a defesa'; pulsar(btnVivo); $('trDados').classList.add('pede'); toast('O mestre pediu que você role ' + oQue + '.', 'Abrir a mesa ao vivo', () => mostrarVivo(true, true), 12000); }
