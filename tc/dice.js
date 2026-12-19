@@ -612,6 +612,7 @@
     { cmd: '/r <dados> <sinal> <alvo>', desc: 'Rola e diz se passou. Ex.: /r 1d20+5 >= 15. Sinais: >=, >, =, <= e <.' },
     { cmd: '/fixa <atributo> [fixa]', desc: 'Rola um atributo com fixa: um dado de (atributo − fixa) lados, mais a fixa. Ex.: /fixa 60 20. Sem a fixa, rola o atributo inteiro. Atalho: /f.' },
     { cmd: '/fixa <atributo> [fixa] <sinal> <alvo>', desc: 'Rola com fixa e diz se passou. Ex.: /fixa 60 20 >= 45.' },
+    { cmd: '/r <dados>: <título>', desc: 'Dá um nome à rolagem, depois de dois-pontos. Ex.: /r 2d6+3: Gêmeos, /f 60 20: Medo, /t 4d20 > 10: Linhagem. O nome aparece em cima do resultado.' },
     { cmd: '/t <dados> <sinal> <alvo>', desc: 'Cada dado é um teste: conta quantos passaram e quantos falharam. Ex.: /t 4d20 > 10. O bônus vale para cada dado (/t 4d20+2 > 10). Vários grupos de uma vez, com vírgula: /t 5d20 > 10, 6d20 > 8.' },
     { cmd: '/pedir <dados> <sinal> <alvo> para <nomes>', desc: 'Só o mestre: pede um teste de dados aos jogadores (cada dado é um teste). Ex.: /pedir 4d20 > 10 para Dain e Astie. Sem “para”, vai para todos os personagens dos jogadores.' },
     { cmd: '/me <ação>', desc: 'Conta uma ação do personagem. Ex.: /me saca a espada.' },

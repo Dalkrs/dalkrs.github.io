@@ -591,6 +591,42 @@
       else if (!painel.hidden) pintarLista();
       return c.id;
     }
+    /* (lote 374) Exportar rolagens do chat para o caderno do mestre.
+       capitulosMeus(): [{ id, t }] do "Meu caderno" (o da sessão e o do plano também), na ordem da lista.
+       exportar(linhas, alvo): linhas = [{ hora, texto }]; alvo = o id de um capítulo, ou { novo: 'Título' }.
+       Põe um título pequeno com a data e uma linha por rolagem, no fim do capítulo. → o id (ou null). */
+    function capitulosMeus() {
+      if (!eMestre() || !D()) return [];
+      const cad0 = cad; cad = 'meu';
+      const l = capitulos().filter(c => !c.apag).sort((a, b) => a.ord - b.ord).map(c => ({ id: c.id, t: c.t }));
+      cad = cad0;
+      return l;
+    }
+    function exportar(linhas, alvo) {
+      const ls = (Array.isArray(linhas) ? linhas : []).filter(x => x && String(x.texto || '').trim()).slice(0, 200);
+      if (!ls.length || !eMestre() || !D() || !alvo) return null;
+      salvarJa();
+      const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+      const html = '<h4>Rolagens · ' + dd + '</h4>' + ls.map(x => '<p>' + (x.hora ? '<b>' + esc(x.hora) + '</b> ' : '') + esc(String(x.texto).trim().slice(0, 600)) + '</p>').join('');
+      const cad0 = cad; cad = 'meu';
+      let id = null;
+      try {
+        const cs = capitulos();
+        if (typeof alvo === 'object' && alvo.novo != null) {
+          const t = String(alvo.novo || '').trim().slice(0, MAX_TIT) || 'Rolagens';
+          id = PRE + novoId();
+          gravar(id, { t, tags: ['rolagens'], camp: campDaVista(), html, ord: cs.reduce((m, x) => Math.max(m, x.ord), 0) + 1, pc: null }, true);
+        } else {
+          const c = cs.find(x => x.id === alvo && !x.apag);
+          if (!c) return null;
+          id = c.id;
+          gravar(c.id, Object.assign({}, c, { html: (textoDe(c.html) ? c.html : '') + html }));
+        }
+      } finally { cad = cad0; }
+      if (!painel.hidden && atual === id && cad === 'meu') { const ed = painel.querySelector('#nt-texto'); if (ed && document.activeElement !== ed) pintar(); }
+      else if (!painel.hidden) pintarLista();
+      return id;
+    }
     /* abrirPlano(faixa): o capítulo "Próxima sessão" (o marcado como plano; criado com as seções, se não existe), em tela
        cheia; faixa: { texto, botoes: [{ texto, pri, acao }] } em cima do caderno (o passo a passo dos lembretes). */
     function abrirPlano(faixa) {
@@ -662,7 +698,7 @@
     mesaMudou();
     tela(guarda.ler('tinycats:notas-cheia') === '1');
     mesas.on('muda', () => tela(painel.classList.contains('cheia')));
-    return { abrir, salvarJa, limpar, abrirCap, anotar, abrirPlano, mostrarFaixa, tela, separarTxt, eMestre };
+    return { abrir, salvarJa, limpar, abrirCap, anotar, abrirPlano, mostrarFaixa, tela, separarTxt, eMestre, capitulosMeus, exportar };
   }
   (window.TC || (window.TC = {})).notas = { iniciar, limpar };
 })();

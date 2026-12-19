@@ -270,7 +270,7 @@
       function guardarPronto() {
         const t = txt.value.trim();
         if (!t) { mostrarErro('Escreva na caixa o que guardar. Ex.: 40 10 (Percepção dos guardas).'); txt.focus(); return; }
-        const c = aoVivo.lerRapida(t);
+        const c = aoVivo.lerRapida(aoVivo.comTitulo ? aoVivo.comTitulo(t, true)[0] : t);
         if (c.type === 'erro') { mostrarErro(c.message); return; }
         const l = lerProntos().filter(p => p.t !== t);
         l.push({ n: (tit.value.trim() || t).slice(0, 40), t });

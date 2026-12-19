@@ -990,10 +990,11 @@
     return c;
   };
   aoVivo.rolarRapida = async (texto, opt = {}) => {
-    const c = aoVivo.lerRapida(texto);
+    const [cmd, tit] = comTitulo(texto, true);      // (lote 374) "2d6+3: Gêmeos"
+    const c = aoVivo.lerRapida(cmd);
     if (c.type === 'erro') return { erro: c.message };
     let d;
-    const titulo = String(opt.titulo || '').trim().slice(0, 120);
+    const titulo = String(opt.titulo || tit || '').trim().slice(0, 120);
     if (c.type === 'dados') {
       const r = D().rollExpr(c.expr);
       if (!r.ok) return { erro: r.error };
@@ -1217,10 +1218,21 @@
     if (!alvos.length) return { erro: 'Não há personagens de jogadores para pedir o teste.' };
     try { await aoVivo.pedirTeste({ ct, alvos: alvos.map(l => ({ c: l.id, n: l.nome || '?' })), origem: 'mesa' }); return { ok: true }; } catch (e) { return { erro: e.message }; }
   }
+  /* (lote 374) O título da rolagem depois de dois-pontos: "/r 2d6+3: Gêmeos", "/f 60 20: Medo", "/t 4d20 > 10: Linhagem"
+     (e na rolagem rápida, "2d6+3: Gêmeos"). → [o comando sem o título, o título] */
+  function comTitulo(texto, rapida) {
+    const t = String(texto == null ? '' : texto);
+    if (!rapida && !/^\s*\/(r|rolar|roll|f|fixa|t|teste|testes)\b/i.test(t)) return [t, ''];
+    const i = t.indexOf(':');
+    if (i < 0) return [t, ''];
+    return [t.slice(0, i), t.slice(i + 1).replace(/\s+/g, ' ').trim().slice(0, 80)];
+  }
+  aoVivo.comTitulo = comTitulo;
   aoVivo.comando = async texto => {
     const pm = /^\/pedir(?:\s+([\s\S]*))?$/i.exec(String(texto == null ? '' : texto).trim());
     if (pm) return pedirPeloChat(pm[1]);
-    const c = D().command(texto);
+    const [cmd, tit] = comTitulo(texto);
+    const c = D().command(cmd);
     if (c.type === 'chat') { if (!c.text) return { ok: true }; await aoVivo.fala(c.text); return { ok: true }; }
     if (c.type === 'me') { await aoVivo.acao(c.text); return { ok: true }; }
     if (c.type === 'ajuda') return { ajuda: D().HELP };
@@ -1228,19 +1240,19 @@
     if (c.type === 'dados') {
       const r = D().rollExpr(c.expr);
       if (!r.ok) return { erro: r.error };
-      await aoVivo.rolagem(deResultado('dados', '', { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check));
+      await aoVivo.rolagem(deResultado('dados', tit, { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check));
       return { ok: true };
     }
     if (c.type === 'conta') {      // (lote 371)
       const r = D().rollConta(c.grupos);
       if (!r.ok) return { erro: r.error };
-      await aoVivo.rolagem(deConta('', r));
+      await aoVivo.rolagem(deConta(tit, r));
       return { ok: true };
     }
     if (c.type === 'fixa') {
       const r = D().rollFixa(c.atributo, c.fixa);
       if (!r.ok) return { erro: r.error };
-      await aoVivo.rolagem(deResultado('fixa', '', { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total }, c.check));
+      await aoVivo.rolagem(deResultado('fixa', tit, { mode: 'fixa', atributo: r.atributo, fixa: r.fixa, dieValue: r.dieValue, total: r.total }, c.check));
       return { ok: true };
     }
     return { erro: 'Não entendi. Escreva /ajuda para ver os comandos.' };
