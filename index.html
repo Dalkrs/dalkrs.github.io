@@ -391,9 +391,9 @@ dialog.pista { width: min(760px, calc(100% - 24px)); }
 .mini:hover { color: var(--danger); background: var(--hover); }
 /* (lote 374) exportar rolagens para o caderno */
 .mini.exp:hover { color: var(--lamp); }
-.it.rol.marcavel { cursor: pointer; padding-left: 34px; }
-.it.rol .exp-ck { position: absolute; left: 9px; top: 10px; width: 17px; height: 17px; accent-color: var(--lamp); cursor: pointer; }
-.it.rol.marcada { background: color-mix(in srgb, var(--lamp) 12%, transparent); }
+.it.marcavel { cursor: pointer; padding-left: 34px !important; }
+.it .exp-ck { position: absolute; left: 9px; top: 6px; width: 17px; height: 17px; accent-color: var(--lamp); cursor: pointer; }
+.it.marcada { background: color-mix(in srgb, var(--lamp) 12%, transparent); }
 .exp-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 10px 6px; padding: 8px 10px; border: 1px solid var(--lamp); border-radius: 8px; background: var(--surface); font-size: 13px; }
 .exp-barra b { font-weight: 600; }
 .exp-barra .sp { flex: 1; }
@@ -870,7 +870,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
-<script src="tc/notas.js?v=10"></script>
+<script src="tc/notas.js?v=11"></script>
 <script src="tc/dom.js?v=2"></script>
 <script src="tc/escudo.js?v=7"></script>
 <script src="tc/escudo-puzzles.js?v=2"></script>
@@ -896,7 +896,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.19-3';
+  const VERSAO = '2026.12.19-4';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2400,7 +2400,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     }
     const podeExp = exportavel(l);
     if (podeExp && expSel) {          // (lote 374) escolhendo várias para exportar: a caixinha
-      const ck = h('input', { type: 'checkbox', class: 'exp-ck', checked: expSel.has(l.id), 'aria-label': 'Marcar esta rolagem para exportar' });
+      const ck = h('input', { type: 'checkbox', class: 'exp-ck', checked: expSel.has(l.id), 'aria-label': 'Marcar para exportar' });
       const trocar = () => { if (expSel.has(l.id)) expSel.delete(l.id); else expSel.add(l.id); el.classList.toggle('marcada', expSel.has(l.id)); ck.checked = expSel.has(l.id); pintarBarraExp(); };
       ck.addEventListener('click', e => { e.stopPropagation(); trocar(); });
       el.addEventListener('click', e => { if (!e.target.closest('button, a, input')) trocar(); });
@@ -2409,7 +2409,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     }
     const acts = [];
     if (podeExp && !expSel) {
-      const b = h('button', { type: 'button', class: 'mini exp', title: 'Exportar para o caderno', 'aria-label': 'Exportar esta rolagem para o bloco de notas', onclick: e => abrirExportar([l.id], e.currentTarget) });
+      const b = h('button', { type: 'button', class: 'mini exp', title: 'Exportar para o caderno', 'aria-label': l.tipo === 'rolagem' ? 'Exportar esta rolagem para o bloco de notas' : 'Exportar este texto para o bloco de notas', onclick: e => abrirExportar([l.id], e.currentTarget) });
       b.innerHTML = EXP_SVG;
       acts.push(b);
     }
@@ -2432,10 +2432,17 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const CHAVE_EXP = 'tinycats:exp-cap';
   let expSel = null;           // Set dos ids marcados, enquanto escolhe várias
   function exportavel(l) {
-    if (!l || l.tipo !== 'rolagem' || aoVivo.estadoDoPedido(l)) return false;
-    if (!notasApi || !notasApi.eMestre || !notasApi.eMestre()) return false;
+    if (!l || !notasApi || !notasApi.eMestre || !notasApi.eMestre()) return false;
     const d = l.dados || {};
+    if (l.tipo === 'fala' || l.tipo === 'acao') return !!String(d.texto || '').trim();      // (lote 376) os textos do chat
+    if (l.tipo !== 'rolagem' || aoVivo.estadoDoPedido(l)) return false;
     return d.total != null || !!d.resumo || !!d.titulo;
+  }
+  // (lote 376) um texto do chat: "Bruno (Dain): texto" · a ação: "✦ Dain sai correndo"
+  function textoDaFala(l) {
+    const d = l.dados || {};
+    if (l.tipo === 'acao') return '✦ ' + (d.como || l.autor_nome || '') + ' ' + String(d.texto || '').trim();
+    return (l.autor_nome || '') + (d.como && d.como !== l.autor_nome ? ' (' + d.como + ')' : '') + ': ' + String(d.texto || '').trim();
   }
   // "Gêmeos — Bruno (Dain): 11 · 2d6+3: 4, 4 +3 · ✓ Passou"
   function textoDaRolagem(l) {
@@ -2465,16 +2472,18 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const ir = () => {
       let alvo = sel.value;
       if (alvo === '__novo') alvo = { novo: nome.value.trim() || 'Rolagens' };
-      const linhas = itens.slice().sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em))).map(l => ({ hora: hora(l.criado_em), texto: textoDaRolagem(l) }));
+      const linhas = itens.slice().sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em))).map(l => ({ hora: hora(l.criado_em), texto: l.tipo === 'rolagem' ? textoDaRolagem(l) : textoDaFala(l), rol: l.tipo === 'rolagem' }));
       const id = notasApi.exportar(linhas, alvo);
       if (!id) { toast('Não deu para exportar agora.'); return; }
       gravar(CHAVE_EXP, id);
       fecharExp(); sairDaEscolha();
-      toast(linhas.length === 1 ? 'Rolagem exportada para o caderno.' : linhas.length + ' rolagens exportadas para o caderno.', 'Abrir', () => notasApi.abrirCap(id));
+      toast(linhas.length === 1 ? (linhas[0].rol ? 'Rolagem exportada' : 'Texto exportado') + ' para o caderno.' : linhas.length + ' itens exportados para o caderno.', 'Abrir', () => notasApi.abrirCap(id));
     };
     const pop = h('div', { class: 'exp-pop', id: 'expPop', role: 'dialog', 'aria-label': 'Exportar para o caderno' },
-      h('h4', { text: itens.length === 1 ? 'Exportar esta rolagem' : 'Exportar ' + itens.length + ' rolagens' }),
-      h('p', { class: 'dica', text: 'Vai para o fim do capítulo do seu caderno, com a hora.' }),
+      h('h4', { text: (() => { const nr = itens.filter(l => l.tipo === 'rolagem').length, nt = itens.length - nr;
+        if (itens.length === 1) return nr ? 'Exportar esta rolagem' : 'Exportar este texto';
+        return 'Exportar ' + [nr ? nr + (nr === 1 ? ' rolagem' : ' rolagens') : '', nt ? nt + (nt === 1 ? ' texto' : ' textos') : ''].filter(Boolean).join(' e '); })() }),
+      h('p', { class: 'dica', text: 'Vai para o fim do capítulo do seu caderno, com a hora. Um risco separa cada rolagem.' }),
       sel, nome,
       h('div', { class: 'bts' },
         !expSel ? h('button', { type: 'button', class: 'btn sm', id: 'expVarias', text: 'Escolher várias', onclick: () => { fecharExp(); entrarNaEscolha(ids); } }) : null,
@@ -2494,7 +2503,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!expSel) { if (b) b.remove(); return; }
     if (!b) { b = h('div', { class: 'exp-barra', id: 'expBarra', role: 'toolbar', 'aria-label': 'Escolher rolagens para exportar' }); feed.before(b); }
     const n = expSel.size;
-    b.replaceChildren(h('span', { text: 'Clique nas rolagens para marcar.' }), h('b', { id: 'expN', text: n + (n === 1 ? ' marcada' : ' marcadas') }), h('span', { class: 'sp' }),
+    b.replaceChildren(h('span', { text: 'Clique nas rolagens e nos textos para marcar.' }), h('b', { id: 'expN', text: n + (n === 1 ? ' marcada' : ' marcadas') }), h('span', { class: 'sp' }),
       h('button', { type: 'button', class: 'btn sm', text: 'Cancelar', onclick: sairDaEscolha }),
       h('button', { type: 'button', class: 'btn sm pri', id: 'expBarraIr', text: 'Exportar', disabled: !n, onclick: e => abrirExportar([...expSel], e.currentTarget) }));
   }

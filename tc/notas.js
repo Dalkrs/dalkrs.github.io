@@ -593,7 +593,7 @@
     }
     /* (lote 374) Exportar rolagens do chat para o caderno do mestre.
        capitulosMeus(): [{ id, t }] do "Meu caderno" (o da sessão e o do plano também), na ordem da lista.
-       exportar(linhas, alvo): linhas = [{ hora, texto }]; alvo = o id de um capítulo, ou { novo: 'Título' }.
+       exportar(linhas, alvo): linhas = [{ hora, texto, rol }] (rol: false = um texto do chat, sem risco antes); alvo = o id de um capítulo, ou { novo: 'Título' }.
        Põe um título pequeno com a data e uma linha por rolagem, no fim do capítulo. → o id (ou null). */
     function capitulosMeus() {
       if (!eMestre() || !D()) return [];
@@ -607,7 +607,7 @@
       if (!ls.length || !eMestre() || !D() || !alvo) return null;
       salvarJa();
       const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
-      const html = '<h4>Rolagens · ' + dd + '</h4>' + ls.map(x => '<p>' + (x.hora ? '<b>' + esc(x.hora) + '</b> ' : '') + esc(String(x.texto).trim().slice(0, 600)) + '</p>').join('<hr>');      // (lote 375) um risco entre uma rolagem e outra
+      const html = '<h4>Rolagens · ' + dd + '</h4>' + ls.map((x, i) => (i > 0 && x.rol !== false ? '<hr>' : '') + '<p>' + (x.hora ? '<b>' + esc(x.hora) + '</b> ' : '') + esc(String(x.texto).trim().slice(0, 600)) + '</p>').join('');      // (lote 375/376) um risco antes de cada rolagem nova; os textos (rol: false) ficam junto da rolagem de cima
       const cad0 = cad; cad = 'meu';
       let id = null;
       try {

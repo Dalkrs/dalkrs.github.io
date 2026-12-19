@@ -34,6 +34,8 @@ const { ok, end } = checker();
   ok(await E(() => TC.notas.limpar('<p>a</p><hr><p>b</p>') === '<p>a</p><hr><p>b</p>'), 'o risco passa pelo limpar');
   ok(!/<b>x<\/b>/.test(r.html) && /&lt;b&gt;x/.test(r.html), 'o texto da rolagem é escapado');
   ok(await E(() => window.__api.exportar([], { novo: 'x' }) === null), 'sem linhas: nada');
+  const r3 = await E(() => { const id = window.__api.exportar([{ hora: '1', texto: 'R1', rol: true }, { hora: '2', texto: 'T1', rol: false }, { hora: '3', texto: 'T2', rol: false }, { hora: '4', texto: 'R2', rol: true }, { hora: '5', texto: 'T3', rol: false }], { novo: 'Mix' }); const d = window.__docs.get(id); return (d.dados || d).html; });
+  ok(/R1<\/p><p><b>2<\/b> T1<\/p><p><b>3<\/b> T2<\/p><hr><p><b>4<\/b> R2<\/p><p><b>5<\/b> T3/.test(r3) && (r3.match(/<hr>/g) || []).length === 1, 'texto sem risco; o risco vem antes da rolagem nova: ' + r3);
   await mk('jogador'); await w(100);
   ok(await E(() => window.__api.exportar([{ texto: 'a' }], { novo: 'x' }) === null && window.__api.capitulosMeus().length === 0), 'quem joga não exporta');
 
