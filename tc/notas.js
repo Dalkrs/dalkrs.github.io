@@ -32,7 +32,7 @@
 (() => {
   'use strict';
   const PRE = 'notas:', PRE_J = 'notasj:', PRE_G = 'notasg:';
-  const PERMITIDAS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H3', 'H4', 'P', 'BR', 'DIV']);
+  const PERMITIDAS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H3', 'H4', 'P', 'BR', 'DIV', 'HR']);
   const MAX_HTML = 60000, MAX_TIT = 80, MAX_TAGS = 8;
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -607,7 +607,7 @@
       if (!ls.length || !eMestre() || !D() || !alvo) return null;
       salvarJa();
       const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
-      const html = '<h4>Rolagens · ' + dd + '</h4>' + ls.map(x => '<p>' + (x.hora ? '<b>' + esc(x.hora) + '</b> ' : '') + esc(String(x.texto).trim().slice(0, 600)) + '</p>').join('');
+      const html = '<h4>Rolagens · ' + dd + '</h4>' + ls.map(x => '<p>' + (x.hora ? '<b>' + esc(x.hora) + '</b> ' : '') + esc(String(x.texto).trim().slice(0, 600)) + '</p>').join('<hr>');      // (lote 375) um risco entre uma rolagem e outra
       const cad0 = cad; cad = 'meu';
       let id = null;
       try {
@@ -620,7 +620,7 @@
           const c = cs.find(x => x.id === alvo && !x.apag);
           if (!c) return null;
           id = c.id;
-          gravar(c.id, Object.assign({}, c, { html: (textoDe(c.html) ? c.html : '') + html }));
+          gravar(c.id, Object.assign({}, c, { html: (textoDe(c.html) ? c.html + '<hr>' : '') + html }));
         }
       } finally { cad = cad0; }
       if (!painel.hidden && atual === id && cad === 'meu') { const ed = painel.querySelector('#nt-texto'); if (ed && document.activeElement !== ed) pintar(); }

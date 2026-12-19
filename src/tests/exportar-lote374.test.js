@@ -30,6 +30,8 @@ const { ok, end } = checker();
   ok(r.id && r.id === r.id2, 'cria o capítulo novo e depois exporta no mesmo: ' + JSON.stringify([r.id, r.id2]));
   ok(r.caps.some(c => c.id === r.id && c.t === 'Linhagens'), 'o capítulo aparece na lista para escolher');
   ok(/Gêmeos/.test(r.html) && /Linhagem — Bruno: 3/.test(r.html) && (r.html.match(/<h4>Rolagens/g) || []).length === 2, 'as rolagens vão para o fim, com o título da data: ' + r.html);
+  ok((r.html.match(/<hr>/g) || []).length === 2, 'um risco entre as rolagens e um antes da exportação seguinte: ' + (r.html.match(/<hr>/g) || []).length);
+  ok(await E(() => TC.notas.limpar('<p>a</p><hr><p>b</p>') === '<p>a</p><hr><p>b</p>'), 'o risco passa pelo limpar');
   ok(!/<b>x<\/b>/.test(r.html) && /&lt;b&gt;x/.test(r.html), 'o texto da rolagem é escapado');
   ok(await E(() => window.__api.exportar([], { novo: 'x' }) === null), 'sem linhas: nada');
   await mk('jogador'); await w(100);
