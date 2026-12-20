@@ -353,7 +353,8 @@ const Regiao = (() => {
     // os pontos de interesse: quantos, pelo tamanho; os tipos sorteados (o vau só com rio)
     const tipos = ['clareira', 'gruta', 'ninho', 'vau'].filter(t => t !== 'vau' || P.aguas.some(a => a.k === 'rio'));
     for (let i = tipos.length - 1; i > 0; i--) { const k = Math.floor(K.rT() * (i + 1)); [tipos[i], tipos[k]] = [tipos[k], tipos[i]]; }
-    const escolhidos = tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
+    // (lote 389) o Continuar o mapa pode pedir os pontos (só a gruta; ou nenhum)
+    const escolhidos = Array.isArray(o.pontos) ? tipos.filter(t => o.pontos.includes(t)) : tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
     // o caminho (sem caminho, a rosa ainda põe trilhas)
     const tipoCam = caminho === 'nenhum' ? (T8.portoes.length ? 'trilha' : null) : caminho;
     const conta = camDoMapa ? poeCaminhos(K, F, T8, 'trilha', vau, sT, F.linhas.caminhos) : tipoCam ? poeCaminhos(K, F, T8, tipoCam, vau, sT) : { pontes: 0 };
@@ -486,7 +487,7 @@ const Regiao = (() => {
         rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + '.' : null }));
   }
   const opcoesDe = st => Object.assign({ bioma: st.bioma, mistura: st.mistura, agua: st.agua, caminho: st.caminho, tamanho: st.tamanho, marcas: !!st.marcas },
-    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
+    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Array.isArray(st.pontos) ? { pontos: st.pontos.slice() } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
   function aplicarOpcoes(st, o, op) {
     if (B.BIO[o.bioma]) st.bioma = o.bioma;
     if (typeof o.mistura === 'string' && B.FRACAO[o.mistura] != null) st.mistura = o.mistura;

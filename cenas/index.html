@@ -1775,6 +1775,18 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .kit-op .kit-num { width: 22px; height: 22px; border-radius: 50%; background: var(--kc); color: #10131b; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
 .kit-op.on { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 22%, transparent); }
 .kit-op:disabled { opacity: .35; cursor: not-allowed; }
+/* (lote 389) a janela do Continuar o mapa */
+.cont-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.cont-prev { position: relative; }
+.cont-cv { width: 100%; height: auto; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #0d1018; cursor: crosshair; image-rendering: pixelated; display: block; }
+.cont-prev.gerando .cont-cv { opacity: .45; }
+.cont-aviso { margin: 6px 0 0; font-size: 13px; opacity: .8; }
+.cont-lado { display: grid; gap: 10px; }
+.cont-rosa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.cont-rosa .seg-b { padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.cont-rosa .seg-b.on { background: var(--acc, #e8b44a); color: #10131b; border-color: transparent; }
+.cont-meio { display: grid; place-items: center; opacity: .4; }
+@media (max-width: 900px) { .cont-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -27911,8 +27923,8 @@ const UI = (() => {
         field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light }, 'Hora do dia')), 'stack'),
         // (lote 295) o mapa que continua: o pedaço vizinho, emendado do lado escolhido (só no mapa em pixel)
         isGM() && sc.px && !sc.px.src ? field('Bioma deste mapa', h('select', { class: 'in', id: 'sc-bio-mapa', 'aria-label': 'O bioma deste mapa (o Continuar usa)', title: 'O Continuar o mapa usa este bioma. No Automático, o site lê o que o mapa guardou ou adivinha pelo chão.', onchange: e => { const v = e.target.value, px = Object.assign({}, Store.scene().px); if (v) px.bio = v; else delete px.bio; Store.tx('Bioma do mapa', () => Store.scn({ px })); } }, [h('option', { value: '' }, 'Automático (o site lê: ' + ((Biomas.BIO[Gerador.biomaDaBorda(sc, 'l').id] || {}).n || '?') + ')')].concat(Biomas.LISTA.map(b => h('option', { value: b.id, selected: sc.px.bio === b.id }, b.n))))) : null,
-        isGM() && sc.px && !sc.px.src ? field('Chão do pedaço novo', h('select', { class: 'in', id: 'sc-continuar-bio', 'aria-label': 'O chão do pedaço novo do mapa', onchange: e => { window.__tcContBio = e.target.value; } }, [h('option', { value: '' }, 'Igual ao mapa (o mesmo da borda)')].concat(Biomas.LISTA.map(b => h('option', { value: b.id, selected: window.__tcContBio === b.id }, 'Mudar aos poucos para: ' + b.n))))) : null,
-        isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', h('div', { class: 'seg', id: 'sc-continuar' }, [['n', '↑ Norte'], ['o', '← Oeste'], ['l', 'Leste →'], ['s', 'Sul ↓']].map(([k, t]) => h('button', { type: 'button', class: 'seg-b', 'data-continuar': k, title: 'Gera a natureza vizinha e emenda deste lado', onclick: async ev => { ev.currentTarget.disabled = true; const r = await Gerador.continuar(Store.scene(), k, window.__tcContBio || undefined); toast(r ? 'O mapa continuou para o ' + t.replace(/[↑↓←→]/g, '').trim().toLowerCase() + '.' : 'Não deu para continuar: o mapa precisa estar em pixel e caber (até 400 quadrados).', r ? { action: 'Desfazer', run: () => { Gerador.desfazerContinuar(r); refresh(); } } : null); refresh(); } }, t))), 'stack') : null,
+        // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
+        isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
         isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
           h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
@@ -45201,7 +45213,8 @@ const Regiao = (() => {
     // os pontos de interesse: quantos, pelo tamanho; os tipos sorteados (o vau só com rio)
     const tipos = ['clareira', 'gruta', 'ninho', 'vau'].filter(t => t !== 'vau' || P.aguas.some(a => a.k === 'rio'));
     for (let i = tipos.length - 1; i > 0; i--) { const k = Math.floor(K.rT() * (i + 1)); [tipos[i], tipos[k]] = [tipos[k], tipos[i]]; }
-    const escolhidos = tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
+    // (lote 389) o Continuar o mapa pode pedir os pontos (só a gruta; ou nenhum)
+    const escolhidos = Array.isArray(o.pontos) ? tipos.filter(t => o.pontos.includes(t)) : tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
     // o caminho (sem caminho, a rosa ainda põe trilhas)
     const tipoCam = caminho === 'nenhum' ? (T8.portoes.length ? 'trilha' : null) : caminho;
     const conta = camDoMapa ? poeCaminhos(K, F, T8, 'trilha', vau, sT, F.linhas.caminhos) : tipoCam ? poeCaminhos(K, F, T8, tipoCam, vau, sT) : { pontes: 0 };
@@ -45334,7 +45347,7 @@ const Regiao = (() => {
         rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + '.' : null }));
   }
   const opcoesDe = st => Object.assign({ bioma: st.bioma, mistura: st.mistura, agua: st.agua, caminho: st.caminho, tamanho: st.tamanho, marcas: !!st.marcas },
-    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
+    Historia.valida(st.historia).length ? { historia: Historia.valida(st.historia) } : null, { achados: st.achados !== false }, st.sozinha && st.sozinha !== 'nada' ? { sozinha: st.sozinha } : null, st.erosao && st.erosao !== 'nada' ? { erosao: st.erosao } : null, Array.isArray(st.pontos) ? { pontos: st.pontos.slice() } : null, Tracado.soMudadas(st.t || Tracado.padrao()));
   function aplicarOpcoes(st, o, op) {
     if (B.BIO[o.bioma]) st.bioma = o.bioma;
     if (typeof o.mistura === 'string' && B.FRACAO[o.mistura] != null) st.mistura = o.mistura;
@@ -60085,53 +60098,103 @@ const Gerador = (() => {
   }
   const DESFAZ = new WeakMap();      // (fora da cena: o banco do navegador não guarda função)
   const desfazerContinuar = sc => { const f = DESFAZ.get(sc); if (!f) return false; DESFAZ.delete(sc); f(); return true; };
-  async function continuar(sc, lado, bioma) {
-    if (!sc || !PixelMapa.valido(sc.px) || sc.px.src) return null;
-    const L = LUGARES.find(l => l.id === 'regiao'); if (!L) return null;
-    const vert = lado === 'n' || lado === 's', W = vert ? sc.cols : Math.max(24, Math.round(sc.rows * 1.2)), H = vert ? Math.max(18, Math.round(sc.cols * 0.6)) : sc.rows;
-    if ((vert ? sc.rows + H : sc.cols + W) > 400) return null;
-    // (lote 316) o que chega na borda (a água e os caminhos) continua no pedaço novo; ele nasce sem rio nem caminho próprio
-    // que chegue na emenda (às vezes, um lago no meio), sem construção sozinha e sem o traçado guardado
-    const faixas = Emenda.bordaDe(sc.px, lado);
-    // (lote 326) o chão de antes: sem bioma pedido, o pedaço novo é do mesmo bioma da borda; com outro, ele muda aos poucos
-    const deAntes = Emenda.biomaDaBorda(sc.px, lado), outro = bioma && bioma !== deAntes.id ? bioma : null;
-    bioma = outro || deAntes.id;
-    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H, agua: Emenda.temAgua(faixas) || Math.random() < 0.5 ? 'nenhuma' : 'lago', caminho: 'nenhum', sozinha: 'nada', t: Tracado.limpar({}) });
-    const p = L.gerar(st, { seed: 1 + Math.floor(Math.random() * 2147483000), estilo: 'comum' });
-    // a cena do pedaço é feita sem ir para a lista (é só para tirar as peças dela)
-    const a = Store.addScene, ps = Persist.scene, pm = Persist.meta; let cap = null;
+  /* (lote 389) O Continuar o mapa em partes: gerar o pedaço (guardado, para a prévia não gerar de novo a cada clique),
+     emendar numa cópia da cena e, no fim, aplicar a cópia na cena de verdade (com o Desfazer).
+     op: { bioma, tam: 'p'|'m'|'g', conteudo: 'surpresa'|'nada'|'gruta'|tipo da Sozinha, nevoa, saidas: [[x, y] em
+     quadrados do mapa final], seed }. lado: n, s, l, o ou as diagonais ne, no, se, so (o norte e depois o leste…). */
+  const TAM_CONT = { p: 0.4, m: 0.6, g: 0.9 };
+  const CONTEUDOS = [['surpresa', 'Surpresa (o que a natureza der)'], ['nada', 'Nada, só natureza'], ['gruta', 'Entrada de caverna'], ['torre', 'Torre ou ruína (posto)'], ['acampamento', 'Acampamento'], ['casa', 'Casa / cabana'], ['moinho', 'Moinho e celeiro']];
+  const DIAG = { ne: ['n', 'l'], no: ['n', 'o'], se: ['s', 'l'], so: ['s', 'o'] };
+  const GUARDA = new Map();
+  async function gerarPedaco(sc, lado, op, bioma, faixas) {
+    const vert = lado === 'n' || lado === 's', f = TAM_CONT[op.tam] || TAM_CONT.m;
+    const W = vert ? sc.cols : Math.max(12, Math.round(sc.rows * f * 2)), H = vert ? Math.max(10, Math.round(sc.cols * f)) : sc.rows;
+    const chave = [lado, W, H, bioma, op.conteudo || 'surpresa', op.seed, Emenda.temAgua(faixas)].join('|');
+    if (GUARDA.has(chave)) return JSON.parse(GUARDA.get(chave));
+    const L = LUGARES.find(l => l.id === 'regiao');
+    const cont = op.conteudo || 'surpresa', soz = typeof Sozinha !== 'undefined' && Sozinha.valido(cont) !== 'nada' ? cont : 'nada';
+    const rnd0 = ((op.seed || 1) * 2654435761) >>> 0;
+    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H, agua: Emenda.temAgua(faixas) || rnd0 % 2 ? 'nenhuma' : 'lago', caminho: 'nenhum', sozinha: soz, t: Tracado.limpar({}) },
+      cont === 'surpresa' ? null : { pontos: cont === 'gruta' ? ['gruta'] : [] });
+    const p = L.gerar(st, { seed: op.seed || 1, estilo: 'comum' });
+    const a = Store.addScene, ps = Persist.scene, pm = Persist.meta; let cap = null, novo;
     Store.addScene = x => { cap = x; }; Persist.scene = () => {}; Persist.meta = () => {};
-    let novo;
     try { novo = await L.criar(p, 'pedaço', { pixel: true, hora: sc.tone, relevo: true, o: st }); } finally { Store.addScene = a; Persist.scene = ps; Persist.meta = pm; }
     novo = cap || novo;
     if (!novo || !PixelMapa.valido(novo.px)) return null;
+    const txt = JSON.stringify(novo);
+    if (GUARDA.size > 12) GUARDA.delete(GUARDA.keys().next().value);
+    GUARDA.set(chave, txt);
+    return JSON.parse(txt);
+  }
+  // um passo (um lado) na cópia `sc`; → true se emendou
+  async function passo(sc, lado, op) {
+    if (!sc || !PixelMapa.valido(sc.px) || sc.px.src) return false;
+    const vert = lado === 'n' || lado === 's';
+    const faixas = Emenda.bordaDe(sc.px, lado);
+    const deAntes = Emenda.biomaDaBorda(sc.px, lado), outro = op.bioma && op.bioma !== deAntes.id ? op.bioma : null;
+    const bioma = outro || deAntes.id;
+    const novo = await gerarPedaco(sc, lado, op, bioma, faixas);
+    if (!novo) return false;
+    if ((vert ? sc.rows + novo.rows : sc.cols + novo.cols) > 400) return false;
     const c = sc.cell, k = novo.cell ? c / novo.cell : 1;
-    if (k !== 1) for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) { for (const f of ['x', 'y', 'x1', 'y1', 'x2', 'y2']) if (Number.isFinite(o[f])) o[f] *= k; if (Array.isArray(o.pts)) o.pts = o.pts.map(v => (Array.isArray(v) ? v.map((u, i) => (i < 2 ? u * k : u)) : v * k)); }
-    const nW = novo.cols, nH = novo.rows;
+    if (k !== 1) for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) { for (const f of ['x', 'y', 'x1', 'y1', 'x2', 'y2']) if (Number.isFinite(o[f])) o[f] *= k; if (Array.isArray(o.pts)) o.pts = o.pts.map(v => (Array.isArray(v) ? v.map(z => z * k) : v * k)); if (Number.isFinite(o.r)) o.r *= k; if (Number.isFinite(o.w)) o.w *= k; if (Number.isFinite(o.h) && o.k !== 'ter') o.h *= k; }
+    const nW = novo.cols, nH = novo.rows, velho = { cols: sc.cols, rows: sc.rows };
     let cols = sc.cols, rows = sc.rows, offVelho = [0, 0], offNovo = [0, 0];
     if (lado === 'l') { offNovo = [sc.cols, 0]; cols += nW; rows = Math.max(rows, nH); }
     else if (lado === 's') { offNovo = [0, sc.rows]; rows += nH; cols = Math.max(cols, nW); }
     else if (lado === 'o') { offVelho = [nW, 0]; cols += nW; rows = Math.max(rows, nH); }
     else { offVelho = [0, nH]; rows += nH; cols = Math.max(cols, nW); }
-    const velhoPx = sc.px, antes = JSON.parse(JSON.stringify(sc));
-    DESFAZ.set(sc, () => { for (const k of Object.keys(sc)) delete sc[k]; Object.assign(sc, antes); normalizeScene(sc); Persist.scene(sc.id); if (typeof Render !== 'undefined') Render.request(); });
-    {
-      moverTudo(sc, offVelho[0] * c, offVelho[1] * c);
-      if (Array.isArray(sc.andaresJ)) for (const x of sc.andaresJ) { x.x0 += offVelho[0]; x.x1 += offVelho[0]; }
-      moverTudo(novo, offNovo[0] * c, offNovo[1] * c);
-      for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) sc[key].push(o);
-      sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
-      sc.px.n = (velhoPx.n || 0) + 1;
-      sc.cols = cols; sc.rows = rows;
-      try { Emenda.continuar(sc, faixas, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }
-      try { Emenda.costura(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }      // (lote 388) sem corte seco
-      if (outro) try { Emenda.transicao(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH], mat: deAntes.mat }); } catch (e) { console.error(e); }
+    const velhoPx = sc.px;
+    moverTudo(sc, offVelho[0] * c, offVelho[1] * c);
+    if (Array.isArray(sc.andaresJ)) for (const x of sc.andaresJ) { x.x0 += offVelho[0]; x.x1 += offVelho[0]; }
+    // o que era do mapa de antes (para continuar os muros, as cercas e os morros que chegam na emenda)
+    const velhos = { walls: sc.walls.slice(), shapes: sc.shapes.slice() };
+    moverTudo(novo, offNovo[0] * c, offNovo[1] * c);
+    for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) sc[key].push(o);
+    const oDeAntes = (velhoPx.o || []).length;
+    sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
+    sc.px.n = (velhoPx.n || 0) + 1;
+    sc.cols = cols; sc.rows = rows;
+    const g = { lado, novo: [offNovo[0], offNovo[1], nW, nH], velho: [offVelho[0], offVelho[1], velho.cols, velho.rows], saidas: op.saidas || [] };
+    const tenta = (nome, fn) => { try { fn(); } catch (e) { console.error(nome, e); } };
+    tenta('estrada', () => Emenda.continuar(sc, faixas, g));
+    tenta('linhas', () => Emenda.linhas(sc, g, velhos, oDeAntes));
+    tenta('relevo', () => Emenda.relevo(sc, g, velhos.shapes));
+    tenta('costura', () => Emenda.costura(sc, g));      // (lote 388) sem corte seco
+    if (outro) tenta('transicao', () => Emenda.transicao(sc, Object.assign({ mat: deAntes.mat }, g)));
+    if (op.nevoa) {      // (lote 389) o pedaço novo nasce coberto: os jogadores descobrem
+      sc.fog = Object.assign({}, sc.fog, { manual: true });
+      sc.fogOps.push({ id: uid('fg'), m: 'h', k: 'rect', x: offNovo[0] * c, y: offNovo[1] * c, w: nW * c, h: nH * c });
     }
+    normalizeScene(sc);
+    return true;
+  }
+  // → a cópia da cena já emendada (para a prévia), ou null
+  async function preparar(sc, lado, op) {
+    op = Object.assign({ tam: 'm', conteudo: 'surpresa', seed: 1 + Math.floor(Math.random() * 2147483000) }, op);
+    if (!sc || !PixelMapa.valido(sc.px) || sc.px.src) return null;
+    const cp = JSON.parse(JSON.stringify(sc)), lados = DIAG[lado] || [lado];
+    for (const [i, l] of lados.entries()) if (!(await passo(cp, l, Object.assign({}, op, { seed: op.seed + i * 7919, saidas: lados.length > 1 ? [] : op.saidas })))) return null;
+    return cp;
+  }
+  // põe a cópia pronta na cena de verdade, com o Desfazer
+  function aplicarPronto(sc, cp) {
+    const antes = JSON.parse(JSON.stringify(sc));
+    DESFAZ.set(sc, () => { for (const k of Object.keys(sc)) delete sc[k]; Object.assign(sc, antes); normalizeScene(sc); Persist.scene(sc.id); if (typeof Render !== 'undefined') Render.request(); });
+    for (const k of Object.keys(sc)) if (k !== 'id') delete sc[k];
+    Object.assign(sc, cp, { id: sc.id });
     normalizeScene(sc); Persist.scene(sc.id);
     if (typeof Render !== 'undefined') Render.request();
     return sc;
   }
-  return { LUGARES, abrir, continuar, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
+  // o atalho de antes (sem prévia): continuar(sc, lado, bioma | op)
+  async function continuar(sc, lado, op) {
+    op = typeof op === 'string' ? { bioma: op } : Object.assign({}, op);
+    const cp = await preparar(sc, lado, op);
+    return cp ? aplicarPronto(sc, cp) : null;
+  }
+  return { LUGARES, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
 })();
 /* ---------------------------------------------------------------
    10h2. A EMENDA DO MAPA QUE CONTINUA (lote 316)
@@ -60297,7 +60360,16 @@ const Emenda = (() => {
     const borda0 = lado === 'l' ? nx : lado === 'o' ? nx + nw - 1 : lado === 's' ? ny : ny + nh - 1;
     const naEmenda = t => (vert ? [borda0, t] : [t, borda0]);
     const rnd = (() => { let s = (px.n || 1) * 2654435761 >>> 0; return () => { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9) >>> 0; return s / 4294967296; }; })();
-    const tiraObj = [], formas = [];
+    const tiraObj = [], formas = [], pontes = [];
+    // (lote 389) as saídas que o mestre clicou na prévia: cada uma vai para a borda do pedaço novo mais perto dela (fora a emenda)
+    const saidas = (g.saidas || []).map(([x, y]) => {
+      let X = x * q, Y = y * q;
+      X = Math.max(nx + 0.5, Math.min(nx + nw - 0.5, X)); Y = Math.max(ny + 0.5, Math.min(ny + nh - 0.5, Y));
+      const op = [[X - nx, [nx + 0.5, Y], 'o'], [nx + nw - X, [nx + nw - 0.5, Y], 'l'], [Y - ny, [X, ny + 0.5], 'n'], [ny + nh - Y, [X, ny + nh - 0.5], 's']]
+        .filter(o => o[2] !== { l: 'o', o: 'l', s: 'n', n: 's' }[lado]).sort((a, b) => a[0] - b[0]);
+      return op[0][1];
+    });
+    const vias = faixas.filter(f => f.c === 2);
     let feitas = 0;
     for (const f of faixas) {
       const tc = (f.t0 + f.t1) / 2, larg = f.t1 - f.t0;
@@ -60313,7 +60385,9 @@ const Emenda = (() => {
         const fundo = Math.abs(vert ? i - borda0 : j - borda0); if (fundo < q * 3) continue;
         const e = Math.hypot(i + 0.5 - S[0], j + 0.5 - S[1]); if (e < m) { m = e; E = [i + 0.5, j + 0.5]; }
       }
-      if (!E || m > prof * 0.8) {
+      const iv = f.c === 2 ? vias.indexOf(f) : -1;
+      if (iv >= 0 && iv < saidas.length) E = saidas[iv];
+      else if (!E || m > prof * 0.8) {
         const lat = Math.max(q * 2, Math.min(largo - q * 2, tc + (rnd() - 0.5) * largo * 0.4)), longe = prof + q;
         E = vert ? [S[0] + d[0] * longe, lat] : [lat, S[1] + d[1] * longe];
       }
@@ -60333,6 +60407,14 @@ const Emenda = (() => {
         ch[j * PW + i] = mat;
       } };
       if (f.borda) pinta(r + f.borda, ROCHA, true);
+      // (lote 389) onde o caminho atravessa água, uma ponte de madeira (o caminho não aterra a água)
+      if (f.c === 2) {
+        let ini = -1;
+        const fecha = (a, b) => { const P = pts.slice(a, b + 1); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); const hor = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys), w = Math.max(q, r);
+          pontes.push(['B', +((Math.min(...xs) - (hor ? q * 0.6 : w)) / q).toFixed(2), +((Math.min(...ys) - (hor ? w : q * 0.6)) / q).toFixed(2), +((Math.max(...xs) + (hor ? q * 0.6 : w)) / q).toFixed(2), +((Math.max(...ys) + (hor ? w : q * 0.6)) / q).toFixed(2), 'madeira']); };
+        pts.forEach(([x, y], n) => { const i = Math.floor(x), j = Math.floor(y), agua = dentroNovo(i, j) && AGUA.has(ch[j * PW + i]); if (agua && ini < 0) ini = n; if (!agua && ini >= 0) { fecha(ini, n); ini = -1; } });
+        if (ini >= 0) fecha(ini, pts.length - 1);
+      }
       pinta(r, f.mat, false);
       tiraObj.push({ pts, r: r / q });
       if (f.c === 1) { const pq = pts.filter((_, n) => n % 4 === 0).concat([pts[pts.length - 1]]).map(([x, y]) => [Math.min(px.W, Math.max(0, x / q)) * c, Math.min(px.H, Math.max(0, y / q)) * c]); formas.push({ pts: [].concat(...pq), sw: (r * 2 / q) * c }); }
@@ -60342,12 +60424,174 @@ const Emenda = (() => {
     // as árvores, as pedras e os tocos no caminho saem
     const perto = (x, y, folga) => tiraObj.some(({ pts, r }) => pts.some(([a, b]) => (a / q - x) ** 2 + (b / q - y) ** 2 < (r + folga) ** 2));
     const o = (px.o || []).filter(ob => !((ob[0] === 'T' || ob[0] === 'R' || ob[0] === 't') && perto(ob[1], ob[2], ob[0] === 'T' ? (ob[3] || 0.9) * 0.6 : 0.3)));
-    sc.px = Object.assign({}, px, { c: PixelMapa.encodar(ch), o });
+    sc.px = Object.assign({}, px, { c: PixelMapa.encodar(ch), o: o.concat(pontes) });
     // a água continuada é terreno de água (para andar e nadar), sem desenho (o chão em pixel já mostra)
     for (const fm of formas) { const sh = Combate.newTerrain({ k: 'free', pts: fm.pts, sw: fm.sw }, 'agua', -1.2); sh.gera = 1; sc.shapes.push(sh); }
     return feitas;
   }
-  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao, costura };
+  /* (lote 389) Os muros, as cercas e as paredes que chegam na emenda continuam no pedaço novo, retos, por até metade da
+     fundura dele (até 8 quadrados), e terminam ali. g.velho: [x0, y0, w, h] do mapa de antes, em quadrados. */
+  function linhas(sc, g, velhos, oDeAntes) {
+    const px = sc.px, c = sc.cell, [vx, vy, vw, vh] = g.velho, [nx, ny, nw, nh] = g.novo, lado = g.lado, vert = lado === 'l' || lado === 'o';
+    const seam = lado === 'l' ? vx + vw : lado === 'o' ? vx : lado === 's' ? vy + vh : vy;
+    const dir = { l: [1, 0], o: [-1, 0], s: [0, 1], n: [0, -1] }[lado];
+    const L = Math.min(8, (vert ? nw : nh) * 0.5);
+    const naEmenda = (x, y) => Math.abs((vert ? x : y) - seam) < 0.35;
+    const estica = (x1, y1, x2, y2) => {           // a ponta (x2, y2) está na emenda; → a ponta nova, seguindo a direção
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      if (ux * dir[0] + uy * dir[1] < 0.3) return null;       // não vai para o lado do pedaço novo
+      const t = L / (ux * dir[0] + uy * dir[1]);
+      return [x2 + ux * Math.min(t, L * 1.6), y2 + uy * Math.min(t, L * 1.6)];
+    };
+    let n = 0;
+    // no chão em pixel: a cerca (x), o muro (M) e a muralha (W) de antes
+    const novos = [];
+    (px.o || []).slice(0, oDeAntes).forEach(o => {
+      if (!['x', 'M', 'W'].includes(o[0])) return;
+      for (const [a, b] of [[1, 3], [3, 1]]) {
+        if (!naEmenda(o[b], o[b + 1])) continue;
+        const e = estica(o[a], o[a + 1], o[b], o[b + 1]); if (!e) continue;
+        const nv = o.slice(); nv[1] = o[b]; nv[2] = o[b + 1]; nv[3] = +e[0].toFixed(2); nv[4] = +e[1].toFixed(2); novos.push(nv); n++;
+      }
+    });
+    if (novos.length) sc.px = Object.assign({}, px, { o: px.o.concat(novos) });
+    // as paredes de verdade (as que barram a visão e o passo)
+    for (const w of velhos.walls) {
+      for (const [a, b] of [['1', '2'], ['2', '1']]) {
+        const xb = w['x' + b] / c, yb = w['y' + b] / c;
+        if (!naEmenda(xb, yb)) continue;
+        const e = estica(w['x' + a] / c, w['y' + a] / c, xb, yb); if (!e) continue;
+        sc.walls.push(Object.assign({}, w, { id: uid('w'), x1: xb * c, y1: yb * c, x2: e[0] * c, y2: e[1] * c })); n++;
+      }
+    }
+    return n;
+  }
+  /* (lote 389) Os morros, os penhascos e os fossos (as áreas de terreno com altura) que chegam na emenda continuam no
+     pedaço novo: o desenho deles se espelha na emenda e se achata até 4 quadrados de fundura, como a encosta descendo. */
+  function relevo(sc, g, velhasFormas) {
+    const c = sc.cell, [vx, vy, vw, vh] = g.velho, lado = g.lado, vert = lado === 'l' || lado === 'o';
+    const seam = (lado === 'l' ? vx + vw : lado === 'o' ? vx : lado === 's' ? vy + vh : vy) * c;
+    const MAX = 4 * c;
+    let n = 0;
+    for (const s of velhasFormas) {
+      if (!s.ter || !(Number(s.ter.h) || s.ter.t === 'agua')) continue;
+      let pts = null;
+      if (Array.isArray(s.pts)) pts = Array.isArray(s.pts[0]) ? s.pts.map(p => [p[0], p[1]]) : s.pts.reduce((a, v, i) => (i % 2 ? (a[a.length - 1].push(v), a) : (a.push([v]), a)), []);
+      else if (Number.isFinite(s.w)) pts = [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h], [s.x, s.y + s.h]];
+      if (!pts || pts.length < 2) continue;
+      const coord = p => (vert ? p[0] : p[1]);
+      const perto = pts.some(p => Math.abs(coord(p) - seam) < c * 0.6);
+      if (!perto) continue;
+      const fundo = Math.max(...pts.map(p => Math.abs(coord(p) - seam))) || 1, k = Math.min(1, MAX / fundo);
+      const esp = pts.map(p => { const v = seam + (seam - coord(p)) * k; return vert ? [v, p[1]] : [p[0], v]; });
+      const flat = [].concat(...esp.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]));
+      const nova = Object.assign(JSON.parse(JSON.stringify(s)), { id: uid('tr'), pts: Array.isArray(s.pts) && Array.isArray(s.pts[0]) ? esp : flat, gera: 1 });
+      if (!Array.isArray(s.pts)) { delete nova.x; delete nova.y; delete nova.w; delete nova.h; nova.k = 'poly'; }
+      sc.shapes.push(nova); n++;
+    }
+    return n;
+  }
+  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao, costura, linhas, relevo };
+})();
+/* (lote 389) A janela do Continuar o mapa: escolher o lado (também as diagonais), o tamanho, o bioma, o que tem no
+   pedaço novo e a névoa; ver a prévia antes; "Gerar outro" sorteia de novo; um clique na prévia marca onde a estrada
+   sai. "Aplicar" põe na cena (com Desfazer). Só o mestre, só no mapa em pixel. */
+const ContinuarUI = (() => {
+  const LADOS = [['no', '↖'], ['n', '↑ Norte'], ['ne', '↗'], ['o', '← Oeste'], [null, ''], ['l', 'Leste →'], ['so', '↙'], ['s', 'Sul ↓'], ['se', '↘']];
+  const NOME = { n: 'norte', s: 'sul', l: 'leste', o: 'oeste', ne: 'nordeste', no: 'noroeste', se: 'sudeste', so: 'sudoeste' };
+  const st = { lado: 'n', tam: 'm', bioma: '', conteudo: 'surpresa', nevoa: false, saidas: [], seed: 1 };
+  let cp = null, vez = 0, sc0 = null;
+
+  // onde fica o pedaço novo na cópia (em quadrados): [x0, y0, w, h]
+  function pedaco() {
+    if (!cp || !sc0) return null;
+    const dW = cp.cols - sc0.cols, dH = cp.rows - sc0.rows, l = st.lado;
+    if (l === 'n') return [0, 0, cp.cols, dH];
+    if (l === 's') return [0, sc0.rows, cp.cols, dH];
+    if (l === 'o') return [0, 0, dW, cp.rows];
+    if (l === 'l') return [sc0.cols, 0, dW, cp.rows];
+    return null;
+  }
+
+  function abrir() {
+    sc0 = Store.scene();
+    if (!sc0 || !PixelMapa.valido(sc0.px) || sc0.px.src) { UI.toast('O Continuar o mapa só funciona no mapa em pixel.'); return; }
+    st.saidas = []; st.seed = 1 + Math.floor(Math.random() * 2147483000); cp = null;
+    const K = UI.kit;
+    const tela = h('canvas', { class: 'cont-cv', width: 640, height: 420, 'aria-label': 'A prévia do mapa continuado' });
+    const aviso = h('p', { class: 'cont-aviso', text: '' });
+    const caixa = h('div', { class: 'cont-prev' }, tela, aviso);
+    const rosa = h('div', { class: 'cont-rosa' }, LADOS.map(([k, t]) => k ? h('button', { type: 'button', class: 'seg-b' + (st.lado === k ? ' on' : ''), 'data-lado': k, title: 'Continuar para o ' + NOME[k], onclick: () => { st.lado = k; st.saidas = []; marcar(); gerar(); } }, t) : h('span', { class: 'cont-meio', text: '◆' })));
+    const marcar = () => rosa.querySelectorAll('[data-lado]').forEach(b => b.classList.toggle('on', b.dataset.lado === st.lado));
+    const segTam = K.seg('cont-tam', st.tam, [['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']], v => { st.tam = v; st.saidas = []; gerar(); });
+    const bios = typeof Biomas !== 'undefined' ? Biomas.LISTA : [];
+    const selBio = h('select', { class: 'in', id: 'cont-bio', onchange: e => { st.bioma = e.target.value; gerar(); } }, [h('option', { value: '' }, 'Igual ao da borda')].concat(bios.map(b => h('option', { value: b.id, selected: st.bioma === b.id ? true : null }, b.n))));
+    const selCont = h('select', { class: 'in', id: 'cont-cont', onchange: e => { st.conteudo = e.target.value; gerar(); } }, Gerador.CONTEUDOS.map(([k, n]) => h('option', { value: k, selected: st.conteudo === k ? true : null }, n)));
+    const nevoa = K.toggle('cont-nevoa', st.nevoa, v => { st.nevoa = v; gerar(); }, 'O pedaço novo nasce coberto pela névoa');
+    const lado = h('div', { class: 'cont-lado' },
+      K.field('Para onde', rosa, 'stack'),
+      K.field('Tamanho', segTam, 'stack'),
+      K.field('Bioma', selBio, 'stack'),
+      K.field('O que tem lá', selCont, 'stack'),
+      nevoa,
+      h('div', { class: 'row' }, K.btn('Gerar outro', () => { st.seed = 1 + Math.floor(Math.random() * 2147483000); st.saidas = []; gerar(); }, { kind: 'small', id: 'cont-outro' }),
+        K.btn('Tirar as saídas', () => { st.saidas = []; gerar(); }, { kind: 'small', id: 'cont-tira' })),
+      K.note('A estrada: clique na prévia, perto da borda do pedaço novo, onde ela deve sair. Um clique por estrada.'));
+    tela.onclick = ev => {
+      const P = pedaco(); if (!P || !tela._esc) { if (!P) UI.toast('Nas diagonais a estrada segue sozinha.'); return; }
+      const r = tela.getBoundingClientRect(), x = ((ev.clientX - r.left) * (tela.width / r.width) - tela._ox) / tela._esc, y = ((ev.clientY - r.top) * (tela.height / r.height) - tela._oy) / tela._esc;
+      if (x < P[0] || y < P[1] || x > P[0] + P[2] || y > P[1] + P[3]) { UI.toast('Clique dentro do pedaço novo (o que tem a borda tracejada).'); return; }
+      st.saidas.push([+x.toFixed(2), +y.toFixed(2)]); gerar();
+    };
+    UI.modal({
+      title: 'Continuar o mapa', cls: 'cont-modal', xl: true,
+      body: h('div', { class: 'cont-grid' }, caixa, lado),
+      actions: [{ label: 'Cancelar' }, { label: 'Aplicar', kind: 'primary', run: () => {
+        if (!cp) { UI.toast('Espere a prévia terminar.'); return false; }
+        const sc = Store.scene(); if (sc !== sc0) return;
+        Gerador.aplicarPronto(sc, cp);
+        UI.toast('O mapa continuou para o ' + NOME[st.lado] + '.', { action: 'Desfazer', run: () => { Gerador.desfazerContinuar(sc); UI.refresh(); } });
+        UI.refresh();
+      } }],
+    });
+    async function gerar() {
+      const minha = ++vez; cp = null; aviso.textContent = 'Gerando a prévia…'; caixa.classList.add('gerando');
+      let r = null;
+      try { r = await Gerador.preparar(sc0, st.lado, { tam: st.tam, bioma: st.bioma || undefined, conteudo: st.conteudo, nevoa: st.nevoa, saidas: st.saidas, seed: st.seed }); } catch (e) { console.error(e); }
+      if (minha !== vez) return;
+      caixa.classList.remove('gerando');
+      if (!r) { aviso.textContent = 'Não deu: o mapa precisa estar em pixel e caber (até 400 quadrados de cada lado). Tente um tamanho menor.'; return; }
+      cp = r; aviso.textContent = cp.cols + ' × ' + cp.rows + ' quadrados' + (st.saidas.length ? ' · ' + st.saidas.length + (st.saidas.length === 1 ? ' saída marcada' : ' saídas marcadas') : '');
+      desenhar(tela);
+    }
+    gerar();
+  }
+
+  function desenhar(tela) {
+    let img = null;
+    try { img = PixelMapa.desenhar(PixelMapa.planoDe(cp) || cp.px); } catch (e) { console.error(e); }
+    const ctx = tela.getContext('2d'), esc = Math.min(tela.width / cp.cols, tela.height / cp.rows);
+    const ox = Math.round((tela.width - cp.cols * esc) / 2), oy = Math.round((tela.height - cp.rows * esc) / 2);
+    tela._esc = esc; tela._ox = ox; tela._oy = oy;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, tela.width, tela.height);
+    ctx.translate(ox, oy);
+    ctx.imageSmoothingEnabled = false;
+    if (img) ctx.drawImage(img, 0, 0, cp.cols * esc, cp.rows * esc);
+    // o pedaço novo: a borda tracejada (e, nas diagonais, o mapa de antes)
+    const P = pedaco();
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd25e';
+    if (P) ctx.strokeRect(P[0] * esc + 1, P[1] * esc + 1, P[2] * esc - 2, P[3] * esc - 2);
+    else { const dx = st.lado.includes('o') ? cp.cols - sc0.cols : 0, dy = st.lado.includes('n') ? cp.rows - sc0.rows : 0; ctx.strokeStyle = '#9fd0ff'; ctx.strokeRect(dx * esc + 1, dy * esc + 1, sc0.cols * esc - 2, sc0.rows * esc - 2); }
+    ctx.restore();
+    if (st.nevoa && P) { ctx.fillStyle = 'rgba(20,24,36,.45)'; ctx.fillRect(P[0] * esc, P[1] * esc, P[2] * esc, P[3] * esc); }
+    // as saídas marcadas
+    st.saidas.forEach(([x, y], i) => {
+      ctx.beginPath(); ctx.arc(x * esc, y * esc, 8, 0, TAU); ctx.fillStyle = '#e8792b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `700 11px ${FONT_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x * esc, y * esc + 0.5);
+    });
+  }
+  return { abrir, st };
 })();
 /* ---------------------------------------------------------------
    10i. PAINEL DE BARRAS — a barra especial de classe, raça e linhagem, no canto da cena (lote 44; o guia "Painel de
@@ -64853,7 +65097,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, KitTok, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, KitTok, ContinuarUI, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

@@ -162,7 +162,16 @@ const Emenda = (() => {
     const borda0 = lado === 'l' ? nx : lado === 'o' ? nx + nw - 1 : lado === 's' ? ny : ny + nh - 1;
     const naEmenda = t => (vert ? [borda0, t] : [t, borda0]);
     const rnd = (() => { let s = (px.n || 1) * 2654435761 >>> 0; return () => { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9) >>> 0; return s / 4294967296; }; })();
-    const tiraObj = [], formas = [];
+    const tiraObj = [], formas = [], pontes = [];
+    // (lote 389) as saídas que o mestre clicou na prévia: cada uma vai para a borda do pedaço novo mais perto dela (fora a emenda)
+    const saidas = (g.saidas || []).map(([x, y]) => {
+      let X = x * q, Y = y * q;
+      X = Math.max(nx + 0.5, Math.min(nx + nw - 0.5, X)); Y = Math.max(ny + 0.5, Math.min(ny + nh - 0.5, Y));
+      const op = [[X - nx, [nx + 0.5, Y], 'o'], [nx + nw - X, [nx + nw - 0.5, Y], 'l'], [Y - ny, [X, ny + 0.5], 'n'], [ny + nh - Y, [X, ny + nh - 0.5], 's']]
+        .filter(o => o[2] !== { l: 'o', o: 'l', s: 'n', n: 's' }[lado]).sort((a, b) => a[0] - b[0]);
+      return op[0][1];
+    });
+    const vias = faixas.filter(f => f.c === 2);
     let feitas = 0;
     for (const f of faixas) {
       const tc = (f.t0 + f.t1) / 2, larg = f.t1 - f.t0;
@@ -178,7 +187,9 @@ const Emenda = (() => {
         const fundo = Math.abs(vert ? i - borda0 : j - borda0); if (fundo < q * 3) continue;
         const e = Math.hypot(i + 0.5 - S[0], j + 0.5 - S[1]); if (e < m) { m = e; E = [i + 0.5, j + 0.5]; }
       }
-      if (!E || m > prof * 0.8) {
+      const iv = f.c === 2 ? vias.indexOf(f) : -1;
+      if (iv >= 0 && iv < saidas.length) E = saidas[iv];
+      else if (!E || m > prof * 0.8) {
         const lat = Math.max(q * 2, Math.min(largo - q * 2, tc + (rnd() - 0.5) * largo * 0.4)), longe = prof + q;
         E = vert ? [S[0] + d[0] * longe, lat] : [lat, S[1] + d[1] * longe];
       }
@@ -198,6 +209,14 @@ const Emenda = (() => {
         ch[j * PW + i] = mat;
       } };
       if (f.borda) pinta(r + f.borda, ROCHA, true);
+      // (lote 389) onde o caminho atravessa água, uma ponte de madeira (o caminho não aterra a água)
+      if (f.c === 2) {
+        let ini = -1;
+        const fecha = (a, b) => { const P = pts.slice(a, b + 1); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); const hor = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys), w = Math.max(q, r);
+          pontes.push(['B', +((Math.min(...xs) - (hor ? q * 0.6 : w)) / q).toFixed(2), +((Math.min(...ys) - (hor ? w : q * 0.6)) / q).toFixed(2), +((Math.max(...xs) + (hor ? q * 0.6 : w)) / q).toFixed(2), +((Math.max(...ys) + (hor ? w : q * 0.6)) / q).toFixed(2), 'madeira']); };
+        pts.forEach(([x, y], n) => { const i = Math.floor(x), j = Math.floor(y), agua = dentroNovo(i, j) && AGUA.has(ch[j * PW + i]); if (agua && ini < 0) ini = n; if (!agua && ini >= 0) { fecha(ini, n); ini = -1; } });
+        if (ini >= 0) fecha(ini, pts.length - 1);
+      }
       pinta(r, f.mat, false);
       tiraObj.push({ pts, r: r / q });
       if (f.c === 1) { const pq = pts.filter((_, n) => n % 4 === 0).concat([pts[pts.length - 1]]).map(([x, y]) => [Math.min(px.W, Math.max(0, x / q)) * c, Math.min(px.H, Math.max(0, y / q)) * c]); formas.push({ pts: [].concat(...pq), sw: (r * 2 / q) * c }); }
@@ -207,10 +226,72 @@ const Emenda = (() => {
     // as árvores, as pedras e os tocos no caminho saem
     const perto = (x, y, folga) => tiraObj.some(({ pts, r }) => pts.some(([a, b]) => (a / q - x) ** 2 + (b / q - y) ** 2 < (r + folga) ** 2));
     const o = (px.o || []).filter(ob => !((ob[0] === 'T' || ob[0] === 'R' || ob[0] === 't') && perto(ob[1], ob[2], ob[0] === 'T' ? (ob[3] || 0.9) * 0.6 : 0.3)));
-    sc.px = Object.assign({}, px, { c: PixelMapa.encodar(ch), o });
+    sc.px = Object.assign({}, px, { c: PixelMapa.encodar(ch), o: o.concat(pontes) });
     // a água continuada é terreno de água (para andar e nadar), sem desenho (o chão em pixel já mostra)
     for (const fm of formas) { const sh = Combate.newTerrain({ k: 'free', pts: fm.pts, sw: fm.sw }, 'agua', -1.2); sh.gera = 1; sc.shapes.push(sh); }
     return feitas;
   }
-  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao, costura };
+  /* (lote 389) Os muros, as cercas e as paredes que chegam na emenda continuam no pedaço novo, retos, por até metade da
+     fundura dele (até 8 quadrados), e terminam ali. g.velho: [x0, y0, w, h] do mapa de antes, em quadrados. */
+  function linhas(sc, g, velhos, oDeAntes) {
+    const px = sc.px, c = sc.cell, [vx, vy, vw, vh] = g.velho, [nx, ny, nw, nh] = g.novo, lado = g.lado, vert = lado === 'l' || lado === 'o';
+    const seam = lado === 'l' ? vx + vw : lado === 'o' ? vx : lado === 's' ? vy + vh : vy;
+    const dir = { l: [1, 0], o: [-1, 0], s: [0, 1], n: [0, -1] }[lado];
+    const L = Math.min(8, (vert ? nw : nh) * 0.5);
+    const naEmenda = (x, y) => Math.abs((vert ? x : y) - seam) < 0.35;
+    const estica = (x1, y1, x2, y2) => {           // a ponta (x2, y2) está na emenda; → a ponta nova, seguindo a direção
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      if (ux * dir[0] + uy * dir[1] < 0.3) return null;       // não vai para o lado do pedaço novo
+      const t = L / (ux * dir[0] + uy * dir[1]);
+      return [x2 + ux * Math.min(t, L * 1.6), y2 + uy * Math.min(t, L * 1.6)];
+    };
+    let n = 0;
+    // no chão em pixel: a cerca (x), o muro (M) e a muralha (W) de antes
+    const novos = [];
+    (px.o || []).slice(0, oDeAntes).forEach(o => {
+      if (!['x', 'M', 'W'].includes(o[0])) return;
+      for (const [a, b] of [[1, 3], [3, 1]]) {
+        if (!naEmenda(o[b], o[b + 1])) continue;
+        const e = estica(o[a], o[a + 1], o[b], o[b + 1]); if (!e) continue;
+        const nv = o.slice(); nv[1] = o[b]; nv[2] = o[b + 1]; nv[3] = +e[0].toFixed(2); nv[4] = +e[1].toFixed(2); novos.push(nv); n++;
+      }
+    });
+    if (novos.length) sc.px = Object.assign({}, px, { o: px.o.concat(novos) });
+    // as paredes de verdade (as que barram a visão e o passo)
+    for (const w of velhos.walls) {
+      for (const [a, b] of [['1', '2'], ['2', '1']]) {
+        const xb = w['x' + b] / c, yb = w['y' + b] / c;
+        if (!naEmenda(xb, yb)) continue;
+        const e = estica(w['x' + a] / c, w['y' + a] / c, xb, yb); if (!e) continue;
+        sc.walls.push(Object.assign({}, w, { id: uid('w'), x1: xb * c, y1: yb * c, x2: e[0] * c, y2: e[1] * c })); n++;
+      }
+    }
+    return n;
+  }
+  /* (lote 389) Os morros, os penhascos e os fossos (as áreas de terreno com altura) que chegam na emenda continuam no
+     pedaço novo: o desenho deles se espelha na emenda e se achata até 4 quadrados de fundura, como a encosta descendo. */
+  function relevo(sc, g, velhasFormas) {
+    const c = sc.cell, [vx, vy, vw, vh] = g.velho, lado = g.lado, vert = lado === 'l' || lado === 'o';
+    const seam = (lado === 'l' ? vx + vw : lado === 'o' ? vx : lado === 's' ? vy + vh : vy) * c;
+    const MAX = 4 * c;
+    let n = 0;
+    for (const s of velhasFormas) {
+      if (!s.ter || !(Number(s.ter.h) || s.ter.t === 'agua')) continue;
+      let pts = null;
+      if (Array.isArray(s.pts)) pts = Array.isArray(s.pts[0]) ? s.pts.map(p => [p[0], p[1]]) : s.pts.reduce((a, v, i) => (i % 2 ? (a[a.length - 1].push(v), a) : (a.push([v]), a)), []);
+      else if (Number.isFinite(s.w)) pts = [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h], [s.x, s.y + s.h]];
+      if (!pts || pts.length < 2) continue;
+      const coord = p => (vert ? p[0] : p[1]);
+      const perto = pts.some(p => Math.abs(coord(p) - seam) < c * 0.6);
+      if (!perto) continue;
+      const fundo = Math.max(...pts.map(p => Math.abs(coord(p) - seam))) || 1, k = Math.min(1, MAX / fundo);
+      const esp = pts.map(p => { const v = seam + (seam - coord(p)) * k; return vert ? [v, p[1]] : [p[0], v]; });
+      const flat = [].concat(...esp.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]));
+      const nova = Object.assign(JSON.parse(JSON.stringify(s)), { id: uid('tr'), pts: Array.isArray(s.pts) && Array.isArray(s.pts[0]) ? esp : flat, gera: 1 });
+      if (!Array.isArray(s.pts)) { delete nova.x; delete nova.y; delete nova.w; delete nova.h; nova.k = 'poly'; }
+      sc.shapes.push(nova); n++;
+    }
+    return n;
+  }
+  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao, costura, linhas, relevo };
 })();
