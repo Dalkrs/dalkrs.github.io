@@ -216,11 +216,13 @@ const Encontro = (() => {
         if (Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 0.05) P.visao.push([ca[0], ca[1], cb[0], cb[1]]);
       }
     };
+    // (lote 392) na montanha, nada de parede de visão nas pedras e nos penhascos (o Dalmo pediu: o relevo em pixel já mostra)
+    const semParedeNatural = () => P.terreno === 'montanha' || P.bioma === 'montanha';
     K.poePenhasco = (pts, alt, cores, comVisao) => {
       P.massas.push({ pts, alt: alt || 6, cores: cores || null });
       K.marcaPoli(pts, 3, true);
       P.relevo.push({ t: 'montanha', alt: alt || 6, k: 'poly', pts });
-      if (comVisao !== false) K.visaoPoli(pts);
+      if (comVisao !== false && !semParedeNatural()) K.visaoPoli(pts);      // (lote 392) na montanha, o penhasco não tapa a visão
       P.tracado.push({ k: 'poli', pts });
     };
     K.poeAbismo = (pts, alt, cores) => {
@@ -233,7 +235,7 @@ const Encontro = (() => {
     K.pedraGrande = (x, y, rr, cores) => {
       P.rochas.push({ x, y, r: rr, grande: true, cores: cores || null });
       K.marcaCirc(x, y, rr * 0.85, 3, true);
-      K.visaoPoli(elipse(x, y, rr * 0.78, rr * 0.68, 8));
+      if (!semParedeNatural()) K.visaoPoli(elipse(x, y, rr * 0.78, rr * 0.68, 8));
       P.cobertura.push({ x, y, r: rr });
     };
     K.pedraGrandeLivre = (rr, cores, filtro) => { const l = K.lugar(rr + 0.6, null, 80, filtro); if (l) K.pedraGrande(l[0], l[1], rr, cores); return l; };
@@ -2325,7 +2327,7 @@ const Encontro = (() => {
     let px = null;
     if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
     // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
-    if (px && p.bioma === 'montanha' && typeof RelevoPx !== 'undefined') { try { px = RelevoPx.montanha(px, (p.seed || 1) + 991); } catch (e) { console.error(e); } }
+    if (px && typeof RelevoPx !== 'undefined' && RelevoPx.ehMontanha(p)) { try { px = RelevoPx.montanha(px, (p.seed || 1) + 991); } catch (e) { console.error(e); } }
     if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
