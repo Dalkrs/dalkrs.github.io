@@ -93,7 +93,8 @@ const Vivo = (() => {
 
   // ---------------- o que fica embaixo do token: o corpo da serpente e os tentáculos ----------------
   function atras(c, t, sc, px) {
-    const v = t.vivo; if (!v) return;
+    const v0 = t.vivo; if (!v0) return;
+    const v = vivoLimpo(v0) || v0;      // (os padrões de quem veio sem eles)
     if (semCorpo(t)) { const hp = hpDe(t), T0 = agora(); if (hp) { const a = vida0.get(t.id); if (a != null && hp[0] < a) hits.set(t.id, T0); if (a != null && a > 0 && hp[0] <= 0) mortes.set(t.id, T0); if (hp[0] > 0) mortes.delete(t.id); vida0.set(t.id, hp[0]); } if (hits.has(t.id) && T0 - hits.get(t.id) > 0.45) hits.delete(t.id); }
     const s = t.size * sc.cell, cx = t.x + s / 2, cy = t.y + s / 2, r = s / 2, T = agora(), fase = (t.id.charCodeAt(4) || 0) * 0.41;
     const cor = corDe(t);
@@ -103,7 +104,7 @@ const Vivo = (() => {
       // o caminho da cabeça: anda junto; parado, fica
       const d = s * 0.42 * v.gr + s * 0.1, n = v.seg;
       let tr = rastro.get(t.id);
-      if (!tr) { tr = []; for (let i = 1; i <= n + 1; i++) tr.push([cx, cy + i * d]); rastro.set(t.id, tr); }
+      if (!tr || tr.length < 2) { tr = []; for (let i = 1; i <= n + 1; i++) tr.push([cx, cy + i * d]); rastro.set(t.id, tr); }      // (o caminho vazio — de quando o tipo veio sem os gomos — começa de novo)
       const [hx, hy] = tr[0] || [cx, cy];
       const mov = Math.hypot(cx - hx, cy - hy);
       if (mov > d * 0.3) {
@@ -224,7 +225,8 @@ const Vivo = (() => {
 
   // ---------------- as ações do mestre ----------------
   const novoId = () => Math.random().toString(36).slice(2, 10);
-  const muda = (t, p, label) => Store.tx(label, () => Store.upd('tokens', t.id, { vivo: Object.assign({}, t.vivo || { p: 'nada', k: 'normal' }, p) }));
+  // (sempre limpo: o tipo novo já ganha os padrões dele — os gomos, a grossura, os tentáculos)
+  const muda = (t, p, label) => { const t0 = Store.get('tokens', t.id) || t; Store.tx(label, () => Store.upd('tokens', t.id, { vivo: vivoLimpo(Object.assign({}, t0.vivo || { p: 'nada', k: 'normal' }, p)) || undefined })); };
   function brotar(t, k) { muda(t, { br: { id: novoId(), k } }, 'Brotar do chão'); Render.request(); }
   function mirar(t, k) { mira = { de: t.id, k, r: 1, p: null }; UI.toast(k === 'golpe' ? 'Clique no mapa onde o golpe vai cair. A área pisca para todos antes. (Botão direito cancela.)' : 'Clique no mapa onde o tentáculo vai sair do chão. (Botão direito cancela.)', { key: 'vivo' }); Render.request(); }
   function mirando() { return !!mira; }
