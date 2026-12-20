@@ -10,9 +10,11 @@ const { open } = require('./lib');
     const pl = { de: a.id, hab: { id: 'ed:bon', nome: 'Bonecos' }, sp: { m: 'ponto', inv: { nome: 'Boneco', cor: '#553388', vida: 10, tam: 1, n: 3, t: 3, imgs: [I1, I2] } }, x: c * 26, y: c * 12, area: null, alvos: [] };
     T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl));
     const b = S.scene().tokens.filter(k => k.name === 'Boneco');
-    return { n: b.length, imgs: b.map(k => (k.img === I1 ? 1 : k.img === I2 ? 2 : 0)) };
+    const id1 = T.Assets.register(I1, 0, 0, 'token', 'Boneco').id, id2 = T.Assets.register(I2, 0, 0, 'token', 'Boneco').id, url = k => (k.img === id1 ? I1 : k.img === id2 ? I2 : '');
+    return { n: b.length, ids: b.map(k => /^img_/.test(k.img || '')), imgs: b.map(k => (url(k) === I1 ? 1 : url(k) === I2 ? 2 : 0)) };
   });
   console.log(JSON.stringify(r));
+  ok(r.ids.every(Boolean), 'o token guarda o id da imagem (como as outras)');
   ok(r.n === 3 && JSON.stringify(r.imgs) === '[1,2,1]', 'cada boneco com a sua imagem (1, 2, e de novo a 1)');
   { const er = t.errs.filter(x => !/\[warning\]/.test(x)); if (er.length) { fails += er.length; console.log(er.join('\n')); } }
   await t.close(); console.log(fails ? fails + ' de ' + n + ' FALHARAM' : n + ' verificações passaram'); process.exit(fails ? 1 : 0);
