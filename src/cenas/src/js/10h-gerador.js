@@ -518,13 +518,15 @@ const Gerador = (() => {
      emendar numa cópia da cena e, no fim, aplicar a cópia na cena de verdade (com o Desfazer).
      op: { bioma, tam: 'p'|'m'|'g', conteudo: 'surpresa'|'nada'|'gruta'|tipo da Sozinha, nevoa, saidas: [[x, y] em
      quadrados do mapa final], seed }. lado: n, s, l, o ou as diagonais ne, no, se, so (o norte e depois o leste…). */
-  const TAM_CONT = { p: 0.4, m: 0.6, g: 0.9 };
+  // (lote 398) a fundura do pedaço novo em quadrados, fixa (antes era uma parte do mapa: no mapa grande, o pedaço
+  // saía enorme e o gerador mudava de jeito — o cenário virava outro)
+  const TAM_CONT = { p: 12, m: 16, g: 24 };      // (a Região livre não nasce com menos de 12)
   const CONTEUDOS = [['surpresa', 'Surpresa (o que a natureza der)'], ['nada', 'Nada, só natureza'], ['gruta', 'Entrada de caverna'], ['torre', 'Torre ou ruína (posto)'], ['acampamento', 'Acampamento'], ['casa', 'Casa / cabana'], ['moinho', 'Moinho e celeiro']];
   const DIAG = { ne: ['n', 'l'], no: ['n', 'o'], se: ['s', 'l'], so: ['s', 'o'] };
   const GUARDA = new Map();
   async function gerarPedaco(sc, lado, op, bioma, faixas) {
     const vert = lado === 'n' || lado === 's', f = TAM_CONT[op.tam] || TAM_CONT.m;
-    const W = vert ? sc.cols : Math.max(12, Math.round(sc.rows * f * 2)), H = vert ? Math.max(10, Math.round(sc.cols * f)) : sc.rows;
+    const W = vert ? sc.cols : f, H = vert ? f : sc.rows;
     const chave = [lado, W, H, bioma, op.conteudo || 'surpresa', op.seed, Emenda.temAgua(faixas)].join('|');
     if (GUARDA.has(chave)) return JSON.parse(GUARDA.get(chave));
     const L = LUGARES.find(l => l.id === 'regiao');

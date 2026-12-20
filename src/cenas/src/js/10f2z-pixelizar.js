@@ -141,13 +141,17 @@ const Pixelizar = (() => {
     const lido = chaoDe(p, pint), CW = lido.W, CH = lido.H, C = lido.out;
     alisar(C, CW, CH);
     cinzas(C, CW, CH);
-    engordar(C, CW, CH, (p.predios || p.casas || []).length > 0);
+    /* (lote 398) é povoado? Uma construção sozinha (a cabana, a torre, o moinho) na Região livre ou no Encontro não faz
+       do lugar um povoado: o chão, as árvores e as pedras continuam os da natureza. (Antes, uma cabana só trocava o
+       chão do mapa inteiro por rua e pátio, e tirava as árvores — o Continuar o mapa saía outro cenário.) */
+    const nPred = (p.predios || p.casas || []).length, povoado = nPred > 0 && !(nPred <= 3 && ['regiao', 'encontro'].includes(p.lugar));
+    engordar(C, CW, CH, povoado);
     // (lote 266) o chão nativo: nos lugares ao ar livre (com paleta ou terreno), o fundo vem da paleta do lugar, limpo; da
     // leitura das cores só ficam as manchas grandes do que o plano não conta (o mar, a areia, a pedra, a neve, a lava, o
     // calçamento) — a grama, a terra e o mato manchados somem
     const BASE = { campo: 'g', floresta: '.', selva: '.', savana: 'S', rocha: 'k', montanha: 'k', neve: 'n', deserto: 'A', costa: 'g', pantano: 'b', enxofre: 'y', vulcao: 'k', estrada: 'g', basalto: 'x', corrompida: 'u', tundra: 'z', cristal: 'Q' };
     // (só nos povoados: na natureza aberta, a leitura das cores guarda melhor o relevo, as manchas e as margens)
-    const base = (p.predios || p.casas || []).length ? (BASE[p.pal] || BASE[p.terreno]) : null;
+    const base = povoado ? (BASE[p.pal] || BASE[p.terreno]) : null;
     if (base) {
       const B = base.charCodeAt(0), FICA = new Set('aAknLPprRwmcetj.gl'.split('').map(c => c.charCodeAt(0)).filter(c => c !== B));
       const visto = new Uint8Array(C.length), fila = [];
@@ -344,7 +348,7 @@ const Pixelizar = (() => {
     const RUIM_T = new Set('kerRaPpwcLmI'.split('').map(c => c.charCodeAt(0))), RUIM_R = new Set('erRaPpwcI'.split('').map(c => c.charCodeAt(0)));
     const hz = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
     let arv = (p.arvores || []).filter(a => a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1 && !RUIM_T.has(matEm(a.x, a.y)));
-    if (p.relevo && !(p.predios || []).length && arv.length > 3) {
+    if (p.relevo && !povoado && arv.length > 3) {
       const mais = [], sai = new Set();
       for (const a of arv) {
         if (arv.some(b => b !== a && Math.hypot(b.x - a.x, b.y - a.y) < 2.4)) continue;
@@ -356,7 +360,7 @@ const Pixelizar = (() => {
     }
     for (const a of arv) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
     // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
-    for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !(p.predios || []).length) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
+    for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !povoado) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
     // (lote 342) o magitec steampunk: as ruas e as praças viram placas de metal com as linhas de luz; os bondes nos trilhos
     // das ruas principais; os postes de cristal pelas ruas e a torre de cristal na praça; os canos de cobre e as chaminés
     // nos prédios grandes
@@ -370,7 +374,7 @@ const Pixelizar = (() => {
     const objs = o.filter(x => x[0] !== 'T' || !fora(x)).slice(0, 6000);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < C.length) C[k] = chao[j * W + i]; }
     // (lote 305) depois de tudo pintado: o lugar coberto de neve (mais de um terço do chão, sem contar a água): a água parada congela
-    if (!(p.predios || p.casas || []).length) { let ne = 0, ag = 0; for (let k = 0; k < C.length; k++) { if (C[k] === 110) ne++; else if (C[k] === 97) ag++; } if (ne > (C.length - ag) * 0.34) for (let k = 0; k < C.length; k++) if (C[k] === 97) C[k] = 73; }
+    if (!povoado) { let ne = 0, ag = 0; for (let k = 0; k < C.length; k++) { if (C[k] === 110) ne++; else if (C[k] === 97) ag++; } if (ne > (C.length - ag) * 0.34) for (let k = 0; k < C.length; k++) if (C[k] === 97) C[k] = 73; }
     // (lote 305) os pedacinhos soltos de estrada (até 2 quadrados, sem ligar a nada) somem no chão em volta
     { const E = 101, vis = new Uint8Array(C.length);
       for (let k0 = 0; k0 < C.length; k0++) { if (vis[k0] || C[k0] !== E) continue; const f = [k0], viz = new Map(); vis[k0] = 1;
