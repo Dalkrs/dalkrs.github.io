@@ -744,6 +744,13 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 .aviso-mestre h2 { margin: 6px 0 12px; font: 800 26px/1.2 var(--display); text-align: center; text-transform: uppercase; letter-spacing: .02em; }
 .aviso-mestre ol { margin: 0 0 16px; padding-left: 22px; display: grid; gap: 8px; font-size: 16px; line-height: 1.45; font-weight: 600; }
 .aviso-mestre .btn { display: block; margin: 0 auto; background: #fff; color: #b3121c; border-color: #fff; font-weight: 800; font-size: 16px; padding: 10px 22px; }
+.faixa-grau { position: fixed; left: 50%; top: 84px; transform: translate(-50%, -20px); opacity: 0; z-index: 9999; min-width: 320px; max-width: min(92vw, 560px); padding: 14px 20px; border-radius: 14px; background: linear-gradient(135deg, #2a1f4a, #1b2440); border: 2px solid #c9a6ff; box-shadow: 0 0 28px #b48cff80, 0 10px 30px #0009; color: #f4ecff; text-align: center; transition: opacity .4s, transform .4s; cursor: pointer; }
+.faixa-grau.on { opacity: 1; transform: translate(-50%, 0); }
+.faixa-grau .fg-brilho { font-size: 26px; color: #ffe08a; text-shadow: 0 0 12px #ffd25e; animation: fgGira 1.6s linear infinite; }
+.faixa-grau .fg-t { display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.faixa-grau .fg-t span { color: #ffe08a; font-weight: 700; }
+.faixa-grau .fg-txt { margin-top: 6px; font-size: 14px; opacity: .9; }
+@keyframes fgGira { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -899,7 +906,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.20-20';
+  const VERSAO = '2026.12.20-21';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -3152,6 +3159,61 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     }
   }
   TC.dados.on('muda', col => { if (col === 'personagens') conferirLevels(); });
+  /* (lote 397) A habilidade que sobe de grau (os pontos de uso passaram do que o grau pede): o dono da ficha e o mestre
+     ouvem um brilho mágico e veem uma faixa com o nome, o grau novo e o que ele dá (o texto do grau). Só de quem já estava
+     aqui: abrir o site depois não toca as antigas. */
+  const GRAUS_N = ['Básico', 'Avançado', 'Supremo', 'Absoluto'];
+  const grauVisto = new Map();
+  function grauDaHab(h, u) { return Array.isArray(h.graus) ? Math.min(3, h.graus.filter(g => g && u >= (+g.pts || 0)).length) : 0; }
+  function conferirGraus() {
+    const a = mesas.atual, eu = conta.usuario ? conta.usuario.id : null;
+    if (!a || !eu) return;
+    const mestra = a.papel === 'mestre', subiram = [];
+    for (const l of TC.dados.col('personagens').todas()) {
+      if (l.apagado) continue;
+      const habs = l.ficha && Array.isArray(l.ficha.habilidades) ? l.ficha.habilidades : [], est = (l.estado && l.estado.hab) || {};
+      for (const h of habs) {
+        if (!h || !h.id || !Array.isArray(h.graus) || !h.graus.length) continue;
+        const k = l.id + ':' + h.id, g = grauDaHab(h, +((est[h.id] && est[h.id].u) || 0)), antes = grauVisto.get(k);
+        grauVisto.set(k, g);
+        if (antes == null || g <= antes) continue;
+        if (!mestra && l.dono_id !== eu) continue;
+        subiram.push({ pc: l.nome || 'Personagem', hab: h.nome || 'Habilidade', g, txt: String((h.graus[g - 1] && h.graus[g - 1].txt) || '').trim() });
+      }
+    }
+    if (!subiram.length) return;
+    if (prefs.som) tocarBrilho();
+    subiram.slice(0, 3).forEach((s, i) => setTimeout(() => faixaDeGrau(s), i * 2600));
+  }
+  function tocarBrilho() {
+    try {
+      if (!garantirAudio()) return;
+      const soar = () => {
+        const t0 = audio.currentTime + 0.03, saida = audio.createGain();
+        saida.gain.value = 0.2; saida.connect(audio.destination);
+        // o brilho: notas altas que sobem e cintilam (seno com um pouco de vibrato), e um eco que some
+        [1318.5, 1567.98, 1975.53, 2637.02, 3135.96].forEach((fq, i) => {
+          const q = t0 + i * 0.06, o = audio.createOscillator(), e = audio.createGain(), v = audio.createOscillator(), vg = audio.createGain();
+          o.type = 'sine'; o.frequency.value = fq; v.frequency.value = 9; vg.gain.value = fq * 0.008; v.connect(vg); vg.connect(o.frequency);
+          e.gain.setValueAtTime(0.0001, q); e.gain.exponentialRampToValueAtTime(0.5, q + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, q + 0.9);
+          o.connect(e); e.connect(saida); o.start(q); v.start(q); o.stop(q + 1); v.stop(q + 1);
+        });
+      };
+      if (audio.state === 'suspended') audio.resume().then(soar).catch(() => {}); else soar();
+    } catch (e) { /* sem som */ }
+  }
+  function faixaDeGrau(s) {
+    const f = h('div', { class: 'faixa-grau', role: 'status' },
+      h('div', { class: 'fg-brilho', text: '✦' }),
+      h('div', { class: 'fg-t' }, h('b', { text: s.pc + ': ' + s.hab }), h('span', { text: 'subiu para o grau ' + GRAUS_N[s.g] + '!' })),
+      s.txt ? h('div', { class: 'fg-txt', text: s.txt.slice(0, 220) }) : null);
+    document.body.append(f);
+    requestAnimationFrame(() => f.classList.add('on'));
+    setTimeout(() => { f.classList.remove('on'); setTimeout(() => f.remove(), 500); }, 6500);
+    f.onclick = () => f.remove();
+  }
+  TC.dados.on('muda', col => { if (col === 'personagens') conferirGraus(); });
+  window.__tcGrau = { faixaDeGrau, grauDaHab, tocarBrilho };      // (para os testes)
   /* (lote 117) As conquistas: quando o mestre libera uma, todos que estão no site ouvem um toque e veem o anúncio. A
      comum vem inteira; a rara, a épica e a lendária, só a raridade ("Fulano conquistou uma conquista Épica!") — o nome
      e a descrição, só quem ganhou (e o mestre). Cada anúncio toca uma vez por aparelho (fica guardado o que já tocou), e
