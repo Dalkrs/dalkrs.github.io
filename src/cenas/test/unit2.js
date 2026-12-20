@@ -27,9 +27,9 @@ Store.S.players.push({ id: 'p1', name: 'P', color: '#4fb8e0' });
 eq(cleanBar({ n: 'X', c: 'azul', v: -3, m: 'a', k: 'zzz', vis: 'tudo' }), { n: 'X', c: '#d6524b', v: 0, m: 0, k: 'bar', on: true, vis: '' }, 'cleanBar conserta valores inválidos');
 eq(cleanBar({ n: 'Poder', c: '#B07AD9', v: 3, m: 5, k: 'pts', on: false, vis: 'none' }), { n: 'Poder', c: '#B07AD9', v: 3, m: 5, k: 'pts', on: false, vis: 'none' }, 'cleanBar mantém o que é válido');
 eq(cleanBar({ n: 'x'.repeat(60) }).n.length, 24, 'nome da barra limitado a 24 letras');
-eq(barDefaults().map(b => b.n), ['Vida', 'SP', 'Energia'], 'barras de fábrica');
+eq(barDefaults().map(b => b.n), ['HP', 'Mana', 'Energia'], 'barras de fábrica');
 const a = newToken(sc, 0, 0, { name: 'A' });
-eq(a.bars.map(b => [b.n, b.on, b.k]), [['Vida', true, 'bar'], ['SP', false, 'bar'], ['Energia', false, 'bar']], 'token novo nasce com as de fábrica');
+eq(a.bars.map(b => [b.n, b.on, b.k]), [['HP', true, 'bar'], ['Mana', true, 'bar'], ['Energia', false, 'bar']], 'token novo nasce com as de fábrica');
 a.bars[0].v = 1;
 eq(BAR_DEFAULTS[0].v, 10, 'mexer num token não altera a lista de fábrica');
 Store.S.prefs.barDefaults = [{ n: 'PV', c: '#d6524b', v: 30, m: 30, k: 'bar', on: true }, { n: 'Cargas', c: '#b07ad9', v: 4, m: 4, k: 'pts', on: true }];
@@ -50,7 +50,7 @@ ok(!Act.barAdd(a) && a.bars.length === MAX_BARS, 'não passa do limite por token
 Act.barDel(a, 1);
 eq([a.bars.length, a.bars[1].n], [MAX_BARS - 1, 'Energia'], 'remover barra');
 Store.undo();
-eq([a.bars.length, a.bars[1].n], [MAX_BARS, 'SP'], 'desfazer devolve a barra removida no lugar');
+eq([a.bars.length, a.bars[1].n], [MAX_BARS, 'Mana'], 'desfazer devolve a barra removida no lugar');
 Act.barPatch(a, 0, { k: 'pts', vis: 'none' });
 eq([a.bars[0].k, a.bars[0].vis], ['pts', 'none'], 'estilo e visibilidade por barra');
 
@@ -161,7 +161,7 @@ const old = {
 normalizeScene(old);
 eq(old.tokens[0].bars.map(x => [x.n, x.v, x.m, x.k, x.on, x.vis]), [['Vida', 7, 9, 'bar', true, ''], ['SP', 0, 10, 'bar', false, ''], ['Fé', 3, 5, 'bar', true, '']], 'barras antigas ganham estilo e visibilidade');
 eq([old.tokens[0].cinfo, old.tokens[0].conds], [{}, ['sangue']], 'condições antigas ganham o campo de contador');
-eq(old.tokens[1].bars.map(x => x.n), ['Vida', 'SP', 'Energia'], 'token sem barras recebe as padrão');
+eq(old.tokens[1].bars.map(x => x.n), ['HP', 'Mana', 'Energia'], 'token sem barras recebe as padrão');
 eq([old.targets, old.tone, old.weather, old.perms.mira, old.turn.list], [[], 'dia', { k: '', pow: 0.6 }, true, []], 'campos novos da cena com valores padrão');
 eq(old.walls.map(w => [w.k, !!w.secret]), [['door', false], ['wall', false], ['door', true]], 'tipos de parede desconhecidos viram parede; porta secreta é mantida');
 eq(old.light, 'penumbra', 'o que já existia não muda');

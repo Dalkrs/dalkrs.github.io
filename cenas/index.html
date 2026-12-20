@@ -1025,6 +1025,11 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .ger-bl-r { flex: 1; min-width: 0; color: var(--fg-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ger-bl-c { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 12px; }
 .ger-bl-c .seg { flex-wrap: wrap; }
+/* (lote 386) as escolhas da direita (Vilarejo, Ambiente, Objetos do tema, Povoar, Mistério, Missões…) rolam sozinhas, à parte
+   da janela: não precisa descer tudo para ver as de baixo */
+@media (min-width: 1121px) {
+  .ger2 > .ger-lado { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; }
+}
 @media (max-width: 1120px) { .ger2 { grid-template-columns: 160px minmax(0, 1fr); } .ger2 > .ger-lado { grid-column: 2; } .ger-centro { position: static; } }
 @media (max-width: 760px) {
   .ger2 { grid-template-columns: minmax(0, 1fr); } .ger2 > .ger-lado { grid-column: auto; } .ger2 > .ger-ab { position: static; }
@@ -2382,8 +2387,9 @@ const FONT_UI = '"Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe U
 // cada token pode ter até MAX_BARS barras, em estilo barra ('bar') ou pontos ('pts').
 const MAX_BARS = 8;
 const BAR_DEFAULTS = [
-  { n: 'Vida', c: '#d6524b', v: 10, m: 10, k: 'bar', on: true, vis: '' },
-  { n: 'SP', c: '#4a9be0', v: 10, m: 10, k: 'bar', on: false, vis: '' },
+  // (lote 386) HP e Mana, como nas fichas (a Mana das classes: de 0 a 20, começando em 4)
+  { n: 'HP', c: '#d6524b', v: 10, m: 10, k: 'bar', on: true, vis: '' },
+  { n: 'Mana', c: '#4a9be0', v: 4, m: 20, k: 'bar', on: true, vis: '' },
   { n: 'Energia', c: '#e2b23e', v: 10, m: 10, k: 'bar', on: false, vis: '' },
 ];
 const BAR_COLORS = ['#d6524b', '#4a9be0', '#e2b23e', '#6fbf73', '#b07ad9', '#e58a4e', '#4fc3c0', '#d96aa0'];
@@ -26255,7 +26261,7 @@ const UI = (() => {
   function inimigoBox(t, done) {
     const o = App.opt;
     let tipo = o.ntTipo === 'rp' ? 'rp' : 'mob', lado = ['Inimigo', 'Aliado', 'Neutro'].includes(o.ntLado) ? o.ntLado : 'Inimigo';
-    const vida0 = (t.bars.find(b => VIDA_NOMES.test(String(b.n || '').trim())) || t.bars[0] || { n: 'Vida', c: '#d6524b', m: 10 });
+    const vida0 = (t.bars.find(b => VIDA_NOMES.test(String(b.n || '').trim())) || t.bars[0] || { n: 'HP', c: '#d6524b', m: 10 });
     const extras = [];
     const nome = h('input', { type: 'text', class: 'in', id: 'nt-nome', value: t.name, maxlength: 60, autocomplete: 'off', 'data-focus': '', 'aria-label': 'Nome do token' });
     const ini = h('input', { type: 'number', class: 'in num', id: 'nt-ini', value: clampIni(t.ini), min: -99, max: 99, step: 1, 'aria-label': 'Bônus de iniciativa', title: 'A rolagem é 1d20 + este valor' });
@@ -26310,7 +26316,7 @@ const UI = (() => {
           t.ini = clampIni(ini.value);
           t.lado = lado;
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
-          t.bars = [cleanBar({ n: vida0.n || 'Vida', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
+          t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
           else if (typeof PainelBarras !== 'undefined') PainelBarras.manaNoToken(t, lerN(mana, 0, 20));
           if (roupa) { if (roupa.value) t.roupa = { k: roupa.value }; else delete t.roupa; }
@@ -61737,11 +61743,14 @@ const HabAcao = (() => {
       if (esc.inv && sp.inv && !sp.inv.clone) {
         const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.25, 0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 384: e ¼)      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
+        let ja0 = 0;
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;
           const bars = barDefaults().map((b, j) => (j === 0 && sp.inv.vida > 0 ? Object.assign({}, b, { v: sp.inv.vida, m: sp.inv.vida, on: true }) : Object.assign({}, b, { on: false })));
           const [sx, sy] = snapPt(sc, bx + Math.cos(ang) * dist - tam * cell / 2, by + Math.sin(ang) * dist - tam * cell / 2, false, 1);
-          const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[i % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
+          // (lote 386) a imagem anda pela lista entre uma invocação e outra: conta os bonecos iguais deste dono que já estão na cena
+          const ja = i === 0 ? sc.tokens.filter(k => k.inv && k.inv.de === de.id && k.name === String(sp.inv.nome).slice(0, 40)).length : ja0; ja0 = ja;
+          const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[(ja + i) % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
@@ -64431,7 +64440,7 @@ async function buildSample() {
 
   const tok = (name, cx, cy, extra) => { const t = newToken(sc, cx * c, cy * c, Object.assign({ name }, extra)); sc.tokens.push(t); return t; };
   const bars = (v1, m1, v2, m2, v3, m3, n3) => [
-    { n: 'Vida', c: BAR_DEFAULTS[0].c, v: v1, m: m1, on: true },
+    { n: 'HP', c: BAR_DEFAULTS[0].c, v: v1, m: m1, on: true },
     { n: 'SP', c: BAR_DEFAULTS[1].c, v: v2 || 0, m: m2 || 10, on: !!m2 },
     { n: n3 || 'Energia', c: BAR_DEFAULTS[2].c, v: v3 || 0, m: m3 || 10, on: !!m3 },
   ].map(cleanBar);

@@ -563,8 +563,9 @@ const FONT_UI = '"Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe U
 // cada token pode ter até MAX_BARS barras, em estilo barra ('bar') ou pontos ('pts').
 const MAX_BARS = 8;
 const BAR_DEFAULTS = [
-  { n: 'Vida', c: '#d6524b', v: 10, m: 10, k: 'bar', on: true, vis: '' },
-  { n: 'SP', c: '#4a9be0', v: 10, m: 10, k: 'bar', on: false, vis: '' },
+  // (lote 386) HP e Mana, como nas fichas (a Mana das classes: de 0 a 20, começando em 4)
+  { n: 'HP', c: '#d6524b', v: 10, m: 10, k: 'bar', on: true, vis: '' },
+  { n: 'Mana', c: '#4a9be0', v: 4, m: 20, k: 'bar', on: true, vis: '' },
   { n: 'Energia', c: '#e2b23e', v: 10, m: 10, k: 'bar', on: false, vis: '' },
 ];
 const BAR_COLORS = ['#d6524b', '#4a9be0', '#e2b23e', '#6fbf73', '#b07ad9', '#e58a4e', '#4fc3c0', '#d96aa0'];

@@ -93,7 +93,7 @@ async function buildSample() {
 
   const tok = (name, cx, cy, extra) => { const t = newToken(sc, cx * c, cy * c, Object.assign({ name }, extra)); sc.tokens.push(t); return t; };
   const bars = (v1, m1, v2, m2, v3, m3, n3) => [
-    { n: 'Vida', c: BAR_DEFAULTS[0].c, v: v1, m: m1, on: true },
+    { n: 'HP', c: BAR_DEFAULTS[0].c, v: v1, m: m1, on: true },
     { n: 'SP', c: BAR_DEFAULTS[1].c, v: v2 || 0, m: m2 || 10, on: !!m2 },
     { n: n3 || 'Energia', c: BAR_DEFAULTS[2].c, v: v3 || 0, m: m3 || 10, on: !!m3 },
   ].map(cleanBar);

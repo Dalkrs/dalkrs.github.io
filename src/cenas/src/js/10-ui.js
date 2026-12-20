@@ -2160,7 +2160,7 @@ const UI = (() => {
   function inimigoBox(t, done) {
     const o = App.opt;
     let tipo = o.ntTipo === 'rp' ? 'rp' : 'mob', lado = ['Inimigo', 'Aliado', 'Neutro'].includes(o.ntLado) ? o.ntLado : 'Inimigo';
-    const vida0 = (t.bars.find(b => VIDA_NOMES.test(String(b.n || '').trim())) || t.bars[0] || { n: 'Vida', c: '#d6524b', m: 10 });
+    const vida0 = (t.bars.find(b => VIDA_NOMES.test(String(b.n || '').trim())) || t.bars[0] || { n: 'HP', c: '#d6524b', m: 10 });
     const extras = [];
     const nome = h('input', { type: 'text', class: 'in', id: 'nt-nome', value: t.name, maxlength: 60, autocomplete: 'off', 'data-focus': '', 'aria-label': 'Nome do token' });
     const ini = h('input', { type: 'number', class: 'in num', id: 'nt-ini', value: clampIni(t.ini), min: -99, max: 99, step: 1, 'aria-label': 'Bônus de iniciativa', title: 'A rolagem é 1d20 + este valor' });
@@ -2215,7 +2215,7 @@ const UI = (() => {
           t.ini = clampIni(ini.value);
           t.lado = lado;
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
-          t.bars = [cleanBar({ n: vida0.n || 'Vida', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
+          t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
           else if (typeof PainelBarras !== 'undefined') PainelBarras.manaNoToken(t, lerN(mana, 0, 20));
           if (roupa) { if (roupa.value) t.roupa = { k: roupa.value }; else delete t.roupa; }

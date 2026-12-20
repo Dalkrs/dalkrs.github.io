@@ -980,6 +980,11 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .ger-bl-r { flex: 1; min-width: 0; color: var(--fg-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ger-bl-c { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 12px; }
 .ger-bl-c .seg { flex-wrap: wrap; }
+/* (lote 386) as escolhas da direita (Vilarejo, Ambiente, Objetos do tema, Povoar, Mistério, Missões…) rolam sozinhas, à parte
+   da janela: não precisa descer tudo para ver as de baixo */
+@media (min-width: 1121px) {
+  .ger2 > .ger-lado { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; }
+}
 @media (max-width: 1120px) { .ger2 { grid-template-columns: 160px minmax(0, 1fr); } .ger2 > .ger-lado { grid-column: 2; } .ger-centro { position: static; } }
 @media (max-width: 760px) {
   .ger2 { grid-template-columns: minmax(0, 1fr); } .ger2 > .ger-lado { grid-column: auto; } .ger2 > .ger-ab { position: static; }
