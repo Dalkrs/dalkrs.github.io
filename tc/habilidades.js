@@ -197,7 +197,7 @@
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
     if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + (sp.z.r ? ' de raio ' + sp.z.r : '') + ' por ' + sp.z.t + ' turnos' + (sp.z.cr ? ' (' + { cresce: 'cresce ' + sp.z.cr.d + ' por vez, até ' + sp.z.cr.ate, diminui: 'diminui ' + sp.z.cr.d + ' por vez' + (sp.z.cr.ate ? ', até ' + sp.z.cr.ate : ', até sumir'), pulsa: 'pulsa até ' + sp.z.cr.ate + ' e volta' }[sp.z.cr.k] + ')' : '')); }      // (lote 331)
-    if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
+    if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + (sp.inv.imgs ? ' (' + sp.inv.imgs.length + (sp.inv.imgs.length === 1 ? ' imagem' : ' imagens') + ')' : '') + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam && sp.tf.tam !== 1 ? ', tamanho ' + tamTfTxt(sp.tf.tam) : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!SEM_TURNOS.has(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
@@ -237,6 +237,8 @@
     const t = (Array.isArray(x && x.tira) ? x.tira : []).map(String).filter(id => CONDS.some(k => k[0] === id)).slice(0, 6); if (t.length) o.tira = [...new Set(t)];
     return o;
   }
+  // (lote 381) uma imagem que dá para guardar numa habilidade: o endereço do banco (https) ou, sem mesa, a imagem embutida (pequena)
+  const imgOk = v => typeof v === 'string' && ((/^https:\/\/[^\s"'<>]{8,600}$/.test(v)) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 90000));
   function normSp(x) {
     if (!ehObj(x)) return null;
     const m = de(MIRAS, x.m, 'si'), o = { m };
@@ -260,6 +262,8 @@
       if (x.inv.clone) o.inv = { clone: true, n: int(x.inv.n, 1, LIM.n, 1), t: int(x.inv.t, 1, LIM.t, 3) };
       else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: int(x.inv.tam, 1, 4, 1),
         vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
+      // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
+      if (o.inv && !o.inv.clone && Array.isArray(x.inv.imgs)) { const im = x.inv.imgs.filter(imgOk).slice(0, 9); if (im.length) o.inv.imgs = im; }
       const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
     }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma

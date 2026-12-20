@@ -222,7 +222,7 @@ window.FichasHabs = (() => {
      que pega inimigos, o azul o que pega aliados, o roxo os dois; o dourado é quem usa. O que sai é o mesmo formato de antes. */
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
-  const CAT_TXT = { classe: 'Vem da classe do personagem.', raca: 'Vem da raça do personagem.', especial: 'Única: bênção, prêmio, segredo… (a aba dourada).' };
+  const CAT_TXT = { classe: 'Vem da classe do personagem (ou de nenhuma: “Nenhuma”, embaixo).', raca: 'Vem da raça do personagem.', especial: '' };
   const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
   const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
@@ -246,14 +246,14 @@ window.FichasHabs = (() => {
 
   function editor(pc, h0, aoSalvar, naBib) {
     const ex = X(), Hh = H(); if (!ex || !Hh) return;
-    const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'especial' });
+    const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'classe' });
     const sp0 = h.sp || {};
     const barras = pc ? barrasDe(pc) : [...new Set((S.personagens || []).flatMap(barrasDe).concat(['Vida']))];
     const vins = { classe: nomesDe('classe'), raca: nomesDe('raca') };
     const gs0 = h.graus || [];
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
-      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat, vin: h.vin || '', el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
+      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp' }[x])).filter(Boolean)),
@@ -281,7 +281,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
-      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined };
+      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
@@ -495,7 +495,7 @@ window.FichasHabs = (() => {
       if (k === 'dono') {
         const l = st.cat === 'especial' ? [] : vins[st.cat] || [];
         return pergunta('De quem é essa habilidade?')
-          + `<div class="wz-cards">${Hh.CATS.map(([c, n]) => card('cat', c, n, CAT_TXT[c], st.cat === c, c === 'especial' ? 'ouro' : '')).join('')}</div>
+          + `<div class="wz-cards">${Hh.CATS.filter(([c]) => c !== 'especial').map(([c, n]) => card('cat', c, n, CAT_TXT[c], st.cat === c, '')).join('')}</div>
           ${st.cat === 'especial' ? '' : pergunta(st.cat === 'raca' ? 'De qual raça?' : 'De qual classe?', l.length ? 'Ela aparece para dar na ficha de quem for dessa ' + (st.cat === 'raca' ? 'raça' : 'classe') + '.' : 'Ainda não há ' + (st.cat === 'raca' ? 'raças' : 'classes') + '. Dá para criar na Oficina (aba Raças e classes) e voltar aqui.')
             + `<div class="wz-chips">${card('vin', '', 'Nenhuma', '', !st.vin)}${l.concat(st.vin && !l.includes(st.vin) ? [st.vin] : []).map(n => card('vin', n, n, '', st.vin === n)).join('')}</div>`}`;
       }
@@ -528,6 +528,9 @@ window.FichasHabs = (() => {
           + bloco('inv', `<span class="wz-rot">Invocar o quê?</span><div class="wz-chips">${card('invk', 'tok', 'Um bicho ou ser', '', !st.inv.clone)}${card('invk', 'clone', 'Cópias de quem usa', '', !!st.inv.clone)}</div>
               ${st.inv.clone ? '' : `<div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-wzt="invnome" maxlength="40" value="${e(st.inv.nome || '')}" placeholder="ex.: Lobo de Sombra"></label>
                 <label class="f" style="max-width:80px"><span class="eyebrow">Cor</span><input type="color" data-wzt="invcor" value="${e(st.inv.cor || '#8a6fd1')}"></label></div>
+                <div class="wz-imgs"><span class="wz-rot">Imagens dos bonecos <span class="hint">(o 1º que sai usa a 1ª, o 2º a 2ª… Sem imagem, usa a cor.)</span></span>
+                  <div class="wz-imgs-l">${(st.inv.imgs || []).map((u, i) => `<span class="wz-img"><img src="${e(u)}" alt="Boneco ${i + 1}"><b>${i + 1}</b><button type="button" class="mini danger" data-wzimgx="${i}" title="Tirar esta imagem" aria-label="Tirar a imagem ${i + 1}">×</button></span>`).join('')}
+                    ${(st.inv.imgs || []).length < 9 ? `<label class="mini wz-img-mais" title="PNG, JPG ou WebP">+ Imagem<input type="file" accept="image/png,image/jpeg,image/webp" data-wzimg hidden multiple></label>` : ''}</div></div>
                 <div class="wz-linha">${passoNum('invvida', st.inv.vida || 10, 1, 9999, 'vida')}${passoNum('invtam', st.inv.tam || 1, 1, 4, 'tamanho')}${passoNum('invdn', st.inv.dn || 0, 0, 5, 'dano (tier; 0 = não ataca)')}</div>`}
               <div class="wz-linha">${passoNum('invn', st.inv.n || 1, 1, 9, 'quantos')}${passoNum('invt', st.inv.t || 3, 1, 20, 'turnos')}</div>
               <p class="hint">Para crescer com o grau (Vida, dano, tamanho e quantos), abra "Números" em cada grau, mais abaixo.</p>`)
@@ -788,6 +791,20 @@ window.FichasHabs = (() => {
         else if (k === 'cbx') { st.custo = val.trim() ? { b: val.trim(), v: st.custo && st.custo.v ? st.custo.v : 1 } : null; qa(corpo, '[data-wz="cb"]').forEach(b => { const on = b.dataset.v === (st.custo ? st.custo.b : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
         pintarLado();
       });
+      // (lote 381) as imagens dos bonecos da invocação
+      qa(corpo, '[data-wzimgx]').forEach(b => b.onclick = () => { (st.inv.imgs = (st.inv.imgs || []).slice()).splice(+b.dataset.wzimgx, 1); pintar(); });
+      qa(corpo, '[data-wzimg]').forEach(inp => inp.onchange = async () => {
+        const arqs = [...(inp.files || [])].slice(0, 9 - (st.inv.imgs || []).length); inp.value = '';
+        const rot = inp.parentElement; if (rot) rot.firstChild.textContent = 'Enviando…';
+        try {
+          for (const a of arqs) {
+            if (!/^image\/(png|jpeg|webp)$/.test(a.type || '')) { aviso('Escolha imagens PNG, JPG ou WebP.'); continue; }
+            const url = await FichasExtras.guardarImagem(a);
+            st.inv.imgs = (st.inv.imgs || []).concat([url]).slice(0, 9);
+          }
+        } catch (er) { aviso((er && er.message) || 'Não deu para usar esta imagem.'); }
+        pintar();
+      });
       const nome = q(corpo, '[data-wzt="nome"]'); if (nome) nome.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); irPasso(1); } };
       qa(corpo, '[data-gtxt]').forEach(i => i.oninput = () => { st.graus[+i.dataset.gtxt].txt = i.value; });
       // (lote 243) o combo, o modelo e o "Escrever sozinho"
@@ -1005,7 +1022,7 @@ window.FichasHabs = (() => {
     const contas = {}; for (const b of bibDe()) if (b.vin) contas[b.vin] = (contas[b.vin] || 0) + 1;
     const lista = bib.arvores.filter(a => a && (a.categoria === 'raca' || a.categoria === 'classe')).sort((a, b) => (a.categoria === b.categoria ? 0 : a.categoria === 'classe' ? -1 : 1) || String(a.nome).localeCompare(String(b.nome), 'pt'));
     const barra = a => { try { const d = TC.barras && TC.barras.defDaArvore(a); return d ? d.nome + ' (' + (d.min || 0) + ' a ' + d.max + (d.inicio != null ? ', começa em ' + d.inicio : '') + ')' : 'sem barra'; } catch (_) { return ''; } };
-    const linha = a => `<div class="hb-bl"><div><b>${e(a.nome)}</b> <span class="hb-chip">${a.categoria === 'classe' ? 'Classe' : 'Raça'}</span>${a.barraDef && a.barraDef.simples ? ' <span class="hb-chip hb-mestre">Nova (Oficina)</span>' : ''}
+    const linha = a => `<div class="hb-bl"><div><b>${e(a.nome)}</b> <span class="hb-chip">${a.categoria === 'classe' ? 'Classe' : 'Raça'}</span>${a.especial ? ' <span class="hb-chip hb-rara" title="Classe especial: rara na história">✦ Especial</span>' : ''}${a.barraDef && a.barraDef.simples ? ' <span class="hb-chip hb-mestre">Nova (Oficina)</span>' : ''}
         <div class="hint">Barra: ${e(barra(a))}${a.barraDef && a.barraDef.simples ? '' : ' · painel próprio'}</div></div>
       <span class="hb-bacts"><button type="button" class="mini" data-rcver="${e(a.nome)}">Habilidades (${contas[a.nome] || 0})</button><button type="button" class="mini" data-rced="${e(a.id)}">Editar</button>${contas[a.nome] ? `<button type="button" class="mini" data-rctr="${e(a.id)}" title="Passar todas as habilidades desta para outra raça ou classe">Transferir tudo…</button>` : ''}</span></div>`;
     host.innerHTML = `<p class="hint" style="margin-top:0">Todas podem ser editadas (nas de antes, a barra fica como está). Uma nova, criada aqui, já aparece para equipar na ficha (Skills → Árvores equipadas), cria a barra dela e tem um painel simples nas Cenas. Mecânica especial (cartas, caudas, posturas) é pedida ao Claude.</p>
@@ -1050,7 +1067,8 @@ window.FichasHabs = (() => {
       <div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-rn maxlength="40" value="${e(a0 ? a0.nome : '')}" placeholder="${c === 'classe' ? 'ex.: Pistoleiro' : 'ex.: Antro Raposa'}"></label>
         <label class="f"><span class="eyebrow">Cor</span><input type="color" data-rcor value="${e(bd.cor || '#9fb4c8')}"></label></div>
       ${c === 'raca' ? `<div class="hb-l"><label class="f"><span class="eyebrow">Vida inicial (a base da raça)</span><input type="number" min="1" max="200" data-rvida value="${a0 && a0.vidaBase ? a0.vidaBase : 30}"></label>
-        <span class="hint" style="align-self:end">A ficha soma a Vida que vem da VIT a esta base (referência: Roedor 20, Humano 30, Bovino 40).</span></div>` : `<p class="hint">A classe usa a Mana (0 a 20), igual a todas. Aqui você escolhe só onde ela começa no combate.</p>`}
+        <span class="hint" style="align-self:end">A ficha soma a Vida que vem da VIT a esta base (referência: Roedor 20, Humano 30, Bovino 40).</span></div>` : `<p class="hint">A classe usa a Mana (0 a 20), igual a todas. Aqui você escolhe só onde ela começa no combate.</p>
+        <label class="hb-l" style="align-items:center;gap:8px"><input type="checkbox" data-resp ${a0 && a0.especial ? 'checked' : ''}> <span><b>Classe especial</b> <span class="hint">(rara na história: aparece com o selo ✦ Especial)</span></span></label>`}
       ${antiga ? `<p class="hint">Esta ${c === 'raca' ? 'raça' : 'classe'} é das de antes: a barra e o painel dela são feitos à mão e ficam como estão. Aqui muda o nome${c === 'raca' ? ' e a Vida inicial' : ''}. Mudar o nome leva junto as habilidades ligadas a ela.</p><div hidden>` : ''}
       <span class="eyebrow">${c === 'raca' ? 'A barra da raça' : 'A Mana'}</span>
       <div class="hb-l"${c === 'raca' ? '' : ' hidden'}><label class="f"><span class="eyebrow">Nome da barra</span><input data-rb maxlength="30" value="${e(bd.nome || '')}" placeholder="ex.: Pólvora"></label>
@@ -1083,9 +1101,10 @@ window.FichasHabs = (() => {
         const a = bib.arvores.find(x => x.id === a0.id); a.nome = nome;
         if (!antiga) a.barraDef = def;
         if (vida) a.vidaBase = vida; else if (!antiga) delete a.vidaBase;
+        if (!ehRaca) { if (q(host, '[data-resp]') && q(host, '[data-resp]').checked) a.especial = true; else delete a.especial; }      // (lote 381)
         if (a0.nome !== nome) trocarVin(a0.nome, nome);   // (lote 247) o novo nome leva as habilidades junto
       }
-      else bib.arvores.push(Object.assign({ id: 'a' + rnd(), nome, categoria: cat, nodes: [], barraDef: def }, vida ? { vidaBase: vida } : null));
+      else bib.arvores.push(Object.assign({ id: 'a' + rnd(), nome, categoria: cat, nodes: [], barraDef: def }, vida ? { vidaBase: vida } : null, !ehRaca && q(host, '[data-resp]') && q(host, '[data-resp]').checked ? { especial: true } : null));
       gravarArvores(bib);
       aviso((a0 ? '“' + nome + '” foi salva.' : (cat === 'classe' ? 'A classe' : 'A raça') + ' “' + nome + '” foi criada.') + ' Ela já aparece para equipar nas fichas.', antes ? () => { gravarArvores(antes); voltarFoto(f0); } : null);
       racasEClasses(host, verHabs);
