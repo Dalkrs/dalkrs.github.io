@@ -60659,7 +60659,9 @@ const ContinuarUI = (() => {
     const caixa = h('div', { class: 'cont-prev' }, tela, aviso);
     const rosa = h('div', { class: 'cont-rosa' }, LADOS.map(([k, t]) => k ? h('button', { type: 'button', class: 'seg-b' + (st.lado === k ? ' on' : ''), 'data-lado': k, title: 'Continuar para o ' + NOME[k], onclick: () => { st.lado = k; st.saidas = []; marcar(); gerar(); } }, t) : h('span', { class: 'cont-meio', text: '◆' })));
     const marcar = () => rosa.querySelectorAll('[data-lado]').forEach(b => b.classList.toggle('on', b.dataset.lado === st.lado));
-    const segTam = K.seg('cont-tam', st.tam, [['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']], v => { st.tam = v; st.saidas = []; gerar(); });
+    // (o seg comum guarda o valor de quando foi feito: aqui a janela não se refaz, então os botões se acendem sozinhos)
+    const segTam = h('div', { class: 'seg', role: 'group', id: 'cont-tam' }, [['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.tam === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.tam === v),
+      onclick: e => { if (st.tam === v) return; st.tam = v; st.saidas = []; e.currentTarget.parentElement.querySelectorAll('.seg-b').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); gerar(); } }, n)));
     const bios = typeof Biomas !== 'undefined' ? Biomas.LISTA : [];
     const selBio = h('select', { class: 'in', id: 'cont-bio', onchange: e => { st.bioma = e.target.value; gerar(); } }, [h('option', { value: '' }, 'Igual ao da borda')].concat(bios.map(b => h('option', { value: b.id, selected: st.bioma === b.id ? true : null }, b.n))));
     const selCont = h('select', { class: 'in', id: 'cont-cont', onchange: e => { st.conteudo = e.target.value; gerar(); } }, Gerador.CONTEUDOS.map(([k, n]) => h('option', { value: k, selected: st.conteudo === k ? true : null }, n)));
