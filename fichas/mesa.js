@@ -935,9 +935,39 @@ const FichasMesa = (() => {
     D.gravar('fichas:revelar', { dados: { pedidos: ps.slice(-100) }, vis: 'mestre' });
     return true;
   }
+  /* (lote 378) Dar um equipamento para outra ficha da mesma campanha. Na mesa, passa pelo banco (as duas fichas mudam
+     juntas, e a ficha que recebe pode ser de outra pessoa); sem mesa, aqui mesmo. O item chega guardado (não equipado).
+     → promessa: { item (o id na ficha nova), nome, de, para }. */
+  const podeDar = pc => !!pc && podeEditar(pc) && !arquivada(pc) && !(ativo && encerrada(pc._camp));
+  function alvosDeDar(pc) {
+    const c = pc ? (pc._camp || null) : null;
+    return emOrdem((S.personagens || []).filter(x => x && pc && x.id !== pc.id && (x._camp || null) === c && !arquivada(x)));
+  }
+  function darItem(pc, alvo, it) {
+    if (!pc || !alvo || !it) return Promise.reject(new Error('Escolha para quem dar.'));
+    if (ativo) { gravar(S); return TC.ponte.darItem('dar', { de: pc.id, para: alvo.id, item: it.id }); }
+    const i = (pc.itens || []).indexOf(it);
+    if (i < 0) return Promise.reject(new Error('Este item não está mais na ficha.'));
+    pc.itens.splice(i, 1);
+    if (!Array.isArray(alvo.itens)) alvo.itens = [];
+    let id = it.id; while (alvo.itens.some(x => x && x.id === id)) id = Math.random().toString(36).slice(2, 10);
+    alvo.itens.push(Object.assign({}, it, { id, equipado: false, dado: { de: pc.id, idAnt: it.id, local: true } }));
+    return Promise.resolve({ item: id, nome: it.nome || '', de: pc.nome, para: alvo.nome });
+  }
+  function desfazerDar(alvoId, itemId) {
+    if (ativo) { gravar(S); return TC.ponte.darItem('desfazer', { para: alvoId, item: itemId }); }
+    const alvo = (S.personagens || []).find(x => x.id === alvoId), it = alvo && (alvo.itens || []).find(x => x && x.id === itemId);
+    const de = it && it.dado && (S.personagens || []).find(x => x.id === it.dado.de);
+    if (!alvo || !it || !de) return Promise.reject(new Error('O item não está mais na outra ficha.'));
+    alvo.itens = alvo.itens.filter(x => x !== it);
+    const volta = Object.assign({}, it, { id: (it.dado && it.dado.idAnt) || it.id }); delete volta.dado; volta.equipado = false;
+    if ((de.itens || []).some(x => x && x.id === volta.id)) volta.id = Math.random().toString(36).slice(2, 10);
+    (de.itens = de.itens || []).push(volta);
+    return Promise.resolve({ item: volta.id, de: de.id });
+  }
   return { lugaresOcultos, pedirRevelar, gravarArvores, corrDe, gravarCorr, tropasDe, gravarTropas, caixaDoGrupo, mexeNaCaixa, caixaSemFicha, moverCaixa, levarCaixa, nomeDoGrupo,
     preparar, falhou, depoisDeAbrir, htmlDono, ligarDono, nomeDoDono, calendario, trazer, podeEditar, ativo: () => ativo, mestre, deJogador, htmlOlho, ligarOlhos, garantirRelacoes, ativoNaFicha, lugarNaFicha,
     ehNpc, segDe, porSeg, mexerRel, relsDe, repSegDe, porRepSeg, aptSegDe, porAptSeg, listaSegDe, porListaSeg, faccoesDaMesa, esquecer, OLHO, OLHO_FECHADO, ancorar, comCursor, depoisDoGesto, listaEmUso,
     campanhas, campEmVista, encerrada, nomeDaCampanha, blocos, blocoDe, emOrdem, opcoesDePcs, avisarDeFora, nascer, organiza,
-    ehPet, petsDe, nomeDoPetDe, limitar, finalDaCampanha, finalDaFicha, selinhoFinal, arquivada, podeArquivar, verNoArquivo };
+    ehPet, petsDe, nomeDoPetDe, limitar, finalDaCampanha, finalDaFicha, selinhoFinal, arquivada, podeArquivar, verNoArquivo, podeDar, alvosDeDar, darItem, desfazerDar };
 })();

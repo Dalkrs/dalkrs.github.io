@@ -2242,14 +2242,14 @@ html.modo-hab #tab-oficina{display:block!important}
 <div class="wrap solo" id="tab-eventos" hidden><main id="eventos"></main></div>
 <div class="wrap solo" id="tab-oficina" hidden><main id="oficinaPagina"></main></div>
 
-<script src="../tc/ponte.js?v=26"></script>
-<script src="../tc/rules.js?v=45"></script>
+<script src="../tc/ponte.js?v=27"></script>
+<script src="../tc/rules.js?v=46"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
-<script src="mesa.js?v=26"></script>
-<script src="extras.js?v=34"></script>
+<script src="mesa.js?v=27"></script>
+<script src="extras.js?v=35"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=4"></script>
@@ -2947,22 +2947,23 @@ function htmlVidaRaca(pc,r){
   if(!ehRecursoVida(r)||!window.TC||!TC.rules||!TC.rules.vidaDeRaca) return '';
   const v=TC.rules.vidaDeRaca(pc.skills,S.bib);
   // (lote 213) sem árvore de raça equipada: a Vida fica com VIT × 2 e sem a base da raça
-  if(!v.racas.length) return `<div class="hint aviso-vida">Sem árvore de raça na ficha: a Vida usa VIT × 2 e não tem a base da raça. Equipe a raça na aba Skills (e compre a origem).</div>`;
+  if(!v.racas.length) return `<div class="hint aviso-vida">Sem árvore de raça na ficha: a Vida usa VIT × 2 e não tem a base da raça. Equipe a raça na aba Skills.</div>`;
   const mestre=FichasMesa.mestre() || (!FichasMesa.ativo() && FichasMesa.podeEditar(pc));   // sem mesa: quem usa
+  const escolhe=FichasMesa.podeEditar(pc);      // (lote 379) quem mexe na ficha escolhe de qual raça a Vida vem
   const conta=x=>x?`VIT × ${x.vv||0} + ${x.base||0}`:'—';
   const nomeDe=id=>{ const x=v.racas.find(y=>y.id===id); return x?x.nome:id; };
   let o='';
-  if(!v.mestico) o+=`<div class="hint vida-raca">Vida da raça: ${conta(v.vida)}, da origem da árvore ${esc(v.racas[0].nome)}${v.racas[0].comprada?'':' (a origem não está comprada na ficha: não conta)'}.</div>`;
+  if(!v.mestico) o+=`<div class="hint vida-raca">Vida da raça: ${conta(v.vida)}, da árvore de raça ${esc(v.racas[0].nome)} (equipada).</div>`;
   else{
     const de=v.modo==='fixo'?'um valor único':nomeDe(v.arv);
-    o+=`<div class="hint vida-raca">Mestiço (${v.racas.map(x=>esc(x.nome)).join(' + ')}): a Vida vem de <b>${esc(de)}</b>: ${conta(v.vida)}${v.escolhida?'':' <em>(a primeira raça, até o mestre escolher)</em>'}.</div>`;
-    if(mestre){
+    o+=`<div class="hint vida-raca">Mestiço (${v.racas.map(x=>esc(x.nome)).join(' + ')}): a Vida vem de <b>${esc(de)}</b>: ${conta(v.vida)}${v.escolhida?'':' <em>(a primeira raça, até alguém escolher abaixo)</em>'}.</div>`;
+    if(escolhe){
       const sel=v.modo==='fixo'?'@fixo':v.arv;
       o+=`<div class="vida-mestica" data-vidamest="${r.id}">
         <label>A Vida do mestiço vem de <select data-vidamodo>
           ${v.racas.map(x=>`<option value="${esc(x.id)}"${sel===x.id?' selected':''}>${esc(x.nome)} (VIT × ${x.vv} + ${x.hp})</option>`).join('')}
-          <option value="@fixo"${sel==='@fixo'?' selected':''}>Valor único</option></select></label>
-        ${v.modo==='fixo'?`<label>VIT × <input class="inm" type="number" min="0" max="3" step="1" style="width:52px" data-vidavv value="${v.fixo.vv}"></label>
+          ${mestre||sel==='@fixo'?`<option value="@fixo"${sel==='@fixo'?' selected':''}>Valor único</option>`:''}</select></label>
+        ${v.modo==='fixo'&&mestre?`<label>VIT × <input class="inm" type="number" min="0" max="3" step="1" style="width:52px" data-vidavv value="${v.fixo.vv}"></label>
         <label>+ base <input class="inm" type="number" step="1" style="width:64px" data-vidabase value="${v.fixo.base}"></label>`:''}
       </div>`;
     }

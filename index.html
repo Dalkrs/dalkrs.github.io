@@ -868,8 +868,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/supabase.js?v=1"></script>
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=6"></script>
-<script src="tc/rules.js?v=45"></script>
-<script src="tc/tc.js?v=70"></script>
+<script src="tc/rules.js?v=46"></script>
+<script src="tc/tc.js?v=71"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -899,7 +899,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.19-5';
+  const VERSAO = '2026.12.19-6';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1423,6 +1423,11 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       if (!mesas.atual || (m.mesa && m.mesa !== mesas.atual.id)) { responder({ t: 'caixa.erro', n: m.n, erro: 'A mesa mudou: tente de novo.' }); return; }
       if (typeof TC.dados.caixa !== 'function') { responder({ t: 'caixa.erro', n: m.n, erro: 'Esta página está desatualizada: recarregue o site.' }); return; }
       TC.dados.caixa(m.op, m.args || {}).then(r => responder({ t: 'caixa.ok', n: m.n, r }), e => responder({ t: 'caixa.erro', n: m.n, erro: e.message }));
+    } else if (m.t === 'dar') {
+      // (lote 378) dar um equipamento para outra ficha (ver TC.dados.darItem)
+      if (!mesas.atual || (m.mesa && m.mesa !== mesas.atual.id)) { responder({ t: 'dar.erro', n: m.n, erro: 'A mesa mudou: tente de novo.' }); return; }
+      if (typeof TC.dados.darItem !== 'function') { responder({ t: 'dar.erro', n: m.n, erro: 'Esta página está desatualizada: recarregue o site.' }); return; }
+      TC.dados.darItem(m.op, m.args || {}).then(r => responder({ t: 'dar.ok', n: m.n, r }), e => responder({ t: 'dar.erro', n: m.n, erro: e.message }));
     }
   }
   /* Um sistema pede para abrir outro, com um alvo ("abra as Cenas na cena tal"). A aba abre; o alvo vai para a moldura

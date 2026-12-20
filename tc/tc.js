@@ -2470,6 +2470,31 @@
     }
     return data || null;
   };
+  /* (lote 378) Dar um equipamento para outra ficha da mesma campanha (ver supabase/migrations/0052_dar_item.sql). As duas
+     fichas mudam juntas, pelo banco; depois são lidas de novo daqui. op 'dar': { de, para, item } → { item, nome, de, para }
+     (o id do item na ficha nova e os nomes) · op 'desfazer': { para, item } (só quem deu, em até 10 minutos). */
+  dados.darItem = async (op, args) => {
+    const a = mesas.atual; if (!a) throw new Error('Abra uma mesa primeiro.');
+    args = args && typeof args === 'object' ? args : {};
+    const txt = v => String(v == null ? '' : v).slice(0, 80);
+    let res, ids;
+    await dados.esvaziar(4000);         // (o que esta tela ainda tem para subir das fichas vai antes)
+    if (op === 'dar') { ids = [txt(args.de), txt(args.para)]; res = await cliente().rpc('ficha_dar_item', { p_mesa: a.id, p_de: ids[0], p_para: ids[1], p_item: txt(args.item) }); }
+    else if (op === 'desfazer') { ids = [txt(args.para)]; res = await cliente().rpc('ficha_desfazer_dar', { p_mesa: a.id, p_para: ids[0], p_item: txt(args.item) }); if (!res.error && res.data && res.data.de) ids.push(String(res.data.de)); }
+    else throw new Error('Pedido desconhecido.');
+    const { data, error } = res;
+    if (error) {
+      if (semEsquemaM(error)) throw new Error('O banco desta mesa ainda não sabe dar itens: falta aplicar a atualização do banco (o SQL desta versão).');
+      if (String(error.code || '') === 'P0001' && error.message) throw new Error(String(error.message).slice(0, 300));
+      throw falha(error, 'Não deu certo agora. Tente de novo.');
+    }
+    await Promise.race([Promise.all(ids.map(id => buscarLinha('personagens', id))), new Promise(ok => setTimeout(ok, 3000))]);
+    // a linha na mesa ao vivo: "✦ Dain Garret deu “Katana de sombras” para Astie" (se a mesa ao vivo não deixa, segue)
+    if (op === 'dar' && data && args.avisar !== false) {
+      try { await gravar('acao', { texto: 'deu “' + (String(data.nome || '').trim() || 'um item') + '” para ' + (data.para || 'outra ficha') }, { quem: aoVivo.personagem(ids[0]) || { nome: data.de || '' } }); } catch (e) { /* sem aviso */ }
+    }
+    return data || null;
+  };
   /* Manda agora o que está na fila (ao fechar a página, por exemplo). */
   dados.descarregar = () => { for (const k in cols) for (const id of [...cols[k].sujos.keys()]) { clearTimeout(cols[k].tempo.get(id)); cols[k].tempo.delete(id); enviarLinha(cols[k], id); } };
   /* (lote 67) A rede voltou (o navegador avisa, ou o tempo real conectou de novo): o que estava esperando a próxima

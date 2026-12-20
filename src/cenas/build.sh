@@ -66,9 +66,9 @@ mkdir -p "$(dirname "$SITE")"
   echo '</head>'
   echo '<body>'
   # só a página do site fala com a casca: mesa ao vivo, fichas da mesa, regras da ficha e dados
-  echo '<script src="../tc/ponte.js?v=26"></script>'
+  echo '<script src="../tc/ponte.js?v=27"></script>'
   echo '<script src="../tc/dice.js?v=6"></script>'
-  echo '<script src="../tc/rules.js?v=44"></script>'
+  echo '<script src="../tc/rules.js?v=46"></script>'
   echo '<script src="../tc/tags.js?v=4"></script>'
   echo '<script src="../tc/bestiario.js?v=5"></script>'
   echo '<script src="../tc/sede.js?v=3"></script>'

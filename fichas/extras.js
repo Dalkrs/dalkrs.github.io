@@ -484,6 +484,53 @@ const FichasExtras = (() => {
       ${d.bal ? '' : `<span class="hint">${d.pen ? 'vazia — recarregue' : 'sem munição'}</span>`}
     </div>`;
   }
+  /* (lote 378) Dar um item: a janela com as fichas da mesma campanha (do mesmo grupo primeiro). Um clique no nome dá:
+     o item vai inteiro, guardado, para a outra ficha; embaixo aparece o "Desfazer" (na mesa, só quem deu, por 10 minutos). */
+  function janelaDar(pc, it, volta, render) {
+    if (!document.getElementById('dar-css')) {
+      const st = document.createElement('style'); st.id = 'dar-css';
+      st.textContent = 'dialog.dar{border:1px solid var(--line-2,#3a3f4a);border-radius:16px;padding:0;width:min(460px,94vw);background:var(--panel,#1c1f26);color:var(--ink,#e8e6e3);box-shadow:0 24px 70px #000a}'
+        + 'dialog.dar::backdrop{background:#000a}.dar-c{padding:18px 20px 16px}.dar h2{margin:0 0 4px;font-size:20px;line-height:1.25}.dar h2 b{color:var(--accent,#e6ab4f)}'
+        + '.dar .dar-d{margin:0 0 12px;color:var(--ink-soft,#9aa0aa);font-size:13.5px}.dar-g{margin:10px 0 4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft,#9aa0aa)}'
+        + '.dar-l{display:grid;gap:6px;max-height:min(52vh,420px);overflow:auto}.dar-l button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-size:15px;font-weight:600;padding:10px 14px;border-radius:10px;border:1px solid var(--line-2,#3a3f4a);background:var(--panel-2,#242833);color:inherit;cursor:pointer}'
+        + '.dar-l button:hover,.dar-l button:focus-visible{border-color:var(--accent,#e6ab4f);outline:none}.dar-l small{font-weight:400;color:var(--ink-soft,#9aa0aa);font-size:12.5px}'
+        + '.dar-f{display:flex;justify-content:flex-end;margin-top:12px}.dar-f button{font:inherit;font-size:14px;border-radius:999px;padding:8px 18px;cursor:pointer;border:1px solid var(--line-2,#3a3f4a);background:none;color:inherit}';
+      document.head.appendChild(st);
+    }
+    const alvos = FichasMesa.alvosDeDar(pc), nomeIt0 = String(it.nome || '').trim() || 'o item sem nome';
+    const meuG = String(pc.grupo || '').trim(), doGrupo = meuG ? alvos.filter(x => String(x.grupo || '').trim() === meuG) : [], outros = alvos.filter(x => !doGrupo.includes(x));
+    const quem = x => !FichasMesa.ativo() ? String(x.lado || '') : FichasMesa.deJogador(x) ? 'jogador' + (FichasMesa.nomeDoDono ? ' · ' + (FichasMesa.nomeDoDono(x) || '') : '') : (FichasMesa.ehPet && FichasMesa.ehPet(x) ? 'pet' : 'NPC');
+    const bt = x => `<button type="button" data-darpara="${esc(x.id)}"><span>${esc(x.nome || 'Sem nome')}</span><small>${esc(quem(x).replace(/ · $/, ''))}</small></button>`;
+    const dl = document.createElement('dialog');
+    dl.className = 'dar'; dl.setAttribute('aria-labelledby', 'dar-t');
+    dl.innerHTML = `<div class="dar-c"><h2 id="dar-t">Dar <b>${esc(nomeIt0)}</b> para quem?</h2>
+      <p class="dar-d">Sai da ficha de ${esc(pc.nome || 'quem tem')} e vai inteiro para a outra ficha, guardado (sem equipar).</p>
+      ${alvos.length ? `${doGrupo.length ? `<div class="dar-g">Do grupo ${esc(meuG)}</div><div class="dar-l">${doGrupo.map(bt).join('')}</div>` : ''}
+      ${outros.length ? `<div class="dar-g">${doGrupo.length ? 'Outras fichas da campanha' : 'Fichas da campanha'}</div><div class="dar-l">${outros.map(bt).join('')}</div>` : ''}`
+        : '<p>Não há outra ficha nesta campanha para receber.</p>'}
+      <div class="dar-f"><button type="button" class="dar-nao">Cancelar</button></div></div>`;
+    let feito = false;
+    const fechar = () => { if (feito) return; feito = true; try { dl.close(); } catch (e) { /* já fechou */ } dl.remove(); };
+    dl.querySelector('.dar-nao').onclick = () => { fechar(); if (volta && volta.isConnected) volta.focus(); };
+    dl.addEventListener('cancel', ev => { ev.preventDefault(); fechar(); });
+    dl.addEventListener('click', ev => { if (ev.target === dl) fechar(); });
+    dl.querySelectorAll('[data-darpara]').forEach(b => b.onclick = () => {
+      const alvo = alvos.find(x => x.id === b.dataset.darpara); if (!alvo) return;
+      dl.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      b.querySelector('small').textContent = 'dando…';
+      FichasMesa.darItem(pc, alvo, it).then(r => {
+        fechar();
+        itensAbertos.delete(it.id);
+        if (!FichasMesa.ativo()) { save(); render(); }
+        aviso('“' + nomeIt0 + '” foi para ' + (alvo.nome || 'a outra ficha') + '.', 'Desfazer', () => {
+          FichasMesa.desfazerDar(alvo.id, r && r.item).then(() => { if (!FichasMesa.ativo()) { save(); render(); } aviso('“' + nomeIt0 + '” voltou.'); }, e => aviso(e.message || 'Não deu para desfazer.'));
+        });
+      }, e => { fechar(); aviso(e.message || 'Não deu para dar o item agora.'); });
+    });
+    document.body.appendChild(dl);
+    dl.showModal();
+    const pri = dl.querySelector('[data-darpara]') || dl.querySelector('.dar-nao'); if (pri) pri.focus();
+  }
   function cartaoItem(it, pc, escondido) {
     const aberto = itensAbertos.has(it.id), on = it.equipado !== false, g = grupoDe(it), fx = String(it.efeito || '').trim(), bon = bonusDoItem(it, pc);
     const req = RQ() ? RQ().nomeDoReq(it, pc.itens || []) : '', semEfeito = on && req && !ativoNa(it, pc);
@@ -494,7 +541,7 @@ const FichasExtras = (() => {
         ${alca ? `<button type="button" class="itarr" data-itarr="${esc(it.id)}" title="Arraste para mudar a ordem — ou para outra seção, que troca o tipo. Com o teclado: as setas para cima e para baixo." aria-label="Mudar ${esc(nomeIt(it) || 'o item sem nome')} de lugar">${ALCA_SVG}</button>` : ''}
         <label class="itchave" title="${on ? 'Equipado: soma nas contas. Clique para guardar.' : 'Guardado: não soma. Clique para equipar.'}${g ? ' Grupo de troca: ' + esc(g) + '.' : ''}"><input type="checkbox" data-itemon="${esc(it.id)}" ${on ? 'checked' : ''} aria-label="${esc(it.nome || 'Item sem nome')}: equipado"><span class="itsw" aria-hidden="true"></span></label>
         <input class="inm itnome" data-itemnome="${esc(it.id)}" value="${esc(it.nome || '')}" placeholder="Nome do item" aria-label="Nome do item">
-        <span class="itbts"><button type="button" class="mini" data-itemed="${esc(it.id)}" aria-expanded="${aberto}">${aberto ? 'Fechar' : 'Editar'}</button><button type="button" class="mini danger" data-itemdel="${esc(it.id)}" title="Tirar este item (dá para desfazer)" aria-label="Tirar o item ${esc(it.nome || 'sem nome')}">×</button></span>
+        <span class="itbts">${FichasMesa.podeDar && FichasMesa.podeDar(pc) ? `<button type="button" class="mini" data-itemdar="${esc(it.id)}" title="Dar este item para outra ficha (vai inteiro, do jeito que está)" aria-label="Dar ${esc(it.nome || 'o item sem nome')} para outra ficha">Dar</button>` : ''}<button type="button" class="mini" data-itemed="${esc(it.id)}" aria-expanded="${aberto}">${aberto ? 'Fechar' : 'Editar'}</button><button type="button" class="mini danger" data-itemdel="${esc(it.id)}" title="Tirar este item (dá para desfazer)" aria-label="Tirar o item ${esc(it.nome || 'sem nome')}">×</button></span>
       </div>
       ${(() => { // (lote 90) os selos numa linha própria, embaixo do nome: o nome não some e os botões não vazam
         const selos = (niv ? htmlNivelCartao(it) : '') + htmlEtiquetas(it)
@@ -1052,6 +1099,7 @@ const FichasExtras = (() => {
       if (v) it.troca = v; else delete it.troca;
       save(); desenhar(render, sel('data-itemtroca', it.id));
     });
+    qa(painel, '[data-itemdar]').forEach(b => b.onclick = () => { const it = item(b.dataset.itemdar); if (it) janelaDar(pc, it, b, render); });
     qa(painel, '[data-itemdel]').forEach(b => b.onclick = () => confirmarApagar({ nome: String((item(b.dataset.itemdel) || {}).nome || '').trim() || 'item sem nome',
       texto: 'O equipamento sai da ficha de ' + (pc.nome || 'quem é') + '.', volta: b }, () => {
       const i = (pc.itens || []).findIndex(x => x && x.id === b.dataset.itemdel); if (i < 0) return;

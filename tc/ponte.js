@@ -137,6 +137,15 @@
     },
     /* (lote 16) A caixinha do grupo: pôr lapros da ficha nela, ou pegar dela para a ficha; levar a de um grupo que mudou
        de nome. Passa pelo banco, que muda as duas pontas juntas. */
+    /* (lote 378) Dar um equipamento para outra ficha (op 'dar': { de, para, item } | 'desfazer': { para, item }). */
+    darItem(op, args) {
+      if (!naCasca || !ponte.estado.mesa) return Promise.reject(new Error('Dar um item só passa pela mesa dentro do site, com uma mesa aberta.'));
+      const n = ++seq;
+      const p = new Promise((ok, falha) => { esperas[n] = { ok, falha }; });
+      enviar({ t: 'dar', n, mesa: ponte.estado.mesa.id, op, args: args || {} });
+      setTimeout(() => { const e = esperas[n]; if (e) { delete esperas[n]; e.falha(new Error('A mesa não respondeu. Se o site foi atualizado há pouco, recarregue a página e tente de novo.')); } }, 20000);
+      return p;
+    },
     caixa(op, args) {
       if (!naCasca || !ponte.estado.mesa) return Promise.reject(new Error('A caixinha do grupo só passa pela mesa dentro do site, com uma mesa aberta.'));
       const n = ++seq;
@@ -319,9 +328,9 @@
       if (m.t === 'item.ok') e.ok(m.r || null); else e.falha(new Error(m.erro || 'Não deu para usar o item agora.'));
       return;
     }
-    if ((m.t === 'medit.ok' || m.t === 'medit.erro' || m.t === 'cla.ok' || m.t === 'cla.erro' || m.t === 'caixa.ok' || m.t === 'caixa.erro' || m.t === 'lugar.ok' || m.t === 'lugar.erro' || m.t === 'itens.ok' || m.t === 'itens.erro' || m.t === 'escudo.ok' || m.t === 'escudo.erro') && esperas[m.n]) {
+    if ((m.t === 'medit.ok' || m.t === 'medit.erro' || m.t === 'cla.ok' || m.t === 'cla.erro' || m.t === 'caixa.ok' || m.t === 'caixa.erro' || m.t === 'dar.ok' || m.t === 'dar.erro' || m.t === 'lugar.ok' || m.t === 'lugar.erro' || m.t === 'itens.ok' || m.t === 'itens.erro' || m.t === 'escudo.ok' || m.t === 'escudo.erro') && esperas[m.n]) {
       const e = esperas[m.n]; delete esperas[m.n];
-      if (m.t === 'medit.ok' || m.t === 'cla.ok' || m.t === 'caixa.ok' || m.t === 'lugar.ok' || m.t === 'itens.ok' || m.t === 'escudo.ok') e.ok(m.r == null ? null : m.r); else e.falha(new Error(m.erro || 'Não deu certo agora. Tente de novo.'));
+      if (m.t === 'medit.ok' || m.t === 'cla.ok' || m.t === 'caixa.ok' || m.t === 'dar.ok' || m.t === 'lugar.ok' || m.t === 'itens.ok' || m.t === 'escudo.ok') e.ok(m.r == null ? null : m.r); else e.falha(new Error(m.erro || 'Não deu certo agora. Tente de novo.'));
       return;
     }
     if (m.t === 'registro.pedido' && esperas[m.n]) {

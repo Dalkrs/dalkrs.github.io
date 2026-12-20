@@ -1121,19 +1121,15 @@
     equipadas.forEach(id => {
       const a = arvores.filter(x => x && x.id === id && x.categoria === 'raca').pop();
       if (!a) return;
-      let hp = 0, vv = 0, origem = null;
-      (a.nodes || []).forEach(n => {
-        if (!n || (Array.isArray(n.pais) && n.pais.length)) return;
-        origem = origem || n.id;
-        if (!tem(al, n.id)) return;
-        const graus = Array.isArray(n.graus) ? n.graus : [], g = Math.min(+al[n.id], graus.length);
-        for (let k = 0; k < g; k++) {
-          const b = graus[k] && graus[k].bonus; if (!b || typeof b !== 'object') continue;
-          Object.keys(b).forEach(ch => { const v = numFinito(b[ch]); if (v == null) return; const nm = normNome(ch);
-            if (nm === 'hp' || nm === 'vida') hp += v; else if (nm === 'vida por vit') vv += v; });
-        }
-      });
-      racas.push({ id: a.id, nome: a.nome || a.id, hp, vv, comprada: !!(origem && tem(al, origem)) });
+      /* (lote 379) A árvore de raça equipada já conta: a Vida vem do primeiro grau da origem dela (HP e Vida por VIT),
+         sem precisar comprar a origem. A Vida inicial da Oficina (vidaBase), se houver, vale no lugar do HP da origem. */
+      let hp = 0, vv = 0;
+      const origem = (a.nodes || []).find(n => n && !(Array.isArray(n.pais) && n.pais.length));
+      const b = origem && Array.isArray(origem.graus) && origem.graus[0] && origem.graus[0].bonus;
+      if (b && typeof b === 'object') Object.keys(b).forEach(ch => { const v = numFinito(b[ch]); if (v == null) return; const nm = normNome(ch);
+        if (nm === 'hp' || nm === 'vida') hp += v; else if (nm === 'vida por vit') vv += v; });
+      if (numFinito(a.vidaBase) > 0) hp = numFinito(a.vidaBase);
+      racas.push({ id: a.id, nome: a.nome || a.id, hp, vv: Math.max(0, Math.min(3, vv)), comprada: true });
     });
     const mestico = racas.length > 1;
     const e = sk.vidaMestica && typeof sk.vidaMestica === 'object' ? sk.vidaMestica : null;
@@ -1171,11 +1167,14 @@
       if (v == null || !v || !cod) continue;
       somar(out, cod, v); anota(cod, v, 'Treino', g.n || id);
     }
-    /* (lote 243) a Vida inicial da raça criada na Oficina (a árvore com vidaBase): soma no HP, com ou sem as árvores.
-       Mestiço: só a primeira raça com vidaBase conta. */
-    { const eq = Array.isArray(sk.arvores) ? sk.arvores : [], L = biblioteca && Array.isArray(biblioteca.arvores) ? biblioteca.arvores : [];
-      const r = eq.map(id => L.find(a => a && a.id === id)).find(a => a && a.categoria === 'raca' && numFinito(a.vidaBase) > 0);
-      if (r) { const kh = codigoBonus('HP') || 'HP'; somar(out, kh, numFinito(r.vidaBase)); anota(kh, numFinito(r.vidaBase), r.nome || r.id, 'vida inicial da raça'); } }
+    /* (lote 379) A Vida da raça (HP de base e Vida por VIT) vem da árvore de raça equipada, com ou sem as árvores ligadas:
+       uma raça só; com duas ou mais (mestiço), a escolhida na ficha (ou um valor único), e sem escolha a primeira. */
+    { const vr = vidaDeRaca(sk, biblioteca);
+      if (vr.vida) {
+        const de = vr.modo === 'fixo' ? 'mestiço' : ((vr.racas.find(x => x.id === vr.arv) || {}).nome || vr.arv), kh = codigoBonus('HP') || 'HP';
+        if (vr.vida.base) { somar(out, kh, vr.vida.base); anota(kh, vr.vida.base, de, vr.modo === 'fixo' ? 'valor único' : 'vida da raça'); }
+        if (vr.vida.vv > 0) { somar(out, 'Vida por VIT', vr.vida.vv); anota('Vida por VIT', vr.vida.vv, de, vr.modo === 'fixo' ? 'valor único' : 'vida da raça'); }
+      } }
     if (arvoresDesligadas()) return out;
     const equipadas = Array.isArray(sk.arvores) ? sk.arvores : [];
     const al = sk.alocados || {};
@@ -1190,11 +1189,10 @@
     const grafia = new Map();                    // nome normalizado → primeira grafia
     // (lote 211) mestiço: a Vida (HP e Vida por VIT) da origem vem de UMA raça só, a que o mestre escolheu
     // (skills.vidaMestica), ou de um valor único; sem escolha, da primeira raça da lista
-    const vm = vidaDeRaca(sk, biblioteca);
     const daVida = k => { const nm = normNome(k); return nm === 'hp' || nm === 'vida' || nm === 'vida por vit'; };
     arvores.forEach(a => {
       if (!a || equipadas.indexOf(a.id) < 0) return;
-      const cortaVida = vm.mestico && a.categoria === 'raca' && (vm.modo === 'fixo' || vm.arv !== a.id);
+      const cortaVida = a.categoria === 'raca';      // (lote 379) a Vida da raça já entrou lá em cima
       (a.nodes || []).forEach(n => {
         if (!n || porId.get(n.id) !== n || arvDe.get(n.id) !== a || !tem(al, n.id)) return;
         const origem = !(Array.isArray(n.pais) && n.pais.length);
@@ -1219,11 +1217,6 @@
         }
       });
     });
-    if (vm.mestico && vm.modo === 'fixo') {                        // (lote 211) o valor único do mestre
-      const kv = grafia.get('vida por vit') || 'Vida por VIT', kh = grafia.get('hp') || 'HP';
-      if (vm.fixo.vv > 0) { somar(out, kv, vm.fixo.vv); anota(kv, vm.fixo.vv, 'mestiço', 'valor único do mestre'); }
-      if (vm.fixo.base) { somar(out, kh, vm.fixo.base); anota(kh, vm.fixo.base, 'mestiço', 'valor único do mestre'); }
-    }
     // (lote 16) e as skills únicas do personagem, que vêm já aprendidas
     unicasDe(sk).forEach(u => {
       if (!u.bonus) return;
