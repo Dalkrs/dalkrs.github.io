@@ -68,7 +68,7 @@ mkdir -p "$(dirname "$SITE")"
   # só a página do site fala com a casca: mesa ao vivo, fichas da mesa, regras da ficha e dados
   echo '<script src="../tc/ponte.js?v=27"></script>'
   echo '<script src="../tc/dice.js?v=6"></script>'
-  echo '<script src="../tc/rules.js?v=46"></script>'
+  echo '<script src="../tc/rules.js?v=47"></script>'
   echo '<script src="../tc/tags.js?v=4"></script>'
   echo '<script src="../tc/bestiario.js?v=5"></script>'
   echo '<script src="../tc/sede.js?v=3"></script>'
@@ -79,7 +79,7 @@ mkdir -p "$(dirname "$SITE")"
   echo '<script src="../tc/barras-painel.js?v=32"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
   echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
-  echo '<script src="../tc/habilidades.js?v=28"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
+  echo '<script src="../tc/habilidades.js?v=29"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
   echo '<script src="../tc/habs-ler.js?v=5"></script>'           # (lote 205) e o que não está lá, lido do texto da árvore na hora
   echo '<script src="../tc/formas.js?v=2"></script>'             # (lote 188) as formas (a imagem da transformação)
   echo '<script src="../tc/npc.js?v=1"></script>'                # (lote 49) o gerador de NPC, para os moradores do lugar povoado

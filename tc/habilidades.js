@@ -264,6 +264,8 @@
       else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: TAM_INV.includes(Number(x.inv.tam)) ? Number(x.inv.tam) : int(x.inv.tam, 1, 4, 1),
         vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
       // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
+      // (lote 385) o que sai do boneco quando ele se machuca: sangue (sem campo), lascas e fios, óleo, seiva, pó e ossos, gosma, ectoplasma, nada
+      if (o.inv && !o.inv.clone && typeof x.inv.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(x.inv.res)) o.inv.res = x.inv.res;
       if (o.inv && !o.inv.clone && Array.isArray(x.inv.imgs)) { const im = x.inv.imgs.filter(imgOk).slice(0, 9); if (im.length) o.inv.imgs = im; }
       const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
     }

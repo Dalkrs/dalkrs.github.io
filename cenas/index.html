@@ -1764,7 +1764,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <body>
 <script src="../tc/ponte.js?v=27"></script>
 <script src="../tc/dice.js?v=6"></script>
-<script src="../tc/rules.js?v=46"></script>
+<script src="../tc/rules.js?v=47"></script>
 <script src="../tc/tags.js?v=4"></script>
 <script src="../tc/bestiario.js?v=5"></script>
 <script src="../tc/sede.js?v=3"></script>
@@ -1775,7 +1775,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=32"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=28"></script>
+<script src="../tc/habilidades.js?v=29"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2240,6 +2240,10 @@ const ICONS = {
   c_agulhaFluxo: 'M4 20L15 9M13 7l4 4M5 7c2-2 4 2 6 0s4 2 6 0',
   c_agulhaCura: 'M4 20L15 9M13 7l4 4M7 3v6M4 6h6',
   c_agulhas: 'M4 20L13 11M8 20L17 11M12 20L21 11M11 9l4 4',
+  // (lote 385) as marionetes: a lâmina que brilha, o chão que treme, o osso fora do lugar
+  c_laminasNeon: 'M5 19L16 8l3-3-1 4-11 11zM14 4l1 3M20 10l-3-1M9 3l1 2',
+  c_tremor: 'M3 16h3l2-4 3 7 3-10 3 7 2-4h2M3 21h18',
+  c_membroDeslocado: 'M6 4a2 2 0 1 1 3 2l3 3M18 20a2 2 0 1 1-3-2l-3-3M10 10l4 4M13 7l4-1M7 13l-1 4',
   c_corpoTravado: 'M12 3v18M5 8l7 4 7-4M5 16l7-4 7 4M3 12h18',
   c_reflexoTravado: 'M4 20L15 9M13 7l4 4M4 4l5 5M9 4L4 9',
   c_fluxoSelado: 'M4 20L15 9M13 7l4 4M4 12a8 8 0 0 1 16 0M8 12a4 4 0 0 1 8 0',
@@ -2752,6 +2756,12 @@ const CONDS = [
   // (lote 214) o Antro Lebre
   { id: 'disparada', n: 'Disparada', c: '#c0563a', i: 'c_disparada', g: 'racas', r: 'Antro Lebre', max: 3, ini: 1 },
   { id: 'azarado', n: 'Azarado', c: '#6b7a3a', i: 'c_azarado', g: 'racas', r: 'Antro Lebre', max: 2, ini: 1 },
+  /* (lote 385) as marionetes do Marionetista (propostas do Claude, a partir das habilidades do Bruno): as Lâminas Neon da
+     Colombina (+1 a cada esquiva; cada uma aumenta a chance de Sangramento; em 3, o golpe seguinte sangra com certeza e
+     elas zeram), o Tremor do Aragoto (−2 na Esquiva até o próximo turno; com 2, cai) e o Membro Deslocado dos golpes dele. */
+  { id: 'laminasNeon', n: 'Lâminas Neon', c: '#ff3fb4', i: 'c_laminasNeon', g: 'classes', r: 'Marionetista', max: 3, ini: 1, lim: { em: 'max', zera: true, txt: 'as lâminas brilham no máximo: o próximo golpe da Colombina causa Sangramento com certeza, e as Lâminas Neon zeram' } },
+  { id: 'tremor', n: 'Tremor', c: '#a8865a', i: 'c_tremor', g: 'classes', r: 'Marionetista', max: 2, ini: 1, dur: 1, lim: { em: 'max', sug: 'caido', d: 1, zera: true, txt: 'o chão some debaixo dele: fica Caído, e o Tremor zera' } },
+  { id: 'membroDeslocado', n: 'Membro Deslocado', c: '#b0646a', i: 'c_membroDeslocado', g: 'classes', r: 'Marionetista' },
 ];
 const COND_BY_ID = Object.fromEntries(CONDS.map(c => [c.id, c]));
 /* (lote 8) As condições que pedem uma janela antes (a Ferida permanente: qual barra e quanto apodrece; o Clone:
@@ -3041,6 +3051,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);
     if (!t.cinfo || typeof t.cinfo !== 'object') t.cinfo = {};
@@ -16862,7 +16873,7 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
+      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {
@@ -20891,6 +20902,18 @@ const Render = (() => {
         else if (s.m === 'luz') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,248,210,0.75)'); g.addColorStop(0.6, 'rgba(255,230,150,0.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(255,255,235,0.95)', 9, 0.03, 0.06); }
         else if (s.m === 'sombra') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(10,6,20,0.85)'); g.addColorStop(0.7, 'rgba(20,10,35,0.6)'); g.addColorStop(1, 'rgba(20,10,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.05, 0, TAU); c.fill(); pinta('rgba(120,60,170,0.5)', 5, 0.05, 0.1); }
         else if (s.m === 'psi') { for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R * 0.5, r2 = R * (0.4 + rn() * 0.4), g = c.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2); g.addColorStop(0, 'rgba(255,140,210,0.45)'); g.addColorStop(1, 'rgba(255,140,210,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        // (lote 385) os resíduos de quem se machuca, no lugar do sangue
+        else if (s.m === 'lascas') {      // a marionete: lascas de madeira, fios cortados e o pó de serragem
+          pinta('rgba(196,160,110,0.45)', 9, 0.05, 0.12, 0.85);
+          for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.75, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, ang = rn() * Math.PI, l = R * (0.22 + rn() * 0.22); c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = 'rgba(120,80,45,0.9)'; c.fillRect(-l / 2, -R * 0.035, l, R * 0.07); c.fillStyle = 'rgba(205,165,110,0.85)'; c.fillRect(-l / 2, -R * 0.035, l * 0.6, R * 0.025); c.restore(); }
+          c.strokeStyle = 'rgba(235,225,205,0.85)'; c.lineWidth = Math.max(1, R * 0.025); c.lineCap = 'round';
+          for (let i = 0; i < 3; i++) { const a = rn() * TAU, x = cx + Math.cos(a) * R * 0.3, y = cy + Math.sin(a) * R * 0.3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (rn() - 0.5) * R, y + (rn() - 0.5) * R, x + (rn() - 0.5) * R * 1.4, y + (rn() - 0.5) * R * 1.4); c.stroke(); }
+        }
+        else if (s.m === 'oleo') { blob(R * 0.85, 'rgba(18,16,20,0.78)'); c.fillStyle = 'rgba(120,90,170,0.35)'; c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.3, R * 0.12, -0.4, 0, TAU); c.fill(); pinta('rgba(20,18,24,0.8)', 5, 0.06, 0.14, 0.9); }
+        else if (s.m === 'seiva') { blob(R * 0.75, 'rgba(120,150,40,0.6)'); pinta('rgba(170,200,60,0.75)', 6, 0.08, 0.2, 0.8); }
+        else if (s.m === 'po') { pinta('rgba(200,195,180,0.45)', 12, 0.05, 0.18, 0.9); for (let i = 0; i < 4; i++) { const a = rn() * TAU, d = rn() * R * 0.6; c.fillStyle = 'rgba(235,228,210,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.22, R * 0.06); } }
+        else if (s.m === 'gosma') { blob(R * 0.85, 'rgba(90,170,60,0.55)'); blob(R * 0.5, 'rgba(140,220,90,0.55)'); pinta('rgba(200,255,150,0.6)', 4, 0.04, 0.08, 0.5); }
+        else if (s.m === 'ecto') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(170,255,240,0.6)'); g.addColorStop(1, 'rgba(120,230,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(200,255,245,0.7)', 5, 0.04, 0.1, 0.8); }
         else pinta('rgba(115,10,16,0.78)', 7, 0.12, 0.34, 0.7);
         c.globalAlpha = ga;
         break;
@@ -25730,8 +25753,9 @@ const UI = (() => {
   }
   function sugerirLimite(tid, c) {
     const t = Store.get('tokens', tid), s = COND_BY_ID[c.lim.sug];
-    if (!t || !s) return;
+    if (!t) return;
     const quando = c.lim.em === 'max' ? `${c.n} chegou a ${c.max} em ${tokName(t)}` : `${c.n} de ${tokName(t)} chegou a zero`;
+    if (!s) { if (c.lim.txt) toast(`${quando}: ${c.lim.txt}.`, { long: true, key: 'lim-' + tid + '-' + c.id }); return; }      // (lote 385) só o lembrete (as Lâminas Neon)
     somAviso('condicao');
     toast(`${quando}: ${c.lim.txt}.`, { action: `Aplicar: ${s.n}`, long: true, key: 'lim-' + tid + '-' + c.id, run: () => {
       const tk = Store.get('tokens', tid);
@@ -26735,6 +26759,8 @@ const UI = (() => {
         field('Nome', inText('tk-name', t.name, v => U({ name: v.trim() || t.name }, 'Renomear token'))),
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
         field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
+        // (lote 385) o que fica no chão quando ele se machuca (marionete: lascas e fios; robô: óleo…)
+        t.prop ? null : field('Quando se machuca, deixa', inSelect('tk-res', t.res || 'sangue', Marcas.RESIDUOS, v => U({ res: v === 'sangue' ? undefined : v }, 'O que o token deixa ao se machucar'), { 'aria-label': 'O que o token deixa no chão quando se machuca' })),
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),
@@ -61718,7 +61744,7 @@ const HabAcao = (() => {
           const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[i % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
-          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
             notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '' }));
         }
@@ -61944,8 +61970,16 @@ const Marcas = (() => {
     sangue: { n: 'Sangue', dur: 0 }, raizes: { n: 'Raízes e mato', dur: 0 }, gelo: { n: 'Gelo', dur: 4 },
     poca: { n: 'Poça', dur: 3 }, vento: { n: 'Folhas e poeira', dur: 1 }, luz: { n: 'Chão brilhando', dur: 2 },
     sombra: { n: 'Sombra', dur: 3 }, psi: { n: 'Névoa rosa', dur: 2 },
+    // (lote 385) o que sai de quem se machuca, no lugar do sangue (o resíduo do token: t.res)
+    lascas: { n: 'Lascas e fios', dur: 0 }, oleo: { n: 'Óleo', dur: 0 }, seiva: { n: 'Seiva', dur: 0 }, po: { n: 'Pó e ossos', dur: 0 }, gosma: { n: 'Gosma', dur: 0 }, ecto: { n: 'Ectoplasma', dur: 3 },
   };
-  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'sangue'];
+  /* (lote 385) O resíduo de quem se machuca: o sangue (o de sempre), nada, ou um destes. As marionetes deixam Lascas e fios
+     (a madeira que lasca, os fios cortados e o pó de serragem). Fica no token (t.res) — a invocação traz da habilidade. */
+  const RESIDUOS = [['sangue', 'Sangue'], ['lascas', 'Lascas e fios'], ['oleo', 'Óleo'], ['seiva', 'Seiva'], ['po', 'Pó e ossos'], ['gosma', 'Gosma'], ['ecto', 'Ectoplasma'], ['nada', 'Nada']];
+  const RES_OK = new Set(RESIDUOS.map(x => x[0]));
+  const resDe = t => (t && RES_OK.has(t.res) ? t.res : 'sangue');
+  const ehResiduo = m => m !== 'nada' && RES_OK.has(m);
+  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'sangue', 'lascas', 'oleo', 'seiva', 'po', 'gosma', 'ecto'];
   const DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   // o que pega fogo (madeira, pano, palha)
   const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
@@ -61970,11 +62004,12 @@ const Marcas = (() => {
       for (const [id, pd, mx] of l) {
         const ate = semSangue.get(id); if (ate && ate > Date.now()) continue;      // (a magia de elemento: só a marca dela)
         const t = sc.tokens.find(k => k.id === id); if (!t || t.prop) continue;
+        const m = resDe(t); if (m === 'nada') continue;      // (lote 385) o resíduo do token
         const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2, f = Math.min(1, pd / Math.max(1, mx || 10));
-        novas.push(['sangue', cx + (Math.random() - 0.5) * cell * 0.3, cy + (Math.random() - 0.5) * cell * 0.3, cell * (0.3 + f * 0.5)]);
-        if (f >= 0.3) novas.push(['sangue', cx + (Math.random() - 0.5) * cell, cy + (Math.random() - 0.5) * cell, cell * 0.28]);
+        novas.push([m, cx + (Math.random() - 0.5) * cell * 0.3, cy + (Math.random() - 0.5) * cell * 0.3, cell * (0.3 + f * 0.5)]);
+        if (f >= 0.3) novas.push([m, cx + (Math.random() - 0.5) * cell, cy + (Math.random() - 0.5) * cell, cell * 0.28]);
       }
-      if (novas.length) aplicar(sc, novas, 'Sangue do golpe');
+      if (novas.length) aplicar(sc, novas, novas.every(x => x[0] === 'sangue') ? 'Sangue do golpe' : 'Resíduo do golpe');
     }, 80);
   }                                              // fora de combate: uma "rodada" de marca
   const toqueDe = (hab, area) => {
@@ -62098,7 +62133,7 @@ const Marcas = (() => {
   }
   function limpar(sc, so) {
     // (lote 316) so === 'sangue': só o sangue (e o que o sangue deixa: nada de luz)
-    const sh = sc.shapes.filter(s => s.k === 'marca' && (!so || s.m === so)), lz = so ? [] : sc.lights.filter(l => l.marca);
+    const sh = sc.shapes.filter(s => s.k === 'marca' && (!so || s.m === so || (so === 'sangue' && ehResiduo(s.m)))), lz = so ? [] : sc.lights.filter(l => l.marca);      // (lote 385: o "sangue" leva os resíduos junto)
     Store.tx('Limpar as marcas', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
     return sh.length;
   }
@@ -62112,15 +62147,15 @@ const Marcas = (() => {
   const locais0 = [];
   function sangueLocal(tokId, perda, max) {
     if (App.marcasAuto === false || isGM() || !(perda > 0)) return;
-    const sc = Store.scene(), t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const sc = Store.scene(), t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max) || resDe(t) === 'nada') return;
     const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
-    locais0.push({ cena: sc.id, t0: Date.now(), ja: new Set(sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue').map(s => s.id)), s: { id: 'loc' + Math.random(), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, seed: Math.floor(Math.random() * 99999) + 1 } });
+    locais0.push({ cena: sc.id, t0: Date.now(), ja: new Set(sc.shapes.filter(s => s.k === 'marca' && ehResiduo(s.m)).map(s => s.id)), s: { id: 'loc' + Math.random(), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, seed: Math.floor(Math.random() * 99999) + 1 } });
     if (locais0.length > 40) locais0.shift();
     Render.request();
   }
   function locais(sc) {
     if (!locais0.length || !sc) return [];
-    const agora = Date.now(), reais = sc.shapes.filter(s => s.k === 'marca' && s.m === 'sangue');
+    const agora = Date.now(), reais = sc.shapes.filter(s => s.k === 'marca' && ehResiduo(s.m));
     for (let i = locais0.length - 1; i >= 0; i--) {
       const l = locais0[i], cx = l.s.x + l.s.w / 2, cy = l.s.y + l.s.h / 2;
       if (agora - l.t0 > 120000 || (l.cena === sc.id && reais.some(s => !l.ja.has(s.id) && Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy) < sc.cell * 1.2))) locais0.splice(i, 1);
@@ -62130,12 +62165,12 @@ const Marcas = (() => {
   // (lote 309) o golpe que chegou ao mestre numa cena que não é a aberta: o sangue vai direto para aquela cena
   function sangueEm(sceneId, tokId, perda, max) {
     if (App.marcasAuto === false || !isGM() || !(perda > 0)) return;
-    const sc = Store.S.scenes[sceneId], t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max)) return;
+    const sc = Store.S.scenes[sceneId], t = sc && sc.tokens.find(k => k.id === tokId); if (!t || t.prop || !passa(sc, perda, max) || resDe(t) === 'nada') return;
     const cell = sc.cell, [w, hh] = tokWH(t), f = Math.min(1, perda / Math.max(1, max || 10)), r = cell * (0.3 + f * 0.5);
-    Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: 'sangue', x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
+    Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
+  return { RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, doAtaque, aMao, passar, resta, limpar, tela };
 })();
 /* ---------------------------------------------------------------
    10i4. OS EFEITOS ESPECIAIS DAS HABILIDADES (lote 322)

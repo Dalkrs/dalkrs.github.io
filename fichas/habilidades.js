@@ -281,7 +281,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
-      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined };
+      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined };
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
@@ -528,6 +528,7 @@ window.FichasHabs = (() => {
           + bloco('inv', `<span class="wz-rot">Invocar o quê?</span><div class="wz-chips">${card('invk', 'tok', 'Um bicho ou ser', '', !st.inv.clone)}${card('invk', 'clone', 'Cópias de quem usa', '', !!st.inv.clone)}</div>
               ${st.inv.clone ? '' : `<div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-wzt="invnome" maxlength="40" value="${e(st.inv.nome || '')}" placeholder="ex.: Lobo de Sombra"></label>
                 <label class="f" style="max-width:80px"><span class="eyebrow">Cor</span><input type="color" data-wzt="invcor" value="${e(st.inv.cor || '#8a6fd1')}"></label></div>
+                <div class="wz-res"><span class="wz-rot">Quando se machuca, deixa no chão</span><div class="wz-chips">${[['sangue', 'Sangue', ''], ['lascas', 'Lascas e fios', 'madeira, fios cortados (marionetes)'], ['oleo', 'Óleo', 'máquinas, engenhocas'], ['seiva', 'Seiva', 'plantas, árvores'], ['po', 'Pó e ossos', 'mortos-vivos, esqueletos'], ['gosma', 'Gosma', 'lodo, insetos'], ['ecto', 'Ectoplasma', 'espíritos (some em 3 rodadas)'], ['nada', 'Nada', 'não deixa marca']].map(([v, n, t]) => card('invres', v, n, t, (st.inv.res || 'sangue') === v)).join('')}</div></div>
                 <div class="wz-imgs"><span class="wz-rot">Imagens dos bonecos <span class="hint">(o 1º que sai usa a 1ª, o 2º a 2ª… Sem imagem, usa a cor.)</span></span>
                   <div class="wz-imgs-l">${(st.inv.imgs || []).map((u, i) => `<span class="wz-img"><img src="${e(u)}" alt="Boneco ${i + 1}"><b>${i + 1}</b><button type="button" class="mini danger" data-wzimgx="${i}" title="Tirar esta imagem" aria-label="Tirar a imagem ${i + 1}">×</button></span>`).join('')}
                     ${(st.inv.imgs || []).length < 9 ? `<label class="mini wz-img-mais" title="PNG, JPG ou WebP">+ Imagem<input type="file" accept="image/png,image/jpeg,image/webp" data-wzimg hidden multiple></label>` : ''}</div></div>
@@ -719,7 +720,8 @@ window.FichasHabs = (() => {
         else if (g === 'td') st.td = val;                       // (lote 238)
         else if (g === 'el') st.el = val;
         else if (g === 'tftam') st.tf.tam = Number(val);
-        else if (g === 'invtam') st.inv.tam = Number(val);      // (lote 384) o tamanho do boneco: ¼, ½, 1 a 4      // (lote 360) o tamanho da forma, ½ incluso
+        else if (g === 'invtam') st.inv.tam = Number(val);
+        else if (g === 'invres') st.inv.res = val;      // (lote 385) o resíduo do boneco      // (lote 384) o tamanho do boneco: ¼, ½, 1 a 4      // (lote 360) o tamanho da forma, ½ incluso
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)
         else if (g === 'ic') st.ic = val;

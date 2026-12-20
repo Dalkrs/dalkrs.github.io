@@ -1658,8 +1658,9 @@ const UI = (() => {
   }
   function sugerirLimite(tid, c) {
     const t = Store.get('tokens', tid), s = COND_BY_ID[c.lim.sug];
-    if (!t || !s) return;
+    if (!t) return;
     const quando = c.lim.em === 'max' ? `${c.n} chegou a ${c.max} em ${tokName(t)}` : `${c.n} de ${tokName(t)} chegou a zero`;
+    if (!s) { if (c.lim.txt) toast(`${quando}: ${c.lim.txt}.`, { long: true, key: 'lim-' + tid + '-' + c.id }); return; }      // (lote 385) só o lembrete (as Lâminas Neon)
     somAviso('condicao');
     toast(`${quando}: ${c.lim.txt}.`, { action: `Aplicar: ${s.n}`, long: true, key: 'lim-' + tid + '-' + c.id, run: () => {
       const tk = Store.get('tokens', tid);
@@ -2663,6 +2664,8 @@ const UI = (() => {
         field('Nome', inText('tk-name', t.name, v => U({ name: v.trim() || t.name }, 'Renomear token'))),
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
         field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
+        // (lote 385) o que fica no chão quando ele se machuca (marionete: lascas e fios; robô: óleo…)
+        t.prop ? null : field('Quando se machuca, deixa', inSelect('tk-res', t.res || 'sangue', Marcas.RESIDUOS, v => U({ res: v === 'sangue' ? undefined : v }, 'O que o token deixa ao se machucar'), { 'aria-label': 'O que o token deixa no chão quando se machuca' })),
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),

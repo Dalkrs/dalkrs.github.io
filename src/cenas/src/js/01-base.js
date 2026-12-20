@@ -421,6 +421,10 @@ const ICONS = {
   c_agulhaFluxo: 'M4 20L15 9M13 7l4 4M5 7c2-2 4 2 6 0s4 2 6 0',
   c_agulhaCura: 'M4 20L15 9M13 7l4 4M7 3v6M4 6h6',
   c_agulhas: 'M4 20L13 11M8 20L17 11M12 20L21 11M11 9l4 4',
+  // (lote 385) as marionetes: a lâmina que brilha, o chão que treme, o osso fora do lugar
+  c_laminasNeon: 'M5 19L16 8l3-3-1 4-11 11zM14 4l1 3M20 10l-3-1M9 3l1 2',
+  c_tremor: 'M3 16h3l2-4 3 7 3-10 3 7 2-4h2M3 21h18',
+  c_membroDeslocado: 'M6 4a2 2 0 1 1 3 2l3 3M18 20a2 2 0 1 1-3-2l-3-3M10 10l4 4M13 7l4-1M7 13l-1 4',
   c_corpoTravado: 'M12 3v18M5 8l7 4 7-4M5 16l7-4 7 4M3 12h18',
   c_reflexoTravado: 'M4 20L15 9M13 7l4 4M4 4l5 5M9 4L4 9',
   c_fluxoSelado: 'M4 20L15 9M13 7l4 4M4 12a8 8 0 0 1 16 0M8 12a4 4 0 0 1 8 0',
@@ -933,6 +937,12 @@ const CONDS = [
   // (lote 214) o Antro Lebre
   { id: 'disparada', n: 'Disparada', c: '#c0563a', i: 'c_disparada', g: 'racas', r: 'Antro Lebre', max: 3, ini: 1 },
   { id: 'azarado', n: 'Azarado', c: '#6b7a3a', i: 'c_azarado', g: 'racas', r: 'Antro Lebre', max: 2, ini: 1 },
+  /* (lote 385) as marionetes do Marionetista (propostas do Claude, a partir das habilidades do Bruno): as Lâminas Neon da
+     Colombina (+1 a cada esquiva; cada uma aumenta a chance de Sangramento; em 3, o golpe seguinte sangra com certeza e
+     elas zeram), o Tremor do Aragoto (−2 na Esquiva até o próximo turno; com 2, cai) e o Membro Deslocado dos golpes dele. */
+  { id: 'laminasNeon', n: 'Lâminas Neon', c: '#ff3fb4', i: 'c_laminasNeon', g: 'classes', r: 'Marionetista', max: 3, ini: 1, lim: { em: 'max', zera: true, txt: 'as lâminas brilham no máximo: o próximo golpe da Colombina causa Sangramento com certeza, e as Lâminas Neon zeram' } },
+  { id: 'tremor', n: 'Tremor', c: '#a8865a', i: 'c_tremor', g: 'classes', r: 'Marionetista', max: 2, ini: 1, dur: 1, lim: { em: 'max', sug: 'caido', d: 1, zera: true, txt: 'o chão some debaixo dele: fica Caído, e o Tremor zera' } },
+  { id: 'membroDeslocado', n: 'Membro Deslocado', c: '#b0646a', i: 'c_membroDeslocado', g: 'classes', r: 'Marionetista' },
 ];
 const COND_BY_ID = Object.fromEntries(CONDS.map(c => [c.id, c]));
 /* (lote 8) As condições que pedem uma janela antes (a Ferida permanente: qual barra e quanto apodrece; o Clone:
@@ -1222,6 +1232,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);
     if (!t.cinfo || typeof t.cinfo !== 'object') t.cinfo = {};

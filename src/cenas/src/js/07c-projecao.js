@@ -400,7 +400,7 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
+      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {

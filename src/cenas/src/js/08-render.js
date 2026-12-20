@@ -492,6 +492,18 @@ const Render = (() => {
         else if (s.m === 'luz') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,248,210,0.75)'); g.addColorStop(0.6, 'rgba(255,230,150,0.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(255,255,235,0.95)', 9, 0.03, 0.06); }
         else if (s.m === 'sombra') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(10,6,20,0.85)'); g.addColorStop(0.7, 'rgba(20,10,35,0.6)'); g.addColorStop(1, 'rgba(20,10,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.05, 0, TAU); c.fill(); pinta('rgba(120,60,170,0.5)', 5, 0.05, 0.1); }
         else if (s.m === 'psi') { for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R * 0.5, r2 = R * (0.4 + rn() * 0.4), g = c.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2); g.addColorStop(0, 'rgba(255,140,210,0.45)'); g.addColorStop(1, 'rgba(255,140,210,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
+        // (lote 385) os resíduos de quem se machuca, no lugar do sangue
+        else if (s.m === 'lascas') {      // a marionete: lascas de madeira, fios cortados e o pó de serragem
+          pinta('rgba(196,160,110,0.45)', 9, 0.05, 0.12, 0.85);
+          for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.75, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, ang = rn() * Math.PI, l = R * (0.22 + rn() * 0.22); c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = 'rgba(120,80,45,0.9)'; c.fillRect(-l / 2, -R * 0.035, l, R * 0.07); c.fillStyle = 'rgba(205,165,110,0.85)'; c.fillRect(-l / 2, -R * 0.035, l * 0.6, R * 0.025); c.restore(); }
+          c.strokeStyle = 'rgba(235,225,205,0.85)'; c.lineWidth = Math.max(1, R * 0.025); c.lineCap = 'round';
+          for (let i = 0; i < 3; i++) { const a = rn() * TAU, x = cx + Math.cos(a) * R * 0.3, y = cy + Math.sin(a) * R * 0.3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (rn() - 0.5) * R, y + (rn() - 0.5) * R, x + (rn() - 0.5) * R * 1.4, y + (rn() - 0.5) * R * 1.4); c.stroke(); }
+        }
+        else if (s.m === 'oleo') { blob(R * 0.85, 'rgba(18,16,20,0.78)'); c.fillStyle = 'rgba(120,90,170,0.35)'; c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.3, R * 0.12, -0.4, 0, TAU); c.fill(); pinta('rgba(20,18,24,0.8)', 5, 0.06, 0.14, 0.9); }
+        else if (s.m === 'seiva') { blob(R * 0.75, 'rgba(120,150,40,0.6)'); pinta('rgba(170,200,60,0.75)', 6, 0.08, 0.2, 0.8); }
+        else if (s.m === 'po') { pinta('rgba(200,195,180,0.45)', 12, 0.05, 0.18, 0.9); for (let i = 0; i < 4; i++) { const a = rn() * TAU, d = rn() * R * 0.6; c.fillStyle = 'rgba(235,228,210,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.22, R * 0.06); } }
+        else if (s.m === 'gosma') { blob(R * 0.85, 'rgba(90,170,60,0.55)'); blob(R * 0.5, 'rgba(140,220,90,0.55)'); pinta('rgba(200,255,150,0.6)', 4, 0.04, 0.08, 0.5); }
+        else if (s.m === 'ecto') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(170,255,240,0.6)'); g.addColorStop(1, 'rgba(120,230,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(200,255,245,0.7)', 5, 0.04, 0.1, 0.8); }
         else pinta('rgba(115,10,16,0.78)', 7, 0.12, 0.34, 0.7);
         c.globalAlpha = ga;
         break;
