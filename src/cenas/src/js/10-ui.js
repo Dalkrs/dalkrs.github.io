@@ -1389,6 +1389,21 @@ const UI = (() => {
   const wallKindOf = w => (w.k === 'door' && w.secret ? 'secret' : w.k);
   const FECH_NIV = [['', 'Nenhuma'], ['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['extremo', 'Extremo'], ['absoluto', 'Absoluto']];      // (lote 121)
 
+  /* (lote 395) o catálogo dos objetos (barris, camas, baús…) no painel da direita, enquanto a ferramenta Objetos está
+     ligada: a busca, as seções, as miniaturas, o tamanho e o "oculto". */
+  function objKids() {
+    const o = App.opt, sc = Store.scene(), kids = [];
+      // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
+    kids.push(...ObjPainel.montar(o, optSet));
+    const dObj = Props.P[o.obj];
+    if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
+    else kids.push(oGroup('Tamanho', seg('o-osz', o.objSize || 0, [[0, 'Normal'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], v => optSet('objSize', v, true))));
+    kids.push(oCheck('o-ohid', 'objHidden', 'Oculto dos jogadores'));
+    if (sc.light === 'claro' && Props.P[o.obj] && Props.P[o.obj].luz) kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: a luz só aparece em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
+    return kids;
+  }
+  let ladoExterno = null;
+  function painelLado(e) { ladoExterno = e || null; renderSide(); }
   function renderOpts() {
     const t = App.tool, o = App.opt, sc = Store.scene(), gm = isGM(), kids = [];
     if (t === 'token') {
@@ -1428,13 +1443,7 @@ const UI = (() => {
         v => { if (v === 'room' && isDoor(o.wallKind)) o.wallKind = 'wall'; Tools.cancel(); optSet('wallMode', v, true); }));
       if (!sc.fog.dynamic) kids.push(h('span', { class: 'o-warn' }, 'A visão por paredes está desligada nesta cena.', btn('Ligar', () => Store.tx('Ligar visão por paredes', () => Store.scn({ fog: Object.assign({}, sc.fog, { dynamic: true }) })), { kind: 'small' })));
     } else if (t === 'obj') {
-      // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
-      kids.push(...ObjPainel.montar(o, optSet));
-      const dObj = Props.P[o.obj];
-      if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
-      else kids.push(oGroup('Tamanho', seg('o-osz', o.objSize || 0, [[0, 'Normal'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], v => optSet('objSize', v, true))));
-      kids.push(oCheck('o-ohid', 'objHidden', 'Oculto dos jogadores'));
-      if (sc.light === 'claro' && Props.P[o.obj] && Props.P[o.obj].luz) kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: a luz só aparece em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
+      kids.push(h('span', { class: 'o-note', id: 'o-obj-lado', text: 'Escolha o objeto no painel da direita e clique no mapa.' }));      // (lote 395) o catálogo foi para o lado
     } else if (t === 'light') {
       kids.push(oGroup('Tipo', inSelect('o-lp', o.lightPreset, LIGHT_PRESETS.map(p => [p.id, `${p.n} (${p.bright}/${p.dim} q)`]), v => optSet('lightPreset', v))));
       if (sc.light === 'claro') kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: as luzes só fazem efeito em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
@@ -1521,6 +1530,17 @@ const UI = (() => {
   document.addEventListener('change', depoisDoCampo);
   document.addEventListener('focusout', e => { if ((painelAdiado && el.side.contains(e.target)) || (janelaAdiada && modalEl && modalEl.contains(e.target))) depoisDoCampo(); });
   function renderSide() {
+    // (lote 395) o pincel do mapa (e o catálogo dos objetos) ocupam o painel da direita enquanto estão abertos
+    if (ladoExterno) { el.side.hidden = false; if (el.side.childNodes.length !== 1 || el.side.firstChild !== ladoExterno) { trocandoPainel = true; try { el.side.replaceChildren(ladoExterno); } finally { trocandoPainel = false; } } ultimaChavePainel = ''; return; }
+    if (App.tool === 'obj' && isGM()) {
+      const ant = el.side.querySelector('.obj-lado .tab-body'), sc0 = ant ? ant.scrollTop : 0;
+      const busca = document.activeElement && el.side.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
+      if (busca) return;      // (digitando na busca: o ObjPainel troca só as miniaturas)
+      const corpo = h('div', { class: 'tab-body obj-corpo' }, objKids());
+      el.side.hidden = false; trocandoPainel = true;
+      try { el.side.replaceChildren(h('div', { class: 'obj-lado' }, h('div', { class: 'obj-topo' }, h('b', { text: 'Objetos do mapa' }), btn('Fechar', () => Tools.set('select'), { kind: 'small', id: 'obj-fechar' })), h('p', { class: 'o-note', text: 'Escolha um objeto e clique no mapa para pôr. Barris, camas, baús, luzes…' }), corpo)); } finally { trocandoPainel = false; }
+      corpo.scrollTop = sc0; ultimaChavePainel = ''; return;
+    }
     el.side.hidden = !App.sideOpen;
     if (!App.sideOpen) { trocandoPainel = true; try { el.side.replaceChildren(); } finally { trocandoPainel = false; } return; }
     // (o que o painel mostra — a aba e o que está escolhido — mudou: aí redesenha mesmo assim)
@@ -4612,7 +4632,7 @@ const UI = (() => {
 
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
-  return {
+  return { painelLado,
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,

@@ -1742,3 +1742,12 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .cont-rosa .seg-b.on { background: var(--acc, #e8b44a); color: #10131b; border-color: transparent; }
 .cont-meio { display: grid; place-items: center; opacity: .4; }
 @media (max-width: 900px) { .cont-grid { grid-template-columns: 1fr; } }
+/* (lote 395) o pincel e o catálogo de objetos no painel da direita */
+.side .pxp.lado { position: static; transform: none; left: auto; bottom: auto; max-width: none; width: 100%; height: 100%; overflow-y: auto; border: 0; border-left: 3px solid var(--lamp); border-radius: 0; box-shadow: none; padding: 10px 12px; font-size: 14px; }
+.side .pxp.lado .seg { flex-wrap: wrap; }
+.side .pxp.lado .seg-b { padding: 5px 9px; font-size: 13px; }
+.side .pxp.lado .pxp-mats .pxp-mat { font-size: 12px; padding: 3px 7px; }
+.obj-lado { display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 10px 12px 0; gap: 6px; }
+.obj-topo { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.obj-lado .obj-corpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
+.obj-lado .obj-corpo > * { flex-wrap: wrap; }

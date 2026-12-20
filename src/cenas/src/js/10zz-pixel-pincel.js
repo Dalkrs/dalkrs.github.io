@@ -39,7 +39,7 @@ const PixelPincel = (() => {
     montarFaixa();
     return true;
   }
-  function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
+  function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } if (typeof UI !== 'undefined' && UI.painelLado) UI.painelLado(null); PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
   function guardar() { ed.hist.push({ alt: ed.alt.slice(), chao: ed.chao.slice(), objs: JSON.stringify(ed.objs), abertas: JSON.stringify(ed.abertas || []) }); if (ed.hist.length > 15) ed.hist.shift(); }
   function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; if (h_.alt) ed.alt = h_.alt; ed.objs = JSON.parse(h_.objs); ed.abertas = JSON.parse(h_.abertas || '[]'); desenharPrevia(); }
   function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; const al = PixelMapa.altCod(ed.alt); if (al) p.alt = al; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
@@ -358,7 +358,7 @@ const PixelPincel = (() => {
   function montarFaixa() {
     if (faixa) faixa.remove();
     const seg = (id, val, ops, fn) => h('div', { class: 'seg pxp-seg', role: 'group' }, ops.map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (v === val ? ' on' : ''), 'data-v': v, 'aria-pressed': String(v === val), onclick: () => { fn(v); montarFaixa(); } }, n)));
-    faixa = h('div', { class: 'pxp' + (ed.mini ? ' mini' : ''), role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
+    faixa = h('div', { class: 'pxp lado' + (ed.mini ? ' mini' : ''), role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
       h('div', { class: 'pxp-l pxp-topo' },
         h('b', { class: 'pxp-t', text: 'Pintar o mapa' }),
         h('button', { type: 'button', class: 'btn pxp-mini', title: ed.mini ? 'Mostrar as opções' : 'Esconder as opções (para ver mais do mapa)', onclick: () => { ed.mini = !ed.mini; montarFaixa(); } }, ed.mini ? '▴ Opções' : '▾ Esconder'),
@@ -391,7 +391,8 @@ const PixelPincel = (() => {
         h('button', { type: 'button', class: 'btn', onclick: desfazer, disabled: !ed.hist.length }, 'Desfazer'),
         h('button', { type: 'button', class: 'btn', onclick: () => { if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); } }, 'Cancelar'),
         h('button', { type: 'button', class: 'btn primary', id: 'pxp-salvar', onclick: salvar }, 'Salvar')));
-    (document.querySelector('#stage') || document.body).appendChild(faixa);
+    // (lote 395) no painel da direita (no lugar de Seleção, Turnos…) enquanto pinta; ao Salvar ou Cancelar, volta o de sempre
+    if (typeof UI !== 'undefined' && UI.painelLado) UI.painelLado(faixa); else (document.querySelector('#stage') || document.body).appendChild(faixa);
   }
   // (lote 314) fechar pelo botão da barra: pergunta se tem algo sem salvar
   function sair() { if (!ed) return; if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); }

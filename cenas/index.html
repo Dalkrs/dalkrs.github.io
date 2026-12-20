@@ -1787,6 +1787,15 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .cont-rosa .seg-b.on { background: var(--acc, #e8b44a); color: #10131b; border-color: transparent; }
 .cont-meio { display: grid; place-items: center; opacity: .4; }
 @media (max-width: 900px) { .cont-grid { grid-template-columns: 1fr; } }
+/* (lote 395) o pincel e o catálogo de objetos no painel da direita */
+.side .pxp.lado { position: static; transform: none; left: auto; bottom: auto; max-width: none; width: 100%; height: 100%; overflow-y: auto; border: 0; border-left: 3px solid var(--lamp); border-radius: 0; box-shadow: none; padding: 10px 12px; font-size: 14px; }
+.side .pxp.lado .seg { flex-wrap: wrap; }
+.side .pxp.lado .seg-b { padding: 5px 9px; font-size: 13px; }
+.side .pxp.lado .pxp-mats .pxp-mat { font-size: 12px; padding: 3px 7px; }
+.obj-lado { display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 10px 12px 0; gap: 6px; }
+.obj-topo { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.obj-lado .obj-corpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
+.obj-lado .obj-corpo > * { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -22631,7 +22640,7 @@ const Tools = (() => {
     { id: 'ping', n: 'Ping (ou tecla G sobre o mapa)', k: 'G', i: 'ping', grp: 0, perm: 'ping' },
     { id: 'lapis', n: 'Lápis: rabiscar para todos verem', k: 'S', i: 'pen', grp: 0 },      // (lote 65) de todos, como a caneta do Mapa-múndi
     { id: 'token', n: 'Novo token', k: 'T', i: 'token', grp: 1, gm: true },
-    { id: 'obj', n: 'Objetos de cenário', i: 'obj', grp: -1, gm: true },      // (lote 354) fora do trilho: o pincel de pixel põe as peças
+    { id: 'obj', n: 'Objetos do mapa (barris, camas, baús…)', k: 'J', i: 'obj', grp: 1, gm: true },      // (lote 395) de volta ao trilho: o catálogo abre no painel da direita
     { id: 'fx', n: 'Efeito de magia', k: 'Y', i: 'fx', grp: 1, perm: 'fx' },
     { id: 'free', n: 'Desenho livre', k: 'B', i: 'pen', grp: 2, perm: 'draw' },
     { id: 'line', n: 'Linha', k: 'L', i: 'line', grp: 2, perm: 'draw' },
@@ -23252,7 +23261,7 @@ const Tools = (() => {
   /* ---- Objetos de cenário: escolha o objeto na barra de cima e clique no mapa ---- */
   const objSize = () => { const d = Props.P[App.opt.obj] || Props.P.fogueira; return App.opt.objSize || d.size || 1; };
   T.obj = {
-    hint: 'Escolha o objeto na barra de cima e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
+    hint: 'Escolha o objeto no painel da direita e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
     cursor: 'crosshair',
     down(p, e) {
       const sc = Store.scene(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', size = objSize(), d = Props.P[id];
@@ -25654,6 +25663,21 @@ const UI = (() => {
   const wallKindOf = w => (w.k === 'door' && w.secret ? 'secret' : w.k);
   const FECH_NIV = [['', 'Nenhuma'], ['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['extremo', 'Extremo'], ['absoluto', 'Absoluto']];      // (lote 121)
 
+  /* (lote 395) o catálogo dos objetos (barris, camas, baús…) no painel da direita, enquanto a ferramenta Objetos está
+     ligada: a busca, as seções, as miniaturas, o tamanho e o "oculto". */
+  function objKids() {
+    const o = App.opt, sc = Store.scene(), kids = [];
+      // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
+    kids.push(...ObjPainel.montar(o, optSet));
+    const dObj = Props.P[o.obj];
+    if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
+    else kids.push(oGroup('Tamanho', seg('o-osz', o.objSize || 0, [[0, 'Normal'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], v => optSet('objSize', v, true))));
+    kids.push(oCheck('o-ohid', 'objHidden', 'Oculto dos jogadores'));
+    if (sc.light === 'claro' && Props.P[o.obj] && Props.P[o.obj].luz) kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: a luz só aparece em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
+    return kids;
+  }
+  let ladoExterno = null;
+  function painelLado(e) { ladoExterno = e || null; renderSide(); }
   function renderOpts() {
     const t = App.tool, o = App.opt, sc = Store.scene(), gm = isGM(), kids = [];
     if (t === 'token') {
@@ -25693,13 +25717,7 @@ const UI = (() => {
         v => { if (v === 'room' && isDoor(o.wallKind)) o.wallKind = 'wall'; Tools.cancel(); optSet('wallMode', v, true); }));
       if (!sc.fog.dynamic) kids.push(h('span', { class: 'o-warn' }, 'A visão por paredes está desligada nesta cena.', btn('Ligar', () => Store.tx('Ligar visão por paredes', () => Store.scn({ fog: Object.assign({}, sc.fog, { dynamic: true }) })), { kind: 'small' })));
     } else if (t === 'obj') {
-      // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
-      kids.push(...ObjPainel.montar(o, optSet));
-      const dObj = Props.P[o.obj];
-      if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
-      else kids.push(oGroup('Tamanho', seg('o-osz', o.objSize || 0, [[0, 'Normal'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], v => optSet('objSize', v, true))));
-      kids.push(oCheck('o-ohid', 'objHidden', 'Oculto dos jogadores'));
-      if (sc.light === 'claro' && Props.P[o.obj] && Props.P[o.obj].luz) kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: a luz só aparece em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
+      kids.push(h('span', { class: 'o-note', id: 'o-obj-lado', text: 'Escolha o objeto no painel da direita e clique no mapa.' }));      // (lote 395) o catálogo foi para o lado
     } else if (t === 'light') {
       kids.push(oGroup('Tipo', inSelect('o-lp', o.lightPreset, LIGHT_PRESETS.map(p => [p.id, `${p.n} (${p.bright}/${p.dim} q)`]), v => optSet('lightPreset', v))));
       if (sc.light === 'claro') kids.push(h('span', { class: 'o-warn' }, 'A cena está clara: as luzes só fazem efeito em penumbra ou no escuro.', btn('Pôr em penumbra', () => Store.tx('Luz ambiente', () => Store.scn({ light: 'penumbra' })), { kind: 'small' })));
@@ -25786,6 +25804,17 @@ const UI = (() => {
   document.addEventListener('change', depoisDoCampo);
   document.addEventListener('focusout', e => { if ((painelAdiado && el.side.contains(e.target)) || (janelaAdiada && modalEl && modalEl.contains(e.target))) depoisDoCampo(); });
   function renderSide() {
+    // (lote 395) o pincel do mapa (e o catálogo dos objetos) ocupam o painel da direita enquanto estão abertos
+    if (ladoExterno) { el.side.hidden = false; if (el.side.childNodes.length !== 1 || el.side.firstChild !== ladoExterno) { trocandoPainel = true; try { el.side.replaceChildren(ladoExterno); } finally { trocandoPainel = false; } } ultimaChavePainel = ''; return; }
+    if (App.tool === 'obj' && isGM()) {
+      const ant = el.side.querySelector('.obj-lado .tab-body'), sc0 = ant ? ant.scrollTop : 0;
+      const busca = document.activeElement && el.side.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
+      if (busca) return;      // (digitando na busca: o ObjPainel troca só as miniaturas)
+      const corpo = h('div', { class: 'tab-body obj-corpo' }, objKids());
+      el.side.hidden = false; trocandoPainel = true;
+      try { el.side.replaceChildren(h('div', { class: 'obj-lado' }, h('div', { class: 'obj-topo' }, h('b', { text: 'Objetos do mapa' }), btn('Fechar', () => Tools.set('select'), { kind: 'small', id: 'obj-fechar' })), h('p', { class: 'o-note', text: 'Escolha um objeto e clique no mapa para pôr. Barris, camas, baús, luzes…' }), corpo)); } finally { trocandoPainel = false; }
+      corpo.scrollTop = sc0; ultimaChavePainel = ''; return;
+    }
     el.side.hidden = !App.sideOpen;
     if (!App.sideOpen) { trocandoPainel = true; try { el.side.replaceChildren(); } finally { trocandoPainel = false; } return; }
     // (o que o painel mostra — a aba e o que está escolhido — mudou: aí redesenha mesmo assim)
@@ -28877,7 +28906,7 @@ const UI = (() => {
 
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
-  return {
+  return { painelLado,
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,
@@ -64815,7 +64844,7 @@ const PixelPincel = (() => {
     montarFaixa();
     return true;
   }
-  function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
+  function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } if (typeof UI !== 'undefined' && UI.painelLado) UI.painelLado(null); PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
   function guardar() { ed.hist.push({ alt: ed.alt.slice(), chao: ed.chao.slice(), objs: JSON.stringify(ed.objs), abertas: JSON.stringify(ed.abertas || []) }); if (ed.hist.length > 15) ed.hist.shift(); }
   function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; if (h_.alt) ed.alt = h_.alt; ed.objs = JSON.parse(h_.objs); ed.abertas = JSON.parse(h_.abertas || '[]'); desenharPrevia(); }
   function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; const al = PixelMapa.altCod(ed.alt); if (al) p.alt = al; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
@@ -65134,7 +65163,7 @@ const PixelPincel = (() => {
   function montarFaixa() {
     if (faixa) faixa.remove();
     const seg = (id, val, ops, fn) => h('div', { class: 'seg pxp-seg', role: 'group' }, ops.map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (v === val ? ' on' : ''), 'data-v': v, 'aria-pressed': String(v === val), onclick: () => { fn(v); montarFaixa(); } }, n)));
-    faixa = h('div', { class: 'pxp' + (ed.mini ? ' mini' : ''), role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
+    faixa = h('div', { class: 'pxp lado' + (ed.mini ? ' mini' : ''), role: 'toolbar', 'aria-label': 'Pintar o mapa em pixel' },
       h('div', { class: 'pxp-l pxp-topo' },
         h('b', { class: 'pxp-t', text: 'Pintar o mapa' }),
         h('button', { type: 'button', class: 'btn pxp-mini', title: ed.mini ? 'Mostrar as opções' : 'Esconder as opções (para ver mais do mapa)', onclick: () => { ed.mini = !ed.mini; montarFaixa(); } }, ed.mini ? '▴ Opções' : '▾ Esconder'),
@@ -65167,7 +65196,8 @@ const PixelPincel = (() => {
         h('button', { type: 'button', class: 'btn', onclick: desfazer, disabled: !ed.hist.length }, 'Desfazer'),
         h('button', { type: 'button', class: 'btn', onclick: () => { if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); } }, 'Cancelar'),
         h('button', { type: 'button', class: 'btn primary', id: 'pxp-salvar', onclick: salvar }, 'Salvar')));
-    (document.querySelector('#stage') || document.body).appendChild(faixa);
+    // (lote 395) no painel da direita (no lugar de Seleção, Turnos…) enquanto pinta; ao Salvar ou Cancelar, volta o de sempre
+    if (typeof UI !== 'undefined' && UI.painelLado) UI.painelLado(faixa); else (document.querySelector('#stage') || document.body).appendChild(faixa);
   }
   // (lote 314) fechar pelo botão da barra: pergunta se tem algo sem salvar
   function sair() { if (!ed) return; if (!ed.mexeu) return fechar(); UI.confirm('Sair sem salvar?', 'O que você pintou agora some.', 'Sair sem salvar').then(ok => { if (ok) fechar(); }); }

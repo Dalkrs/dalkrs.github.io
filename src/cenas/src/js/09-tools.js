@@ -25,7 +25,7 @@ const Tools = (() => {
     { id: 'ping', n: 'Ping (ou tecla G sobre o mapa)', k: 'G', i: 'ping', grp: 0, perm: 'ping' },
     { id: 'lapis', n: 'Lápis: rabiscar para todos verem', k: 'S', i: 'pen', grp: 0 },      // (lote 65) de todos, como a caneta do Mapa-múndi
     { id: 'token', n: 'Novo token', k: 'T', i: 'token', grp: 1, gm: true },
-    { id: 'obj', n: 'Objetos de cenário', i: 'obj', grp: -1, gm: true },      // (lote 354) fora do trilho: o pincel de pixel põe as peças
+    { id: 'obj', n: 'Objetos do mapa (barris, camas, baús…)', k: 'J', i: 'obj', grp: 1, gm: true },      // (lote 395) de volta ao trilho: o catálogo abre no painel da direita
     { id: 'fx', n: 'Efeito de magia', k: 'Y', i: 'fx', grp: 1, perm: 'fx' },
     { id: 'free', n: 'Desenho livre', k: 'B', i: 'pen', grp: 2, perm: 'draw' },
     { id: 'line', n: 'Linha', k: 'L', i: 'line', grp: 2, perm: 'draw' },
@@ -646,7 +646,7 @@ const Tools = (() => {
   /* ---- Objetos de cenário: escolha o objeto na barra de cima e clique no mapa ---- */
   const objSize = () => { const d = Props.P[App.opt.obj] || Props.P.fogueira; return App.opt.objSize || d.size || 1; };
   T.obj = {
-    hint: 'Escolha o objeto na barra de cima e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
+    hint: 'Escolha o objeto no painel da direita e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
     cursor: 'crosshair',
     down(p, e) {
       const sc = Store.scene(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', size = objSize(), d = Props.P[id];
