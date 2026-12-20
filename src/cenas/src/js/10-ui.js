@@ -2662,7 +2662,7 @@ const UI = (() => {
       secR('s-id', 'Identidade', false, ownerLabel(t) + ' · tamanho ' + fmt(t.size),
         field('Nome', inText('tk-name', t.name, v => U({ name: v.trim() || t.name }, 'Renomear token'))),
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
-        field('Tamanho', seg('tk-size', t.size, [[0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
+        field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),

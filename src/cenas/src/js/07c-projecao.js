@@ -392,7 +392,7 @@ const Proj = (() => {
     if (!ehObj(v) || !idOk(v.id) || !ehObj(v.inv) || sc.tokens.some(t => t.id === v.id)) return null;
     const de = sc.tokens.find(t => t.id === v.inv.de && !t.inv && (t.owner === quem || t.owner === '*'));
     if (!de || sc.tokens.filter(t => t.inv && t.inv.de === de.id).length >= MAX_INV) return null;
-    const tam = [0.5, 1, 2, 3, 4].includes(v.size) ? v.size : 1, perto = (de.size + 6) * sc.cell;      // (lote 382: até 4, como no editor)
+    const tam = [0.25, 0.5, 1, 2, 3, 4].includes(v.size) ? v.size : 1, perto = (de.size + 6) * sc.cell;      // (lote 382: até 4, como no editor)
     const x = num(v.x, de.x - perto, de.x + perto, de.x), y = num(v.y, de.y - perto, de.y + perto, de.y);
     const base = newToken(sc, clamp(x, 0, sc.cols * sc.cell), clamp(y, 0, sc.rows * sc.cell), { name: String(typeof v.name === 'string' ? v.name : 'Invocação').slice(0, 40) || 'Invocação' });
     const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 999) : 0;      // (lote 382: era 40; a habilidade sobe a Vida pelos graus)

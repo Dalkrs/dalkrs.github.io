@@ -20,12 +20,13 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
     await P.locator('[data-wzvai]').click(); await w(200);
     await P.locator('[data-wz="ef"][data-v="inv"]').click(); await w(200);
     await P.fill('[data-wzt="invnome"]', 'Boneco'); await w(50);
+    await P.locator('[data-wz="invtam"][data-v="0.25"]').click(); await w(150);      // (lote 384) ¼
     await P.locator('[data-wzimg]').setInputFiles(['/tmp/boneco1.png', '/tmp/boneco2.png']); await w(1200);
     ok(await P.locator('.wz-img img').count() === 2, 'as duas imagens aparecem, numeradas');
     if (process.env.TC_SCRATCH) { await P.locator('.wz-imgs').scrollIntoViewIfNeeded(); await P.screenshot({ path: process.env.TC_SCRATCH + '/l381-editor.png' }); }
     for (let i = 0; i < 6; i++) { const b = P.locator('[data-wzvai]'); if (!(await b.count())) break; await b.click(); await w(220); }
     const x = (await bibL()).find(h => h.nome === 'Mil Bonecos');
-    ok(x && x.cat === 'classe' && x.sp && x.sp.inv && Array.isArray(x.sp.inv.imgs) && x.sp.inv.imgs.length === 2 && x.sp.inv.imgs.every(u => /^data:image\//.test(u)), 'salva as imagens na invocação: ' + JSON.stringify(x && x.sp && x.sp.inv && { n: x.sp.inv.n, imgs: (x.sp.inv.imgs || []).length }));
+    ok(x && x.cat === 'classe' && x.sp && x.sp.inv && Array.isArray(x.sp.inv.imgs) && x.sp.inv.imgs.length === 2 && x.sp.inv.imgs.every(u => /^data:image\//.test(u)) && x.sp.inv.tam === 0.25, 'salva as imagens na invocação: ' + JSON.stringify(x && x.sp && x.sp.inv && { n: x.sp.inv.n, tam: x.sp.inv.tam, imgs: (x.sp.inv.imgs || []).length }));
     ok(!erros.length, 'sem erros: ' + erros.join(' | '));
   } catch (e) { ok(false, 'parou: ' + String(e.message).split('\n')[0]); }
   await t.close(); end();

@@ -499,7 +499,7 @@ const HabAcao = (() => {
       }
       // a invocação comum: no lugar clicado (ou em volta de quem usa)
       if (esc.inv && sp.inv && !sp.inv.clone) {
-        const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 301: até 9 e até 4 quadrados, pelos graus)
+        const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.25, 0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 384: e ¼)      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;

@@ -11,7 +11,10 @@ const { open } = require('./lib');
     T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl));
     const b = S.scene().tokens.filter(k => k.name === 'Boneco');
     const id1 = T.Assets.register(I1, 0, 0, 'token', 'Boneco').id, id2 = T.Assets.register(I2, 0, 0, 'token', 'Boneco').id, url = k => (k.img === id1 ? I1 : k.img === id2 ? I2 : '');
-    return { n: b.length, ids: b.map(k => /^img_/.test(k.img || '')), imgs: b.map(k => (url(k) === I1 ? 1 : url(k) === I2 ? 2 : 0)) };
+    const q = T.newToken(sc, c * 30, c * 12, { name: 'Mão' }); S.tx('q', () => S.add('tokens', q));
+    const pq = { de: q.id, hab: { id: 'ed:ext', nome: 'Extra' }, sp: { m: 'ponto', inv: { nome: 'Extra', cor: '#553388', vida: 12, tam: 0.25, n: 1, t: 3 } }, x: c * 32, y: c * 12, area: null, alvos: [] }; T.HabAcao.aplicar(pq, T.HabAcao.padrao(pq));
+    const ex = S.scene().tokens.find(k => k.name === 'Extra');
+    return { quarto: ex && ex.size, n: b.length, ids: b.map(k => /^img_/.test(k.img || '')), imgs: b.map(k => (url(k) === I1 ? 1 : url(k) === I2 ? 2 : 0)) };
   });
   console.log(JSON.stringify(r));
   // o pedido do jogador: o mestre aceita a invocação com o endereço da imagem do Storage da mesa (e a Vida grande)
@@ -28,6 +31,7 @@ const { open } = require('./lib');
   console.log(JSON.stringify(r2));
   ok(r2.img && r2.vida === 52 && r2.tam === 2 && r2.dn === 2, 'o mestre aceita o boneco do jogador com a imagem, a Vida e o dano');
   ok(!r2.ruim, 'endereço de fora da mesa não vira imagem');
+  ok(r.quarto === 0.25, 'o boneco de ¼ de tamanho: ' + r.quarto);
   ok(r.ids.every(Boolean), 'o token guarda o id da imagem (como as outras)');
   ok(r.n === 3 && JSON.stringify(r.imgs) === '[1,2,1]', 'cada boneco com a sua imagem (1, 2, e de novo a 1)');
   { const er = t.errs.filter(x => !/\[warning\]/.test(x)); if (er.length) { fails += er.length; console.log(er.join('\n')); } }

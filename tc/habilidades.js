@@ -120,6 +120,7 @@
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   // (lote 360) os tamanhos da forma da transformação: 0 = não muda; ½ = menor que um quadrado (a cobra, o rato)
   const TAM_TF = [0, 0.5, 1, 2, 3, 4];
+  const TAM_INV = [0.25, 0.5, 1, 2, 3, 4];      // (lote 384) a invocação: de ¼ (um boneco pequenino) a 4 quadrados
   const tamTfTxt = v => (v === 0.5 ? '½' : String(v));
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
   const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
@@ -260,7 +261,7 @@
     }
     if (ehObj(x.inv)) {
       if (x.inv.clone) o.inv = { clone: true, n: int(x.inv.n, 1, LIM.n, 1), t: int(x.inv.t, 1, LIM.t, 3) };
-      else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: int(x.inv.tam, 1, 4, 1),
+      else if (txt(x.inv.nome, 40).trim()) o.inv = { nome: txt(x.inv.nome, 40).trim(), cor: /^#[0-9a-f]{6}$/i.test(x.inv.cor || '') ? x.inv.cor : '#8a6fd1', tam: TAM_INV.includes(Number(x.inv.tam)) ? Number(x.inv.tam) : int(x.inv.tam, 1, 4, 1),
         vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
       // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
       if (o.inv && !o.inv.clone && Array.isArray(x.inv.imgs)) { const im = x.inv.imgs.filter(imgOk).slice(0, 9); if (im.length) o.inv.imgs = im; }
@@ -445,7 +446,7 @@
       if (sp.z.cr && sp.z.cr.k !== 'diminui') sp.z.cr = Object.assign({}, sp.z.cr, { ate: Math.min(LIM.r * 2, sp.z.cr.ate + s.zr) });
     }
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
-    if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) sp.inv.tam = Math.min(4, sp.inv.tam + s.it); }
+    if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) { const i = TAM_INV.indexOf(sp.inv.tam); sp.inv.tam = TAM_INV[Math.min(TAM_INV.length - 1, (i < 0 ? 2 : i) + s.it)]; } }      // (lote 384) um degrau por ponto (¼ → ½ → 1 → 2…)
     if (sp.tf) { if (s.iv) sp.tf.vida = Math.min(9999, sp.tf.vida + s.iv); if (s.it && sp.tf.tam > 0) { const i = TAM_TF.indexOf(sp.tf.tam); sp.tf.tam = TAM_TF[Math.min(TAM_TF.length - 1, Math.max(1, (i < 0 ? 2 : i) + s.it))]; } }      // (lote 360) cresce um degrau por ponto (½ → 1 → 2…)
     return { custo, sp };
   }

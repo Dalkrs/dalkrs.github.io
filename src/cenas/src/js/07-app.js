@@ -668,7 +668,7 @@ function pruneSel() {
 // (lote 121) size: o lado (o token quadrado) ou [largura, altura] (o objeto comprido, como ele está girado)
 function snapTok(sc, x, y, size, free) {
   const [sw, sh] = Array.isArray(size) ? size : [size, size];
-  const st = Math.min(sw, sh) < 1 ? sc.cell / 2 : sc.cell;
+  const st = Math.min(sw, sh) < 0.5 ? sc.cell / 4 : Math.min(sw, sh) < 1 ? sc.cell / 2 : sc.cell;      // (lote 384) o de ¼ anda de ¼ em ¼
   const nx = free ? x : snapTo(x, st), ny = free ? y : snapTo(y, st);
   return [clamp(nx, 0, Math.max(0, sceneW(sc) - sw * sc.cell)), clamp(ny, 0, Math.max(0, sceneH(sc) - sh * sc.cell))];
 }
