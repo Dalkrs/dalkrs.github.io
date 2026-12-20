@@ -2059,7 +2059,7 @@ const Encontro = (() => {
     // (lote 13, parte 13b: o chão novo, a mistura e os vizinhos que ficaram; no de antes, nada disso)
     if (F) Object.assign(P, { chaoNovo: true, mistura: mist, vizinhos: novo ? F.vizs.slice() : [] });
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
+    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
     const seco = pal !== pal0 || !!(novo && o.seco && F.vizs.some(v => SECO[Biomas.BIO[v].pal]));
     if (T.base) P.terrenoLugar = lugarId;                                   // (lote 58: o lugar de água ou penhasco)
     return Object.assign(P, { v: 1, lugar: 'encontro', seed, sT, tamanho: tam, sitPedida, travaTracado: !!trava, comMarcas: o.marcas !== false, seco, occ: Array.from(K.occ) });

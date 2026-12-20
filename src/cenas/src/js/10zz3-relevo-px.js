@@ -132,9 +132,13 @@ const RelevoPx = (() => {
     return novo;
   }
   // o gancho dos geradores: o plano em pixel que acabou de nascer ganha o relevo do tipo dele, na força escolhida na janela
+  // (lote 396) a força que o hexágono do Mapa-múndi pede no Automático: colinas, médio; montes, pedras e desfiladeiro, forte
+  const FORCA_DA_TEX = { colinas: 'medio', montes: 'forte', pedras: 'forte', desfiladeiro: 'forte', geleira: 'medio', areia: 'leve' };
   function noPlano(px, p, lugar) {
     try {
-      const forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
+      let forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
+      const tex = p && p.hex && p.hex.tex;
+      if (forca === 'auto' && tex && FORCA_DA_TEX[tex]) forca = FORCA_DA_TEX[tex];
       return doTipo(px, tipoDe(p, lugar), forca, ((p && p.seed) || 1) + 991, p && (p.bioma || p.bioId || p.terreno));
     } catch (e) { console.error(e); return px; }
   }

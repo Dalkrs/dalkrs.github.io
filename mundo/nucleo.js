@@ -1286,6 +1286,7 @@
     // (lote 58) a beira de cada vizinho de água (a margem que o Mapa-múndi desenha: areia, junco, rocha ou gelo; e se a
     // água é de lago) e a fenda do desfiladeiro (os pedaços dela, o rio no fundo e a ponte)
     const tex0 = texDoTerreno(t0), texBeira = rd && rd.tipo !== 'fenda' && rd.margem ? texDoTerreno(rd.margem) : tex0;
+    if (tex0) out.tex = tex0;      // (lote 396) a textura vai junto: nas Cenas, as colinas ganham relevo médio e os montes, forte
     const margem = {}, lago = {};
     for (const [d, dq, dr] of VIZINHOS_HEX[pe ? 'pe' : 'deitado']) {
       if (viz[d] !== 'agua') continue;

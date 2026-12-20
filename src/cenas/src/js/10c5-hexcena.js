@@ -95,7 +95,8 @@ const HexCena = (() => {
     return { k: q + ',' + r, q, r, orient, sem, ter: okBio(h.ter) ? h.ter : null, nome: typeof h.nome === 'string' ? h.nome.trim().slice(0, 60) : '', viz,
       rios: (Array.isArray(h.rios) ? h.rios : []).slice(0, 3).map(p => peca(p, false)).filter(Boolean),
       caminhos: (Array.isArray(h.caminhos) ? h.caminhos : []).slice(0, 6).map(p => peca(p, true)).filter(Boolean), guerra: validaGuerra(h.guerra),
-      margem: validaMargem(h.margem, orient), lago: validaLago(h.lago, orient), fenda: validaFenda(h.fenda) };
+      margem: validaMargem(h.margem, orient), lago: validaLago(h.lago, orient), fenda: validaFenda(h.fenda),
+      tex: typeof h.tex === 'string' && /^[a-z]{2,20}$/.test(h.tex) ? h.tex : null };      // (lote 396) a textura do hexágono (as colinas: o relevo da cena)
   }
   /* (lote 58) a beira de cada vizinho de água ({ direção: 'areia' | 'junco' | 'rocha' | 'gelo' }), os que são lago e a fenda do
      desfiladeiro ({ pecas, comRio, ponte }); sem nada, null */

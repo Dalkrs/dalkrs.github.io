@@ -411,7 +411,7 @@ const Regiao = (() => {
     delete P.dens; delete P.esp;
     const seco = !!o.seco && [bioma].concat(F.vizs).some(id => SECO[B.BIO[id].pal]);
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
+    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
     return Object.assign(P, { v: 1, lugar: 'regiao', bioma, mistura, aguaPedida, agua, seed, sT, tamanho: tam, vizinhos: F.vizs.slice(), pontesNovas: conta.pontes, travaTracado: !!trava, comMarcas, seco, sitPedida: null, occ: Array.from(K.occ) });
   }
 

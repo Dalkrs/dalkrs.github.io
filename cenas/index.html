@@ -32855,7 +32855,8 @@ const HexCena = (() => {
     return { k: q + ',' + r, q, r, orient, sem, ter: okBio(h.ter) ? h.ter : null, nome: typeof h.nome === 'string' ? h.nome.trim().slice(0, 60) : '', viz,
       rios: (Array.isArray(h.rios) ? h.rios : []).slice(0, 3).map(p => peca(p, false)).filter(Boolean),
       caminhos: (Array.isArray(h.caminhos) ? h.caminhos : []).slice(0, 6).map(p => peca(p, true)).filter(Boolean), guerra: validaGuerra(h.guerra),
-      margem: validaMargem(h.margem, orient), lago: validaLago(h.lago, orient), fenda: validaFenda(h.fenda) };
+      margem: validaMargem(h.margem, orient), lago: validaLago(h.lago, orient), fenda: validaFenda(h.fenda),
+      tex: typeof h.tex === 'string' && /^[a-z]{2,20}$/.test(h.tex) ? h.tex : null };      // (lote 396) a textura do hexágono (as colinas: o relevo da cena)
   }
   /* (lote 58) a beira de cada vizinho de água ({ direção: 'areia' | 'junco' | 'rocha' | 'gelo' }), os que são lago e a fenda do
      desfiladeiro ({ pecas, comRio, ponte }); sem nada, null */
@@ -40279,7 +40280,7 @@ const Encontro = (() => {
     // (lote 13, parte 13b: o chão novo, a mistura e os vizinhos que ficaram; no de antes, nada disso)
     if (F) Object.assign(P, { chaoNovo: true, mistura: mist, vizinhos: novo ? F.vizs.slice() : [] });
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
+    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
     const seco = pal !== pal0 || !!(novo && o.seco && F.vizs.some(v => SECO[Biomas.BIO[v].pal]));
     if (T.base) P.terrenoLugar = lugarId;                                   // (lote 58: o lugar de água ou penhasco)
     return Object.assign(P, { v: 1, lugar: 'encontro', seed, sT, tamanho: tam, sitPedida, travaTracado: !!trava, comMarcas: o.marcas !== false, seco, occ: Array.from(K.occ) });
@@ -45432,7 +45433,7 @@ const Regiao = (() => {
     delete P.dens; delete P.esp;
     const seco = !!o.seco && [bioma].concat(F.vizs).some(id => SECO[B.BIO[id].pal]);
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
+    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
     return Object.assign(P, { v: 1, lugar: 'regiao', bioma, mistura, aguaPedida, agua, seed, sT, tamanho: tam, vizinhos: F.vizs.slice(), pontesNovas: conta.pontes, travaTracado: !!trava, comMarcas, seco, sitPedida: null, occ: Array.from(K.occ) });
   }
 
@@ -65404,9 +65405,13 @@ const RelevoPx = (() => {
     return novo;
   }
   // o gancho dos geradores: o plano em pixel que acabou de nascer ganha o relevo do tipo dele, na força escolhida na janela
+  // (lote 396) a força que o hexágono do Mapa-múndi pede no Automático: colinas, médio; montes, pedras e desfiladeiro, forte
+  const FORCA_DA_TEX = { colinas: 'medio', montes: 'forte', pedras: 'forte', desfiladeiro: 'forte', geleira: 'medio', areia: 'leve' };
   function noPlano(px, p, lugar) {
     try {
-      const forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
+      let forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
+      const tex = p && p.hex && p.hex.tex;
+      if (forca === 'auto' && tex && FORCA_DA_TEX[tex]) forca = FORCA_DA_TEX[tex];
       return doTipo(px, tipoDe(p, lugar), forca, ((p && p.seed) || 1) + 991, p && (p.bioma || p.bioId || p.terreno));
     } catch (e) { console.error(e); return px; }
   }
