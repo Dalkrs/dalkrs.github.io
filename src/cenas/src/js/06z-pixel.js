@@ -296,6 +296,64 @@ const PixelMapa = (() => {
 
   /* ---------------- o desenho ---------------- */
   function desenhar(px) { return comEstacao(px.est, () => desenhar0(px)); }
+  /* (lote 390) A altura do chão (px.alt, um nível por subquadrado: −2 a vala funda, 0 o chão, 5 o pico)
+     vira desenho: cada patamar mais alto fica um pouco mais claro; onde ele cai para o sul aparece a face de rocha (3
+     pontos por nível, em camadas), com a beira de cima clara; a leste do paredão cai a sombra; as valas escurecem; do
+     nível 4 para cima, neve. As bordas são irregulares (o mesmo "entortar" do chão). */
+  // a altura vai num texto curto: uma letra por nível ('A' −2 … 'C' o chão … 'H' 5) e quantas vezes ela se repete
+  function altDe(px) {
+    if (!px || typeof px.alt !== 'string') return null;
+    const q = px.q || 2, o = new Int8Array(px.W * q * px.H * q), s = px.alt; let i = 0, k = 0;
+    while (i < s.length && k < o.length) { const v = s.charCodeAt(i++) - 67; let n = 0, tem = false; while (i < s.length && s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57) { n = n * 10 + s.charCodeAt(i++) - 48; tem = true; } n = tem ? n : 1; const vv = v >= -2 && v <= 5 ? v : 0; for (let t = 0; t < n && k < o.length; t++) o[k++] = vv; }
+    return o;
+  }
+  function altCod(arr) {
+    let out = '', tem = false;
+    for (let i = 0; i < arr.length;) { const v = Math.max(-2, Math.min(5, arr[i] | 0)); if (v) tem = true; let n = 1; while (i + n < arr.length && Math.max(-2, Math.min(5, arr[i + n] | 0)) === v) n++; out += String.fromCharCode(67 + v) + (n > 1 ? n : ''); i += n; }
+    return tem ? out : null;
+  }
+  function relevoArte(D, PW, PH, px, B, lab) {
+    const A = altDe(px); if (!A) return;
+    const q = px.q || 2, CW = px.W * q, CH = px.H * q, amp = B * 0.9;
+    const L = new Int8Array(PW * PH);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const wx = Math.round((vnoise(x, y, 7, 131) - 0.5) * 2 * amp), wy = Math.round((vnoise(x, y, 7, 137) - 0.5) * 2 * amp);
+      const cx = Math.min(CW - 1, Math.max(0, ((x + wx) / B) | 0)), cy = Math.min(CH - 1, Math.max(0, ((y + wy) / B) | 0));
+      L[y * PW + x] = A[cy * CW + cx];
+    }
+    const FH = 3, src = new Uint8ClampedArray(D);
+    const mul = (i, f, cor) => { const k = i * 4; if (cor) { D[k] = cor[0]; D[k + 1] = cor[1]; D[k + 2] = cor[2]; return; } D[k] = src[k] * f; D[k + 1] = src[k + 1] * f; D[k + 2] = src[k + 2] * f; };
+    const FACE = [[64, 56, 52], [84, 74, 66], [104, 92, 80], [124, 112, 98]];
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const i = y * PW + x, h = L[i];
+      if (lab[i] === 97 || lab[i] === 95 || lab[i] === 86) continue;      // a água, o vão e o "como era" ficam
+      // a face do paredão: alguém mais alto logo ao norte, perto o bastante para a queda cobrir este ponto
+      let face = 0, topo = 0;
+      for (let k = 1; k <= FH * 7 && y - k >= 0; k++) { const hk = L[i - k * PW]; if (hk > h && (hk - h) * FH >= k) { face = k; topo = hk; break; } if (hk < h) break; }
+      if (face) {
+        const alto = (topo - h) * FH, t = face / alto;              // 0 em cima (perto do topo), 1 embaixo
+        const camada = ((y + ((vnoise(x, y, 5, 141) * 3) | 0)) % 3 === 0);
+        let c = FACE[Math.min(3, Math.max(0, Math.round((1 - t) * 3) - (camada ? 1 : 0)))];
+        if (topo >= 4 && t < 0.35 && vnoise(x, y, 4, 143) > 0.5) c = [214, 222, 232];      // a neve escorre na face alta
+        if (face === 1) c = [46, 40, 38];                            // o pé do paredão, a linha escura
+        const jit = 0.92 + 0.16 * h32(x, y, 149);
+        mul(i, 1, [c[0] * jit, c[1] * jit, c[2] * jit]);
+        continue;
+      }
+      let f = h > 0 ? 1 + 0.07 * h : h < 0 ? Math.pow(0.68, -h) : 1;
+      // a beira de cima do paredão (o sul dele cai): clara; a borda do lado (oeste ou leste mais baixo): escura
+      if (y + 1 < PH && L[i + PW] < h) f *= 1.28;
+      else if ((x > 0 && L[i - 1] < h) || (x + 1 < PW && L[i + 1] < h) || (y > 0 && L[i - PW] < h)) f *= 0.8;
+      // a sombra: alguém mais alto a oeste (a luz vem do noroeste)
+      for (let k = 1; k <= 6 && x - k >= 0; k++) { const hk = L[i - k]; if (hk > h && k <= (hk - h) * 3) { f *= 0.78; break; } }
+      if (h >= 4) {
+        const n = vnoise(x, y, 6, 151) + (h - 4) * 0.25;
+        if (n > 0.52) { const b = n > 0.7 || (x + y) % 2 ? [236, 242, 248] : [206, 220, 234]; mul(i, 1, b); continue; }
+      }
+      if (h < 0) { const k = i * 4; mul(i, f); D[k + 2] = Math.min(255, D[k + 2] + 8 * -h); continue; }
+      if (f !== 1) mul(i, f);
+    }
+  }
   function desenhar0(px) {
     const q = px.q || 2, W = px.W, H = px.H, PW = W * S, PH = H * S, B = S / q;
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
@@ -379,6 +437,9 @@ const PixelMapa = (() => {
       for (let t = -(ln >> 1); t <= (ln >> 1); t++) { const xx = x + t; if (xx < 0 || xx >= PW) continue; const i = y * PW + xx; if (lab[i] !== 97 || dist[i] <= 2) continue; const pa = PALAG[tintaAgua(xx, y)]; put(i, pa[2]); if (y + 1 < PH && lab[i + PW + 1] === 97) put(i + PW + 1, pa[0]); }
     }
     for (let k = 0; k < nAg / 3; k++) { const x = Math.floor(h32(k, 5, 78) * PW), y = Math.floor(h32(k, 6, 78) * PH), i = y * PW + x; if (lab[i] === 97 && dist[i] > 2) put(i, PALAG[tintaAgua(x, y)][3]); }
+
+    // (lote 390) o relevo em pixel: patamares, paredões com face de rocha, sombra, valas e neve nos picos (só o visual)
+    if (px.alt) { try { relevoArte(D, PW, PH, px, B, lab); } catch (e) { console.error(e); } }
 
     // 4) as peças: a sombra dura, depois a peça; "cobre" marca o que já foi desenhado por cima do chão
     const cobre = new Uint8Array(PW * PH), somb = new Uint8Array(PW * PH);
@@ -537,6 +598,20 @@ const PixelMapa = (() => {
       for (const [gx, gy, gr] of gaps || []) circ(m, P8(gx), P8(gy), P8(gr), 0);
       const anda = linha(caixa(m.x0, m.y0, m.x0 + m.w, m.y0 + m.h, PW, PH), pts, Math.max(2.4, P8(w) * 0.4), !!fech);
       return { m, cor: (x, y, i, j) => (borda(m, i, j) ? ameia(x, y) : anda && dentro(anda, x, y) ? PAL.K1 : muroCor(x, y)) };
+    }
+    // (lote 390) a escada escavada na rocha (ou a rampa): degraus de pedra, com as laterais escuras. o[5]: 'h' (degraus
+    // deitados, sobe para o norte ou o sul) ou 'v'; o[6]: 'rampa' (lisa, de terra batida)
+    function escada(o) {
+      const [, x0, y0, x1, y1, dir, tipo] = o, m = caixa(P8(Math.min(x0, x1)), P8(Math.min(y0, y1)), P8(Math.max(x0, x1)), P8(Math.max(y0, y1)), PW, PH); if (!m) return { m };
+      m.d.fill(1);
+      const deitado = dir ? dir === 'h' : m.w >= m.h ? false : true, rampa = tipo === 'rampa';
+      return { m, cor: (x, y, i, j) => {
+        const lado = deitado ? (i < 1 || i >= m.w - 1) : (j < 1 || j >= m.h - 1);
+        if (lado) return [58, 50, 46];
+        const t = deitado ? j : i;
+        if (rampa) { const n = 0.85 + 0.15 * h32(x, y, 161); return [150 * n, 122 * n, 88 * n]; }
+        return t % 3 === 0 ? [92, 84, 78] : t % 3 === 1 ? [176, 168, 156] : [150, 142, 130];
+      } };
     }
     function ponte(o) {
       const [, x0, y0, x1, y1, mat] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
@@ -784,9 +859,9 @@ const PixelMapa = (() => {
       const m = circ(caixa(X - 3, Y - 3, X + 4, Y + 4, PW, PH), X, Y, R);
       return { m, contorno: [60, 14, 10], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 1 ? [255, 214, 140] : (yy & 1) ? [214, 60, 40] : [236, 92, 56]; } };
     }
-    const FAZ = { Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
-    const SOMBRA = { Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
+    const SOMBRA = { E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -797,7 +872,7 @@ const PixelMapa = (() => {
       if (!r || !r.m) continue;
       const [dx, dy, f] = SOMBRA[o[0]];
       sombra(r.m, dx, dy, f);
-      pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' ? null : PAL.O0));
+      pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' || o[0] === 'E' ? null : PAL.O0));
       if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
     }
     // as chaminés (3x3, a boca escura)
@@ -925,7 +1000,7 @@ const PixelMapa = (() => {
     // (lote 264) os muros: as paredes de verdade (parede e porta secreta; a mureta mais fina), em quadrados
     const ms = (sc.px.muros || px.muros) ? murosDe(sc) : [];
     let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
-    const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0);
+    const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
     if (c && c.k === k) return c.cv;
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
@@ -1151,12 +1226,22 @@ const PixelMapa = (() => {
       for (const pc of px.o || []) {
         const n = pc.slice();
         if ('hocTsvfyR'.includes(n[0])) { n[1] = f1(n[1] + dx); n[2] = f1(n[2] + dy); }
-        else if ('bqBMx'.includes(n[0])) { n[1] = f1(n[1] + dx); n[3] = f1(n[3] + dx); n[2] = f1(n[2] + dy); n[4] = f1(n[4] + dy); }
+        else if ('bqBMxE'.includes(n[0])) { n[1] = f1(n[1] + dx); n[3] = f1(n[3] + dx); n[2] = f1(n[2] + dy); n[4] = f1(n[4] + dy); }
         else if (n[0] === 'W') { n[3] = (n[3] || []).map((v, i) => f1(v + (i % 2 ? dy : dx))); n[4] = (n[4] || []).map(g2 => [f1(g2[0] + dx), f1(g2[1] + dy), g2[2]]); }
         o.push(n);
       }
     });
     const out = { v: 1, q, W, H, c: encodar(chao), o, n: 1 };
+    // (lote 390) a altura de cada pedaço (sem altura: o chão, nível 0)
+    if (planos.some(p => p.alt)) {
+      const alt = new Int8Array(CW * CH);
+      planos.forEach((px, k) => {
+        const A = altDe(px); if (!A) return;
+        const dx = Array.isArray(oxs[k]) ? oxs[k][0] : oxs[k], dy = Array.isArray(oxs[k]) ? oxs[k][1] : 0, pw = px.W * q, ph = px.H * q, ox = Math.round(dx * q), oy = Math.round(dy * q);
+        for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) { const X = ox + i, Y = oy + j; if (X >= 0 && Y >= 0 && X < CW && Y < CH) alt[Y * CW + X] = A[j * pw + i]; }
+      });
+      const c = altCod(alt); if (c) out.alt = c;
+    }
     for (const k of ['est', 'noite', 'muros']) if (planos[0][k] != null) out[k] = planos[0][k];
     // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
     const bios = [];
@@ -1177,5 +1262,5 @@ const PixelMapa = (() => {
   // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
   const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
   function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
-  return { vazio, emBranco, juntar, temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  return { altDe, altCod, vazio, emBranco, juntar, temFx, desenharFx, S, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();

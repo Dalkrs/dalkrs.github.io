@@ -34,15 +34,15 @@ const PixelPincel = (() => {
     }
     if (!px) { UI.toast('O mapa em pixel ainda está carregando. Tente de novo em um instante.'); return false; }
     const sp = Store.scene().px || {};
-    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), alt: PixelMapa.altDe(px) || new Int8Array(px.W * (px.q || 2) * px.H * (px.q || 2)), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;
   }
   function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
-  function guardar() { ed.hist.push({ chao: ed.chao.slice(), objs: JSON.stringify(ed.objs), abertas: JSON.stringify(ed.abertas || []) }); if (ed.hist.length > 15) ed.hist.shift(); }
-  function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; ed.objs = JSON.parse(h_.objs); ed.abertas = JSON.parse(h_.abertas || '[]'); desenharPrevia(); }
-  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
+  function guardar() { ed.hist.push({ alt: ed.alt.slice(), chao: ed.chao.slice(), objs: JSON.stringify(ed.objs), abertas: JSON.stringify(ed.abertas || []) }); if (ed.hist.length > 15) ed.hist.shift(); }
+  function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; if (h_.alt) ed.alt = h_.alt; ed.objs = JSON.parse(h_.objs); ed.abertas = JSON.parse(h_.abertas || '[]'); desenharPrevia(); }
+  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; const al = PixelMapa.altCod(ed.alt); if (al) p.alt = al; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
   function desenharPrevia() {
     if (!ed) return;
     const pl = planoAtual(), sc = Store.scene();
@@ -58,7 +58,7 @@ const PixelPincel = (() => {
     const n = ((sc.px && sc.px.n) || 0) + 1, px = Object.assign(planoAtual(), { n });
     const kb = Math.round(JSON.stringify(px).length / 1024);
     const casas = (ed.abertas || []).length;
-    Store.tx('Pintar o mapa', () => { Store.scn({ px }); montarAbertas(sc); });
+    Store.tx('Pintar o mapa', () => { Store.scn({ px }); montarAbertas(sc); if (px.alt) for (const id of ed.relIds || []) if (Store.get('shapes', id)) Store.upd('shapes', id, { pxRel: 1 }); });
     UI.toast(`Mapa salvo (${kb} KB)${casas ? ' · ' + (casas === 1 ? 'a casa aberta ganhou paredes, porta e móveis' : casas + ' casas abertas ganharam paredes, porta e móveis') : ''}.`, { key: 'pxsalvo' });
     fechar();
   }
@@ -198,6 +198,7 @@ const PixelPincel = (() => {
       ed.pintando = true; ed.blocos = []; pintaEm(p); return true;
     }
     if (ed.ferr === 'tracar') { ed.traco0 = [p]; Render.request(); return true; }
+    if (ed.ferr === 'relevo') return relevoDown(p);
     if (ed.ferr === 'spray') { ed.sprayando = true; sprayEm(p, true); return true; }
     if (ed.ferr === 'desenhar') { const q0 = [Math.round(p.x / c), Math.round(p.y / c)]; ed.ret = { a: q0, b: q0 }; Render.request(); return true; }      // (lote 314) arrasta o tamanho
     if (ed.ferr === 'casa') { const [l, f] = TAM[ed.casaTam]; ed.objs.push(['h', um(p.x / c), um(p.y / c), VIRADA[ed.virada], l, f, ed.tel]); ed.mexeu = true; desenharPrevia(); return true; }
@@ -227,6 +228,7 @@ const PixelPincel = (() => {
     if (ed.traco0) { const u = ed.traco0[ed.traco0.length - 1], c = Store.scene().cell; if (Math.hypot(p.x - u.x, p.y - u.y) > c * 0.35) ed.traco0.push(p); }
     if (ed.sprayando) sprayEm(p);
     if (ed.ferr === 'chao' || ed.ferr === 'spray' || ed.ferr === 'tracar') Render.request();
+    if (ed.relevando) relevoEm(p);
     if (ed.pintando) pintaEm(p); if (ed.ret) { const c = Store.scene().cell; ed.ret.b = [Math.round(p.x / c), Math.round(p.y / c)]; Render.request(); } return true; }
   function up(p) {
     if (!ed) return false;
@@ -235,7 +237,43 @@ const PixelPincel = (() => {
     if (ed.sprayando) { ed.sprayando = false; return true; }
     if (ed.ret) { const c = Store.scene().cell; ed.ret.b = [Math.round(p.x / c), Math.round(p.y / c)]; fazCasa(); return true; }
     if (ed.cerca) { const c = Store.scene().cell, a = ed.cerca, b = [um(p.x / c), um(p.y / c)]; ed.cerca = null; if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.8) { ed.objs.push(['x', a[0], a[1], b[0], b[1]]); ed.mexeu = true; desenharPrevia(); } else { ed.hist.pop(); UI.toast('Arraste para desenhar a cerca.', { key: 'pxcer' }); } return true; }
+    if (ed.relevando) { ed.relevando = null; ed.mexeu = true; setTimeout(desenharPrevia, 10); return true; }
     if (ed.pintando) { ed.pintando = false; setTimeout(desenharPrevia, 10); } return true; }
+
+  // ---------------- (lote 390) o relevo: subir, descer, vala, plano, escada e rampa ----------------
+  const REL_MODOS = [['subir', 'Subir'], ['descer', 'Descer'], ['vala', 'Vala'], ['plano', 'Aplainar'], ['escada', 'Escada'], ['rampa', 'Rampa']];
+  const REL_DICA = { subir: 'Arraste: o chão sobe um patamar (a partir de onde você começou).', descer: 'Arraste: o chão desce um patamar.', vala: 'Arraste: uma vala funda e escura.', plano: 'Arraste: volta ao chão (sem altura).', escada: 'Clique: uma escada de pedra (vire em "Degraus").', rampa: 'Clique: uma rampa de terra batida.' };
+  function relevoDown(p) {
+    const md = ed.relModo || 'subir', c = Store.scene().cell, um = v => Math.round(v * 10) / 10;
+    if (md === 'escada' || md === 'rampa') {
+      const x = p.x / c, y = p.y / c, deit = (ed.relDir || 'h') === 'h', L = ed.tam >= 3 ? 1.6 : 0.9;
+      ed.objs.push(deit ? ['E', um(x - 0.6), um(y - L), um(x + 0.6), um(y + L), 'h', md] : ['E', um(x - L), um(y - 0.6), um(x + L), um(y + 0.6), 'v', md]);
+      ed.mexeu = true; desenharPrevia(); return true;
+    }
+    const [gi, gj] = gDe(p), W = ed.W * ed.q, v0 = ed.alt[gj * W + gi] || 0;
+    const alvo = md === 'subir' ? Math.min(5, v0 + 1) : md === 'descer' ? Math.max(-2, v0 - 1) : md === 'vala' ? Math.min(-1, v0 - 1) : 0;
+    ed.relevando = { alvo }; relevoEm(p); return true;
+  }
+  function relevoEm(p) {
+    const [gi, gj] = gDe(p), W = ed.W * ed.q, H = ed.H * ed.q, r = Math.max(1, ed.tam), alvo = ed.relevando.alvo;
+    let mudou = false;
+    for (let j = gj - r - 1; j <= gj + r + 1; j++) for (let i = gi - r - 1; i <= gi + r + 1; i++) {
+      if (i < 0 || j < 0 || i >= W || j >= H) continue;
+      const d = Math.hypot(i - gi, j - gj), lim = r * (0.75 + 0.5 * suave(i, j));      // a borda irregular
+      if (d > lim) continue;
+      const k = j * W + i; if (ed.alt[k] !== alvo) { ed.alt[k] = alvo; mudou = true; }
+    }
+    if (mudou) { const agora = Date.now(); if (!ed.relT || agora - ed.relT > 250) { ed.relT = agora; desenharPrevia(); } }
+  }
+  function montanhaToda() {
+    guardar();
+    // os morros, montanhas e fossos desenhados na cena entram como altura (e o tracejado deles some ao Salvar)
+    const ar = RelevoPx.dasAreas(Store.scene(), planoAtual()); ed.relIds = ar ? ar.ids : [];
+    const pl = RelevoPx.montanha(planoAtual(), 1 + Math.floor(Math.random() * 1e9), ar ? ar.A : null);
+    ed.alt = PixelMapa.altDe(pl) || new Int8Array(ed.alt.length); ed.objs = pl.o; ed.mexeu = true; desenharPrevia();
+    UI.toast('A montanha ganhou patamares, valas, picos e escadas. Use Subir, Descer e Vala para ajustar.', { key: 'pxrel' });
+  }
+  function tirarRelevo() { guardar(); ed.alt = new Int8Array(ed.alt.length); ed.objs = ed.objs.filter(o => o[0] !== 'E'); ed.mexeu = true; desenharPrevia(); }
 
   // ---------------- (lote 314) desenhar uma casa: arrastar o tamanho ----------------
   const ANG = { N: 90, S: 270, O: 0, L: 180 }, LADO = { N: 'n', S: 's', O: 'o', L: 'l' };
@@ -324,7 +362,9 @@ const PixelPincel = (() => {
       h('div', { class: 'pxp-l pxp-topo' },
         h('b', { class: 'pxp-t', text: 'Pintar o mapa' }),
         h('button', { type: 'button', class: 'btn pxp-mini', title: ed.mini ? 'Mostrar as opções' : 'Esconder as opções (para ver mais do mapa)', onclick: () => { ed.mini = !ed.mini; montarFaixa(); } }, ed.mini ? '▴ Opções' : '▾ Esconder'),
-        seg('pxp-f', ed.ferr, [['chao', 'Chão'], ['tracar', 'Rio e estrada'], ['spray', 'Spray'], ['desenhar', 'Desenhar casa'], ['casa', 'Casa pronta'], ['peca', 'Peça'], ['girar', 'Girar'], ['apagar', 'Apagar peça']], v => { ed.ferr = v; })),
+        seg('pxp-f', ed.ferr, [['chao', 'Chão'], ['tracar', 'Rio e estrada'], ['spray', 'Spray'], ['desenhar', 'Desenhar casa'], ['casa', 'Casa pronta'], ['peca', 'Peça'], ['relevo', 'Relevo'], ['girar', 'Girar'], ['apagar', 'Apagar peça']], v => { ed.ferr = v; })),
+      ed.ferr === 'relevo' ? h('div', { class: 'pxp-l' }, h('span', { text: 'O quê:' }), seg('pxp-rel', ed.relModo || 'subir', REL_MODOS, v => { ed.relModo = v; }), h('span', { class: 'pxp-dica', text: REL_DICA[ed.relModo || 'subir'] })) : null,
+      ed.ferr === 'relevo' ? h('div', { class: 'pxp-l' }, ['escada', 'rampa'].includes(ed.relModo) ? [h('span', { text: 'Degraus:' }), seg('pxp-reldir', ed.relDir || 'h', [['h', 'Sobe para norte/sul'], ['v', 'Sobe para leste/oeste']], v => { ed.relDir = v; })] : null, h('span', { text: 'Tamanho:' }), seg('pxp-reltam', String(ed.tam), [['1', 'Fino'], ['2', 'Médio'], ['4', 'Grosso'], ['8', 'Enorme']], v => { ed.tam = Number(v); }), h('button', { type: 'button', class: 'btn', id: 'pxp-montanha', title: 'Patamares em camadas, valas, picos com neve e escadas sobre o chão de pedra do mapa todo', onclick: montanhaToda }, 'Montanha no mapa todo'), h('button', { type: 'button', class: 'btn', id: 'pxp-semrel', onclick: tirarRelevo }, 'Tirar o relevo')) : null,
       ed.ferr === 'chao' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Como:' }), seg('pxp-modo', ed.modo || 'pincel', [['pincel', 'Pincel'], ['natural', 'Natural'], ['balde', 'Balde'], ['gota', 'Conta-gotas'], ['linha', 'Linha'], ['ret', 'Retângulo'], ['circ', 'Círculo']], v => { ed.modo = v; }),
         h('span', { class: 'pxp-dica', text: { pincel: 'Pinta redondo.', natural: 'A borda sai irregular e se mistura com o chão vizinho.', balde: 'Clique: enche o pedaço do mesmo chão.', gota: 'Clique no mapa para pegar o chão dele.', linha: 'Arraste: uma linha reta.', ret: 'Arraste: um retângulo cheio.', circ: 'Arraste do meio para fora: um círculo cheio.' }[ed.modo || 'pincel'] })) : null,
       ed.ferr === 'tracar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'O quê:' }), seg('pxp-tr', ed.traco || 'rio', TRACOS, v => { ed.traco = v; }), h('span', { class: 'pxp-dica', text: 'Arraste o caminho no mapa. Ao soltar, ele vira rio ou estrada, com a curva alisada. As árvores de cima saem.' })) : null,

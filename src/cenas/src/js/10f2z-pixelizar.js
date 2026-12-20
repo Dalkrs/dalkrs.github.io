@@ -522,7 +522,10 @@ const Pixelizar = (() => {
   function aplicar(sc, p, pint, pedido, hora) {
     if (!pedido || !p || !p.W || !p.H) return false;
     try {
-      const px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1; sc.px = px;
+      let px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1;
+      // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
+      if (p.bioma === 'montanha' && typeof RelevoPx !== 'undefined') { try { px = RelevoPx.montanha(px, (p.seed || 1) + 991); } catch (e) { console.error(e); } }
+      sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
       if ((p.aguas || []).some(a => a && a.tipo === 'gelo')) sc.effects = (sc.effects || []).filter(e => e.fx !== 'gelado');

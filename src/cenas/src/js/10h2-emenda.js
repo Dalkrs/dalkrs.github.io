@@ -120,6 +120,21 @@ const Emenda = (() => {
       if (ruido(i, j) * 0.75 + 0.25 * ((i * 7919 + j * 104729) % 97) / 97 < p) { ch[k] = src; n++; }
     }
     if (n) px.c = PixelMapa.encodar(ch);
+    // (lote 390) a altura também se espelha na faixa (o patamar de antes entra um pouco e some em degraus)
+    const A = PixelMapa.altDe(px);
+    if (A) {
+      let mudou = false;
+      for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
+        const d = lado === 'l' ? i - nx : lado === 'o' ? nx + nw - 1 - i : lado === 's' ? j - ny : ny + nh - 1 - j;
+        if (d >= D) continue;
+        const si = lado === 'l' ? nx - 1 - d : lado === 'o' ? nx + nw + d : i, sj = lado === 's' ? ny - 1 - d : lado === 'n' ? ny + nh + d : j;
+        if (si < 0 || sj < 0 || si >= PW || sj >= PH) continue;
+        const k = j * PW + i, v = A[sj * PW + si]; if (v === A[k] || AGUA.has(ch[k])) continue;
+        const p = Math.pow(1 - d / D, 0.9);
+        if (ruido(i + 3, j) * 0.75 + 0.25 * ((i * 7919 + j * 104729) % 97) / 97 < p) { A[k] = v; mudou = true; }
+      }
+      if (mudou) { const c = PixelMapa.altCod(A); if (c) px.alt = c; }
+    }
     n += transicaoDasPlantas(sc, g, FAIXA_COSTURA, ch, PW);
     return n;
   }
@@ -249,7 +264,7 @@ const Emenda = (() => {
     // no chão em pixel: a cerca (x), o muro (M) e a muralha (W) de antes
     const novos = [];
     (px.o || []).slice(0, oDeAntes).forEach(o => {
-      if (!['x', 'M', 'W'].includes(o[0])) return;
+      if (!['x', 'M'].includes(o[0])) return;
       for (const [a, b] of [[1, 3], [3, 1]]) {
         if (!naEmenda(o[b], o[b + 1])) continue;
         const e = estica(o[a], o[a + 1], o[b], o[b + 1]); if (!e) continue;

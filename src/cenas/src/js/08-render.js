@@ -448,7 +448,7 @@ const Render = (() => {
     if (App.fxPixel !== false) {
       // (lote 305) na cena com chão em pixel, o relevo que veio do gerador já está no chão: só o pintado à mão aparece
       const pxOk = !!(sc.px && PixelMapa.valido(sc.px));
-      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera) && (fase === 'alto') === altoPlat(s)) { try { drawTerPx(ctx, s, sc, p2); } catch (e) { drawTer(ctx, s, sc, p2); } } ctx.restore(); }, px, 16);      // (lote 310: o terreno em pixel, no chão)
+      emPixel(sc, p2 => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(pxOk && s.gera) && !(pxOk && s.pxRel && sc.px.alt) && (fase === 'alto') === altoPlat(s)) { try { drawTerPx(ctx, s, sc, p2); } catch (e) { drawTer(ctx, s, sc, p2); } } ctx.restore(); }, px, 16);      // (lote 310: o terreno em pixel, no chão)
       return;
     }
     if (fase === 'alto') return;
@@ -458,7 +458,7 @@ const Render = (() => {
     setWorld(lctx);
     lctx.save();
     lctx.beginPath(); lctx.rect(0, 0, W, H); lctx.clip();
-    for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) drawTer(lctx, s, sc, px);
+    for (const s of sc.shapes) if (isTer(s) && shapeShown(s) && !(s.pxRel && sc.px && sc.px.alt)) drawTer(lctx, s, sc, px);      // (lote 390: a área que virou relevo em pixel não aparece)
     lctx.restore();
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
