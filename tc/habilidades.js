@@ -266,6 +266,11 @@
       // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
       // (lote 385) o que sai do boneco quando ele se machuca: sangue (sem campo), lascas e fios, óleo, seiva, pó e ossos, gosma, ectoplasma, nada
       if (o.inv && !o.inv.clone && typeof x.inv.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(x.inv.res)) o.inv.res = x.inv.res;
+      // (lote 387) a tabela que o boneco carrega (as poções do Dottore): o nome, os itens, quantos rola ao preparar e quantos se escolhem
+      if (o.inv && !o.inv.clone && x.inv.kit && typeof x.inv.kit === 'object' && Array.isArray(x.inv.kit.tab)) {
+        const tab = x.inv.kit.tab.map(v => txt(v, 30).trim()).filter(Boolean).slice(0, 12);
+        if (tab.length) o.inv.kit = { n: txt(x.inv.kit.n, 30) || 'Itens', tab, r: int(x.inv.kit.r, 0, 6, 0), e: int(x.inv.kit.e, 0, 6, 0) };
+      }
       if (o.inv && !o.inv.clone && Array.isArray(x.inv.imgs)) { const im = x.inv.imgs.filter(imgOk).slice(0, 9); if (im.length) o.inv.imgs = im; }
       const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
     }

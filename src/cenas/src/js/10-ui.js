@@ -2616,6 +2616,7 @@ const UI = (() => {
       return [head,
         sec('s-bars', 'Barras', true, mine && can('bars', t) ? barsEditor(t, false) : barsReadOnly(t)),
         sec('s-cond', 'Condições', true, canC ? postToggle(t) : t.post ? note('Em postura.') : null, condActive(t, canC), manaLinha(t), canC ? condMais([t]) : t.conds.length || t.post ? null : note('Nenhuma condição.')),
+        KitTok.secao(t, UI.kit),                                             // (lote 387) as poções do Dottore
         Roupas.secao(t, UI.kit),                                             // (lote 133) a roupa (o jogador veste o disfarce)
         mine ? numsBox(t, false) : null,
         mine && typeof PainelBarras !== 'undefined' ? PainelBarras.secaoToken(t) : null,      // (lote 44) mostrar ou esconder o painel
@@ -2642,6 +2643,7 @@ const UI = (() => {
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
 ),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
+      KitTok.secao(t, UI.kit),                                               // (lote 387) a tabela que ele carrega (poções)
       menteBox(t),
       fadigaBox(t),
       numsBox(t, true),

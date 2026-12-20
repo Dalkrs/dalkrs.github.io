@@ -502,6 +502,7 @@ const HabAcao = (() => {
         const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.25, 0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 384: e ¼)      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
         let ja0 = 0;
+        const kitsNovos = [];
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;
           const bars = barDefaults().map((b, j) => (j === 0 && sp.inv.vida > 0 ? Object.assign({}, b, { v: sp.inv.vida, m: sp.inv.vida, on: true }) : Object.assign({}, b, { on: false })));
@@ -511,10 +512,15 @@ const HabAcao = (() => {
           const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[(ja + i) % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
-          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
-            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '' }));
+            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '',
+            kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
+          Store.add('tokens', tokNovo);
+          if (sp.inv.kit) kitsNovos.push(tokNovo.id);
         }
+        // (lote 387) as poções: rola e abre a escolha logo depois que o boneco entrou na cena
+        if (kitsNovos.length) setTimeout(() => kitsNovos.forEach(id => KitTok.preparar(id, true)), 120);
       }
       // você: as condições em quem usou
       const mant = pl.hab && pl.hab.man > 0 ? String(pl.hab.hid || pl.hab.id || pl.hab.nome).slice(0, 60) : '';   // (lote 241) o encantamento que se mantém

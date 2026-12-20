@@ -1719,3 +1719,14 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 @keyframes atqTreme { 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 5px); } }
 @keyframes atqVinheta { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .atq-dado.rolando, .atq-vs, .atq-rolar, .atq-conf.crit .atq-card { animation: none; } }
+/* (lote 387) as poções do Dottore: os itens que o token carrega */
+.kit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kit-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line, #333); background: color-mix(in srgb, var(--kc) 18%, transparent); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.kit-chip:disabled { cursor: default; }
+.kit-chip .kit-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.kit-chip.usada { opacity: .5; text-decoration: line-through; background: transparent; }
+.kit-esc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.kit-op { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.kit-op .kit-num { width: 22px; height: 22px; border-radius: 50%; background: var(--kc); color: #10131b; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
+.kit-op.on { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 22%, transparent); }
+.kit-op:disabled { opacity: .35; cursor: not-allowed; }

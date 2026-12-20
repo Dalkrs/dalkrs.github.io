@@ -569,6 +569,18 @@ const BAR_DEFAULTS = [
   { n: 'Energia', c: '#e2b23e', v: 10, m: 10, k: 'bar', on: false, vis: '' },
 ];
 const BAR_COLORS = ['#d6524b', '#4a9be0', '#e2b23e', '#6fbf73', '#b07ad9', '#e58a4e', '#4fc3c0', '#d96aa0'];
+/* (lote 387) A tabela que um token carrega (as poções do Dottore): o nome, os itens da tabela (até 12), os que ele tem agora
+   (l: [índice na tabela, usado?], até 12), quantos o Preparar rola (r) e quantos se escolhem à mão (e). Sem tabela: null. */
+const KIT_MAX = 12;
+const KIT_CORES = ['#6fbf3a', '#e0525a', '#c04fd0', '#e89a2c', '#7a8aa8', '#5fb7e8', '#ff6a2a', '#9ae6ff', '#e6d34a', '#d46aa0', '#4fc3a0', '#b0907a'];
+function kitLimpo(k) {
+  if (!k || typeof k !== 'object' || !Array.isArray(k.tab)) return null;
+  const tab = k.tab.map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 30)).filter(Boolean).slice(0, KIT_MAX);
+  if (!tab.length) return null;
+  const l = (Array.isArray(k.l) ? k.l : []).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < tab.length).slice(0, KIT_MAX).map(x => [x[0], !!x[1]]);
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+  return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
+}
 function cleanBar(b) {
   const o = b || {}, lo = barLo(o);
   return cleanBarRef({
@@ -1233,6 +1245,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);

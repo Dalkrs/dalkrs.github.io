@@ -730,6 +730,7 @@ const Render = (() => {
     const cx = t.x + s / 2;
     c.save();
     if (t.hidden) c.globalAlpha = 0.6;
+    if (t.kit) KitTok.desenhar(c, t, cx, t.y + s / 2, s / 2, px);      // (lote 387) as poções que ele tem (bolinhas em cima)
 
     // Condições, numa fileira na base do token; as que têm contador vêm primeiro
     const info = t.cinfo || {};

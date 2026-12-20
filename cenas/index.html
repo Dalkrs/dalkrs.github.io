@@ -1764,6 +1764,17 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 @keyframes atqTreme { 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 5px); } }
 @keyframes atqVinheta { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .atq-dado.rolando, .atq-vs, .atq-rolar, .atq-conf.crit .atq-card { animation: none; } }
+/* (lote 387) as poções do Dottore: os itens que o token carrega */
+.kit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kit-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line, #333); background: color-mix(in srgb, var(--kc) 18%, transparent); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.kit-chip:disabled { cursor: default; }
+.kit-chip .kit-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.kit-chip.usada { opacity: .5; text-decoration: line-through; background: transparent; }
+.kit-esc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.kit-op { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.kit-op .kit-num { width: 22px; height: 22px; border-radius: 50%; background: var(--kc); color: #10131b; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
+.kit-op.on { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 22%, transparent); }
+.kit-op:disabled { opacity: .35; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -1780,7 +1791,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 <script src="../tc/barras-painel.js?v=32"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=29"></script>
+<script src="../tc/habilidades.js?v=30"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2393,6 +2404,18 @@ const BAR_DEFAULTS = [
   { n: 'Energia', c: '#e2b23e', v: 10, m: 10, k: 'bar', on: false, vis: '' },
 ];
 const BAR_COLORS = ['#d6524b', '#4a9be0', '#e2b23e', '#6fbf73', '#b07ad9', '#e58a4e', '#4fc3c0', '#d96aa0'];
+/* (lote 387) A tabela que um token carrega (as poções do Dottore): o nome, os itens da tabela (até 12), os que ele tem agora
+   (l: [índice na tabela, usado?], até 12), quantos o Preparar rola (r) e quantos se escolhem à mão (e). Sem tabela: null. */
+const KIT_MAX = 12;
+const KIT_CORES = ['#6fbf3a', '#e0525a', '#c04fd0', '#e89a2c', '#7a8aa8', '#5fb7e8', '#ff6a2a', '#9ae6ff', '#e6d34a', '#d46aa0', '#4fc3a0', '#b0907a'];
+function kitLimpo(k) {
+  if (!k || typeof k !== 'object' || !Array.isArray(k.tab)) return null;
+  const tab = k.tab.map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 30)).filter(Boolean).slice(0, KIT_MAX);
+  if (!tab.length) return null;
+  const l = (Array.isArray(k.l) ? k.l : []).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < tab.length).slice(0, KIT_MAX).map(x => [x[0], !!x[1]]);
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+  return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
+}
 function cleanBar(b) {
   const o = b || {}, lo = barLo(o);
   return cleanBarRef({
@@ -3057,6 +3080,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);
@@ -16688,7 +16712,7 @@ const Proj = (() => {
      Barras, condições e auras viajam como "como estava → como ficou" (op.b guarda o "como estava"). O mestre aplica
      só a diferença por cima do que ele tem agora: se nesse meio-tempo ele deu dano em Vida e o jogador gastou SP,
      as duas coisas valem. */
-  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes' };      // (lote 133: a roupa)
+  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes', kit: 'condicoes' };      // (lote 387: o kit, as poções)      // (lote 133: a roupa)
   const MAX_FORMAS = 150, MAX_EFEITOS = 40, MAX_PONTOS = 3000, MAX_AURAS = 12;      // por jogador, por cena
   const MAX_PESO_FORMAS = 120000;                    // e o tamanho de todos os desenhos de um jogador numa cena, em caracteres
   const r1 = n => Math.round(n * 10) / 10;
@@ -16879,7 +16903,7 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
+      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {
@@ -16907,6 +16931,8 @@ const Proj = (() => {
         else if (k === 'conds') { if (Array.isArray(val)) { const nc = fundirConds(t.conds, base.conds, val); if (!igual(nc, t.conds)) q.conds = nc; } }
         else if (k === 'cinfo') { const ni = fundirCinfo(t.cinfo || {}, base.cinfo, val); if (!igual(ni, t.cinfo || {})) q.cinfo = ni; }
         else if (k === 'auras') { const na = fundirAuras(t.auras || [], base.auras, val); if (na && !igual(na, t.auras || [])) q.auras = na; }
+        // (lote 387) as poções do dono: a tabela fica a que o token já tem; só a lista (quais tem, quais usou) muda
+        else if (k === 'kit') { if (t.kit && ehObj(val)) { const nk = kitLimpo(Object.assign({}, t.kit, { l: val.l })); if (nk && !igual(nk.l, t.kit.l)) q.kit = nk; } }
         else if (k === 'post') { if (typeof val === 'boolean' && val !== !!t.post) q.post = val; }      // (a postura: liga ou desliga)
         // (lote 133) a roupa que o jogador veste no próprio token é sempre disfarce; null tira
         else if (k === 'roupa') { if (val == null) { if (t.roupa) q.roupa = undefined; } else if (ehObj(val) && typeof val.k === 'string' && /^[a-z]{2,20}$/.test(val.k) && !(t.roupa && t.roupa.k === val.k && t.roupa.d)) q.roupa = { k: val.k, d: true }; }
@@ -21146,6 +21172,7 @@ const Render = (() => {
     const cx = t.x + s / 2;
     c.save();
     if (t.hidden) c.globalAlpha = 0.6;
+    if (t.kit) KitTok.desenhar(c, t, cx, t.y + s / 2, s / 2, px);      // (lote 387) as poções que ele tem (bolinhas em cima)
 
     // Condições, numa fileira na base do token; as que têm contador vêm primeiro
     const info = t.cinfo || {};
@@ -26717,6 +26744,7 @@ const UI = (() => {
       return [head,
         sec('s-bars', 'Barras', true, mine && can('bars', t) ? barsEditor(t, false) : barsReadOnly(t)),
         sec('s-cond', 'Condições', true, canC ? postToggle(t) : t.post ? note('Em postura.') : null, condActive(t, canC), manaLinha(t), canC ? condMais([t]) : t.conds.length || t.post ? null : note('Nenhuma condição.')),
+        KitTok.secao(t, UI.kit),                                             // (lote 387) as poções do Dottore
         Roupas.secao(t, UI.kit),                                             // (lote 133) a roupa (o jogador veste o disfarce)
         mine ? numsBox(t, false) : null,
         mine && typeof PainelBarras !== 'undefined' ? PainelBarras.secaoToken(t) : null,      // (lote 44) mostrar ou esconder o painel
@@ -26743,6 +26771,7 @@ const UI = (() => {
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
 ),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
+      KitTok.secao(t, UI.kit),                                               // (lote 387) a tabela que ele carrega (poções)
       menteBox(t),
       fadigaBox(t),
       numsBox(t, true),
@@ -60114,16 +60143,24 @@ const Gerador = (() => {
 const Emenda = (() => {
   const AGUA = new Set([97, 73]), VIA = new Set([101, 114, 82]);
   const cls = v => (AGUA.has(v) ? 1 : VIA.has(v) ? 2 : 0);
+  /* (lote 387) A estrada de terra pintada à mão (o 't', Terra), às vezes entre paredes de Rocha ('k'): também é caminho
+     quando é uma faixa estreita ou tem a rocha dos lados. Na emenda ela continua com a rocha junto. */
+  const TERRA = 116, ROCHA = 107;
+  const clsT = v => (v === TERRA ? 3 : cls(v));
   // a borda do mapa de antes, do lado pedido: as faixas de água e de caminho que tocam nela
   function bordaDe(px, lado) {
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), vert = lado === 'l' || lado === 'o';
     const L = vert ? H : W, em = t => (lado === 'l' ? ch[t * W + W - 1] : lado === 'o' ? ch[t * W] : lado === 's' ? ch[(H - 1) * W + t] : ch[t]);
     const faixas = [];
     for (let t = 0; t < L;) {
-      const c = cls(em(t)); if (!c) { t++; continue; }
-      const t0 = t, conta = new Map(); while (t < L && cls(em(t)) === c) { const v = em(t); conta.set(v, (conta.get(v) || 0) + 1); t++; }
+      const c = clsT(em(t)); if (!c) { t++; continue; }
+      const t0 = t, conta = new Map(); while (t < L && clsT(em(t)) === c) { const v = em(t); conta.set(v, (conta.get(v) || 0) + 1); t++; }
       let mat = 0, n0 = 0; for (const [v, n] of conta) if (n > n0) { n0 = n; mat = v; }
-      faixas.push({ c, t0, t1: t, mat });
+      // a rocha dos lados (a estrada cavada): quantos pixels de cada lado, até 3
+      let ra = 0, rb = 0; while (ra < 3 && t0 - 1 - ra >= 0 && em(t0 - 1 - ra) === ROCHA) ra++; while (rb < 3 && t + rb < L && em(t + rb) === ROCHA) rb++;
+      const borda = ra || rb ? Math.max(ra, rb) : 0;
+      if (c === 3) { if (!borda && t - t0 > 4 * q) continue; faixas.push({ c: 2, t0, t1: t, mat, terra: true, borda }); continue; }      // terra larga sem rocha: é chão, não caminho
+      faixas.push({ c, t0, t1: t, mat, borda: c === 2 ? borda : 0 });
     }
     return faixas.filter(f => f.t1 - f.t0 >= (f.c === 1 ? 2 : 1));
   }
@@ -60241,12 +60278,13 @@ const Emenda = (() => {
       const tc = (f.t0 + f.t1) / 2, larg = f.t1 - f.t0;
       if (tc >= largo) continue;
       const [sx, sy] = naEmenda(Math.floor(tc));
-      if (cls(ch[sy * PW + sx]) === f.c) continue;            // já liga
+      const clsF = v => (f.terra ? (v === TERRA || VIA.has(v) ? 2 : cls(v)) : cls(v));
+      if (clsF(ch[sy * PW + sx]) === f.c) continue;            // já liga
       const S = vert ? [sx + 0.5 - d[0] * 0.5, tc] : [tc, sy + 0.5 - d[1] * 0.5];
       // o alvo: a mesma coisa mais perto dentro do pedaço (não colada na emenda); se não há, o outro lado
       let E = null, m = 1e9;
       for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
-        if (cls(ch[j * PW + i]) !== f.c) continue;
+        if (clsF(ch[j * PW + i]) !== f.c) continue;
         const fundo = Math.abs(vert ? i - borda0 : j - borda0); if (fundo < q * 3) continue;
         const e = Math.hypot(i + 0.5 - S[0], j + 0.5 - S[1]); if (e < m) { m = e; E = [i + 0.5, j + 0.5]; }
       }
@@ -60258,14 +60296,19 @@ const Emenda = (() => {
       const P1 = [S[0] + d[0] * k + perp[0] * w, S[1] + d[1] * k + perp[1] * w], P2 = [E[0] - d[0] * k * 0.6 - perp[0] * w * 0.6, E[1] - d[1] * k * 0.6 - perp[1] * w * 0.6];
       const r = Math.max(f.c === 1 ? q * 0.7 : q * 0.45, larg / 2), r2 = r * r, pts = [];
       for (let u = 0; u <= 1.0001; u += Math.min(0.02, 0.5 / Math.max(1, dist))) {
-        const a = 1 - u, x = a * a * a * S[0] + 3 * a * a * u * P1[0] + 3 * a * u * u * P2[0] + u * u * u * E[0], y = a * a * a * S[1] + 3 * a * a * u * P1[1] + 3 * a * u * u * P2[1] + u * u * u * E[1];
-        pts.push([x, y]);
-        for (let j = Math.floor(y - r); j <= Math.ceil(y + r); j++) for (let i = Math.floor(x - r); i <= Math.ceil(x + r); i++) {
-          if (!dentroNovo(i, j) || (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 > r2) continue;
-          if (f.c === 2 && AGUA.has(ch[j * PW + i])) continue;      // o caminho não aterra a água
-          ch[j * PW + i] = f.mat;
-        }
+        const a = 1 - u;
+        pts.push([a * a * a * S[0] + 3 * a * a * u * P1[0] + 3 * a * u * u * P2[0] + u * u * u * E[0], a * a * a * S[1] + 3 * a * a * u * P1[1] + 3 * a * u * u * P2[1] + u * u * u * E[1]]);
       }
+      // (lote 387) primeiro a rocha dos lados (a estrada cavada), depois o caminho por cima: a parede acompanha a curva
+      const pinta = (rr, mat, so) => { const q2 = rr * rr; for (const [x, y] of pts) for (let j = Math.floor(y - rr); j <= Math.ceil(y + rr); j++) for (let i = Math.floor(x - rr); i <= Math.ceil(x + rr); i++) {
+        if (!dentroNovo(i, j) || (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 > q2) continue;
+        const v = ch[j * PW + i];
+        if (f.c === 2 && AGUA.has(v)) continue;      // o caminho não aterra a água
+        if (so && (v === f.mat || VIA.has(v))) continue;   // a rocha não cobre caminho
+        ch[j * PW + i] = mat;
+      } };
+      if (f.borda) pinta(r + f.borda, ROCHA, true);
+      pinta(r, f.mat, false);
       tiraObj.push({ pts, r: r / q });
       if (f.c === 1) { const pq = pts.filter((_, n) => n % 4 === 0).concat([pts[pts.length - 1]]).map(([x, y]) => [Math.min(px.W, Math.max(0, x / q)) * c, Math.min(px.H, Math.max(0, y / q)) * c]); formas.push({ pts: [].concat(...pq), sw: (r * 2 / q) * c }); }
       feitas++;
@@ -61744,6 +61787,7 @@ const HabAcao = (() => {
         const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.25, 0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 384: e ¼)      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
         let ja0 = 0;
+        const kitsNovos = [];
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;
           const bars = barDefaults().map((b, j) => (j === 0 && sp.inv.vida > 0 ? Object.assign({}, b, { v: sp.inv.vida, m: sp.inv.vida, on: true }) : Object.assign({}, b, { on: false })));
@@ -61753,10 +61797,15 @@ const HabAcao = (() => {
           const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[(ja + i) % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
-          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
-            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '' }));
+            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '',
+            kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
+          Store.add('tokens', tokNovo);
+          if (sp.inv.kit) kitsNovos.push(tokNovo.id);
         }
+        // (lote 387) as poções: rola e abre a escolha logo depois que o boneco entrou na cena
+        if (kitsNovos.length) setTimeout(() => kitsNovos.forEach(id => KitTok.preparar(id, true)), 120);
       }
       // você: as condições em quem usou
       const mant = pl.hab && pl.hab.man > 0 ? String(pl.hab.hid || pl.hab.id || pl.hab.nome).slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
@@ -62923,6 +62972,109 @@ body.tc-loucura canvas{animation:tcLouca 6s linear infinite, tcOnda 3.2s ease-in
   }
 
   return { silenciado, tiroParado, certeiro, escondidoNaZona, noDado341, aplicar341: null, precisaAlvo, doisCliques, aplicar, vezDe, ancorado, sussurro, segura, ajeita, depois, comecou, passa, viaPortal, noDado, desenhar, _fotos: fotos, _ecos: ecos };
+})();
+/* (lote 387) A tabela que um token carrega: as poções do Dottore (rola 2d8 e escolhe mais uma).
+   t.kit = { n: 'Poções', tab: [nomes], l: [[índice, usado?], ...], r: dados que o Preparar rola, e: quantos se escolhem }.
+   Na invocação: os dados não repetem. No Preparar de cada rodada: pode repetir, e as usadas saem.
+   Quem mexe: o dono do token e o mestre. Os outros só veem. */
+const KitTok = (() => {
+  const rolar = n => 1 + Math.floor(Math.random() * n);
+  const cor = i => KIT_CORES[i % KIT_CORES.length];
+
+  // avisa a mesa (todos veem): o título e os dados
+  function avisar(t, titulo, resumo, dd) {
+    try {
+      const T = window.TC && window.TC.ponte;
+      if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: String(resumo || '').slice(0, 600), total: null, char: t.char || null, oculto: !!t.hidden, dd: dd || [] });
+    } catch (e) { /* sem a casca */ }
+  }
+  const pode = t => isGM() || ownsTok(t);
+  const gravar = (t, l, label) => { const t0 = Store.get('tokens', t.id); if (!t0 || !t0.kit) return; Store.tx(label, () => Store.upd('tokens', t.id, { kit: Object.assign({}, t0.kit, { l }) })); };
+
+  /* Prepara: as usadas saem, rola r dados (sem repetir na invocação) e abre a escolha das e que faltam.
+     inicial = true na invocação. */
+  function preparar(tid, inicial) {
+    const t = Store.get('tokens', tid);
+    if (!t || !t.kit) return;
+    const k = t.kit, N = k.tab.length;
+    const fica = inicial ? [] : k.l.filter(x => !x[1]);
+    const novos = [], dd = [];
+    for (let i = 0; i < k.r && fica.length + novos.length < KIT_MAX; i++) {
+      let v = rolar(N), tent = 0;
+      if (inicial) while (novos.includes(v - 1) && tent++ < 40 && novos.length < N) v = rolar(N);
+      dd.push([N, v]); novos.push(v - 1);
+    }
+    const l = fica.concat(novos.map(i => [i, false]));
+    gravar(t, l, inicial ? k.n + ': preparadas' : 'Preparar ' + k.n.toLowerCase());
+    if (k.r) avisar(t, `${tokName(t)} prepara ${k.n.toLowerCase()} (${k.r}d${N})`, novos.map(i => k.tab[i]).join(', ') + (k.e ? ` · escolhe mais ${k.e}` : ''), dd);
+    if (k.e > 0) setTimeout(() => escolher(tid, k.e, inicial), 50);
+    else UI.refresh && UI.refresh();
+  }
+
+  // a janela para escolher as que faltam (um clique por item; na invocação, sem repetir)
+  function escolher(tid, quantas, semRepetir) {
+    const t = Store.get('tokens', tid);
+    if (!t || !t.kit) return;
+    const k = t.kit, pegas = [];
+    const ja = () => (Store.get('tokens', tid) || t).kit.l.map(x => x[0]);
+    const lista = h('div', { class: 'kit-esc' });
+    const pintar = () => {
+      lista.replaceChildren(...k.tab.map((nome, i) => {
+        const bloq = semRepetir && (ja().includes(i) || pegas.includes(i));
+        const n = pegas.filter(x => x === i).length;
+        return h('button', { type: 'button', class: 'kit-op' + (n ? ' on' : ''), disabled: bloq && !n ? true : null, style: `--kc:${cor(i)}`,
+          onclick: () => { if (n) pegas.splice(pegas.indexOf(i), 1); else if (pegas.length < quantas) pegas.push(i); else { pegas.shift(); pegas.push(i); } pintar(); } },
+          h('span', { class: 'kit-num', text: String(i + 1) }), h('span', { text: nome }), n > 1 ? h('b', { text: ' ×' + n }) : null);
+      }));
+    };
+    pintar();
+    UI.modal({
+      title: `${tokName(t)}: escolha mais ${quantas === 1 ? '1' : quantas} (${k.n.toLowerCase()})`,
+      text: 'Clique na que quiser. ' + (semRepetir ? 'Na invocação não repete.' : 'Pode repetir.'),
+      body: lista,
+      actions: [{ label: 'Depois' }, { label: 'Pôr', kind: 'primary', run: () => {
+        if (!pegas.length) return;
+        const t0 = Store.get('tokens', tid); if (!t0 || !t0.kit) return;
+        gravar(t0, t0.kit.l.concat(pegas.map(i => [i, false])).slice(0, KIT_MAX), 'Escolher ' + k.n.toLowerCase());
+        avisar(t0, `${tokName(t0)} escolhe`, pegas.map(i => k.tab[i]).join(', '), []);
+      } }],
+    });
+  }
+
+  // a seção no painel do token
+  function secao(t, K) {
+    if (!t.kit) return null;
+    const k = t.kit, mexe = pode(t), livres = k.l.filter(x => !x[1]).length;
+    const chips = h('div', { class: 'kit-chips' }, k.l.length ? k.l.map((x, j) => h('button', {
+      type: 'button', class: 'kit-chip' + (x[1] ? ' usada' : ''), style: `--kc:${cor(x[0])}`, disabled: mexe ? null : true,
+      title: mexe ? (x[1] ? 'Usada. Clique para desmarcar.' : 'Clique quando usar.') : '',
+      onclick: () => { const l = k.l.map((y, i) => (i === j ? [y[0], !y[1]] : y)); gravar(t, l, x[1] ? 'Desmarcar ' + k.tab[x[0]] : 'Usou ' + k.tab[x[0]]); if (!x[1]) avisar(t, `${tokName(t)} usa ${k.tab[x[0]]}`, '', []); },
+    }, h('span', { class: 'kit-dot' }), k.tab[x[0]])) : K.note('Nenhuma agora.'));
+    return K.sec('s-kit', k.n + ' (' + livres + ')', true,
+      chips,
+      mexe ? h('div', { class: 'row' },
+        k.r || k.e ? K.btn('Preparar' + (k.r ? ` (${k.r}d${k.tab.length}${k.e ? ' + ' + k.e : ''})` : ''), () => preparar(t.id, false), { kind: 'small', id: 'tk-kit-prep', title: 'Tira as usadas, rola os dados no chat e abre a escolha.' }) : null,
+        K.btn('+ Uma', () => escolher(t.id, 1, false), { kind: 'small', id: 'tk-kit-mais' }),
+        k.l.some(x => x[1]) ? K.btn('Tirar as usadas', () => gravar(t, k.l.filter(x => !x[1]), 'Tirar as usadas'), { kind: 'small' }) : null) : null,
+      mexe ? K.note('Clique na ' + k.n.toLowerCase().replace(/s$/, '') + ' quando usar: ela fica riscada até o próximo Preparar.') : null);
+  }
+
+  // as bolinhas em volta do token (só as que ainda não foram usadas)
+  function desenhar(ctx, t, x, y, raio, px) {
+    if (!t.kit || !t.kit.l.length) return;
+    const l = t.kit.l.filter(v => !v[1]); if (!l.length) return;
+    const r = clamp(raio * 0.17, 3.5 * px, 8 * px), R = raio + r * 0.9;
+    ctx.save();
+    l.forEach((v, i) => {
+      const a = (i - (l.length - 1) / 2) * Math.min(0.55, 2.4 / l.length);     // num arco do lado direito (em cima ficam as barras, embaixo as condições)
+      const px = x + Math.cos(a) * R, py = y + Math.sin(a) * R;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, TAU);
+      ctx.fillStyle = cor(v[0]); ctx.fill();
+      ctx.lineWidth = 1.4 * px; ctx.strokeStyle = 'rgba(10,12,20,.85)'; ctx.stroke();
+    });
+    ctx.restore();
+  }
+  return { preparar, escolher, secao, desenhar, cor };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -64676,7 +64828,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, Marcas, KitTok, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
