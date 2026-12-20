@@ -581,6 +581,24 @@ function kitLimpo(k) {
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
   return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
 }
+/* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
+   tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
+   token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
+   todos veem (br: brotar do chão; gp: o golpe com aviso; pa: de quem a parte é). Só o desenho: as regras não mudam. */
+const VIVO_P = ['nada', 'respira', 'balanca', 'flutua'], VIVO_K = ['normal', 'serpente', 'chefe', 'solto', 'parte'];
+function vivoLimpo(v) {
+  if (!v || typeof v !== 'object') return null;
+  const n = (x, a, b, d) => { const k = Number(x); return Number.isFinite(k) ? Math.max(a, Math.min(b, k)) : d; };
+  const o = { p: VIVO_P.includes(v.p) ? v.p : 'nada', k: VIVO_K.includes(v.k) ? v.k : 'normal' };
+  if (o.k === 'serpente') { o.seg = Math.round(n(v.seg, 3, 24, 8)); o.gr = n(v.gr, 0.3, 1.2, 0.8); }
+  if (o.k === 'chefe' || o.k === 'solto') { o.tn = Math.round(n(v.tn, o.k === 'solto' ? 1 : 1, 8, o.k === 'solto' ? 1 : 4)); o.tl = n(v.tl, 1, 8, 2.5); o.gr = n(v.gr, 0.3, 1.2, 0.7); if (v.tv) o.tv = true; if (v.rec) o.rec = true; }
+  if (typeof v.cor === 'string' && /^#[0-9a-f]{6}$/i.test(v.cor)) o.cor = v.cor;
+  if (v.img) o.img = true;
+  if (v.br && typeof v.br.id === 'string' && ['racha', 'sombra'].includes(v.br.k)) o.br = { id: v.br.id.slice(0, 20), k: v.br.k };
+  if (v.gp && typeof v.gp.id === 'string' && Number.isFinite(v.gp.x) && Number.isFinite(v.gp.y)) o.gp = { id: v.gp.id.slice(0, 20), x: v.gp.x, y: v.gp.y, r: n(v.gp.r, 0.5, 4, 1) };
+  if (o.k === 'parte' && v.pa && typeof v.pa.de === 'string') o.pa = { de: v.pa.de.slice(0, 40), i: Math.round(n(v.pa.i, 0, 7, 0)) };
+  return o.p === 'nada' && o.k === 'normal' && !o.br && !o.gp ? null : o;
+}
 function cleanBar(b) {
   const o = b || {}, lo = barLo(o);
   return cleanBarRef({
@@ -1245,7 +1263,8 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
-    if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }      // (lote 387) a tabela do token (as poções)
+    if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
+    if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);

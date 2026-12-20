@@ -307,6 +307,8 @@ const Tools = (() => {
       else if (s.c === 'lights') { if (gm) items.push({ c: s.c, id: o.id, x: o.x, y: o.y }); }
     }
     if (!items.length) return null;
+    // (lote 391) o chefe com tentáculos de vida: as pontas vão junto
+    for (const it of items.slice()) { const o = it.c === 'tokens' && Store.get('tokens', it.id); if (o && o.vivo && o.vivo.k === 'chefe' && o.vivo.tv) for (const q of Store.scene().tokens) if (q.vivo && q.vivo.k === 'parte' && q.vivo.pa && q.vivo.pa.de === o.id && !items.some(x => x.id === q.id)) items.push({ c: 'tokens', id: q.id, x: q.x, y: q.y, size: tokWH(q) }); }
     return { type: 'move', p0: p, items, moved: false, lead: items.find(i => i.c === 'tokens') || items[0] };
   }
   function doMove(p, e) {
@@ -1445,11 +1447,13 @@ const Tools = (() => {
       return;
     }
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
+    if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
     if (e.button === 2 && typeof Ataque !== 'undefined' && Ataque.ativa()) { Ataque.cancelar(); return; }        // (lote 318) a mira do ataque
     if (e.button === 2) { rdown = { sx: e.clientX, sy: e.clientY, vx: App.view.x, vy: App.view.y, moved: false }; return; }
     if (e.button !== 0) return;
     // (lote 8) escolhendo o real de um Clone: o clique escolhe (não seleciona nem arrasta)
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
+    if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined' && Ataque.clique(p)) return;                        // (lote 318) a mira do ataque
     if (typeof PainelBarras !== 'undefined' && PainelBarras.cliqueNoSelo(p)) return;      // (lote 44) o selo do painel de barras
@@ -1476,6 +1480,7 @@ const Tools = (() => {
       return;
     }
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
+    if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof Ataque !== 'undefined') Ataque.mover(p);                                   // (lote 318)
     if (typeof PixelPincel !== 'undefined' && PixelPincel.move(p, e)) return;
     const t = T[App.tool];
