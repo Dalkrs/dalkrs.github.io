@@ -508,7 +508,7 @@ const HabAcao = (() => {
           const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[i % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
-          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          Store.add('tokens', newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
             notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '' }));
         }

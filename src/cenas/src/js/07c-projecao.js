@@ -392,13 +392,20 @@ const Proj = (() => {
     if (!ehObj(v) || !idOk(v.id) || !ehObj(v.inv) || sc.tokens.some(t => t.id === v.id)) return null;
     const de = sc.tokens.find(t => t.id === v.inv.de && !t.inv && (t.owner === quem || t.owner === '*'));
     if (!de || sc.tokens.filter(t => t.inv && t.inv.de === de.id).length >= MAX_INV) return null;
-    const tam = [0.5, 1, 2].includes(v.size) ? v.size : 1, perto = (de.size + 6) * sc.cell;
+    const tam = [0.5, 1, 2, 3, 4].includes(v.size) ? v.size : 1, perto = (de.size + 6) * sc.cell;      // (lote 382: até 4, como no editor)
     const x = num(v.x, de.x - perto, de.x + perto, de.x), y = num(v.y, de.y - perto, de.y + perto, de.y);
     const base = newToken(sc, clamp(x, 0, sc.cols * sc.cell), clamp(y, 0, sc.rows * sc.cell), { name: String(typeof v.name === 'string' ? v.name : 'Invocação').slice(0, 40) || 'Invocação' });
-    const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 40) : 0;
+    const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 999) : 0;      // (lote 382: era 40; a habilidade sobe a Vida pelos graus)
     base.bars = barDefaults().map((b, j) => (j === 0 && vida > 0 ? Object.assign({}, b, { v: vida, m: vida, on: true }) : Object.assign({}, b, { on: false })));
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
-      inv: { d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id } }) };
+      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
+      // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
+      imgDaInvocacao(v), typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null) };
+  }
+  const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
+  function imgDaInvocacao(v) {
+    if (typeof v.imgUrl !== 'string' || !IMG_MESA.test(v.imgUrl) || typeof Assets === 'undefined') return null;
+    try { const a = Assets.register(v.imgUrl, 0, 0, 'token', String(v.name || '')); return a && a.id ? { img: a.id } : null; } catch (e) { return null; }
   }
   /* Uma operação pedida pelo jogador `quem`, conferida contra a cena `sc` como ela está agora. Devolve a operação
      que o mestre aplica (uma cópia limpa, só com o que o jogador pode mexer) ou null. */

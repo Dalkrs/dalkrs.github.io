@@ -14,6 +14,20 @@ const { open } = require('./lib');
     return { n: b.length, ids: b.map(k => /^img_/.test(k.img || '')), imgs: b.map(k => (url(k) === I1 ? 1 : url(k) === I2 ? 2 : 0)) };
   });
   console.log(JSON.stringify(r));
+  // o pedido do jogador: o mestre aceita a invocação com o endereço da imagem do Storage da mesa (e a Vida grande)
+  const r2 = await page.evaluate(() => {
+    const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell;
+    const d = T.newToken(sc, c * 5, c * 5, { name: 'Dono', owner: 'u_jog' }); S.tx('d', () => S.add('tokens', d));
+    const url = 'https://kzvhiuhbnsfkmhhgvqlm.supabase.co/storage/v1/object/public/mesas/0d1b335c-449a-42db-977f-181efc38f3f9/img_abc123.webp';
+    const v = { id: 'tk_inv1', name: 'Aragoto', x: c * 6, y: c * 5, size: 2, color: '#8a6fd1', img: 'img_xx', imgUrl: url, bars: [{ on: true, v: 52, m: 52 }], inv: { d: 5, de: d.id, dn: 2 }, notes: 'Ataque: Dano tier II' };
+    const op = T.Proj.validar({ t: 'add', c: 'tokens', v }, 'u_jog', S.scene());
+    const ruim = T.Proj.validar({ t: 'add', c: 'tokens', v: Object.assign({}, v, { id: 'tk_inv2', imgUrl: 'https://outro.site/x.webp' }) }, 'u_jog', S.scene());
+    const id = T.Assets.register(url, 0, 0, 'token', 'Aragoto').id;
+    return { img: op && op.v.img === id, vida: op && op.v.bars[0].m, tam: op && op.v.size, dn: op && op.v.inv.dn, ruim: ruim && ruim.v.img };
+  });
+  console.log(JSON.stringify(r2));
+  ok(r2.img && r2.vida === 52 && r2.tam === 2 && r2.dn === 2, 'o mestre aceita o boneco do jogador com a imagem, a Vida e o dano');
+  ok(!r2.ruim, 'endereço de fora da mesa não vira imagem');
   ok(r.ids.every(Boolean), 'o token guarda o id da imagem (como as outras)');
   ok(r.n === 3 && JSON.stringify(r.imgs) === '[1,2,1]', 'cada boneco com a sua imagem (1, 2, e de novo a 1)');
   { const er = t.errs.filter(x => !/\[warning\]/.test(x)); if (er.length) { fails += er.length; console.log(er.join('\n')); } }
