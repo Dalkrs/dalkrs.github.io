@@ -551,6 +551,7 @@ const Gerador = (() => {
       sc.px.n = (velhoPx.n || 0) + 1;
       sc.cols = cols; sc.rows = rows;
       try { Emenda.continuar(sc, faixas, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }
+      try { Emenda.costura(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }      // (lote 388) sem corte seco
       if (outro) try { Emenda.transicao(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH], mat: deAntes.mat }); } catch (e) { console.error(e); }
     }
     normalizeScene(sc); Persist.scene(sc.id);

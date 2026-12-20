@@ -60124,6 +60124,7 @@ const Gerador = (() => {
       sc.px.n = (velhoPx.n || 0) + 1;
       sc.cols = cols; sc.rows = rows;
       try { Emenda.continuar(sc, faixas, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }
+      try { Emenda.costura(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH] }); } catch (e) { console.error(e); }      // (lote 388) sem corte seco
       if (outro) try { Emenda.transicao(sc, { lado, novo: [offNovo[0], offNovo[1], nW, nH], mat: deAntes.mat }); } catch (e) { console.error(e); }
     }
     normalizeScene(sc); Persist.scene(sc.id);
@@ -60233,6 +60234,30 @@ const Emenda = (() => {
     n += transicaoDasPlantas(sc, g, D / q, ch, PW);
     return n;
   }
+  /* (lote 388) A costura: o corte seco some. Numa faixa curta (3,5 quadrados) do lado novo da emenda, o chão de antes
+     entra espelhado (cada pixel copia o do outro lado, à mesma distância), em manchas que vão rareando; as plantas de
+     junto da emenda também atravessam. Só o chão natural: caminho, água e construção ficam como estão. */
+  const FAIXA_COSTURA = 3.5;
+  function costura(sc, g) {
+    const px = sc.px, q = px.q || 2, PW = px.W * q, PH = px.H * q, ch = PixelMapa.decodar(px), [nx, ny, nw, nh] = g.novo.map(v => v * q), lado = g.lado;
+    const D = Math.round(FAIXA_COSTURA * q), vert = lado === 'l' || lado === 'o';
+    const ruido = (x, y) => { const a = Math.sin(x * 0.53 + y * 0.17) * 0.45 + Math.sin(x * 0.19 - y * 0.41) * 0.35 + Math.sin((x + y) * 0.9) * 0.2; return (a + 1) / 2; };
+    let n = 0;
+    for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
+      const d = lado === 'l' ? i - nx : lado === 'o' ? nx + nw - 1 - i : lado === 's' ? j - ny : ny + nh - 1 - j;
+      if (d >= D) continue;
+      // o pixel espelhado do lado de antes
+      const si = lado === 'l' ? nx - 1 - d : lado === 'o' ? nx + nw + d : i, sj = lado === 's' ? ny - 1 - d : lado === 'n' ? ny + nh + d : j;
+      if (si < 0 || sj < 0 || si >= PW || sj >= PH) continue;
+      const k = j * PW + i, src = ch[sj * PW + si];
+      if (src === ch[k] || !NATURAL.has(ch[k]) || !NATURAL.has(src)) continue;
+      const p = Math.pow(1 - d / D, 0.9);
+      if (ruido(i, j) * 0.75 + 0.25 * ((i * 7919 + j * 104729) % 97) / 97 < p) { ch[k] = src; n++; }
+    }
+    if (n) px.c = PixelMapa.encodar(ch);
+    n += transicaoDasPlantas(sc, g, FAIXA_COSTURA, ch, PW);
+    return n;
+  }
   /* (lote 328) As árvores e as plantas na transição: perto da emenda, o pedaço novo fica com as do lado de antes (como num
      espelho da emenda) e as dele vão aparecendo aos poucos, com a mesma conta do chão. */
   function transicaoDasPlantas(sc, g, Dq, ch, PW) {
@@ -60322,7 +60347,7 @@ const Emenda = (() => {
     for (const fm of formas) { const sh = Combate.newTerrain({ k: 'free', pts: fm.pts, sw: fm.sw }, 'agua', -1.2); sh.gera = 1; sc.shapes.push(sh); }
     return feitas;
   }
-  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao };
+  return { bordaDe, temAgua, continuar, biomaDaBorda, transicao, costura };
 })();
 /* ---------------------------------------------------------------
    10i. PAINEL DE BARRAS — a barra especial de classe, raça e linhagem, no canto da cena (lote 44; o guia "Painel de
