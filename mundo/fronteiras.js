@@ -1,0 +1,391 @@
+/* Tiny Cats · Mapa-múndi · o modo Fronteiras (lote 380).
+   Para o mestre mexer nas fronteiras das regiões sem guerra nenhuma: o botão "Fronteiras", na caixa do zoom, abre uma
+   tela só com as regiões (cada uma com o nome e a cor da facção) por cima de uma foto parada do mapa — a imagem, o
+   desenho à mão e as cores do terreno numa imagem só, feita uma vez: sem marcadores, efeitos nem animação, leve para
+   qualquer computador.
+     · Arrastar um ponto da fronteira: o ponto anda nas regiões que o dividem (uma cresce, a outra encolhe). Soltar em
+       cima de outro ponto junta os dois.
+     · Clicar na linha: um ponto novo ali (nas duas regiões, se a linha é dividida), já para arrastar.
+     · Duplo clique num ponto: tira o ponto (das regiões que ficam com 3 ou mais).
+     · Arrastar o vazio anda pelo mapa; a roda (ou os botões) aproxima.
+   Nada muda no mapa até "Salvar": aí vira um passo só (App.mudar, com o Desfazer de sempre). "Desfazer" desfaz o
+   último arraste aqui dentro; "Cancelar" sai sem salvar (pergunta, se já mexeu). */
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const FOTO_LADO = 2048;                   // o lado maior da foto do mapa, em pixels
+  const R_ALCA = 5, R_PERTO = 9;            // o raio do ponto e a distância para juntar dois pontos (pixels da tela)
+  let App = null, N = null;
+  let caixa = null, area = null, quadro = null, foto = null, svg = null, gRegs = null, gNomes = null, gAlcas = null, dicaEl = null, btDesf = null, btSalvar = null, perguntaEl = null;
+  let regs = [], jOrig = '', pilha = [], vista = { z: 1, x: 0, y: 0 }, L = 1, A = 1, grupos = new Map(), g = null;
+
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k === 'text') el.textContent = v; else if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); }
+    for (const c of kids.flat()) if (c != null && c !== false) el.append(c);
+    return el;
+  };
+  const s = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs || {}) el.setAttribute(k, attrs[k]); return el; };
+  const r2 = v => Math.round(v * 2) / 2;
+  const chave = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+  const jRegs = () => JSON.stringify(regs.map(r => r.pts));
+
+  /* ---- abrir e fechar ---- */
+  function abrir() {
+    if (caixa || !App || !App.podeEditar() || !App.mapa) return;
+    const m = App.mapa;
+    L = Math.max(1, Number(m.larg) || 1); A = Math.max(1, Number(m.alt) || 1);
+    const facs = new Map((m.faccoes || []).map(f => [f.id, f]));
+    regs = (m.objs || []).filter(o => o && o.k === 'r' && Array.isArray(o.pts) && o.pts.length >= 3).map(o => {
+      const f = o.fac ? facs.get(o.fac) : null;
+      return { id: o.id, nome: o.nome || 'Região', cor: (f && f.cor) || o.cor || '#9a8f7a', pts: o.pts.map(p => [Number(p[0]) || 0, Number(p[1]) || 0]) };
+    });
+    if (!regs.length) { if (App.toast) App.toast('Este mapa ainda não tem regiões.'); return; }
+    jOrig = jRegs(); pilha = [];
+    montar();
+    fazerFoto(m);
+    caber(); aplicarVista();
+    desenhar();
+    requestAnimationFrame(() => { if (caixa) { caber(); aplicarVista(); } });      // (a medida certa, depois do primeiro desenho)
+    const mundo = document.getElementById('mundo'); if (mundo) mundo.style.visibility = 'hidden';      // o mapa de baixo para de pintar
+  }
+  function fechar() {
+    if (!caixa) return;
+    caixa.remove(); caixa = null; g = null; regs = []; pilha = [];
+    const mundo = document.getElementById('mundo'); if (mundo) mundo.style.visibility = '';
+    window.removeEventListener('keydown', tecla, true);
+    window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
+  }
+  function mudou() { return jRegs() !== jOrig; }
+  function salvar() {
+    if (!mudou()) { fechar(); return; }
+    const porId = new Map(regs.map(r => [r.id, r.pts]));
+    const ok = App.mudar('fronteiras', m => {
+      for (const o of m.objs || []) if (o && o.k === 'r' && porId.has(o.id)) o.pts = porId.get(o.id).map(p => [p[0], p[1]]);
+    });
+    fechar();
+    if (App.toast) App.toast(ok ? 'Fronteiras salvas.' : 'Nada mudou nas fronteiras.');
+  }
+  function cancelar() {
+    if (!mudou()) { fechar(); return; }
+    perguntaEl.hidden = false;
+    perguntaEl.querySelector('[data-sair]').focus();
+  }
+
+  /* ---- a tela ---- */
+  function montar() {
+    const palco = document.getElementById('palco');
+    if (!document.getElementById('frt-css')) {
+      const st = document.createElement('style'); st.id = 'frt-css';
+      st.textContent = `
+.frt{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:#1b1a17}
+.frt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;background:var(--surface,#23211d);border-bottom:1px solid var(--line,#3a362f)}
+.frt-bar h2{margin:0;font-size:17px}
+.frt-dica{flex:1 1 280px;font-size:13px;color:var(--fg-2,#c9c2b4);line-height:1.35}
+.frt-bar .btn{font-size:14px}
+.frt-area{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none}
+.frt-area.pan{cursor:grabbing}
+.frt-quadro{position:absolute;left:0;top:0;transform-origin:0 0}
+.frt-quadro canvas{position:absolute;left:0;top:0;image-rendering:auto}
+.frt-quadro svg{position:absolute;left:0;top:0;overflow:visible}
+.frt-reg{stroke:#15120d;stroke-width:3;stroke-opacity:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.frt-borda{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;cursor:copy;pointer-events:stroke}
+.frt-nome{font:700 14px Georgia,serif;fill:#fff;paint-order:stroke;stroke:#000a;stroke-width:3px;text-anchor:middle;pointer-events:none}
+.frt-alca{fill:#fff;stroke:#222;vector-effect:non-scaling-stroke;stroke-width:1.5;cursor:move}
+.frt-alca.div{fill:#f2c14e}
+.frt-alca:hover,.frt-alca.on{fill:#ff8a3d}
+.frt-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.frt-zoom button{width:36px;height:36px;font-size:18px;border-radius:8px;border:1px solid var(--line,#3a362f);background:var(--surface,#23211d);color:var(--fg,#eee);cursor:pointer}
+.frt-perg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:2;padding:14px 18px;border-radius:12px;border:2px solid var(--lamp,#e6ab4f);background:var(--surface,#23211d);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;box-shadow:0 10px 30px #0008}
+.frt-perg[hidden]{display:none}`;
+      document.head.appendChild(st);
+    }
+    btDesf = h('button', { type: 'button', class: 'btn', id: 'frtDesfazer', text: 'Desfazer', disabled: true, onclick: desfazer });
+    btSalvar = h('button', { type: 'button', class: 'btn pri', id: 'frtSalvar', text: 'Salvar fronteiras', onclick: salvar });
+    dicaEl = h('div', { class: 'frt-dica', id: 'frtDica' });
+    perguntaEl = h('div', { class: 'frt-perg', id: 'frtPergunta', hidden: true, role: 'alertdialog', 'aria-label': 'Sair sem salvar?' },
+      h('b', { text: 'Sair sem salvar as fronteiras?' }),
+      h('button', { type: 'button', class: 'btn', 'data-sair': '1', text: 'Sair sem salvar', onclick: fechar }),
+      h('button', { type: 'button', class: 'btn pri', text: 'Salvar', onclick: salvar }),
+      h('button', { type: 'button', class: 'btn', text: 'Voltar', onclick: () => { perguntaEl.hidden = true; } }));
+    foto = h('canvas', { 'aria-hidden': 'true' });
+    svg = s('svg', { width: L, height: A, viewBox: '0 0 ' + L + ' ' + A });
+    gRegs = s('g'); gNomes = s('g'); gAlcas = s('g');
+    svg.append(gRegs, gNomes, gAlcas);
+    quadro = h('div', { class: 'frt-quadro' }, foto, svg);
+    quadro.style.width = L + 'px'; quadro.style.height = A + 'px';
+    area = h('div', { class: 'frt-area', id: 'frtArea' }, quadro,
+      h('div', { class: 'frt-zoom' },
+        h('button', { type: 'button', title: 'Afastar', 'aria-label': 'Afastar', text: '−', onclick: () => zoomEm(1 / 1.4) }),
+        h('button', { type: 'button', title: 'Aproximar', 'aria-label': 'Aproximar', text: '+', onclick: () => zoomEm(1.4) }),
+        h('button', { type: 'button', title: 'Ver o mapa inteiro', 'aria-label': 'Ver o mapa inteiro', text: '⤢', onclick: () => { caber(); aplicarVista(); } })));
+    caixa = h('div', { class: 'frt', id: 'frt', role: 'region', 'aria-label': 'Fronteiras das regiões' },
+      h('div', { class: 'frt-bar' }, h('h2', { text: 'Fronteiras' }), dicaEl, btDesf,
+        h('button', { type: 'button', class: 'btn', id: 'frtCancelar', text: 'Cancelar', onclick: cancelar }), btSalvar),
+      area, perguntaEl);
+    palco.append(caixa);
+    // os gestos daqui não chegam à tela do mapa (ela pegaria o ponteiro para si)
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'dblclick', 'click', 'contextmenu']) caixa.addEventListener(ev, e => e.stopPropagation());
+    area.addEventListener('pointerdown', apertar);
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
+    area.addEventListener('dblclick', duplo);
+    area.addEventListener('wheel', e => { e.preventDefault(); const b = area.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
+    window.addEventListener('keydown', tecla, true);
+    dica();
+  }
+  function tecla(e) {
+    if (!caixa) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); desfazer(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!perguntaEl.hidden) perguntaEl.hidden = true; else cancelar(); }
+  }
+  function dica(t) {
+    dicaEl.textContent = t || 'Arraste um ponto para mover a fronteira: as duas regiões acompanham. Clique na linha para criar um ponto. Duplo clique tira o ponto.';
+    btDesf.disabled = !pilha.length;
+    btSalvar.textContent = mudou() ? 'Salvar fronteiras' : 'Sair';
+  }
+
+  /* ---- a foto parada do mapa: a imagem, o desenho à mão e as cores dos hexágonos, numa imagem só ---- */
+  let fotoGuardada = null;            // { de: os hexágonos e a imagem do mapa, cv } — abrir de novo sem mudar nada é na hora
+  function fazerFoto(m) {
+    // a foto não precisa de mais que uns 7 px por hexágono (fica leve de fazer, e o contorno das regiões é que é nítido)
+    const tamHex = m.grade && Number(m.grade.tam) > 0 ? Number(m.grade.tam) : 0;
+    const k = Math.min(1, FOTO_LADO / Math.max(L, A), tamHex ? 7 / tamHex : 1);
+    if (fotoGuardada && fotoGuardada.hx === m.hexes && fotoGuardada.img === (m.img && m.img.url) && fotoGuardada.L === L && fotoGuardada.A === A) {
+      foto.width = fotoGuardada.cv.width; foto.height = fotoGuardada.cv.height; foto.style.width = L + 'px'; foto.style.height = A + 'px';
+      foto.getContext('2d').drawImage(fotoGuardada.cv, 0, 0);
+      return;
+    }
+    const guardar = () => { const cv = document.createElement('canvas'); cv.width = foto.width; cv.height = foto.height; cv.getContext('2d').drawImage(foto, 0, 0); fotoGuardada = { hx: m.hexes, img: m.img && m.img.url, L, A, cv }; };
+    foto.width = Math.max(1, Math.round(L * k)); foto.height = Math.max(1, Math.round(A * k));
+    foto.style.width = L + 'px'; foto.style.height = A + 'px';
+    const c = foto.getContext('2d');
+    if (!c) return;
+    const pintarResto = () => {
+      const pint = document.querySelector('#mundo canvas.pintura');
+      try { if (pint && pint.width > 1) c.drawImage(pint, 0, 0, foto.width, foto.height); } catch (e) { /* sem o desenho à mão */ }
+      const ters = new Map((m.terrenos || []).map(t => [t.id, t]));
+      const porCor = new Map();
+      if (m.hexes && N.lerChaveHex && N.cantosHex) {
+        for (const kh of Object.keys(m.hexes)) {
+          const v = m.hexes[kh], t = ters.get(typeof v === 'string' ? v : Array.isArray(v) ? v[0] : '');
+          if (!t || !t.cor) continue;
+          const hx = N.lerChaveHex(kh); if (!hx) continue;
+          if (!porCor.has(t.cor)) porCor.set(t.cor, []);
+          porCor.get(t.cor).push(hx);
+        }
+      }
+      // os 6 cantos de um hexágono são o centro mais 6 desvios fixos (contados uma vez só: bem mais rápido)
+      const c0 = N.centroHex(m, 0, 0), des = N.cantosHex(m, 0, 0).map(p => [(p[0] - c0.x) * k * 1.04, (p[1] - c0.y) * k * 1.04]);
+      // pequenos na foto (menos de 6 px): um quadradinho do tamanho do hexágono basta, e é muito mais rápido que o contorno
+      const ww = Math.max(...des.map(p => p[0])) * 2, hh = Math.max(...des.map(p => p[1])) * 1.55, miudo = Math.max(ww, hh) < 9;
+      for (const [cor, hs] of porCor) {
+        c.fillStyle = cor;
+        if (miudo) { for (const hx of hs) { const ct = N.centroHex(m, hx.q, hx.r); c.fillRect(ct.x * k - ww / 2, ct.y * k - hh / 2, ww, hh); } continue; }
+        c.beginPath();
+        for (const hx of hs) { const ct = N.centroHex(m, hx.q, hx.r), x = ct.x * k, y = ct.y * k; c.moveTo(x + des[0][0], y + des[0][1]); for (let i = 1; i < 6; i++) c.lineTo(x + des[i][0], y + des[i][1]); c.closePath(); }
+        c.fill();
+      }
+    };
+    c.fillStyle = '#d9cba6'; c.fillRect(0, 0, foto.width, foto.height);         // o papel
+    pintarResto();
+    if (!(m.img && m.img.url)) guardar();
+    // a imagem do mapa, se houver, por baixo (chega depois: refaz a foto com ela)
+    if (m.img && m.img.url && App.urlImagem) {
+      Promise.resolve(App.urlImagem(m.img)).then(url => {
+        if (!url || !caixa) return;
+        const im = new Image();
+        im.onload = () => { if (!caixa) return; c.drawImage(im, 0, 0, foto.width, foto.height); pintarResto(); guardar(); };
+        im.src = url;
+      }, () => {});
+    }
+  }
+
+  /* ---- a vista: zoom e arrasto (só o CSS do quadro muda: o mapa de baixo é uma imagem só) ---- */
+  function caber() {
+    const b = area.getBoundingClientRect(), w = Math.max(100, b.width), hh = Math.max(100, b.height);
+    vista.z = Math.min(w / L, hh / A) * 0.96;
+    vista.x = (w - L * vista.z) / 2; vista.y = (hh - A * vista.z) / 2;
+  }
+  let tZoom = 0;
+  function aplicarVista() {
+    quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`;
+    clearTimeout(tZoom); tZoom = setTimeout(tamanhos, 60);
+  }
+  // o raio dos pontos e o tamanho dos nomes ficam iguais na tela em qualquer zoom
+  function tamanhos() {
+    const z = vista.z;
+    for (const c of gAlcas.children) c.setAttribute('r', (c.classList.contains('on') ? R_ALCA * 1.4 : R_ALCA) / z);
+    gNomes.setAttribute('font-size', 14 / z);
+    for (const t of gNomes.children) t.style.fontSize = (14 / z) + 'px';
+    // longe demais, os pontos somem (só as linhas): aproxime para mexer
+    const longe = z * Math.max(L, A) > 0 && grupos.size * (R_ALCA * 2) ** 2 > (L * z) * (A * z) * 0.12;
+    gAlcas.style.display = longe ? 'none' : '';
+    if (!g) dica(longe ? 'Aproxime o mapa (roda do mouse ou +) para aparecerem os pontos da fronteira.' : undefined);
+  }
+  function zoomEm(f, cx, cy) {
+    const b = area.getBoundingClientRect();
+    if (cx == null) { cx = b.width / 2; cy = b.height / 2; }
+    const z0 = vista.z, z1 = Math.max(0.02, Math.min(8, z0 * f));
+    vista.x = cx - (cx - vista.x) * z1 / z0; vista.y = cy - (cy - vista.y) * z1 / z0; vista.z = z1;
+    aplicarVista();
+  }
+  function noMapa(e) { const b = area.getBoundingClientRect(); return [(e.clientX - b.left - vista.x) / vista.z, (e.clientY - b.top - vista.y) / vista.z]; }
+
+  /* ---- o desenho das regiões e dos pontos ---- */
+  const dDe = pts => 'M' + pts.map(p => p[0] + ' ' + p[1]).join('L') + 'Z';
+  function agrupar() {
+    grupos = new Map();
+    regs.forEach((r, ri) => r.pts.forEach((p, pi) => { const k = chave(p); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push([ri, pi]); }));
+  }
+  function desenhar() {
+    agrupar();
+    gRegs.replaceChildren(); gNomes.replaceChildren(); gAlcas.replaceChildren();
+    regs.forEach((r, ri) => {
+      const d = dDe(r.pts);
+      gRegs.append(s('path', { class: 'frt-reg', 'data-ri': ri, d, fill: r.cor, 'fill-opacity': '0.35' }));
+      gRegs.append(s('path', { class: 'frt-borda', 'data-borda': ri, d }));
+      const c = N.centroide ? N.centroide(r.pts) : { x: r.pts[0][0], y: r.pts[0][1] };
+      const t = s('text', { class: 'frt-nome', x: c.x, y: c.y }); t.textContent = r.nome; gNomes.append(t);
+    });
+    for (const [k, ms] of grupos) {
+      const p = regs[ms[0][0]].pts[ms[0][1]];
+      const dividido = new Set(ms.map(x => x[0])).size > 1;
+      gAlcas.append(s('circle', { class: 'frt-alca' + (dividido ? ' div' : ''), 'data-k': k, cx: p[0], cy: p[1], r: R_ALCA / vista.z }));
+    }
+    tamanhos();
+    dica();
+  }
+  function redesenharRegs(ris) {
+    for (const ri of ris) {
+      const d = dDe(regs[ri].pts);
+      const a = gRegs.querySelector(`[data-ri="${ri}"]`), b = gRegs.querySelector(`[data-borda="${ri}"]`);
+      if (a) a.setAttribute('d', d); if (b) b.setAttribute('d', d);
+    }
+  }
+
+  /* ---- os gestos ---- */
+  function guardar() { pilha.push(JSON.stringify(regs.map(r => r.pts))); if (pilha.length > 60) pilha.shift(); }
+  function desfazer() {
+    if (!pilha.length) return;
+    const ps = JSON.parse(pilha.pop());
+    regs.forEach((r, i) => { r.pts = ps[i]; });
+    desenhar();
+  }
+  function apertar(e) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (e.target.closest('.frt-zoom')) return;
+    const alvo = e.target;
+    e.preventDefault();
+    if (alvo.classList && alvo.classList.contains('frt-alca')) {
+      const k = alvo.getAttribute('data-k'), ms = grupos.get(k);
+      if (!ms) return;
+      guardar();
+      g = { tipo: 'ponto', ms: ms.slice(), el: alvo, k, mexeu: false };
+      alvo.classList.add('on'); alvo.setAttribute('r', R_ALCA * 1.4 / vista.z);
+      return;
+    }
+    if (alvo.classList && alvo.classList.contains('frt-borda')) {
+      const ri = Number(alvo.getAttribute('data-borda')), p = noMapa(e);
+      const novo = inserirNaLinha(ri, p);
+      if (novo) {
+        desenhar();
+        const el = gAlcas.querySelector(`[data-k="${chave(novo)}"]`);
+        g = { tipo: 'ponto', ms: (grupos.get(chave(novo)) || []).slice(), el, k: chave(novo), mexeu: true };
+        if (el) { el.classList.add('on'); el.setAttribute('r', R_ALCA * 1.4 / vista.z); }
+        dica('Ponto novo. Arraste para mover a fronteira.');
+        return;
+      }
+    }
+    g = { tipo: 'pan', x0: e.clientX, y0: e.clientY, vx: vista.x, vy: vista.y };
+    area.classList.add('pan');
+  }
+  function mover(e) {
+    if (!g) return;
+    if (g.tipo === 'pan') { vista.x = g.vx + e.clientX - g.x0; vista.y = g.vy + e.clientY - g.y0; quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`; return; }
+    const p = noMapa(e), x = r2(p[0]), y = r2(p[1]);
+    for (const [ri, pi] of g.ms) regs[ri].pts[pi] = [x, y];
+    if (g.el) { g.el.setAttribute('cx', x); g.el.setAttribute('cy', y); }
+    g.mexeu = true;
+    redesenharRegs(new Set(g.ms.map(m => m[0])));
+  }
+  function soltar(e) {
+    if (!g) return;
+    const gg = g; g = null;
+    area.classList.remove('pan');
+    if (gg.tipo === 'pan') { clearTimeout(tZoom); tZoom = setTimeout(tamanhos, 60); return; }
+    if (!gg.mexeu) { pilha.pop(); if (gg.el) gg.el.classList.remove('on'); tamanhos(); return; }
+    // soltou em cima de outro ponto: junta os dois (o ponto passa a ser dividido pelas regiões dos dois)
+    const p = regs[gg.ms[0][0]].pts[gg.ms[0][1]], lim = R_PERTO / vista.z;
+    let melhor = null, dm = lim;
+    for (const [k, ms] of grupos) {
+      if (k === gg.k) continue;
+      const q = regs[ms[0][0]].pts[ms[0][1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < dm) { dm = d; melhor = q; }
+    }
+    if (melhor) for (const [ri, pi] of gg.ms) regs[ri].pts[pi] = [melhor[0], melhor[1]];
+    // um ponto que ficou em cima do vizinho na mesma região sai (não fica um canto repetido)
+    for (const ri of new Set(gg.ms.map(m => m[0]))) {
+      const ps = regs[ri].pts, limpos = ps.filter((q, i) => { const a = ps[(i + ps.length - 1) % ps.length]; return i === 0 || chave(a) !== chave(q); });
+      if (limpos.length >= 3) regs[ri].pts = limpos;
+    }
+    desenhar();
+  }
+  function duplo(e) {
+    const alvo = e.target;
+    if (!alvo.classList || !alvo.classList.contains('frt-alca')) return;
+    const ms = grupos.get(alvo.getAttribute('data-k'));
+    if (!ms) return;
+    guardar();
+    let tirou = 0;
+    // de trás para a frente, para os índices não mudarem
+    for (const [ri, pi] of ms.slice().sort((a, b) => b[1] - a[1])) if (regs[ri].pts.length > 3) { regs[ri].pts.splice(pi, 1); tirou++; }
+    if (!tirou) { pilha.pop(); dica('Uma região precisa de pelo menos 3 pontos.'); return; }
+    desenhar();
+  }
+  /* Um ponto novo na linha da região ri, perto de p: entra no trecho mais perto e, se esse trecho é dividido com outra
+     região (os dois cantos são os mesmos), entra nela também. → o ponto, ou null. */
+  function inserirNaLinha(ri, p) {
+    const ps = regs[ri].pts;
+    let melhor = -1, dm = Infinity, ponto = null;
+    for (let i = 0; i < ps.length; i++) {
+      const a = ps[i], b = ps[(i + 1) % ps.length], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)), q = [a[0] + t * dx, a[1] + t * dy];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < dm) { dm = d; melhor = i; ponto = q; }
+    }
+    if (melhor < 0 || dm > 20 / vista.z) return null;
+    const ka = chave(ps[melhor]), kb = chave(ps[(melhor + 1) % ps.length]);
+    const novo = [r2(ponto[0]), r2(ponto[1])];
+    if (chave(novo) === ka || chave(novo) === kb) return null;
+    guardar();
+    regs.forEach((r, j) => {
+      const qs = r.pts;
+      for (let i = 0; i < qs.length; i++) {
+        const k1 = chave(qs[i]), k2 = chave(qs[(i + 1) % qs.length]);
+        if ((k1 === ka && k2 === kb) || (k1 === kb && k2 === ka) || (j === ri && i === melhor)) { qs.splice(i + 1, 0, novo.slice()); break; }
+      }
+    });
+    return novo;
+  }
+
+  /* ---- o botão ---- */
+  function pintarBotao() {
+    const b = document.getElementById('zFront');
+    if (b) b.hidden = !(App && App.podeEditar() && App.mapa && (App.mapa.objs || []).some(o => o && o.k === 'r'));
+  }
+  function iniciar(app) {
+    if (App) return;
+    App = app; N = window.MundoNucleo || app.N;
+    const trava = document.getElementById('zTrava');
+    if (trava && !document.getElementById('zFront')) {
+      const b = h('button', { type: 'button', class: 'ib frt-bt', id: 'zFront', hidden: true, title: 'Fronteiras: mexer só nas fronteiras das regiões, numa tela leve', 'aria-label': 'Fronteiras das regiões', text: 'Fronteiras', onclick: abrir });
+      b.style.cssText = 'width:auto;padding:0 9px;font-size:12px;font-weight:600';
+      trava.after(b);
+    }
+    pintarBotao();
+    App.on('muda', pintarBotao); App.on('papel', pintarBotao); App.on('mapas', pintarBotao);
+  }
+  window.MundoFronteiras = { iniciar, abrir, fechar, _estado: () => ({ regs, pilha, grupos, vista }) };
+})();

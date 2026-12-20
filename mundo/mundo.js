@@ -2010,7 +2010,7 @@
     v.hidden = false;
   }
   function iniciarModulos() {
-    for (const [nome, mod] of [['MundoTela', window.MundoTela], ['MundoPainel', window.MundoPainel]]) {
+    for (const [nome, mod] of [['MundoTela', window.MundoTela], ['MundoPainel', window.MundoPainel], ['MundoFronteiras', window.MundoFronteiras]]) {
       if (mod && typeof mod.iniciar === 'function') { try { mod.iniciar(App); } catch (e) { console.error(nome + '.iniciar falhou', e); } }
       else console.error(nome + ' não carregou.');
     }
