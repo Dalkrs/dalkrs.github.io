@@ -13,7 +13,8 @@ const { open } = require('./lib');
     Fichas.habilidades = c => (c === 'c1' ? [{ id: 'mao', nome: 'Mão Mágica', tipo: 'Ativo', cat: 'classe', vin: 'Mago', custo: { b: 'Mana', v: 2, ate: 8 }, desc: 'Uma mão de luz que pega coisas.', sp: { m: 'si', inv: { n: 1, t: 6 } } }] : []);
     window.__resp = []; Nuvem.custoHab = o => window.__resp.push(o);
     const a = newToken(sc, 8 * sc.cell, 6 * sc.cell, { name: 'Dain', char: 'c1', owner: 'pl_d' });
-    a.bars = (a.bars || []).concat([{ n: 'Mana', v: 5, m: 20, c: '#5aa0ff', k: 'bar', on: true, vis: '' }]);
+    // (lote 386: a Mana já vem nas barras de começo) a Mana do token: 5 de 20
+    a.bars = (a.bars || []).filter(b => b.n !== 'Mana').concat([{ n: 'Mana', v: 5, m: 20, c: '#5aa0ff', k: 'bar', on: true, vis: '' }]);
     Store.tx('Criar', () => Store.add('tokens', a));
     return a.id;
   });
