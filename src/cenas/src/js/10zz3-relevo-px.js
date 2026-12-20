@@ -21,29 +21,43 @@ const RelevoPx = (() => {
   }
   const fbm = (x, y, cel, s) => vn(x, y, cel, s) * 0.55 + vn(x, y, cel / 2, s + 7) * 0.3 + vn(x, y, cel / 4, s + 13) * 0.15;
 
-  // as camadas da montanha → Int8Array (um nível por subquadrado)
-  function camadas(px, seed, base) {
+  /* as camadas → Int8Array (um nível por subquadrado). o (lote 394): { peso(código) 0 a 1 — onde o relevo sobe —,
+     nmax (o nível mais alto), mult (quanto sobe), cel (o tamanho dos morros), ravina (as valas), banco (o barranco
+     junto da água), along (estica o ruído na horizontal: as dunas), rocha (o nível fixo da rocha: a masmorra) } */
+  const PESO_MONTANHA = c => (PEDRA.has(c) ? 1 : MEIA.has(c) ? 0.45 : 0);
+  function camadas(px, seed, base, o) {
+    o = Object.assign({ peso: PESO_MONTANHA, nmax: 5, mult: 9, cel: 0, ravina: true, banco: false, along: 1, rocha: null }, o);
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), A = base ? Int8Array.from(base) : new Int8Array(W * H);
     const peso = new Float32Array(W * H);
-    for (let i = 0; i < ch.length; i++) peso[i] = PEDRA.has(ch[i]) ? 1 : MEIA.has(ch[i]) ? 0.45 : 0;
-    // o peso alisado (a montanha não para de repente onde o chão muda)
+    for (let i = 0; i < ch.length; i++) peso[i] = o.peso(ch[i]);
+    // o peso alisado (o relevo não para de repente onde o chão muda)
     const R = Math.max(2, q * 2), pz = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; s += peso[Y * W + X]; n++; } pz[y * W + x] = n ? s / n : 0; }
-    const cel = Math.max(10, Math.min(W, H) * 0.6);
+    const cel = o.cel || Math.max(10, Math.min(W, H) * 0.6);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x; if (AGUA.has(ch[i]) || FEITO.has(ch[i])) { A[i] = Math.min(A[i], 0); continue; }
-      // poucos picos: a maior parte fica nos patamares de baixo (0 a 2)
-      const alto = (fbm(x, y, cel, seed) - 0.3) * pz[i];
-      let nv = Math.max(0, Math.min(5, Math.floor(alto * 9)));
+      const i = y * W + x;
+      if (o.rocha != null && ch[i] === 107) { A[i] = o.rocha; continue; }
+      if (AGUA.has(ch[i])) { A[i] = Math.min(A[i], 0); continue; }
+      const alto = (fbm(x / o.along, y, cel, seed) - 0.3) * pz[i];
+      let nv = Math.max(0, Math.min(o.nmax, Math.floor(alto * o.mult)));
       // as valas: linhas finas que cortam o terreno (onde o ruído cruza o meio)
-      const r = Math.abs(vn(x, y, cel * 0.7, seed + 31) - 0.5);
-      if (pz[i] > 0.5 && r < 0.03 && nv <= 2) nv = r < 0.013 ? -2 : -1;
+      if (o.ravina) { const r = Math.abs(vn(x, y, cel * 0.7, seed + 31) - 0.5); if (pz[i] > 0.5 && r < 0.03 && nv <= 2) nv = r < 0.013 ? -2 : -1; }
       A[i] = base ? Math.max(A[i], nv) : nv;
     }
-    // perto da água, desce aos poucos (a água fica embaixo)
+    // perto da água, desce aos poucos (a água fica embaixo); com o barranco, a margem sobe um degrau logo depois
     for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (!AGUA.has(ch[i])) continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx * (pass + 1), Y = y + dy * (pass + 1); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (A[k] > pass) A[k] = pass; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx * (pass + 1), Y = y + dy * (pass + 1); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (AGUA.has(ch[k])) continue; if (A[k] > pass) A[k] = pass; if (o.banco && pass >= 1 && A[k] < 1 && !VIA.has(ch[k]) && peso[k] > 0) A[k] = 1; }
+    }
+    // o que é construído (o piso da casa, a laje) fica inteiro num nível só: o que mais aparece nele
+    const visto = new Uint8Array(W * H);
+    for (let i0 = 0; i0 < W * H; i0++) {
+      if (visto[i0] || !FEITO.has(ch[i0])) continue;
+      const pilha = [i0], grupo = []; visto[i0] = 1;
+      while (pilha.length) { const k = pilha.pop(); grupo.push(k); const x = k % W, y = (k / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const n = Y * W + X; if (!visto[n] && FEITO.has(ch[n])) { visto[n] = 1; pilha.push(n); } } }
+      const conta = new Map(); for (const k of grupo) conta.set(A[k], (conta.get(A[k]) || 0) + 1);
+      let m = 0, nm = -1; for (const [v, c] of conta) if (c > nm) { nm = c; m = v; }
+      for (const k of grupo) A[k] = Math.max(0, m);
     }
     limpar(A, W, H);
     return A;
@@ -61,7 +75,8 @@ const RelevoPx = (() => {
   }
   /* as escadas: onde o caminho passa de um patamar para outro; e umas poucas escavadas na rocha, longe do caminho,
      ligando dois patamares vizinhos. → as peças 'E' (em quadrados) */
-  function escadas(px, A, seed) {
+  function escadas(px, A, seed, ANDA) {
+    const VIA_ = ANDA || VIA;
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), out = [], usado = new Uint8Array(W * H);
     const poe = (x, y, dir, tipo) => {
       const k = y * W + x; if (usado[k]) return;
@@ -70,9 +85,9 @@ const RelevoPx = (() => {
       out.push(dir === 'h' ? ['E', um(cx - 0.5), um(cy - 0.6), um(cx + 0.5), um(cy + 0.6), 'h', tipo] : ['E', um(cx - 0.6), um(cy - 0.5), um(cx + 0.6), um(cy + 0.5), 'v', tipo]);
     };
     for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
-      const i = y * W + x; if (!VIA.has(ch[i])) continue;
-      if (VIA.has(ch[i + W]) && A[i + W] !== A[i]) poe(x, y, 'h', ch[i] === 116 ? 'rampa' : 'escada');
-      else if (VIA.has(ch[i + 1]) && A[i + 1] !== A[i]) poe(x, y, 'v', ch[i] === 116 ? 'rampa' : 'escada');
+      const i = y * W + x; if (!VIA_.has(ch[i])) continue;
+      if (VIA_.has(ch[i + W]) && A[i + W] !== A[i] && Math.abs(A[i + W] - A[i]) <= 2) poe(x, y, 'h', ch[i] === 116 ? 'rampa' : 'escada');
+      else if (VIA_.has(ch[i + 1]) && A[i + 1] !== A[i] && Math.abs(A[i + 1] - A[i]) <= 2) poe(x, y, 'v', ch[i] === 116 ? 'rampa' : 'escada');
     }
     // escavadas na rocha: até 4, em paredões de um nível só (para o sul), longe das outras
     let n = 0;
@@ -83,6 +98,45 @@ const RelevoPx = (() => {
       poe(x, y, 'h', 'escada'); n++;
     }
     return out;
+  }
+  /* (lote 394) o relevo de cada tipo de lugar, na força pedida (leve, médio, forte; "auto": a de cada tipo) */
+  const FORCA = { leve: { nmax: 1, mult: 4 }, medio: { nmax: 2, mult: 6.5 }, forte: { nmax: 3, mult: 9 } };
+  const AUTO = { montanha: 'forte', natureza: 'leve', cidade: 'leve', masmorra: 'medio', agua: 'medio' };
+  const PISO = new Set([119, 112, 114, 72, 67, 68, 88, 80, 82]);       // o chão de andar da masmorra (assoalho, pátio, rua, taco, laje, mármore, ladrilho)
+  const TIPO_DO_LUGAR = { vila: 'cidade', cidade: 'cidade', cidadeGrande: 'cidade', tribo: 'cidade', porto: 'cidade', castelo: 'natureza', cemiterio: 'natureza', ruinas: 'natureza',
+    encontro: 'natureza', regiao: 'natureza', lago: 'agua', praia: 'agua', penhasco: 'agua', desfiladeiro: 'montanha', masmorra: 'masmorra', catacumba: 'masmorra', crime: 'cidade', interior: null, mundo116: 'natureza', arredores: 'natureza' };
+  let lugarForcado = null;
+  const com = (lugar, fn) => { const a = lugarForcado; lugarForcado = lugar; try { return fn(); } finally { lugarForcado = a; } };
+  function tipoDe(p, lugar) {
+    if (ehMontanha(p)) return 'montanha';
+    const L = lugarForcado || lugar || (p && (p.terrenoLugar || p.lugar)) || (typeof App !== 'undefined' && App.opt && App.opt.genLugar);
+    if (L && L in TIPO_DO_LUGAR) return TIPO_DO_LUGAR[L];
+    if (p && (p.ruas || p.quadras)) return 'cidade';
+    return p && (p.terreno || p.bioma) ? 'natureza' : null;
+  }
+  function doTipo(px, tipo, forca, seed, bio) {
+    if (!tipo || forca === 'nenhum') return px;
+    const f = forca && forca !== 'auto' ? forca : AUTO[tipo];
+    if (tipo === 'montanha' && f === 'forte') return montanha(px, seed);
+    const F = FORCA[f] || FORCA.leve, q = px.q || 2, mn = Math.min(px.W, px.H) * q;
+    let o, anda = null;
+    if (tipo === 'montanha') o = Object.assign({ peso: PESO_MONTANHA, ravina: f !== 'leve' }, F);
+    else if (tipo === 'natureza') o = Object.assign({ peso: c => (AGUA.has(c) || FEITO.has(c) ? 0 : VIA.has(c) ? 0.6 : 1), cel: mn * 0.8, ravina: f === 'forte', banco: f !== 'leve', along: bio === 'deserto' ? 2.4 : 1 }, F);
+    else if (tipo === 'agua') o = Object.assign({ peso: c => (AGUA.has(c) ? 0 : c === 107 ? 1.4 : VIA.has(c) ? 0.6 : 1), cel: mn * 0.7, ravina: false, banco: true }, F);
+    else if (tipo === 'cidade') o = Object.assign({ peso: c => (AGUA.has(c) ? 0 : 1), cel: Math.max(px.W, px.H) * q * 1.1, ravina: false, banco: f !== 'leve' }, F);
+    else if (tipo === 'masmorra') { o = Object.assign({ peso: c => (PISO.has(c) ? 1 : 0), cel: Math.max(8, mn * 0.35), ravina: f !== 'leve', rocha: F.nmax }, F); anda = PISO; }
+    else return px;
+    const A = camadas(px, (seed >>> 0) || 1, null, o), alt = PixelMapa.altCod(A);
+    const novo = Object.assign({}, px, { o: (px.o || []).filter(x => x[0] !== 'E').concat(alt ? escadas(px, A, seed || 1, anda) : []) });
+    if (alt) novo.alt = alt; else delete novo.alt;
+    return novo;
+  }
+  // o gancho dos geradores: o plano em pixel que acabou de nascer ganha o relevo do tipo dele, na força escolhida na janela
+  function noPlano(px, p, lugar) {
+    try {
+      const forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
+      return doTipo(px, tipoDe(p, lugar), forca, ((p && p.seed) || 1) + 991, p && (p.bioma || p.bioId || p.terreno));
+    } catch (e) { console.error(e); return px; }
   }
   // a montanha num plano (devolve um plano novo, com px.alt e as escadas)
   function montanha(px, seed, base) {
@@ -127,5 +181,5 @@ const RelevoPx = (() => {
   const temRelevo = sc => !!(sc && sc.px && sc.px.alt);
   // (lote 392) é montanha? a Região livre guarda o bioma; o Encontro, o terreno (o do Mapa-múndi também chega assim)
   const ehMontanha = p => !!p && ([p.bioma, p.terreno, p.bioId, p.terrenoNome].includes('montanha') || !!(p.hex && p.hex.ter === 'montanha'));
-  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA };
+  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA, doTipo, noPlano, tipoDe, com, TIPO_DO_LUGAR };
 })();

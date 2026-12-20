@@ -321,25 +321,37 @@ const PixelMapa = (() => {
       const cx = Math.min(CW - 1, Math.max(0, ((x + wx) / B) | 0)), cy = Math.min(CH - 1, Math.max(0, ((y + wy) / B) | 0));
       L[y * PW + x] = A[cy * CW + cx];
     }
-    const FH = 3, src = new Uint8ClampedArray(D);
+    const FH = 4, src = new Uint8ClampedArray(D);
     const mul = (i, f, cor) => { const k = i * 4; if (cor) { D[k] = cor[0]; D[k + 1] = cor[1]; D[k + 2] = cor[2]; return; } D[k] = src[k] * f; D[k + 1] = src[k + 1] * f; D[k + 2] = src[k + 2] * f; };
     const FACE = [[64, 56, 52], [84, 74, 66], [104, 92, 80], [124, 112, 98]];
+    // (lote 394) a face pega o jeito do chão de cima: terra no barranco, areia na duna, gelo na neve, tijolo na cidade
+    const TERRA_F = [[66, 44, 28], [92, 62, 38], [118, 82, 50], [142, 104, 64]], AREIA_F = [[146, 112, 68], [176, 140, 88], [200, 168, 110], [220, 194, 136]];
+    const NEVE_F = [[112, 128, 150], [144, 162, 184], [178, 196, 214], [210, 224, 238]], TIJ_F = [[78, 46, 40], [116, 68, 54], [146, 92, 70], [168, 118, 92]];
+    const TIPO_F = new Map();
+    for (const c of 'g.tejSFlbyjK') TIPO_F.set(c.charCodeAt(0), TERRA_F);
+    for (const c of 'A') TIPO_F.set(c.charCodeAt(0), AREIA_F);
+    for (const c of 'nIz') TIPO_F.set(c.charCodeAt(0), NEVE_F);
+    for (const c of 'rRpPcwDXHCm') TIPO_F.set(c.charCodeAt(0), TIJ_F);
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const i = y * PW + x, h = L[i];
-      if (lab[i] === 97 || lab[i] === 95 || lab[i] === 86) continue;      // a água, o vão e o "como era" ficam
+      if (lab[i] === 95 || lab[i] === 86) continue;      // o vão e o "como era" ficam (lote 394: na água, só a face do que está acima dela: o cais, a falésia)
+      const naAgua = lab[i] === 97 || lab[i] === 73;
       // a face do paredão: alguém mais alto logo ao norte, perto o bastante para a queda cobrir este ponto
       let face = 0, topo = 0;
       for (let k = 1; k <= FH * 7 && y - k >= 0; k++) { const hk = L[i - k * PW]; if (hk > h && (hk - h) * FH >= k) { face = k; topo = hk; break; } if (hk < h) break; }
       if (face) {
         const alto = (topo - h) * FH, t = face / alto;              // 0 em cima (perto do topo), 1 embaixo
-        const camada = ((y + ((vnoise(x, y, 5, 141) * 3) | 0)) % 3 === 0);
-        let c = FACE[Math.min(3, Math.max(0, Math.round((1 - t) * 3) - (camada ? 1 : 0)))];
+        const mTop = lab[i - face * PW], PF = TIPO_F.get(mTop) || FACE, tij = PF === TIJ_F;
+        const camada = tij ? (y % 3 === 0 || ((x + (((y / 3) | 0) % 2) * 3) % 6 === 0)) : ((y + ((vnoise(x, y, 5, 141) * 3) | 0)) % 3 === 0);
+        let c = PF[Math.min(3, Math.max(0, Math.round((1 - t) * 3) - (camada ? 1 : 0)))];
+        if (tij && camada) c = [92, 84, 78];                         // a argamassa entre os tijolos
         if (topo >= 4 && t < 0.35 && vnoise(x, y, 4, 143) > 0.5) c = [214, 222, 232];      // a neve escorre na face alta
         if (face === 1) c = [46, 40, 38];                            // o pé do paredão, a linha escura
         const jit = 0.92 + 0.16 * h32(x, y, 149);
         mul(i, 1, [c[0] * jit, c[1] * jit, c[2] * jit]);
         continue;
       }
+      if (naAgua) continue;
       let f = h > 0 ? 1 + 0.07 * h : h < 0 ? Math.pow(0.68, -h) : 1;
       // a beira de cima do paredão (o sul dele cai): clara; a borda do lado (oeste ou leste mais baixo): escura
       if (y + 1 < PH && L[i + PW] < h) f *= 1.28;

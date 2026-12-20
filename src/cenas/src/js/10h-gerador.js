@@ -431,6 +431,8 @@ const Gerador = (() => {
           L.semHora ? null : field('Hora do dia', seg('ger-hora', comum.hora, TONES.map(t => [t.id, t.n]), v => { comum.hora = v; lembrarComum(); pintar(); desenhar(); }), 'stack'),
           L.semHora ? null : field('Clima', selClima('ger-clima', comum.clima, v => { comum.clima = v; lembrarComum(); pintar(); }), 'stack'),      // (lote 158: 23 climas, em grupos)
           L.aceitaEstacao ? field('Estação', seg('ger-estacao', comum.estacao, Estacoes.LISTA, v => { comum.estacao = v; lembrarComum(); pintar(); refazer(); }), 'stack') : null,
+          // (lote 394) o relevo desenhado em pixel (patamares, barrancos, escadarias, valas): a força, ou nenhum
+          field('Relevo em pixel', seg('ger-alturas', App.opt.genAlturas || 'auto', [['auto', 'Automático'], ['nenhum', 'Nenhum'], ['leve', 'Leve'], ['medio', 'Médio'], ['forte', 'Forte']], v => { App.opt.genAlturas = v; pintar(); refazer(); }), 'stack'),
           K.toggle('ger-relevo', comum.relevo, v => { comum.relevo = v; lembrarComum(); pintar(); refazer(); }, L.relevoTxt || 'Com relevo e formas (água, plataformas, torres, bandeirinhas)'),
           temEv(L) ? K.toggle('ger-eventos', comum.comEventos, v => { comum.comEventos = v; pintar(); refazer(); }, textoEventos(evDaAba(L))) : null),
         bloco('tema', 'Objetos do tema', Temas.resumoBloco(L, E.op), ...Temas.controles(K, L, E.op, () => pintar())),      // (lote 158) as 15 categorias

@@ -393,7 +393,8 @@ const Pixelizar = (() => {
     // (lote 259) a estação do lugar gerado
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
-    return out;
+    // (lote 394) o relevo em pixel do tipo do lugar (natureza, cidade, masmorra, água, montanha), na força da janela
+    return typeof RelevoPx !== 'undefined' && PixelMapa.valido(out) ? RelevoPx.noPlano(out, p) : out;
   }
   /* (lote 344) os estilos em pixel. Cada um muda o chão (o que é rua, o que é campo) e as árvores, e põe as suas peças. */
   const C_ = s => new Set(s.split('').map(c => c.charCodeAt(0)));
@@ -524,7 +525,6 @@ const Pixelizar = (() => {
     try {
       let px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1;
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
-      if (typeof RelevoPx !== 'undefined' && RelevoPx.ehMontanha(p)) { try { px = RelevoPx.montanha(px, (p.seed || 1) + 991); } catch (e) { console.error(e); } }
       sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
