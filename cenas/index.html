@@ -18173,7 +18173,7 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, cs: f.cs ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
@@ -18381,7 +18381,7 @@ const Nuvem = (() => {
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
@@ -21849,7 +21849,7 @@ const Render = (() => {
     for (const f of App.habFx) {
       const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
       const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
-      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9);
+      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
       // ---- o voo ----
       if (voa && age < voo && !still) {
         const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);
@@ -61944,7 +61944,22 @@ const HabAcao = (() => {
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
   const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
-  function efeito(de, pl, sc, quem) {
+  /* (lote 399) A magia contra alguém (dano, condição com teste, empurrão, ilusão) espera o confronto: a animação sai
+     quando o dado decide. Acertou: a magia chega no alvo. Errou: passa de raspão e "Desviou". Na área, uma vez só, quando
+     o último dado sair, e a área cresce. Sem confronto (cura, bênção, zona sem dado): na hora, como sempre. */
+  const hostil = sp => !!(sp && (sp.d || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il));
+  const adiaFx = pl => !!(pl && pl.alvos && pl.alvos.length && hostil(pl.sp) && typeof Ataque !== 'undefined' && Ataque.disputar);
+  function efeitoFinal(pl, esc) {
+    const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (!de || pl.fxFeito) return;
+    pl.fxFeito = true;
+    const res = (esc && esc.fxRes) || {}, ids = Object.keys(res);
+    if (pl.area) efeito(de, pl, sc, null, { cs: 1 });
+    else if (ids.length === 1) efeito(de, pl, sc, null, res[ids[0]] ? {} : { er: 1 });
+    else efeito(de, pl, sc, null, {});
+    // quem resistiu: "Desviou" em cima dele (no aparelho do mestre)
+    for (const id of ids) if (!res[id]) { const t = sc.tokens.find(x => x.id === id); if (t && App.floats) App.floats.push({ id: t.id, text: 'Desviou', c: '#cfe0ff', t0: performance.now() + 700, big: false, neg: false }); }
+  }
+  function efeito(de, pl, sc, quem, ex) {
     try {
       if (!sc || !de || !App.habFx) return;
       const [x0, y0] = centro(de, sc), cor = HEX.test(pl.hab.cor || '') ? pl.hab.cor : '#ffd27a';
@@ -61954,6 +61969,11 @@ const HabAcao = (() => {
       const Hb = window.TC && window.TC.habilidades;
       const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
       const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
+      if (ex && ex.cs) f.cs = 1;      // (lote 399) a área cresce
+      if (ex && ex.er) {              // (lote 399) errou: a magia passa de raspão, um pouco para o lado do alvo
+        const ang = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, d = sc.cell * 0.95, lado = Math.random() < 0.5 ? 1 : -1;
+        f.er = 1; f.x1 = x1 + Math.cos(ang) * d * lado; f.y1 = y1 + Math.sin(ang) * d * lado;
+      }
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
       const via = longe && /^(tiro|flecha|faca|bola|pedra|raio)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
@@ -61982,7 +62002,7 @@ const HabAcao = (() => {
     else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
-    if (!(h.faixa && !isGM())) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar)
+    if (!(h.faixa && !isGM()) && !adiaFx(plano)) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar; lote 399: contra alguém, depois do confronto)
     if (isGM()) return decidir(plano, null);
     // (lote 317) a faixa de custo: nada vale agora; tudo vai ao mestre, que escolhe o custo e aplica
     if (h.faixa) {
@@ -62045,7 +62065,7 @@ const HabAcao = (() => {
     const aceitar = () => {
       if (cf && cf.falta) return;
       responde(true);
-      if (cf && !pl.soTexto) try { efeito(de, pl, sc); } catch (e) { /* sem o efeito */ }
+      if (cf && !pl.soTexto && !adiaFx(pl)) try { efeito(de, pl, sc); } catch (e) { /* sem o efeito */ }
       if (cf) try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`${quemN} usa ${pl.hab.nome}: custa ${[cf.valor() + ' de ' + pl.fx.b].concat(cfs.map((c, k) => c.valor() + ' de ' + pl.fx.mais[k].b)).join(' e ')}.`); } catch (e) { /* sem chat */ }
       fim();
       if (pl.soTexto) { UI.toast(`${pl.hab.nome}: aceito. Faça à mão o que ela pede.`, { key: 'hab-ped' }); try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`O mestre aceitou: ${quemN} usa ${pl.hab.nome}.`); } catch (e) { /* sem chat */ } proximoGrande(); return; }
@@ -62110,6 +62130,9 @@ const HabAcao = (() => {
       e.falhou = !!r.venceu; e.feito = true;
       const resto = pl.alvos.filter(x => x !== id && esc.alvos[x] && esc.alvos[x].on && !esc.alvos[x].feito);
       const ultimo = !resto.length;
+      // (lote 399) a animação sai agora, com o dado decidido (na área: quando o último dado sair)
+      pl.fxNoConf = true; esc.fxRes = esc.fxRes || {}; esc.fxRes[id] = !!r.venceu;
+      if (adiaFx(pl) && ultimo) setTimeout(() => efeitoFinal(pl, esc), 250);
       const so = Object.assign({}, esc, { alvos: {} });
       for (const k of pl.alvos) if (esc.alvos[k]) so.alvos[k] = Object.assign({}, esc.alvos[k], { on: false });
       if (!ultimo) Object.assign(so, { zona: false, inv: false, il: false, si: [] });
@@ -62216,6 +62239,8 @@ const HabAcao = (() => {
   function aplicar(pl, esc, o = {}) {
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;
+    // (lote 399) o mestre aplicou sem o confronto: a animação que esperava sai agora (uma vez)
+    if (!o.soLocal && adiaFx(pl) && !pl.fxNoConf && !pl.fxFeito) { pl.fxFeito = true; try { efeito(de, pl, sc, null); } catch (e) { /* sem o efeito */ } }
     const sp = pl.sp, cell = sc.cell, vez = sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === de.id) : null;
     const quem = de.owner && de.owner !== '*' ? de.owner : null, local = !!o.soLocal;
     let clones = 0;
@@ -62437,7 +62462,7 @@ const HabAcao = (() => {
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
-    efeito(de, pl, sc, quem);
+    if (!adiaFx(pl)) efeito(de, pl, sc, quem);      // (lote 399: contra alguém, a animação sai depois do confronto)
     setTimeout(() => decidir(pl, quem), 0);
     return true;
   }
@@ -62457,7 +62482,7 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o) };
+  return { ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();
 /* =====================================================================
    (lote 299) O toque de cada magia e de cada ataque no mundo.

@@ -1270,7 +1270,7 @@ const Render = (() => {
     for (const f of App.habFx) {
       const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
       const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
-      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9);
+      const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
       // ---- o voo ----
       if (voa && age < voo && !still) {
         const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);

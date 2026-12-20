@@ -79,7 +79,8 @@ const { open } = require('./lib');
   const pb = await ev(b => { const { Store } = __tc, sc = Store.scene(), t = Store.get('tokens', b); return { x: t.x + t.size * sc.cell / 2, y: t.y + t.size * sc.cell / 2 }; }, ids.b);
   await ev(p => __tc.HabAcao.clique(p), pb); await w(150);
   const fx = await ev(() => JSON.stringify(__tc.App.habFx.map(f => f.c)));
-  chk(/f08a3c/.test(fx), 'o tiro de pixel no mapa, na cor do Fogo: ' + fx);
+  // (lote 399) contra um alvo, o tiro espera o confronto: aqui ainda não sai; sai com a cor do Fogo quando o dado decidir
+  chk(fx === '[]', 'o tiro espera o confronto (lote 399): ' + fx);
   await w(300);
   const hj = page.locator('.ha-janela');
   chk(await hj.count() === 1 && /Combo! \+1 tier/.test(await hj.innerText()) && (await hj.locator('.ha-n').getAttribute('placeholder')) === 'Dano tier III (combo)', 'a janela Resolver mostra o combo (o alvo está com Óleo) e o tier a mais');
