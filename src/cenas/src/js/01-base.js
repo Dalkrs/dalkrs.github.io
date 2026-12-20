@@ -595,7 +595,7 @@ function vivoLimpo(v) {
   if (typeof v.cor === 'string' && /^#[0-9a-f]{6}$/i.test(v.cor)) o.cor = v.cor;
   if (v.img) o.img = true;
   if (v.br && typeof v.br.id === 'string' && ['racha', 'sombra'].includes(v.br.k)) o.br = { id: v.br.id.slice(0, 20), k: v.br.k };
-  if (v.gp && typeof v.gp.id === 'string' && Number.isFinite(v.gp.x) && Number.isFinite(v.gp.y)) o.gp = { id: v.gp.id.slice(0, 20), x: v.gp.x, y: v.gp.y, r: n(v.gp.r, 0.5, 4, 1) };
+  if (v.gp && typeof v.gp.id === 'string' && Number.isFinite(v.gp.x) && Number.isFinite(v.gp.y)) o.gp = { id: v.gp.id.slice(0, 20), x: v.gp.x, y: v.gp.y, r: n(v.gp.r, 0.5, 4, 1), i: Math.round(n(v.gp.i, 0, 7, 0)) };
   if (o.k === 'parte' && v.pa && typeof v.pa.de === 'string') o.pa = { de: v.pa.de.slice(0, 40), i: Math.round(n(v.pa.i, 0, 7, 0)) };
   return o.p === 'nada' && o.k === 'normal' && !o.br && !o.gp ? null : o;
 }

@@ -141,7 +141,7 @@ const Vivo = (() => {
         let k = v.rec || morto ? 0.25 : 1, alvo = null, L = v.tl * sc.cell;
         if (parte) { const ps = parte.size * sc.cell; alvo = [parte.x + ps / 2, parte.y + ps / 2]; L = Math.hypot(alvo[0] - bx, alvo[1] - by) * 1.05; const hp = hpDe(parte); if (hp && hp[0] <= 0) { k = 0.2; alvo = null; L = v.tl * sc.cell; } }
         // o golpe: o tentáculo 0 desce no alvo (de 1,2 s a 1,5 s), fica e volta
-        if (gp && i === 0 && ag > 1.0 && ag < 2.6) { alvo = [gp.x, gp.y]; const dist = Math.hypot(gp.x - bx, gp.y - by); const e = ag < 1.5 ? (ag - 1.0) / 0.5 : ag < 2.0 ? 1 : 1 - (ag - 2.0) / 0.6; L = dist * 1.05; k = Math.max(0.15, Math.min(1, e)); }
+        if (gp && i === (gp.i || 0) % v.tn && ag > 1.0 && ag < 2.6 && !(parte && hpDe(parte) && hpDe(parte)[0] <= 0)) { alvo = [gp.x, gp.y]; const dist = Math.hypot(gp.x - bx, gp.y - by); const e = ag < 1.5 ? (ag - 1.0) / 0.5 : ag < 2.0 ? 1 : 1 - (ag - 2.0) / 0.6; L = dist * 1.05; k = Math.max(Math.min(1, v.tl * sc.cell / L), Math.min(1, e)); }
         tentaculo(c, bx, by, ang, L, s * 0.3 * v.gr + px * 2, cor, T, fase + i * 1.7, px, alvo, k);
       }
     }
@@ -149,8 +149,15 @@ const Vivo = (() => {
       // o buraco no chão e o tentáculo saindo dele, para cima
       c.fillStyle = 'rgba(18,12,10,0.85)'; c.beginPath(); c.ellipse(cx, cy + r * 0.55, r * 0.55, r * 0.22, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = 'rgba(90,70,50,0.9)'; c.beginPath(); c.ellipse(cx, cy + r * 0.55, r * 0.62, r * 0.27, 0, Math.PI, Math.PI * 2); c.lineWidth = px * 2; c.strokeStyle = 'rgba(70,52,38,0.9)'; c.stroke();
-      const hp = hpDe(t), k = v.rec || morto || (hp && hp[0] <= 0) ? 0.25 : 1;
-      for (let i = 0; i < (v.tn || 1); i++) tentaculo(c, cx + (i - ((v.tn || 1) - 1) / 2) * r * 0.3, cy + r * 0.5, -Math.PI / 2 + (i - ((v.tn || 1) - 1) / 2) * 0.35, v.tl * sc.cell, s * 0.32 * v.gr + px * 2, cor, T, fase + i, px, null, k);
+      const hp = hpDe(t), k0 = v.rec || morto || (hp && hp[0] <= 0) ? 0.25 : 1;
+      const gp = v.gp, ag = gp ? visto(gp.id) : 99;
+      for (let i = 0; i < (v.tn || 1); i++) {
+        const bx = cx + (i - ((v.tn || 1) - 1) / 2) * r * 0.3, by = cy + r * 0.5;
+        let alvo = null, L = v.tl * sc.cell, k = k0;
+        // (lote 391c) o golpe: o primeiro tentáculo se estica até o alvo, bate e volta (como no chefe)
+        if (gp && i === 0 && ag > 1.0 && ag < 2.6 && k0 === 1) { alvo = [gp.x, gp.y]; L = Math.hypot(gp.x - bx, gp.y - by) * 1.05; const e = ag < 1.5 ? (ag - 1.0) / 0.5 : ag < 2.0 ? 1 : 1 - (ag - 2.0) / 0.6; k = Math.max(Math.min(1, v.tl * sc.cell / L), Math.min(1, e)); }
+        tentaculo(c, bx, by, -Math.PI / 2 + (i - ((v.tn || 1) - 1) / 2) * 0.35, L, s * 0.32 * v.gr + px * 2, cor, T, fase + i, px, alvo, k);
+      }
     }
   }
 
@@ -228,15 +235,15 @@ const Vivo = (() => {
   // (sempre limpo: o tipo novo já ganha os padrões dele — os gomos, a grossura, os tentáculos)
   const muda = (t, p, label) => { const t0 = Store.get('tokens', t.id) || t; Store.tx(label, () => Store.upd('tokens', t.id, { vivo: vivoLimpo(Object.assign({}, t0.vivo || { p: 'nada', k: 'normal' }, p)) || undefined })); };
   function brotar(t, k) { muda(t, { br: { id: novoId(), k } }, 'Brotar do chão'); Render.request(); }
-  function mirar(t, k) { mira = { de: t.id, k, r: 1, p: null }; UI.toast(k === 'golpe' ? 'Clique no mapa onde o golpe vai cair. A área pisca para todos antes. (Botão direito cancela.)' : 'Clique no mapa onde o tentáculo vai sair do chão. (Botão direito cancela.)', { key: 'vivo' }); Render.request(); }
+  function mirar(t, k, i) { mira = { de: t.id, k, r: 1, p: null, i }; UI.toast(k === 'golpe' ? 'Clique no mapa onde o golpe vai cair. A área pisca para todos antes. (Botão direito cancela.)' : 'Clique no mapa onde o tentáculo vai sair do chão. (Botão direito cancela.)', { key: 'vivo' }); Render.request(); }
   function mirando() { return !!mira; }
   function cancelar() { mira = null; Render.request(); }
   function mover(p) { if (mira) { mira.p = p; Render.request(); } }
   function clique(p) {
     if (!mira) return false;
-    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), k = mira.k; mira = null;
+    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), k = mira.k, ki = mira.i; mira = null;
     if (!t) return true;
-    if (k === 'golpe') muda(t, { gp: { id: novoId(), x: Math.round(p.x), y: Math.round(p.y), r: 1 } }, 'Golpe com aviso');
+    if (k === 'golpe') muda(t, { gp: { id: novoId(), x: Math.round(p.x), y: Math.round(p.y), r: 1, i: ki || 0 } }, 'Golpe com aviso');
     else {
       const tam = 1, c = sc.cell;
       const nt = newToken(sc, Math.round(p.x - c * tam / 2), Math.round(p.y - c * tam / 2), { name: 'Tentáculo', color: corDe(t), size: tam, owner: null, lado: t.lado || 'Inimigo',
@@ -273,7 +280,7 @@ const Vivo = (() => {
   function secao(t, K) {
     if (!isGM() || t.prop) return null;
     const v = t.vivo || { p: 'nada', k: 'normal' }, U = (p, l) => { muda(t, p, l || 'Token vivo'); };
-    if (v.k === 'parte') return K.secR('s-vivo', 'Vivo', false, 'ponta de tentáculo', K.note('É a ponta de um tentáculo do chefe: a vida dela é a do tentáculo. Com 0, ele recolhe.'));
+    if (v.k === 'parte') { const chefe = v.pa && Store.get('tokens', v.pa.de); return K.secR('s-vivo', 'Vivo', true, 'ponta de tentáculo', chefe ? h('div', { class: 'row' }, K.btn('Golpe com aviso…', () => mirar(chefe, 'golpe', v.pa.i), { kind: 'small', id: 'vv-golpe' })) : null, K.note('É a ponta de um tentáculo do chefe: a vida dela é a do tentáculo. Com 0, ele recolhe.')); }
     const resumo = { normal: 'normal', serpente: 'serpente', chefe: 'chefe com tentáculos', solto: 'tentáculo do chão' }[v.k] + (v.p !== 'nada' ? ' · ' + v.p : '');
     return K.secR('s-vivo', 'Vivo (movimento)', !!t.vivo, resumo,
       K.field('Parado', K.seg('vv-p', v.p, [['nada', 'Quieto'], ['respira', 'Respira'], ['balanca', 'Balança'], ['flutua', 'Flutua']], x => U({ p: x }, 'Jeito de ficar parado')), 'stack'),
@@ -296,7 +303,7 @@ const Vivo = (() => {
         K.btn('Brotar (chão racha)', () => brotar(t, 'racha'), { kind: 'small', id: 'vv-br1' }),
         K.btn('Brotar (sombra)', () => brotar(t, 'sombra'), { kind: 'small', id: 'vv-br2' })),
       h('div', { class: 'row' },
-        v.k === 'chefe' ? K.btn('Golpe com aviso…', () => mirar(t, 'golpe'), { kind: 'small', id: 'vv-golpe' }) : null,
+        v.k === 'chefe' || v.k === 'solto' ? K.btn('Golpe com aviso…', () => mirar(t, 'golpe'), { kind: 'small', id: 'vv-golpe' }) : null,
         K.btn('Tentáculo do chão…', () => mirar(t, 'solto'), { kind: 'small', id: 'vv-solto' })),
       K.note('Ele se mexe sozinho. O Golpe e o Brotar todos veem; é só o desenho (as regras não mudam).'));
   }
