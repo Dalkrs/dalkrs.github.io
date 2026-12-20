@@ -1665,6 +1665,13 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-vd { display: flex; justify-content: center; margin: 2px 0; }
 .atq-vt { font: 600 12px/1.2 var(--mono); color: #ffd36a; text-align: center; }
 .atq-rd-vd { display: inline-flex; margin-left: 6px; vertical-align: middle; }
+/* (lote 383) escolher o atributo do dano */
+.atq-rd-atr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.atq-atr { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2, transparent); color: inherit; cursor: pointer; }
+.atq-atr b { font-weight: 600; }
+.atq-atr span { font-variant-numeric: tabular-nums; opacity: .85; }
+.atq-atr.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.atq-atr-base { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-left: 4px; cursor: pointer; }
 .vant-anula { font-size: 11px; color: var(--fg-3); }
 .vant-c.anula { opacity: .75; }
 .atq-vs { font: 900 44px/1 var(--display, inherit); color: #e6ab4f; text-shadow: 0 3px 0 rgba(0,0,0,.6); animation: atqVs 1.2s ease-in-out infinite; }

@@ -318,10 +318,18 @@ const Ataque = (() => {
     fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;
-    if (!(arma.dano > 0) && comFicha(de)) { const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', it = Fichas.rolaveis(de).find(x => x[0] === k); if (it) rolarDano = { rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) }; }
+    /* (lote 383) o atributo do dano: vem marcado o da arma, e a janela deixa trocar pelos 5 de ataque, com tudo (total) ou
+       só o da ficha, sem itens (base). */
+    if (!(arma.dano > 0) && comFicha(de)) {
+      const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', ops = Fichas.atributosDeDano ? Fichas.atributosDeDano(de) : [], it = ops.find(x => x[0] === k);
+      if (it) rolarDano = { k, base: false, opcoes: ops.map(x => ({ k: x[0], rot: x[1], total: x[2], base: x[3] })), fx: fixa(de), rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) };
+    }
     Luta.ataque([alvo], {
       dano: arma.dano > 0 ? arma.dano : '', nome: arma.nome, el: arma.el || '', titulo: `${de.name} → ${alvo.name}`,
-      rolarDano: rolarDano ? Object.assign({ rolar: vt => { const r = Combate.rolarFixa(rolarDano.valor, rolarDano.fixa, vt || 0); if (r.ok) { const rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: 'Dano · ' + arma.nome, r: rr }); pub({ s: 'dado', titulo: 'Dano · ' + arma.nome, r: rr }); } return r; } }, rolarDano) : null,
+      rolarDano: rolarDano ? Object.assign({
+        // escolher o atributo (k) e se é o base: muda o valor e a fixa do rolar
+        escolher(k, base) { const o = this.opcoes.find(x => x.k === k); if (!o) return; this.k = k; this.base = !!base; this.rot = o.rot + (base ? ' (base)' : ''); this.valor = base ? o.base : o.total; this.fixa = Math.min(this.fx, this.valor); },
+        rolar(vt) { const rd = this, r = Combate.rolarFixa(rd.valor, rd.fixa, vt || 0); if (r.ok) { const tit = 'Dano · ' + arma.nome + ' · ' + rd.rot, rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: tit, r: rr }); pub({ s: 'dado', titulo: tit, r: rr }); } return r; } }, rolarDano) : null,
       animar: () => { golpe(c, de, alvo, false); return 380; },
       depois: (linhas, barra) => {
         // o golpe final: a barra (Vida) chegou a zero

@@ -850,12 +850,28 @@ const Luta = (() => {
     const danoVd = { v: o.rolarDano && o.rolarDano.vant ? o.rolarDano.vant : 0, el: h('span', { class: 'atq-rd-vd' }) };
     const pintarDanoVd = () => danoVd.el.replaceChildren(vantBox('at-dano', danoVd.v, nv => { danoVd.v = nv; pintarDanoVd(); }, true));
     if (o.rolarDano) pintarDanoVd();
+    /* (lote 383) o atributo do dano: um botão para cada um dos 5 de ataque (com o valor), e "Base" para o valor só da
+       ficha, sem os itens. Vem marcado o da arma. */
+    const rd = o.rolarDano, rdEscolha = h('div', { class: 'atq-rd-atr', role: 'group', 'aria-label': 'Atributo do dano' });
+    const rotRolar = () => `🎲 Rolar o dano (${rd.rot} ${rd.valor}${rd.valor - rd.fixa > 0 ? ' · 1d' + (rd.valor - rd.fixa) + (rd.fixa ? ' + ' + rd.fixa : '') : ''})`;
+    const btRolarDano = rd ? btn(rotRolar(), () => { const r = rd.rolar(danoVd.v); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }) : null;
+    const pintarAtr = () => {
+      if (!rd || !Array.isArray(rd.opcoes) || !rd.escolher) return;
+      rdEscolha.replaceChildren(...rd.opcoes.map(x => {
+        const b = h('button', { type: 'button', class: 'atq-atr' + (x.k === rd.k ? ' on' : ''), 'aria-pressed': x.k === rd.k ? 'true' : 'false', 'data-atr': x.k, title: x.rot + ': ' + x.total + ' com tudo · ' + x.base + ' sem os itens' });
+        b.append(h('b', { text: x.rot }), h('span', { text: ' ' + (rd.base ? x.base : x.total) }));
+        b.onclick = () => { rd.escolher(x.k, rd.base); pintarAtr(); };
+        return b;
+      }), (() => { const l = h('label', { class: 'atq-atr-base', title: 'O valor só da ficha, sem somar equipamento e bônus' }); const c = h('input', { type: 'checkbox', id: 'at-dano-base' }); c.checked = !!rd.base; c.onchange = () => { rd.escolher(rd.k, c.checked); pintarAtr(); }; l.append(c, document.createTextNode(' Base (sem itens)')); return l; })());
+      if (btRolarDano) btRolarDano.textContent = rotRolar();
+    };
+    pintarAtr();
     const card = UI.modal({
       title: o.titulo ? 'Ataque com defesa · ' + String(o.titulo).replace(/^Aplicar a /, '') : 'Ataque com defesa', wide: true,
       onCancel: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); },
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
-        o.rolarDano ? h('div', { class: 'atq-rd' }, btn(`🎲 Rolar o dano da arma (${o.rolarDano.rot} ${o.rolarDano.valor}${o.rolarDano.valor - o.rolarDano.fixa > 0 ? ' · 1d' + (o.rolarDano.valor - o.rolarDano.fixa) + (o.rolarDano.fixa ? ' + ' + o.rolarDano.fixa : '') : ''})`, () => { const r = o.rolarDano.rolar(danoVd.v); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }), danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem)
+        o.rolarDano ? h('div', { class: 'atq-rd' }, rdEscolha, btRolarDano, danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem; lote 383: escolher o atributo)
         field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),

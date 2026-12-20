@@ -1710,6 +1710,13 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-vd { display: flex; justify-content: center; margin: 2px 0; }
 .atq-vt { font: 600 12px/1.2 var(--mono); color: #ffd36a; text-align: center; }
 .atq-rd-vd { display: inline-flex; margin-left: 6px; vertical-align: middle; }
+/* (lote 383) escolher o atributo do dano */
+.atq-rd-atr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.atq-atr { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2, transparent); color: inherit; cursor: pointer; }
+.atq-atr b { font-weight: 600; }
+.atq-atr span { font-variant-numeric: tabular-nums; opacity: .85; }
+.atq-atr.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.atq-atr-base { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-left: 4px; cursor: pointer; }
 .vant-anula { font-size: 11px; color: var(--fg-3); }
 .vant-c.anula { opacity: .75; }
 .atq-vs { font: 900 44px/1 var(--display, inherit); color: #e6ab4f; text-shadow: 0 3px 0 rgba(0,0,0,.6); animation: atqVs 1.2s ease-in-out infinite; }
@@ -15645,6 +15652,15 @@ const Fichas = (() => {
     const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), fonte = (pc.rol && pc.rol.fonte) || 'total';
     return ROLAVEIS.map(k => [k, R().NOMES[k] || k, Math.max(0, Math.round(R().valorDoAtributo(c, k, fonte) || 0))]);
   }
+  /* (lote 383) Os 5 atributos de ataque, com o valor com tudo (total) e o só da ficha, sem itens (base): a janela do
+     ataque deixa escolher qual rola o dano. → [[k, nome, total, base]] */
+  const DE_ATAQUE = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'];
+  function atributosDeDano(t) {
+    const l = linhaDoTok(t);
+    if (!l || l.ficha == null) return [];
+    const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), v = (k, f) => Math.max(0, Math.round(R().valorDoAtributo(c, k, f) || 0));
+    return DE_ATAQUE.map(k => [k, R().NOMES[k] || k, v(k, 'total'), v(k, 'base')]);
+  }
   /* Os números que o token mostra ao lado do nome (Força, Canalização Mágica, Defesa Física, Defesa Mágica, Esquiva),
      da ficha, com tudo o que soma — os mesmos valores da janelinha F. O mapa pede isto a cada quadro: a conta fica
      guardada para a linha da ficha (uma ficha que muda chega como linha nova) enquanto as regras da mesa não mudam. */
@@ -16438,7 +16454,7 @@ const Fichas = (() => {
     }
     return false;
   }
-  return { grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -29974,12 +29990,28 @@ const Luta = (() => {
     const danoVd = { v: o.rolarDano && o.rolarDano.vant ? o.rolarDano.vant : 0, el: h('span', { class: 'atq-rd-vd' }) };
     const pintarDanoVd = () => danoVd.el.replaceChildren(vantBox('at-dano', danoVd.v, nv => { danoVd.v = nv; pintarDanoVd(); }, true));
     if (o.rolarDano) pintarDanoVd();
+    /* (lote 383) o atributo do dano: um botão para cada um dos 5 de ataque (com o valor), e "Base" para o valor só da
+       ficha, sem os itens. Vem marcado o da arma. */
+    const rd = o.rolarDano, rdEscolha = h('div', { class: 'atq-rd-atr', role: 'group', 'aria-label': 'Atributo do dano' });
+    const rotRolar = () => `🎲 Rolar o dano (${rd.rot} ${rd.valor}${rd.valor - rd.fixa > 0 ? ' · 1d' + (rd.valor - rd.fixa) + (rd.fixa ? ' + ' + rd.fixa : '') : ''})`;
+    const btRolarDano = rd ? btn(rotRolar(), () => { const r = rd.rolar(danoVd.v); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }) : null;
+    const pintarAtr = () => {
+      if (!rd || !Array.isArray(rd.opcoes) || !rd.escolher) return;
+      rdEscolha.replaceChildren(...rd.opcoes.map(x => {
+        const b = h('button', { type: 'button', class: 'atq-atr' + (x.k === rd.k ? ' on' : ''), 'aria-pressed': x.k === rd.k ? 'true' : 'false', 'data-atr': x.k, title: x.rot + ': ' + x.total + ' com tudo · ' + x.base + ' sem os itens' });
+        b.append(h('b', { text: x.rot }), h('span', { text: ' ' + (rd.base ? x.base : x.total) }));
+        b.onclick = () => { rd.escolher(x.k, rd.base); pintarAtr(); };
+        return b;
+      }), (() => { const l = h('label', { class: 'atq-atr-base', title: 'O valor só da ficha, sem somar equipamento e bônus' }); const c = h('input', { type: 'checkbox', id: 'at-dano-base' }); c.checked = !!rd.base; c.onchange = () => { rd.escolher(rd.k, c.checked); pintarAtr(); }; l.append(c, document.createTextNode(' Base (sem itens)')); return l; })());
+      if (btRolarDano) btRolarDano.textContent = rotRolar();
+    };
+    pintarAtr();
     const card = UI.modal({
       title: o.titulo ? 'Ataque com defesa · ' + String(o.titulo).replace(/^Aplicar a /, '') : 'Ataque com defesa', wide: true,
       onCancel: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); },
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
-        o.rolarDano ? h('div', { class: 'atq-rd' }, btn(`🎲 Rolar o dano da arma (${o.rolarDano.rot} ${o.rolarDano.valor}${o.rolarDano.valor - o.rolarDano.fixa > 0 ? ' · 1d' + (o.rolarDano.valor - o.rolarDano.fixa) + (o.rolarDano.fixa ? ' + ' + o.rolarDano.fixa : '') : ''})`, () => { const r = o.rolarDano.rolar(danoVd.v); if (r && r.ok) { inDano.value = String(r.total); paint(); } }, { kind: 'small', id: 'at-rolar-dano' }), danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem)
+        o.rolarDano ? h('div', { class: 'atq-rd' }, rdEscolha, btRolarDano, danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem; lote 383: escolher o atributo)
         field('Elemento (a marca no chão)', selEl, 'stack'),
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
@@ -63540,10 +63572,18 @@ const Ataque = (() => {
     fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;
-    if (!(arma.dano > 0) && comFicha(de)) { const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', it = Fichas.rolaveis(de).find(x => x[0] === k); if (it) rolarDano = { rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) }; }
+    /* (lote 383) o atributo do dano: vem marcado o da arma, e a janela deixa trocar pelos 5 de ataque, com tudo (total) ou
+       só o da ficha, sem itens (base). */
+    if (!(arma.dano > 0) && comFicha(de)) {
+      const k = /^(FOR|DES|VIT|CAN|AGI)$/.test(arma.atr) ? arma.atr : 'FOR', ops = Fichas.atributosDeDano ? Fichas.atributosDeDano(de) : [], it = ops.find(x => x[0] === k);
+      if (it) rolarDano = { k, base: false, opcoes: ops.map(x => ({ k: x[0], rot: x[1], total: x[2], base: x[3] })), fx: fixa(de), rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) };
+    }
     Luta.ataque([alvo], {
       dano: arma.dano > 0 ? arma.dano : '', nome: arma.nome, el: arma.el || '', titulo: `${de.name} → ${alvo.name}`,
-      rolarDano: rolarDano ? Object.assign({ rolar: vt => { const r = Combate.rolarFixa(rolarDano.valor, rolarDano.fixa, vt || 0); if (r.ok) { const rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: 'Dano · ' + arma.nome, r: rr }); pub({ s: 'dado', titulo: 'Dano · ' + arma.nome, r: rr }); } return r; } }, rolarDano) : null,
+      rolarDano: rolarDano ? Object.assign({
+        // escolher o atributo (k) e se é o base: muda o valor e a fixa do rolar
+        escolher(k, base) { const o = this.opcoes.find(x => x.k === k); if (!o) return; this.k = k; this.base = !!base; this.rot = o.rot + (base ? ' (base)' : ''); this.valor = base ? o.base : o.total; this.fixa = Math.min(this.fx, this.valor); },
+        rolar(vt) { const rd = this, r = Combate.rolarFixa(rd.valor, rd.fixa, vt || 0); if (r.ok) { const tit = 'Dano · ' + arma.nome + ' · ' + rd.rot, rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: tit, r: rr }); pub({ s: 'dado', titulo: tit, r: rr }); } return r; } }, rolarDano) : null,
       animar: () => { golpe(c, de, alvo, false); return 380; },
       depois: (linhas, barra) => {
         // o golpe final: a barra (Vida) chegou a zero
