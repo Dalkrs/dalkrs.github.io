@@ -307,8 +307,8 @@ const Tools = (() => {
       else if (s.c === 'lights') { if (gm) items.push({ c: s.c, id: o.id, x: o.x, y: o.y }); }
     }
     if (!items.length) return null;
-    // (lote 391) o chefe com tentáculos de vida: as pontas vão junto
-    for (const it of items.slice()) { const o = it.c === 'tokens' && Store.get('tokens', it.id); if (o && o.vivo && o.vivo.k === 'chefe' && o.vivo.tv) for (const q of Store.scene().tokens) if (q.vivo && q.vivo.k === 'parte' && q.vivo.pa && q.vivo.pa.de === o.id && !items.some(x => x.id === q.id)) items.push({ c: 'tokens', id: q.id, x: q.x, y: q.y, size: tokWH(q) }); }
+    // (lote 391) o chefe com tentáculos (e o tentáculo do chão): as pontas vão junto
+    for (const it of items.slice()) { const o = it.c === 'tokens' && Store.get('tokens', it.id); if (o && o.vivo && (o.vivo.k === 'chefe' || o.vivo.k === 'solto')) for (const q of Store.scene().tokens) if (q.vivo && q.vivo.k === 'parte' && q.vivo.pa && q.vivo.pa.de === o.id && !items.some(x => x.id === q.id)) items.push({ c: 'tokens', id: q.id, x: q.x, y: q.y, size: tokWH(q) }); }
     return { type: 'move', p0: p, items, moved: false, lead: items.find(i => i.c === 'tokens') || items[0] };
   }
   function doMove(p, e) {
