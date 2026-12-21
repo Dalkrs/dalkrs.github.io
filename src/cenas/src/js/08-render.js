@@ -90,6 +90,8 @@ const Render = (() => {
   }
   /* (lote 48) A fumaça das chamas e as fagulhas: só com o objeto aceso (e, para os jogadores, à vista). Sem estado:
      cada fiapo é uma conta do tempo. */
+  let pxTetos = null; const TETO_CHK = document.createElement('canvas'), TETO_VIS = {};      // (lote 403) a tela do mapa em pixel deste quadro (com os telhados das casas abertas)
+  const FOGO_GRANDE = ['fogueira', 'lareira', 'fornalha', 'braseiro'];      // (lote 403) o fogo que derrete a neve e seca as poças
   function drawFumaca(c, sc, px, t) {
     if (!motion()) return;
     const gm = isGM();
@@ -1931,7 +1933,7 @@ const Render = (() => {
       ctx.imageSmoothingEnabled = true;
     }
     // (lote 251) o plano em pixel: desenhado uma vez (no cache) e ampliado sem suavizar quando o pixel de arte cabe
-    { const pxc = sc.px ? PixelMapa.canvasDe(sc) : null;
+    { const pxc = sc.px ? PixelMapa.canvasDe(sc) : null; pxTetos = pxc;
       if (pxc) {
         const dpr2 = window.devicePixelRatio || 1, artePx = (W / pxc.width) * z * dpr2; ctx.save(); ctx.imageSmoothingEnabled = artePx < 1; ctx.drawImage(pxc, 0, 0, W, H); ctx.restore();
         // (lote 260) a animação leve do mapa em pixel (só com o movimento ligado e de perto o bastante para ver)
@@ -1944,7 +1946,8 @@ const Render = (() => {
     if (vidaPx) {
       const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
       vidaPx._fx && (vidaPx._fx.bloq = bloqueioTer(sc, vidaPx));      // (lote 310) o capim não nasce na água, no fosso, na plataforma e na rocha pintados
-      ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks); ctx.restore();
+      const fogos = []; for (const tk of sc.tokens) { if (!tk.prop || !FOGO_GRANDE.includes(tk.prop) || (tk.light && tk.light.on === false) || (!isGM() && tk.hidden)) continue; const [x0, y0] = tokC(tk, sc); fogos.push({ id: tk.id, x: x0, y: y0, r: sc.cell * (tk.prop === 'fogueira' || tk.prop === 'braseiro' ? 2.6 : 2) }); }
+      ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks, fogos); ctx.restore();
     }
     drawGrid(sc, px);
     ctx.restore();
@@ -1996,6 +1999,39 @@ const Render = (() => {
     if (mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));      // (lote 282: 16 pontos por quadrado, gotas finas; 286: não dentro das construções)
 
     layer(c => drawUpper(c, sc, px, t));
+    // (lote 403) os telhados das casas abertas: por cima dos tokens; somem quando um token de jogador entra (o mestre vê meio
+    // transparente). Para o jogador com névoa, o telhado de uma casa que ele vê por fora fica por cima da névoa.
+    const tetosVis = [];
+    if (pxTetos && pxTetos._tetos && pxTetos._tetos.length && sc.tetos !== false) {
+      const kk = W / pxTetos.width, cellQ = sc.cell / ((pxTetos._tetos[0] || {}).q || 2), dentroDe = [];
+      for (const tk of sc.tokens) if (!tk.prop && tk.owner && !tk.hidden) { const [x0, y0] = tokC(tk, sc); dentroDe.push([Math.floor(x0 / cellQ), Math.floor(y0 / cellQ)]); }
+      const ab = abrigoDe(sc), chk = TETO_CHK.getContext('2d');
+      let amostra = null;
+      if (!gm && vo.vis) {      // o que o jogador enxerga, num quadrado por ponto (refeito a cada ~1/4 de segundo)
+        const agora = performance.now();
+        if (!TETO_VIS.t || agora - TETO_VIS.t > 250 || TETO_VIS.sc !== sc.id) {
+          const C = sc.cols | 0, R = sc.rows | 0, cv2 = TETO_VIS.cv || (TETO_VIS.cv = document.createElement('canvas')); cv2.width = C; cv2.height = R;
+          const g4 = cv2.getContext('2d', { willReadFrequently: true }); g4.clearRect(0, 0, C, R); g4.drawImage(vo.vis, 0, 0, C, R);
+          TETO_VIS.d = g4.getImageData(0, 0, C, R).data; TETO_VIS.C = C; TETO_VIS.R = R; TETO_VIS.t = agora; TETO_VIS.sc = sc.id;
+        }
+        amostra = (i, j) => i >= 0 && j >= 0 && i < TETO_VIS.C && j < TETO_VIS.R && TETO_VIS.d[(j * TETO_VIS.C + i) * 4 + 3] > 40;
+      }
+      for (const te of pxTetos._tetos) {
+        // só é casa o assoalho fechado pelas paredes (a ponte de tábuas e o deque ficam sem telhado)
+        const meio = te.meio || (te.meio = (() => { let best = null; for (let j = 0; j < te.gh; j++) for (let i = 0; i < te.gw; i++) if (te.dentro[j * te.gw + i]) { const d = Math.abs(i - te.gw / 2) + Math.abs(j - te.gh / 2); if (!best || d < best[2]) best = [i, j, d]; } return best; })());
+        if (!ab || !meio || chk.isPointInPath(ab, (te.x0 + meio[0] + 0.5) * cellQ, (te.y0 + meio[1] + 0.5) * cellQ, 'evenodd')) continue;
+        if (dentroDe.some(([i, j]) => i >= te.x0 && j >= te.y0 && i < te.x0 + te.gw && j < te.y0 + te.gh && te.dentro[(j - te.y0) * te.gw + (i - te.x0)])) continue;
+        const X = te.ax * kk, Y = te.ay * kk, Wd = te.cv.width * kk, Hd = te.cv.height * kk; if (!naVista(X + Wd / 2, Y + Hd / 2, Math.max(Wd, Hd))) continue;
+        let fora = false;
+        if (amostra) {      // a volta da casa (um quadrado para fora): se o jogador vê algum pedaço, vê o telhado
+          const q2 = te.gw / (Wd / sc.cell) || 2, i0 = Math.floor(te.x0 / (sc.cell / cellQ)) - 1, j0 = Math.floor(te.y0 / (sc.cell / cellQ)) - 1, i1 = Math.ceil((te.x0 + te.gw) / (sc.cell / cellQ)), j1 = Math.ceil((te.y0 + te.gh) / (sc.cell / cellQ));
+          for (let i = i0; i <= i1 && !fora; i++) fora = amostra(i, j0) || amostra(i, j1);
+          for (let j = j0; j <= j1 && !fora; j++) fora = amostra(i0, j) || amostra(i1, j);
+        }
+        if (fora) tetosVis.push([te.cv, X, Y, Wd, Hd]);
+        else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = gm ? 0.72 : 1; ctx.drawImage(te.cv, X, Y, Wd, Hd); ctx.restore(); }
+      }
+    }
 
     for (const s of sc.shapes) if (s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); }
     ctx.globalAlpha = 1;
@@ -2004,6 +2040,7 @@ const Render = (() => {
 
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
+    if (tetosVis.length) { ctx.save(); ctx.imageSmoothingEnabled = false; for (const [c2, X, Y, Wd, Hd] of tetosVis) ctx.drawImage(c2, X, Y, Wd, Hd); ctx.restore(); }      // (lote 403)
 
     // Véu do mestre: por cima do mapa, dos desenhos, dos efeitos e dos tokens; por baixo de tudo o que é da interface.
     if (gm && vo.veil) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.drawImage(vo.veil, 0, 0, vo.w, vo.h); ctx.restore(); }

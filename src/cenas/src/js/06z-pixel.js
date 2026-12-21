@@ -1084,6 +1084,45 @@ const PixelMapa = (() => {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
       if (h32(x, y, 225) < (v === 101 ? 0.16 : 0.08)) pocas.push(x + Math.round((h32(x, y, 226) - 0.5) * 6), y + Math.round((h32(x, y, 227) - 0.5) * 6), 2 + Math.floor(h32(x, y, 228) * 3));
     }
+    // (lote 403) os telhados por cima das casas abertas: cada pedaço de assoalho fechado (que não encosta na beira do mapa)
+    // é uma casa; o telhado dela fica pronto numa tela própria e o desenho da cena põe por cima dos tokens, até alguém entrar.
+    const tetos = [];
+    try {
+      const CH_ = H * q, vist = new Uint8Array(chao.length), WW = 119;
+      for (let i0 = 0; i0 < chao.length && tetos.length < 60; i0++) {
+        if (chao[i0] !== WW || vist[i0]) continue;
+        const pilha = [i0], cel = []; vist[i0] = 1; let beira = false, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        while (pilha.length) {
+          const k2 = pilha.pop(), cx = k2 % CW_, cy = (k2 / CW_) | 0; cel.push(k2);
+          if (cx === 0 || cy === 0 || cx === CW_ - 1 || cy === CH_ - 1) beira = true;
+          x0 = Math.min(x0, cx); y0 = Math.min(y0, cy); x1 = Math.max(x1, cx); y1 = Math.max(y1, cy);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const k3 = Y * CW_ + X; if (!vist[k3] && chao[k3] === WW) { vist[k3] = 1; pilha.push(k3); } }
+        }
+        if (beira || cel.length < 8 || cel.length > 2500 || cel.length > chao.length * 0.3) continue;
+        const dentro = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1)), gw = x1 - x0 + 1, gh = y1 - y0 + 1;
+        for (const k2 of cel) dentro[((k2 / CW_ | 0) - y0) * gw + (k2 % CW_ - x0)] = 1;
+        const SB = 1, AW = gw * B + SB * 2, AH = gh * B + SB * 2, ccv = document.createElement('canvas'); ccv.width = AW; ccv.height = AH;
+        const g2 = ccv.getContext('2d'), im = g2.createImageData(AW, AH), d = im.data;
+        const sd = x0 * 131 + y0 * 71, opc = ['barro', 'ardosia', 'sape', 'madeira'].filter(k3 => ROOF[k3]), tel = opc[sd % opc.length] || 'barro', pal = ROOF[tel] || ROOF.barro;
+        const horiz = gw >= gh, cxm = AW / 2, cym = AH / 2;
+        const cobreA = (X, Y) => { const gx = Math.floor((X - SB) / B), gy = Math.floor((Y - SB) / B); return gx >= 0 && gy >= 0 && gx < gw && gy < gh && dentro[gy * gw + gx]; };
+        const perto = (X, Y) => { for (let dy = -SB; dy <= SB; dy++) for (let dx = -SB; dx <= SB; dx++) if (cobreA(X + dx, Y + dy)) return true; return false; };
+        for (let Y = 0; Y < AH; Y++) for (let X = 0; X < AW; X++) {
+          if (!perto(X, Y)) continue;
+          const ss = horiz ? Y + 0.5 - cym : X + 0.5 - cxm, tt = horiz ? X : Y, face = Math.abs(ss) < 0.75 ? 3 : ss < 0 ? 2 : 1;
+          let c = telha(pal, tel, ss, tt, face, sd, X + x0 * B, Y + y0 * B);
+          if (!cobreA(X, Y) || !cobreA(X + 1, Y) || !cobreA(X - 1, Y) || !cobreA(X, Y + 1) || !cobreA(X, Y - 1)) c = [c[0] * 0.6, c[1] * 0.6, c[2] * 0.6];      // o beiral
+          const o2 = (Y * AW + X) * 4; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255;
+        }
+        if (h32(sd, 3, 241) < 0.45 && AW > 10 && AH > 10) {      // a chaminé (só em parte das casas)
+          const chx = Math.round(AW * (0.25 + 0.5 * h32(sd, 4, 241))), chy = Math.round(AH * (horiz ? 0.3 : 0.5));
+          for (let Y = chy - 2; Y <= chy + 2; Y++) for (let X = chx - 2; X <= chx + 2; X++) { if (X < 0 || Y < 0 || X >= AW || Y >= AH) continue; const o2 = (Y * AW + X) * 4, br = Math.abs(X - chx) === 2 || Math.abs(Y - chy) === 2; const c = br ? [70, 60, 56] : Math.abs(X - chx) + Math.abs(Y - chy) <= 1 ? [30, 26, 24] : [124, 110, 100]; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255; }
+        }
+        g2.putImageData(im, 0, 0);
+        tetos.push({ cv: ccv, ax: x0 * B - SB, ay: y0 * B - SB, q, x0, y0, gw, gh, dentro });
+      }
+    } catch (e) { console.error(e); }
+    cv._tetos = tetos;
     cv._fx = { lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
@@ -1155,7 +1194,14 @@ const PixelMapa = (() => {
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
   function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
   const ACUM = new Map();      // (lote 402) quando a chuva ou a neve começou em cada cena (neste aparelho)
-  function desenharFx(ctx, cv, k, t, vis, rico, sc, toks) {
+  const FOGO_DESDE = new Map();      // (lote 403) desde quando cada fogo grande está aceso (neste aparelho): o derretido cresce
+  function derretido(fogos, k) {      // os círculos (em pixels de arte) em volta de cada fogo grande, crescendo em ~40 s
+    const agora = Date.now(), vivos = new Set(), out = [];
+    for (const f of fogos || []) { vivos.add(f.id); if (!FOGO_DESDE.has(f.id)) FOGO_DESDE.set(f.id, agora); const u = Math.min(1, (agora - FOGO_DESDE.get(f.id)) / 40000); if (u > 0.02) out.push([f.x / k, f.y / k, f.r / k * (0.15 + 0.85 * u), f.id]); }
+    for (const id of [...FOGO_DESDE.keys()]) if (!vivos.has(id)) FOGO_DESDE.delete(id);
+    return out;
+  }
+  function desenharFx(ctx, cv, k, t, vis, rico, sc, toks, fogos) {
     const f = cv && cv._fx; if (!f) return;
     if (rico !== false) try { vida(ctx, cv, k, t, vis, sc, toks); } catch (e) { if (!desenharFx._err) { desenharFx._err = 1; console.error(e); } }
     const T = t / 1000, sq = Math.max(k, 0.5);
@@ -1241,20 +1287,28 @@ const PixelMapa = (() => {
           if (!cn) {
             cn = document.createElement('canvas'); cn.width = f.PW; cn.height = f.PH; const g2 = cn.getContext('2d'), im = g2.createImageData(f.PW, f.PH), d = im.data, lim = st / 10 * 0.62;
             for (let i = 0; i < f.lab.length; i++) {
-              const v = f.lab[i]; if (v === 97 || v === 76 || v === 95) continue;
+              const v = f.lab[i]; if (v === 97 || v === 76 || v === 95 || v === 119) continue;
               const x = i % f.PW, y = (i / f.PW) | 0, hh = vnoise(x, y, 9, 229) * 0.75 + vnoise(x, y, 3, 233) * 0.17 + h32(x, y, 231) * 0.08;
               if (hh < 1 - lim * (f.alto && f.alto[i] ? 1.5 : 1)) continue;
               const mio = hh > 1 - lim * 0.75; d[i * 4] = mio ? 238 : 214; d[i * 4 + 1] = mio ? 243 : 224; d[i * 4 + 2] = mio ? 250 : 238; d[i * 4 + 3] = mio ? 245 : 200;
             }
             g2.putImageData(im, 0, 0); f.neveCv[st] = cn;
           }
-          const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cn, 0, 0, f.PW * k, f.PH * k); ctx.imageSmoothingEnabled = sm;
+          const dr = derretido(fogos, k); let src = cn;
+          if (dr.length) {      // (lote 403) o fogo derrete a neve em volta: círculos de borda irregular apagados numa cópia
+            const sc2 = f.neveTmp || (f.neveTmp = document.createElement('canvas')); if (sc2.width !== f.PW || sc2.height !== f.PH) { sc2.width = f.PW; sc2.height = f.PH; }
+            const g3 = sc2.getContext('2d'); g3.globalCompositeOperation = 'copy'; g3.drawImage(cn, 0, 0); g3.globalCompositeOperation = 'destination-out'; g3.fillStyle = '#000';
+            for (const [x, y, r, id] of dr) { const sdd = hashStr(String(id)) % 997; for (let a2 = 0; a2 < 14; a2++) { const an = a2 / 14 * Math.PI * 2, rr = r * (0.78 + 0.22 * h32(a2, sdd, 243)); g3.beginPath(); g3.arc(x + Math.cos(an) * rr * 0.45, y + Math.sin(an) * rr * 0.45, rr * 0.6, 0, Math.PI * 2); g3.fill(); } }
+            g3.globalCompositeOperation = 'source-over'; src = sc2;
+          }
+          const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(src, 0, 0, f.PW * k, f.PH * k); ctx.imageSmoothingEnabled = sm;
         }
       }
       if (chove) {
-        const pc = f.pocas || [];
+        const pc = f.pocas || [], secos = derretido(fogos, k);
         for (let i = 0; i < pc.length; i += 3) {
           const x = pc[i], y = pc[i + 1], r = pc[i + 2] * (0.4 + 0.6 * fr); if (!vis(x * k, y * k) || r < 1) continue;
+          if (secos.some(([fx, fy, fr2]) => Math.hypot(x - fx, y - fy) < fr2)) continue;      // (lote 403) perto do fogo, seca
           ctx.fillStyle = 'rgba(40,60,86,0.42)'; ctx.fillRect((x - r) * k, (y - r * 0.5) * k, r * 2 * k, r * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.8) * k, r * 1.2 * k, r * 1.6 * k);
           ctx.fillStyle = 'rgba(170,196,220,0.35)'; ctx.fillRect((x - r * 0.5) * k, (y - r * 0.5) * k, sq, sq);
           const u = (T * 0.9 + i * 0.37) % 1;          // o anel da gota
