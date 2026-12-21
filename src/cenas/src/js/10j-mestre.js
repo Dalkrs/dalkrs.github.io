@@ -307,7 +307,7 @@ const Mestre = (() => {
   const selTokens = () => selOf('tokens').filter(t => !t.prop);
   function painelVez() {
     const tn = Store.scene().turn, e = vezDe(tn), sel = selTokens(), fora = sel.filter(t => !inTurn(tn, t.id));
-    if (!tn.list.length) return [K.note('Ninguém na ordem ainda.'), linha(acao('Abrir a aba Turnos', () => UI.openTab('turn'), { icon: 'turns', id: 'mtp-aba' }))];
+    if (!tn.list.length) return [K.note('Ninguém na ordem ainda. Para um combate dinâmico, sem ordem, use o token fantasma.'), linha(acao('Abrir a aba Turnos', () => UI.openTab('turn'), { icon: 'turns', id: 'mtp-aba' }), acao('Token fantasma', () => { Act.turnFantasma(true); UI.toast('Token fantasma na ordem: passe a Rodada com "Próximo turno".', { action: 'Desfazer', run: Tools.undo }); }, { icon: 'next', id: 'mtp-fantasma' }))];
     return [
       h('p', { class: 'mt-pop-s', id: 'mtp-vez-txt', text: tn.on ? `Rodada ${tn.round || 1}${e ? ' · vez de ' + turnName(e) : ''}` : 'Combate parado' }),
       linha(K.btn(tn.on ? 'Próximo turno' : 'Iniciar o combate', () => UI.passarTurno(1), { kind: 'primary small', icon: 'next', id: 'mtp-prox' })),

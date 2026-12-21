@@ -470,7 +470,7 @@ const PainelBarras = (() => {
   /* ---------------- quem aparece ---------------- */
   // os tokens da cena com barra, e os da vez
   const tokensComBarra = sc => sc.tokens.filter(t => !t.prop && barrasDoToken(t).length);
-  const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? turnToks(e) : []; };
+  const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? vezToks(e, sc) : []; };
   function meus(sc) {
     if (isGM()) return [];
     return sc.tokens.filter(t => ownsTok(t) && t.char && !t.prop && (() => { const l = Fichas.get(t.char); return !!(l && (l.dono_id === App.viewer || (typeof Fichas.eu === 'function' && Fichas.eu() && l.dono_id === Fichas.eu()))); })());
@@ -809,10 +809,11 @@ const PainelBarras = (() => {
   function depoisDaVez(antes) {
     if (!isGM() || !ligado()) return;
     const sc = Store.scene(), tn = sc.turn;
-    if (!tn.on || tn.cur === antes.cur) return;
+    // (lote 409) a mesma vez numa rodada nova (o token fantasma sozinho, ou um só na ordem) e o começo do combate também contam
+    if (!tn.on || (tn.cur === antes.cur && antes.on && (tn.round || 1) === (antes.round || 1))) return;
     if (antes.on && antes.cur) {
       const e = tn.list.find(x => x.id === antes.cur);
-      if (e) { rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(turnToks(e), 'fim'); }
+      if (e) { const qs = vezToks(e, sc); rodarEm(qs, (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(qs, 'fim'); }
     }
     rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a), 'Começo do turno: painel de barras');
     encsNaVez(daVez(sc), 'comeco');

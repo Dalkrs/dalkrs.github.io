@@ -734,6 +734,12 @@ const bandOf = (tn, id) => tn.list.find(e => isBand(e) && e.toks.includes(id)) |
 const inTurn = (tn, id) => tn.list.some(e => e.token === id || (isBand(e) && e.toks.includes(id)));
 // Os tokens de uma entrada que existem na cena: o dela, ou os da faixa.
 const turnToks = e => (e.token ? [Store.get('tokens', e.token)] : isBand(e) ? e.toks.map(id => Store.get('tokens', id)) : []).filter(Boolean);
+/* (lote 409) O token fantasma: uma linha "Rodada" na ordem, sem token no mapa, para o combate dinâmico. Na vez dele,
+   todos os tokens da cena que não estão na ordem fazem o começo do turno (o +2 de Mana e o resto das barras do painel);
+   as condições e as marcas deles já contam na virada da rodada. Fica sempre no fim da ordem e não rola iniciativa. */
+const isFantasma = e => !!e && !!e.fantasma;
+const fantasmaToks = (sc, tn) => sc.tokens.filter(t => !t.prop && !inTurn(tn || sc.turn, t.id));
+const vezToks = (e, sc) => (isFantasma(e) ? fantasmaToks(sc || Store.scene()) : turnToks(e));
 // Tira tokens da ordem: as linhas deles e o lugar deles nas faixas (a faixa fica, mesmo vazia: quem decide é o mestre).
 function turnDrop(tn, ids) {
   const fora = new Set(ids);
@@ -756,8 +762,8 @@ const rollText = (d, b) => `${d} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`;        
 // Ordena por iniciativa, a maior primeiro; quem não tem fica no fim. Empate com a faixa de um grupo: o outro vai antes
 // (o jogador que empata com a faixa joga primeiro). Outros empates: maior bônus; depois, a ordem em que já estavam.
 function turnSort(list) {
-  const rows = list.map((e, i) => ({ e, i, v: e.init == null || !isFinite(e.init) ? -Infinity : Number(e.init), b: turnBonus(e), f: isBand(e) ? 1 : 0 }));
-  rows.sort((p, q) => (p.v === q.v ? 0 : q.v - p.v) || (p.f - q.f) || (q.b - p.b) || (p.i - q.i));
+  const rows = list.map((e, i) => ({ e, i, g: isFantasma(e) ? 1 : 0, v: e.init == null || !isFinite(e.init) ? -Infinity : Number(e.init), b: turnBonus(e), f: isBand(e) ? 1 : 0 }));
+  rows.sort((p, q) => (p.g - q.g) || (p.v === q.v ? 0 : q.v - p.v) || (p.f - q.f) || (q.b - p.b) || (p.i - q.i));
   for (let i = 0; i < rows.length; i++) list[i] = rows[i].e;
   return list;
 }
@@ -1347,6 +1353,17 @@ const Act = {
     Store.tx('Adicionar aos turnos', () => Store.scn({ turn: tn }));
     return n;
   },
+  // (lote 409) Põe (ou tira) o token fantasma: a linha "Rodada" no fim da ordem. Devolve true se ele ficou na ordem.
+  turnFantasma(on) {
+    const tem = Store.scene().turn.list.some(isFantasma);
+    if (on === undefined) on = !tem;
+    if (on === tem) return tem;
+    Act.turnPatch(x => {
+      if (on) { x.list.push({ id: uid('tn'), token: null, name: 'Rodada', fantasma: true, init: null, roll: null, k: 1 }); if (!x.cur) x.cur = x.list[0].id; }
+      else { const before = x.list.slice(); x.list = x.list.filter(e => !isFantasma(e)); turnKeepCur(x, before); if (!x.list.length) { x.on = false; x.cur = null; } }
+    }, on ? 'Token fantasma' : 'Tirar o token fantasma');
+    return on;
+  },
   // Entrada avulsa (sem token no mapa): nome, bônus de iniciativa e quantos turnos tem por rodada.
   turnLoose(name, bonus, turns) {
     const n = clampTurns(turns), grp = uid('gr'), b = clampIni(bonus);
@@ -1540,7 +1557,7 @@ const Act = {
   turnRoll(ids) {
     const sc = Store.scene(), tn = clone(sc.turn), want = new Set(ids), out = [];
     for (const e of tn.list) {
-      if (!want.has(e.id)) continue;
+      if (!want.has(e.id) || isFantasma(e)) continue;
       const b = turnBonus(e), d = rollDie(20);
       e.init = d + b; e.roll = { d, b };
       out.push({ id: e.id, name: turnName(e), tokenId: e.token || null, d, bonus: b, total: d + b });
@@ -1573,7 +1590,7 @@ const Act = {
       // Combate parado: o primeiro "próximo turno" só começa o combate, na vez de quem já estava marcado.
       tn.on = true; tn.back = 0; tn.andou = false;
       // (lote 80) com todos já com iniciativa, o combate começa pelo topo da ordem
-      if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null)) tn.cur = tn.list[0].id;
+      if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null || isFantasma(e))) tn.cur = tn.list[0].id;
       turnPularSurpresos(tn);
       Store.tx('Iniciar combate', () => Store.scn({ turn: tn }));
       if (typeof Especial !== 'undefined') Especial.comecou(Store.scene());      // (lote 322) a primeira foto, para o Rebobinar

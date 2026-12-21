@@ -3328,7 +3328,7 @@ const UI = (() => {
   }
   // "Rolar iniciativa": rola para quem ainda não tem. Se todos já têm, pergunta antes de trocar os valores.
   function rollAll() {
-    const tn = Store.scene().turn, missing = tn.list.filter(e => e.init == null);
+    const tn = Store.scene().turn, missing = tn.list.filter(e => e.init == null && !isFantasma(e));
     if (!tn.list.length) return;
     if (missing.length) { rollToast(Act.turnRoll(missing.map(e => e.id))); return; }
     confirmBox('Rolar de novo a iniciativa de todos?', 'Todos já têm iniciativa. Os valores de agora serão trocados pelos da rolagem nova.', 'Rolar de novo')
@@ -3447,14 +3447,16 @@ const UI = (() => {
           // (na tela, a marca "vez" vem logo depois do nome; no texto, fica no fim, para o rótulo sair inteiro)
           h('span', { class: 'turn-t' }, h('span', { class: 'turn-n', text: name }),
             k > 1 ? h('span', { class: 'turn-k', text: ` · ${k}º turno` }) : null,
+            isFantasma(e) ? h('span', { class: 'turn-g', id: `tf-${e.id}`, text: 'fantasma · todos fora da ordem', title: 'Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. Fica sempre no fim.' }) : null,
             band ? h('span', { class: 'turn-g', text: `grupo · ${membros.length}`, title: membros.map(x => tokName(x)).join(', ') || 'Ninguém nesta faixa agora' }) : null,
             rolled ? h('span', { class: 'turn-r', text: `(${rolled})`, title: `Rolagem: ${e.init} = ${rolled}` }) : null,
             cur ? h('span', { class: 'turn-now', text: 'vez' }) : null,
             sur, reac, inv)),
-        gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
+        isFantasma(e) ? h('span', { class: 'turn-i', text: '' })
+        : gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
           { step: 1, label: 'Iniciativa de ' + label, title: rolled ? `Iniciativa de ${label}: ${e.init} (${rolled})` : 'Iniciativa de ' + label })
           : h('span', { class: 'turn-i', text: e.init == null ? '–' : fmt(e.init) }),
-        gm ? iconBtn('die', `Rolar a iniciativa de ${label} (1d20 ${rollText('', turnBonus(e)).trim()})`, () => rollToast(Act.turnRoll([e.id])), { size: 15, cls: 'turn-d', id: `tr-${e.id}` }) : null,
+        gm && isFantasma(e) ? null : gm ? iconBtn('die', `Rolar a iniciativa de ${label} (1d20 ${rollText('', turnBonus(e)).trim()})`, () => rollToast(Act.turnRoll([e.id])), { size: 15, cls: 'turn-d', id: `tr-${e.id}` }) : null,
         gm && t && iniOffer(t, e) ? h('button', { type: 'button', class: 'turn-mesa', id: `tm-${e.id}`, title: `${iniOffer(t, e).nome} rolou ${iniOffer(t, e).v} de iniciativa pela mesa ao vivo. Clique para anotar aqui.`, onclick: () => noteIni(t) },
           icon('down', 12), h('span', { text: String(iniOffer(t, e).v) })) : null,
         // a faixa (mudar) e a reação ficam num grupo à parte, antes de subir/descer/tirar
@@ -3480,7 +3482,7 @@ const UI = (() => {
     });
     const selToks = selOf('tokens').filter(k => !k.prop);
     const step = d => passarTurno(d);
-    const missing = tn.list.filter(e => e.init == null).length;
+    const missing = tn.list.filter(e => e.init == null && !isFantasma(e)).length;
     return [
       h('div', { class: 'turn-head' },
         h('div', null, h('div', { class: 'p-sub', text: tn.on ? 'Combate em andamento' : 'Combate parado' }), h('div', { class: 'round', text: 'Rodada ' + tn.round })),
@@ -3495,7 +3497,12 @@ const UI = (() => {
       gm ? h('div', { class: 'row' },
         btn(selToks.length ? `Adicionar ${selToks.length} selecionado${selToks.length > 1 ? 's' : ''}` : 'Adicionar selecionados', () => { if (!Act.turnAdd(selToks)) toast(selToks.length === 1 ? 'Ele já está na ordem.' : 'Já estão todos na ordem.'); }, { icon: 'plus', disabled: !selToks.length }),
         btn('Faixa de grupo', () => bandBox(null), { icon: 'users', id: 'turnBand', disabled: !selToks.length, title: 'Junta os tokens selecionados numa linha só da ordem, com uma iniciativa (1d20 + o valor da faixa) rolada uma vez no combate' }),
-        btn('Entrada avulsa', looseBox, { id: 'turnLoose', title: 'Põe na ordem algo que não tem token no mapa: armadilha, reforço, evento' })) : null,
+        btn('Entrada avulsa', looseBox, { id: 'turnLoose', title: 'Põe na ordem algo que não tem token no mapa: armadilha, reforço, evento' }),
+        // (lote 409) o token fantasma: o combate dinâmico, sem ninguém na ordem
+        btn(tn.list.some(isFantasma) ? 'Tirar o fantasma' : 'Token fantasma', () => {
+          const on = Act.turnFantasma();
+          toast(on ? 'Token fantasma na ordem. Cada vez que a Rodada passa, quem não está na ordem ganha o começo do turno (+2 de Mana).' : 'O token fantasma saiu da ordem.', { action: 'Desfazer', run: Tools.undo, long: on });
+        }, { icon: 'turns', id: 'turnFantasma', on: tn.list.some(isFantasma), title: 'Uma linha "Rodada" no fim da ordem, para o combate dinâmico. Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. As condições e as marcas contam a rodada.' })) : null,
       gm && tn.list.length ? h('div', { class: 'row' },
         btn('Rolar iniciativa', rollAll, { icon: 'die', id: 'turnRoll', title: missing ? 'Rola 1d20 + Iniciativa para quem ainda não tem iniciativa e ordena a lista' : 'Todos já têm iniciativa: rolar de novo troca os valores (a mesa pergunta antes)' }),
         btn(tn.on ? 'Encerrar' : 'Iniciar', () => { if (tn.on) { encerrarCombate(); return; } const antes = vezAgora(); Act.turnPatch(x => { x.on = true; x.cid = uid('cb'); x.round = 1; x.cur = x.list[0].id; x.back = 0; turnPularSurpresos(x); }, 'Iniciar combate'); depoisDaVez(antes, 1); },
@@ -3525,7 +3532,7 @@ const UI = (() => {
   function barrinhasPrefs() { let semTela = false; try { semTela = localStorage.getItem('tinycats:testes-sem-barrinhas') === '1'; } catch (e) { /* sem armazenamento */ } if (semTela) return { combate: false, rodada: false, vez: false }; const p = Store.S.prefs.barrinhas; return Object.assign({}, BARRINHAS_PADRAO, p && typeof p === 'object' ? p : {}); }
   function tokensDe(sc, entradas) {
     const ids = [];
-    for (const e of entradas) { if (e.token) ids.push(e.token); if (isBand(e)) ids.push(...e.toks); }
+    for (const e of entradas) { if (e.token) ids.push(e.token); if (isBand(e)) ids.push(...e.toks); if (isFantasma(e)) ids.push(...fantasmaToks(sc).map(t => t.id)); }
     return [...new Set(ids)].map(id => Store.get('tokens', id)).filter(t => t && !t.prop && (t.bars || []).some(b => b && b.on !== false));
   }
   const tokensDoCombate = sc => tokensDe(sc, sc.turn.list);

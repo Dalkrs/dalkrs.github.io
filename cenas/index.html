@@ -15220,6 +15220,12 @@ const bandOf = (tn, id) => tn.list.find(e => isBand(e) && e.toks.includes(id)) |
 const inTurn = (tn, id) => tn.list.some(e => e.token === id || (isBand(e) && e.toks.includes(id)));
 // Os tokens de uma entrada que existem na cena: o dela, ou os da faixa.
 const turnToks = e => (e.token ? [Store.get('tokens', e.token)] : isBand(e) ? e.toks.map(id => Store.get('tokens', id)) : []).filter(Boolean);
+/* (lote 409) O token fantasma: uma linha "Rodada" na ordem, sem token no mapa, para o combate dinâmico. Na vez dele,
+   todos os tokens da cena que não estão na ordem fazem o começo do turno (o +2 de Mana e o resto das barras do painel);
+   as condições e as marcas deles já contam na virada da rodada. Fica sempre no fim da ordem e não rola iniciativa. */
+const isFantasma = e => !!e && !!e.fantasma;
+const fantasmaToks = (sc, tn) => sc.tokens.filter(t => !t.prop && !inTurn(tn || sc.turn, t.id));
+const vezToks = (e, sc) => (isFantasma(e) ? fantasmaToks(sc || Store.scene()) : turnToks(e));
 // Tira tokens da ordem: as linhas deles e o lugar deles nas faixas (a faixa fica, mesmo vazia: quem decide é o mestre).
 function turnDrop(tn, ids) {
   const fora = new Set(ids);
@@ -15242,8 +15248,8 @@ const rollText = (d, b) => `${d} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`;        
 // Ordena por iniciativa, a maior primeiro; quem não tem fica no fim. Empate com a faixa de um grupo: o outro vai antes
 // (o jogador que empata com a faixa joga primeiro). Outros empates: maior bônus; depois, a ordem em que já estavam.
 function turnSort(list) {
-  const rows = list.map((e, i) => ({ e, i, v: e.init == null || !isFinite(e.init) ? -Infinity : Number(e.init), b: turnBonus(e), f: isBand(e) ? 1 : 0 }));
-  rows.sort((p, q) => (p.v === q.v ? 0 : q.v - p.v) || (p.f - q.f) || (q.b - p.b) || (p.i - q.i));
+  const rows = list.map((e, i) => ({ e, i, g: isFantasma(e) ? 1 : 0, v: e.init == null || !isFinite(e.init) ? -Infinity : Number(e.init), b: turnBonus(e), f: isBand(e) ? 1 : 0 }));
+  rows.sort((p, q) => (p.g - q.g) || (p.v === q.v ? 0 : q.v - p.v) || (p.f - q.f) || (q.b - p.b) || (p.i - q.i));
   for (let i = 0; i < rows.length; i++) list[i] = rows[i].e;
   return list;
 }
@@ -15833,6 +15839,17 @@ const Act = {
     Store.tx('Adicionar aos turnos', () => Store.scn({ turn: tn }));
     return n;
   },
+  // (lote 409) Põe (ou tira) o token fantasma: a linha "Rodada" no fim da ordem. Devolve true se ele ficou na ordem.
+  turnFantasma(on) {
+    const tem = Store.scene().turn.list.some(isFantasma);
+    if (on === undefined) on = !tem;
+    if (on === tem) return tem;
+    Act.turnPatch(x => {
+      if (on) { x.list.push({ id: uid('tn'), token: null, name: 'Rodada', fantasma: true, init: null, roll: null, k: 1 }); if (!x.cur) x.cur = x.list[0].id; }
+      else { const before = x.list.slice(); x.list = x.list.filter(e => !isFantasma(e)); turnKeepCur(x, before); if (!x.list.length) { x.on = false; x.cur = null; } }
+    }, on ? 'Token fantasma' : 'Tirar o token fantasma');
+    return on;
+  },
   // Entrada avulsa (sem token no mapa): nome, bônus de iniciativa e quantos turnos tem por rodada.
   turnLoose(name, bonus, turns) {
     const n = clampTurns(turns), grp = uid('gr'), b = clampIni(bonus);
@@ -16026,7 +16043,7 @@ const Act = {
   turnRoll(ids) {
     const sc = Store.scene(), tn = clone(sc.turn), want = new Set(ids), out = [];
     for (const e of tn.list) {
-      if (!want.has(e.id)) continue;
+      if (!want.has(e.id) || isFantasma(e)) continue;
       const b = turnBonus(e), d = rollDie(20);
       e.init = d + b; e.roll = { d, b };
       out.push({ id: e.id, name: turnName(e), tokenId: e.token || null, d, bonus: b, total: d + b });
@@ -16059,7 +16076,7 @@ const Act = {
       // Combate parado: o primeiro "próximo turno" só começa o combate, na vez de quem já estava marcado.
       tn.on = true; tn.back = 0; tn.andou = false;
       // (lote 80) com todos já com iniciativa, o combate começa pelo topo da ordem
-      if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null)) tn.cur = tn.list[0].id;
+      if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null || isFantasma(e))) tn.cur = tn.list[0].id;
       turnPularSurpresos(tn);
       Store.tx('Iniciar combate', () => Store.scn({ turn: tn }));
       if (typeof Especial !== 'undefined') Especial.comecou(Store.scene());      // (lote 322) a primeira foto, para o Rebobinar
@@ -28620,7 +28637,7 @@ const UI = (() => {
   }
   // "Rolar iniciativa": rola para quem ainda não tem. Se todos já têm, pergunta antes de trocar os valores.
   function rollAll() {
-    const tn = Store.scene().turn, missing = tn.list.filter(e => e.init == null);
+    const tn = Store.scene().turn, missing = tn.list.filter(e => e.init == null && !isFantasma(e));
     if (!tn.list.length) return;
     if (missing.length) { rollToast(Act.turnRoll(missing.map(e => e.id))); return; }
     confirmBox('Rolar de novo a iniciativa de todos?', 'Todos já têm iniciativa. Os valores de agora serão trocados pelos da rolagem nova.', 'Rolar de novo')
@@ -28739,14 +28756,16 @@ const UI = (() => {
           // (na tela, a marca "vez" vem logo depois do nome; no texto, fica no fim, para o rótulo sair inteiro)
           h('span', { class: 'turn-t' }, h('span', { class: 'turn-n', text: name }),
             k > 1 ? h('span', { class: 'turn-k', text: ` · ${k}º turno` }) : null,
+            isFantasma(e) ? h('span', { class: 'turn-g', id: `tf-${e.id}`, text: 'fantasma · todos fora da ordem', title: 'Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. Fica sempre no fim.' }) : null,
             band ? h('span', { class: 'turn-g', text: `grupo · ${membros.length}`, title: membros.map(x => tokName(x)).join(', ') || 'Ninguém nesta faixa agora' }) : null,
             rolled ? h('span', { class: 'turn-r', text: `(${rolled})`, title: `Rolagem: ${e.init} = ${rolled}` }) : null,
             cur ? h('span', { class: 'turn-now', text: 'vez' }) : null,
             sur, reac, inv)),
-        gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
+        isFantasma(e) ? h('span', { class: 'turn-i', text: '' })
+        : gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
           { step: 1, label: 'Iniciativa de ' + label, title: rolled ? `Iniciativa de ${label}: ${e.init} (${rolled})` : 'Iniciativa de ' + label })
           : h('span', { class: 'turn-i', text: e.init == null ? '–' : fmt(e.init) }),
-        gm ? iconBtn('die', `Rolar a iniciativa de ${label} (1d20 ${rollText('', turnBonus(e)).trim()})`, () => rollToast(Act.turnRoll([e.id])), { size: 15, cls: 'turn-d', id: `tr-${e.id}` }) : null,
+        gm && isFantasma(e) ? null : gm ? iconBtn('die', `Rolar a iniciativa de ${label} (1d20 ${rollText('', turnBonus(e)).trim()})`, () => rollToast(Act.turnRoll([e.id])), { size: 15, cls: 'turn-d', id: `tr-${e.id}` }) : null,
         gm && t && iniOffer(t, e) ? h('button', { type: 'button', class: 'turn-mesa', id: `tm-${e.id}`, title: `${iniOffer(t, e).nome} rolou ${iniOffer(t, e).v} de iniciativa pela mesa ao vivo. Clique para anotar aqui.`, onclick: () => noteIni(t) },
           icon('down', 12), h('span', { text: String(iniOffer(t, e).v) })) : null,
         // a faixa (mudar) e a reação ficam num grupo à parte, antes de subir/descer/tirar
@@ -28772,7 +28791,7 @@ const UI = (() => {
     });
     const selToks = selOf('tokens').filter(k => !k.prop);
     const step = d => passarTurno(d);
-    const missing = tn.list.filter(e => e.init == null).length;
+    const missing = tn.list.filter(e => e.init == null && !isFantasma(e)).length;
     return [
       h('div', { class: 'turn-head' },
         h('div', null, h('div', { class: 'p-sub', text: tn.on ? 'Combate em andamento' : 'Combate parado' }), h('div', { class: 'round', text: 'Rodada ' + tn.round })),
@@ -28787,7 +28806,12 @@ const UI = (() => {
       gm ? h('div', { class: 'row' },
         btn(selToks.length ? `Adicionar ${selToks.length} selecionado${selToks.length > 1 ? 's' : ''}` : 'Adicionar selecionados', () => { if (!Act.turnAdd(selToks)) toast(selToks.length === 1 ? 'Ele já está na ordem.' : 'Já estão todos na ordem.'); }, { icon: 'plus', disabled: !selToks.length }),
         btn('Faixa de grupo', () => bandBox(null), { icon: 'users', id: 'turnBand', disabled: !selToks.length, title: 'Junta os tokens selecionados numa linha só da ordem, com uma iniciativa (1d20 + o valor da faixa) rolada uma vez no combate' }),
-        btn('Entrada avulsa', looseBox, { id: 'turnLoose', title: 'Põe na ordem algo que não tem token no mapa: armadilha, reforço, evento' })) : null,
+        btn('Entrada avulsa', looseBox, { id: 'turnLoose', title: 'Põe na ordem algo que não tem token no mapa: armadilha, reforço, evento' }),
+        // (lote 409) o token fantasma: o combate dinâmico, sem ninguém na ordem
+        btn(tn.list.some(isFantasma) ? 'Tirar o fantasma' : 'Token fantasma', () => {
+          const on = Act.turnFantasma();
+          toast(on ? 'Token fantasma na ordem. Cada vez que a Rodada passa, quem não está na ordem ganha o começo do turno (+2 de Mana).' : 'O token fantasma saiu da ordem.', { action: 'Desfazer', run: Tools.undo, long: on });
+        }, { icon: 'turns', id: 'turnFantasma', on: tn.list.some(isFantasma), title: 'Uma linha "Rodada" no fim da ordem, para o combate dinâmico. Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. As condições e as marcas contam a rodada.' })) : null,
       gm && tn.list.length ? h('div', { class: 'row' },
         btn('Rolar iniciativa', rollAll, { icon: 'die', id: 'turnRoll', title: missing ? 'Rola 1d20 + Iniciativa para quem ainda não tem iniciativa e ordena a lista' : 'Todos já têm iniciativa: rolar de novo troca os valores (a mesa pergunta antes)' }),
         btn(tn.on ? 'Encerrar' : 'Iniciar', () => { if (tn.on) { encerrarCombate(); return; } const antes = vezAgora(); Act.turnPatch(x => { x.on = true; x.cid = uid('cb'); x.round = 1; x.cur = x.list[0].id; x.back = 0; turnPularSurpresos(x); }, 'Iniciar combate'); depoisDaVez(antes, 1); },
@@ -28817,7 +28841,7 @@ const UI = (() => {
   function barrinhasPrefs() { let semTela = false; try { semTela = localStorage.getItem('tinycats:testes-sem-barrinhas') === '1'; } catch (e) { /* sem armazenamento */ } if (semTela) return { combate: false, rodada: false, vez: false }; const p = Store.S.prefs.barrinhas; return Object.assign({}, BARRINHAS_PADRAO, p && typeof p === 'object' ? p : {}); }
   function tokensDe(sc, entradas) {
     const ids = [];
-    for (const e of entradas) { if (e.token) ids.push(e.token); if (isBand(e)) ids.push(...e.toks); }
+    for (const e of entradas) { if (e.token) ids.push(e.token); if (isBand(e)) ids.push(...e.toks); if (isFantasma(e)) ids.push(...fantasmaToks(sc).map(t => t.id)); }
     return [...new Set(ids)].map(id => Store.get('tokens', id)).filter(t => t && !t.prop && (t.bars || []).some(b => b && b.on !== false));
   }
   const tokensDoCombate = sc => tokensDe(sc, sc.turn.list);
@@ -62637,7 +62661,7 @@ const PainelBarras = (() => {
   /* ---------------- quem aparece ---------------- */
   // os tokens da cena com barra, e os da vez
   const tokensComBarra = sc => sc.tokens.filter(t => !t.prop && barrasDoToken(t).length);
-  const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? turnToks(e) : []; };
+  const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? vezToks(e, sc) : []; };
   function meus(sc) {
     if (isGM()) return [];
     return sc.tokens.filter(t => ownsTok(t) && t.char && !t.prop && (() => { const l = Fichas.get(t.char); return !!(l && (l.dono_id === App.viewer || (typeof Fichas.eu === 'function' && Fichas.eu() && l.dono_id === Fichas.eu()))); })());
@@ -62976,10 +63000,11 @@ const PainelBarras = (() => {
   function depoisDaVez(antes) {
     if (!isGM() || !ligado()) return;
     const sc = Store.scene(), tn = sc.turn;
-    if (!tn.on || tn.cur === antes.cur) return;
+    // (lote 409) a mesma vez numa rodada nova (o token fantasma sozinho, ou um só na ordem) e o começo do combate também contam
+    if (!tn.on || (tn.cur === antes.cur && antes.on && (tn.round || 1) === (antes.round || 1))) return;
     if (antes.on && antes.cur) {
       const e = tn.list.find(x => x.id === antes.cur);
-      if (e) { rodarEm(turnToks(e), (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(turnToks(e), 'fim'); }
+      if (e) { const qs = vezToks(e, sc); rodarEm(qs, (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(qs, 'fim'); }
     }
     rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a), 'Começo do turno: painel de barras');
     encsNaVez(daVez(sc), 'comeco');
@@ -65546,7 +65571,7 @@ const Mestre = (() => {
   const selTokens = () => selOf('tokens').filter(t => !t.prop);
   function painelVez() {
     const tn = Store.scene().turn, e = vezDe(tn), sel = selTokens(), fora = sel.filter(t => !inTurn(tn, t.id));
-    if (!tn.list.length) return [K.note('Ninguém na ordem ainda.'), linha(acao('Abrir a aba Turnos', () => UI.openTab('turn'), { icon: 'turns', id: 'mtp-aba' }))];
+    if (!tn.list.length) return [K.note('Ninguém na ordem ainda. Para um combate dinâmico, sem ordem, use o token fantasma.'), linha(acao('Abrir a aba Turnos', () => UI.openTab('turn'), { icon: 'turns', id: 'mtp-aba' }), acao('Token fantasma', () => { Act.turnFantasma(true); UI.toast('Token fantasma na ordem: passe a Rodada com "Próximo turno".', { action: 'Desfazer', run: Tools.undo }); }, { icon: 'next', id: 'mtp-fantasma' }))];
     return [
       h('p', { class: 'mt-pop-s', id: 'mtp-vez-txt', text: tn.on ? `Rodada ${tn.round || 1}${e ? ' · vez de ' + turnName(e) : ''}` : 'Combate parado' }),
       linha(K.btn(tn.on ? 'Próximo turno' : 'Iniciar o combate', () => UI.passarTurno(1), { kind: 'primary small', icon: 'next', id: 'mtp-prox' })),
