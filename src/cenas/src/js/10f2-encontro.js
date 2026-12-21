@@ -27,7 +27,7 @@ const Encontro = (() => {
   const TAMANHOS = { pequeno: { n: 'Pequeno', W: 24, H: 18 }, medio: { n: 'Médio', W: 32, H: 24 }, grande: { n: 'Grande', W: 40, H: 30 } };
   // os terrenos: o chão (a paleta), quantas árvores (por quadrado livre) e as situações
   const TERRENOS = [
-    { id: 'estrada', n: 'Estrada', em: 'na estrada', pal: 'campo', dens: 0.06, sit: [['curva', 'Curva na mata'], ['carroca', 'Carroça tombada'], ['ponte', 'Ponte sobre o rio'], ['encruzilhada', 'Encruzilhada']] },
+    { id: 'estrada', n: 'Estrada', em: 'na estrada', pal: 'campo', dens: 0.06, sit: [['curva', 'Curva na mata'], ['carroca', 'Carroça tombada'], ['ponte', 'Ponte sobre o rio'], ['encruzilhada', 'Encruzilhada'], ['emboscada', 'Emboscada de bandidos'], ['destruida', 'Carroça destruída'], ['saqueado', 'Acampamento saqueado'], ['batalha', 'Campo de batalha']] },      // (lote 406: as quatro últimas)
     { id: 'floresta', n: 'Floresta', em: 'na floresta', pal: 'floresta', dens: 0.15, sit: [['clareira', 'Clareira'], ['riacho', 'Riacho'], ['arvore', 'Árvore gigante caída'], ['acampamento', 'Acampamento abandonado'], ['ruinas', 'Ruínas no mato'], ['lagoa', 'Lagoa na clareira']] },     // (lote 58: as ruínas e a lagoa)
     { id: 'deserto', n: 'Deserto', em: 'no deserto', pal: 'areia', dens: 0.015, sit: [['dunas', 'Dunas'], ['oasis', 'Oásis'], ['ossada', 'Ossada gigante'], ['canion', 'Cânion']] },
     { id: 'montanha', n: 'Montanha', em: 'na montanha', pal: 'rocha', dens: 0.03, sit: [['desfiladeiro', 'Desfiladeiro'], ['cordas', 'Ponte de corda'], ['encosta', 'Trilha na encosta'], ['plato', 'Platô de pedras']] },
@@ -158,7 +158,7 @@ const Encontro = (() => {
     const at = (i, j) => (i >= 0 && j >= 0 && i < W && j < H ? occ[j * W + i] : 9);
     const pos = (i, j, v) => { if (i >= 0 && j >= 0 && i < W && j < H) occ[j * W + i] = v; };
     const P = { W, H, terreno, sit, estilo, caminho, pal, chao: [], aguas: [], caminhos: [], massas: [], abismos: [], pintados: [], predios: [], navios: [], relevo: [], formas: [], zonas: [], luzes: [], visao: [], objetos: [],
-      arvores: [], rochas: [], cobertura: [], tracado: [], marcas: {}, foco: [W / 2, H / 2], dens: null, densBase: null, esp: null, semVeg: false, aguaToda: null, juncos: 0, aguaRasa: false, cavernas: [] };
+      arvores: [], rochas: [], cobertura: [], tracado: [], inimigos: [], marcas: {}, foco: [W / 2, H / 2], dens: null, densBase: null, esp: null, semVeg: false, aguaToda: null, juncos: 0, aguaRasa: false, cavernas: [] };
     const K = { W, H, terreno, sit, estilo, caminho, pal, P, rT, r, ri, pick, sorte, occ, at, pos, rota: null, curva };
     const pode = (v, forca) => forca || v === 0 || v === 4 || v === 6 || v === 5;
     const cx0 = (x0, x1) => [Math.max(0, Math.floor(x0)), Math.min(W - 1, Math.ceil(x1))];
@@ -361,6 +361,78 @@ const Encontro = (() => {
     K.pinta(2, 'carroca', { x: cx, y: cy, ang });
     P.tracado.push({ k: 'poli', pts: ret });
     for (const id of ['caixote', 'barril', 'caixote', 'barril', 'bau', 'mochila']) K.objetoPerto(id, cx + nx * 2.2, cy + ny * 2.2, 2.4);          // (lote 39: e a mochila de quem fugiu)
+    K.foco(cx, cy);
+  };
+  /* (lote 406) os restos de um encontro: espalha objetos soltos (com giro qualquer, meio quadrado de folga) */
+  const solto = (K, id, x, y, extra) => { const d = Props.P[id]; if (!d || !K.dentro(x, y, 0.5)) return false; const s = d.size || 1, i = Math.floor(x - s / 2), j = Math.floor(y - s / 2); for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) { const v = K.at(i + a, j + b); if (v === 2 || v === 3 || v === 7 || v === 9) return false; } K.P.objetos.push(Object.assign({ id, x: x - s / 2, y: y - s / 2, s, rot: Math.round(K.r(0, 360)) }, extra || null)); for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) if (K.at(i + a, j + b) === 0) K.pos(i + a, j + b, 4); return true; };
+  const espalha = (K, id, x, y, rr, n, extra) => { let k = 0; for (let t = 0; t < n * 12 && k < n; t++) { const an = K.r(0, TAU), d = K.r(0.4, rr); if (solto(K, id, x + Math.cos(an) * d, y + Math.sin(an) * d, extra)) k++; } return k; };
+  // (lote 406) a estrada reta de sempre (um pouco torta), pelo meio
+  const estradaReta = (K, y0) => { const { W, r } = K, A = r(0.6, 1.6) * (K.sorte(0.5) ? 1 : -1); const ctrl = [[-1, y0], [W * 0.3, y0 + A * 0.6], [W * 0.62, y0 - A * 0.4], [W + 1, y0 + A * 0.3]]; K.poeCaminho(ctrl, K.camOuTrilha()); return curva(ctrl); };
+  // (lote 406) a emboscada: uma árvore derrubada fecha a estrada, a barricada atrás dela, pedras e mato dos dois lados
+  // (os arqueiros) e os bandidos (tokens genéricos, ocultos) escondidos em volta
+  SIT['estrada.emboscada'] = K => {
+    const { W, H, r, ri, P } = K, y0 = H * r(0.42, 0.58), pts = estradaReta(K, y0), p = Paisagem.aoLongo(pts, r(0.58, 0.68));
+    const nx = Math.cos(p.ang + Math.PI / 2), ny = Math.sin(p.ang + Math.PI / 2), hw = hwDe(K.camOuTrilha());
+    // a árvore derrubada atravessada
+    const L = hw * 2 + 3.2, ta = p.ang + Math.PI / 2 + r(-0.25, 0.25), a = [p.x - Math.cos(ta) * L / 2, p.y - Math.sin(ta) * L / 2], b = [p.x + Math.cos(ta) * L / 2, p.y + Math.sin(ta) * L / 2];
+    const tronco = Estilos.retangulo(p.x, p.y, L, 0.9, ta); K.marcaPoli(tronco, 3, true); K.visaoPoli(tronco); P.cobertura.push({ x: p.x, y: p.y, r: 1.2 });
+    for (let k = 0; k < Math.ceil(L / 2); k++) { const t = (k + 0.5) / Math.ceil(L / 2), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; P.objetos.push({ id: 'tronco', x: x - 1, y: y - 1, s: 2, rot: Math.round(ta * 180 / Math.PI) }); }
+    // a barricada atrás (do lado de lá) e as caixas
+    const ux = Math.cos(p.ang), uy = Math.sin(p.ang), bx = p.x + ux * 2.2, by = p.y + uy * 2.2;
+    solto(K, 'barricada', bx + nx * 1.2, by + ny * 1.2); solto(K, 'barricada', bx - nx * 1.2, by - ny * 1.2); espalha(K, 'caixote', bx + ux * 1.4, by + uy * 1.4, 1.6, 2);
+    // as pedras e as moitas dos lados (onde ficam os arqueiros)
+    const esconde = [];
+    for (const lado of [1, -1]) for (let k = 0; k < 2; k++) {
+      const t = r(-4, 1.5), d = hw + r(2.6, 4.2), x = p.x + ux * t + nx * d * lado, y = p.y + uy * t + ny * d * lado;
+      if (!K.dentro(x, y, 1.5) || !K.livreCirc(x, y, 1.3)) continue;
+      K.pedraGrande(x, y, r(0.9, 1.2)); esconde.push([x - nx * lado * 1.3, y - ny * lado * 1.3, lado]);
+    }
+    for (const id of ['flechas', 'flechas']) { const t = r(-6, -2); solto(K, id, p.x + ux * t + nx * r(-0.6, 0.6), p.y + uy * t + ny * r(-0.6, 0.6)); }
+    // os bandidos: dois na barricada, um atrás de cada pedra, e o chefe no meio da estrada, do lado de lá
+    const poe = (x, y, n) => { if (K.dentro(x, y, 0.5)) P.inimigos.push({ x, y, n: n || 'Bandido' }); };
+    poe(bx + nx * 1.2 + ux * 0.9, by + ny * 1.2 + uy * 0.9); poe(bx - nx * 1.2 + ux * 0.9, by - ny * 1.2 + uy * 0.9);
+    for (const [x, y, lado] of esconde) poe(x + nx * lado * 2.6, y + ny * lado * 2.6, 'Bandido arqueiro');
+    poe(bx + ux * 2.6, by + uy * 2.6, 'Chefe dos bandidos');
+    P.marcas.emboscada = [p.x - ux * 3 - 0.5, p.y - uy * 3 - 0.5];
+    P.dens = (x, y) => (Math.hypot(x - p.x, y - p.y) < 9 ? 1.6 : 1);
+    K.foco(p.x, p.y);
+  };
+  // (lote 406) a carroça destruída: tombada na beira, as montarias mortas na frente, a carga espalhada, sangue, flechas e
+  // os corvos
+  SIT['estrada.destruida'] = K => {
+    const { H, r, ri, P } = K, y0 = H * r(0.42, 0.58), pts = estradaReta(K, y0), p = Paisagem.aoLongo(pts, r(0.42, 0.58)), lado = K.sorte(0.5) ? 1 : -1;
+    const nx = Math.cos(p.ang + Math.PI / 2) * lado, ny = Math.sin(p.ang + Math.PI / 2) * lado, ux = Math.cos(p.ang), uy = Math.sin(p.ang), off = hwDe(K.camOuTrilha()) * 0.5 + 0.6;
+    const cx = p.x + nx * off, cy = p.y + ny * off;
+    const ret = Estilos.retangulo(cx, cy, 3, 2, p.ang); K.marcaPoli(ret, 3, true); K.visaoPoli(ret); P.cobertura.push({ x: cx, y: cy, r: 1.6 });
+    P.objetos.push({ id: 'carrocaQuebrada', x: cx - 1, y: cy - 1.5, s: 3, rot: Math.round(p.ang * 180 / Math.PI) + 90 });
+    for (let k = 0; k < ri(1, 2); k++) solto(K, 'cavaloMorto', cx + ux * (2.6 + k * 1.6) + nx * r(-0.8, 0.8), cy + uy * (2.6 + k * 1.6) + ny * r(-0.8, 0.8));
+    espalha(K, 'caixote', cx, cy, 3.4, 3); espalha(K, 'barril', cx, cy, 3.4, 2); espalha(K, 'sacos', cx, cy, 3, 2); espalha(K, 'bauAberto', cx, cy, 2.8, 1);
+    espalha(K, 'sangue', cx, cy, 3.6, 3); espalha(K, 'flechas', cx, cy, 4, 3); espalha(K, 'corpoCaido', cx, cy, 3.8, ri(1, 2)); espalha(K, 'corpoCaido2', cx, cy, 4, 1);
+    espalha(K, 'corvo', cx, cy, 4.5, ri(2, 3)); espalha(K, 'rastroSangue', cx - nx * 2, cy - ny * 2, 2.5, 1);
+    K.foco(cx, cy);
+  };
+  // (lote 406) o acampamento saqueado: a clareira na beira da estrada, barracas rasgadas, a fogueira apagada, o baú
+  // arrombado, os corpos e a carga revirada
+  SIT['estrada.saqueado'] = K => {
+    const { W, H, r, ri, sorte, P } = K, y0 = H * r(0.3, 0.38) * (sorte(0.5) ? 1 : 2.2), pts = estradaReta(K, Math.min(H - 3, y0));
+    const p = Paisagem.aoLongo(pts, r(0.35, 0.65)), lado = p.y < H / 2 ? 1 : -1, cx = p.x + r(-1, 1), cy = p.y + lado * r(5, 6.5);
+    const area = blob(K.rT, cx, cy, r(4, 5), r(3.2, 4), 14, 0.25); K.mancha(area, CH.terra, { pedrisco: ['#8a7a5a', '#4e4330'] }); K.marcaPoli(area, 5);
+    solto(K, 'fogueira', cx, cy, { off: true }); K.marcaCirc(cx, cy, 0.7, 3, true);
+    const n = ri(2, 3), a0 = r(0, TAU); for (let k = 0; k < n; k++) { const an = a0 + k / n * TAU + r(-0.3, 0.3); solto(K, 'barracaRasgada', cx + Math.cos(an) * 3, cy + Math.sin(an) * 2.6); }
+    espalha(K, 'bauAberto', cx, cy, 3, 1); espalha(K, 'sacoDormir', cx, cy, 2.6, 2); espalha(K, 'mochila', cx, cy, 3.4, 2); espalha(K, 'caixote', cx, cy, 3.6, 2); espalha(K, 'sacos', cx, cy, 3.4, 2);
+    espalha(K, 'corpoCaido', cx, cy, 3.4, ri(1, 3)); espalha(K, 'corpoCaido2', cx, cy, 3.4, 1); espalha(K, 'sangue', cx, cy, 3.2, 3); espalha(K, 'flechas', cx, cy, 4, 2); espalha(K, 'corvo', cx, cy, 4, 2);
+    espalha(K, 'rastroSangue', (cx + p.x) / 2, (cy + p.y) / 2, 1.5, 1);
+    P.dens = (x, y) => (Math.hypot(x - cx, y - cy) < 6 ? 0.2 : 1.3);
+    K.foco(cx, cy);
+  };
+  // (lote 406) o campo de batalha recente: o capim pisado, os corpos dos dois lados, as armas e as flechas, o estandarte
+  // caído, as montarias mortas e os corvos
+  SIT['estrada.batalha'] = K => {
+    const { W, H, r, ri, P } = K, y0 = H * r(0.2, 0.3), pts = estradaReta(K, y0), cx = W * r(0.4, 0.6), cy = H * r(0.55, 0.65);
+    const area = blob(K.rT, cx, cy, Math.min(W * 0.38, 9), Math.min(H * 0.3, 6), 16, 0.3); K.mancha(area, CH.lama, { pedrisco: ['#5a4a30', '#2a2216'] }); K.marcaPoli(area, 5);
+    espalha(K, 'corpoCaido', cx, cy, 7, ri(4, 6)); espalha(K, 'corpoCaido2', cx, cy, 7, ri(2, 4)); espalha(K, 'armasCaidas', cx, cy, 7, ri(3, 5)); espalha(K, 'flechas', cx, cy, 8, ri(5, 8));
+    espalha(K, 'sangue', cx, cy, 7, ri(4, 6)); espalha(K, 'cavaloMorto', cx, cy, 6, ri(1, 2)); espalha(K, 'estandarteCaido', cx, cy, 5, 1); espalha(K, 'corvo', cx, cy, 7, ri(3, 5)); espalha(K, 'escudo', cx, cy, 7, 2);
+    P.dens = (x, y) => (Math.hypot((x - cx) / 1.3, y - cy) < 9 ? 0.15 : 1);
     K.foco(cx, cy);
   };
   SIT['estrada.ponte'] = K => {
@@ -2249,7 +2321,15 @@ const Encontro = (() => {
     // cercado (mureta: deixa ver, não deixa passar)
     for (const w of p.paredes || []) parede(w.x1, w.y1, w.x2, w.y2, w.k, w.open ? { open: true } : w.trancada ? { locked: true } : null);      // (lote 126: o portão aberto, a porta selada)
     // (lote 13, parte 13b: o objeto escondido — a armadilha dos caçadores — nasce oculto: só o mestre vê)
-    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
+    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; if (o.off && t.light) t.light = Object.assign({}, t.light, { on: false }); const d = Props.P[o.id]; if (d.fw) { t.fw = d.fw; t.fh = d.fh; t.size = Math.max(d.fw, d.fh); } sc.tokens.push(t); }
+    // (lote 406) os inimigos da situação (os bandidos da emboscada): tokens genéricos, ocultos, que o mestre revela
+    for (const e of p.inimigos || []) sc.tokens.push(newToken(sc, Math.round(e.x - 0.5) * c, Math.round(e.y - 0.5) * c, { name: e.n || 'Bandido', hidden: true, color: '#8f3d4a' }));
+    // (lote 406) no mapa em pixel, o que era só pintado (a carroça tombada, as tendas, a fogueira apagada) vira objeto
+    if (sc.px) for (const d of p.pintados || []) {
+      if (d.k === 'carroca' && d.x != null && Props.P.carrocaQuebrada) { const t = Props.novo(sc, 'carrocaQuebrada', (d.x - 1) * c, (d.y - 1.5) * c, 3, false); t.fw = 2; t.fh = 3; t.rot = Math.round((d.ang || 0) * 180 / Math.PI) + 90; sc.tokens.push(t); }
+      else if (d.k === 'tenda' && d.x != null) { const id = d.rasgada && Props.P.barracaRasgada ? 'barracaRasgada' : 'barraca'; if (Props.P[id]) { const t = Props.novo(sc, id, (d.x - 1) * c, (d.y - 1) * c, 2, false); t.rot = Math.round((d.ang || 0) * 180 / Math.PI); sc.tokens.push(t); } }
+      else if (d.k === 'fogueiraApagada' && d.x != null && Props.P.fogueira) { const t = Props.novo(sc, 'fogueira', (d.x - 0.5) * c, (d.y - 0.5) * c, 1, false); if (t.light) t.light = Object.assign({}, t.light, { on: false }); sc.tokens.push(t); }
+    }
     // (lote 366) a caravana do grupo: a carroça (e os cavalos soltos, no acampamento) e o grupo dentro dela
     if (p.caravana) poeCaravana(sc, p, c);
     // os marcadores ocultos: por onde o grupo chega e a boa emboscada

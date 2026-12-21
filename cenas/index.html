@@ -12057,6 +12057,217 @@ const Props = (() => {
   });
 })();
 /* ---------------------------------------------------------------
+   6ck. OS RESTOS DE UM ENCONTRO (lote 406) — o que sobra da emboscada, da carroça destruída, do acampamento saqueado e
+   do campo de batalha, e as coisas da masmorra que contam história. Desenhos de cima (a luz vem do noroeste), em pixel
+   no mapa como todo objeto.
+   · cavaloMorto (2): a montaria caída de lado, as pernas duras e a poça escura;
+   · corpoCaido (1): um corpo de bruços, com a capa; corpoCaido2: de costas, com a mão aberta;
+   · sangue (1): a poça (a mancha muda pelo s); rastroSangue (1): o arrasto;
+   · flechas (1): três ou quatro flechas cravadas no chão;
+   · corvo (1): o corvo bicando;
+   · armasCaidas (1): a espada e o escudo largados;
+   · estandarteCaido (2): o mastro no chão e o pano rasgado;
+   · carrocaQuebrada (2 × 3): a carroça tombada, a roda solta, as tábuas partidas e a carga caída;
+   · barracaRasgada (2): a barraca derrubada, o pano rasgado e uma vara quebrada;
+   · bauAberto (1): o baú arrombado, vazio;
+   · ossosChao (1): ossos espalhados e um crânio; arranhoes (1): as marcas de garra no chão;
+   · entulho (1): pedras do teto caídas; poçaEscura (1): água parada com o reflexo;
+   · olhosEscuro (1): dois olhos brilhando no escuro (só o mestre põe; somem quando chega luz? não: é só um enfeite).
+   --------------------------------------------------------------- */
+(() => {
+  const { caixa, sombra, linha, grad, MAD, FER, PED, osso, cranio, hsh } = Props.kit;
+  const reg = (id, def) => Props.registrar(id, def);
+  const PELO = [['#8a5a34', '#6a4226', '#3a2414'], ['#5a3a26', '#46301e', '#22160c'], ['#c8b08a', '#a8906a', '#6a5636'], ['#3a3236', '#2a2428', '#141014'], ['#d8d0c4', '#b0a898', '#787064']];
+  const ROUPA = ['#6a3a2a', '#3a4a5a', '#4a5a3a', '#5a4a6a', '#7a6a4a', '#5a2a2a'];
+  const PELE = ['#e0b48c', '#c08a60', '#8a5a3a', '#f0c8a0'];
+  const poca = (c, x, y, rx, ry, s, cor) => {
+    c.fillStyle = cor || '#5a0e10';
+    c.beginPath();
+    const n = 9;
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, k = 0.75 + 0.35 * hsh(i, s, 7); const px = x + Math.cos(a) * rx * k, py = y + Math.sin(a) * ry * k; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.beginPath(); c.ellipse(x - rx * 0.3, y - ry * 0.3, rx * 0.25, ry * 0.15, -0.4, 0, Math.PI * 2); c.fill();
+  };
+  // uma flecha de cima: a haste, a pena e a ponta (cravada: a ponta some no chão)
+  const flecha = (c, x, y, ang, L, cravada) => {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    c.strokeStyle = '#7a5a30'; c.lineWidth = L * 0.06; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.stroke();
+    c.fillStyle = '#d8d0c0'; c.beginPath(); c.moveTo(L, 0); c.lineTo(L - L * 0.25, -L * 0.1); c.lineTo(L - L * 0.2, 0); c.lineTo(L - L * 0.25, L * 0.1); c.closePath(); c.fill();
+    if (!cravada) { c.fillStyle = FER.cla; c.beginPath(); c.moveTo(-L * 0.12, 0); c.lineTo(0, -L * 0.06); c.lineTo(0, L * 0.06); c.closePath(); c.fill(); }
+    else { c.fillStyle = 'rgba(30,20,10,0.6)'; c.beginPath(); c.arc(0, 0, L * 0.07, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+  };
+  // um corpo de cima (deitado), do tamanho m
+  function corpo(c, m, s, deCostas) {
+    const roupa = ROUPA[s % ROUPA.length], pele = PELE[(s >> 1) % PELE.length];
+    sombra(c, m, 0.45, 0.8, 0.05, 0.08);
+    // a capa / o tronco
+    c.fillStyle = grad(c, -m * 0.3, 0, m * 0.3, 0, [roupa, roupa, '#1a1410']); caixa(c, -m * 0.28, -m * 0.35, m * 0.56, m * 0.75, m * 0.18); c.fill(); linha(c, m * 0.04);
+    // as pernas
+    c.fillStyle = '#3a2e24'; caixa(c, -m * 0.24, m * 0.35, m * 0.2, m * 0.5, m * 0.08); c.fill(); linha(c, m * 0.03);
+    c.save(); c.translate(m * 0.12, m * 0.4); c.rotate(-0.25); caixa(c, -m * 0.08, 0, m * 0.2, m * 0.48, m * 0.08); c.fill(); linha(c, m * 0.03); c.restore();
+    // os braços: um estendido, o outro dobrado
+    c.fillStyle = roupa; c.save(); c.translate(-m * 0.26, -m * 0.25); c.rotate(deCostas ? -1.1 : -0.6); caixa(c, -m * 0.07, -m * 0.5, m * 0.14, m * 0.5, m * 0.06); c.fill(); linha(c, m * 0.03); c.fillStyle = pele; c.beginPath(); c.arc(0, -m * 0.52, m * 0.08, 0, Math.PI * 2); c.fill(); c.restore();
+    c.fillStyle = roupa; c.save(); c.translate(m * 0.26, -m * 0.2); c.rotate(0.9); caixa(c, -m * 0.07, -m * 0.38, m * 0.14, m * 0.38, m * 0.06); c.fill(); linha(c, m * 0.03); c.restore();
+    // a cabeça (de bruços: o cabelo; de costas: o rosto)
+    c.fillStyle = deCostas ? pele : ['#2a1a10', '#5a3a1a', '#8a7a5a', '#1a1a1a'][s % 4]; c.beginPath(); c.arc(-m * 0.02, -m * 0.5, m * 0.17, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+  }
+  reg('cavaloMorto', {
+    n: 'Montaria morta', g: 'perigo', size: 2,
+    draw(c, R, t, s) {
+      const m = R * 0.9, pelo = PELO[s % PELO.length];
+      poca(c, R * 0.15, R * 0.25, R * 0.55, R * 0.3, s);
+      sombra(c, R, 0.85, 0.42, 0.04, 0.1);
+      // as pernas duras, para o lado
+      c.strokeStyle = pelo[2]; c.lineCap = 'round'; c.lineWidth = m * 0.12;
+      for (const [x0, ang] of [[-m * 0.55, 1.2], [-m * 0.35, 1.45], [m * 0.4, 1.3], [m * 0.6, 1.6]]) { c.beginPath(); c.moveTo(x0, m * 0.1); c.lineTo(x0 + Math.cos(ang) * m * 0.55, m * 0.1 + Math.sin(ang) * m * 0.55); c.stroke(); c.fillStyle = '#1a1410'; c.beginPath(); c.arc(x0 + Math.cos(ang) * m * 0.58, m * 0.1 + Math.sin(ang) * m * 0.58, m * 0.07, 0, Math.PI * 2); c.fill(); }
+      // o corpo de lado
+      c.fillStyle = grad(c, 0, -m * 0.4, 0, m * 0.3, [pelo[0], pelo[1], pelo[2]]); c.beginPath(); c.ellipse(0, 0, m * 0.75, m * 0.36, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.05);
+      // o pescoço e a cabeça caída
+      c.fillStyle = pelo[1]; c.save(); c.translate(-m * 0.7, -m * 0.1); c.rotate(-0.5); c.beginPath(); c.ellipse(-m * 0.25, 0, m * 0.32, m * 0.15, 0, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+      c.fillStyle = pelo[0]; c.beginPath(); c.ellipse(-m * 0.6, m * 0.05, m * 0.22, m * 0.13, 0.3, 0, Math.PI * 2); c.fill(); linha(c, m * 0.04);
+      c.fillStyle = '#0a0806'; c.beginPath(); c.arc(-m * 0.58, -m * 0.02, m * 0.03, 0, Math.PI * 2); c.fill(); c.restore();
+      // a crina e o rabo
+      c.strokeStyle = pelo[2]; c.lineWidth = m * 0.08; c.beginPath(); c.moveTo(-m * 0.55, -m * 0.3); c.quadraticCurveTo(-m * 0.3, -m * 0.42, -m * 0.1, -m * 0.34); c.stroke();
+      c.beginPath(); c.moveTo(m * 0.72, -m * 0.05); c.quadraticCurveTo(m * 0.95, m * 0.05, m * 0.9, m * 0.3); c.stroke();
+      // a sela (às vezes) e a flecha cravada
+      if (s % 2 === 0) { c.fillStyle = '#5a3018'; caixa(c, -m * 0.1, -m * 0.3, m * 0.35, m * 0.32, m * 0.06); c.fill(); linha(c, m * 0.03); }
+      flecha(c, m * 0.2, -m * 0.1, -2.4, m * 0.45, true);
+    },
+  });
+  reg('corpoCaido', { n: 'Corpo caído', g: 'perigo', size: 1, draw(c, R, t, s) { poca(c, R * 0.1, -R * 0.1, R * 0.45, R * 0.3, s); corpo(c, R * 0.95, s, false); } });
+  reg('corpoCaido2', { n: 'Corpo caído (de costas)', g: 'perigo', size: 1, draw(c, R, t, s) { poca(c, -R * 0.2, R * 0.1, R * 0.4, R * 0.28, s + 3); corpo(c, R * 0.95, s + 1, true); flecha(c, R * 0.05, -R * 0.1, -2.1, R * 0.5, true); } });
+  reg('sangue', { n: 'Poça de sangue', g: 'perigo', size: 1, chao: true, draw(c, R, t, s) { poca(c, 0, 0, R * 0.7, R * 0.5, s); for (let i = 0; i < 5; i++) { c.beginPath(); c.arc((hsh(i, s, 3) - 0.5) * R * 1.6, (hsh(i, s, 5) - 0.5) * R * 1.4, R * (0.05 + 0.06 * hsh(i, s, 9)), 0, Math.PI * 2); c.fill(); } } });
+  reg('rastroSangue', {
+    n: 'Rastro de sangue', g: 'perigo', size: 1, chao: true,
+    draw(c, R, t, s) { c.strokeStyle = '#5a0e10'; c.lineCap = 'round'; for (const [dx, w] of [[-R * 0.12, R * 0.12], [R * 0.12, R * 0.09]]) { c.lineWidth = w; c.beginPath(); c.moveTo(-R * 0.85 + dx * 0.3, R * 0.3 + dx); c.bezierCurveTo(-R * 0.3, -R * 0.2 + dx, R * 0.2, R * 0.3 + dx, R * 0.85, -R * 0.2 + dx); c.stroke(); } poca(c, R * 0.75, -R * 0.2, R * 0.25, R * 0.18, s); },
+  });
+  reg('flechas', {
+    n: 'Flechas cravadas', g: 'perigo', size: 1,
+    draw(c, R, t, s) { const n = 3 + (s % 3); for (let i = 0; i < n; i++) flecha(c, (hsh(i, s, 11) - 0.5) * R * 1.2, (hsh(i, s, 13) - 0.5) * R * 1.2, -2.2 + (hsh(i, s, 17) - 0.5) * 0.6, R * 0.55, true); },
+  });
+  reg('corvo', {
+    n: 'Corvo', g: 'natureza', size: 1, vivo: true,
+    draw(c, R, t, s, ang, tk) {
+      const tm = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000 + s, bica = Math.sin(tm * 3) > 0.6;
+      const m = R * 0.5;
+      sombra(c, R, 0.3, 0.2, 0.04, 0.06);
+      c.fillStyle = '#16141a'; c.beginPath(); c.ellipse(0, 0, m * 0.38, m * 0.6, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a2632'; c.beginPath(); c.ellipse(-m * 0.08, m * 0.05, m * 0.26, m * 0.45, 0.15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#16141a'; c.beginPath(); c.moveTo(-m * 0.2, m * 0.5); c.lineTo(0, m * 0.95); c.lineTo(m * 0.2, m * 0.5); c.closePath(); c.fill();
+      const hy = bica ? -m * 0.75 : -m * 0.6; c.beginPath(); c.arc(0, hy, m * 0.24, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3a3640'; c.beginPath(); c.moveTo(-m * 0.08, hy - m * 0.18); c.lineTo(0, hy - m * 0.48); c.lineTo(m * 0.08, hy - m * 0.18); c.closePath(); c.fill();
+      c.fillStyle = '#e8d060'; c.fillRect(m * 0.08, hy - m * 0.06, m * 0.07, m * 0.07);
+    },
+  });
+  reg('armasCaidas', {
+    n: 'Armas caídas', g: 'perigo', size: 1,
+    draw(c, R, t, s) {
+      sombra(c, R, 0.6, 0.4, 0.04, 0.08);
+      // o escudo redondo
+      c.fillStyle = grad(c, -R * 0.5, -R * 0.5, R * 0.1, R * 0.1, [['#8a3a2a', '#3a5a7a', '#5a6a3a'][s % 3], '#2a1a12']); c.beginPath(); c.arc(-R * 0.22, R * 0.12, R * 0.42, 0, Math.PI * 2); c.fill(); linha(c, R * 0.05);
+      c.strokeStyle = FER.med; c.lineWidth = R * 0.06; c.beginPath(); c.arc(-R * 0.22, R * 0.12, R * 0.36, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = FER.cla; c.beginPath(); c.arc(-R * 0.22, R * 0.12, R * 0.1, 0, Math.PI * 2); c.fill();
+      // a espada atravessada
+      c.save(); c.translate(R * 0.15, -R * 0.05); c.rotate(-0.7);
+      c.fillStyle = grad(c, 0, -R * 0.05, 0, R * 0.05, [FER.luz, FER.cla]); caixa(c, -R * 0.1, -R * 0.06, R * 0.95, R * 0.12, R * 0.03); c.fill(); linha(c, R * 0.03);
+      c.fillStyle = '#6a4a1a'; caixa(c, -R * 0.15, -R * 0.2, R * 0.08, R * 0.4, R * 0.02); c.fill(); c.fillStyle = MAD.esc; caixa(c, -R * 0.42, -R * 0.05, R * 0.28, R * 0.1, R * 0.03); c.fill();
+      c.restore();
+    },
+  });
+  reg('estandarteCaido', {
+    n: 'Estandarte caído', g: 'perigo', size: 2,
+    draw(c, R, t, s) {
+      const cor = ['#8a1a1a', '#1a3a7a', '#2a5a2a', '#6a2a6a', '#a8801a'][s % 5];
+      sombra(c, R, 0.85, 0.3, 0.04, 0.1);
+      c.strokeStyle = MAD.esc; c.lineWidth = R * 0.07; c.lineCap = 'round'; c.beginPath(); c.moveTo(-R * 0.9, R * 0.35); c.lineTo(R * 0.6, -R * 0.15); c.stroke();
+      c.fillStyle = FER.cla; c.beginPath(); c.arc(R * 0.65, -R * 0.17, R * 0.06, 0, Math.PI * 2); c.fill();
+      // o pano rasgado, caído do mastro
+      c.fillStyle = cor; c.beginPath(); c.moveTo(R * 0.4, -R * 0.08); c.lineTo(-R * 0.2, R * 0.12); c.lineTo(-R * 0.1, R * 0.6); c.lineTo(R * 0.05, R * 0.45); c.lineTo(R * 0.15, R * 0.62); c.lineTo(R * 0.3, R * 0.4); c.lineTo(R * 0.55, R * 0.45); c.closePath(); c.fill(); linha(c, R * 0.03);
+      c.fillStyle = 'rgba(240,220,150,0.8)'; c.beginPath(); c.arc(R * 0.18, R * 0.22, R * 0.08, 0, Math.PI * 2); c.fill();
+      poca(c, -R * 0.45, -R * 0.2, R * 0.12, R * 0.08, s, 'rgba(60,40,20,0.5)');
+    },
+  });
+  reg('carrocaQuebrada', {
+    n: 'Carroça quebrada', g: 'viagem', size: 3, fw: 2, fh: 3,
+    draw(c, R, t, s, ang, tk, B) {
+      B = B || R * 1.5; const m = R, w = m * 1.5;
+      c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; caixa(c, -w / 2 + m * 0.14, -B + m * 0.2, w, B * 2 - m * 0.4, m * 0.1); c.fill(); c.restore();
+      // a caixa tombada (inclinada), com o fundo à mostra
+      c.save(); c.rotate(0.18);
+      caixa(c, -w / 2, -B + m * 0.2, w, B * 2 - m * 0.4, m * 0.06); c.fillStyle = grad(c, -w / 2, 0, w / 2, 0, [MAD.cla, MAD.med, MAD.esc]); c.fill(); linha(c, m * 0.07);
+      c.strokeStyle = MAD.esc; c.lineWidth = m * 0.04; for (let i = 1; i < 6; i++) { const yy = -B + m * 0.2 + (B * 2 - m * 0.4) * i / 6; c.beginPath(); c.moveTo(-w / 2, yy); c.lineTo(w / 2, yy); c.stroke(); }
+      // as tábuas partidas (um rombo no meio)
+      c.fillStyle = '#1a120a'; c.beginPath(); c.moveTo(-w * 0.1, -m * 0.2); c.lineTo(w * 0.32, -m * 0.35); c.lineTo(w * 0.22, m * 0.25); c.lineTo(-w * 0.05, m * 0.3); c.lineTo(w * 0.05, m * 0.05); c.closePath(); c.fill();
+      c.strokeStyle = MAD.luz; c.lineWidth = m * 0.05; c.beginPath(); c.moveTo(w * 0.32, -m * 0.35); c.lineTo(w * 0.5, -m * 0.5); c.stroke();
+      // as rodas: duas no lugar (uma torta), uma solta ao lado
+      c.fillStyle = '#3a2a1a'; caixa(c, -w / 2 - m * 0.1, -B + m * 0.55, m * 0.18, m * 0.6, m * 0.05); c.fill(); linha(c, m * 0.04);
+      caixa(c, -w / 2 - m * 0.1, B - m * 1.0, m * 0.18, m * 0.6, m * 0.05); c.fill(); linha(c, m * 0.04);
+      c.restore();
+      c.strokeStyle = '#3a2a1a'; c.lineWidth = m * 0.09; c.beginPath(); c.arc(w * 0.75, B * 0.55, m * 0.38, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = m * 0.05; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; c.beginPath(); c.moveTo(w * 0.75, B * 0.55); c.lineTo(w * 0.75 + Math.cos(a) * m * 0.36, B * 0.55 + Math.sin(a) * m * 0.36); c.stroke(); }
+      c.fillStyle = FER.med; c.beginPath(); c.arc(w * 0.75, B * 0.55, m * 0.08, 0, Math.PI * 2); c.fill();
+      // o varal partido na frente
+      c.strokeStyle = MAD.esc; c.lineWidth = m * 0.08; c.lineCap = 'round'; c.beginPath(); c.moveTo(-m * 0.15, -B + m * 0.2); c.lineTo(-m * 0.25, -B - m * 0.1); c.stroke(); c.beginPath(); c.moveTo(m * 0.2, -B + m * 0.2); c.lineTo(m * 0.45, -B + m * 0.02); c.stroke();
+      flecha(c, -w * 0.2, B * 0.3, -2.6, m * 0.4, true); flecha(c, w * 0.15, -B * 0.4, -2.0, m * 0.4, true);
+    },
+  });
+  reg('barracaRasgada', {
+    n: 'Barraca rasgada', g: 'viagem', size: 2,
+    draw(c, R, t, s) {
+      const cor = [['#b8a27a', '#8a7a5a'], ['#8a9a6a', '#5a6a4a'], ['#a87a5a', '#7a5a3a']][s % 3];
+      sombra(c, R, 0.9, 0.6, 0.05, 0.1);
+      // o pano caído (meio murcho), com os rasgos escuros
+      c.fillStyle = grad(c, -R, 0, R, 0, [cor[0], cor[1]]); c.beginPath(); c.moveTo(-R * 0.85, -R * 0.55); c.lineTo(R * 0.2, -R * 0.7); c.lineTo(R * 0.85, -R * 0.2); c.lineTo(R * 0.7, R * 0.6); c.lineTo(-R * 0.3, R * 0.75); c.lineTo(-R * 0.8, R * 0.3); c.closePath(); c.fill(); linha(c, R * 0.04);
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = R * 0.05; c.beginPath(); c.moveTo(-R * 0.8, -R * 0.1); c.lineTo(R * 0.8, R * 0.15); c.stroke();
+      c.fillStyle = '#1a140e'; for (const [x, y, a] of [[-R * 0.3, -R * 0.2, 0.4], [R * 0.35, R * 0.3, -0.6]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-R * 0.25, 0); c.lineTo(-R * 0.05, -R * 0.08); c.lineTo(R * 0.25, R * 0.02); c.lineTo(0, R * 0.09); c.closePath(); c.fill(); c.restore(); }
+      // a vara quebrada saindo do pano
+      c.strokeStyle = MAD.esc; c.lineWidth = R * 0.06; c.lineCap = 'round'; c.beginPath(); c.moveTo(R * 0.2, -R * 0.7); c.lineTo(R * 0.55, -R * 0.95); c.stroke(); c.beginPath(); c.moveTo(R * 0.6, -R * 0.9); c.lineTo(R * 0.8, -R * 0.85); c.stroke();
+    },
+  });
+  reg('bauAberto', {
+    n: 'Baú arrombado', g: 'viagem', size: 1,
+    draw(c, R, t, s) {
+      sombra(c, R, 0.6, 0.4, 0.04, 0.08);
+      caixa(c, -R * 0.55, -R * 0.15, R * 1.1, R * 0.6, R * 0.06); c.fillStyle = grad(c, 0, -R * 0.15, 0, R * 0.45, [MAD.cla, MAD.esc]); c.fill(); linha(c, R * 0.05);
+      c.fillStyle = '#140c06'; caixa(c, -R * 0.45, -R * 0.08, R * 0.9, R * 0.42, R * 0.03); c.fill();
+      // a tampa aberta para trás, torta, e a fechadura no chão
+      c.save(); c.translate(0, -R * 0.15); c.rotate(-0.15); caixa(c, -R * 0.55, -R * 0.45, R * 1.1, R * 0.42, R * 0.08); c.fillStyle = MAD.med; c.fill(); linha(c, R * 0.05); c.fillStyle = FER.med; c.fillRect(-R * 0.5, -R * 0.3, R * 1.0, R * 0.06); c.restore();
+      c.fillStyle = FER.cla; c.fillRect(R * 0.55, R * 0.35, R * 0.14, R * 0.12);
+      for (let i = 0; i < 3; i++) { c.fillStyle = '#d8b040'; c.beginPath(); c.arc(R * (0.3 + hsh(i, s, 3) * 0.5), R * (0.5 + hsh(i, s, 5) * 0.3), R * 0.06, 0, Math.PI * 2); c.fill(); }
+    },
+  });
+  reg('ossosChao', {
+    n: 'Ossos no chão', g: 'perigo', size: 1, chao: true,
+    draw(c, R, t, s) {
+      for (let i = 0; i < 4; i++) { const x = (hsh(i, s, 3) - 0.5) * R * 1.2, y = (hsh(i, s, 5) - 0.5) * R * 1.2, a = hsh(i, s, 7) * Math.PI, l = R * (0.25 + 0.2 * hsh(i, s, 9)); osso(c, x - Math.cos(a) * l, y - Math.sin(a) * l, x + Math.cos(a) * l, y + Math.sin(a) * l, R * 0.09); }
+      if (s % 2 === 0) cranio(c, R * 0.25, -R * 0.2, R * 0.22);
+    },
+  });
+  reg('arranhoes', {
+    n: 'Marcas de garra', g: 'perigo', size: 1, chao: true,
+    draw(c, R, t, s) { c.strokeStyle = 'rgba(20,14,10,0.7)'; c.lineCap = 'round'; c.lineWidth = R * 0.07; for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * R * 0.18; c.beginPath(); c.moveTo(-R * 0.6 + dx, -R * 0.5); c.quadraticCurveTo(dx, 0, R * 0.55 + dx, R * 0.55); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,0.12)'; c.lineWidth = R * 0.03; for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * R * 0.18 + R * 0.04; c.beginPath(); c.moveTo(-R * 0.6 + dx, -R * 0.5); c.quadraticCurveTo(dx, 0, R * 0.55 + dx, R * 0.55); c.stroke(); } },
+  });
+  reg('entulho', {
+    n: 'Entulho do teto', g: 'natureza', size: 1,
+    draw(c, R, t, s) {
+      sombra(c, R, 0.75, 0.5, 0.05, 0.08);
+      for (let i = 0; i < 7; i++) { const x = (hsh(i, s, 3) - 0.5) * R * 1.3, y = (hsh(i, s, 5) - 0.5) * R * 1.1, r = R * (0.12 + 0.2 * hsh(i, s, 7)); c.fillStyle = grad(c, x - r, y - r, x + r, y + r, [PED.luz, PED.med, PED.esc]); c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r * 0.3, y - r); c.lineTo(x + r, y - r * 0.4); c.lineTo(x + r * 0.7, y + r * 0.8); c.lineTo(x - r * 0.5, y + r * 0.7); c.closePath(); c.fill(); linha(c, R * 0.03); }
+      c.fillStyle = 'rgba(200,190,170,0.35)'; for (let i = 0; i < 12; i++) c.fillRect((hsh(i, s, 11) - 0.5) * R * 1.8, (hsh(i, s, 13) - 0.5) * R * 1.6, R * 0.05, R * 0.05);
+    },
+  });
+  reg('pocaEscura', { n: 'Poça escura', g: 'natureza', size: 1, chao: true, draw(c, R, t, s) { poca(c, 0, 0, R * 0.75, R * 0.5, s, 'rgba(20,28,36,0.75)'); c.fillStyle = 'rgba(160,190,210,0.25)'; c.fillRect(-R * 0.3, -R * 0.15, R * 0.4, R * 0.05); } });
+  reg('olhosEscuro', {
+    n: 'Olhos no escuro', g: 'perigo', size: 1, vivo: true,
+    draw(c, R, t, s) {
+      const tm = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000 + s * 1.7, pisca = (tm % 5) < 0.15;
+      if (pisca) return;
+      const cor = ['#ffd040', '#ff4030', '#60ff80', '#c060ff'][s % 4], dx = Math.sin(tm * 0.4) * R * 0.08;
+      for (const sx of [-1, 1]) { c.fillStyle = cor; c.globalAlpha = 0.35; c.beginPath(); c.arc(sx * R * 0.18 + dx, 0, R * 0.14, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.beginPath(); c.ellipse(sx * R * 0.18 + dx, 0, R * 0.07, R * 0.045, 0, 0, Math.PI * 2); c.fill(); }
+    },
+  });
+})();
+/* ---------------------------------------------------------------
    6d. AS ZONAS DAS CLASSES (lote 20)
    O chão e as áreas que as árvores de classe criam (os rituais do mago, os círculos do sacerdote, o Rastro de Pólvora do
    bruxo, a Fermata do bardo…), no grupo Classes da aba Efeitos, como as das raças: o desenho, a regra escrita, a
@@ -12773,6 +12984,45 @@ const PixelMapa = (() => {
      · a estrada de terra gasta: o meio mais claro, dois sulcos de roda mais escuros e grama brotando na beira;
      · os pedregulhos na terra, na estrada e na areia; as folhas caídas no outono, na grama;
      · na água: pedras na correnteza (perto da margem) e vitórias-régias na água parada e larga. */
+  /* (lote 406) A MASMORRA EM PIXEL (px.sub). Vista de cima um pouco inclinada: onde a rocha (k) fica em cima do chão, a
+     parede mostra a face (5 pontos de altura) — os blocos de pedra, a junta, mais escura embaixo, às vezes o musgo no pé, a
+     rachadura, a corrente pendurada ou a mancha de água escorrendo. No chão: as rachaduras finas, a sujeira junto da
+     parede e, nos cantos (rocha em cima e de um lado), a teia de aranha. */
+  function masmorraArte(D, lab, PW, PH, put, alto) {
+    const ROCHA = 107, eRocha = (x, y) => x < 0 || y < 0 || x >= PW || y >= PH || lab[y * PW + x] === ROCHA || !!(alto && alto[y * PW + x]);
+    const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
+    const FH = 7;
+    for (let y = 1; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const i = y * PW + x, v = lab[i]; if (v === ROCHA || v === 97 || (alto && alto[i])) continue;
+      // quantos pontos abaixo da rocha (a face da parede de cima)
+      let d = 0; while (d < FH && y - d - 1 >= 0 && !eRocha(x, y - d - 1)) d++;
+      if (d < FH && y - d - 1 >= 0 && eRocha(x, y - d - 1)) {
+        const fil = d < 4 ? 0 : 1, bloco = Math.floor((x + fil * 3) / 6), junta = (x + fil * 3) % 6 === 0 || d === 3;
+        const h = 0.9 + 0.12 * h32(bloco, Math.floor(y / 5) + fil, 301) - d * 0.075;
+        let c = junta ? [62, 56, 54] : [Math.round(156 * h), Math.round(146 * h), Math.round(138 * h)];
+        if (d === 0) c = [204, 196, 188];
+        if (d === FH - 1) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];                         // a sombra no pé da parede                                   // a quina de cima (a luz)
+        if (d >= FH - 2 && h32(x, y, 303) < 0.3) c = [64, 92, 52];                                // o musgo no pé
+        if (h32(Math.floor(x / 2), y - d, 305) < 0.02) c = [30, 26, 28];                           // a rachadura
+        if (h32(Math.floor(x / 9), y - d, 307) < 0.05 && x % 9 === 4) c = d % 2 ? [92, 92, 100] : [60, 60, 70];   // a corrente
+        if (h32(Math.floor(x / 7), y - d, 309) < 0.08 && x % 7 < 2) c = [c[0] * 0.8, c[1] * 0.85, c[2] * 0.9];      // a água escorrendo
+        put(i, c); continue;
+      }
+      // o chão: escuro junto da parede, as rachaduras e a teia dos cantos
+      let perto = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2]]) if (eRocha(x + dx, y + dy)) perto++;
+      if (perto) mul(i, 1 - perto * 0.05);
+      if (h32(x >> 1, y >> 1, 311) < 0.006) { put(i, [36, 32, 30]); if (x + 1 < PW && lab[i + 1] === v) mul(i + 1, 0.7); }
+    }
+    // as teias: nos cantos de baixo (rocha em cima e de um lado), em leque de linhas claras
+    for (let y = FH + 1; y < PH - 6; y++) for (let x = 1; x < PW - 1; x++) {
+      const i = y * PW + x; if (lab[i] === ROCHA || (alto && alto[i]) || h32(x, y, 313) > 0.5) continue;
+      const cimaR = eRocha(x, y - FH - 1) && !eRocha(x, y - FH), esq = eRocha(x - 1, y), dir = eRocha(x + 1, y);
+      if (!cimaR || !(esq || dir) || h32(x, y, 315) > 0.35) continue;
+      const sx = esq ? 1 : -1;
+      for (let k = 0; k < 7; k++) for (const [ax, ay] of [[1, 0], [1, 1], [0, 1], [2, 1], [1, 2]]) { const X = x + sx * ax * k / 1.6, Y = y - FH + ay * k / 1.6 + 1; const xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA && h32(xi, yi, 317) < 0.75) put(yi * PW + xi, [196, 196, 200]); }
+      for (const k of [3, 5]) for (let t = 0; t <= k; t++) { const xi = x + sx * (k - t), yi = y - FH + 1 + t; if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA) put(yi * PW + xi, [170, 170, 176]); }
+    }
+  }
   function chaoDetalhado(D, lab, dist, PW, PH, px, put) {
     const NAT = new Set('g.tjlAnSFbz'.split('').map(c => c.charCodeAt(0))), at = (x, y) => lab[y * PW + x];
     const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
@@ -13515,6 +13765,8 @@ const PixelMapa = (() => {
       for (const [i, j] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = X + i, y = Y + j; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, PAL.O0); }
       if (X >= 0 && Y >= 0 && X < PW && Y < PH) put(Y * PW + X, PAL.Y0);
     }
+    // (lote 406) debaixo da terra: as faces das paredes (da rocha e dos muros), as rachaduras, o musgo, as correntes e as teias
+    if (px.sub) { try { masmorraArte(D, lab, PW, PH, put, alto); } catch (e) { console.error(e); } }
     // (lote 404) onde a lava encontra a água: a beira da água vira pedra escura (com fendas acesas) e ali sai vapor
     const vaporL = [];
     for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
@@ -13544,7 +13796,7 @@ const PixelMapa = (() => {
     for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if ((baixo || v === 98 || v === 108) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);
+      if ((baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
     }
     for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
@@ -13565,6 +13817,11 @@ const PixelMapa = (() => {
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const k3 = Y * CW_ + X; if (!vist[k3] && chao[k3] === WW) { vist[k3] = 1; pilha.push(k3); } }
         }
         if (beira || cel.length < 8 || cel.length > 2500 || cel.length > chao.length * 0.3) continue;
+        // (lote 406) só é casa o assoalho no meio do lado de fora: se em volta dele (2 subcélulas) tem vazio, rocha ou chão
+        // de masmorra, é uma sala de masmorra ou de caverna — sem telhado
+        { let fora = 0, sub = 0; const SUB = new Set([107, 68, 67]);
+          for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; fora++; if (SUB.has(v)) sub++; } }
+          if (px.sub || (fora && sub / fora > 0.25)) continue; }
         const dentro = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1)), gw = x1 - x0 + 1, gh = y1 - y0 + 1;
         for (const k2 of cel) dentro[((k2 / CW_ | 0) - y0) * gw + (k2 % CW_ - x0)] = 1;
         const SB = 1, AW = gw * B + SB * 2, AH = gh * B + SB * 2, ccv = document.createElement('canvas'); ccv.width = AW; ccv.height = AH;
@@ -13600,7 +13857,11 @@ const PixelMapa = (() => {
       } else { const X0 = P8(o[1]), X1 = P8(o[3]), Y1 = Math.round(P8(o[4])) - 1; for (let x = X0 + 3; x < X1 - 2; x += 5) janelas.push([x, Y1 + 1, 0, 1]); }
       if (janelas.length > 600) break;
     }
-    cv._fx = { janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    // (lote 406) debaixo da terra: onde pinga (perto das paredes) e os abismos (em pontos de arte)
+    const gotas = [], abismos = (px.abismos || []).map(([x, y, w, h]) => [x * S, y * S, w * S, h * S]);
+    if (px.sub) for (let y = 3; y < PH - 3; y += 5) for (let x = 3; x < PW - 3; x += 5) { const i = y * PW + x; if (lab[i] !== 107 && lab[i] !== 97 && (lab[i - 3 * PW] === 107 || lab[i - 6 * PW] === 107) && gotas.length < 400 && h32(x, y, 319) < 0.25) gotas.push(x, y); }
+    const sub = !!px.sub;
+    cv._fx = { sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -13853,6 +14114,23 @@ const PixelMapa = (() => {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    // (lote 406) debaixo da terra: o fundo escuro do abismo (com a névoa subindo), as gotas pingando do teto e a poeira caindo
+    if (f.sub) {
+      for (const [x0, y0, w, h] of f.abismos || []) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x0 * k, y0 * k, w * k, h * k);
+        for (let i = 0; i < 8; i++) { const u = (T * 0.08 + i / 8) % 1, x = x0 + w * h32(i, 1, 321), y = y0 + h * (1 - u); ctx.globalAlpha = Math.sin(u * Math.PI) * 0.12; ctx.fillStyle = '#9aa0b0'; ctx.fillRect((x - 6) * k, (y - 2) * k, 12 * k, 4 * k); }
+        ctx.globalAlpha = 1;
+      }
+      const gt = f.gotas || [];
+      for (let i = 0; i < gt.length; i += 2) {
+        const per = 2.5 + h32(i, 3, 323) * 4, u = ((T + h32(i, 4, 325) * per) % per) / per, x = gt[i], y = gt[i + 1]; if (!vis(x * k, y * k)) continue;
+        if (u < 0.12) { ctx.globalAlpha = 0.8; ctx.fillStyle = '#b8d0e8'; ctx.fillRect(x * k, (y - 6 + u / 0.12 * 6) * k, sq, sq * 1.5); }
+        else if (u < 0.4) { const r = 0.5 + (u - 0.12) * 8; ctx.globalAlpha = (0.4 - u) * 2; ctx.strokeStyle = '#a8c0d8'; ctx.lineWidth = sq * 0.6; ctx.strokeRect((x - r) * k, (y - r * 0.5) * k, r * 2 * k, r * k); }
+      }
+      ctx.fillStyle = '#c8bca8';
+      for (let i = 0; i < 70; i++) { const fase = T * 0.12 + h32(i, 5, 327), slot = Math.floor(fase), u = fase - slot, x = h32(i, slot, 329) * f.PW, y = h32(i, slot, 331) * f.PH + u * 20; if (!vis(x * k, y * k)) continue; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.35; ctx.fillRect(x * k, y * k, sq, sq); }
+      ctx.globalAlpha = 1;
+    }
     // (lote 405) a lua na água: de noite, sem nuvem de chuva nem neblina, brilhos prateados piscando, mais juntos numa faixa
     if (tom === 'noite' && f.lab && !chR && !/neblina|nevoa|tempest/.test(wkR)) {
       const cx = f.PW * 0.66;
@@ -23156,6 +23434,9 @@ const Render = (() => {
 
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
+    // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
+    { const olhos = sc.tokens.filter(tk => tk.prop === 'olhosEscuro' && (gm || !tk.hidden));
+      if (olhos.length) { const L = fontesDeLuz(sc, gm); for (const tk of olhos) { const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 2) || L.some(l => Math.hypot(x - l.x, y - l.y) < l.dim * 0.8)) continue; ctx.save(); ctx.globalAlpha = tk.hidden ? 0.5 : 1; ctx.translate(x, y); Props.P.olhosEscuro.draw(ctx, R, tk, hashStr(tk.id) % 7, 0, tk); ctx.restore(); } } }
     if (tetosVis.length) { ctx.save(); ctx.imageSmoothingEnabled = false; for (const [c2, X, Y, Wd, Hd] of tetosVis) ctx.drawImage(c2, X, Y, Wd, Hd); ctx.restore(); }      // (lote 403)
 
     // Véu do mestre: por cima do mapa, dos desenhos, dos efeitos e dos tokens; por baixo de tudo o que é da interface.
@@ -38859,7 +39140,7 @@ const Encontro = (() => {
   const TAMANHOS = { pequeno: { n: 'Pequeno', W: 24, H: 18 }, medio: { n: 'Médio', W: 32, H: 24 }, grande: { n: 'Grande', W: 40, H: 30 } };
   // os terrenos: o chão (a paleta), quantas árvores (por quadrado livre) e as situações
   const TERRENOS = [
-    { id: 'estrada', n: 'Estrada', em: 'na estrada', pal: 'campo', dens: 0.06, sit: [['curva', 'Curva na mata'], ['carroca', 'Carroça tombada'], ['ponte', 'Ponte sobre o rio'], ['encruzilhada', 'Encruzilhada']] },
+    { id: 'estrada', n: 'Estrada', em: 'na estrada', pal: 'campo', dens: 0.06, sit: [['curva', 'Curva na mata'], ['carroca', 'Carroça tombada'], ['ponte', 'Ponte sobre o rio'], ['encruzilhada', 'Encruzilhada'], ['emboscada', 'Emboscada de bandidos'], ['destruida', 'Carroça destruída'], ['saqueado', 'Acampamento saqueado'], ['batalha', 'Campo de batalha']] },      // (lote 406: as quatro últimas)
     { id: 'floresta', n: 'Floresta', em: 'na floresta', pal: 'floresta', dens: 0.15, sit: [['clareira', 'Clareira'], ['riacho', 'Riacho'], ['arvore', 'Árvore gigante caída'], ['acampamento', 'Acampamento abandonado'], ['ruinas', 'Ruínas no mato'], ['lagoa', 'Lagoa na clareira']] },     // (lote 58: as ruínas e a lagoa)
     { id: 'deserto', n: 'Deserto', em: 'no deserto', pal: 'areia', dens: 0.015, sit: [['dunas', 'Dunas'], ['oasis', 'Oásis'], ['ossada', 'Ossada gigante'], ['canion', 'Cânion']] },
     { id: 'montanha', n: 'Montanha', em: 'na montanha', pal: 'rocha', dens: 0.03, sit: [['desfiladeiro', 'Desfiladeiro'], ['cordas', 'Ponte de corda'], ['encosta', 'Trilha na encosta'], ['plato', 'Platô de pedras']] },
@@ -38990,7 +39271,7 @@ const Encontro = (() => {
     const at = (i, j) => (i >= 0 && j >= 0 && i < W && j < H ? occ[j * W + i] : 9);
     const pos = (i, j, v) => { if (i >= 0 && j >= 0 && i < W && j < H) occ[j * W + i] = v; };
     const P = { W, H, terreno, sit, estilo, caminho, pal, chao: [], aguas: [], caminhos: [], massas: [], abismos: [], pintados: [], predios: [], navios: [], relevo: [], formas: [], zonas: [], luzes: [], visao: [], objetos: [],
-      arvores: [], rochas: [], cobertura: [], tracado: [], marcas: {}, foco: [W / 2, H / 2], dens: null, densBase: null, esp: null, semVeg: false, aguaToda: null, juncos: 0, aguaRasa: false, cavernas: [] };
+      arvores: [], rochas: [], cobertura: [], tracado: [], inimigos: [], marcas: {}, foco: [W / 2, H / 2], dens: null, densBase: null, esp: null, semVeg: false, aguaToda: null, juncos: 0, aguaRasa: false, cavernas: [] };
     const K = { W, H, terreno, sit, estilo, caminho, pal, P, rT, r, ri, pick, sorte, occ, at, pos, rota: null, curva };
     const pode = (v, forca) => forca || v === 0 || v === 4 || v === 6 || v === 5;
     const cx0 = (x0, x1) => [Math.max(0, Math.floor(x0)), Math.min(W - 1, Math.ceil(x1))];
@@ -39193,6 +39474,78 @@ const Encontro = (() => {
     K.pinta(2, 'carroca', { x: cx, y: cy, ang });
     P.tracado.push({ k: 'poli', pts: ret });
     for (const id of ['caixote', 'barril', 'caixote', 'barril', 'bau', 'mochila']) K.objetoPerto(id, cx + nx * 2.2, cy + ny * 2.2, 2.4);          // (lote 39: e a mochila de quem fugiu)
+    K.foco(cx, cy);
+  };
+  /* (lote 406) os restos de um encontro: espalha objetos soltos (com giro qualquer, meio quadrado de folga) */
+  const solto = (K, id, x, y, extra) => { const d = Props.P[id]; if (!d || !K.dentro(x, y, 0.5)) return false; const s = d.size || 1, i = Math.floor(x - s / 2), j = Math.floor(y - s / 2); for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) { const v = K.at(i + a, j + b); if (v === 2 || v === 3 || v === 7 || v === 9) return false; } K.P.objetos.push(Object.assign({ id, x: x - s / 2, y: y - s / 2, s, rot: Math.round(K.r(0, 360)) }, extra || null)); for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) if (K.at(i + a, j + b) === 0) K.pos(i + a, j + b, 4); return true; };
+  const espalha = (K, id, x, y, rr, n, extra) => { let k = 0; for (let t = 0; t < n * 12 && k < n; t++) { const an = K.r(0, TAU), d = K.r(0.4, rr); if (solto(K, id, x + Math.cos(an) * d, y + Math.sin(an) * d, extra)) k++; } return k; };
+  // (lote 406) a estrada reta de sempre (um pouco torta), pelo meio
+  const estradaReta = (K, y0) => { const { W, r } = K, A = r(0.6, 1.6) * (K.sorte(0.5) ? 1 : -1); const ctrl = [[-1, y0], [W * 0.3, y0 + A * 0.6], [W * 0.62, y0 - A * 0.4], [W + 1, y0 + A * 0.3]]; K.poeCaminho(ctrl, K.camOuTrilha()); return curva(ctrl); };
+  // (lote 406) a emboscada: uma árvore derrubada fecha a estrada, a barricada atrás dela, pedras e mato dos dois lados
+  // (os arqueiros) e os bandidos (tokens genéricos, ocultos) escondidos em volta
+  SIT['estrada.emboscada'] = K => {
+    const { W, H, r, ri, P } = K, y0 = H * r(0.42, 0.58), pts = estradaReta(K, y0), p = Paisagem.aoLongo(pts, r(0.58, 0.68));
+    const nx = Math.cos(p.ang + Math.PI / 2), ny = Math.sin(p.ang + Math.PI / 2), hw = hwDe(K.camOuTrilha());
+    // a árvore derrubada atravessada
+    const L = hw * 2 + 3.2, ta = p.ang + Math.PI / 2 + r(-0.25, 0.25), a = [p.x - Math.cos(ta) * L / 2, p.y - Math.sin(ta) * L / 2], b = [p.x + Math.cos(ta) * L / 2, p.y + Math.sin(ta) * L / 2];
+    const tronco = Estilos.retangulo(p.x, p.y, L, 0.9, ta); K.marcaPoli(tronco, 3, true); K.visaoPoli(tronco); P.cobertura.push({ x: p.x, y: p.y, r: 1.2 });
+    for (let k = 0; k < Math.ceil(L / 2); k++) { const t = (k + 0.5) / Math.ceil(L / 2), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; P.objetos.push({ id: 'tronco', x: x - 1, y: y - 1, s: 2, rot: Math.round(ta * 180 / Math.PI) }); }
+    // a barricada atrás (do lado de lá) e as caixas
+    const ux = Math.cos(p.ang), uy = Math.sin(p.ang), bx = p.x + ux * 2.2, by = p.y + uy * 2.2;
+    solto(K, 'barricada', bx + nx * 1.2, by + ny * 1.2); solto(K, 'barricada', bx - nx * 1.2, by - ny * 1.2); espalha(K, 'caixote', bx + ux * 1.4, by + uy * 1.4, 1.6, 2);
+    // as pedras e as moitas dos lados (onde ficam os arqueiros)
+    const esconde = [];
+    for (const lado of [1, -1]) for (let k = 0; k < 2; k++) {
+      const t = r(-4, 1.5), d = hw + r(2.6, 4.2), x = p.x + ux * t + nx * d * lado, y = p.y + uy * t + ny * d * lado;
+      if (!K.dentro(x, y, 1.5) || !K.livreCirc(x, y, 1.3)) continue;
+      K.pedraGrande(x, y, r(0.9, 1.2)); esconde.push([x - nx * lado * 1.3, y - ny * lado * 1.3, lado]);
+    }
+    for (const id of ['flechas', 'flechas']) { const t = r(-6, -2); solto(K, id, p.x + ux * t + nx * r(-0.6, 0.6), p.y + uy * t + ny * r(-0.6, 0.6)); }
+    // os bandidos: dois na barricada, um atrás de cada pedra, e o chefe no meio da estrada, do lado de lá
+    const poe = (x, y, n) => { if (K.dentro(x, y, 0.5)) P.inimigos.push({ x, y, n: n || 'Bandido' }); };
+    poe(bx + nx * 1.2 + ux * 0.9, by + ny * 1.2 + uy * 0.9); poe(bx - nx * 1.2 + ux * 0.9, by - ny * 1.2 + uy * 0.9);
+    for (const [x, y, lado] of esconde) poe(x + nx * lado * 2.6, y + ny * lado * 2.6, 'Bandido arqueiro');
+    poe(bx + ux * 2.6, by + uy * 2.6, 'Chefe dos bandidos');
+    P.marcas.emboscada = [p.x - ux * 3 - 0.5, p.y - uy * 3 - 0.5];
+    P.dens = (x, y) => (Math.hypot(x - p.x, y - p.y) < 9 ? 1.6 : 1);
+    K.foco(p.x, p.y);
+  };
+  // (lote 406) a carroça destruída: tombada na beira, as montarias mortas na frente, a carga espalhada, sangue, flechas e
+  // os corvos
+  SIT['estrada.destruida'] = K => {
+    const { H, r, ri, P } = K, y0 = H * r(0.42, 0.58), pts = estradaReta(K, y0), p = Paisagem.aoLongo(pts, r(0.42, 0.58)), lado = K.sorte(0.5) ? 1 : -1;
+    const nx = Math.cos(p.ang + Math.PI / 2) * lado, ny = Math.sin(p.ang + Math.PI / 2) * lado, ux = Math.cos(p.ang), uy = Math.sin(p.ang), off = hwDe(K.camOuTrilha()) * 0.5 + 0.6;
+    const cx = p.x + nx * off, cy = p.y + ny * off;
+    const ret = Estilos.retangulo(cx, cy, 3, 2, p.ang); K.marcaPoli(ret, 3, true); K.visaoPoli(ret); P.cobertura.push({ x: cx, y: cy, r: 1.6 });
+    P.objetos.push({ id: 'carrocaQuebrada', x: cx - 1, y: cy - 1.5, s: 3, rot: Math.round(p.ang * 180 / Math.PI) + 90 });
+    for (let k = 0; k < ri(1, 2); k++) solto(K, 'cavaloMorto', cx + ux * (2.6 + k * 1.6) + nx * r(-0.8, 0.8), cy + uy * (2.6 + k * 1.6) + ny * r(-0.8, 0.8));
+    espalha(K, 'caixote', cx, cy, 3.4, 3); espalha(K, 'barril', cx, cy, 3.4, 2); espalha(K, 'sacos', cx, cy, 3, 2); espalha(K, 'bauAberto', cx, cy, 2.8, 1);
+    espalha(K, 'sangue', cx, cy, 3.6, 3); espalha(K, 'flechas', cx, cy, 4, 3); espalha(K, 'corpoCaido', cx, cy, 3.8, ri(1, 2)); espalha(K, 'corpoCaido2', cx, cy, 4, 1);
+    espalha(K, 'corvo', cx, cy, 4.5, ri(2, 3)); espalha(K, 'rastroSangue', cx - nx * 2, cy - ny * 2, 2.5, 1);
+    K.foco(cx, cy);
+  };
+  // (lote 406) o acampamento saqueado: a clareira na beira da estrada, barracas rasgadas, a fogueira apagada, o baú
+  // arrombado, os corpos e a carga revirada
+  SIT['estrada.saqueado'] = K => {
+    const { W, H, r, ri, sorte, P } = K, y0 = H * r(0.3, 0.38) * (sorte(0.5) ? 1 : 2.2), pts = estradaReta(K, Math.min(H - 3, y0));
+    const p = Paisagem.aoLongo(pts, r(0.35, 0.65)), lado = p.y < H / 2 ? 1 : -1, cx = p.x + r(-1, 1), cy = p.y + lado * r(5, 6.5);
+    const area = blob(K.rT, cx, cy, r(4, 5), r(3.2, 4), 14, 0.25); K.mancha(area, CH.terra, { pedrisco: ['#8a7a5a', '#4e4330'] }); K.marcaPoli(area, 5);
+    solto(K, 'fogueira', cx, cy, { off: true }); K.marcaCirc(cx, cy, 0.7, 3, true);
+    const n = ri(2, 3), a0 = r(0, TAU); for (let k = 0; k < n; k++) { const an = a0 + k / n * TAU + r(-0.3, 0.3); solto(K, 'barracaRasgada', cx + Math.cos(an) * 3, cy + Math.sin(an) * 2.6); }
+    espalha(K, 'bauAberto', cx, cy, 3, 1); espalha(K, 'sacoDormir', cx, cy, 2.6, 2); espalha(K, 'mochila', cx, cy, 3.4, 2); espalha(K, 'caixote', cx, cy, 3.6, 2); espalha(K, 'sacos', cx, cy, 3.4, 2);
+    espalha(K, 'corpoCaido', cx, cy, 3.4, ri(1, 3)); espalha(K, 'corpoCaido2', cx, cy, 3.4, 1); espalha(K, 'sangue', cx, cy, 3.2, 3); espalha(K, 'flechas', cx, cy, 4, 2); espalha(K, 'corvo', cx, cy, 4, 2);
+    espalha(K, 'rastroSangue', (cx + p.x) / 2, (cy + p.y) / 2, 1.5, 1);
+    P.dens = (x, y) => (Math.hypot(x - cx, y - cy) < 6 ? 0.2 : 1.3);
+    K.foco(cx, cy);
+  };
+  // (lote 406) o campo de batalha recente: o capim pisado, os corpos dos dois lados, as armas e as flechas, o estandarte
+  // caído, as montarias mortas e os corvos
+  SIT['estrada.batalha'] = K => {
+    const { W, H, r, ri, P } = K, y0 = H * r(0.2, 0.3), pts = estradaReta(K, y0), cx = W * r(0.4, 0.6), cy = H * r(0.55, 0.65);
+    const area = blob(K.rT, cx, cy, Math.min(W * 0.38, 9), Math.min(H * 0.3, 6), 16, 0.3); K.mancha(area, CH.lama, { pedrisco: ['#5a4a30', '#2a2216'] }); K.marcaPoli(area, 5);
+    espalha(K, 'corpoCaido', cx, cy, 7, ri(4, 6)); espalha(K, 'corpoCaido2', cx, cy, 7, ri(2, 4)); espalha(K, 'armasCaidas', cx, cy, 7, ri(3, 5)); espalha(K, 'flechas', cx, cy, 8, ri(5, 8));
+    espalha(K, 'sangue', cx, cy, 7, ri(4, 6)); espalha(K, 'cavaloMorto', cx, cy, 6, ri(1, 2)); espalha(K, 'estandarteCaido', cx, cy, 5, 1); espalha(K, 'corvo', cx, cy, 7, ri(3, 5)); espalha(K, 'escudo', cx, cy, 7, 2);
+    P.dens = (x, y) => (Math.hypot((x - cx) / 1.3, y - cy) < 9 ? 0.15 : 1);
     K.foco(cx, cy);
   };
   SIT['estrada.ponte'] = K => {
@@ -41081,7 +41434,15 @@ const Encontro = (() => {
     // cercado (mureta: deixa ver, não deixa passar)
     for (const w of p.paredes || []) parede(w.x1, w.y1, w.x2, w.y2, w.k, w.open ? { open: true } : w.trancada ? { locked: true } : null);      // (lote 126: o portão aberto, a porta selada)
     // (lote 13, parte 13b: o objeto escondido — a armadilha dos caçadores — nasce oculto: só o mestre vê)
-    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
+    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot; if (o.off && t.light) t.light = Object.assign({}, t.light, { on: false }); const d = Props.P[o.id]; if (d.fw) { t.fw = d.fw; t.fh = d.fh; t.size = Math.max(d.fw, d.fh); } sc.tokens.push(t); }
+    // (lote 406) os inimigos da situação (os bandidos da emboscada): tokens genéricos, ocultos, que o mestre revela
+    for (const e of p.inimigos || []) sc.tokens.push(newToken(sc, Math.round(e.x - 0.5) * c, Math.round(e.y - 0.5) * c, { name: e.n || 'Bandido', hidden: true, color: '#8f3d4a' }));
+    // (lote 406) no mapa em pixel, o que era só pintado (a carroça tombada, as tendas, a fogueira apagada) vira objeto
+    if (sc.px) for (const d of p.pintados || []) {
+      if (d.k === 'carroca' && d.x != null && Props.P.carrocaQuebrada) { const t = Props.novo(sc, 'carrocaQuebrada', (d.x - 1) * c, (d.y - 1.5) * c, 3, false); t.fw = 2; t.fh = 3; t.rot = Math.round((d.ang || 0) * 180 / Math.PI) + 90; sc.tokens.push(t); }
+      else if (d.k === 'tenda' && d.x != null) { const id = d.rasgada && Props.P.barracaRasgada ? 'barracaRasgada' : 'barraca'; if (Props.P[id]) { const t = Props.novo(sc, id, (d.x - 1) * c, (d.y - 1) * c, 2, false); t.rot = Math.round((d.ang || 0) * 180 / Math.PI); sc.tokens.push(t); } }
+      else if (d.k === 'fogueiraApagada' && d.x != null && Props.P.fogueira) { const t = Props.novo(sc, 'fogueira', (d.x - 0.5) * c, (d.y - 0.5) * c, 1, false); if (t.light) t.light = Object.assign({}, t.light, { on: false }); sc.tokens.push(t); }
+    }
     // (lote 366) a caravana do grupo: a carroça (e os cavalos soltos, no acampamento) e o grupo dentro dela
     if (p.caravana) poeCaravana(sc, p, c);
     // os marcadores ocultos: por onde o grupo chega e a boa emboscada
@@ -41635,6 +41996,9 @@ const Pixelizar = (() => {
     }
     const cidadeGrande = (p.predios || []).length > 60 || p.lugar === 'cidadeGrande';
     const TIPO = { estrada: 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 'e' };
+    // (lote 406) as manchas de chão do encontro (a clareira de terra, o barro pisado, a areia): no pixel, viram chão de verdade
+    { const MANCHA = { '#6b5a40': 't', '#4a3f2c': 'l', '#d4b37a': 'A' };
+      for (const m of p.chao || []) { const k = m && Array.isArray(m.cores) && MANCHA[m.cores[0]]; if (k && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, k); } }
     for (const c of p.caminhos || []) if (Array.isArray(c.pts) && c.pts.length > 1 && c.hw) faixa(c.pts, Math.max(0.9, c.hw * 2), TIPO[c.tipo] || 'e');
     for (const r of p.ruas || []) if (Array.isArray(r.pts) && r.pts.length > 1 && r.hw) faixa(r.pts, Math.max(0.9, r.hw * 2), p.casas ? 'e' : r.k === 'principal' ? 'R' : 'r');
     const MAT_D = { pier: ['pier', 'w'], passarela: ['madeira', 'w'], ponte: ['pedra', 'c'], ponteTroncos: ['madeira', 'w'], molhe: ['pedra', 'c'], caisPorto: ['pedra', 'c'], quebraMar: ['pedra', 'm'], plataformaPedra: ['pedra', 'P'] };
@@ -41878,6 +42242,7 @@ const Pixelizar = (() => {
     try {
       let px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1;
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
+      if (p.lugar === 'masmorra' || p.tipo && p.nivel != null) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
       sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
@@ -53955,6 +54320,7 @@ const Masmorra = (() => {
      No breu: só o fogo das tochas, dos braseiros e das velas e o brilho dos cogumelos iluminam. */
   async function criar(p, nome, fora, op) {
     op = op || {};
+    try { if (typeof MasmorraClima !== 'undefined' && op.pixel) MasmorraClima.temperar(p); } catch (e) { console.error(e); }      // (lote 406)
     const sc = newScene(String(nome || '').trim().slice(0, 60) || nomePadrao(p));
     if (typeof op.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(op.id) && !Store.S.scenes[op.id]) sc.id = op.id;
     sc.cols = p.W; sc.rows = p.H;
@@ -53965,7 +54331,9 @@ const Masmorra = (() => {
     sc.tone = breu.id; sc.light = breu.light;
     sc.weather = { k: '', pow: 0.6 };
     sc.bgColor = (PAL_M[p.tipo] || PAL_M.pedra).rocha[0]; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    const emPixel = Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora);
+    if (emPixel) { try { MasmorraClima.noPixel(sc, p); } catch (e) { console.error(e); } }      // (lote 406) o abismo e a sala inundada
+    if (!emPixel) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k, extra) => { if (Math.hypot(x2 - x1, y2 - y1) < 0.05) return; sc.walls.push(Object.assign({ id: uid('wl'), k: k || 'wall', x1: x1 * c, y1: y1 * c, x2: x2 * c, y2: y2 * c, open: false, locked: false }, extra || null)); };
     const idsParede = [];
     for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }
@@ -54269,6 +54637,116 @@ const Masmorra = (() => {
     dica: '"Gerar outro" sorteia outras catacumbas, com as mesmas escolhas.',
     nota: 'Sai uma cena nova, no breu: dentro da cena escolhida em "Embaixo de" (o cemitério, a igreja), com a Saída na escada de subida levando de volta — ou solta. Na escada de descida, a Entrada do nível de baixo.' });
   return { LUGAR_CAT, TIPOS_MAIS, TODOS, CATACUMBAS, TIPOS, TAMANHOS, NOME, LARGURAS, PAL_M, DESENHO, BIOMAS_SUB, biomaDeBaixo, ARENAS, TAM_ARENA, NOME_ARENA, MUDANCAS, FASES_ARENA, nomeMud, CHEFE_ARENA, LACAIO_ARENA, GRUPOS_ARENA, ESPECIAIS, mudancasDe, ARENA_RETA, ARENAS_NOVAS, COM_GRADE, gerar, resumo, nomePadrao, pintar, previa, criar, abrir, abrirSubsolo, vivo, contornos, simplifica, paredesDaGrade, ROCHA, SALA, CORREDOR, AGUA, ABISMO, NICHO, PONTE, LAVA, GELO, LUGAR };
+})();
+/* ---------------------------------------------------------------
+   10g2b. O CLIMA DA MASMORRA (lote 406) — o que dá medo e aventura no nível gerado, por cima do plano de sempre.
+   Antes de pintar (no plano):
+   · a sala do chefão: a sala do chefe (ou a maior), com as colunas, o círculo de invocação no meio e dois braseiros;
+   · o altar: uma sala com o altar, as velas em volta e o rastro de sangue;
+   · a prisão: nas celas (ou numa sala pequena), os grilhões, a jaula e os ossos de quem ficou;
+   · o chão contando história, em cada sala: sangue seco, ossos, marcas de garra, entulho do teto, poças, teias;
+   · as armadilhas escondidas (só o mestre vê até revelar): placas de pressão e dardos nos corredores e nas portas, um
+     fosso com espetos numa sala;
+   · os olhos no escuro: um par ou dois nos cantos mais longe da luz (ocultos: o mestre revela quando quiser).
+   Depois de pintar (no mapa em pixel):
+   · a ponte sobre o abismo: uma sala comprida ganha uma fenda funda no meio (o relevo desce), com uma ponte de tábuas;
+   · a sala inundada: o chão de uma sala vira água rasa, com coisas boiando.
+   O resto (as faces das paredes, as rachaduras, o musgo, as correntes, as teias dos cantos, a névoa, as gotas e a
+   poeira caindo) é o desenho do mapa em pixel de quem é debaixo da terra (px.sub) — 06z.
+   --------------------------------------------------------------- */
+const MasmorraClima = (() => {
+  const FORA = new Set(['entrada', 'descida', 'poco', 'arena']);
+  const rnd = seed => { let a = (seed >>> 0) || 1; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const salasBoas = p => (p.salas || []).filter(q => q && q.w >= 3 && q.h >= 3 && !FORA.has(q.papel));
+  const area = q => q.w * q.h;
+  function temperar(p) {
+    if (!p || !Array.isArray(p.salas) || !Array.isArray(p.objetos) || p.tipo === 'arena' || p.clima406) return p;
+    p.clima406 = 1;
+    const r = rnd((p.seed || 1) * 7 + 406), pick = a => a[Math.floor(r() * a.length) % a.length];
+    const ocupado = new Set(p.objetos.map(o => Math.floor(o.x) + ',' + Math.floor(o.y)));
+    const poe = (id, x, y, extra) => { const k = Math.floor(x) + ',' + Math.floor(y); if (ocupado.has(k) || !Props.P[id]) return false; ocupado.add(k); p.objetos.push(Object.assign({ id, x, y, s: Props.P[id].size || 1, rot: Math.round(r() * 4) * 90 }, extra || null)); return true; };
+    const dentro = (q, m) => [q.x + m + r() * Math.max(0.01, q.w - m * 2 - 1), q.y + m + r() * Math.max(0.01, q.h - m * 2 - 1)];
+    const boas = salasBoas(p).sort((a, b) => area(b) - area(a));
+    p.especiais = {};
+    // a sala do chefão
+    let chefe = p.chefeEm ? boas.find(q => p.chefeEm.x >= q.x && p.chefeEm.y >= q.y && p.chefeEm.x < q.x + q.w && p.chefeEm.y < q.y + q.h) : null;
+    if (!chefe) chefe = boas.find(q => q.papel !== 'tesouro' && q.w >= 5 && q.h >= 5) || null;
+    if (chefe) {
+      p.especiais.chefe = chefe;
+      for (const [fx, fy] of [[1, 1], [chefe.w - 2, 1], [1, chefe.h - 2], [chefe.w - 2, chefe.h - 2]]) poe('coluna', chefe.x + fx, chefe.y + fy, { rot: 0 });
+      const cx = chefe.x + chefe.w / 2, cy = chefe.y + chefe.h / 2;
+      if (!p.chefeEm) poe('circulo', cx - 1, cy - 1, { rot: 0 });
+      poe('braseiro', chefe.x + 1, cy - 0.5); poe('braseiro', chefe.x + chefe.w - 2, cy - 0.5);
+      poe('ossosChao', cx + 1.5, cy + 1); poe('sangue', cx - 2, cy + 1.2);
+    }
+    const resto = boas.filter(q => q !== chefe);
+    // o altar
+    const altarQ = resto.find(q => /altar|capela|templo|santuario/.test(q.papel || '')) || resto.find(q => q.w >= 4 && q.h >= 4 && !/tesouro|celas/.test(q.papel || ''));
+    if (altarQ) {
+      p.especiais.altar = altarQ;
+      const cx = altarQ.x + altarQ.w / 2, cy = altarQ.y + 1.2;
+      if (!p.objetos.some(o => o.id === 'altar' && o.x >= altarQ.x && o.x < altarQ.x + altarQ.w && o.y >= altarQ.y && o.y < altarQ.y + altarQ.h)) poe('altar', cx - 0.5, cy - 0.5);
+      for (const [dx, dy] of [[-1.5, 0.3], [1.5, 0.3], [-1.2, 1.6], [1.2, 1.6]]) poe('vela', cx + dx - 0.5, cy + dy - 0.5);
+      poe('rastroSangue', cx - 0.5, cy + 1.8);
+    }
+    // a prisão
+    const celas = resto.filter(q => /cela|calabouco/.test(q.papel || ''));
+    const pris = celas.length ? celas : resto.filter(q => q !== altarQ && area(q) <= 30).slice(0, 1);
+    for (const q of pris) {
+      poe('grilhoes', q.x + 0.2, q.y + 0.1); poe('ossosChao', q.x + 0.6, q.y + 1.1);
+      if (r() < 0.6) poe('ossada', q.x + q.w - 1.4, q.y + q.h - 1.4);
+      if (r() < 0.5) poe('jaula', q.x + q.w - 1.2, q.y + 0.2);
+    }
+    if (pris.length) p.especiais.prisao = pris[0];
+    // a ponte sobre o abismo e a sala inundada (o mapa em pixel muda depois): as salas compridas e as do meio
+    const livres = resto.filter(q => q !== altarQ && !pris.includes(q) && q.papel !== 'tesouro');
+    const nObj = q => p.objetos.filter(o => o.x >= q.x && o.y >= q.y && o.x < q.x + q.w && o.y < q.y + q.h).length;
+    const ponteQ = livres.filter(q => Math.max(q.w, q.h) >= 6 && Math.min(q.w, q.h) >= 4).sort((a, b) => nObj(a) - nObj(b))[0];
+    if (ponteQ) p.especiais.abismo = ponteQ;
+    const aguaQ = livres.find(q => q !== ponteQ && q.w >= 4 && q.h >= 4);
+    if (aguaQ) { p.especiais.inundada = aguaQ; for (const id of ['barril', 'caixote', 'ossosChao']) { const [x, y] = dentro(aguaQ, 1); poe(id, x, y); } }
+    // o chão contando história (cada sala, um ou três)
+    const HIST = { cripta: ['ossosChao', 'ossosChao', 'teia', 'entulho'], ossuario: ['ossosChao', 'ossosChao', 'entulho'], caverna: ['arranhoes', 'pocaEscura', 'ossosChao', 'entulho'], covil: ['arranhoes', 'ossosChao', 'sangue', 'rastroSangue'],
+      mina: ['entulho', 'entulho', 'pocaEscura'], esgoto: ['pocaEscura', 'pocaEscura', 'ossosChao'], gelo: ['ossosChao', 'arranhoes'], tumba: ['ossosChao', 'entulho', 'teia'] };
+    const base = HIST[p.tipo] || ['sangue', 'ossosChao', 'arranhoes', 'entulho', 'pocaEscura', 'rastroSangue'];
+    for (const q of salasBoas(p)) { if (q === chefe) continue; const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const id = pick(base) === 'teia' ? 'teiaGigante' : pick(base), [x, y] = dentro(q, 0.6); poe(id, x, y); } }
+    // as armadilhas escondidas: perto das portas e no meio dos corredores
+    const portas = [].concat(...(p.salas || []).map(q => q.portas || [])).map(d => d && (d.x != null ? d : d.fx != null ? { x: d.fx - 0.5, y: d.fy - 0.5 } : null)).filter(Boolean);
+    let na = 0;
+    for (const d of portas) { if (na >= 4 || r() > 0.35) continue; if (poe(r() < 0.6 ? 'placaPressao' : 'dardos', d.x, d.y, { oculto: true, n: 'Armadilha' })) na++; }
+    const fq = livres.find(q => q !== ponteQ && q !== aguaQ && q.w >= 4 && q.h >= 4);
+    if (fq) for (let k = 0; k < 8; k++) { const [x, y] = dentro(fq, 1); if (poe('fossoEspetos', x, y, { oculto: true, n: 'Fosso com espetos' })) break; }
+    // e, sem porta com armadilha, uma placa no meio de uma sala qualquer
+    if (!na) for (const q of livres) { const [x, y] = dentro(q, 1); if (poe('placaPressao', x, y, { oculto: true, n: 'Armadilha' })) break; }
+    // os olhos no escuro: nos cantos das salas mais longe da entrada
+    const ent = (p.salas || []).find(q => q.papel === 'entrada') || { x: 0, y: 0, w: 0, h: 0 };
+    const longe = boas.slice().sort((a, b) => Math.hypot(b.x - ent.x, b.y - ent.y) - Math.hypot(a.x - ent.x, a.y - ent.y)).slice(0, 2);
+    for (const q of longe) for (const [cx, cy] of [[0.2, 0.2], [q.w - 1.2, 0.2], [0.2, q.h - 1.2], [q.w - 1.2, q.h - 1.2]]) if (poe('olhosEscuro', q.x + cx, q.y + cy, { oculto: true, n: 'Olhos no escuro' })) break;
+    return p;
+  }
+  /* depois de pintar: a fenda do abismo (o relevo desce dois níveis, a rocha no fundo) com a ponte de tábuas, e a água
+     rasa da sala inundada */
+  function noPixel(sc, p) {
+    if (!sc || !sc.px || !p || !p.especiais || !PixelMapa.valido(sc.px)) return;
+    const px = sc.px, q = px.q || 2, Wq = px.W * q, Hq = px.H * q, ch = PixelMapa.decodar(px);
+    let alt = px.alt ? PixelMapa.altDe(px) : null;
+    const pinta = (x0, y0, x1, y1, m, a) => { for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(Hq, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(Wq, Math.ceil(x1 * q)); i++) { if (m) ch[j * Wq + i] = m.charCodeAt(0); if (a != null) { if (!alt) alt = new Int8Array(Wq * Hq); alt[j * Wq + i] = a; } } };
+    const A = p.especiais.abismo;
+    if (A) {
+      const horiz = A.w >= A.h, larg = 2;
+      if (horiz) { const x = A.x + Math.floor(A.w / 2) - 1; pinta(x, A.y, x + larg, A.y + A.h, 'V', -2); const by = A.y + Math.floor(A.h / 2); px.o.push(['B', x - 0.3, by, x + larg + 0.3, by + 1, 'madeira']); pinta(x, by, x + larg, by + 1, null, 0); }
+      else { const y = A.y + Math.floor(A.h / 2) - 1; pinta(A.x, y, A.x + A.w, y + larg, 'V', -2); const bx = A.x + Math.floor(A.w / 2); px.o.push(['B', bx, y - 0.3, bx + 1, y + larg + 0.3, 'madeira']); pinta(bx, y, bx + 1, y + larg, null, 0); }
+      px.abismos = (px.abismos || []).concat([[A.x, A.y, A.w, A.h, horiz ? 1 : 0]]);
+      // o que estava no lugar da fenda cai nela (sai do plano)
+      const fx0 = horiz ? A.x + Math.floor(A.w / 2) - 1.5 : A.x - 1, fx1 = horiz ? fx0 + 3 : A.x + A.w, fy0 = horiz ? A.y - 1 : A.y + Math.floor(A.h / 2) - 1.5, fy1 = horiz ? A.y + A.h : fy0 + 3;
+      p.objetos = p.objetos.filter(o => { const cx = o.x + (o.s || 1) / 2, cy = o.y + (o.s || 1) / 2; return !(cx > fx0 && cx < fx1 && cy > fy0 && cy < fy1); });
+    }
+    const I = p.especiais.inundada;
+    if (I) pinta(I.x, I.y, I.x + I.w, I.y + I.h, 'a', null);
+    px.c = PixelMapa.encodar(ch);
+    if (alt) { const a2 = PixelMapa.altCod(alt); if (a2) px.alt = a2; }
+  }
+  return { temperar, noPixel };
 })();
 /* ---------------------------------------------------------------
    10g4. ARENA — as arenas de boss (lote 18)

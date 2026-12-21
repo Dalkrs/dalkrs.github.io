@@ -319,6 +319,45 @@ const PixelMapa = (() => {
      · a estrada de terra gasta: o meio mais claro, dois sulcos de roda mais escuros e grama brotando na beira;
      · os pedregulhos na terra, na estrada e na areia; as folhas caídas no outono, na grama;
      · na água: pedras na correnteza (perto da margem) e vitórias-régias na água parada e larga. */
+  /* (lote 406) A MASMORRA EM PIXEL (px.sub). Vista de cima um pouco inclinada: onde a rocha (k) fica em cima do chão, a
+     parede mostra a face (5 pontos de altura) — os blocos de pedra, a junta, mais escura embaixo, às vezes o musgo no pé, a
+     rachadura, a corrente pendurada ou a mancha de água escorrendo. No chão: as rachaduras finas, a sujeira junto da
+     parede e, nos cantos (rocha em cima e de um lado), a teia de aranha. */
+  function masmorraArte(D, lab, PW, PH, put, alto) {
+    const ROCHA = 107, eRocha = (x, y) => x < 0 || y < 0 || x >= PW || y >= PH || lab[y * PW + x] === ROCHA || !!(alto && alto[y * PW + x]);
+    const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
+    const FH = 7;
+    for (let y = 1; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const i = y * PW + x, v = lab[i]; if (v === ROCHA || v === 97 || (alto && alto[i])) continue;
+      // quantos pontos abaixo da rocha (a face da parede de cima)
+      let d = 0; while (d < FH && y - d - 1 >= 0 && !eRocha(x, y - d - 1)) d++;
+      if (d < FH && y - d - 1 >= 0 && eRocha(x, y - d - 1)) {
+        const fil = d < 4 ? 0 : 1, bloco = Math.floor((x + fil * 3) / 6), junta = (x + fil * 3) % 6 === 0 || d === 3;
+        const h = 0.9 + 0.12 * h32(bloco, Math.floor(y / 5) + fil, 301) - d * 0.075;
+        let c = junta ? [62, 56, 54] : [Math.round(156 * h), Math.round(146 * h), Math.round(138 * h)];
+        if (d === 0) c = [204, 196, 188];
+        if (d === FH - 1) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];                         // a sombra no pé da parede                                   // a quina de cima (a luz)
+        if (d >= FH - 2 && h32(x, y, 303) < 0.3) c = [64, 92, 52];                                // o musgo no pé
+        if (h32(Math.floor(x / 2), y - d, 305) < 0.02) c = [30, 26, 28];                           // a rachadura
+        if (h32(Math.floor(x / 9), y - d, 307) < 0.05 && x % 9 === 4) c = d % 2 ? [92, 92, 100] : [60, 60, 70];   // a corrente
+        if (h32(Math.floor(x / 7), y - d, 309) < 0.08 && x % 7 < 2) c = [c[0] * 0.8, c[1] * 0.85, c[2] * 0.9];      // a água escorrendo
+        put(i, c); continue;
+      }
+      // o chão: escuro junto da parede, as rachaduras e a teia dos cantos
+      let perto = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2]]) if (eRocha(x + dx, y + dy)) perto++;
+      if (perto) mul(i, 1 - perto * 0.05);
+      if (h32(x >> 1, y >> 1, 311) < 0.006) { put(i, [36, 32, 30]); if (x + 1 < PW && lab[i + 1] === v) mul(i + 1, 0.7); }
+    }
+    // as teias: nos cantos de baixo (rocha em cima e de um lado), em leque de linhas claras
+    for (let y = FH + 1; y < PH - 6; y++) for (let x = 1; x < PW - 1; x++) {
+      const i = y * PW + x; if (lab[i] === ROCHA || (alto && alto[i]) || h32(x, y, 313) > 0.5) continue;
+      const cimaR = eRocha(x, y - FH - 1) && !eRocha(x, y - FH), esq = eRocha(x - 1, y), dir = eRocha(x + 1, y);
+      if (!cimaR || !(esq || dir) || h32(x, y, 315) > 0.35) continue;
+      const sx = esq ? 1 : -1;
+      for (let k = 0; k < 7; k++) for (const [ax, ay] of [[1, 0], [1, 1], [0, 1], [2, 1], [1, 2]]) { const X = x + sx * ax * k / 1.6, Y = y - FH + ay * k / 1.6 + 1; const xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA && h32(xi, yi, 317) < 0.75) put(yi * PW + xi, [196, 196, 200]); }
+      for (const k of [3, 5]) for (let t = 0; t <= k; t++) { const xi = x + sx * (k - t), yi = y - FH + 1 + t; if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA) put(yi * PW + xi, [170, 170, 176]); }
+    }
+  }
   function chaoDetalhado(D, lab, dist, PW, PH, px, put) {
     const NAT = new Set('g.tjlAnSFbz'.split('').map(c => c.charCodeAt(0))), at = (x, y) => lab[y * PW + x];
     const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
@@ -1061,6 +1100,8 @@ const PixelMapa = (() => {
       for (const [i, j] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = X + i, y = Y + j; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, PAL.O0); }
       if (X >= 0 && Y >= 0 && X < PW && Y < PH) put(Y * PW + X, PAL.Y0);
     }
+    // (lote 406) debaixo da terra: as faces das paredes (da rocha e dos muros), as rachaduras, o musgo, as correntes e as teias
+    if (px.sub) { try { masmorraArte(D, lab, PW, PH, put, alto); } catch (e) { console.error(e); } }
     // (lote 404) onde a lava encontra a água: a beira da água vira pedra escura (com fendas acesas) e ali sai vapor
     const vaporL = [];
     for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
@@ -1090,7 +1131,7 @@ const PixelMapa = (() => {
     for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if ((baixo || v === 98 || v === 108) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);
+      if ((baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
     }
     for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
@@ -1111,6 +1152,11 @@ const PixelMapa = (() => {
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const k3 = Y * CW_ + X; if (!vist[k3] && chao[k3] === WW) { vist[k3] = 1; pilha.push(k3); } }
         }
         if (beira || cel.length < 8 || cel.length > 2500 || cel.length > chao.length * 0.3) continue;
+        // (lote 406) só é casa o assoalho no meio do lado de fora: se em volta dele (2 subcélulas) tem vazio, rocha ou chão
+        // de masmorra, é uma sala de masmorra ou de caverna — sem telhado
+        { let fora = 0, sub = 0; const SUB = new Set([107, 68, 67]);
+          for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; fora++; if (SUB.has(v)) sub++; } }
+          if (px.sub || (fora && sub / fora > 0.25)) continue; }
         const dentro = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1)), gw = x1 - x0 + 1, gh = y1 - y0 + 1;
         for (const k2 of cel) dentro[((k2 / CW_ | 0) - y0) * gw + (k2 % CW_ - x0)] = 1;
         const SB = 1, AW = gw * B + SB * 2, AH = gh * B + SB * 2, ccv = document.createElement('canvas'); ccv.width = AW; ccv.height = AH;
@@ -1146,7 +1192,11 @@ const PixelMapa = (() => {
       } else { const X0 = P8(o[1]), X1 = P8(o[3]), Y1 = Math.round(P8(o[4])) - 1; for (let x = X0 + 3; x < X1 - 2; x += 5) janelas.push([x, Y1 + 1, 0, 1]); }
       if (janelas.length > 600) break;
     }
-    cv._fx = { janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    // (lote 406) debaixo da terra: onde pinga (perto das paredes) e os abismos (em pontos de arte)
+    const gotas = [], abismos = (px.abismos || []).map(([x, y, w, h]) => [x * S, y * S, w * S, h * S]);
+    if (px.sub) for (let y = 3; y < PH - 3; y += 5) for (let x = 3; x < PW - 3; x += 5) { const i = y * PW + x; if (lab[i] !== 107 && lab[i] !== 97 && (lab[i - 3 * PW] === 107 || lab[i - 6 * PW] === 107) && gotas.length < 400 && h32(x, y, 319) < 0.25) gotas.push(x, y); }
+    const sub = !!px.sub;
+    cv._fx = { sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -1399,6 +1449,23 @@ const PixelMapa = (() => {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    // (lote 406) debaixo da terra: o fundo escuro do abismo (com a névoa subindo), as gotas pingando do teto e a poeira caindo
+    if (f.sub) {
+      for (const [x0, y0, w, h] of f.abismos || []) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x0 * k, y0 * k, w * k, h * k);
+        for (let i = 0; i < 8; i++) { const u = (T * 0.08 + i / 8) % 1, x = x0 + w * h32(i, 1, 321), y = y0 + h * (1 - u); ctx.globalAlpha = Math.sin(u * Math.PI) * 0.12; ctx.fillStyle = '#9aa0b0'; ctx.fillRect((x - 6) * k, (y - 2) * k, 12 * k, 4 * k); }
+        ctx.globalAlpha = 1;
+      }
+      const gt = f.gotas || [];
+      for (let i = 0; i < gt.length; i += 2) {
+        const per = 2.5 + h32(i, 3, 323) * 4, u = ((T + h32(i, 4, 325) * per) % per) / per, x = gt[i], y = gt[i + 1]; if (!vis(x * k, y * k)) continue;
+        if (u < 0.12) { ctx.globalAlpha = 0.8; ctx.fillStyle = '#b8d0e8'; ctx.fillRect(x * k, (y - 6 + u / 0.12 * 6) * k, sq, sq * 1.5); }
+        else if (u < 0.4) { const r = 0.5 + (u - 0.12) * 8; ctx.globalAlpha = (0.4 - u) * 2; ctx.strokeStyle = '#a8c0d8'; ctx.lineWidth = sq * 0.6; ctx.strokeRect((x - r) * k, (y - r * 0.5) * k, r * 2 * k, r * k); }
+      }
+      ctx.fillStyle = '#c8bca8';
+      for (let i = 0; i < 70; i++) { const fase = T * 0.12 + h32(i, 5, 327), slot = Math.floor(fase), u = fase - slot, x = h32(i, slot, 329) * f.PW, y = h32(i, slot, 331) * f.PH + u * 20; if (!vis(x * k, y * k)) continue; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.35; ctx.fillRect(x * k, y * k, sq, sq); }
+      ctx.globalAlpha = 1;
+    }
     // (lote 405) a lua na água: de noite, sem nuvem de chuva nem neblina, brilhos prateados piscando, mais juntos numa faixa
     if (tom === 'noite' && f.lab && !chR && !/neblina|nevoa|tempest/.test(wkR)) {
       const cx = f.PW * 0.66;

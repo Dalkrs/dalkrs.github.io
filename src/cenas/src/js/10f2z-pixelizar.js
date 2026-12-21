@@ -287,6 +287,9 @@ const Pixelizar = (() => {
     }
     const cidadeGrande = (p.predios || []).length > 60 || p.lugar === 'cidadeGrande';
     const TIPO = { estrada: 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 'e' };
+    // (lote 406) as manchas de chão do encontro (a clareira de terra, o barro pisado, a areia): no pixel, viram chão de verdade
+    { const MANCHA = { '#6b5a40': 't', '#4a3f2c': 'l', '#d4b37a': 'A' };
+      for (const m of p.chao || []) { const k = m && Array.isArray(m.cores) && MANCHA[m.cores[0]]; if (k && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, k); } }
     for (const c of p.caminhos || []) if (Array.isArray(c.pts) && c.pts.length > 1 && c.hw) faixa(c.pts, Math.max(0.9, c.hw * 2), TIPO[c.tipo] || 'e');
     for (const r of p.ruas || []) if (Array.isArray(r.pts) && r.pts.length > 1 && r.hw) faixa(r.pts, Math.max(0.9, r.hw * 2), p.casas ? 'e' : r.k === 'principal' ? 'R' : 'r');
     const MAT_D = { pier: ['pier', 'w'], passarela: ['madeira', 'w'], ponte: ['pedra', 'c'], ponteTroncos: ['madeira', 'w'], molhe: ['pedra', 'c'], caisPorto: ['pedra', 'c'], quebraMar: ['pedra', 'm'], plataformaPedra: ['pedra', 'P'] };
@@ -530,6 +533,7 @@ const Pixelizar = (() => {
     try {
       let px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1;
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
+      if (p.lugar === 'masmorra' || p.tipo && p.nivel != null) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
       sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem

@@ -3925,6 +3925,7 @@ const Masmorra = (() => {
      No breu: só o fogo das tochas, dos braseiros e das velas e o brilho dos cogumelos iluminam. */
   async function criar(p, nome, fora, op) {
     op = op || {};
+    try { if (typeof MasmorraClima !== 'undefined' && op.pixel) MasmorraClima.temperar(p); } catch (e) { console.error(e); }      // (lote 406)
     const sc = newScene(String(nome || '').trim().slice(0, 60) || nomePadrao(p));
     if (typeof op.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(op.id) && !Store.S.scenes[op.id]) sc.id = op.id;
     sc.cols = p.W; sc.rows = p.H;
@@ -3935,7 +3936,9 @@ const Masmorra = (() => {
     sc.tone = breu.id; sc.light = breu.light;
     sc.weather = { k: '', pow: 0.6 };
     sc.bgColor = (PAL_M[p.tipo] || PAL_M.pedra).rocha[0]; sc.bg.stretch = true;
-    if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora)) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+    const emPixel = Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), op && op.pixel, op && op.hora);
+    if (emPixel) { try { MasmorraClima.noPixel(sc, p); } catch (e) { console.error(e); } }      // (lote 406) o abismo e a sala inundada
+    if (!emPixel) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k, extra) => { if (Math.hypot(x2 - x1, y2 - y1) < 0.05) return; sc.walls.push(Object.assign({ id: uid('wl'), k: k || 'wall', x1: x1 * c, y1: y1 * c, x2: x2 * c, y2: y2 * c, open: false, locked: false }, extra || null)); };
     const idsParede = [];
     for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }

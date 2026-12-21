@@ -2200,6 +2200,9 @@ const Render = (() => {
 
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
+    // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
+    { const olhos = sc.tokens.filter(tk => tk.prop === 'olhosEscuro' && (gm || !tk.hidden));
+      if (olhos.length) { const L = fontesDeLuz(sc, gm); for (const tk of olhos) { const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 2) || L.some(l => Math.hypot(x - l.x, y - l.y) < l.dim * 0.8)) continue; ctx.save(); ctx.globalAlpha = tk.hidden ? 0.5 : 1; ctx.translate(x, y); Props.P.olhosEscuro.draw(ctx, R, tk, hashStr(tk.id) % 7, 0, tk); ctx.restore(); } } }
     if (tetosVis.length) { ctx.save(); ctx.imageSmoothingEnabled = false; for (const [c2, X, Y, Wd, Hd] of tetosVis) ctx.drawImage(c2, X, Y, Wd, Hd); ctx.restore(); }      // (lote 403)
 
     // Véu do mestre: por cima do mapa, dos desenhos, dos efeitos e dos tokens; por baixo de tudo o que é da interface.
