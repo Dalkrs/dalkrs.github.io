@@ -288,6 +288,21 @@
     aoVivo.iniciar(id);      // o registro carrega em segundo plano: a mesa já está aberta e a janela pode fechar
     return mesas.atual;
   };
+  /* (lote 410) Os recados com hora marcada (documentos 'aviso:…'): só para quem está em `para`, a partir de
+     dados.mostrar_em, uma vez só (dados.visto marca, valendo para todos os aparelhos). */
+  mesas.avisos = async () => {
+    const a = mesas.atual, u = conta.usuario; if (!a || !u || a.auditoria) return [];
+    const { data, error } = await cliente().from('documentos').select('id,dados,para').eq('mesa_id', a.id).eq('apagado', false).like('id', 'aviso:%').limit(20);
+    if (error || !data) return [];
+    const agora = Date.now();
+    return data.filter(d => d.dados && !d.dados.visto && Array.isArray(d.para) && d.para.includes(u.id) && Date.parse(d.dados.mostrar_em || 0) <= agora).map(d => Object.assign({ id: d.id }, d.dados));
+  };
+  mesas.avisoVisto = async (id) => {
+    const a = mesas.atual; if (!a) return;
+    const { data } = await cliente().from('documentos').select('dados').eq('mesa_id', a.id).eq('id', id).maybeSingle();
+    if (!data) return;
+    await cliente().from('documentos').update({ dados: Object.assign({}, data.dados, { visto: new Date().toISOString() }) }).eq('mesa_id', a.id).eq('id', id);
+  };
   mesas.fechar = () => {
     aoVivo.parar(); dadosZerar();
     if (mesas.atual) { mesas.atual = null; mesas.emit('muda', null); }
