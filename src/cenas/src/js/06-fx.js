@@ -1186,6 +1186,71 @@ const FX = (() => {
         }
       },
     },
+    // (lote 407) a zona Estelar: o céu da noite no chão — o fundo azul-escuro, as estrelas piscando, as constelações
+    // ligadas por linhas finas que giram devagar e, de vez em quando, uma estrela cadente
+    estelar: {
+      n: 'Estelar', tint: '#0c1238', base: 0.34, edge: '#9fb8ff', glow: true, g: 'magia',
+      draw(c, g, t, pow) {
+        c.globalCompositeOperation = 'lighter';
+        const p = 0.5 + 0.5 * Math.sin(t * 0.6);
+        blob(c, g.cx, g.cy, g.inR * 1.1, '#3a4cc8', (0.12 + 0.05 * p) * pow);
+        blob(c, g.cx + g.inR * 0.3, g.cy - g.inR * 0.2, g.inR * 0.6, '#8a5cd8', 0.05 * pow);      // a nebulosa
+        // as constelações: pontos ligados, girando devagar em volta do meio
+        c.save(); c.translate(g.cx, g.cy); c.rotate(t * 0.03);
+        const nc = 3;
+        for (let k = 0; k < nc; k++) {
+          const pts = []; for (let i = 0; i < 5; i++) { const a = hsh(i, k, g.seed) * TAU, r = g.inR * (0.2 + 0.7 * hsh(i, k + 9, g.seed)); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+          c.strokeStyle = '#c8d8ff'; c.lineWidth = Math.max(1, g.cell * 0.02); c.globalAlpha = 0.22 * pow;
+          c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+          for (const [x, y] of pts) blob(c, x, y, g.cell * 0.07, '#e8f0ff', 0.8 * pow);
+        }
+        c.restore();
+        // as estrelas soltas, piscando
+        const n = cnt(g, 3, 6, 60, pow);
+        for (let i = 0; i < n; i++) {
+          const [x, y] = g.sample(hsh(i, 1, g.seed), hsh(i, 2, g.seed)), pi = 0.5 + 0.5 * Math.sin(t * (1.5 + hsh(i, 3, g.seed) * 3) + i);
+          blob(c, x, y, g.cell * (0.03 + 0.04 * hsh(i, 4, g.seed)), i % 5 ? '#ffffff' : '#ffe8a0', (0.3 + 0.7 * pi) * pow);
+        }
+        // a estrela cadente (uma a cada poucos segundos)
+        const per = 4, u = (t % per) / per;
+        if (u < 0.25) {
+          const k = Math.floor(t / per), a0 = hsh(k, 5, g.seed) * TAU, x0 = g.cx + Math.cos(a0) * g.inR * 0.7, y0 = g.cy + Math.sin(a0) * g.inR * 0.7, v = u / 0.25;
+          const x = x0 + (g.cx - x0) * v * 1.2, y = y0 + (g.cy - y0) * v * 1.2;
+          c.strokeStyle = '#ffffff'; c.globalAlpha = (1 - v) * 0.8 * pow; c.lineWidth = Math.max(1, g.cell * 0.04);
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x - (g.cx - x0) * 0.25, y - (g.cy - y0) * 0.25); c.stroke();
+          blob(c, x, y, g.cell * 0.1, '#ffffff', (1 - v) * pow);
+        }
+      },
+    },
+    // (lote 407) a zona Infernal: o chão rachado em brasa — as fendas de lava que pulsam, o círculo de runas vermelhas
+    // girando, as labaredas que sobem das fendas e as cinzas no ar
+    infernal: {
+      n: 'Infernal', tint: '#3a0806', base: 0.3, edge: '#ff5a1a', glow: true, g: 'sagrado',
+      draw(c, g, t, pow) {
+        c.globalCompositeOperation = 'lighter';
+        const p = 0.5 + 0.5 * Math.sin(t * 1.4);
+        blob(c, g.cx, g.cy, g.inR * 1.1, '#ff3a10', (0.12 + 0.07 * p) * pow);
+        // as fendas: linhas quebradas saindo do meio, que pulsam
+        c.lineCap = 'round';
+        for (let k = 0; k < 7; k++) {
+          const a = hsh(k, 1, g.seed) * TAU; let x = g.cx + Math.cos(a) * g.inR * 0.1, y = g.cy + Math.sin(a) * g.inR * 0.1;
+          const pul = 0.5 + 0.5 * Math.sin(t * 2.2 + k * 1.3);
+          const pts = [[x, y]]; for (let s2 = 1; s2 <= 5; s2++) { const aa = a + (hsh(k, s2 + 3, g.seed) - 0.5) * 0.8, r = g.inR * (0.1 + s2 * 0.17); pts.push([g.cx + Math.cos(aa) * r, g.cy + Math.sin(aa) * r]); }
+          const linha = () => { c.beginPath(); pts.forEach(([px2, py2], i) => (i ? c.lineTo(px2, py2) : c.moveTo(px2, py2))); c.stroke(); };
+          c.strokeStyle = '#ff3a0a'; c.globalAlpha = (0.25 + 0.2 * pul) * pow; c.lineWidth = Math.max(2, g.cell * 0.2); linha();      // o brilho em volta da fenda
+          c.strokeStyle = pul > 0.5 ? '#ffe070' : '#ff8a2a'; c.globalAlpha = (0.7 + 0.3 * pul) * pow; c.lineWidth = Math.max(1, g.cell * 0.08); linha();
+        }
+        // o círculo de runas
+        runeRing(c, g, t * 0.12, '#ff4a2a', (0.3 + 0.15 * p) * pow, 9, 0);
+        // as labaredas que sobem e as cinzas
+        const n = cnt(g, 2.6, 5, 44, pow);
+        for (let i = 0; i < n; i++) {
+          const ph = (t * (0.5 + hsh(i, 3, g.seed) * 0.5) + hsh(i, 4, g.seed)) % 1, [x, y] = g.sample(hsh(i, 1, g.seed), hsh(i, 2, g.seed));
+          if (i % 3) blob(c, x + Math.sin(ph * 6 + i) * g.cell * 0.05, y - ph * g.cell * 0.7, g.cell * (0.09 - ph * 0.06), ph < 0.4 ? '#ffd060' : '#ff4a10', Math.sin(ph * Math.PI) * 0.8 * pow);
+          else blob(c, x + ph * g.cell * 0.3, y - ph * g.cell * 1.1, g.cell * 0.03, '#ff9a6a', (1 - ph) * 0.6 * pow);
+        }
+      },
+    },
     luaSangue: {
       n: 'Lua de sangue', tint: '#3a060c', base: 0.34, edge: '#ff4a5a', glow: true, g: 'sagrado', cond: 'furia',
       regra: 'quem começa a vez dentro entra em Fúria (o mestre confirma)',
@@ -1218,7 +1283,7 @@ const FX = (() => {
     'arcano', 'antimagia', 'tinta', 'escuridao', 'teia', 'barreira', 'circulo', 'silencio',
     'vortice', 'gravidade', 'tempo', 'portal', 'runas', 'selos',
     'veneno', 'nevoa', 'toxica', 'espinhos', 'esporos', 'pantano', 'oleo', 'lama', 'jardim',
-    'cura', 'sagrado', 'aura', 'consagrado', 'sombra', 'chamasNegras', 'maldicao', 'espiritos', 'santuario', 'luaSangue'];
+    'cura', 'sagrado', 'aura', 'consagrado', 'sombra', 'chamasNegras', 'maldicao', 'espiritos', 'santuario', 'luaSangue', 'estelar', 'infernal'];
 
   function draw(ctx, e, g, t, px) {
     const pr = P[e.fx] || P.fogo;

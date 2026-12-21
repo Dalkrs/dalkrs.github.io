@@ -257,9 +257,27 @@ function tokAgora(t) { return (t && t.id && Store.get('tokens', t.id)) || t; }
 function barWith(b, p) { const o = Object.assign({}, b, p); if (!(o.x > 0)) delete o.x; return o; }
 /* Uma variação numa barra. O dano (delta negativo) gasta primeiro a sobrevida; a cura não mexe nela.
    Devolve o remendo { v } ou { v, x }. */
+/* (lote 407) O dano em quem tem sobrevida: o mestre escolhe se desconta na sobrevida primeiro (o que sobra vai para a
+   Vida, como sempre foi) ou direto na Vida (a sobrevida fica como está). SO_VIDA vale só durante o que foi escolhido.
+   pedirSobrevida(casos, aplicar): casos [{ nome, x, d }] (a sobrevida e o dano); sem caso (ou para o jogador), aplica na
+   hora, do jeito de sempre. aplicar(soVida) roda com a escolha. */
+let SO_VIDA = false, SO_DEC = false;      // SO_DEC: já decidido (não pergunta de novo dentro da escolha)
+function comSoVida(sim, fn) { const a = SO_VIDA, b = SO_DEC; SO_VIDA = !!sim; SO_DEC = true; try { return fn(); } finally { SO_VIDA = a; SO_DEC = b; } }
+function pedirSobrevida(casos, aplicar, titulo) {
+  casos = (casos || []).filter(c => c && c.x > 0 && c.d > 0);
+  if (!casos.length || !isGM() || SO_DEC || App.opt.sobrePerg === false) return comSoVida(SO_VIDA, () => aplicar(SO_VIDA));      // (sobrePerg desligado: sempre na sobrevida, como antes)
+  const f = n => fmt(n);
+  const corpo = h('div', { class: 'sobre-q' },
+    h('p', { text: casos.length === 1 ? `${casos[0].nome} tem ${f(casos[0].x)} de sobrevida. O dano é ${f(casos[0].d)}.` : 'Estes têm sobrevida:' }),
+    casos.length > 1 ? h('ul', {}, casos.slice(0, 12).map(c => h('li', { text: `${c.nome}: ${f(c.x)} de sobrevida, dano ${f(c.d)}` }))) : null,
+    h('p', { class: 'note', text: '"Na sobrevida" gasta ela primeiro, e o que sobrar desce da Vida. "Na Vida" desconta direto da Vida, e a sobrevida fica.' }));
+  UI.modal({ title: titulo || 'Descontar onde?', body: corpo, focusPrimary: true,
+    actions: [{ label: 'Cancelar' }, { label: 'Na Vida', run: () => { comSoVida(true, () => aplicar(true)); } }, { label: 'Na sobrevida', kind: 'primary', run: () => { comSoVida(false, () => aplicar(false)); } }] });
+  return null;
+}
 function barAfter(b, delta) {
   let x = barX(b), d = delta;
-  if (d < 0 && x > 0) { const usa = Math.min(x, -d); x = Math.round((x - usa) * 10) / 10; d += usa; }
+  if (d < 0 && x > 0 && !SO_VIDA) { const usa = Math.min(x, -d); x = Math.round((x - usa) * 10) / 10; d += usa; }
   const p = { v: clamp(Math.round((b.v + d) * 10) / 10, -barLo(b), barPod(b) > 0 ? barTeto(b) : Math.max(b.m, b.v)) };     // (lote 8: a ferida permanente)
   if (x !== barX(b)) p.x = x;
   return p;
@@ -785,6 +803,8 @@ const Act = {
     const s = String(text).trim().replace(/\s+/g, '').replace(',', '.');
     let p;
     const pc = barPct(b, s);                                                // (lote 15) "-10%", "+25%" e "50%": do máximo
+    { const dd = pc && pc.d != null ? pc.d : /^[+-]\d+(\.\d+)?$/.test(s) ? Number(s) : 0;      // (lote 407) dano em quem tem sobrevida: pergunta
+      if (dd < 0 && barX(b) > 0 && isGM() && !SO_DEC) { pedirSobrevida([{ nome: tokName(t), x: barX(b), d: -dd }], () => Act.barSet(t, i, text)); return true; } }
     if (pc) { if (pc.d === 0 || pc.v === b.v) return false; p = pc.d != null ? barAfter(b, pc.d) : { v: barPod(b) > 0 ? Math.min(pc.v, barTeto(b)) : pc.v }; }
     else if (/^[+-]\d+(\.\d+)?$/.test(s)) p = barAfter(b, Number(s));      // "+5" e "-8": o dano gasta primeiro a sobrevida
     else { const v = parseBar(text, b.v, b.m, barLo(b)); if (v == null) return false; p = { v: barPod(b) > 0 ? Math.min(v, barTeto(b)) : v }; }     // (lote 8: nem acima do teto da ferida)
@@ -799,6 +819,10 @@ const Act = {
     const s0 = String(text).trim().replace(/\s+/g, '').replace(',', '.');
     if (!/^[+-]?\d+(\.\d+)?%$/.test(s0)) return -1;
     const s = /^[+-]/.test(s0) ? s0 : '-' + s0;
+    if (!SO_DEC && isGM()) {      // (lote 407) quem tem sobrevida: pergunta uma vez para todos
+      const casos = []; for (const t of tokens) { const b = t.bars.find(x => x.on && x.n === barName), pc = b && barPct(b, s); if (b && pc && pc.d < 0 && barX(b) > 0) casos.push({ nome: tokName(t), x: barX(b), d: -pc.d }); }
+      if (casos.length) { pedirSobrevida(casos, () => Act.groupPct(tokens, barName, text)); return tokens.length; }
+    }
     let n = 0;
     Store.tx('Alterar ' + barName, () => {
       for (const t of tokens) {
@@ -1111,6 +1135,10 @@ const Act = {
   areaApply(rows, barName, text, cond, keep, label) {
     const amt = areaAmount(text);
     if (amt == null) return -1;
+    if (amt < 0 && !SO_DEC && isGM()) {      // (lote 407) quem tem sobrevida: pergunta uma vez para todos
+      const casos = []; for (const r of rows) { const b = r.t.bars.find(x => x.on && x.n === barName), d = areaDelta(amt, r.half); if (b && d < 0 && barX(b) > 0) casos.push({ nome: tokName(r.t), x: barX(b), d: -d }); }
+      if (casos.length) { pedirSobrevida(casos, () => Act.areaApply(rows, barName, text, cond, keep, label)); return rows.length; }
+    }
     let n = 0;
     Store.tx(label || 'Aplicar em área', () => {
       // (se desta vez não há o que reaplicar, o que o efeito já tinha guardado fica como está)

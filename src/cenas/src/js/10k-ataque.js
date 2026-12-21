@@ -186,6 +186,9 @@ const Ataque = (() => {
     if (!de || !alvo) return;
     const { field, seg, inSelect } = UI.kit;
     const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    // (lote 407) a vantagem de cada lado, já aqui: vai marcada para a tela da rolagem (onde ainda dá para mudar)
+    st.vtA = vantDe(de.id); st.vtB = vantDe(alvo.id);
+    const campoVant = (id, chave, quem) => (typeof Luta !== 'undefined' && Luta.vantBox ? field(`Vantagem de ${quem}`, Luta.vantBox(id, st[chave], v => { st[chave] = v; paint(); }), 'stack') : null);
     // (lote 338) a fixa de cada lado: a do jogador vem da ficha dele; o mestre pode mudar aqui (fica lembrada no token)
     const campoFixa = (id, t, chave) => {
       const ff = fixaDaFicha(t);
@@ -201,11 +204,13 @@ const Ataque = (() => {
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),
+        campoVant('atq-p-vta', 'vtA', de.name),
         field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
         st.contra === 'alvo'
           ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', Fichas.rolaveis(alvo).some(x => x[0] === st.atrB) ? st.atrB : 'AGI', Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; })
             : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
           : null,
+        st.contra === 'alvo' ? campoVant('atq-p-vtb', 'vtB', alvo.name) : null,
         st.contra === 'alvo' ? campoFixa('atq-p-fb', alvo, 'fB')
           : field('Precisa tirar (ou mais)', h('input', { id: 'atq-p-num', class: 'in num', type: 'number', min: 1, max: 100000, value: st.num, oninput: e => { st.num = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')].filter(Boolean));
     };
@@ -219,6 +224,7 @@ const Ataque = (() => {
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
         const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB, st.fB);
+        a.vant = st.vtA || 0; guardarVant(de.id, a.vant); if (b.num == null) { b.vant = st.vtB || 0; guardarVant(alvo.id, b.vant); }      // (lote 407)
         const id = uid('cf');
         if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
         abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
@@ -294,6 +300,21 @@ const Ataque = (() => {
     desenharTela(); pub({ s: 'conf', c: C });
     if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);      // (lote 355) sem a janela do dano: o veredito fica na tela um pouco
   }
+  /* (lote 407) O mestre muda o número a vencer: antes de rolar, só troca; depois de rolar, o resultado é refeito e a
+     mesa fica sabendo ("o mestre mudou de 21 para 19"). Enquanto ele mexe no campo, o veredito espera. */
+  function mudarNum(v) {
+    if (!C || !isGM() || !C.b || C.b.num == null) return;
+    v = Math.max(1, Math.min(100000, Math.round(Number(v) || 0))); if (!(v >= 1) || v === C.b.num) return;
+    const antes = C.b.num; if (C.numAntes == null) C.numAntes = antes;
+    C.b.num = v;
+    if (C.ra) {
+      const fim0 = C.fim; C.fim = C.ra.total >= v ? 'acertou' : 'errou';
+      if (C.fim === 'acertou' && typeof Especial !== 'undefined' && Especial.certeiro && Especial.certeiro(C.a.tok)) { C.crit = true; C.certeiro = true; }
+      try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: (C.modo === 'disputa' ? 'Disputa' : 'Confronto') + ' · o número mudou', resumo: `O mestre mudou o número de ${antes} para ${v}. ${C.a.nome} tirou ${C.ra.total}: ${C.fim === 'acertou' ? (C.modo ? 'venceu' : 'acertou') : (C.modo ? 'perdeu' : 'errou')}.`, oculto: !!(Store.get('tokens', C.de) || {}).hidden }); } catch (e) { /* sem a mesa */ }
+      if (!fim0 || fim0 === 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);
+    }
+    desenharTela(); pub({ s: 'conf', c: C });
+  }
   function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
   function registrar() {
     if (typeof Ext === 'undefined' || !Ext.roll) return;
@@ -305,6 +326,7 @@ const Ataque = (() => {
   // depois do veredito: errou → o tiro passa; acertou → o dano (o mestre)
   function depois(c) {
     if (!isGM() || C !== c) return;
+    if (c.segura) { setTimeout(() => depois(c), 700); return; }      // (lote 407) o mestre está mudando o número
     const de = Store.get('tokens', c.de), alvo = Store.get('tokens', c.alvo);
     // (lote 355) a disputa e a habilidade: sem a janela do dano da arma; o resultado volta para quem chamou
     if (c.modo) {
@@ -416,7 +438,13 @@ const Ataque = (() => {
     if (novo) { tela = h('div', { class: 'atq-conf', role: 'dialog', 'aria-label': 'Confronto' }); document.body.append(tela); som('pousou'); }
     const ladoEl = (L, t) => {
       const S = C[L], r = C['r' + L];
-      if (S.num != null) return h('div', { class: 'atq-l atq-l-num' }, h('div', { class: 'atq-ln', text: 'Precisa tirar' }), h('div', { class: 'atq-dado atq-num', text: String(S.num) }), h('div', { class: 'atq-lr', text: 'ou mais' }));
+      // (lote 407) o número a vencer: o mestre muda a qualquer hora (antes ou depois de rolar; o resultado é refeito)
+      if (S.num != null) return h('div', { class: 'atq-l atq-l-num' }, h('div', { class: 'atq-ln', text: 'Precisa tirar' }),
+        isGM() ? h('input', { class: 'in num atq-num-in', id: 'atq-num-in', type: 'number', min: 1, max: 100000, value: S.num, title: 'O mestre pode mudar o número a qualquer hora',
+          onfocus: () => { if (C) C.segura = true; }, onblur: () => { if (C) setTimeout(() => { if (C) delete C.segura; }, 400); },
+          onchange: e => mudarNum(e.target.value), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); mudarNum(e.target.value); e.target.blur(); } } })
+          : h('div', { class: 'atq-dado atq-num', text: String(S.num) }),
+        h('div', { class: 'atq-lr', text: 'ou mais' + (C.numAntes != null && C.numAntes !== S.num ? ` (era ${C.numAntes})` : '') }));
       const quemN = S.quem === 'gm' ? 'o mestre' : ((Store.S.players.find(p => p.id === S.quem) || {}).name || 'o jogador');
       return h('div', { class: 'atq-l', 'data-l': L },
         t ? avatar(t) : null,
@@ -619,5 +647,5 @@ const Ataque = (() => {
     }
   }
 
-  return { disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

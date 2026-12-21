@@ -806,12 +806,18 @@ const Luta = (() => {
       if (!vs.length) { toast('Marque pelo menos um token que tenha a barra escolhida.'); return false; }
       const falta = vs.filter(x => x.v.falta);
       if (falta.length) { toast(falta.length === 1 ? `Falta a defesa de ${falta[0].v.t.name}: role por ele ou use a defesa inteira.` : `Faltam ${falta.length} defesas: role por eles ou use a defesa inteira.`); return false; }
+      // (lote 407) quem tem sobrevida: o mestre escolhe onde desconta (uma vez); a escolha vale até o dano entrar
+      if (st.soVida == null) {
+        const casos = vs.filter(x => x.v.final > 0).map(x => ({ nome: tokName(x.v.t), x: barX(x.v.b), d: x.v.final }));
+        if (casos.some(c => c.x > 0) && isGM()) { pedirSobrevida(casos, sv => { st.soVida = !!sv; aplicar(); }); return false; }
+        st.soVida = false;
+      }
       App.opt.atqMin = minimo(); App.opt.atqAvisar = st.avisar;
       // (lote 318) o golpe sai no mapa primeiro (o tiro voa); o dano entra quando ele chega
       if (o.animar && !st.animou) { st.animou = true; const ms = o.animar(); setTimeout(() => { try { aplicar(); } catch (e) { console.error(e); } }, ms || 0); return; }
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
-      const feitos = Combate.aplicarAtaque(linhas, barra, rotulo);
+      const feitos = comSoVida(st.soVida, () => Combate.aplicarAtaque(linhas, barra, rotulo));
       App.opt.atqEl = selEl.value;
       try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, selEl.value); } } catch (e) { console.error(e); }
       fecharAtaque('aplicado');

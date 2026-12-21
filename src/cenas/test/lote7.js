@@ -18,6 +18,7 @@ const NOVAS = ['petrificado', 'adormecido', 'eletrizado', 'corroido', 'enregelad
 (async () => {
   const t = await open({});
   const { page } = t;
+  await page.evaluate(() => { if (window.__tc) __tc.App.opt.sobrePerg = false; }).catch(() => {});      // (lote 407) sem a pergunta da sobrevida
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const w = ms => page.waitForTimeout(ms || 140);
   const j = JSON.stringify;

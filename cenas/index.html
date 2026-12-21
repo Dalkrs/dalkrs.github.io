@@ -5603,6 +5603,71 @@ const FX = (() => {
         }
       },
     },
+    // (lote 407) a zona Estelar: o céu da noite no chão — o fundo azul-escuro, as estrelas piscando, as constelações
+    // ligadas por linhas finas que giram devagar e, de vez em quando, uma estrela cadente
+    estelar: {
+      n: 'Estelar', tint: '#0c1238', base: 0.34, edge: '#9fb8ff', glow: true, g: 'magia',
+      draw(c, g, t, pow) {
+        c.globalCompositeOperation = 'lighter';
+        const p = 0.5 + 0.5 * Math.sin(t * 0.6);
+        blob(c, g.cx, g.cy, g.inR * 1.1, '#3a4cc8', (0.12 + 0.05 * p) * pow);
+        blob(c, g.cx + g.inR * 0.3, g.cy - g.inR * 0.2, g.inR * 0.6, '#8a5cd8', 0.05 * pow);      // a nebulosa
+        // as constelações: pontos ligados, girando devagar em volta do meio
+        c.save(); c.translate(g.cx, g.cy); c.rotate(t * 0.03);
+        const nc = 3;
+        for (let k = 0; k < nc; k++) {
+          const pts = []; for (let i = 0; i < 5; i++) { const a = hsh(i, k, g.seed) * TAU, r = g.inR * (0.2 + 0.7 * hsh(i, k + 9, g.seed)); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+          c.strokeStyle = '#c8d8ff'; c.lineWidth = Math.max(1, g.cell * 0.02); c.globalAlpha = 0.22 * pow;
+          c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+          for (const [x, y] of pts) blob(c, x, y, g.cell * 0.07, '#e8f0ff', 0.8 * pow);
+        }
+        c.restore();
+        // as estrelas soltas, piscando
+        const n = cnt(g, 3, 6, 60, pow);
+        for (let i = 0; i < n; i++) {
+          const [x, y] = g.sample(hsh(i, 1, g.seed), hsh(i, 2, g.seed)), pi = 0.5 + 0.5 * Math.sin(t * (1.5 + hsh(i, 3, g.seed) * 3) + i);
+          blob(c, x, y, g.cell * (0.03 + 0.04 * hsh(i, 4, g.seed)), i % 5 ? '#ffffff' : '#ffe8a0', (0.3 + 0.7 * pi) * pow);
+        }
+        // a estrela cadente (uma a cada poucos segundos)
+        const per = 4, u = (t % per) / per;
+        if (u < 0.25) {
+          const k = Math.floor(t / per), a0 = hsh(k, 5, g.seed) * TAU, x0 = g.cx + Math.cos(a0) * g.inR * 0.7, y0 = g.cy + Math.sin(a0) * g.inR * 0.7, v = u / 0.25;
+          const x = x0 + (g.cx - x0) * v * 1.2, y = y0 + (g.cy - y0) * v * 1.2;
+          c.strokeStyle = '#ffffff'; c.globalAlpha = (1 - v) * 0.8 * pow; c.lineWidth = Math.max(1, g.cell * 0.04);
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x - (g.cx - x0) * 0.25, y - (g.cy - y0) * 0.25); c.stroke();
+          blob(c, x, y, g.cell * 0.1, '#ffffff', (1 - v) * pow);
+        }
+      },
+    },
+    // (lote 407) a zona Infernal: o chão rachado em brasa — as fendas de lava que pulsam, o círculo de runas vermelhas
+    // girando, as labaredas que sobem das fendas e as cinzas no ar
+    infernal: {
+      n: 'Infernal', tint: '#3a0806', base: 0.3, edge: '#ff5a1a', glow: true, g: 'sagrado',
+      draw(c, g, t, pow) {
+        c.globalCompositeOperation = 'lighter';
+        const p = 0.5 + 0.5 * Math.sin(t * 1.4);
+        blob(c, g.cx, g.cy, g.inR * 1.1, '#ff3a10', (0.12 + 0.07 * p) * pow);
+        // as fendas: linhas quebradas saindo do meio, que pulsam
+        c.lineCap = 'round';
+        for (let k = 0; k < 7; k++) {
+          const a = hsh(k, 1, g.seed) * TAU; let x = g.cx + Math.cos(a) * g.inR * 0.1, y = g.cy + Math.sin(a) * g.inR * 0.1;
+          const pul = 0.5 + 0.5 * Math.sin(t * 2.2 + k * 1.3);
+          const pts = [[x, y]]; for (let s2 = 1; s2 <= 5; s2++) { const aa = a + (hsh(k, s2 + 3, g.seed) - 0.5) * 0.8, r = g.inR * (0.1 + s2 * 0.17); pts.push([g.cx + Math.cos(aa) * r, g.cy + Math.sin(aa) * r]); }
+          const linha = () => { c.beginPath(); pts.forEach(([px2, py2], i) => (i ? c.lineTo(px2, py2) : c.moveTo(px2, py2))); c.stroke(); };
+          c.strokeStyle = '#ff3a0a'; c.globalAlpha = (0.25 + 0.2 * pul) * pow; c.lineWidth = Math.max(2, g.cell * 0.2); linha();      // o brilho em volta da fenda
+          c.strokeStyle = pul > 0.5 ? '#ffe070' : '#ff8a2a'; c.globalAlpha = (0.7 + 0.3 * pul) * pow; c.lineWidth = Math.max(1, g.cell * 0.08); linha();
+        }
+        // o círculo de runas
+        runeRing(c, g, t * 0.12, '#ff4a2a', (0.3 + 0.15 * p) * pow, 9, 0);
+        // as labaredas que sobem e as cinzas
+        const n = cnt(g, 2.6, 5, 44, pow);
+        for (let i = 0; i < n; i++) {
+          const ph = (t * (0.5 + hsh(i, 3, g.seed) * 0.5) + hsh(i, 4, g.seed)) % 1, [x, y] = g.sample(hsh(i, 1, g.seed), hsh(i, 2, g.seed));
+          if (i % 3) blob(c, x + Math.sin(ph * 6 + i) * g.cell * 0.05, y - ph * g.cell * 0.7, g.cell * (0.09 - ph * 0.06), ph < 0.4 ? '#ffd060' : '#ff4a10', Math.sin(ph * Math.PI) * 0.8 * pow);
+          else blob(c, x + ph * g.cell * 0.3, y - ph * g.cell * 1.1, g.cell * 0.03, '#ff9a6a', (1 - ph) * 0.6 * pow);
+        }
+      },
+    },
     luaSangue: {
       n: 'Lua de sangue', tint: '#3a060c', base: 0.34, edge: '#ff4a5a', glow: true, g: 'sagrado', cond: 'furia',
       regra: 'quem começa a vez dentro entra em Fúria (o mestre confirma)',
@@ -5635,7 +5700,7 @@ const FX = (() => {
     'arcano', 'antimagia', 'tinta', 'escuridao', 'teia', 'barreira', 'circulo', 'silencio',
     'vortice', 'gravidade', 'tempo', 'portal', 'runas', 'selos',
     'veneno', 'nevoa', 'toxica', 'espinhos', 'esporos', 'pantano', 'oleo', 'lama', 'jardim',
-    'cura', 'sagrado', 'aura', 'consagrado', 'sombra', 'chamasNegras', 'maldicao', 'espiritos', 'santuario', 'luaSangue'];
+    'cura', 'sagrado', 'aura', 'consagrado', 'sombra', 'chamasNegras', 'maldicao', 'espiritos', 'santuario', 'luaSangue', 'estelar', 'infernal'];
 
   function draw(ctx, e, g, t, px) {
     const pr = P[e.fx] || P.fogo;
@@ -14639,9 +14704,27 @@ function tokAgora(t) { return (t && t.id && Store.get('tokens', t.id)) || t; }
 function barWith(b, p) { const o = Object.assign({}, b, p); if (!(o.x > 0)) delete o.x; return o; }
 /* Uma variação numa barra. O dano (delta negativo) gasta primeiro a sobrevida; a cura não mexe nela.
    Devolve o remendo { v } ou { v, x }. */
+/* (lote 407) O dano em quem tem sobrevida: o mestre escolhe se desconta na sobrevida primeiro (o que sobra vai para a
+   Vida, como sempre foi) ou direto na Vida (a sobrevida fica como está). SO_VIDA vale só durante o que foi escolhido.
+   pedirSobrevida(casos, aplicar): casos [{ nome, x, d }] (a sobrevida e o dano); sem caso (ou para o jogador), aplica na
+   hora, do jeito de sempre. aplicar(soVida) roda com a escolha. */
+let SO_VIDA = false, SO_DEC = false;      // SO_DEC: já decidido (não pergunta de novo dentro da escolha)
+function comSoVida(sim, fn) { const a = SO_VIDA, b = SO_DEC; SO_VIDA = !!sim; SO_DEC = true; try { return fn(); } finally { SO_VIDA = a; SO_DEC = b; } }
+function pedirSobrevida(casos, aplicar, titulo) {
+  casos = (casos || []).filter(c => c && c.x > 0 && c.d > 0);
+  if (!casos.length || !isGM() || SO_DEC || App.opt.sobrePerg === false) return comSoVida(SO_VIDA, () => aplicar(SO_VIDA));      // (sobrePerg desligado: sempre na sobrevida, como antes)
+  const f = n => fmt(n);
+  const corpo = h('div', { class: 'sobre-q' },
+    h('p', { text: casos.length === 1 ? `${casos[0].nome} tem ${f(casos[0].x)} de sobrevida. O dano é ${f(casos[0].d)}.` : 'Estes têm sobrevida:' }),
+    casos.length > 1 ? h('ul', {}, casos.slice(0, 12).map(c => h('li', { text: `${c.nome}: ${f(c.x)} de sobrevida, dano ${f(c.d)}` }))) : null,
+    h('p', { class: 'note', text: '"Na sobrevida" gasta ela primeiro, e o que sobrar desce da Vida. "Na Vida" desconta direto da Vida, e a sobrevida fica.' }));
+  UI.modal({ title: titulo || 'Descontar onde?', body: corpo, focusPrimary: true,
+    actions: [{ label: 'Cancelar' }, { label: 'Na Vida', run: () => { comSoVida(true, () => aplicar(true)); } }, { label: 'Na sobrevida', kind: 'primary', run: () => { comSoVida(false, () => aplicar(false)); } }] });
+  return null;
+}
 function barAfter(b, delta) {
   let x = barX(b), d = delta;
-  if (d < 0 && x > 0) { const usa = Math.min(x, -d); x = Math.round((x - usa) * 10) / 10; d += usa; }
+  if (d < 0 && x > 0 && !SO_VIDA) { const usa = Math.min(x, -d); x = Math.round((x - usa) * 10) / 10; d += usa; }
   const p = { v: clamp(Math.round((b.v + d) * 10) / 10, -barLo(b), barPod(b) > 0 ? barTeto(b) : Math.max(b.m, b.v)) };     // (lote 8: a ferida permanente)
   if (x !== barX(b)) p.x = x;
   return p;
@@ -15167,6 +15250,8 @@ const Act = {
     const s = String(text).trim().replace(/\s+/g, '').replace(',', '.');
     let p;
     const pc = barPct(b, s);                                                // (lote 15) "-10%", "+25%" e "50%": do máximo
+    { const dd = pc && pc.d != null ? pc.d : /^[+-]\d+(\.\d+)?$/.test(s) ? Number(s) : 0;      // (lote 407) dano em quem tem sobrevida: pergunta
+      if (dd < 0 && barX(b) > 0 && isGM() && !SO_DEC) { pedirSobrevida([{ nome: tokName(t), x: barX(b), d: -dd }], () => Act.barSet(t, i, text)); return true; } }
     if (pc) { if (pc.d === 0 || pc.v === b.v) return false; p = pc.d != null ? barAfter(b, pc.d) : { v: barPod(b) > 0 ? Math.min(pc.v, barTeto(b)) : pc.v }; }
     else if (/^[+-]\d+(\.\d+)?$/.test(s)) p = barAfter(b, Number(s));      // "+5" e "-8": o dano gasta primeiro a sobrevida
     else { const v = parseBar(text, b.v, b.m, barLo(b)); if (v == null) return false; p = { v: barPod(b) > 0 ? Math.min(v, barTeto(b)) : v }; }     // (lote 8: nem acima do teto da ferida)
@@ -15181,6 +15266,10 @@ const Act = {
     const s0 = String(text).trim().replace(/\s+/g, '').replace(',', '.');
     if (!/^[+-]?\d+(\.\d+)?%$/.test(s0)) return -1;
     const s = /^[+-]/.test(s0) ? s0 : '-' + s0;
+    if (!SO_DEC && isGM()) {      // (lote 407) quem tem sobrevida: pergunta uma vez para todos
+      const casos = []; for (const t of tokens) { const b = t.bars.find(x => x.on && x.n === barName), pc = b && barPct(b, s); if (b && pc && pc.d < 0 && barX(b) > 0) casos.push({ nome: tokName(t), x: barX(b), d: -pc.d }); }
+      if (casos.length) { pedirSobrevida(casos, () => Act.groupPct(tokens, barName, text)); return tokens.length; }
+    }
     let n = 0;
     Store.tx('Alterar ' + barName, () => {
       for (const t of tokens) {
@@ -15493,6 +15582,10 @@ const Act = {
   areaApply(rows, barName, text, cond, keep, label) {
     const amt = areaAmount(text);
     if (amt == null) return -1;
+    if (amt < 0 && !SO_DEC && isGM()) {      // (lote 407) quem tem sobrevida: pergunta uma vez para todos
+      const casos = []; for (const r of rows) { const b = r.t.bars.find(x => x.on && x.n === barName), d = areaDelta(amt, r.half); if (b && d < 0 && barX(b) > 0) casos.push({ nome: tokName(r.t), x: barX(b), d: -d }); }
+      if (casos.length) { pedirSobrevida(casos, () => Act.areaApply(rows, barName, text, cond, keep, label)); return rows.length; }
+    }
     let n = 0;
     Store.tx(label || 'Aplicar em área', () => {
       // (se desta vez não há o que reaplicar, o que o efeito já tinha guardado fica como está)
@@ -31066,12 +31159,18 @@ const Luta = (() => {
       if (!vs.length) { toast('Marque pelo menos um token que tenha a barra escolhida.'); return false; }
       const falta = vs.filter(x => x.v.falta);
       if (falta.length) { toast(falta.length === 1 ? `Falta a defesa de ${falta[0].v.t.name}: role por ele ou use a defesa inteira.` : `Faltam ${falta.length} defesas: role por eles ou use a defesa inteira.`); return false; }
+      // (lote 407) quem tem sobrevida: o mestre escolhe onde desconta (uma vez); a escolha vale até o dano entrar
+      if (st.soVida == null) {
+        const casos = vs.filter(x => x.v.final > 0).map(x => ({ nome: tokName(x.v.t), x: barX(x.v.b), d: x.v.final }));
+        if (casos.some(c => c.x > 0) && isGM()) { pedirSobrevida(casos, sv => { st.soVida = !!sv; aplicar(); }); return false; }
+        st.soVida = false;
+      }
       App.opt.atqMin = minimo(); App.opt.atqAvisar = st.avisar;
       // (lote 318) o golpe sai no mapa primeiro (o tiro voa); o dano entra quando ele chega
       if (o.animar && !st.animou) { st.animou = true; const ms = o.animar(); setTimeout(() => { try { aplicar(); } catch (e) { console.error(e); } }, ms || 0); return; }
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
-      const feitos = Combate.aplicarAtaque(linhas, barra, rotulo);
+      const feitos = comSoVida(st.soVida, () => Combate.aplicarAtaque(linhas, barra, rotulo));
       App.opt.atqEl = selEl.value;
       try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, selEl.value); } } catch (e) { console.error(e); }
       fecharAtaque('aplicado');
@@ -62144,9 +62243,15 @@ const PainelBarras = (() => {
           if (x.tn) {      // a barra do token (a Vida): desce no token
             const tk = Store.get('tokens', ator.tok); if (!tk) continue;
             const k = (tk.bars || []).findIndex(y => y && y.n === x.tn); if (k < 0) continue;
-            const bars = tk.bars.slice(), antes = Number(bars[k].v) || 0; bars[k] = barWith(bars[k], { v: Math.max(0, antes - x.v) });
-            Store.tx('Custo: ' + x.tn, () => Store.upd('tokens', tk.id, { bars }));
-            ator.logar(`${ator.nome} pagou ${antes - bars[k].v} de ${x.tn} (${String(h.nome).replace(/ · .*$/, '')}).`);
+            // (lote 407) com sobrevida, o mestre escolhe: paga da sobrevida primeiro ou direto da Vida
+            const paga = () => {
+              const tk2 = Store.get('tokens', ator.tok); if (!tk2) return; const k2 = (tk2.bars || []).findIndex(y => y && y.n === x.tn); if (k2 < 0) return;
+              const bars = tk2.bars.slice(), b0 = bars[k2], antes = Number(b0.v) || 0, x0 = barX(b0), q = barAfter(b0, -x.v); q.v = Math.max(0, q.v); bars[k2] = barWith(b0, q);
+              Store.tx('Custo: ' + x.tn, () => Store.upd('tokens', tk2.id, { bars }));
+              const daSobre = x0 - barX(bars[k2]);
+              ator.logar(`${ator.nome} pagou ${Math.round((antes - bars[k2].v + daSobre) * 10) / 10} de ${x.tn}${daSobre > 0 ? ` (${Math.round(daSobre * 10) / 10} da sobrevida)` : ''} (${String(h.nome).replace(/ · .*$/, '')}).`);
+            };
+            if (barX(tk.bars[k]) > 0) pedirSobrevida([{ nome: tk.name, x: barX(tk.bars[k]), d: x.v }], paga, `Custo de ${String(h.nome).replace(/ · .*$/, '')}: pagar de onde?`); else paga();
             continue;
           }
           const bb = ator.barras.find(y => y.ref === x.ref); if (!bb) continue; const lo = bb.min != null ? bb.min : bb.def.min; const antes = bb.v; bb.v = Math.max(lo, bb.v - x.v); ator.logar(`${ator.nome} pagou ${antes - bb.v} de ${bb.def.barra} (${String(h.nome).replace(/ · .*$/, '')}).`); }
@@ -63327,6 +63432,12 @@ const HabAcao = (() => {
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
   function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
   function aplicar(pl, esc, o = {}) {
+    // (lote 407) o dano da habilidade em quem tem sobrevida: o mestre escolhe onde desconta (uma vez, para todos)
+    if (!o.sobreOk && !o.soLocal && isGM() && pl && pl.sp && pl.sp.d && esc && esc.alvos) {
+      const casos = [];
+      for (const id of pl.alvos || []) { const e = esc.alvos[id], t = Store.get('tokens', id), n = e && e.on ? Math.round(Number(String(e.n).replace(',', '.')) || 0) : 0, vida = t && barraDaVida(t.bars); if (vida && n > 0 && barX(vida) > 0) casos.push({ nome: tokName(t), x: barX(vida), d: n }); }
+      if (casos.length) { pedirSobrevida(casos, () => aplicar(pl, esc, Object.assign({}, o, { sobreOk: true })), (pl.hab && pl.hab.nome ? pl.hab.nome + ': ' : '') + 'descontar onde?'); return; }
+    }
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;
     // (lote 399) o mestre aplicou sem o confronto: a animação que esperava sai agora (uma vez)
@@ -65490,6 +65601,9 @@ const Ataque = (() => {
     if (!de || !alvo) return;
     const { field, seg, inSelect } = UI.kit;
     const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    // (lote 407) a vantagem de cada lado, já aqui: vai marcada para a tela da rolagem (onde ainda dá para mudar)
+    st.vtA = vantDe(de.id); st.vtB = vantDe(alvo.id);
+    const campoVant = (id, chave, quem) => (typeof Luta !== 'undefined' && Luta.vantBox ? field(`Vantagem de ${quem}`, Luta.vantBox(id, st[chave], v => { st[chave] = v; paint(); }), 'stack') : null);
     // (lote 338) a fixa de cada lado: a do jogador vem da ficha dele; o mestre pode mudar aqui (fica lembrada no token)
     const campoFixa = (id, t, chave) => {
       const ff = fixaDaFicha(t);
@@ -65505,11 +65619,13 @@ const Ataque = (() => {
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),
+        campoVant('atq-p-vta', 'vtA', de.name),
         field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
         st.contra === 'alvo'
           ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', Fichas.rolaveis(alvo).some(x => x[0] === st.atrB) ? st.atrB : 'AGI', Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; })
             : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
           : null,
+        st.contra === 'alvo' ? campoVant('atq-p-vtb', 'vtB', alvo.name) : null,
         st.contra === 'alvo' ? campoFixa('atq-p-fb', alvo, 'fB')
           : field('Precisa tirar (ou mais)', h('input', { id: 'atq-p-num', class: 'in num', type: 'number', min: 1, max: 100000, value: st.num, oninput: e => { st.num = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')].filter(Boolean));
     };
@@ -65523,6 +65639,7 @@ const Ataque = (() => {
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
         const b = st.contra === 'num' ? { num: st.num } : lado(alvo, st.atrB, st.fB);
+        a.vant = st.vtA || 0; guardarVant(de.id, a.vant); if (b.num == null) { b.vant = st.vtB || 0; guardarVant(alvo.id, b.vant); }      // (lote 407)
         const id = uid('cf');
         if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
         abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
@@ -65598,6 +65715,21 @@ const Ataque = (() => {
     desenharTela(); pub({ s: 'conf', c: C });
     if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);      // (lote 355) sem a janela do dano: o veredito fica na tela um pouco
   }
+  /* (lote 407) O mestre muda o número a vencer: antes de rolar, só troca; depois de rolar, o resultado é refeito e a
+     mesa fica sabendo ("o mestre mudou de 21 para 19"). Enquanto ele mexe no campo, o veredito espera. */
+  function mudarNum(v) {
+    if (!C || !isGM() || !C.b || C.b.num == null) return;
+    v = Math.max(1, Math.min(100000, Math.round(Number(v) || 0))); if (!(v >= 1) || v === C.b.num) return;
+    const antes = C.b.num; if (C.numAntes == null) C.numAntes = antes;
+    C.b.num = v;
+    if (C.ra) {
+      const fim0 = C.fim; C.fim = C.ra.total >= v ? 'acertou' : 'errou';
+      if (C.fim === 'acertou' && typeof Especial !== 'undefined' && Especial.certeiro && Especial.certeiro(C.a.tok)) { C.crit = true; C.certeiro = true; }
+      try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: (C.modo === 'disputa' ? 'Disputa' : 'Confronto') + ' · o número mudou', resumo: `O mestre mudou o número de ${antes} para ${v}. ${C.a.nome} tirou ${C.ra.total}: ${C.fim === 'acertou' ? (C.modo ? 'venceu' : 'acertou') : (C.modo ? 'perdeu' : 'errou')}.`, oculto: !!(Store.get('tokens', C.de) || {}).hidden }); } catch (e) { /* sem a mesa */ }
+      if (!fim0 || fim0 === 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);
+    }
+    desenharTela(); pub({ s: 'conf', c: C });
+  }
   function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
   function registrar() {
     if (typeof Ext === 'undefined' || !Ext.roll) return;
@@ -65609,6 +65741,7 @@ const Ataque = (() => {
   // depois do veredito: errou → o tiro passa; acertou → o dano (o mestre)
   function depois(c) {
     if (!isGM() || C !== c) return;
+    if (c.segura) { setTimeout(() => depois(c), 700); return; }      // (lote 407) o mestre está mudando o número
     const de = Store.get('tokens', c.de), alvo = Store.get('tokens', c.alvo);
     // (lote 355) a disputa e a habilidade: sem a janela do dano da arma; o resultado volta para quem chamou
     if (c.modo) {
@@ -65720,7 +65853,13 @@ const Ataque = (() => {
     if (novo) { tela = h('div', { class: 'atq-conf', role: 'dialog', 'aria-label': 'Confronto' }); document.body.append(tela); som('pousou'); }
     const ladoEl = (L, t) => {
       const S = C[L], r = C['r' + L];
-      if (S.num != null) return h('div', { class: 'atq-l atq-l-num' }, h('div', { class: 'atq-ln', text: 'Precisa tirar' }), h('div', { class: 'atq-dado atq-num', text: String(S.num) }), h('div', { class: 'atq-lr', text: 'ou mais' }));
+      // (lote 407) o número a vencer: o mestre muda a qualquer hora (antes ou depois de rolar; o resultado é refeito)
+      if (S.num != null) return h('div', { class: 'atq-l atq-l-num' }, h('div', { class: 'atq-ln', text: 'Precisa tirar' }),
+        isGM() ? h('input', { class: 'in num atq-num-in', id: 'atq-num-in', type: 'number', min: 1, max: 100000, value: S.num, title: 'O mestre pode mudar o número a qualquer hora',
+          onfocus: () => { if (C) C.segura = true; }, onblur: () => { if (C) setTimeout(() => { if (C) delete C.segura; }, 400); },
+          onchange: e => mudarNum(e.target.value), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); mudarNum(e.target.value); e.target.blur(); } } })
+          : h('div', { class: 'atq-dado atq-num', text: String(S.num) }),
+        h('div', { class: 'atq-lr', text: 'ou mais' + (C.numAntes != null && C.numAntes !== S.num ? ` (era ${C.numAntes})` : '') }));
       const quemN = S.quem === 'gm' ? 'o mestre' : ((Store.S.players.find(p => p.id === S.quem) || {}).name || 'o jogador');
       return h('div', { class: 'atq-l', 'data-l': L },
         t ? avatar(t) : null,
@@ -65923,7 +66062,7 @@ const Ataque = (() => {
     }
   }
 
-  return { disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();
 /* ---------------------------------------------------------------
    10zz. O PINCEL DO MAPA EM PIXEL (lote 251)

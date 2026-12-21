@@ -496,6 +496,12 @@ const HabAcao = (() => {
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
   function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
   function aplicar(pl, esc, o = {}) {
+    // (lote 407) o dano da habilidade em quem tem sobrevida: o mestre escolhe onde desconta (uma vez, para todos)
+    if (!o.sobreOk && !o.soLocal && isGM() && pl && pl.sp && pl.sp.d && esc && esc.alvos) {
+      const casos = [];
+      for (const id of pl.alvos || []) { const e = esc.alvos[id], t = Store.get('tokens', id), n = e && e.on ? Math.round(Number(String(e.n).replace(',', '.')) || 0) : 0, vida = t && barraDaVida(t.bars); if (vida && n > 0 && barX(vida) > 0) casos.push({ nome: tokName(t), x: barX(vida), d: n }); }
+      if (casos.length) { pedirSobrevida(casos, () => aplicar(pl, esc, Object.assign({}, o, { sobreOk: true })), (pl.hab && pl.hab.nome ? pl.hab.nome + ': ' : '') + 'descontar onde?'); return; }
+    }
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;
     // (lote 399) o mestre aplicou sem o confronto: a animação que esperava sai agora (uma vez)

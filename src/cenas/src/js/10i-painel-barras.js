@@ -272,9 +272,15 @@ const PainelBarras = (() => {
           if (x.tn) {      // a barra do token (a Vida): desce no token
             const tk = Store.get('tokens', ator.tok); if (!tk) continue;
             const k = (tk.bars || []).findIndex(y => y && y.n === x.tn); if (k < 0) continue;
-            const bars = tk.bars.slice(), antes = Number(bars[k].v) || 0; bars[k] = barWith(bars[k], { v: Math.max(0, antes - x.v) });
-            Store.tx('Custo: ' + x.tn, () => Store.upd('tokens', tk.id, { bars }));
-            ator.logar(`${ator.nome} pagou ${antes - bars[k].v} de ${x.tn} (${String(h.nome).replace(/ · .*$/, '')}).`);
+            // (lote 407) com sobrevida, o mestre escolhe: paga da sobrevida primeiro ou direto da Vida
+            const paga = () => {
+              const tk2 = Store.get('tokens', ator.tok); if (!tk2) return; const k2 = (tk2.bars || []).findIndex(y => y && y.n === x.tn); if (k2 < 0) return;
+              const bars = tk2.bars.slice(), b0 = bars[k2], antes = Number(b0.v) || 0, x0 = barX(b0), q = barAfter(b0, -x.v); q.v = Math.max(0, q.v); bars[k2] = barWith(b0, q);
+              Store.tx('Custo: ' + x.tn, () => Store.upd('tokens', tk2.id, { bars }));
+              const daSobre = x0 - barX(bars[k2]);
+              ator.logar(`${ator.nome} pagou ${Math.round((antes - bars[k2].v + daSobre) * 10) / 10} de ${x.tn}${daSobre > 0 ? ` (${Math.round(daSobre * 10) / 10} da sobrevida)` : ''} (${String(h.nome).replace(/ · .*$/, '')}).`);
+            };
+            if (barX(tk.bars[k]) > 0) pedirSobrevida([{ nome: tk.name, x: barX(tk.bars[k]), d: x.v }], paga, `Custo de ${String(h.nome).replace(/ · .*$/, '')}: pagar de onde?`); else paga();
             continue;
           }
           const bb = ator.barras.find(y => y.ref === x.ref); if (!bb) continue; const lo = bb.min != null ? bb.min : bb.def.min; const antes = bb.v; bb.v = Math.max(lo, bb.v - x.v); ator.logar(`${ator.nome} pagou ${antes - bb.v} de ${bb.def.barra} (${String(h.nome).replace(/ · .*$/, '')}).`); }
