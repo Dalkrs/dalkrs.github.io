@@ -118,6 +118,114 @@ const Render = (() => {
     }
     c.restore();
   }
+  /* (lote 405) A LUZ VIVA. Cada luz (objeto aceso, luz fixa, lampião do mapa em pixel) ganha, além da luz da visão:
+     · a poça de luz no chão, em anéis (do jeito do pixel), da cor da fonte; o tamanho e a força mudam com a hora
+       (discreta de dia, quente e maior no entardecer, forte de noite, e no breu só ela existe) e com o clima (maior e
+       borrada na chuva e na neblina, borda azulada na neve, tremendo mais no vento);
+     · a luz das janelas no chão de fora (do entardecer em diante);
+     · as sombras: os tokens e objetos perto de uma luz jogam sombra para longe dela; no clarão da tempestade, todos
+       jogam sombra por um instante;
+     · por cima dos tokens: a poeira e as fagulhas flutuando na luz, e o contorno aceso do lado que dá para o fogo (noite e breu).
+     A luz respeita as paredes quando a cena tem luz (penumbra/escuro): a poça é recortada pelo alcance da luz. */
+  const FLASH = { f: 0, x: 0, t: 0 };
+  const HORA_LUZ = { dia: { a: 0.05, r: 0.5, q: 0 }, amanhecer: { a: 0.1, r: 0.7, q: 0.3 }, entardecer: { a: 0.2, r: 0.9, q: 1 }, noite: { a: 0.3, r: 1.1, q: 0.2 }, breu: { a: 0.38, r: 1.15, q: 0.1 } };
+  let luzCv = null;
+  const misturar = (c1, c2, u) => { const A = hexRGB(c1), B = hexRGB(c2); return `rgb(${Math.round(A[0] + (B[0] - A[0]) * u)},${Math.round(A[1] + (B[1] - A[1]) * u)},${Math.round(A[2] + (B[2] - A[2]) * u)})`; };
+  const hexRGB = c => { c = String(c || '#ffd98a').replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16) || 0xffd98a; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  function fontesDeLuz(sc, gm) {
+    const L = [];
+    for (const tk of sc.tokens) { if (!tk.light || tk.light.on === false || !(tk.light.dim > 0) || (!gm && tk.hidden)) continue; const [x, y, R] = tokC(tk, sc), d = tk.prop && Props.P[tk.prop]; L.push({ k: tk.id, x, y, R, br: (tk.light.bright || tk.light.dim * 0.5) * sc.cell + R, dim: tk.light.dim * sc.cell + R, c: tk.light.c || '#ffd98a', fogo: !!(d && d.fogo), fl: !!tk.light.fl || !!(d && d.fogo) }); }
+    for (const l of sc.lights || []) if (l.on && l.dim > 0) L.push({ k: l.id, x: l.x, y: l.y, R: sc.cell * 0.3, br: (l.bright || l.dim * 0.5) * sc.cell, dim: l.dim * sc.cell, c: l.c || '#ffd98a', fogo: false, fl: !!l.fl });
+    const cv = sc.px ? PixelMapa.canvasDe(sc) : null, f = cv && cv._fx;
+    if (f && f.luzes) { const kk = sc.cols * sc.cell / cv.width; for (const [x, y] of f.luzes.slice(0, 120)) L.push({ k: 'px' + x + ',' + y, x: x * kk, y: y * kk, R: sc.cell * 0.25, br: sc.cell * 1.6, dim: sc.cell * 4, c: '#ffd98a', fogo: false, fl: true }); }
+    return L.slice(0, 160);
+  }
+  function luzViva(c, sc, t, fase, vo) {
+    const gm = isGM(), hora = HORA_LUZ[sc.tone] || HORA_LUZ.dia, wk = sc.weather && sc.weather.k || '', pw = clamp((sc.weather && sc.weather.pow) || 0.6, 0.2, 1);
+    const umido = /chuva|garoa|tempest|granizo|neblina|nevoa/.test(wk), neve = /neve|nevasc/.test(wk), vento = (VENTOSO[wk] || 0) * pw / 0.6;
+    const W = sc.cols * sc.cell, H = sc.rows * sc.cell, cell = sc.cell, L = fontesDeLuz(sc, gm);
+    const tremo = k => { const h0 = hashStr(String(k)) % 97; return 1 + (Math.sin(t * 7.1 + h0) * Math.sin(t * 3.3 + h0 * 0.7)) * (0.05 + vento * 0.12); };
+    if (fase === 'chao') {
+      // as sombras (das luzes e do clarão), direto no chão
+      const escuro = sc.light !== 'claro' || sc.tone === 'entardecer';
+      if ((escuro && L.length) || FLASH.f > 0) {
+        c.save();
+        const toks = sc.tokens.filter(tk => !tk.hidden || gm).slice(0, 220);
+        for (const tk of toks) {
+          if (tk.light && tk.light.on !== false && tk.light.dim > 0) continue;
+          const d = tk.prop && Props.P[tk.prop]; if (d && (d.chao || d.g === 'chao' || d.plano)) continue;
+          const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 6)) continue;
+          if (FLASH.f > 0 && t - FLASH.t < 0.2) {      // o clarão: sombra comprida para longe do raio
+            const ang = Math.atan2(y - 0, x - FLASH.x), comp = R * 2.4;
+            c.globalAlpha = 0.45 * FLASH.f; c.fillStyle = '#05070c'; c.save(); c.translate(x + Math.cos(ang) * comp * 0.6, y + Math.sin(ang) * comp * 0.6); c.rotate(ang); c.beginPath(); c.ellipse(0, 0, comp * 0.75, R * 0.55, 0, 0, TAU); c.fill(); c.restore();
+          }
+          if (!escuro) continue;
+          let best = null; for (const l of L) { if (l.k === tk.id) continue; const dd = Math.hypot(x - l.x, y - l.y); if (dd > R * 0.6 && dd < l.dim && (!best || dd / l.dim < best[1])) best = [l, dd / l.dim, dd]; }
+          if (!best) continue;
+          const [l, u] = best, ang = Math.atan2(y - l.y, x - l.x), comp = R * (0.6 + u * 1.6), a = (1 - u) * (sc.light === 'escuro' ? 0.5 : sc.light === 'penumbra' ? 0.42 : 0.28);
+          c.globalAlpha = a; c.fillStyle = '#06080e'; c.save(); c.translate(x + Math.cos(ang) * (R * 0.35 + comp * 0.5), y + Math.sin(ang) * (R * 0.35 + comp * 0.5)); c.rotate(ang); c.beginPath(); c.ellipse(0, 0, comp * 0.6 + R * 0.3, R * 0.5, 0, 0, TAU); c.fill(); c.restore();
+        }
+        c.restore();
+      }
+      if (!L.length && !(sc.px && ['entardecer', 'noite', 'breu'].includes(sc.tone))) return;
+      // as poças de luz, numa tela baixa (16 pontos por quadrado: fica em pixel), recortadas pelo alcance da luz
+      const G = 16 / cell, CW = Math.ceil(sc.cols * 16), CH = Math.ceil(sc.rows * 16);
+      if (!luzCv) luzCv = document.createElement('canvas'); if (luzCv.width !== CW || luzCv.height !== CH) { luzCv.width = CW; luzCv.height = CH; }
+      const g = luzCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, CW, CH); g.setTransform(G, 0, 0, G, 0, 0);
+      const fr = hora.a * (umido ? 0.9 : 1), fR = hora.r * (umido ? 1.25 : 1);
+      for (const l of L) {
+        if (!naVista(l.x, l.y, l.dim * 1.5)) continue;
+        const tr = l.fl ? tremo(l.k) : 1, r = Math.min(l.br * 1.15, cell * 5) * fR * tr, cor = hora.q ? misturar(l.c, '#ff8a3a', hora.q * (l.fogo ? 0.5 : 0.3)) : l.c;
+        const aneis = [[1, 0.12], [0.72, 0.17], [0.46, 0.24], [0.22, 0.4]];
+        if (umido) aneis.unshift([1.4, 0.08]);
+        for (const [f, a] of aneis) { g.globalAlpha = fr * a * (l.fogo ? 1 : 0.8); g.fillStyle = cor; g.beginPath(); g.arc(l.x, l.y, r * f, 0, TAU); g.fill(); }
+        if (neve) { g.globalAlpha = fr * 0.35; g.strokeStyle = '#bcd8ff'; g.lineWidth = r * 0.16; g.beginPath(); g.arc(l.x, l.y, r * 0.85, 0, TAU); g.stroke(); }
+        if (['noite', 'breu'].includes(sc.tone)) { g.globalAlpha = 0.22 * tr; g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(l.x, l.y, Math.max(l.R * 0.8, r * 0.12), 0, TAU); g.fill(); }
+      }
+      // a luz das janelas no chão de fora
+      const cvp = sc.px ? PixelMapa.canvasDe(sc) : null, jan = cvp && cvp._fx && cvp._fx.janelas;
+      const aj = { entardecer: 0.35, noite: 0.75, breu: 0.85 }[sc.tone] || 0;
+      if (jan && aj) {
+        const kk = sc.cols * cell / cvp.width;
+        g.fillStyle = '#ffc870';
+        for (let i = 0; i < jan.length; i++) {
+          const [x, y, ox, oy] = jan[i], X = x * kk, Y = y * kk; if (!naVista(X, Y, cell * 2)) continue;
+          const px2 = -oy, py2 = ox, l1 = cell * 0.18, l2 = cell * 0.5, comp = cell * 1.3, fl = 0.9 + 0.1 * Math.sin(t * 1.3 + i);
+          for (const [f2, a2] of [[1, 0.25], [0.6, 0.4]]) {
+            g.globalAlpha = aj * a2 * fl; g.beginPath();
+            g.moveTo(X + px2 * l1, Y + py2 * l1); g.lineTo(X - px2 * l1, Y - py2 * l1);
+            g.lineTo(X + ox * comp * f2 - px2 * l2 * f2, Y + oy * comp * f2 - py2 * l2 * f2); g.lineTo(X + ox * comp * f2 + px2 * l2 * f2, Y + oy * comp * f2 + py2 * l2 * f2); g.closePath(); g.fill();
+          }
+        }
+      }
+      if (vo && vo.lit && sc.light !== 'claro') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(vo.lit, 0, 0, CW, CH); g.globalCompositeOperation = 'source-over'; }
+      c.save(); c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'screen'; c.drawImage(luzCv, 0, 0, W, H); c.restore();
+      return;
+    }
+    // fase 'ar': a poeira e as fagulhas na luz, e o contorno aceso dos tokens (noite e breu)
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const am = { dia: 0.25, amanhecer: 0.4, entardecer: 0.6, noite: 0.9, breu: 1 }[sc.tone] || 0.4;
+    for (const l of L) {
+      if (String(l.k).startsWith('px') || !naVista(l.x, l.y, l.dim)) continue;
+      const h0 = hashStr(String(l.k)) % 97, n = l.fogo ? 6 : 4, rr = Math.min(l.dim * 0.45, cell * 2.2);
+      for (let i = 0; i < n; i++) {
+        const u = (t * (l.fogo ? 0.18 : 0.08) + i / n + h0 * 0.01) % 1, ang = i * 2.4 + h0, x = l.x + Math.cos(ang + t * 0.2) * rr * (0.3 + 0.7 * ((i * 0.37) % 1)) + vento * -u * cell * 2, y = l.y + Math.sin(ang) * rr * 0.5 - u * rr * (l.fogo ? 1 : 0.4);
+        c.globalAlpha = Math.sin(u * Math.PI) * 0.55 * am; c.fillStyle = l.fogo ? (i % 2 ? '#ffb347' : '#ffe08a') : '#fff6dc'; const s2 = Math.max(1.2, cell * 0.035); c.fillRect(x - s2 / 2, y - s2 / 2, s2, s2);
+      }
+    }
+    if (['noite', 'breu'].includes(sc.tone) || sc.light === 'escuro') {
+      c.lineCap = 'round';
+      for (const tk of sc.tokens) {
+        if (tk.prop || (!gm && tk.hidden)) continue;
+        const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 2)) continue;
+        let best = null; for (const l of L) { if (l.k === tk.id) continue; const dd = Math.hypot(x - l.x, y - l.y); if (dd > R * 0.5 && dd < l.dim * 0.8 && (!best || dd < best[1])) best = [l, dd]; }
+        if (!best) continue;
+        const [l, dd] = best, ang = Math.atan2(l.y - y, l.x - x), a = (1 - dd / (l.dim * 0.8)) * 0.55 * (l.fl ? tremo(l.k) : 1);
+        c.globalAlpha = a; c.strokeStyle = l.c; c.lineWidth = Math.max(1.5, R * 0.09); c.beginPath(); c.arc(x, y, R * 0.92, ang - 0.85, ang + 0.85); c.stroke();
+      }
+    }
+    c.restore();
+  }
   const APAGOU = new Map();      // (lote 404) quando cada fogo apagou (neste aparelho): as brasas ficam por ~90 s
   function drawFumaca(c, sc, px, t) {
     if (!motion()) return;
@@ -1765,6 +1873,7 @@ const Render = (() => {
       if (wz.clarao !== false && motion()) {
         const per = 7, q = Math.floor(t / per), o = h(q, 1, 9) * 4, l = t - q * per - o;
         const f = l >= 0 && l < 0.09 ? 1 : l >= 0.2 && l < 0.26 ? 0.6 : l >= 0.26 && l < 0.6 ? (0.6 - l) / 0.34 * 0.25 : 0;
+        FLASH.f = f; FLASH.x = h(q, 2, 9) * W; FLASH.t = t;
         if (f > 0) {
           veu('235,240,255', 0.42 * f * pw);
           if (l < 0.3) {
@@ -1992,7 +2101,8 @@ const Render = (() => {
     if (vidaPx) {
       const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
       vidaPx._fx && (vidaPx._fx.bloq = bloqueioTer(sc, vidaPx));      // (lote 310) o capim não nasce na água, no fosso, na plataforma e na rocha pintados
-      const fogos = []; for (const tk of sc.tokens) { const dP = tk.prop && Props.P[tk.prop]; if (!dP || !dP.fogo || (tk.light && tk.light.on === false) || (!isGM() && tk.hidden)) continue; const [x0, y0] = tokC(tk, sc), g = FOGO_GRANDE.includes(tk.prop); fogos.push({ id: tk.id, x: x0, y: y0, g, cel: sc.cell, r: sc.cell * (tk.prop === 'fogueira' || tk.prop === 'braseiro' ? 2.6 : g ? 2 : 0) }); }
+      const fogos = []; for (const tk of sc.tokens) { const dP = tk.prop && Props.P[tk.prop]; if (!tk.light || tk.light.on === false || !(tk.light.dim > 0) || (!isGM() && tk.hidden)) continue; const [x0, y0] = tokC(tk, sc), g = !!(dP && dP.fogo && FOGO_GRANDE.includes(tk.prop)); fogos.push({ id: tk.id, x: x0, y: y0, g, fogo: !!(dP && dP.fogo), c: tk.light.c, cel: sc.cell, r: sc.cell * (tk.prop === 'fogueira' || tk.prop === 'braseiro' ? 2.6 : g ? 2 : 0) }); }
+      for (const l of sc.lights || []) if (l.on && l.dim > 0) fogos.push({ id: l.id, x: l.x, y: l.y, g: false, fogo: false, c: l.c, cel: sc.cell, r: 0 });
       ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks, fogos); ctx.restore();
     }
     drawGrid(sc, px);
@@ -2040,11 +2150,14 @@ const Render = (() => {
       if (motion()) drawFlicker(sc, t);
     }
 
+    // (lote 405) a luz viva no chão (por cima da escuridão, por baixo dos tokens): as poças de luz, as janelas e as sombras
+    if (motion() || sc.light !== 'claro') { try { layer(c => luzViva(c, sc, t, 'chao', vo)); } catch (e) { console.error(e); } }
     // A neblina fica por baixo dos tokens, para eles continuarem legíveis; chuva, neve e afins caem por cima de tudo.
     const mist = !!sc.weather && WEATHER_CHAO.has(sc.weather.k);      // (lote 158: e a névoa rasteira e as sombras das nuvens)
     if (mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));      // (lote 282: 16 pontos por quadrado, gotas finas; 286: não dentro das construções)
 
     layer(c => drawUpper(c, sc, px, t));
+    if (motion()) { try { layer(c => luzViva(c, sc, t, 'ar', vo)); } catch (e) { console.error(e); } }      // (lote 405) a poeira na luz e o contorno aceso
     // (lote 403) os telhados das casas abertas: por cima dos tokens; somem quando um token de jogador entra (o mestre vê meio
     // transparente). Para o jogador com névoa, o telhado de uma casa que ele vê por fora fica por cima da névoa.
     const tetosVis = [];

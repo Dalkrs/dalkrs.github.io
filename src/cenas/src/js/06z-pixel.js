@@ -1135,7 +1135,18 @@ const PixelMapa = (() => {
       }
     } catch (e) { console.error(e); }
     cv._tetos = tetos;
-    cv._fx = { vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    // (lote 405) as janelas (para a luz que sai delas de noite): o ponto e o lado de fora
+    const janelas = [];
+    for (const o of lista) {
+      if ((o[0] !== 'h' && o[0] !== 'b') || o[6] === 'ruina') continue;
+      if (h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 5) < 0.3) continue;
+      if (o[0] === 'h') {
+        const a = o[3] * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), X = P8(o[1]) - fx * P8(o[5]) * 0.5, Y = P8(o[2]) - fy * P8(o[5]) * 0.5, ox = -fy, oy = fx, l = P8(o[4]) * 0.25;
+        janelas.push([X + ox * l, Y + oy * l, -fx, -fy], [X - ox * l, Y - oy * l, -fx, -fy]);
+      } else { const X0 = P8(o[1]), X1 = P8(o[3]), Y1 = Math.round(P8(o[4])) - 1; for (let x = X0 + 3; x < X1 - 2; x += 5) janelas.push([x, Y1 + 1, 0, 1]); }
+      if (janelas.length > 600) break;
+    }
+    cv._fx = { janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -1347,22 +1358,59 @@ const PixelMapa = (() => {
       ctx.globalAlpha = (1 - u) * 0.28; ctx.fillStyle = '#eef2f6'; const r = (1.5 + u * 4) * k; ctx.fillRect(x * k - r, y * k - r * 0.7, r * 2, r * 1.4);
     }
     ctx.globalAlpha = 1;
-    // (lote 404) o fogo e a água: o reflexo tremido na água perto do fogo, e o vapor quando o fogo está quase na beira
-    if (f.lab) for (const fo of fogos || []) {
-      const fx = fo.x / k, fy = fo.y / k, R = Math.round(fo.cel / k * 3);
-      if (!vis(fo.x, fo.y)) continue;
+    // (lote 405) a luz na água: cada luz (fogo, lampião, vela, cristal…) desenha embaixo dela uma coluna de luz tremida e
+    // quebrada na água, da cor da luz; a força muda com a hora (discreta de dia, forte de noite). Na chuva, o chão molhado
+    // também reflete (mais fraco). O vapor continua saindo quando o fogo está quase na beira.
+    const tom = sc && sc.tone || 'dia', FT = { dia: 0.35, amanhecer: 0.5, entardecer: 0.7, noite: 1, breu: 1 }[tom] || 0.5;
+    const wkR = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '', chR = /chuva|garoa|tempest|granizo/.test(wkR);
+    const frR = chR && sc.id && ACUM.has(sc.id + ':c') ? Math.min(1, (Date.now() - ACUM.get(sc.id + ':c')) / 60000) : 0;
+    const fontes = (fogos || []).map(o => [o.x / k, o.y / k, o.c || '#ff9d4d', o.cel / k, o.fogo !== false, o.x, o.y]);
+    for (const [x, y] of f.luzes) fontes.push([x, y, '#ffd98a', 8 / 1, false, x * k, y * k]);
+    ctx.globalCompositeOperation = 'lighter';
+    if (f.lab) for (const [fx, fy, cor, CEL, ehFogo, sx, sy] of fontes.slice(0, 80)) {
+      if (!vis(sx, sy + CEL * k * 2)) continue;
+      const L = Math.round(CEL * (ehFogo ? 3.2 : 2.6)), R = Math.round(CEL * 3.4);
       let perto = 1e9;
-      for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) {
+      // a coluna: linhas curtas, uma sim outra não, cada vez mais estreitas e fracas
+      for (let dy = 1; dy <= L; dy++) {
+        const Y = Math.round(fy + dy), u = dy / L; if (Y < 0 || Y >= f.PH) continue;
+        if (((dy + Math.floor(T * 6)) % 3) === 0) continue;
+        const ond = Math.sin(T * 3.1 + Y * 0.8) * (1 + u * 2), w = Math.max(1, Math.round((1 - u) * 3 + 1 + Math.sin(T * 5 + Y) * 0.8));
+        for (let ix = -w; ix <= w; ix++) {
+          const X = Math.round(fx + ond + ix); if (X < 0 || X >= f.PW) continue;
+          const v = f.lab[Y * f.PW + X], agua = v === 97; if (!agua && !(frR > 0.1 && v !== 119 && !(f.alto && f.alto[Y * f.PW + X]))) continue;
+          if (agua) perto = Math.min(perto, dy);
+          const a = (1 - u) * (1 - Math.abs(ix) / (w + 1)) * FT * (agua ? 0.85 : 0.35 * frR) * (0.65 + 0.35 * Math.sin(T * 7 + Y * 1.3 + ix));
+          if (a < 0.03) continue;
+          ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = ix === 0 && u < 0.4 && FT > 0.6 ? '#fff4d0' : cor; ctx.fillRect(X * k, Y * k, sq, sq);
+        }
+      }
+      // o brilho espalhado na água em volta (mais fraco)
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i += 2) {
         const X = Math.round(fx + i), Y = Math.round(fy + j); if (X < 0 || Y < 0 || X >= f.PW || Y >= f.PH || f.lab[Y * f.PW + X] !== 97) continue;
         const d = Math.hypot(i, j); perto = Math.min(perto, d); if (d > R) continue;
-        const tr = 0.5 + 0.5 * Math.sin(T * 6 + Y * 0.9 + X * 0.2), a = (1 - d / R) * 0.42 * tr;
+        if ((Y + Math.floor(T * 5)) % 2) continue;
+        const tr = 0.5 + 0.5 * Math.sin(T * 6 + Y * 0.9 + X * 0.2), a = Math.pow(1 - d / R, 1.3) * 0.75 * tr * FT;
         if (a < 0.04) continue;
-        ctx.globalAlpha = a; ctx.fillStyle = tr > 0.75 ? '#ffd27a' : '#ff8a3a'; ctx.fillRect((X + Math.sin(T * 3 + Y) * 0.8) * k, Y * k, sq * 2, sq);
+        ctx.globalAlpha = a; ctx.fillStyle = tr > 0.75 ? '#fff0c0' : cor; ctx.fillRect((X + Math.sin(T * 3 + Y) * 0.8) * k, Y * k, sq * 2, sq);
       }
-      if (perto < fo.cel / k * 1.5) for (let i = 0; i < 3; i++) {      // o vapor na beira
-        const u = (T * 0.45 + i / 3 + fo.cel * 0.001) % 1, r = (2 + u * 5) * k; ctx.globalAlpha = (1 - u) * 0.22; ctx.fillStyle = '#f2f5f8'; ctx.fillRect(fo.x - r + Math.sin(T + i * 2) * 4 * k, fo.y - u * 18 * k - r * 0.6, r * 2, r * 1.2);
+      if (ehFogo && perto < CEL * 1.5) for (let i = 0; i < 3; i++) {      // o vapor na beira
+        const u = (T * 0.45 + i / 3 + CEL * 0.001) % 1, r = (2 + u * 5) * k; ctx.globalAlpha = (1 - u) * 0.22; ctx.fillStyle = '#f2f5f8'; ctx.fillRect(sx - r + Math.sin(T + i * 2) * 4 * k, sy - u * 18 * k - r * 0.6, r * 2, r * 1.2);
       }
     }
+    ctx.globalCompositeOperation = 'source-over';
+    // (lote 405) a lua na água: de noite, sem nuvem de chuva nem neblina, brilhos prateados piscando, mais juntos numa faixa
+    if (tom === 'noite' && f.lab && !chR && !/neblina|nevoa|tempest/.test(wkR)) {
+      const cx = f.PW * 0.66;
+      for (let i = 0; i < 260; i++) {
+        const fase = T * 0.7 + h32(i, 2, 271), slot = Math.floor(fase), u = fase - slot, faixa = h32(i, slot, 273) < 0.7;
+        const x = Math.floor(faixa ? cx + (h32(i, slot, 275) - 0.5) * f.PW * 0.16 + Math.sin(T * 2 + i) * 2 : h32(i, slot, 275) * f.PW), y = Math.floor(h32(i, slot, 277) * f.PH);
+        if (x < 0 || x >= f.PW || f.lab[y * f.PW + x] !== 97 || !vis(x * k, y * k)) continue;
+        ctx.globalAlpha = Math.sin(u * Math.PI) * (faixa ? 0.8 : 0.45); ctx.fillStyle = faixa && u > 0.4 && u < 0.6 ? '#ffffff' : '#cfdcff';
+        ctx.fillRect(x * k, y * k, sq * (faixa ? 2 : 1), sq);
+      }
+    }
+    ctx.globalAlpha = 1;
     ctx.globalAlpha = 1;
     { const wk2 = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '', chv = /chuva|garoa|tempest|granizo/.test(wk2), umido = chv || /neblina|nevoa/.test(wk2);
       if (chv) {

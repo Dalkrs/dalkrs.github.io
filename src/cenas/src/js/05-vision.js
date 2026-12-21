@@ -163,7 +163,7 @@ const Vision = (() => {
       g.setTransform(M, 0, 0, M, 0, 0);
       polyPath(g, poly); g.clip();
       const gr = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.dim);
-      if (c === glow) { gr.addColorStop(0, hexA(L.c, 0.36)); gr.addColorStop(mid, hexA(L.c, 0.2)); gr.addColorStop(1, hexA(L.c, 0)); }
+      if (c === glow) { gr.addColorStop(0, hexA(L.c, 0.34)); gr.addColorStop(mid * 0.6, hexA(L.c, 0.16)); gr.addColorStop(mid, hexA(L.c, 0.07)); gr.addColorStop(1, hexA(L.c, 0)); }      // (lote 405: a cor fica perto da luz; a borda some)
       else { gr.addColorStop(0, 'rgba(6,8,14,1)'); gr.addColorStop(mid, 'rgba(6,8,14,0.9)'); gr.addColorStop(1, 'rgba(6,8,14,0)'); }
       g.fillStyle = gr;
       g.fillRect(L.x - L.dim, L.y - L.dim, L.dim * 2, L.dim * 2);
@@ -306,11 +306,11 @@ const Vision = (() => {
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalCompositeOperation = 'source-over';
-      out.dark = cDark; out.glow = cGlow;
+      out.dark = cDark; out.glow = cGlow; out.lit = cLit; out.M = M;
       // (lote 270) na cena com o mapa em pixel: a escuridão em degraus pontilhados e a luz em faixas, no ponto do mapa
       if (sc.px && App.fxPixel !== false) { try { out.dark = luzPixel(cDark, sc, 'd'); out.glow = luzPixel(cGlow, sc, 'g'); out.px = true; } catch (e) { out.px = false; } }
       else out.px = false;
-    } else { out.dark = null; out.glow = null; }
+    } else { out.dark = null; out.glow = null; out.lit = null; }
 
     // 4) Névoa
     if (!fogOn) { out.fog = null; out.vis = null; }
