@@ -312,6 +312,61 @@ const PixelMapa = (() => {
     for (let i = 0; i < arr.length;) { const v = Math.max(-2, Math.min(5, arr[i] | 0)); if (v) tem = true; let n = 1; while (i + n < arr.length && Math.max(-2, Math.min(5, arr[i + n] | 0)) === v) n++; out += String.fromCharCode(67 + v) + (n > 1 ? n : ''); i += n; }
     return tem ? out : null;
   }
+  /* (lote 401) O chão detalhado, depois do chão pintado:
+     · a franja: onde dois chãos naturais se encontram, uns pontos de um entram no outro (tufos de grama na terra, terra
+       na grama), em xadrez quebrado — a borda fica viva;
+     · a estrada de terra gasta: o meio mais claro, dois sulcos de roda mais escuros e grama brotando na beira;
+     · os pedregulhos na terra, na estrada e na areia; as folhas caídas no outono, na grama;
+     · na água: pedras na correnteza (perto da margem) e vitórias-régias na água parada e larga. */
+  function chaoDetalhado(D, lab, dist, PW, PH, px, put) {
+    const NAT = new Set('g.tjlAnSFbz'.split('').map(c => c.charCodeAt(0))), at = (x, y) => lab[y * PW + x];
+    const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
+    const src = new Uint8ClampedArray(D);
+    // a franja
+    for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
+      const i = y * PW + x, m = lab[i]; if (!NAT.has(m)) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]]) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= PW || Y >= PH) continue;
+        const v = at(X, Y); if (v === m || !NAT.has(v)) continue;
+        const longe = Math.abs(dx) + Math.abs(dy) > 1;
+        if (h32(x, y, 181) < (longe ? 0.16 : 0.34)) { const k = (Y * PW + X) * 4, f = 0.92 + 0.14 * h32(x, y, 183); D[i * 4] = src[k] * f; D[i * 4 + 1] = src[k + 1] * f; D[i * 4 + 2] = src[k + 2] * f; }
+        break;
+      }
+    }
+    // a estrada de terra: a distância até a beira (por dentro da estrada)
+    const ESTR = 101, dE = new Uint8Array(PW * PH);
+    let temE = false; for (let i = 0; i < lab.length; i++) if (lab[i] === ESTR) { dE[i] = 255; temE = true; }
+    if (temE) {
+      for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; if (!dE[i]) continue; let v = dE[i]; if (x) v = Math.min(v, dE[i - 1] + 1); if (y) v = Math.min(v, dE[i - PW] + 1); dE[i] = x && y ? v : 1; }
+      for (let y = PH - 1; y >= 0; y--) for (let x = PW - 1; x >= 0; x--) { const i = y * PW + x; if (!dE[i]) continue; let v = dE[i]; if (x < PW - 1) v = Math.min(v, dE[i + 1] + 1); if (y < PH - 1) v = Math.min(v, dE[i + PW] + 1); dE[i] = x < PW - 1 && y < PH - 1 ? v : 1; }
+      for (let i = 0; i < lab.length; i++) {
+        const d = dE[i]; if (!d) continue;
+        const x = i % PW, y = (i / PW) | 0;
+        if (d === 1 && h32(x, y, 187) < 0.3) { const c = corDoChao(103, x, y); put(i, c); continue; }       // a grama que brota na beira
+        if (d === 3 && h32(x, y, 189) < 0.85) { mul(i, 0.84); continue; }                                     // o sulco da roda
+        if (d >= 5) mul(i, 1.07);                                                                              // o meio, gasto e claro
+      }
+    }
+    // os pedregulhos e as folhas
+    const outono = px.est === 'outono';
+    for (let i = 0; i < lab.length; i++) {
+      const m = lab[i], x = i % PW, y = (i / PW) | 0, r = h32(x, y, 191);
+      if ((m === 116 || m === 101 || m === 65) && r < 0.012) { put(i, r < 0.006 ? [120, 112, 104] : [150, 142, 130]); if (y + 1 < PH && lab[i + PW] === m) mul(i + PW, 0.82); continue; }
+      if (outono && (m === 103 || m === 46) && r < 0.03) put(i, r < 0.012 ? [196, 92, 40] : r < 0.022 ? [222, 150, 52] : [170, 60, 36]);
+    }
+    // na água
+    for (let k = 0; k < 4000; k++) {
+      const x = Math.floor(h32(k, 7, 193) * PW), y = Math.floor(h32(k, 8, 193) * PH), i = y * PW + x;
+      if (lab[i] !== 97) continue;
+      const d = dist[i];
+      if (d >= 2 && d <= 5 && h32(k, 9, 193) < 0.05) {      // a pedra na correnteza, com a espuma de um lado
+        for (const [dx, dy, c] of [[0, 0, [118, 112, 106]], [1, 0, [140, 134, 126]], [0, 1, [96, 92, 88]], [1, 1, [110, 104, 98]], [-1, 0, [222, 236, 242]]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < PW && Y < PH && lab[Y * PW + X] === 97) put(Y * PW + X, c); }
+      } else if (d > 7 && h32(k, 10, 193) < 0.06) {           // a vitória-régia: um disco verde com o cortezinho, às vezes a flor
+        for (let j = -1; j <= 1; j++) for (let ii = -1; ii <= 1; ii++) { if (Math.abs(ii) + Math.abs(j) > 1 && h32(x + ii, y + j, 195) < 0.5) continue; const X = x + ii, Y = y + j; if (X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] !== 97) continue; put(Y * PW + X, ii === 1 && j === 0 ? [40, 90, 60] : [72, 140, 70]); }
+        if (h32(k, 11, 193) < 0.25) put(i, [240, 170, 200]);
+      }
+    }
+  }
   function relevoArte(D, PW, PH, px, B, lab) {
     const A = altDe(px); if (!A) return;
     const q = px.q || 2, CW = px.W * q, CH = px.H * q, amp = B * 0.9;
@@ -450,6 +505,9 @@ const PixelMapa = (() => {
     }
     for (let k = 0; k < nAg / 3; k++) { const x = Math.floor(h32(k, 5, 78) * PW), y = Math.floor(h32(k, 6, 78) * PH), i = y * PW + x; if (lab[i] === 97 && dist[i] > 2) put(i, PALAG[tintaAgua(x, y)][3]); }
 
+    // (lote 401) o chão detalhado: a franja entre os chãos, a estrada gasta, os pedregulhos, as folhas do outono, as pedras
+    // no rio e as vitórias-régias no lago
+    try { chaoDetalhado(D, lab, dist, PW, PH, px, put); } catch (e) { console.error(e); }
     // (lote 390) o relevo em pixel: patamares, paredões com face de rocha, sombra, valas e neve nos picos (só o visual)
     if (px.alt) { try { relevoArte(D, PW, PH, px, B, lab); } catch (e) { console.error(e); } }
 
