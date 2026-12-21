@@ -92,35 +92,80 @@ const Render = (() => {
      cada fiapo é uma conta do tempo. */
   let pxTetos = null; const TETO_CHK = document.createElement('canvas'), TETO_VIS = {};      // (lote 403) a tela do mapa em pixel deste quadro (com os telhados das casas abertas)
   const FOGO_GRANDE = ['fogueira', 'lareira', 'fornalha', 'braseiro'];      // (lote 403) o fogo que derrete a neve e seca as poças
+  /* (lote 404) O clima no fogo. Sem abrigo (fora das casas e dos telhados): a chuva encolhe a chama e solta vapor; o
+     vento tomba a chama e a fumaça para o mesmo lado (o lado para onde a chuva cai) e leva as fagulhas longe. Só fica
+     fraco: nada apaga sozinho. */
+  const CHUVOSO = { garoa: 0.8, chuva: 0.62, granizo: 0.5, tempestade: 0.45 };
+  const VENTOSO = { tempestade: 0.55, nevasca: 0.45, areia: 0.45, folhas: 0.28, petalas: 0.25, poeira: 0.3, chuva: 0.12, granizo: 0.15 };
+  function climaDoFogo(tk, sc) {
+    const k = sc && sc.weather && sc.weather.k; if (!k || !(CHUVOSO[k] || VENTOSO[k])) return { f: 1, v: 0, abr: false };
+    if (sc.weather.abrigo !== false) {
+      const ab = abrigoDe(sc); if (ab) { const [x0, y0] = tokC(tk, sc); if (!TETO_CHK.getContext('2d').isPointInPath(ab, x0, y0, 'evenodd')) return { f: 1, v: 0, abr: true }; }
+    }
+    const pw = clamp(sc.weather.pow || 0.6, 0.2, 1) / 0.6;
+    return { f: CHUVOSO[k] ? Math.max(0.35, 1 - (1 - CHUVOSO[k]) * pw) : 1, v: -(VENTOSO[k] || 0) * Math.min(1.4, pw), chove: !!CHUVOSO[k], abr: false };
+  }
+  Props.clima = (tk, sc) => (sc && sc.weather && sc.weather.k ? climaDoFogo(tk, sc) : null);
+  // (lote 404) na chuva e na neblina, a luz dos objetos (lampião, lanterna, vela…) ganha um halo maior e borrado
+  function drawHalos(c, sc, t) {
+    const k = sc.weather && sc.weather.k; if (!k || !/chuva|garoa|tempest|granizo|neblina|nevoa/.test(k) || !motion()) return;
+    const gm = isGM(); c.save(); c.globalCompositeOperation = 'lighter';
+    for (const tk of sc.tokens) {
+      if (!tk.prop || !tk.light || tk.light.on === false || (!gm && tk.hidden)) continue;
+      const [x0, y0, R] = tokC(tk, sc); if (!naVista(x0, y0, R * 4)) continue;
+      const fl = 0.85 + 0.15 * Math.sin(t * 2.2 + (hashStr(tk.id) % 13)), cor = tk.light.c || '#ffd98a';
+      for (const [f, a] of [[3.2, 0.035], [2.2, 0.045], [1.4, 0.06]]) { c.globalAlpha = a * fl; c.fillStyle = cor; c.beginPath(); c.arc(x0, y0, R * f, 0, TAU); c.fill(); }
+    }
+    c.restore();
+  }
+  const APAGOU = new Map();      // (lote 404) quando cada fogo apagou (neste aparelho): as brasas ficam por ~90 s
   function drawFumaca(c, sc, px, t) {
     if (!motion()) return;
-    const gm = isGM();
+    const gm = isGM(), agora = Date.now();
     for (const tk of sc.tokens) {
       const d = tk.prop ? Props.P[tk.prop] : null;
-      if (!d || !d.fogo || (tk.light && tk.light.on === false) || (!gm && tk.hidden)) continue;
+      if (!d || !d.fogo || (!gm && tk.hidden)) continue;
       const [x0, y0, R] = tokC(tk, sc), k = hashStr(tk.id) % 97, grande = ['fogueira', 'lareira', 'fornalha', 'braseiro', 'carvao', 'circuloInvocacao'].includes(tk.prop);
+      if (tk.light && tk.light.on === false) {      // (lote 404) as brasas que sobram: pontos vermelhos que pulsam e um fio de fumaça
+        if (!APAGOU.has(tk.id)) { if (APAGOU.get('v:' + tk.id)) APAGOU.set(tk.id, agora); else continue; }
+        const u = (agora - APAGOU.get(tk.id)) / 90000; if (u >= 1 || !naVista(x0, y0, R * 3)) continue;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < (grande ? 7 : 3); i++) { const a = i * 2.4 + k, rr = R * 0.32 * FX.hsh(i, k, 3), pul = 0.5 + 0.5 * Math.sin(t * (2 + i * 0.3) + i); c.globalAlpha = (1 - u) * (0.35 + 0.5 * pul); c.fillStyle = pul > 0.6 ? '#ff7a2a' : '#c8321a'; c.fillRect(x0 + Math.cos(a) * rr - R * 0.05, y0 + Math.sin(a) * rr * 0.7 - R * 0.05, R * 0.1, R * 0.1); }
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 2; i++) { const f = ((t * 0.12 + i / 2 + k * 0.01) % 1), r2 = R * (0.12 + f * 0.3); c.globalAlpha = (1 - f) * 0.14 * (1 - u); c.drawImage(fumacaSpr(), x0 + Math.sin(f * 4 + i) * R * 0.2 - r2, y0 - f * R * 2.4 - r2, r2 * 2, r2 * 2); }
+        c.restore(); continue;
+      }
+      APAGOU.delete(tk.id); APAGOU.set('v:' + tk.id, 1);
       if (!naVista(x0, y0 - R * 2, R * 4)) continue;          // (lote 249)
-      const n = grande ? 6 : 3, sobe = R * (grande ? 3.4 : 2.2);
+      const cl = Props.clima(tk, sc) || { f: 1, v: 0 }, vx = cl.v || 0;      // (lote 404) vx < 0: o vento empurra para a esquerda
+      const n = grande ? 6 : 3, sobe = R * (grande ? 3.4 : 2.2) * (1 - Math.abs(vx) * 0.5);
       c.save();
+      // o vapor da chuva no fogo: branco, sobe depressa, junto da chama
+      if (cl.chove) for (let i = 0; i < (grande ? 5 : 2); i++) {
+        const f = ((t * 0.5 + i / 5 + k * 0.03) % 1), r2 = R * (0.12 + f * 0.35), x = x0 + Math.sin(i * 2.1 + k + f * 3) * R * 0.35 - vx * f * R * 1.5 * -1, y = y0 - R * 0.3 - f * R * 1.6;
+        c.globalAlpha = (1 - f) * 0.3; c.drawImage(VAPOR(), x - r2, y - r2, r2 * 2, r2 * 2);
+      }
       for (let i = 0; i < n; i++) {
-        const f = ((t * 0.16 + i / n + k * 0.013) % 1), y = y0 - f * sobe, x = x0 + Math.sin(f * 5 + i * 1.7 + k) * R * 0.35 + f * R * 0.5;
+        const f = ((t * 0.16 + i / n + k * 0.013) % 1), y = y0 - f * sobe, x = x0 + Math.sin(f * 5 + i * 1.7 + k) * R * 0.35 * (1 - Math.abs(vx)) + f * R * 0.5 + vx * f * f * R * 6;
         const r = R * (0.18 + f * (grande ? 0.75 : 0.45));
         c.globalAlpha = (1 - f) * (f < 0.1 ? f * 10 : 1) * (grande ? 0.22 : 0.16);
         c.drawImage(fumacaSpr(), x - r, y - r, r * 2, r * 2);   // (lote 249) a mancha pronta, não um gradiente por fiapo
       }
       c.globalCompositeOperation = 'lighter';
       // (lote 402) o fogo tremula: o brilho quente no chão em volta pulsa, cada fogo no seu ritmo
-      { const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * 7.3 + k) * Math.sin(t * 4.1 + k * 0.7)), rg = R * (grande ? 1.7 : 1.1) * (0.92 + 0.1 * fl);
+      { const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * 7.3 + k) * Math.sin(t * 4.1 + k * 0.7)), rg = R * (grande ? 1.7 : 1.1) * (0.92 + 0.1 * fl) * (0.55 + 0.45 * cl.f);
         c.fillStyle = '#ff9a3c';
         for (const [f, a] of [[1, 0.035], [0.72, 0.04], [0.45, 0.05]]) { c.globalAlpha = a * fl * (grande ? 1 : 0.7); c.beginPath(); c.arc(x0, y0, rg * f, 0, TAU); c.fill(); } }
       c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < (grande ? 6 : 2); i++) {
-        const f = ((t * 0.55 + i / 6 + k * 0.07) % 1), x = x0 + Math.sin(i * 2.3 + t * 3 + k) * R * 0.4 * f, y = y0 - f * R * 1.8;
+      for (let i = 0; i < (grande ? 6 : 2) + (vx ? 4 : 0); i++) {
+        const f = ((t * 0.55 + i / 6 + k * 0.07) % 1), x = x0 + Math.sin(i * 2.3 + t * 3 + k) * R * 0.4 * f + vx * f * R * (3 + (i % 3) * 2), y = y0 - f * R * 1.8 * (1 - Math.abs(vx) * 0.4);
         c.globalAlpha = (1 - f) * 0.9; c.fillStyle = '#ffb04a'; c.beginPath(); c.arc(x, y, Math.max(0.8 * px, R * 0.035), 0, TAU); c.fill();
       }
       c.restore();
     }
   }
+  let vaporCv = null;
+  const VAPOR = () => { if (vaporCv) return vaporCv; vaporCv = document.createElement('canvas'); vaporCv.width = vaporCv.height = 32; const g = vaporCv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(240,244,250,0.95)'); gr.addColorStop(1, 'rgba(240,244,250,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return vaporCv; };
   let fumacaCv = null;
   function fumacaSpr() {
     if (fumacaCv) return fumacaCv;
@@ -968,6 +1013,7 @@ const Render = (() => {
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
     for (const tk of sc.tokens) if (tk.prop && (gm || !tk.hidden)) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
+    drawHalos(c, sc, t);                                   // (lote 404)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
@@ -1946,7 +1992,7 @@ const Render = (() => {
     if (vidaPx) {
       const toks = []; for (const tk of sc.tokens) if (!tk.prop && (isGM() || !tk.hidden)) { const [tw, th] = tokWH(tk); toks.push({ id: tk.id, x: tk.x + tw * sc.cell / 2, y: tk.y + th * sc.cell / 2, r: Math.min(tw, th) * sc.cell * 0.42 }); }
       vidaPx._fx && (vidaPx._fx.bloq = bloqueioTer(sc, vidaPx));      // (lote 310) o capim não nasce na água, no fosso, na plataforma e na rocha pintados
-      const fogos = []; for (const tk of sc.tokens) { if (!tk.prop || !FOGO_GRANDE.includes(tk.prop) || (tk.light && tk.light.on === false) || (!isGM() && tk.hidden)) continue; const [x0, y0] = tokC(tk, sc); fogos.push({ id: tk.id, x: x0, y: y0, r: sc.cell * (tk.prop === 'fogueira' || tk.prop === 'braseiro' ? 2.6 : 2) }); }
+      const fogos = []; for (const tk of sc.tokens) { const dP = tk.prop && Props.P[tk.prop]; if (!dP || !dP.fogo || (tk.light && tk.light.on === false) || (!isGM() && tk.hidden)) continue; const [x0, y0] = tokC(tk, sc), g = FOGO_GRANDE.includes(tk.prop); fogos.push({ id: tk.id, x: x0, y: y0, g, cel: sc.cell, r: sc.cell * (tk.prop === 'fogueira' || tk.prop === 'braseiro' ? 2.6 : g ? 2 : 0) }); }
       ctx.save(); PixelMapa.desenharFx(ctx, vidaPx, W / vidaPx.width, t, (x, y) => naVista(x, y, 40), App.fxRico !== false, sc, toks, fogos); ctx.restore();
     }
     drawGrid(sc, px);
@@ -2028,8 +2074,9 @@ const Render = (() => {
           for (let i = i0; i <= i1 && !fora; i++) fora = amostra(i, j0) || amostra(i, j1);
           for (let j = j0; j <= j1 && !fora; j++) fora = amostra(i0, j) || amostra(i1, j);
         }
-        if (fora) tetosVis.push([te.cv, X, Y, Wd, Hd]);
-        else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = gm ? 0.72 : 1; ctx.drawImage(te.cv, X, Y, Wd, Hd); ctx.restore(); }
+        const nv = motion() && sc.weather && /neve|nevasc/.test(sc.weather.k || '') ? PixelMapa.neveNivel(sc) : 0, ns = nv ? PixelMapa.neveDoTeto(te, nv) : null;      // (lote 404) a neve no telhado
+        if (fora) { tetosVis.push([te.cv, X, Y, Wd, Hd]); if (ns) tetosVis.push([ns, X, Y, Wd, Hd]); }
+        else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = gm ? 0.72 : 1; ctx.drawImage(te.cv, X, Y, Wd, Hd); if (ns) ctx.drawImage(ns, X, Y, Wd, Hd); ctx.restore(); }
       }
     }
 

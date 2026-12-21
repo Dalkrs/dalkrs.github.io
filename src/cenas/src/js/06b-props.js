@@ -33,6 +33,9 @@ const Props = (() => {
      tamanho. k separa as chamas de um mesmo objeto, para não tremularem juntas. */
   // (lote 47b) com a luz do objeto apagada, a chama some e as brasas ficam escuras (Props.draw liga e desliga)
   let APAGADO = false, EST = '';
+  // (lote 404) o clima no fogo: FRACO encolhe a chama (a chuva sem abrigo), VENTO tomba a chama para o lado do vento.
+  // Quem sabe o clima é o desenho da cena: Props.clima = (t, sc) => ({ f, v }).
+  let FRACO = 1, VENTO = 0, CLIMA = null;
   // (lote 181) a cor da chama do objeto que está sendo desenhado (t.chamaCor, '#rrggbb'); vazio é o fogo de sempre
   let CHAMA = '';
   const rgbDe = hx => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || '')); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -41,9 +44,10 @@ const Props = (() => {
   function chama(c, x, y, a, t, k, ang) {
     if (APAGADO) return;
     const f = Math.sin(t * 9.3 + k * 3.7) * 0.5 + Math.sin(t * 14.1 + k * 1.9) * 0.3 + Math.sin(t * 4.7 + k * 5.3) * 0.2;
-    const alt = a * (1 + f * 0.14), larg = a * 0.5 * (1 - f * 0.05), bal = f * a * 0.1;
+    const alt = a * (1 + f * 0.14) * FRACO, larg = a * 0.5 * (1 - f * 0.05) * (0.6 + 0.4 * FRACO), bal = f * a * 0.1 * (FRACO < 1 ? 2 : 1);
     c.save();
     c.translate(x, y); c.rotate(-ang);
+    if (VENTO) c.transform(1, 0, VENTO * (1 + f * 0.25), 1, 0, 0);      // (lote 404) a chama tomba com o vento
     c.globalCompositeOperation = 'lighter';
     const cc = CHAMA && rgbDe(CHAMA);      // (lote 181) a chama de outra cor: o mesmo desenho, nos tons da cor escolhida
     c.fillStyle = cc ? radial(c, 0, -alt * 0.35, alt * 1.25, [css(mistura(cc, [255, 255, 255], 0.3), 0.42), css(cc, 0.14), css(cc, 0)]) : radial(c, 0, -alt * 0.35, alt * 1.25, ['rgba(255,190,90,0.42)', 'rgba(255,140,40,0.14)', 'rgba(255,110,20,0)']);
@@ -1527,6 +1531,7 @@ const Props = (() => {
   function draw(c, t, sc, tm) {
     const def = P[t.prop];
     if (!def) return;
+    { const cl = def.fogo && CLIMA ? CLIMA(t, sc) : null; FRACO = cl ? cl.f : 1; VENTO = cl ? cl.v : 0; }
     const ang = rad(t.rot || 0), semente = (hashStr(t.id) % 997) + 1;
     let R = t.size * sc.cell / 2, B = R, cx = t.x + R, cy = t.y + R;
     if (def.fw && t.fw > 0 && t.fh > 0) { const [w, h] = tokWH(t); R = t.fw * sc.cell / 2; B = t.fh * sc.cell / 2; cx = t.x + w * sc.cell / 2; cy = t.y + h * sc.cell / 2; }
@@ -1720,5 +1725,5 @@ const Props = (() => {
   function registrar(id, def) { P[id] = def; if (!ORDER.includes(id)) ORDER.push(id); }
   function grupo(id, n) { if (!G.some(g => g.id === id)) G.push({ id, n }); }
   const kit = { caixa, sombra, linha, grad, radial, hsh, MAD, PED, FER, chama, brasa, pedrinha, tabua, folhas, osso, cranio, tom, apagado: () => APAGADO, est: () => EST, chamaCor: () => CHAMA };
-  return { pixel: { liga: v => { PX_ON = !!v; SPR.clear(); sprPx = 0; } }, sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
+  return { set clima(fn) { CLIMA = fn; }, get clima() { return CLIMA; }, pixel: { liga: v => { PX_ON = !!v; SPR.clear(); sprPx = 0; } }, sprites: { liga: v => { SPR_ON = !!v; SPR.clear(); sprPx = 0; }, n: () => SPR.size }, P, G, ORDER, draw, thumb, isProp, temFogo, novo, coresDe, estados, estado, registrar, grupo, kit, desenhar, encaixar, girado, medido };
 })();
