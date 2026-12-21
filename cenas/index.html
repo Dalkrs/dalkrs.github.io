@@ -12513,6 +12513,7 @@ const PixelMapa = (() => {
     cobre: ['#2e5a56', '#3d7470', '#4f8f87', '#73afa4'], chumbo: ['#2f3340', '#3e4353', '#525869', '#6c7386'],
     pedra: ['#4a4954', '#62616d', '#7b7a86', '#9897a2'], laca: ['#5c1a1a', '#7d2420', '#a3342a', '#c9584a'],
     verde: ['#2a4a2e', '#365e3a', '#467a4a', '#5f9862'], areia: ['#7d6a48', '#9a8458', '#b39c68', '#cbb680'],
+    ruina: ['#4e2c24', '#64392c', '#7a4a38', '#8e5c48'],
   }).forEach(([k, v]) => { ROOF[k] = v.map(hx); });
   const TOLDOS = [['#a8402f', '#e8dcc0'], ['#2f5f86', '#e8dcc0'], ['#c69432', '#7a2c26'], ['#4f7a38', '#e8dcc0'], ['#7a2f45', '#e0c27a']].map(p => p.map(hx));
   // (lote 259) as estações: trocam as cores da grama, do mato e das árvores (e a neve nos telhados) só enquanto desenha
@@ -12987,8 +12988,27 @@ const PixelMapa = (() => {
     const muroCor = (x, y) => pedra(x, y, 4, 2, MURO, PAL.K1, 8, true);
     const ameia = (x, y) => (((x + y) >> 1) & 1 ? PAL.K0 : PAL.K4);
     function telhado(pal, s, face, linhas) { const c = pal[face]; return linhas ? [c[0] * 0.88, c[1] * 0.88, c[2] * 0.88] : c; }
+    /* (lote 402) o telhado de verdade: as fileiras de telha (a beira de baixo de cada fileira mais escura), as juntas
+       desencontradas entre as fileiras (menos no sapé, que é palha), e o desgaste de cada casa: as velhas ganham manchas de
+       musgo e umas telhas faltando. s: a distância da cumeeira; t: ao longo dela; sd: a semente da casa. */
+    function telha(pal, tel, s, t, face, sd, x, y) {
+      if (face === 3) return pal[3];
+      const c = pal[face].slice(), as = Math.abs(s), fil = Math.floor(as / 2), dentro = as - fil * 2;
+      let f = 1;
+      if (dentro >= 1.4) f = 0.8;                                                             // a beira da fileira
+      else if (tel !== 'sape' && ((Math.floor(t) + fil * 2) % 4 + 4) % 4 === 0) f = 0.88;      // a junta desencontrada
+      if (tel === 'sape' && h32(x, y, 201) < 0.18) f *= 1.1;                                   // os fiapos de palha
+      let r = [c[0] * f, c[1] * f, c[2] * f];
+      const velho = h32(sd, 7, 203);                                                           // 0..1: as de baixo são velhas
+      if (velho < 0.28 && tel !== 'cobre' && tel !== 'chumbo') {
+        if (vnoise(x, y, 5, 205 + sd % 13) > 0.74 - velho * 0.3) r = [r[0] * 0.55 + 88 * 0.45, r[1] * 0.55 + 112 * 0.45, r[2] * 0.55 + 58 * 0.45];       // o musgo
+        if (h32(x >> 1, y >> 1, 207 + sd % 7) < (0.28 - velho) * 0.12) r = [r[0] * 0.45, r[1] * 0.42, r[2] * 0.42];     // a telha faltando
+      }
+      return r;
+    }
     function casa(o) {
-      const [, cx, cy, ang, larg, fundo, tel] = o, pal = ROOF[tel] || ROOF.barro;
+      const [, cx, cy, ang, larg, fundo, tel0] = o, ruina = tel0 === 'ruina', tel = ruina ? 'barro' : tel0, pal = ruina ? ROOF.ruina : ROOF[tel] || ROOF.barro;
+      const sd = Math.round(cx * 10) * 31 + Math.round(cy * 10);
       const a = ang * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, hw = P8(larg) / 2, hd = P8(fundo) / 2, X = P8(cx), Y = P8(cy);
       const cant = [[X + tx * hw + nx * hd, Y + ty * hw + ny * hd], [X - tx * hw + nx * hd, Y - ty * hw + ny * hd], [X - tx * hw - nx * hd, Y - ty * hw - ny * hd], [X + tx * hw - nx * hd, Y + ty * hw - ny * hd]];
       const xs = cant.map(p => p[0]), ys = cant.map(p => p[1]);
@@ -12999,11 +13019,21 @@ const PixelMapa = (() => {
         const s = (x + 0.5 - X) * nx + (y + 0.5 - Y) * ny, t = (x + 0.5 - X) * tx + (y + 0.5 - Y) * ty;
         if (quatro && hw - Math.abs(t) < hd - Math.abs(s)) {
           const e = hw - Math.abs(t), luzT = -(tx * -0.7071 + ty * -0.7071) * Math.sign(t);
-          return telhado(pal, e, luzT > 0 ? 2 : 0, Math.floor(e) % 2 === 0);
+          return telha(pal, tel, e, s, luzT > 0 ? 2 : 0, sd, x, y);
         }
         const lado = Math.sign(s), luzN = -(nx * -0.7071 + ny * -0.7071) * lado;
         const face = Math.abs(s) < 0.75 ? 3 : luzN > 0 ? 2 : 1;
-        return telhado(pal, s, face, Math.abs(s) >= 0.75 && (Math.floor(Math.abs(s)) % 2 === 0));
+        if (ruina) {        // (lote 402) a ruína aberta: o buraco no telhado mostra o assoalho de dentro, com as vigas e o entulho
+          const bx = (h32(sd, 1, 211) - 0.5) * hw * 0.6, rb = Math.min(hw, hd) * (0.55 + 0.25 * h32(sd, 2, 211));
+          const d = Math.hypot(t - bx, s * 1.2) + (vnoise(x, y, 3, 213) - 0.5) * 4;
+          if (d < rb) {
+            if (Math.abs(((Math.floor(t) % 5) + 5) % 5) === 0 && d < rb - 1) return [70, 46, 30];              // a viga que sobrou
+            if (h32(x, y, 215) < 0.12) return h32(x, y, 216) < 0.5 ? [120, 108, 98] : [96, 62, 46];         // o entulho
+            const tb = Math.floor(s + 40) % 3 === 0 ? 0.78 : 1; return [118 * tb, 86 * tb, 58 * tb];          // o assoalho
+          }
+          if (d < rb + 1.2) return [52, 34, 26];                                                         // a beira quebrada
+        }
+        return telha(pal, tel, s, t, face, sd, x, y);
       } };
     }
     function predio(o) {
@@ -13013,7 +13043,7 @@ const PixelMapa = (() => {
       const horiz = hz === 1 || (hz !== 0 && m.w >= m.h), cx = m.x0 + m.w / 2, cy = m.y0 + m.h / 2;
       return { m, cor: (x, y) => {
         const s = horiz ? y + 0.5 - cy : x + 0.5 - cx, face = Math.abs(s) < 0.75 ? 3 : s < 0 ? 2 : 1;
-        return telhado(pal, s, face, Math.abs(s) >= 0.75 && Math.floor(Math.abs(s)) % 2 === 1);
+        return telha(pal, tel, s, horiz ? x : y, face, Math.round(x0 * 10) * 31 + Math.round(y0 * 10), x, y);
       } };
     }
     function torreQ(o) {
@@ -13396,7 +13426,7 @@ const PixelMapa = (() => {
       for (let st = 1; st <= passos; st++) sombra(r.m, Math.round(dx * st / passos), Math.round(dy * st / passos), f);      // a sombra comprida: a peça arrastada
       if (ALTO.has(o[0])) { const m = r.m; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) { const x = m.x0 + i, y = m.y0 + j; if (x >= 0 && y >= 0 && x < PW && y < PH) alto[y * PW + x] = 1; } }
       pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' || o[0] === 'E' ? null : PAL.O0));
-      if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
+      if (o[0] === 'h' && o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
     }
     // as chaminés (3x3, a boca escura)
     for (const o of chamines) {
@@ -13492,8 +13522,19 @@ const PixelMapa = (() => {
     const grama = [];
     for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
-    cv._fx = { grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
-      fumaca: chamines.slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
+    // (lote 402) a névoa que anda (sobre as valas e os brejos) e os pontos onde a chuva faz poça (terra, estrada, lama)
+    const nevoaB = [], pocas = [];
+    for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
+      const k = y * PW + x, v = lab[k];
+      const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
+      if ((baixo || v === 98 || v === 108) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);
+    }
+    for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
+      const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
+      if (h32(x, y, 225) < (v === 101 ? 0.16 : 0.08)) pocas.push(x + Math.round((h32(x, y, 226) - 0.5) * 6), y + Math.round((h32(x, y, 227) - 0.5) * 6), 2 + Math.floor(h32(x, y, 228) * 3));
+    }
+    cv._fx = { lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+      fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
        cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */
@@ -13562,6 +13603,7 @@ const PixelMapa = (() => {
   }
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
   function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
+  const ACUM = new Map();      // (lote 402) quando a chuva ou a neve começou em cada cena (neste aparelho)
   function desenharFx(ctx, cv, k, t, vis, rico, sc, toks) {
     const f = cv && cv._fx; if (!f) return;
     if (rico !== false) try { vida(ctx, cv, k, t, vis, sc, toks); } catch (e) { if (!desenharFx._err) { desenharFx._err = 1; console.error(e); } }
@@ -13625,6 +13667,48 @@ const PixelMapa = (() => {
         const a = 0.06 + 0.05 * (0.5 + 0.5 * Math.sin(T * 0.4 + i * 1.3)), r = 9 + (i % 5) * 2;
         ctx.fillStyle = `rgba(226,214,96,${a.toFixed(3)})`;
         ctx.fillRect((x - r) * k, (y - r * 0.45) * k, r * 2 * k, r * 0.9 * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.7) * k, r * 1.2 * k, r * 1.4 * k);
+      }
+    }
+    // (lote 402) a névoa baixa anda devagar
+    const nb = f.nevoaB || [];
+    for (let i = 0; i < nb.length; i += 2) {
+      const x = nb[i] + Math.sin(T * 0.08 + i * 0.9) * 14 + ((T * 1.5 + i * 3) % 30) - 15, y = nb[i + 1] + Math.cos(T * 0.07 + i) * 4; if (!vis(x * k, y * k)) continue;
+      const a = 0.05 + 0.05 * (0.5 + 0.5 * Math.sin(T * 0.3 + i * 1.1)), r = 10 + (i % 7) * 1.5;
+      ctx.fillStyle = `rgba(232,238,246,${a.toFixed(3)})`;
+      ctx.fillRect((x - r) * k, (y - r * 0.4) * k, r * 2 * k, r * 0.8 * k); ctx.fillRect((x - r * 0.55) * k, (y - r * 0.65) * k, r * 1.1 * k, r * 1.3 * k);
+    }
+    // (lote 402) a chuva e a neve que ficam no chão (vão chegando aos poucos desde que o tempo mudou, só neste aparelho)
+    const wk = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '', chove = /chuva|garoa|tempest|furac/.test(wk), neva = /neve|nevasc/.test(wk);
+    if (sc && sc.id) { if (!neva) ACUM.delete(sc.id + ':n'); if (!chove) ACUM.delete(sc.id + ':c'); }
+    if (chove || neva) {
+      const chave = (sc.id || '') + (neva ? ':n' : ':c'); if (!ACUM.has(chave)) ACUM.set(chave, Date.now());
+      const fr = Math.min(1, (Date.now() - ACUM.get(chave)) / (neva ? 150000 : 60000));
+      if (neva && f.lab) {
+        const st = Math.min(10, Math.floor(fr * 10)); f.neveCv = f.neveCv || {};
+        if (st > 0) {
+          let cn = f.neveCv[st];
+          if (!cn) {
+            cn = document.createElement('canvas'); cn.width = f.PW; cn.height = f.PH; const g2 = cn.getContext('2d'), im = g2.createImageData(f.PW, f.PH), d = im.data, lim = st / 10 * 0.62;
+            for (let i = 0; i < f.lab.length; i++) {
+              const v = f.lab[i]; if (v === 97 || v === 76 || v === 95) continue;
+              const x = i % f.PW, y = (i / f.PW) | 0, hh = vnoise(x, y, 9, 229) * 0.75 + vnoise(x, y, 3, 233) * 0.17 + h32(x, y, 231) * 0.08;
+              if (hh < 1 - lim * (f.alto && f.alto[i] ? 1.5 : 1)) continue;
+              const mio = hh > 1 - lim * 0.75; d[i * 4] = mio ? 238 : 214; d[i * 4 + 1] = mio ? 243 : 224; d[i * 4 + 2] = mio ? 250 : 238; d[i * 4 + 3] = mio ? 245 : 200;
+            }
+            g2.putImageData(im, 0, 0); f.neveCv[st] = cn;
+          }
+          const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cn, 0, 0, f.PW * k, f.PH * k); ctx.imageSmoothingEnabled = sm;
+        }
+      }
+      if (chove) {
+        const pc = f.pocas || [];
+        for (let i = 0; i < pc.length; i += 3) {
+          const x = pc[i], y = pc[i + 1], r = pc[i + 2] * (0.4 + 0.6 * fr); if (!vis(x * k, y * k) || r < 1) continue;
+          ctx.fillStyle = 'rgba(40,60,86,0.42)'; ctx.fillRect((x - r) * k, (y - r * 0.5) * k, r * 2 * k, r * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.8) * k, r * 1.2 * k, r * 1.6 * k);
+          ctx.fillStyle = 'rgba(170,196,220,0.35)'; ctx.fillRect((x - r * 0.5) * k, (y - r * 0.5) * k, sq, sq);
+          const u = (T * 0.9 + i * 0.37) % 1;          // o anel da gota
+          if (u < 0.6) { const rr = 0.5 + u * r * 1.2; ctx.strokeStyle = `rgba(200,220,240,${(0.6 - u).toFixed(2)})`; ctx.lineWidth = sq * 0.8; ctx.strokeRect((x - rr) * k, (y - rr * 0.5) * k, rr * 2 * k, rr * k); }
+        }
       }
     }
     // os lampiões: a chama treme
@@ -20775,6 +20859,11 @@ const Render = (() => {
         c.drawImage(fumacaSpr(), x - r, y - r, r * 2, r * 2);   // (lote 249) a mancha pronta, não um gradiente por fiapo
       }
       c.globalCompositeOperation = 'lighter';
+      // (lote 402) o fogo tremula: o brilho quente no chão em volta pulsa, cada fogo no seu ritmo
+      { const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * 7.3 + k) * Math.sin(t * 4.1 + k * 0.7)), rg = R * (grande ? 1.7 : 1.1) * (0.92 + 0.1 * fl);
+        c.fillStyle = '#ff9a3c';
+        for (const [f, a] of [[1, 0.035], [0.72, 0.04], [0.45, 0.05]]) { c.globalAlpha = a * fl * (grande ? 1 : 0.7); c.beginPath(); c.arc(x0, y0, rg * f, 0, TAU); c.fill(); } }
+      c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (grande ? 6 : 2); i++) {
         const f = ((t * 0.55 + i / 6 + k * 0.07) % 1), x = x0 + Math.sin(i * 2.3 + t * 3 + k) * R * 0.4 * f, y = y0 - f * R * 1.8;
         c.globalAlpha = (1 - f) * 0.9; c.fillStyle = '#ffb04a'; c.beginPath(); c.arc(x, y, Math.max(0.8 * px, R * 0.035), 0, TAU); c.fill();
@@ -23349,10 +23438,31 @@ const Tools = (() => {
 
   /* ---- Objetos de cenário: escolha o objeto na barra de cima e clique no mapa ---- */
   const objSize = () => { const d = Props.P[App.opt.obj] || Props.P.fogueira; return App.opt.objSize || d.size || 1; };
+  /* (lote 402) as mini-cenas prontas: um clique põe um grupo de objetos já arrumado em volta do clique (em quadrados,
+     do meio). Tudo numa gravação só; depois cada peça anda, gira e se apaga como qualquer objeto. */
+  const MINI = {
+    acampamento: { n: 'Acampamento', p: [['fogueira', 0, 0], ['barraca', -2.6, -1.6], ['barraca', 2.6, -1.6], ['tronco', 0, 1.6], ['tronco', -1.7, 0.4], ['sacoDormir', 1.7, 0.9], ['mochila', -1.2, 1.8], ['pilhaLenha', 2.6, 1.6]] },
+    feira: { n: 'Feira', p: [['barracaFeira', -2, -1.2], ['barracaFeira', 1.2, -1.2], ['caixote', -3.2, 0.9], ['frutas', -1.6, 1], ['sacos', 0, 1.2], ['cesto', 1.4, 1], ['caixote', 3, 0.6], ['frutas', 2.6, 1.8]] },
+    praca: { n: 'Poço e praça', p: [['poco', 0, 0], ['banco', -2.2, 0], ['banco', 2.2, 0], ['posteLampiao', 0, -2.2], ['canteiro', -2, 2], ['canteiro', 2, 2]] },
+    carroca: { n: 'Carroça na estrada', p: [['carroca', 0, 0], ['cavalo', 2.4, 0], ['caixote', -1.6, 1.4], ['caixote', -2.4, 0.6], ['sacos', -0.6, 1.8], ['rodaCarroca', 1, 1.9]] },
+  };
+  const miniPecas = (sc, cx, cy) => {
+    const M = MINI[App.opt.mini]; if (!M) return [];
+    return M.p.filter(([id]) => Props.P[id]).map(([id, dx, dy]) => {
+      const d = Props.P[id], sz = d.size || 1, wh = d.fw ? [d.fw, d.fh] : [sz, sz];
+      return { id, d, sz, wh, x: Math.round((cx + dx * sc.cell - wh[0] * sc.cell / 2) / (sc.cell / 2)) * (sc.cell / 2), y: Math.round((cy + dy * sc.cell - wh[1] * sc.cell / 2) / (sc.cell / 2)) * (sc.cell / 2) };
+    });
+  };
   T.obj = {
     hint: 'Escolha o objeto no painel da direita e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
     cursor: 'crosshair',
     down(p, e) {
+      if (App.opt.mini && MINI[App.opt.mini]) {
+        const sc = Store.scene(), pc = miniPecas(sc, p.x, p.y), M = MINI[App.opt.mini];
+        Store.tx('Pôr ' + M.n.toLowerCase(), () => { for (const q of pc) { const t = Props.novo(sc, q.id, q.x, q.y, q.sz, !!App.opt.objHidden); if (q.d.fw) { t.fw = q.d.fw; t.fh = q.d.fh; t.size = Math.max(q.d.fw, q.d.fh); t.x = q.x; t.y = q.y; delete t.q0; } Store.add('tokens', t); } });
+        UI.toast(M.n + ' no mapa.', { key: 'obj', action: 'Desfazer', run: undo });
+        return;
+      }
       const sc = Store.scene(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', size = objSize(), d = Props.P[id];
       // (lote 121) o comprido: nas medidas dele (fw × fh), de pé, com o meio no clique
       const wh = d.fw ? [d.fw, d.fh] : [size, size];
@@ -23369,6 +23479,11 @@ const Tools = (() => {
     move(p, e) { ghost = { x: p.x, y: p.y, alt: !!(e && e.altKey) }; Render.request(); },
     preview(ctx, px, sc) {
       if (!ghost) return;
+      if (App.opt.mini && MINI[App.opt.mini]) {
+        ctx.save(); ctx.globalAlpha = 0.6;
+        for (const q of miniPecas(sc, ghost.x, ghost.y)) Props.draw(ctx, Object.assign({ id: 'previa', prop: q.id, x: q.x, y: q.y, size: q.sz, rot: 0 }, q.d.fw ? { fw: q.d.fw, fh: q.d.fh } : null), sc, 1.3);
+        ctx.restore(); return;
+      }
       const size = objSize(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', d = Props.P[id], wh = d.fw ? [d.fw, d.fh] : [size, size];
       const [x, y] = snapTok(sc, ghost.x - wh[0] * sc.cell / 2, ghost.y - wh[1] * sc.cell / 2, wh, solto({ altKey: ghost.alt }));
       ctx.save(); ctx.globalAlpha = 0.6;
@@ -24359,7 +24474,7 @@ const Tools = (() => {
   }
 
   Store.on('scene', id => { if (isGM()) { visaoDaCena(id || (Store.scene() || {}).id); Store.emit('tool'); } });
-  return { LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
+  return { MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
 })();
 /* ---------------------------------------------------------------
    10. UI — barra do topo, trilho de ferramentas, painel, menus e janelas
@@ -25757,6 +25872,10 @@ const UI = (() => {
   function objKids() {
     const o = App.opt, sc = Store.scene(), kids = [];
       // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
+    // (lote 402) as mini-cenas prontas: escolhe uma e clica no mapa (clicar de novo nela volta para o objeto avulso)
+    const MI = Tools.MINI || {};
+    kids.push(oGroup('Mini-cenas prontas', h('div', { class: 'o-mini', style: 'display:flex;flex-wrap:wrap;gap:4px' }, Object.keys(MI).map(k => btn(MI[k].n, () => { o.mini = o.mini === k ? '' : k; renderSide(); Render.request(); }, { kind: 'small' + (o.mini === k ? ' primary' : ''), id: 'o-mini-' + k, title: o.mini === k ? 'Escolhida: clique no mapa para pôr. Clique aqui de novo para voltar ao objeto avulso.' : 'Põe ' + MI[k].n.toLowerCase() + ' já arrumado onde clicar' })))));
+    if (o.mini && MI[o.mini]) kids.push(h('span', { class: 'o-note', id: 'o-mini-nota', text: `Clique no mapa para pôr: ${MI[o.mini].n}.` }));
     kids.push(...ObjPainel.montar(o, optSet));
     const dObj = Props.P[o.obj];
     if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
@@ -29418,7 +29537,7 @@ const ObjPainel = (() => {
   function montar(o, optSet) {
     const K = UI.kit, ss = secoes();
     const cat = Props.G.some(g => g.id === o.objCat) ? o.objCat : 'luz', sec = secaoDe(cat), cats = (ss.find(s => s[0] === sec) || ss[0])[2];
-    const escolher = id => { const g = Props.P[id].g; if (!busca) o.objCat = g; optSet('obj', id, true); };
+    const escolher = id => { o.mini = ''; const g = Props.P[id].g; if (!busca) o.objCat = g; optSet('obj', id, true); };
     const daCat = g => { o.objCat = g; const ids = Props.ORDER.filter(id => Props.P[id].g === g); if (!ids.includes(o.obj)) o.obj = ids[0]; optSet('objCat', g, true); };
     const grade = h('div', { class: 'o-objs', id: 'o-objs', role: 'group', 'aria-label': 'Objetos' }), conta = h('span', { class: 'o-achados', id: 'o-achados', 'aria-live': 'polite' });
     const atalhos = h('div', { class: 'o-atalhos', id: 'o-atalhos' }), filtros = h('div', { class: 'o-filtros' });
@@ -41073,7 +41192,8 @@ const Pixelizar = (() => {
       if (/^(tenda|iurte|iglu|palafita|cabana)$/.test(k.desenho || '')) { o.push(['Y', um(k.x + k.w / 2), um(k.y + k.h / 2), um(k.w), um(k.h), k.desenho]); return; }
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
-      const tel = ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
+      // (lote 402) nas ruínas (e nas casas marcadas como ruína), parte das casas sai com o telhado aberto
+      const tel = k.ruina || (p.lugar === 'ruinas' && hash(n, 977) % 10 < 6) ? 'ruina' : ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
       if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
       else {
         // (lote 279) a casa olha para o lado da porta (a porta e o degrau saem na rua); sem porta, pelo formato
@@ -64938,7 +65058,7 @@ const PixelPincel = (() => {
   let ed = null;            // { scId, q, W, H, chao, objs, hist: [], ferr, mat, tam, tel, pintando, mexeu }
   let faixa = null;
   const COR_MAT = { X: '#4a6e78', H: '#966036', D: '#dcd6ca', C: '#423f45', '.': '#30503a', g: '#4f7d4a', t: '#735d40', e: '#8a6a45', j: '#6c9a57', r: '#6f6e79', R: '#84838d', p: '#a19fa6', c: '#93877b', l: '#65523f', P: '#8a8790', a: '#2c5e86', m: '#62616d', A: '#c2aa72', n: '#d2dde3', k: '#6e6a60', w: '#7a5838', L: '#e0622a', F: '#7d8a3c', S: '#a89a5a', G: '#857f74', b: '#3f4729', y: '#ad8f38', x: '#26232a', u: '#4a3a56', z: '#68745e', Q: '#8e98a6', _: 'transparent' };
-  const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde']];
+  const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde'], ['ruina', 'Ruína aberta']];
   // (lote 258) as peças avulsas e os tamanhos e viradas da casa
   const PECAS = [['arvore', 'Árvore'], ['torreR', 'Torre redonda'], ['torreQ', 'Torre quadrada'], ['barraca', 'Barraca'], ['lampiao', 'Lampião'], ['fonte', 'Fonte'], ['poco', 'Poço'], ['barco', 'Barco'], ['ponte', 'Ponte'], ['cerca', 'Cerca (arraste)']];
   const TAM = { P: [2, 2.4], M: [2.6, 3.2], G: [3.4, 4.2] };

@@ -12,7 +12,7 @@ const PixelPincel = (() => {
   let ed = null;            // { scId, q, W, H, chao, objs, hist: [], ferr, mat, tam, tel, pintando, mexeu }
   let faixa = null;
   const COR_MAT = { X: '#4a6e78', H: '#966036', D: '#dcd6ca', C: '#423f45', '.': '#30503a', g: '#4f7d4a', t: '#735d40', e: '#8a6a45', j: '#6c9a57', r: '#6f6e79', R: '#84838d', p: '#a19fa6', c: '#93877b', l: '#65523f', P: '#8a8790', a: '#2c5e86', m: '#62616d', A: '#c2aa72', n: '#d2dde3', k: '#6e6a60', w: '#7a5838', L: '#e0622a', F: '#7d8a3c', S: '#a89a5a', G: '#857f74', b: '#3f4729', y: '#ad8f38', x: '#26232a', u: '#4a3a56', z: '#68745e', Q: '#8e98a6', _: 'transparent' };
-  const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde']];
+  const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde'], ['ruina', 'Ruína aberta']];
   // (lote 258) as peças avulsas e os tamanhos e viradas da casa
   const PECAS = [['arvore', 'Árvore'], ['torreR', 'Torre redonda'], ['torreQ', 'Torre quadrada'], ['barraca', 'Barraca'], ['lampiao', 'Lampião'], ['fonte', 'Fonte'], ['poco', 'Poço'], ['barco', 'Barco'], ['ponte', 'Ponte'], ['cerca', 'Cerca (arraste)']];
   const TAM = { P: [2, 2.4], M: [2.6, 3.2], G: [3.4, 4.2] };

@@ -107,6 +107,11 @@ const Render = (() => {
         c.drawImage(fumacaSpr(), x - r, y - r, r * 2, r * 2);   // (lote 249) a mancha pronta, não um gradiente por fiapo
       }
       c.globalCompositeOperation = 'lighter';
+      // (lote 402) o fogo tremula: o brilho quente no chão em volta pulsa, cada fogo no seu ritmo
+      { const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * 7.3 + k) * Math.sin(t * 4.1 + k * 0.7)), rg = R * (grande ? 1.7 : 1.1) * (0.92 + 0.1 * fl);
+        c.fillStyle = '#ff9a3c';
+        for (const [f, a] of [[1, 0.035], [0.72, 0.04], [0.45, 0.05]]) { c.globalAlpha = a * fl * (grande ? 1 : 0.7); c.beginPath(); c.arc(x0, y0, rg * f, 0, TAU); c.fill(); } }
+      c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (grande ? 6 : 2); i++) {
         const f = ((t * 0.55 + i / 6 + k * 0.07) % 1), x = x0 + Math.sin(i * 2.3 + t * 3 + k) * R * 0.4 * f, y = y0 - f * R * 1.8;
         c.globalAlpha = (1 - f) * 0.9; c.fillStyle = '#ffb04a'; c.beginPath(); c.arc(x, y, Math.max(0.8 * px, R * 0.035), 0, TAU); c.fill();

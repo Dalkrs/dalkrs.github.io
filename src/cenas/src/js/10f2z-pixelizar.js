@@ -247,7 +247,8 @@ const Pixelizar = (() => {
       if (/^(tenda|iurte|iglu|palafita|cabana)$/.test(k.desenho || '')) { o.push(['Y', um(k.x + k.w / 2), um(k.y + k.h / 2), um(k.w), um(k.h), k.desenho]); return; }
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
-      const tel = ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
+      // (lote 402) nas ruínas (e nas casas marcadas como ruína), parte das casas sai com o telhado aberto
+      const tel = k.ruina || (p.lugar === 'ruinas' && hash(n, 977) % 10 < 6) ? 'ruina' : ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
       if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
       else {
         // (lote 279) a casa olha para o lado da porta (a porta e o degrau saem na rua); sem porta, pelo formato

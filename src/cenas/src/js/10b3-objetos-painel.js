@@ -122,7 +122,7 @@ const ObjPainel = (() => {
   function montar(o, optSet) {
     const K = UI.kit, ss = secoes();
     const cat = Props.G.some(g => g.id === o.objCat) ? o.objCat : 'luz', sec = secaoDe(cat), cats = (ss.find(s => s[0] === sec) || ss[0])[2];
-    const escolher = id => { const g = Props.P[id].g; if (!busca) o.objCat = g; optSet('obj', id, true); };
+    const escolher = id => { o.mini = ''; const g = Props.P[id].g; if (!busca) o.objCat = g; optSet('obj', id, true); };
     const daCat = g => { o.objCat = g; const ids = Props.ORDER.filter(id => Props.P[id].g === g); if (!ids.includes(o.obj)) o.obj = ids[0]; optSet('objCat', g, true); };
     const grade = h('div', { class: 'o-objs', id: 'o-objs', role: 'group', 'aria-label': 'Objetos' }), conta = h('span', { class: 'o-achados', id: 'o-achados', 'aria-live': 'polite' });
     const atalhos = h('div', { class: 'o-atalhos', id: 'o-atalhos' }), filtros = h('div', { class: 'o-filtros' });

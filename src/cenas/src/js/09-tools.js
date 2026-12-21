@@ -645,10 +645,31 @@ const Tools = (() => {
 
   /* ---- Objetos de cenário: escolha o objeto na barra de cima e clique no mapa ---- */
   const objSize = () => { const d = Props.P[App.opt.obj] || Props.P.fogueira; return App.opt.objSize || d.size || 1; };
+  /* (lote 402) as mini-cenas prontas: um clique põe um grupo de objetos já arrumado em volta do clique (em quadrados,
+     do meio). Tudo numa gravação só; depois cada peça anda, gira e se apaga como qualquer objeto. */
+  const MINI = {
+    acampamento: { n: 'Acampamento', p: [['fogueira', 0, 0], ['barraca', -2.6, -1.6], ['barraca', 2.6, -1.6], ['tronco', 0, 1.6], ['tronco', -1.7, 0.4], ['sacoDormir', 1.7, 0.9], ['mochila', -1.2, 1.8], ['pilhaLenha', 2.6, 1.6]] },
+    feira: { n: 'Feira', p: [['barracaFeira', -2, -1.2], ['barracaFeira', 1.2, -1.2], ['caixote', -3.2, 0.9], ['frutas', -1.6, 1], ['sacos', 0, 1.2], ['cesto', 1.4, 1], ['caixote', 3, 0.6], ['frutas', 2.6, 1.8]] },
+    praca: { n: 'Poço e praça', p: [['poco', 0, 0], ['banco', -2.2, 0], ['banco', 2.2, 0], ['posteLampiao', 0, -2.2], ['canteiro', -2, 2], ['canteiro', 2, 2]] },
+    carroca: { n: 'Carroça na estrada', p: [['carroca', 0, 0], ['cavalo', 2.4, 0], ['caixote', -1.6, 1.4], ['caixote', -2.4, 0.6], ['sacos', -0.6, 1.8], ['rodaCarroca', 1, 1.9]] },
+  };
+  const miniPecas = (sc, cx, cy) => {
+    const M = MINI[App.opt.mini]; if (!M) return [];
+    return M.p.filter(([id]) => Props.P[id]).map(([id, dx, dy]) => {
+      const d = Props.P[id], sz = d.size || 1, wh = d.fw ? [d.fw, d.fh] : [sz, sz];
+      return { id, d, sz, wh, x: Math.round((cx + dx * sc.cell - wh[0] * sc.cell / 2) / (sc.cell / 2)) * (sc.cell / 2), y: Math.round((cy + dy * sc.cell - wh[1] * sc.cell / 2) / (sc.cell / 2)) * (sc.cell / 2) };
+    });
+  };
   T.obj = {
     hint: 'Escolha o objeto no painel da direita e clique no mapa para pô-lo. Depois ele anda, gira e se esconde como um token.',
     cursor: 'crosshair',
     down(p, e) {
+      if (App.opt.mini && MINI[App.opt.mini]) {
+        const sc = Store.scene(), pc = miniPecas(sc, p.x, p.y), M = MINI[App.opt.mini];
+        Store.tx('Pôr ' + M.n.toLowerCase(), () => { for (const q of pc) { const t = Props.novo(sc, q.id, q.x, q.y, q.sz, !!App.opt.objHidden); if (q.d.fw) { t.fw = q.d.fw; t.fh = q.d.fh; t.size = Math.max(q.d.fw, q.d.fh); t.x = q.x; t.y = q.y; delete t.q0; } Store.add('tokens', t); } });
+        UI.toast(M.n + ' no mapa.', { key: 'obj', action: 'Desfazer', run: undo });
+        return;
+      }
       const sc = Store.scene(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', size = objSize(), d = Props.P[id];
       // (lote 121) o comprido: nas medidas dele (fw × fh), de pé, com o meio no clique
       const wh = d.fw ? [d.fw, d.fh] : [size, size];
@@ -665,6 +686,11 @@ const Tools = (() => {
     move(p, e) { ghost = { x: p.x, y: p.y, alt: !!(e && e.altKey) }; Render.request(); },
     preview(ctx, px, sc) {
       if (!ghost) return;
+      if (App.opt.mini && MINI[App.opt.mini]) {
+        ctx.save(); ctx.globalAlpha = 0.6;
+        for (const q of miniPecas(sc, ghost.x, ghost.y)) Props.draw(ctx, Object.assign({ id: 'previa', prop: q.id, x: q.x, y: q.y, size: q.sz, rot: 0 }, q.d.fw ? { fw: q.d.fw, fh: q.d.fh } : null), sc, 1.3);
+        ctx.restore(); return;
+      }
       const size = objSize(), id = Props.P[App.opt.obj] ? App.opt.obj : 'fogueira', d = Props.P[id], wh = d.fw ? [d.fw, d.fh] : [size, size];
       const [x, y] = snapTok(sc, ghost.x - wh[0] * sc.cell / 2, ghost.y - wh[1] * sc.cell / 2, wh, solto({ altKey: ghost.alt }));
       ctx.save(); ctx.globalAlpha = 0.6;
@@ -1655,5 +1681,5 @@ const Tools = (() => {
   }
 
   Store.on('scene', id => { if (isGM()) { visaoDaCena(id || (Store.scene() || {}).id); Store.emit('tool'); } });
-  return { LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
+  return { MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
 })();

@@ -1394,6 +1394,10 @@ const UI = (() => {
   function objKids() {
     const o = App.opt, sc = Store.scene(), kids = [];
       // (lote 179) a busca, as 7 seções com as categorias, os usados por último e os favoritos, e as miniaturas (ObjPainel)
+    // (lote 402) as mini-cenas prontas: escolhe uma e clica no mapa (clicar de novo nela volta para o objeto avulso)
+    const MI = Tools.MINI || {};
+    kids.push(oGroup('Mini-cenas prontas', h('div', { class: 'o-mini', style: 'display:flex;flex-wrap:wrap;gap:4px' }, Object.keys(MI).map(k => btn(MI[k].n, () => { o.mini = o.mini === k ? '' : k; renderSide(); Render.request(); }, { kind: 'small' + (o.mini === k ? ' primary' : ''), id: 'o-mini-' + k, title: o.mini === k ? 'Escolhida: clique no mapa para pôr. Clique aqui de novo para voltar ao objeto avulso.' : 'Põe ' + MI[k].n.toLowerCase() + ' já arrumado onde clicar' })))));
+    if (o.mini && MI[o.mini]) kids.push(h('span', { class: 'o-note', id: 'o-mini-nota', text: `Clique no mapa para pôr: ${MI[o.mini].n}.` }));
     kids.push(...ObjPainel.montar(o, optSet));
     const dObj = Props.P[o.obj];
     if (dObj && dObj.fw) kids.push(oGroup('Medidas', h('span', { class: 'o-note', id: 'o-omed', text: `${dObj.fw} × ${dObj.fh} quadrados (mude no painel do objeto)` })));      // (lote 121) o comprido
