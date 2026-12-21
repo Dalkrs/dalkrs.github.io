@@ -878,12 +878,16 @@ const PixelMapa = (() => {
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
     const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
+    // (lote 400) a sombra pela hora: de manhã cai comprida para o oeste, à tarde para o leste; ao meio-dia, curta; de noite, quase nada
+    const HS = { dia: [1, 1], amanhecer: [-2.4, 0.8], entardecer: [2.4, 0.8], noite: [0.45, 0.45], breu: [0.3, 0.3] }[px.hora || (px.noite ? 'noite' : 'dia')] || [1, 1];
+    const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('')), alto = new Uint8Array(PW * PH);
     for (const o of lista) {
       if (o[0] === 'y') continue;
       let r; try { r = FAZ[o[0]](o); } catch (e) { continue; }
       if (!r || !r.m) continue;
-      const [dx, dy, f] = SOMBRA[o[0]];
-      sombra(r.m, dx, dy, f);
+      const [dx0, dy0, f] = SOMBRA[o[0]], dx = dx0 * HS[0], dy = dy0 * HS[1], passos = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy))));
+      for (let st = 1; st <= passos; st++) sombra(r.m, Math.round(dx * st / passos), Math.round(dy * st / passos), f);      // a sombra comprida: a peça arrastada
+      if (ALTO.has(o[0])) { const m = r.m; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) { const x = m.x0 + i, y = m.y0 + j; if (x >= 0 && y >= 0 && x < PW && y < PH) alto[y * PW + x] = 1; } }
       pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' || o[0] === 'E' ? null : PAL.O0));
       if (o[0] === 'h' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
     }
@@ -917,6 +921,32 @@ const PixelMapa = (() => {
         const dt = Math.round((hs(36) - 0.5) * hw);
         naCasa(o, dt - 2, dt + 2, -hd * 0.62, -hd * 0.62 + 3, (t, s2) => (s2 < 1 ? PAL.K1 : t >= 1 && t < 3 ? (px.noite ? PAL.Y0 : PAL.W1) : PAL.K2));
       }
+    }
+    // (lote 400) a sombra de contato: o chão escurece um pouco junto do pé das árvores, pedras, casas e muros (cola no chão)
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const k = y * PW + x; if (alto[k] || lab[k] === 97 || lab[k] === 73) continue;
+      let n1 = 0, n2 = 0;
+      for (let j = -2; j <= 2; j++) { const yy = y + j; if (yy < 0 || yy >= PH) continue; for (let i = -2; i <= 2; i++) { const xx = x + i; if (xx < 0 || xx >= PW || (!i && !j)) continue; if (alto[yy * PW + xx]) { if (Math.abs(i) <= 1 && Math.abs(j) <= 1) n1++; else n2++; } } }
+      if (n1 || n2) escurece(k, 1 - Math.min(0.24, n1 * 0.03 + n2 * 0.008));
+    }
+    // (lote 400) o tom de cada bioma: o deserto mais quente, a neve mais fria, o pântano esverdeado, o vulcão avermelhado
+    const TOM = { deserto: [1.06, 1.0, 0.9], neve: [0.94, 0.99, 1.08], tundra: [0.96, 0.99, 1.05], pantano: [0.95, 1.03, 0.92], vulcao: [1.08, 0.94, 0.9], cinzas: [1.03, 0.96, 0.94], selva: [0.96, 1.04, 0.95], outono: [1.05, 0.99, 0.9] };
+    for (const b of Array.isArray(px.bios) ? px.bios : []) {
+      const t = TOM[b[0]]; if (!t) continue;
+      const x0 = Math.max(0, Math.round(b[1] * S)), y0 = Math.max(0, Math.round(b[2] * S)), x1 = Math.min(PW, Math.round((b[1] + b[3]) * S)), y1 = Math.min(PH, Math.round((b[2] + b[4]) * S));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = (y * PW + x) * 4; D[k] = Math.min(255, D[k] * t[0]); D[k + 1] = Math.min(255, D[k + 1] * t[1]); D[k + 2] = Math.min(255, D[k + 2] * t[2]); }
+    }
+    if (px.est === 'outono') for (let k = 0; k < D.length; k += 4) { D[k] = Math.min(255, D[k] * 1.04); D[k + 2] = D[k + 2] * 0.93; }
+    // (lote 400) a névoa baixa: nas valas, nos brejos e no pântano, um véu claro em manchas (parado; com a animação, ele anda)
+    const altN = px.alt ? altDe(px) : null, qN = px.q || 2, BN = S / qN;
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const k = y * PW + x, v = lab[k];
+      const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
+      if (!(baixo || v === 98 || v === 108 || v === 121)) continue;
+      const nv = vnoise(x, y, 14, 171) * 0.7 + vnoise(x, y, 5, 173) * 0.3;
+      if (nv < 0.45) continue;
+      const a = Math.min(0.32, (nv - 0.45) * 0.9) * (baixo ? 1.2 : 0.8), i4 = k * 4;
+      D[i4] = D[i4] + (226 - D[i4]) * a; D[i4 + 1] = D[i4 + 1] + (232 - D[i4 + 1]) * a; D[i4 + 2] = D[i4 + 2] + (240 - D[i4 + 2]) * a;
     }
     // (lote 259) a noite: tudo escurece e azula; as janelas das casas e os lampiões acendem
     if (px.noite) {
@@ -1012,10 +1042,11 @@ const PixelMapa = (() => {
     // (lote 264) os muros: as paredes de verdade (parede e porta secreta; a mureta mais fina), em quadrados
     const ms = (sc.px.muros || px.muros) ? murosDe(sc) : [];
     let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
-    const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
+    const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (sc.tone || '') + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
     if (c && c.k === k) return c.cv;
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
+    if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
     if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
     try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
