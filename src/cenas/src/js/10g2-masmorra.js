@@ -1941,26 +1941,29 @@ const Masmorra = (() => {
     ['vampiro', 'Cripta do vampiro'], ['clareira', 'Clareira da lua cheia'], ['fosso', 'Fosso infernal'], ['ratos', 'Toca do Rei Rato'],
     ['lago', 'Lago congelado'], ['forja', 'Forja anã em ruínas'], ['fantasma', 'Navio fantasma na tempestade'], ['biblioteca', 'Biblioteca proibida'],
     ['pantano', 'Pântano da bruxa'], ['espelhos', 'Salão dos espelhos'], ['mina', 'Mina abandonada'],
+    // (lote 408) as do céu e do espaço
+    ['ilhas', 'Ilhas flutuantes'], ['suspensa', 'Plataformas suspensas'], ['espaco', 'Arena no espaço'],
   ];
   // (lote 38) os tipos agrupados por tema, para a escolha na janela
   const GRUPOS_ARENA = [
     ['mortos', 'Mortos e sombras', ['mausoleu', 'vampiro', 'fantasma']], ['feras', 'Feras', ['covil', 'clareira', 'ratos']],
     ['fogo', 'Fogo e gelo', ['fosso', 'forja', 'lago']], ['pedra', 'Pedra e metal', ['coliseu', 'trono', 'ponte', 'topo', 'mina']],
     ['magia', 'Magia', ['altar', 'circulo', 'biblioteca', 'pantano', 'espelhos']],
+    ['ceu', 'Céu e espaço', ['ilhas', 'suspensa', 'espaco']],
   ];
   const TAM_ARENA = { pequeno: { n: 'Pequena', W: 24, H: 18 }, medio: { n: 'Média', W: 30, H: 22 }, grande: { n: 'Grande', W: 36, H: 26 } };
   const NOME_ARENA = { coliseu: 'A arena', trono: 'A sala do trono', mausoleu: 'O mausoléu', covil: 'O covil do dragão', altar: 'O altar do ritual', ponte: 'A ponte sobre o abismo', topo: 'O topo da torre', circulo: 'O círculo de pedras',
     vampiro: 'A cripta do vampiro', clareira: 'A clareira da lua cheia', fosso: 'O fosso infernal', ratos: 'A toca do Rei Rato', lago: 'O lago congelado', forja: 'A forja anã em ruínas',
-    fantasma: 'O navio fantasma', biblioteca: 'A biblioteca proibida', pantano: 'O pântano da bruxa', espelhos: 'O salão dos espelhos', mina: 'A mina abandonada' };
+    fantasma: 'O navio fantasma', biblioteca: 'A biblioteca proibida', pantano: 'O pântano da bruxa', espelhos: 'O salão dos espelhos', mina: 'A mina abandonada', ilhas: 'As ilhas flutuantes', suspensa: 'As plataformas suspensas', espaco: 'A arena no espaço' };
   const CHEFE_ARENA = { coliseu: 'O campeão', trono: 'O rei', mausoleu: 'O senhor dos mortos', covil: 'O dragão', altar: 'O sumo-sacerdote', ponte: 'O guardião da ponte', topo: 'O feiticeiro da torre', circulo: 'O espírito antigo',
     vampiro: 'O conde vampiro', clareira: 'O lobisomem alfa', fosso: 'O senhor do fosso', ratos: 'O Rei Rato', lago: 'A rainha do inverno', forja: 'O golem da forja',
-    fantasma: 'O capitão fantasma', biblioteca: 'O bibliotecário lich', pantano: 'A bruxa do pântano', espelhos: 'O reflexo sem dono', mina: 'O golem de cristal' };
+    fantasma: 'O capitão fantasma', biblioteca: 'O bibliotecário lich', pantano: 'A bruxa do pântano', espelhos: 'O reflexo sem dono', mina: 'O golem de cristal', ilhas: 'O senhor dos ventos', suspensa: 'O carcereiro do abismo', espaco: 'O devorador de estrelas' };
   const LACAIO_ARENA = { coliseu: 'Gladiador', trono: 'Guarda real', mausoleu: 'Morto-vivo', covil: 'Filhote', altar: 'Cultista', ponte: 'Sentinela', topo: 'Gárgula', circulo: 'Espírito',
     vampiro: 'Cria vampírica', clareira: 'Lobo', fosso: 'Diabrete', ratos: 'Rato gigante', lago: 'Lobo do gelo', forja: 'Autômato',
-    fantasma: 'Marujo afogado', biblioteca: 'Livro vivo', pantano: 'Afogado', espelhos: 'Reflexo', mina: 'Cristal vivo' };
+    fantasma: 'Marujo afogado', biblioteca: 'Livro vivo', pantano: 'Afogado', espelhos: 'Reflexo', mina: 'Cristal vivo', ilhas: 'Harpia', suspensa: 'Gárgula', espaco: 'Cria estelar' };
   // (lote 38) as arenas de paredes retas (o salão em quadrados; as outras têm o contorno alisado)
   const ARENA_RETA = new Set(['trono', 'mausoleu', 'vampiro', 'biblioteca', 'espelhos', 'forja']);
-  const ARENAS_NOVAS = new Set(['vampiro', 'clareira', 'fosso', 'ratos', 'lago', 'forja', 'fantasma', 'biblioteca', 'pantano', 'espelhos', 'mina']);
+  const ARENAS_NOVAS = new Set(['vampiro', 'clareira', 'fosso', 'ratos', 'lago', 'forja', 'fantasma', 'biblioteca', 'pantano', 'espelhos', 'mina', 'ilhas', 'suspensa', 'espaco']);
   // (as que têm a grade na entrada, que a fase pode fechar)
   const COM_GRADE = new Set(['coliseu', 'trono', 'mausoleu', 'vampiro', 'forja', 'biblioteca', 'espelhos']);
   // as mudanças que uma fase pode ter (para trocar uma pela outra, na janela)
@@ -1968,7 +1971,7 @@ const Masmorra = (() => {
     ['reforcos', 'Reforços chegam'], ['desaba', 'O chão desaba'], ['luz', 'As luzes se apagam'], ['grade', 'A grade da entrada fecha'],
     ['zona:lava', 'A lava sobe'], ['zona:espinhos', 'Espinhos saem do chão'], ['zona:toxica', 'Névoa venenosa'], ['zona:gelado', 'O chão congela'],
     ['zona:runas', 'As runas se acendem'], ['zona:escuridao', 'A escuridão'], ['zona:tempestade', 'A tempestade'], ['zona:vento', 'Vento forte'], ['zona:chamasNegras', 'Chamas negras'],
-    ['zona:arcano', 'A magia antiga desperta'], ['zona:luaSangue', 'A lua de sangue'], ['zona:fumaca', 'A fumaça toma o salão'], ['zona:oleo', 'O óleo se espalha'],
+    ['zona:arcano', 'A magia antiga desperta'], ['zona:luaSangue', 'A lua de sangue'], ['zona:gravidade', 'A gravidade enlouquece'], ['zona:vortice', 'O vórtice se abre'], ['zona:estelar', 'As estrelas descem'], ['zona:infernal', 'O inferno se abre'], ['zona:fumaca', 'A fumaça toma o salão'], ['zona:oleo', 'O óleo se espalha'],
     // (lote 38) as mudanças de cada arena nova (só aparecem na arena delas: ver ESPECIAIS)
     ['caixoes', 'Os caixões se abrem'], ['morcegos', 'A nuvem de morcegos'], ['uivo', 'O uivo da alcateia'], ['lua', 'A lua cheia aparece'], ['arvores', 'As árvores caem'],
     ['portal', 'O portal do fosso se abre'], ['enxame', 'O enxame sai dos túneis'], ['transborda', 'O esgoto transborda'], ['racha', 'O gelo racha'], ['nevasca', 'A nevasca'],
@@ -1997,6 +2000,9 @@ const Masmorra = (() => {
     pantano: [['agua', 'reforcos'], ['zona:toxica', 'raizes']],
     espelhos: [['reflexos', 'luz'], ['estilhacos', 'zona:arcano']],
     mina: [['desmorona', 'gas'], ['cristais', 'reforcos']],
+    ilhas: [['reforcos', 'zona:vento'], ['desaba', 'zona:tempestade']],
+    suspensa: [['reforcos', 'zona:vento'], ['desaba', 'luz']],
+    espaco: [['reforcos', 'zona:gravidade'], ['zona:vortice', 'desaba']],
   };
   /* (lote 38) As mudanças próprias das arenas novas: de qual arena é cada uma (de) e o que ela faz — uma das mudanças de
      sempre (os reforços, uma zona, o chão que muda: desaba, com o terreno; ou as paredes que caem: muro), com os pontos
@@ -2315,6 +2321,76 @@ const Masmorra = (() => {
       a.zonas = [['zona:toxica', cx, cy + 2, 3]];
       a.desaba = { x: cx - 2, y: cy, w: 4, h: 2 };
       pt.centro = [cx, cy];
+    } else if (t === 'ilhas') {
+      // (lote 408) as ilhas flutuantes: o céu aberto por baixo de tudo (o vazio), a ilha da entrada embaixo, a do chefe no
+      // alto e as do meio, de beira torta; umas ligadas por pontes de corda estreitas, outras só no pulo (ou voando)
+      enche(() => true, ABISMO);
+      const ilha = (x, y, rx, ry) => { const o = C.ent(0, TAU); enche((i, j) => { const dx = (i + 0.5 - x) / rx, dy = (j + 0.5 - y) / ry, an = Math.atan2(dy, dx); return Math.hypot(dx, dy) <= 1 + 0.16 * Math.sin(3 * an + o) + 0.08 * Math.sin(5 * an + o * 2); }, SALA); return [x, y, rx, ry]; };
+      const ent = ilha(cx, H - 3, Math.min(5, W * 0.18), 2.6), che = ilha(cx, 3.6, Math.min(5.5, W * 0.2), 3);
+      const meio = [ilha(cx - W * 0.28, H * 0.55, 3.2, 2.6), ilha(cx + W * 0.28, H * 0.5, 3.4, 2.8), ilha(cx, H * 0.47, 3, 2.4), ilha(cx - W * 0.3, H * 0.22, 2.4, 2), ilha(cx + W * 0.3, H * 0.2, 2.6, 2)];
+      const ponte = (A, B) => { const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) * 2); for (let k = 0; k <= n; k++) { const i = Math.floor(A[0] + (B[0] - A[0]) * k / n), j = Math.floor(A[1] + (B[1] - A[1]) * k / n); if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE); } };
+      ponte(ent, meio[2]); ponte(meio[2], meio[0]); ponte(meio[2], meio[1]); ponte(meio[1], meio[4]); ponte(meio[4], che);          // (a ilha da esquerda de cima fica só no pulo)
+      a.entrada = { x: cx, y: H - 1.5 };
+      estradoChefe(cx - 2, che[1] - 1.5, 4, 2, 2);
+      for (const q of meio) { const i = Math.floor(q[0] + C.ent(-1, 1)), j = Math.floor(q[1] - q[3] * 0.4); C.poe(C.r() < 0.6 ? 'arvore' : 'pedra', i, j); }
+      perigo('vento', cx, H * 0.47, 2.2);
+      pt.ilhas = meio.map(q => [q[0], q[1]]);
+      a.reforcos.push([meio[3][0], meio[3][1]], [meio[4][0], meio[4][1]], [meio[0][0], meio[0][1]]);
+      a.zonas = [['zona:vento', cx, H / 2, Math.min(W, H) * 0.4], ['zona:tempestade', cx, H / 2, Math.min(W, H) * 0.45]];
+      a.desaba = { x: Math.floor(cx) - 1, y: Math.floor((ent[1] + meio[2][1]) / 2), w: 2, h: 2, ponte: true };
+      luz(cx, che[1], '#bfe0ff', 9, 3);
+      pt.centro = [cx, H * 0.47];
+    } else if (t === 'suspensa') {
+      // (lote 408) as plataformas suspensas: as lajes de pedra penduradas sobre o precipício, cada uma numa altura, ligadas
+      // por passarelas estreitas; duas têm um buraco no meio (a pedra caiu: dá para o fundo)
+      enche(() => true, ABISMO);
+      const cols = 3, lins = 3, cw = W / cols, ch = (H - 2) / lins, plats = [];
+      for (let lj = 0; lj < lins; lj++) for (let li = 0; li < cols; li++) {
+        const w0 = Math.max(4, Math.round(cw * C.ent(0.45, 0.62))), h0 = Math.max(3, Math.round(ch * C.ent(0.45, 0.6)));
+        const x0 = Math.round(li * cw + (cw - w0) / 2 + C.ent(-1, 1)), y0 = Math.round(1 + lj * ch + (ch - h0) / 2 + C.ent(-0.6, 0.6));
+        caixa(x0, y0, x0 + w0 - 1, y0 + h0 - 1, SALA); plats.push({ x0, y0, w0, h0, cx: x0 + w0 / 2, cy: y0 + h0 / 2, li, lj });
+        if ((li + lj) % 3) p.relevo.push({ t: 'plataforma', alt: (li + lj) % 3 === 1 ? 1.5 : 3, k: 'rect', x: x0 + 0.05, y: y0 + 0.05, w: w0 - 0.1, h: h0 - 0.1 });
+      }
+      const pl = (li, lj) => plats.find(q => q.li === li && q.lj === lj);
+      const passa = (A, B) => { if (!A || !B) return; if (A.lj === B.lj) { const j = Math.floor((A.cy + B.cy) / 2); for (let i = Math.floor(A.x0 + A.w0); i < B.x0; i++) if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE); } else { const i = Math.floor((A.cx + B.cx) / 2); for (let j = Math.floor(B.y0 + B.h0); j < A.y0; j++) if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE); } };
+      passa(pl(1, 2), pl(1, 1)); passa(pl(0, 2), pl(1, 2)); passa(pl(1, 2), pl(2, 2)); passa(pl(0, 1), pl(1, 1)); passa(pl(1, 1), pl(2, 1)); passa(pl(0, 1), pl(0, 0)); passa(pl(2, 1), pl(2, 0)); passa(pl(1, 1), pl(1, 0));
+      const base = pl(1, 2); for (let j = base.y0 + base.h0; j < H; j++) for (let i = Math.floor(cx) - 1; i <= Math.floor(cx); i++) if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE);
+      a.entrada = { x: cx, y: H - 1.5 };
+      const topo = pl(1, 0); estradoChefe(topo.cx - 2, topo.y0, 4, 2, 1.5);
+      for (const q of plats) { if (q === topo || q === base) continue; C.poe(C.r() < 0.5 ? 'grilhoes' : 'estatua', Math.floor(q.x0), Math.floor(q.y0)); if (C.r() < 0.5) C.poe('braseiro', Math.floor(q.x0 + q.w0 - 1), Math.floor(q.y0)); }
+      for (const q of [pl(0, 1), pl(2, 1)]) { const i = Math.floor(q.cx), j = Math.floor(q.cy); if (C.livre(i, j)) G.pos(i, j, ABISMO); }
+      perigo('vento', cx, H / 2, 2);
+      a.reforcos.push([pl(0, 0).cx, pl(0, 0).cy], [pl(2, 0).cx, pl(2, 0).cy], [pl(0, 1).cx, pl(0, 1).cy + 1], [pl(2, 1).cx, pl(2, 1).cy + 1]);
+      a.zonas = [['zona:vento', cx, H / 2, Math.min(W, H) * 0.4], ['desaba']];
+      a.desaba = { x: Math.floor(pl(1, 1).cx) - 1, y: Math.floor(pl(1, 1).cy) - 1, w: 3, h: 2 };
+      for (const q of [pl(0, 0), pl(2, 0), pl(0, 2), pl(2, 2)]) luz(q.cx, q.cy, '#ffb46a', 6, 2);
+      pt.centro = [pl(1, 1).cx, pl(1, 1).cy];
+    } else if (t === 'espaco') {
+      // (lote 408) a arena no espaço: o vazio com as estrelas por baixo de tudo, a plataforma redonda de metal no meio, a do
+      // chefe no alto, a da entrada embaixo e os asteroides em volta (dois ligados por passarelas de luz, os outros no pulo)
+      enche(() => true, ABISMO);
+      const R = Math.min(W, H) * 0.24, yc = H * 0.55;
+      enche((i, j) => Math.hypot(i + 0.5 - cx, j + 0.5 - yc) <= R, SALA);
+      caixa(Math.floor(cx) - 3, 1, Math.floor(cx) + 2, 4, SALA);
+      for (let j = 5; j < yc - R + 1; j++) for (let i = Math.floor(cx) - 1; i <= Math.floor(cx); i++) if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE);
+      caixa(Math.floor(cx) - 2, H - 3, Math.floor(cx) + 1, H - 1, SALA);
+      for (let j = Math.floor(yc + R); j < H - 3; j++) for (let i = Math.floor(cx) - 1; i <= Math.floor(cx); i++) if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE);
+      a.entrada = { x: cx, y: H - 1.5 };
+      estradoChefe(cx - 2, 1.5, 4, 2, 1.5);
+      a.rochas = [];
+      for (let k = 0, n = 0; k < 120 && n < 6; k++) {
+        const an = C.ent(0, TAU), d = C.ent(R + 3, Math.min(W, H) * 0.48), x = cx + Math.cos(an) * d * 1.3, y = yc + Math.sin(an) * d, r = C.ent(1.3, 2.4);
+        if (x - r < 1 || x + r > W - 1 || y - r < 1 || y + r > H - 1 || a.rochas.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 1.5) || Math.hypot(x - cx, y - 3) < 6) continue;
+        enche((i, j) => Math.hypot(i + 0.5 - x, j + 0.5 - y) <= r + 0.3 * Math.sin(Math.atan2(j - y, i - x) * 3 + k), SALA); a.rochas.push([x, y, r]); n++;
+      }
+      for (const q of a.rochas.slice().sort((A, B) => Math.hypot(A[0] - cx, A[1] - yc) - Math.hypot(B[0] - cx, B[1] - yc)).slice(0, 2)) { const n = Math.ceil(Math.hypot(q[0] - cx, q[1] - yc) * 2); for (let k = 0; k <= n; k++) { const i = Math.floor(cx + (q[0] - cx) * k / n), j = Math.floor(yc + (q[1] - yc) * k / n); if (G.at(i, j) === ABISMO) G.pos(i, j, PONTE); } }
+      for (const an of [0.6, 2.5, 3.8, 5.6]) C.poe('cristal', Math.floor(cx + Math.cos(an) * R * 0.7), Math.floor(yc + Math.sin(an) * R * 0.7));
+      p.zonas.push({ fx: 'estelar', k: 'circ', x: cx, y: yc, r: R * 0.5, gm: false, leve: true }); a.perigos.push('a zona estelar no meio');
+      a.reforcos.push(...a.rochas.slice(0, 4).map(q => [q[0], q[1]]));
+      a.zonas = [['zona:gravidade', cx, yc, R * 0.8], ['zona:vortice', cx, yc, R * 0.6]];
+      a.desaba = { x: Math.floor(cx) - 1, y: Math.floor(yc + R) + 1, w: 2, h: 2, ponte: true };
+      luz(cx, yc, '#9fb8ff', 10, 3); luz(cx, 3, '#c8a0ff', 6, 2);
+      pt.centro = [cx, yc];
     }
     pt.centro = pt.centro || [cx, cy];
   }
@@ -3015,9 +3091,12 @@ const Masmorra = (() => {
     pantano: { rocha: ['#141a0e', '#1c2414', '#0c1008'], chao: ['#4a4630', '#555138', '#3f3c29'], junta: '#2a281a', bloco: ['#363b24', '#2d321e', '#40462b'] },
     espelhos: { rocha: ['#18171c', '#222027', '#0e0d11'], chao: ['#5a5662', '#d6d2dc', '#2c2a32'], junta: '#3a3842', bloco: ['#5e5a68', '#524e5c', '#6a6676'] },
     mina: PAL_M.mina,
+    ilhas: { rocha: ['#0c1424', '#121c30', '#070c16'], chao: ['#4a6a35', '#567a3e', '#3f5a2e'], junta: '#2a3a20', bloco: ['#6e6a62', '#5e5a54', '#7a766e'] },
+    suspensa: { rocha: ['#0a0c12', '#10141c', '#05070a'], chao: ['#76736e', '#83807a', '#68655f'], junta: '#45433f', bloco: ['#6a6762', '#5d5a55', '#77746e'] },
+    espaco: { rocha: ['#05060e', '#0a0c18', '#020308'], chao: ['#5a6070', '#6a7080', '#4a5060'], junta: '#30343e', bloco: ['#7a8090', '#6a7080', '#8a90a0'] },
   };
   const PISO_ARENA = { coliseu: 'areia', trono: 'marmore', mausoleu: 'lajes', covil: 'bruto', altar: 'lajes', ponte: 'bruto', topo: 'lajes', circulo: 'grama',
-    vampiro: 'lajes', clareira: 'grama', fosso: 'bruto', ratos: 'tijolo', lago: 'bruto', forja: 'lajes', fantasma: 'madeira', biblioteca: 'madeira', pantano: 'bruto', espelhos: 'ladrilho', mina: 'bruto' };
+    vampiro: 'lajes', clareira: 'grama', fosso: 'bruto', ratos: 'tijolo', lago: 'bruto', forja: 'lajes', fantasma: 'madeira', biblioteca: 'madeira', pantano: 'bruto', espelhos: 'ladrilho', mina: 'bruto', ilhas: 'grama', suspensa: 'lajes', espaco: 'lajes' };
   const tomM = (hex, f) => (typeof Estilos !== 'undefined' ? Estilos.tom(hex, f) : hex);
   function pintar(p, c) {
     const W = p.W, H = p.H, cv = document.createElement('canvas');
@@ -4081,7 +4160,7 @@ const Masmorra = (() => {
           const b = UI.kit.card() && UI.kit.card().querySelector('.modal-a .btn.primary');
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const p = plano;
-          criar(p, inNome.value, fora, { relevo: st.relevo }).then(sc => {
+          criar(p, inNome.value, fora, { relevo: st.relevo, pixel: true }).then(sc => {      // (lote 408: em pixel, como o resto)
             // (lote 49) o nível povoado, com as escolhas da janela do gerador
             const pv = typeof Povoar !== 'undefined' ? Povoar.prefs() : null, txtPov = pv && pv.on ? Povoar.aplicar(sc, 'masmorra', p, pv) : '';
             UI.closeModal();
@@ -4143,7 +4222,7 @@ const Masmorra = (() => {
           const b = UI.kit.card() && UI.kit.card().querySelector('.modal-a .btn.primary');
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const p = plano;
-          criar(p, inNome.value, fora, { relevo: st.relevo }).then(sc => {
+          criar(p, inNome.value, fora, { relevo: st.relevo, pixel: true }).then(sc => {      // (lote 408: em pixel, como o resto)
             UI.closeModal();
             if (Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);
             UI.switchScene(sc.id);

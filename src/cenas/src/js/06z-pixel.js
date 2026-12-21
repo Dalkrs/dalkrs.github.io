@@ -993,14 +993,28 @@ const PixelMapa = (() => {
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: [40, 12, 10], cor: (xx, yy) => { const t = em(xx, yy); return t === 'p' ? [36, 30, 30] : t === 'c' ? [150, 30, 24] : [204, 52, 38]; } };
     }
+    // (lote 408) o tapete comprido (o da sala do trono, da cripta): ['G', x0, y0, x1, y1, cor] — a barra dourada na beira,
+    // o miolo da cor com o losango repetido
+    function tapete(o) {
+      const [, x0, y0, x1, y1, cor] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
+      m.d.fill(1);
+      const base = (() => { const c = String(cor || '#7a1c26').replace('#', ''), n = parseInt(c.length === 3 ? c.split('').map(z => z + z).join('') : c, 16) || 0x7a1c26; return [n >> 16 & 255, n >> 8 & 255, n & 255]; })();
+      return { m, contorno: [40, 20, 16], cor: (x, y, i, j) => {
+        if (i < 1 || j < 1 || i >= m.w - 1 || j >= m.h - 1) return [196, 150, 62];
+        if (i < 2 || i >= m.w - 2) return [base[0] * 0.7, base[1] * 0.7, base[2] * 0.7];
+        const cx = Math.floor(m.w / 2), dd = Math.abs(i - cx) + Math.abs((j % 8) - 4);
+        if (dd === 3) return [210, 170, 80];
+        const n = 0.92 + 0.08 * h32(x, y, 421); return [base[0] * n, base[1] * n, base[2] * n];
+      } };
+    }
     function lanterna(o) {
       const [, x, y] = o, X = P8(x), Y = P8(y), R = 2.4;
       const m = circ(caixa(X - 3, Y - 3, X + 4, Y + 4, PW, PH), X, Y, R);
       return { m, contorno: [60, 14, 10], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 1 ? [255, 214, 140] : (yy & 1) ? [214, 60, 40] : [236, 92, 56]; } };
     }
-    const FAZ = { Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna };
-    const SOMBRA = { E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
+    const SOMBRA = { G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
@@ -1100,6 +1114,21 @@ const PixelMapa = (() => {
       for (const [i, j] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = X + i, y = Y + j; if (x >= 0 && y >= 0 && x < PW && y < PH) put(y * PW + x, PAL.O0); }
       if (X >= 0 && Y >= 0 && X < PW && Y < PH) put(Y * PW + X, PAL.Y0);
     }
+    // (lote 408) o vazio das arenas do céu e do espaço: no espaço, o fundo preto-azulado com as estrelas; no céu aberto
+    // (as ilhas, as plataformas suspensas, a ponte, o topo da torre), o azul lá embaixo com as nuvens
+    if (px.ceu) for (let i = 0; i < lab.length; i++) {
+      if (lab[i] !== 86) continue;
+      const x = i % PW, y = (i / PW) | 0;
+      if (px.ceu === 'espaco') {
+        const neb = vnoise(x, y, 22, 401), r = h32(x, y, 403);
+        let c = [8 + neb * 18, 10 + neb * 8, 22 + neb * 30];
+        if (r < 0.004) c = [255, 255, 255]; else if (r < 0.009) c = [170, 190, 255]; else if (r < 0.011) c = [255, 220, 170];
+        put(i, c);
+      } else {
+        const n1 = vnoise(x, y, 18, 405), n2 = vnoise(x + 7, y, 6, 407), nuvem = n1 * 0.7 + n2 * 0.3;
+        put(i, nuvem > 0.62 ? [150 + nuvem * 60, 165 + nuvem * 55, 190 + nuvem * 45] : [42 + nuvem * 40, 62 + nuvem * 40, 98 + nuvem * 50]);
+      }
+    }
     // (lote 406) debaixo da terra: as faces das paredes (da rocha e dos muros), as rachaduras, o musgo, as correntes e as teias
     if (px.sub) { try { masmorraArte(D, lab, PW, PH, put, alto); } catch (e) { console.error(e); } }
     // (lote 404) onde a lava encontra a água: a beira da água vira pedra escura (com fendas acesas) e ali sai vapor
@@ -1131,7 +1160,7 @@ const PixelMapa = (() => {
     for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if ((baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
+      if (!(px.ceu === 'espaco' && v === 86) && (baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
     }
     for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
@@ -1196,7 +1225,9 @@ const PixelMapa = (() => {
     const gotas = [], abismos = (px.abismos || []).map(([x, y, w, h]) => [x * S, y * S, w * S, h * S]);
     if (px.sub) for (let y = 3; y < PH - 3; y += 5) for (let x = 3; x < PW - 3; x += 5) { const i = y * PW + x; if (lab[i] !== 107 && lab[i] !== 97 && (lab[i - 3 * PW] === 107 || lab[i - 6 * PW] === 107) && gotas.length < 400 && h32(x, y, 319) < 0.25) gotas.push(x, y); }
     const sub = !!px.sub;
-    cv._fx = { sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    // (lote 408) as estrelas que piscam no espaço
+    const estrelas = []; if (px.ceu === 'espaco') for (let y = 2; y < PH; y += 4) for (let x = 2; x < PW; x += 4) { if (estrelas.length < 900 && lab[y * PW + x] === 86 && h32(x, y, 409) < 0.18) estrelas.push(x + Math.floor(h32(x, y, 411) * 3), y + Math.floor(h32(x, y, 413) * 3)); }
+    cv._fx = { estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -1449,6 +1480,14 @@ const PixelMapa = (() => {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    // (lote 408) as estrelas do espaço piscando (e uma estrela cadente de vez em quando)
+    if (f.estrelas && f.estrelas.length) {
+      const es = f.estrelas;
+      for (let i = 0; i < es.length; i += 2) { const x = es[i], y = es[i + 1]; if (!vis(x * k, y * k)) continue; const b = 0.5 + 0.5 * Math.sin(T * (1 + h32(i, 1, 415) * 3) + i); ctx.globalAlpha = 0.25 + 0.75 * b; ctx.fillStyle = i % 7 ? '#ffffff' : '#bcd0ff'; ctx.fillRect(x * k, y * k, sq, sq); }
+      const per = 6, u = (T % per) / per;
+      if (u < 0.2) { const kk = Math.floor(T / per), x0 = h32(kk, 1, 417) * f.PW, y0 = h32(kk, 2, 417) * f.PH * 0.6, v = u / 0.2; ctx.globalAlpha = (1 - v); ctx.fillStyle = '#ffffff'; for (let s2 = 0; s2 < 8; s2++) ctx.fillRect((x0 + v * 60 - s2 * 2) * k, (y0 + v * 30 - s2) * k, sq, sq); }
+      ctx.globalAlpha = 1;
+    }
     // (lote 406) debaixo da terra: o fundo escuro do abismo (com a névoa subindo), as gotas pingando do teto e a poeira caindo
     if (f.sub) {
       for (const [x0, y0, w, h] of f.abismos || []) {

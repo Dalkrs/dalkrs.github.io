@@ -26,6 +26,10 @@ const Arena = (() => {
     biblioteca: 'As fileiras de estantes (tapam a visão), o lich no estrado com o livro aberto, o círculo das runas escondido no meio e as velas.',
     pantano: 'As ilhas de lama no meio da água parada, ligadas por trilhas: a cabana da bruxa com o caldeirão no alto, as raízes e os cogumelos.',
     espelhos: 'O chão em xadrez, os espelhos nas paredes (de onde saem os reflexos) e os espelhos de pé em volta do meio (tapam a visão).',
+    // (lote 408) as do céu e do espaço
+    ilhas: 'As ilhas de grama flutuando no céu: a da entrada embaixo, a do chefe no alto e as do meio; umas ligadas por pontes de corda, outras só no pulo (ou voando). Quem cai, cai no céu.',
+    suspensa: 'As lajes de pedra penduradas sobre o precipício, cada uma numa altura, ligadas por passarelas estreitas; duas têm um buraco no meio. O chefe na mais alta.',
+    espaco: 'A plataforma redonda de metal no meio do espaço, as estrelas por baixo, a do chefe no alto e os asteroides em volta (dois ligados por passarelas de luz). A zona estelar no meio.',
     mina: 'A galeria da mina: os trilhos e os vagonetes, as escoras, os veios de cristal e o golem de cristal no alto, entre os cristais.',
   };
   // a mudança por extenso (para a janela e para a prévia do acionar)

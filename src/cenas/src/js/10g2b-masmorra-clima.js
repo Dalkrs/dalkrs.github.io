@@ -84,9 +84,24 @@ const MasmorraClima = (() => {
     for (const q of longe) for (const [cx, cy] of [[0.2, 0.2], [q.w - 1.2, 0.2], [0.2, q.h - 1.2], [q.w - 1.2, q.h - 1.2]]) if (poe('olhosEscuro', q.x + cx, q.y + cy, { oculto: true, n: 'Olhos no escuro' })) break;
     return p;
   }
+  /* (lote 408) O que o desenho antigo só pintava (o tapete, o sarcófago, os ossos, o entulho, os cristais…): no mapa em
+     pixel, vira objeto de verdade (o tapete vira o tapete comprido do próprio mapa). Antes dos tokens saírem do plano. */
+  const PINT_PROP = { sarcofago: 'caixao', caixao: 'caixao', ossos: 'ossosChao', entulho: 'entulho', colunaCaida: 'entulho', desabamento: 'entulho', sangue: 'sangue', teia: 'teiaGigante',
+    cogumelos: 'cogumelos', caldeirao: 'caldeirao', espelho: 'espelho', cristal: 'cristal', estalagmite: 'pedra', menir: 'pedra', coluna: 'coluna', correntes: 'grilhoes', poco: 'poco', garras: 'arranhoes', moedas: 'bauAberto', livrosAbertos: 'estante', ninho: 'ossosChao' };
+  function pintadosNoPixel(sc, p) {
+    if (!sc || !sc.px || !p || !Array.isArray(p.pintados) || p.pint408) return; p.pint408 = 1;
+    for (const d of p.pintados) {
+      if (!d) continue;
+      if (d.k === 'tapete' && d.w > 0 && d.h > 0) { sc.px.o.push(['G', d.x, d.y, d.x + d.w, d.y + d.h, d.cor || '#7a1c26']); continue; }
+      const id = PINT_PROP[d.k]; if (!id || !Props.P[id]) continue;
+      const s0 = Props.P[id].size || 1, cx = d.w > 0 ? d.x + d.w / 2 : d.x, cy = d.h > 0 ? d.y + d.h / 2 : d.y; if (!isFinite(cx) || !isFinite(cy)) continue;
+      p.objetos.push({ id, x: cx - s0 / 2, y: cy - s0 / 2, s: s0, rot: 0 });
+    }
+  }
   /* depois de pintar: a fenda do abismo (o relevo desce dois níveis, a rocha no fundo) com a ponte de tábuas, e a água
      rasa da sala inundada */
   function noPixel(sc, p) {
+    try { pintadosNoPixel(sc, p); } catch (e) { console.error(e); }
     if (!sc || !sc.px || !p || !p.especiais || !PixelMapa.valido(sc.px)) return;
     const px = sc.px, q = px.q || 2, Wq = px.W * q, Hq = px.H * q, ch = PixelMapa.decodar(px);
     let alt = px.alt ? PixelMapa.altDe(px) : null;

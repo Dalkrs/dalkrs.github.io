@@ -31,7 +31,7 @@ const NOVAS = ['vampiro', 'clareira', 'fosso', 'ratos', 'lago', 'forja', 'fantas
   await passo('a janela', async () => {
     await ev(() => __tc.Gerador.abrir('arena')); await w(500);
     const grupos = await page.locator('#ar-tipo .ar-gn').allInnerTexts();
-    ok(grupos.join('|') === 'Mortos e sombras|Feras|Fogo e gelo|Pedra e metal|Magia' && await page.locator('#ar-tipo .seg-b').count() === 19,
+    ok(grupos.join('|') === 'Mortos e sombras|Feras|Fogo e gelo|Pedra e metal|Magia|Céu e espaço' && await page.locator('#ar-tipo .seg-b').count() === 22,
       'os 19 tipos em cinco grupos por tema: ' + grupos.join(' / ') + ' — ' + await page.locator('#ar-tipo .seg-b').count());
     await page.locator('#ar-tipo .seg-b', { hasText: 'Cripta do vampiro' }).click(); await w(400);
     ok(await page.locator('#ar-tipo .seg-b.on').count() === 1 && (await page.locator('#ar-tipo .seg-b.on').innerText()) === 'Cripta do vampiro',

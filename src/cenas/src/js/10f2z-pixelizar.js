@@ -320,7 +320,49 @@ const Pixelizar = (() => {
       [/nave|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra/, 'C'], [/forja|arsenal|treino/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
       [/estabulo|celeiro|ferraria|baia/, 'e']];
     const pisoSala = papel => { for (const [re, m] of PISO_SALA) if (re.test(papel || '')) return m; return 'w'; };
-    for (const k of p.salas || []) if (k.w > 0 && k.h > 0) pinta(k.x, k.y, k.x + k.w, k.y + k.h, pisoSala(k.papel));
+    // (lote 408) a arena: o chão do tipo dela (a areia do coliseu, o mármore do trono, a neve do lago…), em vez do assoalho
+    const PISO_ARENA = { coliseu: 'A', trono: 'D', mausoleu: 'C', covil: 'G', altar: 'P', ponte: 'P', topo: 'P', circulo: 'g', vampiro: 'C', clareira: 'g', fosso: 'x', ratos: 'C', lago: 'n', forja: 'P',
+      fantasma: 'w', biblioteca: 'H', pantano: 'l', espelhos: 'X', mina: 'G', ilhas: 'g', suspensa: 'P', espaco: 'O' };
+    const tipoArena = p.tipo === 'arena' && p.arena ? p.arena.tipo : null;
+    for (const k of p.salas || []) if (k.w > 0 && k.h > 0) pinta(k.x, k.y, k.x + k.w, k.y + k.h, k.papel === 'arena' && PISO_ARENA[tipoArena] ? PISO_ARENA[tipoArena] : pisoSala(k.papel));
+    // (lote 408) o que a masmorra e a arena guardam em polígonos (cada lista vale pelo par/ímpar: o abismo em volta da
+    // ponte é "o mapa todo menos a ponte"): o abismo (o vazio, bem fundo), a lava, o gelo e a água
+    const altA = new Int8Array(W * H); let temAlt = false;
+    const parImpar = (lista, m, alt) => {
+      const polys = (lista || []).filter(q => Array.isArray(q) && q.length > 2 && Array.isArray(q[0])); if (!polys.length) return;
+      const v = m.charCodeAt(0);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const x = (i + 0.5) / Q, y = (j + 0.5) / Q; let dentro = false;
+        for (const pts of polys) for (let a2 = 0, b2 = pts.length - 1; a2 < pts.length; b2 = a2++) { const [xa, ya] = pts[a2], [xb, yb] = pts[b2]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) dentro = !dentro; }
+        if (dentro) { chao[j * W + i] = v; if (alt) { altA[j * W + i] = alt; temAlt = true; } }
+      }
+    };
+    if (p.lugar === 'masmorra') {
+      parImpar(p.abismos, 'V', -2); parImpar(p.lavas, 'L'); parImpar(p.gelos, 'I');
+      parImpar((p.aguas || []).filter(q => Array.isArray(q)), 'a');
+    }
+    // (lote 408) a arena: o que é rocha no plano (fora do salão) vira a rocha escura — ou o chão de fora, nas arenas a céu
+    // aberto (a mata do círculo e da clareira, o brejo do pântano)
+    if (tipoArena && typeof p.grade === 'string' && p.grade.length === p.W * p.H) {
+      const FORA_AR = { circulo: '.', clareira: '.', pantano: 'b', coliseu: 'P' }, fv = (FORA_AR[tipoArena] || 'k').charCodeAt(0);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const gi = Math.floor(i / Q), gj = Math.floor(j / Q); if (p.grade[gj * p.W + gi] === '0') chao[j * W + i] = fv; }
+    }
+    // (lote 408) as passarelas sobre o vazio: de tábuas nas ilhas e nas plataformas suspensas, de luz (cristal) no espaço
+    if (['ilhas', 'suspensa', 'espaco'].includes(tipoArena) && typeof p.grade === 'string' && p.grade.length === p.W * p.H) {
+      const pv = (tipoArena === 'espaco' ? 'Q' : 'w').charCodeAt(0);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const gi = Math.floor(i / Q), gj = Math.floor(j / Q); if (p.grade[gj * p.W + gi] === '6') chao[j * W + i] = pv; }
+    }
+    // (lote 408) o coliseu: fora do contorno da areia é a arquibancada de pedra
+    if (tipoArena === 'coliseu' && Array.isArray(p.contorno) && Array.isArray(p.contorno[0]) && p.contorno[0].length > 2) {
+      const pts = p.contorno[0], vP = 80;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / Q, y = (j + 0.5) / Q; let d = false; for (let a2 = 0, b2 = pts.length - 1; a2 < pts.length; b2 = a2++) { const [xa, ya] = pts[a2], [xb, yb] = pts[b2]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } if (!d) chao[j * W + i] = vP; }
+    }
+    // (lote 408) a arena no espaço: os asteroides são rocha escura (basalto), não o metal da plataforma
+    if (tipoArena === 'espaco' && Array.isArray(p.arena.rochas)) for (const [x, y, r] of p.arena.rochas) {
+      for (let j = Math.max(0, Math.floor((y - r - 1) * Q)); j < Math.min(H, Math.ceil((y + r + 1) * Q)); j++) for (let i = Math.max(0, Math.floor((x - r - 1) * Q)); i < Math.min(W, Math.ceil((x + r + 1) * Q)); i++) {
+        const k = j * W + i; if (chao[k] !== 86 && Math.hypot((i + 0.5) / Q - x, (j + 0.5) / Q - y) <= r + 0.6) chao[k] = 120;
+      }
+    }
     for (const d of ps) if (d.k === 'caminho' && Array.isArray(d.pts) && d.pts.length > 1) faixa(d.pts, d.w || 1.4, PISO[d.tipo] === 'P' ? 'r' : PISO[d.tipo] || 'e');
     for (const d of ps) if (d.k === 'muralha' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 1.1, 'm');
     // (lote 266) a paliçada da tribo (a cerca grossa de estacas), o chão limpo dentro dela e as torres de vigia
@@ -363,6 +405,15 @@ const Pixelizar = (() => {
       arv = arv.filter(a => !sai.has(a)).concat(mais);
     }
     for (const a of arv) o.push(['T', um(a.x), um(a.y), um(Math.max(0.5, Math.min(2.6, a.r || 1))), 0]);
+    // (lote 408) as arenas na mata (o círculo de pedras, a clareira): a mata fechada em volta, e não um muro de pedra
+    if (['circulo', 'clareira'].includes(tipoArena) && typeof p.grade === 'string' && p.grade.length === p.W * p.H) {
+      const hz2 = (x, y, k) => { let h0 = (x * 374761393 + y * 668265263 + k * 69069) | 0; h0 = Math.imul(h0 ^ (h0 >>> 13), 1274126177); return ((h0 ^ (h0 >>> 16)) >>> 0) / 4294967296; };
+      for (let j = 0; j < p.H; j += 1) for (let i = (j % 2); i < p.W; i += 2) {
+        if (p.grade[j * p.W + i] !== '0') continue;
+        let perto = false; for (let dj = -1; dj <= 1 && !perto; dj++) for (let di = -1; di <= 1; di++) { const gi = i + di, gj = j + dj; if (gi >= 0 && gj >= 0 && gi < p.W && gj < p.H && p.grade[gj * p.W + gi] !== '0') { perto = true; break; } }
+        if (hz2(i, j, 3) < (perto ? 0.55 : 0.8)) o.push(['T', um(i + 0.5 + (hz2(i, j, 4) - 0.5) * 0.6), um(j + 0.5 + (hz2(i, j, 5) - 0.5) * 0.6), um(0.9 + hz2(i, j, 6) * 0.9), 0]);
+      }
+    }
     // (lote 287) as pedras do plano: na natureza, a pedra grande (a peça R, um bloco com sombra), e não um quadrado de cascalho
     for (const r of p.rochas || []) if (r.r && !RUIM_R.has(matEm(r.x, r.y))) { if (p.relevo && !povoado) o.push(['R', um(r.x), um(r.y), um(Math.max(0.35, Math.min(2.5, r.r * 0.7)))]); else pinta(r.x - r.r * 0.6, r.y - r.r * 0.6, r.x + r.r * 0.6, r.y + r.r * 0.6, 'k'); }
     // (lote 342) o magitec steampunk: as ruas e as praças viram placas de metal com as linhas de luz; os bondes nos trilhos
@@ -397,12 +448,19 @@ const Pixelizar = (() => {
     { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }
     // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há
     // telhado fechado por cima delas
-    if (!objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;
+    if (!['circulo', 'clareira', 'ilhas', 'espaco', 'suspensa', 'ponte', 'topo', 'fantasma'].includes(tipoArena) && !objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;
     // (lote 259) a estação do lugar gerado
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
     // (lote 394) o relevo em pixel do tipo do lugar (natureza, cidade, masmorra, água, montanha), na força da janela
-    return typeof RelevoPx !== 'undefined' && PixelMapa.valido(out) ? RelevoPx.noPlano(out, p) : out;
+    let fim = typeof RelevoPx !== 'undefined' && PixelMapa.valido(out) ? RelevoPx.noPlano(out, p) : out;
+    // (lote 408) o fundo do abismo da masmorra e da arena: dois níveis abaixo (as faces do paredão aparecem)
+    if (temAlt && PixelMapa.valido(fim)) {
+      const A = fim.alt ? PixelMapa.altDe(fim) : new Int8Array(CW * CH);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = altA[j * W + i]; if (v) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < A.length) A[k] = v; } }
+      const cod = PixelMapa.altCod(A); fim = Object.assign({}, fim); if (cod) fim.alt = cod;
+    }
+    return fim;
   }
   /* (lote 344) os estilos em pixel. Cada um muda o chão (o que é rua, o que é campo) e as árvores, e põe as suas peças. */
   const C_ = s => new Set(s.split('').map(c => c.charCodeAt(0)));
@@ -533,7 +591,8 @@ const Pixelizar = (() => {
     try {
       let px = plano(p, pint); if (!PixelMapa.valido(px)) return false; if (hora === 'noite') px.noite = 1;
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
-      if (p.lugar === 'masmorra' || p.tipo && p.nivel != null) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
+      if (p.tipo === 'arena' && p.arena && ['ilhas', 'suspensa', 'espaco', 'ponte', 'topo'].includes(p.arena.tipo)) px.ceu = p.arena.tipo === 'espaco' ? 'espaco' : 'aberto';      // (lote 408) o vazio: as estrelas ou o céu com nuvens
+      if ((p.lugar === 'masmorra' || p.tipo && p.nivel != null) && !(p.tipo === 'arena' && p.arena && ['coliseu', 'topo', 'circulo', 'clareira', 'fantasma', 'pantano', 'ilhas', 'suspensa', 'espaco', 'ponte'].includes(p.arena.tipo))) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
       sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
