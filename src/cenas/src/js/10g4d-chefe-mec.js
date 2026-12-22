@@ -259,6 +259,10 @@ const ChefeMec = (() => {
       if (passo === 'quem') conteudo = [
         h('p', { class: 'cm-ajuda', text: 'O nome e o título aparecem grandes na entrada e na barra embaixo do mapa.' }),
         K.field('Nome do chefe', h('input', { class: 'in', id: 'cme-nome', maxlength: 40, value: t.name || '', onchange: e => { Store.tx('Nome do chefe', () => Store.upd('tokens', t.id, { name: e.target.value.trim() || t.name })); pintar(); } }), 'stack'),
+        h('div', { class: 'cm-linha2' },
+          K.field('Vida máxima', K.stepper('cme-vida', Math.round((barraDaVida(t.bars) || {}).m || 200), 1, 99999, x => { const t1 = st(), v = barraDaVida(t1.bars); if (!v) return; Store.tx('Vida do chefe', () => Store.upd('tokens', t1.id, { bars: t1.bars.map(b => (b === v ? Object.assign({}, b, { m: x, v: v.v >= v.m ? x : Math.min(v.v, x), on: true }) : b)) })); pintar(); }, 'Vida máxima')),
+          K.field('Tamanho', K.seg('cme-tam', String(t.size || 1), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], x => { Store.tx('Tamanho do chefe', () => Store.upd('tokens', t.id, { size: Number(x) })); pintar(); }), 'stack')),
+        K.toggle('cme-esc', !!t.hidden, x => { Store.tx(x ? 'Esconder o chefe' : 'Mostrar o chefe', () => Store.upd('tokens', t.id, { hidden: x })); pintar(); }, 'Escondido dos jogadores (aparece na entrada de cinema)'),
         K.field('Título', h('input', { class: 'in', id: 'cme-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => mudaC({ tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
         K.field('A barra em gomos de', K.seg('cme-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => mudaC({ seg: Number(x) }, 'Gomos da barra')), 'stack'),
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),

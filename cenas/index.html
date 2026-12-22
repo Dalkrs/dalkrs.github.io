@@ -1880,6 +1880,7 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .chefe-ov.final .co-big { color: #ff4a3a; }
 .cm-ditos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ca-card { cursor: default; }
+.cm-linha2 { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
 </style>
 </head>
 <body>
@@ -25443,6 +25444,8 @@ const Tools = (() => {
       UI.passarTurno(e.shiftKey ? -1 : 1);
       return;
     }
+    // (lote 419) Shift+C: o chefe — cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o "Montar o chefe"
+    if (lk === 'c' && e.shiftKey) { if (!e.repeat && isGM() && typeof Chefe !== 'undefined') Chefe.criarRapido(); return; }
     if (lk === 'c') { Luta.disputa(); return; }            // disputa entre dois tokens (só o mestre)
     if (lk === 'k') {                       // ataque com defesa: o token sob o cursor, ou os selecionados (só o mestre)
       if (!isGM()) { UI.toast('O ataque com defesa é do mestre.'); return; }
@@ -26734,7 +26737,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -55613,13 +55616,40 @@ const Chefe = (() => {
       K.toggle('cf-on', true, x => { if (!x) Store.tx('Não é mais chefe', () => Store.upd('tokens', t.id, { chefe: undefined })); }, 'É um chefe'));
   }
 
+  /* (lote 419) O atalho do chefe (Shift+C): sobre um token, ele vira o chefe; no vazio, nasce o token do chefe ali (onde
+     está o mouse, ou no meio da tela), grande, com 200 de Vida e escondido dos jogadores até a entrada de cinema. Fica
+     selecionado e o "Montar o chefe" abre. Um passo de desfazer. */
+  function criarRapido() {
+    const sc = Store.scene(); if (!sc || !isGM()) return;
+    const hit = App.mouse.inside ? Tools.hitTest(App.mouse, { tokensOnly: true, noProps: true }) : null;
+    let t = hit ? Store.get('tokens', hit.id) : null;
+    if (t && t.chefe) { selecionar(t); ChefeMec.editor(t); return; }
+    if (t) Store.tx('Virou chefe', () => Store.upd('tokens', t.id, { chefe: { seg: 10 } }));
+    else {
+      const c = sc.cell;
+      let px, py;
+      if (App.mouse.inside) { px = App.mouse.x; py = App.mouse.y; } else { const [w, hh] = Render.size(); px = (w / 2 - App.view.x) / App.view.z; py = (hh / 2 - App.view.y) / App.view.z; }
+      const [x, y] = snapTok(sc, px - c, py - c, 2, false);
+      const n = sc.tokens.filter(k => k.chefe).length;
+      t = newToken(sc, clamp(x, 0, (sc.cols - 2) * c), clamp(y, 0, (sc.rows - 2) * c), { name: n ? 'Chefe ' + (n + 1) : 'Chefe', size: 2, color: '#8f3d4a', owner: null, lado: 'Inimigo', hidden: true, barVis: 'bar', turns: 2 });
+      t.bars = barDefaults().map((b, j) => (j === 0 ? Object.assign({}, b, { v: 200, m: 200, on: true }) : b));
+      t.chefe = { seg: 10 };
+      Store.tx('Novo chefe', () => Store.add('tokens', t));
+    }
+    const t2 = Store.get('tokens', t.id);
+    selecionar(t2);
+    UI.toast(hit ? `${tokName(t2)} virou chefe.` : 'Chefe criado (escondido dos jogadores até a entrada de cinema).', { action: 'Desfazer', run: Tools.undo, key: 'chefe-novo' });
+    ChefeMec.editor(t2);
+  }
+  function selecionar(t) { try { setSel([{ c: 'tokens', id: t.id }]); Render.request(); } catch (e) { /* */ } }
+
   // a cada mudança: a barra, os avisos e (no mestre) as fases e a fúria
   let pend = 0;
   function tudo() { pend = 0; try { barra(); avisos(); vigiar(); } catch (e) { console.warn('chefe', e); } }
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();
 /* ---------------------------------------------------------------
    10g4d. CHEFE — as mecânicas e o editor (lote 414)
@@ -55882,6 +55912,10 @@ const ChefeMec = (() => {
       if (passo === 'quem') conteudo = [
         h('p', { class: 'cm-ajuda', text: 'O nome e o título aparecem grandes na entrada e na barra embaixo do mapa.' }),
         K.field('Nome do chefe', h('input', { class: 'in', id: 'cme-nome', maxlength: 40, value: t.name || '', onchange: e => { Store.tx('Nome do chefe', () => Store.upd('tokens', t.id, { name: e.target.value.trim() || t.name })); pintar(); } }), 'stack'),
+        h('div', { class: 'cm-linha2' },
+          K.field('Vida máxima', K.stepper('cme-vida', Math.round((barraDaVida(t.bars) || {}).m || 200), 1, 99999, x => { const t1 = st(), v = barraDaVida(t1.bars); if (!v) return; Store.tx('Vida do chefe', () => Store.upd('tokens', t1.id, { bars: t1.bars.map(b => (b === v ? Object.assign({}, b, { m: x, v: v.v >= v.m ? x : Math.min(v.v, x), on: true }) : b)) })); pintar(); }, 'Vida máxima')),
+          K.field('Tamanho', K.seg('cme-tam', String(t.size || 1), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], x => { Store.tx('Tamanho do chefe', () => Store.upd('tokens', t.id, { size: Number(x) })); pintar(); }), 'stack')),
+        K.toggle('cme-esc', !!t.hidden, x => { Store.tx(x ? 'Esconder o chefe' : 'Mostrar o chefe', () => Store.upd('tokens', t.id, { hidden: x })); pintar(); }, 'Escondido dos jogadores (aparece na entrada de cinema)'),
         K.field('Título', h('input', { class: 'in', id: 'cme-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => mudaC({ tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
         K.field('A barra em gomos de', K.seg('cme-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => mudaC({ seg: Number(x) }, 'Gomos da barra')), 'stack'),
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),

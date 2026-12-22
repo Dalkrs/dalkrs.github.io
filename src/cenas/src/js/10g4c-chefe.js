@@ -188,11 +188,38 @@ const Chefe = (() => {
       K.toggle('cf-on', true, x => { if (!x) Store.tx('Não é mais chefe', () => Store.upd('tokens', t.id, { chefe: undefined })); }, 'É um chefe'));
   }
 
+  /* (lote 419) O atalho do chefe (Shift+C): sobre um token, ele vira o chefe; no vazio, nasce o token do chefe ali (onde
+     está o mouse, ou no meio da tela), grande, com 200 de Vida e escondido dos jogadores até a entrada de cinema. Fica
+     selecionado e o "Montar o chefe" abre. Um passo de desfazer. */
+  function criarRapido() {
+    const sc = Store.scene(); if (!sc || !isGM()) return;
+    const hit = App.mouse.inside ? Tools.hitTest(App.mouse, { tokensOnly: true, noProps: true }) : null;
+    let t = hit ? Store.get('tokens', hit.id) : null;
+    if (t && t.chefe) { selecionar(t); ChefeMec.editor(t); return; }
+    if (t) Store.tx('Virou chefe', () => Store.upd('tokens', t.id, { chefe: { seg: 10 } }));
+    else {
+      const c = sc.cell;
+      let px, py;
+      if (App.mouse.inside) { px = App.mouse.x; py = App.mouse.y; } else { const [w, hh] = Render.size(); px = (w / 2 - App.view.x) / App.view.z; py = (hh / 2 - App.view.y) / App.view.z; }
+      const [x, y] = snapTok(sc, px - c, py - c, 2, false);
+      const n = sc.tokens.filter(k => k.chefe).length;
+      t = newToken(sc, clamp(x, 0, (sc.cols - 2) * c), clamp(y, 0, (sc.rows - 2) * c), { name: n ? 'Chefe ' + (n + 1) : 'Chefe', size: 2, color: '#8f3d4a', owner: null, lado: 'Inimigo', hidden: true, barVis: 'bar', turns: 2 });
+      t.bars = barDefaults().map((b, j) => (j === 0 ? Object.assign({}, b, { v: 200, m: 200, on: true }) : b));
+      t.chefe = { seg: 10 };
+      Store.tx('Novo chefe', () => Store.add('tokens', t));
+    }
+    const t2 = Store.get('tokens', t.id);
+    selecionar(t2);
+    UI.toast(hit ? `${tokName(t2)} virou chefe.` : 'Chefe criado (escondido dos jogadores até a entrada de cinema).', { action: 'Desfazer', run: Tools.undo, key: 'chefe-novo' });
+    ChefeMec.editor(t2);
+  }
+  function selecionar(t) { try { setSel([{ c: 'tokens', id: t.id }]); Render.request(); } catch (e) { /* */ } }
+
   // a cada mudança: a barra, os avisos e (no mestre) as fases e a fúria
   let pend = 0;
   function tudo() { pend = 0; try { barra(); avisos(); vigiar(); } catch (e) { console.warn('chefe', e); } }
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

@@ -1835,3 +1835,4 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .chefe-ov.final .co-big { color: #ff4a3a; }
 .cm-ditos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ca-card { cursor: default; }
+.cm-linha2 { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
