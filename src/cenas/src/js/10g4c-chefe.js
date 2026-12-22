@@ -25,7 +25,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec;
+    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos;
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
     return c;
@@ -38,7 +38,7 @@ const Chefe = (() => {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
-    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/')].join('|')).join('#');
+    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/'), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#');
     if (chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
@@ -54,7 +54,8 @@ const Chefe = (() => {
       return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id },
         h('div', { class: 'cb-nome' }, h('span', { class: 'cb-n', text: t.showName === false && !isGM() ? '???' : tokName(t) }), c.tit ? h('span', { class: 'cb-t', text: c.tit }) : null,
           furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null),
-        h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks));
+        h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
+        ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []));
     }));
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
@@ -81,12 +82,14 @@ const Chefe = (() => {
     const nome = t.showName === false && !isGM() ? '???' : tokName(t);
     const big = av.k === 'ent' ? nome : av.t || (av.k === 'furia' ? 'FÚRIA' : 'NOVA FASE');
     const sub = av.k === 'ent' ? (t.chefe.tit || '') : av.k === 'fase' ? (nome + (av.s ? ' · ' + av.s : '')) : (av.s || nome + ' perdeu o controle');
+    // (lote 417) a fala: um balão embaixo, sem escurecer a tela
+    if (av.k === 'fala') { ovEl = h('div', { class: 'chefe-fala', id: 'chefeAviso', role: 'status', onclick: () => fechar() }, h('b', { text: nome }), h('span', { text: '“' + (av.s || '') + '”' })); st.append(ovEl); clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, Math.min(9000, 2500 + (av.s || '').length * 60)); return; }
     ovEl = h('div', { class: 'chefe-ov ' + av.k, id: 'chefeAviso', role: 'alert', onclick: () => fechar() },
       h('div', { class: 'co-faixa' }, av.k === 'ent' ? h('span', { class: 'co-pre', text: 'Chefe' }) : null, h('b', { class: 'co-big', text: big }), sub ? h('span', { class: 'co-sub', text: sub }) : null));
     st.append(ovEl);
-    try { if (typeof Som !== 'undefined') Som.momento(av.k === 'ent' ? (t.chefe.som || 'tambores') : av.k === 'furia' ? 'trovao' : 'gongo'); } catch (e) { /* sem som */ }
+    try { if (typeof Som !== 'undefined') Som.momento(av.k === 'ent' ? (t.chefe.som || 'tambores') : av.k === 'furia' || av.k === 'final' ? 'trovao' : av.k === 'seq' || av.k === 'magia' ? 'misterio' : av.k === 'escudo' || av.k === 'parte' ? 'tremor' : 'gongo'); } catch (e) { /* sem som */ }
     if (av.k !== 'ent') { try { document.body.classList.add('chefe-treme'); setTimeout(() => document.body.classList.remove('chefe-treme'), 700); } catch (e) { /* */ } }
-    clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, av.k === 'ent' ? 5200 : 3600);
+    clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, av.k === 'ent' ? 5200 : av.k === 'seq' ? 4500 : 3600);
   }
   function fechar() { if (ovEl) { const e = ovEl; ovEl = null; e.classList.add('sai'); setTimeout(() => e.remove(), 600); } }
 
@@ -137,10 +140,11 @@ const Chefe = (() => {
 
   /* ---------------- o golpe avisado ---------------- */
   function marcar(t, r) { mira = { de: t.id, r: r || 2 }; UI.toast('Clique no mapa onde o próximo golpe vai cair. Todos veem o aviso até a próxima vez do chefe. (Botão direito cancela.)', { key: 'chefe-mira', long: true }); }
-  const mirando = () => !!mira || (typeof ChefeMec !== 'undefined' && ChefeMec.mirando());
-  const cancelar = () => { mira = null; if (typeof ChefeMec !== 'undefined') ChefeMec.cancelar(); };
+  const mirando = () => !!mira || (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) || (typeof ChefeArena !== 'undefined' && ChefeArena.mirando());
+  const cancelar = () => { mira = null; if (typeof ChefeMec !== 'undefined') ChefeMec.cancelar(); if (typeof ChefeArena !== 'undefined') ChefeArena.cancelar(); };
   function clique(p) {
     if (typeof ChefeMec !== 'undefined' && ChefeMec.clique(p)) return true;
+    if (typeof ChefeArena !== 'undefined' && ChefeArena.clique(p)) return true;
     if (!mira) return false;
     const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), r = mira.r; mira = null;
     if (!t) return true;
@@ -176,6 +180,7 @@ const Chefe = (() => {
       h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
         K.btn('Entrada de cinema', () => { const n = Date.now(); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, { hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) })); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
+      ChefeArena.painel(t, K),
       h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
         K.btn('Golpe grande…', () => marcar(t, 4), { kind: 'small', id: 'cf-aviso4' }),
         K.btn('Próximo golpe', () => proximoGolpe(Store.get('tokens', t.id) || t), { kind: 'small', id: 'cf-golpe', title: 'Mostra o próximo golpe do roteiro: ' + g.de })),

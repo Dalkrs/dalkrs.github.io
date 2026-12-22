@@ -1815,3 +1815,23 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cm-item-t small { opacity: .75; margin-right: auto; }
 .cm-item-c { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .cm-nav { display: flex; justify-content: space-between; }
+
+/* (lotes 415-418) a arena do chefe na barra, a fala e os objetos */
+.cb-extras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.cb-x { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #f4e3c0; }
+.cb-x.esc { border-color: #6fc8ff; color: #bfe6ff; } .cb-x.cura { border-color: #7be08a; color: #c8f5cf; } .cb-x.add { border-color: #c8c8d0; }
+.cb-x.cd { border-color: #ff6a3a; color: #ffc0a0; animation: cb-pulsa 1s ease-in-out infinite alternate; } .cb-x.fraq { border-color: #d08aff; color: #ecd0ff; }
+.cb-parte { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #f4e3c0; }
+.cb-parte i { width: 54px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d0141e var(--p, 100%), rgba(80,20,24,.6) var(--p, 100%)); }
+.cb-parte.caiu { opacity: .45; text-decoration: line-through; }
+.cb-cj { margin-top: 7px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #e8d8ff; }
+.cb-cj i { height: 7px; border-radius: 4px; background: linear-gradient(90deg, #b07aff var(--p, 0%), rgba(60,40,90,.6) var(--p, 0%)); box-shadow: 0 0 8px rgba(176,122,255,.5); }
+.chefe-fala { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 55; max-width: min(560px, 86%); padding: 10px 16px; border-radius: 14px; background: rgba(20,10,12,.92); border: 1px solid rgba(214,170,90,.6); color: #f4e3c0; display: flex; flex-direction: column; gap: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.5); animation: co-surge .5s both; cursor: pointer; }
+.chefe-fala b { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #d0b98a; }
+.chefe-fala span { font-size: 18px; font-style: italic; }
+.chefe-fala.sai { opacity: 0; transition: opacity .6s; }
+.chefe-ov.seq .co-big { letter-spacing: .3em; color: #bfe0ff; }
+.chefe-ov.escudo .co-big, .chefe-ov.livre .co-big { color: #9fe0ff; }
+.chefe-ov.final .co-big { color: #ff4a3a; }
+.cm-ditos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ca-card { cursor: default; }

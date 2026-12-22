@@ -20,9 +20,19 @@ const ChefeMec = (() => {
     bomba: { n: 'Bomba relógio', d: 'Uma contagem em cima de um jogador. Quando zera, explode em volta dele: afaste-se!', alvo: 'tok', r: 2, av: 2, ic: '💣' },
     corrente: { n: 'Corrente entre dois', d: 'Liga dois jogadores. Se ficarem mais longe que a corrente, os dois levam.', alvo: 'dois', r: 6, ic: '⛓' },
     olhar: { n: 'Olhar mortal', d: 'O chefe vai abrir o olho. Quem estiver virado para ele fica atordoado. Você marca quem olhou.', alvo: 'todos', r: 0, c: 'atordoado', ic: '👁' },
+    // (lote 415-418) a arena e o tempo
+    teto: { n: 'Cristais caindo do teto', d: 'Áreas avisadas caem perto dos jogadores. Onde caem, fica um cristal no chão (serve de cobertura).', alvo: 'todos', r: 1.5, ic: '💎' },
+    pilar: { n: 'Pilar que cai', d: 'Um pilar tomba onde você clicar: esmaga quem estiver embaixo e vira uma parede.', alvo: 'ponto', r: 1.5, ic: '🏛' },
+    despenca: { n: 'Chão que despenca', d: 'Um pedaço da plataforma racha. Na hora, quem estiver em cima cai, e ali vira buraco.', alvo: 'ponto', r: 2, ic: '🕳' },
+    mare: { n: 'Lava ou água que sobe', d: 'Uma poça que cresce 1 quadrado a cada vez do chefe, até alguém resolver (você tira a zona).', alvo: 'ponto', r: 2, ic: '🌊' },
+    vento: { n: 'Vento que empurra', d: 'Uma ventania para o lado que você clicar: na hora, todos são empurrados.', alvo: 'dir', r: 3, ic: '🌬' },
+    torre: { n: 'Torres para pisar', d: 'Círculos que precisam de alguém dentro. Se uma torre ficar vazia, todos levam.', alvo: 'todos', r: 1, ic: '🗼' },
+    conjura: { n: 'Magia para interromper', d: 'O chefe começa uma magia (todos veem a barra). Se ninguém cortar antes de acabar, ela sai.', alvo: 'chefe', r: 0, av: 2, ic: '✨' },
+    sequencia: { n: 'Sequência para decorar', d: 'O chefe mostra símbolos por uns segundos. Depois ataca na mesma ordem: você marca quem errou.', alvo: 'todos', r: 0, av: 1, c: 'atordoado', ic: '🔣' },
     batata: { n: 'Batata quente', d: 'Uma maldição num jogador. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
   };
-  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata'];
+  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata', 'teto', 'pilar', 'despenca', 'mare', 'vento', 'torre', 'conjura', 'sequencia'];
+  const SIMBOLOS = ['▲', '●', '■', '★', '✚', '◆'];
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   let mira = null;
   const fim = [];
@@ -38,6 +48,10 @@ const ChefeMec = (() => {
     const c = typeof m.c === 'string' ? m.c : T.c; if (c && COND_BY_ID[c]) o.c = c;
     if (typeof m.txt === 'string' && m.txt.trim()) o.txt = m.txt.slice(0, 160);
     if (m.fa > 0) o.fa = clamp(Math.round(m.fa), 1, 9);       // só a partir desta fase (1 = desde o começo)
+    if (m.k === 'teto' || m.k === 'torre') o.q = clamp(Math.round(Number(m.q) || 3), 1, 8);      // quantos cristais / torres
+    if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
+    if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
+    if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
     return o;
   }
   const vezDo = (sc, t) => (sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === t.id) : null);
@@ -83,6 +97,29 @@ const ChefeMec = (() => {
     else if (m.k === 'espalhar') for (const j of jogadores(sc)) efs.push({ k: 'circ', x: 0, y: 0, r: m.r, token: j.id });
     else if (m.k === 'corrente') { efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.a }); efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.b }); mec.t2 = o.b; }
     else if (m.k === 'olhar') efs.push({ k: 'circ', x: cx, y: cy, r: 1.2 + raioChefe, token: t.id });
+    else if (m.k === 'pilar' || m.k === 'despenca') efs.push({ k: 'circ', x: o.p.x, y: o.p.y, r: m.r, token: null });
+    else if (m.k === 'vento') { const dir = Math.atan2(o.p.y - cy, o.p.x - cx) * 180 / Math.PI; efs.push({ k: 'line', x: cx, y: cy, r: Math.max(sc.cols, sc.rows), w: Math.max(sc.cols, sc.rows), dir, token: null }); mec.r = m.r; }
+    else if (m.k === 'teto' || m.k === 'torre') {
+      const js = jogadores(sc), pts = [];
+      for (let i = 0; i < m.q; i++) {
+        const j = js.length ? js[i % js.length] : t, [jx, jy] = centroTk(j, sc), a = Math.random() * TAU, d = (m.k === 'teto' ? 0.5 + Math.random() * 1.5 : 3 + Math.random() * 3) * c;
+        pts.push([clamp(jx + Math.cos(a) * d, c, (sc.cols - 1) * c), clamp(jy + Math.sin(a) * d, c, (sc.rows - 1) * c)]);
+      }
+      for (const [x, y] of pts) efs.push(Object.assign({ k: 'circ', x, y, r: m.r, token: null }, m.k === 'torre' ? { fx: 'runas' } : null));
+    }
+    else if (m.k === 'mare') {
+      // a poça que cresce: uma zona de lava ou água, que cresce na vez do chefe (o crescer das zonas, lote 331)
+      Store.tx('Mecânica: ' + m.n, () => Store.add('effects', { id: uid('fx'), fx: m.fx || 'lava', k: 'circ', x: o.p.x, y: o.p.y, r: m.r, w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: 20, dur0: 20, at: vez ? vez.id : null, apply: null, zc: { k: 'cresce', d: 1, ate: Math.max(sc.cols, sc.rows), r0: m.r, dir: 1 } }));
+      UI.toast(`${m.n}: a poça cresce 1 quadrado a cada vez do chefe. Para parar, apague a zona (ou use uma alavanca).`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
+      return;
+    }
+    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') ChefeArena.conjurar(t, m); return; }
+    else if (m.k === 'sequencia') {
+      const seq = Array.from({ length: m.q }, () => SIMBOLOS[Math.floor(Math.random() * SIMBOLOS.length)]);
+      efs.push({ k: 'circ', x: cx, y: cy, r: 1 + raioChefe, token: t.id });
+      mec.t2 = seq.join('');
+      Store.tx('Sequência do chefe', () => { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { seq: seq.join(''), av: { n: Date.now(), k: 'seq', t: seq.join('  '), s: 'Decorem a ordem!' } }) }); });
+    }
     if (!efs.length) { UI.toast('Esta mecânica não achou em quem cair.', { key: 'chefe-mira' }); return; }
     Store.tx('Mecânica: ' + m.n, () => {
       for (const e of efs) Store.add('effects', Object.assign({ id: uid('fx') }, base, e, { mec: Object.assign({}, mec, m.k === 'corrente' && e.token === o.b ? { t2: o.a } : null) }));
@@ -122,6 +159,13 @@ const ChefeMec = (() => {
     }
     if (m.k === 'olhar') return js.map(t => ({ t, nota: 'olhou para o chefe?', off: true }));
     if (m.k === 'batata') { const t = Store.get('tokens', es[0].token); return t ? [{ t, nota: 'ficou com a batata quente' }] : []; }
+    if (m.k === 'sequencia') return js.map(t => ({ t, nota: 'errou a ordem? (' + (m.t2 || '') + ')', off: true }));
+    if (m.k === 'vento') return js.map(t => ({ t, nota: `empurrado ${m.r} quadrados` }));
+    if (m.k === 'torre') {
+      const vazias = es.filter(e => !dentroDe(e).some(k => js.includes(k)));
+      return vazias.length ? js.map(t => ({ t, nota: `${vazias.length} ${vazias.length === 1 ? 'torre ficou vazia' : 'torres ficaram vazias'}` })) : [];
+    }
+    if (m.k === 'teto') { const out = new Map(); for (const e of es) for (const t of dentroDe(e)) out.set(t.id, { t }); return [...out.values()]; }
     const l = dentroDe(es[0]);
     if (m.k === 'juntar') { const n = Math.max(1, l.length); return l.map(t => ({ t, nota: `dividido entre ${n}`, div: n })); }
     return l.map(t => ({ t }));
@@ -141,11 +185,28 @@ const ChefeMec = (() => {
           x.nota ? h('span', { class: 'ha-res', text: x.nota }) : null,
           m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
         m.c && linhas.length ? h('p', { class: 'ha-nota', text: 'Quem estiver marcado também fica ' + ((COND_BY_ID[m.c] || {}).n || m.c).toLowerCase() + '.' }) : null),
-      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { setTimeout(() => depois && depois(), 0); } }].concat(linhas.length ? [{ label: 'Aplicar', kind: 'primary', run: () => { aplicarPegos(m, linhas); setTimeout(() => depois && depois(), 0); } }] : []),
-      onCancel: () => { setTimeout(() => depois && depois(), 0); },
+      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); } }].concat(linhas.length ? [{ label: 'Aplicar', kind: 'primary', run: () => { aplicarPegos(m, linhas); posFim(m, es, linhas.filter(x => x.on)); setTimeout(() => depois && depois(), 0); } }] : []),
+      onCancel: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); },
     });
   }
+  /* (lote 416) o que fica depois que a mecânica cai: o cristal no chão, o pilar (parede), o buraco, o empurrão */
+  function posFim(m, es, pegos) {
+    const sc = Store.scene(), c = sc.cell;
+    if (m.k === 'teto') Store.tx('Cristais no chão', () => { for (const e of es) { const s = typeof Props !== 'undefined' && Props.novo ? Props.novo(sc, 'cristal', e.x - c / 2, e.y - c / 2, 1, false) : null; if (s) Store.add('tokens', s); } });
+    else if (m.k === 'pilar') Store.tx('O pilar caiu', () => {
+      const e = es[0], h2 = Math.max(0.5, m.r * 0.6) * c, x1 = e.x - h2, y1 = e.y - h2, x2 = e.x + h2, y2 = e.y + h2;
+      for (const [a, b, d, f] of [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]]) Store.add('walls', { id: uid('wl'), x1: a, y1: b, x2: d, y2: f, open: false, locked: false, k: 'wall', secret: false });
+      if (typeof Props !== 'undefined' && Props.novo) { const s = Props.novo(sc, 'coluna', e.x - c / 2, e.y - c / 2, 1, false); if (s) Store.add('tokens', s); }
+    });
+    else if (m.k === 'despenca' && typeof Combate !== 'undefined') Store.tx('O chão despencou', () => { const e = es[0], r = m.r * c; Store.add('shapes', Combate.newTerrain({ k: 'rect', x: e.x - r, y: e.y - r, w: r * 2, h: r * 2 }, 'fosso', -6)); });
+    else if (m.k === 'vento' && pegos.length) Store.tx('O vento empurrou', () => {
+      const d = (es[0].dir || 0) * Math.PI / 180, dx = Math.cos(d) * m.r * c, dy = Math.sin(d) * m.r * c;
+      for (const x of pegos) { const t = Store.get('tokens', x.t.id); if (!t) continue; const s = (t.size || 1) * c; Store.upd('tokens', t.id, { x: clamp(Math.round((t.x + dx) / c) * c, 0, sc.cols * c - s), y: clamp(Math.round((t.y + dy) / c) * c, 0, sc.rows * c - s) }); }
+    });
+    if (m.k === 'sequencia') { const b = Store.get('tokens', m.de); if (b && b.chefe) Store.tx('Fim da sequência', () => Store.upd('tokens', b.id, { chefe: Object.assign({}, b.chefe, { seq: undefined }) })); }
+  }
   function aplicarPegos(m, linhas) {
+    if (m.k === 'vento') return;      // o vento não machuca: empurra (no posFim)
     const quem = linhas.filter(x => x.on);
     if (!quem.length) return;
     Store.tx('Mecânica: ' + m.n, () => {
@@ -183,7 +244,7 @@ const ChefeMec = (() => {
   }
 
   /* ---------------- o editor: Montar o chefe ---------------- */
-  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['fases', 'Fases'], ['furia', 'Fúria']];
+  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Fases'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas']];
   function editor(t0) {
     let passo = 'quem', aberta = null;
     const st = () => Store.get('tokens', t0.id);
@@ -254,6 +315,8 @@ const ChefeMec = (() => {
         K.field('Fúria na rodada (0 = sem)', K.stepper('cme-fur', (c.fu && c.fu.r) || 0, 0, 30, x => mudaC({ fu: x > 0 ? Object.assign({}, c.fu, { r: x }) : undefined }, 'Fúria do chefe'), 'Rodada')),
         c.fu ? K.field('O que muda', h('input', { class: 'in', id: 'cme-furtxt', maxlength: 160, value: c.fu.txt || '', placeholder: 'ex.: +1 tier de dano e age duas vezes', onchange: e => mudaC({ fu: Object.assign({}, st().chefe.fu, { txt: e.target.value.trim() }) }, 'Fúria do chefe') }), 'stack') : null,
       ];
+      if (passo === 'arena' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoArena(t, K, pintar);
+      if (passo === 'tempo' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoTempo(t, K, mudaC);
       const i = PASSOS.findIndex(x => x[0] === passo);
       corpo.replaceChildren(abas, h('div', { class: 'cm-conteudo', id: 'cmConteudo' }, ...conteudo.filter(Boolean)),
         h('div', { class: 'cm-nav' }, i > 0 ? h('button', { type: 'button', class: 'btn ghost', id: 'cm-volta', text: '← ' + PASSOS[i - 1][1], onclick: () => { passo = PASSOS[i - 1][0]; pintar(); } }) : h('span'),

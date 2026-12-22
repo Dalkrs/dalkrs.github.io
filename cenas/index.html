@@ -1860,6 +1860,26 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cm-item-t small { opacity: .75; margin-right: auto; }
 .cm-item-c { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .cm-nav { display: flex; justify-content: space-between; }
+
+/* (lotes 415-418) a arena do chefe na barra, a fala e os objetos */
+.cb-extras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.cb-x { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #f4e3c0; }
+.cb-x.esc { border-color: #6fc8ff; color: #bfe6ff; } .cb-x.cura { border-color: #7be08a; color: #c8f5cf; } .cb-x.add { border-color: #c8c8d0; }
+.cb-x.cd { border-color: #ff6a3a; color: #ffc0a0; animation: cb-pulsa 1s ease-in-out infinite alternate; } .cb-x.fraq { border-color: #d08aff; color: #ecd0ff; }
+.cb-parte { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #f4e3c0; }
+.cb-parte i { width: 54px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d0141e var(--p, 100%), rgba(80,20,24,.6) var(--p, 100%)); }
+.cb-parte.caiu { opacity: .45; text-decoration: line-through; }
+.cb-cj { margin-top: 7px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #e8d8ff; }
+.cb-cj i { height: 7px; border-radius: 4px; background: linear-gradient(90deg, #b07aff var(--p, 0%), rgba(60,40,90,.6) var(--p, 0%)); box-shadow: 0 0 8px rgba(176,122,255,.5); }
+.chefe-fala { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 55; max-width: min(560px, 86%); padding: 10px 16px; border-radius: 14px; background: rgba(20,10,12,.92); border: 1px solid rgba(214,170,90,.6); color: #f4e3c0; display: flex; flex-direction: column; gap: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.5); animation: co-surge .5s both; cursor: pointer; }
+.chefe-fala b { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #d0b98a; }
+.chefe-fala span { font-size: 18px; font-style: italic; }
+.chefe-fala.sai { opacity: 0; transition: opacity .6s; }
+.chefe-ov.seq .co-big { letter-spacing: .3em; color: #bfe0ff; }
+.chefe-ov.escudo .co-big, .chefe-ov.livre .co-big { color: #9fe0ff; }
+.chefe-ov.final .co-big { color: #ff4a3a; }
+.cm-ditos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ca-card { cursor: default; }
 </style>
 </head>
 <body>
@@ -3105,7 +3125,19 @@ function chefeLimpo(c) {
   if (c.off) o.off = 1;                                   // a barra escondida
   if (typeof c.som === 'string' && SONS_MOMENTO.some(x => x.id === c.som)) o.som = c.som;
   if (Number.isFinite(c.ent)) o.ent = c.ent;
-  if (c.av && typeof c.av === 'object' && Number.isFinite(c.av.n) && ['ent', 'fase', 'furia'].includes(c.av.k)) o.av = { n: c.av.n, k: c.av.k, t: String(c.av.t || '').slice(0, 40), s: String(c.av.s || '').slice(0, 120) };
+  if (c.av && typeof c.av === 'object' && Number.isFinite(c.av.n) && /^[a-z]{2,12}$/.test(c.av.k)) o.av = { n: c.av.n, k: c.av.k, t: String(c.av.t || '').slice(0, 60), s: String(c.av.s || '').slice(0, 160) };
+  // (lotes 415-418) a sequência (só o mestre), a fraqueza, a magia que o chefe prepara (cj), a contagem (cd), o intervalo,
+  // as falas, o escudo dos cristais e o que já foi feito em cada vez (pr)
+  if (typeof c.seq === 'string' && c.seq) o.seq = c.seq.slice(0, 12);
+  if (typeof c.fraq === 'string' && c.fraq) o.fraq = c.fraq.slice(0, 20);
+  if (c.cj && typeof c.cj === 'object' && c.cj.v > 0) o.cj = { n: String(c.cj.n || 'Magia').slice(0, 40), v: clamp(Math.round(c.cj.v), 1, 9), max: clamp(Math.round(c.cj.max || c.cj.v), 1, 9), ef: String(c.cj.ef || '').slice(0, 160) };
+  if (c.cd && typeof c.cd === 'object' && c.cd.r > 0) o.cd = Object.assign({ r: clamp(Math.round(c.cd.r), 1, 99), txt: String(c.cd.txt || '').slice(0, 160) }, c.cd.on ? { on: 1 } : null);
+  if (c.itv) o.itv = 1;
+  if (c.falas && typeof c.falas === 'object') { const f = {}; for (const k of ['ent', 'fase', 'meio', 'furia', 'morte', 'golpe']) if (typeof c.falas[k] === 'string' && c.falas[k].trim()) f[k] = c.falas[k].slice(0, 200); if (Object.keys(f).length) o.falas = f; }
+  if (Number.isFinite(c.esc) && c.esc > 0) o.esc = clamp(Math.round(c.esc), 1, 9999);
+  if (typeof c.pr === 'string') o.pr = c.pr.slice(0, 60);
+  if (typeof c.prR === 'string') o.prR = c.prR.slice(0, 60);
+  if (Array.isArray(c.ditos)) o.ditos = c.ditos.filter(x => typeof x === 'string').slice(0, 8);
   if (c.fu && typeof c.fu === 'object' && c.fu.r > 0) o.fu = Object.assign({ r: clamp(Math.round(c.fu.r), 1, 99), txt: String(c.fu.txt || '').slice(0, 160) }, c.fu.on ? { on: 1 } : null);
   if (Array.isArray(c.rot)) { const r = c.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (r.length) o.rot = r; }
   if (Number.isFinite(c.ri)) o.ri = clamp(Math.round(c.ri), 0, 99);
@@ -3212,6 +3244,7 @@ function normalizeScene(sc) {
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
+    if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
     if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
     if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
@@ -22650,7 +22683,8 @@ const Render = (() => {
     for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && ilVe(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
     for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && ilVe(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); }      // (lote 133) a roupa: a capa atrás, o resto por cima
     for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && ilVe(tk)))) drawTokenTop(c, tk, sc, px);
-    if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o aviso, o impacto, o chão que racha
+    if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }
+    if (typeof ChefeArena !== 'undefined') { try { ChefeArena.desenhar(c, sc); } catch (e) { console.error(e); } }      // (lote 415) as correntes e os ícones da arena do chefe      // (lote 391) o aviso, o impacto, o chão que racha
     Rondas.selos(c, sc, px);
     Roupas.selos(c, sc, px);                               // (lote 133) o "??" do disfarçado perto de alguém da mesma roupa (só o mestre)                               // (lote 121) o "?" e o "!" dos guardas e de quem é visto (lote 132: idem)
   }
@@ -54831,6 +54865,9 @@ const Masmorra = (() => {
         if (Props.P[id]) { const t = Props.novo(sc, id, (a.entrada.x - 0.5) * c, (a.entrada.y - 0.5) * c, 1, true); if (fora) t.cena = fora.id; sc.tokens.push(t); }
       }
       sc.fases = JSON.parse(JSON.stringify(a.fases.map(f => Object.assign({}, f, { m: f.m.filter(x => x.on !== false) })).filter(f => f.m.length)));
+      // (lote 418) o chefe da arena já nasce montado: as mecânicas que combinam com a arena, as fases avisando pela Vida
+      // (a 2ª em 50%, a 3ª em 25%) e os objetos sugeridos (o mestre põe no mapa com um clique)
+      if (typeof ChefeArena !== 'undefined') { ch.chefe = ChefeArena.chefeDaArena(a.tipo, CHEFE_ARENA[a.tipo]); sc.fases.forEach((f, i) => { if (!f.gat) f.gat = { pct: [50, 25, 10][i] || 10, modo: 'aviso' }; }); }
       sc.light = 'penumbra'; sc.tone = 'noite';
       if (a.tipo === 'coliseu' || a.tipo === 'circulo' || a.tipo === 'topo') { sc.light = 'claro'; sc.tone = 'entardecer'; }
     }
@@ -55413,7 +55450,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec;
+    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos;
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
     return c;
@@ -55426,7 +55463,7 @@ const Chefe = (() => {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
-    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/')].join('|')).join('#');
+    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/'), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#');
     if (chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
@@ -55442,7 +55479,8 @@ const Chefe = (() => {
       return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id },
         h('div', { class: 'cb-nome' }, h('span', { class: 'cb-n', text: t.showName === false && !isGM() ? '???' : tokName(t) }), c.tit ? h('span', { class: 'cb-t', text: c.tit }) : null,
           furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null),
-        h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks));
+        h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
+        ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []));
     }));
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
@@ -55469,12 +55507,14 @@ const Chefe = (() => {
     const nome = t.showName === false && !isGM() ? '???' : tokName(t);
     const big = av.k === 'ent' ? nome : av.t || (av.k === 'furia' ? 'FÚRIA' : 'NOVA FASE');
     const sub = av.k === 'ent' ? (t.chefe.tit || '') : av.k === 'fase' ? (nome + (av.s ? ' · ' + av.s : '')) : (av.s || nome + ' perdeu o controle');
+    // (lote 417) a fala: um balão embaixo, sem escurecer a tela
+    if (av.k === 'fala') { ovEl = h('div', { class: 'chefe-fala', id: 'chefeAviso', role: 'status', onclick: () => fechar() }, h('b', { text: nome }), h('span', { text: '“' + (av.s || '') + '”' })); st.append(ovEl); clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, Math.min(9000, 2500 + (av.s || '').length * 60)); return; }
     ovEl = h('div', { class: 'chefe-ov ' + av.k, id: 'chefeAviso', role: 'alert', onclick: () => fechar() },
       h('div', { class: 'co-faixa' }, av.k === 'ent' ? h('span', { class: 'co-pre', text: 'Chefe' }) : null, h('b', { class: 'co-big', text: big }), sub ? h('span', { class: 'co-sub', text: sub }) : null));
     st.append(ovEl);
-    try { if (typeof Som !== 'undefined') Som.momento(av.k === 'ent' ? (t.chefe.som || 'tambores') : av.k === 'furia' ? 'trovao' : 'gongo'); } catch (e) { /* sem som */ }
+    try { if (typeof Som !== 'undefined') Som.momento(av.k === 'ent' ? (t.chefe.som || 'tambores') : av.k === 'furia' || av.k === 'final' ? 'trovao' : av.k === 'seq' || av.k === 'magia' ? 'misterio' : av.k === 'escudo' || av.k === 'parte' ? 'tremor' : 'gongo'); } catch (e) { /* sem som */ }
     if (av.k !== 'ent') { try { document.body.classList.add('chefe-treme'); setTimeout(() => document.body.classList.remove('chefe-treme'), 700); } catch (e) { /* */ } }
-    clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, av.k === 'ent' ? 5200 : 3600);
+    clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, av.k === 'ent' ? 5200 : av.k === 'seq' ? 4500 : 3600);
   }
   function fechar() { if (ovEl) { const e = ovEl; ovEl = null; e.classList.add('sai'); setTimeout(() => e.remove(), 600); } }
 
@@ -55525,10 +55565,11 @@ const Chefe = (() => {
 
   /* ---------------- o golpe avisado ---------------- */
   function marcar(t, r) { mira = { de: t.id, r: r || 2 }; UI.toast('Clique no mapa onde o próximo golpe vai cair. Todos veem o aviso até a próxima vez do chefe. (Botão direito cancela.)', { key: 'chefe-mira', long: true }); }
-  const mirando = () => !!mira || (typeof ChefeMec !== 'undefined' && ChefeMec.mirando());
-  const cancelar = () => { mira = null; if (typeof ChefeMec !== 'undefined') ChefeMec.cancelar(); };
+  const mirando = () => !!mira || (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) || (typeof ChefeArena !== 'undefined' && ChefeArena.mirando());
+  const cancelar = () => { mira = null; if (typeof ChefeMec !== 'undefined') ChefeMec.cancelar(); if (typeof ChefeArena !== 'undefined') ChefeArena.cancelar(); };
   function clique(p) {
     if (typeof ChefeMec !== 'undefined' && ChefeMec.clique(p)) return true;
+    if (typeof ChefeArena !== 'undefined' && ChefeArena.clique(p)) return true;
     if (!mira) return false;
     const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), r = mira.r; mira = null;
     if (!t) return true;
@@ -55564,6 +55605,7 @@ const Chefe = (() => {
       h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
         K.btn('Entrada de cinema', () => { const n = Date.now(); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, { hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) })); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
+      ChefeArena.painel(t, K),
       h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
         K.btn('Golpe grande…', () => marcar(t, 4), { kind: 'small', id: 'cf-aviso4' }),
         K.btn('Próximo golpe', () => proximoGolpe(Store.get('tokens', t.id) || t), { kind: 'small', id: 'cf-golpe', title: 'Mostra o próximo golpe do roteiro: ' + g.de })),
@@ -55601,9 +55643,19 @@ const ChefeMec = (() => {
     bomba: { n: 'Bomba relógio', d: 'Uma contagem em cima de um jogador. Quando zera, explode em volta dele: afaste-se!', alvo: 'tok', r: 2, av: 2, ic: '💣' },
     corrente: { n: 'Corrente entre dois', d: 'Liga dois jogadores. Se ficarem mais longe que a corrente, os dois levam.', alvo: 'dois', r: 6, ic: '⛓' },
     olhar: { n: 'Olhar mortal', d: 'O chefe vai abrir o olho. Quem estiver virado para ele fica atordoado. Você marca quem olhou.', alvo: 'todos', r: 0, c: 'atordoado', ic: '👁' },
+    // (lote 415-418) a arena e o tempo
+    teto: { n: 'Cristais caindo do teto', d: 'Áreas avisadas caem perto dos jogadores. Onde caem, fica um cristal no chão (serve de cobertura).', alvo: 'todos', r: 1.5, ic: '💎' },
+    pilar: { n: 'Pilar que cai', d: 'Um pilar tomba onde você clicar: esmaga quem estiver embaixo e vira uma parede.', alvo: 'ponto', r: 1.5, ic: '🏛' },
+    despenca: { n: 'Chão que despenca', d: 'Um pedaço da plataforma racha. Na hora, quem estiver em cima cai, e ali vira buraco.', alvo: 'ponto', r: 2, ic: '🕳' },
+    mare: { n: 'Lava ou água que sobe', d: 'Uma poça que cresce 1 quadrado a cada vez do chefe, até alguém resolver (você tira a zona).', alvo: 'ponto', r: 2, ic: '🌊' },
+    vento: { n: 'Vento que empurra', d: 'Uma ventania para o lado que você clicar: na hora, todos são empurrados.', alvo: 'dir', r: 3, ic: '🌬' },
+    torre: { n: 'Torres para pisar', d: 'Círculos que precisam de alguém dentro. Se uma torre ficar vazia, todos levam.', alvo: 'todos', r: 1, ic: '🗼' },
+    conjura: { n: 'Magia para interromper', d: 'O chefe começa uma magia (todos veem a barra). Se ninguém cortar antes de acabar, ela sai.', alvo: 'chefe', r: 0, av: 2, ic: '✨' },
+    sequencia: { n: 'Sequência para decorar', d: 'O chefe mostra símbolos por uns segundos. Depois ataca na mesma ordem: você marca quem errou.', alvo: 'todos', r: 0, av: 1, c: 'atordoado', ic: '🔣' },
     batata: { n: 'Batata quente', d: 'Uma maldição num jogador. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
   };
-  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata'];
+  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata', 'teto', 'pilar', 'despenca', 'mare', 'vento', 'torre', 'conjura', 'sequencia'];
+  const SIMBOLOS = ['▲', '●', '■', '★', '✚', '◆'];
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   let mira = null;
   const fim = [];
@@ -55619,6 +55671,10 @@ const ChefeMec = (() => {
     const c = typeof m.c === 'string' ? m.c : T.c; if (c && COND_BY_ID[c]) o.c = c;
     if (typeof m.txt === 'string' && m.txt.trim()) o.txt = m.txt.slice(0, 160);
     if (m.fa > 0) o.fa = clamp(Math.round(m.fa), 1, 9);       // só a partir desta fase (1 = desde o começo)
+    if (m.k === 'teto' || m.k === 'torre') o.q = clamp(Math.round(Number(m.q) || 3), 1, 8);      // quantos cristais / torres
+    if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
+    if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
+    if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
     return o;
   }
   const vezDo = (sc, t) => (sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === t.id) : null);
@@ -55664,6 +55720,29 @@ const ChefeMec = (() => {
     else if (m.k === 'espalhar') for (const j of jogadores(sc)) efs.push({ k: 'circ', x: 0, y: 0, r: m.r, token: j.id });
     else if (m.k === 'corrente') { efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.a }); efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.b }); mec.t2 = o.b; }
     else if (m.k === 'olhar') efs.push({ k: 'circ', x: cx, y: cy, r: 1.2 + raioChefe, token: t.id });
+    else if (m.k === 'pilar' || m.k === 'despenca') efs.push({ k: 'circ', x: o.p.x, y: o.p.y, r: m.r, token: null });
+    else if (m.k === 'vento') { const dir = Math.atan2(o.p.y - cy, o.p.x - cx) * 180 / Math.PI; efs.push({ k: 'line', x: cx, y: cy, r: Math.max(sc.cols, sc.rows), w: Math.max(sc.cols, sc.rows), dir, token: null }); mec.r = m.r; }
+    else if (m.k === 'teto' || m.k === 'torre') {
+      const js = jogadores(sc), pts = [];
+      for (let i = 0; i < m.q; i++) {
+        const j = js.length ? js[i % js.length] : t, [jx, jy] = centroTk(j, sc), a = Math.random() * TAU, d = (m.k === 'teto' ? 0.5 + Math.random() * 1.5 : 3 + Math.random() * 3) * c;
+        pts.push([clamp(jx + Math.cos(a) * d, c, (sc.cols - 1) * c), clamp(jy + Math.sin(a) * d, c, (sc.rows - 1) * c)]);
+      }
+      for (const [x, y] of pts) efs.push(Object.assign({ k: 'circ', x, y, r: m.r, token: null }, m.k === 'torre' ? { fx: 'runas' } : null));
+    }
+    else if (m.k === 'mare') {
+      // a poça que cresce: uma zona de lava ou água, que cresce na vez do chefe (o crescer das zonas, lote 331)
+      Store.tx('Mecânica: ' + m.n, () => Store.add('effects', { id: uid('fx'), fx: m.fx || 'lava', k: 'circ', x: o.p.x, y: o.p.y, r: m.r, w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: 20, dur0: 20, at: vez ? vez.id : null, apply: null, zc: { k: 'cresce', d: 1, ate: Math.max(sc.cols, sc.rows), r0: m.r, dir: 1 } }));
+      UI.toast(`${m.n}: a poça cresce 1 quadrado a cada vez do chefe. Para parar, apague a zona (ou use uma alavanca).`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
+      return;
+    }
+    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') ChefeArena.conjurar(t, m); return; }
+    else if (m.k === 'sequencia') {
+      const seq = Array.from({ length: m.q }, () => SIMBOLOS[Math.floor(Math.random() * SIMBOLOS.length)]);
+      efs.push({ k: 'circ', x: cx, y: cy, r: 1 + raioChefe, token: t.id });
+      mec.t2 = seq.join('');
+      Store.tx('Sequência do chefe', () => { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { seq: seq.join(''), av: { n: Date.now(), k: 'seq', t: seq.join('  '), s: 'Decorem a ordem!' } }) }); });
+    }
     if (!efs.length) { UI.toast('Esta mecânica não achou em quem cair.', { key: 'chefe-mira' }); return; }
     Store.tx('Mecânica: ' + m.n, () => {
       for (const e of efs) Store.add('effects', Object.assign({ id: uid('fx') }, base, e, { mec: Object.assign({}, mec, m.k === 'corrente' && e.token === o.b ? { t2: o.a } : null) }));
@@ -55703,6 +55782,13 @@ const ChefeMec = (() => {
     }
     if (m.k === 'olhar') return js.map(t => ({ t, nota: 'olhou para o chefe?', off: true }));
     if (m.k === 'batata') { const t = Store.get('tokens', es[0].token); return t ? [{ t, nota: 'ficou com a batata quente' }] : []; }
+    if (m.k === 'sequencia') return js.map(t => ({ t, nota: 'errou a ordem? (' + (m.t2 || '') + ')', off: true }));
+    if (m.k === 'vento') return js.map(t => ({ t, nota: `empurrado ${m.r} quadrados` }));
+    if (m.k === 'torre') {
+      const vazias = es.filter(e => !dentroDe(e).some(k => js.includes(k)));
+      return vazias.length ? js.map(t => ({ t, nota: `${vazias.length} ${vazias.length === 1 ? 'torre ficou vazia' : 'torres ficaram vazias'}` })) : [];
+    }
+    if (m.k === 'teto') { const out = new Map(); for (const e of es) for (const t of dentroDe(e)) out.set(t.id, { t }); return [...out.values()]; }
     const l = dentroDe(es[0]);
     if (m.k === 'juntar') { const n = Math.max(1, l.length); return l.map(t => ({ t, nota: `dividido entre ${n}`, div: n })); }
     return l.map(t => ({ t }));
@@ -55722,11 +55808,28 @@ const ChefeMec = (() => {
           x.nota ? h('span', { class: 'ha-res', text: x.nota }) : null,
           m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
         m.c && linhas.length ? h('p', { class: 'ha-nota', text: 'Quem estiver marcado também fica ' + ((COND_BY_ID[m.c] || {}).n || m.c).toLowerCase() + '.' }) : null),
-      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { setTimeout(() => depois && depois(), 0); } }].concat(linhas.length ? [{ label: 'Aplicar', kind: 'primary', run: () => { aplicarPegos(m, linhas); setTimeout(() => depois && depois(), 0); } }] : []),
-      onCancel: () => { setTimeout(() => depois && depois(), 0); },
+      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); } }].concat(linhas.length ? [{ label: 'Aplicar', kind: 'primary', run: () => { aplicarPegos(m, linhas); posFim(m, es, linhas.filter(x => x.on)); setTimeout(() => depois && depois(), 0); } }] : []),
+      onCancel: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); },
     });
   }
+  /* (lote 416) o que fica depois que a mecânica cai: o cristal no chão, o pilar (parede), o buraco, o empurrão */
+  function posFim(m, es, pegos) {
+    const sc = Store.scene(), c = sc.cell;
+    if (m.k === 'teto') Store.tx('Cristais no chão', () => { for (const e of es) { const s = typeof Props !== 'undefined' && Props.novo ? Props.novo(sc, 'cristal', e.x - c / 2, e.y - c / 2, 1, false) : null; if (s) Store.add('tokens', s); } });
+    else if (m.k === 'pilar') Store.tx('O pilar caiu', () => {
+      const e = es[0], h2 = Math.max(0.5, m.r * 0.6) * c, x1 = e.x - h2, y1 = e.y - h2, x2 = e.x + h2, y2 = e.y + h2;
+      for (const [a, b, d, f] of [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]]) Store.add('walls', { id: uid('wl'), x1: a, y1: b, x2: d, y2: f, open: false, locked: false, k: 'wall', secret: false });
+      if (typeof Props !== 'undefined' && Props.novo) { const s = Props.novo(sc, 'coluna', e.x - c / 2, e.y - c / 2, 1, false); if (s) Store.add('tokens', s); }
+    });
+    else if (m.k === 'despenca' && typeof Combate !== 'undefined') Store.tx('O chão despencou', () => { const e = es[0], r = m.r * c; Store.add('shapes', Combate.newTerrain({ k: 'rect', x: e.x - r, y: e.y - r, w: r * 2, h: r * 2 }, 'fosso', -6)); });
+    else if (m.k === 'vento' && pegos.length) Store.tx('O vento empurrou', () => {
+      const d = (es[0].dir || 0) * Math.PI / 180, dx = Math.cos(d) * m.r * c, dy = Math.sin(d) * m.r * c;
+      for (const x of pegos) { const t = Store.get('tokens', x.t.id); if (!t) continue; const s = (t.size || 1) * c; Store.upd('tokens', t.id, { x: clamp(Math.round((t.x + dx) / c) * c, 0, sc.cols * c - s), y: clamp(Math.round((t.y + dy) / c) * c, 0, sc.rows * c - s) }); }
+    });
+    if (m.k === 'sequencia') { const b = Store.get('tokens', m.de); if (b && b.chefe) Store.tx('Fim da sequência', () => Store.upd('tokens', b.id, { chefe: Object.assign({}, b.chefe, { seq: undefined }) })); }
+  }
   function aplicarPegos(m, linhas) {
+    if (m.k === 'vento') return;      // o vento não machuca: empurra (no posFim)
     const quem = linhas.filter(x => x.on);
     if (!quem.length) return;
     Store.tx('Mecânica: ' + m.n, () => {
@@ -55764,7 +55867,7 @@ const ChefeMec = (() => {
   }
 
   /* ---------------- o editor: Montar o chefe ---------------- */
-  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['fases', 'Fases'], ['furia', 'Fúria']];
+  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Fases'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas']];
   function editor(t0) {
     let passo = 'quem', aberta = null;
     const st = () => Store.get('tokens', t0.id);
@@ -55835,6 +55938,8 @@ const ChefeMec = (() => {
         K.field('Fúria na rodada (0 = sem)', K.stepper('cme-fur', (c.fu && c.fu.r) || 0, 0, 30, x => mudaC({ fu: x > 0 ? Object.assign({}, c.fu, { r: x }) : undefined }, 'Fúria do chefe'), 'Rodada')),
         c.fu ? K.field('O que muda', h('input', { class: 'in', id: 'cme-furtxt', maxlength: 160, value: c.fu.txt || '', placeholder: 'ex.: +1 tier de dano e age duas vezes', onchange: e => mudaC({ fu: Object.assign({}, st().chefe.fu, { txt: e.target.value.trim() }) }, 'Fúria do chefe') }), 'stack') : null,
       ];
+      if (passo === 'arena' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoArena(t, K, pintar);
+      if (passo === 'tempo' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoTempo(t, K, mudaC);
       const i = PASSOS.findIndex(x => x[0] === passo);
       corpo.replaceChildren(abas, h('div', { class: 'cm-conteudo', id: 'cmConteudo' }, ...conteudo.filter(Boolean)),
         h('div', { class: 'cm-nav' }, i > 0 ? h('button', { type: 'button', class: 'btn ghost', id: 'cm-volta', text: '← ' + PASSOS[i - 1][1], onclick: () => { passo = PASSOS[i - 1][0]; pintar(); } }) : h('span'),
@@ -55847,6 +55952,285 @@ const ChefeMec = (() => {
 
   // o chefe recebe as funções novas (a limpeza das mecânicas fica junto da do chefe)
   return { TIPOS, ORDEM, limpaMec, soltar, mirando, cancelar, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
+})();
+/* ---------------------------------------------------------------
+   10g4e. CHEFE — a arena viva (lotes 415 a 418)
+   Os objetos da arena (tokens com t.arena { k, de: o chefe }): o mestre põe com um clique no mapa, e o site cuida do
+   resto na vez do chefe e na volta da rodada:
+     · cristal de escudo: enquanto houver um de pé, o chefe tem escudo (sobrevida que volta na vez dele); quebrou o
+       último, o escudo cai (o aviso grande);
+     · cristal de cura: na volta da rodada, cada um de pé cura o chefe;
+     · cristal de elemento: quebrou, a fraqueza do chefe vira aquele elemento (aparece na barra);
+     · totem: enquanto de pé, o chefe tem +1 tier (aparece na barra);
+     · casulo: conta as rodadas; se ninguém quebrar, eclode a cria;
+     · acorrentado (o add): enquanto houver um vivo, o chefe não toma dano (aparece na barra; as correntes no mapa);
+     · prisioneiro: a corrente tem Vida; quebrou, ele está livre (e o que isso dá, escrito pelo mestre);
+     · parte do chefe (braço, cabeça, cauda): cada uma com a Vida e o golpe dela; caiu, o golpe some;
+     · alavanca ou runa: o mestre aciona quando alguém usa (o efeito escrito, e o dano no chefe, se tiver);
+     · arma da arena (balista, canhão, sino): dispara no chefe, com cargas.
+   E o tempo: a magia que o chefe prepara (a barra de conjuração; Interromper), a contagem da destruição, a fase de
+   intervalo (o chefe intocável) e as falas do chefe (o balão para todos).
+   --------------------------------------------------------------- */
+const ChefeArena = (() => {
+  const OBJ = {
+    escudo: { n: 'Cristal de escudo', d: 'Enquanto houver um de pé, o chefe tem escudo (volta na vez dele). Quebrou o último, o escudo cai.', cor: '#6fc8ff', vida: 30, ic: '🛡' },
+    cura: { n: 'Cristal de cura', d: 'Na volta de cada rodada, cada cristal de pé cura o chefe.', cor: '#7be08a', vida: 25, ic: '✚' },
+    elem: { n: 'Cristal de elemento', d: 'Quebrou: a fraqueza do chefe vira o elemento deste cristal.', cor: '#d08aff', vida: 20, ic: '◆' },
+    totem: { n: 'Totem', d: 'Enquanto estiver de pé, o chefe tem +1 tier de dano.', cor: '#c8963a', vida: 40, ic: '🗿' },
+    casulo: { n: 'Casulo', d: 'Conta as rodadas. Se ninguém quebrar antes, eclode uma cria forte.', cor: '#9a7a5a', vida: 30, ic: '🥚' },
+    add: { n: 'Acorrentado', d: 'Um lacaio preso ao chefe por uma corrente. Enquanto houver um vivo, o chefe não toma dano.', cor: '#b87c7c', vida: 25, ic: '⛓' },
+    preso: { n: 'Prisioneiro', d: 'Alguém preso. A corrente tem Vida: quebrou, ele está livre e ajuda o grupo.', cor: '#d8c890', vida: 20, ic: '🔓' },
+    parte: { n: 'Parte do chefe', d: 'Um braço, a cabeça, a cauda: cada parte tem a Vida e o golpe dela. Caiu, o golpe some.', cor: '#a04848', vida: 40, ic: '🦾' },
+    alavanca: { n: 'Alavanca ou runa', d: 'Alguém usa no turno dele e você aperta "Acionar": acontece o que você escreveu (e o dano no chefe, se tiver).', cor: '#c8b070', vida: 0, ic: '🕹' },
+    arma: { n: 'Arma da arena', d: 'Balista, canhão ou sino: os jogadores carregam e disparam no chefe. Tem cargas.', cor: '#8a8a9a', vida: 0, ic: '🎯' },
+  };
+  const ORDEM = ['escudo', 'cura', 'elem', 'totem', 'casulo', 'add', 'preso', 'parte', 'alavanca', 'arma'];
+  const ELEMS = [['fogo', 'Fogo'], ['gelo', 'Gelo'], ['raio', 'Raio'], ['agua', 'Água'], ['terra', 'Terra'], ['vento', 'Vento'], ['luz', 'Luz'], ['sombra', 'Sombra']];
+  let mira = null;
+  const objsDe = (sc, chefe) => sc.tokens.filter(t => t.arena && t.arena.de === chefe.id);
+  const vivo = t => { const b = barraDaVida(t.bars); return !b || !b.on || b.v > 0; };
+  const temVida = t => { const b = barraDaVida(t.bars); return !!(b && b.on && b.m > 0); };
+  const centroTk = (t, sc) => [t.x + (t.size || 1) * sc.cell / 2, t.y + (t.size || 1) * sc.cell / 2];
+  const aviso = (t, k, tt, s) => ({ av: { n: Date.now(), k, t: tt, s: s || '' } });
+  const comChefe = (id, p) => { const b = Store.get('tokens', id); if (b && b.chefe) Store.upd('tokens', id, { chefe: Object.assign({}, b.chefe, p) }); };
+
+  /* ---------------- pôr no mapa ---------------- */
+  function por(chefe, k, extra) { mira = { de: chefe.id, k, extra: extra || {} }; UI.toast(`${OBJ[k].n}: clique no mapa onde ele fica. (Botão direito cancela.)`, { key: 'chefe-mira', long: true }); }
+  const mirando = () => !!mira;
+  const cancelar = () => { mira = null; };
+  function clique(p) {
+    if (!mira) return false;
+    const sc = Store.scene(), chefe = sc.tokens.find(x => x.id === mira.de), k = mira.k, O = OBJ[k], ex = mira.extra; mira = null;
+    if (!chefe) return true;
+    const c = sc.cell, size = k === 'parte' ? 1 : 1, [x, y] = snapTok(sc, p.x - c / 2, p.y - c / 2, size, false);
+    const nome = ex.nome || O.n + (k === 'elem' ? ' (' + ((ELEMS.find(e => e[0] === (ex.el || 'fogo')) || [])[1] || '') + ')' : '');
+    const tk = newToken(sc, x, y, { name: String(nome).slice(0, 40), color: O.cor, size, owner: null, lado: k === 'preso' ? 'Neutro' : 'Inimigo', barVis: 'bar' });
+    const vida = ex.vida != null ? ex.vida : O.vida;
+    tk.bars = barDefaults().map((b, j) => (j === 0 && vida > 0 ? Object.assign({}, b, { v: vida, m: vida, on: true }) : Object.assign({}, b, { on: false })));
+    tk.arena = { k, de: chefe.id };
+    if (k === 'elem') tk.arena.el = ex.el || 'fogo';
+    if (k === 'casulo') { tk.arena.n = ex.n || 3; tk.arena.cria = ex.cria || 'Cria'; }
+    if (k === 'cura') tk.arena.n = ex.n || 10;
+    if (k === 'arma') { tk.arena.n = ex.n || 3; tk.arena.dn = ex.dn || 3; }
+    if (k === 'alavanca' || k === 'preso' || k === 'parte') { if (ex.txt) tk.arena.txt = ex.txt; if (ex.dn) tk.arena.dn = ex.dn; }
+    if (k === 'alavanca' || k === 'arma') { tk.notes = O.d; }
+    Store.tx('Pôr ' + O.n.toLowerCase(), () => {
+      Store.add('tokens', tk);
+      if (k === 'escudo') { const b = Store.get('tokens', chefe.id); const esc = (b.chefe && b.chefe.esc) || Math.max(10, Math.round(((barraDaVida(b.bars) || {}).m || 100) * 0.15)); Store.upd('tokens', b.id, Object.assign({ chefe: Object.assign({}, b.chefe, { esc }) }, darEscudo(b, esc))); }
+    });
+    Render.request();
+    return true;
+  }
+  // o escudo: a sobrevida do chefe sobe até o valor do escudo
+  function darEscudo(b, esc) { const v = barraDaVida(b.bars); if (!v) return {}; return barX(v) >= esc ? {} : { bars: b.bars.map(x => (x === v ? barWith(x, { x: esc }) : x)) }; }
+
+  /* ---------------- a vez do chefe e a volta da rodada (no mestre) ---------------- */
+  function vigiar() {
+    if (!isGM()) return;
+    const sc = Store.scene(); if (!sc) return;
+    const tn = sc.turn, chefes = sc.tokens.filter(t => t.chefe && !t.prop);
+    for (const b of chefes) {
+      const c = b.chefe, objs = objsDe(sc, b), muda = {}, avs = [];
+      // as mortes: o que acontece quando um objeto cai (uma vez)
+      for (const o of objs) {
+        if (!temVida(o) || vivo(o) || o.arena.morto) continue;
+        Store.upd('tokens', o.id, { arena: Object.assign({}, o.arena, { morto: 1 }) });
+        const k = o.arena.k;
+        if (k === 'escudo' && !objs.some(x => x !== o && x.arena.k === 'escudo' && vivo(x) && !x.arena.morto)) { avs.push(['escudo', 'O ESCUDO CAIU', tokName(b) + ' está exposto!']); Object.assign(muda, { esc: undefined }); const v = barraDaVida(b.bars); if (v && barX(v) > 0) Store.upd('tokens', b.id, { bars: b.bars.map(x => (x === v ? barWith(x, { x: 0 }) : x)) }); }
+        if (k === 'elem') { const el = (ELEMS.find(e => e[0] === o.arena.el) || [o.arena.el, o.arena.el])[1]; muda.fraq = el; avs.push(['fraq', 'FRAQUEZA: ' + String(el).toUpperCase(), 'O cristal quebrou. ' + tokName(b) + ' agora sofre mais com ' + String(el).toLowerCase() + '.']); }
+        if (k === 'totem') avs.push(['totem', 'O TOTEM CAIU', tokName(b) + ' perdeu a força do totem.']);
+        if (k === 'add' && !objs.some(x => x !== o && x.arena.k === 'add' && vivo(x) && !x.arena.morto)) avs.push(['livre', 'AS CORRENTES SE PARTIRAM', tokName(b) + ' já pode ser ferido!']);
+        if (k === 'preso') avs.push(['livre', 'PRISIONEIRO LIVRE', o.arena.txt || tokName(o) + ' está livre e ajuda o grupo!']);
+        if (k === 'parte') avs.push(['parte', String(tokName(o)).toUpperCase() + ' CAIU', o.arena.txt ? 'Sem o golpe: ' + o.arena.txt : '']);
+        if (k === 'casulo') UI.toast(`${tokName(o)} foi quebrado antes de eclodir.`, { key: 'chefe-obj' });
+      }
+      // a vez do chefe: o escudo volta, a magia que ele prepara avança
+      const cur = tn && tn.on ? tn.list.find(e => e.id === tn.cur) : null, chave = tn && tn.on ? (tn.cid || '') + ':' + (tn.round || 1) + ':' + tn.cur : '';
+      if (cur && cur.token === b.id && c.pr !== chave) {
+        muda.pr = chave;
+        const escudos = objs.filter(o => o.arena.k === 'escudo' && vivo(o) && !o.arena.morto);
+        if (escudos.length && c.esc) { const p = darEscudo(Store.get('tokens', b.id), c.esc); if (p.bars) Store.upd('tokens', b.id, p); }
+        if (c.cj) {
+          if (c.cj.v - 1 <= 0) { muda.cj = undefined; avs.push(['magia', c.cj.n.toUpperCase(), c.cj.ef || 'A magia saiu!']); UI.toast(`${c.cj.n} saiu: ${c.cj.ef || 'aplique o efeito.'}`, { long: true, key: 'chefe-cj' }); }
+          else muda.cj = Object.assign({}, c.cj, { v: c.cj.v - 1 });
+        }
+      }
+      // a volta da rodada: a cura dos cristais, o casulo, a contagem da destruição
+      const chaveR = tn && tn.on ? (tn.cid || '') + ':' + (tn.round || 1) : '';
+      if (tn && tn.on && (tn.round || 1) > 1 && c.prR !== chaveR) {
+        muda.prR = chaveR;
+        const curas = objs.filter(o => o.arena.k === 'cura' && vivo(o) && !o.arena.morto), tot = curas.reduce((a, o) => a + (o.arena.n || 10), 0);
+        if (tot > 0) { const b2 = Store.get('tokens', b.id), v = barraDaVida(b2.bars); if (v) { Store.upd('tokens', b.id, { bars: b2.bars.map(x => (x === v ? barWith(x, { v: Math.min(v.m, v.v + tot) }) : x)) }); UI.toast(`Os cristais de cura deram +${tot} de Vida a ${tokName(b)}.`, { key: 'chefe-cura' }); } }
+        for (const o of objs.filter(o => o.arena.k === 'casulo' && vivo(o) && !o.arena.morto)) {
+          const n = (o.arena.n || 3) - 1;
+          if (n > 0) { Store.upd('tokens', o.id, { arena: Object.assign({}, o.arena, { n }), name: String(o.name).replace(/ \(\d+\)$/, '') + ' (' + n + ')' }); continue; }
+          const cria = newToken(sc, o.x, o.y, { name: o.arena.cria || 'Cria', color: '#8a3a5a', size: Math.max(1, o.size || 1), owner: null, lado: 'Inimigo', barVis: 'bar' });
+          cria.bars = barDefaults().map((bb, j) => (j === 0 ? Object.assign({}, bb, { v: 40, m: 40, on: true }) : Object.assign({}, bb, { on: false })));
+          Store.del('tokens', o.id); Store.add('tokens', cria);
+          avs.push(['casulo', 'O CASULO ECLODIU', (o.arena.cria || 'A cria') + ' saiu!']);
+        }
+        if (c.cd && !c.cd.on && (tn.round || 1) >= c.cd.r) { muda.cd = Object.assign({}, c.cd, { on: 1 }); avs.push(['final', 'GOLPE FINAL', c.cd.txt || tokName(b) + ' solta o golpe final!']); }
+      }
+      if (avs.length) { const a = avs[avs.length - 1]; Object.assign(muda, aviso(b, a[0], a[1], a[2])); }
+      if (Object.keys(muda).length) comChefe(b.id, muda);
+    }
+  }
+  let pend = 0;
+  const logo = () => { if (pend) return; pend = setTimeout(() => { pend = 0; try { if (isGM()) Store.tx('A arena do chefe', vigiar); } catch (e) { console.warn('arena do chefe', e); } }, 90); };
+  Store.on('commit', e => { if (e && e.label === 'A arena do chefe') return; logo(); });
+
+  /* ---------------- o tempo: a magia, a contagem, o intervalo, as falas ---------------- */
+  function conjurar(b, m) {
+    Store.tx('O chefe prepara: ' + m.n, () => comChefe(b.id, Object.assign({ cj: { n: m.n, v: m.av, max: m.av, ef: m.ef || m.txt || '' } }, aviso(b, 'magia', m.n.toUpperCase(), 'O chefe começou a preparar. Interrompam!'))));
+    UI.toast(`${m.n}: a barra de conjuração apareceu para todos. Sai em ${m.av} ${m.av === 1 ? 'vez' : 'vezes'} do chefe. Se alguém cortar, aperte "Interromper".`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-cj' });
+  }
+  function interromper(b) { if (!b.chefe.cj) return; Store.tx('Magia interrompida', () => comChefe(b.id, Object.assign({ cj: undefined }, aviso(b, 'corte', 'INTERROMPIDO', b.chefe.cj.n + ' foi cortada!')))); }
+  function intervalo(b) {
+    const on = !b.chefe.itv;
+    Store.tx(on ? 'Intervalo do chefe' : 'Fim do intervalo', () => comChefe(b.id, Object.assign({ itv: on ? 1 : undefined }, aviso(b, on ? 'intervalo' : 'volta', on ? 'O CHEFE SOBE' : 'O CHEFE VOLTOU', on ? tokName(b) + ' está fora de alcance. Cuidem da arena!' : tokName(b) + ' desceu para a luta.'))));
+  }
+  function falar(b, k) {
+    const txt = (b.chefe.falas || {})[k]; if (!txt) return;
+    Store.tx('Fala do chefe', () => comChefe(b.id, aviso(b, 'fala', tokName(b), txt)));
+  }
+  function atirar(arma) {
+    const sc = Store.scene(), b = sc.tokens.find(t => t.id === arma.arena.de); if (!b) return;
+    const cargas = arma.arena.n || 0; if (cargas <= 0) { UI.toast(`${tokName(arma)} está sem carga.`, { key: 'chefe-obj' }); return; }
+    const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+    let n = '';
+    UI.modal({ title: `${tokName(arma)} → ${tokName(b)}`, body: h('div', { class: 'ha-box' }, h('p', { class: 'ha-txt', text: `Quanto de dano? (Dano tier ${ROM[arma.arena.dn || 3]}). Sobram ${cargas - 1} ${cargas - 1 === 1 ? 'carga' : 'cargas'} depois deste tiro.` }),
+      h('input', { class: 'in num', id: 'arma-n', type: 'number', min: 0, max: 9999, placeholder: 'Dano tier ' + ROM[arma.arena.dn || 3], oninput: e => { n = e.target.value; } })),
+      actions: [{ label: 'Cancelar' }, { label: 'Disparar', kind: 'primary', run: () => {
+        const d = Math.round(Number(n) || 0);
+        Store.tx('Arma da arena', () => {
+          Store.upd('tokens', arma.id, { arena: Object.assign({}, arma.arena, { n: cargas - 1 }) });
+          const b2 = Store.get('tokens', b.id), v = barraDaVida(b2.bars); if (d > 0 && v) Store.upd('tokens', b.id, { bars: b2.bars.map(x => (x === v ? barWith(x, barAfter(x, -d)) : x)) });
+          comChefe(b.id, aviso(b, 'arma', String(tokName(arma)).toUpperCase(), d > 0 ? `${d} de dano em ${tokName(b)}!` : 'Disparou!'));
+        });
+      } }] });
+  }
+  function acionarAlavanca(o) {
+    const sc = Store.scene(), b = sc.tokens.find(t => t.id === o.arena.de); if (!b) return;
+    Store.tx('Alavanca acionada', () => {
+      comChefe(b.id, aviso(b, 'alavanca', String(tokName(o)).toUpperCase(), o.arena.txt || 'A armadilha da arena disparou!'));
+      if (o.arena.dn > 0 && COND_BY_ID.vulneravel) { const b2 = Store.get('tokens', b.id); if (!b2.conds.includes('vulneravel')) Store.upd('tokens', b.id, { conds: b2.conds.concat('vulneravel'), cinfo: Object.assign({}, b2.cinfo, { vulneravel: { d: 1, d0: 1 } }) }); }
+    });
+    UI.toast(`${tokName(o)}: ${o.arena.txt || 'acionada.'}` + (o.arena.dn > 0 ? ` (Dano tier ${['', 'I', 'II', 'III', 'IV', 'V'][o.arena.dn]} no chefe: use "Ataque com defesa")` : ''), { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-obj' });
+  }
+
+  /* ---------------- a barra grande: o que a arena dá ao chefe ---------------- */
+  function extras(b, sc) {
+    const objs = objsDe(sc, b).filter(o => vivo(o) && !o.arena.morto), c = b.chefe, out = [];
+    const n = k => objs.filter(o => o.arena.k === k).length;
+    if (n('escudo')) out.push(['cb-x esc', '🛡 Escudo · ' + n('escudo') + (n('escudo') === 1 ? ' cristal' : ' cristais')]);
+    if (n('cura')) out.push(['cb-x cura', '✚ Cura · ' + n('cura')]);
+    if (n('totem')) out.push(['cb-x totem', '🗿 +' + n('totem') + ' tier']);
+    if (n('add')) out.push(['cb-x add', '⛓ Intocável (' + n('add') + ')']);
+    if (c.itv) out.push(['cb-x itv', '☁ Fora de alcance']);
+    if (c.fraq) out.push(['cb-x fraq', '◆ Fraco a ' + c.fraq]);
+    if (c.cd && !c.cd.on && sc.turn && sc.turn.on) { const f = c.cd.r - (sc.turn.round || 1); out.push(['cb-x cd', '⏳ Golpe final em ' + Math.max(0, f) + (f === 1 ? ' rodada' : ' rodadas')]); }
+    const partes = objsDe(sc, b).filter(o => o.arena.k === 'parte');
+    const nodes = out.map(([cl, tx]) => h('span', { class: cl, text: tx }));
+    const linha = nodes.length || partes.length ? h('div', { class: 'cb-extras' }, ...nodes, ...partes.map(p => { const v = barraDaVida(p.bars), pc = v && v.m > 0 ? clamp(v.v / v.m, 0, 1) : 0; return h('span', { class: 'cb-parte' + (pc <= 0 ? ' caiu' : '') }, h('span', { text: tokName(p) }), h('i', { style: { '--p': Math.round(pc * 100) + '%' } })); })) : null;
+    const cj = c.cj ? h('div', { class: 'cb-cj', role: 'meter', 'aria-label': 'O chefe prepara ' + c.cj.n }, h('span', { text: '✨ ' + c.cj.n + ' — sai em ' + c.cj.v + (c.cj.v === 1 ? ' vez' : ' vezes') }), h('i', { style: { '--p': Math.round((1 - (c.cj.v - 1) / c.cj.max) * 100) + '%' } })) : null;
+    return [linha, cj].filter(Boolean);
+  }
+  function chave(b, sc) { const objs = objsDe(sc, b); return [objs.map(o => o.arena.k + (vivo(o) ? 1 : 0) + ((barraDaVida(o.bars) || {}).v || 0)).join(','), JSON.stringify(b.chefe.cj || ''), b.chefe.itv, b.chefe.fraq, JSON.stringify(b.chefe.cd || ''), sc.turn && sc.turn.round].join('|'); }
+
+  /* ---------------- o desenho: as correntes e os ícones dos objetos ---------------- */
+  function desenhar(c, sc) {
+    const gm = isGM(), T = performance.now() / 1000;
+    for (const o of sc.tokens) {
+      if (!o.arena || (o.hidden && !gm)) continue;
+      const b = sc.tokens.find(t => t.id === o.arena.de); if (!b) continue;
+      const [ox, oy] = centroTk(o, sc), [bx, by] = centroTk(b, sc), k = o.arena.k, s = (o.size || 1) * sc.cell;
+      if ((k === 'add' || k === 'parte') && vivo(o) && !o.arena.morto) {
+        // a corrente (ou o tendão) até o chefe: elos que balançam
+        const d = Math.hypot(bx - ox, by - oy), n = Math.max(3, Math.floor(d / (sc.cell * 0.35)));
+        c.save(); c.globalAlpha = 0.85; c.strokeStyle = k === 'add' ? '#c8c8d0' : '#a04848'; c.lineWidth = Math.max(1.5, sc.cell * (k === 'add' ? 0.05 : 0.12));
+        c.beginPath(); for (let i = 0; i <= n; i++) { const f = i / n, sag = Math.sin(f * Math.PI) * sc.cell * 0.4 * (1 + 0.1 * Math.sin(T * 2)); const x = ox + (bx - ox) * f, y = oy + (by - oy) * f + sag; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke();
+        if (k === 'add') { c.fillStyle = '#e8e8f0'; for (let i = 1; i < n; i += 2) { const f = i / n, x = ox + (bx - ox) * f, y = oy + (by - oy) * f + Math.sin(f * Math.PI) * sc.cell * 0.4; c.fillRect(x - 2, y - 2, 4, 4); } }
+        c.restore();
+      }
+      // o ícone em cima do token
+      const O = OBJ[k]; if (!O) continue;
+      c.save(); c.globalAlpha = vivo(o) || !temVida(o) ? 1 : 0.4; c.font = `${Math.round(s * 0.42)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (k === 'escudo' || k === 'cura' || k === 'elem') { const pul = 0.5 + 0.5 * Math.sin(T * 2 + ox); c.shadowColor = O.cor; c.shadowBlur = 8 + 8 * pul; }
+      c.fillText(O.ic, ox, oy - s * 0.62);
+      if (k === 'casulo' && o.arena.n) { c.font = `bold ${Math.round(s * 0.3)}px system-ui, sans-serif`; c.fillStyle = '#ffd23a'; c.shadowBlur = 0; c.fillText(String(o.arena.n), ox + s * 0.42, oy - s * 0.42); }
+      if (k === 'arma') { c.font = `bold ${Math.round(s * 0.26)}px system-ui, sans-serif`; c.fillStyle = '#ffd23a'; c.fillText('×' + (o.arena.n || 0), ox + s * 0.45, oy - s * 0.42); }
+      c.restore();
+    }
+    // o chefe no intervalo: fica clarinho (fora de alcance)
+    for (const b of sc.tokens) if (b.chefe && b.chefe.itv && (!b.hidden || gm)) { const [bx, by] = centroTk(b, sc), s = (b.size || 1) * sc.cell; c.save(); c.globalAlpha = 0.35 + 0.15 * Math.sin(T * 1.5); c.strokeStyle = '#bfe0ff'; c.lineWidth = 3; c.setLineDash([6, 6]); c.beginPath(); c.arc(bx, by, s * 0.7, 0, TAU); c.stroke(); c.restore(); }
+  }
+
+  /* ---------------- o painel do chefe e o editor ---------------- */
+  function painel(b, K) {
+    const sc = Store.scene(), objs = objsDe(sc, b), c = b.chefe;
+    const usaveis = objs.filter(o => (o.arena.k === 'alavanca' || o.arena.k === 'arma') && !o.arena.morto);
+    return h('div', { class: 'cm-btns' },
+      h('b', { text: 'Tempo e arena' }),
+      h('div', { class: 'row' },
+        c.cj ? K.btn('Interromper ' + c.cj.n, () => interromper(b), { kind: 'small primary', id: 'ca-corta' }) : null,
+        K.btn(c.itv ? 'Descer o chefe' : 'Intervalo (o chefe sobe)', () => intervalo(b), { kind: 'small', id: 'ca-itv', title: 'O chefe fica fora de alcance enquanto os jogadores cuidam da arena' })),
+      Object.keys(c.falas || {}).length ? h('div', { class: 'row cm-falas' }, ...Object.keys(c.falas).map(k => K.btn('💬 ' + ({ ent: 'Entrada', fase: 'Fase', meio: 'Meia Vida', furia: 'Fúria', morte: 'Derrota', golpe: 'Golpe' }[k] || k), () => falar(b, k), { kind: 'small', id: 'ca-fala-' + k, title: c.falas[k] }))) : null,
+      (c.ditos || []).filter(k => OBJ[k] && !objs.some(o => o.arena.k === k)).length ? h('div', { class: 'cm-ditos' }, h('span', { class: 'note', text: 'Esta arena pede:' }), ...(c.ditos || []).filter(k => OBJ[k] && !objs.some(o => o.arena.k === k)).map(k => K.btn(OBJ[k].ic + ' Pôr ' + OBJ[k].n.toLowerCase(), () => por(b, k), { kind: 'small primary', id: 'ca-dito-' + k }))) : null,
+      usaveis.length ? h('div', { class: 'row' }, ...usaveis.map(o => K.btn((o.arena.k === 'arma' ? '🎯 Disparar ' : '🕹 Acionar ') + tokName(o) + (o.arena.k === 'arma' ? ' (×' + (o.arena.n || 0) + ')' : ''), () => (o.arena.k === 'arma' ? atirar(o) : acionarAlavanca(o)), { kind: 'small', id: 'ca-u-' + o.id }))) : null,
+      h('div', { class: 'cm-grade' }, ...ORDEM.map(k => h('button', { type: 'button', class: 'btn small cm-b', id: 'ca-por-' + k, title: OBJ[k].d, onclick: () => por(b, k) }, h('span', { class: 'cm-ic', text: OBJ[k].ic }), h('span', { text: OBJ[k].n })))));
+  }
+  // o passo "Arena" do editor: os objetos (o que cada um faz e os números de quando põe)
+  function passoArena(b, K, pintar) {
+    const st = mira;      // (nada a guardar aqui)
+    const cfg = passoArena.cfg = passoArena.cfg || { el: 'fogo', casulo: 3, cria: 'Cria', cura: 10, arma: 3, armaDn: 3, txt: '' };
+    return [
+      h('p', { class: 'cm-ajuda', text: 'Os objetos da arena entram no mapa com um clique. Escolha um, clique em "Pôr no mapa" e depois no lugar. O site cuida do resto: o escudo volta na vez do chefe, a cura entra na volta da rodada, o casulo conta, as correntes aparecem.' }),
+      h('div', { class: 'cm-cat' }, ...ORDEM.map(k => h('div', { class: 'cm-card ca-card' },
+        h('span', { class: 'cm-ic', text: OBJ[k].ic }), h('b', { text: OBJ[k].n }), h('small', { text: OBJ[k].d }),
+        k === 'elem' ? K.seg('ca-el', cfg.el, ELEMS.slice(0, 4), x => { cfg.el = x; pintar(); }) : null,
+        k === 'casulo' ? K.stepper('ca-cas', cfg.casulo, 1, 9, x => { cfg.casulo = x; }, 'Rodadas para eclodir') : null,
+        k === 'cura' ? K.stepper('ca-cura', cfg.cura, 1, 999, x => { cfg.cura = x; }, 'Cura por rodada') : null,
+        k === 'arma' ? K.stepper('ca-arma', cfg.arma, 1, 20, x => { cfg.arma = x; }, 'Cargas') : null,
+        h('button', { type: 'button', class: 'btn small', id: 'ca-ed-' + k, text: 'Pôr no mapa', onclick: () => { UI.closeModal && UI.closeModal(); por(Store.get('tokens', b.id) || b, k, { el: cfg.el, n: k === 'casulo' ? cfg.casulo : k === 'cura' ? cfg.cura : k === 'arma' ? cfg.arma : undefined, cria: cfg.cria }); } })))),
+      h('p', { class: 'note', text: 'Depois de pôr, selecione o objeto para mudar o nome, a Vida e, nas alavancas e partes, escrever o que acontecem (nas Anotações).' }),
+    ];
+  }
+  function passoTempo(b, K, mudaC) {
+    const c = b.chefe, f = c.falas || {};
+    const fala = (k, rot, ph) => K.field(rot, h('input', { class: 'in', id: 'ct-f-' + k, maxlength: 200, value: f[k] || '', placeholder: ph, onchange: e => mudaC({ falas: Object.assign({}, (Store.get('tokens', b.id).chefe || {}).falas, { [k]: e.target.value.trim() || undefined }) }, 'Fala do chefe') }), 'stack');
+    return [
+      h('p', { class: 'cm-ajuda', text: 'A contagem da destruição: se o chefe não cair até a rodada marcada, vem o golpe final (todos veem quanto falta na barra). As falas aparecem num balão para todos: na hora certa, você aperta o botão da fala na seção Chefe.' }),
+      K.field('Golpe final na rodada (0 = sem)', K.stepper('ct-cd', (c.cd && c.cd.r) || 0, 0, 40, x => mudaC({ cd: x > 0 ? Object.assign({}, c.cd, { r: x }) : undefined }, 'Contagem da destruição'), 'Rodada')),
+      c.cd ? K.field('O que é o golpe final', h('input', { class: 'in', id: 'ct-cdtxt', maxlength: 160, value: c.cd.txt || '', placeholder: 'ex.: a sala inteira desaba (Dano tier V em todos)', onchange: e => mudaC({ cd: Object.assign({}, Store.get('tokens', b.id).chefe.cd, { txt: e.target.value.trim() }) }, 'Contagem da destruição') }), 'stack') : null,
+      h('b', { text: 'Falas do chefe' }),
+      fala('ent', 'Na entrada', 'ex.: Vocês vieram morrer aqui?'),
+      fala('fase', 'Na troca de fase', 'ex.: Agora vocês vão ver meu poder!'),
+      fala('meio', 'Com meia Vida', 'ex.: Impossível…'),
+      fala('furia', 'Na fúria', 'ex.: CHEGA!'),
+      fala('golpe', 'Num golpe forte', 'ex.: Ajoelhem-se!'),
+      fala('morte', 'Na derrota', 'ex.: Isto… não acabou…'),
+    ];
+  }
+  // a arena gerada já vem com as mecânicas que combinam (o chefe da arena nasce montado)
+  const PRESETS = {
+    coliseu: { mec: ['cone', 'juntar', 'pilar'], obj: [] }, trono: { mec: ['linha', 'olhar', 'conjura'], obj: ['totem'] },
+    mausoleu: { mec: ['espalhar', 'bomba', 'mare'], obj: ['casulo'] }, covil: { mec: ['cone', 'teto', 'rosca'], obj: ['escudo'] },
+    altar: { mec: ['torre', 'conjura', 'perto'], obj: ['cura'] }, ponte: { mec: ['vento', 'despenca', 'linha'], obj: [] },
+    topo: { mec: ['vento', 'circulo', 'conjura'], obj: [] }, circulo: { mec: ['torre', 'espalhar', 'rosca'], obj: ['totem'] },
+    vampiro: { mec: ['olhar', 'batata', 'juntar'], obj: ['add'] }, clareira: { mec: ['espalhar', 'cone', 'perto'], obj: ['casulo'] },
+    fosso: { mec: ['mare', 'despenca', 'circulo'], obj: ['escudo'] }, ratos: { mec: ['espalhar', 'bomba', 'perto'], obj: ['casulo'] },
+    lago: { mec: ['despenca', 'rosca', 'sequencia'], obj: ['elem'] }, forja: { mec: ['mare', 'linha', 'bomba'], obj: ['escudo'] },
+    fantasma: { mec: ['vento', 'olhar', 'corrente'], obj: ['preso'] }, biblioteca: { mec: ['conjura', 'sequencia', 'batata'], obj: ['elem'] },
+    pantano: { mec: ['mare', 'espalhar', 'conjura'], obj: ['cura'] }, espelhos: { mec: ['olhar', 'sequencia', 'cone'], obj: ['add'] },
+    mina: { mec: ['teto', 'pilar', 'juntar'], obj: ['escudo'] }, ilhas: { mec: ['vento', 'despenca', 'circulo'], obj: ['arma'] },
+    suspensa: { mec: ['despenca', 'corrente', 'linha'], obj: ['alavanca'] }, espaco: { mec: ['rosca', 'teto', 'conjura'], obj: ['escudo'] },
+  };
+  function chefeDaArena(tipo, nome) {
+    const pr = PRESETS[tipo] || { mec: ['circulo', 'cone'], obj: [] };
+    const mec = typeof ChefeMec !== 'undefined' ? pr.mec.map(k => ChefeMec.limpaMec({ k, id: uid('mc') })).filter(Boolean) : [];
+    return Object.assign({ seg: 10, mec }, pr.obj.length ? { ditos: pr.obj.slice() } : null);
+  }
+  return { OBJ, ORDEM, por, mirando, cancelar, clique, vigiar, conjurar, interromper, intervalo, falar, atirar, acionarAlavanca, extras, chave, desenhar, painel, passoArena, passoTempo, PRESETS, chefeDaArena };
 })();
 /* ---------------------------------------------------------------
    10g5. CAMPO — o campo de batalha (lote 18)
@@ -67933,7 +68317,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, barraDaVida, Chefe, ChefeMec, Arena, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

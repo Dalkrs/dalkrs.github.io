@@ -4071,6 +4071,9 @@ const Masmorra = (() => {
         if (Props.P[id]) { const t = Props.novo(sc, id, (a.entrada.x - 0.5) * c, (a.entrada.y - 0.5) * c, 1, true); if (fora) t.cena = fora.id; sc.tokens.push(t); }
       }
       sc.fases = JSON.parse(JSON.stringify(a.fases.map(f => Object.assign({}, f, { m: f.m.filter(x => x.on !== false) })).filter(f => f.m.length)));
+      // (lote 418) o chefe da arena já nasce montado: as mecânicas que combinam com a arena, as fases avisando pela Vida
+      // (a 2ª em 50%, a 3ª em 25%) e os objetos sugeridos (o mestre põe no mapa com um clique)
+      if (typeof ChefeArena !== 'undefined') { ch.chefe = ChefeArena.chefeDaArena(a.tipo, CHEFE_ARENA[a.tipo]); sc.fases.forEach((f, i) => { if (!f.gat) f.gat = { pct: [50, 25, 10][i] || 10, modo: 'aviso' }; }); }
       sc.light = 'penumbra'; sc.tone = 'noite';
       if (a.tipo === 'coliseu' || a.tipo === 'circulo' || a.tipo === 'topo') { sc.light = 'claro'; sc.tone = 'entardecer'; }
     }

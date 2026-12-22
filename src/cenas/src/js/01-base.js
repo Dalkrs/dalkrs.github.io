@@ -1185,7 +1185,19 @@ function chefeLimpo(c) {
   if (c.off) o.off = 1;                                   // a barra escondida
   if (typeof c.som === 'string' && SONS_MOMENTO.some(x => x.id === c.som)) o.som = c.som;
   if (Number.isFinite(c.ent)) o.ent = c.ent;
-  if (c.av && typeof c.av === 'object' && Number.isFinite(c.av.n) && ['ent', 'fase', 'furia'].includes(c.av.k)) o.av = { n: c.av.n, k: c.av.k, t: String(c.av.t || '').slice(0, 40), s: String(c.av.s || '').slice(0, 120) };
+  if (c.av && typeof c.av === 'object' && Number.isFinite(c.av.n) && /^[a-z]{2,12}$/.test(c.av.k)) o.av = { n: c.av.n, k: c.av.k, t: String(c.av.t || '').slice(0, 60), s: String(c.av.s || '').slice(0, 160) };
+  // (lotes 415-418) a sequência (só o mestre), a fraqueza, a magia que o chefe prepara (cj), a contagem (cd), o intervalo,
+  // as falas, o escudo dos cristais e o que já foi feito em cada vez (pr)
+  if (typeof c.seq === 'string' && c.seq) o.seq = c.seq.slice(0, 12);
+  if (typeof c.fraq === 'string' && c.fraq) o.fraq = c.fraq.slice(0, 20);
+  if (c.cj && typeof c.cj === 'object' && c.cj.v > 0) o.cj = { n: String(c.cj.n || 'Magia').slice(0, 40), v: clamp(Math.round(c.cj.v), 1, 9), max: clamp(Math.round(c.cj.max || c.cj.v), 1, 9), ef: String(c.cj.ef || '').slice(0, 160) };
+  if (c.cd && typeof c.cd === 'object' && c.cd.r > 0) o.cd = Object.assign({ r: clamp(Math.round(c.cd.r), 1, 99), txt: String(c.cd.txt || '').slice(0, 160) }, c.cd.on ? { on: 1 } : null);
+  if (c.itv) o.itv = 1;
+  if (c.falas && typeof c.falas === 'object') { const f = {}; for (const k of ['ent', 'fase', 'meio', 'furia', 'morte', 'golpe']) if (typeof c.falas[k] === 'string' && c.falas[k].trim()) f[k] = c.falas[k].slice(0, 200); if (Object.keys(f).length) o.falas = f; }
+  if (Number.isFinite(c.esc) && c.esc > 0) o.esc = clamp(Math.round(c.esc), 1, 9999);
+  if (typeof c.pr === 'string') o.pr = c.pr.slice(0, 60);
+  if (typeof c.prR === 'string') o.prR = c.prR.slice(0, 60);
+  if (Array.isArray(c.ditos)) o.ditos = c.ditos.filter(x => typeof x === 'string').slice(0, 8);
   if (c.fu && typeof c.fu === 'object' && c.fu.r > 0) o.fu = Object.assign({ r: clamp(Math.round(c.fu.r), 1, 99), txt: String(c.fu.txt || '').slice(0, 160) }, c.fu.on ? { on: 1 } : null);
   if (Array.isArray(c.rot)) { const r = c.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (r.length) o.rot = r; }
   if (Number.isFinite(c.ri)) o.ri = clamp(Math.round(c.ri), 0, 99);
@@ -1292,6 +1304,7 @@ function normalizeScene(sc) {
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
+    if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
     if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
     if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
