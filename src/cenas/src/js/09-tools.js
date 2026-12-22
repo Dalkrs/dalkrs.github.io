@@ -1474,12 +1474,14 @@ const Tools = (() => {
     }
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
+    if (e.button === 2 && typeof Chefe !== 'undefined' && Chefe.mirando()) { Chefe.cancelar(); return; }      // (lote 413)
     if (e.button === 2 && typeof Ataque !== 'undefined' && Ataque.ativa()) { Ataque.cancelar(); return; }        // (lote 318) a mira do ataque
     if (e.button === 2) { rdown = { sx: e.clientX, sy: e.clientY, vx: App.view.x, vy: App.view.y, moved: false }; return; }
     if (e.button !== 0) return;
     // (lote 8) escolhendo o real de um Clone: o clique escolhe (não seleciona nem arrasta)
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
+    if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined' && Ataque.clique(p)) return;                        // (lote 318) a mira do ataque
     if (typeof PainelBarras !== 'undefined' && PainelBarras.cliqueNoSelo(p)) return;      // (lote 44) o selo do painel de barras

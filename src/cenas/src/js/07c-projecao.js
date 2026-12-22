@@ -109,6 +109,7 @@ const Proj = (() => {
   function tokenPublico(t, jogadores, grupos) {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
+    if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     delete o.ref;                                                     // (lote 22) o que o ponto de reforço guarda
     delete o.best; delete o.saque; delete o.bestEq;                   // (lote 29) o inimigo do Bestiário e o saque no chão (lote 33: e o equipamento dele)
@@ -400,7 +401,10 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && /^Ataque: Dano tier [IV]+$/.test(v.notes) ? { notes: v.notes } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
+      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
+      // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
+      v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
+      Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {

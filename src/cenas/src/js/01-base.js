@@ -1176,6 +1176,23 @@ const SONS_MOMENTO = [
   { id: 'trovao', n: 'Trovão' }, { id: 'gongo', n: 'Gongo' }, { id: 'tambores', n: 'Tambores de guerra' },
   { id: 'sino', n: 'Sino' }, { id: 'tremor', n: 'Tremor de terra' }, { id: 'misterio', n: 'Mistério' },
 ];
+// (lote 413) o chefe do token (10g4c-chefe.js): a limpeza fica aqui, porque a cena é limpa antes de o módulo existir
+function chefeLimpo(c) {
+  if (!c || typeof c !== 'object') return null;
+  const o = { seg: [5, 10, 20].includes(c.seg) ? c.seg : 10 };
+  if (typeof c.tit === 'string' && c.tit.trim()) o.tit = c.tit.slice(0, 60);
+  if (c.num) o.num = 1;
+  if (c.off) o.off = 1;                                   // a barra escondida
+  if (typeof c.som === 'string' && SONS_MOMENTO.some(x => x.id === c.som)) o.som = c.som;
+  if (Number.isFinite(c.ent)) o.ent = c.ent;
+  if (c.av && typeof c.av === 'object' && Number.isFinite(c.av.n) && ['ent', 'fase', 'furia'].includes(c.av.k)) o.av = { n: c.av.n, k: c.av.k, t: String(c.av.t || '').slice(0, 40), s: String(c.av.s || '').slice(0, 120) };
+  if (c.fu && typeof c.fu === 'object' && c.fu.r > 0) o.fu = Object.assign({ r: clamp(Math.round(c.fu.r), 1, 99), txt: String(c.fu.txt || '').slice(0, 160) }, c.fu.on ? { on: 1 } : null);
+  if (Array.isArray(c.rot)) { const r = c.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (r.length) o.rot = r; }
+  if (Number.isFinite(c.ri)) o.ri = clamp(Math.round(c.ri), 0, 99);
+  if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
+  for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];
+  return o;
+}
 const idsOk = (a, max) => (Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && x && x.length <= 40))].slice(0, max) : []);
 function cleanLembrete(o) {
   if (!o || typeof o !== 'object') return null;
@@ -1229,6 +1246,11 @@ function normalizeScene(sc) {
   if (!Array.isArray(sc.targets)) sc.targets = [];
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
+  // (lote 413) o gatilho da fase pela Vida do chefe (pct, modo 'aviso' | 'auto') e os golpes dela (o roteiro)
+  if (sc.fases) for (const f of sc.fases) {
+    if (f.gat && typeof f.gat === 'object' && f.gat.pct > 0 && ['aviso', 'auto'].includes(f.gat.modo)) f.gat = { pct: clamp(Math.round(Number(f.gat.pct)), 1, 99), modo: f.gat.modo }; else delete f.gat;
+    if (Array.isArray(f.rot)) { f.rot = f.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (!f.rot.length) delete f.rot; } else delete f.rot;
+  }
   // (lote 47) os lembretes por rodada e os momentos preparados (só do mestre)
   if (Array.isArray(sc.lembretes)) { sc.lembretes = sc.lembretes.map(cleanLembrete).filter(Boolean).slice(0, 30); if (!sc.lembretes.length) delete sc.lembretes; } else delete sc.lembretes;
   if (Array.isArray(sc.momentos)) { sc.momentos = sc.momentos.map(cleanMomento).filter(Boolean).slice(0, 20); if (!sc.momentos.length) delete sc.momentos; } else delete sc.momentos;
@@ -1266,6 +1288,7 @@ function normalizeScene(sc) {
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
+    if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
     if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
     if (Array.isArray(t.atk)) { t.atk = t.atk.filter(y => y && typeof y === 'object').slice(0, 4).map(y => Object.assign({ n: String(y.n || 'Ataque').slice(0, 30), k: ['corpo', 'dist', 'magia'].includes(y.k) ? y.k : 'corpo', a: ['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(y.a) ? y.a : 'FOR', dn: clamp(Math.round(Number(y.dn) || 1), 1, 5) }, y.al > 0 ? { al: clamp(Math.round(Number(y.al)), 1, 30) } : null)); if (!t.atk.length) delete t.atk; } else delete t.atk;

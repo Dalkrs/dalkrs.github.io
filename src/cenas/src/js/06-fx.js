@@ -1251,6 +1251,28 @@ const FX = (() => {
         }
       },
     },
+    // (lote 413) o golpe avisado do chefe: a área vermelha que pulsa, os anéis que fecham para o meio e o sinal de perigo
+    perigo: {
+      n: 'Perigo (golpe avisado)', tint: '#4a0408', base: 0.28, edge: '#ff3a3a', glow: true, g: 'magia',
+      regra: 'o próximo golpe do chefe cai aqui: saia da área',
+      draw(c, g, t, pow) {
+        c.globalCompositeOperation = 'lighter';
+        const p = 0.5 + 0.5 * Math.sin(t * 5);
+        blob(c, g.cx, g.cy, g.inR * 1.05, '#ff1a1a', (0.16 + 0.14 * p) * pow);
+        c.lineWidth = Math.max(2, g.cell * 0.09);
+        for (let k = 0; k < 3; k++) {
+          const f = 1 - ((t * 0.6 + k / 3) % 1), r = g.inR * (0.15 + 0.85 * f);
+          c.strokeStyle = '#ff4a4a'; c.globalAlpha = (0.15 + 0.6 * (1 - f)) * pow;
+          c.beginPath(); c.arc(g.cx, g.cy, Math.max(1, r), 0, TAU); c.stroke();
+        }
+        c.globalCompositeOperation = 'source-over';
+        const s = Math.max(g.cell * 0.5, g.inR * 0.28);
+        c.globalAlpha = (0.75 + 0.25 * p) * pow; c.fillStyle = '#ffd23a'; c.strokeStyle = '#5a0000'; c.lineWidth = Math.max(1.5, s * 0.08);
+        c.beginPath(); c.moveTo(g.cx, g.cy - s * 0.6); c.lineTo(g.cx + s * 0.55, g.cy + s * 0.4); c.lineTo(g.cx - s * 0.55, g.cy + s * 0.4); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#5a0000'; c.fillRect(g.cx - s * 0.05, g.cy - s * 0.3, s * 0.1, s * 0.4); c.fillRect(g.cx - s * 0.05, g.cy + s * 0.18, s * 0.1, s * 0.1);
+        c.globalAlpha = 1;
+      },
+    },
     luaSangue: {
       n: 'Lua de sangue', tint: '#3a060c', base: 0.34, edge: '#ff4a5a', glow: true, g: 'sagrado', cond: 'furia',
       regra: 'quem começa a vez dentro entra em Fúria (o mestre confirma)',

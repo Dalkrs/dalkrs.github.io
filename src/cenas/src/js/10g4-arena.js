@@ -148,14 +148,20 @@ const Arena = (() => {
     if (!f) return;
     UI.modal({ title: 'Acionar a ' + f.nome.toLowerCase() + '?', text: 'O que muda na arena (dá para desfazer):',
       body: h('ul', { class: 'ar-previa', id: 'ar-previa' }, f.m.map(m => h('li', { text: textoDaMudanca(m) }))),
-      actions: [{ label: 'Cancelar' }, { label: 'Acionar a ' + f.nome.toLowerCase(), kind: 'primary', run: () => {
-        Store.tx(f.nome + ' da arena', () => {
-          const agora = Store.scene();
-          for (const m of f.m) aplicar(agora, m, i);
-          Store.scn({ fases: agora.fases.map((x, k) => (k === i ? Object.assign({}, x, { feita: true }) : x)) });
-        });
-        UI.toast(f.nome + ': ' + f.m.map(textoDaMudanca).join('; ') + '.', { action: 'Desfazer', run: Tools.undo, long: true, key: 'arena-fase' });
-      } }] });
+      actions: [{ label: 'Cancelar' }, { label: 'Acionar a ' + f.nome.toLowerCase(), kind: 'primary', run: () => { acionarJa(i); } }] });
+  }
+  // (lote 413) acionar sem perguntar (a fase automática do chefe): tudo num passo; o aviso grande do chefe, se tiver
+  function acionarJa(i) {
+    const sc = Store.scene(); if (!isGM() || !sc) return false;
+    const f = fases(sc).find(x => x.i === i); if (!f || f.feita) return false;
+    Store.tx(f.nome + ' da arena', () => {
+      const agora = Store.scene();
+      for (const m of f.m) aplicar(agora, m, i);
+      Store.scn({ fases: agora.fases.map((x, k) => (k === i ? Object.assign({}, x, { feita: true }) : x)) });
+      if (typeof Chefe !== 'undefined') Chefe.naFase(f);
+    });
+    UI.toast(f.nome + (f.m.length ? ': ' + f.m.map(textoDaMudanca).join('; ') : '') + '.', { action: 'Desfazer', run: Tools.undo, long: true, key: 'arena-fase' });
+    return true;
   }
   // a seção da aba Cena (só o mestre; só numa arena)
   function secao(K) {
@@ -169,5 +175,5 @@ const Arena = (() => {
         f.feita ? null : btn('Acionar a ' + f.nome.toLowerCase() + '…', () => acionar(f.i), { id: 'ar-acionar-' + f.n, kind: proxima(sc) && proxima(sc).i === f.i ? 'primary' : null }))),
       note('Os reforços chegam nos pontos marcados (ocultos para os jogadores). Cada fase é um passo: o Desfazer volta.'));
   }
-  return { LUGAR, NOTA, fases, proxima, acionar, secao, textoDaMudanca, chaveDe };
+  return { LUGAR, NOTA, fases, proxima, acionar, acionarJa, secao, textoDaMudanca, chaveDe, MUDANCAS_TXT: textoDaMudanca };
 })();

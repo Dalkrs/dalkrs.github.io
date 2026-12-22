@@ -2669,6 +2669,7 @@ const UI = (() => {
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
       KitTok.secao(t, UI.kit),                                               // (lote 387) a tabela que ele carrega (poções)
       Vivo.secao(t, UI.kit),                                                 // (lote 391) o token vivo (serpente, chefe, tentáculos)
+      typeof Chefe !== 'undefined' ? Chefe.secao(t, UI.kit) : null,          // (lote 413) o chefe: a barra grande, a entrada, as fases, a fúria, o roteiro
       menteBox(t),
       fadigaBox(t),
       numsBox(t, true),
