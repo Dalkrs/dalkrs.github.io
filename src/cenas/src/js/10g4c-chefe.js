@@ -25,7 +25,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri;
+    delete c.rot; delete c.ri; delete c.mec;
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
     return c;
@@ -137,9 +137,10 @@ const Chefe = (() => {
 
   /* ---------------- o golpe avisado ---------------- */
   function marcar(t, r) { mira = { de: t.id, r: r || 2 }; UI.toast('Clique no mapa onde o próximo golpe vai cair. Todos veem o aviso até a próxima vez do chefe. (Botão direito cancela.)', { key: 'chefe-mira', long: true }); }
-  const mirando = () => !!mira;
-  const cancelar = () => { mira = null; };
+  const mirando = () => !!mira || (typeof ChefeMec !== 'undefined' && ChefeMec.mirando());
+  const cancelar = () => { mira = null; if (typeof ChefeMec !== 'undefined') ChefeMec.cancelar(); };
   function clique(p) {
+    if (typeof ChefeMec !== 'undefined' && ChefeMec.clique(p)) return true;
     if (!mira) return false;
     const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), r = mira.r; mira = null;
     if (!t) return true;
@@ -166,39 +167,20 @@ const Chefe = (() => {
   /* ---------------- a seção do token (o mestre) ---------------- */
   function secao(t, K) {
     if (!isGM() || t.prop) return null;
-    const c = t.chefe, sc = Store.scene();
-    if (!c) return K.secR('s-chefe', 'Chefe', false, '', K.toggle('cf-on', false, x => { if (x) Store.tx('É um chefe', () => Store.upd('tokens', t.id, { chefe: { seg: 10 } })); }, 'É um chefe (a barra grande, a entrada, as fases)'),
-      K.note('O chefe ganha a barra grande embaixo do mapa, a entrada de cinema, as fases pela Vida, a fúria e o roteiro dos golpes.'));
-    const fs = Array.isArray(sc.fases) ? sc.fases : [];
-    const mudaFase = (i, p, rot) => Store.tx(rot, () => Store.scn({ fases: Store.scene().fases.map((f, k) => (k === i ? Object.assign({}, f, p) : f)) }));
-    const g = golpes(sc, t);
+    const c = t.chefe;
+    if (!c) return K.secR('s-chefe', 'Chefe', false, '', K.toggle('cf-on', false, x => { if (x) Store.tx('É um chefe', () => Store.upd('tokens', t.id, { chefe: { seg: 10 } })); }, 'É um chefe'),
+      h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar' })),
+      K.note('O chefe ganha a barra grande embaixo do mapa, a entrada de cinema, as mecânicas (as áreas para fugir), as fases pela Vida, a fúria e o roteiro dos golpes.'));
+    const g = golpes(Store.scene(), t);
     return K.secR('s-chefe', 'Chefe', true, c.tit || 'a barra grande',
-      K.toggle('cf-on', true, x => { if (!x) Store.tx('Não é mais chefe', () => Store.upd('tokens', t.id, { chefe: undefined })); }, 'É um chefe'),
-      K.field('Título', h('input', { class: 'in', id: 'cf-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => muda(t, { tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
-      K.field('A barra em gomos de', K.seg('cf-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => muda(t, { seg: Number(x) }, 'Gomos da barra')), 'stack'),
-      K.toggle('cf-num', !!c.num, x => muda(t, { num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),
+      h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
+        K.btn('Entrada de cinema', () => { const n = Date.now(); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, { hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) })); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
+      ChefeMec.botoes(t, K),
+      h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
+        K.btn('Golpe grande…', () => marcar(t, 4), { kind: 'small', id: 'cf-aviso4' }),
+        K.btn('Próximo golpe', () => proximoGolpe(Store.get('tokens', t.id) || t), { kind: 'small', id: 'cf-golpe', title: 'Mostra o próximo golpe do roteiro: ' + g.de })),
       K.toggle('cf-off', !c.off, x => muda(t, { off: x ? undefined : 1 }, 'Barra do chefe'), 'Mostrar a barra grande'),
-      K.field('Som da entrada', K.seg('cf-som', c.som || 'tambores', SONS_MOMENTO.map(x => [x.id, x.n]), x => muda(t, { som: x }, 'Som da entrada')), 'stack'),
-      h('div', { class: 'row' }, K.btn('Entrada de cinema', () => { const n = Date.now(); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, { hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) })); }, { kind: 'small primary', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
-      // a fúria
-      K.field('Fúria na rodada', K.stepper('cf-fur', (c.fu && c.fu.r) || 0, 0, 30, x => muda(t, { fu: x > 0 ? Object.assign({}, c.fu, { r: x }) : undefined }, 'Fúria do chefe'), 'Rodada da fúria (0 = sem)')),
-      c.fu ? K.field('O que muda na fúria', h('input', { class: 'in', id: 'cf-furtxt', maxlength: 160, value: c.fu.txt || '', placeholder: 'ex.: +1 tier de dano e age duas vezes', onchange: e => muda(t, { fu: Object.assign({}, Store.get('tokens', t.id).chefe.fu, { txt: e.target.value.trim() }) }, 'Fúria do chefe') }), 'stack') : null,
-      c.fu && c.fu.on ? h('p', { class: 'note', text: 'Já está em fúria.' }) : null,
-      // o golpe avisado
-      h('div', { class: 'row' }, K.btn('Avisar o próximo golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
-        K.btn('Golpe grande…', () => marcar(t, 4), { kind: 'small', id: 'cf-aviso4' })),
-      // o roteiro
-      K.field('Golpes da fase 1 (um por linha)', h('textarea', { class: 'in', id: 'cf-rot', rows: 3, placeholder: 'Garras em quem estiver perto\nRugido: todos testam medo\nVoa para o alto', text: (c.rot || []).join('\n'), onchange: e => muda(t, { rot: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12), ri: 0 }, 'Roteiro do chefe') }), 'stack'),
-      h('div', { class: 'row' }, K.btn('Próximo golpe', () => proximoGolpe(Store.get('tokens', t.id) || t), { kind: 'small', id: 'cf-golpe', title: 'Mostra o próximo golpe do roteiro da fase de agora: ' + g.de })),
-      // as fases pela Vida
-      fs.length ? h('div', { class: 'cf-fases' }, h('b', { text: 'As fases pela Vida' }), ...fs.map((f, i) => h('div', { class: 'cf-fase' + (f.feita ? ' feita' : ''), 'data-fi': i },
-        h('span', { class: 'cf-fn', text: (f.nome || 'Fase ' + (i + 2)) + (f.feita ? ' · acionada' : '') }),
-        K.seg('cf-fm' + i, (f.gat && f.gat.modo) || 'mao', [['mao', 'Eu aciono'], ['aviso', 'Avisa'], ['auto', 'Sozinha']], x => mudaFase(i, { gat: x === 'mao' ? undefined : { pct: (f.gat && f.gat.pct) || [66, 33, 15][i] || 50, modo: x } }, 'Gatilho da fase')),
-        f.gat ? K.stepper('cf-fp' + i, f.gat.pct, 5, 95, x => mudaFase(i, { gat: Object.assign({}, f.gat, { pct: x }) }, 'Gatilho da fase'), 'Vida do chefe (%)') : null,
-        h('textarea', { class: 'in cf-frot', id: 'cf-frot' + i, rows: 2, placeholder: 'Golpes desta fase (um por linha)', text: (f.rot || []).join('\n'), onchange: e => mudaFase(i, { rot: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12) }, 'Golpes da fase') }))),
-        h('div', { class: 'row' }, K.btn('+ Fase', () => Store.tx('Nova fase', () => Store.scn({ fases: (Store.scene().fases || []).concat([{ n: fs.length + 2, nome: 'Fase ' + (fs.length + 2), m: [], gat: { pct: 30, modo: 'aviso' } }]) })), { kind: 'small', id: 'cf-fmais' })))
-        : h('div', { class: 'row' }, K.btn('+ Fase pela Vida', () => Store.tx('Nova fase', () => Store.scn({ fases: [{ n: 2, nome: 'Fase 2', m: [], gat: { pct: 50, modo: 'aviso' } }] })), { kind: 'small', id: 'cf-fmais' })),
-      K.note('"Sozinha": a fase entra quando a Vida do chefe chega no número. "Avisa": o site pergunta antes. A barra mostra as fases com uma marca.'));
+      K.toggle('cf-on', true, x => { if (!x) Store.tx('Não é mais chefe', () => Store.upd('tokens', t.id, { chefe: undefined })); }, 'É um chefe'));
   }
 
   // a cada mudança: a barra, os avisos e (no mestre) as fases e a fúria
@@ -207,5 +189,5 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

@@ -1667,7 +1667,7 @@ const Act = {
           if (!(e.dur > 0)) continue;
           const anchored = !!e.at && tn.list.some(x => x.id === e.at);
           if (!(anchored ? tn.cur === e.at : wrapped)) continue;
-          if (e.dur - 1 <= 0) { Store.del('effects', e.id); ended.push(`efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); continue; }
+          if (e.dur - 1 <= 0) { if (e.mec && typeof Chefe !== 'undefined') Chefe.quandoAcaba(e); Store.del('effects', e.id); ended.push(e.mec ? `mecânica ${e.mec.n || ''}` : `efeito ${(FX.P[e.fx] || FX.P.fogo).n}`); continue; }
           // (lote 331) a zona que cresce, diminui ou pulsa: muda na vez de quem lançou
           const zc = e.zc, p = { dur: e.dur - 1 };
           if (zc && zc.k) {

@@ -83,6 +83,8 @@ const FX = (() => {
       sample = (u, v) => { const a = u * R, b = (v - 0.5) * wd; return [x + cs * a - sn * b, y + sn * a + cs * b]; };
     } else {
       p.arc(x, y, R, 0, TAU);
+      // (lote 414) o anel (a rosquinha do chefe): o meio é furado e seguro
+      if (e.furo > 0 && e.furo < 1) { const ri = R * e.furo; p.moveTo(x + ri, y); p.arc(x, y, ri, 0, TAU, true); inR = R; }
       area = Math.PI * R * R;
       sample = (u, v) => { const rr = R * Math.sqrt(u), a = v * TAU; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; };
     }

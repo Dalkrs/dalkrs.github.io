@@ -1788,3 +1788,30 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cf-fase { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line, #3334); border-radius: 8px; }
 .cf-fase.feita { opacity: .6; }
 .cf-fn { font-weight: 700; }
+
+/* (lote 414) as mecânicas do chefe e o editor "Montar o chefe" */
+.cm-btns { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.cm-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cm-b { display: flex; align-items: center; gap: 6px; justify-content: flex-start; text-align: left; border-color: rgba(255,80,80,.45); }
+.cm-ic { width: 20px; text-align: center; flex: none; }
+.cm-janela { width: min(880px, 96vw); }
+.cm-ed { display: flex; flex-direction: column; gap: 12px; min-height: 420px; }
+.cm-passos { display: flex; gap: 6px; flex-wrap: wrap; }
+.cm-passo { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line, #3334); background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.cm-passo b { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(255,255,255,.08); font-size: 12px; }
+.cm-passo.on { border-color: var(--accent, #e8b04a); }
+.cm-passo.on b { background: var(--accent, #e8b04a); color: #1a1206; }
+.cm-conteudo { display: flex; flex-direction: column; gap: 10px; max-height: 56vh; overflow: auto; padding-right: 4px; }
+.cm-ajuda { margin: 0; padding: 8px 10px; border-left: 3px solid var(--accent, #e8b04a); background: rgba(232,176,74,.08); border-radius: 4px; font-size: 14px; line-height: 1.45; }
+.cm-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.cm-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 8px 10px; border: 1px solid var(--line, #3334); border-radius: 8px; background: rgba(255,255,255,.03); color: inherit; cursor: pointer; font: inherit; }
+.cm-card:hover { border-color: rgba(255,80,80,.6); }
+.cm-card .cm-ic { font-size: 18px; width: auto; }
+.cm-card small { opacity: .8; line-height: 1.35; }
+.cm-lista { display: flex; flex-direction: column; gap: 6px; }
+.cm-item { border: 1px solid var(--line, #3334); border-radius: 8px; padding: 6px 8px; }
+.cm-item.aberta { border-color: rgba(255,80,80,.55); }
+.cm-item-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cm-item-t small { opacity: .75; margin-right: auto; }
+.cm-item-c { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cm-nav { display: flex; justify-content: space-between; }

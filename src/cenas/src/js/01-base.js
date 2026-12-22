@@ -1189,6 +1189,7 @@ function chefeLimpo(c) {
   if (c.fu && typeof c.fu === 'object' && c.fu.r > 0) o.fu = Object.assign({ r: clamp(Math.round(c.fu.r), 1, 99), txt: String(c.fu.txt || '').slice(0, 160) }, c.fu.on ? { on: 1 } : null);
   if (Array.isArray(c.rot)) { const r = c.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (r.length) o.rot = r; }
   if (Number.isFinite(c.ri)) o.ri = clamp(Math.round(c.ri), 0, 99);
+  if (Array.isArray(c.mec)) { const l = c.mec.filter(m => m && typeof m === 'object' && typeof m.k === 'string').slice(0, 16).map(m => JSON.parse(JSON.stringify(m))); if (l.length) o.mec = l; }      // (lote 414) as mecânicas (10g4d)
   if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
   for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];
   return o;
@@ -1274,6 +1275,9 @@ function normalizeScene(sc) {
     if (!(e.rw > 0)) e.rw = side;
     if (!(e.rh > 0)) e.rh = side;
     e.apply = cleanApply(e.apply);
+    // (lote 414) a mecânica do chefe que esta área marca (resolve quando a contagem acaba) e o furo do anel
+    if (Number(e.furo) > 0 && Number(e.furo) < 1) e.furo = Math.round(Number(e.furo) * 100) / 100; else delete e.furo;
+    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '' }; else delete e.mec;
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite
     if (e.fx === 'portal' && !(Number.isFinite(e.x2) && Number.isFinite(e.y2))) { delete e.x2; delete e.y2; }
