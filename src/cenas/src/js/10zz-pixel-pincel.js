@@ -14,7 +14,7 @@ const PixelPincel = (() => {
   const COR_MAT = { X: '#4a6e78', H: '#966036', D: '#dcd6ca', C: '#423f45', '.': '#30503a', g: '#4f7d4a', t: '#735d40', e: '#8a6a45', j: '#6c9a57', r: '#6f6e79', R: '#84838d', p: '#a19fa6', c: '#93877b', l: '#65523f', P: '#8a8790', a: '#2c5e86', m: '#62616d', A: '#c2aa72', n: '#d2dde3', k: '#6e6a60', w: '#7a5838', L: '#e0622a', F: '#7d8a3c', S: '#a89a5a', G: '#857f74', b: '#3f4729', y: '#ad8f38', x: '#26232a', u: '#4a3a56', z: '#68745e', Q: '#8e98a6', _: 'transparent' };
   const TELHADOS = [['barro', 'Barro'], ['ardosia', 'Ardósia'], ['tabua', 'Tábua'], ['sape', 'Sapé'], ['cobre', 'Cobre'], ['chumbo', 'Chumbo'], ['laca', 'Laca'], ['verde', 'Verde'], ['ruina', 'Ruína aberta']];
   // (lote 258) as peças avulsas e os tamanhos e viradas da casa
-  const PECAS = [['arvore', 'Árvore'], ['torreR', 'Torre redonda'], ['torreQ', 'Torre quadrada'], ['barraca', 'Barraca'], ['lampiao', 'Lampião'], ['fonte', 'Fonte'], ['poco', 'Poço'], ['barco', 'Barco'], ['ponte', 'Ponte'], ['cerca', 'Cerca (arraste)']];
+  const PECAS = [['arvore', 'Árvore'], ['torreR', 'Torre redonda'], ['torreQ', 'Torre quadrada'], ['barraca', 'Barraca'], ['lampiao', 'Lampião'], ['fonte', 'Fonte'], ['poco', 'Poço'], ['barco', 'Barco'], ['ponte', 'Ponte'], ['cerca', 'Cerca (arraste)'], ['bicho', 'Bicho']];
   const TAM = { P: [2, 2.4], M: [2.6, 3.2], G: [3.4, 4.2] };
   const VIRADA = { N: 270, L: 0, S: 90, O: 180 };
   let corBarraca = 0;
@@ -177,6 +177,7 @@ const PixelPincel = (() => {
         case 'o': case 'c': case 'T': case 'f': ok = Math.hypot(x - o[1], y - o[2]) < o[3]; break;
         case 'v': ok = Math.abs(x - o[1]) < o[3] / 2 && Math.abs(y - o[2]) < 0.6; break;
         case 'y': ok = Math.hypot(x - o[1], y - o[2]) < 0.5; break;
+        case 'bicho': ok = Math.hypot(x - o[1], y - o[2]) < 0.6; break;      // (lote 423)
         case 'R': case 'J': case 'Z': case 'K': ok = Math.hypot(x - o[1], y - o[2]) < Math.max(0.45, o[3] || 0); break;      // (lote 327)
         case 'x': { const L2 = (o[3] - o[1]) ** 2 + (o[4] - o[2]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - o[1]) * (o[3] - o[1]) + (y - o[2]) * (o[4] - o[2])) / L2)); ok = Math.hypot(x - o[1] - t * (o[3] - o[1]), y - o[2] - t * (o[4] - o[2])) < 0.5; break; }
         default: ok = false;           // (a muralha não sai pelo pincel: ela é parede de verdade na cena)
@@ -205,6 +206,8 @@ const PixelPincel = (() => {
     if (ed.ferr === 'peca') {
       const x = um(p.x / c), y = um(p.y / c);
       if (ed.peca === 'cerca') { ed.cerca = [x, y]; return true; }       // a cerca vai de onde apertou até onde soltar
+      // (lote 423) o bicho: a espécie escolhida (ou o do Criador), virado para um lado e com a pelagem sorteada
+      if (ed.peca === 'bicho') { const ficha = ed.bichoFicha || null; ed.objs.push(['bicho', x, y, ficha ? 'criado' : (ed.bichoEsp || 'cavalo'), Math.floor(Math.random() * 4), ed.bichoCor != null ? ed.bichoCor : Math.floor(Math.random() * 5)].concat(ficha ? [ficha] : [])); ed.mexeu = true; desenharPrevia(); UI.toast('Bicho posto. Ele aparece no mapa (mexendo) quando você salvar.', { key: 'pxbicho' }); return true; }
       const nova = { arvore: ['T', x, y, 0.9, 0], torreR: ['o', x, y, 1.2], torreQ: ['q', um(x - 1), um(y - 1), um(x + 1), um(y + 1), ''], barraca: ['s', um(x - 1), um(y - 0.7), 2, 1.4, (corBarraca++) % 6],
         lampiao: ['y', x, y], fonte: ['f', x, y, 0.9, 0], poco: ['f', x, y, 0.5, 0], barco: ['v', x, y, 3], ponte: ['B', um(x - 1.5), um(y - 0.6), um(x + 1.5), um(y + 0.6), 'madeira'] }[ed.peca];
       if (nova) { ed.objs.push(nova); ed.mexeu = true; desenharPrevia(); }
@@ -383,6 +386,12 @@ const PixelPincel = (() => {
       ed.ferr === 'casa' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Tamanho:' }), seg('pxp-ct', ed.casaTam, [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], v => { ed.casaTam = v; }),
         h('span', { text: 'Porta para:' }), seg('pxp-vir', ed.virada, [['N', 'Norte'], ['L', 'Leste'], ['S', 'Sul'], ['O', 'Oeste']], v => { ed.virada = v; })) : null,
       ed.ferr === 'peca' ? h('div', { class: 'pxp-l' }, seg('pxp-pc', ed.peca, PECAS, v => { ed.peca = v; })) : null,
+      // (lote 423) os bichos: a espécie, a pelagem e o Criador de bichos
+      ed.ferr === 'peca' && ed.peca === 'bicho' && typeof Bichos !== 'undefined' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Bicho:' }),
+        h('select', { class: 'in', id: 'pxp-bicho', onchange: e => { const v = e.target.value; if (v.startsWith('c:')) { ed.bichoFicha = Bichos.criados()[Number(v.slice(2))] || null; } else { ed.bichoFicha = null; ed.bichoEsp = v; } } },
+          Bichos.LISTA.map(([k, n]) => h('option', { value: k, text: n, selected: !ed.bichoFicha && (ed.bichoEsp || 'cavalo') === k })).concat(Bichos.criados().map((b, i) => h('option', { value: 'c:' + i, text: '★ ' + (b.n || 'Bicho'), selected: ed.bichoFicha && ed.bichoFicha.n === b.n })))),
+        h('span', { text: 'Pelagem:' }), h('select', { class: 'in', id: 'pxp-bcor', onchange: e => { ed.bichoCor = e.target.value === '' ? null : Number(e.target.value); } }, [['', 'Sorteada'], [0, '1'], [1, '2'], [2, '3'], [3, '4'], [4, '5']].map(([k, n]) => h('option', { value: k, text: n, selected: String(ed.bichoCor == null ? '' : ed.bichoCor) === String(k) }))),
+        h('button', { type: 'button', class: 'btn', id: 'pxp-criador', onclick: () => Bichos.criador(b => { ed.bichoFicha = b; UI.toast('"' + (b.n || 'Bicho') + '" escolhido. Clique no mapa para pôr.', { key: 'pxbicho' }); }) }, 'Criador de bichos…')) : null,
       ed.ferr === 'girar' ? h('div', { class: 'pxp-l' }, h('span', { text: 'Clique numa casa (gira 90°), num prédio, numa torre quadrada ou numa ponte.' })) : null,
       h('div', { class: 'pxp-l' }, h('span', { text: 'Estação:' }), seg('pxp-est', ed.est, PixelMapa.ESTACAO_NOMES, v => { ed.est = v; ed.mexeu = true; desenharPrevia(); }),
         seg('pxp-noite', ed.noite ? '1' : '0', [['0', 'Dia'], ['1', 'Noite']], v => { ed.noite = v === '1'; ed.mexeu = true; desenharPrevia(); }),

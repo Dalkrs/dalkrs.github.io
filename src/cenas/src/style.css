@@ -1839,3 +1839,11 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 
 /* (lote 420) o selo de cor de cada chip da barra do chefe (um quadradinho de pixel, no lugar dos ícones) */
 .cb-x::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; vertical-align: 1px; background: currentColor; box-shadow: 1px 1px 0 rgba(0,0,0,.6); image-rendering: pixelated; }
+/* (lote 423) o Criador de bichos */
+.bc-modal { max-width: 720px; }
+.bc-grade { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.bc-prev { width: 160px; height: 160px; background: #5e7f45; border-radius: 10px; image-rendering: pixelated; flex: none; }
+.bc-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; flex: 1; min-width: 260px; }
+.bc-c { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.bc-salvos { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.bc-lista { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -55,6 +55,16 @@ const Biomas = (() => {
       rocha: true, pedra: 'mar', alto: [0.14, 0.05], clareira: 'grama', pref: 'borda', mar: true, viz: ['campo', 'selva', 'deserto'] },
     { id: 'tundra', n: 'Tundra', em: 'na tundra', pal: 'tundra', ter: 'neve', dens: 0.012, arv: () => 'pinheiro', enf: ['pedra', 'pedra', 'toco'], pedrinhas: 8, juncos: 0, neve: true,
       rocha: true, pedra: 'tundra', alto: [0.16, 0.05], clareira: ['#a3ab98', '#b3baa8', '#959d8a', '#c2c8b6'], pref: 'alto', lago: 'gelo', viz: ['neve', 'montanha', 'campo'] },
+    // (lote 423) os quatro novos: o manguezal (a lama e a água salobra entre as raízes), a floresta de cogumelos gigantes,
+    // o deserto de sal (a crosta branca rachada) e a geleira (o gelo azul e a neve)
+    { id: 'manguezal', n: 'Manguezal', em: 'no manguezal', pal: 'manguezal', ter: 'pantano', dens: 0.13, arv: () => 'mangue', enf: ['toco', 'arbusto'], pedrinhas: 0, juncos: 0.35, mata: true,
+      rocha: false, alto: [0.06, 0.02], morro: ['#8a9a6a', '#3e4a30', '#1a2014'], clareira: 'ilha', pref: 'baixo', poca: 'agua', viz: ['pantano', 'costa', 'selva'] },
+    { id: 'cogumelos', n: 'Floresta de cogumelos', em: 'na floresta de cogumelos', pal: 'cogumelos', ter: 'floresta', dens: 0.05, arv: E => E.arvore.floresta, enf: ['cogumelos', 'cogumelos', 'toco'], pedrinhas: 2, juncos: 0.05, mata: true,
+      rocha: false, alto: [0.16, 0.05], morro: ['#a090b0', '#4a3a5a', '#1e1626'], clareira: 'clareira', pref: null, viz: ['floresta', 'pantano', 'corrompida'] },
+    { id: 'sal', n: 'Deserto de sal', em: 'no deserto de sal', pal: 'sal', ter: 'deserto', dens: 0.004, arv: () => 'morta', enf: ['pedra'], pedrinhas: 3, juncos: 0,
+      rocha: true, pedra: 'canion', alto: [0.1, 0.03], clareira: 'areia', pref: null, viz: ['deserto', 'savana', 'montanha'] },
+    { id: 'geleira', n: 'Geleira', em: 'na geleira', pal: 'geleira', ter: 'neve', dens: 0.006, arv: () => 'pinheiro', enf: ['pedra', 'pedra'], pedrinhas: 6, juncos: 0, neve: true,
+      rocha: true, pedra: 'neve', alto: [0.2, 0.07], clareira: 'neveFunda', pref: 'alto', lago: 'gelo', viz: ['neve', 'tundra', 'montanha'] },
   ];
   const BIO = Object.fromEntries(LISTA.map(b => [b.id, b]));
   const IDS = LISTA.map(b => b.id), IDX = Object.fromEntries(IDS.map((id, k) => [id, k]));
