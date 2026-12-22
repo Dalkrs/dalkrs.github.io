@@ -185,5 +185,5 @@ const RelevoPx = (() => {
   const temRelevo = sc => !!(sc && sc.px && sc.px.alt);
   // (lote 392) é montanha? a Região livre guarda o bioma; o Encontro, o terreno (o do Mapa-múndi também chega assim)
   const ehMontanha = p => !!p && ([p.bioma, p.terreno, p.bioId, p.terrenoNome].includes('montanha') || !!(p.hex && p.hex.ter === 'montanha'));
-  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA, doTipo, noPlano, tipoDe, com, TIPO_DO_LUGAR };
+  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA, doTipo, noPlano, tipoDe, com, TIPO_DO_LUGAR, escadas };
 })();

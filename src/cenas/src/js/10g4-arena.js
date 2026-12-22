@@ -48,13 +48,13 @@ const Arena = (() => {
   /* ================= a aba da janela "Gerar um lugar…" ================= */
   function padrao() {
     const o = App.opt;
-    return { tipo: Masmorra.ARENAS.some(x => x[0] === o.arTipo) ? o.arTipo : 'coliseu', tamanho: Masmorra.TAM_ARENA[o.arTam] ? o.arTam : 'medio', fases: null };
+    return { tipo: Masmorra.ARENAS.some(x => x[0] === o.arTipo) ? o.arTipo : 'coliseu', tamanho: Masmorra.TAM_ARENA[o.arTam] ? o.arTam : 'medio', fases: null, camadas: ['arquibancada', 'patamares'].includes(o.arCamadas) ? o.arCamadas : 'plano' };
   }
   // as fases do tipo (a tabela), com o que o mestre mudou: [[{ k, on }]]
   const fasesDe = st => (Masmorra.FASES_ARENA[st.tipo] || []).map((ks, i) => ks.map((k, j) => { const o = st.fases && st.fases[i] && st.fases[i][j]; return o ? { k: o.k, on: o.on !== false } : { k, on: true }; }));
   function controles(st, K, mudou) {
     const { field, seg, toggle } = K;
-    const muda = (campo, v) => { st[campo] = v; if (campo === 'tipo') st.fases = null; App.opt.arTipo = st.tipo; App.opt.arTam = st.tamanho; mudou(true); };
+    const muda = (campo, v) => { st[campo] = v; if (campo === 'tipo') st.fases = null; App.opt.arTipo = st.tipo; App.opt.arTam = st.tamanho; App.opt.arCamadas = st.camadas; mudou(true); };
     const fs = fasesDe(st);
     const linhas = fs.map((ms, i) => h('div', { class: 'ar-fase', 'data-fase': i + 2 },
       h('b', { text: 'Fase ' + (i + 2) }),
@@ -73,16 +73,19 @@ const Arena = (() => {
     return h('div', { class: 'ger-c' },
       field('Tipo', tipos, 'stack'),
       field('Tamanho', seg('ar-tam', st.tamanho, Object.keys(Masmorra.TAM_ARENA).map(k => [k, Masmorra.TAM_ARENA[k].n, null, Masmorra.TAM_ARENA[k].W + ' × ' + Masmorra.TAM_ARENA[k].H + ' quadrados']), v => muda('tamanho', v)), 'stack'),
+      // (lote 421) a arena em camadas
+      field('O chão', seg('ar-camadas', st.camadas || 'plano', [['plano', 'Plano', null, 'O chão todo no mesmo nível'], ['arquibancada', 'Arquibancada', null, 'Anéis de degraus subindo em volta do meio, como um coliseu'], ['patamares', 'Patamares', null, 'O chão desce em níveis da entrada até o chefe, no fundo']], v => muda('camadas', v)), 'stack'),
       field('As fases (você aciona na cena; cada mudança liga, desliga ou troca)', h('div', { class: 'ar-fases', id: 'ar-fases' }, linhas), 'stack'));
   }
-  const opcoesDe = st => ({ tipo: st.tipo, tamanho: st.tamanho, fases: st.fases ? JSON.parse(JSON.stringify(st.fases)) : null });
+  const opcoesDe = st => ({ tipo: st.tipo, tamanho: st.tamanho, camadas: st.camadas || 'plano', fases: st.fases ? JSON.parse(JSON.stringify(st.fases)) : null });
   function aplicarOpcoes(st, o) {
     if (Masmorra.ARENAS.some(x => x[0] === o.tipo)) { st.tipo = o.tipo; st.fases = null; }
     if (Masmorra.TAM_ARENA[o.tamanho]) st.tamanho = o.tamanho;
     if (Array.isArray(o.fases)) st.fases = o.fases;
+    if (['plano', 'arquibancada', 'patamares'].includes(o.camadas)) { st.camadas = o.camadas; App.opt.arCamadas = o.camadas; }
     App.opt.arTipo = st.tipo; App.opt.arTam = st.tamanho;
   }
-  const gerar = (st, comum) => Masmorra.gerar({ tipo: 'arena', arena: st.tipo, tamanho: st.tamanho, estilo: comum && comum.estilo, seed: comum && comum.seed, fases: fasesDe(st) });
+  const gerar = (st, comum) => Masmorra.gerar({ tipo: 'arena', arena: st.tipo, tamanho: st.tamanho, estilo: comum && comum.estilo, seed: comum && comum.seed, fases: fasesDe(st), camadas: st.camadas });
   const nomePadrao = p => Masmorra.NOME_ARENA[p.arena.tipo] || 'A arena';
   const feito = (sc, p) => `"${sc.name}" criada: ${Masmorra.resumo(p).replace(/\.$/, '')}. O chefe já está no lugar dele; os pontos de reforço e a entrada estão ocultos (só você vê). As fases ficam na aba Cena (e no botão direito do mapa).`;
   const LUGAR = { id: 'arena', n: 'Arena', padrao, controles, opcoesDe, aplicarOpcoes, gerar,

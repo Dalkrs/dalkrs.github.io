@@ -248,7 +248,9 @@ const Pixelizar = (() => {
       if (k.forma === 'oct' || /tenda|iurte|oca|cabana/.test(k.desenho || k.tipo || '')) { o.push(['c', um(k.x + k.w / 2), um(k.y + k.h / 2), um(Math.min(k.w, k.h) / 2), p.estilo === 'nordico' ? 'tabua' : 'sape']); return; }
       pinta(k.x - 0.25, k.y - 0.25, k.x + k.w + 0.25, k.y + k.h + 0.25, 'p');      // a calçada em volta
       // (lote 402) nas ruínas (e nas casas marcadas como ruína), parte das casas sai com o telhado aberto
-      const tel = k.ruina || (p.lugar === 'ruinas' && hash(n, 977) % 10 < 6) ? 'ruina' : ok(tels[hash(n, Math.round(k.x * 7 + k.y)) % tels.length]);
+      // (lote 421) o bairro pobre de sapé e tábua; o nobre de ardósia e cobre (no estilo comum)
+      const telsK = (!p.estilo || p.estilo === 'comum') && k.bairro === 'pobres' ? ['sape', 'tabua', 'sape'] : (!p.estilo || p.estilo === 'comum') && k.bairro === 'nobres' ? ['ardosia', 'ardosia2', 'cobre'] : tels;
+      const tel = k.ruina || (p.lugar === 'ruinas' && hash(n, 977) % 10 < 6) ? 'ruina' : ok(telsK[hash(n, Math.round(k.x * 7 + k.y)) % telsK.length]);
       if (k.w * k.h >= 30) o.push(['b', um(k.x), um(k.y), um(k.x + k.w), um(k.y + k.h), tel]);
       else {
         // (lote 279) a casa olha para o lado da porta (a porta e o degrau saem na rua); sem porta, pelo formato
@@ -356,6 +358,7 @@ const Pixelizar = (() => {
         for (let j = Math.max(0, Math.floor(r.y * Q)); j < Math.min(H, Math.ceil((r.y + r.h) * Q)); j++) for (let i = Math.max(0, Math.floor(r.x * Q)); i < Math.min(W, Math.ceil((r.x + r.w) * Q)); i++) { altA[j * W + i] = a; temAlt = true; }
       }
       // (os degraus da escadinha saem sozinhos do relevo: o RelevoPx põe a escada na beira do desnível)
+      detalhesMasmorra(p, o);      // (lote 421) as portas com ferragem, as tochas, as teias, as raízes e as grades
     }
     if (p.lugar === 'masmorra') {
       parImpar(p.abismos, 'V', -2); parImpar(p.lavas, 'L'); parImpar(p.gelos, 'I');
@@ -383,6 +386,43 @@ const Pixelizar = (() => {
       o.push(['E', um(e.x), um(e.y), um(e.x + e.w), um(e.y + e.h), 'h', 'fixa']);
       const bronze = ['trono', 'forja', 'mina', 'coliseu'].includes(tipoArena) ? 1 : 0;
       for (const sx of [e.ex - 1.6, e.ex + e.ew + 1.6]) { const k = Math.floor(e.ey + 1) * W + Math.floor(sx * Q); const gi = Math.floor(sx), gj = Math.floor(e.ey + 1); if (sx > 1 && sx < p.W - 1 && typeof p.grade === 'string' && p.grade[gj * p.W + gi] !== '0') o.push(['e', um(sx), um(e.ey + 1), 1.4, bronze]); }
+    }
+    // (lote 421) as bordas de cinema: as correntes penduradas da parede de cima e o portão enorme na entrada
+    let altTudo = false;
+    if (tipoArena && typeof p.grade === 'string' && p.grade.length === p.W * p.H && !['ilhas', 'suspensa', 'espaco', 'ponte', 'topo', 'fantasma', 'clareira', 'circulo', 'pantano'].includes(tipoArena)) {
+      const gAt = (i, j) => (i >= 0 && j >= 0 && i < p.W && j < p.H ? p.grade[j * p.W + i] : '0');
+      if (['trono', 'mausoleu', 'vampiro', 'forja', 'altar', 'biblioteca', 'covil', 'mina', 'espelhos', 'ratos', 'lago', 'fosso'].includes(tipoArena)) {
+        for (let x = 3; x < p.W - 3; x += 4) {
+          if (Math.abs(x + 0.5 - p.W / 2) < 3) continue;
+          let yt = -1; for (let j = 1; j < p.H; j++) if (gAt(x, j) !== '0') { yt = j; break; }
+          if (yt > 0 && gAt(x, yt - 1) === '0' && rndP(x, yt, 71) < 0.75) o.push(['z', um(x + 0.5), um(yt), um(0.8 + rndP(x, yt, 73) * 1.2)]);
+        }
+      }
+      // as cachoeiras: duas poças junto da parede do fundo, onde a lava (ou a água) desce pela rocha
+      const QUEDA = { covil: 'L', fosso: 'L', forja: 'L', mina: 'L', trono: null, altar: 'a', lago: 'a', ratos: 'a', mausoleu: 'a', biblioteca: null };
+      if (QUEDA[tipoArena]) for (const fx of [0.3, 0.7]) {
+        const x = Math.floor(p.W * fx); let yt = -1; for (let j = 1; j < p.H; j++) if (gAt(x, j) !== '0') { yt = j; break; }
+        if (yt < 1 || gAt(x, yt - 1) !== '0') continue;
+        const v = QUEDA[tipoArena].charCodeAt(0), r = 1.15;
+        for (let jj = Math.floor(yt * Q); jj < Math.min(H, Math.ceil((yt + r) * Q)); jj++) for (let ii = Math.max(0, Math.floor((x + 0.5 - r - 0.3) * Q)); ii < Math.min(W, Math.ceil((x + 0.5 + r + 0.3) * Q)); ii++) {
+          const px_ = (ii + 0.5) / Q, py_ = (jj + 0.5) / Q; if (gAt(Math.floor(px_), Math.floor(py_)) === '0') continue;
+          if (Math.hypot((px_ - x - 0.5) / (r + 0.3), (py_ - yt) / r) <= 1) chao[jj * W + ii] = v;
+        }
+      }
+      const cx = Math.floor(p.W / 2); let jb = -1;
+      for (let j = p.H - 1; j > 0; j--) { if (gAt(cx, j) === '2') jb = j; else if (jb >= 0) break; }
+      if (jb > 0) { let x0 = cx, x1 = cx; while (gAt(x0 - 1, jb) === '2') x0--; while (gAt(x1 + 1, jb) === '2') x1++; o.push(['m', um(x0 - 0.9), um(jb - 0.15), um(x1 + 1.9), um(jb + 0.85)]); }
+    }
+    // (lote 421) a arena em camadas: a altura de cada quadrado (a arquibancada sobe em volta, os patamares descem até o
+    // chefe) e as escadas; na arquibancada, os degraus são de laje
+    if (tipoArena && typeof p.camadasAlt === 'string' && p.camadasAlt.length === p.W * p.H) {
+      const vE = 69;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const a = p.camadasAlt.charCodeAt(Math.floor(j / Q) * p.W + Math.floor(i / Q)) - 50, k = j * W + i;
+        altA[k] = a; if (a > 0) chao[k] = vE;
+      }
+      temAlt = true; altTudo = true;
+      for (const e of p.camadasEsc || []) o.push(['E', um(e[0]), um(e[1]), um(e[2]), um(e[3]), e[4], 'fixa']);
     }
     // (lote 408) a arena no espaço: os asteroides são rocha escura (basalto), não o metal da plataforma
     if (tipoArena === 'espaco' && Array.isArray(p.arena.rochas)) for (const [x, y, r] of p.arena.rochas) {
@@ -451,6 +491,8 @@ const Pixelizar = (() => {
     if (ESTILO_PX[p.estilo]) ESTILO_PX[p.estilo](p, chao, W, H, o, um, matEm);
     pecasCidade(p, chao, W, H, o, um, matEm);
     profundidadeCidade(p, chao, W, H, o, um, matEm);      // (lote 420) a praça de verdade, o mercado, as calçadas, a hera, os torreões, as lanternas
+    bairrosCidade(p, chao, W, H, o, um, matEm);      // (lote 421) a cara de cada bairro (o templo, o porto, o pobre, o nobre, o comércio, o quartel e a prisão, a luz vermelha)
+    const terr = terracosCidade(p);      // (lote 421) o desnível da cidade (os terraços)
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -483,10 +525,20 @@ const Pixelizar = (() => {
     // (lote 394) o relevo em pixel do tipo do lugar (natureza, cidade, masmorra, água, montanha), na força da janela
     let fim = typeof RelevoPx !== 'undefined' && PixelMapa.valido(out) ? RelevoPx.noPlano(out, p) : out;
     // (lote 408) o fundo do abismo da masmorra e da arena: dois níveis abaixo (as faces do paredão aparecem)
+    if (terr && PixelMapa.valido(fim)) {
+      // (lote 421) a cidade em terraços: a altura vem dos bairros (não do relevo solto), com as escadas onde a rua desce
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) altA[j * W + i] = terr[Math.floor(j / Q) * p.W + Math.floor(i / Q)];
+      temAlt = true; altTudo = true;
+    }
     if (temAlt && PixelMapa.valido(fim)) {
-      const A = fim.alt ? PixelMapa.altDe(fim) : new Int8Array(CW * CH);
-      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = altA[j * W + i]; if (v) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < A.length) A[k] = v; } }
-      const cod = PixelMapa.altCod(A); fim = Object.assign({}, fim); if (cod) fim.alt = cod;
+      const A = fim.alt && !altTudo ? PixelMapa.altDe(fim) : new Int8Array(CW * CH);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = altA[j * W + i]; if (v || altTudo) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < A.length) A[k] = v; } }
+      const cod = PixelMapa.altCod(A); fim = Object.assign({}, fim); if (cod) fim.alt = cod; else delete fim.alt;
+      if (altTudo) {
+        fim.muros = 1;      // (lote 421) os desníveis feitos (os terraços da cidade, as camadas da arena): muros retos de pedra
+        fim.o = (fim.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa');
+        if (terr && cod && typeof RelevoPx !== 'undefined' && RelevoPx.escadas) fim.o = fim.o.concat(RelevoPx.escadas(fim, A, (p.seed || 1) + 421));
+      }
     }
     return fim;
   }
@@ -621,6 +673,140 @@ const Pixelizar = (() => {
     // 5) as lanternas penduradas ao longo das ruas principais (não no oriental, que já tem as dele)
     if (!['oriental', 'konaito'].includes(p.estilo)) { let nl = 0; aoLongo(p, 9, (x, y, nx, ny, r) => { if (nl > 60 || !(r.k === 'principal' || (r.hw || 0) >= 1.2)) return; const s0 = rndP(x, y, 55) < 0.5 ? 1 : -1, lx = x + nx * s0 * ((r.hw || 1) + 0.3), ly = y + ny * s0 * ((r.hw || 1) + 0.3); if (livre(lx, ly, 0.3)) { poe(['n', um(lx), um(ly)], lx, ly, 0.4); nl++; } }); }
   }
+  /* (lote 421) os detalhes da masmorra em pixel: a porta de madeira com ferragem em cada porta (as secretas não), as
+     tochas na parede de cima das salas, as teias nos cantos, as raízes descendo da rocha (mais nas cavernas) e umas
+     grades no chão dos corredores */
+  function detalhesMasmorra(p, o) {
+    const g = p.grade, W = p.W, H = p.H, at = (i, j) => (i >= 0 && j >= 0 && i < W && j < H ? g[j * W + i] : '0');
+    const NATU = ['caverna', 'mina', 'gelo', 'vulcanica', 'fungos', 'colmeia', 'covil'].includes(p.tipo);
+    let n = 0; for (const w of p.paredes || []) if (w && w.k === 'door' && !w.secret && Number.isFinite(w.x1) && n++ < 60) o.push(['w', um(w.x1), um(w.y1), um(w.x2), um(w.y2)]);
+    let nt = 0, nw = 0, nr = 0, ng = 0;
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+      const c = at(i, j), norte = at(i, j - 1) === '0';
+      if (c === '1' && norte && !NATU && nt < 50 && (i + j * 3) % 4 === 0 && rndP(i, j, 101) < 0.6) { o.push(['d', um(i + 0.5), um(j + 0.22)]); nt++; continue; }
+      if ((c === '1' || c === '2') && norte && nw < 30) {
+        if (at(i - 1, j) === '0' && rndP(i, j, 103) < 0.4) { o.push(['i', i, j, 0]); nw++; continue; }
+        if (at(i + 1, j) === '0' && rndP(i, j, 105) < 0.4) { o.push(['i', i + 1, j, 1]); nw++; continue; }
+      }
+      if ((c === '1' || c === '2') && norte && nr < 30 && rndP(i, j, 107) < (NATU ? 0.14 : 0.05)) { o.push(['r', um(i + 0.5), um(j + 0.05), 90, i * 7 + j]); nr++; continue; }
+      if (c === '2' && ng < 8 && rndP(i, j, 109) < 0.03) { o.push(['j', um(i + 0.5), um(j + 0.5)]); ng++; }
+    }
+  }
+  /* (lote 421) o desnível da cidade: cada bairro num patamar (o nobre no alto; no Médio e no Forte, o quartel também, e
+     a cidade baixa do bairro pobre e da beira d'água), cada prédio inteiro no patamar do bairro dele, e o templo num
+     terraço um nível acima. A força vem do "Relevo em pixel" da janela (Automático = Leve). → Int8Array (um por
+     quadrado) ou null */
+  function terracosCidade(p) {
+    const g = p.bairros && p.bairros.grade; if (typeof g !== 'string' || g.length !== p.W * p.H || (p.predios || []).length < 6) return null;
+    const f = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto'; if (f === 'nenhum') return null;
+    const NIV = f === 'forte' ? { n: 2, q: 1, p: -1, r: -1, o: -1 } : f === 'medio' ? { n: 1, q: 1, p: -1 } : { n: 1 };
+    const L = { centro: 'c', nobres: 'n', mercado: 'm', pobres: 'p', quartel: 'q', rio: 'r', porto: 'o' }, A = new Int8Array(p.W * p.H);
+    for (let k = 0; k < A.length; k++) A[k] = NIV[g[k]] || 0;
+    const enche = (x0, y0, x1, y1, v) => { for (let j = Math.max(0, Math.floor(y0)); j < Math.min(p.H, Math.ceil(y1)); j++) for (let i = Math.max(0, Math.floor(x0)); i < Math.min(p.W, Math.ceil(x1)); i++) A[j * p.W + i] = v; };
+    for (const k of p.predios) if (k.w > 0 && k.h > 0 && k.tipo !== 'templo') enche(k.x, k.y, k.x + k.w, k.y + k.h, NIV[L[k.bairro]] || 0);
+    for (const k of p.predios) if (k.tipo === 'templo' && k.w > 0) { const b = NIV[L[k.bairro] || 'c'] || 0; enche(k.x - 1, k.y - 1, k.x + k.w + 1, k.y + k.h + 1, Math.min(3, b + 1)); }
+    return A.some(v => v) ? A : null;
+  }
+  /* (lote 421) a cara de cada bairro:
+     · o templo: a escadaria na porta (ele fica num terraço) e as estátuas dos lados;
+     · o porto: os guindastes e as caixas na beira do cais;
+     · o bairro pobre: a lama nas ruas de terra, os varais e o lixo;
+     · o bairro nobre: os jardins (canteiros e chafarizes) em volta dos casarões e os postes de luz nas ruas;
+     · o comércio: a placa pendurada na porta das lojas, tavernas, ferrarias e armazéns;
+     · o quartel: os bonecos de treino, os alvos e o cavalete das armas no pátio, e a prisão (as celas e o pátio);
+     · a luz vermelha: em volta de uma taverna (do porto, ou do bairro pobre), as lanternas vermelhas e as bandeirolas. */
+  function bairrosCidade(p, chao, W, H, o, um, matEm) {
+    const preds = p.predios || []; if (preds.length < 6 || p.estilo === 'magitec') return;
+    const g = p.bairros && typeof p.bairros.grade === 'string' && p.bairros.grade.length === p.W * p.H ? p.bairros.grade : null;
+    const bairroEm = (x, y) => { if (!g) return ''; const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < p.W && j < p.H ? g[j * p.W + i] : ''; };
+    const casas = o.filter(t => t[0] === 'h' || t[0] === 'b'), Q2 = W / p.W, AGUA = C_('abmIL');
+    const dentroCasa = (x, y, m) => casas.some(c => c[0] === 'b' ? x > c[1] - m && x < c[3] + m && y > c[2] - m && y < c[4] + m : Math.hypot(x - c[1], y - c[2]) < Math.max(c[4], c[5]) / 2 + m);
+    const ocup = o.filter(t => 'fesCqakpgnyQAOVFXl'.includes(t[0])).map(t => [t[1], t[2], t[0] === 'f' ? (t[3] || 1) + 0.4 : 0.7]);
+    const livre = (x, y, r) => x > 1 && y > 1 && x < p.W - 1 && y < p.H - 1 && !AGUA.has(matEm(x, y)) && !dentroCasa(x, y, r) && !ocup.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r);
+    const poe = (t, x, y, r) => { o.push(t); ocup.push([x, y, r]); };
+    const FORA = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
+    const portaDe = k => (k.porta && Number.isFinite(k.porta.x1) ? { x: (k.porta.x1 + k.porta.x2) / 2, y: (k.porta.y1 + k.porta.y2) / 2, f: FORA[k.porta.lado] || [0, 1] } : null);
+    // 1) o templo: a escadaria e as estátuas
+    for (const k of preds.filter(k => k.tipo === 'templo')) {
+      const d = portaDe(k); if (!d) continue; const [fx, fy] = d.f, horiz = fx === 0;
+      const r = horiz ? [d.x - 1.6, fy > 0 ? d.y : d.y - 1.2, d.x + 1.6, fy > 0 ? d.y + 1.2 : d.y] : [fx > 0 ? d.x : d.x - 1.2, d.y - 1.6, fx > 0 ? d.x + 1.2 : d.x, d.y + 1.6];
+      o.push(['E', um(r[0]), um(r[1]), um(r[2]), um(r[3]), horiz ? 'h' : 'v', 'fixa']);
+      for (const s2 of [-1, 1]) { const x = horiz ? d.x + s2 * 2.3 : d.x + fx * 0.8, y = horiz ? d.y + fy * 0.8 : d.y + s2 * 2.3; if (livre(x, y, 0.3)) poe(['e', um(x), um(y), 0.7, 0], x, y, 0.6); }
+    }
+    // 2) o porto: os guindastes e as caixas na beira do cais
+    if (g && g.includes('o')) {
+      let nG = 0, nC = 0;
+      for (let j = 1; j < p.H - 1; j++) for (let i = 1; i < p.W - 1; i++) {
+        if (g[j * p.W + i] !== 'o') continue; const x = i + 0.5, y = j + 0.5; if (AGUA.has(matEm(x, y))) continue;
+        let dir = null; for (const [a, b, ang] of [[0, 1, 90], [0, -1, 270], [1, 0, 0], [-1, 0, 180]]) if (AGUA.has(matEm(x + a * 1.3, y + b * 1.3))) { dir = ang; break; }
+        if (dir == null) continue;
+        if (nG < 3 && rndP(i, j, 81) < 0.1 && livre(x, y, 1.4)) { poe(['V', um(x), um(y), dir], x, y, 3); nG++; }
+        else if (nC < 14 && rndP(i, j, 83) < 0.2 && livre(x, y, 0.7)) { poe(['a', um(x), um(y), i * 7 + j], x, y, 0.9); nC++; }
+      }
+    }
+    // 3) o bairro pobre: a lama, os varais e o lixo
+    if (g && g.includes('p')) {
+      // as ruas de bairro viram becos de terra com poças de lama
+      const vL = 108, vE = 101, BECO = C_('ret');
+      for (let jj = 0; jj < H; jj++) for (let ii = 0; ii < W; ii++) {
+        const k = jj * W + ii; if (bairroEm((ii + 0.5) / Q2, (jj + 0.5) / Q2) !== 'p') continue; const v = chao[k];
+        if (BECO.has(v)) chao[k] = ruidoP(ii, jj, 5, 91) > 0.68 ? vL : vE;
+      }
+      const peq = casas.filter(c => c[0] === 'h' && bairroEm(c[1], c[2]) === 'p'); let nv = 0, nx = 0;
+      for (const a of peq) {
+        if (nv < 8 && rndP(a[1], a[2], 93) < 0.4) { const b = peq.find(q => q !== a && Math.hypot(q[1] - a[1], q[2] - a[2]) > 2.5 && Math.hypot(q[1] - a[1], q[2] - a[2]) < 5.5); if (b) { o.push(['l', um(a[1]), um(a[2]), um(b[1]), um(b[2])]); nv++; } }
+        if (nx < 10 && rndP(a[1], a[2], 95) < 0.3) { const x = a[1] + a[4] / 2 + 0.6, y = a[2] + 0.3; if (livre(x, y, 0.6)) { poe(['a', um(x), um(y), Math.round(x * 13 + y)], x, y, 0.8); nx++; } }
+      }
+    }
+    // 4) o bairro nobre: os jardins e os postes
+    { let nj = 0;
+      for (const k of preds) {
+        if (k.bairro !== 'nobres' || k.tipo === 'senhor' || !(k.w > 0) || nj > 40) continue;
+        const cx = k.x + k.w / 2, cy = k.y + k.h / 2, R = Math.max(k.w, k.h) / 2 + 1.3; let feitos = 0;
+        for (let t = 0; t < 8 && feitos < 2; t++) {
+          const an = (t / 8 + rndP(cx, cy, 97)) * Math.PI * 2, x = cx + Math.cos(an) * R, y = cy + Math.sin(an) * R;
+          if (!C_('g.S').has(matEm(x, y)) || !livre(x, y, 0.8)) continue;
+          if (feitos === 1 && rndP(x, y, 99) < 0.5) poe(['f', um(x), um(y), 0.5, 1], x, y, 1.1); else poe(['A', um(x - 0.7), um(y - 0.4), um(x + 0.7), um(y + 0.4), Math.round(x * 7 + y)], x, y, 0.9);
+          feitos++; nj++;
+        }
+      }
+      if (g && g.includes('n')) { let np = 0; aoLongo(p, 5, (x, y, nx, ny, r) => { if (np > 24 || bairroEm(x, y) !== 'n') return; const s0 = rndP(x, y, 57) < 0.5 ? 1 : -1, lx = x + nx * s0 * ((r.hw || 1) + 0.35), ly = y + ny * s0 * ((r.hw || 1) + 0.35); if (livre(lx, ly, 0.4)) { poe(['y', um(lx), um(ly)], lx, ly, 0.5); np++; } }); }
+    }
+    // 5) o comércio: as placas
+    { let ns = 0;
+      for (const k of preds) {
+        if (!['loja', 'taverna', 'ferraria', 'armazem'].includes(k.tipo) || ns > 90) continue;
+        const d = portaDe(k); if (!d) continue; const [fx, fy] = d.f, x = d.x + (fx === 0 ? 0.95 : fx * 0.35), y = d.y + (fy === 0 ? 0.95 : fy * 0.35);
+        o.push(['S', um(x), um(y), k.tipo]); ns++;
+      }
+    }
+    // 6) o quartel: o pátio de treino e a prisão
+    const pq = (p.patios || []).find(t => t.tipo === 'quartel');
+    if (pq) {
+      let n = 0;
+      for (let j = pq.y + 1; j < pq.y + pq.h - 1 && n < 7; j += 1.5) for (let i = pq.x + 1; i < pq.x + pq.w - 1 && n < 7; i += 1.5) {
+        const x = i + 0.5, y = j + 0.5; if (!livre(x, y, 0.5) || rndP(x, y, 61) > 0.45) continue;
+        poe(['F', um(x), um(y), n % 4 === 3 ? 'alvo' : n === 5 ? 'armas' : 'boneco'], x, y, 0.8); n++;
+      }
+    }
+    // a prisão: no quartel; sem lugar lá, no bairro pobre, no porto ou no mercado (num pedaço livre, fora das ruas e dos muros)
+    if (g) {
+      const RUA = C_('rReRPmcW'), PW_ = 3.5, PH_ = 2.5;
+      const cabe = (x0, y0, b) => { for (let y = y0; y <= y0 + PH_; y += 0.5) for (let x = x0; x <= x0 + PW_; x += 0.5) { if (bairroEm(x, y) !== b || !livre(x, y, 0.1) || RUA.has(matEm(x, y))) return false; } return true; };
+      let feito = false;
+      for (const b of ['q', 'p', 'o', 'm', 'n']) for (let j = 2; j < p.H - 4 && !feito; j++) for (let i = 2; i < p.W - 5 && !feito; i++) if (g[j * p.W + i] === b && cabe(i, j, b)) { o.push(['X', i, j, i + PW_, j + PH_]); for (let y = j; y <= j + PH_; y++) for (let x = i; x <= i + PW_; x++) ocup.push([x, y, 0.6]); feito = true; p.prisaoPx = { x: i, y: j, w: PW_, h: PH_ }; }
+    }
+    // 7) a luz vermelha
+    const tv = preds.find(k => k.tipo === 'taverna' && k.bairro === 'porto') || preds.find(k => k.tipo === 'taverna' && k.bairro === 'pobres') || preds.find(k => k.tipo === 'taverna');
+    if (tv) {
+      const cx = tv.x + tv.w / 2, cy = tv.y + tv.h / 2, R = 7;
+      for (const t of o) if (t[0] === 'n' && Math.hypot(t[1] - cx, t[2] - cy) < R) t[3] = 'v';
+      let nl = 0; aoLongo(p, 2.5, (x, y, nx, ny, r) => { if (nl > 16 || Math.hypot(x - cx, y - cy) > R) return; const s0 = nl % 2 ? 1 : -1, lx = x + nx * s0 * ((r.hw || 1) + 0.3), ly = y + ny * s0 * ((r.hw || 1) + 0.3); if (livre(lx, ly, 0.3)) { poe(['n', um(lx), um(ly), 'v'], lx, ly, 0.4); nl++; } });
+      const d = portaDe(tv); if (d) { const [fx, fy] = d.f, mx = d.x + fx * 1.6, my = d.y + fy * 1.6; o.push(fx === 0 ? ['l', um(mx - 2.4), um(my), um(mx + 2.4), um(my), 'v'] : ['l', um(mx), um(my - 2.4), um(mx), um(my + 2.4), 'v']); }
+      let ns = 0; for (const k of preds) if (ns < 3 && k !== tv && k.tipo === 'casa' && Math.hypot(k.x + k.w / 2 - cx, k.y + k.h / 2 - cy) < R) { const d2 = portaDe(k); if (d2) { o.push(['S', um(d2.x + (d2.f[0] === 0 ? 0.95 : d2.f[0] * 0.35)), um(d2.y + (d2.f[1] === 0 ? 0.95 : d2.f[1] * 0.35)), 'vermelha']); ns++; } }
+      p.luzVermelha = { x: cx, y: cy };
+    }
+  }
   function magitec(p, chao, W, H, o, um, matEm) {
     const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     const MET = 79, VIRA = new Set('rRpPc'.split('').map(c => c.charCodeAt(0)));
@@ -681,6 +867,7 @@ const Pixelizar = (() => {
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
       if (p.tipo === 'arena' && p.arena && ['ilhas', 'suspensa', 'espaco', 'ponte', 'topo'].includes(p.arena.tipo)) px.ceu = p.arena.tipo === 'espaco' ? 'espaco' : 'aberto';      // (lote 408) o vazio: as estrelas ou o céu com nuvens
       if ((p.lugar === 'masmorra' || p.tipo && p.nivel != null) && !(p.tipo === 'arena' && p.arena && ['coliseu', 'topo', 'circulo', 'clareira', 'fantasma', 'pantano', 'ilhas', 'suspensa', 'espaco', 'ponte'].includes(p.arena.tipo))) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
+      if (p.tipo === 'arena') px.cine = 1;      // (lote 421) as bordas de cinema (a névoa do abismo, as cachoeiras)
       sc.px = px;
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem

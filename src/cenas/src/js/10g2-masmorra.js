@@ -2682,6 +2682,33 @@ const Masmorra = (() => {
       if (y0 > 0) for (let k = 0; k < 4; k++) { const x = Math.round(W * (0.2 + k * 0.2)), y = y0 + 1.5 + (k % 2); if (G.at(x, Math.floor(y)) !== ROCHA) luz(C, x + 0.5, y, 3, CORES[(k + a.tipo.length) % CORES.length], 1.5); }
       a.vitrais = true;
     }
+    /* (lote 421) a arena em camadas: a arquibancada (os anéis de degraus subindo em volta do meio) ou os patamares (o
+       chão desce em níveis da entrada até o chefe, no fundo). Só no desenho em pixel: p.camadasAlt (a altura de cada
+       quadrado, '2' = o chão) e p.camadasEsc (as escadas) */
+    if (a.camadas && !['ilhas', 'suspensa', 'espaco', 'ponte', 'fosso', 'topo', 'fantasma'].includes(a.tipo)) {
+      const anda = (i, j) => G.at(i, j) === SALA, dentro = (i, j) => { const v = G.at(i, j); return v != null && v !== ROCHA; };
+      const A = new Int8Array(W * H), esc = [];
+      if (a.camadas === 'arquibancada') {
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+          if (!anda(i, j)) continue;
+          let d = 0; for (let r = 1; r <= 2 && !d; r++) for (let dj = -r; dj <= r && !d; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && G.at(i + di, j + dj) === ROCHA) { d = r; break; }
+          if (d) A[j * W + i] = 3 - d;
+        }
+        // as escadas: no meio de cada lado (e duas em cima)
+        const cy0 = Math.floor(H / 2), cx0 = Math.floor(W / 2);
+        let xl = -1, xr = -1; for (let i = 0; i < W; i++) if (anda(i, cy0)) { if (xl < 0) xl = i; xr = i; }
+        if (xl >= 0) { esc.push([xl, cy0 - 0.75, xl + 2, cy0 + 0.75, 'v'], [xr - 1, cy0 - 0.75, xr + 1, cy0 + 0.75, 'v']); for (let i = xl; i < xl + 2; i++) for (const jj of [cy0 - 1, cy0, cy0 + 1]) if (A[jj * W + i]) A[jj * W + i] = 1; for (let i = xr - 1; i <= xr; i++) for (const jj of [cy0 - 1, cy0, cy0 + 1]) if (A[jj * W + i]) A[jj * W + i] = 1; }
+        for (const fx of [0.25, 0.75]) { const x = Math.floor(W * fx); let yt = -1; for (let j = 0; j < H; j++) if (anda(x, j)) { yt = j; break; } if (yt >= 0) esc.push([x - 0.75, yt, x + 1.75, yt + 2, 'h']); }
+      } else {
+        let y0 = H, y1 = -1; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (anda(i, j)) { y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+        const alto = Math.max(1, y1 - y0 + 1), corte = [y0 + Math.round(alto * 0.36), y0 + Math.round(alto * 0.68)];
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (dentro(i, j) && j <= y1) A[j * W + i] = j < corte[0] ? -2 : j < corte[1] ? -1 : 0;
+        const e = p.escadariaPx; if (e) for (let j = Math.floor(e.ey); j < Math.ceil(e.y); j++) for (let i = Math.floor(e.ex); i < Math.ceil(e.ex + e.ew); i++) if (dentro(i, j)) A[j * W + i] = Math.min(0, A[j * W + i] + 1);
+        for (const y of corte) esc.push([cx - 1.5, y - 0.6, cx + 1.5, y + 0.6, 'h']);
+      }
+      p.camadasAlt = Array.from(A, v => String.fromCharCode(50 + v)).join('');
+      p.camadasEsc = esc;
+    }
   }
   /* as duas fases de cada arena (a tabela de cima), com o que o mestre mudou na janela: a.fk = [[{ k, on }, …], …] */
   function fasesDaArena(a) {
@@ -3074,7 +3101,7 @@ const Masmorra = (() => {
     const tamanho = TAMANHOS[o.tamanho] ? o.tamanho : 'medio', T = are ? TAM_ARENA[tamanho] : sob ? { W: clamp(Math.round(Number(o.W)) || 40, 20, 80), H: clamp(Math.round(Number(o.H)) || 30, 16, 60) } : TAMANHOS[tamanho];
     const ex = sob ? { entradaEm: { x: clamp(Number(o.x) || T.W / 2, 0, T.W), y: clamp(Number(o.y) || T.H / 2, 0, T.H) }, rioPts: Array.isArray(o.rio) && o.rio.length >= 2 ? o.rio.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).slice(0, 80).map(q => [Number(q[0]), Number(q[1])]) : null,
       bioma: BIOMAS_SUB.some(b => b[0] === o.bioma) ? o.bioma : 'fungos', achados: o.achados !== false, marcadores: [] }
-      : are ? { arena: Object.assign({ tipo: ARENAS.some(x => x[0] === o.arena) ? o.arena : 'coliseu' }, Array.isArray(o.fases) ? { fk: o.fases } : {}), marcadores: [] } : null;
+      : are ? { arena: Object.assign({ tipo: ARENAS.some(x => x[0] === o.arena) ? o.arena : 'coliseu' }, Array.isArray(o.fases) ? { fk: o.fases } : {}, o.camadas === 'arquibancada' || o.camadas === 'patamares' ? { camadas: o.camadas } : {}), marcadores: [] } : null;
     const nivel = clamp(Math.round(Number(o.nivel)) || 1, 1, 99), estilo = typeof Estilos !== 'undefined' ? Estilos.valido(o.estilo) : 'comum';
     const seed = (Math.round(Number(o.seed)) >>> 0) || 1, segredos = o.segredos !== false, descida = o.descida !== false;
     let p = null;
