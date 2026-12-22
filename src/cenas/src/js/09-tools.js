@@ -1509,6 +1509,7 @@ const Tools = (() => {
     }
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
+    if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe
     if (typeof Ataque !== 'undefined') Ataque.mover(p);                                   // (lote 318)
     if (typeof PixelPincel !== 'undefined' && PixelPincel.move(p, e)) return;
     const t = T[App.tool];

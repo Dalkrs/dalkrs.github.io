@@ -157,7 +157,7 @@ const PixelPincel = (() => {
   }
   function blocosNaPrevia() {
     const pv = PixelMapa.previa(); if (!pv || !ed.blocos.length) return;
-    const g = pv.cv.getContext('2d'), b = PixelMapa.S / ed.q;
+    const g = pv.cv.getContext('2d'), b = PixelMapa.sDe(ed) / ed.q;
     g.fillStyle = COR_MAT[ed.mat] || '#888';
     for (const [i, j] of ed.blocos) g.fillRect(i * b, j * b, b, b);
     ed.blocos = [];
@@ -310,7 +310,7 @@ const PixelPincel = (() => {
   }
   function paredesNaPrevia(cv) {
     if (!(ed.abertas || []).length) return;
-    const g = cv.getContext('2d'), S = PixelMapa.S;
+    const g = cv.getContext('2d'), S = PixelMapa.sDe(ed);
     g.save(); g.lineCap = 'square';
     ed.abertas.forEach((a, n) => { for (const w of Estilos.paredesDaCasa(casaAberta(a, n))) { if (w.k === 'door') continue; g.strokeStyle = w.k === 'window' ? '#9fd3e6' : '#f0dcb0'; g.lineWidth = Math.max(2, S * 0.14); g.beginPath(); g.moveTo(w.x1 * S, w.y1 * S); g.lineTo(w.x2 * S, w.y2 * S); g.stroke(); } });
     g.restore();

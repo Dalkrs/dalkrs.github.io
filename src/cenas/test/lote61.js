@@ -40,7 +40,7 @@ const j = JSON.stringify;
   }, { id, op, seed, hora });
 
   /* ---------- sem as escolhas novas, igual a antes ---------- */
-  for (const [id, op] of [['vila', { tamanho: 'vila', casas: 10 }], ['cidade', { tamanho: 'pequena' }], ['masmorra', { tipo: 'pedra' }]]) {
+  for (const [id, op] of [['vila', { tamanho: 'vila', casas: 10 }], ['cidade', { tamanho: 'pequena' }], ['masmorra', { tipo: 'pedra', variantes: [] }]]) {
     const a = await plano(id, op, 4), b = await plano(id, Object.assign({}, op, { situacao: 'normal', detalhe: 'normal' }, id === 'vila' ? { formato: 'padrao', predios: [] } : id === 'masmorra' ? { especiais: [], variantes: [], armadilhas: false } : { publicos: false }), 4);
     ok(a.igual && a.json === b.json && !/"sit"|"formato"|"especiais"|"variantes"|"armadilhas"/.test(a.json), id + ': sem as escolhas novas, o plano sai como antes');
   }

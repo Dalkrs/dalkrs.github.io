@@ -21,7 +21,7 @@ const fs = require('fs'), path = require('path');
       const cv = PixelMapa.canvasDe(Store.scene());
       return { ok: !!cv, w: cv && cv.width, W, H, valido: PixelMapa.valido(px) };
     });
-    chk(r1.ok && r1.w === r1.W * 8, 'a cena com sc.px desenha o plano (8 pixels por casa)');
+    chk(r1.ok && (r1.w === r1.W * 16 || r1.w === r1.W * 8), 'a cena com sc.px desenha o plano (16 pixels por casa; 8 nos mapas grandes — lote 420)');
     chk(r1.valido, 'o plano pequeno é válido');
     // 2) o pincel
     const temBotao = await ev(() => { __tc.UI.refresh && __tc.UI.refresh(); return true; });

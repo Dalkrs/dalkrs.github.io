@@ -167,24 +167,57 @@ const ChefeArena = (() => {
   function extras(b, sc) {
     const objs = objsDe(sc, b).filter(o => vivo(o) && !o.arena.morto), c = b.chefe, out = [];
     const n = k => objs.filter(o => o.arena.k === k).length;
-    if (n('escudo')) out.push(['cb-x esc', '🛡 Escudo · ' + n('escudo') + (n('escudo') === 1 ? ' cristal' : ' cristais')]);
-    if (n('cura')) out.push(['cb-x cura', '✚ Cura · ' + n('cura')]);
-    if (n('totem')) out.push(['cb-x totem', '🗿 +' + n('totem') + ' tier']);
-    if (n('add')) out.push(['cb-x add', '⛓ Intocável (' + n('add') + ')']);
-    if (c.itv) out.push(['cb-x itv', '☁ Fora de alcance']);
-    if (c.fraq) out.push(['cb-x fraq', '◆ Fraco a ' + c.fraq]);
-    if (c.cd && !c.cd.on && sc.turn && sc.turn.on) { const f = c.cd.r - (sc.turn.round || 1); out.push(['cb-x cd', '⏳ Golpe final em ' + Math.max(0, f) + (f === 1 ? ' rodada' : ' rodadas')]); }
+    if (n('escudo')) out.push(['cb-x esc', 'Escudo · ' + n('escudo') + (n('escudo') === 1 ? ' cristal' : ' cristais')]);
+    if (n('cura')) out.push(['cb-x cura', 'Cura · ' + n('cura')]);
+    if (n('totem')) out.push(['cb-x totem', 'Totem +' + n('totem') + ' tier']);
+    if (n('add')) out.push(['cb-x add', 'Intocável (' + n('add') + ')']);
+    if (c.itv) out.push(['cb-x itv', 'Fora de alcance']);
+    if (c.fraq) out.push(['cb-x fraq', 'Fraco a ' + c.fraq]);
+    if (c.cd && !c.cd.on && sc.turn && sc.turn.on) { const f = c.cd.r - (sc.turn.round || 1); out.push(['cb-x cd', 'Golpe final em ' + Math.max(0, f) + (f === 1 ? ' rodada' : ' rodadas')]); }
     const partes = objsDe(sc, b).filter(o => o.arena.k === 'parte');
     const nodes = out.map(([cl, tx]) => h('span', { class: cl, text: tx }));
     const linha = nodes.length || partes.length ? h('div', { class: 'cb-extras' }, ...nodes, ...partes.map(p => { const v = barraDaVida(p.bars), pc = v && v.m > 0 ? clamp(v.v / v.m, 0, 1) : 0; return h('span', { class: 'cb-parte' + (pc <= 0 ? ' caiu' : '') }, h('span', { text: tokName(p) }), h('i', { style: { '--p': Math.round(pc * 100) + '%' } })); })) : null;
-    const cj = c.cj ? h('div', { class: 'cb-cj', role: 'meter', 'aria-label': 'O chefe prepara ' + c.cj.n }, h('span', { text: '✨ ' + c.cj.n + ' — sai em ' + c.cj.v + (c.cj.v === 1 ? ' vez' : ' vezes') }), h('i', { style: { '--p': Math.round((1 - (c.cj.v - 1) / c.cj.max) * 100) + '%' } })) : null;
+    const cj = c.cj ? h('div', { class: 'cb-cj', role: 'meter', 'aria-label': 'O chefe prepara ' + c.cj.n }, h('span', { text: c.cj.n + ' — sai em ' + c.cj.v + (c.cj.v === 1 ? ' vez' : ' vezes') }), h('i', { style: { '--p': Math.round((1 - (c.cj.v - 1) / c.cj.max) * 100) + '%' } })) : null;
     return [linha, cj].filter(Boolean);
   }
   function chave(b, sc) { const objs = objsDe(sc, b); return [objs.map(o => o.arena.k + (vivo(o) ? 1 : 0) + ((barraDaVida(o.bars) || {}).v || 0)).join(','), JSON.stringify(b.chefe.cj || ''), b.chefe.itv, b.chefe.fraq, JSON.stringify(b.chefe.cd || ''), sc.turn && sc.turn.round].join('|'); }
 
+  /* ---------------- (lote 420) os objetos em pixel art ----------------
+     Cada objeto ganha o desenho dele por cima do token (12x12 pontos de arte): os cristais (azul, verde e roxo), o totem
+     de olhos acesos, o casulo com as teias, a alavanca e a balista. O acorrentado, o prisioneiro e a parte do chefe são
+     criaturas: ganham só o selo pequeno (o elo, o cadeado, a garra) no canto. */
+  const CRISTAL = ['.....AB.....', '....AABC....', '...AABBCC...', '..AABBBCCD..', '..ABBBBCCD..', '.AABBBBCCDD.', '.ABBBBBCCDD.', '..ABBBBCCD..', '..AABBBCCD..', '...ABBBCD...', '....ABCD....', '..EEEEEEEE..'];
+  const SPR = {
+    escudo: { r: CRISTAL, p: { A: '#e4f8ff', B: '#7fd0ff', C: '#3a8ad0', D: '#1d4a80', E: '#3a3836' } },
+    cura: { r: CRISTAL, p: { A: '#e8ffe8', B: '#7be08a', C: '#3aa050', D: '#1d5a2a', E: '#3a3836' } },
+    elem: { r: CRISTAL, p: { A: '#f6e8ff', B: '#d08aff', C: '#9a4ad8', D: '#4a1d80', E: '#3a3836' } },
+    totem: { r: ['....HHHH....', '...HJJJJH...', '...HJKJKH...', '...HJJJJH...', '...HJLLJH...', '....HHHH....', '...HMMMMH...', '...HMNNMH...', '...HMMMMH...', '...HMNNMH...', '..HHMMMMHH..', '..HHHHHHHH..'],
+      p: { H: '#3a2414', J: '#b0783a', K: '#ffd23a', L: '#5a2a14', M: '#8a5a2a', N: '#c8963a' } },
+    casulo: { r: ['....OOOO....', '...OPPPPO...', '..OPQPPQPO..', '..OPPQQPPO..', '.OPQPPPPQPO.', '.OPPQPPQPPO.', '.OPPPQQPPPO.', '.OPQPPPPQPO.', '..OPPQQPPO..', '..OPQPPQPO..', '...OPPPPO...', '....OOOO....'],
+      p: { O: '#4a3a2a', P: '#d8c8a0', Q: '#a89070' } },
+    alavanca: { r: ['.........RR.', '........RRR.', '.......SS...', '......SS....', '.....SS.....', '....SS......', '...SS.......', '..TTTTTTTT..', '..TUUUUUUT..', '..TUVVVVUT..', '..TUUUUUUT..', '..TTTTTTTT..'],
+      p: { R: '#d04030', S: '#9a9aaa', T: '#2a2a30', U: '#6a6a74', V: '#4a4a54' } },
+    arma: { r: ['..W......W..', '..WW....WW..', '...WW..WW...', '....WWWW....', '.XXXXXXXXXX.', '....YYYY....', '....YZZY....', '....YZZY....', '...YYZZYY...', '..YY.ZZ.YY..', '.YY..ZZ..YY.', '.....ZZ.....'],
+      p: { W: '#e0d0a0', X: '#8a5a2a', Y: '#5a3a1a', Z: '#c8a060' } },
+  };
+  const SELO = {
+    add: { r: ['.jj.jj.', 'j..j..j', 'j..j..j', '.jj.jj.'], p: { j: '#d8d8e0' } },
+    preso: { r: ['..ggg..', '.g...g.', '.g...g.', 'hhhhhhh', 'hiiiiih', 'hii.iih', 'hhhhhhh'], p: { g: '#c8c8d0', h: '#5a4a1a', i: '#d8b040' } },
+    parte: { r: ['.k.k.k.', '.k.k.k.', '.k.k.k.', '.kkkkk.', '..kkk..'], p: { k: '#f0e0d0' } },
+  };
+  function sprite(c, spr, x, y, pt, alpha) {
+    c.save(); c.globalAlpha = alpha == null ? 1 : alpha;
+    const rows = spr.r, w = rows[0].length, hgt = rows.length, x0 = Math.round(x - w * pt / 2), y0 = Math.round(y - hgt * pt / 2);
+    c.fillStyle = 'rgba(10,8,12,0.85)';      // o contorno escuro, um ponto em volta
+    for (let j = 0; j < hgt; j++) for (let i = 0; i < w; i++) if (rows[j][i] !== '.') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r2 = rows[j + b], ch = r2 && r2[i + a]; if (!ch || ch === '.') c.fillRect(x0 + (i + a) * pt, y0 + (j + b) * pt, pt, pt); }
+    for (let j = 0; j < hgt; j++) for (let i = 0; i < w; i++) { const ch = rows[j][i]; if (ch === '.') continue; c.fillStyle = spr.p[ch] || '#f0f'; c.fillRect(x0 + i * pt, y0 + j * pt, pt + 0.5, pt + 0.5); }
+    c.restore();
+  }
+
   /* ---------------- o desenho: as correntes e os ícones dos objetos ---------------- */
   function desenhar(c, sc) {
     const gm = isGM(), T = performance.now() / 1000;
+    if (gm && typeof ChefeMec !== 'undefined') ChefeMec.previa(c, sc);      // (lote 420) a mira do golpe, girando em volta do chefe
     for (const o of sc.tokens) {
       if (!o.arena || (o.hidden && !gm)) continue;
       const b = sc.tokens.find(t => t.id === o.arena.de); if (!b) continue;
@@ -197,14 +230,21 @@ const ChefeArena = (() => {
         if (k === 'add') { c.fillStyle = '#e8e8f0'; for (let i = 1; i < n; i += 2) { const f = i / n, x = ox + (bx - ox) * f, y = oy + (by - oy) * f + Math.sin(f * Math.PI) * sc.cell * 0.4; c.fillRect(x - 2, y - 2, 4, 4); } }
         c.restore();
       }
-      // o ícone em cima do token
+      // (lote 420) o desenho em pixel art: por cima do token (os objetos) ou o selo no canto (as criaturas)
       const O = OBJ[k]; if (!O) continue;
-      c.save(); c.globalAlpha = vivo(o) || !temVida(o) ? 1 : 0.4; c.font = `${Math.round(s * 0.42)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      if (k === 'escudo' || k === 'cura' || k === 'elem') { const pul = 0.5 + 0.5 * Math.sin(T * 2 + ox); c.shadowColor = O.cor; c.shadowBlur = 8 + 8 * pul; }
-      c.fillText(O.ic, ox, oy - s * 0.62);
-      if (k === 'casulo' && o.arena.n) { c.font = `bold ${Math.round(s * 0.3)}px system-ui, sans-serif`; c.fillStyle = '#ffd23a'; c.shadowBlur = 0; c.fillText(String(o.arena.n), ox + s * 0.42, oy - s * 0.42); }
-      if (k === 'arma') { c.font = `bold ${Math.round(s * 0.26)}px system-ui, sans-serif`; c.fillStyle = '#ffd23a'; c.fillText('×' + (o.arena.n || 0), ox + s * 0.45, oy - s * 0.42); }
-      c.restore();
+      const morto = temVida(o) && !vivo(o), al = morto ? 0.35 : 1;
+      if (SPR[k]) {
+        const pt = s * 0.9 / 12, bob = (k === 'escudo' || k === 'cura' || k === 'elem') ? Math.sin(T * 2 + ox) * s * 0.03 : 0;
+        if (!morto && (k === 'escudo' || k === 'cura' || k === 'elem')) { const pul = 0.5 + 0.5 * Math.sin(T * 2 + ox); c.save(); c.globalAlpha = 0.25 + 0.2 * pul; c.fillStyle = O.cor; c.beginPath(); c.ellipse(ox, oy + s * 0.32, s * 0.42, s * 0.14, 0, 0, TAU); c.fill(); c.restore(); }
+        if (!morto && k === 'casulo' && (o.arena.n || 3) <= 1) { c.save(); c.globalAlpha = 0.3 + 0.25 * Math.sin(T * 8); c.fillStyle = '#ff6a3a'; c.beginPath(); c.arc(ox, oy, s * 0.5, 0, TAU); c.fill(); c.restore(); }
+        sprite(c, SPR[k], ox, oy - bob, pt, al);
+      } else if (SELO[k]) {
+        const pt = Math.max(1.5, s * 0.07); c.save(); c.fillStyle = 'rgba(20,14,16,0.8)'; c.beginPath(); c.arc(ox + s * 0.36, oy - s * 0.36, pt * 5, 0, TAU); c.fill(); c.restore();
+        sprite(c, SELO[k], ox + s * 0.36, oy - s * 0.36, pt, al);
+      }
+      // os números: a contagem do casulo e as cargas da arma (num selinho)
+      const num = k === 'casulo' && o.arena.n ? String(o.arena.n) : k === 'arma' ? String(o.arena.n || 0) : null;
+      if (num) { const bx = ox + s * 0.4, by = oy - s * 0.42, bw = s * 0.26; c.save(); c.fillStyle = '#1a1214'; c.fillRect(bx - bw / 2, by - bw / 2, bw, bw); c.fillStyle = k === 'casulo' ? '#ff9a3a' : '#ffd23a'; c.font = `bold ${Math.round(bw * 0.8)}px monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(num, bx, by + 1); c.restore(); }
     }
     // o chefe no intervalo: fica clarinho (fora de alcance)
     for (const b of sc.tokens) if (b.chefe && b.chefe.itv && (!b.hidden || gm)) { const [bx, by] = centroTk(b, sc), s = (b.size || 1) * sc.cell; c.save(); c.globalAlpha = 0.35 + 0.15 * Math.sin(T * 1.5); c.strokeStyle = '#bfe0ff'; c.lineWidth = 3; c.setLineDash([6, 6]); c.beginPath(); c.arc(bx, by, s * 0.7, 0, TAU); c.stroke(); c.restore(); }

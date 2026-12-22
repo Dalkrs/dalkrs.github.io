@@ -48,7 +48,11 @@ const Masmorra = (() => {
   /* (lote 61) As salas especiais, as armadilhas e as variações do traçado (escolhidas na janela; sem elas, o nível sai
      como antes). */
   const SALAS_ESP = [['enigma', 'A sala do enigma'], ['fonte', 'O santuário com a fonte'], ['ponte', 'A ponte sobre o abismo'], ['chefe', 'A sala do chefe']];
-  const VARIANTES = [['redondas', 'Salas redondas e octogonais'], ['rio', 'Um rio subterrâneo'], ['desnivel', 'Desníveis (partes altas e baixas)'], ['irregular', 'Corredores irregulares']];
+  const VARIANTES = [['redondas', 'Salas redondas e octogonais'], ['rio', 'Um rio subterrâneo'], ['desnivel', 'Desníveis (partes altas e baixas)'], ['irregular', 'Corredores irregulares'],
+    // (lote 420) a profundidade: as viradas curvas e em diagonal, as escadinhas de meio nível no corredor, o corredor que vira
+    // caverna e volta, e as salas em cruz e os salões com colunas
+    ['curvas', 'Curvas e diagonais nos corredores'], ['escadinhas', 'Escadinhas no meio dos corredores'], ['cavernas', 'Corredores que viram caverna'], ['formas', 'Salas em cruz e salões com colunas']];
+  const VAR_420 = ['redondas', 'desnivel', 'irregular', 'curvas', 'escadinhas', 'cavernas', 'formas'];
   const listaDe = (v, L) => (Array.isArray(v) ? L.map(x => x[0]).filter(k => v.includes(k)) : []);
   const TAMANHOS = {
     pequeno: { n: 'Pequeno', W: 34, H: 26 },
@@ -520,6 +524,98 @@ const Masmorra = (() => {
       q.forma = redonda ? 'redonda' : 'oct';
     }
   }
+  /* (lote 420) A profundidade das masmorras.
+     As viradas dos corredores: no canto, a casa de dentro vira chão (a curva); às vezes mais duas (o corte em diagonal). */
+  function curvasNosCorredores(C, ligacoes) {
+    const { G, W, H } = C, r = rng61(C.p, 91);
+    const pode = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && G.at(x, y) === ROCHA && !C.oc[y * W + x];
+    const seguro = (x, y) => { for (const [a, b] of DIRS) if (G.at(x + a, y + b) === SALA) return false; return true; };      // (não fura uma sala de lado)
+    for (const lg of ligacoes) for (let k = 1; k < lg.pts.length - 1; k++) {
+      const [px, py] = lg.pts[k - 1], [cx, cy] = lg.pts[k], [nx, ny] = lg.pts[k + 1];
+      const ax = px - cx, ay = py - cy, bx = nx - cx, by = ny - cy;
+      if (ax * bx + ay * by !== 0 || (ax === 0 && ay === 0) || (bx === 0 && by === 0)) continue;      // não é virada
+      const cel = [[cx + ax + bx, cy + ay + by]];
+      if (r() < 0.45 && k >= 2 && k < lg.pts.length - 2) cel.push([cx + 2 * ax + bx, cy + 2 * ay + by], [cx + ax + 2 * bx, cy + ay + 2 * by]);
+      for (const [x, y] of cel) if (pode(x, y) && seguro(x, y)) G.pos(x, y, CORREDOR);
+    }
+  }
+  // o corredor que vira caverna: no meio de um corredor comprido, uma câmara natural (torta), com as estalagmites e uma
+  // poça às vezes; depois volta a ser corredor. O chão dela fica de cascalho no pixel (p.cavs).
+  function cavernaNoCorredor(C, ligacoes) {
+    const { G, W, H, p } = C, r = rng61(p, 92), longos = ligacoes.filter(lg => lg.pts.length >= 9).sort((a, b) => b.pts.length - a.pts.length);
+    const n = Math.min(longos.length, 1 + (r() < 0.5 ? 1 : 0));
+    p.cavs = p.cavs || [];
+    for (let t = 0; t < n; t++) {
+      const lg = longos[t], k0 = Math.floor(lg.pts.length / 2 + (r() - 0.5) * 2), [cx, cy] = lg.pts[k0];
+      const R = 1.6 + r() * 1.4, fase = r() * 6.28, cel = [];
+      for (let j = Math.floor(cy - R - 1); j <= Math.ceil(cy + R + 1); j++) for (let i = Math.floor(cx - R - 1); i <= Math.ceil(cx + R + 1); i++) {
+        if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) continue;
+        const a = Math.atan2(j - cy, i - cx), rr = R * (0.8 + 0.28 * Math.sin(a * 3 + fase) + 0.12 * Math.sin(a * 5 + fase * 2));
+        if (Math.hypot(i - cx, j - cy) > rr) continue;
+        const v = G.at(i, j); if (v !== ROCHA && v !== CORREDOR) continue;
+        let pertoSala = false; for (let b = -1; b <= 1; b++) for (let a2 = -1; a2 <= 1; a2++) if (G.at(i + a2, j + b) === SALA) pertoSala = true;
+        if (pertoSala || C.oc[j * W + i]) continue;
+        if (v === ROCHA) G.pos(i, j, CORREDOR);
+        cel.push([i, j]);
+      }
+      if (cel.length < 6) continue;
+      p.cavs.push(cel.map(([i, j]) => [i, j]));
+      // as estalagmites encostadas na beira e, às vezes, a poça no meio
+      const beira = cel.filter(([i, j]) => DIRS.some(([a, b]) => G.at(i + a, j + b) === ROCHA) && !lg.pts.some(([x, y]) => x === i && y === j));
+      for (let q = 0; q < Math.min(3, beira.length); q++) { const [i, j] = beira[Math.floor(r() * beira.length)]; if (!C.oc[j * W + i]) { C.pinta('estalagmite', { x: i + 0.5, y: j + 0.5, r: 0.3 + r() * 0.2 }); C.ocupa(i, j, 1, 1); } }
+      if (r() < 0.5) C.pinta('poca', { x: cx + 0.5 + (r() - 0.5), y: cy + 0.5 + (r() - 0.5), r: 0.6 + r() * 0.4 });
+    }
+  }
+  // a escadinha de meio nível: num trecho reto de um corredor comprido, o chão desce um pouco (o relevo) por algumas casas,
+  // com os degraus na descida e na subida; depois o corredor segue (e vira) no nível de sempre
+  function escadinhasNoCorredor(C, ligacoes) {
+    const { G, p } = C, r = rng61(p, 93), cands = ligacoes.filter(lg => lg.pts.length >= 8);
+    p.degrausPx = p.degrausPx || [];
+    let feitos = 0;
+    for (const lg of C.embaralha(cands)) {
+      if (feitos >= 3) break;
+      // um trecho reto de 4 a 6 casas, longe das pontas
+      const pts = lg.pts, L = 4 + Math.floor(r() * 3);
+      for (let s = 2; s + L < pts.length - 2; s++) {
+        const tre = pts.slice(s, s + L), horiz = tre.every(([, y]) => y === tre[0][1]), vert = tre.every(([x]) => x === tre[0][0]);
+        if (!horiz && !vert) continue;
+        if (tre.some(([i, j]) => G.at(i, j) !== CORREDOR || C.oc[j * C.W + i])) continue;
+        if ((p.cavs || []).some(cv => cv.some(([a, b]) => tre.some(([i, j]) => Math.abs(i - a) <= 1 && Math.abs(j - b) <= 1)))) continue;
+        const alto = r() < 0.35, alt = alto ? 1 : -1;
+        for (const [i, j] of tre) p.relevo.push({ t: alto ? 'plataforma' : 'fosso', alt, k: 'rect', x: i, y: j, w: 1, h: 1 });
+        // os degraus: na primeira e na última casa do trecho (a escada aponta para o lado de onde se vem)
+        const [x0, y0] = tre[0], [x1, y1] = tre[tre.length - 1], dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0);
+        p.degrausPx.push({ x: x0, y: y0, dir: horiz ? 'v' : 'h', alto }, { x: x1, y: y1, dir: horiz ? 'v' : 'h', alto });
+        C.pinta('degraus', { x: x0, y: y0, lado: horiz ? (dx > 0 ? 'o' : 'l') : (dy > 0 ? 'n' : 's'), alto });
+        C.pinta('degraus', { x: x1, y: y1, lado: horiz ? (dx > 0 ? 'l' : 'o') : (dy > 0 ? 's' : 'n'), alto });
+        for (const [i, j] of [tre[0], tre[tre.length - 1]]) C.ocupa(i, j, 1, 1);
+        feitos++; break;
+      }
+    }
+  }
+  // as salas em cruz (os quatro cantos viram rocha, menos perto das portas) e os salões com colunas (duas fileiras)
+  function salasComFormas(C, vivas) {
+    const { G } = C, r = rng61(C.p, 94);
+    for (const q of vivas) {
+      if (q.forma || q.w < 7 || q.h < 7 || ['entrada', 'descida'].includes(q.papel)) continue;
+      const portas = q.portas.map(dentroDaPorta), perto = (i, j) => portas.some(([a, b]) => Math.abs(a - i) <= 1 && Math.abs(b - j) <= 1);
+      const sorte = r();
+      if (sorte < 0.3) {
+        const cw = Math.floor(q.w / 3), ch = Math.floor(q.h / 3);
+        for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) {
+          const dx = Math.min(i - q.x, q.x + q.w - 1 - i), dy = Math.min(j - q.y, q.y + q.h - 1 - j);
+          if (dx < cw && dy < ch && !perto(i, j) && !C.oc[j * C.W + i]) G.pos(i, j, ROCHA);
+        }
+        q.forma = 'cruz';
+      } else if (sorte < 0.6 && !['tesouro'].includes(q.papel)) {
+        // as colunas: duas fileiras, a uma casa das paredes, de duas em duas
+        const ys = [q.y + 1, q.y + q.h - 2], xs = [q.x + 1, q.x + q.w - 2], deitado = q.w >= q.h;
+        if (deitado) { for (const j of ys) for (let i = q.x + 2; i < q.x + q.w - 2; i += 2) if (!perto(i, j) && C.livre(i, j)) coluna(C, i + 0.5, j + 0.5, 0.38); }
+        else { for (const i of xs) for (let j = q.y + 2; j < q.y + q.h - 2; j += 2) if (!perto(i, j) && C.livre(i, j)) coluna(C, i + 0.5, j + 0.5, 0.38); }
+        q.forma = 'colunas';
+      }
+    }
+  }
   // os corredores irregulares: alargados aqui e ali, e os becos sem saída
   function corredoresIrregulares(C, ligacoes) {
     const { G, W, H } = C, r = rng61(C.p, 82);
@@ -698,7 +794,7 @@ const Masmorra = (() => {
     if (wi >= 0) {
       const w = p.paredes[wi], mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
       let feito = false;
-      for (let d = 1; d <= 4 && !feito; d++) for (let t = 0; t < 16 && !feito; t++) { const a = t / 16 * TAU, i = Math.floor(mx + Math.cos(a) * d), j = Math.floor(my + Math.sin(a) * d); if (C.livre(i, j)) { C.ocupa(i, j, 1); p.objetos.push({ id: 'alavanca', x: i, y: j, s: 1, n: 'Alavanca escondida: abre a parede falsa', oculto: true, liga: wi }); feito = true; } }
+      for (let d = 1; d <= 7 && !feito; d++) for (let t = 0; t < 16 && !feito; t++) { const a = t / 16 * TAU, i = Math.floor(mx + Math.cos(a) * d), j = Math.floor(my + Math.sin(a) * d); if (C.livre(i, j)) { C.ocupa(i, j, 1); p.objetos.push({ id: 'alavanca', x: i, y: j, s: 1, n: 'Alavanca escondida: abre a parede falsa', oculto: true, liga: wi }); feito = true; } }
       p.paredeFalsa = feito;
     }
   }
@@ -763,6 +859,7 @@ const Masmorra = (() => {
     if (p.especiais) especiaisDasSalas(C, resto, principal);                  // (lote 61: o chefe, a ponte, o enigma, a fonte)
     E.resto(C, resto, { entrada, principal });
     if (V61.includes('redondas')) salasRedondas(C, vivas);
+    if (V61.includes('formas')) salasComFormas(C, vivas);                      // (lote 420)
     p.salas = vivas.map(q => ({ x: q.x, y: q.y, w: q.w, h: q.h, papel: q.papel }));
     // as escadas (antes dos móveis: a frente delas fica livre)
     p.sobe = escada(C, entrada, true);
@@ -821,6 +918,12 @@ const Masmorra = (() => {
     // (lote 61) as armadilhas e os desníveis
     if (p.armadilhas) armadilhas(C);
     if (V61.includes('desnivel')) desniveis(C, vivas, false);
+    // (lote 420) a profundidade dos corredores (depois das portas e dos móveis: só mexe na rocha e no chão livre)
+    const ligVivas = ligacoes.filter(lg => !salas[lg.a].fora && !salas[lg.b].fora);
+    if (V61.includes('curvas')) curvasNosCorredores(C, ligVivas);
+    if (V61.includes('cavernas')) cavernaNoCorredor(C, ligVivas);
+    if (V61.includes('escadinhas')) escadinhasNoCorredor(C, ligVivas);
+    if (!(cav && cav.size) && V61.some(v => ['curvas', 'cavernas'].includes(v))) p.paredes = paredesDaGrade(G).map(s => Object.assign(s, { k: 'wall' })).concat(p.paredes.filter(w => w.k === 'door'));
     // as tochas dos corredores (poucas: a masmorra é escura)
     if (!E.semTochas) tochasDosCorredores(C);
     // enfeites: as teias nos cantos, o entulho e os ossos espalhados
@@ -2406,6 +2509,8 @@ const Masmorra = (() => {
       const est = { x: Math.round(x), y: Math.round(y), w, h };
       p.relevo.push({ t: 'plataforma', alt, k: 'rect', x: est.x + 0.05, y: est.y + 0.05, w: est.w - 0.1, h: est.h - 0.1 });
       C.pinta('estrado', est); C.ocupaRet(est.x, est.y, est.w, est.h, 1);
+      // (lote 420) a escadaria monumental na frente do estrado (para o lado da entrada, embaixo) e as estátuas colossais dos lados
+      p.escadariaPx = { x: est.x + Math.max(0, est.w / 2 - 1.5), y: est.y + est.h, w: Math.min(3, est.w), h: 1.2, ex: est.x, ew: est.w, ey: est.y };
       a.chefe = { x: est.x + est.w / 2 - 1, y: est.y + est.h / 2 - 1 };
       return est;
     };
@@ -2569,6 +2674,13 @@ const Masmorra = (() => {
     else {
       p.contorno = contornos(W, H, (i, j) => G.at(i, j) !== ROCHA).map(l => simplifica(l, 0.3)).filter(l => l.length > 3);
       p.paredes = segmentosDe(p.contorno).concat(p.paredes);
+    }
+    // (lote 420) os vitrais: nos salões fechados, a luz colorida que entra pelo alto e cai no chão em manchas
+    if (['trono', 'altar', 'mausoleu', 'vampiro', 'biblioteca', 'espelhos'].includes(a.tipo)) {
+      const CORES = ['#ff5a8a', '#5a8aff', '#ffd25a', '#8aff9a', '#c07aff'];
+      let y0 = -1; for (let j = 1; j < H && y0 < 0; j++) for (let i = 1; i < W; i++) if (G.at(i, j) !== ROCHA) { y0 = j; break; }
+      if (y0 > 0) for (let k = 0; k < 4; k++) { const x = Math.round(W * (0.2 + k * 0.2)), y = y0 + 1.5 + (k % 2); if (G.at(x, Math.floor(y)) !== ROCHA) luz(C, x + 0.5, y, 3, CORES[(k + a.tipo.length) % CORES.length], 1.5); }
+      a.vitrais = true;
     }
   }
   /* as duas fases de cada arena (a tabela de cima), com o que o mestre mudou na janela: a.fk = [[{ k, on }, …], …] */
@@ -4249,7 +4361,12 @@ const Masmorra = (() => {
     return Object.assign({ tipo: TIPOS.some(x => x[0] === o.masTipo) ? o.masTipo : 'pedra', tamanho: TAMANHOS[o.masTam] ? o.masTam : 'medio', nivel: 1, segredos: o.masSeg !== false, descida: o.masDesce !== false, sob: '', larg: largEscolhida(o.masLarg), erosao: Erosao.forca(o.masErosao) || 'nada' }, escolhas61());
   }
   // (lote 61) as escolhas novas (lembradas entre uma janela e outra): as armadilhas, as salas especiais e as variações
-  const escolhas61 = () => { const o = App.opt; return { armadilhas: o.masArm === true, especiais: listaDe(o.masEsp, SALAS_ESP), variantes: listaDe(o.masVar, VARIANTES) }; };
+  const escolhas61 = () => {
+    const o = App.opt;
+    // (lote 420) a profundidade vem ligada: quem já tinha escolhido ganha as novas uma vez (depois, o que desligar fica desligado)
+    if (!o.masVar420) { o.masVar = [...new Set(listaDe(o.masVar, VARIANTES).concat(VAR_420))]; o.masVar420 = true; }
+    return { armadilhas: o.masArm === true, especiais: listaDe(o.masEsp, SALAS_ESP), variantes: listaDe(o.masVar, VARIANTES) };
+  };
   const lembrar61 = st => { App.opt.masArm = !!st.armadilhas; App.opt.masEsp = (st.especiais || []).slice(); App.opt.masVar = (st.variantes || []).slice(); };
   const gerar61 = st => ({ armadilhas: !!st.armadilhas, especiais: st.especiais || [], variantes: st.variantes || [] });
   function controles61(K, st, muda) {

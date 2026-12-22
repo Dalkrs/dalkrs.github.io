@@ -15,7 +15,7 @@ const { open } = require('./lib');
   });
   const tem = (k, m, n) => (r[k].c[m] || 0) > (n || 50);
   const ck = [['coliseu areia + arquibancada', tem('coliseu', 'A') && tem('coliseu', 'P')], ['ponte com abismo', tem('ponte', 'V')], ['fosso com lava', tem('fosso', 'L')], ['lago com gelo', tem('lago', 'I')],
-    ['navio na água', tem('fantasma', 'a')], ['trono com mármore, rocha e tapete', tem('trono', 'D') && tem('trono', 'k') && r.trono.tap], ['ilhas: grama, céu e passarela', tem('ilhas', 'g') && tem('ilhas', 'V') && tem('ilhas', 'w', 5) && r.ilhas.ceu === 'aberto'],
+    ['navio na água', tem('fantasma', 'a')], ['trono com mármore, rocha e tapete', tem('trono', 'D') && tem('trono', 'K') && r.trono.tap], ['ilhas: grama, céu e passarela', tem('ilhas', 'g') && tem('ilhas', 'V') && tem('ilhas', 'w', 5) && r.ilhas.ceu === 'aberto'],
     ['suspensa: pedra sobre o vazio', tem('suspensa', 'P') && tem('suspensa', 'V')], ['espaço: metal, asteroides, estrelas', tem('espaco', 'O') && tem('espaco', 'x') && r.espaco.ceu === 'espaco'], ['as três novas na lista', r.novas],
     ['arenas a céu aberto sem o clima de masmorra', !r.ilhas.sub && !r.coliseu.sub]];
   for (const [n, v] of ck) { if (v) ok++; else falha(n + ' ' + JSON.stringify(r)); }

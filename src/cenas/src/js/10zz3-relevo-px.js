@@ -127,7 +127,7 @@ const RelevoPx = (() => {
     else if (tipo === 'masmorra') { o = Object.assign({ peso: c => (PISO.has(c) ? 1 : 0), cel: Math.max(8, mn * 0.35), ravina: f !== 'leve', rocha: F.nmax }, F); anda = PISO; }
     else return px;
     const A = camadas(px, (seed >>> 0) || 1, null, o), alt = PixelMapa.altCod(A);
-    const novo = Object.assign({}, px, { o: (px.o || []).filter(x => x[0] !== 'E').concat(alt ? escadas(px, A, seed || 1, anda) : []) });
+    const novo = Object.assign({}, px, { o: (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa').concat(alt ? escadas(px, A, seed || 1, anda) : []) });
     if (alt) novo.alt = alt; else delete novo.alt;
     return novo;
   }
@@ -145,7 +145,7 @@ const RelevoPx = (() => {
   // a montanha num plano (devolve um plano novo, com px.alt e as escadas)
   function montanha(px, seed, base) {
     const A = camadas(px, (seed >>> 0) || 1, base), alt = PixelMapa.altCod(A);
-    const o = (px.o || []).filter(x => x[0] !== 'E').concat(alt ? escadas(px, A, seed || 1) : []);
+    const o = (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa').concat(alt ? escadas(px, A, seed || 1) : []);
     const novo = Object.assign({}, px, { o });
     if (alt) novo.alt = alt; else delete novo.alt;
     return novo;
@@ -177,7 +177,7 @@ const RelevoPx = (() => {
     const ar = dasAreas(sc, px), base = ar && ar.A;
     if (ar) for (const s of sc.shapes) if (ar.ids.includes(s.id)) s.pxRel = 1;
     const novo = comMontanha ? montanha(px, seed || 1 + Math.floor(Math.random() * 1e9), base) : Object.assign({}, px, base ? { alt: PixelMapa.altCod(base) } : null);
-    if (!comMontanha && base) novo.o = (px.o || []).filter(x => x[0] !== 'E').concat(escadas(px, base, seed || 7));
+    if (!comMontanha && base) novo.o = (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa').concat(escadas(px, base, seed || 7));
     const A = PixelMapa.altDe(novo); let n = 0; if (A) for (const v of A) if (v) n++;
     sc.px = Object.assign(novo, { n: (sc.px.n || 0) + 1 });
     return n;

@@ -61,11 +61,30 @@ const ChefeMec = (() => {
     const T = TIPOS[m.k]; if (!T || !isGM()) return;
     if (T.alvo === 'chefe' || T.alvo === 'todos') return criar(t, m, {});
     mira = { de: t.id, m, pts: [] };
-    const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Clique para o lado em que o golpe vai sair do chefe.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[T.alvo];
+    const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[T.alvo];
     UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
+    if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y };
   }
   const mirando = () => !!mira;
-  const cancelar = () => { mira = null; };
+  const cancelar = () => { mira = null; Render.request(); };
+  // (lote 420) a mira segue o mouse: o golpe em linha ou em cone gira em volta do chefe; a área redonda vai junto do mouse
+  function mover(p) { if (mira) { mira.p = p; Render.request(); } }
+  // a prévia da mira (o desenho tracejado, antes do clique)
+  function previa(c, sc) {
+    if (!mira || !mira.p) return;
+    const t = sc.tokens.find(x => x.id === mira.de); if (!t) return;
+    const m = mira.m, T = TIPOS[m.k]; if (!T || (T.alvo !== 'dir' && T.alvo !== 'ponto')) return;
+    const cl = sc.cell, [cx, cy] = centroTk(t, sc), p = mira.p, raio = (t.size || 1) / 2;
+    const e = T.alvo === 'ponto' ? { k: 'circ', x: p.x, y: p.y, r: m.r, token: null }
+      : m.k === 'vento' ? { k: 'line', x: cx, y: cy, r: Math.max(sc.cols, sc.rows), w: 2, dir: Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI, token: null }
+      : Object.assign({ k: m.k === 'linha' ? 'line' : 'cone', x: cx, y: cy, r: m.r + raio, dir: Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI, token: null }, m.k === 'linha' ? { w: m.w } : { ang: m.ang });
+    const g = FX.geom(e, sc), T0 = performance.now() / 1000;
+    c.save();
+    c.fillStyle = 'rgba(255,40,40,0.18)'; c.fill(g.path);
+    c.setLineDash([cl * 0.25, cl * 0.18]); c.lineDashOffset = -T0 * cl; c.lineWidth = Math.max(2, cl * 0.06); c.strokeStyle = 'rgba(255,90,90,0.95)'; c.stroke(g.path);
+    if (T.alvo === 'dir') { c.setLineDash([]); c.beginPath(); c.arc(cx, cy, cl * (raio + 0.3), 0, TAU); c.strokeStyle = 'rgba(255,210,80,0.8)'; c.stroke(); }
+    c.restore();
+  }
   function clique(p) {
     if (!mira) return false;
     const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), m = mira.m, T = TIPOS[m.k];
@@ -332,5 +351,5 @@ const ChefeMec = (() => {
   }
 
   // o chefe recebe as funções novas (a limpeza das mecânicas fica junto da do chefe)
-  return { TIPOS, ORDEM, limpaMec, soltar, mirando, cancelar, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
+  return { TIPOS, ORDEM, limpaMec, soltar, mirando, cancelar, mover, previa, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
 })();

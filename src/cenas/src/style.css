@@ -1836,3 +1836,6 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cm-ditos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ca-card { cursor: default; }
 .cm-linha2 { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+
+/* (lote 420) o selo de cor de cada chip da barra do chefe (um quadradinho de pixel, no lugar dos ícones) */
+.cb-x::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; vertical-align: 1px; background: currentColor; box-shadow: 1px 1px 0 rgba(0,0,0,.6); image-rendering: pixelated; }
