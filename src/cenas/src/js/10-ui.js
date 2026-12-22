@@ -3402,6 +3402,8 @@ const UI = (() => {
     App.iniRolls.clear();
     // (lote 188) as formas acabam com o combate: o Transformado sai, e a imagem volta
     { const tf = Store.scene().tokens.filter(t => (t.tf || (t.cinfo && t.cinfo.transformado && t.cinfo.transformado.f)) && t.conds.includes('transformado')); if (tf.length) Store.tx('Fim das formas', () => tf.forEach(t => { const i = Object.assign({}, t.cinfo); delete i.transformado; Store.upd('tokens', t.id, { conds: t.conds.filter(c => c !== 'transformado'), cinfo: i }); })); }
+    // (lote 412) a sobrevida das habilidades que durava até o fim do combate (ou algumas rodadas) sai
+    { const sv = Store.scene().tokens.filter(t => t.svd); if (sv.length) Store.tx('Fim da sobrevida', () => sv.forEach(t => Store.upd('tokens', t.id, Object.assign({ svd: undefined }, semSobrevida(t))))); }
     toast(tinha ? 'Combate encerrado: a iniciativa de todos foi zerada para o próximo.' : 'Combate encerrado.', { action: 'Desfazer', run: Tools.undo });
     // (lote 44) o painel de barras: cada barra faz o fim dela (o aviso tem o Desfazer dele)
     if (typeof PainelBarras !== 'undefined') PainelBarras.fimDoCombate(tokensDoCombate(Store.scene()));

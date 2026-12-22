@@ -123,7 +123,7 @@
   const TAM_INV = [0.25, 0.5, 1, 2, 3, 4];      // (lote 384) a invocação: de ¼ (um boneco pequenino) a 4 quadrados
   const tamTfTxt = v => (v === 0.5 ? '½' : String(v));
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
-  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['nenhum', 'Sem efeito no mapa']]);
+  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['sobrevida', 'Sobrevida'], ['nenhum', 'Sem efeito no mapa']]);
   // (lote 238) os elementos (os mesmos do dano de elemento das armas: TC.rules.ELEM_INFO) e os tipos de dano, com a cor
   const ELEMS = Object.freeze(['FOGO', 'AGUA', 'PEDRA', 'GELO', 'TROVAO', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI']);
   const TDS = Object.freeze([['forca', 'Força', '#e0695f'], ['canal', 'Canalização', '#5aa8e6'], ['hib', 'Híbrida', '#6fbf8f']]);
@@ -196,9 +196,10 @@
     const quem = sp.f || sp.m === 'volta' ? ({ i: 'os inimigos', a: 'os aliados', t: 'todos' }[sp.q] || '') : '';
     if (sp.d) p.push('Dano' + de + ' tier ' + ROMx[sp.d]);
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
+    if (sp.sv) p.push(svTxt(sp.sv));      // (lote 412)
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
     if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + (sp.z.r ? ' de raio ' + sp.z.r : '') + ' por ' + sp.z.t + ' turnos' + (sp.z.cr ? ' (' + { cresce: 'cresce ' + sp.z.cr.d + ' por vez, até ' + sp.z.cr.ate, diminui: 'diminui ' + sp.z.cr.d + ' por vez' + (sp.z.cr.ate ? ', até ' + sp.z.cr.ate : ', até sumir'), pulsa: 'pulsa até ' + sp.z.cr.ate + ' e volta' }[sp.z.cr.k] + ')' : '')); }      // (lote 331)
-    if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + (sp.inv.imgs ? ' (' + sp.inv.imgs.length + (sp.inv.imgs.length === 1 ? ' imagem' : ' imagens') + ')' : '') + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos');
+    if (sp.inv && !sp.inv.clone) p.push('invoca ' + (sp.inv.n > 1 ? sp.inv.n + ' × ' : '') + sp.inv.nome + (sp.inv.imgs ? ' (' + sp.inv.imgs.length + (sp.inv.imgs.length === 1 ? ' imagem' : ' imagens') + ')' : '') + ' (Vida ' + sp.inv.vida + (sp.inv.dn ? ', dano tier ' + ROMx[sp.inv.dn] : '') + ') por ' + sp.inv.t + ' turnos' + invAtrTxt(sp.inv));
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam && sp.tf.tam !== 1 ? ', tamanho ' + tamTfTxt(sp.tf.tam) : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!SEM_TURNOS.has(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
@@ -225,7 +226,7 @@
   function normMais(x) {
     const o = {}; if (!ehObj(x)) return o;
     // (lote 301) iv: + Vida da invocação (e da forma) · id: + Dano da invocação (tier) · it: + Tamanho (da invocação e da forma)
-    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona
+    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r], ['sv', 0, 9999], ['ap', -500, 500], ['av', 0, 9999]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona · (lote 412) sv: + Sobrevida; ap: + % dos atributos herdados da invocação; av: + atributos próprios dela
     return o;
   }
   // as condições: [[id, turnos, teste, 'a' (no alvo) | 's' (em si)]]
@@ -240,6 +241,27 @@
   }
   // (lote 381) uma imagem que dá para guardar numa habilidade: o endereço do banco (https) ou, sem mesa, a imagem embutida (pequena)
   const imgOk = v => typeof v === 'string' && ((/^https:\/\/[^\s"'<>]{8,600}$/.test(v)) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 90000));
+  // (lote 412) os atributos e os ataques da invocação
+  const ATR5 = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], ATK_TIPOS = [['corpo', 'Corpo a corpo'], ['dist', 'À distância'], ['magia', 'Mágico']];
+  function normInvAtr(x) {
+    if (!ehObj(x)) return null;
+    if (x.k === 'jogador') { const m = {}; for (const k of ATR5) { const y = ehObj(x.m) ? x.m[k] : null; if (Array.isArray(y) && ATR5.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } return Object.keys(m).length ? { k: 'jogador', m } : null; }
+    if (x.k === 'proprio') { const v = {}; for (const k of ATR5) { const n = int(ehObj(x.v) ? x.v[k] : 0, 0, 9999, 0); if (n) v[k] = n; } return Object.keys(v).length ? { k: 'proprio', v } : null; }
+    return null;
+  }
+  const normInvAtk = l => (Array.isArray(l) ? l : []).filter(ehObj).slice(0, 4).map(y => {
+    const k = ATK_TIPOS.some(t => t[0] === y.k) ? y.k : 'corpo';
+    return Object.assign({ n: txt(y.n, 30).trim() || (ATK_TIPOS.find(t => t[0] === k) || [])[1], k, a: ATR5.includes(y.a) ? y.a : (k === 'magia' ? 'CAN' : k === 'dist' ? 'DES' : 'FOR'), dn: int(y.dn, 1, 5, 1) }, k !== 'corpo' ? { al: int(y.al, 1, LIM.al, 6) } : null);
+  });
+  // o texto da sobrevida e dos atributos da invocação (para a descrição e o resumo)
+  const svTxt = sv => 'sobrevida de ' + (sv.k === 'p' ? sv.v + '% da Vida máxima' : sv.v) + ' ' + ({ si: 'em quem usa', alvos: 'nos alvos', ambos: 'em quem usa e nos alvos' }[sv.em] || '') + (sv.dur > 0 ? ' por ' + sv.dur + (sv.dur === 1 ? ' rodada' : ' rodadas') : sv.dur < 0 ? ' até o fim do combate' : '');
+  function invAtrTxt(inv) {
+    const a = inv && inv.atr, p = [];
+    if (a && a.k === 'proprio') p.push(ATR5.filter(k => a.v[k]).map(k => k + ' ' + a.v[k]).join(', '));
+    if (a && a.k === 'jogador') p.push(ATR5.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', '));
+    if (inv && inv.atk) p.push('ataques: ' + inv.atk.map(t => t.n + ' (' + t.a + ', tier ' + ROM[t.dn] + (t.al ? ', até ' + t.al : '') + ')').join(', '));
+    return p.length ? '; ' + p.join('; ') : '';
+  }
   function normSp(x) {
     if (!ehObj(x)) return null;
     const m = de(MIRAS, x.m, 'si'), o = { m };
@@ -249,6 +271,9 @@
     else if (f) { o.f = f; o.r = int(x.r, 1, LIM.r, 1); }
     if (m === 'volta' || f) { o.q = de(QUEM, x.q, 'i'); const mx = int(x.mx, 0, 20, 0); if (mx) o.mx = mx; }
     const d = int(x.d, 0, 5, 0), cu = int(x.cu, 0, 5, 0); if (d) o.d = d; if (cu) o.cu = cu;
+    // (lote 412) a sobrevida: k 'n' (um número) ou 'p' (% da Vida máxima de quem recebe), em quem ('si', 'alvos', 'ambos')
+    // e quanto dura (0: até acabar; -1: até o fim do combate; 1 a 20: rodadas)
+    if (ehObj(x.sv)) { const k = x.sv.k === 'p' ? 'p' : 'n'; o.sv = { k, v: int(x.sv.v, 1, k === 'p' ? 100 : 9999, 10), em: ['si', 'alvos', 'ambos'].includes(x.sv.em) ? x.sv.em : 'si', dur: int(x.sv.dur, -1, LIM.t, 0) }; }
     const c = normConds(x.c);
     if (c.length) o.c = c;
     if (ehObj(x.mv) && de(MOVER, x.mv.k, '')) o.mv = { k: x.mv.k, d: int(x.mv.d, 1, LIM.al, 2) };
@@ -273,6 +298,9 @@
       }
       if (o.inv && !o.inv.clone && Array.isArray(x.inv.imgs)) { const im = x.inv.imgs.filter(imgOk).slice(0, 9); if (im.length) o.inv.imgs = im; }
       const dn = int(x.inv.dn, 0, 5, 0); if (o.inv && !o.inv.clone && dn) o.inv.dn = dn;   // (lote 301) o dano da invocação (tier; 0 = não ataca)
+      // (lote 412) os atributos da invocação: próprios (v) ou herdados de quem invoca (m: cada atributo dela vem de um
+      // atributo do jogador, com uma % a mais ou a menos); e os ataques dela (nome, tipo, atributo do dano, tier, alcance)
+      if (o.inv && !o.inv.clone) { const a = normInvAtr(x.inv.atr); if (a) o.inv.atr = a; const k = normInvAtk(x.inv.atk); if (k.length) o.inv.atk = k; }
     }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: TAM_TF.includes(Number(x.tf.tam)) ? Number(x.tf.tam) : 1, vida: int(x.tf.vida, 0, 9999, 0) };      // (lote 360) tam: 0 (não muda), ½, 1 a 4
@@ -396,7 +424,7 @@
   const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= NG);
   // a soma do que melhora até o grau g (e no Overdrive)
   function somaMais(h, g, od) {
-    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0 };
+    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0, sv: 0, ap: 0, av: 0 };
     const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
     if (h && h.graus) for (let i = 0; i < Math.min(NG, g); i++) pega(h.graus[i].mais);
     if (od && h && h.od) pega(h.od.mais);
@@ -454,6 +482,10 @@
     }
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
     if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) { const i = TAM_INV.indexOf(sp.inv.tam); sp.inv.tam = TAM_INV[Math.min(TAM_INV.length - 1, (i < 0 ? 2 : i) + s.it)]; } }      // (lote 384) um degrau por ponto (¼ → ½ → 1 → 2…)
+    if (sp.sv && s.sv) sp.sv.v = Math.min(sp.sv.k === 'p' ? 100 : 9999, sp.sv.v + s.sv);      // (lote 412)
+    if (sp.inv && sp.inv.atk && s.id) sp.inv.atk = sp.inv.atk.map(t => Object.assign({}, t, { dn: Math.min(5, t.dn + s.id) }));
+    if (sp.inv && sp.inv.atr && sp.inv.atr.k === 'jogador' && s.ap) for (const k of Object.keys(sp.inv.atr.m)) sp.inv.atr.m[k] = [sp.inv.atr.m[k][0], Math.max(-100, Math.min(500, sp.inv.atr.m[k][1] + s.ap))];
+    if (sp.inv && sp.inv.atr && sp.inv.atr.k === 'proprio' && s.av) for (const k of Object.keys(sp.inv.atr.v)) sp.inv.atr.v[k] = Math.min(9999, sp.inv.atr.v[k] + s.av);
     if (sp.tf) { if (s.iv) sp.tf.vida = Math.min(9999, sp.tf.vida + s.iv); if (s.it && sp.tf.tam > 0) { const i = TAM_TF.indexOf(sp.tf.tam); sp.tf.tam = TAM_TF[Math.min(TAM_TF.length - 1, Math.max(1, (i < 0 ? 2 : i) + s.it))]; } }      // (lote 360) cresce um degrau por ponto (½ → 1 → 2…)
     return { custo, sp };
   }
@@ -476,7 +508,7 @@
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
     const sp = h && h.sp, out = [];
-    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); }
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); }
     return out.length ? out : ['nenhum'];
   }
   // um resumo curto do que ela faz (para a lista e a prévia)
@@ -490,6 +522,7 @@
       if (sp.f || sp.m === 'volta') p.push(((FORMAS.find(x => x[0] === sp.f) || [])[1] || 'Círculo') + ' de ' + sp.r + ' · ' + ((QUEM.find(x => x[0] === sp.q) || [])[1] || '').toLowerCase() + (sp.mx ? ' (até ' + sp.mx + ')' : ''));
       if (sp.d) p.push('Dano tier ' + ROM[sp.d]);
       if (sp.cu) p.push('Cura tier ' + ROM[sp.cu]);
+      if (sp.sv) p.push('Sobrevida ' + (sp.sv.k === 'p' ? sp.sv.v + '%' : sp.sv.v));
       for (const c of sp.c || []) p.push(((CONDS.find(k => k[0] === c[0]) || [])[1] || c[0]) + (c[1] ? ' ' + c[1] + 't' : '') + (c[2] ? ' (teste ' + ((TESTES.find(k => k[0] === c[2]) || [])[1] || c[2]) + ')' : '') + (c[3] === 's' ? ' em você' : ''));
       if (sp.mv) p.push(((MOVER.find(k => k[0] === sp.mv.k) || [])[1] || '') + ' ' + sp.mv.d);
       if (sp.z) p.push('Zona: ' + ((ZONAS.find(k => k[0] === sp.z.fx) || [])[1] || sp.z.fx) + ' ' + sp.z.t + 't' + (sp.z.r ? ', raio ' + sp.z.r : '') + (sp.z.cr ? ', ' + { cresce: 'cresce até ', diminui: 'diminui até ', pulsa: 'pulsa até ' }[sp.z.cr.k] + sp.z.cr.ate : ''));      // (lote 331)
@@ -670,7 +703,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

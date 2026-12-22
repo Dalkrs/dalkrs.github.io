@@ -223,11 +223,11 @@ window.FichasHabs = (() => {
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
   const CAT_TXT = { classe: 'Vem da classe do personagem (ou de nenhuma: “Nenhuma”, embaixo).', raca: 'Vem da raça do personagem.', especial: '' };
-  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
+  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['sv', 'Sobrevida', 'Uma vida extra por cima da Vida.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
   const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
-  const MAIS_ROT = { zr: '+ Zona', d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados', iv: '+ Vida (invocação/forma)', id: '+ Dano da invocação (tier)', it: '+ Tamanho (invocação/forma)' };
-  const MAIS_MAX = { d: 5, cu: 5, n: 9, iv: 9999, id: 5, it: 3, zr: 10 };   // (lote 301)
+  const MAIS_ROT = { zr: '+ Zona', d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados', iv: '+ Vida (invocação/forma)', id: '+ Dano da invocação (tier)', it: '+ Tamanho (invocação/forma)', sv: '+ Sobrevida', ap: '+ % dos atributos herdados (invocação)', av: '+ Atributos próprios (invocação)' };
+  const MAIS_MAX = { d: 5, cu: 5, n: 9, iv: 9999, id: 5, it: 3, zr: 10, sv: 9999, ap: 500, av: 9999 }, MAIS_MIN = { ap: -500 };   // (lote 412)   // (lote 301)
   const PTS0 = [10, 25, 50];   // (lote 244) Avançado, Supremo, Absoluto
   // (lote 230) o que cada tier quer dizer, nos botões; as condições mais usadas viram botões (as outras, em "Outra…")
   const TIER_NOME = ['', 'fraco', 'médio', 'forte', 'muito forte', 'devastador'];
@@ -256,13 +256,14 @@ window.FichasHabs = (() => {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
-      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp' }[x])).filter(Boolean)),
+      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
       d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
       mv: sp0.mv ? { k: sp0.mv.k, d: sp0.mv.d } : { k: 'empurra', d: 2 },
       z: sp0.z ? JSON.parse(JSON.stringify(sp0.z)) : { fx: 'fogo', t: 3 },      // (lote 331: o raio e o crescer)
-      inv: sp0.inv ? Object.assign({ dn: 0 }, sp0.inv) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3, dn: 0 },
+      inv: sp0.inv ? Object.assign({ dn: 0 }, JSON.parse(JSON.stringify(sp0.inv))) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3, dn: 0 },
       tf: sp0.tf ? Object.assign({}, sp0.tf) : { t: 3, tam: 1, vida: 0 }, forma: h.forma || '',
+      sv: sp0.sv ? Object.assign({}, sp0.sv) : { k: 'n', v: 10, em: 'si', dur: 0 },      // (lote 412)
       ex: sp0.ex ? Object.assign({ q: 'todos', tr: 0 }, sp0.ex) : { k: 'portal', t: 3, q: 'todos', tr: 0 },   // (lote 322) o efeito especial   // (lote 302)
       graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
       od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}), c: (h.od.c || []).map(y => y.slice()), tira: (h.od.tira || []).slice() } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {}, c: [], tira: [] },
@@ -282,6 +283,8 @@ window.FichasHabs = (() => {
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined, kit: st.inv.kit && (st.inv.kit.tab || []).some(x => String(x).trim()) ? { n: st.inv.kit.n || 'Itens', tab: st.inv.kit.tab.map(x => String(x).trim()).filter(Boolean).slice(0, 12), r: +st.inv.kit.r || 0, e: +st.inv.kit.e || 0 } : undefined };
+      if (st.ef.has('inv') && s.inv && !s.inv.clone) { if (st.inv.atr) s.inv.atr = st.inv.atr; if ((st.inv.atk || []).length) s.inv.atk = st.inv.atk; }      // (lote 412)
+      if (st.ef.has('sv')) s.sv = { k: st.sv.k, v: st.sv.v, em: st.sv.em, dur: st.sv.dur };      // (lote 412)
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
@@ -386,9 +389,28 @@ window.FichasHabs = (() => {
     const tierBtns = (k, v) => `<div class="wz-tiers">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="wz-tier${v === i ? ' on' : ''}" data-tier="${k}" data-v="${i}" aria-pressed="${v === i}">${Hh.ROM[i]}<small>${TIER_NOME[i]}</small></button>`).join('')}</div>`;
     const pergunta = (t, ajuda) => `<h3 class="wz-q">${t}</h3>${ajuda ? `<p class="wz-ajuda">${ajuda}</p>` : ''}`;
     const temArea = () => st.m === 'volta' || !!st.f;
-    const maisCampos = () => [['d', st.ef.has('dano')], ['cu', st.ef.has('cura')], ['al', st.m === 'alvo' || st.m === 'ponto'], ['r', temArea()], ['custo', !!(st.custo && st.custo.b)], ['n', st.ef.has('inv')], ['iv', (st.ef.has('inv') && !st.inv.clone) || st.ef.has('tf')], ['id', st.ef.has('inv') && !st.inv.clone], ['it', (st.ef.has('inv') && !st.inv.clone) || st.ef.has('tf')], ['zr', st.ef.has('zona')]].filter(x => x[1]).map(x => x[0]);
+    /* (lote 412) Os atributos da invocação (nenhum, os próprios dela, ou herdados de quem invoca: cada atributo dela vem
+       de um atributo do jogador, com uma % a mais ou a menos) e os ataques dela (até 4). */
+    const A5 = Hh.ATR5 || ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], A5N = { FOR: 'Força', DES: 'Destreza', VIT: 'Vitalidade', CAN: 'Canalização', AGI: 'Agilidade' };
+    function invAtrHtml() {
+      const a = st.inv.atr, k = a ? a.k : '';
+      let h0 = `<span class="wz-rot">Atributos da invocação</span><div class="wz-chips">${card('iak', '', 'Nenhum', 'o mestre rola à mão', !k)}${card('iak', 'proprio', 'Próprios', 'você escolhe os números', k === 'proprio')}${card('iak', 'jogador', 'Herdados de quem invoca', 'vêm dos atributos do jogador', k === 'jogador')}</div>`;
+      if (k === 'proprio') h0 += `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, x)).join('')}</div>`;
+      if (k === 'jogador') h0 += `<div class="wz-herda">${A5.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${x} da invocação</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${A5.map(y => card('iaf', x + ':' + y, y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') : ''}</div>`; }).join('')}</div>
+        <p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Na hora de invocar, o site pergunta se usa os atributos com o equipamento ou só os da ficha.</p>`;
+      const atk = st.inv.atk || [];
+      h0 += `<span class="wz-rot">Ataques da invocação</span>` + atk.map((t, i) => `<div class="wz-atk">
+          <label class="f" style="max-width:180px"><span class="eyebrow">Nome</span><input data-wzt="ikn${i}" maxlength="30" value="${e(t.n || '')}" placeholder="ex.: Lâmina"></label>
+          <span class="wz-chips">${(Hh.ATK_TIPOS || [['corpo', 'Corpo a corpo'], ['dist', 'À distância'], ['magia', 'Mágico']]).map(([v2, n2]) => card('ikk', i + ':' + v2, n2, '', t.k === v2)).join('')}</span>
+          <span class="wz-rot">rola</span><span class="wz-chips">${A5.map(y => card('ika', i + ':' + y, y, '', t.a === y)).join('')}</span>
+          ${passoNum('ikdn' + i, t.dn || 1, 1, 5, 'dano (tier)')}${t.k !== 'corpo' ? passoNum('ikal' + i, t.al || 6, 1, 30, 'alcance') : ''}
+          <button type="button" class="mini danger" data-wz="ikx" data-v="${i}" title="Tirar este ataque">×</button></div>`).join('')
+        + (atk.length < 4 ? `<div class="wz-chips">${card('ikadd', '1', '+ Ataque', 'corpo a corpo, à distância ou mágico', false)}</div>` : '');
+      return h0;
+    }
+    const maisCampos = () => [['d', st.ef.has('dano')], ['cu', st.ef.has('cura')], ['al', st.m === 'alvo' || st.m === 'ponto'], ['r', temArea()], ['custo', !!(st.custo && st.custo.b)], ['n', st.ef.has('inv')], ['iv', (st.ef.has('inv') && !st.inv.clone) || st.ef.has('tf')], ['id', st.ef.has('inv') && !st.inv.clone], ['it', (st.ef.has('inv') && !st.inv.clone) || st.ef.has('tf')], ['zr', st.ef.has('zona')], ['sv', st.ef.has('sv')], ['ap', st.ef.has('inv') && !st.inv.clone && !!st.inv.atr && st.inv.atr.k === 'jogador'], ['av', st.ef.has('inv') && !st.inv.clone && !!st.inv.atr && st.inv.atr.k === 'proprio']].filter(x => x[1]).map(x => x[0]);
     // os números que melhoram ficam fechados (abrem sozinhos se já tiverem algo): primeiro, só a frase
-    const maisHtmlWz = (mais, pre) => { const l = maisCampos(); return l.length ? `<details class="wz-det"${l.some(k => mais[k]) ? ' open' : ''}><summary>Números (opcional): ${l.map(k => MAIS_ROT[k].replace(/^[+−] /, '').toLowerCase()).join(', ')}</summary><div class="wz-mais">${l.map(k => passoNum(pre + k, mais[k] || 0, 0, MAIS_MAX[k] || 99, MAIS_ROT[k])).join('')}</div></details>` : ''; };
+    const maisHtmlWz = (mais, pre) => { const l = maisCampos(); return l.length ? `<details class="wz-det"${l.some(k => mais[k]) ? ' open' : ''}><summary>Números (opcional): ${l.map(k => MAIS_ROT[k].replace(/^[+−] /, '').toLowerCase()).join(', ')}</summary><div class="wz-mais">${l.map(k => passoNum(pre + k, mais[k] || 0, MAIS_MIN[k] || 0, MAIS_MAX[k] || 99, MAIS_ROT[k])).join('')}</div></details>` : ''; };
 
     /* (lote 229 / 244) o Overdrive — e agora cada grau — pode mudar a natureza: onde pega, a área, o tamanho e quem pega
        ("Igual" = como estava antes dele), e as condições: as que entram (ou trocam a de mesmo nome) e as que saem.
@@ -510,6 +532,13 @@ window.FichasHabs = (() => {
           + `<div class="wz-cards wz-ef">${EF.map(([x, n, t]) => card('ef', x, n, t, st.ef.has(x), 'ef-' + x)).join('')}</div>`
           + bloco('dano', `<span class="wz-rot">Quanto dano? (tier)</span>${tierBtns('d', st.d)}`)
           + bloco('cura', `<span class="wz-rot">Quanta cura? (tier)</span>${tierBtns('cu', st.cu)}`)
+          // (lote 412) a sobrevida: quanto, em quem e quanto dura
+          + bloco('sv', `<span class="wz-rot">Quanta sobrevida?</span><div class="wz-chips">${card('svk', 'n', 'Um número', 'ex.: 15 de sobrevida', st.sv.k !== 'p')}${card('svk', 'p', '% da Vida máxima', 'de quem recebe', st.sv.k === 'p')}</div>
+              <div class="wz-linha">${passoNum('svv', st.sv.v || 10, 1, st.sv.k === 'p' ? 100 : 9999, st.sv.k === 'p' ? '% da Vida máxima' : 'de sobrevida')}</div>
+              <span class="wz-rot">Em quem?</span><div class="wz-chips">${card('svem', 'si', 'Em quem usa', '', st.sv.em === 'si')}${card('svem', 'alvos', 'Nos alvos', '', st.sv.em === 'alvos')}${card('svem', 'ambos', 'Nos dois', '', st.sv.em === 'ambos')}</div>
+              <span class="wz-rot">Quanto dura?</span><div class="wz-chips">${card('svdur', '0', 'Até acabar', 'some quando levar o dano', st.sv.dur === 0)}${card('svdur', '-1', 'Até o fim do combate', '', st.sv.dur < 0)}${card('svdur', 'r', 'Algumas rodadas', '', st.sv.dur > 0)}</div>
+              ${st.sv.dur > 0 ? `<div class="wz-linha">${passoNum('svd', st.sv.dur, 1, 20, 'rodadas')}</div>` : ''}
+              <p class="hint">Nas Cenas: se quem recebe já tiver sobrevida, o mestre escolhe na hora se soma ou se fica a maior. Para crescer com o grau, abra "Números" em cada grau.</p>`)
           + bloco('cond', `<span class="wz-rot">Quais condições? (clique para marcar)</span>
               <div class="wz-chips">${CONDS_COMUNS.map(k => card('cond', k, (Hh.CONDS.find(x => x[0] === k) || [])[1] || k, '', st.c.some(c => c[0] === k), BUFFS.includes(k) ? 'q-a' : 'q-i')).join('')}</div>
               <label class="f" style="max-width:280px"><span class="eyebrow">Outra…</span><select data-coutra><option value="">— escolha uma outra —</option>${opts(Hh.CONDS.filter(x => !CONDS_COMUNS.includes(x[0]) && !st.c.some(c => c[0] === x[0])), '')}</select></label>
@@ -539,6 +568,7 @@ window.FichasHabs = (() => {
                     ${(st.inv.imgs || []).length < 9 ? `<label class="mini wz-img-mais" title="PNG, JPG ou WebP">+ Imagem<input type="file" accept="image/png,image/jpeg,image/webp" data-wzimg hidden multiple></label>` : ''}</div></div>
                 <div class="wz-linha">${passoNum('invvida', st.inv.vida || 10, 1, 9999, 'vida')}<span class="wz-inv-tam"><span class="wz-rot">Tamanho</span><span class="wz-chips">${[[0.25, '¼', 'um quarto de quadrado'], [0.5, '½', 'meio quadrado'], [1, '1', 'um quadrado'], [2, '2', ''], [3, '3', ''], [4, '4', '']].map(([v, n, t]) => card('invtam', String(v), n, t, (st.inv.tam || 1) === v)).join('')}</span></span>${passoNum('invdn', st.inv.dn || 0, 0, 5, 'dano (tier; 0 = não ataca)')}</div>`}
               <div class="wz-linha">${passoNum('invn', st.inv.n || 1, 1, 9, 'quantos')}${passoNum('invt', st.inv.t || 3, 1, 20, 'turnos')}</div>
+              ${st.inv.clone ? '' : invAtrHtml()}
               <p class="hint">Para crescer com o grau (Vida, dano, tamanho e quantos), abra "Números" em cada grau, mais abaixo.</p>`)
           + bloco('tf', `<span class="wz-rot">A forma</span>
               <div class="wz-linha">${passoNum('tft', st.tf.t, 0, 20, 'turnos (0 = até tirar)')}${passoNum('tfvida', st.tf.vida || 0, 0, 9999, 'Vida da forma (0 = nenhuma)')}</div>
@@ -685,6 +715,7 @@ window.FichasHabs = (() => {
       invvida: [() => st.inv.vida || 10, n => { st.inv.vida = n; }, 1, 9999], invtam: [() => st.inv.tam || 1, n => { st.inv.tam = n; }, 1, 4],
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       invdn: [() => st.inv.dn || 0, n => { st.inv.dn = n; }, 0, 5],   // (lote 301)
+      svv: [() => st.sv.v, n => { st.sv.v = n; }, 1, 9999], svd: [() => st.sv.dur > 0 ? st.sv.dur : 1, n => { st.sv.dur = n; }, 1, 20],      // (lote 412)
       tft: [() => st.tf.t, n => { st.tf.t = n; }, 0, 20], tfvida: [() => st.tf.vida || 0, n => { st.tf.vida = n; }, 0, 9999],   // (lote 302)
       cv: [() => st.custo ? st.custo.v : 0, n => { if (st.custo) { st.custo.v = n; if (st.custo.ate > 0 && st.custo.ate <= n) st.custo.ate = n + 1; } }, 0, 999],
       ext: [() => st.ex.t || 2, n => { st.ex.t = n; }, 1, 20],      // (lote 322)
@@ -703,14 +734,19 @@ window.FichasHabs = (() => {
       if (NUM[k] && /^(cv|cva)$/.test(k) && st.custo && st.custo.p) return [NUM[k][0], NUM[k][1], NUM[k][2], 100];
       if (NUM[k] && /^cn\d$/.test(k)) { const m = st.custo && st.custo.mais && st.custo.mais[+k.slice(2)]; return m && m.p ? [NUM[k][0], NUM[k][1], 1, 100] : NUM[k]; }
       if (NUM[k] && /^cm\d$/.test(k)) { const m = st.custo && st.custo.mais && st.custo.mais[+k.slice(2)]; return m && m.p ? [NUM[k][0], NUM[k][1], 0, 100] : NUM[k]; }
+      if (k === 'svv' && st.sv.k === 'p') return [NUM.svv[0], NUM.svv[1], 1, 100];      // (lote 412) a sobrevida em %: até 100
       if (NUM[k]) return NUM[k];
       let mt;
       if ((mt = /^(od|gs\d)(al|r)$/.exec(k))) { const pre = mt[1], c = mt[2]; return [() => spDepois(pre)[c] || (c === 'al' ? 6 : 1), n => { passoDe(pre).sp[c] = n; }, 1, c === 'al' ? 30 : 10]; }
       if ((mt = /^gc(od|gs\d)_(\d+)$/.exec(k))) { const y = passoDe(mt[1]).c[+mt[2]]; return [() => y[1] || 1, n => { y[1] = n; }, 1, 20]; }
       if ((mt = /^ct(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][1] || 1, n => { st.c[i][1] = n; }, 1, 20]; }
       if ((mt = /^gp(\d)$/.exec(k))) { const i = +mt[1]; return [() => st.graus[i].pts, n => { st.graus[i].pts = n; }, i ? st.graus[i - 1].pts + 1 : 1, 100000]; }
-      if ((mt = /^g(\d)(d|cu|al|r|custo|n|iv|id|it|zr)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, 0, MAIS_MAX[c] || 99]; }
-      if ((mt = /^o(d|cu|al|r|custo|n|iv|id|it|zr)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, 0, MAIS_MAX[c] || 99]; }
+      if ((mt = /^g(\d)(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
+      if ((mt = /^o(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
+      // (lote 412) os atributos e os ataques da invocação
+      if ((mt = /^iap(FOR|DES|VIT|CAN|AGI)$/.exec(k))) { const a = st.inv.atr; return [() => (a && a.v && a.v[mt[1]]) || 0, n => { if (st.inv.atr && st.inv.atr.v) { if (n) st.inv.atr.v[mt[1]] = n; else delete st.inv.atr.v[mt[1]]; } }, 0, 9999]; }
+      if ((mt = /^iaj(FOR|DES|VIT|CAN|AGI)$/.exec(k))) { const c = mt[1]; return [() => { const a = st.inv.atr; return a && a.m && a.m[c] ? a.m[c][1] : 0; }, n => { const a = st.inv.atr; if (a && a.m && a.m[c]) a.m[c][1] = n; }, -100, 500]; }
+      if ((mt = /^ik(dn|al)(\d)$/.exec(k))) { const y = (st.inv.atk || [])[+mt[2]], c = mt[1]; return [() => (y && y[c]) || (c === 'al' ? 6 : 1), n => { if (y) y[c] = n; }, 1, c === 'al' ? 30 : 5]; }
       return null;
     }
     function ligarTela() {
@@ -741,6 +777,15 @@ window.FichasHabs = (() => {
         else if (g === 'rec') st.rec = val ? { k: val, n: st.rec && st.rec.n ? st.rec.n : 1, d: st.rec && st.rec.d ? st.rec.d : 'longo' } : null;
         else if (g === 'recd') { if (st.rec) st.rec.d = val; }
         else if (g === 'invk') st.inv.clone = val === 'clone';
+        // (lote 412) a sobrevida e os atributos e ataques da invocação
+        else if (g === 'svk') { st.sv.k = val; if (val === 'p') st.sv.v = Math.min(st.sv.v || 10, 100); }
+        else if (g === 'svem') st.sv.em = val;
+        else if (g === 'svdur') st.sv.dur = val === 'r' ? (st.sv.dur > 0 ? st.sv.dur : 3) : Number(val);
+        else if (g === 'iak') st.inv.atr = val === 'proprio' ? { k: 'proprio', v: { FOR: 10, DES: 10, VIT: 10, CAN: 10, AGI: 10 } } : val === 'jogador' ? { k: 'jogador', m: { FOR: ['FOR', 0], DES: ['DES', 0], VIT: ['VIT', 0], CAN: ['CAN', 0], AGI: ['AGI', 0] } } : null;
+        else if (g === 'iaf' && st.inv.atr && st.inv.atr.m) { const [x, y] = val.split(':'); if (y) st.inv.atr.m[x] = [y, (st.inv.atr.m[x] || [])[1] || 0]; else delete st.inv.atr.m[x]; }
+        else if (g === 'ikadd') st.inv.atk = (st.inv.atk || []).concat([{ n: '', k: 'corpo', a: 'FOR', dn: st.inv.dn || 1 }]).slice(0, 4);
+        else if (g === 'ikx') { (st.inv.atk = (st.inv.atk || []).slice()).splice(+val, 1); }
+        else if (g === 'ikk' || g === 'ika') { const [i, y] = val.split(':'), t = (st.inv.atk || [])[+i]; if (t) { if (g === 'ikk') { t.k = y; if (y === 'magia' && t.a === 'FOR') t.a = 'CAN'; if (y === 'dist' && t.a === 'FOR') t.a = 'DES'; if (y !== 'corpo' && !t.al) t.al = 6; } else t.a = y; } }
         else if (g === 'cond') { const i = st.c.findIndex(c => c[0] === val); if (i >= 0) st.c.splice(i, 1); else st.c.push([val, 1, '', 'a']); }
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
         else if (g === 'forma') st.f = val;
@@ -793,6 +838,7 @@ window.FichasHabs = (() => {
         else if (k === 'exnome') st.ex.nome = val.trim();      // (lote 323)
         else if (k === 'extxt') st.ex.txt = val.trim();
         else if (k === 'invnome') st.inv.nome = val; else if (k === 'invcor') st.inv.cor = val;
+        else if (/^ikn\d$/.test(k)) { const t = (st.inv.atk || [])[+k.slice(3)]; if (t) t.n = val; }      // (lote 412)
         else if (/^kit[ntre]$/.test(k)) { const kt = st.inv.kit = Object.assign({ n: '', tab: [], r: 0, e: 0 }, st.inv.kit); if (k === 'kitn') kt.n = val.trim(); else if (k === 'kittab') kt.tab = val.split('\n'); else kt[k.slice(3)] = Math.max(0, Math.min(6, Math.round(+val || 0))); }      // (lote 387)
         else if (k === 'odtxt') st.od.txt = val;
         else if (k === 'req') st.req = val.trim();
@@ -823,7 +869,7 @@ window.FichasHabs = (() => {
         Object.assign(st, { nome: mo.nome, desc: mo.desc || '', tipo: mo.tipo, el: mo.el || '', td: mo.td || '', ic: mo.ic || '', man: mo.man || 0, gat: mo.gat || '', rec: mo.rec ? Object.assign({}, mo.rec) : null,
           custo: mo.custo ? Object.assign({}, mo.custo) : null, m: sp.m || 'si', al: sp.al || 6, f: sp.f || '', r: sp.r || 1, q: sp.q || 'i', d: sp.d || 1, cu: sp.cu || 1, c: (sp.c || []).map(c => c.slice()),
           z: sp.z ? Object.assign({}, sp.z) : st.z, mv: sp.mv ? Object.assign({}, sp.mv) : st.mv });
-        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp' }[x])).filter(Boolean));
+        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv' }[x])).filter(Boolean));
         miraTocada = true; pintar('[data-wzt="nome"]');
       });
       const au = q(corpo, '[data-wzauto]'); if (au) au.onclick = () => { st.desc = Hh.descAuto(ler(), R_()); const d = q(corpo, '[data-wzt="desc"]'); if (d) d.value = st.desc; pintarLado(); };

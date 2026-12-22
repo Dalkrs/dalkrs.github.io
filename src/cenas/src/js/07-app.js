@@ -262,6 +262,8 @@ function barWith(b, p) { const o = Object.assign({}, b, p); if (!(o.x > 0)) dele
    pedirSobrevida(casos, aplicar): casos [{ nome, x, d }] (a sobrevida e o dano); sem caso (ou para o jogador), aplica na
    hora, do jeito de sempre. aplicar(soVida) roda com a escolha. */
 let SO_VIDA = false, SO_DEC = false;      // SO_DEC: já decidido (não pergunta de novo dentro da escolha)
+// (lote 412) o token sem a sobrevida (na barra da Vida): { bars } para o Store.upd
+function semSobrevida(t) { const v = barraDaVida(t.bars); return v && barX(v) > 0 ? { bars: t.bars.map(b => (b === v ? barWith(b, { x: 0 }) : b)) } : {}; }
 function comSoVida(sim, fn) { const a = SO_VIDA, b = SO_DEC; SO_VIDA = !!sim; SO_DEC = true; try { return fn(); } finally { SO_VIDA = a; SO_DEC = b; } }
 function pedirSobrevida(casos, aplicar, titulo) {
   casos = (casos || []).filter(c => c && c.x > 0 && c.d > 0);
@@ -1646,6 +1648,12 @@ const Act = {
             else next[id] = Object.assign({}, info[id], { d: info[id].d - 1 });
           }
           Store.upd('tokens', t.id, { cinfo: next, conds });
+        }
+        // (lote 412) a sobrevida que dura algumas rodadas: conta na volta da rodada e, no fim, sai da barra da Vida
+        if (wrapped) for (const t of sc.tokens.slice()) {
+          if (!(t.svd && t.svd.r > 0)) continue;
+          if (t.svd.r - 1 > 0) { Store.upd('tokens', t.id, { svd: { r: t.svd.r - 1 } }); continue; }
+          Store.upd('tokens', t.id, Object.assign({ svd: undefined }, semSobrevida(t))); ended.push(`sobrevida de ${t.name}`);
         }
         // (lote 107) o que o painel de barras pôs no mapa: conta na vez de quem pôs (ou na volta da rodada) e some no fim
         for (const t of sc.tokens.slice()) {

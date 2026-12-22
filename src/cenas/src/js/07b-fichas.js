@@ -212,7 +212,11 @@ const Fichas = (() => {
   // a linha que responde por este token: a ficha (t.char) ou o inimigo do Bestiário (t.best)
   const linhaDoTok = t => (!t ? null : t.char ? get(t.char) : t.best ? linhaBestTok(t) : null);
   // o token tem de onde tirar os números aqui? (a ficha que chegou, ou o inimigo do Bestiário)
-  const ligado = t => { const l = linhaDoTok(t); return !!l && l.ficha != null; };
+  /* (lote 412) O token com atributos próprios (a invocação com atributos: t.atr { FOR, DES, VIT, CAN, AGI }): rola como se
+     tivesse ficha, com esses números (sem defesas nem barras da ficha). */
+  const atrTok = t => !!t && !t.char && !t.best && !!t.atr && typeof t.atr === 'object';
+  const nomeAtr5 = k => ((R() && R().NOMES) || {})[k] || ({ FOR: 'Força', DES: 'Destreza', VIT: 'Vitalidade', CAN: 'Canalização Mágica', AGI: 'Agilidade' })[k] || k;
+  const ligado = t => { if (atrTok(t)) return true; const l = linhaDoTok(t); return !!l && l.ficha != null; };
   // as contas do inimigo (as barras, a iniciativa…) com as regras e a árvore desta mesa
   function contasBest(id) {
     const l = linhaBest(id), B = window.TC && window.TC.bestiario;
@@ -465,6 +469,7 @@ const Fichas = (() => {
   }
   // O que dá para rolar pela ficha deste token: [chave, nome, valor]
   function rolaveis(t) {
+    if (atrTok(t)) return ROLAVEIS.filter(k => t.atr[k] > 0).map(k => [k, nomeAtr5(k), Math.max(0, Math.round(t.atr[k]))]);      // (lote 412)
     const l = linhaDoTok(t);
     if (!l || l.ficha == null) return [];
     const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), fonte = (pc.rol && pc.rol.fonte) || 'total';
@@ -474,6 +479,7 @@ const Fichas = (() => {
      ataque deixa escolher qual rola o dano. → [[k, nome, total, base]] */
   const DE_ATAQUE = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'];
   function atributosDeDano(t) {
+    if (atrTok(t)) return DE_ATAQUE.filter(k => t.atr[k] > 0).map(k => [k, nomeAtr5(k), Math.round(t.atr[k]), Math.round(t.atr[k])]);      // (lote 412)
     const l = linhaDoTok(t);
     if (!l || l.ficha == null) return [];
     const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), v = (k, f) => Math.max(0, Math.round(R().valorDoAtributo(c, k, f) || 0));
@@ -485,6 +491,7 @@ const Fichas = (() => {
   const NUMEROS = ['FOR', 'CAN', 'DFF', 'DFM', 'ESQ'];
   const numGuardados = new WeakMap();
   function numeros(t) {
+    if (atrTok(t)) return { FOR: Math.round(t.atr.FOR || 0), CAN: Math.round(t.atr.CAN || 0), DFF: 0, DFM: 0, ESQ: 0 };      // (lote 412)
     const l = linhaDoTok(t);
     if (!l || l.ficha == null || !R()) return null;
     const cf = cfg(), bi = bib(), g = numGuardados.get(l);
@@ -772,6 +779,7 @@ const Fichas = (() => {
   /* Quem pode rolar pela ficha deste token: o mestre, em qualquer token ligado; o jogador, no token do personagem
      que é dele (a ficha chega a ele pela mesa, e a rolagem sai no nome dele). */
   function podeRolar(t) {
+    if (atrTok(t)) return papel === 'mestre' ? on : papel == null || (!!eu && t.owner === eu);      // (lote 412) a invocação com atributos: o mestre (ou o dono do token)
     // (o inimigo do Bestiário: quem mestra — ou, fora de uma mesa, quem está aqui)
     if (t && !t.char && t.best) return !!linhaBest(t.best) && (papel === 'mestre' ? on : papel == null);
     const l = t && t.char ? get(t.char) : null;

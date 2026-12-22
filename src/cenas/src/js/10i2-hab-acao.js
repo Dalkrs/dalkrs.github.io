@@ -258,7 +258,7 @@ const HabAcao = (() => {
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
-    else if (area && (sp.d || sp.cu || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
+    else if (area && (sp.d || sp.cu || (sp.sv && sp.sv.em !== 'si') || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM()) && !adiaFx(plano)) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar; lote 399: contra alguém, depois do confronto)
@@ -279,7 +279,7 @@ const HabAcao = (() => {
     }
   }
   const soMeu = (pl, de) => !!(pl.sp.z || (pl.sp.inv && !pl.sp.inv.clone) || (pl.sp.c || []).some(c => c[3] === 's') || (pl.sp.mv && pl.sp.mv.k === 'salta'));
-  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex);      // (lote 322: o efeito especial é do mestre)
+  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex || pl.sp.sv);      // (lote 412: a sobrevida, o mestre dá)      // (lote 322: o efeito especial é do mestre)
   // precisa da janela: teste, dano ou cura em alguém, ou um pedido de jogador
   const precisaJanela = pl => !!(pl.alvos.length && (pl.sp.d || pl.sp.cu || (pl.sp.c || []).some(c => c[2] && c[3] === 'a') || pl.sp.lp || pl.sp.il || (pl.sp.tira || []).length || escolhas(pl.sp).length));
   /* (lote 195) a escolha: as condições marcadas com 'e' (o 5º campo) são opções, e o alvo leva só sp.um delas (1, se não
@@ -394,7 +394,7 @@ const HabAcao = (() => {
       if (adiaFx(pl) && ultimo) setTimeout(() => efeitoFinal(pl, esc), 250);
       const so = Object.assign({}, esc, { alvos: {} });
       for (const k of pl.alvos) if (esc.alvos[k]) so.alvos[k] = Object.assign({}, esc.alvos[k], { on: false });
-      if (!ultimo) Object.assign(so, { zona: false, inv: false, il: false, si: [] });
+      if (!ultimo) Object.assign(so, { zona: false, inv: false, il: false, si: [], svSi: false });
       const aplicarAgora = n => {
         if (r.venceu) so.alvos[id] = Object.assign({}, e, { on: true, n: n != null ? n : e.n });
         if (r.venceu || ultimo) aplicar(pl, so);
@@ -453,6 +453,7 @@ const HabAcao = (() => {
     }
     const extra = [];
     if (sp.z) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.zona, onchange: ev => { esc.zona = ev.target.checked; } }), h('span', { text: `Pôr a zona ${(FX.P[sp.z.fx] || {}).n || sp.z.fx} (${sp.z.t} turno${sp.z.t === 1 ? '' : 's'})` })));
+    if (sp.sv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', id: 'ha-sv', checked: esc.sv !== false, onchange: ev => { esc.sv = ev.target.checked; } }), h('span', { text: 'Dar a sobrevida: ' + (sp.sv.k === 'p' ? sp.sv.v + '% da Vida máxima' : sp.sv.v) + ({ si: ' em ' + nomeDe(de), alvos: ' nos alvos marcados', ambos: ' em ' + nomeDe(de) + ' e nos alvos marcados' }[sp.sv.em] || '') + (sp.sv.dur > 0 ? ' (' + sp.sv.dur + ' rodadas)' : sp.sv.dur < 0 ? ' (até o fim do combate)' : '') })));      // (lote 412)
     if (sp.inv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.inv, onchange: ev => { esc.inv = ev.target.checked; } }), h('span', { text: sp.inv.clone ? `Pôr ${sp.inv.n} clone${sp.inv.n === 1 ? '' : 's'} de ${nomeDe(de)} (${sp.inv.t} turnos)` : `Pôr ${sp.inv.n} × ${sp.inv.nome} (${sp.inv.t} turnos)` })));
     // (lote 199) a ilusão do Feiticeiro: um token ao lado de quem falhou, que só ele (o dono dele) e o mestre veem
     if (sp.il) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.il, onchange: ev => { esc.il = ev.target.checked; } }), h('span', { text: `Pôr a ilusão: ${sp.il.copia ? (sp.il.n || 1) + ' cópia' + ((sp.il.n || 1) === 1 ? '' : 's') + ' de ' + nomeDe(de) : sp.il.nome} ao lado de quem falhou (só ele vê, ${sp.il.t || 1} turno${(sp.il.t || 1) === 1 ? '' : 's'})` })));
@@ -495,12 +496,57 @@ const HabAcao = (() => {
      queimam; o gelo congela; a pedra e o golpe de Força abrem cratera; o dano de Força ou Híbrido em alguém deixa sangue
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
   function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
+  // (lote 412) quem ganha a sobrevida da habilidade: quem usa (si, ambos) e os alvos marcados (alvos, ambos)
+  function quemGanhaSv(pl, esc) {
+    const sv = pl.sp && pl.sp.sv, out = [];
+    if (!sv || esc.sv === false) return out;
+    if (sv.em !== 'alvos' && esc.svSi !== false) out.push(pl.de);
+    if (sv.em !== 'si') for (const id of pl.alvos || []) { const e = esc.alvos && esc.alvos[id]; if (e && e.on && !out.includes(id)) out.push(id); }
+    return out;
+  }
+  function darSobrevida(id, sv, modo) {
+    const t = Store.get('tokens', id), vida = t && barraDaVida(t.bars);
+    if (!vida) return;
+    const val = sv.k === 'p' ? Math.max(1, Math.round((Number(vida.m) || 0) * sv.v / 100)) : sv.v, x0 = barX(vida), x = modo === 'maior' ? Math.max(x0, val) : x0 + val;
+    Store.upd('tokens', id, { bars: t.bars.map(b => (b === vida ? barWith(b, { x }) : b)), svd: sv.dur > 0 ? { r: sv.dur } : sv.dur < 0 ? { c: 1 } : undefined });
+  }
+  // (lote 412) os atributos da invocação: os próprios, ou os de quem invoca (cada um de um atributo dele, com a %)
+  function atrDaInvocacao(inv, de, fonte) {
+    const a = inv && inv.atr; if (!a) return null;
+    let out = {};
+    if (a.k === 'proprio') out = Object.assign({}, a.v);
+    else {
+      const l = (typeof Fichas !== 'undefined' && Fichas.atributosDeDano && Fichas.atributosDeDano(de)) || [], col = fonte === 'base' ? 3 : 2;
+      for (const k of Object.keys(a.m || {})) { const [src, pc] = a.m[k], r = l.find(x => x[0] === src), v = r ? Math.round(r[col] * (1 + (Number(pc) || 0) / 100)) : 0; if (v > 0) out[k] = v; }
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  const TIPO_ATK = { corpo: 'corpo a corpo', dist: 'à distância', magia: 'mágico' };
+  const atkTxt = l => (l || []).map(t => `${t.n} (${TIPO_ATK[t.k] || t.k}, ${t.a}, Dano tier ${ROM[t.dn]}${t.al ? ', até ' + t.al : ''})`).join(' · ');
   function aplicar(pl, esc, o = {}) {
     // (lote 407) o dano da habilidade em quem tem sobrevida: o mestre escolhe onde desconta (uma vez, para todos)
     if (!o.sobreOk && !o.soLocal && isGM() && pl && pl.sp && pl.sp.d && esc && esc.alvos) {
       const casos = [];
       for (const id of pl.alvos || []) { const e = esc.alvos[id], t = Store.get('tokens', id), n = e && e.on ? Math.round(Number(String(e.n).replace(',', '.')) || 0) : 0, vida = t && barraDaVida(t.bars); if (vida && n > 0 && barX(vida) > 0) casos.push({ nome: tokName(t), x: barX(vida), d: n }); }
       if (casos.length) { pedirSobrevida(casos, () => aplicar(pl, esc, Object.assign({}, o, { sobreOk: true })), (pl.hab && pl.hab.nome ? pl.hab.nome + ': ' : '') + 'descontar onde?'); return; }
+    }
+    // (lote 412) a invocação com atributos herdados: com o equipamento ou só a ficha? (pergunta a quem aplica, uma vez)
+    if (esc && esc.inv !== false && pl && pl.sp && pl.sp.inv && pl.sp.inv.atr && pl.sp.inv.atr.k === 'jogador' && !pl.atrF) {
+      const d0 = Store.get('tokens', pl.de);
+      if (d0 && typeof Fichas !== 'undefined' && Fichas.atributosDeDano && Fichas.atributosDeDano(d0).length) {
+        UI.modal({ title: `${pl.hab.nome}: os atributos de ${nomeDe(d0)}`, body: h('div', null, h('p', { text: `${pl.sp.inv.nome || 'A invocação'} herda os atributos de quem invoca. Quais valem agora?` })),
+          actions: [{ label: 'Só os da ficha (sem equipamento)', run: () => { pl.atrF = 'base'; setTimeout(() => aplicar(pl, esc, o), 0); } }, { label: 'Com o equipamento', kind: 'primary', run: () => { pl.atrF = 'total'; setTimeout(() => aplicar(pl, esc, o), 0); } }] });
+        return;
+      }
+    }
+    // (lote 412) a sobrevida em quem já tem: o mestre escolhe se soma ou se fica a maior (uma vez, para todos)
+    if (!o.soLocal && isGM() && pl && pl.sp && pl.sp.sv && esc && !pl.svModo) {
+      const ja = quemGanhaSv(pl, esc).map(id => Store.get('tokens', id)).filter(t => t && barX(barraDaVida(t.bars)) > 0);
+      if (ja.length) {
+        UI.modal({ title: `${pl.hab.nome}: sobrevida`, body: h('div', null, h('p', { text: `Já tem sobrevida: ${ja.map(t => nomeDe(t) + ' (' + barX(barraDaVida(t.bars)) + ')').join(', ')}.` }), h('p', { text: 'A nova soma com a que já tem, ou fica só a maior?' })),
+          actions: [{ label: 'Fica a maior', run: () => { pl.svModo = 'maior'; setTimeout(() => aplicar(pl, esc, o), 0); } }, { label: 'Somar', kind: 'primary', run: () => { pl.svModo = 'soma'; setTimeout(() => aplicar(pl, esc, o), 0); } }] });
+        return;
+      }
     }
     const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de);
     if (!sc || !de) return;
@@ -532,7 +578,7 @@ const HabAcao = (() => {
       if (esc.inv && sp.inv && !sp.inv.clone) {
         const n = clamp(sp.inv.n || 1, 1, 9), tam = [0.25, 0.5, 1, 2, 3, 4].includes(sp.inv.tam) ? sp.inv.tam : 1;      // (lote 384: e ¼)      // (lote 301: até 9 e até 4 quadrados, pelos graus)
         const [bx, by] = sp.m === 'ponto' ? [pl.x, pl.y] : centro(de, sc);
-        let ja0 = 0;
+        let ja0 = 0, invAtr0 = null;
         const kitsNovos = [];
         for (let i = 0; i < n; i++) {
           const ang = (i / n) * TAU + 0.6, dist = n > 1 ? cell * (0.8 + tam / 2) : 0;
@@ -543,9 +589,10 @@ const HabAcao = (() => {
           const url = Array.isArray(sp.inv.imgs) && sp.inv.imgs.length ? sp.inv.imgs[(ja + i) % sp.inv.imgs.length] : null;      // (lote 381) a imagem de cada boneco
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
-          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
-            notes: sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '',
+            notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
           Store.add('tokens', tokNovo);
           if (sp.inv.kit) kitsNovos.push(tokNovo.id);
@@ -577,6 +624,8 @@ const HabAcao = (() => {
         const [nx, ny] = snapPt(sc, tx - s * cell / 2, ty - s * cell / 2, false, 1);
         Store.upd('tokens', de.id, { x: clamp(nx, 0, sc.cols * cell - s * cell), y: clamp(ny, 0, sc.rows * cell - s * cell) });
       }
+      // (lote 412) a sobrevida (só no aparelho do mestre: ele escolhe se soma)
+      if (!local && sp.sv) for (const id of quemGanhaSv(pl, esc)) darSobrevida(id, sp.sv, pl.svModo || 'soma');
       if (local) return;
       // os alvos
       for (const id of pl.alvos) {
@@ -726,7 +775,7 @@ const HabAcao = (() => {
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
-    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
+    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex && !sp2.sv) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     if (!adiaFx(pl)) efeito(de, pl, sc, quem);      // (lote 399: contra alguém, a animação sai depois do confronto)
     setTimeout(() => decidir(pl, quem), 0);
     return true;

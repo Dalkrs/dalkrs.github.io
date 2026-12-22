@@ -1265,7 +1265,11 @@ function normalizeScene(sc) {
     t.vis = Object.assign({}, d.vis, t.vis);
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
-    if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
+    if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
+    // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
+    if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
+    if (Array.isArray(t.atk)) { t.atk = t.atk.filter(y => y && typeof y === 'object').slice(0, 4).map(y => Object.assign({ n: String(y.n || 'Ataque').slice(0, 30), k: ['corpo', 'dist', 'magia'].includes(y.k) ? y.k : 'corpo', a: ['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(y.a) ? y.a : 'FOR', dn: clamp(Math.round(Number(y.dn) || 1), 1, 5) }, y.al > 0 ? { al: clamp(Math.round(Number(y.al)), 1, 30) } : null)); if (!t.atk.length) delete t.atk; } else delete t.atk;
+    if (t.svd && typeof t.svd === 'object' && (t.svd.r > 0 || t.svd.c)) t.svd = t.svd.c ? { c: 1 } : { r: clamp(Math.round(Number(t.svd.r)), 1, 20) }; else delete t.svd;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);
     if (!t.cinfo || typeof t.cinfo !== 'object') t.cinfo = {};
