@@ -1524,8 +1524,8 @@
       // (lote 236) quem joga, a bordo do veículo deste grupo: a rota com dois cliques, descansar e apagar a rota dele
       if (App.papel !== 'mestre' && App.aBordo && App.pedirRota && App.aBordo(o, App.eu)) {
         const r = o.rota ? achar(v, o.rota) : null, minha = !!(r && r.auto && r.por === App.eu);
-        out.push(h('div', { class: 'sec', 'data-k': 'ler:veic' }, h('b', { text: 'Você está a bordo' + (o.veic.nome ? ' de ' + o.veic.nome : '') }),
-          nota(o.veic.vazio ? 'Sem ' + o.veic.vazio.toLowerCase() + ': o veículo não anda.' : 'Clique duas vezes num lugar do mapa para criar a rota até lá. O grupo anda quando o tempo passar.'),
+        out.push(h('div', { class: 'sec', 'data-k': 'ler:veic' }, h('b', { text: !o.veic ? 'Você está neste grupo' : 'Você está a bordo' + (o.veic.nome ? ' de ' + o.veic.nome : '') }),
+          nota(o.veic && o.veic.vazio ? 'Sem ' + o.veic.vazio.toLowerCase() + ': o veículo não anda.' : 'Clique duas vezes num lugar do mapa para criar a rota até lá. O grupo anda quando o tempo passar.'),
           linha(o.rota ? botao(o.acampado ? 'Seguir viagem' : 'Descansar aqui', () => { App.pedirRota(o.acampado ? 'seguir' : 'acampar', o.id); App.toast('Pedido enviado.'); }, { c: 'sm' + (o.acampado ? ' pri' : ''), k: 'ler:acampa' }) : null,
             minha ? botao('Apagar minha rota', () => { App.pedirRota('apagar', o.id); App.toast('Pedido enviado.'); }, { c: 'sm', k: 'ler:apagar-rota' }) : null)));
       }
@@ -2637,9 +2637,11 @@
     try { const P = T.dados.col('personagens'); ouvirPersonagens(P); return P.todas().filter(l => l && !l.apagado && l.dono_id === conta).map(l => l.id); } catch (e) { return null; }
   }
   function aBordo(g, conta) {
-    if (!g || g.k !== 'g' || g.tipo || !g.veic || !conta) return false;
+    if (!g || g.k !== 'g' || g.tipo || !conta) return false;
     const st = (window.TC && TC.ponte && TC.ponte.estado) || {}, mb = (st.membros || []).find(x => x && x.id === conta);
     if (!mb || (mb.cargo ? mb.cargo === 'mestre' : mb.papel !== 'jogador')) return false;
+    // (lote 411) o grupo sem veículo (a pé): vale quando o personagem do jogador está marcado nele
+    if (!g.veic) { if (!Array.isArray(g.pcs) || !g.pcs.length) return false; const meus = personagensDe(conta); return !!meus && meus.some(id => g.pcs.includes(id)); }
     if (!Array.isArray(g.pcs) || !g.pcs.length) return true;
     const meus = personagensDe(conta);
     return !!meus && meus.some(id => g.pcs.includes(id));
