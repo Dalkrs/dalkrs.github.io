@@ -343,22 +343,38 @@ const PixelMapa = (() => {
     const ROCHA = 107, eRocha = (x, y) => x < 0 || y < 0 || x >= PW || y >= PH || lab[y * PW + x] === ROCHA || lab[y * PW + x] === 75 || !!(alto && alto[y * PW + x]);
     const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
     const FH = Math.round(7 * S / 8), F4 = Math.round(FH * 4 / 7), F3 = Math.round(FH * 3 / 7), BL = Math.round(6 * S / 8);      // (lote 420: a face na escala do detalhe)
+    const chaoQ = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && !eRocha(x, y) && lab[y * PW + x] !== 97;
+    // (lote 422) a beira de pedra (o alto do muro) na rocha em volta do chão: o chão "engordado" CAP pontos para os lados e
+    // para cima, e FH + CAP para baixo (por cima da face)
+    const CAP = Math.max(3, Math.round(S * 0.38)), N = PW * PH, fl = new Uint8Array(N), hz = new Uint8Array(N), cap = new Uint8Array(N);
+    for (let k = 0; k < N; k++) fl[k] = chaoQ(k % PW, (k / PW) | 0) ? 1 : 0;
+    for (let y = 0; y < PH; y++) { let ult = -1e9; for (let x = 0; x < PW; x++) { if (fl[y * PW + x]) ult = x; if (x - ult <= CAP) hz[y * PW + x] = 1; } ult = 1e9; for (let x = PW - 1; x >= 0; x--) { if (fl[y * PW + x]) ult = x; if (ult - x <= CAP) hz[y * PW + x] = 1; } }
+    for (let x = 0; x < PW; x++) { let ult = -1e9; for (let y = 0; y < PH; y++) { if (hz[y * PW + x]) ult = y; if (y - ult <= CAP) cap[y * PW + x] = 1; } ult = 1e9; for (let y = PH - 1; y >= 0; y--) { if (hz[y * PW + x]) ult = y; if (ult - y <= FH + CAP) cap[y * PW + x] = 1; } }
+    const ehCap = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && cap[y * PW + x] && eRocha(x, y) && !(alto && alto[y * PW + x]);
     for (let y = 1; y < PH; y++) for (let x = 0; x < PW; x++) {
-      const i = y * PW + x, v = lab[i]; if (v === ROCHA || v === 75 || v === 97 || (alto && alto[i])) continue;
-      // quantos pontos abaixo da rocha (a face da parede de cima)
-      let d = 0; while (d < FH && y - d - 1 >= 0 && !eRocha(x, y - d - 1)) d++;
-      if (d < FH && y - d - 1 >= 0 && eRocha(x, y - d - 1)) {
+      const i = y * PW + x, v = lab[i];
+      /* (lote 422) a face da parede de cima fica na rocha, logo acima do chão (antes ela cobria o chão, e o corredor de um
+         quadrado ficava fininho): d = 0 no alto da face, FH − 1 no pé, junto do chão */
+      if ((v === ROCHA || v === 75) && !(alto && alto[i])) {
+        let e = 1; while (e <= FH && y + e < PH && eRocha(x, y + e)) e++;
+        if (e > FH || !chaoQ(x, y + e)) {
+          if (!ehCap(x, y)) continue;
+          const borda = !ehCap(x - 1, y) || !ehCap(x + 1, y) || !ehCap(x, y - 1) || !ehCap(x, y + 1);
+          const fi = (y / 3) | 0, junta = y % 3 === 0 || (x + (fi % 2) * 3) % 6 === 0, jt = 0.9 + 0.16 * h32(((x + (fi % 2) * 3) / 6) | 0, fi, 471);
+          put(i, borda ? [38, 36, 44] : junta ? [86, 84, 98] : [128 * jt, 126 * jt, 142 * jt]); continue;
+        }
+        const d = FH - e;
         const fil = d < F4 ? 0 : 1, bloco = Math.floor((x + fil * (BL >> 1)) / BL), junta = (x + fil * (BL >> 1)) % BL === 0 || d === F3;
         const h = 0.9 + 0.12 * h32(bloco, Math.floor(y / 5) + fil, 301) - d * 0.075 * 7 / FH;
         let c = junta ? [62, 56, 54] : [Math.round(156 * h), Math.round(146 * h), Math.round(138 * h)];
         if (d === 0) c = [204, 196, 188];
-        if (d === FH - 1) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];                         // a sombra no pé da parede                                   // a quina de cima (a luz)
-        if (d >= FH - 2 && h32(x, y, 303) < 0.3) c = [64, 92, 52];                                // o musgo no pé
-        if (h32(Math.floor(x / 2), y - d, 305) < 0.02) c = [30, 26, 28];                           // a rachadura
-        if (h32(Math.floor(x / 9), y - d, 307) < 0.05 && x % 9 === 4) c = d % 2 ? [92, 92, 100] : [60, 60, 70];   // a corrente
-        if (h32(Math.floor(x / 7), y - d, 309) < 0.08 && x % 7 < 2) c = [c[0] * 0.8, c[1] * 0.85, c[2] * 0.9];      // a água escorrendo
+        if (d === FH - 1) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];
+        if (d >= FH - 2 && h32(x, y, 303) < 0.3) c = [64, 92, 52];
+        if (h32(Math.floor(x / 2), y + e, 305) < 0.02) c = [30, 26, 28];
+        if (h32(Math.floor(x / 7), y + e, 309) < 0.08 && x % 7 < 2) c = [c[0] * 0.8, c[1] * 0.85, c[2] * 0.9];
         put(i, c); continue;
       }
+      if (v === ROCHA || v === 75 || v === 97 || (alto && alto[i])) continue;
       // o chão: escuro junto da parede, as rachaduras e a teia dos cantos
       let perto = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2]]) if (eRocha(x + dx, y + dy)) perto++;
       if (perto) mul(i, 1 - perto * 0.05);
@@ -367,11 +383,11 @@ const PixelMapa = (() => {
     // as teias: nos cantos de baixo (rocha em cima e de um lado), em leque de linhas claras
     for (let y = FH + 1; y < PH - 6; y++) for (let x = 1; x < PW - 1; x++) {
       const i = y * PW + x; if (lab[i] === ROCHA || lab[i] === 75 || (alto && alto[i]) || h32(x, y, 313) > 0.5) continue;
-      const cimaR = eRocha(x, y - FH - 1) && !eRocha(x, y - FH), esq = eRocha(x - 1, y), dir = eRocha(x + 1, y);
+      const cimaR = eRocha(x, y - 1) && !eRocha(x, y), esq = eRocha(x - 1, y), dir = eRocha(x + 1, y);      // (lote 422: a face agora fica na rocha)
       if (!cimaR || !(esq || dir) || h32(x, y, 315) > 0.35) continue;
       const sx = esq ? 1 : -1;
-      for (let k = 0; k < 7; k++) for (const [ax, ay] of [[1, 0], [1, 1], [0, 1], [2, 1], [1, 2]]) { const X = x + sx * ax * k / 1.6, Y = y - FH + ay * k / 1.6 + 1; const xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA && h32(xi, yi, 317) < 0.75) put(yi * PW + xi, [196, 196, 200]); }
-      for (const k of [3, 5]) for (let t = 0; t <= k; t++) { const xi = x + sx * (k - t), yi = y - FH + 1 + t; if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA) put(yi * PW + xi, [170, 170, 176]); }
+      for (let k = 0; k < 7; k++) for (const [ax, ay] of [[1, 0], [1, 1], [0, 1], [2, 1], [1, 2]]) { const X = x + sx * ax * k / 1.6, Y = y + ay * k / 1.6; const xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA && h32(xi, yi, 317) < 0.75) put(yi * PW + xi, [196, 196, 200]); }
+      for (const k of [3, 5]) for (let t = 0; t <= k; t++) { const xi = x + sx * (k - t), yi = y + t; if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA) put(yi * PW + xi, [170, 170, 176]); }
     }
   }
   function chaoDetalhado(D, lab, dist, PW, PH, px, put) {
@@ -425,7 +441,7 @@ const PixelMapa = (() => {
   }
   function relevoArte(D, PW, PH, px, B, lab) {
     const A = altDe(px); if (!A) return;
-    const q = px.q || 2, CW = px.W * q, CH = px.H * q, muros = !!px.muros, amp = muros ? 0 : B * 0.9;      // (lote 421: os muros de arrimo são retos)
+    const q = px.q || 2, CW = px.W * q, CH = px.H * q, muros = !!px.arrimo, amp = muros ? 0 : B * 0.9;      // (lote 421: os muros de arrimo são retos)
     const L = new Int8Array(PW * PH);
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const wx = Math.round((vnoise(x, y, 7, 131) - 0.5) * 2 * amp), wy = Math.round((vnoise(x, y, 7, 137) - 0.5) * 2 * amp);
@@ -770,16 +786,52 @@ const PixelMapa = (() => {
     }
     // (lote 390) a escada escavada na rocha (ou a rampa): degraus de pedra, com as laterais escuras. o[5]: 'h' (degraus
     // deitados, sobe para o norte ou o sul) ou 'v'; o[6]: 'rampa' (lisa, de terra batida)
+    /* (lote 422) a escada com profundidade: cada degrau com o piso (claro, mais claro quanto mais alto) e o espelho (a
+       frente escura, à vista quando a escada sobe para o norte), a luz na borda de cima e a sombra no pé; o desgaste no
+       meio dos degraus, as lascas e o musgo nos cantos. A rampa de terra: o declive em tons e os sulcos das rodas.
+       o[5] 'h' (sobe para o norte ou o sul) ou 'v' (para o oeste ou o leste); o[6] 'rampa'; o[7] o lado alto: 'n', 's',
+       'o' ou 'l' (sem ele, sai da altura do chão) */
+    let altEsc;
     function escada(o) {
       const [, x0, y0, x1, y1, dir, tipo] = o, m = caixa(P8(Math.min(x0, x1)), P8(Math.min(y0, y1)), P8(Math.max(x0, x1)), P8(Math.max(y0, y1)), PW, PH); if (!m) return { m };
       m.d.fill(1);
       const deitado = dir ? dir === 'h' : m.w >= m.h ? false : true, rampa = tipo === 'rampa';
-      return { m, cor: (x, y, i, j) => {
-        const lado = deitado ? (i < 1 || i >= m.w - 1) : (j < 1 || j >= m.h - 1);
-        if (lado) return [58, 50, 46];
-        const t = deitado ? j : i;
-        if (rampa) { const n = 0.85 + 0.15 * h32(x, y, 161); return [150 * n, 122 * n, 88 * n]; }
-        return t % 3 === 0 ? [92, 84, 78] : t % 3 === 1 ? [176, 168, 156] : [150, 142, 130];
+      let alto = o[7];
+      if (!'nsol'.includes(alto || 'x')) {
+        if (altEsc === undefined) altEsc = px.alt ? altDe(px) : null;
+        alto = deitado ? 'n' : 'o';
+        if (altEsc) {
+          const q = px.q || 2, Wq = px.W * q, Hq = px.H * q, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, em = (x, y) => altEsc[Math.max(0, Math.min(Hq - 1, Math.floor(y * q))) * Wq + Math.max(0, Math.min(Wq - 1, Math.floor(x * q)))];
+          if (deitado) alto = em(cx, Math.min(y0, y1) - 0.3) >= em(cx, Math.max(y0, y1) + 0.3) ? 'n' : 's';
+          else alto = em(Math.min(x0, x1) - 0.3, cy) >= em(Math.max(x0, x1) + 0.3, cy) ? 'o' : 'l';
+        }
+      }
+      const U = S / 8, Ld = deitado ? m.h : m.w, Lw = deitado ? m.w : m.h, passo = Math.max(3, Math.round(3 * U)), esp = Math.max(1, Math.round(U));
+      const vista = alto === 'n';      // o espelho só aparece quando o degrau olha para o sul (a câmera)
+      return { m, contorno: [40, 34, 30], cor: (x, y, i, j) => {
+        const a = deitado ? j : i, b = deitado ? i : j;               // a: ao longo da subida; b: de um lado ao outro
+        const up = (alto === 'n' || alto === 'o') ? 1 - a / Math.max(1, Ld - 1) : a / Math.max(1, Ld - 1);      // 1 no alto, 0 no pé
+        const borda = b < 1 || b >= Lw - 1, meio = Math.abs(b - Lw / 2) < Lw * 0.22;
+        if (rampa) {
+          const sulco = Math.abs(b - Lw * 0.3) < 0.8 * U || Math.abs(b - Lw * 0.7) < 0.8 * U, n = 0.88 + 0.12 * h32(x, y, 161), f = (0.74 + 0.32 * up) * n;
+          if (borda) return [96 * f, 72 * f, 48 * f];
+          return sulco ? [118 * f, 90 * f, 60 * f] : [160 * f, 128 * f, 90 * f];
+        }
+        // a posição dentro do degrau: 0 na quina (a beira do degrau, do lado de baixo), passo − 1 no fundo (junto do de cima)
+        const k = (alto === 'n' || alto === 'o') ? (passo - 1) - (a % passo) : (Ld - 1 - a) % passo;
+        const f = 0.62 + 0.44 * up;
+        if (borda) return [64 * f, 58 * f, 54 * f];
+        if (up > 0.985) return [214, 206, 194];                                                        // a luz na borda de cima
+        if (up < 0.03) return [40, 36, 34];                                                            // a sombra no pé
+        if (vista && k < esp + 1) return [86 * f, 78 * f, 72 * f];                                     // o espelho (a frente do degrau, à vista)
+        if (k === (vista ? esp + 1 : 0)) return [222 * f, 214 * f, 200 * f];                           // a quina clara do degrau
+        if (!vista && k === 1) return [84 * f, 78 * f, 72 * f];                                        // a sombra logo atrás da quina
+        const h = h32(x, y, 163);
+        if (h < 0.012) return [96 * f, 90 * f, 84 * f];                                                // a lasca
+        if ((b < 2 || b >= Lw - 2) && up < 0.5 && h > 0.88) return [72, 104, 58];                      // o musgo nos cantos de baixo
+        const fundo = 1 - 0.1 * (k / passo);                                                           // o piso escurece para o fundo
+        const g = (meio ? 1.06 : 0.94 + 0.06 * h) * fundo;                                             // o meio do degrau, gasto e mais liso
+        return [176 * f * g, 168 * f * g, 156 * f * g];
       } };
     }
     function ponte(o) {
@@ -952,7 +1004,15 @@ const PixelMapa = (() => {
     // (lote 264) o muro grosso de pedra (as paredes de verdade da cena, quando px.muros): tijolos ao longo do muro,
     // a beira de cima clara e o contorno escuro
     function muro(o) {
-      const [, x1, y1, x2, y2, lg] = o, A = [P8(x1), P8(y1)], Bp = [P8(x2), P8(y2)], hw = Math.max(1.5, P8(lg || 0.4) / 2);
+      const [, x1, y1, x2, y2, lg] = o, hw = Math.max(1.5, P8(lg || 0.4) / 2);
+      let A = [P8(x1), P8(y1)], Bp = [P8(x2), P8(y2)];
+      /* (lote 422) na masmorra, o muro que dá para a rocha não é desenhado aqui: a beira de pedra é pintada na própria
+         rocha (masmorraArte), e o chão do corredor fica inteiro */
+      if (px.sub) {
+        const L0 = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1, nx = -(Bp[1] - A[1]) / L0, ny = (Bp[0] - A[0]) / L0, mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2;
+        const ehR = (x, y) => { const X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= PW || Y >= PH) return true; const v = lab[Y * PW + X]; return v === 107 || v === 75; };
+        const d0 = S * 0.45; if (ehR(mx + nx * d0, my + ny * d0) !== ehR(mx - nx * d0, my - ny * d0)) return { m: null };
+      }
       const m = caixa(Math.min(A[0], Bp[0]) - hw - 1, Math.min(A[1], Bp[1]) - hw - 1, Math.max(A[0], Bp[0]) + hw + 1, Math.max(A[1], Bp[1]) + hw + 1, PW, PH); if (!m) return { m };
       const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L2 = dx * dx + dy * dy || 1, hor = Math.abs(dx) >= Math.abs(dy);
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
@@ -1269,7 +1329,7 @@ const PixelMapa = (() => {
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if (!((baixo && !px.muros) || v === 98 || v === 108 || v === 121)) continue;
+      if (!((baixo && !px.arrimo) || v === 98 || v === 108 || v === 121)) continue;
       const nv = vnoise(x, y, 14, 171) * 0.7 + vnoise(x, y, 5, 173) * 0.3;
       if (nv < 0.45) continue;
       const a = Math.min(0.32, (nv - 0.45) * 0.9) * (baixo ? 1.2 : 0.8), i4 = k * 4;
@@ -1478,7 +1538,10 @@ const PixelMapa = (() => {
     const px = planoDe(sc);
     if (!px) return null;
     // (lote 264) os muros: as paredes de verdade (parede e porta secreta; a mureta mais fina), em quadrados
-    const ms = (sc.px.muros || px.muros) ? murosDe(sc) : [];
+    // (lote 422) as cenas geradas no lote 421 marcaram os terraços com "muros" (o nome dos muros grossos): numa cidade
+    // (com casas), "muros" é o muro de arrimo, não as paredes grossas
+    const velho421 = (sc.px.muros || px.muros) && !px.arrimo && (px.o || []).some(o => o[0] === 'h' || o[0] === 'b');
+    const ms = (sc.px.muros || px.muros) && !velho421 ? murosDe(sc) : [];
     let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
     const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (sc.tone || '') + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
@@ -1486,6 +1549,7 @@ const PixelMapa = (() => {
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
     if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
     if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
+    if (velho421) alvo = Object.assign({}, alvo, { arrimo: 1 });
     try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);

@@ -11,7 +11,7 @@ const { open } = require('./lib');
     const A = sc.px.alt ? T.PixelMapa.altDe(sc.px) : null, alt2 = {}; if (A) for (const v of A) alt2[v] = (alt2[v] || 0) + 1;
     const cnt = {}; for (const o of sc.px.o) cnt[o[0]] = (cnt[o[0]] || 0) + 1;
     const f = T.PixelMapa.canvasDe(T.Store.scene())._fx;
-    return { alt: alt2, cnt, muros: !!sc.px.muros, cine: !!sc.px.cine, prisao: !!p.prisaoPx, lv: !!p.luzVermelha, verm: sc.px.o.filter(o => o[0] === 'n' && o[3] === 'v').length, fixa: sc.px.o.filter(o => o[0] === 'E' && o[6] === 'fixa').length, quedas: f ? f.quedas.length / 3 : 0, nevoa: f ? f.nevoaV.length / 2 : 0, temp: (p.predios || []).some(k => k.tipo === 'templo') };
+    return { alt: alt2, cnt, muros: !!sc.px.arrimo, cine: !!sc.px.cine, prisao: !!p.prisaoPx, lv: !!p.luzVermelha, verm: sc.px.o.filter(o => o[0] === 'n' && o[3] === 'v').length, fixa: sc.px.o.filter(o => o[0] === 'E' && o[6] === 'fixa').length, quedas: f ? f.quedas.length / 3 : 0, nevoa: f ? f.nevoaV.length / 2 : 0, temp: (p.predios || []).some(k => k.tipo === 'templo') };
   }, [lug, op, seed, alt]);
 
   const c = await cria('cidade', { tamanho: 'pequena' }, 4);

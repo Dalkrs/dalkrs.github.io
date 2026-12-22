@@ -73,36 +73,106 @@ const RelevoPx = (() => {
       }
     }
   }
-  /* as escadas: onde o caminho passa de um patamar para outro; e umas poucas escavadas na rocha, longe do caminho,
-     ligando dois patamares vizinhos. → as peças 'E' (em quadrados) */
+  /* (lote 422) as escadas, com lógica:
+     · onde a rua (ou o caminho) cruza o desnível: uma escada da largura da rua, no sentido da rua, em cima da face do
+       muro; na rua de terra, rampa. Só onde a rua segue dos dois lados (a rua que corre ao longo do desnível não ganha);
+     · os atalhos: umas poucas escadinhas estreitas fora da rua, no meio de um muro comprido, ligando dois patamares
+       de chão de andar (longe das outras);
+     · as escadas que já estão no plano (as fixas: a do templo, a da arena) ficam, e nenhuma nasce perto delas.
+     → as peças 'E' (em quadrados): [E, x0, y0, x1, y1, 'h'|'v', 'escada'|'rampa', lado alto 'n'|'s'|'o'|'l'] */
   function escadas(px, A, seed, ANDA) {
     const VIA_ = ANDA || VIA;
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), out = [], usado = new Uint8Array(W * H);
-    const poe = (x, y, dir, tipo) => {
-      const k = y * W + x; if (usado[k]) return;
-      for (let j = -q * 5; j <= q * 5; j++) for (let i = -q * 5; i <= q * 5; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H) usado[Y * W + X] = 1; }
-      const cx = (x + 0.5) / q, cy = (y + 0.5) / q, um = v => Math.round(v * 10) / 10;
-      out.push(dir === 'h' ? ['E', um(cx - 0.5), um(cy - 0.6), um(cx + 0.5), um(cy + 0.6), 'h', tipo] : ['E', um(cx - 0.6), um(cy - 0.5), um(cx + 0.6), um(cy + 0.5), 'v', tipo]);
-    };
-    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
-      const i = y * W + x; if (!VIA_.has(ch[i])) continue;
-      if (VIA_.has(ch[i + W]) && A[i + W] !== A[i] && Math.abs(A[i + W] - A[i]) <= 2) poe(x, y, 'h', ch[i] === 116 ? 'rampa' : 'escada');
-      else if (VIA_.has(ch[i + 1]) && A[i + 1] !== A[i] && Math.abs(A[i + 1] - A[i]) <= 2) poe(x, y, 'v', ch[i] === 116 ? 'rampa' : 'escada');
+    const um = v => Math.round(v * 10) / 10, FH = 0.5;                 // a face do muro: meio quadrado por nível (relevoArte)
+    const marca = (x0, y0, x1, y1, r) => { for (let j = Math.max(0, Math.floor((y0 - r) * q)); j < Math.min(H, Math.ceil((y1 + r) * q)); j++) for (let i = Math.max(0, Math.floor((x0 - r) * q)); i < Math.min(W, Math.ceil((x1 + r) * q)); i++) usado[j * W + i] = 1; };
+    const livreEm = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, Math.ceil(x1 * q)); i++) if (usado[j * W + i] || tapa[j * W + i]) return false; return true; };
+    for (const e of px.o || []) if (e[0] === 'E' && e[6] === 'fixa') marca(Math.min(e[1], e[3]), Math.min(e[2], e[4]), Math.max(e[1], e[3]), Math.max(e[2], e[4]), 2);
+    const terra = c => c === 116 || c === 101;
+    // o que está por cima do chão (as casas, os prédios, a muralha, as torres, a prisão): a escada não nasce embaixo
+    const tapa = new Uint8Array(W * H);
+    const tapaRet = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, Math.ceil(x1 * q)); i++) tapa[j * W + i] = 1; };
+    for (const e of px.o || []) {
+      if (e[0] === 'b' || e[0] === 'X' || e[0] === 'q') tapaRet(Math.min(e[1], e[3]), Math.min(e[2], e[4]), Math.max(e[1], e[3]), Math.max(e[2], e[4]));
+      else if (e[0] === 'h') { const r = Math.max(e[4], e[5]) / 2; tapaRet(e[1] - r, e[2] - r, e[1] + r, e[2] + r); }
+      else if (e[0] === 'o') tapaRet(e[1] - e[3], e[2] - e[3], e[1] + e[3], e[2] + e[3]);
+      else if (e[0] === 'W' && Array.isArray(e[3])) { const fl = e[3], hw = (e[1] || 1) / 2 + 0.6; for (let n = 0; n + 3 < fl.length; n += 2) { const ax = fl[n], ay = fl[n + 1], bx = fl[n + 2], by = fl[n + 3], L = Math.hypot(bx - ax, by - ay) || 1; for (let t = 0; t <= L; t += 0.25) { const x = ax + (bx - ax) * t / L, y = ay + (by - ay) * t / L; tapaRet(x - hw, y - hw, x + hw, y + hw); } } }
     }
-    // escavadas na rocha: até 4, em paredões de um nível só (para o sul), longe das outras
+    const via = (x, y) => x >= 0 && y >= 0 && x < W && y < H && VIA_.has(ch[y * W + x]) && !tapa[y * W + x];
+    const poeH = (xa, xb, y, a, b, rampa) => {      // o desnível entre a linha y e a y+1, de xa a xb (subquadrados)
+      const len = xb - xa, xc = (xa + xb) / 2 / q, larg = Math.max(1, Math.min(4, len / q + 0.2)), yb = (y + 1) / q, d = Math.abs(a - b);
+      const norte = a > b, y0 = norte ? yb - 0.3 : yb - 0.55 - 0.25 * (d - 1), y1 = norte ? yb + FH * d + 0.25 : yb + 0.55;
+      if (!livreEm(xc - larg / 2, y0, xc + larg / 2, y1)) return;
+      out.push(['E', um(xc - larg / 2), um(y0), um(xc + larg / 2), um(y1), 'h', rampa ? 'rampa' : 'escada', norte ? 'n' : 's']);
+      marca(xc - larg / 2, y0, xc + larg / 2, y1, 1.5);
+    };
+    const poeV = (ya, yb_, x, a, b, rampa) => {
+      const len = yb_ - ya, yc = (ya + yb_) / 2 / q, larg = Math.max(1, Math.min(4, len / q + 0.2)), xb = (x + 1) / q, d = Math.abs(a - b);
+      const x0 = xb - 0.5 - 0.2 * (d - 1), x1 = xb + 0.5 + 0.2 * (d - 1);
+      if (!livreEm(x0, yc - larg / 2, x1, yc + larg / 2)) return;
+      out.push(['E', um(x0), um(yc - larg / 2), um(x1), um(yc + larg / 2), 'v', rampa ? 'rampa' : 'escada', a > b ? 'o' : 'l']);
+      marca(x0, yc - larg / 2, x1, yc + larg / 2, 1.5);
+    };
+    // 1) a rua cruzando o desnível de norte a sul (o muro de lado)
+    for (let y = 0; y < H - 1; y++) {
+      let x = 0;
+      while (x < W) {
+        const i = y * W + x, ok = via(x, y) && via(x, y + 1) && A[i] !== A[i + W] && Math.abs(A[i] - A[i + W]) <= 2;
+        if (!ok) { x++; continue; }
+        const a = A[i], b = A[i + W], xa = x; let nT = 0;
+        while (x < W && via(x, y) && via(x, y + 1) && A[y * W + x] === a && A[y * W + x + W] === b) { if (terra(ch[y * W + x])) nT++; x++; }
+        const xc = Math.floor((xa + x) / 2);
+        // a rua segue (não é a rua que corre ao longo do muro): o trecho é curto e ela continua pelo menos de um lado
+        if (x - xa > 5 * q || !(via(xc, y - q) || via(xc, y + 1 + q))) continue;
+        // (debaixo da terra, só na passagem estreita, entre paredes: a porta, o corredor; no chão aberto da caverna, não)
+        if (ANDA && !((!via(xa - 1, y) && !via(x, y)) || (!via(xa - 1, y + 1) && !via(x, y + 1)))) continue;
+        poeH(xa, x, y, a, b, nT * 2 > x - xa);
+      }
+    }
+    // 2) de leste a oeste
+    for (let x = 0; x < W - 1; x++) {
+      let y = 0;
+      while (y < H) {
+        const i = y * W + x, ok = via(x, y) && via(x + 1, y) && A[i] !== A[i + 1] && Math.abs(A[i] - A[i + 1]) <= 2;
+        if (!ok) { y++; continue; }
+        const a = A[i], b = A[i + 1], ya = y; let nT = 0;
+        while (y < H && via(x, y) && via(x + 1, y) && A[y * W + x] === a && A[y * W + x + 1] === b) { if (terra(ch[y * W + x])) nT++; y++; }
+        const yc = Math.floor((ya + y) / 2);
+        if (y - ya > 5 * q || !(via(x - q, yc) || via(x + 1 + q, yc))) continue;
+        if (ANDA && !((!via(x, ya - 1) && !via(x, y)) || (!via(x + 1, ya - 1) && !via(x + 1, y)))) continue;
+        poeV(ya, y, x, a, b, nT * 2 > y - ya);
+      }
+    }
+    // 3) os atalhos: no meio de um muro comprido (de norte a sul, um nível), com chão de andar dos dois lados
+    const ANDA_ = ANDA || new Set([...VIA, 103, 46, 106, 83, 107, 71]);
+    const anda = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ANDA_.has(ch[y * W + x]) && !AGUA.has(ch[y * W + x]);
+    const cand = [];
+    const casas = (px.o || []).filter(e => e[0] === 'b' || e[0] === 'h' || e[0] === 'X').map(e => e[0] === 'h' ? [e[1] - Math.max(e[4], e[5]) / 2 - 0.6, e[2] - Math.max(e[4], e[5]) / 2 - 0.6, e[1] + Math.max(e[4], e[5]) / 2 + 0.6, e[2] + Math.max(e[4], e[5]) / 2 + 0.6] : [e[1] - 0.6, e[2] - 0.6, e[3] + 0.6, e[4] + 0.6]);
+    for (let y = 1; y < H - 2; y++) {
+      let x = 0;
+      while (x < W) {
+        const i = y * W + x; if (!(Math.abs(A[i] - A[i + W]) === 1 && anda(x, y) && anda(x, y + 1))) { x++; continue; }
+        const a = A[i], b = A[i + W], xa = x;
+        while (x < W && A[y * W + x] === a && A[y * W + x + W] === b && anda(x, y) && anda(x, y + 1)) x++;
+        if (x - xa >= 3 * q) cand.push([xa, x, y, a, b]);
+      }
+    }
+    const nMax = Math.min(6, 1 + Math.floor(px.W * px.H / 900));
+    cand.sort((p1, p2) => hz(p1[0], p1[2], seed) - hz(p2[0], p2[2], seed));
     let n = 0;
-    for (let t = 0; t < 4000 && n < 4; t++) {
-      const x = Math.floor(hz(t, 1, seed) * (W - 4)) + 2, y = Math.floor(hz(t, 2, seed) * (H - 4)) + 2, i = y * W + x;
-      if (usado[i] || A[i] <= 0 || A[i + W] !== A[i] - 1 || !PEDRA.has(ch[i]) || AGUA.has(ch[i + W])) continue;
-      if (A[i - 1] !== A[i] || A[i + 1] !== A[i]) continue;
-      poe(x, y, 'h', 'escada'); n++;
+    for (const [xa, xb, y, a, b] of cand) {
+      if (n >= nMax) break;
+      const xc = Math.floor((xa + xb) / 2), larg = 1, x0 = xc / q - larg / 2, x1 = xc / q + larg / 2, yb = (y + 1) / q, norte = a > b;
+      if (casas.some(c => xc / q > c[0] && xc / q < c[2] && yb > c[1] && yb < c[3])) continue;
+      const y0 = norte ? yb - 0.3 : yb - 0.55, y1 = norte ? yb + FH + 0.25 : yb + 0.55;
+      if (!livreEm(x0 - 4, y0 - 4, x1 + 4, y1 + 4)) continue;
+      out.push(['E', um(x0), um(y0), um(x1), um(y1), 'h', 'escada', norte ? 'n' : 's']); marca(x0, y0, x1, y1, 3); n++;
     }
     return out;
   }
   /* (lote 394) o relevo de cada tipo de lugar, na força pedida (leve, médio, forte; "auto": a de cada tipo) */
   const FORCA = { leve: { nmax: 1, mult: 4 }, medio: { nmax: 2, mult: 6.5 }, forte: { nmax: 3, mult: 9 } };
   const AUTO = { montanha: 'forte', natureza: 'leve', cidade: 'leve', masmorra: 'medio', agua: 'medio' };
-  const PISO = new Set([119, 112, 114, 72, 67, 68, 88, 80, 82]);       // o chão de andar da masmorra (assoalho, pátio, rua, taco, laje, mármore, ladrilho)
+  const PISO = new Set([119, 112, 114, 72, 67, 68, 88, 80, 82, 69, 71]);      // (lote 422: e a laje gasta e o cascalho dos corredores)       // o chão de andar da masmorra (assoalho, pátio, rua, taco, laje, mármore, ladrilho)
   const TIPO_DO_LUGAR = { vila: 'cidade', cidade: 'cidade', cidadeGrande: 'cidade', tribo: 'cidade', porto: 'cidade', castelo: 'natureza', cemiterio: 'natureza', ruinas: 'natureza',
     encontro: 'natureza', regiao: 'natureza', lago: 'agua', praia: 'agua', penhasco: 'agua', desfiladeiro: 'montanha', masmorra: 'masmorra', catacumba: 'masmorra', crime: 'cidade', interior: null, mundo116: 'natureza', arredores: 'natureza' };
   let lugarForcado = null;
@@ -185,5 +255,5 @@ const RelevoPx = (() => {
   const temRelevo = sc => !!(sc && sc.px && sc.px.alt);
   // (lote 392) é montanha? a Região livre guarda o bioma; o Encontro, o terreno (o do Mapa-múndi também chega assim)
   const ehMontanha = p => !!p && ([p.bioma, p.terreno, p.bioId, p.terrenoNome].includes('montanha') || !!(p.hex && p.hex.ter === 'montanha'));
-  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA, doTipo, noPlano, tipoDe, com, TIPO_DO_LUGAR, escadas };
+  return { montanha, daCena, dasAreas, camadas, temRelevo, ehMontanha, PEDRA, doTipo, noPlano, tipoDe, com, TIPO_DO_LUGAR, escadas, PISO };
 })();

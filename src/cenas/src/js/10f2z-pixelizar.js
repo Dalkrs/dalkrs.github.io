@@ -492,7 +492,7 @@ const Pixelizar = (() => {
     pecasCidade(p, chao, W, H, o, um, matEm);
     profundidadeCidade(p, chao, W, H, o, um, matEm);      // (lote 420) a praça de verdade, o mercado, as calçadas, a hera, os torreões, as lanternas
     bairrosCidade(p, chao, W, H, o, um, matEm);      // (lote 421) a cara de cada bairro (o templo, o porto, o pobre, o nobre, o comércio, o quartel e a prisão, a luz vermelha)
-    const terr = terracosCidade(p);      // (lote 421) o desnível da cidade (os terraços)
+    const terr = terracosCidade(p, chao, W);      // (lote 421) o desnível da cidade (os terraços)
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -534,8 +534,10 @@ const Pixelizar = (() => {
       const A = fim.alt && !altTudo ? PixelMapa.altDe(fim) : new Int8Array(CW * CH);
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = altA[j * W + i]; if (v || altTudo) { const k = (j + OY * Q) * CW + i + OX * Q; if (k < A.length) A[k] = v; } }
       const cod = PixelMapa.altCod(A); fim = Object.assign({}, fim); if (cod) fim.alt = cod; else delete fim.alt;
+      // (lote 422) as escadas saem da altura final (a do plano, com os desníveis feitos), não do relevo solto de antes
+      if (cod && typeof RelevoPx !== 'undefined' && RelevoPx.escadas && !terr) fim.o = (fim.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa').concat(RelevoPx.escadas(fim, A, (p.seed || 1) + 422, p.lugar === 'masmorra' ? RelevoPx.PISO : undefined));
       if (altTudo) {
-        fim.muros = 1;      // (lote 421) os desníveis feitos (os terraços da cidade, as camadas da arena): muros retos de pedra
+        fim.arrimo = 1;      // (lote 421; lote 422: "arrimo", porque "muros" já era o dos muros grossos das paredes) os desníveis feitos (os terraços da cidade, as camadas da arena): muros retos de pedra
         fim.o = (fim.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa');
         if (terr && cod && typeof RelevoPx !== 'undefined' && RelevoPx.escadas) fim.o = fim.o.concat(RelevoPx.escadas(fim, A, (p.seed || 1) + 421));
       }
@@ -696,15 +698,33 @@ const Pixelizar = (() => {
      a cidade baixa do bairro pobre e da beira d'água), cada prédio inteiro no patamar do bairro dele, e o templo num
      terraço um nível acima. A força vem do "Relevo em pixel" da janela (Automático = Leve). → Int8Array (um por
      quadrado) ou null */
-  function terracosCidade(p) {
+  function terracosCidade(p, chao, W) {
     const g = p.bairros && p.bairros.grade; if (typeof g !== 'string' || g.length !== p.W * p.H || (p.predios || []).length < 6) return null;
     const f = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto'; if (f === 'nenhum') return null;
     const NIV = f === 'forte' ? { n: 2, q: 1, p: -1, r: -1, o: -1 } : f === 'medio' ? { n: 1, q: 1, p: -1 } : { n: 1 };
     const L = { centro: 'c', nobres: 'n', mercado: 'm', pobres: 'p', quartel: 'q', rio: 'r', porto: 'o' }, A = new Int8Array(p.W * p.H);
     for (let k = 0; k < A.length; k++) A[k] = NIV[g[k]] || 0;
     const enche = (x0, y0, x1, y1, v) => { for (let j = Math.max(0, Math.floor(y0)); j < Math.min(p.H, Math.ceil(y1)); j++) for (let i = Math.max(0, Math.floor(x0)); i < Math.min(p.W, Math.ceil(x1)); i++) A[j * p.W + i] = v; };
-    for (const k of p.predios) if (k.w > 0 && k.h > 0 && k.tipo !== 'templo') enche(k.x, k.y, k.x + k.w, k.y + k.h, NIV[L[k.bairro]] || 0);
-    for (const k of p.predios) if (k.tipo === 'templo' && k.w > 0) { const b = NIV[L[k.bairro] || 'c'] || 0; enche(k.x - 1, k.y - 1, k.x + k.w + 1, k.y + k.h + 1, Math.min(3, b + 1)); }
+    for (const k of p.predios) if (k.w > 0 && k.h > 0 && !['templo', 'senhor', 'quartel'].includes(k.tipo)) enche(k.x, k.y, k.x + k.w, k.y + k.h, NIV[L[k.bairro]] || 0);
+    // (lote 422) os prédios altos (o templo, a casa do senhor, o quartel) num terraço um nível acima, com a escada na porta
+    for (const k of p.predios) if (['templo', 'senhor', 'quartel'].includes(k.tipo) && k.w > 0) { const b = NIV[L[k.bairro] || 'c'] || 0; enche(k.x - 1, k.y - 1, k.x + k.w + 1, k.y + k.h + 1, Math.min(3, b + 1)); }
+    /* (lote 422) a rua fica inteira num patamar: cada quadrado de rua pega a altura da maioria das ruas em volta (a rua
+       que corre ao longo da divisa fica de um lado só, com o muro na beira dela), e a troca de nível cai onde a rua
+       entra no outro bairro, atravessada — é ali que a escada nasce */
+    if (chao && W) {
+      const Qc = W / p.W, RUA = C_('rRetP'), rua = new Uint8Array(p.W * p.H);
+      for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) { let n = 0; for (let b = 0; b < Qc; b++) for (let a = 0; a < Qc; a++) if (RUA.has(chao[(j * Qc + b) * W + i * Qc + a])) n++; if (n * 2 >= Qc * Qc) rua[j * p.W + i] = 1; }
+      const fixo = new Uint8Array(p.W * p.H);
+      for (const k of p.predios) if (k.w > 0) for (let j = Math.max(0, k.y - (['templo', 'senhor', 'quartel'].includes(k.tipo) ? 1 : 0)); j < Math.min(p.H, k.y + k.h + 1); j++) for (let i = Math.max(0, k.x - 1); i < Math.min(p.W, k.x + k.w + 1); i++) if (['templo', 'senhor', 'quartel'].includes(k.tipo)) fixo[j * p.W + i] = 1;
+      for (let it = 0; it < 4; it++) {
+        const B = A.slice();
+        for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) {
+          const k = j * p.W + i; if (!rua[k] || fixo[k]) continue;
+          const conta = new Map(); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= p.W || y >= p.H || !rua[y * p.W + x]) continue; conta.set(B[y * p.W + x], (conta.get(B[y * p.W + x]) || 0) + 1); }
+          let m = B[k], n = 0; for (const [v, c] of conta) if (c > n || (c === n && v === B[k])) { n = c; m = v; } A[k] = m;
+        }
+      }
+    }
     return A.some(v => v) ? A : null;
   }
   /* (lote 421) a cara de cada bairro:
@@ -727,11 +747,11 @@ const Pixelizar = (() => {
     const FORA = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
     const portaDe = k => (k.porta && Number.isFinite(k.porta.x1) ? { x: (k.porta.x1 + k.porta.x2) / 2, y: (k.porta.y1 + k.porta.y2) / 2, f: FORA[k.porta.lado] || [0, 1] } : null);
     // 1) o templo: a escadaria e as estátuas
-    for (const k of preds.filter(k => k.tipo === 'templo')) {
-      const d = portaDe(k); if (!d) continue; const [fx, fy] = d.f, horiz = fx === 0;
-      const r = horiz ? [d.x - 1.6, fy > 0 ? d.y : d.y - 1.2, d.x + 1.6, fy > 0 ? d.y + 1.2 : d.y] : [fx > 0 ? d.x : d.x - 1.2, d.y - 1.6, fx > 0 ? d.x + 1.2 : d.x, d.y + 1.6];
-      o.push(['E', um(r[0]), um(r[1]), um(r[2]), um(r[3]), horiz ? 'h' : 'v', 'fixa']);
-      for (const s2 of [-1, 1]) { const x = horiz ? d.x + s2 * 2.3 : d.x + fx * 0.8, y = horiz ? d.y + fy * 0.8 : d.y + s2 * 2.3; if (livre(x, y, 0.3)) poe(['e', um(x), um(y), 0.7, 0], x, y, 0.6); }
+    for (const k of preds.filter(k => ['templo', 'senhor', 'quartel'].includes(k.tipo))) {
+      const d = portaDe(k); if (!d) continue; const [fx, fy] = d.f, horiz = fx === 0, tpl = k.tipo === 'templo';
+      const hw = tpl ? 1.6 : 1.1, r = horiz ? [d.x - hw, fy > 0 ? d.y + 0.35 : d.y - 1.55, d.x + hw, fy > 0 ? d.y + 1.8 : d.y - 0.3] : [fx > 0 ? d.x + 0.35 : d.x - 1.6, d.y - hw, fx > 0 ? d.x + 1.6 : d.x - 0.35, d.y + hw];
+      o.push(['E', um(r[0]), um(r[1]), um(r[2]), um(r[3]), horiz ? 'h' : 'v', 'fixa', fy > 0 ? 'n' : fy < 0 ? 's' : fx > 0 ? 'o' : 'l']);
+      if (tpl) for (const s2 of [-1, 1]) { const x = horiz ? d.x + s2 * 2.3 : d.x + fx * 0.8, y = horiz ? d.y + fy * 0.8 : d.y + s2 * 2.3; if (livre(x, y, 0.3)) poe(['e', um(x), um(y), 0.7, 0], x, y, 0.6); }
     }
     // 2) o porto: os guindastes e as caixas na beira do cais
     if (g && g.includes('o')) {
