@@ -818,9 +818,6 @@ const UI = (() => {
      da mãe de todas; na lista, as filhas vêm logo abaixo da mãe, um pouco para dentro, e cada mãe abre e fecha. */
   const pastasP = () => { const p = Store.S.pastas || (Store.S.pastas = { lista: [], de: {}, mae: {} }); if (!p.mae) p.mae = {}; return p; };
   const pastaDaCena = id => { const p = pastasP(), pid = p.de[id]; return pid && p.lista.some(x => x.id === pid) ? pid : null; };
-  const FECHADAS = 'tinycats:cenas:pastas-fechadas';
-  const fechadas = (() => { try { return new Set(JSON.parse(localStorage.getItem(FECHADAS) || '[]')); } catch (e) { return new Set(); } })();
-  const guardarFechadas = () => { try { localStorage.setItem(FECHADAS, JSON.stringify([...fechadas])); } catch (e) { /* sem armazenamento: vale só agora */ } };
   // a mãe da cena (só se a mãe ainda existe); a mãe de todas; em que nível ela está (a mãe de todas é o 0)
   const maeDaCena = id => { const m = pastasP().mae[id]; return m && m !== id && Store.S.scenes[m] ? m : null; };
   const raizDaCena = id => { let x = id; for (let n = 0; n < 16 && maeDaCena(x); n++) x = maeDaCena(x); return x; };
@@ -842,9 +839,6 @@ const UI = (() => {
     const dentro = id => { const out = []; for (const fila = [id]; fila.length;) for (const f of filhas(fila.shift())) if (!out.includes(f)) { out.push(f); fila.push(f); } return out; };
     return { raizes: visiveis.filter(id => !maeVis(id)), maeVis, filhas, dentro };
   }
-  const FAM_FECHADAS = 'tinycats:cenas:familias-fechadas';
-  const famFechadas = (() => { try { return new Set(JSON.parse(localStorage.getItem(FAM_FECHADAS) || '[]')); } catch (e) { return new Set(); } })();
-  const guardarFamFechadas = () => { try { localStorage.setItem(FAM_FECHADAS, JSON.stringify([...famFechadas])); } catch (e) { /* sem armazenamento: vale só agora */ } };
   // muda as pastas num passo só: fn recebe uma cópia para alterar; o aviso diz o que mudou, com Desfazer
   function mudarPastas(fn, texto) {
     const antes = clone(pastasP()), novo = clone(antes);
@@ -880,7 +874,6 @@ const UI = (() => {
       : n ? `"${sc.name}"${vai}.` : pa ? `"${sc.name}" foi para a pasta ${nomeDaPasta(pa)}.` : `"${sc.name}" saiu da pasta.`;
     return mudarPastas(p => { delete p.mae[id]; if (pa) p.de[id] = pa; else delete p.de[id]; }, texto);
   }
-  const moverCena = (id, pastaId) => colocarCena(id, 'p:' + (pastaId || ''));
   // (lote 7) o gerador de lugares põe a cena nova dentro da de fora (o bairro na cidade, o interior na casa)
   function porNaFamilia(filha, mae) {
     if (!Store.S.scenes[filha] || !Store.S.scenes[mae] || filha === mae) return false;

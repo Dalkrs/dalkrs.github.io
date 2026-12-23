@@ -469,7 +469,6 @@ const PainelBarras = (() => {
 
   /* ---------------- quem aparece ---------------- */
   // os tokens da cena com barra, e os da vez
-  const tokensComBarra = sc => sc.tokens.filter(t => !t.prop && barrasDoToken(t).length);
   const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? vezToks(e, sc) : []; };
   function meus(sc) {
     if (isGM()) return [];

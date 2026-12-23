@@ -118,7 +118,6 @@
   }
 
   /* ---------------- pintar ---------------- */
-  const passa = nome => !busca || sem(nome).includes(sem(busca));
   /* (lote 113) Os filtros: uma faixa de botões por grupo (um botão ligado por grupo; clicar de novo desliga), com a
      contagem de cada botão (quantos sobram se ele for ligado) e "X de Y · Limpar". A busca olha o nome e o efeito
      (no catálogo), o lugar e os itens vendidos (nas lojas), os ingredientes e o resultado (nas receitas). */

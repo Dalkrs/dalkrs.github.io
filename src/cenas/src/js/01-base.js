@@ -1008,9 +1008,6 @@ const PERMS = [
   ['mira', 'Marcar alvos com a mira'],
 ];
 
-const WALL_KINDS = [
-  ['wall', 'Parede'], ['door', 'Porta'], ['secret', 'Porta secreta'], ['window', 'Janela'], ['veil', 'Cortina'], ['mureta', 'Mureta'],
-];
 // Abertura: tudo o que não é parede comum (porta, porta secreta, janela, cortina). Toda abertura abre e fecha.
 const isOpening = w => w.k === 'door' || w.k === 'window' || w.k === 'veil';
 const wallOpen = w => isOpening(w) && !!w.open;

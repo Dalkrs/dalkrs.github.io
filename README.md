@@ -370,6 +370,22 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### O pulso e as regras de leitura leves (lote 424)
+
+- **O pulso** (`pulso(p_mesa)`, migração 0054): uma pergunta só, no lugar das leituras periódicas do registro, dos
+  documentos, dos personagens, dos membros, das campanhas e do nome da mesa. Devolve a maior revisão e a conta de linhas
+  de cada tabela e um resumo (md5) dos membros e das campanhas; nenhum conteúdo. `mudancas()` (tc.js) só lê a parte que
+  andou — e a lê mais uma vez na volta seguinte (a conferência da faixa anterior). A conferência do que deixou de ser
+  visível (`conferir_vivos`) também só vai quando algo andou. Sem a função no banco (`semPulso`), as leituras de antes.
+- **As regras de leitura** (migração 0053): `documentos_ver`, `personagens_ver` e `registro_ver` perguntam uma vez por
+  leitura de que mesas, abas e campanhas a pessoa participa (`privado.ids_*`, `privado.chaves_*`), em vez de chamar
+  várias funções em cada linha. O que cada um vê não mudou (conferido linha a linha, com auditor, auxiliar e vivo fechado).
+- **A carga inteira** vai em páginas a partir da última revisão lida (`rev > x`), e não da posição (`range`): uma
+  gravação no meio da leitura não faz mais uma linha ser pulada. As linhas apagadas vêm sem o conteúdo.
+- **O limite de 1000 linhas por leitura** é do banco: `limit(5000)` não vale. Lista que pode passar disso vai em páginas.
+- Os recados com hora marcada (`aviso:…`) saem da coleção já carregada, sem leitura própria.
+- Teste: `src/tests/pulso-lote424.rede.test.js`.
+
 ### A presença leve (lote 202)
 
 - O aviso "estou aqui" (a cada 60 s) vai por `presenca_marcar(p_mesa)` (migração 0050) para `public.presencas`, que fica fora

@@ -3204,7 +3204,6 @@ function soltarArraste(){
   }
 }
 // (lote 16) ativo ou não: estado.ativo=false para quem está fora (sem o campo, está ativo)
-function marcarAtivo(pc,on){ marcarLugar(pc, on? 'ativo' : 'inativo'); }
 /* (lote 23) Onde a ficha está: Ativos (na aventura), Inativos (do grupo, fora desta sessão) ou Toldo (guardados longe
    da aventura). Fica no estado da ficha: estado.ativo=false para os dois de fora, e estado.toldo=true para o Toldo. O
    Toldo fica de fora do "Puxar o grupo" e das listas das Cenas. */
@@ -3212,7 +3211,6 @@ const LUGARES=[
   {k:'ativo', n:'Ativos', um:'Ativo', svg:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M4 4h3.5L17 13.5M4 4v3.5L13.5 17"/><path d="M14 17l3 3M17 14l3 3M15.5 18.5l3-3"/><path d="M20 4l-6.5 6.5M20 4h-3.5l-3 3M20 4v3.5l-3 3"/><path d="M10 14l-3 3M7 14l3 3M5.5 18.5l3-3"/></svg>'},
   {k:'inativo', n:'Inativos', um:'Inativo', svg:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'},
   {k:'toldo', n:'Toldo', um:'Toldo', svg:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5"/><path d="M3 9c1.5 2 3 2 4.5 0 1.5 2 3 2 4.5 0 1.5 2 3 2 4.5 0 1.5 2 3 2 4.5 0"/><path d="M5 10.5V20M19 10.5V20M3 20h18"/></svg>'}];
-const nomeDoLugar=k=>(LUGARES.find(l=>l.k===k)||LUGARES[0]);
 function lugarDe(pc){ return FichasMesa.lugarNaFicha? FichasMesa.lugarNaFicha(pc) : (FichasMesa.ativoNaFicha(pc)? 'ativo' : 'inativo'); }
 function marcarLugar(pc,lugar){
   const est=Object.assign({}, pc.estado||{});
@@ -5462,7 +5460,6 @@ function htmlCartoesSkills(pc){ return window.FichasSkLista? FichasSkLista.html(
 /* (lote 16) As habilidades escritas à mão viram skills únicas (o que o mestre cria na Árvore, só para o personagem): a
    janela mostra antes cada uma, com o tipo de uso que ela ganha — as inativas vêm desmarcadas —, e só muda o que
    ficar marcado. Depois, dá para desfazer. Quem faz: quem mestra (sem mesa, quem usa a página). */
-const podeCriarUnicaNaFicha = pc => !FichasMesa.ativo() || (FichasMesa.mestre() && FichasMesa.podeEditar(pc));
 function usoDoTipoHab(tipo){
   const us=(BIBX()?.usos||[]), alvo={Ativo:'ativ', Reativo:'rea', Passivo:'pass'}[tipo||'Ativo'];
   if(!alvo) return null;

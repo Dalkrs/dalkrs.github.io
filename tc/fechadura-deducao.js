@@ -13,7 +13,6 @@
   'use strict';
   const W = typeof window !== 'undefined' ? window : globalThis;
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sortear = (l, r) => l[Math.floor(r() * l.length)];
   const embaralhar = (l, r) => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
   const ord = i => (i + 1) + 'º';

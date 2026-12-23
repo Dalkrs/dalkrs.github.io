@@ -43,7 +43,6 @@ const HabAcao = (() => {
     return o;
   }
   const temAcao = h => !!specDe(h);
-  const cellsDe = sc => sc.cell;
   const centro = (t, sc) => { const [x, y] = tokC(t, sc); return [x, y]; };
   const meio = (t, sc) => (Math.max(1, t.size || 1) * sc.cell) / 2;
   const nomeDe = t => (t ? tokName(t) : '?');

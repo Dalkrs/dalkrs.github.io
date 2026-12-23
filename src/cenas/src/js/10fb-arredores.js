@@ -26,7 +26,6 @@ const Arredores = (() => {
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
   const juntar = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]);
   const NORMAL = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
-  const PELA = { n: 'pelo norte', s: 'pelo sul', o: 'pelo oeste', l: 'pelo leste' };
 
   /* ================= a conta ================= */
   // onde o segmento que sai de dentro (pIn) para fora (pOut) cruza a borda do retângulo W × H → [x, y, lado]
@@ -70,11 +69,6 @@ const Arredores = (() => {
   }
   const desloca = (pts, a) => pts.map(([x, y]) => [x + a, y + a]);
   // um retângulo de cantos redondos (a mancha do chão do lugar), em volta de R com a folga m
-  function retRedondo(R, m) {
-    const [x0, y0, x1, y1] = [R[0] - m, R[1] - m, R[2] + m, R[3] + m], r = Math.min(m * 1.6, (x1 - x0) / 3, (y1 - y0) / 3), out = [];
-    for (const [cx, cy, a0] of [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]]) for (let k = 0; k <= 4; k++) { const an = a0 + k / 4 * Math.PI / 2; out.push([cx + Math.cos(an) * r, cy + Math.sin(an) * r]); }
-    return out;
-  }
 
   // a mancha do chão do lugar (quando a paleta dele é outra): uma clareira redonda e torta, do tamanho do lugar (os cantos
   // dele ficam no chão de fora, de beira macia)

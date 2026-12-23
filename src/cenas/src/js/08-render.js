@@ -282,7 +282,6 @@ const Render = (() => {
     gr.addColorStop(0, 'rgba(150,150,150,0.9)'); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     return fumacaCv;
   }
-  const radial0 = (c, x, y, r) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(150,150,150,0.9)'); g.addColorStop(1, 'rgba(120,120,120,0)'); return g; };
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
@@ -465,7 +464,6 @@ const Render = (() => {
     const niveis = clamp(Math.abs(h) / (sc.grid.unit || 1), 0, 6), passo = cell / 8;
     const area = () => { terPath(c, s); if (pincel) { c.lineWidth = w; c.stroke(); } else c.fill(); };
     const caixa = () => { let xs, ys; if (s.pts) { xs = s.pts.filter((_, i) => !(i % 2)); ys = s.pts.filter((_, i) => i % 2); } else { xs = [s.x, s.x + s.w]; ys = [s.y, s.y + s.h]; } const m = w / 2 + cell; return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]; };
-    const clipa = () => { terPath(c, s); if (pincel) { c.save(); c.lineWidth = w; c.restore(); } c.clip(); };
     const hz = (x, y, k2) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k2 * 37.719) * 43758.5453; return v - Math.floor(v); };
     // dentro da área: o retângulo, a elipse, o polígono, ou perto da linha do pincel
     const dentro = (x, y) => {

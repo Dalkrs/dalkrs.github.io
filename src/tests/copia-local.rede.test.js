@@ -7,7 +7,7 @@ const { contas, entrar } = require('./contas');
 const { ok, end } = checker();
 const DOCS = '/rest/v1/documentos';
 const CURTO = { espera: 200 };
-const cheio = u => /select=\*/.test(u) && /order=rev/.test(u) && !/rev=gt/.test(u);
+const cheio = u => /select=\*/.test(u) && /order=rev/.test(u) && (!/rev=gt/.test(u) || /rev=gt\.-1(&|$)/.test(u));      // (lote 424: a carga inteira começa em rev > -1)
 // o que está guardado no IndexedDB deste navegador (sem abrir a mesa)
 const lerCopia = p => p.evaluate(() => new Promise((s, n) => {
   const r = indexedDB.open('tinycats-copia', 1);

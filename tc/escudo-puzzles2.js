@@ -21,7 +21,6 @@
   const listaInt = (v, a, b, max) => (Array.isArray(v) ? v.filter(x => intOk(x, a, b)).slice(0, max || 400) : []);
   const NIV = E.DIF5;
   const nv = d => Math.max(0, NIV.indexOf(d));
-  const N5 = (d, l) => l[nv(d)];
   const { cobrir, descobrir, chaveP } = X;
   const maiusc = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const ORD = ['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'sétimo', 'oitavo'];

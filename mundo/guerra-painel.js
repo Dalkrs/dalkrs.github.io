@@ -27,7 +27,6 @@
   const MOM_NOME = { ab: 'Abertura', ch: 'Choque', vi: 'Virada', de: 'Desfecho' };
   const MOM_DICA = { ab: 'arqueiros e magos', ch: 'o choque das tropas', vi: 'a moral, o comandante e os heróis', de: 'quem aguenta até o fim' };
   const ARTIGO = { ab: 'a', ch: 'o', vi: 'a', de: 'o' }, EM = { ab: 'na', ch: 'no', vi: 'na', de: 'no' };
-  const FIM_NOME = { recuo: 'Recuo', rendicao: 'Rendição', tregua: 'Trégua' };
   const novoId = p => p + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
   const sinal = n => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
   const rng = () => { const A = app(); return (A && typeof A.rng === 'function' ? A.rng : Math.random)(); };
@@ -1621,7 +1620,6 @@
     }
     return out;
   }
-  const listaBonus = bs => (bs.length ? bs.map(b => b.nome + ' ' + sinal(b.v)).join(' · ') : 'nenhum');
   function bonusTotais(A_, B_, ctx) {
     const ba = G().bonus(A_, B_, ctx, 'a', 'd100'), bb = G().bonus(B_, A_, ctx, 'b', 'd100');
     return el('div', { class: 'gb-bonus' },

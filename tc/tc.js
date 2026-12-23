@@ -49,7 +49,8 @@
       for (const k of ['insert', 'update', 'upsert', 'delete']) q[k] = () => negado();
       return q;
     };
-    c.rpc = (fn, args, o) => (soOlhando() && fn !== 'marcar_presenca' ? negado() : rpc0(fn, args, o));
+    const SO_LEEM = ['marcar_presenca', 'pulso', 'conferir_vivos'];      // (lote 424: as que só leem passam)
+    c.rpc = (fn, args, o) => (soOlhando() && !SO_LEEM.includes(fn) ? negado() : rpc0(fn, args, o));
     c.storage.from = b => { const x = st0(b); if (soOlhando()) { x.upload = () => negado(); x.remove = () => negado(); } return x; };
   }
 
@@ -290,15 +291,18 @@
   };
   /* (lote 410) Os recados com hora marcada (documentos 'aviso:…'): só para quem está em `para`, a partir de
      dados.mostrar_em, uma vez só (dados.visto marca, valendo para todos os aparelhos). */
+  const avisosVistos = new Set();                        // (os que esta aba já mostrou: não voltam enquanto o "visto" não chega do banco)
   mesas.avisos = async () => {
     const a = mesas.atual, u = conta.usuario; if (!a || !u || a.auditoria) return [];
-    const { data, error } = await cliente().from('documentos').select('id,dados,para').eq('mesa_id', a.id).eq('apagado', false).like('id', 'aviso:%').limit(20);
-    if (error || !data) return [];
-    const agora = Date.now();
-    return data.filter(d => d.dados && !d.dados.visto && Array.isArray(d.para) && d.para.includes(u.id) && Date.parse(d.dados.mostrar_em || 0) <= agora).map(d => Object.assign({ id: d.id }, d.dados));
+    // (lote 424) lidos do que a mesa já carregou: antes era uma leitura do banco a cada volta para a aba (e cara: 0,5 s)
+    const c = dados.col('documentos'); await c.pronta;
+    if (mesas.atual !== a) return [];
+    const data = c.todas().filter(d => typeof d.id === 'string' && d.id.startsWith('aviso:')), agora = Date.now();
+    return data.filter(d => d.dados && !d.dados.visto && !avisosVistos.has(d.id) && Array.isArray(d.para) && d.para.includes(u.id) && Date.parse(d.dados.mostrar_em || 0) <= agora).map(d => Object.assign({ id: d.id }, d.dados));
   };
   mesas.avisoVisto = async (id) => {
     const a = mesas.atual; if (!a) return;
+    avisosVistos.add(id);
     const { data } = await cliente().from('documentos').select('dados').eq('mesa_id', a.id).eq('id', id).maybeSingle();
     if (!data) return;
     await cliente().from('documentos').update({ dados: Object.assign({}, data.dados, { visto: new Date().toISOString() }) }).eq('mesa_id', a.id).eq('id', id);
@@ -453,11 +457,12 @@
   async function conferirNome() {
     const a = mesas.atual; if (!a) return;
     try {
-      const { data } = await cliente().from('mesas').select('*').eq('id', a.id).maybeSingle();
+      const { data, error } = await cliente().from('mesas').select('*').eq('id', a.id).maybeSingle();
       if (!data || mesas.atual !== a) return;
       // (quem não participa de nenhuma campanha fica sabendo por aqui que a mesa passou a ter — ou deixou de ter — campanhas)
       const tem = a.campanhas.length > 0 || (Number(data.campanhas) || 0) > 0, ligadas = 'campanhas' in data;
       if ((data.nome && data.nome !== a.nome) || tem !== a.temCampanhas || ligadas !== a.campanhasLigadas) { if (data.nome) a.nome = data.nome; a.temCampanhas = tem; a.campanhasLigadas = ligadas; mesas.emit('muda', a); }
+      return !error;
     } catch (e) { /* sem rede: a próxima volta confere */ }
   }
   /* Os arquivos da mesa (imagens de mapas, tokens e retratos) ficam numa pasta com o id dela. Apagar a mesa leva a
@@ -539,6 +544,7 @@
         mesas.emit('campanhas', a.campanhas);
         mesas.emit('muda', a);
       }
+      return true;
     } catch (e) { /* sem rede: tenta de novo na próxima volta */ }
   }
 
@@ -585,7 +591,8 @@
      estiver aqui é lida inteira. (Só há o que conferir quando algo chegou na leitura anterior.) */
   let anterior = null;             // até onde ia o registro antes da última leitura
   let leitura = 0;                 // muda quando o painel recomeça (outra mesa, outra campanha em vista): o que estava sendo lido antes não vale mais
-  async function buscarNovos() {
+  let lidoR = null;                // (lote 424) o pulso do registro na última leitura que deu certo
+  async function buscarNovos(topo = null) {
     if (!mesaId || buscando) return;
     buscando = true;
     const id = mesaId, de = maxRev, minhaLeitura = leitura;
@@ -603,9 +610,45 @@
           }
         }
       }
-      if (!error && vale()) anterior = de;
+      if (!error && vale()) { anterior = de; lidoR = topo; }
     } catch (e) { /* sem rede: a próxima volta tenta de novo */ }
     buscando = false;
+  }
+  /* (lote 424) O pulso (migração 0054): uma pergunta só — até que revisão cada parte da mesa vai — no lugar das leituras
+     periódicas das três tabelas, dos membros e das campanhas, que quase sempre voltavam vazias. Só se lê a parte que andou.
+     Uma parte que andou é lida mais uma vez na volta seguinte (a conferência da faixa anterior: ver buscarNovos e
+     dadosBuscar), então a linha que aparece fora de ordem continua chegando. Sem a função no banco, ou com ela falhando:
+     as leituras de sempre. */
+  let semPulso = false, lidoM = null, pulsando = null;
+  async function pedirPulso() {
+    if (semPulso || !mesaId) return null;
+    if (pulsando) return pulsando;
+    const id = mesaId;
+    pulsando = (async () => {
+      try {
+        const { data, error } = await cliente().rpc('pulso', { p_mesa: id });
+        if (error) { if (/PGRST202|404/.test(String(error.code) + String(error.message)) || /function .*pulso/i.test(String(error.message))) semPulso = true; return null; }
+        if (mesaId !== id) return null;
+        return data && typeof data === 'object' ? data : { fora: true };      // (null: não participo mais desta mesa)
+      } catch (e) { return null; } finally { pulsando = null; }
+    })();
+    return pulsando;
+  }
+  // `conferir`: também é hora de ver o que deixou de ser visível para mim (ver dadosConferir)
+  async function mudancas(conferir) {
+    const p = await pedirPulso();
+    if (!mesaId || pausado) return;
+    if (!p) { buscarNovos(); dadosBuscar(); if (conferir) dadosConferir(); return; }
+    if (p.fora) { recarregarMembros(); return; }                             // (é ela que diz que a pessoa saiu da mesa)
+    if (p.m !== lidoM) recarregarTudo(p.m);
+    if (p.r !== lidoR || anterior == null || anterior < maxRev) buscarNovos(p.r);
+    dadosBuscar(p);
+    if (conferir) dadosConferir(p);
+  }
+  // os membros, as campanhas e o nome da mesa: o resumo só vale como lido se as duas leituras deram certo
+  async function recarregarTudo(m) {
+    const id = mesaId, certas = await Promise.all([recarregarMembros(), conferirNome()]);
+    if (mesaId === id && certas[0] === true && certas[1] === true) lidoM = m == null ? null : m;
   }
   /* (lote 86) A presença vai a cada 60 s e não relê mais os membros e o nome da mesa a cada vez: com o tempo real, as
      mudanças já chegam pelo canal. Fica uma releitura a cada 3 presenças, porque a saída de alguém (um DELETE com filtro)
@@ -613,7 +656,7 @@
   let contaPresenca = 0, pausado = false, semPresencaLeve = false;
   async function presenca(tudo) {
     if (!mesaId || document.hidden || pausado) return;
-    if (mesas.atual && mesas.atual.auditoria) { recarregarMembros(); conferirNome(); return; }     // (lote 27) quem audita não aparece online
+    if (mesas.atual && mesas.atual.auditoria) { if (semPulso) { recarregarMembros(); conferirNome(); } return; }     // (lote 27) quem audita não aparece online
     try {
       /* (lote 202) presenca_marcar: o aviso vai para uma tabela fora do tempo real e a resposta traz a presença de todos.
          Num banco sem ela (migração 0050), o aviso de antes. */
@@ -637,7 +680,8 @@
         if (data) folga = Date.parse(data) - Date.now();
       }
     } catch (e) { /* idem */ }
-    if (tudo === true || !aoVivo.conectado || ++contaPresenca % 3 === 0) { recarregarMembros(); conferirNome(); }
+    // (lote 424) com o pulso, os membros e o nome só são relidos quando mudam
+    if (semPulso && (tudo === true || !aoVivo.conectado || ++contaPresenca % 3 === 0)) { recarregarMembros(); conferirNome(); }
   }
   // As últimas linhas do painel, lidas do banco.
   /* A revisão mais alta é lida ANTES das linhas, e é dela que a leitura periódica parte: o que alguém escrever
@@ -663,7 +707,7 @@
   aoVivo.recarregar = async () => {
     const id = mesaId; if (!id) return;
     const minha = ++leitura;
-    maxRev = 0; anterior = null; aoVivo.itens = [];
+    maxRev = 0; anterior = null; lidoR = null; aoVivo.itens = [];
     aoVivo.emit('reinicio');
     await carregarItens(id);
     if (mesaId === id && leitura === minha) aoVivo.emit('reinicio');
@@ -744,13 +788,13 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'documentos', filter: 'mesa_id=eq.' + id }, p => doTempoReal('documentos', p));
       canal = este;
       // (lote 86: o aviso de um canal que já saiu, ao pausar, não diz nada sobre o de agora)
-      este.subscribe(st => { if (canal !== este) return; const c = st === 'SUBSCRIBED'; if (c !== aoVivo.conectado) { aoVivo.conectado = c; aoVivo.emit('estado', c); if (c) { buscarNovos(); dadosBuscar(); voltouARede(); } } });
+      este.subscribe(st => { if (canal !== este) return; const c = st === 'SUBSCRIBED'; if (c !== aoVivo.conectado) { aoVivo.conectado = c; aoVivo.emit('estado', c); if (c) { mudancas(); voltouARede(); } } });
     } catch (e) { canal = null; }
     for (const [t, r] of leves) { r.negado = false; ligarLeve(t, r); }
   }
   aoVivo.iniciar = async id => {
     aoVivo.parar();
-    mesaId = id; maxRev = 0; anterior = null; aoVivo.itens = []; leitura++;
+    mesaId = id; maxRev = 0; anterior = null; lidoR = null; lidoM = null; aoVivo.itens = []; leitura++;
     vistos.clear();                                      // (lote 202) a presença é de cada mesa
     // (o "em segredo" lembrado só vale para quem está mestrando: o auxiliar que passou a jogar como jogador não rola em segredo)
     aoVivo.segredo = guarda.ler('tinycats:segredo:' + id) === '1' && !!mesas.atual && mesas.atual.papel === 'mestre';
@@ -765,12 +809,11 @@
       // relógios próprios e continua subindo.
       if (document.hidden || pausado) return;
       volta++;
-      if (!aoVivo.conectado || volta % 10 === 0) { buscarNovos(); dadosBuscar(); }
-      // (lote 35) a conferência do que deixou de ser visível lê a mesa inteira com as regras do banco: a cada 45 s com o
-      // tempo real (antes, a cada 9 s), a cada 15 s sem ele
-      if (volta % (aoVivo.conectado ? 15 : 5) === 0) dadosConferir();
+      // (lote 35) a conferência do que deixou de ser visível: a cada 45 s com o tempo real, a cada 15 s sem ele
+      const conferir = volta % (aoVivo.conectado ? 15 : 5) === 0;
+      if (!aoVivo.conectado || volta % 10 === 0 || conferir) mudancas(conferir);      // (lote 424: uma pergunta só; lê o que andou)
       if (volta % 20 === 0) presenca();
-      else if (!aoVivo.conectado && volta % 2 === 0) recarregarMembros();   // sem tempo real, quem entrou aparece em poucos segundos
+      else if (semPulso && !aoVivo.conectado && volta % 2 === 0) recarregarMembros();   // sem tempo real, quem entrou aparece em poucos segundos
     }, 3000);
     presenca(true);
   };
@@ -796,7 +839,7 @@
     pausado = false;
     if (!mesaId) return;
     ligarCanais(mesaId);
-    buscarNovos(); dadosBuscar(); presenca(true);
+    mudancas(true); presenca(true);
   };
   aoVivo.parar = () => {
     clearInterval(relogio); relogio = 0; pausado = false;
@@ -804,7 +847,7 @@
     mesaId = null; aoVivo.itens = []; leitura++;
     if (aoVivo.conectado) { aoVivo.conectado = false; aoVivo.emit('estado', false); }
   };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && mesaId && !pausado) { buscarNovos(); dadosBuscar(); presenca(true); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && mesaId && !pausado) { mudancas(); presenca(true); } });
 
   async function gravar(tipo, dados, opt = {}) {
     const a = mesas.atual; if (!a) throw new Error('Abra uma mesa primeiro.');
@@ -1525,6 +1568,7 @@
      (lote 17) E a caneta do Mapa-múndi: os traços de cada um, com ele como dono, que a mesa inteira vê.
      Qualquer outro documento com dono não é entregue a nenhum sistema. */
   const aceita = (nome, r) => nome !== 'documentos' || r.dono_id == null || r.id === 'cena:pedido:' + r.dono_id
+    || (typeof r.id === 'string' && r.id.startsWith('aviso:'))             // (lote 424) os recados com hora marcada (quem escreveu fica de dono)
     || r.id === 'jornal:cartas:' + r.dono_id || r.id === 'jornal:resp:' + r.dono_id
     || r.id === 'mundo:rabisco:' + r.dono_id                       // (lote 17) a caneta de cada um no Mapa-múndi
     || r.id === 'mundo:veicpos:' + r.dono_id                      // (lote 233) onde estão os bonecos de cada um nos veículos
@@ -1751,11 +1795,12 @@
           // 2) a conferência: tudo o que o banco me mostra hoje, só o nome e a revisão
           const vistos = new Map();
           let maior = 0;
-          for (let de = 0; ; de += 1000) {
-            const { data, error } = await cliente().from(nome).select(nome === 'documentos' ? 'id,rev,apagado,dono_id' : 'id,rev,apagado').eq('mesa_id', c.mesa).order('id').range(de, de + 999);
+          for (let ultimo = ''; ;) {                           // (lote 424: em páginas pelo id, e não pela posição: uma linha nova no meio não faz outra ser pulada)
+            const { data, error } = await cliente().from(nome).select(nome === 'documentos' ? 'id,rev,apagado,dono_id' : 'id,rev,apagado').eq('mesa_id', c.mesa).gt('id', ultimo).order('id').limit(1000);
             if (error) throw error;
             for (const x of data) { vistos.set(x.id, x); if (x.rev > maior) maior = x.rev; }
             if (data.length < 1000) break;
+            ultimo = data[data.length - 1].id;
           }
           if (meta.maxRev > maior) throw new Error('A cópia está à frente do banco.');      // (banco restaurado, ou a última linha que vi sumiu para mim)
           const faltam = [];
@@ -1858,11 +1903,27 @@
     c.copia = copia.para(c);                                           // (lote 91: a cópia local; null na auditoria)
     c.pronta = (async () => {
       if (nome === 'personagens') await sondarFicha(c.mesa);           // (lote 66: antes de qualquer gravação dos personagens)
-      if (!(await copia.carregar(c))) for (let de = 0; ; de += 1000) {   // (sem cópia que sirva: baixa tudo, como sempre)
-        const { data, error } = await cliente().from(nome).select('*').eq('mesa_id', c.mesa).order('rev').range(de, de + 999);
-        if (error) throw falha(error, 'Não deu para ler os dados da mesa.');
-        for (const l of data) { if (l.rev > c.maxRev) c.maxRev = l.rev; if (l.apagado) enterrar(c, l.id, l.rev); else if (aceita(nome, l) && !c.linhas.has(l.id)) c.linhas.set(l.id, l); }
-        if (data.length < 1000) break;
+      if (!(await copia.carregar(c))) {                                 // (sem cópia que sirva: baixa tudo, como sempre)
+        /* (lote 424) Em páginas "a partir da última revisão lida", e não "a partir da linha 1000": se alguém grava no meio
+           da leitura, a linha vai para o fim da fila e as outras andam uma casa — a que caía bem na emenda não era lida.
+           (Passou a importar quando a mesa passou de mil documentos.) As apagadas vêm sem o conteúdo: só se usa a revisão. */
+        const ler = async (colunas, apagadas, cada) => {
+          for (let ate = -1; ;) {
+            const { data, error } = await cliente().from(nome).select(colunas).eq('mesa_id', c.mesa).eq('apagado', apagadas).gt('rev', ate).order('rev').limit(1000);
+            if (error) throw falha(error, 'Não deu para ler os dados da mesa.');
+            for (const l of data) { if (l.rev > ate) ate = l.rev; cada(l); }
+            if (data.length < 1000) return;
+          }
+        };
+        let topo = 0;
+        const [mortas] = await Promise.all([
+          (async () => { const m = []; await ler('id,rev', true, l => m.push(l)); return m; })(),
+          ler('*', false, l => { if (l.rev > topo) topo = l.rev; if (aceita(nome, l) && !c.linhas.has(l.id)) c.linhas.set(l.id, l); }),
+        ]);
+        /* A marca de "até onde já li" é a das linhas vivas; uma apagada depois disso é lida pela primeira busca. A apagada
+           só enterra a linha se for mais nova que a que chegou (apagada e desfeita no meio das duas leituras). */
+        for (const l of mortas) { enterrar(c, l.id, l.rev); const v = c.linhas.get(l.id); if (v && !c.sujos.has(l.id) && !c.emVoo.has(l.id) && (v.rev || 0) <= l.rev) c.linhas.delete(l.id); }
+        if (topo > c.maxRev) c.maxRev = topo;
       }
       copia.agendar(c);
       // (lote 67) o que tinha ficado sem subir da última vez (a aba fechou sem rede) volta para a fila, um instante depois
@@ -1940,10 +2001,13 @@
   }
   /* As duas voltas abaixo esperam a rede no meio do caminho; nesse meio-tempo a mesa pode ser fechada ou trocada
      (e `cols` passa a ser outro). Por isso andam sobre as coleções que existiam quando a volta começou. */
-  async function dadosBuscar() {
+  // (lote 424) `p`: o pulso acabado de ler. A parte que não andou desde a última leitura boa não é lida.
+  const PARTE = { documentos: 'd', personagens: 'p' };
+  async function dadosBuscar(p) {
     for (const c of Object.values(cols)) {
-      const nome = c.nome;
+      const nome = c.nome, topo = p && typeof p === 'object' ? p[PARTE[nome]] : null;
       if (c.morta || c.buscando) continue;
+      if (topo != null && topo === c.lido && c.anterior != null && c.anterior >= c.maxRev && !c.reler.size) continue;
       c.buscando = true;
       try {
         await c.pronta;
@@ -1961,7 +2025,8 @@
             if (l ? (l.rev || 0) < x.rev : !x.apagado && !c.sujos.has(x.id) && !c.emVoo.has(x.id)) buscarLinha(nome, x.id);
           }
         }
-        if (!error) c.anterior = de;
+        // (500 linhas é o máximo de uma leitura: veio cheia, ainda há o que ler)
+        if (!error) { c.anterior = de; if (topo != null && (data || []).length < 500) c.lido = topo; }
         if (!c.morta) for (const id of [...c.reler]) relerLinha(c, id);      // (as que ficaram por reler: sem rede na hora, por exemplo)
       } catch (e) { /* sem rede: a próxima volta tenta de novo */ }
       c.buscando = false;
@@ -1972,11 +2037,14 @@
      do que ainda pode ver e tira da tela o resto. (O mestre vê tudo: para ele não há o que conferir. O auxiliar, mesmo
      mestrando, pode não ter todas as abas: confere como os jogadores.) */
   let semConferirVivos = false;                          // (lote 201) o banco ainda não tem a função: lista inteira
-  async function dadosConferir() {
+  async function dadosConferir(p) {
     if (!mesas.atual || mesas.atual.cargo === 'mestre') return;
     for (const c of Object.values(cols)) {
       const nome = c.nome;
       if (c.morta || c.conferindo) continue;
+      // (lote 424) esconder uma linha mexe na revisão dela: se nada andou desde a última conferência, não há o que conferir
+      const topo = p && typeof p === 'object' ? p[PARTE[nome]] : null;
+      if (topo != null && topo === c.conferido) continue;
       c.conferindo = true;
       try {
         await c.pronta;
@@ -1998,12 +2066,19 @@
           }
         }
         if (!feito) {
-          const { data, error } = await cliente().from(nome).select('id').eq('mesa_id', c.mesa).eq('apagado', false).limit(5000);
-          if (!error && !c.morta && data.length < 5000) {
-            const vivos = new Set(data.map(r => r.id));
-            for (const id of candidatas()) if (!vivos.has(id)) tirar(id);
+          /* (lote 424) em páginas, pelo id: o banco devolve no máximo 1000 linhas por leitura (o limit(5000) não valia), e
+             numa mesa com mais de mil documentos os que passavam disso sumiam da tela. Uma página que falha: não tira nada. */
+          const vivos = new Set(); let ultimo = '', inteira = false;
+          for (;;) {
+            const { data, error } = await cliente().from(nome).select('id').eq('mesa_id', c.mesa).eq('apagado', false).gt('id', ultimo).order('id').limit(1000);
+            if (error || c.morta) break;
+            for (const r of data) vivos.add(r.id);
+            if (data.length < 1000) { inteira = true; break; }
+            ultimo = data[data.length - 1].id;
           }
+          if (inteira && !c.morta) { feito = true; for (const id of candidatas()) if (!vivos.has(id)) tirar(id); }
         }
+        if (feito && topo != null) c.conferido = topo;
       } catch (e) { /* sem rede: a próxima volta confere */ }
       c.conferindo = false;
     }

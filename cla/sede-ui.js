@@ -31,7 +31,6 @@ window.ClaSedeUI = function (kit) {
   const sedeDe = id => S.normSede(kit.doc(S.PRE + id));
   const existe = id => !!kit.doc(S.PRE + id);
   const mudar = (id, rotulo, fn) => kit.mudarDoc(S.PRE + id, rotulo, S.normSede, fn);
-  const claDe = id => kit.clasMestre().find(x => x.id === id) || null;
 
   /* ================= o desenho (o mesmo para quem mestra e para quem joga) ================= */
   function desenho(s, o) {

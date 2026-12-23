@@ -2278,10 +2278,8 @@ function noPedra(grp, n, e, r, nat, on){
    desenhos, em tc/icones.js. */
 const RR = () => (window.TC && TC.rules && TC.rules.etiquetasDaBarra) ? TC.rules : null;
 const ICONES = () => (window.TC && TC.icones) || null;
-function barraDaArvore(a){ return a && RR() ? RR().barraEspecial(a) : null; }
 function barraEtqDe(a){ return a && RR() ? RR().barraDasEtiquetas(a) : null; }
 function etiquetasDoNo(n, opt){ const a = arvDe.get(n.id); return RR() ? RR().etiquetasDaBarra(n, Object.assign({grau:0, barra:barraEtqDe(a)}, opt || {})) : []; }
-function marcaDoNo(n){ const e = etiquetasDoNo(n); return e.length ? {soma:e.some(x=>x.k==='enche'), gasta:e.some(x=>x.k==='gasta'), balanca:e.some(x=>x.k==='balanca'), mao:!!(RR() && RR().efeitoDe(n))} : null; }
 const tempoDoNo = n => (RR() ? RR().tempoDe(n.usos, bib().usos) : null);
 const papelInfo = id => (RR() ? RR().papelInfo(id) : null);
 // o nome por extenso, para title e aria-label: "Suporte, reação, gasta 2 Geada"
@@ -2343,12 +2341,6 @@ function precoNoNo(grp, n, r, tema, e, p){
   grp.setAttribute('aria-label', grp.getAttribute('aria-label') + ' · custa ' + falas.join(' e ') + (e==='caro' ? ' (faltam pontos)' : ''));
 }
 // as etiquetas por extenso ("▼ 2 Geada"), para os painéis e o cartão
-function htmlEtiquetas(n, opt){ const I = ICONES(); return I ? I.etiquetas(etiquetasDoNo(n, opt)) : ''; }
-function htmlMarca(n, comFonte){
-  const etq = etiquetasDoNo(n);
-  if(!etq.length) return '';
-  return `<p class="info marca-barra" id="marcaBarra">${ICONES() ? ICONES().etiquetas(etq) : esc(etq.map(e=>RR().textoDaEtiqueta(e)).join(' · '))}${comFonte ? `<small> (${RR().efeitoDe(n) ? 'marcado no nó' : 'pelo custo de uso'})</small>` : ''}</p>`;
-}
 // selinhos: tipo de uso (sup. dir.), caminho exclusivo (sup. esq.), requisito de outra árvore (inf. esq.)
 function selos(grp, n, r, tema){
   const fundo = tema==='tinta' ? COR_T.papelNo : COR_P.encaixe;
@@ -3709,21 +3701,6 @@ function usoLer(t){
    habilidades (as que existiam viram passivas e habilidades quando quem mestra abre as Fichas). O bloco sai. */
 function blocoUnicas(p){
   return '';
-}
-function blocoUnicasAntigo(p){
-  const l = p.unicas || [], pode = podeCriarUnica();
-  return `<div class="bloco" id="blocoUnicas"><h2>Skills únicas${l.length ? ' · ' + l.length : ''}</h2>
-    ${l.length ? `<ul class="unicas">${l.map(u=>{
-      const us = (u.usos || []).map(usoPorId).filter(Boolean).map(x=>x.nome).join(' · ');
-      const fx = [u.bonus ? 'Na ficha: ' + esc(bonusTexto(u.bonus)) : '', u.uso ? 'Custo de uso: ' + htmlCusto(u.uso, p) : ''].filter(Boolean).join(' · ');
-      return `<li class="unica" data-unica="${esc(u.id)}">
-        <div class="un-topo"><b>${esc(u.nome)}</b>${us ? `<em>${esc(us)}</em>` : ''}
-          ${pode ? `<button class="btn mini" data-unied="${esc(u.id)}" title="Editar ${esc(u.nome)}">Editar</button><button class="btn mini perigo" data-unidel="${esc(u.id)}" title="Apagar ${esc(u.nome)}" aria-label="Apagar ${esc(u.nome)}">×</button>` : ''}</div>
-        ${u.desc ? `<p>${htmlTexto(u.desc, p)}</p>` : ''}
-        ${fx ? `<p class="un-fx">${fx}</p>` : ''}</li>`; }).join('')}</ul>`
-      : `<p class="vazio" style="margin-bottom:8px">${pode ? 'Nenhuma. Uma skill única é só deste personagem: você escreve, e ela já vem aprendida (sem árvore e sem gastar pontos).' : 'Nenhuma. Uma skill única é uma que o mestre cria só para este personagem.'}</p>`}
-    ${pode ? '<div class="acoes"><button class="btn" id="btUnica">+ Skill única</button></div>' : ''}
-  </div>`;
 }
 async function editarUnica(id){
   const p = personagemAtual(); if(!p || !podeCriarUnica()) return;

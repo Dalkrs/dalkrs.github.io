@@ -183,7 +183,6 @@ const Especial = (() => {
   }
 
   /* ---------- (lote 341) os 40 efeitos novos: o que acontece na hora ---------- */
-  const vidaDeT = t => { const t2 = Store.get('tokens', t.id) || t; return vidaDe(t2.bars); };
   function apagarFogo(sc, zona) {
     const g = FX.geom(zona, sc), av = [];
     for (const e of (sc.effects || []).slice()) {

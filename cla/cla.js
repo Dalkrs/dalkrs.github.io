@@ -57,7 +57,6 @@
     torre: 'M7 21V8h2V5h2v3h2V5h2v3h2v13zM5 21h14M10.5 21v-4h3v4',
     foto: 'M4 7h3l1.5-2h7L17 7h3v12H4zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',      // (lote 85) a foto padrão do cargo
   };
-  const CORES_REC = ['#d9a441', '#6fa8f0', '#6fbf9f', '#e08bdb', '#ee9658', '#9c95f5'];
   const guarda = {
     ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     gravar(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },

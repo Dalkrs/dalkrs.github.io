@@ -37,7 +37,6 @@ const Cidade = (() => {
     porto: { n: 'o porto', curto: 'porto', tom: 'rgba(60,185,200,0.22)' },
   };
   const LETRA = { centro: 'c', nobres: 'n', mercado: 'm', pobres: 'p', quartel: 'q', rio: 'r', porto: 'o' };
-  const DA_LETRA = { c: 'centro', n: 'nobres', m: 'mercado', p: 'pobres', q: 'quartel', r: 'rio', o: 'porto' };
   // o lote de cada bairro: a frente e o fundo (em quadrados) e o espaço até o vizinho
   const LOTES = {
     centro: { w: [5, 7], h: [5, 6], gap: 1 },
@@ -897,7 +896,6 @@ const Cidade = (() => {
     orc: ['#3b2a1e', '#5a3e28', '#1e140c'], konaito: ['#8a4a2c', '#a85e3a', '#4a2414'], kobold: ['#5a5030', '#7a6c40', '#2e2818'], antro: ['#4a3a22', '#5e4a2c', '#3f6a34'],
     silk: ['#d8d4c8', '#eeeae0', '#3f5f8c'], vampiro: ['#24202a', '#36303e', '#7a1e2a'], magitec: ['#3a4450', '#4e5a68', '#5fd4e6'] };
   const TOM_BAIRRO = { c: null, n: 'rgba(90,150,70,0.18)', m: 'rgba(170,140,100,0.16)', p: 'rgba(100,75,45,0.22)', q: 'rgba(130,100,70,0.2)', r: 'rgba(80,90,70,0.12)', o: 'rgba(120,110,90,0.14)', '#': null, '.': null, '~': null };
-  const LETRA_BAIRRO = { c: 'centro', n: 'nobres', m: 'mercado', p: 'pobres', q: 'quartel', r: 'rio', o: 'porto' };
   /* Pinta a cidade toda, com c pixels por quadrado. bairros: true pinta também o tom de cada bairro (o mapa de bairros).
      (lote 14, parte 14c) op: { g, dx, dy, semChao, semVinheta, recorte } — a cidade dentro dos arredores: noutra tela,
      deslocada (em quadrados), sem o chão (o sorteio dele corre numa tela de um pixel: o resto sai igual), sem a vinheta e,

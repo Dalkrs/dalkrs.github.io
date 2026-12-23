@@ -206,15 +206,6 @@ window.FichasHabs = (() => {
   /* ---------- o editor ---------- */
   const opts = (l, v) => l.map(([k, n]) => `<option value="${e(k)}"${String(v) === String(k) ? ' selected' : ''}>${e(n)}</option>`).join('');
   const tiers = v => `<option value="0">—</option>` + [1, 2, 3, 4, 5].map(i => `<option value="${i}"${+v === i ? ' selected' : ''}>tier ${H().ROM[i]}</option>`).join('');
-  const maisHtml = (m, pre) => { m = m || {}; return `<div class="hb-mais">${[['d', '+Dano (tier)'], ['cu', '+Cura (tier)'], ['al', '+Alcance'], ['r', '+Área'], ['custo', '−Custo'], ['n', '+Tokens']].map(([k, n]) => `<label>${n} <input type="number" min="0" max="99" data-${pre}${k} value="${m[k] || ''}" placeholder="0"></label>`).join('')}</div>`; };
-  function condLinha(c) {
-    c = c || ['', 1, '', 'a'];
-    return `<div class="hb-cond" data-hbcond><select data-ccond><option value="">— condição —</option>${opts(H().CONDS, c[0])}</select>
-      <label>turnos <input type="number" min="0" max="20" data-cturn value="${c[1] || 1}"></label>
-      <select data-cteste>${opts(H().TESTES, c[2] || '')}</select>
-      <select data-cquem>${opts([['a', 'no alvo'], ['s', 'em você']], c[3] || 'a')}</select>
-      <button type="button" class="mini danger" data-cx aria-label="Tirar a condição">×</button></div>`;
-  }
   /* ---------- (lote 228) o editor em passo a passo ----------
      Uma pergunta por tela, com botões grandes: 1 Nome → 2 De quem é → 3 O que faz → 4 Onde pega → 5 Custo → 6 Graus → 7 Pronto.
      As pílulas no alto dizem em que passo está (e levam a qualquer um); o cartão da habilidade vai se montando ao lado.
@@ -225,7 +216,6 @@ window.FichasHabs = (() => {
   const CAT_TXT = { classe: 'Vem da classe do personagem (ou de nenhuma: “Nenhuma”, embaixo).', raca: 'Vem da raça do personagem.', especial: '' };
   const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['sv', 'Sobrevida', 'Uma vida extra por cima da Vida.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
-  const QUEM_COR = { i: 'inimigo', a: 'aliado', t: 'todos' };
   const MAIS_ROT = { zr: '+ Zona', d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados', iv: '+ Vida (invocação/forma)', id: '+ Dano da invocação (tier)', it: '+ Tamanho (invocação/forma)', sv: '+ Sobrevida', ap: '+ % dos atributos herdados (invocação)', av: '+ Atributos próprios (invocação)' };
   const MAIS_MAX = { d: 5, cu: 5, n: 9, iv: 9999, id: 5, it: 3, zr: 10, sv: 9999, ap: 500, av: 9999 }, MAIS_MIN = { ap: -500 };   // (lote 412)   // (lote 301)
   const PTS0 = [10, 25, 50];   // (lote 244) Avançado, Supremo, Absoluto
@@ -428,7 +418,6 @@ window.FichasHabs = (() => {
       return sp;
     }
     const spDepois = pre => Hh.spDoOd(spAntes(pre), Object.keys(passoDe(pre).sp).length ? passoDe(pre).sp : null);
-    const odEf = () => spDepois('od');
     const nomeC = id => (Hh.CONDS.find(x => x[0] === id) || [])[1] || id;
     function natureza(pre, rotulo) {
       const P = passoDe(pre), o = P.sp, x = spDepois(pre), tem = Object.keys(o).length, areaX = x.m === 'volta' || !!x.f;

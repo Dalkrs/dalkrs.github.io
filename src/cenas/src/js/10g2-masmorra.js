@@ -1485,11 +1485,6 @@ const Masmorra = (() => {
     const out = [pts[0]]; dp(0, pts.length - 1, out);
     return out;
   }
-  const linhasEmSegmentos = (linhas, tol) => {
-    const out = [];
-    for (const l of linhas) { const s = simplifica(l, tol); for (let k = 1; k < s.length; k++) out.push({ x1: s[k - 1][0], y1: s[k - 1][1], x2: s[k][0], y2: s[k][1], k: 'wall' }); }
-    return out;
-  };
   /* (a caverna) a beira: o contorno alisado, simplificado e com um tremido (a rocha cavada pela água não é reta); o
      mesmo tremido serve às paredes e ao desenho. */
   function contornoTremido(W, H, dentro, semente) {

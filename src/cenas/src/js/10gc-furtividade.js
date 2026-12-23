@@ -515,7 +515,6 @@ const Furtividade = (() => {
   }
   // a escolha do alvo (o sorteio usa a semente)
   const alvoDe = (K, lugar, pedido) => (ALVOS[lugar].some(a => a[0] === pedido) ? pedido : ALVOS[lugar][Math.floor(K.r() * ALVOS[lugar].length)][0]);
-  const nomeAlvo = (lugar, a) => (ALVOS[lugar].find(x => x[0] === a) || ALVOS[lugar][0])[1];
   // o muro em volta (trechos de um quadrado: dá para abrir o portão e a brecha), com o desenho
   function muro(K, x0, y0, x1, y1, tipo, gaps) {
     const ehGap = (horiz, a, k) => (gaps || []).some(g => g.horiz === horiz && g.a === a && k >= g.de && k < g.ate);

@@ -12,3 +12,4 @@ src/cenas/cenas-de-urgm.html
 src/**/test/v3/
 src/**/test/*.html
 src/**/test/v5/
+/shot-*.png

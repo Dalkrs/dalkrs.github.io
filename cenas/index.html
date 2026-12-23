@@ -2960,9 +2960,6 @@ const PERMS = [
   ['mira', 'Marcar alvos com a mira'],
 ];
 
-const WALL_KINDS = [
-  ['wall', 'Parede'], ['door', 'Porta'], ['secret', 'Porta secreta'], ['window', 'Janela'], ['veil', 'Cortina'], ['mureta', 'Mureta'],
-];
 // Abertura: tudo o que não é parede comum (porta, porta secreta, janela, cortina). Toda abertura abre e fecha.
 const isOpening = w => w.k === 'door' || w.k === 'window' || w.k === 'veil';
 const wallOpen = w => isOpening(w) && !!w.open;
@@ -22553,7 +22550,6 @@ const Render = (() => {
     gr.addColorStop(0, 'rgba(150,150,150,0.9)'); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     return fumacaCv;
   }
-  const radial0 = (c, x, y, r) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(150,150,150,0.9)'); g.addColorStop(1, 'rgba(120,120,120,0)'); return g; };
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
@@ -22736,7 +22732,6 @@ const Render = (() => {
     const niveis = clamp(Math.abs(h) / (sc.grid.unit || 1), 0, 6), passo = cell / 8;
     const area = () => { terPath(c, s); if (pincel) { c.lineWidth = w; c.stroke(); } else c.fill(); };
     const caixa = () => { let xs, ys; if (s.pts) { xs = s.pts.filter((_, i) => !(i % 2)); ys = s.pts.filter((_, i) => i % 2); } else { xs = [s.x, s.x + s.w]; ys = [s.y, s.y + s.h]; } const m = w / 2 + cell; return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]; };
-    const clipa = () => { terPath(c, s); if (pincel) { c.save(); c.lineWidth = w; c.restore(); } c.clip(); };
     const hz = (x, y, k2) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k2 * 37.719) * 43758.5453; return v - Math.floor(v); };
     // dentro da área: o retângulo, a elipse, o polígono, ou perto da linha do pincel
     const dentro = (x, y) => {
@@ -27021,9 +27016,6 @@ const UI = (() => {
      da mãe de todas; na lista, as filhas vêm logo abaixo da mãe, um pouco para dentro, e cada mãe abre e fecha. */
   const pastasP = () => { const p = Store.S.pastas || (Store.S.pastas = { lista: [], de: {}, mae: {} }); if (!p.mae) p.mae = {}; return p; };
   const pastaDaCena = id => { const p = pastasP(), pid = p.de[id]; return pid && p.lista.some(x => x.id === pid) ? pid : null; };
-  const FECHADAS = 'tinycats:cenas:pastas-fechadas';
-  const fechadas = (() => { try { return new Set(JSON.parse(localStorage.getItem(FECHADAS) || '[]')); } catch (e) { return new Set(); } })();
-  const guardarFechadas = () => { try { localStorage.setItem(FECHADAS, JSON.stringify([...fechadas])); } catch (e) { /* sem armazenamento: vale só agora */ } };
   // a mãe da cena (só se a mãe ainda existe); a mãe de todas; em que nível ela está (a mãe de todas é o 0)
   const maeDaCena = id => { const m = pastasP().mae[id]; return m && m !== id && Store.S.scenes[m] ? m : null; };
   const raizDaCena = id => { let x = id; for (let n = 0; n < 16 && maeDaCena(x); n++) x = maeDaCena(x); return x; };
@@ -27045,9 +27037,6 @@ const UI = (() => {
     const dentro = id => { const out = []; for (const fila = [id]; fila.length;) for (const f of filhas(fila.shift())) if (!out.includes(f)) { out.push(f); fila.push(f); } return out; };
     return { raizes: visiveis.filter(id => !maeVis(id)), maeVis, filhas, dentro };
   }
-  const FAM_FECHADAS = 'tinycats:cenas:familias-fechadas';
-  const famFechadas = (() => { try { return new Set(JSON.parse(localStorage.getItem(FAM_FECHADAS) || '[]')); } catch (e) { return new Set(); } })();
-  const guardarFamFechadas = () => { try { localStorage.setItem(FAM_FECHADAS, JSON.stringify([...famFechadas])); } catch (e) { /* sem armazenamento: vale só agora */ } };
   // muda as pastas num passo só: fn recebe uma cópia para alterar; o aviso diz o que mudou, com Desfazer
   function mudarPastas(fn, texto) {
     const antes = clone(pastasP()), novo = clone(antes);
@@ -27083,7 +27072,6 @@ const UI = (() => {
       : n ? `"${sc.name}"${vai}.` : pa ? `"${sc.name}" foi para a pasta ${nomeDaPasta(pa)}.` : `"${sc.name}" saiu da pasta.`;
     return mudarPastas(p => { delete p.mae[id]; if (pa) p.de[id] = pa; else delete p.de[id]; }, texto);
   }
-  const moverCena = (id, pastaId) => colocarCena(id, 'p:' + (pastaId || ''));
   // (lote 7) o gerador de lugares põe a cena nova dentro da de fora (o bairro na cidade, o interior na casa)
   function porNaFamilia(filha, mae) {
     if (!Store.S.scenes[filha] || !Store.S.scenes[mae] || filha === mae) return false;
@@ -37157,7 +37145,6 @@ const Cidade = (() => {
     porto: { n: 'o porto', curto: 'porto', tom: 'rgba(60,185,200,0.22)' },
   };
   const LETRA = { centro: 'c', nobres: 'n', mercado: 'm', pobres: 'p', quartel: 'q', rio: 'r', porto: 'o' };
-  const DA_LETRA = { c: 'centro', n: 'nobres', m: 'mercado', p: 'pobres', q: 'quartel', r: 'rio', o: 'porto' };
   // o lote de cada bairro: a frente e o fundo (em quadrados) e o espaço até o vizinho
   const LOTES = {
     centro: { w: [5, 7], h: [5, 6], gap: 1 },
@@ -38017,7 +38004,6 @@ const Cidade = (() => {
     orc: ['#3b2a1e', '#5a3e28', '#1e140c'], konaito: ['#8a4a2c', '#a85e3a', '#4a2414'], kobold: ['#5a5030', '#7a6c40', '#2e2818'], antro: ['#4a3a22', '#5e4a2c', '#3f6a34'],
     silk: ['#d8d4c8', '#eeeae0', '#3f5f8c'], vampiro: ['#24202a', '#36303e', '#7a1e2a'], magitec: ['#3a4450', '#4e5a68', '#5fd4e6'] };
   const TOM_BAIRRO = { c: null, n: 'rgba(90,150,70,0.18)', m: 'rgba(170,140,100,0.16)', p: 'rgba(100,75,45,0.22)', q: 'rgba(130,100,70,0.2)', r: 'rgba(80,90,70,0.12)', o: 'rgba(120,110,90,0.14)', '#': null, '.': null, '~': null };
-  const LETRA_BAIRRO = { c: 'centro', n: 'nobres', m: 'mercado', p: 'pobres', q: 'quartel', r: 'rio', o: 'porto' };
   /* Pinta a cidade toda, com c pixels por quadrado. bairros: true pinta também o tom de cada bairro (o mapa de bairros).
      (lote 14, parte 14c) op: { g, dx, dy, semChao, semVinheta, recorte } — a cidade dentro dos arredores: noutra tela,
      deslocada (em quadrados), sem o chão (o sorteio dele corre numa tela de um pixel: o resto sai igual), sem a vinheta e,
@@ -49811,7 +49797,6 @@ const Arredores = (() => {
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
   const juntar = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]);
   const NORMAL = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
-  const PELA = { n: 'pelo norte', s: 'pelo sul', o: 'pelo oeste', l: 'pelo leste' };
 
   /* ================= a conta ================= */
   // onde o segmento que sai de dentro (pIn) para fora (pOut) cruza a borda do retângulo W × H → [x, y, lado]
@@ -49855,11 +49840,6 @@ const Arredores = (() => {
   }
   const desloca = (pts, a) => pts.map(([x, y]) => [x + a, y + a]);
   // um retângulo de cantos redondos (a mancha do chão do lugar), em volta de R com a folga m
-  function retRedondo(R, m) {
-    const [x0, y0, x1, y1] = [R[0] - m, R[1] - m, R[2] + m, R[3] + m], r = Math.min(m * 1.6, (x1 - x0) / 3, (y1 - y0) / 3), out = [];
-    for (const [cx, cy, a0] of [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]]) for (let k = 0; k <= 4; k++) { const an = a0 + k / 4 * Math.PI / 2; out.push([cx + Math.cos(an) * r, cy + Math.sin(an) * r]); }
-    return out;
-  }
 
   // a mancha do chão do lugar (quando a paleta dele é outra): uma clareira redonda e torta, do tamanho do lugar (os cantos
   // dele ficam no chão de fora, de beira macia)
@@ -53411,11 +53391,6 @@ const Masmorra = (() => {
     const out = [pts[0]]; dp(0, pts.length - 1, out);
     return out;
   }
-  const linhasEmSegmentos = (linhas, tol) => {
-    const out = [];
-    for (const l of linhas) { const s = simplifica(l, tol); for (let k = 1; k < s.length; k++) out.push({ x1: s[k - 1][0], y1: s[k - 1][1], x2: s[k][0], y2: s[k][1], k: 'wall' }); }
-    return out;
-  };
   /* (a caverna) a beira: o contorno alisado, simplificado e com um tremido (a rocha cavada pela água não é reta); o
      mesmo tremido serve às paredes e ao desenho. */
   function contornoTremido(W, H, dentro, semente) {
@@ -59969,7 +59944,6 @@ const Furtividade = (() => {
   }
   // a escolha do alvo (o sorteio usa a semente)
   const alvoDe = (K, lugar, pedido) => (ALVOS[lugar].some(a => a[0] === pedido) ? pedido : ALVOS[lugar][Math.floor(K.r() * ALVOS[lugar].length)][0]);
-  const nomeAlvo = (lugar, a) => (ALVOS[lugar].find(x => x[0] === a) || ALVOS[lugar][0])[1];
   // o muro em volta (trechos de um quadrado: dá para abrir o portão e a brecha), com o desenho
   function muro(K, x0, y0, x1, y1, tipo, gaps) {
     const ehGap = (horiz, a, k) => (gaps || []).some(g => g.horiz === horiz && g.a === a && k >= g.de && k < g.ate);
@@ -65025,7 +64999,6 @@ const PainelBarras = (() => {
 
   /* ---------------- quem aparece ---------------- */
   // os tokens da cena com barra, e os da vez
-  const tokensComBarra = sc => sc.tokens.filter(t => !t.prop && barrasDoToken(t).length);
   const daVez = sc => { const tn = sc.turn; if (!tn || !tn.on) return []; const e = tn.list.find(x => x.id === tn.cur); return e ? vezToks(e, sc) : []; };
   function meus(sc) {
     if (isGM()) return [];
@@ -65565,7 +65538,6 @@ const HabAcao = (() => {
     return o;
   }
   const temAcao = h => !!specDe(h);
-  const cellsDe = sc => sc.cell;
   const centro = (t, sc) => { const [x, y] = tokC(t, sc); return [x, y]; };
   const meio = (t, sc) => (Math.max(1, t.size || 1) * sc.cell) / 2;
   const nomeDe = t => (t ? tokName(t) : '?');
@@ -66732,7 +66704,6 @@ const Especial = (() => {
   }
 
   /* ---------- (lote 341) os 40 efeitos novos: o que acontece na hora ---------- */
-  const vidaDeT = t => { const t2 = Store.get('tokens', t.id) || t; return vidaDe(t2.bars); };
   function apagarFogo(sc, zona) {
     const g = FX.geom(zona, sc), av = [];
     for (const e of (sc.effects || []).slice()) {

@@ -25,7 +25,6 @@
   let baseId = '';
   const PRE_BASE = 'acampamento:base:', CHAVE_BASE = 'tinycats:acampamento:base:';
   const DEBUG = /[?&]debug(?:[=&]|$)/.test(location.search);
-  const NS = 'http://www.w3.org/2000/svg';
   const HORA_NOME = { entardecer: 'Entardecer', noite: 'Noite', amanhecer: 'Amanhecer' };
   const ABAS = [['grupo', 'Grupo'], ['provisoes', 'Provisões'], ['estrutura', 'Estrutura'], ['caravana', 'Caravana'], ['diario', 'Diário']];      // (lote 142: a Bancada foi para a Sessão)
 

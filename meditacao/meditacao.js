@@ -214,7 +214,6 @@
   const palavrasDe = id => N.normPalavras(doc(PRE_W + id));
   const mapaDe = id => N.mapaPalavras(doc(PRE_W + id));
   const mapaTodos = () => N.mapaPalavras(...personagens().map(p => doc(PRE_W + p.id)));
-  const simbP = (id, pals) => N.simbolo(doc(SIMB), id, pals);
   const panteaoDe = p => (p && p.ficha && typeof p.ficha.panteao === 'string' ? p.ficha.panteao : '');
   // o panteão é o da ficha: muda quem pode mudar a ficha (o dono, ou quem mestra as Fichas)
   const podePanteao = p => !naMesa || meu(p) || !!(window.TC && TC.ponte && TC.ponte.mestra && TC.ponte.mestra('fichas'));
