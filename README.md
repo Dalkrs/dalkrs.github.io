@@ -369,6 +369,18 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### A lógica dos cenários — ruas, rios, casas e luz (lote 429)
+Pente fino em todos os lugares do gerador; a prova é `src/cenas/test/lote430.js` (448 verificações, medidas no mapa em pixel que sai).
+- **Cidade** (`10f-cidade.js`): portões alinhados com a praça, ruas nas duas margens do rio, quarteirões por bairro, `conferir()` apara
+  as pontas soltas; casas em fileira da praça para fora; postes com distância igual. `o.log === 1` mantém a lógica antiga (os bairros já salvos).
+- **Pixel** (`10f2z-pixelizar.js`): `comOLugar` traz os caminhos, o rio e o que o lugar pinta à parte (píer, paliçada, farol) quando há
+  arredores; `portasAteARua` liga cada porta, o largo e a trilha solta à rede de ruas; ponte de terra firme a terra firme; vau com pedras.
+- **Natureza** (`daNatureza` em `10zz3-relevo-px.js`): o relevo sai do plano (morros, paredões, falésia, abismo, ilha), não de um ruído
+  solto. Na montanha, a estrada sobe por escadas atravessadas. O povoado é plano no automático.
+- **Encontro** (`K.poeCaminho`): a estrada contorna o lago e anda para a margem quando corre junto do rio.
+- **Castelo, cemitério, tribo e Cidade grande**: caminhos até cada porta, jardim, horta, cozinha e armazém no castelo; terraços na altura
+  certa, pontes nos canais, rua do penhasco ao cais e postes na Cidade grande.
+
 ### Só pixel, telhados e bugs das cidades (lotes 427 e 428)
 
 - **Nenhum gerador volta à imagem pintada.** `Pixelizar.planoSeguro` (`10f2z-pixelizar.js`): o plano; se falhar, sem a pintura;

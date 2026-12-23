@@ -54,6 +54,22 @@ const Regiao = (() => {
     K.ponte(x, y, hw * 2 + 1.6, lava ? 1.4 : mat === 'tronco' ? 0.85 : 1.2, ang, mat, lava ? 1 : 0.6);
     return lava ? 'Ponte de pedra velha' : mat === 'tronco' ? 'Tronco sobre o rio' : 'Ponte velha';
   }
+  /* (lote 429) A travessia fora do caminho tem a trilha dela: de cada ponta, até o caminho mais perto daquele lado do rio; sem
+     caminho daquele lado, até a borda do mapa (ela ficava jogada no rio, sem ninguém para passar). */
+  function trilhasDaTravessia(K, f, rio) {
+    const P = K.P, molha = (a, b) => Tracado.cruzamentos([a, b], { rios: [{ pts: rio.pts, hw: rio.hw }], lago: null }).length > 0;
+    const antes = P.caminhos.slice(), novas = [];
+    for (const l of [-1, 1]) {
+      const e = [f.x + Math.cos(f.ang) * (f.hw + 0.7) * l, f.y + Math.sin(f.ang) * (f.hw + 0.7) * l]; let m = null;
+      for (const c of antes) for (let n = 0; n < c.pts.length; n += 2) { const q = c.pts[n], d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d < 34 && (!m || d < m[0]) && K.dentro(q[0], q[1], 0) && !molha(e, q)) m = [d, q]; }
+      let fim = m && m[1];
+      if (!fim) { const ux = Math.cos(f.ang) * l, uy = Math.sin(f.ang) * l, t = Math.min(ux > 1e-6 ? (K.W + 1 - e[0]) / ux : ux < -1e-6 ? (-1 - e[0]) / ux : 1e9, uy > 1e-6 ? (K.H + 1 - e[1]) / uy : uy < -1e-6 ? (-1 - e[1]) / uy : 1e9); fim = [e[0] + ux * t, e[1] + uy * t]; if (molha(e, fim)) fim = [e[0] + ux * 5, e[1] + uy * 5]; }
+      const L = Math.hypot(fim[0] - e[0], fim[1] - e[1]); if (L < 0.8) continue;
+      const nx = -(fim[1] - e[1]) / L, ny = (fim[0] - e[0]) / L, b = Math.min(1.8, L * 0.12) * (l > 0 ? 1 : -1), mm = [(e[0] + fim[0]) / 2 + nx * b, (e[1] + fim[1]) / 2 + ny * b];
+      novas.push(L > 4 && !molha(e, mm) && !molha(mm, fim) ? [e, mm, fim] : [e, fim]);
+    }
+    for (const c of novas) K.poeCaminho(c, 'trilha');
+  }
   /* Os caminhos: de cada direção (as da rosa; sem elas, de um lado a outro), pelo caminho mais barato — subir custa, a
      água do rio custa (ele cruza onde é estreito, com a ponte), o lago, o mar e o penhasco não deixam. O primeiro vai de
      uma direção à outra; os outros, até ele. As pontes ficam onde ele cruza o rio (até quantas foram pedidas); o vau
@@ -181,6 +197,7 @@ const Regiao = (() => {
             if (P.pintados.some(o => (o.k === 'ponte' || o.k === 'pedras') && Math.hypot((o.x != null ? o.x : o.pts[0][0]) - q.x, (o.y != null ? o.y : o.pts[0][1]) - q.y) < 6) || !longe(q.x, q.y, k < 30 ? diag * 0.2 : 4)) continue;
             const ang = q.ang + Math.PI / 2;
             f = { x: q.x, y: q.y, ang, hw: rio.hw, nome: travessia(K, q.x, q.y, ang, rio.hw, rio.tipo === 'lava') };
+            trilhasDaTravessia(K, f, rio);
           }
         }
         if (f) marcar('vau', f.nome, f.x, f.y, f.x - Math.cos(f.ang) * (f.hw + 1.3), f.y - Math.sin(f.ang) * (f.hw + 1.3));

@@ -13702,7 +13702,7 @@ const PixelMapa = (() => {
     X0: '#18161a', X1: '#26232a', X2: '#35313a', X3: '#57525c', X4: '#ff7a2a', X5: '#ffc24a',
     U0: '#2a2030', U1: '#3a2c44', U2: '#4a3a56', U3: '#5e4a6c', U4: '#c04ad8', U5: '#140e18',
     Z0: '#55604e', Z1: '#68745e', Z2: '#7c8770', Z3: '#d9e4ea', Z4: '#eef5f8',
-    Q0: '#5e6878', Q1: '#76808f', Q2: '#8e98a6', Q3: '#cfe4f2', Q4: '#9ad8ff',
+    QZ0: '#5e6878', QZ1: '#76808f', QZ2: '#8e98a6', QZ3: '#cfe4f2', QZ4: '#9ad8ff',      // (lote 429: usavam os nomes Q0 a Q3, os da pedra do cais, e o cais ficava azul)
   }).forEach(([k, v]) => { PAL[k] = hx(v); });
   const ROOF = {};
   Object.entries({
@@ -13804,7 +13804,7 @@ const PixelMapa = (() => {
   const CS = ['G3', 'A1', 'G4', 'A0'].map(P_);
   const CG2 = ['R1', 'R2', 'R3', 'Q2'].map(P_);
   const CJB = ['J1', 'J2', 'J3', 'J2'].map(P_), CEY = ['E1', 'E2', 'E3', 'E2'].map(P_);
-  const CBX = ['X1', 'X2', 'X1', 'X3'].map(P_), CCU = ['U1', 'U2', 'U3', 'U2'].map(P_), CTZ = ['Z0', 'Z1', 'Z2', 'Z1'].map(P_), CQZ = ['Q0', 'Q1', 'Q2', 'Q1'].map(P_);
+  const CBX = ['X1', 'X2', 'X1', 'X3'].map(P_), CCU = ['U1', 'U2', 'U3', 'U2'].map(P_), CTZ = ['Z0', 'Z1', 'Z2', 'Z1'].map(P_), CQZ = ['QZ0', 'QZ1', 'QZ2', 'QZ1'].map(P_);
   const CWY = ['WY0', 'WY1', 'WY2'].map(P_), CWB = ['WB0', 'WB1', 'WB2'].map(P_);
   const ROCHA_B = [[38, 36, 42], [50, 47, 54], [62, 59, 64], [76, 72, 76], [90, 86, 88]];      // (lote 420) a rocha bruta
   const MURO = ['K2', 'K2', 'K3'].map(P_), PAT = ['P1', 'P1', 'P2'].map(P_), MAD = ['B2', 'B3', 'B2', 'B1'].map(P_);
@@ -13907,9 +13907,9 @@ const PixelMapa = (() => {
         return h32(x, y, 193) < 0.02 ? [44, 58, 40] : r;                                                           // o musgo nas frestas
       }
       case 81: {                                                                                                   // Q (lote 328: o chão de cristal)
-        if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.Q3 : PAL.Q4;                               // o brilho
+        if (h32(x, y, 151) < 0.008) return h32(x, y, 153) < 0.5 ? PAL.QZ3 : PAL.QZ4;                               // o brilho
         const fa = ((x + y * 2) >> 2) + ((x * 2 - y) >> 3);
-        return (fa & 3) === 0 && n2 > 0.55 ? PAL.Q2 : dith(0.5 * n1 + 0.5 * n2, x, y, CQZ);                        // as faces
+        return (fa & 3) === 0 && n2 > 0.55 ? PAL.QZ2 : dith(0.5 * n1 + 0.5 * n2, x, y, CQZ);                        // as faces
       }
       case 121: {                                                                                                  // y (lote 325: o lodo de enxofre)
         const c = vnoise(x, y, 7, 101), r2 = vnoise(x, y, 3, 103);
@@ -14200,7 +14200,7 @@ const PixelMapa = (() => {
       else if ((x > 0 && L[i - 1] < h) || (x + 1 < PW && L[i + 1] < h) || (y > 0 && L[i - PW] < h)) f *= 0.8;
       // a sombra: alguém mais alto a oeste (a luz vem do noroeste)
       for (let k = 1; k <= 6 && x - k >= 0; k++) { const hk = L[i - k]; if (hk > h && k <= (hk - h) * 3) { f *= 0.78; break; } }
-      if (h >= 4) {
+      if (h >= 4 && !muros) {      // (lote 429: no terraço da cidade, neve não)
         const n = vnoise(x, y, 6, 151) + (h - 4) * 0.25;
         if (n > 0.52) { const b = n > 0.7 || (x + y) % 2 ? [236, 242, 248] : [206, 220, 234]; mul(i, 1, b); continue; }
       }
@@ -14217,6 +14217,33 @@ const PixelMapa = (() => {
     // 1) os materiais por pixel, com os cantos arredondados (o filtro da maioria, 2 vezes)
     let lab = new Uint8Array(PW * PH);
     for (let y = 0; y < PH; y++) { const r = Math.floor(y / B) * CW_; for (let x = 0; x < PW; x++) lab[y * PW + x] = chao[r + Math.floor(x / B)]; }
+    /* (lote 429) as ruas, as estradas e a água na diagonal, sem escadinha: a mancha é borrada (3 x 3 subquadrados) e cortada no
+       meio. Uma beira reta continua reta, no mesmo lugar; a de lado vira uma linha limpa; o canto arredonda um pouco. */
+    if (B >= 4) {
+      const CHN = H * q, cor3 = new Set('gt.jlAnkGSFLmbyxuzQ'.split('').map(c => c.charCodeAt(0)));
+      for (const [grupo, muda] of [['rRepPcE', 'rRePcE'], ['a', 'a']]) {
+        const G_ = new Set(grupo.split('').map(c => c.charCodeAt(0))), M_ = new Set(muda.split('').map(c => c.charCodeAt(0)));
+        const f = new Float32Array(CW_ * CHN), g0 = new Uint8Array(CW_ * CHN); let tem = false;
+        for (let k = 0; k < g0.length; k++) if (G_.has(chao[k])) { g0[k] = 1; tem = true; } if (!tem) continue;
+        const em = (x, y) => g0[Math.max(0, Math.min(CHN - 1, y)) * CW_ + Math.max(0, Math.min(CW_ - 1, x))];
+        for (let y = 0; y < CHN; y++) for (let x = 0; x < CW_; x++) f[y * CW_ + x] = (4 * em(x, y) + 2 * (em(x - 1, y) + em(x + 1, y) + em(x, y - 1) + em(x, y + 1)) + em(x - 1, y - 1) + em(x + 1, y - 1) + em(x - 1, y + 1) + em(x + 1, y + 1)) / 16;
+        const fE = (x, y) => f[Math.max(0, Math.min(CHN - 1, y)) * CW_ + Math.max(0, Math.min(CW_ - 1, x))];
+        for (let cy = 0; cy < CHN; cy++) for (let cx = 0; cx < CW_; cx++) {
+          const k = cy * CW_ + cx, d = g0[k], v = chao[k]; if (d ? !M_.has(v) : !cor3.has(v)) continue;
+          // só onde a beira faz canto (nas beiras retas não há o que alisar)
+          const n = em(cx, cy - 1), s2 = em(cx, cy + 1), o2 = em(cx - 1, cy), l = em(cx + 1, cy); if ((n === d ? 0 : 1) + (s2 === d ? 0 : 1) + (o2 === d ? 0 : 1) + (l === d ? 0 : 1) < 1) { if (em(cx - 1, cy - 1) === d && em(cx + 1, cy - 1) === d && em(cx - 1, cy + 1) === d && em(cx + 1, cy + 1) === d) continue; }
+          if (d && ((n !== d && s2 !== d) || (o2 !== d && l !== d))) continue;      // (a linha fina fica)
+          // o que entra no lugar: o vizinho do outro lado que mais aparece
+          const ct = new Map(); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = cx + a, Y = cy + b; if (X < 0 || Y < 0 || X >= CW_ || Y >= CHN) continue; const w = chao[Y * CW_ + X]; if (!!g0[Y * CW_ + X] === !!d || (d ? !cor3.has(w) : !M_.has(w))) continue; ct.set(w, (ct.get(w) || 0) + 1); }
+          let nv = 0, bn = 0; for (const [w, c] of ct) if (c > bn) { bn = c; nv = w; } if (!nv) continue;
+          for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
+            const u = (i + 0.5) / B - 0.5, t = (j + 0.5) / B - 0.5, x0 = u < 0 ? cx - 1 : cx, y0 = t < 0 ? cy - 1 : cy, fx = u < 0 ? u + 1 : u, fy = t < 0 ? t + 1 : t;
+            const val = (fE(x0, y0) * (1 - fx) + fE(x0 + 1, y0) * fx) * (1 - fy) + (fE(x0, y0 + 1) * (1 - fx) + fE(x0 + 1, y0 + 1) * fx) * fy;
+            if (d ? val < 0.49 : val > 0.51) lab[(cy * B + j) * PW + cx * B + i] = nv;
+          }
+        }
+      }
+    }
     /* (lote 305) as bordas da natureza sem degrau: cada ponto do chão natural pega o material de um vizinho um pouco
        deslocado por um ruído suave (o "entortar" do domínio) — grama, terra, areia, neve, rocha, lama e água se encontram em
        curvas e dentes miúdos, não em escada. Ruas, pisos, pátios e o que é construído ficam retos. */
@@ -14225,7 +14252,9 @@ const PixelMapa = (() => {
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
         const i = y * PW + x; if (!NAT.has(src[i])) continue;
         const wx = Math.round((vnoise(x, y, 9, 61) - 0.5) * 2 * amp + (vnoise(x, y, 3, 71) - 0.5) * amp * 0.6), wy = Math.round((vnoise(x, y, 9, 67) - 0.5) * 2 * amp + (vnoise(x, y, 3, 73) - 0.5) * amp * 0.6);
-        const xx = Math.min(PW - 1, Math.max(0, x + wx)), yy = Math.min(PH - 1, Math.max(0, y + wy)), v = src[yy * PW + xx];
+        let xx = Math.min(PW - 1, Math.max(0, x + wx)), yy = Math.min(PH - 1, Math.max(0, y + wy)), v = src[yy * PW + xx];
+        // (lote 429) a beira da água ondula menos: a margem do rio saía serrilhada
+        if (v !== src[i] && (v === 97 || src[i] === 97)) { xx = Math.min(PW - 1, Math.max(0, x + Math.round(wx * 0.45))); yy = Math.min(PH - 1, Math.max(0, y + Math.round(wy * 0.45))); v = src[yy * PW + xx]; }
         if (v !== src[i] && NAT.has(v)) lab[i] = v;
       }
     }
@@ -14258,11 +14287,21 @@ const PixelMapa = (() => {
         for (let y = CH_ - 1; y >= 0; y--) for (let x = CW_ - 1; x >= 0; x--) { const i = y * CW_ + x; if (!dd[i]) continue; let w = dd[i]; if (x < CW_ - 1) w = Math.min(w, dd[i + 1] + 1); if (y < CH_ - 1) w = Math.min(w, dd[i + CW_] + 1); dd[i] = w; }
       } }
     const RT = 26;      // até quantos subquadrados a cor chega
+    // (lote 429) o lago fechado tem uma cor só (a da maior parte dele)
+    const LAGO = new Int8Array(CW_ * CH_).fill(-1);
+    if (chao.includes(97) && (chao.includes(121) || chao.includes(98))) for (let k0 = 0; k0 < LAGO.length; k0++) {
+      if (LAGO[k0] !== -1 || chao[k0] !== 97) continue; const f = [k0]; LAGO[k0] = -2; let borda = false, nY = 0, nB = 0;
+      for (let n = 0; n < f.length; n++) { const k = f[n], x = k % CW_, y = (k / CW_) | 0; if (!x || !y || x === CW_ - 1 || y === CH_ - 1) borda = true; if (dYg[k] < RT - 4 && dYg[k] <= dBg[k]) nY++; else if (dBg[k] < RT - 4) nB++; for (const d of [x > 0 ? -1 : 0, x < CW_ - 1 ? 1 : 0, -CW_, CW_]) { const k2 = k + d; if (d && k2 >= 0 && k2 < LAGO.length && LAGO[k2] === -1 && chao[k2] === 97) { LAGO[k2] = -2; f.push(k2); } } }
+      if (!borda) { const v = nY * 2 > f.length ? 2 : nB * 2 > f.length ? 3 : 0; for (const k of f) LAGO[k] = v; }
+    }
     const tintaAgua = (x, y) => {      // 0 a de sempre, 2 amarela, 3 do brejo
       const gi = Math.min(CH_ - 1, (y / B) | 0) * CW_ + Math.min(CW_ - 1, (x / B) | 0), a = dYg[gi], b = dBg[gi];
+      if (LAGO[gi] >= 0) return LAGO[gi];
       const lim = RT - 4 * vnoise(x, y, 9, 107);
-      if (a <= b && a < lim) return 2;
-      if (b < lim) return 3;
+      // (lote 429) a troca de cor é em pontilhado, ao longo de uns oito quadrados: o rio não muda de cor de repente
+      const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], passa = d => (lim - d) / 16 > (BAY[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16;
+      if (a <= b && a < lim) return passa(a) ? 2 : 0;
+      if (b < lim) return passa(b) ? 3 : 0;
       return 0;
     };
     const PALAG = { 0: [PAL.W0, CW, PAL.W3, PAL.W4], 2: [PAL.WY0, CWY, PAL.WY3, PAL.WY4], 3: [PAL.WB0, CWB, PAL.WB3, PAL.WB4] };
@@ -14558,6 +14597,36 @@ const PixelMapa = (() => {
         return [146 * f * veio, 104 * f * veio, 64 * f * veio];
       } };
     }
+    /* (lote 429) a margem de pedra: ['cm', x, y, largura, [x, y, …], lado da água (1, -1 ou 0)] — a fileira de blocos da beira
+       do cais ou do canal, com a face molhada do lado da água */
+    function margem(o) {
+      const [, , , larg, fl] = o; if (!Array.isArray(fl) || fl.length < 4) return { m: null };
+      const pts = []; for (let n = 0; n + 1 < fl.length; n += 2) pts.push([P8(fl[n]), P8(fl[n + 1])]);
+      const hw = P8(larg) / 2, xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), m = caixa(Math.min(...xs) - hw - 1, Math.min(...ys) - hw - 1, Math.max(...xs) + hw + 2, Math.max(...ys) + hw + 2, PW, PH); if (!m) return { m };
+      const T = new Float32Array(m.w * m.h), Nn = new Float32Array(m.w * m.h), U = S / 8; let s0 = 0;
+      for (let n = 0; n + 1 < pts.length; n++) {
+        const [ax, ay] = pts[n], [bx, by2] = pts[n + 1], L = Math.hypot(bx - ax, by2 - ay) || 1, ux = (bx - ax) / L, uy = (by2 - ay) / L;
+        for (let y = Math.max(m.y0, Math.floor(Math.min(ay, by2) - hw - 1)); y < Math.min(m.y0 + m.h, Math.max(ay, by2) + hw + 2); y++) for (let x = Math.max(m.x0, Math.floor(Math.min(ax, bx) - hw - 1)); x < Math.min(m.x0 + m.w, Math.max(ax, bx) + hw + 2); x++) {
+          const rx = x + 0.5 - ax, ry = y + 0.5 - ay, t = Math.max(0, Math.min(L, rx * ux + ry * uy)), d = Math.hypot(rx - t * ux, ry - t * uy); if (d > hw) continue;
+          const k = (y - m.y0) * m.w + x - m.x0; if (m.d[k] && Math.abs(Nn[k]) <= d) continue; m.d[k] = 1; T[k] = s0 + t; Nn[k] = (-rx * uy + ry * ux) < 0 ? -d : d;
+        }
+        s0 += L;
+      }
+      const blo = Math.max(4, Math.round(5 * U)), lado = o[5] || 0;
+      return { m, contorno: null, cor: (xx, yy, i, j) => {
+        const k = j * m.w + i, n = lado ? Nn[k] * lado : Nn[k], b = Math.floor(T[k] / blo), f = 0.9 + 0.2 * h32(b, 5, 491);
+        if (lado && n > hw - 1.6 * U) return [44, 52, 62];                               // a face, junto da água
+        if (Math.abs(n) > hw - 0.8 * U) return [84, 82, 90];
+        if (Math.floor(T[k]) % blo === 0) return [98, 96, 104];
+        return n > hw - 2.8 * U && lado ? [176 * f, 174 * f, 178 * f] : [150 * f, 148 * f, 154 * f];
+      } };
+    }
+    // (lote 429) a comporta: onde o rio passa por baixo da muralha, o arco escuro com a grade de ferro. ['cp', x, y, ang, larg]
+    function comporta(o) {
+      const [, x, y, ang, larg] = o, a = (ang || 0) * Math.PI / 180, l = larg / 2, r = segMask(x - Math.cos(a) * l, y - Math.sin(a) * l, x + Math.cos(a) * l, y + Math.sin(a) * l, P8(0.62)); if (!r) return { m: null };
+      const U = S / 8, hw = P8(0.62);
+      return { m: r.m, contorno: null, cor: (xx, yy) => { const [t, n] = r.st(xx, yy), an = Math.abs(n); if (an < hw * 0.5) return an < 0.8 * U ? [70, 68, 80] : [98, 96, 108]; if (an < hw * 0.62) return [140, 138, 148]; return Math.floor(t + 200) % Math.max(3, Math.round(3 * U)) < U ? [96, 98, 108] : [16, 26, 38]; } };
+    }
     function ponte(o) {
       if (o[6] > 0) return ponteReta(o);
       const [, x0, y0, x1, y1, mat] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
@@ -14745,11 +14814,13 @@ const PixelMapa = (() => {
     // (lote 258) a cerca: postes a cada 4 pontos e a travessa de madeira entre eles
     function cerca(o) {
       const [, x0, y0, x1, y1, grossa] = o, X0 = P8(x0), Y0 = P8(y0), X1 = P8(x1), Y1 = P8(y1);
-      const m = caixa(Math.min(X0, X1) - 2, Math.min(Y0, Y1) - 2, Math.max(X0, X1) + 3, Math.max(Y0, Y1) + 3, PW, PH); if (!m) return { m };
-      if (grossa) {                                       // (lote 266) a paliçada: estacas de 2 pontos, lado a lado, de ponta clara
-        const n = Math.max(1, Math.round(Math.hypot(X1 - X0, Y1 - Y0)));
-        for (let t = 0; t <= n; t++) { const x = Math.round(X0 + (X1 - X0) * t / n) - m.x0, y = Math.round(Y0 + (Y1 - Y0) * t / n) - m.y0; for (const [a, b] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) { const xx = x + a, yy = y + b; if (xx >= 0 && yy >= 0 && xx < m.w && yy < m.h) m.d[yy * m.w + xx] = 1; } }
-        return { m, cor: (xx, yy) => ((xx + yy) % 3 === 0 ? hx('#c9a26a') : (xx * 7 + yy * 3) % 5 === 0 ? hx('#4a3020') : hx('#7a5434')) };
+      const m = caixa(Math.min(X0, X1) - 3, Math.min(Y0, Y1) - 3, Math.max(X0, X1) + 4, Math.max(Y0, Y1) + 4, PW, PH); if (!m) return { m };
+      if (grossa) {                                       // (lote 266; lote 429: as estacas são toras, uma ao lado da outra, com a ponta clara) a paliçada
+        const n = Math.max(1, Math.round(Math.hypot(X1 - X0, Y1 - Y0) / 4)), tom = new Int8Array(m.w * m.h).fill(-1);
+        for (let t = 0; t <= n; t++) { const x = Math.round(X0 + (X1 - X0) * t / n) - m.x0, y = Math.round(Y0 + (Y1 - Y0) * t / n) - m.y0;
+          for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) === 2 && Math.abs(b) === 2) continue; const xx = x + a, yy = y + b; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) continue; const k = yy * m.w + xx, v = a * a + b * b <= 1 ? (a + b < 0 ? 3 : 2) : a + b <= -2 ? 1 : 0; m.d[k] = 1; if (v > tom[k]) tom[k] = v; } }
+        const C4 = [hx('#4a3020'), hx('#7a5434'), hx('#a87c4c'), hx('#d4ac72')];
+        return { m, cor: (xx, yy, i, j) => C4[Math.max(0, tom[j * m.w + i])] };
       }
       const n = Math.max(1, Math.round(Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0)))), poste = new Set();
       for (let t = 0; t <= n; t++) {
@@ -15054,9 +15125,9 @@ const PixelMapa = (() => {
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (pega(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * h32(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
     }
-    const FAZ = { navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
-    const SOMBRA = { navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
+    const SOMBRA = { cm: [0, 1, 0.75], cp: [0, 0, 1], navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { cm: -0.5, cp: 1.05, navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     // (lote 428) a escadinha solta: no relevo baixo do campo, a beira de lado (ou a que cai para o norte) não tem face para ver,
     // e a escada ficava parada no meio da rua, sem barranco nenhum. Ela só aparece onde há um muro ou um barranco à vista.
     let baixo = false; if (px.alt && !px.arrimo) { const A = altDe(px); if (A) { baixo = true; for (let k = 0; k < A.length && baixo; k++) if (A[k] > 2 || A[k] < -2) baixo = false; } }
@@ -37285,7 +37356,7 @@ const Vila = (() => {
       };
       vao('o', ruaY(x1), hw, true); vao('l', ruaY(x2), hw, true);
       if (ruaX) { vao('n', ruaX(y1), hw * 0.85, true); vao('s', ruaX(y2), hw * 0.85, true); }
-      if (rioGeo) { const rx = y => rioGeo.pts.reduce((m, p) => (Math.abs(p[1] - y) < Math.abs(m[1] - y) ? p : m))[0]; vao('n', rx(y1), rioGeo.hw, false); vao('s', rx(y2), rioGeo.hw, false); }
+      if (rioGeo) { const rx = y => rioGeo.pts.reduce((m, p) => (Math.abs(p[1] - y) < Math.abs(m[1] - y) ? p : m))[0]; const naAgua = (lado, c) => vaos[lado].push([Math.ceil(c - rioGeo.hw - 0.3), Math.floor(c + rioGeo.hw + 0.3)]); naAgua('n', rx(y1)); naAgua('s', rx(y2)); }      // (lote 429: a paliçada vai até a beira da água; sobrava um buraco seco de cada lado)
       const trechos = (de, ate, vs) => {
         const out = []; let a = de;
         for (const [va, vb] of vs.slice().sort((p, q) => p[0] - q[0])) { if (va > a) out.push([a, Math.min(va, ate)]); a = Math.max(a, vb); }
@@ -38277,11 +38348,11 @@ const Som = (() => {
    --------------------------------------------------------------- */
 const Cidade = (() => {
   const TAMANHOS = {
-    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 36], padrao: 32, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
-    media: { n: 'Média', W: 80, H: 56, predios: [24, 60], padrao: 54, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
-    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 100], padrao: 86, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
+    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 48], padrao: 40, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
+    media: { n: 'Média', W: 80, H: 56, predios: [24, 90], padrao: 72, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
+    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 150], padrao: 116, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
     // (lote 292) a capital: com o mapa em pixel (leve), cabe uma cidade bem maior
-    capital: { n: 'Capital', W: 140, H: 100, predios: [60, 200], padrao: 150, praca: 6, hw: 1.75, anel: true, passoX: [16, 20], passoY: [14, 18] },
+    capital: { n: 'Capital', W: 140, H: 100, predios: [60, 280], padrao: 220, praca: 6, hw: 1.75, anel: true, passoX: [16, 20], passoY: [14, 18] },
   };
   const MODOS = [['completa', 'Cena completa'], ['bairros', 'Mapa de bairros']];
   const TERRENOS_C = [['campo', 'Campo'], ['floresta', 'Floresta'], ['areia', 'Deserto'], ['neve', 'Neve']];
@@ -38464,6 +38535,8 @@ const Cidade = (() => {
     const comRio = !!o.rio, muralha = o.muralha !== false, comMar = !!o.mar;
     const want = clamp(Math.round(Number(o.predios) || T.padrao), T.predios[0], T.predios[1]);
     const modo = o.modo === 'bairros' ? 'bairros' : 'completa';
+    // (lote 429) a lógica nova das ruas, do rio e das casas; log: 1 refaz a cidade de um mapa de bairros antigo como ela era
+    const novo = o.log !== 1;
     const trava = limparTrava(o.trava, W, H), base = o.base && typeof o.base === 'object' ? o.base : {};
     // (lote 8, parte 5) o traçado escolhido na janela; o que faltar sai como sempre (os modelos e os bairros de antes ficam iguais)
     const T8 = escolhasDoTracado(o), rioNovo = comRio && Tracado.rioDaRosa(T8.rio);
@@ -38506,7 +38579,7 @@ const Cidade = (() => {
         const rN = (a, b) => a + rr() * (b - a), pickN = a => a[Math.floor(rr() * a.length) % a.length];
         if (!rioNovo) {
           const rw = T8.rio.larg ? Tracado.LARGURA[T8.rio.larg] : 1.7, opc = [W * 0.2, W * 0.8].filter(x => (!praca0 || Math.abs(x - praca0.x) > praca0.r + rw + 6) && !(mar && !mar.horiz && mar.d(x, H / 2) < 12));
-          const xr0 = (opc.length ? pickN(opc) : mar && mar.lado === 'l' ? W * 0.2 : W * 0.8) + rN(-1.5, 1.5), C0 = rN(1, 2.2), N0 = rN(H * 0.8, H * 1.3), Hh = rN(0, Math.PI * 2);
+          const xr0 = (opc.length ? pickN(opc) : mar && mar.lado === 'l' ? W * 0.2 : W * 0.8) + rN(-1.5, 1.5), C0 = rN(1, 2.2) * (novo ? 0.55 : 1), N0 = rN(H * 0.8, H * 1.3), Hh = rN(0, Math.PI * 2);
           // (as curvas escolhidas: 0 = reto; 4 = como sempre; 10 = bem mais curvas, mais juntas)
           const C = T8.rio.curvas == null ? C0 : C0 * T8.rio.curvas / 4, N = T8.rio.curvas == null ? N0 : N0 / (0.6 + T8.rio.curvas * 0.1);
           const rioX = y => xr0 + C * Math.sin(2 * Math.PI * y / N + Hh);
@@ -38578,13 +38651,14 @@ const Cidade = (() => {
         if (tam === 'pequena' && rnd() < 0.5) lados.splice(Math.floor(rnd() * 4) % 4, 1);
         if (mar && lados.includes(mar.lado)) lados.splice(lados.indexOf(mar.lado), 1);     // (não há portão para o mar)
         for (const lado of lados) {
-          const t = r(0.38, 0.62), x = lado === 'o' ? (ring ? mg : -1) : lado === 'l' ? (ring ? W - mg : W + 1) : W * t, y = lado === 'n' ? (ring ? mg : -1) : lado === 's' ? (ring ? H - mg : H + 1) : H * t;
+          // (lote 429) o portão fica quase de frente para a praça: a rua principal entra reta e chega nela
+          const jt = r(0.38, 0.62), t = novo ? (lado === 'n' || lado === 's' ? (praca.x + (jt - 0.5) / 0.12 * (T.praca - 2)) / W : (praca.y + (jt - 0.5) / 0.12 * (T.praca - 2)) / H) : jt, x = lado === 'o' ? (ring ? mg : -1) : lado === 'l' ? (ring ? W - mg : W + 1) : W * t, y = lado === 'n' ? (ring ? mg : -1) : lado === 's' ? (ring ? H - mg : H + 1) : H * t;
           const fora = [lado === 'o' ? -1 : lado === 'l' ? W + 1 : x, lado === 'n' ? -1 : lado === 's' ? H + 1 : y];
           // (na muralha redonda ou irregular, o portão fica no ponto dela naquele lado)
           let gx = x, gy = y, g8 = null;
           if (ring && T8.muro !== 'oct') { g8 = Tracado.noContorno(ring, W / 2, H / 2, Math.atan2(y - H / 2, x - W / 2)); if (g8) { gx = g8.x; gy = g8.y; } }
           if (ring) portoes.push(g8 ? { lado: ladoDe(g8.nx, g8.ny), x: gx, y: gy, nx: g8.nx, ny: g8.ny, ex: g8.ex, ey: g8.ey } : { lado, x, y });
-          saidas.push({ fora, ini: [gx, gy], o1: r(-3, 3), o2: r(-3, 3) });
+          saidas.push({ fora, ini: [gx, gy], o1: r(-3, 3), o2: r(-3, 3), reta: novo && !g8 ? lado : null });
         }
       }
       // (lote 8) a praça perto de um portão (sorteado entre eles): para dentro da cidade, a uns sete quadrados dele
@@ -38606,7 +38680,9 @@ const Cidade = (() => {
         }
       }
       for (const sd of saidas) {
-        const [x, y] = sd.ini, ang = Math.atan2(praca.y - y, praca.x - x), meio = [(x + praca.x) / 2 - Math.sin(ang) * sd.o1, (y + praca.y) / 2 + Math.cos(ang) * sd.o2];
+        const [x, y] = sd.ini;
+        if (sd.reta && T8.praca !== 'portao') { ruas.push({ k: 'principal', hw: T.hw, pts: reta(sd.fora, [x, y]).concat(reta([x, y], sd.reta === 'n' || sd.reta === 's' ? [x, praca.y] : [praca.x, y]).slice(1)) }); continue; }
+        const ang = Math.atan2(praca.y - y, praca.x - x), meio = [(x + praca.x) / 2 - Math.sin(ang) * sd.o1, (y + praca.y) / 2 + Math.cos(ang) * sd.o2];
         ruas.push({ k: 'principal', hw: T.hw, pts: reta(sd.fora, [x, y]).concat(curva([x, y], meio, [praca.x, praca.y]).slice(1)) });
       }
       // (com mar) a rua do porto: da praça até o cais
@@ -38615,7 +38691,7 @@ const Cidade = (() => {
         ruas.push({ k: 'principal', hw: T.hw, pts: curva([praca.x, praca.y], [(praca.x + fim[0]) / 2 + (mar.horiz ? q : 0), (praca.y + fim[1]) / 2 + (mar.horiz ? 0 : q)], fim) });
       }
       // o anel, por dentro da muralha (nas cidades maiores); com mar, ele não passa pelo lado da água (fica aberto ali)
-      if (ring && T.anel) {
+      if (ring && (T.anel || novo)) {
         const cx = mar ? centroDoAnel[0] : W / 2, cy = mar ? centroDoAnel[1] : H / 2, pts = ring.map(([x, y]) => { const dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy); return [x + dx / d * 3.2, y + dy / d * 3.2]; });
         const anel = [];
         for (let k = 0; k < (aberto < 0 ? NR : NR - 1); k++) { const i = (aberto + 1 + k) % NR, seg = reta(pts[i], pts[(i + 1) % NR]); anel.push(...(k ? seg.slice(1) : seg)); }
@@ -38699,9 +38775,14 @@ const Cidade = (() => {
           if (cabe(x, y, tw, th, 1)) { const porta = portaNoLado(x, y, tw, th, ladoPara(x, y, tw, th, praca.x, praca.y)); grandes.push({ tipo: 'templo', x, y, w: tw, h: th, porta, bairro: 'centro' }); ocupar(x, y, tw, th, 3); caminho(porta); feito = true; }
         }
       }
+      // quanto o lugar é bom: a distância do meio do lado até a rua, na direção dela (a rua colada, sem espaço, também não serve)
+      const notaDoLugar = (x, y, pw, ph) => { let m = 40; for (const [cx, cy, dx, dy] of [[x + pw / 2, y - 1, 0, -1], [x + pw / 2, y + ph, 0, 1], [x - 1, y + ph / 2, -1, 0], [x + pw, y + ph / 2, 1, 0]]) for (let t = 0; t < 12; t++) { const v = at(Math.floor(cx + dx * t), Math.floor(cy + dy * t)); if (v === 1) { m = Math.min(m, Math.abs(t - 1)); break; } if (v !== 0) break; } return m + Math.hypot(x + pw / 2 - praca.x, y + ph / 2 - praca.y) * 0.05 + rnd() * 0.5; };
       const patio = (bairro, pw, ph, tipo, bw, bh) => {
+        // (lote 429) entre os lugares sorteados, o melhor: o portão a um ou dois quadrados de uma rua principal
+        let lugar = null;
+        if (novo) for (let k = 0; k < 600; k++) { const x = ri(2, W - pw - 2), y = ri(2, H - ph - 2); if (bairroDe(x + pw / 2, y + ph / 2) !== bairro || !cabe(x, y, pw, ph, 1)) continue; const n = notaDoLugar(x, y, pw, ph); if (!lugar || n < lugar[0]) lugar = [n, x, y]; }
         for (let k = 0; k < 600; k++) {
-          const x = ri(2, W - pw - 2), y = ri(2, H - ph - 2);
+          const x = lugar ? lugar[1] : ri(2, W - pw - 2), y = lugar ? lugar[2] : ri(2, H - ph - 2);
           if (bairroDe(x + pw / 2, y + ph / 2) !== bairro || !cabe(x, y, pw, ph, 1)) continue;
           const [rx, ry] = ruaPerto(x + pw / 2, y + ph / 2), portao = portaNoLado(x, y, pw, ph, ladoPara(x, y, pw, ph, rx, ry));
           ocupar(x, y, pw, ph, 7);
@@ -38740,8 +38821,10 @@ const Cidade = (() => {
           break;
         }
       }
+      const lwN = tam === 'pequena' ? 8 : 10, lhN = tam === 'pequena' ? 7 : 8; let lugarL = null;
+      if (novo) for (let k = 0; k < 600; k++) { const x = ri(2, W - lwN - 2), y = ri(2, H - lhN - 2); if (bairroDe(x + lwN / 2, y + lhN / 2) !== 'mercado' || !cabe(x, y, lwN, lhN, 1)) continue; const n = notaDoLugar(x, y, lwN, lhN); if (!lugarL || n < lugarL[0]) lugarL = [n, x, y]; }
       for (let k = 0; k < 600 && !largo; k++) {
-        const lw = tam === 'pequena' ? 8 : 10, lh = tam === 'pequena' ? 7 : 8, x = ri(2, W - lw - 2), y = ri(2, H - lh - 2);
+        const lw = lwN, lh = lhN, x = lugarL ? lugarL[1] : ri(2, W - lw - 2), y = lugarL ? lugarL[2] : ri(2, H - lh - 2);
         if (bairroDe(x + lw / 2, y + lh / 2) !== 'mercado' || !cabe(x, y, lw, lh, 1)) continue;
         // o palco de madeira (os pregões, os bardos, a forca), num canto do largo: as barracas não caem nele
         const palco = { x: rnd() < 0.5 ? x + 1 : x + lw - 4, y: rnd() < 0.5 ? y + 1 : y + lh - 3, w: 3, h: 2 };
@@ -38755,8 +38838,8 @@ const Cidade = (() => {
       // (com mar, a grade para no cais)
       if (mar) { const q = mar.b + (mar.lado === 's' || mar.lado === 'l' ? -4.5 : 4.5); if (mar.lado === 's') y1 = q; else if (mar.lado === 'n') y0 = q; else if (mar.lado === 'l') x1 = q; else x0 = q; }
       const xs = [], ys = [];
-      for (let x = x0 + ri(T.passoX[0], T.passoX[1]); x < x1 - 4; x += ri(T.passoX[0], T.passoX[1])) xs.push(x + r(-0.8, 0.8));
-      for (let y = y0 + ri(T.passoY[0], T.passoY[1]); y < y1 - 4; y += ri(T.passoY[0], T.passoY[1])) ys.push(y + r(-0.8, 0.8));
+      if (!novo) for (let x = x0 + ri(T.passoX[0], T.passoX[1]); x < x1 - 4; x += ri(T.passoX[0], T.passoX[1])) xs.push(x + r(-0.8, 0.8));
+      if (!novo) for (let y = y0 + ri(T.passoY[0], T.passoY[1]); y < y1 - 4; y += ri(T.passoY[0], T.passoY[1])) ys.push(y + r(-0.8, 0.8));
       const cortes = [y0].concat(ys, [y1]), cortesX = [x0].concat(xs, [x1]);
       const bloqueia = ([x, y]) => {
         if (mar && mar.d(x, y) < 4.3) return true;
@@ -38771,6 +38854,7 @@ const Cidade = (() => {
         for (const pt of pts) { if (bloqueia(pt)) fecha(); else pedaco.push(pt); }
         fecha();
       };
+      if (novo) malhaNova();
       for (const x of xs) for (let i = 1; i < cortes.length; i++) if (rnd() > 0.12) tenta(reta([x + r(-0.5, 0.5), cortes[i - 1]], [x + r(-0.5, 0.5), cortes[i]]));
       for (const y of ys) for (let i = 1; i < cortesX.length; i++) if (rnd() > 0.12) tenta(reta([cortesX[i - 1], y + r(-0.5, 0.5)], [cortesX[i], y + r(-0.5, 0.5)]));
       // as pontes: onde o rio cruza uma rua
@@ -38782,6 +38866,126 @@ const Cidade = (() => {
           const t = fa / (fa - fb), x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
           if (!pontes.some(p => Math.hypot(p.x - x, p.y - y) < 3)) pontes.push({ x, y, ang: Math.atan2(by - ay, bx - ax), comp: 2 * rio.hw + 1.6, larg: 2 * ru.hw + 0.5 });
         }
+      }
+      /* (lote 429) A MALHA: as ruas como numa cidade que cresceu em volta da praça.
+         1. As ruas da margem: uma de cada lado do rio, por dentro da muralha.
+         2. Os quarteirões: cada quarto da cidade (entre as ruas principais e a rua da muralha) é partido em dois, e cada
+            parte em dois, até o quarteirão ficar do tamanho do bairro (pequeno no pobre, grande no nobre). Cada rua nova
+            vai de uma rua a outra: nasce ligada nas duas pontas (cruzamentos em T). Ela desvia dos prédios grandes.
+         3. A conferência: a rua que bate no rio para na rua da margem (ou atravessa, se não há ponte por perto); a ponta
+            solta vai até a próxima rua ou é cortada no último cruzamento; a rua que não chega à praça sai. */
+      function malhaNova() {
+        const ANDA = v => v === 0 || v === 1 || v === 10, cel = (x, y) => at(Math.floor(x), Math.floor(y));
+        const larg = b => (b === 'pobres' ? 0.8 : 1), poe = (k, hw, pts, extra) => { const ru = Object.assign({ k, hw, pts }, extra); ruas.push(ru); marcar(pts, hw + 0.25, 1, v => v === 0); return ru; };
+        // 1) as ruas da margem
+        const margem = R => {
+          if (!R || R.pts.length < 4) return;
+          for (const l of [-1, 1]) {
+            const d = R.hw + 1.35, off = R.pts.map((q, i) => { const a = R.pts[Math.max(0, i - 3)], b = R.pts[Math.min(R.pts.length - 1, i + 3)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / L * d * l, q[1] + (b[0] - a[0]) / L * d * l]; });
+            // (a faixa estreita entre o rio e a muralha já tem a rua da muralha: outra colada nela não faz sentido)
+            { let n = 0, c = 0; for (const q of off) { if (!ring || !dentroPoli(ring, q[0], q[1])) continue; n++; if (ruas.some(ru => ru.k !== 'rua' && distLinha(ru.pts, q[0], q[1]) < 6.5 && ru.k === 'anel')) c++; } if (n && c > n * 0.45) continue; }
+            let ped = [];
+            const fecha = () => { if (ped.length > 14) poe('rua', 0.9, ped, { margem: true }); ped = []; };
+            for (const q of off) { const v = cel(q[0], q[1]); if (ANDA(v) && !bloqueia(q) && !(mar && mar.d(q[0], q[1]) < 3) && (!ring || ring.every((pt, i) => i === aberto || distSeg(q[0], q[1], pt[0], pt[1], ring[(i + 1) % NR][0], ring[(i + 1) % NR][1]) > 2.6))) ped.push(q); else fecha(); }
+            fecha();
+          }
+        };
+        margem(rio); margem(afluente);
+        // (as pontes que já vão existir: as ruas principais e a da muralha)
+        const jaPonte = []; if (agua) for (const ru of ruas) for (const q of Tracado.cruzamentos(ru.pts, agua)) if (!q.lago) jaPonte.push([q.x, q.y]);
+        const dRio = (x, y) => (agua ? Tracado.agua(agua).dist(x, y) : 99);
+        // 2) os quarteirões
+        const TAMQ = { centro: [12, 17], nobres: [16, 24], mercado: [12, 18], pobres: [10, 14], quartel: [14, 22], rio: [12, 18], porto: [12, 18] };
+        const passa = (vert, pos0, a, b) => {      // a rua inteira cabe? (não corta prédio grande nem corre colada noutra rua)
+          let ruim = 0, cola = 0, n = 0;
+          for (let t = a + 1; t < b - 1; t += 0.5) {
+            const x = vert ? pos0 : t, y = vert ? t : pos0; n++;
+            if (bloqueia([x, y])) return null;
+            const v = cel(x, y); if (v === 5 || v === 6 || v === 9) { ruim++; continue; }
+            if (v === 2) continue;
+            for (const e of [-4.5, -3, 3, 4.5]) if (cel(vert ? x + e : x, vert ? y : y + e) === 1 && cel(vert ? x + e : x + 1.5, vert ? y + 1.5 : y + e) === 1 && cel(vert ? x + e : x - 1.5, vert ? y - 1.5 : y + e) === 1) { cola++; break; }
+          }
+          return n && ruim < n * 0.75 && cola < n * 0.2 ? cola / n : null;
+        };
+        const traca = (vert, pos0, a, b) => {
+          let ped = [], molhado = null;
+          const hw = larg(bairroDe(vert ? pos0 : (a + b) / 2, vert ? (a + b) / 2 : pos0));
+          const fecha = () => { if (ped.length >= 7) poe('rua', hw, ped); ped = []; };
+          for (let t = a; t <= b + 0.01; t += 0.5) {
+            const q = vert ? [pos0, t] : [t, pos0], v = cel(q[0], q[1]);
+            if (v === 2 && !(mar && mar.d(q[0], q[1]) < 4)) {      // a água: atravessa só se não há ponte por perto
+              if (!molhado) molhado = { q, vai: !jaPonte.some(j => Math.hypot(j[0] - q[0], j[1] - q[1]) < 19) && dRio(q[0], q[1]) < 1.5 };
+              if (molhado.vai) { ped.push(q); continue; }
+              fecha(); continue;
+            }
+            if (molhado) { if (molhado.vai) jaPonte.push(molhado.q); molhado = null; }
+            if (!ANDA(v) || bloqueia(q)) { fecha(); continue; }
+            ped.push(q);
+          }
+          fecha();
+        };
+        const parte = (X0, Y0, X1, Y1, n) => {
+          const w = X1 - X0, h = Y1 - Y0, b = bairroDe((X0 + X1) / 2, (Y0 + Y1) / 2), [mi, ma] = TAMQ[b];
+          if (n > 6) return;
+          const tenta2 = vert => {
+            const L = vert ? w : h, a = vert ? X0 : Y0; if (L < mi * 1.75 || L < (vert ? h : w) * 0.6 && L < ma) return null;
+            let melhor = null;
+            for (let k = 0; k < 24; k++) {
+              const pos0 = Math.round((a + mi * 0.85 + rnd() * (L - mi * 1.7)) * 2) / 2, c = passa(vert, pos0, vert ? Y0 : X0, vert ? Y1 : X1); if (c == null) continue;
+              const nota = Math.abs((pos0 - a) / L - 0.5) + c * 2 + rnd() * 0.18; if (!melhor || nota < melhor[0]) melhor = [nota, pos0];
+            }
+            return melhor && melhor[1];
+          };
+          if (w <= ma && h <= ma) return;
+          const deitado = w >= h; let vert = deitado, pos0 = tenta2(vert); if (pos0 == null) { vert = !vert; pos0 = tenta2(vert); } if (pos0 == null) return;
+          traca(vert, pos0, vert ? Y0 : X0, vert ? Y1 : X1);
+          if (vert) { parte(X0, Y0, pos0, Y1, n + 1); parte(pos0, Y0, X1, Y1, n + 1); } else { parte(X0, Y0, X1, pos0, n + 1); parte(X0, pos0, X1, Y1, n + 1); }
+        };
+        const eixo = (lado, vert) => { const sd = saidas.find(q => q.reta === lado); return sd ? sd.ini[vert ? 0 : 1] : vert ? praca.x : praca.y; };
+        const fx0 = ring ? x0 + 1.2 : x0 + 4, fx1 = ring ? x1 - 1.2 : x1 - 4, fy0 = ring ? y0 + 1.2 : y0 + 4, fy1 = ring ? y1 - 1.2 : y1 - 4;
+        // (o lado sem portão também tem a rua dele, da praça até a da muralha)
+        for (const l of ['n', 's', 'o', 'l']) if (!saidas.some(q => q.reta === l) && !T8.portoes.length && !(mar && mar.lado === l)) { const vert = l === 'n' || l === 's'; traca(vert, Math.round((vert ? praca.x : praca.y) * 2) / 2, l === 'n' ? fy0 : l === 'o' ? fx0 : vert ? praca.y : praca.x, l === 's' ? fy1 : l === 'l' ? fx1 : vert ? praca.y : praca.x); }
+        // (os quatro quartos: a divisa de cada lado é a rua principal daquele lado)
+        parte(fx0, fy0, eixo('n', true), eixo('o', false), 0); parte(eixo('n', true), fy0, fx1, eixo('l', false), 0);
+        parte(fx0, eixo('o', false), eixo('s', true), fy1, 0); parte(eixo('s', true), eixo('l', false), fx1, fy1, 0);
+        // os portões dos pátios: um caminho calçado até a rua (sem ele, o pátio ficava no meio do gramado)
+        for (const pt of patios) {
+          let [i, j] = foraDaPorta(pt.portao); const [dx, dy] = passoPraFora(pt.portao), pts = [[i + 0.5 - dx * 0.5, j + 0.5 - dy * 0.5]]; let achou = false;
+          for (let k = 0; k < 14; k++, i += dx, j += dy) { const v = at(i, j); if (v === 1) { pts.push([i + 0.5, j + 0.5]); achou = true; break; } if (v !== 0 && v !== 10) break; pts.push([i + 0.5, j + 0.5]); }
+          if (achou && pts.length > 1) { ruas.push({ k: 'rua', hw: 0.8, pts, entrada: true }); for (const [x, y] of pts) if (at(Math.floor(x), Math.floor(y)) === 10) pos(Math.floor(x), Math.floor(y), 1); marcar(pts, 0.9, 1, v => v === 0); }
+        }
+        conferir();
+      }
+      // 3) as pontas soltas e as ruas que não chegam à praça
+      function conferir() {
+        const lig = (ru, q, folga) => Math.hypot(q[0] - praca.x, q[1] - praca.y) < praca.r + 0.6 || (cais && dentroPoli(cais.pts, q[0], q[1])) || ruas.some(o2 => o2 !== ru && !o2.morta && distLinha(o2.pts, q[0], q[1]) < o2.hw + folga);
+        const livreEm = q => { const v = at(Math.floor(q[0]), Math.floor(q[1])); return (v === 0 || v === 1 || v === 10) && !bloqueia(q); };
+        for (let volta = 0; volta < 6; volta++) for (const ru of ruas) {
+          if (ru.k !== 'rua' || ru.entrada || ru.morta) continue;
+          for (const fim of [0, 1]) {
+            const pts = ru.pts, n = pts.length; if (n < 3) break;
+            const q = fim ? pts[n - 1] : pts[0], a = fim ? pts[Math.max(0, n - 4)] : pts[Math.min(n - 1, 3)]; if (lig(ru, q, 0.4)) continue;
+            const L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, u = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], mais = []; let ok = false;
+            for (let t = 0.5; t < 9; t += 0.5) { const z = [q[0] + u[0] * t, q[1] + u[1] * t]; if (!livreEm(z)) break; mais.push(z); if (lig(ru, z, 0)) { ok = true; break; } }
+            if (ok) { if (fim) pts.push(...mais); else pts.unshift(...mais.reverse()); continue; }
+            // sem saída: corta no último cruzamento
+            let k = fim ? n - 1 : 0; while (k >= 0 && k < n && !lig(ru, pts[k], 0.2)) k += fim ? -1 : 1;
+            if (k < 0 || k >= n) { ru.morta = true; break; }
+            if (fim) pts.length = k + 1; else pts.splice(0, k);
+            if (pts.length < 6) { ru.morta = true; break; }
+          }
+        }
+        // o que se alcança a pé, a partir da praça (de rua em rua)
+        const vivas = ruas.filter(ru => !ru.morta), perto2 = (a, b) => { const f = a.hw + b.hw; for (const q of [a.pts[0], a.pts[a.pts.length - 1]]) if (distLinha(b.pts, q[0], q[1]) < f) return true; for (const q of [b.pts[0], b.pts[b.pts.length - 1]]) if (distLinha(a.pts, q[0], q[1]) < f) return true; return a.pts.some((q, i) => i % 2 === 0 && distLinha(b.pts, q[0], q[1]) < 0.6); };
+        const ok2 = new Set(vivas.filter(ru => distLinha(ru.pts, praca.x, praca.y) < praca.r + 0.6)); let cresceu = true;
+        while (cresceu) { cresceu = false; for (const ru of vivas) if (!ok2.has(ru) && [...ok2].some(o2 => perto2(ru, o2))) { ok2.add(ru); cresceu = true; } }
+        const fica = vivas.filter(ru => ok2.has(ru) || ru.k !== 'rua');
+        // a ocupação outra vez, só com as ruas que ficaram
+        for (let k = 0; k < occ.length; k++) if (occ[k] === 1) occ[k] = 0;
+        ruas.length = 0; ruas.push(...fica);
+        if (cais) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (occ[j * W + i] === 0 && dentroPoli(cais.pts, i + 0.5, j + 0.5)) pos(i, j, 1);
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (occ[j * W + i] === 0 && Math.hypot(i + 0.5 - praca.x, j + 0.5 - praca.y) <= praca.r + 0.3) pos(i, j, 1);
+        for (const ru of ruas) marcar(ru.pts, ru.hw + 0.25, 1, v => v === 0 || v === 10 && ru.entrada || (ru.k === 'principal' && v === 6));
       }
       /* (lote 8) As pontes pela conta nova: cada vez que uma rua cruza a água (o rio, o afluente; o lago não tem ponte), na
          ordem de importância (as ruas principais, o anel, as de bairro; e a mais perto da praça primeiro), até o tanto
@@ -38865,7 +39069,10 @@ const Cidade = (() => {
       for (const lado of ['n', 's', 'o', 'l']) { const [dx, dy] = DIR[lado]; if (at(i + dx, j + dy) === 1) frentes.push({ i, j, lado, pr: principal[j * W + i] }); }
     }
     for (let i = frentes.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)) % (i + 1); [frentes[i], frentes[k]] = [frentes[k], frentes[i]]; }
-    frentes.sort((a, b) => b.pr - a.pr);
+    // (lote 429) a cidade enche da praça para fora, em fileiras: quem está nas ruas principais e perto da praça primeiro (as
+    // folgas sobram perto da muralha, onde ficam as hortas), e não uma casa aqui e outra ali no meio do gramado
+    if (o.log !== 1) { for (const f of frentes) f.nt = Math.hypot(f.i + 0.5 - praca.x, f.j + 0.5 - praca.y) - f.pr * 9 + rnd() * 5; frentes.sort((a, b) => a.nt - b.nt); }
+    else frentes.sort((a, b) => b.pr - a.pr);
     const especiais = ['taverna', 'taverna', 'ferraria', 'armazem', 'armazem'].concat(tam === 'pequena' ? [] : ['armazem', 'ferraria']);
     // (lote 61) os prédios públicos: os banhos, a guilda e a escola (mais um de cada na grande), entre os primeiros
     if (o.publicos) especiais.unshift(...(tam === 'grande' || tam === 'capital' ? ['guilda', 'banhos', 'escola', 'guilda', 'banhos'] : ['guilda', 'banhos', 'escola']));
@@ -38946,6 +39153,8 @@ const Cidade = (() => {
       if (at(i, j) !== 0 || rq() > 0.3) continue;
       const w = 2 + Math.floor(rq() * 3), h = 2 + Math.floor(rq() * 2);
       if (!livre(i, j, w, h) || !longeDaRua(i, j, w, h)) continue;
+      // (lote 429) o quintal é de alguém: nos fundos de uma casa, a até três quadrados dela
+      if (o.log !== 1 && !predios.some(q => i < q.x + q.w + 3 && i + w > q.x - 3 && j < q.y + q.h + 3 && j + h > q.y - 3)) continue;
       const b = bairroDe(i + w / 2, j + h / 2), k = b === 'nobres' ? 'jardim' : b === 'mercado' || b === 'rio' ? (rq() < 0.6 ? 'terreiro' : 'horta') : rq() < 0.65 ? 'horta' : 'terreiro';
       quintais.push({ x: i, y: j, w, h, k }); ocupar(i, j, w, h, 8);
     }
@@ -38981,6 +39190,21 @@ const Cidade = (() => {
       if (ra() < pr) { arvores.push({ x: cx + rr(-0.25, 0.25), y: cy + rr(-0.25, 0.25), r: rr(0.6, 1.15) }); pos(i, j, 4); }
     }
     const postes = [];
+    /* (lote 429) a iluminação de uma cidade de verdade: os postes na beira da rua, um de cada lado, a passo certo — nas ruas
+       principais a cada oito quadrados, nas outras a cada treze; o bairro nobre bem claro, o bairro pobre quase sem luz; um em
+       cada ponta de ponte. (Antes eles se amontoavam na praça e o resto da cidade ficava no escuro.) */
+    if (o.log !== 1) {
+      const MAXP = tam === 'capital' ? 60 : tam === 'grande' ? 44 : 34, longe = (x, y, d) => postes.every(q => Math.hypot(q.x + 0.5 - x, q.y + 0.5 - y) >= d) && Math.hypot(x - praca.x, y - praca.y) > praca.r + 3;
+      const poe = (x, y, d) => { const i = Math.floor(x), j = Math.floor(y), v = at(i, j); if (postes.length >= MAXP || (v !== 0 && v !== 1 && v !== 4) || !longe(x, y, d)) return false; if (pontes.some(q => Math.hypot(q.x - x, q.y - y) < q.comp / 2)) return false; postes.push({ x: i, y: j }); if (v === 0) pos(i, j, 4); return true; };
+      for (const [quem, passo] of [[ru => ru.k === 'principal', 16], [ru => ru.k !== 'principal' && !ru.entrada, 26]]) for (const ru of ruas) {
+        if (!quem(ru)) continue; let l = 1;
+        for (let s = 5; s < ru.pts.length - 3; s += 1) {
+          const q = ru.pts[s], z = ru.pts[Math.min(ru.pts.length - 1, s + 1)], L = Math.hypot(z[0] - q[0], z[1] - q[1]) || 1, b = bairroDe(q[0], q[1]); if (b === 'pobres' && ru.k !== 'principal' && ra() < 0.75) { s += passo; continue; }
+          const d = ru.hw - 0.35, x = q[0] - (z[1] - q[1]) / L * d * l, y = q[1] + (z[0] - q[0]) / L * d * l;
+          if (poe(x, y, passo / 2 - 1)) { l = -l; s += passo - 1; }
+        }
+      }
+    } else
     for (const ru of ruas) if (ru.k === 'principal') for (let s = 4; s < ru.pts.length - 4; s += 18) {
       const p = ru.pts[s], q = ru.pts[s + 1], ang = Math.atan2(q[1] - p[1], q[0] - p[0]), lado = (s / 18) % 2 ? 1 : -1;
       const x = Math.floor(p[0] - Math.sin(ang) * lado * (ru.hw + 0.6)), y = Math.floor(p[1] + Math.cos(ang) * lado * (ru.hw + 0.6));
@@ -39549,7 +39773,8 @@ const Cidade = (() => {
       for (const ob of n.objetos) if (dentro(ob.x, ob.y) && Props.P[ob.id]) { const t = Props.novo(sc, ob.id, ob.x * c, ob.y * c, ob.s || 1, false); if (ob.rot) t.rot = ob.rot; sc.tokens.push(t); }
       if (dentro(n.entrada.x, n.entrada.y)) { const t = Props.novo(sc, 'entrada', n.entrada.x * c, n.entrada.y * c, 1, true); t.size = 0.75; t.x += c * 0.125; t.y += c * 0.125; t.gera = n.entrada.gera; sc.tokens.push(t); }
     }
-    for (const l of p.postes) objeto(poste, l.x, l.y);
+    // (lote 429) a luz de cada poste clareia o pedaço dele (as quatro da praça somadas estouravam no branco)
+    for (const l of p.postes) { const n0 = sc.tokens.length; objeto(poste, l.x, l.y); const t = sc.tokens[n0]; if (t && t.light && t.light.on && p.postes.length > 8) { t.light.bright = Math.min(t.light.bright, 1); t.light.dim = Math.min(t.light.dim, 5); } }
     // o relevo (as áreas de terreno, com a altura) e as formas de enfeite (travadas: arte de fundo)
     if (!op || op.relevo !== false) {
       for (const r of p.relevo || []) { const sh = Estilos.terrenoNaCena(r, c, 0, 0); if (r.t === 'agua' || (r.t === 'plataforma' && r.alt <= 2)) sh.a = 0.12; sc.shapes.push(sh); }     // (lote 54: o que o fundo já desenha fica leve)
@@ -39559,7 +39784,7 @@ const Cidade = (() => {
   }
   // os dados com que o mapa de bairros refaz a cidade (para recortar um bairro)
   // (o traçado vai sempre pela semente dele: refazer a cidade dá a mesma, mesmo quando um prédio travado não coube)
-  const geradoDe = (p, o) => ({ lugar: 'cidade', o: Object.assign({}, o, { modo: 'bairros' }), seed: p.seed, trava: Object.assign({ predios: [] }, travaDe(p), { ruas: p.sRuas }) });
+  const geradoDe = (p, o) => ({ lugar: 'cidade', o: Object.assign({}, o, { modo: 'bairros', log: 2 }), seed: p.seed, trava: Object.assign({ predios: [] }, travaDe(p), { ruas: p.sRuas }) });
   // (lote 427) os bairros, como áreas de cor: [{ b, cor, pts }] (o contorno das casas de cada um, em quadrados)
   const COR_BAIRRO = { centro: '#ffd24a', nobres: '#a878e8', mercado: '#ff9a3a', pobres: '#a87848', quartel: '#e0504a', rio: '#4a9ae0', porto: '#3ac8c0' };
   function tonsDosBairros(p) {
@@ -39684,7 +39909,7 @@ const Cidade = (() => {
   /* Gera a cena de um bairro a partir do marcador dele no mapa de bairros: o plano é refeito com o que a cena guardou
      (sc.gerado), o bairro é recortado e vira uma cena filha do mapa, com a Saída de volta e o marcador já ligado. */
   async function criarBairro(fora, t, nome) {
-    const g = fora.gerado, p0 = gerar(Object.assign({}, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), p = recorte(p0, t.gera.b);
+    const g = fora.gerado, p0 = gerar(Object.assign({ log: 1 }, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), p = recorte(p0, t.gera.b);
     if (!p) throw new Error('esse bairro não existe mais nesta cidade');
     const sc = newScene(String(nome || '').trim().slice(0, 60) || `${fora.name} — ${BAIRROS[t.gera.b].curto}`);
     sc.cols = p.W; sc.rows = p.H; sc.tone = fora.tone; sc.light = fora.light; sc.weather = Object.assign({}, fora.weather);
@@ -39709,7 +39934,7 @@ const Cidade = (() => {
     if (!isGM() || !g || g.lugar !== 'cidade' || !t || !t.gera || !BAIRROS[t.gera.b]) { UI.toast('Este marcador não sabe de que cidade ele é.'); return; }
     const K = UI.kit, { field, note } = K;
     let p = null;
-    try { p = recorte(gerar(Object.assign({}, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), t.gera.b); } catch (e) { console.error(e); }
+    try { p = recorte(gerar(Object.assign({ log: 1 }, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), t.gera.b); } catch (e) { console.error(e); }
     if (!p) { UI.toast('Esse bairro não existe mais nesta cidade.'); return; }
     const cv = h('canvas', { class: 'ger-cv', id: 'bai-prev', width: 460, height: 330, 'aria-label': 'Prévia do bairro' });
     try {
@@ -41540,6 +41765,30 @@ const Encontro = (() => {
       tipo = tipo || caminho;
       if (tipo === 'nenhum') return null;
       const hw = hwDe(tipo), pts = curva(ctrl), pecas = [];
+      /* (lote 429) a estrada contorna o lago: o ponto que cai na água (ou rente a ela) anda para fora, do meio do lago para a
+         margem, e a curva se arruma (antes, ela entrava no lago de um lado e saía do outro) */
+      for (const l of P.aguas) if (l.k === 'lago' && l.tipo !== 'gelo' && Array.isArray(l.pts) && l.pts.length > 3) {
+        const [lx, ly] = Paisagem.centro(l.pts), fecha = l.pts.concat([l.pts[0]]), ruim = q => Tracado.dentro(l.pts, q[0], q[1]) || Tracado.distLinha(fecha, q[0], q[1]) < hw + 0.7;
+        if (!K.dentro(lx, ly, 1) || !pts.some(ruim) || pts.some((q, i) => i > 0 && i < pts.length - 1 && Math.hypot(q[0] - lx, q[1] - ly) < 1.5)) continue;
+        if (ruim(pts[0]) || ruim(pts[pts.length - 1])) continue;
+        const empurra = q => { let k = 0; while (ruim(q) && k++ < 80) { const dx = q[0] - lx, dy = q[1] - ly, L = Math.hypot(dx, dy) || 1; q[0] += dx / L * 0.35; q[1] += dy / L * 0.35; } };
+        for (let i = 1; i < pts.length - 1; i++) { pts[i] = [pts[i][0], pts[i][1]]; empurra(pts[i]); }
+        for (let v = 0; v < 24; v++) { for (let i = 1; i < pts.length - 1; i++) pts[i] = [(pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4]; if (v % 4 === 3) for (let i = 1; i < pts.length - 1; i++) empurra(pts[i]); }
+      }
+      /* a estrada que corre junto do rio não some dentro dele: o trecho que encosta na água e sai do mesmo lado anda para a
+         margem (o que atravessa de verdade fica: ali vai a ponte) */
+      for (const rio of P.aguas) if (rio.k === 'rio' && Array.isArray(rio.pts) && rio.pts.length > 1 && rio.pts.length < 900) {
+        const min = rio.hw + hw + 0.45, perto = q => { let m = null; for (let i = 0; i + 1 < rio.pts.length; i++) { const [ax, ay] = rio.pts[i], [bx, by] = rio.pts[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; if (L2 < 1e-6) continue; const t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2)), x = ax + dx * t, y = ay + dy * t, d = Math.hypot(q[0] - x, q[1] - y); if (!m || d < m.d) m = { d, x, y, l: Math.sign(dx * (q[1] - ay) - dy * (q[0] - ax)) || 1, nx: -dy / Math.sqrt(L2), ny: dx / Math.sqrt(L2) }; } return m; };
+        const info = pts.map(perto); let i = 0;
+        while (i < pts.length) {
+          if (!info[i] || info[i].d >= min) { i++; continue; }
+          let j = i; while (j < pts.length && info[j] && info[j].d < min) j++;
+          const a = i > 0 ? info[i - 1].l : info[i].l, b = j < pts.length ? info[j].l : info[j - 1].l;
+          if (a === b && (i > 0 || j < pts.length)) { for (let k = i; k < j; k++) { const m = info[k]; pts[k] = [m.x + m.nx * a * min, m.y + m.ny * a * min]; }
+            for (let v = 0; v < 4; v++) for (let k = Math.max(1, i - 6); k < Math.min(pts.length - 1, j + 6); k++) pts[k] = [(pts[k - 1][0] + pts[k][0] * 2 + pts[k + 1][0]) / 4, (pts[k - 1][1] + pts[k][1] * 2 + pts[k + 1][1]) / 4]; }
+          i = j;
+        }
+      }
       let atual = [];
       for (const p of pts) {
         const v = at(Math.floor(p[0]), Math.floor(p[1]));
@@ -44087,6 +44336,19 @@ const Pixelizar = (() => {
     if (!p || !p.arredores || !p.lugar || typeof p.lugar !== 'object') return p;
     const a = Number(p.a) || 0, L = p.lugar, o = Object.assign({}, p);
     for (const k in L) { if (k === 'W' || k === 'H' || k === 'a' || k === 'lugar' || k === 'pintados') continue; if (o[k] == null || k === 'casas' || k === 'predios') o[k] = deslocar(L[k], a, 0); }
+    // (lote 429) a cidade com arredores: a grade dos bairros no tamanho do mapa todo (sem isto, os bairros perdiam a cara deles)
+    if (L.bairros && typeof L.bairros.grade === 'string' && L.bairros.grade.length === L.W * L.H && L.W + a <= p.W && L.H + a <= p.H) {
+      const g = L.bairros.grade, cheia = '.'.repeat(p.W); let nova = '';
+      for (let j = 0; j < p.H; j++) nova += j < a || j >= a + L.H ? cheia : '.'.repeat(a) + g.slice((j - a) * L.W, (j - a + 1) * L.W) + '.'.repeat(p.W - a - L.W);
+      o.bairros = Object.assign({}, L.bairros, { grade: nova });
+    }
+    // (lote 429) as estradas e o rio de fora seguem os do lugar até a borda do mapa, pelo próprio traçado; e o que o lugar pinta à
+    // parte (a paliçada, os píeres, a muralha, o farol) entra também, no lugar dele
+    const F = p.anel || {}, lista = v => (Array.isArray(v) ? v : []);
+    o.caminhos = lista(F.caminhos).concat(lista(o.caminhos)); o.aguas = lista(F.aguas).filter(q => q && q.hw && q.tipo !== 'lava' && q.tipo !== 'gelo').concat(lista(o.aguas));
+    o.penhascos = lista(F.massas).filter(m => m && Array.isArray(m.pts) && m.pts.length > 2).map(m => m.pts);
+    o.pintados = deslocar(lista(L.pintados), a, 0).concat(lista(F.pintados).filter(d => d.k === 'ponte' || d.k === 'passarela'));
+    o.doLugar = { x: a, y: a, w: L.W, h: L.H, lugar: L.lugar };
     return o;
   }
   function plano(p, pint) {
@@ -44108,7 +44370,7 @@ const Pixelizar = (() => {
     // (só nos povoados: na natureza aberta, a leitura das cores guarda melhor o relevo, as manchas e as margens)
     const base = povoado ? (BASE[p.pal] || BASE[p.terreno]) : null;
     if (base) {
-      const B = base.charCodeAt(0), FICA = new Set('aAknLPprRwmcetj.gl'.split('').map(c => c.charCodeAt(0)).filter(c => c !== B));
+      const B = base.charCodeAt(0), FICA = new Set((p.ruas || p.caminhos ? 'aAknLPprRwmc' : 'aAknLPprRwmcetj.gl').split('').map(c => c.charCodeAt(0)).filter(c => c !== B));
       const visto = new Uint8Array(C.length), fila = [];
       for (let k0 = 0; k0 < C.length; k0++) {
         if (visto[k0]) continue;
@@ -44235,19 +44497,67 @@ const Pixelizar = (() => {
           if (dentro) chao[j * W + i] = v;
         }
     };
+    const fossos = [];
+    // (lote 429) o fosso das estacas em volta da paliçada (a ponte de troncos passa por cima dele; antes ela atravessava o nada)
+    for (const d of p.pintados || []) if (d.k === 'fossoEstacas' && Array.isArray(d.pts) && d.pts.length > 2) fossos.push(d.pts);
     for (const d of p.pintados || []) if (d.k === 'palicada' && Array.isArray(d.trechos) && base) { const anel = [].concat(...d.trechos); if (anel.length > 2) poli(anel, 'g'); }
+    for (const d of p.pintados || []) if (d.k === 'assentos' && d.x != null) faixa([[d.x - 0.05, d.y], [d.x + 0.05, d.y]], (d.r || 1.7) * 2 + 2.6, 'e');      // (lote 429: o chão batido em volta da fogueira do meio)
     // (lote 262) direto do plano: a água e as ruas saem do próprio traçado do gerador (nítidas, na largura certa),
     // por cima do que a leitura das cores achou
+    const ehCidade = !!(p.bairros && typeof p.bairros.grade === 'string' && p.bairros.grade.length === p.W * p.H && Array.isArray(p.ruas) && (p.predios || []).length);
+    if (ehCidade && base) chaoDaCidade(p, chao, W, H, base, o, um, pinta, poli, faixa);
     for (const ag of p.aguas || []) {
       if (!Array.isArray(ag.pts) || ag.pts.length < 2) continue;
       if (ag.k === 'lago' && ag.pts.length > 2) poli(ag.pts, 'a'); else if (ag.hw) faixa(ag.pts, ag.hw * 2, 'a');
     }
     const cidadeGrande = (p.predios || []).length > 60 || p.lugar === 'cidadeGrande';
-    const TIPO = { estrada: 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 'e' };
+    const TIPO = { estrada: p.lugar === 'cidadeGrande' ? 'R' : 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 'e' };
     // (lote 406) as manchas de chão do encontro (a clareira de terra, o barro pisado, a areia): no pixel, viram chão de verdade
     { const MANCHA = { '#6b5a40': 't', '#4a3f2c': 'l', '#d4b37a': 'A' };
       for (const m of p.chao || []) { const k = m && Array.isArray(m.cores) && MANCHA[m.cores[0]]; if (k && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, k); } }
+    /* (lote 429) a natureza pelo próprio plano: a terra solta que a leitura das cores achava (manchas de "estrada" no meio do campo)
+       vira o chão em volta; o paredão é rocha, o abismo é o vazio, e a ilha do lago (ou do pântano) é terra firme */
+    if (['encontro', 'regiao'].includes(p.lugar) && !povoado) {
+      const vis = new Uint8Array(W * H);
+      for (let k0 = 0; k0 < chao.length; k0++) { if (vis[k0] || chao[k0] !== 101) continue; const f = [k0], viz = {}; vis[k0] = 1;
+        for (let n = 0; n < f.length; n++) { const k = f[n], x = k % W; for (const d of [x > 0 ? -1 : 0, x < W - 1 ? 1 : 0, -W, W]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= chao.length || vis[k2]) continue; if (chao[k2] === 101) { vis[k2] = 1; f.push(k2); } else if (chao[k2] !== 97) viz[chao[k2]] = (viz[chao[k2]] || 0) + 1; } }
+        const m = Object.keys(viz).sort((a, b) => viz[b] - viz[a])[0], v = m ? +m : 103; for (const k of f) chao[k] = v; }
+      for (const m of p.massas || []) if (m && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, 'G');
+      // o lado de baixo da falésia: o vale verde, sem as manchas de terra
+      for (const r of p.relevo || []) if (r.t === 'fosso' && r.alt <= -3 && r.k === 'poly' && Array.isArray(r.pts) && ['rocha', 'montanha', 'campo', 'floresta'].includes(p.pal)) { const antes = chao.slice(), T = new Set([101, 116]); poli(r.pts, 'g'); for (let k = 0; k < chao.length; k++) if (chao[k] !== antes[k] && !T.has(antes[k])) chao[k] = antes[k]; }
+      for (const m of p.abismos || []) if (m && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, 'V');
+      for (const r of p.relevo || []) if (r.t === 'morro' && r.alt < 1 && r.k === 'poly' && Array.isArray(r.pts)) poli(r.pts, p.terreno === 'enxofre' ? 'y' : 'g');
+    }
     for (const c of p.caminhos || []) if (Array.isArray(c.pts) && c.pts.length > 1 && c.hw) faixa(c.pts, Math.max(0.9, c.hw * 2), TIPO[c.tipo] || 'e');
+    // (lote 429) a ponte vai de terra firme a terra firme (a cabeça dela não fica no ar, em cima do abismo ou da água)
+    if (['encontro', 'regiao'].includes(p.lugar) && !povoado) p = Object.assign({}, p, { pintados: (p.pintados || []).map(d => {
+      if (d.k !== 'ponte' || !d.comp || d.x == null) return d;
+      const ux = Math.cos(d.ang || 0), uy = Math.sin(d.ang || 0), firme = t => { const x = Math.floor((d.x + ux * t) * Q), y = Math.floor((d.y + uy * t) * Q); if (x < 0 || y < 0 || x >= W || y >= H) return true; const v = chao[y * W + x]; return v !== 86 && v !== 97; };
+      const ponta = l => { let t = d.comp / 2 - 0.3, n = 0; while (n++ < 12 && !(firme(t * l) && firme((t + 0.6) * l))) t += 0.3; return n >= 12 ? d.comp / 2 : Math.max(d.comp / 2, t + 0.5); }, a = ponta(1), b = ponta(-1);
+      return Object.assign({}, d, { x: d.x + ux * (a - b) / 2, y: d.y + uy * (a - b) / 2, comp: a + b });
+    }) });
+    // (lote 429) a cidade grande: o paredão é rocha, e a rua que o canal corta tem a ponte dela
+    if (p.lugar === 'cidadeGrande') {
+      for (const m of p.massas || []) if (m && Array.isArray(m.pts) && m.pts.length > 2) poli(m.pts, 'G');
+      for (const d of p.degraus || []) for (let j = Math.max(0, Math.floor((d[1] - 1.6) * Q)); j < Math.min(H, Math.ceil((d[1] + 0.6) * Q)); j++) for (let i = 0; i < W; i++) if (chao[j * W + i] === 114 || chao[j * W + i] === 109) chao[j * W + i] = 103;      // (o risco do muro de arrimo virava uma rua fina)
+      const cs = (p.caminhos || []).filter(c => Array.isArray(c.pts) && c.pts.length > 1), jaTem = (p.pintados || []).filter(d => d.k === 'ponte').map(d => [d.x, d.y]);
+      for (let n = 0; n + 1 < cs.length; n++) { const A = cs[n], C = cs[n + 1]; if (A.tipo !== C.tipo) continue; const a = A.pts[A.pts.length - 1], b = C.pts[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.4 || L > 7) continue;
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (chao[Math.floor(my * Q) * W + Math.floor(mx * Q)] !== 97 || jaTem.some(q => Math.hypot(q[0] - mx, q[1] - my) < 4)) continue;
+        jaTem.push([mx, my]); o.push(['B', um(a[0]), um(a[1]), um(b[0]), um(b[1]), 'pedra', um(Math.max(1.4, A.hw * 2))]); }
+      for (const d of p.pintados || []) if (d.k === 'escadaPedra' && Array.isArray(d.pts) && d.pts.length > 1) { const a = d.pts[0], b = d.pts[d.pts.length - 1], l2 = (d.larg || 1.8) / 2; faixa([a, b], l2 * 2 + 0.4, 'R'); o.push(['E', um(a[0] - l2), um(Math.min(a[1], b[1])), um(a[0] + l2), um(Math.max(a[1], b[1])), 'h', 'fixa']); }
+    }
+    // (lote 429) o vau e a passarela têm a trilha deles até a estrada
+    if (['encontro', 'regiao'].includes(p.lugar) && !povoado) { const pts0 = []; for (const d of p.pintados || []) if ((d.k === 'pedras' || (d.k === 'passarela' && p.lugar === 'encontro')) && Array.isArray(d.pts) && d.pts.length > 1) pts0.push(d.pts[0], d.pts[d.pts.length - 1]);
+      const molha = chao.slice(); let pintou = false;
+      for (const e of pts0) { let m = null; for (const c of p.caminhos || []) for (const q of c.pts || []) { const D = Math.hypot(q[0] - e[0], q[1] - e[1]); if (D < 9 && (!m || D < m[0])) m = [D, q]; }
+        if (!m || m[0] < 0.8) continue; let ag = 0; for (let t = 0.1; t < 1; t += 0.1) { const x = e[0] + (m[1][0] - e[0]) * t, y = e[1] + (m[1][1] - e[1]) * t; if (molha[Math.max(0, Math.min(H - 1, Math.floor(y * Q))) * W + Math.max(0, Math.min(W - 1, Math.floor(x * Q)))] === 97) ag++; } if (ag > 3) continue; faixa([e, m[1]], 1, 'e'); pintou = true; }
+      if (pintou) for (let k = 0; k < chao.length; k++) if (molha[k] === 97) chao[k] = 97; }
+    // (lote 429) a estrada chega até a cabeça da ponte (na natureza, ela parava uns passos antes)
+    if (['encontro', 'regiao'].includes(p.lugar)) for (const d of p.pintados || []) if (d.k === 'ponte' && d.comp && d.x != null) for (const l of [-1, 1]) {
+      const e = [d.x + Math.cos(d.ang || 0) * (d.comp / 2 - 0.2) * l, d.y + Math.sin(d.ang || 0) * (d.comp / 2 - 0.2) * l]; let m = null;
+      for (const c of p.caminhos || []) for (const q of c.pts || []) { const D = Math.hypot(q[0] - e[0], q[1] - e[1]), longe = Math.hypot(q[0] - d.x, q[1] - d.y); if (longe > d.comp / 2 - 0.3 && D < 9 && (!m || D < m[0])) m = [D, q, c.hw]; }
+      if (m && m[0] > 0.5) faixa([e, m[1]], Math.max(0.9, m[2] * 2), 'e');
+    }
     for (const r of p.ruas || []) if (Array.isArray(r.pts) && r.pts.length > 1 && r.hw) faixa(r.pts, Math.max(0.9, r.hw * 2), p.casas ? 'e' : r.k === 'principal' ? 'R' : 'r');
     const MAT_D = { pier: ['pier', 'w'], passarela: ['madeira', 'w'], ponte: ['pedra', 'c'], ponteTroncos: ['madeira', 'w'], molhe: ['pedra', 'c'], caisPorto: ['pedra', 'c'], quebraMar: ['pedra', 'm'], plataformaPedra: ['pedra', 'P'], pisoSala: ['pedra', 'P'] };
     // (lote 428) a ponte, a passarela ou o píer em pé, deitado ou torto: a peça reta, com o chão firme embaixo
@@ -44258,6 +44568,7 @@ const Pixelizar = (() => {
       if (md && d.w > 0 && d.h > 0 && d.x != null) o.push(['B', um(d.x), um(d.y), um(d.x + d.w), um(d.y + d.h), md[0]]);
       else if (md && Array.isArray(d.pts) && d.pts.length > 1) { if (d.larg && 'wc'.includes(md[1]) && d.k !== 'caisPorto') { for (let n = 0; n + 1 < d.pts.length; n++) reta(d.pts[n], d.pts[n + 1], d.larg, md[1] === 'c'); } else if (d.larg) faixa(d.pts, d.larg, md[1]); else if (d.pts.length > 2) poli(d.pts, md[1]); }
       else if (md && d.comp && d.x != null) { const ux = Math.cos(d.ang || 0), uy = Math.sin(d.ang || 0); reta([d.x - ux * d.comp / 2, d.y - uy * d.comp / 2], [d.x + ux * d.comp / 2, d.y + uy * d.comp / 2], d.larg || 1.6, d.mat === 'pedra'); }
+      else if (d.k === 'pedras' && Array.isArray(d.pts)) for (const q of d.pts) o.push(['R', um(q[0]), um(q[1]), 0.34]);      // (lote 429) as pedras do vau (a trilha chegava ao rio e não havia por onde passar)
       else if ((d.k === 'barco' || d.k === 'canoa') && d.x != null) o.push(['v', um(d.x), um(d.y), um(Math.max(1.6, Math.min(4, d.L || 2.4)))]);
     }
     // (lote 257) as praças redondas, a muralha da cidade com as torres e as pontes do vilarejo, pelo próprio plano
@@ -44271,13 +44582,13 @@ const Pixelizar = (() => {
       }
     }
     // (lote 257) o castelo e o que mais usa as mesmas marcas: o piso, as salas, os caminhos, a muralha e as torres
-    const PISO = { calcada: 'P', pedra: 'P', lajes: 'P', madeira: 'w', tabuas: 'w', terra: 'e', grama: 'g', areia: 'A', cascalho: 'r' };
+    const PISO = { calcada: 'P', pedra: 'P', lajes: 'P', madeira: 'w', tabuas: 'w', terra: 'e', grama: 'g', areia: 'A', cascalho: 'r', horta: 'F' };
     const ps = p.pintados || [];
     for (const d of ps) if (d.k === 'piso' && d.w > 0 && d.h > 0 && PISO[d.tipo] !== null) pinta(d.x, d.y, d.x + d.w, d.y + d.h, PISO[d.tipo] || 'P');
     // (lote 369) o chão de cada sala pelo uso dela: o ladrilho na cozinha e no banheiro, o taco nobre, o mármore do templo,
     // a laje escura no porão e nas celas, a pedra no salão e na forja, a terra na baia
     const PISO_SALA = [[/cozinha|banheiro|banhos|lavanderia|botica|laboratorio|enfermaria/, 'X'], [/nobre|biblioteca|escritorio|galeria|alcova|escritorioMadame|salaoNoturno|leitura/, 'H'],
-      [/nave|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra/, 'C'], [/forja|arsenal|treino/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
+      [/nave|igreja|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra|mausoleu/, 'C'], [/forja|arsenal|treino/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
       [/estabulo|celeiro|ferraria|baia/, 'e']];
     // (lote 420) na masmorra, a sala sem uso de madeira é de laje (a madeira fica para o depósito, o quartel, a biblioteca…)
     const MADEIRA_MAS = /deposito|quartel|alojamento|dormitorio|biblioteca|taverna|cozinha|oficina|escritorio|guarda/;
@@ -44389,7 +44700,7 @@ const Pixelizar = (() => {
       }
     }
     for (const d of ps) if (d.k === 'caminho' && Array.isArray(d.pts) && d.pts.length > 1) faixa(d.pts, d.w || 1.4, PISO[d.tipo] === 'P' ? 'r' : PISO[d.tipo] || 'e');
-    for (const d of ps) if (d.k === 'muralha' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 1.1, 'm');
+    for (const d of ps) if (d.k === 'muralha' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 0.6, 'm');
     // (lote 266) a paliçada da tribo (a cerca grossa de estacas), o chão limpo dentro dela e as torres de vigia
     for (const d of ps) if (d.k === 'palicada' && Array.isArray(d.trechos)) {
       const anel = [].concat(...d.trechos);
@@ -44397,15 +44708,31 @@ const Pixelizar = (() => {
     }
     for (const d of ps) if (d.k === 'torreVigia' && d.x != null) { const sz = d.s || 2; o.push(['q', um(d.x), um(d.y), um(d.x + sz), um(d.y + sz), 'tabua']); }
     for (const d of ps) if (d.k === 'paredeFina' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 0.5, 'm');
+    /* (lote 429) o pé das paredes: a sombra e a grossura do muro do desenho viravam uma beirada de pedra roída em volta das casas e
+       da muralha; do lado de fora, o chão é o do terreno, até encostar no muro */
+    if (['castelo', 'cemiterio', 'crime', 'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'torre'].includes(p.lugar) && (p.paredes || []).length) {
+      const den = new Uint8Array(W * H), PE = new Set('mkPCGK'.split('').map(c => c.charCodeAt(0))), cont = {};
+      const marca = (x, y, w, h) => { for (let j = Math.max(0, Math.round(y * Q)); j < Math.min(H, Math.round((y + h) * Q)); j++) for (let i = Math.max(0, Math.round(x * Q)); i < Math.min(W, Math.round((x + w) * Q)); i++) den[j * W + i] = 1; };
+      for (const d of ps) if (d.k === 'piso' && d.w > 0) marca(d.x, d.y, d.w, d.h);
+      for (const k of p.salas || []) if (k.w > 0) marca(k.x, k.y, k.w, k.h);
+      for (let k = 0; k < chao.length; k++) if (!den[k] && !PE.has(chao[k]) && chao[k] !== 97) cont[chao[k]] = (cont[chao[k]] || 0) + 1;
+      const fora = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0];
+      if (fora && cont[fora] > W * H * 0.08) for (const s of p.paredes) for (let j = Math.max(0, Math.floor((Math.min(s.y1, s.y2) - 1.3) * Q)); j < Math.min(H, Math.ceil((Math.max(s.y1, s.y2) + 1.3) * Q)); j++) for (let i = Math.max(0, Math.floor((Math.min(s.x1, s.x2) - 1.3) * Q)); i < Math.min(W, Math.ceil((Math.max(s.x1, s.x2) + 1.3) * Q)); i++) { const k = j * W + i; if (!den[k] && PE.has(chao[k])) chao[k] = +fora; }
+    }
     for (const d of ps) if (d.k === 'torre' && d.r) o.push(['o', um(d.x), um(d.y), um(Math.min(3, d.r))]);
     if (p.praca && p.praca.r) { disco(p.praca.x, p.praca.y, p.praca.r, 'p'); o.push(['f', um(p.praca.x), um(p.praca.y), p.praca.r > 3.5 ? 1.2 : 0.6, p.praca.r > 3.5 ? 1 : 0]); }
     // (lote 262) a cidade: o largo da feira, as barracas, o rio e a muralha com as torres e os portões
     if (p.largo && p.largo.w) pinta(p.largo.x, p.largo.y, p.largo.x + p.largo.w, p.largo.y + p.largo.h, 'p');
     for (const b of p.barracas || []) if (b.w) o.push(['s', um(b.x), um(b.y), um(b.w), um(b.h || 1.5), (b.cor | 0) % 5]);
     if (p.rio && Array.isArray(p.rio.pts) && p.rio.hw) faixa(p.rio.pts, p.rio.hw * 2, 'a');
+    if (ehCidade && base) aguaDaCidade(p, o, um, poli, faixa);
     if (p.muralha && Array.isArray(p.ring) && p.ring.length > 2) {
-      o.push(['W', 1.1, 1, [].concat(...p.ring.map(q => [um(q[0]), um(q[1])])), (p.portoes || []).map(g => [um(g.x), um(g.y), 1.8])]);
-      for (const [x, y] of p.ring) o.push(['o', um(x), um(y), 1.4]);
+      // (lote 429) com mar, o lado do cais fica aberto (o muro fechava o porto por fora dos navios)
+      const ab = p.mar && Number.isInteger(p.mar.aberto) ? p.mar.aberto : Number.isInteger(p.aberto) ? p.aberto : -1, NR = p.ring.length, anelM = ab >= 0 ? p.ring.map((_, i) => p.ring[(ab + 1 + i) % NR]) : p.ring;
+      o.push(['W', 1.1, ab >= 0 ? 0 : 1, [].concat(...anelM.map(q => [um(q[0]), um(q[1])])), (p.portoes || []).map(g => [um(g.x), um(g.y), 1.8])]);
+      for (const [x, y] of (Array.isArray(p.torres) && p.torres.length ? p.torres.filter(i => p.ring[i]).map(i => p.ring[i]) : p.ring)) o.push(['o', um(x), um(y), 1.4]);
+      // as duas torres de cada portão
+      if (ehCidade) for (const g of p.portoes || []) { const e = g.ex != null ? [g.ex, g.ey] : g.lado === 'n' || g.lado === 's' ? [1, 0] : [0, 1]; for (const l of [-1, 1]) o.push(['o', um(g.x + e[0] * l * 2.5), um(g.y + e[1] * l * 2.5), 0.95]); }
     }
     for (const b of p.pontes || (p.ponte ? [p.ponte] : [])) {
       if (b.x == null || !b.comp) continue;
@@ -44425,12 +44752,15 @@ const Pixelizar = (() => {
         poli(n.casco, 'w'); o.push(['navio', um(n.casco[0][0]), um(n.casco[0][1]), [].concat(...n.casco.map(q => [um(q[0]), um(q[1])])), R4(n.castelo), R4(n.escotilha), (n.mastros || []).map(m => [um(m.x), um(m.y), m.r]), nv.danificado || n.danificado ? 1 : 0]);
       } catch (e) { pinta(nv.x, nv.y, nv.x + (nv.L || 4), nv.y + (nv.B || 2), 'w'); }
     }
+    for (const d of p.pintados || []) if (d.k === 'farol' && d.x != null) { o.push(['o', um(d.x), um(d.y), um(d.r || 1.3)]); o.push(['y', um(d.x), um(d.y)]); }      // (lote 429: o farol do porto não aparecia no pixel)
+    { try { portasAteARua(p, chao, W, H, o, um, faixa, pinta); } catch (e) { console.error(e); } }
+    for (const pts of fossos) faixa(pts, 1.5, 'e');
     /* (lote 305) as árvores: nenhuma em cima de rocha, estrada, rua, água ou piso; na natureza, a árvore sozinha ganha
        companhia (vira um bosquinho) ou sai — a mata fica em grupos, não salpicada */
     const matEm = (x, y) => { const i = Math.floor(x * Q), j = Math.floor(y * Q); return i >= 0 && j >= 0 && i < W && j < H ? chao[j * W + i] : 0; };
     const RUIM_T = new Set('kerRaPpwcLmI'.split('').map(c => c.charCodeAt(0))), RUIM_R = new Set('erRaPpwcI'.split('').map(c => c.charCodeAt(0)));
     const hz = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
-    let arv = (p.arvores || []).filter(a => a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1 && !RUIM_T.has(matEm(a.x, a.y)));
+    let arv = (p.arvores || []).filter(a => a.x >= -1 && a.y >= -1 && a.x <= p.W + 1 && a.y <= p.H + 1 && !RUIM_T.has(matEm(a.x, a.y)) && !(p._hortas || []).some(q => a.x > q[0] - 0.4 && a.x < q[2] + 0.4 && a.y > q[1] - 0.4 && a.y < q[3] + 0.4));
     if (p.relevo && !povoado && arv.length > 3) {
       const mais = [], sai = new Set();
       for (const a of arv) {
@@ -44463,7 +44793,8 @@ const Pixelizar = (() => {
     profundidadeCidade(p, chao, W, H, o, um, matEm);      // (lote 420) a praça de verdade, o mercado, as calçadas, a hera, os torreões, as lanternas
     bairrosCidade(p, chao, W, H, o, um, matEm);      // (lote 421) a cara de cada bairro (o templo, o porto, o pobre, o nobre, o comércio, o quartel e a prisão, a luz vermelha)
     arrumaPecas(p, o, matEm);      // (lote 428)
-    const terr = terracosCidade(p, chao, W);      // (lote 421) o desnível da cidade (os terraços)
+    const degr = Array.isArray(p.degraus) && p.lugar === 'cidadeGrande' ? (() => { const t = new Int8Array(p.W * p.H); for (let j = 0; j < p.H; j++) { const y = j + 0.5, d = p.degraus.find(q => y >= q[0] && y < q[1]), v = d ? d[2] : y < p.degraus[0][0] ? p.degraus[0][2] : 0; for (let i = 0; i < p.W; i++) t[j * p.W + i] = v; } return t; })() : null;      // (lote 429) a Cidade-fornalha: cada terraço na altura dele
+    const terr = degr || terracosCidade(p, chao, W);      // (lote 421) o desnível da cidade (os terraços)
     // a ordem do desenho já cuida de quem fica por cima; a árvore muito em cima de uma casa sai
     const casas = o.filter(x => x[0] === 'h' || x[0] === 'b');
     const fora = t => casas.some(c => c[0] === 'b' ? (t[1] > c[1] && t[1] < c[3] && t[2] > c[2] && t[2] < c[4]) : Math.hypot(t[1] - c[1], t[2] - c[2]) < Math.max(c[4], c[5]) / 2);
@@ -44491,7 +44822,9 @@ const Pixelizar = (() => {
     { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }
     // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há
     // telhado fechado por cima delas
-    if (!['circulo', 'clareira', 'ilhas', 'espaco', 'suspensa', 'ponte', 'topo', 'fantasma'].includes(tipoArena) && !objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;
+    if ((p.doLugar ? p.doLugar.lugar : p.lugar) !== 'tribo' && !['circulo', 'clareira', 'ilhas', 'espaco', 'suspensa', 'ponte', 'topo', 'fantasma'].includes(tipoArena) && !objs.some(x => x[0] === 'h' || x[0] === 'b') && ((p.salas && p.salas.length) || (p.casas && p.casas.length) || (p.paredes && p.paredes.length))) out.muros = 1;
+    // (lote 429) a casa aberta no meio de casas fechadas (a praia, o lago): as paredes dela aparecem também (era só um piso solto)
+    if (!out.muros && !tipoArena) for (const k of p.predios || []) if (k && k.aberto && !k.soDesenho) { try { for (const s of Estilos.paredesDaCasa(k)) if (s.k === 'wall') out.o.push(['M', um(s.x1 + OX), um(s.y1 + OY), um(s.x2 + OX), um(s.y2 + OY), 0.5]); } catch (e) { /* sem a planta da casa */ } }
     // (lote 259) a estação do lugar gerado
     const est = String(p.estacao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (['primavera', 'outono', 'inverno'].includes(est)) out.est = est;
@@ -44502,6 +44835,16 @@ const Pixelizar = (() => {
       // (lote 421) a cidade em terraços: a altura vem dos bairros (não do relevo solto), com as escadas onde a rua desce
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) altA[j * W + i] = terr[Math.floor(j / Q) * p.W + Math.floor(i / Q)];
       temAlt = true; altTudo = true;
+    }
+    if (p.lugar === 'cidadeGrande' && (p.massas || []).length) p = Object.assign({}, p, { penhascos: p.massas.filter(m => m && Array.isArray(m.pts) && m.pts.length > 2).map(m => m.pts) });
+    // (lote 429) o penhasco dos arredores sobe de verdade no lugar da parede dele (antes a parede ficava solta no mato)
+    if (p.penhascos && p.penhascos.length && !terr && !fim.arrimo && PixelMapa.valido(fim)) {
+      const A = fim.alt ? PixelMapa.altDe(fim) : new Int8Array(CW * CH); let n = 0;
+      for (const pts of p.penhascos || []) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        for (let j = Math.max(0, Math.floor(y0 * Q)); j < Math.min(H, Math.ceil(y1 * Q)); j++) for (let i = Math.max(0, Math.floor(x0 * Q)); i < Math.min(W, Math.ceil(x1 * Q)); i++) {
+          const x = (i + 0.5) / Q, y = (j + 0.5) / Q; let d = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; }
+          if (d) { A[(j + OY * Q) * CW + i + OX * Q] = 2; n++; } } }
+      const cod = n && PixelMapa.altCod(A); if (cod) fim = Object.assign({}, fim, { alt: cod });
     }
     if (temAlt && PixelMapa.valido(fim)) {
       const A = fim.alt && !altTudo ? PixelMapa.altDe(fim) : new Int8Array(CW * CH);
@@ -44648,7 +44991,7 @@ const Pixelizar = (() => {
       if (c[0] === 'b' && h0 > 0.85) o.push(['I', um(c[1]), um(c[4] - 0.8), um(c[1] + Math.min(3, (c[3] - c[1]) * 0.5)), um(c[4])]);
     }
     // 5) as lanternas penduradas ao longo das ruas principais (não no oriental, que já tem as dele)
-    if (!['oriental', 'konaito'].includes(p.estilo)) { let nl = 0; aoLongo(p, 9, (x, y, nx, ny, r) => { if (nl > 60 || !(r.k === 'principal' || (r.hw || 0) >= 1.2)) return; const s0 = rndP(x, y, 55) < 0.5 ? 1 : -1, lx = x + nx * s0 * ((r.hw || 1) + 0.3), ly = y + ny * s0 * ((r.hw || 1) + 0.3); if (livre(lx, ly, 0.3)) { poe(['n', um(lx), um(ly)], lx, ly, 0.4); nl++; } }); }
+    if (!['oriental', 'konaito'].includes(p.estilo) && !(p.bairros && (p.postes || []).length > 8)) { let nl = 0; aoLongo(p, 9, (x, y, nx, ny, r) => { if (nl > 60 || !(r.k === 'principal' || (r.hw || 0) >= 1.2)) return; const s0 = rndP(x, y, 55) < 0.5 ? 1 : -1, lx = x + nx * s0 * ((r.hw || 1) + 0.3), ly = y + ny * s0 * ((r.hw || 1) + 0.3); if (livre(lx, ly, 0.3)) { poe(['n', um(lx), um(ly)], lx, ly, 0.4); nl++; } }); }
   }
   /* (lote 421) os detalhes da masmorra em pixel: a porta de madeira com ferragem em cada porta (as secretas não), as
      tochas na parede de cima das salas, as teias nos cantos, as raízes descendo da rocha (mais nas cavernas) e umas
@@ -44673,16 +45016,150 @@ const Pixelizar = (() => {
      a cidade baixa do bairro pobre e da beira d'água), cada prédio inteiro no patamar do bairro dele, e o templo num
      terraço um nível acima. A força vem do "Relevo em pixel" da janela (Automático = Leve). → Int8Array (um por
      quadrado) ou null */
+  /* (lote 429) Nos povoados (a vila, a tribo, o porto, o cemitério): cada porta tem a sua trilha até a estrada ou a praça — o
+     caminho mais curto a pé, sem passar por casa nem por água, aproveitando as trilhas que já existem —, e a trilha de terra
+     que não chega a nada é ligada à mais perto. Na vila, atrás de parte das casas, a horta cercada. */
+  function portasAteARua(p, chao, W, H, o, um, faixa, pinta) {
+    const LUG = p.ruaP && p.casas ? 'vila' : p.doLugar ? p.doLugar.lugar : p.lugar; const cid = LUG === 'cidade', praia = LUG === 'encontro' && (p.predios || []).some(k => k.w > 0 && !k.soDesenho) && !(p.pintados || []).some(d => d.k === 'passarela' && p.sit === 'palafita'); if (!cid && !praia && !['vila', 'tribo', 'porto', 'cemiterio'].includes(LUG)) return;
+    const Q2 = W / p.W, casas = (p.predios || p.casas || []).concat(LUG === 'cemiterio' ? p.salas || [] : []).filter(k => k.w > 0); if (!casas.length) return;
+    const NAO = C_('aLVmkI'), VIA = C_(cid ? 'erRpcl' : 'erRpPct'), em = (i, j) => chao[Math.floor((j + 0.5) * Q2) * W + Math.floor((i + 0.5) * Q2)];
+    const N = p.W * p.H, tapa = new Uint8Array(N), via = new Uint8Array(N);
+    for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) { const v = em(i, j), k = j * p.W + i; if (NAO.has(v)) tapa[k] = 1; if (VIA.has(v) && v !== 116) via[k] = 1; }
+    for (const t of o) if (t[0] === 'B' && t[6] > 0) { const L = Math.hypot(t[3] - t[1], t[4] - t[2]) || 1; for (let a = 0; a <= L; a += 0.4) for (let b = -t[6] / 2 + 0.3; b < t[6] / 2; b += 0.4) { const x = t[1] + (t[3] - t[1]) * a / L - (t[4] - t[2]) * b / L, y = t[2] + (t[4] - t[2]) * a / L + (t[3] - t[1]) * b / L, i = Math.floor(x), j = Math.floor(y); if (i >= 0 && j >= 0 && i < p.W && j < p.H) tapa[j * p.W + i] = 0; } }
+    for (const q of casas) for (let j = Math.max(0, Math.floor(q.y)); j < Math.min(p.H, Math.ceil(q.y + q.h)); j++) for (let i = Math.max(0, Math.floor(q.x)); i < Math.min(p.W, Math.ceil(q.x + q.w)); i++) { tapa[j * p.W + i] = 2; via[j * p.W + i] = 0; }
+    for (const c of p.cercado ? [p.cercado] : []) for (let j = c.y; j < c.y + c.h; j++) for (let i = c.x; i < c.x + c.w; i++) if (i >= 0 && j >= 0 && i < p.W && j < p.H) tapa[j * p.W + i] = 1;
+    for (const t of o) if (t[0] === 's') for (let j = Math.floor(t[2]); j < t[2] + t[4]; j++) for (let i = Math.floor(t[1]); i < t[1] + t[3]; i++) if (i >= 0 && j >= 0 && i < p.W && j < p.H) tapa[j * p.W + i] = 1;
+    for (const q of cid ? p.quintais || [] : []) if (q.w > 0) for (let j = Math.floor(q.y); j < q.y + q.h; j++) for (let i = Math.floor(q.x); i < q.x + q.w; i++) if (i >= 0 && j >= 0 && i < p.W && j < p.H && em(i, j) !== 114) via[j * p.W + i] = 0;      // (o terreiro de uma casa não é rua)
+    if (cid) {      // na cidade, a muralha e os pátios murados não se atravessam (a porta de dentro do pátio tem o caminho dela)
+      for (const t of o) if (t[0] === 'W' && Array.isArray(t[3])) { const f = t[3], n2 = f.length / 2; for (let a = 0; a < (t[2] ? n2 : n2 - 1); a++) { const b = (a + 1) % n2, x0 = f[a * 2], y0 = f[a * 2 + 1], x1 = f[b * 2], y1 = f[b * 2 + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1; for (let u = 0; u <= L; u += 0.4) { const i = Math.floor(x0 + (x1 - x0) * u / L), j = Math.floor(y0 + (y1 - y0) * u / L); if (i >= 0 && j >= 0 && i < p.W && j < p.H && !via[j * p.W + i]) tapa[j * p.W + i] = 1; } } }
+      for (const q of p.patios || []) if (q.w > 0) for (let j = Math.floor(q.y); j < q.y + q.h; j++) for (let i = Math.floor(q.x); i < q.x + q.w; i++) if (i >= 0 && j >= 0 && i < p.W && j < p.H) { tapa[j * p.W + i] = 2; via[j * p.W + i] = 0; }
+    }
+    // a rede principal: a mancha de rua que toca a praça (ou o centro); sem ela, a maior
+    const comp = new Int32Array(N).fill(-1), tams = [];
+    for (let k0 = 0; k0 < N; k0++) { if (!via[k0] || comp[k0] >= 0) continue; const f = [k0]; comp[k0] = tams.length; for (let n = 0; n < f.length; n++) { const k = f[n], x = k % p.W, y = (k / p.W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= p.W || Y >= p.H) continue; const k2 = Y * p.W + X; if (via[k2] && comp[k2] < 0) { comp[k2] = tams.length; f.push(k2); } } } tams.push(f); }
+    if (!tams.length) return;
+    let alvo = tams.reduce((m, f, i) => (f.length > tams[m].length ? i : m), 0);
+    const c0 = p.praca && p.praca.r ? [p.praca.x, p.praca.y] : null; if (c0) { const k = Math.floor(c0[1]) * p.W + Math.floor(c0[0]); if (comp[k] >= 0) alvo = comp[k]; }
+    const rede = new Uint8Array(N); for (const k of tams[alvo]) rede[k] = 1;
+    const larg = LUG === 'tribo' ? 0.9 : 1.05, MAXC = praia ? 60 : 26;
+    const liga = (si, sj, max) => {      // do ponto até a rede: o caminho mais barato (a trilha que já existe custa menos)
+      if (si < 0 || sj < 0 || si >= p.W || sj >= p.H) return false; const s0 = sj * p.W + si; if (rede[s0]) return true; if (tapa[s0] === 2) return false;
+      const D = new Float32Array(N).fill(1e9), de = new Int32Array(N).fill(-1), fila = [[0, s0]]; D[s0] = 0; let fim = -1;
+      while (fila.length) {
+        let mi = 0; for (let n = 1; n < fila.length; n++) if (fila[n][0] < fila[mi][0]) mi = n; const [d, k] = fila.splice(mi, 1)[0]; if (d > D[k]) continue; if (rede[k]) { fim = k; break; } if (d > max) break;
+        const x = k % p.W, y = (k / p.W) | 0;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= p.W || Y >= p.H) continue; const k2 = Y * p.W + X; if (tapa[k2] || (a && b && (tapa[y * p.W + X] || tapa[Y * p.W + x]))) continue; const junto = tapa[Math.min(N - 1, k2 + 1)] === 2 || tapa[Math.max(0, k2 - 1)] === 2 || tapa[Math.min(N - 1, k2 + p.W)] === 2 || tapa[Math.max(0, k2 - p.W)] === 2, nd = d + Math.hypot(a, b) * (via[k2] ? 0.35 : junto ? 1.25 : 1); if (nd < D[k2]) { D[k2] = nd; de[k2] = k; fila.push([nd, k2]); } }
+      }
+      if (fim < 0) return false;
+      const pts = []; for (let k = fim; k >= 0; k = de[k]) { pts.push([k % p.W + 0.5, ((k / p.W) | 0) + 0.5]); rede[k] = 1; via[k] = 1; }
+      // (as quinas do caminho somem: cada ponto vai para o meio dos vizinhos)
+      const sv = pts.map((q, n) => (n && n < pts.length - 1 ? [(pts[n - 1][0] + 2 * q[0] + pts[n + 1][0]) / 4, (pts[n - 1][1] + 2 * q[1] + pts[n + 1][1]) / 4] : q)); if (sv.length > 1) faixa(sv, cid ? 1.3 : larg, cid ? 'r' : 'e'); return true;
+    };
+    const FORA = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
+    const portas = [];
+    for (const q of casas) {
+      let d = q.porta && FORA[q.porta.lado] ? q.porta : null;
+      if (!d && LUG === 'cemiterio') { const pt = (p.paredes || []).find(z => z.k === 'door' && Math.min(z.x1, z.x2) >= q.x - 0.1 && Math.max(z.x1, z.x2) <= q.x + q.w + 0.1 && Math.min(z.y1, z.y2) >= q.y - 0.1 && Math.max(z.y1, z.y2) <= q.y + q.h + 0.1); if (pt) d = { x1: pt.x1, y1: pt.y1, x2: pt.x2, y2: pt.y2, lado: pt.y1 === pt.y2 ? (Math.abs(pt.y1 - q.y) < 0.2 ? 'n' : 's') : Math.abs(pt.x1 - q.x) < 0.2 ? 'o' : 'l' }; }
+      if (!d) continue; const [fx, fy] = FORA[d.lado], mx = (d.x1 + d.x2) / 2, my = (d.y1 + d.y2) / 2; portas.push([Math.floor(mx + fx * 0.5), Math.floor(my + fy * 0.5), Math.hypot(mx - (c0 ? c0[0] : p.W / 2), my - (c0 ? c0[1] : p.H / 2)), mx, my]);
+    }
+    portas.sort((a, b) => a[2] - b[2]);
+    for (const [i, j] of portas) liga(i, j, MAXC);
+    // as trilhas soltas que sobraram: ligadas à rede, a partir do ponto mais perto dela
+    for (const f of tams) { if (rede[f[0]] || f.length < 3 || f.length > N / 4) continue; let m = null; for (const k of f) { if (rede[k]) { m = null; break; } let d = 1e9; const x = k % p.W, y = (k / p.W) | 0; for (let r2 = 1; r2 < 9 && d > 1e8; r2++) for (let a = -r2; a <= r2; a++) for (const [X, Y] of [[x + a, y - r2], [x + a, y + r2], [x - r2, y + a], [x + r2, y + a]]) if (X >= 0 && Y >= 0 && X < p.W && Y < p.H && rede[Y * p.W + X]) d = r2; if (d < 1e8 && (!m || d < m[0])) m = [d, x, y]; } if (m) liga(m[1], m[2], 12); }
+    if (LUG !== 'vila') return;
+    // os quintais que o plano já tem
+    for (const q of p.quintais || []) if (q.w > 0) { if (q.k === 'terreiro') { pinta(q.x + 0.2, q.y + 0.2, q.x + q.w - 0.2, q.y + q.h - 0.2, 'e'); continue; } pinta(q.x + 0.25, q.y + 0.25, q.x + q.w - 0.25, q.y + q.h - 0.25, 'F'); o.push(['x', q.x, q.y, q.x + q.w, q.y], ['x', q.x, q.y, q.x, q.y + q.h], ['x', q.x + q.w, q.y, q.x + q.w, q.y + q.h]); p._hortas = (p._hortas || []).concat([[q.x, q.y, q.x + q.w, q.y + q.h]]); for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) tapa[Math.floor(j) * p.W + Math.floor(i)] = 1; }
+    // as hortas da vila, atrás das casas
+    const GR = C_('g.St'); let nh = 0;
+    for (const q of casas) {
+      if (nh > 6 || !q.porta || !FORA[q.porta.lado] || (q.tipo && q.tipo !== 'casa') || rndP(q.x, q.y, 133) > 0.62) continue;
+      const [fx, fy] = FORA[q.porta.lado], hw = Math.min(5, fx ? q.h : q.w), hd = 3, x0 = fx ? (fx > 0 ? q.x - hd - 1 : q.x + q.w + 1) : q.x + Math.floor((q.w - hw) / 2), y0 = fy ? (fy > 0 ? q.y - hd - 1 : q.y + q.h + 1) : q.y + Math.floor((q.h - hw) / 2), w2 = fx ? hd : hw, h2 = fx ? hw : hd;
+      let ok2 = x0 > 1 && y0 > 1 && x0 + w2 < p.W - 1 && y0 + h2 < p.H - 1; for (let j = y0 - 1; j <= y0 + h2 && ok2; j++) for (let i = x0 - 1; i <= x0 + w2; i++) { const k = j * p.W + i; if (k < 0 || k >= N || rede[k] || via[k] || (tapa[k] && !(tapa[k] === 2 && (i < x0 || j < y0 || i >= x0 + w2 || j >= y0 + h2))) || !(GR.has(em(i, j)) || tapa[k] === 2)) { ok2 = false; break; } }
+      if (!ok2) continue; nh++;
+      pinta(x0 + 0.25, y0 + 0.25, x0 + w2 - 0.25, y0 + h2 - 0.25, 'F'); const c = [[x0, y0], [x0 + w2, y0], [x0 + w2, y0 + h2], [x0, y0 + h2]], abre = fy > 0 ? 2 : fy < 0 ? 0 : fx > 0 ? 1 : 3;
+      for (let n = 0; n < 4; n++) if (n !== abre) o.push(['x', c[n][0], c[n][1], c[(n + 1) % 4][0], c[(n + 1) % 4][1]]);
+      for (let j = y0; j < y0 + h2; j++) for (let i = x0; i < x0 + w2; i++) tapa[j * p.W + i] = 1;
+      p._hortas = (p._hortas || []).concat([[x0, y0, x0 + w2, y0 + h2]]);
+    }
+  }
+  /* (lote 429) O chão da cidade sai do plano, e não da leitura das cores do desenho (a leitura deixava pedaços de rua soltos no
+     gramado e manchas de terra sem razão): o pátio do quartel é de terra batida; o cemitério e o jardim do senhor têm o
+     caminho do portão até a porta; os quintais viram horta, terreiro ou jardim; em volta das casas do centro, do mercado, do
+     porto e do bairro pobre o chão é pisado; e os pátios ganham o muro baixo com o portão. */
+  function chaoDaCidade(p, chao, W, H, base, o, um, pinta, poli, faixa) {
+    const Q2 = W / p.W, d = p.doLugar || { x: 0, y: 0, w: p.W, h: p.H }, B = base.charCodeAt(0), g = p.bairros.grade, verde = base === 'g' || base === '.';
+    for (let j = Math.floor(d.y * Q2); j < (d.y + d.h) * Q2; j++) for (let i = Math.floor(d.x * Q2); i < (d.x + d.w) * Q2; i++) if (i >= 0 && j >= 0 && i < W && j < H) chao[j * W + i] = B;
+    const casas = (p.predios || []).filter(k => k.w > 0), PISADO = { c: 0.62, m: 0.66, p: 0.75, o: 0.66, q: 0.45, r: 0.4 };
+    const perto = new Uint8Array(p.W * p.H); for (const k of casas) for (let j = Math.max(0, k.y - 3); j < Math.min(p.H, k.y + k.h + 3); j++) for (let i = Math.max(0, k.x - 3); i < Math.min(p.W, k.x + k.w + 3); i++) { const di = Math.max(k.x - i, i - k.x - k.w + 1, 0), dj = Math.max(k.y - j, j - k.y - k.h + 1, 0); perto[j * p.W + i] = Math.max(perto[j * p.W + i], 4 - Math.max(di, dj)); }
+    if (verde) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = (i + 0.5) / Q2, y = (j + 0.5) / Q2, k = Math.floor(y) * p.W + Math.floor(x), f = PISADO[g[k]]; if (!f || !perto[k]) continue;
+      if (ruidoP(x, y, 3.2, 129) < f * (0.55 + perto[k] * 0.12)) chao[j * W + i] = 116;
+    }
+    const FORA = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] }, meio = pt => [(pt.x1 + pt.x2) / 2, (pt.y1 + pt.y2) / 2];
+    for (const pt of p.patios || []) {
+      if (!(pt.w > 0)) continue;
+      if (pt.tipo === 'quartel') pinta(pt.x, pt.y, pt.x + pt.w, pt.y + pt.h, 'e'); else pinta(pt.x, pt.y, pt.x + pt.w, pt.y + pt.h, base);
+      if (pt.portao && Number.isFinite(pt.portao.x1)) {
+        const a = meio(pt.portao), k = casas.find(q => q.tipo === pt.tipo && q.x >= pt.x && q.y >= pt.y && q.x + q.w <= pt.x + pt.w && q.y + q.h <= pt.y + pt.h), f = FORA[pt.portao.lado] || [0, 1];
+        if (k && k.porta && pt.tipo !== 'quartel') { const b = meio(k.porta), horiz = f[0] !== 0; faixa(horiz ? [a, [b[0], a[1]], b] : [a, [a[0], b[1]], b], 1.4, 'P'); }
+        else if (pt.tipo === 'cemiterio') faixa([a, [a[0] - f[0] * ((f[0] ? pt.w : 0) - 1.2), a[1] - f[1] * ((f[1] ? pt.h : 0) - 1.2)]], 1, 't');
+        o.push(['W', pt.tipo === 'cemiterio' ? 0.35 : 0.5, 1, [pt.x, pt.y, pt.x + pt.w, pt.y, pt.x + pt.w, pt.y + pt.h, pt.x, pt.y + pt.h], [[um(a[0]), um(a[1]), 0.9]]]);
+      }
+      if (pt.lago && pt.lago.w) { const L = pt.lago, pts = []; for (let n = 0; n < 20; n++) { const an = n / 20 * Math.PI * 2; pts.push([L.x + L.w / 2 + Math.cos(an) * L.w / 2, L.y + L.h / 2 + Math.sin(an) * L.h / 2]); } poli(pts, 'a'); }
+    }
+    for (const q of p.quintais || []) {
+      if (q.k === 'horta') { pinta(q.x, q.y, q.x + q.w, q.y + q.h, 'F'); const c = [[q.x, q.y], [q.x + q.w, q.y], [q.x + q.w, q.y + q.h], [q.x, q.y + q.h]]; for (let n = 0; n < 4; n++) if (n !== (Math.round(q.x + q.y) % 4)) o.push(['x', c[n][0], c[n][1], c[(n + 1) % 4][0], c[(n + 1) % 4][1]]); }
+      else if (q.k === 'terreiro') { poli([[q.x + 0.5, q.y], [q.x + q.w - 0.4, q.y], [q.x + q.w, q.y + q.h * 0.6], [q.x + q.w - 0.5, q.y + q.h], [q.x, q.y + q.h - 0.2], [q.x, q.y + 0.6]], 'e'); if (rndP(q.x, q.y, 131) < 0.35) o.push(['a', um(q.x + q.w / 2), um(q.y + q.h / 2), q.x * 7 + q.y]); }
+      else { const n = q.w >= 3 ? 2 : 1; for (let k = 0; k < n; k++) o.push(['A', um(q.x + 0.2 + k * q.w / n), um(q.y + 0.3), um(q.x + (k + 1) * q.w / n - 0.2), um(q.y + q.h - 0.3), q.x * 7 + q.y + k]); }
+    }
+    // o mar, a praia de fora do muro e o cais de pedra
+    const m = p.mar; if (m && Array.isArray(m.poli)) {
+      poli(m.poli, 'a');
+      for (const pr of m.praias || []) if (pr.length > 2) poli(pr, 'A');
+      if (m.cais && Array.isArray(m.cais.pts)) poli(m.cais.pts, 'c');
+    }
+  }
+  /* (lote 429) a água da cidade: o afluente e o lago; dentro da cidade, a margem do rio é um cais de pedra dos dois lados (a
+     beira de grama roída ficava ao lado da rua); os molhes e as pranchas do porto */
+  function aguaDaCidade(p, o, um, poli, faixa) {
+    if (p.afluente && Array.isArray(p.afluente.pts)) faixa(p.afluente.pts, p.afluente.hw * 2, 'a');
+    if (Array.isArray(p.lago) && p.lago.length > 2) poli(p.lago, 'a');
+    const dentro = (x, y) => { const r = p.ring; if (!Array.isArray(r) || r.length < 3) return false; let d = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [xa, ya] = r[a], [xb, yb] = r[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } return d; };
+    const ruaM = (p.ruas || []).filter(q => q.margem), junto = (x, y) => ruaM.some(q => q.pts.some(z => Math.hypot(z[0] - x, z[1] - y) < 3.2));
+    const naAgua = (R0, x, y) => [p.rio, p.afluente].some(R => R && R !== R0 && R.pts.some(z => Math.hypot(z[0] - x, z[1] - y) < R.hw)) || (p.mar && Array.isArray(p.mar.poli) && (() => { const m = p.mar; return m.lado === 's' ? y > m.b : m.lado === 'n' ? y < m.b : m.lado === 'l' ? x > m.b : x < m.b; })());
+    for (const R of [p.rio, p.afluente]) if (R && Array.isArray(R.pts) && R.pts.length > 3) for (const l of [-1, 1]) {
+      let ped = []; const fecha = () => { if (ped.length > 3) faixa(ped, 0.3, 'a');      // (a água vai até embaixo da pedra)
+        if (ped.length > 3) o.push(['cm', um(ped[0][0]), um(ped[0][1]), 0.55, [].concat(...ped.map(q => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100])), -l]); ped = []; };
+      for (let i = 0; i < R.pts.length; i++) {
+        const a = R.pts[Math.max(0, i - 2)], b = R.pts[Math.min(R.pts.length - 1, i + 2)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = R.pts[i][0] - (b[1] - a[1]) / L * (R.hw + 0.12) * l, y = R.pts[i][1] + (b[0] - a[0]) / L * (R.hw + 0.12) * l;
+        if ((dentro(x, y) || junto(x, y)) && !naAgua(R, x, y)) ped.push([x, y]); else fecha();
+      }
+      fecha();
+    }
+    // as comportas: onde a água cruza a muralha
+    if (p.muralha && Array.isArray(p.ring)) for (const R of [p.rio, p.afluente]) if (R && Array.isArray(R.pts)) for (let i = 0; i + 1 < R.pts.length; i++) for (let n = 0; n < p.ring.length; n++) {
+      const ab = p.mar && Number.isInteger(p.mar.aberto) ? p.mar.aberto : Number.isInteger(p.aberto) ? p.aberto : -1; if (n === ab) continue;
+      const a = R.pts[i], b = R.pts[i + 1], c = p.ring[n], d = p.ring[(n + 1) % p.ring.length], r1 = [b[0] - a[0], b[1] - a[1]], s1 = [d[0] - c[0], d[1] - c[1]], den = r1[0] * s1[1] - r1[1] * s1[0]; if (Math.abs(den) < 1e-9) continue;
+      const t = ((c[0] - a[0]) * s1[1] - (c[1] - a[1]) * s1[0]) / den, u = ((c[0] - a[0]) * r1[1] - (c[1] - a[1]) * r1[0]) / den; if (t < 0 || t >= 1 || u < 0 || u > 1) continue;
+      const L = Math.hypot(s1[0], s1[1]) || 1, sen = Math.max(0.5, Math.abs(den) / (Math.hypot(r1[0], r1[1]) * L)); o.push(['cp', um(a[0] + r1[0] * t), um(a[1] + r1[1] * t), Math.round(Math.atan2(s1[1], s1[0]) * 180 / Math.PI), um(R.hw * 2 / sen + 0.5)]);
+    }
+    const m = p.mar; if (!m) return;
+    if (m.cais && Array.isArray(m.cais.pts)) { poli(m.cais.pts, 'c'); if (p.rio && p.rio.hw) faixa(p.rio.pts, p.rio.hw * 2 + 0.4, 'a'); }
+    if (m.cais && Array.isArray(m.cais.a)) o.push(['cm', um(m.cais.a[0]), um(m.cais.a[1]), 0.6, [m.cais.a[0], m.cais.a[1], m.cais.b[0], m.cais.b[1]], 0]);
+    for (const q of m.molhes || []) if (q.w > 0) { const h2 = q.w >= q.h; o.push(h2 ? ['B', um(q.x), um(q.y + q.h / 2), um(q.x + q.w), um(q.y + q.h / 2), 'pedra', um(q.h)] : ['B', um(q.x + q.w / 2), um(q.y), um(q.x + q.w / 2), um(q.y + q.h), 'pedra', um(q.w)]); }
+    for (const q of m.pranchas || []) o.push(['B', um(q.x), um(q.y1), um(q.x), um(q.y2), 'madeira', 0.9]);
+    for (const b of m.barcos || []) o.push(['v', um(b.x), um(b.y), um(Math.min(3.4, b.L || 2.6))]);
+  }
   function terracosCidade(p, chao, W) {
     const g = p.bairros && p.bairros.grade; if (typeof g !== 'string' || g.length !== p.W * p.H || (p.predios || []).length < 6) return null;
     const f = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto'; if (f === 'nenhum') return null;
-    const NIV = f === 'forte' ? { n: 2, q: 1, p: -1, r: -1, o: -1 } : f === 'medio' ? { n: 1, q: 1, p: -1 } : { n: 1 };
+    const NIV = f === 'forte' ? { n: 2, q: 1, p: -1, r: -1, o: -1 } : f === 'medio' ? { n: 1, q: 1, p: -1 } : {};      // (lote 429) no automático, só o templo e a casa do senhor ficam no alto (o muro atravessava as ruas e o gramado sem razão)
     const L = { centro: 'c', nobres: 'n', mercado: 'm', pobres: 'p', quartel: 'q', rio: 'r', porto: 'o' }, A = new Int8Array(p.W * p.H);
     for (let k = 0; k < A.length; k++) A[k] = NIV[g[k]] || 0;
     const enche = (x0, y0, x1, y1, v) => { for (let j = Math.max(0, Math.floor(y0)); j < Math.min(p.H, Math.ceil(y1)); j++) for (let i = Math.max(0, Math.floor(x0)); i < Math.min(p.W, Math.ceil(x1)); i++) A[j * p.W + i] = v; };
     for (const k of p.predios) if (k.w > 0 && k.h > 0 && !['templo', 'senhor', 'quartel'].includes(k.tipo)) enche(k.x, k.y, k.x + k.w, k.y + k.h, NIV[L[k.bairro]] || 0);
     // (lote 422) os prédios altos (o templo, a casa do senhor, o quartel) num terraço um nível acima, com a escada na porta
-    for (const k of p.predios) if (['templo', 'senhor', 'quartel'].includes(k.tipo) && k.w > 0) { const b = NIV[L[k.bairro] || 'c'] || 0; enche(k.x - 1, k.y - 1, k.x + k.w + 1, k.y + k.h + 1, Math.min(3, b + 1)); }
+    for (const k of p.predios) if (['templo', 'senhor', 'quartel'].includes(k.tipo) && k.w > 0) { const b = NIV[L[k.bairro] || 'c'] || 0; const pt = k.tipo === 'senhor' && (p.patios || []).find(q => q.tipo === 'senhor'); if (f === 'auto' && k.tipo === 'quartel') continue; if (pt) enche(pt.x, pt.y, pt.x + pt.w, pt.y + pt.h, Math.min(3, b + 1)); else enche(k.x - 1, k.y - 1, k.x + k.w + 1, k.y + k.h + 1, Math.min(3, b + 1)); }
     /* (lote 422) a rua fica inteira num patamar: cada quadrado de rua pega a altura da maioria das ruas em volta (a rua
        que corre ao longo da divisa fica de um lado só, com o muro na beira dela), e a troca de nível cai onde a rua
        entra no outro bairro, atravessada — é ali que a escada nasce */
@@ -44835,8 +45312,8 @@ const Pixelizar = (() => {
     }
     // a prisão: no quartel; sem lugar lá, no bairro pobre, no porto ou no mercado (num pedaço livre, fora das ruas e dos muros)
     if (g) {
-      const RUA = C_('rReRPmcW'), PW_ = 3.5, PH_ = 2.5;
-      const cabe = (x0, y0, b) => { for (let y = y0; y <= y0 + PH_; y += 0.5) for (let x = x0; x <= x0 + PW_; x += 0.5) { if (bairroEm(x, y) !== b || !livre(x, y, 0.1) || RUA.has(matEm(x, y))) return false; } return true; };
+      const RUA = C_('rReRPmcW'), PW_ = 3.5, PH_ = 2.5, cercados = (p.patios || []).filter(t => t.w > 0 && t.tipo !== 'quartel').concat(p.largo && p.largo.w ? [p.largo] : []);
+      const cabe = (x0, y0, b) => { if (cercados.some(t => x0 < t.x + t.w + 0.4 && x0 + PW_ > t.x - 0.4 && y0 < t.y + t.h + 0.4 && y0 + PH_ > t.y - 0.4)) return false; for (let y = y0; y <= y0 + PH_; y += 0.5) for (let x = x0; x <= x0 + PW_; x += 0.5) { if (bairroEm(x, y) !== b || !livre(x, y, 0.1) || RUA.has(matEm(x, y))) return false; } return true; };
       let feito = false;
       for (const b of ['q', 'p', 'o', 'm', 'n']) for (let j = 2; j < p.H - 4 && !feito; j++) for (let i = 2; i < p.W - 5 && !feito; i++) if (g[j * p.W + i] === b && cabe(i, j, b)) { o.push(['X', i, j, i + PW_, j + PH_]); for (let y = j; y <= j + PH_; y++) for (let x = i; x <= i + PW_; x++) ocup.push([x, y, 0.6]); feito = true; p.prisaoPx = { x: i, y: j, w: PW_, h: PH_ }; }
     }
@@ -47053,9 +47530,10 @@ const Ruinas = (() => {
     // a escada da cripta, na cela, entre a porta e o altar
     { const [qx, qy] = E.pt(0, (cv0 + cv1) / 2 + 0.6); escadaQueDesce(C, Math.round(qx - 1), Math.round(qy - 1), OPOSTO[fr]); }
     // o frontão caído na frente, no chão, e o entulho em volta
-    const [fx, fy] = E.pt(r(-meiaL * 0.6, meiaL * 0.6), -meiaP - 4.2);
+    const fl = r(-meiaL * 0.6, meiaL * 0.6), [fx, fy] = E.pt((fl < 0 ? -1 : 1) * Math.max(3.3, Math.abs(fl)), -meiaP - 4.2);      // (lote 429: ao lado da trilha, não em cima dela)
     if (K.dentro(fx, fy, 2)) {
-      const tri = [[fx - 1.8, fy + 0.7], [fx + 1.8, fy + 0.7], [fx, fy - 0.9]].map(([px, py]) => { const a = r(-0.6, 0.6), dx = px - fx, dy = py - fy; return [fx + dx * Math.cos(a) - dy * Math.sin(a), fy + dx * Math.sin(a) + dy * Math.cos(a)]; });
+      const giro = r(-0.6, 0.6); r(-0.6, 0.6); r(-0.6, 0.6);
+      const tri = [[fx - 1.8, fy + 0.7], [fx + 1.8, fy + 0.7], [fx, fy - 0.9]].map(([px, py]) => { const a = giro, dx = px - fx, dy = py - fy; return [fx + dx * Math.cos(a) - dy * Math.sin(a), fy + dx * Math.sin(a) + dy * Math.cos(a)]; });
       K.pinta(2, 'frontao', { pts: tri, cores: C.pedra });
       K.marcaPoli(tri, 3, true); K.visaoPoli(tri);
       P.relevo.push({ t: 'plataforma', alt: 1.2, k: 'poly', pts: tri });
@@ -48409,12 +48887,13 @@ const CidadeGrande = (() => {
   function casas(C, regiao, op) {
     const { K, P } = C, r = K.r, [x0, y0, x1, y1] = caixaDe(regiao), tam = op.tam || [[4, 3], [3, 4], [4, 4], [5, 3], [3, 5], [5, 4]];
     let n = 0;
-    for (let y = Math.floor(y0); y < y1; y += Math.max(2, (op.passo || 4) / 2)) for (let x = Math.floor(x0) + (K.rT() < 0.5 ? 0 : 1); x < x1; x += 1) {
+    for (let y = Math.floor(y0); y < y1; y += Math.max(2, Math.round((op.passo || 4) / 2))) for (let x = Math.floor(x0) + (K.rT() < 0.5 ? 0 : 1); x < x1; x += 1) {
       if (K.rT() < (op.vazio || 0.12)) { x += 2; continue; }
       const [w, h] = K.pick(tam), yy = y + (K.rT() < 0.3 ? 1 : 0);
       if (!dentroPoli(regiao, x + w / 2, yy + h / 2) || !dentroPoli(regiao, x, yy) || !dentroPoli(regiao, x + w, yy + h)) continue;
       if (!livre(K, x - 1, yy - 1, w + 2, h + 2, v => v !== 2 && v !== 7 && v !== 9) || !livre(K, x, yy, w, h)) continue;
-      const k = K.predio({ tipo: op.tipo || 'casa', x, y: yy, w, h, lado: 's', aberto: false });
+      let lado = 's'; for (let d = 1; d < 7; d++) { const mx = Math.floor(x + w / 2); if (K.at(mx, yy + h - 1 + d) === 1) break; if (K.at(mx, yy - d) === 1) { lado = 'n'; break; } if (K.at(x + w - 1 + d, Math.floor(yy + h / 2)) === 1) { lado = 'l'; break; } if (K.at(x - d, Math.floor(yy + h / 2)) === 1) { lado = 'o'; break; } }      // (lote 429: a porta vira para a rua mais perto)
+      const k = K.predio({ tipo: op.tipo || 'casa', x, y: yy, w, h, lado, aberto: false });
       k.soDesenho = true; n++;
       x += w - 1 + (K.rT() < 0.25 ? 1 : 0);
     }
@@ -48440,12 +48919,12 @@ const CidadeGrande = (() => {
     if (nome) P.pontos.push({ x, y, n: nome });
   }
   // as ruas de bairro: uma grade torta dentro da região, recortada
-  function ruas(C, regiao, passo, tipo) {
+  function ruas(C, regiao, passo, tipo, menos) {
     const { K } = C, [x0, y0, x1, y1] = caixaDe(regiao), r = K.r;
     const linha = (pts) => {
       let run = [];
       const solta = () => { if (run.length > 3) K.poeCaminho(run, tipo || 'rua'); run = []; };
-      for (const p of pts) { if (dentroPoli(regiao, p[0], p[1])) run.push(p); else solta(); }
+      for (const p of pts) { if (dentroPoli(regiao, p[0], p[1]) && !(menos && dentroPoli(menos, p[0], p[1]))) run.push(p); else solta(); }
       solta();
     };
     for (let y = y0 + passo * r(0.5, 0.8); y < y1 - 2; y += passo * r(0.85, 1.15)) { const pts = [], ond = r(0, 6); for (let x = x0; x <= x1; x += 2) pts.push([x, y + Math.sin(x * 0.12 + ond) * 1.2]); linha(pts); }
@@ -48479,8 +48958,12 @@ const CidadeGrande = (() => {
     // as ruas principais: de cada portão até a praça do mercado (ao sul do rio) ou até a velha
     const mercado = [cx + r(-6, 6), yRio(cx) + H * 0.14];
     estrada(C, [portoes[2], meio(portoes[2], mercado, r(-2, 2)), mercado]);
-    estrada(C, [portoes[1], [W * 0.7, yRio(W * 0.7) + 6], mercado]);
-    estrada(C, [portoes[3], [W * 0.3, yRio(W * 0.3) + 6], mercado]);
+    // (lote 429) os portões do leste e do oeste ficam ao norte do rio: a estrada deles segue pela margem até a ponte, atravessa por
+    // ela e vai ao mercado (antes, ela batia no rio, sem ponte, e recomeçava do outro lado)
+    for (const [g, x] of [[portoes[1], W * 0.68], [portoes[3], W * 0.32]]) {
+      if (g[1] < yRio(g[0])) { const y = yRio(x), xm = (g[0] + x) / 2; estrada(C, [g, [xm, Math.min(yRio(xm) - 6, (g[1] + y - 6) / 2 + 2)], [x, y - 6]]); estrada(C, [[x, y - 6], [x, y - 3.2]]); estrada(C, [[x, y + 3.2], [x, y + 6]]); estrada(C, [[x, y + 6], mercado]); }
+      else estrada(C, [g, [x, yRio(x) + 6], mercado]);
+    }
     estrada(C, [portoes[0], pV[0]]);
     estrada(C, [mercado, [pV[2][0], yRio(pV[2][0]) + 3]]);
     estrada(C, [[pV[2][0], yRio(pV[2][0]) - 3], pV[2]]);
@@ -48499,7 +48982,7 @@ const CidadeGrande = (() => {
     casas(C, velhaP, { passo: 4, vazio: 0.08 });
     const fora = anel;
     muralha(C, anel, { portoes });
-    ruas(C, fora, 12);
+    ruas(C, fora, 12, null, oval(vx, vy, W * 0.185, H * 0.17, 14));      // (lote 429: as de fora não atravessam a muralha da cidade velha)
     const foraSemVelha = pts => pts;
     casas(C, foraSemVelha(fora), { passo: 4, vazio: 0.12 });
     // o cais na beira do rio, o bairro pobre a sudoeste
@@ -48538,6 +49021,8 @@ const CidadeGrande = (() => {
     const baixa = [[1, yP + 3.5], [W - 1, yP + 3.5], [W - 1, H * 0.7 - 2], [1, H * 0.7 - 2]];
     const cais = []; for (const [x, y] of costa) if (x >= 0 && x <= W) cais.push([x, y - 1.2]);
     K.poeCaminho(cais, 'estrada');
+    // (lote 429) de cada escadaria do penhasco desce uma rua até o cais (a cidade baixa não tinha saída para o porto)
+    for (const x of vaos) K.poeCaminho([[x, yP + 4], [x, yCosta(x) - 1.2]], 'estrada');
     ruas(C, baixa, 8); casas(C, baixa, { passo: 4, vazio: 0.08, tipo: 'armazem', tam: [[5, 4], [4, 4], [6, 4]] });
     P.pontos.push({ x: W * 0.4, y: yCosta(W * 0.4) - 3, n: 'O mercado do peixe' }, { x: W * 0.2, y: yCosta(W * 0.2) - 3, n: 'A doca do mercado negro' }, { x: W * 0.6, y: yCosta(W * 0.6) - 3, n: 'A alfândega' });
     // os píeres e os barcos, o quebra-mar com o farol
@@ -48573,9 +49058,12 @@ const CidadeGrande = (() => {
       // a rua do terraço (de um lado ao outro) e a rampa até o de baixo
       K.poeCaminho([[0, ya + dy / 2], [W * 0.5, ya + dy / 2 + r(-1, 1)], [W, ya + dy / 2]], k === 0 ? 'estrada' : 'rua');
       const rx = k % 2 ? W * 0.12 : W * 0.88;
-      K.pinta(1, 'escadaPedra', { pts: [[rx, yb - 2.5], [rx, yb + 2.5]], larg: 2.2 });
-      if (k === 0) { predioNomeado(C, 'senhor', Math.round(gx + 8), Math.round(ya + 1), 12, 8, 'O salão do senhor'); predioNomeado(C, 'templo', Math.round(gx - 18), Math.round(ya + 1), 8, 8, 'O templo'); }
-      if (k === 2) { praca(C, W / 2, ya + dy / 2, 4, 'A praça da bigorna (o mercado)'); predioNomeado(C, 'ferraria', Math.round(W * 0.2), Math.round(ya + 2), 8, 6, 'A grande forja'); }
+      // (lote 429) as escadarias em ziguezague ligam a rua de um terraço à do de baixo; a do último desce até o portão
+      if (k < n - 1) { for (const ex of [rx, W * (k % 2 ? 0.8 : 0.2)]) { K.poeCaminho([[ex, ya + dy / 2], [ex, yb + dy / 2]], 'rua'); K.pinta(1, 'escadaPedra', { pts: [[ex, yb - 1.4], [ex, yb + 0.8]], larg: 2.2 }); } }
+      else K.poeCaminho([[W / 2, ya + dy / 2], [W / 2, H * 0.92]], 'estrada');
+      P.degraus = (P.degraus || []).concat([[ya, yb, n - 1 - k]]);
+      if (k === 0) { const topoP = Math.round(ya + dy / 2 - 2 - 7); predioNomeado(C, 'senhor', Math.round(Math.min(gx + 6, W * 0.62 - 12)), topoP, 12, 7, 'O salão do senhor'); predioNomeado(C, 'templo', Math.round(Math.max(gx - 15, W * 0.38)), topoP, 8, 7, 'O templo'); }
+      if (k === 2) { praca(C, W / 2, ya + dy / 2, 4, 'A praça da bigorna (o mercado)'); predioNomeado(C, 'ferraria', Math.round(W * 0.16), Math.round(ya + dy / 2 - 1.6 - 6), 8, 6, 'A grande forja'); }
       casas(C, reg, { passo: 4, vazio: 0.12 });
     }
     // as minas nas encostas, embaixo a muralha com o portão
@@ -48633,14 +49121,19 @@ const CidadeGrande = (() => {
     K.pinta(2, 'toriiGrande', { x: mx, y: H * 0.75 });
     P.pontos.push({ x: mx, y: H * 0.75, n: 'O grande portal' });
     const cidade = [[rx + 4, 3], [W - 3, 3], [W - 3, H - 3], [rx + 4, H - 3]];
-    for (let x = rx + 10; x < W - 4; x += 12) K.poeCaminho([[x, H * 0.42], [x, H - 3]], 'rua');
-    for (let y = H * 0.48; y < H - 4; y += 10) K.poeCaminho([[rx + 4, y], [W - 3, y]], 'rua');
+    // (lote 429) a grade cobre a cidade inteira (o norte não tinha rua nenhuma) e contorna o morro do palácio
+    const noMorro = (x, y) => ((x - mx) / (W * 0.175)) ** 2 + ((y - my) / (H * 0.17)) ** 2 < 1;
+    const linha = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 2); let run = []; const solta = () => { if (run.length > 2) K.poeCaminho(run, 'rua'); run = []; }; for (let i = 0; i <= n; i++) { const q = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]; if (noMorro(q[0], q[1])) solta(); else run.push(q); } solta(); };
+    for (let x = rx + 10; x < W - 4; x += 12) linha([x, 4], [x, H - 3]);
+    for (let y = H * 0.48; y < H - 4; y += 10) linha([rx + 4, y], [W - 3, y]);
+    for (let y = H * 0.48 - 10; y > 3; y -= 10) linha([rx + 4, y], [W - 3, y]);
+    K.poeCaminho(oval(mx, my, W * 0.18, H * 0.175, 20).concat([[mx + W * 0.18, my]]), 'rua');      // a rua do pé do morro
     // o templo numa colina a leste, a rua das lanternas (o mercado)
     const tx = W * 0.85, ty = H * 0.45;
     K.mancha(oval(tx, ty, 9, 7, 10, K), ['#5a7a3e', '#668848', '#4e6c36']); P.relevo.push({ t: 'morro', alt: 2, k: 'ell', x: tx - 9, y: ty - 7, w: 18, h: 14 });
     predioNomeado(C, 'templo', Math.round(tx - 4), Math.round(ty - 4), 8, 8, 'O templo das três luas');
     P.pontos.push({ x: W * 0.4, y: H * 0.6, n: 'A rua das lanternas (o mercado)' });
-    for (let k = 0; k < 10; k++) K.objetoPerto('lanterna', W * 0.4, H * 0.6, 6, v => v === 1 || v === 0);
+    for (let k = 0; k < 4; k++) K.objetoPerto('lanterna', W * 0.4, H * 0.6, 7, v => v === 1 || v === 0);
     casas(C, cidade.map(([x, y]) => [x, y]), { passo: 4, vazio: 0.14 });
     // os arrozais fora, ao sul e a leste
     for (let k = 0; k < 4; k++) { const x = r(W * 0.6, W - 10), y = r(H * 0.8, H - 6); K.pinta(0, 'plantacao', { x, y, w: 8, h: 5, cultura: 'arroz' }); }
@@ -48660,6 +49153,12 @@ const CidadeGrande = (() => {
     const C = { K, P, W, H, modelo, tamanho, terreno, estilo, seed, rocha: ROCHA[terreno], muro: muroCor ? [muroCor[1], muroCor[0], muroCor[2], '#2a2620'] : PEDRA };
     P.paredes = []; P.pontos = [];
     FAZER[modelo](C);
+    /* (lote 429) a luz da cidade grande (à noite, só o farol acendia): os postes ao longo das avenidas, com a mesma distância um
+       do outro, um em cada praça e portão, e uns poucos nas ruas de bairro */
+    { const ps = [], cabe = (x, y, d) => K.dentro(x, y, 1) && ps.every(q => Math.hypot(q[0] - x, q[1] - y) >= d) && K.at(Math.floor(x), Math.floor(y)) !== 3 && K.at(Math.floor(x), Math.floor(y)) !== 2, poste = (x, y, r2) => { ps.push([x, y]); K.luz(x, y, r2, '#ffcf8a', 1.2); };
+      for (const d of P.pintados) if (d.k === 'pracaCidade') poste(d.x, d.y, (d.r || 4) + 3);
+      for (const d of P.pintados) if (d.k === 'portaoCidade') { const x = (d.a[0] + d.b[0]) / 2, y = (d.a[1] + d.b[1]) / 2; if (cabe(x, y, 6)) poste(x, y, 5); }
+      for (const [tipo, passo, max] of [['estrada', 10, 34], ['rua', 18, 48]]) for (const c of P.caminhos) { if (c.tipo !== tipo) continue; for (const [x, y] of c.pts) if (ps.length < max && cabe(x, y, passo)) poste(x, y, tipo === 'estrada' ? 7 : 6); } }
     const rV = mulberry((MO.sub(seed, 2) % 2147483000) + 1);
     P.dens = () => 0.35;
     MO.vegetacao(K, rV);
@@ -48830,6 +49329,22 @@ const Regiao = (() => {
     K.ponte(x, y, hw * 2 + 1.6, lava ? 1.4 : mat === 'tronco' ? 0.85 : 1.2, ang, mat, lava ? 1 : 0.6);
     return lava ? 'Ponte de pedra velha' : mat === 'tronco' ? 'Tronco sobre o rio' : 'Ponte velha';
   }
+  /* (lote 429) A travessia fora do caminho tem a trilha dela: de cada ponta, até o caminho mais perto daquele lado do rio; sem
+     caminho daquele lado, até a borda do mapa (ela ficava jogada no rio, sem ninguém para passar). */
+  function trilhasDaTravessia(K, f, rio) {
+    const P = K.P, molha = (a, b) => Tracado.cruzamentos([a, b], { rios: [{ pts: rio.pts, hw: rio.hw }], lago: null }).length > 0;
+    const antes = P.caminhos.slice(), novas = [];
+    for (const l of [-1, 1]) {
+      const e = [f.x + Math.cos(f.ang) * (f.hw + 0.7) * l, f.y + Math.sin(f.ang) * (f.hw + 0.7) * l]; let m = null;
+      for (const c of antes) for (let n = 0; n < c.pts.length; n += 2) { const q = c.pts[n], d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d < 34 && (!m || d < m[0]) && K.dentro(q[0], q[1], 0) && !molha(e, q)) m = [d, q]; }
+      let fim = m && m[1];
+      if (!fim) { const ux = Math.cos(f.ang) * l, uy = Math.sin(f.ang) * l, t = Math.min(ux > 1e-6 ? (K.W + 1 - e[0]) / ux : ux < -1e-6 ? (-1 - e[0]) / ux : 1e9, uy > 1e-6 ? (K.H + 1 - e[1]) / uy : uy < -1e-6 ? (-1 - e[1]) / uy : 1e9); fim = [e[0] + ux * t, e[1] + uy * t]; if (molha(e, fim)) fim = [e[0] + ux * 5, e[1] + uy * 5]; }
+      const L = Math.hypot(fim[0] - e[0], fim[1] - e[1]); if (L < 0.8) continue;
+      const nx = -(fim[1] - e[1]) / L, ny = (fim[0] - e[0]) / L, b = Math.min(1.8, L * 0.12) * (l > 0 ? 1 : -1), mm = [(e[0] + fim[0]) / 2 + nx * b, (e[1] + fim[1]) / 2 + ny * b];
+      novas.push(L > 4 && !molha(e, mm) && !molha(mm, fim) ? [e, mm, fim] : [e, fim]);
+    }
+    for (const c of novas) K.poeCaminho(c, 'trilha');
+  }
   /* Os caminhos: de cada direção (as da rosa; sem elas, de um lado a outro), pelo caminho mais barato — subir custa, a
      água do rio custa (ele cruza onde é estreito, com a ponte), o lago, o mar e o penhasco não deixam. O primeiro vai de
      uma direção à outra; os outros, até ele. As pontes ficam onde ele cruza o rio (até quantas foram pedidas); o vau
@@ -48957,6 +49472,7 @@ const Regiao = (() => {
             if (P.pintados.some(o => (o.k === 'ponte' || o.k === 'pedras') && Math.hypot((o.x != null ? o.x : o.pts[0][0]) - q.x, (o.y != null ? o.y : o.pts[0][1]) - q.y) < 6) || !longe(q.x, q.y, k < 30 ? diag * 0.2 : 4)) continue;
             const ang = q.ang + Math.PI / 2;
             f = { x: q.x, y: q.y, ang, hw: rio.hw, nome: travessia(K, q.x, q.y, ang, rio.hw, rio.tipo === 'lava') };
+            trilhasDaTravessia(K, f, rio);
           }
         }
         if (f) marcar('vau', f.nome, f.x, f.y, f.x - Math.cos(f.ang) * (f.hw + 1.3), f.y - Math.sin(f.ang) * (f.hw + 1.3));
@@ -59962,6 +60478,53 @@ const LugaresFora = (() => {
     const qw = Math.min(9, Math.max(6, Math.round(iw * 0.2)));
     const qt = construcao(K, x1 - qw - 2, y1 - 7, qw, 5, { lado: 'n' }, 'madeira', 'quartel', { ruina: ru });
     dentro(K, qt, () => { K.poe('bigorna', qt.x + 1, qt.y + 1); K.poe('fole', qt.x + 2, qt.y + 1); K.poe('carvao', qt.x + 1, qt.y + 3); K.poe('armas', qt.x + qw - 2, qt.y + 1); K.poe('cama', qt.x + qw - 3, qt.y + 3, 2); K.poe('tina', qt.x + 3, qt.y + 3); });
+    /* (lote 429) o pátio com vida: a rua do portão à menagem e as calçadas até cada porta; a terra batida do treino e do
+       estábulo; o jardim, o pomar e a horta nos cantos; a cozinha dos criados e o armazém; e a luz ao longo da rua (com um
+       sorteio próprio: o resto do castelo não muda) */
+    {
+      const r2 = mulberry((seed ^ 0x429429) >>> 0 || 7), viva = estado !== 'ruinas';
+      const planta = (id, x, y, s, rot) => { if (viva || r2() < 0.45) K.poe(id, x, y, s, rot); };
+      const ey = est.y + est.h / 2, cyp = cap.y + 3, qxp = qt.x + Math.floor(qw / 2) + 0.5;
+      const rua = (pts, w) => K.pinta('caminho', { pts, w, tipo: 'calcada' });
+      K.pinta('piso', { x: est.x + est.w, y: est.y - 0.5, w: 3, h: est.h + 1, tipo: 'terra' });
+      K.pinta('piso', { x: qt.x - 0.5, y: qt.y - 4, w: qw + 1, h: 4, tipo: 'terra' });
+      rua([[gx, y1 - 0.4], [gx, ky + kh + 0.4]], 3);
+      rua([[est.x + est.w + 3, ey], [gx, ey]], 1.8); rua([[cap.x, cyp], [gx, cyp]], 1.8); rua([[qt.x - 0.5, qt.y - 2], [gx, qt.y - 2]], 1.8);
+      // o que cabe nos cantos: [x, y, w, h]
+      const novos = [];
+      const cabe = (x, y, w, h) => { for (let j = y - 1; j < y + h + 1; j++) for (let i = x - 1; i < x + w + 1; i++) if (K.oc[j * W + i]) return false; return x > x0 && y > y0 && x + w < x1 && y + h < y1; };
+      const esqY = y1 - 9;
+      if (cabe(x0 + 3, esqY, ew, 5)) {
+        const cz = construcao(K, x0 + 3, esqY, ew, 5, { lado: 'l' }, 'laje', 'cozinha', { ruina: ru }); novos.push(cz);
+        dentro(K, cz, () => { K.poe('lareira', cz.x + 1, cz.y, 2); K.poe('mesa', cz.x + 1, cz.y + 3, 1); K.poe('barril', cz.x, cz.y + 1); K.poe('jarro', cz.x + 3, cz.y + 3); K.poe('caixote', cz.x + cz.w - 2, cz.y); });
+        rua([[cz.x + cz.w, cz.y + 2.5], [gx, cz.y + 2.5]], 1.6);
+      }
+      const altN = Math.min(est.y, cap.y) - y0 - 4;
+      if (altN >= 6 && cabe(x0 + 3, y0 + 4, Math.min(7, kx - x0 - 5), 4) && kx - x0 - 5 >= 5) {
+        const lw = Math.min(7, kx - x0 - 5), az = construcao(K, x0 + 3, y0 + 4, lw, 4, { lado: 's' }, 'madeira', 'deposito', { ruina: ru }); novos.push(az);
+        dentro(K, az, () => { K.poe('caixote', az.x, az.y); K.poe('caixote', az.x + 1, az.y); K.poe('barril', az.x + lw - 1, az.y); K.poe('barril', az.x + lw - 1, az.y + 1); K.poe('caixote', az.x, az.y + 2); });
+        const ax = az.x + Math.floor(lw / 2) + 0.5; rua([[ax, az.y + 4], [ax, ey - 3.4 > az.y + 5 ? az.y + 5.6 : az.y + 5], [est.x + est.w + 1.5, az.y + 5.6], [est.x + est.w + 1.5, est.y - 0.4]], 1.4);
+      }
+      // o jardim da menagem (à direita dela), com a sebe e o pomar; a horta da cozinha
+      const jx = kx + kw + 2, jw = x1 - 2 - jx, jy = y0 + 2, jh = cap.y - 2 - jy;
+      if (jw >= 4 && jh >= 4) {
+        K.pinta('piso', { x: jx, y: jy, w: jw, h: jh, tipo: 'grama' });
+        for (let x = jx; x + 1.9 < jx + jw; x += 3) for (let y = jy; y + 1.9 < jy + jh; y += 3) planta('arvore', x, y, 2);
+        for (let x = jx; x < jx + jw; x++) if (r2() < 0.5) planta('flores', x, jy + jh - 1, 1);
+      }
+      // o canteiro e a horta: entre o estábulo e a cozinha dos criados
+      const hy = est.y + est.h + 2, hh = esqY - 2 - hy, hw2 = Math.min(ew + 2, gx - 4 - (x0 + 2));
+      if (hh >= 3 && hw2 >= 4) { K.pinta('piso', { x: x0 + 2, y: hy, w: hw2, h: hh, tipo: 'horta' }); K.ocupa(x0 + 2, hy, hw2, hh); }
+      // o adro da capela: a grama com as árvores, até o campo de treino
+      const ay0 = cap.y + cap.h + 1, ah = qt.y - 5 - ay0;
+      if (ah >= 2) { K.pinta('piso', { x: cap.x, y: ay0, w: cap.w, h: ah, tipo: 'grama' }); for (let x = cap.x; x < cap.x + cap.w - 1; x += 3) planta('arvore', x, ay0, 2); }
+      K.ocupa(gx - 1, ky + kh, 3, y1 - ky - kh);      // (a rua fica livre: nenhum barril no meio dela)
+      // a luz: os lampiões dos dois lados da rua, alternados, e uma tocha junto de cada porta
+      if (viva) {
+        for (let y = y1 - 5, l = 0; y > ky + kh + 3; y -= 5, l++) K.poe('lampiao', l % 2 ? gx + 2 : gx - 3, y);
+        K.poe('tocha', est.x + est.w, est.y); K.poe('tocha', cap.x - 1, cap.y + 1); K.poe('tocha', qt.x - 1, qt.y); for (const q of novos) if (q.papel === 'cozinha') K.poe('tocha', q.x + q.w, q.y);
+      }
+    }
     // o pátio: o poço, os barris, as tochas do portão e da menagem
     K.poe('poco', gx + 4, Math.round(y0 + ih * 0.62));
     for (let k = 0; k < 6; k++) K.poe(K.pick(['barril', 'caixote', 'caixote', 'feno']), K.ri(x0 + 2, x1 - 3), K.ri(Math.round(y0 + ih * 0.55), y1 - 2));
@@ -60042,6 +60605,8 @@ const LugaresFora = (() => {
       const m = construcao(K, mx, my, 4, 4, { lado: 's', k: 'portao' }, 'laje', 'mausoleu');
       dentro(K, m, () => { K.poe('sarcofago', mx + 1, my, 2, 90); K.poe('vela', mx, my); K.poe('vela', mx + 3, my); if (k === 0 && !igreja) { p.entradas.push({ x: mx + 3, y: my + 2, n: 'A entrada da cripta', gera: geraCat(2) }); K.ocupa(mx + 3, my + 2, 1, 1); } });
       K.ocupa(mx, my, 4, 4);                          // (lote 54: dentro do mausoléu não cai túmulo)
+      // (lote 429) da porta do mausoléu ao caminho do meio: uma trilha sem túmulo no caminho
+      { const px = mx + 2.5, py = my + 4.7; K.pinta('caminho', { pts: [[px, my + 4], [px, py], [gx, py]], w: 1.1, tipo: 'terra' }); K.ocupa(Math.min(px, gx) - 0.5, py - 0.5, Math.abs(gx - px) + 0.5, 1); }
     }
     // a casa do coveiro (embaixo, à esquerda) antes dos túmulos (lote 54: nenhum túmulo cai dentro dela)
     const cv = construcao(K, x0 + 1, y1 - 6, 4, 4, { lado: 'l' }, 'madeira', 'coveiro');
@@ -70505,6 +71070,11 @@ const RelevoPx = (() => {
       }
     }
   }
+  // (lote 429) as manchas altas pequenas demais (um pedaço de barranco sozinho no canto) voltam ao chão
+  function pedacinhos(A, W, H, min) {
+    const vis = new Uint8Array(W * H);
+    for (let k0 = 0; k0 < A.length; k0++) { if (vis[k0] || !A[k0]) continue; const f = [k0]; vis[k0] = 1; for (let n = 0; n < f.length; n++) { const k = f[n], x = k % W; for (const d of [x > 0 ? -1 : 0, x < W - 1 ? 1 : 0, -W, W]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= A.length || vis[k2] || !A[k2]) continue; vis[k2] = 1; f.push(k2); } } if (f.length < min) for (const k of f) A[k] = 0; }
+  }
   /* (lote 422) as escadas, com lógica:
      · onde a rua (ou o caminho) cruza o desnível: uma escada da largura da rua, no sentido da rua, em cima da face do
        muro; na rua de terra, rampa. Só onde a rua segue dos dois lados (a rua que corre ao longo do desnível não ganha);
@@ -70512,7 +71082,7 @@ const RelevoPx = (() => {
        de chão de andar (longe das outras);
      · as escadas que já estão no plano (as fixas: a do templo, a da arena) ficam, e nenhuma nasce perto delas.
      → as peças 'E' (em quadrados): [E, x0, y0, x1, y1, 'h'|'v', 'escada'|'rampa', lado alto 'n'|'s'|'o'|'l'] */
-  function escadas(px, A, seed, ANDA) {
+  function escadas(px, A, seed, ANDA, soRua) {
     const VIA_ = ANDA || VIA;
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), out = [], usado = new Uint8Array(W * H);
     const um = v => Math.round(v * 10) / 10, FH = 0.5;                 // a face do muro: meio quadrado por nível (relevoArte)
@@ -70575,6 +71145,7 @@ const RelevoPx = (() => {
         poeV(ya, y, x, a, b, nT * 2 > y - ya);
       }
     }
+    if (soRua) return out;      // (lote 429: na natureza, escada só onde a estrada passa; nada de degrau no meio do mato)
     // 3) os atalhos: no meio de um muro comprido (de norte a sul, um nível), com chão de andar dos dois lados
     const ANDA_ = ANDA || new Set([...VIA, 103, 46, 106, 83, 107, 71]);
     const anda = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ANDA_.has(ch[y * W + x]) && !AGUA.has(ch[y * W + x]);
@@ -70617,8 +71188,100 @@ const RelevoPx = (() => {
     if (p && (p.ruas || p.quadras)) return 'cidade';
     return p && (p.terreno || p.bioma) ? 'natureza' : null;
   }
-  function doTipo(px, tipo, forca, seed, bio) {
+  /* (lote 429) o que é construído fica no plano: as casas, as ruas e as praças de um povoado, com uma folga em volta, e tudo o que
+     está dentro de uma muralha ou de uma paliçada. O barranco solto atravessava a praça, a rua e o pátio do castelo sem razão
+     (e ainda punha uma escada no meio do nada). O relevo fica para o mato em volta. */
+  const POVOADO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'castelo', 'cemiterio', 'ruinas', 'mundo116', 'crime']);
+  function construido(px, folga) {
+    const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), M = new Uint8Array(W * H), F = new Set('rRpPcewXHDCm'.split('').map(c => c.charCodeAt(0)));
+    const ret = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, Math.ceil(x1 * q)); i++) M[j * W + i] = 1; };
+    for (let k = 0; k < ch.length; k++) if (F.has(ch[k])) M[k] = 1;
+    const cerca = [];
+    for (const o of px.o || []) {
+      if (o[0] === 'b' || o[0] === 'q') ret(Math.min(o[1], o[3]), Math.min(o[2], o[4]), Math.max(o[1], o[3]), Math.max(o[2], o[4]));
+      else if (o[0] === 'h') { const r = Math.max(o[4], o[5]) / 2; ret(o[1] - r, o[2] - r, o[1] + r, o[2] + r); }
+      else if (o[0] === 'Y') ret(o[1] - o[3] / 2, o[2] - o[4] / 2, o[1] + o[3] / 2, o[2] + o[4] / 2);
+      else if (o[0] === 'c' || o[0] === 'o') ret(o[1] - o[3], o[2] - o[3], o[1] + o[3], o[2] + o[3]);
+      else if (o[0] === 'W' && Array.isArray(o[3]) && o[3].length > 5) { const p = o[3]; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let n = 0; n < p.length; n += 2) { x0 = Math.min(x0, p[n]); x1 = Math.max(x1, p[n]); y0 = Math.min(y0, p[n + 1]); y1 = Math.max(y1, p[n + 1]); }
+        for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, Math.ceil(x1 * q)); i++) { const x = (i + 0.5) / q, y = (j + 0.5) / q; let d = false; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) if ((p[a + 1] > y) !== (p[b + 1] > y) && x < (p[b] - p[a]) * (y - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) d = !d; if (d) M[j * W + i] = 1; } }
+      else if (o[0] === 'x' && o[5]) cerca.push([o[1], o[2]], [o[3], o[4]]);
+    }
+    if (cerca.length > 12) { const cx = cerca.reduce((s, c) => s + c[0], 0) / cerca.length, cy = cerca.reduce((s, c) => s + c[1], 0) / cerca.length; let a = 0, b = 0; for (const [x, y] of cerca) { a = Math.max(a, Math.abs(x - cx)); b = Math.max(b, Math.abs(y - cy)); } for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if ((((i + 0.5) / q - cx) / (a + 1)) ** 2 + (((j + 0.5) / q - cy) / (b + 1)) ** 2 < 1) M[j * W + i] = 1; }
+    // a folga: três quadrados em volta
+    const R = Math.round((folga || 3) * q), D = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) { let ult = -1e9; for (let i = 0; i < W; i++) { if (M[j * W + i]) ult = i; if (i - ult <= R) D[j * W + i] = 1; } ult = 1e9; for (let i = W - 1; i >= 0; i--) { if (M[j * W + i]) ult = i; if (ult - i <= R) D[j * W + i] = 1; } }
+    const E = D.slice(); for (let i = 0; i < W; i++) { let ult = -1e9; for (let j = 0; j < H; j++) { if (D[j * W + i]) ult = j; if (j - ult <= R) E[j * W + i] = 1; } ult = 1e9; for (let j = H - 1; j >= 0; j--) { if (D[j * W + i]) ult = j; if (ult - j <= R) E[j * W + i] = 1; } }
+    return E;
+  }
+  // → '' (natureza), 'mato' (o relevo entra em volta: a ruína, o lugar com arredores) ou 'plano'
+  function ondeMora(p) {
+    if (!p) return ''; if (p.doLugar) return 'plano';
+    const L = typeof p.lugar === 'string' ? p.lugar : ''; if (L === 'ruinas' || L === 'mundo116') return 'plano'; if (['encontro', 'regiao', 'masmorra', 'catacumba'].includes(L)) return '';
+    return POVOADO.has(L) || (p.casas || []).length > 1 || (p.predios || []).length > 3 ? 'plano' : '';
+  }
+  /* (lote 429) O relevo da natureza sai do próprio plano: os morros, os paredões, a falésia, a fenda e o abismo que o gerador fez
+     (os mesmos que valem como terreno e que tapam a visão). Antes, um ruído solto punha barrancos sem razão por cima deles,
+     atravessando a estrada, e o abismo virava campo. O ruído só entra quando o mestre pede a força do relevo (ou na montanha),
+     e sempre baixando até a beira da estrada, da ponte e da casa: a estrada passa pelo vale. */
+  function daNatureza(px, p, tipo, forca, seed, bio) {
+    const q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), auto = !forca || forca === 'auto', N = W * H, mn = Math.min(W, H);
+    const cada = (pts, fn) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, Math.ceil(y1 * q)); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, Math.ceil(x1 * q)); i++) { const x = (i + 0.5) / q, y = (j + 0.5) / q; let d = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } if (d) fn(j * W + i); } };
+    // quanto falta até a estrada, a ponte e a casa (em subquadrados)
+    const D = new Float32Array(N).fill(1e6), rua = new Uint8Array(N);
+    const semente = (x, y, r2) => { for (let j = Math.max(0, Math.floor((y - r2) * q)); j < Math.min(H, Math.ceil((y + r2) * q)); j++) for (let i = Math.max(0, Math.floor((x - r2) * q)); i < Math.min(W, Math.ceil((x + r2) * q)); i++) { rua[j * W + i] = 1; D[j * W + i] = 0; } };
+    for (const c of p.caminhos || []) if (Array.isArray(c.pts)) for (const [x, y] of c.pts) semente(x, y, c.hw || 0.8);
+    for (const o of px.o || []) { if (o[0] === 'B') { const L = Math.hypot(o[3] - o[1], o[4] - o[2]) || 1; for (let t = 0; t <= L; t += 0.4) semente(o[1] + (o[3] - o[1]) * t / L, o[2] + (o[4] - o[2]) * t / L, 0.8); } else if (o[0] === 'h') semente(o[1], o[2], Math.max(o[4], o[5]) / 2); else if (o[0] === 'b' || o[0] === 'q') for (let x = Math.min(o[1], o[3]); x <= Math.max(o[1], o[3]); x += 0.5) for (let y = Math.min(o[2], o[4]); y <= Math.max(o[2], o[4]); y += 0.5) semente(x, y, 0.4); }
+    for (let k = 0; k < N; k++) if (FEITO.has(ch[k]) && ch[k] !== 86) D[k] = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (i) D[k] = Math.min(D[k], D[k - 1] + 1); if (j) { D[k] = Math.min(D[k], D[k - W] + 1); if (i) D[k] = Math.min(D[k], D[k - W - 1] + 1.4); if (i < W - 1) D[k] = Math.min(D[k], D[k - W + 1] + 1.4); } }
+    for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) { const k = j * W + i; if (i < W - 1) D[k] = Math.min(D[k], D[k + 1] + 1); if (j < H - 1) { D[k] = Math.min(D[k], D[k + W] + 1); if (i) D[k] = Math.min(D[k], D[k + W - 1] + 1.4); if (i < W - 1) D[k] = Math.min(D[k], D[k + W + 1] + 1.4); } }
+    // 1) a base: o lado de cima e o de baixo da falésia; a fenda; o abismo
+    const B = new Int8Array(N), rel = (p.relevo || []).filter(x => x && x.k === 'poly' && Array.isArray(x.pts) && x.pts.length > 2 && Number.isFinite(x.alt));
+    const ab = new Uint8Array(N); for (const a of p.abismos || []) if (a && Array.isArray(a.pts)) cada(a.pts, k => { ab[k] = 1; });
+    const fossos = rel.filter(x => x.t === 'fosso').map(x => { const c = []; cada(x.pts, k => c.push(k)); return { alt: x.alt, c, ab: c.length > 0 && c.filter(k => ab[k]).length > c.length / 2 }; }).filter(x => x.c.length && !x.ab);
+    const U = fossos.some(f => f.alt <= -3 && f.c.length > N * 0.12) ? 2 : 0; if (U) B.fill(U);
+    for (const f of fossos) for (const k of f.c) B[k] = U ? (ch[k] === 65 ? 0 : Math.max(0, U + Math.round(f.alt / 4))) : f.alt <= -6 ? -2 : -1;
+    if (U) for (let k = 0; k < N; k++) if (ch[k] === 65) B[k] = 0;      // (a praia fica na altura do mar)
+    // 2) o que sobe: os morros e os paredões
+    const M = new Int8Array(N), P = new Uint8Array(N);
+    for (const x of rel) { const nv = x.t === 'morro' ? (x.alt < 1 ? 0 : Math.max(1, Math.min(3, Math.round(x.alt / 3)))) : x.t === 'montanha' ? Math.max(1, Math.min(2, Math.round(x.alt / 2.7))) : 0; if (nv) cada(x.pts, k => { if (nv > M[k]) M[k] = nv; if (x.t === 'montanha') P[k] = 1; }); }
+    // 3) o ruído: na montanha (em cima dos paredões e, leve, em volta) ou na força pedida
+    let R = null;
+    if (!auto) { const F = FORCA[forca] || FORCA.leve; R = camadas(px, seed, null, tipo === 'montanha' ? Object.assign({ peso: PESO_MONTANHA, ravina: forca !== 'leve' }, forca === 'forte' ? { nmax: 5, mult: 9 } : F) : Object.assign({ peso: c => (AGUA.has(c) || FEITO.has(c) ? 0 : 1), cel: mn * 0.75, ravina: tipo !== 'agua' && forca === 'forte', banco: false, along: bio === 'deserto' ? 2.4 : 1 }, F)); }
+    const vale = U > 0 || P.reduce((a, b) => a + b, 0) > N * 0.25;      // (o desfiladeiro, a falésia: o desenho do lugar já é o relevo; o ruído só no alto do paredão)
+    if (auto && tipo === 'montanha') R = camadas(px, seed, null, { peso: PESO_MONTANHA, ravina: true, nmax: 3, mult: 8 });
+    /* na montanha (e no relevo forte) a estrada sobe e desce com o terreno: cada trecho dela num patamar inteiro (o da maior
+       parte da estrada em volta), nunca dentro de uma vala; onde o patamar muda, a escada atravessada */
+    if (auto && vale && R) for (let k = 0; k < N; k++) if (!P[k]) R[k] = 0;
+    const sobe = !!R && !(auto && vale) && (tipo === 'montanha' || forca === 'forte');
+    if (sobe) {
+      for (let v = 0; v < 3; v++) { const C = R.slice(), r3 = 3 * q; for (let k = 0; k < N; k++) { if (D[k] > 1.2 * q || AGUA.has(ch[k])) continue; const x = k % W, y = (k / W) | 0, conta = [0, 0, 0, 0, 0, 0]; for (let j = -r3; j <= r3; j++) for (let i = -r3; i <= r3; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H && D[Y * W + X] < q * 0.6) conta[Math.max(0, C[Y * W + X])]++; } let m = Math.max(0, C[k]), n = conta[m]; for (let a = 0; a < 6; a++) if (conta[a] > n) { n = conta[a]; m = a; } R[k] = m; } }
+      for (const o of px.o || []) if (o[0] === 'B' || o[0] === 'h' || o[0] === 'b') { const x0 = Math.min(o[1], o[0] === 'h' ? o[1] - o[4] / 2 : o[3]) - 0.8, x1 = Math.max(o[1], o[0] === 'h' ? o[1] + o[4] / 2 : o[3]) + 0.8, y0 = Math.min(o[2], o[0] === 'h' ? o[2] - o[5] / 2 : o[4]) - 0.8, y1 = Math.max(o[2], o[0] === 'h' ? o[2] + o[5] / 2 : o[4]) + 0.8; for (let j = Math.max(0, Math.floor(y0 * q)); j < Math.min(H, y1 * q); j++) for (let i = Math.max(0, Math.floor(x0 * q)); i < Math.min(W, x1 * q); i++) R[j * W + i] = 0; }
+    }
+    const A = new Int8Array(N);
+    for (let k = 0; k < N; k++) {
+      if (ab[k]) { A[k] = ch[k] === 86 ? -2 : B[k]; continue; }
+      if (AGUA.has(ch[k])) { A[k] = B[k] > 0 && !M[k] ? B[k] : 0; continue; }
+      const d = D[k] / q, folga = Math.max(0, Math.floor((d - 0.6) / 1.3));
+      let m = P[k] ? M[k] : Math.min(M[k], folga), n = R ? (R[k] > 0 ? (sobe ? R[k] : Math.min(R[k], folga)) : d > 2.2 ? R[k] : 0) : 0;
+      if (P[k] && d < 0.4) m = 0;
+      A[k] = Math.max(-2, Math.min(auto ? 3 : 5, B[k] + (P[k] ? m + Math.min(2, Math.max(0, n)) : m > 0 ? Math.max(m, n) : n)));
+    }
+    limpar(A, W, H);
+    { const C = A.slice(); for (let k = 0; k < N; k++) C[k] = A[k] - B[k] > 0 ? 1 : 0; const antes = C.slice(); pedacinhos(C, W, H, 14 * q); for (let k = 0; k < N; k++) if (antes[k] && !C[k]) A[k] = B[k]; }
+    // a escada de pedra que o gerador pôs na falésia
+    const esc = [];
+    for (const d of p.pintados || []) if (d.k === 'escadaPedra' && Array.isArray(d.pts) && d.pts.length > 1) { const a = d.pts[0], b = d.pts[d.pts.length - 1], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, l2 = Math.max(0.6, (d.larg || 1.4) / 2 + 0.1), v = Math.abs(b[1] - a[1]) >= Math.abs(b[0] - a[0]), L = Math.max(1.4, Math.hypot(b[0] - a[0], b[1] - a[1])) / 2, um = z => Math.round(z * 10) / 10;
+      esc.push(v ? ['E', um(cx - l2), um(cy - L), um(cx + l2), um(cy + L), 'h', 'escada', a[1] < b[1] ? 'n' : 's'] : ['E', um(cx - L), um(cy - l2), um(cx + L), um(cy + l2), 'v', 'escada', a[0] < b[0] ? 'o' : 'l']); }
+    const alt = PixelMapa.altCod(A), base = (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa');
+    const ruas = alt ? escadas(px, A, seed, null, true).filter(e => { const x = Math.floor((e[1] + e[3]) / 2 * q), y = Math.floor((e[2] + e[4]) / 2 * q); return D[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))] < 2 && !esc.some(f => Math.hypot((f[1] + f[3] - e[1] - e[3]) / 2, (f[2] + f[4] - e[2] - e[4]) / 2) < 3); }) : [];
+    const novo = Object.assign({}, px, { o: base.concat(esc, ruas) }); if (alt) novo.alt = alt; else delete novo.alt;
+    return novo;
+  }
+  function doTipo(px, tipo, forca, seed, bio, povoado) {
     if (!tipo || forca === 'nenhum') return px;
+    // (no automático, o povoado é plano: o relevo só entra quando o mestre pede — e aí, em volta do que é construído)
+    if (povoado && (!forca || forca === 'auto') && tipo !== 'montanha' && povoado !== 'mato') { const novo = Object.assign({}, px, { o: (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa') }); delete novo.alt; return novo; }
     const f = forca && forca !== 'auto' ? forca : AUTO[tipo];
     if (tipo === 'montanha' && f === 'forte') return montanha(px, seed);
     const F = FORCA[f] || FORCA.leve, q = px.q || 2, mn = Math.min(px.W, px.H) * q;
@@ -70629,7 +71292,9 @@ const RelevoPx = (() => {
     else if (tipo === 'cidade') o = Object.assign({ peso: c => (AGUA.has(c) ? 0 : 1), cel: Math.max(px.W, px.H) * q * 1.1, ravina: false, banco: f !== 'leve' }, F);
     else if (tipo === 'masmorra') { o = Object.assign({ peso: c => (PISO.has(c) ? 1 : 0), cel: Math.max(8, mn * 0.35), ravina: f !== 'leve', rocha: F.nmax }, F); anda = PISO; }
     else return px;
-    const A = camadas(px, (seed >>> 0) || 1, null, o), alt = PixelMapa.altCod(A);
+    const A = camadas(px, (seed >>> 0) || 1, null, o);
+    if (povoado) { const M = construido(px, 1.5); for (let k = 0; k < A.length; k++) if (M[k]) A[k] = 0; pedacinhos(A, px.W * q, px.H * q, 16 * q); }
+    const alt = PixelMapa.altCod(A);
     const novo = Object.assign({}, px, { o: (px.o || []).filter(x => x[0] !== 'E' || x[6] === 'fixa').concat(alt ? escadas(px, A, seed || 1, anda) : []) });
     if (alt) novo.alt = alt; else delete novo.alt;
     return novo;
@@ -70642,7 +71307,8 @@ const RelevoPx = (() => {
       let forca = (typeof App !== 'undefined' && App.opt && App.opt.genAlturas) || 'auto';
       const tex = p && p.hex && p.hex.tex;
       if (forca === 'auto' && tex && FORCA_DA_TEX[tex]) forca = FORCA_DA_TEX[tex];
-      return doTipo(px, tipoDe(p, lugar), forca, ((p && p.seed) || 1) + 991, p && (p.bioma || p.bioId || p.terreno));
+      { const t = tipoDe(p, lugar); if (forca !== 'nenhum' && ['natureza', 'agua', 'montanha'].includes(t) && p && ['encontro', 'regiao'].includes(p.lugar) && !ondeMora(p)) return daNatureza(px, p, t, forca, (((p.seed || 1) + 991) >>> 0) || 1, p.bioma || p.bioId || p.terreno); }
+      return doTipo(px, tipoDe(p, lugar), forca, ((p && p.seed) || 1) + 991, p && (p.bioma || p.bioId || p.terreno), ondeMora(p));
     } catch (e) { console.error(e); return px; }
   }
   // a montanha num plano (devolve um plano novo, com px.alt e as escadas)

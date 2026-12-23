@@ -166,9 +166,10 @@ const Ruinas = (() => {
     // a escada da cripta, na cela, entre a porta e o altar
     { const [qx, qy] = E.pt(0, (cv0 + cv1) / 2 + 0.6); escadaQueDesce(C, Math.round(qx - 1), Math.round(qy - 1), OPOSTO[fr]); }
     // o frontão caído na frente, no chão, e o entulho em volta
-    const [fx, fy] = E.pt(r(-meiaL * 0.6, meiaL * 0.6), -meiaP - 4.2);
+    const fl = r(-meiaL * 0.6, meiaL * 0.6), [fx, fy] = E.pt((fl < 0 ? -1 : 1) * Math.max(3.3, Math.abs(fl)), -meiaP - 4.2);      // (lote 429: ao lado da trilha, não em cima dela)
     if (K.dentro(fx, fy, 2)) {
-      const tri = [[fx - 1.8, fy + 0.7], [fx + 1.8, fy + 0.7], [fx, fy - 0.9]].map(([px, py]) => { const a = r(-0.6, 0.6), dx = px - fx, dy = py - fy; return [fx + dx * Math.cos(a) - dy * Math.sin(a), fy + dx * Math.sin(a) + dy * Math.cos(a)]; });
+      const giro = r(-0.6, 0.6); r(-0.6, 0.6); r(-0.6, 0.6);
+      const tri = [[fx - 1.8, fy + 0.7], [fx + 1.8, fy + 0.7], [fx, fy - 0.9]].map(([px, py]) => { const a = giro, dx = px - fx, dy = py - fy; return [fx + dx * Math.cos(a) - dy * Math.sin(a), fy + dx * Math.sin(a) + dy * Math.cos(a)]; });
       K.pinta(2, 'frontao', { pts: tri, cores: C.pedra });
       K.marcaPoli(tri, 3, true); K.visaoPoli(tri);
       P.relevo.push({ t: 'plataforma', alt: 1.2, k: 'poly', pts: tri });

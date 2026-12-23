@@ -344,7 +344,7 @@ const Vila = (() => {
       };
       vao('o', ruaY(x1), hw, true); vao('l', ruaY(x2), hw, true);
       if (ruaX) { vao('n', ruaX(y1), hw * 0.85, true); vao('s', ruaX(y2), hw * 0.85, true); }
-      if (rioGeo) { const rx = y => rioGeo.pts.reduce((m, p) => (Math.abs(p[1] - y) < Math.abs(m[1] - y) ? p : m))[0]; vao('n', rx(y1), rioGeo.hw, false); vao('s', rx(y2), rioGeo.hw, false); }
+      if (rioGeo) { const rx = y => rioGeo.pts.reduce((m, p) => (Math.abs(p[1] - y) < Math.abs(m[1] - y) ? p : m))[0]; const naAgua = (lado, c) => vaos[lado].push([Math.ceil(c - rioGeo.hw - 0.3), Math.floor(c + rioGeo.hw + 0.3)]); naAgua('n', rx(y1)); naAgua('s', rx(y2)); }      // (lote 429: a paliçada vai até a beira da água; sobrava um buraco seco de cada lado)
       const trechos = (de, ate, vs) => {
         const out = []; let a = de;
         for (const [va, vb] of vs.slice().sort((p, q) => p[0] - q[0])) { if (va > a) out.push([a, Math.min(va, ate)]); a = Math.max(a, vb); }

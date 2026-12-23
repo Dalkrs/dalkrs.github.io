@@ -66,12 +66,13 @@ const CidadeGrande = (() => {
   function casas(C, regiao, op) {
     const { K, P } = C, r = K.r, [x0, y0, x1, y1] = caixaDe(regiao), tam = op.tam || [[4, 3], [3, 4], [4, 4], [5, 3], [3, 5], [5, 4]];
     let n = 0;
-    for (let y = Math.floor(y0); y < y1; y += Math.max(2, (op.passo || 4) / 2)) for (let x = Math.floor(x0) + (K.rT() < 0.5 ? 0 : 1); x < x1; x += 1) {
+    for (let y = Math.floor(y0); y < y1; y += Math.max(2, Math.round((op.passo || 4) / 2))) for (let x = Math.floor(x0) + (K.rT() < 0.5 ? 0 : 1); x < x1; x += 1) {
       if (K.rT() < (op.vazio || 0.12)) { x += 2; continue; }
       const [w, h] = K.pick(tam), yy = y + (K.rT() < 0.3 ? 1 : 0);
       if (!dentroPoli(regiao, x + w / 2, yy + h / 2) || !dentroPoli(regiao, x, yy) || !dentroPoli(regiao, x + w, yy + h)) continue;
       if (!livre(K, x - 1, yy - 1, w + 2, h + 2, v => v !== 2 && v !== 7 && v !== 9) || !livre(K, x, yy, w, h)) continue;
-      const k = K.predio({ tipo: op.tipo || 'casa', x, y: yy, w, h, lado: 's', aberto: false });
+      let lado = 's'; for (let d = 1; d < 7; d++) { const mx = Math.floor(x + w / 2); if (K.at(mx, yy + h - 1 + d) === 1) break; if (K.at(mx, yy - d) === 1) { lado = 'n'; break; } if (K.at(x + w - 1 + d, Math.floor(yy + h / 2)) === 1) { lado = 'l'; break; } if (K.at(x - d, Math.floor(yy + h / 2)) === 1) { lado = 'o'; break; } }      // (lote 429: a porta vira para a rua mais perto)
+      const k = K.predio({ tipo: op.tipo || 'casa', x, y: yy, w, h, lado, aberto: false });
       k.soDesenho = true; n++;
       x += w - 1 + (K.rT() < 0.25 ? 1 : 0);
     }
@@ -97,12 +98,12 @@ const CidadeGrande = (() => {
     if (nome) P.pontos.push({ x, y, n: nome });
   }
   // as ruas de bairro: uma grade torta dentro da região, recortada
-  function ruas(C, regiao, passo, tipo) {
+  function ruas(C, regiao, passo, tipo, menos) {
     const { K } = C, [x0, y0, x1, y1] = caixaDe(regiao), r = K.r;
     const linha = (pts) => {
       let run = [];
       const solta = () => { if (run.length > 3) K.poeCaminho(run, tipo || 'rua'); run = []; };
-      for (const p of pts) { if (dentroPoli(regiao, p[0], p[1])) run.push(p); else solta(); }
+      for (const p of pts) { if (dentroPoli(regiao, p[0], p[1]) && !(menos && dentroPoli(menos, p[0], p[1]))) run.push(p); else solta(); }
       solta();
     };
     for (let y = y0 + passo * r(0.5, 0.8); y < y1 - 2; y += passo * r(0.85, 1.15)) { const pts = [], ond = r(0, 6); for (let x = x0; x <= x1; x += 2) pts.push([x, y + Math.sin(x * 0.12 + ond) * 1.2]); linha(pts); }
@@ -136,8 +137,12 @@ const CidadeGrande = (() => {
     // as ruas principais: de cada portão até a praça do mercado (ao sul do rio) ou até a velha
     const mercado = [cx + r(-6, 6), yRio(cx) + H * 0.14];
     estrada(C, [portoes[2], meio(portoes[2], mercado, r(-2, 2)), mercado]);
-    estrada(C, [portoes[1], [W * 0.7, yRio(W * 0.7) + 6], mercado]);
-    estrada(C, [portoes[3], [W * 0.3, yRio(W * 0.3) + 6], mercado]);
+    // (lote 429) os portões do leste e do oeste ficam ao norte do rio: a estrada deles segue pela margem até a ponte, atravessa por
+    // ela e vai ao mercado (antes, ela batia no rio, sem ponte, e recomeçava do outro lado)
+    for (const [g, x] of [[portoes[1], W * 0.68], [portoes[3], W * 0.32]]) {
+      if (g[1] < yRio(g[0])) { const y = yRio(x), xm = (g[0] + x) / 2; estrada(C, [g, [xm, Math.min(yRio(xm) - 6, (g[1] + y - 6) / 2 + 2)], [x, y - 6]]); estrada(C, [[x, y - 6], [x, y - 3.2]]); estrada(C, [[x, y + 3.2], [x, y + 6]]); estrada(C, [[x, y + 6], mercado]); }
+      else estrada(C, [g, [x, yRio(x) + 6], mercado]);
+    }
     estrada(C, [portoes[0], pV[0]]);
     estrada(C, [mercado, [pV[2][0], yRio(pV[2][0]) + 3]]);
     estrada(C, [[pV[2][0], yRio(pV[2][0]) - 3], pV[2]]);
@@ -156,7 +161,7 @@ const CidadeGrande = (() => {
     casas(C, velhaP, { passo: 4, vazio: 0.08 });
     const fora = anel;
     muralha(C, anel, { portoes });
-    ruas(C, fora, 12);
+    ruas(C, fora, 12, null, oval(vx, vy, W * 0.185, H * 0.17, 14));      // (lote 429: as de fora não atravessam a muralha da cidade velha)
     const foraSemVelha = pts => pts;
     casas(C, foraSemVelha(fora), { passo: 4, vazio: 0.12 });
     // o cais na beira do rio, o bairro pobre a sudoeste
@@ -195,6 +200,8 @@ const CidadeGrande = (() => {
     const baixa = [[1, yP + 3.5], [W - 1, yP + 3.5], [W - 1, H * 0.7 - 2], [1, H * 0.7 - 2]];
     const cais = []; for (const [x, y] of costa) if (x >= 0 && x <= W) cais.push([x, y - 1.2]);
     K.poeCaminho(cais, 'estrada');
+    // (lote 429) de cada escadaria do penhasco desce uma rua até o cais (a cidade baixa não tinha saída para o porto)
+    for (const x of vaos) K.poeCaminho([[x, yP + 4], [x, yCosta(x) - 1.2]], 'estrada');
     ruas(C, baixa, 8); casas(C, baixa, { passo: 4, vazio: 0.08, tipo: 'armazem', tam: [[5, 4], [4, 4], [6, 4]] });
     P.pontos.push({ x: W * 0.4, y: yCosta(W * 0.4) - 3, n: 'O mercado do peixe' }, { x: W * 0.2, y: yCosta(W * 0.2) - 3, n: 'A doca do mercado negro' }, { x: W * 0.6, y: yCosta(W * 0.6) - 3, n: 'A alfândega' });
     // os píeres e os barcos, o quebra-mar com o farol
@@ -230,9 +237,12 @@ const CidadeGrande = (() => {
       // a rua do terraço (de um lado ao outro) e a rampa até o de baixo
       K.poeCaminho([[0, ya + dy / 2], [W * 0.5, ya + dy / 2 + r(-1, 1)], [W, ya + dy / 2]], k === 0 ? 'estrada' : 'rua');
       const rx = k % 2 ? W * 0.12 : W * 0.88;
-      K.pinta(1, 'escadaPedra', { pts: [[rx, yb - 2.5], [rx, yb + 2.5]], larg: 2.2 });
-      if (k === 0) { predioNomeado(C, 'senhor', Math.round(gx + 8), Math.round(ya + 1), 12, 8, 'O salão do senhor'); predioNomeado(C, 'templo', Math.round(gx - 18), Math.round(ya + 1), 8, 8, 'O templo'); }
-      if (k === 2) { praca(C, W / 2, ya + dy / 2, 4, 'A praça da bigorna (o mercado)'); predioNomeado(C, 'ferraria', Math.round(W * 0.2), Math.round(ya + 2), 8, 6, 'A grande forja'); }
+      // (lote 429) as escadarias em ziguezague ligam a rua de um terraço à do de baixo; a do último desce até o portão
+      if (k < n - 1) { for (const ex of [rx, W * (k % 2 ? 0.8 : 0.2)]) { K.poeCaminho([[ex, ya + dy / 2], [ex, yb + dy / 2]], 'rua'); K.pinta(1, 'escadaPedra', { pts: [[ex, yb - 1.4], [ex, yb + 0.8]], larg: 2.2 }); } }
+      else K.poeCaminho([[W / 2, ya + dy / 2], [W / 2, H * 0.92]], 'estrada');
+      P.degraus = (P.degraus || []).concat([[ya, yb, n - 1 - k]]);
+      if (k === 0) { const topoP = Math.round(ya + dy / 2 - 2 - 7); predioNomeado(C, 'senhor', Math.round(Math.min(gx + 6, W * 0.62 - 12)), topoP, 12, 7, 'O salão do senhor'); predioNomeado(C, 'templo', Math.round(Math.max(gx - 15, W * 0.38)), topoP, 8, 7, 'O templo'); }
+      if (k === 2) { praca(C, W / 2, ya + dy / 2, 4, 'A praça da bigorna (o mercado)'); predioNomeado(C, 'ferraria', Math.round(W * 0.16), Math.round(ya + dy / 2 - 1.6 - 6), 8, 6, 'A grande forja'); }
       casas(C, reg, { passo: 4, vazio: 0.12 });
     }
     // as minas nas encostas, embaixo a muralha com o portão
@@ -290,14 +300,19 @@ const CidadeGrande = (() => {
     K.pinta(2, 'toriiGrande', { x: mx, y: H * 0.75 });
     P.pontos.push({ x: mx, y: H * 0.75, n: 'O grande portal' });
     const cidade = [[rx + 4, 3], [W - 3, 3], [W - 3, H - 3], [rx + 4, H - 3]];
-    for (let x = rx + 10; x < W - 4; x += 12) K.poeCaminho([[x, H * 0.42], [x, H - 3]], 'rua');
-    for (let y = H * 0.48; y < H - 4; y += 10) K.poeCaminho([[rx + 4, y], [W - 3, y]], 'rua');
+    // (lote 429) a grade cobre a cidade inteira (o norte não tinha rua nenhuma) e contorna o morro do palácio
+    const noMorro = (x, y) => ((x - mx) / (W * 0.175)) ** 2 + ((y - my) / (H * 0.17)) ** 2 < 1;
+    const linha = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 2); let run = []; const solta = () => { if (run.length > 2) K.poeCaminho(run, 'rua'); run = []; }; for (let i = 0; i <= n; i++) { const q = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]; if (noMorro(q[0], q[1])) solta(); else run.push(q); } solta(); };
+    for (let x = rx + 10; x < W - 4; x += 12) linha([x, 4], [x, H - 3]);
+    for (let y = H * 0.48; y < H - 4; y += 10) linha([rx + 4, y], [W - 3, y]);
+    for (let y = H * 0.48 - 10; y > 3; y -= 10) linha([rx + 4, y], [W - 3, y]);
+    K.poeCaminho(oval(mx, my, W * 0.18, H * 0.175, 20).concat([[mx + W * 0.18, my]]), 'rua');      // a rua do pé do morro
     // o templo numa colina a leste, a rua das lanternas (o mercado)
     const tx = W * 0.85, ty = H * 0.45;
     K.mancha(oval(tx, ty, 9, 7, 10, K), ['#5a7a3e', '#668848', '#4e6c36']); P.relevo.push({ t: 'morro', alt: 2, k: 'ell', x: tx - 9, y: ty - 7, w: 18, h: 14 });
     predioNomeado(C, 'templo', Math.round(tx - 4), Math.round(ty - 4), 8, 8, 'O templo das três luas');
     P.pontos.push({ x: W * 0.4, y: H * 0.6, n: 'A rua das lanternas (o mercado)' });
-    for (let k = 0; k < 10; k++) K.objetoPerto('lanterna', W * 0.4, H * 0.6, 6, v => v === 1 || v === 0);
+    for (let k = 0; k < 4; k++) K.objetoPerto('lanterna', W * 0.4, H * 0.6, 7, v => v === 1 || v === 0);
     casas(C, cidade.map(([x, y]) => [x, y]), { passo: 4, vazio: 0.14 });
     // os arrozais fora, ao sul e a leste
     for (let k = 0; k < 4; k++) { const x = r(W * 0.6, W - 10), y = r(H * 0.8, H - 6); K.pinta(0, 'plantacao', { x, y, w: 8, h: 5, cultura: 'arroz' }); }
@@ -317,6 +332,12 @@ const CidadeGrande = (() => {
     const C = { K, P, W, H, modelo, tamanho, terreno, estilo, seed, rocha: ROCHA[terreno], muro: muroCor ? [muroCor[1], muroCor[0], muroCor[2], '#2a2620'] : PEDRA };
     P.paredes = []; P.pontos = [];
     FAZER[modelo](C);
+    /* (lote 429) a luz da cidade grande (à noite, só o farol acendia): os postes ao longo das avenidas, com a mesma distância um
+       do outro, um em cada praça e portão, e uns poucos nas ruas de bairro */
+    { const ps = [], cabe = (x, y, d) => K.dentro(x, y, 1) && ps.every(q => Math.hypot(q[0] - x, q[1] - y) >= d) && K.at(Math.floor(x), Math.floor(y)) !== 3 && K.at(Math.floor(x), Math.floor(y)) !== 2, poste = (x, y, r2) => { ps.push([x, y]); K.luz(x, y, r2, '#ffcf8a', 1.2); };
+      for (const d of P.pintados) if (d.k === 'pracaCidade') poste(d.x, d.y, (d.r || 4) + 3);
+      for (const d of P.pintados) if (d.k === 'portaoCidade') { const x = (d.a[0] + d.b[0]) / 2, y = (d.a[1] + d.b[1]) / 2; if (cabe(x, y, 6)) poste(x, y, 5); }
+      for (const [tipo, passo, max] of [['estrada', 10, 34], ['rua', 18, 48]]) for (const c of P.caminhos) { if (c.tipo !== tipo) continue; for (const [x, y] of c.pts) if (ps.length < max && cabe(x, y, passo)) poste(x, y, tipo === 'estrada' ? 7 : 6); } }
     const rV = mulberry((MO.sub(seed, 2) % 2147483000) + 1);
     P.dens = () => 0.35;
     MO.vegetacao(K, rV);

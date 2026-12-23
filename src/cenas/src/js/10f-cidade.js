@@ -18,11 +18,11 @@
    --------------------------------------------------------------- */
 const Cidade = (() => {
   const TAMANHOS = {
-    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 36], padrao: 32, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
-    media: { n: 'Média', W: 80, H: 56, predios: [24, 60], padrao: 54, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
-    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 100], padrao: 86, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
+    pequena: { n: 'Pequena', W: 64, H: 46, predios: [16, 48], padrao: 40, praca: 4, hw: 1.25, anel: false, passoX: [14, 17], passoY: [12, 15] },
+    media: { n: 'Média', W: 80, H: 56, predios: [24, 90], padrao: 72, praca: 4.5, hw: 1.5, anel: true, passoX: [15, 18], passoY: [13, 16] },
+    grande: { n: 'Grande', W: 96, H: 68, predios: [36, 150], padrao: 116, praca: 5, hw: 1.5, anel: true, passoX: [15, 19], passoY: [13, 17] },
     // (lote 292) a capital: com o mapa em pixel (leve), cabe uma cidade bem maior
-    capital: { n: 'Capital', W: 140, H: 100, predios: [60, 200], padrao: 150, praca: 6, hw: 1.75, anel: true, passoX: [16, 20], passoY: [14, 18] },
+    capital: { n: 'Capital', W: 140, H: 100, predios: [60, 280], padrao: 220, praca: 6, hw: 1.75, anel: true, passoX: [16, 20], passoY: [14, 18] },
   };
   const MODOS = [['completa', 'Cena completa'], ['bairros', 'Mapa de bairros']];
   const TERRENOS_C = [['campo', 'Campo'], ['floresta', 'Floresta'], ['areia', 'Deserto'], ['neve', 'Neve']];
@@ -205,6 +205,8 @@ const Cidade = (() => {
     const comRio = !!o.rio, muralha = o.muralha !== false, comMar = !!o.mar;
     const want = clamp(Math.round(Number(o.predios) || T.padrao), T.predios[0], T.predios[1]);
     const modo = o.modo === 'bairros' ? 'bairros' : 'completa';
+    // (lote 429) a lógica nova das ruas, do rio e das casas; log: 1 refaz a cidade de um mapa de bairros antigo como ela era
+    const novo = o.log !== 1;
     const trava = limparTrava(o.trava, W, H), base = o.base && typeof o.base === 'object' ? o.base : {};
     // (lote 8, parte 5) o traçado escolhido na janela; o que faltar sai como sempre (os modelos e os bairros de antes ficam iguais)
     const T8 = escolhasDoTracado(o), rioNovo = comRio && Tracado.rioDaRosa(T8.rio);
@@ -247,7 +249,7 @@ const Cidade = (() => {
         const rN = (a, b) => a + rr() * (b - a), pickN = a => a[Math.floor(rr() * a.length) % a.length];
         if (!rioNovo) {
           const rw = T8.rio.larg ? Tracado.LARGURA[T8.rio.larg] : 1.7, opc = [W * 0.2, W * 0.8].filter(x => (!praca0 || Math.abs(x - praca0.x) > praca0.r + rw + 6) && !(mar && !mar.horiz && mar.d(x, H / 2) < 12));
-          const xr0 = (opc.length ? pickN(opc) : mar && mar.lado === 'l' ? W * 0.2 : W * 0.8) + rN(-1.5, 1.5), C0 = rN(1, 2.2), N0 = rN(H * 0.8, H * 1.3), Hh = rN(0, Math.PI * 2);
+          const xr0 = (opc.length ? pickN(opc) : mar && mar.lado === 'l' ? W * 0.2 : W * 0.8) + rN(-1.5, 1.5), C0 = rN(1, 2.2) * (novo ? 0.55 : 1), N0 = rN(H * 0.8, H * 1.3), Hh = rN(0, Math.PI * 2);
           // (as curvas escolhidas: 0 = reto; 4 = como sempre; 10 = bem mais curvas, mais juntas)
           const C = T8.rio.curvas == null ? C0 : C0 * T8.rio.curvas / 4, N = T8.rio.curvas == null ? N0 : N0 / (0.6 + T8.rio.curvas * 0.1);
           const rioX = y => xr0 + C * Math.sin(2 * Math.PI * y / N + Hh);
@@ -319,13 +321,14 @@ const Cidade = (() => {
         if (tam === 'pequena' && rnd() < 0.5) lados.splice(Math.floor(rnd() * 4) % 4, 1);
         if (mar && lados.includes(mar.lado)) lados.splice(lados.indexOf(mar.lado), 1);     // (não há portão para o mar)
         for (const lado of lados) {
-          const t = r(0.38, 0.62), x = lado === 'o' ? (ring ? mg : -1) : lado === 'l' ? (ring ? W - mg : W + 1) : W * t, y = lado === 'n' ? (ring ? mg : -1) : lado === 's' ? (ring ? H - mg : H + 1) : H * t;
+          // (lote 429) o portão fica quase de frente para a praça: a rua principal entra reta e chega nela
+          const jt = r(0.38, 0.62), t = novo ? (lado === 'n' || lado === 's' ? (praca.x + (jt - 0.5) / 0.12 * (T.praca - 2)) / W : (praca.y + (jt - 0.5) / 0.12 * (T.praca - 2)) / H) : jt, x = lado === 'o' ? (ring ? mg : -1) : lado === 'l' ? (ring ? W - mg : W + 1) : W * t, y = lado === 'n' ? (ring ? mg : -1) : lado === 's' ? (ring ? H - mg : H + 1) : H * t;
           const fora = [lado === 'o' ? -1 : lado === 'l' ? W + 1 : x, lado === 'n' ? -1 : lado === 's' ? H + 1 : y];
           // (na muralha redonda ou irregular, o portão fica no ponto dela naquele lado)
           let gx = x, gy = y, g8 = null;
           if (ring && T8.muro !== 'oct') { g8 = Tracado.noContorno(ring, W / 2, H / 2, Math.atan2(y - H / 2, x - W / 2)); if (g8) { gx = g8.x; gy = g8.y; } }
           if (ring) portoes.push(g8 ? { lado: ladoDe(g8.nx, g8.ny), x: gx, y: gy, nx: g8.nx, ny: g8.ny, ex: g8.ex, ey: g8.ey } : { lado, x, y });
-          saidas.push({ fora, ini: [gx, gy], o1: r(-3, 3), o2: r(-3, 3) });
+          saidas.push({ fora, ini: [gx, gy], o1: r(-3, 3), o2: r(-3, 3), reta: novo && !g8 ? lado : null });
         }
       }
       // (lote 8) a praça perto de um portão (sorteado entre eles): para dentro da cidade, a uns sete quadrados dele
@@ -347,7 +350,9 @@ const Cidade = (() => {
         }
       }
       for (const sd of saidas) {
-        const [x, y] = sd.ini, ang = Math.atan2(praca.y - y, praca.x - x), meio = [(x + praca.x) / 2 - Math.sin(ang) * sd.o1, (y + praca.y) / 2 + Math.cos(ang) * sd.o2];
+        const [x, y] = sd.ini;
+        if (sd.reta && T8.praca !== 'portao') { ruas.push({ k: 'principal', hw: T.hw, pts: reta(sd.fora, [x, y]).concat(reta([x, y], sd.reta === 'n' || sd.reta === 's' ? [x, praca.y] : [praca.x, y]).slice(1)) }); continue; }
+        const ang = Math.atan2(praca.y - y, praca.x - x), meio = [(x + praca.x) / 2 - Math.sin(ang) * sd.o1, (y + praca.y) / 2 + Math.cos(ang) * sd.o2];
         ruas.push({ k: 'principal', hw: T.hw, pts: reta(sd.fora, [x, y]).concat(curva([x, y], meio, [praca.x, praca.y]).slice(1)) });
       }
       // (com mar) a rua do porto: da praça até o cais
@@ -356,7 +361,7 @@ const Cidade = (() => {
         ruas.push({ k: 'principal', hw: T.hw, pts: curva([praca.x, praca.y], [(praca.x + fim[0]) / 2 + (mar.horiz ? q : 0), (praca.y + fim[1]) / 2 + (mar.horiz ? 0 : q)], fim) });
       }
       // o anel, por dentro da muralha (nas cidades maiores); com mar, ele não passa pelo lado da água (fica aberto ali)
-      if (ring && T.anel) {
+      if (ring && (T.anel || novo)) {
         const cx = mar ? centroDoAnel[0] : W / 2, cy = mar ? centroDoAnel[1] : H / 2, pts = ring.map(([x, y]) => { const dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy); return [x + dx / d * 3.2, y + dy / d * 3.2]; });
         const anel = [];
         for (let k = 0; k < (aberto < 0 ? NR : NR - 1); k++) { const i = (aberto + 1 + k) % NR, seg = reta(pts[i], pts[(i + 1) % NR]); anel.push(...(k ? seg.slice(1) : seg)); }
@@ -440,9 +445,14 @@ const Cidade = (() => {
           if (cabe(x, y, tw, th, 1)) { const porta = portaNoLado(x, y, tw, th, ladoPara(x, y, tw, th, praca.x, praca.y)); grandes.push({ tipo: 'templo', x, y, w: tw, h: th, porta, bairro: 'centro' }); ocupar(x, y, tw, th, 3); caminho(porta); feito = true; }
         }
       }
+      // quanto o lugar é bom: a distância do meio do lado até a rua, na direção dela (a rua colada, sem espaço, também não serve)
+      const notaDoLugar = (x, y, pw, ph) => { let m = 40; for (const [cx, cy, dx, dy] of [[x + pw / 2, y - 1, 0, -1], [x + pw / 2, y + ph, 0, 1], [x - 1, y + ph / 2, -1, 0], [x + pw, y + ph / 2, 1, 0]]) for (let t = 0; t < 12; t++) { const v = at(Math.floor(cx + dx * t), Math.floor(cy + dy * t)); if (v === 1) { m = Math.min(m, Math.abs(t - 1)); break; } if (v !== 0) break; } return m + Math.hypot(x + pw / 2 - praca.x, y + ph / 2 - praca.y) * 0.05 + rnd() * 0.5; };
       const patio = (bairro, pw, ph, tipo, bw, bh) => {
+        // (lote 429) entre os lugares sorteados, o melhor: o portão a um ou dois quadrados de uma rua principal
+        let lugar = null;
+        if (novo) for (let k = 0; k < 600; k++) { const x = ri(2, W - pw - 2), y = ri(2, H - ph - 2); if (bairroDe(x + pw / 2, y + ph / 2) !== bairro || !cabe(x, y, pw, ph, 1)) continue; const n = notaDoLugar(x, y, pw, ph); if (!lugar || n < lugar[0]) lugar = [n, x, y]; }
         for (let k = 0; k < 600; k++) {
-          const x = ri(2, W - pw - 2), y = ri(2, H - ph - 2);
+          const x = lugar ? lugar[1] : ri(2, W - pw - 2), y = lugar ? lugar[2] : ri(2, H - ph - 2);
           if (bairroDe(x + pw / 2, y + ph / 2) !== bairro || !cabe(x, y, pw, ph, 1)) continue;
           const [rx, ry] = ruaPerto(x + pw / 2, y + ph / 2), portao = portaNoLado(x, y, pw, ph, ladoPara(x, y, pw, ph, rx, ry));
           ocupar(x, y, pw, ph, 7);
@@ -481,8 +491,10 @@ const Cidade = (() => {
           break;
         }
       }
+      const lwN = tam === 'pequena' ? 8 : 10, lhN = tam === 'pequena' ? 7 : 8; let lugarL = null;
+      if (novo) for (let k = 0; k < 600; k++) { const x = ri(2, W - lwN - 2), y = ri(2, H - lhN - 2); if (bairroDe(x + lwN / 2, y + lhN / 2) !== 'mercado' || !cabe(x, y, lwN, lhN, 1)) continue; const n = notaDoLugar(x, y, lwN, lhN); if (!lugarL || n < lugarL[0]) lugarL = [n, x, y]; }
       for (let k = 0; k < 600 && !largo; k++) {
-        const lw = tam === 'pequena' ? 8 : 10, lh = tam === 'pequena' ? 7 : 8, x = ri(2, W - lw - 2), y = ri(2, H - lh - 2);
+        const lw = lwN, lh = lhN, x = lugarL ? lugarL[1] : ri(2, W - lw - 2), y = lugarL ? lugarL[2] : ri(2, H - lh - 2);
         if (bairroDe(x + lw / 2, y + lh / 2) !== 'mercado' || !cabe(x, y, lw, lh, 1)) continue;
         // o palco de madeira (os pregões, os bardos, a forca), num canto do largo: as barracas não caem nele
         const palco = { x: rnd() < 0.5 ? x + 1 : x + lw - 4, y: rnd() < 0.5 ? y + 1 : y + lh - 3, w: 3, h: 2 };
@@ -496,8 +508,8 @@ const Cidade = (() => {
       // (com mar, a grade para no cais)
       if (mar) { const q = mar.b + (mar.lado === 's' || mar.lado === 'l' ? -4.5 : 4.5); if (mar.lado === 's') y1 = q; else if (mar.lado === 'n') y0 = q; else if (mar.lado === 'l') x1 = q; else x0 = q; }
       const xs = [], ys = [];
-      for (let x = x0 + ri(T.passoX[0], T.passoX[1]); x < x1 - 4; x += ri(T.passoX[0], T.passoX[1])) xs.push(x + r(-0.8, 0.8));
-      for (let y = y0 + ri(T.passoY[0], T.passoY[1]); y < y1 - 4; y += ri(T.passoY[0], T.passoY[1])) ys.push(y + r(-0.8, 0.8));
+      if (!novo) for (let x = x0 + ri(T.passoX[0], T.passoX[1]); x < x1 - 4; x += ri(T.passoX[0], T.passoX[1])) xs.push(x + r(-0.8, 0.8));
+      if (!novo) for (let y = y0 + ri(T.passoY[0], T.passoY[1]); y < y1 - 4; y += ri(T.passoY[0], T.passoY[1])) ys.push(y + r(-0.8, 0.8));
       const cortes = [y0].concat(ys, [y1]), cortesX = [x0].concat(xs, [x1]);
       const bloqueia = ([x, y]) => {
         if (mar && mar.d(x, y) < 4.3) return true;
@@ -512,6 +524,7 @@ const Cidade = (() => {
         for (const pt of pts) { if (bloqueia(pt)) fecha(); else pedaco.push(pt); }
         fecha();
       };
+      if (novo) malhaNova();
       for (const x of xs) for (let i = 1; i < cortes.length; i++) if (rnd() > 0.12) tenta(reta([x + r(-0.5, 0.5), cortes[i - 1]], [x + r(-0.5, 0.5), cortes[i]]));
       for (const y of ys) for (let i = 1; i < cortesX.length; i++) if (rnd() > 0.12) tenta(reta([cortesX[i - 1], y + r(-0.5, 0.5)], [cortesX[i], y + r(-0.5, 0.5)]));
       // as pontes: onde o rio cruza uma rua
@@ -523,6 +536,126 @@ const Cidade = (() => {
           const t = fa / (fa - fb), x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
           if (!pontes.some(p => Math.hypot(p.x - x, p.y - y) < 3)) pontes.push({ x, y, ang: Math.atan2(by - ay, bx - ax), comp: 2 * rio.hw + 1.6, larg: 2 * ru.hw + 0.5 });
         }
+      }
+      /* (lote 429) A MALHA: as ruas como numa cidade que cresceu em volta da praça.
+         1. As ruas da margem: uma de cada lado do rio, por dentro da muralha.
+         2. Os quarteirões: cada quarto da cidade (entre as ruas principais e a rua da muralha) é partido em dois, e cada
+            parte em dois, até o quarteirão ficar do tamanho do bairro (pequeno no pobre, grande no nobre). Cada rua nova
+            vai de uma rua a outra: nasce ligada nas duas pontas (cruzamentos em T). Ela desvia dos prédios grandes.
+         3. A conferência: a rua que bate no rio para na rua da margem (ou atravessa, se não há ponte por perto); a ponta
+            solta vai até a próxima rua ou é cortada no último cruzamento; a rua que não chega à praça sai. */
+      function malhaNova() {
+        const ANDA = v => v === 0 || v === 1 || v === 10, cel = (x, y) => at(Math.floor(x), Math.floor(y));
+        const larg = b => (b === 'pobres' ? 0.8 : 1), poe = (k, hw, pts, extra) => { const ru = Object.assign({ k, hw, pts }, extra); ruas.push(ru); marcar(pts, hw + 0.25, 1, v => v === 0); return ru; };
+        // 1) as ruas da margem
+        const margem = R => {
+          if (!R || R.pts.length < 4) return;
+          for (const l of [-1, 1]) {
+            const d = R.hw + 1.35, off = R.pts.map((q, i) => { const a = R.pts[Math.max(0, i - 3)], b = R.pts[Math.min(R.pts.length - 1, i + 3)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / L * d * l, q[1] + (b[0] - a[0]) / L * d * l]; });
+            // (a faixa estreita entre o rio e a muralha já tem a rua da muralha: outra colada nela não faz sentido)
+            { let n = 0, c = 0; for (const q of off) { if (!ring || !dentroPoli(ring, q[0], q[1])) continue; n++; if (ruas.some(ru => ru.k !== 'rua' && distLinha(ru.pts, q[0], q[1]) < 6.5 && ru.k === 'anel')) c++; } if (n && c > n * 0.45) continue; }
+            let ped = [];
+            const fecha = () => { if (ped.length > 14) poe('rua', 0.9, ped, { margem: true }); ped = []; };
+            for (const q of off) { const v = cel(q[0], q[1]); if (ANDA(v) && !bloqueia(q) && !(mar && mar.d(q[0], q[1]) < 3) && (!ring || ring.every((pt, i) => i === aberto || distSeg(q[0], q[1], pt[0], pt[1], ring[(i + 1) % NR][0], ring[(i + 1) % NR][1]) > 2.6))) ped.push(q); else fecha(); }
+            fecha();
+          }
+        };
+        margem(rio); margem(afluente);
+        // (as pontes que já vão existir: as ruas principais e a da muralha)
+        const jaPonte = []; if (agua) for (const ru of ruas) for (const q of Tracado.cruzamentos(ru.pts, agua)) if (!q.lago) jaPonte.push([q.x, q.y]);
+        const dRio = (x, y) => (agua ? Tracado.agua(agua).dist(x, y) : 99);
+        // 2) os quarteirões
+        const TAMQ = { centro: [12, 17], nobres: [16, 24], mercado: [12, 18], pobres: [10, 14], quartel: [14, 22], rio: [12, 18], porto: [12, 18] };
+        const passa = (vert, pos0, a, b) => {      // a rua inteira cabe? (não corta prédio grande nem corre colada noutra rua)
+          let ruim = 0, cola = 0, n = 0;
+          for (let t = a + 1; t < b - 1; t += 0.5) {
+            const x = vert ? pos0 : t, y = vert ? t : pos0; n++;
+            if (bloqueia([x, y])) return null;
+            const v = cel(x, y); if (v === 5 || v === 6 || v === 9) { ruim++; continue; }
+            if (v === 2) continue;
+            for (const e of [-4.5, -3, 3, 4.5]) if (cel(vert ? x + e : x, vert ? y : y + e) === 1 && cel(vert ? x + e : x + 1.5, vert ? y + 1.5 : y + e) === 1 && cel(vert ? x + e : x - 1.5, vert ? y - 1.5 : y + e) === 1) { cola++; break; }
+          }
+          return n && ruim < n * 0.75 && cola < n * 0.2 ? cola / n : null;
+        };
+        const traca = (vert, pos0, a, b) => {
+          let ped = [], molhado = null;
+          const hw = larg(bairroDe(vert ? pos0 : (a + b) / 2, vert ? (a + b) / 2 : pos0));
+          const fecha = () => { if (ped.length >= 7) poe('rua', hw, ped); ped = []; };
+          for (let t = a; t <= b + 0.01; t += 0.5) {
+            const q = vert ? [pos0, t] : [t, pos0], v = cel(q[0], q[1]);
+            if (v === 2 && !(mar && mar.d(q[0], q[1]) < 4)) {      // a água: atravessa só se não há ponte por perto
+              if (!molhado) molhado = { q, vai: !jaPonte.some(j => Math.hypot(j[0] - q[0], j[1] - q[1]) < 19) && dRio(q[0], q[1]) < 1.5 };
+              if (molhado.vai) { ped.push(q); continue; }
+              fecha(); continue;
+            }
+            if (molhado) { if (molhado.vai) jaPonte.push(molhado.q); molhado = null; }
+            if (!ANDA(v) || bloqueia(q)) { fecha(); continue; }
+            ped.push(q);
+          }
+          fecha();
+        };
+        const parte = (X0, Y0, X1, Y1, n) => {
+          const w = X1 - X0, h = Y1 - Y0, b = bairroDe((X0 + X1) / 2, (Y0 + Y1) / 2), [mi, ma] = TAMQ[b];
+          if (n > 6) return;
+          const tenta2 = vert => {
+            const L = vert ? w : h, a = vert ? X0 : Y0; if (L < mi * 1.75 || L < (vert ? h : w) * 0.6 && L < ma) return null;
+            let melhor = null;
+            for (let k = 0; k < 24; k++) {
+              const pos0 = Math.round((a + mi * 0.85 + rnd() * (L - mi * 1.7)) * 2) / 2, c = passa(vert, pos0, vert ? Y0 : X0, vert ? Y1 : X1); if (c == null) continue;
+              const nota = Math.abs((pos0 - a) / L - 0.5) + c * 2 + rnd() * 0.18; if (!melhor || nota < melhor[0]) melhor = [nota, pos0];
+            }
+            return melhor && melhor[1];
+          };
+          if (w <= ma && h <= ma) return;
+          const deitado = w >= h; let vert = deitado, pos0 = tenta2(vert); if (pos0 == null) { vert = !vert; pos0 = tenta2(vert); } if (pos0 == null) return;
+          traca(vert, pos0, vert ? Y0 : X0, vert ? Y1 : X1);
+          if (vert) { parte(X0, Y0, pos0, Y1, n + 1); parte(pos0, Y0, X1, Y1, n + 1); } else { parte(X0, Y0, X1, pos0, n + 1); parte(X0, pos0, X1, Y1, n + 1); }
+        };
+        const eixo = (lado, vert) => { const sd = saidas.find(q => q.reta === lado); return sd ? sd.ini[vert ? 0 : 1] : vert ? praca.x : praca.y; };
+        const fx0 = ring ? x0 + 1.2 : x0 + 4, fx1 = ring ? x1 - 1.2 : x1 - 4, fy0 = ring ? y0 + 1.2 : y0 + 4, fy1 = ring ? y1 - 1.2 : y1 - 4;
+        // (o lado sem portão também tem a rua dele, da praça até a da muralha)
+        for (const l of ['n', 's', 'o', 'l']) if (!saidas.some(q => q.reta === l) && !T8.portoes.length && !(mar && mar.lado === l)) { const vert = l === 'n' || l === 's'; traca(vert, Math.round((vert ? praca.x : praca.y) * 2) / 2, l === 'n' ? fy0 : l === 'o' ? fx0 : vert ? praca.y : praca.x, l === 's' ? fy1 : l === 'l' ? fx1 : vert ? praca.y : praca.x); }
+        // (os quatro quartos: a divisa de cada lado é a rua principal daquele lado)
+        parte(fx0, fy0, eixo('n', true), eixo('o', false), 0); parte(eixo('n', true), fy0, fx1, eixo('l', false), 0);
+        parte(fx0, eixo('o', false), eixo('s', true), fy1, 0); parte(eixo('s', true), eixo('l', false), fx1, fy1, 0);
+        // os portões dos pátios: um caminho calçado até a rua (sem ele, o pátio ficava no meio do gramado)
+        for (const pt of patios) {
+          let [i, j] = foraDaPorta(pt.portao); const [dx, dy] = passoPraFora(pt.portao), pts = [[i + 0.5 - dx * 0.5, j + 0.5 - dy * 0.5]]; let achou = false;
+          for (let k = 0; k < 14; k++, i += dx, j += dy) { const v = at(i, j); if (v === 1) { pts.push([i + 0.5, j + 0.5]); achou = true; break; } if (v !== 0 && v !== 10) break; pts.push([i + 0.5, j + 0.5]); }
+          if (achou && pts.length > 1) { ruas.push({ k: 'rua', hw: 0.8, pts, entrada: true }); for (const [x, y] of pts) if (at(Math.floor(x), Math.floor(y)) === 10) pos(Math.floor(x), Math.floor(y), 1); marcar(pts, 0.9, 1, v => v === 0); }
+        }
+        conferir();
+      }
+      // 3) as pontas soltas e as ruas que não chegam à praça
+      function conferir() {
+        const lig = (ru, q, folga) => Math.hypot(q[0] - praca.x, q[1] - praca.y) < praca.r + 0.6 || (cais && dentroPoli(cais.pts, q[0], q[1])) || ruas.some(o2 => o2 !== ru && !o2.morta && distLinha(o2.pts, q[0], q[1]) < o2.hw + folga);
+        const livreEm = q => { const v = at(Math.floor(q[0]), Math.floor(q[1])); return (v === 0 || v === 1 || v === 10) && !bloqueia(q); };
+        for (let volta = 0; volta < 6; volta++) for (const ru of ruas) {
+          if (ru.k !== 'rua' || ru.entrada || ru.morta) continue;
+          for (const fim of [0, 1]) {
+            const pts = ru.pts, n = pts.length; if (n < 3) break;
+            const q = fim ? pts[n - 1] : pts[0], a = fim ? pts[Math.max(0, n - 4)] : pts[Math.min(n - 1, 3)]; if (lig(ru, q, 0.4)) continue;
+            const L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, u = [(q[0] - a[0]) / L, (q[1] - a[1]) / L], mais = []; let ok = false;
+            for (let t = 0.5; t < 9; t += 0.5) { const z = [q[0] + u[0] * t, q[1] + u[1] * t]; if (!livreEm(z)) break; mais.push(z); if (lig(ru, z, 0)) { ok = true; break; } }
+            if (ok) { if (fim) pts.push(...mais); else pts.unshift(...mais.reverse()); continue; }
+            // sem saída: corta no último cruzamento
+            let k = fim ? n - 1 : 0; while (k >= 0 && k < n && !lig(ru, pts[k], 0.2)) k += fim ? -1 : 1;
+            if (k < 0 || k >= n) { ru.morta = true; break; }
+            if (fim) pts.length = k + 1; else pts.splice(0, k);
+            if (pts.length < 6) { ru.morta = true; break; }
+          }
+        }
+        // o que se alcança a pé, a partir da praça (de rua em rua)
+        const vivas = ruas.filter(ru => !ru.morta), perto2 = (a, b) => { const f = a.hw + b.hw; for (const q of [a.pts[0], a.pts[a.pts.length - 1]]) if (distLinha(b.pts, q[0], q[1]) < f) return true; for (const q of [b.pts[0], b.pts[b.pts.length - 1]]) if (distLinha(a.pts, q[0], q[1]) < f) return true; return a.pts.some((q, i) => i % 2 === 0 && distLinha(b.pts, q[0], q[1]) < 0.6); };
+        const ok2 = new Set(vivas.filter(ru => distLinha(ru.pts, praca.x, praca.y) < praca.r + 0.6)); let cresceu = true;
+        while (cresceu) { cresceu = false; for (const ru of vivas) if (!ok2.has(ru) && [...ok2].some(o2 => perto2(ru, o2))) { ok2.add(ru); cresceu = true; } }
+        const fica = vivas.filter(ru => ok2.has(ru) || ru.k !== 'rua');
+        // a ocupação outra vez, só com as ruas que ficaram
+        for (let k = 0; k < occ.length; k++) if (occ[k] === 1) occ[k] = 0;
+        ruas.length = 0; ruas.push(...fica);
+        if (cais) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (occ[j * W + i] === 0 && dentroPoli(cais.pts, i + 0.5, j + 0.5)) pos(i, j, 1);
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (occ[j * W + i] === 0 && Math.hypot(i + 0.5 - praca.x, j + 0.5 - praca.y) <= praca.r + 0.3) pos(i, j, 1);
+        for (const ru of ruas) marcar(ru.pts, ru.hw + 0.25, 1, v => v === 0 || v === 10 && ru.entrada || (ru.k === 'principal' && v === 6));
       }
       /* (lote 8) As pontes pela conta nova: cada vez que uma rua cruza a água (o rio, o afluente; o lago não tem ponte), na
          ordem de importância (as ruas principais, o anel, as de bairro; e a mais perto da praça primeiro), até o tanto
@@ -606,7 +739,10 @@ const Cidade = (() => {
       for (const lado of ['n', 's', 'o', 'l']) { const [dx, dy] = DIR[lado]; if (at(i + dx, j + dy) === 1) frentes.push({ i, j, lado, pr: principal[j * W + i] }); }
     }
     for (let i = frentes.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)) % (i + 1); [frentes[i], frentes[k]] = [frentes[k], frentes[i]]; }
-    frentes.sort((a, b) => b.pr - a.pr);
+    // (lote 429) a cidade enche da praça para fora, em fileiras: quem está nas ruas principais e perto da praça primeiro (as
+    // folgas sobram perto da muralha, onde ficam as hortas), e não uma casa aqui e outra ali no meio do gramado
+    if (o.log !== 1) { for (const f of frentes) f.nt = Math.hypot(f.i + 0.5 - praca.x, f.j + 0.5 - praca.y) - f.pr * 9 + rnd() * 5; frentes.sort((a, b) => a.nt - b.nt); }
+    else frentes.sort((a, b) => b.pr - a.pr);
     const especiais = ['taverna', 'taverna', 'ferraria', 'armazem', 'armazem'].concat(tam === 'pequena' ? [] : ['armazem', 'ferraria']);
     // (lote 61) os prédios públicos: os banhos, a guilda e a escola (mais um de cada na grande), entre os primeiros
     if (o.publicos) especiais.unshift(...(tam === 'grande' || tam === 'capital' ? ['guilda', 'banhos', 'escola', 'guilda', 'banhos'] : ['guilda', 'banhos', 'escola']));
@@ -687,6 +823,8 @@ const Cidade = (() => {
       if (at(i, j) !== 0 || rq() > 0.3) continue;
       const w = 2 + Math.floor(rq() * 3), h = 2 + Math.floor(rq() * 2);
       if (!livre(i, j, w, h) || !longeDaRua(i, j, w, h)) continue;
+      // (lote 429) o quintal é de alguém: nos fundos de uma casa, a até três quadrados dela
+      if (o.log !== 1 && !predios.some(q => i < q.x + q.w + 3 && i + w > q.x - 3 && j < q.y + q.h + 3 && j + h > q.y - 3)) continue;
       const b = bairroDe(i + w / 2, j + h / 2), k = b === 'nobres' ? 'jardim' : b === 'mercado' || b === 'rio' ? (rq() < 0.6 ? 'terreiro' : 'horta') : rq() < 0.65 ? 'horta' : 'terreiro';
       quintais.push({ x: i, y: j, w, h, k }); ocupar(i, j, w, h, 8);
     }
@@ -722,6 +860,21 @@ const Cidade = (() => {
       if (ra() < pr) { arvores.push({ x: cx + rr(-0.25, 0.25), y: cy + rr(-0.25, 0.25), r: rr(0.6, 1.15) }); pos(i, j, 4); }
     }
     const postes = [];
+    /* (lote 429) a iluminação de uma cidade de verdade: os postes na beira da rua, um de cada lado, a passo certo — nas ruas
+       principais a cada oito quadrados, nas outras a cada treze; o bairro nobre bem claro, o bairro pobre quase sem luz; um em
+       cada ponta de ponte. (Antes eles se amontoavam na praça e o resto da cidade ficava no escuro.) */
+    if (o.log !== 1) {
+      const MAXP = tam === 'capital' ? 60 : tam === 'grande' ? 44 : 34, longe = (x, y, d) => postes.every(q => Math.hypot(q.x + 0.5 - x, q.y + 0.5 - y) >= d) && Math.hypot(x - praca.x, y - praca.y) > praca.r + 3;
+      const poe = (x, y, d) => { const i = Math.floor(x), j = Math.floor(y), v = at(i, j); if (postes.length >= MAXP || (v !== 0 && v !== 1 && v !== 4) || !longe(x, y, d)) return false; if (pontes.some(q => Math.hypot(q.x - x, q.y - y) < q.comp / 2)) return false; postes.push({ x: i, y: j }); if (v === 0) pos(i, j, 4); return true; };
+      for (const [quem, passo] of [[ru => ru.k === 'principal', 16], [ru => ru.k !== 'principal' && !ru.entrada, 26]]) for (const ru of ruas) {
+        if (!quem(ru)) continue; let l = 1;
+        for (let s = 5; s < ru.pts.length - 3; s += 1) {
+          const q = ru.pts[s], z = ru.pts[Math.min(ru.pts.length - 1, s + 1)], L = Math.hypot(z[0] - q[0], z[1] - q[1]) || 1, b = bairroDe(q[0], q[1]); if (b === 'pobres' && ru.k !== 'principal' && ra() < 0.75) { s += passo; continue; }
+          const d = ru.hw - 0.35, x = q[0] - (z[1] - q[1]) / L * d * l, y = q[1] + (z[0] - q[0]) / L * d * l;
+          if (poe(x, y, passo / 2 - 1)) { l = -l; s += passo - 1; }
+        }
+      }
+    } else
     for (const ru of ruas) if (ru.k === 'principal') for (let s = 4; s < ru.pts.length - 4; s += 18) {
       const p = ru.pts[s], q = ru.pts[s + 1], ang = Math.atan2(q[1] - p[1], q[0] - p[0]), lado = (s / 18) % 2 ? 1 : -1;
       const x = Math.floor(p[0] - Math.sin(ang) * lado * (ru.hw + 0.6)), y = Math.floor(p[1] + Math.cos(ang) * lado * (ru.hw + 0.6));
@@ -1290,7 +1443,8 @@ const Cidade = (() => {
       for (const ob of n.objetos) if (dentro(ob.x, ob.y) && Props.P[ob.id]) { const t = Props.novo(sc, ob.id, ob.x * c, ob.y * c, ob.s || 1, false); if (ob.rot) t.rot = ob.rot; sc.tokens.push(t); }
       if (dentro(n.entrada.x, n.entrada.y)) { const t = Props.novo(sc, 'entrada', n.entrada.x * c, n.entrada.y * c, 1, true); t.size = 0.75; t.x += c * 0.125; t.y += c * 0.125; t.gera = n.entrada.gera; sc.tokens.push(t); }
     }
-    for (const l of p.postes) objeto(poste, l.x, l.y);
+    // (lote 429) a luz de cada poste clareia o pedaço dele (as quatro da praça somadas estouravam no branco)
+    for (const l of p.postes) { const n0 = sc.tokens.length; objeto(poste, l.x, l.y); const t = sc.tokens[n0]; if (t && t.light && t.light.on && p.postes.length > 8) { t.light.bright = Math.min(t.light.bright, 1); t.light.dim = Math.min(t.light.dim, 5); } }
     // o relevo (as áreas de terreno, com a altura) e as formas de enfeite (travadas: arte de fundo)
     if (!op || op.relevo !== false) {
       for (const r of p.relevo || []) { const sh = Estilos.terrenoNaCena(r, c, 0, 0); if (r.t === 'agua' || (r.t === 'plataforma' && r.alt <= 2)) sh.a = 0.12; sc.shapes.push(sh); }     // (lote 54: o que o fundo já desenha fica leve)
@@ -1300,7 +1454,7 @@ const Cidade = (() => {
   }
   // os dados com que o mapa de bairros refaz a cidade (para recortar um bairro)
   // (o traçado vai sempre pela semente dele: refazer a cidade dá a mesma, mesmo quando um prédio travado não coube)
-  const geradoDe = (p, o) => ({ lugar: 'cidade', o: Object.assign({}, o, { modo: 'bairros' }), seed: p.seed, trava: Object.assign({ predios: [] }, travaDe(p), { ruas: p.sRuas }) });
+  const geradoDe = (p, o) => ({ lugar: 'cidade', o: Object.assign({}, o, { modo: 'bairros', log: 2 }), seed: p.seed, trava: Object.assign({ predios: [] }, travaDe(p), { ruas: p.sRuas }) });
   // (lote 427) os bairros, como áreas de cor: [{ b, cor, pts }] (o contorno das casas de cada um, em quadrados)
   const COR_BAIRRO = { centro: '#ffd24a', nobres: '#a878e8', mercado: '#ff9a3a', pobres: '#a87848', quartel: '#e0504a', rio: '#4a9ae0', porto: '#3ac8c0' };
   function tonsDosBairros(p) {
@@ -1425,7 +1579,7 @@ const Cidade = (() => {
   /* Gera a cena de um bairro a partir do marcador dele no mapa de bairros: o plano é refeito com o que a cena guardou
      (sc.gerado), o bairro é recortado e vira uma cena filha do mapa, com a Saída de volta e o marcador já ligado. */
   async function criarBairro(fora, t, nome) {
-    const g = fora.gerado, p0 = gerar(Object.assign({}, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), p = recorte(p0, t.gera.b);
+    const g = fora.gerado, p0 = gerar(Object.assign({ log: 1 }, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), p = recorte(p0, t.gera.b);
     if (!p) throw new Error('esse bairro não existe mais nesta cidade');
     const sc = newScene(String(nome || '').trim().slice(0, 60) || `${fora.name} — ${BAIRROS[t.gera.b].curto}`);
     sc.cols = p.W; sc.rows = p.H; sc.tone = fora.tone; sc.light = fora.light; sc.weather = Object.assign({}, fora.weather);
@@ -1450,7 +1604,7 @@ const Cidade = (() => {
     if (!isGM() || !g || g.lugar !== 'cidade' || !t || !t.gera || !BAIRROS[t.gera.b]) { UI.toast('Este marcador não sabe de que cidade ele é.'); return; }
     const K = UI.kit, { field, note } = K;
     let p = null;
-    try { p = recorte(gerar(Object.assign({}, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), t.gera.b); } catch (e) { console.error(e); }
+    try { p = recorte(gerar(Object.assign({ log: 1 }, g.o, { seed: g.seed, trava: g.trava, modo: 'completa' })), t.gera.b); } catch (e) { console.error(e); }
     if (!p) { UI.toast('Esse bairro não existe mais nesta cidade.'); return; }
     const cv = h('canvas', { class: 'ger-cv', id: 'bai-prev', width: 460, height: 330, 'aria-label': 'Prévia do bairro' });
     try {

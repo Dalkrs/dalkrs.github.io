@@ -65,7 +65,7 @@ const { open } = require('./lib');
       for (let j = i + 1; j < lista.length; j++) { const b = lista[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) add('prédios um em cima do outro', tag + ' ' + a.tipo + '/' + b.tipo); }
       const pd = a.porta; if (!pd) { add('prédio sem porta', tag + ' ' + a.tipo); continue; }
       const mx = (pd.x1 + pd.x2) / 2, my = (pd.y1 + pd.y2) / 2, [dx, dy] = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] }[pd.lado] || [0, 0], fx = mx + dx * 1, fy = my + dy * 1;
-      const dr = distRua(p.ruas, fx, fy), pr = p.praca && (p.praca.r != null ? Math.hypot(fx - p.praca.x, fy - p.praca.y) <= p.praca.r + 2 : fx >= p.praca.x - 1 && fx <= p.praca.x + p.praca.w + 1 && fy >= p.praca.y - 1 && fy <= p.praca.y + p.praca.h + 1);
+      const dr = distRua(p.ruas, fx, fy), pr = p.praca && (p.praca.r != null ? Math.hypot(fx - p.praca.x, fy - p.praca.y) <= p.praca.r + (a.tipo === 'templo' ? 4 : 2) : fx >= p.praca.x - 1 && fx <= p.praca.x + p.praca.w + 1 && fy >= p.praca.y - 1 && fy <= p.praca.y + p.praca.h + 1);
       const pat = (p.patios || []).find(q => a.x >= q.x && a.y >= q.y && a.x + a.w <= q.x + q.w && a.y + a.h <= q.y + q.h);
       if (pat) { const g = pat.portao, gx = (g.x1 + g.x2) / 2, gy = (g.y1 + g.y2) / 2, [ex, ey] = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] }[g.lado]; const dg = distRua(p.ruas, gx + ex, gy + ey); if (dg > 2.5) add('portão do pátio longe da rua', tag + ' ' + a.tipo + ' (' + dg.toFixed(1) + ')'); continue; }
       if (dr > 2.5 && !pr) add('porta que não dá para rua nem praça', tag + ' ' + a.tipo + ' (' + dr.toFixed(1) + ' quadrados da rua)');

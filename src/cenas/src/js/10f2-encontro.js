@@ -181,6 +181,30 @@ const Encontro = (() => {
       tipo = tipo || caminho;
       if (tipo === 'nenhum') return null;
       const hw = hwDe(tipo), pts = curva(ctrl), pecas = [];
+      /* (lote 429) a estrada contorna o lago: o ponto que cai na água (ou rente a ela) anda para fora, do meio do lago para a
+         margem, e a curva se arruma (antes, ela entrava no lago de um lado e saía do outro) */
+      for (const l of P.aguas) if (l.k === 'lago' && l.tipo !== 'gelo' && Array.isArray(l.pts) && l.pts.length > 3) {
+        const [lx, ly] = Paisagem.centro(l.pts), fecha = l.pts.concat([l.pts[0]]), ruim = q => Tracado.dentro(l.pts, q[0], q[1]) || Tracado.distLinha(fecha, q[0], q[1]) < hw + 0.7;
+        if (!K.dentro(lx, ly, 1) || !pts.some(ruim) || pts.some((q, i) => i > 0 && i < pts.length - 1 && Math.hypot(q[0] - lx, q[1] - ly) < 1.5)) continue;
+        if (ruim(pts[0]) || ruim(pts[pts.length - 1])) continue;
+        const empurra = q => { let k = 0; while (ruim(q) && k++ < 80) { const dx = q[0] - lx, dy = q[1] - ly, L = Math.hypot(dx, dy) || 1; q[0] += dx / L * 0.35; q[1] += dy / L * 0.35; } };
+        for (let i = 1; i < pts.length - 1; i++) { pts[i] = [pts[i][0], pts[i][1]]; empurra(pts[i]); }
+        for (let v = 0; v < 24; v++) { for (let i = 1; i < pts.length - 1; i++) pts[i] = [(pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4]; if (v % 4 === 3) for (let i = 1; i < pts.length - 1; i++) empurra(pts[i]); }
+      }
+      /* a estrada que corre junto do rio não some dentro dele: o trecho que encosta na água e sai do mesmo lado anda para a
+         margem (o que atravessa de verdade fica: ali vai a ponte) */
+      for (const rio of P.aguas) if (rio.k === 'rio' && Array.isArray(rio.pts) && rio.pts.length > 1 && rio.pts.length < 900) {
+        const min = rio.hw + hw + 0.45, perto = q => { let m = null; for (let i = 0; i + 1 < rio.pts.length; i++) { const [ax, ay] = rio.pts[i], [bx, by] = rio.pts[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; if (L2 < 1e-6) continue; const t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2)), x = ax + dx * t, y = ay + dy * t, d = Math.hypot(q[0] - x, q[1] - y); if (!m || d < m.d) m = { d, x, y, l: Math.sign(dx * (q[1] - ay) - dy * (q[0] - ax)) || 1, nx: -dy / Math.sqrt(L2), ny: dx / Math.sqrt(L2) }; } return m; };
+        const info = pts.map(perto); let i = 0;
+        while (i < pts.length) {
+          if (!info[i] || info[i].d >= min) { i++; continue; }
+          let j = i; while (j < pts.length && info[j] && info[j].d < min) j++;
+          const a = i > 0 ? info[i - 1].l : info[i].l, b = j < pts.length ? info[j].l : info[j - 1].l;
+          if (a === b && (i > 0 || j < pts.length)) { for (let k = i; k < j; k++) { const m = info[k]; pts[k] = [m.x + m.nx * a * min, m.y + m.ny * a * min]; }
+            for (let v = 0; v < 4; v++) for (let k = Math.max(1, i - 6); k < Math.min(pts.length - 1, j + 6); k++) pts[k] = [(pts[k - 1][0] + pts[k][0] * 2 + pts[k + 1][0]) / 4, (pts[k - 1][1] + pts[k][1] * 2 + pts[k + 1][1]) / 4]; }
+          i = j;
+        }
+      }
       let atual = [];
       for (const p of pts) {
         const v = at(Math.floor(p[0]), Math.floor(p[1]));
