@@ -369,6 +369,11 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### As marcas das magias e a corrente (lote 434)
+- `10i3b-marcas-arte.js`: pinta cada marca ponto a ponto (no ponto do mapa), pela distância até a beirada da área; olha o chão de baixo (grama, neve, água, copas). O que se mexe (brasa, fumaça, faísca) está em `vida()`. A marca guarda `g` (a forma da área), `tr` (o rastro), `c` (a cor) e `nt` (quando nasceu).
+- `10i3-marcas.js`: `toqueDe` usa `TC.habilidades.toqueAuto` (também sem elemento). O que muda de verdade no cenário mora numa marca `cenario` (`arv`, `ent`, `vol`); `Marcas.restaurar` devolve. O gelo não regrava mais o mapa.
+- `sp.cad = { n, d, p, q, ch, pa }`: a corrente (pula de alvo em alvo). Nos graus: `mais.cn` (pulos) e `mais.cc` (pulos com dano cheio). Cenas: `HabAcao.cadeia`, `tierEm`, e `cadeiaFx` no `08-render.js`. Testes: `lote436.js`, `fichas-corrente-lote434.test.js`.
+
 ### As armadilhas, as ações e o rio/estrada no Continuar (lotes 432 e 433)
 - `tc/habilidades.js`: `sp.arm` (a habilidade vira armadilha: tipo, quem dispara, turnos, máximo no mapa, por turno) e `sp.inv.acoes` (as armadilhas e habilidades da invocação, com o grau).
 - `10i7-armadilhas.js`: pôr, quem vê (dono e mestre), pisar, disparar (abre a janela Resolver), o menu do A e a seção do painel do token. O mestre é quem põe e dispara; o jogador pede. `t.armd` é a armadilha armada; `t.acoes`, o que o token sabe fazer. `06cl-props-armadilhas.js`: os desenhos.

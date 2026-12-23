@@ -207,6 +207,7 @@
     const quem = sp.f || sp.m === 'volta' ? ({ i: 'os inimigos', a: 'os aliados', t: 'todos' }[sp.q] || '') : '';
     if (sp.d) p.push('Dano' + de + ' tier ' + ROMx[sp.d]);
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
+    if (sp.cad) p.push(cadTxt(sp.cad));
     if (sp.sv) p.push(svTxt(sp.sv));      // (lote 412)
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
     if (sp.z) { const z = ZONAS.find(k => k[0] === sp.z.fx); p.push('cria ' + (z ? z.length > 1 && z[1].replace(/\s*\(.*\)/, '').toLowerCase() : 'uma zona') + (sp.z.r ? ' de raio ' + sp.z.r : '') + ' por ' + sp.z.t + ' turnos' + (sp.z.cr ? ' (' + { cresce: 'cresce ' + sp.z.cr.d + ' por vez, até ' + sp.z.cr.ate, diminui: 'diminui ' + sp.z.cr.d + ' por vez' + (sp.z.cr.ate ? ', até ' + sp.z.cr.ate : ', até sumir'), pulsa: 'pulsa até ' + sp.z.cr.ate + ' e volta' }[sp.z.cr.k] + ')' : '')); }      // (lote 331)
@@ -239,7 +240,7 @@
   function normMais(x) {
     const o = {}; if (!ehObj(x)) return o;
     // (lote 301) iv: + Vida da invocação (e da forma) · id: + Dano da invocação (tier) · it: + Tamanho (da invocação e da forma)
-    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r], ['sv', 0, 9999], ['ap', -500, 500], ['av', 0, 9999]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona · (lote 412) sv: + Sobrevida; ap: + % dos atributos herdados da invocação; av: + atributos próprios dela
+    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r], ['sv', 0, 9999], ['ap', -500, 500], ['av', 0, 9999], ['cn', 0, 12], ['cc', 0, 12]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona · (lote 412) sv: + Sobrevida; ap: + % dos atributos herdados da invocação; av: + atributos próprios dela
     return o;
   }
   // as condições: [[id, turnos, teste, 'a' (no alvo) | 's' (em si)]]
@@ -301,6 +302,8 @@
     // (lote 412) a sobrevida: k 'n' (um número) ou 'p' (% da Vida máxima de quem recebe), em quem ('si', 'alvos', 'ambos')
     // e quanto dura (0: até acabar; -1: até o fim do combate; 1 a 20: rodadas)
     if (ehObj(x.sv)) { const k = x.sv.k === 'p' ? 'p' : 'n'; o.sv = { k, v: int(x.sv.v, 1, k === 'p' ? 100 : 9999, 10), em: ['si', 'alvos', 'ambos'].includes(x.sv.em) ? x.sv.em : 'si', dur: int(x.sv.dur, -1, LIM.t, 0) }; }
+    // (lote 434) a corrente: pula do primeiro alvo para os próximos (só na mira de um alvo, sem área)
+    if (ehObj(x.cad) && m === 'alvo' && !f) { o.cad = { n: int(x.cad.n, 1, 12, 1), d: int(x.cad.d, 1, 10, 1), p: int(x.cad.p, 0, 2, 1), q: ['i', 'a', 't'].includes(x.cad.q) ? x.cad.q : 'i' }; const ch = int(x.cad.ch, 0, 12, 0); if (ch) o.cad.ch = ch; if (x.cad.pa) o.cad.pa = 1; }
     const c = normConds(x.c);
     if (c.length) o.c = c;
     if (ehObj(x.mv) && de(MOVER, x.mv.k, '')) o.mv = { k: x.mv.k, d: int(x.mv.d, 1, LIM.al, 2) };
@@ -335,7 +338,7 @@
     }
     // (lote 432) a armadilha: k o desenho; q quem dispara ('i' só os inimigos de quem pôs, 't' qualquer um); t os turnos (0: até
     // disparar); mx quantas no mapa (0: sem limite); pt quantas por rodada (0: sem limite); jt some junto com quem pôs
-    if (ehObj(x.arm)) { o.arm = { k: de(ARMADILHAS, x.arm.k, 'urso'), q: x.arm.q === 't' ? 't' : 'i', t: int(x.arm.t, 0, LIM.t, 0), mx: int(x.arm.mx, 0, 9, 3), pt: int(x.arm.pt, 0, 5, 1) }; if (x.arm.jt) o.arm.jt = 1; o.m = 'ponto'; o.al = int(x.al, 1, LIM.al, 6); delete o.inv; }
+    if (ehObj(x.arm)) { o.arm = { k: de(ARMADILHAS, x.arm.k, 'urso'), q: x.arm.q === 't' ? 't' : 'i', t: int(x.arm.t, 0, LIM.t, 0), mx: int(x.arm.mx, 0, 9, 3), pt: int(x.arm.pt, 0, 5, 1) }; if (x.arm.jt) o.arm.jt = 1; o.m = 'ponto'; o.al = int(x.al, 1, LIM.al, 6); delete o.inv; delete o.cad; }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: TAM_TF.includes(Number(x.tf.tam)) ? Number(x.tf.tam) : 1, vida: int(x.tf.vida, 0, 9999, 0) };      // (lote 360) tam: 0 (não muda), ½, 1 a 4
     // (lote 322) o efeito especial
@@ -459,7 +462,7 @@
   const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= NG);
   // a soma do que melhora até o grau g (e no Overdrive)
   function somaMais(h, g, od) {
-    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0, sv: 0, ap: 0, av: 0 };
+    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0, sv: 0, ap: 0, av: 0, cn: 0, cc: 0 };
     const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
     if (h && h.graus) for (let i = 0; i < Math.min(NG, g); i++) pega(h.graus[i].mais);
     if (od && h && h.od) pega(h.od.mais);
@@ -517,6 +520,7 @@
     }
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
     if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) { const i = TAM_INV.indexOf(sp.inv.tam); sp.inv.tam = TAM_INV[Math.min(TAM_INV.length - 1, (i < 0 ? 2 : i) + s.it)]; } }      // (lote 384) um degrau por ponto (¼ → ½ → 1 → 2…)
+    if (sp.cad) { sp.cad.n = Math.min(12, sp.cad.n + s.cn); if (s.cc) sp.cad.ch = Math.min(12, (sp.cad.ch || 0) + s.cc); }      // (lote 434) os graus: mais pulos, e mais pulos com o dano cheio
     if (sp.sv && s.sv) sp.sv.v = Math.min(sp.sv.k === 'p' ? 100 : 9999, sp.sv.v + s.sv);      // (lote 412)
     if (sp.inv && sp.inv.acoes) { const ac = sp.inv.acoes.filter(y => od || y.g <= g); if (ac.length) sp.inv.acoes = ac; else delete sp.inv.acoes; }      // (lote 432) só as ações já abertas neste grau
     if (sp.inv && sp.inv.atk && s.id) sp.inv.atk = sp.inv.atk.map(t => Object.assign({}, t, { dn: Math.min(5, t.dn + s.id) }));
@@ -547,6 +551,8 @@
     if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); if (sp.arm) out.push('armadilha'); }
     return out.length ? out : ['nenhum'];
   }
+  // (lote 434) a corrente em texto
+  const cadTxt = k => 'pula para ' + (k.n >= 12 ? 'até 12' : 'mais ' + k.n) + (k.d > 1 ? ' (até ' + k.d + ' de distância)' : ' (ao lado)') + (k.p === 1 ? ', com 1 tier a menos' : k.p === 2 ? ', perdendo 1 tier por pulo' : '') + (k.ch ? (k.ch === 1 ? ', o primeiro' : ', os ' + k.ch + ' primeiros') + ' com o dano cheio' : '') + (k.pa ? ', até alguém se esquivar' : '');
   // um resumo curto do que ela faz (para a lista e a prévia)
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
@@ -558,6 +564,7 @@
       p.push(mira + (sp.al ? ' (até ' + sp.al + ')' : ''));
       if (sp.f || sp.m === 'volta') p.push(((FORMAS.find(x => x[0] === sp.f) || [])[1] || 'Círculo') + ' de ' + sp.r + ' · ' + ((QUEM.find(x => x[0] === sp.q) || [])[1] || '').toLowerCase() + (sp.mx ? ' (até ' + sp.mx + ')' : ''));
       if (sp.d) p.push('Dano tier ' + ROM[sp.d]);
+      if (sp.cad) p.push(cadTxt(sp.cad));
       if (sp.cu) p.push('Cura tier ' + ROM[sp.cu]);
       if (sp.sv) p.push('Sobrevida ' + (sp.sv.k === 'p' ? sp.sv.v + '%' : sp.sv.v));
       for (const c of sp.c || []) p.push(((CONDS.find(k => k[0] === c[0]) || [])[1] || c[0]) + (c[1] ? ' ' + c[1] + 't' : '') + (c[2] ? ' (teste ' + ((TESTES.find(k => k[0] === c[2]) || [])[1] || c[2]) + ')' : '') + (c[3] === 's' ? ' em você' : ''));
@@ -635,13 +642,31 @@
   /* (lote 299) O toque no mundo: a marca que a habilidade deixa no chão e o que ela faz em volta (as Cenas, 10i3-marcas.js).
      '' = automático pelo elemento; 'nada' = não mexe no mapa. */
   const TOQUES = Object.freeze([
-    ['queimado', 'Chão queimado', 'acende tochas, queima móveis, clareia'], ['raio', 'Chão rachado', 'clarão na tela'], ['gelo', 'Gelo', 'congela a água (4 rodadas)'],
-    ['poca', 'Poça', 'apaga o fogo (3 rodadas)'], ['raizes', 'Raízes e mato', 'fica no chão'], ['vento', 'Folhas e poeira', 'apaga o fogo (1 rodada)'],
+    ['queimado', 'Chão queimado', 'queima árvores e móveis, clareia'], ['raio', 'Chão rachado', 'racha árvores, corre pela água'], ['gelo', 'Gelo', 'congela a água em volta (4 rodadas)'],
+    ['poca', 'Poça', 'apaga o fogo (3 rodadas)'], ['raizes', 'Raízes e mato', 'fica no chão'], ['vento', 'Folhas e poeira', 'apaga o fogo, derruba objetos leves'],
     ['luz', 'Chão brilhando', 'clareia e revela o escondido (2 rodadas)'], ['sombra', 'Sombra', 'mancha escura (3 rodadas)'], ['psi', 'Névoa rosa', '2 rodadas'],
-    ['cratera', 'Cratera', 'quebra portas, a tela treme'], ['sangue', 'Sangue', 'fica no chão'],
+    ['cratera', 'Cratera', 'quebra portas, muros e cercas'], ['sangue', 'Sangue', 'fica no chão'],
+    // (lote 434) para as que não têm elemento
+    ['corte', 'Cortes no chão', 'fica no chão'], ['explosao', 'Explosão', 'fuligem, fica no chão'], ['fios', 'Fios', 'linhas esticadas (4 rodadas)'], ['esporos', 'Esporos', 'cogumelos e pó (3 rodadas)'], ['ossos', 'Ossos', 'fica no chão'],
+    ['engrenagem', 'Engrenagens e óleo', 'fica no chão'], ['circulo', 'Círculo mágico', 'na cor da magia (2 rodadas)'], ['tempo', 'Areia do tempo', 'um relógio no chão (3 rodadas)'],
   ]);
   const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
-  function toqueAuto(h) { return TOQUE_DO_EL[h && h.el] || (h && h.td === 'forca' && h.sp && h.sp.f && h.sp.f !== 'alvo' ? 'cratera' : ''); }
+  /* (lote 434) sem elemento, a marca vem do que a habilidade é: o tempo, a animação escolhida, o que ela invoca, o tipo de dano */
+  const EX_TEMPO = new Set(ESPECIAIS.filter(x => x[2] === 'Tempo').map(x => x[0]));
+  const TOQUE_DA_AN = { corte: 'corte', estocada: 'corte', garra: 'corte', cortex: 'corte', milcortes: 'corte', garrasom: 'corte', espadas: 'corte', faca: 'corte', agulhas: 'fios', explosao: 'explosao', bola: 'explosao', chuva: 'explosao', impacto: 'cratera', punho: 'cratera', onda: 'cratera', pedra: 'cratera', brotar: 'cratera', caveira: 'ossos', mordida: 'ossos', florada: 'esporos', nevoa: 'esporos', selo: 'circulo', pilar: 'circulo', feixe: 'circulo', lanca: 'circulo', raio: 'raio', raioceu: 'raio', tornado: 'vento' };
+  function toqueAuto(h) {
+    if (!h) return ''; if (TOQUE_DO_EL[h.el]) return TOQUE_DO_EL[h.el];
+    const sp = h.sp; if (!sp) return '';
+    if (sp.arm && !sp.d) return '';
+    const area = !!sp.f || sp.m === 'volta', bate = !!sp.d || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta' && sp.mv.k !== 'troca');
+    if (sp.ex && EX_TEMPO.has(sp.ex.k)) return 'tempo';
+    if (h.an && bate && TOQUE_DA_AN[h.an]) return TOQUE_DA_AN[h.an];
+    if (sp.inv && !sp.inv.clone) return { lascas: 'fios', oleo: 'engrenagem', po: 'ossos', seiva: 'raizes', gosma: 'esporos' }[sp.inv.res] || 'circulo';
+    if ((sp.ex && sp.ex.k === 'portal') || (sp.cu && area)) return 'circulo';
+    if (!sp.d) return '';
+    if (area) return h.td === 'forca' ? 'cratera' : h.td === 'canal' ? 'circulo' : 'explosao';
+    return h.td === 'canal' ? 'circulo' : h.td ? 'corte' : '';
+  }
   /* (lote 340) Buscar, favoritar e filtrar as habilidades — o mesmo nas Cenas (o painel do token), na Oficina e na ficha.
      Os favoritos são de cada pessoa: ficam neste navegador (tinycats:habFav), pela habilidade da biblioteca (h.m) ou pelo id.
      A lista que filtra marca cada item com hfAttrs(h); a barra é filtroHTML(f); hfLigar(caixa, f) liga os toques;
@@ -743,7 +768,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { cadTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

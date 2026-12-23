@@ -42,7 +42,7 @@ const Render = (() => {
     if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando())) return true;      // (lote 319: o ataque)
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
-    return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
+    return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
   }
   // (lote 48) a água das áreas de terreno corre (os rios, os riachos) e ondula (os lagos)
   const temAgua = sc => sc.shapes.some(x => x.ter && x.ter.t === 'agua');
@@ -640,28 +640,16 @@ const Render = (() => {
         const blob = (r, cor, n) => { c.fillStyle = cor; c.beginPath(); const k = n || 11; for (let i = 0; i <= k; i++) { const a = i / k * TAU, rr = r * (0.72 + rn() * 0.4); i ? c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : c.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
         const pinta = (cor, n, r0, r1, d) => { for (let i = 0; i < n; i++) { const a = rn() * TAU, dd = rn() * R * (d || 0.85), r2 = R * (r0 + rn() * (r1 - r0)); c.fillStyle = cor; c.beginPath(); c.arc(cx + Math.cos(a) * dd, cy + Math.sin(a) * dd, r2, 0, TAU); c.fill(); } };
         const risco = (cor, n, larg, comp) => { c.strokeStyle = cor; c.lineWidth = Math.max(1, R * larg); c.lineCap = 'round'; for (let i = 0; i < n; i++) { let a = rn() * TAU, x = cx, y = cy; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (rn() - 0.5) * 1.2; x += Math.cos(a) * R * comp / 4; y += Math.sin(a) * R * comp / 4; c.lineTo(x, y); } c.stroke(); } };
+        if (typeof MarcasArte !== 'undefined' && MarcasArte.tem(s.m)) { MarcasArte.desenhar(c, s, Store.scene()); break; }      // (lote 434) a arte nova, ponto a ponto
         const ga = c.globalAlpha; if (typeof Marcas !== 'undefined') c.globalAlpha = ga * Marcas.resta(s);
-        if (s.m === 'queimado') { blob(R, 'rgba(28,20,14,0.72)'); blob(R * 0.6, 'rgba(12,9,7,0.8)'); for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.8; c.fillStyle = rn() < 0.5 ? 'rgba(255,120,40,0.85)' : 'rgba(90,70,55,0.7)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.08, R * 0.08); } }
-        else if (s.m === 'cratera') { blob(R, 'rgba(70,52,36,0.7)'); blob(R * 0.75, 'rgba(38,28,20,0.82)'); c.strokeStyle = 'rgba(160,130,95,0.6)'; c.lineWidth = R * 0.1; c.beginPath(); c.arc(cx - R * 0.06, cy - R * 0.06, R * 0.8, Math.PI * 0.9, Math.PI * 1.6); c.stroke(); for (let i = 0; i < 7; i++) { const a = rn() * TAU, d = R * (0.95 + rn() * 0.35); c.fillStyle = 'rgba(110,90,70,0.8)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.1); } }
-        else if (s.m === 'gelo') { blob(R, 'rgba(200,232,250,0.62)'); blob(R * 0.55, 'rgba(235,248,255,0.7)'); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 4; i++) { const a = rn() * TAU; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * 0.85, cy + Math.sin(a) * R * 0.85); c.stroke(); } }
-        else if (s.m === 'raio') { blob(R * 0.55, 'rgba(30,26,30,0.55)'); risco('rgba(20,16,22,0.85)', 6, 0.07, 1.0); risco('rgba(150,210,255,0.9)', 3, 0.03, 0.8); for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = 'rgba(220,240,255,0.95)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.07, R * 0.07); } }
-        else if (s.m === 'poca') { blob(R, 'rgba(40,90,140,0.45)'); blob(R * 0.7, 'rgba(70,130,190,0.45)'); c.strokeStyle = 'rgba(200,230,255,0.6)'; c.lineWidth = Math.max(1, R * 0.04); c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.35, R * 0.15, -0.3, 0, TAU); c.stroke(); }
-        else if (s.m === 'raizes') { blob(R * 0.9, 'rgba(60,90,40,0.45)'); risco('rgba(85,60,35,0.9)', 7, 0.07, 1.05); pinta('rgba(90,150,60,0.85)', 10, 0.06, 0.12, 0.95); }
-        else if (s.m === 'vento') { c.strokeStyle = 'rgba(225,230,210,0.6)'; c.lineWidth = Math.max(1, R * 0.05); for (let i = 0; i < 5; i++) { const y = cy + (rn() - 0.5) * R * 1.4, x0 = cx - R * (0.5 + rn() * 0.5); c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo(cx, y - R * 0.25, x0 + R * 1.3, y + R * 0.05); c.stroke(); } for (let i = 0; i < 8; i++) { const a = rn() * TAU, d = rn() * R; c.fillStyle = rn() < 0.5 ? 'rgba(160,120,50,0.9)' : 'rgba(110,150,60,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.1, R * 0.06); } }
-        else if (s.m === 'luz') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,248,210,0.75)'); g.addColorStop(0.6, 'rgba(255,230,150,0.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(255,255,235,0.95)', 9, 0.03, 0.06); }
-        else if (s.m === 'sombra') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(10,6,20,0.85)'); g.addColorStop(0.7, 'rgba(20,10,35,0.6)'); g.addColorStop(1, 'rgba(20,10,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.05, 0, TAU); c.fill(); pinta('rgba(120,60,170,0.5)', 5, 0.05, 0.1); }
-        else if (s.m === 'psi') { for (let i = 0; i < 5; i++) { const a = rn() * TAU, d = rn() * R * 0.5, r2 = R * (0.4 + rn() * 0.4), g = c.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2); g.addColorStop(0, 'rgba(255,140,210,0.45)'); g.addColorStop(1, 'rgba(255,140,210,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r2, 0, TAU); c.fill(); } }
         // (lote 385) os resíduos de quem se machuca, no lugar do sangue
-        else if (s.m === 'lascas') {      // a marionete: lascas de madeira, fios cortados e o pó de serragem
+        if (s.m === 'lascas') {      // a marionete: lascas de madeira, fios cortados e o pó de serragem
           pinta('rgba(196,160,110,0.45)', 9, 0.05, 0.12, 0.85);
           for (let i = 0; i < 6; i++) { const a = rn() * TAU, d = rn() * R * 0.75, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, ang = rn() * Math.PI, l = R * (0.22 + rn() * 0.22); c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = 'rgba(120,80,45,0.9)'; c.fillRect(-l / 2, -R * 0.035, l, R * 0.07); c.fillStyle = 'rgba(205,165,110,0.85)'; c.fillRect(-l / 2, -R * 0.035, l * 0.6, R * 0.025); c.restore(); }
           c.strokeStyle = 'rgba(235,225,205,0.85)'; c.lineWidth = Math.max(1, R * 0.025); c.lineCap = 'round';
           for (let i = 0; i < 3; i++) { const a = rn() * TAU, x = cx + Math.cos(a) * R * 0.3, y = cy + Math.sin(a) * R * 0.3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (rn() - 0.5) * R, y + (rn() - 0.5) * R, x + (rn() - 0.5) * R * 1.4, y + (rn() - 0.5) * R * 1.4); c.stroke(); }
         }
-        else if (s.m === 'oleo') { blob(R * 0.85, 'rgba(18,16,20,0.78)'); c.fillStyle = 'rgba(120,90,170,0.35)'; c.beginPath(); c.ellipse(cx - R * 0.2, cy - R * 0.15, R * 0.3, R * 0.12, -0.4, 0, TAU); c.fill(); pinta('rgba(20,18,24,0.8)', 5, 0.06, 0.14, 0.9); }
-        else if (s.m === 'seiva') { blob(R * 0.75, 'rgba(120,150,40,0.6)'); pinta('rgba(170,200,60,0.75)', 6, 0.08, 0.2, 0.8); }
         else if (s.m === 'po') { pinta('rgba(200,195,180,0.45)', 12, 0.05, 0.18, 0.9); for (let i = 0; i < 4; i++) { const a = rn() * TAU, d = rn() * R * 0.6; c.fillStyle = 'rgba(235,228,210,0.9)'; c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * 0.22, R * 0.06); } }
-        else if (s.m === 'gosma') { blob(R * 0.85, 'rgba(90,170,60,0.55)'); blob(R * 0.5, 'rgba(140,220,90,0.55)'); pinta('rgba(200,255,150,0.6)', 4, 0.04, 0.08, 0.5); }
         else if (s.m === 'ecto') { const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(170,255,240,0.6)'); g.addColorStop(1, 'rgba(120,230,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); pinta('rgba(200,255,245,0.7)', 5, 0.04, 0.1, 0.8); }
         else pinta('rgba(115,10,16,0.78)', 7, 0.12, 0.34, 0.7);
         c.globalAlpha = ga;
@@ -1421,9 +1409,31 @@ const Render = (() => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cor); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
   }
+  /* (lote 434) A corrente: do alvo que levou o golpe sai um arco para o próximo, um depois do outro. No Trovão, um raio que
+     treme e se ramifica, com faíscas em quem leva; nos outros elementos, uma bola que salta e o golpe do elemento nela. */
+  function cadeiaFx(f, now, sq, zig, q, C, still) {
+    const P = EL_COR[f.el] || ['#ffffff', f.c || '#ffd27a', f.c || '#ffd27a', f.c || '#ffd27a'], t0 = f.t0 + tempoDoImpacto(f) + 350, raio = f.el === 'TROVAO' || f.el === 'LUZ', L = [[f.x1, f.y1]].concat(f.cad);
+    for (let i = 1; i < L.length; i++) {
+      const e = (now - t0 - (i - 1) * 190) / 1000; if (e < 0 || e > 1.4) continue;
+      const [xa, ya] = L[i - 1], [xb, yb] = L[i], k = still ? 1 : Math.min(1, e / 0.16), vida = 1 - Math.max(0, e - 0.75) / 0.65, x = xa + (xb - xa) * k, y = ya + (yb - ya) * k, tic = Math.floor(now / 55), sd = f.seed + i * 3.7;
+      if (raio) {
+        if (vida > 0 && (still || (tic + i) % 5 || e < 0.3)) {
+          luz((xa + x) / 2, (ya + y) / 2, C * 1.6, P[2], 0.3 * vida); ctx.globalAlpha = 0.55 * vida; zig(xa, ya, x, y, 9, C * 0.34, P[3], q * 1.5, sd + tic * 0.37); ctx.globalAlpha = vida; zig(xa, ya, x, y, 9, C * 0.34, P[2], q * 0.8, sd + tic * 0.37); zig(xa, ya, x, y, 9, C * 0.34, P[0], q * 0.35, sd + tic * 0.37);
+          zig(xa, ya, x, y, 7, C * 0.55, P[1], q * 0.3, sd + tic * 0.61);
+          const m = 0.35 + ((tic * 7) % 5) * 0.08, mx = xa + (x - xa) * m, my = ya + (y - ya) * m, a = Math.atan2(yb - ya, xb - xa) + ((tic % 2) ? 1 : -1); zig(mx, my, mx + Math.cos(a) * C * 0.7, my + Math.sin(a) * C * 0.7, 4, C * 0.14, P[2], q * 0.35, sd + tic);
+        }
+        if (k >= 1) { const u = Math.min(1, (e - 0.16) / 0.9); if (u < 0.25) luz(xb, yb, C * 1.5, P[0], 0.6 * (1 - u * 4)); for (let j = 0; j < 14; j++) { const a = j / 14 * TAU + sd, d = C * (0.35 + ((j * 7) % 5) * 0.12) * (0.4 + u); if ((j + tic) % 3) sq(xb + Math.cos(a) * d, yb + Math.sin(a) * d * 0.8, q * 0.55, j % 2 ? P[1] : P[2], 1 - u); }
+          if (u < 1) for (let j = 0; j < 3; j++) { const a = tic * 0.9 + j * 2.1; zig(xb + Math.cos(a) * C * 0.45, yb + Math.sin(a) * C * 0.45, xb + Math.cos(a + 1.6) * C * 0.45, yb + Math.sin(a + 1.6) * C * 0.45, 5, C * 0.12, P[j % 2 ? 0 : 2], q * 0.35, sd + j + tic); } }
+        ctx.globalAlpha = 1; continue;
+      }
+      if (k < 1) { const alto = Math.sin(k * Math.PI) * C * 0.6; for (let j = 5; j >= 0; j--) { const kk = Math.max(0, k - j * 0.07); sq(xa + (xb - xa) * kk, ya + (yb - ya) * kk - Math.sin(kk * Math.PI) * C * 0.6, q * (2 - j * 0.25), P[Math.min(3, j >> 1)], 1 - j * 0.14); } luz(x, y - alto, C, P[1], 0.35); }
+      else elFx({ el: f.el, td: f.td, an: 'explosao', x0: xb, y0: yb, x1: null, y1: null, t0: t0 + (i - 1) * 190 + 160, seed: sd, r: 0 }, now, sq, zig, q, C);
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawHabFx(sc, px, now) {
     if (!App.habFx || !App.habFx.length) return;
-    App.habFx = App.habFx.filter(f => now - f.t0 < Math.max(FX_DUR[f.an] || 1100, f.el || f.td ? tempoDoImpacto(f) + 1500 : 0));
+    App.habFx = App.habFx.filter(f => now - f.t0 < Math.max(FX_DUR[f.an] || 1100, f.el || f.td ? tempoDoImpacto(f) + 1500 : 0, f.cad ? tempoDoImpacto(f) + 350 + f.cad.length * 190 + 1500 : 0));
     const still = reduce.matches, q = Math.max(3, sc.cell * 0.12), C = sc.cell;
     const sq = (x, y, s, cor, al) => { ctx.globalAlpha = al == null ? 1 : Math.max(0, al); ctx.fillStyle = cor; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s)); };
     const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
@@ -1548,6 +1558,8 @@ const Render = (() => {
       for (let i = 0; i < npart; i++) { const a2 = i / npart * TAU + (f.seed || 0), d = R * (0.55 + (i % 3) * 0.2); sq(tx + Math.cos(a2) * d, ty + Math.sin(a2) * d, q * (an === 'pedra' ? 0.8 : 1), an === 'pedra' ? (i % 2 ? '#a08a70' : cor) : (i % 2 ? cor : '#ffffff'), fade); }
       ctx.globalAlpha = fade; ctx.strokeStyle = cor; ctx.lineWidth = 2.5 * px; ctx.beginPath(); ctx.arc(tx, ty, R * 0.7, 0, TAU); ctx.stroke();
     }
+    // (lote 434) a corrente que pula de alvo em alvo
+    for (const f of App.habFx) if (f.cad && f.x1 != null) try { cadeiaFx(f, now, sq, zig, q, C, still); } catch (e) { /* enfeite */ }
     // (lote 304) o elemento, o chão e a luz, por cima da animação escolhida
     if (!still) for (const f of App.habFx) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -2163,7 +2175,7 @@ const Render = (() => {
 
     // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
     emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
-      if (typeof Marcas !== 'undefined') for (const s of Marcas.locais(sc)) drawShape(ctx, s); }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
+      if (typeof Marcas !== 'undefined') { for (const s of Marcas.locais(sc)) drawShape(ctx, s); if (motion() && MarcasArte.temVida(sc)) { ctx.save(); MarcasArte.vida(ctx, sc, ts); ctx.restore(); } } }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
     ctx.globalAlpha = 1;
 
     // Para os jogadores com névoa, cada nível vivo só aparece dentro do que eles enxergam.

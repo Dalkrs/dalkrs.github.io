@@ -77,7 +77,7 @@ const Armadilhas = (() => {
     const sc = Store.scene(), m = Store.get('tokens', armId), t = tokId ? Store.get('tokens', tokId) : null;
     if (!sc || !m || !armada(m) || !m.armd.h) return false;
     const h = m.armd.h, sp = JSON.parse(JSON.stringify(h.sp || {})), [x, y] = tokC(m, sc), lj = !!m.armd.lj, c = sc.cell;
-    sp.c = (sp.c || []).filter(z => z[3] !== 's'); if (sp.mv && sp.mv.k === 'salta') delete sp.mv; delete sp.inv; delete sp.al;
+    sp.c = (sp.c || []).filter(z => z[3] !== 's'); if (sp.mv && sp.mv.k === 'salta') delete sp.mv; delete sp.inv; delete sp.al; delete sp.cad;
     const temArea = !!sp.f; sp.m = temArea ? 'ponto' : 'alvo';
     const lugar = passou && t ? [x - (t.size || 1) * c / 2, y - (t.size || 1) * c / 2] : null;
     Store.tx('Armadilha disparou: ' + m.name, () => {

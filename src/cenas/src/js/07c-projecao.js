@@ -188,7 +188,7 @@ const Proj = (() => {
     for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
-    m.shapes = sc.shapes.filter(s => !s.gm);
+    m.shapes = sc.shapes.filter(s => !s.gm).map(s => (s.vol ? Object.assign({}, s, { vol: undefined }) : s));      // (lote 434) o que o cenário era antes, só o mestre guarda
     m.imgs = imgsDe([sc.bg && sc.bg.asset], assets, true);
     // (lote 78) aonde as passagens desta cena levam, entre os andares no ar (também as ocultas: o marcador de saída)
     if (andares) { const s = [...new Set(sc.tokens.filter(t => t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)).map(t => t.cena))]; if (s.length) m.saidas = s; }

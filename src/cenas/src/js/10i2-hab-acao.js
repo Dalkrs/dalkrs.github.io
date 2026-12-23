@@ -165,7 +165,9 @@ const HabAcao = (() => {
       const fora = sp.al > 0 && Math.hypot(p.x - cx, p.y - cy) > R;
       if (sp.m === 'alvo') {
         const ht = Tools.hitTest(p, { tokensOnly: true, noProps: true }), t = ht ? sc.tokens.find(x => x.id === ht.id) : null;
-        if (t) { const [tx, ty] = centro(t, sc); ctx.beginPath(); ctx.arc(tx, ty, meio(t, sc) + 4 * px, 0, TAU); ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.lineWidth = 3 * px; ctx.stroke(); }
+        if (t) { const [tx, ty] = centro(t, sc); ctx.beginPath(); ctx.arc(tx, ty, meio(t, sc) + 4 * px, 0, TAU); ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.lineWidth = 3 * px; ctx.stroke();
+          // (lote 434) a corrente: para quem ela vai pular
+          if (sp.cad && !fora) { const l = cadeia(sc, de, t, sp); ctx.setLineDash([5 * px, 4 * px]); for (let i = 1; i < l.length; i++) { const [ax, ay] = centro(l[i - 1], sc), [bx, by] = centro(l[i], sc); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, meio(l[i], sc) + 3 * px, 0, TAU); ctx.stroke(); } ctx.setLineDash([]); } }
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.strokeStyle = hexA(fora ? '#ff6b5b' : COR, 0.7); ctx.lineWidth = 1.5 * px; ctx.stroke();
       } else {
         const area = areaDe(sp, de, p.x, p.y, sc);
@@ -182,6 +184,31 @@ const HabAcao = (() => {
     ctx.restore();
   }
 
+  /* (lote 434) A corrente (sp.cad): acertou o primeiro alvo, pula para o mais perto dele, e daí para o mais perto desse…
+     { n: quantos pulos; d: a distância de cada pulo (1 = ao lado); p: o dano nos outros (0 igual, 1 um tier a menos, 2 cai um
+     tier a cada pulo); ch: os primeiros pulos com o dano cheio; q: quem ('i' os inimigos, 'a' os aliados, 't' todos);
+     pa: para em quem se esquivar }. A parede barra; ninguém leva duas vezes. */
+  function cadeia(sc, de, alvo, sp) {
+    const k = sp && sp.cad, out = [alvo]; if (!k || !alvo) return out;
+    const lado = ladoDe(de), visto = new Set([alvo.id, de.id]); let a = alvo;
+    for (let i = 0; i < k.n; i++) {
+      const [ax, ay] = centro(a, sc); let b = null, md = 1e9;
+      for (const t of sc.tokens) {
+        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido')) continue;
+        if (k.q !== 't' && (ladoDe(t) === lado) !== (k.q === 'a')) continue;
+        const [bx, by] = centro(t, sc), vao = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) / sc.cell - (Math.max(1, a.size || 1) + Math.max(1, t.size || 1)) / 2, dd = Math.hypot(ax - bx, ay - by);
+        if (vao > k.d - 1 + 0.45 || dd >= md || Walls.blocksMove(sc, ax, ay, bx, by)) continue;
+        b = t; md = dd;
+      }
+      if (!b) break; out.push(b); visto.add(b.id); a = b;
+    }
+    return out;
+  }
+  // o tier do dano (ou da cura) neste alvo: na corrente, os outros podem levar menos
+  function tierEm(pl, id) {
+    const sp = pl.sp || {}, b = sp.d || sp.cu || 0, k = sp.cad, i = (pl.alvos || []).indexOf(id); if (!k || !b || i <= (k.ch || 0)) return b;
+    return Math.max(1, b - (k.p === 2 ? i - (k.ch || 0) : k.p === 1 ? 1 : 0));
+  }
   /* ---------------- o plano: quem pega, o que faz ---------------- */
   /* (lote 243) a cor do efeito (o elemento, o tipo de dano ou o dourado) e o combo da habilidade, para o plano e o pedido */
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -215,6 +242,7 @@ const HabAcao = (() => {
     pl.fxFeito = true;
     const res = (esc && esc.fxRes) || {}, ids = Object.keys(res);
     if (pl.area) efeito(de, pl, sc, null, { cs: 1 });
+    else if (pl.sp && pl.sp.cad && ids.some(id => res[id])) efeito(de, pl, sc, null, { fora: ids.filter(id => !res[id]) });      // (lote 434)
     else if (ids.length === 1) efeito(de, pl, sc, null, res[ids[0]] ? {} : { er: 1 });
     else efeito(de, pl, sc, null, {});
     // quem resistiu: "Desviou" em cima dele (no aparelho do mestre)
@@ -234,6 +262,11 @@ const HabAcao = (() => {
       if (ex && ex.er) {              // (lote 399) errou: a magia passa de raspão, um pouco para o lado do alvo
         const ang = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, d = sc.cell * 0.95, lado = Math.random() < 0.5 ? 1 : -1;
         f.er = 1; f.x1 = x1 + Math.cos(ang) * d * lado; f.y1 = y1 + Math.sin(ang) * d * lado;
+      }
+      // (lote 434) a corrente: o primeiro golpe e, dele, o salto de alvo em alvo (no Trovão, cai o raio do céu no primeiro)
+      if (pl.sp && pl.sp.cad && pl.alvos.length) {
+        const l = pl.alvos.filter(id => !(ex && ex.fora && ex.fora.includes(id))).map(id => sc.tokens.find(t => t.id === id)).filter(Boolean).map(t => centro(t, sc).map(Math.round));
+        if (l.length) { f.x1 = l[0][0]; f.y1 = l[0][1]; if (pl.hab.el === 'TROVAO') f.an = 'raioceu'; if (l.length > 1) f.cad = l.slice(1); }
       }
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
@@ -259,7 +292,7 @@ const HabAcao = (() => {
     const sc = Store.scene();
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
-    if (sp.m === 'alvo' && alvo) alvos = [alvo];
+    if (sp.m === 'alvo' && alvo) alvos = sp.cad ? cadeia(sc, de, alvo, sp) : [alvo];
     else if (area && (sp.d || sp.cu || (sp.sv && sp.sv.em !== 'si') || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     if (sp.arm) alvos = [];      // (lote 432) a armadilha: nada acontece agora
     if (sp.arm && !(h.faixa && !isGM())) { Armadilhas.usar(de, h, sp, x, y); return; }
@@ -391,6 +424,8 @@ const HabAcao = (() => {
     const ok = Ataque.disputar(de, t, { modo: 'hab', nome: pl.hab.nome, an: anim, aoCancelar: voltar, aoFim: r => {
       e.disp = `${r.venceu ? nomeDe(de) : nomeDe(t)} venceu (${r.a} × ${r.b})`;
       e.falhou = !!r.venceu; e.feito = true;
+      // (lote 434) a corrente que para em quem se esquiva: os próximos ficam de fora
+      if (sp.cad && sp.cad.pa && !r.venceu) for (const x of pl.alvos.slice(pl.alvos.indexOf(id) + 1)) if (esc.alvos[x] && !esc.alvos[x].feito) { esc.alvos[x].on = false; esc.alvos[x].disp = 'A corrente parou antes'; }
       const resto = pl.alvos.filter(x => x !== id && esc.alvos[x] && esc.alvos[x].on && !esc.alvos[x].feito);
       const ultimo = !resto.length;
       // (lote 399) a animação sai agora, com o dado decidido (na área: quando o último dado sair)
@@ -407,7 +442,7 @@ const HabAcao = (() => {
       };
       // o dano tier que não foi escrito: a janela do dano (a mesma das armas), com as defesas do alvo
       if (r.venceu && sp.d && !(Number(String(e.n).replace(',', '.')) > 0) && typeof Luta !== 'undefined' && Luta.ataque) {
-        Luta.ataque([t], { dano: '', nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[sp.d]}`,
+        Luta.ataque([t], { dano: '', nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[tierEm(pl, id)]}`,
           depois: () => aplicarAgora(''), aoCancelar: () => aplicarAgora('') });
       } else aplicarAgora(null);
     } });
@@ -423,7 +458,7 @@ const HabAcao = (() => {
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id), e = esc.alvos[id];
       if (!t || !e) continue;
-      const cbOk = temCombo(pl.hab.combo, t), tierT = cbOk && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, (sp.d || sp.cu) + pl.hab.combo.t)] + ' (combo)' : tierTxt;
+      const cbOk = temCombo(pl.hab.combo, t), tierT = cbOk && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, tierEm(pl, id) + pl.hab.combo.t)] + ' (combo)' : sp.cad && tierTxt ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[tierEm(pl, id)] : tierTxt;
       const nIn = tierTxt ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 999, step: 1, placeholder: tierT, value: e.n || '', 'aria-label': tierTxt + ' em ' + nomeDe(t), oninput: ev => { e.n = ev.target.value; } }) : null;
       const res = h('span', { class: 'ha-res', text: e.disp || '' });
       // (lote 355) o Confronto: a mesma tela nova das armas (quem usou × o alvo). Venceu: aplica direto neste alvo
@@ -499,7 +534,7 @@ const HabAcao = (() => {
   /* (lote 296) As marcas da batalha que a habilidade deixa no chão (desenhos travados, k 'marca'): o fogo e o trovão
      queimam; o gelo congela; a pedra e o golpe de Força abrem cratera; o dano de Força ou Híbrido em alguém deixa sangue
      embaixo dele. O mestre limpa pelo botão direito no mapa ("Limpar as marcas da batalha"). */
-  function marcasDaHab(sc, pl) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
+  function marcasDaHab(sc, pl, esc) { if (typeof Marcas !== 'undefined') Marcas.daHab(sc, pl, esc); }      // (lote 299: o toque no mundo, em 10i3-marcas.js)
   // (lote 412) quem ganha a sobrevida da habilidade: quem usa (si, ambos) e os alvos marcados (alvos, ambos)
   function quemGanhaSv(pl, esc) {
     const sv = pl.sp && pl.sp.sv, out = [];
@@ -668,7 +703,7 @@ const HabAcao = (() => {
     });
     if (avisosEx.length) UI.toast(avisosEx.join(' '), { key: 'hab-ex', long: true });
     for (const [tid, cd] of limites) setTimeout(() => { if (UI.sugerirLimite) UI.sugerirLimite(tid, cd); }, 80);   // (lote 195) Agulhas no Corpo chegou a 3: o teste e o Corpo Travado
-    if (!local) try { marcasDaHab(sc, pl); } catch (e) { /* a marca é enfeite */ }
+    if (!local) try { marcasDaHab(sc, pl, esc); } catch (e) { /* a marca é enfeite */ }
     // (lote 302) a transformação: quem usa vira a forma (a imagem da ficha, o tamanho, a Vida da forma)
     if (sp.tf && !local && isGM()) { const t2 = Store.get('tokens', de.id) || de; vestir(t2, pl.hab, urlDaForma(t2, pl.hab), sp.tf); }      // (o do jogador: pelo pedido, em pedidoDe)
     // os clones: as cópias do personagem (o sistema de Clone), com a condição durando os turnos da habilidade
@@ -750,6 +785,8 @@ const HabAcao = (() => {
 
   /* ---------------- o pedido de um jogador, no aparelho do mestre ---------------- */
   // op = { t: 'hab', de: token, hab: { id, nome, grau, texto }, x, y, alvos }
+  // (lote 434) o elemento, o tipo de dano e a marca do pedido do jogador (sem eles, a magia dele não deixava marca no mapa)
+  const tocaDe = h => Object.assign({}, /^[A-Z]{2,10}$/.test(h.el || '') ? { el: h.el } : null, /^(forca|canal|hib)$/.test(h.td || '') ? { td: h.td } : null, /^[a-z]{2,12}$/.test(h.mk || '') ? { mk: h.mk } : null);
   function pedidoDe(quem, op, sc) {
     if (!op || typeof op.de !== 'string' || !op.hab || typeof op.hab.id !== 'string') return false;
     const de = sc.tokens.find(t => t.id === op.de);
@@ -785,7 +822,7 @@ const HabAcao = (() => {
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
-    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex && !sp2.sv) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
@@ -809,5 +846,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

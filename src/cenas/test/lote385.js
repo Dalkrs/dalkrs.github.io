@@ -7,7 +7,7 @@ const { open } = require('./lib');
   const ids = await page.evaluate(() => {
     const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell, bars = [{ n: 'Vida', on: true, v: 20, m: 20, c: '#c00' }];
     const pq = T.newToken(sc, c * 20, c * 12, { name: 'Mão' }); S.tx('q', () => S.add('tokens', pq));
-    const pl = { de: pq.id, hab: { id: 'ed:col', nome: 'Colombina' }, sp: { m: 'ponto', inv: { nome: 'Colombina', cor: '#553388', vida: 20, tam: 1, n: 1, t: 3, res: 'lascas' } }, x: c * 22, y: c * 12, area: null, alvos: [] };
+    const pl = { de: pq.id, hab: { id: 'ed:col', nome: 'Colombina', mk: 'nada' }, sp: { m: 'ponto', inv: { nome: 'Colombina', cor: '#553388', vida: 20, tam: 1, n: 1, t: 3, res: 'lascas' } }, x: c * 22, y: c * 12, area: null, alvos: [] };
     T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl));
     const col = S.scene().tokens.find(k => k.name === 'Colombina');
     const nada = T.newToken(sc, c * 8, c * 8, { name: 'Fantasma', res: 'nada' }); nada.bars = bars.map(b => Object.assign({}, b)); S.tx('n', () => S.add('tokens', nada));
