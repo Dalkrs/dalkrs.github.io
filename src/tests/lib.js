@@ -67,6 +67,7 @@ async function start(opt = {}) {
     if (!o.lembretes) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:testes-sem-lembretes', '1'); } catch (e) {} });
     // (lote 226) o aviso vermelho do mestre (as habilidades mudaram): só nos testes que pedem (o.avisoMestre)
     if (!o.avisoMestre) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:aviso-mestre:habilidades-226', '1'); } catch (e) {} });
+    if (!o.mudou) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:mudou:habilidades-438', '1'); } catch (e) {} });      // (lote 438) a tela "O que mudou"
     if (!o.tourMundo) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:mundo:tour63', 'visto'); } catch (e) {} });
     // (lote 69) a ficha abre em Jogando; os testes antigos (que mexem em todos os campos) no Editar — a não ser o.jogando
     if (!o.jogando) await ctx.addInitScript(() => { try { if (localStorage.getItem('tinycats:testes-ficha-editar') === null) localStorage.setItem('tinycats:testes-ficha-editar', '1'); } catch (e) {} });

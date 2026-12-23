@@ -60,7 +60,7 @@ const ChaoAberto = (() => {
   const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - a.t0 > a.d) chega.delete(id); return chega.size > 0; };
   function noToken(c, t, cx, cy, r) {
     if (!t.ch) return;
-    if (!vistos.has(t.id)) { vistos.add(t.id); if (DUR[t.ch.k] && Math.abs(Date.now() - t.ch.nt) < 12000 && App.anim) chega.set(t.id, { t0: performance.now(), d: DUR[t.ch.k] }); }
+    const kv = t.id + ':' + t.ch.nt; if (!vistos.has(kv)) { vistos.add(kv); if (DUR[t.ch.k] && Math.abs(Date.now() - t.ch.nt) < 12000 && App.anim) chega.set(t.id, { t0: performance.now(), d: DUR[t.ch.k] }); }
     const a = chega.get(t.id); if (!a) return;
     const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)), f = 1 - Math.pow(1 - u, 3); if (u >= 1) return;
     if (t.ch.k === 'chao') { const tr = Math.sin(performance.now() / 22) * r * 0.05 * (1 - u); c.beginPath(); c.rect(cx - r * 2, cy - r * 4, r * 4, r * 5.05); c.clip(); c.translate(tr, (1 - f) * r * 2.1); }

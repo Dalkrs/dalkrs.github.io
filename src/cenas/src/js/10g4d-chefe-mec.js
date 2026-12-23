@@ -30,6 +30,8 @@ const ChefeMec = (() => {
     conjura: { n: 'Magia para interromper', d: 'O chefe começa uma magia (todos veem a barra). Se ninguém cortar antes de acabar, ela sai.', alvo: 'chefe', r: 0, av: 2, ic: '✨' },
     sequencia: { n: 'Sequência para decorar', d: 'O chefe mostra símbolos por uns segundos. Depois ataca na mesma ordem: você marca quem errou.', alvo: 'todos', r: 0, av: 1, c: 'atordoado', ic: '🔣' },
     batata: { n: 'Batata quente', d: 'Uma maldição num jogador. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
+    // (lote 437) o golpe do roteiro com efeito: um clique e ele acerta ali, na hora (não aparece no catálogo)
+    golpe: { n: 'Golpe', d: 'O golpe do roteiro, com o efeito dele.', alvo: 'ponto', r: 1.5, ic: '⚔' },
   };
   const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata', 'teto', 'pilar', 'despenca', 'mare', 'vento', 'torre', 'conjura', 'sequencia'];
   const SIMBOLOS = ['▲', '●', '■', '★', '✚', '◆'];
@@ -51,6 +53,7 @@ const ChefeMec = (() => {
     if (m.k === 'teto' || m.k === 'torre') o.q = clamp(Math.round(Number(m.q) || 3), 1, 8);      // quantos cristais / torres
     if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
     if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
+    if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi;                            // (lote 437) o efeito no mapa ('': o automático)
     if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
     return o;
   }
@@ -62,7 +65,7 @@ const ChefeMec = (() => {
     if (T.alvo === 'chefe' || T.alvo === 'todos') return criar(t, m, {});
     mira = { de: t.id, m, pts: [] };
     const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[T.alvo];
-    UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
+    if (!m.quieto) UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
     if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y };
   }
   const mirando = () => !!mira;
@@ -104,8 +107,9 @@ const ChefeMec = (() => {
   // as áreas vermelhas: o aviso, até a(s) próxima(s) vez(es) do chefe
   function criar(t, m, o) {
     const sc = Store.scene(), c = sc.cell, [cx, cy] = centroTk(t, sc), vez = vezDo(sc, t), g = uid('mg');
+    if (m.k === 'golpe') { ChefeFx.golpe(t, m, o.p); return; }
     const base = { fx: 'perigo', w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: m.av, dur0: m.av, at: vez ? vez.id : null, apply: null };
-    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r };
+    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r, fxi: m.fxi || '' };
     const efs = [];
     const raioChefe = (t.size || 1) / 2;
     if (m.k === 'circulo') efs.push({ k: 'circ', x: o.p.x, y: o.p.y, r: m.r, token: null });
@@ -129,6 +133,7 @@ const ChefeMec = (() => {
     else if (m.k === 'mare') {
       // a poça que cresce: uma zona de lava ou água, que cresce na vez do chefe (o crescer das zonas, lote 331)
       Store.tx('Mecânica: ' + m.n, () => Store.add('effects', { id: uid('fx'), fx: m.fx || 'lava', k: 'circ', x: o.p.x, y: o.p.y, r: m.r, w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: 20, dur0: 20, at: vez ? vez.id : null, apply: null, zc: { k: 'cresce', d: 1, ate: Math.max(sc.cols, sc.rows), r0: m.r, dir: 1 } }));
+      ChefeFx.mare(t, m, o.p);
       UI.toast(`${m.n}: a poça cresce 1 quadrado a cada vez do chefe. Para parar, apague a zona (ou use uma alavanca).`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
       return;
     }
@@ -158,8 +163,15 @@ const ChefeMec = (() => {
     const grupos = new Map();
     for (const e of fim.splice(0)) { const k = e.mec.g || e.id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(e); }
     const fila = [...grupos.values()];
-    const prox = () => { const g = fila.shift(); if (g) janela(g, prox); };
-    prox();
+    const prox = () => {
+      const g = fila.shift(); if (!g) return;
+      // (lote 437) primeiro o golpe cai no mapa, à vista de todos; a janela de quem foi pego vem logo depois
+      const l = g[0].mec.k === 'golpe' ? [] : pegos(g), ms = ChefeFx.cair(g[0].mec, g, l);
+      if (g[0].mec.k === 'golpe') return prox();
+      if (ms) setTimeout(() => janela(g, prox, l), ms); else janela(g, prox, l);
+    };
+    // com a faixa "Vez de…" na tela, o golpe espera um instante (dá para ler) e ela sai quando ele cai
+    if (UI.faixaNaTela() && fila.some(g => ChefeFx.temEfeito(g[0].mec))) setTimeout(prox, 900); else prox();
   }
   function pegos(es) {
     const sc = Store.scene(), m = es[0].mec, chefe = Store.get('tokens', m.de), js = jogadores(sc);
@@ -189,9 +201,9 @@ const ChefeMec = (() => {
     if (m.k === 'juntar') { const n = Math.max(1, l.length); return l.map(t => ({ t, nota: `dividido entre ${n}`, div: n })); }
     return l.map(t => ({ t }));
   }
-  function janela(es, depois) {
+  function janela(es, depois, lst0) {
     if (!isGM()) { depois && depois(); return; }
-    const m = es[0].mec, lst = pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
+    const m = es[0].mec, lst = lst0 || pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
     const linhas = lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1 }));
     const tierTxt = m.dn ? 'Dano tier ' + ROM[m.dn] : '';
     UI.modal({
@@ -210,6 +222,7 @@ const ChefeMec = (() => {
   }
   /* (lote 416) o que fica depois que a mecânica cai: o cristal no chão, o pilar (parede), o buraco, o empurrão */
   function posFim(m, es, pegos) {
+    ChefeFx.nosPegos(m, pegos);
     const sc = Store.scene(), c = sc.cell;
     if (m.k === 'teto') Store.tx('Cristais no chão', () => { for (const e of es) { const s = typeof Props !== 'undefined' && Props.novo ? Props.novo(sc, 'cristal', e.x - c / 2, e.y - c / 2, 1, false) : null; if (s) Store.add('tokens', s); } });
     else if (m.k === 'pilar') Store.tx('O pilar caiu', () => {
@@ -284,18 +297,21 @@ const ChefeMec = (() => {
         K.toggle('cme-esc', !!t.hidden, x => { Store.tx(x ? 'Esconder o chefe' : 'Mostrar o chefe', () => Store.upd('tokens', t.id, { hidden: x })); pintar(); }, 'Escondido dos jogadores (aparece na entrada de cinema)'),
         K.field('Título', h('input', { class: 'in', id: 'cme-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => mudaC({ tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
         K.field('A barra em gomos de', K.seg('cme-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => mudaC({ seg: Number(x) }, 'Gomos da barra')), 'stack'),
+        K.field('Como ele entra no mapa (na Entrada de cinema)', K.seg('cme-entk', c.entk || '', [['', 'Só aparece'], ['ceu', 'Cai do céu'], ['chao', 'Sai do chão'], ['circulo', 'Círculo mágico'], ['sombra', 'Das sombras'], ['raizes', 'Das raízes']], x => mudaC({ entk: x || undefined }, 'Entrada do chefe')), 'stack'),
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),
         K.field('Som da entrada', K.seg('cme-som', c.som || 'tambores', SONS_MOMENTO.map(x => [x.id, x.n]), x => mudaC({ som: x }, 'Som da entrada')), 'stack'),
       ];
       if (passo === 'golpes') conteudo = [
         h('p', { class: 'cm-ajuda', text: 'Os golpes comuns do chefe, na ordem. Na luta, o botão "Próximo golpe" mostra o que vem. Cada fase pode ter os golpes dela (no passo Fases).' }),
         K.field('Golpes da fase 1 (um por linha)', h('textarea', { class: 'in', id: 'cme-rot', rows: 6, placeholder: 'Garras em quem estiver perto\nRugido: todos testam medo\nVoa para o alto', text: (c.rot || []).join('\n'), onchange: e => mudaC({ rot: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12), ri: 0 }, 'Golpes do chefe') }), 'stack'),
+        ChefeFx.campoRoteiro(t, sc, K, mudaC),
       ];
       if (passo === 'mec') {
         const l = listaDe(t);
         const mudaM = (id, p) => mudaC({ mec: listaDe(st()).map(m => (m.id === id ? limpaMec(Object.assign({}, m, p)) : m)).filter(Boolean) }, 'Mecânica do chefe');
         conteudo = [
           h('p', { class: 'cm-ajuda', text: 'Clique numa mecânica para pôr no chefe. Na luta, cada uma vira um botão: você aperta, todos veem a área vermelha, e na próxima vez do chefe o site mostra quem foi pego para você confirmar.' }),
+          ChefeFx.campoGeral(t, K, mudaC),
           h('div', { class: 'cm-cat' }, ...ORDEM.map(k => h('button', { type: 'button', class: 'cm-card', id: 'cmc-' + k, onclick: () => { const m = limpaMec({ k, id: uid('mc') }); aberta = m.id; mudaC({ mec: listaDe(st()).concat(m).slice(0, 16) }, 'Nova mecânica'); } },
             h('span', { class: 'cm-ic', text: TIPOS[k].ic }), h('b', { text: TIPOS[k].n }), h('small', { text: TIPOS[k].d })))),
           l.length ? h('div', { class: 'cm-lista' }, h('b', { text: 'As mecânicas deste chefe' }), ...l.map(m => {
@@ -312,6 +328,7 @@ const ChefeMec = (() => {
                 m.k === 'linha' ? K.field('Largura (quadrados)', K.stepper('cmi-w-' + m.id, m.w, 1, 6, x => mudaM(m.id, { w: x }), 'Largura')) : null,
                 m.k === 'cone' ? K.field('Abertura', K.seg('cmi-a-' + m.id, String(m.ang), [['45', 'Fino'], ['90', 'Médio'], ['150', 'Largo']], x => mudaM(m.id, { ang: Number(x) })), 'stack') : null,
                 m.k === 'rosca' ? K.field('Pedaço seguro perto do chefe (quadrados)', K.stepper('cmi-ri-' + m.id, m.rin, 1, Math.max(1, m.r - 1), x => mudaM(m.id, { rin: x }), 'Seguro')) : null,
+                ChefeFx.campoMec(t, m, K, x => mudaM(m.id, { fxi: x || undefined })),
                 K.field('Cai depois de quantas vezes do chefe', K.stepper('cmi-av-' + m.id, m.av, 1, 5, x => mudaM(m.id, { av: x }), 'Vezes')),
                 K.field('Condição em quem for pego', K.seg('cmi-c-' + m.id, m.c || '', [['', 'Nenhuma'], ['atordoado', 'Atordoado'], ['caido', 'Caído'], ['fogo', 'Queimando'], ['veneno', 'Envenenado'], ['lento', 'Lento'], ['medo', 'Amedrontado'], ['petrificado', 'Petrificado']], x => mudaM(m.id, { c: x })), 'stack'),
                 K.field('Só a partir da fase', K.stepper('cmi-fa-' + m.id, m.fa || 1, 1, 9, x => mudaM(m.id, { fa: x > 1 ? x : undefined }), 'Fase')),
@@ -338,6 +355,7 @@ const ChefeMec = (() => {
         K.field('Fúria na rodada (0 = sem)', K.stepper('cme-fur', (c.fu && c.fu.r) || 0, 0, 30, x => mudaC({ fu: x > 0 ? Object.assign({}, c.fu, { r: x }) : undefined }, 'Fúria do chefe'), 'Rodada')),
         c.fu ? K.field('O que muda', h('input', { class: 'in', id: 'cme-furtxt', maxlength: 160, value: c.fu.txt || '', placeholder: 'ex.: +1 tier de dano e age duas vezes', onchange: e => mudaC({ fu: Object.assign({}, st().chefe.fu, { txt: e.target.value.trim() }) }, 'Fúria do chefe') }), 'stack') : null,
       ];
+      if (passo === 'furia') conteudo.push(K.toggle('cme-pulso', !c.semFase, x => mudaC({ semFase: x ? undefined : 1 }, 'Impacto do chefe'), 'Na fúria e na troca de fase, o chão em volta dele sofre'));
       if (passo === 'arena' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoArena(t, K, pintar);
       if (passo === 'tempo' && typeof ChefeArena !== 'undefined') conteudo = ChefeArena.passoTempo(t, K, mudaC);
       const i = PASSOS.findIndex(x => x[0] === passo);
@@ -351,5 +369,5 @@ const ChefeMec = (() => {
   }
 
   // o chefe recebe as funções novas (a limpeza das mecânicas fica junto da do chefe)
-  return { TIPOS, ORDEM, limpaMec, soltar, mirando, cancelar, mover, previa, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
+  return { TIPOS, ORDEM, jogadores, limpaMec, soltar, mirando, cancelar, mover, previa, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
 })();

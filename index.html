@@ -740,6 +740,27 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 }
 .aviso-mestre { position: fixed; inset: 0; z-index: 2000; background: rgba(40,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .aviso-mestre-c { width: min(640px, 100%); max-height: 92vh; overflow: auto; background: #b3121c; color: #fff; border: 4px solid #ff4d4d; border-radius: 16px; padding: 22px 26px; box-shadow: 0 0 0 6px rgba(255,77,77,.35), 0 24px 70px #000; }
+.mudou { position: fixed; inset: 0; z-index: 2000; background: rgba(8,10,16,.86); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.mudou-c { width: min(1040px, 100%); max-height: 96vh; display: flex; flex-direction: column; background: var(--panel, #171b26); color: var(--ink, #eef0f5); border: 3px solid var(--accent, #e8b04a); border-radius: 14px; box-shadow: 0 24px 80px #000c; }
+.mudou-t { padding: 18px 26px 10px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.mudou-t h2 { margin: 0; font: 800 28px/1.2 var(--display); }
+.mudou-t span { font-size: 16px; opacity: .8; }
+.mudou-m { padding: 6px 26px 14px; overflow: auto; flex: 1; min-height: 0; }
+.mudou-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+.mudou-k { border: 1px solid rgba(255,255,255,.16); border-left: 5px solid var(--k, #e8b04a); border-radius: 8px; padding: 12px 14px; }
+.mudou-k b { display: block; font-size: 19px; margin-bottom: 4px; }
+.mudou-k p, .mudou-f p { margin: 0; font-size: 16.5px; line-height: 1.45; }
+.mudou-f { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
+.mudou-f input { width: 26px; height: 26px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--accent, #e8b04a); }
+.mudou-f b { font-size: 19px; display: block; margin-bottom: 3px; }
+.mudou-f:has(input:checked) { opacity: .55; }
+.mudou-n { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.mudou-n span { font-size: 16px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.22); border-radius: 6px; }
+.mudou-m > p { font-size: 17.5px; line-height: 1.5; margin: 0 0 12px; }
+.mudou-p { display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; padding: 12px 26px 18px; border-top: 1px solid rgba(255,255,255,.12); }
+.mudou-p .btn { font-size: 17px; min-height: 46px; padding: 8px 20px; }
+.mudou-p .solto { margin-right: auto; }
+@media (max-width: 640px) { .mudou-t, .mudou-m, .mudou-p { padding-left: 14px; padding-right: 14px; } }
 .aviso-mestre-ic { font-size: 54px; line-height: 1; text-align: center; }
 .aviso-mestre h2 { margin: 6px 0 12px; font: 800 26px/1.2 var(--display); text-align: center; text-transform: uppercase; letter-spacing: .02em; }
 .aviso-mestre ol { margin: 0 0 16px; padding-left: 22px; display: grid; gap: 8px; font-size: 16px; line-height: 1.45; font-weight: 600; }
@@ -926,7 +947,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.23-08';
+  const VERSAO = '2026.12.23-09';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1757,6 +1778,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (a && podeBonus() && a.cargo !== 'mestre') sec.append(h('button', { type: 'button', class: 'lk', id: 'mn-bonus', text: 'Meus bônus…', title: 'Os bônus que você ganhou por zerar campanhas (são da sua conta, não de uma ficha)', onclick: () => { fecharMenu(); janelaMeusBonus(); } }));
     if (a && podeBonus() && a.cargo === 'mestre') sec.append(h('button', { type: 'button', class: 'lk', id: 'mn-bonus', text: 'Bônus dos jogadores…', title: 'Dar, tirar e ver os bônus da conta de cada jogador', onclick: () => { fecharMenu(); janelaBonusMestre(); } }));
     if (a && podeLembretes()) sec.append(h('button', { type: 'button', class: 'lk', id: 'mn-lembretes', text: 'Lembretes do dia…', title: 'A checklist do mestre: fichas, aptidões, descanso, cenas…', onclick: () => { fecharMenu(); janelaLembretes(); } }));
+    if (a && a.papel === 'mestre') sec.append(h('button', { type: 'button', class: 'lk', id: 'mn-mudou', text: 'O que mudou nas habilidades…', title: 'O que mudou e o que conferir nas habilidades', onclick: () => { fecharMenu(); telaMudou(); } }));
     if (a) sec.append(h('button', { type: 'button', class: 'lk', text: 'Fechar a mesa neste navegador', onclick: async () => { fecharMenu(); await assentar(); mesas.esquecer(); } }));
     menu.append(h('div', { class: 'sec', id: 'mn-tema' }, h('div', { class: 'rot', text: 'Tema' }), seletorTema('mn-tema-seg')));
     menu.append(h('div', { class: 'sec', id: 'mn-som' }, h('div', { class: 'rot', text: 'Sons de jogo' }), seletorSom()));
@@ -3019,7 +3041,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!a || !TC.rules) return;
     let P, D;
     try { P = TC.dados.col('personagens'); D = TC.dados.col('documentos'); } catch (e) { return; }
-    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); conferirAniversarios(); pintarDados(); repintarPedidosAbertos(); avisoDoMestre(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
+    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); conferirAniversarios(); pintarDados(); repintarPedidosAbertos(); avisosDeEntrada(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
   }
   function pintarDados() {
     const a = mesas.atual;
@@ -3964,9 +3986,63 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     document.body.append(caixa);
     caixa.querySelector('#aviso-mestre-ok').focus();
   }
+  /* (lote 438) A tela grande "O que mudou": três telas curtas, para quem mestra, na próxima vez que entrar. A lista do que
+     conferir sai das habilidades de verdade da mesa. "Ler depois" fecha e ela volta na próxima entrada; o que já foi
+     marcado fica guardado neste aparelho. Dá para reabrir no menu da conta. */
+  const MUDOU = { k: 'tinycats:mudou:habilidades-438', feitos: 'tinycats:mudou:feitos-438',
+    novo: [
+      ['Magia muda o chão', 'Fogo queima. Gelo congela a água. Pedra quebra muro. Fica no mapa e todos veem.', '#ff8a34'],
+      ['Magia em área marca tudo', 'O chão muda no tamanho e na forma da área, não em um ponto só.', '#9ad8ff'],
+      ['Golpe de chefe também', 'Em "Montar o chefe", cada mecânica tem um efeito. Sem escolher, o site escolhe um.', '#e05050'],
+      ['Shift + E: efeito na hora', 'Nas Cenas, escolha um efeito e clique no mapa. Bom para NPC sem habilidade.', '#8a9cf0'],
+      ['Armadilhas', 'Um personagem põe no chão. Ela fica escondida e dispara quando alguém pisa.', '#c8a060'],
+      ['Errou? Dá para voltar', 'Desfazer volta um passo. "Restaurar o cenário" devolve árvores, muros e portas.', '#7fd36a'],
+    ],
+    fazer: [
+      ['elemento', 'Escolha o elemento', 'Abra a habilidade, passo "O que faz", pergunta "Tem elemento?". É o elemento que diz o que acontece com o chão.'],
+      ['area', 'Confira o tamanho da área', 'Passo "Onde pega". O chão muda nesse tamanho.'],
+      ['corrente', 'Corrente elétrica: confira os pulos', 'Passo "Onde pega", pergunta "Pula para outros alvos?". Lá você diz quantos pulos, a distância e se ela para quando alguém se esquiva.'],
+      ['marionetes', 'Marionetes: como cada uma aparece', 'Passo "O que faz", em "Como ela aparece?". O Aragoto já sai do chão. Escolha para as outras.'],
+      ['zanni', 'Zanni: crie as armadilhas dele', 'Passo "O que faz", em "Armadilhas e habilidades da invocação". Urso, caixa mágica e adagas.'],
+    ] };
+  // as que hoje não mudam o chão: sem elemento e sem marca (o mesmo raciocínio do toqueAuto, tc/habilidades.js)
+  function habsSemMarca() {
+    try {
+      const l = TC.dados.col('documentos').pegar('fichas:segredos'), v = (l && !l.apagado && l.dados) || {}, b = (v.v && v.v.habBib) || v.habBib || [];
+      return b.filter(x => { const sp = x && x.sp; if (!sp || x.el || x.mk || x.an || (x.tipo !== 'Ativo' && x.tipo !== 'Reativo') || sp.inv || sp.cu || sp.sv) return false; const area = !!sp.f || sp.m === 'volta'; if (sp.m === 'si' && !area) return false; return !sp.d || (!area && !x.td); }).map(x => String(x.nome || '').trim()).filter(Boolean);
+    } catch (e) { return []; }
+  }
+  function telaMudou() {
+    if (document.getElementById('mudou')) return;
+    let i = 0, feitos = new Set(String(ler(MUDOU.feitos) || '').split(',').filter(Boolean));
+    const caixa = h('div', { id: 'mudou', class: 'mudou', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mudou-t' }), miolo = h('div', { class: 'mudou-c' });
+    const fim = leu => { if (leu) { gravar(MUDOU.k, '1'); gravar(AVISO_MESTRE.k, '1'); } caixa.remove(); setTimeout(conferirLembretes, 400); };
+    const T = [
+      ['O que mudou nas habilidades', () => [h('div', { class: 'mudou-g' }, ...MUDOU.novo.map(([t, x, c]) => { const k = h('div', { class: 'mudou-k' }, h('b', { text: t }), h('p', { text: x })); k.style.setProperty('--k', c); return k; }))]],
+      ['O que fazer agora', () => [h('p', { text: 'São 5 coisas, na aba Habilidades. Pode fazer aos poucos: marque o que terminou.' }),
+        ...MUDOU.fazer.map(([id, t, x]) => { const c = h('input', { type: 'checkbox', id: 'mudou-' + id }); c.checked = feitos.has(id); c.addEventListener('change', () => { if (c.checked) feitos.add(id); else feitos.delete(id); gravar(MUDOU.feitos, [...feitos].join(',')); }); return h('label', { class: 'mudou-f' }, c, h('span', {}, h('b', { text: t }), h('p', { text: x }))); })]],
+      ['Comece por estas', () => { const l = habsSemMarca(); return l.length ? [h('p', { text: (l.length === 1 ? 'Esta habilidade não tem' : 'Estas ' + l.length + ' habilidades não têm') + ' elemento. Hoje o chão não muda quando alguém usa.' }), h('div', { class: 'mudou-n', id: 'mudou-lista' }, ...l.slice(0, 40).map(n => h('span', { text: n }))), h('p', { text: 'Quer que mude? Escolha o elemento. Ou, no passo "Onde pega", abra "Marca no mapa" e escolha a marca.' }), h('p', { text: 'Não quer? Deixe assim. Não é erro.' })]
+        : [h('p', { text: 'Todas as habilidades já têm elemento ou marca. Falta só conferir o tamanho das áreas e o que está na tela anterior.' })]; }],
+    ];
+    const pinta = () => {
+      const ult = i === T.length - 1;
+      miolo.replaceChildren(h('div', { class: 'mudou-t' }, h('h2', { id: 'mudou-t', text: T[i][0] }), h('span', { text: (i + 1) + ' de ' + T.length })), h('div', { class: 'mudou-m' }, ...T[i][1]()),
+        h('div', { class: 'mudou-p' }, h('button', { type: 'button', class: 'btn solto', id: 'mudou-depois', text: 'Ler depois', onclick: () => fim(false) }),
+          i ? h('button', { type: 'button', class: 'btn', id: 'mudou-volta', text: 'Voltar', onclick: () => { i--; pinta(); } }) : null,
+          ult ? h('button', { type: 'button', class: 'btn', id: 'mudou-ok', text: 'Já li', onclick: () => fim(true) }) : null,
+          ult ? h('button', { type: 'button', class: 'btn pri', id: 'mudou-abrir', text: 'Abrir as Habilidades', onclick: () => { fim(true); irPara('habilidades'); } }) : h('button', { type: 'button', class: 'btn pri', id: 'mudou-segue', text: 'Continuar', onclick: () => { i++; pinta(); } })));
+      const b = miolo.querySelector('.btn.pri'); if (b) b.focus();
+    };
+    caixa.append(miolo); document.body.append(caixa); pinta();
+  }
+  // na entrada: a tela nova vem no lugar do aviso vermelho antigo (nunca os dois juntos)
+  function avisosDeEntrada() {
+    const a = mesas.atual;
+    if (a && a.papel === 'mestre' && !a.auditoria && ler(MUDOU.k) !== '1' && ler('tinycats:testes-sem-lembretes') !== '1') telaMudou(); else avisoDoMestre();
+  }
   function conferirLembretes() {
     const a = mesas.atual;
-    if (!podeLembretes() || dlg.open || ler('tinycats:testes-sem-lembretes') === '1') return;
+    if (!podeLembretes() || dlg.open || document.getElementById('mudou') || ler('tinycats:testes-sem-lembretes') === '1') return;
     const k = 'tinycats:lembretes-visto:' + a.id, dia = TC.lembretes.hoje();
     if (!TC.lembretes.deveAbrir(ler(k), dia)) return;
     // (lote 217) abre sozinho só para o dono da mesa (o mestre auxiliar usa pelo menu): direto no passo a passo

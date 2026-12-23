@@ -1930,3 +1930,11 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .efm-aba .efm-b { min-height: 42px; padding: 6px 10px; }
 .efm-aba .efm-b b { font-size: 14px; }
 .field[hidden] { display: none; }
+/* (lote 437) o impacto do chefe, no "Montar o chefe" */
+.cfx .lb { display: block; margin-bottom: 4px; font-size: 14px; }
+.cfx-geral { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid rgba(232,176,74,.35); border-radius: 6px; }
+.cfx-rot { display: flex; flex-direction: column; gap: 8px; }
+.cfx-g { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; }
+.cfx-l { display: flex; align-items: center; gap: 10px; }
+.cfx-t { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.cfx-l .efm-abre { width: auto; flex: 0 0 auto; min-height: 38px; }

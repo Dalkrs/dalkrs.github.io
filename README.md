@@ -369,6 +369,18 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### O impacto dos golpes do chefe e a tela "O que mudou" (lotes 437 e 438)
+
+- `10g4f-chefe-fx.js` (`ChefeFx`): quando a mecânica cai (`ChefeMec.resolverTudo`), a animação e a marca saem na forma
+  exata da área, antes da janela de quem foi pego. O efeito: `mec.fxi` → `chefe.fxp` → `AUTO` do tipo; `nada` desliga,
+  `chefe.semImp` desliga tudo. Também: o golpe avisado (`mec.k = 'golpe'`, sem janela), o golpe do roteiro
+  (`chefe.rfx = { texto: [efeito, raio] }`), a magia conjurada, o golpe final, a fase, a fúria e a entrada (`entk`).
+  Nada disso vai para os jogadores (`Chefe.publico`).
+- `10i3-marcas.js`: `mundo` respeita a forma (linha, cone e anel) pela `formaDe`; antes reagia num círculo.
+- A faixa "Vez de…" sai quando um golpe cai (`UI.tiraFaixa`; a "Sua vez!" fica).
+- Casca, `telaMudou`: três telas para quem mestra, até "Já li" (`tinycats:mudou:habilidades-438`); reabre no menu da conta.
+- Testes: `src/cenas/test/lote439.js`, `chefe-impacto-lote437.rede.test.js`.
+
 ### O chão que se abre e os efeitos do mestre (lotes 435 e 436)
 - `10i3c-chao-aberto.js`: a construção (`OBRA`) e a invocação com `sp.inv.ch` abrem o chão (marca `erguido`, `e` = o tipo, `ef` = de quem é; `ruiu` depois que cai). `t.ch` guarda como o boneco chegou.
 - `10i8-efeitos-mestre.js`: a lista de efeitos (Shift+E), a aba Efeitos do confronto e do dano (`arma.ef`, `efR`) e o efeito armado no chão.

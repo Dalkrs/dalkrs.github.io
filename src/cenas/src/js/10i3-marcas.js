@@ -89,10 +89,22 @@ const Marcas = (() => {
      outras: a árvore queimada ou rachada (arv: [dx, dy, raio, rachada]), o entulho do muro (ent) e, em vol, o que devolver no
      "Restaurar o cenário" (as paredes, os objetos caídos ou queimados, as portas). */
   const LEVE = new Set('banquinho cadeira barril caixote cestoRoupa sacos tonel vaso placa estandarte carrinhoMao feno lenha cone bandeiras balde lampiao cesta livros panela biomboPano sacoDormir'.split(' '));
-  function mundo(sc, m, x, y, r) {
+  /* (lote 437) A forma da área (linha, cone, anel) também vale para o cenário: só reage o que está dentro dela.
+     discos: os círculos que cobrem a forma (para abrir os muros) */
+  function formaDe(sc, g, x, y) {
+    if (!g || !/^(line|cone|anel)$/.test(g.k)) return null;
+    const c = sc.cell, ox = x + (g.dx || 0), oy = y + (g.dy || 0), L = (g.r || 1) * c, d = (g.dir || 0) * Math.PI / 180, ux = Math.cos(d), uy = Math.sin(d), W = (g.w || 1) * c / 2, A = (g.ang || 60) * Math.PI / 360, F = L * (g.furo || 0.55), f = c * 0.5, discos = [];
+    if (g.k === 'line') for (let k = 0, n = Math.max(1, Math.min(8, Math.round(L / Math.max(c, W * 1.6)))); k < n; k++) { const u = (k + 0.5) / n * L; discos.push([ox + ux * u, oy + uy * u, Math.max(W, c * 0.45)]); }
+    if (g.k === 'cone') for (const u of [0.35, 0.72]) discos.push([ox + ux * L * u, oy + uy * L * u, Math.max(c * 0.45, L * u * Math.min(0.6, Math.tan(Math.min(A, 0.7))))]);
+    if (g.k === 'anel') for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, m = (L + F) / 2; discos.push([ox + Math.cos(a) * m, oy + Math.sin(a) * m, Math.max(c * 0.45, (L - F) / 2)]); }
+    const dentro = (px, py) => { const a = px - ox, b = py - oy, D = Math.hypot(a, b); if (g.k === 'anel') return D <= L + f && D >= F - f * 0.4; const q = a * ux + b * uy, s = Math.abs(b * ux - a * uy); if (g.k === 'line') return q >= -f && q <= L + f && s <= W + f; return D <= L + f && (D < f || s <= Math.max(0, q) * Math.tan(Math.min(A, 1.5)) + f); };
+    return { dentro, discos };
+  }
+  function mundo(sc, m, x, y, r, g, op) {
+    const forma = formaDe(sc, g, x, y), dentro = forma ? forma.dentro : () => true, pertoF = (t, ...z) => { if (!perto(t, ...z)) return false; const [w, hh] = tokWH(t); return dentro(t.x + w * sc.cell / 2, t.y + hh * sc.cell / 2); };
     const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [] } }, alc = r + c * 0.35;
     const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoDe(sc) : null;
-    const arvores = rachada => { if (!pl) return; let n = 0; for (const o of pl.o) if (o[0] === 'T' && n < 30) { const ax = o[1] * c, ay = o[2] * c, ar = (o[3] || 0.9) * c; if (Math.hypot(ax - x, ay - y) > alc + ar * 0.55 || MarcasArte.queimada(sc, ax, ay)) continue; cen.arv.push([Math.round(ax - x), Math.round(ay - y), Math.round(ar)].concat(rachada ? [1] : [])); n++; } if (n) feito.push(n + (rachada ? (n === 1 ? ' árvore rachada' : ' árvores rachadas') : n === 1 ? ' árvore queimada' : ' árvores queimadas')); };
+    const arvores = rachada => { if (!pl) return; let n = 0; for (const o of pl.o) if (o[0] === 'T' && n < 30) { const ax = o[1] * c, ay = o[2] * c, ar = (o[3] || 0.9) * c; if (Math.hypot(ax - x, ay - y) > alc + ar * 0.55 || !dentro(ax, ay) || MarcasArte.queimada(sc, ax, ay)) continue; cen.arv.push([Math.round(ax - x), Math.round(ay - y), Math.round(ar)].concat(rachada ? [1] : [])); n++; } if (n) feito.push(n + (rachada ? (n === 1 ? ' árvore rachada' : ' árvores rachadas') : n === 1 ? ' árvore queimada' : ' árvores queimadas')); };
     const fim = () => {
       if (cen.arv.length || cen.ent.length || Object.values(cen.vol).some(l => l.length)) { const o = { id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now(), vol: cen.vol }; if (cen.arv.length) o.arv = cen.arv; if (cen.ent.length) o.ent = cen.ent; Store.add('shapes', o); }
       return feito;
@@ -100,7 +112,7 @@ const Marcas = (() => {
     const comLuz = (nome, cor, bright, dim, dur) => { const rd = rodada(sc); Store.add('lights', Object.assign({ id: uid('lz'), name: nome, x, y, bright, dim, c: cor, on: true, fl: true, marca: true }, rd != null ? { ateR: rd + dur } : { ateT: Date.now() + dur * SEG })); };
     if (m === 'queimado') {
       let ac = 0, qm = 0;
-      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r)) {
+      for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r)) {
         const def = P[t.prop] || {};
         if (def.fogo && t.light && t.light.on === false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: true }) }); ac++; }
         else if (QUEIMA.has(t.prop) && !t.queimado) { Store.upd('tokens', t.id, { queimado: true }); cen.vol.q.push(t.id); qm++; }
@@ -111,12 +123,12 @@ const Marcas = (() => {
       if (qm) feito.push(qm + (qm === 1 ? ' objeto queimado' : ' objetos queimados'));
     } else if (m === 'poca' || m === 'vento') {
       let ap = 0;
-      for (const t of sc.tokens) if (t.prop && perto(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
+      for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
       for (const e of sc.effects.slice()) if (/fogo|chama|incend|brasa/i.test(e.fx || '') && Math.hypot(e.x - x, e.y - y) <= r + (e.r || 1) * c * 0.5) { Store.del('effects', e.id); ap++; }
       if (ap) feito.push(ap + (ap === 1 ? ' fogo apagado' : ' fogos apagados'));
       if (m === 'vento') {      // os objetos leves tombam e rolam para longe do vento
         let n = 0;
-        for (const t of sc.tokens) if (t.prop && LEVE.has(t.prop) && !t.locked && !t.armd && perto(t, sc, x, y, r) && n < 20) {
+        for (const t of sc.tokens) if (t.prop && LEVE.has(t.prop) && !t.locked && !t.armd && pertoF(t, sc, x, y, r) && n < 20) {
           const [w, hh] = tokWH(t), tx = t.x + w * c / 2, ty = t.y + hh * c / 2, a = Math.hypot(tx - x, ty - y) > 4 ? Math.atan2(ty - y, tx - x) : 0.7, nx = tx + Math.cos(a) * c * 0.6, ny = ty + Math.sin(a) * c * 0.6, bate = nx < c / 2 || ny < c / 2 || nx > sc.cols * c - c / 2 || ny > sc.rows * c - c / 2 || Walls.blocksMove(sc, tx, ty, nx, ny);
           cen.vol.t.push([t.id, t.x, t.y, t.rot || 0]); Store.upd('tokens', t.id, Object.assign({ rot: Math.round(((t.rot || 0) + 70 + (n * 37) % 50) % 360) }, bate ? null : { x: Math.round(t.x + Math.cos(a) * c * 0.6), y: Math.round(t.y + Math.sin(a) * c * 0.6) })); n++;
         }
@@ -126,12 +138,13 @@ const Marcas = (() => {
       arvores(true);
     } else if (m === 'cratera') {
       let q = 0;
-      for (const w of sc.walls) if ((w.k === 'door' || w.k === 'window') && !w.inv) { const [mx, my] = meioDe(w); if (Math.hypot(mx - x, my - y) <= r + c * 0.5 && !(w.open && w.quebrada)) { cen.vol.d.push([w.id, !!w.open, !!w.locked]); Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); q++; } }
-      quebraMuros(sc, x, y, r, pl, cen, feito);
+      for (const w of sc.walls) if ((w.k === 'door' || w.k === 'window') && !w.inv) { const [mx, my] = meioDe(w); if (Math.hypot(mx - x, my - y) <= r + c * 0.5 && dentro(mx, my) && !(w.open && w.quebrada)) { cen.vol.d.push([w.id, !!w.open, !!w.locked]); Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); q++; } }
+      if (forma) { const ant = feito.length; for (const [px, py, pr] of forma.discos) quebraMuros(sc, px, py, pr, pl, cen, feito, x, y); if (feito.length > ant + 1) feito.splice(ant, feito.length - ant, 'muros ou cercas quebrados'); }
+      else quebraMuros(sc, x, y, r, pl, cen, feito, x, y);
       if (q) feito.push(q + (q === 1 ? ' porta quebrada' : ' portas quebradas'));
     } else if (m === 'luz') {
       let rv = 0;
-      for (const t of sc.tokens) if (t.hidden && perto(t, sc, x, y, r) && !(t.owner && t.owner !== '*')) { Store.upd('tokens', t.id, { hidden: false }); rv++; }
+      if (!(op && op.semRevelar)) for (const t of sc.tokens) if (t.hidden && pertoF(t, sc, x, y, r) && !(t.owner && t.owner !== '*')) { Store.upd('tokens', t.id, { hidden: false }); rv++; }
       comLuz('Luz da magia', '#fff2c4', Math.max(1, r / c), r / c + 3, 2);
       if (rv) feito.push(rv + (rv === 1 ? ' coisa revelada' : ' coisas reveladas'));
     }
@@ -139,16 +152,16 @@ const Marcas = (() => {
   }
   /* (lote 434) A pedra (ou o golpe pesado em área) abre um buraco no muro e na cerca do mapa. Só nos muros e cercas soltos:
      a parede de casa e a da masmorra ficam (elas seguram o telhado e os cômodos). */
-  function quebraMuros(sc, x, y, r, pl, cen, feito) {
+  function quebraMuros(sc, x, y, r, pl, cen, feito, mx, my) {      // mx, my: o meio da marca (os trechos são contados dali)
     const c = sc.cell; if (!pl || sc.px.muros || pl.muros) return;
     const R = r + c * 0.15, corta = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, A = dx * dx + dy * dy, B = 2 * ((x1 - x) * dx + (y1 - y) * dy), D = B * B - 4 * A * ((x1 - x) ** 2 + (y1 - y) ** 2 - R * R); if (A < 1 || D <= 0) return null; const s = Math.sqrt(D), a = Math.max(0, (-B - s) / (2 * A)), b = Math.min(1, (-B + s) / (2 * A)); return b - a > 0.001 ? [a, b] : null; };
     let n = 0; const linhas = [];
-    for (const o of pl.o) if ((o[0] === 'M' || o[0] === 'x') && n < 12) { const L = [o[1] * c, o[2] * c, o[3] * c, o[4] * c], k = corta(...L); if (!k) continue; const p = u => [L[0] + (L[2] - L[0]) * u, L[1] + (L[3] - L[1]) * u], a = p(k[0]), b = p(k[1]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < c * 0.25) continue; cen.ent.push([Math.round(a[0] - x), Math.round(a[1] - y), Math.round(b[0] - x), Math.round(b[1] - y), +(o[5] > 0 && o[5] < 1.5 ? o[5] : o[0] === 'x' ? 0.25 : 0.5)]); linhas.push(L); n++; }
+    for (const o of pl.o) if ((o[0] === 'M' || o[0] === 'x') && n < 12) { const L = [o[1] * c, o[2] * c, o[3] * c, o[4] * c], k = corta(...L); if (!k) continue; const p = u => [L[0] + (L[2] - L[0]) * u, L[1] + (L[3] - L[1]) * u], a = p(k[0]), b = p(k[1]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < c * 0.25) continue; cen.ent.push([Math.round(a[0] - mx), Math.round(a[1] - my), Math.round(b[0] - mx), Math.round(b[1] - my), +(o[5] > 0 && o[5] < 1.5 ? o[5] : o[0] === 'x' ? 0.25 : 0.5)]); linhas.push(L); n++; }
     if (!n) return;
     const naLinha = (w, L) => { const dx = L[2] - L[0], dy = L[3] - L[1], l = Math.hypot(dx, dy) || 1; return [[w.x1, w.y1], [w.x2, w.y2]].every(p => Math.abs((p[0] - L[0]) * dy - (p[1] - L[1]) * dx) / l < c * 0.35 && ((p[0] - L[0]) * dx + (p[1] - L[1]) * dy) / l > -c * 0.4 && ((p[0] - L[0]) * dx + (p[1] - L[1]) * dy) / l < l + c * 0.4); };
     for (const w of sc.walls.slice()) {
       if (w.k === 'door' || w.k === 'window' || w.inv || !linhas.some(L => naLinha(w, L))) continue; const k = corta(w.x1, w.y1, w.x2, w.y2); if (!k) continue;
-      cen.vol.w.push(JSON.parse(JSON.stringify(w))); Store.del('walls', w.id);
+      if (cen.vol.ids.includes(w.id)) cen.vol.ids.splice(cen.vol.ids.indexOf(w.id), 1); else cen.vol.w.push(JSON.parse(JSON.stringify(w))); Store.del('walls', w.id);
       const p = u => [w.x1 + (w.x2 - w.x1) * u, w.y1 + (w.y2 - w.y1) * u], L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
       for (const [a, b] of [[0, k[0]], [k[1], 1]]) if ((b - a) * L > c * 0.15) { const A = p(a), B = p(b), nw = Object.assign(JSON.parse(JSON.stringify(w)), { id: uid('w'), x1: A[0], y1: A[1], x2: B[0], y2: B[1] }); Store.add('walls', nw); cen.vol.ids.push(nw.id); }
     }
@@ -198,7 +211,7 @@ const Marcas = (() => {
     }
     // (lote 308) o sangue agora sai sozinho de toda Vida que cai (sangueDoGolpe); a magia de elemento não sangra
     if (EL_OK(hab.el)) for (const id of pl.alvos || []) semSangue.set(id, Date.now() + 2500);
-    aplicar(sc, novas, 'Marcas: ' + (hab.nome || 'habilidade'));
+    aplicar(sc, novas, 'Marcas: ' + (hab.nome || 'habilidade'), pl.op);
   }
   /* O ataque com defesa: sangue em quem tomou dano e, com o elemento escolhido, a marca dele (pequena, no alvo). */
   function doAtaque(sc, toks, el) {
@@ -207,14 +220,14 @@ const Marcas = (() => {
     for (const t of toks) { const [w, hh] = tokWH(t), cx = t.x + w * cell / 2, cy = t.y + hh * cell / 2; if (m) { novas.push([m, cx, cy, cell * 0.8]); semSangue.set(t.id, Date.now() + 2500); } }      // (o sangue: sangueDoGolpe)
     aplicar(sc, novas, 'Marcas do ataque');
   }
-  function aplicar(sc, novas, rotulo) {
+  function aplicar(sc, novas, rotulo, op) {
     if (!novas.length) return;
     let feito = [], te = null;
     Store.tx(rotulo, () => {
       for (const [m, x, y, r, ex] of novas.slice(0, 14)) {
         const s = nova(sc, m, x, y, r, ex);      // (lote 434) o gelo congela a água em volta no desenho dele (sem regravar o mapa)
         Store.add('shapes', s);
-        feito = feito.concat(mundo(sc, m, x, y, r));
+        feito = feito.concat(mundo(sc, m, x, y, r, ex && ex.g, op));
         if (m === 'raio') te = 'clarao'; else if (m === 'cratera' && !te) te = 'treme';
       }
     });

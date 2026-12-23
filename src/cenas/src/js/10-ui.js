@@ -4779,7 +4779,7 @@ const UI = (() => {
 
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
-  return { painelLado,
+  return { faixaNaTela: () => !el.cine.hidden, tiraFaixa: () => { if (!el.cine.hidden && !el.cine.classList.contains('sua')) hideCine(); }, painelLado,
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,

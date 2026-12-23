@@ -1187,7 +1187,7 @@ function chefeLimpo(c) {
   // as falas, o escudo dos cristais e o que já foi feito em cada vez (pr)
   if (typeof c.seq === 'string' && c.seq) o.seq = c.seq.slice(0, 12);
   if (typeof c.fraq === 'string' && c.fraq) o.fraq = c.fraq.slice(0, 20);
-  if (c.cj && typeof c.cj === 'object' && c.cj.v > 0) o.cj = { n: String(c.cj.n || 'Magia').slice(0, 40), v: clamp(Math.round(c.cj.v), 1, 9), max: clamp(Math.round(c.cj.max || c.cj.v), 1, 9), ef: String(c.cj.ef || '').slice(0, 160) };
+  if (c.cj && typeof c.cj === 'object' && c.cj.v > 0) o.cj = { n: String(c.cj.n || 'Magia').slice(0, 40), v: clamp(Math.round(c.cj.v), 1, 9), max: clamp(Math.round(c.cj.max || c.cj.v), 1, 9), ef: String(c.cj.ef || '').slice(0, 160), fxi: /^[a-z]{2,14}$/.test(c.cj.fxi || '') ? c.cj.fxi : '' };
   if (c.cd && typeof c.cd === 'object' && c.cd.r > 0) o.cd = Object.assign({ r: clamp(Math.round(c.cd.r), 1, 99), txt: String(c.cd.txt || '').slice(0, 160) }, c.cd.on ? { on: 1 } : null);
   if (c.itv) o.itv = 1;
   if (c.falas && typeof c.falas === 'object') { const f = {}; for (const k of ['ent', 'fase', 'meio', 'furia', 'morte', 'golpe']) if (typeof c.falas[k] === 'string' && c.falas[k].trim()) f[k] = c.falas[k].slice(0, 200); if (Object.keys(f).length) o.falas = f; }
@@ -1199,6 +1199,13 @@ function chefeLimpo(c) {
   if (Array.isArray(c.rot)) { const r = c.rot.map(x => String(x || '').trim().slice(0, 160)).filter(Boolean).slice(0, 12); if (r.length) o.rot = r; }
   if (Number.isFinite(c.ri)) o.ri = clamp(Math.round(c.ri), 0, 99);
   if (Array.isArray(c.mec)) { const l = c.mec.filter(m => m && typeof m === 'object' && typeof m.k === 'string').slice(0, 16).map(m => JSON.parse(JSON.stringify(m))); if (l.length) o.mec = l; }      // (lote 414) as mecânicas (10g4d)
+  // (lote 437) o impacto: o efeito de todos os golpes (fxp), o de cada golpe do roteiro (rfx: { o texto: [efeito, tamanho] }),
+  // como ele entra no mapa (entk) e os desligados (semImp: nada mexe no mapa; semFase: a fase e a fúria não racham o chão)
+  if (/^[a-z]{2,14}$/.test(c.fxp || '')) o.fxp = c.fxp;
+  if (c.semImp) o.semImp = 1;
+  if (c.semFase) o.semFase = 1;
+  if (/^(ceu|chao|circulo|sombra|raizes)$/.test(c.entk || '')) o.entk = c.entk;
+  if (c.rfx && typeof c.rfx === 'object') { const f = {}; for (const k of Object.keys(c.rfx).slice(0, 60)) { const v = c.rfx[k]; if (Array.isArray(v) && /^[a-z]{2,14}$/.test(v[0] || '')) f[k.slice(0, 160)] = [v[0], clamp(Number(v[1]) || 1.5, 0.5, 10)]; } if (Object.keys(f).length) o.rfx = f; }
   if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
   for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];
   return o;
@@ -1286,7 +1293,7 @@ function normalizeScene(sc) {
     e.apply = cleanApply(e.apply);
     // (lote 414) a mecânica do chefe que esta área marca (resolve quando a contagem acaba) e o furo do anel
     if (Number(e.furo) > 0 && Number(e.furo) < 1) e.furo = Math.round(Number(e.furo) * 100) / 100; else delete e.furo;
-    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '' }; else delete e.mec;
+    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '' }; else delete e.mec;
     if (typeof FX !== 'undefined') FX.arruma(e);                       // (lote 426) a cor, a mancha, o contorno à mão, os quadrados
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite

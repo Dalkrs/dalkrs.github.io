@@ -32,7 +32,7 @@ const EfeitosMestre = (() => {
     function pinta() {
       abas.replaceChildren(...[['', 'Todos'], ['f', 'Físicos'], ['m', 'Mágicos']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.g === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.g === v), onclick: () => { st.g = v; App.opt.efGrupo = v; pinta(); } }, n)));
       const q = semAc(st.q).trim(), u = usados(), l = LISTA.filter(e => (!st.g || e.g === st.g) && (!q || semAc(e.n + ' ' + e.b + ' ' + e.el).includes(q))), ord = q ? l : u.filter(e => l.includes(e)).concat(l.filter(e => !u.includes(e)));
-      cx.replaceChildren(...[nenhum && !q ? h('button', { type: 'button', class: 'efm-b' + (!sel() ? ' on' : ''), 'data-ef': '', style: '--ec:#6a7080', onclick: () => { aoEscolher(''); pinta(); } }, h('span', { class: 'efm-i vazio', 'aria-hidden': 'true' }), h('b', { text: 'Nenhum' })) : null, ...ord.map(bt)].filter(Boolean));
+      cx.replaceChildren(...[...(nenhum && !q ? (Array.isArray(nenhum) ? nenhum : [['', 'Nenhum']]).map(([v, nm]) => h('button', { type: 'button', class: 'efm-b' + ((sel() || '') === v ? ' on' : ''), 'data-ef': v, style: '--ec:#6a7080', onclick: () => { aoEscolher(v); pinta(); } }, h('span', { class: 'efm-i vazio', 'aria-hidden': 'true' }), h('b', { text: nm }))) : []), ...ord.map(bt)].filter(Boolean));
       if (!ord.length) cx.append(h('p', { class: 'note', text: 'Nada com esse nome. Tente fogo, corte, pedra…' }));
     }
     pinta(); return h('div', { class: 'efm' }, h('div', { class: 'efm-top' }, abas, busca), cx);
@@ -51,12 +51,14 @@ const EfeitosMestre = (() => {
   }
 
   /* ---------------- lançar ---------------- */
-  const areaDe = (e, x, y, o) => ({ k: o.f || 'circ', x, y, r: o.r, w: 1, ang: 60, dir: o.dir || 0 });
-  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [] }; };
+  const areaDe = (e, x, y, o) => Object.assign({ k: o.f || 'circ', x, y, r: o.r, w: o.w || 1, ang: o.ang || 60, dir: o.dir || 0 }, o.furo ? { furo: o.furo } : null);
+  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar ? { semRevelar: true } : null }; };
   function animar(e, x, y, o, dt) {
     if (e.an === 'nada') return 0;
     const sc = Store.scene(), voa = /^(bola|pedra|agulhas|corrente|caveira|lanca|feixe|tiro|flecha|faca)$/.test(e.an), [x0, y0] = dt ? tokC(dt, sc) : [x, y - (voa ? sc.cell * 5 : 0)], um = (o.r || 0.55) <= 0.55, pts = [[x, y]];
     if (!um && (o.f === 'line' || o.f === 'cone')) { const d = (o.dir || 0) * Math.PI / 180, L = o.r * sc.cell; pts.length = 0; for (const u of o.f === 'line' ? [0.12, 0.4, 0.66, 0.92] : [0.35, 0.75]) pts.push([x + Math.cos(d) * L * u, y + Math.sin(d) * L * u]); }
+    if (!um && o.f === 'anel') { const m = o.r * sc.cell * (1 + (o.furo || 0.55)) / 2; pts.length = 0; for (const a of [0.4, 1.97, 3.54, 5.11]) pts.push([x + Math.cos(a) * m, y + Math.sin(a) * m]); }
+    UI.tiraFaixa();      // (lote 437) a faixa "Vez de…" sai da frente do golpe (a "Sua vez!" fica)
     for (const [px, py] of pts) {
       const f = { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(px), y1: Math.round(py), r: um ? 0 : pts.length > 1 ? 1 : Math.min(6, o.r), c: e.cor, an: e.an }; if (e.el) f.el = e.el;
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f)); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
@@ -67,7 +69,7 @@ const EfeitosMestre = (() => {
   }
   // o efeito inteiro num lugar: a animação e, quando ela chega, a marca e o cenário
   function lancar(id, x, y, o, dt) {
-    const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); usei(id);
+    const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
     if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) Marcas.daHab(Store.scene(), plano(e, x, y, o || {}, dt)); }, ms);
     return true;
   }

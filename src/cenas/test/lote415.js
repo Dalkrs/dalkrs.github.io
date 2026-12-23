@@ -70,14 +70,14 @@ const { open } = require('./lib');
   const paredes0 = await page.evaluate(() => __tc.Store.scene().walls.length);
   await page.evaluate(id => { const T = __tc, sc = T.Store.scene(), c = sc.cell, k = T.Store.get('tokens', id); T.ChefeMec.soltar(k, T.ChefeMec.limpaMec({ k: 'pilar' })); T.Chefe.clique({ x: c * 3, y: c * 3 }); T.ChefeMec.soltar(k, T.ChefeMec.limpaMec({ k: 'despenca' })); T.Chefe.clique({ x: c * 20, y: c * 18 }); T.ChefeMec.soltar(k, T.ChefeMec.limpaMec({ k: 'mare', fx: 'lava' })); T.Chefe.clique({ x: c * 2, y: c * 18 }); }, ids.boss);
   ok(await page.evaluate(() => __tc.Store.scene().effects.some(e => e.fx === 'lava' && e.zc && e.zc.k === 'cresce')), 'a lava que sobe (cresce)');
-  await page.evaluate(boss => { const T = __tc; for (let i = 0; i < 6; i++) { T.Act.turnStep(1); const sc = T.Store.scene(); if (sc.turn.list.find(e => e.id === sc.turn.cur).token === boss) break; } }, ids.boss); await espera(700);
-  for (let i = 0; i < 3 && await page.locator('.modal .cm-pegos').count(); i++) { await page.click('.modal button:has-text("Ninguém leva"), .modal button:has-text("Fechar")'); await espera(400); }
+  await page.evaluate(boss => { const T = __tc; for (let i = 0; i < 6; i++) { T.Act.turnStep(1); const sc = T.Store.scene(); if (sc.turn.list.find(e => e.id === sc.turn.cur).token === boss) break; } }, ids.boss); await espera(2300);
+  for (let i = 0; i < 3 && await page.locator('.modal .cm-pegos').count(); i++) { await page.click('.modal button:has-text("Ninguém leva"), .modal button:has-text("Fechar")'); await espera(1500); }
   ok(await page.evaluate(() => __tc.Store.scene().walls.length) === paredes0 + 4, 'o pilar caiu e virou parede');
   ok(await page.evaluate(() => __tc.Store.scene().shapes.some(s => s.ter === 'fosso' || (s.ter && s.ter.k === 'fosso') || JSON.stringify(s).includes('fosso'))), 'o chão despencou (buraco)');
   // o vento empurra: Dain vai 3 para a direita
   const x0 = await page.evaluate(id => __tc.Store.get('tokens', id).x, ids.a);
   await page.evaluate(id => { const T = __tc, sc = T.Store.scene(), c = sc.cell, k = T.Store.get('tokens', id); T.ChefeMec.soltar(k, T.ChefeMec.limpaMec({ k: 'vento', r: 3 })); T.Chefe.clique({ x: k.x + c * 20, y: k.y + c }); }, ids.boss);
-  await page.evaluate(boss => { const T = __tc; for (let i = 0; i < 6; i++) { T.Act.turnStep(1); const sc = T.Store.scene(); if (sc.turn.list.find(e => e.id === sc.turn.cur).token === boss) break; } }, ids.boss); await espera(700);
+  await page.evaluate(boss => { const T = __tc; for (let i = 0; i < 6; i++) { T.Act.turnStep(1); const sc = T.Store.scene(); if (sc.turn.list.find(e => e.id === sc.turn.cur).token === boss) break; } }, ids.boss); await espera(2300);
   await page.click('.modal button:has-text("Aplicar")'); await espera(400);
   const x1 = await page.evaluate(id => __tc.Store.get('tokens', id).x, ids.a), cell = await page.evaluate(() => __tc.Store.scene().cell);
   ok(Math.round((x1 - x0) / cell) === 3, 'o vento empurrou 3 quadrados: ' + (x1 - x0) / cell);

@@ -25,7 +25,8 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos;
+    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk;
+    if (c.cj) { c.cj = Object.assign({}, c.cj); delete c.cj.fxi; }
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
     return c;
@@ -129,6 +130,7 @@ const Chefe = (() => {
       const conds = t0.conds.includes('furia') || !COND_BY_ID.furia ? t0.conds : t0.conds.concat('furia');
       Store.upd('tokens', t0.id, { conds, chefe: Object.assign({}, t0.chefe, { fu: Object.assign({}, t0.chefe.fu, { on: 1 }) }, novoAviso(t0, 'furia', 'FÚRIA', t0.chefe.fu.txt)) });
     });
+    ChefeFx.pulso(t0.id);
     UI.toast(`${tokName(t0)} entrou em fúria` + (t0.chefe.fu.txt ? ': ' + t0.chefe.fu.txt : '.'), { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-furia' });
   }
   // chamada pela Arena, dentro do passo da fase: o aviso grande no chefe da cena
@@ -136,6 +138,7 @@ const Chefe = (() => {
     const sc = Store.scene(), t = chefes(sc)[0]; if (!t) return;
     const raw = (sc.fases || [])[f.i] || {};
     Store.upd('tokens', t.id, { chefe: Object.assign({}, t.chefe, { ri: 0 }, novoAviso(t, 'fase', 'FASE ' + (f.n || f.i + 2), raw.nome || f.nome)) });
+    ChefeFx.pulso(t.id);
   }
 
   /* ---------------- o golpe avisado ---------------- */
@@ -149,8 +152,8 @@ const Chefe = (() => {
     const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), r = mira.r; mira = null;
     if (!t) return true;
     const vez = sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === t.id) : null;
-    Store.tx('Golpe avisado', () => Store.add('effects', { id: uid('fx'), fx: 'perigo', k: 'circ', x: p.x, y: p.y, r, w: 1, rw: r * 2, rh: r * 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: 1, dur0: 1, at: vez ? vez.id : null, apply: null }));
-    UI.toast('Golpe avisado: a área fica vermelha até a próxima vez do chefe.', { action: 'Desfazer', run: Tools.undo, key: 'chefe-mira' });
+    Store.tx('Golpe avisado', () => Store.add('effects', { id: uid('fx'), fx: 'perigo', k: 'circ', x: p.x, y: p.y, r, w: 1, rw: r * 2, rh: r * 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: 1, dur0: 1, at: vez ? vez.id : null, apply: null, mec: { id: '', k: 'golpe', n: 'Golpe avisado', dn: 0, c: '', de: t.id, g: uid('mg'), r } }));
+    UI.toast('Golpe avisado: a área fica vermelha até a próxima vez do chefe. Na hora, o golpe cai com o efeito dele.', { action: 'Desfazer', run: Tools.undo, key: 'chefe-mira' });
     Render.request();
     return true;
   }
@@ -164,8 +167,10 @@ const Chefe = (() => {
     const sc = Store.scene(), g = golpes(sc, t);
     if (!g.l.length) { UI.toast('Sem golpes no roteiro desta fase. Escreva na seção Chefe do token (ou na fase).', { key: 'chefe-golpe' }); return; }
     const i = (t.chefe.ri || 0) % g.l.length;
-    UI.toast(`${g.de} · golpe ${i + 1} de ${g.l.length}: ${g.l[i]}`, { long: true, key: 'chefe-golpe' });
+    const fx = ChefeFx.doGolpe(t, g.l[i]);      // (lote 437) o golpe com efeito: o próximo clique no mapa é onde ele acerta
+    UI.toast(`${g.de} · golpe ${i + 1} de ${g.l.length}: ${g.l[i]}` + (fx ? ' — clique no mapa onde acerta. (Botão direito: sem efeito.)' : ''), { long: true, key: 'chefe-golpe' });
     muda(t, { ri: i + 1 }, 'Próximo golpe');
+    if (fx) ChefeMec.soltar(Store.get('tokens', t.id) || t, { id: '', k: 'golpe', n: g.l[i].slice(0, 40), r: fx[1], fxi: fx[0], quieto: true });
   }
 
   /* ---------------- a seção do token (o mestre) ---------------- */
@@ -178,7 +183,7 @@ const Chefe = (() => {
     const g = golpes(Store.scene(), t);
     return K.secR('s-chefe', 'Chefe', true, c.tit || 'a barra grande',
       h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
-        K.btn('Entrada de cinema', () => { const n = Date.now(); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, { hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) })); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
+        K.btn('Entrada de cinema', () => { const n = Date.now(), ch = ChefeFx.chegada(t); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, Object.assign({ hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) }, ch ? { ch } : null))); ChefeFx.entrou(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
       ChefeArena.painel(t, K),
       h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),

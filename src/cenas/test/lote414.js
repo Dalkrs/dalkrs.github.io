@@ -20,7 +20,7 @@ const { open } = require('./lib');
   ok(cur0 === ids.boss, 'a vez é do chefe');
   await page.evaluate(ids => { const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell, k = S.get('tokens', ids.boss); T.ChefeMec.soltar(k, k.chefe.mec[0]); T.Chefe.clique({ x: c * 17, y: c * 10.5 }); }, ids);
   ok(await page.evaluate(() => __tc.Store.scene().effects.filter(e => e.mec && e.mec.k === 'circulo').length === 1), 'o aviso vermelho no mapa');
-  await rodaAteChefe(); await page.waitForTimeout(600);
+  await rodaAteChefe(); await page.waitForTimeout(2200);
   ok(await page.locator('.modal .cm-pegos').count() === 1, 'a janela de quem foi pego aparece na vez do chefe');
   const nomes = await page.locator('.modal .ha-alvo b').allInnerTexts();
   ok(nomes.includes('Dain') && nomes.includes('Astie') && !nomes.includes('Kairo'), 'pegou Dain e Astie (Kairo longe): ' + nomes);
@@ -31,20 +31,20 @@ const { open } = require('./lib');
   ok(await page.evaluate(() => !__tc.Store.scene().effects.some(e => e.mec)), 'o aviso saiu do mapa');
   // 2. juntar em Dain: Dain e Astie dividem
   await page.evaluate(ids => { const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell, k = S.get('tokens', ids.boss); T.ChefeMec.soltar(k, k.chefe.mec[1]); T.Chefe.clique({ x: c * 16.5, y: c * 10.5 }); }, ids);
-  await rodaAteChefe(); await page.waitForTimeout(600);
+  await rodaAteChefe(); await page.waitForTimeout(2200);
   const notas = await page.locator('.modal .ha-res').allInnerTexts();
   ok(notas.length === 2 && notas.every(s => /dividido entre 2/.test(s)), 'juntar: dividido entre 2 — ' + notas);
   await page.click('.modal button:has-text("Ninguém leva")'); await page.waitForTimeout(300);
   // 3. corrente entre Dain e Kairo (longe): os dois levam
   await page.evaluate(ids => { const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell, k = S.get('tokens', ids.boss); T.ChefeMec.soltar(k, k.chefe.mec[2]); T.Chefe.clique({ x: c * 16.5, y: c * 10.5 }); T.Chefe.clique({ x: c * 4.5, y: c * 4.5 }); }, ids);
-  await rodaAteChefe(); await page.waitForTimeout(600);
+  await rodaAteChefe(); await page.waitForTimeout(2200);
   const n3 = await page.locator('.modal .ha-alvo b').allInnerTexts();
   ok(n3.length === 2 && n3.includes('Kairo') && n3.includes('Dain'), 'a corrente arrebentou nos dois: ' + n3);
   await page.click('.modal button:has-text("Ninguém leva")'); await page.waitForTimeout(300);
   // 4. a rosca: Dain e Astie longe do chefe (no anel) levam; quem estiver colado, não
   await page.evaluate(ids => { const T = __tc, S = T.Store, k = S.get('tokens', ids.boss); T.ChefeMec.soltar(k, k.chefe.mec[3]); }, ids);
   ok(await page.evaluate(() => __tc.Store.scene().effects.some(e => e.mec && e.mec.k === 'rosca' && e.furo > 0)), 'a rosca tem o furo');
-  await rodaAteChefe(); await page.waitForTimeout(600);
+  await rodaAteChefe(); await page.waitForTimeout(2200);
   const n4 = await page.locator('.modal .ha-alvo b').allInnerTexts();
   ok(n4.includes('Dain') && n4.includes('Astie') && !n4.includes('Kairo'), 'a rosca pegou quem estava no anel: ' + n4);
   await page.click('.modal button:has-text("Ninguém leva")'); await page.waitForTimeout(300);

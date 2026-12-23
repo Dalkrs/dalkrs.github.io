@@ -96,7 +96,7 @@ const ChefeArena = (() => {
         const escudos = objs.filter(o => o.arena.k === 'escudo' && vivo(o) && !o.arena.morto);
         if (escudos.length && c.esc) { const p = darEscudo(Store.get('tokens', b.id), c.esc); if (p.bars) Store.upd('tokens', b.id, p); }
         if (c.cj) {
-          if (c.cj.v - 1 <= 0) { muda.cj = undefined; avs.push(['magia', c.cj.n.toUpperCase(), c.cj.ef || 'A magia saiu!']); UI.toast(`${c.cj.n} saiu: ${c.cj.ef || 'aplique o efeito.'}`, { long: true, key: 'chefe-cj' }); }
+          if (c.cj.v - 1 <= 0) { muda.cj = undefined; ChefeFx.magia(b.id, c.cj.fxi); avs.push(['magia', c.cj.n.toUpperCase(), c.cj.ef || 'A magia saiu!']); UI.toast(`${c.cj.n} saiu: ${c.cj.ef || 'aplique o efeito.'}`, { long: true, key: 'chefe-cj' }); }
           else muda.cj = Object.assign({}, c.cj, { v: c.cj.v - 1 });
         }
       }
@@ -114,7 +114,7 @@ const ChefeArena = (() => {
           Store.del('tokens', o.id); Store.add('tokens', cria);
           avs.push(['casulo', 'O CASULO ECLODIU', (o.arena.cria || 'A cria') + ' saiu!']);
         }
-        if (c.cd && !c.cd.on && (tn.round || 1) >= c.cd.r) { muda.cd = Object.assign({}, c.cd, { on: 1 }); avs.push(['final', 'GOLPE FINAL', c.cd.txt || tokName(b) + ' solta o golpe final!']); }
+        if (c.cd && !c.cd.on && (tn.round || 1) >= c.cd.r) { muda.cd = Object.assign({}, c.cd, { on: 1 }); ChefeFx.final(b.id); avs.push(['final', 'GOLPE FINAL', c.cd.txt || tokName(b) + ' solta o golpe final!']); }
       }
       if (avs.length) { const a = avs[avs.length - 1]; Object.assign(muda, aviso(b, a[0], a[1], a[2])); }
       if (Object.keys(muda).length) comChefe(b.id, muda);
@@ -126,7 +126,7 @@ const ChefeArena = (() => {
 
   /* ---------------- o tempo: a magia, a contagem, o intervalo, as falas ---------------- */
   function conjurar(b, m) {
-    Store.tx('O chefe prepara: ' + m.n, () => comChefe(b.id, Object.assign({ cj: { n: m.n, v: m.av, max: m.av, ef: m.ef || m.txt || '' } }, aviso(b, 'magia', m.n.toUpperCase(), 'O chefe começou a preparar. Interrompam!'))));
+    Store.tx('O chefe prepara: ' + m.n, () => comChefe(b.id, Object.assign({ cj: { n: m.n, v: m.av, max: m.av, ef: m.ef || m.txt || '', fxi: m.fxi || '' } }, aviso(b, 'magia', m.n.toUpperCase(), 'O chefe começou a preparar. Interrompam!'))));
     UI.toast(`${m.n}: a barra de conjuração apareceu para todos. Sai em ${m.av} ${m.av === 1 ? 'vez' : 'vezes'} do chefe. Se alguém cortar, aperte "Interromper".`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-cj' });
   }
   function interromper(b) { if (!b.chefe.cj) return; Store.tx('Magia interrompida', () => comChefe(b.id, Object.assign({ cj: undefined }, aviso(b, 'corte', 'INTERROMPIDO', b.chefe.cj.n + ' foi cortada!')))); }
