@@ -30,10 +30,12 @@ const ChefeMec = (() => {
     conjura: { n: 'Magia para interromper', d: 'O chefe começa uma magia (todos veem a barra). Se ninguém cortar antes de acabar, ela sai.', alvo: 'chefe', r: 0, av: 2, ic: '✨' },
     sequencia: { n: 'Sequência para decorar', d: 'O chefe mostra símbolos por uns segundos. Depois ataca na mesma ordem: você marca quem errou.', alvo: 'todos', r: 0, av: 1, c: 'atordoado', ic: '🔣' },
     batata: { n: 'Batata quente', d: 'Uma maldição num jogador. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
+    // (lote 441) pega a árvore, o pilar ou a pedra mais perto e arremessa
+    arremesso: { n: 'Arremessar algo', d: 'O chefe arranca a árvore, o pilar ou a pedra mais perto e joga. O mapa fica raspado.', alvo: 'ponto', r: 2, av: 1, c: 'caido', ic: '🪵' },
     // (lote 437) o golpe do roteiro com efeito: um clique e ele acerta ali, na hora (não aparece no catálogo)
     golpe: { n: 'Golpe', d: 'O golpe do roteiro, com o efeito dele.', alvo: 'ponto', r: 1.5, ic: '⚔' },
   };
-  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata', 'teto', 'pilar', 'despenca', 'mare', 'vento', 'torre', 'conjura', 'sequencia'];
+  const ORDEM = ['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'corrente', 'olhar', 'batata', 'teto', 'pilar', 'arremesso', 'despenca', 'mare', 'vento', 'torre', 'conjura', 'sequencia'];
   const SIMBOLOS = ['▲', '●', '■', '★', '✚', '◆'];
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
   let mira = null;
@@ -52,6 +54,7 @@ const ChefeMec = (() => {
     if (m.fa > 0) o.fa = clamp(Math.round(m.fa), 1, 9);       // só a partir desta fase (1 = desde o começo)
     if (m.k === 'teto' || m.k === 'torre') o.q = clamp(Math.round(Number(m.q) || 3), 1, 8);      // quantos cristais / torres
     if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
+    if (m.k === 'arremesso') { o.ob = /^(arvore|pilar|pedra)$/.test(m.ob || '') ? m.ob : 'q'; o.md = m.md === 'r' ? 'r' : 'v'; }
     if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
     if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi;                            // (lote 437) o efeito no mapa ('': o automático)
     if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
@@ -120,6 +123,8 @@ const ChefeMec = (() => {
     else if (m.k === 'espalhar') for (const j of jogadores(sc)) efs.push({ k: 'circ', x: 0, y: 0, r: m.r, token: j.id });
     else if (m.k === 'corrente') { efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.a }); efs.push({ k: 'circ', x: 0, y: 0, r: 0.6, token: o.b }); mec.t2 = o.b; }
     else if (m.k === 'olhar') efs.push({ k: 'circ', x: cx, y: cy, r: 1.2 + raioChefe, token: t.id });
+    else if (m.k === 'arremesso' && m.md === 'r') { const d = Math.hypot(o.p.x - cx, o.p.y - cy); mec.ob = m.ob; efs.push({ k: 'line', x: cx, y: cy, r: Math.max(2, d / c), w: 2, dir: Math.atan2(o.p.y - cy, o.p.x - cx) * 180 / Math.PI, token: null }); }
+    else if (m.k === 'arremesso') { mec.ob = m.ob; efs.push({ k: 'circ', x: o.p.x, y: o.p.y, r: m.r, token: null }); }
     else if (m.k === 'pilar' || m.k === 'despenca') efs.push({ k: 'circ', x: o.p.x, y: o.p.y, r: m.r, token: null });
     else if (m.k === 'vento') { const dir = Math.atan2(o.p.y - cy, o.p.x - cx) * 180 / Math.PI; efs.push({ k: 'line', x: cx, y: cy, r: Math.max(sc.cols, sc.rows), w: Math.max(sc.cols, sc.rows), dir, token: null }); mec.r = m.r; }
     else if (m.k === 'teto' || m.k === 'torre') {
@@ -328,7 +333,9 @@ const ChefeMec = (() => {
                 m.k === 'linha' ? K.field('Largura (quadrados)', K.stepper('cmi-w-' + m.id, m.w, 1, 6, x => mudaM(m.id, { w: x }), 'Largura')) : null,
                 m.k === 'cone' ? K.field('Abertura', K.seg('cmi-a-' + m.id, String(m.ang), [['45', 'Fino'], ['90', 'Médio'], ['150', 'Largo']], x => mudaM(m.id, { ang: Number(x) })), 'stack') : null,
                 m.k === 'rosca' ? K.field('Pedaço seguro perto do chefe (quadrados)', K.stepper('cmi-ri-' + m.id, m.rin, 1, Math.max(1, m.r - 1), x => mudaM(m.id, { rin: x }), 'Seguro')) : null,
-                ChefeFx.campoMec(t, m, K, x => mudaM(m.id, { fxi: x || undefined })),
+                m.k === 'arremesso' ? K.field('O que ele arremessa', K.seg('cmi-ob-' + m.id, m.ob, [['q', 'O que estiver perto'], ['arvore', 'Árvore'], ['pilar', 'Pilar'], ['pedra', 'Pedra']], x => mudaM(m.id, { ob: x })), 'stack') : null,
+                m.k === 'arremesso' ? K.field('Como vai', K.seg('cmi-md-' + m.id, m.md, [['v', 'Voando'], ['r', 'Rolando (todos na linha)']], x => mudaM(m.id, { md: x })), 'stack') : null,
+                m.k === 'arremesso' ? null : ChefeFx.campoMec(t, m, K, x => mudaM(m.id, { fxi: x || undefined })),
                 K.field('Cai depois de quantas vezes do chefe', K.stepper('cmi-av-' + m.id, m.av, 1, 5, x => mudaM(m.id, { av: x }), 'Vezes')),
                 K.field('Condição em quem for pego', K.seg('cmi-c-' + m.id, m.c || '', [['', 'Nenhuma'], ['atordoado', 'Atordoado'], ['caido', 'Caído'], ['fogo', 'Queimando'], ['veneno', 'Envenenado'], ['lento', 'Lento'], ['medo', 'Amedrontado'], ['petrificado', 'Petrificado']], x => mudaM(m.id, { c: x })), 'stack'),
                 K.field('Só a partir da fase', K.stepper('cmi-fa-' + m.id, m.fa || 1, 1, 9, x => mudaM(m.id, { fa: x > 1 ? x : undefined }), 'Fase')),
@@ -369,5 +376,5 @@ const ChefeMec = (() => {
   }
 
   // o chefe recebe as funções novas (a limpeza das mecânicas fica junto da do chefe)
-  return { TIPOS, ORDEM, jogadores, limpaMec, soltar, mirando, cancelar, mover, previa, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
+  return { TIPOS, ORDEM, janela, jogadores, limpaMec, soltar, mirando, cancelar, mover, previa, clique, criar, quandoAcaba, pegos, aplicarPegos, passarBatata, botoes, editor, _fim: () => fim };
 })();

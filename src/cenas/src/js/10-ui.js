@@ -1243,7 +1243,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -3455,6 +3455,7 @@ const UI = (() => {
      rolagens da mesa ao vivo que ainda não foram anotadas —: o próximo combate começa do zero. Um passo de desfazer. */
   function encerrarCombate() {
     const tinha = Store.scene().turn.list.some(e => e.init != null) || App.iniRolls.size > 0;
+    if (typeof Chefe !== 'undefined') Chefe.tirarBarra(Chefe.mortos(Store.scene()).map(t => t.id), true);      // (lote 442) a barra do chefe que caiu sai junto
     Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; } }, 'Encerrar combate');
     App.iniRolls.clear();
     // (lote 188) as formas acabam com o combate: o Transformado sai, e a imagem volta
@@ -3570,6 +3571,7 @@ const UI = (() => {
           const on = Act.turnFantasma();
           toast(on ? 'Token fantasma na ordem. Cada vez que a Rodada passa, quem não está na ordem ganha o começo do turno (+2 de Mana).' : 'O token fantasma saiu da ordem.', { action: 'Desfazer', run: Tools.undo, long: on });
         }, { icon: 'turns', id: 'turnFantasma', on: tn.list.some(isFantasma), title: 'Uma linha "Rodada" no fim da ordem, para o combate dinâmico. Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. As condições e as marcas contam a rodada.' })) : null,
+      gm && typeof Chefe !== 'undefined' ? Chefe.fimDaLuta(sc, 'turn-') : null,      // (lote 442)
       gm && tn.list.length ? h('div', { class: 'row' },
         btn('Rolar iniciativa', rollAll, { icon: 'die', id: 'turnRoll', title: missing ? 'Rola 1d20 + Iniciativa para quem ainda não tem iniciativa e ordena a lista' : 'Todos já têm iniciativa: rolar de novo troca os valores (a mesa pergunta antes)' }),
         btn(tn.on ? 'Encerrar' : 'Iniciar', () => { if (tn.on) { encerrarCombate(); return; } const antes = vezAgora(); Act.turnPatch(x => { x.on = true; x.cid = uid('cb'); x.round = 1; x.cur = x.list[0].id; x.back = 0; turnPularSurpresos(x); }, 'Iniciar combate'); depoisDaVez(antes, 1); },
@@ -4339,6 +4341,7 @@ const UI = (() => {
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
       // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
       if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
@@ -4855,7 +4858,7 @@ const UI = (() => {
 
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
-  return { procurarZona, faixaNaTela: () => !el.cine.hidden, tiraFaixa: () => { if (!el.cine.hidden && !el.cine.classList.contains('sua')) hideCine(); }, painelLado,
+  return { encerrarCombate, procurarZona, faixaNaTela: () => !el.cine.hidden, tiraFaixa: () => { if (!el.cine.hidden && !el.cine.classList.contains('sua')) hideCine(); }, painelLado,
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,

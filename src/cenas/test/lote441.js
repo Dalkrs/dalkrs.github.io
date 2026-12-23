@@ -1,0 +1,60 @@
+// (lote 441) Destruir o cenário: arremessar, derrubar, arremessar alguém, casa, ponte; o Restaurar; a cobertura; o chefe.
+const { open } = require('./lib');
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
+(async () => {
+  const t = await open({ w: 1366, h: 768 }); const { page } = t, ev = (f, a) => page.evaluate(f, a), w = ms => page.waitForTimeout(ms || 250);
+  const foto = x => (process.env.FOTOS ? page.screenshot({ path: process.env.FOTOS + '/l441-' + x + '.png' }) : 0);
+  await ev(() => { const T = __tc, sc = T.Store.scene(), c = sc.cell, W = 28, H = 16, ch = new Uint8Array(W * H * 4).fill(103); for (let y = 0; y < H * 2; y++) for (let x = 40; x < 48; x++) ch[y * 56 + x] = 97; for (let y = 24; y < 30; y++) for (let x = 0; x < 40; x++) ch[y * 56 + x] = 114;
+    for (const k of ['tokens', 'walls', 'shapes', 'effects', 'lights']) sc[k] = []; sc.turn = { on: false, round: 1, cur: null, list: [] }; sc.cols = W; sc.rows = H; sc.px = { W, H, q: 2, v: 1, n: 7, c: T.PixelMapa.encodar(ch), o: [['T', 4, 4, 1.2, 0], ['T', 5.6, 3.4, 1, 0], ['e', 8, 4, 0.7, 0], ['R', 11, 4, 0.8], ['b', 13, 2, 17, 6, 'barro'], ['B', 19, 8, 25, 8, 'madeira', 2]], bio: 'campo' };
+    for (const [a, b, d, e] of [[13, 2, 17, 2], [17, 2, 17, 6], [17, 6, 13, 6], [13, 6, 13, 2]]) sc.walls.push({ id: 'w' + a + b, k: 'wall', x1: a * c, y1: b * c, x2: d * c, y2: e * c });
+    window.tk = (nome, x, y, o) => { const k = T.newToken(sc, x * c, y * c, Object.assign({ name: nome }, o)); T.Store.tx('c', () => T.Store.add('tokens', k)); return k.id; }; T.Tools.set('select'); T.setSel([]); T.App.view.z = 0.62; T.Render.centerOn(13 * c, 8 * c); T.Render.request(); });
+  await w(700); await foto('antes');
+  const clica = (x, y) => ev(([x, y]) => { const c = __tc.Store.scene().cell; __tc.Arremesso.mover({ x: x * c, y: y * c }); return __tc.Arremesso.clique({ x: x * c, y: y * c }); }, [x, y]);
+  const cor = (x, y) => ev(([x, y]) => { const sc = __tc.Store.scene(), cv = __tc.PixelMapa.canvasDe(sc), k = cv.width / sc.cols; return [...cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3); }, [x, y]);
+  const props = () => ev(() => { const c = __tc.Store.scene().cell; return __tc.Store.scene().tokens.filter(t => t.prop).map(t => [t.prop, t.size, (t.x + t.size * c / 2) / c, (t.y + t.size * c / 2) / c, t.rot]); });
+  const nomes = async () => (await page.locator('.cm-pegos .ha-nome b').allInnerTexts()).join(), fecha = async () => { const b = page.locator('.modal button', { hasText: /Ninguém leva|Fechar/ }); if (await b.count()) await b.first().click(); await w(150); };
+  // a tela
+  await page.keyboard.press('Shift+X'); await w(); ok(await page.locator('.arr-modal .arr-m').count() === 5, 'Shift+X abre a tela, com os cinco'); await foto('tela'); await page.locator('#arr-md button', { hasText: 'Rolando' }).click(); await page.locator('#arr-md button', { hasText: 'Voando' }).click(); await page.locator('[data-arr="arremessar"]').click(); await w();
+  ok(await ev(() => __tc.Arremesso.ativa()), 'a mira liga');
+  const ids = await ev(() => ({ a: tk('Dain', 9, 9), b: tk('Astie', 14.6, 3.6), d: tk('Kairo', 21.6, 7.5), e: tk('Longe', 2, 13) }));
+  // 1) arranca a árvore e joga no Dain
+  const t0 = Date.now(); await clica(4, 4); await foto('mira'); const dt = await ev(() => { const a = performance.now(), c = __tc.Store.scene().cell; __tc.Arremesso.clique({ x: 9.5 * c, y: 9.5 * c }); __tc.PixelMapa.canvasDe(__tc.Store.scene()); return performance.now() - a; }); void t0; console.log('arrancar:', Math.round(dt), 'ms'); await w(220); await foto('voo'); await w(1100);
+  let p = await props(); ok(p.length === 1 && p[0][0] === 'arvoreTombada' && Math.abs(p[0][2] - 9.5) < 0.1, 'a árvore vira um objeto caído no lugar do clique — ' + JSON.stringify(p));
+  ok(await nomes() === 'Dain', 'só quem está onde cai: ' + await nomes()); await fecha(); await w(300); await foto('depois');
+  ok(await ev(() => __tc.PixelMapa.planoVivo(__tc.Store.scene()).o.length === 5 && __tc.Store.scene().px.o.length === 6), 'a árvore saiu do mapa sem regravar o mapa');
+  ok(await ev(() => ['raspao', 'cratera'].every(m => __tc.Store.scene().shapes.some(s => s.m === m))), 'o chão raspado e a cratera');
+  const c0 = await cor(4, 4); ok(c0[0] > c0[1], 'no lugar ficou o buraco de terra — ' + c0);
+  ok(await ev(() => { const s = __tc.Store.scene(), c = s.cell, t = s.tokens.find(x => x.prop), a = t.rot * Math.PI / 180, x = t.x + t.size * c / 2, y = t.y + t.size * c / 2; return __tc.Walls.blocksMove(s, x + Math.sin(a) * c, y - Math.cos(a) * c, x - Math.sin(a) * c, y + Math.cos(a) * c); }), 'o caído barra a passagem');
+  // a cobertura
+  ok(await ev(() => { const S = __tc.Store, s = S.scene(), c = s.cell, t = s.tokens.find(x => x.prop), a = t.rot * Math.PI / 180, x = t.x + t.size * c / 2, y = t.y + t.size * c / 2, A = S.get('tokens', tk('A', (x + Math.sin(a) * c * 1.5) / c - 0.5, (y - Math.cos(a) * c * 1.5) / c - 0.5)), B = S.get('tokens', tk('B', (x - Math.sin(a) * c * 1.5) / c - 0.5, (y + Math.cos(a) * c * 1.5) / c - 0.5)); const r = __tc.Arremesso.cobre(s, A, B); S.tx('x', () => { S.del('tokens', A.id); S.del('tokens', B.id); }); return r; }) === 'Árvore caída', 'dá meia cobertura');
+  // 2) derruba a estátua para baixo
+  await ev(() => __tc.Arremesso.comecar({ modo: 'derrubar' })); await clica(8, 4); await clica(8, 7); await w(1300); p = await props(); ok(p.some(x => x[0] === 'pilarTombado' && x[4] === 90), 'a estátua tomba para o lado do clique — ' + JSON.stringify(p)); await fecha();
+  // 3) a pedra rolando pega todos na linha e para na parede
+  await ev(() => { window.x1 = tk('Meio', 11.5, 6); }); await ev(() => __tc.Arremesso.comecar({ modo: 'arremessar', md: 'r' })); await clica(11, 4); await clica(12.6, 9); await w(1700); ok(/Meio/.test(await nomes()), 'rolando, leva quem está no caminho: ' + await nomes()); await fecha(); await foto('tres');
+  // 4) arremessa o Longe na parede da casa, quebrando
+  await ev(() => { const S = __tc.Store, c = S.scene().cell; S.tx('m', () => S.upd('tokens', S.scene().tokens.find(t => t.name === 'Longe').id, { x: 10 * c, y: 4.5 * c })); __tc.Arremesso.comecar({ modo: 'pessoa', par: 'q' }); }); await clica(10.5, 5); await clica(16, 5); await w(1500);
+  let r = await ev(() => { const S = __tc.Store.scene(), t = S.tokens.find(x => x.name === 'Longe'); return { x: t.x / S.cell, w: S.walls.length }; }); ok(r.x > 11.5 && r.x < 12.6 && r.w === 5, 'para na parede e abre um buraco — ' + JSON.stringify(r)); ok(/Longe/.test(await nomes()), 'quem foi arremessado leva'); await fecha(); await foto('parede');
+  // 5) a casa vem abaixo
+  await ev(() => __tc.Arremesso.comecar({ modo: 'ruir' })); await clica(15, 4); await w(1500); ok(await ev(() => __tc.Store.scene().walls.length) === 0 && /Astie/.test(await nomes()), 'a casa vira entulho, as paredes saem e quem está dentro leva: ' + await nomes()); await fecha();
+  // 6) a ponte
+  const agua = await cor(22, 11), antesP = await cor(22, 8); await ev(() => __tc.Arremesso.comecar({ modo: 'ponte' })); await clica(22, 8); await w(1300); ok(await nomes() === 'Kairo', 'quem está na ponte cai: ' + await nomes()); await fecha(); const vao = await ev(() => { const sc = __tc.Store.scene(), cv = __tc.PixelMapa.canvasDe(sc), k = cv.width / sc.cols, d = cv.getContext('2d').getImageData(21.4 * k, 7.3 * k, 1.2 * k, 1.4 * k).data; let a = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i]) a++; return [a / (d.length / 4)]; }); ok(vao[0] > 0.6, 'no vão aparece a água — ' + [antesP, vao, agua].join(' | ')); await w(500); await foto('tudo');
+  // mapa sem a peça: do nada
+  await ev(() => __tc.Arremesso.comecar({ modo: 'arremessar', md: 'v', nada: 'tronco' })); await clica(3, 9); await clica(6, 9); await w(1500); p = await props(); ok(p.some(x => x[0] === 'troncoLancado'), 'no chão vazio, vem o tronco'); await fecha();
+  // o objeto da cena vai ele mesmo
+  await ev(() => { const T = __tc, S = T.Store, c = S.scene().cell, k = T.Props.novo(S.scene(), 'barril', 2 * c, 11 * c, 1, false); S.tx('b', () => S.add('tokens', k)); window.bar = k.id; T.Arremesso.comecar({ modo: 'arremessar', md: 'v' }); }); await clica(2.5, 11.5); await clica(6.5, 14.5); await w(1400); ok(await ev(() => __tc.Store.get('tokens', bar).x / __tc.Store.scene().cell) === 6, 'o barril é o mesmo, noutro lugar'); await fecha();
+  // restaurar
+  await ev(() => __tc.Marcas.restaurar(__tc.Store.scene())); await w(300); r = await ev(() => { const S = __tc.Store.scene(); return { w: S.walls.length, p: S.tokens.filter(t => t.prop).map(t => t.prop).join(), x: S.tokens.find(t => t.prop).x / S.cell, o: __tc.PixelMapa.planoVivo(S).o.length }; }); ok(r.w === 4 && r.p === 'barril' && r.x === 2 && r.o === 6, 'o Restaurar devolve tudo — ' + JSON.stringify(r)); await foto('restaurado');
+  // o chefe
+  await ev(() => { const T = __tc, S = T.Store, c = S.scene().cell, b = tk('Ogro', 6, 6, { size: 2 }); S.tx('c', () => S.upd('tokens', b, { chefe: { seg: 10 } })); T.Act.turnAdd([S.get('tokens', b), S.scene().tokens.find(t => t.name === 'Dain')]); T.Act.turnStep(1); T.ChefeMec.soltar(S.get('tokens', b), T.ChefeMec.limpaMec({ k: 'arremesso', ob: 'arvore', av: 1 })); T.Chefe.clique({ x: 9.5 * c, y: 9.5 * c }); for (let i = 0; i < 4; i++) { T.Act.turnStep(1); if (!S.scene().effects.length) break; } }); await w(3200);
+  ok(/Dain/.test(await nomes()) && (await props()).some(x => x[0] === 'arvoreTombada'), 'o chefe arranca a árvore mais perto e joga: ' + await nomes()); await foto('chefe'); await fecha();
+  // a habilidade: longe demais não pega; o mestre escolhe como vai; sem nada, surge na mão; e abre a janela com o dano dela
+  await ev(() => { const S = __tc.Store, c = S.scene().cell; S.tx('t', () => S.scn({ turn: Object.assign({}, S.scene().turn, { on: false }) })); const a = window.heroi = tk('Bruta', 12, 9, { owner: 'pl_x' }); window.vil = tk('Goblin', 15, 12, { lado: 'Inimigo' }); window.gastou = 0; const h = { id: 'ac:x', nome: 'Lança-Tronco', sp: { m: 'ponto', al: 8, d: 2, arr: { o: 'arvore', md: 'e', pg: 2, v: 1 } }, custo: 0, desc: '' }; __tc.HabAcao.comecar({}, S.get('tokens', a), { v: 99 }, h, () => { window.gastou++; }); void c; });
+  await clica(12.5, 11.2); await clica(15.5, 12.5); await w(300); ok(await ev(() => window.gastou) === 1 && await page.locator('.modal button', { hasText: 'Rolando' }).isVisible(), 'a habilidade gasta a barra e pergunta como vai'); await page.locator('.modal button', { hasText: 'Voando' }).click(); await w(1700); await foto('hab');
+  ok(await page.locator('.modal, .atq-conf').count() >= 1 && /Goblin/.test(await page.locator('.modal, .atq-conf').first().innerText()), 'quem levou vai para a janela da habilidade'); await page.keyboard.press('Escape'); await w(200); await ev(() => __tc.UI.closeModal()); await ev(() => { const S = __tc.Store; S.tx('t', () => { S.scn({ turn: Object.assign({}, S.scene().turn, { on: true }) }); }); });
+  // (lote 442) o chefe caiu
+  await ev(() => { const S = __tc.Store, b = S.scene().tokens.find(t => t.name === 'Ogro'); S.tx('v', () => S.upd('tokens', b.id, { bars: b.bars.map((x, i) => (i ? x : Object.assign({}, x, { v: 0 }))) })); __tc.UI.openTab('turn'); }); await w(500);
+  ok(await page.locator('#cb-encerrar').isVisible() && await page.locator('#turn-encerrar').count() === 1, 'o chefe caiu: o botão aparece na barra e nos Turnos'); await foto('caiu');
+  await page.click('#cb-sumir'); await w(300); ok(!await page.locator('.chefe-barra').count() && await ev(() => __tc.Store.scene().turn.on), 'só tirar a barra: o combate segue');
+  await ev(() => __tc.Tools.undo()); await w(300); await page.click('#cb-encerrar'); await w(500); ok(!await page.locator('.chefe-barra').count() && !await ev(() => __tc.Store.scene().turn.on), 'encerrar: o combate acaba e a barra some');
+  const er = t.errs.filter(x => !/\[warning\]/.test(x)); ok(!er.length, 'sem erros: ' + er.slice(0, 3).join(' | ')); console.log(fails ? `${fails} de ${n} falharam` : `tudo certo (${n})`); await t.close(); process.exit(fails ? 1 : 0);
+})();

@@ -1953,3 +1953,14 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .fxz-c.prim, .fxz-c:focus-visible { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp); outline: none; }
 .fxz-bt { flex-shrink: 1; }
 .frow .fxz-bt, .field .fxz-bt, #fx-id { min-width: 0; width: 100%; }
+/* (lote 441) destruir o cenário */
+.arr-tela { display: flex; flex-direction: column; gap: 8px; }
+.arr-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 4px; }
+.arr-m { min-height: 92px; cursor: pointer; }
+.arr-m b { font-size: 16px; }
+.arr-m small { font-size: 13.5px; }
+.atq-cob { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border: 1px solid rgba(232,176,74,.5); border-radius: 6px; font-size: 15px; }
+/* (lote 442) o chefe caiu */
+.cb-fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #e8b04a; border-radius: 10px; background: rgba(14,10,8,.94); pointer-events: auto; }
+.cb-fim b { font-size: 17px; }
+.cb-fim .btn { min-height: 42px; font-size: 16px; }

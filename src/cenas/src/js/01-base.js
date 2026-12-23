@@ -1293,7 +1293,7 @@ function normalizeScene(sc) {
     e.apply = cleanApply(e.apply);
     // (lote 414) a mecânica do chefe que esta área marca (resolve quando a contagem acaba) e o furo do anel
     if (Number(e.furo) > 0 && Number(e.furo) < 1) e.furo = Math.round(Number(e.furo) * 100) / 100; else delete e.furo;
-    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '' }; else delete e.mec;
+    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '', ob: /^(arvore|pilar|pedra)$/.test(e.mec.ob || '') ? e.mec.ob : undefined }; else delete e.mec;
     if (typeof FX !== 'undefined') FX.arruma(e);                       // (lote 426) a cor, a mancha, o contorno à mão, os quadrados
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite
@@ -1317,6 +1317,7 @@ function normalizeScene(sc) {
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
     if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.vo !== undefined) { const v = typeof Arremesso !== 'undefined' ? Arremesso.limpa(t.vo) : null; if (v) t.vo = v; else delete t.vo; }      // (lote 441) o voo de quem foi arremessado
     if (t.ch !== undefined) { const c = typeof ChaoAberto !== 'undefined' ? ChaoAberto.limpa(t.ch) : null; if (c) t.ch = c; else delete t.ch; }      // (lote 435) como a invocação chegou
     if (t.armU !== undefined && !(t.armU && t.armU.r > 0 && t.armU.n > 0)) delete t.armU;
     if (t.svd && typeof t.svd === 'object' && (t.svd.r > 0 || t.svd.c)) t.svd = t.svd.c ? { c: 1 } : { r: clamp(Math.round(Number(t.svd.r)), 1, 20) }; else delete t.svd;      // (lote 385) o resíduo de quem se machuca (sem: sangue)

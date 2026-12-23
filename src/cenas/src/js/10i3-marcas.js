@@ -28,6 +28,7 @@ const Marcas = (() => {
     engrenagem: { n: 'Engrenagens e óleo', dur: 0 }, circulo: { n: 'Círculo mágico', dur: 2 }, tempo: { n: 'Areia do tempo', dur: 3 },
     erguido: { n: 'Chão rachado para cima', dur: 0 },      // (lote 435) o de quem saiu do chão
     // (lote 385) o que sai de quem se machuca, no lugar do sangue (o resíduo do token: t.res)
+    raspao: { n: 'Chão raspado', dur: 0 },      // (lote 441) por onde a coisa arremessada se arrastou
     lascas: { n: 'Lascas e fios', dur: 0 }, oleo: { n: 'Óleo', dur: 0 }, seiva: { n: 'Seiva', dur: 0 }, po: { n: 'Pó e ossos', dur: 0 }, gosma: { n: 'Gosma', dur: 0 }, ecto: { n: 'Ectoplasma', dur: 3 },
   };
   /* (lote 385) O resíduo de quem se machuca: o sangue (o de sempre), nada, ou um destes. As marionetes deixam Lascas e fios
@@ -36,7 +37,7 @@ const Marcas = (() => {
   const RES_OK = new Set(RESIDUOS.map(x => x[0]));
   const resDe = t => (t && RES_OK.has(t.res) ? t.res : 'sangue');
   const ehResiduo = m => m !== 'nada' && RES_OK.has(m);
-  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'corte', 'explosao', 'fios', 'esporos', 'ossos', 'engrenagem', 'circulo', 'tempo', 'erguido', 'sangue', 'lascas', 'oleo', 'seiva', 'po', 'gosma', 'ecto'];
+  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'corte', 'explosao', 'fios', 'esporos', 'ossos', 'engrenagem', 'circulo', 'tempo', 'erguido', 'raspao', 'sangue', 'lascas', 'oleo', 'seiva', 'po', 'gosma', 'ecto'];
   const DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   // o que pega fogo (madeira, pano, palha)
   const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
@@ -103,7 +104,7 @@ const Marcas = (() => {
   function mundo(sc, m, x, y, r, g, op) {
     const forma = formaDe(sc, g, x, y), dentro = forma ? forma.dentro : () => true, pertoF = (t, ...z) => { if (!perto(t, ...z)) return false; const [w, hh] = tokWH(t); return dentro(t.x + w * sc.cell / 2, t.y + hh * sc.cell / 2); };
     const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [] } }, alc = r + c * 0.35;
-    const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoDe(sc) : null;
+    const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoVivo(sc) : null;
     const arvores = rachada => { if (!pl) return; let n = 0; for (const o of pl.o) if (o[0] === 'T' && n < 30) { const ax = o[1] * c, ay = o[2] * c, ar = (o[3] || 0.9) * c; if (Math.hypot(ax - x, ay - y) > alc + ar * 0.55 || !dentro(ax, ay) || MarcasArte.queimada(sc, ax, ay)) continue; cen.arv.push([Math.round(ax - x), Math.round(ay - y), Math.round(ar)].concat(rachada ? [1] : [])); n++; } if (n) feito.push(n + (rachada ? (n === 1 ? ' árvore rachada' : ' árvores rachadas') : n === 1 ? ' árvore queimada' : ' árvores queimadas')); };
     const fim = () => {
       if (cen.arv.length || cen.ent.length || Object.values(cen.vol).some(l => l.length)) { const o = { id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now(), vol: cen.vol }; if (cen.arv.length) o.arv = cen.arv; if (cen.ent.length) o.ent = cen.ent; Store.add('shapes', o); }
@@ -167,16 +168,21 @@ const Marcas = (() => {
     }
     feito.push(n === 1 ? 'muro ou cerca quebrada' : n + ' trechos de muro ou cerca quebrados');
   }
+  /* (lote 441) A marca do que mudou, para o Restaurar: rem (as peças que saíram do mapa), ent (o entulho), vol. Dentro de um Store.tx. */
+  function registrar(sc, x, y, o) { const c = sc.cell, s = Object.assign({ id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now() }, o, { vol: Object.assign({ w: [], ids: [], t: [], q: [], d: [] }, o.vol) }); Store.add('shapes', s); return s; }
   // o mestre desfaz o que as magias fizeram no cenário (a mais nova primeiro) → quantas
   function restaurar(sc) {
     const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'); if (!l.length) return 0;
-    Store.tx('Restaurar o cenário', () => { for (const s of l.reverse()) {
+    Store.tx('Restaurar o cenário', () => { for (const s of sc.shapes.filter(z => z.m === 'raspao')) Store.del('shapes', s.id); for (const s of l.reverse()) {      // (lote 441: o arrasto some junto)
       const v = s.vol || {};
       for (const id of v.ids || []) if (Store.get('walls', id)) Store.del('walls', id);
       for (const w of v.w || []) if (!Store.get('walls', w.id)) Store.add('walls', w);
       for (const [id, open, locked] of v.d || []) if (Store.get('walls', id)) Store.upd('walls', id, { open, locked, quebrada: undefined });
       for (const [id, x, y, rot] of v.t || []) if (Store.get('tokens', id)) Store.upd('tokens', id, { x, y, rot });
       for (const id of v.q || []) if (Store.get('tokens', id)) Store.upd('tokens', id, { queimado: undefined });
+      // (lote 441) o que caiu do nada (ou veio do mapa) sai; o objeto arremessado volta a ser o que era
+      for (const id of v.n || []) if (Store.get('tokens', id)) Store.del('tokens', id);
+      for (const [id, p] of v.p || []) if (Store.get('tokens', id)) Store.upd('tokens', id, Object.assign({}, p, { vo: undefined }));
       Store.del('shapes', s.id);
     } });
     return l.length;
@@ -293,5 +299,5 @@ const Marcas = (() => {
     Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
+  return { RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
 })();

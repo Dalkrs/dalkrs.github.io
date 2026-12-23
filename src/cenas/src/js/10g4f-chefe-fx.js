@@ -22,6 +22,7 @@ const ChefeFx = (() => {
   /* a mecânica caiu (es: as áreas dela; pegos: quem estava dentro) → quanto esperar antes da janela */
   function cair(m, es, pegos) {
     const t = doChefe(m.de); if (!liga(t) || DEPOIS.has(m.k)) return 0;
+    if (m.k === 'arremesso') return Arremesso.doChefe(m, es) + 250;      // (lote 441)
     const id = qual(t, m); if (!id) return 0;
     const sc = Store.scene(), c = sc.cell;
     if (m.k === 'corrente') { for (const p of pegos) nele(id, p.t, t); return pegos.length ? ESPERA : 0; }

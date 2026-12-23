@@ -726,6 +726,7 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'ping') { pingDe(quem, op, sc); continue; }
               if (ehObj(op) && op.t === 'andar') { if (moverDeAndar(Array.isArray(op.ids) ? op.ids : [op.id], sc.id, op.para, quem, typeof op.p === 'string' ? op.p : null)) tocadas.add(op.para); continue; }   // (lote 78/82) a escada
               if (ehObj(op) && op.t === 'item') { Fichas.usoPedido(quem, op, sc); continue; }      // um item da bolsa dele, num token (lote 5)
+              if (ehObj(op) && op.t === 'arr') { Arremesso.pedidoDe(quem, op, sc); continue; }      // (lote 441) destruir o cenário
               if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
               if (ehObj(op) && (op.t === 'atq' || op.t === 'atqRolar')) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque
               if (ehObj(op) && op.t === 'enc') { const d = sc.tokens.find(t => t.id === op.de); if (d && (d.owner === quem || d.owner === '*') && typeof PainelBarras !== 'undefined' && PainelBarras.mexerEnc) PainelBarras.mexerEnc(d.id, String(op.enc || ''), op.como === 'manter' ? 'manter' : 'soltar'); continue; }   // (lote 241)      // (lote 185) uma habilidade nos alvos: a janela do mestre
@@ -1225,6 +1226,8 @@ const Nuvem = (() => {
   }
   /* (lote 185) O jogador usou uma habilidade que mexe em outros tokens (o dano, a condição, o empurrão, os clones): vai
      ao mestre, que vê a janela Resolver e aplica. op = { t: 'hab', de: token, hab: { id, nome, grau, texto }, x, y, alvos } */
+  // (lote 441) o jogador quer arremessar ou derrubar algo do cenário
+  function pedirArr(op) { if (modo !== 'jogador' || vazia || !ehObj(op)) return false; pedir([op]); return true; }
   function usarHab(op) {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
@@ -1381,7 +1384,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),

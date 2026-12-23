@@ -70,6 +70,7 @@ const MarcasArte = (() => {
     // a árvore queimada (vista de cima) e o entulho do muro: não têm área
     if (s.m === 'cenario') {
       for (const [ax, ay, ar, quebrada] of s.arv || []) {
+        if (PixelMapa.saiu(sc, 'T', (cx + ax) / cell, (cy + ay) / cell)) continue;      // (lote 441) queimada e depois arrancada
         const x = CX + ax * k, y = CY + ay * k, r = ar * k + 1.5;
         for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) { const d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d > r) continue; const n = fbm(i / U * 2, j / U * 2, sd), v = d / r, hh = h2(i, j, sd + 2); if (GRAMA.has(matEm(i, j)) && hh < (v - 0.42) * 1.35) { put(i, j, hh < 0.12 ? [134, 112, 48] : n > 0.55 ? [92, 148, 66] : n > 0.42 ? [70, 118, 58] : [54, 92, 50]); continue; } put(i, j, d > r - 1.6 && h2(i, j, 3) < 0.35 ? [66, 54, 40] : n < 0.4 ? [40, 34, 30] : n < 0.6 ? [54, 46, 38] : [70, 60, 48]); }
         const ng = 7 + Math.floor(rn() * 3), gir = rn() * 6.28;
@@ -97,7 +98,7 @@ const MarcasArte = (() => {
     let rIn = null; if (s.tr) { const mr = mascara(W, H, c => { c.lineCap = 'round'; c.lineWidth = U * 0.42; c.beginPath(); c.moveTo(CX + s.tr[0] * k, CY + s.tr[1] * k); c.lineTo(CX, CY); c.stroke(); }); rIn = distancia(mr, W, H, 0); }
     let fundo = 0.2; for (let i = 0; i < dIn.length; i++) if (mk[i] && dIn[i] / U > fundo) fundo = dIn[i] / U;
     // as copas das árvores do mapa: a marca passa por baixo delas (o gelo põe geada em cima)
-    const copa = new Uint8Array(W * H), pl = sc.px ? PixelMapa.planoDe(sc) : null, q0 = cell;
+    const copa = new Uint8Array(W * H), pl = sc.px ? PixelMapa.planoVivo(sc) : null, q0 = cell;
     if (pl) for (const o of pl.o) if (o[0] === 'T') { const x = o[1] * U - X0, y = o[2] * U - Y0, r = (o[3] || 0.9) * U + 1; if (x < -r || y < -r || x > W + r || y > H + r) continue; if (queimada(sc, o[1] * q0, o[2] * q0)) continue; for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) { const d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d < r) copa[j * W + i] = 1 + Math.max(0, Math.min(8, Math.round(4 - ((i - x) + (j - y)) / r * 4))); } }
     const F = s.m === 'erguido' ? ERGUIDO[s.e] || ERGUIDO.pedra : PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, s, forma: !!(G && G.k && G.k !== 'circ'), dist: (i, j) => { i |= 0; j |= 0; const n = j * W + i; return i < 0 || j < 0 || i >= W || j >= H ? -99 : mk[n] ? dIn[n] / U : -dOut[n] / U; }, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
     if (F.antes) F.antes(ctx2);
@@ -180,6 +181,16 @@ const MarcasArte = (() => {
       const t = Math.min(1, (e - 0.13) / Math.max(0.25, K.fundo * 0.6)), k = t + luz * 0.42 * (1 - t) + (by(xx, yy) - 0.5) * 0.16 + (nz - 0.5) * 0.2;      // a parede: sombra em cima, luz embaixo
       return k < 0.02 ? P[1] : k < 0.3 ? P[2] : k < 0.66 ? P[3] : P[4];
     }, depois(K) { espalha(K, nPor(K, 1.5, 22), 0.45, (x, y) => K.carimbo(K.rn() < 0.4 ? 'pedra' : 'pedrinha', x, y)); if (K.R > 1.2) galhos(K, 5, K.R * K.U * 1.5, (x, y, u) => { if (u > 0.66) K.put(x, y, [40, 32, 28]); }); } },
+    // (lote 441) o chão raspado: o sulco no sentido do arrasto (terra revirada, ou a laje riscada e quebrada)
+    raspao: { p(d, nz, h, mat, i, j, K, grama, xx, yy) {
+      const G = K.s.g || {}, a = (G.dir || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), n = xx * uy - yy * ux, t = xx * ux + yy * uy;
+      const pedra = 'krRGKEpPcXHD'.split('').some(l => mat === C(l)), P = pedra ? [[196, 190, 182], [138, 132, 126], [92, 88, 86], [58, 55, 55]] : [[170, 134, 92], [128, 96, 64], [88, 65, 44], [56, 41, 30]];
+      const f = h2(Math.round(n), Math.floor(t / (K.U * (0.8 + h2(Math.round(n), 1, K.sd)))), K.sd + 4), e = d + (nz - 0.5) * 0.3;
+      if (e < -0.35) return null; if (e < 0) return h < 0.3 + e ? P[h < 0.12 ? 0 : 1] : null;
+      if (pedra) return f < 0.2 ? P[3] : f < 0.36 ? P[0] : f < 0.5 ? P[2] : h < 0.07 ? P[1] : null;
+      if (e < 0.1) return f < 0.5 ? P[0] : P[1];
+      return f < 0.22 ? P[3] : f < 0.55 ? P[2] : f < 0.82 ? P[1] : h < 0.35 ? null : P[1];
+    }, depois(K) { espalha(K, nPor(K, 1.1, 26), 0.35, (x, y) => K.carimbo(K.rn() < 0.25 ? 'pedra' : 'pedrinha', x, y)); } },
     gelo: { agua: true, copa: (d, l, h, nz) => (d + (nz - 0.5) * 0.6 > -0.5 && h < 0.22 + l * 0.085 ? (h < 0.1 + l * 0.05 ? [246, 251, 255] : [204, 224, 238]) : null),
       p(d, nz, h, mat, i, j, K, grama, xx, yy) {
         const naAgua = mat === AGUA, e = d + (nz - 0.5) * 0.7 + (naAgua ? 1.9 + (nz - 0.5) * 1.2 : 0);
@@ -243,7 +254,7 @@ const MarcasArte = (() => {
   const guarda = new Map();
   function pronta(s, sc) {
     const nv = s.ateR != null || s.ateT != null ? Math.max(0.2, Math.ceil(Marcas.resta(s) * 5) / 5) : 1, pc = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null;
-    const nq = s.m === 'cenario' ? 0 : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.e, s.ruiu, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq].join('|'); let c = guarda.get(s.id);
+    const nq = s.m === 'cenario' ? (s.arv ? PixelMapa.remDe(sc).length : 0) : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.e, s.ruiu, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq].join('|'); let c = guarda.get(s.id);
     if (!c || c.k !== k || c.pc !== pc) { let a = null; try { a = pintar(s, sc, nv); } catch (e) { console.error(e); } c = { k, pc, a }; guarda.set(s.id, c); if (guarda.size > 160) guarda.delete(guarda.keys().next().value); }
     return c.a;
   }

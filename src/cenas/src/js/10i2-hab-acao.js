@@ -88,6 +88,7 @@ const HabAcao = (() => {
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
     if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)
+    if (sp.arr) { cancelar(true); return Arremesso.daFicha(t, h, sp, fazer); }      // (lote 441) arranca algo do cenário e arremessa
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
       mira = { ator, tok: t.id, h, sp, fazer, p: null };
@@ -375,6 +376,7 @@ const HabAcao = (() => {
       if (cf && !pl.soTexto && !adiaFx(pl)) try { efeito(de, pl, sc); } catch (e) { /* sem o efeito */ }
       if (cf) try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`${quemN} usa ${pl.hab.nome}: custa ${[cf.valor() + ' de ' + pl.fx.b].concat(cfs.map((c, k) => c.valor() + ' de ' + pl.fx.mais[k].b)).join(' e ')}.`); } catch (e) { /* sem chat */ }
       fim();
+      if (pl.aoAceitar) { try { pl.aoAceitar(); } catch (e) { console.error(e); } proximoGrande(); return; }      // (lote 441)
       if (pl.soTexto) { UI.toast(`${pl.hab.nome}: aceito. Faça à mão o que ela pede.`, { key: 'hab-ped' }); try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(`O mestre aceitou: ${quemN} usa ${pl.hab.nome}.`); } catch (e) { /* sem chat */ } proximoGrande(); return; }
       if (precisaJanela(pl)) abrirJanela(pl, quem); else { aplicar(pl, padrao(pl)); proximoGrande(); }
     };
@@ -390,7 +392,7 @@ const HabAcao = (() => {
           pl.hab.texto ? h('span', { class: 'pedg-d', text: pl.hab.texto.length > 220 ? pl.hab.texto.slice(0, 217) + '…' : pl.hab.texto }) : null,
           pl.alvos && pl.alvos.length ? h('span', { class: 'pedg-d', text: 'Em: ' + pl.alvos.map(id => nomeDe(sc.tokens.find(t => t.id === id))).join(', ') }) : null,
           filaGrande.length ? h('span', { class: 'pedg-q', text: `+${filaGrande.length} esperando` }) : null,
-          cf ? cf.el : null, ...cfs.map(c => c.el),
+          pl.extra || null, cf ? cf.el : null, ...cfs.map(c => c.el),
           h('div', { class: 'pedg-b' },
             h('button', { type: 'button', class: 'pedg-sim', onclick: aceitar, disabled: !!((cf && cf.falta) || cfs.some(c => c.falta)), text: (cf && cf.falta) || cfs.some(c => c.falta) ? 'Falta ' + (cf && cf.falta ? pl.fx.b : pl.fx.mais[cfs.findIndex(c => c.falta)].b) : pl.soTexto ? '✔ Aceitar' : '✔ Aceitar e resolver' }),
             h('button', { type: 'button', class: 'pedg-nao', onclick: recusar, text: '✖ Recusar' })))));
@@ -798,6 +800,12 @@ const HabAcao = (() => {
   // op = { t: 'hab', de: token, hab: { id, nome, grau, texto }, x, y, alvos }
   // (lote 434) o elemento, o tipo de dano e a marca do pedido do jogador (sem eles, a magia dele não deixava marca no mapa)
   const tocaDe = h => Object.assign({}, /^[A-Z]{2,10}$/.test(h.el || '') ? { el: h.el } : null, /^(forca|canal|hib)$/.test(h.td || '') ? { td: h.td } : null, /^[a-z]{2,12}$/.test(h.mk || '') ? { mk: h.mk } : null);
+  // (lote 441) a habilidade do editor (ou a ação) que o token tem, no aparelho do mestre → { h, sp } ou null
+  function daFicha(de, id, grau) {
+    if (/^ac:/.test(id)) { const y = Armadilhas.acaoDe(de, id); return y ? { h: Object.assign({}, y.h, { nome: y.h.nome }), sp: y.h.sp } : null; }
+    if (/^(ed|od):/.test(id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) { const x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === id.slice(3)); if (x) return { h: Object.assign({}, x, { grau: clamp(Math.floor(Number(grau) || 1), 1, 9) }), sp: id.startsWith('od:') ? x.od && x.od.sp : x.sp }; }
+    return null;
+  }
   function pedidoDe(quem, op, sc) {
     if (!op || typeof op.de !== 'string' || !op.hab || typeof op.hab.id !== 'string') return false;
     const de = sc.tokens.find(t => t.id === op.de);
@@ -858,5 +866,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

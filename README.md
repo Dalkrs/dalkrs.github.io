@@ -369,6 +369,19 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Destruir o cenário e o fim da luta com o chefe (lotes 441 e 442)
+
+- `10i9-arremesso.js` (`Arremesso`, Shift+X): arremessar (voando ou rolando), derrubar no lugar, arremessar alguém, derrubar
+  casa ou teto, quebrar a ponte. O mestre faz na hora; o jogador pede (`op.t = 'arr'`, `HabAcao.pedidoGrande` com
+  `aoAceitar`). A habilidade usa `sp.arr = { o, md, pg, v }`; o chefe, a mecânica `arremesso` (`ob`, `md`).
+- O mapa em pixel não é regravado nem redesenhado: a marca `cenario` guarda `rem` (as peças que saíram) e
+  `PixelMapa.canvasDe` remenda o desenho pronto (`remendar`, uns 15 ms). Quem quer as peças que ainda estão lá usa
+  `PixelMapa.planoVivo(sc)`; `planoDe` continua o plano inteiro. "Restaurar o cenário" devolve (`vol.n`, `vol.p`).
+- `06cm-props-tombados.js`: o que fica caído barra a passagem (mureta) e dá meia cobertura (`cob`; o confronto avisa).
+- `t.vo`: o voo, animado em cada aparelho.
+- `Chefe.fimDaLuta`: com a Vida do chefe em 0, "Encerrar o combate" e "Só tirar a barra", na barra e na aba Turnos.
+- Testes: `src/cenas/test/lote441.js`, `arremesso-lote441.rede.test.js`, `fichas-arremesso-lote441.test.js`.
+
 ### Escolher a zona pelo nome (lote 440)
 
 Cenas, `10-ui.js` (`abrirZonas`, `fxAcha`): no lugar da lista comprida, um botão abre a janelinha com a busca pronta para

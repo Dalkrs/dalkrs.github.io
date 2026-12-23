@@ -53,7 +53,7 @@ const { open } = require('./lib');
   await page.waitForTimeout(300);
   ok(await page.locator('#cmEd').count() === 1, 'o editor abre');
   await page.click('#cmp-mec'); await page.waitForTimeout(200);
-  ok(await page.locator('.cm-card').count() === 19, 'dezenove mecânicas no catálogo');
+  ok(await page.locator('.cm-card').count() === 20, 'vinte mecânicas no catálogo');
   await page.click('#cmc-bomba'); await page.waitForTimeout(200);
   ok(await page.evaluate(id => __tc.Store.get('tokens', id).chefe.mec.some(m => m.k === 'bomba' && m.av === 2), ids.boss), 'a bomba entrou no chefe (2 vezes de contagem)');
   await page.screenshot({ path: '/tmp/scr/cm-editor.png' });

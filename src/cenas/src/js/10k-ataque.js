@@ -208,6 +208,7 @@ const Ataque = (() => {
       corpo.replaceChildren(...[
         h('p', { class: 'atq-prep-q', text: (op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
         abaEf,
+        (cb => (cb ? h('p', { class: 'atq-cob', id: 'atq-cob', text: `Meia cobertura: há ${cb.toLowerCase()} entre os dois. Se o golpe for à distância, a Defesa sobe 1 tier.` }) : null))(Arremesso.cobre(sc, de, alvo)),      // (lote 441)
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),

@@ -34,12 +34,23 @@ const Chefe = (() => {
   const muda = (t, p, rot) => Store.tx(rot || 'Chefe', () => { const t0 = Store.get('tokens', t.id); if (t0) Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, p) }); });
   const novoAviso = (t, k, tt, s) => ({ av: { n: Date.now(), k, t: tt, s: s || '' } });
 
+  /* (lote 442) O chefe caiu (a Vida chegou a 0): o mestre encerra a luta ou só tira a barra, na própria barra e na aba Turnos */
+  const caido = t => { const b = vidaDe(t); return !!b && b.m > 0 && b.v <= 0; };
+  const mortos = sc => chefes(sc).filter(t => !t.chefe.off && caido(t));
+  function tirarBarra(ids, quieto) { const l = ids.map(id => Store.get('tokens', id)).filter(t => t && t.chefe && !t.chefe.off); if (!l.length) return; Store.tx('Tirar a barra do chefe', () => { for (const t of l) Store.upd('tokens', t.id, { chefe: Object.assign({}, t.chefe, { off: 1 }) }); }); if (!quieto) UI.toast('A barra do chefe saiu da tela de todos. Ela volta em "Mostrar a barra grande", no painel dele.', { action: 'Desfazer', run: Tools.undo, long: true }); }
+  function fimDaLuta(sc, pre) {
+    const l = isGM() ? mortos(sc) : [], on = !!(sc.turn && sc.turn.on); if (!l.length) return null; const ids = l.map(t => t.id);
+    return h('div', { class: 'cb-fim', id: pre + 'fim' }, h('b', { text: l.length === 1 ? tokName(l[0]) + ' caiu!' : 'Os chefes caíram!' }),
+      on ? h('button', { type: 'button', class: 'btn primary', id: pre + 'encerrar', text: 'Encerrar o combate', onclick: () => UI.encerrarCombate() }) : null,
+      h('button', { type: 'button', class: 'btn', id: pre + 'sumir', text: 'Só tirar a barra', onclick: () => tirarBarra(ids) }));
+  }
+
   /* ---------------- a barra grande ---------------- */
   function barra() {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
-    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/'), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#');
+    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/'), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
     if (chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
@@ -57,7 +68,7 @@ const Chefe = (() => {
           furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null),
         h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
         ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []));
-    }));
+    }), ...[fimDaLuta(sc, 'cb-')].filter(Boolean));
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
   function faseTicks(sc) {
@@ -226,5 +237,5 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

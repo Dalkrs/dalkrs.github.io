@@ -39,7 +39,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo()) return true;      // (lote 319: o ataque)
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo()) return true;      // (lote 319: o ataque)
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -285,7 +285,7 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo();
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
@@ -726,6 +726,7 @@ const Render = (() => {
     const dead = t.conds.includes('morto');
     c.save();
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
+    if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     if (typeof Vivo !== 'undefined') Vivo.noToken(c, t, cx, cy, r);      // (lote 391) respira, treme, afunda, brota
     if (t.hidden || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
@@ -1124,6 +1125,7 @@ const Render = (() => {
   function drawProp(c, tk, sc, px, t) {
     c.save();
     if (tk.hidden) c.globalAlpha = 0.55; else if (tk.armd && Armadilhas.armada(tk)) c.globalAlpha = 0.75;      // (lote 432) armada: meio apagada, para quem pôs
+    if (tk.vo) { const [w, hh] = tokWH(tk); Arremesso.noToken(c, tk, tk.x + w * sc.cell / 2, tk.y + hh * sc.cell / 2, Math.min(w, hh) * sc.cell / 2); }      // (lote 441)
     Props.draw(c, tk, sc, t);
     c.restore();
     if (tk.hidden && isGM()) { const s = Math.min(...tokWH(tk)) * sc.cell; badge(c, tk.x + s * 0.14, tk.y + s * 0.14, clamp(s * 0.3, 14 * px, 24 * px), '#3a4154', 'eyeOff', px); }
@@ -1704,7 +1706,7 @@ const Render = (() => {
   /* (lote 428) Os telhados fechados do mapa em pixel, em quadrados: [{ x0, y0, x1, y1, r? }] (r: a torre redonda ou a cúpula) */
   const FECHADOS = { px: null, n: -1, lista: [] }, OLHA = {};
   function listaFechados(sc) {
-    const ob = sc.px.o || []; if (FECHADOS.px === sc.px && FECHADOS.n === ob.length + ':' + (sc.px.n || 0)) return FECHADOS.lista;
+    const ob = (PixelMapa.planoVivo(sc) || sc.px).o || []; if (FECHADOS.px === sc.px && FECHADOS.n === ob.length + ':' + (sc.px.n || 0)) return FECHADOS.lista;
     const out = [];
     for (const o of ob) {
       if (!Array.isArray(o) || !Number.isFinite(o[1])) continue;
@@ -1754,7 +1756,7 @@ const Render = (() => {
     const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell; if (!C || !R || C * R > 40000) return null;
     let assin = C + 'x' + R + ':' + sc.walls.length + ':' + (sc.andaresJ || []).map(a => a.x0 + (a.teto ? 't' : '')).join('');
     for (const w of sc.walls) assin += ',' + Math.round(w.x1 + w.y1 * 3 + w.x2 * 7 + w.y2 * 11);
-    const ob = sc.px && Array.isArray(sc.px.o) ? sc.px.o : null; assin += ':' + (ob ? ob.length : 0);
+    const ob = sc.px && Array.isArray(sc.px.o) ? (PixelMapa.planoVivo(sc) || sc.px).o : null; assin += ':' + (ob ? ob.length : 0);
     const ant = ABRIGO.get(sc); if (ant && ant.assin === assin) return ant.path;
     const cobre = new Uint8Array(C * R);
     // os telhados do pixel (casas 'h' e prédios 'b'): o retângulo, virado pelo ângulo
@@ -2289,6 +2291,7 @@ const Render = (() => {
     drawNums(sc, px);
     Tools.drawPreview(ctx, px, sc);
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
+    Arremesso.desenhar(ctx, px, sc);      // (lote 441)
     EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos

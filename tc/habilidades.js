@@ -118,6 +118,8 @@
   const SEM_TURNOS = new Set(['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho', 'roubar', 'trocarVez', 'rejuvenescer', 'sorte', 'azar', 'destino', 'sina', 'moeda', 'certeiro', 'grito', 'sugar', 'pacto', 'passoSombra']);
   /* (lote 432) A ARMADILHA: a habilidade não acontece na hora. Quem usa clica num quadrado, o objeto fica armado ali, e tudo o
      que ela faz (dano, condição, zona, efeito) acontece quando alguém pisa. [chave, nome, o objeto das Cenas, a frase] */
+  const ARREMESSOS = Object.freeze([['q', 'O que estiver perto', 'árvore, pilar, pedra ou objeto'], ['arvore', 'Árvore', 'arranca do chão'], ['pilar', 'Pilar', 'coluna ou estátua'], ['pedra', 'Pedra', 'pedra grande'], ['pessoa', 'Uma pessoa', 'joga alguém longe']]);      // (lote 441)
+  const arrTxt = a => 'arremessa ' + { q: 'algo do cenário', arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'uma pessoa' }[a.o] + ' (pega até ' + a.pg + ')' + (a.md === 'v' ? ', voando' : a.md === 'r' ? ', rolando' : '');
   const ARMADILHAS = Object.freeze([
     ['urso', 'Armadilha de urso', 'armadilha', 'A boca de ferro que fecha na perna'], ['caixa', 'Caixa surpresa', 'caixaSurpresa', 'Abre e solta a magia'], ['adagas', 'Adagas escondidas', 'adagasChao', 'As lâminas saltam do chão'],
     ['runa', 'Runa no chão', 'runaChao', 'O círculo mágico que acende'], ['bomba', 'Bomba', 'bombaChao', 'O pavio curto que estoura'], ['rede', 'Rede', 'redeChao', 'Cai por cima e prende'],
@@ -197,6 +199,7 @@
     { nome: 'Armadilha de Urso', desc: 'A boca de ferro fecha na perna de quem pisa.', tipo: 'Ativo', td: 'forca', ic: 'alvo', custo: { b: 'Mana', v: 3 }, sp: { m: 'ponto', al: 4, d: 1, c: [['preso', 1, 'vigor', 'a']], arm: { k: 'urso', q: 'i', pt: 1, mx: 3 } } },
     { nome: 'Caixa Mágica', desc: 'Uma caixa que abre e solta magia em volta.', tipo: 'Ativo', td: 'canal', ic: 'runa', custo: { b: 'Mana', v: 5 }, sp: { m: 'ponto', al: 4, f: 'circ', r: 2, q: 'i', d: 2, arm: { k: 'caixa', q: 'i', pt: 1, mx: 3 } } },
     { nome: 'Armadilha de Adagas', desc: 'Adagas saltam do chão e deixam a pessoa sangrando.', tipo: 'Ativo', td: 'forca', ic: 'espada', custo: { b: 'Mana', v: 4 }, sp: { m: 'ponto', al: 4, d: 2, c: [['sangue', 2, null, 'a']], arm: { k: 'adagas', q: 'i', pt: 1, mx: 3 } } },
+    { nome: 'Arrancar e Arremessar', desc: 'Arranca uma árvore, um pilar ou uma pedra e joga no inimigo.', tipo: 'Ativo', td: 'forca', ic: 'punho', custo: { b: 'Mana', v: 5 }, sp: { m: 'ponto', al: 8, q: 'i', d: 2, c: [['caido', 1, null, 'a']], arr: { o: 'q', md: 'e', pg: 3 } } },
     { nome: 'Grito de Guerra', desc: 'Um grito que dá coragem aos aliados por perto.', tipo: 'Ativo', td: 'forca', ic: 'estrela', custo: { b: 'Mana', v: 4 }, rec: { k: 'combate', n: 1 }, sp: { m: 'volta', r: 3, q: 'a', c: [['abencoado', 2, null, 'a']] } },
   ]);
   /* A descrição automática: o que foi marcado, numa frase que o mestre só ajusta */
@@ -209,6 +212,7 @@
     const quem = sp.f || sp.m === 'volta' ? ({ i: 'os inimigos', a: 'os aliados', t: 'todos' }[sp.q] || '') : '';
     if (sp.d) p.push('Dano' + de + ' tier ' + ROMx[sp.d]);
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
+    if (sp.arr) p.unshift(arrTxt(sp.arr));
     if (sp.cad) p.push(cadTxt(sp.cad));
     if (sp.sv) p.push(svTxt(sp.sv));      // (lote 412)
     for (const c of sp.c || []) { const cd = CONDS.find(k => k[0] === c[0]); p.push((cd ? cd[1] : c[0]) + (c[1] ? ' por ' + c[1] + (c[1] === 1 ? ' turno' : ' turnos') : '') + (c[2] ? ' (teste de ' + c[2] + ')' : '') + (c[3] === 's' && sp.m !== 'si' ? ' em quem usa' : '')); }
@@ -342,6 +346,9 @@
     // (lote 432) a armadilha: k o desenho; q quem dispara ('i' só os inimigos de quem pôs, 't' qualquer um); t os turnos (0: até
     // disparar); mx quantas no mapa (0: sem limite); pt quantas por rodada (0: sem limite); jt some junto com quem pôs
     if (ehObj(x.arm)) { o.arm = { k: de(ARMADILHAS, x.arm.k, 'urso'), q: x.arm.q === 't' ? 't' : 'i', t: int(x.arm.t, 0, LIM.t, 0), mx: int(x.arm.mx, 0, 9, 3), pt: int(x.arm.pt, 0, 5, 1) }; if (x.arm.jt) o.arm.jt = 1; o.m = 'ponto'; o.al = int(x.al, 1, LIM.al, 6); delete o.inv; delete o.cad; }
+    // (lote 441) arrancar do cenário e arremessar: o o quê ('q' qualquer coisa); md como vai ('v' voando, 'r' rolando, 'e' o mestre escolhe); pg até
+    // onde pega; v: sem nada por perto, surge na mão dele
+    else if (ehObj(x.arr)) { o.arr = { o: de(ARREMESSOS, x.arr.o, 'q'), md: /^[vre]$/.test(x.arr.md || '') ? x.arr.md : 'e', pg: int(x.arr.pg, 1, LIM.al, 3) }; if (x.arr.v && o.arr.o !== 'pessoa') o.arr.v = 1; o.m = 'ponto'; o.al = int(x.al, 1, LIM.al, 8); delete o.f; delete o.inv; delete o.cad; }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: TAM_TF.includes(Number(x.tf.tam)) ? Number(x.tf.tam) : 1, vida: int(x.tf.vida, 0, 9999, 0) };      // (lote 360) tam: 0 (não muda), ½, 1 a 4
     // (lote 322) o efeito especial
@@ -551,7 +558,7 @@
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
     const sp = h && h.sp, out = [];
-    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); if (sp.arm) out.push('armadilha'); }
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); if (sp.arm) out.push('armadilha'); if (sp.arr) out.push('arremesso'); }
     return out.length ? out : ['nenhum'];
   }
   // (lote 434) a corrente em texto
@@ -562,6 +569,7 @@
     if (e.custo) p.push(e.custo.v || e.custo.mais ? custoTxt(e.custo) : e.custo.b);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
+      if (sp.arr) p.push(arrTxt(sp.arr).replace(/^a/, 'A'));
       if (sp.arm) p.push('Armadilha: ' + armTxt(sp.arm));
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
       p.push(mira + (sp.al ? ' (até ' + sp.al + ')' : ''));
@@ -661,6 +669,7 @@
     if (!h) return ''; if (TOQUE_DO_EL[h.el]) return TOQUE_DO_EL[h.el];
     const sp = h.sp; if (!sp) return '';
     if (sp.arm && !sp.d) return '';
+    if (sp.arr) return '';      // (o arremesso marca o chão sozinho)
     const area = !!sp.f || sp.m === 'volta', bate = !!sp.d || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta' && sp.mv.k !== 'troca');
     if (sp.ex && EX_TEMPO.has(sp.ex.k)) return 'tempo';
     if (h.an && bate && TOQUE_DA_AN[h.an]) return TOQUE_DA_AN[h.an];
@@ -771,7 +780,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { cadTxt, CHEGADAS, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

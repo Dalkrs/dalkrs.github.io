@@ -1821,6 +1821,91 @@ const PixelMapa = (() => {
     let rle = ''; for (let i = 0; i < ch2.length;) { const v = ch2[i]; let n = 1; while (i + n < ch2.length && ch2[i + n] === v) n++; rle += String.fromCharCode(v) + (n > 1 ? n : ''); i += n; }
     return Object.assign({}, out, { c: rle, o: novas.concat(out.o) });
   }
+  /* ---- (lote 441) As peças que saíram do mapa (a árvore arrancada, a casa que ruiu, o vão da ponte) ----
+     Quem diz é a marca 'cenario' (rem: [['T', x, y, r], ['b', x0, y0, x1, y1], ['V', x0, y0, x1, y1, larg], …], em quadrados, como no plano).
+     O plano não muda: redesenhar uma cidade leva segundos. O desenho pronto ganha um remendo: o chão de volta é copiado do
+     mesmo tipo de chão ali perto, e por cima vai o buraco, o entulho ou a madeira partida. */
+  function remDe(sc) { const out = []; if (sc && sc.shapes) for (const z of sc.shapes) if (z.m === 'cenario' && Array.isArray(z.rem)) for (const o of z.rem) out.push(o); return out; }
+  const mesma = (o, r2) => o[0] === r2[0] && Math.abs(o[1] - r2[1]) < 0.02 && Math.abs(o[2] - r2[2]) < 0.02;
+  const saiu = (sc, tipo, x, y) => remDe(sc).some(q => mesma([tipo, x, y], q));
+  let vivaC = { px: null };
+  // o plano sem o que saiu
+  function planoVivo(sc) {
+    const px = planoDe(sc), rem = px ? remDe(sc) : []; if (!rem.length) return px;
+    const sig = JSON.stringify(rem); if (vivaC.px === px && vivaC.sig === sig) return vivaC.v;
+    vivaC = { px, sig, v: Object.assign({}, px, { o: px.o.filter(o => !(Array.isArray(o) && rem.some(q => q[0] !== 'V' && mesma(o, q)))) }) }; return vivaC.v;
+  }
+  const remendos = new Map();
+  function remendado(base, sc, px) {
+    const rem = remDe(sc); if (!rem.length || !base._fx) return base;
+    const sig = JSON.stringify(rem), a = remendos.get(sc.id); if (a && a.base === base && a.sig === sig) return a.cv;
+    let cv = base; try { cv = remendar(base, rem, px); } catch (e) { console.error(e); }
+    remendos.set(sc.id, { base, sig, cv }); if (remendos.size > 3) remendos.delete(remendos.keys().next().value); return cv;
+  }
+  function remendar(base, rem, px) {
+    const W = base.width, H = base.height, U = W / px.W, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g2 = cv.getContext('2d', { willReadFrequently: true }); g2.drawImage(base, 0, 0);
+    const im = g2.getImageData(0, 0, W, H), D = im.data, B0 = D.slice(), fx = base._fx, lab = fx.lab, alto = fx.alto ? fx.alto.slice() : new Uint8Array(W * H), lab2 = lab.slice(), rr = (a, b, n) => h32(a | 0, b | 0, n);
+    const Z = rem.map(o => {
+      if (o[0] === 'T' || o[0] === 'R' || o[0] === 'e' || o[0] === 'o' || o[0] === 'c') { const X = o[1] * U, Y = o[2] * U, R = (o[3] || 0.9) * U, M = R + U * 0.36; return { o, t: o[0], X, Y, R, x0: X - M, y0: Y - M, x1: X + M, y1: Y + M, em: (x, y) => Math.hypot(x - X, y - Y) <= M, dentro: (x, y) => Math.hypot(x - X, y - Y) <= R + 1 }; }
+      if (o[0] === 'V') { const X0 = o[1] * U, Y0 = o[2] * U, dx = o[3] * U - X0, dy = o[4] * U - Y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hw = o[5] * U / 2 + 3, k = Math.max(L, hw) + 4, mx = X0 + dx / 2, my = Y0 + dy / 2, em = (x, y) => { const t = (x - X0) * ux + (y - Y0) * uy, n = Math.abs((y - Y0) * ux - (x - X0) * uy), d = (rr(n / 2, 3, 41) - 0.5) * U * 0.5; return n <= hw && t >= d && t <= L - (rr(n / 2, 9, 43) - 0.5) * U * 0.5; }; return { o, t: 'V', x0: mx - k, y0: my - k, x1: mx + k, y1: my + k, em, dentro: em, ux, uy, X0, Y0, L, hw }; }
+      let q; if (o[0] === 'h' || o[0] === 'Y') { const v = Math.abs((o[3] || 0) % 180) > 45 && Math.abs((o[3] || 0) % 180) < 135, a = (o[0] === 'Y' ? o[3] : v ? o[4] : o[5]) / 2, b = (o[0] === 'Y' ? o[4] : v ? o[5] : o[4]) / 2; q = [o[1] - a, o[2] - b, o[1] + a, o[2] + b]; } else if (o[0] === 's') q = [o[1] - (o[3] || 2) / 2, o[2] - (o[4] || 2) / 2, o[1] + (o[3] || 2) / 2, o[2] + (o[4] || 2) / 2]; else q = [Math.min(o[1], o[3]), Math.min(o[2], o[4]), Math.max(o[1], o[3]), Math.max(o[2], o[4])];
+      q = q.map(v => v * U); const M = U * 0.4; return { o, t: 'casa', q, x0: q[0] - M, y0: q[1] - M, x1: q[2] + M, y1: q[3] + M, em: () => true, dentro: (x, y) => x >= q[0] - 1 && x <= q[2] + 1 && y >= q[1] - 1 && y <= q[3] + 1 };
+    });
+    const cada = (z, fn) => { for (let y = Math.max(0, Math.floor(z.y0)); y < Math.min(H, z.y1); y++) for (let x = Math.max(0, Math.floor(z.x0)); x < Math.min(W, z.x1); x++) if (z.em(x + 0.5, y + 0.5)) fn(x, y, y * W + x); };
+    const some = (x, y) => Z.some(z => x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1 && z.em(x + 0.5, y + 0.5));
+    const vizinhas = px.o.filter(o => Array.isArray(o) && o[0] === 'T' && !rem.some(q => mesma(o, q))).map(o => [o[1] * U, o[2] * U, (o[3] || 0.9) * U]).filter(v => Z.some(z => v[0] + v[2] > z.x0 && v[0] - v[2] < z.x1 && v[1] + v[2] > z.y0 && v[1] - v[2] < z.y1));
+    const pontes = px.o.filter(o => Array.isArray(o) && o[0] === 'B').map(o => { if (!(o[6] > 0)) return (x, y) => x >= Math.min(o[1], o[3]) * U - 6 && x <= Math.max(o[1], o[3]) * U + 6 && y >= Math.min(o[2], o[4]) * U - 6 && y <= Math.max(o[2], o[4]) * U + 6; const X = o[1] * U, Y = o[2] * U, dx = o[3] * U - X, dy = o[4] * U - Y, L = Math.hypot(dx, dy) || 1; return (x, y) => { const t = ((x - X) * dx + (y - Y) * dy) / L; return t >= -6 && t <= L + 6 && Math.abs((y - Y) * dx - (x - X) * dy) / L <= o[6] * U / 2 + 6; }; }), naPonte = (x, y) => pontes.some(f => f(x, y));      // (a tábua não serve de chão)
+    const passos = []; for (const d of [1, 1.5, 2, 3, 4, 5, 6.5, 8, 11, 15, 20]) for (let k = 0; k < 12; k++) { const a = k * 2.399 + d; passos.push([Math.round(Math.cos(a) * d * U), Math.round(Math.sin(a) * d * U)]); }
+    const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const k = (y * W + x) * 4; if (!D[k + 3]) return; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; };
+    const risco = (x, y, a, n, c, esp) => { for (let i = 0; i < n; i++) for (let e = 0; e < (esp || 1); e++) put(x + Math.cos(a) * i - Math.sin(a) * e, y + Math.sin(a) * i + Math.cos(a) * e, c); };
+    // 1) o chão de volta
+    for (const z of Z) cada(z, (x, y, k) => {
+      if (!B0[k * 4 + 3]) return;
+      const d = z.dentro(x + 0.5, y + 0.5); if (alto[k] && !d) return;      // (outra peça, ao lado)
+      const v = z.t !== 'V' && vizinhas.find(q => Math.hypot(x - q[0], y - q[1]) < q[2]);
+      if (v) { const a = Math.round(2 * v[0] - x), b = Math.round(2 * v[1] - y); if (a >= 0 && b >= 0 && a < W && b < H && !some(a, b)) { const j = (b * W + a) * 4; for (let c = 0; c < 3; c++) D[k * 4 + c] = B0[j + c]; } return; }
+      const L = lab[k]; let j = -1;
+      for (const so of [1, 0]) { for (const [a, b] of passos) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const n = Y * W + X; if (alto[n] || !B0[n * 4 + 3] || (so && lab[n] !== L) || some(X, Y) || naPonte(X, Y)) continue; j = n * 4; break; } if (j >= 0) break; }
+      if (j >= 0) { for (let c = 0; c < 3; c++) D[k * 4 + c] = B0[j + c]; }
+    });
+    for (const z of Z) cada(z, (x, y, k) => { if (z.dentro(x + 0.5, y + 0.5) && !vizinhas.some(q => Math.hypot(x - q[0], y - q[1]) < q[2])) alto[k] = 0; });
+    // 2) o que ficou no lugar
+    const TER = [[158, 122, 82], [118, 88, 58], [84, 62, 42], [52, 38, 28], [34, 25, 19]], PEDR = [[176, 172, 166], [140, 136, 130], [104, 100, 96], [70, 67, 66]];
+    for (const z of Z) {
+      const sd = Math.round(z.o[1] * 37 + z.o[2] * 91);
+      if (z.t === 'T' || z.t === 'R') {
+        const R = Math.max(3, Math.min(z.R * (z.t === 'T' ? 0.5 : 0.62), U * 0.85)), n = z.t === 'T' ? 9 : 0;
+        for (let q = 0; q < n; q++) { let a = q / n * 6.283 + rr(q, sd, 1), x = z.X + Math.cos(a) * R * 0.7, y = z.Y + Math.sin(a) * R * 0.7; const l = R * (0.7 + rr(q, sd, 2) * 1.1); for (let i = 0; i < l; i++) { a += (rr(q, i, 3) - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); put(x, y + 1, [40, 28, 20]); put(x, y, i < l * 0.5 ? [126, 88, 54] : [98, 68, 42]); } }      // as raízes partidas
+        for (let y = -Math.ceil(R * 1.4); y <= R * 1.4; y++) for (let x = -Math.ceil(R * 1.4); x <= R * 1.4; x++) { const d = Math.hypot(x, y) / R, e = d + (rr((z.X + x) / 2, (z.Y + y) / 2, sd) - 0.5) * 0.34, luz = -(x + y) / R; if (e > 1.25) continue; if (e > 1) { if (rr(z.X + x, z.Y + y, 5) < 0.6) put(z.X + x, z.Y + y, luz > 0 ? TER[1] : TER[0]); continue; } if (z.t === 'R') put(z.X + x, z.Y + y, e > 0.8 ? TER[1] : TER[2]); else put(z.X + x, z.Y + y, e > 0.84 ? (luz > 0 ? TER[2] : TER[0]) : e > 0.55 ? (luz > 0.1 ? TER[4] : TER[2]) : luz > 0.35 ? TER[4] : TER[3]); }
+        for (let q = 0; q < 16; q++) { const a = rr(q, sd, 7) * 6.283, d = R * (1.1 + rr(q, sd, 8) * 1.1), x = z.X + Math.cos(a) * d, y = z.Y + Math.sin(a) * d; put(x, y, TER[1]); put(x + 1, y, TER[2]); put(x, y + 1, TER[3]); }
+      } else if (z.t === 'e' || z.t === 'o' || z.t === 'c') {
+        const R = z.R * (z.t === 'e' ? 0.75 : 0.95); for (let y = -Math.ceil(R); y <= R; y++) for (let x = -Math.ceil(R); x <= R; x++) { const m = z.t === 'e' ? Math.max(Math.abs(x), Math.abs(y)) / R : Math.hypot(x, y) / R, e = m + (rr((z.X + x) / 2, (z.Y + y) / 2, sd) - 0.5) * 0.4; if (e > 1) continue; put(z.X + x, z.Y + y, m > 0.82 ? PEDR[(x + y) < 0 ? 0 : 2] : PEDR[1 + Math.floor(rr((z.X + x) / 3, (z.Y + y) / 3, sd + 1) * 2.99)]); }
+        entulho(z.X - R * 1.3, z.Y - R * 1.3, z.X + R * 1.3, z.Y + R * 1.3, sd, [], 0.5);
+      } else if (z.t === 'V') {
+        for (let q = 0; q < 14; q++) { const t = rr(q, sd, 11) * z.L, n = (rr(q, sd, 12) - 0.5) * z.hw * 1.8, x = z.X0 + z.ux * t - z.uy * n, y = z.Y0 + z.uy * t + z.ux * n; risco(x, y, rr(q, sd, 13) * 6.283, U * (0.2 + rr(q, sd, 14) * 0.35), q % 3 ? [112, 76, 46] : [146, 104, 64], 2); }      // as tábuas boiando
+        for (let n = -z.hw + 2; n < z.hw - 2; n += 3) for (const lado of [0, 1]) { const t = lado ? z.L : 0, x = z.X0 + z.ux * t - z.uy * n, y = z.Y0 + z.uy * t + z.ux * n, a = Math.atan2(z.uy, z.ux) + (lado ? Math.PI : 0) + (rr(n, sd, 15) - 0.5) * 0.7; risco(x, y, a, U * (0.08 + rr(n, sd + lado, 16) * 0.32), rr(n, 1, 17) < 0.5 ? [96, 64, 38] : [150, 108, 66], 2); }      // as pontas lascadas
+      } else {
+        const cores = []; for (let q = 0; q < 24; q++) { const x = Math.round(z.q[0] + (z.q[2] - z.q[0]) * (0.1 + 0.8 * rr(q, sd, 21))), y = Math.round(z.q[1] + (z.q[3] - z.q[1]) * (0.1 + 0.8 * rr(q, sd, 22))), k = (Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))) * 4; cores.push([B0[k], B0[k + 1], B0[k + 2]]); }
+        entulho(z.q[0], z.q[1], z.q[2], z.q[3], sd, cores, 1);
+      }
+    }
+    // o entulho: o piso sujo, os restos de parede em volta, telhas (as cores do telhado que caiu), pedras e vigas
+    function entulho(x0, y0, x1, y1, sd, cores, forca) {
+      const w = x1 - x0, h1 = y1 - y0;
+      if (forca === 1) for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) { const b = Math.min(x - x0, y - y0, x1 - x, y1 - y), n = vnoise(x, y, U * 0.5, sd); if (b < U * 0.3 * n) continue; if (b < U * 0.42 && n > 0.36) { put(x, y, PEDR[(x + y) % 5 === 0 ? 3 : y - y0 < U * 0.5 ? 0 : n > 0.6 ? 1 : 2]); continue; } put(x, y, n < 0.35 ? [74, 64, 54] : n < 0.62 ? [98, 86, 72] : [122, 108, 90]); }
+      const N = Math.min(900, Math.round(w * h1 / (U * U) * 9 * forca)) + 4;
+      for (let q = 0; q < N; q++) { const x = x0 + rr(q, sd, 31) * w, y = y0 + rr(q, sd, 32) * h1, t = rr(q, sd, 33), c = cores.length && t < 0.6 ? cores[Math.floor(rr(q, sd, 34) * cores.length)] : PEDR[Math.floor(rr(q, sd, 35) * 3)], l = 1 + Math.floor(rr(q, sd, 36) * U * 0.2); for (let b = 0; b < Math.max(1, l * 0.7); b++) for (let a = 0; a < l + 1; a++) put(x + a, y + b, b === 0 ? c.map(v => Math.min(255, v * 1.12)) : c); for (let a = 0; a < l + 1; a++) put(x + a, y + Math.max(1, Math.ceil(l * 0.7)), [40, 34, 30]); }
+      if (forca === 1) for (let q = 0; q < Math.max(2, w * h1 / (U * U) / 3); q++) { const x = x0 + rr(q, sd, 41) * w, y = y0 + rr(q, sd, 42) * h1, a = rr(q, sd, 43) * 3.1416, l = U * (0.7 + rr(q, sd, 44) * 1.1); risco(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2 + 1, a, l, [34, 24, 16], 3); risco(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2, a, l, [118, 82, 50], 2); }
+    }
+    g2.putImageData(im, 0, 0);
+    // 3) o que se mexia ali para de se mexer (a copa no vento, a fumaça da chaminé, a luz da janela)
+    const fica = p => !Z.some(z => p[0] >= z.x0 && p[0] <= z.x1 && p[1] >= z.y0 && p[1] <= z.y1 && (z.t === 'casa' || z.dentro(p[0], p[1])) && z.t !== 'V'), nf = Object.assign({}, fx, { alto, lab: lab2 });
+    nf.copas = (fx.copas || []).filter(c => !Z.some(z => z.t === 'T' && Math.abs(c[0] - z.X) < 1.5 && Math.abs(c[1] - z.Y) < 1.5));
+    for (const k of ['fumaca', 'luzes', 'janelas']) if (Array.isArray(fx[k])) nf[k] = fx[k].filter(fica);
+    if (Array.isArray(fx.beirais)) { const l = []; for (let n = 0; n + 1 < fx.beirais.length; n += 2) if (fica([fx.beirais[n], fx.beirais[n + 1]])) l.push(fx.beirais[n], fx.beirais[n + 1]); nf.beirais = l; }
+    cv._fx = nf; cv._tetos = base._tetos; return cv;
+  }
   function canvasDe(sc) {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
@@ -1833,7 +1918,7 @@ const PixelMapa = (() => {
     let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
     const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (sc.tone || '') + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
-    if (c && c.k === k) return c.cv;
+    if (c && c.k === k) return remendado(c.cv, sc, px);
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
     if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
     if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
@@ -1842,7 +1927,7 @@ const PixelMapa = (() => {
     try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
-    return c.cv;
+    return remendado(c.cv, sc, px);
   }
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
   function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.bichos && f.bichos.length) || tempDe(sc) !== 2 || (f.areiaP && (f.areiaP.length || f.cinzaP.length || f.brilhoP.length || f.polenP.length)) || (f.nevoaV && f.nevoaV.length) || (f.quedas && f.quedas.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
@@ -2410,5 +2495,5 @@ const PixelMapa = (() => {
   // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
   const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
   function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
-  return { TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  return { planoVivo, remDe, saiu, TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();
