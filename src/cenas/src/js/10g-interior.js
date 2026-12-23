@@ -829,7 +829,7 @@ const Interior = (() => {
     const multi = { sc, junto: true, oxDe, ids: {} };
     for (const q of planos) { multi.ox = oxDe[q.nivel || 0]; await criar1(q, null, fora, op, multi, false); }
     // o chão: em pixel, os planos de cada andar juntos; senão, os desenhos lado a lado numa imagem só
-    const pxs = op && op.pixel ? planos.map(q => { try { const px = Pixelizar.plano(q, (qq, cc) => pintar(qq, cc)); return PixelMapa.valido(px) ? px : null; } catch (e) { return null; } }) : [];
+    const pxs = (op && op.pixel) || !Pixelizar.soTeste() ? planos.map(q => Pixelizar.planoSeguro(q, (qq, cc) => pintar(qq, cc))) : [];      // (lote 427)
     if (pxs.length && pxs.every(Boolean)) { sc.px = PixelMapa.juntar(pxs, planos.map(q => oxDe[q.nivel || 0]), sc.cols, sc.rows); if (op && op.hora === 'noite') sc.px.noite = 1; }
     else {
       try {

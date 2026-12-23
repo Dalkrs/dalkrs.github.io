@@ -22,7 +22,8 @@ const FX = (() => {
   function blob(c, x, y, r, color, a) {
     if (a <= 0.01 || r <= 0.2) return;
     c.globalAlpha = a > 1 ? 1 : a;
-    c.drawImage(sprite(color), x - r, y - r, r * 2, r * 2);
+    const f = c.__cor;                                   // (lote 426) o lápis que traduz as cores
+    c.drawImage(sprite(f ? f(color) : color), x - r, y - r, r * 2, r * 2);
   }
   // Ruído determinístico em [0,1).
   function hsh(i, k, seed) {
@@ -30,6 +31,95 @@ const FX = (() => {
     return v - Math.floor(v);
   }
   const cnt = (g, per, min, max, pow) => clamp(Math.round(g.area * per * pow), min, max);
+
+  /* ---- (lote 426) As formas novas ----
+     Todas viram um polígono em volta do centro, com o raio 1 (o "Raio" do efeito é o tamanho): triângulo, hexágono,
+     estrela, cruz, meia-lua, a mancha (borda natural, pela semente e.fs) e o contorno riscado à mão (e.pts, dx, dy, dx,
+     dy…). Os quadrados pintados (e.cels, i, j, i, j…) contam a partir do canto (e.x, e.y). O anel é um círculo furado
+     (e.furo) e o oval usa a largura e a altura, como o retângulo. */
+  const FORMAS = [['circ', 'Círculo'], ['quad', 'Quadrado'], ['rect', 'Retângulo'], ['cone', 'Cone'], ['line', 'Linha'],
+    ['anel', 'Anel'], ['oval', 'Oval'], ['tri', 'Triângulo'], ['hex', 'Hexágono'], ['estrela', 'Estrela'], ['cruz', 'Cruz'], ['lua', 'Meia-lua'],
+    ['mancha', 'Mancha'], ['livre', 'À mão'], ['cels', 'Quadrados']];
+  const volta = (n, a0, f) => { const o = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, q = f ? f(i) : 1; o.push([Math.cos(a) * q, Math.sin(a) * q]); } return o; };
+  const UNIT = {
+    tri: volta(3, 0), hex: volta(6, 0), estrela: volta(10, 0, i => (i % 2 ? 0.46 : 1)),
+    cruz: [[1, -0.33], [1, 0.33], [0.33, 0.33], [0.33, 1], [-0.33, 1], [-0.33, 0.33], [-1, 0.33], [-1, -0.33], [-0.33, -0.33], [-0.33, -1], [0.33, -1], [0.33, -0.33]],
+    // a boca da lua abre para a direção do efeito
+    lua: (() => { const o = [], a0 = 0.62; for (let i = 0; i <= 20; i++) { const a = a0 + (TAU - 2 * a0) * i / 20; o.push([Math.cos(a), Math.sin(a)]); } const cx = 0.52, r = Math.hypot(Math.cos(a0) - cx, Math.sin(a0)), b0 = Math.atan2(-Math.sin(a0), Math.cos(a0) - cx), b1 = Math.atan2(Math.sin(a0), Math.cos(a0) - cx) - TAU; for (let i = 1; i < 14; i++) { const b = b0 + (b1 - b0) * i / 14; o.push([cx + Math.cos(b) * r, Math.sin(b) * r]); } return o; })(),
+  };
+  const manchas = new Map();
+  function manchaDe(sem) {
+    let m = manchas.get(sem);
+    if (!m) {
+      const f = [2, 3, 5, 8].map((n, i) => [n, hsh(i, 1, sem) * TAU, [0.16, 0.13, 0.08, 0.05][i] * (0.6 + hsh(i, 2, sem) * 0.8)]);
+      m = volta(48, 0, i => { const a = i / 48 * TAU; let q = 1; for (const [n, fa, am] of f) q += Math.sin(a * n + fa) * am; return q; });
+      const mx = Math.max(...m.map(q => Math.hypot(q[0], q[1]))); m = m.map(q => [q[0] / mx, q[1] / mx]);
+      manchas.set(sem, m); if (manchas.size > 60) manchas.delete(manchas.keys().next().value);
+    }
+    return m;
+  }
+  const paresDe = l => { const o = []; for (let i = 0; i + 1 < l.length; i += 2) o.push([l[i], l[i + 1]]); return o; };
+  const mem = new WeakMap();                 // o que se calcula uma vez só por contorno (a lista de pontos, ou a de quadrados)
+  const memo = (k, f) => { let v = mem.get(k); if (!v) { v = f(); mem.set(k, v); } return v; };
+  const areaPol = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], w = p[(i + 1) % p.length]; a += q[0] * w[1] - w[0] * q[1]; } return a / 2; };
+  const noPol = (p, x, y) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; };
+  const distSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-9, u = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / L, 0, 1); return Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u); };
+  const distPol = (p, x, y) => { let m = Infinity; for (let i = 0; i < p.length; i++) m = Math.min(m, distSeg(x, y, p[i], p[(i + 1) % p.length])); return m; };
+  // o ponto mais "de dentro" (onde os desenhos do meio ficam) e a folga até a borda; e os triângulos, para sortear pontos
+  function analisa(p) {
+    let xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), melhor = [p[0][0], p[0][1], 0.05];
+    const poe = (x, y, bonus) => { if (!noPol(p, x, y)) return; const d = distPol(p, x, y); if (d * (bonus || 1) > melhor[2]) melhor = [x, y, d]; };
+    poe(0, 0, 1.15);
+    for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) poe(x0 + (x1 - x0) * i / 14, y0 + (y1 - y0) * j / 14);
+    // orelhas
+    const ids = p.map((_, i) => i), tri = [], s = Math.sign(areaPol(p)) || 1;
+    const cruz = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * s;
+    for (let g = 0; ids.length > 3 && g < 4000; g++) {
+      let achou = false;
+      for (let i = 0; i < ids.length; i++) {
+        const a = p[ids[(i + ids.length - 1) % ids.length]], b = p[ids[i]], c = p[ids[(i + 1) % ids.length]];
+        if (cruz(a, b, c) <= 0) continue;
+        if (ids.some(k => { const q = p[k]; return q !== a && q !== b && q !== c && cruz(a, b, q) >= 0 && cruz(b, c, q) >= 0 && cruz(c, a, q) >= 0; })) continue;
+        tri.push([a, b, c]); ids.splice(i, 1); achou = true; break;
+      }
+      if (!achou) { ids.splice(0, 1); }             // (o risco que se cruza: segue com o que der)
+    }
+    if (ids.length === 3) tri.push(ids.map(i => p[i]));
+    let soma = 0; const ac = tri.map(([a, b, c]) => (soma += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2));
+    return { px: melhor[0], py: melhor[1], folga: melhor[2], tri, ac, soma: soma || 1e-6, area: Math.abs(areaPol(p)) };
+  }
+  // os quadrados pintados: as voltas do contorno (as de fora num sentido, os buracos no outro), em quadrados
+  function analisaCels(l) {
+    const cs = paresDe(l), tem = new Set(cs.map(q => q[0] + ',' + q[1])), sai = new Map();
+    const poe = (x0, y0, x1, y1) => { const k = x0 + ',' + y0; if (!sai.has(k)) sai.set(k, []); sai.get(k).push([x1, y1]); };
+    for (const [i, j] of cs) {
+      if (!tem.has(i + ',' + (j - 1))) poe(i, j, i + 1, j);
+      if (!tem.has((i + 1) + ',' + j)) poe(i + 1, j, i + 1, j + 1);
+      if (!tem.has(i + ',' + (j + 1))) poe(i + 1, j + 1, i, j + 1);
+      if (!tem.has((i - 1) + ',' + j)) poe(i, j + 1, i, j);
+    }
+    const voltas = [];
+    while (sai.size) {
+      const k0 = sai.keys().next().value; let [x, y] = k0.split(',').map(Number); const v = []; let dx = 0, dy = 0;
+      for (let g = 0; g < 9000; g++) {
+        const k = x + ',' + y, ops = sai.get(k); if (!ops) break;
+        // num canto que se toca, vira para o lado de dentro (as duas partes ficam cada uma com a sua volta)
+        let n = 0; if (ops.length > 1) { let mx = -2; ops.forEach((o, i) => { const c = dx * (o[1] - y) - dy * (o[0] - x); if (c > mx) { mx = c; n = i; } }); }
+        const o = ops.splice(n, 1)[0]; if (!ops.length) sai.delete(k);
+        const nx = o[0] - x, ny = o[1] - y;
+        if (nx !== dx || ny !== dy) v.push([x, y]);
+        dx = nx; dy = ny; x = o[0]; y = o[1];
+      }
+      if (v.length > 2) voltas.push(v);
+    }
+    // o meio: o quadrado com mais folga até um que falta
+    let m = cs[0] || [0, 0], f = -1;
+    const mi = cs.reduce((s, q) => s + q[0], 0) / (cs.length || 1), mj = cs.reduce((s, q) => s + q[1], 0) / (cs.length || 1);
+    for (const [i, j] of cs) { let d = 1; while (d < 12 && [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]].every(([a, b]) => tem.has((i + a) + ',' + (j + b)))) d++; const q = d - Math.hypot(i - mi, j - mj) * 0.01; if (q > f) { f = q; m = [i, j, d]; } }
+    return { cs, voltas, px: m[0] + 0.5, py: m[1] + 0.5, folga: (m[2] || 1) - 0.5, R: cs.reduce((s, q) => Math.max(s, Math.hypot(q[0] - m[0], q[1] - m[1])), 0) + 0.7 };
+  }
+  const semCels = [0, 0];
+  const polDe = e => (UNIT[e.k] || (e.k === 'mancha' ? manchaDe(e.fs || 1) : e.k === 'livre' && Array.isArray(e.pts) && e.pts.length >= 6 ? memo(e.pts, () => ({ p: paresDe(e.pts) })).p : null));
 
   /* Geometria de um efeito na cena. */
   function geom(e, sc) {
@@ -81,12 +171,37 @@ const FX = (() => {
       area = R * wd;
       cx = x + cs * R / 2; cy = y + sn * R / 2; inR = Math.min(R, wd) / 2;
       sample = (u, v) => { const a = u * R, b = (v - 0.5) * wd; return [x + cs * a - sn * b, y + sn * a + cs * b]; };
+    } else if (k === 'oval') {
+      hw = Math.max(cell * 0.25, (e.rw > 0 ? e.rw : 1) * cell) / 2; hh = Math.max(cell * 0.25, (e.rh > 0 ? e.rh : 1) * cell) / 2;
+      p.ellipse(x, y, hw, hh, dir, 0, TAU);
+      area = Math.PI * hw * hh; R = Math.max(hw, hh); inR = Math.min(hw, hh); hx = x + cs * hw; hy = y + sn * hw;
+      sample = (u, v) => { const rr = Math.sqrt(u), a = Math.cos(v * TAU) * rr * hw, b = Math.sin(v * TAU) * rr * hh; return [x + cs * a - sn * b, y + sn * a + cs * b]; };
+      const top = Math.hypot(sn * hw, cs * hh); lab = { x, y: y - top, nx: 0, ny: 1 };
+    } else if (k === 'cels') {
+      const q = memo(Array.isArray(e.cels) && e.cels.length > 1 ? e.cels : semCels, () => analisaCels(Array.isArray(e.cels) && e.cels.length > 1 ? e.cels : semCels));
+      for (const v of q.voltas) { v.forEach(([a, b], i) => (i ? p.lineTo(x + a * cell, y + b * cell) : p.moveTo(x + a * cell, y + b * cell))); p.closePath(); }
+      area = q.cs.length * cell * cell; cx = x + q.px * cell; cy = y + q.py * cell; R = q.R * cell; inR = q.folga * cell;
+      const n = q.cs.length;
+      sample = (u, v) => { const f = clamp(u, 0, 0.99999) * n, i = Math.floor(f), c = q.cs[i]; return [x + (c[0] + (f - i)) * cell, y + (c[1] + clamp(v, 0, 1)) * cell]; };
+      hx = null; hy = null;
+    } else if (polDe({ k, fs: e.fs, pts: e.pts })) {
+      const u0 = polDe({ k, fs: e.fs, pts: e.pts }), q = memo(u0, () => analisa(u0));
+      const px = (a, b) => [x + (cs * a - sn * b) * R, y + (sn * a + cs * b) * R];
+      u0.forEach((w, i) => { const [a, b] = px(w[0], w[1]); if (i) p.lineTo(a, b); else p.moveTo(a, b); }); p.closePath();
+      area = q.area * R * R; [cx, cy] = px(q.px, q.py); inR = q.folga * R;
+      sample = (u, v) => {
+        const alvo = clamp(u, 0, 0.99999) * q.soma; let i = 0; while (i < q.ac.length - 1 && q.ac[i] < alvo) i++;
+        const t0 = q.tri[i]; if (!t0) return [cx, cy];
+        const a0 = i ? q.ac[i - 1] : 0, w = Math.sqrt((alvo - a0) / Math.max(1e-9, q.ac[i] - a0)), z = clamp(v, 0, 1), [a, b, c] = t0;
+        return px(a[0] * (1 - w) + b[0] * w * (1 - z) + c[0] * w * z, a[1] * (1 - w) + b[1] * w * (1 - z) + c[1] * w * z);
+      };
     } else {
       p.arc(x, y, R, 0, TAU);
       // (lote 414) o anel (a rosquinha do chefe): o meio é furado e seguro
-      if (e.furo > 0 && e.furo < 1) { const ri = R * e.furo; p.moveTo(x + ri, y); p.arc(x, y, ri, 0, TAU, true); inR = R; }
-      area = Math.PI * R * R;
-      sample = (u, v) => { const rr = R * Math.sqrt(u), a = v * TAU; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; };
+      const furo = e.furo > 0 && e.furo < 1 ? e.furo : k === 'anel' ? 0.55 : 0;
+      if (furo) { const ri = R * furo; p.moveTo(x + ri, y); p.arc(x, y, ri, 0, TAU, true); inR = R; }
+      area = Math.PI * R * R * (1 - furo * furo);
+      sample = (u, v) => { const rr = R * Math.sqrt(furo * furo + u * (1 - furo * furo)), a = v * TAU; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; };
     }
     // (lote 7) o Portal: o segundo círculo, a saída, do mesmo tamanho, onde o mestre o deixou (x2, y2)
     let x2 = null, y2 = null;
@@ -1309,14 +1424,159 @@ const FX = (() => {
     'veneno', 'nevoa', 'toxica', 'espinhos', 'esporos', 'pantano', 'oleo', 'lama', 'jardim',
     'cura', 'sagrado', 'aura', 'consagrado', 'sombra', 'chamasNegras', 'maldicao', 'espiritos', 'santuario', 'luaSangue', 'estelar', 'infernal'];
 
-  function draw(ctx, e, g, t, px) {
-    const pr = P[e.fx] || P.fogo;
+  /* ---- (lote 426) A cor do efeito ----
+     e.cor (#rrggbb: a cor nova; sem ela, a do efeito), e.sat (saturação, 0 a 200; 100 é a de sempre) e e.bri (brilho, 40
+     a 160). Cada cor do desenho gira para a cor nova guardando a diferença que tinha para a cor principal do efeito, e
+     assim o fogo azul continua tendo miolo claro e ponta escura. O desenho não sabe disso: ele pinta num "lápis" que
+     traduz as cores no caminho. */
+  const paraHsl = hex => { const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2; let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+  const deHsl = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  const HEX6 = /^#[0-9a-f]{6}$/i, tradutores = new Map();
+  const temCor = e => !!(e && (HEX6.test(e.cor || '') || (Number.isFinite(e.sat) && e.sat !== 100) || (Number.isFinite(e.bri) && e.bri !== 100)));
+  function tradutor(e) {
+    if (!temCor(e)) return null;
+    const pr = P[e.fx] || P.fogo, sat = Number.isFinite(e.sat) ? e.sat / 100 : 1, bri = Number.isFinite(e.bri) ? e.bri / 100 : 1, ch = [e.fx, e.cor || '', sat, bri].join('|');
+    let f = tradutores.get(ch);
+    if (f) return f;
+    const ref = paraHsl(HEX6.test(pr.edge) ? pr.edge : '#ffb14d'), novo = HEX6.test(e.cor || '') ? paraHsl(e.cor) : null, feitas = new Map();
+    const umaCor = hex => {
+      let [h, s, l] = paraHsl(hex);
+      if (novo) {
+        const dif = ((h - ref[0] + 540) % 360) - 180;
+        h = s < 0.08 ? novo[0] : (novo[0] + clamp(dif, -40, 40) * 0.6 + 360) % 360;       // (as cores de longe chegam perto: tudo fica da família da nova)
+        if (s < 0.35 && l > 0.45 && l < 0.97) l += (novo[2] - l) * 0.45;                      // (a névoa cinza e o vapor pegam a cor de verdade)
+        s = l > 0.97 || l < 0.03 ? s * novo[1] : Math.min(1, Math.max(s, 0.68) * (0.2 + novo[1] * 0.9));
+        l = clamp(l + (novo[2] - 0.6) * 0.35 * (1 - Math.abs(2 * l - 1)), 0, 1);
+      }
+      s = clamp(s * sat, 0, 1); l = bri <= 1 ? l * bri : l + (1 - l) * (bri - 1) * 0.9;
+      return deHsl(h, s, clamp(l, 0, 1));
+    };
+    f = c => {
+      if (typeof c !== 'string') return c;
+      let o = feitas.get(c); if (o) return o;
+      let m;
+      if (HEX6.test(c)) o = umaCor(c);
+      else if (/^#[0-9a-f]{3}$/i.test(c)) o = umaCor('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]);
+      else if ((m = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?\s*\)$/.exec(c))) { const x = umaCor('#' + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('')); o = m[4] == null ? x : hexA(x, +m[4]); }
+      else o = c;
+      feitas.set(c, o); if (feitas.size > 600) feitas.clear();
+      return o;
+    };
+    tradutores.set(ch, f); if (tradutores.size > 80) tradutores.delete(tradutores.keys().next().value);
+    return f;
+  }
+  /* (lote 426) A limpeza dos campos novos, para a cena que abre, para o que o jogador manda e para os "Meus efeitos":
+     a cor, a saturação e o brilho; a semente da mancha; o contorno à mão (até 64 pontos) e os quadrados (até 600). */
+  const MAX_PTS = 64, MAX_CELS = 600;
+  function arruma(e) {
+    if (HEX6.test(e.cor || '')) e.cor = e.cor.toLowerCase(); else delete e.cor;
+    for (const [k, a, b] of [['sat', 0, 200], ['bri', 40, 160]]) { const v = Number(e[k]); if (e[k] != null && Number.isFinite(v) && Math.round(v) !== 100) e[k] = clamp(Math.round(v), a, b); else delete e[k]; }
+    if (e.k === 'mancha') e.fs = clamp(Math.round(Number(e.fs)) || 1, 1, 99999); else delete e.fs;
+    if (e.k === 'livre') {
+      const l = Array.isArray(e.pts) ? e.pts : [], bom = l.length >= 6 && l.length <= MAX_PTS * 2 && l.length % 2 === 0 && l.every(v => typeof v === 'number' && Math.abs(v) <= 1.01);
+      if (!bom) { e.k = 'circ'; delete e.pts; }
+    } else delete e.pts;
+    if (e.k === 'cels') {
+      const l = Array.isArray(e.cels) ? e.cels : [], vis = new Set(), o = [];
+      for (let i = 0; i + 1 < l.length && o.length < MAX_CELS * 2; i += 2) { const a = l[i], b = l[i + 1]; if (!Number.isInteger(a) || !Number.isInteger(b) || Math.abs(a) > 400 || Math.abs(b) > 400 || vis.has(a + ',' + b)) continue; vis.add(a + ',' + b); o.push(a, b); }
+      if (o.length) { if (o.length !== l.length) e.cels = o; e.token = null; } else { e.k = 'quad'; delete e.cels; }
+    } else delete e.cels;
+    return e;
+  }
+  /* ---- (lote 426) Mudar a forma, puxar a borda e riscar ---- */
+  const r3 = v => Math.round(v * 1000) / 1000;
+  // um contorno solto (em pixels da cena) → { x, y, r, pts } com até 48 pontos; null se for pequeno demais
+  function doRisco(l, cell) {
+    const rdp = (q, tol) => { if (q.length < 3) return q; let m = 0, k = 0; for (let i = 1; i < q.length - 1; i++) { const d = distSeg(q[i][0], q[i][1], q[0], q[q.length - 1]); if (d > m) { m = d; k = i; } } return m <= tol ? [q[0], q[q.length - 1]] : rdp(q.slice(0, k + 1), tol).slice(0, -1).concat(rdp(q.slice(k), tol)); };
+    if (l.length < 3) return null;
+    // (abre a volta em duas metades: do primeiro ponto ao mais longe dele, e de volta)
+    let k = 0, m = 0; l.forEach((q, i) => { const d = Math.hypot(q[0] - l[0][0], q[1] - l[0][1]); if (d > m) { m = d; k = i; } });
+    if (!k) return null;
+    let q = l, tol = cell * 0.04;
+    do { q = rdp(l.slice(0, k + 1), tol).slice(0, -1).concat(rdp(l.slice(k).concat([l[0]]), tol).slice(0, -1)); tol *= 1.4; } while (q.length > 48);
+    if (q.length < 3 || Math.abs(areaPol(q)) < cell * cell * 0.2) return null;
+    const a = analisa(q), xs = q.map(v => v[0]), ys = q.map(v => v[1]); let cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    if (!noPol(q, cx, cy)) { cx = a.px; cy = a.py; }
+    const R = Math.max(...q.map(v => Math.hypot(v[0] - cx, v[1] - cy)));
+    return { x: cx, y: cy, r: Math.round(R / cell * 100) / 100, pts: q.flatMap(v => [r3((v[0] - cx) / R), r3((v[1] - cy) / R)]) };
+  }
+  // o que muda no efeito para ele ficar com a forma k, no mesmo lugar e com o mesmo tamanho
+  function virar(e, k, sc) {
+    const g = geom(e, sc), c = sc.cell, o = { k }, bb = contornos(e, sc).flat(), xs = bb.map(v => v[0]), ys = bb.map(v => v[1]);
+    const L = Math.max(...xs) - Math.min(...xs), A = Math.max(...ys) - Math.min(...ys), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, meio = v => Math.max(0.5, Math.round(v * 2) / 2);
+    if (e.k === 'cels' && k !== 'cels') Object.assign(o, { x: mx, y: my, r: meio(Math.max(L, A) / 2 / c), cels: null });
+    if ((e.k === 'rect' || e.k === 'oval') && !['rect', 'oval', 'cels', 'livre'].includes(k)) o.r = meio(Math.max(e.rw || 1, e.rh || 1) / 2);
+    // (volta ao retângulo que ele era, se o tamanho não mudou no caminho)
+    if ((k === 'rect' || k === 'oval') && !['rect', 'oval', 'cels', 'livre'].includes(e.k) && e.rw > 0 && e.rh > 0 && meio(Math.max(e.rw, e.rh) / 2) === e.r) { /* largura e altura como estavam */ }
+    else if ((k === 'rect' || k === 'oval') && e.k !== 'rect' && e.k !== 'oval') Object.assign(o, { rw: meio((e.k === 'cels' ? L : g.R * 2) / c), rh: meio((e.k === 'cels' ? A : g.R * 2) / c) });
+    if (e.k === 'livre' && k !== 'cels' && k !== 'rect' && k !== 'oval') o.r = meio(e.r);
+    if (k === 'mancha') o.fs = 1 + Math.floor(Math.random() * 99998);
+    if (k === 'livre') { const q = doRisco(contornos(e, sc)[0], c); if (!q) return null; Object.assign(o, q, { dir: 0, cels: null }); if (e.token) { o.token = null; } }
+    if (k === 'cels') {
+      const i0 = Math.floor(g.cx / c), j0 = Math.floor(g.cy / c), l = [];
+      for (let j = Math.floor(Math.min(...ys) / c); j <= Math.floor(Math.max(...ys) / c) && l.length < MAX_CELS * 2; j++) for (let i = Math.floor(Math.min(...xs) / c); i <= Math.floor(Math.max(...xs) / c) && l.length < MAX_CELS * 2; i++) if (pontoEm(g.path, (i + 0.5) * c, (j + 0.5) * c)) l.push(i - i0, j - j0);
+      Object.assign(o, { x: i0 * c, y: j0 * c, token: null, dir: 0, cels: l.length ? l : [0, 0] });
+    }
+    if (k !== 'livre' && e.pts) o.pts = null;
+    if (k !== 'mancha' && e.fs) o.fs = null;
+    return o;
+  }
+  // os quadrados crescem (n > 0) ou encolhem (n < 0) uma volta inteira de cada vez
+  function crescerCels(l, n) {
+    let s = new Set(paresDe(l).map(q => q.join())); const viz = k => { const [i, j] = k.split(',').map(Number), o = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) o.push((i + a) + ',' + (j + b)); return o; };
+    for (let v = 0; v < Math.min(30, Math.abs(n)); v++) {
+      const t = n > 0 ? new Set(s) : new Set([...s].filter(k => viz(k).every(x => s.has(x))));
+      if (n > 0) for (const k of s) for (const x of viz(k)) t.add(x);
+      if (!t.size || t.size > MAX_CELS) break;
+      s = t;
+    }
+    return [...s].flatMap(k => k.split(',').map(Number));
+  }
+  /* Puxar a borda: do ponto p0 (em cima da borda) até p. e0: o efeito como estava. → o que muda (r, w, ang, rw, rh, os
+     quadrados…) e o tamanho por extenso. No retângulo e no oval, só o lado puxado anda (preso a um token, os dois). */
+  function puxar(e0, sc, p0, p, livre) {
+    const g = geom(e0, sc), c = sc.cell, k = e0.fx === 'portal' ? 'circ' : e0.k, passo = v => (livre ? Math.round(v * 100) / 100 : snapTo(v, 0.5)), lim = v => clamp(v, 0.5, 60);
+    const loc = (q, ox = g.x, oy = g.y) => { const dx = q.x - ox, dy = q.y - oy; return [dx * g.cs + dy * g.sn, dy * g.cs - dx * g.sn]; };
+    const [a0, b0] = loc(p0), [a, b] = loc(p), d0 = Math.hypot(a0, b0) || 1, d = Math.hypot(a, b), q = v => fmt(v) + ' q', raio = v => { const n = lim(passo((v - g.half) / c)); return { p: { r: n }, txt: q(n) + ' de raio' }; };
+    if (k === 'rect' || k === 'oval') {
+      const larg = Math.abs(a0) / g.hw >= Math.abs(b0) / g.hh, s = Math.sign(larg ? a0 : b0) || 1, m = larg ? g.hw : g.hh, v = (larg ? a : b) * s, n = e0.token ? lim(passo(Math.abs(v) * 2 / c)) : lim(passo((v + m) / c)), an = e0.token ? 0 : (n * c - 2 * m) / 2 * s, o = larg ? { rw: n } : { rh: n };
+      if (!e0.token) { o.x = e0.x + (larg ? g.cs * an : -g.sn * an); o.y = e0.y + (larg ? g.sn * an : g.cs * an); }
+      return { p: o, txt: `${fmt(larg ? n : e0.rw)} × ${fmt(larg ? e0.rh : n)} q` };
+    }
+    if (k === 'quad') return raio(Math.max(Math.abs(a), Math.abs(b)));
+    if (k === 'cone' && d0 < g.R * 0.9) { let v = Math.abs(deg(Math.atan2(b, a))) * 2; v = clamp(livre ? Math.round(v) : snapTo(v, 15), 10, 340); return { p: { ang: v }, txt: v + '° de abertura' }; }
+    if (k === 'line') { if (a0 < g.R - c * 0.2) { const n = clamp(passo(Math.abs(b) * 2 / c), 0.5, 20); return { p: { w: n }, txt: q(n) + ' de largura' }; } const n = lim(passo((a - g.half) / c)); return { p: { r: n }, txt: q(n) + ' de comprimento' }; }
+    if (k === 'cels') { const l = crescerCels(e0.cels, Math.round((Math.hypot(p.x - g.cx, p.y - g.cy) - Math.hypot(p0.x - g.cx, p0.y - g.cy)) / c)); return { p: { cels: l }, txt: l.length / 2 + ' quadrados' }; }
+    if (e0.fx === 'portal' && g.x2 != null && Math.hypot(p0.x - g.x2, p0.y - g.y2) < d0) return raio(Math.hypot(p.x - g.x2, p.y - g.y2));
+    if (k === 'circ' || k === 'anel' || k === 'cone') { const furo = e0.furo > 0 ? e0.furo : k === 'anel' ? 0.55 : 0; if (furo && d0 < g.R * (1 + furo) / 2) { const f = clamp(Math.round(d / g.R * 20) / 20, 0.1, 0.9); return { p: { furo: f }, txt: 'buraco: ' + q(Math.round(f * g.R / c * 10) / 10) }; } return raio(d); }
+    return raio(g.R * d / d0);
+  }
+  // o lápis: o mesmo contexto, com as cores traduzidas
+  function lapisDe(ctx, f) {
+    const fn = new Map(), grad = g => { const a = g.addColorStop.bind(g); g.addColorStop = (p, c) => a(p, f(c)); return g; };
+    return new Proxy(ctx, {
+      get(o, k) {
+        if (k === '__cor') return f;
+        const v = o[k]; if (typeof v !== 'function') return v;
+        let b = fn.get(k); if (!b) { b = /^create(Radial|Linear|Conic)Gradient$/.test(k) ? (...a) => grad(v.apply(o, a)) : v.bind(o); fn.set(k, b); }
+        return b;
+      },
+      set(o, k, v) { o[k] = k === 'fillStyle' || k === 'strokeStyle' || k === 'shadowColor' ? f(v) : v; return true; },
+    });
+  }
+  // a cor principal do efeito, já traduzida (a lista, a prévia, a bolinha dos avisos)
+  const corDe = (e, k) => { const pr = P[e.fx] || P.fogo, f = tradutor(e), c = pr[k || 'edge']; return f ? f(c) : c; };
+
+  function draw(ctx0, e, g, t, px) {
+    const pr = P[e.fx] || P.fogo, trad = tradutor(e), ctx = trad ? lapisDe(ctx0, trad) : ctx0;
     const pow = clamp(e.pow == null ? 0.8 : e.pow, 0.2, 1);
     /* (lote 7, parte 4b) A zona "leve" (a dos lugares gerados, por cima de um fundo que já desenha a lava, a lama, o
        gelo): só um véu fraco da cor dela, o movimento mais discreto e o contorno tracejado. */
     const leve = !!e.leve;
     g.seed = e.seed || 1;
     g.fxe = e;                                       // (o efeito inteiro, para o desenho que depende dele: a Distorção do tempo)
+    // (lote 426) a aura no personagem: sem o chão pintado, sem a borda e sem o corte — só o desenho em volta de quem a tem
+    if (pr.corpo) { ctx.save(); pr.draw(ctx, g, t, pow); ctx.restore(); return; }
     ctx.save();
     ctx.clip(g.path);
     ctx.fillStyle = hexA(pr.tint, pr.base * (0.5 + pow * 0.6) * (leve ? 0.3 : 1) * (0.88 + 0.12 * Math.sin(t * 1.2 + g.seed)));
@@ -1336,7 +1596,9 @@ const FX = (() => {
   /* ---- (lote 7) o que as zonas fazem na cena ---- */
   // O contorno de uma área em pontos (o círculo em 28 lados): é o que vira parede de visão e de passagem.
   function contorno(e, sc) {
-    const g = geom(e, sc), out = [], k = e.fx === 'portal' ? 'circ' : e.k;
+    const g = geom(e, sc), out = [], k = e.fx === 'portal' ? 'circ' : e.k, pol = polDe({ k, fs: e.fs, pts: e.pts });
+    if (pol) return pol.map(([a, b]) => [g.x + (g.cs * a - g.sn * b) * g.R, g.y + (g.sn * a + g.cs * b) * g.R]);
+    if (k === 'oval') { for (let i = 0; i < 28; i++) { const a = Math.cos(i / 28 * TAU) * g.hw, b = Math.sin(i / 28 * TAU) * g.hh; out.push([g.x + g.cs * a - g.sn * b, g.y + g.sn * a + g.cs * b]); } return out; }
     const gira = (a, b) => [g.x + g.cs * a - g.sn * b, g.y + g.sn * a + g.cs * b];
     if (k === 'rect') for (const [a, b] of [[-g.hw, -g.hh], [g.hw, -g.hh], [g.hw, g.hh], [-g.hw, g.hh]]) out.push(gira(a, b));
     else if (k === 'quad') for (const [a, b] of [[-g.R, -g.R], [g.R, -g.R], [g.R, g.R], [-g.R, g.R]]) out.push(gira(a, b));
@@ -1350,6 +1612,14 @@ const FX = (() => {
     } else for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; out.push([g.x + Math.cos(a) * g.R, g.y + Math.sin(a) * g.R]); }
     return out;
   }
+  // (lote 426) todas as voltas do contorno: o buraco do anel e os dos quadrados pintados também contam
+  function contornos(e, sc) {
+    const k = e.fx === 'portal' ? 'circ' : e.k;
+    if (k === 'cels') { const l = Array.isArray(e.cels) && e.cels.length > 1 ? e.cels : semCels, g = geom(e, sc); return memo(l, () => analisaCels(l)).voltas.map(v => v.map(([a, b]) => [g.x + a * sc.cell, g.y + b * sc.cell])); }
+    const furo = e.furo > 0 && e.furo < 1 ? e.furo : k === 'anel' ? 0.55 : 0, fora = contorno(e, sc);
+    if (!furo || (k !== 'circ' && k !== 'anel')) return [fora];
+    const g = geom(e, sc); return [fora, fora.map(([x, y]) => [g.x + (x - g.x) * furo, g.y + (y - g.y) * furo])];
+  }
   const ehBarreira = e => !!e && !!P[e.fx] && !!(P[e.fx].bloqueia || P[e.fx].barra);
   /* As zonas que tapam a visão (Fumaça, Muralha de cristais) e as que barram a passagem (a Muralha), como trechos de
      parede: { vista: [x1, y1, x2, y2, …], passo: […] }. A zona só do mestre não barra nada (os jogadores nem a veem). */
@@ -1358,8 +1628,7 @@ const FX = (() => {
     for (const e of sc.effects || []) {
       const pr = P[e.fx];
       if (!pr || e.gm || !(pr.bloqueia || pr.barra)) continue;
-      const pts = contorno(e, sc);
-      for (let i = 0; i < pts.length; i++) {
+      for (const pts of contornos(e, sc)) for (let i = 0; i < pts.length; i++) {
         const a = pts[i], b = pts[(i + 1) % pts.length];
         if (pr.bloqueia) vista.push(a[0], a[1], b[0], b[1]);
         if (pr.barra) passo.push(a[0], a[1], b[0], b[1]);
@@ -1413,14 +1682,19 @@ const FX = (() => {
   }
 
   // Miniatura para a biblioteca.
-  function thumb(cv, id, t) {
+  function thumb(cv, id, t, ef) {
     const g2 = cv.getContext('2d');
     const w = cv.width, hh = cv.height;
     g2.setTransform(1, 0, 0, 1, 0, 0);
     g2.clearRect(0, 0, w, hh);
     const cell = w / 3.2;
-    const e = { fx: id, k: 'circ', x: w / 2, y: hh / 2, r: 1.35, dir: 0, pow: 1, seed: 3 };
-    const g = geom(e, { cell, tokens: [] });
+    let e = { fx: id, k: 'circ', x: w / 2, y: hh / 2, r: (P[id] || {}).corpo ? 0.75 : 1.35, dir: 0, pow: 1, seed: 3 }, cel = cell;
+    if (ef) {      // (lote 426) a miniatura do "Meu efeito": a forma e a cor dele, encolhido até caber
+      e = Object.assign({ pow: 1, seed: 3, dir: 0 }, ef, { x: 0, y: 0, token: null });
+      const pts = contornos(e, { cell: 1, tokens: [] }).flat(), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), L = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 0.5);
+      cel = Math.min(cell, w * 0.86 / L); e.x = w / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * cel; e.y = hh / 2 - (Math.max(...ys) + Math.min(...ys)) / 2 * cel;
+    }
+    const g = geom(e, { cell: cel, tokens: [] });
     draw(g2, e, g, t, w / 56);
     // (lote 365) a miniatura em pixel, como no mapa: encolhe (10 pontos por quadrado) e volta sem suavizar
     const k = 10 / cell, sw = Math.max(8, Math.round(w * k)), sh = Math.max(8, Math.round(hh * k));
@@ -1431,5 +1705,5 @@ const FX = (() => {
   }
   let thumbPx = null;
 
-  return { P, ORDER, TAGS, geom, draw, thumb, hsh, blob, contorno, barreiras, mexeNaBarreira, ehBarreira, COMBOS, combinacoes, seTocam, pontoEm };
+  return { P, ORDER, TAGS, FORMAS, geom, draw, thumb, hsh, blob, sprite, contorno, contornos, arruma, virar, doRisco, puxar, MAX_CELS, polDe, noPol, distPol, temCor, corDe, barreiras, mexeNaBarreira, ehBarreira, COMBOS, combinacoes, seTocam, pontoEm };
 })();

@@ -1858,3 +1858,32 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .bc-c { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .bc-salvos { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .bc-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* (lote 426) a forma e a cor dos efeitos */
+.formas { display: flex; flex-wrap: wrap; gap: 4px; }
+.forma { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--hover); color: var(--fg-2); cursor: pointer; }
+.forma:hover { color: var(--fg); border-color: var(--lamp); }
+.forma.on { background: var(--lamp); border-color: var(--lamp); color: #1b1608; }
+.forma:focus-visible, .cor-b:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.forma-i { width: 22px; height: 22px; }
+.forma-i path { fill: currentColor; fill-opacity: .32; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.formas.com-nome { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.formas.com-nome .forma { flex-direction: column; gap: 3px; width: auto; height: 58px; font: 600 12px/1.1 inherit; font-family: inherit; }
+.cor-fx { display: flex; flex-direction: column; gap: 8px; }
+.cores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cor-fx .cor-b.sempre, .cor-fx .cor-b.livre { grid-column: span 2; }
+.cores.barra { display: flex; gap: 5px; }
+.cores.barra .cor-b { width: 28px; height: 28px; flex: none; }
+.cores.barra .sempre { background: linear-gradient(135deg, var(--hover) 46%, var(--fg) 46% 54%, var(--hover) 54%); }
+.cor-b { position: relative; height: 34px; border: 2px solid rgba(255,255,255,.18); border-radius: 8px; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; font: 600 12px/1 inherit; font-family: inherit; color: var(--fg); background: var(--hover); overflow: hidden; }
+.cor-b.on { border-color: var(--fg); box-shadow: 0 0 0 2px var(--lamp); }
+.cor-b.livre { background: conic-gradient(#ff5a5a, #ffd24a, #4ad85a, #3ae0e0, #4a8aff, #c05aff, #ff5a5a); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.cor-b.livre input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cor-b.livre:focus-within { outline: 3px solid var(--fg); outline-offset: 2px; }
+.cor-rg { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; font-size: 13px; }
+.cor-rg .cor-n { grid-column: 1 / -1; font-weight: 600; }
+.cor-rg .cor-p { color: var(--fg-2); font-size: 12px; }
+.cor-rg .rg { width: 100%; min-width: 0; }
+.fx-meu { position: relative; }
+.fx-meu .fx-card { width: 100%; height: 100%; }
+.fx-meu > button:last-child { position: absolute; top: 2px; right: 2px; background: rgba(10,12,18,.75); border-radius: 6px; }

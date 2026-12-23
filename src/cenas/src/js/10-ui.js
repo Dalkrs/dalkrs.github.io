@@ -1360,8 +1360,47 @@ const UI = (() => {
   const oCheck = (id, key, label, redraw) => h('label', { class: 'o-ck' }, h('input', { id, type: 'checkbox', checked: !!App.opt[key], onchange: e => optSet(key, e.target.checked, redraw) }), h('span', { text: label }));
   const oGroup = (label, ...kids) => h('div', { class: 'o-g' }, label ? h('span', { class: 'o-l', text: label }) : null, kids);
 
-  const FX_SHAPES = [['circ', 'Círculo'], ['quad', 'Quadrado'], ['rect', 'Retângulo'], ['cone', 'Cone'], ['line', 'Linha']];
-  const fxSize = e => (e.k === 'rect' ? `${fmt(e.rw)} × ${fmt(e.rh)} q` : `${fmt(e.r)} q`);      // tamanho de um efeito, por extenso
+  const FX_SHAPES = FX.FORMAS;
+  const DICA_FORMA = { mancha: 'Borda natural, como uma poça ou uma nuvem', livre: 'Você risca o contorno no mapa', cels: 'Você pinta quadrado por quadrado' };
+  // (lote 426) o desenhinho de cada forma: o contorno de verdade, encolhido
+  const formaSvg = k => {
+    const NS = 'http://www.w3.org/2000/svg', v = document.createElementNS(NS, 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'forma-i');
+    const e = { k, x: 0, y: 0, r: 1, dir: k === 'tri' || k === 'estrela' || k === 'cone' || k === 'line' ? -90 : 0, rw: k === 'oval' ? 2.3 : 2.4, rh: k === 'oval' ? 1.3 : 1.4, ang: 70, w: 0.45, fs: 11, furo: 0.55, pts: [0.9, -0.2, 0.3, -0.45, 0, -0.95, -0.45, -0.4, -1, -0.1, -0.6, 0.35, -0.7, 0.8, -0.05, 0.55, 0.5, 0.85, 0.6, 0.3], cels: [0, 0, 1, 0, 1, 1, 2, 1, 1, 2] };
+    if (k === 'quad') e.r = 0.85;
+    const l = FX.contornos(e, { cell: 1, tokens: [] }), q = l.flat(), xs = q.map(a => a[0]), ys = q.map(a => a[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), L = Math.max(...xs) - x0, A = Math.max(...ys) - y0, z = 19 / Math.max(L, A);
+    const d = document.createElementNS(NS, 'path'); d.setAttribute('d', l.map(p => 'M' + p.map(a => ((a[0] - x0 - L / 2) * z + 12).toFixed(1) + ' ' + ((a[1] - y0 - A / 2) * z + 12).toFixed(1)).join('L') + 'Z').join('')); d.setAttribute('fill-rule', 'evenodd'); if (k === 'livre') d.setAttribute('stroke-dasharray', '3 2'); v.append(d); return v;
+  };
+  const formas = (id, atual, mudar, nomes) => h('div', { class: 'formas' + (nomes ? ' com-nome' : ''), role: 'group', id, 'aria-label': 'Forma do efeito' }, FX_SHAPES.map(([k, n]) => h('button', { type: 'button', class: 'forma' + (k === atual ? ' on' : ''), 'data-k': k, 'aria-pressed': String(k === atual), 'aria-label': n, title: n + (DICA_FORMA[k] ? '. ' + DICA_FORMA[k] : ''), onclick: () => mudar(k) }, formaSvg(k), nomes ? h('span', { text: n }) : null)));
+  /* A cor: os botões prontos (o primeiro volta à cor de sempre), a cor livre, a saturação e o brilho. v: { cor, sat, bri };
+     por(p, vivo): vivo enquanto a régua anda (sem entrar no desfazer a cada passo). */
+  const CORES_FX = [['Vermelho', '#ff3a3a'], ['Laranja', '#ff8a2a'], ['Dourado', '#ffd24a'], ['Verde', '#4ad85a'], ['Verde-água', '#3ae0c0'], ['Azul', '#4a8aff'], ['Roxo', '#a05aff'], ['Rosa', '#ff6ac8'], ['Branco', '#e8f0ff', 20, 135], ['Sombrio', '#7a4ab0', 70, 60]];
+  function corDoFx(id, v, por) {
+    const sat = v.sat == null ? 100 : v.sat, bri = v.bri == null ? 100 : v.bri, mesma = c => (v.cor || '') === c[1] && sat === (c[2] || 100) && bri === (c[3] || 100);
+    const regua = (sid, rot, val, a, b, k, pontas) => h('label', { class: 'cor-rg' }, h('span', { class: 'cor-n', text: rot }), h('span', { class: 'cor-p', text: pontas[0] }), h('input', { id: sid, type: 'range', class: 'rg', min: a, max: b, step: 5, value: val, 'aria-label': rot, oninput: e => por({ [k]: parseInt(e.target.value, 10) }, true), onchange: e => por({ [k]: parseInt(e.target.value, 10) }) }), h('span', { class: 'cor-p', text: pontas[1] }));
+    return h('div', { class: 'cor-fx', id },
+      h('div', { class: 'cores', role: 'group', 'aria-label': 'Cores prontas' },
+        h('button', { type: 'button', class: 'cor-b sempre' + (!FX.temCor(Object.assign({ fx: 'fogo' }, v)) ? ' on' : ''), id: id + '-sempre', title: 'A cor de sempre do efeito', onclick: () => por({ cor: null, sat: null, bri: null }) }, h('span', { text: 'Original' })),
+        CORES_FX.map(c => h('button', { type: 'button', class: 'cor-b' + (mesma(c) ? ' on' : ''), 'data-cor': c[1], title: c[0], 'aria-label': c[0], style: { background: c[0] === 'Sombrio' ? '#33204a' : c[1] }, onclick: () => por({ cor: c[1], sat: c[2] || null, bri: c[3] || null }) })),
+        h('label', { class: 'cor-b livre', title: 'Escolher qualquer cor' }, h('span', { text: 'Outra' }), h('input', { type: 'color', id: id + '-livre', value: v.cor || '#a05aff', 'aria-label': 'Escolher qualquer cor', oninput: e => por({ cor: e.target.value }, true), onchange: e => por({ cor: e.target.value }) }))),
+      regua(id + '-sat', 'Saturação', sat, 0, 200, 'sat', ['Cinza', 'Viva']), regua(id + '-bri', 'Brilho', bri, 40, 160, 'bri', ['Escuro', 'Claro']));
+  }
+  /* ---- (lote 426) Os "Meus efeitos": guardados na mesa, com a forma, a cor e o tamanho ---- */
+  const meusFx = () => (Array.isArray(Store.S.prefs.meusFx) ? Store.S.prefs.meusFx : []);
+  const meuFx = () => (App.opt.fxMeu && isGM() ? meusFx().find(m => m.id === App.opt.fxMeu) || null : null);
+  const semMeuFx = () => { App.opt.fxMeu = null; };
+  const gravaMeus = l => { Store.S.prefs.meusFx = Proj.normMeusFx(l); Persist.meta({ pub: false }); refresh(); };
+  function guardarFx(e) {
+    if (meusFx().length >= 40) { toast('Já há 40 efeitos guardados. Apague um para guardar outro.'); return; }
+    const nome = h('input', { type: 'text', class: 'in', id: 'mf-nome', maxlength: 40, value: (FX.P[e.fx] || {}).n || 'Meu efeito', autocomplete: 'off' });
+    modal({ title: 'Guardar em Meus efeitos', body: h('div', { class: 'col' }, field('Nome', nome), note('Guarda o tipo, a forma, o tamanho e a cor. Ele fica na aba Efeitos, em "Meus", para usar em qualquer cena.')),
+      actions: [{ label: 'Cancelar' }, { label: 'Guardar', kind: 'primary', run: () => {
+        const c = {}; for (const k of Proj.CAMPOS_FX) if (e[k] != null) c[k] = clone(e[k]);
+        c.dur = e.dur0 || e.dur || 0;
+        gravaMeus(meusFx().concat([{ id: uid('mf'), n: nome.value.trim() || 'Meu efeito', e: c }]));
+        toast('Guardado. Ele está na aba Efeitos, em "Meus".');
+      } }] });
+  }
+  const fxSize = e => (e.k === 'cels' ? `${(e.cels || []).length / 2} quadrados` : e.k === 'rect' || e.k === 'oval' ? `${fmt(e.rw)} × ${fmt(e.rh)} q` : `${fmt(e.r)} q`);      // tamanho de um efeito, por extenso
   const WALL_SEG = [
     ['wall', 'Parede', null, 'Parede: barra a visão, a luz e a passagem'],
     ['door', 'Porta', null, 'Porta: abre e fecha com um clique no ícone dela'],
@@ -1464,10 +1503,15 @@ const UI = (() => {
         if (o.terShape === 'brush') kids.push(oRange('o-tz', 'terSize', 0.5, 6, 0.5, 'Pincel', v => fmt(v) + ' q'));
       } else kids.push(h('span', { class: 'o-l', text: selOf('shapes').some(isTer) ? 'Os dados da área estão no painel ao lado.' : 'Clique numa área do mapa.' }));
     } else if (t === 'fx') {
-      kids.push(oGroup('Efeito', fxSelect('o-fx', o.fx, v => optSet('fx', v, true))));
-      kids.push(seg('o-fxk', o.fxShape, FX_SHAPES, v => optSet('fxShape', v, true)));
+      const mf = meuFx();
+      if (mf) kids.push(h('span', { class: 'o-l', id: 'o-meu', text: `Meu efeito: ${mf.n}. Clique no mapa para pôr.` }), btn('Outro efeito', () => { semMeuFx(); refresh(); Render.request(); }, { id: 'o-meu-sai' }));
+      else {
+      if (Tools.pintandoFx()) kids.push(btn('Pronto', Tools.prontoFx, { kind: 'primary', id: 'o-fxpronto', title: 'Terminar de pintar este efeito (Esc)' }));
+      kids.push(oGroup('Efeito', fxSelect('o-fx', o.fx, v => { const e = App.fxPintar && Store.get('effects', App.fxPintar); if (e) Store.tx('Trocar efeito', () => Store.upd('effects', e.id, { fx: v })); optSet('fx', v, true); })));
+      kids.push(formas('o-fxk', o.fxShape, v => { App.fxPintar = null; optSet('fxShape', v, true); }));
       const oNum = (id, key, min, max, step, dflt, label) => h('input', { id, type: 'number', class: 'in num', min, max, step, value: o[key], 'aria-label': label, onchange: e => { const v = parseFloat(String(e.target.value).replace(',', '.')); optSet(key, clamp(isFinite(v) ? v : dflt, min, max), true); } });
-      if (o.fxShape === 'rect') {
+      if (o.fxShape === 'livre' || o.fxShape === 'cels') { /* (o tamanho sai do desenho) */ }
+      else if (o.fxShape === 'rect' || o.fxShape === 'oval') {
         kids.push(oGroup('Largura', oNum('o-fxrw', 'fxRW', 0.5, 60, 0.5, 3, 'Largura em quadrados'), h('span', { class: 'o-u', text: 'q' })));
         kids.push(oGroup('Altura', oNum('o-fxrh', 'fxRH', 0.5, 60, 0.5, 2, 'Altura em quadrados'), h('span', { class: 'o-u', text: 'q' })));
         kids.push(oGroup('Rotação', oNum('o-fxdir', 'fxDir', 0, 345, 15, 0, 'Rotação em graus'), h('span', { class: 'o-u', text: '°' })));
@@ -1475,7 +1519,9 @@ const UI = (() => {
       if (o.fxShape === 'cone') kids.push(oGroup('Abertura', h('input', { id: 'o-fxa', type: 'number', class: 'in num', min: 10, max: 340, step: 5, value: o.fxAng, onchange: e => optSet('fxAng', clamp(parseFloat(e.target.value) || 60, 10, 340)) }), h('span', { class: 'o-u', text: '°' })));
       if (o.fxShape === 'line') kids.push(oGroup('Largura', h('input', { id: 'o-fxw', type: 'number', class: 'in num', min: 0.5, max: 20, step: 0.5, value: o.fxW, onchange: e => optSet('fxW', clamp(parseFloat(e.target.value) || 1, 0.5, 20)) }), h('span', { class: 'o-u', text: 'q' })));
       kids.push(oGroup('Dura', inCount('o-fxdur', o.fxDur, v => optSet('fxDur', v), { label: 'Duração em rodadas', title: 'Duração em rodadas, descontada pela ordem de turnos. Vazio: fica até alguém remover.' }), h('span', { class: 'o-u', text: 'rodadas' })));
-      kids.push(oCheck('o-fxat', 'fxAttach', 'Prender ao token clicado'));
+      kids.push(h('div', { class: 'cores barra', id: 'o-cores', role: 'group', 'aria-label': 'Cor do efeito' }, [['Cor de sempre', null]].concat(CORES_FX).map(c => h('button', { type: 'button', class: 'cor-b' + (c[1] ? '' : ' sempre') + ((o.fxCor || null) === c[1] ? ' on' : ''), title: c[0], 'aria-label': c[0], style: c[1] ? { background: c[0] === 'Sombrio' ? '#33204a' : c[1] } : {}, onclick: () => { o.fxCor = c[1]; o.fxSat = c[2] || null; o.fxBri = c[3] || null; const e = App.fxPintar && Store.get('effects', App.fxPintar); if (e) Store.tx('Cor do efeito', () => Store.upd('effects', e.id, { cor: o.fxCor, sat: o.fxSat, bri: o.fxBri })); refresh(); Render.request(); } }))));
+      if (o.fxShape !== 'livre' && o.fxShape !== 'cels') kids.push(oCheck('o-fxat', 'fxAttach', 'Prender ao token clicado'));
+      }
     }
     el.opts.hidden = !kids.length;
     el.opts.replaceChildren(...kids);
@@ -3151,6 +3197,14 @@ const UI = (() => {
       h('div', { class: 'row' }, btn((FX.P[e.fx] || {}).fimPv || proprio ? 'Tirar' : 'Quebrar', () => quebrarMuralha(e), { icon: 'trash', kind: 'danger', id: 'fx-quebrar', title: 'Tira da cena (com Desfazer)' }),
         proprio ? btn('Sem pontos de vida', () => Store.tx('Tirar os pontos de vida da zona', () => Store.upd('effects', e.id, { pvm: null, pv: null })), { icon: 'reset', id: 'fx-pv-tirar', title: 'A zona volta a não ter pontos de vida (com Desfazer)' }) : null));
   }
+  // (lote 426) trocar a forma de um efeito que já está no mapa: o lugar e o tamanho ficam
+  function mudaForma(e, k) {
+    if (k === e.k) return;
+    const p = FX.virar(e, k, Store.scene()); if (!p) return;
+    Store.tx('Forma do efeito', () => Store.upd('effects', e.id, p));
+    if (k === 'cels') toast('Virou quadrados. Use "Pintar ou tirar quadrados" para mudar um por um.', { key: 'fx-forma' });
+    if (k === 'livre') toast('O contorno ficou igual. Use "Riscar de novo" para desenhar outro.', { key: 'fx-forma' });
+  }
   function fxPanel(e) {
     const sc = Store.scene(), gm = isGM();
     const U = (p, label) => Store.tx(label || 'Editar efeito', () => Store.upd('effects', e.id, p));
@@ -3174,18 +3228,23 @@ const UI = (() => {
       sec('s-fx', 'Efeito', true,
         field('Tipo', fxSelect('fx-id', e.fx, v => U(trocaDeZona(e, v, sc), 'Trocar efeito'))),
         // (um efeito que chegue sem as medidas do retângulo ganha, ao virar um, a caixa do que ele já era; o portal é sempre de círculos)
-        pr.portal ? note('A entrada é o círculo roxo e a saída, o azul: arraste cada um para onde quiser.') : field('Forma', seg('fx-k', e.k, FX_SHAPES, v => U(v === 'rect' && !(e.rw > 0 && e.rh > 0) ? { k: v, rw: e.rw > 0 ? e.rw : Math.max(0.5, 2 * e.r || 1), rh: e.rh > 0 ? e.rh : Math.max(0.5, 2 * e.r || 1) } : { k: v }, 'Forma do efeito')), 'stack tight'),
+        pr.portal ? note('A entrada é o círculo roxo e a saída, o azul: arraste cada um para onde quiser.') : pr.corpo ? null : field('Forma', formas('fx-k', e.k, k => mudaForma(e, k), true), 'stack'),
+        e.k === 'mancha' ? h('div', { class: 'row' }, btn('Sortear outra mancha', () => U({ fs: 1 + Math.floor(Math.random() * 99998) }, 'Outra mancha'), { icon: 'die', id: 'fx-sorteia' })) : null,
+        e.k === 'livre' ? h('div', { class: 'row' }, btn('Riscar de novo', () => { App.opt.fx = e.fx; App.opt.fxShape = 'livre'; App.opt.fxCor = e.cor || null; App.opt.fxSat = e.sat || null; App.opt.fxBri = e.bri || null; semMeuFx(); Store.tx('Riscar de novo', () => Store.del('effects', e.id)); setSel([]); Tools.set('fx'); toast('Risque o contorno novo no mapa.', { action: 'Desfazer', run: Tools.undo }); }, { icon: 'edit', id: 'fx-risca' })) : null,
+        e.k === 'cels' ? h('div', { class: 'row' }, btn('Pintar ou tirar quadrados', () => Tools.pintarFx(e.id), { icon: 'edit', kind: 'primary', id: 'fx-pinta' })) : null,
+        e.k === 'anel' ? field('Buraco do anel', inRange('fx-furo', e.furo || 0.55, 0.1, 0.9, 0.05, v => Store.upd('effects', e.id, { furo: v }), 'Tamanho do buraco')) : null,
         h('div', { class: 'grid2' },
-          e.k === 'rect' ? field('Largura (q)', inNum('fx-rw', e.rw, v => U({ rw: v }), { min: 0.5, max: 60, step: 0.5 }))
-            : field(e.k === 'line' ? 'Comprimento (q)' : e.k === 'cone' ? 'Alcance (q)' : 'Raio (q)', inNum('fx-r', e.r, v => U({ r: v }), { min: 0.5, max: 60, step: 0.5 })),
-          e.k === 'rect' ? field('Altura (q)', inNum('fx-rh', e.rh, v => U({ rh: v }), { min: 0.5, max: 60, step: 0.5 })) : null,
+          e.k === 'cels' ? null : e.k === 'rect' || e.k === 'oval' ? field('Largura (q)', inNum('fx-rw', e.rw, v => U({ rw: v }), { min: 0.5, max: 60, step: 0.5 }))
+            : field(e.k === 'line' ? 'Comprimento (q)' : e.k === 'cone' ? 'Alcance (q)' : 'Raio (q)', inNum('fx-r', e.r, v => U({ r: v }), { min: pr.corpo ? 0.1 : 0.5, max: 60, step: 0.5 })),
+          e.k === 'rect' || e.k === 'oval' ? field('Altura (q)', inNum('fx-rh', e.rh, v => U({ rh: v }), { min: 0.5, max: 60, step: 0.5 })) : null,
           e.k === 'cone' ? field('Abertura (°)', inNum('fx-a', e.ang, v => U({ ang: v }), { min: 10, max: 340, step: 5 })) : null,
           e.k === 'line' ? field('Largura (q)', inNum('fx-w', e.w, v => U({ w: v }), { min: 0.5, max: 20, step: 0.5 })) : null,
-          e.k !== 'circ' ? field(e.k === 'rect' ? 'Rotação (°)' : 'Direção (°)', inNum('fx-d', Math.round(e.dir || 0), v => U({ dir: ((v % 360) + 360) % 360 }), { min: -360, max: 720, step: 15 })) : null),
+          !['circ', 'anel', 'cels'].includes(e.k) ? field(e.k !== 'cone' && e.k !== 'line' ? 'Rotação (°)' : 'Direção (°)', inNum('fx-d', Math.round(e.dir || 0), v => U({ dir: ((v % 360) + 360) % 360 }), { min: -360, max: 720, step: 15 })) : null),
+        field('Cor', corDoFx('fx-cor', e, (p, vivo) => { if (vivo) Store.upd('effects', e.id, p); else U(p, 'Cor do efeito'); }), 'stack'),
         field('Intensidade', inRange('fx-p', e.pow, 0.2, 1, 0.05, v => Store.upd('effects', e.id, { pow: v }), 'Intensidade do efeito')),
         // (lote 7, parte 4b) leve: um véu fraco e o contorno tracejado (as zonas dos lugares gerados, por cima do desenho do fundo)
         gm ? toggle('fx-leve', !!e.leve, v => U({ leve: v }, v ? 'Efeito leve' : 'Efeito cheio'), 'Leve: só um véu e o contorno tracejado (o desenho do fundo já mostra)') : null,
-        note(e.k === 'rect' ? 'No mapa, a bolinha no meio do lado gira o retângulo e muda a largura; o quadradinho do canto muda largura e altura.' : 'Arraste a bolinha na borda do efeito para mudar o tamanho e a direção.')),
+        note(e.k === 'cels' ? 'No mapa, puxe a borda: os quadrados crescem ou encolhem uma volta de cada vez.' : e.k === 'circ' || e.k === 'anel' ? 'No mapa, puxe a borda em qualquer ponto para aumentar ou diminuir.' : 'No mapa, puxe a borda em qualquer ponto para aumentar ou diminuir. A bolinha gira.')),
       sec('s-fx3', 'Duração', true,
         field('Rodadas', inCount('fx-dur', e.dur || 0, v => U({ dur: v, dur0: v, at: v && sc.turn.on ? sc.turn.cur : null }, 'Duração do efeito'), { label: 'Rodadas que o efeito ainda dura' })),
         note(e.dur > 0 ? 'Perde uma rodada cada vez que a vez voltar para quem estava jogando quando a duração foi marcada. Em zero, o efeito some sozinho.' : 'Vazio: o efeito fica na cena até alguém remover. Com um número, ele desconta sozinho na ordem de turnos.')),
@@ -3195,6 +3254,7 @@ const UI = (() => {
           else { const g = FX.geom(e, sc); U({ token: null, x: g.x, y: g.y }, 'Soltar efeito do token'); }
         })),
         gm ? toggle('fx-gm', !!e.gm, v => U({ gm: v }), 'Só o mestre vê') : null),
+      gm ? h('div', { class: 'row' }, btn('Guardar em Meus efeitos', () => guardarFx(e), { icon: 'plus', id: 'fx-guardar' })) : null,
       h('div', { class: 'row' }, btn('Duplicar', Act.duplicateSel, { icon: 'copy' }), btn('Apagar', deleteSelToast, { icon: 'trash', kind: 'danger' })),
     ];
   }
@@ -3743,7 +3803,7 @@ const UI = (() => {
      mestre muda antes de soltar). (lote 20) as das classes também; e as que andam com o personagem (presa: a Luz da
      Lanterna, o Círculo de Proteção, a Fermata, a Retaguarda) ligam o "Prender ao token clicado" — que volta a ser o de
      antes quando o mestre escolhe outra zona. */
-  let presaAntes = null;
+  let presaAntes = null, corpoAntes = false;
   function comecoDaZona(id) {
     const pr = FX.P[id];
     if (!pr) return;
@@ -3752,6 +3812,8 @@ const UI = (() => {
       App.opt.fxAttach = true;
       toast(`${pr.n}: clique no token de quem cria a zona — ela anda junto com ele.`, { key: 'fx-presa' });
     } else if (presaAntes !== null) { App.opt.fxAttach = presaAntes; presaAntes = null; }
+    if (pr.corpo) { App.opt.fxShape = 'circ'; App.opt.fxR = pr.rr || 0.4; corpoAntes = true; return; }
+    if (corpoAntes) { corpoAntes = false; if (App.opt.fxR < 1) App.opt.fxR = 2; }
     if (pr.g !== 'racas' && pr.g !== 'classes') return;
     App.opt.fxDur = pr.dur > 0 ? pr.dur : 0;
     if (pr.k) App.opt.fxShape = pr.k;
@@ -3763,19 +3825,28 @@ const UI = (() => {
   function tabFx() {
     const sc = Store.scene(), gm = isGM();
     const list = sc.effects.filter(e => fxVisible(e));
-    const tag = fxTag || (FX.P[App.opt.fx] || FX.P.fogo).g || 'elem';
+    const meus = gm ? meusFx() : [], tag = fxTag === 'meus' && !gm ? 'elem' : fxTag || (FX.P[App.opt.fx] || FX.P.fogo).g || 'elem';
     const ids = tag === 'todos' ? FX.ORDER : FX.ORDER.filter(id => FX.P[id].g === tag || FX.P[id].g2 === tag);     // (lote 20) g2: a zona de hoje que a classe também usa
     return [
       h('p', { class: 'muted', text: 'Escolha um efeito e clique no mapa. Ele fica na cena até alguém remover, ou pelo número de rodadas que você marcar.' }),
-      h('div', { class: 'ctabs', role: 'group', 'aria-label': 'Tipos de efeito' }, [{ id: 'todos', n: 'Todos' }].concat(FX.TAGS).map(g => h('button', { type: 'button', class: 'ctab' + (tag === g.id ? ' on' : ''), id: 'fxt-' + g.id, 'aria-pressed': String(tag === g.id), onclick: () => { fxTag = g.id; refresh(); } }, g.n))),
-      h('div', { class: 'fx-grid' }, ids.map(id => h('button', { type: 'button', class: 'fx-card' + (App.tool === 'fx' && App.opt.fx === id ? ' on' : ''), id: 'fxc-' + id, title: 'Soltar ' + FX.P[id].n, onclick: () => { App.opt.fx = id; comecoDaZona(id); Tools.set('fx'); } },
+      h('div', { class: 'ctabs', role: 'group', 'aria-label': 'Tipos de efeito' }, (gm ? [{ id: 'meus', n: 'Meus' }] : []).concat([{ id: 'todos', n: 'Todos' }], FX.TAGS).map(g => h('button', { type: 'button', class: 'ctab' + (tag === g.id ? ' on' : ''), id: 'fxt-' + g.id, 'aria-pressed': String(tag === g.id), onclick: () => { fxTag = g.id; refresh(); } }, g.n))),
+      tag === 'meus' ? (meus.length ? h('div', { class: 'fx-grid' }, meus.map(m => h('div', { class: 'fx-meu' },
+        h('button', { type: 'button', class: 'fx-card' + (App.tool === 'fx' && App.opt.fxMeu === m.id ? ' on' : ''), id: 'mf-' + m.id, title: 'Pôr ' + m.n, onclick: () => { if ((FX.P[m.e.fx] || {}).corpo) App.opt.fxAttach = true; App.opt.fx = m.e.fx; App.opt.fxMeu = m.id; App.opt.fxDur = m.e.dur || 0; Tools.set('fx'); } },
+          h('canvas', { class: 'fx-thumb', width: 112, height: 112, data: { fx: m.e.fx, meu: m.id } }), h('span', { class: 'fx-n', text: m.n })),
+        iconBtn('trash', 'Tirar "' + m.n + '" dos Meus efeitos', () => { const antes = meusFx().slice(); gravaMeus(antes.filter(x => x.id !== m.id)); if (App.opt.fxMeu === m.id) semMeuFx(); toast('Tirado dos Meus efeitos.', { action: 'Desfazer', run: () => gravaMeus(antes) }); }, { size: 14 }))))
+        : h('p', { class: 'muted', id: 'mf-vazio', text: 'Nada guardado ainda. Monte um efeito no mapa e clique em "Guardar em Meus efeitos", no painel dele.' })) :
+      h('div', { class: 'fx-grid' }, ids.map(id => h('button', { type: 'button', class: 'fx-card' + (App.tool === 'fx' && App.opt.fx === id && !meuFx() ? ' on' : ''), id: 'fxc-' + id, title: 'Soltar ' + FX.P[id].n, onclick: () => { semMeuFx(); App.opt.fx = id; comecoDaZona(id); Tools.set('fx'); } },
         h('canvas', { class: 'fx-thumb', width: 112, height: 112, data: { fx: id } }), h('span', { class: 'fx-n', text: FX.P[id].n })))),
+      // (lote 426) a forma e a cor de como o próximo sai
+      tag === 'meus' || (FX.P[App.opt.fx] || {}).portal ? null : sec('s-fxcomo', 'Forma e cor do próximo', true,
+        (FX.P[App.opt.fx] || {}).corpo ? null : formas('ab-fxk', App.opt.fxShape, k => { semMeuFx(); App.opt.fxShape = k; App.fxPintar = null; Tools.set('fx'); }, true),
+        corDoFx('ab-cor', { cor: App.opt.fxCor, sat: App.opt.fxSat, bri: App.opt.fxBri }, (p, vivo) => { for (const k in p) App.opt['fx' + k[0].toUpperCase() + k.slice(1)] = p[k]; if (!vivo) refresh(); Render.request(); })),
       sec('s-fxlist', `Na cena (${list.length})`, true,
         list.length ? h('ul', { class: 'list' }, list.map(e => {
           const tok = e.token ? Store.get('tokens', e.token) : null, mine = gm || can('editFx', e);
           const row = [
             h('button', { type: 'button', class: 'li-m', disabled: !mine, onclick: () => { setSel([{ c: 'effects', id: e.id }]); Tools.set('select'); const g = FX.geom(e, sc); Render.centerOn(g.cx, g.cy); } },
-              h('span', { class: 'li-dot', style: { background: (FX.P[e.fx] || FX.P.fogo).edge } }),
+              h('span', { class: 'li-dot', style: { background: FX.corDe(e) } }),
               h('span', { class: 'li-n', text: (FX.P[e.fx] || FX.P.fogo).n }),
               h('span', { class: 'li-s', text: (tok ? 'em ' + tokName(tok) : fxSize(e)) + (e.dur > 0 ? ` · ${e.dur} ${e.dur === 1 ? 'rodada' : 'rodadas'}` : '') + (e.gm ? ' · só mestre' : '') })),
             // sem nada guardado, o mestre tem aqui a entrada de sempre (abre a janela); com algo guardado, o Reaplicar vem na linha de baixo
@@ -3793,12 +3864,13 @@ const UI = (() => {
     cancelAnimationFrame(thumbRaf);
     const all = Array.from(el.side.querySelectorAll('canvas.fx-thumb'));
     if (!all.length) return;
-    for (const c of all) FX.thumb(c, c.dataset.fx, 1.7);
+    const ef = c => { const m = c.dataset.meu ? meusFx().find(x => x.id === c.dataset.meu) : null; if (m) return m.e; const e = c.classList.contains('big') && App.sel.length === 1 && App.sel[0].c === 'effects' ? Store.get('effects', App.sel[0].id) : null; return e && e.fx === c.dataset.fx ? e : null; };
+    for (const c of all) FX.thumb(c, c.dataset.fx, 1.7, ef(c));
     // Só a miniatura sob o cursor se mexe; as outras ficam paradas.
     const loop = ts => {
       if (!all[0].isConnected) return;
       const hot = all.filter(c => c.matches(':hover') || (c.parentElement && c.parentElement.matches('.fx-card:hover')));
-      if (App.anim && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) for (const c of hot) FX.thumb(c, c.dataset.fx, ts / 1000);
+      if (App.anim && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) for (const c of hot) FX.thumb(c, c.dataset.fx, ts / 1000, ef(c));
       thumbRaf = requestAnimationFrame(loop);
     };
     thumbRaf = requestAnimationFrame(loop);
@@ -4478,7 +4550,7 @@ const UI = (() => {
       if (!dentro.length) continue;
       const nomeFx = (FX.P[fx.fx] || FX.P.fogo).n, quem = dentro.length === 1 ? tokName(dentro[0]) : `${dentro.length} de ${turnName(e)}`;
       const card = h('div', { class: 'zona', id: 'zona-' + fx.id },
-        h('span', { class: 'zona-i', style: { background: (FX.P[fx.fx] || FX.P.fogo).edge } }),
+        h('span', { class: 'zona-i', style: { background: FX.corDe(fx) } }),
         h('span', { class: 'zona-t' }, h('strong', { text: quem }), ` começa a vez dentro de ${nomeFx}: `, h('strong', { text: applyLabel(a) }), '.'),
         btn('Aplicar', () => {
           const vivos = dentro.map(t => Store.get('tokens', t.id)).filter(Boolean);
@@ -4704,7 +4776,7 @@ const UI = (() => {
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,
-    modalOpen: () => !!modalEl || !!energAberta || Tour.active(),
+    meuFx, semMeuFx, modalOpen: () => !!modalEl || !!energAberta || Tour.active(),
     alternarObjeto, closeModal, condPicker, barDefaultsBox, novoTokenBox, areaBox, bagBox, iniFromTable, passarTurno,
     // (lote 8) a Ferida permanente e o Clone (as janelas; escolher o real no mapa)
     sugerirLimite,                                        // (lote 195) o contador cheio pelas habilidades (Agulhas no Corpo)

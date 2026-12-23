@@ -19,7 +19,7 @@ const Proj = (() => {
   const VIVO = ['tokens', 'effects', 'turn', 'targets'];
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
-  const FX_FORMAS = ['circ', 'quad', 'rect', 'cone', 'line'];
+  const FX_FORMAS = FX.FORMAS.map(f => f[0]);
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   /* O que vem de um jogador pode ser qualquer coisa. Número é só o que já é número (converter um objeto estranho
      em número ou em texto pode dar erro, e um erro aqui pararia os pedidos de todos). */
@@ -363,12 +363,16 @@ const Proj = (() => {
     const tk = v.token ? sc.tokens.find(t => t.id === v.token && !t.hidden && (t.owner === quem || t.owner === '*')) : null;
     const dur = Math.round(num(v.dur, 0, 99, 0)), pr = FX.P[v.fx];
     const o = {
-      id: v.id, fx: v.fx, k: v.k, x: num(v.x, -1e5, 1e5, 0), y: num(v.y, -1e5, 1e5, 0), r: num(v.r, 0.5, 60, 2), w: num(v.w, 0.25, 60, 1), rw: num(v.rw, 0.5, 120, 3), rh: num(v.rh, 0.5, 120, 2),
+      id: v.id, fx: v.fx, k: v.k, x: num(v.x, -1e5, 1e5, 0), y: num(v.y, -1e5, 1e5, 0), r: num(v.r, 0.1, 60, 2), w: num(v.w, 0.25, 60, 1), rw: num(v.rw, 0.5, 120, 3), rh: num(v.rh, 0.5, 120, 2),
       ang: num(v.ang, 10, 340, 60), dir: num(v.dir, 0, 360, 0), pow: num(v.pow, 0.1, 1, 0.8), token: tk ? tk.id : null, gm: false, by: quem,
       seed: Math.round(num(v.seed, 1, 99999, 1)), dur, dur0: dur ? Math.round(num(v.dur0, dur, 99, dur)) : 0, at: dur && typeof v.at === 'string' && sc.turn.list.some(e => e.id === v.at) ? v.at : null, apply: null,
     };
     // (lote 7) o portal do jogador: a saída (e nunca preso a token); a muralha: os pontos de vida; a zona de condição: a
     // condição dela, para a pergunta do começo da vez (na Distorção do tempo, Lento ou Acelerado)
+    // (lote 426) a cor, a saturação, o brilho e as formas novas (conferidas pela mesma limpeza da cena)
+    for (const k of ['cor', 'sat', 'bri', 'fs']) if (v[k] != null) o[k] = v[k];
+    for (const k of ['pts', 'cels']) if (Array.isArray(v[k]) && v[k].length <= 2 * FX.MAX_CELS) o[k] = v[k].slice();
+    FX.arruma(o);
     if (pr.portal) { o.k = 'circ'; o.token = null; if (typeof v.x2 === 'number' && typeof v.y2 === 'number') { o.x2 = num(v.x2, -1e5, 1e5, 0); o.y2 = num(v.y2, -1e5, 1e5, 0); } }
     if (pr.pv > 0) { o.pvm = Math.round(num(v.pvm, 1, 9999, pr.pv)); o.pv = Math.round(num(v.pv, 0, o.pvm, o.pvm)); }
     if (pr.cond) { const q = v.apply && v.apply.cond && v.apply.cond.id; o.apply = { bar: '', amt: '', cond: { id: (pr.conds || [pr.cond]).includes(q) ? q : pr.cond, n: 0, d: 0 }, skip: [] }; }
@@ -378,6 +382,7 @@ const Proj = (() => {
     if (!ehObj(p)) return null;
     const novo = efeitoLimpo(Object.assign({}, e, p, { id: e.id }), e.by, sc), q = {};
     if (!novo) return null;
+    for (const k of ['cor', 'sat', 'bri']) if (k in p && !tem(novo, k)) q[k] = null;      // (lote 426) voltou à cor de sempre
     for (const k in p) if (tem(novo, k) && k !== 'id' && k !== 'by' && k !== 'gm' && k !== 'apply') q[k] = novo[k];
     return Object.keys(q).length ? q : null;
   }
@@ -389,6 +394,8 @@ const Proj = (() => {
     'luzLanterna', 'maldicao', 'espiritos', 'brasas', 'cristais', 'sombra', 'luaSangue',
     // (lote 240) as construções
     'pilarPedra', 'estacas', 'domo', 'barricada', 'muralhaFogo', 'gaiola', 'muralhaOssos', 'muralhaSombras', 'torreVigia', 'ponteGelo', 'pontePedra', 'espelho'];
+  // (lote 426) e toda zona que o editor de habilidades oferece (antes, algumas da lista não chegavam ao mestre)
+  const zonaDoPainel = id => FX_PAINEL.includes(id) || !!(window.TC && TC.habilidades && (TC.habilidades.ZONAS || []).some(z => z[0] === id));
   function invocacaoLimpa(v, quem, sc) {
     if (!ehObj(v) || !idOk(v.id) || !ehObj(v.inv) || sc.tokens.some(t => t.id === v.id)) return null;
     const de = sc.tokens.find(t => t.id === v.inv.de && !t.inv && (t.owner === quem || t.owner === '*'));
@@ -471,8 +478,9 @@ const Proj = (() => {
     }
     if (op.c === 'effects') {
       // (lote 107) a área que o painel de barras põe (a Corrente, a fumaça…): vale sem a permissão de efeitos, com limite
-      if (op.t === 'add' && ehObj(op.v) && op.v.pb === true && FX_PAINEL.includes(op.v.fx)) {
-        const v = efeitoLimpo(Object.assign({}, op.v, { token: null }), quem, sc);
+      if (op.t === 'add' && ehObj(op.v) && op.v.pb === true && zonaDoPainel(op.v.fx)) {
+        // (lote 426) a aura no corpo vai presa ao token (só a um dele: o efeitoLimpo confere)
+        const v = efeitoLimpo(Object.assign({}, op.v, (FX.P[op.v.fx] || {}).corpo ? null : { token: null }), quem, sc);
         if (!v || sc.effects.some(e => e.id === v.id) || sc.effects.filter(e => e.by === quem && e.pb).length >= MAX_EF_PAINEL) return null;
         v.pb = true; v.dur = Math.max(1, Math.min(20, v.dur || 1)); v.dur0 = v.dur;
         return { t: 'add', c: 'effects', v };
@@ -604,6 +612,20 @@ const Proj = (() => {
   /* (lote 7) Os modelos do gerador de lugares, só do mestre (no índice): [{ id, nome, lugar, o, seed, trava }]. Aqui
      só a forma e o tamanho; o gerador confere o resto quando usa o modelo. */
   const MAX_MODELOS = 30;
+  // (lote 426) os "Meus efeitos" da mesa: o nome e o efeito montado (sem o lugar), até 40
+  const CAMPOS_FX = ['fx', 'k', 'r', 'w', 'rw', 'rh', 'ang', 'dir', 'pow', 'cor', 'sat', 'bri', 'furo', 'fs', 'pts', 'cels', 'dur'];
+  function normMeusFx(lista) {
+    const out = [];
+    for (const m of Array.isArray(lista) ? lista : []) {
+      if (!ehObj(m) || !ehObj(m.e) || !tem(FX.P, m.e.fx) || !FX_FORMAS.includes(m.e.k) || out.length >= 40) continue;
+      const e = { fx: m.e.fx, k: m.e.k, r: num(m.e.r, 0.1, 60, 2), w: num(m.e.w, 0.25, 60, 1), rw: num(m.e.rw, 0.5, 120, 3), rh: num(m.e.rh, 0.5, 120, 2), ang: num(m.e.ang, 10, 340, 60), dir: num(m.e.dir, 0, 360, 0), pow: num(m.e.pow, 0.1, 1, 0.8), dur: Math.round(num(m.e.dur, 0, 99, 0)) };
+      for (const k of CAMPOS_FX) if (!(k in e) && m.e[k] != null) e[k] = m.e[k];
+      if (!(e.furo > 0 && e.furo < 1)) delete e.furo;
+      FX.arruma(e); delete e.token;
+      out.push({ id: String(m.id || '').slice(0, 30) || uid('mf'), n: String(m.n || 'Meu efeito').slice(0, 40), e });
+    }
+    return out;
+  }
   function normModelos(lista) {
     const out = [], vistos = new Set();
     for (const x of Array.isArray(lista) ? lista : []) {
@@ -624,7 +646,7 @@ const Proj = (() => {
     d = ehObj(d) ? d : {};
     const ordem = Array.from(new Set((Array.isArray(d.ordem) ? d.ordem : []).filter(idCena)));
     const prefs = ehObj(d.prefs) ? d.prefs : {};
-    const pf = { barDefaults: Array.isArray(prefs.barDefaults) && prefs.barDefaults.length ? prefs.barDefaults.slice(0, MAX_BARS).map(cleanBar) : null, modelos: normModelos(prefs.modelos) };
+    const pf = { barDefaults: Array.isArray(prefs.barDefaults) && prefs.barDefaults.length ? prefs.barDefaults.slice(0, MAX_BARS).map(cleanBar) : null, modelos: normModelos(prefs.modelos), meusFx: normMeusFx(prefs.meusFx) };
     // (lote 18) a tabela do relevo da mesa (só quando o mestre mudou alguma coisa)
     if (ehObj(prefs.relevo) && typeof Relevo !== 'undefined') pf.relevo = Relevo.norm(prefs.relevo);
     // (lote 22) quando a tela das barrinhas abre sozinha
@@ -718,5 +740,5 @@ const Proj = (() => {
     return sc;
   }
 
-  return { tokenPublico, difVivo, aplicarVivo, MAX_ANDARES, COLS, VIVO, MAX_NIVEIS, igual, imgsDe, partes, juntar, projetar, validar, diferenca, aplicarEm, normIndice, normPastas, normModelos, mapaDeDonos, trocarDonos, idOk, idCena, resumo };
+  return { tokenPublico, difVivo, aplicarVivo, MAX_ANDARES, COLS, VIVO, MAX_NIVEIS, igual, imgsDe, partes, juntar, projetar, validar, diferenca, aplicarEm, normIndice, normPastas, normModelos, normMeusFx, CAMPOS_FX, mapaDeDonos, trocarDonos, idOk, idCena, resumo };
 })();

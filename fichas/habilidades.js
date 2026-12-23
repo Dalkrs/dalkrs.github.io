@@ -192,6 +192,12 @@ window.FichasHabs = (() => {
       if (sp.f === 'circ') return dist(c, alvo) <= r - 1 + (sp.m === 'si' ? 1 : 0);
       if (sp.f === 'line') return c[1] === 0 && c[0] >= 1 && c[0] <= r;
       if (sp.f === 'cone') { const d = dist(c, quem); if (d < 1 || d > r) return false; const [x, y] = px(c[0], c[1]); const a = Math.atan2(y - 80, x - 120) * 180 / Math.PI; return Math.abs(a) <= 31; }
+      if (sp.f) {      // (lote 426) as formas novas, em volta do lugar (viradas para longe de quem usa)
+        const [x, y] = px(c[0], c[1]), [ax, ay] = px(alvo[0], alvo[1]), R = Math.max(1, r) * w, X = (x - ax) / R, Y = (y - ay) / R, d = Math.hypot(X, Y), a = Math.atan2(Y, X), f = 0.35 / Math.max(1, r);
+        if (d < 0.01) return !['anel', 'lua'].includes(sp.f) || r < 2;
+        const gomo = n => Math.cos(Math.PI / n) / Math.cos(((a % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n) - Math.PI / n);
+        return { quad: Math.max(Math.abs(X), Math.abs(Y)) <= 1 + f, anel: d <= 1 + f && d >= 0.55, oval: X * X + Y * Y / 0.36 <= 1 + f * 2, tri: d <= gomo(3) + f, hex: d <= gomo(6) + f, estrela: d <= 0.46 + 0.54 * Math.pow(Math.abs(Math.cos(a * 2.5)), 2) + f, cruz: (Math.abs(X) <= 1 + f && Math.abs(Y) <= 0.33 + f) || (Math.abs(Y) <= 1 + f && Math.abs(X) <= 0.33 + f), lua: d <= 1 + f && Math.hypot(X - 0.52, Y) > 0.62, mancha: d <= 0.8 + 0.2 * Math.sin(a * 3 + 1) + f }[sp.f] || false;
+      }
       return false;
     };
     for (let qq = -R; qq <= R; qq++) for (let rr = -R; rr <= R; rr++) {
@@ -211,6 +217,11 @@ window.FichasHabs = (() => {
      As pílulas no alto dizem em que passo está (e levam a qualquer um); o cartão da habilidade vai se montando ao lado.
      Os graus se abrem um por vez (Avançado, depois Supremo…), e o Overdrive só depois do Absoluto. No desenho, o vermelho é o
      que pega inimigos, o azul o que pega aliados, o roxo os dois; o dourado é quem usa. O que sai é o mesmo formato de antes. */
+  // (lote 426) o seletor de cor: as prontas ([nome, cor, saturação, brilho]) e a livre
+  const CORES_FX = [['Vermelho', '#ff3a3a'], ['Laranja', '#ff8a2a'], ['Dourado', '#ffd24a'], ['Verde', '#4ad85a'], ['Verde-água', '#3ae0c0'], ['Azul', '#4a8aff'], ['Roxo', '#a05aff'], ['Rosa', '#ff6ac8'], ['Branco', '#e8f0ff', 20, 135], ['Sombrio', '#7a4ab0', 70, 60]];
+  const coresHtml = (g, v, nome0) => { const cor = v.cor || '', sat = v.sat == null ? 100 : v.sat, bri = v.bri == null ? 100 : v.bri; return `<div class="wz-cores" role="group"><button type="button" class="wz-cor sempre${cor ? '' : ' on'}" data-wz="${g}" data-v="">${e(nome0)}</button>${CORES_FX.map(c => `<button type="button" class="wz-cor${cor === c[1] && (g !== 'zcor' || (sat === (c[2] || 100) && bri === (c[3] || 100))) ? ' on' : ''}" data-wz="${g}" data-v="${c[1]}|${c[2] || 100}|${c[3] || 100}" title="${c[0]}" aria-label="${c[0]}" style="background:${c[0] === 'Sombrio' ? '#33204a' : c[1]}"></button>`).join('')}<label class="wz-cor livre" title="Escolher qualquer cor"><span>Outra</span><input type="color" data-corlivre="${g}" value="${cor || '#a05aff'}" aria-label="Escolher qualquer cor"></label></div>`; };
+  const reguaHtml = (k, nome, v, a, b, p0, p1) => `<label class="wz-regua"><b>${nome}</b><span>${p0}</span><input type="range" min="${a}" max="${b}" step="5" value="${v == null ? 100 : v}" data-zregua="${k}"><span>${p1}</span></label>`;
+  const optsGrupos = (l, v) => { const gs = [...new Set(l.map(z => z[2] || ''))]; return gs.map(g => { const o = opts(l.filter(z => (z[2] || '') === g).map(z => [z[0], z[1]]), v); return `<optgroup label="${e(g || 'De sempre')}">${o}</optgroup>`; }).join(''); };
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
   const CAT_TXT = { classe: 'Vem da classe do personagem (ou de nenhuma: “Nenhuma”, embaixo).', raca: 'Vem da raça do personagem.', especial: '' };
@@ -243,8 +254,9 @@ window.FichasHabs = (() => {
     const gs0 = h.graus || [];
     // o estado do editor (tudo o que a pessoa escolhe; o "ler" monta a habilidade no formato de sempre)
     const st = {
-      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
-      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
+      nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe
+      el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -271,7 +283,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('cura')) s.cu = st.cu;
       if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
-      if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
+      if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cor ? { cor: st.z.cor } : null, st.z.sat != null ? { sat: st.z.sat } : null, st.z.bri != null ? { bri: st.z.bri } : null, st.z.f ? { f: st.z.f } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined, kit: st.inv.kit && (st.inv.kit.tab || []).some(x => String(x).trim()) ? { n: st.inv.kit.n || 'Itens', tab: st.inv.kit.tab.map(x => String(x).trim()).filter(Boolean).slice(0, 12), r: +st.inv.kit.r || 0, e: +st.inv.kit.e || 0 } : undefined };
       if (st.ef.has('inv') && s.inv && !s.inv.clone) { if (st.inv.atr) s.inv.atr = st.inv.atr; if ((st.inv.atk || []).length) s.inv.atk = st.inv.atk; }      // (lote 412)
       if (st.ef.has('sv')) s.sv = { k: st.sv.k, v: st.sv.v, em: st.sv.em, dur: st.sv.dur };      // (lote 412)
@@ -279,7 +291,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
-        rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
+        rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
@@ -469,10 +481,11 @@ window.FichasHabs = (() => {
       if (!Hh.ANIMS) return '';
       const auto = Hh.animAuto(ler()), nomeA = k2 => (Hh.ANIMS.find(a => a[0] === k2) || [, k2])[1];
       const grupos = [...new Set(Hh.ANIMS.map(a => a[2]))];
-      return `<details class="wz-det"${st.an ? ' open' : ''}><summary>Animação no mapa: ${e(st.an ? nomeA(st.an) : 'automática (' + nomeA(auto) + ')')}</summary><div class="wz-anims">
+      return `<details class="wz-det"${st.an || st.cor ? ' open' : ''}><summary>Animação no mapa: ${e(st.an ? nomeA(st.an) : 'automática (' + nomeA(auto) + ')')}</summary><div class="wz-anims">
         <div class="wz-chips">${card('an', '', 'Automática', nomeA(auto), !st.an)}</div>
         ${grupos.map(g => `<span class="wz-rot">${e(g)}</span><div class="wz-chips">${Hh.ANIMS.filter(a => a[2] === g).map(([k2, n]) => card('an', k2, n, '', st.an === k2)).join('')}</div>`).join('')}
-        <p class="hint">Aparece no mapa das Cenas para todos quando a habilidade é usada, na cor do elemento.</p></div></details>`;
+        <span class="wz-rot">A cor da animação</span>${coresHtml('ancor', { cor: st.cor }, 'A do elemento')}
+        <p class="hint">Aparece no mapa das Cenas para todos quando a habilidade é usada.</p></div></details>`;
     }
     // (lote 299) o toque no mundo: a marca no chão e o que ela faz em volta. Automático vem do elemento.
     function toqueHtml() {
@@ -537,9 +550,11 @@ window.FichasHabs = (() => {
                   <label class="f"><span class="eyebrow">Teste para escapar</span><select data-ce="${i}">${opts(Hh.TESTES, c[2] || '')}</select></label>
                   <label class="f"><span class="eyebrow">Em quem fica</span><select data-cq="${i}">${opts([['a', 'em quem a habilidade pega'], ['s', 'em quem usa']], c[3] || 'a')}</select></label></div></details></div>`).join('')}`)
           + bloco('mover', `<span class="wz-rot">Mover como?</span><div class="wz-chips">${Hh.MOVER.filter(x => x[0]).map(([x, n]) => card('mvk', x, n, '', st.mv.k === x)).join('')}</div>${passoNum('mvd', st.mv.d, 1, 30, 'cédulas')}`)
-          + bloco('zona', `<span class="wz-rot">Que zona fica no chão?</span><select data-zfx>${opts(Hh.ZONAS, st.z.fx)}</select>${passoNum('zt', st.z.t, 1, 20, 'turnos')}
+          + bloco('zona', `<span class="wz-rot">Que zona fica no chão?</span><select data-zfx>${optsGrupos(Hh.ZONAS, st.z.fx)}</select>${passoNum('zt', st.z.t, 1, 20, 'turnos')}
               <div class="wz-linha">${passoNum('zr', st.z.r || 0, 0, 10, 'raio da zona (quadrados)', 'igual à área')}</div>
               <p class="hint">Sem número, a zona fica do tamanho da área do "Onde pega" (ou de 1 quadrado, numa skill de Alvo ou de Si mesmo).</p>
+              ${/^a[A-Z]/.test(st.z.fx) ? '<p class="hint">Esta é uma aura: ela não fica no chão, vai junto com o personagem. Com "Em você", em quem usa; com "Um alvo", no alvo.</p>' : `<span class="wz-rot">A forma da zona</span><div class="wz-chips">${card('zf', '', 'Igual à área', '', !st.z.f)}${Hh.FORMAS.filter(f => f[0] && f[0] !== 'cone' && f[0] !== 'line').map(([k2, n]) => card('zf', k2, n, '', st.z.f === k2)).join('')}</div>`}
+              <span class="wz-rot">A cor</span>${coresHtml('zcor', st.z, 'A de sempre')}${reguaHtml('sat', 'Saturação', st.z.sat, 0, 200, 'Cinza', 'Viva')}${reguaHtml('bri', 'Brilho', st.z.bri, 40, 160, 'Escuro', 'Claro')}
               <span class="wz-rot">Na vez de quem lançou, a zona…</span>
               <div class="wz-chips">${card('zck', '', 'Fica igual', '', !(st.z.cr && st.z.cr.k))}${card('zck', 'cresce', 'Cresce', '+ a cada vez, até o máximo', !!st.z.cr && st.z.cr.k === 'cresce')}${card('zck', 'diminui', 'Diminui', '− a cada vez; no 0, some', !!st.z.cr && st.z.cr.k === 'diminui')}${card('zck', 'pulsa', 'Pulsa', 'Cresce e volta, ida e volta', !!st.z.cr && st.z.cr.k === 'pulsa')}</div>
               ${st.z.cr && st.z.cr.k ? `<div class="wz-linha">${passoNum('zd', st.z.cr.d || 1, 1, 5, 'quanto por vez')}${passoNum('za', st.z.cr.ate || 0, 0, 20, st.z.cr.k === 'diminui' ? 'até (o mínimo; 0 = some)' : 'até (o máximo)')}</div>` : ''}`)
@@ -778,6 +793,9 @@ window.FichasHabs = (() => {
         else if (g === 'cond') { const i = st.c.findIndex(c => c[0] === val); if (i >= 0) st.c.splice(i, 1); else st.c.push([val, 1, '', 'a']); }
         else if (g === 'mira') { miraTocada = true; st.m = val; if (val === 'volta') st.f = ''; if (val === 'si') st.f = st.f === 'line' || st.f === 'cone' ? '' : st.f; }
         else if (g === 'forma') st.f = val;
+        else if (g === 'zf') { if (val) st.z.f = val; else delete st.z.f; }      // (lote 426)
+        else if (g === 'zcor') { const [c, sa, br] = String(val || '').split('|'); delete st.z.cor; delete st.z.sat; delete st.z.bri; if (c) st.z.cor = c; if (sa && +sa !== 100) st.z.sat = +sa; if (br && +br !== 100) st.z.bri = +br; }
+        else if (g === 'ancor') st.cor = String(val || '').split('|')[0];
         else if (g === 'quem') st.q = val;
         else if (/^(od|gs\d)(exq|extr)$/.test(g)) { const m = g.match(/^(od|gs\d)(exq|extr)$/), P = passoDe(m[1]); if (val === '=') delete P.sp[m[2]]; else P.sp[m[2]] = m[2] === 'extr' ? Number(val) : val; }   // (lote 322) o portal no grau
         else if (/^(od|gs\d)[mfq]$/.test(g)) { const P = passoDe(g.slice(0, -1)), k = g.slice(-1); if (val === '=') delete P.sp[k]; else P.sp[k] = val; }
@@ -867,7 +885,9 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-cx]').forEach(b => b.onclick = () => { st.c.splice(+b.dataset.cx, 1); pintar('[data-coutra]'); });
       const co = q(corpo, '[data-coutra]'); if (co) co.onchange = () => { if (co.value) { st.c.push([co.value, 1, '', BUFFS.includes(co.value) ? 's' : 'a']); pintar('[data-coutra]'); } };
       qa(corpo, '[data-cmb]').forEach(sl => sl.onchange = () => { const m = st.custo && st.custo.mais && st.custo.mais[+sl.dataset.cmb]; if (m) { m.b = sl.value; pintar(`[data-cmb="${sl.dataset.cmb}"]`); } });      // (lote 329)
-      const zf = q(corpo, '[data-zfx]'); if (zf) zf.onchange = () => { st.z.fx = zf.value; pintarLado(); };
+      const zf = q(corpo, '[data-zfx]'); if (zf) zf.onchange = () => { st.z.fx = zf.value; pintar('[data-zfx]'); };
+      corpo.querySelectorAll('[data-corlivre]').forEach(i => { i.onchange = () => { if (i.dataset.corlivre === 'zcor') st.z.cor = i.value; else st.cor = i.value; pintar(); }; });      // (lote 426)
+      corpo.querySelectorAll('[data-zregua]').forEach(i => { i.oninput = () => { const v = +i.value; if (v === 100) delete st.z[i.dataset.zregua]; else st.z[i.dataset.zregua] = v; }; i.onchange = () => pintarLado(); });
       qa(corpo, '[data-gabre]').forEach(b => b.onclick = () => { gAbertos = +b.dataset.gabre + 1; pintar(`[data-gtxt="${gAbertos - 1}"]`); });
       qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {}, sp: {}, c: [], tira: [] }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
       const oa = q(corpo, '[data-odabre]'); if (oa) oa.onclick = () => { odAberto = true; pintar('[data-wzt="odtxt"]'); };

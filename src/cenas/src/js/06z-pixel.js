@@ -502,6 +502,19 @@ const PixelMapa = (() => {
     for (const c of 'A') TIPO_F.set(c.charCodeAt(0), AREIA_F);
     for (const c of 'nIz') TIPO_F.set(c.charCodeAt(0), NEVE_F);
     for (const c of 'rRpPcwDXHCm') TIPO_F.set(c.charCodeAt(0), TIJ_F);
+    // (lote 428) os cacos: onde o desnível corre de norte a sul não há face para ver, e a beira ondulada deixava uns triângulos
+    // de barranco soltos no chão. Cada pedaço de face mais estreito que dois quadrados e meio sai; fica só a sombra da beira.
+    let caco = null;
+    if (!muros) {
+      const fc = new Uint8Array(PW * PH);
+      for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x, h = L[i]; for (let k = 1; k <= FH * 7 && y - k >= 0; k++) { const hk = L[i - k * PW]; if (hk > h && (hk - h) * FH >= k) { fc[i] = 1; break; } if (hk < h) break; } }
+      caco = new Uint8Array(PW * PH); const pilha = [];
+      for (let i0 = 0; i0 < fc.length; i0++) {
+        if (fc[i0] !== 1) continue; pilha.length = 0; pilha.push(i0); fc[i0] = 2; const cel = []; let x0 = 1e9, x1 = -1;
+        while (pilha.length) { const k = pilha.pop(), x = k % PW, y = (k / PW) | 0; cel.push(k); if (x < x0) x0 = x; if (x > x1) x1 = x; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < PW && Y < PH && fc[Y * PW + X] === 1) { fc[Y * PW + X] = 2; pilha.push(Y * PW + X); } } }
+        if (x1 - x0 < S * 2.5) for (const k of cel) caco[k] = 1;
+      }
+    }
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const i = y * PW + x, h = L[i];
       if (lab[i] === 95 || lab[i] === 86) continue;      // o vão e o "como era" ficam (lote 394: na água, só a face do que está acima dela: o cais, a falésia)
@@ -509,6 +522,7 @@ const PixelMapa = (() => {
       // a face do paredão: alguém mais alto logo ao norte, perto o bastante para a queda cobrir este ponto
       let face = 0, topo = 0;
       for (let k = 1; k <= FH * 7 && y - k >= 0; k++) { const hk = L[i - k * PW]; if (hk > h && (hk - h) * FH >= k) { face = k; topo = hk; break; } if (hk < h) break; }
+      if (caco && caco[i]) face = 0;
       if (face) {
         const alto = (topo - h) * FH, t = face / alto;              // 0 em cima (perto do topo), 1 embaixo
         const mTop = lab[i - face * PW], PF = TIPO_F.get(mTop) || FACE, tij = PF === TIJ_F;
@@ -878,7 +892,29 @@ const PixelMapa = (() => {
         return [176 * f * g, 168 * f * g, 156 * f * g];
       } };
     }
+    /* (lote 428) a ponte de verdade: ['B', ax, ay, bx, by, 'madeira'|'pedra', largura], do meio de uma ponta ao meio da outra,
+       em qualquer ângulo. As tábuas atravessadas, as vigas dos lados, o corrimão com os postes e a beira reta (antes era só
+       uma mancha de assoalho, com a beira comida). */
+    function ponteReta(o) {
+      const [, x0, y0, x1, y1, mat, larg] = o, r = segMask(x0, y0, x1, y1, P8(larg) / 2); if (!r) return { m: null };
+      const U = S / 8, hw = P8(larg) / 2, rail = Math.max(1.5, 2 * U), pd = mat === 'pedra', tab = Math.max(3, Math.round(3 * U)), posto = Math.max(8, Math.round(r.L / Math.max(2, Math.round(r.L / (S * 1.4)))));
+      return { m: r.m, contorno: pd ? [38, 36, 40] : [34, 22, 14], cor: (xx, yy) => {
+        const [t, n] = r.st(xx, yy), an = Math.abs(n), T = t + 0.5;
+        if (an > hw - rail - 0.5) {      // o corrimão (e os postes, nas pontas e a cada pedaço)
+          const f = n < 0 ? 1.08 : 0.86, dp = Math.abs(((T + posto / 2) % posto) - posto / 2);
+          if (pd) return dp < 1.2 * U ? [150 * f, 148 * f, 154 * f] : [116 * f, 114 * f, 122 * f];
+          return dp < 1.2 * U ? [168 * f, 126 * f, 78 * f] : [112 * f, 76 * f, 46 * f];
+        }
+        if (an > hw - rail - 1.5 - U * 0.5) return pd ? [66, 64, 70] : [58, 38, 24];      // a sombra do corrimão
+        if (pd) { const fi = Math.floor(T / (3 * U)), jt = Math.floor(T) % Math.round(3 * U) === 0 || Math.floor(n + 400 + (fi % 2) * 3 * U) % Math.round(6 * U) === 0, h = 0.92 + 0.14 * h32(fi, Math.floor((n + 400 + (fi % 2) * 3 * U) / (6 * U)), 471); return jt ? [92, 90, 98] : [140 * h, 138 * h, 146 * h]; }
+        const q0 = Math.floor(T / tab), jt = Math.floor(T) % tab === 0, h = h32(q0, 7, 473), f = 0.9 + 0.2 * h, veio = h32(Math.floor(n / (2 * U)), q0, 475) < 0.12 ? 0.86 : 1;
+        if (jt) return [70, 46, 28];
+        if (Math.abs(an - (hw - rail - 3 * U)) < 0.6 && Math.floor(T) % tab === Math.floor(tab / 2)) return [60, 52, 48];      // o prego
+        return [146 * f * veio, 104 * f * veio, 64 * f * veio];
+      } };
+    }
     function ponte(o) {
+      if (o[6] > 0) return ponteReta(o);
       const [, x0, y0, x1, y1, mat] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
       m.d.fill(1);
       const horiz = m.w >= m.h;
@@ -983,9 +1019,42 @@ const PixelMapa = (() => {
       } };
     }
     // (lote 420) a hera: as folhas subindo por uma beira do telhado (uma faixa irregular)
+    /* (lote 428) o navio: ['navio', x, y, [casco x, y, …], [castelo x0, y0, x1, y1] | 0, [escotilha] | 0, [[mastro x, y, r], …], danificado].
+       O casco escuro em volta, a amurada, o convés de tábuas compridas, o castelo de popa mais alto, a escotilha gradeada e os
+       mastros com a verga e a vela enrolada. */
+    function navio(o) {
+      const [, , , fl, cas, esc, mas, dan] = o; if (!Array.isArray(fl) || fl.length < 6) return { m: null };
+      const xs = [], ys = []; for (let n = 0; n + 1 < fl.length; n += 2) { xs.push(P8(fl[n])); ys.push(P8(fl[n + 1])); }
+      const m = caixa(Math.min(...xs) - 2, Math.min(...ys) - 2, Math.max(...xs) + 3, Math.max(...ys) + 3, PW, PH); if (!m) return { m };
+      const U = S / 8, horiz = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys), dist = new Float32Array(m.w * m.h);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
+        const X = m.x0 + i + 0.5, Y = m.y0 + j + 0.5; let den = false, d = 1e9;
+        for (let a = 0, b = xs.length - 1; a < xs.length; b = a++) {
+          if ((ys[a] > Y) !== (ys[b] > Y) && X < (xs[b] - xs[a]) * (Y - ys[a]) / (ys[b] - ys[a]) + xs[a]) den = !den;
+          const dx = xs[b] - xs[a], dy = ys[b] - ys[a], t = Math.max(0, Math.min(1, ((X - xs[a]) * dx + (Y - ys[a]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(X - xs[a] - t * dx, Y - ys[a] - t * dy));
+        }
+        if (den) { m.d[j * m.w + i] = 1; dist[j * m.w + i] = d; }
+      }
+      const R = q => (Array.isArray(q) ? q.map(P8) : null), C = R(cas), E = R(esc), tab = Math.max(3, Math.round(3 * U)), hv = P8(1.5);
+      return { m, contorno: [26, 16, 10], cor: (xx, yy, i, j) => {
+        for (const q of mas || []) { const mx = P8(q[0]), my = P8(q[1]), d = Math.hypot(xx + 0.5 - mx, yy + 0.5 - my), r = P8(q[2] || 0.35) * 0.8; if (d < r) return d < r * 0.45 ? [196, 156, 104] : [120, 82, 48]; const a = horiz ? xx + 0.5 - mx : yy + 0.5 - my, b = horiz ? yy + 0.5 - my : xx + 0.5 - mx; if (Math.abs(b) < hv && Math.abs(a) < 1.8 * U) return Math.abs(a) < 0.7 * U ? [92, 62, 38] : (Math.floor(b / (4 * U)) & 1 ? [214, 204, 180] : [232, 224, 202]); }
+        const d = dist[j * m.w + i];
+        if (d < 1.6 * U) return [84, 54, 32]; if (d < 3 * U) return [150, 104, 62]; if (d < 3.8 * U) return [66, 42, 26];      // o casco, a amurada, a sombra dela
+        const den = (q, f) => q && xx >= q[0] - f && xx < q[2] + f && yy >= q[1] - f && yy < q[3] + f;
+        if (den(E, 0)) return !den(E, -1.5 * U) ? [86, 56, 34] : (Math.floor(xx / (2 * U)) + Math.floor(yy / (2 * U))) & 1 ? [30, 22, 18] : [92, 66, 44];
+        const alto2 = den(C, 0); if (alto2 && !den(C, -1.4 * U)) return [104, 70, 42]; if (!alto2 && den(C, 2 * U)) return [78, 52, 34];
+        const t = horiz ? yy : xx, l = horiz ? xx : yy, f0 = Math.floor(t / tab), jt = t % tab === 0, topo2 = (l + Math.round(h32(f0, 3, 477) * 60)) % Math.round(26 * U) === 0;
+        if (dan && h32(Math.floor(xx / (4 * U)), Math.floor(yy / (4 * U)), 479) < 0.07) return [28, 20, 16];
+        const f = (alto2 ? 1.12 : 0.96) * (0.92 + 0.16 * h32(f0, Math.floor((l + h32(f0, 3, 477) * 60) / (26 * U)), 481)); return jt || topo2 ? [92 * f, 64 * f, 40 * f] : [168 * f, 124 * f, 78 * f];
+      } };
+    }
+    let heraCasas;
     function hera(o) {
       const [, x0, y0, x1, y1] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m };
-      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const xx = m.x0 + i, yy = m.y0 + j; if (vnoise(xx, yy, 3, 427) > 0.42) m.d[j * m.w + i] = 1; }
+      // (lote 428) só em cima de uma casa (as cenas antigas têm hera solta na rua: não aparece mais)
+      if (heraCasas === undefined) heraCasas = px.o.filter(c => c && (c[0] === 'h' || c[0] === 'b')).map(c => { if (c[0] === 'b') return [c[1], c[2], c[3], c[4]]; const v = Math.abs((c[3] || 0) % 180) > 45 && Math.abs((c[3] || 0) % 180) < 135, a = (v ? c[4] : c[5]) / 2, b = (v ? c[5] : c[4]) / 2; return [c[1] - a, c[2] - b, c[1] + a, c[2] + b]; });
+      const perto = heraCasas.filter(c => c[0] < x1 + 1 && c[2] > x0 - 1 && c[1] < y1 + 1 && c[3] > y0 - 1).map(c => [P8(c[0]), P8(c[1]), P8(c[2]), P8(c[3]) + S * 0.35]);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const xx = m.x0 + i, yy = m.y0 + j; if (vnoise(xx, yy, 3, 427) > 0.42 && perto.some(c => xx >= c[0] && xx < c[2] && yy >= c[1] && yy < c[3])) m.d[j * m.w + i] = 1; }
       return { m, contorno: null, cor: (xx, yy) => { const h = h32(xx, yy, 429); return h < 0.15 ? [128, 176, 88] : h < 0.6 ? [70, 120, 56] : [48, 90, 42]; } };
     }
     // (lote 287) a pedra grande (o matacão): um bloco arredondado e irregular, claro em cima e à esquerda, com o contorno
@@ -1169,7 +1238,9 @@ const PixelMapa = (() => {
       const ux = (Bq[0] - A[0]) / L, uy = (Bq[1] - A[1]) / L, panos = o[5] === 'v' ? [[220, 30, 70], [250, 120, 160], [180, 20, 50], [240, 80, 120]] : o[5] === 'b' ? [[220, 60, 50], [240, 200, 60], [60, 120, 200], [80, 170, 90], [230, 120, 180]] : [[196, 64, 52], [232, 224, 200], [70, 110, 170], [214, 176, 70], [110, 150, 90]];      // (lote 420: 'b' as bandeirolas)
       const em = (xx, yy) => { const rx = xx + 0.5 - A[0], ry = yy + 0.5 - A[1], t = rx * ux + ry * uy, n = -rx * uy + ry * ux; if (t < 0 || t > L) return null; if (Math.abs(n) < 0.6) return 'c'; const k = Math.floor(t / 4); if (n > 0.6 && n < 3.2 && (t % 4) < 3 && h32(k, Math.round(x1 * 3), 321) < 0.7) return panos[k % panos.length]; return null; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
-      return { m, contorno: null, cor: (xx, yy) => { const c = em(xx, yy); return c === 'c' ? [60, 50, 40] : c; } };
+      const pst = Math.max(1, Math.round(S / 8)), noPoste = (xx, yy) => [A, Bq].some(q => Math.abs(xx + 0.5 - q[0]) <= pst && yy + 0.5 >= q[1] - pst && yy + 0.5 <= q[1] + pst * 2.5);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (noPoste(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;      // (lote 428) o poste em cada ponta
+      return { m, contorno: null, cor: (xx, yy) => { if (noPoste(xx, yy)) return [74, 50, 32]; const c = em(xx, yy); return c === 'c' ? [60, 50, 40] : c; } };
     }
     function forca(o) {
       const [, x, y] = o, X = P8(x), Y = P8(y), S2 = P8(1.1);
@@ -1338,10 +1409,14 @@ const PixelMapa = (() => {
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (pega(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * h32(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
     }
-    const FAZ = { flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
-    const SOMBRA = { flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
-    const lista = px.o.filter(o => Array.isArray(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
+    const FAZ = { navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
+    const SOMBRA = { navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    // (lote 428) a escadinha solta: no relevo baixo do campo, a beira de lado (ou a que cai para o norte) não tem face para ver,
+    // e a escada ficava parada no meio da rua, sem barranco nenhum. Ela só aparece onde há um muro ou um barranco à vista.
+    let baixo = false; if (px.alt && !px.arrimo) { const A = altDe(px); if (A) { baixo = true; for (let k = 0; k < A.length && baixo; k++) if (A[k] > 2 || A[k] < -2) baixo = false; } }
+    const solta = o => baixo && o[0] === 'E' && (o[6] === 'escada' || o[6] === 'rampa') && 'ols'.includes(o[7] || 'x');
+    const lista = px.o.filter(o => Array.isArray(o) && !solta(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => ORDEM[a[0]] - ORDEM[b[0]]);
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
     const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
@@ -1522,6 +1597,10 @@ const PixelMapa = (() => {
         { let fora = 0, sub = 0; const SUB = new Set([107, 75, 68, 67, 69]);
           for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; fora++; if (SUB.has(v)) sub++; } }
           if (px.sub || (fora && sub / fora > 0.25)) continue; }
+        // (lote 428) a ponte e o píer: o tablado que encosta na água não é casa (ganhavam um telhado por cima)
+        { let agua = 0, volta = 0; const AG_ = new Set([97, 98, 109, 73, 76]);
+          for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; volta++; if (AG_.has(v)) agua++; } }
+          if (volta && agua / volta > 0.12) continue; }
         const dentro = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1)), gw = x1 - x0 + 1, gh = y1 - y0 + 1;
         for (const k2 of cel) dentro[((k2 / CW_ | 0) - y0) * gw + (k2 % CW_ - x0)] = 1;
         const SB = 1, AW = gw * B + SB * 2, AH = gh * B + SB * 2, ccv = document.createElement('canvas'); ccv.width = AW; ccv.height = AH;
@@ -1633,6 +1712,35 @@ const PixelMapa = (() => {
     }
     return ms;
   }
+  /* (lote 428) O conserto das cidades já criadas, só no desenho (a cena guardada não muda):
+     · o desnível solto atravessando a rua (uns cacos de barranco no calçamento) vira o muro de arrimo, reto;
+     · a ponte que era uma mancha de tábuas por cima do rio vira a ponte de verdade, com a beira reta e o corrimão. */
+  function cidadeAntiga(px) {
+    const casas = (px.o || []).filter(o => o && (o[0] === 'h' || o[0] === 'b')).length; if (casas < 6) return px;
+    let out = px; if (px.alt && !px.arrimo) out = Object.assign({}, out, { arrimo: 1 });
+    if (!/w/.test(px.c) || !/a/.test(px.c)) return out;
+    const q = px.q || 2, W = px.W * q, H = px.H * q, ch = decodar(px), vist = new Uint8Array(W * H), novas = []; let ch2 = null;
+    for (let i0 = 0; i0 < ch.length; i0++) {
+      if (ch[i0] !== 119 || vist[i0]) continue;
+      const pilha = [i0], cel = []; vist[i0] = 1; let agua = 0, volta = 0, rua = 0;
+      while (pilha.length) { const k = pilha.pop(), x = k % W, y = (k / W) | 0; cel.push(k); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k2 = Y * W + X, v = ch[k2]; if (v === 119) { if (!vist[k2]) { vist[k2] = 1; pilha.push(k2); } } else { volta++; if (v === 97) agua++; else if ('rRpPcet'.includes(String.fromCharCode(v))) rua++; } } }
+      if (cel.length < 12 || cel.length > 900 || agua / volta < 0.15 || rua / volta < 0.12) continue;
+      // a caixa virada que melhor cerca a mancha: o eixo com o menor retângulo
+      let best = null;
+      for (let g = 0; g < 180; g += 3) { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const k of cel) { const x = k % W + 0.5, y = ((k / W) | 0) + 0.5, a = x * c + y * s, b = -x * s + y * c; if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b; } const ar = (a1 - a0 + 0.7) * (b1 - b0 + 0.7); if (!best || ar < best.ar - 0.01) best = { ar, c, s, a0, a1, b0, b1 }; }
+      if (cel.length / best.ar < 0.6) continue;
+      let { c, s, a0, a1, b0, b1 } = best;
+      // o sentido de andar: as pontas encostam na rua, os lados na água
+      const conta = eixo => { let n = 0; for (const k of cel) { const x = k % W + 0.5, y = ((k / W) | 0) + 0.5, a = x * c + y * s, b = -x * s + y * c, naPonta = eixo ? b < b0 + 1 || b > b1 - 1 : a < a0 + 1 || a > a1 - 1; if (!naPonta) continue; const [dx, dy] = eixo ? [-s * (b > (b0 + b1) / 2 ? 2 : -2), c * (b > (b0 + b1) / 2 ? 2 : -2)] : [c * (a > (a0 + a1) / 2 ? 2 : -2), s * (a > (a0 + a1) / 2 ? 2 : -2)]; const X = Math.floor(x + dx), Y = Math.floor(y + dy); if (X >= 0 && Y >= 0 && X < W && Y < H && ch[Y * W + X] === 97) n++; } return n; };
+      const trav = conta(0) > conta(1); if (trav) { [c, s] = [-s, c]; [a0, a1, b0, b1] = [b0, b1, -a1, -a0]; }
+      const bm = (b0 + b1) / 2, P = a => [(a * c - bm * s) / q, (a * s + bm * c) / q], A = P(a0 - 0.6), Bq = P(a1 + 0.6);
+      novas.push(['B', A[0], A[1], Bq[0], Bq[1], 'madeira', (b1 - b0 + 1.2) / q]);
+      ch2 = ch2 || ch.slice(); for (const k of cel) ch2[k] = 114;
+    }
+    if (!novas.length) return out;
+    let rle = ''; for (let i = 0; i < ch2.length;) { const v = ch2[i]; let n = 1; while (i + n < ch2.length && ch2[i + n] === v) n++; rle += String.fromCharCode(v) + (n > 1 ? n : ''); i += n; }
+    return Object.assign({}, out, { c: rle, o: novas.concat(out.o) });
+  }
   function canvasDe(sc) {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
@@ -1650,6 +1758,7 @@ const PixelMapa = (() => {
     if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
     if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
     if (velho421) alvo = Object.assign({}, alvo, { arrimo: 1 });
+    try { alvo = cidadeAntiga(alvo); } catch (e) { console.error(e); }      // (lote 428)
     try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);

@@ -348,7 +348,7 @@ const Vision = (() => {
       g.drawImage(cVis, 0, 0);
       g.globalCompositeOperation = 'source-over';
       if (fog.manual && fog.dynamic) g.drawImage(cHide, 0, 0);
-      out.fog = cFog; out.vis = cVis;
+      out.fog = cFog; out.vis = cVis; out.exp = fog.dynamic && fog.explored ? expl.get(vkey) || null : null;      // (lote 428: o já explorado, para os telhados)
       out.noSource = fog.dynamic && nViewer === 0;
       const sg = cSample.g;
       sg.clearRect(0, 0, cSample.width, cSample.height);

@@ -46,7 +46,7 @@ const Especial = (() => {
     sorte: ['sorte', 'está com sorte: o próximo dado rola duas vezes e fica o maior', 0], azar: ['azar', 'está com azar: o próximo dado rola duas vezes e fica o menor', 0],
     destino: ['destinoSelado', 'tem o destino selado: o próximo dado sai no máximo', 0], sina: ['sina', 'tem uma sina: o próximo dado sai no mínimo', 0],
     certeiro: ['certeiro', 'vai acertar em cheio: o próximo acerto vira crítico', 0] };
-  const dentroDe = (e, sc, x, y) => { const g = FX.geom(e, sc); return Math.hypot(x - g.x, y - g.y) <= g.R; };
+  const dentroDe = (e, sc, x, y) => FX.pontoEm(FX.geom(e, sc).path, x, y);      // (lote 426: a zona tem a forma que o mestre der)
   const zonas = (sc, k) => (sc.effects || []).filter(e => e.exk === k);
   const ancorado = (sc, x, y) => zonas(sc, 'ancora').some(e => dentroDe(e, sc, x, y));
   const centro = (t, sc) => tokC(t, sc);
@@ -187,7 +187,7 @@ const Especial = (() => {
     const g = FX.geom(zona, sc), av = [];
     for (const e of (sc.effects || []).slice()) {
       if (e.id === zona.id || !/^(fogo|brasas|lava|chamasNegras)$/.test(e.fx) || e.exk) continue;
-      const ge = FX.geom(e, sc); if (Math.hypot(ge.x - g.x, ge.y - g.y) <= g.R) { Store.del('effects', e.id); av.push('fogo'); }
+      const ge = FX.geom(e, sc); if (FX.pontoEm(g.path, ge.cx, ge.cy)) { Store.del('effects', e.id); av.push('fogo'); }
     }
     for (const t of sc.tokens) {
       if (!t.conds || !t.conds.includes('fogo')) continue;
@@ -298,9 +298,9 @@ const Especial = (() => {
   // (lote 341) parar os tiros: o tiro cruza uma zona que para os tiros?
   function tiroParado(sc, x0, y0, x1, y1) {
     for (const e of zonas(sc, 'pararTiros')) {
-      const g = FX.geom(e, sc), dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1, u = clamp(((g.x - x0) * dx + (g.y - y0) * dy) / L2, 0, 1);
-      const px = x0 + u * dx, py = y0 + u * dy;
-      if (Math.hypot(px - g.x, py - g.y) <= g.R) return [px, py];
+      // (lote 426) a zona pode ter qualquer forma: anda pelo caminho do tiro e para no primeiro ponto dentro dela
+      const g = FX.geom(e, sc), n = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (sc.cell * 0.2)));
+      for (let i = 0; i <= n; i++) { const px = x0 + (x1 - x0) * i / n, py = y0 + (y1 - y0) * i / n; if (FX.pontoEm(g.path, px, py)) return [px, py]; }
     }
     return null;
   }

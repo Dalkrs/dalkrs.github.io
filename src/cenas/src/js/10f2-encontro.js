@@ -2405,7 +2405,7 @@ const Encontro = (() => {
     sc.bgColor = (Paisagem.PAL[p.pal] || Paisagem.PAL.campo).base; sc.bg.stretch = true;
     // (lote 252) "Desenho em pixel": o plano vira o sc.px (editável pelo pincel) e não sobe imagem de fundo
     let px = null;
-    if (ex.pixel && !p.arredores) { try { px = Pixelizar.plano(p); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if (ex.pixel || !Pixelizar.soTeste()) px = Pixelizar.planoSeguro(p);      // (lote 427)
     // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
     if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }

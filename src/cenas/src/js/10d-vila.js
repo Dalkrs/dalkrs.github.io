@@ -1046,7 +1046,7 @@ const Vila = (() => {
     sc.bgColor = (PAL[p.terreno] || PAL.campo).base;
     // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
     let px = null;
-    if (ex && ex.pixel) { try { px = Pixelizar.plano(p, (q, cc) => pintar(q, cc)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+    if ((ex && ex.pixel) || !Pixelizar.soTeste()) px = Pixelizar.planoSeguro(p, (q, cc) => pintar(q, cc));      // (lote 427)
     if (px) { if (ex && (ex.hora === 'noite' || ex.hora === 'breu')) px.noite = 1; sc.px = px; }
     else { try { const cv = pintar(p, c); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, c, ex);

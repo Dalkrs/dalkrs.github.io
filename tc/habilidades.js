@@ -26,7 +26,8 @@
   const TIPOS = Object.freeze(['Ativo', 'Reativo', 'Passivo', 'Inativo']);
   const CATS = Object.freeze([['classe', 'Classe'], ['raca', 'Raça'], ['especial', 'Especial']]);
   const MIRAS = Object.freeze([['si', 'Em você'], ['volta', 'Em volta de você'], ['alvo', 'Um alvo'], ['ponto', 'Um lugar']]);
-  const FORMAS = Object.freeze([['', 'Nenhuma'], ['circ', 'Círculo'], ['cone', 'Cone'], ['line', 'Linha']]);
+  const FORMAS = Object.freeze([['', 'Nenhuma'], ['circ', 'Círculo'], ['cone', 'Cone'], ['line', 'Linha'],
+    ['quad', 'Quadrado'], ['anel', 'Anel'], ['oval', 'Oval'], ['tri', 'Triângulo'], ['hex', 'Hexágono'], ['estrela', 'Estrela'], ['cruz', 'Cruz'], ['lua', 'Meia-lua'], ['mancha', 'Mancha']]);      // (lote 426) as formas novas
   const QUEM = Object.freeze([['i', 'Inimigos'], ['a', 'Aliados'], ['t', 'Todos']]);
   /* (lote 322) Os efeitos especiais: o que a habilidade faz de diferente no mapa (o portal, o tempo, a mente…).
      [k, nome, grupo, o que faz, mira sugerida]. sp.ex = { k, t (turnos) [, q 'todos'|'aliados', tr 0|1 (o portal)] } */
@@ -192,7 +193,7 @@
     const sp = x.sp || {}, p = [], ROMx = ROM, EL = (R && R.ELEM_INFO) || {};
     const de = x.el && EL[x.el] ? ' de ' + EL[x.el].nome.toLowerCase() : '';
     const onde = sp.m === 'si' ? 'em quem usa' : sp.m === 'volta' ? 'em volta de quem usa' + (sp.r ? ' (até ' + sp.r + ')' : '') : sp.m === 'alvo' ? 'num alvo' + (sp.al ? ' a até ' + sp.al : '') : sp.m === 'ponto' ? 'num lugar' + (sp.al ? ' a até ' + sp.al : '') : '';
-    const forma = sp.f ? ({ circ: 'num círculo', cone: 'num cone', line: 'numa linha' }[sp.f] || '') + ' de ' + (sp.r || 1) : '';
+    const forma = sp.f ? ({ circ: 'num círculo', cone: 'num cone', line: 'numa linha', quad: 'num quadrado', anel: 'num anel', oval: 'num oval', tri: 'num triângulo', hex: 'num hexágono', estrela: 'numa estrela', cruz: 'numa cruz', lua: 'numa meia-lua', mancha: 'numa mancha' }[sp.f] || '') + ' de ' + (sp.r || 1) : '';
     const quem = sp.f || sp.m === 'volta' ? ({ i: 'os inimigos', a: 'os aliados', t: 'todos' }[sp.q] || '') : '';
     if (sp.d) p.push('Dano' + de + ' tier ' + ROMx[sp.d]);
     if (sp.cu) p.push('cura tier ' + ROMx[sp.cu]);
@@ -215,7 +216,9 @@
     : r.k === 'descanso' ? r.n + (r.n === 1 ? ' vez' : ' vezes') + ' por descanso ' + (r.d === 'curto' ? 'curto' : 'longo') : r.n + (r.n === 1 ? ' vez' : ' vezes') + ' por dia de jogo';
   // as condições e as zonas das Cenas (o mesmo id), para escolher no editor
   const CONDS = [["veneno", "Envenenado"], ["sangue", "Sangrando"], ["hemorragia", "Hemorragia"], ["fogo", "Queimando"], ["gelo", "Congelado"], ["resfriado", "Resfriado"], ["molhado", "Molhado"], ["oleo", "Óleo"], ["eletrizado", "Eletrizado"], ["corroido", "Corroído"], ["enregelado", "Enregelado"], ["ventania", "Ventania"], ["atordoado", "Atordoado"], ["paralisia", "Paralisado"], ["emaranhado", "Emaranhado"], ["agarrado", "Agarrado"], ["caido", "Caído"], ["inconsciente", "Inconsciente"], ["petrificado", "Petrificado"], ["sono", "Adormecido"], ["preso", "Preso"], ["sonolento", "Sonolento"], ["enraizado", "Enraizado"], ["furia", "Fúria"], ["grito", "Grito de Batalha"], ["provocado", "Provocado"], ["defendendo", "Defendendo"], ["desarmado", "Desarmado"], ["concentrando", "Concentrando"], ["vulneravel", "Vulnerável"], ["determinado", "Determinado"], ["distraido", "Distraído"], ["exposto", "Exposto"], ["escolhido", "Escolhido"], ["protegido", "Protegido"], ["medo", "Amedrontado"], ["abalado", "Abalado"], ["histeria", "Histeria"], ["paranoico", "Paranoico"], ["confuso", "Confuso"], ["enfeiticado", "Enfeitiçado"], ["silenciado", "Silenciado"], ["amaldicoado", "Amaldiçoado"], ["marcado", "Marcado"], ["transformado", "Transformado"], ["possuido", "Possuído"], ["refletindo", "Refletindo"], ["enlouquecido", "Enlouquecido"], ["cego", "Cego"], ["surdo", "Surdo"], ["fraquejado", "Fraquejado"], ["exausto", "Exausto"], ["doente", "Doente"], ["ofuscado", "Ofuscado"], ["agigantado", "Agigantado"], ["encolhido", "Encolhido"], ["lento", "Lento"], ["acelerado", "Acelerado"], ["voando", "Voando"], ["escondido", "Escondido"], ["oculto", "Oculto"], ["invisivel", "Invisível"], ["etereo", "Etéreo"], ["escudado", "Escudado"], ["abencoado", "Abençoado"], ["inspirado", "Inspirado"], ["regeneracao", "Regeneração"]];
-  const ZONAS = [["fogo", "Fogo"], ["gelo", "Gelo"], ["raio", "Raio"], ["agua", "Água"], ["vento", "Vento"], ["terra", "Terra"], ["veneno", "Veneno"], ["nevoa", "Névoa"], ["sombra", "Sombra"], ["cura", "Cura"], ["sagrado", "Luz sagrada"], ["arcano", "Magia arcana"], ["antimagia", "Antimagia"], ["lava", "Lava"], ["areia", "Areia movediça"], ["tempestade", "Tempestade de raios"], ["nevasca", "Nevasca"], ["acida", "Chuva ácida"], ["escuridao", "Escuridão mágica"], ["teia", "Teia"], ["barreira", "Barreira de força"], ["circulo", "Círculo arcano"], ["silencio", "Silêncio"], ["toxica", "Nuvem tóxica"], ["espinhos", "Espinhos e raízes"], ["esporos", "Esporos"], ["pantano", "Pântano"], ["aura", "Aura sagrada"], ["consagrado", "Chão consagrado"], ["chamasNegras", "Chamas negras"], ["maldicao", "Maldição"], ["gelado", "Chão congelado"], ["fumaca", "Fumaça"], ["brasas", "Brasas"], ["cristais", "Muralha de cristais de gelo"], ["cinzas", "Cinzas vulcânicas"], ["correnteza", "Correnteza"], ["aguaEletrica", "Água eletrificada"], ["vortice", "Vórtice"], ["gravidade", "Gravidade pesada"], ["tempo", "Distorção do tempo"], ["runas", "Runas-armadilha"], ["selos", "Formação de selos"], ["oleo", "Óleo derramado"], ["lama", "Lama"], ["jardim", "Jardim florescendo"], ["espiritos", "Névoa de espíritos"], ["santuario", "Santuário"], ["luaSangue", "Lua de sangue"], ["chaoRachado", "Chão Rachado"], ["arapuca", "Arapuca"], ["totem", "Totem"], ["muralhaNatu", "Muralha de pedra (barra a passagem)"], ["pilarPedra", "Pilar de pedra (barra a passagem)"], ["estacas", "Estacas (dano ao entrar)"], ["domo", "Domo de proteção"], ["barricada", "Barricada de madeira"], ["muralhaFogo", "Muralha de fogo"], ["gaiola", "Gaiola (prende um alvo)"], ["muralhaOssos", "Muralha de ossos"], ["muralhaSombras", "Muralha de sombras"], ["torreVigia", "Torre de vigia"], ["ponteGelo", "Ponte de gelo"], ["pontePedra", "Ponte de pedra"], ["espelho", "Espelho mágico"]];   // (lote 240: as construções)   // (lote 239: as paredes de pedra das Cenas)
+  const ZONAS = [["fogo", "Fogo"], ["gelo", "Gelo"], ["raio", "Raio"], ["agua", "Água"], ["vento", "Vento"], ["terra", "Terra"], ["veneno", "Veneno"], ["nevoa", "Névoa"], ["sombra", "Sombra"], ["cura", "Cura"], ["sagrado", "Luz sagrada"], ["arcano", "Magia arcana"], ["antimagia", "Antimagia"], ["lava", "Lava"], ["areia", "Areia movediça"], ["tempestade", "Tempestade de raios"], ["nevasca", "Nevasca"], ["acida", "Chuva ácida"], ["escuridao", "Escuridão mágica"], ["teia", "Teia"], ["barreira", "Barreira de força"], ["circulo", "Círculo arcano"], ["silencio", "Silêncio"], ["toxica", "Nuvem tóxica"], ["espinhos", "Espinhos e raízes"], ["esporos", "Esporos"], ["pantano", "Pântano"], ["aura", "Aura sagrada"], ["consagrado", "Chão consagrado"], ["chamasNegras", "Chamas negras"], ["maldicao", "Maldição"], ["gelado", "Chão congelado"], ["fumaca", "Fumaça"], ["brasas", "Brasas"], ["cristais", "Muralha de cristais de gelo"], ["cinzas", "Cinzas vulcânicas"], ["correnteza", "Correnteza"], ["aguaEletrica", "Água eletrificada"], ["vortice", "Vórtice"], ["gravidade", "Gravidade pesada"], ["tempo", "Distorção do tempo"], ["runas", "Runas-armadilha"], ["selos", "Formação de selos"], ["oleo", "Óleo derramado"], ["lama", "Lama"], ["jardim", "Jardim florescendo"], ["espiritos", "Névoa de espíritos"], ["santuario", "Santuário"], ["luaSangue", "Lua de sangue"], ["chaoRachado", "Chão Rachado"], ["arapuca", "Arapuca"], ["totem", "Totem"], ["muralhaNatu", "Muralha de pedra (barra a passagem)"], ["pilarPedra", "Pilar de pedra (barra a passagem)"], ["estacas", "Estacas (dano ao entrar)"], ["domo", "Domo de proteção"], ["barricada", "Barricada de madeira"], ["muralhaFogo", "Muralha de fogo"], ["gaiola", "Gaiola (prende um alvo)"], ["muralhaOssos", "Muralha de ossos"], ["muralhaSombras", "Muralha de sombras"], ["torreVigia", "Torre de vigia"], ["ponteGelo", "Ponte de gelo"], ["pontePedra", "Ponte de pedra"], ["espelho", "Espelho mágico"],
+    // (lote 426) as novas: [id, nome, grupo]
+    ["sonho", "Sonho", "Mente e sonho"], ["pesadelo", "Pesadelo", "Mente e sonho"], ["hipnose", "Hipnose", "Mente e sonho"], ["ilusao", "Ilusão", "Mente e sonho"], ["olhos", "Olhos que observam", "Mente e sonho"], ["pocaSangue", "Poça de sangue", "Sangue e morte"], ["carneViva", "Carne viva", "Sangue e morte"], ["ossario", "Ossário", "Sangue e morte"], ["maosTumulo", "Mãos do túmulo", "Sangue e morte"], ["corvos", "Enxame de corvos", "Sangue e morte"], ["campoEletrico", "Campo elétrico", "Magitec"], ["vapor", "Vapor", "Magitec"], ["engrenagens", "Engrenagens", "Magitec"], ["laser", "Grade de laser", "Magitec"], ["magnetico", "Campo magnético", "Magitec"], ["aurora", "Aurora", "Céu e natureza"], ["eclipse", "Eclipse", "Céu e natureza"], ["meteoros", "Chuva de meteoros", "Céu e natureza"], ["geiser", "Gêiser", "Céu e natureza"], ["petalas", "Pétalas", "Céu e natureza"], ["redemoinho", "Redemoinho de água", "Céu e natureza"], ["estelar", "Estelar", "Magia"], ["infernal", "Infernal", "Magia"], ["aChamas", "Corpo em chamas", "Aura no personagem"], ["aAsas", "Asas de energia", "Aura no personagem"], ["aRunas", "Runas girando", "Aura no personagem"], ["aSombra", "Sombra viva", "Aura no personagem"], ["aRaios", "Corpo elétrico", "Aura no personagem"], ["aGelo", "Manto de gelo", "Aura no personagem"], ["aVento", "Ventania", "Aura no personagem"], ["aFlores", "Flores em volta", "Aura no personagem"], ["aEstrelas", "Estrelas em órbita", "Aura no personagem"], ["aSangue", "Aura de sangue", "Aura no personagem"], ["aLuz", "Halo de luz", "Aura no personagem"], ["aPoder", "Poder liberado", "Aura no personagem"]];   // (lote 240: as construções)   // (lote 239: as paredes de pedra das Cenas)
 
   const ehObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const txt = (s, n) => String(s == null ? '' : s).replace(/\s+$/, '').slice(0, n);
@@ -262,6 +265,7 @@
     if (inv && inv.atk) p.push('ataques: ' + inv.atk.map(t => t.n + ' (' + t.a + ', tier ' + ROM[t.dn] + (t.al ? ', até ' + t.al : '') + ')').join(', '));
     return p.length ? '; ' + p.join('; ') : '';
   }
+  const normCorFx = x => { const o = {}; if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) o.cor = x.cor.toLowerCase(); if (x.sat != null && int(x.sat, 0, 200, 100) !== 100) o.sat = int(x.sat, 0, 200, 100); if (x.bri != null && int(x.bri, 40, 160, 100) !== 100) o.bri = int(x.bri, 40, 160, 100); return o; };
   function normSp(x) {
     if (!ehObj(x)) return null;
     const m = de(MIRAS, x.m, 'si'), o = { m };
@@ -282,6 +286,9 @@
       // (lote 331) o raio da zona (sem ele, o da área) e como ela muda na vez de quem lançou: cresce, diminui ou pulsa,
       // d quadrados por vez, até "ate" (o máximo; no diminuir, o mínimo — 0: some)
       const zr = int(x.z.r, 0, LIM.r, 0); if (zr) o.z.r = zr;
+      // (lote 426) a cor (e a saturação e o brilho) e a forma da zona; sem forma, a da área
+      Object.assign(o.z, normCorFx(x.z));
+      if (x.z.f && FORMAS.some(k => k[0] === x.z.f) && x.z.f !== 'cone' && x.z.f !== 'line') o.z.f = x.z.f;
       if (ehObj(x.z.cr) && ['cresce', 'diminui', 'pulsa'].includes(x.z.cr.k)) o.z.cr = { k: x.z.cr.k, d: int(x.z.cr.d, 1, 5, 1), ate: int(x.z.cr.ate, 0, LIM.r * 2, x.z.cr.k === 'diminui' ? 0 : 5) };
     }
     if (ehObj(x.inv)) {
@@ -374,9 +381,10 @@
       if (c.c || c.el) h.combo = c;
     }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
+    if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) h.cor = x.cor.toLowerCase();      // (lote 426) a cor da animação (sem ela, a do elemento)
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo
-    { const fo = txt(x.forma, LIM.nome).trim(); if (fo && !/^(circ|cone|line)$/.test(fo)) h.forma = fo; }   // (lote 321: 'circ'/'cone'/'line' eram a área caindo aqui por engano)   // (lote 302) só se usa transformado nesta forma (o nome da transformação)
+    { const fo = txt(x.forma, LIM.nome).trim(); if (fo && !FORMAS.some(k => k[0] === fo)) h.forma = fo; }   // (lote 321: 'circ'/'cone'/'line' eram a área caindo aqui por engano)   // (lote 302) só se usa transformado nesta forma (o nome da transformação)
     if (x.rasc === true) h.rasc = true;
     if (Array.isArray(x.graus) && x.graus.some(Boolean)) {
       let ant = 0;
@@ -581,9 +589,12 @@
      automática (animAuto): cura → brilho; área → explosão; só em si → aura; o resto → o tiro de pixel. */
   const ANIMS = Object.freeze([
     ['tiro', 'Tiro de pixel', 'Projéteis'], ['flecha', 'Flecha', 'Projéteis'], ['faca', 'Faca girando', 'Projéteis'], ['bola', 'Bola de energia', 'Projéteis'], ['pedra', 'Pedra em arco', 'Projéteis'], ['raio', 'Raio', 'Projéteis'],
+    ['lanca', 'Lança de luz', 'Projéteis'], ['corrente', 'Correntes', 'Projéteis'], ['caveira', 'Crânio espectral', 'Projéteis'], ['feixe', 'Feixe de energia', 'Projéteis'], ['agulhas', 'Rajada de agulhas', 'Projéteis'],      // (lote 426)
     ['corte', 'Corte', 'Corpo a corpo'], ['estocada', 'Estocada', 'Corpo a corpo'], ['impacto', 'Impacto (treme)', 'Corpo a corpo'], ['garra', 'Garras', 'Corpo a corpo'],
+    ['garrasom', 'Garra de sombra', 'Corpo a corpo'], ['mordida', 'Mordida', 'Corpo a corpo'], ['cortex', 'Corte em X', 'Corpo a corpo'], ['milcortes', 'Mil cortes', 'Corpo a corpo'], ['punho', 'Punho gigante', 'Corpo a corpo'],
     ['explosao', 'Explosão', 'Área'], ['onda', 'Onda de choque', 'Área'], ['chuva', 'Chuva de meteoros', 'Área'], ['nevoa', 'Névoa', 'Área'], ['raioceu', 'Raio do céu', 'Área'],
-    ['cura', 'Brilho de cura', 'Cura e buffs'], ['escudo', 'Escudo', 'Cura e buffs'], ['aura', 'Aura', 'Cura e buffs'],
+    ['espadas', 'Chuva de espadas', 'Área'], ['pilar', 'Pilar de energia', 'Área'], ['brotar', 'Espinhos do chão', 'Área'], ['tornado', 'Tornado', 'Área'], ['implosao', 'Implosão', 'Área'], ['florada', 'Explosão de pétalas', 'Área'],
+    ['cura', 'Brilho de cura', 'Cura e buffs'], ['escudo', 'Escudo', 'Cura e buffs'], ['aura', 'Aura', 'Cura e buffs'], ['selo', 'Selo mágico', 'Cura e buffs'], ['asas', 'Asas se abrem', 'Cura e buffs'],
   ]);
   function animAuto(h) {
     const sp = h && h.sp; if (!sp) return 'aura';

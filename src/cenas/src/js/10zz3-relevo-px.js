@@ -94,6 +94,7 @@ const RelevoPx = (() => {
     for (const e of px.o || []) {
       if (e[0] === 'b' || e[0] === 'X' || e[0] === 'q') tapaRet(Math.min(e[1], e[3]), Math.min(e[2], e[4]), Math.max(e[1], e[3]), Math.max(e[2], e[4]));
       else if (e[0] === 'h') { const r = Math.max(e[4], e[5]) / 2; tapaRet(e[1] - r, e[2] - r, e[1] + r, e[2] + r); }
+      else if (e[0] === 'B' && e[6] > 0) { const L = Math.hypot(e[3] - e[1], e[4] - e[2]) || 1, r2 = e[6] / 2; for (let t = -1; t <= L + 1; t += 0.5) { const x = e[1] + (e[3] - e[1]) * t / L, y = e[2] + (e[4] - e[2]) * t / L; tapaRet(x - r2, y - r2, x + r2, y + r2); } }      // (lote 428: nem em cima da ponte)
       else if (e[0] === 'o') tapaRet(e[1] - e[3], e[2] - e[3], e[1] + e[3], e[2] + e[3]);
       else if (e[0] === 'W' && Array.isArray(e[3])) { const fl = e[3], hw = (e[1] || 1) / 2 + 0.6; for (let n = 0; n + 3 < fl.length; n += 2) { const ax = fl[n], ay = fl[n + 1], bx = fl[n + 2], by = fl[n + 3], L = Math.hypot(bx - ax, by - ay) || 1; for (let t = 0; t <= L; t += 0.25) { const x = ax + (bx - ax) * t / L, y = ay + (by - ay) * t / L; tapaRet(x - hw, y - hw, x + hw, y + hw); } } }
     }

@@ -61,6 +61,8 @@ const HabAcao = (() => {
       return { k: 'line', x: cx, y: cy, r, w: 1, ang: 60, dir };
     }
     if (sp.f === 'circ') return { k: 'circ', x, y, r, w: 1, ang: 60, dir: 0 };
+    // (lote 426) as formas novas: no lugar clicado, viradas para longe de quem usa
+    if (sp.f && FX.FORMAS.some(k => k[0] === sp.f)) return Object.assign({ k: sp.f, x, y, r, w: 1, ang: 60, dir: sp.f === 'quad' || sp.f === 'cruz' ? 0 : Math.round(dir), rw: r * 2, rh: r * 1.2 }, sp.f === 'mancha' ? { fs: 1 + ((Math.round(x) * 31 + Math.round(y) * 17) % 9973 + 9973) % 9973 } : null, sp.f === 'anel' ? { furo: 0.55 } : null);
     return null;
   }
   function dentro(area, sc, de, sp) {
@@ -185,6 +187,7 @@ const HabAcao = (() => {
   const HEX = /^#[0-9a-f]{6}$/i;
   const COR_EL = { FOGO: '#f08a3c', AGUA: '#4d9be8', PEDRA: '#b08a63', GELO: '#9fe0f0', TROVAO: '#f2d64b', PLANTA: '#6fbf5a', VENTO: '#b8e6d0', LUZ: '#fff1b0', SOMBRAS: '#8a6fd1', PSI: '#e07ad8' };   // (sem o rules.js)
   function corDaHab(h) {
+    if (HEX.test(h.cor || '')) return h.cor;                 // (lote 426) a cor que o mestre escolheu para a animação
     const R = window.TC && window.TC.rules, Hb = window.TC && window.TC.habilidades;
     if (h.el && R && R.ELEM_INFO && R.ELEM_INFO[h.el]) return R.ELEM_INFO[h.el].cor;
     if (h.el && COR_EL[h.el]) return COR_EL[h.el];
@@ -234,7 +237,7 @@ const HabAcao = (() => {
       }
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
-      const via = longe && /^(tiro|flecha|faca|bola|pedra|raio)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
+      const via = longe && /^(tiro|flecha|faca|bola|pedra|raio|lanca|corrente|caveira|feixe|agulhas)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
       if (via) {
         const f1 = Object.assign({}, f, { x1: via.a[0], y1: via.a[1], np: 1 }), f2 = Object.assign({}, f, { x0: via.b[0], y0: via.b[1] });
         App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f1));
@@ -562,16 +565,22 @@ const HabAcao = (() => {
     let avisosEx = [];
     Store.tx(pl.hab.nome, () => {
       // a zona no chão
-      if (esc.zona && sp.z && pl.area) {
-        const a = pl.area;
-        const rz = sp.z.r > 0 ? sp.z.r : a.r;      // (lote 331) o raio da zona: o dela, ou o da área
-        Store.add('effects', comVida(Object.assign({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: a.k, x: a.x, y: a.y, r: rz, w: a.w || 1, rw: 3, rh: 2, ang: a.ang || 60, dir: a.dir || 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }, zcDe(sp.z, rz))));
-      } else if (esc.zona && sp.z && !pl.area) {
-        const umaCel = (FX.P[sp.z.fx] || {}).k === 'quad';      // (lote 240) a Gaiola, o Pilar, a Torre: uma cédula no lugar (ou em volta do alvo)
-        const rz = umaCel && !(sp.z.r > 0) ? 0.5 : sp.z.r > 0 ? sp.z.r : Math.max(0.5, Number(sp.r) || 1);      // (lote 331)
-        Store.add('effects', comVida(Object.assign({ id: uid('fx'), fx: FX.P[sp.z.fx] ? sp.z.fx : 'fogo', k: umaCel && !(sp.z.r > 0) ? 'quad' : 'circ', x: pl.x, y: pl.y, r: rz, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8,
-          token: null, gm: false, by: quem || undefined, pb: true, seed: Math.floor(Math.random() * 99998) + 1, dur: clamp(sp.z.t || 1, 1, 20), dur0: clamp(sp.z.t || 1, 1, 20), at: vez ? vez.id : null, apply: null }, zcDe(sp.z, rz))));
+      // (lote 426) a zona com a cor e a forma do editor; a aura no corpo vai presa a quem a recebe
+      if (esc.zona && sp.z) {
+        const pr = FX.P[sp.z.fx] || {}, fx = FX.P[sp.z.fx] ? sp.z.fx : 'fogo', d = clamp(sp.z.t || 1, 1, 20), extra = {};
+        for (const k of ['cor', 'sat', 'bri']) if (sp.z[k] != null) extra[k] = sp.z[k];
+        const base = { fx, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.8, token: null, gm: false, by: quem || undefined, pb: true, dur: d, dur0: d, at: vez ? vez.id : null, apply: null };
+        const nova = o => Store.add('effects', FX.arruma(comVida(Object.assign({ id: uid('fx') }, base, { seed: Math.floor(Math.random() * 99998) + 1 }, extra, o))));
+        if (pr.corpo) {
+          const quais = pl.alvos.length ? pl.alvos.filter(id => local || !esc.alvos[id] || esc.alvos[id].on) : [de.id];
+          for (const id of quais.length ? quais : [de.id]) { const t = sc.tokens.find(x => x.id === id); if (t && !(local && t.id !== de.id)) nova({ k: 'circ', x: t.x, y: t.y, r: sp.z.r > 0 ? sp.z.r : pr.rr || 0.4, token: t.id }); }
+        } else {
+          const a = pl.area, umaCel = !a && pr.k === 'quad';      // (lote 240) a Gaiola, o Pilar, a Torre: uma cédula no lugar (ou em volta do alvo)
+          const rz = sp.z.r > 0 ? sp.z.r : a ? a.r : umaCel ? 0.5 : Math.max(0.5, Number(sp.r) || 1);      // (lote 331) o raio da zona: o dela, ou o da área
+          const o = a ? { k: a.k, x: a.x, y: a.y, r: rz, w: a.w || 1, ang: a.ang || 60, dir: a.dir || 0, rw: rz * 2, rh: rz * 1.2, fs: a.fs, furo: a.furo } : { k: umaCel && !(sp.z.r > 0) ? 'quad' : 'circ', x: pl.x, y: pl.y, r: rz };
+          if (sp.z.f && (!a || a.k !== 'line')) { o.k = sp.z.f; if (o.k === 'mancha') o.fs = Math.floor(Math.random() * 99998) + 1; if (o.k === 'anel') o.furo = 0.55; else delete o.furo; o.rw = rz * 2; o.rh = rz * 1.2; }
+          nova(Object.assign(o, zcDe(sp.z, rz)));
+        }
       }
       // a invocação comum: no lugar clicado (ou em volta de quem usa)
       if (esc.inv && sp.inv && !sp.inv.clone) {
@@ -795,5 +804,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { areaDe, ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

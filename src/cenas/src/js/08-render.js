@@ -1249,6 +1249,7 @@ const Render = (() => {
       }
     }
     ctx.setLineDash([]);
+    { const b = Tools.bordaAgora && Tools.bordaAgora(); if (b) label(ctx, b.txt, b.x, b.y - 22 * px, px, { size: 15 }); }      // (lote 426) o tamanho, enquanto se puxa a borda
     for (const hd of Tools.handles()) {
       ctx.beginPath();
       if (hd.round) ctx.arc(hd.x, hd.y, 5.5 * px, 0, TAU); else ctx.rect(hd.x - 4.5 * px, hd.y - 4.5 * px, 9 * px, 9 * px);
@@ -1329,13 +1330,13 @@ const Render = (() => {
      projéteis (tiro, flecha, faca, bola, pedra, raio) voam de quem usou até o alvo e estouram; corpo a corpo (corte,
      estocada, impacto, garra) acontecem no alvo; área (explosao, onda, chuva, nevoa, raioceu) no centro da área; cura e
      buffs (cura, escudo, aura) em quem recebe. Cada uma dura ~1,1 s (a chuva, 1,5 s). */
-  const FX_DUR = { chuva: 1500, nevoa: 1500, aura: 1300, bala: 800 };
+  const FX_DUR = Object.assign({ chuva: 1500, nevoa: 1500, aura: 1300, bala: 800 }, Golpes.DUR);
   const PROJ = { tiro: 1, flecha: 1, faca: 1, bola: 1, pedra: 1, raio: 1, bala: 1 };
   /* (lote 304) A magia com o jeito do elemento, o contato com o chão e a luz. Por cima da animação escolhida (tiro, bola,
      onda…): no caminho, o rastro do elemento; no impacto, o efeito dele (labareda, cristais, raio do céu, respingo, pedras,
      cipós, redemoinho, coluna de luz, tentáculos de sombra, anéis rosa); no chão, a onda de poeira (ou o respingo, se cair
      na água); e a luz da magia, que clareia em volta por um instante. Tudo em pontos (passa pelo pixel da cena). */
-  function tempoDoImpacto(f) { const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
+  function tempoDoImpacto(f) { const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; if (Golpes.VOO[an]) return f.x1 != null ? Golpes.VOO[an] * dur : 0; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
   const EL_COR = { FOGO: ['#ffe27a', '#ff9a3a', '#e0482a', '#6a5a58'], GELO: ['#ffffff', '#bfe8ff', '#6fb8e8', '#3a78b0'], TROVAO: ['#ffffff', '#fff27a', '#9fd8ff', '#5a7aff'],
     AGUA: ['#ffffff', '#9fd8ff', '#4f9ae0', '#2a5a9a'], PLANTA: ['#c8f07a', '#7fc84a', '#3f8a35', '#6a4a2a'], VENTO: ['#ffffff', '#e0f0f0', '#b8d8d0', '#90b0a8'],
     LUZ: ['#ffffff', '#fff6c8', '#ffe27a', '#ffc84a'], SOMBRAS: ['#9a6ac8', '#5a3a7a', '#2a1a3a', '#0e0814'], PSI: ['#ffd0f0', '#ff8ad8', '#d050b0', '#7a2a7a'],
@@ -1431,6 +1432,8 @@ const Render = (() => {
       const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.min(1, (now - f.t0) / dur), cor = f.c || '#ffd27a';
       const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
       const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
+      // (lote 426) os golpes novos moram no 06f-golpes.js
+      if (Golpes.tem(an)) { try { Golpes.desenhar(ctx, an, { now, age, C, q, sq, x0: f.x0, y0: f.y0, x1: f.x1, tx, ty, R0, seed: f.seed || 1, cor, er: f.er, np: f.np, parado: still }); } catch (e) { /* enfeite */ } continue; }
       // ---- o voo ----
       if (voa && age < voo && !still) {
         const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);
@@ -1685,6 +1688,55 @@ const Render = (() => {
      fechada) e os que ficam debaixo de um telhado no mapa em pixel (as casas e os prédios). Um lugar ao ar livre dentro
      do prédio (um pátio sem teto, uma parede caída) continua com clima. Guardado até as paredes mudarem. */
   const ABRIGO = new WeakMap();
+  /* (lote 428) Os telhados fechados do mapa em pixel, em quadrados: [{ x0, y0, x1, y1, r? }] (r: a torre redonda ou a cúpula) */
+  const FECHADOS = { px: null, n: -1, lista: [] }, OLHA = {};
+  function listaFechados(sc) {
+    const ob = sc.px.o || []; if (FECHADOS.px === sc.px && FECHADOS.n === ob.length + ':' + (sc.px.n || 0)) return FECHADOS.lista;
+    const out = [];
+    for (const o of ob) {
+      if (!Array.isArray(o) || !Number.isFinite(o[1])) continue;
+      if (o[0] === 'h' && o[6] !== 'ruina') { const v = Math.abs((o[3] || 0) % 180) > 45 && Math.abs((o[3] || 0) % 180) < 135, w2 = (v ? o[4] : o[5]) / 2, h2 = (v ? o[5] : o[4]) / 2; out.push({ x0: o[1] - w2, y0: o[2] - h2, x1: o[1] + w2, y1: o[2] + h2 }); }
+      else if (o[0] === 'b' || o[0] === 'q') out.push({ x0: Math.min(o[1], o[3]), y0: Math.min(o[2], o[4]), x1: Math.max(o[1], o[3]), y1: Math.max(o[2], o[4]) });
+      else if (o[0] === 'o' || o[0] === 'c') out.push({ x0: o[1] - o[3], y0: o[2] - o[3], x1: o[1] + o[3], y1: o[2] + o[3], r: o[3] });
+    }
+    FECHADOS.px = sc.px; FECHADOS.n = ob.length + ':' + (sc.px.n || 0); FECHADOS.lista = out; return out;
+  }
+  function telhadosFechados(sc, vo, base, W, H, naVista) {
+    if (sc.tetos === false) return;
+    const lista = listaFechados(sc); if (!lista.length) return;
+    const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell, agora = performance.now();
+    // o que o jogador vê agora e o que já explorou, um ponto por quadrado (refeito a cada ~1/4 de segundo)
+    if (OLHA.sc !== sc.id || !OLHA.t || agora - OLHA.t > 250) {
+      const cv2 = OLHA.cv || (OLHA.cv = document.createElement('canvas')); if (cv2.width !== C || cv2.height !== R) { cv2.width = C; cv2.height = R; }
+      const g2 = cv2.getContext('2d', { willReadFrequently: true }), ler = im => { g2.clearRect(0, 0, C, R); g2.drawImage(im, 0, 0, C, R); return g2.getImageData(0, 0, C, R).data; };
+      OLHA.v = ler(vo.vis); OLHA.e = vo.exp ? ler(vo.exp) : null; OLHA.sc = sc.id; OLHA.t = agora;
+    }
+    const em = (d, i, j) => !!d && i >= 0 && j >= 0 && i < C && j < R && d[(j * C + i) * 4 + 3] > 40;
+    const daGente = []; for (const tk of sc.tokens) if (!tk.prop && tk.owner && !tk.hidden) { const [x, y] = tokC(tk, sc); daGente.push([x / cell, y / cell]); }
+    const passa = (k, d) => {      // algum quadrado encostado na volta do telhado é visto?
+      const i0 = Math.floor(k.x0 + 0.02) - 1, j0 = Math.floor(k.y0 + 0.02) - 1, i1 = Math.ceil(k.x1 - 0.02), j1 = Math.ceil(k.y1 - 0.02);
+      for (let i = i0; i <= i1; i++) if (em(d, i, j0) || em(d, i, j1)) return true;
+      for (let j = j0; j <= j1; j++) if (em(d, i0, j) || em(d, i1, j)) return true;
+      return false;
+    };
+    const kx = base.width / W, ky = base.height / H, novo = new Path2D(), velho = new Path2D(); let nv = 0, ne = 0;
+    for (const k of lista) {
+      const x = k.x0 * cell, y = k.y0 * cell, w = (k.x1 - k.x0) * cell, h2 = (k.y1 - k.y0) * cell; if (!naVista(x + w / 2, y + h2 / 2, Math.max(w, h2))) continue;
+      if (daGente.some(([a, b]) => a > k.x0 && a < k.x1 && b > k.y0 && b < k.y1)) continue;      // (alguém da mesa está ali dentro ou em cima: nada cobre)
+      const v = passa(k, OLHA.v), e = !v && passa(k, OLHA.e); if (!v && !e) continue;
+      const P = v ? novo : velho; if (v) nv++; else ne++;
+      if (k.r) { P.moveTo(x + w, y + h2 / 2); P.arc(x + w / 2, y + h2 / 2, w / 2, 0, Math.PI * 2); } else P.rect(x, y, w, h2);
+    }
+    for (const [n, P, a] of [[ne, velho, 0.45], [nv, novo, 1]]) {
+      if (!n) continue;
+      ctx.save(); ctx.clip(P, 'nonzero');
+      if (a < 1) { ctx.fillStyle = '#06080e'; ctx.fill(P); }      // (o que só foi explorado fica esmaecido, como o resto)
+      ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(base, 0, 0, base.width, base.height, 0, 0, W, H);
+      if (vo.dark) { ctx.imageSmoothingEnabled = true; ctx.drawImage(vo.dark, 0, 0, vo.w, vo.h); }
+      ctx.restore();
+    }
+    void kx; void ky;
+  }
   function abrigoDe(sc) {
     const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell; if (!C || !R || C * R > 40000) return null;
     let assin = C + 'x' + R + ':' + sc.walls.length + ':' + (sc.andaresJ || []).map(a => a.x0 + (a.teto ? 't' : '')).join('');
@@ -1693,7 +1745,9 @@ const Render = (() => {
     const ant = ABRIGO.get(sc); if (ant && ant.assin === assin) return ant.path;
     const cobre = new Uint8Array(C * R);
     // os telhados do pixel (casas 'h' e prédios 'b'): o retângulo, virado pelo ângulo
-    if (ob) for (const o of ob) if ((o[0] === 'h' || o[0] === 'b') && Number.isFinite(o[1])) {
+    if (ob) for (const o of ob) if (o[0] === 'b' && Number.isFinite(o[1])) {      // (lote 428) o prédio vem pelos cantos (antes era lido como a casa, e o "abrigo" caía em lugar errado: até na ponte)
+      for (let j = Math.max(0, Math.floor(Math.min(o[2], o[4]) + 0.5)); j + 0.5 < Math.min(R, Math.max(o[2], o[4])); j++) for (let i = Math.max(0, Math.floor(Math.min(o[1], o[3]) + 0.5)); i + 0.5 < Math.min(C, Math.max(o[1], o[3])); i++) cobre[j * C + i] = 1;
+    } else if (o[0] === 'h' && Number.isFinite(o[1])) {
       const a = (o[3] || 0) * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, hw = (o[4] || 1) / 2, hd = (o[5] || 1) / 2;
       const rr = Math.ceil(Math.hypot(hw, hd));
       for (let j = Math.max(0, Math.floor(o[2] - rr)); j <= Math.min(R - 1, Math.ceil(o[2] + rr)); j++) for (let i = Math.max(0, Math.floor(o[1] - rr)); i <= Math.min(C - 1, Math.ceil(o[1] + rr)); i++) {
@@ -2202,6 +2256,10 @@ const Render = (() => {
     // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
     { const olhos = sc.tokens.filter(tk => tk.prop === 'olhosEscuro' && (gm || !tk.hidden));
       if (olhos.length) { const L = fontesDeLuz(sc, gm); for (const tk of olhos) { const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 2) || L.some(l => Math.hypot(x - l.x, y - l.y) < l.dim * 0.8)) continue; ctx.save(); ctx.globalAlpha = tk.hidden ? 0.5 : 1; ctx.translate(x, y); Props.P.olhosEscuro.draw(ctx, R, tk, hashStr(tk.id) % 7, 0, tk); ctx.restore(); } } }
+    // (lote 428) os telhados das casas fechadas: quem está do lado de fora vê o telhado inteiro, e não um buraco preto atrás da
+    // parede. O telhado é tirado do próprio mapa e pintado por cima da névoa (com a escuridão da cena); quem está escondido
+    // lá dentro continua escondido, embaixo dele.
+    if (!gm && vo.fog && vo.vis && pxTetos && sc.px) { try { telhadosFechados(sc, vo, pxTetos, W, H, naVista); } catch (e) { console.error(e); } }
     if (tetosVis.length) { ctx.save(); ctx.imageSmoothingEnabled = false; for (const [c2, X, Y, Wd, Hd] of tetosVis) ctx.drawImage(c2, X, Y, Wd, Hd); ctx.restore(); }      // (lote 403)
 
     // Véu do mestre: por cima do mapa, dos desenhos, dos efeitos e dos tokens; por baixo de tudo o que é da interface.

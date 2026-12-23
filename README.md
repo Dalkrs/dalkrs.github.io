@@ -369,6 +369,28 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Só pixel, telhados e bugs das cidades (lotes 427 e 428)
+
+- **Nenhum gerador volta à imagem pintada.** `Pixelizar.planoSeguro` (`10f2z-pixelizar.js`): o plano; se falhar, sem a pintura;
+  depois só o chão lido; por fim o chão limpo. Entraram os que faltavam: o Mapa de bairros (e cada bairro), a prévia da
+  Furtividade, a Sede do clã e a cena de exemplo. `window.__semPixelTeste` só existe para os testes antigos.
+- **A prova**: `src/cenas/test/lote428.js` clica em todas as opções de todos os lugares, cria a cena e acusa qualquer fundo
+  pintado (uns 770 mapas; `PARTE=0/2` e `1/2` dividem em dois). Lugar novo no gerador entra sozinho.
+- **Telhados por fora** (`telhadosFechados`, `08-render.js`): o jogador que vê a volta da casa vê o telhado inteiro, por cima da
+  névoa e com a escuridão da cena; quem está lá dentro segue escondido.
+- **A ponte é uma peça**: `['B', ax, ay, bx, by, material, largura]`. O navio também: `['navio', …]`. `arrumaPecas` tira peça em
+  cima de peça. `cidadeAntiga` (`06z-pixel.js`) conserta as cidades já criadas só no desenho: a cena guardada não muda.
+- Testes: `lote428.js`, `lote429.js`.
+
+### Efeitos: formas, cores, zonas, auras e golpes (lote 426)
+
+- 15 formas (`FX.FORMAS`, `06-fx.js`), com mancha irregular, à mão e quadrados pintados; tamanho puxando pela borda.
+- Cor, saturação e claro/escuro por efeito (`cor`, `sat`, `bri`), traduzidos na hora de desenhar.
+- 21 zonas e 12 auras (`06e-fx-novos.js`), 18 golpes (`06f-golpes.js`). Aba "Meus" em Efeitos (`prefs.meusFx`).
+- O editor de habilidades (`fichas/habilidades.js`) usa as mesmas zonas, formas e cores. Consertado: desde o lote 381, um
+  comentário no meio da linha fazia salvar apagar elemento, tipo de dano, "proibida" e custo de manter.
+- Testes: `lote426.js`, `lote427.js`, `src/tests/hab-efeitos-lote426.test.js`.
+
 ### Recarregar as energias? e a arrumação do banco (lote 425)
 
 - **A pergunta** (pedido do Bruno): ao começar e ao encerrar o combate, se alguma energia de quem luta não está no

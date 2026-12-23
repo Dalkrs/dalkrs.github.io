@@ -253,7 +253,7 @@ const Gerador = (() => {
         try { const g = fundo.getContext('2d'), pint = L.pintarPx && !E.plano.arredores ? L.pintarPx : E.plano.arredores ? pelaPrevia
             : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
             : !E.plano.pintados ? pelaPrevia : null,
-            pl = Pixelizar.plano(E.plano, pint);
+            pl = Pixelizar.planoSeguro(E.plano, pint);
           // as paredes do plano (o interior) viram os muros de pedra na prévia, com as portas em azul por cima
           const mx = (pl.W - E.plano.W) / 2, my = (pl.H - E.plano.H) / 2, PAR = Array.isArray(E.plano.paredes) && pl.muros ? E.plano.paredes.filter(w => w && w.x1 != null) : [];
           if (PAR.length) {
@@ -269,6 +269,7 @@ const Gerador = (() => {
             for (const m of k.moveis || []) if (m && Props.P[m.id]) movA.push({ id: m.id, x: m.x + aA, y: m.y + aA, w: m.fw || m.s || 1, h: m.fh || m.s || 1, rot: m.rot || 0 });
           }
           const pc = PixelMapa.desenhar(pl); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, pl.W * cell, pl.H * cell);
+          if (L.id === 'cidade' && E.plano.modo === 'bairros') Cidade.tomNaPrevia(g, E.plano, cell);      // (lote 427)
           // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
           if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }
           if (movA.length && typeof Props !== 'undefined') objetosEmPixel(g, movA, mx, my, pl.W, pl.H, cell);      // (lote 366: em pixel, como no mapa)

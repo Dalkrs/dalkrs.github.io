@@ -1301,6 +1301,22 @@ const Cidade = (() => {
   // os dados com que o mapa de bairros refaz a cidade (para recortar um bairro)
   // (o traçado vai sempre pela semente dele: refazer a cidade dá a mesma, mesmo quando um prédio travado não coube)
   const geradoDe = (p, o) => ({ lugar: 'cidade', o: Object.assign({}, o, { modo: 'bairros' }), seed: p.seed, trava: Object.assign({ predios: [] }, travaDe(p), { ruas: p.sRuas }) });
+  // (lote 427) os bairros, como áreas de cor: [{ b, cor, pts }] (o contorno das casas de cada um, em quadrados)
+  const COR_BAIRRO = { centro: '#ffd24a', nobres: '#a878e8', mercado: '#ff9a3a', pobres: '#a87848', quartel: '#e0504a', rio: '#4a9ae0', porto: '#3ac8c0' };
+  function tonsDosBairros(p) {
+    const out = [];
+    for (const b of Object.keys(BAIRROS)) {
+      const L = LETRA[b], cels = [];
+      for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) if (p.bairros.grade[j * p.W + i] === L) cels.push(i, j);
+      if (cels.length < 8) continue;
+      for (const v of FX.contornos({ fx: 'fogo', k: 'cels', x: 0, y: 0, cels }, { cell: 1, tokens: [] })) {
+        let a = 0; v.forEach((q, i) => { const w = v[(i + 1) % v.length]; a += q[0] * w[1] - w[0] * q[1]; });
+        if (a / 2 >= 6) out.push({ b, cor: COR_BAIRRO[b] || '#ffffff', pts: v });      // (as voltas de fora; os miolos e os farelos, não)
+      }
+    }
+    return out;
+  }
+  function tomNaPrevia(g, p, c) { if (p.modo !== 'bairros') return; g.save(); for (const q of tonsDosBairros(p)) { g.beginPath(); q.pts.forEach(([x, y], i) => (i ? g.lineTo(x * c, y * c) : g.moveTo(x * c, y * c))); g.closePath(); g.globalAlpha = 0.28; g.fillStyle = q.cor; g.fill(); g.globalAlpha = 0.9; g.strokeStyle = q.cor; g.lineWidth = Math.max(1, Math.round(c * 0.2)); g.stroke(); } g.restore(); }
   /* Monta a cena do plano. ex: { hora, clima, o } — a hora, o clima e as escolhas (o mapa de bairros as guarda). */
   async function criar(p, nome, ex) {
     ex = ex || {};
@@ -1312,11 +1328,15 @@ const Cidade = (() => {
     sc.weather = { k: WEATHERS.some(w => w[0] === ex.clima) ? ex.clima : '', pow: 0.6 };
     sc.bgColor = (Vila.PAL[p.terreno] || Vila.PAL.campo).base;
     sc.bg.stretch = true;
+    const antigo = !ex.pixel && Pixelizar.soTeste();
     if (bairros) {
-      // a cidade vista de longe: cada quadrado vale dois (3 m); um marcador em cada bairro
-      sc.cols = Math.ceil(p.W / 2); sc.rows = Math.ceil(p.H / 2); sc.grid.unit = 3;
+      // a cidade vista de longe; um marcador em cada bairro. (lote 427) em pixel, com o tom de cada bairro por cima; o mapa
+      // sai no tamanho da cidade (antes, cada quadrado valia dois, numa imagem pintada)
+      const div = antigo ? 2 : 1;
+      sc.cols = Math.ceil(p.W / div); sc.rows = Math.ceil(p.H / div); if (antigo) sc.grid.unit = 3;
       sc.fog.dynamic = false;
-      try { const cv = pintar(p, resolucao(sc.cols, sc.rows) / 2, true); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+      if (antigo) { try { const cv = pintar(p, resolucao(sc.cols, sc.rows) / 2, true); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
+      else { Pixelizar.aplicar(sc, p, (q, c) => pintar(q, c, false), true, ex.hora === 'breu' ? 'noite' : ex.hora); tonsDosBairros(p).forEach(q => sc.shapes.push({ id: uid('sh'), k: 'poly', pts: q.pts.flatMap(([x, y]) => [x * sc.cell, y * sc.cell]), f: q.cor, s: q.cor, sw: Math.round(sc.cell * 0.12), a: 0.3, lock: true, top: false, gm: false })); }
       for (const [b, info] of Object.entries(BAIRROS)) {
         const L = LETRA[b], cel = [];
         for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) if (p.bairros.grade[j * p.W + i] === L) cel.push([i, j]);
@@ -1324,19 +1344,19 @@ const Cidade = (() => {
         // no meio do bairro (a casa dele mais perto do centro das casas dele)
         const mx = cel.reduce((s, q) => s + q[0], 0) / cel.length, my = cel.reduce((s, q) => s + q[1], 0) / cel.length;
         const [ci, cj] = cel.reduce((m, q) => (Math.hypot(q[0] - mx, q[1] - my) < Math.hypot(m[0] - mx, m[1] - my) ? q : m));
-        const t = Props.novo(sc, 'entrada', Math.floor(ci / 2) * sc.cell, Math.floor(cj / 2) * sc.cell, 1, true);
+        const t = Props.novo(sc, 'entrada', Math.floor(ci / div) * sc.cell, Math.floor(cj / div) * sc.cell, antigo ? 1 : 2, true);
         t.name = 'Entrada: ' + info.curto; t.gera = { b };
         sc.tokens.push(t);
       }
       // o relevo, na escala do mapa (cada quadrado vale dois)
-      if (ex.relevo !== false) for (const r of p.relevo || []) sc.shapes.push(Estilos.terrenoNaCena(Estilos.moverRelevo(r, 0, 0, 0.5), sc.cell, 0, 0));
+      if (ex.relevo !== false) for (const r of p.relevo || []) sc.shapes.push(Estilos.terrenoNaCena(Estilos.moverRelevo(r, 0, 0, 1 / div), sc.cell, 0, 0));
       sc.gerado = geradoDe(p, ex.o || {});
     } else {
       sc.cols = p.W; sc.rows = p.H;
       sc.fog.dynamic = true; sc.fog.explored = true;
       // (lote 252) "Desenho em pixel": o plano vira o sc.px e não sobe imagem de fundo
       let px = null;
-      if (ex.pixel) { try { px = Pixelizar.plano(p, (q, c) => pintar(q, c, false)); if (!PixelMapa.valido(px)) px = null; } catch (e) { console.error(e); px = null; } }
+      if (!antigo) px = Pixelizar.planoSeguro(p, (q, c) => pintar(q, c, false));
       if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
       else { try { const cv = pintar(p, resolucao(p.W, p.H), false); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
       montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
@@ -1411,7 +1431,8 @@ const Cidade = (() => {
     sc.cols = p.W; sc.rows = p.H; sc.tone = fora.tone; sc.light = fora.light; sc.weather = Object.assign({}, fora.weather);
     sc.fog.dynamic = true; sc.fog.explored = true; sc.bg.stretch = true;
     sc.bgColor = (Vila.PAL[p.terreno] || Vila.PAL.campo).base;
-    const cv = pintar(p, resolucao(p.W, p.H), false), a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id;
+    // (lote 427) o bairro também em pixel (era o último da cidade no desenho pintado antigo)
+    if (!Pixelizar.aplicar(sc, p, (q, c) => pintar(q, c, false), !!fora.px, fora.tone === 'breu' ? 'noite' : fora.tone)) { const cv = pintar(p, resolucao(p.W, p.H), false), a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; }
     montar(sc, p, sc.cell, { relevo: !(g.o && g.o.relevo === false) });
     // a Saída de volta: na praça, ao lado da fonte (se a praça cai no bairro); senão, na beira do recorte mais perto dela
     const naPraca = p.praca.x > 1 && p.praca.y > 1 && p.praca.x < p.W - 1 && p.praca.y < p.H - 1;
@@ -1433,9 +1454,11 @@ const Cidade = (() => {
     if (!p) { UI.toast('Esse bairro não existe mais nesta cidade.'); return; }
     const cv = h('canvas', { class: 'ger-cv', id: 'bai-prev', width: 460, height: 330, 'aria-label': 'Prévia do bairro' });
     try {
-      const pc = Math.max(4, Math.floor(Math.min(460 / p.W, 330 / p.H))), fundo = pintar(p, pc, false), g2 = cv.getContext('2d');
-      cv.width = fundo.width; cv.height = fundo.height; g2.drawImage(fundo, 0, 0);
-      if (!(g.o && g.o.relevo === false)) Estilos.relevoNaPrevia(g2, p.relevo, p.formas, pc, 1.5);
+      const g2 = cv.getContext('2d');
+      let pc = Math.max(4, Math.floor(Math.min(460 / p.W, 330 / p.H)));
+      if (Pixelizar.soTeste()) { const fundo = pintar(p, pc, false); cv.width = fundo.width; cv.height = fundo.height; g2.drawImage(fundo, 0, 0); }
+      else pc = Pixelizar.previa(cv, p, (q, c) => pintar(q, c, false), 460, 330);
+      if (Pixelizar.soTeste() && !(g.o && g.o.relevo === false)) Estilos.relevoNaPrevia(g2, p.relevo, p.formas, pc, 1.5);
     } catch (e) { console.error(e); }
     const inNome = h('input', { id: 'bai-nome', class: 'in', type: 'text', maxlength: 60, autocomplete: 'off', value: `${fora.name} — ${BAIRROS[t.gera.b].curto}`, 'aria-label': 'Nome da cena' });
     UI.modal({
@@ -1461,7 +1484,7 @@ const Cidade = (() => {
   /* ================= a prévia e o lugar, para a janela do gerador ================= */
   function resumo(p) {
     const n = p.predios.length;
-    return `${n} ${n === 1 ? 'prédio' : 'prédios'}` + (n < p.pedidos ? ` (couberam ${n} dos ${p.pedidos})` : '') + ` · ${p.W} × ${p.H} quadrados` + (p.modo === 'bairros' ? ` (no mapa, ${Math.ceil(p.W / 2)} × ${Math.ceil(p.H / 2)})` : '') +
+    return `${n} ${n === 1 ? 'prédio' : 'prédios'}` + (n < p.pedidos ? ` (couberam ${n} dos ${p.pedidos})` : '') + ` · ${p.W} × ${p.H} quadrados` + (p.modo === 'bairros' && Pixelizar.soTeste() ? ` (no mapa, ${Math.ceil(p.W / 2)} × ${Math.ceil(p.H / 2)})` : '') +
       (p.ring ? ' · muralha' + (p.muroForma === 'redonda' ? ' redonda' : p.muroForma === 'irregular' ? ' irregular' : '') + ' com ' + p.portoes.length + (p.portoes.length === 1 ? ' portão' : ' portões') : '') +
       (p.rio ? textoDoRio(p) : '') +
       (p.mar ? ' · mar com o cais' + (p.mar.navios.length ? ' e ' + (p.mar.navios.length === 1 ? 'um navio' : p.mar.navios.length + ' navios') : '') : '') +
@@ -1537,5 +1560,5 @@ const Cidade = (() => {
     dica: 'Clique numa parte da prévia (um prédio, ou as ruas e a praça — o traçado) para travar: ela fica igual quando você gera outro.',
     nota: 'Cena completa: a cidade inteira numa cena grande, com as paredes de cada prédio e um marcador de Entrada (só seu) na porta de cada um — dois cliques nele geram o interior. Mapa de bairros: a cidade vista de longe, com um marcador em cada bairro — dois cliques geram o bairro, recortado da cidade, numa cena dentro do mapa. Com mar: um lado vira mar, com o cais e os navios atracados (cada navio é um lugar: dois cliques na escotilha geram o porão). Nada sai escrito; tudo continua editável.',
     feito: (sc, p) => (p.modo === 'bairros' ? `"${sc.name}" criada: o mapa, com um marcador em cada bairro (dois cliques geram o bairro).` : `"${sc.name}" criada: ${p.predios.length} prédios, cada um com o marcador de Entrada na porta (dois cliques geram o interior).`) };
-  return { TAMANHOS, MODOS, BAIRROS, NOME_TIPO, GRANDES, gerar, pintar, montar, criar, recorte, criarBairro, abrirBairro, limparTrava, parteEm, alternar, travada, travaDe, previaSobre, resolucao, LUGAR };
+  return { tomNaPrevia, tonsDosBairros, TAMANHOS, MODOS, BAIRROS, NOME_TIPO, GRANDES, gerar, pintar, montar, criar, recorte, criarBairro, abrirBairro, limparTrava, parteEm, alternar, travada, travaDe, previaSobre, resolucao, LUGAR };
 })();

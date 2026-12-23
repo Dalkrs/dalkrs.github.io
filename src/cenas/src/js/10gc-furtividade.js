@@ -1730,6 +1730,7 @@ const Furtividade = (() => {
     }
     // o chão: em pixel, os planos juntos; senão, os desenhos lado a lado numa imagem só
     const pxs = rasc.map(([, r]) => r.px);
+    if (!Pixelizar.soTeste()) ord.forEach((q, i) => { if (!PixelMapa.valido(pxs[i]) || pxs[i].src) pxs[i] = Pixelizar.planoSeguro(q, (qq, cc) => KIT().pintar(qq, cc)); });      // (lote 427)
     if (pxs.every(px => PixelMapa.valido(px) && !px.src)) sc.px = PixelMapa.juntar(pxs, ord.map(q => oxDe[q.nivel || 0]), sc.cols, sc.rows);
     else {
       try {

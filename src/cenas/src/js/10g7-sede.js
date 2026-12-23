@@ -62,6 +62,17 @@ const SedeCenas = (() => {
     }
     return cv;
   }
+  /* (lote 427) o chão do andar em pixel: cada cômodo com o piso dele, o breu em volta, e as paredes de verdade desenhadas
+     como muros de pedra (px.muros) */
+  function pxDoAndar(pl, andar) {
+    const Q = 2, W = pl.W + 2 * M, H = pl.H + 2 * M, w = W * Q, g = new Uint8Array(w * H * Q).fill(75), cod = c => c.charCodeAt(0);
+    const PISO_PX = { madeira: 'w', clara: 'H', pedra: 'C', lajes: 'P', terra: 'e', ladrilho: 'X' };
+    let den = () => true;
+    if (pl.forma === 'oct') { const cont = Estilos.contorno(casaDe(pl, andar, L().paredes(andar, pl.W, pl.H), M, M)); den = (x, y) => { let d = false; for (let a = 0, b = cont.length - 1; a < cont.length; b = a++) if ((cont[a][1] > y) !== (cont[b][1] > y) && x < (cont[b][0] - cont[a][0]) * (y - cont[a][1]) / (cont[b][1] - cont[a][1]) + cont[a][0]) d = !d; return d; }; }
+    for (const q of andar.salas) { const v = cod(PISO_PX[q.piso] || 'w'); for (let j = (q.y + M) * Q; j < (q.y + q.h + M) * Q; j++) for (let i = (q.x + M) * Q; i < (q.x + q.w + M) * Q; i++) if (i >= 0 && j >= 0 && i < w && j < H * Q && den((i + 0.5) / Q, (j + 0.5) / Q)) g[j * w + i] = v; }
+    let c = ''; for (let i = 0; i < g.length;) { let n = 1; while (i + n < g.length && g[i + n] === g[i]) n++; c += String.fromCharCode(g[i]) + (n > 1 ? n : ''); i += n; }
+    return { v: 1, q: Q, W, H, c, o: [], n: 1, muros: 1 };
+  }
   // as paredes de verdade do andar (que barram a visão), em pixels da cena
   function paredesDoAndar(pl, andar, c) {
     const S = L(), segs = S.paredes(andar, pl.W, pl.H), oct = pl.forma === 'oct', out = [];
@@ -288,13 +299,16 @@ const SedeCenas = (() => {
       sc.cols = p.sede.W; sc.rows = p.sede.H;
       sc.bgColor = paleta(S.terrenoDe(p.sede)).base;
       const res = Math.max(16, Math.min(64, Math.floor(Math.sqrt(11e6 / (p.sede.W * p.sede.H)))));
-      try { const cv = pintarFora(p.sede, res, hashStr(p.cla)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+      // (lote 427) a sede também em pixel: os prédios com o telhado do estilo, o resto do chão lido do desenho
+      if (Pixelizar.aplicar(sc, { W: p.sede.W, H: p.sede.H, terreno: S.terrenoDe(p.sede), estilo: p.sede.estilo, seed: hashStr(p.cla), lugar: 'sede', predios: p.sede.predios.map(q => ({ tipo: q.tipo, x: q.x, y: q.y, w: q.planta.W, h: q.planta.H, forma: q.planta.forma, porta: q.planta.porta ? desloca(q.planta.porta, q.x, q.y) : null })) }, (q, c) => pintarFora(p.sede, c, hashStr(p.cla)), false, sc.tone)) sc.bg.asset = null;
+      else try { const cv = pintarFora(p.sede, res, hashStr(p.cla)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
       trocar(sc, conteudoDeFora(sc, p.sede, p.cla, p.brasao));
     } else {
       const pl = x.pr.planta;
       sc.cols = pl.W + 2 * M; sc.rows = pl.H + 2 * M;
       sc.bgColor = '#16130f';
-      try { const cv = pintarAndar(pl, x.andar, sc.cell, p.sede.estilo, hashStr(x.id)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
+      if (!Pixelizar.soTeste()) { sc.px = pxDoAndar(pl, x.andar); sc.bg.asset = null; }      // (lote 427) em pixel, direto da planta
+      else try { const cv = pintarAndar(pl, x.andar, sc.cell, p.sede.estilo, hashStr(x.id)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); }
       trocar(sc, conteudoDoAndar(sc, x, x.andar, p.brasao));
     }
     normalizeScene(sc);

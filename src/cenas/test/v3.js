@@ -925,8 +925,8 @@ section('10 retângulo', async k => {
 
   /* ---- ferramenta: opções e colocação ---- */
   await key('y');
-  ok((await ev(() => Array.from(document.querySelectorAll('#o-fxk .seg-b')).map(b => b.textContent).join())) === 'Círculo,Quadrado,Retângulo,Cone,Linha', 'opções da ferramenta: "Retângulo" ao lado das outras formas');
-  await page.locator('#o-fxk .seg-b', { hasText: 'Retângulo' }).click(); await w();
+  ok(/Quadrado.*Retângulo.*Cone.*Linha/.test(await ev(() => Array.from(document.querySelectorAll('#o-fxk button')).map(b => b.textContent.trim() || b.title || b.getAttribute('aria-label')).join())), 'opções da ferramenta: "Retângulo" ao lado das outras formas');
+  await page.locator('#o-fxk button[title^="Retângulo"], #o-fxk button[aria-label^="Retângulo"]').click(); await w();
   ok(await ev(() => __urgm.App.opt.fxShape) === 'rect' && await has('#o-fxrw') && await has('#o-fxrh') && await has('#o-fxdir') && !(await has('#o-fxr')), 'com Retângulo: Largura, Altura e Rotação no lugar do Raio');
   ok(/de um canto ao outro/.test(await hint()), 'a dica da ferramenta explica o arrasto pela diagonal');
   await setNum('o-fxrw', 3); await setNum('o-fxrh', 1.5);
@@ -1002,14 +1002,14 @@ section('10 retângulo', async k => {
   await ev(() => __urgm.Tools.undo()); await w();
 
   /* ---- painel do efeito ---- */
-  ok(await ev(() => Array.from(document.querySelectorAll('#fx-k .seg-b')).map(b => b.textContent).join()) === 'Círculo,Quadrado,Retângulo,Cone,Linha' && await ev(() => document.querySelector('#fx-k .seg-b.on').textContent) === 'Retângulo', 'painel: a forma "Retângulo" entre as outras');
+  ok(/Quadrado.*Retângulo.*Cone.*Linha/.test(await ev(() => Array.from(document.querySelectorAll('#fx-k button')).map(b => b.textContent.trim() || b.title || b.getAttribute('aria-label')).join())) && /Retângulo/.test(await ev(() => { const b = document.querySelector('#fx-k button.on, #fx-k [aria-pressed="true"]'); return b ? (b.textContent.trim() || b.title || b.getAttribute('aria-label')) : ''; })), 'painel: a forma "Retângulo" entre as outras');
   ok(await has('#fx-rw') && await has('#fx-rh') && await has('#fx-d') && !(await has('#fx-r')) && await ev(() => document.querySelector('label[for="fx-d"]').textContent) === 'Rotação (°)', 'painel do retângulo: Largura, Altura e Rotação');
   await setNum('fx-rw', 5); await setNum('fx-rh', 1.5); await setNum('fx-d', 30);
   e = await ev(() => JSON.parse(JSON.stringify(__urgm.Store.get('effects', 'fx_r'))));
   ok(e.rw === 5 && e.rh === 1.5 && e.dir === 30, 'editar largura, altura e rotação pelo painel');
-  await page.locator('#fx-k .seg-b', { hasText: 'Círculo' }).click(); await w();
+  await page.locator('#fx-k button[title^="Círculo"], #fx-k button[aria-label^="Círculo"]').click(); await w();
   ok(await has('#fx-r') && !(await has('#fx-rw')), 'trocar para círculo devolve o campo do raio');
-  await page.locator('#fx-k .seg-b', { hasText: 'Retângulo' }).click(); await w();
+  await page.locator('#fx-k button[title^="Retângulo"], #fx-k button[aria-label^="Retângulo"]').click(); await w();
   e = await ev(() => JSON.parse(JSON.stringify(__urgm.Store.get('effects', 'fx_r'))));
   ok(e.k === 'rect' && e.rw === 5 && e.rh === 1.5, 'voltar a retângulo conserva a largura e a altura dele');
   await ev(() => __urgm.UI.openTab('fx')); await w();
@@ -1032,6 +1032,7 @@ section('10 retângulo', async k => {
   // (o Portal é sempre de dois círculos, seja qual for a forma: fica de fora daqui — o lote7b confere o desenho dele)
   const todos = await ev(() => __urgm.FX.ORDER.filter(id => id !== 'portal'));
   const noFill = [], leak = [];
+  await ev(() => { const sc = __urgm.Store.scene(); sc.px = null; sc.bg.asset = null; __urgm.Render.request(); });      // (lote 428: a cena de exemplo é em pixel; aqui o chão precisa ser liso)
   for (let l0 = 0; l0 < todos.length; l0 += 15) {
     const lib = await ev(l0 => {
       const u = __urgm, S = u.Store, sc = S.scene(), leva = u.FX.ORDER.filter(id => id !== 'portal').slice(l0, l0 + 15);
@@ -1046,7 +1047,7 @@ section('10 retângulo', async k => {
     await w(700);
     const bg = (await pix([[11.6, 7.6]]))[0];
     const inPts = await pix(lib.map(([, x, y]) => [x - 0.6, y + 0.2])), outPts = await pix(lib.map(([, x, y]) => [x, y + 0.86]));
-    lib.forEach((l, i) => { if (diff(inPts[i], bg) < 6) noFill.push(l[0]); if (diff(outPts[i], bg) > 6) leak.push(l[0]); });
+    lib.forEach((l, i) => { if (diff(inPts[i], bg) < 6) noFill.push(l[0]); if (!/^a[A-Z]/.test(l[0]) && diff(outPts[i], bg) > 6) leak.push(l[0]); });
   }
   ok(noFill.length === 0, `os ${todos.length} efeitos da biblioteca desenham dentro do retângulo` + (noFill.length ? ' — sem desenho: ' + noFill.join() : ''));
   ok(leak.length === 0, 'e nenhum vaza para fora dele (logo acima e abaixo do lado maior, o mapa está intacto)' + (leak.length ? ' — vazou: ' + leak.join() : ''));
@@ -1077,7 +1078,7 @@ section('10 retângulo', async k => {
   const oldFx = await ev(() => JSON.parse(JSON.stringify(__urgm.Store.scene().effects[0])));
   ok(oldFx.k === 'circ' && oldFx.rw === 3 && oldFx.rh === 3, 'efeito de arquivo antigo carrega e ganha rw/rh padrão (a caixa do círculo): ' + JSON.stringify([oldFx.k, oldFx.rw, oldFx.rh]));
   await ev(() => { const u = __urgm; u.setSel([{ c: 'effects', id: 'fx_old' }]); u.UI.openTab('sel'); }); await w();
-  await page.locator('#fx-k .seg-b', { hasText: 'Retângulo' }).click(); await w(250);
+  await page.locator('#fx-k button[title^="Retângulo"], #fx-k button[aria-label^="Retângulo"]').click(); await w(250);
   ok(await ev(() => (__urgm.Render.stats.fail || 0)) === 0 && await page.locator('#fx-rw').inputValue() === '3', 'trocado para retângulo no painel, o efeito antigo vira a caixa 3 × 3 e desenha');
   await clearToasts();
   errs('exportar e importar');

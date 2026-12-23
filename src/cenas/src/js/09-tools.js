@@ -215,9 +215,9 @@ const Tools = (() => {
     } else if (s.c === 'effects' && selTool) {
       if (!(gm || can('editFx', o))) return out;
       const ge = FX.geom(o, sc);
-      out.push({ kind: 'fx', x: ge.hx, y: ge.hy, round: true });
+      if (o.k !== 'cels') out.push({ kind: 'fx', x: ge.hx, y: ge.hy, round: true });
       // retângulo: a bolinha gira e muda a largura; o quadradinho do canto muda largura e altura
-      if (o.k === 'rect') out.push({ kind: 'fxbox', x: ge.x + ge.cs * ge.hw - ge.sn * ge.hh, y: ge.y + ge.sn * ge.hw + ge.cs * ge.hh });
+      if (o.k === 'rect' || o.k === 'oval') out.push({ kind: 'fxbox', x: ge.x + ge.cs * ge.hw - ge.sn * ge.hh, y: ge.y + ge.sn * ge.hw + ge.cs * ge.hh });
     } else if (s.c === 'tokens' && selTool) {
       if (!(gm || can('auras', o))) return out;
       const [cx, cy, half] = tokC(o, sc);
@@ -237,6 +237,23 @@ const Tools = (() => {
     const r = 8 / App.view.z;
     for (const hd of handles()) if (Math.abs(p.x - hd.x) <= r && Math.abs(p.y - hd.y) <= r) return hd;
     return null;
+  }
+  /* (lote 426) A borda do efeito selecionado: puxar qualquer ponto dela muda o tamanho. bordaP: { x, y, txt }, o tamanho
+     escrito ao lado do cursor enquanto se puxa. */
+  let bordaP = null;
+  function hitBorda(p) {
+    if (App.tool !== 'select' || App.sel.length !== 1 || App.sel[0].c !== 'effects') return null;
+    const e = Store.get('effects', App.sel[0].id); if (!e || !(isGM() || can('editFx', e))) return null;
+    scratch.lineWidth = 18 / App.view.z;
+    return scratch.isPointInStroke(FX.geom(e, Store.scene()).path, p.x, p.y) ? e : null;
+  }
+  // a seta do cursor, no sentido em que a borda anda
+  function setaDaBorda(e, p) { const ge = FX.geom(e, Store.scene()), a = ((deg(Math.atan2(p.y - ge.cy, p.x - ge.cx)) % 180) + 180) % 180; return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize'; }
+  function moveBorda(p, e) {
+    if (!g.started) { if (Math.hypot(p.x - g.p0.x, p.y - g.p0.y) * App.view.z < 3) return; Store.begin('Puxar a borda do efeito'); g.started = true; }
+    const r = FX.puxar(g.o0, Store.scene(), g.p0, p, e.altKey);
+    bordaP = { x: p.x, y: p.y, txt: r.txt };
+    Store.upd('effects', g.id, r.p);
   }
   function startHandle(hd) {
     const s = App.sel[0], o = Store.get(s.c, s.id);
@@ -268,7 +285,7 @@ const Tools = (() => {
       if (hd.kind === 'fx') { const ge = FX.geom(o0, sc); ox = ge.x; oy = ge.y; half = ge.half; }
       else { [ox, oy, half] = tokC(o0, sc); }
       let dir = deg(Math.atan2(p.y - oy, p.x - ox));
-      const rect = hd.kind === 'fx' && o0.k === 'rect';       // no retângulo a bolinha fica no meio do lado: a distância é meia largura
+      const rect = hd.kind === 'fx' && (o0.k === 'rect' || o0.k === 'oval');       // no retângulo a bolinha fica no meio do lado: a distância é meia largura
       let r = rect ? Math.hypot(p.x - ox, p.y - oy) * 2 / sc.cell : (Math.hypot(p.x - ox, p.y - oy) - half) / sc.cell;
       if (!free) { dir = snapTo(dir, 15); r = snapTo(r, 0.5); }
       r = clamp(r, 0.5, 60); dir = ((dir % 360) + 360) % 360;
@@ -466,7 +483,9 @@ const Tools = (() => {
       const ht = hitTest(q, { tokensOnly: true, noProps: true });
       setHoverTok(ht ? ht.id : null);
       let c = '', hint = '';
+      let eb = null;
       if (hitHandle(q)) c = 'crosshair';
+      else if (!ht && (eb = hitBorda(q))) { c = setaDaBorda(eb, q); hint = 'Puxe a borda para aumentar ou diminuir. Alt: sem encaixar.'; }
       else if (hitDoor(q)) c = 'pointer';
       else {
         const hit = hitTest(q);
@@ -492,6 +511,8 @@ const Tools = (() => {
     down(p, e) {
       const hd = hitHandle(p);
       if (hd) { startHandle(hd); return; }
+      // (lote 426) a borda do efeito selecionado (um token em cima dela tem a vez)
+      { const eb = !e.shiftKey && hitBorda(p); if (eb && !hitTest(p, { tokensOnly: true, noProps: true })) { g = { type: 'borda', id: eb.id, o0: clone(eb), p0: p, started: false }; return; } }
       const door = hitDoor(p);
       // (lote 122) a porta trancada, para o mestre: o primeiro clique seleciona; o segundo cria a fechadura com gazuas
       if (door && isGM() && door.locked && !door.secret && (door.k === 'door' || door.k === 'window') && !e.shiftKey) {
@@ -537,6 +558,7 @@ const Tools = (() => {
     move(p, e) {
       if (!g) { hover(); return; }
       if (g.type === 'handle') moveHandle(p, e);
+      else if (g.type === 'borda') moveBorda(p, e);
       else if (g.type === 'move') { doMove(p, e); if (g.moved) cv.style.cursor = 'grabbing'; }
       else if (g.type === 'marquee') { g.x1 = p.x; g.y1 = p.y; }
       else if (g.type === 'stuck') { if (Math.hypot(p.x - g.p0.x, p.y - g.p0.y) * App.view.z > 8) { if (g.mestrando) avisoMestrando(); else UI.toast(g.why); g = null; } return; }
@@ -549,6 +571,7 @@ const Tools = (() => {
       if (sg && (!g || !g.moved) && (!p || Math.hypot(p.x - sg.p0.x, p.y - sg.p0.y) * App.view.z < 6)) { if (g && g.type === 'move') endMove(); g = null; cursor(); adiarFechadura(sg.hit); return; }
       if (!g) return;
       if (g.type === 'handle') { endHandle(); cursor(); return; }
+      if (g.type === 'borda') { if (g.started) Store.commit(); g = null; bordaP = null; cursor(); Render.request(); return; }
       if (g.type === 'move') endMove();
       else if (g.type === 'marquee') endMarquee();
       g = null;
@@ -1191,13 +1214,19 @@ const Tools = (() => {
 
   /* ---- Efeitos de magia ---- */
   function fxFromOpt(x, y, tok) {
-    const o = App.opt, sc = Store.scene(), pr = FX.P[o.fx] || {};
+    const o = App.opt, sc = Store.scene(), pr = FX.P[o.fx] || {}, meu = UI.meuFx && UI.meuFx();
     const dur = o.fxDur > 0 ? Math.round(o.fxDur) : 0;        // duração em rodadas; 0 = até alguém remover
     const e = {
       id: uid('fx'), fx: o.fx, k: o.fxShape, x, y, r: o.fxR, w: o.fxW, rw: o.fxRW, rh: o.fxRH, ang: o.fxAng, dir: o.fxShape === 'rect' ? o.fxDir : 0,
       pow: 0.8, token: tok ? tok.id : null, gm: false, by: authorId(),
       seed: 1 + Math.floor(Math.random() * 999), dur, dur0: dur, at: dur && sc.turn.on ? sc.turn.cur : null, apply: null,
     };
+    // (lote 426) a cor, a mancha e o anel escolhidos; ou o "Meu efeito", inteiro (a forma e o tamanho dele)
+    for (const [de, k] of [['fxCor', 'cor'], ['fxSat', 'sat'], ['fxBri', 'bri']]) if (o[de] != null && o[de] !== 100) e[k] = o[de];
+    if (e.k === 'mancha') e.fs = o.fxFs || (o.fxFs = 1 + Math.floor(Math.random() * 99998));
+    if (e.k === 'anel') e.furo = o.fxFuro || 0.55;
+    if (e.k === 'livre' || e.k === 'cels') e.k = 'circ';                                      // (sem o risco ainda: a prévia)
+    if (meu) { Object.assign(e, clone(meu.e), { dur, dur0: dur }); if (e.k === 'cels') { e.token = null; if (!tok) { e.x = Math.floor(x / sc.cell) * sc.cell; e.y = Math.floor(y / sc.cell) * sc.cell; } } }
     // (lote 7) o que cada zona nova já traz ao nascer
     if (pr.portal) { e.k = 'circ'; e.token = null; }                                       // o portal: dois círculos soltos no mapa
     if (pr.oculta && isGM()) e.gm = true;                                                    // as runas: escondidas até revelar
@@ -1230,21 +1259,54 @@ const Tools = (() => {
     const [x, y] = tok ? tokC(tok, sc) : snapPt(sc, p.x, p.y, e.altKey, 0.5);
     return { x, y, tok };
   }
+  /* (lote 426) Riscar o contorno e pintar os quadrados. O risco: arrasta em volta do lugar e solta. Os quadrados: cada
+     arrasto põe (começando num vazio) ou tira (começando num pintado), sempre no mesmo efeito, até "Pronto" ou Esc. */
+  const modoFx = () => (UI.meuFx && UI.meuFx() ? '' : App.opt.fxShape === 'livre' || App.opt.fxShape === 'cels' ? App.opt.fxShape : '');
+  const efPintado = () => { const e = App.fxPintar && Store.get('effects', App.fxPintar); return e && e.k === 'cels' ? e : null; };
+  function pintaCel(p) {
+    const sc = Store.scene(), c = sc.cell; let e = efPintado();
+    const de = g.ult || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - de.x, p.y - de.y) / (c * 0.45))); g.ult = { x: p.x, y: p.y };
+    if (!g.started) { Store.begin(e ? 'Pintar os quadrados do efeito' : 'Soltar efeito'); g.started = true; }
+    if (!e) {
+      const q = fxFromOpt(Math.floor(p.x / c) * c, Math.floor(p.y / c) * c, null); q.k = 'cels'; q.cels = [0, 0]; q.token = null; delete q.fs; delete q.furo;
+      Store.add('effects', q); App.fxPintar = q.id; g.poe = true; e = efPintado(); if (!e) return;
+    }
+    const m = new Set(); for (let i = 0; i < e.cels.length; i += 2) m.add(e.cels[i] + ',' + e.cels[i + 1]);
+    const t0 = m.size, antes = [...m].join(';');
+    for (let i = 0; i <= n; i++) {
+      const x = de.x + (p.x - de.x) * i / n, y = de.y + (p.y - de.y) * i / n, k = Math.floor((x - e.x) / c + 1e-6) + ',' + Math.floor((y - e.y) / c + 1e-6);
+      if (g.poe == null) g.poe = !m.has(k);
+      if (g.poe) { if (m.size < FX.MAX_CELS) m.add(k); } else m.delete(k);
+    }
+    if (m.size === t0 && [...m].join(';') === antes) return;
+    if (m.size) Store.upd('effects', e.id, { cels: [...m].flatMap(k => k.split(',').map(Number)) }); else { Store.del('effects', e.id); App.fxPintar = null; g.vazio = true; }
+    Render.request();
+  }
+  function prontoFx() { const e = efPintado(); App.fxPintar = null; set('select'); if (e) setSel([{ c: 'effects', id: e.id }]); }
+  function pintarFx(id) { set('fx'); App.fxPintar = id; UI.semMeuFx(); App.opt.fxShape = 'cels'; Store.emit('tool'); Render.request(); }
   T.fx = {
+    key(e) { if (efPintado() && (e.key === 'Escape' || e.key === 'Enter')) { prontoFx(); return true; } return false; },
     get hint() {
-      return App.opt.fxShape === 'rect'
-        ? 'Arraste de um canto ao outro para desenhar o retângulo; um clique solta no tamanho das opções. Com "prender ao token" ligado, clicar num token faz o efeito acompanhá-lo.'
+      if (modoFx() === 'livre') return 'Risque o contorno no mapa, em volta do lugar, e solte: o efeito preenche o desenho.';
+      if (modoFx() === 'cels') return efPintado() ? 'Arraste nos quadrados: num vazio, põe; num pintado, tira. "Pronto" (ou Esc) termina.' : 'Clique ou arraste nos quadrados do mapa para pintar o efeito.';
+      return App.opt.fxShape === 'rect' || App.opt.fxShape === 'oval'
+        ? 'Arraste de um canto ao outro para desenhar; um clique solta no tamanho das opções. Com "prender ao token" ligado, clicar num token faz o efeito acompanhá-lo.'
         : 'Clique para soltar o efeito; arraste para dar direção e tamanho. Com "prender ao token" ligado, clicar num token faz o efeito acompanhá-lo.';
     },
     cursor: 'crosshair',
     down(p, e) {
+      if (modoFx() === 'livre') { g = { type: 'risco', pts: [[p.x, p.y]] }; return; }
+      if (modoFx() === 'cels') { g = { type: 'cels', started: false, poe: null }; pintaCel(p); return; }
       const o = fxOrigin(p, e), sc = Store.scene();
-      g = { type: 'fx', e: fxFromOpt(o.x, o.y, o.tok), half: o.tok ? o.tok.size * sc.cell / 2 : 0, moved: false, x0: o.x, y0: o.y, tok: !!o.tok };
+      g = { type: 'fx', fixo: !!(UI.meuFx && UI.meuFx()), e: fxFromOpt(o.x, o.y, o.tok), half: o.tok ? o.tok.size * sc.cell / 2 : 0, moved: false, x0: o.x, y0: o.y, tok: !!o.tok };
       Render.request();
     },
     move(p, e) {
       ghost = { p, alt: e.altKey };
-      if (g && g.type === 'fx' && g.e.k === 'rect') dragRect(p, e, Store.scene());
+      if (g && g.type === 'risco') { const u = g.pts[g.pts.length - 1]; if (Math.hypot(p.x - u[0], p.y - u[1]) * App.view.z > 3 && g.pts.length < 1500) g.pts.push([p.x, p.y]); }
+      else if (g && g.type === 'cels') { if (!g.vazio) pintaCel(p); }
+      else if (g && g.fixo) { const o = fxOrigin(p, e); g.e = Object.assign(fxFromOpt(o.x, o.y, o.tok), { id: g.e.id }); }
+      else if (g && g.type === 'fx' && (g.e.k === 'rect' || g.e.k === 'oval')) dragRect(p, e, Store.scene());
       else if (g && g.type === 'fx') {
         const sc = Store.scene(), dx = p.x - g.e.x, dy = p.y - g.e.y, dist = Math.hypot(dx, dy);
         if (g.moved || dist * App.view.z >= 6) {
@@ -1258,9 +1320,17 @@ const Tools = (() => {
       Render.request();
     },
     up() {
-      if (!g || g.type !== 'fx') return;
-      const e = g.e;
-      g = null;
+      if (g && g.type === 'cels') { if (g.started) Store.commit(); g = null; Store.emit('tool'); Render.request(); return; }
+      let e;
+      if (g && g.type === 'risco') {
+        const q = FX.doRisco(g.pts, Store.scene().cell); g = null;
+        if (!q) { UI.toast('Arraste em volta do lugar para riscar o contorno, e solte.', { key: 'fx-risco' }); Render.request(); return; }
+        e = Object.assign(fxFromOpt(q.x, q.y, null), q, { k: 'livre', dir: 0 });
+      } else {
+        if (!g || g.type !== 'fx') return;
+        e = g.e; g = null;
+      }
+      if (e.k === 'mancha') App.opt.fxFs = 0;                  // a próxima mancha sai diferente
       if ((FX.P[e.fx] || {}).portal) Object.assign(e, saidaDoPortal(e, Store.scene()));
       Store.tx('Soltar efeito', () => Store.add('effects', e));
       setSel([{ c: 'effects', id: e.id }]);
@@ -1268,16 +1338,25 @@ const Tools = (() => {
     },
     preview(ctx, px, sc) {
       let e = null;
+      if (g && g.type === 'risco') {
+        ctx.save(); ctx.beginPath(); g.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        const cor = FX.corDe({ fx: App.opt.fx, cor: App.opt.fxCor, sat: App.opt.fxSat, bri: App.opt.fxBri }); ctx.fillStyle = hexA(cor, 0.25); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 5 * px; ctx.stroke(); ctx.strokeStyle = cor; ctx.lineWidth = 2.6 * px; ctx.stroke(); ctx.restore(); return;
+      }
+      if (modoFx()) {
+        if (modoFx() === 'cels' && ghost && ghost.p) { const c = sc.cell, a = efPintado(), ox = a ? a.x : 0, oy = a ? a.y : 0; ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * px; ctx.strokeRect(ox + Math.floor((ghost.p.x - ox) / c) * c, oy + Math.floor((ghost.p.y - oy) / c) * c, c, c); ctx.restore(); }
+        return;
+      }
       if (g && g.type === 'fx') e = g.e;
       else if (ghost && ghost.p) { const o = fxOrigin(ghost.p, { altKey: ghost.alt }); e = fxFromOpt(o.x, o.y, o.tok); }
       if (!e) return;
-      const ge = FX.geom(e, sc), pr = FX.P[e.fx] || FX.P.fogo;
+      const ge = FX.geom(e, sc);
       ctx.save();
-      ctx.fillStyle = hexA(pr.tint, 0.22); ctx.fill(ge.path);
+      ctx.fillStyle = hexA(FX.corDe(e, 'tint'), 0.22); ctx.fill(ge.path);
       ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3.5 * px; ctx.stroke(ge.path);
-      ctx.strokeStyle = pr.edge; ctx.lineWidth = 1.8 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.stroke(ge.path);
+      ctx.strokeStyle = FX.corDe(e); ctx.lineWidth = 1.8 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.stroke(ge.path);
       ctx.restore();
-      if (g) Render.label(ctx, e.k === 'rect' ? `${fmt(e.rw)} × ${fmt(e.rh)} q` : e.k === 'line' ? `${fmt(e.r)} q de comprimento` : `${fmt(e.r)} q`, ge.hx, ge.hy - 18 * px, px);
+      if (g && !g.fixo) Render.label(ctx, e.k === 'rect' || e.k === 'oval' ? `${fmt(e.rw)} × ${fmt(e.rh)} q` : e.k === 'line' ? `${fmt(e.r)} q de comprimento` : `${fmt(e.r)} q`, ge.hx, ge.hy - 18 * px, px);
     },
   };
 
@@ -1422,16 +1501,17 @@ const Tools = (() => {
 
   /* ---- Troca de ferramenta ---- */
   function resetState() {
-    if (g && g.type === 'handle' && g.started) Store.cancel();
+    if (g && (g.type === 'handle' || g.type === 'borda' || g.type === 'cels') && g.started) Store.cancel();
     else if (g && g.type === 'move' && g.moved) Store.cancel();
     else if (g && g.type === 'fog') Vision.restoreManual();
-    g = null; chain = null; poly = null; ghost = null; hoverCur = '';
+    g = null; chain = null; poly = null; ghost = null; bordaP = null; hoverCur = '';
     setHoverHint('');
   }
   function set(id, opt) {
     if (!T[id] || !allowed(id)) id = 'select';
     resetState();
     if (id !== 'ruler') ruler = null;
+    if (id !== 'fx') App.fxPintar = null;
     App.tool = id;
     if (id !== 'select') App.hoverTok = null;
     if (opt && opt.wallKind) { App.opt.wallKind = opt.wallKind; if (opt.wallKind === 'door') App.opt.wallMode = 'line'; }   // porta não fecha sala
@@ -1686,5 +1766,5 @@ const Tools = (() => {
   }
 
   Store.on('scene', id => { if (isGM()) { visaoDaCena(id || (Store.scene() || {}).id); Store.emit('tool'); } });
-  return { MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
+  return { bordaAgora: () => bordaP, prontoFx, pintarFx, pintandoFx: () => !!efPintado(), MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
 })();
