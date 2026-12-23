@@ -370,6 +370,20 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Recarregar as energias? e a arrumação do banco (lote 425)
+
+- **A pergunta** (pedido do Bruno): ao começar e ao encerrar o combate, se alguma energia de quem luta não está no
+  começo, abre `#energ` (`perguntaEnergias`, em `10-ui.js`). "Recarregar" volta ao começo a Mana e as barras de raça,
+  classe e linhagem (da ficha, ou a do NPC sem ficha). "Deixar como está", ou Esc, guarda os números. Antes, as duas
+  pontas voltavam ao começo sozinhas.
+- No fim, as duas respostas encerram o que era só do combate (posturas, usos da rodada): `fimDoCombate(toks, manter)`.
+- As barras soltas do token (a "Energia" antiga, um contador) não entram na pergunta. A Barra Bestial tem a dela.
+- **Imagens guardadas:** o balde privado `guardados` tem imagens que nada usa, mas que são de personagens ou de lugares.
+  O caminho é o mesmo do balde `mesas`: para reativar uma, é só mover de volta. O site não lê esse balde.
+- **Cópias:** `privado.copias_arvore` ganhou as quatro que ainda estavam na mesa. `privado.copia_mapas_20261104` é a
+  única cópia do mapa do mundo antigo: não apagar.
+- Testes: `src/cenas/test/lote425.js` e `src/tests/barras-lote34.rede.test.js`.
+
 ### O pulso e as regras de leitura leves (lote 424)
 
 - **O pulso** (`pulso(p_mesa)`, migração 0054): uma pergunta só, no lugar das leituras periódicas do registro, dos

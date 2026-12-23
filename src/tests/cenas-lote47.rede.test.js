@@ -62,7 +62,7 @@ const j = JSON.stringify;
       await C.locator('#turnOnOff').click(); await w(600);
       if (await C.locator('.modal').count()) { await C.evaluate(() => __tc.UI.closeModal()); await w(200); }
       await C.locator('#turnOnOff').click(); await w(600);       // encerrar: o aviso oferece restaurar
-      const aviso = C.locator('.toast', { hasText: 'Restaurar as energias' });
+      const aviso = C.locator('.toast', { hasText: 'Restaurar as outras barras' });
       ok(await aviso.count() === 1, 'o "Encerrar" oferece restaurar (há a Fé para voltar)');
       await aviso.locator('button', { hasText: 'Restaurar' }).click(); await w(500);
       ok(j(await bars()) === j(['HP:100', 'Reforjar o Destino:1', 'Chamado de Selene:2', 'Voz da Graça:1', 'Fé:5']), 'Restaurar (pelo aviso): a Fé volta a 5; as trancadas ficam — ' + j(await bars()));

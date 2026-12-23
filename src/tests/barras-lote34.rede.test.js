@@ -92,6 +92,18 @@ const j = JSON.stringify;
     await passo('iniciar o combate', async () => {
       await C.evaluate(ids => { const u = __tc; u.Act.turnAdd(Object.values(ids).map(id => u.Store.get('tokens', id)).filter(Boolean)); u.UI.openTab('turn'); }, ids); await w(400);
       await C.locator('#turnOnOff').click(); await w(500);
+      // (lote 425) primeiro a pergunta das energias; "Deixar como está" não mexe em nada, nem pergunta da Barra Bestial
+      const eg = await C.locator('#energ').innerText().catch(() => '');
+      ok(/Recarregar as energias\?/.test(eg) && /Calor da Forja 2 → 9/.test(eg) && /Ira 4 → 0/.test(eg) && !/Fome|Energia 1|Bestial/.test(eg), 'a pergunta mostra o Calor e a Ira; a Fome e a Bestial, não — ' + eg.replace(/\n/g, ' | '));
+      await foto('l425-rede-pergunta');
+      await C.locator('#energ-nao').click(); await w(500);
+      ok(j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:2/20·pts']) && j(await bars(ids.pc_kai)) === j(['HP:100/100', 'Ira:4/20', 'Energia:10/10']) && await C.locator('#bestial-tela').count() === 0, '"Deixar como está": nada muda');
+      await C.locator('#turnOnOff').click(); await w(500);     // encerrar: pergunta de novo
+      ok(await C.locator('#energ').count() === 1, 'no fim, a pergunta de novo');
+      await C.locator('#energ-nao').click(); await w(500);
+      ok(j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:2/20·pts']) && j(await bars(ids.pc_lobo)) === j(['HP:100/100', 'Barra Bestial:18/20']) && (await linha('pc_dain')).rec.ba_aaj23w9sif === 2, '"Deixar" no fim: o token e a ficha ficam como acabaram');
+      await C.locator('#turnOnOff').click(); await w(500);
+      await C.locator('#energ-sim').click(); await w(500);
       const txt = await C.locator('.modal').innerText();
       ok(/Barra Bestial: onde ela começa\?/.test(txt) && /Lobo/.test(txt) && /os nós somam \+2/.test(txt) && /Dia/.test(txt) && /15 · lua cheia/.test(txt), 'a mesa pergunta onde começa a Barra Bestial (Dia, 0, 5, 10, 15) — ' + txt.replace(/\n/g, ' | ').slice(0, 220));
       ok(j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:2/20·pts']), '(antes da resposta, nada mudou)');
@@ -100,7 +112,7 @@ const j = JSON.stringify;
       ok(j(await bars(ids.pc_lobo)) === j(['HP:100/100', 'Barra Bestial:7/20']) && j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:9/20·pts']) && j(await bars(ids.pc_kai)) === j(['HP:100/100', 'Ira:0/20', 'Energia:10/10']) && j(await bars(ids.pc_vamp)) === j(['HP:100/100', 'Fome:6/20']),
         'com 5: o Lobo vai a 7 (5 + 2), o Calor a 9, a Ira a 0; a Fome fica em 6 — ' + j([await bars(ids.pc_lobo), await bars(ids.pc_dain), await bars(ids.pc_kai), await bars(ids.pc_vamp)]));
       const tt = await C.evaluate(() => [...document.querySelectorAll('.toast')].map(x => x.innerText).join(' ¶ '));
-      ok(/Combate: as barras de raça e classe foram para o início — .*Dain: Calor da Forja 9/.test(tt) && /Barra Bestial \(à noite\) — Lobo: Barra Bestial 7/.test(tt), 'o aviso diz o que mudou — ' + tt.slice(0, 260));
+      ok(/Combate: energias recarregadas — .*Dain: Calor da Forja 9/.test(tt) && /Barra Bestial \(à noite\) — Lobo: Barra Bestial 7/.test(tt), 'o aviso diz o que mudou — ' + tt.slice(0, 260));
       await foto('l34-rede-inicio');
       ok(await ate(async () => (await linha('pc_dain')).rec.ba_aaj23w9sif === 9 && (await linha('pc_lobo')).rec.ba_a7va7rq14q === 7), 'as fichas acompanham (Calor 9, Bestial 7)');
       await C.evaluate(() => __tc.Tools.undo()); await w(400);
@@ -108,10 +120,14 @@ const j = JSON.stringify;
       ok(await C.evaluate(() => __tc.Store.scene().turn.on), '(e o combate continua começado)');
     });
     await passo('agora não', async () => {
-      await C.locator('#turnOnOff').click(); await w(400);     // encerrar
-      await C.locator('#turnOnOff').click(); await w(500);     // e começar de novo
+      await C.locator('#turnOnOff').click(); await w(400); await C.locator('#energ-nao').click(); await w(400);     // encerrar
+      await C.locator('#turnOnOff').click(); await w(500); await C.locator('#energ-sim').click(); await w(500);     // e começar de novo
       await C.locator('.modal .btn', { hasText: 'Agora não' }).click(); await w(500);
       ok(j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:9/20·pts']) && j(await bars(ids.pc_lobo)) === j(['HP:100/100', 'Barra Bestial:18/20']), '"Agora não": o Calor vai ao início; a Barra Bestial fica (18)');
+      await C.evaluate(id => { const S = __tc.Store, k = S.get('tokens', id); S.tx('x', () => S.upd('tokens', id, { bars: k.bars.map(b => b.n === 'Calor da Forja' ? Object.assign({}, b, { v: 3 }) : b) })); }, ids.pc_dain);
+      ok(await ate(async () => (await linha('pc_dain')).rec.ba_aaj23w9sif === 3), '(o Calor desce para 3 na luta)');
+      await C.locator('#turnOnOff').click(); await w(500); await C.locator('#energ-sim').click(); await w(600);
+      ok(await ate(async () => j(await bars(ids.pc_dain)) === j(['HP:100/100', 'Calor da Forja:9/20·pts']) && (await linha('pc_dain')).rec.ba_aaj23w9sif === 9), 'recarregar no fim: o Calor volta a 9 no token e na ficha — ' + j(await bars(ids.pc_dain)));
     });
     await passo('as condições novas', async () => {
       await C.evaluate(id => { __tc.setSel([{ c: 'tokens', id }]); __tc.UI.openTab('sel'); }, ids.pc_lobo); await w(300);

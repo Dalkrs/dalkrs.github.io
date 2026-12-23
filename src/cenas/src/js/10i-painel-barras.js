@@ -821,17 +821,18 @@ const PainelBarras = (() => {
   const temPainel = t => ligado() && barrasDoToken(t).length > 0;
   /* O combate acabou: cada barra faz o fim dela (as classes zeram, as raças voltam ao início, a Fome do Vampiro fica…),
      num aviso com Desfazer. */
-  function fimDoCombate(toks) {
+  function fimDoCombate(toks, manter) {      // (lote 425) manter: acaba o que era do combate, e o número da barra fica
     if (!isGM() || !ligado()) return;
     const P0 = PB(), feitos = [];
     for (const t of toks) {
       const a = atorDe(t);
       if (!a) continue;
       feitos.push({ a, f: foto(a) });
-      a.barras.forEach(b => P0.fimDoCombate(a, b, b.inicioFicha));
+      a.barras.forEach(b => { const v = b.v; P0.fimDoCombate(a, b, manter ? v : b.inicioFicha); if (manter) b.v = v; });
+      if (manter) a.linhas.length = 0;
       gravar(a, 'Fim do combate: painel de barras');
     }
-    if (!feitos.length) return;
+    if (!feitos.length || manter) return;
     toast(`Fim do combate no painel de barras: ${feitos.length === 1 ? feitos[0].a.nome : feitos.length + ' personagens'}.`, { key: 'painel-fim', long: true, action: 'Desfazer', run: () => {
       for (const { a, f } of feitos) {
         const t = Store.get('tokens', a.tok); if (!t) continue;
@@ -842,6 +843,8 @@ const PainelBarras = (() => {
       render();
     } });
   }
+  // (lote 425) a barra especial do NPC sem ficha (a Mana do inimigo): onde ela está no token e onde começa
+  const barrasDoNpc = t => (!t || t.char || !ligado() ? [] : barrasDoToken(t).map(x => ({ i: (t.bars || []).findIndex(b => b && b.ref === x.ref), v: x.v, inicio: x.inicio })).filter(x => x.i >= 0));
   // as barras que o painel cuida (o "Restaurar energias" não mexe nelas)
   const cuida = (t, b) => ligado() && !!b && barrasDoToken(t).some(x => x.ref === b.ref);
   // (lote 47) é uma barra do painel, ligado ou não (o cadeado "Só à mão" vem trancado nelas)
@@ -959,7 +962,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

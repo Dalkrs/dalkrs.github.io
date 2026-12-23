@@ -3399,13 +3399,21 @@ const UI = (() => {
     // (lote 412) a sobrevida das habilidades que durava até o fim do combate (ou algumas rodadas) sai
     { const sv = Store.scene().tokens.filter(t => t.svd); if (sv.length) Store.tx('Fim da sobrevida', () => sv.forEach(t => Store.upd('tokens', t.id, Object.assign({ svd: undefined }, semSobrevida(t))))); }
     toast(tinha ? 'Combate encerrado: a iniciativa de todos foi zerada para o próximo.' : 'Combate encerrado.', { action: 'Desfazer', run: Tools.undo });
-    // (lote 44) o painel de barras: cada barra faz o fim dela (o aviso tem o Desfazer dele)
-    if (typeof PainelBarras !== 'undefined') PainelBarras.fimDoCombate(tokensDoCombate(Store.scene()));
-    // (lote 23) o aviso que oferece restaurar as energias de quem lutou (nada acontece sozinho)
-    const lutaram = tokensDoCombate(Store.scene()).map(t => t.id);
-    if (restauroDe(lutaram.map(id => Store.get('tokens', id)).filter(Boolean)).length)
-      toast('Restaurar as energias de quem lutou? (o que não é HP nem SP volta ao natural)', { key: 'restaurar', long: true, action: 'Restaurar', run: () => aplicarRestauro(restauroDe(lutaram.map(id => Store.get('tokens', id)).filter(Boolean))) });
-    if (barrinhasPrefs().combate) telaBarrinhas('O combate acabou: as barrinhas', tokensDoCombate(Store.scene()));      // (lote 22)
+    /* (lote 425) pedido do Bruno: no fim também pergunta. As duas respostas encerram o que era só do combate (posturas,
+       usos da rodada); "Recarregar" volta as energias ao começo, e "Deixar como está" guarda os números. */
+    const lutaram = tokensDoCombate(Store.scene()).map(t => t.id), vivos = () => lutaram.map(id => Store.get('tokens', id)).filter(Boolean);
+    const temPainel = typeof PainelBarras !== 'undefined' && PainelBarras.ligado();
+    const acabou = recarrega => {
+      if (temPainel) PainelBarras.fimDoCombate(vivos(), !recarrega);      // (lote 44) o aviso tem o Desfazer dele
+      else if (recarrega && fora.length) barrasPara(fora, 'Recarregar as energias');
+      // (lote 23) as outras barras (as soltas, as especiais da ficha): só o aviso que oferece; quem disse "deixar" não é perguntado de novo
+      if (recarrega && restauroDe(vivos()).length)
+        toast('Restaurar as outras barras de quem lutou? (o que não é HP nem SP volta ao natural)', { key: 'restaurar', long: true, action: 'Restaurar', run: () => aplicarRestauro(restauroDe(vivos())) });
+      if (barrinhasPrefs().combate) telaBarrinhas('O combate acabou: as barrinhas', tokensDoCombate(Store.scene()));      // (lote 22)
+    };
+    const fora = energiasForaDoComeco(vivos(), false);
+    if (fora.length) perguntaEnergias('O combate acabou', fora, () => acabou(true), () => { acabou(false); toast('As energias ficaram como estavam.', { key: 'painel-fim' }); });
+    else acabou(true);
   }
   function tabTurn() {
     const sc = Store.scene(), tn = sc.turn, gm = isGM();
@@ -3634,7 +3642,7 @@ const UI = (() => {
     if (comecou) barrasAoComecar(tokensDoCombate(sc0), resto); else resto();
   }
   /* (lote 34) Ao começar o combate, as barras de raça, classe e linhagem de quem luta (das fichas) vão para o início delas
-     — com o que os nós somam (até 10) —, num passo de desfazer. A que o combate não mexe (a Fome do Vampiro) fica. A
+     — com o que os nós somam (até 10) —, num passo de desfazer. (lote 425: só depois da pergunta "Recarregar?") A que o combate não mexe (a Fome do Vampiro) fica. A
      Barra Bestial do Licantropo, o mestre diz onde começa: de dia não há barra (0); à noite, 0, 5 ou 10 (os nós somam,
      até 10); na lua cheia, 15. Depois, o que vinha (a tela das barrinhas). */
   const FASES_BESTIAL = [{ n: 'Dia', v: 0, nos: false, id: 'dia' }, { n: '0', v: 0, nos: true, id: '0' }, { n: '5', v: 5, nos: true, id: '5' }, { n: '10', v: 10, nos: true, id: '10' }, { n: '15 · lua cheia', v: 15, nos: false, id: '15' }];
@@ -3652,17 +3660,62 @@ const UI = (() => {
   const resumoBarras = itens => { const l = itens.map(x => tokName(x.t) + ': ' + x.bs.map(b => b.nome + ' ' + fmtV(b.para)).join(', ')); return l.length > 4 ? l.slice(0, 4).join('; ') + `; e mais ${l.length - 4}` : l.join('; '); };
   function barrasAoComecar(toks, depois) {
     const F = typeof Fichas !== 'undefined' && Fichas.on() && Fichas.barrasDeArvore ? Fichas : null;
-    if (!F) { depois(); return; }
-    const lista = toks.map(t => ({ t, bs: F.barrasDeArvore(t).filter(b => b.comb !== 'fica' && !F.soAMao(t, t.bars[b.i])) }))      // (lote 47: a trancada fica).filter(x => x.bs.length);
-    const normais = lista.map(x => ({ t: x.t, bs: x.bs.filter(b => b.comb === 'inicio' && Math.abs(b.v - b.inicio) > 1e-9).map(b => Object.assign({}, b, { para: b.inicio })) })).filter(x => x.bs.length);
-    const perg = lista.map(x => ({ t: x.t, bs: x.bs.filter(b => b.comb === 'pergunta') })).filter(x => x.bs.length);
+    // (lote 425) pedido do Bruno: quem luta só volta ao começo se o mestre mandar (antes, voltava sozinho)
+    const normais = energiasForaDoComeco(toks, true);
+    const perg = F ? toks.map(t => ({ t, bs: F.barrasDeArvore(t).filter(b => b.comb === 'pergunta' && !F.soAMao(t, t.bars[b.i])) })).filter(x => x.bs.length) : [];
+    if (!normais.length) { seguirBarras(normais, perg, depois); return; }
+    // (o que vem depois sai no tempo seguinte: pode abrir outra janela)
+    perguntaEnergias('O combate começou', normais, () => setTimeout(() => seguirBarras(normais, perg, depois), 0), () => { toast('As energias ficaram como estavam.', { key: 'barras-inicio' }); setTimeout(depois, 0); });
+  }
+  /* (lote 425) As energias que não estão no começo delas: a Mana e as barras de raça, classe e linhagem das
+     fichas, e a barra especial do NPC sem ficha (a Mana do inimigo). As barras soltas do token (a "Energia" antiga, um
+     contador) não entram: para elas há o "Restaurar energias…". comeco: a que o mestre diz onde começa (a Barra Bestial)
+     fica de fora, porque tem a pergunta dela. As trancadas e as que o combate não mexe também ficam. */
+  function energiasForaDoComeco(toks, comeco) {
+    const F = typeof Fichas !== 'undefined' && Fichas.on() && Fichas.barrasDeArvore ? Fichas : null;
+    return toks.map(t => {
+      const bs = [], poe = (i, nome, v, para) => { if (Math.abs(v - para) > 1e-9) bs.push({ i, ref: t.bars[i].ref, nome, v, para, c: t.bars[i].c }); };
+      if (F) for (const b of F.barrasDeArvore(t)) { if (b.comb === 'fica' || (comeco && b.comb === 'pergunta') || F.soAMao(t, t.bars[b.i])) continue; poe(b.i, b.nome, b.v, b.inicio); }
+      if (typeof PainelBarras !== 'undefined') for (const b of PainelBarras.barrasDoNpc(t)) poe(b.i, t.bars[b.i].n, b.v, b.inicio);
+      return { t, bs };
+    }).filter(x => x.bs.length);
+  }
+  /* (lote 425) A pergunta, GRANDE, no meio da tela (como o pedido do jogador): recarregar ou deixar como está. Não some
+     sozinha; Esc deixa como está. O foco fica na janela, e não num botão: um Enter ou um N a mais não decide nada. */
+  let energAberta = null;
+  function perguntaEnergias(quando, itens, sim, nao) {
+    if (energAberta) energAberta.remove();
+    const fecha = fn => { if (!energAberta) return; energAberta.remove(); energAberta = null; document.removeEventListener('keydown', tecla, true); fn(); };
+    const tecla = ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fecha(nao); return; }
+      if (ev.key === 'Tab') { ev.preventDefault(); ev.stopPropagation(); const b = [...energAberta.querySelectorAll('.pedg-b button')], k = b.indexOf(document.activeElement); b[(k + (ev.shiftKey ? b.length - 1 : 1)) % b.length || 0].focus(); return; }
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.closest && ev.target.closest('.pedg-b')) return;
+      ev.preventDefault(); ev.stopPropagation();
+    };
+    const max = 6, vis = itens.slice(0, itens.length > max ? max - 1 : max), resto = itens.length - vis.length;
+    const caixa = h('div', { class: 'pedg-f', tabindex: '-1' },
+      h('div', { class: 'pedg-tx' },
+        h('span', { class: 'pedg-k', text: quando }),
+        h('span', { class: 'pedg-n', text: 'Recarregar as energias?' }),
+        h('ul', { class: 'energ-l' }, vis.map(x => h('li', null, h('b', { text: tokName(x.t) }), h('span', null, x.bs.map(b => h('span', { class: 'energ-b' }, h('i', { style: { background: b.c } }), `${b.nome} ${fmtV(b.v)} → ${fmtV(b.para)}`))))),
+          resto ? h('li', { class: 'energ-m', text: `e mais ${resto}` }) : null),
+        h('div', { class: 'pedg-b' },
+          h('button', { type: 'button', class: 'pedg-sim', id: 'energ-sim', onclick: () => fecha(sim), text: 'Recarregar' }),
+          h('button', { type: 'button', class: 'pedg-fica', id: 'energ-nao', onclick: () => fecha(nao), text: 'Deixar como está' }))));
+    energAberta = h('div', { class: 'pedg energ', id: 'energ', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': `${quando}. Recarregar as energias?` }, caixa);
+    closeMenus();
+    el.layer.append(energAberta);
+    document.addEventListener('keydown', tecla, true);
+    caixa.focus({ preventScroll: true });
+  }
+  function seguirBarras(normais, perg, depois) {
     // tudo num passo só: as de sempre e, quando o mestre responde, a Barra Bestial
     const aplicar = (extra, fase) => {
       const muda = normais.concat(extra.map(x => ({ t: x.t, bs: x.bs.filter(b => Math.abs(b.v - b.para) > 1e-9) })).filter(x => x.bs.length));
       if (!muda.length) { if (fase) toast(`${fase.nome}: ${resumoBarras(extra)} (já estava assim).`, { key: 'barras-inicio' }); return; }
       barrasPara(muda, 'Barras no início do combate');
       const partes = [];
-      if (normais.length) partes.push('as barras de raça e classe foram para o início — ' + resumoBarras(normais));
+      if (normais.length) partes.push('energias recarregadas — ' + resumoBarras(normais));
       if (fase && extra.length) partes.push(`${fase.nome} (${fase.f.id === 'dia' ? 'de dia: sem barra' : fase.f.id === '15' ? 'lua cheia' : 'à noite'}) — ` + resumoBarras(extra));
       toast('Combate: ' + partes.join('; ') + '.', { key: 'barras-inicio', long: true, action: 'Desfazer', run: Tools.undo });
     };
@@ -4214,6 +4267,7 @@ const UI = (() => {
   /* Passar (d = 1) ou voltar (d = −1) o turno: o botão da aba Turnos e as teclas N e Shift+N. O que acabou (condições
      com rodadas, efeitos) vem num aviso com Desfazer; a zona em que o token entrou pergunta antes de agir. */
   function passarTurno(d) {
+    if (energAberta) return;                               // (lote 425) primeiro a resposta: recarregar ou não
     const tn = Store.scene().turn;
     if (!tn.list.length) { toast('A ordem de turnos está vazia: adicione os tokens na aba Turnos.'); return; }
     const antes = vezAgora(), voltou = (tn.back || 0) > 0;
@@ -4650,7 +4704,7 @@ const UI = (() => {
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,
-    modalOpen: () => !!modalEl || Tour.active(),
+    modalOpen: () => !!modalEl || !!energAberta || Tour.active(),
     alternarObjeto, closeModal, condPicker, barDefaultsBox, novoTokenBox, areaBox, bagBox, iniFromTable, passarTurno,
     // (lote 8) a Ferida permanente e o Clone (as janelas; escolher o real no mapa)
     sugerirLimite,                                        // (lote 195) o contador cheio pelas habilidades (Agulhas no Corpo)

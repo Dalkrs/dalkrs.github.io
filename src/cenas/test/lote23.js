@@ -84,8 +84,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
   if (await page.locator('#bb-tela').count()) { await page.locator('.modal .btn', { hasText: 'Pular' }).click(); await w(200); }
   await page.locator('#turnOnOff').click(); await w(400);
   if (await page.locator('#bb-tela').count()) { await page.locator('.modal .btn', { hasText: 'Pular' }).click(); await w(200); }
-  ok(/Restaurar as energias de quem lutou/.test(await toasts()) && await barras('tk_r1') === 'HP:10 Ki:3 Fé:2 SP:1', 'Encerrar: um aviso oferece "Restaurar" (e nada muda sozinho): ' + await toasts());
-  await page.locator('.toast', { hasText: 'Restaurar as energias' }).getByRole('button', { name: 'Restaurar' }).click(); await w(300);
+  ok(/Restaurar as outras barras de quem lutou/.test(await toasts()) && await barras('tk_r1') === 'HP:10 Ki:3 Fé:2 SP:1', 'Encerrar: um aviso oferece "Restaurar" (e nada muda sozinho): ' + await toasts());
+  await page.locator('.toast', { hasText: 'Restaurar as outras barras' }).getByRole('button', { name: 'Restaurar' }).click(); await w(300);
   ok(await barras('tk_r1') === 'HP:10 Ki:0 Fé:10 SP:1' && await barras('tk_r2') === 'Vida:4 Fúria:6', '"Restaurar" no aviso: quem lutou volta ao natural');
   if (t.errs.length) console.log(t.errs.slice(0, 5).join('\n'));
   ok(t.errs.length === 0, 'sem erros no console');
