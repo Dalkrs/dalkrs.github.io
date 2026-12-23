@@ -369,6 +369,13 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### As bolinhas do modo Fronteiras (lote 439)
+
+`mundo/fronteiras.js`: ao abrir, `soldar` junta os pontos quase iguais de reinos vizinhos (menos de 0,3 hexágono) e põe o
+ponto encostado na linha do outro também nele; só vai ao mapa com o Salvar. O clique pega o ponto mais perto
+(`pontoPerto`); a linha não cruza com ela mesma (`cruzes`); soltar na linha do vizinho junta. Teste:
+`mundo-fronteiras-lote439.test.js`.
+
 ### O impacto dos golpes do chefe e a tela "O que mudou" (lotes 437 e 438)
 
 - `10g4f-chefe-fx.js` (`ChefeFx`): quando a mecânica cai (`ChefeMec.resolverTudo`), a animação e a marca saem na forma

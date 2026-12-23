@@ -6,6 +6,7 @@
      · Arrastar um ponto da fronteira: o ponto anda nas regiões que o dividem (uma cresce, a outra encolhe). Soltar em
        cima de outro ponto junta os dois.
      · Clicar na linha: um ponto novo ali (nas duas regiões, se a linha é dividida), já para arrastar.
+     · O clique vale para o ponto mais perto (fica laranja antes de clicar); verde é onde ele vai se juntar (lote 439).
      · Duplo clique num ponto: tira o ponto (das regiões que ficam com 3 ou mais).
      · Arrastar o vazio anda pelo mapa; a roda (ou os botões) aproxima.
    Nada muda no mapa até "Salvar": aí vira um passo só (App.mudar, com o Desfazer de sempre). "Desfazer" desfaz o
@@ -14,7 +15,9 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const FOTO_LADO = 2048;                   // o lado maior da foto do mapa, em pixels
-  const R_ALCA = 5, R_PERTO = 9;            // o raio do ponto e a distância para juntar dois pontos (pixels da tela)
+  const R_ALCA = 3, R_PERTO = 6;            // o raio do ponto e a distância para juntar dois pontos (pixels da tela)
+  const R_PEGA = 9, R_PEGA_TOQUE = 18;      // (lote 439) até onde o clique alcança um ponto: vale o MAIS PERTO, não o de cima
+  const SOLDA = 0.3;                        // (lote 439) pontos de reinos vizinhos a menos disto (em hexágonos) são o mesmo ponto
   let App = null, N = null;
   let caixa = null, area = null, quadro = null, foto = null, svg = null, gRegs = null, gNomes = null, gAlcas = null, dicaEl = null, btDesf = null, btSalvar = null, perguntaEl = null;
   let regs = [], jOrig = '', pilha = [], vista = { z: 1, x: 0, y: 0 }, L = 1, A = 1, grupos = new Map(), g = null;
@@ -41,6 +44,7 @@
       return { id: o.id, nome: o.nome || 'Região', cor: (f && f.cor) || o.cor || '#9a8f7a', pts: o.pts.map(p => [Number(p[0]) || 0, Number(p[1]) || 0]) };
     });
     if (!regs.length) { if (App.toast) App.toast('Este mapa ainda não tem regiões.'); return; }
+    soldar(SOLDA * (m.grade && Number(m.grade.tam) > 0 ? Number(m.grade.tam) : 20));
     jOrig = jRegs(); pilha = [];
     montar();
     fazerFoto(m);
@@ -48,6 +52,60 @@
     desenhar();
     requestAnimationFrame(() => { if (caixa) { caber(); aplicarVista(); } });      // (a medida certa, depois do primeiro desenho)
     const mundo = document.getElementById('mundo'); if (mundo) mundo.style.visibility = 'hidden';      // o mapa de baixo para de pintar
+  }
+  /* (lote 439) Vizinhos com pontos quase iguais (ou um ponto encostado na linha do outro) andavam separados e a linha
+     cruzava. Ao abrir: pontos quase iguais viram um só, e o ponto encostado na linha do vizinho entra nela também.
+     Só aqui dentro: o mapa recebe isto junto com o "Salvar". */
+  function soldar(tol) {
+    agrupar();
+    const reps = [];
+    for (const ms of [...grupos.values()].sort((a, b) => b.length - a.length)) {
+      const p = regs[ms[0][0]].pts[ms[0][1]];
+      let q = null, dm = tol;
+      for (const c of reps) { const d = Math.hypot(c[0] - p[0], c[1] - p[1]); if (d < dm) { dm = d; q = c; } }
+      if (!q) { q = [p[0], p[1]]; reps.push(q); }
+      for (const [ri, pi] of ms) regs[ri].pts[pi] = [q[0], q[1]];
+    }
+    regs.forEach((r, ri) => limparRepetidos(ri));
+    for (const r of regs) {
+      const tem = new Set(r.pts.map(chave)), por = r.pts.map(() => []);
+      for (const p of reps) {
+        if (tem.has(chave(p))) continue;
+        const e = trechoPerto(r.pts, p);
+        if (e.d < tol && e.t > 0 && e.t < 1) por[e.i].push([e.t, p]);
+      }
+      r.pts = r.pts.flatMap((p, i) => [p, ...por[i].sort((a, b) => a[0] - b[0]).map(x => x[1].slice())]);
+    }
+  }
+  // o trecho de um contorno mais perto de p → { i (começo do trecho), t (0 a 1), q (o lugar na linha), d }
+  function trechoPerto(ps, p) {
+    let m = { i: -1, t: 0, q: null, d: Infinity };
+    for (let i = 0; i < ps.length; i++) {
+      const a = ps[i], b = ps[(i + 1) % ps.length], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)), q = [a[0] + t * dx, a[1] + t * dy];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < m.d) m = { i, t, q, d };
+    }
+    return m;
+  }
+  // um ponto em cima do vizinho na mesma região sai (não fica um canto repetido)
+  function limparRepetidos(ri) {
+    const ps = regs[ri].pts, limpos = ps.filter((q, i) => chave(ps[(i + ps.length - 1) % ps.length]) !== chave(q));
+    if (limpos.length >= 3) regs[ri].pts = limpos;
+  }
+  // quantas vezes os dois trechos do ponto pi cruzam o resto do contorno da própria região
+  function cruzes(ri, pi) {
+    const ps = regs[ri].pts, n = ps.length, lado = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let v = 0;
+    for (const i of [(pi + n - 1) % n, pi]) {
+      const a = ps[i], b = ps[(i + 1) % n];
+      for (let k = 0; k < n; k++) {
+        if (k === i || (k + 1) % n === i || (i + 1) % n === k) continue;
+        const c = ps[k], d = ps[(k + 1) % n];
+        if (lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0) v++;
+      }
+    }
+    return v;
   }
   function fechar() {
     if (!caixa) return;
@@ -91,9 +149,11 @@
 .frt-reg{stroke:#15120d;stroke-width:3;stroke-opacity:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .frt-borda{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;cursor:copy;pointer-events:stroke}
 .frt-nome{font:700 14px Georgia,serif;fill:#fff;paint-order:stroke;stroke:#000a;stroke-width:3px;text-anchor:middle;pointer-events:none}
-.frt-alca{fill:#fff;stroke:#222;vector-effect:non-scaling-stroke;stroke-width:1.5;cursor:move}
+.frt-alca{fill:#fff;stroke:#222;vector-effect:non-scaling-stroke;stroke-width:1.5;pointer-events:none}
+.frt-area.pega,.frt-area.pega .frt-borda{cursor:move}
 .frt-alca.div{fill:#f2c14e}
-.frt-alca:hover,.frt-alca.on{fill:#ff8a3d}
+.frt-alca.perto,.frt-alca.on{fill:#ff8a3d}
+.frt-alca.junta{fill:#7fe08a;stroke-width:3}
 .frt-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
 .frt-zoom button{width:36px;height:36px;font-size:18px;border-radius:8px;border:1px solid var(--line,#3a362f);background:var(--surface,#23211d);color:var(--fg,#eee);cursor:pointer}
 .frt-perg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:2;padding:14px 18px;border-radius:12px;border:2px solid var(--lamp,#e6ab4f);background:var(--surface,#23211d);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;box-shadow:0 10px 30px #0008}
@@ -130,6 +190,7 @@
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
+    area.addEventListener('pointermove', pairar);
     area.addEventListener('dblclick', duplo);
     area.addEventListener('wheel', e => { e.preventDefault(); const b = area.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
     window.addEventListener('keydown', tecla, true);
@@ -141,7 +202,7 @@
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!perguntaEl.hidden) perguntaEl.hidden = true; else cancelar(); }
   }
   function dica(t) {
-    dicaEl.textContent = t || 'Arraste um ponto para mover a fronteira: as duas regiões acompanham. Clique na linha para criar um ponto. Duplo clique tira o ponto.';
+    dicaEl.textContent = t || 'Arraste um ponto para mover a fronteira. Amarelo: os reinos vizinhos andam juntos. Branco: só um reino; solte em cima de outro ponto para juntar. Clique na linha para criar um ponto. Duplo clique tira o ponto.';
     btDesf.disabled = !pilha.length;
     btSalvar.textContent = mudou() ? 'Salvar fronteiras' : 'Sair';
   }
@@ -213,14 +274,15 @@
     quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`;
     clearTimeout(tZoom); tZoom = setTimeout(tamanhos, 60);
   }
+  const raioDe = c => (c.classList.contains('on') || c.classList.contains('perto') || c.classList.contains('junta') ? R_ALCA * 1.7 : R_ALCA);
   // o raio dos pontos e o tamanho dos nomes ficam iguais na tela em qualquer zoom
   function tamanhos() {
     const z = vista.z;
-    for (const c of gAlcas.children) c.setAttribute('r', (c.classList.contains('on') ? R_ALCA * 1.4 : R_ALCA) / z);
+    for (const c of gAlcas.children) c.setAttribute('r', raioDe(c) / z);
     gNomes.setAttribute('font-size', 14 / z);
     for (const t of gNomes.children) t.style.fontSize = (14 / z) + 'px';
     // longe demais, os pontos somem (só as linhas): aproxime para mexer
-    const longe = z * Math.max(L, A) > 0 && grupos.size * (R_ALCA * 2) ** 2 > (L * z) * (A * z) * 0.12;
+    const longe = z * Math.max(L, A) > 0 && grupos.size * 100 > (L * z) * (A * z) * 0.12;
     gAlcas.style.display = longe ? 'none' : '';
     if (!g) dica(longe ? 'Aproxime o mapa (roda do mouse ou +) para aparecerem os pontos da fronteira.' : undefined);
   }
@@ -266,6 +328,32 @@
   }
 
   /* ---- os gestos ---- */
+  // (lote 439) o ponto mais perto do ponteiro, dentro do alcance → { k, el } ou null
+  function pontoPerto(e) {
+    if (gAlcas.style.display === 'none') return null;
+    const p = noMapa(e); let k = null, dm = (e.pointerType === 'touch' ? R_PEGA_TOQUE : R_PEGA) / vista.z;
+    for (const [c, ms] of grupos) { const q = regs[ms[0][0]].pts[ms[0][1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < dm) { dm = d; k = c; } }
+    return k == null ? null : { k, el: gAlcas.querySelector(`[data-k="${k}"]`) };
+  }
+  // onde o ponto arrastado vai se juntar se soltar agora → { k, q } ou null
+  function paraJuntar(gg) {
+    const p = regs[gg.ms[0][0]].pts[gg.ms[0][1]]; let r = null, dm = R_PERTO / vista.z;
+    for (const [k, ms] of grupos) {
+      if (k === gg.k) continue;
+      const q = regs[ms[0][0]].pts[ms[0][1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < dm) { dm = d; r = { k, q }; }
+    }
+    return r;
+  }
+  function acender(classe, el) {
+    for (const c of gAlcas.querySelectorAll('.' + classe)) if (c !== el) { c.classList.remove(classe); c.setAttribute('r', raioDe(c) / vista.z); }
+    if (el && !el.classList.contains(classe)) { el.classList.add(classe); el.setAttribute('r', raioDe(el) / vista.z); }
+  }
+  function pairar(e) {
+    if (g) return;
+    const a = e.target.closest && e.target.closest('.frt-zoom') ? null : pontoPerto(e);
+    acender('perto', a && a.el); area.classList.toggle('pega', !!a);
+  }
   function guardar() { pilha.push(JSON.stringify(regs.map(r => r.pts))); if (pilha.length > 60) pilha.shift(); }
   function desfazer() {
     if (!pilha.length) return;
@@ -278,12 +366,12 @@
     if (e.target.closest('.frt-zoom')) return;
     const alvo = e.target;
     e.preventDefault();
-    if (alvo.classList && alvo.classList.contains('frt-alca')) {
-      const k = alvo.getAttribute('data-k'), ms = grupos.get(k);
-      if (!ms) return;
+    const pega = pontoPerto(e);
+    if (pega) {
+      const ms = grupos.get(pega.k);
       guardar();
-      g = { tipo: 'ponto', ms: ms.slice(), el: alvo, k, mexeu: false };
-      alvo.classList.add('on'); alvo.setAttribute('r', R_ALCA * 1.4 / vista.z);
+      g = { tipo: 'ponto', ms: ms.slice(), el: pega.el, k: pega.k, mexeu: false, x0: e.clientX, y0: e.clientY, cruz: ms.map(m => cruzes(m[0], m[1])) };
+      acender('perto', null); acender('on', pega.el);
       return;
     }
     if (alvo.classList && alvo.classList.contains('frt-borda')) {
@@ -293,7 +381,8 @@
         desenhar();
         const el = gAlcas.querySelector(`[data-k="${chave(novo)}"]`);
         g = { tipo: 'ponto', ms: (grupos.get(chave(novo)) || []).slice(), el, k: chave(novo), mexeu: true };
-        if (el) { el.classList.add('on'); el.setAttribute('r', R_ALCA * 1.4 / vista.z); }
+        g.cruz = g.ms.map(m => cruzes(m[0], m[1]));
+        acender('on', el);
         dica('Ponto novo. Arraste para mover a fronteira.');
         return;
       }
@@ -304,11 +393,16 @@
   function mover(e) {
     if (!g) return;
     if (g.tipo === 'pan') { vista.x = g.vx + e.clientX - g.x0; vista.y = g.vy + e.clientY - g.y0; quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`; return; }
-    const p = noMapa(e), x = r2(p[0]), y = r2(p[1]);
+    if (!g.mexeu && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 3) return;      // um clique tremido não move o ponto
+    const p = noMapa(e), x = r2(p[0]), y = r2(p[1]), antes = g.ms.map(([ri, pi]) => regs[ri].pts[pi]);
     for (const [ri, pi] of g.ms) regs[ri].pts[pi] = [x, y];
+    // (lote 439) a linha não passa por cima dela mesma: o ponto espera no último lugar bom
+    if (g.ms.some(([ri, pi], i) => cruzes(ri, pi) > g.cruz[i])) { g.ms.forEach(([ri, pi], i) => { regs[ri].pts[pi] = antes[i]; }); dica('Aí a fronteira cruzaria com ela mesma. Leve o ponto para outro lado.'); g.avisou = true; return; }
+    if (g.avisou) { g.avisou = false; dica(); }
     if (g.el) { g.el.setAttribute('cx', x); g.el.setAttribute('cy', y); }
     g.mexeu = true;
     redesenharRegs(new Set(g.ms.map(m => m[0])));
+    const jt = paraJuntar(g); acender('junta', jt ? gAlcas.querySelector(`[data-k="${jt.k}"]`) : null);
   }
   function soltar(e) {
     if (!g) return;
@@ -317,26 +411,26 @@
     if (gg.tipo === 'pan') { clearTimeout(tZoom); tZoom = setTimeout(tamanhos, 60); return; }
     if (!gg.mexeu) { pilha.pop(); if (gg.el) gg.el.classList.remove('on'); tamanhos(); return; }
     // soltou em cima de outro ponto: junta os dois (o ponto passa a ser dividido pelas regiões dos dois)
-    const p = regs[gg.ms[0][0]].pts[gg.ms[0][1]], lim = R_PERTO / vista.z;
-    let melhor = null, dm = lim;
-    for (const [k, ms] of grupos) {
-      if (k === gg.k) continue;
-      const q = regs[ms[0][0]].pts[ms[0][1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (d < dm) { dm = d; melhor = q; }
+    const jt = paraJuntar(gg);
+    if (jt) for (const [ri, pi] of gg.ms) regs[ri].pts[pi] = [jt.q[0], jt.q[1]];
+    else {
+      // soltou na linha de um vizinho: encosta nela e entra nela também (daí em diante os dois andam juntos)
+      const p = regs[gg.ms[0][0]].pts[gg.ms[0][1]], meus = new Set(gg.ms.map(m => m[0]));
+      let v = null;
+      regs.forEach((r, ri) => { if (meus.has(ri)) return; const t = trechoPerto(r.pts, p); if (t.d < R_PERTO / vista.z && t.t > 0 && t.t < 1 && (!v || t.d < v.t.d)) v = { ri, t }; });
+      if (v) {
+        const q = [r2(v.t.q[0]), r2(v.t.q[1])], ps = regs[v.ri].pts, a = chave(ps[v.t.i]), b = chave(ps[(v.t.i + 1) % ps.length]);
+        for (const [ri, pi] of gg.ms) regs[ri].pts[pi] = q.slice();
+        regs.forEach((r, ri) => { if (meus.has(ri)) return; for (let i = 0; i < r.pts.length; i++) { const c = chave(r.pts[i]), d = chave(r.pts[(i + 1) % r.pts.length]); if ((c === a && d === b) || (c === b && d === a)) { r.pts.splice(i + 1, 0, q.slice()); break; } } });
+      }
     }
-    if (melhor) for (const [ri, pi] of gg.ms) regs[ri].pts[pi] = [melhor[0], melhor[1]];
-    // um ponto que ficou em cima do vizinho na mesma região sai (não fica um canto repetido)
-    for (const ri of new Set(gg.ms.map(m => m[0]))) {
-      const ps = regs[ri].pts, limpos = ps.filter((q, i) => { const a = ps[(i + ps.length - 1) % ps.length]; return i === 0 || chave(a) !== chave(q); });
-      if (limpos.length >= 3) regs[ri].pts = limpos;
-    }
+    for (const ri of new Set(gg.ms.map(m => m[0]))) limparRepetidos(ri);
     desenhar();
   }
   function duplo(e) {
-    const alvo = e.target;
-    if (!alvo.classList || !alvo.classList.contains('frt-alca')) return;
-    const ms = grupos.get(alvo.getAttribute('data-k'));
-    if (!ms) return;
+    const pega = e.target.closest('.frt-zoom') ? null : pontoPerto(e);
+    if (!pega) return;
+    const ms = grupos.get(pega.k);
     guardar();
     let tirou = 0;
     // de trás para a frente, para os índices não mudarem
@@ -348,13 +442,7 @@
      região (os dois cantos são os mesmos), entra nela também. → o ponto, ou null. */
   function inserirNaLinha(ri, p) {
     const ps = regs[ri].pts;
-    let melhor = -1, dm = Infinity, ponto = null;
-    for (let i = 0; i < ps.length; i++) {
-      const a = ps[i], b = ps[(i + 1) % ps.length], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
-      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)), q = [a[0] + t * dx, a[1] + t * dy];
-      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (d < dm) { dm = d; melhor = i; ponto = q; }
-    }
+    const { i: melhor, d: dm, q: ponto } = trechoPerto(ps, p);
     if (melhor < 0 || dm > 20 / vista.z) return null;
     const ka = chave(ps[melhor]), kb = chave(ps[(melhor + 1) % ps.length]);
     const novo = [r2(ponto[0]), r2(ponto[1])];
