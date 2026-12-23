@@ -116,6 +116,13 @@
   ]);
   // (lote 341) os efeitos que acontecem uma vez (sem "por N turnos")
   const SEM_TURNOS = new Set(['rebobinar', 'eco', 'premonicao', 'piscar', 'espelho', 'roubar', 'trocarVez', 'rejuvenescer', 'sorte', 'azar', 'destino', 'sina', 'moeda', 'certeiro', 'grito', 'sugar', 'pacto', 'passoSombra']);
+  /* (lote 432) A ARMADILHA: a habilidade não acontece na hora. Quem usa clica num quadrado, o objeto fica armado ali, e tudo o
+     que ela faz (dano, condição, zona, efeito) acontece quando alguém pisa. [chave, nome, o objeto das Cenas, a frase] */
+  const ARMADILHAS = Object.freeze([
+    ['urso', 'Armadilha de urso', 'armadilha', 'A boca de ferro que fecha na perna'], ['caixa', 'Caixa surpresa', 'caixaSurpresa', 'Abre e solta a magia'], ['adagas', 'Adagas escondidas', 'adagasChao', 'As lâminas saltam do chão'],
+    ['runa', 'Runa no chão', 'runaChao', 'O círculo mágico que acende'], ['bomba', 'Bomba', 'bombaChao', 'O pavio curto que estoura'], ['rede', 'Rede', 'redeChao', 'Cai por cima e prende'],
+    ['estacas', 'Estacas', 'estacas', 'O chão falso com pontas'], ['fio', 'Fio com guizos', 'guizos', 'Faz barulho e avisa'],
+  ]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -124,7 +131,7 @@
   const TAM_INV = [0.25, 0.5, 1, 2, 3, 4];      // (lote 384) a invocação: de ¼ (um boneco pequenino) a 4 quadrados
   const tamTfTxt = v => (v === 0.5 ? '½' : String(v));
   const LIM = Object.freeze({ nome: 80, desc: 2000, txt: 400, bib: 500, lista: 80, al: 30, r: 10, n: 9, t: 20, pts: 100000, od: 100 });
-  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['sobrevida', 'Sobrevida'], ['nenhum', 'Sem efeito no mapa']]);
+  const EFEITOS = Object.freeze([['dano', 'Dano'], ['cura', 'Cura'], ['condicao', 'Condição'], ['invocacao', 'Invocação'], ['transformacao', 'Transformação'], ['zona', 'Zona no chão'], ['mover', 'Mover'], ['sobrevida', 'Sobrevida'], ['armadilha', 'Armadilha'], ['nenhum', 'Sem efeito no mapa']]);
   // (lote 238) os elementos (os mesmos do dano de elemento das armas: TC.rules.ELEM_INFO) e os tipos de dano, com a cor
   const ELEMS = Object.freeze(['FOGO', 'AGUA', 'PEDRA', 'GELO', 'TROVAO', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI']);
   const TDS = Object.freeze([['forca', 'Força', '#e0695f'], ['canal', 'Canalização', '#5aa8e6'], ['hib', 'Híbrida', '#6fbf8f']]);
@@ -185,6 +192,9 @@
     { nome: 'Lâmina Encantada', desc: 'A arma brilha com o elemento enquanto quem lançou mantiver.', tipo: 'Ativo', el: 'TROVAO', td: 'hib', ic: 'espada', custo: { b: 'Mana', v: 4 }, man: 1, sp: { m: 'si', q: 'i', c: [['eletrizado', 2, null, 's']] } },
     { nome: 'Domo de Proteção', desc: 'Uma cúpula de luz que ninguém atravessa.', tipo: 'Ativo', el: 'LUZ', td: 'canal', ic: 'escudo', custo: { b: 'Mana', v: 10 }, sp: { m: 'volta', r: 2, q: 't', z: { fx: 'domo', t: 3 } } },
     { nome: 'Contra-ataque', desc: 'Quando leva um golpe, devolve na hora.', tipo: 'Reativo', gat: 'dano', td: 'forca', ic: 'espada', custo: { b: 'Mana', v: 3 }, rec: { k: 'turnos', n: 2 }, sp: { m: 'alvo', al: 1, q: 'i', d: 1 } },
+    { nome: 'Armadilha de Urso', desc: 'A boca de ferro fecha na perna de quem pisa.', tipo: 'Ativo', td: 'forca', ic: 'alvo', custo: { b: 'Mana', v: 3 }, sp: { m: 'ponto', al: 4, d: 1, c: [['preso', 1, 'vigor', 'a']], arm: { k: 'urso', q: 'i', pt: 1, mx: 3 } } },
+    { nome: 'Caixa Mágica', desc: 'Uma caixa que abre e solta magia em volta.', tipo: 'Ativo', td: 'canal', ic: 'runa', custo: { b: 'Mana', v: 5 }, sp: { m: 'ponto', al: 4, f: 'circ', r: 2, q: 'i', d: 2, arm: { k: 'caixa', q: 'i', pt: 1, mx: 3 } } },
+    { nome: 'Armadilha de Adagas', desc: 'Adagas saltam do chão e deixam a pessoa sangrando.', tipo: 'Ativo', td: 'forca', ic: 'espada', custo: { b: 'Mana', v: 4 }, sp: { m: 'ponto', al: 4, d: 2, c: [['sangue', 2, null, 'a']], arm: { k: 'adagas', q: 'i', pt: 1, mx: 3 } } },
     { nome: 'Grito de Guerra', desc: 'Um grito que dá coragem aos aliados por perto.', tipo: 'Ativo', td: 'forca', ic: 'estrela', custo: { b: 'Mana', v: 4 }, rec: { k: 'combate', n: 1 }, sp: { m: 'volta', r: 3, q: 'a', c: [['abencoado', 2, null, 'a']] } },
   ]);
   /* A descrição automática: o que foi marcado, numa frase que o mestre só ajusta */
@@ -204,7 +214,7 @@
     if (sp.tf) p.push('vira a forma' + (sp.tf.t ? ' por ' + sp.tf.t + ' turnos' : '') + (sp.tf.vida ? ' (Vida da forma ' + sp.tf.vida + ')' : '') + (sp.tf.tam && sp.tf.tam !== 1 ? ', tamanho ' + tamTfTxt(sp.tf.tam) : ''));
     if (sp.mv) p.push({ empurra: 'empurra', puxa: 'puxa', salta: 'salta', troca: 'troca de lugar' }[sp.mv.k] + (sp.mv.d ? ' ' + sp.mv.d : ''));
     if (sp.ex) { const ex = ESPECIAIS.find(k => k[0] === sp.ex.k); if (ex) p.push(ex[1].toLowerCase() + (sp.ex.k === 'portal' ? ' (passam ' + (sp.ex.q === 'aliados' ? 'só os aliados' : 'todos') + (sp.ex.tr ? ', e tiros e magias também' : '') + ')' : '') + (!SEM_TURNOS.has(sp.ex.k) ? ' por ' + sp.ex.t + (sp.ex.t === 1 ? ' turno' : ' turnos') : '')); }
-    let f = (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
+    let f = (sp.arm ? 'armadilha (' + armTxt(sp.arm) + '): ' : '') + (p.length ? p.join(', ') : 'Efeito') + (onde ? ' ' + onde : '') + (forma ? ', ' + forma : '') + (quem ? ', pegando ' + quem : '') + '.';
     f = f.charAt(0).toUpperCase() + f.slice(1);
     if (x.custo) f += ' Custa ' + custoTxt(x.custo) + (x.custo.ate > x.custo.v ? ' (o mestre decide quanto)' : '') + (x.custo.k === 'ou' ? ' (quem usa escolhe)' : '') + '.';
     if (x.man) f += ' Se mantém: ' + x.man + ' de ' + (x.custo ? x.custo.b : 'Mana') + ' por turno.';
@@ -256,6 +266,18 @@
     const k = ATK_TIPOS.some(t => t[0] === y.k) ? y.k : 'corpo';
     return Object.assign({ n: txt(y.n, 30).trim() || (ATK_TIPOS.find(t => t[0] === k) || [])[1], k, a: ATR5.includes(y.a) ? y.a : (k === 'magia' ? 'CAN' : k === 'dist' ? 'DES' : 'FOR'), dn: int(y.dn, 1, 5, 1) }, k !== 'corpo' ? { al: int(y.al, 1, LIM.al, 6) } : null);
   });
+  /* (lote 432) As ações de uma invocação ou de um monstro: [{ g: o grau em que abre (0 a 3), h: a habilidade }], até 8. A
+     habilidade vai inteira (uma cópia; h.m liga com a da Oficina), sem custo de barra; ela não invoca outro ser. */
+  const LIM_ACOES = 8;
+  function normAcoes(l) {
+    return (Array.isArray(l) ? l : []).filter(y => ehObj(y) && ehObj(y.h)).slice(0, LIM_ACOES).map(y => {
+      const c = Object.assign({}, y.h); if (ehObj(c.sp) && ehObj(c.sp.inv) && !c.sp.inv.clone) { c.sp = Object.assign({}, c.sp); delete c.sp.inv; }
+      const h = norm(c); return h && h.nome.trim() ? { g: int(y.g, 0, NG, 0), h } : null;
+    }).filter(Boolean);
+  }
+  // o que é cada ação, para o menu: 'armadilha' ou 'habilidade'
+  const tipoAcao = h => (h && h.sp && h.sp.arm ? 'armadilha' : 'habilidade');
+  const armTxt = a => (ARMADILHAS.find(k => k[0] === a.k) || [, 'Armadilha'])[1].toLowerCase() + (a.q === 't' ? ', dispara com qualquer um' : ', dispara com os inimigos') + (a.t ? ', some em ' + a.t + (a.t === 1 ? ' turno' : ' turnos') : '');
   // o texto da sobrevida e dos atributos da invocação (para a descrição e o resumo)
   const svTxt = sv => 'sobrevida de ' + (sv.k === 'p' ? sv.v + '% da Vida máxima' : sv.v) + ' ' + ({ si: 'em quem usa', alvos: 'nos alvos', ambos: 'em quem usa e nos alvos' }[sv.em] || '') + (sv.dur > 0 ? ' por ' + sv.dur + (sv.dur === 1 ? ' rodada' : ' rodadas') : sv.dur < 0 ? ' até o fim do combate' : '');
   function invAtrTxt(inv) {
@@ -263,6 +285,7 @@
     if (a && a.k === 'proprio') p.push(ATR5.filter(k => a.v[k]).map(k => k + ' ' + a.v[k]).join(', '));
     if (a && a.k === 'jogador') p.push(ATR5.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', '));
     if (inv && inv.atk) p.push('ataques: ' + inv.atk.map(t => t.n + ' (' + t.a + ', tier ' + ROM[t.dn] + (t.al ? ', até ' + t.al : '') + ')').join(', '));
+    if (inv && inv.acoes) p.push('ações: ' + inv.acoes.map(y => y.h.nome + (y.g ? ' (' + GRAUS[y.g] + ')' : '')).join(', '));
     return p.length ? '; ' + p.join('; ') : '';
   }
   const normCorFx = x => { const o = {}; if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) o.cor = x.cor.toLowerCase(); if (x.sat != null && int(x.sat, 0, 200, 100) !== 100) o.sat = int(x.sat, 0, 200, 100); if (x.bri != null && int(x.bri, 40, 160, 100) !== 100) o.bri = int(x.bri, 40, 160, 100); return o; };
@@ -308,7 +331,11 @@
       // (lote 412) os atributos da invocação: próprios (v) ou herdados de quem invoca (m: cada atributo dela vem de um
       // atributo do jogador, com uma % a mais ou a menos); e os ataques dela (nome, tipo, atributo do dano, tier, alcance)
       if (o.inv && !o.inv.clone) { const a = normInvAtr(x.inv.atr); if (a) o.inv.atr = a; const k = normInvAtk(x.inv.atk); if (k.length) o.inv.atk = k; }
+      if (o.inv && !o.inv.clone) { const ac = normAcoes(x.inv.acoes); if (ac.length) o.inv.acoes = ac; }      // (lote 432)
     }
+    // (lote 432) a armadilha: k o desenho; q quem dispara ('i' só os inimigos de quem pôs, 't' qualquer um); t os turnos (0: até
+    // disparar); mx quantas no mapa (0: sem limite); pt quantas por rodada (0: sem limite); jt some junto com quem pôs
+    if (ehObj(x.arm)) { o.arm = { k: de(ARMADILHAS, x.arm.k, 'urso'), q: x.arm.q === 't' ? 't' : 'i', t: int(x.arm.t, 0, LIM.t, 0), mx: int(x.arm.mx, 0, 9, 3), pt: int(x.arm.pt, 0, 5, 1) }; if (x.arm.jt) o.arm.jt = 1; o.m = 'ponto'; o.al = int(x.al, 1, LIM.al, 6); delete o.inv; }
     // (lote 302) a transformação: quem usa vira a forma por t turnos (0 = até tirar), com o tamanho e a Vida extra da forma
     if (ehObj(x.tf)) o.tf = { t: int(x.tf.t, 0, LIM.t, 3), tam: TAM_TF.includes(Number(x.tf.tam)) ? Number(x.tf.tam) : 1, vida: int(x.tf.vida, 0, 9999, 0) };      // (lote 360) tam: 0 (não muda), ½, 1 a 4
     // (lote 322) o efeito especial
@@ -491,6 +518,7 @@
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
     if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) { const i = TAM_INV.indexOf(sp.inv.tam); sp.inv.tam = TAM_INV[Math.min(TAM_INV.length - 1, (i < 0 ? 2 : i) + s.it)]; } }      // (lote 384) um degrau por ponto (¼ → ½ → 1 → 2…)
     if (sp.sv && s.sv) sp.sv.v = Math.min(sp.sv.k === 'p' ? 100 : 9999, sp.sv.v + s.sv);      // (lote 412)
+    if (sp.inv && sp.inv.acoes) { const ac = sp.inv.acoes.filter(y => od || y.g <= g); if (ac.length) sp.inv.acoes = ac; else delete sp.inv.acoes; }      // (lote 432) só as ações já abertas neste grau
     if (sp.inv && sp.inv.atk && s.id) sp.inv.atk = sp.inv.atk.map(t => Object.assign({}, t, { dn: Math.min(5, t.dn + s.id) }));
     if (sp.inv && sp.inv.atr && sp.inv.atr.k === 'jogador' && s.ap) for (const k of Object.keys(sp.inv.atr.m)) sp.inv.atr.m[k] = [sp.inv.atr.m[k][0], Math.max(-100, Math.min(500, sp.inv.atr.m[k][1] + s.ap))];
     if (sp.inv && sp.inv.atr && sp.inv.atr.k === 'proprio' && s.av) for (const k of Object.keys(sp.inv.atr.v)) sp.inv.atr.v[k] = Math.min(9999, sp.inv.atr.v[k] + s.av);
@@ -516,7 +544,7 @@
   /* ---------- os filtros da biblioteca ---------- */
   function efeitos(h) {
     const sp = h && h.sp, out = [];
-    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); }
+    if (sp) { if (sp.d) out.push('dano'); if (sp.cu) out.push('cura'); if (sp.c && sp.c.length) out.push('condicao'); if (sp.inv) out.push('invocacao'); if (sp.tf) out.push('transformacao'); if (sp.ex) out.push('especial'); if (sp.z) out.push('zona'); if (sp.mv) out.push('mover'); if (sp.sv) out.push('sobrevida'); if (sp.arm) out.push('armadilha'); }
     return out.length ? out : ['nenhum'];
   }
   // um resumo curto do que ela faz (para a lista e a prévia)
@@ -525,6 +553,7 @@
     if (e.custo) p.push(e.custo.v || e.custo.mais ? custoTxt(e.custo) : e.custo.b);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
+      if (sp.arm) p.push('Armadilha: ' + armTxt(sp.arm));
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
       p.push(mira + (sp.al ? ' (até ' + sp.al + ')' : ''));
       if (sp.f || sp.m === 'volta') p.push(((FORMAS.find(x => x[0] === sp.f) || [])[1] || 'Círculo') + ' de ' + sp.r + ' · ' + ((QUEM.find(x => x[0] === sp.q) || [])[1] || '').toLowerCase() + (sp.mx ? ' (até ' + sp.mx + ')' : ''));
@@ -534,7 +563,7 @@
       for (const c of sp.c || []) p.push(((CONDS.find(k => k[0] === c[0]) || [])[1] || c[0]) + (c[1] ? ' ' + c[1] + 't' : '') + (c[2] ? ' (teste ' + ((TESTES.find(k => k[0] === c[2]) || [])[1] || c[2]) + ')' : '') + (c[3] === 's' ? ' em você' : ''));
       if (sp.mv) p.push(((MOVER.find(k => k[0] === sp.mv.k) || [])[1] || '') + ' ' + sp.mv.d);
       if (sp.z) p.push('Zona: ' + ((ZONAS.find(k => k[0] === sp.z.fx) || [])[1] || sp.z.fx) + ' ' + sp.z.t + 't' + (sp.z.r ? ', raio ' + sp.z.r : '') + (sp.z.cr ? ', ' + { cresce: 'cresce até ', diminui: 'diminui até ', pulsa: 'pulsa até ' }[sp.z.cr.k] + sp.z.cr.ate : ''));      // (lote 331)
-      if (sp.inv) p.push(sp.inv.clone ? sp.inv.n + ' cópia(s) ' + sp.inv.t + 't' : sp.inv.n + '× ' + sp.inv.nome + ' ' + sp.inv.t + 't');
+      if (sp.inv) p.push(sp.inv.clone ? sp.inv.n + ' cópia(s) ' + sp.inv.t + 't' : sp.inv.n + '× ' + sp.inv.nome + ' ' + sp.inv.t + 't' + (sp.inv.acoes ? ' · ' + sp.inv.acoes.length + (sp.inv.acoes.length === 1 ? ' ação' : ' ações') : ''));
     }
     return p.filter(Boolean).join(' · ');
   }
@@ -714,7 +743,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -1743,15 +1743,22 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .kit-op.on { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 22%, transparent); }
 .kit-op:disabled { opacity: .35; cursor: not-allowed; }
 /* (lote 389) a janela do Continuar o mapa */
-.cont-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.cont-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; align-items: start; }
 .cont-prev { position: relative; }
 .cont-cv { width: 100%; height: auto; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #0d1018; cursor: crosshair; image-rendering: pixelated; display: block; }
 .cont-prev.gerando .cont-cv { opacity: .45; }
 .cont-aviso { margin: 6px 0 0; font-size: 13px; opacity: .8; }
-.cont-lado { display: grid; gap: 10px; }
+.cont-lado { display: grid; gap: 10px; max-height: 66vh; overflow-y: auto; padding-right: 6px; }
 .cont-rosa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .cont-rosa .seg-b { padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cont-rosa .seg-b.on { background: var(--acc, #e8b44a); color: #10131b; border-color: transparent; }
+.cont-op { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.cont-op > span { flex: 1 0 100%; font-size: 12.5px; opacity: .85; }
+.cont-lados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; }
+.cont-lados button { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.cont-lados button.on { background: var(--cc, #e8b44a); color: #10131b; border-color: transparent; }
+.cont-lados button:disabled { opacity: .35; cursor: default; }
+.cont-cv.lapis { cursor: cell; touch-action: none; }
 .cont-meio { display: grid; place-items: center; opacity: .4; }
 @media (max-width: 900px) { .cont-grid { grid-template-columns: 1fr; } }
 /* (lote 395) o pincel e o catálogo de objetos no painel da direita */
@@ -1888,3 +1895,14 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .fx-meu { position: relative; }
 .fx-meu .fx-card { width: 100%; height: 100%; }
 .fx-meu > button:last-child { position: absolute; top: 2px; right: 2px; background: rgba(10,12,18,.75); border-radius: 6px; }
+
+/* (lote 432) o menu do A com as armadilhas e as habilidades, e as ações no painel do token */
+.atq-sec, .atq-armas { text-align: left; }
+.modal h3.atq-tit { display: block; width: 100%; margin: 16px 0 8px; text-align: left; font-size: 14px; font-weight: 700; }
+.modal div:not(.atq-sec) > .atq-tit:first-child { margin-top: 0; }
+.atq-bola { width: 16px; height: 16px; border-radius: 50%; background: var(--ac); flex: none; }
+.atq-acao small { font-family: inherit; line-height: 1.35; }
+.atq-arma[disabled] { opacity: .5; cursor: default; }
+.ac-l { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.ac-n { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ac-n small { color: var(--muted, #9aa0aa); }

@@ -261,6 +261,8 @@ const HabAcao = (() => {
     let alvos = [];
     if (sp.m === 'alvo' && alvo) alvos = [alvo];
     else if (area && (sp.d || sp.cu || (sp.sv && sp.sv.em !== 'si') || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
+    if (sp.arm) alvos = [];      // (lote 432) a armadilha: nada acontece agora
+    if (sp.arm && !(h.faixa && !isGM())) { Armadilhas.usar(de, h, sp, x, y); return; }
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM()) && !adiaFx(plano)) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar; lote 399: contra alguém, depois do confronto)
@@ -464,7 +466,7 @@ const HabAcao = (() => {
     for (const cid of (sp.c || []).filter(c => c[3] === 's').map(c => c[0])) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.si.includes(cid), onchange: ev => { esc.si = ev.target.checked ? esc.si.concat(cid) : esc.si.filter(x => x !== cid); } }), h('span', { text: `${condTxt(cid)} em ${nomeDe(de)}` })));
     const fechar = fimJanela;
     UI.modal({
-      title: `${pl.hab.nome}${pl.hab.grau > 1 ? ' (nível ' + pl.hab.grau + ')' : ''} — ${nomeDe(de)}`,
+      title: `${pl.hab.nome}${pl.hab.grau > 1 ? ' (nível ' + pl.hab.grau + ')' : ''}${/^arm:/.test(pl.hab.id || '') ? '' : ' — ' + nomeDe(de)}`,
       cls: 'ha-janela',
       body: h('div', { class: 'ha-box' },
         quem ? h('p', { class: 'ha-ped', text: `Pedido de ${(playerById(quem) || {}).name || 'um jogador'}.` }) : null,
@@ -526,6 +528,7 @@ const HabAcao = (() => {
   const TIPO_ATK = { corpo: 'corpo a corpo', dist: 'à distância', magia: 'mágico' };
   const atkTxt = l => (l || []).map(t => `${t.n} (${TIPO_ATK[t.k] || t.k}, ${t.a}, Dano tier ${ROM[t.dn]}${t.al ? ', até ' + t.al : ''})`).join(' · ');
   function aplicar(pl, esc, o = {}) {
+    if (pl && pl.sp && pl.sp.arm) { const d0 = Store.get('tokens', pl.de); if (d0) Armadilhas.por(d0, pl.hab, pl.sp, pl.x, pl.y); return; }      // (lote 432)
     // (lote 407) o dano da habilidade em quem tem sobrevida: o mestre escolhe onde desconta (uma vez, para todos)
     if (!o.sobreOk && !o.soLocal && isGM() && pl && pl.sp && pl.sp.d && esc && esc.alvos) {
       const casos = [];
@@ -598,7 +601,7 @@ const HabAcao = (() => {
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
-          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
             notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
@@ -766,7 +769,9 @@ const HabAcao = (() => {
       const hid = op.hab.id.slice(3), x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === hid);
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
+    if (/^ac:/.test(op.hab.id)) { const y = Armadilhas.acaoDe(de, op.hab.id); if (!y || !y.h.sp) return false; sp = y.h.sp; }      // (lote 432) a ação da invocação
     if (!sp) sp = A() && A().de(op.hab.id, grau);
+    if (sp && sp.arm && !fx) { const px = Number(op.x), py = Number(op.y); if (!isFinite(px) || !isFinite(py)) return false; const hb = { id: op.hab.id, nome: String(op.hab.nome || 'Armadilha').slice(0, 60), texto: String(op.hab.texto || '').slice(0, 400), el: op.hab.el, td: op.hab.td, an: ANIM_OK.test(op.hab.an || '') ? op.hab.an : undefined }; setTimeout(() => Armadilhas.por(de, hb, sp, px, py), 0); return true; }
     // (lote 322) o portal no grau do jogador: quem passa e os tiros (o resto do efeito é o da ficha)
     if (sp && sp.ex && op.ex && typeof op.ex === 'object' && op.ex.k === sp.ex.k && sp.ex.k === 'portal') sp = Object.assign({}, sp, { ex: Object.assign({}, sp.ex, { q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 }) });
     // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
@@ -804,5 +809,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { areaDe, ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

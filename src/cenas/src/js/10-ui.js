@@ -2679,7 +2679,8 @@ const UI = (() => {
       return [head,
         sec('s-bars', 'Barras', true, mine && can('bars', t) ? barsEditor(t, false) : barsReadOnly(t)),
         sec('s-cond', 'Condições', true, canC ? postToggle(t) : t.post ? note('Em postura.') : null, condActive(t, canC), manaLinha(t), canC ? condMais([t]) : t.conds.length || t.post ? null : note('Nenhuma condição.')),
-        KitTok.secao(t, UI.kit),                                             // (lote 387) as poções do Dottore
+        Armadilhas.secao(t, UI.kit),
+      KitTok.secao(t, UI.kit),                                             // (lote 387) as poções do Dottore
         Roupas.secao(t, UI.kit),                                             // (lote 133) a roupa (o jogador veste o disfarce)
         mine ? numsBox(t, false) : null,
         mine && typeof PainelBarras !== 'undefined' ? PainelBarras.secaoToken(t) : null,      // (lote 44) mostrar ou esconder o painel
@@ -2706,6 +2707,7 @@ const UI = (() => {
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
 ),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
+      Armadilhas.secao(t, UI.kit),
       KitTok.secao(t, UI.kit),                                               // (lote 387) a tabela que ele carrega (poções)
       Vivo.secao(t, UI.kit),                                                 // (lote 391) o token vivo (serpente, chefe, tentáculos)
       typeof Chefe !== 'undefined' ? Chefe.secao(t, UI.kit) : null,          // (lote 413) o chefe: a barra grande, a entrada, as fases, a fúria, o roteiro
@@ -2900,6 +2902,7 @@ const UI = (() => {
       !many && Props.estados(t.prop) ? sec('s-propest', 'Estado', true,
         seg('pr-est', Props.estado(t), Props.estados(t.prop).map(([v, n]) => [v, n]), v => alternarObjeto(t, v)),
         def.alavanca ? field('Abre e fecha', inSelect('pr-liga', t.liga || '', [['', 'Nada']].concat(ligaveis(t)), v => all({ liga: v || null }, 'Ligar a alavanca')), 'stack') : null,
+        t.armd ? h('div', {}, Armadilhas.secao(t, UI.kit)) : null,
         note(def.armadilha ? 'Armada, os jogadores não a veem; disparada, ela aparece com o estrago. Dois cliques no objeto trocam.' : def.parede ? 'Fechado, barra a passagem como uma ' + (def.parede === 'window' ? 'janela (dá para ver através)' : def.parede === 'veil' ? 'cortina (barra a vista, não o passo)' : 'porta') + '. Dois cliques no objeto trocam.' : def.alavanca ? 'Puxar a alavanca (dois cliques) abre ou fecha o que está ligado a ela.' : 'Dois cliques no objeto trocam o estado.')) : null,
       luz ? sec('s-propluz', 'Luz', true,
         toggle('pr-luz', luz.on, v => all({ light: Object.assign({}, luz, { on: v }) }, v ? 'Acender' : 'Apagar'), 'Acesa'),

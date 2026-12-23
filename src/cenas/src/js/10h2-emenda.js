@@ -167,7 +167,8 @@ const Emenda = (() => {
   /* depois de juntar: continua as faixas dentro do pedaço novo. g: { lado, q, cols, rows, novo: [x0, y0, w, h] em
      quadrados } → quantas continuou */
   function continuar(sc, faixas, g) {
-    if (!faixas.length) return 0;
+    const pede = { 1: g.rio || null, 2: g.estrada || null }, querNovo = c => pede[c] && pede[c].k === 'sim';
+    if (!faixas.length && !querNovo(1) && !querNovo(2)) return 0;
     const px = sc.px, q = px.q || 2, PW = px.W * q, PH = px.H * q, ch = PixelMapa.decodar(px), c = sc.cell;
     const [nx, ny, nw, nh] = g.novo.map(v => v * q), lado = g.lado, vert = lado === 'l' || lado === 'o';
     const d = { l: [1, 0], o: [-1, 0], s: [0, 1], n: [0, -1] }[lado], perp = vert ? [0, 1] : [1, 0];
@@ -188,41 +189,83 @@ const Emenda = (() => {
     });
     const vias = faixas.filter(f => f.c === 2);
     let feitas = 0;
-    for (const f of faixas) {
+    /* (lote 433) O rio e a estrada pedidos pelo mestre (g.rio, g.estrada = { k: 'auto' | 'sim' | 'nao', de, para, larg, pts }):
+       o que chega da borda vai para o lado pedido; se nada chega, nasce um novo, de um lado ao outro; o traço à mão (pts, em
+       quadrados do mapa final) manda em tudo; no "sem", o rio acaba num lago e a estrada some logo depois da emenda. */
+    const paraDentro = { n: [0, 1], s: [0, -1], o: [1, 0], l: [-1, 0] };
+    const pontoDoLado = (k, u) => (k === 'n' ? [nx + nw * u, ny - q] : k === 's' ? [nx + nw * u, ny + nh + q] : k === 'o' ? [nx - q, ny + nh * u] : [nx + nw + q, ny + nh * u]);
+    // o que não pode ficar debaixo do rio nem da estrada: as construções do pedaço novo (em quadrados)
+    const cheio = new Set(), ocupa = (x, y) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cheio.add(Math.floor(x + a) + ',' + Math.floor(y + b)); };
+    const emNovo = (x, y) => x * q >= nx && y * q >= ny && x * q < nx + nw && y * q < ny + nh;
+    if (pede[1] || pede[2]) {
+      for (const wl of sc.walls || []) { const L = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1) / c, m = Math.max(1, Math.ceil(L)); for (let i = 0; i <= m; i++) { const x = (wl.x1 + (wl.x2 - wl.x1) * i / m) / c, y = (wl.y1 + (wl.y2 - wl.y1) * i / m) / c; if (emNovo(x, y)) ocupa(x, y); } }
+      const CONSTR = new Set('wPp'.split('').map(z => z.charCodeAt(0)));
+      for (let j = ny; j < ny + nh; j += q) for (let i = nx; i < nx + nw; i += q) if (CONSTR.has(ch[j * PW + i])) ocupa(i / q, j / q);
+    }
+    const curva = (S, dS, E, dE, w) => {
+      const dist = Math.hypot(E[0] - S[0], E[1] - S[1]), k = dist * 0.42, pts = [], P1 = [S[0] + dS[0] * k - dS[1] * w, S[1] + dS[1] * k + dS[0] * w], P2 = [E[0] + dE[0] * k - dE[1] * w, E[1] + dE[1] * k + dE[0] * w];
+      for (let u = 0; u <= 1.0001; u += Math.min(0.02, 0.5 / Math.max(1, dist))) { const a = 1 - u; pts.push([a * a * a * S[0] + 3 * a * a * u * P1[0] + 3 * a * u * u * P2[0] + u * u * u * E[0], a * a * a * S[1] + 3 * a * a * u * P1[1] + 3 * a * u * u * P2[1] + u * u * u * E[1]]); }
+      return pts;
+    };
+    // entre várias curvas, a que menos passa por cima de construção
+    const melhorCurva = (faz, r) => { let m = null, n0 = 1e9; for (let v = 0; v < 24 && n0 > 0; v++) { const pts = faz(v); let n = 0; for (const [x, y] of pts) { const e = r / q; if (cheio.has(Math.floor(x / q) + ',' + Math.floor(y / q)) || cheio.has(Math.floor(x / q + e) + ',' + Math.floor(y / q)) || cheio.has(Math.floor(x / q - e) + ',' + Math.floor(y / q)) || cheio.has(Math.floor(x / q) + ',' + Math.floor(y / q + e)) || cheio.has(Math.floor(x / q) + ',' + Math.floor(y / q - e))) n++; } if (n < n0) { n0 = n; m = pts; } } return m; };
+    const uDe = v => 0.5 + (rnd() - 0.5) * Math.min(0.7, 0.24 + v * 0.03), torto = (S, E, v) => (rnd() - 0.5) * Math.hypot(E[0] - S[0], E[1] - S[1]) * (0.35 + v * 0.03);
+    // o traço à mão: os cantos arredondados e as pontas esticadas até a borda, quando param quase nela
+    const aMao = (pts0, S) => {
+      let l = pts0.map(([x, y]) => [x * q, y * q]);
+      const estica = p => { const m = 2.4 * q, z = p.slice(); if (p[0] - nx < m) z[0] = nx - q; else if (nx + nw - p[0] < m) z[0] = nx + nw + q; if (p[1] - ny < m) z[1] = ny - q; else if (ny + nh - p[1] < m) z[1] = ny + nh + q; return z; };
+      if (S) { const n = l.length - 1, d0 = Math.hypot(l[0][0] - S[0], l[0][1] - S[1]), d1 = Math.hypot(l[n][0] - S[0], l[n][1] - S[1]); if (d1 < d0) l.reverse(); l = [S].concat(l, [estica(l[n])]); } else l = [estica(l[0])].concat(l, [estica(l[l.length - 1])]);
+      for (let v = 0; v < 2; v++) { const o = [l[0]]; for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(l[l.length - 1]); l = o; }
+      const d = []; for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2)); for (let u = 0; u < n; u++) d.push([a[0] + (b[0] - a[0]) * u / n, a[1] + (b[1] - a[1]) * u / n]); } d.push(l[l.length - 1]); return d;
+    };
+    // na ordem: os rios antes das estradas (a ponte precisa da água pronta), e o maior de cada um primeiro (é ele que obedece)
+    const lista = pede[1] || pede[2] ? faixas.slice().sort((a, b) => a.c - b.c || (b.t1 - b.t0) - (a.t1 - a.t0)) : faixas, usou = { 1: false, 2: false };
+    for (const k of [1, 2]) if (querNovo(k) && !lista.some(f => f.c === k && (f.t0 + f.t1) / 2 < largo)) lista.splice(k === 1 ? 0 : lista.length, 0, { c: k, novo: true, t0: 0, t1: Math.round(({ p: k === 1 ? 2 : 1, m: k === 1 ? 3.5 : 1.8, g: k === 1 ? 6 : 3 }[pede[k].larg] || (k === 1 ? 3.5 : 1.8)) * q), mat: k === 1 ? 97 : 101, borda: 0 });
+    for (const f of lista) {
+      const P = pede[f.c], manda = P && !usou[f.c] && P.k === 'sim', nega = P && P.k === 'nao';
       const tc = (f.t0 + f.t1) / 2, larg = f.t1 - f.t0;
-      if (tc >= largo) continue;
+      if (tc >= largo && !f.novo) continue;
       const [sx, sy] = naEmenda(Math.floor(tc));
       const clsF = v => (f.terra ? (v === TERRA || VIA.has(v) ? 2 : cls(v)) : cls(v));
-      if (clsF(ch[sy * PW + sx]) === f.c) continue;            // já liga
+      if (!manda && !nega && clsF(ch[sy * PW + sx]) === f.c) continue;            // já liga
+      if (manda) usou[f.c] = true;
       const S = vert ? [sx + 0.5 - d[0] * 0.5, tc] : [tc, sy + 0.5 - d[1] * 0.5];
       // o alvo: a mesma coisa mais perto dentro do pedaço (não colada na emenda); se não há, o outro lado
       let E = null, m = 1e9;
-      for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
+      if (!manda && !nega) for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) {
         if (clsF(ch[j * PW + i]) !== f.c) continue;
         const fundo = Math.abs(vert ? i - borda0 : j - borda0); if (fundo < q * 3) continue;
         const e = Math.hypot(i + 0.5 - S[0], j + 0.5 - S[1]); if (e < m) { m = e; E = [i + 0.5, j + 0.5]; }
       }
       const iv = f.c === 2 ? vias.indexOf(f) : -1;
-      if (iv >= 0 && iv < saidas.length) E = saidas[iv];
+      if (iv >= 0 && iv < saidas.length && !nega) E = saidas[iv];
       else if (!E || m > prof * 0.8) {
         const lat = Math.max(q * 2, Math.min(largo - q * 2, tc + (rnd() - 0.5) * largo * 0.4)), longe = prof + q;
         E = vert ? [S[0] + d[0] * longe, lat] : [lat, S[1] + d[1] * longe];
       }
       const dist = Math.hypot(E[0] - S[0], E[1] - S[1]), k = dist * 0.38, w = (rnd() - 0.5) * dist * 0.35;
       const P1 = [S[0] + d[0] * k + perp[0] * w, S[1] + d[1] * k + perp[1] * w], P2 = [E[0] - d[0] * k * 0.6 - perp[0] * w * 0.6, E[1] - d[1] * k * 0.6 - perp[1] * w * 0.6];
-      const r = Math.max(f.c === 1 ? q * 0.7 : q * 0.45, larg / 2), r2 = r * r, pts = [];
-      for (let u = 0; u <= 1.0001; u += Math.min(0.02, 0.5 / Math.max(1, dist))) {
+      const r = Math.max(f.c === 1 ? q * 0.7 : q * 0.45, larg / 2), r2 = r * r; let pts = [];
+      if (nega) {      // acaba logo: o rio num lago pequeno, a estrada some afinando
+        const L = Math.min(prof * 0.45, 4.5 * q + r); for (let u = 0; u <= L; u += 0.5) pts.push([S[0] + d[0] * u, S[1] + d[1] * u]);
+      } else if (manda && !(iv >= 0 && iv < saidas.length)) {
+        const dd = paraDentro;
+        if (Array.isArray(P.pts) && P.pts.length > 1) pts = aMao(P.pts, f.novo ? null : S);
+        else if (f.novo) { const de = P.de || 'n', para = P.para && P.para !== de ? P.para : { n: 's', s: 'n', l: 'o', o: 'l' }[de]; pts = melhorCurva(v => { const A = pontoDoLado(de, uDe(v)), B = pontoDoLado(para, uDe(v)); return curva(A, dd[de], B, dd[para], torto(A, B, v)); }, r); }
+        else { const para = P.para && P.para !== { l: 'o', o: 'l', s: 'n', n: 's' }[lado] ? P.para : lado; pts = melhorCurva(v => { const B = pontoDoLado(para, uDe(v)); return curva(S, d, B, dd[para], torto(S, B, v)); }, r); }
+      } else for (let u = 0; u <= 1.0001; u += Math.min(0.02, 0.5 / Math.max(1, dist))) {
         const a = 1 - u;
         pts.push([a * a * a * S[0] + 3 * a * a * u * P1[0] + 3 * a * u * u * P2[0] + u * u * u * E[0], a * a * a * S[1] + 3 * a * a * u * P1[1] + 3 * a * u * u * P2[1] + u * u * u * E[1]]);
       }
       // (lote 387) primeiro a rocha dos lados (a estrada cavada), depois o caminho por cima: a parede acompanha a curva
-      const pinta = (rr, mat, so) => { const q2 = rr * rr; for (const [x, y] of pts) for (let j = Math.floor(y - rr); j <= Math.ceil(y + rr); j++) for (let i = Math.floor(x - rr); i <= Math.ceil(x + rr); i++) {
+      const fim = pts.length, pinta = (rr0, mat, so) => pts.forEach(([x, y], np) => { const rr = nega && f.c === 2 ? Math.max(0.4, rr0 * (1 - np / fim)) : rr0, q2 = rr * rr; for (let j = Math.floor(y - rr); j <= Math.ceil(y + rr); j++) for (let i = Math.floor(x - rr); i <= Math.ceil(x + rr); i++) {
         if (!dentroNovo(i, j) || (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 > q2) continue;
         const v = ch[j * PW + i];
         if (f.c === 2 && AGUA.has(v)) continue;      // o caminho não aterra a água
         if (so && (v === f.mat || VIA.has(v))) continue;   // a rocha não cobre caminho
         ch[j * PW + i] = mat;
-      } };
+      } });
+      if (nega && f.c === 1) { const [X, Y] = pts[fim - 1], R = Math.max(r * 1.7, 1.8 * q); for (let j = Math.floor(Y - R); j <= Y + R; j++) for (let i = Math.floor(X - R); i <= X + R; i++) if (dentroNovo(i, j) && Math.hypot((i + 0.5 - X) * (vert ? 1 : 0.8), (j + 0.5 - Y) * (vert ? 0.8 : 1)) < R * (0.92 + 0.08 * Math.sin(Math.atan2(j - Y, i - X) * 5))) ch[j * PW + i] = f.mat; tiraObj.push({ pts: [[X, Y]], r: R / q }); }
       if (f.borda) pinta(r + f.borda, ROCHA, true);
       // (lote 389) onde o caminho atravessa água, uma ponte de madeira (o caminho não aterra a água)
       if (f.c === 2) {
@@ -233,6 +276,8 @@ const Emenda = (() => {
         if (ini >= 0) fecha(ini, pts.length - 1);
       }
       pinta(r, f.mat, false);
+      // (lote 433) o rio pedido corta o patamar: a água fica toda no nível do chão (sem degrau no meio dela)
+      if (f.c === 1 && P && P.k !== 'auto') { const A = PixelMapa.altDe(px); if (A) { let mudou = false; for (let j = ny; j < ny + nh; j++) for (let i = nx; i < nx + nw; i++) { const k = j * PW + i; if (A[k] && ch[k] === f.mat) { A[k] = 0; mudou = true; } } if (mudou) { const cod = PixelMapa.altCod(A); if (cod) px.alt = cod; else delete px.alt; } } }
       tiraObj.push({ pts, r: r / q });
       if (f.c === 1) { const pq = pts.filter((_, n) => n % 4 === 0).concat([pts[pts.length - 1]]).map(([x, y]) => [Math.min(px.W, Math.max(0, x / q)) * c, Math.min(px.H, Math.max(0, y / q)) * c]); formas.push({ pts: [].concat(...pq), sw: (r * 2 / q) * c }); }
       feitas++;
@@ -240,6 +285,8 @@ const Emenda = (() => {
     if (!feitas) return 0;
     // as árvores, as pedras e os tocos no caminho saem
     const perto = (x, y, folga) => tiraObj.some(({ pts, r }) => pts.some(([a, b]) => (a / q - x) ** 2 + (b / q - y) ** 2 < (r + folga) ** 2));
+    // (lote 433) no rio e na estrada pedidos, os objetos soltos do pedaço novo que ficaram em cima saem também
+    if (usou[1] || usou[2]) sc.tokens = sc.tokens.filter(t => !(t.prop && emNovo(t.x / c, t.y / c) && perto(t.x / c + (t.size || 1) / 2, t.y / c + (t.size || 1) / 2, 0.2)));
     const o = (px.o || []).filter(ob => !((ob[0] === 'T' || ob[0] === 'R' || ob[0] === 't') && perto(ob[1], ob[2], ob[0] === 'T' ? (ob[3] || 0.9) * 0.6 : 0.3)));
     sc.px = Object.assign({}, px, { c: PixelMapa.encodar(ch), o: o.concat(pontes) });
     // a água continuada é terreno de água (para andar e nadar), sem desenho (o chão em pixel já mostra)

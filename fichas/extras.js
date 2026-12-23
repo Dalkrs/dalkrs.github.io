@@ -826,7 +826,7 @@ const FichasExtras = (() => {
       const bs = q(box, '[data-js="salvar"]'); if (bs) bs.onclick = () => { sai(); if (g.salvar) g.salvar(); else { const p = salvarPadrao(); if (p) p.click(); } };
       q(box, '[data-js="cont"]').focus();
     }
-    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const ja = q(m, '.jsair'); if (ja) ja.remove(); else tentarFechar(); } };
+    const tecla = e => { if (e.key === 'Escape') { const js = document.querySelectorAll('.modal.itjanela'); if (js.length && js[js.length - 1] !== m) return;      /* (lote 432) só a janela de cima */ e.preventDefault(); e.stopPropagation(); const ja = q(m, '.jsair'); if (ja) ja.remove(); else tentarFechar(); } };
     m.addEventListener('click', e => { if (e.target === m) tentarFechar(); });
     document.addEventListener('keydown', tecla, true);
     document.body.append(m);

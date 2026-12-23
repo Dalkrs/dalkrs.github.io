@@ -1307,6 +1307,10 @@ function normalizeScene(sc) {
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
     if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
     if (Array.isArray(t.atk)) { t.atk = t.atk.filter(y => y && typeof y === 'object').slice(0, 4).map(y => Object.assign({ n: String(y.n || 'Ataque').slice(0, 30), k: ['corpo', 'dist', 'magia'].includes(y.k) ? y.k : 'corpo', a: ['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(y.a) ? y.a : 'FOR', dn: clamp(Math.round(Number(y.dn) || 1), 1, 5) }, y.al > 0 ? { al: clamp(Math.round(Number(y.al)), 1, 30) } : null)); if (!t.atk.length) delete t.atk; } else delete t.atk;
+    // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
+    if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
+    if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.armU !== undefined && !(t.armU && t.armU.r > 0 && t.armU.n > 0)) delete t.armU;
     if (t.svd && typeof t.svd === 'object' && (t.svd.r > 0 || t.svd.c)) t.svd = t.svd.c ? { c: 1 } : { r: clamp(Math.round(Number(t.svd.r)), 1, 20) }; else delete t.svd;      // (lote 385) o resíduo de quem se machuca (sem: sangue)
     t.light = Object.assign({}, d.light, t.light);
     t.bars = (Array.isArray(t.bars) ? t.bars : barDefaults()).slice(0, MAX_BARS).map(cleanBar);

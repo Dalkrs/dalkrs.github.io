@@ -111,6 +111,8 @@ const Proj = (() => {
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
+    if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
+    if (o.acoes && !t.owner) delete o.acoes;                          // (lote 432) as ações do monstro também
     delete o.ref;                                                     // (lote 22) o que o ponto de reforço guarda
     delete o.best; delete o.saque; delete o.bestEq;                   // (lote 29) o inimigo do Bestiário e o saque no chão (lote 33: e o equipamento dele)
     delete o.pb;                                                      // (lote 44) o painel de barras do NPC: só do mestre
@@ -399,7 +401,7 @@ const Proj = (() => {
   function invocacaoLimpa(v, quem, sc) {
     if (!ehObj(v) || !idOk(v.id) || !ehObj(v.inv) || sc.tokens.some(t => t.id === v.id)) return null;
     const de = sc.tokens.find(t => t.id === v.inv.de && !t.inv && (t.owner === quem || t.owner === '*'));
-    if (!de || sc.tokens.filter(t => t.inv && t.inv.de === de.id).length >= MAX_INV) return null;
+    if (!de || sc.tokens.filter(t => t.inv && !t.prop && t.inv.de === de.id).length >= MAX_INV) return null;
     const tam = [0.25, 0.5, 1, 2, 3, 4].includes(v.size) ? v.size : 1, perto = (de.size + 6) * sc.cell;      // (lote 382: até 4, como no editor)
     const x = num(v.x, de.x - perto, de.x + perto, de.x), y = num(v.y, de.y - perto, de.y + perto, de.y);
     const base = newToken(sc, clamp(x, 0, sc.cols * sc.cell), clamp(y, 0, sc.rows * sc.cell), { name: String(typeof v.name === 'string' ? v.name : 'Invocação').slice(0, 40) || 'Invocação' });
@@ -411,7 +413,7 @@ const Proj = (() => {
       imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
       v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
-      Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
+      Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {

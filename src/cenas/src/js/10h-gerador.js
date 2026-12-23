@@ -528,12 +528,13 @@ const Gerador = (() => {
   async function gerarPedaco(sc, lado, op, bioma, faixas) {
     const vert = lado === 'n' || lado === 's', f = TAM_CONT[op.tam] || TAM_CONT.m;
     const W = vert ? sc.cols : f, H = vert ? f : sc.rows;
-    const chave = [lado, W, H, bioma, op.conteudo || 'surpresa', op.seed, Emenda.temAgua(faixas)].join('|');
+    const semLago = !!(op.rio && op.rio.k !== 'auto');      // (lote 433) com o rio decidido, a natureza não põe um lago por conta
+    const chave = [lado, W, H, bioma, op.conteudo || 'surpresa', op.seed, Emenda.temAgua(faixas), semLago].join('|');
     if (GUARDA.has(chave)) return JSON.parse(GUARDA.get(chave));
     const L = LUGARES.find(l => l.id === 'regiao');
     const cont = op.conteudo || 'surpresa', soz = typeof Sozinha !== 'undefined' && Sozinha.valido(cont) !== 'nada' ? cont : 'nada';
     const rnd0 = ((op.seed || 1) * 2654435761) >>> 0;
-    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H, agua: Emenda.temAgua(faixas) || rnd0 % 2 ? 'nenhuma' : 'lago', caminho: 'nenhum', sozinha: soz, t: Tracado.limpar({}) },
+    const st = Object.assign(L.padrao(), bioma ? { bioma } : null, { W, H, agua: Emenda.temAgua(faixas) || semLago || rnd0 % 2 ? 'nenhuma' : 'lago', caminho: 'nenhum', sozinha: soz, t: Tracado.limpar({}) },
       cont === 'surpresa' ? null : { pontos: cont === 'gruta' ? ['gruta'] : [] });
     const p = L.gerar(st, { seed: op.seed || 1, estilo: 'comum' });
     const a = Store.addScene, ps = Persist.scene, pm = Persist.meta; let cap = null, novo;
@@ -576,7 +577,7 @@ const Gerador = (() => {
     sc.px.n = (velhoPx.n || 0) + 1;
     sc.cols = cols; sc.rows = rows;
     Pixelizar.barracasEmObjeto(sc);      // (lote 431) as barracas são objetos, uma só de cada
-    const g = { lado, novo: [offNovo[0], offNovo[1], nW, nH], velho: [offVelho[0], offVelho[1], velho.cols, velho.rows], saidas: op.saidas || [] };
+    const g = { lado, novo: [offNovo[0], offNovo[1], nW, nH], velho: [offVelho[0], offVelho[1], velho.cols, velho.rows], saidas: op.saidas || [], rio: op.rio && op.rio.k !== 'auto' ? op.rio : null, estrada: op.estrada && op.estrada.k !== 'auto' ? op.estrada : null };
     const tenta = (nome, fn) => { try { fn(); } catch (e) { console.error(nome, e); } };
     tenta('estrada', () => Emenda.continuar(sc, faixas, g));
     tenta('linhas', () => Emenda.linhas(sc, g, velhos, oDeAntes));
@@ -595,7 +596,7 @@ const Gerador = (() => {
     op = Object.assign({ tam: 'm', conteudo: 'surpresa', seed: 1 + Math.floor(Math.random() * 2147483000) }, op);
     if (!sc || !PixelMapa.valido(sc.px) || sc.px.src) return null;
     const cp = JSON.parse(JSON.stringify(sc)), lados = DIAG[lado] || [lado];
-    for (const [i, l] of lados.entries()) if (!(await passo(cp, l, Object.assign({}, op, { seed: op.seed + i * 7919, saidas: lados.length > 1 ? [] : op.saidas })))) return null;
+    for (const [i, l] of lados.entries()) if (!(await passo(cp, l, Object.assign({}, op, { seed: op.seed + i * 7919, saidas: lados.length > 1 ? [] : op.saidas, rio: lados.length > 1 ? null : op.rio, estrada: lados.length > 1 ? null : op.estrada })))) return null;
     return cp;
   }
   // põe a cópia pronta na cena de verdade, com o Desfazer

@@ -369,6 +369,11 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### As armadilhas, as ações e o rio/estrada no Continuar (lotes 432 e 433)
+- `tc/habilidades.js`: `sp.arm` (a habilidade vira armadilha: tipo, quem dispara, turnos, máximo no mapa, por turno) e `sp.inv.acoes` (as armadilhas e habilidades da invocação, com o grau).
+- `10i7-armadilhas.js`: pôr, quem vê (dono e mestre), pisar, disparar (abre a janela Resolver), o menu do A e a seção do painel do token. O mestre é quem põe e dispara; o jogador pede. `t.armd` é a armadilha armada; `t.acoes`, o que o token sabe fazer. `06cl-props-armadilhas.js`: os desenhos.
+- `10h2-emenda.js` + `10h3-continuar-ui.js`: `rio` e `estrada` = `{ k: auto|nao|sim, de, para, larg, pts }` no Continuar o mapa. Testes: `lote434.js`, `lote435.js`, `fichas-armadilhas-lote432.test.js`.
+
 ### Poucos bichos e a barraca como objeto (lote 431)
 
 - **Bichos** (`bichosNoPlano`, `10f2z-pixelizar.js`): um ou dois tipos por lugar, em bando pequeno, longe de prédio, sala, tenda e

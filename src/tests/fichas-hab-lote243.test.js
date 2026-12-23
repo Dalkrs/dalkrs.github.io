@@ -15,7 +15,7 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
   await P.goto(t.base + 'fichas/?habilidades', { waitUntil: 'load' }); await w(1200);
   await passo('o modelo', async () => {
     await P.locator('button', { hasText: /Nova habilidade/ }).first().click(); await w(400);
-    ok(await P.locator('[data-wzmod]').count() === 8, 'oito modelos prontos no começo');
+    ok(await P.locator('[data-wzmod]').count() === 11, 'onze modelos prontos no começo');
     await P.locator('[data-wzmod="0"]').click(); await w(200);
     ok(await P.inputValue('.wz-nome') === 'Bola de Fogo' && await P.locator('[data-wz="ic"][data-v="chama"].on').count() === 1, 'o modelo enche o editor (nome e ícone)');
     await P.locator('[data-wzauto]').click(); await w(150);

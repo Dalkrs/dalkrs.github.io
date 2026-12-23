@@ -81,6 +81,8 @@ const Ataque = (() => {
   const ELS = new Set(['FOGO', 'TROVAO', 'GELO', 'AGUA', 'PLANTA', 'VENTO', 'LUZ', 'SOMBRAS', 'PSI', 'PEDRA']);
   function armasDe(t) {
     const out = [];
+    // (lote 432) os ataques da invocação, os que o mestre escreveu na habilidade
+    if (Array.isArray(t.atk) && t.atk.length) return t.atk.map((a, i) => ({ id: 'inv-' + i, nome: a.n, an: a.k === 'dist' ? (animDe(a.n) === 'bala' || animDe(a.n) === 'faca' ? animDe(a.n) : 'flecha') : a.k === 'magia' ? 'impacto' : animDe(a.n), dist: null, dano: null, atr: a.a, el: '', al: a.k !== 'corpo' ? a.al || 6 : 0, sub: ({ corpo: 'corpo a corpo', dist: 'à distância', magia: 'mágico' })[a.k] + ' · tier ' + ['', 'I', 'II', 'III', 'IV', 'V'][a.dn] }));
     const da = typeof Fichas !== 'undefined' && Fichas.armas ? Fichas.armas(t) : [];
     for (const a of da) out.push({ id: a.id, nome: a.nome, an: animDe(a.nome, a.dist), dist: a.dist ? { k: a.dist.k, bal: a.dist.bal, cap: a.dist.cap, pen: a.dist.pen, um: a.dist.tipo.um } : null,
       dano: a.dist || a.tiro.dp ? a.tiro.dp : null, atr: a.chaves[0] || (a.dist ? 'DES' : 'FOR'), el: a.elem[0] && ELS.has(String(a.elem[0][0]).toUpperCase()) ? String(a.elem[0][0]).toUpperCase() : '', ficha: true });
@@ -101,16 +103,17 @@ const Ataque = (() => {
     if (!pode(t)) { toast(isGM() ? 'Selecione quem ataca e aperte A (ou "Atacar…" no token).' : 'Selecione o seu personagem e aperte A.'); return; }
     const lista = armasDe(t);
     const lembr = (App.opt.atqArma || {})[t.id];
+    const mais = typeof Armadilhas !== 'undefined' ? Armadilhas.menu(t, () => UI.closeModal()) : [];      // (lote 432) as armadilhas e as habilidades dele
     const card = UI.modal({
-      title: `${nomeTok(t)} ataca com…`,
-      body: h('div', { class: 'atq-armas' }, lista.map((a, i) => {
+      title: mais.length ? `${nomeTok(t)}: o que fazer?` : `${nomeTok(t)} ataca com…`,
+      body: h('div', {}, mais.length ? h('h3', { class: 'atq-tit', text: 'Ataques' }) : null, h('div', { class: 'atq-armas' }, lista.map((a, i) => {
         const vazio = a.dist && !a.dist.bal;
         return h('button', { type: 'button', class: 'atq-arma' + (a.id === lembr ? ' on' : ''), id: 'atq-arma-' + i, 'data-focus': a.id === lembr || (!lembr && i === 0) ? '' : null,
           onclick: () => { UI.closeModal(); escolheu(t, a); } },
           h('span', { class: 'atq-ic atq-ic-' + a.an, 'aria-hidden': 'true' }),
           h('b', { text: a.nome }),
-          h('small', { text: a.dist ? `${a.dist.bal}/${a.dist.cap} ${a.dist.um}${a.dist.bal === 1 ? '' : 's'}${vazio ? ' · vazia' : ''}` : a.dano ? 'dano ' + a.dano : '' }));
-      })),
+          h('small', { text: a.dist ? `${a.dist.bal}/${a.dist.cap} ${a.dist.um}${a.dist.bal === 1 ? '' : 's'}${vazio ? ' · vazia' : ''}` : a.sub || (a.dano ? 'dano ' + a.dano : '') }));
+      })), ...mais),
       actions: [{ label: 'Cancelar' }],
     });
     return card;
@@ -143,6 +146,7 @@ const Ataque = (() => {
     if (!mira) return false;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
     if (!hit || hit.id === mira.de) { toast('Clique num token para atacar (Esc cancela).', { key: 'atq-mira' }); return true; }
+    { const d0 = Store.get('tokens', mira.de), a0 = Store.get('tokens', hit.id), al = mira.arma.al; if (al > 0 && d0 && a0) { const [x0, y0] = centro(d0), [x1, y1] = centro(a0), cel = Store.scene().cell; if (Math.hypot(x1 - x0, y1 - y0) > (al + 0.5 + ((a0.size || 1) + (d0.size || 1)) / 2) * cel) { toast(`Longe demais: ${mira.arma.nome} alcança ${al}.`, { key: 'atq-mira' }); return true; } } }
     const m = mira; mira = null; Render.request();
     const de = Store.get('tokens', m.de), alvo = Store.get('tokens', hit.id);
     if (de && alvo) disparar(de, m.arma, alvo);

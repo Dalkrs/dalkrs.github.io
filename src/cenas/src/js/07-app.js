@@ -84,6 +84,7 @@ function ilVe(t) {
 function tokShown(t, sc) {
   if (isGM()) return true;
   if (t.hidden) return false;
+  if (t.armd && !Armadilhas.ve(t)) return false;            // (lote 432) a armadilha armada: só quem pôs (e o mestre)
   if (t.il) return ilVe(t);                                 // (lote 199) a ilusão: só quem está iludido (e sem névoa)
   const cs = t.conds || [];
   if (cs.includes('banido')) return false;                  // (lote 323) banido: some para os jogadores
@@ -627,6 +628,7 @@ Store.aoFechar(tx => {
     if (v) { Store.upd('tokens', id, { x: v.x, y: v.y }); Store.emit('portal', { tok: id, fx: v.portal }); continue; }
     const voa = t && t.conds && t.conds.includes('voando');          // (lote 323) quem flutua não pisa nas runas nem cai
     if (!voa) for (const r of runasPisadas(t, antes, sc)) Store.emit('runas', { tok: id, fx: r.id });
+    if (!voa) Armadilhas.depoisDoPasso(id, antes, sc);               // (lote 432)
     // (lote 82) parou numa passagem que leva ao pisar: troca de andar logo depois do passo (com o aviso e o Desfazer)
     { const p = typeof Andares !== 'undefined' ? Andares.pisou(sc, t) : null; if (p && isGM()) Store.emit('pisou', { tok: id, p: p.id, para: p.cena }); }
     // (lote 18) a queda de um penhasco: o aviso sugere o dano (nada muda sozinho)
@@ -655,6 +657,7 @@ Store.on('commit', e => {
     if (atravessar(t, antes, sc)) vao.push([id, antes]);
     else {
       for (const r of runasPisadas(t, antes, sc)) Store.emit('runas', { tok: id, fx: r.id });
+      Armadilhas.depoisDoPasso(id, antes, sc);                       // (lote 432) o token que um jogador moveu
       const q = typeof Relevo !== 'undefined' ? Relevo.quedaDoPasso(sc, t, antes) : null;              // (lote 18) a queda do token que um jogador moveu
       if (q) Store.emit('queda', q);
     }
@@ -902,7 +905,7 @@ const Act = {
     const novo = est && lista.some(x => x[0] === est) ? est : lista[(i + 1) % lista.length][0];
     if (novo === atual && est) return null;
     const def = Props.P[t.prop], p = { est: novo };
-    if (def.armadilha) p.hidden = novo === 'armada';
+    if (def.armadilha) p.hidden = novo === 'armada' && !(t.armd && t.armd.dono);      // (lote 432: a posta por um jogador continua visível para ele)
     let ligado = null;
     Store.tx((lista.find(x => x[0] === novo) || [])[1] + ': ' + t.name, () => {
       Store.upd('tokens', t.id, p);
