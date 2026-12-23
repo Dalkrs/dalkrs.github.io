@@ -38,6 +38,7 @@ const Furtividade = (() => {
   const dimsDe = (fw, fh, rot) => (((Math.round((rot || 0) / 90) % 4) + 4) % 2 ? [fh, fw] : [fw, fh]);
 
   /* ================= o plano e as peças ================= */
+  const DO_MATO = new Set(['arvore', 'arbusto', 'flores', 'pedra', 'toco', 'tronco', 'cogumelos', 'tocoMachado', 'poco']);
   function plano(lugar, W, H, seed, o) {
     const K = KIT().novoPlano(lugar, W, H, seed, { estilo: o.estilo || 'comum', estacao: o.estacao || 'verao', tamanho: o.tamanho, guardas: o.guardas, alvo: o.alvo });
     Object.assign(K.p, { guardas: [], npcs: [], marcas: [], furtivo: true });
@@ -49,6 +50,7 @@ const Furtividade = (() => {
       x = Math.floor(x); y = Math.floor(y);
       const [w, h] = dimsDe(fw, fh, rot);
       if (!K.livreR(x, y, w, h) || x < 0 || y < 0 || x + w > W || y + h > H) return false;
+      if (DO_MATO.has(id) && K.p.salas.some(q => !/estufa|jardim/.test(q.papel || '') && x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y)) return false;      // (lote 430: nascia árvore dentro da sala)
       K.ocupa(x, y, w, h);
       const ob = Object.assign({ id, x, y, s: Math.max(fw, fh) }, Props.P[id] && Props.P[id].fw ? { fw, fh } : null, rot ? { rot } : null, o2 || null);
       K.p.objetos.push(ob);
@@ -67,6 +69,8 @@ const Furtividade = (() => {
             trancada (a porta da frente), extra (a chance de porta entre vizinhas), secreta (uma porta secreta),
             fundosPorta (a porta dos fundos), janelas, piso: papel → tipo de piso }
      → { salas (em quadrados da cena, com papel), corr, porta (a da frente: { x, y, fora: [x, y] }), fundos, portas } */
+  const PEQ = new Set(['banheiro', 'despensa', 'rouparia', 'cela', 'cofreForte']), SEMSAIDA = new Set(['banheiro', 'quartoSenhor', 'rouparia', 'cofreForte', 'cela']);      // (lote 430)
+  const nivelAbaixo = K => (K.p.nivel || 0) < 0;
   function predio(K, x0, y0, w, h, cfg) {
     const { r, ri } = K, lab = new Int16Array(w * h).fill(-1), salas = [];
     const L = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? -2 : lab[j * w + i]);
@@ -99,7 +103,16 @@ const Furtividade = (() => {
       corr = { x: 0, y: cy, w, h: larg, papel: 'corredor', faixa: 'c' };
       salas.push(corr); marca(corr, 0);
     }
-    const faixas = man ? [] : corr ? [{ y: 0, h: corr.y, f: 'n' }, { y: corr.y + larg, h: h - corr.y - larg, f: 's' }] : [{ y: 0, h, f: 'x' }];
+    /* (lote 430) a casa pequena da rua: a frente (a loja, a sala com o fogo) é a largura toda; atrás, os cômodos da família,
+       lado a lado: o maior e o de serviço */
+    const ff = !man && Array.isArray(cfg.fundoDe) && h >= 7 ? (cfg.papeis && cfg.papeis.length ? cfg.papeis : cfg.fundoDe) : null;
+    if (ff) {
+      const hf = Math.ceil(h * (cfg.frenteAlt || 0.52)), yF = frente === 's' ? h - hf : 0, yB = frente === 's' ? 0 : hf, n = Math.max(1, Math.min(ff.length, Math.floor(w / 3)));
+      salas.push({ x: 0, y: yF, w, h: hf, papel: '', faixa: 'x' }); marca(salas[0], 0);
+      const PES = ff.slice(0, n).map(z => (PEQ.has(z) ? 0.7 : 1.3)), soma = PES.reduce((a, b) => a + b, 0); let x = 0;
+      for (let i = 0; i < n; i++) { const lw = i === n - 1 ? w - x : clamp(Math.round(w * PES[i] / soma), 3, w - x - 3 * (n - 1 - i)); salas.push({ x, y: yB, w: lw, h: h - hf, papel: ff[i], faixa: 'b' + i }); marca(salas[salas.length - 1], salas.length - 1); x += lw; }
+    }
+    const faixas = man || ff ? [] : corr ? [{ y: 0, h: corr.y, f: 'n' }, { y: corr.y + larg, h: h - corr.y - larg, f: 's' }] : [{ y: 0, h, f: 'x' }];
     for (const fx of faixas) {
       let x = 0;
       const mn = cfg.min || 4, mx = Math.max(mn, cfg.max || 7);
@@ -124,7 +137,7 @@ const Furtividade = (() => {
       if (!meio.papel || meio.papel === 'corredor') meio.papel = meio.papel || cfg.entrada || 'vestibulo';
     } else {
       const daFrente = salas.filter(q => q.faixa === (corr ? frente : 'x'));
-      meio = daFrente.find(q => q.x <= w / 2 && q.x + q.w > w / 2) || daFrente[0];
+      { const ex = cfg.eixo != null ? clamp(cfg.eixo - x0, 0, w - 1) + 0.5 : w / 2; meio = daFrente.find(q => q.x <= ex && q.x + q.w > ex) || daFrente[0]; }
       meio.papel = cfg.entrada || 'vestibulo';
     }
     const livres = () => salas.filter(q => !q.papel);
@@ -132,20 +145,39 @@ const Furtividade = (() => {
       const l = livres();
       if (!l.length) break;
       const pref = (cfg.fundos || []).includes(pp) ? l.filter(q => q.faixa !== frente) : l;
-      const lista = (pref.length ? pref : l).sort((a, b) => b.w * b.h - a.w * a.h);
+      const peq = PEQ.has(pp) && !man;      // (lote 430) o banheiro e a despensa ficam nas salas pequenas (o banheiro era do tamanho do salão)
+      const lista = (pref.length ? pref : l).sort((a, b) => (peq ? a.w * a.h - b.w * b.h : b.w * b.h - a.w * a.h));
       lista[0].papel = pp;
     }
     let k = 0;
     for (const q of livres()) q.papel = (cfg.resto || ['quarto'])[k++ % (cfg.resto || ['quarto']).length];
 
+    /* (lote 430) a sala de serviço comprida se parte em duas: do lado do corredor fica uma, e atrás, encostada na vizinha, a
+       outra, com a porta para a vizinha (o quarto com o banheiro dele, a cozinha com a despensa) */
+    const dono = new Map();
+    if (!man && corr && cfg.partir !== false) for (const q of salas.slice(1)) {
+      if (q === meio || !['banheiro', 'despensa', 'deposito'].includes(q.papel) || q.h < 7) continue;
+      const viz = salas.filter(z => z !== q && z !== corr && z.faixa === q.faixa && !dono.has(z) && (z.x + z.w === q.x || q.x + q.w === z.x) && z.h === q.h);
+      if (!viz.length) continue;
+      const casa = q.papel === 'banheiro' ? ['quartoSenhor', 'quarto', 'comandante', 'dormitorio', 'criados', 'sala'] : q.papel === 'despensa' ? ['cozinha', 'refeitorio', 'salao'] : ['escritorio', 'arsenal', 'loja', 'salaoPublico', 'biblioteca', 'guarda', 'quarto', 'cozinha'];
+      const v = viz.slice().sort((a, b) => (casa.indexOf(a.papel) + 99) % 99 - (casa.indexOf(b.papel) + 99) % 99)[0], serve = casa.includes(v.papel);
+      if (q.papel === 'deposito' && !serve) continue;
+      const hf = q.h - Math.max(3, Math.floor(q.h / 2)), cima = q.faixa === 'n', atras = { x: q.x, y: cima ? q.y : q.y + hf, w: q.w, h: q.h - hf, papel: serve ? q.papel : 'deposito', faixa: q.faixa };
+      if (hf < 3) continue;
+      if (cima) q.y += atras.h; q.h = hf;
+      if (serve) q.papel = q.papel === 'banheiro' ? (nivelAbaixo(K) ? 'deposito' : 'rouparia') : q.papel === 'despensa' ? 'deposito' : ['rouparia', 'deposito'][ri(0, 1)];
+      salas.push(atras); marca(atras, salas.length - 1); dono.set(atras, v);
+    }
     // os trechos de parede: um por lado de quadrado, onde o rótulo muda
     const U = new Map();
     for (let x = 0; x <= w; x++) for (let j = 0; j < h; j++) { const a = L(x - 1, j), b = L(x, j); if (a !== b) U.set('v' + x + ',' + j, { x1: x0 + x, y1: y0 + j, x2: x0 + x, y2: y0 + j + 1, k: 'wall', a, b, v: true, p: j }); }
     for (let y = 0; y <= h; y++) for (let i = 0; i < w; i++) { const a = L(i, y - 1), b = L(i, y); if (a !== b) U.set('h' + i + ',' + y, { x1: x0 + i, y1: y0 + y, x2: x0 + i + 1, y2: y0 + y, k: 'wall', a, b, v: false, p: i }); }
     const entre = (A, B) => [...U.values()].filter(u => u.k === 'wall' && ((u.a === A && u.b === B) || (u.a === B && u.b === A))).sort((m, n) => (m.v === n.v ? (m.v ? m.x1 - n.x1 || m.p - n.p : m.y1 - n.y1 || m.p - n.p) : m.v ? -1 : 1));
     // uma porta no trecho do meio (fora das pontas)
-    const porta = (lst, o) => {
+    const porta = (lst, o, eixo) => {
       if (!lst.length) return null;
+      // (lote 430) a porta da frente fica no eixo do portão: o caminho chega reto nela
+      if (eixo != null) { const u = lst.slice().sort((a, b) => Math.abs((a.v ? a.y1 : a.x1) - eixo) - Math.abs((b.v ? b.y1 : b.x1) - eixo))[0]; u.k = 'door'; u.o = o || {}; return u; }
       const lo = lst.length >= 3 ? 1 : 0, hi = lst.length >= 3 ? lst.length - 2 : lst.length - 1, m = clamp(Math.floor((lo + hi) / 2) + ri(-1, 1), lo, hi), u = lst[m];
       u.k = 'door'; u.o = o || {};
       return u;
@@ -162,11 +194,12 @@ const Furtividade = (() => {
         for (const b of viz) { if (visto.has(b)) continue; if (liga(a, b, tranca(a, b))) { visto.add(b); fila.push(b); } }
       }
       for (let i = 0; i < salas.length; i++) for (let j = i + 1; j < salas.length; j++) if (!ligadas.has(i + ':' + j) && entre(i, j).length >= 3 && r() < (cfg.extra == null ? 0.3 : cfg.extra) * 0.6) liga(i, j);
-    } else if (corr) for (let i = 1; i < salas.length; i++) liga(i, 0, cfg.trancar && cfg.trancar.includes(salas[i].papel) ? { locked: true, fech: cfg.nivelSala || 'medio' } : null);
+    } else if (corr) for (let i = 1; i < salas.length; i++) if (dono.has(salas[i])) liga(i, salas.indexOf(dono.get(salas[i]))); else liga(i, 0, cfg.trancar && cfg.trancar.includes(salas[i].papel) ? { locked: true, fech: cfg.nivelSala || 'medio' } : null);
+    else if (ff) for (let i = 1; i < salas.length; i++) liga(i, i > 1 && PEQ.has(salas[i].papel) ? i - 1 : 0, null);
     else for (let i = 1; i < salas.length; i++) liga(i - 1, i, cfg.trancar && (cfg.trancar.includes(salas[i].papel) || cfg.trancar.includes(salas[i - 1].papel)) ? { locked: true, fech: cfg.nivelSala || 'medio' } : null);
     // as portas entre vizinhas da mesma faixa (outros caminhos)
     if (!man) for (let i = 1; i < salas.length; i++) for (let j = i + 1; j < salas.length; j++) {
-      if (ligadas.has(i + ':' + j) || salas[i].faixa !== salas[j].faixa || r() >= (cfg.extra == null ? 0.3 : cfg.extra)) continue;
+      if (ligadas.has(i + ':' + j) || salas[i].faixa !== salas[j].faixa || dono.has(salas[i]) || dono.has(salas[j]) || (!man && (SEMSAIDA.has(salas[i].papel) || SEMSAIDA.has(salas[j].papel))) || r() >= (cfg.extra == null ? 0.3 : cfg.extra)) continue;
       if (entre(i, j).length >= 2) liga(i, j);
     }
     // uma porta secreta, às vezes (entre duas salas que ainda não se ligam)
@@ -178,13 +211,13 @@ const Furtividade = (() => {
     }
     // a porta da frente e a dos fundos (para fora)
     const fora = (q, lado) => [...U.values()].filter(u => u.k === 'wall' && (u.a === salas.indexOf(q) || u.b === salas.indexOf(q)) && (u.a === -2 || u.b === -2) && (lado === 'n' ? !u.v && u.y1 === y0 : lado === 's' ? !u.v && u.y1 === y0 + h : lado === 'o' ? u.v && u.x1 === x0 : u.v && u.x1 === x0 + w)).sort((m, n) => m.p - n.p);
-    const pf = cfg.portaFrente === false ? null : porta(fora(meio, frente), cfg.trancada ? { locked: true, fech: cfg.nivelFrente || 'medio' } : {});      // (lote 122: os andares de cima e o porão não têm)
+    const pf = cfg.portaFrente === false ? null : porta(fora(meio, frente), cfg.trancada ? { locked: true, fech: cfg.nivelFrente || 'medio' } : {}, cfg.eixo != null && !man ? cfg.eixo : null);      // (lote 122: os andares de cima e o porão não têm)
     const out = { salas: [], corr: null, porta: null, fundos: null, portas: [], janelas: [] };
     // a casa de fora e a de dentro de uma porta, pelo lado da parede
     const lados = (u, lado) => (lado === 's' ? [[u.x1, u.y1], [u.x1, u.y1 - 1]] : lado === 'n' ? [[u.x1, u.y1 - 1], [u.x1, u.y1]] : lado === 'o' ? [[u.x1 - 1, u.y1], [u.x1, u.y1]] : [[u.x1, u.y1], [u.x1 - 1, u.y1]]);
     if (pf) { portas.push(pf); const [fo, de] = lados(pf, frente); out.porta = { x: pf.x1, y: pf.y1, fora: fo, dentro: de, lado: frente }; }
     if (cfg.fundosPorta !== false) {
-      const tras = { s: 'n', n: 's', o: 'l', l: 'o' }[frente], cand = salas.filter(q => q !== meio && q !== corr && fora(q, tras).length >= 2);
+      const tras = { s: 'n', n: 's', o: 'l', l: 'o' }[frente], cand = salas.filter(q => q !== meio && q !== corr && (man || !SEMSAIDA.has(q.papel)) && fora(q, tras).length >= 2);
       const qf = cand.find(q => (cfg.fundos || []).includes(q.papel)) || cand[Math.floor(r() * cand.length)];
       const u = qf ? porta(fora(qf, tras), { locked: true, fech: cfg.nivelFundos || 'facil' }) : null;
       if (u) { portas.push(u); out.fundos = { x: u.x1, y: u.y1, fora: lados(u, tras)[0], sala: qf, lado: tras }; }
@@ -343,7 +376,9 @@ const Furtividade = (() => {
     tavernaSalao(K, q) {
       encosta(K, q, 'chopeira', 2, 1, 1); encosta(K, q, 'lareiraEspeto', 2, 1, 1); canto(K, q, 'quadroAvisos');
       if (q.w * q.h >= 36) encosta(K, q, 'palcoBardo', 2, 2, 1);
-      solto(K, q, 'mesaJogo', 1, 1, Math.max(1, Math.floor(q.w * q.h / 14)));
+      { const a = q.w * q.h; if (a >= 90) { const nx = Math.max(2, Math.floor((q.w - 4) / 6)), ny = Math.max(1, Math.floor((q.h - 4) / 4)), dx = (q.w - 4) / nx, dy = (q.h - 3) / ny;
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const m = K.poeR('mesa', q.x + 2 + dx * (i + 0.5) - 1, q.y + 2 + dy * (j + 0.5) - 0.5, 2, 1, 0); if (m) cadeiras(K, m, 'banquinho', K.ri(2, 4)); } }      // (lote 430: o salão grande tem mesas com banquinhos, não só mesas de jogo)
+        solto(K, q, 'mesaJogo', 1, 1, Math.max(1, Math.min(5, Math.floor(a / 16)))); }
       canto(K, q, 'canecas'); canto(K, q, 'barril'); if (K.r() < 0.6) canto(K, q, 'cachorro');
     },
     aula(K, q) {
@@ -395,6 +430,11 @@ const Furtividade = (() => {
     vigia(K, q) { canto(K, q, 'armas'); canto(K, q, 'barril'); canto(K, q, 'lampiao'); },
     sotao(K, q) { canto(K, q, 'bau'); canto(K, q, 'caixote'); canto(K, q, 'caixote'); canto(K, q, 'cestoRoupa'); canto(K, q, 'chamine'); canto(K, q, 'alcapao', { n: 'O alçapão do telhado', est: 'fechado' }); if (K.r() < 0.5) canto(K, q, 'estatua'); },      // (lote 125: a chaminé e o alçapão)
     deposito(K, q) { for (let i = 0; i < 2; i++) canto(K, q, 'caixote'); canto(K, q, 'barril'); canto(K, q, 'sacos'); encosta(K, q, 'estante', 2, 1, 1); },
+    // (lote 430) o serviço da casa: a rouparia, a lavanderia, a lenha e o carvão, a oficina
+    rouparia(K, q) { encosta(K, q, 'armario', 2, 1, 2); canto(K, q, 'cestoRoupa'); canto(K, q, 'toalheiro'); },
+    lavanderia(K, q) { solto(K, q, 'tinaLavar', 1, 1, 2); canto(K, q, 'cestoRoupa'); canto(K, q, 'cestoRoupa'); encosta(K, q, 'estante', 2, 1, 1); canto(K, q, 'balde'); canto(K, q, 'banquinho'); },
+    carvoaria(K, q) { encosta(K, q, 'pilhaLenha', 2, 1, 2); canto(K, q, 'carvao'); canto(K, q, 'carvao'); canto(K, q, 'carrinhoMao'); canto(K, q, 'tocoMachado'); },
+    oficina(K, q) { const m = noMeio(K, q, 'mesa', 2, 1, 0); if (m) cadeiras(K, m, 'banquinho', 1); canto(K, q, 'bancada'); canto(K, q, 'rebolo'); canto(K, q, 'bigorna'); encosta(K, q, 'estante', 2, 1, 1); canto(K, q, 'pilhaPedras'); },
     // as casas da rua
     sala(K, q) {
       if (nobre(K)) { tapete(K, q, 1); encosta(K, q, 'sofa', 2, 1, 1); canto(K, q, 'poltrona'); canto(K, q, 'poltrona'); encosta(K, q, 'aparador', 2, 1, 1); canto(K, q, 'vasoGrande'); canto(K, q, 'vela'); return; }      // (lote 148) a sala de estar da casa rica
@@ -412,18 +452,45 @@ const Furtividade = (() => {
   };
   /* (lote 154) "Outra versão deste cômodo": a sala com variante (K.variantes[chave] = n) é mobiliada de novo com um sorteio
      só dela. Antes, a versão de sempre roda e é desfeita: assim o sorteio das outras salas não muda. */
+  /* (lote 430) A sala com cara de usada: o que falta do uso dela, encostado nas paredes (e, no depósito, em fileiras no meio),
+     até uns três décimos do chão. As salas grandes ficavam com dois móveis perdidos num canto. */
+  const MAIS = {
+    vestibulo: ['bancoPedra*', 'armaduraSuporte', 'quadro', 'vasoGrande', 'espelho'], salao: ['aparador*', 'poltrona', 'quadro', 'armaduraSuporte', 'vasoGrande', 'relogioPe', 'poltrona'],
+    biblioteca: ['estante*', 'poltrona', 'pilhaLivros', 'estante*', 'globoCeleste', 'escadaMao*', 'poltrona', 'estante*'], escritorio: ['estante*', 'poltrona', 'quadro', 'globoCeleste', 'bau', 'vasoGrande'],
+    quartoSenhor: ['penteadeira*', 'comoda*', 'quadro', 'espelho', 'biomboPano*', 'poltrona'], quarto: ['comoda*', 'cadeira', 'escrivaninha*', 'espelho', 'cestoRoupa', 'quadro', 'cama*'],
+    criados: ['comoda*', 'cestoRoupa', 'baciaJarro', 'banquinho', 'cama*', 'bau'], cozinha: ['estante*', 'bancada', 'cesto', 'jarro', 'prateleiraPanelas*', 'sacos', 'barril'],
+    despensa: ['estante*', 'sacos', 'cesto', 'barril', 'jarro', 'caixote', 'estante*'], deposito: ['estante*', '+caixote', '+barril', '+sacos', '+caixote', 'estante*', '+caixote', '+barril', '+caixote'],
+    galeria: ['quadro', 'vasoGrande', 'armaduraSuporte', 'quadro', 'bancoPedra*', 'estatua', 'quadro'], capela: ['bancoIgreja*', 'estatua', 'candelabro', 'bancoIgreja*', 'candelabro'],
+    sala: ['estante*', 'cadeiraBalanco', 'comoda*', 'vasinhosErvas', 'quadro', 'poltrona', 'tear*', 'cesto'], dormitorio: ['cama*', 'armario*', 'bau', 'banquinho', 'cama*', 'cestoRoupa', 'bau'],
+    refeitorio: ['+mesa*', '+mesa*', 'barril', 'estante*', 'canecas', 'barril'], arsenal: ['cavaleteArmas*', 'posteEscudos', 'armaduraSuporte', 'caixote', 'cavaleteArmas*', 'armas', 'armaduraSuporte'],
+    comandante: ['armario*', 'estante*', 'armaduraSuporte', 'trofeu', 'bau'], guarda: ['cavaleteArmas*', 'banco*', 'posteEscudos', 'barril', 'canecas'], loja: ['estante*', 'cesto', 'sacos', 'balanca', 'estante*', 'jarro', 'rolosTecido'],
+    entrada: ['armario*', 'estante*', 'cesto', 'vasinhosErvas', 'cadeiraBalanco', 'pilhaLenha*'], arquivo: ['+estante*', '+estante*', '+estante*', 'papeis', '+estante*', '+estante*'], adega: ['barril', 'prateleiraVinho*', '+tonel', 'barril', 'caixote', '+tonel'],
+    salaoPublico: ['bancoPedra*', 'vasoGrande', 'banco*', 'quadro', 'estandarte'], sotao: ['caixote', 'comoda*', 'pilhaLivros', 'caixote', 'cestoRoupa', '+caixote'], banheiro: ['cestoRoupa', 'banquinho'],
+    laboratorio: ['estante*', 'bancada', 'pilhaLivros', 'jarro', 'vasinhosErvas'], reuniao: ['banco*', 'mapaParede*', 'armario*', 'armaduraSuporte'], tavernaSalao: ['balcao*', 'canecas', 'barril', 'banco*', 'quadro', 'barril'],
+    rouparia: ['armario*', 'cestoRoupa', 'toalheiro'], lavanderia: ['cestoRoupa', 'pilhaLenha*', 'barril'], carvoaria: ['pilhaLenha*', 'sacos', '+carvao', 'barril', '+carvao'], oficina: ['ferramentasFazenda', 'caixote', 'estante*', 'barril'],
+  };
+  function completa(K, q) {
+    const l = MAIS[q.papel], area = q.w * q.h; if (!l || area < 12) return;
+    const cheio = () => { let n = 0; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (!K.livre(x, y)) n++; return n / area; };
+    for (const it of l) {
+      if (cheio() >= 0.3) return;
+      const meio = it[0] === '+', id = it.replace(/[+*]/g, ''), P = Props.P[id]; if (!P) continue;
+      const fw = P.fw || (id === 'tonel' ? 2 : 1), fh = P.fh || (id === 'tonel' ? 2 : 1);
+      if (meio) { if (area >= 24) solto(K, q, id, fw, fh, 1); } else if (fw * fh > 1 || /quadro|espelho|relogio/.test(id)) encosta(K, q, id, fw, fh, 1); else canto(K, q, id);
+    }
+  }
   const chaveSala = (K, q) => (K.p.nivel || 0) + ':' + q.papel + '@' + q.x + ',' + q.y;
   const mobiliar = (K, q) => {
     const f = MOB[q.papel] || (() => {}), v = K.variantes && K.variantes[chaveSala(K, q)];
     const n0 = K.p.objetos.length, p0 = K.p.pintados.length, m0 = K.p.marcas.length;
-    KIT().dentro(K, q, () => f(K, q));
+    KIT().dentro(K, q, () => { f(K, q); completa(K, q); });
     if (!v) return;
     // desfaz o que esta sala pôs (os objetos, o que foi pintado e as marcas)
     K.p.objetos.length = n0; K.p.pintados.length = p0; K.p.marcas.length = m0;
     const r0 = K.r, ri0 = K.ri;
     K.r = mulberry(((hashStr(chaveSala(K, q)) ^ Math.imul(v, 2654435761)) >>> 0) || 1);
     K.ri = (a, b) => a + Math.floor(K.r() * (b - a + 1));
-    try { KIT().dentro(K, q, () => f(K, q)); } finally { K.r = r0; K.ri = ri0; }
+    try { KIT().dentro(K, q, () => { f(K, q); completa(K, q); }); } finally { K.r = r0; K.ri = ri0; }
   };
 
   /* ================= os guardas, o alvo, as sombras e os esconderijos ================= */
@@ -645,8 +712,8 @@ const Furtividade = (() => {
     nobres: { n: 'Quartos nobres', lista: ['sala', 'quartoSenhor', 'banheiro', 'escritorio', 'quarto', 'quarto'] },
     misterio: { n: 'Quartos e a sala misteriosa', lista: ['sala', 'misteriosa', 'quartoSenhor', 'banheiro', 'quarto', 'quarto'] },      // (lote 146)
     quartos: { n: 'Quartos', lista: ['quarto', 'banheiro', 'quarto', 'sala'] },
-    servico: { n: 'Serviço', lista: ['cozinha', 'despensa', 'criados', 'deposito'] },
-    trabalho: { n: 'Trabalho', lista: ['escritorio', 'arquivo', 'biblioteca', 'escritorio'] },
+    servico: { n: 'Serviço', lista: ['cozinha', 'despensa', 'criados', 'lavanderia', 'rouparia'] },
+    trabalho: { n: 'Trabalho', lista: ['escritorio', 'arquivo', 'biblioteca', 'escritorio', 'sala', 'banheiro'] },
     luxo: { n: 'Luxo', lista: ['salao', 'galeria', 'biblioteca', 'banheiro', 'capela'] },
     quartel: { n: 'Quartel', lista: ['dormitorio', 'comandante', 'dormitorio', 'dormitorio'] },
     torreGuarda: { n: 'Guarda da torre', lista: ['dormitorio', 'deposito'] },
@@ -655,10 +722,10 @@ const Furtividade = (() => {
     deposito: { n: 'Depósito', lista: ['deposito', 'deposito', 'despensa'] },
   };
   const T_PORAO = {
-    adega: { n: 'Adega e despensa', lista: ['adega', 'deposito', 'despensa'] },
+    adega: { n: 'Adega e despensa', lista: ['adega', 'deposito', 'despensa', 'lavanderia', 'carvoaria'] },
     celas: { n: 'Celas', lista: ['guarda', 'cela', 'cela', 'cela'] },
-    tesouro: { n: 'Cofre forte', lista: ['guarda', 'cofreForte', 'deposito'] },
-    deposito: { n: 'Depósito', lista: ['deposito', 'deposito', 'adega'] },
+    tesouro: { n: 'Cofre forte', lista: ['guarda', 'cofreForte', 'deposito', 'arquivo', 'treino'] },
+    deposito: { n: 'Depósito', lista: ['deposito', 'adega', 'oficina', 'deposito'] },
   };
   const PADRAO_CIMA = { mansao: 'nobres', casarao: 'misterio', fortaleza: 'quartel', guilda: 'trabalho', ruas: 'quartos', torre: 'torreGuarda' };
   const PADRAO_PORAO = { mansao: 'adega', casarao: 'adega', fortaleza: 'celas', guilda: 'tesouro', ruas: 'adega', torre: 'celas' };
@@ -702,7 +769,7 @@ const Furtividade = (() => {
     if (!zc) for (let y = by + bh; y < my1; y++) for (const x of [gx - 1, gx]) K.reserva.add(x + ',' + y);
     // (lote 122) com andar de cima, os quartos e o escritório sobem; embaixo ficam as salas e o serviço
     const rect = { x: bx, y: by, w: bw, h: bh }, sobe = o.cima > 0;
-    const B = predio(K, bx, by, bw, bh, Object.assign({ manual: zc ? Zonas.salas(o, rect) : null, corredor: true, larg: 2, min: 4, max: 7, fundos: ['cozinha', 'despensa', 'criados'], trancada: true, nivelFrente: 'medio', fundosPorta: true, nivelFundos: 'facil', nivelSala: 'dificil', extra: 0.3, piso: { cozinha: 'laje', despensa: 'laje', capela: 'laje', banheiro: 'ladrilho' } },
+    const B = predio(K, bx, by, bw, bh, Object.assign({ manual: zc ? Zonas.salas(o, rect) : null, corredor: true, larg: 2, min: 4, max: 7, fundos: ['cozinha', 'despensa', 'criados'], trancada: true, eixo: gx - 1, nivelFrente: 'medio', fundosPorta: true, nivelFundos: 'facil', nivelSala: 'dificil', extra: 0.3, piso: { cozinha: 'laje', despensa: 'laje', capela: 'laje', banheiro: 'ladrilho' } },
       sobe ? { papeis: ['salao', 'cozinha', 'banheiro', 'biblioteca', 'galeria', 'despensa', 'capela'], resto: ['sala'], trancar: [], secreta: 'biblioteca' }
         : { papeis: ['salao', 'quartoSenhor', 'banheiro', 'escritorio', 'biblioteca', 'cozinha', 'galeria', 'despensa', 'criados'], resto: ['quarto', 'quarto', 'capela'], trancar: ['escritorio', 'quartoSenhor'], secreta: 'escritorio' }));
     if (zc) caminhoAte(K, gx, H, B);
@@ -731,7 +798,7 @@ const Furtividade = (() => {
     const F = andares(o, 'mansao', W, H, K, B, rect, E, {
       cima: [{ entrada: 'sala', papeis: ['quartoSenhor', 'banheiro', 'escritorio', 'quarto', 'quarto'], resto: ['quarto'], piso: { banheiro: 'ladrilho' }, trancar: ['escritorio', 'quartoSenhor'], nivelSala: 'dificil', secreta: 'escritorio', janelaCorredor: true },
         { entrada: 'sotao', papeis: ['criados', 'criados'], resto: ['sotao'], trancar: [] }],
-      porao: { entrada: 'adega', papeis: ['adega', 'cela', 'deposito'], resto: ['deposito'], trancar: ['cela'], nivelSala: 'medio' } });
+      porao: { entrada: 'adega', papeis: ['adega', 'lavanderia', 'carvoaria', 'deposito', 'cela', 'despensa', 'oficina'], resto: ['deposito', 'criados'], min: 5, max: 9, trancar: ['cela'], nivelSala: 'medio' } });
     // a escada de mão no jardim, debaixo da janela destrancada do 1º andar
     const f1 = F.find(f => f.nivel === 1), ja = f1 && f1.B.janelaAberta;
     if (ja) {
@@ -789,7 +856,7 @@ const Furtividade = (() => {
     portao(K, gx, my1);
     if (!zc) K.pinta('caminho', { pts: [[gx, H - 0.5], [gx, by + bh + 0.5]], w: 2.2, tipo: 'terra' });
     if (!zc) for (let y = by + bh; y < my1; y++) for (const x of [gx - 1, gx]) K.reserva.add(x + ',' + y);
-    const B = predio(K, bx, by, bw, bh, Object.assign({ manual: zc ? Zonas.salas(o, rect) : null, corredor: true, larg: 2, min: 4, max: 7, entrada: 'sala', fundos: ['cozinha', 'despensa'], trancada: true, nivelFrente: 'medio', fundosPorta: true, nivelFundos: 'facil', nivelSala: 'dificil', extra: 0.3, piso: { cozinha: 'laje', despensa: 'laje', banheiro: 'ladrilho' } },
+    const B = predio(K, bx, by, bw, bh, Object.assign({ manual: zc ? Zonas.salas(o, rect) : null, corredor: true, larg: 2, min: 4, max: 7, entrada: 'sala', eixo: gx - 1, fundos: ['cozinha', 'despensa'], trancada: true, nivelFrente: 'medio', fundosPorta: true, nivelFundos: 'facil', nivelSala: 'dificil', extra: 0.3, piso: { cozinha: 'laje', despensa: 'laje', banheiro: 'ladrilho' } },
       sobe ? { papeis: ['escritorio', 'salao', 'cozinha', 'banheiro', 'biblioteca', 'despensa'], resto: ['sala'], trancar: ['escritorio'] }
         : { papeis: ['escritorio', 'salao', 'quartoSenhor', 'banheiro', 'cozinha', 'biblioteca', 'despensa'], resto: ['quarto', 'misteriosa'], trancar: ['escritorio', 'quartoSenhor', 'misteriosa'] }));
     if (zc) caminhoAte(K, gx, H, B);
@@ -963,7 +1030,7 @@ const Furtividade = (() => {
     const entrada = S.terreo.includes('sala') ? 'sala' : S.porte === 'nobre' ? 'vestibulo' : S.terreo[0];
     const papeis = S.terreo.slice(); const ie = papeis.indexOf(entrada); if (ie >= 0) papeis.splice(ie, 1);
     const piso = S.porte === 'nobre' ? { cozinha: 'ladrilho', banheiro: 'ladrilho', despensa: 'laje', sala: 'marmore', vestibulo: 'marmore', salao: 'marmore', galeria: 'marmore' } : { cozinha: 'laje', banheiro: 'ladrilho', despensa: 'laje' };
-    const B = predio(K, bx, by, bw, bh, { manual: zc ? Zonas.salas(o, rect) : null, corredor: corredor || !!zc, larg: 2, min: 4, max: 7, entrada, papeis, fundos: ['cozinha', 'despensa', 'criados'], resto: [S.porte === 'simples' ? 'deposito' : 'sala'], trancada: S.guardas !== 'nenhum', fundosPorta: true, nivelFrente: 'medio', nivelFundos: 'facil', nivelSala: 'medio', extra: 0.3, piso, trancar: ['escritorio', 'misteriosa', 'laboratorio'].filter(x => papeis.includes(x)) });
+    const B = predio(K, bx, by, bw, bh, { manual: zc ? Zonas.salas(o, rect) : null, corredor: corredor || !!zc, larg: 2, min: 4, max: 7, entrada, papeis, fundos: ['cozinha', 'despensa', 'criados'], resto: [S.porte === 'simples' ? 'deposito' : 'sala'], trancada: S.guardas !== 'nenhum', eixo: gx - 1, fundosPorta: true, nivelFrente: 'medio', nivelFundos: 'facil', nivelSala: 'medio', extra: 0.3, piso, trancar: ['escritorio', 'misteriosa', 'laboratorio'].filter(x => papeis.includes(x)) });
     if (zc) caminhoAte(K, gx, H, B, S.porte === 'simples' ? 'terra' : 'calcada');
     const E = escadas(K, B, rect, o);
     for (const q of B.salas) mobiliar(K, q);
@@ -1186,13 +1253,13 @@ const Furtividade = (() => {
     const bx = 2, by = 4, bw = W - 4, bh = H - 10;
     // (lote 122) com porão, o cofre forte desce para ele; com andar de cima, o arquivo e o escritório do mestre sobem
     const rect = { x: bx, y: by, w: bw, h: bh }, tPap = ['escritorio', 'guarda'].concat(o.porao ? [] : ['cofreForte'], o.cima > 0 ? [] : ['arquivo'], ['escritorio']);
-    const G = predio(K, bx, by, bw, bh, { corredor: true, larg: 2, min: 4, max: 7, entrada: 'salaoPublico', papeis: tPap, fundos: ['cofreForte', 'arquivo'], resto: ['deposito', 'quarto'], trancada: true, nivelFrente: 'dificil', fundosPorta: true, nivelFundos: 'medio', trancar: ['cofreForte', 'arquivo', 'escritorio'], nivelSala: 'medio', extra: 0.2, piso: { cofreForte: 'laje', guarda: 'laje', deposito: 'laje' } });
+    const G = predio(K, bx, by, bw, bh, { corredor: true, larg: 2, min: 4, max: 7, entrada: 'salaoPublico', papeis: tPap, fundos: ['cofreForte', 'arquivo'], resto: ['sala', 'deposito', 'quarto', 'reuniao'], trancada: true, nivelFrente: 'dificil', fundosPorta: true, nivelFundos: 'medio', trancar: ['cofreForte', 'arquivo', 'escritorio'], nivelSala: 'medio', extra: 0.2, piso: { cofreForte: 'laje', guarda: 'laje', deposito: 'laje' } });
     const E = escadas(K, G, rect, o);
     for (const q of G.salas) mobiliar(K, q);
     const F = andares(o, 'guilda', W, H, K, G, rect, E, {
-      cima: [{ entrada: 'escritorio', papeis: ['arquivo', 'biblioteca', 'escritorio'], resto: ['deposito'], trancar: ['arquivo', 'escritorio'], nivelSala: 'medio' },
+      cima: [{ entrada: 'escritorio', papeis: ['biblioteca', 'arquivo', 'sala', 'escritorio', 'quarto', 'banheiro'], resto: ['quarto', 'escritorio', 'deposito'], trancar: ['arquivo', 'escritorio'], nivelSala: 'medio' },
         { entrada: 'sotao', papeis: ['deposito'], resto: ['sotao'], trancar: [] }],
-      porao: { entrada: 'guarda', papeis: ['cofreForte', 'deposito'], resto: ['deposito'], trancar: ['cofreForte'], nivelSala: 'medio' } });
+      porao: { entrada: 'guarda', papeis: ['deposito', 'cofreForte', 'treino', 'arquivo', 'arsenal', 'adega'], resto: ['deposito', 'oficina'], min: 5, max: 9, trancar: ['cofreForte'], nivelSala: 'medio' } });
     // o cofre forte (no andar em que estiver): a porta da fechadura absoluta e as armadilhas na frente
     const fv = F.find(f => f.B.salas.some(q => q.papel === 'cofreForte')), vault = fv ? fv.B.salas.find(q => q.papel === 'cofreForte') : null, Kv = fv ? fv.K : K, Gv = fv ? fv.B : G;
     if (vault) {
@@ -1307,22 +1374,29 @@ const Furtividade = (() => {
     // as ruas: a de baixo (larga) e a do meio (atravessada); os becos entre as casas
     const ry = Math.round(H / 2) - 2, rua = { y0: ry, y1: ry + 3 }, vx = Math.round(W / 2) - 1;
     const blocos = [{ x0: 1, y0: 1, x1: vx - 2, y1: ry - 2 }, { x0: vx + 3, y0: 1, x1: W - 2, y1: ry - 2 }, { x0: 1, y0: rua.y1 + 2, x1: vx - 2, y1: H - 2 }, { x0: vx + 3, y0: rua.y1 + 2, x1: W - 2, y1: H - 2 }];
-    const casas = [];
+    const casas = []; let usos = [];
     for (const b of blocos) {
       // as casas de cada bloco, lado a lado, com a porta para a rua; um beco de 2 entre elas
       let x = b.x0;
       const frente = b.y0 < ry ? 's' : 'n', hh = Math.min(9, b.y1 - b.y0 - 1), yy = frente === 's' ? b.y1 - hh + 1 : b.y0;
+      // (lote 430) cada casa é uma coisa: a loja com o depósito e o quarto do dono, a moradia com o fogo na sala, a taverna com a
+      // cozinha, a oficina (antes, todas tinham só uma sala e um banheiro enorme com banheira)
       while (x + 6 <= b.x1) {
+        if (!usos.length) usos = embaralha(K.r, [['entrada', ['quarto', 'despensa']], ['loja', ['deposito', 'quarto']], ['entrada', ['quarto', 'quarto']], ['tavernaSalao', ['cozinha', 'despensa']], ['oficina', ['quarto', 'deposito']], ['sala', ['cozinha', 'banheiro']]]);
+        const uso = usos.pop();
         const cw = Math.min(K.ri(6, 9), b.x1 - x + 1);
-        const C = predio(K, x, yy, cw, hh, { corredor: false, entrada: K.r() < 0.3 ? 'loja' : 'entrada', frente, min: 3, max: 5, papeis: ['banheiro', 'quarto', 'sala'], resto: ['quarto'], trancada: true, nivelFrente: 'facil', fundosPorta: true, nivelFundos: 'facil', extra: 0.4, piso: { loja: 'madeira', banheiro: 'ladrilho' } });
-        C.rect = { x, y: yy, w: cw, h: hh };
+        const C = predio(K, x, yy, cw, hh, { corredor: false, entrada: uso[0], fundoDe: uso[1], fundos: ['quarto', 'cozinha', 'deposito'], frente, min: 3, max: 5, papeis: [], resto: ['quarto'], trancada: true, nivelFrente: 'facil', fundosPorta: true, nivelFundos: 'facil', extra: 0.4, piso: { loja: 'madeira', banheiro: 'ladrilho' } });
+        C.rect = { x, y: yy, w: cw, h: hh }; C.frente = frente;
         casas.push(C);
         x += cw + 2;
       }
     }
     // a casa do alvo: a maior (com as escadas reservadas antes dos móveis: os andares são dela)
     const alvoC = casas.slice().sort((a2, b2) => b2.salas.reduce((s, q) => s + q.w * q.h, 0) - a2.salas.reduce((s, q) => s + q.w * q.h, 0))[0];
-    const EC = alvoC ? escadas(K, alvoC, alvoC.rect, o) : null;
+    const EC = alvoC ? (() => {      // (lote 430) as escadas na sala da frente, junto da parede de dentro (o cômodo de trás não vira passagem)
+      const s0 = alvoC.salas[0], d = alvoC.frente === 's' ? 1 : -1, y0 = alvoC.frente === 's' ? s0.y : s0.y + s0.h - 1, xa = s0.x, xb = s0.x + s0.w - 1, E = { sobe: [xb, y0], desce: [xa, y0], sobe2: [xb, y0 + 2 * d], desce2: [xa, y0 + 2 * d] };
+      if (o.cima > 0) K.reserva.add(E.sobe.join(',')); if (o.porao) K.reserva.add(E.desce.join(',')); return E;
+    })() : null;
     for (const C of casas) for (const q of C.salas) mobiliar(K, q);
     // a pracinha com a fonte, no cruzamento; os lampiões das ruas
     K.poeR('fonte', vx, ry + 1, 2, 2, 0);
@@ -1336,7 +1410,7 @@ const Furtividade = (() => {
     let F = [{ K, B: alvoC, nivel: 0 }];
     if (alvoC) {
       F = andares(o, 'ruas', W, H, K, alvoC, alvoC.rect, EC, {
-        cima: [{ entrada: 'quarto', papeis: ['banheiro', 'quarto', 'sala'], resto: ['quarto'], piso: { banheiro: 'ladrilho' }, corredor: false, min: 3, max: 5, extra: 0.4, trancar: [] }, { entrada: 'sotao', papeis: [], resto: ['sotao'], corredor: false, min: 3, max: 6, trancar: [] }],
+        cima: [{ entrada: 'sala', papeis: [], fundoDe: ['quarto', 'banheiro'], frente: alvoC.frente, resto: ['quarto'], piso: { banheiro: 'ladrilho' }, corredor: false, min: 3, max: 5, extra: 0.4, trancar: [] }, { entrada: 'sotao', papeis: [], resto: ['sotao'], corredor: false, min: 3, max: 6, trancar: [] }],
         porao: { entrada: 'adega', papeis: ['deposito'], resto: ['adega'], corredor: false, min: 3, max: 5, trancar: [] } });
       for (const w of K.p.paredes) if (w.k === 'door' && alvoC.porta && w.x1 === alvoC.porta.x && w.y1 === alvoC.porta.y) w.fech = 'dificil';
       const a = alvoDe(K, 'ruas', o.alvo), S2 = salaEm(F, 'quarto', [1, 0]) || { K, q: alvoC.salas[alvoC.salas.length - 1] }, q = S2.q;
@@ -1377,7 +1451,7 @@ const Furtividade = (() => {
     for (const [ax, ay] of rota) K.reserva.add(ax + ',' + ay);
     for (let x = rota[0][0]; x <= rota[1][0]; x++) { K.reserva.add(x + ',' + rota[0][1]); K.reserva.add(x + ',' + rota[2][1]); }
     for (let y = rota[0][1]; y <= rota[2][1]; y++) { K.reserva.add(rota[0][0] + ',' + y); K.reserva.add(rota[1][0] + ',' + y); }
-    const T = predio(K, tx, ty, tw, th, { corredor: false, entrada: 'guarda', frente: 's', min: Math.ceil(tw / 2), max: Math.ceil(tw / 2), papeis: ['deposito'], trancada: true, nivelFrente: 'medio', fundosPorta: false, trancar: ['deposito'], nivelSala: 'medio', pisoBase: 'laje', extra: 0 });
+    const T = predio(K, tx, ty, tw, th, { corredor: false, entrada: 'guarda', frente: 's', min: Math.ceil(tw / 2), max: Math.ceil(tw / 2), papeis: ['deposito'], trancada: true, eixo: gx - 1, nivelFrente: 'medio', fundosPorta: false, trancar: ['deposito'], nivelSala: 'medio', pisoBase: 'laje', extra: 0 });
     const rectT = { x: tx, y: ty, w: tw, h: th }, ET = escadas(K, T, rectT, o);
     for (const q of T.salas) mobiliar(K, q);
     const gq = T.salas.find(q => q.papel === 'guarda') || T.salas[0];
@@ -1960,5 +2034,5 @@ const Furtividade = (() => {
     feito: sc => `"${sc.name}" criada.`,
   }, semPartes);
   const ehFurtivo = id => IDS.includes(id);
-  return { caminhoLivre, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
+  return { plano, mobiliar, encosta, canto, solto, noMeio, caminhoLivre, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
 })();

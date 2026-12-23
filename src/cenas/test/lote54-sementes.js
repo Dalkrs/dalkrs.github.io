@@ -33,6 +33,8 @@ const N = Number(process.env.SEMENTES || 200);
           for (const o of p.objetos) {
             const sz = Math.max(1, Math.round(o.s || 1));
             if (o.x < -0.01 || o.y < -0.01 || o.x + sz > W + 0.01 || o.y + sz > H + 0.01) { if (out.fora.length < 6) out.fora.push(s + ':' + o.id + '@' + o.x + ',' + o.y); continue; }
+            // (lote 430) o móvel com medida própria: o retângulo dele, girado, com a folga da cadeira que entra debaixo da mesa
+            if (o.fw) { const r = Math.round((o.rot || 0) / 90) % 2, w = r ? o.fh : o.fw, h = r ? o.fw : o.fh; if (/cadeira|banco|banquinho|vela|candel|tapete|tocha|quadro/.test(o.id)) continue; for (let y = Math.floor(o.y + 0.35); y < Math.ceil(o.y + h - 0.35); y++) for (let x = Math.floor(o.x + 0.35); x < Math.ceil(o.x + w - 0.35); x++) { const k = x + ',' + y; if (oc.has(k) && out.sobre.length < 6) out.sobre.push(s + ':' + o.id + '/' + oc.get(k) + '@' + k); oc.set(k, o.id); } continue; }
             for (let b = 0; b < sz; b++) for (let a = 0; a < sz; a++) { const k = (Math.floor(o.x) + a) + ',' + (Math.floor(o.y) + b); if (oc.has(k) && out.sobre.length < 6) out.sobre.push(s + ':' + o.id + '/' + oc.get(k) + '@' + k); oc.set(k, o.id); }
           }
         }

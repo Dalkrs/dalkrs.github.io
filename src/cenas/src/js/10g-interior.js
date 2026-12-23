@@ -67,8 +67,8 @@ const Interior = (() => {
     escritorio: ['escrivaninha', 'cadeira', 'estante', 'bau', 'pilhaLivros', 'relogioPe'],
     nave: ['altar', 'estatua', 'estatua', 'vela', 'vela', '#estrado', '#colunata', '#bancos', '#pia', 'atril', 'incensario', 'oferendas'],
     sacristia: ['estante', 'bau', 'vela', 'cortina', 'armario', 'calice'],
-    biblioteca: ['estante', 'estante', 'estante', 'mesa', 'cadeira', 'vela', 'atril', 'estante', 'pilhaLivros', 'globoCeleste', 'poltrona'],
-    dormitorio: ['beliche', 'beliche', 'cama', 'cama', 'bau', 'bau', 'armario', 'beliche'],
+    biblioteca: ['#estantes', 'estante', 'estante', 'estante', 'mesa', 'cadeira', 'vela', 'atril', 'estante', 'pilhaLivros', 'globoCeleste', 'poltrona'],
+    dormitorio: ['#camas', 'beliche', 'beliche', 'cama', 'cama', 'bau', 'bau', 'armario', 'beliche'],
     arsenal: ['estante', 'caixote', 'bau', 'estante', 'boneco', 'alvo', 'armaduraSuporte', 'cavaleteArmas', 'posteEscudos'],
     refeitorio: ['mesa', 'banco', 'banco', 'mesa', 'banco', 'banco', 'barril', 'canecas'],
     // (lote 141) os andares de cima, o porão e a base secreta
@@ -93,9 +93,9 @@ const Interior = (() => {
     guarda: ['mesa', 'cadeira', 'cadeira', 'molhoChaves', 'estante', 'quadroAvisos', 'lampiao', 'armaduraSuporte'],
     baia: ['feno', 'cocho', 'cavalo', 'balde', 'feno'],
     selaria: ['estante', 'bau', 'caixote', 'sacos', 'pilhaLenha', 'mourao'],
-    banhos: ['banheira', 'banheira', 'tina', 'toalheiro', 'vasoGrande', 'banquinho', 'espelho', 'jarrosAgua'],
+    banhos: ['#piscina', 'banheira', 'banheira', 'tina', 'toalheiro', 'vasoGrande', 'banquinho', 'espelho', 'jarrosAgua'],
     vestiario: ['banco', 'armario', 'cestoRoupa', 'toalheiro', 'espelho', 'biomboPano'],
-    enfermaria: ['catre', 'catre', 'catre', 'catre', 'lavatorio', 'estante', 'jarro', 'balde', 'biomboPano', 'catre'],
+    enfermaria: ['#camas', 'catre', 'catre', 'catre', 'catre', 'lavatorio', 'estante', 'jarro', 'balde', 'biomboPano', 'catre'],
   };
   // perto de quê cada móvel gosta de ficar (a cadeira junto da mesa, o baú e a vela junto da cama, as estátuas junto do altar)
   const PERTO = { cadeira: ['mesa', 'mesaGuerra'], banco: ['mesa'], vela: ['altar', 'cama', 'mesa'], bau: ['cama'], estatua: ['altar'], bigorna: ['braseiro'], jarro: ['braseiro', 'mesa'] };
@@ -490,11 +490,40 @@ const Interior = (() => {
           for (let u = 2; u <= U - 3; u += 3) for (const v of [c0, V - 1 - c0]) { const [i, j] = ij(u, v); if (livreS(i, j, 1)) poe('coluna', i, j, 0, true); }
         },
         bancos() {
-          const m0 = comColunata ? c0 + 1 : 1, m1 = comColunata ? V - 2 - c0 : V - 2;
-          for (let u = 3; u <= U - 4; u += 2) for (let v = m0; v <= m1; v++) {
-            if (Math.abs(v - vc) <= 1) continue;                              // o corredor do meio, da porta ao altar
+          // (lote 430) os bancos dos dois lados do corredor, na mesma medida, e as fileiras até perto do estrado
+          const m0 = comColunata && V >= 14 ? c0 + 1 : 1, m1 = comColunata && V >= 14 ? V - 2 - c0 : V - 2, meia = Math.max(2, Math.min(vc - m0, m1 - vc));
+          for (let u = 2; u <= U - 4 + (U < 9 ? 1 : 0); u += 2) for (let v = m0; v <= m1; v++) {
+            if (Math.abs(v - vc) <= 1 || Math.abs(v - vc) > meia) continue;                              // o corredor do meio, da porta ao altar
             const [i, j] = ij(u, v); if (livreS(i, j, 1)) poe('banco', i, j, rotDeitado, true);
           }
+        },
+        /* (lote 430) a piscina da casa de banhos: no meio do salão, com a borda de pedra e lugar para andar em volta */
+        piscina() {
+          if (q.w < 7 || q.h < 6) return;
+          const w2 = Math.min(q.w - 4, 8), h2 = Math.min(q.h - 4, 5), x2 = q.x + Math.floor((q.w - w2) / 2), y2 = q.y + Math.floor((q.h - h2) / 2);
+          for (let j = y2; j < y2 + h2; j++) for (let i = x2; i < x2 + w2; i++) if (!livre(i, j, false)) return;
+          for (let j = y2; j < y2 + h2; j++) for (let i = x2; i < x2 + w2; i++) ocup.add(i + ',' + j);
+          relevo.push({ t: 'agua', alt: -1, k: 'rect', x: x2, y: y2, w: w2, h: h2 }); q.piscina = true;
+          formas.push({ k: 'rect', x: x2 - 0.06, y: y2 - 0.06, w: w2 + 0.12, h: h2 + 0.12, f: null, s: '#9a9ca4', sw: 0.16 });
+        },
+        // (lote 430) as fileiras de estantes da biblioteca, de um lado do salão; o outro lado fica para a mesa de leitura
+        estantes() {
+          if (q.w < 8 || q.h < 6) return;
+          const n2 = Math.max(1, Math.floor((q.w - 1) / 2 / 2)), esq = Math.abs(d - q.x) > q.w / 2 || lado === 'o' ? lado !== 'o' : true, x2 = esq ? q.x + 1 : q.x + q.w - 1 - n2 * 2;
+          for (let j = q.y + 2; j <= q.y + q.h - 2; j += 2) for (let k = 0; k < n2; k++) { const i = x2 + k * 2; if (livre(i, j, false) && livre(i + 1, j, false)) poe('estante', i, j, 0, true); }
+        },
+        // (lote 430) as camas do dormitório (e as macas da enfermaria) em fila, com a cabeceira na parede e o mesmo espaço entre elas
+        camas() {
+          const id = q.papel === 'enfermaria' ? 'catre' : 'beliche', S = { n: [q.w, q.h, 0], s: [q.w, q.h, 180], o: [q.h, q.w, 270], l: [q.h, q.w, 90] };
+          const lugaresDe = l => { const [comp, prof] = S[l], out = []; if (prof < 4) return out;
+            for (const de of [0, 1]) { const o2 = []; for (let t = de; t < comp; t += 2) { const cel = l === 'n' ? [[q.x + t, q.y], [q.x + t, q.y + 1]] : l === 's' ? [[q.x + t, q.y + q.h - 1], [q.x + t, q.y + q.h - 2]] : l === 'o' ? [[q.x, q.y + t], [q.x + 1, q.y + t]] : [[q.x + q.w - 1, q.y + t], [q.x + q.w - 2, q.y + t]]; if (cel.every(([i, j]) => livre(i, j, false))) o2.push(cel); } if (o2.length > out.length) out.splice(0, out.length, ...o2); }
+            return out; };
+          const filas = ['n', 's', 'o', 'l'].map(l => [l, lugaresDe(l)]).sort((a, b) => b[1].length - a[1].length), [l0, c0a] = filas[0], quer = clamp(Math.round(q.w * q.h / 7), 2, 12);
+          if (c0a.length < 2) return;
+          const op2 = { n: 's', s: 'n', o: 'l', l: 'o' }[l0], usa = [[l0, c0a]]; if (S[l0][1] >= 6) usa.push([op2, lugaresDe(op2)]);
+          let n2 = 0;
+          for (const [l, cs] of usa) for (const cel of cs) { if (n2 >= quer) break; const i = Math.min(cel[0][0], cel[1][0]), j = Math.min(cel[0][1], cel[1][1]); for (const [a, b] of cel) ocup.add(a + ',' + b); q.moveis.push({ id, x: i, y: j, s: 2, fw: 1, fh: 2, rot: S[l][2], emFila: true }); n2++; }
+          q.emFila = n2;
         },
         balcao() {
           const len = clamp(Math.round(V / 3), 2, 5), u = q.papel === 'loja' && U >= 6 ? U - 3 : U - 2;
@@ -604,7 +633,8 @@ const Interior = (() => {
         if (id0[0] === '#') { const f = ARRANJOS[id0.slice(1)]; if (f) f(); continue; }
         // id0: o móvel da lista (para saber perto de quê ele fica); id: o que entra (o estilo pode trocar)
         const id = TR[id0] || id0, tap = id === 'tapete';
-        if (id0 === 'tina' && q.moveis.some(m => m.id === 'banheira')) continue;      // (lote 128) a tina só se a banheira não coube
+        if (q.emFila && /^(beliche|cama|catre)$/.test(id0)) continue;      // (lote 430) as camas já estão em fila
+        if (id0 === 'tina' && (q.piscina || q.moveis.some(m => m.id === 'banheira'))) continue;      // (lote 128) a tina só se a banheira não coube
         if (tap ? q.w * q.h < 12 : contam() >= max) continue;
         const s = Props.P[id].size || 1, lugares = [];
         for (let j = q.y; j + s <= q.y + q.h; j++) for (let i = q.x; i + s <= q.x + q.w; i++) {
@@ -647,12 +677,23 @@ const Interior = (() => {
           // encostado na parede (um dos mais encostados, sorteado); a cama e a estante, bem encostadas
           const beira = ([i, j]) => Math.min(i - q.x, j - q.y, q.x + q.w - s - i, q.y + q.h - s - j);
           const l = lugares.slice().sort((u, v) => beira(u) - beira(v));
-          const rente = id === 'cama' || id === 'estante' ? l.filter(p => beira(p) === beira(l[0])) : null;
+          const rente = id === 'cama' || id === 'estante' || Props.P[id].costas === 'n' ? l.filter(p => beira(p) === beira(l[0])) : null;
           esc = rente ? sorteia(rente) : l[Math.floor(rnd() * Math.max(1, Math.ceil(l.length / 3))) % l.length];
           if (rente) rot = deCostas(esc[0], esc[1], s, q);
         }
         poe(id, esc[0], esc[1], rot, false);
       }
+    }
+    /* (lote 430) o tapete com sentido: debaixo da mesa ele é maior que ela e fica no mesmo meio; pisado por outro móvel, muda
+       para o chão livre mais perto (antes, a mesa e o sofá ficavam com meio tapete saindo de um lado) */
+    for (const q of lista) for (const t of q.moveis.filter(m => m.id === 'tapete')) {
+      const bate = (x, y, w, h, m) => { const [mw, mh] = dims(m); return x < m.x + mw - 0.01 && x + w > m.x + 0.01 && y < m.y + mh - 0.01 && y + h > m.y + 0.01; };
+      const outros = q.moveis.filter(m => m !== t && m.id !== 'tapete'), pisa = outros.filter(m => bate(t.x, t.y, t.s, t.s, m)); if (!pisa.length) continue;
+      const mesa = pisa.find(m => m.id === 'mesa');
+      if (mesa) { const [mw, mh] = dims(mesa), w = Math.min(q.w, mw + 1), h2 = Math.min(q.h, mh + 1); t.fw = w; t.fh = h2; t.x = clamp(mesa.x + mw / 2 - w / 2, q.x, q.x + q.w - w); t.y = clamp(mesa.y + mh / 2 - h2 / 2, q.y, q.y + q.h - h2); continue; }
+      let melhor = null;
+      for (let j = q.y; j + t.s <= q.y + q.h; j++) for (let i = q.x; i + t.s <= q.x + q.w; i++) { if (outros.some(m => bate(i, j, t.s, t.s, m))) continue; const dd = Math.hypot(i - t.x, j - t.y); if (!melhor || dd < melhor[0]) melhor = [dd, i, j]; }
+      if (melhor) { t.x = melhor[1]; t.y = melhor[2]; }
     }
     /* (lote 288) O caminho livre: em cada sala, todo o chão sem móvel precisa se alcançar a pé a partir das portas (e da
        escada). Se uma fileira de móveis fechou um pedaço (a mesa com as cadeiras de lado a lado numa sala estreita), tira
@@ -793,13 +834,14 @@ const Interior = (() => {
   function anexar(p, fora, op, tokId) {
     if (!fora || !PixelMapa.valido(fora.px) || fora.px.src) return null;
     const planos = [p].concat(p.andares || []).sort((a, b) => (a.nivel || 0) - (b.nivel || 0));
-    const pxs = planos.map(q => { try { const px = Pixelizar.plano(q, (qq, cc) => pintar(qq, cc)); return PixelMapa.valido(px) ? px : null; } catch (e) { return null; } });
+    const pxs = planos.map(q => { try { const px = Pixelizar.plano(Object.assign({}, q, { anexo: true }), (qq, cc) => pintar(qq, cc)); return PixelMapa.valido(px) ? px : null; } catch (e) { return null; } });
     if (!pxs.every(Boolean)) return null;
     const c = fora.cell, W0 = fora.cols, Wf = p.W + 2 * M, Hf = p.H + 2 * M, oxDe = {};
     planos.forEach((q, i) => { oxDe[q.nivel || 0] = W0 + VAO + i * (Wf + VAO); });
     const cols = W0 + VAO + planos.length * (Wf + VAO) - VAO, rows = Math.max(fora.rows, Hf + 2);
     if (cols > 400 || rows > 400) return null;
     const antes = { px: fora.px, cols: fora.cols, rows: fora.rows };
+    fora.cols = cols; fora.rows = rows;      // (lote 430) a cena cresce antes de os móveis entrarem (o tapete e a banheira ficavam presos na beira do mapa de fora)
     const multi = { sc: fora, junto: true, anexo: true, oxDe, ids: {} };
     for (const q of planos) { multi.ox = oxDe[q.nivel || 0]; criar1(q, null, null, op, multi, false); }
     fora.px = PixelMapa.juntar([antes.px].concat(pxs), [0].concat(planos.map(q => oxDe[q.nivel || 0])), cols, rows);

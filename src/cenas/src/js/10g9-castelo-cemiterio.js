@@ -299,71 +299,74 @@ const LugaresFora = (() => {
     const seed = (Math.round(Number(o.seed)) >>> 0) || 1;
     const DIM = { mansao: [40, 32], taverna: [34, 28], beco: [30, 24], cripta: [32, 28], clareira: [40, 32] }[cen];
     const W = DIM[0], H = DIM[1];
-    const K = novoPlano('crime', W, H, seed, { cenario: cen, estilo: o.estilo || 'comum', estacao: o.estacao || 'verao' });
-    const { p, r } = K;
+    /* (lote 430) a cena do crime usa as mesmas peças das casas da furtividade (o corredor, as portas, os móveis por cômodo). Antes,
+       a mansão era um salão vazio com o quarto e a cozinha abrindo para o jardim, e o beco não era um beco. */
+    const Fu = Furtividade, K = Fu.plano('crime', W, H, seed, { estilo: o.estilo || 'comum', estacao: o.estacao || 'verao' });
+    const { p, r } = K; delete p.furtivo; p.cenario = cen;
+    const casa = (x, y, w, hh, cfg) => { const B = Fu.predio(K, x, y, w, hh, Object.assign({ trancada: false, piso: { cozinha: 'laje', despensa: 'laje', adega: 'laje', banheiro: 'ladrilho', nave: 'marmore', camara: 'laje' } }, cfg)); for (const q of B.salas) if ((cfg.semMovel || []).includes(q.papel)) dentro(K, q, () => {}); else Fu.mobiliar(K, q); return B; };
+    const sala = (B, papel) => B.salas.find(q => q.papel === papel) || B.salas[B.salas.length - 1];
+    // o lugar do corpo: o quadrado livre mais perto do meio da sala
+    const cenaEm = q => { let m = null; const cheio = (x, y) => p.objetos.some(t => { const g = ((t.rot || 0) / 90) % 2, fw = t.fw || t.s || 1, fh = t.fh || t.s || 1, a = g ? fh : fw, b = g ? fw : fh; return x >= t.x && y >= t.y && x < t.x + a && y < t.y + b; }); for (let y = q.y + 1; y < q.y + q.h - 1; y++) for (let x = q.x + 1; x < q.x + q.w - 1; x++) { const d = Math.hypot(x + 0.5 - q.x - q.w / 2, y + 0.5 - q.y - q.h / 2) + (cheio(x, y) ? 50 : 0); if (!m || d < m[0]) m = [d, x, y]; } return m ? [m[1], m[2]] : [Math.floor(q.x + q.w / 2), Math.floor(q.y + q.h / 2)]; };
+    const reserva = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) K.reserva.add(x + ',' + y); };
+    const gx = Math.round(W / 2);
     if (cen === 'mansao') {
-      const x0 = 5, y0 = 3, w = W - 10, hh = H - 11;
-      K.pinta('caminho', { pts: [[W / 2, H - 0.5], [W / 2, y0 + hh]], w: 2, tipo: 'calcada' });
-      const metade = Math.round(w / 2);
-      const salao = construcao(K, x0, y0 + 7, w, hh - 7, { lado: 's', larg: 2 }, 'madeira', 'salao');
-      const escr = construcao(K, x0, y0, metade, 7, { lado: 's' }, 'madeira', 'escritorio');
-      const biblio = construcao(K, x0 + metade, y0, w - metade, 7, { lado: 's' }, 'madeira', 'biblioteca');
-      dentro(K, salao, () => { K.pinta('tapete', { x: salao.x + 3, y: salao.y + 2, w: salao.w - 6, h: salao.h - 4 }); K.poe('mesa', salao.x + Math.floor(salao.w / 2) - 1, salao.y + 3, 2); for (const dx of [-2, 2]) K.poe('cadeira', salao.x + Math.floor(salao.w / 2) + dx, salao.y + 3); K.poe('lareira', salao.x + 1, salao.y + 2, 2, 90); K.poe('candelabro', salao.x + salao.w - 2, salao.y + 1); K.poe('escada', salao.x + salao.w - 3, salao.y + salao.h - 3, 2); });
-      dentro(K, escr, () => { K.poe('mesa', escr.x + 2, escr.y + 2, 1); K.poe('cadeira', escr.x + 2, escr.y + 3); K.poe('estante', escr.x + 1, escr.y + 1); K.poe('cofre', escr.x + escr.w - 2, escr.y + 1); K.poe('vela', escr.x + 3, escr.y + 2); });
-      dentro(K, biblio, () => { for (let i = biblio.x + 1; i < biblio.x + biblio.w - 1; i += 2) K.poe('estante', i, biblio.y + 1); K.poe('mesa', biblio.x + 3, biblio.y + 4, 1); K.poe('lampiao', biblio.x + biblio.w - 2, biblio.y + 4); });
-      // o quarto e a cozinha, dos lados de fora do salão (anexos)
-      const q = construcao(K, 1, y0 + 8, 4, 6, { lado: 's' }, 'madeira', 'quarto');
-      dentro(K, q, () => { K.poe('cama', q.x, q.y + 1, 2); K.poe('bau', q.x + 2, q.y + 4); });
-      const coz = construcao(K, W - 5, y0 + 8, 4, 6, { lado: 's' }, 'laje', 'cozinha');
-      dentro(K, coz, () => { K.poe('lareira', coz.x + 1, coz.y, 2); K.poe('barril', coz.x + 3, coz.y + 4); K.poe('jarro', coz.x, coz.y + 4); });
-      // o jardim: as árvores, as flores e o poço
-      for (let k = 0; k < 10; k++) K.poe(K.pick(['arbusto', 'flores', 'flores', 'arvore']), K.ri(1, W - 2), K.ri(H - 7, H - 2));
-      K.poe('poco', W - 6, H - 5);
-      p.cena = [escr.x + 3, escr.y + 4];
+      const x0 = 5, y0 = 3, w = W - 10, hh = 17;
+      K.pinta('caminho', { pts: [[gx, H - 0.5], [gx, y0 + hh]], w: 2.2, tipo: 'calcada' }); reserva(gx - 1, y0 + hh, gx, H - 1);
+      const B = casa(x0, y0, w, hh, { corredor: true, larg: 2, min: 5, max: 8, eixo: gx - 1, entrada: 'salao', papeis: ['biblioteca', 'escritorio', 'quartoSenhor', 'cozinha', 'galeria', 'banheiro'], resto: ['sala', 'quarto', 'despensa'], fundos: ['cozinha', 'biblioteca', 'escritorio'], extra: 0.3 });
+      // o jardim: duas fileiras de árvores ao longo do caminho, os canteiros, o banco e o poço
+      for (let y = y0 + hh + 2; y < H - 2; y += 4) for (const x of [gx - 6, gx + 4]) K.poeR('arvore', x, y, 2, 2, 0);
+      for (const x of [gx - 3, gx + 2]) for (let y = y0 + hh + 2; y < H - 2; y += 3) K.poe1('flores', x, y);
+      for (let x = x0; x < x0 + w; x += 2) if (Math.abs(x - gx) > 2) K.poe1('arbusto', x, y0 + hh);
+      K.poe1('poco', W - 6, H - 5); K.poeR('bancoPedra', gx - 10, H - 5, 2, 1, 0);
+      for (let k = 0; k < 8; k++) K.poe1(K.pick(['arbusto', 'flores', 'flores']), K.ri(1, W - 2), K.ri(H - 9, H - 2));
+      p.cena = cenaEm(sala(B, 'escritorio'));
     } else if (cen === 'taverna') {
       const x0 = 3, y0 = 3, w = W - 6, hh = H - 9;
-      K.pinta('caminho', { pts: [[W / 2, H - 0.5], [W / 2, y0 + hh]], w: 2, tipo: 'terra' });
-      const sal = construcao(K, x0, y0 + 6, w, hh - 6, { lado: 's', larg: 2 }, 'madeira', 'salao');
-      const coz = construcao(K, x0, y0, 8, 6, { lado: 's' }, 'laje', 'cozinha');
-      const adega = construcao(K, x0 + 8, y0, 7, 6, { lado: 's' }, 'laje', 'adega');
-      const qt = construcao(K, x0 + 15, y0, w - 15, 6, { lado: 's' }, 'madeira', 'quarto');
-      dentro(K, sal, () => { K.poe('balcao', sal.x + 1, sal.y + 1, 2); K.poe('barril', sal.x + 1, sal.y + 3); K.poe('lareira', sal.x + sal.w - 3, sal.y, 2); for (let i = 0; i < 4; i++) { const mx = sal.x + 4 + (i % 2) * 6, my = sal.y + 3 + Math.floor(i / 2) * 4; K.poe('mesa', mx, my, 1); K.poe('banco', mx - 1, my); K.poe('banco', mx + 1, my); } K.poe('lampiao', sal.x + 4, sal.y + 1); });
-      dentro(K, coz, () => { K.poe('lareira', coz.x + 1, coz.y, 2); K.poe('mesa', coz.x + 4, coz.y + 2, 1); K.poe('jarro', coz.x + 6, coz.y + 1); });
-      dentro(K, adega, () => { for (let i = 0; i < 4; i++) K.poe('barril', adega.x + 1 + i, adega.y + 1); K.poe('caixote', adega.x + 1, adega.y + 3); p.entradas.push({ x: adega.x + adega.w - 2, y: adega.y + adega.h - 2, n: 'O alçapão da adega', gera: { t: 'masmorra', m: 'porao', n: 1, tam: 'pequeno', e: o.estilo || 'comum', s: (sub(seed, 70) % 2147483000) + 1 } }); K.ocupa(adega.x + adega.w - 2, adega.y + adega.h - 2, 1, 1); });
-      dentro(K, qt, () => { K.poe('cama', qt.x + 1, qt.y + 1, 2); K.poe('bau', qt.x + 3, qt.y + 1); K.poe('vela', qt.x + 4, qt.y + 3); });
-      K.poe('carroca', 2, H - 5, 2); K.poe('placa', W / 2 + 2, y0 + hh + 1);
-      p.cena = [qt.x + 2, qt.y + 4];
+      K.pinta('caminho', { pts: [[gx, H - 0.5], [gx, y0 + hh]], w: 2, tipo: 'terra' }); reserva(gx - 1, y0 + hh, gx, H - 1);
+      const B = casa(x0, y0, w, hh, { corredor: false, eixo: gx - 1, entrada: 'tavernaSalao', fundoDe: ['cozinha', 'despensa', 'quarto', 'quarto'], frenteAlt: 0.64, papeis: [], fundos: ['cozinha'], fundosPorta: true });
+      const ad = sala(B, 'despensa'), qt = B.salas.filter(q => q.papel === 'quarto').pop() || ad;
+      const al = cenaEm(ad); p.entradas.push({ x: al[0], y: al[1], n: 'O alçapão da despensa', gera: { t: 'masmorra', m: 'porao', n: 1, tam: 'pequeno', e: o.estilo || 'comum', s: (sub(seed, 70) % 2147483000) + 1 } }); K.ocupa(al[0], al[1], 1, 1);
+      K.poeR('carroca', 3, H - 4, 2, 2, 0); K.poe1('placa', gx + 2, y0 + hh + 1); K.poe1('bebedouro', gx + 6, H - 4); for (let k = 0; k < 3; k++) K.poe1('barril', x0 + w - 2 - k, y0 + hh);
+      p.cena = cenaEm(qt);
     } else if (cen === 'beco') {
-      // as paredes dos fundos das casas, dos dois lados; o beco no meio, com uma curva
-      const mid = Math.round(W / 2);
+      // o beco de verdade: entra por cima, faz o cotovelo no meio e sai por baixo, entre os fundos das casas
       K.pinta('piso', { x: 0, y: 0, w: W, h: H, tipo: 'calcada' });
-      const casa = (x, y, w, hh, lado) => { const q = construcao(K, x, y, w, hh, { lado }, 'madeira', 'casa'); dentro(K, q, () => { K.poe(K.pick(['mesa', 'cama', 'barril']), q.x + 1, q.y + 1, 1); K.poe('vela', q.x + q.w - 2, q.y + 1); }); return q; };
-      casa(1, 1, mid - 4, 7, 's'); casa(mid + 3, 1, W - mid - 4, 7, 's');
-      casa(1, H - 8, mid - 6, 7, 'n'); casa(mid + 5, H - 8, W - mid - 6, 7, 'n');
-      for (let k = 0; k < 12; k++) K.poe(K.pick(['caixote', 'caixote', 'barril', 'lenha']), K.ri(mid - 3, mid + 3), K.ri(8, H - 9));
-      K.poe('lampiao', mid - 3, 9); K.poe('placa', mid + 3, H - 10);
-      p.cena = [mid, Math.round(H / 2)];
+      const a1 = 11, a2 = 14, m0 = 11, m1 = 14, b1 = 19, b2 = 22;      // (a coluna de cima, a faixa do cotovelo, a coluna de baixo)
+      const us = [['oficina', ['quarto', 'deposito']], ['entrada', ['quarto', 'cozinha']], ['loja', ['deposito', 'quarto']], ['entrada', ['quarto']]];
+      [[0, 1, a1, m0 - 1, 's'], [a2 + 1, 1, W - a2 - 1, m0 - 1, 's'], [0, m1 + 1, b1, H - m1 - 2, 'n'], [b2 + 1, m1 + 1, W - b2 - 1, H - m1 - 2, 'n']].forEach(([x, y, w, h2, f], k) => casa(x, y, w, h2, { corredor: false, entrada: us[k][0], fundoDe: us[k][1], papeis: [], frente: f, fundosPorta: false, trancada: true }));
+      // a tralha encostada nas paredes, sem fechar a passagem; um lampião só, na ponta
+      const enc = (id, x, y, fw, fh, rot) => K.poeR(id, x, y, fw || 1, fh || 1, rot || 0);
+      enc('caixote', a1, 2); enc('caixote', a1, 3); enc('barril', a2, 5); enc('pilhaLenha', a1, 6, 2, 1, 90); enc('lixo', a2, 8); enc('bueiro', a1 + 2, m0 + 1);
+      enc('barril', b2 - 1, m0); enc('caixote', b2, m0); enc('carrinhoMao', b1 - 3, m1); enc('lixo', b2, H - 7); enc('caixote', b1, H - 4); enc('barril', b1, H - 5); enc('lampiao', a2, 1); enc('gato', b2, H - 3);
+      p.cena = [Math.round((a1 + b2) / 2) - 1, m0 + 2]; K.ocupa(p.cena[0], p.cena[1], 1, 1);
     } else if (cen === 'cripta') {
-      K.pinta('piso', { x: 0, y: 0, w: W, h: H, tipo: 'laje' });
-      const cam = [];
-      const lw = Math.floor((W - 4) / 3);
-      for (let i = 0; i < 3; i++) cam.push(construcao(K, 2 + i * lw, 2, lw, 9, { lado: 's' }, 'laje', 'camara'));
-      const nave = construcao(K, 2, 11, W - 4, H - 15, { lado: 's', larg: 2 }, 'laje', 'nave');
-      for (const q of cam) dentro(K, q, () => { K.poe('sarcofago', q.x + Math.floor(q.w / 2) - 1, q.y + 2, 2, 90); K.poe('vela', q.x + 1, q.y + 1); K.poe('vela', q.x + q.w - 2, q.y + 1); });
-      dentro(K, nave, () => { K.poe('altar', Math.round(W / 2), nave.y + 1); for (let i = 0; i < 4; i++) K.poe('caixao', nave.x + 2 + i * 5, nave.y + nave.h - 3, 2); K.poe('candelabro', nave.x + 1, nave.y + 1); K.poe('candelabro', nave.x + nave.w - 2, nave.y + 1); });
-      p.cena = [Math.round(W / 2), nave.y + 3];
+      p.fundo = 'rocha';
+      const x0 = 2, w = W - 4, yn = 11, hn = H - 15;
+      const B = casa(x0, 2, w, yn - 2 + hn, { corredor: false, eixo: gx - 1, entrada: 'nave', fundoDe: ['camara', 'camara', 'camara'], frenteAlt: hn / (yn - 2 + hn), papeis: [], fundosPorta: false, janelas: false, semMovel: ['nave', 'camara'] });
+      const nave = B.salas[0], cam = B.salas.slice(1);
+      for (const q of cam) { const m = Math.floor(q.x + q.w / 2); K.poeR('sarcofago', m - 1, q.y + 2, 2, 2, 90); for (const x of [q.x, q.x + q.w - 1]) { K.poe1('vela', x, q.y); K.poe1('cranios', x, q.y + q.h - 1); } K.poe1('estatua', m, q.y); }
+      // a nave: o tapete da porta ao altar, as colunas dos dois lados e os caixões encostados nas paredes
+      K.pinta('tapete', { x: gx - 1, y: nave.y + 2, w: 2, h: nave.h - 3 }); reserva(gx - 1, nave.y + 3, gx, nave.y + nave.h - 1);
+      K.poeR('altar', gx - 1, nave.y + 1, 2, 2, 0); for (const x of [gx - 3, gx + 2]) K.poe1('candelabro', x, nave.y + 1);
+      for (let y = nave.y + 3; y < nave.y + nave.h - 1; y += 3) for (const x of [gx - 5, gx + 4]) K.poe1('coluna', x, y);
+      for (let y = nave.y + 1; y + 2 <= nave.y + nave.h; y += 4) { K.poeR('caixao', nave.x + 1, y, 2, 2, 0); K.poeR('caixao', nave.x + nave.w - 3, y, 2, 2, 0); }
+      K.pinta('piso', { x: gx - 1, y: nave.y + nave.h, w: 2, h: H - nave.y - nave.h, tipo: 'laje' });
+      p.cena = [gx, nave.y + 5];
     } else {
-      // a clareira: a floresta em volta, a clareira com as pedras, a cabana do lenhador
+      // a clareira: a floresta em volta, a clareira com as pedras, a cabana do lenhador com a trilha dela
       const cx = Math.round(W / 2), cy = Math.round(H / 2);
-      for (let k = 0; k < 70; k++) { const x = K.ri(0, W - 2), y = K.ri(0, H - 2); if (Math.hypot(x - cx, y - cy) < 9) continue; K.poe(r() < 0.7 ? 'arvore' : 'arbusto', x, y, r() < 0.6 ? 2 : 1); }
-      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; K.poe('pedra', Math.round(cx + Math.cos(a) * 5), Math.round(cy + Math.sin(a) * 4)); }
-      K.poe('fogueira', cx, cy);
-      const cab = construcao(K, 3, 3, 6, 5, { lado: 'l' }, 'madeira', 'cabana');
-      dentro(K, cab, () => { K.poe('cama', cab.x, cab.y + 1, 2); K.poe('mesa', cab.x + 3, cab.y + 2, 1); K.poe('lenha', cab.x + 4, cab.y); });
-      for (let k = 0; k < 6; k++) K.poe(K.pick(['toco', 'cogumelos', 'flores']), K.ri(cx - 6, cx + 6), K.ri(cy - 5, cy + 5));
-      K.pinta('caminho', { pts: [[cx, H - 0.5], [cx, cy + 4]], w: 1.6, tipo: 'terra' });
-      p.cena = [cx + 2, cy + 1];
+      const B = casa(3, 3, 7, 6, { corredor: false, min: 7, max: 7, entrada: 'cabana', frente: 's', fundosPorta: false }), pf = B.porta.fora;
+      const cab = B.salas[0]; dentro(K, cab, () => {}); Fu.encosta(K, cab, 'cama', 1, 2, 1); Fu.encosta(K, cab, 'lareira', 2, 1, 1); Fu.noMeio(K, cab, 'mesa', 2, 1, 0); Fu.canto(K, cab, 'bau'); Fu.canto(K, cab, 'barril'); K.ocupa(2, 2, 9, 8);
+      const trilha = [[pf[0] + 0.5, pf[1]], [pf[0] + 1.5, pf[1] + 4], [cx - 8, cy - 1], [cx - 4, cy]], entra = [[cx, H - 0.5], [cx + 0.6, H - 6], [cx, cy + 3]];
+      for (const l of [trilha, entra]) { K.pinta('caminho', { pts: l, w: 1.5, tipo: 'terra' }); for (let n = 0; n + 1 < l.length; n++) for (let t = 0; t <= 1; t += 0.05) { const x = Math.floor(l[n][0] + (l[n + 1][0] - l[n][0]) * t), y = Math.floor(l[n][1] + (l[n + 1][1] - l[n][1]) * t); reserva(x - 1, y - 1, x + 1, y + 1); } }
+      K.poe1('pilhaLenha', 11, 5); K.poe1('tocoMachado', 11, 7);
+      K.poe1('fogueira', cx, cy);
+      for (let k = 0; k < 7; k++) { const a = (k + 0.5) / 7 * Math.PI * 2; K.poe1('pedra', Math.round(cx + Math.cos(a) * 5), Math.round(cy + Math.sin(a) * 4.2)); }
+      for (let k = 0; k < 150; k++) { const x = K.ri(0, W - 2), y = K.ri(0, H - 2); if (((x + 1 - cx) / 10) ** 2 + ((y + 1 - cy) / 8) ** 2 < 1) continue; if (r() < 0.72) K.poeR('arvore', x, y, 2, 2, 0); else K.poe1('arbusto', x, y); }
+      for (let k = 0; k < 9; k++) K.poe1(K.pick(['toco', 'cogumelos', 'flores']), K.ri(cx - 8, cx + 8), K.ri(cy - 7, cy + 7));
+      p.cena = [cx + 2, cy + 2];
     }
+    if (p.salas.length) try { Fu.caminhoLivre(p); } catch (e) { /* sem conserto */ }
     p.chegada = [Math.round(W / 2), H - 1];
     return p;
   }
@@ -491,7 +494,7 @@ const LugaresFora = (() => {
     sc.bgColor = palDe(p.estilo, p.estacao).base; sc.bg.stretch = true;
     if (!Pixelizar.aplicar(sc, p, (q, cc) => pintar(q, cc), ex.pixel, ex.hora === 'breu' ? 'noite' : ex.hora)) { try { const cv = pintar(p, res(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     for (const w of p.paredes) { if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue; sc.walls.push({ id: uid('wl'), k: w.k || 'wall', x1: w.x1 * c, y1: w.y1 * c, x2: w.x2 * c, y2: w.y2 * c, open: false, locked: false, secret: false }); }
-    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, false); if (o.rot) t.rot = o.rot; sc.tokens.push(t); }
+    for (const o of p.objetos) if (Props.P[o.id]) { const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, false); if (o.rot) t.rot = o.rot; if (o.fw) { t.fw = o.fw; t.fh = o.fh; t.size = Math.max(o.fw, o.fh); t.x = o.x * c; t.y = o.y * c; delete t.q0; } sc.tokens.push(t); }
     if (ex.relevo !== false) for (const rr of p.relevo) sc.shapes.push(Object.assign(Estilos.terrenoNaCena(rr, c, 0, 0), { a: 0.3 }));
     // as entradas (ocultas): dois cliques geram o nível de baixo (o calabouço, as catacumbas)
     for (const e of p.entradas) { const t = Props.novo(sc, 'entrada', e.x * c, e.y * c, 1, true); t.name = e.n; t.gera = Object.assign({}, e.gera); sc.tokens.push(t); }

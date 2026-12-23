@@ -152,6 +152,12 @@ const Pixelizar = (() => {
     // (lote 264) o desenho do gerador pode ter uma margem em volta do plano (o interior): o chão é lido no desenho
     // inteiro, o plano trabalha no miolo e no fim tudo volta para o tamanho do desenho, com as peças deslocadas
     const lido = chaoDe(p, pint), CW = lido.W, CH = lido.H, C = lido.out;
+    /* (lote 430) em volta da casa por dentro: no térreo, o gramado com a trilha até a porta; no porão (e nos andares anexados a
+       outra cena), a rocha escura; em cima, a laje. A leitura das cores dava lama com névoa em volta de toda casa. */
+    if (p.lugar === 'interior' && (p.salas || []).length) { const nv = p.nivel || 0, v = p.anexo || nv < 0 ? 75 : nv > 0 ? 107 : 103; C.fill(v);
+      if (v === 103 && p.porta) { const mx = (CW - p.W * Q) / 2, my = (CH - p.H * Q) / 2, a = p.porta, x0 = Math.min(a.x1, a.x2), x1 = Math.max(a.x1, a.x2), y0 = Math.min(a.y1, a.y2), y1 = Math.max(a.y1, a.y2), S = { s: [x0 - 0.3, y1, x1 + 0.3, p.H + 9], n: [x0 - 0.3, -9, x1 + 0.3, y0], o: [-9, y0 - 0.3, x0, y1 + 0.3], l: [x1, y0 - 0.3, p.W + 9, y1 + 0.3] }[a.lado || 's'];
+        for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) { const x = (i + 0.5 - mx) / Q, y = (j + 0.5 - my) / Q; if (x > S[0] && x < S[2] && y > S[1] && y < S[3]) C[j * CW + i] = 114; } } }
+    if (p.fundo === 'rocha' && p.lugar !== 'masmorra') C.fill(75);
     alisar(C, CW, CH);
     cinzas(C, CW, CH);
     /* (lote 398) é povoado? Uma construção sozinha (a cabana, a torre, o moinho) na Região livre ou no Encontro não faz
@@ -381,10 +387,12 @@ const Pixelizar = (() => {
     const PISO = { calcada: 'P', pedra: 'P', lajes: 'P', madeira: 'w', tabuas: 'w', terra: 'e', grama: 'g', areia: 'A', cascalho: 'r', horta: 'F' };
     const ps = p.pintados || [];
     for (const d of ps) if (d.k === 'piso' && d.w > 0 && d.h > 0 && PISO[d.tipo] !== null) pinta(d.x, d.y, d.x + d.w, d.y + d.h, PISO[d.tipo] || 'P');
+    // (lote 430) os tapetes das casas (na mansão, na taverna, na cripta): o tapete comprido do mapa, na cor da sala
+    if (p.lugar !== 'masmorra' && !p.arena) for (const d of ps) if (d.k === 'tapete' && d.w >= 0.8 && d.h >= 0.8) { const cores = ['#7a1c26', '#1f3f66', '#2f5a3a', '#5a2f5e', '#7a4a1c']; o.push(['G', um(d.x), um(d.y), um(d.x + d.w), um(d.y + d.h), d.cor || cores[(Math.floor(d.x) * 7 + Math.floor(d.y) * 3 + (p.seed || 0)) % cores.length]]); }
     // (lote 369) o chão de cada sala pelo uso dela: o ladrilho na cozinha e no banheiro, o taco nobre, o mármore do templo,
     // a laje escura no porão e nas celas, a pedra no salão e na forja, a terra na baia
     const PISO_SALA = [[/cozinha|banheiro|banhos|lavanderia|botica|laboratorio|enfermaria/, 'X'], [/nobre|biblioteca|escritorio|galeria|alcova|escritorioMadame|salaoNoturno|leitura/, 'H'],
-      [/nave|igreja|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra|mausoleu/, 'C'], [/forja|arsenal|treino/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
+      [/nave|igreja|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra|mausoleu|cripta|camara/, 'C'], [/forja|arsenal|treino|carvoaria|oficina/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
       [/estabulo|celeiro|ferraria|baia/, 'e']];
     // (lote 420) na masmorra, a sala sem uso de madeira é de laje (a madeira fica para o depósito, o quartel, a biblioteca…)
     const MADEIRA_MAS = /deposito|quartel|alojamento|dormitorio|biblioteca|taverna|cozinha|oficina|escritorio|guarda/;
@@ -428,6 +436,14 @@ const Pixelizar = (() => {
     if (p.lugar === 'masmorra') {
       parImpar(p.abismos, 'V', -2); parImpar(p.lavas, 'L'); parImpar(p.gelos, 'I');
       parImpar((p.aguas || []).filter(q => Array.isArray(q)), 'a');
+      /* (lote 430) na gruta, o chão acaba na parede tremida (a conta par/ímpar das paredes): a água e o piso passavam por fora dela */
+      if (['caverna', 'subsolo', 'covil', 'gelo', 'vulcanica', 'colmeia'].includes(p.tipo) && masSalas) {
+        const ws = (p.paredes || []).filter(w => (w.k || 'wall') === 'wall' && w.y1 !== w.y2), novo = chao.slice(); let fora = 0, dentroN = 0;
+        for (let j = 0; j < H; j++) { const y = (j + 0.5) / Q + 1e-4, xs = []; for (const w of ws) if ((w.y1 > y) !== (w.y2 > y)) xs.push(w.x1 + (w.x2 - w.x1) * (y - w.y1) / (w.y2 - w.y1)); xs.sort((a, b) => a - b);
+          for (let i = 0; i < W; i++) { const x = (i + 0.5) / Q; let n = 0; while (n < xs.length && xs[n] < x) n++; const k = j * W + i; if (n % 2 === 0) { if (chao[k] !== 75) { novo[k] = 75; fora++; } else dentroN++; } else if (chao[k] === 75) { for (const d of [1, -1, W, -W]) if (chao[k + d] !== undefined && chao[k + d] !== 75) { novo[k] = chao[k + d]; break; } } } }
+        // (só quando a conta fecha: a beira é uma faixa fina; se sumisse meio mapa, as paredes não estão em volta fechada)
+        if (fora < (W * H - dentroN) * 0.3) chao.set(novo);
+      }
     }
     // (lote 408) a arena: o que é rocha no plano (fora do salão) vira a rocha escura — ou o chão de fora, nas arenas a céu
     // aberto (a mata do círculo e da clareira, o brejo do pântano)
@@ -439,6 +455,20 @@ const Pixelizar = (() => {
     if (['ilhas', 'suspensa', 'espaco'].includes(tipoArena) && typeof p.grade === 'string' && p.grade.length === p.W * p.H) {
       const pv = (tipoArena === 'espaco' ? 'Q' : 'w').charCodeAt(0);
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const gi = Math.floor(i / Q), gj = Math.floor(j / Q); if (p.grade[gj * p.W + gi] === '6') chao[j * W + i] = pv; }
+    }
+    /* (lote 430) a clareira e o círculo de pedras têm a trilha por onde o grupo chega (antes, a mata fechava tudo) e o chão
+       pisado no meio; o navio fantasma é um navio: o casco com a proa, a amurada e os mastros (era um tablado na água) */
+    if (['circulo', 'clareira'].includes(tipoArena)) {
+      const e = p.arena.entrada || { x: p.W / 2, y: p.H - 1.5 }, ch = p.arena.pt && p.arena.pt.centro || [p.W / 2, p.H / 2], cx = tipoArena === 'circulo' ? p.W / 2 : ch[0], cy = tipoArena === 'circulo' ? p.H / 2 : ch[1], hz = (i, j) => { let h0 = Math.imul(i * 374761393 + j * 668265263 | 0, 1274126177); return ((h0 ^ (h0 >>> 15)) >>> 0) / 4294967296; };
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / Q, y = (j + 0.5) / Q, r = hz(i >> 1, j >> 1);
+        const t = Math.max(0, Math.min(1, (y - cy) / (p.H - cy))), meio = cx + (e.x - cx) * t + Math.sin(y * 0.7) * 0.55;
+        if ((y > cy && Math.abs(x - meio) < 0.75 + r * 0.35) || Math.hypot((x - cx) / 1.25, y - cy) < 1.9 + r * 0.6) chao[j * W + i] = 101; }
+    }
+    if (tipoArena === 'fantasma' && typeof p.grade === 'string') {
+      let x0 = p.W, x1 = 0, y0 = p.H, y1 = 0; for (let j = 0; j < p.H; j++) for (let i = 0; i < p.W; i++) if (p.grade[j * p.W + i] === '1') { x0 = Math.min(x0, i); x1 = Math.max(x1, i + 1); y0 = Math.min(y0, j); y1 = Math.max(y1, j + 1); }
+      const cx = (x0 + x1) / 2, m = (x1 - x0) / 2 + 0.3, d = [[1, y0 + 4.6], [1.02, y1 - 3], [0.92, y1 - 0.9], [0.66, y1 + 0.4]], a0 = [[0.22, y0 + 0.1], [0.5, y0 + 1], [0.78, y0 + 2.3]];
+      const lado2 = sg => a0.concat(d).map(([f, y]) => [um(cx + sg * f * m), um(y)]), pts = [[um(cx), um(Math.max(0.3, y0 - 1.3))]].concat(lado2(1), lado2(-1).reverse());
+      if (x1 - x0 > 5 && y1 - y0 > 7) o.push(['navio', um(cx), um((y0 + y1) / 2), [].concat(...pts), 0, 0, [[um(cx), um(y0 + (y1 - y0) * 0.45), 0.45], [um(cx), um(y1 - 1.8), 0.38]], 1]);
     }
     // (lote 408) o coliseu: fora do contorno da areia é a arquibancada de pedra
     if (tipoArena === 'coliseu' && Array.isArray(p.contorno) && Array.isArray(p.contorno[0]) && p.contorno[0].length > 2) {
@@ -506,10 +536,10 @@ const Pixelizar = (() => {
     for (const d of ps) if (d.k === 'paredeFina' && d.x1 != null) faixa([[d.x1, d.y1], [d.x2, d.y2]], 0.5, 'm');
     /* (lote 429) o pé das paredes: a sombra e a grossura do muro do desenho viravam uma beirada de pedra roída em volta das casas e
        da muralha; do lado de fora, o chão é o do terreno, até encostar no muro */
-    if (['castelo', 'cemiterio', 'crime', 'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'torre'].includes(p.lugar) && (p.paredes || []).length) {
+    if (['castelo', 'cemiterio', 'crime', 'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'torre', 'sobmedida', 'ruas'].includes(p.lugar) && (p.paredes || []).length) {
       const den = new Uint8Array(W * H), PE = new Set('mkPCGK'.split('').map(c => c.charCodeAt(0))), cont = {};
       const marca = (x, y, w, h) => { for (let j = Math.max(0, Math.round(y * Q)); j < Math.min(H, Math.round((y + h) * Q)); j++) for (let i = Math.max(0, Math.round(x * Q)); i < Math.min(W, Math.round((x + w) * Q)); i++) den[j * W + i] = 1; };
-      for (const d of ps) if (d.k === 'piso' && d.w > 0) marca(d.x, d.y, d.w, d.h);
+      for (const d of ps) if (d.k === 'piso' && d.w > 0 && d.tipo !== 'grama') marca(d.x, d.y, d.w, d.h);
       for (const k of p.salas || []) if (k.w > 0) marca(k.x, k.y, k.w, k.h);
       for (let k = 0; k < chao.length; k++) if (!den[k] && !PE.has(chao[k]) && chao[k] !== 97) cont[chao[k]] = (cont[chao[k]] || 0) + 1;
       const fora = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0];
@@ -605,15 +635,25 @@ const Pixelizar = (() => {
       for (let k0 = 0; k0 < C.length; k0++) { if (vis[k0] || C[k0] !== E) continue; const f = [k0], viz = new Map(); vis[k0] = 1;
         for (let n = 0; n < f.length; n++) { const k = f[n], x = k % CW; for (const d of [x > 0 ? -1 : 0, x < CW - 1 ? 1 : 0, -CW, CW]) { const k2 = k + d; if (!d || k2 < 0 || k2 >= C.length) continue; if (C[k2] !== E) { viz.set(C[k2], (viz.get(C[k2]) || 0) + 1); continue; } if (!vis[k2]) { vis[k2] = 1; f.push(k2); } } }
         if (f.length <= Q * Q * 2) { let m = 103, nm = -1; for (const [v, c] of viz) if (c > nm && v !== 97) { nm = c; m = v; } for (const k of f) C[k] = m; } } }
-    if (OX || OY) for (const x of objs) {
-      const d2 = (a, b) => { x[a] = um(x[a] + OX); x[b] = um(x[b] + OY); };
-      if ('bqBx'.includes(x[0])) { d2(1, 2); d2(3, 4); }
-      else if (x[0] === 'W') { for (let n = 0; n < x[3].length; n += 2) { x[3][n] = um(x[3][n] + OX); x[3][n + 1] = um(x[3][n + 1] + OY); } for (const g of x[4]) { g[0] = um(g[0] + OX); g[1] = um(g[1] + OY); } }
-      else d2(1, 2);
+    if (OX || OY) for (const x of objs) PixelMapa.andaPeca(x, OX, OY);
+    /* (lote 430) o interior: a água da tina, da pia e da piscina (antes ficava só a moldura vazia), o palco de tábua clara, o
+       estrado do altar com o tapete e a passadeira da porta até ele */
+    if (p.lugar === 'interior' && (p.salas || []).length) {
+      const ox = (CW / Q - p.W) / 2, oy = (CH / Q - p.H) / 2, enche = (r, cod) => { for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) { const x = (i + 0.5) / Q - ox, y = (j + 0.5) / Q - oy; if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) C[j * CW + i] = cod; } };
+      const sala = r => (p.salas || []).find(q => r.x + r.w / 2 >= q.x && r.x + r.w / 2 < q.x + q.w && r.y + r.h / 2 >= q.y && r.y + r.h / 2 < q.y + q.h), tap = (x0, y0, x1, y1, cor) => objs.push(['G', um(x0 + ox), um(y0 + oy), um(x1 + ox), um(y1 + oy), cor]);
+      for (const r of p.relevo || []) {
+        if (r.t === 'agua') { if (r.k === 'rect') enche(r, 97); else objs.push(['f', um(r.x + r.w / 2 + ox), um(r.y + r.h / 2 + oy), 0.45]); }
+        if (r.t === 'plataforma' && r.k === 'rect') { const q = sala(r), nave = q && q.papel === 'nave';
+          if (q && q.papel === 'salao') enche(r, 72);
+          else tap(r.x + 0.2, r.y + 0.2, r.x + r.w - 0.2, r.y + r.h - 0.2, '#6e1f2a');
+          if (nave && p.entra && p.porta) { const [ei, ej] = p.entra, v = p.porta.lado === 's' || p.porta.lado === 'n';
+            if (v) { const a = p.porta.lado === 's' ? r.y + r.h - 0.2 : ej + 0.1, b = p.porta.lado === 's' ? ej + 0.9 : r.y + 0.2; if (b - a > 1) tap(ei + 0.05, a, ei + 0.95, b, '#6e1f2a'); }
+            else { const a = p.porta.lado === 'l' ? r.x + r.w - 0.2 : ei + 0.1, b = p.porta.lado === 'l' ? ei + 0.9 : r.x + 0.2; if (b - a > 1) tap(a, ej + 0.05, b, ej + 0.95, '#6e1f2a'); } } }
+      }
     }
     // (lote 328) na terra corrompida e nos cristais, o cascalho dos planaltos vira o chão deles
     { const tr = { corrompida: [71, 117], cristais: [71, 81] }[bioDoPlano(p)]; if (tr) for (let k = 0; k < C.length; k++) if (C[k] === tr[0]) C[k] = tr[1]; }
-    const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 };
+    const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 }; if (p.lugar === 'interior') out.semTeto = 1;
     // (lote 328) o bioma do mapa fica guardado (para o Continuar saber o que continua): [id, x, y, w, h], em quadrados
     { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }
     // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há

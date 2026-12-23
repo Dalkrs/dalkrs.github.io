@@ -1668,6 +1668,12 @@ const PixelMapa = (() => {
         { let fora = 0, sub = 0; const SUB = new Set([107, 75, 68, 67, 69]);
           for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; fora++; if (SUB.has(v)) sub++; } }
           if (px.sub || (fora && sub / fora > 0.25)) continue; }
+        // (lote 430) o cômodo de madeira no meio de outros cômodos (a sala encostada na cozinha de ladrilho) não é uma casa: ele
+        // ganhava um telhado só dele, e o jogador via a casa com um quarto tapado
+        { let volta = 0, dentroDeCasa = 0; const PISOS = new Set([88, 72, 68, 67]);
+          for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; volta++; if (PISOS.has(v)) dentroDeCasa++; } }
+          const lama = chao[0] === 108 && chao[CW_ - 1] === 108 && chao[chao.length - 1] === 108;      // (a casa por dentro feita antes desta versão)
+          if (px.semTeto || lama || (volta && dentroDeCasa / volta > 0.1)) continue; }
         // (lote 428) a ponte e o píer: o tablado que encosta na água não é casa (ganhavam um telhado por cima)
         { let agua = 0, volta = 0; const AG_ = new Set([97, 98, 109, 73, 76]);
           for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; volta++; if (AG_.has(v)) agua++; } }
@@ -1740,10 +1746,13 @@ const PixelMapa = (() => {
        cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */
     {
       const tufos = [], margem = [], fluxo = [], largo = [];
-      for (let k = 0, n = 0; k < lab.length && n < 14000; k++) {
+      // (lote 430) no mapa grande, os tufos ralam por igual (antes, o limite acabava no meio do mapa e a metade de baixo ficava lisa)
+      let verde = 0; for (let k = 0; k < lab.length; k++) { const v = lab[k]; if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) verde++; }
+      const lim = Math.min(0.07, 14000 / Math.max(1, verde));
+      for (let k = 0, n = 0; k < lab.length && n < 16000; k++) {
         const v = lab[k], x = k % PW, y = (k / PW) | 0;
         if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) {
-          const hh = h32(x, y, 29); if (hh >= 0.07) continue;
+          const hh = h32(x, y, 29); if (hh >= lim) continue;
           if (cobre[k] || (y > 1 && cobre[k - PW]) || (y > 2 && cobre[k - 2 * PW])) continue;      // (lote 309) nada de capim por cima da árvore, da casa ou da pedra
           tufos.push(x, y, v === 83 ? 1 : (v === 106 && hh < 0.02) || hh < 0.003 ? 2 : v === 70 ? 3 : 0); n++;
         }
@@ -2346,6 +2355,17 @@ const PixelMapa = (() => {
   /* (lote 293) Vários planos numa cena só (os andares lado a lado): cada um deslocado ox quadrados para a direita; o resto
      do chão fica vazio (o vão escuro). → o plano junto (W × H quadrados) */
   // (lote 295) o deslocamento de cada plano: ox (só para a direita) ou [ox, oy]
+  /* (lote 430) uma peça do mapa andando (dx, dy) quadrados, de qualquer tipo: antes, ao juntar os andares, só alguns tipos andavam
+     (o tapete, o poço, o canteiro e as lanternas dos outros andares caíam todos em cima do primeiro) */
+  const DOIS = new Set(['b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
+  function andaPeca(n, dx, dy) {
+    const f1 = v => +v.toFixed(2), par = l => (l || []).map((v, i) => f1(v + (i % 2 ? dy : dx)));
+    if (n[0] === 'W') { n[3] = par(n[3]); n[4] = (n[4] || []).map(g => [f1(g[0] + dx), f1(g[1] + dy), g[2]]); return n; }
+    if (typeof n[1] === 'number') { n[1] = f1(n[1] + dx); n[2] = f1(n[2] + dy); }
+    if (DOIS.has(n[0])) { n[3] = f1(n[3] + dx); n[4] = f1(n[4] + dy); }
+    if (n[0] === 'cm') n[4] = par(n[4]);
+    return n;
+  }
   function juntar(planos, oxs, W, H) {
     const q = planos[0].q || 2, CW = W * q, CH = H * q, chao = new Uint8Array(CW * CH).fill(86);      // 'V': o vão escuro
     const o = [], f1 = v => +v.toFixed(1);
@@ -2355,9 +2375,7 @@ const PixelMapa = (() => {
       for (let j = 0; j < ph && oy + j < CH; j++) { if (oy + j < 0) continue; for (let i = 0; i < pw && ox + i < CW; i++) if (ox + i >= 0) chao[(oy + j) * CW + ox + i] = d[j * pw + i]; }
       for (const pc of px.o || []) {
         const n = pc.slice();
-        if ('hocTsvfyR'.includes(n[0])) { n[1] = f1(n[1] + dx); n[2] = f1(n[2] + dy); }
-        else if ('bqBMxE'.includes(n[0])) { n[1] = f1(n[1] + dx); n[3] = f1(n[3] + dx); n[2] = f1(n[2] + dy); n[4] = f1(n[4] + dy); }
-        else if (n[0] === 'W') { n[3] = (n[3] || []).map((v, i) => f1(v + (i % 2 ? dy : dx))); n[4] = (n[4] || []).map(g2 => [f1(g2[0] + dx), f1(g2[1] + dy), g2[2]]); }
+        andaPeca(n, dx, dy);
         o.push(n);
       }
     });
@@ -2392,5 +2410,5 @@ const PixelMapa = (() => {
   // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
   const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
   function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
-  return { TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, vazio, emBranco, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  return { TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();

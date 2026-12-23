@@ -98,10 +98,28 @@ const MasmorraClima = (() => {
       p.objetos.push({ id, x: cx - s0 / 2, y: cy - s0 / 2, s: s0, rot: 0 });
     }
   }
+  /* (lote 430) O que caiu dentro da rocha volta para o chão: a sala redonda, em L ou de cantos cortados tem o canto cheio de
+     pedra, e a teia do canto saía metade do lado de fora da parede. Cada objeto anda até o lugar livre mais perto onde cabe
+     inteiro (até três quadrados); sem lugar, sai. O que é de parede (os grilhões, a tocha, o estandarte) fica. */
+  function arruma(sc, p) {
+    if (typeof p.grade !== 'string' || p.grade.length !== p.W * p.H || p.tipo === 'arena') return;
+    const aberto = (x, y) => x >= 0 && y >= 0 && x < p.W && y < p.H && p.grade[y * p.W + x] !== '0', PAREDE = /grilhoes|tocha|estandarte|quadro|espelho|vitral|cortina|gradeJanela|canoEsgoto|gradeEsgoto|raizes/;
+    const dim = o => { const P = Props.P[o.id] || {}, a = o.fw || P.fw || o.s || 1, b = o.fh || P.fh || o.s || 1; return Math.round((o.rot || 0) / 90) % 2 ? [b, a] : [a, b]; };
+    const cabe = (x, y, w, h) => { for (let j = Math.floor(y + 0.15); j <= Math.ceil(y + h - 0.15) - 1; j++) for (let i = Math.floor(x + 0.15); i <= Math.ceil(x + w - 0.15) - 1; i++) if (!aberto(i, j)) return false; return true; };
+    const fica = [];
+    for (const o of p.objetos) {
+      const [w, h] = dim(o), cx = Math.floor(o.x + w / 2), cy = Math.floor(o.y + h / 2), teia = o.id === 'teiaGigante';
+      if (PAREDE.test(o.id) || (teia ? cabe(o.x, o.y, w, h) : aberto(cx, cy))) { fica.push(o); continue; }
+      let m = null;
+      for (let d = 0.5; d <= 3 && !m; d += 0.5) for (let a = 0; a < 16; a++) { const x = Math.round((o.x + Math.cos(a / 16 * Math.PI * 2) * d) * 2) / 2, y = Math.round((o.y + Math.sin(a / 16 * Math.PI * 2) * d) * 2) / 2; if (cabe(x, y, w, h)) { const D = Math.hypot(x - o.x, y - o.y); if (!m || D < m[0]) m = [D, x, y]; } }
+      if (m) { o.x = m[1]; o.y = m[2]; fica.push(o); } else if (o.para || o.alvo || o.gera) fica.push(o);
+    }
+    p.objetos = fica;
+  }
   /* depois de pintar: a fenda do abismo (o relevo desce dois níveis, a rocha no fundo) com a ponte de tábuas, e a água
      rasa da sala inundada */
   function noPixel(sc, p) {
-    try { pintadosNoPixel(sc, p); } catch (e) { console.error(e); }
+    try { pintadosNoPixel(sc, p); arruma(sc, p); } catch (e) { console.error(e); }
     if (!sc || !sc.px || !p || !p.especiais || !PixelMapa.valido(sc.px)) return;
     const px = sc.px, q = px.q || 2, Wq = px.W * q, Hq = px.H * q, ch = PixelMapa.decodar(px);
     let alt = px.alt ? PixelMapa.altDe(px) : null;

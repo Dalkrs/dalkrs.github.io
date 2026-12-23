@@ -369,6 +369,25 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### A lógica dos lugares fechados (lote 430)
+
+O pente fino do lote 429, agora por dentro: a casa, as sedes, a rua, o crime, a masmorra e a arena.
+
+- **A planta das sedes** (`10gc-furtividade.js`): a porta da frente fica no eixo do portão (`cfg.eixo`); o papel pequeno (banheiro,
+  despensa) vai para a menor sala; a sala comprida de serviço vira duas; os cômodos novos são a rouparia, a lavanderia, a carvoaria e
+  a oficina. `completa()` mobília a sala até uns 30% do chão, só com o que é dela. `DO_MATO` nunca nasce dentro de um cômodo.
+- **O crime** (`10g9-castelo-cemiterio.js`) usa as mesmas peças das sedes: a mansão com corredor, o beco com o cotovelo, a cripta.
+- **A casa por dentro** (`10g-interior.js`): as camas em fila (`#camas`), a piscina (`#piscina`), as fileiras da biblioteca
+  (`#estantes`), os bancos do templo iguais dos dois lados. O tapete debaixo da mesa é maior que ela.
+- **O chão do interior em pixel** (`10f2z-pixelizar.js`): gramado com a trilha até a porta no térreo, rocha no porão, laje em cima. A
+  água da tina, da pia e da piscina é água. `sc.px.semTeto` diz que aqui não vai telhado.
+- **Peça que anda** (`PixelMapa.andaPeca`): o único lugar que desloca uma peça do mapa. Peça nova com dois cantos entra em `DOIS`.
+- **A masmorra**: as paredes são refeitas depois das curvas e das cavernas (a luz vazava pela rocha); `arruma()` tira da rocha o
+  objeto que caiu nela.
+- **As arenas**: a clareira e o círculo têm a trilha de chegada; o navio fantasma tem casco, amurada e mastros.
+
+Prova: `test/lote431.js` (`SEMENTES=n` aumenta).
+
 ### A lógica dos cenários — ruas, rios, casas e luz (lote 429)
 Pente fino em todos os lugares do gerador; a prova é `src/cenas/test/lote430.js` (448 verificações, medidas no mapa em pixel que sai).
 - **Cidade** (`10f-cidade.js`): portões alinhados com a praça, ruas nas duas margens do rio, quarteirões por bairro, `conferir()` apara

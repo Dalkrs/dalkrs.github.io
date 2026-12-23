@@ -924,6 +924,9 @@ const Masmorra = (() => {
     if (V61.includes('cavernas')) cavernaNoCorredor(C, ligVivas);
     if (V61.includes('escadinhas')) escadinhasNoCorredor(C, ligVivas);
     if (!(cav && cav.size) && V61.some(v => ['curvas', 'cavernas'].includes(v))) p.paredes = paredesDaGrade(G).map(s => Object.assign(s, { k: 'wall' })).concat(p.paredes.filter(w => w.k === 'door'));
+    /* (lote 430) nas catacumbas cavadas também: a curva, a gruta e a escadinha mudam a grade depois das paredes, e as paredes
+       ficavam as de antes (a parede no meio do corredor novo, a curva aberta para a rocha, e a luz da tocha vazando por ela) */
+    else if (cav && cav.size && V61.some(v => ['curvas', 'cavernas', 'escadinhas'].includes(v))) { const pe = paredesEscavadas(W, H, G.at, cav, p.seed % 9973); p.paredes = pe.retas.concat(segmentosDe(pe.tremidas)).map(s => Object.assign(s, { k: 'wall' })).concat(p.paredes.filter(w => w.k === 'door')); }
     // as tochas dos corredores (poucas: a masmorra é escura)
     if (!E.semTochas) tochasDosCorredores(C);
     // enfeites: as teias nos cantos, o entulho e os ossos espalhados
