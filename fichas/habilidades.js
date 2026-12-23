@@ -292,7 +292,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cor ? { cor: st.z.cor } : null, st.z.sat != null ? { sat: st.z.sat } : null, st.z.bri != null ? { bri: st.z.bri } : null, st.z.f ? { f: st.z.f } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
-      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined, kit: st.inv.kit && (st.inv.kit.tab || []).some(x => String(x).trim()) ? { n: st.inv.kit.n || 'Itens', tab: st.inv.kit.tab.map(x => String(x).trim()).filter(Boolean).slice(0, 12), r: +st.inv.kit.r || 0, e: +st.inv.kit.e || 0 } : undefined };
+      if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined, ch: st.inv.ch || undefined, kit: st.inv.kit && (st.inv.kit.tab || []).some(x => String(x).trim()) ? { n: st.inv.kit.n || 'Itens', tab: st.inv.kit.tab.map(x => String(x).trim()).filter(Boolean).slice(0, 12), r: +st.inv.kit.r || 0, e: +st.inv.kit.e || 0 } : undefined };
       if (st.ef.has('inv') && s.inv && !s.inv.clone) { if (st.inv.atr) s.inv.atr = st.inv.atr; if ((st.inv.atk || []).length) s.inv.atk = st.inv.atk; if ((st.inv.acoes || []).length) s.inv.acoes = st.inv.acoes; }      // (lote 412; lote 432: as ações)
       if (st.cad && st.m === 'alvo' && !st.f && !st.ef.has('arm')) s.cad = Object.assign({}, st.cad);      // (lote 434) a corrente
       if (st.ef.has('arm')) { s.arm = Object.assign({}, st.arm); s.m = 'ponto'; }
@@ -600,6 +600,7 @@ window.FichasHabs = (() => {
           + bloco('inv', `<span class="wz-rot">Invocar o quê?</span><div class="wz-chips">${ACAO ? '' : card('invk', 'tok', 'Um bicho ou ser', '', !st.inv.clone)}${card('invk', 'clone', 'Cópias de quem usa', '', !!st.inv.clone)}</div>
               ${st.inv.clone ? '' : `<div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-wzt="invnome" maxlength="40" value="${e(st.inv.nome || '')}" placeholder="ex.: Lobo de Sombra"></label>
                 <label class="f" style="max-width:80px"><span class="eyebrow">Cor</span><input type="color" data-wzt="invcor" value="${e(st.inv.cor || '#8a6fd1')}"></label></div>
+                <div class="wz-res"><span class="wz-rot">Como ela aparece?</span><div class="wz-chips">${Hh.CHEGADAS.map(([v, n, t]) => card('invch', v, n, t, (st.inv.ch || '') === v)).join('')}</div></div>
                 <div class="wz-res"><span class="wz-rot">Quando se machuca, deixa no chão</span><div class="wz-chips">${[['sangue', 'Sangue', ''], ['lascas', 'Lascas e fios', 'madeira, fios cortados (marionetes)'], ['oleo', 'Óleo', 'máquinas, engenhocas'], ['seiva', 'Seiva', 'plantas, árvores'], ['po', 'Pó e ossos', 'mortos-vivos, esqueletos'], ['gosma', 'Gosma', 'lodo, insetos'], ['ecto', 'Ectoplasma', 'espíritos (some em 3 rodadas)'], ['nada', 'Nada', 'não deixa marca']].map(([v, n, t]) => card('invres', v, n, t, (st.inv.res || 'sangue') === v)).join('')}</div></div>
                 <details class="wz-kit"${st.inv.kit && (st.inv.kit.tab || []).length ? ' open' : ''}><summary><b>Carrega uma tabela</b> <span class="hint">(poções, cartas, frascos… o token mostra o que ele tem e o que já usou)</span></summary>
                   <div class="wz-kit-c"><label class="f"><span class="eyebrow">Nome</span><input type="text" data-wzt="kitn" maxlength="30" placeholder="Poções" value="${e((st.inv.kit && st.inv.kit.n) || '')}"></label>
@@ -809,6 +810,7 @@ window.FichasHabs = (() => {
         else if (g === 'el') st.el = val;
         else if (g === 'tftam') st.tf.tam = Number(val);
         else if (g === 'invtam') st.inv.tam = Number(val);
+        else if (g === 'invch') st.inv.ch = val;      // (lote 435)
         else if (g === 'invres') st.inv.res = val;      // (lote 385) o resíduo do boneco      // (lote 384) o tamanho do boneco: ¼, ½, 1 a 4      // (lote 360) o tamanho da forma, ½ incluso
         else if (g === 'proib') st.proib = val === '1';
         else if (g === 'man') st.man = val === '1' ? (st.man > 0 ? st.man : 1) : 0;   // (lote 241)

@@ -11,7 +11,7 @@ const Golpes = (() => {
   const lin = (c, pts, cor, w, a) => { c.globalAlpha = Math.max(0, Math.min(1, a)); c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
   const giro = (c, x, y, a, fn) => { c.save(); c.translate(x, y); c.rotate(a); fn(); c.restore(); };
   // quanto dura, e a fração do tempo em que o que voa ainda está no ar
-  const DUR = { lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500 };
+  const DUR = { erguer: 1300, queda: 1700, lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500 };
   const VOO = { lanca: 0.36, corrente: 0.3, caveira: 0.45, agulhas: 0.4, feixe: 0.12 };
   const estouro = (K, n, r) => { for (let i = 0; i < n; i++) { const a = i / n * T2 + K.seed, d = r * (0.4 + 0.6 * rnd(i, K.seed)) * K.b; K.sq(K.tx + Math.cos(a) * d, K.ty + Math.sin(a) * d, K.q * 0.9, i % 2 ? K.clara : K.cor, 1 - K.b); } };
   const D = {
@@ -80,6 +80,23 @@ const Golpes = (() => {
       for (const [k, co, al] of [[1, cor, 0.5], [0.72, clara, 0.7], [0.36, '#ffffff', 0.95]]) { c.globalAlpha = al * a; c.fillStyle = co; c.fillRect(K.tx - w * k, K.ty - H, w * 2 * k, H); c.beginPath(); c.ellipse(K.tx, K.ty, w * k, w * k * 0.42, 0, 0, Math.PI); c.fill(); }
       for (let i = 0; i < 16; i++) { const p = (K.now / 520 + rnd(i, 3)) % 1, x = K.tx + (rnd(i, 7) - 0.5) * w * 3; c.globalAlpha = (1 - p) * a; c.fillStyle = i % 2 ? '#ffffff' : clara; c.fillRect(x, K.ty - p * C * 3.5, K.q * 0.6, C * 0.35); }
       for (let v = 0; v < 2; v++) { const u = (K.age * 2.4 + v * 0.5) % 1; c.globalAlpha = (1 - u) * a; c.strokeStyle = clara; c.lineWidth = C * 0.09; c.beginPath(); c.ellipse(K.tx, K.ty, R * (0.8 + u), R * (0.8 + u) * 0.45, 0, 0, T2); c.stroke(); }
+    },
+    // (lote 435) o chão que se abre: as placas saltam e giram, a terra espirra e a poeira se espalha
+    erguer(c, K) {
+      const { C, cor } = K, R = Math.max(K.R0, C * 0.75), T = [mix(cor, '#8a6a48', 0.7), mix(cor, '#6a4e36', 0.8), mix(cor, '#c8a878', 0.6), '#2a1e18'], n = Math.min(18, Math.round(8 + R / C * 4)), q = K.age;
+      for (let i = 0; i < 9; i++) { const a = i / 9 * T2 + K.seed, u = Math.min(1, q / 0.25), L = R * (0.7 + rnd(i, 1) * 0.6) * u, p = []; for (let k = 0; k < 5; k++) { const z = R * 0.72 + L * 0.62 * k / 4, aa = a + (rnd(i, k) - 0.5) * 0.35; p.push([K.tx + Math.cos(aa) * z, K.ty + Math.sin(aa) * z]); }      // (da beirada para fora: não risca o boneco)
+        lin(c, p, T[3], C * 0.07, 1 - Math.max(0, q - 0.7) / 0.3); }
+      for (let i = 0; i < n; i++) { const t = (q - rnd(i, 4) * 0.12) / 0.62; if (t < 0 || t > 1) continue; const a = rnd(i, 5) * T2, d = R * (0.35 + rnd(i, 6) * 0.85), x = K.tx + Math.cos(a) * d * (0.4 + t * 0.8), y = K.ty + Math.sin(a) * d * (0.4 + t * 0.8) * 0.8 - Math.sin(t * Math.PI) * C * (0.9 + rnd(i, 7) * 1.1), s = C * (0.13 + rnd(i, 8) * 0.17), al = t > 0.85 ? (1 - t) / 0.15 : 1; giro(c, x, y, t * 7 * (i % 2 ? 1 : -1) + i, () => { pol(c, [[-s, -s * 0.6], [s * 0.7, -s], [s, s * 0.5], [-s * 0.5, s]], T[3], al); pol(c, [[-s * 0.7, -s * 0.4], [s * 0.5, -s * 0.7], [s * 0.7, s * 0.3], [-s * 0.3, s * 0.6]], T[i % 3], al); }); }
+      for (let i = 0; i < 26; i++) { const t = Math.min(1, q * 1.5), a = rnd(i, 11) * T2, v = R * (0.5 + rnd(i, 12)); K.sq(K.tx + Math.cos(a) * v * t, K.ty + Math.sin(a) * v * t * 0.8 - Math.sin(t * Math.PI) * C * rnd(i, 13) * 1.5, K.q * (0.4 + rnd(i, 14) * 0.5), T[i % 3], 1 - t); }
+      for (let i = 0; i < 12; i++) { const t = Math.min(1, q * 1.15), a = i / 12 * T2 + K.seed, r = R * (0.45 + t * 0.95); K.sq(K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r * 0.75 - t * C * 0.25, C * (0.22 + t * 0.32), i % 2 ? T[2] : T[0], (1 - t) * 0.5); }
+    },
+    // (lote 435) a queda do céu: o risco que desce, o baque, o anel de poeira e os pedaços
+    queda(c, K) {
+      const { C, cor, clara } = K, R = Math.max(K.R0, C * 0.8), t = K.age / 0.28;
+      if (t < 1) { const y = K.ty - (1 - t * t) * C * 8; for (let i = 0; i < 9; i++) K.sq(K.tx + (rnd(i, 3) - 0.5) * C * 0.6, y - i * C * 0.42, C * (0.5 - i * 0.045), i % 2 ? cor : clara, 0.75 - i * 0.075); c.globalAlpha = 0.25 + t * 0.4; c.fillStyle = '#120c0a'; c.beginPath(); c.ellipse(K.tx, K.ty + C * 0.2, R * (0.25 + t * 0.6), R * (0.12 + t * 0.3), 0, 0, T2); c.fill(); return; }
+      const b = (K.age - 0.28) / 0.72; if (b < 0.15) { c.globalAlpha = 1 - b / 0.15; c.fillStyle = '#fff6dc'; c.beginPath(); c.arc(K.tx, K.ty, R * 1.1, 0, T2); c.fill(); }
+      for (let v = 0; v < 2; v++) { const u = Math.min(1, b * (1.7 - v * 0.5)); for (let i = 0; i < 24; i++) { const a = i / 24 * T2 + v * 0.13; K.sq(K.tx + Math.cos(a) * R * (0.4 + u * 1.5), K.ty + Math.sin(a) * R * (0.4 + u * 1.5) * 0.7, C * (0.17 + u * 0.2), i % 2 ? '#c8ae88' : '#8a7258', (1 - u) * 0.75); } }
+      const age = K.age; K.age = Math.min(1, b * 1.05); D.erguer(c, K); K.age = age;
     },
     brotar(c, K) {
       const { C, cor, clara, escura } = K, R = Math.max(K.R0, C * 0.8), n = Math.min(26, Math.round(7 + (R / C) * 6)), l = [];

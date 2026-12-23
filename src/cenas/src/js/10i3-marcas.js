@@ -26,6 +26,7 @@ const Marcas = (() => {
     // (lote 434) as das habilidades sem elemento
     corte: { n: 'Cortes no chão', dur: 0 }, explosao: { n: 'Marca de explosão', dur: 0 }, fios: { n: 'Fios', dur: 4 }, esporos: { n: 'Esporos', dur: 3 }, ossos: { n: 'Ossos', dur: 0 },
     engrenagem: { n: 'Engrenagens e óleo', dur: 0 }, circulo: { n: 'Círculo mágico', dur: 2 }, tempo: { n: 'Areia do tempo', dur: 3 },
+    erguido: { n: 'Chão rachado para cima', dur: 0 },      // (lote 435) o de quem saiu do chão
     // (lote 385) o que sai de quem se machuca, no lugar do sangue (o resíduo do token: t.res)
     lascas: { n: 'Lascas e fios', dur: 0 }, oleo: { n: 'Óleo', dur: 0 }, seiva: { n: 'Seiva', dur: 0 }, po: { n: 'Pó e ossos', dur: 0 }, gosma: { n: 'Gosma', dur: 0 }, ecto: { n: 'Ectoplasma', dur: 3 },
   };
@@ -35,7 +36,7 @@ const Marcas = (() => {
   const RES_OK = new Set(RESIDUOS.map(x => x[0]));
   const resDe = t => (t && RES_OK.has(t.res) ? t.res : 'sangue');
   const ehResiduo = m => m !== 'nada' && RES_OK.has(m);
-  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'corte', 'explosao', 'fios', 'esporos', 'ossos', 'engrenagem', 'circulo', 'tempo', 'sangue', 'lascas', 'oleo', 'seiva', 'po', 'gosma', 'ecto'];
+  const ORDEM = ['queimado', 'raio', 'gelo', 'poca', 'raizes', 'vento', 'luz', 'sombra', 'psi', 'cratera', 'corte', 'explosao', 'fios', 'esporos', 'ossos', 'engrenagem', 'circulo', 'tempo', 'erguido', 'sangue', 'lascas', 'oleo', 'seiva', 'po', 'gosma', 'ecto'];
   const DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   // o que pega fogo (madeira, pano, palha)
   const QUEIMA = new Set(('mesa cadeira cama barril caixote estante feno banco balcao carroca cerca barraca lenha sacos tonel pilhaLenha armario comoda ' +
@@ -186,7 +187,8 @@ const Marcas = (() => {
     const cor = m === 'circulo' && /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? { c: hab.cor } : null;
     // (lote 434) o tiro marca o caminho, de perto de quem usou até onde caiu
     const rastro = (x, y) => { if (!de || !RASTRO.has(m) || !VOA.test(an)) return null; const [ox, oy] = tokC(de, sc), L = Math.hypot(ox - x, oy - y), k = L > cell * 2.2 ? (L - cell * 1.1) / L : 0; return k ? { tr: [Math.round((ox - x) * k), Math.round((oy - y) * k)] } : null; };
-    if (m && a) {      // na área: a marca tem a forma e o tamanho dela
+    if (!hab.mk && pl.sp && (ChaoAberto.obraDe(pl.sp) || (pl.sp.inv && !pl.sp.inv.clone))) { /* (lote 435) a construção e a invocação abrem o chão sozinhas */ }
+    else if (m && a) {      // na área: a marca tem a forma e o tamanho dela
       if (!pl.marcou) { pl.marcou = true; const r = Math.max(0.5, Math.min(10, Number(a.r) || 1)) * cell, g = a.k && a.k !== 'circ' ? { k: a.k, r: a.r, dir: a.dir || 0, ang: a.ang || 60, w: a.w || 1, rw: a.rw, rh: a.rh, fs: a.fs, furo: a.furo } : null;
         let cx = a.x, cy = a.y; if (g && (a.k === 'cone' || a.k === 'line')) { const d = (a.dir || 0) * Math.PI / 180; cx += Math.cos(d) * r / 2; cy += Math.sin(d) * r / 2; g.dx = Math.round(a.x - cx); g.dy = Math.round(a.y - cy); }
         novas.push([m, cx, cy, r, Object.assign({}, g ? { g } : null, cor, a.k === 'circ' && pl.sp && pl.sp.m === 'ponto' ? rastro(a.x, a.y) : null)]); }
@@ -234,7 +236,7 @@ const Marcas = (() => {
   // quanto da marca ainda resta (0..1), para ela ir sumindo
   function resta(s) {
     const sc = Store.scene(); if (!sc) return 1;
-    const d = (TIPOS[s.m] || {}).dur || 0; if (!d) return 1;
+    const d = (TIPOS[s.m] || {}).dur || (s.ateR != null || s.ateT != null ? 2 : 0); if (!d) return 1;
     if (s.ateR != null) { const rd = rodada(sc); return rd == null ? 1 : Math.max(0.25, Math.min(1, (s.ateR - rd) / d)); }
     if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - Date.now()) / (d * SEG)));
     return 1;

@@ -369,6 +369,12 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### O chão que se abre e os efeitos do mestre (lotes 435 e 436)
+- `10i3c-chao-aberto.js`: a construção (`OBRA`) e a invocação com `sp.inv.ch` abrem o chão (marca `erguido`, `e` = o tipo, `ef` = de quem é; `ruiu` depois que cai). `t.ch` guarda como o boneco chegou.
+- `10i8-efeitos-mestre.js`: a lista de efeitos (Shift+E), a aba Efeitos do confronto e do dano (`arma.ef`, `efR`) e o efeito armado no chão.
+- O jogador agora manda ao mestre também a habilidade que não pega ninguém (`so: 1` no pedido): só marca o chão, sem janela.
+- Testes: `lote437.js`, `lote438.js` e `cenas-efeitos-lote436.rede.test.js` (mestre e jogador, no banco de ensaio).
+
 ### As marcas das magias e a corrente (lote 434)
 - `10i3b-marcas-arte.js`: pinta cada marca ponto a ponto (no ponto do mapa), pela distância até a beirada da área; olha o chão de baixo (grama, neve, água, copas). O que se mexe (brasa, fumaça, faísca) está em `vida()`. A marca guarda `g` (a forma da área), `tr` (o rastro), `c` (a cor) e `nt` (quando nasceu).
 - `10i3-marcas.js`: `toqueDe` usa `TC.habilidades.toqueAuto` (também sem elemento). O que muda de verdade no cenário mora numa marca `cenario` (`arv`, `ent`, `vol`); `Marcas.restaurar` devolve. O gelo não regrava mais o mapa.

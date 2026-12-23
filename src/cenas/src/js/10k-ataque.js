@@ -200,11 +200,14 @@ const Ataque = (() => {
         title: 'Regra da fixa: rola um dado de (atributo − fixa) lados e soma a fixa',
         oninput: e => { st[chave] = Math.max(0, Math.round(Number(e.target.value) || 0)); try { Luta.guardarFixa(t, st[chave]); } catch (er) { /* sem a luta */ } } }), 'stack');
     };
+    // (lote 436) a aba Efeitos: o golpe de quem não tem a habilidade cadastrada
+    st.ef = op.arma.ef || ''; st.efR = op.arma.efR || 0.55; const abaEf = !op.modo || op.modo === 'arma' ? EfeitosMestre.aba(st, 'atq-p') : null;
     const corpo = h('div', { class: 'atq-prep' });
     const paint = () => {
       const fa = comFicha(de), fb = comFicha(alvo);
       corpo.replaceChildren(...[
         h('p', { class: 'atq-prep-q', text: (op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
+        abaEf,
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),
@@ -231,7 +234,7 @@ const Ataque = (() => {
         a.vant = st.vtA || 0; guardarVant(de.id, a.vant); if (b.num == null) { b.vant = st.vtB || 0; guardarVant(alvo.id, b.vant); }      // (lote 407)
         const id = uid('cf');
         if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
-        abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
+        abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, st.ef && abaEf ? { arma: Object.assign({}, op.arma, { ef: st.ef, efR: st.efR }) } : {}, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
       } }],
     });
   }
@@ -351,6 +354,7 @@ const Ataque = (() => {
       if (it) rolarDano = { k, base: false, opcoes: ops.map(x => ({ k: x[0], rot: x[1], total: x[2], base: x[3] })), fx: fixa(de), rot: it[1], valor: it[2], fixa: Math.min(fixa(de), it[2]), vant: vantDe(de.id) };
     }
     Luta.ataque([alvo], {
+      de: de.id, ef: arma.ef || '', efR: arma.efR,      // (lote 436)
       dano: arma.dano > 0 ? arma.dano : '', nome: arma.nome, el: arma.el || '', titulo: `${de.name} → ${alvo.name}`,
       rolarDano: rolarDano ? Object.assign({
         // escolher o atributo (k) e se é o base: muda o valor e a fixa do rolar

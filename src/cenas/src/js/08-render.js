@@ -39,7 +39,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando())) return true;      // (lote 319: o ataque)
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo()) return true;      // (lote 319: o ataque)
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -285,7 +285,7 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva();
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
@@ -726,6 +726,7 @@ const Render = (() => {
     const dead = t.conds.includes('morto');
     c.save();
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
+    if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     if (typeof Vivo !== 'undefined') Vivo.noToken(c, t, cx, cy, r);      // (lote 391) respira, treme, afunda, brota
     if (t.hidden || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
     // (lote 37) a aura da corrupção: só quem recebe a corrupção do personagem (o dono e quem mestra) a vê
@@ -2288,6 +2289,7 @@ const Render = (() => {
     drawNums(sc, px);
     Tools.drawPreview(ctx, px, sc);
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
+    EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição

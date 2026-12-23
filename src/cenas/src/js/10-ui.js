@@ -1243,7 +1243,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -4263,6 +4263,7 @@ const UI = (() => {
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
       // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
       if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
           menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));

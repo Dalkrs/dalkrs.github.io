@@ -12,7 +12,7 @@ const bibIni = JSON.stringify([H.molde({ id: 'hm_cor', nome: 'Corrente elétrica
   await vai('[data-wz="cad"]'); await P.locator('[data-wz="cad"][data-v="1"]').click(); await w(150);
   await P.locator('[data-num="cadn"][data-d="1"]').click(); await w(100); await P.locator('[data-num="cadch"][data-d="1"]').click(); await w(100); await P.locator('[data-wz="cadpa"][data-v="1"]').click(); await w(150);
   await P.locator('[data-wz="cadpa"]').first().scrollIntoViewIfNeeded(); await foto('corrente');
-  ok(await P.locator('[data-wz="mk"]').count() === 2 + H.TOQUES.length && H.TOQUES.length === 19, 'as marcas novas estão na lista');
+  ok(await P.locator('[data-wz="mk"]').count() === 2 + H.TOQUES.length && H.TOQUES.length === 20, 'as marcas novas estão na lista');
   await vai('.wz-mais, details summary:has-text("pulos")'); ok(await P.locator('summary', { hasText: 'pulos' }).count() > 0, 'o grau oferece + Pulos'); await foto('graus');
   await P.locator('[data-hok2]').click(); await w(500);
   const h = (await P.evaluate(() => JSON.parse(localStorage.getItem('tc:habBib') || '[]'))).find(x => x.id === 'hm_cor');

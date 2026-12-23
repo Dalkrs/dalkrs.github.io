@@ -632,7 +632,7 @@ const Luta = (() => {
       defs: new Set((App.opt.atqDefs || []).filter(k => defs.some(d => d.k === k))),
       modo: App.opt.atqModo === 'rolam' ? 'rolam' : 'nao',
       avisar: App.opt.atqAvisar == null ? !(P && P.estado && P.estado.segredo) : !!App.opt.atqAvisar,
-      pedido: null, pedindo: false, card: null, cena: Store.S.current,
+      pedido: null, pedindo: false, card: null, cena: Store.S.current, ef: o.ef || '', efR: o.efR || 0.55,      // (lote 436) o efeito do golpe
     };
     const dano0 = String(o.dano == null ? '' : o.dano).replace(/^[+-]/, '').trim();
     const inNome = h('input', { id: 'at-nome', class: 'in', type: 'text', maxlength: 40, placeholder: 'Ataque', autocomplete: 'off', 'aria-label': 'Nome do ataque (opcional)', value: o.nome ? String(o.nome).slice(0, 40) : '' });
@@ -814,12 +814,15 @@ const Luta = (() => {
       }
       App.opt.atqMin = minimo(); App.opt.atqAvisar = st.avisar;
       // (lote 318) o golpe sai no mapa primeiro (o tiro voa); o dano entra quando ele chega
+      if (st.ef && EfeitosMestre.de(st.ef) && !st.animou) {      // (lote 436) o efeito escolhido sai no lugar do golpe comum e marca o chão no alvo
+        st.animou = true; const ts = vs.filter(x => x.v.final > 0).map(x => x.v.t), dt = o.de ? Store.get('tokens', o.de) : null, ms = EfeitosMestre.nosAlvos(st.ef, ts.length ? ts : vs.map(x => x.v.t), st.efR, dt); setTimeout(() => { try { aplicar(); } catch (e) { console.error(e); } }, ms); return;
+      }
       if (o.animar && !st.animou) { st.animou = true; const ms = o.animar(); setTimeout(() => { try { aplicar(); } catch (e) { console.error(e); } }, ms || 0); return; }
       const nome = inNome.value.trim().slice(0, 40), rotulo = 'Ataque' + (nome ? ': ' + nome : ''), barra = selBar.value, nomeDef = Combate.nomeDasDefesas(chaves());
       const linhas = vs.map(x => ({ t: x.v.t, final: x.v.final, v: x.v, r: x.r }));
       const feitos = comSoVida(st.soVida, () => Combate.aplicarAtaque(linhas, barra, rotulo));
       App.opt.atqEl = selEl.value;
-      try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, selEl.value); } } catch (e) { console.error(e); }
+      try { if (typeof Marcas !== 'undefined') { const sc = Store.scene(), ts = linhas.filter(l => l.final > 0).map(l => Store.get('tokens', l.t.id)).filter(Boolean); if (ts.length) Marcas.doAtaque(sc, ts, st.ef && EfeitosMestre.de(st.ef) ? '' : selEl.value); } } catch (e) { console.error(e); }
       fecharAtaque('aplicado');
       // o resultado, para a mesa: só de quem os jogadores podem ver com números (nunca de um token oculto)
       let avisou = false;
@@ -872,13 +875,15 @@ const Luta = (() => {
       if (btRolarDano) btRolarDano.textContent = rotRolar();
     };
     pintarAtr();
+    const campoEl = field('Elemento (a marca no chão)', selEl, 'stack'); campoEl.hidden = !!st.ef;
     const card = UI.modal({
       title: o.titulo ? 'Ataque com defesa · ' + String(o.titulo).replace(/^Aplicar a /, '') : 'Ataque com defesa', wide: true,
       onCancel: () => { fecharAtaque('cancelado'); if (o.aoCancelar) o.aoCancelar(); },
       body: h('div', { class: 'area atq' },
         h('div', { class: 'atq-top' }, field('Dano', inDano, 'stack'), field('Barra', selBar, 'stack'), field('Nome (opcional)', inNome, 'stack')),
         o.rolarDano ? h('div', { class: 'atq-rd' }, rdEscolha, btRolarDano, danoVd.el, note('Os dados rolam na tela de todos.')) : null,      // (lote 318; lote 349: com vantagem; lote 383: escolher o atributo)
-        field('Elemento (a marca no chão)', selEl, 'stack'),
+        o.semEf ? null : EfeitosMestre.aba(st, 'at', () => { campoEl.hidden = !!st.ef; }),      // (lote 436) a aba Efeitos (com um efeito escolhido, o elemento some)
+        campoEl,
         h('div', { class: 'field stack' }, h('span', { class: 'lb', text: 'Defesa que desconta' }), chips,
           note('Marque uma ou mais: elas se somam. Vale para os alvos com ficha.')),
         linhaModo,

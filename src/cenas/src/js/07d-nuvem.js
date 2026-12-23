@@ -1233,7 +1233,7 @@ const Nuvem = (() => {
       fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0), mais: Array.isArray(op.fx.mais) ? op.fx.mais.slice(0, 2).map(f => ({ b: String((f && f.b) || '').slice(0, 40), min: Math.round(Number(f && f.min) || 0), max: Math.round(Number(f && f.max) || 0) })) : undefined } : undefined,   // (lote 317) a faixa de custo
       x2: typeof op.x2 === 'number' && isFinite(op.x2) ? op.x2 : undefined, y2: typeof op.y2 === 'number' && isFinite(op.y2) ? op.y2 : undefined,   // (lote 322) a saída do portal
       ex: ehObj(op.ex) && typeof op.ex.k === 'string' ? { k: op.ex.k.slice(0, 20), q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 } : undefined,
-      forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
+      so: op.so ? 1 : undefined, forma: op.forma ? 1 : 0, x: typeof op.x === 'number' && isFinite(op.x) ? op.x : null, y: typeof op.y === 'number' && isFinite(op.y) ? op.y : null, alvos: Array.isArray(op.alvos) ? op.alvos.filter(id => typeof id === 'string').slice(0, 12) : [] }]);
     return true;
   }
   /* (lote 241) Manter ou soltar um encantamento (o mapa do mestre muda as condições, que podem estar no token de outro) */

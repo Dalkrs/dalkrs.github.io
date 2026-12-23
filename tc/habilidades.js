@@ -123,6 +123,8 @@
     ['runa', 'Runa no chão', 'runaChao', 'O círculo mágico que acende'], ['bomba', 'Bomba', 'bombaChao', 'O pavio curto que estoura'], ['rede', 'Rede', 'redeChao', 'Cai por cima e prende'],
     ['estacas', 'Estacas', 'estacas', 'O chão falso com pontas'], ['fio', 'Fio com guizos', 'guizos', 'Faz barulho e avisa'],
   ]);
+  // (lote 435) como a invocação aparece no mapa
+  const CHEGADAS = Object.freeze([['', 'Só aparece', ''], ['chao', 'Sai do chão', 'o chão racha, a terra voa'], ['ceu', 'Cai do céu', 'abre uma cratera'], ['circulo', 'Círculo mágico', 'aparece dentro dele'], ['sombra', 'Das sombras', 'sai de uma mancha escura'], ['raizes', 'Das raízes', 'brota do mato']]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -323,6 +325,7 @@
         vida: int(x.inv.vida, 1, 9999, 10), t: int(x.inv.t, 1, LIM.t, 3), n: int(x.inv.n, 1, LIM.n, 1) };
       // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
       // (lote 385) o que sai do boneco quando ele se machuca: sangue (sem campo), lascas e fios, óleo, seiva, pó e ossos, gosma, ectoplasma, nada
+      if (o.inv && !o.inv.clone && CHEGADAS.some(k => k[0] && k[0] === x.inv.ch)) o.inv.ch = x.inv.ch;      // (lote 435) como ela chega
       if (o.inv && !o.inv.clone && typeof x.inv.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(x.inv.res)) o.inv.res = x.inv.res;
       // (lote 387) a tabela que o boneco carrega (as poções do Dottore): o nome, os itens, quantos rola ao preparar e quantos se escolhem
       if (o.inv && !o.inv.clone && x.inv.kit && typeof x.inv.kit === 'object' && Array.isArray(x.inv.kit.tab)) {
@@ -629,7 +632,7 @@
     ['corte', 'Corte', 'Corpo a corpo'], ['estocada', 'Estocada', 'Corpo a corpo'], ['impacto', 'Impacto (treme)', 'Corpo a corpo'], ['garra', 'Garras', 'Corpo a corpo'],
     ['garrasom', 'Garra de sombra', 'Corpo a corpo'], ['mordida', 'Mordida', 'Corpo a corpo'], ['cortex', 'Corte em X', 'Corpo a corpo'], ['milcortes', 'Mil cortes', 'Corpo a corpo'], ['punho', 'Punho gigante', 'Corpo a corpo'],
     ['explosao', 'Explosão', 'Área'], ['onda', 'Onda de choque', 'Área'], ['chuva', 'Chuva de meteoros', 'Área'], ['nevoa', 'Névoa', 'Área'], ['raioceu', 'Raio do céu', 'Área'],
-    ['espadas', 'Chuva de espadas', 'Área'], ['pilar', 'Pilar de energia', 'Área'], ['brotar', 'Espinhos do chão', 'Área'], ['tornado', 'Tornado', 'Área'], ['implosao', 'Implosão', 'Área'], ['florada', 'Explosão de pétalas', 'Área'],
+    ['espadas', 'Chuva de espadas', 'Área'], ['pilar', 'Pilar de energia', 'Área'], ['brotar', 'Espinhos do chão', 'Área'], ['erguer', 'Chão que se abre', 'Área'], ['queda', 'Queda do céu', 'Área'], ['tornado', 'Tornado', 'Área'], ['implosao', 'Implosão', 'Área'], ['florada', 'Explosão de pétalas', 'Área'],
     ['cura', 'Brilho de cura', 'Cura e buffs'], ['escudo', 'Escudo', 'Cura e buffs'], ['aura', 'Aura', 'Cura e buffs'], ['selo', 'Selo mágico', 'Cura e buffs'], ['asas', 'Asas se abrem', 'Cura e buffs'],
   ]);
   function animAuto(h) {
@@ -648,12 +651,12 @@
     ['cratera', 'Cratera', 'quebra portas, muros e cercas'], ['sangue', 'Sangue', 'fica no chão'],
     // (lote 434) para as que não têm elemento
     ['corte', 'Cortes no chão', 'fica no chão'], ['explosao', 'Explosão', 'fuligem, fica no chão'], ['fios', 'Fios', 'linhas esticadas (4 rodadas)'], ['esporos', 'Esporos', 'cogumelos e pó (3 rodadas)'], ['ossos', 'Ossos', 'fica no chão'],
-    ['engrenagem', 'Engrenagens e óleo', 'fica no chão'], ['circulo', 'Círculo mágico', 'na cor da magia (2 rodadas)'], ['tempo', 'Areia do tempo', 'um relógio no chão (3 rodadas)'],
+    ['engrenagem', 'Engrenagens e óleo', 'fica no chão'], ['circulo', 'Círculo mágico', 'na cor da magia (2 rodadas)'], ['erguido', 'Chão aberto', 'placas levantadas e rachaduras, fica'], ['tempo', 'Areia do tempo', 'um relógio no chão (3 rodadas)'],
   ]);
   const TOQUE_DO_EL = { FOGO: 'queimado', TROVAO: 'raio', GELO: 'gelo', AGUA: 'poca', PLANTA: 'raizes', VENTO: 'vento', LUZ: 'luz', SOMBRAS: 'sombra', PSI: 'psi', PEDRA: 'cratera' };
   /* (lote 434) sem elemento, a marca vem do que a habilidade é: o tempo, a animação escolhida, o que ela invoca, o tipo de dano */
   const EX_TEMPO = new Set(ESPECIAIS.filter(x => x[2] === 'Tempo').map(x => x[0]));
-  const TOQUE_DA_AN = { corte: 'corte', estocada: 'corte', garra: 'corte', cortex: 'corte', milcortes: 'corte', garrasom: 'corte', espadas: 'corte', faca: 'corte', agulhas: 'fios', explosao: 'explosao', bola: 'explosao', chuva: 'explosao', impacto: 'cratera', punho: 'cratera', onda: 'cratera', pedra: 'cratera', brotar: 'cratera', caveira: 'ossos', mordida: 'ossos', florada: 'esporos', nevoa: 'esporos', selo: 'circulo', pilar: 'circulo', feixe: 'circulo', lanca: 'circulo', raio: 'raio', raioceu: 'raio', tornado: 'vento' };
+  const TOQUE_DA_AN = { corte: 'corte', estocada: 'corte', garra: 'corte', cortex: 'corte', milcortes: 'corte', garrasom: 'corte', espadas: 'corte', faca: 'corte', agulhas: 'fios', explosao: 'explosao', bola: 'explosao', chuva: 'explosao', impacto: 'cratera', punho: 'cratera', onda: 'cratera', pedra: 'cratera', brotar: 'cratera', erguer: 'erguido', queda: 'cratera', caveira: 'ossos', mordida: 'ossos', florada: 'esporos', nevoa: 'esporos', selo: 'circulo', pilar: 'circulo', feixe: 'circulo', lanca: 'circulo', raio: 'raio', raioceu: 'raio', tornado: 'vento' };
   function toqueAuto(h) {
     if (!h) return ''; if (TOQUE_DO_EL[h.el]) return TOQUE_DO_EL[h.el];
     const sp = h.sp; if (!sp) return '';
@@ -768,7 +771,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { cadTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { cadTxt, CHEGADAS, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

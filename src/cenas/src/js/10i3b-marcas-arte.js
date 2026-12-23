@@ -9,7 +9,7 @@
    --------------------------------------------------------------- */
 const MarcasArte = (() => {
   const C = c => c.charCodeAt(0), GRAMA = new Set('g.jSFz'.split('').map(C)), AGUA = C('a'), NEVE = C('n'), GELO = C('I'), VAZIO = C('V'), LAVA = C('L');
-  const FOLGA = { gelo: 2.6, raio: 3.4, queimado: 1.5, cenario: 1 };
+  const FOLGA = { gelo: 2.6, raio: 3.4, queimado: 1.5, cenario: 1, erguido: 2.2 };
   const h2 = (x, y, s) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const sua = t => t * t * (3 - 2 * t);
   const ruido = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), u = sua(x - i), v = sua(y - j); return (h2(i, j, s) * (1 - u) + h2(i + 1, j, s) * u) * (1 - v) + (h2(i, j + 1, s) * (1 - u) + h2(i + 1, j + 1, s) * u) * v; };
@@ -99,7 +99,7 @@ const MarcasArte = (() => {
     // as copas das árvores do mapa: a marca passa por baixo delas (o gelo põe geada em cima)
     const copa = new Uint8Array(W * H), pl = sc.px ? PixelMapa.planoDe(sc) : null, q0 = cell;
     if (pl) for (const o of pl.o) if (o[0] === 'T') { const x = o[1] * U - X0, y = o[2] * U - Y0, r = (o[3] || 0.9) * U + 1; if (x < -r || y < -r || x > W + r || y > H + r) continue; if (queimada(sc, o[1] * q0, o[2] * q0)) continue; for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) { const d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d < r) copa[j * W + i] = 1 + Math.max(0, Math.min(8, Math.round(4 - ((i - x) + (j - y)) / r * 4))); } }
-    const F = PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
+    const F = s.m === 'erguido' ? ERGUIDO[s.e] || ERGUIDO.pedra : PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, s, forma: !!(G && G.k && G.k !== 'circ'), dist: (i, j) => { i |= 0; j |= 0; const n = j * W + i; return i < 0 || j < 0 || i >= W || j >= H ? -99 : mk[n] ? dIn[n] / U : -dOut[n] / U; }, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
     if (F.antes) F.antes(ctx2);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const n = j * W + i, xx = X0 + i, yy = Y0 + j;
@@ -121,17 +121,42 @@ const MarcasArte = (() => {
 
   // a rachadura que se abre em galhos, do meio para fora
   function galhos(K, n, L, fn) {
-    for (let q = 0; q < n; q++) { let a = q / n * 6.283 + K.rn() * 0.8, x = K.CX, y = K.CY; const l = L * (0.65 + K.rn() * 0.45);
+    if (K.forma) { n = Math.min(20, n * 2); L = K.U * 1.3; }      // (lote 435) no cone, na linha…: as rachaduras nascem espalhadas pela área
+    for (let q = 0; q < n; q++) { let a = q / n * 6.283 + K.rn() * 0.8, x = K.CX, y = K.CY; if (K.forma) for (let v = 0; v < 60; v++) { const X = K.rn() * K.W, Y = K.rn() * K.H; if (K.tem(X, Y)) { x = X; y = Y; break; } } const l = L * (0.65 + K.rn() * 0.45);
       const anda = (x, y, a, l, nivel) => { for (let u = 0; u < l; u++) { if (K.rn() < 0.22) a += (K.rn() - 0.5) * 1.5; x += Math.cos(a); y += Math.sin(a); if (K.livre(x, y)) fn(x, y, u / l, nivel); if (nivel < 2 && u > l * 0.2 && K.rn() < 0.05) anda(x, y, a + (K.rn() < 0.5 ? 0.9 : -0.9), l * (0.25 + K.rn() * 0.3), nivel + 1); } };
       anda(x, y, a, l, 0); }
   }
   // espalha n carimbos dentro da área
   const espalha = (K, n, fora, fn) => { let feitos = 0; for (let v = 0; v < n * 8 && feitos < n; v++) { const x = K.CX + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora), y = K.CY + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora); if (!K.livre(x, y) || (!fora && !K.tem(x, y)) || (fora && Math.hypot(x - K.CX, y - K.CY) > K.R * K.U * (1 + fora))) continue; fn(x, y); feitos++; } };
+  // (lote 435) os carimbos perto da beirada (d entre a e b, em quadrados), para as áreas que não são círculo
+  const naBeira = (K, porQ, a, b, fn, max) => { let peri = 0; for (let j = 0; j < K.H; j += 2) for (let i = 0; i < K.W; i += 2) if (Math.abs(K.dist(i, j)) < 1.2 / K.U) peri++; const n = Math.min(max || 70, Math.round(porQ * peri / K.U)); let f = 0; for (let v = 0; v < n * 60 && f < n; v++) { const x = K.rn() * K.W, y = K.rn() * K.H, d = K.dist(x, y); if (d < a || d > b || !K.livre(x, y)) continue; fn(x, y); f++; } };
+  // a rachadura que foge da beirada para fora
+  const fogem = (K, porQ, L) => naBeira(K, porQ, -0.12, 0.05, (x, y) => { let a = Math.atan2(K.dist(x, y - 3) - K.dist(x, y + 3), K.dist(x - 3, y) - K.dist(x + 3, y)) + (K.rn() - 0.5) * 0.9; const l = L * K.U * (0.55 + K.rn() * 0.8); for (let u = 0; u < l; u++) { if (K.rn() < 0.25) a += (K.rn() - 0.5) * 1.3; x += Math.cos(a); y += Math.sin(a); if (!K.livre(x, y)) continue; K.put(x, y, [28, 21, 18]); if (u < l * 0.5) K.put(x + 1, y, [44, 33, 27]); if (K.rn() < 0.3) K.put(x - 1, y - 1, [158, 126, 86]); } }, 44);
   const nPor = (K, porQ, max) => Math.max(1, Math.min(max || 60, Math.round(porQ * Math.max(0.6, K.R * K.R * 3))));
 
   const mancha = (cores, brilho, amp) => ({ p(d, nz, h, mat, i, j, K) { const e = d + (nz - 0.55) * (amp || 0.9); if (e < 0) return e > -0.35 && h < 0.03 ? cores[1] : null; if (e < 0.07) return cores[0]; const b = ruido(i / K.U * 3 + 9, j / K.U * 3, K.sd + 31); return b > 0.74 && e > 0.16 ? brilho : b < 0.32 ? cores[2] : cores[1]; },
     depois(K) { for (let v = 0; v < nPor(K, 5, 24); v++) { const a = K.rn() * 6.283, l = K.R * K.U * (0.8 + K.rn() * 0.9), t = 0.6 + K.rn() * 1.4, x = K.CX + Math.cos(a) * l, y = K.CY + Math.sin(a) * l; if (!K.livre(x, y)) continue; for (let b = -t; b <= t; b++) for (let c = -t; c <= t; c++) if (Math.hypot(b, c) <= t) K.put(x + b, y + c, cores[1]); K.put(x + Math.cos(a) * (t + 1), y + Math.sin(a) * (t + 1), cores[1]); } } });
 
+  // (lote 435) o chão quebrado por quem saiu dele: o rasgo no meio, as placas levantadas em volta, as rachaduras e o entulho
+  function placas(K, d, nz, h, mat, grama, xx, yy, amp) {
+    const dur = 'krRGKEpPcEm'.includes(String.fromCharCode(mat || 32)), P = mat === NEVE ? [[236, 242, 248], [204, 216, 228], [160, 176, 194], [84, 92, 108]] : dur ? [[168, 162, 154], [132, 126, 120], [100, 95, 92], [48, 45, 46]] : mat === C('A') ? [[238, 214, 160], [212, 184, 126], [178, 148, 98], [96, 74, 50]] : [[176, 140, 96], [140, 106, 72], [106, 78, 54], [46, 34, 27]], e = d + (nz - 0.5) * 0.3;
+    if (e > 0) { if (e < 0.1) return [24, 18, 16]; return nz > 0.6 ? P[2] : h < 0.12 ? P[1] : nz > 0.44 ? mist(P[2], P[3], 0.5) : P[3]; }
+    const lim = (0.85 + (nz - 0.45) * 0.9) * amp, x = -e; if (x > lim) return x < lim + 0.35 && h < 0.07 ? P[1] : null;
+    const qx = xx / K.U * 1.7, qy = yy / K.U * 1.7, a = Math.floor(qx), b = Math.floor(qy); let m1 = 9, m2 = 9, id = 0, vx = 0, vy = 0;
+    for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const px = a + u + 0.1 + h2(a + u, b + v, K.sd) * 0.8, py = b + v + 0.1 + h2(a + u, b + v, K.sd + 9) * 0.8, z = Math.hypot(qx - px, qy - py); if (z < m1) { m2 = m1; m1 = z; id = h2(a + u, b + v, K.sd + 17); vx = qx - px; vy = qy - py; } else if (z < m2) m2 = z; }
+    if (id * 0.75 < (x / lim - 0.45)) return null;                                              // longe, faltam placas: o chão de antes aparece
+    if (m2 - m1 < 0.12) return P[3]; const luz = -(vx + vy); if (m2 - m1 < 0.24) return luz > 0.1 ? P[0] : luz < -0.25 ? mist(P[2], P[3], 0.4) : P[1];      // a quina levantada
+    if (grama && !dur && mat !== NEVE && mat !== C('A') && x > lim * 0.3 && id > 0.35) return h < 0.18 ? [128, 176, 84] : id > 0.7 ? [92, 140, 66] : [72, 114, 56];      // a placa ainda com a grama em cima
+    return id > 0.68 ? P[0] : id > 0.34 ? P[1] : P[2];
+  }
+  const ERGUIDO = {
+    pedra: { p: (d, nz, h, mat, i, j, K, grama, xx, yy) => placas(K, d, nz, h, mat, grama, xx, yy, K.s.bur ? 0.75 : 1), depois(K) { fogem(K, K.s.bur ? 2.6 : 1.5, K.s.bur ? 1.25 : 1); naBeira(K, 2.6, -0.9, -0.1, (x, y) => K.carimbo(K.rn() < 0.3 ? 'pedra' : 'pedrinha', x, y)); if (K.s.ruiu) naBeira(K, 5.5, -0.35, 9, (x, y) => K.carimbo(K.rn() < 0.62 ? 'pedra' : 'pedrinha', x, y), 110); } },
+    terra: { p: (d, nz, h, mat, i, j, K, grama, xx, yy) => placas(K, d, nz, h, mat, grama, xx, yy, 0.45), depois(K) { naBeira(K, 1.4, -0.5, 0, (x, y) => K.carimbo('pedrinha', x, y)); if (K.s.ruiu) naBeira(K, 3, -0.3, 9, (x, y) => K.carimbo('lasca', x, y)); } },
+    ossos: { p: (d, nz, h, mat, i, j, K, grama, xx, yy) => placas(K, d, nz, h, mat, grama, xx, yy, 0.8), depois(K) { fogem(K, 1.1, 0.8); naBeira(K, K.s.ruiu ? 5 : 2, -0.8, K.s.ruiu ? 9 : -0.1, (x, y) => K.carimbo(K.rn() < 0.12 ? 'cranio' : K.rn() < 0.5 ? 'osso' : 'ossoV', x, y)); } },
+    gelo: { agua: true, copa: (d, l, h, nz) => PINTA.gelo.copa(d + 0.3, l, h, nz), p: (d, nz, h, mat, i, j, K, grama, xx, yy) => PINTA.gelo.p(d + 0.65, nz, h, mat, i, j, K, grama, xx, yy), depois(K) { naBeira(K, 2.4, -0.75, -0.25, (x, y) => K.carimbo(K.rn() < 0.55 ? 'cristal' : 'cristalzinho', x, y)); if (K.s.ruiu) naBeira(K, 4, -0.3, 9, (x, y) => K.carimbo(K.rn() < 0.4 ? 'cristal' : 'cristalzinho', x, y)); naBeira(K, 1, -0.5, 0.4, (x, y) => K.vivos.push([x, y])); } },
+    sombra: { agua: true, p: (d, nz, h, mat, i, j, K, grama, xx, yy) => { const e = d + 0.45 + (fbm(xx / K.U * 2.4, yy / K.U * 2.4, K.sd + 4) - 0.5) * 1.5; return e < 0 ? null : e < 0.07 ? [66, 38, 96] : e < 0.2 ? (by(xx, yy) < 0.5 ? [44, 24, 68] : [28, 16, 44]) : nz > 0.55 ? [12, 8, 20] : [20, 12, 32]; }, depois(K) { naBeira(K, 0.8, -0.3, 0.3, (x, y) => K.vivos.push([x, y])); } },
+    domo: { p: (d, nz, h, mat, i, j, K, grama, xx, yy) => { const e = d + (nz - 0.5) * 0.25; if (e < -0.2) return null; if (e < 0) return h < 0.4 ? (grama ? [150, 178, 96] : [186, 176, 152]) : null; return h < 0.16 ? [190, 224, 255] : nz > 0.5 ? [64, 84, 116] : [48, 62, 90]; }, depois(K) { naBeira(K, 0.9, -0.1, 0.1, (x, y) => K.vivos.push([x, y])); } },
+  };
   const PINTA = {
     queimado: { p(d, nz, h, mat, i, j, K, grama, xx, yy) {
       const gelada = mat === NEVE || mat === GELO, lingua = grama ? Math.max(0, fbm(xx / K.U * 0.9 + 40, yy / K.U * 0.9, K.sd + 21) - 0.42) * 2.4 : 0, e = d + (nz - 0.52) * (grama ? 0.95 : 0.55) + lingua * Math.min(1, 0.45 + K.fundo * 0.5);
@@ -167,7 +192,7 @@ const MarcasArte = (() => {
         const l = naAgua ? [[104, 164, 208], [124, 184, 222], [146, 202, 234]] : [[158, 204, 230], [176, 217, 238], [198, 230, 246]], r = ((xx + yy * 2) % 23) / 23;
         if (r < 0.06 && id > 0.45) return [232, 246, 254];      // o reflexo em risco
         return l[Math.min(2, Math.floor(id * 3))];
-      }, depois(K) { const n = Math.round(5 + K.R * 5); for (let v = 0; v < n; v++) { const a = v / n * 6.283 + K.rn() * 0.5, r = K.R * K.U * (0.82 + K.rn() * 0.3); if (K.livre(K.CX + Math.cos(a) * r, K.CY + Math.sin(a) * r)) K.carimbo(K.rn() < 0.5 ? 'cristal' : 'cristalzinho', K.CX + Math.cos(a) * r, K.CY + Math.sin(a) * r); } espalha(K, nPor(K, 1, 14), 0, (x, y) => K.vivos.push([x, y])); } },
+      }, depois(K) { if (K.forma) { naBeira(K, 1.8, -0.15, 0.15, (x, y) => K.carimbo(K.rn() < 0.5 ? 'cristal' : 'cristalzinho', x, y)); naBeira(K, 1, 0.1, 9, (x, y) => K.vivos.push([x, y])); return; } const n = Math.round(5 + K.R * 5); for (let v = 0; v < n; v++) { const a = v / n * 6.283 + K.rn() * 0.5, r = K.R * K.U * (0.82 + K.rn() * 0.3); if (K.livre(K.CX + Math.cos(a) * r, K.CY + Math.sin(a) * r)) K.carimbo(K.rn() < 0.5 ? 'cristal' : 'cristalzinho', K.CX + Math.cos(a) * r, K.CY + Math.sin(a) * r); } espalha(K, nPor(K, 1, 14), 0, (x, y) => K.vivos.push([x, y])); } },
     poca: { p(d, nz, h, mat, i, j, K, grama, xx, yy) {
       const e = d + (nz - 0.5) * 0.8 - (1 - K.nivel) * K.fundo * 0.6; if (e < -0.16) return null; if (e < 0) return h < 0.75 ? (grama ? [54, 72, 42] : [74, 62, 48]) : null;      // a terra molhada
       if (e < 0.06) return [150, 196, 220]; if (e < 0.14) return [64, 112, 156];
@@ -218,26 +243,29 @@ const MarcasArte = (() => {
   const guarda = new Map();
   function pronta(s, sc) {
     const nv = s.ateR != null || s.ateT != null ? Math.max(0.2, Math.ceil(Marcas.resta(s) * 5) / 5) : 1, pc = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null;
-    const nq = s.m === 'cenario' ? 0 : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq].join('|'); let c = guarda.get(s.id);
+    const nq = s.m === 'cenario' ? 0 : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.e, s.ruiu, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq].join('|'); let c = guarda.get(s.id);
     if (!c || c.k !== k || c.pc !== pc) { let a = null; try { a = pintar(s, sc, nv); } catch (e) { console.error(e); } c = { k, pc, a }; guarda.set(s.id, c); if (guarda.size > 160) guarda.delete(guarda.keys().next().value); }
     return c.a;
   }
-  const tem = m => m === 'cenario' || !!PINTA[m];
+  const tem = m => m === 'cenario' || m === 'erguido' || !!PINTA[m];
   function desenhar(c, s, sc) {
     if (s.m === 'cenario' && !(s.arv && s.arv.length) && !(s.ent && s.ent.length)) return;
     const a = pronta(s, sc); if (!a) return;
     const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(a.cv, a.X0 / a.k, a.Y0 / a.k, a.cv.width / a.k, a.cv.height / a.k); c.imageSmoothingEnabled = sm;
   }
   // o que se mexe: enquanto a marca é nova (as brasas esfriam, a fumaça acaba); os brilhos da luz, do círculo… enquanto durar
-  const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9 };
+  const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9 };
   const idade = s => (s.nt ? Date.now() - s.nt : 1e12);
-  const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && Math.max(0, idade(s)) < VIDA[s.m];
+  const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
   const temVida = sc => !!sc && sc.shapes.some(viva1);
   function vida(c, sc, now) {
     for (const s of sc.shapes) {
       if (!viva1(s)) continue; const a = pronta(s, sc); if (!a) continue;
       const p = 1 / a.k, X = i => (a.X0 + Math.round(i)) / a.k, Y = j => (a.Y0 + Math.round(j)) / a.k, V = a.vivos, sd = s.seed || 1, t = now / 1000, id = Math.max(0, idade(s)), f = VIDA[s.m] > 1e8 ? 1 : 1 - id / VIDA[s.m];
       const pt = (i, j, cor, g) => { c.fillStyle = cor; c.fillRect(X(i), Y(j), p * (g || 1), p * (g || 1)); }, n = Math.min(V.length, 90), passo = Math.max(1, Math.floor(V.length / 90));
+      if (s.m === 'erguido' && idade(s) < 2600) {      // a poeira de quem acabou de subir (ou de cair)
+        const u0 = Math.max(0, idade(s)) / 2600, w = a.cv.width, H = a.cv.height, gl = s.e === 'gelo', som = s.e === 'sombra'; for (let q = 0; q < 26; q++) { const h = h2(q, 5, sd), u = Math.min(1, u0 * (1 + h)), x = w * (0.2 + 0.6 * h2(q, 6, sd)), y = H * (0.2 + 0.6 * h2(q, 7, sd)); c.globalAlpha = (1 - u) * 0.6; pt(x + (x - w / 2) * u * 0.35, y - u * a.U * (0.4 + h), gl ? (q % 2 ? '#e8f6ff' : '#b8dcf0') : som ? (q % 2 ? '#2a1a3a' : '#5a3a7a') : q % 3 ? '#b49a74' : '#8a7050', 2 + Math.floor(h * 3 + u * 2)); } c.globalAlpha = 1; if (!gl && !som && s.e !== 'domo') continue;
+      }
       if (s.m === 'queimado' || s.m === 'cenario') {
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd); if (h > f + 0.1) continue; const b = Math.sin(t * (1.6 + h * 2.4) + h * 20); if (b > -0.1) pt(v[0], v[1], b > 0.75 && f > 0.4 ? '#ffd25a' : b > 0.3 ? '#ff8a34' : '#d84a20'); }
         if (V.length) for (let q = 0; q < Math.min(8, 2 + V.length / 8); q++) { const h = h2(q, 9, sd); if (h > f) continue; const v = V[Math.floor(h * (V.length - 0.01))], u = (t * (0.22 + h * 0.15) + h * 7) % 1, w = 1 + Math.floor(u * 3); c.globalAlpha = (1 - u) * 0.42; pt(v[0] + Math.sin(u * 5 + h * 9) * a.U * 0.18, v[1] - u * a.U * 1.7, u < 0.3 ? '#6a625e' : '#8c8682', w); c.globalAlpha = 1; }
@@ -246,10 +274,10 @@ const MarcasArte = (() => {
         const fr = Math.floor(now / 90); for (let q = 0; q < n; q++) { const v = V[q * passo]; if (h2(q, fr, sd) < 0.16 * f + 0.02) { pt(v[0], v[1], '#ffffff'); pt(v[0] + 1, v[1], '#9fd8ff'); pt(v[0], v[1] - 1, '#fff27a'); } }
         if (a.agua === undefined) { a.agua = []; const pc = sc.px ? PixelMapa.canvasDe(sc) : null, L = pc && pc._fx && pc._fx.lab, PW = pc && pc._fx && (pc._fx.PW || pc.width); if (L) for (let j = 0; j < a.cv.height; j += 3) for (let i = 0; i < a.cv.width; i += 3) { const xx = a.X0 + i, yy = a.Y0 + j; if (xx >= 0 && yy >= 0 && xx < PW && yy < pc.height && L[yy * PW + xx] === AGUA) a.agua.push([i, j]); } }
         if (a.agua.length > 6) for (let q = 0; q < Math.min(14, 2 + a.agua.length / 40); q++) { if (h2(q, fr, sd + 4) > 0.55 * f) continue; let [i, j] = a.agua[Math.floor(h2(q, fr >> 1, sd + 5) * (a.agua.length - 0.01))], g = h2(q, fr, sd + 6) * 6.28; for (let u = 0; u < a.U * 0.9; u++) { if (u % 3 === 0) g += (h2(u, q + fr, sd) - 0.5) * 2; i += Math.cos(g); j += Math.sin(g); pt(i, j, u % 4 ? '#bfe8ff' : '#ffffff'); if (u % 2) pt(i, j + 1, '#5aa8f0'); } }
-      } else if (s.m === 'luz' || s.m === 'gelo' || s.m === 'poca' || s.m === 'tempo') {
-        const cor = { luz: ['#ffffff', '#ffe88a'], gelo: ['#ffffff', '#d8f2ff'], poca: ['#e8f8ff', '#a8d4ee'], tempo: ['#fff2c0', '#e8c878'] }[s.m];
+      } else if (s.m === 'luz' || s.m === 'gelo' || s.m === 'poca' || s.m === 'tempo' || (s.m === 'erguido' && s.e !== 'sombra')) {
+        const cor = { luz: ['#ffffff', '#ffe88a'], gelo: ['#ffffff', '#d8f2ff'], poca: ['#e8f8ff', '#a8d4ee'], tempo: ['#fff2c0', '#e8c878'], erguido: ['#ffffff', '#bfe3ff'] }[s.m];
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), b = (t * (0.25 + h * 0.3) + h * 11) % 1; if (b > 0.22) continue; const y = s.m === 'luz' ? -b * a.U * 2 : 0; pt(v[0], v[1] + y, cor[0]); if (b > 0.06 && b < 0.16) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pt(v[0] + i, v[1] + y + j, cor[1]); }
-      } else if (s.m === 'sombra') { for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), b = (t * 0.16 + h * 5) % 1; if (b > 0.35 || b < 0.04) continue; pt(v[0], v[1], '#c88aff'); pt(v[0] + 3, v[1], '#c88aff'); if (b > 0.1 && b < 0.3) { pt(v[0], v[1] + 1, '#7a3ab8'); pt(v[0] + 3, v[1] + 1, '#7a3ab8'); } }
+      } else if (s.m === 'sombra' || s.m === 'erguido') { for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), b = (t * 0.16 + h * 5) % 1; if (b > 0.35 || b < 0.04) continue; pt(v[0], v[1], '#c88aff'); pt(v[0] + 3, v[1], '#c88aff'); if (b > 0.1 && b < 0.3) { pt(v[0], v[1] + 1, '#7a3ab8'); pt(v[0] + 3, v[1] + 1, '#7a3ab8'); } }
       } else if (s.m === 'circulo') { const cor = /^#[0-9a-f]{6}$/i.test(s.c || '') ? s.c : '#9678e6'; for (let q = 0; q < n; q++) { const v = V[q], b = Math.sin(t * 3 - q * 0.785); if (b > 0) { pt(v[0], v[1], '#ffffff', b > 0.6 ? 2 : 1); const u = (t * 0.5 + q * 0.13) % 1; c.globalAlpha = 1 - u; pt(v[0], v[1] - u * a.U, cor); c.globalAlpha = 1; } }
       } else for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), u = (t * (0.12 + h * 0.12) + h * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI); pt(v[0] + Math.sin(u * 6 + h * 9) * a.U * 0.25, v[1] - u * a.U * 1.1, s.m === 'psi' ? (q % 2 ? '#ffc0ea' : '#e070c8') : q % 2 ? '#e8f0a0' : '#b8d070'); c.globalAlpha = 1; }
     }

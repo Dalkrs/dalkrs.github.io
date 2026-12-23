@@ -268,6 +268,15 @@ const HabAcao = (() => {
         const l = pl.alvos.filter(id => !(ex && ex.fora && ex.fora.includes(id))).map(id => sc.tokens.find(t => t.id === id)).filter(Boolean).map(t => centro(t, sc).map(Math.round));
         if (l.length) { f.x1 = l[0][0]; f.y1 = l[0][1]; if (pl.hab.el === 'TROVAO') f.an = 'raioceu'; if (l.length > 1) f.cad = l.slice(1); }
       }
+      // (lote 435) quem sai do chão (ou cai do céu) e a construção que sobe: a terra voa ali; na muralha, ao longo dela
+      if (!pl.hab.an && pl.sp && pl.sp.inv && pl.sp.inv.ch) { f.an = ChaoAberto.ANIM[pl.sp.inv.ch] || an; f.r = Math.max(1, (pl.sp.inv.tam || 1) * 0.75); if (f.x1 == null) { f.x1 = pl.x; f.y1 = pl.y; } }
+      const obra = !pl.hab.an && ChaoAberto.obraDe(pl.sp);
+      if (obra && obra !== 'domo') {
+        f.an = 'erguer'; f.r = 0; f.c = { gelo: '#9fd8f4', sombra: '#5a3a7a', ossos: '#d8c8a0' }[obra] || '#a8845a'; let l = [[pl.x, pl.y]];
+        if (Number.isFinite(pl.x2)) l = [0.1, 0.37, 0.63, 0.9].map(u => [pl.x + (pl.x2 - pl.x) * u, pl.y + (pl.y2 - pl.y) * u]); else if (pl.area && pl.area.k === 'line') { const d = pl.area.dir * Math.PI / 180, L = pl.area.r * sc.cell; l = [0.1, 0.37, 0.63, 0.9].map(u => [pl.area.x + Math.cos(d) * L * u, pl.area.y + Math.sin(d) * L * u]); } else if (pl.area) f.r = Math.min(4, pl.area.r);
+        for (const [x, y] of l) { const q = Object.assign({}, f, { x1: Math.round(x), y1: Math.round(y) }); App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, q)); if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(q, quem); }
+        while (App.habFx.length > 8) App.habFx.shift(); Render.request(); return;
+      }
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
       const via = longe && /^(tiro|flecha|faca|bola|pedra|raio|lanca|corrente|caveira|feixe|agulhas)$/.test(an) && typeof Especial !== 'undefined' ? Especial.viaPortal(sc, x0, y0, x1, y1) : null;
@@ -310,6 +319,8 @@ const HabAcao = (() => {
     // o jogador: o que é só dele vale agora; o resto vai ao mestre
     const local = soMeu(plano, de);
     if (local) aplicar(plano, padrao(plano), { soLocal: true });
+    // (lote 436) a que não pega ninguém (a zona, o gelo no lago…): o mestre só recebe para marcar o chão e mostrar a todos, sem janela
+    if (!precisaMestre(plano) && !sp.inv && typeof Nuvem !== 'undefined' && Nuvem.usarHab) Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: [], so: 1 });
     if (precisaMestre(plano)) {
       const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: plano.hab, x: plano.x, y: plano.y, x2: plano.x2, y2: plano.y2, ex: sp.ex, alvos: plano.alvos });
       UI.toast(ok ? `${h.nome}: o pedido foi para o mestre.` : `${h.nome}: o mestre aplica na mesa (a cena precisa estar no ar).`, { key: 'hab-ped' });
@@ -442,7 +453,7 @@ const HabAcao = (() => {
       };
       // o dano tier que não foi escrito: a janela do dano (a mesma das armas), com as defesas do alvo
       if (r.venceu && sp.d && !(Number(String(e.n).replace(',', '.')) > 0) && typeof Luta !== 'undefined' && Luta.ataque) {
-        Luta.ataque([t], { dano: '', nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[tierEm(pl, id)]}`,
+        Luta.ataque([t], { dano: '', semEf: true, nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[tierEm(pl, id)]}`,
           depois: () => aplicarAgora(''), aoCancelar: () => aplicarAgora('') });
       } else aplicarAgora(null);
     } });
@@ -636,7 +647,7 @@ const HabAcao = (() => {
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
-          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, sp), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
             notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
@@ -824,6 +835,7 @@ const HabAcao = (() => {
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
+    if (op.so) { pl.sp = sp; if (!pl.sp.inv) { efeito(de, pl, sc, quem); setTimeout(() => { try { marcasDaHab(Store.scene(), pl); } catch (e) { console.error(e); } }, 250); } return true; }      // (lote 436)
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
     if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex && !sp2.sv) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     if (!adiaFx(pl)) efeito(de, pl, sc, quem);      // (lote 399: contra alguém, a animação sai depois do confronto)

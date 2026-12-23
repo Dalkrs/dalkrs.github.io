@@ -89,7 +89,7 @@ const Armadilhas = (() => {
     if (t && !alvos.some(z => z.id === t.id)) alvos.unshift(Store.get('tokens', t.id));
     if (sp.mx > 0) alvos = alvos.slice(0, sp.mx);
     const quem = t ? nomeDe(t) : 'Alguém';
-    try { somAviso('urgente'); } catch (e) { /* sem som */ }
+    try { Som.aviso('urgente'); } catch (e) { /* sem som */ }
     try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(t ? `${quem} pisou numa armadilha: ${m.name}!` : `A armadilha disparou: ${m.name}!`); } catch (e) { /* sem chat */ }
     toast(t ? `${quem} pisou: ${m.name}!` : `${m.name} disparou!`, { key: 'arm-' + m.id, long: true });
     HabAcao.resolver({ de: m.id, hab: Object.assign({ id: 'arm:' + h.id, nome: m.name, grau: 1, texto: String(h.desc || '').split('\n')[0] }, HabAcao.extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(z => z.id) });

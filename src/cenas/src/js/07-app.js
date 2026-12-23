@@ -181,6 +181,7 @@ function shapeBBox(s) {
 function hitShape(s, x, y, tol) {
   const half = (s.sw || 0) / 2 + tol;
   switch (s.k) {
+    case 'marca': return false;            // (lote 436) a marca no chão não se clica (e não tem pontos: passar o mouse nela dava erro)
     case 'rect': {
       if (x < s.x - half || x > s.x + s.w + half || y < s.y - half || y > s.y + s.h + half) return false;
       if (s.f) return true;
