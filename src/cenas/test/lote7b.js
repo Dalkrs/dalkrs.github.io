@@ -315,16 +315,16 @@ const SHOTS = process.env.FOTOS;
   // ================= trocar o tipo no painel =================
   await add({ id: 'z_troca', fx: 'fogo', x: 10.5 * 64, y: 8.5 * 64, r: 1 });
   await ev(() => { __tc.setSel([{ c: 'effects', id: 'z_troca' }]); __tc.UI.openTab('sel'); }); await w(150);
-  await page.locator('#fx-id').selectOption('portal'); await w(150);
+  await page.click('#fx-id'); await page.locator('#fxz [data-z=\"portal\"]').last().click(); await w(150);
   let Z = await FXd('z_troca');
   ok(Z.fx === 'portal' && Number.isFinite(Z.x2) && Number.isFinite(Z.y2) && await page.locator('#fx-k').count() === 0 && await page.locator('#fx-tok').count() === 0, 'virar Portal dá a saída ao efeito (e o painel tira a forma e o "preso a")');
-  await page.locator('#fx-id').selectOption('cristais'); await w(150);
+  await page.click('#fx-id'); await page.locator('#fxz [data-z=\"cristais\"]').last().click(); await w(150);
   Z = await FXd('z_troca');
   ok(Z.pv === 30 && Z.pvm === 30, 'virar Muralha dá os pontos de vida');
-  await page.locator('#fx-id').selectOption('luaSangue'); await w(150);
+  await page.click('#fx-id'); await page.locator('#fxz [data-z=\"luaSangue\"]').last().click(); await w(150);
   Z = await FXd('z_troca');
   ok(Z.apply && Z.apply.cond.id === 'furia', 'virar Lua de sangue dá a condição dela (Fúria)');
-  await page.locator('#fx-id').selectOption('agua'); await w(150);
+  await page.click('#fx-id'); await page.locator('#fxz [data-z=\"agua\"]').last().click(); await w(150);
   ok((await FXd('z_troca')).apply === null, 'e virar Água tira a condição que era da Lua de sangue');
   await ev(() => { const u = __tc; u.Store.tx('x', () => u.Store.del('effects', 'z_troca')); u.setSel([]); });
 

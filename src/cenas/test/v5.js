@@ -418,7 +418,7 @@ require('fs').mkdirSync(SHOTS, { recursive: true });
   await page.locator('#fxt-todos').click(); await w(150);
   ok(await page.locator('#side .fx-card').count() === 91, 'em Todos, os 91 efeitos (19 do lote 7, 19 das raças no lote 19, 21 das classes no lote 20)');
   await page.locator('#fxc-teia').click(); await w(150);
-  ok(await ev(() => __tc.App.tool) === 'fx' && await page.locator('#o-fx optgroup').count() === 6 && await page.locator('#o-fx').inputValue() === 'teia', 'escolher a Teia liga a ferramenta; a lista da barra de cima também vem em grupos');
+  ok(await ev(() => __tc.App.tool) === 'fx' && await page.locator('#o-fx').getAttribute('data-v') === 'teia', 'escolher a Teia liga a ferramenta; a lista da barra de cima também vem em grupos');
   await page.keyboard.press('Escape'); await w(100);
   // uma zona de lava sobre a Ana, com dano guardado
   const fxIds = await ev(() => {

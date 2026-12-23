@@ -122,5 +122,5 @@ const EfeitosMestre = (() => {
     });
     setTimeout(() => { const b = document.getElementById('efm-busca'); if (b) b.focus(); }, 60);
   }
-  return { LISTA, de, op, abrir, aba, grade, lancar, nosAlvos, armar, ativa, cancelar, clique, mover, desenhar };
+  return { semAc, LISTA, de, op, abrir, aba, grade, lancar, nosAlvos, armar, ativa, cancelar, clique, mover, desenhar };
 })();

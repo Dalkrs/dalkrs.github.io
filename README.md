@@ -369,6 +369,13 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Escolher a zona pelo nome (lote 440)
+
+Cenas, `10-ui.js` (`abrirZonas`, `fxAcha`): no lugar da lista comprida, um botão abre a janelinha com a busca pronta para
+escrever (nome sem acento, condição, `FX_PALAVRAS`), os grupos, as últimas usadas (neste aparelho) e "Meus". Vale na barra
+da ferramenta, na aba Efeitos e no Tipo do painel. Y com a ferramenta ligada abre a busca. Zona nova: ponha as palavras
+parecidas em `FX_PALAVRAS`. Teste: `src/cenas/test/lote440.js`.
+
 ### As bolinhas do modo Fronteiras (lote 439)
 
 `mundo/fronteiras.js`: ao abrir, `soldar` junta os pontos quase iguais de reinos vizinhos (menos de 0,3 hexágono) e põe o

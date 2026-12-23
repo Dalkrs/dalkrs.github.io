@@ -1938,3 +1938,18 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cfx-l { display: flex; align-items: center; gap: 10px; }
 .cfx-t { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 .cfx-l .efm-abre { width: auto; flex: 0 0 auto; min-height: 38px; }
+/* (lote 440) escolher a zona: a busca e a grade */
+.fxz-bt { display: inline-flex; align-items: center; gap: 8px; min-width: 210px; max-width: 100%; text-align: left; cursor: pointer; }
+.fxz-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fxt-busca { width: 100%; margin-bottom: 8px; }
+.menu.fxz { display: flex; flex-direction: column; width: min(680px, calc(100vw - 16px)); max-width: none; max-height: none; overflow: hidden; padding: 12px; }
+.fxz-busca { width: 100%; min-height: 44px; font-size: 17px; }
+.fxz-abas { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 6px; }
+.fxz-l { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 4px 2px 2px; }
+.fxz-g { margin: 10px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--fg-2); }
+.fxz-g:first-child { margin-top: 2px; }
+.fxz-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 7px; }
+.fxz-c { font-size: 13.5px; color: var(--fg); cursor: pointer; }
+.fxz-c.prim, .fxz-c:focus-visible { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp); outline: none; }
+.fxz-bt { flex-shrink: 1; }
+.frow .fxz-bt, .field .fxz-bt, #fx-id { min-width: 0; width: 100%; }

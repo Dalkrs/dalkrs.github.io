@@ -1241,7 +1241,7 @@ const UI = (() => {
     const rows = [
       ['V', 'Selecionar'], ['H ou espaço + arrastar', 'Mover a câmera'], ['Roda do mouse', 'Aproximar e afastar'], ['0', 'Enquadrar a cena'],
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
-      ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
+      ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
       ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
@@ -1507,7 +1507,7 @@ const UI = (() => {
       if (mf) kids.push(h('span', { class: 'o-l', id: 'o-meu', text: `Meu efeito: ${mf.n}. Clique no mapa para pôr.` }), btn('Outro efeito', () => { semMeuFx(); refresh(); Render.request(); }, { id: 'o-meu-sai' }));
       else {
       if (Tools.pintandoFx()) kids.push(btn('Pronto', Tools.prontoFx, { kind: 'primary', id: 'o-fxpronto', title: 'Terminar de pintar este efeito (Esc)' }));
-      kids.push(oGroup('Efeito', fxSelect('o-fx', o.fx, v => { const e = App.fxPintar && Store.get('effects', App.fxPintar); if (e) Store.tx('Trocar efeito', () => Store.upd('effects', e.id, { fx: v })); optSet('fx', v, true); })));
+      kids.push(oGroup('Efeito', fxSelect('o-fx', o.fx, zonaDaFerramenta, { meus: true })));
       kids.push(formas('o-fxk', o.fxShape, v => { App.fxPintar = null; optSet('fxShape', v, true); }));
       const oNum = (id, key, min, max, step, dflt, label) => h('input', { id, type: 'number', class: 'in num', min, max, step, value: o[key], 'aria-label': label, onchange: e => { const v = parseFloat(String(e.target.value).replace(',', '.')); optSet(key, clamp(isFinite(v) ? v : dflt, min, max), true); } });
       if (o.fxShape === 'livre' || o.fxShape === 'cels') { /* (o tamanho sai do desenho) */ }
@@ -3800,8 +3800,83 @@ const UI = (() => {
 
   /* ---- Aba Efeitos ---- */
   // A lista de efeitos para escolher, em grupos (Elementos, Magia, Natureza, Sagrado e sombrio)
-  const fxSelect = (id, value, onChange) => h('select', { id, class: 'in', onchange: e => { const v = e.target.value; e.target.blur(); onChange(v); }, value },
-    FX.TAGS.map(g => h('optgroup', { label: g.n }, FX.ORDER.filter(k => FX.P[k].g === g.id).map(k => h('option', { value: k, text: FX.P[k].n, selected: k === value })))));
+  /* (lote 440) Escolher a zona: o botão mostra a de agora (miniatura e nome) e abre uma janelinha com a busca já pronta para
+     escrever. Acha pelo nome (com ou sem acento, em qualquer pedaço), pela condição que ela dá e por palavras parecidas.
+     Enter pega a primeira; as setas andam; Esc fecha. Sem busca: as últimas usadas e todas, por grupo.
+     onChange(id, meu): meu é o id do "Meus efeitos" (só com o.meus) */
+  const FX_PALAVRAS = { fogo: 'chama incendio queimar', gelo: 'frio neve', raio: 'trovao eletrico choque', agua: 'molhar poca lago', vento: 'ar ventania', terra: 'pedra rocha chao', lava: 'magma vulcao fogo', nevasca: 'neve frio gelo', gelado: 'gelo escorregar', fumaca: 'nevoa bomba', brasas: 'fogo queimado', cristais: 'gelo muro parede', aguaEletrica: 'raio trovao', arcano: 'mana', antimagia: 'anular mana', escuridao: 'sombra trevas noite', teia: 'aranha prender', barreira: 'escudo muro proteger', circulo: 'runa selo', silencio: 'calar mudo', vortice: 'buraco puxar', gravidade: 'peso pesado', portal: 'teleporte passagem', runas: 'armadilha glifo', veneno: 'toxico', nevoa: 'neblina fumaca', toxica: 'veneno gas', espinhos: 'raiz planta prender', oleo: 'fogo escorregar', jardim: 'flor planta cura', cura: 'vida curar', sagrado: 'luz divino', sombra: 'trevas escuro', maldicao: 'praga', estelar: 'estrela ceu espaco', infernal: 'inferno demonio fogo', domo: 'escudo cupula bolha proteger', perigo: 'aviso vermelho chefe golpe' };
+  const fxTexto = id => { const p = FX.P[id], gr = g => (FX.TAGS.find(x => x.id === g) || {}).n || ''; return [p.n, ...[p.sug, p.cond, ...(p.conds || [])].filter(Boolean).map(c => (COND_BY_ID[c] || {}).n || ''), gr(p.g), gr(p.g2), FX_PALAVRAS[id] || ''].map(EfeitosMestre.semAc); };
+  function fxAcha(q) {
+    const ps = EfeitosMestre.semAc(q).split(/\s+/).filter(Boolean);
+    return FX.ORDER.map((id, i) => {
+      const [nome, ...resto] = fxTexto(id), tudo = resto.join(' '), todo = ps.join(' ');
+      if (!ps.every(p => nome.includes(p) || tudo.includes(p))) return null;
+      return { id, i, v: nome === todo ? 0 : nome.startsWith(todo) ? 1 : ps.every(p => nome.split(/\s+/).some(w => w.startsWith(p))) ? 2 : ps.every(p => nome.includes(p)) ? 3 : 4 };
+    }).filter(Boolean).sort((a, b) => a.v - b.v || a.i - b.i).map(x => x.id);
+  }
+  const FX_ULT = 'tinycats:cenas:zonas-ultimas';
+  const fxUltimas = () => { try { return JSON.parse(localStorage.getItem(FX_ULT) || '[]').filter(id => FX.P[id]).slice(0, 6); } catch (e) { return []; } };
+  const fxUsei = id => { try { localStorage.setItem(FX_ULT, JSON.stringify([id].concat(fxUltimas().filter(x => x !== id)).slice(0, 6))); } catch (e) { /* sem as últimas */ } };
+  const fxSelect = (id, value, onChange, o) => h('button', { type: 'button', id, class: 'in fxz-bt', 'data-v': value, 'aria-haspopup': 'dialog', 'aria-label': 'Efeito: ' + ((FX.P[value] || {}).n || value) + '. Clique para trocar', title: 'Escolher a zona: escreva o nome', onclick: e => abrirZonas(e.currentTarget, value, onChange, o) },
+    icon('search', 15), h('span', { class: 'fxz-nome', text: (FX.P[value] || {}).n || value }), icon('down', 14));
+  function abrirZonas(ancora, value, onChange, o) {
+    if (skipOpen) { skipOpen = false; return; }
+    closeMenus();
+    const meus = o && o.meus && isGM() ? meusFx() : [], corpo = h('div', { class: 'fxz-l', id: 'fxz-l' }), abas = h('div', { class: 'fxz-abas', role: 'group', 'aria-label': 'Tipos de zona' });
+    let olho = null, fxGrupo = 'todos';
+    const escolhe = (id, meu) => { closeMenus(); if (!meu) fxUsei(id); onChange(id, meu); };
+    const card = (id, m) => h('button', { type: 'button', class: 'fx-card fxz-c' + (!m && id === value ? ' on' : ''), 'data-z': m ? 'meu:' + m.id : id, title: m ? m.n : FX.P[id].n, onclick: () => escolhe(id, m && m.id) }, h('canvas', { class: 'fx-thumb', width: 112, height: 112 }), h('span', { class: 'fx-n', text: m ? m.n : FX.P[id].n }));
+    const grupo = (t, cs) => (cs.length ? [h('h4', { class: 'fxz-g', text: t }), h('div', { class: 'fxz-grade' }, cs)] : []);
+    const busca = h('input', { type: 'text', class: 'in fxz-busca', id: 'fxz-busca', placeholder: 'Escreva o nome: gelo, muro, veneno…', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Procurar uma zona pelo nome', oninput: () => pinta() });
+    const cards = () => [...corpo.querySelectorAll('.fxz-c')];
+    function pinta() {
+      const q = busca.value.trim(), g = !meus.length && fxGrupo === 'meus' ? 'todos' : fxGrupo;
+      abas.replaceChildren(...[{ id: 'todos', n: 'Todas' }].concat(meus.length ? [{ id: 'meus', n: 'Meus' }] : [], FX.TAGS).map(x => h('button', { type: 'button', class: 'ctab' + (!q && g === x.id ? ' on' : ''), 'data-g': x.id, 'aria-pressed': String(!q && g === x.id), onclick: () => { fxGrupo = x.id; busca.value = ''; pinta(); busca.focus(); } }, x.n)));
+      const meusC = l => l.map(m => card(m.e.fx, m)), qa = EfeitosMestre.semAc(q);
+      let filhos;
+      if (q) {      // a busca olha em todos os grupos
+        const l = fxAcha(q), mm = meus.filter(m => EfeitosMestre.semAc(m.n).includes(qa));
+        filhos = l.length || mm.length ? [h('div', { class: 'fxz-grade' }, l.map(id => card(id)), meusC(mm))] : [h('p', { class: 'note', id: 'fxz-nada', text: 'Nada com esse nome. Tente uma palavra só: fogo, muro, cura…' })];
+      } else if (g === 'todos') filhos = [...grupo('Usadas por último', fxUltimas().map(id => card(id))), ...grupo('Meus', meusC(meus)), ...FX.TAGS.flatMap(x => grupo(x.n, FX.ORDER.filter(id => FX.P[id].g === x.id).map(id => card(id))))];
+      else if (g === 'meus') filhos = [h('div', { class: 'fxz-grade' }, meusC(meus))];
+      else filhos = [h('div', { class: 'fxz-grade' }, FX.ORDER.filter(id => FX.P[id].g === g || FX.P[id].g2 === g).map(id => card(id)))];
+      corpo.replaceChildren(...filhos); corpo.scrollTop = 0;
+      if (q) { const c = cards()[0]; if (c) c.classList.add('prim'); }
+      // as miniaturas são desenhadas só quando aparecem
+      if (olho) olho.disconnect();
+      olho = new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting) { olho.unobserve(x.target); const z = x.target.dataset.z, m = z.startsWith('meu:') ? meus.find(k => 'meu:' + k.id === z) : null; FX.thumb(x.target.firstChild, m ? m.e.fx : z, 1.7, m ? m.e : null); } }, { root: corpo, rootMargin: '80px' });
+      for (const c of cards()) olho.observe(c);
+    }
+    menuEl = h('div', { class: 'menu fxz', id: 'fxz', role: 'dialog', 'aria-label': 'Escolher a zona', onkeydown: e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenus(); if (ancora.isConnected) ancora.focus(); return; }
+      e.stopPropagation();      // (as letras daqui não são atalhos do mapa)
+      const l = cards(), i = l.indexOf(document.activeElement);
+      if (e.key === 'Enter' && document.activeElement === busca) { e.preventDefault(); if (busca.value.trim() && l[0]) l[0].click(); return; }
+      if (!/^Arrow/.test(e.key) || (i < 0 && e.key !== 'ArrowDown')) { if (i >= 0 && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey) busca.focus(); return; }
+      e.preventDefault();
+      if (i < 0) { if (l[0]) l[0].focus(); return; }
+      const r = l[i].getBoundingClientRect(), dir = e.key.slice(5);
+      if (dir === 'Left' || dir === 'Right') { const k = l[i + (dir === 'Right' ? 1 : -1)]; if (k) k.focus(); return; }
+      const cand = l.map(c => ({ c, b: c.getBoundingClientRect() })).filter(x => (dir === 'Down' ? x.b.top > r.top + 4 : x.b.top < r.top - 4)).sort((a, b) => Math.abs(a.b.top - r.top) - Math.abs(b.b.top - r.top) || Math.abs(a.b.left - r.left) - Math.abs(b.b.left - r.left))[0];
+      if (cand) cand.c.focus(); else if (dir === 'Up') busca.focus();
+    } }, h('div', { class: 'fxz-top' }, busca), abas, corpo);
+    if (modalEl) menuEl.classList.add('sobre');
+    el.layer.append(menuEl); menuAnchor = ancora;
+    const r = ancora.getBoundingClientRect(), W = menuEl.offsetWidth, folga = window.innerHeight - r.bottom - 14, alto = folga >= 380 || folga >= r.top - 14;
+    menuEl.style.left = clamp(r.left, 8, Math.max(8, window.innerWidth - W - 8)) + 'px';
+    const H = Math.min(560, Math.max(260, alto ? folga : r.top - 14)); menuEl.style.height = H + 'px'; menuEl.style.top = Math.max(8, alto ? r.bottom + 6 : r.top - H - 6) + 'px';
+    pinta(); busca.focus();
+  }
+  // escolher a zona da ferramenta Efeito (na barra, na aba e no atalho)
+  const zonaDaFerramenta = (v, meu) => {
+    const e = App.fxPintar && Store.get('effects', App.fxPintar);
+    if (meu) { const m = meusFx().find(x => x.id === meu); if (!m) return; if ((FX.P[m.e.fx] || {}).corpo) App.opt.fxAttach = true; App.opt.fx = m.e.fx; App.opt.fxMeu = m.id; App.opt.fxDur = m.e.dur || 0; App.fxPintar = null; Tools.set('fx'); return; }
+    semMeuFx();
+    if (e) Store.tx('Trocar efeito', () => Store.upd('effects', e.id, { fx: v })); else comecoDaZona(v);
+    App.opt.fx = v; if (App.tool !== 'fx') Tools.set('fx'); else refresh(); Render.request();
+  };
+  // Y com a ferramenta já ligada: abre a busca
+  function procurarZona() { const b = document.getElementById('o-fx') || document.getElementById('o-meu-sai'); if (!b || !b.getClientRects().length) return false; skipOpen = false; abrirZonas(b, App.opt.fx, zonaDaFerramenta, { meus: true }); return true; }
   /* (lote 19) a zona das raças já vem com a duração, a forma e o tamanho de começo (na barra de opções da ferramenta: o
      mestre muda antes de soltar). (lote 20) as das classes também; e as que andam com o personagem (presa: a Luz da
      Lanterna, o Círculo de Proteção, a Fermata, a Retaguarda) ligam o "Prender ao token clicado" — que volta a ser o de
@@ -3832,6 +3907,7 @@ const UI = (() => {
     const ids = tag === 'todos' ? FX.ORDER : FX.ORDER.filter(id => FX.P[id].g === tag || FX.P[id].g2 === tag);     // (lote 20) g2: a zona de hoje que a classe também usa
     return [
       h('p', { class: 'muted', text: 'Escolha um efeito e clique no mapa. Ele fica na cena até alguém remover, ou pelo número de rodadas que você marcar.' }),
+      h('button', { type: 'button', class: 'in fxz-bt', id: 'fxt-busca', 'aria-haspopup': 'dialog', onclick: e => abrirZonas(e.currentTarget, App.opt.fx, zonaDaFerramenta, { meus: true }) }, icon('search', 15), h('span', { class: 'fxz-nome', text: 'Procurar pelo nome…' })),
       h('div', { class: 'ctabs', role: 'group', 'aria-label': 'Tipos de efeito' }, (gm ? [{ id: 'meus', n: 'Meus' }] : []).concat([{ id: 'todos', n: 'Todos' }], FX.TAGS).map(g => h('button', { type: 'button', class: 'ctab' + (tag === g.id ? ' on' : ''), id: 'fxt-' + g.id, 'aria-pressed': String(tag === g.id), onclick: () => { fxTag = g.id; refresh(); } }, g.n))),
       tag === 'meus' ? (meus.length ? h('div', { class: 'fx-grid' }, meus.map(m => h('div', { class: 'fx-meu' },
         h('button', { type: 'button', class: 'fx-card' + (App.tool === 'fx' && App.opt.fxMeu === m.id ? ' on' : ''), id: 'mf-' + m.id, title: 'Pôr ' + m.n, onclick: () => { if ((FX.P[m.e.fx] || {}).corpo) App.opt.fxAttach = true; App.opt.fx = m.e.fx; App.opt.fxMeu = m.id; App.opt.fxDur = m.e.dur || 0; Tools.set('fx'); } },
@@ -4779,7 +4855,7 @@ const UI = (() => {
 
   // (lote 26) as teclas 1 a 5: as abas do painel, na ordem em que aparecem
   function abaPorNumero(n) { const t = tabsFor()[n - 1]; if (t) openTab(t[0]); }
-  return { faixaNaTela: () => !el.cine.hidden, tiraFaixa: () => { if (!el.cine.hidden && !el.cine.classList.contains('sua')) hideCine(); }, painelLado,
+  return { procurarZona, faixaNaTela: () => !el.cine.hidden, tiraFaixa: () => { if (!el.cine.hidden && !el.cine.classList.contains('sua')) hideCine(); }, painelLado,
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
     prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,

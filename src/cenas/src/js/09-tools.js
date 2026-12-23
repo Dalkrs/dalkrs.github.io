@@ -1758,6 +1758,7 @@ const Tools = (() => {
     }
     // (lote 362) Q: o pincel do mapa em pixel (abre e fecha), para o mestre, em qualquer modo
     if (lk === 'q' && isGM() && typeof PixelPincel !== 'undefined') { if (PixelPincel.ativo()) PixelPincel.sair(); else PixelPincel.abrir(); if (UI.refresh) UI.refresh(); return; }
+    if (lk === 'y' && App.tool === 'fx' && UI.procurarZona()) { e.preventDefault(); return; }      // (lote 440) Y de novo: escolher a zona pelo nome
     if (KEYS[lk] && CONSTRUCAO.has(KEYS[lk]) && mestrando()) { avisoMestrando(); return; }
     if (KEYS[lk] && allowed(KEYS[lk])) set(KEYS[lk], KEYS[lk] === 'wall' ? { wallKind: lk === 'd' ? 'door' : 'wall' } : null);
   });
