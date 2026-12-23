@@ -138,13 +138,7 @@ const { ok, end } = checker();
   await M.evaluate(() => { TC.dados.col('personagens').gravar('pc_npc', { nome: 'NPC', ficha: { nome: 'NPC' }, skills: {}, estado: { rec: { hp: 9 } }, dono_id: null, vis: 'mesa', ordem: 1 }); });
   await esvaziar(M);
   ok(await ate(async () => !!(await espelho(J, 'pc_npc'))), 'o jogador vê o NPC que o mestre abriu para a mesa');
-  const tentativa = await J.evaluate(async mesa => { const r = await __sb.rpc('estado_juntar', { p_mesa: mesa, p_id: 'pc_npc', p_mudas: [{ rec: { hp: 1 } }] }); return { erro: r.error ? r.error.message : null, linhas: (r.data || []).length }; }, mesa);
-  ok(!tentativa.erro && tentativa.linhas === 0 && (await noBanco('pc_npc')).estado.rec.hp === 9, 'o jogador não muda o estado de uma ficha que não é dele (nada volta, nada muda): ' + j(tentativa));
-  const ruim = await J.evaluate(async mesa => { const a = await __sb.rpc('estado_juntar', { p_mesa: mesa, p_id: 'pc_tessa', p_mudas: [5] }), b = await __sb.rpc('estado_juntar', { p_mesa: mesa, p_id: 'pc_tessa', p_mudas: { rec: 1 } }); return [a.error && a.error.message, b.error && b.error.message]; }, mesa);
-  ok(/inválida/.test(ruim[0] || '') && /inválida/.test(ruim[1] || ''), 'mudança que não é objeto (ou lista que não é lista) é recusada: ' + j(ruim));
-  const anon = await M.evaluate(async mesa => { const guarda = window.__sb; const a = supabase.createClient(TC_CONFIG.url, TC_CONFIG.chave, { auth: { persistSession: false, storageKey: 'anon-estado' } }); window.__sb = guarda; const r = await a.rpc('estado_juntar', { p_mesa: mesa, p_id: 'pc_tessa', p_mudas: [{ lapros: 1 }] }); return r.error ? 'recusado' : 'ACEITO'; }, mesa);
-  ok(anon === 'recusado' && (await noBanco('pc_tessa')).estado.lapros === 5, 'sem conta, a função nem roda');
-  // a função nova (a que o site usa agora: serve para o estado e para as skills) tem as mesmas travas
+  // (lote 426: a antiga, estado_juntar, saiu do banco) a função que o site usa serve para o estado e para as skills
   const nova = await J.evaluate(async mesa => {
     const f = (id, col, mudas) => __sb.rpc('personagem_juntar', { p_mesa: mesa, p_id: id, p_coluna: col, p_mudas: mudas });
     const alheio = await f('pc_npc', 'skills', [{ pontos: { pr: 99 } }]), coluna = await f('pc_tessa', 'nome', [{ nome: 'x' }]), semColuna = await f('pc_tessa', null, [{ a: 1 }]), ruim = await f('pc_tessa', 'skills', [5]);

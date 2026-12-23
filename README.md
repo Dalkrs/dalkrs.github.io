@@ -121,8 +121,7 @@ ferimento e cada missão é uma chave: mudanças em chaves diferentes ficam toda
 
 As `skills` sobem do mesmo jeito: o mestre dá pontos (no quadro de Ascensão da ficha, ou na aba Árvore) enquanto o
 jogador gasta os dele na árvore — um mexe em `pontos`, o outro em `alocados`, e os dois ficam valendo. (A lista das
-árvores equipadas, `arvores`, é uma lista: troca inteira.) Páginas ainda abertas com uma versão anterior do site
-continuam usando `estado_juntar`, que faz a mesma conta só para o estado.
+árvores equipadas, `arvores`, é uma lista: troca inteira.) A função antiga, `estado_juntar`, saiu do banco na 0056.
 
 Toda gravação devolve a revisão nova da linha e a que ela tinha logo antes (`rev_ant`). Se a anterior não é a que o
 aparelho conhecia, outra pessoa mexeu na linha antes dessa gravação; se, quando a resposta chega, o aparelho já está
