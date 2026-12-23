@@ -2431,7 +2431,7 @@ const Encontro = (() => {
     let px = null;
     if (ex.pixel || !Pixelizar.soTeste()) px = Pixelizar.planoSeguro(p);      // (lote 427)
     // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
-    if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; }
+    if (px) { if (ex.hora === 'noite' || ex.hora === 'breu') px.noite = 1; sc.px = px; Pixelizar.barracasEmObjeto(sc); }
     else { try { const cv = pintar(p, resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     montar(sc, p, sc.cell, { relevo: ex.relevo !== false });
     // (lote 305) o lago congelado em pixel já é gelo: os círculos do chão gelado em cima dele saem

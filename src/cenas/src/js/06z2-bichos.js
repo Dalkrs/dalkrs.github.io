@@ -178,15 +178,20 @@ const Bichos = (() => {
     const lista = f.bichos; if (!lista || !lista.length) return;
     const T = t / 1000, S = f.S || 8, anda = !!(sc && sc.bichosAndam), cel = sc && sc.cell || 50;
     const pode = (x, y) => { if (!f.lab) return true; const X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= f.PW || Y >= f.PH) return false; const v = f.lab[Y * f.PW + X]; return v !== 97 && v !== 107 && v !== 75 && v !== 76 && !(f.alto && f.alto[Y * f.PW + X]); };
-    const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    /* (lote 431) quantos aparecem (sc.px.bic: 'nenhum' ou 'poucos'; sem ele, todos) e nenhum bicho de pasto debaixo de barraca ou no
+       piso de dentro de uma casa. O bicho posto à mão no pincel (o[7]) aparece sempre, onde estiver. */
+    const bic = sc && sc.px && sc.px.bic || '', tendas = ((sc && sc.tokens) || []).filter(q => /^(barraca|tendaComando|carroca)/.test(q.prop || '')).map(q => [(q.x / cel + (q.fw || q.size || 2) / 2) * S, (q.y / cel + (q.fh || q.size || 2) / 2) * S, (q.size || 2) / 2 * S + S * 0.5]);
+    const some = (x, y, o) => { if (tendas.some(q => Math.abs(x - q[0]) < q[2] && Math.abs(y - q[1]) < q[2])) return true; if (!f.lab || !/^(cavalo|vaca|porco|ovelha|cabra|galinha|lobo)$/.test(o[3])) return false; const v = f.lab[Math.round(y) * f.PW + Math.round(x)]; return v === 119 || v === 88 || v === 72 || v === 68; };
+    const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; let ordem = 0;
     for (const [x0, y0, o] of lista) {
+      if (!o[7]) { ordem++; if (bic === 'nenhum' || (bic === 'poucos' && ordem % 4 !== 1) || some(x0, y0, o)) continue; }
       let x = x0, y = y0, o2 = o;
       if (anda) {
         const ph = h32(Math.round(x0), Math.round(y0), 17) * 50, R = S * 1.2, vx = Math.cos(T * 0.09 + ph), vy = -Math.sin(T * 0.07 + ph * 1.3);
         let nx = x0 + Math.sin(T * 0.09 + ph) * R, ny = y0 + Math.cos(T * 0.07 + ph * 1.3) * R;
         // foge do token mais perto (até dois quadrados e meio)
         for (const tk of toks || []) { const tx = (tk.x + (tk.size || 1) * cel / 2) / cel * S, ty = (tk.y + (tk.size || 1) * cel / 2) / cel * S, d = Math.hypot(nx - tx, ny - ty); if (d < S * 2.5 && d > 0.1) { const p = (S * 2.5 - d); nx += (nx - tx) / d * p; ny += (ny - ty) / d * p; } }
-        if (pode(nx, ny)) { x = nx; y = ny; const dx = nx - x0 - (Math.sin(T * 0.09 + ph - 0.05) * R), dy = ny - y0 - (Math.cos(T * 0.07 + ph * 1.3 - 0.05) * R); const d4 = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 1 : 3) : (vy > 0 ? 2 : 0); o2 = o.slice(); o2[4] = Math.abs(dx) + Math.abs(dy) > 0 ? d4 : o[4]; }
+        if (pode(nx, ny) && (o[7] || !some(nx, ny, o))) { x = nx; y = ny; const dx = nx - x0 - (Math.sin(T * 0.09 + ph - 0.05) * R), dy = ny - y0 - (Math.cos(T * 0.07 + ph * 1.3 - 0.05) * R); const d4 = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 1 : 3) : (vy > 0 ? 2 : 0); o2 = o.slice(); o2[4] = Math.abs(dx) + Math.abs(dy) > 0 ? d4 : o[4]; }
       }
       if (!vis(x * k, y * k)) continue;
       const cv = quadro(o2, S, quadroDaVez(o2, T)), w = cv.width;

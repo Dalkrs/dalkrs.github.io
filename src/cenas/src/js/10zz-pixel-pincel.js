@@ -207,7 +207,7 @@ const PixelPincel = (() => {
       const x = um(p.x / c), y = um(p.y / c);
       if (ed.peca === 'cerca') { ed.cerca = [x, y]; return true; }       // a cerca vai de onde apertou até onde soltar
       // (lote 423) o bicho: a espécie escolhida (ou o do Criador), virado para um lado e com a pelagem sorteada
-      if (ed.peca === 'bicho') { const ficha = ed.bichoFicha || null; ed.objs.push(['bicho', x, y, ficha ? 'criado' : (ed.bichoEsp || 'cavalo'), Math.floor(Math.random() * 4), ed.bichoCor != null ? ed.bichoCor : Math.floor(Math.random() * 5)].concat(ficha ? [ficha] : [])); ed.mexeu = true; desenharPrevia(); UI.toast('Bicho posto. Ele aparece no mapa (mexendo) quando você salvar.', { key: 'pxbicho' }); return true; }
+      if (ed.peca === 'bicho') { const ficha = ed.bichoFicha || null; ed.objs.push(['bicho', x, y, ficha ? 'criado' : (ed.bichoEsp || 'cavalo'), Math.floor(Math.random() * 4), ed.bichoCor != null ? ed.bichoCor : Math.floor(Math.random() * 5), ficha, 1]); ed.mexeu = true; desenharPrevia(); UI.toast('Bicho posto. Ele aparece no mapa (mexendo) quando você salvar.', { key: 'pxbicho' }); return true; }
       const nova = { arvore: ['T', x, y, 0.9, 0], torreR: ['o', x, y, 1.2], torreQ: ['q', um(x - 1), um(y - 1), um(x + 1), um(y + 1), ''], barraca: ['s', um(x - 1), um(y - 0.7), 2, 1.4, (corBarraca++) % 6],
         lampiao: ['y', x, y], fonte: ['f', x, y, 0.9, 0], poco: ['f', x, y, 0.5, 0], barco: ['v', x, y, 3], ponte: ['B', um(x - 1.5), um(y - 0.6), um(x + 1.5), um(y + 0.6), 'madeira'] }[ed.peca];
       if (nova) { ed.objs.push(nova); ed.mexeu = true; desenharPrevia(); }

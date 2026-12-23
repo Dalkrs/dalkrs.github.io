@@ -369,6 +369,15 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Poucos bichos e a barraca como objeto (lote 431)
+
+- **Bichos** (`bichosNoPlano`, `10f2z-pixelizar.js`): um ou dois tipos por lugar, em bando pequeno, longe de prédio, sala, tenda e
+  objeto. `sc.px.bic` (`poucos`, `nenhum`; sem ele, todos) escolhe quantos aparecem: aba Cena, "Bichos no mapa".
+- O desenho (`Bichos.desenhar`) esconde o bicho debaixo de barraca e o de pasto no piso de dentro, também nos mapas antigos. O posto à
+  mão no pincel leva a marca `o[7] = 1` e aparece sempre.
+- **Barracas**: o gerador não deixa mais a peça `s` no chão da cena. `Pixelizar.barracasEmObjeto(sc)` troca por objetos, também no
+  Continuar o mapa, e tira a que já tem um objeto Barraca em cima. Prova: `test/lote432.js`.
+
 ### A lógica dos lugares fechados (lote 430)
 
 O pente fino do lote 429, agora por dentro: a casa, as sedes, a rua, o crime, a masmorra e a arena.

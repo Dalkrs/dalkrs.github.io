@@ -1170,60 +1170,60 @@ const Pixelizar = (() => {
      masmorra, os ratos gigantes, os morcegos, as aranhas, os slimes e, nas cavernas, os cogumelos andantes */
   function bichosNoPlano(p, chao, W, H, o, um, matEm, tipoArena) {
     if (tipoArena) return;
-    const RUIM = C_('abmILkKVx_W'), casas = o.filter(t => t[0] === 'h' || t[0] === 'b' || t[0] === 'X');
+    /* (lote 431) poucos bichos, e nunca dentro de casa, de barraca nem de cômodo: além do telhado, contam a planta de cada prédio
+       (a casa aberta não tem telhado no plano), as salas, as tendas, os objetos grandes e o piso de dentro */
+    const RUIM = C_(p.lugar === 'masmorra' ? 'abmILkKVx_W' : 'abmILkKVx_WwXHDC'), casas = o.filter(t => t[0] === 'h' || t[0] === 'b' || t[0] === 'X');
+    const fechados = [].concat(p.lugar === 'masmorra' ? [] : (p.salas || []), p.predios || [], p.casas || [], p.barracas || []).filter(k => k && k.w > 0 && k.h > 0).map(k => [k.x, k.y, k.x + k.w, k.y + k.h])
+      .concat(o.filter(t => t[0] === 'Y').map(t => [t[1] - t[3] / 2, t[2] - t[4] / 2, t[1] + t[3] / 2, t[2] + t[4] / 2]), o.filter(t => t[0] === 'c').map(t => [t[1] - t[3], t[2] - t[3], t[1] + t[3], t[2] + t[3]]),
+        (p.pintados || []).filter(d => /^(tenda|carroca|moradia)$/.test(d.k) && d.x != null).map(d => [d.x - 1.3, d.y - 1.3, d.x + 1.3, d.y + 1.3]),
+        (p.objetos || []).filter(d => d.x != null).map(d => { const z = d.s || (Props.P[d.id] && Props.P[d.id].size) || 1; return [d.x, d.y, d.x + z, d.y + z]; }));
+    const FOLGA = p.lugar === 'masmorra' ? 0.2 : 0.8, coberto = (x, y) => fechados.some(q => x > q[0] - FOLGA && x < q[2] + FOLGA && y > q[1] - FOLGA && y < q[3] + FOLGA);
     const dentroCasa = (x, y) => casas.some(c => c[0] === 'h' ? Math.hypot(x - c[1], y - c[2]) < Math.max(c[4], c[5]) / 2 + 0.7 : x > c[1] - 0.7 && x < c[3] + 0.7 && y > c[2] - 0.7 && y < c[4] + 0.7);
     const ocup = [];
-    const livre = (x, y) => x > 0.8 && y > 0.8 && x < p.W - 0.8 && y < p.H - 0.8 && !RUIM.has(matEm(x, y)) && !dentroCasa(x, y) && !ocup.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.9);
+    const livre = (x, y) => x > 0.8 && y > 0.8 && x < p.W - 0.8 && y < p.H - 0.8 && !RUIM.has(matEm(x, y)) && !dentroCasa(x, y) && !coberto(x, y) && !ocup.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.9);
     let semente = (p.seed || 1) * 7 + 3;
     const sorte = () => rndP(semente++, 31, 423);
     const poe = (esp, x, y) => { if (!livre(x, y)) return false; o.push(['bicho', um(x), um(y), esp, Math.floor(sorte() * 4), Math.floor(sorte() * 5)]); ocup.push([x, y]); return true; };
     // n bichos da espécie, em volta de (x, y) num raio r (ou no mapa todo, onde o teste aceitar)
     const bando = (esp, n, x0, y0, r, ok) => { let feitos = 0; for (let t = 0; t < n * 30 && feitos < n; t++) { const x = x0 != null ? x0 + (sorte() - 0.5) * 2 * r : 1 + sorte() * (p.W - 2), y = y0 != null ? y0 + (sorte() - 0.5) * 2 * r : 1 + sorte() * (p.H - 2); if (ok && !ok(x, y)) continue; if (poe(esp, x, y)) feitos++; } return feitos; };
-    const area = p.W * p.H, escala = Math.max(0.6, Math.min(2.5, area / 1800)), N = v => Math.max(0, Math.round(v * escala));
     const em = s => { const set = C_(s); return (x, y) => set.has(matEm(x, y)); };
     if (p.lugar === 'masmorra') {
       if (typeof p.grade !== 'string') return;
       const chaoM = (x, y) => '125'.includes(p.grade[Math.floor(y) * p.W + Math.floor(x)] || '0');
       const cav = ['caverna', 'fungos', 'mina', 'covil', 'colmeia'].includes(p.tipo);
-      bando('rato', 2 + Math.floor(sorte() * 3), null, null, 0, chaoM);
-      bando('morcego', 1 + Math.floor(sorte() * 3), null, null, 0, chaoM);
-      bando('aranha', 1 + Math.floor(sorte() * 2), null, null, 0, chaoM);
-      bando('slime', Math.floor(sorte() * 3), null, null, 0, chaoM);
-      if (cav || p.tipo === 'fungos') bando('cogumelo', 1 + Math.floor(sorte() * 3), null, null, 0, chaoM);
+      // (um tipo só, um ou dois; numa masmorra em cada três, nenhum)
+      if (sorte() < 0.33) return;
+      const e = ['rato', 'morcego', 'aranha', 'slime'].concat(cav ? ['cogumelo'] : []);
+      bando(e[Math.floor(sorte() * e.length)], 1 + Math.floor(sorte() * 2), null, null, 0, chaoM);
       return;
     }
     const preds = p.predios || p.casas || [];
     if (p.bairros && preds.length >= 6) {      // a cidade
-      bando('cachorro', N(3), null, null, 0, em('rRe'));
-      bando('gato', N(2), null, null, 0, em('pP'));
-      for (const k of preds.filter(k => k.bairro === 'pobres').slice(0, 6)) { if (sorte() < 0.5) bando('galinha', 2 + Math.floor(sorte() * 3), k.x + k.w / 2, k.y + k.h + 1, 1.6); if (sorte() < 0.3) bando('porco', 1 + Math.floor(sorte() * 2), k.x + k.w + 1, k.y + k.h / 2, 1.4); }
-      const pq = (p.patios || []).find(t => t.tipo === 'quartel'); if (pq) bando('cavalo', 2, pq.x + pq.w / 2, pq.y + pq.h - 1.5, 2);
-      const tv = preds.find(k => k.tipo === 'taverna'); if (tv && tv.porta) { const d = tv.porta; bando('cavalo', 1, (d.x1 + d.x2) / 2 + 1.5, (d.y1 + d.y2) / 2 + 1.5, 1); }
+      bando('cachorro', 1, null, null, 0, em('rRe'));
+      if (sorte() < 0.5) bando('gato', 1, null, null, 0, em('pP'));
+      const tv = preds.find(k => k.tipo === 'taverna'); if (tv && tv.porta && sorte() < 0.5) { const d = tv.porta; bando('cavalo', 1, (d.x1 + d.x2) / 2 + 1.5, (d.y1 + d.y2) / 2 + 1.5, 1.5); }
       return;
     }
     if (preds.length) {      // a vila, a tribo, o povoado
       const k0 = preds[Math.floor(sorte() * preds.length)], cx = k0.x + (k0.w || 1) / 2, cy = k0.y + (k0.h || 1) / 2;
-      bando('galinha', 3 + Math.floor(sorte() * 4), cx, cy, 4);
-      bando('porco', 1 + Math.floor(sorte() * 3), cx + 3, cy + 2, 3);
-      bando('cachorro', 1 + Math.floor(sorte() * 2), cx, cy, 6);
-      if (sorte() < 0.6) bando('vaca', 1 + Math.floor(sorte() * 2), cx - 5, cy + 4, 3, em('g.S'));
-      if (sorte() < 0.5) bando('ovelha', 2 + Math.floor(sorte() * 3), cx + 6, cy - 4, 3, em('g.S'));
-      if (sorte() < 0.5) bando('cavalo', 1 + Math.floor(sorte() * 2), cx - 4, cy - 3, 3, em('g.Ste'));
-      if (sorte() < 0.4) bando('gato', 1, cx, cy, 3);
+      if (sorte() < 0.6) bando('galinha', 2, cx, cy, 4);
+      const q = sorte();      // e mais um tipo só
+      if (q < 0.25) bando('cachorro', 1, cx, cy, 6); else if (q < 0.45) bando('porco', 1, cx + 3, cy + 2, 4); else if (q < 0.6) bando('ovelha', 2, cx + 6, cy - 4, 3, em('g.S')); else if (q < 0.7) bando('vaca', 1, cx - 5, cy + 4, 3, em('g.S')); else if (q < 0.8) bando('cavalo', 1, cx - 5, cy - 4, 3, em('g.Ste'));
       return;
     }
     // a natureza: os bichos do bioma (em bando, num ponto do mapa)
     const pal = p.pal || p.terreno || '';
     const ponto = () => [2 + sorte() * (p.W - 4), 2 + sorte() * (p.H - 4)];
     const GR = em('g.SFj');
-    if (pal === 'campo' || pal === 'costa' || pal === 'estrada') { const [x, y] = ponto(); bando('ovelha', N(4) + Math.floor(sorte() * 3), x, y, 3, GR); if (sorte() < 0.5) { const [a, b] = ponto(); bando('vaca', 1 + Math.floor(sorte() * 2), a, b, 2.5, GR); } if (sorte() < 0.4) { const [a, b] = ponto(); bando('cavalo', 1 + Math.floor(sorte() * 2), a, b, 2.5, GR); } }
-    else if (pal === 'floresta' || pal === 'selva') { if (sorte() < 0.45) { const [x, y] = ponto(); bando('lobo', 1 + Math.floor(sorte() * 2), x, y, 2.5); } if (sorte() < 0.3) { const [x, y] = ponto(); bando('cogumelo', 1 + Math.floor(sorte() * 2), x, y, 2); } }
-    else if (pal === 'montanha' || pal === 'rocha') { const [x, y] = ponto(); bando('cabra', 2 + Math.floor(sorte() * 3), x, y, 3); }
-    else if (pal === 'savana') { if (sorte() < 0.5) { const [x, y] = ponto(); bando('cabra', 1 + Math.floor(sorte() * 2), x, y, 3); } }
-    else if (pal === 'neve' || pal === 'tundra') { if (sorte() < 0.6) { const [x, y] = ponto(); bando('lobo', 1 + Math.floor(sorte() * 3), x, y, 3); } }
-    else if (pal === 'pantano' || pal === 'enxofre') { if (sorte() < 0.6) { const [x, y] = ponto(); bando('slime', 1 + Math.floor(sorte() * 2), x, y, 3); } }
-    else if (pal === 'corrompida') { const [x, y] = ponto(); bando('aranha', 1 + Math.floor(sorte() * 2), x, y, 3); }
-    else if (pal === 'cristal') { const [x, y] = ponto(); bando('slime', 1, x, y, 3); }
+    const um1 = (esp, n, ch, raio, ok) => { if (sorte() < ch) { const [x, y] = ponto(); bando(esp, n, x, y, raio, ok); } };
+    if (pal === 'campo' || pal === 'costa' || pal === 'estrada') { const q = sorte(); um1(q < 0.6 ? 'ovelha' : q < 0.8 ? 'vaca' : 'cavalo', q < 0.6 ? 2 + Math.floor(sorte() * 2) : 1, 0.6, 3, GR); }
+    else if (pal === 'floresta' || pal === 'selva') um1(sorte() < 0.7 ? 'lobo' : 'cogumelo', 1, 0.3, 2.5);
+    else if (pal === 'montanha' || pal === 'rocha') um1('cabra', 1 + Math.floor(sorte() * 2), 0.5, 3);
+    else if (pal === 'savana') um1('cabra', 1, 0.3, 3);
+    else if (pal === 'neve' || pal === 'tundra') um1('lobo', 1, 0.35, 3);
+    else if (pal === 'pantano' || pal === 'enxofre') um1('slime', 1, 0.35, 3);
+    else if (pal === 'corrompida') um1('aranha', 1, 0.4, 3);
+    else if (pal === 'cristal') um1('slime', 1, 0.3, 3);
   }
   /* (lote 423) as peças de cada bioma, pelo chão de cada quadrado (na natureza aberta: sem casas) */
   function floraBioma(p, chao, W, H, o, um, matEm) {
@@ -1319,6 +1319,16 @@ const Pixelizar = (() => {
     const nada = { neve: 'n', deserto: 'A', areia: 'A', praia: 'A', rocha: 'k', montanha: 'k', caverna: 'k', pantano: 'b' }[p.pal || p.terreno] || 'g';
     return PixelMapa.emBranco({ cols: p.W, rows: p.H }, nada).px;
   }
+  /* (lote 431) as barracas do chão (peças 's') viram objetos na cena: o mestre move e apaga cada uma. A que está debaixo de um objeto
+     Barraca é a mesma, em dobro: só o desenho sai. → quantas viraram objeto */
+  function barracasEmObjeto(sc) {
+    if (!sc || !sc.px || !Array.isArray(sc.px.o) || !Props.P.barracaFeira) return 0;
+    const lista = sc.px.o.filter(q => Array.isArray(q) && q[0] === 's'); if (!lista.length) return 0;
+    const c = sc.cell; sc.tokens = sc.tokens || []; const ja = sc.tokens.filter(t => /^barraca/.test(t.prop || '')).map(t => [t.x / c + (t.size || 2) / 2, t.y / c + (t.size || 2) / 2]); let n = 0;
+    sc.px = Object.assign({}, sc.px, { o: sc.px.o.filter(q => !(Array.isArray(q) && q[0] === 's')) });
+    for (const q of lista) { const mx = q[1] + q[3] / 2, my = q[2] + q[4] / 2; if (ja.some(b => Math.hypot(b[0] - mx, b[1] - my) < 1.3)) continue; sc.tokens.push(Props.novo(sc, 'barracaFeira', (mx - 1) * c, (my - 1) * c, 2, false)); n++; }
+    return n;
+  }
   function aplicar(sc, p, pint, pedido, hora) {
     if ((!pedido && soTeste()) || !p || !p.W || !p.H) return false;
     try {
@@ -1328,6 +1338,7 @@ const Pixelizar = (() => {
       if ((p.lugar === 'masmorra' || p.tipo && p.nivel != null) && !(p.tipo === 'arena' && p.arena && ['coliseu', 'topo', 'circulo', 'clareira', 'fantasma', 'pantano', 'ilhas', 'suspensa', 'espaco', 'ponte'].includes(p.arena.tipo))) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
       if (p.tipo === 'arena') px.cine = 1;      // (lote 421) as bordas de cinema (a névoa do abismo, as cachoeiras)
       sc.px = px;
+      barracasEmObjeto(sc);
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem
       if ((p.aguas || []).some(a => a && a.tipo === 'gelo')) sc.effects = (sc.effects || []).filter(e => e.fx !== 'gelado');
@@ -1336,5 +1347,5 @@ const Pixelizar = (() => {
   }
   // a prévia (o canvas) de um plano, em pixel
   function previa(cv, p, pint, maxW, maxH) { const pc = PixelMapa.desenhar(planoSeguro(p, pint)), k = Math.min(maxW / pc.width, maxH / pc.height); cv.width = Math.round(pc.width * k); cv.height = Math.round(pc.height * k); const g = cv.getContext('2d'); g.imageSmoothingEnabled = k < 1; g.drawImage(pc, 0, 0, cv.width, cv.height); return cv.width / p.W; }
-  return { plano, planoSeguro, previa, soTeste, material, vale, aplicar };
+  return { plano, planoSeguro, previa, soTeste, material, vale, aplicar, barracasEmObjeto };
 })();

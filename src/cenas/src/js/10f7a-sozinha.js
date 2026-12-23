@@ -89,10 +89,9 @@ const Sozinha = (() => {
       K.objeto('fogueira', Math.floor(cx), Math.floor(cy), 0); K.luz(cx + 0.5, cy + 0.5, 5, '#ffb35c', 1.5);
       const nt = ri(2, 3), a0 = K.r(0, Math.PI * 2);
       K.pinta(0, 'piso', { tipo: 'terra', x: Math.round(cx - 3), y: Math.round(cy - 2.5), w: 6, h: 5 });
-      for (let k = 0; k < nt; k++) {      // as tendas: a pintada (no desenho) e a barraca (no mapa em pixel)
+      for (let k = 0; k < nt; k++) {      // as tendas: no mapa em pixel, cada uma vira o objeto Barraca (lote 431: saía também desenhada no chão, em dobro)
         const a = a0 + k / nt * Math.PI * 2, tx = cx + Math.cos(a) * 2.8, ty = cy + Math.sin(a) * 2.3;
         K.pinta(2, 'tenda', { x: tx, y: ty, w: 1.8, l: 2.4, ang: a + Math.PI / 2, cor: ['#b8a27a', '#8a9a6a', '#a87a5a'][k % 3], rasgada: false });
-        (P.barracas = P.barracas || []).push({ x: tx - 1, y: ty - 0.7, w: 2, h: 1.4, cor: k });
         K.marcaCirc(tx, ty, 1, 3, true);
       }
       for (const id of ['sacoDormir', 'mochila', 'lenha', 'caixote', 'tronco']) K.objetoPerto(id, cx, cy, 3.5, v => v === 0 || v === 5 || v === 6);

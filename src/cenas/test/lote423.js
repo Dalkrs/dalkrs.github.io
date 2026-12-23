@@ -20,10 +20,11 @@ const { open } = require('./lib');
   const c = await cria('cidade', { tamanho: 'pequena' }, 4);
   console.log('cidade', JSON.stringify({ esp: c.esp, fxB: c.fxB }));
   ok(c.esp.includes('cachorro') && c.fxB > 0, 'a cidade tem cachorros (e o desenho animado pega os bichos)');
-  const v = await cria('vila', {}, 4);
-  ok(v.esp.length >= 3, 'a vila tem bichos de quintal: ' + v.esp.join(', '));
-  const m = await cria('masmorra', { tipo: 'pedra' }, 9);
-  ok(m.esp.includes('rato') && m.esp.includes('morcego'), 'a masmorra tem ratos gigantes e morcegos: ' + m.esp.join(', '));
+  // (lote 431: poucos bichos — em seis vilas e seis masmorras, há de uns e de outros)
+  const ve = new Set(); for (const x of [1, 2, 3, 4, 5, 6]) for (const e of (await cria('vila', {}, x)).esp) ve.add(e);
+  ok(ve.size >= 2, 'as vilas têm bichos de quintal: ' + [...ve].join(', '));
+  const me = new Set(); for (const x of [1, 2, 3, 4, 5, 6]) for (const e of (await cria('masmorra', { tipo: 'pedra' }, x)).esp) me.add(e);
+  ok(me.size >= 2, 'as masmorras têm monstrinhos: ' + [...me].join(', '));
   const d = await cria('regiao', { bioma: 'deserto' }, 3);
   ok(d.flora.includes('cacto') && d.vida[0] > 0, 'o deserto: cactos e a areia que corre: ' + d.flora.join(', '));
   const s2 = await cria('regiao', { bioma: 'sal' }, 3);

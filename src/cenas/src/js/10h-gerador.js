@@ -575,6 +575,7 @@ const Gerador = (() => {
     sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
     sc.px.n = (velhoPx.n || 0) + 1;
     sc.cols = cols; sc.rows = rows;
+    Pixelizar.barracasEmObjeto(sc);      // (lote 431) as barracas são objetos, uma só de cada
     const g = { lado, novo: [offNovo[0], offNovo[1], nW, nH], velho: [offVelho[0], offVelho[1], velho.cols, velho.rows], saidas: op.saidas || [] };
     const tenta = (nome, fn) => { try { fn(); } catch (e) { console.error(nome, e); } };
     tenta('estrada', () => Emenda.continuar(sc, faixas, g));

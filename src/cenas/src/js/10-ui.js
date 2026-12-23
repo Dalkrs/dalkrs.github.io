@@ -3940,6 +3940,7 @@ const UI = (() => {
         isGM() && sc.px ? field('Estação do mapa', seg('sc-est', sc.px.est || 'verao', PixelMapa.ESTACAO_NOMES, v => S({ px: Object.assign({}, sc.px, { est: v }) }, 'Estação do mapa')), 'stack') : null,
         isGM() && sc.px ? field('Temperatura', h('div', {}, seg('sc-temp', sc.temp || '', [['', 'Automático']].concat(PixelMapa.TEMPS), v => S({ temp: v || undefined }, 'Temperatura')),
           h('span', { class: 'note', id: 'sc-temp-agora', text: 'Agora: ' + PixelMapa.TEMPS[PixelMapa.tempDe(sc)][1] + (sc.temp ? '' : ' (pelo bioma, pela estação e pela hora)') })), 'stack') : null,
+        isGM() && sc.px ? field('Bichos no mapa', seg('sc-bic', sc.px.bic || '', [['', 'Todos'], ['poucos', 'Poucos'], ['nenhum', 'Nenhum']], v => { const px = Object.assign({}, sc.px); if (v) px.bic = v; else delete px.bic; S({ px }, 'Bichos no mapa'); }), 'stack') : null,      // (lote 431)
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
