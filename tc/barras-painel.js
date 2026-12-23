@@ -471,11 +471,13 @@ function ligarPainel(el){
     if (a === '__manter' || a === '__soltar'){
       const x = (ator.encs || []).find(e => e.id === bt.dataset.e); if (!x) return;
       if (a === '__soltar'){ if (ator.soltarEnc) ator.soltarEnc(x.id); ator.logar && ator.logar(`${ator.nome} soltou ${x.nome}.`); return redesenha(); }
-      mexer(ator, b, ctx => {
-        if (x.c > b.v) return ctx.aviso(`Falta ${b.def.barra} para manter ${x.nome}.`);
-        ctx.v = b.v - x.c; ctx.log(`${ctx.nome} manteve ${x.nome} (−${x.c} ${b.def.barra}).`);
-        if (ator.manterEnc) ator.manterEnc(x.id);
-      });
+      if (x.c > b.v){ b.aviso = `Falta ${b.def.barra} para manter ${x.nome}.`; return redesenha(); }
+      // (lote 432) primeiro a barra desce e fica gravada; só depois o encantamento é marcado como pago (a marca redesenha o
+      // painel pelo que está gravado: antes, a Mana voltava ao que era)
+      antes(ator, b);
+      mexer(ator, b, ctx => { ctx.v = b.v - x.c; ctx.log(`${ctx.nome} manteve ${x.nome} (−${x.c} ${b.def.barra}).`); });
+      mudou(ator);
+      if (ator.manterEnc) ator.manterEnc(x.id);
       return;
     }
     if (a === '__aba'){ ator.aba = bt.dataset.i === 'u' ? 'u' : +bt.dataset.i; ator.avisoU = ''; if (opts().aoPassivas) opts().aoPassivas(ator); return redesenha(); }
