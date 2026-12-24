@@ -1981,6 +1981,7 @@
     if (hex.ter && hex.ter !== 'agua') out.ops = { regiao: { bioma: hex.ter, agua: hex.rios.length ? 'rio' : 'nenhuma', caminho: hex.caminhos.some(c => c.t === 'estrada') ? 'estrada' : hex.caminhos.length ? 'trilha' : 'nenhum' } };
     return out;
   }
+  const camDoHex = hx => { const cs = (hx && hx.hex && hx.hex.caminhos) || []; return cs.some(c => c.t === 'estrada') ? 'estrada' : cs.length ? 'trilha' : 'nenhum'; };
   // "Gerar a cena aqui": um encontro onde o grupo está
   function gerarAqui(g) {
     const m = App.mapa;
@@ -1995,9 +1996,10 @@
     if (via === 'mar') op = { terreno: 'agua', situacao: 'navio' };
     else if (via === 'rio') op = { terreno: 'agua', situacao: 'barco' };
     else {
-      const e = ENC_DA_TEX[(ter && ter.tex) || ''] || null, cam = via === 'estrada' ? 'estrada' : via === 'trilha' ? 'trilha' : 'nenhum';
+      const e = ENC_DA_TEX[(ter && ter.tex) || ''] || null, // (lote 443) fora da rota, mas com estrada no hexágono: o Caminho já vem ligado ("Sem caminho" agora tira as do mapa)
+        cam = via === 'estrada' ? 'estrada' : via === 'trilha' ? 'trilha' : camDoHex(hx);
       let terreno = e ? e[0] : (cam !== 'nenhum' ? 'estrada' : 'campo');
-      if (terreno === 'campo' && cam !== 'nenhum' && !(e && e[1])) terreno = 'estrada';
+      if (terreno === 'campo' && (via === 'estrada' || via === 'trilha') && !(e && e[1])) terreno = 'estrada';
       op = { terreno, situacao: e && e[1] && terreno === e[0] ? e[1] : 'surpresa', caminho: terreno === 'estrada' && cam === 'nenhum' ? 'trilha' : cam };
     }
     return TC.ponte.ir('cenas', { gerar: Object.assign({ lugar: 'encontro', op }, comum(m, g.x, g.y), hx) });
@@ -2023,7 +2025,7 @@
       if (mudarObj(o.id, o.k === 'e' ? 'ligar o evento à cena gerada' : 'ligar o marcador à cena gerada', x => { x.liga = { t: 'cena', id, nome: (x.nome || '').trim() }; }) === false) return false;
     }
     const op = Object.assign({}, def.op || null);
-    if (def.lugar === 'encontro') op.caminho = 'nenhum';
+    if (def.lugar === 'encontro') op.caminho = camDoHex(doHexagono(m, o.x, o.y));
     else { const ter = terrenoNoPonto(m, o.x, o.y); op.terreno = VILA_DA_TEX[(ter && ter.tex) || ''] || 'campo'; }
     // (lote 49) o castelo cercado no mapa já abre sitiado
     if (def.lugar === 'castelo' && o.cerco) op.estado = 'sitiado';

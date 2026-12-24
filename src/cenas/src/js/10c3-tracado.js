@@ -547,7 +547,8 @@ const Tracado = (() => {
        caminhos e da de onde vem e para onde vai o rio (a largura, as curvas, o afluente e o lago continuam). */
   function secao(t, K, mudou, cfg) {
     const { field, seg, toggle, btn, note, inSelect } = K, P = cfg.pre, linhas = [];
-    if (cfg.portoes && cfg.portoesHex) linhas.push(note(cfg.portoesHex));
+    if (cfg.portoes && cfg.semCaminho) { const n = note('Sem caminho: nenhuma estrada entra. Para ter uma, marque Trilha ou Estrada lá em cima.'); n.id = P + '-sem-cam'; linhas.push(n); }      // (lote 443)
+    else if (cfg.portoes && cfg.portoesHex) linhas.push(note(cfg.portoesHex));
     else if (cfg.portoes) {
       const sortear = () => { const ids = IDS.slice(); for (let i = ids.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [ids[i], ids[k]] = [ids[k], ids[i]]; } const n = 2 + Math.floor(Math.random() * 3); t.portoes = IDS.filter(id => ids.slice(0, n).includes(id)); mudou(); };
       linhas.push(h('div', { class: 'ger-trl' }, rosa(P + '-portoes', cfg.portoes, t.portoes, true, v => { t.portoes = v; mudou(); }, null, 'Automático: como sempre'),
@@ -588,7 +589,8 @@ const Tracado = (() => {
   // o que mudou no traçado, em palavras ("portões ao norte e a leste · rio de oeste para leste · 2 pontes")
   function resumoDe(t, cfg) {
     const out = [];
-    if (cfg.portoesHex) out.push('caminhos do mapa');
+    if (cfg.portoes && cfg.semCaminho) { /* nada */ }
+    else if (cfg.portoesHex) out.push('caminhos do mapa');
     else if (cfg.portoes && t.portoes && t.portoes.length) out.push((cfg.portoes === 'Caminhos' ? 'caminhos: ' : 'portões: ') + nomes(t.portoes));
     if (cfg.muro && t.muroForma) out.push((cfg.muro.nome || 'muralha').toLowerCase() + ' ' + ((cfg.muro.formas.find(f => f[0] === t.muroForma) || [0, ''])[1]).toLowerCase());
     if (cfg.rio) {

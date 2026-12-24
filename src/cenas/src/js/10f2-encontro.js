@@ -173,7 +173,11 @@ const Encontro = (() => {
     K.lugar = (rr, ok, tent, filtro) => { for (let k = 0; k < (tent || 80); k++) { const x = r(rr + 1, W - rr - 1), y = r(rr + 1, H - rr - 1); if ((!filtro || filtro(x, y)) && K.livreCirc(x, y, rr, ok)) return [x, y]; } return null; };
     K.borda = (lado, t) => (lado === 'o' ? [-1, t * H] : lado === 'l' ? [W + 1, t * H] : lado === 'n' ? [t * W, -1] : [t * W, H + 1]);
     K.foco = (x, y) => { P.foco = [x, y]; };
-    K.camOuTrilha = () => (caminho === 'nenhum' ? 'trilha' : caminho);
+    /* (lote 443) "Sem caminho" é sem caminho nenhum: a situação que é a própria passagem (a ponte, a encosta) deixa o chão
+       livre por onde se anda (sem árvore nem pedra), mas não desenha trilha */
+    K.camOuTrilha = () => caminho;
+    K.poePassagem = ctrl => (caminho === 'nenhum' ? K.passagem(ctrl) : K.poeCaminho(ctrl));
+    K.passagem = ctrl => { const pts = curva(ctrl); K.marcaLinha(pts, hwDe('trilha') + 0.25, 1); K.eixo = pts; };
     K.hwDe = hwDe;
     /* o caminho: a linha macia pelos pontos; o desenho para na água, no abismo e nos obstáculos (a ponte já marcada
        vira caminho, e o caminho passa por cima dela) */
@@ -644,7 +648,7 @@ const Encontro = (() => {
     if (Math.cos(atrav) < 0) atrav += Math.PI;                    // (a ponte vai da esquerda para a direita)
     K.ponte(p.x, p.y, hw * 2 + 2.2, 1.2, atrav, 'corda', 0);
     const ca = Math.cos(atrav), sa = Math.sin(atrav), d = hw + 4;
-    K.poeCaminho([[-1, p.y + r(-3, 3)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [W + 1, p.y + r(-3, 3)]], K.camOuTrilha());
+    K.poePassagem([[-1, p.y + r(-3, 3)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [W + 1, p.y + r(-3, 3)]]);
     for (let k = 0; k < 4; k++) K.pedraGrandeLivre(r(0.8, 1.2));
     K.foco(p.x, p.y);
   };
@@ -654,7 +658,7 @@ const Encontro = (() => {
     const cima = esq[0][1] < dir[0][1] ? esq : dir, baixo = cima === esq ? dir : esq;
     const poliCima = cima.concat([[W + 3, -3], [-3, -3]]), poliBaixo = baixo.concat([[W + 3, H + 3], [-3, H + 3]]);
     if (montanhaEmCima) { K.poePenhasco(poliCima, 8); K.poeAbismo(poliBaixo, -12); } else { K.poeAbismo(poliCima, -12); K.poePenhasco(poliBaixo, 8); }
-    K.poeCaminho(meio.filter((_, i) => i % 3 === 0).concat([meio[meio.length - 1]]), K.camOuTrilha());
+    K.poePassagem(meio.filter((_, i) => i % 3 === 0).concat([meio[meio.length - 1]]));
     // as pedras que rolaram e ficaram na trilha
     for (const t of [r(0.3, 0.42), r(0.6, 0.72)]) { const p = Paisagem.aoLongo(meio, t), lado = montanhaEmCima ? -1 : 1; K.pedraGrande(p.x, p.y + lado * 0.9, r(0.75, 0.95)); }
     K.foco(W / 2, y0);
@@ -999,7 +1003,7 @@ const Encontro = (() => {
     const ctrl = vertical ? [[-1, H * r(0.35, 0.65)], [W * 0.5, H * r(0.4, 0.6)], [W + 1, H * r(0.35, 0.65)]] : [[W * r(0.35, 0.65), -1], [W * r(0.4, 0.6), H * 0.5], [W * r(0.35, 0.65), H + 1]];
     const x = cruzamento(curva(ctrl), rio) || Paisagem.aoLongo(rio, 0.5);
     K.ponte(x.x, x.y, hw * 2 + 2.2, hwDe(tipo) * 2 + 0.6, x.angB != null ? x.ang : x.ang + Math.PI / 2, 'pedra', 1);
-    K.poeCaminho(ctrl, tipo);
+    K.poePassagem(ctrl);
     for (let k = 0; k < 3; k++) K.pedraGrandeLivre(r(0.8, 1.1), Paisagem.PEDRA.basalto);
     K.foco(x.x, x.y);
   };
@@ -1805,7 +1809,7 @@ const Encontro = (() => {
   /* Os caminhos da rosa: de cada direção ligada, um caminho que chega até o caminho da situação (ou até o meio do
      encontro, quando ela não tem caminho); a direção de onde um caminho já chega não ganha outro. */
   function caminhosDaRosa(K, ids, sT) {
-    const { W, H, P } = K, rr = mulberry(sub(sT, 26)), tipo = K.camOuTrilha(), hw = hwDe(tipo);
+    const { W, H, P } = K, rr = mulberry(sub(sT, 26)), tipo = K.caminho, hw = hwDe(tipo);
     const pecas = P.caminhos.map(c => c.pts), chega = new Set();
     for (const pts of pecas) for (const q of [pts[0], pts[pts.length - 1]]) if (Math.min(q[0], q[1], W - q[0], H - q[1]) < 2) chega.add(Tracado.maisPerto(Math.atan2(q[1] - H / 2, q[0] - W / 2)));
     const feitos = [];
@@ -2110,7 +2114,8 @@ const Encontro = (() => {
     const mudaRio = terreno !== 'agua' && (Tracado.rioDaRosa(T8.rio) || T8.rio.larg != null || T8.rio.curvas != null || !!T8.rio.hex);
     const conta = mudaRio || T8.portoes.length || T8.pontes != null || comHex ? prepararTracado(K, T8, sT, lugarId + '.' + sit, terreno !== 'agua', F) : null;
     // (lote 14, parte 14a) os caminhos da situação com as pontas nos pontos do hexágono (enquanto houver pontas)
-    let pontasHex = F && F.hexPontas ? F.hexPontas.slice() : [];
+    const semCam = caminho === 'nenhum';      // (lote 443) nem os do mapa, nem os da rosa
+    let pontasHex = F && F.hexPontas && !semCam ? F.hexPontas.slice() : [];
     if (pontasHex.length) {
       const pc = K.poeCaminho;
       K.poeCaminho = (ctrl, tipo) => {
@@ -2123,8 +2128,8 @@ const Encontro = (() => {
     SIT[lugarId + '.' + sit](K);
     if (terreno !== 'agua' && !K.P.aguaToda) Sozinha.poe(K, o.sozinha);      // (lote 314) a construção sozinha
     // (no hexágono com caminhos do mapa, os que sobraram; a rosa só quando o mapa não tem caminho ali)
-    const camHex = F && F.hexL && F.hexL.caminhos.length ? caminhosDoHex(K, F, pontasHex, sT) : null;
-    const rosa8 = T8.portoes.length && terreno !== 'agua' && camHex == null ? caminhosDaRosa(K, T8.portoes, sT) : null;
+    const camHex = F && F.hexL && F.hexL.caminhos.length && !semCam ? caminhosDoHex(K, F, pontasHex, sT) : null;
+    const rosa8 = T8.portoes.length && !semCam && terreno !== 'agua' && camHex == null ? caminhosDaRosa(K, T8.portoes, sT) : null;
     const rV = mulberry((sub(seed, 2) % 2147483000) + 1);
     // (o chão novo, depois da situação — menos onde ela cobre tudo: a gruta — e no lugar do relevo natural)
     const novo = F && !K.P.aguaToda && !K.P.cavernas.length;
@@ -2155,7 +2160,7 @@ const Encontro = (() => {
     // (lote 13, parte 13b: o chão novo, a mistura e os vizinhos que ficaram; no de antes, nada disso)
     if (F) Object.assign(P, { chaoNovo: true, mistura: mist, vizinhos: novo ? F.vizs.slice() : [] });
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
+    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: semCam ? 0 : F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: !semCam && F.hexL.caminhos.length > 0 };
     const seco = pal !== pal0 || !!(novo && o.seco && F.vizs.some(v => SECO[Biomas.BIO[v].pal]));
     if (T.base) P.terrenoLugar = lugarId;                                   // (lote 58: o lugar de água ou penhasco)
     return Object.assign(P, { v: 1, lugar: 'encontro', seed, sT, tamanho: tam, sitPedida, travaTracado: !!trava, comMarcas: o.marcas !== false, seco, occ: Array.from(K.occ) });
@@ -2544,7 +2549,7 @@ const Encontro = (() => {
       semTerra ? null : toggle('enc-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
       toggle('enc-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e a emboscada (só você vê)'),
       // (lote 8) o traçado: os caminhos na rosa, o rio, as pontes e o relevo natural (no chão novo, não: ele já tem)
-      Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'enc', portoes: st.terreno === 'agua' ? null : 'Caminhos',
+      Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'enc', semCaminho: st.caminho === 'nenhum', portoes: st.terreno === 'agua' ? null : 'Caminhos',
         portoesNota: 'De onde chegam os caminhos: de cada direção ligada, um caminho até o da situação (ou até o meio do encontro).',
         rio: st.terreno === 'agua' ? false : true, rioNota: 'No mar, não há rio.', mar: st.terreno === 'costa',
         rioDica: chao === 2 ? 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto. O da situação muda; se ela não tem rio, escolher de onde ele vem põe um rio novo.' : 'O rio da situação muda; se ela não tem rio, escolher de onde ele vem põe um rio novo.',

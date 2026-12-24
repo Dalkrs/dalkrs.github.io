@@ -248,7 +248,7 @@ const AguaPenhasco = (() => {
     if (Math.cos(atrav) < 0) atrav += Math.PI;
     K.ponte(p.x, p.y, hw * 2 + 2.2, 1.2, atrav, 'corda', 0);
     const ca = Math.cos(atrav), sa = Math.sin(atrav), d = hw + 4;
-    if (!(K.hex && K.hex.caminhos && K.hex.caminhos.length)) K.poeCaminho([[clamp(p.x - ca * 40, -1, W + 1), clamp(p.y - sa * 40, -1, H + 1)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [clamp(p.x + ca * 40, -1, W + 1), clamp(p.y + sa * 40, -1, H + 1)]], K.camOuTrilha());
+    if (K.caminho === 'nenhum' || !(K.hex && K.hex.caminhos && K.hex.caminhos.length)) K.poePassagem([[clamp(p.x - ca * 40, -1, W + 1), clamp(p.y - sa * 40, -1, H + 1)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [clamp(p.x + ca * 40, -1, W + 1), clamp(p.y + sa * 40, -1, H + 1)]]);
     for (let k = 0; k < 4; k++) K.pedraGrandeLivre(r(0.8, 1.2));
     K.foco(p.x, p.y);
   };
@@ -325,7 +325,7 @@ const AguaPenhasco = (() => {
         field('Mistura', seg('ag-' + id + '-mis', Biomas.mistura(st.mistura), Biomas.MISTURAS, v => muda('mistura', v)), 'stack'),
         toggle('ag-' + id + '-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
         toggle('ag-' + id + '-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e a emboscada (só você vê)'),
-        Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'ag-' + id, portoes: 'Caminhos',
+        Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'ag-' + id, semCaminho: st.caminho === 'nenhum', portoes: 'Caminhos',
           portoesNota: 'De onde chegam os caminhos: de cada direção ligada, um caminho até o da situação.',
           rio: true, mar: id === 'praia', rioDica: 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto.', pontes: true, relevo: false,
           rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + '.' : null }));

@@ -306,7 +306,7 @@ const Regiao = (() => {
     const T8 = Tracado.escolhas(o, [], null);
     // (lote 14, parte 14a) o hexágono do Mapa-múndi: os vizinhos nas bordas (e a água deles), o rio e os caminhos do mapa
     // pelos pontos certos da borda (o que o mapa não tem fica à escolha: sem rio no mapa, a Água; sem caminho, o Caminho)
-    const hex = HexCena.valida(o.hex), comHex = HexCena.aceita(hex), rioDoMapa = comHex && hex.rios.length > 0, camDoMapa = comHex && hex.caminhos.length > 0;
+    const hex = HexCena.valida(o.hex), comHex = HexCena.aceita(hex), rioDoMapa = comHex && hex.rios.length > 0, camDoMapa = comHex && hex.caminhos.length > 0 && caminho !== 'nenhum';
     // (lote 14, parte 14b) a guerra do hexágono (as marcas escolhidas na janela; a batalha de mais de 7 dias vai para a história)
     const GU = comHex && hex.guerra ? MarcasGuerra.escolha(hex.guerra, o.guerra) : null, hist = MarcasGuerra.comHistoria(Historia.valida(o.historia), GU);
     // a água: a Surpresa sorteia (escolher o rio na rosa garante o rio)
@@ -373,7 +373,7 @@ const Regiao = (() => {
     // (lote 389) o Continuar o mapa pode pedir os pontos (só a gruta; ou nenhum)
     const escolhidos = Array.isArray(o.pontos) ? tipos.filter(t => o.pontos.includes(t)) : tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
     // o caminho (sem caminho, a rosa ainda põe trilhas)
-    const tipoCam = caminho === 'nenhum' ? (T8.portoes.length ? 'trilha' : null) : caminho;
+    const tipoCam = caminho === 'nenhum' ? null : caminho;      // (lote 443) sem caminho é sem caminho, com ou sem a rosa
     const conta = camDoMapa ? poeCaminhos(K, F, T8, 'trilha', vau, sT, F.linhas.caminhos) : tipoCam ? poeCaminhos(K, F, T8, tipoCam, vau, sT) : { pontes: 0 };
     // a chegada: na ponta do caminho que entra no mapa; sem caminho, numa borda de terra
     let chegada;
@@ -428,7 +428,7 @@ const Regiao = (() => {
     delete P.dens; delete P.esp;
     const seco = !!o.seco && [bioma].concat(F.vizs).some(id => SECO[B.BIO[id].pal]);
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
+    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: camDoMapa ? F.linhas.caminhos.length : 0, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
     return Object.assign(P, { v: 1, lugar: 'regiao', bioma, mistura, aguaPedida, agua, seed, sT, tamanho: tam, vizinhos: F.vizs.slice(), pontesNovas: conta.pontes, travaTracado: !!trava, comMarcas, seco, sitPedida: null, occ: Array.from(K.occ) });
   }
 
@@ -490,14 +490,14 @@ const Regiao = (() => {
         field('Tamanho', seg('reg-tam', st.tamanho, Object.keys(TAMANHOS).map(k => [k, TAMANHOS[k].n, null, TAMANHOS[k].W + ' × ' + TAMANHOS[k].H + ' quadrados · ' + plural(TAMANHOS[k].pontos, 'ponto de interesse', 'pontos de interesse')]), v => muda('tamanho', v)), 'stack')),
       h('div', { class: 'ger-l' },
         field('Água', rioHex ? doMapa('reg-agua-hex', rioHex) : seg('reg-agua', st.agua, AGUAS, v => muda('agua', v)), 'stack'),
-        field('Caminho', camHex ? doMapa('reg-cam-hex', camHex) : seg('reg-cam', st.caminho, CAMINHOS, v => muda('caminho', v)), 'stack')),
+        field('Caminho', camHex ? h('div', null, seg('reg-cam', st.caminho === 'nenhum' ? 'nenhum' : 'mapa', [['mapa', 'O do mapa'], ['nenhum', 'Sem caminho']], v => muda('caminho', v === 'mapa' ? 'estrada' : 'nenhum')), st.caminho === 'nenhum' ? null : doMapa('reg-cam-hex', camHex)) : seg('reg-cam', st.caminho, CAMINHOS, v => muda('caminho', v)), 'stack')),
       field('Construção sozinha', seg('reg-soz', Sozinha.valido(st.sozinha), Sozinha.TIPOS, v => { st.sozinha = v; lembrar(st); mudou(true); }), 'stack'),
       note('Com rio, lago ou mar, ela fica na margem, com a porta virada para a água.'),
       // (lote 13, parte 13c) a história do lugar e os achados raros
       Historia.campo(st, K, () => { lembrar(st); mudou(true); }, 'reg'),
       toggle('reg-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
       toggle('reg-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e os pontos de interesse (só você vê)'),
-      Tracado.secao(st.t || (st.t = tracadoDe(null)), K, () => { lembrar(st); mudou(true); }, { pre: 'reg', portoes: 'Caminhos',
+      Tracado.secao(st.t || (st.t = tracadoDe(null)), K, () => { lembrar(st); mudou(true); }, { pre: 'reg', semCaminho: st.caminho === 'nenhum', portoes: 'Caminhos',
         portoesNota: 'De onde chegam os caminhos: o primeiro atravessa a região; os outros vão até ele.',
         rio: temRio, rioNota: st.agua === 'lago' ? 'Só o lago, sem rio: escolha "Rio" ou a Surpresa em Água para ter o rio.' : 'Sem água: escolha "Rio" ou a Surpresa em Água para ter o rio.',
         mar: st.bioma === 'costa', rioDica: rioHex ? 'O rio desce pelo relevo, do ponto por onde entra ao por onde sai.' : st.agua === 'surpresa' ? 'Na Surpresa, escolher de onde o rio vem (ou para onde vai) garante o rio.' : 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto.', pontes: true, relevo: false,

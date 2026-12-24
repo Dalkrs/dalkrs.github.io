@@ -50,7 +50,7 @@ const Sozinha = (() => {
   const passo = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
   // a trilha da porta até a beira da água
   function trilha(K, x0, y0, lado, d) {
-    if (!d) return;
+    if (!d || (K.caminho === 'nenhum' && K.sit !== 'regiao')) return;      // (lote 443: "Sem caminho", sem trilha)
     const [dx, dy] = passo[lado], pts = [[x0, y0]];
     let x = x0, y = y0;
     for (let k = 0; k < 8; k++) { x += dx; y += dy; const v = K.at(Math.floor(x), Math.floor(y)); if (v === 2 || v === 9) break; pts.push([x, y]); }

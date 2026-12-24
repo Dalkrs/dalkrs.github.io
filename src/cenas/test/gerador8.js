@@ -374,7 +374,7 @@ const OURO = JSON.parse(fs.readFileSync(path.join(__dirname, 'gerador8-ouro.json
     for (const sd of [7, 8, 9, 10]) { const q = await enc(Object.assign({}, b0, { seed: sd, terreno: 'estrada', situacao: 'ponte', caminho: 'estrada', rioDe: 'ne', rioPara: 'so', rioLarg: 'largo', lago: true })); perto.push(q.lagoPerto == null ? null : +q.lagoPerto.toFixed(1)); }
     ok(perto.every(d => d == null || d > 1.5), 'o lago fica longe da estrada da situação (a travessia dela é no rio, e a estrada não acaba no lago): ' + j(perto));
     // os caminhos da rosa
-    e = await enc(Object.assign({}, b0, { terreno: 'campo', situacao: 'plantacao', caminho: 'nenhum', portoes: ['ne', 'so'] }));
+    e = await enc(Object.assign({}, b0, { terreno: 'campo', situacao: 'plantacao', caminho: 'trilha', portoes: ['ne', 'so'] }));
     ok(j(e.caminhosRosa) === j(['ne', 'so']) && ['ne', 'so'].every(d => e.pontas.includes(d)), 'sem caminho na situação: os caminhos chegam do nordeste e do sudoeste — ' + j(e.pontas));
     e = await enc(Object.assign({}, b0, { terreno: 'estrada', situacao: 'encruzilhada', caminho: 'estrada', portoes: ['n', 's', 'l', 'o', 'ne'] }));
     ok(e.caminhosRosa && !e.caminhosRosa.includes('o') && e.caminhosRosa.includes('ne') && e.pontas.includes('ne'), 'a direção de onde o caminho da situação já chega não ganha outro; as outras ganham: ' + j(e.caminhosRosa));

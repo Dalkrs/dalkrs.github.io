@@ -35587,7 +35587,8 @@ const Tracado = (() => {
        caminhos e da de onde vem e para onde vai o rio (a largura, as curvas, o afluente e o lago continuam). */
   function secao(t, K, mudou, cfg) {
     const { field, seg, toggle, btn, note, inSelect } = K, P = cfg.pre, linhas = [];
-    if (cfg.portoes && cfg.portoesHex) linhas.push(note(cfg.portoesHex));
+    if (cfg.portoes && cfg.semCaminho) { const n = note('Sem caminho: nenhuma estrada entra. Para ter uma, marque Trilha ou Estrada lá em cima.'); n.id = P + '-sem-cam'; linhas.push(n); }      // (lote 443)
+    else if (cfg.portoes && cfg.portoesHex) linhas.push(note(cfg.portoesHex));
     else if (cfg.portoes) {
       const sortear = () => { const ids = IDS.slice(); for (let i = ids.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [ids[i], ids[k]] = [ids[k], ids[i]]; } const n = 2 + Math.floor(Math.random() * 3); t.portoes = IDS.filter(id => ids.slice(0, n).includes(id)); mudou(); };
       linhas.push(h('div', { class: 'ger-trl' }, rosa(P + '-portoes', cfg.portoes, t.portoes, true, v => { t.portoes = v; mudou(); }, null, 'Automático: como sempre'),
@@ -35628,7 +35629,8 @@ const Tracado = (() => {
   // o que mudou no traçado, em palavras ("portões ao norte e a leste · rio de oeste para leste · 2 pontes")
   function resumoDe(t, cfg) {
     const out = [];
-    if (cfg.portoesHex) out.push('caminhos do mapa');
+    if (cfg.portoes && cfg.semCaminho) { /* nada */ }
+    else if (cfg.portoesHex) out.push('caminhos do mapa');
     else if (cfg.portoes && t.portoes && t.portoes.length) out.push((cfg.portoes === 'Caminhos' ? 'caminhos: ' : 'portões: ') + nomes(t.portoes));
     if (cfg.muro && t.muroForma) out.push((cfg.muro.nome || 'muralha').toLowerCase() + ' ' + ((cfg.muro.formas.find(f => f[0] === t.muroForma) || [0, ''])[1]).toLowerCase());
     if (cfg.rio) {
@@ -42184,7 +42186,11 @@ const Encontro = (() => {
     K.lugar = (rr, ok, tent, filtro) => { for (let k = 0; k < (tent || 80); k++) { const x = r(rr + 1, W - rr - 1), y = r(rr + 1, H - rr - 1); if ((!filtro || filtro(x, y)) && K.livreCirc(x, y, rr, ok)) return [x, y]; } return null; };
     K.borda = (lado, t) => (lado === 'o' ? [-1, t * H] : lado === 'l' ? [W + 1, t * H] : lado === 'n' ? [t * W, -1] : [t * W, H + 1]);
     K.foco = (x, y) => { P.foco = [x, y]; };
-    K.camOuTrilha = () => (caminho === 'nenhum' ? 'trilha' : caminho);
+    /* (lote 443) "Sem caminho" é sem caminho nenhum: a situação que é a própria passagem (a ponte, a encosta) deixa o chão
+       livre por onde se anda (sem árvore nem pedra), mas não desenha trilha */
+    K.camOuTrilha = () => caminho;
+    K.poePassagem = ctrl => (caminho === 'nenhum' ? K.passagem(ctrl) : K.poeCaminho(ctrl));
+    K.passagem = ctrl => { const pts = curva(ctrl); K.marcaLinha(pts, hwDe('trilha') + 0.25, 1); K.eixo = pts; };
     K.hwDe = hwDe;
     /* o caminho: a linha macia pelos pontos; o desenho para na água, no abismo e nos obstáculos (a ponte já marcada
        vira caminho, e o caminho passa por cima dela) */
@@ -42655,7 +42661,7 @@ const Encontro = (() => {
     if (Math.cos(atrav) < 0) atrav += Math.PI;                    // (a ponte vai da esquerda para a direita)
     K.ponte(p.x, p.y, hw * 2 + 2.2, 1.2, atrav, 'corda', 0);
     const ca = Math.cos(atrav), sa = Math.sin(atrav), d = hw + 4;
-    K.poeCaminho([[-1, p.y + r(-3, 3)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [W + 1, p.y + r(-3, 3)]], K.camOuTrilha());
+    K.poePassagem([[-1, p.y + r(-3, 3)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [W + 1, p.y + r(-3, 3)]]);
     for (let k = 0; k < 4; k++) K.pedraGrandeLivre(r(0.8, 1.2));
     K.foco(p.x, p.y);
   };
@@ -42665,7 +42671,7 @@ const Encontro = (() => {
     const cima = esq[0][1] < dir[0][1] ? esq : dir, baixo = cima === esq ? dir : esq;
     const poliCima = cima.concat([[W + 3, -3], [-3, -3]]), poliBaixo = baixo.concat([[W + 3, H + 3], [-3, H + 3]]);
     if (montanhaEmCima) { K.poePenhasco(poliCima, 8); K.poeAbismo(poliBaixo, -12); } else { K.poeAbismo(poliCima, -12); K.poePenhasco(poliBaixo, 8); }
-    K.poeCaminho(meio.filter((_, i) => i % 3 === 0).concat([meio[meio.length - 1]]), K.camOuTrilha());
+    K.poePassagem(meio.filter((_, i) => i % 3 === 0).concat([meio[meio.length - 1]]));
     // as pedras que rolaram e ficaram na trilha
     for (const t of [r(0.3, 0.42), r(0.6, 0.72)]) { const p = Paisagem.aoLongo(meio, t), lado = montanhaEmCima ? -1 : 1; K.pedraGrande(p.x, p.y + lado * 0.9, r(0.75, 0.95)); }
     K.foco(W / 2, y0);
@@ -43010,7 +43016,7 @@ const Encontro = (() => {
     const ctrl = vertical ? [[-1, H * r(0.35, 0.65)], [W * 0.5, H * r(0.4, 0.6)], [W + 1, H * r(0.35, 0.65)]] : [[W * r(0.35, 0.65), -1], [W * r(0.4, 0.6), H * 0.5], [W * r(0.35, 0.65), H + 1]];
     const x = cruzamento(curva(ctrl), rio) || Paisagem.aoLongo(rio, 0.5);
     K.ponte(x.x, x.y, hw * 2 + 2.2, hwDe(tipo) * 2 + 0.6, x.angB != null ? x.ang : x.ang + Math.PI / 2, 'pedra', 1);
-    K.poeCaminho(ctrl, tipo);
+    K.poePassagem(ctrl);
     for (let k = 0; k < 3; k++) K.pedraGrandeLivre(r(0.8, 1.1), Paisagem.PEDRA.basalto);
     K.foco(x.x, x.y);
   };
@@ -43816,7 +43822,7 @@ const Encontro = (() => {
   /* Os caminhos da rosa: de cada direção ligada, um caminho que chega até o caminho da situação (ou até o meio do
      encontro, quando ela não tem caminho); a direção de onde um caminho já chega não ganha outro. */
   function caminhosDaRosa(K, ids, sT) {
-    const { W, H, P } = K, rr = mulberry(sub(sT, 26)), tipo = K.camOuTrilha(), hw = hwDe(tipo);
+    const { W, H, P } = K, rr = mulberry(sub(sT, 26)), tipo = K.caminho, hw = hwDe(tipo);
     const pecas = P.caminhos.map(c => c.pts), chega = new Set();
     for (const pts of pecas) for (const q of [pts[0], pts[pts.length - 1]]) if (Math.min(q[0], q[1], W - q[0], H - q[1]) < 2) chega.add(Tracado.maisPerto(Math.atan2(q[1] - H / 2, q[0] - W / 2)));
     const feitos = [];
@@ -44121,7 +44127,8 @@ const Encontro = (() => {
     const mudaRio = terreno !== 'agua' && (Tracado.rioDaRosa(T8.rio) || T8.rio.larg != null || T8.rio.curvas != null || !!T8.rio.hex);
     const conta = mudaRio || T8.portoes.length || T8.pontes != null || comHex ? prepararTracado(K, T8, sT, lugarId + '.' + sit, terreno !== 'agua', F) : null;
     // (lote 14, parte 14a) os caminhos da situação com as pontas nos pontos do hexágono (enquanto houver pontas)
-    let pontasHex = F && F.hexPontas ? F.hexPontas.slice() : [];
+    const semCam = caminho === 'nenhum';      // (lote 443) nem os do mapa, nem os da rosa
+    let pontasHex = F && F.hexPontas && !semCam ? F.hexPontas.slice() : [];
     if (pontasHex.length) {
       const pc = K.poeCaminho;
       K.poeCaminho = (ctrl, tipo) => {
@@ -44134,8 +44141,8 @@ const Encontro = (() => {
     SIT[lugarId + '.' + sit](K);
     if (terreno !== 'agua' && !K.P.aguaToda) Sozinha.poe(K, o.sozinha);      // (lote 314) a construção sozinha
     // (no hexágono com caminhos do mapa, os que sobraram; a rosa só quando o mapa não tem caminho ali)
-    const camHex = F && F.hexL && F.hexL.caminhos.length ? caminhosDoHex(K, F, pontasHex, sT) : null;
-    const rosa8 = T8.portoes.length && terreno !== 'agua' && camHex == null ? caminhosDaRosa(K, T8.portoes, sT) : null;
+    const camHex = F && F.hexL && F.hexL.caminhos.length && !semCam ? caminhosDoHex(K, F, pontasHex, sT) : null;
+    const rosa8 = T8.portoes.length && !semCam && terreno !== 'agua' && camHex == null ? caminhosDaRosa(K, T8.portoes, sT) : null;
     const rV = mulberry((sub(seed, 2) % 2147483000) + 1);
     // (o chão novo, depois da situação — menos onde ela cobre tudo: a gruta — e no lugar do relevo natural)
     const novo = F && !K.P.aguaToda && !K.P.cavernas.length;
@@ -44166,7 +44173,7 @@ const Encontro = (() => {
     // (lote 13, parte 13b: o chão novo, a mistura e os vizinhos que ficaram; no de antes, nada disso)
     if (F) Object.assign(P, { chaoNovo: true, mistura: mist, vizinhos: novo ? F.vizs.slice() : [] });
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: F.hexL.caminhos.length > 0 };
+    if (F && F.hexM) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.hexL.rios.length, caminhos: semCam ? 0 : F.hexL.caminhos.length, agua: (F.mares || []).length, rioDoMapa: !!F.hexRio, camDoMapa: !semCam && F.hexL.caminhos.length > 0 };
     const seco = pal !== pal0 || !!(novo && o.seco && F.vizs.some(v => SECO[Biomas.BIO[v].pal]));
     if (T.base) P.terrenoLugar = lugarId;                                   // (lote 58: o lugar de água ou penhasco)
     return Object.assign(P, { v: 1, lugar: 'encontro', seed, sT, tamanho: tam, sitPedida, travaTracado: !!trava, comMarcas: o.marcas !== false, seco, occ: Array.from(K.occ) });
@@ -44555,7 +44562,7 @@ const Encontro = (() => {
       semTerra ? null : toggle('enc-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
       toggle('enc-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e a emboscada (só você vê)'),
       // (lote 8) o traçado: os caminhos na rosa, o rio, as pontes e o relevo natural (no chão novo, não: ele já tem)
-      Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'enc', portoes: st.terreno === 'agua' ? null : 'Caminhos',
+      Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'enc', semCaminho: st.caminho === 'nenhum', portoes: st.terreno === 'agua' ? null : 'Caminhos',
         portoesNota: 'De onde chegam os caminhos: de cada direção ligada, um caminho até o da situação (ou até o meio do encontro).',
         rio: st.terreno === 'agua' ? false : true, rioNota: 'No mar, não há rio.', mar: st.terreno === 'costa',
         rioDica: chao === 2 ? 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto. O da situação muda; se ela não tem rio, escolher de onde ele vem põe um rio novo.' : 'O rio da situação muda; se ela não tem rio, escolher de onde ele vem põe um rio novo.',
@@ -50059,7 +50066,7 @@ const Regiao = (() => {
     const T8 = Tracado.escolhas(o, [], null);
     // (lote 14, parte 14a) o hexágono do Mapa-múndi: os vizinhos nas bordas (e a água deles), o rio e os caminhos do mapa
     // pelos pontos certos da borda (o que o mapa não tem fica à escolha: sem rio no mapa, a Água; sem caminho, o Caminho)
-    const hex = HexCena.valida(o.hex), comHex = HexCena.aceita(hex), rioDoMapa = comHex && hex.rios.length > 0, camDoMapa = comHex && hex.caminhos.length > 0;
+    const hex = HexCena.valida(o.hex), comHex = HexCena.aceita(hex), rioDoMapa = comHex && hex.rios.length > 0, camDoMapa = comHex && hex.caminhos.length > 0 && caminho !== 'nenhum';
     // (lote 14, parte 14b) a guerra do hexágono (as marcas escolhidas na janela; a batalha de mais de 7 dias vai para a história)
     const GU = comHex && hex.guerra ? MarcasGuerra.escolha(hex.guerra, o.guerra) : null, hist = MarcasGuerra.comHistoria(Historia.valida(o.historia), GU);
     // a água: a Surpresa sorteia (escolher o rio na rosa garante o rio)
@@ -50126,7 +50133,7 @@ const Regiao = (() => {
     // (lote 389) o Continuar o mapa pode pedir os pontos (só a gruta; ou nenhum)
     const escolhidos = Array.isArray(o.pontos) ? tipos.filter(t => o.pontos.includes(t)) : tipos.slice(0, TAMANHOS[tam].pontos), vau = { quer: escolhidos.includes('vau'), feito: null };
     // o caminho (sem caminho, a rosa ainda põe trilhas)
-    const tipoCam = caminho === 'nenhum' ? (T8.portoes.length ? 'trilha' : null) : caminho;
+    const tipoCam = caminho === 'nenhum' ? null : caminho;      // (lote 443) sem caminho é sem caminho, com ou sem a rosa
     const conta = camDoMapa ? poeCaminhos(K, F, T8, 'trilha', vau, sT, F.linhas.caminhos) : tipoCam ? poeCaminhos(K, F, T8, tipoCam, vau, sT) : { pontes: 0 };
     // a chegada: na ponta do caminho que entra no mapa; sem caminho, numa borda de terra
     let chegada;
@@ -50181,7 +50188,7 @@ const Regiao = (() => {
     delete P.dens; delete P.esp;
     const seco = !!o.seco && [bioma].concat(F.vizs).some(id => SECO[B.BIO[id].pal]);
     // (lote 14, parte 14a: o hexágono — só quando veio; sem ele, o plano é o de sempre)
-    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: F.linhas.caminhos.length, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
+    if (comHex) P.hex = { k: hex.k, q: hex.q, r: hex.r, orient: hex.orient, tex: hex.tex || null, viz: Object.assign({}, hex.viz), ter: hex.ter, nome: hex.nome, rios: F.linhas.rios.length, caminhos: camDoMapa ? F.linhas.caminhos.length : 0, agua: (F.mares || []).length, rioDoMapa, camDoMapa };
     return Object.assign(P, { v: 1, lugar: 'regiao', bioma, mistura, aguaPedida, agua, seed, sT, tamanho: tam, vizinhos: F.vizs.slice(), pontesNovas: conta.pontes, travaTracado: !!trava, comMarcas, seco, sitPedida: null, occ: Array.from(K.occ) });
   }
 
@@ -50243,14 +50250,14 @@ const Regiao = (() => {
         field('Tamanho', seg('reg-tam', st.tamanho, Object.keys(TAMANHOS).map(k => [k, TAMANHOS[k].n, null, TAMANHOS[k].W + ' × ' + TAMANHOS[k].H + ' quadrados · ' + plural(TAMANHOS[k].pontos, 'ponto de interesse', 'pontos de interesse')]), v => muda('tamanho', v)), 'stack')),
       h('div', { class: 'ger-l' },
         field('Água', rioHex ? doMapa('reg-agua-hex', rioHex) : seg('reg-agua', st.agua, AGUAS, v => muda('agua', v)), 'stack'),
-        field('Caminho', camHex ? doMapa('reg-cam-hex', camHex) : seg('reg-cam', st.caminho, CAMINHOS, v => muda('caminho', v)), 'stack')),
+        field('Caminho', camHex ? h('div', null, seg('reg-cam', st.caminho === 'nenhum' ? 'nenhum' : 'mapa', [['mapa', 'O do mapa'], ['nenhum', 'Sem caminho']], v => muda('caminho', v === 'mapa' ? 'estrada' : 'nenhum')), st.caminho === 'nenhum' ? null : doMapa('reg-cam-hex', camHex)) : seg('reg-cam', st.caminho, CAMINHOS, v => muda('caminho', v)), 'stack')),
       field('Construção sozinha', seg('reg-soz', Sozinha.valido(st.sozinha), Sozinha.TIPOS, v => { st.sozinha = v; lembrar(st); mudou(true); }), 'stack'),
       note('Com rio, lago ou mar, ela fica na margem, com a porta virada para a água.'),
       // (lote 13, parte 13c) a história do lugar e os achados raros
       Historia.campo(st, K, () => { lembrar(st); mudou(true); }, 'reg'),
       toggle('reg-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
       toggle('reg-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e os pontos de interesse (só você vê)'),
-      Tracado.secao(st.t || (st.t = tracadoDe(null)), K, () => { lembrar(st); mudou(true); }, { pre: 'reg', portoes: 'Caminhos',
+      Tracado.secao(st.t || (st.t = tracadoDe(null)), K, () => { lembrar(st); mudou(true); }, { pre: 'reg', semCaminho: st.caminho === 'nenhum', portoes: 'Caminhos',
         portoesNota: 'De onde chegam os caminhos: o primeiro atravessa a região; os outros vão até ele.',
         rio: temRio, rioNota: st.agua === 'lago' ? 'Só o lago, sem rio: escolha "Rio" ou a Surpresa em Água para ter o rio.' : 'Sem água: escolha "Rio" ou a Surpresa em Água para ter o rio.',
         mar: st.bioma === 'costa', rioDica: rioHex ? 'O rio desce pelo relevo, do ponto por onde entra ao por onde sai.' : st.agua === 'surpresa' ? 'Na Surpresa, escolher de onde o rio vem (ou para onde vai) garante o rio.' : 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto.', pontes: true, relevo: false,
@@ -50356,7 +50363,7 @@ const Sozinha = (() => {
   const passo = { n: [0, -1], s: [0, 1], o: [-1, 0], l: [1, 0] };
   // a trilha da porta até a beira da água
   function trilha(K, x0, y0, lado, d) {
-    if (!d) return;
+    if (!d || (K.caminho === 'nenhum' && K.sit !== 'regiao')) return;      // (lote 443: "Sem caminho", sem trilha)
     const [dx, dy] = passo[lado], pts = [[x0, y0]];
     let x = x0, y = y0;
     for (let k = 0; k < 8; k++) { x += dx; y += dy; const v = K.at(Math.floor(x), Math.floor(y)); if (v === 2 || v === 9) break; pts.push([x, y]); }
@@ -52926,7 +52933,7 @@ const AguaPenhasco = (() => {
     if (Math.cos(atrav) < 0) atrav += Math.PI;
     K.ponte(p.x, p.y, hw * 2 + 2.2, 1.2, atrav, 'corda', 0);
     const ca = Math.cos(atrav), sa = Math.sin(atrav), d = hw + 4;
-    if (!(K.hex && K.hex.caminhos && K.hex.caminhos.length)) K.poeCaminho([[clamp(p.x - ca * 40, -1, W + 1), clamp(p.y - sa * 40, -1, H + 1)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [clamp(p.x + ca * 40, -1, W + 1), clamp(p.y + sa * 40, -1, H + 1)]], K.camOuTrilha());
+    if (K.caminho === 'nenhum' || !(K.hex && K.hex.caminhos && K.hex.caminhos.length)) K.poePassagem([[clamp(p.x - ca * 40, -1, W + 1), clamp(p.y - sa * 40, -1, H + 1)], [p.x - ca * d, p.y - sa * d], [p.x, p.y], [p.x + ca * d, p.y + sa * d], [clamp(p.x + ca * 40, -1, W + 1), clamp(p.y + sa * 40, -1, H + 1)]]);
     for (let k = 0; k < 4; k++) K.pedraGrandeLivre(r(0.8, 1.2));
     K.foco(p.x, p.y);
   };
@@ -53003,7 +53010,7 @@ const AguaPenhasco = (() => {
         field('Mistura', seg('ag-' + id + '-mis', Biomas.mistura(st.mistura), Biomas.MISTURAS, v => muda('mistura', v)), 'stack'),
         toggle('ag-' + id + '-achados', st.achados !== false, v => { st.achados = v; lembrar(st); mudou(true); }, 'Achados raros: a semente decide, um em cada quatro lugares (só você vê o marcador)'),
         toggle('ag-' + id + '-marcas', st.marcas, v => { st.marcas = v; lembrar(st); mudou(true); }, 'Marcar a chegada e a emboscada (só você vê)'),
-        Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'ag-' + id, portoes: 'Caminhos',
+        Tracado.secao(st.t || (st.t = Tracado.padrao()), K, () => { lembrar(st); mudou(true); }, { pre: 'ag-' + id, semCaminho: st.caminho === 'nenhum', portoes: 'Caminhos',
           portoesNota: 'De onde chegam os caminhos: de cada direção ligada, um caminho até o da situação.',
           rio: true, mar: id === 'praia', rioDica: 'O rio desce pelo relevo: de onde ele vem, o chão é mais alto.', pontes: true, relevo: false,
           rioHex: rioHex ? 'O rio vem do hexágono do Mapa-múndi: ' + rioHex + '.' : null, portoesHex: camHex ? 'Os caminhos vêm do hexágono do Mapa-múndi: ' + camHex + '.' : null }));

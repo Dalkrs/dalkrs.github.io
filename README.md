@@ -369,6 +369,13 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### "Sem caminho" é sem caminho nenhum (lote 443)
+
+- No Encontro, no Lago/Praia/Penhasco/Desfiladeiro e na Região livre, "Sem caminho" tira também os caminhos do hexágono do
+  Mapa-múndi, os da rosa e a trilha das situações que são a passagem (`K.poePassagem`: o chão fica livre, sem desenho).
+- O Mapa-múndi abre a janela com Estrada ou Trilha já marcada quando o hexágono tem caminho (`camDoHex`, `mundo/painel.js`).
+- Teste: `src/cenas/test/lote443.js`.
+
 ### Destruir o cenário e o fim da luta com o chefe (lotes 441 e 442)
 
 - `10i9-arremesso.js` (`Arremesso`, Shift+X): arremessar (voando ou rolando), derrubar no lugar, arremessar alguém, derrubar

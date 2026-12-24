@@ -212,7 +212,7 @@ function sorteados(k) {
   if (parte('regiao')) {
     const r = await ev(({ PE, DT }) => {
       const u = __tc, X = u.HexCena, R = u.Regiao, M = u.Encontro.motor, out = {};
-      const op = (h, o) => Object.assign({ bioma: h.ter, agua: 'nenhuma', caminho: 'nenhum', seed: 21, estilo: 'comum' }, o || {}, { hex: h });
+      const op = (h, o) => Object.assign({ bioma: h.ter, agua: 'nenhuma', caminho: 'trilha', seed: 21, estilo: 'comum' }, o || {}, { hex: h });
       const h0 = PE['0,0'], p = R.gerar(op(h0));
       out.hex = p.hex; out.vizinhos = p.vizinhos.slice().sort(); out.resumo = R.resumo(p);
       // a água dos vizinhos: o mar (com a praia), do lado dela
@@ -370,7 +370,7 @@ function sorteados(k) {
     ok(j(r.vizinhos) === j(['campo', 'montanha', 'savana']), 'os vizinhos do mapa nas bordas: ' + j(r.vizinhos));
     ok(r.rio.n >= 1 && r.rio.fora && r.rio.borda && r.rio.sit === 'riacho', 'o rio do mapa no lugar do riacho da situação, pela ponta exata da borda: ' + j(r.rio));
     ok(r.cam.every(Boolean) && r.cam.length === 3, 'o caminho da situação vai até as pontas do mapa (e o que sobra junta nele): ' + j(r.cam));
-    ok(r.camSem.every(Boolean), 'sem o caminho da situação, os do mapa mesmo assim: ' + j(r.camSem));
+    ok(r.camSem.every(x => !x), 'sem caminho, nem os do mapa (lote 443): ' + j(r.camSem));
     ok(r.camEstr.every(Boolean), 'na estrada (a curva), a estrada da situação com as pontas do mapa: ' + j(r.camEstr));
     ok(r.mar === 1 && r.marMoinho >= 1 && r.predioNaAgua === 0, 'a água dos vizinhos, fora do que a situação põe (nenhuma casa do moinho na água): ' + j([r.mar, r.marMoinho, r.predioNaAgua]));
     ok(r.cobre.every(Boolean), 'no pântano e na água, como sempre (o hexágono não entra): ' + j(r.cobre));
@@ -407,7 +407,7 @@ function sorteados(k) {
     g = await G();
     const depois = await ev(() => { const o = __tc.App.opt; return { regBio: o.regBio, regAgua: o.regAgua, regCam: o.regCam }; });
     ok(g.op.bioma === 'floresta' && g.plano.hex && g.plano.hex.k === '0,0' && j(depois) === j(antes), 'a Região livre já vem com o hexágono (o bioma dele), sem mexer no que a janela lembra: ' + j([g.op.bioma, depois]));
-    ok(/^Do Mapa-múndi: o rio entra pelo oeste e sai pelo nordeste\.$/.test(await page.locator('#reg-agua-hex').innerText()) && /^Do Mapa-múndi: a estrada vai do sul ao leste/.test(await page.locator('#reg-cam-hex').innerText()) && await page.locator('#reg-agua').count() === 0 && await page.locator('#reg-cam').count() === 0, 'a Água e o Caminho dizem o que vem do mapa');
+    ok(/^Do Mapa-múndi: o rio entra pelo oeste e sai pelo nordeste\.$/.test(await page.locator('#reg-agua-hex').innerText()) && /^Do Mapa-múndi: a estrada vai do sul ao leste/.test(await page.locator('#reg-cam-hex').innerText()) && await page.locator('#reg-agua').count() === 0 && await page.locator('#reg-cam').count() === 1, 'a Água e o Caminho dizem o que vem do mapa');
     ok(await page.locator('#ger-hex').isChecked(), 'a chave vale nas duas abas');
     await foto('14a-janela-regiao', await page.locator('.modal').boundingBox());
     // desligar a chave: o lugar de sempre (e as escolhas voltam)
