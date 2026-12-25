@@ -56,12 +56,16 @@ const ChaoAberto = (() => {
   Store.on('commit', e => { if (e.remote && e.sceneId === Store.S.current && isGM() && importa(e.ops)) { const ops = e.ops.slice(); setTimeout(() => Store.tx('O chão se abre', () => acertar(ops)), 0); } });
 
   /* ---------------- a chegada do boneco (em cada aparelho) ---------------- */
-  const vistos = new Set(), chega = new Map(), DUR = { chao: 1000, ceu: 620, circulo: 900, sombra: 900, raizes: 1000 };
-  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - a.t0 > a.d) chega.delete(id); return chega.size > 0; };
+  const vistos = new Set(), chega = new Map(), DUR = { chao: 1000, ceu: 620, circulo: 900, sombra: 900, raizes: 1000 }; let cenaVista = null;
+  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - (a.t0 || a.em + 5000) > a.d) chega.delete(id); return chega.size > 0; };
+  // (lote 452) sem comparar os relógios dos aparelhos: conta o que chegou com a cena já aberta
+  function olha(sc) {
+    if (!sc) return; const nova = sc.id !== cenaVista; cenaVista = sc.id;
+    for (const t of sc.tokens) if (t.ch) { const kv = t.id + ':' + t.ch.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && DUR[t.ch.k] && App.anim && !document.hidden) chega.set(t.id, { em: performance.now(), t0: 0, d: DUR[t.ch.k] }); }
+  }
   function noToken(c, t, cx, cy, r) {
     if (!t.ch) return;
-    const kv = t.id + ':' + t.ch.nt; if (!vistos.has(kv)) { vistos.add(kv); if (DUR[t.ch.k] && Math.abs(Date.now() - t.ch.nt) < 12000 && App.anim) chega.set(t.id, { t0: performance.now(), d: DUR[t.ch.k] }); }
-    const a = chega.get(t.id); if (!a) return;
+    const a = chega.get(t.id); if (!a) return; if (!a.t0) a.t0 = performance.now();
     const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)), f = 1 - Math.pow(1 - u, 3); if (u >= 1) return;
     if (t.ch.k === 'chao') { const tr = Math.sin(performance.now() / 22) * r * 0.05 * (1 - u); c.beginPath(); c.rect(cx - r * 2, cy - r * 4, r * 4, r * 5.05); c.clip(); c.translate(tr, (1 - f) * r * 2.1); }
     else if (t.ch.k === 'ceu') { const q = Math.min(1, u / 0.6); c.translate(0, -(1 - q * q) * r * 14); if (u > 0.6) { const k = Math.sin((u - 0.6) / 0.4 * Math.PI) * 0.16; c.translate(cx, cy + r); c.scale(1 + k, 1 - k); c.translate(-cx, -cy - r); } }
@@ -73,5 +77,5 @@ const ChaoAberto = (() => {
     const k = sp.inv.ch || '', cor = /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? hab.cor : '', m = hab.mk === 'nada' ? '' : hab.mk || { chao: 'erguido', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k] || Marcas.toqueDe(hab, false, sp) || '';
     return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && cor ? { c: cor } : null) : undefined;
   }
-  return { OBRA, CHEGA, obraDe, noToken, ativo, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
+  return { OBRA, CHEGA, obraDe, noToken, ativo, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
 })();

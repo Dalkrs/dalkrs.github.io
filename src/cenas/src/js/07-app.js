@@ -1,6 +1,8 @@
 /* ---------------------------------------------------------------
    7. APP — estado da interface, regras de permissão e ações comuns
    --------------------------------------------------------------- */
+// (lote 452) a hora do aparelho do mestre (App.desvio: quanto o relógio daqui está fora do dele)
+const horaMesa = () => Date.now() - (App.desvio || 0);
 const App = {
   viewer: 'gm',                     // 'gm' ou o id de um jogador
   tool: 'select',

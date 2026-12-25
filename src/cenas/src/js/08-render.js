@@ -289,6 +289,7 @@ const Render = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
+    { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
     // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
     if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {

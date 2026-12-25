@@ -975,6 +975,14 @@ const Nuvem = (() => {
     Store.emit('scene', S.current);
     setTimeout(Render.fit, 0);
   }
+  let tQueda = 0;
+  const depoisDoVoo = fn => { const ms = Arremesso.falta(); if (ms) setTimeout(fn, ms); else fn(); };
+  /* (lote 452) A hora do mestre, neste aparelho: a diferença sai do que acaba de chegar carimbado por ele (o menor atraso visto).
+     Serve para as marcas envelhecerem e os avisos aparecerem na hora certa, com o relógio daqui adiantado ou atrasado. */
+  function acertarHora(ops) {
+    let m = null; for (const op of ops) { const v = op.v || (op.t === 'upd' && op.p); if (!v) continue; const n = op.c === 'shapes' ? v.nt : op.c === 'tokens' ? (v.vo && v.vo.nt) || (v.ch && v.ch.nt) || (v.chefe && v.chefe.av && v.chefe.av.n) : 0; if (n > 0) m = Math.max(m || 0, n); }
+    if (m) { const d = Date.now() - m; App.desvio = App.desvio == null ? d : Math.min(App.desvio, d); }
+  }
   function receber() {
     clearTimeout(tReceber); tReceber = 0;
     if (modo !== 'jogador') return;
@@ -990,7 +998,7 @@ const Nuvem = (() => {
     andaresVistos = a.andares.map(x => x.id + ':' + x.nome);
     if (vazia || par.m.id !== S.current) {
       const mesmoPredio = !vazia && a.andares.some(x => x.id === S.current);
-      montar(par, mesmoPredio); trocou(); marcar('ok'); avisarAndares(); return;
+      App.desvio = null; montar(par, mesmoPredio); trocou(); marcar('ok'); avisarAndares(); return;
     }
     if (andaresVistos.join('|') !== antesAndares) avisarAndares();
     a = par;
@@ -1015,8 +1023,14 @@ const Nuvem = (() => {
     for (const b of caixa) if (!b.c || b.c === S.current) Proj.aplicarEm(alvo, b.ops.filter(op => op.t !== 'ping' && op.t !== 'item' && op.t !== 'andar'));
     registrarImgs(a.m.imgs); registrarImgs(a.v.imgs);
     const aqui = Store.scene(), seqAntes = aqui.expSeq || 0;
-    const ops = Proj.diferenca(aqui, alvo);
+    let ops = Proj.diferenca(aqui, alvo);
+    acertarHora(ops);
+    // (lote 452) o que voa cai antes: a cratera, o tremor e a parede quebrada esperam o fim do voo
+    const voa = op => { const v = op.c === 'tokens' && (op.v || op.p), t = v && v.vo && Store.get('tokens', op.id || (op.v && op.v.id)); return !!(v && v.vo) && !(t && t.vo && t.vo.nt === v.vo.nt); };
+    if ((ops.some(voa) || Arremesso.ativo()) && ops.some(Arremesso.daQueda)) ops = ops.filter(op => !Arremesso.daQueda(op) && !(op.t === 'ord' && op.c === 'shapes'));
     if (ops.length) Store.remoteIn(S.current, ops);
+    Arremesso.olha(Store.scene());
+    { const falta = Arremesso.falta(); if (falta) { clearTimeout(tQueda); tQueda = setTimeout(receber, falta); } }
     if ((Store.scene().expSeq || 0) !== seqAntes) { Vision.resetExplored(Store.scene()); Render.request(); }
     for (const p of Array.isArray(vp.pings) ? vp.pings : []) {
       if (!ehObj(p) || pingsVistos.has(p.id)) continue;
@@ -1025,8 +1039,8 @@ const Nuvem = (() => {
       if (p.k === 'custo') { if (p.para === eu && typeof PainelBarras !== 'undefined' && PainelBarras.pagouFaixa) PainelBarras.pagouFaixa(p); continue; }   // (lote 317)
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
-      if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') Marcas.tela(p.te); continue; }   // (lote 299)
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); } continue; }   // (lote 246; lote 318: o golpe da arma)
+      if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); continue; }   // (lote 299)
+      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)

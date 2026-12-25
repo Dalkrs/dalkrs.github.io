@@ -266,7 +266,7 @@ const MarcasArte = (() => {
   }
   // o que se mexe: enquanto a marca é nova (as brasas esfriam, a fumaça acaba); os brilhos da luz, do círculo… enquanto durar
   const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9 };
-  const idade = s => (s.nt ? Date.now() - s.nt : 1e12);
+  const idade = s => (s.nt ? horaMesa() - s.nt : 1e12);
   const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
   const temVida = sc => !!sc && sc.shapes.some(viva1);
   function vida(c, sc, now) {

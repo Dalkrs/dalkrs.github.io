@@ -84,7 +84,7 @@ const Chefe = (() => {
       const k = t.id + ':' + av.n;
       if (vistos.has(k)) continue;
       vistos.add(k);
-      if (Date.now() - av.n > 90000 || Date.now() - av.n < -60000) continue;      // velho: não mostra (quem entrou depois)
+      if (horaMesa() - av.n > 90000 || horaMesa() - av.n < -60000) continue;      // velho: não mostra (quem entrou depois)
       mostrar(t, av);
     }
   }

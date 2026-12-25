@@ -217,11 +217,22 @@ const Arremesso = (() => {
   }
 
   /* ---------------- o voo, em cada aparelho ---------------- */
-  const vistos = new Set(), voa = new Map();
-  const ativo = () => { const n = performance.now(); for (const [id, a] of voa) if (n - a.t0 > a.d) voa.delete(id); return voa.size > 0; };
+  /* (lote 452) Quem assiste não compara o relógio dele com o do mestre (dois aparelhos podem estar minutos fora um do outro, e o
+     voo sumia): o que vale é ter chegado agora, com a cena já aberta. O que já estava na cena quando ela abriu não se mexe.
+     a = { em (quando chegou), t0 (o primeiro quadro), ul (o último), d }: um quadro que demora (o mapa redesenhado) não come o voo. */
+  const vistos = new Set(), voa = new Map(); let cenaVista = null;
+  const acabou = (a, n) => (n - a.em > a.d + 5000) || (!!a.t0 && n - a.t0 > a.d && n - a.ul < 150);
+  const ativo = () => { const n = performance.now(); for (const [id, a] of voa) if (acabou(a, n)) voa.delete(id); return voa.size > 0; };
+  function olha(sc) {
+    if (!sc) return; const nova = sc.id !== cenaVista; cenaVista = sc.id;
+    for (const t of sc.tokens) if (t.vo) { const kv = t.id + ':' + t.vo.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && App.anim && !document.hidden) voa.set(t.id, { em: performance.now(), t0: 0, ul: 0, d: t.vo.d, kv }); }
+  }
+  const falta = () => { if (!ativo()) return 0; const n = performance.now(); let m = 0; for (const a of voa.values()) m = Math.max(m, a.t0 ? a.d - (n - a.t0) : a.d); return Math.max(30, m + 40); };
+  // o que a queda causa (a cratera, o risco, a parede que quebra) espera o objeto cair; a peça que saiu do mapa, não
+  const daQueda = op => op.c === 'walls' || (op.c === 'shapes' && op.t === 'add' && !!op.v && op.v.k === 'marca' && !(op.v.rem && op.v.rem.length));
   function noToken(c, t, cx, cy, r) {
-    const kv = t.id + ':' + t.vo.nt; if (!vistos.has(kv)) { vistos.add(kv); if (Math.abs(Date.now() - t.vo.nt) < 12000 && App.anim) voa.set(t.id, { t0: performance.now(), d: t.vo.d, kv }); }
-    const a = voa.get(t.id); if (!a || a.kv !== kv) return; const u = clamp((performance.now() - a.t0) / a.d, 0, 1); if (u >= 1) return; const k = t.vo.k;
+    const kv = t.id + ':' + t.vo.nt, a = voa.get(t.id); if (!a || a.kv !== kv) return; const n = performance.now(); if (!a.t0) a.t0 = n; else if (n - a.ul > 120) a.t0 += n - a.ul - 60; a.ul = n;
+    const u = clamp((n - a.t0) / a.d, 0, 1); if (u >= 1) return; const k = t.vo.k;
     if (k === 'tomba') { const q = u * u * u, s = 0.25 + 0.75 * q; c.translate(t.vo.x, t.vo.y - (1 - q) * r * 0.5); c.scale(s, 1 + (1 - q) * 0.5); c.translate(-t.vo.x, -t.vo.y); c.globalAlpha *= Math.min(1, 0.4 + u * 1.5); return; }
     const q = k === 'rola' ? 1 - Math.pow(1 - u, 1.7) : u, x = t.vo.x + (cx - t.vo.x) * q, y = t.vo.y + (cy - t.vo.y) * q, alto = k === 'voa' ? Math.sin(u * Math.PI) * Math.min(r * 5, Math.hypot(cx - t.vo.x, cy - t.vo.y) * 0.35) : 0;
     if (alto > 1) { c.save(); c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(x, y + r * 0.2, r * 0.8, r * 0.4, 0, 0, TAU); c.fill(); c.restore(); }
@@ -244,5 +255,5 @@ const Arremesso = (() => {
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Destruir o cenário', wide: true, cls: 'arr-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }
-  return { MODOS, op, pecaEm, casaEm, ponteEm, fazer, comecar, ativa, cancelar, clique, mover, desenhar, daFicha, doChefe, pedidoDe, noToken, ativo, limpa, cobre, abrir, pode };
+  return { MODOS, op, pecaEm, casaEm, ponteEm, fazer, comecar, ativa, cancelar, clique, mover, desenhar, daFicha, doChefe, pedidoDe, noToken, ativo, olha, falta, daQueda, limpa, cobre, abrir, pode };
 })();

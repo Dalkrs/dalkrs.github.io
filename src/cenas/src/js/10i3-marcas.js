@@ -257,7 +257,7 @@ const Marcas = (() => {
     const sc = Store.scene(); if (!sc) return 1;
     const d = (TIPOS[s.m] || {}).dur || (s.ateR != null || s.ateT != null ? 2 : 0); if (!d) return 1;
     if (s.ateR != null) { const rd = rodada(sc); return rd == null ? 1 : Math.max(0.25, Math.min(1, (s.ateR - rd) / d)); }
-    if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - Date.now()) / (d * SEG)));
+    if (s.ateT != null) return Math.max(0.25, Math.min(1, (s.ateT - horaMesa()) / (d * SEG)));
     return 1;
   }
   function limpar(sc, so) {

@@ -369,6 +369,13 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### O voo na tela de todos (lote 452)
+
+- Nunca comparar `Date.now()` daqui com um carimbo (`nt`) de outro aparelho: os relógios podem estar minutos fora. O que anima
+  é o que chegou com a cena já aberta (`Arremesso.olha`, `ChaoAberto.olha`); idade de marca e de aviso usa `horaMesa()`.
+- `Nuvem.receber` segura as marcas, as paredes, o tremor e a poeira da queda até o voo acabar (`Arremesso.daQueda`, `falta`).
+- Teste: `src/tests/voo-lote452.rede.test.js`.
+
 ### "Sem caminho" é sem caminho nenhum (lote 443)
 
 - No Encontro, no Lago/Praia/Penhasco/Desfiladeiro e na Região livre, "Sem caminho" tira também os caminhos do hexágono do
