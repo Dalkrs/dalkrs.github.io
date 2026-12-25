@@ -1107,7 +1107,7 @@ const Render = (() => {
       if (!gm && tk.hidden) continue;
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
-    if (sc.tokens.some(k => k.carga && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c, true);      // (lote 454) a aura de quem carrega o golpe
+    if (sc.dom || sc.ceu || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)

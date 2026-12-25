@@ -56,7 +56,7 @@ const { ok, end } = checker();
     await B.evaluate(() => { const D = Date.now; Date.now = () => D() + 200000; });      // o relógio do jogador, 3 minutos fora
     ok(await ate(() => B.evaluate(() => __tc.Store.scene().tokens.some(t => t.name === 'Boss'))), 'o jogador vê o Boss');
     // o jogador pede; nada muda até o mestre aceitar
-    await B.evaluate(() => { document.activeElement && document.activeElement.blur(); __tc.GolpeEsp.abrir(); }); await w(400); ok(await B.locator('[data-ge]').count() === 10 && await B.locator('#ge-bar').count() === 0, 'a tela do jogador: os dez, sem o gasto');
+    await B.evaluate(() => { document.activeElement && document.activeElement.blur(); __tc.GolpeEsp.abrir(); }); await w(400); ok(await B.locator('[data-ge]').count() === 5 && await B.locator('#ge-bar').count() === 0, 'a tela do jogador, sem o gasto');
     await B.locator('#ge-nm').fill('Raio Celeste'); await B.locator('[data-ge="choque"]').click(); await B.evaluate(() => { const s = __tc.Store.scene(), c = s.cell; __tc.GolpeEsp.clique({ x: 11.5 * c, y: 9.5 * c }); });
     ok(await ate(() => C.locator('.pedg').isVisible(), 15000), 'o pedido chega grande ao mestre'); ok(/Raio Celeste/.test(await C.locator('.pedg').innerText()) && await C.evaluate(() => !__tc.Store.scene().gp), 'com o nome; nada mudou ainda'); if (process.env.TC_SCRATCH) await M.screenshot({ path: process.env.TC_SCRATCH + '/golpe-pedido.png' });
     await C.locator('.pedg-sim').click(); ok(await ate(() => B.evaluate(() => { const g = __tc.Store.scene().gp; return !!g && g.k === 'choque'; }), 15000), 'aceito: o choque aparece para o jogador');

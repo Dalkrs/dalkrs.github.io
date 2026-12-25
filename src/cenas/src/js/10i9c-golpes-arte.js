@@ -34,7 +34,8 @@ const GolpeArte = (() => {
 
   /* ---- o que dura: o choque, a bola, o alvo no ar ---- */
   function dura(x, sc, g) {
-    const c = sc.cell, a = GolpeEsp.T(g.a), b = GolpeEsp.T(g.b); if (!mostra(a) || !mostra(b)) return; const [ax, ay] = tokC(a, sc), [bx, by] = tokC(b, sc), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, ra = GolpeEsp.raio(a), rb = GolpeEsp.raio(b), id = idade(g), t = calmo() ? 1 : performance.now() / 1000;
+    const c = sc.cell, a = GolpeEsp.T(g.a), b = GolpeEsp.T(g.b); if (!mostra(a) || (b && !mostra(b))) return; const [ax, ay] = tokC(a, sc), [bx, by] = tokC(b || a, sc), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, ra = GolpeEsp.raio(a), rb = GolpeEsp.raio(b || a), id = idade(g), t = calmo() ? 1 : performance.now() / 1000;
+    if (GolpeArteMais.dura[g.k]) return GolpeArteMais.dura[g.k](x, { sc, g, c, a, b, ax, ay, bx, by, L, ux, uy, ra, rb, id, t });
     if (g.k === 'choque') {
       const novo = g.n === 0 && id < 350 ? id / 350 : 1, p = macio(g.id, 0.5 + g.p * 0.14, 260), A = ra * 0.9, B = L - rb * 0.9, m = A + (B - A) * p, w = c * 0.55, X = ax + ux * m, Y = ay + uy * m, tr = calmo() ? 0 : Math.sin(t * 40) * c * 0.05;
       feixe(x, ax + ux * A, ay + uy * A, ax + ux * (A + (m - A) * novo), ay + uy * (A + (m - A) * novo), w * (1 + Math.max(0, g.p) * 0.2), g.c, t, 1); feixe(x, ax + ux * B, ay + uy * B, ax + ux * (B - (B - m) * novo), ay + uy * (B - (B - m) * novo), w * (1 + Math.max(0, -g.p) * 0.2), g.c2, t, 5);
@@ -48,7 +49,8 @@ const GolpeArte = (() => {
   }
   // o alvo no ar: o boneco sobe, a sombra fica no chão
   function noToken(c, t, cx, cy, r) {
-    const g = Store.scene() && Store.scene().gp; if (!g || g.k !== 'alto' || g.b !== t.id) return; const id = g.n ? 1e5 : idade(g), u = Math.min(1, id / 420), q = 1 - Math.pow(1 - u, 3), al = r * 5 * q + (calmo() ? 0 : Math.sin(performance.now() / 260) * r * 0.18), k = g.n && idade(g) < 260 ? Math.sin(idade(g) / 260 * Math.PI) : 0;
+    const g = Store.scene() && Store.scene().gp; if (g && g.k === 'punho' && g.b === t.id) { c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.8, r * 0.8, r * 0.35, 0, 0, TAU); c.fill(); c.restore(); c.translate(0, -r * (1.3 + (calmo() ? 0 : Math.sin(performance.now() / 300) * 0.1))); return; }
+    if (!g || g.k !== 'alto' || g.b !== t.id) return; const id = g.n ? 1e5 : idade(g), u = Math.min(1, id / 420), q = 1 - Math.pow(1 - u, 3), al = r * 5 * q + (calmo() ? 0 : Math.sin(performance.now() / 260) * r * 0.18), k = g.n && idade(g) < 260 ? Math.sin(idade(g) / 260 * Math.PI) : 0;
     c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.7, r * 0.6, r * 0.28, 0, 0, TAU); c.fill(); c.restore();
     c.translate(k * r * 0.5, -al - k * r); c.translate(cx, cy); c.rotate(calmo() ? 0.4 : Math.sin(performance.now() / 700) * 0.25 + k * 0.8); c.translate(-cx, -cy);
   }
@@ -56,14 +58,15 @@ const GolpeArte = (() => {
   /* ---- a aura de quem carrega ---- */
   function atras(x, sc, gm) {
     const c = sc.cell, t = calmo() ? 1.3 : performance.now() / 1000; x.save();
+    try { GolpeArteMais.chao(x, sc, c, t, idade); } catch (e) { /* enfeite */ }
     for (const k of sc.tokens) {
-      if (!k.carga || (k.hidden && !gm)) continue; const [cx, cy] = tokC(k, sc), r = GolpeEsp.raio(k), n = k.carga.n, cor = k.carga.c, sd = h1(k.id.length, k.id.charCodeAt(k.id.length - 1)) * 50;
+      const forma = !k.carga && k.brilho && k.conds.includes('transformado'); if (!(k.carga || forma) || (k.hidden && !gm)) continue; const [cx, cy] = tokC(k, sc), r = GolpeEsp.raio(k), n = forma ? 2 : k.carga.n, cor = forma ? k.brilho : k.carga.c, sd = h1(k.id.length, k.id.charCodeAt(k.id.length - 1)) * 50;
       // o chão que racha, mais comprido a cada carga
-      x.globalAlpha = 1; x.strokeStyle = 'rgba(24,18,14,0.85)'; x.lineWidth = c * 0.08; for (let i = 0; i < 2 + n; i++) { const a = h1(i, sd) * TAU; let X = cx + Math.cos(a) * r * 0.8, Y = cy + r * 0.5 + Math.sin(a) * r * 0.6, b = a; x.beginPath(); x.moveTo(X, Y); for (let j = 0; j < 3; j++) { b += (h1(i * 3 + j, sd) - 0.5) * 1.1; X += Math.cos(b) * r * (0.2 + n * 0.11); Y += Math.sin(b) * r * (0.2 + n * 0.11) * 0.8; x.lineTo(X, Y); } x.stroke(); }
+      x.globalAlpha = 1; x.strokeStyle = 'rgba(24,18,14,0.85)'; x.lineWidth = c * 0.08; if (!forma) for (let i = 0; i < 2 + n; i++) { const a = h1(i, sd) * TAU; let X = cx + Math.cos(a) * r * 0.8, Y = cy + r * 0.5 + Math.sin(a) * r * 0.6, b = a; x.beginPath(); x.moveTo(X, Y); for (let j = 0; j < 3; j++) { b += (h1(i * 3 + j, sd) - 0.5) * 1.1; X += Math.cos(b) * r * (0.2 + n * 0.11); Y += Math.sin(b) * r * (0.2 + n * 0.11) * 0.8; x.lineTo(X, Y); } x.stroke(); }
       // as labaredas em volta, que sobem
       const N = 14 + n * 6; for (let i = 0; i < N; i++) { const q = (t * (0.9 + h1(i, sd) * 0.7) + h1(sd, i)) % 1, a = h1(i, 7 + sd) * TAU, R = r * (0.75 + n * 0.09), X = cx + Math.cos(a) * R * (1 - q * 0.35), Y = cy + r * 0.45 + Math.sin(a) * R * 0.55 - q * r * (1.1 + n * 0.45), s = c * (0.1 + n * 0.03) * (1.4 - q); quad(x, X, Y, s, q < 0.3 ? '#ffffff' : q < 0.65 ? clareia(cor, 0.45) : cor, 1); }
       anel(x, cx, cy + r * 0.4, r * (0.95 + n * 0.08 + Math.sin(t * 7) * 0.04), c * 0.07, cor, 0.9);
-      if (n >= 2) for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + sd, R = r * (1.25 + h1(i, 4) * 0.35), al = (0.35 + 0.4 * h1(i, 8)) * n * 0.3 * r + Math.sin(t * 2.4 + i) * r * 0.12, X = cx + Math.cos(a) * R, Y = cy + r * 0.5 + Math.sin(a) * R * 0.55; quad(x, X, Y + c * 0.03, c * 0.14, '#000000', 0.3); quad(x, X, Y - al, c * (0.13 + h1(i, 1) * 0.1), i % 2 ? '#8b7a66' : '#6b5c4c', 1); }      // as pedras que flutuam
+      if (n >= 2 && !forma) for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + sd, R = r * (1.25 + h1(i, 4) * 0.35), al = (0.35 + 0.4 * h1(i, 8)) * n * 0.3 * r + Math.sin(t * 2.4 + i) * r * 0.12, X = cx + Math.cos(a) * R, Y = cy + r * 0.5 + Math.sin(a) * R * 0.55; quad(x, X, Y + c * 0.03, c * 0.14, '#000000', 0.3); quad(x, X, Y - al, c * (0.13 + h1(i, 1) * 0.1), i % 2 ? '#8b7a66' : '#6b5c4c', 1); }      // as pedras que flutuam
       if (n >= 4) raios(x, cx, cy, r * 1.9, n - 2, clareia(cor, 0.6), t, c * 0.06);
     }
     x.restore();
@@ -77,6 +80,7 @@ const GolpeArte = (() => {
       const T0 = n - s.t0; if (T0 < 0) continue; const P = s.pts || [], a = GolpeEsp.T(s.a), b = GolpeEsp.T(s.b); if ((a && !mostra(a)) || (b && !mostra(b))) continue;
       try {
         if (s.g === 'pulso' && a) { const [X, Y] = tokC(a, sc), r = GolpeEsp.raio(a), u = T0 / s.ms; anel(x, X, Y, r * (0.8 + u * (1 + s.n * 0.35)), c * 0.22 * (1 - u), s.c, 1 - u * 0.5); anel(x, X, Y, r * (0.6 + u * (0.8 + s.n * 0.25)), c * 0.12 * (1 - u), '#ffffff', 1 - u); }
+        else if (GolpeArteMais.passa[s.g]) GolpeArteMais.passa[s.g](x, { s, T0, P, c, a, b, sc, t: n / 1000 });
         else if (s.g === 'impacto') estouro(x, P[0][0], P[0][1], c * s.r, (T0 - (s.n ? 320 : 0)) / (s.ms - (s.n ? 320 : 0)), s.c, c, s.seed);
         else if (s.g === 'alto') { estouro(x, P[0][0], P[0][1] - (s.n ? GolpeEsp.raio(b || a) * 5 : 0), c * 1.1, (T0 - (s.n ? 350 : 220)) / 450, s.c, c, s.seed); if (!s.n && T0 > 220) for (let i = 0; i < 6; i++) { const u = (T0 - 220) / 480, X = P[0][0] + (h1(i, s.seed) - 0.5) * c; x.globalAlpha = 1; x.strokeStyle = i % 2 ? '#ffffff' : s.c; x.lineWidth = c * 0.08; x.beginPath(); x.moveTo(X, P[0][1] - u * c * 1.2); x.lineTo(X, P[0][1] - Math.min(1, u * 1.6) * c * 3); x.stroke(); } }
         else if (s.g === 'atravessar' || s.g === 'arrastar') {
@@ -102,5 +106,5 @@ const GolpeArte = (() => {
     }
     x.restore();
   }
-  return { frente, atras, noToken };
+  return { frente, atras, noToken, h1, quad, disco, anel, feixe, clareia, raios, estouro, riscos, poeira, bola, calmo };
 })();

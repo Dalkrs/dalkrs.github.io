@@ -369,6 +369,16 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Os golpes especiais, segunda leva (lote 455)
+
+- `10i9a-golpes-mais.js` (`GolpeMais`, chamado pelo `GolpeEsp` com as ferramentas dele): chuva, contra-ataque, duelo, punho,
+  esfera, golpe do céu, lâminas, correntes, domínio, transformação, cópias e último suspiro. A tela tem 4 abas (`LISTA[5]`).
+- Na cena: `sc.dom` (o domínio; `mr: 0` esconde a regra dos jogadores) e `sc.ceu` (cai na rodada seguinte, na vez de quem fez).
+  No token: `t.sus` (só o mestre libera), `t.brilho` (a aura da forma) e `t.cop` (o verdadeiro; nunca vai para os jogadores).
+- As lâminas: o golpe é aceito uma vez; cada lâmina do jogador vai direto (`op.g = 'lamina'`).
+- `t.vo.m` aceita um 4º número: até quando o boneco fica parado no ponto do meio.
+- `10i9d-golpes-arte-mais.js` (`GolpeArteMais`): o desenho. Testes: `lote455.js`, `golpes-lote455.rede.test.js`.
+
 ### Os golpes especiais (lote 454)
 
 - `10i9b-golpes-especiais.js` (`GolpeEsp`, Shift+S): dez golpes de batalha de anime. `LISTA` diz os cliques de cada um. O mestre

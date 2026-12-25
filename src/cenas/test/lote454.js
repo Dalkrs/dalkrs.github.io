@@ -15,8 +15,8 @@ let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
   const janela = async () => { await page.waitForSelector('.cm-pegos', { timeout: 6000 }).catch(() => {}); return (await page.locator('.cm-pegos').count()) ? page.locator('.cm-pegos').innerText() : ''; }, fecha = async () => { const b = page.locator('.modal button', { hasText: /Ninguém leva|Fechar/ }); if (await b.count()) await b.first().click(); await w(200); };
   await ev(() => { tk('Dain', 6, 9); tk('Astie', 11, 9); tk('Kairo', 6, 12); tk('Boss', 17.6, 3.6, { color: '#a03030' }); });
   // a tela
-  await page.keyboard.press('Shift+S'); await w(); ok(await page.locator('.ge-modal [data-ge]').count() === 10, 'Shift+S abre a tela com os dez'); await foto('tela');
-  await page.locator('#ge-nm').fill('Punho do Dragão'); await page.locator('#ge-cin button', { hasText: 'Sim' }).click(); await page.locator('[data-ge="cinema"]').click(); ok(await ev(() => __tc.GolpeEsp.ativa()), 'pede o clique em quem faz');
+  await page.keyboard.press('Shift+S'); await w(); ok(await page.locator('.ge-modal [data-ge]').count() === 5, 'Shift+S abre a tela na primeira aba'); await foto('tela');
+  await page.locator('#ge-nm').fill('Punho do Dragão'); await page.locator('#ge-cin button', { hasText: 'Sim' }).click(); await page.locator('[data-aba="Cena"]').click(); await page.locator('[data-ge="cinema"]').click(); ok(await ev(() => __tc.GolpeEsp.ativa()), 'pede o clique em quem faz');
   await ev(() => { const s = __tc.Store.scene(), c = s.cell; __tc.GolpeEsp.clique({ x: 6.5 * c, y: 9.5 * c }); }); await w(600); ok(/Punho do Dragão/i.test(await page.locator('#golpeCartela').innerText()), 'a cartela com o nome'); await foto('cinema'); await w(2700); ok(await page.locator('#golpeCartela').count() === 0, 'a cartela sai sozinha');
   // choque
   await faz({ g: 'choque', a: 'Dain', b: 'Astie', c: '#5ab8ff' }); await w(900); await foto('choque'); ok((await gp()).k === 'choque' && /Choque de poderes/.test(await page.locator('#gePainel').innerText()), 'o choque e o painel');
