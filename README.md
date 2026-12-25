@@ -4996,3 +4996,11 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 ## As ilhas flutuantes têm fundo (lote 468)
 
 `ilhasFundas` (em `06z-pixel.js`) roda nos mapas com `px.ceu`: separa cada ilha (as pontes, `w`, não contam) e pinta, só no vazio, a terra da beira, a rocha que afina para baixo, cipós, cristais, pedras soltas e a sombra nas nuvens. É só desenho: as cenas já criadas mudam sozinhas, e onde se pisa continua igual.
+
+### Lote 469: 21 portais novos e a dimensão de Karvevas
+
+- `10i9j-portais-novos.js`: `PortalKit.novo(id, o)` registra de uma vez os dados do portal, o desenho (dentro, borda, o que cai) e a corrupção. Para criar outro tipo, é uma chamada dessas.
+- `10i9k-portais-deuses.js`: celestial, estelar, espelho, tinta, relógio e os cinco do mundo do Bruno; e `Fronteira`, o encontro de duas corrupções.
+- O Eco: `baixo()` guarda as ondas por portal; cada anel redesenha o chão esticado. Só conta token que quem olha enxerga (`tokShown`).
+- `tokNaoSumiu(t)` em `07-app.js`: o desenho do token agora respeita `invisReal`, `banido` e a armadilha armada na tela do jogador.
+- Teste: `src/cenas/test/lote469.js`.

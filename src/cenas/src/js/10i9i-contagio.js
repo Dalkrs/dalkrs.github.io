@@ -69,12 +69,14 @@ const Contagio = (() => {
   const BR = 0.45;
   function pinta(q, p, sc, r0, r1) {
     const { k, x: g, base: bs } = q, c = sc.cell, W = q.cv.width, H = q.cv.height, cx = p.x / c * k, cy = p.y / c * k, fora = (r1 + 3.2 + (p.f === 'fenda' ? p.r : 0)) * k, X0 = clamp(Math.floor(cx - fora), 0, W), Y0 = clamp(Math.floor(cy - fora), 0, H), X1 = clamp(Math.ceil(cx + fora), 0, W), Y1 = clamp(Math.ceil(cy + fora), 0, H), w = X1 - X0, hh = Y1 - Y0; if (w < 1 || hh < 1) return;
-    const im = g.getImageData(X0, Y0, w, hh), o = im.data, t = T[p.j], s = sem(p), fenda = p.f === 'fenda', a2 = Math.max(0, r0 - 3.4 - BR), P2 = 16 / k, vaz = p.j;
+    const im = g.getImageData(X0, Y0, w, hh), o = im.data, t = T[p.j], s = sem(p), fenda = p.f === 'fenda', a2 = Math.max(0, r0 - 3.4 - BR), P2 = 16 / k, vaz = p.j, E = { s, k, bs, W, p, c, px: p.x / c, py: p.y / c };
     for (let yy = 0; yy < hh; yy++) for (let xx = 0; xx < w; xx++) {
       const X = X0 + xx, Y = Y0 + yy, i = (yy * w + xx) * 4, dq = Math.hypot(X - cx, Y - cy) / k; if (!fenda && (dq < a2 || dq > r1 + 3.2)) continue;
       const sx = (X + 0.5) / k, sy = (Y + 0.5) / k, d = dist(p, sx, sy, c); if (d > r1 || d < r0 - BR - 0.02) continue;
+      if (q.out && q.out.some(u => dist(u[0], sx, sy, c) < u[1] - (r1 - d))) { o[i + 3] = 0; continue; }      // (lote 469) ali a outra corrupção chegou antes
       const by = BAY[(Y * P2 & 3) * 4 + (X * P2 & 3)] / 16, borda = r1 - d < BR; if (borda) { const z = t.beira[by < 0.4 ? 0 : by < 0.62 ? 1 : 2]; if (vaz === 'vazio' ? r1 - d < BR * by * 1.6 : r1 - d < BR * by) { if (o[i + 3] && r1 - d < BR * 0.3) continue; } o[i] = z[0]; o[i + 1] = z[1]; o[i + 2] = z[2]; o[i + 3] = 255; continue; }
       let bx = X, by2 = Y; const qx = Math.floor(sx / 2), qy = Math.floor(sy / 2), hb = h2(qx, qy, s + 3);
+      if (t.fonte) { const f = t.fonte(X, Y, sx, sy, s, k); bx = clamp(f[0], 0, W - 1); by2 = clamp(f[1], 0, H - 1); }
       if (vaz === 'dimensional' && hb > 0.45) { bx = clamp(X + Math.round((h2(qx, qy, s + 7) - 0.5) * 3 * k), 0, W - 1); by2 = clamp(Y + Math.round((h2(qx, qy, s + 8) - 0.5) * 3 * k), 0, H - 1); }
       const j = (by2 * W + bx) * 4, r = bs ? bs[j] : 90 + ruido(sx * 2, sy * 2, s) * 70, v = bs ? bs[j + 1] : r, b = bs ? bs[j + 2] : r, L = (r * 0.3 + v * 0.59 + b * 0.11) / 255, liq = bs && b > r + 26 && b > v + 6; let z;
       if (liq) { const n = ruido(sx * 1.1 + 40, sy * 2.2, s + 11) * 4 + by * 0.9; z = t.liq[clamp(Math.floor(n), 0, 3)]; }
@@ -85,6 +87,7 @@ const Contagio = (() => {
       else if (vaz === 'vazio') { const bu = n1 * 0.75 + n2 * 0.25; if (bu > 0.66) { z = h2(X, Y, s) > 0.991 ? [244, 236, 255] : [0, 0, 3]; } else if (bu > 0.645) z = [122, 74, 216]; else if (bu > 0.62) z = [30, 16, 56]; else if (veia < 0.018) z = [0, 0, 3]; }
       else if (vaz === 'espirito') { const on = (Math.hypot(sx - p.x / c, sy - p.y / c) + (n2 - 0.5) * 0.5) % 3; if (on < 0.09) z = [255, 255, 255]; else if (on < 0.2 && by > 0.5) z = [168, 220, 255]; else if (h2(Math.floor(sx * 8), Math.floor(sy * 8), s) > 0.985) z = [255, 196, 222]; }
       else if (vaz === 'arcano') { const gx = Math.floor(sx + 0.5), gy = Math.floor(sy + 0.5), ax = Math.abs(sx - gx), ay = Math.abs(sy - gy), li = 1.01 / 16, m = (ax < li / 1.9 && h2(gx, Math.floor(sy), s) > 0.62) || (ay < li / 1.9 && h2(Math.floor(sx), gy, s + 1) > 0.62), no = ax < li * 2 && ay < li * 2 && h2(gx, gy, s + 4) > 0.7; if (no) z = ax < li && ay < li ? [255, 246, 208] : [255, 194, 58]; else if (m) z = by > 0.3 ? [255, 194, 58] : [168, 116, 26]; }
+      if (t.px) { E.X = X; E.Y = Y; E.sx = sx; E.sy = sy; E.L = L; E.by = by; E.n1 = n1; E.n2 = n2; E.veia = veia; E.liq = liq; E.r = r; E.v = v; E.b = b; E.hb = hb; E.z = z; E.j = j; E.d = d; z = t.px(E) || z; }
       o[i] = z[0]; o[i + 1] = z[1]; o[i + 2] = z[2]; o[i + 3] = 255;
     }
     g.putImageData(im, X0, Y0);
@@ -93,7 +96,7 @@ const Contagio = (() => {
   function apaga(q, p, sc, r) { const { k, x: g } = q, W = q.cv.width, H = q.cv.height, im = g.getImageData(0, 0, W, H), o = im.data, c = sc.cell, s2 = k === 16 ? 2 : 1; for (let Y = 0; Y < H; Y += s2) for (let X = 0; X < W; X += s2) { const i = (Y * W + X) * 4; if (!o[i + 3] || dist(p, (X + s2 / 2) / k, (Y + s2 / 2) / k, c) <= r) continue; for (let a = 0; a < s2; a++) for (let b = 0; b < s2; b++) if (X + b < W && Y + a < H) o[((Y + a) * W + X + b) * 4 + 3] = 0; } g.putImageData(im, 0, 0); }
 
   /* ---------------- o que brota em cima dela ---------------- */
-  function brotos(p, sc) { const out = [], s = sem(p), c = sc.cell, den = { infernal: 0.13, dimensional: 0.1, vazio: 0.09, espirito: 0.2, arcano: 0.11 }[p.j]; for (let y = 0; y < sc.rows; y++) for (let x = 0; x < sc.cols; x++) if (h2(x, y, s + 31) < den) { const X = x + 0.25 + h2(x, y, s + 32) * 0.5, Y = y + 0.4 + h2(x, y, s + 33) * 0.5, d = dist(p, X, Y, c); if (d > p.r + 0.6) out.push([X * c, Y * c, d, h2(x, y, s + 34), h2(x, y, s + 35)]); } return out.sort((a, b) => a[1] - b[1]).slice(0, 900); }
+  function brotos(p, sc) { const out = [], s = sem(p), c = sc.cell, den = { infernal: 0.13, dimensional: 0.1, vazio: 0.09, espirito: 0.2, arcano: 0.11 }[p.j] || T[p.j].den; for (let y = 0; y < sc.rows; y++) for (let x = 0; x < sc.cols; x++) if (h2(x, y, s + 31) < den) { const X = x + 0.25 + h2(x, y, s + 32) * 0.5, Y = y + 0.4 + h2(x, y, s + 33) * 0.5, d = dist(p, X, Y, c); if (d > p.r + 0.6) out.push([X * c, Y * c, d, h2(x, y, s + 34), h2(x, y, s + 35)]); } return out.sort((a, b) => a[1] - b[1]).slice(0, 900); }
   const G = GolpeArte, { h1, quad, disco, anel } = G;
   const poli = (x, l, cor) => { x.globalAlpha = 1; x.fillStyle = cor; x.beginPath(); l.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); x.fill(); }, risco = (x, a, b, c, d, w, cor) => { x.globalAlpha = 1; x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
   // (X, Y) o pé; g de 0 a 1 o quanto já nasceu; a e b, o acaso de cada um
@@ -124,13 +127,18 @@ const Contagio = (() => {
       if (!p.co) { quadros.delete(p.id); continue; } const q = quadro(p, sc), al = alvo(p, sc), n = performance.now(), dt = q.visto ? Math.min(0.2, (n - q.visto) / 1000) : 0; q.visto = n;
       // chega macio no raio de agora (o primeiro quadro já nasce no tamanho certo)
       if (q.m == null) q.m = desde(p) < 400 && al < p.r + 1 ? 0 : al; else q.m += (al - q.m) * Math.min(1, dt * (al < q.m ? 6 : 1.6)); const alvoM = Math.abs(al - q.m) < 0.02 ? al : q.m;
+      { const l = sc.por.filter(o => o !== p && o.co).map(o => [o, (quadros.get(o.id) || {}).m || alvo(o, sc)]).filter(o => Math.hypot(o[0].x - p.x, o[0].y - p.y) < (o[1] + alvoM + 6 + (p.f === 'fenda' ? p.r : 0) + (o[0].f === 'fenda' ? o[0].r : 0)) * c); q.out = l.length ? l : null; }
       if (alvoM - q.r >= (sc.cols * sc.rows > 2600 ? 0.3 : 0.18) || (alvoM > q.r && alvoM === al && al - q.r > 0.01 && p.co.v === '0')) { pinta(q, p, sc, q.r, alvoM); q.r = alvoM; } else if (q.r - alvoM > 0.35 || (alvoM <= 0.02 && q.r > 0)) { apaga(q, p, sc, alvoM); q.r = alvoM; }
       if (q.r <= 0) continue; x.globalAlpha = 1; x.imageSmoothingEnabled = false; x.drawImage(q.cv, 0, 0, sc.cols * c, sc.rows * c);
-      const v = App.view, st = document.getElementById('stage'), vw = (st ? st.clientWidth : 1400) / v.z, vh = (st ? st.clientHeight : 800) / v.z, tb = calmo ? 1 : t; let k = 0;
-      for (const [X, Y, d, a, b] of q.bro) { if (d > q.r - 0.7 || X < v.x - c || Y < v.y - c || X > v.x + vw + c || Y > v.y + vh + c * 2) continue; if (++k > 260) break; const g = Math.min(1, (q.r - 0.7 - d) / 1.4), g2 = g < 0.8 ? g * 1.35 : 1.08 - (g - 0.8) * 0.4; BROTO[p.j](x, X, Y, c, g2, a, b, tb); }
-      const [c1, c2, c3, sobe] = AR[p.j]; if (!calmo) for (let i = 0; i < 46; i++) { const z = (t * (0.18 + h1(i, 2) * 0.22) + h1(i, 4)) % 1, f = Math.floor(t * (0.18 + h1(i, 2) * 0.22) + h1(i, 4)), X = v.x + h1(i + f * 3, 6) * vw, Y = v.y + h1(i, 8 + f) * vh; if (Math.hypot(X - p.x, Y - p.y) > (q.r - 0.5) * c) continue; quad(x, X + Math.sin(z * 6 + i) * c * 0.2, Y + z * sobe * c, c * 0.13 * (1.15 - z), z < 0.35 ? c1 : z < 0.7 ? c2 : c3, 1); }
+      const v = App.view, st = document.getElementById('stage'), vw = (st ? st.clientWidth : 1400) / v.z, vh = (st ? st.clientHeight : 800) / v.z, tb = calmo ? 1 : t, V = T[p.j]; let k = 0;
+      const env = { p, q, sc, c, t: tb, calmo, v, vw, vh, toks: sc.tokens.filter(z => !z.prop && tokShown(z, sc) && dentro(p, q, ...tokC(z, sc).slice(0, 2), c, 0.3)) }; if (V.baixo) try { V.baixo(x, env); } catch (e) { console.warn(e); }
+      for (const [X, Y, d, a, b] of q.bro) { if (d > q.r - 0.7 || X < v.x - c || Y < v.y - c || X > v.x + vw + c || Y > v.y + vh + c * 2) continue; if (q.out && q.out.some(o => dist(o[0], X / c, Y / c, c) < o[1] - (q.r - d))) continue; if (++k > (V.max || 260)) break; const g = Math.min(1, (q.r - 0.7 - d) / 1.4), g2 = g < 0.8 ? g * 1.35 : 1.08 - (g - 0.8) * 0.4; BROTO[p.j](x, X, Y, c, g2, a, b, tb, env); }
+      if (V.vivo) try { V.vivo(x, env); } catch (e) { console.warn(e); }
+      const [c1, c2, c3, sobe] = AR[p.j]; if (!calmo) for (let i = 0; i < 46; i++) { const z = (t * (0.18 + h1(i, 2) * 0.22) + h1(i, 4)) % 1, f = Math.floor(t * (0.18 + h1(i, 2) * 0.22) + h1(i, 4)), X = v.x + h1(i + f * 3, 6) * vw, Y = v.y + h1(i, 8 + f) * vh; if (Math.hypot(X - p.x, Y - p.y) > (q.r - 0.5) * c) continue; quad(x, X + Math.sin(z * 6 + i) * c * 0.2 + z * (V.lado || 0) * c, Y + z * sobe * c, c * 0.13 * (1.15 - z), z < 0.35 ? c1 : z < 0.7 ? c2 : c3, 1); }
     }
   }
+  // (lote 469) onde (x, y), em pontos do mapa, já é desta corrupção
+  function dentro(p, q, x, y, c, f) { const d = dist(p, x / c, y / c, c); return d < q.r - (f || 0) && !(q.out && q.out.some(o => dist(o[0], x / c, y / c, c) < o[1] - (q.r - d))); }
   const esperando = sc => !!(sc && sc.por && sc.por.some(p => p.co));
-  return { NOME, limpa, ligar, cresce, curar, naRodada, nela, pega, linha, alvo, maximo, desenhar, esperando, dist, quadros };
+  return { NOME, limpa, ligar, cresce, curar, naRodada, nela, pega, linha, alvo, maximo, desenhar, esperando, dist, dentro, quadros, reg: { T, NOME, COND, AR, BROTO, R, hx, h2, ruido, poli, risco } };
 })();

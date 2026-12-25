@@ -1117,9 +1117,9 @@ const Render = (() => {
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
-    for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && ilVe(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && ilVe(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); }      // (lote 133) a roupa: a capa atrás, o resto por cima
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && ilVe(tk)))) drawTokenTop(c, tk, sc, px);
+    for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); }      // (lote 133) a roupa: a capa atrás, o resto por cima
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) drawTokenTop(c, tk, sc, px);
     if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }
     if (typeof ChefeArena !== 'undefined') { try { ChefeArena.desenhar(c, sc); } catch (e) { console.error(e); } }      // (lote 415) as correntes e os ícones da arena do chefe      // (lote 391) o aviso, o impacto, o chão que racha
     Rondas.selos(c, sc, px);
@@ -2307,7 +2307,7 @@ const Render = (() => {
     drawPings(sc, px, ts);
     if (GolpeEsp.ativo()) emPixel(sc, () => GolpeArte.frente(ctx, sc), px, 16);      // (lote 454) os golpes especiais
     // (lote 462) quem está sendo pego por um golpe aparece por cima do efeito; por cima dele, só o que segura na borda (os dedos, os grilhões, o escudo)
-    { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && ilVe(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
+    { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
     treme = [0, 0];

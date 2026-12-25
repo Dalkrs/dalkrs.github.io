@@ -83,6 +83,14 @@ function ilVe(t) {
   const alvo = Store.get('tokens', t.il);
   return !!alvo && ownsTok(alvo);
 }
+/* (lote 469) O que tira o desenho do token da tela do jogador além da névoa (que é pintada por cima): a ilusão, a armadilha armada, o
+   banido e o invisível de verdade. Antes o desenho só olhava a ilusão, e o invisível continuava aparecendo para todo mundo. */
+function tokNaoSumiu(t) {
+  if (isGM()) return true;
+  const cs = t.conds || [];
+  if (t.armd && !Armadilhas.ve(t)) return false;
+  return !cs.includes('banido') && (!cs.includes('invisReal') || ownsTok(t)) && ilVe(t);
+}
 function tokShown(t, sc) {
   if (isGM()) return true;
   if (t.hidden) return false;
