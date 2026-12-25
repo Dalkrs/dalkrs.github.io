@@ -117,7 +117,7 @@ const EfeitosMestre = (() => {
     const { field, toggle, note } = UI.kit;
     UI.modal({
       title: 'Lançar um efeito', wide: true, cls: 'efm-modal',
-      body: h('div', {}, h('div', { class: 'efm-ops' },
+      body: h('div', {}, h('button', { type: 'button', class: 'btn efm-portal', id: 'efm-portais', onclick: () => { UI.closeModal(); Portais.abrir(); } }, '🌀 Portais e fendas…'), h('div', { class: 'efm-ops' },
         field('Tamanho (quadrados)', seg('efm-tam', () => op.r, TAMS, v => { op.r = v; }), 'stack'), field('Forma', seg('efm-forma', () => op.f, FORMAS, v => { op.f = v; }), 'stack'),
         field('Quando', seg('efm-quando', () => op.quando, [['ja', 'Agora'], ['arm', 'Quando alguém pisar']], v => { op.quando = v; }), 'stack'), toggle('efm-marca', op.marca, v => { op.marca = v; }, 'Muda o chão e o cenário')),
       grade({ pre: 'efm', sel: () => '', aoEscolher: id => { UI.closeModal(); mira = { id, p: null, a: null }; usei(id); aviso(); Render.request(); } }), note('Clique num efeito e depois no mapa. Todos na mesa veem.')),

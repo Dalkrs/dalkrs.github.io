@@ -50,12 +50,12 @@ const Empurrao = (() => {
         h('div', { class: 'emp-bl' }, h('span', { class: 'ge-rot', text: o.ids.length > 1 ? '3. Para que lado?' : '2. Para que lado?' }), h('div', { class: 'emp-rosa', role: 'group', 'aria-label': 'Direção' }, SETAS.map(s => { const v = s ? s[1] : null, on = o.dir === v; return h('button', { type: 'button', class: 'emp-s' + (on ? ' on' : '') + (s ? '' : ' meio'), id: 'emp-d-' + (s ? s[1] : 'auto'), 'aria-pressed': on ? 'true' : 'false', title: s ? null : o.puxa ? 'Para perto do centro' : 'Para longe de onde veio o golpe', text: s ? s[0] : o.puxa ? 'Perto' : 'Longe', onclick: () => dirDe(v) }); }))),
         h('div', { class: 'emp-bs' }, bt('emp-ok', o.bt || (o.k === 'desvia' ? 'Desviar' : o.k === 'anda' ? 'Mover' : o.puxa ? 'Puxar' : 'Arremessar'), vai, 'prim'), bt('emp-nao', o.ok ? 'Sem arremessar' : 'Deixar no lugar', nao, ''), o.cancela ? bt('emp-cancela', 'Cancelar', cancelar, 'fraco') : null)),
       h('div', { class: 'emp-dica' }, h('b', { text: 'Clique no mapa' }), ` onde ${quem} ${um ? 'vai' : 'vão'} ${o.k === 'desvia' || o.k === 'anda' ? 'parar' : 'cair'}. Ou escolha a distância e o lado acima.`));
-    if (pnl) pnl.replaceWith(cx); else (document.getElementById('stage') || document.body).append(cx); pnl = cx; document.body.classList.add('emp-aberto'); lugar(o); const f = document.getElementById(foco && /^emp-/.test(foco) ? foco : 'emp-ok'); if (f) f.focus({ preventScroll: true }); Render.request();
+    if (pnl) pnl.remove(); pnl = cx; document.body.classList.add('emp-aberto'); lugar(o); const f = document.getElementById(foco && /^emp-/.test(foco) ? foco : 'emp-ok'); if (f) f.focus({ preventScroll: true }); Render.request();
   }
   // o painel não tapa quem vai voar: com a pessoa na metade de baixo da tela, ele vai para cima
   function lugar(o) {
     if (o.alto == null) { const v = App.view, st = document.getElementById('stage'), H = st ? st.clientHeight : 700, l = o.ids.map(id => (cen(T(id))[1] - v.y) * v.z); o.alto = l.reduce((a, b) => a + b, 0) / l.length > H * 0.5; }
-    pnl.style.bottom = o.alto ? 'auto' : '44px'; pnl.style.top = o.alto ? '84px' : 'auto'; document.body.style.setProperty('--sobe', o.alto ? '0px' : Math.round(pnl.offsetHeight + 10) + 'px');
+    pnl.classList.toggle('na-dock', !o.alto); if (o.alto) Avisos.emcima(pnl); else Avisos.embaixo(pnl);
   }
   // de onde a pessoa sai: onde ela está, ou onde o golpe a leva antes (ini)
   const saida = id => ab.ini[id] || cen(T(id));

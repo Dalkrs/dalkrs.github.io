@@ -161,5 +161,5 @@ const Reforco = (() => {
         UI.toast(n + ' × ' + m.name + ' guardados em ' + t.name + '.', { action: 'Desfazer', run: Tools.undo });
       } }] });
   }
-  return { eReforco, grupos, soltar, naRodada, naFase, guardar, soltouEm, secao, foto };
+  return { lugares, eReforco, grupos, soltar, naRodada, naFase, guardar, soltouEm, secao, foto };
 })();

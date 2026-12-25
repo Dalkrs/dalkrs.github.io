@@ -2057,7 +2057,27 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .emp-bs { display: flex; flex-direction: column; gap: 6px; }
 .emp-dica { font-size: 15px; opacity: .85; }
 .ge-rot { font-size: 16px; font-weight: 700; margin-right: 4px; }
-body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position: relative; bottom: var(--sobe, 0px); z-index: 36; }
+/* (lote 466) os avisos dos golpes entram na fila de baixo do mapa (.dock), entre os recados e a barra do token: um empurra o outro, nenhum tapa */
+.ge-painel.na-dock, .passos.na-dock { position: relative; left: auto; top: auto; bottom: auto; transform: none; z-index: 1; }
+.ge-painel.na-dock:not(.emp-painel) { flex-direction: row; align-items: center; gap: 10px; max-width: min(860px, 100%); padding: 6px 8px 6px 14px; pointer-events: auto; }
+.ge-painel.na-dock.emp-painel { pointer-events: auto; max-width: min(860px, 100%); }
+.ge-lins { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.na-dock .ge-lins .ge-b { min-height: 38px; padding: 4px 14px; font-size: 15px; }
+.na-dock .ge-tit b { font-size: 18px; }
+.ge-min { align-self: center; min-width: 38px; min-height: 38px; padding: 0; }
+.ge-mini { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 14px; font: inherit; font-size: 15px; color: #f4eee2; background: rgba(14,12,18,.95); border: 2px solid #e8b04a; border-radius: 999px; cursor: pointer; pointer-events: auto; }
+.efm-portal { width: 100%; min-height: 46px; margin-bottom: 10px; font-size: 16px; font-weight: 700; }
+.por-ops { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.por-j { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.por-j button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; font: inherit; font-size: 16px; font-weight: 700; color: inherit; text-align: left; background: none; border: 2px solid var(--line, #3334); border-radius: 6px; cursor: pointer; }
+.por-j button.on, .por-j button:focus-visible { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc); outline: none; }
+.por-j i { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--pc); background: var(--pf); box-shadow: 0 0 10px var(--pc); }
+.por-l { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.por-l > div { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border: 2px solid var(--line, #3334); border-radius: 6px; }
+.por-l > div.on { border-color: var(--lamp, #e6ab4f); }
+.por-l b { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+.por-n { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.por-n button { width: 40px; height: 40px; }
 .emp-quem { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .emp-p { min-height: 40px; padding: 4px 14px; font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: none; border: 2px solid rgba(255,255,255,.3); border-radius: 6px; opacity: .7; cursor: pointer; }
 .emp-p.on { opacity: 1; border-color: #7fd36a; background: rgba(127,211,106,.18); }
@@ -2077,7 +2097,7 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .efm-par { display: block; font-size: 13px; font-weight: 400; opacity: .75; }
 
 /* (lote 463) o passo a passo: a faixa que diz o que clicar agora */
-.passos { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 35; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(860px, calc(100% - 24px)); padding: 8px 16px 10px; border: 3px solid #e8b04a; border-radius: 4px; background: rgba(14,12,18,.95); color: #f4eee2; box-shadow: 0 6px 0 rgba(0,0,0,.45); text-align: center; pointer-events: none; }
+.passos { position: absolute; left: 50%; top: var(--topo-livre, 84px); transform: translateX(-50%); z-index: 35; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(860px, calc(100% - 24px)); padding: 8px 16px 10px; border: 3px solid #e8b04a; border-radius: 4px; background: rgba(14,12,18,.95); color: #f4eee2; box-shadow: 0 6px 0 rgba(0,0,0,.45); text-align: center; pointer-events: none; }
 .pas-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; }
 .pas-tit { font-size: 16px; color: #ffcf6a; }
 .pas-l { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
@@ -2085,14 +2105,13 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .pas-l i { display: grid; place-items: center; width: 24px; height: 24px; font-style: normal; font-weight: 800; border: 2px solid currentColor; border-radius: 3px; }
 .pas-l .agora { color: #fff; } .pas-l .agora i { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
 .pas-l .feito { color: #7fe08a; }
-.passos.baixo { top: auto; bottom: 48px; }
 .pas-d { font-size: 20px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .pas-n { font-size: 15px; color: #d6cfc2; }
 .pas-bs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .pas-b { pointer-events: auto; min-height: 36px; padding: 4px 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.3); border-radius: 4px; cursor: pointer; }
 .pas-b:hover, .pas-b:focus-visible { background: rgba(255,255,255,.22); } .pas-b:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pas-b.pas-x { background: none; } .pas-b.on { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
-@media (max-width: 700px) { .passos { top: 64px; padding: 8px 10px; } .pas-d { font-size: 17px; } }
+@media (max-width: 700px) { .passos { padding: 8px 10px; } .pas-d { font-size: 17px; } }
 .emp-bl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .cm-disp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px solid var(--lamp, #e6ab4f); border-radius: 6px; }
 .cm-rola { min-height: 44px; font-size: 17px; font-weight: 700; justify-content: center; }

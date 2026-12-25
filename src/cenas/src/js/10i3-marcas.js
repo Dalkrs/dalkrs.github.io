@@ -174,12 +174,12 @@ const Marcas = (() => {
   /* o mestre desfaz tudo o que a luta fez no cenário (a mais nova primeiro) → quantas coisas voltaram. (lote 459) Tudo mesmo: além
      do que quebrou, as marcas do chão (cratera, risco, sangue…), as luzes delas, os fogos apagados e o golpe especial que ainda
      está no mapa (o domínio, a sombra do céu). Os personagens ficam onde estão. */
-  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.dom ? 1 : 0) + (sc.ceu ? 1 : 0) + (sc.gp ? 1 : 0) : 0);
+  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.dom ? 1 : 0) + (sc.queda ? 1 : 0) + (sc.por ? sc.por.length : 0) + (sc.gp ? 1 : 0) : 0);
   function restaurar(sc) {
     const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'), tudo = mudou(sc); if (!tudo) return 0;
     Store.tx('Restaurar o cenário', () => {
       if (sc.gp && sc.gp.k === 'correntes' && sc.gp.p) { const b = Store.get('tokens', sc.gp.b); if (b) Store.upd('tokens', b.id, { conds: b.conds.filter(q => q !== 'preso') }); }
-      if (sc.gp || sc.dom || sc.ceu) Store.scn({ gp: null, dom: null, ceu: null });
+      if (sc.gp || sc.dom || sc.queda || sc.por) Store.scn({ gp: null, dom: null, queda: null, por: null });
       limpar(sc);
       for (const s of l.reverse()) {
       const v = s.vol || {};

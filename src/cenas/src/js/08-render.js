@@ -1107,7 +1107,8 @@ const Render = (() => {
       if (!gm && tk.hidden) continue;
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
-    if (sc.dom || sc.ceu || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
+    if (sc.por) try { PortaisArte.torce(c, ctx.canvas, sc); } catch (e) { console.warn(e); }      // (lote 466) o espaço entorta em volta do portal
+    if (sc.dom || sc.queda || sc.por || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
@@ -2296,7 +2297,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
-    EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
+    Portais.desenhar(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição

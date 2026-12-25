@@ -369,6 +369,14 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Portais, fendas e onde os avisos ficam (lote 466)
+
+- **Avisos** (`src/cenas/src/js/10i8w-avisos.js`): `Avisos.embaixo(el)` põe o aviso na fila de baixo do mapa (`.dock`), acima da barra do token; `Avisos.emcima(el)` põe no alto, abaixo do que já está lá (opções, vez, fila de turnos, relógio), e mede de novo quando algo muda. Aviso novo na cena usa um dos dois, nunca posição fixa.
+- **Golpe do céu**: mora em `sc.queda` (antes em `sc.ceu`, que é a cor do céu: um apagava o outro e o jogador não via a sombra). `mj` diz se os jogadores veem; sem `mj`, nem sai do aparelho do mestre (07c).
+- **Portais** (`10i9g-portais.js`, desenho em `10i9h-portais-arte.js`): Shift+O. `sc.por = [{ id, j, f, x, y, r, an, mj, nt }]`, até 6. Os sinais: `porabre`, `porsai`, `porpuxa`, `porestaca`, `porchuva`, `porfecha`. `PortaisArte.torce` entorta o chão em volta: copia a tela (no máximo a cada 0,4 s com a câmera parada) e redesenha em anéis.
+- `t.vo` ganhou `sai` (cresce de dentro do portal) e `entra` (encolhe até sumir).
+- Testes: `src/cenas/test/lote466.js` e `src/tests/portais-lote466.rede.test.js`.
+
 ### Os fortes: treze povos e nove plantas (lote 465)
 
 `src/cenas/src/js/10gcb-fortes-povos.js` entra no `10gca` por `Fortes.junta(id, nome, texto, povo, fn)` e `Fortes.kit`.

@@ -14,7 +14,7 @@ const Passos = (() => {
       h('div', { class: 'pas-top' }, h('b', { class: 'pas-tit', text: o.tit }), varios ? h('ol', { class: 'pas-l' }, o.passos.map((q, i) => h('li', { class: i === o.i ? 'agora' : q.ok ? 'feito' : '' }, h('i', { 'aria-hidden': 'true', text: q.ok && i !== o.i ? '✓' : String(i + 1) }), h('span', { text: q.ok && i !== o.i ? q.ok : q.n })))) : null),
       h('div', { class: 'pas-d', id: 'pas-d', text: p.d }),
       h('div', { class: 'pas-bs' }, o.nota ? h('span', { class: 'pas-n', text: o.nota }) : null, (o.botoes || []).map(q => b(q.t, q.run, '', q.on)), o.volta ? b('← Voltar', o.volta, 'pas-volta') : null, b(o.fim || 'Cancelar', o.cancela, 'pas-x'), h('button', { type: 'button', class: 'pas-b pas-mv', id: 'pas-mv', text: baixo ? '⬆' : '⬇', title: baixo ? 'Pôr em cima' : 'Pôr embaixo', 'aria-label': baixo ? 'Pôr a faixa em cima' : 'Pôr a faixa embaixo', onclick: () => { baixo = !baixo; mostra(dono, o); } })));
-    if (cx) cx.replaceWith(nv); else (document.getElementById('stage') || document.body).append(nv); cx = nv; de = dono; document.body.classList.add('passos-aberto');
+    if (cx) cx.remove(); if (baixo) { nv.classList.add('na-dock'); Avisos.embaixo(nv); } else Avisos.emcima(nv); cx = nv; de = dono; document.body.classList.add('passos-aberto');
   }
   /* ---------------- no mapa ---------------- */
   const VERDE = '#7fe08a', OURO = '#ffcf6a';

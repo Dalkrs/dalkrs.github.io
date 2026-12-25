@@ -17,8 +17,9 @@ const GolpeArteMais = (() => {
 
   /* ---- no chão: o domínio e a sombra do que vai cair ---- */
   function chao(x, sc, c, t, idade) {
-    const d = sc.dom, u = sc.ceu;
+    const d = sc.dom, u = sc.queda;
     if (d && DOMINIOS[d.t]) GolpeArteCena.fundo(x, sc, d, c, t, idade(d));      // (lote 460) os cenários moram em 10i9e
+    if (sc.por) try { PortaisArte.chao(x, sc, c, t, idade); } catch (e) { console.warn(e); }      // (lote 466)
     if (u) {
       const n = Math.min(1, (idade(u) + 1) / 6000), R = u.r * c * (0.45 + 0.55 * n) * (1 + (G.calmo() ? 0 : Math.sin(t * 3) * 0.02)); x.globalAlpha = 1; x.fillStyle = 'rgba(8,6,14,0.30)'; x.beginPath(); x.arc(u.x, u.y, R, 0, TAU); x.fill(); x.fillStyle = 'rgba(8,6,14,0.7)'; x.beginPath(); x.arc(u.x, u.y, R * 0.72, 0, TAU); x.fill();
       const N = 16; for (let i = 0; i < N; i++) { const a = i / N * TAU + (G.calmo() ? 0 : t * 0.4); quad(x, u.x + Math.cos(a) * u.r * c, u.y + Math.sin(a) * u.r * c, c * 0.17, i % 2 ? u.c : '#ffffff', 1); }

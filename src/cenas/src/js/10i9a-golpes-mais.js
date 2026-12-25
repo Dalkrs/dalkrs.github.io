@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------
    10i9a. OS GOLPES ESPECIAIS, SEGUNDA LEVA (lote 455): os 12 do Dalmo de 25/12. O GolpeEsp (10i9b) chama GolpeMais(k) com as
    ferramentas dele (k) e recebe: fazer (um por golpe), linhas (o painel), estado (o que o painel olha), vigia e tela (as cartelas).
-   · Na cena: sc.gp (correntes, duelo, laminas, punho), sc.dom (o domínio) e sc.ceu (o golpe do céu, que cai na rodada seguinte).
+   · Na cena: sc.gp (correntes, duelo, laminas, punho), sc.dom (o domínio) e sc.queda (o golpe do céu, que cai na rodada seguinte).
    · No token: t.sus (o último suspiro liberado pelo mestre), t.brilho (a aura da transformação) e t.cop (o verdadeiro entre as
      cópias: só o mestre recebe). As cópias são o Clone (lote 8); a transformação é a condição Transformado (lote 188).
    --------------------------------------------------------------- */
@@ -30,7 +30,7 @@ const GolpeMais = k => {
   /* ---------------- o que é guardado ---------------- */
   const limpaEx = e => (e && typeof e === 'object' && (e.fios || e.gig || e.hol) ? { ex: { fios: e.fios ? 1 : 0, gig: e.gig ? 1 : 0, hol: String(e.hol || '').slice(0, 40) } } : null);
   const limpaDom = v => (v && typeof v === 'object' && num(v.x) && num(v.y) && DOMINIOS[v.t] ? Object.assign({ id: String(v.id || 'd').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: v.r > 14 ? 99 : clamp(Number(v.r) || 5, 2, 14), t: v.t, nm: String(v.nm || 'Domínio').slice(0, 40), rg: String(v.rg || '').slice(0, 300), mr: v.mr === 0 ? 0 : 1, nt: Number(v.nt) || 0 }, limpaEx(v.ex)) : null);
-  const limpaCeu = v => (v && typeof v === 'object' && num(v.x) && num(v.y) ? { id: String(v.id || 'c').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: clamp(Number(v.r) || 3, 1, 8), c: HEX.test(v.c || '') ? v.c : '#ff8a3a', nm: String(v.nm || '').slice(0, 40), rd: Math.max(0, Math.round(Number(v.rd) || 0)), nt: Number(v.nt) || 0 } : null);
+  const limpaCeu = v => (v && typeof v === 'object' && num(v.x) && num(v.y) ? { id: String(v.id || 'c').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: clamp(Number(v.r) || 3, 1, 8), c: HEX.test(v.c || '') ? v.c : '#ff8a3a', nm: String(v.nm || '').slice(0, 40), rd: Math.max(0, Math.round(Number(v.rd) || 0)), mj: v.mj ? 1 : 0, nt: Number(v.nt) || 0 } : null);      // mj: os jogadores veem a sombra (lote 466)
 
   /* ---------------- a tela (as cartelas de DOM, em cada aparelho) ---------------- */
   function tela(s) {
@@ -78,7 +78,7 @@ const GolpeMais = k => {
       Store.tx(o.nome, () => l.filter(t => !pl.emp || !pl.emp.ids || pl.emp.ids.includes(t.id)).concat(leves).forEach((t, i) => { const [x, y] = cen(t), g = Math.atan2(y - Y, x - X) + 0.6, m = [X + Math.cos(g) * c * 0.45, Y + Math.sin(g) * c * 0.45], f = longe(t, m[0], m[1], X, Y, r * 0.8 + (i % 3) * 0.4, t.prop ? null : pl.emp); anda(t, f.x, f.y, vo(x, y, 'reto', D + T3, { e: D, m: [Math.round(m[0]), Math.round(m[1]), T1 / T3, T2 / T3] })); }));
       o.depois(T3, () => { marcas([['cratera', X, Y, c * Math.max(1.4, r * 0.55)]], 'A esfera marca o chão'); leva(o.nome, a.id, 4, l, null, undefined, { jv: 1 }); }); return D + T3;
     },
-    ceu(o) { const { pl, a } = o; if (pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' })); const tn = o.sc.turn; o.depois(0, () => { Store.tx(o.nome, () => Store.scn({ ceu: limpaCeu({ id: uid('cu'), a: a.id, x: Math.round(pl.x), y: Math.round(pl.y), r: clamp(Number(pl.r) || 3, 1, 6), c: o.cor, nm: pl.nm, rd: tn && tn.on ? tn.round || 1 : 0, nt: Date.now() }) })); toast(tn && tn.on ? `Cai sozinho na próxima vez de ${tokName(a)}, ou quando você mandar.` : 'Cai quando você mandar, no painel embaixo do mapa.', { long: true }); }); return o.D + 300; },
+    ceu(o) { const { pl, a } = o; if (pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' })); const tn = o.sc.turn; o.depois(0, () => { Store.tx(o.nome, () => Store.scn({ queda: limpaCeu({ id: uid('cu'), a: a.id, x: Math.round(pl.x), y: Math.round(pl.y), r: clamp(Number(pl.r) || 3, 1, 6), c: o.cor, nm: pl.nm, mj: pl.mj === 0 ? 0 : 1, rd: tn && tn.on ? tn.round || 1 : 0, nt: Date.now() }) })); toast(tn && tn.on ? `Cai sozinho na próxima vez de ${tokName(a)}, ou quando você mandar.` : 'Cai quando você mandar, na faixa embaixo do mapa.', { long: true }); }); return o.D + 300; },
     copias(o) {
       const { a, ax, ay, D } = o; if (a.clone || sc0().tokens.some(t => t.clone === a.id)) { toast(`${tokName(a)} já tem cópias.`); return 0; } if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' }));
       o.depois(0, () => { const q = Act.cloneCriar(T(a.id), 4, 2, true); if (!q.n) return toast('Não há espaço livre em volta para as cópias.'); manda({ g: 'copias', a: '', c: o.cor, ms: 1000, pts: [[ax, ay]], bat: [[0, 'som']] }); Store.tx('As cópias se espalham', () => { for (const t of sc0().tokens) if (t.id === a.id || t.clone === a.id) { const p = { vo: vo(ax, ay, 'reto', 420) }; if (t.id === a.id) p.cop = 1; Store.upd('tokens', t.id, p); } }); toast('Só você vê a coroa em cima do verdadeiro.', { long: true }); }); return D + 500;
@@ -100,13 +100,13 @@ const GolpeMais = k => {
   function vigia(e) {
     const sc = sc0(); if (!sc || !isGM() || (e && e.undo)) return; const tn = sc.turn, cur = tn && tn.on ? tn.list.find(x => x.id === tn.cur) : null;
     for (const t of sc.tokens) { if (t.prop || !t.owner || t.clone) continue; const b = barraDaVida(t.bars || []), v = b ? Number(b.v) : null, ant = vidas.get(t.id); vidas.set(t.id, v); if (ant > 0 && v != null && v <= 0 && !t.sus) toast(`${tokName(t)} caiu.`, { key: 'gesp-sus', long: true, action: 'Liberar o último suspiro', run: () => libera(t.id) }); }
-    const u = sc.ceu; if (u && cur && (cur.token === u.a || (cur.toks || []).includes(u.a)) && u.rd > 0 && (tn.round || 1) > u.rd) { const id = u.id; daqui(900, () => { if (sc0().ceu && sc0().ceu.id === id) cai(); }); }
+    const u = sc.queda; if (u && cur && (cur.token === u.a || (cur.toks || []).includes(u.a)) && u.rd > 0 && (tn.round || 1) > u.rd) { const id = u.id; daqui(900, () => { if (sc0().queda && sc0().queda.id === id) cai(); }); }
   }
 
   /* ---------------- o que acontece durante ---------------- */
   function cai() {
-    const u = sc0().ceu, c = sc0().cell; if (!u || !isGM()) return; const a = T(u.a), l = K().noCirculo(sc0(), u.x, u.y, u.r * c, a ? [a.id] : []);
-    manda({ g: 'ceu', a: '', c: u.c, r: u.r, ms: 1900, pts: [[u.x, u.y]], bat: [[620, 'clarao'], [660, 'treme'], [950, 'treme']] }); daqui(620, () => { if (!sc0().ceu || sc0().ceu.id !== u.id) return; Store.tx('O golpe do céu cai', () => Store.scn({ ceu: null })); marcas([['cratera', u.x, u.y, u.r * c * 0.85]], 'O golpe do céu marca o chão'); }); daqui(1200, () => leva(u.nm || 'Golpe do céu', u.a, 5, l, null, undefined, { org: [u.x, u.y] }));
+    const u = sc0().queda, c = sc0().cell; if (!u || !isGM()) return; const a = T(u.a), l = K().noCirculo(sc0(), u.x, u.y, u.r * c, a ? [a.id] : []);
+    manda({ g: 'ceu', a: '', c: u.c, r: u.r, ms: 1900, pts: [[u.x, u.y]], bat: [[620, 'clarao'], [660, 'treme'], [950, 'treme']] }); daqui(620, () => { if (!sc0().queda || sc0().queda.id !== u.id) return; Store.tx('O golpe do céu cai', () => Store.scn({ queda: null })); marcas([['cratera', u.x, u.y, u.r * c * 0.85]], 'O golpe do céu marca o chão'); }); daqui(1200, () => leva(u.nm || 'Golpe do céu', u.a, 5, l, null, undefined, { org: [u.x, u.y] }));
   }
   function fimDuelo(ven) {
     const g = gp(); if (!g || g.k !== 'duelo' || !isGM()) return; const a = T(g.a), b = T(g.b), v = ven === 'a' ? a : b, p = ven === 'a' ? b : a, [ax, ay] = cen(a), [bx, by] = cen(b), c = sc0().cell, L = Math.hypot(bx - ax, by - ay) || 1, m = c * 0.6, ux = (bx - ax) / L, uy = (by - ay) / L, fa = K().atePara(sc0(), ax, ay, bx + ux * m, by + uy * m), fb = K().atePara(sc0(), bx, by, ax - ux * m, ay - uy * m), P = ven === 'a' ? [[ax, ay], [fa.x, fa.y], [fb.x, fb.y]] : [[bx, by], [fb.x, fb.y], [fa.x, fa.y]];
@@ -142,7 +142,7 @@ const GolpeMais = k => {
   }
 
   /* ---------------- o painel ---------------- */
-  const estado = sc => (sc ? [sc.dom, sc.ceu, sc.tokens.filter(t => t.sus || t.brilho || t.cop).map(t => [t.id, tokName(t), t.sus, t.brilho, t.conds.includes('transformado'), t.cop && sc.tokens.filter(x => x.clone === t.id).length, ownsTok(t)]), sc.gp && sc.gp.l && sc.gp.l.map(i => T(i) && tokName(T(i)))] : null);
+  const estado = sc => (sc ? [sc.dom, sc.queda, sc.tokens.filter(t => t.sus || t.brilho || t.cop).map(t => [t.id, tokName(t), t.sus, t.brilho, t.conds.includes('transformado'), t.cop && sc.tokens.filter(x => x.clone === t.id).length, ownsTok(t)]), sc.gp && sc.gp.l && sc.gp.l.map(i => T(i) && tokName(T(i)))] : null);
   function linhas(bt, gm) {
     const sc = sc0(), g = gp(sc), out = [], bs = (...l) => h('div', { class: 'ge-bs' }, ...l), tit = (a, b) => h('div', { class: 'ge-tit' }, h('b', { text: a }), b ? h('span', { text: b }) : null); if (!sc) return out;
     if (g) {
@@ -152,7 +152,7 @@ const GolpeMais = k => {
       if (g.k === 'laminas') { const meu = gm || ownsTok(T(g.a)); out.push(tit(g.nm || 'Mil lâminas', perna(g.n, 'lâmina no ar', 'lâminas no ar')), meu ? bs(bt('ge-lanca', 'Lançar uma a uma…', () => comecar({ g: 'lamina', a: g.a, passos: ['p'], c: g.c }), 'prim'), gm ? bt('ge-fim', 'Acabar', fimLaminas) : null) : null); }
       if (g.k === 'punho') out.push(tit(`A mão segura ${B}`), gm ? bs(bt('ge-aperta', 'Apertar', aperta, 'prim'), bt('ge-joga', 'Arremessar…', () => comecar({ g: 'jogapunho', a: g.b, passos: ['p'], c: g.c })), bt('ge-fim', 'Soltar', () => encerrar(true), 'fraco')) : null);
     }
-    if (sc.ceu) out.push(h('div', { class: 'ge-carga' }, h('b', { text: gm ? 'Algo vai cair do céu' : 'Uma sombra cresce no chão…' }), ...(gm ? [bt('ge-cai-ceu', 'Cair agora', cai, 'prim'), bt('ge-nao-cai', 'Cancelar', () => Store.tx('Cancelar o golpe do céu', () => Store.scn({ ceu: null })), 'fraco')] : [])));
+    if (sc.queda) out.push(h('div', { class: 'ge-carga' }, h('b', { text: gm ? 'Algo vai cair do céu' : 'Uma sombra cresce no chão…' }), gm ? h('span', { class: 'ge-rot', text: sc.queda.mj ? '👁 Os jogadores veem' : '🤫 Surpresa' }) : null, ...(gm ? [bt('ge-cai-ceu', 'Cair agora', cai, 'prim'), bt('ge-mj', sc.queda.mj ? 'Esconder' : 'Mostrar', () => Store.tx('Quem vê o golpe do céu', () => Store.scn({ queda: Object.assign({}, Store.scene().queda, { mj: sc.queda.mj ? 0 : 1, nt: Date.now() }) }))), bt('ge-nao-cai', 'Cancelar', () => Store.tx('Cancelar o golpe do céu', () => Store.scn({ queda: null })), 'fraco')] : [])));
     for (const t of sc.tokens) {
       if (t.sus && (gm || ownsTok(t))) out.push(h('div', { class: 'ge-carga ge-sus' }, h('b', { text: `Último suspiro de ${tokName(t)}` }), bt('', 'Golpear…', () => comecar({ g: 'golpefinal', a: t.id, passos: ['b'], c: '#f4f4ff' }), 'prim'), gm ? bt('', 'Tirar', () => Store.tx('Tirar o último suspiro', () => Store.upd('tokens', t.id, { sus: undefined })), 'fraco') : null));
       if (gm && t.cop) { const n = sc.tokens.filter(x => x.clone === t.id).length; if (n) out.push(h('div', { class: 'ge-carga' }, h('b', { text: `${tokName(t)}: ${perna(n, 'cópia', 'cópias')}` }), bt('', 'Alguém acertou…', () => comecar({ g: 'acertacopia', passos: ['b'] }), 'prim'), bt('', 'Sumir todas', () => somem(t.id), 'fraco'))); }
