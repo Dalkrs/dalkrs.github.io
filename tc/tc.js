@@ -2771,6 +2771,8 @@
       const padrao = { mundo: 'Mapa-múndi', acampamento: 'Acampamento', escudo: 'Escudo do mestre', pistas: 'Pistas', baralho: 'Baralho', jogos: 'Jogos de Tabuleiro', terror: 'Fita Preta' }[origem];
       // (o encontro do Mapa-múndi acompanha o "em segredo" do mestre; descanso e momento do Acampamento são da mesa toda)
       const dados = { k: 'tabela', titulo: String(d.titulo || padrao).slice(0, 120), total: null, resumo: String(d.resumo || '').slice(0, 600), veredito: null, passou: null };
+      // (lote 457) o Fita Preta manda os dados: os normais e os de Medo, para a mesa ver cada um na sua cor
+      if (origem === 'terror' && d.dados && Array.isArray(d.dados.d)) { const um = l => (Array.isArray(l) ? l : []).slice(0, 20).map(v => Math.trunc(+v)).filter(v => v >= 1 && v <= 6); dados.fp = { d: um(d.dados.d), m: um(d.dados.m) }; if (typeof d.dados.ok === 'boolean') dados.fp.ok = d.dados.ok ? 1 : 0; }
       // (lote 29) a bancada: a receita que falhou com condições — quem mestra as Cenas põe no token do personagem
       if (origem === 'acampamento' && typeof d.pc === 'string' && d.pc && Array.isArray(d.conds) && d.conds.length)
         dados.sis = { t: 'bc', c: d.pc.slice(0, 64), cs: d.conds.slice(0, 6).filter(x => x && typeof x.c === 'string').map(x => ({ c: x.c.slice(0, 40), r: Math.max(0, Math.min(99, Math.round(+x.r) || 0)) })) };

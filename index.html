@@ -353,6 +353,7 @@ dialog.pista { width: min(760px, calc(100% - 24px)); }
 .rol .el, .grande .el { display: inline-flex; align-items: center; gap: 2px; padding: 0 6px 0 4px; border-radius: 999px; font: 700 12.5px/1.6 var(--mono, ui-monospace); color: var(--ce); background: color-mix(in srgb, var(--ce) 15%, transparent); }
 .rol .el svg, .grande .el svg { flex: none; }
 .grande .els { display: inline-flex; gap: 6px; justify-content: center; margin: 0 0 4px; }
+.fpd { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; } .fpg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; } .fpg small { color: var(--fg-2); font-size: 12px; } .fpg i { width: 24px; height: 24px; display: grid; place-items: center; font: 700 14px/1 var(--mono); background: #d9d8c8; color: #14171a; } .fpg i.m { background: #a3261e; color: #fff; } .fpg i.s { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #7fa8e8; } .fpg i.um { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #f0c040; } .fpg i.s, .fpg i.um { margin: 3px; } .fpd strong { flex-basis: 100%; color: #ff9a8f; font-size: 13px; }
 .rol .res { color: var(--fg-2); font-size: 13px; min-width: 0; }
 .rol .vd { margin-top: 3px; font-weight: 600; font-size: 13px; }
 .rol .vd.sim { color: var(--ok); }
@@ -928,7 +929,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=6"></script>
 <script src="tc/rules.js?v=47"></script>
-<script src="tc/tc.js?v=75"></script>
+<script src="tc/tc.js?v=76"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -954,13 +955,13 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/lembretes.js?v=9"></script>
 <script src="tc/bonus.js?v=2"></script>
 <script src="tc/rapida.js?v=7"></script>
-<script src="tc/terror.js?v=7"></script>
-<script src="tc/sustos.js?v=1"></script>
+<script src="tc/terror.js?v=8"></script>
+<script src="tc/sustos.js?v=2"></script>
 <script>
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.25-6';
+  const VERSAO = '2026.12.25-7';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -2493,6 +2494,11 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     }
     return box;
   }
+  // (lote 457) Fita Preta: os dados normais (claros) e os de Medo (vermelhos). Sucesso tem o aro azul; o 1 no Medo, o amarelo
+  function dadosFp(f) {
+    if (!f || !Array.isArray(f.d)) return null; const m = Array.isArray(f.m) ? f.m : [], um = (l, c, rot) => l.length ? h('span', { class: 'fpg' }, h('small', { text: rot }), ...l.map(v => h('i', { class: c + (v >= 5 ? ' s' : '') + (c && v === 1 ? ' um' : ''), text: String(v) }))) : null;
+    return h('div', { class: 'fpd' }, um(f.d, '', 'Normais'), um(m, 'm', 'Medo'), m.includes(1) ? h('strong', { text: 'Caiu 1 no Medo: perdeu o controle.' }) : null);
+  }
   function linha(l) {
     const meu = l.autor_id === conta.usuario.id, mestre = mesas.atual.papel === 'mestre', d = l.dados || {};
     let el;
@@ -2501,7 +2507,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       el = h('li', { class: 'it rol' + (l.secreta ? ' secreta' : ''), 'data-id': l.id, style: l.secreta ? null : 'border-left-color:' + corDe(l.autor_id) },
         h('div', { class: 'it-h' }, retrato(d), h('b', { text: l.autor_nome }), comoQuem(d), ORIGENS[l.origem] ? h('span', { class: 'or', text: ORIGENS[l.origem] }) : null, h('time', { text: hora(l.criado_em) })),
         d.titulo ? h('div', { class: 'tt', text: d.titulo }) : null,
-        h('div', { class: 'rs' }, d.total != null ? h('span', { class: 'tot', text: String(d.total) }) : null, selosElem(d), h('span', { class: 'res', text: d.resumo || '' })),
+        h('div', { class: 'rs' }, d.total != null ? h('span', { class: 'tot', text: String(d.total) }) : null, selosElem(d), h('span', { class: 'res', text: d.resumo || '' })), dadosFp(d.fp),
         d.veredito ? h('div', { class: 'vd ' + (d.passou === true ? 'sim' : d.passou === false ? 'nao' : 'emp'), text: d.veredito }) : null);
       // (lote 6) a linha endereçada: o mestre a mandou só para um jogador (ou, da Meditação, o jogador para o mestre) —
       // os dois a veem, e ela não vai para a mesa
@@ -2569,7 +2575,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const quem = (l.autor_nome || '') + (d.como && d.como !== l.autor_nome ? ' (' + d.como + ')' : '');
     const partes = [];
     if (d.total != null) partes.push(String(d.total));
-    if (d.resumo) partes.push(String(d.resumo));
+    if (d.resumo) partes.push(String(d.resumo)); if (d.fp && Array.isArray(d.fp.d)) partes.push('dados ' + d.fp.d.join(' ') + ((d.fp.m || []).length ? ', Medo ' + d.fp.m.join(' ') : ''));
     if (d.veredito) partes.push(String(d.veredito));
     return (d.titulo ? d.titulo + ' — ' : '') + quem + ': ' + partes.join(' · ') + (l.secreta ? ' (secreta)' : '');
   }

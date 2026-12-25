@@ -8,8 +8,8 @@
   const st = document.createElement('style'); st.textContent = `#susto { position: fixed; inset: 0; z-index: 9000; pointer-events: none; } #susto canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 #susto img { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(60vh, 60vw); image-rendering: pixelated; }
 #susto .tx { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; font: 400 clamp(30px, 4.4vw, 58px)/1.05 VT323, "Courier New", monospace; color: #fff; padding: 12px 24px; background: rgba(5, 6, 6, .86); }
-#traumaNovo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 8990; width: min(560px, calc(100vw - 24px)); max-height: 80vh; overflow: auto; background: #8f1d17; color: #fff; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; font: 500 17px/1.45 Barlow, system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
-#traumaNovo b { font: 400 38px/1 VT323, "Courier New", monospace; } #traumaNovo button { align-self: flex-start; min-height: 44px; padding: 8px 20px; border: 0; background: #fff; color: #1a1d1d; font: 700 17px/1.2 Barlow, system-ui, sans-serif; cursor: pointer; } #traumaNovo button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#traumaNovo, .fpcartao { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 8990; width: min(560px, calc(100vw - 24px)); max-height: 80vh; overflow: auto; background: #8f1d17; color: #fff; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; font: 500 17px/1.45 Barlow, system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+#traumaNovo b, .fpcartao b { font: 400 38px/1 VT323, "Courier New", monospace; } #traumaNovo button, .fpcartao button { align-self: flex-start; min-height: 44px; padding: 8px 20px; border: 0; background: #fff; color: #1a1d1d; font: 700 17px/1.2 Barlow, system-ui, sans-serif; cursor: pointer; } #traumaNovo button:focus-visible, .fpcartao button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) { .susto-treme { animation: sustoTr .35s steps(2) 3; } @keyframes sustoTr { 50% { transform: translate(5px, -3px); } } }`;
   document.head.append(st);
   const D = () => TC.dados.col('documentos'), doc = id => { const l = D().pegar(id); return l && !l.apagado ? l.dados : null; }, eu = () => TC.conta.usuario && TC.conta.usuario.id;
@@ -53,8 +53,19 @@
   let qual = ''; function trocou() { const a = mesa(), id = a ? a.id : ''; if (id !== qual) { qual = id; olhei = ''; fila = []; limpa(); const c = document.getElementById('traumaNovo'); if (c) c.remove(); } if (a) D().pronta.then(logo, () => {}); }
   TC.mesas.on('muda', trocou); trocou();
   document.addEventListener('visibilitychange', logo);
-  // os traumas mentem sozinhos, com o Medo em 3 ou mais. Nunca mexem num número: só na tela, e o mestre vê o quê
-  function mentir() { const f = ficha(), ks = Object.keys((f && f.tr) || {}); if (!ks.length || tE) return false; const k = ks[Math.floor(Math.random() * ks.length)], tx = nomes(T.TRAUMAS.find(x => x.k === k).txt[epoca()][0]); mostrar(mentira(k, f.tr[k], tx)); conta(tx); return true; }
-  setInterval(() => { if (!mesa() || document.hidden || !document.hasFocus() || (doc('terror:cfg') || {}).semMentira) return; const f = ficha(); if (f && f.medo >= 3 && Math.random() <= 0.16 * f.medo / 3) mentir(); }, 25000);
+  // os traumas mentem sozinhos, conforme o grau e o Medo (T.traumasQueVem). Nunca mexem num número: só na tela, e o mestre vê o quê
+  function mentir() { const f = ficha(), ks = f ? T.traumasQueVem(f) : []; if (!ks.length || tE) return false; const k = ks[Math.floor(Math.random() * ks.length)], tx = nomes(T.TRAUMAS.find(x => x.k === k).txt[epoca()][0]); mostrar(mentira(k, f.tr[k], tx)); conta(tx); return true; }
+  setInterval(() => { if (!mesa() || document.hidden || !document.hasFocus() || (doc('terror:cfg') || {}).semMentira) return; const f = ficha(); if (f && Math.random() < T.chanceTrauma(f)) mentir(); }, 25000);
+  /* (lote 457) Quem mestra: um 1 no Medo avisa em qualquer aba. Na Cena e nas Fichas a faixa vermelha já está à vista. */
+  const avisados = new Set(); let mesaAv = '';
+  function avisarMestre() {
+    const a = TC.mesas.atual, velho = document.getElementById('avisoUm'), tira = () => { if (velho) velho.remove(); }; if (!a || a.tema !== 'terror' || !eu() || !TC.mesas.mestra('terror')) return tira(); const id0 = mesaAv !== a.id; mesaAv = a.id;
+    const l = D().todas().filter(x => /^terror:jog:/.test(x.id) && !x.apagado && x.dados && x.dados.desc && x.dados.desc.st === 'espera' && !x.dados.desc.crise), nome = x => (T.normFicha(x.dados.f).nome || ((a.membros || []).find(m => m.usuario_id === x.id.slice(11)) || {}).nome || 'Alguém');
+    if (id0) { l.forEach(x => avisados.add(x.dados.desc.id)); } const n = l.filter(x => !avisados.has(x.dados.desc.id)), na = ['t_cena', 't_ficha'].some(k => { const t = document.getElementById('tab-' + k); return t && t.getAttribute('aria-selected') === 'true'; });
+    if (na) { l.forEach(x => avisados.add(x.dados.desc.id)); return tira(); } if (!n.length) return tira(); const as = n.map(x => x.dados.desc.id).join(); if (velho && velho.dataset.de === as) return; tira();
+    const fim = () => { n.forEach(x => avisados.add(x.dados.desc.id)); const c = document.getElementById('avisoUm'); if (c) c.remove(); };
+    document.body.append(h('div', { id: 'avisoUm', class: 'fpcartao', role: 'alert', 'data-de': as }, h('b', { text: 'Caiu 1 no Medo' }), ...n.map(x => h('div', {}, h('strong', { text: nome(x) + ' perdeu o controle. ' }), 'O site sorteou: ' + x.dados.desc.reacao + '.')), h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', text: 'Decidir na Cena', onclick: () => { fim(); const t = document.getElementById('tab-t_cena'); if (t) t.click(); } }), h('button', { type: 'button', text: 'Depois', onclick: fim }))));
+  }
+  let tA = 0; TC.dados.on('muda', (col, l) => { if (col === 'documentos' && l && /^terror:jog:/.test(l.id || '') && !tA) tA = setTimeout(() => { tA = 0; try { avisarMestre(); } catch (e) { console.warn('sustos', e); } }, 120); });
   TC.sustos = { olhar, mentir };
 })();

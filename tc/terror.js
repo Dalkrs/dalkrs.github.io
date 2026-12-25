@@ -182,6 +182,9 @@
     if (g.medo >= MEDO_MAX && !g.crise) g.crise = CRISE_TURNOS;
     return g;
   }
+  // (lote 457) o trauma aparece sozinho conforme o grau: o 1 com Medo 3, o 2 com Medo 2, o 3 com qualquer Medo
+  const MEDO_DO_GRAU = Object.freeze([9, 3, 2, 0]), traumasQueVem = f => Object.keys(f.tr || {}).filter(k => f.medo >= MEDO_DO_GRAU[f.tr[k]]);
+  const chanceTrauma = f => (traumasQueVem(f).length ? 0.16 * Math.max(1, f.medo / 3) : 0);
   /* Um turno de crise sem ajuda. No fim, o Medo cai para 3 e fica um trauma: novo, ou um que já existe sobe de grau. */
   function turnoDeCrise(f, rnd) {
     rnd = rnd || Math.random; const g = normFicha(f); if (!g.crise) return { f: g, fim: false, reacao: '' };
@@ -252,7 +255,19 @@
   const bichos = cena => (cena.cr ? [Object.assign({ st: 'viva', dano: 0 }, cena.cr, { id: 'cr', grande: 1 })] : []).concat(cena.ms || []);
   const bicho = (cena, id) => bichos(cena).find(b => b.id === (id || 'cr')) || null;
   const poeBicho = (cena, id, x) => (id === 'cr' || !id ? Object.assign({}, cena, { cr: x ? Object.assign({}, cena.cr, x) : null }) : Object.assign({}, cena, { ms: (cena.ms || []).map(b => (b.id === id ? (x ? Object.assign({}, b, x) : null) : b)).filter(Boolean) }));
-  const morre = b => !b.grande || !!b.mortal;
+  /* (lote 457) os tokens do mestre moram junto das menores: p = pessoa; fig = só cenário (não se fere, não ouve, não assusta). */
+  const morre = b => !b.fig && (!b.grande || !!b.mortal), hostil = b => !b.p && !b.fig;
+  const GENTE = Object.freeze([['p_homem', 'Homem'], ['p_mulher', 'Mulher'], ['p_idosa', 'Senhora'], ['p_zelador', 'Zelador'], ['p_enfermeira', 'Enfermeira'], ['p_medico', 'Médico'], ['p_policial', 'Policial'], ['p_padre', 'Padre'], ['p_tripulante', 'Tripulante']].map(([k, n]) => Object.freeze({ k, n })));
+  // o modelo que o mestre guarda (terror:tokens). Pessoa: a vida é de ferimentos. Criatura: as mesmas regras das menores
+  function normToken(x) {
+    x = x || {}; const p = x.p ? 1 : 0, tem = (l, k, z) => (l.some(i => i.k === k) ? k : z);
+    return { id: txt(x.id, 40) || novoId('t'), n: txt(x.n, 40).trim() || (p ? 'Pessoa' : 'Criatura'), img: txt(x.img, 500) || (p ? 'img/p_homem.png' : 'img/paciente.png'), p, fig: x.fig ? 1 : 0, nv: x.nv ? 1 : 0, vida: lim(x.vida || 3, p ? 1 : 2, 6), tam: [0.7, 1, 1.4].includes(x.tam) ? x.tam : 1, h: lim(x.h || 82, 30, 140), fraco: tem(FRACOS, x.fraco, 'fogo'), apos: p ? 'fica' : tem(APOS, x.apos, 'fica'), preco: p ? 'nada' : tem(PRECOS, x.preco, 'nada') };
+  }
+  function porToken(cena, modelo, qid, n) {
+    const t = normToken(modelo), q = cena.comodos.find(z => z.id === qid) || cena.comodos[0], ms = (cena.ms || []).slice(), k = 't:' + t.id, ja = ms.filter(b => b.k === k).length; let i = 0;
+    for (; i < n && ms.length < MS_MAX; i++) { const b = Object.assign({}, t, { id: novoId('b'), k, n: t.n + (ja + i ? ' ' + (ja + i + 1) : ''), x: Math.round((q.x + 0.7 + (q.w - 1.4) * ((i + 0.5) / n)) * 64), y: Math.round((q.y + q.h * 0.62) * 64), vis: 0, dano: 0, st: 'viva' }); for (let z = 0; z < 12 && ms.some(o => Math.abs(o.x - b.x) < 40 && Math.abs(o.y - b.y) < 40); z++) { b.x += 48; if (b.x > (q.x + q.w - 0.5) * 64) { b.x = Math.round((q.x + 0.7) * 64); b.y = Math.min(b.y + 44, Math.round((q.y + q.h - 0.3) * 64)); } } ms.push(b); }
+    return Object.assign({}, cena, { ms });
+  }
   function novoBicho(cena, k, x, y, extra) { const B = BICHOS.find(z => z.k === k) || BICHOS[0], n = (cena.ms || []).filter(m => m.k === B.k).length + 1; return Object.assign({ id: novoId('b'), k: B.k, n: B.n + ' ' + n, img: 'img/' + B.k + '.png', h: B.h, x: Math.round(x), y: Math.round(y), vis: 0, tam: 1, vida: B.vida, dano: 0, st: 'viva', fraco: B.fraco, apos: B.apos, preco: B.preco }, extra || {}); }
   // põe n de um tipo num cômodo, espalhadas
   function porBichos(cena, k, qid, n, rnd) { const R = rnd || Math.random, q = cena.comodos.find(z => z.id === qid) || cena.comodos[0]; let c = Object.assign({}, cena, { ms: (cena.ms || []).slice() }); for (let i = 0; i < n && c.ms.length < MS_MAX; i++) c.ms = c.ms.concat([novoBicho(c, k, (q.x + 0.7 + (q.w - 1.4) * ((i + 0.5) / n)) * 64 + (R() - 0.5) * 20, (q.y + 1.3 + R() * Math.max(0.1, q.h - 1.8)) * 64)]); return c; }
@@ -260,6 +275,8 @@
      mas não é assim que se mata), queimou (o corpo). Ninguém morre com um acerto só. */
   function golpe(cena, id, g) {
     const b = bicho(cena, id); if (!b) return { cena, ev: 'nada' }; const el = (g && g.el) || '', certo = !!el && el === b.fraco; if (!morre(b)) return { cena, ev: 'nada', b };
+    if (b.p && ['sal', 'luz', 'espelho', 'nome'].includes(el)) return { cena, ev: 'nada', b };
+    if (b.p && b.st !== 'morta') { const d = Math.min(b.vida, (b.dano || 0) + Math.max(1, (g && g.dano) || 1)); return { cena: poeBicho(cena, b.id, d >= b.vida ? { dano: d, st: 'morta' } : { dano: d }), ev: d >= b.vida ? 'matou' : 'feriu', b }; }
     if (b.st === 'morta') return el === 'fogo' ? { cena: poeBicho(cena, b.id, null), ev: 'queimou', b } : { cena, ev: 'resiste', b };
     if (b.st === 'caida') { if (!certo && !(el === 'corte' && !b.grande)) return { cena, ev: 'resiste', b }; return { cena: b.apos === 'some' ? poeBicho(cena, b.id, null) : poeBicho(cena, b.id, { st: 'morta', caiu: 0, preso: 0, volta: b.apos === 'levanta' ? TURNOS_VOLTA : 0 }), ev: 'matou', b }; }
     const dano = (b.dano || 0) + Math.max(1, (g && g.dano) || 1) + (certo ? 1 : 0); if (dano >= (b.vida || 2)) return { cena: poeBicho(cena, b.id, { st: 'caida', dano, caiu: b.grande ? 1 : TURNOS_CAIDA }), ev: 'caiu', b, certo };
@@ -274,7 +291,7 @@
     return { cena: c, avisos };
   }
   // quem ouve: a principal, se está de pé; sem ela, a menor viva mais perto
-  function ouvinte(cena, x, y) { const l = bichos(cena).filter(b => b.st !== 'morta' && b.st !== 'caida'), g = l.find(b => b.grande); if (g) return g; const q = comodoEm(cena, x, y); return l.map(b => ({ b, d: distancia(cena, q, comodoEm(cena, b.x, b.y)) * 1000 + Math.hypot(b.x - x, b.y - y) })).sort((a, z) => a.d - z.d).map(z => z.b)[0] || null; }
+  function ouvinte(cena, x, y) { const l = bichos(cena).filter(b => hostil(b) && b.st !== 'morta' && b.st !== 'caida'), g = l.find(b => b.grande); if (g) return g; const q = comodoEm(cena, x, y); return l.map(b => ({ b, d: distancia(cena, q, comodoEm(cena, b.x, b.y)) * 1000 + Math.hypot(b.x - x, b.y - y) })).sort((a, z) => a.d - z.d).map(z => z.b)[0] || null; }
   const centroDe = q => ({ x: Math.round((q.x + q.w / 2) * 64), y: Math.round((q.y + q.h / 2) * 64) + 16 });
   /* O tiro que acerta faz a principal recuar para o cômodo vizinho mais longe de quem atirou. Se não há, fica encurralada. */
   function recuar(cena, x, y, id) {
@@ -289,7 +306,7 @@
     let m = null, md = 99; for (const p of cena.portas) { if (p.esp) continue; const o = p.a === de ? p.b : p.b === de ? p.a : null; if (o) { const d = distancia(cena, o, para); if (d < md) { md = d; m = o; } } }
     const q = cena.comodos.find(k => k.id === m); if (!q) return cena; const z = centroDe(q), n = (cena.ms || []).filter(k => k.id !== b.id && comodoEm(cena, k.x, k.y) === q.id).length; return poeBicho(cena, b.id, b.grande ? z : { x: Math.max((q.x + 0.5) * 64, Math.min((q.x + q.w - 0.5) * 64, z.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 44)), y: z.y });
   }
-  const publicaBicho = b => ({ id: b.id, x: b.x, y: b.y, img: b.img || '', tam: b.tam || 1, h: b.h || 0, st: b.st || 'viva', fer: b.dano ? 1 : 0, preso: b.preso ? 1 : 0, vis: 1 });
+  const publicaBicho = b => ({ id: b.id, x: b.x, y: b.y, img: b.img || '', tam: b.tam || 1, h: b.h || 0, st: b.st || 'viva', fer: b.dano ? 1 : 0, preso: b.preso ? 1 : 0, vis: 1, p: b.p ? 1 : 0, fig: b.fig ? 1 : 0, n: b.nv ? b.n : '' });
 
   /* ---------------- a cena: o que cada cômodo tem ----------------
      OBJ: nome, largura e altura (em pixels; 64 = uma casa), o grau do barulho, e = dá para se esconder, p = encosta na parede. */
@@ -514,7 +531,7 @@
     return n;
   }
 
-  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, FRACOS, APOS, PRECOS, BICHOS, MS_MAX, POLVORA, bichos, bicho, poeBicho, morre, novoBicho, porBichos, golpe, turnoDosBichos, ouvinte, INV, RECEITAS, espacos, ocupa, tamanho, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
+  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, FRACOS, APOS, PRECOS, BICHOS, MS_MAX, POLVORA, bichos, bicho, poeBicho, morre, hostil, GENTE, normToken, porToken, traumasQueVem, chanceTrauma, novoBicho, porBichos, golpe, turnoDosBichos, ouvinte, INV, RECEITAS, espacos, ocupa, tamanho, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
     chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, tirarCrise, paraVoce, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);

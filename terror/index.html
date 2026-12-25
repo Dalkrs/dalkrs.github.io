@@ -53,7 +53,7 @@ label.c { display: flex; flex-direction: column; gap: 3px; font-weight: 500; } l
 @media (prefers-reduced-motion: reduce) { .corre, .bate, .gira, .v-caido .est { animation: none; } }
 .alarme { background: var(--verm); color: #fff; padding: 15px; display: flex; flex-direction: column; gap: 10px; } .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cxs { display: flex; gap: 6px; flex-wrap: wrap; } .cxs button { width: 36px; height: 36px; border: 2px solid var(--verm); background: transparent; padding: 0; } .cxs button.on { background: var(--verm); } .cxs.fer button { border-color: currentColor; } .cxs.fer button.on { background: currentColor; }
-.dado { width: 46px; height: 46px; display: grid; place-items: center; font: 700 25px/1 var(--ui); background: var(--claro); color: var(--tinta); } .dado.m { background: var(--verm); color: #fff; } .dado.s { box-shadow: 0 0 0 4px #7fa8e8; }
+.dado { width: 46px; height: 46px; display: grid; place-items: center; font: 700 25px/1 var(--ui); background: var(--claro); color: var(--tinta); } .dado.m { background: var(--verm); color: #fff; } .dado.s { box-shadow: 0 0 0 4px #7fa8e8; } .dado.um { box-shadow: 0 0 0 4px #f0c040; }
 .pers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; } .per { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 42px; border: 0; background: none; padding: 0 4px; text-align: left; } .per:hover { background: rgba(15, 17, 18, .12); }
 .retrato { width: 176px; height: 176px; flex: none; border: 8px solid #c9cbbb; background: #22282a; image-rendering: pixelated; object-fit: cover; object-position: top; } .mq { font-family: var(--maq); } .ep-hoje .mq { font-family: var(--ui); } .ep-futuro .mq { font-family: var(--cam); font-size: 21px; line-height: 1.15; }
 .ep-futuro .ficha { background: #1d2b2e; color: #dfeae6; --tinta: #dfeae6; } .ep-futuro .ficha .per:hover { background: rgba(223, 234, 230, .1); } .ep-futuro .ficha .f { color: #a5b8b1; } .ep-hoje .ficha { background: #b3b8bb; }
@@ -76,12 +76,12 @@ dialog { background: var(--papel); color: var(--tinta); border: 0; padding: 22px
 <div id="app"><div class="vazio"><p>Abrindo…</p></div></div>
 <dialog id="dlg"></dialog><div id="ef" aria-live="assertive"></div><div id="toast" role="status" hidden></div>
 <script src="../tc/ponte.js?v=28"></script>
-<script src="../tc/terror.js?v=7"></script>
+<script src="../tc/terror.js?v=8"></script>
 <script src="arte.js?v=4"></script>
 <script src="vida.js?v=3"></script>
 <script src="gaveta.js?v=3"></script>
 <script src="alta.js?v=1"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script src="telas.js?v=3"></script>
 </body>
 </html>
