@@ -1,0 +1,339 @@
+/* =======================================================================
+   TC.terror — o Fita Preta, o RPG de terror (lote 444). Lógica pura (Node e navegador): as regras, as listas de
+   sugestões e os geradores (a cena e o mapa). Quem desenha é terror/arte.js; quem mostra, terror/app.js.
+
+   A mesa é de terror quando mesas.config.tema = 'terror'. Os documentos (todos com o começo "terror:"):
+     terror:cfg          (mesa)    { epoca, quem, perigo, nome }
+     terror:camp         (mestre)  a campanha inteira: { v, nome, ideia, agora: { c, s }, casos: [...] }
+     terror:cena:<id>    (mestre)  uma cena montada (o plano: ver gerarCena)
+     terror:ar           (mesa)    a cena no ar, só com o que os jogadores podem ver, e os efeitos
+     terror:grav         (mesa)    as cenas já jogadas: { v, itens: [{ id, caso, nome, dec, res, img }] }
+     terror:mapa:<id>    (mestre)  um mapa; terror:mapapub (mesa) o que está à mostra dele
+     terror:jog:<conta>  (mesa, dono = o jogador)    a ficha, o boneco e o que ele acabou de fazer
+     terror:so:<conta>   (mestre, dono = o jogador)  o recado que só ele recebe
+   ======================================================================= */
+(function (root) {
+  'use strict';
+  const EPOCAS = Object.freeze([
+    { k: 'fita', n: 'Anos 80 e 90', d: 'Fita cassete, orelhão, sem celular' },
+    { k: 'hoje', n: 'Hoje', d: 'Celular, internet, câmeras' },
+    { k: 'futuro', n: 'Futuro', d: 'Estações, laboratórios, sistemas que falam' }]);
+  const QUEM = Object.freeze([
+    { k: 'comuns', n: 'Pessoas comuns', d: 'No lugar errado, na hora errada' },
+    { k: 'investigadores', n: 'Investigadores', d: 'Vão atrás do caso' },
+    { k: 'organizacao', n: 'Gente de uma organização', d: 'Recebem missões e cobranças' },
+    { k: 'marcados', n: 'Pessoas marcadas', d: 'Têm um dom, e ele cobra' }]);
+  const PERIGOS = Object.freeze([
+    { k: 'mortal', n: 'Mortal', fer: 3, d: '3 ferimentos. Encheu, morre.' },
+    { k: 'desgaste', n: 'Desgaste', fer: 5, d: '5 ferimentos. Encheu, cai e fica com uma sequela.' },
+    { k: 'raro', n: 'Raro', fer: 7, d: '7 ferimentos. Encheu, cai; só morre se o mestre confirmar.' }]);
+  const ATRIBUTOS = Object.freeze([
+    { k: 'corpo', n: 'Corpo', ps: ['Atletismo', 'Briga', 'Armas brancas', 'Força bruta', 'Resistência'] },
+    { k: 'reflexo', n: 'Reflexo', ps: ['Furtividade', 'Pontaria', 'Esquiva', 'Mãos leves', 'Condução'] },
+    { k: 'mente', n: 'Mente', ps: ['Investigação', 'Ocultismo', 'Medicina', 'Técnica', 'Conhecimento'] },
+    { k: 'presenca', n: 'Presença', ps: ['Convencer', 'Enganar', 'Intimidar', 'Ler pessoas', 'Sangue-frio'] }]);
+  const chave = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const PERICIAS = Object.freeze(ATRIBUTOS.flatMap(a => a.ps.map(n => ({ k: chave(n), n, a: a.k }))));
+  const MEDO_MAX = 5, MARCA_MAX = 10, CRISE_TURNOS = 3;
+  const TRAUMAS = Object.freeze([
+    { k: 'paranoia', n: 'Paranoia', ef: { fita: 'Um vulto parado no chiado da TV.', hoje: 'Alguém atrás dele na câmera do celular.', futuro: 'O sensor acusa uma vida a mais.' },
+      txt: { fita: ['TV: (chiado) ...tem alguém atrás de você.'], hoje: ['Câmera: 1 rosto novo reconhecido.'], futuro: ['SENSOR: formas de vida na sala: +1.'] } },
+    { k: 'escuro', n: 'Escuro', ef: { fita: 'As pilhas da lanterna acabam antes da hora.', hoje: 'O celular cai para 1% de bateria.', futuro: 'O setor dele entra em energia de emergência.' },
+      txt: { fita: ['A lanterna pisca. Uma, duas vezes.'], hoje: ['Bateria: 1%.'], futuro: ['SETOR: energia de emergência.'] } },
+    { k: 'vozes', n: 'Vozes', ef: { fita: 'O rádio desligado chama por ele.', hoje: 'Chegam áudios de um número sem dono.', futuro: 'O sistema o chama pelo apelido de infância.' },
+      txt: { fita: ['RÁDIO: {nome}. Sou eu, {nome}. Responde.'], hoje: ['Número desconhecido: áudio de 0:07. É a sua voz.'], futuro: ['SISTEMA: {nome}, por que você voltou?'] } },
+    { k: 'culpa', n: 'Culpa', ef: { fita: 'O rosto de quem ele perdeu, numa foto revelada.', hoje: 'O perfil de quem morreu fica online.', futuro: 'O tripulante morto consta como ativo.' },
+      txt: { fita: ['Na foto, alguém que não devia estar ali.'], hoje: ['{perdido} está online.'], futuro: ['REGISTRO: {perdido}: ativo.'] } },
+    { k: 'sangue', n: 'Sangue', ef: { fita: 'Manchas na ficha de papel, que voltam depois de limpas.', hoje: 'A tela trincada, com marcas de dedo.', futuro: 'O visor do capacete manchado por dentro.' },
+      txt: { fita: ['A mancha voltou.'], hoje: ['Há uma digital que não é sua.'], futuro: ['VISOR: obstrução interna.'] } },
+    { k: 'tempo', n: 'Perda de tempo', ef: { fita: 'A fita rebobina, e o relógio pulou.', hoje: 'Fotos que ele não lembra de ter tirado.', futuro: 'Faltam horas no registro de bordo.' },
+      txt: { fita: ['REBOBINANDO'], hoje: ['12 fotos novas, às 03:33.'], futuro: ['REGISTRO: lacuna de 4 h.'] } }]);
+  const REACOES = Object.freeze(['Grita', 'Trava no lugar', 'Derruba o que tem na mão', 'Corre para o lado errado', 'Empurra quem está perto', 'Começa a rir baixinho', 'Se esconde e não sai',
+    'Responde à voz', 'Apaga a luz', 'Segura a mão de alguém e não solta', 'Esquece onde está', 'Fala o nome de quem perdeu']);
+  const REACOES_CRISE = Object.freeze(['Grita sem parar (barulho 3)', 'Corre sozinho para o escuro', 'Não reconhece os amigos', 'Fecha os olhos e não anda', 'Responde à voz (barulho 3)', 'Tranca a porta com alguém do lado de fora', 'Ataca quem encostar nele']);
+
+  /* ---------------- contas ---------------- */
+  const lim = (n, a, b) => Math.max(a, Math.min(b, Number.isFinite(+n) ? Math.round(+n) : a));
+  const txt = (s, n) => String(s == null ? '' : s).slice(0, n || 400);
+  const novoId = p => (p || 't') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function sorte(seed) { let a = (seed >>> 0) || 1; const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.int = (x, y) => x + Math.floor(f() * (y - x + 1)); f.um = l => l[Math.floor(f() * l.length)]; f.mist = l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; return f; }
+  const perigo = cfg => PERIGOS.find(p => p.k === (cfg && cfg.perigo)) || PERIGOS[1];
+  const epoca = cfg => EPOCAS.find(p => p.k === (cfg && cfg.epoca)) || EPOCAS[0];
+  function normCfg(c) { c = c && typeof c === 'object' ? c : {}; return { epoca: epoca(c).k, quem: (QUEM.find(q => q.k === c.quem) || QUEM[0]).k, perigo: perigo(c).k, nome: txt(c.nome, 80) }; }
+  function normFicha(f) {
+    f = f && typeof f === 'object' ? f : {};
+    const at = {}, pe = {}, tr = {};
+    for (const a of ATRIBUTOS) at[a.k] = lim((f.at || {})[a.k] == null ? 2 : f.at[a.k], 1, 4);
+    for (const p of PERICIAS) pe[p.k] = lim((f.pe || {})[p.k] || 0, 0, 3);
+    for (const t of TRAUMAS) { const g = lim((f.tr || {})[t.k] || 0, 0, 3); if (g) tr[t.k] = g; }
+    return { nome: txt(f.nome, 60), oque: txt(f.oque, 120), gancho: txt(f.gancho, 300), perdido: txt(f.perdido, 60), img: /^(https?:\/\/|img\/)/.test(f.img || '') ? txt(f.img, 600) : '', cor: /^#[0-9a-f]{6}$/i.test(f.cor || '') ? f.cor : '#8d3227',
+      at, pe, tr, medo: lim(f.medo || 0, 0, MEDO_MAX), fer: lim(f.fer || 0, 0, 7), crise: lim(f.crise || 0, 0, CRISE_TURNOS), marca: lim(f.marca || 0, 0, MARCA_MAX), dom: txt(f.dom, 300), itens: txt(f.itens, 1500), seq: txt(f.seq, 600), notas: txt(f.notas, 3000),
+      uso: Array.isArray(f.uso) ? f.uso.filter(k => PERICIAS.some(p => p.k === k)).slice(0, 20) : [] };
+  }
+  // pontos da criação: 10 nos atributos (de 1 a 4) e 14 nas perícias (até 3)
+  const CRIACAO = Object.freeze({ at: 10, pe: 14 });
+  const gastos = f => ({ at: ATRIBUTOS.reduce((s, a) => s + f.at[a.k], 0), pe: PERICIAS.reduce((s, p) => s + f.pe[p.k], 0) });
+  /* Uma rolagem: os dados do atributo e da perícia e, junto, os de Medo. 5 ou 6 é sucesso; um 1 no Medo descontrola. */
+  function rolar(f, per, rnd, opt) {
+    rnd = rnd || Math.random; opt = opt || {};
+    const p = PERICIAS.find(x => x.k === per), a = p ? p.a : per, d6 = () => 1 + Math.floor(rnd() * 6);
+    const n = Math.max(1, (f.at[a] || 1) + (p ? f.pe[p.k] || 0 : 0) + (opt.mod || 0));
+    const d = Array.from({ length: n }, d6), m = Array.from({ length: f.medo }, d6), suc = d.concat(m).filter(x => x >= 5).length, um = m.includes(1);
+    return { per, nome: p ? p.n : (ATRIBUTOS.find(x => x.k === a) || {}).n, d, m, suc, um, reacao: um ? REACOES[Math.floor(rnd() * REACOES.length)] : '' };
+  }
+  const passou = (r, alvo) => r.suc >= Math.max(1, alvo || 1);
+  /* O Medo sobe e desce; não desce abaixo da Tensão da cena. No 5, crise. */
+  function mudarMedo(f, n, tensao) {
+    const g = normFicha(f), antes = g.medo; g.medo = lim(g.medo + n, n < 0 ? Math.min(antes, lim(tensao || 0, 0, 3)) : 0, MEDO_MAX);
+    if (g.medo >= MEDO_MAX && !g.crise) g.crise = CRISE_TURNOS;
+    return g;
+  }
+  /* Um turno de crise sem ajuda. No fim, o Medo cai para 3 e fica um trauma: novo, ou um que já existe sobe de grau. */
+  function turnoDeCrise(f, rnd) {
+    rnd = rnd || Math.random; const g = normFicha(f); if (!g.crise) return { f: g, fim: false, reacao: '' };
+    const reacao = REACOES_CRISE[Math.floor(rnd() * REACOES_CRISE.length)]; g.crise--;
+    if (g.crise > 0) return { f: g, fim: false, reacao };
+    g.medo = 3; const sobe = TRAUMAS.filter(t => (g.tr[t.k] || 0) < 3), t = sobe[Math.floor(rnd() * sobe.length)];
+    if (t) g.tr[t.k] = (g.tr[t.k] || 0) + 1;
+    return { f: g, fim: true, reacao, trauma: t ? t.k : null };
+  }
+  /* Acalmar: quem ajuda rola com o próprio Medo e sempre ganha +1. Passou: o outro sai da crise com Medo 3, sem trauma.
+     Falhou: a crise continua e faz barulho 2. Calar à força (Força bruta): o barulho para, mas o outro leva 1 ferimento. */
+  function acalmar(quem, outro, modo, rnd) {
+    const a = normFicha(quem), b = normFicha(outro), r = rolar(a, modo === 'calar' ? 'forca_bruta' : modo === 'ler_pessoas' ? 'ler_pessoas' : 'sangue_frio', rnd), ok = passou(r, 1);
+    if (modo === 'calar') { if (ok) b.fer = lim(b.fer + 1, 0, 7); return { quem: a, outro: b, r, ok, barulho: ok ? 0 : 2 }; }
+    if (ok) { b.crise = 0; b.medo = 3; }
+    return { quem: mudarMedo(a, 1), outro: b, r, ok, barulho: ok ? 0 : 2 };
+  }
+  // fim do caso: uma perícia usada em perigo pode subir (rola o que falta: 1d6 acima do nível dela) e o trauma pode baixar um grau, nunca a zero
+  function fimDoCaso(f, rnd) {
+    rnd = rnd || Math.random; const g = normFicha(f), subiu = [], baixou = [];
+    for (const k of g.uso) if (g.pe[k] < 3 && 1 + Math.floor(rnd() * 6) > g.pe[k] + 2) { g.pe[k]++; subiu.push(k); }
+    for (const k in g.tr) if (g.tr[k] > 1 && rnd() < 0.5) { g.tr[k]--; baixou.push(k); }
+    g.uso = []; g.medo = 0; g.crise = 0; return { f: g, subiu, baixou };
+  }
+
+  /* ---------------- o barulho ---------------- */
+  const GRAUS = Object.freeze(['andar devagar, sussurrar', 'gaveta, porta leve', 'correr, torneira, vidro', 'arrastar móvel, tiro, grito']);
+  const nivel = v => (v >= 10 ? 'vem' : v >= 7 ? 'procura' : v >= 4 ? 'desconfia' : 'longe');
+  const NIVEL_TXT = Object.freeze({ longe: 'Está longe.', desconfia: 'Desconfiou.', procura: 'Está procurando.', vem: 'Está vindo.' });
+  // a distância em cômodos, pelas portas (as trancadas contam 1 a mais)
+  function distancia(cena, a, b) {
+    if (a === b) return 0; if (!a || !b) return 2;
+    const D = { [a]: 0 }, f = [a];
+    while (f.length) { f.sort((x, y) => D[x] - D[y]); const q = f.shift(); if (q === b) return D[q];
+      for (const p of cena.portas) { const o = p.a === q ? p.b : p.b === q ? p.a : null; if (!o) continue; const n = D[q] + 1 + (p.tr ? 1 : 0); if (D[o] == null || n < D[o]) { D[o] = n; if (!f.includes(o)) f.push(o); } } }
+    return 9;
+  }
+  const comodoEm = (cena, x, y) => (cena.comodos.find(q => x >= q.x * 64 && x < (q.x + q.w) * 64 && y >= q.y * 64 && y < (q.y + q.h) * 64) || {}).id || null;
+  /* Um barulho de grau g num ponto: chega à criatura com 1 a menos por cômodo além do vizinho. Devolve a cena e o aviso. */
+  function barulho(cena, g, x, y, oque, quem) {
+    const c = Object.assign({}, cena), q = comodoEm(c, x, y), onde = c.cr ? comodoEm(c, c.cr.x, c.cr.y) : null;
+    const d = c.cr ? distancia(c, q, onde) : 9, ef = c.cr ? Math.max(0, lim(g, 0, 3) - Math.max(0, d - 1)) : 0;
+    c.escuta = lim((c.escuta || 0) + ef, 0, 10);
+    const av = { id: novoId('a'), g: lim(g, 0, 3), ef, x, y, oque: txt(oque, 80), quem: txt(quem, 60), q, niv: nivel(c.escuta) };
+    c.log = [{ t: Date.now(), s: (av.quem ? av.quem + ': ' : '') + av.oque + '. +' + ef }].concat(c.log || []).slice(0, 30);
+    if (c.cr && c.escuta >= 4 && ef > 0) c.aviso = av;
+    return { cena: c, aviso: av };
+  }
+  const silencio = cena => Object.assign({}, cena, { escuta: Math.max(0, (cena.escuta || 0) - 1) });
+  // a criatura anda um cômodo na direção do barulho: devolve o centro do cômodo novo
+  function aproximar(cena, x, y) {
+    if (!cena.cr) return cena; const de = comodoEm(cena, cena.cr.x, cena.cr.y), para = comodoEm(cena, x, y);
+    if (!de || !para || de === para) return Object.assign({}, cena, { cr: Object.assign({}, cena.cr, { x, y }) });
+    let m = null, md = 99; for (const p of cena.portas) { const o = p.a === de ? p.b : p.b === de ? p.a : null; if (o) { const d = distancia(cena, o, para); if (d < md) { md = d; m = o; } } }
+    const q = cena.comodos.find(k => k.id === m); return q ? Object.assign({}, cena, { cr: Object.assign({}, cena.cr, { x: Math.round((q.x + q.w / 2) * 64), y: Math.round((q.y + q.h / 2) * 64) + 16 }) }) : cena;
+  }
+
+  /* ---------------- a cena: o que cada cômodo tem ----------------
+     OBJ: nome, largura e altura (em pixels; 64 = uma casa), o grau do barulho, e = dá para se esconder, p = encosta na parede. */
+  const o = (n, w, h, g, x) => Object.assign({ n, w, h, g }, x || {});
+  const OBJ = Object.freeze({
+    cama: o('Cama', 38, 84, 2, { p: 1, e: 1 }), cama_casal: o('Cama de casal', 74, 84, 2, { p: 1, e: 1 }), maca: o('Maca', 92, 42, 3), cadeira_rodas: o('Cadeira de rodas', 42, 40, 2), soro: o('Suporte de soro', 16, 42, 2),
+    armario: o('Armário de remédios', 58, 48, 1, { p: 1 }), guarda_roupa: o('Guarda-roupa', 62, 64, 2, { p: 1, e: 1 }), arquivo: o('Arquivo de aço', 40, 60, 2, { p: 1 }), mesa: o('Mesa', 110, 44, 3, { e: 1 }), mesa_tel: o('Mesa com telefone', 110, 44, 3, { e: 1 }),
+    cadeira: o('Cadeira', 26, 28, 1), carteira: o('Carteira escolar', 40, 34, 2), quadro: o('Quadro-negro', 110, 30, 0, { f: 1 }), pia: o('Torneira', 34, 26, 2, { p: 1 }), vaso: o('Descarga', 28, 46, 3, { p: 1 }), banheira: o('Banheira', 100, 56, 1, { e: 1 }),
+    box: o('Box', 60, 60, 1, { p: 1, e: 1 }), espelho: o('Espelho', 92, 28, 3, { f: 1 }), estante: o('Prateleira', 78, 60, 1, { p: 1 }), caixas: o('Caixas', 52, 44, 2, { e: 1 }), sofa: o('Sofá', 92, 38, 1, { e: 1 }), tv: o('Televisão', 40, 38, 2, { p: 1 }),
+    banco: o('Banco de espera', 92, 27, 1, { p: 1 }), mesa_cir: o('Mesa de cirurgia', 110, 44, 3), bandeja: o('Bandeja de aço', 44, 28, 3), gavetas: o('Gavetas do necrotério', 138, 40, 3, { f: 1, e: 1 }), fogao: o('Fogão', 40, 44, 2, { p: 1 }), geladeira: o('Geladeira', 40, 62, 2, { p: 1 }),
+    maquina: o('Máquina', 104, 56, 3), caldeira: o('Caldeira', 72, 72, 3, { p: 1 }), altar: o('Altar', 90, 44, 1), grade: o('Cela', 70, 64, 3, { p: 1 }), balcao: o('Balcão', 140, 38, 2, { e: 1 }), carro: o('Carro', 74, 128, 3, { e: 1 }), roupa: o('Pilha de roupa', 58, 48, 0, { e: 1 }),
+    console: o('Console', 96, 42, 2), capsula: o('Cápsula', 42, 84, 2, { p: 1, e: 1 }), servidor: o('Servidores', 60, 60, 1, { p: 1 }), tanque: o('Tanque', 52, 66, 2, { p: 1 }), macaco: o('Braço mecânico', 60, 56, 3), eclusa: o('Trava da eclusa', 36, 40, 3, { p: 1 }), traje: o('Traje', 34, 56, 2, { p: 1, e: 1 }),
+    computador: o('Mesa com computador', 100, 44, 2, { e: 1 }), monitor: o('Monitores de câmera', 104, 40, 1, { p: 1 }), planta: o('Vaso de planta', 26, 30, 2), extintor: o('Extintor', 14, 26, 2, { p: 1 }), vela: o('Velas', 18, 18, 0), boneca: o('Boneca', 20, 24, 1), berco: o('Berço', 46, 56, 1), ralo: o('Ralo', 28, 16, 1),
+    papel: o('Papéis', 22, 18, 0), sangue: o('Mancha de sangue', 70, 50, 0, { c: 1 }), arrasto: o('Rastro de sangue', 200, 30, 0, { c: 1 }), maos: o('Marcas de mão', 40, 30, 0, { f: 1 }), janela: o('Janela', 40, 32, 0, { f: 1 }), aviso: o('Placa de saída', 26, 18, 0, { f: 1 }), relogio: o('Relógio', 20, 20, 0, { f: 1 }) });
+  // os pisos: ver terror/arte.js. cada tipo de cômodo: nome, piso, o que encosta na parede, o que fica no chão, a sujeira
+  const c = (n, piso, par, chao, x) => Object.assign({ n, piso, par, chao }, x || {});
+  const COMODO = Object.freeze({
+    corredor: c('Corredor', 'xadrez', ['banco', 'aviso', 'extintor', 'relogio', 'banco'], ['maca', 'papel', 'cadeira_rodas'], { luz: 'verm' }), enfermaria: c('Enfermaria', 'lino', ['cama', 'cama', 'cama', 'cama', 'cama', 'janela'], ['soro', 'cadeira_rodas', 'papel'], { luz: 'frio' }),
+    posto: c('Posto de enfermagem', 'taco', ['armario', 'armario', 'arquivo'], ['mesa_tel', 'cadeira', 'papel'], { luz: 'tela' }), banheiro: c('Banheiro', 'azulejo', ['espelho', 'pia', 'pia', 'vaso', 'vaso'], ['banheira', 'ralo'], { luz: 'frio' }), cirurgia: c('Sala de cirurgia', 'verde', ['pia', 'armario'], ['mesa_cir', 'bandeja', 'soro'], { luz: 'forte' }),
+    necroterio: c('Necrotério', 'cimento', ['gavetas'], ['maca', 'ralo'], {}), rouparia: c('Rouparia', 'madeira', ['estante', 'estante'], ['roupa', 'caixas'], {}), recepcao: c('Recepção', 'xadrez', ['arquivo', 'relogio', 'banco'], ['balcao', 'planta', 'papel'], { luz: 'quente' }),
+    sala_aula: c('Sala de aula', 'taco', ['quadro', 'janela'], ['carteira', 'carteira', 'carteira', 'carteira', 'mesa'], { luz: 'frio' }), biblioteca: c('Biblioteca', 'madeira', ['estante', 'estante', 'estante', 'estante'], ['mesa', 'cadeira', 'papel'], {}), refeitorio: c('Refeitório', 'xadrez', ['pia', 'fogao', 'geladeira'], ['mesa', 'mesa', 'cadeira'], { luz: 'frio' }), vestiario: c('Vestiário', 'azulejo', ['armario', 'armario', 'guarda_roupa', 'pia'], ['banco', 'roupa'], {}),
+    quarto: c('Quarto', 'carpete', ['cama_casal', 'guarda_roupa', 'janela'], ['cadeira', 'papel'], { luz: 'quente' }), quarto_crianca: c('Quarto de criança', 'madeira', ['cama', 'estante', 'janela'], ['berco', 'boneca'], { luz: 'quente' }), sala: c('Sala', 'carpete', ['tv', 'estante', 'janela'], ['sofa', 'mesa_tel'], { luz: 'tela' }), cozinha: c('Cozinha', 'xadrez', ['fogao', 'geladeira', 'pia'], ['mesa', 'cadeira'], { luz: 'quente' }),
+    porao: c('Porão', 'cimento', ['estante', 'caldeira'], ['caixas', 'caixas', 'vela'], {}), capela: c('Capela', 'madeira', ['janela', 'janela'], ['altar', 'banco', 'banco', 'vela', 'vela'], { luz: 'quente' }), garagem: c('Garagem', 'cimento', ['estante', 'extintor'], ['carro', 'caixas'], {}), oficina: c('Sala das máquinas', 'cimento', ['caldeira', 'extintor'], ['maquina', 'maquina', 'caixas'], { luz: 'verm' }),
+    cela: c('Celas', 'cimento', ['grade', 'grade', 'grade'], ['cadeira'], {}), escritorio: c('Escritório', 'carpete', ['arquivo', 'estante', 'janela'], ['computador', 'cadeira', 'planta'], { luz: 'tela' }), cameras: c('Sala das câmeras', 'cimento', ['monitor', 'servidor'], ['cadeira', 'papel'], { luz: 'tela' }), loja: c('Loja', 'xadrez', ['estante', 'estante', 'estante'], ['balcao', 'caixas'], { luz: 'frio' }), plataforma: c('Plataforma', 'cimento', ['banco', 'aviso', 'banco'], ['caixas', 'papel'], { luz: 'forte' }),
+    ponte: c('Ponte de comando', 'metal', ['monitor', 'servidor'], ['console', 'console', 'cadeira'], { luz: 'tela' }), dormitorio: c('Dormitório', 'metal', ['capsula', 'capsula', 'capsula', 'capsula'], ['caixas'], { luz: 'frio' }), laboratorio: c('Laboratório', 'placa', ['tanque', 'tanque', 'servidor'], ['mesa_cir', 'bandeja', 'macaco'], { luz: 'tela' }), carga: c('Porão de carga', 'metal', ['extintor'], ['caixas', 'caixas', 'caixas', 'macaco'], { luz: 'verm' }), medico: c('Baia médica', 'placa', ['capsula', 'pia'], ['mesa_cir', 'soro'], { luz: 'forte' }), eclusa: c('Eclusa', 'metal', ['traje', 'traje', 'eclusa'], ['caixas'], { luz: 'verm' }), motores: c('Motores', 'metal', ['caldeira', 'tanque', 'caldeira'], ['maquina'], { luz: 'verm' }), tunel: c('Corredor', 'metal', ['aviso', 'extintor', 'aviso'], ['caixas'], { luz: 'verm' }) });
+  const l = (n, cor, q, ep) => ({ n, cor, q, ep });
+  const LUGARES = Object.freeze({
+    hospital: l('Hospital', 'corredor', ['enfermaria', 'posto', 'banheiro', 'cirurgia', 'necroterio', 'rouparia', 'recepcao'], ['fita', 'hoje']), escola: l('Escola', 'corredor', ['sala_aula', 'biblioteca', 'refeitorio', 'vestiario', 'banheiro', 'sala_aula', 'porao'], ['fita', 'hoje']),
+    motel: l('Motel de estrada', 'corredor', ['quarto', 'quarto', 'recepcao', 'banheiro', 'quarto', 'garagem', 'rouparia'], ['fita', 'hoje']), casarao: l('Casarão', 'corredor', ['sala', 'cozinha', 'quarto', 'quarto_crianca', 'biblioteca', 'porao', 'capela'], ['fita', 'hoje']),
+    delegacia: l('Delegacia', 'corredor', ['recepcao', 'cela', 'escritorio', 'banheiro', 'vestiario', 'garagem'], ['fita', 'hoje']), fabrica: l('Fábrica', 'corredor', ['oficina', 'oficina', 'vestiario', 'escritorio', 'porao', 'garagem'], ['fita', 'hoje']),
+    predio: l('Prédio de apartamentos', 'corredor', ['sala', 'quarto', 'cozinha', 'banheiro', 'garagem', 'cameras', 'quarto_crianca'], ['hoje', 'fita']), shopping: l('Shopping fechado', 'corredor', ['loja', 'loja', 'cameras', 'banheiro', 'refeitorio', 'garagem'], ['hoje']), metro: l('Estação de metrô', 'corredor', ['plataforma', 'plataforma', 'cameras', 'banheiro', 'loja', 'oficina'], ['hoje']), clinica: l('Clínica do sono', 'corredor', ['recepcao', 'enfermaria', 'cameras', 'escritorio', 'banheiro', 'cirurgia'], ['hoje', 'fita']),
+    estacao: l('Estação espacial', 'tunel', ['ponte', 'dormitorio', 'laboratorio', 'carga', 'medico', 'eclusa', 'motores'], ['futuro']), lab: l('Laboratório subterrâneo', 'tunel', ['laboratorio', 'medico', 'ponte', 'carga', 'laboratorio', 'dormitorio'], ['futuro']), colonia: l('Colônia', 'tunel', ['dormitorio', 'dormitorio', 'refeitorio', 'medico', 'eclusa', 'motores'], ['futuro']) });
+  const lugaresDe = ep => Object.keys(LUGARES).filter(k => LUGARES[k].ep.includes(ep));
+  const FORMAS = Object.freeze([{ k: 'corredor', n: 'Corredor', d: 'Cômodos dos dois lados' }, { k: 'fila', n: 'Em fila', d: 'Um cômodo leva ao outro' }, { k: 'salao', n: 'Salão', d: 'Um espaço grande e cômodos em volta' }]);
+  const LIN = 16, ALT = 10, F = 46;                  // a cena: 16 x 10 casas de 64 pixels; F = a altura da parede do fundo
+
+  function partir(R, x0, x1, n, min) {               // n cômodos lado a lado entre x0 e x1
+    const vao = 0.2, tot = x1 - x0 - vao * (n - 1), ps = Array.from({ length: n }, () => 1 + R() * 0.8), s = ps.reduce((a, b) => a + b, 0); let ws = ps.map(p => Math.max(min, tot * p / s)); const k = tot / ws.reduce((a, b) => a + b, 0); ws = ws.map(w => w * k);
+    let x = x0; return ws.map(w => { const r = [x, w]; x += w + vao; return r.map(v => Math.round(v * 16) / 16); });
+  }
+  const porta = (a, b, x, y, v) => ({ id: novoId('p'), a: a.id, b: b.id, x: Math.round(x), y: Math.round(y), v: v ? 1 : 0, tr: 0 });
+  /* Monta uma cena: { lugar, forma, n (3 a 7 cômodos, fora o corredor), epoca, seed, tipos? (na ordem) } */
+  function gerarCena(op) {
+    op = op || {}; const ep = EPOCAS.some(e => e.k === op.epoca) ? op.epoca : 'fita', lug = LUGARES[op.lugar] ? op.lugar : lugaresDe(ep)[0], L = LUGARES[lug], forma = FORMAS.some(f => f.k === op.forma) ? op.forma : 'corredor';
+    const seed = (op.seed >>> 0) || 1 + Math.floor(Math.random() * 1e9), R = sorte(seed), n = lim(op.n || 6, 3, 6);
+    const ts = (Array.isArray(op.tipos) && op.tipos.length ? op.tipos.filter(t => COMODO[t]) : R.mist(L.q)).slice(0, n); while (ts.length < n) ts.push(R.um(L.q));
+    const cs = [], ps = [], add = (t, x, y, w, h) => { const k = { id: 'q' + (cs.length + 1), t, n: COMODO[t].n, x, y, w, h, visto: 0 }; cs.push(k); return k; };
+    if (forma === 'corredor') {
+      const cor = add(L.cor, 0.25, 4.8, 15.5, 2.2), cima = Math.ceil(n / 2);
+      partir(R, 0.25, 15.75, cima, 3.6).forEach(([x, w], i) => { const q = add(ts[i], x, 0.25, w, 4.35); ps.push(porta(q, cor, (x + 0.6 + R() * (w - 1.9)) * 64, 4.6 * 64 - 2)); });
+      partir(R, 0.25, 15.75, n - cima, 3.6).forEach(([x, w], i) => { const q = add(ts[cima + i], x, 7.2, w, 2.55); ps.push(porta(cor, q, (x + w - 1.25) * 64, 7 * 64 - 2)); });
+    } else if (forma === 'fila') {
+      const cima = Math.ceil(n / 2), a = partir(R, 0.25, 15.75, cima, 3.6).map(([x, w], i) => add(ts[i], x, 0.25, w, 4.65)), b = partir(R, 0.25, 15.75, n - cima, 3.6).map(([x, w], i) => add(ts[cima + i], x, 5.1, w, 4.65));
+      for (const f of [a, b]) for (let i = 1; i < f.length; i++) ps.push(porta(f[i - 1], f[i], f[i].x * 64 - 14, (f[i].y + 1.6 + R() * 1.6) * 64, true));
+      const A = a[a.length - 1], B = b[b.length - 1], x0 = Math.max(A.x, B.x), x1 = Math.min(A.x + A.w, B.x + B.w); ps.push(porta(A, B, (x0 + (x1 - x0) * 0.55) * 64 - 22, 4.9 * 64 - 2));
+    } else {
+      const gr = add(ts[0], 4.7, 0.25, 6.6, 9.5), esq = Math.ceil((n - 1) / 2), dir = n - 1 - esq;
+      const lado = (x, w, qt, de, dirt) => { const h = (9.5 - 0.2 * (qt - 1)) / Math.max(1, qt); for (let i = 0; i < qt; i++) { const q = add(ts[de + i], x, 0.25 + i * (h + 0.2), w, h); ps.push(porta(dirt ? gr : q, dirt ? q : gr, (dirt ? 11.5 : 4.7) * 64 - 14, (q.y + Math.min(h - 1.1, 1.3 + R() * Math.max(0.1, h - 2.6))) * 64, true)); } };
+      lado(0.25, 4.25, esq, 1, false); lado(11.5, 4.25, dir, 1 + esq, true);
+    }
+    const cena = { v: 1, id: op.id || novoId('c'), nome: txt(op.nome || L.n, 80), epoca: ep, lugar: lug, forma, seed, n, comodos: cs, portas: ps, objs: [], luz: [], tk: {}, cr: null, tensao: lim(op.tensao || 0, 0, 3), escuta: 0, log: [], pistas: [], aviso: null, mob: 1 };
+    for (const q of cs) mobiliar(cena, q, R);
+    // o rastro, no maior corredor ou salão
+    const G = cs.slice().sort((a, b) => b.w - a.w)[0]; if (op.sangue !== false && G.w > 6) cena.objs.unshift({ id: novoId('o'), k: 'arrasto', x: Math.round((G.x + 1.5) * 64), y: Math.round((G.y + G.h) * 64 - 58), w: Math.round((G.w - 2.6) * 64), h: 30, g: 0, q: G.id });
+    return cena;
+  }
+  const bate = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+  // as portas ocupam um pedaço do chão dos dois lados
+  const vaos = cena => cena.portas.map(p => (p.v ? { x: p.x - 50, y: p.y - 6, w: 114, h: 56 } : { x: p.x - 16, y: p.y - 44, w: 66, h: 166 }));
+  function mobiliar(cena, q, R) {
+    const C = COMODO[q.t]; if (!C) return; const X = q.x * 64, Y = q.y * 64, W = q.w * 64, H = q.h * 64, V = vaos(cena), meus = [];
+    const livre = (r, m) => r.x >= X + 6 && r.x + r.w <= X + W - 6 && r.y + r.h <= Y + H - 6 && !V.some(v => bate(r, v, 0)) && !meus.some(k => !OBJ[k.k].f && !OBJ[k.k].c && bate(r, k, m));
+    const poe = (k, x, y, g) => { const O = OBJ[k], ob = { id: novoId('o'), k, x: Math.round(x), y: Math.round(y), w: O.w, h: O.h, g: g == null ? O.g : g, q: q.id }; meus.push(ob); return ob; };
+    // na parede do fundo: da esquerda para a direita, com folga
+    let x = X + 12 + R.int(0, 10);
+    for (const k of C.par) { const O = OBJ[k]; if (x + O.w > X + W - 8) continue; let t = 0; const y = O.f ? Y + (k === 'gavetas' ? 3 : 8) : Y + F - Math.min(38, Math.round(O.h * 0.35)); let r = { x, y, w: O.w, h: O.h };
+      while (t++ < 40 && (V.some(v => bate(r, v, 0)) || !(r.x + r.w <= X + W - 6))) r.x += 14; if (r.x + r.w > X + W - 6 || r.y + r.h > Y + H - 4) continue; poe(k, r.x, r.y); x = r.x + r.w + R.int(8, Math.max(10, Math.round((W - C.par.length * 50) / (C.par.length + 1)))); }
+    for (const k of C.chao) { const O = OBJ[k]; for (let t = 0; t < 60; t++) { const r = { x: X + 10 + R() * (W - O.w - 20), y: Y + F + 14 + R() * Math.max(1, H - F - O.h - 24), w: O.w, h: O.h }; if (livre(r, O.w > 60 ? 12 : 8)) { poe(k, r.x, r.y); break; } } }
+    if (R() < 0.45) poe('sangue', X + 20 + R() * Math.max(1, W - 110), Y + F + 20 + R() * Math.max(1, H - F - 90));
+    if (R() < 0.35) poe('maos', X + 20 + R() * Math.max(1, W - 70), Y + 8);
+    // a mancha fica por baixo, o que é da parede também
+    meus.sort((a, b) => (OBJ[a.k].c ? 0 : OBJ[a.k].f ? 1 : 2) - (OBJ[b.k].c ? 0 : OBJ[b.k].f ? 1 : 2) || a.y + a.h - b.y - b.h);
+    cena.objs.push(...meus);
+    if (C.luz) cena.luz.push({ id: novoId('l'), q: q.id, k: C.luz, x: Math.round(X + W * (0.35 + R() * 0.3)), y: Math.round(Y + F + 6), on: 1, pisca: R() < 0.4 ? 1 : 0 });
+  }
+  function trocarComodo(cena, qid, tipo) {
+    const n = JSON.parse(JSON.stringify(cena)), q = n.comodos.find(k => k.id === qid); if (!q) return cena; if (tipo && COMODO[tipo]) { q.t = tipo; q.n = COMODO[tipo].n; }
+    n.objs = n.objs.filter(x => x.q !== qid || x.k === 'arrasto'); n.luz = n.luz.filter(x => x.q !== qid); mobiliar(n, q, sorte(Math.floor(Math.random() * 1e9))); return n;
+  }
+  // o que os jogadores recebem: só os cômodos já vistos, sem o que é do mestre
+  function publicar(cena, extra) {
+    const vis = new Set(cena.comodos.filter(q => q.visto).map(q => q.id));
+    return Object.assign({ v: 1, id: cena.id, nome: cena.nome, epoca: cena.epoca, lugar: cena.lugar, seed: cena.seed, tensao: cena.tensao, mob: cena.mob,
+      comodos: cena.comodos.filter(q => vis.has(q.id)), portas: cena.portas.filter(p => vis.has(p.a) || vis.has(p.b)).map(p => ({ id: p.id, a: p.a, b: p.b, x: p.x, y: p.y, v: p.v, tr: p.tr })), objs: cena.objs.filter(x => vis.has(x.q)).map(x => ({ id: x.id, k: x.k, x: x.x, y: x.y, w: x.w, h: x.h, q: x.q, n: x.n })), luz: cena.luz.filter(x => vis.has(x.q)),
+      pistas: cena.pistas.filter(p => p.achada && vis.has(p.q)).map(p => ({ id: p.id, x: p.x, y: p.y, q: p.q, t: p.t })), tk: cena.tk, cr: cena.cr && cena.cr.vis ? { x: cena.cr.x, y: cena.cr.y, img: cena.cr.img || '', tam: cena.cr.tam || 1 } : null }, extra || {});
+  }
+
+  /* ---------------- as listas do facilitador ----------------
+     Para acrescentar ideias, é só pôr mais linhas aqui. O mestre também guarda as dele (terror:camp.minhas). */
+  const PERCEBE = Object.freeze([
+    { k: 'som', t: 'Pelo som', d: 'O medidor conta cada barulho. Lanterna acesa não chama.' }, { k: 'luz', t: 'Pela luz', d: 'Lanterna acesa no mesmo cômodo conta como barulho 2 por turno.' }, { k: 'medo', t: 'Pelo medo', d: 'Medo 4 ou mais por perto conta como barulho 1 por turno.' }, { k: 'sangue', t: 'Pelo cheiro de sangue', d: 'Cada ferimento aberto conta como barulho 1 ao entrar no cômodo.' }, { k: 'olhar', t: 'Pelo olhar', d: 'Só percebe quem olha para ela. Quem desvia o rosto não faz barulho.' }, { k: 'mentira', t: 'Pela mentira', d: 'O mestre marca quem mentiu, e o medidor sobe 2.' }]);
+  const LISTAS = Object.freeze({
+    aparece: ['Chama com a voz de um deles', 'Mãos por baixo da porta', 'Alguém do grupo, de costas', 'A luz apaga em sequência', 'Passos de muita gente, descalça', 'A TV mostra a sala vazia, mas eles estão nela', 'Um telefone toca no cômodo vazio', 'As portas já estão abertas', 'Uma cantiga, do lado errado da parede', 'O cheiro chega antes', 'Uma sombra a mais no chão', 'Silêncio. Até o relógio para'],
+    ataca: ['Rola e prensa', 'Agarra e puxa para dentro', 'Fecha a saída e espera', 'Separa o grupo', 'Troca de lugar com alguém', 'Arranca a luz primeiro', 'Imita um ferido', 'Derruba o teto', 'Segura pelo tornozelo', 'Fala um segredo em voz alta', 'Deixa um deles ir, para seguir', 'Tira a voz de quem grita'],
+    alvo: ['Quem ficou sozinho', 'Quem fez o último barulho', 'Quem tem mais medo', 'Quem mentiu', 'Quem está ferido', 'Quem carrega a luz', 'Quem respondeu', 'Quem já foi marcado', 'O mais calmo do grupo'],
+    regra: ['Parar de fugir', 'Alguém aceitar ficar', 'Terminar o que ficou pela metade', 'Devolver o que foi tirado', 'Dizer a verdade em voz alta', 'Não olhar para ela', 'Chamar pelo nome de verdade', 'Apagar todas as luzes', 'Levar de volta ao lugar', 'Tocar a fita até o fim', 'Trancar por dentro', 'Fazer alguém perdoar'],
+    preco: ['Alguém fica no lugar', 'Um trauma no grau 3', 'A Marca sobe para 5', 'Uma lembrança se perde', 'Um inocente paga', 'O caso não pode ser contado a ninguém', 'Um deles troca de rosto', 'Ela aprende o nome deles', 'A próxima vítima é conhecida', 'Ninguém dorme até o próximo caso'],
+    segura: ['Porta fechada, 1 turno', 'Escada estreita, 2 turnos', 'Barulho em outro cômodo a desvia', 'Água corrente', 'Um espelho', 'Luz forte, 1 turno', 'Sal na porta', 'Uma música da infância'],
+    verdade: ['O lugar não deixa ninguém ir embora', 'Uma tragédia que a cidade combinou esconder', 'Uma promessa feita no escuro', 'Alguém nunca foi embora daqui', 'Eles já estiveram aqui antes', 'Um experimento que deu certo', 'A vítima é quem está chamando', 'O culpado é quem pediu ajuda', 'Uma família que alimenta aquilo', 'O monstro está protegendo alguma coisa', 'A morte de alguém foi trocada por outra', 'Ninguém aqui está vivo há anos'],
+    chamado: ['Um telefonema de um lugar fechado', 'Uma fita sem remetente', 'Alguém sumiu e continua mandando recado', 'Uma herança que ninguém quer', 'Um convite com a data de ontem', 'Uma foto deles num lugar onde nunca estiveram', 'Um pedido de socorro no rádio', 'O carro quebra na estrada errada', 'Um enterro sem corpo', 'Uma criança diz o nome deles'],
+    pista: ['O nome deles num livro antigo', 'Uma gravação com a própria voz', 'Uma foto com alguém a mais', 'Um crachá raspado', 'Uma chave que não abre nada daqui', 'Um bilhete com a letra de um deles', 'Um prontuário com a data de amanhã', 'Marcas de unha por dentro da porta', 'Um relógio parado na mesma hora', 'Um brinquedo limpo no meio da poeira', 'Um mapa com um cômodo que não existe', 'Uma lista de nomes, com um espaço em branco', 'Uma carta que nunca foi enviada', 'Um dente num envelope', 'Um jornal com a morte de um deles', 'O diário parou no meio da frase'],
+    rescaldo: ['Lá fora está amanhecendo, mas é o dia errado', 'O carro está coberto de poeira', 'Uma pessoa a mais no banco de trás', 'Ninguém na cidade se lembra do lugar', 'O telefone toca de novo', 'A fita seguinte já chegou', 'Um deles não faz mais sombra', 'O sangue na roupa não é de ninguém'],
+    decide: ['Seguem juntos, ou se separam', 'Levam o objeto, ou deixam onde está', 'Contam a verdade, ou escondem', 'Ajudam quem está preso, ou passam reto', 'Voltam agora, ou vão até o fim', 'Apagam a luz, ou correm'],
+    som: ['Telefone antigo, um toque só', 'Monitor de batimento, lento', 'Passos descalços, muitos', 'Chuva do lado de fora', 'Rádio entre estações', 'Metal arrastado, longe', 'Respiração perto do microfone', 'Três segundos de nada', 'Uma porta que fecha devagar', 'Água pingando, fora do ritmo'],
+  });
+  const MOMENTOS = Object.freeze([{ k: 'chamado', n: 'Chamado', t: 0 }, { k: 'investigacao', n: 'Investigação', t: 1 }, { k: 'virada', n: 'Virada', t: 2 }, { k: 'confronto', n: 'Confronto', t: 3 }, { k: 'rescaldo', n: 'Rescaldo', t: 0 }]);
+  const sugerir = (lista, n, fora, rnd) => { const L = (Array.isArray(lista) ? lista : LISTAS[lista] || []).filter(x => !(fora || []).includes(x)), R = sorte(Math.floor((rnd || Math.random)() * 1e9)); return R.mist(L).slice(0, n || 3); };
+  const cenaVazia = (m, nome) => ({ id: novoId('s'), m, n: txt(nome, 80) || 'Cena sem nome', d: '', tensao: (MOMENTOS.find(x => x.k === m) || MOMENTOS[0]).t, pista: '', extra: '', saidas: '', som: '', cena: null, mapa: null, dec: '', res: '', jogada: 0 });
+  const casoVazio = nome => ({ id: novoId('k'), n: txt(nome, 80) || 'Caso novo', verdade: '', chamado: '', criatura: { n: '', d: '', percebe: 'som', aparece: '', ataca: '', alvo: '', regra: '', preco: '', segura: '', img: '', cresce: 0, invencivel: 1 }, pistas: [], cenas: [] });
+  /* O caso inteiro, amarrado: a criatura, três pistas da regra e as seis cenas, cada uma no lugar certo. */
+  function montarCaso(base, rnd) {
+    rnd = rnd || Math.random; const um = (k, v) => v || sugerir(k, 1, [], rnd)[0], K = Object.assign(casoVazio('Caso novo'), base || {}), C = K.criatura = Object.assign(casoVazio('').criatura, K.criatura || {});
+    K.verdade = um('verdade', K.verdade); K.chamado = um('chamado', K.chamado); C.n = C.n || 'Sem nome ainda';
+    for (const k of ['aparece', 'ataca', 'alvo', 'regra', 'preco', 'segura']) C[k] = um(k, C[k]);
+    if (K.pistas.length < 5) { const ja = K.pistas.map(p => p.t), nv = sugerir('pista', 5 - K.pistas.length, ja, rnd); nv.forEach(t => K.pistas.push({ id: novoId('i'), t, regra: K.pistas.filter(p => p.regra).length < 3 ? 1 : 0 })); }
+    if (!K.cenas.length) {
+      const P = K.pistas.map(p => p.t), mk = (m, n, x) => Object.assign(cenaVazia(m, n), { som: sugerir('som', 1, [], rnd)[0] }, x);
+      K.cenas = [mk('chamado', 'O chamado', { d: K.chamado, pista: P[3] || '', saidas: 'Vão ao lugar, ou perguntam antes. As duas levam à cena 2.' }), mk('investigacao', 'A chegada', { pista: P[0], saidas: sugerir('decide', 1, [], rnd)[0] + '. As duas levam à cena 3.' }), mk('investigacao', 'O primeiro sinal', { d: C.aparece + '.', pista: P[1] }),
+        mk('virada', 'A verdade aparece', { d: K.verdade + '.', pista: P[2] }), mk('confronto', 'Ela vem', { d: C.ataca + '. ' + (C.invencivel ? 'Não dá para lutar.' : 'Arma machuca, mas chama atenção.'), pista: 'Uma chance de usar a regra: ' + C.regra.toLowerCase() + '.', saidas: 'Usam a regra e pagam o preço, ou fogem.' }), mk('rescaldo', 'Depois', { d: um('rescaldo') + '.', pista: P[4] || '' })];
+    }
+    return K;
+  }
+  // o que ficou solto num caso: [{ t, op }] (op = o que o botão faz)
+  function conferir(K, cenas) {
+    const out = [], C = K.criatura || {}, nr = (K.pistas || []).filter(p => p.regra).length; cenas = cenas || {};
+    if (!K.verdade) out.push({ t: 'Falta a verdade: o que aconteceu de fato?', op: 'verdade' });
+    if (!C.n) out.push({ t: 'A criatura ainda não tem nome.', op: 'nome' });
+    if (!C.regra) out.push({ t: 'Falta a regra que vence a criatura.', op: 'regra' });
+    else if (nr < 3) out.push({ t: 'A regra só aparece em ' + nr + (nr === 1 ? ' pista' : ' pistas') + '. Se passarem batido, o caso trava.', op: 'pistas' });
+    for (const m of MOMENTOS) if (!(K.cenas || []).some(s => s.m === m.k)) out.push({ t: 'Falta uma cena de ' + m.n.toLowerCase() + '.', op: 'cena:' + m.k });
+    (K.cenas || []).forEach((s, i) => { if (!s.pista) out.push({ t: 'A cena ' + (i + 1) + ', "' + s.n + '", não tem pista.', op: 'pista:' + s.id });
+      const p = s.cena && cenas[s.cena]; if (s.m === 'confronto' && !s.cena) out.push({ t: 'O confronto ainda não tem um lugar montado.', op: 'lugar:' + s.id }); else if (s.m === 'confronto' && p && !p.objs.some(x => (OBJ[x.k] || {}).e)) out.push({ t: 'O confronto não tem esconderijo, e ela persegue.', op: 'esconderijo:' + s.id }); });
+    return out;
+  }
+
+  /* ---------------- os mapas ----------------
+     tipo: 'cidade' | 'bairro' | 'local' (a planta de um lugar, com andares). Só o plano: quem desenha é terror/arte.js. */
+  const NOMES = Object.freeze({ cid: ['Ribeirão das Almas', 'Santa Luzia do Fundo', 'Porto Velho de Dentro', 'Vale do Sereno', 'Pedra Calada', 'Alto do Cruzeiro Só', 'São Bento da Mata Fria', 'Lagoa Turva'], bai: ['Vila Operária', 'Jardim das Acácias', 'Morro do Sino', 'Beira-Linha', 'Conjunto Esperança', 'Baixada', 'Parque Velho'], fut: ['Colônia Aurora 4', 'Setor Cinza', 'Anel Habitacional', 'Base Vésper', 'Domo Leste'],
+    pt: { fita: ['Hospital', 'Igreja', 'Cemitério', 'Cartório', 'Escola', 'Posto de gasolina', 'Rodoviária', 'Delegacia', 'Rádio local', 'Fábrica fechada'], hoje: ['Hospital', 'Condomínio', 'Terreno baldio', 'Torre de celular', 'Shopping fechado', 'Metrô', 'Delegacia', 'Galpão', 'Escola', 'Mercado 24 horas'], futuro: ['Reator', 'Baia médica', 'Doca', 'Antena', 'Estufa', 'Alojamento', 'Mina', 'Laboratório', 'Arquivo', 'Eclusa norte'] } });
+  function gerarMapa(op) {
+    op = op || {}; const ep = EPOCAS.some(e => e.k === op.epoca) ? op.epoca : 'fita', tipo = ['cidade', 'bairro', 'local'].includes(op.tipo) ? op.tipo : 'cidade', seed = (op.seed >>> 0) || 1 + Math.floor(Math.random() * 1e9), R = sorte(seed), W = 1024, H = 768;
+    const m = { v: 1, id: op.id || novoId('m'), tipo, epoca: ep, seed, W, H, nome: '', pinos: [], linhas: [], pub: 0 };
+    if (tipo === 'local') {
+      const lug = LUGARES[op.lugar] ? op.lugar : R.um(lugaresDe(ep)), L = LUGARES[lug], na = lim(op.andares || 2, 1, 4); m.lugar = lug; m.nome = txt(op.nome || L.n, 80); m.andares = [];
+      for (let a = 0; a < na; a++) {
+        const c2 = gerarCena({ lugar: lug, epoca: ep, n: 6, seed: seed + a * 977, forma: a % 2 ? R.um(['fila', 'salao']) : 'corredor', sangue: false }), un = (id) => 'a' + a + id;
+        m.andares.push({ n: a === 0 ? 'Térreo' : a === na - 1 && na > 2 ? 'Subsolo' : a + 'º andar', q: c2.comodos.map(q => ({ id: un(q.id), t: q.t, n: q.n, x: q.x, y: q.y, w: q.w, h: q.h, st: 'nao', o: c2.objs.filter(k => k.q === q.id && !OBJ[k.k].f && !OBJ[k.k].c && k.w > 24).map(k => [k.x, k.y, k.w, k.h]) })), p: c2.portas.map((p, i) => ({ id: un('p' + i), a: un(p.a), b: un(p.b), x: p.x, y: p.y, v: p.v, tr: R() < 0.22 ? R.um(['Chave', 'Trancada por dentro', 'Emperrada', 'Falta energia']) : '' })) });
+        // a escada, no maior cômodo; e alguns pontos de interesse
+        const A = m.andares[a], g = A.q.slice().sort((x, y) => y.w * y.h - x.w * x.h)[0]; if (na > 1) g.esc = 1;
+        R.mist(A.q).slice(0, 2).forEach(q => { q.it = R.um(['Documento', 'Item', 'Lugar seguro', 'Quebra-cabeça']); });
+      }
+      return m;
+    }
+    const futuro = ep === 'futuro', cid = tipo === 'cidade'; m.nome = txt(op.nome || R.um(futuro ? NOMES.fut : cid ? NOMES.cid : NOMES.bai), 80);
+    // as ruas: uma malha torta; na cidade, um rio e uma estrada que sai dela; no bairro, quadras maiores
+    const passo = cid ? 118 : 190, ruas = [], torto = cid ? 9 : 6, vs = [], hs = []; for (let x = R.int(40, 90); x < W; x += passo * (0.8 + R() * 0.5)) vs.push(Math.round(x)); for (let y = R.int(50, 100); y < H; y += passo * (0.75 + R() * 0.45)) hs.push(Math.round(y));
+    const borda = cid && !futuro; const x1 = borda ? W * (0.62 + R() * 0.12) : W + 30;
+    vs.forEach((x, i) => { if (x > x1) return; const y0 = R() < 0.7 ? -20 : R.int(60, 200), y9 = R() < 0.7 ? H + 20 : H - R.int(80, 220), p = []; for (let y = y0; y <= y9 + 1; y += (y9 - y0) / 5) p.push([x + R.int(-torto, torto), Math.round(y)]); ruas.push({ w: i % 3 === 1 ? 20 : 15, p }); });
+    hs.forEach((y, i) => { const xf = i === 1 ? W + 20 : Math.min(x1, W + 20), p = []; for (let x = -20; x <= xf + 1; x += (xf + 20) / 6) p.push([Math.round(x), y + R.int(-torto, torto)]); ruas.push({ w: i % 3 === 1 ? 20 : 15, p }); });
+    m.ruas = ruas; m.rio = cid && !futuro ? (() => { const p = [], bx = x1 + 20 + R() * 50; for (let y = -30; y <= H + 30; y += 92) p.push([Math.round(bx + Math.sin(y / 130 + R()) * 46), y]); return p; })() : null;
+    m.mata = []; const nm = cid ? (futuro ? 0 : 10) : 4; for (let i = 0; i < nm; i++) m.mata.push([Math.round(cid ? (R() < 0.7 ? x1 + R() * (W - x1) : R() * x1) : R() * W), Math.round(R() * H), R.int(50, 120)]);
+    // os lugares que importam: longe uns dos outros; o primeiro (o do caso) fica sozinho, no canto
+    const nomes = R.mist(NOMES.pt[ep]), pts = []; const alvo = LUGARES[op.lugar] ? LUGARES[op.lugar].n : null; if (alvo) { const i = nomes.findIndex(n => chave(n).startsWith(chave(alvo).slice(0, 5))); if (i >= 0) nomes.splice(i, 1); nomes.unshift(alvo); }
+    pts.push({ n: nomes[0], x: Math.round(borda ? W - R.int(80, 130) : W - R.int(120, 220)), y: R.int(150, H - 200), pr: 1 });
+    const naRua = p => ruas.some(u => u.p.some((a, i) => { const b = u.p[i + 1]; if (!b) return false; const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a[0] - dx * t, p.y - a[1] - dy * t) < 42; }));
+    for (let t = 0; t < 40 && naRua(pts[0]); t++) pts[0].y = R.int(150, H - 200);
+    for (let t = 0; t < 1600 && pts.length < (cid ? 6 : 5); t++) { const p = { n: nomes[pts.length], x: R.int(70, Math.round(Math.min(x1, W) - 60)), y: R.int(130, H - 80) }; if ((t > 1200 || !naRua(p)) && pts.every(q => Math.hypot(q.x - p.x, q.y - p.y) > (t > 800 ? 110 : 170))) pts.push(p); }
+    m.lug = pts; m.pinos = pts.slice(0, 4).map((p, i) => ({ id: novoId('n'), n: p.n, x: p.x, y: p.y, cor: i ? 'azul' : 'verm', d: '', img: '', vis: 0 })); m.linhas = m.pinos.slice(1, 3).map((p, i) => ({ a: m.pinos[i].id, b: p.id, vis: 0 }));
+    return m;
+  }
+  const ESTADOS_COMODO = Object.freeze({ nao: 'Não explorado', falta: 'Falta alguma coisa', limpo: 'Nada mais aqui' });
+  function publicarMapa(m) {
+    if (!m) return null; const n = JSON.parse(JSON.stringify(m)); n.pinos = n.pinos.filter(p => p.vis); const ids = new Set(n.pinos.map(p => p.id)); n.linhas = n.linhas.filter(x => x.vis && ids.has(x.a) && ids.has(x.b));
+    if (n.andares) n.andares = n.andares.filter(a => a.q.some(q => q.vis)).map(a => { const v = new Set(a.q.filter(q => q.vis).map(q => q.id)); return { n: a.n, q: a.q.filter(q => q.vis), p: a.p.filter(p => v.has(p.a) || v.has(p.b)).map(p => Object.assign({}, p, p.vista ? {} : { tr: p.tr ? '?' : '' })) }; });
+    else n.lug = (n.lug || []).map(p => ({ x: p.x, y: p.y, pr: p.pr, n: '' }));
+    return n;
+  }
+
+  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F,
+    chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -173,6 +173,33 @@
     return { pontos, origem, titulos };
   }
   /* "+2 de conquistas (Fantasma +1, Um de Nós +1)" — de onde vieram os pontos de um tipo. */
+  /* (lote 444) As de começo numa mesa de terror (o Fita Preta), escritas pelo Claude: o mestre muda o que quiser. Nenhuma
+     dá prêmio, e as ocultas não contam nada da história de ninguém. */
+  const TERROR = Object.freeze([
+    c('ft_primeira_fita', 'comum', 'olho', 'Primeira Fita', 'Chegar ao fim da primeira cena jogada.'),
+    c('ft_luz_acesa', 'comum', 'sol', 'Alguém Acendeu a Luz', 'Achar o quadro de força e religar a energia de um lugar.'),
+    c('ft_pe_de_la', 'comum', 'pegada', 'Pé de Lã', 'Atravessar uma cena inteira sem fazer barulho nenhum.'),
+    c('ft_arquivista', 'comum', 'pergaminho', 'Arquivista', 'Juntar todas as pistas de uma cena.'),
+    c('ft_porta_fechada', 'comum', 'porta', 'Melhor Deixar Fechada', 'Decidir não abrir uma porta.'),
+    c('ft_juntos', 'comum', 'coracao', 'Ninguém Fica Sozinho', 'Terminar um caso sem ninguém ter se separado do grupo.'),
+    c('ft_respira', 'comum', 'folha', 'Respira', 'Acalmar um colega em crise.'),
+    c('ft_debaixo', 'comum', 'lua', 'Debaixo da Cama', 'Escapar da criatura escondido.'),
+    c('ft_caso_um', 'comum', 'livro', 'Caso Encerrado', 'Fechar o primeiro caso.'),
+    c('ft_mapa', 'comum', 'mapa', 'Conheço Este Lugar', 'Entrar em todos os lugares marcados no mapa.'),
+    c('ft_mao_firme', 'rara', 'escudo', 'Mão Firme', 'Rolar três dados de Medo e nenhum cair em 1.'),
+    c('ft_isca', 'rara', 'chama', 'Eu Distraio', 'Fazer barulho de propósito para salvar alguém.'),
+    c('ft_marcado', 'rara', 'caveira', 'Não Volta Como Era', 'Ganhar o primeiro trauma.'),
+    c('ft_mentira', 'rara', 'olho', 'Aquilo Não Estava Ali', 'Perceber sozinho que a tela mentiu.'),
+    c('ft_apagao', 'rara', 'lua', 'No Escuro', 'Passar uma cena inteira com a lanterna apagada.'),
+    c('ft_perto', 'rara', 'garra', 'Dava Para Ouvir Ela Respirar', 'Ficar no mesmo cômodo que a criatura e sair sem ser notado.'),
+    c('ft_regra', 'rara', 'chave', 'Ela Tem Uma Regra', 'Descobrir o que segura a criatura.'),
+    c('ft_ultimo', 'epica', 'coracao', 'O Último de Pé', 'Terminar um caso como o único que não entrou em crise.'),
+    c('ft_dedo', 'epica', 'olho', 'Sempre Foi Você', 'Acusar a pessoa certa.'),
+    c('ft_injusto', 'epica', 'gota', 'Não Era Ele', 'Acusar a pessoa errada.'),
+    c('ft_volta', 'epica', 'porta', 'Voltar Para Buscar', 'Voltar por alguém quando já dava para ir embora.'),
+    c('ft_trauma3', 'epica', 'caveira', 'Quase Nada Sobrou', 'Chegar ao grau 3 de um trauma e continuar jogando.'),
+    c('ft_fim', 'lendaria', 'estrela', 'Fim da Fita', 'Chegar ao fim da campanha com o mesmo personagem do começo.'),
+    c('ft_silencio', 'lendaria', 'lua', 'Silêncio', 'Vencer a criatura sem nunca enfrentá-la.')]);
   function origemTexto(cq, pool) {
     const o = conqDe(cq).origem.filter(x => x.pool === pool);
     return o.map(x => x.nome + ' ' + (x.n > 0 ? '+' : '') + x.n).join(', ');
@@ -241,7 +268,7 @@
     return { titulo: quem + ' conquistou uma conquista ' + R.n + '!', rar: R.k, nomeRar: R.n, cor: R.cor, oculta: true };
   }
 
-  const api = { POOLS, nomePool, premiosOk, textoPremio, conqDe, origemTexto, LISTA, PUB, PRE_J, RARIDADES, rarDe, ICONES, NOMES_ICONES, svgDe, svgOculta, PADRAO, conquista, lista, pub, doJogador, projetar, conceder, tirar, anuncio };
+  const api = { POOLS, nomePool, premiosOk, textoPremio, conqDe, origemTexto, LISTA, PUB, PRE_J, RARIDADES, rarDe, ICONES, NOMES_ICONES, svgDe, svgOculta, PADRAO, TERROR, conquista, lista, pub, doJogador, projetar, conceder, tirar, anuncio };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.TC = root.TC || {}; root.TC.conquistas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

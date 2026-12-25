@@ -56,7 +56,7 @@
   // a primeira vez de quem mestra: as conquistas de começo entram no catálogo (e a parte de todos sai junto)
   function garantir() {
     if (!mestre || docDados(C.LISTA)) return;
-    const L = C.lista(null);
+    const L = C.lista(naMesa && st && st.tema === 'terror' ? { itens: C.TERROR } : null);         // (lote 444: a mesa de terror começa com a lista dela)
     gravarDoc(C.LISTA, L, 'mestre');
     gravarDoc(C.PUB, C.projetar(L, docDados(C.PUB)), 'mesa');
   }

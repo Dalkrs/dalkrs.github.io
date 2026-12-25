@@ -352,7 +352,7 @@
       // v: a versão da conversa com a casca (2: ela entende a disputa e a defesa das Cenas e o pedido de defesa;
       //    3: diz o cargo de cada um e o que quem usa mestra, aba por aba; 4: diz a campanha em vista e as campanhas)
       const camps = Array.isArray(m.campanhas) ? m.campanhas.filter(c => c && typeof c.id === 'string').map(c => ({ id: c.id, nome: String(c.nome || ''), encerrada: !!c.encerrada })) : [];
-      ponte.estado = { mesa: m.mesa || null, papel: m.papel || null, cargo: m.cargo || (m.papel || null), jogando: !!m.jogando, mestra: m.mestra && typeof m.mestra === 'object' ? m.mestra : null,
+      ponte.estado = { tema: m.tema || null, mesa: m.mesa || null, papel: m.papel || null, cargo: m.cargo || (m.papel || null), jogando: !!m.jogando, mestra: m.mestra && typeof m.mestra === 'object' ? m.mestra : null,
         segredo: !!m.segredo, eu: m.eu || null, membros: m.membros || [],
         campanha: (m.campanha && camps.find(c => c.id === m.campanha.id)) || null, campanhas: camps, temCampanhas: !!m.temCampanhas || camps.length > 0, v: Number(m.v) || 1 };
       avisar(ponte.estado);

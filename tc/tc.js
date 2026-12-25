@@ -182,6 +182,7 @@
   const mesas = emissor({ atual: null });
   const exigir = () => { if (!conta.usuario) throw new Error('Entre na sua conta primeiro.'); return conta.usuario; };
 
+  const temaDe = m => (m && m.config && m.config.tema === 'terror' ? 'terror' : null);       // (lote 444)
   mesas.lista = async () => {
     const u = exigir();
     const { data, error } = await cliente().from('mesa_membros').select('papel, jogando, nome, mesas(id, nome, criada_em)').eq('usuario_id', u.id);
@@ -281,7 +282,7 @@
     aoVivo.parar(); dadosZerar();
     /* campanhas: as que vejo ([{ id, nome, ordem, encerrada }]) · campanha: a em vista (id) · temCampanhas: a mesa tem
        campanhas, mesmo que eu não participe de nenhuma (aí só vejo o que é do mundo) */
-    mesas.atual = { id: m.id, nome: m.nome, dono: m.dono_id === u.id, papel: eu.papel, cargo: eu.cargo, jogando: eu.jogando, abas: eu.abas.slice(), meuNome: eu.nome, minhaCor: eu.cor, codigo, membros, semVivo: eu.papel !== 'mestre' && eu.semVivo,
+    mesas.atual = { id: m.id, nome: m.nome, tema: temaDe(m), dono: m.dono_id === u.id, papel: eu.papel, cargo: eu.cargo, jogando: eu.jogando, abas: eu.abas.slice(), meuNome: eu.nome, minhaCor: eu.cor, codigo, membros, semVivo: eu.papel !== 'mestre' && eu.semVivo,
       campanhas: camps.lista, campanha: null, temCampanhas: camps.lista.length > 0 || (Number(m.campanhas) || 0) > 0, campanhasLigadas: camps.ligadas, jeito: meuJeito(eu), auditoria };      // (campanhasLigadas: o banco desta mesa já tem as campanhas)
     mesas.atual.campanha = escolherVista(mesas.atual);
     if (!auditoria) guarda.gravar(CHAVE_MESA, id);
@@ -443,6 +444,17 @@
     const { error } = await cliente().from('mesa_membros').delete().eq('mesa_id', a.id).eq('usuario_id', usuarioId);
     if (error) throw falha(error);
     await recarregarMembros();
+  };
+  /* (lote 444) A temática da mesa: null (a fantasia de sempre) ou 'terror' (o Fita Preta). Fica em mesas.config.tema; só o
+     mestre escreve (a regra do banco para a linha da mesa). Escolhe-se ao criar a mesa. */
+  mesas.tematica = async tema => {
+    const a = mesas.atual; if (!a) return null;
+    const { data: antes } = await cliente().from('mesas').select('config').eq('id', a.id).maybeSingle();
+    const config = Object.assign({}, (antes && antes.config) || {}, { tema: tema === 'terror' ? 'terror' : null });
+    const { data, error } = await cliente().from('mesas').update({ config }).eq('id', a.id).select('config').maybeSingle();
+    if (error || !data) throw falha(error, 'Só o mestre escolhe a temática da mesa.');
+    if (mesas.atual === a) { a.tema = temaDe(data); mesas.emit('muda', a); }
+    return a.tema;
   };
   mesas.renomear = async nome => {       // o mestre troca o nome da mesa; devolve o nome que ficou
     const a = mesas.atual; if (!a) return null;
@@ -1572,6 +1584,7 @@
     || r.id === 'jornal:cartas:' + r.dono_id || r.id === 'jornal:resp:' + r.dono_id
     || r.id === 'mundo:rabisco:' + r.dono_id                       // (lote 17) a caneta de cada um no Mapa-múndi
     || r.id === 'mundo:veicpos:' + r.dono_id                      // (lote 233) onde estão os bonecos de cada um nos veículos
+    || r.id === 'terror:jog:' + r.dono_id || r.id === 'terror:so:' + r.dono_id      // (lote 444) o Fita Preta: a ficha de cada jogador e o recado só para ele
     || r.id === 'conq:j:' + r.dono_id                              // (lote 117) as conquistas de cada jogador (só ele e o mestre)
     || r.id === 'bonus:' + r.dono_id                               // (lote 163) os bônus da conta de cada jogador (só ele e o mestre)
     || (typeof r.id === 'string' && (r.id.startsWith('medit:pratica:') || r.id.startsWith('medit:achados:') || r.id.startsWith('medit:palavras:')))     // (lote 45: o dicionário)
@@ -2741,14 +2754,14 @@
   const deSistemaAntes = aoVivo.deSistema;
   aoVivo.deSistema = async (origem, d) => {
     // O Mapa-múndi (encontros sorteados) e o Acampamento (descansos, momentos) mandam um título e um resumo.
-    if ((origem === 'mundo' || origem === 'acampamento' || origem === 'escudo' || origem === 'pistas' || origem === 'baralho' || origem === 'jogos') && d && typeof d === 'object' && mesas.atual) {
-      const padrao = { mundo: 'Mapa-múndi', acampamento: 'Acampamento', escudo: 'Escudo do mestre', pistas: 'Pistas', baralho: 'Baralho', jogos: 'Jogos de Tabuleiro' }[origem];
+    if ((origem === 'mundo' || origem === 'acampamento' || origem === 'escudo' || origem === 'pistas' || origem === 'baralho' || origem === 'jogos' || origem === 'terror') && d && typeof d === 'object' && mesas.atual) {
+      const padrao = { mundo: 'Mapa-múndi', acampamento: 'Acampamento', escudo: 'Escudo do mestre', pistas: 'Pistas', baralho: 'Baralho', jogos: 'Jogos de Tabuleiro', terror: 'Fita Preta' }[origem];
       // (o encontro do Mapa-múndi acompanha o "em segredo" do mestre; descanso e momento do Acampamento são da mesa toda)
       const dados = { k: 'tabela', titulo: String(d.titulo || padrao).slice(0, 120), total: null, resumo: String(d.resumo || '').slice(0, 600), veredito: null, passou: null };
       // (lote 29) a bancada: a receita que falhou com condições — quem mestra as Cenas põe no token do personagem
       if (origem === 'acampamento' && typeof d.pc === 'string' && d.pc && Array.isArray(d.conds) && d.conds.length)
         dados.sis = { t: 'bc', c: d.pc.slice(0, 64), cs: d.conds.slice(0, 6).filter(x => x && typeof x.c === 'string').map(x => ({ c: x.c.slice(0, 40), r: Math.max(0, Math.min(99, Math.round(+x.r) || 0)) })) };
-      return aoVivo.rolagem(dados, { origem, quem: (origem === 'acampamento' || origem === 'baralho' || origem === 'jogos') && typeof d.pc === 'string' && d.pc ? aoVivo.personagem(d.pc) : null, secreta: d.secreta ? true : origem === 'acampamento' || origem === 'pistas' || origem === 'baralho' || origem === 'jogos' ? false : undefined });
+      return aoVivo.rolagem(dados, { origem: origem === 'terror' ? 'mesa' : origem, quem: (origem === 'acampamento' || origem === 'baralho' || origem === 'jogos') && typeof d.pc === 'string' && d.pc ? aoVivo.personagem(d.pc) : null, secreta: d.secreta ? true : origem === 'acampamento' || origem === 'pistas' || origem === 'baralho' || origem === 'jogos' || origem === 'terror' ? false : undefined });
     }
     // A Árvore avisa o dono de um personagem que o mestre abriu para ele um caminho trancado (lote 6): uma linha em
     // segredo, endereçada a ele — só os dois a veem.

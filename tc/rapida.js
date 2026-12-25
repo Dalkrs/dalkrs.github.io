@@ -89,7 +89,7 @@
       const st = { secreta: true, ult: null, hist: [], pc: '', aba: 'prontos', ocupado: false, comFixa: true, fixaPc: {} };      // (lote 357) fixaPc: a fixa escrita pelo mestre, por personagem      // (lote 356) comFixa: rolar os personagens fixando ou não
       document.head.append(h('style', { text: CSS }));
 
-      const souMestre = () => !!(mesas.atual && mesas.atual.papel === 'mestre');
+      const souMestre = () => !!(mesas.atual && mesas.atual.papel === 'mestre' && mesas.atual.tema !== 'terror');      // (lote 444: o Fita Preta tem os dados dele)
       const chaveProntos = () => 'tinycats:rapida:prontos:' + (mesas.atual ? mesas.atual.id : '');
       const lerProntos = () => { try { const v = JSON.parse(guarda.ler(chaveProntos()) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x.n === 'string' && typeof x.t === 'string').slice(0, MAX_PRONTOS) : []; } catch (e) { return []; } };
       const gravarProntos = l => guarda.gravar(chaveProntos(), l.length ? JSON.stringify(l.slice(0, MAX_PRONTOS)) : null);
