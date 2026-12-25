@@ -179,17 +179,27 @@
 
   /* ---------------- mesas ---------------- */
   const CHAVE_MESA = 'tinycats:mesa';
+  /* (lote 451) Cada aba do navegador fica na mesa dela: a mesa da aba está no sessionStorage; a última de todas, no localStorage
+     (é a que uma aba nova conhece). Um endereço com ?mesa=<id> abre a aba já naquela mesa. */
+  const daAba = { ler() { try { return sessionStorage.getItem(CHAVE_MESA); } catch (e) { return null; } }, gravar(v) { try { if (v == null) sessionStorage.removeItem(CHAVE_MESA); else sessionStorage.setItem(CHAVE_MESA, v); } catch (e) { /* sem armazenamento */ } } };
+  const gravarMesa = id => { daAba.gravar(id); guarda.gravar(CHAVE_MESA, id); };
+  try { const p = new URLSearchParams(location.search), id = p.get('mesa'); if (id && window.top === window) { if (/^[0-9a-f-]{36}$/i.test(id)) daAba.gravar(id); p.delete('mesa'); const q = p.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } } catch (e) { /* endereço estranho: segue sem ele */ }
   const mesas = emissor({ atual: null });
   const exigir = () => { if (!conta.usuario) throw new Error('Entre na sua conta primeiro.'); return conta.usuario; };
 
   const temaDe = m => (m && m.config && m.config.tema === 'terror' ? 'terror' : null);       // (lote 444)
   mesas.lista = async () => {
     const u = exigir();
-    const { data, error } = await cliente().from('mesa_membros').select('papel, jogando, nome, mesas(id, nome, criada_em)').eq('usuario_id', u.id);
+    const { data, error } = await cliente().from('mesa_membros').select('papel, jogando, nome, mesas(id, nome, criada_em, config)').eq('usuario_id', u.id);
     if (error) throw falha(error);
     copia.soDasMesas(u.id, (data || []).filter(x => x.mesas).map(x => x.mesas.id));      // (lote 91: a mesa que saiu da lista perdeu o acesso)
-    return (data || []).filter(x => x.mesas).map(x => { const m = membroDe(x); return { id: x.mesas.id, nome: x.mesas.nome, papel: m.papel, cargo: m.cargo, jogando: m.jogando, criada: x.mesas.criada_em }; })
+    return (data || []).filter(x => x.mesas).map(x => { const m = membroDe(x); return { id: x.mesas.id, nome: x.mesas.nome, papel: m.papel, cargo: m.cargo, jogando: m.jogando, criada: x.mesas.criada_em, tema: temaDe(x.mesas) }; })
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  };
+  // (lote 451) para o lobby: quem está agora em cada mesa, e a época das de terror. Se não der, o lobby abre sem isso
+  mesas.agora = async () => {
+    const [g, e] = await Promise.all([cliente().rpc('presenca_das_mesas').then(r => r.data || {}, () => ({})), cliente().from('documentos').select('mesa_id,dados').eq('id', 'terror:cfg').eq('apagado', false).then(r => r.data || [], () => [])]);
+    return { gente: g, epoca: Object.fromEntries(e.map(x => [x.mesa_id, x.dados && x.dados.epoca])) };
   };
   mesas.criar = async (nome, meuNome) => {
     const u = exigir();
@@ -269,7 +279,7 @@
     // (a linha inteira: num banco que já tem as campanhas ela traz `campanhas`, a conta de quantas a mesa tem)
     const { data: m, error } = await cliente().from('mesas').select('*').eq('id', id).maybeSingle();
     if (error) throw falha(error);
-    if (!m) { copia.apagarMesa(u.id, id); guarda.gravar(CHAVE_MESA, null); throw new Error('Esta mesa não existe mais, ou você saiu dela.'); }
+    if (!m) { copia.apagarMesa(u.id, id); gravarMesa(null); throw new Error('Esta mesa não existe mais, ou você saiu dela.'); }
     const [membros, camps] = await Promise.all([lerMembros(id), lerCampanhas(id, 'campanhas' in m)]).catch(e => { throw falha(e); });
     comCampanhas(membros, camps);
     const eu = auditoria ? euAuditor(u) : membros.find(x => x.usuario_id === u.id);
@@ -285,7 +295,7 @@
     mesas.atual = { id: m.id, nome: m.nome, tema: temaDe(m), dono: m.dono_id === u.id, papel: eu.papel, cargo: eu.cargo, jogando: eu.jogando, abas: eu.abas.slice(), meuNome: eu.nome, minhaCor: eu.cor, codigo, membros, semVivo: eu.papel !== 'mestre' && eu.semVivo,
       campanhas: camps.lista, campanha: null, temCampanhas: camps.lista.length > 0 || (Number(m.campanhas) || 0) > 0, campanhasLigadas: camps.ligadas, jeito: meuJeito(eu), auditoria };      // (campanhasLigadas: o banco desta mesa já tem as campanhas)
     mesas.atual.campanha = escolherVista(mesas.atual);
-    if (!auditoria) guarda.gravar(CHAVE_MESA, id);
+    if (!auditoria) gravarMesa(id);
     mesas.emit('muda', mesas.atual);
     aoVivo.iniciar(id);      // o registro carrega em segundo plano: a mesa já está aberta e a janela pode fechar
     return mesas.atual;
@@ -321,8 +331,9 @@
     if (ultima) { try { await mesas.abrir(ultima); } catch (e) { /* fica sem mesa */ } }
   };
   // (lote 91) sair da mesa, perder o acesso ou fechá-la neste navegador: a cópia local dela sai também
-  mesas.esquecer = () => { if (mesas.atual && conta.usuario) copia.apagarMesa(conta.usuario.id, mesas.atual.id); guarda.gravar(CHAVE_MESA, null); mesas.fechar(); };
-  mesas.ultima = () => guarda.ler(CHAVE_MESA);
+  mesas.esquecer = () => { if (mesas.atual && conta.usuario) copia.apagarMesa(conta.usuario.id, mesas.atual.id); gravarMesa(null); mesas.fechar(); };
+  mesas.ultima = () => daAba.ler() || guarda.ler(CHAVE_MESA);
+  mesas.destaAba = () => daAba.ler();
   /* Quem mestra o quê. O mestre mestra todas as abas; o auxiliar, enquanto está mestrando, as que o mestre liberou;
      o jogador (e o auxiliar que está jogando como jogador), nenhuma. Administrar a mesa — o código de convite, tirar
      gente, renomear, nomear auxiliares — é só do mestre. */
