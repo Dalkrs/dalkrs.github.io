@@ -147,6 +147,7 @@
     const L = new Float32Array(LW * LH * 3), m = solido(cena), amb = o.mestre ? [0.42, 0.45, 0.48] : [0.03, 0.04, 0.05]; for (let i = 0; i < L.length; i += 3) { L[i] = amb[0]; L[i + 1] = amb[1]; L[i + 2] = amb[2]; }
     if (!o.apagado) for (const l of cena.luz) if (l.on) { const c = CORES[l.k] || CORES.frio, pisca = l.pisca && o.t != null && ((o.t / 90 | 0) * 7 + hash(l.id)) % 23 < 3 ? 0.15 : 1; somar(L, m, l.x, l.y, c[3], c, (o.mestre ? 0.7 : 0.62) * pisca); }
     for (const t of o.toks || []) if (t.luz) { somar(L, m, t.x + Math.cos(t.ang) * 14, t.y - 4, 430, [1.35, 1.2, 0.86], o.mestre ? 0.75 : 1, t.ang, 0.42); somar(L, m, t.x, t.y, 105, [0.6, 0.52, 0.4], 0.9); } else if (!o.mestre) somar(L, m, t.x, t.y, 70, [0.4, 0.42, 0.45], 0.7);
+    if (!o.mestre) for (const b of cena.ms || []) if (b.vis && b.st !== 'morta') somar(L, m, b.x, b.y - 10, 105, [0.55, 0.42, 0.4], 0.9);
     if (cena.cr && cena.cr.vis && !o.mestre) somar(L, m, cena.cr.x, cena.cr.y, 170, [0.62, 0.4, 0.36], 1);           // quem ela já viu, vê: sai do escuro, mesmo sem lanterna
     const cv = novo(LW, LH), q = cv.getContext('2d'), im = q.createImageData(LW, LH), N = 11; for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) { const i = y * LW + x, b = (BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.47) / N; for (let c = 0; c < 3; c++) im.data[i * 4 + c] = Math.max(0, Math.min(255, Math.round((L[i * 3 + c] + b) * N) / N * 255)); im.data[i * 4 + 3] = 255; } q.putImageData(im, 0, 0); return cv;
   }
@@ -164,11 +165,18 @@
     g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(20, 50, 14, 5, 0, 0, 7); g.fill(); cx(12, 40, 7, 12, '#26282e'); cx(21, 40, 7, 12, '#1e2026'); cx(9, 23, 22, 20, cor); r(11, 24, 4, 17, tom(cor, 1.25)); r(25, 25, 4, 17, tom(cor, 0.65)); r(19, 24, 1, 18, tom(cor, 0.5)); cx(5, 24, 5, 15, tom(cor, 0.9)); cx(30, 24, 5, 15, tom(cor, 0.6)); r(6, 38, 4, 4, pele); r(30, 38, 4, 4, pele); el(9, 2, 21, 23, '#0c0c0d'); el(10, 3, 19, 21, cab); r(13, 11, 14, 11, pele); r(13, 9, 14, 3, cab); r(24, 13, 3, 9, tom(pele, 0.72)); r(16, 16, 1, 2, '#120e0e'); r(22, 16, 1, 2, '#120e0e'); r(18, 20, 3, 1, '#6e362e');
     g = ant; R = antR; fotos.set(k, { cv }); return cv;
   }
+  // de pé, caída (de lado, numa poça) ou morta (sem cor). pe: quanto do desenho passa do ponto dela
+  function corpo(q, f, b, pe) {
+    const no = b.st === 'caida' || b.st === 'morta', w = f.width, h = f.height, x = Math.round(b.x), y = Math.round(b.y + pe); if (b.dano || b.fer || no) { q.fillStyle = 'rgba(74,10,9,.75)'; q.beginPath(); q.ellipse(x + 3, y - 3, (no ? 0.42 : 0.2) * h + 14, no ? 11 : 6, 0, 0, 7); q.fill(); }
+    if (!no) { q.drawImage(f, Math.round(x - w / 2), y - h); if (b.preso) { q.strokeStyle = '#aeb09d'; q.lineWidth = 3; q.beginPath(); q.moveTo(x, y - h * 0.5); q.lineTo(x + 26, y + 4); q.stroke(); } return; }
+    q.save(); if (b.st === 'morta' && 'filter' in q) q.filter = 'grayscale(.75) brightness(.55)'; q.translate(x, y); if (h > 66) { q.scale(1, 0.62); q.rotate(-Math.PI / 2); q.drawImage(f, -w / 2 + 6, -h / 2); } else { q.scale(1, -0.72); q.drawImage(f, -w / 2, -h * 0.25); } q.restore();
+  }
   /* A cena inteira, num canvas do tamanho dela. o: { mestre, toks: [{ id, nome, cor, img, x, y, ang, luz, esc }], apagado, t, aoChegar } */
   function cena(cv, plano, o) {
     o = o || {}; if (cv.width !== W) { cv.width = W; cv.height = H; } const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.drawImage(base(plano), 0, 0);
     const its = (o.toks || []).map(t => ({ y: t.y, f: () => { const f = t.img ? foto(t.img, 44, 44, true, o.aoChegar) : null; q.globalAlpha = t.esc ? 0.45 : 1; if (f) { q.fillStyle = 'rgba(0,0,0,.5)'; q.beginPath(); q.ellipse(t.x, t.y + 12, 18, 6, 0, 0, 7); q.fill(); q.fillStyle = t.cor; q.beginPath(); q.arc(t.x, t.y - 12, 24, 0, 7); q.fill(); q.drawImage(f, Math.round(t.x - 22), Math.round(t.y - 34)); } else q.drawImage(boneco(t.cor, t.id), Math.round(t.x - 20), Math.round(t.y - 42)); q.globalAlpha = 1; } }));
-    const c = plano.cr; if (c) its.push({ y: c.y, f: () => { const k = c.tam || 1, w = Math.round(176 * k), h = Math.round(164 * k), f = foto(c.img || 'img/soma.png', w, h, false, o.aoChegar); if (o.mestre && !c.vis) q.globalAlpha = 0.72; if (f) q.drawImage(f, Math.round(c.x - w / 2), Math.round(c.y - h * 0.62)); q.globalAlpha = 1; } });
+    const c = plano.cr; if (c) its.push({ y: c.y, f: () => { const k = c.tam || 1, w = Math.round(176 * k), h = Math.round(164 * k), f = foto(c.img || 'img/soma.png', w, h, false, o.aoChegar); if (o.mestre && !c.vis) q.globalAlpha = 0.72; if (f) corpo(q, f, c, h * 0.38); q.globalAlpha = 1; } });
+    for (const b of plano.ms || []) its.push({ y: b.st === 'morta' ? b.y - 60 : b.y, f: () => { const h = Math.round((b.h || 60) * (b.tam || 1)), f = foto(b.img || 'img/rastejante.png', Math.round(h * 2.2), h, false, o.aoChegar); if (o.mestre && !b.vis) q.globalAlpha = 0.66; if (f) corpo(q, f, b, 12); q.globalAlpha = 1; } });
     its.sort((a, b) => a.y - b.y).forEach(i => i.f());
     q.globalCompositeOperation = 'multiply'; q.drawImage(iluminar(plano, o), 0, 0, W, H); q.globalCompositeOperation = 'source-over';
   }
