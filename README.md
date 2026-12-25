@@ -4849,6 +4849,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
   aparelho do mestre lê os atos e faz o resto. Se o mestre fecha o site, a porta e o barulho esperam por ele.
 - **Mestre auxiliar** (lote 445, migração 0057): `terror` (conduzir: Cena, Fichas, Mapa) e `terror_hist` (Rolo e Ilha: `terror:camp`,
   `terror:grav`, `terror:arq`). Só um aparelho faz as contas dos atos (`souEu` em `app.js`): o do mestre ou, sem ele, o do auxiliar.
+- **Lote 446**: `terror/vida.js` desenha os batimentos e a munição; `ARMAS`, `atirar`, `recarregar`, `medoAuto`, `PODERES` e `OBJETIVOS`
+  ficam em `tc/terror.js`. O teste difícil é `terror:ar.dif`. O medidor vai a 9 (3, 6, 9) e volta para 3. O segredo de um jogador fica
+  em `terror:arq.imp` até o mestre contar; aí vai para `terror:so:<conta>.imp`, e os pedidos dele em `pede` (`st: 1` = respondido).
 - **Casca**: `noTerror()` e `daTematica()` escolhem as abas; `NO_TERROR` lista as de sempre que valem nas duas.
 - **Conquistas**: a mesa de terror começa com `TC.conquistas.TERROR`.
 - **Testes**: `terror-regras.test.js`, `terror.rede.test.js`.

@@ -22,15 +22,25 @@ p { margin: 0; } button, input, select, textarea { font: inherit; color: inherit
 :focus-visible { outline: 3px solid var(--claro); outline-offset: 2px; } .papel :focus-visible { outline-color: var(--azul); }
 input, select, textarea { width: 100%; min-height: 42px; padding: 7px 10px; background: var(--preto); border: 2px solid var(--sup2); } textarea { resize: vertical; min-height: 66px; } .papel input, .papel select, .papel textarea { background: var(--papel2); border-color: var(--papel3); color: var(--tinta); } select option { background: #1c2022; color: #cfd1c1; } input[type=checkbox], input[type=radio] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--verm); }
 label.c { display: flex; flex-direction: column; gap: 3px; font-weight: 500; } label.ck { display: flex; gap: 9px; align-items: center; min-height: 40px; }
-.l { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .col { display: flex; flex-direction: column; gap: 12px; } .esp { flex: 1; } .f { color: var(--claro2); } .papel .f { color: #3b3f39; } .papel .esc .f, .papel .verm .f { color: var(--claro2); }
+.l { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .col { display: flex; flex-direction: column; gap: 12px; } .esp { flex: 1; } .f { color: var(--claro2); } .papel .f { color: #3b3f39; } .papel .esc .f, .papel .so .f, .papel .verm .f { color: var(--claro2); }
 .tela { min-height: 100vh; display: flex; flex-wrap: wrap; } .meio { flex: 999 1 640px; display: flex; flex-direction: column; } .lado { flex: 1 1 340px; padding: 18px 20px; background: var(--papel); color: var(--tinta); }
-.topo { padding: 14px 20px; } .corpo { padding: 20px; } .papel { background: var(--papel); color: var(--tinta); }
+@media (min-width: 981px) { .lado { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; align-self: flex-start; min-height: 100vh; } } .topo { padding: 14px 20px; } .corpo { padding: 20px; } .papel { background: var(--papel); color: var(--tinta); }
 .sec { border-top: 2px solid currentColor; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .palco { background: #050606; overflow: auto; } .palco > div { position: relative; width: 1024px; margin: 0 auto; zoom: var(--z, 1); } .palco .ob { transform: scale(var(--iz, 1)); } .palco .rot { transform: scale(var(--iz, 1)); transform-origin: 0 0; } .palco .com { font-size: calc(16px * var(--iz, 1)); } .palco .rot.cen { transform: translateX(-50%) scale(var(--iz, 1)); transform-origin: 50% 0; } canvas { display: block; image-rendering: pixelated; }
 .ob { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .ob i { font: 700 15px/1 var(--ui); display: grid; place-items: center; width: 25px; height: 25px; background: var(--preto); color: var(--claro); border: 2px solid var(--claro); } .ob:hover i, .ob.on i { background: var(--claro); color: var(--tinta); } .ob.g0 i { opacity: .5; } .ob.hid i { border-style: dashed; }
 .anel { position: absolute; border: 3px dashed var(--claro); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .rot { position: absolute; pointer-events: none; background: rgba(7, 8, 8, .82); color: var(--claro); padding: 1px 7px; font-weight: 600; font-size: 14px; white-space: nowrap; } .rot.cen { transform: translateX(-50%); }
-.blocos { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; } .blocos i { height: 25px; background: var(--papel3); } .blocos i.a { background: var(--tinta); } .blocos i.v { background: var(--verm); }
+.blocos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; } .blocos i { height: 25px; background: var(--papel3); } .blocos i.a { background: var(--tinta); } .blocos i.v { background: var(--verm); }
+/* a vida em batimentos (lote 446) */
+.pulso { width: 100%; max-width: 380px; padding: 10px 14px 12px; background: #060908; color: var(--claro); } .pulso .cab { display: flex; align-items: center; gap: 9px; } .pulso .est { flex: 1; font: 700 25px/1.1 var(--tit); } .pulso .bpm b { font: 700 28px/1 var(--tit); margin-right: 4px; } .pulso .bpm small { font-size: 14px; } .pulso .onda svg { display: block; width: 100%; height: 66px; } .pulso .seg { display: flex; gap: 4px; margin-top: 7px; } .pulso .seg i { flex: 1; height: 7px; background: #2a2f2e; }
+.p-fita { border: 9px solid #23282a; border-radius: 16px; box-shadow: inset 0 0 26px rgba(134, 192, 140, .17); background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .3) 0 1px, transparent 1px 3px), #07100b; } .p-fita .est, .p-fita .bpm b { font: 400 33px/1 var(--cam); } .p-fita .bpm small { font: 400 20px/1 var(--cam); } .p-fita .onda { background: linear-gradient(rgba(134, 192, 140, .13) 1px, transparent 1px) 0 0 / 100% 16px, linear-gradient(90deg, rgba(134, 192, 140, .13) 1px, transparent 1px) 0 0 / 16px 100%; } .p-fita .onda svg { filter: drop-shadow(0 0 3px rgba(207, 209, 193, .45)); }
+.p-hoje { max-width: 268px; border: 7px solid #3a3f42; border-radius: 40px; background: #000; padding: 17px 22px 19px; position: relative; } .p-hoje::after { content: ""; position: absolute; right: -14px; top: 32%; width: 7px; height: 34px; background: #3a3f42; border-radius: 0 4px 4px 0; } .p-hoje .cab { flex-wrap: wrap; } .p-hoje .est { font: 600 17px/1.2 var(--ui); } .p-hoje .bpm b { font: 600 38px/1 var(--ui); } .p-hoje .seg i { border-radius: 4px; } .coracao { width: 25px; height: 25px; }
+.p-futuro { background: linear-gradient(90deg, rgba(111, 211, 224, .1), transparent 60%), #08161a; border-left: 4px solid #6fc7d6; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); padding: 12px 20px 15px 24px; } .p-futuro .est, .p-futuro .bpm b { font: 400 29px/1 var(--cam); } .p-futuro .bpm small { font: 400 20px/1 var(--cam); } .p-futuro .seg i { transform: skewX(-24deg); height: 11px; }
+.v-caido .est { animation: apaga 1s steps(2) 6; } .corre { animation: corre 1s linear infinite; } .bate { animation: bate 1s infinite; } @keyframes corre { to { transform: translateX(-100px); } } @keyframes bate { 0%, 55%, 100% { transform: none; } 15% { transform: scale(1.22); } } @keyframes apaga { 50% { opacity: .25; } }
+/* a munição contada */
+.arma { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid currentColor; } .arma .caixa-mun { display: grid; place-items: center; min-width: 96px; } .mun { display: block; height: 104px; } .mun.cart { height: auto; } .arma .fundo { fill: var(--papel); } .conta { font: 700 34px/1 var(--tit); } .conta small { font: 500 16px var(--ui); } .gira { animation: gira .28s ease-out; } @keyframes gira { from { transform: rotate(var(--de)); } to { transform: rotate(var(--ate)); } }
+.so { background: var(--tinta); color: var(--claro); padding: 12px 15px; } .so summary { cursor: pointer; font-weight: 600; min-height: 28px; } .so > * + * { margin-top: 10px; } .so .b:hover { background: rgba(207, 209, 193, .14); } .ep-futuro .so { background: #0a1214; }
+@media (prefers-reduced-motion: reduce) { .corre, .bate, .gira, .v-caido .est { animation: none; } }
 .alarme { background: var(--verm); color: #fff; padding: 15px; display: flex; flex-direction: column; gap: 10px; } .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cxs { display: flex; gap: 6px; flex-wrap: wrap; } .cxs button { width: 36px; height: 36px; border: 2px solid var(--verm); background: transparent; padding: 0; } .cxs button.on { background: var(--verm); } .cxs.fer button { border-color: currentColor; } .cxs.fer button.on { background: currentColor; }
 .dado { width: 46px; height: 46px; display: grid; place-items: center; font: 700 25px/1 var(--ui); background: var(--claro); color: var(--tinta); } .dado.m { background: var(--verm); color: #fff; } .dado.s { box-shadow: 0 0 0 4px #7fa8e8; }
@@ -56,10 +66,11 @@ dialog { background: var(--papel); color: var(--tinta); border: 0; padding: 22px
 <div id="app"><div class="vazio"><p>Abrindo…</p></div></div>
 <dialog id="dlg"></dialog><div id="ef" aria-live="assertive"></div><div id="toast" role="status" hidden></div>
 <script src="../tc/ponte.js?v=28"></script>
-<script src="../tc/terror.js?v=1"></script>
-<script src="arte.js?v=1"></script>
+<script src="../tc/terror.js?v=2"></script>
+<script src="arte.js?v=2"></script>
+<script src="vida.js?v=1"></script>
 <script src="alta.js?v=1"></script>
-<script src="app.js?v=2"></script>
-<script src="telas.js?v=1"></script>
+<script src="app.js?v=3"></script>
+<script src="telas.js?v=2"></script>
 </body>
 </html>

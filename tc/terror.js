@@ -61,6 +61,42 @@
   const perigo = cfg => PERIGOS.find(p => p.k === (cfg && cfg.perigo)) || PERIGOS[1];
   const epoca = cfg => EPOCAS.find(p => p.k === (cfg && cfg.epoca)) || EPOCAS[0];
   function normCfg(c) { c = c && typeof c === 'object' ? c : {}; return { epoca: epoca(c).k, quem: (QUEM.find(q => q.k === c.quem) || QUEM[0]).k, perigo: perigo(c).k, nome: txt(c.nome, 80) }; }
+  /* As armas (lote 446). v: como a munição aparece (tambor, pente, cartuchos ou célula); cap: quantos tiros cabem; g: o
+     barulho do tiro. mun = o que está na arma; res = o que a pessoa carrega fora dela. */
+  const ARMAS = Object.freeze({
+    fita: [{ k: 'rev38', n: 'Revólver .38', v: 'tambor', cap: 6, g: 3 }, { k: 'pist380', n: 'Pistola .380', v: 'pente', cap: 8, g: 3 }, { k: 'esp2', n: 'Espingarda de dois canos', v: 'cartuchos', cap: 2, g: 3 }, { k: 'rifle', n: 'Rifle de caça', v: 'pente', cap: 5, g: 3 }],
+    hoje: [{ k: 'pist9', n: 'Pistola 9 mm', v: 'pente', cap: 15, g: 3 }, { k: 'rev357', n: 'Revólver .357', v: 'tambor', cap: 6, g: 3 }, { k: 'esp12', n: 'Espingarda calibre 12', v: 'cartuchos', cap: 5, g: 3 }, { k: 'choque', n: 'Arma de choque', v: 'celula', cap: 2, g: 1 }],
+    futuro: [{ k: 'pulso', n: 'Pistola de pulso', v: 'celula', cap: 10, g: 2 }, { k: 'corte', n: 'Cortador de solda', v: 'celula', cap: 6, g: 2 }, { k: 'rebite', n: 'Pistola de rebites', v: 'pente', cap: 12, g: 3 }, { k: 'magn', n: 'Espingarda magnética', v: 'celula', cap: 4, g: 3 }] });
+  function normArma(a) { const cap = lim(a.cap || 1, 1, 30); return { id: txt(a.id, 24) || novoId('w'), k: txt(a.k, 20), n: txt(a.n, 60) || 'Arma', v: ['tambor', 'pente', 'cartuchos', 'celula'].includes(a.v) ? a.v : 'pente', cap, mun: lim(a.mun || 0, 0, cap), res: lim(a.res || 0, 0, 199), g: lim(a.g == null ? 3 : a.g, 0, 3) }; }
+  const mexeArma = (f, id, fn) => { const g = normFicha(f), a = g.armas.find(x => x.id === id); return { f: g, a, r: a ? fn(a) : 0 }; };
+  // um tiro gasta uma bala; sem bala, só o clique. Recarregar passa da reserva para a arma o que couber
+  const atirar = (f, id) => { const o = mexeArma(f, id, a => (a.mun > 0 ? (a.mun--, 1) : 0)); return { f: o.f, arma: o.a, saiu: !!o.r }; };
+  const recarregar = (f, id) => { const o = mexeArma(f, id, a => { const n = Math.min(a.cap - a.mun, a.res); a.mun += n; a.res -= n; return n; }); return { f: o.f, arma: o.a, n: o.r }; };
+  // a vida: do ferimento ao estado, e o coração (o medo também o acelera)
+  const vida = (fer, max) => { const q = fer / max; return { k: q >= 1 ? 'caido' : q > 0.5 ? 'perigo' : q > 0 ? 'cuidado' : 'bem', n: q >= 1 ? 'Sem pulso' : q > 0.5 ? 'Perigo' : q > 0 ? 'Cuidado' : 'Bem' }; };
+  const bpm = (fer, max, medo) => (fer >= max ? 0 : Math.round(68 + medo * 14 + (fer / max) * 38));
+  /* O Medo que sobe sozinho (lote 446): +1 ao ver a criatura pela primeira vez na cena, +1 a cada ferimento e +1 quando um
+     colega entra em crise. O susto do colega não derruba ninguém: por ele, o Medo para em 4. gente: [{ id, f, naCena, viu, ferV, crV }]. */
+  function medoAuto(gente, cena, vista) {
+    const crise = gente.filter(j => j.f.crise).map(j => j.id), out = [];
+    for (const j of gente) {
+      const por = [], viu = j.viu || '', ferV = j.ferV || 0, crV = Array.isArray(j.crV) ? j.crV : [], n = { viu, ferV: j.f.fer, crV: crise }; let f = j.f;
+      if (vista && j.naCena && viu !== cena) { n.viu = cena; if (!f.crise) { f = mudarMedo(f, 1); por.push('viu a criatura'); } }
+      if (j.f.fer > ferV && !f.crise) { f = mudarMedo(f, j.f.fer - ferV); por.push('se feriu'); }
+      if (j.naCena && crise.some(c => c !== j.id && !crV.includes(c)) && !f.crise && f.medo < MEDO_MAX - 1) { f = mudarMedo(f, 1); por.push('viu um colega perder o controle'); }
+      if (por.length || n.viu !== viu || n.ferV !== ferV || n.crV.join() !== crV.join()) out.push(Object.assign({ id: j.id, f, por }, n));
+    }
+    return out;
+  }
+  /* O segredo de um jogador (o impostor, ou só um objetivo escondido). Tudo passa pelo mestre: o jogador pede, ele deixa ou não. */
+  const PODERES = Object.freeze([
+    { k: 'barulho', n: 'Fazer barulho perto de alguém', d: 'Algo cai onde a outra pessoa está. Ninguém sabe que foi você.', alvo: 1 },
+    { k: 'luz', n: 'Apagar as luzes', d: 'A cena inteira fica no escuro.' },
+    { k: 'sussurro', n: 'Sussurrar no ouvido de alguém', d: 'A frase aparece só na tela da pessoa, sem o seu nome.', alvo: 1, txt: 1 },
+    { k: 'chamar', n: 'Chamar a criatura', d: 'Ela anda um cômodo na direção de quem você escolher.', alvo: 1 },
+    { k: 'trancar', n: 'Trancar a porta mais perto', d: 'A porta tranca sozinha.' },
+    { k: 'ileso', n: 'Ela não ataca você', d: 'Vale o tempo todo. Disfarce.', sempre: 1 }]);
+  const OBJETIVOS = Object.freeze(['Não deixe ninguém sair com a prova.', 'Garanta que alguém fique para trás.', 'Leve o grupo até ela.', 'Faça com que confiem em você acima dos outros.', 'Destrua uma pista antes que alguém a leia.', 'Descubra o segredo de um colega e use.', 'Impeça que a energia volte.', 'Convença o grupo a se separar.', 'Proteja a criatura até o fim do caso.', 'Pegue de volta o que é seu, sem que notem.', 'Ninguém pode lembrar do seu nome verdadeiro.', 'Saia vivo, mesmo que sozinho.']);
   function normFicha(f) {
     f = f && typeof f === 'object' ? f : {};
     const at = {}, pe = {}, tr = {};
@@ -69,6 +105,7 @@
     for (const t of TRAUMAS) { const g = lim((f.tr || {})[t.k] || 0, 0, 3); if (g) tr[t.k] = g; }
     return { nome: txt(f.nome, 60), oque: txt(f.oque, 120), gancho: txt(f.gancho, 300), perdido: txt(f.perdido, 60), img: /^(https?:\/\/|img\/)/.test(f.img || '') ? txt(f.img, 600) : '', cor: /^#[0-9a-f]{6}$/i.test(f.cor || '') ? f.cor : '#8d3227',
       at, pe, tr, medo: lim(f.medo || 0, 0, MEDO_MAX), fer: lim(f.fer || 0, 0, 7), crise: lim(f.crise || 0, 0, CRISE_TURNOS), marca: lim(f.marca || 0, 0, MARCA_MAX), dom: txt(f.dom, 300), itens: txt(f.itens, 1500), seq: txt(f.seq, 600), notas: txt(f.notas, 3000),
+      armas: Array.isArray(f.armas) ? f.armas.filter(x => x && typeof x === 'object').slice(0, 5).map(normArma) : [],
       uso: Array.isArray(f.uso) ? f.uso.filter(k => PERICIAS.some(p => p.k === k)).slice(0, 20) : [] };
   }
   // pontos da criação: 10 nos atributos (de 1 a 4) e 14 nas perícias (até 3)
@@ -80,7 +117,8 @@
     const p = PERICIAS.find(x => x.k === per), a = p ? p.a : per, d6 = () => 1 + Math.floor(rnd() * 6);
     const n = Math.max(1, (f.at[a] || 1) + (p ? f.pe[p.k] || 0 : 0) + (opt.mod || 0));
     const d = Array.from({ length: n }, d6), m = Array.from({ length: f.medo }, d6), suc = d.concat(m).filter(x => x >= 5).length, um = m.includes(1);
-    return { per, nome: p ? p.n : (ATRIBUTOS.find(x => x.k === a) || {}).n, d, m, suc, um, reacao: um ? REACOES[Math.floor(rnd() * REACOES.length)] : '' };
+    const alvo = Math.max(1, opt.alvo || 1);
+    return { alvo, ok: suc >= alvo, per, nome: p ? p.n : (ATRIBUTOS.find(x => x.k === a) || {}).n, d, m, suc, um, reacao: um ? REACOES[Math.floor(rnd() * REACOES.length)] : '' };
   }
   const passou = (r, alvo) => r.suc >= Math.max(1, alvo || 1);
   /* O Medo sobe e desce; não desce abaixo da Tensão da cena. No 5, crise. */
@@ -98,13 +136,13 @@
     if (t) g.tr[t.k] = (g.tr[t.k] || 0) + 1;
     return { f: g, fim: true, reacao, trauma: t ? t.k : null };
   }
-  /* Acalmar: quem ajuda rola com o próprio Medo e sempre ganha +1. Passou: o outro sai da crise com Medo 3, sem trauma.
+  /* Acalmar: quem ajuda rola com o próprio Medo e ganha +1 (se conseguiu, para em 4: só quem falha pode entrar em crise também). Passou: o outro sai da crise com Medo 3, sem trauma.
      Falhou: a crise continua e faz barulho 2. Calar à força (Força bruta): o barulho para, mas o outro leva 1 ferimento. */
   function acalmar(quem, outro, modo, rnd) {
     const a = normFicha(quem), b = normFicha(outro), r = rolar(a, modo === 'calar' ? 'forca_bruta' : modo === 'ler_pessoas' ? 'ler_pessoas' : 'sangue_frio', rnd), ok = passou(r, 1);
     if (modo === 'calar') { if (ok) b.fer = lim(b.fer + 1, 0, 7); return { quem: a, outro: b, r, ok, barulho: ok ? 0 : 2 }; }
     if (ok) { b.crise = 0; b.medo = 3; }
-    return { quem: mudarMedo(a, 1), outro: b, r, ok, barulho: ok ? 0 : 2 };
+    return { quem: ok && a.medo >= MEDO_MAX - 1 ? a : mudarMedo(a, 1), outro: b, r, ok, barulho: ok ? 0 : 2 };
   }
   // fim do caso: uma perícia usada em perigo pode subir (rola o que falta: 1d6 acima do nível dela) e o trauma pode baixar um grau, nunca a zero
   function fimDoCaso(f, rnd) {
@@ -116,7 +154,9 @@
 
   /* ---------------- o barulho ---------------- */
   const GRAUS = Object.freeze(['andar devagar, sussurrar', 'gaveta, porta leve', 'correr, torneira, vidro', 'arrastar móvel, tiro, grito']);
-  const nivel = v => (v >= 10 ? 'vem' : v >= 7 ? 'procura' : v >= 4 ? 'desconfia' : 'longe');
+  // (lote 446) três erros grandes (grau 3) e ela vem: 3 desconfia, 6 procura, 9 vem. Depois que aparece, volta para 3
+  const ESCUTA_MAX = 9, ESCUTA_VOLTA = 3;
+  const nivel = v => (v >= 9 ? 'vem' : v >= 6 ? 'procura' : v >= 3 ? 'desconfia' : 'longe');
   const NIVEL_TXT = Object.freeze({ longe: 'Está longe.', desconfia: 'Desconfiou.', procura: 'Está procurando.', vem: 'Está vindo.' });
   // a distância em cômodos, pelas portas (as trancadas contam 1 a mais)
   function distancia(cena, a, b) {
@@ -131,10 +171,10 @@
   function barulho(cena, g, x, y, oque, quem) {
     const c = Object.assign({}, cena), q = comodoEm(c, x, y), onde = c.cr ? comodoEm(c, c.cr.x, c.cr.y) : null;
     const d = c.cr ? distancia(c, q, onde) : 9, ef = c.cr ? Math.max(0, lim(g, 0, 3) - Math.max(0, d - 1)) : 0;
-    c.escuta = lim((c.escuta || 0) + ef, 0, 10);
+    c.escuta = lim((c.escuta || 0) + ef, 0, ESCUTA_MAX);
     const av = { id: novoId('a'), g: lim(g, 0, 3), ef, x, y, oque: txt(oque, 80), quem: txt(quem, 60), q, niv: nivel(c.escuta) };
     c.log = [{ t: Date.now(), s: (av.quem ? av.quem + ': ' : '') + av.oque + '. +' + ef }].concat(c.log || []).slice(0, 30);
-    if (c.cr && c.escuta >= 4 && ef > 0) c.aviso = av;
+    if (c.cr && c.escuta >= 3 && ef > 0) c.aviso = av;
     return { cena: c, aviso: av };
   }
   const silencio = cena => Object.assign({}, cena, { escuta: Math.max(0, (cena.escuta || 0) - 1) });
@@ -333,7 +373,7 @@
     return n;
   }
 
-  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F,
+  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, ARMAS, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
     chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);
