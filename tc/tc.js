@@ -201,10 +201,12 @@
     const [g, e] = await Promise.all([cliente().rpc('presenca_das_mesas').then(r => r.data || {}, () => ({})), cliente().from('documentos').select('mesa_id,dados').eq('id', 'terror:cfg').eq('apagado', false).then(r => r.data || [], () => [])]);
     return { gente: g, epoca: Object.fromEntries(e.map(x => [x.mesa_id, x.dados && x.dados.epoca])) };
   };
-  mesas.criar = async (nome, meuNome) => {
+  // (lote 456) grupoDe: uma mesa de que sou o mestre; os participantes dela entram na nova. aoTrazer(quantos, erro)
+  mesas.criar = async (nome, meuNome, grupoDe, aoTrazer) => {
     const u = exigir();
     const { data, error } = await cliente().rpc('criar_mesa', { p_nome: nome, p_meu_nome: meuNome || u.nome });
     if (error) throw falha(error, 'Não deu para criar a mesa agora.');
+    if (grupoDe) { const r = await cliente().rpc('trazer_grupo', { p_de: grupoDe, p_para: data.id }).then(x => x, e => ({ error: e })); if (aoTrazer) aoTrazer(r.data || 0, r.error || null); }
     return mesas.abrir(data.id);
   };
   mesas.entrarComCodigo = async (codigo, meuNome) => {

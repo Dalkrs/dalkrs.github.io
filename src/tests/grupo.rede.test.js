@@ -1,0 +1,18 @@
+// Nova campanha com o mesmo grupo (lote 456): os participantes entram na mesa nova sem código.
+const { start, checker } = require('./lib');
+const { contas, entrar, loginTela, criarMesaTela, codigoDaMesa, entrarMesaTela, apagarMesaTela } = require('./contas');
+const { ok, end } = checker();
+(async () => {
+  const t = await start({ net: true }), c = contas(); { const d = await t.device({ name: 'prep' }); await d.page.goto(t.base + 'src/tests/vazio.html'); for (const [e, n] of [[c.mestre, 'Dalmo'], [c.jog1, 'Ana']]) await entrar(d.page, e, c.senha, n); await d.ctx.close(); }
+  const seed = { 'tinycats-tour': '1' }, dM = await t.device({ name: 'dalmo', w: 1366, h: 768, seed, modos: true }), dJ = await t.device({ name: 'ana', w: 1366, h: 768, seed, modos: true }), M = dM.page, J = dJ.page;
+  const ate = async (fn, ms = 25000) => { const t0 = Date.now(); for (;;) { try { if (await fn()) return true; } catch (e) { /* */ } if (Date.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 250)); } }, na = (P, n) => ate(() => P.evaluate(n => !!TC.mesas.atual && TC.mesas.atual.nome === n, n));
+  const foto = async (P, n) => { if (process.env.TC_SCRATCH) { const pa = require('path'), d = pa.join(process.env.TC_SCRATCH, 'fotos'); require('fs').mkdirSync(d, { recursive: true }); await P.screenshot({ path: pa.join(d, n + '.png') }); } }, x = Date.now().toString(36), F = 'Fantasia ' + x, T = 'Terror ' + x; let fF = false, fT = false;
+  try {
+    for (const [P, e] of [[M, c.mestre], [J, c.jog1]]) { await P.goto(t.base); await loginTela(P, e, c.senha); }
+    await criarMesaTela(M, F); fF = true; await entrarMesaTela(J, await codigoDaMesa(M), 'Ana'); ok(await na(J, F), 'a Ana está na mesa de fantasia'); await J.waitForTimeout(1500); const idF = await M.evaluate(() => TC.mesas.atual.id);
+    await M.locator('#btnConta').click(); ok(!await M.locator('#mn-grupo').count(), 'na de fantasia, o menu fica como era'); await M.locator('#mn-trocar').click(); ok(await ate(() => M.locator('#m-grupo').isVisible()), 'o lobby oferece trazer o grupo'); await M.locator('#m-tema').selectOption('terror'); await M.locator('#m-epoca').selectOption('fita'); await M.locator('#m-grupo').selectOption(idF); await M.locator('#m-nome').fill(T); await foto(M, 'grupo-lobby'); await M.locator('#m-criar').click(); fT = true; ok(await na(M, T), 'cria a de terror');
+    const idT = await M.evaluate(() => TC.mesas.atual.id), idA = await J.evaluate(() => TC.conta.usuario.id); await J.goto(t.base + '?mesa=' + idT); ok(await na(J, T), 'a Ana já está nela, sem código'); ok(await J.evaluate(() => TC.mesas.atual.cargo) === 'jogador', 'como jogadora'); ok(await ate(() => J.evaluate(id => !!TC.dados.col('documentos').pegar('terror:jog:' + id), idA)), 'e a ficha de terror dela existe');
+    await M.locator('#btnConta').click(); await foto(M, 'grupo-menu'); await M.locator('#mn-grupo').click(); ok(await ate(async () => await M.locator('#m-grupo').inputValue() === idT) && await M.locator('#m-tema').inputValue() === 'terror', 'pelo menu do terror, o grupo e a temática já vêm escolhidos'); await M.keyboard.press('Escape');
+  } catch (e) { ok(false, 'parou: ' + e.message.split('\n').slice(0, 3).join(' | ')); await foto(M, 'grupo-erro'); } finally { for (const [f, n] of [[fT, T], [fF, F]]) if (f) { try { if (!await M.evaluate(n => !!TC.mesas.atual && TC.mesas.atual.nome === n, n)) { if (await M.locator('dialog[open]').count()) await M.keyboard.press('Escape'); await M.locator('#btnConta').click(); await M.locator('#mn-trocar').click(); await M.locator('.mc', { hasText: n }).locator('button').click(); await na(M, n); } await apagarMesaTela(M, n); await M.waitForTimeout(800); } catch (e) { /* */ } } }
+  await t.close(); end();
+})();
