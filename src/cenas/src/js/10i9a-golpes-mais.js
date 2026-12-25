@@ -6,9 +6,14 @@
      cópias: só o mestre recebe). As cópias são o Clone (lote 8); a transformação é a condição Transformado (lote 188).
    --------------------------------------------------------------- */
 const DOMINIOS = {
-  // [nome, cor, chão, chão 2]
+  // [nome, cor, chão, chão 2]; o desenho de cada um: 10i9e
   sombra: ['Sombras', '#8a5ad8', '#17122a', '#251c42'], sangue: ['Sangue', '#e04848', '#2c0d12', '#4a141c'], fogo: ['Fogo', '#ff8a3a', '#2a1410', '#52220f'], gelo: ['Gelo', '#8fd8ff', '#1c3a58', '#2f5f86'],
   estrelas: ['Estrelas', '#9fb4ff', '#0b1030', '#161f52'], laminas: ['Cemitério de lâminas', '#d8c08a', '#4a3a26', '#604c32'], jardim: ['Jardim', '#7fe08a', '#17381f', '#24552d'], templo: ['Templo dourado', '#ffd76a', '#3a2f16', '#57471f'],
+  // (lote 460)
+  palco: ['Palco de marionetes', '#e84a5a', '#5a3820', '#6e4628'], desenho: ['Desenho animado', '#ffcf2e', '#ffe98a', '#ffb52e'], inferno: ['Inferno', '#ff5a1a', '#1c0a08', '#3a120a'], oceano: ['Fundo do mar', '#4ad8e8', '#0c2c4c', '#124068'],
+  ceu: ['Acima das nuvens', '#bfe4ff', '#6fb0e8', '#8cc4f2'], relogio: ['Relógio do tempo', '#e8c070', '#2a2230', '#3a3044'], xadrez: ['Tabuleiro de xadrez', '#f0e8d8', '#2a2630', '#d8ccb4'], teia: ['Ninho de aranha', '#d8d8e8', '#1a1620', '#262030'],
+  neon: ['Cidade de neon', '#ff3ad8', '#0e0a1e', '#16102e'], ossos: ['Vale dos ossos', '#e8dcc0', '#3a322c', '#4c4238'], cerejeira: ['Cerejeiras', '#ff9ac8', '#4a6a44', '#587c50'], tempestade: ['Olho da tempestade', '#8ab8ff', '#20283a', '#2c3850'],
+  cristal: ['Caverna de cristal', '#c08aff', '#241a3a', '#33264e'], areia: ['Mar de areia', '#ffd08a', '#c89a5c', '#d8ac6c'], lua: ['Lua de sangue', '#e04848', '#30060c', '#4a0a12'],
 };
 // ideias de regra para o Bruno se inspirar: [nome, tema, regra]
 const REGRAS_DOMINIO = [
@@ -23,7 +28,8 @@ const GolpeMais = k => {
   const sc0 = () => Store.scene(), aqui = fn => { const c = Store.S.current; return () => { if (Store.S.current === c) fn(); }; }, daqui = (ms, fn) => setTimeout(aqui(fn), ms), perna = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
   /* ---------------- o que é guardado ---------------- */
-  const limpaDom = v => (v && typeof v === 'object' && num(v.x) && num(v.y) && DOMINIOS[v.t] ? { id: String(v.id || 'd').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: clamp(Number(v.r) || 5, 2, 14), t: v.t, nm: String(v.nm || 'Domínio').slice(0, 40), rg: String(v.rg || '').slice(0, 300), mr: v.mr === 0 ? 0 : 1, nt: Number(v.nt) || 0 } : null);
+  const limpaEx = e => (e && typeof e === 'object' && (e.fios || e.gig || e.hol) ? { ex: { fios: e.fios ? 1 : 0, gig: e.gig ? 1 : 0, hol: String(e.hol || '').slice(0, 40) } } : null);
+  const limpaDom = v => (v && typeof v === 'object' && num(v.x) && num(v.y) && DOMINIOS[v.t] ? Object.assign({ id: String(v.id || 'd').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: v.r > 14 ? 99 : clamp(Number(v.r) || 5, 2, 14), t: v.t, nm: String(v.nm || 'Domínio').slice(0, 40), rg: String(v.rg || '').slice(0, 300), mr: v.mr === 0 ? 0 : 1, nt: Number(v.nt) || 0 }, limpaEx(v.ex)) : null);
   const limpaCeu = v => (v && typeof v === 'object' && num(v.x) && num(v.y) ? { id: String(v.id || 'c').slice(0, 30), a: String(v.a || '').slice(0, 40), x: v.x, y: v.y, r: clamp(Number(v.r) || 3, 1, 8), c: HEX.test(v.c || '') ? v.c : '#ff8a3a', nm: String(v.nm || '').slice(0, 40), rd: Math.max(0, Math.round(Number(v.rd) || 0)), nt: Number(v.nt) || 0 } : null);
 
   /* ---------------- a tela (as cartelas de DOM, em cada aparelho) ---------------- */
@@ -132,7 +138,7 @@ const GolpeMais = k => {
   function volta(id) { const t = T(id); if (!t) return; const info = Object.assign({}, t.cinfo); delete info.transformado; Store.tx('Voltar ao normal', () => Store.upd('tokens', id, { brilho: undefined, conds: t.conds.filter(c => c !== 'transformado'), cinfo: info })); manda({ g: 'fumaca', a: '', ms: 700, pts: [cen(t)] }); }
   function rolar(g) {
     const id = g.id, vale = fn => r => { const q = gp(); if (q && q.id === id) fn(r.venceu); };
-    if (g.k === 'duelo') Ataque.disputar(T(g.a), T(g.b), { nome: g.nm || 'Duelo final', aoFim: vale(v => fimDuelo(v ? 'a' : 'b')) }); if (g.k === 'correntes') Ataque.disputar(T(g.b), T(g.a), { nome: 'Escapar das correntes', aoFim: vale(v => { if (v) { soltaCorrente(false); toast('Escapou das correntes.'); } else toast('Continua preso.'); }) });
+    if (g.k === 'duelo') Ataque.disputar(T(g.a), T(g.b), { nome: g.nm || 'Duelo final', aoFim: vale(v => fimDuelo(v ? 'a' : 'b')) }); if (g.k === 'correntes') Ataque.disputar(T(g.b), T(g.a), { nome: g.st === 'maos' ? 'Escapar das mãos' : 'Escapar das correntes', aoFim: vale(v => { if (v) { soltaCorrente(false); toast('Escapou.'); } else toast('Continua preso.'); }) });
   }
 
   /* ---------------- o painel ---------------- */
@@ -142,7 +148,7 @@ const GolpeMais = k => {
     if (g) {
       const A = tokName(T(g.a)), B = g.b ? tokName(T(g.b)) : '';
       if (g.k === 'duelo') out.push(tit(g.nm || 'Duelo final', `${A} contra ${B}`), gm ? bs(bt('ge-rola', 'Rolar a disputa', () => rolar(g), 'prim'), bt('ge-va', `${A} vence`, () => fimDuelo('a')), bt('ge-vb', `${B} vence`, () => fimDuelo('b')), bt('ge-fim', 'Parar', () => encerrar(), 'fraco')) : null);
-      if (g.k === 'correntes') out.push(tit(`${B} está preso nas correntes`, g.l.length ? 'Puxando: ' + g.l.map(T).filter(Boolean).map(t => tokName(t)).join(', ') : ''), gm ? bs(bt('ge-puxa', 'Alguém puxa…', () => comecar({ g: 'puxa', passos: ['a'] })), bt('ge-arranca', 'Arrancar tudo', () => soltaCorrente(true), 'prim'), bt('ge-rola', 'Tentar escapar', () => rolar(g)), bt('ge-fim', 'Soltar', () => soltaCorrente(false), 'fraco')) : null);
+      if (g.k === 'correntes') out.push(tit(g.st === 'maos' ? `As mãos infernais seguram ${B}` : `${B} está preso nas correntes`, g.l.length ? (g.st === 'maos' ? 'Ajudando: ' : 'Puxando: ') + g.l.map(T).filter(Boolean).map(t => tokName(t)).join(', ') : ''), gm ? bs(bt('ge-puxa', g.st === 'maos' ? 'Mais alguém ajuda…' : 'Alguém puxa…', () => comecar({ g: 'puxa', passos: ['a'] })), bt('ge-arranca', g.st === 'maos' ? 'Esmagar' : 'Arrancar tudo', () => soltaCorrente(true), 'prim'), bt('ge-rola', 'Tentar escapar', () => rolar(g)), bt('ge-fim', 'Soltar', () => soltaCorrente(false), 'fraco')) : null);
       if (g.k === 'laminas') { const meu = gm || ownsTok(T(g.a)); out.push(tit(g.nm || 'Mil lâminas', perna(g.n, 'lâmina no ar', 'lâminas no ar')), meu ? bs(bt('ge-lanca', 'Lançar uma a uma…', () => comecar({ g: 'lamina', a: g.a, passos: ['p'], c: g.c }), 'prim'), gm ? bt('ge-fim', 'Acabar', fimLaminas) : null) : null); }
       if (g.k === 'punho') out.push(tit(`A mão segura ${B}`), gm ? bs(bt('ge-aperta', 'Apertar', aperta, 'prim'), bt('ge-joga', 'Arremessar…', () => comecar({ g: 'jogapunho', a: g.b, passos: ['p'], c: g.c })), bt('ge-fim', 'Soltar', () => encerrar(true), 'fraco')) : null);
     }
@@ -157,12 +163,13 @@ const GolpeMais = k => {
   }
 
   /* ---------------- as janelas do domínio e da transformação (o mestre) ---------------- */
-  function telaDominio(a, nm, v0, ok) {
-    const U = UI.kit, v = v0 ? { nm: v0.nm, t: v0.t, r: v0.r, rg: v0.rg, mr: v0.mr } : { nm: nm || '', t: 'sombra', r: 5, rg: '', mr: 1 }, corpo = h('div', { class: 'arr-tela ge-tela' }); let ideias = !v0;
+  function telaDominio(a, nm, v0, ok, tema) {
+    const U = UI.kit, v = v0 ? { nm: v0.nm, t: v0.t, r: v0.r, rg: v0.rg, mr: v0.mr, ex: Object.assign({}, v0.ex) } : { nm: nm || '', t: tema || 'sombra', r: tema === 'lua' ? 99 : 5, rg: '', mr: 1, ex: {} }, corpo = h('div', { class: 'arr-tela ge-tela' }); let ideias = !v0;
     const pinta = () => corpo.replaceChildren(...[
-      h('div', { class: 'ge-ops ge-dom-ops' }, U.field('Nome do domínio', h('input', { type: 'text', class: 'in', id: 'gd-nm', maxlength: 40, value: v.nm, placeholder: 'Ex.: Santuário das Sombras', oninput: e => { v.nm = e.target.value; } }), 'stack'), U.field('Tamanho', U.seg('gd-r', String(v.r), [['3', 'Pequeno'], ['5', 'Médio'], ['8', 'Grande'], ['12', 'Enorme']], x => { v.r = Number(x); pinta(); }), 'stack'), U.field('Os jogadores leem a regra', U.seg('gd-mr', v.mr ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], x => { v.mr = x === 's' ? 1 : 0; pinta(); }), 'stack')),
+      h('div', { class: 'ge-ops ge-dom-ops' }, U.field('Nome do domínio', h('input', { type: 'text', class: 'in', id: 'gd-nm', maxlength: 40, value: v.nm, placeholder: 'Ex.: Santuário das Sombras', oninput: e => { v.nm = e.target.value; } }), 'stack'), U.field('Tamanho', U.seg('gd-r', String(v.r), [['3', 'Pequeno'], ['5', 'Médio'], ['8', 'Grande'], ['12', 'Enorme'], ['99', 'A cena toda']], x => { v.r = Number(x); pinta(); }), 'stack'), U.field('Os jogadores leem a regra', U.seg('gd-mr', v.mr ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], x => { v.mr = x === 's' ? 1 : 0; pinta(); }), 'stack')),
       U.field('A regra: o que vale aqui dentro', h('textarea', { class: 'in', id: 'gd-rg', rows: 3, maxlength: 300, placeholder: 'Escreva a sua, ou pegue uma ideia embaixo e mude.', oninput: e => { v.rg = e.target.value; } }, v.rg), 'stack'),
-      U.field('Aparência', h('div', { class: 'gd-temas' }, Object.entries(DOMINIOS).map(([id, d]) => h('button', { type: 'button', class: 'gd-t' + (v.t === id ? ' on' : ''), 'data-tema': id, 'aria-pressed': v.t === id ? 'true' : 'false', style: { '--gd': d[1], background: `linear-gradient(135deg, ${d[2]} 50%, ${d[3]} 50%)` }, onclick: () => { v.t = id; pinta(); } }, d[0]))), 'stack'),
+      U.field('Aparência', h('div', { class: 'gd-temas' }, Object.entries(DOMINIOS).map(([id, d]) => h('button', { type: 'button', class: 'gd-t' + (v.t === id ? ' on' : ''), 'data-tema': id, 'aria-pressed': v.t === id ? 'true' : 'false', style: { '--gd': d[1], background: `linear-gradient(135deg, ${d[2]} 50%, ${d[3]} 50%)` }, onclick: () => { if (id === 'palco' && v.t !== 'palco') v.ex = Object.assign(v.ex, { fios: 1, gig: 1 }); if (id !== 'palco' && v.t === 'palco') v.ex = Object.assign(v.ex, { fios: 0, gig: 0 }); if (id === 'lua') v.r = 99; v.t = id; pinta(); } }, d[0]))), 'stack'),
+      U.field('Enfeites', h('div', { class: 'ge-bs gd-ex' }, [['fios', 'Fios do céu em todo mundo'], ['gig', 'Marionetes gigantes no fundo']].map(([q, n]) => h('button', { type: 'button', class: 'emp-p' + (v.ex[q] ? ' on' : ''), id: 'gd-ex-' + q, 'aria-pressed': v.ex[q] ? 'true' : 'false', text: (v.ex[q] ? '✓ ' : '') + n, onclick: () => { v.ex[q] = v.ex[q] ? 0 : 1; pinta(); } }))), 'stack'),
       h('button', { type: 'button', class: 'ge-b', id: 'gd-ideias', 'aria-expanded': ideias ? 'true' : 'false', text: ideias ? 'Esconder as ideias' : 'Ver ideias de regra', onclick: () => { ideias = !ideias; pinta(); } }),
       ideias ? h('div', { class: 'arr-modos' }, REGRAS_DOMINIO.map(([n, t, r]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-ideia': n, onclick: () => { v.rg = r; v.t = t; if (!v.nm.trim() || REGRAS_DOMINIO.some(q => q[0] === v.nm)) v.nm = n; pinta(); const x = corpo.closest('.modal'); if (x) x.scrollTop = 0; corpo.scrollIntoView({ block: 'start' }); } }, h('b', { text: n }), h('small', { text: r })))) : null,
     ].filter(Boolean));
@@ -178,5 +185,5 @@ const GolpeMais = k => {
   }
   // os cliques que não são um golpe da lista
   const cliques = { puxa: m => puxa(m.a), acertacopia: m => acertaCopia(m.b), jogapunho: m => jogaPunho(m.x, m.y) };
-  return { fazer, linhas, estado, vigia, tela, cliques, lamina, limpaDom, limpaCeu, cai, fimDuelo, puxa, soltaCorrente, fimLaminas, aperta, jogaPunho, acertaCopia, somem, volta, libera, vidas };
+  return { telaDominio, fazer, linhas, estado, vigia, tela, cliques, lamina, limpaDom, limpaCeu, cai, fimDuelo, puxa, soltaCorrente, fimLaminas, aperta, jogaPunho, acertaCopia, somem, volta, libera, vidas };
 };

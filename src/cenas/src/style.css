@@ -2062,3 +2062,9 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .emp-p { min-height: 40px; padding: 4px 14px; font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: none; border: 2px solid rgba(255,255,255,.3); border-radius: 6px; opacity: .7; cursor: pointer; }
 .emp-p.on { opacity: 1; border-color: #7fd36a; background: rgba(127,211,106,.18); }
 .emp-p:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ge-outra { display: inline-block; position: relative; overflow: hidden; background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44); }
+.ge-outra input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.gd-ex { justify-content: flex-start; }
+.gu-e { color: #fff; background: color-mix(in srgb, var(--ge) 62%, #14141c); }
+.gu-r { font-size: 20px; font-weight: 700; text-align: center; margin: 4px 0 0; }
+.gp-e i { width: 22px; height: 22px; }

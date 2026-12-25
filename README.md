@@ -369,6 +369,19 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Os golpes que mexem com a cena inteira (lote 460)
+
+- `10i9a3-golpes-cena.js` (`GolpeCena`): 13 golpes. Na cena, em `sc.gp`: `blaster` (com `d`, alguém segura e o raio abre em V; `e` é
+  quantas vezes precisa aguentar), `roda`, `umcorte` e `runas`; as mãos infernais são `correntes` com `st: 'maos'`. No token:
+  `t.orb` e `t.pet` (`{ n, c }`) e `t.flu` (cor, junto com a condição Voando). `raioGeo(g)` diz por onde o raio passa, e serve
+  para o desenho e para saber quem leva.
+- O jogador dono do token dispara as esferas e as pétalas sem novo pedido (`direto` / `dispara`).
+- `10i9e-golpes-arte-cena.js` (`GolpeArteCena`): os 23 cenários do domínio. A parte parada fica num quadro guardado (`monta`);
+  só o que se mexe é redesenhado. Cenário novo: uma linha em `DOMINIOS` e outra em `CEN` (`est`, `tem`/`viv`, `sob`, `sobre`).
+- O domínio aceita `r: 99` (a cena toda) e os enfeites `ex: { fios, gig, hol }`.
+- Marcas novas: `fenda` (a água entra nela), `veias` e `petalas`.
+- Testes: `lote460.js`, `golpes-lote460.rede.test.js`.
+
 ### Quem, quanto e para onde; a água na cratera (lote 459)
 
 - `10i8z-empurrao.js` (`Empurrao`): o painel que pergunta ao mestre quem vai (com mais de uma pessoa), quantos quadrados e para

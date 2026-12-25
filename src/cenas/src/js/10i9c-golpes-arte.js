@@ -50,6 +50,9 @@ const GolpeArte = (() => {
   // o alvo no ar: o boneco sobe, a sombra fica no chão
   function noToken(c, t, cx, cy, r) {
     const g = Store.scene() && Store.scene().gp; if (g && g.k === 'punho' && g.b === t.id) { c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.8, r * 0.8, r * 0.35, 0, 0, TAU); c.fill(); c.restore(); c.translate(0, -r * (1.3 + (calmo() ? 0 : Math.sin(performance.now() / 300) * 0.1))); return; }
+    if (t.flu && t.conds.includes('voando') && !(g && g.k === 'alto' && g.b === t.id)) {      // (lote 460) quem flutua: a sombra fica, o vento gira embaixo
+      const n = calmo() ? 0 : performance.now() / 1000, b = Math.sin(n * 2.2) * r * 0.1; c.save(); c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(cx, cy + r * 0.85, r * 0.75, r * 0.3, 0, 0, TAU); c.fill(); c.strokeStyle = t.flu; c.lineWidth = r * 0.09; for (let i = 0; i < 3; i++) { const q = (n * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.ellipse(cx, cy + r * (0.85 - q * 0.9), r * (0.95 - q * 0.35), r * (0.32 - q * 0.12), 0, n * 3 + i * 2, n * 3 + i * 2 + 4.4); c.stroke(); } c.restore(); c.translate(0, -r * 1.05 + b); return;
+    }
     if (!g || g.k !== 'alto' || g.b !== t.id) return; const id = g.n ? 1e5 : idade(g), u = Math.min(1, id / 420), q = 1 - Math.pow(1 - u, 3), al = r * 5 * q + (calmo() ? 0 : Math.sin(performance.now() / 260) * r * 0.18), k = g.n && idade(g) < 260 ? Math.sin(idade(g) / 260 * Math.PI) : 0;
     c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.7, r * 0.6, r * 0.28, 0, 0, TAU); c.fill(); c.restore();
     c.translate(k * r * 0.5, -al - k * r); c.translate(cx, cy); c.rotate(calmo() ? 0.4 : Math.sin(performance.now() / 700) * 0.25 + k * 0.8); c.translate(-cx, -cy);
@@ -58,7 +61,7 @@ const GolpeArte = (() => {
   /* ---- a aura de quem carrega ---- */
   function atras(x, sc, gm) {
     const c = sc.cell, t = calmo() ? 1.3 : performance.now() / 1000; x.save();
-    try { GolpeArteMais.chao(x, sc, c, t, idade); } catch (e) { /* enfeite */ }
+    try { GolpeArteMais.chao(x, sc, c, t, idade); } catch (e) { console.warn(e); }
     for (const k of sc.tokens) {
       const forma = !k.carga && k.brilho && k.conds.includes('transformado'); if (!(k.carga || forma) || (k.hidden && !gm)) continue; const [cx, cy] = tokC(k, sc), r = GolpeEsp.raio(k), n = forma ? 2 : k.carga.n, cor = forma ? k.brilho : k.carga.c, sd = h1(k.id.length, k.id.charCodeAt(k.id.length - 1)) * 50;
       // o chão que racha, mais comprido a cada carga
@@ -75,7 +78,8 @@ const GolpeArte = (() => {
   /* ---- o que passa ---- */
   function frente(x, sc) {
     const c = sc.cell, n = performance.now(), g = GolpeEsp.gp(sc); x.save(); x.imageSmoothingEnabled = false;
-    if (g) try { dura(x, sc, g); } catch (e) { /* enfeite */ }
+    try { GolpeArteCena.cima(x, sc, calmo() ? 1.3 : n / 1000, isGM()); } catch (e) { /* enfeite */ }
+    if (g) try { dura(x, sc, g); } catch (e) { console.warn(e); }
     for (const s of GolpeEsp.cenas) {
       const T0 = n - s.t0; if (T0 < 0) continue; const P = s.pts || [], a = GolpeEsp.T(s.a), b = GolpeEsp.T(s.b); if ((a && !mostra(a)) || (b && !mostra(b))) continue;
       try {
@@ -102,7 +106,7 @@ const GolpeArte = (() => {
           const [p, q] = P, t = n / 1000, w = c * (0.35 + s.n * 0.16); if (T0 < 420) { const u = T0 / 420; for (let i = 0; i < 14; i++) { const an = h1(i, s.seed) * TAU, d = c * 1.6 * (1 - u); quad(x, p[0] + Math.cos(an) * d, p[1] + Math.sin(an) * d, c * 0.13, i % 2 ? '#ffffff' : s.c, 1); } disco(x, p[0], p[1], w * u, s.c, 1); disco(x, p[0], p[1], w * u * 0.5, '#ffffff', 1); }
           else if (T0 < 1100) { const u = Math.min(1, (T0 - 420) / 180), f = T0 > 950 ? 1 - (T0 - 950) / 150 : 1; feixe(x, p[0], p[1], p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, w * 1.5 * f, s.c, t, 3); } estouro(x, q[0], q[1], c * s.r, (T0 - 600) / 850, s.c, c, s.seed);
         }
-      } catch (e) { /* enfeite */ }
+      } catch (e) { console.warn(e); }
     }
     x.restore();
   }

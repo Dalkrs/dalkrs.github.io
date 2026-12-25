@@ -8,7 +8,7 @@
    de onde veio o tiro, c: a cor da habilidade, nt: quando nasceu }. Tudo relativo ao centro (a marca anda com o mapa).
    --------------------------------------------------------------- */
 const MarcasArte = (() => {
-  const C = c => c.charCodeAt(0), GRAMA = new Set('g.jSFz'.split('').map(C)), AGUA = C('a'), NEVE = C('n'), GELO = C('I'), VAZIO = C('V'), LAVA = C('L'), LIQ = new Set([AGUA, LAVA, C('b'), C('y')]), CAVA = new Set(['cratera', 'raspao']);
+  const C = c => c.charCodeAt(0), GRAMA = new Set('g.jSFz'.split('').map(C)), AGUA = C('a'), NEVE = C('n'), GELO = C('I'), VAZIO = C('V'), LAVA = C('L'), LIQ = new Set([AGUA, LAVA, C('b'), C('y')]), CAVA = new Set(['cratera', 'raspao', 'fenda']);
   const PADRAO = { [AGUA]: [[30, 62, 104], [36, 74, 120], [44, 88, 138], [56, 104, 154], [84, 134, 180]], [LAVA]: [[120, 34, 18], [176, 52, 20], [220, 84, 24], [244, 128, 36], [255, 190, 80]], [C('b')]: [[44, 52, 34], [54, 64, 40], [66, 78, 48], [80, 92, 56], [104, 116, 72]], [C('y')]: [[110, 104, 30], [136, 128, 40], [160, 150, 50], [182, 172, 64], [208, 198, 92]] };
   const FOLGA = { gelo: 2.6, raio: 3.4, queimado: 1.5, cenario: 1, erguido: 2.2 };
   const h2 = (x, y, s) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -58,7 +58,7 @@ const MarcasArte = (() => {
     if (s.tr) { x0 = Math.min(x0, cx + s.tr[0]); x1 = Math.max(x1, cx + s.tr[0]); y0 = Math.min(y0, cy + s.tr[1]); y1 = Math.max(y1, cy + s.tr[1]); }
     for (const a of s.arv || []) { x0 = Math.min(x0, cx + a[0] - a[2]); x1 = Math.max(x1, cx + a[0] + a[2]); y0 = Math.min(y0, cy + a[1] - a[2]); y1 = Math.max(y1, cy + a[1] + a[2]); }
     for (const a of s.ent || []) { x0 = Math.min(x0, cx + a[0], cx + a[2]); x1 = Math.max(x1, cx + a[0], cx + a[2]); y0 = Math.min(y0, cy + a[1], cy + a[3]); y1 = Math.max(y1, cy + a[1], cy + a[3]); }
-    const f = folga * cell, X0 = Math.floor((x0 - f) * k), Y0 = Math.floor((y0 - f) * k), W = Math.min(900, Math.ceil((x1 + f) * k) - X0), H = Math.min(900, Math.ceil((y1 + f) * k) - Y0);
+    const f = folga * cell, X0 = Math.floor((x0 - f) * k), Y0 = Math.floor((y0 - f) * k), W = Math.min(1600, Math.ceil((x1 + f) * k) - X0), H = Math.min(1600, Math.ceil((y1 + f) * k) - Y0);
     if (W < 1 || H < 1) return null;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), D = im.data, vivos = [];
     const CX = cx * k - X0, CY = cy * k - Y0, lab = fx && fx.lab, PW = fx ? fx.PW || pc.width : 0, PH = pc ? pc.height : 0;
@@ -107,9 +107,9 @@ const MarcasArte = (() => {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const n = j * W + i, xx = X0 + i, yy = Y0 + j;
       let d = mk[n] ? dIn[n] / U : -dOut[n] / U;
-      const nz = fbm(xx / U * 1.7, yy / U * 1.7, sd), rastro = rIn && rIn[n] > 0 && !mk[n];
+      const rastro = rIn && rIn[n] > 0 && !mk[n];
       if (rastro) { const L = Math.hypot(s.tr[0], s.tr[1]) * k || 1, u = Math.min(1, Math.hypot(i - CX, j - CY) / L), v = rIn[n] / U + (fbm(xx / U * 2.6, yy / U * 2.6, sd + 60) - 0.5 - u * 0.2) * 0.95 - 0.1; if (v > d) d = v; }
-      if (d < -folga) continue;
+      if (d < -folga) continue; const nz = fbm(xx / U * 1.7, yy / U * 1.7, sd);
       const mat = matEm(i, j); if (cava && mat !== VAZIO && d + (nz - 0.5) * (s.m === 'cratera' ? 0.4 : 0.3) >= (s.m === 'cratera' ? 0.2 : 0.12)) cava[n] = copa[n] ? 2 : 1;
       if (mat === VAZIO || (mat === LAVA && s.m !== 'gelo')) continue;
       if (copa[n]) { if (F.copa) { const c = F.copa(d, copa[n] - 1, h2(xx, yy, sd + 5), nz); if (c) put(i, j, c); } continue; }
@@ -183,6 +183,10 @@ const MarcasArte = (() => {
       const t = Math.min(1, (e - 0.13) / Math.max(0.25, K.fundo * 0.6)), k = t + luz * 0.42 * (1 - t) + (by(xx, yy) - 0.5) * 0.16 + (nz - 0.5) * 0.2;      // a parede: sombra em cima, luz embaixo
       return k < 0.02 ? P[1] : k < 0.3 ? P[2] : k < 0.66 ? P[3] : P[4];
     }, depois(K) { espalha(K, nPor(K, 1.5, 22), 0.45, (x, y) => K.carimbo(K.rn() < 0.4 ? 'pedra' : 'pedrinha', x, y)); if (K.R > 1.2) galhos(K, 5, K.R * K.U * 1.5, (x, y, u) => { if (u > 0.66) K.put(x, y, [40, 32, 28]); }); } },
+    // (lote 460) a fenda (o corte que divide a cena), as veias acesas e as pétalas caídas
+    fenda: { p(d, nz, h, mat, i, j, K, grama, xx, yy) { const e = d + (nz - 0.5) * 0.42, m = Math.max(0.12, K.fundo); if (e < -0.4) return null; if (e < 0) return h < 0.4 + e ? (h < 0.14 ? [184, 152, 108] : [112, 86, 60]) : null; if (e < 0.07) return h < 0.6 ? [196, 164, 118] : [146, 114, 78]; const t = Math.min(1, e / m) + (by(xx, yy) - 0.5) * 0.3; return t < 0.35 ? [74, 54, 40] : t < 0.62 ? [42, 30, 26] : [14, 10, 14]; }, depois(K) { espalha(K, nPor(K, 1.2, 60), 0.4, (x, y) => K.carimbo(K.rn() < 0.4 ? 'pedra' : 'pedrinha', x, y)); if (K.R > 1) galhos(K, 8, K.U * 1.6, (x, y) => K.put(x, y, [34, 25, 24])); } },
+    veias: { p: () => null, depois(K) { galhos(K, 7 + Math.round(Math.min(5, K.R)), K.R * K.U, (x, y, u, n) => { const c = mist(K.cor, [255, 220, 190], n ? 0 : 0.35 * (1 - u)); K.put(x, y + 1, [30, 8, 12]); K.put(x + 1, y, mist(K.cor, [20, 4, 8], 0.45)); K.put(x, y, c); if (!n && u < 0.55) { K.put(x + 1, y + 1, [30, 8, 12]); K.put(x - 1, y, mist(K.cor, [20, 4, 8], 0.45)); } if (K.rn() < 0.12) K.vivos.push([x, y]); }); } },
+    petalas: { p: () => null, depois(K) { espalha(K, nPor(K, 9, 160), 0, (x, y) => { const c = mist(K.cor, [255, 255, 255], K.rn() * 0.6), e = mist(K.cor, [60, 20, 40], 0.3); K.put(x, y, c); K.put(x + 1, y, c); if (K.rn() < 0.6) { K.put(x, y + 1, e); K.put(x + 1, y + 1, c); } }); } },
     // (lote 441) o chão raspado: o sulco no sentido do arrasto (terra revirada, ou a laje riscada e quebrada)
     raspao: { p(d, nz, h, mat, i, j, K, grama, xx, yy) {
       const G = K.s.g || {}, a = (G.dir || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), n = xx * uy - yy * ux, t = xx * ux + yy * uy;
@@ -323,7 +327,7 @@ const MarcasArte = (() => {
     c.globalAlpha = 1;
   }
   // o que se mexe: enquanto a marca é nova (as brasas esfriam, a fumaça acaba); os brilhos da luz, do círculo… enquanto durar
-  const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9 };
+  const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9, veias: 1e9 };
   const idade = s => (s.nt ? horaMesa() - s.nt : 1e12);
   const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
   const temVida = sc => !!sc && (sc.shapes.some(viva1) || !!(sc.px && alagada(sc)));
@@ -338,6 +342,7 @@ const MarcasArte = (() => {
       if (s.m === 'queimado' || s.m === 'cenario') {
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd); if (h > f + 0.1) continue; const b = Math.sin(t * (1.6 + h * 2.4) + h * 20); if (b > -0.1) pt(v[0], v[1], b > 0.75 && f > 0.4 ? '#ffd25a' : b > 0.3 ? '#ff8a34' : '#d84a20'); }
         if (V.length) for (let q = 0; q < Math.min(8, 2 + V.length / 8); q++) { const h = h2(q, 9, sd); if (h > f) continue; const v = V[Math.floor(h * (V.length - 0.01))], u = (t * (0.22 + h * 0.15) + h * 7) % 1, w = 1 + Math.floor(u * 3); c.globalAlpha = (1 - u) * 0.42; pt(v[0] + Math.sin(u * 5 + h * 9) * a.U * 0.18, v[1] - u * a.U * 1.7, u < 0.3 ? '#6a625e' : '#8c8682', w); c.globalAlpha = 1; }
+      } else if (s.m === 'veias') { for (let q = 0; q < n; q++) { const v = V[q * passo], b = Math.sin(t * 2.2 - Math.hypot(v[0] - a.cv.width / 2, v[1] - a.cv.height / 2) / a.U * 1.4); if (b > 0.3) pt(v[0], v[1], b > 0.75 ? '#ffe0c8' : '#ff8a7a'); }
       } else if (s.m === 'raio') {
         // as faíscas nas rachaduras; perto da água, a corrente corre por ela
         const fr = Math.floor(now / 90); for (let q = 0; q < n; q++) { const v = V[q * passo]; if (h2(q, fr, sd) < 0.16 * f + 0.02) { pt(v[0], v[1], '#ffffff'); pt(v[0] + 1, v[1], '#9fd8ff'); pt(v[0], v[1] - 1, '#fff27a'); } }

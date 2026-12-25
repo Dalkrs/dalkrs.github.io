@@ -18,22 +18,7 @@ const GolpeArteMais = (() => {
   /* ---- no chão: o domínio e a sombra do que vai cair ---- */
   function chao(x, sc, c, t, idade) {
     const d = sc.dom, u = sc.ceu;
-    if (d && DOMINIOS[d.t]) {
-      const D = DOMINIOS[d.t], n = Math.min(1, (idade(d) + 1) / 700), R = d.r * c * (1 - Math.pow(1 - n, 3)), S = c * 0.5, W = Math.ceil(R / S), sd = d.x % 97; x.save(); x.beginPath(); x.arc(d.x, d.y, Math.max(1, R), 0, TAU); x.clip(); x.globalAlpha = 1; x.fillStyle = D[2]; x.fillRect(d.x - R, d.y - R, R * 2, R * 2);
-      for (let j = -W; j <= W; j++) for (let i = -W; i <= W; i++) {
-        const X = d.x + i * S, Y = d.y + j * S; if (Math.hypot(X - d.x, Y - d.y) > R + S) continue; const h = h1(i + sd, j), h2 = h1(j, i + sd);
-        if (d.t === 'templo') { if ((i + j) & 1) { x.fillStyle = D[3]; x.fillRect(X - S / 2, Y - S / 2, S, S); } if (h > 0.93) quad(x, X, Y, c * 0.12, D[1], 1); continue; }
-        if (h < 0.42) { x.globalAlpha = 1; x.fillStyle = D[3]; x.fillRect(X - S / 2 + h2 * S * 0.4, Y - S / 2, S * (0.4 + h2 * 0.6), S * (0.3 + h * 0.8)); }
-        if (d.t === 'estrelas') { if (h > 0.62) { const b = 0.5 + 0.5 * Math.sin(t * (1 + h2 * 2) + h * 40); if (b > 0.25) quad(x, X + h2 * S, Y, c * (0.05 + b * 0.07), h2 > 0.7 ? '#fff6c8' : '#dfe6ff', 1); } }
-        else if (d.t === 'fogo') { if (h > 0.78) { linha(x, X, Y, X + (h2 - 0.5) * S * 2.2, Y + S * (h - 0.4), c * 0.09, '#ff6a1a', 1); linha(x, X, Y, X + (h2 - 0.5) * S * 2.2, Y + S * (h - 0.4), c * 0.04, '#ffd35a', 1); } if (h < 0.09) { const q = (t * 0.8 + h2) % 1; quad(x, X, Y - q * c * 0.8, c * 0.13 * (1.2 - q), q < 0.5 ? '#ffd35a' : '#ff6a1a', 1); } }
-        else if (d.t === 'sangue') { if (h > 0.86) disco(x, X, Y, c * (0.12 + h2 * 0.2), '#a01822', 1); if (h < 0.05) { const q = (t * 0.5 + h2) % 1; anel(x, X, Y, c * 0.5 * q, c * 0.05, '#e04848', 1 - q); } }
-        else if (d.t === 'gelo') { if (h > 0.84) { poli(x, [[X, Y - c * 0.3], [X + c * 0.11, Y], [X, Y + c * 0.12], [X - c * 0.11, Y]], '#cfeeff'); poli(x, [[X, Y - c * 0.3], [X, Y + c * 0.12], [X - c * 0.11, Y]], '#8fc8ee'); } else if (h < 0.06) quad(x, X, Y, c * 0.08, '#ffffff', 0.5 + 0.5 * Math.sin(t * 3 + h2 * 9)); }
-        else if (d.t === 'laminas') { if (h > 0.9) espada(x, X, Y - c * 0.35, Math.PI / 2 + (h2 - 0.5) * 0.6, c * 0.6, '#b9c0d0', 1); }
-        else if (d.t === 'jardim') { if (h > 0.8) { quad(x, X, Y, c * 0.17, ['#ff8fc0', '#ffd76a', '#d0a0ff'][Math.floor(h2 * 3)], 1); quad(x, X, Y, c * 0.07, '#ffffff', 1); } else if (h < 0.14) linha(x, X, Y, X + Math.sin(t + h2 * 9) * c * 0.06, Y - c * 0.22, c * 0.06, '#5fc06e', 1); }
-        else if (d.t === 'sombra') { if (h > 0.88) { const q = (t * 0.4 + h2) % 1; quad(x, X, Y - q * c * 0.7, c * 0.2 * (1 - q), '#6a45b0', 0.9); } }
-      }
-      x.restore(); const pt = Math.round(R / c * 7); for (let i = 0; i < pt; i++) { const a = i / pt * TAU + (G.calmo() ? 0 : t * 0.12); quad(x, d.x + Math.cos(a) * R, d.y + Math.sin(a) * R, c * (i % 3 ? 0.13 : 0.24), i % 3 ? D[1] : clareia(D[1], 0.6), 1); } anel(x, d.x, d.y, Math.max(1, R - c * 0.16), c * 0.05, D[1], 1);
-    }
+    if (d && DOMINIOS[d.t]) GolpeArteCena.fundo(x, sc, d, c, t, idade(d));      // (lote 460) os cenários moram em 10i9e
     if (u) {
       const n = Math.min(1, (idade(u) + 1) / 6000), R = u.r * c * (0.45 + 0.55 * n) * (1 + (G.calmo() ? 0 : Math.sin(t * 3) * 0.02)); x.globalAlpha = 1; x.fillStyle = 'rgba(8,6,14,0.30)'; x.beginPath(); x.arc(u.x, u.y, R, 0, TAU); x.fill(); x.fillStyle = 'rgba(8,6,14,0.7)'; x.beginPath(); x.arc(u.x, u.y, R * 0.72, 0, TAU); x.fill();
       const N = 16; for (let i = 0; i < N; i++) { const a = i / N * TAU + (G.calmo() ? 0 : t * 0.4); quad(x, u.x + Math.cos(a) * u.r * c, u.y + Math.sin(a) * u.r * c, c * 0.17, i % 2 ? u.c : '#ffffff', 1); }
