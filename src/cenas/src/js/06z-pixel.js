@@ -344,6 +344,50 @@ const PixelMapa = (() => {
      parede mostra a face (5 pontos de altura) — os blocos de pedra, a junta, mais escura embaixo, às vezes o musgo no pé, a
      rachadura, a corrente pendurada ou a mancha de água escorrendo. No chão: as rachaduras finas, a sujeira junto da
      parede e, nos cantos (rocha em cima e de um lado), a teia de aranha. */
+  /* (lote 468) AS ILHAS TÊM FUNDO. O que flutua no vazio (a ilha, a plataforma, o asteroide) mostra a rocha embaixo: a terra na beira, a
+     pedra em cone que afina e racha, cipós, cristais, pedras soltas e a sombra nas nuvens lá embaixo. Só pinta o vazio (86). As
+     pontes (119) não entram na conta: cada ilha tem o fundo dela. */
+  function ilhasFundas(D, lab, PW, PH, S, put, espaco) {
+    const V = 86, MAD = 119, N = PW * PH, solido = i => lab[i] !== V && lab[i] !== MAD, id = new Int32Array(N), ils = [null], hx = l => l.map(q => [parseInt(q.slice(1, 3), 16), parseInt(q.slice(3, 5), 16), parseInt(q.slice(5, 7), 16)]);
+    const ROCHA = hx(espaco ? ['#0a0a14', '#161826', '#262a3c', '#3a4056', '#555e78', '#7c88a4'] : ['#15121a', '#29222c', '#43373f', '#625050', '#866c5c', '#ae9276']), TERRA = hx(espaco ? ['#1c2030', '#343a50', '#4c5670'] : ['#38241a', '#5a3a24', '#7c5534']), VERDE = hx(['#1e4420', '#2f6a2a', '#4c9438']);
+    for (let i0 = 0; i0 < N; i0++) {
+      if (id[i0] || !solido(i0)) continue; const n = ils.length, q = { n: 0, x0: PW, x1: 0, y1: 0, verde: 0 }, f = [i0]; ils.push(q); id[i0] = n;
+      while (f.length) { const i = f.pop(), x = i % PW, y = (i / PW) | 0; q.n++; if (x < q.x0) q.x0 = x; if (x > q.x1) q.x1 = x; if (y > q.y1) q.y1 = y; if (lab[i] === 103 || lab[i] === 46 || lab[i] === 106) q.verde++; for (const [k, ok] of [[i - 1, x > 0], [i + 1, x < PW - 1], [i - PW, y > 0], [i + PW, y < PH - 1]]) if (ok && !id[k] && solido(k)) { id[k] = n; f.push(k); } }
+    }
+    // a sombra de tudo, nas nuvens: longe, para dar altura
+    if (!espaco) { const ox = Math.round(S * 0.9), oy = Math.round(S * 3.6); for (let y = oy; y < PH; y++) for (let x = ox; x < PW; x++) { const i = y * PW + x; if (lab[i] !== V) continue; const w = Math.round((vnoise(x, y, 7, 471) - 0.5) * 6), k = (y - oy) * PW + clamp(x - ox + w, 0, PW - 1); if (lab[k] !== V) { D[i * 4] *= 0.6; D[i * 4 + 1] *= 0.64; D[i * 4 + 2] *= 0.76; } } }
+    // o quanto a rocha desce em cada coluna: o meio desce mais, e as pontas são de estalactite
+    const dente = (x, p, s) => { const u = x / p, k = Math.floor(u), c = 0.5 + (h32(k, s, 473) - 0.5) * 0.5, f = u - k, t = f < c ? f / c : (1 - f) / (1 - c); return t * (0.45 + 0.55 * h32(k, s, 475)); };
+    const desce = (q, n, x) => { const w = q.x1 - q.x0 + 1, u = Math.abs((x - (q.x0 + q.x1) / 2) / (w / 2)), M = clamp(w * 0.5, S * 0.7, S * 4.6); return Math.max(S * 0.3, M * (0.14 + 0.86 * Math.pow(Math.max(0, 1 - u), 0.8)) * (0.42 + dente(x + n * 31, S * 1.7, n) * 0.55 + dente(x + n * 17, S * 0.55, n + 9) * 0.24)); };
+    const PR = new Map(), prof = (n, x) => { const k = n * 8192 + x; let v = PR.get(k); if (v == null) PR.set(k, v = desce(ils[n], n, x)); return v; };
+    for (let x = 0; x < PW; x++) for (let y = 0; y < PH - 1; y++) {
+      const i0 = y * PW + x; if (lab[i0] === V || lab[i0 + PW] !== V) continue;
+      if (lab[i0] === MAD) { for (let k = 1; k <= 3 && y + k < PH && lab[i0 + k * PW] === V; k++) put(i0 + k * PW, k === 1 ? [92, 62, 38] : k === 2 ? [58, 38, 26] : [26, 18, 18]); continue; }
+      const n = id[i0], q = ils[n]; if (!q || q.n < S * S * 0.3) continue; const d = prof(n, x), grama = q.verde && (lab[i0] === 103 || lab[i0] === 46 || lab[i0] === 106), meio = (q.x0 + q.x1) / 2, u = (x - meio) / ((q.x1 - q.x0 + 1) / 2), incl = (prof(n, Math.min(PW - 1, x + 2)) - prof(n, Math.max(0, x - 2))) / 4;
+      const terra = S * (0.16 + vnoise(x, y, 5, 477) * 0.24), pinga = grama ? 1 + Math.floor(h32(x, n, 479) * 3) + (h32((x / 2) | 0, n, 481) < 0.14 ? Math.round(S * (0.3 + h32((x / 2) | 0, n, 483) * 0.9)) : 0) : 0;
+      for (let k = 1; k <= d && y + k < PH; k++) {
+        const i = i0 + k * PW; if (lab[i] !== V) break; const Y = y + k, t = k / d; let c;
+        if (k <= pinga) c = VERDE[k === pinga ? 0 : h32(x, Y, 485) < 0.4 ? 2 : 1];
+        else if (d - k < 1.2) c = ROCHA[0];
+        else if (k <= terra) c = TERRA[k > terra - 1.5 ? 0 : h32(x, Y, 487) < 0.3 ? 2 : 1];
+        else {
+          // a luz vem do noroeste: a face que desce para a direita (o lado de lá) fica escura; placas, camadas e rachaduras
+          const pl = vnoise(x + Y * 0.35, Y * 0.7, Math.max(3, S * 0.4), 489), cam = (Y + ((vnoise(x, Y, 9, 491) * 5) | 0)) % 6 === 0, ra = Math.abs(vnoise(x, Y * 0.3, 5, 493) - 0.5) < 0.035; let v = 3.3 - t * 1.7 - u * 0.95 + clamp(incl, -1.4, 1.4) * 0.75 + (pl - 0.5) * 2.4 - (cam ? 1 : 0) - (ra ? 1.4 : 0) - (k < terra + 3 ? 1 : 0); v += ((x + Y) & 1) * 0.35;
+          c = ROCHA[clamp(Math.round(v), 0, 5)]; if (!espaco && t > 0.5) { const z = (t - 0.5) * 0.5; c = [c[0] + (70 - c[0]) * z, c[1] + (92 - c[1]) * z, c[2] + (138 - c[2]) * z]; }
+        }
+        put(i, c);
+      }
+    }
+    // os cristais presos na rocha e as pedras que se soltaram
+    const ponto = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= PW || y >= PH) return; const i = y * PW + x; if (lab[i] === V) put(i, c); };
+    ils.forEach((q, n) => {
+      if (!q || q.n < S * S * 3) return; const w = q.x1 - q.x0 + 1, m = (q.x0 + q.x1) / 2, nC = Math.min(4, Math.round(w / S / 3)), nP = Math.min(9, 3 + Math.round(w / S / 3)), chaoEm = x => { for (let y = Math.min(PH - 2, q.y1); y > 0; y--) { const i = y * PW + x; if (id[i] === n) return lab[i + PW] === V ? y : -1; } return -1; };
+      for (let k = 0; k < nC; k++) { const x = Math.round(q.x0 + w * (0.18 + 0.64 * (k + h32(n, k, 495)) / nC)), y0 = chaoEm(x); if (y0 < 0) continue; const y = y0 + prof(n, x) * (0.4 + h32(k, n, 497) * 0.25), cor = h32(n, k, 499) < 0.5 ? [[190, 250, 255], [90, 200, 240], [36, 110, 170]] : [[240, 210, 255], [186, 120, 240], [104, 52, 160]], H = Math.max(3, S * 0.26); for (let b = -H; b <= H; b++) { const a = Math.max(0, (1 - Math.abs(b) / H) * S * 0.13 + 0.4); for (let e = -Math.ceil(a); e <= a; e++) ponto(x + e + b * 0.25, y + b, e < -a * 0.3 ? cor[0] : e < a * 0.4 ? cor[1] : cor[2]); } }
+      for (let k = 0; k < nP; k++) { const x = m + (h32(k, n, 501) - 0.5) * w * 0.8, xi = clamp(Math.round(x), 0, PW - 1), y0 = chaoEm(xi); if (y0 < 0) continue; const r = S * (0.07 + h32(n, k, 503) * 0.15), y = y0 + prof(n, xi) + r + S * (0.15 + h32(k, n, 505) * 0.9); for (let b = -Math.ceil(r); b <= r; b++) for (let e = -Math.ceil(r); e <= r; e++) if (Math.abs(e) + Math.abs(b) * 0.9 <= r * 1.25) ponto(x + e, y + b, ROCHA[clamp(Math.round(3.4 - (e + b) / r * 1.3), 0, 5)]); }
+    });
+    // a beira de cima: a luz no norte e no oeste, a sombra no leste
+    for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) { const i = y * PW + x; if (!id[i]) continue; const f = lab[i - PW] === V || lab[i - 1] === V ? 1.35 : lab[i + 1] === V ? 0.66 : lab[i + PW] === V ? 0.8 : 0; if (f) for (let k = 0; k < 3; k++) D[i * 4 + k] = Math.min(255, D[i * 4 + k] * f); }
+  }
   function masmorraArte(D, lab, PW, PH, put, alto) {
     const ROCHA = 107, eRocha = (x, y) => x < 0 || y < 0 || x >= PW || y >= PH || lab[y * PW + x] === ROCHA || lab[y * PW + x] === 75 || !!(alto && alto[y * PW + x]);
     const mul = (i, f) => { D[i * 4] *= f; D[i * 4 + 1] *= f; D[i * 4 + 2] *= f; };
@@ -603,7 +647,7 @@ const PixelMapa = (() => {
        deslocado por um ruído suave (o "entortar" do domínio) — grama, terra, areia, neve, rocha, lama e água se encontram em
        curvas e dentes miúdos, não em escada. Ruas, pisos, pátios e o que é construído ficam retos. */
     if (B >= 2) {
-      const NAT = new Set('g.tjlAnkKSGFaLmbyxuzQ'.split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
+      const NAT = new Set(('g.tjlAnkKSGFaLmbyxuzQ' + (px.ceu ? 'V' : '')).split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
         const i = y * PW + x; if (!NAT.has(src[i])) continue;
         const wx = Math.round((vnoise(x, y, 9, 61) - 0.5) * 2 * amp + (vnoise(x, y, 3, 71) - 0.5) * amp * 0.6), wy = Math.round((vnoise(x, y, 9, 67) - 0.5) * 2 * amp + (vnoise(x, y, 3, 73) - 0.5) * amp * 0.6);
@@ -1733,6 +1777,8 @@ const PixelMapa = (() => {
     }
     // (lote 408) o vazio das arenas do céu e do espaço: no espaço, o fundo preto-azulado com as estrelas; no céu aberto
     // (as ilhas, as plataformas suspensas, a ponte, o topo da torre), o azul lá embaixo com as nuvens
+    // (lote 468) o pedacinho de chão que sobrava em cada canto do mapa vira céu
+    if (px.ceu) for (const i0 of [0, PW - 1, (PH - 1) * PW, PH * PW - 1]) { if (lab[i0] === 86) continue; const f = [i0], ja = new Set(f); while (f.length && ja.size <= S * S * 1.6) { const i = f.pop(), x = i % PW; for (const k of [x ? i - 1 : -1, x < PW - 1 ? i + 1 : -1, i - PW, i + PW]) if (k >= 0 && k < lab.length && lab[k] !== 86 && !ja.has(k)) { ja.add(k); f.push(k); } } if (ja.size <= S * S * 1.6) for (const i of ja) lab[i] = 86; }
     if (px.ceu) for (let i = 0; i < lab.length; i++) {
       if (lab[i] !== 86) continue;
       const x = i % PW, y = (i / PW) | 0;
@@ -1742,10 +1788,12 @@ const PixelMapa = (() => {
         if (r < 0.004) c = [255, 255, 255]; else if (r < 0.009) c = [170, 190, 255]; else if (r < 0.011) c = [255, 220, 170];
         put(i, c);
       } else {
-        const n1 = vnoise(x, y, 18, 405), n2 = vnoise(x + 7, y, 6, 407), nuvem = n1 * 0.7 + n2 * 0.3;
-        put(i, nuvem > 0.62 ? [150 + nuvem * 60, 165 + nuvem * 55, 190 + nuvem * 45] : [42 + nuvem * 40, 62 + nuvem * 40, 98 + nuvem * 50]);
+        // (lote 468) as nuvens têm volume: a beira de cima clara, a de baixo na sombra
+        const nv = Y => vnoise(x, Y, 18, 405) * 0.7 + vnoise(x + 7, Y, 6, 407) * 0.3, nuvem = nv(y), f = vnoise(x, y, 60, 409);
+        put(i, nuvem > 0.6 ? (nv(y - 3) <= 0.6 ? [226, 234, 246] : nv(y + 3) <= 0.6 ? [122, 142, 182] : nuvem > 0.7 ? [204, 215, 234] : [168, 184, 212]) : [34 + f * 26 + nuvem * 22, 56 + f * 30 + nuvem * 24, 98 + f * 34 + nuvem * 30]);
       }
     }
+    if (px.ceu) try { ilhasFundas(D, lab, PW, PH, S, put, px.ceu === 'espaco'); } catch (e) { console.error(e); }
     // (lote 406) debaixo da terra: as faces das paredes (da rocha e dos muros), as rachaduras, o musgo, as correntes e as teias
     // (lote 423) na primavera, as floreiras com flores na frente (o lado de baixo) das casas e dos prédios
     if (px.est === 'primavera') for (const o of lista) {

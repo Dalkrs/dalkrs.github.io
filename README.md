@@ -4992,3 +4992,7 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - Uma pessoa tem um golpe de cada tipo por vez: o segundo blaster dela troca o primeiro. Dois blasters só viram choque quando um atira contra o outro.
 - **Pancada no chão** (`stomp`) e **Domínio numa região** (`regiao`: dois cliques, `w` por `h` quadrados, `f: 'ret' | 'oval'`).
 - **Corrupção crescente** (`10i9i-contagio.js`): mora em `sc.por[].co`. Em combate cresce por rodada; fora dele, pelo relógio, com uma gravação a cada 20 s.
+
+## As ilhas flutuantes têm fundo (lote 468)
+
+`ilhasFundas` (em `06z-pixel.js`) roda nos mapas com `px.ceu`: separa cada ilha (as pontes, `w`, não contam) e pinta, só no vazio, a terra da beira, a rocha que afina para baixo, cipós, cristais, pedras soltas e a sombra nas nuvens. É só desenho: as cenas já criadas mudam sozinhas, e onde se pisa continua igual.
