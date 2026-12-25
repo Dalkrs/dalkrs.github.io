@@ -8,7 +8,8 @@
    de onde veio o tiro, c: a cor da habilidade, nt: quando nasceu }. Tudo relativo ao centro (a marca anda com o mapa).
    --------------------------------------------------------------- */
 const MarcasArte = (() => {
-  const C = c => c.charCodeAt(0), GRAMA = new Set('g.jSFz'.split('').map(C)), AGUA = C('a'), NEVE = C('n'), GELO = C('I'), VAZIO = C('V'), LAVA = C('L');
+  const C = c => c.charCodeAt(0), GRAMA = new Set('g.jSFz'.split('').map(C)), AGUA = C('a'), NEVE = C('n'), GELO = C('I'), VAZIO = C('V'), LAVA = C('L'), LIQ = new Set([AGUA, LAVA, C('b'), C('y')]), CAVA = new Set(['cratera', 'raspao']);
+  const PADRAO = { [AGUA]: [[30, 62, 104], [36, 74, 120], [44, 88, 138], [56, 104, 154], [84, 134, 180]], [LAVA]: [[120, 34, 18], [176, 52, 20], [220, 84, 24], [244, 128, 36], [255, 190, 80]], [C('b')]: [[44, 52, 34], [54, 64, 40], [66, 78, 48], [80, 92, 56], [104, 116, 72]], [C('y')]: [[110, 104, 30], [136, 128, 40], [160, 150, 50], [182, 172, 64], [208, 198, 92]] };
   const FOLGA = { gelo: 2.6, raio: 3.4, queimado: 1.5, cenario: 1, erguido: 2.2 };
   const h2 = (x, y, s) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const sua = t => t * t * (3 - 2 * t);
@@ -101,6 +102,7 @@ const MarcasArte = (() => {
     const copa = new Uint8Array(W * H), pl = sc.px ? PixelMapa.planoVivo(sc) : null, q0 = cell;
     if (pl) for (const o of pl.o) if (o[0] === 'T') { const x = o[1] * U - X0, y = o[2] * U - Y0, r = (o[3] || 0.9) * U + 1; if (x < -r || y < -r || x > W + r || y > H + r) continue; if (queimada(sc, o[1] * q0, o[2] * q0)) continue; for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) { const d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d < r) copa[j * W + i] = 1 + Math.max(0, Math.min(8, Math.round(4 - ((i - x) + (j - y)) / r * 4))); } }
     const F = s.m === 'erguido' ? ERGUIDO[s.e] || ERGUIDO.pedra : PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, s, forma: !!(G && G.k && G.k !== 'circ'), dist: (i, j) => { i |= 0; j |= 0; const n = j * W + i; return i < 0 || j < 0 || i >= W || j >= H ? -99 : mk[n] ? dIn[n] / U : -dOut[n] / U; }, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
+    const cava = CAVA.has(s.m) ? new Uint8Array(W * H) : null;      // (lote 459) o que ficou mais fundo que a borda: por aqui a água e a lava entram
     if (F.antes) F.antes(ctx2);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const n = j * W + i, xx = X0 + i, yy = Y0 + j;
@@ -108,7 +110,7 @@ const MarcasArte = (() => {
       const nz = fbm(xx / U * 1.7, yy / U * 1.7, sd), rastro = rIn && rIn[n] > 0 && !mk[n];
       if (rastro) { const L = Math.hypot(s.tr[0], s.tr[1]) * k || 1, u = Math.min(1, Math.hypot(i - CX, j - CY) / L), v = rIn[n] / U + (fbm(xx / U * 2.6, yy / U * 2.6, sd + 60) - 0.5 - u * 0.2) * 0.95 - 0.1; if (v > d) d = v; }
       if (d < -folga) continue;
-      const mat = matEm(i, j);
+      const mat = matEm(i, j); if (cava && mat !== VAZIO && d + (nz - 0.5) * (s.m === 'cratera' ? 0.4 : 0.3) >= (s.m === 'cratera' ? 0.2 : 0.12)) cava[n] = copa[n] ? 2 : 1;
       if (mat === VAZIO || (mat === LAVA && s.m !== 'gelo')) continue;
       if (copa[n]) { if (F.copa) { const c = F.copa(d, copa[n] - 1, h2(xx, yy, sd + 5), nz); if (c) put(i, j, c); } continue; }
       if (mat === AGUA && !F.agua) continue;
@@ -116,7 +118,7 @@ const MarcasArte = (() => {
     }
     if (F.depois) F.depois(ctx2);
     g.putImageData(im, 0, 0);
-    return { cv, X0, Y0, U, k, vivos };
+    return { cv, X0, Y0, U, k, vivos, cava };
   }
   function queimada(sc, x, y) { for (const s of sc.shapes) if (s.m === 'cenario' && s.arv) { const cx = s.x + s.w / 2, cy = s.y + s.h / 2; for (const a of s.arv) if (Math.abs(cx + a[0] - x) < 2 && Math.abs(cy + a[1] - y) < 2) return true; } return false; }
 
@@ -264,11 +266,67 @@ const MarcasArte = (() => {
     const a = pronta(s, sc); if (!a) return;
     const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(a.cv, a.X0 / a.k, a.Y0 / a.k, a.cv.width / a.k, a.cv.height / a.k); c.imageSmoothingEnabled = sm;
   }
+  /* (lote 459) A cratera (e o sulco do arrasto) que encosta na água, na lava, no brejo ou no lodo enche: o líquido entra pela
+     beirada, se espalha pelo fundo e passa de uma cratera para a outra. Nada é gravado: cada aparelho calcula a partir das
+     marcas e do mapa (tirou a cratera, ou restaurou o cenário, a água some). A cor sai do próprio líquido do mapa. */
+  const cheias = new Map(), ENCHE = 1900;
+  function alagado(sc) {
+    const pc = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null, fx = pc && pc._fx, lab = fx && fx.lab, l = lab ? sc.shapes.filter(s => s.k === 'marca' && CAVA.has(s.m)).slice(-80) : [];
+    if (!l.length) { cheias.delete(sc.id); return null; }
+    const tapa = sc.shapes.filter(s => s.k === 'marca' && (s.m === 'gelo' || s.m === 'erguido')), k = l.map(s => [s.id, s.x, s.y, s.w].join()).join('|') + '#' + tapa.map(s => s.id + s.x + (s.ruiu || '')).join('|');
+    let e = cheias.get(sc.id); if (e && e.k === k && e.pc === pc) return e.n ? e : null;
+    const PW = fx.PW || pc.width, as = l.map(s => ({ s, a: pronta(s, sc) })).filter(z => z.a && z.a.cava); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+    for (const { a } of as) { x0 = Math.min(x0, a.X0); y0 = Math.min(y0, a.Y0); x1 = Math.max(x1, a.X0 + a.cv.width); y1 = Math.max(y1, a.Y0 + a.cv.height); }
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(PW, x1 + 1); y1 = Math.min(pc.height, y1 + 1); const W = x1 - x0, H = y1 - y0; if (!as.length || W < 3 || H < 3) { cheias.set(sc.id, { k, pc, n: 0 }); return null; }
+    const fundo = new Uint8Array(W * H), liq = new Uint8Array(W * H), ordem = new Uint16Array(W * H), fila = [];
+    for (const { a } of as) for (let j = 0; j < a.cv.height; j++) for (let i = 0; i < a.cv.width; i++) if (a.cava[j * a.cv.width + i]) { const x = a.X0 + i - x0, y = a.Y0 + j - y0; if (x > 0 && y > 0 && x < W - 1 && y < H - 1) fundo[y * W + x] = Math.max(fundo[y * W + x], a.cava[j * a.cv.width + i]); }
+    const mat = n => lab[(y0 + Math.floor(n / W)) * PW + x0 + n % W], viz = [1, -1, W, -W];
+    // onde o líquido toca o fundo; o que já estava molhado antes desta cratera não se espalha de novo
+    const era = e && e.pc === pc && e.n ? (n => { const x = x0 + n % W - e.x0, y = y0 + Math.floor(n / W) - e.y0; return x >= 0 && y >= 0 && x < e.W && y < e.H ? e.liq[y * e.W + x] : 0; }) : () => 0, toca = [];
+    for (let n = W; n < W * H - W; n++) { if (!fundo[n]) continue; const m = mat(n); if (m === AGUA || m === LAVA) { fundo[n] = 0; continue; } if (LIQ.has(m)) toca.push([n, m]); else for (const d of viz) { const q = mat(n + d); if (q === AGUA || q === LAVA) { toca.push([n, q]); break; } } }
+    if (toca.length >= 4) { for (const [n, m] of toca) if (fundo[n]) { liq[n] = m; ordem[n] = 1; fila.push(n); } for (let n = 0; n < W * H; n++) if (fundo[n] && !liq[n]) { const m = era(n); if (m) { liq[n] = m; ordem[n] = 1; } } }
+    // (o que era molhado só vale se ainda está ligado ao líquido: por isso a volta inteira é feita de novo, a partir do toque)
+    const visto = new Uint8Array(W * H), ligado = fila.slice(); for (const n of ligado) visto[n] = 1; let max = 1;
+    const frente = []; for (let q = 0; q < ligado.length; q++) { const n = ligado[q]; let o = ordem[n]; for (const d of viz) { const v = n + d; if (!fundo[v] || visto[v]) continue; visto[v] = 1; if (!liq[v]) { liq[v] = liq[n]; ordem[v] = Math.min(65000, o + 1 + (h2(v, 1, 3) < 0.35 ? 1 : 0)); if (ordem[v] > max) max = ordem[v]; } ligado.push(v); } }
+    for (let n = 0; n < W * H; n++) if (!visto[n]) liq[n] = 0;
+    const nova = as.some(({ s }) => Math.abs(idade(s)) < 6000);
+    e = { k, pc, x0, y0, W, H, liq, fundo, ordem, max, n: ligado.length, k0: as[0].a.k, U: as[0].a.U, t0: nova && max > 1 ? performance.now() : -1e9, pinta: null, feito: -1, vivos: [] }; cheias.set(sc.id, e); if (cheias.size > 6) cheias.delete(cheias.keys().next().value);
+    if (!e.n) return null;
+    // as cores do líquido, tiradas do mapa (do escuro para o claro)
+    const D0 = pc.getContext('2d').getImageData(x0, y0, W, H).data, tons = {};
+    for (let n = 0; n < W * H; n++) { const m = mat(n); if (LIQ.has(m) && !fundo[n] && ligado.length) { const t = tons[m] = tons[m] || []; if (t.length < 4000) t.push([D0[n * 4], D0[n * 4 + 1], D0[n * 4 + 2]]); } }
+    const cor = m => { let t = (tons[m] || []).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); if (t.length < 12) return PADRAO[m]; return (m === LAVA ? [0.05, 0.2, 0.38, 0.58, 0.8] : [0.12, 0.3, 0.5, 0.7, 0.9]).map(q => t[Math.floor(t.length * q)]); }, pal = {};
+    const beira = new Uint8Array(W * H); for (let n = W; n < W * H - W; n++) if (liq[n]) beira[n] = viz.some(d => !liq[n + d] && !LIQ.has(mat(n + d))) ? 1 : viz.some(d => !liq[n + d * 2] && !LIQ.has(mat(Math.max(0, Math.min(W * H - 1, n + d * 2))))) ? 2 : 3;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), D = im.data;
+    for (let n = 0; n < W * H; n++) {
+      const m = liq[n]; if (!m || fundo[n] === 2) continue; const P = pal[m] = pal[m] || cor(m), xx = x0 + n % W, yy = y0 + Math.floor(n / W), h = h2(xx, yy, 21);
+      let c = P[Math.max(0, Math.min(4, Math.floor(fbm(xx / e.U * 1.3, yy / e.U * 2.2, 17) * 5.4 - 0.4 + (by(xx, yy) - 0.5) * 0.9)))];
+      if (beira[n] === 1) c = m === LAVA ? (h < 0.6 ? [255, 196, 84] : [240, 120, 40]) : mist(P[3], [226, 240, 246], h < 0.55 ? 0.42 : 0.18); else if (beira[n] === 2 && h < 0.5) c = P[3];
+      D[n * 4] = c[0]; D[n * 4 + 1] = c[1]; D[n * 4 + 2] = c[2]; D[n * 4 + 3] = 255; if (beira[n] === 3 && h < 0.02 && e.vivos.length < 400) e.vivos.push([n % W, Math.floor(n / W), m]);
+    }
+    e.im = im; e.cv = cv; e.g = g; e.tapa = tapa.map(s => pronta(s, sc)).filter(Boolean);
+    return e;
+  }
+  const alagada = sc => { try { return alagado(sc); } catch (e) { console.error(e); return null; } };
+  // o líquido por cima das crateras: na hora do golpe, ele entra pela beirada e se espalha em uns 2 segundos
+  function agua(c, sc, now, mexe) {
+    const e = alagada(sc); if (!e) return;
+    const u = mexe ? Math.min(1, (performance.now() - e.t0) / ENCHE) : 1, q = u >= 1 ? 1e6 : 1 + Math.floor((1 - (1 - u) * (1 - u)) * (e.max - 1));
+    if (q !== e.feito) {
+      if (q < 1e6) { const im = e.g.createImageData(e.W, e.H), A = new Uint32Array(im.data.buffer), B = new Uint32Array(e.im.data.buffer); for (let n = 0; n < A.length; n++) if (B[n] && e.ordem[n] <= q) A[n] = e.ordem[n] > q - 2 && e.ordem[n] > 1 ? (e.liq[n] === LAVA ? 0xff6ae0ff : 0xfff8f0e0) : B[n]; e.g.putImageData(im, 0, 0); }
+      else e.g.putImageData(e.im, 0, 0);
+      e.g.globalCompositeOperation = 'destination-out'; for (const a of e.tapa) e.g.drawImage(a.cv, a.X0 - e.x0, a.Y0 - e.y0); e.g.globalCompositeOperation = 'source-over'; e.feito = q;
+    }
+    const sm = c.imageSmoothingEnabled, p = 1 / e.k0; c.imageSmoothingEnabled = false; c.drawImage(e.cv, e.x0 / e.k0, e.y0 / e.k0, e.W / e.k0, e.H / e.k0); c.imageSmoothingEnabled = sm;
+    if (!mexe || u < 1) return; const t = now / 1000, passo = Math.max(1, Math.ceil(e.vivos.length / 90));
+    for (let i = 0; i < e.vivos.length; i += passo) { const [x, y, m] = e.vivos[i], h = h2(i, 3, 5), b = (t * (0.18 + h * 0.2) + h * 9) % 1; if (b > 0.3) continue; const w = b < 0.1 || b > 0.2 ? 2 : 4; c.fillStyle = m === LAVA ? (b < 0.15 ? '#ffe08a' : '#ff9a3c') : m === AGUA ? '#d8ecf8' : '#c8d49a'; c.globalAlpha = 0.75; for (let z = 0; z < w; z++) if (e.liq[y * e.W + x + z]) c.fillRect((e.x0 + x + z) * p, (e.y0 + y) * p, p, p); }
+    c.globalAlpha = 1;
+  }
   // o que se mexe: enquanto a marca é nova (as brasas esfriam, a fumaça acaba); os brilhos da luz, do círculo… enquanto durar
   const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9 };
   const idade = s => (s.nt ? horaMesa() - s.nt : 1e12);
   const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
-  const temVida = sc => !!sc && sc.shapes.some(viva1);
+  const temVida = sc => !!sc && (sc.shapes.some(viva1) || !!(sc.px && alagada(sc)));
   function vida(c, sc, now) {
     for (const s of sc.shapes) {
       if (!viva1(s)) continue; const a = pronta(s, sc); if (!a) continue;
@@ -293,5 +351,5 @@ const MarcasArte = (() => {
       } else for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), u = (t * (0.12 + h * 0.12) + h * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI); pt(v[0] + Math.sin(u * 6 + h * 9) * a.U * 0.25, v[1] - u * a.U * 1.1, s.m === 'psi' ? (q % 2 ? '#ffc0ea' : '#e070c8') : q % 2 ? '#e8f0a0' : '#b8d070'); c.globalAlpha = 1; }
     }
   }
-  return { tem, desenhar, vida, temVida, queimada, PINTA, pintar };
+  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, pintar };
 })();

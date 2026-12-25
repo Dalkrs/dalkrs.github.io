@@ -1565,6 +1565,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
+    if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
     if (EfeitosMestre.clique(p)) return;                                                  // (lote 436) o efeito do mestre
@@ -1593,7 +1594,7 @@ const Tools = (() => {
       }
       return;
     }
-    EfeitosMestre.mover(p); Arremesso.mover(p); GolpeEsp.mover(p);
+    EfeitosMestre.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe

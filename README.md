@@ -369,6 +369,19 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Quem, quanto e para onde; a água na cratera (lote 459)
+
+- `10i8z-empurrao.js` (`Empurrao`): o painel que pergunta ao mestre quem vai (com mais de uma pessoa), quantos quadrados e para
+  onde. Todo golpe, arremesso, habilidade, mecânica de chefe ou condição que empurra, puxa ou arremessa passa por ele
+  (`Empurrao.abrir({ ids, q, org, dir, puxa, k })`); não mover ninguém direto. Quem escapa de um ataque ganha o aviso com
+  "Escolher para onde" (`Empurrao.esquivou`).
+- Arremessar pega também o próprio personagem. "Restaurar o cenário" desfaz tudo o que a batalha mudou (`Marcas.mudou` diz se há
+  o que desfazer); os personagens ficam onde estão.
+- "Acertar no ar": clicar em quem está no ar já acerta, e cada acerto abre a janela do dano.
+- `MarcasArte.alagado/agua` (10i3b): a cratera (e o sulco) que toca água, lava, brejo ou lodo enche, e passa para a vizinha. É
+  calculado em cada aparelho a partir das marcas; nada é gravado no banco.
+- Testes: `lote459.js`, `lote459b.js`.
+
 ### Os golpes especiais, segunda leva (lote 455)
 
 - `10i9a-golpes-mais.js` (`GolpeMais`, chamado pelo `GolpeEsp` com as ferramentas dele): chuva, contra-ataque, duelo, punho,

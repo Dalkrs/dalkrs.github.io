@@ -78,7 +78,7 @@ const { open } = require('./lib');
   const x0 = await page.evaluate(id => __tc.Store.get('tokens', id).x, ids.a);
   await page.evaluate(id => { const T = __tc, sc = T.Store.scene(), c = sc.cell, k = T.Store.get('tokens', id); T.ChefeMec.soltar(k, T.ChefeMec.limpaMec({ k: 'vento', r: 3 })); T.Chefe.clique({ x: k.x + c * 20, y: k.y + c }); }, ids.boss);
   await page.evaluate(boss => { const T = __tc; for (let i = 0; i < 6; i++) { T.Act.turnStep(1); const sc = T.Store.scene(); if (sc.turn.list.find(e => e.id === sc.turn.cur).token === boss) break; } }, ids.boss); await espera(2300);
-  await page.click('.modal button:has-text("Aplicar")'); await espera(400);
+  await page.click('.modal button:has-text("Aplicar")'); await page.click('#emp-ok'); await espera(700);      // (lote 459) o painel pergunta quem, quanto e para onde
   const x1 = await page.evaluate(id => __tc.Store.get('tokens', id).x, ids.a), cell = await page.evaluate(() => __tc.Store.scene().cell);
   ok(Math.round((x1 - x0) / cell) === 3, 'o vento empurrou 3 quadrados: ' + (x1 - x0) / cell);
   // a sequência

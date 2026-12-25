@@ -231,9 +231,8 @@ const Especial = (() => {
       av.push(`Imagens espelhadas de ${nome(t)}: 3 cópias por ${d} turnos.`);
     }
     if (ex.k === 'grito') {
-      let n = 0;
-      for (const t of alvos) if (t.id !== de.id && HabAcao.empurrar) { HabAcao.empurrar(sc, de, Store.get('tokens', t.id) || t, 1); n++; }
-      av.push(n ? `O grito empurrou ${n === 1 ? '1 token' : n + ' tokens'}.` : 'O grito não pegou ninguém.');
+      const l = alvos.filter(t => t.id !== de.id).map(t => t.id), org = centro(de, sc);      // (lote 459) o mestre escolhe quem, quanto e para onde
+      if (l.length) setTimeout(() => Empurrao.abrir({ ids: l, q: 1, org }), 80); else av.push('O grito não pegou ninguém.');
       return av;
     }
     const tn = sc.turn && sc.turn.on ? JSON.parse(JSON.stringify(sc.turn)) : null;
@@ -392,18 +391,15 @@ const Especial = (() => {
     if (!muros.length && !puxar.length && !medo && !(t && t.conds.includes('confuso'))) return;
     Store.tx('Efeitos especiais da vez', () => {
       for (const w of muros) { if (w.exm.d - 1 <= 0) { Store.del('walls', w.id); av.push('A muralha caiu.'); } else Store.upd('walls', w.id, { exm: Object.assign({}, w.exm, { d: w.exm.d - 1 }) }); }
-      if (medo && HabAcao.empurrar) { HabAcao.empurrar(sc, medo, t, 2); av.push(`${t.name} foge de medo.`); }
+      if (medo) { const org = centro(medo, sc); setTimeout(() => Empurrao.abrir({ ids: [t.id], q: 2, org, k: 'anda', tit: `${tokName(t)} foge de medo` }), 500); }
       for (const f of puxar) {
-        const g = FX.geom(f, sc);
+        const g = FX.geom(f, sc), vao = []; setTimeout(() => { if (vao.length) Empurrao.abrir({ ids: vao, q: 1, org: [g.x, g.y], puxa: true, tit: f.exk === 'buraco' ? 'O buraco negro puxa' : 'A fenda puxa' }); }, 600);      // (lote 459) o mestre escolhe quem
         for (const k of sc.tokens) {
           if (k.prop || k.conds.includes('voando') || k.conds.includes('banido')) continue;
           const [cx, cy] = centro(k, sc), dd = Math.hypot(cx - g.x, cy - g.y);
           if (dd > g.R + sc.cell * 0.5) continue;
           if (dd > sc.cell * 0.75) {
-            const s = Math.max(1, k.size || 1), nx = cx + (g.x - cx) / dd * sc.cell, ny = cy + (g.y - cy) / dd * sc.cell;
-            if (Walls.blocksMove(sc, cx, cy, nx, ny)) continue;
-            const [px, py] = snapPt(sc, nx - s * sc.cell / 2, ny - s * sc.cell / 2, false, 1);
-            Store.upd('tokens', k.id, { x: px, y: py });
+            vao.push(k.id);
           } else if (f.exk === 'buraco') av.push(`${k.name} está no centro do buraco negro: o mestre dá o dano.`);
         }
       }

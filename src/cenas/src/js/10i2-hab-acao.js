@@ -339,7 +339,7 @@ const HabAcao = (() => {
 
   // o que vem marcado na janela
   function padrao(pl) {
-    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv, ex: !!sp.ex, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
+    const sp = pl.sp, sc = Store.scene(), o = { zona: !!sp.z, inv: !!sp.inv, il: !!sp.il, mv: !!sp.mv && !pl.mvOff, ex: !!sp.ex, si: (sp.c || []).filter(c => c[3] === 's').map(c => c[0]), alvos: {} };
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id);
       if (!t) continue;
@@ -436,7 +436,7 @@ const HabAcao = (() => {
     const sp = pl.sp, anim = sp.d ? 'impacto' : null;
     const ok = Ataque.disputar(de, t, { modo: 'hab', nome: pl.hab.nome, an: anim, aoCancelar: voltar, aoFim: r => {
       e.disp = `${r.venceu ? nomeDe(de) : nomeDe(t)} venceu (${r.a} × ${r.b})`;
-      e.falhou = !!r.venceu; e.feito = true;
+      e.falhou = !!r.venceu; e.feito = true; if (!r.venceu && t.id !== de.id) setTimeout(() => Empurrao.esquivou([t.id], tokC(de, Store.scene())), 300);      // (lote 459)
       // (lote 434) a corrente que para em quem se esquiva: os próximos ficam de fora
       if (sp.cad && sp.cad.pa && !r.venceu) for (const x of pl.alvos.slice(pl.alvos.indexOf(id) + 1)) if (esc.alvos[x] && !esc.alvos[x].feito) { esc.alvos[x].on = false; esc.alvos[x].disp = 'A corrente parou antes'; }
       const resto = pl.alvos.filter(x => x !== id && esc.alvos[x] && esc.alvos[x].on && !esc.alvos[x].feito);
@@ -510,7 +510,9 @@ const HabAcao = (() => {
     // (lote 199) a ilusão do Feiticeiro: um token ao lado de quem falhou, que só ele (o dono dele) e o mestre veem
     if (sp.il) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.il, onchange: ev => { esc.il = ev.target.checked; } }), h('span', { text: `Pôr a ilusão: ${sp.il.copia ? (sp.il.n || 1) + ' cópia' + ((sp.il.n || 1) === 1 ? '' : 's') + ' de ' + nomeDe(de) : sp.il.nome} ao lado de quem falhou (só ele vê, ${sp.il.t || 1} turno${(sp.il.t || 1) === 1 ? '' : 's'})` })));
     if ((sp.tira || []).length) extra.push(h('div', { class: 'ha-nota', text: `Sai dos alvos: ${sp.tira.map(condTxt).join(', ')}.` }));
-    if (sp.mv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.mv, onchange: ev => { esc.mv = ev.target.checked; } }), h('span', { text: { empurra: `Empurrar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'} (quem falhar no teste)`, puxa: `Puxar ${sp.mv.d} cédula${sp.mv.d === 1 ? '' : 's'}`, salta: `${nomeDe(de)} vai até o lugar`, troca: 'Trocar de lugar' }[sp.mv.k] })));
+    // (lote 459) o que empurra ou puxa: o painel sempre pergunta quem, quanto e para onde, logo depois de aplicar
+    if (sp.mv && pl.mvOff) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', id: 'ha-mv', checked: !!esc.mv, onchange: ev => { esc.mv = ev.target.checked; } }), h('span', { text: 'Arremessar quem levou (você escolhe quanto e para onde)' })));
+    if (sp.mv && !pl.mvOff) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', id: 'ha-mv', checked: esc.mv, onchange: ev => { esc.mv = ev.target.checked; } }), h('span', { text: { empurra: 'Empurrar (você escolhe quem, quanto e para onde)', puxa: 'Puxar (você escolhe quem, quanto e para onde)', salta: `${nomeDe(de)} vai até o lugar`, troca: 'Trocar de lugar' }[sp.mv.k] })));
     for (const cid of (sp.c || []).filter(c => c[3] === 's').map(c => c[0])) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.si.includes(cid), onchange: ev => { esc.si = ev.target.checked ? esc.si.concat(cid) : esc.si.filter(x => x !== cid); } }), h('span', { text: `${condTxt(cid)} em ${nomeDe(de)}` })));
     const fechar = fimJanela;
     UI.modal({
@@ -613,7 +615,7 @@ const HabAcao = (() => {
     const zcDe = (z, r) => (z && z.cr && z.cr.k ? { zc: { k: z.cr.k, d: z.cr.d || 1, ate: Number(z.cr.ate) || 0, r0: r, dir: 1 } } : null);
     const comVida = e => { const pr = FX.P[e.fx]; if (pr && pr.pv > 0) { e.pv = pr.pv; e.pvm = pr.pv; } return e; };
     const limites = [];                                     // (lote 195) contadores que chegaram ao máximo
-    let avisosEx = [];
+    let paraEscolher = [], avisosEx = [];
     Store.tx(pl.hab.nome, () => {
       // a zona no chão
       // (lote 426) a zona com a cor e a forma do editor; a aura no corpo vai presa a quem a recebe
@@ -708,12 +710,13 @@ const HabAcao = (() => {
         // (lote 199) nq: quanto o contador sobe (a Crise põe +2 de Loucura)
         for (const cid of e.conds || []) { const c = (sp.c || []).find(x => x[0] === cid); condEm(t, cid, c ? c[1] : 1, cid === 'sangue' || (COND_BY_ID[cid] || {}).max ? Math.max(1, (sp.nq && sp.nq[cid]) || 1) : 0); }
         if (esc.il && sp.il) ilusaoEm(sc, de, Store.get('tokens', id) || t, sp.il, vez);
-        if (esc.mv && sp.mv && (sp.mv.k === 'empurra' || sp.mv.k === 'puxa')) empurrar(sc, de, Store.get('tokens', id), sp.mv.k === 'empurra' ? sp.mv.d : -sp.mv.d);
+        if (esc.mv && sp.mv && (sp.mv.k === 'empurra' || sp.mv.k === 'puxa')) paraEscolher.push(id);
         if (esc.mv && sp.mv && sp.mv.k === 'troca') { const a = Store.get('tokens', de.id), b = Store.get('tokens', id); Store.upd('tokens', a.id, { x: b.x, y: b.y }); Store.upd('tokens', b.id, { x: a.x, y: a.y }); }
       }
       // (lote 322) o efeito especial: o portal, o tempo…
       if (sp.ex && typeof Especial !== 'undefined') avisosEx = Especial.aplicar(sc, de, pl, esc, vez, condEm);
     });
+    if (paraEscolher.length) { const org = pl.org || centro(de, sc); setTimeout(() => Empurrao.abrir({ ids: paraEscolher, q: sp.mv.d, org, puxa: sp.mv.k === 'puxa' }), 60); }
     if (avisosEx.length) UI.toast(avisosEx.join(' '), { key: 'hab-ex', long: true });
     for (const [tid, cd] of limites) setTimeout(() => { if (UI.sugerirLimite) UI.sugerirLimite(tid, cd); }, 80);   // (lote 195) Agulhas no Corpo chegou a 3: o teste e o Corpo Travado
     if (!local) try { marcasDaHab(sc, pl, esc); } catch (e) { /* a marca é enfeite */ }

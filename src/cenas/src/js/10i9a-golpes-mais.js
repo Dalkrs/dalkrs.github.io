@@ -41,20 +41,20 @@ const GolpeMais = k => {
   }
 
   /* ---------------- fazer: { pl, sc, a, b, c, base, nome, cor, D, depois, ax, ay, bx, by } ---------------- */
-  const longe = (b, x, y, ox, oy, q) => { const sc = sc0(), c = sc.cell, L = Math.hypot(x - ox, y - oy) || 1, s = raio(b); return K().atePara(sc, x, y, clamp(x + (x - ox) / L * q * c, s, sc.cols * c - s), clamp(y + (y - oy) / L * q * c, s, sc.rows * c - s)); };
+  const longe = (b, x, y, ox, oy, q, emp) => { if (emp && emp.q != null) return Empurrao.destino(b, x, y, emp, [ox, oy]); const sc = sc0(), c = sc.cell, L = Math.hypot(x - ox, y - oy) || 1, s = raio(b); return K().atePara(sc, x, y, clamp(x + (x - ox) / L * q * c, s, sc.cols * c - s), clamp(y + (y - oy) / L * q * c, s, sc.rows * c - s)); };
   const inicia = (o, v, extra) => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); o.depois(0, () => { if (!T(o.a.id) || (o.b && !T(o.b.id))) return; poe(o.nome, Object.assign({ id: uid('gp'), k: o.pl.g, a: o.a.id, b: o.b ? o.b.id : '', n: 0, c: o.cor, c2: o.base.c2, nm: o.pl.nm }, v)); if (extra) extra(); }); return o.D + 600; };
   const fazer = {
     chuva(o) {
-      const { a, b, D, bx, by } = o, n = 30 + Math.floor(Math.random() * 40), [x, y] = junto(a, b), f = longe(b, bx, by, o.ax, o.ay, 3);
+      const { a, b, D, bx, by } = o, n = 30 + Math.floor(Math.random() * 40), [x, y] = junto(a, b), f = longe(b, bx, by, o.ax, o.ay, 3, o.pl.emp);
       manda(Object.assign(o.base, { n, ms: 3300, pts: [[bx, by]], bat: [[220, 'treme'], [600, 'som'], [1000, 'treme'], [1400, 'som'], [1800, 'treme'], [2200, 'som'], [2600, 'clarao'], [2680, 'treme']] }));
-      Store.tx(o.nome, () => { anda(a, x, y, vo(o.ax, o.ay, 'reto', D + 220, { e: D })); anda(b, f.x, f.y, vo(bx, by, 'rola', D + 3050, { e: D + 2600 })); });
-      o.depois(3050, () => { pousa(T(b.id), Object.assign(f, { x0: bx, y0: by })); leva(o.nome, a.id, 4, [b], { [b.id]: `${n} acertos` }); }); return D + 3050;
+      Store.tx(o.nome, () => { anda(a, x, y, vo(o.ax, o.ay, 'reto', D + 220, { e: D })); anda(b, f.x, f.y, vo(bx, by, o.pl.emp && o.pl.emp.q === 0 ? 'reto' : 'rola', D + 3050, { e: D + 2600 })); });
+      o.depois(3050, () => { pousa(T(b.id), Object.assign(f, { x0: bx, y0: by })); leva(o.nome, a.id, 4, [b], { [b.id]: `${n} acertos` }, undefined, { jv: 1 }); }); return D + 3050;
     },
     contra(o) {      // a defende e devolve; b ataca, para a um dedo do rosto e volta voando
-      const { a, b, D, ax, ay, bx, by } = o, [x, y] = junto(b, a), f = longe(b, x, y, ax, ay, 5), T1 = 180, T2 = 1300, T3 = 1900;
+      const { a, b, D, ax, ay, bx, by } = o, [x, y] = junto(b, a), f = longe(b, x, y, ax, ay, 5, o.pl.emp), T1 = 180, T2 = 1300, T3 = 1900;
       manda(Object.assign(o.base, { ms: 2500, pts: [[bx, by], [x, y], [f.x, f.y], [ax, ay]], bat: [[180, 'som'], [1300, 'clarao'], [1340, 'treme'], [1900, 'treme']] }));
       Store.tx(o.nome, () => anda(b, f.x, f.y, vo(bx, by, 'reto', D + T3, { e: D, m: [Math.round(x), Math.round(y), T1 / T3, T2 / T3] })));
-      o.depois(T3, () => { pousa(T(b.id), Object.assign(f, { x0: x, y0: y })); leva(o.nome, a.id, 4, [b], { [b.id]: 'leva o próprio golpe de volta' }); }); return D + T3;
+      o.depois(T3, () => { pousa(T(b.id), Object.assign(f, { x0: x, y0: y })); leva(o.nome, a.id, 4, [b], { [b.id]: 'leva o próprio golpe de volta' }, undefined, { jv: 1 }); }); return D + T3;
     },
     duelo(o) { if (o.pl.cin) o.pl.cin = false; manda(Object.assign({}, o.base, { g: 'duelo', cin: false, ms: 100 })); daqui(2500, () => { if (T(o.a.id) && T(o.b.id)) poe(o.nome, { id: uid('gp'), k: 'duelo', a: o.a.id, b: o.b.id, c: o.cor, c2: o.base.c2, nm: o.pl.nm }); }); return 2500; },
     correntes(o) { const tem = o.b.conds.includes('preso'); return inicia(o, { p: tem ? 0 : 1, l: [] }, () => { if (!tem) Store.tx('Preso nas correntes', () => { const b = T(o.b.id); Store.upd('tokens', b.id, { conds: b.conds.concat('preso') }); }); K().treme(); }); },
@@ -62,14 +62,15 @@ const GolpeMais = k => {
     punho(o) {
       if (o.b && o.b.id !== o.a.id) return inicia(o, {});
       const { pl, c, sc, a, D } = o, r = clamp(Number(pl.r) || 3, 1, 6) * 0.8, l = K().noCirculo(sc, pl.x, pl.y, r * c, [a.id]);
-      manda(Object.assign(o.base, { r, ms: 1700, pts: [[pl.x, pl.y]], bat: [[520, 'treme'], [700, 'treme']] })); o.depois(620, () => marcas([['cratera', pl.x, pl.y, r * c * 0.85]], 'O punho marca o chão')); o.depois(1000, () => leva(o.nome, a.id, 4, l)); return D + 1000;
+      manda(Object.assign(o.base, { r, ms: 1700, pts: [[pl.x, pl.y]], bat: [[520, 'treme'], [700, 'treme']] })); o.depois(620, () => marcas([['cratera', pl.x, pl.y, r * c * 0.85]], 'O punho marca o chão')); o.depois(1000, () => leva(o.nome, a.id, 4, l, null, undefined, { org: [pl.x, pl.y] })); return D + 1000;
     },
     esfera(o) {
       const { pl, sc, c, a, D } = o, r = clamp(Number(pl.r) || 3, 2, 6) + 1, X = pl.x, Y = pl.y, l = K().noCirculo(sc, X, Y, r * c, [a.id]), T1 = 1300, T2 = 1750, T3 = 2300;
       const leves = sc.tokens.filter(t => t.prop && Marcas.LEVE.has(t.prop) && !t.armd && !t.locked && Math.hypot(...[0, 1].map(i => cen(t)[i] - [X, Y][i])) <= r * c).slice(0, 14);
       manda(Object.assign(o.base, { r, ms: 2700, pts: [[X, Y]], bat: [[300, 'som'], [1750, 'clarao'], [1790, 'treme'], [2050, 'treme']] }));
-      Store.tx(o.nome, () => l.concat(leves).forEach((t, i) => { const [x, y] = cen(t), g = Math.atan2(y - Y, x - X) + 0.6, m = [X + Math.cos(g) * c * 0.45, Y + Math.sin(g) * c * 0.45], f = longe(t, m[0], m[1], X, Y, r * 0.8 + (i % 3) * 0.4); anda(t, f.x, f.y, vo(x, y, 'reto', D + T3, { e: D, m: [Math.round(m[0]), Math.round(m[1]), T1 / T3, T2 / T3] })); }));
-      o.depois(T3, () => { marcas([['cratera', X, Y, c * Math.max(1.4, r * 0.55)]], 'A esfera marca o chão'); leva(o.nome, a.id, 4, l); }); return D + T3;
+      if (leves.length) Store.tx(o.nome, () => Marcas.registrar(sc, X, Y, { vol: { t: leves.map(t => [t.id, t.x, t.y, t.rot || 0]) } }));      // (para o Restaurar)
+      Store.tx(o.nome, () => l.filter(t => !pl.emp || !pl.emp.ids || pl.emp.ids.includes(t.id)).concat(leves).forEach((t, i) => { const [x, y] = cen(t), g = Math.atan2(y - Y, x - X) + 0.6, m = [X + Math.cos(g) * c * 0.45, Y + Math.sin(g) * c * 0.45], f = longe(t, m[0], m[1], X, Y, r * 0.8 + (i % 3) * 0.4, t.prop ? null : pl.emp); anda(t, f.x, f.y, vo(x, y, 'reto', D + T3, { e: D, m: [Math.round(m[0]), Math.round(m[1]), T1 / T3, T2 / T3] })); }));
+      o.depois(T3, () => { marcas([['cratera', X, Y, c * Math.max(1.4, r * 0.55)]], 'A esfera marca o chão'); leva(o.nome, a.id, 4, l, null, undefined, { jv: 1 }); }); return D + T3;
     },
     ceu(o) { const { pl, a } = o; if (pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' })); const tn = o.sc.turn; o.depois(0, () => { Store.tx(o.nome, () => Store.scn({ ceu: limpaCeu({ id: uid('cu'), a: a.id, x: Math.round(pl.x), y: Math.round(pl.y), r: clamp(Number(pl.r) || 3, 1, 6), c: o.cor, nm: pl.nm, rd: tn && tn.on ? tn.round || 1 : 0, nt: Date.now() }) })); toast(tn && tn.on ? `Cai sozinho na próxima vez de ${tokName(a)}, ou quando você mandar.` : 'Cai quando você mandar, no painel embaixo do mapa.', { long: true }); }); return o.D + 300; },
     copias(o) {
@@ -99,7 +100,7 @@ const GolpeMais = k => {
   /* ---------------- o que acontece durante ---------------- */
   function cai() {
     const u = sc0().ceu, c = sc0().cell; if (!u || !isGM()) return; const a = T(u.a), l = K().noCirculo(sc0(), u.x, u.y, u.r * c, a ? [a.id] : []);
-    manda({ g: 'ceu', a: '', c: u.c, r: u.r, ms: 1900, pts: [[u.x, u.y]], bat: [[620, 'clarao'], [660, 'treme'], [950, 'treme']] }); daqui(620, () => { if (!sc0().ceu || sc0().ceu.id !== u.id) return; Store.tx('O golpe do céu cai', () => Store.scn({ ceu: null })); marcas([['cratera', u.x, u.y, u.r * c * 0.85]], 'O golpe do céu marca o chão'); }); daqui(1200, () => leva(u.nm || 'Golpe do céu', u.a, 5, l));
+    manda({ g: 'ceu', a: '', c: u.c, r: u.r, ms: 1900, pts: [[u.x, u.y]], bat: [[620, 'clarao'], [660, 'treme'], [950, 'treme']] }); daqui(620, () => { if (!sc0().ceu || sc0().ceu.id !== u.id) return; Store.tx('O golpe do céu cai', () => Store.scn({ ceu: null })); marcas([['cratera', u.x, u.y, u.r * c * 0.85]], 'O golpe do céu marca o chão'); }); daqui(1200, () => leva(u.nm || 'Golpe do céu', u.a, 5, l, null, undefined, { org: [u.x, u.y] }));
   }
   function fimDuelo(ven) {
     const g = gp(); if (!g || g.k !== 'duelo' || !isGM()) return; const a = T(g.a), b = T(g.b), v = ven === 'a' ? a : b, p = ven === 'a' ? b : a, [ax, ay] = cen(a), [bx, by] = cen(b), c = sc0().cell, L = Math.hypot(bx - ax, by - ay) || 1, m = c * 0.6, ux = (bx - ax) / L, uy = (by - ay) / L, fa = K().atePara(sc0(), ax, ay, bx + ux * m, by + uy * m), fb = K().atePara(sc0(), bx, by, ax - ux * m, ay - uy * m), P = ven === 'a' ? [[ax, ay], [fa.x, fa.y], [fb.x, fb.y]] : [[bx, by], [fb.x, fb.y], [fa.x, fa.y]];
@@ -120,7 +121,7 @@ const GolpeMais = k => {
   function aperta() { const g = gp(); if (!g || g.k !== 'punho' || !isGM()) return; poe('Apertar', Object.assign({}, g, { n: g.n + 1 })); manda({ g: 'pulso', a: g.b, c: g.c, n: 3, ms: 500, bat: [[80, 'treme']] }); leva(g.nm || 'Punho gigante', g.a, 2, [T(g.b)], { [g.b]: 'esmagado na mão' }, ''); }
   function jogaPunho(x, y) {
     const g = gp(); if (!g || g.k !== 'punho' || !isGM()) return; const b = T(g.b), [bx, by] = cen(b), q = Math.hypot(x - bx, y - by) / sc0().cell; let f; Store.tx('A mão arremessa', () => { Store.scn({ gp: null }); f = joga(b, bx * 2 - x, by * 2 - y, Math.max(1, q), 0); });
-    daqui(f.ms, () => { K().treme(); pousa(T(b.id), f); leva(g.nm || 'Punho gigante', g.a, 3 + (f.bate ? 1 : 0), [b], { [b.id]: f.bate ? 'bate na parede' : 'arremessado' }); });
+    daqui(f.ms, () => { K().treme(); pousa(T(b.id), f); leva(g.nm || 'Punho gigante', g.a, 3 + (f.bate ? 1 : 0), [b], { [b.id]: f.bate ? 'bate na parede' : 'arremessado' }, undefined, { jv: 1 }); });
   }
   function acertaCopia(id) {
     const t = T(id); if (!t || !isGM()) return; const rid = t.clone || t.id, sc = sc0(), cs = sc.tokens.filter(x => x.clone === rid); if (!cs.length) return toast('Esse não faz parte das cópias.');

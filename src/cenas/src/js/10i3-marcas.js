@@ -103,7 +103,7 @@ const Marcas = (() => {
   }
   function mundo(sc, m, x, y, r, g, op) {
     const forma = formaDe(sc, g, x, y), dentro = forma ? forma.dentro : () => true, pertoF = (t, ...z) => { if (!perto(t, ...z)) return false; const [w, hh] = tokWH(t); return dentro(t.x + w * sc.cell / 2, t.y + hh * sc.cell / 2); };
-    const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [] } }, alc = r + c * 0.35;
+    const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [], l: [], fx: [] } }, alc = r + c * 0.35;
     const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoVivo(sc) : null;
     const arvores = rachada => { if (!pl) return; let n = 0; for (const o of pl.o) if (o[0] === 'T' && n < 30) { const ax = o[1] * c, ay = o[2] * c, ar = (o[3] || 0.9) * c; if (Math.hypot(ax - x, ay - y) > alc + ar * 0.55 || !dentro(ax, ay) || MarcasArte.queimada(sc, ax, ay)) continue; cen.arv.push([Math.round(ax - x), Math.round(ay - y), Math.round(ar)].concat(rachada ? [1] : [])); n++; } if (n) feito.push(n + (rachada ? (n === 1 ? ' árvore rachada' : ' árvores rachadas') : n === 1 ? ' árvore queimada' : ' árvores queimadas')); };
     const fim = () => {
@@ -115,7 +115,7 @@ const Marcas = (() => {
       let ac = 0, qm = 0;
       for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r)) {
         const def = P[t.prop] || {};
-        if (def.fogo && t.light && t.light.on === false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: true }) }); ac++; }
+        if (def.fogo && t.light && t.light.on === false) { cen.vol.l.push([t.id, false]); Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: true }) }); ac++; }
         else if (QUEIMA.has(t.prop) && !t.queimado) { Store.upd('tokens', t.id, { queimado: true }); cen.vol.q.push(t.id); qm++; }
       }
       arvores(false);
@@ -124,8 +124,8 @@ const Marcas = (() => {
       if (qm) feito.push(qm + (qm === 1 ? ' objeto queimado' : ' objetos queimados'));
     } else if (m === 'poca' || m === 'vento') {
       let ap = 0;
-      for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
-      for (const e of sc.effects.slice()) if (/fogo|chama|incend|brasa/i.test(e.fx || '') && Math.hypot(e.x - x, e.y - y) <= r + (e.r || 1) * c * 0.5) { Store.del('effects', e.id); ap++; }
+      for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r) && (P[t.prop] || {}).fogo && t.light && t.light.on !== false) { cen.vol.l.push([t.id, true]); Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { on: false }) }); ap++; }
+      for (const e of sc.effects.slice()) if (/fogo|chama|incend|brasa/i.test(e.fx || '') && Math.hypot(e.x - x, e.y - y) <= r + (e.r || 1) * c * 0.5) { cen.vol.fx.push(JSON.parse(JSON.stringify(e))); Store.del('effects', e.id); ap++; }
       if (ap) feito.push(ap + (ap === 1 ? ' fogo apagado' : ' fogos apagados'));
       if (m === 'vento') {      // os objetos leves tombam e rolam para longe do vento
         let n = 0;
@@ -170,10 +170,17 @@ const Marcas = (() => {
   }
   /* (lote 441) A marca do que mudou, para o Restaurar: rem (as peças que saíram do mapa), ent (o entulho), vol. Dentro de um Store.tx. */
   function registrar(sc, x, y, o) { const c = sc.cell, s = Object.assign({ id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now() }, o, { vol: Object.assign({ w: [], ids: [], t: [], q: [], d: [] }, o.vol) }); Store.add('shapes', s); return s; }
-  // o mestre desfaz o que as magias fizeram no cenário (a mais nova primeiro) → quantas
+  /* o mestre desfaz tudo o que a luta fez no cenário (a mais nova primeiro) → quantas coisas voltaram. (lote 459) Tudo mesmo: além
+     do que quebrou, as marcas do chão (cratera, risco, sangue…), as luzes delas, os fogos apagados e o golpe especial que ainda
+     está no mapa (o domínio, a sombra do céu). Os personagens ficam onde estão. */
+  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.dom ? 1 : 0) + (sc.ceu ? 1 : 0) + (sc.gp ? 1 : 0) : 0);
   function restaurar(sc) {
-    const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'); if (!l.length) return 0;
-    Store.tx('Restaurar o cenário', () => { for (const s of sc.shapes.filter(z => z.m === 'raspao')) Store.del('shapes', s.id); for (const s of l.reverse()) {      // (lote 441: o arrasto some junto)
+    const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'), tudo = mudou(sc); if (!tudo) return 0;
+    Store.tx('Restaurar o cenário', () => {
+      if (sc.gp && sc.gp.k === 'correntes' && sc.gp.p) { const b = Store.get('tokens', sc.gp.b); if (b) Store.upd('tokens', b.id, { conds: b.conds.filter(q => q !== 'preso') }); }
+      if (sc.gp || sc.dom || sc.ceu) Store.scn({ gp: null, dom: null, ceu: null });
+      limpar(sc);
+      for (const s of l.reverse()) {
       const v = s.vol || {};
       for (const id of v.ids || []) if (Store.get('walls', id)) Store.del('walls', id);
       for (const w of v.w || []) if (!Store.get('walls', w.id)) Store.add('walls', w);
@@ -183,9 +190,11 @@ const Marcas = (() => {
       // (lote 441) o que caiu do nada (ou veio do mapa) sai; o objeto arremessado volta a ser o que era
       for (const id of v.n || []) if (Store.get('tokens', id)) Store.del('tokens', id);
       for (const [id, p] of v.p || []) if (Store.get('tokens', id)) Store.upd('tokens', id, Object.assign({}, p, { vo: undefined }));
+      for (const [id, on] of v.l || []) { const t = Store.get('tokens', id); if (t && t.light) Store.upd('tokens', id, { light: Object.assign({}, t.light, { on }) }); }
+      for (const e of v.fx || []) if (!Store.get('effects', e.id)) Store.add('effects', e);
       Store.del('shapes', s.id);
     } });
-    return l.length;
+    return tudo;
   }
   // (o gelo de antes do lote 434 trocava a água do mapa: a marca antiga ainda devolve)
   function degelar(sc, s) {
@@ -299,5 +308,5 @@ const Marcas = (() => {
     Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { LEVE, RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
+  return { LEVE, RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
 })();

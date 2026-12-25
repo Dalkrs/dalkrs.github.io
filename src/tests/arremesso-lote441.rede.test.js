@@ -61,6 +61,8 @@ const { ok, end } = checker();
     const antes = await vivo(C); await C.evaluate(() => { const u = __tc, c = u.Store.scene().cell, t = u.Props.novo(u.Store.scene(), 'barril', 10 * c, 10 * c, 1, false); u.Store.tx('b', () => u.Store.add('tokens', t)); }); void antes; await igual('(o barril)');
     await pedirT('arremessar', [10.5, 10.5], [14, 10]); await ate(() => C.locator('.pedg').isVisible(), 15000); const a2 = await vivo(C); await C.locator('.pedg-nao').click(); await w(500); ok(await vivo(C) === a2, 'recusado: nada muda');
     await C.evaluate(() => __tc.Marcas.restaurar(__tc.Store.scene())); ok(JSON.parse(await igual('restaurado para os dois'))[0] === n0, 'a árvore volta');
+    // (lote 459) o jogador arremessa o próprio personagem
+    { const T = f => f.evaluate(id => { const t = __tc.Store.get('tokens', id), c = __tc.Store.scene().cell; return [t.x / c + 0.5, t.y / c + 0.5]; }, tokId), p0 = await T(B), alvo = [p0[0] - 2, p0[1] + 1]; await pedirT('arremessar', p0, alvo); ok(await ate(() => C.locator('.pedg').isVisible(), 15000) && /Se jogar/.test(await C.locator('.pedg').innerText()), 'o pedido de se jogar chega'); await C.locator('.pedg-sim').click(); ok(await ate(async () => { const p = await T(B); return Math.hypot(p[0] - alvo[0], p[1] - alvo[1]) < 0.6; }, 12000), 'e o jogador se vê no lugar novo: ' + p0 + ' → ' + alvo); }
   } finally {
     if (!apagada) { try { await M.keyboard.press('Escape'); await M.evaluate(async () => { if (TC.mesas.atual) await TC.mesas.apagar(); }); } catch (e) { console.log('(a mesa de teste não pôde ser apagada: ' + String(e.message).split('\n')[0] + ')'); } }
   }

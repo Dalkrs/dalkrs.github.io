@@ -211,6 +211,9 @@ const ChefeMec = (() => {
     const m = es[0].mec, lst = lst0 || pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
     const linhas = lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1 }));
     const tierTxt = m.dn ? 'Dano tier ' + ROM[m.dn] : '';
+    // (lote 459) quem leva pode ser arremessado, e quem escapa pode desviar: o mestre escolhe quanto e para onde
+    const move = m.k !== 'vento' && m.k !== 'olhar', org = m.org || (es[0].x != null ? [es[0].x, es[0].y] : chefe ? tokC(chefe, sc) : null), acaba = (on, joga) => { if (!move) return; const fora = linhas.filter(x => !on.includes(x)).map(x => x.t.id); if (joga) Empurrao.abrir({ ids: on.map(x => x.t.id), q: 3, org }); if (fora.length) Empurrao.esquivou(fora, org); };
+    const aplica = joga => { const on = linhas.filter(x => x.on); aplicarPegos(m, linhas); posFim(m, es, on); setTimeout(() => { acaba(on, joga); if (depois) depois(); }, 0); };
     UI.modal({
       title: `${m.n}${chefe ? ' — ' + tokName(chefe) : ''}`,
       cls: 'ha-janela',
@@ -221,7 +224,7 @@ const ChefeMec = (() => {
           x.nota ? h('span', { class: 'ha-res', text: x.nota }) : null,
           m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
         m.c && linhas.length ? h('p', { class: 'ha-nota', text: 'Quem estiver marcado também fica ' + ((COND_BY_ID[m.c] || {}).n || m.c).toLowerCase() + '.' }) : null),
-      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); } }].concat(linhas.length ? [{ label: 'Aplicar', kind: 'primary', run: () => { aplicarPegos(m, linhas); posFim(m, es, linhas.filter(x => x.on)); setTimeout(() => depois && depois(), 0); } }] : []),
+      actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => { if (!m.jv) acaba([]); if (depois) depois(); }, 0); } }].concat(linhas.length ? (move && !m.jv ? [{ label: 'Aplicar e arremessar…', run: () => aplica(true) }] : []).concat([{ label: 'Aplicar', kind: 'primary', run: () => aplica(false) }]) : []),
       onCancel: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); },
     });
   }
@@ -236,10 +239,7 @@ const ChefeMec = (() => {
       if (typeof Props !== 'undefined' && Props.novo) { const s = Props.novo(sc, 'coluna', e.x - c / 2, e.y - c / 2, 1, false); if (s) Store.add('tokens', s); }
     });
     else if (m.k === 'despenca' && typeof Combate !== 'undefined') Store.tx('O chão despencou', () => { const e = es[0], r = m.r * c; Store.add('shapes', Combate.newTerrain({ k: 'rect', x: e.x - r, y: e.y - r, w: r * 2, h: r * 2 }, 'fosso', -6)); });
-    else if (m.k === 'vento' && pegos.length) Store.tx('O vento empurrou', () => {
-      const d = (es[0].dir || 0) * Math.PI / 180, dx = Math.cos(d) * m.r * c, dy = Math.sin(d) * m.r * c;
-      for (const x of pegos) { const t = Store.get('tokens', x.t.id); if (!t) continue; const s = (t.size || 1) * c; Store.upd('tokens', t.id, { x: clamp(Math.round((t.x + dx) / c) * c, 0, sc.cols * c - s), y: clamp(Math.round((t.y + dy) / c) * c, 0, sc.rows * c - s) }); }
-    });
+    else if (m.k === 'vento' && pegos.length) setTimeout(() => Empurrao.abrir({ ids: pegos.map(x => x.t.id), q: m.r, dir: es[0].dir || 0, tit: 'O vento empurra' }), 60);      // (lote 459)
     if (m.k === 'sequencia') { const b = Store.get('tokens', m.de); if (b && b.chefe) Store.tx('Fim da sequência', () => Store.upd('tokens', b.id, { chefe: Object.assign({}, b.chefe, { seq: undefined }) })); }
   }
   function aplicarPegos(m, linhas) {

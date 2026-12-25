@@ -344,7 +344,7 @@ const Ataque = (() => {
       if (cb) { try { cb({ venceu: c.fim === 'acertou', crit: !!c.crit, a: c.ra ? c.ra.total : null, b: c.b.num != null ? c.b.num : c.rb ? c.rb.total : null }); } catch (e) { console.error(e); } }
       return;
     }
-    if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) golpe(c, de, alvo, true); fechar(); return; }
+    if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) { golpe(c, de, alvo, true); setTimeout(() => Empurrao.esquivou([alvo.id], centro(de)), 500); } fechar(); return; }      // (lote 459) quem desvia escolhe para onde
     fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;

@@ -69,7 +69,7 @@ const { open } = require('./lib');
   await usar('n_bardo_byb', 1, 'Dança da Tempestade');
   await page.mouse.move(10, 10);
   await ev(p => __tc.HabAcao.clique({ x: p.x - 40, y: p.y }), pb); await w(250);
-  await page.locator('.ha-janela .modal-a button', { hasText: 'Aplicar' }).click(); await w(200);
+  await page.locator('.ha-janela .modal-a button', { hasText: 'Aplicar' }).click(); await page.click('#emp-ok'); await w(600);      // (lote 459) o painel pergunta quem, quanto e para onde
   chk(await ev(id => __tc.Store.get('tokens', id).x, ids.b) !== antes, 'empurrado para fora da área');
 
   // 7. O pedido de um jogador: a janela do mestre, com "Pedido de", e Aplicar põe a condição

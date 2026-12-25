@@ -8,7 +8,7 @@
    · O chão fica raspado; quem leva, o mestre confirma na janela. "Restaurar o cenário" devolve tudo.
    --------------------------------------------------------------- */
 const Arremesso = (() => {
-  const MODOS = [['arremessar', 'Arremessar', 'Arranca do mapa e joga longe', '🪵'], ['derrubar', 'Derrubar no lugar', 'A árvore ou o pilar tomba para um lado', '🌲'], ['pessoa', 'Arremessar alguém', 'Se bater na parede, ela racha ou quebra', '🤾'], ['ruir', 'Derrubar casa ou teto', 'A casa vira entulho; no resto, o teto cai', '🏚'], ['ponte', 'Quebrar a ponte', 'Abre um vão: quem está em cima cai', '🌉']];
+  const MODOS = [['arremessar', 'Arremessar', 'Uma árvore, um pilar, um objeto ou um personagem', '🪵'], ['derrubar', 'Derrubar no lugar', 'A árvore ou o pilar tomba para um lado', '🌲'], ['pessoa', 'Arremessar alguém', 'Um aliado, um inimigo ou você mesmo', '🤾'], ['ruir', 'Derrubar casa ou teto', 'A casa vira entulho; no resto, o teto cai', '🏚'], ['ponte', 'Quebrar a ponte', 'Abre um vão: quem está em cima cai', '🌉']];
   const DO_NADA = { arvore: ['Árvore', 'arvoreTombada', 3], tronco: ['Tronco', 'troncoLancado', 2], pilar: ['Pilar', 'pilarTombado', 3], pedra: ['Pedra', 'pedraLancada', 1] };
   const PILAR = /^(coluna|pilar|estatua|obelisco|totem|menir)/i, NAO = /^(armadilha|entrada|chegada|emboscada|sangue|corpo|flechas|armasCaidas|flores|cogumelos|tapete|runa|bombaChao|marca|circulo|lago|mosaico)/i;
   const op = { modo: 'arremessar', md: 'v', nada: 'tronco', par: 'r', r: 3 };
@@ -130,24 +130,27 @@ const Arremesso = (() => {
   // a janela de quem leva: a mesma das mecânicas do chefe
   function quemLeva(pl, l) {
     if (!l.length) return; const c = { ponte: 'molhado', pessoa: 'caido', arremessar: 'caido', derrubar: 'caido', ruir: 'caido' }[pl.modo], n = pl.nome || (MODOS.find(m => m[0] === pl.modo) || [])[1];
-    ChefeMec.janela([{ mec: { k: 'arremesso', n, dn: pl.dn == null ? 2 : pl.dn, c: pl.c || c, de: pl.de || '' } }], null, l.map(t => ({ t: Store.get('tokens', t.id) || t, nota: pl.modo === 'pessoa' && pl.pc && t.id === pl.pc.id ? 'foi arremessado' : '' })).filter(x => x.t));
+    ChefeMec.janela([{ mec: { k: 'arremesso', n, dn: pl.dn == null ? 2 : pl.dn, c: pl.c || c, de: pl.de || '', jv: pl.modo === 'pessoa' ? 1 : 0, org: pl.pc && pl.pc.x != null ? [pl.pc.x, pl.pc.y] : pl.x != null ? [pl.x, pl.y] : null } }], null, l.map(t => ({ t: Store.get('tokens', t.id) || t, nota: pl.modo === 'pessoa' && pl.pc && t.id === pl.pc.id ? (t.id === pl.de ? 'se jogou' : 'foi arremessado') : '' })).filter(x => x.t));
   }
 
   /* ---------------- a mira ---------------- */
   let mira = null;      // { modo, pc, p, de, hab, sp, pega, fazer, o (as opções) }
   const ativa = () => !!mira, doisPassos = m => m === 'arremessar' || m === 'derrubar' || m === 'pessoa';
-  const DICA = { arremessar: ['Clique no que vai arrancar: árvore, pilar, pedra ou objeto.', 'Agora clique onde vai cair.'], derrubar: ['Clique na árvore ou no pilar.', 'Agora clique para que lado ele cai.'], pessoa: ['Clique em quem vai ser arremessado.', 'Agora clique para onde.'], ruir: ['Clique na casa. Fora das casas, cai o teto naquele lugar.'], ponte: ['Clique na ponte, no lugar onde ela quebra.'] };
+  const DICA = { arremessar: ['Clique no que vai arrancar: árvore, pilar, pedra, objeto ou personagem.', 'Agora clique onde vai cair.'], derrubar: ['Clique na árvore ou no pilar.', 'Agora clique para que lado ele cai.'], pessoa: ['Clique em quem vai ser arremessado (pode ser você).', 'Agora clique para onde.'], ruir: ['Clique na casa. Fora das casas, cai o teto naquele lugar.'], ponte: ['Clique na ponte, no lugar onde ela quebra.'] };
   const aviso = () => toast(`${mira.hab ? mira.hab.nome + ': ' : ''}${DICA[mira.modo][mira.pc ? 1 : 0]}${!mira.pc && mira.modo === 'arremessar' && podeNada() ? ' No chão vazio, vem ' + (DO_NADA[mira.nada] || DO_NADA.tronco)[0].toLowerCase() + '.' : ''} Esc cancela.`, { long: true });
   const podeNada = () => (mira.sp ? !!mira.sp.arr.v : isGM());
   function comecar(o) { if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ pc: null, p: null, md: op.md, nada: op.nada, par: op.par, r: op.r }, o); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; aviso(); Render.request(); }
   function cancelar() { if (!mira) return false; mira = null; Render.request(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); return true; }
   const perto = (sc, x, y, q) => { const t = mira.de ? Store.get('tokens', mira.de) : null; if (!t || !(q > 0)) return true; const [a, b] = tokC(t, sc); return Math.hypot(x - a, y - b) <= (q + 0.75 + ((t.size || 1) - 1) / 2) * sc.cell; };
+  /* (lote 459) no modo Arremessar, clicar num personagem pega o personagem (até o próprio). Com "Quem faz" escolhido, o mestre
+     que clica noutra pessoa quer acertá-la com o que vem do nada: aí não pega. */
+  function pegaEm(sc, p) { const m = mira; if (m.modo === 'arremessar' && !m.sp) { const q = pecaEm(sc, p, 'pessoa'); if (q && (!m.de || q.id === m.de || !podeNada())) return q; } return pecaEm(sc, p, m.modo); }
   const serve = pc => !mira.sp || !mira.sp.arr || mira.sp.arr.o === 'q' ? true : mira.sp.arr.o === pc.tipo;
   function clique(p) {
     if (!mira) return false; const sc = Store.scene(), m = mira;
     if (doisPassos(m.modo) && !m.pc) {
-      const pc = pecaEm(sc, p, m.modo), T = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'alguém' };
-      if (pc && serve(pc)) { if (!perto(sc, pc.x, pc.y, m.pega ? m.pega + pc.r / sc.cell : 0)) { toast(`Longe demais para pegar (até ${m.pega} quadrados).`); return true; } if (pc.t === 'tok' && pc.id === m.de) { toast('Escolha outra pessoa.'); return true; } m.pc = pc; }
+      const pc = pegaEm(sc, p), T = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'alguém' };
+      if (pc && serve(pc)) { if (!perto(sc, pc.x, pc.y, m.pega ? m.pega + pc.r / sc.cell : 0)) { toast(`Longe demais para pegar (até ${m.pega} quadrados).`); return true; } m.pc = pc; if (pc.t === 'tok') m.modo = 'pessoa'; }
       else if (m.modo === 'arremessar' && podeNada()) { const k = m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : m.nada, t = m.de ? Store.get('tokens', m.de) : null, q = t ? tokC(t, sc) : [p.x, p.y]; m.pc = { t: 'nada', nada: DO_NADA[k] ? k : 'tronco', tipo: k === 'tronco' || !DO_NADA[k] ? 'arvore' : k, nome: (DO_NADA[k] || DO_NADA.tronco)[0], x: q[0], y: q[1], r: sc.cell * 0.6 }; if (t && !m.sp) { return clique(p); } }
       else { toast(pc ? `A habilidade só pega ${T[m.sp.arr.o]}.` : m.modo === 'pessoa' ? 'Clique num personagem.' : 'Aqui não há nada para arrancar. (Nos mapas que são só uma imagem, dá para arrancar os objetos.)'); return true; }
       aviso(); Render.request(); return true;
@@ -166,8 +169,8 @@ const Arremesso = (() => {
     const bola = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); };
     if (m.modo === 'ruir') { const k = casaEm(sc, p); if (k) { const q = k.q.map(v => v * c); ctx.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); } else bola(p.x, p.y, m.r * c); }
     else if (m.modo === 'ponte') { const v = ponteEm(sc, p); if (v) { const a = Math.atan2(v[3] - v[1], v[2] - v[0]); ctx.translate(v[0] * c, v[1] * c); ctx.rotate(a); const L = Math.hypot(v[2] - v[0], v[3] - v[1]) * c; ctx.fillRect(0, -v[4] * c / 2, L, v[4] * c); ctx.strokeRect(0, -v[4] * c / 2, L, v[4] * c); } else bola(p.x, p.y, c * 0.3); }
-    else if (!m.pc) { const q = pecaEm(sc, p, m.modo); if (q && serve(q)) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); }
-    else { const q = m.pc; bola(q.x, q.y, q.r); let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); }
+    else if (!m.pc) { const q = pegaEm(sc, p); if (q && serve(q)) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); }
+    else { const q = m.pc; bola(q.x, q.y, q.r); let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); if (m.modo !== 'derrubar') Empurrao.rotulo(ctx, px, sc, q.x, q.y, f.x, f.y); }
     ctx.restore();
   }
   document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
@@ -178,10 +181,10 @@ const Arremesso = (() => {
   // na hora de cair, a habilidade segue o caminho de sempre: o confronto, o dano e as condições dela em quem levou
   function daHab(pl, hab, sp) {
     const vai = () => fazer(Object.assign({}, pl, { nome: hab.nome, raio: sp.r || 1, fim: (l, x, y) => {
-      const sp2 = JSON.parse(JSON.stringify(sp)); delete sp2.arr; delete sp2.f; delete sp2.r; sp2.m = 'alvo'; const a = l.slice(0, 12);      // (um tronco não escolhe lado: quem estiver ali leva, e o mestre desmarca)
+      const sp2 = JSON.parse(JSON.stringify(sp)); delete sp2.arr; delete sp2.f; delete sp2.r; sp2.m = 'alvo'; const mvOff = !sp2.mv; if (mvOff) sp2.mv = { k: 'empurra', d: 2 }; const a = l.filter(t => !(pl.modo === 'pessoa' && t.id === pl.de)).slice(0, 12);      // (um tronco não escolhe lado: quem estiver ali leva, e o mestre desmarca)
        if (!a.length) return;
       if (!(sp2.d || sp2.cu || (sp2.c || []).length)) return quemLeva(Object.assign({}, pl, { nome: hab.nome }), a);
-      HabAcao.resolver({ de: pl.de, hab: Object.assign({ id: hab.id, nome: hab.nome, grau: hab.grau || 1, texto: String(hab.desc || hab.texto || '').split('\n')[0] }, HabAcao.extrasHab(hab), { mk: 'nada' }), sp: sp2, x: Math.round(x), y: Math.round(y), area: null, alvos: a.map(z => z.id) });
+      HabAcao.resolver({ de: pl.de, hab: Object.assign({ id: hab.id, nome: hab.nome, grau: hab.grau || 1, texto: String(hab.desc || hab.texto || '').split('\n')[0] }, HabAcao.extrasHab(hab), { mk: 'nada' }), sp: sp2, mvOff, org: [pl.pc.x, pl.pc.y], x: Math.round(x), y: Math.round(y), area: null, alvos: a.map(z => z.id) });
     } }));
     if (sp.arr.md === 'e' && pl.modo === 'arremessar') return perguntaMd(hab.nome, v => { pl.md = v; vai(); });
     vai();
@@ -209,7 +212,7 @@ const Arremesso = (() => {
     const pl = { modo: o.modo, x, y, md: o.md === 'r' ? 'r' : 'v', de: de.id, par: 'r', r: 3 };
     if (doisPassos(o.modo)) { pl.pc = pecaEm(sc, { x: ox, y: oy }, o.modo); if (!pl.pc && sp && sp.arr.v && DO_NADA[o.nada]) pl.pc = { t: 'nada', nada: o.nada, tipo: o.nada === 'tronco' ? 'arvore' : o.nada, nome: DO_NADA[o.nada][0], x: ox, y: oy, r: sc.cell * 0.6 }; if (!pl.pc) return false; if (sp && sp.arr.o !== 'q' && sp.arr.o !== pl.pc.tipo) return false; }
     if (o.modo === 'ponte') { pl.vao = ponteEm(sc, { x, y }); if (!pl.vao) return false; }
-    const M = MODOS.find(m => m[0] === o.modo), nome = hab ? hab.nome : M[1] + (pl.pc ? ': ' + pl.pc.nome : ''), esc = (o.modo === 'arremessar' && (!sp || sp.arr.md === 'e')) || o.modo === 'pessoa';
+    const M = MODOS.find(m => m[0] === o.modo), nome = hab ? hab.nome : (pl.pc && pl.pc.id === de.id ? 'Se jogar' : M[1]) + (pl.pc ? ': ' + pl.pc.nome : ''), esc = (o.modo === 'arremessar' && (!sp || sp.arr.md === 'e')) || o.modo === 'pessoa';
     const seg = esc ? UI.kit.field(o.modo === 'pessoa' ? 'Se bater na parede' : 'Como vai', UI.kit.seg('arr-ped', o.modo === 'pessoa' ? pl.par : pl.md, o.modo === 'pessoa' ? [['r', 'Racha'], ['q', 'Quebra']] : [['v', 'Voando'], ['r', 'Rolando']], v => { if (o.modo === 'pessoa') pl.par = v; else pl.md = v; }), 'stack') : null;
     // a prévia no mapa do mestre: de onde e para onde
     HabAcao.pedidoGrande({ de: de.id, hab: { nome, texto: hab ? String(hab.desc || '').split('\n')[0] : M[2] + '.' }, alvos: [], sp: {}, soTexto: true, extra: seg, ver: [ox, oy, x, y], aoAceitar: () => { if (sp) daHab(pl, hab, Object.assign({}, sp, { arr: Object.assign({}, sp.arr, { md: pl.md }) })); else fazer(pl); } }, quem);

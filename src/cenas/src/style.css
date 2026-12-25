@@ -2041,3 +2041,24 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 @keyframes gd-e { from { transform: translateX(-100%); } }
 @keyframes gd-d { from { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .gc-duelo *, .gc-conta { animation: none !important; } }
+/* (lote 459) quanto e para onde alguém é arremessado (ou desvia) */
+.emp-aberto #gePainel { display: none; }
+.emp-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
+.emp-q { display: flex; align-items: center; gap: 8px; }
+.emp-q .ge-b { width: 52px; height: 52px; padding: 0; font-size: 28px; line-height: 1; }
+.emp-n { display: flex; flex-direction: column; align-items: center; min-width: 92px; }
+.emp-n b { font-size: 44px; line-height: 1; }
+.emp-n span { font-size: 15px; opacity: .85; }
+.emp-rosa { display: grid; grid-template-columns: repeat(3, 50px); gap: 4px; }
+.emp-s { height: 40px; padding: 0; font: inherit; font-size: 22px; font-weight: 700; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.28); border-radius: 6px; cursor: pointer; }
+.emp-s.meio { font-size: 14px; }
+.emp-s:hover, .emp-s:focus-visible { background: rgba(255,255,255,.2); }
+.emp-s.on { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+.emp-bs { display: flex; flex-direction: column; gap: 6px; }
+.emp-dica { font-size: 15px; opacity: .85; }
+.ge-rot { font-size: 16px; font-weight: 700; margin-right: 4px; }
+body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position: relative; bottom: var(--sobe, 0px); z-index: 36; }
+.emp-quem { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.emp-p { min-height: 40px; padding: 4px 14px; font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: none; border: 2px solid rgba(255,255,255,.3); border-radius: 6px; opacity: .7; cursor: pointer; }
+.emp-p.on { opacity: 1; border-color: #7fd36a; background: rgba(127,211,106,.18); }
+.emp-p:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }

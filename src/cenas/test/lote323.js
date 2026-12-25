@@ -48,7 +48,7 @@ const { open } = require('./lib');
   await usa({ m: 'alvo', al: 30, ex: { k: 'medo', t: 3 } }, [], ids[1]);
   const x0 = (await T(ids[1])).x;
   for (let i = 0; i < 3; i++) { const vez = await ev(() => { const sc = __tc.Store.scene(); return sc.turn.list.find(e => e.id === sc.turn.cur).token; }); if (vez === ids[1]) break; await ev(() => __tc.Act.turnStep(1)); await w(120); }
-  await w(150);
+  await page.click('#emp-ok'); await w(500);      // (lote 459) o mestre confirma quem vai, quanto e para onde
   chk((await T(ids[1])).x > x0, 'medo: na vez dele, o Ogro foi empurrado para longe da Maga');
   await limpa(ids[1]);
   // ---- o espaço ----
@@ -64,6 +64,7 @@ const { open } = require('./lib');
   await usa({ m: 'ponto', al: 30, r: 4, ex: { k: "fenda", t: 3 } }, [[13, 10]]);
   const d0 = await ev(id => { const S = __tc.Store, t = S.get('tokens', id), c = S.scene().cell; return Math.hypot(t.x + c / 2 - 13 * c, t.y + c / 2 - 10 * c); }, ids[1]);
   for (let i = 0; i < 3; i++) { await ev(() => __tc.Act.turnStep(1)); await w(120); }
+  await w(600); while (await page.locator('#emp-ok').count()) { await page.click('#emp-ok'); await w(400); }
   const d1 = await ev(id => { const S = __tc.Store, t = S.get('tokens', id), c = S.scene().cell; return Math.hypot(t.x + c / 2 - 13 * c, t.y + c / 2 - 10 * c); }, ids[1]);
   chk(d1 < d0, `fenda: puxou o Ogro para o centro (${Math.round(d0)} → ${Math.round(d1)})`);
   await usa({ m: 'alvo', al: 30, ex: { k: 'banimento', t: 1 } }, [], ids[2]);

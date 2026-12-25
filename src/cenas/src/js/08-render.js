@@ -2181,7 +2181,7 @@ const Render = (() => {
 
     // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
     emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
-      if (typeof Marcas !== 'undefined') { for (const s of Marcas.locais(sc)) drawShape(ctx, s); if (motion() && MarcasArte.temVida(sc)) { ctx.save(); MarcasArte.vida(ctx, sc, ts); ctx.restore(); } } }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
+      if (typeof Marcas !== 'undefined') { for (const s of Marcas.locais(sc)) drawShape(ctx, s); if (sc.px) { ctx.save(); MarcasArte.agua(ctx, sc, ts, motion()); ctx.restore(); } if (motion() && MarcasArte.temVida(sc)) { ctx.save(); MarcasArte.vida(ctx, sc, ts); ctx.restore(); } } }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
     ctx.globalAlpha = 1;
 
     // Para os jogadores com névoa, cada nível vivo só aparece dentro do que eles enxergam.
@@ -2294,7 +2294,7 @@ const Render = (() => {
     drawNums(sc, px);
     Tools.drawPreview(ctx, px, sc);
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
-    GolpeEsp.desenharMira(ctx, px, sc);
+    Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
     EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
