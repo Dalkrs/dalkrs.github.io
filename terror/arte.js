@@ -102,6 +102,7 @@
     boneca(x, y) { r(x + 5, y + 10, 10, 11, '#8a5a63'); r(x + 2, y + 11, 3, 8, '#c9a48c'); r(x + 15, y + 11, 3, 8, '#c9a48c'); el(x + 4, y, 12, 12, '#d3b39b'); r(x + 4, y, 12, 4, '#3a261c'); r(x + 7, y + 5, 2, 3, '#0a0606'); r(x + 12, y + 5, 1, 1, '#0a0606'); },
     berco(x, y, w, h) { sombra(x + 3, y + 5, w, h); cx(x, y, w, h, '#8d8a78', 12); r(x + 5, y + 5, w - 10, h - 22, '#4f4d43'); r(x + 7, y + 7, w - 14, h - 28, '#9c9684'); for (let i = 3; i < w; i += 6) r(x + i, y + h - 12, 2, 12, '#b9b59f'); if (R() < 0.5) { r(x + 12, y + 16, 18, 14, '#6b2f2a'); } },
     ralo(x, y, w, h) { r(x, y, w, h, '#1b1d1e'); for (let i = 0; i < w - 3; i += 4) r(x + 2 + i, y + 2, 2, h - 4, '#5d6264'); },
+    largado(x, y) { el(x, y + 4, 34, 21, '#111210'); r(x + 4, y + 7, 13, 11, '#6d7066'); r(x + 4, y + 7, 13, 3, '#8f9184'); r(x + 19, y + 5, 10, 13, '#5a4630'); r(x + 19, y + 5, 10, 3, '#7c6244'); r(x + 12, y + 17, 12, 5, '#8a7a45'); r(x + 26, y + 18, 4, 4, '#a5a594'); },
     papel(x, y) { folha(x, y); folha(x + 11, y + 5); },
     sangue(x, y, w, h) { mancha(x + w / 2, y + h / 2, w / 2, '#3c0e0c', 170, 0.75); },
     arrasto(x, y, w, h) { g.globalAlpha = 0.62; for (let q = 0; q < w * 1.7; q++) { const t = R(), py = y + h / 2 + (h * 0.4) * Math.sin(t * 7); for (const f of [-6, 5]) r(x + t * w + R.int(-3, 3), py + f + R.int(-3, 3), R.int(3, 9), R.int(1, 2), SANGUE); } g.globalAlpha = 1; },
