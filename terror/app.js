@@ -25,22 +25,26 @@
   function apaga(id) { if (sala) FP.D.apagar(id); else { mem.delete(id); try { localStorage.setItem(LOCAL, JSON.stringify([...mem])); } catch (e) { /* */ } } mudou(id); }
   const copia = o => JSON.parse(JSON.stringify(o));
   const cfg = () => T.normCfg(doc('terror:cfg')), camp = () => doc('terror:camp'), pegaCena = id => (id ? doc('terror:cena:' + id) : null), noAr = () => doc('terror:ar');
-  const jogs = () => { const m = sala ? (P.estado.membros || []).filter(x => x.cargo === 'jogador' || x.jogando) : [{ id: 'eu', nome: 'Você' }]; return m.map(x => { const d = doc('terror:jog:' + x.id); return { id: x.id, conta: x.nome, d, f: T.normFicha(d && d.f) }; }).filter(j => j.d); };
+  const jogs = () => { const m = sala ? (P.estado.membros || []).filter(x => x.cargo !== 'mestre') : [{ id: 'eu', nome: 'Você' }]; return m.map(x => { const d = doc('terror:jog:' + x.id); return { id: x.id, conta: x.nome, d, f: T.normFicha(d && d.f) }; }).filter(j => j.d); };
   const jog = id => jogs().find(j => j.id === id) || null, nomeDe = j => j.f.nome || j.conta;
   function mudaJog(id, fn) { const d = copia(doc('terror:jog:' + id) || { v: 1, f: {}, pos: null, atos: [] }); d.f = T.normFicha(d.f); fn(d); d.f = T.normFicha(d.f); grava('terror:jog:' + id, d, 'mesa', sala ? id : null); }
   const minhaFicha = () => (sala ? jog(FP.eu) : null);
   function ato(o) { mudaJog(FP.eu, d => { d.atos = (d.atos || []).concat([Object.assign({ id: T.novoId('t'), t: Date.now() }, o)]).slice(-6); }); }
   const paraMesa = (titulo, resumo) => { if (sala) P.publicar('terror', { titulo, resumo }); };
   function mudaCena(id, fn, semAr) { const c = copia(pegaCena(id)); if (!c) return; const r = fn(c) || c; grava('terror:cena:' + id, r); const ar = noAr(); if (!semAr && ar && ar.id === id) porNoAr(r); }
-  function porNoAr(c, x) { const ar = noAr() || {}, mudouCena = ar.id !== c.id; grava('terror:ar', T.publicar(c, Object.assign({ ef: ar.ef || null, apagado: mudouCena ? 0 : ar.apagado || 0, rolo: ar.rolo || null }, x || {})), 'mesa'); if (mudouCena) entrar(c); }
+  function porNoAr(c, x) { const K = casoAgora() && casoAgora().criatura; if (c.cr && !c.cr.img && K && K.img) c = Object.assign({}, c, { cr: Object.assign({}, c.cr, { img: K.img }) });       // a imagem escolhida na Ilha vai junto
+    const ar = noAr() || {}, mudouCena = ar.id !== c.id; grava('terror:ar', T.publicar(c, Object.assign({ ef: ar.ef || null, apagado: mudouCena ? 0 : ar.apagado || 0, rolo: ar.rolo || null }, x || {})), 'mesa'); if (mudouCena) entrar(c); }
   // os bonecos entram no primeiro cômodo à vista, e o Medo de cada um sobe até a Tensão da cena
   function entrar(c) { const q = c.comodos.find(k => k.visto) || c.comodos[0]; jogs().forEach((j, i) => mudaJog(j.id, d => { d.pos = { c: c.id, x: Math.round((q.x + 0.8) * 64 + i * 46), y: Math.round((q.y + q.h) * 64 - 30), ang: 0, luz: d.pos && d.pos.luz === 0 ? 0 : 1, esc: 0 }; if (d.f.medo < c.tensao) d.f.medo = c.tensao; })); }
   function efeito(tipo, tx, para) { const ef = { id: T.novoId('e'), t: Date.now(), tipo, txt: T.txt(tx, 200) }; if (para) grava('terror:so:' + para, { v: 1, ef }, 'mestre', para); else { const ar = copia(noAr() || { v: 1, id: '', comodos: [], portas: [], objs: [], luz: [], pistas: [] }); ar.ef = ef; grava('terror:ar', ar, 'mesa'); } toast(para ? 'Só ' + nomeDe(jog(para)) + ' recebeu.' : 'A mesa recebeu.'); }
 
   /* ---------------- o que o mestre faz com os atos de quem joga ---------------- */
+  /* Com mestre auxiliar, dois aparelhos poderiam fazer a mesma conta. Só um faz: o do mestre; se ele não está na mesa, o
+     do primeiro auxiliar que conduz e está. */
+  const souEu = () => { if (!sala) return true; const c = (P.estado.membros || []).filter(m => m.conduz && (m.on || m.id === FP.eu)).sort((x, y) => (x.cargo === 'mestre' ? 0 : 1) - (y.cargo === 'mestre' ? 0 : 1) || (x.id < y.id ? -1 : 1))[0]; return !c || c.id === FP.eu; };
   const feitos = new Set(); let partida = Date.now();
   function lerAtos() {
-    if (!FP.mestre || FP.aba !== 'cena') return;            // (uma aba só aplica: a Cena, que a casca mantém aberta)
+    if (!FP.mestre || FP.aba !== 'cena' || !souEu()) return;            // (uma aba só aplica: a Cena, que a casca mantém aberta)
     const ar = noAr(); for (const j of jogs()) for (const a of j.d.atos || []) {
       if (feitos.has(a.id)) continue; feitos.add(a.id); if (a.t < partida - 90000 || (j.d.feito && j.d.feito >= a.t)) continue; mudaJog(j.id, d => { d.feito = a.t; }); const nome = nomeDe(j), cid = ar && ar.id;
       if (a.tipo === 'mexer' && cid) { const c = pegaCena(cid), o = c && c.objs.find(x => x.id === a.o); if (o) ruido(cid, Math.max(0, o.g - T.lim(a.menos || 0, 0, 3)), o.x + o.w / 2, o.y + o.h / 2, (o.n || T.OBJ[o.k].n) + (a.menos ? ', com cuidado' : ''), nome); }
@@ -212,7 +216,7 @@
   window.addEventListener('resize', caber);
   function mudou(id) { lerEfeitos(); if (id && FP.aoMudar) FP.aoMudar(id); if (tP) return; tP = setTimeout(function vai() { tP = 0; if (E.arr || editando()) { tP = setTimeout(vai, 500); return; } lerAtos(); pintar(); }, 60); }
   // o mestre abre a ficha de quem entrou (o documento nasce com o jogador de dono: daí em diante, ele mesmo grava)
-  function abrirFichas() { if (!FP.mestre) return; if (!sala) { if (!doc('terror:jog:eu')) grava('terror:jog:eu', { v: 1, f: {}, pos: null, atos: [] }); return; } if (P.estado.cargo !== 'mestre') return; for (const m of P.estado.membros || []) if ((m.cargo === 'jogador' || m.jogando) && !FP.D.pegar('terror:jog:' + m.id)) grava('terror:jog:' + m.id, { v: 1, f: {}, pos: null, atos: [] }, 'mesa', m.id); }
+  function abrirFichas() { if (!FP.mestre) return; if (!sala) { if (!doc('terror:jog:eu')) grava('terror:jog:eu', { v: 1, f: {}, pos: null, atos: [] }); return; } if (!souEu()) return; for (const m of P.estado.membros || []) if (m.cargo !== 'mestre' && !m.conduz && !FP.D.pegar('terror:jog:' + m.id)) grava('terror:jog:' + m.id, { v: 1, f: {}, pos: null, atos: [] }, 'mesa', m.id); }
   Object.assign(FP, { h, b, campo, escolha, entrada, area, toast, abre, fecha, confirma, doc, lista, grava, apaga, copia, cfg, camp, pegaCena, noAr, jogs, nomeDe, mudaCena, porNoAr, novaCena, subirImg, efeito, pintar, casoAgora, E, get sala() { return sala; }, feitos });
   P.pronta.then(async st => {
     sala = TC.dados.disponivel(); FP.eu = sala ? st.eu : 'eu'; FP.mestre = !sala || st.papel === 'mestre';

@@ -207,7 +207,7 @@
      o que a pessoa está fazendo agora: o auxiliar que está mestrando conta como 'mestre'; o que está jogando como
      jogador, como 'jogador'. É pelo `papel` que os sistemas decidem o que mostrar; pelo `cargo`, quem administra.
      `abas`: as abas que o auxiliar mestra (o mestre mestra todas; o jogador, nenhuma). */
-  const ABAS_DE_MESTRE = ['cenas', 'mundo', 'acampamento', 'fichas', 'arvore', 'rolador', 'jornal', 'meditacao', 'cla', 'bestiario', 'itens', 'escudo'];      // (lote 29: o Bestiário e os Itens; lote 31: o Escudo)
+  const ABAS_DE_MESTRE = ['cenas', 'mundo', 'acampamento', 'fichas', 'arvore', 'rolador', 'jornal', 'meditacao', 'cla', 'bestiario', 'itens', 'escudo', 'terror', 'terror_hist'];      // (lote 29: o Bestiário e os Itens; lote 31: o Escudo; lote 445: conduzir e a história, nas mesas de terror)
   /* (lote 202) A presença de cada um, como veio na resposta do último aviso (presenca_marcar). O mesa_membros.visto_em
      só é regravado a cada 10 min (para não virar mensagem de tempo real a cada minuto): vale o mais recente dos dois. */
   const vistos = new Map();

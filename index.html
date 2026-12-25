@@ -923,7 +923,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=6"></script>
 <script src="tc/rules.js?v=47"></script>
-<script src="tc/tc.js?v=72"></script>
+<script src="tc/tc.js?v=73"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
 <script src="tc/guia.js?v=60"></script>
@@ -954,7 +954,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.24-2';
+  const VERSAO = '2026.12.24-3';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1000,11 +1000,11 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   /* As abas, na ordem da barra, em três grupos (ver GRUPOS). */
   const ABAS = [
     // (lote 444) o Fita Preta: só numa mesa de terror (mesas.config.tema). Lá, das outras abas ficam só as de NO_TERROR
-    { id: 't_rolo', nome: 'Rolo', src: 'terror/?aba=rolo', dados: true, grupo: 'sessao', tema: 'terror' },
-    { id: 't_cena', nome: 'Cena', src: 'terror/?aba=cena', dados: true, grupo: 'sessao', tema: 'terror' },
-    { id: 't_ficha', nome: 'Fichas', src: 'terror/?aba=ficha', dados: true, grupo: 'sessao', tema: 'terror' },
-    { id: 't_mapa', nome: 'Mapa', src: 'terror/?aba=mapa', dados: true, grupo: 'sessao', tema: 'terror' },
-    { id: 't_ilha', nome: 'Ilha de edição', src: 'terror/?aba=ilha', dados: true, grupo: 'preparar', tema: 'terror', soMestre: true },
+    { id: 't_rolo', nome: 'Rolo', src: 'terror/?aba=rolo', dados: true, grupo: 'sessao', tema: 'terror', permissao: 'terror_hist' },
+    { id: 't_cena', nome: 'Cena', src: 'terror/?aba=cena', dados: true, grupo: 'sessao', tema: 'terror', permissao: 'terror' },
+    { id: 't_ficha', nome: 'Fichas', src: 'terror/?aba=ficha', dados: true, grupo: 'sessao', tema: 'terror', permissao: 'terror' },
+    { id: 't_mapa', nome: 'Mapa', src: 'terror/?aba=mapa', dados: true, grupo: 'sessao', tema: 'terror', permissao: 'terror' },
+    { id: 't_ilha', nome: 'Ilha de edição', src: 'terror/?aba=ilha', dados: true, grupo: 'preparar', tema: 'terror', soMestre: true, permissao: 'terror_hist' },
     { id: 'cenas', nome: 'Cenas', src: 'cenas/', dados: true, grupo: 'sessao' },
     { id: 'fichas', nome: 'Fichas', src: 'fichas/', dados: true, grupo: 'sessao' },
     { id: 'missoes', nome: 'Missões', src: 'missoes/', dados: true, grupo: 'sessao', permissao: 'fichas' },   // (lote 123) o quadro de missões e as de cada personagem (quem mestra as Fichas, mestra)
@@ -1390,7 +1390,10 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   // o papel de alguém numa mesa, em palavras (m: a mesa aberta, um participante ou uma linha da lista de mesas)
   const cargoPt = m => (m.cargo === 'mestre' ? 'Mestre' : m.cargo === 'auxiliar' ? (m.jogando ? 'Auxiliar · jogando' : 'Mestre auxiliar') : 'Jogador');
   mestraAba = id => !mesas.atual || mesas.mestra(id);
-  const nomeDaAba = id => { const a = ABAS.find(x => x.id === id); return a ? a.nome : id; };
+  // (lote 445) o que o mestre auxiliar mestra numa mesa de terror: duas permissões, e o Escudo
+  const PERM_TERROR = [{ id: 'terror', nome: 'Conduzir: Cena, Fichas e Mapa' }, { id: 'terror_hist', nome: 'A história: Rolo e Ilha de edição' }, { id: 'escudo', nome: 'Escudo do mestre' }];
+  const permsDaMesa = () => (noTerror() ? PERM_TERROR.map(x => x.id) : mesas.abasDeMestre.filter(x => !x.startsWith('terror')));
+  const nomeDaAba = id => { const p = PERM_TERROR.find(x => x.id === id); if (p && id !== 'escudo') return p.nome; const a = ABAS.find(x => x.id === id); return a ? a.nome : id; };
   const hora = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const codigoBonito = c => (c ? c.slice(0, 3) + '-' + c.slice(3) : '');
 
@@ -1413,7 +1416,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       segredo: !!aoVivo.segredo, eu: conta.usuario ? conta.usuario.id : null,
       campanha: camp ? { id: camp.id, nome: camp.nome, encerrada: camp.encerrada } : null,
       campanhas: a ? a.campanhas.map(c => ({ id: c.id, nome: c.nome, encerrada: c.encerrada })) : [], temCampanhas: !!(a && a.temCampanhas),
-      membros: a ? a.membros.map(x => ({ id: x.usuario_id, nome: x.nome, papel: x.papel, cargo: x.cargo, cor: x.cor, campanhas: (x.campanhas || []).slice(), acamp: !!x.acamp })) : [] };
+      membros: a ? a.membros.map(x => ({ id: x.usuario_id, nome: x.nome, papel: x.papel, cargo: x.cargo, cor: x.cor, campanhas: (x.campanhas || []).slice(), acamp: !!x.acamp, on: aoVivo.online(x), conduz: x.cargo === 'mestre' || (x.cargo === 'auxiliar' && !x.jogando && (x.abas || []).includes('terror')) })) : [] };
   };
   function difundir() {
     for (const k in frames) { try { frames[k].contentWindow.postMessage({ tinycats: estadoPonte(k) }, location.origin); } catch (e) { /* moldura ainda carregando */ } }
@@ -1738,12 +1741,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       menu.append(h('h3', { text: a.nome }), h('div', { class: 'sub', text: 'Você é ' + (a.cargo === 'mestre' ? 'o mestre' : a.cargo === 'auxiliar' ? 'mestre auxiliar' : 'jogador') + ' · ' + a.meuNome }));
       if (a.cargo === 'auxiliar') {
         // o auxiliar alterna entre mestrar e jogar como jogador; a permissão de auxiliar continua com ele
-        const fora = mesas.abasDeMestre.filter(x => !a.abas.includes(x)).map(nomeDaAba);
+        const perms = permsDaMesa(), minhas = a.abas.filter(x => perms.includes(x)), fora = perms.filter(x => !a.abas.includes(x)).map(nomeDaAba);
         menu.append(h('div', { class: 'sec', id: 'mn-aux' },
           h('div', { class: 'rot', text: a.jogando ? 'Jogando como jogador' : 'Mestrando' }),
           h('div', { class: 'sub', text: a.jogando ? 'O que é só do mestre não chega a este aparelho. Você continua mestre auxiliar e volta quando quiser.'
-            : !a.abas.length ? 'O mestre não liberou nenhuma aba: você mestra a mesa ao vivo e as barras das fichas que os jogadores veem.'
-            : fora.length ? 'Você mestra: ' + a.abas.map(nomeDaAba).join(', ') + '. Nas outras abas (' + fora.join(', ') + '), vê o que os jogadores veem.'
+            : !minhas.length ? 'O mestre não liberou nenhuma aba: você mestra a mesa ao vivo e as barras das fichas que os jogadores veem.'
+            : fora.length ? 'Você mestra: ' + minhas.map(nomeDaAba).join(', ') + '. Nas outras abas (' + fora.join(', ') + '), vê o que os jogadores veem.'
             : 'Você mestra todas as abas.' }),
           h('button', { type: 'button', class: 'btn sm', id: 'mn-modo', style: 'margin-top:8px', text: a.jogando ? 'Voltar a mestrar' : 'Jogar como jogador', onclick: () => { fecharMenu(); janelaModo(a, !a.jogando); } })));
       }
@@ -1935,19 +1938,19 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const lista = h('div', { class: 'ms', id: 'm-lista' }, h('div', { class: 'nt', text: 'Procurando suas mesas…' }));
     const nNome = h('input', { id: 'm-nome', maxlength: 80, placeholder: 'Ex.: A Guarita em Ruínas', required: true });
     const bCriar = h('button', { type: 'submit', class: 'btn pri', id: 'm-criar', text: 'Criar' });
-    // (lote 444) a temática: a fantasia de sempre ou o terror (Fita Preta). Por enquanto, só a administração do site a vê
+    // (lote 444) a temática: a fantasia de sempre ou o terror (Fita Preta). (lote 445: para todos)
     const escolhe = (id, ops) => h('select', { id }, ops.map(o => h('option', { value: o.k, text: o.n })));
     const TR = window.TC.terror, tTema = escolhe('m-tema', [{ k: '', n: 'Fantasia' }, { k: 'terror', n: 'Terror (Fita Preta)' }]), tEp = escolhe('m-epoca', TR.EPOCAS), tQuem = escolhe('m-quem', TR.QUEM), tPer = escolhe('m-perigo', TR.PERIGOS); tPer.value = 'desgaste';
     const doTerror = h('div', { class: 'lin', id: 'm-terror', hidden: true }, h('label', {}, 'Época', tEp), h('label', {}, 'Quem são os personagens', tQuem), h('label', {}, 'Perigo', tPer));
     tTema.addEventListener('change', () => { doTerror.hidden = tTema.value !== 'terror'; });
-    const temas = h('div', { id: 'm-temas', hidden: !souAdmin && ler('tinycats:terror') !== '1' }, h('div', { class: 'lin' }, h('label', {}, 'Temática', tTema)), doTerror);
+    const temas = h('div', { id: 'm-temas' }, h('div', { class: 'lin' }, h('label', {}, 'Temática', tTema)), doTerror);
     const fCriar = h('form', {}, temas, h('div', { class: 'lin' }, h('label', {}, 'Nome da mesa', nNome), bCriar));
     const eCod = h('input', { id: 'm-cod', maxlength: 9, placeholder: 'ABC-DEF', required: true, style: 'text-transform:uppercase;font-family:var(--mono);letter-spacing:.06em', autocapitalize: 'characters', spellcheck: 'false' });
     const eNome = h('input', { id: 'm-meu', maxlength: 40, value: u.nome, required: true });
     const bEntrar = h('button', { type: 'submit', class: 'btn pri', id: 'm-entrar', text: 'Entrar' });
     const fEntrar = h('form', { class: 'lin' }, h('label', { style: 'flex:0 0 112px' }, 'Código', eCod), h('label', {}, 'Seu nome na mesa', eNome), bEntrar);
     enviarCom(fCriar, err, bCriar, async () => { if (mesas.atual) await assentar(); await mesas.criar(nNome.value.trim(), u.nome);
-      if (!temas.hidden && tTema.value === 'terror') { await mesas.tematica('terror'); const D = TC.dados.col('documentos'); await D.pronta; D.gravar('terror:cfg', { dados: TR.normCfg({ epoca: tEp.value, quem: tQuem.value, perigo: tPer.value }), vis: 'mesa' }); abrir('t_rolo'); }
+      if (tTema.value === 'terror') { await mesas.tematica('terror'); const D = TC.dados.col('documentos'); await D.pronta; D.gravar('terror:cfg', { dados: TR.normCfg({ epoca: tEp.value, quem: tQuem.value, perigo: tPer.value }), vis: 'mesa' }); abrir('t_rolo'); }
       if (aberta(fCriar)) fecharJanela(); toast('Mesa criada. Você é o mestre; o código de convite está no menu da mesa.'); });
     enviarCom(fEntrar, err, bEntrar, async () => { if (mesas.atual) await assentar(); await mesas.entrarComCodigo(eCod.value, eNome.value.trim()); if (aberta(fEntrar)) fecharJanela(); });
     abrirJanela(h('div', { class: 'dl' },
@@ -2009,12 +2012,13 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   function janelaPapel(m) {
     const eraAux = m.cargo === 'auxiliar', abasAntes = m.abas.slice(), viaAntes = !m.semVivo, acampAntes = !!m.acamp;
     const rJog = h('input', { type: 'radio', name: 'pp', id: 'pp-jog', checked: !eraAux }), rAux = h('input', { type: 'radio', name: 'pp', id: 'pp-aux', checked: eraAux });
-    const PERM = ABAS.filter(x => !x.tema && !x.soPerto && !x.soPistas && !x.soLivro && !x.soQuadro);   // (a Loja, as Pistas e o Bestiário do clã não são abas de mestrar: aparecem sozinhos — o do clã vai com o Clã)
-    const caixas = PERM.map(x => h('input', { type: 'checkbox', id: 'pp-' + x.id, checked: eraAux ? m.abas.includes(x.id) : true }));
+    const terror = noTerror(), PERM = terror ? PERM_TERROR : ABAS.filter(x => !x.tema && !x.soPerto && !x.soPistas && !x.soLivro && !x.soQuadro);   // (a Loja, as Pistas e o Bestiário do clã não são abas de mestrar: aparecem sozinhos — o do clã vai com o Clã)
+    const caixas = PERM.map(x => h('input', { type: 'checkbox', id: 'pp-' + x.id, checked: eraAux ? m.abas.includes(x.id) : x.id !== 'terror_hist' }));          // (a história só vai a quem o mestre marcar)
     const grupo = h('fieldset', { class: 'abas', id: 'pp-abas' }, h('legend', { text: 'Abas que ' + m.nome + ' mestra' }),
       h('div', { class: 'cxs' }, PERM.map((x, i) => h('label', { class: 'cx' }, caixas[i], h('span', { text: x.nome })))),
-      h('div', { class: 'nt', text: 'Sem uma aba, ' + m.nome + ' a vê como os jogadores veem (o Rolador some). Sem a aba Fichas, não recebe as fichas escondidas nem os segredos; nas fichas que os jogadores veem, mexe enquanto mestra.' }));
+      h('div', { class: 'nt', text: terror ? 'Para ' + m.nome + ' ajudar sem saber a história, deixe a segunda desmarcada. As cenas já montadas aparecem para quem conduz. A história só vale junto com conduzir.' : 'Sem uma aba, ' + m.nome + ' a vê como os jogadores veem (o Rolador some). Sem a aba Fichas, não recebe as fichas escondidas nem os segredos; nas fichas que os jogadores veem, mexe enquanto mestra.' }));
     const pintar = () => { grupo.disabled = !rAux.checked; };
+    if (terror) { caixas[1].addEventListener('change', () => { if (caixas[1].checked) caixas[0].checked = true; }); caixas[0].addEventListener('change', () => { if (!caixas[0].checked) caixas[1].checked = false; }); }
     rJog.addEventListener('change', pintar); rAux.addEventListener('change', pintar); pintar();
     // a mesa ao vivo: fechada, a pessoa só vê as próprias linhas até o mestre liberar de novo
     const cVivo = h('input', { type: 'checkbox', id: 'pp-vivo', checked: viaAntes });
@@ -2031,7 +2035,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const f = h('form', { class: 'dl', id: 'f-papel' }, h('h2', { text: 'Permissões de ' + m.nome }),
       h('label', { class: 'op' }, rJog, h('span', {}, h('b', { text: 'Jogador' }), h('small', { text: 'Joga com as fichas dele e vê o que a mesa mostra aos jogadores.' }))),
       h('label', { class: 'op' }, rAux, h('span', {}, h('b', { text: 'Mestre auxiliar' }), h('small', { text: 'Mestra junto com você, nas abas marcadas, e pode jogar como jogador quando quiser. Não tira ninguém da mesa, não vê nem troca o código de convite, não renomeia nem apaga a mesa e não nomeia outros auxiliares.' }))),
-      grupo, vivo, acamp, err,
+      grupo, vivo, terror ? null : acamp, err,
       h('div', { class: 'pe' }, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: fecharJanela }), ok));
     enviarCom(f, err, ok, async () => {
       const sim = rAux.checked, abas = PERM.filter((x, i) => caixas[i].checked).map(x => x.id), ve = cVivo.checked, mexe = cAcamp.checked;
@@ -3526,7 +3530,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (atual && !frames[atual]) abrir(atual);
     cenasEmSegundoPlano();
     mundoEmSegundoPlano();
-    if (noTerror() && mesas.atual.papel === 'mestre' && !frames.t_cena) moldura(ABAS.find(x => x.id === 't_cena'));   // (lote 444) a Cena do mestre é quem lê o que os jogadores fazem
+    if (noTerror() && mesas.mestra('terror') && !frames.t_cena) moldura(ABAS.find(x => x.id === 't_cena'));   // (lote 444) a Cena do mestre é quem lê o que os jogadores fazem
   }
   /* O programa das Cenas do mestre é quem aplica na cena o que os jogadores fazem e acerta os tokens pelas fichas.
      Com a mesa aberta ele precisa estar rodando mesmo que o mestre esteja em outra aba (nas Fichas, por exemplo):

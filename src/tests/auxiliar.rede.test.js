@@ -195,7 +195,7 @@ const { ok, end } = checker();
 
     // ---------- todas as abas ----------
     n1 = await nomear(ea.uid, true);
-    ok(JSON.stringify(n1.abas) === '["cenas","mundo","acampamento","fichas","arvore","rolador","jornal","meditacao","cla","bestiario","itens","escudo"]', 'sem lista, o auxiliar fica com todas as abas: ' + JSON.stringify(n1.abas));
+    ok(JSON.stringify(n1.abas) === '["cenas","mundo","acampamento","fichas","arvore","rolador","jornal","meditacao","cla","bestiario","itens","escudo","terror","terror_hist"]', 'sem lista, o auxiliar fica com todas as abas: ' + JSON.stringify(n1.abas));
     s = await sonda(A, { outro: ej.uid });
     ok(tem(s.docs, ...DA_MESA, 'cenas:indice', 'cena:c1:m', 'mundo:mapa:x', 'fichas:segredos', 'arvore:biblioteca', 'rol:h:1') && semNenhum(s.docs, 'outro:x'), 'com todas as abas, recebe tudo o que é de alguma aba (o que não é de aba nenhuma fica só com o mestre) — ' + JSON.stringify(s.docs));
     ok(abasDe(s, 'editar') === 'acampamento,arvore,cenas,fichas,mundo,rolador' && abasDe(s, 'criar') === 'acampamento,arvore,cenas,fichas,mundo,rolador', 'e edita e cria em todas — ' + JSON.stringify([s.editar, s.criar]));

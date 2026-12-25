@@ -4837,7 +4837,7 @@ estava em dia com a biblioteca (se não estava, a aba Árvore ainda tem o que mo
 ### Fita Preta: a mesa de terror (lote 444)
 
 Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror' ou nada); quem cria escolhe na janela Mesas
-(por enquanto só a administração vê a escolha, ou quem tiver `tinycats:terror` = 1 neste navegador). Sem migração.
+(lote 445: para todos).
 
 - **`tc/terror.js`** (`TC.terror`): as regras puras (os dados de Medo, crise, traumas, Marca, barulho), o gerador de cenas
   (13 lugares, 3 épocas), o de mapas (cidade, bairro, planta de um local com andares) e as listas da Ilha de edição.
@@ -4847,6 +4847,8 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
   mestre), `terror:ar` e `terror:mapapub` (o que os jogadores veem: só os cômodos abertos), `terror:jog:<conta>` (a ficha, com o
   jogador de dono), `terror:so:<conta>` (o recado só para um). Quem joga escreve só na ficha dele (`atos`); a Cena aberta no
   aparelho do mestre lê os atos e faz o resto. Se o mestre fecha o site, a porta e o barulho esperam por ele.
+- **Mestre auxiliar** (lote 445, migração 0057): `terror` (conduzir: Cena, Fichas, Mapa) e `terror_hist` (Rolo e Ilha: `terror:camp`,
+  `terror:grav`, `terror:arq`). Só um aparelho faz as contas dos atos (`souEu` em `app.js`): o do mestre ou, sem ele, o do auxiliar.
 - **Casca**: `noTerror()` e `daTematica()` escolhem as abas; `NO_TERROR` lista as de sempre que valem nas duas.
 - **Conquistas**: a mesa de terror começa com `TC.conquistas.TERROR`.
 - **Testes**: `terror-regras.test.js`, `terror.rede.test.js`.
