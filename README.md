@@ -369,6 +369,16 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Os fortes: treze povos e nove plantas (lote 465)
+
+`src/cenas/src/js/10gcb-fortes-povos.js` entra no `10gca` por `Fortes.junta(id, nome, texto, povo, fn)` e `Fortes.kit`.
+
+- Plantas novas: `triangulo`, `degraus`, `octogono`, `ponte`, `estrela` e `roda`. Qualquer povo entra em qualquer planta.
+- `Fortes.POVOS` guarda o jeito de cada povo: `est` (material), `tel` (telhado), `forma` (troca a forma das torres), `pag` (pagode), `chi` (chifre), `mat` e `arv` (o chão e as árvores de fora, trocados por `veste` no fim), `pl` (a planta de casa) e `marca(K, x, y)`.
+- A planta sai nesta ordem: a escolhida à mão, a do terreno, a do povo. Trocar o povo ou o terreno volta a planta para o automático.
+- Peças novas em `06z-pixel.js`: `pag` (pagode), `chi` (torre em chifre), `arc` (arcos da ponte) e o telhado `cruz`. `px.semNeve` tira a neve do alto.
+- Teste: `lote464.js` cobre as nove plantas em seis sementes e as 117 combinações de povo e planta.
+
 ### Os fortes (lote 464)
 
 "Gerar um lugar… → Fortes e ruínas → Forte" (`src/cenas/src/js/10gca-fortes.js`). Três plantas: `montanha` (Anões), `morro` (Coroa) e `ruina` (Saqueadores).

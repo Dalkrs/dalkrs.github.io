@@ -14513,7 +14513,7 @@ const PixelMapa = (() => {
         const camada = tij ? (y % 3 === 0 || ((x + (((y / 3) | 0) % 2) * 3) % 6 === 0)) : ((y + ((vnoise(x, y, 5, 141) * 3) | 0)) % 3 === 0);
         let c = PF[Math.min(3, Math.max(0, Math.round((1 - t) * 3) - (camada ? 1 : 0)))];
         if (tij && camada) c = [92, 84, 78];                         // a argamassa entre os tijolos
-        if (topo >= 4 && t < 0.35 && vnoise(x, y, 4, 143) > 0.5) c = [214, 222, 232];      // a neve escorre na face alta
+        if (topo >= 4 && !px.semNeve && t < 0.35 && vnoise(x, y, 4, 143) > 0.5) c = [214, 222, 232];      // a neve escorre na face alta
         if (face === 1) c = [46, 40, 38];                            // o pé do paredão, a linha escura
         const jit = 0.92 + 0.16 * h32(x, y, 149);
         mul(i, 1, [c[0] * jit, c[1] * jit, c[2] * jit]);
@@ -14534,7 +14534,7 @@ const PixelMapa = (() => {
       else if ((x > 0 && L[i - 1] < h) || (x + 1 < PW && L[i + 1] < h) || (y > 0 && L[i - PW] < h)) f *= 0.8;
       // a sombra: alguém mais alto a oeste (a luz vem do noroeste)
       for (let k = 1; k <= 6 && x - k >= 0; k++) { const hk = L[i - k]; if (hk > h && k <= (hk - h) * 3) { f *= 0.78; break; } }
-      if (h >= 4 && !muros) {      // (lote 429: no terraço da cidade, neve não)
+      if (h >= 4 && !muros && !px.semNeve) {      // (lote 429: no terraço da cidade, neve não)
         const n = vnoise(x, y, 6, 151) + (h - 4) * 0.25;
         if (n > 0.52) { const b = n > 0.7 || (x + y) % 2 ? [236, 242, 248] : [206, 220, 234]; mul(i, 1, b); continue; }
       }
@@ -14869,9 +14869,13 @@ const PixelMapa = (() => {
        · ['pal', larg, [x, y, …], [[x, y, raio]], altura] a paliçada de estacas; ['disco', x, y, raio, cor] a marca que flutua. */
     const FPAL = {      // [junta, face escura, face, face clara, topo, ameia, faixa]
       coroa: ['#4a4c58', '#6d7080', '#878b9b', '#a3a7b5', '#8f93a1', '#c6cad4', '#2f5f9e'], anao: ['#24262e', '#3d404b', '#535763', '#6d727e', '#5a5e69', '#8f949f', '#c9862f'],
-      ruina: ['#4c463a', '#6f6857', '#8b8370', '#a89f89', '#958d79', '#c0b8a0', '#6f8a4a'], sal: ['#9a9a9e', '#bfc0c4', '#d9dadd', '#eeeff0', '#dcdde0', '#ffffff', '#c9a23c'],
-      orc: ['#1e1a1c', '#372e2f', '#4a3e3d', '#61524d', '#4f4340', '#7d6a60', '#b8351f'], kitsune: ['#8f8a86', '#d2ccc4', '#e9e4dc', '#f6f3ee', '#4a4f5e', '#6a7184', '#a3222e'],
-      areia: ['#7a5f3c', '#a98755', '#c4a16b', '#dcbd86', '#cba972', '#ecd5a4', '#2f7a86'], vampiro: ['#1d1b26', '#343044', '#474259', '#5f5976', '#4c4760', '#7f789a', '#8c1730'], madeira: ['#3a2616', '#5b3c22', '#7a5230', '#98693f', '#8a5e38', '#b98753', '#8c1f1f'] };
+      ruina: ['#4c463a', '#6f6857', '#8b8370', '#a89f89', '#958d79', '#c0b8a0', '#6f8a4a'], sal: ['#8e8e96', '#bcbdc4', '#d9dadd', '#eeeff0', '#dcdde0', '#ffffff', '#b3202a'],
+      orc: ['#2e2018', '#523a28', '#6e5036', '#8e6b48', '#7c5c3e', '#d9cba6', '#b8351f'], kitsune: ['#8f8a86', '#d2ccc4', '#e9e4dc', '#f6f3ee', '#4a4f5e', '#6a7184', '#a3222e'],
+      areia: ['#7a5f3c', '#a98755', '#c4a16b', '#dcbd86', '#cba972', '#ecd5a4', '#2f7a86'], vampiro: ['#1d1b26', '#343044', '#474259', '#5f5976', '#4c4760', '#7f789a', '#8c1730'], madeira: ['#3a2616', '#5b3c22', '#7a5230', '#98693f', '#8a5e38', '#b98753', '#8c1f1f'],
+      // (lote 465) os outros povos
+      silk: ['#3a4256', '#66728c', '#8794ae', '#a9b5cb', '#919db6', '#d3dcec', '#7a4fc0'], antro: ['#2c2a1a', '#4a4228', '#655a36', '#837648', '#736640', '#9c9058', '#4f8a3c'], kobold: ['#3c3416', '#5e5224', '#7e6e32', '#9c8a44', '#8a7a3a', '#bcab5c', '#c7b62e'],
+      konaito: ['#5e3420', '#8a5030', '#a86842', '#c4865a', '#b27650', '#dca678', '#3b2a5e'], mercador: ['#5a4a42', '#8a6f5e', '#a98a74', '#c6a78c', '#b4957c', '#e2cdb4', '#2f7a86'], ordens: ['#2c3036', '#4a5058', '#646b74', '#808892', '#6d747e', '#a9b0b8', '#8a2c26'] };
+    const LOG = new Set(['madeira', 'orc', 'antro', 'kobold']);      // (feitos de troncos)
     const fpal = {}; const FP = e => fpal[e] || (fpal[e] = (FPAL[e] || FPAL.coroa).map(hx));
     // a máscara do topo ganha a face de fh pontos por baixo → { m, dep } (dep: 0 no topo, 1… na face)
     function comFace(t, fh) {
@@ -14884,7 +14888,7 @@ const PixelMapa = (() => {
     function faceF(P, est, x, y, d, fh, sd) {
       const U = S / 8, fi = Math.max(2, Math.round(3 * U)), bl = Math.max(4, Math.round(6 * U)), l = Math.floor((d - 1) / fi), X = x + (l % 2) * (bl >> 1), h = 0.93 + 0.13 * h32(Math.floor(X / bl), l + sd, 611), t = d / fh;
       if (d === fh) return [30, 28, 32]; if (d === 1) return vezes(P[0], 0.8);
-      if (est === 'madeira') { const k = x % Math.max(3, Math.round(3 * U)); return vezes(k === 0 ? P[0] : k === 1 ? P[3] : P[2], (1.05 - 0.4 * t) * h); }
+      if (LOG.has(est)) { if (est !== 'madeira' && fh > 6 * U && Math.abs(d - fh * 0.42) < 1.1 * U) return vezes(P[6], ((x + d) & 3) === 0 ? 1.2 : 0.95); if (est === 'antro' && vnoise(x, y, 5, 613) > 0.62) return h32(x, y, 615) < 0.5 ? [70, 104, 48] : [94, 134, 62]; const k = x % Math.max(3, Math.round(3 * U)); return vezes(k === 0 ? P[0] : k === 1 ? P[3] : P[2], (1.05 - 0.4 * t) * h); }
       if (fh > 7 * U && d > 1.5 * U && d <= 3 * U && est !== 'ruina') return vezes(P[6], ((x + d) & 3) === 0 ? 1.25 : 1);
       if (fh > 8 * U && d > 4 * U && d < 7.4 * U && (x + sd * 7) % Math.round(14 * U) < Math.max(1, U)) return [18, 16, 22];
       if ((d - 1) % fi === 0 || X % bl === 0) return vezes(P[0], 1.05 - 0.25 * t);
@@ -14899,7 +14903,7 @@ const PixelMapa = (() => {
       return { m: r.m, contorno: null, cor: (x, y, i, j) => {
         const d = r.dep[j * r.m.w + i]; if (d) return faceF(P, est, x, y, d, fh, 3);
         if (tj) return anda && dentro(anda, x, y) ? vezes(P[4], ((x + y) % Math.round(3 * U)) ? 1 : 0.75) : vezes(P[5], 0.9);
-        if (anda && dentro(anda, x, y)) { const g = pedra(x, y, 5, 4, [P[2], P[4], P[3]], P[0], 21, true); if (est === 'ruina' && vnoise(x, y, 6, 617) > 0.66) return [92, 118, 62]; return vezes(g, 0.86); }
+        if (LOG.has(est) && anda && dentro(anda, x, y)) return vezes(P[4], (x + y) % Math.max(3, Math.round(3 * U)) === 0 ? 0.72 : 0.92 + 0.14 * h32(x >> 1, y >> 1, 641)); if (anda && dentro(anda, x, y)) { const g = pedra(x, y, 5, 4, [P[2], P[4], P[3]], P[0], 21, true); if (est === 'ruina' && vnoise(x, y, 6, 617) > 0.66) return [92, 118, 62]; return vezes(g, 0.86); }
         const borda = !dentro(t, x - 1, y) || !dentro(t, x + 1, y) || !dentro(t, x, y - 1) || !dentro(t, x, y + 1); if (borda) return vezes(P[0], 0.75);
         return ((Math.floor(x / am) + Math.floor(y / am)) & 1) ? P[5] : vezes(P[1], 0.8);
       } };
@@ -14919,6 +14923,9 @@ const PixelMapa = (() => {
         const d = q.dep[j * q.m.w + i], dx = xx + 0.5 - X, dy = yy + 0.5 - Y;
         if (d) { const cv = fm === 'q' || fm === 'l' ? 1 : Math.max(0.55, 1.06 - 0.42 * Math.pow(clamp(dx / R, -0.4, 1), 2) - (dx > 0 ? 0.12 * dx / R : 0)); return vezes(faceF(P, est, xx, yy, d, fh, sd), cv); }      // (a face redonda escurece para os lados)
         const k = F(xx, yy), e = 1 - 1.4 / R; if (k > e) return vezes(P[0], 0.7);
+        if (tel === 'cruz') {      // (lote 465) o telhado branco da Ordem, com a cruz vermelha de pontas largas
+          const u = Math.abs(dx), v = Math.abs(dy), a1 = Math.max(u, v), b1 = Math.min(u, v); if (a1 < R * 0.72 && b1 < R * (0.09 + 0.2 * Math.pow(a1 / (R * 0.72), 2))) return vezes(P[6], dx + dy < 0 ? 1.1 : 0.9); if (Math.abs(k - 0.84) < 0.03) return [201, 162, 60]; return vezes(P[3], (dx + dy < 0 ? 1.02 : 0.9) * (Math.floor(Math.hypot(dx, dy)) % Math.max(2, Math.round(4 * U)) === 0 ? 0.94 : 1));
+        }
         if (pal) {      // o telhado em gomos, com a ponta clara e as fileiras de telha
           const g = Math.atan2(dy, dx) + Math.PI, s = Math.floor(g / (6.2832 / ld)), luz = Math.cos((s + 0.5) * 6.2832 / ld - Math.PI + 2.36), dd = Math.hypot(dx, dy), q2 = (g / (6.2832 / ld)) % 1; if (dd < 1.6 * U) return [236, 206, 120];
           const c = pal[luz > 0.55 ? 3 : luz > 0 ? 2 : luz > -0.55 ? 1 : 0]; return vezes(c, (q2 < 0.06 && dd > 3 * U ? 0.8 : 1) * (Math.floor(dd) % Math.max(2, Math.round(3 * U)) === 0 ? 0.84 : 1));
@@ -14965,6 +14972,31 @@ const PixelMapa = (() => {
       for (let i = 0; i < t.w; i++) { const k = (t.x0 + i) % e, falta = Math.abs(k - (e - 1) / 2) > e * 0.28 ? Math.round(1.6 * U) : 0; if (falta) for (let j = 0, n = 0; j < t.h && n < falta; j++) if (t.d[j * t.w + i]) { t.d[j * t.w + i] = 0; n++; } }      // as pontas
       const q = comFace(t, fh); if (!q) return { m: null };
       return { m: q.m, contorno: [36, 22, 12], cor: (x, y, i, j) => { const d = q.dep[j * q.m.w + i], k = x % e, v = 0.88 + 0.22 * h32(Math.floor(x / e), Math.floor(y / P8(2)), 629); if (!d) return vezes(k === 0 ? P[1] : k < e / 2 ? P[5] : P[4], v); if (Math.abs(d - fh * 0.45) < U * 0.8) return [92, 78, 58]; return vezes(k === 0 ? P[0] : k < e / 2 ? P[3] : P[2], v * (1.02 - 0.35 * d / fh)); } };
+    }
+    /* (lote 465) ['pag', x, y, raio, altura, telhado, andares] o pagode: telhados quadrados empilhados, cada um menor e mais alto, com a parede branca
+       e as colunas vermelhas aparecendo embaixo de cada um; ['chi', x, y, raio, altura, estilo, lado] a torre em chifre, com os anéis;
+       ['arc', x0, y0, x1, y1, estilo, arcos] os arcos da ponte, embaixo dela. */
+    function pagodeF(o) {
+      const [, x, y, r, alt, tel, nA] = o, X = P8(x), Y = P8(y), R = P8(r), n = nA || 3, ha = P8(alt || 3) / n, U = S / 8, T = ROOF[tel] || ROOF.ardosia, m = caixa(X - R * 1.3 - 2, Y - ha * n - R * 1.2 - 2, X + R * 1.3 + 2, Y + R + 2, PW, PH); if (!m) return { m };
+      const N = new Uint8Array(m.w * m.h), sub = new Uint8Array(m.w * m.h);      // N: o andar (de 1 em diante); sub: 1 telhado, 2 parede
+      for (let k = 0; k < n; k++) { const q = R * (1 - 0.23 * k), cy = Y - ha * (k + 1), pz = q * 0.78; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const dx = m.x0 + i + 0.5 - X, dy = m.y0 + j + 0.5 - cy, a = Math.abs(dx), b = Math.abs(dy), aba = q * (1.02 + 0.2 * Math.pow(Math.min(a, b) / q, 3)), c = j * m.w + i; if (dy > 0 && dy < q * 0.8 + ha && a < pz && dy > q * 0.6) { N[c] = k + 1; sub[c] = 2; m.d[c] = 1; } if (Math.max(a, b) < aba) { N[c] = k + 1; sub[c] = 1; m.d[c] = 1; } } }
+      return { m, contorno: vezes(T[0], 0.55), cor: (xx, yy, i, j) => {
+        const c = j * m.w + i, k = N[c] - 1, q = R * (1 - 0.23 * k), dx = xx + 0.5 - X, dy = yy + 0.5 - (Y - ha * (k + 1)), a = Math.abs(dx), b = Math.abs(dy);
+        if (sub[c] === 2) { const p = Math.max(4, Math.round(q * 0.52)), v = (Math.floor(a + p / 2)) % p; return dy < q + 1.5 * U ? [70, 60, 60] : v < 1.5 * U ? [168, 44, 40] : v > p * 0.4 && v < p * 0.75 && dy > q + 2.4 * U ? [255, 214, 130] : [232, 226, 214]; }
+        if (k === n - 1 && Math.max(a, b) < 1.8 * U) return [240, 206, 110]; if (Math.max(a, b) > q * 0.97) return a > q * 1.08 && b > q * 1.08 ? [226, 180, 84] : vezes(T[0], 0.8); if (Math.abs(a - b) < 1.1 * U) return T[3];
+        const lado = b > a ? (dy < 0 ? 2 : 1) : dx < 0 ? 2 : 0, l = b > a ? b : a, w2 = b > a ? xx : yy; return vezes(T[lado], (Math.floor(l) % Math.max(3, Math.round(3 * U)) === 0 ? 0.8 : 1) * (w2 % Math.max(2, Math.round(2 * U)) === 0 ? 0.92 : 1.05));
+      } };
+    }
+    function chifreF(o) {
+      const [, x, y, r, alt, est, ld] = o, P = FP(est || 'konaito'), X = P8(x), Y = P8(y), R = P8(r), H = P8(alt || 4), U = S / 8, L = ld < 0 ? -1 : 1, m = caixa(X - R * 2.3, Y - H - R * 1.4, X + R * 2.3, Y + R + 2, PW, PH); if (!m) return { m };
+      const z = new Uint8Array(m.w * m.h), lz = new Int8Array(m.w * m.h), np = Math.ceil(H / 0.8); for (let k = 0; k <= np; k++) { const t = k / np, cx = X + L * R * 1.5 * Math.pow(t, 2.4), cy = Y - H * t, q = Math.max(0.8, R * (1 - 0.93 * Math.pow(t, 1.25))); for (let j = Math.max(0, Math.floor(cy - q - m.y0)); j <= Math.min(m.h - 1, cy + q - m.y0); j++) for (let i = Math.max(0, Math.floor(cx - q - m.x0)); i <= Math.min(m.w - 1, cx + q - m.x0); i++) { const dx = m.x0 + i + 0.5 - cx, dy = m.y0 + j + 0.5 - cy; if (dx * dx + dy * dy <= q * q) { const c = j * m.w + i; m.d[c] = 1; z[c] = Math.round(t * 250) + 1; lz[c] = Math.round(dx / q * 100); } } }
+      const anel = Math.max(10, Math.round(250 / Math.max(5, alt * 2.4)));
+      return { m, contorno: vezes(P[0], 0.6), cor: (xx, yy, i, j) => { const c = j * m.w + i, v = lz[c] / 100, t = z[c], b = t % anel, f = t > 228 ? P[6] : b < anel * 0.16 ? P[0] : v < -0.45 ? P[5] : v < 0.1 ? P[3] : v < 0.6 ? P[2] : P[1]; if (t > 26 && t < 46 && Math.abs(v) < 0.2) return [26, 16, 20]; return vezes(f, 0.93 + 0.13 * h32(xx, yy, 643)); } };
+    }
+    function arcosF(o) {
+      const [, x0, y0, x1, y1, est, nA] = o, P = FP(est), m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; const n = Math.max(1, nA || 3), v = m.w / n, U = S / 8, H = m.h;
+      const boca = (i, j) => { const u = Math.abs(((i % v) + v) % v - v / 2) / (v * 0.36), b = (H - j) / H; return u < 1 && b < 0.8 * Math.sqrt(1 - u * u); }; for (let j = 0; j < H; j++) for (let i = 0; i < m.w; i++) if (!boca(i, j)) m.d[j * m.w + i] = 1; else if (j < H * 0.5) m.d[j * m.w + i] = 2;
+      return { m, contorno: null, cor: (x, y, i, j) => (m.d[j * m.w + i] === 2 ? [20, 20, 30] : boca(i, j + Math.round(1.6 * U)) || boca(i + Math.round(1.4 * U), j) || boca(i - Math.round(1.4 * U), j) ? P[5] : faceF(P, est, x, y, j + 1, H + 2, 5)) };
     }
     // a marca que flutua por cima do forte: um disco partido, com o brilho e a sombra embaixo
     function discoF(o) {
@@ -15572,9 +15604,9 @@ const PixelMapa = (() => {
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (pega(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * h32(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
     }
-    const FAZ = { mf: muroF, tf: torreF, fac: fachadaF, run: runasF, fal: quedaF, pal: palicadaF, disco: discoF, cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
-    const SOMBRA = { mf: [4, 2, 0.6], tf: [7, 3, 0.55], fac: [2, 4, 0.6], run: [0, 0, 1], fal: [0, 0, 1], pal: [3, 2, 0.6], disco: [4, 9, 0.5], cm: [0, 1, 0.75], cp: [0, 0, 1], navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { mf: 5, tf: 6, fac: 4.5, run: 0.14, fal: 1.2, pal: 4.9, disco: 8.6, cm: -0.5, cp: 1.05, navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { mf: muroF, tf: torreF, fac: fachadaF, run: runasF, fal: quedaF, pal: palicadaF, disco: discoF, pag: pagodeF, chi: chifreF, arc: arcosF, cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
+    const SOMBRA = { mf: [4, 2, 0.6], tf: [7, 3, 0.55], fac: [2, 4, 0.6], run: [0, 0, 1], fal: [0, 0, 1], pal: [3, 2, 0.6], disco: [4, 9, 0.5], pag: [7, 3, 0.55], chi: [7, 3, 0.55], arc: [0, 3, 0.6], cm: [0, 1, 0.75], cp: [0, 0, 1], navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { mf: 5, tf: 6, fac: 4.5, run: 0.14, fal: 1.2, pal: 4.9, disco: 8.6, pag: 6, chi: 6.05, arc: 0.04, cm: -0.5, cp: 1.05, navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     // (lote 428) a escadinha solta: no relevo baixo do campo, a beira de lado (ou a que cai para o norte) não tem face para ver,
     // e a escada ficava parada no meio da rua, sem barranco nenhum. Ela só aparece onde há um muro ou um barranco à vista.
     let baixo = false; if (px.alt && !px.arrimo) { const A = altDe(px); if (A) { baixo = true; for (let k = 0; k < A.length && baixo; k++) if (A[k] > 2 || A[k] < -2) baixo = false; } }
@@ -15585,7 +15617,7 @@ const PixelMapa = (() => {
     const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
     // (lote 400) a sombra pela hora: de manhã cai comprida para o oeste, à tarde para o leste; ao meio-dia, curta; de noite, quase nada
     const HS = { dia: [1, 1], amanhecer: [-2.4, 0.8], entardecer: [2.4, 0.8], noite: [0.45, 0.45], breu: [0.3, 0.3] }[px.hora || (px.noite ? 'noite' : 'dia')] || [1, 1];
-    const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('').concat(['mf', 'tf', 'fac', 'pal'])), alto = new Uint8Array(PW * PH);
+    const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('').concat(['mf', 'tf', 'fac', 'pal', 'pag', 'chi'])), alto = new Uint8Array(PW * PH);
     for (const o of lista) {
       if (o[0] === 'y') continue;
       let r; try { r = FAZ[o[0]](o); } catch (e) { continue; }
@@ -16534,7 +16566,7 @@ const PixelMapa = (() => {
   // (lote 295) o deslocamento de cada plano: ox (só para a direita) ou [ox, oy]
   /* (lote 430) uma peça do mapa andando (dx, dy) quadrados, de qualquer tipo: antes, ao juntar os andares, só alguns tipos andavam
      (o tapete, o poço, o canteiro e as lanternas dos outros andares caíam todos em cima do primeiro) */
-  const DOIS = new Set(['fac', 'fal', 'b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
+  const DOIS = new Set(['fac', 'arc', 'fal', 'b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
   function andaPeca(n, dx, dy) {
     const f1 = v => +v.toFixed(2), par = l => (l || []).map((v, i) => f1(v + (i % 2 ? dy : dx)));
     if (n[0] === 'pal') { n[2] = par(n[2]); n[3] = (n[3] || []).map(g => [f1(g[0] + dx), f1(g[1] + dy), g[2]]); return n; }
@@ -16568,7 +16600,7 @@ const PixelMapa = (() => {
       });
       const c = altCod(alt); if (c) out.alt = c;
     }
-    for (const k of ['est', 'noite', 'muros', 'fa']) if (planos[0][k] != null) out[k] = planos[0][k];
+    for (const k of ['est', 'noite', 'muros', 'fa', 'semNeve']) if (planos[0][k] != null) out[k] = planos[0][k];
     // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
     const bios = [];
     planos.forEach((px, k) => {
@@ -64310,7 +64342,11 @@ const Furtividade = (() => {
 const Fortes = (() => {
   const F = () => Furtividade, KIT = () => LugaresFora.kit, Q = 2, FA = 0.9, TAU = Math.PI * 2, cod = s => s.charCodeAt(0);
   const PLANTAS = [['montanha', 'Dentro da montanha', 'Salões talhados na rocha e o acampamento do lado de fora'], ['morro', 'Segue o morro', 'Um muro dentro do outro, na borda do morro'], ['ruina', 'Ruína ocupada', 'Um templo caído, remendado com madeira']];
-  const POVOS = { anao: 'Anões', coroa: 'Coroa', saque: 'Saqueadores' }, POVO_DA = { montanha: 'anao', morro: 'coroa', ruina: 'saque' };
+  const POVO_DA = { montanha: 'anao', morro: 'coroa', ruina: 'saque' };
+  /* (lote 465) o jeito de cada povo: est (a pedra ou a madeira), tel (o telhado), forma (troca a forma das torres), pag / chi (a torre vira
+     pagode ou chifre), mat (o chão de fora), arv (as árvores), bioma, tap (o tapete), pl (a planta de casa), nome (o da cena) */
+  const POVOS = {
+    coroa: { n: 'Coroa', est: 'coroa', tel: 'ardosia', bioma: 'campo', tap: '#1f3f66', pl: 'morro', nome: 'Castelo da Coroa' }, anao: { n: 'Anões', est: 'anao', tel: 'cobre', bioma: 'montanha', tap: '#7a3a14', pl: 'montanha', nome: 'Fortaleza dos Anões' }, saque: { n: 'Saqueadores', est: 'ruina', tel: 'tabua', bioma: 'floresta', tap: '#5a2a22', pl: 'ruina', nome: 'Forte dos saqueadores' } };
 
   /* ---------------- a geometria ---------------- */
   const dentroPoli = (pts, x, y) => { let d = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } return d; };
@@ -64322,7 +64358,7 @@ const Fortes = (() => {
   /* ---------------- o plano com o chão, a altura e as peças ---------------- */
   function novo(W, H, seed, o, mat) {
     const K = F().plano('forte', W, H, seed, Object.assign({ guardas: 'normal' }, o)); K.p.guardas_ = 'normal';
-    K.W = W; K.H = H; K.C = new Uint8Array(W * Q * H * Q).fill(cod(mat)); K.A = new Int8Array(W * Q * H * Q); K.O = []; K.sd = seed % 9973;
+    K.S = POVOS[o.povo] || POVOS.coroa; K.W = W; K.H = H; K.C = new Uint8Array(W * Q * H * Q).fill(cod(mat)); K.A = new Int8Array(W * Q * H * Q); K.O = []; K.sd = seed % 9973;
     // para cada pedacinho do chão: fn(x, y) → a letra do material (ou nada)
     K.chao = fn => { for (let j = 0; j < H * Q; j++) for (let i = 0; i < W * Q; i++) { const m = fn((i + 0.5) / Q, (j + 0.5) / Q); if (m) K.C[j * W * Q + i] = cod(m); } };
     K.alt = fn => { for (let j = 0; j < H * Q; j++) for (let i = 0; i < W * Q; i++) { const v = fn((i + 0.5) / Q, (j + 0.5) / Q, K.A[j * W * Q + i]); if (v != null) K.A[j * W * Q + i] = v; } };
@@ -64348,6 +64384,10 @@ const Fortes = (() => {
     for (let j = 0; j < K.H; j++) for (let i = 0; i < K.W; i++) if (distLinha(pts, i + 0.5, j + 0.5, o.fech) < (o.larg || 1.5) / 2 + 0.45 || distLinha(pts, i + 0.5, j + 0.5 + (o.alt || 1), o.fech) < (o.larg || 1.5) / 2) K.ocupa(i, j, 1, 1);
   }
   function torre(K, x, y, r, forma, alt, est, tel, ang, semParede) {
+    const S = K.S; if (est === S.est && r >= 1.4) {      // (lote 465) a torre do jeito do povo
+      if (S.pag || (S.chi && (tel || forma === 'r'))) { if (S.pag) K.O.push(['pag', Math.round(x * 100) / 100, Math.round(y * 100) / 100, r * 0.92, alt, S.tel, r > 1.9 ? 3 : 2]); else K.O.push(['chi', Math.round(x * 100) / 100, Math.round(y * 100) / 100, r * 0.95, alt * 1.7, est, x < K.W / 2 ? 1 : -1]); for (let a = 0; a <= alt; a += 0.8) K.tapa(x, y - a, r); if (!semParede) for (let k = 0; k < 8; k++) K.inv(x + Math.cos(k / 8 * TAU) * r, y + Math.sin(k / 8 * TAU) * r, x + Math.cos((k + 1) / 8 * TAU) * r, y + Math.sin((k + 1) / 8 * TAU) * r); return; }
+      if (S.forma && S.forma[forma]) forma = S.forma[forma]; if (S.esguia) { r *= 0.86; alt *= 1.15 + 0.7 * ruido(x, y, 1, K.sd + 77); } if (tel) tel = S.tel; else if (S.telTudo) tel = S.tel;
+    }
     K.O.push(['tf', Math.round(x * 100) / 100, Math.round(y * 100) / 100, r, forma, alt, est, tel || 0, Math.round(ang || 0)]); for (let a = 0; a <= alt; a += 0.8) K.tapa(x, y - a, r * (forma === 'g' ? 1.25 : 1)); if (semParede) return;
     const n = forma === 'q' || forma === 'l' ? 4 : 8, g0 = forma === 'q' ? Math.PI / 4 : forma === 'l' ? 0 : Math.PI / 8, R = forma === 'q' ? r * 1.41 : r, a0 = g0 + (ang || 0) * Math.PI / 180; for (let k = 0; k < n; k++) K.inv(x + Math.cos(a0 + k / n * TAU) * R, y + Math.sin(a0 + k / n * TAU) * R, x + Math.cos(a0 + (k + 1) / n * TAU) * R, y + Math.sin(a0 + (k + 1) / n * TAU) * R);
   }
@@ -64374,7 +64414,7 @@ const Fortes = (() => {
 
   /* ================= 1. dentro da montanha ================= */
   function montanha(o) {
-    const W = 82, H = 70, seed = o.seed, K = novo(W, H, seed, o, 'k'), { p, r } = K, s = K.sd, est = 'anao', cx = 40; K.andares_ = []; const V = k => ruido(k * 7.3 + 0.5, 3.1, 1, s + 900), D = (k, a, b) => a + Math.floor(V(k) * 0.999 * (b - a + 1)), mex = (k, l) => l.map((x, i) => [V(k * 10 + i), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const W = 82, H = 70, seed = o.seed, K = novo(W, H, seed, o, 'k'), { p, r } = K, s = K.sd, est = K.S.est, cx = 40; K.andares_ = []; const V = k => ruido(k * 7.3 + 0.5, 3.1, 1, s + 900), D = (k, a, b) => a + Math.floor(V(k) * 0.999 * (b - a + 1)), mex = (k, l) => l.map((x, i) => [V(k * 10 + i), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     // a beira da rocha: o paredão da fachada no fundo e os dois braços que abraçam o pátio
     const yF = 37, bE = D(1, 14, 18), bD = D(2, 14, 17), beira = x => { const d = Math.abs(x - cx), braco = clamp((d - (x < cx ? bE : bD)) / 9, 0, 1); return yF + braco * braco * (3 - 2 * braco) * 24 + (d > 13 ? (ruido(x, 7, 4, s + 11) - 0.5) * 4 : 0); }, fora = (x, y) => y > beira(x);
     const lavaX = 60, lava = [[cx + 0.5, 11], [52, 9], [lavaX, 13], [lavaX + D(5, -2, 2), 26], [lavaX - 1, 33], [55, 36.4]], lavaF = [[55, 41], [56, 46], [D(6, 57, 61), 51], [60, 57], [D(7, 55, 61), 62], [D(8, 54, 66), 70]];
@@ -64391,7 +64431,7 @@ const Fortes = (() => {
       let d = 99; for (const q of [oeste, leste, { x: salao.x, y: salao.y, w: salao.w, h: salao.h }]) d = Math.min(d, Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h))); d = Math.min(d, Math.max(0, Math.hypot(x - forja.x, y - forja.y) - forja.r), distLinha(lava, x, y) - 1.6, beira(x) - y);
       const n = d / 4.4 + (ruido(x, y, 6, s + 41) - 0.5) * 1.5; return n < 0.55 ? 2 : n < 1.6 ? 3 : n < 2.7 ? 4 : 5; });
     // o salão: o eixo, as colunas, o trono no pé da forja
-    K.ret(salao.x, salao.y - 1.5, salao.w, salao.h + 1.5, 'P'); K.ret(38, 17, 4, 22.4, 'D'); K.chao((x, y) => (naForja(x, y) && Math.hypot(x - forja.x, y - forja.y) < 5.3 ? 'C' : null)); K.O.push(['run', forja.x, forja.y, 4.5, '#ffb24a', 6], ['G', 39, 20, 41, 33, '#7a3a14']);
+    K.ret(salao.x, salao.y - 1.5, salao.w, salao.h + 1.5, 'P'); K.ret(38, 17, 4, 22.4, 'D'); K.chao((x, y) => (naForja(x, y) && Math.hypot(x - forja.x, y - forja.y) < 5.3 ? 'C' : null)); K.O.push(['run', forja.x, forja.y, 4.5, K.S.luz || '#ffb24a', 6], ['G', 39, 20, 41, 33, '#7a3a14']);
     const sx = salao.x, sX = salao.x + salao.w, sy = salao.y - 1.2, sY = 33;
     K.parede(sx, sy, sx, 26); K.parede(sx, 29, sx, sY); K.parede(sX, sy, sX, 20); K.parede(sX, 23, sX, sY); K.parede(sx, sY, cx - 2, sY); K.parede(cx + 2, sY, sX, sY); K.parede(32, 26, 34, 26); K.parede(32, 29, 34, 29); K.parede(cx - 2, sY, cx - 2, 39); K.parede(cx + 2, sY, cx + 2, 39); K.parede(sX, 20, leste.x, 20); K.parede(sX, 23, leste.x, 23);
     { const n = 20, vao = a => Math.sin(a) > 0.7; let ant = null; for (let k = 0; k <= n; k++) { const a = k / n * TAU, q = [forja.x + Math.cos(a) * forja.r, forja.y + Math.sin(a) * forja.r]; if (ant && !vao((k - 0.5) / n * TAU)) K.parede(ant[0], ant[1], q[0], q[1]); ant = q; } K.parede(sx, sy, forja.x - Math.cos(0.77) * forja.r, sy); K.parede(sX, sy, forja.x + Math.cos(0.77) * forja.r, sy); }
@@ -64417,12 +64457,12 @@ const Fortes = (() => {
     for (const [id, x, y, t, rot] of [['tendaComando', 30, 47, 2], ['tendaComando', 28, 51, 2], ['barraca', 29, 55, 2], ['barraca', 37, 57, 2], ['bandeiras', 35, 45, 1], ['bandeiras', 44, 45, 1], ['fornoBarro', 46, 53, 1], ['forno', 1, 1, 1], ['canhao', 33, 42, 1], ['canhao', 46, 42, 1], ['barraca', 33, 56, 2], ['barraca', 45, 56, 2], ['barraca', 49, 55, 2], ['fogueira', 36, 55, 1], ['fogueira', 44, 53, 1], ['boneco', 34, 50, 1], ['boneco', 34, 52, 1], ['alvo', 32, 51, 1], ['cavaleteArmas', 35, 47, 2], ['carrinhoMao', 47, 51, 1], ['lingotes', 50, 51, 1], ['barrisPolvora', 45, 47, 1], ['poco', 45, 49, 1], ['estandarte', 36, 41, 1], ['estandarte', 43, 41, 1], ['braseiro', 37, 43, 1], ['braseiro', 42, 43, 1], ['balista', 27, 44, 2, 180], ['carroca', 25, 54, 2], ['tamborGuerra', 34, 44, 1], ['posteLampiao', 37, 50, 1], ['posteLampiao', 42, 56, 1]]) objeto(K, id, x, y, t, rot);
     espalha(K, 12, [['caixote', 1], ['barril', 1], ['pilhaLenha', 1, 'r'], ['sacos', 1], ['pilhaPedras', 1]], patio);
     mata(K, 26, (x, y) => (fora(x, y) && y > 62.5 && Math.abs(x - cx + 1) > 3 && distLinha(lavaF, x, y) > 2), 'mata'); mata(K, 26, (x, y) => !fora(x, y) && y > 4 && !em(oeste, x, y, 2) && !em(leste, x, y, 2) && Math.hypot(x - 40, y - 12) > 10 && !em(salao, x, y, 2) && distLinha(lava, x, y) > 2.4 && !(y > 29 && Math.abs(x - cx) < 15), 'rocha');
-    p.chegada = [cx - 2, H - 1]; p.bioma = 'montanha'; p.povo = 'anao'; p.nomeForte = 'Fortaleza na montanha'; return K;
+    p.chegada = [cx - 2, H - 1]; p.bioma = 'montanha'; p.nomeForte = 'Fortaleza na montanha'; return K;
   }
 
   /* ================= 2. segue o morro ================= */
   function morro(o) {
-    const W = 80, H = 72, seed = o.seed, K = novo(W, H, seed, o, 'g'), { p } = K, s = K.sd, est = 'coroa', cx = 39, cy = 34; K.andares_ = [];
+    const W = 80, H = 72, seed = o.seed, K = novo(W, H, seed, o, 'g'), { p } = K, s = K.sd, est = K.S.est, cx = 39, cy = 34; K.andares_ = [];
     // o contorno do morro: uma mancha torta; a muralha segue a borda
     const raioM = a => 1 + (ruido(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, 1.7, s + 1) - 0.5) * 0.3, RX = 35, RY = 30, rel = (x, y) => { const dx = (x - cx) / RX, dy = (y - cy) / RY; return Math.hypot(dx, dy) / raioM(Math.atan2(dy, dx)); }, borda = (a, k) => { const q = raioM(a) * k; return [cx + Math.cos(a) * RX * q, cy + Math.sin(a) * RY * q]; };
     const gE = 2.02, gI = 0.55;      // o portão de fora (sul, para a esquerda) e o de dentro (do outro lado): quem entra dá a volta embaixo do muro
@@ -64447,22 +64487,22 @@ const Fortes = (() => {
     casa(K, kx, ky, kw, kh, { frente: 's', entrada: 'salao', corredor: true, min: 5, max: 7, papeis: ['cozinha', 'reuniao', 'guarda', 'capela', 'biblioteca'], resto: ['deposito'], janelas: true }, { nome: 'Menagem', alt: 3, cima: [['sala', 'quartoSenhor', 'escritorio', 'banheiro', 'quarto'], ['vigia', 'arsenal', 'dormitorio']], porao: ['guarda', 'cela', 'cela', 'adega', 'cofreForte'] });
     for (const [x, y, f] of [[kx - 0.6, ky - 0.4, 'o'], [kx + kw + 0.6, ky - 0.4, 'o'], [kx - 0.6, ky + kh + 0.3, 'o'], [kx + kw + 0.6, ky + kh + 0.3, 'o']]) if (!int.some(q => Math.hypot(q[0] - x, q[1] - y) < 4.6)) torre(K, x, y, 1.75, f, 3, est, 'ardosia', 0);
     // o pátio de dentro: a marca da Coroa, o quartel e a capela
-    const mx = cx + 1.5, my = cy + 5.5; K.O.push(['O', mx, my, 3.4, 1]); K.O.push(['run', mx, my, 3, '#6fc4ff', 5]); K.tapa(mx, my, 1.4); K.O.push(['C', mx, my - 0.6, 1.15, 1]); p.objetos.push({ id: 'orbe', x: Math.floor(mx), y: Math.floor(my), s: 1, n: 'O Farol do Juramento', notas: 'A marca deste castelo (proposta): o cristal acende quando alguém jura em falso dentro dos muros.' });
+    const mx = cx + 1.5, my = cy + 5.5; if (K.S.marca) K.S.marca(K, mx, my); else { K.O.push(['O', mx, my, 3.4, 1]); K.O.push(['run', mx, my, 3, '#6fc4ff', 5]); K.tapa(mx, my, 1.4); K.O.push(['C', mx, my - 0.6, 1.15, 1]); p.objetos.push({ id: 'orbe', x: Math.floor(mx), y: Math.floor(my), s: 1, n: 'O Farol do Juramento', notas: 'A marca deste castelo (proposta): o cristal acende quando alguém jura em falso dentro dos muros.' }); }
     const cabe = (x, y, w, h, on) => { for (let j = y - 1; j <= y + h; j++) for (let i = x - 1; i <= x + w; i++) if (!on(i + 0.5, j + 0.5) || !K.livreR(i, j, 1, 1)) return false; return true; }, acha = (w, h, on, ax, ay) => { let m = null; for (let y = 2; y < H - h - 2; y++) for (let x = 2; x < W - w - 2; x++) { const d = Math.hypot(x + w / 2 - ax, y + h / 2 - ay); if ((!m || d < m[2]) && cabe(x, y, w, h, on)) m = [x, y, d]; } return m; };
     const poe = (w, h, on, ax, ay, cfg, ex, alt) => { const q = acha(w, h, on, ax, ay); if (!q) return null; const mx2 = q[0] + w / 2 > ax ? 'o' : 'l'; return casa(K, q[0], q[1], w, h, Object.assign({ corredor: false, frente: mx2 }, cfg), Object.assign({ alt }, ex)); }, noAnel = (x, y) => noExt(x, y) && !noInt(x, y);
     poe(7, 9, noInt, cx - 13, cy + 5, { frente: 'l', entrada: 'guarda', min: 7, max: 7, corredor: false, pisoBase: 'madeira' }, { nome: 'Quartel', cima: [['dormitorio']] }, 3);
-    poe(8, 6, noAnel, cx - 27, cy - 2, { frente: 'l', entrada: 'estabulo', min: 8, max: 8, janelas: false, pisoBase: 'terra' }, {}, 2); poe(6, 6, noAnel, cx - 24, cy + 12, { frente: 'l', entrada: 'oficina', min: 6, max: 6, janelas: false }, {}, 2); poe(8, 6, noAnel, cx + 27, cy - 5, { frente: 'o', entrada: 'capela', min: 8, max: 8 }, {}, 2); poe(7, 7, noAnel, cx + 25, cy + 6, { frente: 'o', entrada: 'tavernaSalao', min: 7, max: 7, pisoBase: 'madeira' }, {}, 2); poe(6, 5, noAnel, cx - 14, cy - 21, { frente: 's', entrada: 'deposito', min: 6, max: 6, pisoBase: 'madeira' }, {}, 2); poe(6, 5, noAnel, cx + 14, cy - 21, { frente: 's', entrada: 'criados', min: 6, max: 6, pisoBase: 'madeira' }, {}, 2);
+    poe(8, 6, noAnel, cx - 27, cy - 2, { frente: 'l', entrada: 'estabulo', min: 8, max: 8, janelas: false, pisoBase: 'terra' }, {}, 3); poe(6, 6, noAnel, cx - 24, cy + 12, { frente: 'l', entrada: 'oficina', min: 6, max: 6, janelas: false }, {}, 3); poe(8, 6, noAnel, cx + 27, cy - 5, { frente: 'o', entrada: 'capela', min: 8, max: 8 }, {}, 3); poe(7, 7, noAnel, cx + 25, cy + 6, { frente: 'o', entrada: 'tavernaSalao', min: 7, max: 7, pisoBase: 'madeira' }, {}, 3); poe(6, 5, noAnel, cx - 14, cy - 21, { frente: 's', entrada: 'deposito', min: 6, max: 6, pisoBase: 'madeira' }, {}, 3); poe(6, 5, noAnel, cx + 14, cy - 21, { frente: 's', entrada: 'criados', min: 6, max: 6, pisoBase: 'madeira' }, {}, 3);
     // a vida entre os muros: o treino, a horta, o pomar, os lampiões
     { const q = acha(9, 4, noAnel, cx - 2, cy + 20); if (q) { K.ret(q[0], q[1], 9, 4, 'A'); for (const [id, a, b] of [['boneco', 1, 1], ['boneco', 3, 1], ['boneco', 5, 1], ['alvo', 7, 0], ['posteEscudos', 8, 2], ['cavaleteArmas', 2, 3]]) objeto(K, id, q[0] + a, q[1] + b, 1); } const h2 = acha(8, 4, noAnel, cx + 20, cy - 16); if (h2) { K.ret(h2[0], h2[1], 8, 4, 'F'); K.ocupa(h2[0], h2[1], 8, 4); } }
     for (let k = 1; k < 10; k += 2) { const q = borda(gE + (gI - gE) * k / 10, 0.8); K.reserva.delete(Math.floor(q[0]) + ',' + Math.floor(q[1])); objeto(K, 'posteLampiao', q[0], q[1], 1); } for (const z of [-1, 1]) { objeto(K, 'estandarte', kx + kw / 2 + z * 3, ky + kh + 1, 1); objeto(K, 'braseiro', kx + kw / 2 + z * 2, ky + kh + 1, 1); }
     espalha(K, 9, [['caixote', 1], ['barril', 1], ['banco', 1], ['vasoGrande', 1], ['floreira', 1, 'r']], noInt); espalha(K, 16, [['feno', 1], ['carroca', 2], ['caixote', 1], ['pilhaLenha', 1, 'r'], ['barril', 1], ['poco', 1], ['galinheiro', 1]], noAnel);
     mata(K, 14, noAnel); mata(K, 95, (x, y) => rel(x, y) > 1.2 && distLinha(sobe, x, y) > 3); mata(K, 26, (x, y) => rel(x, y) > 1.03 && rel(x, y) < 1.18 && distLinha(sobe, x, y) > 3, 'pedra');
-    p.chegada = [Math.round(W * 0.62), H - 1]; p.bioma = 'campo'; p.povo = 'coroa'; p.nomeForte = 'Castelo no morro'; return K;
+    p.chegada = [Math.round(W * 0.62), H - 1]; p.bioma = 'campo'; p.nomeForte = 'Castelo no morro'; return K;
   }
 
   /* ================= 3. a ruína ocupada ================= */
   function ruina(o) {
-    const W = 80, H = 70, seed = o.seed, K = novo(W, H, seed, o, 'g'), { p, r } = K, s = K.sd, est = 'ruina', cx = 40, cy = 27; K.andares_ = []; const V = k => ruido(k * 7.3 + 0.5, 3.1, 1, s + 900), D = (k, a, b) => a + Math.floor(V(k) * 0.999 * (b - a + 1));
+    const W = 80, H = 70, seed = o.seed, K = novo(W, H, seed, o, 'g'), { p, r } = K, s = K.sd, est = K.S.est, cx = 40, cy = 27; K.andares_ = []; const V = k => ruido(k * 7.3 + 0.5, 3.1, 1, s + 900), D = (k, a, b) => a + Math.floor(V(k) * 0.999 * (b - a + 1));
     // o templo: a rotunda, a nave que vai para o sul e os dois braços; em volta, o platô e o barranco com o rio seco
     const R = D(1, 20, 24) / 2, nave = { x: 35, y: 36, w: 10, h: 17 }, yO = D(2, 18, 25), yL = D(3, 18, 25), xO = D(4, 11, 15), wL = D(5, 15, 19), bO = { x: xO, y: yO, w: 30 - xO, h: 10 }, bL = { x: 50, y: yL, w: wL, h: 10 }, em = (q, x, y, f) => x > q.x - f && x < q.x + q.w + f && y > q.y - f && y < q.y + q.h + f, rot = (x, y) => Math.hypot(x - cx, y - cy);
     const noTemplo = (x, y, f) => rot(x, y) < R + (f || 0) || em(nave, x, y, f || 0) || em(bO, x, y, f || 0) || em(bL, x, y, f || 0), plato = (x, y) => Math.hypot((x - 40) / 33, (y - 31) / 25.5) + (ruido(x, y, 7, s + 1) - 0.5) * 0.3, vala = [[0, 61], [12, 59.5], [24, 61.5], [38, 60.6], [52, 61.8], [66, 59.4], [80, 61]], dV = (x, y) => distLinha(vala, x, y) + (ruido(x, y, 3, s + 7) - 0.5) * 1.4;
@@ -64481,7 +64521,7 @@ const Fortes = (() => {
     // a brecha: o entulho e a trilha por trás
     const bx = cx + Math.cos(brecha) * R, by = cy + Math.sin(brecha) * R; if (dois) { for (let k = 0; k < 7; k++) ent(bx + (r() - 0.5) * 4, by + (r() - 0.5) * 2.6); K.via([[bx, by + 2], [bx + 2, by - 4], [bx + 9, by - 8], [bx + 14, 0]], 1.2, 't', 'g.p'); K.marca('interesse', bx, by, 'A brecha no fundo', 'A parede caiu aqui: dá para entrar pelo entulho, longe do portão.'); }
     // a marca: o disco da lua, partido, que ainda flutua no meio da rotunda
-    K.O.push(['O', cx, cy, 5.2, 1], ['run', cx, cy, 3.6, '#bfe6ff', 8], ['disco', cx, cy - 2, 2.3, '#cfe6f6']); K.tapa(cx, cy, 2.2); p.entradas.push({ x: cx - 9, y: cy - 1, n: 'A escada da cripta (desce)', gera: { t: 'masmorra', m: 'cripta', n: 1, tam: 'medio', e: 'comum', s: (KIT().sub(seed, 57) % 2147483000) + 1 } });
+    if (K.S.marca) K.S.marca(K, cx, cy); else { K.O.push(['O', cx, cy, 5.2, 1], ['run', cx, cy, 3.6, '#bfe6ff', 8], ['disco', cx, cy - 2, 2.3, '#cfe6f6']); K.tapa(cx, cy, 2.2); } p.entradas.push({ x: cx - 9, y: cy - 1, n: 'A escada da cripta (desce)', gera: { t: 'masmorra', m: 'cripta', n: 1, tam: 'medio', e: 'comum', s: (KIT().sub(seed, 57) % 2147483000) + 1 } });
     // quem ocupou: a paliçada que fecha o que caiu, as torres de madeira, a ponte e as salas remendadas
     const pal = (pts, vaos) => { K.O.push(['pal', 0.7, [].concat(...pts.map(q => q.map(v => Math.round(v * 10) / 10))), vaos || [], 1.1]); paredes(K, pts, false, vaos); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (distLinha(pts, i + 0.5, j + 0.5) < 0.8) K.ocupa(i, j, 1, 1); };
     const p1 = D(6, 6, 12), p2 = D(7, 67, 74), p3 = D(8, 50, 54), p4 = D(9, 49, 54); pal([[xO, yO + 11], [p1 + 0.5, 38], [p1, 46], [p1 + 4, p3], [24, 56.4], [cx - 3, 56.8]]); pal([[cx + 3, 56.8], [55, 56.4], [p2 - 4, p4], [p2, 45], [p2 - 1.5, 37], [50 + wL, yL + 10.8]]);
@@ -64490,19 +64530,19 @@ const Fortes = (() => {
     for (const [id, x, y, t, rot2] of [['fogueira', 39, 45, 2], ['tronoOssos', 38, 19, 2], ['totem', 35, 20, 1], ['totem', 44, 20, 1], ['tamborGuerra', 34, 31, 1], ['tamborGuerra', 45, 31, 1], ['estandarte', 36, 37, 1], ['estandarte', 43, 37, 1], ['jaula', 58, 38, 2], ['jaula', 61, 38, 2], ['jaula', 58, 41, 2], ['troncoCastigo', 64, 41, 1], ['caldeirao', 41, 48, 1], ['barraca', 17, 40, 2], ['barraca', 21, 38, 2], ['barraca', 14, 45, 2], ['barraca', 19, 47, 2], ['barraca', 25, 43, 2], ['barracaRasgada', 28, 47, 2], ['fogueira', 21, 43, 1], ['barraca', 60, 47, 2], ['barraca', 55, 49, 2], ['barraca', 65, 46, 2], ['fogueira', 60, 45, 1], ['bandeirolas', 25, 49, 2], ['cavalosFrisa', 30, 53, 2], ['cavalosFrisa', 48, 53, 2], ['cavalosFrisa', 35, 65, 2], ['cavalosFrisa', 45, 65, 2], ['barrisPolvora', 50, 41, 1], ['mesaJogo', 24, 41, 1], ['carrocaQuebrada', 49, 45, 2], ['estatuaSemCabeca', 32, 40, 2], ['estatuaSemCabeca', 47, 38, 2], ['braseiro', 37, 54, 1], ['braseiro', 42, 54, 1], ['ossosChao', 57, 36, 1], ['bauAberto', 41, 19, 1]]) { const bar = /^barraca|jaula|fogueira|caldeirao|carroca/.test(id) && y > 36 && !(x > 34 && x < 46), dx = bar ? K.ri(-3, 3) : 0, dy = bar ? K.ri(-2, 3) : 0; if (!objeto(K, id, x + dx, y + dy, t, rot2)) objeto(K, id, x, y, t, rot2); }
     const campo = (x, y) => plato(x, y) < 0.95 && !noTemplo(x, y, 1.5) && dV(x, y) > 5 && y > 33 && y < 55; espalha(K, 34, [['caixote', 1], ['barril', 1], ['ossada', 1], ['cranios', 1], ['pilhaLenha', 1, 'r'], ['pele', 1, 'r'], ['armasCaidas', 1], ['garrafasChao', 1]], campo); espalha(K, 14, [['colunaQuebrada', 1, 'r'], ['escombros', 1], ['cogumelos', 1], ['ossosChao', 1, 'r'], ['arbusto', 1]], (x, y) => noTemplo(x, y, 0));
     mata(K, 10, (x, y) => rot(x, y) > 9 && noTemplo(x, y, 3) && !noTemplo(x, y, 0.8)); mata(K, 130, (x, y) => (plato(x, y) > 1.02 || y < 13) && dV(x, y) > 4.6 && distLinha(via, x, y) > 3 && Math.hypot(x - bx - 6, y - by + 6) > 5); mata(K, 16, (x, y) => dV(x, y) > 0.6 && dV(x, y) < 3 && Math.abs(x - cx) > 3, 'pedra');
-    p.chegada = [42, H - 1]; p.bioma = 'floresta'; p.povo = 'saque'; p.nomeForte = 'Templo ocupado'; return K;
+    p.chegada = [42, H - 1]; p.bioma = 'floresta'; p.nomeForte = 'Templo ocupado'; return K;
   }
 
   /* ---------------- fechar o plano: o pixel do térreo e os andares ---------------- */
   const PISO = { calcada: 'P', pedra: 'P', lajes: 'P', laje: 'C', madeira: 'w', terra: 'e', grama: 'g', horta: 'F', ladrilho: 'X' }, PISO_SALA = [[/cozinha|banheiro/, 'X'], [/biblioteca|escritorio|reuniao|quartoSenhor|comandante/, 'H'], [/capela|salao$|menagem/, 'D'], [/tavernaSalao|dormitorio|criados|quarto$|^sala$|deposito|refeitorio/, 'w'], [/estabulo/, 'e'], [/treino/, 'A']];
   function fechaPx(K, bio) {
     const { p } = K; const O = K.O; for (const d of p.pintados) if (d.k === 'piso' && d.w > 0) K.ret(d.x, d.y, d.w, d.h, PISO[d.tipo] || 'C'); for (const q of p.salas) { const m = PISO_SALA.find(z => z[0].test(q.papel || '')); if (m && q.papel !== 'menagem') K.ret(q.x, q.y, q.w, q.h, m[1]); }
-    for (const d of p.pintados) if (d.k === 'tapete' && d.w >= 0.8 && d.h >= 0.8) O.push(['G', d.x, d.y, d.x + d.w, d.y + d.h, d.cor || { anao: '#7a3a14', coroa: '#1f3f66', saque: '#5a2a22' }[p.povo] || '#7a1c26']);
-    const px = { v: 1, q: Q, W: K.W, H: K.H, c: PixelMapa.encodar(K.C), o: O.filter(o => o[0] !== 'O'), n: 1, muros: 1, semTeto: 1, fa: FA }; for (const o of O) if (o[0] === 'O') px.o.push(['O', o[1], o[2], o[3]]);
+    for (const d of p.pintados) if (d.k === 'tapete' && d.w >= 0.8 && d.h >= 0.8) O.push(['G', d.x, d.y, d.x + d.w, d.y + d.h, d.cor || (POVOS[p.povo] || {}).tap || '#7a1c26']);
+    const px = { v: 1, q: Q, W: K.W, H: K.H, c: PixelMapa.encodar(K.C), o: O.filter(o => o[0] !== 'O'), n: 1, muros: 1, semTeto: 1, fa: FA }; if (K.semNeve) px.semNeve = 1; for (const o of O) if (o[0] === 'O') px.o.push(['O', o[1], o[2], o[3]]);
     const a = PixelMapa.altCod(K.A); if (a) px.alt = a; if (bio) px.bios = [[bio, 0, 0, K.W, K.H]]; if (['primavera', 'outono', 'inverno'].includes(p.estacao)) px.est = p.estacao; p.pxPronto = px;
   }
   function andar(K0, o, a, nivel, chave, salas, escs) {
-    const m = 2, { rect } = a, W = rect.w + m * 2, H = rect.h + m * 2, K = F().plano('forte', W, H, KIT().sub(o.seed, 300 + chave), Object.assign({ guardas: 'normal' }, o)); K.p.guardas_ = 'normal'; K.W = W; K.H = H; K.sd = 1; K.C = new Uint8Array(W * Q * H * Q).fill(cod(nivel < 0 ? 'K' : 'k')); K.A = new Int8Array(W * Q * H * Q); K.O = []; K.p.povo = K0.p.povo;
+    const m = 2, { rect } = a, W = rect.w + m * 2, H = rect.h + m * 2, K = F().plano('forte', W, H, KIT().sub(o.seed, 300 + chave), Object.assign({ guardas: 'normal' }, o)); K.p.guardas_ = 'normal'; K.W = W; K.H = H; K.sd = 1; K.C = new Uint8Array(W * Q * H * Q).fill(cod(nivel < 0 ? 'K' : 'k')); K.A = new Int8Array(W * Q * H * Q); K.O = []; K.S = K0.S; K.p.povo = K0.p.povo;
     K.ret = (x, y, w, h, mt) => { for (let j = Math.max(0, Math.round(y * Q)); j < Math.min(H * Q, Math.round((y + h) * Q)); j++) for (let i = Math.max(0, Math.round(x * Q)); i < Math.min(W * Q, Math.round((x + w) * Q)); i++) if (mt) K.C[j * W * Q + i] = cod(mt); };
     const loc = ([x, y]) => [x - rect.x + m, y - rect.y + m]; for (const e of escs) { e.l = loc(e.em); K.reserva.add(e.l.join(',')); }
     const B = F().predio(K, m, m, rect.w, rect.h, { portaFrente: false, fundosPorta: false, janelas: nivel > 0, corredor: rect.h >= 9, larg: 2, min: 4, max: 6, extra: 0.25, pisoBase: nivel < 0 ? 'laje' : 'madeira', entrada: salas[0], papeis: salas.slice(1), resto: [nivel < 0 ? 'deposito' : salas.includes('dormitorio') ? 'dormitorio' : 'quarto'], trancar: ['cofreForte', 'cela'], nivelSala: 'dificil' });
@@ -64512,14 +64552,20 @@ const Fortes = (() => {
   // o forte espelhado: a mesma lógica, o outro lado do mapa
   function espelha(K) {
     const { p, W, H } = K, L = { o: 'l', l: 'o' }, par = l => l.map((v, i) => (i % 2 ? v : W - v)), n2 = W * Q; for (const G of [K.C, K.A]) for (let j = 0; j < H * Q; j++) G.subarray(j * n2, (j + 1) * n2).reverse();
-    for (const o of K.O) { if (o[0] === 'mf') { o[3] = par(o[3]); o[4] = o[4].map(g => [W - g[0], g[1], g[2]]); } else if (o[0] === 'pal') { o[2] = par(o[2]); o[3] = o[3].map(g => [W - g[0], g[1], g[2]]); } else if (['E', 'B', 'G', 'fac', 'fal'].includes(o[0])) { const a = W - o[1], b = W - o[3]; if (o[0] === 'B') { o[1] = a; o[3] = b; } else { o[1] = Math.min(a, b); o[3] = Math.max(a, b); } if (o[0] === 'E' && L[o[7]]) o[7] = L[o[7]]; } else { o[1] = W - o[1]; if (o[0] === 'tf') o[8] = 180 - o[8]; if (o[0] === 'cp') o[3] = -o[3]; } }
+    for (const o of K.O) { if (o[0] === 'mf') { o[3] = par(o[3]); o[4] = o[4].map(g => [W - g[0], g[1], g[2]]); } else if (o[0] === 'pal') { o[2] = par(o[2]); o[3] = o[3].map(g => [W - g[0], g[1], g[2]]); } else if (['E', 'B', 'G', 'fac', 'fal', 'arc'].includes(o[0])) { const a = W - o[1], b = W - o[3]; if (o[0] === 'B') { o[1] = a; o[3] = b; } else { o[1] = Math.min(a, b); o[3] = Math.max(a, b); } if (o[0] === 'E' && L[o[7]]) o[7] = L[o[7]]; } else { o[1] = W - o[1]; if (o[0] === 'tf') o[8] = 180 - o[8]; if (o[0] === 'cp') o[3] = -o[3]; if (o[0] === 'chi') o[6] = -o[6]; } }
     for (const w of p.paredes) { const a = w.x1; w.x1 = W - w.x2; w.x2 = W - a; const b = w.y1; if (w.x1 !== w.x2) { w.y1 = w.y2; w.y2 = b; } } for (const o of p.objetos) { const r0 = (((o.rot || 0) % 360) + 360) % 360, dt = r0 === 90 || r0 === 270, w = o.fw ? (dt ? o.fh : o.fw) : o.s || 1; o.x = W - o.x - w; if (r0 && r0 !== 180) o.rot = 360 - r0; }
     for (const q of p.salas) q.x = W - q.x - q.w; for (const d of p.pintados) if (d.w > 0) d.x = W - d.x - d.w; for (const e of p.entradas.concat(p.marcas)) e.x = W - e.x - 1; p.chegada[0] = W - p.chegada[0];
     for (const a of K.andares_) { a.rect.x = W - a.rect.x - a.rect.w; for (const k in a.E) a.E[k] = [W - a.E[k][0] - 1, a.E[k][1]]; }
   }
   const GERA = { montanha, morro, ruina };
+  // o chão e as árvores do lugar onde o povo mora
+  function veste(K, planta) {
+    const S = K.S; if (S.mat) { const m = new Uint8Array(256).map((_, i) => i); for (const k in S.mat) m[cod(k)] = cod(S.mat[k]); for (let i = 0; i < K.C.length; i++) K.C[i] = m[K.C[i]]; }
+    if (S.arv) { let n = 0; K.O = K.O.filter(q => q[0] !== 'T' || q[5] || (S.poucas ? n++ % S.poucas === 0 : true)); for (const q of K.O) if (q[0] === 'T' && !q[5]) { const v = S.arv[Math.floor(ruido(q[1], q[2], 1, K.sd + 5) * 0.999 * S.arv.length)]; q[4] = v; if (v === 5) q[3] = Math.round(q[3] * 150) / 100; } }
+    for (const q of K.O) if (q[0] === 'T') q.length = 5; if (planta !== 'montanha') { K.p.bioma = S.bioma; K.semNeve = 1; } if (K.depois) K.depois();
+  }
   function gerar(o) {
-    o = Object.assign({ planta: 'montanha' }, o); o.seed = (Math.round(Number(o.seed)) >>> 0) || 1; if (!GERA[o.planta]) o.planta = 'montanha'; const K = GERA[o.planta](o), p = K.p; if (o.espelho != null ? o.espelho : Math.imul(o.seed, 2654435761) >>> 31) espelha(K); p.chave = 0; p.nivel = 0; p.origem = [0, 0]; p.planta = o.planta;
+    o = Object.assign({ planta: 'montanha' }, o); o.seed = (Math.round(Number(o.seed)) >>> 0) || 1; if (!GERA[o.planta]) o.planta = 'montanha'; if (!POVOS[o.povo]) o.povo = POVO_DA[o.planta]; const K = GERA[o.planta](o), p = K.p; p.povo = o.povo; if (o.povo !== POVO_DA[o.planta] || !p.nomeForte) p.nomeForte = K.S.nome; veste(K, o.planta); if (o.espelho != null ? o.espelho : Math.imul(o.seed, 2654435761) >>> 31) espelha(K); p.chave = 0; p.nivel = 0; p.origem = [0, 0]; p.planta = o.planta;
     const lista = []; let base = 1;
     for (const a of K.andares_) {
       const n = a.cima.length, ch = i => (i === 0 ? 0 : i < 0 ? base + 9 : base + i - 1), pos = i => (i % 2 ? a.E.sobe : a.E.sobe2);
@@ -64544,33 +64590,189 @@ const Fortes = (() => {
         for (const z of ['x', 'x1', 'x2']) if (Number.isFinite(o[z])) o[z] += dx * c; for (const z of ['y', 'y1', 'y2']) if (Number.isFinite(o[z])) o[z] += dy * c; sc[k].push(o); }
       for (const s2 of (r.comodos && r.comodos.salas) || []) salas.push(Object.assign({}, s2, { x: s2.x + dx, y: s2.y + dy })); if (q !== p) beiraDoAndar(sc, dx, q.W, q.H, q.nomeAndar, q.nivel, true, dy);
     }
-    sc.comodos = Object.assign({}, rasc[0][1].comodos, { salas }); sc.px = PixelMapa.juntar(planos.map(q => q.pxPronto), planos.map(q => pos.get(q.chave)), W, H); if (ex.hora === 'noite' || ex.hora === 'breu') sc.px.noite = 1; sc.px.semTeto = 1; sc.px.fa = FA; sc.bgColor = '#16151a'; normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); return sc;
+    sc.comodos = Object.assign({}, rasc[0][1].comodos, { salas }); sc.px = PixelMapa.juntar(planos.map(q => q.pxPronto), planos.map(q => pos.get(q.chave)), W, H); if (ex.hora === 'noite' || ex.hora === 'breu') sc.px.noite = 1; sc.px.semTeto = 1; sc.px.fa = FA; if (p.pxPronto.semNeve) sc.px.semNeve = 1; sc.bgColor = '#16151a'; normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); return sc;
   }
-  function resumo(p) { const n = (p.andares || []).length, sal = [p].concat(p.andares || []).reduce((m, q) => m + q.salas.filter(z => z.papel !== 'corredor').length, 0); return [(PLANTAS.find(z => z[0] === p.planta) || [])[1], POVOS[p.povo], `${p.W} × ${p.H} quadrados`, `${sal} salas mobiliadas`, n ? `${n} ${n === 1 ? 'andar' : 'andares'} além do térreo` : ''].filter(Boolean).join(' · '); }
+  function resumo(p) { const n = (p.andares || []).length, sal = [p].concat(p.andares || []).reduce((m, q) => m + q.salas.filter(z => z.papel !== 'corredor').length, 0); return [(PLANTAS.find(z => z[0] === p.planta) || [])[1], (POVOS[p.povo] || {}).n, `${p.W} × ${p.H} quadrados`, `${sal} salas mobiliadas`, n ? `${n} ${n === 1 ? 'andar' : 'andares'} além do térreo` : ''].filter(Boolean).join(' · '); }
   /* ---------------- a aba da janela "Gerar um lugar…" ---------------- */
-  // o terreno escolhe a planta; o mestre pode trocar
-  const TERRENOS = [['montanha', 'Montanha', 'montanha'], ['morro', 'Morro ou campo', 'morro'], ['mata', 'Mata', 'ruina']], ENTRADAS = [[1, 'Só o portão'], [2, 'Portão e outra']];
-  const plantaDe = st => (st.planta !== 'auto' ? st.planta : (TERRENOS.find(t => t[0] === st.terreno) || TERRENOS[1])[2]), doHex = t => (/montanha|pico|vulc|neve|penhasco/.test(t) ? 'montanha' : /floresta|mata|selva|pantano|bosque/.test(t) ? 'mata' : 'morro');
-  const valido = (l, v, d) => (l.some(x => x[0] === v) ? v : d), PL = [['auto', 'O terreno escolhe']].concat(PLANTAS);
+  // o terreno escolhe a planta (sem terreno, a casa do povo); o mestre pode trocar tudo
+  const TERRENOS = [['auto', 'O do povo', ''], ['montanha', 'Montanha', 'montanha'], ['encosta', 'Encosta', 'degraus'], ['morro', 'Morro', 'morro'], ['campo', 'Campo aberto', 'estrela'], ['pradaria', 'Pradaria', 'roda'], ['mata', 'Mata', 'ruina'], ['agua', 'Lago ou mar', 'triangulo'], ['desfiladeiro', 'Desfiladeiro', 'ponte']], ENTRADAS = [[1, 'Só o portão'], [2, 'Portão e outra']];
+  const plantaDe = st => (st.planta !== 'auto' ? st.planta : (TERRENOS.find(t => t[0] === st.terreno) || [])[2] || POVOS[st.povo].pl), DO_HEX = [[/montanha|neve|geleira|lava|tundra|cristais/, 'montanha'], [/floresta|selva|pantano|cogumelos|enxofre|corrompida/, 'mata'], [/savana/, 'pradaria'], [/costa|manguezal/, 'agua'], [/deserto|sal/, 'campo']], doHex = t => (DO_HEX.find(x => x[0].test(t)) || [0, 'morro'])[1];
+  const valido = (l, v, d) => (l.some(x => x[0] === v) ? v : d), PL = () => [['auto', 'O terreno escolhe']].concat(PLANTAS), PV = () => Object.keys(POVOS).map(k => [k, POVOS[k].n]);
   function previa(cv, p, maxW, maxH) {
     const cell = Math.max(5, Math.floor(Math.min((maxW || 640) / p.W, (maxH || 460) / p.H))), f = PixelMapa.desenhar(Object.assign({}, p.pxPronto, { pv: 1 })), k = f.width / p.W, o = document.createElement('canvas'); o.width = f.width; o.height = f.height; const g0 = o.getContext('2d'); g0.drawImage(f, 0, 0);
     for (const q of p.objetos) if (Props.P[q.id]) { try { Props.desenhar(g0, q.id, q.x, q.y, q.fw || q.s || 1, q.fh || q.s || 1, q.rot || 0, k); } catch (e) { /* um objeto estranho não para a prévia */ } }
     cv.width = p.W * cell; cv.height = p.H * cell; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, cv.width, cv.height); return { cell };
   }
   const LUGAR = { id: 'forte', n: 'Forte', aceitaEstacao: true, previaPx: true,      // (previaPx: a prévia já sai em pixel)
-    padrao: () => { const o = App.opt; return { terreno: valido(TERRENOS, o.forTer, 'montanha'), planta: valido(PL, o.forPlanta, 'auto'), entradas: o.forEnt === 1 ? 1 : 2 }; },
+    padrao: () => { const o = App.opt; return { povo: valido(PV(), o.forPovo, 'coroa'), terreno: valido(TERRENOS, o.forTer, 'auto'), planta: valido(PL(), o.forPlanta, 'auto'), entradas: o.forEnt === 1 ? 1 : 2 }; },
     controles(st, K, mudou) {
-      const muda = (k, v) => { st[k] = v; App.opt.forTer = st.terreno; App.opt.forPlanta = st.planta; App.opt.forEnt = st.entradas; mudou(true); };
-      return h('div', { class: 'ger-c' }, K.field('Onde o forte fica', K.seg('for-ter', st.terreno, TERRENOS.map(t => [t[0], t[1]]), v => muda('terreno', v)), 'stack'),
-        K.field('A planta', K.seg('for-planta', st.planta, PL.map(t => [t[0], t[1], null, t[2]]), v => muda('planta', v)), 'stack'), K.field('Entradas', K.seg('for-ent', st.entradas, ENTRADAS, v => muda('entradas', v)), 'stack'));
+      const muda = (k, v) => { st[k] = v; if (k === 'povo' || k === 'terreno') st.planta = 'auto'; App.opt.forPovo = st.povo; App.opt.forTer = st.terreno; App.opt.forPlanta = st.planta; App.opt.forEnt = st.entradas; mudou(true); };
+      return h('div', { class: 'ger-c' }, K.field('De quem é o forte', K.seg('for-povo', st.povo, PV(), v => muda('povo', v)), 'stack'), K.field('Onde o forte fica', K.seg('for-ter', st.terreno, TERRENOS.map(t => [t[0], t[1]]), v => muda('terreno', v)), 'stack'),
+        K.field('A planta', K.seg('for-planta', st.planta, PL().map(t => [t[0], t[1], null, t[2]]), v => muda('planta', v)), 'stack'), K.field('Entradas', K.seg('for-ent', st.entradas, ENTRADAS, v => muda('entradas', v)), 'stack'));
     },
-    opcoesDe: st => ({ terreno: st.terreno, planta: st.planta, entradas: st.entradas }), aplicarOpcoes(st, o) { st.terreno = valido(TERRENOS, o.terreno, st.terreno); st.planta = valido(PL, o.planta, st.planta); if (o.entradas === 1 || o.entradas === 2) st.entradas = o.entradas; },
+    opcoesDe: st => ({ povo: st.povo, terreno: st.terreno, planta: st.planta, entradas: st.entradas }), aplicarOpcoes(st, o) { st.povo = valido(PV(), o.povo, st.povo); st.terreno = valido(TERRENOS, o.terreno, st.terreno); st.planta = valido(PL(), o.planta, st.planta); if (o.entradas === 1 || o.entradas === 2) st.entradas = o.entradas; },
     preencherHex(st, hex) { if (hex && hex.ter) st.terreno = doHex(String(hex.ter)); },
-    gerar: (st, comum) => gerar({ planta: plantaDe(st), entradas: st.entradas, seed: comum && comum.seed, estacao: comum && comum.estacao }), previa, resumo: p => resumo(p) + '.', nomePadrao: p => p.nomeForte, criar,
+    gerar: (st, comum) => gerar({ planta: plantaDe(st), povo: st.povo, entradas: st.entradas, seed: comum && comum.seed, estacao: comum && comum.estacao }), previa, resumo: p => resumo(p) + '.', nomePadrao: p => p.nomeForte, criar,
     partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava, quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null,
-    relevoTxt: 'Com relevo', dica: '"Gerar outro" sorteia outro forte com a mesma planta: muda o contorno, as torres e as salas.', nota: 'Sai uma cena nova, já mobiliada. Os andares e o porão ficam à direita, na mesma cena: a escada leva de um ao outro. O relevo é só desenho: a altura você calcula nos dados. O Estilo do bloco Ambiente ainda não muda o forte: cada planta já vem com o povo dela.',
+    relevoTxt: 'Com relevo', dica: '"Gerar outro" sorteia outro forte com a mesma planta: muda o contorno, as torres e as salas.', nota: 'Sai uma cena nova, já mobiliada. Os andares e o porão ficam à direita, na mesma cena: a escada leva de um ao outro. O relevo é só desenho: a altura você calcula nos dados. O jeito do forte vem do povo, não do Estilo do bloco Ambiente.',
     feito: sc => `"${sc.name}" criada: os portões abrem com dois cliques, e os andares estão à direita do mapa.` };
-  return { PLANTAS, POVOS, POVO_DA, TERRENOS, LUGAR, gerar, criar, resumo, arruma };
+  // (lote 465) as outras plantas e os outros povos entram por aqui (10gcb)
+  const kit = { ruido, dentroPoli, distSeg, distLinha, novo, paredes, muralha, torre, casa, degraus, objeto, espalha, emSala, mata }, junta = (id, n, tx, povo, fn) => { PLANTAS.push([id, n, tx]); POVO_DA[id] = povo; GERA[id] = fn; };
+  return { kit, junta, PLANTAS, POVOS, POVO_DA, TERRENOS, LUGAR, gerar, criar, resumo, arruma };
+})();
+/* ---------------------------------------------------------------
+   10gcb. OS FORTES, a segunda parte (lote 465) — os povos (o material, as torres, o chão e a marca de cada um) e as outras seis plantas:
+   triângulo na água, degraus na encosta, octógono com jardim, forte-ponte, estrela e a roda na pradaria. Tudo em cima do 10gca.
+   --------------------------------------------------------------- */
+(() => {
+  const { ruido, dentroPoli, distLinha, novo, muralha, torre, casa, degraus, objeto, espalha, mata, paredes } = Fortes.kit, TAU = Math.PI * 2, um = v => Math.round(v * 10) / 10;
+
+  /* ================= os povos ================= */
+  // a marca de cada um, com uns 3 quadrados de raio; as notas só o mestre vê
+  const conta = (K, id, x, y, s, n, notas) => K.p.objetos.push({ id, x: Math.round(x - s / 2), y: Math.round(y - s / 2), s, n, notas: 'A marca deste forte (proposta): ' + notas });
+  const base = (K, x, y, r, cor, d, tapa) => { K.O.push(['O', x, y, r, 1], ['run', x, y, r * 0.86, cor, d]); K.tapa(x, y, tapa || 1.4); };
+  const P = Fortes.POVOS;
+  Object.assign(P, {
+    lushras: { n: 'Ordem de Lushras', est: 'sal', tel: 'cruz', forma: { g: 'o' }, mat: { g: 'Y', j: 'Y', '.': 'Y', t: 'Y', S: 'Y' }, arv: [2], poucas: 6, bioma: 'sal', tap: '#8e1c24', pl: 'octogono', nome: 'Cidadela da Ordem de Lushras', luz: '#ffe08a',
+      marca: (K, x, y) => { base(K, x, y, 3.4, '#ffe08a', 4); conta(K, 'fonteSagrada', x, y, 2, 'O Selo Imaculado', 'a água do selo turva quando alguém marcado por sombra ou resíduo chega perto.'); } },
+    kitsune: { n: 'Kitsunes', est: 'kitsune', tel: 'ardosia', pag: true, mat: { S: 'g' }, arv: [4, 4, 0], bioma: 'campo', tap: '#7c1f2c', pl: 'degraus', nome: 'Castelo da Corte lunar', luz: '#a8d8ff',
+      marca: (K, x, y) => { K.chao((a, b) => { const d = Math.hypot(a - x, b - y); return d < 2.4 ? 'a' : d < 3.1 ? 'm' : null; }); K.O.push(['run', x, y, 2, '#dcefff', 8]); K.tapa(x, y, 3); for (const [a, b] of [[-4, -1], [3, -1], [-1, 3]]) objeto(K, 'lanternaPedra', x + a, y + b, 1); conta(K, 'orbe', x, y, 1, 'O Espelho da Lua', 'o espelho d\'água mostra a lua mesmo de dia, e mostra o espírito que acompanha quem olha.'); } },
+    orc: { n: 'Clãs Orcs', est: 'orc', tel: 'sape', forma: { g: 'q', r: 'q', o: 'q', l: 'q' }, pau: true, mat: { g: 'S', j: 'g', '.': 'S' }, arv: [0, 0, 2], poucas: 5, bioma: 'savana', tap: '#7a2016', pl: 'roda', nome: 'Forte dos Clãs Orcs', luz: '#ff5a3a',
+      marca: (K, x, y) => { base(K, x, y, 3.6, '#ff5a3a', 6); conta(K, 'tamborGuerra', x, y, 2, 'O Tambor de Blavas', 'quando alguém bate nele, todo Orc do forte sente a Fúria subir.'); } },
+    konaito: { n: 'Konaitos', est: 'konaito', tel: 'areia', chi: true, forma: { g: 'o' }, mat: { g: 'A', j: 'S', '.': 'A', t: 't' }, arv: [3], poucas: 3, bioma: 'deserto', tap: '#3b2a5e', pl: 'ponte', nome: 'Fortaleza do Eco', luz: '#ffc86a',
+      marca: (K, x, y) => { base(K, x, y, 3.4, '#ffc86a', 8); conta(K, 'sinoTemplo', x, y, 2, 'O Sino do Eco', 'uma ordem dita perto dele é ouvida no forte inteiro.'); } },
+    silk: { n: 'Silks', est: 'silk', tel: 'chumbo', esguia: true, forma: { g: 'r', q: 'o' }, mat: {}, arv: [0, 5], bioma: 'campo', tap: '#4c2f86', pl: 'octogono', nome: 'Bastião da Academia', luz: '#b48cff',
+      marca: (K, x, y) => { base(K, x, y, 3.6, '#b48cff', 7); conta(K, 'globoCeleste', x, y, 2, 'A Esfera de Astus', 'gira sozinha e para na direção de quem acabou de usar magia.'); } },
+    antro: { n: 'Antros', est: 'antro', tel: 'verde', pau: true, forma: { g: 'r', q: 'r', o: 'r', l: 'r' }, telTudo: true, mat: {}, arv: [0, 5, 5], bioma: 'floresta', tap: '#3f5a2a', pl: 'roda', nome: 'Refúgio dos Antros', luz: '#8ff0a0',
+      marca: (K, x, y) => { K.O.push(['run', x, y, 3.8, '#8ff0a0', 9], ['T', x, y, 2.6, 5, 1]); K.tapa(x, y, 1.8); conta(K, 'altarMusgo', x, y + 3, 1, 'A Árvore-mãe', 'as folhas viram para o lado de onde vem o perigo.'); } },
+    kobold: { n: 'Kobolds', est: 'kobold', tel: 'sape', pau: true, forma: { g: 'q', r: 'q', o: 'q', l: 'q' }, mat: { g: 'y', j: 'l', '.': 'y' }, arv: [2], poucas: 3, bioma: 'enxofre', tap: '#7a6a1c', pl: 'triangulo', nome: 'Forte dos Kobolds', luz: '#ffe23a',
+      marca: (K, x, y) => { base(K, x, y, 3.2, '#ffe23a', 5); conta(K, 'idolo', x, y, 2, 'O Olho de Hodvar', 'acende quando alguém passa sem dizer "ave Hodvar".'); } },
+    sombras: { n: 'Felinos e vampiros', est: 'vampiro', tel: 'chumbo', forma: { g: 'l', o: 'l' }, mat: { j: '.' }, arv: [2, 2, 1], bioma: 'floresta', tap: '#6a1024', pl: 'degraus', nome: 'Castelo do Crepúsculo', luz: '#ff4a5e',
+      marca: (K, x, y) => { K.O.push(['O', x, y, 3.8, 1], ['run', x, y, 3, '#ff4a5e', 7], ['disco', x, y - 1.6, 1.8, '#e0485a']); K.tapa(x, y, 1.6); conta(K, 'orbe', x, y, 1, 'A Lua de Sangue', 'enquanto ela flutua, o sol não entra nos muros.'); } },
+    mercador: { n: 'Mercadores', est: 'mercador', tel: 'barro', mat: { j: 'A' }, arv: [0, 3], bioma: 'costa', tap: '#1f6470', pl: 'triangulo', nome: 'Forte do Concílio', luz: '#ffd98a',
+      marca: (K, x, y) => { K.O.push(['O', x, y, 3.2, 1], ['tf', x, y + 0.6, 1.5, 'o', 4.6, 'mercador', 'cobre', 0], ['run', x, y, 2.9, '#ffd98a', 12]); K.tapa(x, y, 1.6); conta(K, 'lanterna', x, y + 2, 1, 'O Farol das Dívidas', 'a luz pisca quando um devedor do Concílio entra no forte.'); } },
+    ordens: { n: 'Ordens de Kleshor\'bas', est: 'ordens', tel: 'pedra', forma: { r: 'q', g: 'l' }, mat: { j: 'S' }, arv: [0], poucas: 2, bioma: 'campo', tap: '#5c1c18', pl: 'estrela', nome: 'Forte das Ordens', luz: '#ff8a5a',
+      marca: (K, x, y) => { base(K, x, y, 3.4, '#ff8a5a', 5); conta(K, 'estandarte', x, y, 2, 'O Estandarte de Ferro', 'enquanto ele estiver de pé, os soldados do forte não fogem.'); } },
+  });
+  const marca = (K, x, y) => { if (K.S.marca) return K.S.marca(K, x, y); if (K.S.est === 'anao') { base(K, x, y, 3.4, '#ffb24a', 6); conta(K, 'bigorna', x, y, 1, 'A Bigorna das Runas', 'a runa batida nela brilha até o próximo amanhecer.'); return 0; } if (K.S.est === 'ruina') { K.O.push(['O', x, y, 3.8, 1], ['run', x, y, 3, '#bfe6ff', 8], ['disco', x, y - 1.6, 1.8, '#cfe6f6']); K.tapa(x, y, 1.6); return 0; } base(K, x, y, 3.4, '#6fc4ff', 5); K.O.push(['C', x, y - 0.6, 1.15, 1]); conta(K, 'orbe', x, y, 1, 'O Farol do Juramento', 'o cristal acende quando alguém jura em falso dentro dos muros.'); return 0; };
+
+  /* ================= o que as plantas repartem ================= */
+  const inicio = (W, H, o, mat) => { const K = novo(W, H, o.seed, o, mat || 'g'); K.andares_ = []; K.V = k => ruido(k * 7.3 + 0.5, 3.1, 1, K.sd + 900); K.D = (k, a, b) => a + Math.floor(K.V(k) * 0.999 * (b - a + 1)); K.mex = (k, l) => l.map((x, i) => [K.V(k * 10 + i), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return K; };
+  const campo = (K, x, y) => (ruido(x, y, 7, K.sd + 21) > 0.62 ? 't' : ruido(x, y, 9, K.sd + 23) > 0.6 ? 'j' : 'g');
+  function poe(K, w, h, on, ax, ay, cfg, ex) {      // o prédio no lugar livre mais perto de (ax, ay)
+    let m = null; const cabe = (x, y) => { for (let j = y - 1; j <= y + h; j++) for (let i = x - 1; i <= x + w; i++) if (!on(i + 0.5, j + 0.5) || !K.livreR(i, j, 1, 1)) return false; return true; };
+    for (let y = 2; y < K.H - h - 2; y++) for (let x = 2; x < K.W - w - 2; x++) { const d = Math.hypot(x + w / 2 - ax, y + h / 2 - ay); if ((!m || d < m[2]) && cabe(x, y)) m = [x, y, d]; }
+    if (!m) return null; casa(K, m[0], m[1], w, h, Object.assign({ corredor: false, frente: 's' }, cfg), ex || {}); return m;
+  }
+  const SO = { min: 9, max: 9 }, um1 = (sala, f, ex) => Object.assign({ entrada: sala, frente: f || 's' }, SO, ex);
+  // os prédios de serviço: cada forte sorteia a ordem
+  const SERV = [[8, 6, 'estabulo', { janelas: false, pisoBase: 'terra' }], [6, 6, 'oficina', { janelas: false }], [7, 7, 'tavernaSalao', { pisoBase: 'madeira' }], [8, 6, 'dormitorio', { pisoBase: 'madeira' }], [6, 6, 'arsenal', {}], [6, 5, 'deposito', { pisoBase: 'madeira' }], [8, 6, 'capela', {}], [6, 6, 'cozinha', {}]];
+  const servicos = (K, on, pts, k) => { const l = K.mex(k || 40, SERV); pts.forEach(([x, y, f], i) => { const q = l[i % l.length]; poe(K, q[0], q[1], on, x, y, um1(q[2], f, q[3])); }); };
+  const portao = (K, x, y, ang, r, alt, vao) => { const a = ang * Math.PI / 180; for (const z of [-1, 1]) torre(K, x + Math.cos(a) * z * (vao || 3.1), y + Math.sin(a) * z * (vao || 3.1), r || 1.6, 'q', alt || 2.5, K.S.est, 'ardosia', ang); K.p.objetos.push({ id: K.S.pau ? 'portaoMadeira' : 'grade', x: Math.round(x - 1), y: Math.round(y - 1), s: 2, rot: Math.round(ang) }); };
+  const menagem = (K, x, y, w, h, ex) => casa(K, x, y, w, h, Object.assign({ frente: 's', entrada: 'salao', corredor: h >= 9, min: 5, max: 7, papeis: K.mex(60, ['cozinha', 'reuniao', 'guarda', 'biblioteca', 'capela']), resto: ['deposito'], janelas: true }, ex && ex.cfg), Object.assign({ nome: 'Menagem', cima: [K.mex(61, ['sala', 'quartoSenhor', 'escritorio', 'banheiro', 'quarto']), K.mex(62, ['vigia', 'arsenal', 'dormitorio'])], porao: K.mex(63, ['guarda', 'cela', 'cela', 'adega', 'cofreForte']) }, ex));
+  const pecas = (K, l) => { for (const [id, x, y, t, rot] of l) objeto(K, id, Math.round(x), Math.round(y), t || 1, rot || 0); };
+  const VIDA = [['caixote', 1], ['barril', 1], ['pilhaLenha', 1, 'r'], ['sacos', 1], ['banco', 1], ['boneco', 1], ['alvo', 1], ['cavaleteArmas', 1], ['feno', 1]];
+  const outra = (K, x, y, n, tx) => K.marca('interesse', x, y, n, tx);
+  const fimP = (K, x, nome) => { K.p.chegada = [x, K.H - 1]; if (nome) K.p.nomeForte = nome; return K; };
+
+  /* ================= o triângulo na água ================= */
+  function triangulo(o) {
+    const K = inicio(78, 70, o, 'a'), { W, H, S } = K, est = S.est, cx = 39, A = [cx, 57], B = [K.D(1, 11, 15), K.D(2, 14, 17)], C = [K.D(3, 63, 67), K.D(4, 14, 17)], tri = [A, C, B], dT = (x, y) => (dentroPoli(tri, x, y) ? -1 : 1) * distLinha(tri, x, y, 1);
+    const margem = (x, y) => { const d = dT(x, y) + (ruido(x, y, 6, K.sd + 3) - 0.5) * 5; return d - 10 - Math.max(0, 40 - y) * 1.2; };      // positivo: terra firme
+    K.chao((x, y) => { const d = dT(x, y); if (d < 1.4) return d < -1.2 ? 'P' : 'G'; const m = margem(x, y); return m > 0 ? (m < 1.6 ? 'A' : campo(K, x, y)) : 'a'; }); K.alt((x, y) => (dT(x, y) < 1.4 ? 1 : 0));
+    K.via([[cx + 2, H], [cx, 68], [cx, 64]], 3, 'e', 'gjtA'); K.O.push(['B', cx, 57.5, cx + 0.3, 67.5, S.pau ? 'madeira' : 'pedra', 3]); K.livraCaminho([[cx, 70], [cx, 30]], 1.6);
+    const cais = o.entradas > 1 ? [(A[0] + B[0]) / 2 - 1, (A[1] + B[1]) / 2 - 2] : null, t = cais && (cais[1] - B[1]) / (A[1] - B[1]); if (cais) { cais[0] = B[0] + (cx - 4 - B[0]) * t; K.O.push(['B', cais[0] - 9, cais[1], cais[0] + 0.6, cais[1] + 0.3, 'pier', 2], ['v', cais[0] - 6, cais[1] + 2.6, 3.4]); outra(K, cais[0], cais[1], 'O cais', 'Uma porta pequena na muralha, só para barcos: ninguém vigia direito.'); K.livraCaminho([cais, [cais[0] + 5, cais[1]]], 1.2); }
+    muralha(K, [[cx - 4, 55], B, C, [cx + 4, 55]], { est, alt: 1.5, larg: 1.7, vaos: cais ? [[cais[0], cais[1], 0.9]] : [] }); muralha(K, [[cx - 4, 56.4], [cx + 4, 56.4]], { est, alt: 1.6, larg: 1.6, vaos: [[cx, 56.4, 1.8]] });
+    for (const q of [B, C]) torre(K, q[0], q[1] + 1, 3.1, 'r', 3, est, 'ardosia'); for (const z of [-1, 1]) torre(K, cx + z * 4.4, 56, 2.2, 'r', 3, est, 'ardosia'); K.p.objetos.push({ id: S.pau ? 'portaoMadeira' : 'grade', x: cx - 1, y: 55, s: 2 });
+    const mw = K.D(5, 19, 22); menagem(K, Math.round(cx - mw / 2), 19, mw, 11); const on = (x, y) => dT(x, y) < -2.2 && y < 53;
+    marca(K, cx, 37.5); servicos(K, on, [[27, 34, 'l'], [51, 34, 'o'], [cx, 45, 's']]);
+    pecas(K, [['braseiro', cx - 3, 31], ['braseiro', cx + 2, 31], ['estandarte', cx - 5, 31], ['estandarte', cx + 4, 31], ['balista', B[0] + 7, B[1] + 3, 2], ['balista', C[0] - 9, C[1] + 3, 2]]); espalha(K, 14, VIDA, on);
+    mata(K, 40, (x, y) => margem(x, y) > 2.4 && y > 32 && Math.abs(x - cx) > 3.5); mata(K, 16, (x, y) => dT(x, y) > 3 && dT(x, y) < 14 && margem(x, y) < -1 && Math.abs(x - cx) > 3 && !(cais && Math.hypot(x - cais[0] + 5, y - cais[1]) < 6), 'rocha'); return fimP(K, cx + 2);
+  }
+
+  /* ================= os degraus na encosta ================= */
+  function degrausP(o) {
+    const K = inicio(80, 72, o), { W, H, S } = K, est = S.est, lado = K.V(1) < 0.5, g = lado ? [24, 56, 24] : [22, 58, 26], xs = [7, 24, 40, 56, 73], onda = k => xs.map((x, i) => [x, [27, 44, 60][k] + (i % 4 ? K.D(20 + k * 5 + i, -1, 1) : 0)]), L = [0, 1, 2].map(onda);
+    const yE = (k, x) => { const l = L[k]; let i = 0; while (i < 3 && x > l[i + 1][0]) i++; const u = clamp((x - l[i][0]) / (l[i + 1][0] - l[i][0]), 0, 1); return l[i][1] + (l[i + 1][1] - l[i][1]) * u; }, nivel = (x, y) => (y < yE(0, x) ? 3 : y < yE(1, x) ? 2 : y < yE(2, x) ? 1 : 0), penha = (x, y) => y < 4.5 + ruido(x, 1, 5, K.sd) * 1.6 || x < 5 + (ruido(1, y, 5, K.sd + 2) - 0.5) * 2.4 || x > 75 + (ruido(2, y, 5, K.sd + 4) - 0.5) * 2.4;
+    K.chao((x, y) => { const n = nivel(x, y); if (n && penha(x, y)) return 'G'; if (n === 3) return 'P'; if (n) return ruido(x, y, 6, K.sd + 11) > 0.6 ? 'j' : 'g'; return y < yE(2, x) + 2.6 ? 'G' : campo(K, x, y); }); K.alt((x, y) => { const n = nivel(x, y); return n && penha(x, y) ? Math.min(5, n + 2) : n; });
+    const y1 = yE(2, g[0]), y2 = yE(1, g[1]), y3 = yE(0, g[2]), via = [[40, H], [34, 68], [g[0], 66], [g[0], y1 - 5], [g[0] + (g[1] - g[0]) * 0.5, y1 - 7], [g[1], y2 + 5], [g[1], y2 - 5], [40, y2 - 6], [g[2], y3 + 5], [g[2], y3 - 4], [40, 22]];
+    K.via(via, 2.8, 'r'); degraus(K, via, 3.2); K.livraCaminho(via, 1.7); const lat = o.entradas > 1 ? 36 : 0;
+    L.forEach((l, k) => { const gx = [g[2], g[1], g[0]][k], gy = yE(k, gx) - 1.7; muralha(K, l.map(q => [q[0], q[1] - 1.7]), { est, alt: 1.3, larg: 1.5, vaos: [[gx, gy, 1.8]] }); portao(K, gx, gy, 0, 1.5, 2.6); for (const i of [0, 4]) torre(K, l[i][0], l[i][1] - 1.7, 2, 'q', 2.5, est, 'ardosia'); for (const i of [1, 2, 3]) if (Math.abs(l[i][0] - gx) > 6) torre(K, l[i][0], l[i][1] - 1.7, 1.6, 'r', 2.1, est, K.V(30 + k * 3 + i) < 0.5 ? 'ardosia' : 0); });
+    muralha(K, [[7, 6], [7, L[2][0][1] - 1.7]], { est, alt: 1.2, larg: 1.3 }); muralha(K, [[73, 6], [73, L[2][4][1] - 1.7]], { est, alt: 1.2, larg: 1.3, vaos: lat ? [[73, lat, 0.9]] : [] }); K.inv(7, 6, 73, 6);
+    if (lat) { outra(K, 73, lat, 'A trilha do penhasco', 'Um caminho de cabra pela pedra, até uma porta estreita no muro do meio.'); K.via([[80, 40], [76, 38], [73, lat], [69, lat]], 1.3, 't'); K.livraCaminho([[80, 40], [73, lat], [68, lat]], 1.2); }
+    const mw = 18, mx = K.D(6, 28, 36); menagem(K, mx, 8, mw, 12, { alt: 3 }); for (const [x, y] of [[mx - 0.8, 8], [mx + mw + 0.8, 8], [mx - 0.8, 20.3], [mx + mw + 0.8, 20.3]]) torre(K, x, y, 1.7, 'q', 3, est, 'ardosia');
+    marca(K, mx > 32 ? 17.5 : 61.5, 14.5); const T = (k, y0, y1b) => (x, y) => x > 9 && x < 71 && y > y0 + 1.6 && y < yE(k, x) - 3.4;
+    servicos(K, (x, y) => x > 9 && x < 71 && y > yE(0, x) + 1.8 && y < yE(1, x) - 3.6, [[12, 34, 's'], [44, 32, 's'], [66, 33, 's']], 41); servicos(K, (x, y) => x > 9 && x < 71 && y > yE(1, x) + 1.8 && y < yE(2, x) - 3.6, [[13, 51, 's'], [42, 50, 's'], [64, 51, 's']], 42); void T;
+    if (S.pag) pecas(K, [['torii', 33, 67, 2], ['torii', g[1] - 1, y2 + 5, 2], ['bonsai', mx + 2, 21], ['bonsai', mx + mw - 3, 21], ['jardimPedras', 30, 38, 2], ['mesaCha', 36, 38], ['gongo', mx - 4, 21]]); else pecas(K, [['estandarte', mx + 3, 21], ['estandarte', mx + mw - 4, 21], ['balista', 20, 40, 2], ['balista', 50, 40, 2]]);
+    via.slice(3).forEach(([x, y], i) => objeto(K, S.pag ? 'lanternaPedra' : 'posteLampiao', Math.round(x + (i % 2 ? 2.4 : -3)), Math.round(y), 1)); const dentro = (x, y) => nivel(x, y) > 0 && x > 9 && x < 71 && y > 7; espalha(K, 20, VIDA, dentro);
+    mata(K, 26, (x, y) => dentro(x, y) && nivel(x, y) < 3 && y < yE(nivel(x, y) === 2 ? 1 : 2, x) - 3); mata(K, 46, (x, y) => !nivel(x, y) && y > yE(2, x) + 3 && distLinha(via, x, y) > 3); mata(K, 24, (x, y) => penha(x, y) && !(lat && Math.hypot(x - 76, y - 38) < 4), 'rocha'); return fimP(K, 40);
+  }
+
+  /* ================= o octógono com jardim ================= */
+  function octogono(o) {
+    const K = inicio(78, 74, o), { H, S } = K, est = S.est, cx = 39, cy = 37, oc = (x, y) => { const a = Math.abs(x - cx), b = Math.abs(y - cy); return Math.max(a, b, (a + b) * 0.7071); }, R = 26.6, pts = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = (22.5 + 45 * k) * Math.PI / 180, q = R / Math.cos(Math.PI / 8); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; }), fosso = K.V(1) < 0.7;
+    K.chao((x, y) => { const d = oc(x, y), h2 = Math.hypot(x - cx, y - cy); if (d < R) { if (h2 < 11.5) { const ang = Math.abs(Math.atan2(y - cy, x - cx) % (Math.PI / 2)), trilha = Math.min(Math.abs(x - cx), Math.abs(y - cy)) < 1.2 || h2 < 4.6 || h2 > 10.4; void ang; return trilha ? 'D' : h2 > 8.6 && h2 < 9.8 ? 'F' : 'j'; } return 'P'; } if (d < R + 1.4) return 'G'; if (d < R + 5 + (ruido(x, y, 2.5, K.sd + 6) - 0.5) * 1.6) return fosso ? 'a' : 'G'; return campo(K, x, y); });
+    K.alt((x, y) => { const d = oc(x, y); return d < R + 1.4 ? 1 : d < R + 5 ? (fosso ? 0 : -1) : 0; });
+    const yS = cy + R; K.via([[cx - 3, H], [cx, yS + 6], [cx, yS + 4]], 3, 'e', 'gjtYGAS'); K.O.push(['B', cx, yS + 0.7, cx + 0.3, yS + 5.6, 'pedra', 3]); K.livraCaminho([[cx, H], [cx, cy + 5]], 1.6);
+    const xL = cx + R, yL = cy + 9.4, dois = o.entradas > 1; if (dois) { K.O.push(['B', xL + 0.7, yL, xL + 5.6, yL + 0.3, 'madeira', 1.6]); outra(K, xL, yL, 'A porta do jardineiro', 'Uma porta baixa atrás do prédio do lado, com uma prancha por cima do fosso.'); K.livraCaminho([[xL - 3, yL], [78, yL]], 1); }
+    muralha(K, pts, { fech: 1, est, alt: 1.6, larg: 1.8, vaos: [[cx, yS, 1.9]].concat(dois ? [[xL, yL, 0.9]] : []) }); const f8 = K.V(2) < 0.5; pts.forEach((q, i) => torre(K, q[0], q[1], i % 2 && f8 ? 2 : 2.4, 'o', i % 2 && f8 ? 2.2 : 2.9, est, i % 2 && f8 ? 0 : 'ardosia')); portao(K, cx, yS, 0, 1.6, 2.7);
+    const cap = S.est === 'sal'; menagem(K, 29, 14, 20, 11, cap ? { cfg: { entrada: 'capela', papeis: K.mex(60, ['cozinha', 'reuniao', 'guarda', 'biblioteca', 'arsenal']) } } : {}); const la = K.mex(64, ['dormitorio', 'refeitorio', 'arsenal', 'biblioteca', 'oficina', 'cozinha']);
+    casa(K, 15, 30, 9, 15, { frente: 'l', manual: [{ x: 0, y: 0, w: 9, h: 7, papel: la[0] }, { x: 0, y: 7, w: 9, h: 8, papel: la[1] }], corredor: false }, {}); casa(K, 54, 30, 9, 15, { frente: 'o', manual: [{ x: 0, y: 0, w: 9, h: 8, papel: la[2] }, { x: 0, y: 8, w: 9, h: 7, papel: la[3] }], corredor: false }, {});
+    K.depois = () => K.chao((x, y) => { const h2 = Math.hypot(x - cx, y - cy); return h2 > 4.6 && h2 < 10.4 && Math.min(Math.abs(x - cx), Math.abs(y - cy)) >= 1.2 ? (h2 > 8.6 && h2 < 9.8 ? 'F' : 'j') : null; });      // (o jardim é verde até no sal)
+    marca(K, cx, cy); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = cx + sx * 5, y = cy + sy * 5; K.O.push(['T', um(x), um(y), 1.15, S.arv && S.arv.includes(4) ? 4 : 0, 1]); K.tapa(x, y, 0.8); objeto(K, 'bancoPedra', x + (sx < 0 ? 1 : -2), y + (sy < 0 ? -3 : 2), 1); objeto(K, 'floreira', x + (sx < 0 ? -3 : 2), y, 1); }
+    const patio = (x, y) => oc(x, y) < R - 2.4 && Math.hypot(x - cx, y - cy) > 12.4; servicos(K, patio, [[25, 53, 's'], [53, 53, 's']]); pecas(K, [['estandarte', cx - 5, 26], ['estandarte', cx + 4, 26], ['braseiro', cx - 3, 26], ['braseiro', cx + 2, 26], ['armaduraSuporte', cx - 4, 57], ['armaduraSuporte', cx + 3, 57]]); espalha(K, 12, VIDA, patio);
+    mata(K, 60, (x, y) => oc(x, y) > R + 6.4 && Math.abs(x - cx + 1) > 3.4 && !(dois && y > yL - 2 && y < yL + 2 && x > cx)); mata(K, 10, (x, y) => oc(x, y) > R + 5.6 && Math.abs(x - cx) > 3, 'pedra'); return fimP(K, cx - 3);
+  }
+
+  /* ================= o forte-ponte ================= */
+  function ponte(o) {
+    const K = inicio(82, 66, o), { W, H, S } = K, est = S.est, dois = o.entradas > 1, bO = y => 28 + (ruido(1, y, 7, K.sd + 3) - 0.5) * 5, bL = y => 54 + (ruido(4, y, 7, K.sd + 5) - 0.5) * 5, Y0 = 21, Y1 = 44, tab = (x, y) => x > 21 && x < 61 && y > Y0 && y < Y1, rio = y => 41 + (ruido(9, y, 9, K.sd + 7) - 0.5) * 7;
+    K.chao((x, y) => { if (tab(x, y)) return Math.abs(y - 32.5) < 1.7 ? 'R' : 'P'; const a = x - bO(y), b = bL(y) - x; if (a > 0 && b > 0) return Math.abs(x - rio(y)) < 4 ? 'a' : Math.min(a, b) < 3 ? 'k' : 'G'; return Math.min(Math.abs(a), Math.abs(b)) < 1.8 ? 'G' : campo(K, x, y); });
+    K.alt((x, y) => { if (tab(x, y)) return 1; const m = Math.min(x - bO(y), bL(y) - x); return m > 1.4 ? -2 : m > 0 ? -1 : m > -9 && x > 18 && x < 64 + (ruido(2, y, 5, K.sd + 17) - 0.5) * 6 ? 1 : 0; }); K.O.push(['arc', 27, Y1, 55, Y1 + 3.1, est, 4]);
+    const ent = [[0, 36], [8, 34], [16, 32.5], [21, 32.5]], sai = [[61, 32.5], [68, 32.5], [75, 31], [82, 30]]; K.via(ent, 3, 'e'); degraus(K, ent, 3.4); if (dois) { K.via(sai, 3, 'e'); degraus(K, sai, 3.4); } K.livraCaminho([[0, 36], [8, 34], [16, 32.5], [61, 32.5]], 2);
+    muralha(K, [[22, Y0 + 1], [60, Y0 + 1]], { est, alt: 1.3, larg: 1.6 }); muralha(K, [[22, Y1 - 0.8], [60, Y1 - 0.8]], { est, alt: 1.3, larg: 1.6 }); muralha(K, [[22, Y0 + 1], [22, Y1 - 0.8]], { est, alt: 1.4, larg: 1.8, vaos: [[22, 32.5, 1.9]] }); muralha(K, [[60, Y0 + 1], [60, Y1 - 0.8]], { est, alt: 1.4, larg: 1.8, vaos: dois ? [[60, 32.5, 1.9]] : [] });
+    for (const x of [22, 60]) { for (const y of [Y0 + 1, Y1 - 0.6]) torre(K, x, y, 2.6, 'r', 3, est, 'ardosia'); if (x === 22 || dois) portao(K, x, 32.5, 90, 1.7, 2.7, 3.7); } torre(K, 41, Y0 + 0.6, 1.8, 'g', 2.4, est, 0, 270); torre(K, 41, Y1 - 0.4, 1.8, 'g', 2.4, est, 0, 90); if (dois) outra(K, 60, 32.5, 'O portão do outro lado', 'A estrada passa por dentro do forte: quem quer atravessar o desfiladeiro passa pelos dois portões.');
+    const la = K.mex(65, ['guarda', 'arsenal', 'cozinha', 'reuniao', 'oficina', 'biblioteca', 'tavernaSalao']), c2 = (x, y, w, h, f, a, b, ex) => casa(K, x, y, w, h, { frente: f, manual: [{ x: 0, y: 0, w: Math.floor(w / 2), h, papel: a }, { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, papel: b }], corredor: false }, ex);
+    c2(25, 23, 12, 7, 's', 'salao', la[0], { nome: 'Comando', alt: 1, cima: [K.mex(61, ['quartoSenhor', 'escritorio'])], porao: ['guarda', 'cela', 'cela'] }); c2(45, 23, 12, 7, 's', la[1], la[2], { nome: 'Casa do leste', alt: 1, cima: [['dormitorio', 'banheiro']] }); c2(25, 35, 12, 6, 'n', 'dormitorio', la[3], { alt: 1 }); c2(45, 35, 12, 6, 'n', la[4], 'deposito', { alt: 1 });
+    marca(K, 41, 27.5); pecas(K, [['posteLampiao', 23, 30], ['posteLampiao', 58, 30], ['balista', 40, 38, 2, 180], ['caixote', 38, 38], ['barril', 43, 39], ['braseiro', 38, 30], ['braseiro', 43, 30], ['estandarte', 38, 24], ['estandarte', 43, 24]]);
+    const oeste = (x, y) => x < bO(y) - 2 && x > 1 && !tab(x, y) && x < 20; pecas(K, [['tendaComando', 11, 25, 2], ['barraca', 6, 27, 2], ['barraca', 14, 40, 2], ['barraca', 9, 42, 2], ['fogueira', 11, 39], ['carroca', 5, 38, 2], ['cavalosFrisa', 17, 28, 2], ['cavalosFrisa', 17, 37, 2]]); espalha(K, 8, VIDA, (x, y) => oeste(x, y) && y > 22 && y < 46);
+    const margem = (x, y) => (x < bO(y) - 2 || x > bL(y) + 2) && !(x > 18 && x < 64 && y > Y0 - 3 && y < Y1 + 4); mata(K, 60, (x, y) => margem(x, y) && distLinha(ent, x, y) > 3 && distLinha(sai, x, y) > 3 && !(x < 20 && y > 23 && y < 45)); mata(K, 26, (x, y) => { const m = Math.min(x - bO(y), bL(y) - x); return m > 0.8 && Math.abs(x - rio(y)) > 4.6 && !tab(x, y) && !(y > 40 && y < 50); }, 'rocha');
+    const v = fimP(K, 0); K.p.chegada = [1, 37]; return v;
+  }
+
+  /* ================= a estrela ================= */
+  function estrela(o) {
+    const K = inicio(80, 74, o), { H, S } = K, est = S.est, cx = 40, cy = 38, pol = (r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r], vs = [54, 126, 198, 270, 342].map(a => a * Math.PI / 180), rt = K.D(1, 30, 33), pts = [];
+    for (const a of vs) pts.push(pol(20.5, a - 0.31), pol(24.6, a - 0.36), pol(rt, a), pol(24.6, a + 0.36), pol(20.5, a + 0.31)); const dE = (x, y) => (dentroPoli(pts, x, y) ? -1 : 1) * distLinha(pts, x, y, 1);
+    K.chao((x, y) => { const d = dE(x, y); return d < -1 ? (Math.hypot(x - cx, y - cy) < 17 + (ruido(x, y, 4, K.sd + 5) - 0.5) * 2 ? 'P' : 'g') : d < 1.3 ? 'G' : d < 4.8 ? 't' : campo(K, x, y); }); K.alt((x, y) => { const d = dE(x, y); return d < 1.3 ? 1 : d < 4.8 ? -1 : 0; });
+    const yS = pts[4][1]; K.via([[cx + 4, H], [cx, yS + 9], [cx, yS + 5]], 3, 'e'); K.O.push(['B', cx, yS + 0.8, cx + 0.3, yS + 6, 'madeira', 3]); K.livraCaminho([[cx + 4, H], [cx, yS + 9], [cx, cy + 6]], 1.6);
+    const dois = o.entradas > 1, m = [(pts[19][0] + pts[20][0]) / 2, (pts[19][1] + pts[20][1]) / 2]; if (dois) { outra(K, m[0], m[1], 'A poterna', 'A saída escondida da guarnição: dá no fundo do fosso seco, entre duas pontas.'); K.livraCaminho([[m[0] - 3, m[1] + 4], m, [m[0] + 3, m[1] - 4]], 1); }
+    muralha(K, pts, { fech: 1, est, alt: 1.4, larg: 2.2, vaos: [[cx, yS, 1.9]].concat(dois ? [[m[0], m[1], 0.9]] : []) }); portao(K, cx, yS, 0, 1.6, 2.6); const vig = K.V(2) < 0.5; vs.forEach((a, i) => { const q = pol(rt - 0.6, a); torre(K, q[0], q[1], 1.45, 'r', 2, est, 'ardosia'); if (vig || i === 3) for (const z of [1, 3]) torre(K, pts[i * 5 + z][0], pts[i * 5 + z][1], 1.4, 'r', 1.8, est, 0); const c = pol(24, a); objeto(K, i % 2 ? 'balista' : 'canhao', Math.round(c[0] - (i % 2 ? 1 : 0)), Math.round(c[1]), i % 2 ? 2 : 1, Math.round(a * 180 / Math.PI / 90 + 1) * 90 % 360); });
+    menagem(K, 32, 25, 17, 11); marca(K, cx, 43); const on = (x, y) => dE(x, y) < -2.6; servicos(K, on, [[23, 34, 'l'], [57, 34, 'o'], [27, 47, 's'], [54, 47, 's'], [24, 25, 's'], [57, 26, 's']]);
+    pecas(K, [['estandarte', 36, 37], ['estandarte', 44, 37], ['braseiro', 37, 37], ['braseiro', 43, 37], ['barrisPolvora', 34, 50], ['barrisPolvora', 46, 50], ['catapulta', 33, 40, 2]]); espalha(K, 18, VIDA, on);
+    mata(K, 60, (x, y) => dE(x, y) > 6.4 && distLinha([[cx + 4, H], [cx, yS + 9]], x, y) > 3); mata(K, 12, (x, y) => dE(x, y) > 1.8 && dE(x, y) < 4.4 && Math.abs(x - cx) > 3 && Math.hypot(x - m[0], y - m[1]) > 4, 'rocha'); return fimP(K, cx + 4);
+  }
+
+  /* ================= a roda na pradaria ================= */
+  function roda(o) {
+    const K = inicio(80, 72, o), { H, S } = K, est = S.est, cx = 40, cy = 36, rm = a => 1 + (ruido(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, 1.7, K.sd + 1) - 0.5) * 0.16, rel = (x, y) => { const dx = (x - cx) / 31, dy = (y - cy) / 27; return Math.hypot(dx, dy) / rm(Math.atan2(dy, dx)); }, bor = (a, k) => [um(cx + Math.cos(a) * 31 * rm(a) * k), um(cy + Math.sin(a) * 27 * rm(a) * k)], dois = o.entradas > 1, a2 = -0.35;
+    const vl = K.V(1) < 0.5; K.chao((x, y) => { const q = rel(x, y); if (Math.hypot(x - cx, y - cy - 2) < 7.4 + (ruido(x, y, 3, K.sd + 4) - 0.5)) return 'A'; if (q < 0.95) return ruido(x, y, 5, K.sd + 6) > 0.5 ? 't' : 'g'; if (q < 1.05) return 't'; if (q < 1.15) return 'e'; return ruido(x, y, 10, K.sd + 8) > 0.66 ? 'j' : ruido(x, y, 8, K.sd + 9) > 0.72 ? 't' : 'g'; });
+    K.alt((x, y) => { const q = rel(x, y); return q < 1.03 ? 1 : q < 1.15 ? -1 : 0; }); const gS = bor(Math.PI / 2, 0.98), gL = bor(a2, 0.98), via = [[cx - 5, H], [cx, gS[1] + 6], gS, [cx, cy + 9]];
+    K.chao((x, y) => (Math.abs(x - gS[0]) < 2.6 && y > gS[1] && y < gS[1] + 5.4 ? 'e' : dois && Math.abs(y - gL[1]) < 1.6 && x > gL[0] && x < gL[0] + 6 ? 'e' : null)); K.alt((x, y, v) => (v === -1 && (Math.abs(x - gS[0]) < 2.6 && y > cy || dois && Math.abs(y - gL[1]) < 1.6 && x > cx) ? 0 : null));
+    K.via(via, 3, 'e'); degraus(K, via, 3.4, true); K.livraCaminho(via, 1.8); if (dois) { K.via([[80, gL[1] + 3], [gL[0] + 5, gL[1]], [gL[0] - 4, gL[1] + 1]], 1.8, 'e'); K.livraCaminho([[80, gL[1] + 3], gL, [gL[0] - 5, gL[1] + 1]], 1.3); outra(K, gL[0], gL[1], 'O portão das feras', 'Por aqui sai a caça: fica aberto quando o bando está fora.'); }
+    const n = 28, anel = []; for (let k = 0; k <= n; k++) anel.push(bor(Math.PI / 2 + k / n * TAU, 0.98)); const vaos = [[gS[0], gS[1], 2]].concat(dois ? [[gL[0], gL[1], 1.4]] : []);
+    if (S.pau) { K.O.push(['pal', 0.8, [].concat(...anel), vaos, 1.4]); paredes(K, anel, false, vaos); for (let j = 0; j < H; j++) for (let i = 0; i < K.W; i++) if (distLinha(anel, i + 0.5, j + 0.5) < 0.9) K.ocupa(i, j, 1, 1); } else muralha(K, anel, { est, alt: 1.4, larg: 1.5, vaos });
+    portao(K, gS[0], gS[1], 0, 1.7, 3, 3.4); const nt = K.D(2, 5, 7); for (let k = 1; k <= nt; k++) { const a = Math.PI / 2 + k / (nt + 1) * TAU, q = bor(a, 0.97); if (!dois || Math.hypot(q[0] - gL[0], q[1] - gL[1]) > 5) torre(K, q[0], q[1], 1.6, 'q', 2.7, est, 'ardosia'); }
+    const hw = K.D(3, 16, 20); casa(K, Math.round(cx - hw / 2), 15, hw, 9, { frente: 's', entrada: 'salao', corredor: true, min: 5, max: 8, papeis: ['comandante', 'arsenal', 'cozinha'], resto: ['dormitorio'], janelas: false, pisoBase: 'madeira' }, { nome: 'Casa do chefe', porao: ['adega', 'cela', 'tunel'] });
+    marca(K, cx, cy + 2); const on = (x, y) => rel(x, y) < 0.86 && Math.hypot(x - cx, y - cy - 2) > 8.6; servicos(K, on, [[20, 32, 'l'], [59, 34, 'o'], [24, 47, 's'], [55, 47, 's']]);
+    for (let k = 0, f = 0; k < 60 && f < 9; k++) { const a = K.V(100 + k) * TAU, q = 0.55 + K.V(200 + k) * 0.25, [x, y] = bor(a, q), w = 3.4 + K.V(300 + k); if (!on(x, y)) continue; let ok = true; for (let j = Math.floor(y - w / 2 - 0.4); j <= y + w / 2 + 0.4; j++) for (let i = Math.floor(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++) if (!K.livreR(i, j, 1, 1)) ok = false; if (!ok) continue; K.O.push(['Y', x, y, um(w), um(w), S.est === 'ruina' || vl ? 'cabana' : 'tenda']); K.tapa(x, y, w / 2); f++; }
+    pecas(K, [['fogueira', cx - 8, cy + 8, 2], ['fogueira', cx + 8, cy - 5, 1], ['totem', cx - 4, 25], ['totem', cx + 3, 25], ['estandarte', cx - 6, 25], ['estandarte', cx + 5, 25], ['jaula', 61, 42, 2], ['jaula', 58, 43, 2], ['jaula', 60, 46, 2], ['cranios', cx - 2, 25], ['ringue', 28, 40, 2], ['pele', 30, 28], ['caldeirao', 46, 47], ['cavalosFrisa', 33, 68, 2], ['cavalosFrisa', 45, 68, 2]]); espalha(K, 26, VIDA.concat([['ossosChao', 1], ['pele', 1, 'r'], ['armasCaidas', 1]]), on);
+    mata(K, 60, (x, y) => rel(x, y) > 1.24 && distLinha(via, x, y) > 3 && !(dois && x > cx && Math.abs(y - gL[1] - 1) < 3.6)); mata(K, 16, (x, y) => rel(x, y) > 1.2 && distLinha(via, x, y) > 3 && !(dois && x > cx && Math.abs(y - gL[1] - 1) < 3.6), 'rocha'); return fimP(K, cx - 5);
+  }
+
+  Fortes.junta('triangulo', 'Triângulo na água', 'Três torres e um portão, cercados de água', 'mercador', triangulo); Fortes.junta('degraus', 'Degraus na encosta', 'Três pátios, um acima do outro, e o caminho em zigue-zague', 'kitsune', degrausP);
+  Fortes.junta('octogono', 'Octógono com jardim', 'Oito torres em volta de um jardim', 'lushras', octogono); Fortes.junta('ponte', 'Forte-ponte', 'O forte é a ponte do desfiladeiro', 'konaito', ponte);
+  Fortes.junta('estrela', 'Estrela', 'Cinco pontas com fosso seco', 'ordens', estrela); Fortes.junta('roda', 'Roda na pradaria', 'Estacas em volta de uma arena, na pradaria', 'orc', roda);
 })();
 /* ---------------------------------------------------------------
    10gd. OS MARCADORES DE MISSÃO NA CENA (lote 129) — o objeto "Marcador de missão" (06b8), ligado a uma missão da aba
