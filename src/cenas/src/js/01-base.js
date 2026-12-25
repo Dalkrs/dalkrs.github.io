@@ -1261,6 +1261,7 @@ function normalizeScene(sc) {
   for (const e of sc.turn.list) if (e.toks) { e.toks = e.toks.filter(id => !naFaixa.has(id)); e.toks.forEach(id => naFaixa.add(id)); }
   if (naFaixa.size) sc.turn.list = sc.turn.list.filter(e => !(e.token && naFaixa.has(e.token)));
   if (!Array.isArray(sc.targets)) sc.targets = [];
+  if (sc.gp !== undefined) sc.gp = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGp(sc.gp) : null;      // (lote 454)
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
   // (lote 413) o gatilho da fase pela Vida do chefe (pct, modo 'aviso' | 'auto') e os golpes dela (o roteiro)
@@ -1317,6 +1318,7 @@ function normalizeScene(sc) {
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
     if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.carga !== undefined) { const v = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaCarga(t.carga) : null; if (v) t.carga = v; else delete t.carga; }      // (lote 454)
     if (t.vo !== undefined) { const v = typeof Arremesso !== 'undefined' ? Arremesso.limpa(t.vo) : null; if (v) t.vo = v; else delete t.vo; }      // (lote 441) o voo de quem foi arremessado
     if (t.ch !== undefined) { const c = typeof ChaoAberto !== 'undefined' ? ChaoAberto.limpa(t.ch) : null; if (c) t.ch = c; else delete t.ch; }      // (lote 435) como a invocação chegou
     if (t.armU !== undefined && !(t.armU && t.armU.r > 0 && t.armU.n > 0)) delete t.armU;

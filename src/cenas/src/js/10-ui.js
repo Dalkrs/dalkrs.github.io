@@ -1243,7 +1243,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -4341,6 +4341,7 @@ const UI = (() => {
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
       // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
       if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {

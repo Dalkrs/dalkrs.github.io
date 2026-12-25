@@ -1553,6 +1553,7 @@ const Tools = (() => {
       return;
     }
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
+    if (e.button === 2 && GolpeEsp.ativa()) { GolpeEsp.cancelar(); return; }      // (lote 454)
     if (e.button === 2 && Arremesso.ativa()) { Arremesso.cancelar(); return; }      // (lote 441)
     if (e.button === 2 && EfeitosMestre.ativa()) { EfeitosMestre.cancelar(); return; }      // (lote 436)
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
@@ -1564,6 +1565,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
+    if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
     if (EfeitosMestre.clique(p)) return;                                                  // (lote 436) o efeito do mestre
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
@@ -1591,7 +1593,7 @@ const Tools = (() => {
       }
       return;
     }
-    EfeitosMestre.mover(p); Arremesso.mover(p);
+    EfeitosMestre.mover(p); Arremesso.mover(p); GolpeEsp.mover(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe
@@ -1726,6 +1728,7 @@ const Tools = (() => {
     if (lk === 'g' && e.shiftKey) { if (!e.repeat && isGM()) trocarGrade(); return; }      // (lote 130) Shift+G: Na grade / Livre
     if (lk === 'g') { if (App.mouse.inside) Act.ping(App.mouse.x, App.mouse.y); return; }
     if (lk === 'f') { if (e.shiftKey) Luta.rolagemGeral(); else Luta.atributos(); return; }   // F: os atributos do token sob o cursor (ou do selecionado); Shift+F: a rolagem geral
+    if (lk === 's' && e.shiftKey) { if (!e.repeat) GolpeEsp.abrir(); return; }      // (lote 454) Shift+S: os golpes especiais
     if (lk === 'x' && e.shiftKey) { if (!e.repeat) Arremesso.abrir(); return; }      // (lote 441) Shift+X: destruir o cenário
     if (lk === 'e' && e.shiftKey && isGM()) { if (!e.repeat) EfeitosMestre.abrir(); return; }      // (lote 436) Shift+E: lançar um efeito no mapa
     if (lk === 'e') { Luta.equipamentos(); return; }       // os equipamentos do token sob o cursor (ou do selecionado): um clique equipa

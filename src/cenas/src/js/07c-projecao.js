@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets'];
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gp'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -203,6 +203,7 @@ const Proj = (() => {
       }),
       turn: turnoPublico(sc, fora, nomes),
       targets: (sc.targets || []).filter(x => !fora.has(x.t)),
+      gp: sc.gp && !fora.has(sc.gp.a) && !fora.has(sc.gp.b) ? sc.gp : null,      // (lote 454)
       imgs: imgsDe(tokens.map(t => t.img), assets, true),
     };
     return { m, v };

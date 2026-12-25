@@ -2009,6 +2009,51 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cb-fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #e8b04a; border-radius: 10px; background: rgba(14,10,8,.94); pointer-events: auto; }
 .cb-fim b { font-size: 17px; }
 .cb-fim .btn { min-height: 42px; font-size: 16px; }
+/* (lote 454) os golpes especiais: a tela, o painel e a cartela */
+.modal.ge-modal { width: min(1060px, calc(100vw - 32px)); max-width: none; }
+.ge-modal .arr-modos { grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); }
+.ge-modal .arr-m { min-height: 0; }
+.cm-pegos .ha-n { width: 132px; }
+.ge-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 14px; padding-top: 8px; border-top: 1px solid var(--line, #3334); }
+.ge-cores { display: flex; flex-wrap: wrap; gap: 6px; }
+.ge-cor { width: 32px; height: 32px; border: 2px solid rgba(0,0,0,.5); border-radius: 4px; cursor: pointer; }
+.ge-cor.on, .ge-cor:focus-visible { outline: 3px solid var(--lamp, #e6ab4f); outline-offset: 1px; }
+.ge-gasto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ge-gasto .num { width: 84px; }
+.ge-painel { position: absolute; left: 50%; bottom: 44px; width: max-content; transform: translateX(-50%); z-index: 34; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: min(860px, calc(100% - 24px)); padding: 12px 16px; border: 2px solid #e8b04a; border-radius: 8px; background: rgba(14,12,18,.95); color: #f4eee2; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.ge-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ge-tit b { font-size: 20px; }
+.ge-tit span { font-size: 15px; opacity: .85; }
+.ge-placar { display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 700; }
+.ge-pip { display: inline-flex; gap: 5px; }
+.ge-pip i { width: 18px; height: 18px; background: rgba(255,255,255,.14); border: 1px solid rgba(0,0,0,.6); }
+.ge-placar .ge-pip i.on { background: #fff; box-shadow: 0 0 10px #fff; }
+.ge-carga .ge-pip i.on { background: var(--ge); }
+.ge-bs, .ge-carga { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.ge-carga b { font-size: 16px; }
+.ge-b { min-height: 42px; padding: 6px 16px; border: 1px solid rgba(255,255,255,.28); border-radius: 6px; background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ge-b:hover, .ge-b:focus-visible { background: rgba(255,255,255,.18); }
+.ge-b.prim { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+.ge-b.fraco { background: none; font-weight: 400; opacity: .85; }
+.gc-ov { position: absolute; inset: 0; z-index: 62; display: flex; align-items: center; background: rgba(4,4,10,.8); overflow: hidden; cursor: pointer; animation: gc-luz .18s steps(3) both; }
+.gc-ov.sai { opacity: 0; transition: opacity .24s steps(4); }
+.gc-faixa { position: relative; display: flex; align-items: center; gap: 28px; width: 100%; height: 250px; padding: 0 7%; border-block: 6px solid #fff; background: var(--gc); transform: skewY(-3deg); animation: gc-entra .3s steps(6) both; overflow: hidden; }
+.gc-riscos { position: absolute; inset: 0 -40%; background: repeating-linear-gradient(180deg, rgba(0,0,0,.34) 0 12px, transparent 12px 22px, rgba(255,255,255,.3) 22px 26px, transparent 26px 44px); animation: gc-corre .35s steps(4) infinite; opacity: .55; }
+.gc-cara { position: relative; flex: none; padding: 5px; background: #0b0a12; border: 4px solid #fff; animation: gc-cara .34s steps(6) both; }
+.gc-cara .av { display: block; border-radius: 0 !important; border: 0 !important; background-size: cover; background-position: center; line-height: 190px; text-align: center; }
+.gc-cara.c2 { animation-name: gc-cara2; }
+.gc-tx { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; color: #fff; text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+.gc-ov.dois .gc-tx { text-align: center; }
+.gc-quem { font-size: clamp(18px, 2.2vw, 28px); font-weight: 700; }
+.gc-nome { font-size: clamp(32px, 5.2vw, 68px); line-height: 1.02; font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; animation: gc-bate .34s .22s steps(5) both; }
+@keyframes gc-luz { from { opacity: 0; } }
+@keyframes gc-entra { from { transform: skewY(-3deg) scaleY(0); } }
+@keyframes gc-corre { to { transform: translateX(90px); } }
+@keyframes gc-cara { from { transform: translateX(-140%); } }
+@keyframes gc-cara2 { from { transform: translateX(140%); } }
+@keyframes gc-bate { from { transform: scale(1.7); opacity: 0; } }
+@media (max-width: 700px) { .gc-faixa { height: 170px; gap: 12px; padding: 0 3%; } .gc-cara { zoom: .55; } }
+@media (prefers-reduced-motion: reduce) { .gc-ov *, .gc-ov { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -3330,6 +3375,7 @@ function normalizeScene(sc) {
   for (const e of sc.turn.list) if (e.toks) { e.toks = e.toks.filter(id => !naFaixa.has(id)); e.toks.forEach(id => naFaixa.add(id)); }
   if (naFaixa.size) sc.turn.list = sc.turn.list.filter(e => !(e.token && naFaixa.has(e.token)));
   if (!Array.isArray(sc.targets)) sc.targets = [];
+  if (sc.gp !== undefined) sc.gp = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGp(sc.gp) : null;      // (lote 454)
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
   // (lote 413) o gatilho da fase pela Vida do chefe (pct, modo 'aviso' | 'auto') e os golpes dela (o roteiro)
@@ -3386,6 +3432,7 @@ function normalizeScene(sc) {
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
     if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.carga !== undefined) { const v = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaCarga(t.carga) : null; if (v) t.carga = v; else delete t.carga; }      // (lote 454)
     if (t.vo !== undefined) { const v = typeof Arremesso !== 'undefined' ? Arremesso.limpa(t.vo) : null; if (v) t.vo = v; else delete t.vo; }      // (lote 441) o voo de quem foi arremessado
     if (t.ch !== undefined) { const c = typeof ChaoAberto !== 'undefined' ? ChaoAberto.limpa(t.ch) : null; if (c) t.ch = c; else delete t.ch; }      // (lote 435) como a invocação chegou
     if (t.armU !== undefined && !(t.armU && t.armU.r > 0 && t.armU.n > 0)) delete t.armU;
@@ -19583,7 +19630,7 @@ const Fichas = (() => {
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets'];
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gp'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -19770,6 +19817,7 @@ const Proj = (() => {
       }),
       turn: turnoPublico(sc, fora, nomes),
       targets: (sc.targets || []).filter(x => !fora.has(x.t)),
+      gp: sc.gp && !fora.has(sc.gp.a) && !fora.has(sc.gp.b) ? sc.gp : null,      // (lote 454)
       imgs: imgsDe(tokens.map(t => t.img), assets, true),
     };
     return { m, v };
@@ -21039,6 +21087,7 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'ping') { pingDe(quem, op, sc); continue; }
               if (ehObj(op) && op.t === 'andar') { if (moverDeAndar(Array.isArray(op.ids) ? op.ids : [op.id], sc.id, op.para, quem, typeof op.p === 'string' ? op.p : null)) tocadas.add(op.para); continue; }   // (lote 78/82) a escada
               if (ehObj(op) && op.t === 'item') { Fichas.usoPedido(quem, op, sc); continue; }      // um item da bolsa dele, num token (lote 5)
+              if (ehObj(op) && op.t === 'gol') { GolpeEsp.pedidoDe(quem, op, sc); continue; }      // (lote 454) o golpe especial
               if (ehObj(op) && op.t === 'arr') { Arremesso.pedidoDe(quem, op, sc); continue; }      // (lote 441) destruir o cenário
               if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
               if (ehObj(op) && (op.t === 'atq' || op.t === 'atqRolar')) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque
@@ -21146,6 +21195,7 @@ const Nuvem = (() => {
     else return false;
     return true;
   }
+  function golpeEsp(s) { if (modo === 'mestre' && ehObj(s)) porPing(Object.assign({}, s, { id: uid('ge'), k: 'ge', x: 0, y: 0, cena: S.current, by: eu })); }      // (lote 454)
   function atqPing(o) { if (modo !== 'mestre' || !ehObj(o)) return; porPing(Object.assign({}, o, { id: uid('aq'), k: 'atq', x: 0, y: 0, cena: S.current, by: eu })); }
   function fxTela(k) { if (modo === 'mestre' && (k === 'clarao' || k === 'treme')) porPing({ id: uid('fx'), k: 'tela', te: k, x: 0, y: 0, cena: S.current, by: eu }); }
 
@@ -21353,6 +21403,7 @@ const Nuvem = (() => {
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
       if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
       if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); continue; }   // (lote 299)
+      if (p.k === 'ge') { if (p.by !== eu && typeof GolpeEsp !== 'undefined') GolpeEsp.chegou(p); continue; }      // (lote 454) o golpe especial
       if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 6) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } continue; }   // (lote 246; lote 318: o golpe da arma)
       if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
     }
@@ -21711,7 +21762,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, golpeEsp, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),
@@ -23592,7 +23643,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo()) return true;      // (lote 319: o ataque)
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo()) return true;      // (lote 319: o ataque)
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -23838,7 +23889,7 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo();
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
@@ -24280,6 +24331,7 @@ const Render = (() => {
     const dead = t.conds.includes('morto');
     c.save();
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
+    GolpeArte.noToken(c, t, cx, cy, r);      // (lote 454) o alvo lançado para o alto
     if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     if (typeof Vivo !== 'undefined') Vivo.noToken(c, t, cx, cy, r);      // (lote 391) respira, treme, afunda, brota
@@ -24659,6 +24711,7 @@ const Render = (() => {
       if (!gm && tk.hidden) continue;
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
+    if (sc.tokens.some(k => k.carga && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c, true);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
@@ -25845,6 +25898,7 @@ const Render = (() => {
     drawNums(sc, px);
     Tools.drawPreview(ctx, px, sc);
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
+    GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
     EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
@@ -25854,6 +25908,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
+    if (GolpeEsp.ativo()) emPixel(sc, () => GolpeArte.frente(ctx, sc), px, 16);      // (lote 454) os golpes especiais
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
     treme = [0, 0];
@@ -27422,6 +27477,7 @@ const Tools = (() => {
       return;
     }
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
+    if (e.button === 2 && GolpeEsp.ativa()) { GolpeEsp.cancelar(); return; }      // (lote 454)
     if (e.button === 2 && Arremesso.ativa()) { Arremesso.cancelar(); return; }      // (lote 441)
     if (e.button === 2 && EfeitosMestre.ativa()) { EfeitosMestre.cancelar(); return; }      // (lote 436)
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
@@ -27433,6 +27489,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
+    if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
     if (EfeitosMestre.clique(p)) return;                                                  // (lote 436) o efeito do mestre
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
@@ -27460,7 +27517,7 @@ const Tools = (() => {
       }
       return;
     }
-    EfeitosMestre.mover(p); Arremesso.mover(p);
+    EfeitosMestre.mover(p); Arremesso.mover(p); GolpeEsp.mover(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe
@@ -27595,6 +27652,7 @@ const Tools = (() => {
     if (lk === 'g' && e.shiftKey) { if (!e.repeat && isGM()) trocarGrade(); return; }      // (lote 130) Shift+G: Na grade / Livre
     if (lk === 'g') { if (App.mouse.inside) Act.ping(App.mouse.x, App.mouse.y); return; }
     if (lk === 'f') { if (e.shiftKey) Luta.rolagemGeral(); else Luta.atributos(); return; }   // F: os atributos do token sob o cursor (ou do selecionado); Shift+F: a rolagem geral
+    if (lk === 's' && e.shiftKey) { if (!e.repeat) GolpeEsp.abrir(); return; }      // (lote 454) Shift+S: os golpes especiais
     if (lk === 'x' && e.shiftKey) { if (!e.repeat) Arremesso.abrir(); return; }      // (lote 441) Shift+X: destruir o cenário
     if (lk === 'e' && e.shiftKey && isGM()) { if (!e.repeat) EfeitosMestre.abrir(); return; }      // (lote 436) Shift+E: lançar um efeito no mapa
     if (lk === 'e') { Luta.equipamentos(); return; }       // os equipamentos do token sob o cursor (ou do selecionado): um clique equipa
@@ -28890,7 +28948,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -31988,6 +32046,7 @@ const UI = (() => {
       if (can('ping')) items.push({ label: 'Ping aqui', icon: 'ping', key: 'G', run: () => Act.ping(p.x, p.y) });
       // (lote 296/299) as marcas da batalha à mão (o mestre) e o botão de limpar
       if (gm && typeof Marcas !== 'undefined') {
+        items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
@@ -71397,13 +71456,16 @@ const Arremesso = (() => {
   const daQueda = op => op.c === 'walls' || (op.c === 'shapes' && op.t === 'add' && !!op.v && op.v.k === 'marca' && !(op.v.rem && op.v.rem.length));
   function noToken(c, t, cx, cy, r) {
     const kv = t.id + ':' + t.vo.nt, a = voa.get(t.id); if (!a || a.kv !== kv) return; const n = performance.now(); if (!a.t0) a.t0 = n; else if (n - a.ul > 120) a.t0 += n - a.ul - 60; a.ul = n;
-    const u = clamp((n - a.t0) / a.d, 0, 1); if (u >= 1) return; const k = t.vo.k;
+    const es = t.vo.e || 0, u = clamp((n - a.t0 - es) / Math.max(1, a.d - es), 0, 1); if (n - a.t0 >= a.d) return; const k = t.vo.k;
+    // (lote 454) os golpes especiais: reto (a corrida; m é um ponto no meio do caminho), cai (de cima) e pula (o arco, sem girar). e: a espera antes de sair
+    if (k === 'cai') { c.save(); c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(cx, cy + r * 0.7, r * (0.4 + 0.4 * u), r * (0.2 + 0.2 * u), 0, 0, TAU); c.fill(); c.restore(); c.translate(0, -(1 - u * u) * r * 5); return; }
+    if (k === 'reto' || k === 'pula') { const m = t.vo.m; let x, y; if (m && u < m[2]) { const q = u / m[2]; x = t.vo.x + (m[0] - t.vo.x) * q; y = t.vo.y + (m[1] - t.vo.y) * q; } else { const q = m ? (u - m[2]) / (1 - m[2]) : u, x0 = m ? m[0] : t.vo.x, y0 = m ? m[1] : t.vo.y; x = x0 + (cx - x0) * q; y = y0 + (cy - y0) * q; } c.translate(x - cx, y - cy - (k === 'pula' ? Math.sin(u * Math.PI) * r * 5 : 0)); return; }
     if (k === 'tomba') { const q = u * u * u, s = 0.25 + 0.75 * q; c.translate(t.vo.x, t.vo.y - (1 - q) * r * 0.5); c.scale(s, 1 + (1 - q) * 0.5); c.translate(-t.vo.x, -t.vo.y); c.globalAlpha *= Math.min(1, 0.4 + u * 1.5); return; }
     const q = k === 'rola' ? 1 - Math.pow(1 - u, 1.7) : u, x = t.vo.x + (cx - t.vo.x) * q, y = t.vo.y + (cy - t.vo.y) * q, alto = k === 'voa' ? Math.sin(u * Math.PI) * Math.min(r * 5, Math.hypot(cx - t.vo.x, cy - t.vo.y) * 0.35) : 0;
     if (alto > 1) { c.save(); c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(x, y + r * 0.2, r * 0.8, r * 0.4, 0, 0, TAU); c.fill(); c.restore(); }
     c.translate(x, y - alto); c.rotate((1 - q) * (k === 'rola' ? -9 : -6.283 * 1.5) * (cx < t.vo.x ? -1 : 1)); if (k === 'voa') { const z = 1 + Math.sin(u * Math.PI) * 0.35; c.scale(z, z); } c.translate(-cx, -cy);
   }
-  const limpa = v => (v && typeof v === 'object' && [v.x, v.y, v.nt].every(Number.isFinite) && /^(voa|rola|tomba)$/.test(v.k) ? { x: v.x, y: v.y, nt: v.nt, k: v.k, d: clamp(Number(v.d) || 600, 100, 2000) } : null);
+  const limpa = v => (v && typeof v === 'object' && [v.x, v.y, v.nt].every(Number.isFinite) && /^(voa|rola|tomba|reto|cai|pula)$/.test(v.k) ? Object.assign({ x: v.x, y: v.y, nt: v.nt, k: v.k, d: clamp(Number(v.d) || 600, 100, 5000) }, v.e > 0 ? { e: Math.min(4000, Number(v.e)) } : null, Array.isArray(v.m) && v.m.length === 3 && v.m.every(Number.isFinite) && v.m[2] > 0 && v.m[2] < 1 ? { m: v.m.slice() } : null) : null);
   // a cobertura: o que está caído (ou de pé) entre os dois → o nome, ou ''
   function cobre(sc, a, b) { const [x0, y0] = tokC(a, sc), [x1, y1] = tokC(b, sc), L = Math.hypot(x1 - x0, y1 - y0); if (L < sc.cell * 1.6) return ''; for (const t of sc.tokens) { const d = t.prop && !t.hidden ? Props.P[t.prop] : null; if (!d || !d.cob) continue; const s = t.size * sc.cell / 2, g = (t.rot || 0) * Math.PI / 180, cx = t.x + s, cy = t.y + s, ux = Math.cos(g) * s, uy = Math.sin(g) * s, o = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), A = [cx - ux, cy - uy], B = [cx + ux, cy + uy]; if (Math.hypot(cx - x1, cy - y1) - s > sc.cell * 2) continue; if (o(x0, y0, x1, y1, ...A) * o(x0, y0, x1, y1, ...B) < 0 && o(...A, ...B, x0, y0) * o(...A, ...B, x1, y1) < 0) return t.name || d.n; } return ''; }
 
@@ -71420,7 +71482,429 @@ const Arremesso = (() => {
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Destruir o cenário', wide: true, cls: 'arr-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }
-  return { MODOS, op, pecaEm, casaEm, ponteEm, fazer, comecar, ativa, cancelar, clique, mover, desenhar, daFicha, doChefe, pedidoDe, noToken, ativo, olha, falta, daQueda, limpa, cobre, abrir, pode };
+  const kit = { atePara, naLinha, noCirculo, raspao, abreParede, poeira, muda, treme, grau };      // (lote 454) para os golpes especiais
+  return { kit, MODOS, op, pecaEm, casaEm, ponteEm, fazer, comecar, ativa, cancelar, clique, mover, desenhar, daFicha, doChefe, pedidoDe, noToken, ativo, olha, falta, daQueda, limpa, cobre, abrir, pode };
+})();
+/* ---------------------------------------------------------------
+   10i9b. OS GOLPES ESPECIAIS (lote 454), pique batalha de anime. Shift+S abre a tela; o mestre faz na hora, o jogador pede.
+   · O que dura (o choque, o rebater, o alvo no ar) mora na cena: sc.gp = { id, k, a, b, p, n, lado, c, c2, nm, nt }, e todos veem.
+   · A carga mora no token: t.carga = { n: 1 a 5, c, r (a rodada em que subiu) }.
+   · O que passa (o corte, o rastro, a cartela) é um sinal 'ge': cada aparelho toca o dele (tocar). O boneco anda pelo t.vo (10i9).
+   · Quem leva e quanto, o mestre confirma na janela das mecânicas. Nada gasta barra sozinho: o mestre escolhe em "Gasta".
+   O desenho está em 10i9c.
+   --------------------------------------------------------------- */
+const GolpeEsp = (() => {
+  // [id, nome, o que faz, figura, os cliques, o assunto]
+  const LISTA = [
+    ['choque', 'Choque de poderes', 'Dois raios se batem no meio. Cada disputa empurra o raio para um lado.', '⚡', ['a', 'b'], 'Choques'],
+    ['rebate', 'Rebater', 'A bola vai e volta entre os dois, mais forte a cada vez.', '🔵', ['a', 'b'], 'Choques'],
+    ['atravessar', 'Atravessar tudo', 'O alvo voa e quebra parede atrás de parede.', '🧱', ['a', 'b', 'p'], 'Pancadas'],
+    ['alto', 'Lançar para o alto', 'O alvo sobe. Dá para acertar no ar e depois derrubar.', '⬆️', ['a', 'b'], 'Pancadas'],
+    ['arrastar', 'Agarrar e arrastar', 'Segura o alvo e corre com ele, raspando o chão.', '✊', ['a', 'b', 'p'], 'Pancadas'],
+    ['corte', 'Corte que demora', 'Passa por todos, tudo para… e só depois o corte aparece.', '🗡️', ['a', 'p'], 'Pancadas'],
+    ['carregar', 'Carregar o golpe', 'A aura cresce a cada turno, até 5. Depois é só soltar.', '🔥', ['a'], 'Poder'],
+    ['aura', 'Explosão de aura', 'Empurra todos em volta e racha o chão.', '💥', ['a'], 'Poder'],
+    ['dupla', 'Golpe em dupla', 'Dois personagens acertam o mesmo alvo ao mesmo tempo.', '🤝', ['a', 'al', 'b'], 'Poder'],
+    ['cinema', 'Corte de cinema', 'A tela escurece e mostra o retrato e o nome do golpe.', '🎬', ['a'], 'Cena'],
+  ];
+  const DE = Object.fromEntries(LISTA.map(l => [l[0], l])), CORES = [['#5ab8ff', 'Azul'], ['#ff8a3a', 'Laranja'], ['#ffe45c', 'Amarelo'], ['#ff5a5a', 'Vermelho'], ['#b98aff', 'Roxo'], ['#7fe08a', 'Verde'], ['#f4f4ff', 'Branco']];
+  const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', p: { atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.' } };
+  const CIN = 1700, MAX = 5, op = { nm: '', cin: false, c: '#5ab8ff', r: 3, bar: '', q: 1 };
+  const HEX = /^#[0-9a-f]{6}$/i, K = () => Arremesso.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v);
+  const toast = (x, o) => UI.toast(x, Object.assign({ key: 'gesp' }, o)), cen = t => tokC(t, Store.scene()), raio = t => (t.size || 1) * Store.scene().cell / 2;
+  const outra = c => ({ '#ff8a3a': '#5ab8ff', '#ff5a5a': '#5ab8ff', '#ffe45c': '#b98aff', '#f4f4ff': '#ff5a5a' }[c] || '#ff8a3a');
+  const gp = sc => { sc = sc || Store.scene(); return sc && sc.gp && T(sc.gp.a) && T(sc.gp.b) ? sc.gp : null; };
+  const pode = () => isGM() || (Nuvem.modo && Nuvem.modo() === 'jogador');
+  const vida = t => { const b = t && barraDaVida(t.bars || []); return b ? Number(b.v) : null; };
+
+  /* ---------------- o que é guardado ---------------- */
+  const limpaGp = v => (v && typeof v === 'object' && /^(choque|rebate|alto)$/.test(v.k) && typeof v.a === 'string' && typeof v.b === 'string' ? { id: String(v.id || 'g').slice(0, 30), k: v.k, a: v.a, b: v.b, p: clamp(Math.round(Number(v.p) || 0), -3, 3), n: clamp(Math.round(Number(v.n) || 0), 0, 20), lado: v.lado === 'a' ? 'a' : 'b', c: HEX.test(v.c || '') ? v.c : '#5ab8ff', c2: HEX.test(v.c2 || '') ? v.c2 : '#ff8a3a', nm: String(v.nm || '').slice(0, 40), nt: Number(v.nt) || 0 } : null);
+  const limpaCarga = v => (v && typeof v === 'object' && v.n > 0 ? { n: clamp(Math.round(v.n), 1, MAX), c: HEX.test(v.c || '') ? v.c : '#5ab8ff', r: Math.max(0, Math.round(Number(v.r) || 0)) } : null);
+  const poe = (rot, v) => Store.tx(rot, () => Store.scn({ gp: v ? limpaGp(Object.assign({}, v, { nt: Date.now() })) : null }));
+
+  /* ---------------- os sinais (todos os aparelhos) ---------------- */
+  const cenas = [];      // os que estão tocando: { g, t0, ate, … }
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || !!gp(sc) || (App.anim && !!sc && sc.tokens.some(t => t.carga)); };
+  const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
+  function tocar(s) {
+    const n = performance.now(), D = s.cin ? CIN : 0;
+    if (s.cin) cartela(s);
+    if (s.g !== 'cinema') cenas.push(Object.assign({}, s, { t0: n + D, ate: n + D + s.ms, seed: 1 + Math.random() * 6 }));
+    while (cenas.length > 8) cenas.shift();
+    for (const [ms, k] of s.bat || []) setTimeout(() => { if (k !== 'som') Marcas.tela(k === 'clarao' ? 'clarao' : 'treme'); som('acerto'); }, D + ms);
+    Render.request();
+  }
+  // o mestre toca aqui e manda para todos
+  function manda(s) { s = Object.assign({ ms: 900 }, s); tocar(s); if (Nuvem.golpeEsp) Nuvem.golpeEsp(s); }
+  function chegou(p) {
+    if (!p || (!DE[p.g] && !/^(impacto|feixe|pulso)$/.test(p.g))) return; const N = v => (num(v) ? v : 0), str = v => (typeof v === 'string' ? v.slice(0, 60) : '');
+    tocar({ g: p.g, a: str(p.a), b: str(p.b), al: str(p.al), nm: str(p.nm).slice(0, 40), c: HEX.test(p.c || '') ? p.c : '#5ab8ff', c2: HEX.test(p.c2 || '') ? p.c2 : '#ff8a3a', cin: !!p.cin, ms: clamp(N(p.ms), 100, 6000), pts: Array.isArray(p.pts) ? p.pts.slice(0, 12).filter(q => Array.isArray(q) && q.every(num)).map(q => q.slice(0, 3)) : [], r: clamp(N(p.r), 0, 20), n: clamp(N(p.n), 0, 20), bat: Array.isArray(p.bat) ? p.bat.slice(0, 8).filter(q => Array.isArray(q) && num(q[0])).map(q => [clamp(q[0], 0, 6000), str(q[1])]) : [] });
+  }
+
+  /* a cartela: a tela escurece, a faixa entra com o retrato e o nome do golpe */
+  let carta = null;
+  function cartela(s) {
+    const a = T(s.a), al = T(s.al); if (!a) return; if (carta) carta.remove();
+    const st = document.getElementById('stage') || document.body, cara = (t, k) => h('div', { class: 'gc-cara ' + k }, UI.kit.tokenAvatar(t, 190)), nomes = al ? `${tokName(a)} e ${tokName(al)}` : tokName(a);
+    const e = carta = h('div', { class: 'gc-ov' + (al ? ' dois' : ''), id: 'golpeCartela', role: 'status', style: { '--gc': s.c }, onclick: () => e.remove() },
+      h('div', { class: 'gc-faixa' }, h('div', { class: 'gc-riscos', 'aria-hidden': 'true' }), cara(a, 'c1'), h('div', { class: 'gc-tx' }, h('span', { class: 'gc-quem', text: nomes }), h('b', { class: 'gc-nome', text: s.nm || (DE[s.g] || [])[1] || 'Golpe especial' })), al ? cara(al, 'c2') : null));
+    st.append(e); try { Som.momento('gongo'); } catch (x) { /* sem som */ }
+    setTimeout(() => { e.classList.add('sai'); setTimeout(() => { e.remove(); if (carta === e) carta = null; }, 260); }, s.g === 'cinema' ? 2600 : CIN - 250);
+  }
+
+  /* ---------------- fazer (o mestre) ---------------- */
+  function paga(t, g) {
+    if (!t || !g || !g.bar || !(g.q > 0)) return; const i = (t.bars || []).findIndex(b => b.on && b.n === g.bar); if (i < 0) return;
+    Act.barSet(t, i, '-' + Math.round(g.q));
+  }
+  function leva(nome, de, dn, lista, notas, c) {
+    const cena = Store.S.current, ids = lista.map(t => t.id); if (!ids.length) return;
+    setTimeout(() => { const l = ids.map(T).filter(Boolean); if (Store.S.current !== cena || !l.length) return;      // (deixa ver o golpe antes da janela)
+    ChefeMec.janela([{ mec: { k: 'arremesso', n: nome, dn: clamp(Math.round(dn), 1, 5), c: c === undefined ? 'caido' : c, de: de || '' } }], null, l.map(t => ({ t, nota: (notas && notas[t.id]) || '' }))); }, 650);
+  }
+  const cruza = (ax, ay, bx, by, w) => { const rx = bx - ax, ry = by - ay, sx = w.x2 - w.x1, sy = w.y2 - w.y1, d = rx * sy - ry * sx; if (Math.abs(d) < 1e-6) return -1; const u = ((w.x1 - ax) * sy - (w.y1 - ay) * sx) / d, v = ((w.x1 - ax) * ry - (w.y1 - ay) * rx) / d; return u > 0.001 && u < 0.999 && v >= 0 && v <= 1 ? u : -1; };
+  // as paredes no caminho: [u, ...] em ordem; as coladas (a parede dupla) contam uma vez
+  function paredes(sc, ax, ay, bx, by) { const L = Math.hypot(bx - ax, by - ay) || 1, us = sc.walls.filter(w => /^(wall|mureta|door|window)$/.test(w.k) && !(w.k === 'door' && w.open)).map(w => cruza(ax, ay, bx, by, w)).filter(u => u > 0).sort((a, b) => a - b), out = []; for (const u of us) if (!out.length || (u - out[out.length - 1]) * L > sc.cell * 0.5) out.push(u); return out; }
+  // as árvores, os pilares e as estátuas do mapa em pixel na linha
+  function pecas(sc, ax, ay, bx, by, w) {
+    const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoVivo(sc) : null, c = sc.cell, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1; if (!pl) return [];
+    return pl.o.filter(o => o[0] === 'T' || o[0] === 'e').map(o => { const x = o[1] * c, y = o[2] * c, k = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1); return { o, x, y, d: Math.hypot(ax + dx * k - x, ay + dy * k - y) }; }).filter(q => q.d <= w * 0.6 + (q.o[3] || 0.9) * c * 0.6).slice(0, 8)
+      .map(q => ({ t: q.o[0], tipo: q.o[0] === 'T' ? 'arvore' : 'pilar', nome: q.o[0] === 'T' ? 'Árvore' : 'Estátua', x: q.x, y: q.y, r: (q.o[3] || 0.9) * c, o: q.o }));
+  }
+  function tomba(sc, l, g) {
+    if (!l.length) return; const c = sc.cell, W = sc.cols * c, H = sc.rows * c;
+    Store.tx('O cenário cai', () => l.forEach((pc, i) => { const G = (g + (i % 2 ? 25 : -25) + 360) % 360, a = G * Math.PI / 180, d = clamp(pc.r * 1.2, c, c * 2.4); K().muda(sc, pc, clamp(pc.x + Math.cos(a) * d, c, W - c), clamp(pc.y + Math.sin(a) * d, c, H - c), Math.round(G), { x: Math.round(pc.x), y: Math.round(pc.y), nt: Date.now(), k: 'tomba', d: 700 }); }));
+  }
+  const vo = (x, y, k, d, ex) => Object.assign({ x: Math.round(x), y: Math.round(y), nt: Date.now(), k, d: Math.round(d) }, ex);
+  // o token vai com o centro para (x, y), animado
+  function anda(t, x, y, v) { const sc = Store.scene(), s = raio(t); Store.upd('tokens', t.id, { x: Math.round(clamp(x - s, 0, sc.cols * sc.cell - s * 2)), y: Math.round(clamp(y - s, 0, sc.rows * sc.cell - s * 2)), vo: v }); }
+  // colado no alvo, do lado de quem vem
+  const junto = (t, b) => { const [x0, y0] = cen(t), [x1, y1] = cen(b), L = Math.hypot(x1 - x0, y1 - y0) || 1, f = raio(t) + raio(b); return L <= f * 1.15 ? [x0, y0] : [x1 - (x1 - x0) / L * f, y1 - (y1 - y0) / L * f]; };
+  const marcas = (l, n) => Marcas.aplicar(Store.scene(), l.filter(Boolean), n, { semRevelar: true });
+  // o alvo é jogado para longe de (ox, oy) por q quadrados; para na parede → { x, y, ms, l0 }
+  function joga(b, ox, oy, q, e) {
+    const sc = Store.scene(), c = sc.cell, [x, y] = cen(b), L = Math.hypot(x - ox, y - oy) || 1, s = raio(b), fx = clamp(x + (x - ox) / L * q * c, s, sc.cols * c - s), fy = clamp(y + (y - oy) / L * q * c, s, sc.rows * c - s), f = K().atePara(sc, x, y, fx, fy), ms = clamp(300 + Math.hypot(f.x - x, f.y - y) / c * 50, 320, 900);
+    anda(b, f.x, f.y, vo(x, y, 'rola', e + ms, { e })); return { x: f.x, y: f.y, x0: x, y0: y, ms: e + ms, bate: f.bate };
+  }
+  const pousa = (b, f) => { const sc = Store.scene(), c = sc.cell; marcas([K().raspao(sc, f.x + (f.x0 - f.x) * 0.6, f.y + (f.y0 - f.y) * 0.6, f.x, f.y, Math.max(0.6, (b.size || 1) * 0.6)), f.bate ? ['raio', f.bate[0], f.bate[1], c * 0.7] : ['cratera', f.x, f.y, c * 0.6 * Math.max(1, b.size || 1)]], 'A queda marca o chão'); };
+
+  /* pl = { g, a, b, al, x, y, nm, c, cin, r, gasta: { bar, q } } */
+  function fazer(pl) {
+    const sc = Store.scene(); if (!isGM() || !sc) return 0; const a = T(pl.a), b = T(pl.b), c = sc.cell, L = DE[pl.g]; if (!a || (!L && pl.g !== 'soltar')) return 0;
+    if (L && L[4].includes('b') && (!b || b.id === a.id)) return 0; if (L && L[4].includes('p') && !(num(pl.x) && num(pl.y))) return 0;
+    const cena = Store.S.current, D = pl.cin ? CIN : 0, nome = pl.nm || (L ? L[1] : 'Golpe carregado'), cor = HEX.test(pl.c || '') ? pl.c : '#5ab8ff', base = { g: pl.g, a: a.id, b: b ? b.id : '', nm: pl.nm || '', c: cor, c2: outra(cor), cin: !!pl.cin };
+    const depois = (ms, fn) => setTimeout(() => { if (Store.S.current === cena) fn(Store.scene()); }, D + ms), [ax, ay] = cen(a), [bx, by] = b ? cen(b) : [0, 0];
+    UI.tiraFaixa(); paga(a, pl.gasta);
+    if ((pl.g === 'choque' || pl.g === 'rebate' || pl.g === 'alto') && gp(sc)) encerrar(true);
+
+    if (pl.g === 'cinema') { manda(Object.assign(base, { cin: true, ms: 100 })); return 2600; }
+    if (pl.g === 'choque' || pl.g === 'rebate') {
+      if (pl.cin) manda(Object.assign({}, base, { g: 'cinema' })); depois(0, () => { if (!T(a.id) || !T(b.id)) return; poe(nome, { id: uid('gp'), k: pl.g, a: a.id, b: b.id, p: 0, n: 0, lado: 'b', c: cor, c2: outra(cor), nm: pl.nm }); K().treme(); }); return D + 600;
+    }
+    if (pl.g === 'alto') {
+      const [x, y] = junto(a, b); manda(Object.assign(base, { ms: 700, pts: [[bx, by]], bat: [[220, 'treme']] }));
+      Store.tx(nome, () => anda(a, x, y, vo(ax, ay, 'reto', D + 220, { e: D }))); depois(220, () => { if (T(b.id)) poe(nome, { id: uid('gp'), k: 'alto', a: a.id, b: b.id, n: 0, c: cor, c2: outra(cor), nm: pl.nm }); }); return D + 700;
+    }
+    if (pl.g === 'atravessar') {
+      const s = raio(b), [jx, jy] = junto(a, b); let x = clamp(pl.x, s, sc.cols * c - s), y = clamp(pl.y, s, sc.rows * c - s), us = paredes(sc, bx, by, x, y);
+      if (us.length > MAX) { const u = us[MAX], q = Math.max(0, u - c * 0.6 / Math.hypot(x - bx, y - by)); x = bx + (x - bx) * q; y = by + (y - by) * q; us = us.slice(0, MAX).map(v => v / q); }
+      const d = Math.hypot(x - bx, y - by), ms = clamp(320 + d / c * 55, 450, 1500), hits = us.map(u => [bx + (x - bx) * u, by + (y - by) * u, 220 + (1 - Math.pow(1 - u, 1 / 1.7)) * ms]), arv = pecas(sc, bx, by, x, y, c * 0.9), g = K().grau(bx, by, x, y);
+      manda(Object.assign(base, { ms: 220 + ms + 700, pts: [[bx, by, 220], [x, y, 220 + ms]].concat(hits), bat: [[220, 'treme']].concat(hits.map(q => [q[2], 'treme']), [[220 + ms, 'treme']]) }));
+      Store.tx(nome, () => { anda(a, jx, jy, vo(ax, ay, 'reto', D + 220, { e: D })); anda(b, x, y, vo(bx, by, 'rola', D + 220 + ms, { e: D + 220 })); });
+      depois(220 + ms, s2 => {
+        let n = 0; for (const q of hits) if (K().abreParede(s2, q[0], q[1], Math.max(1.3, (b.size || 1) * 1.2) * c)) n++;
+        tomba(Store.scene(), arv, g); const u = Math.min(1, c * 3 / (d || 1)); marcas([K().raspao(s2, x + (bx - x) * u, y + (by - y) * u, x, y, Math.max(0.7, (b.size || 1) * 0.7)), ['cratera', x, y, c * 0.8 * Math.max(1, b.size || 1)]], 'A queda marca o chão');
+        const t = arv.length, nota = [n ? `atravessou ${n} ${n === 1 ? 'parede' : 'paredes'}` : '', t ? `${t} ${t === 1 ? 'árvore ou pilar' : 'árvores ou pilares'}` : ''].filter(Boolean).join(' e ');
+        leva(nome, a.id, 2 + n + (t ? 1 : 0), [b].concat(K().noCirculo(Store.scene(), x, y, c * 0.5, [a.id, b.id])), { [b.id]: nota });
+      });
+      return D + 220 + ms;
+    }
+    if (pl.g === 'arrastar') {
+      const [jx, jy] = junto(a, b), f = K().atePara(sc, bx, by, clamp(pl.x, raio(b), sc.cols * c - raio(b)), clamp(pl.y, raio(b), sc.rows * c - raio(b))), d = Math.hypot(f.x - bx, f.y - by) || 1, ms = clamp(380 + d / c * 70, 500, 1500), m = raio(a) + raio(b), tx = f.x - (f.x - bx) / d * m, ty = f.y - (f.y - by) / d * m;
+      manda(Object.assign(base, { ms: 200 + ms + 500, pts: [[bx, by, 200], [f.x, f.y, 200 + ms]], bat: [[200, 'treme'], [200 + ms, 'treme']] }));
+      Store.tx(nome, () => { anda(a, tx, ty, vo(ax, ay, 'reto', D + 200 + ms, { e: D, m: [Math.round(jx), Math.round(jy), Math.round(200 / (200 + ms) * 1000) / 1000] })); anda(b, f.x, f.y, vo(bx, by, 'reto', D + 200 + ms, { e: D + 200 })); });
+      depois(200 + ms, s2 => { marcas([K().raspao(s2, bx, by, f.x, f.y, Math.max(0.7, (b.size || 1) * 0.7)), f.bate ? ['raio', f.bate[0], f.bate[1], c * 0.8] : ['cratera', f.x, f.y, c * 0.5]], 'O arrasto marca o chão'); leva(nome, a.id, f.bate ? 4 : 3, [b], { [b.id]: `arrastado ${Math.max(1, Math.round(d / c))} quadrados` + (f.bate ? ' até a parede' : '') }); });
+      return D + 200 + ms;
+    }
+    if (pl.g === 'corte') {
+      const s = raio(a), f = K().atePara(sc, ax, ay, clamp(pl.x, s, sc.cols * c - s), clamp(pl.y, s, sc.rows * c - s)), l = K().naLinha(sc, ax, ay, f.x, f.y, c * 0.9, [a.id]), arv = pecas(sc, ax, ay, f.x, f.y, c * 1.1), g = K().grau(ax, ay, f.x, f.y);
+      manda(Object.assign(base, { ms: 2300, pts: [[ax, ay], [f.x, f.y]].concat(l.slice(0, 8).map(t => cen(t))), bat: [[0, 'som'], [1300, 'clarao']] }));
+      Store.tx(nome, () => anda(a, f.x, f.y, vo(ax, ay, 'reto', D + 170, { e: D })));
+      depois(1500, s2 => { tomba(s2, arv, (g + 90) % 360); marcas([K().raspao(s2, ax, ay, f.x, f.y, 0.3)], 'O corte marca o chão'); }); depois(2100, () => leva(nome, a.id, 4, l, null, ''));
+      return D + 2100;
+    }
+    if (pl.g === 'carregar') { if (pl.cin) manda(Object.assign({}, base, { g: 'cinema' })); depois(0, () => carregar(a.id, 1, cor)); return D + 600; }
+    if (pl.g === 'aura') {
+      const r = clamp(Number(pl.r) || 3, 1, 8), l = K().noCirculo(sc, ax, ay, r * c, [a.id]);
+      manda(Object.assign(base, { ms: 1300, r, pts: [[ax, ay]], bat: [[380, 'treme'], [650, 'treme']] })); let max = 0;
+      Store.tx(nome, () => { for (const t of l) { const [x, y] = cen(t), d = Math.hypot(x - ax, y - ay) / c, f = joga(t, d < 0.1 ? ax - 1 : ax, ay, Math.max(1.5, r + 0.5 - d), D + 380); max = Math.max(max, f.ms); } });
+      depois(max ? max - D : 700, () => { marcas([['vento', ax, ay, r * c * 0.9], ['cratera', ax, ay, c * Math.max(1.1, (a.size || 1) * 0.9)]], 'A aura marca o chão'); leva(nome, a.id, 2, l); });
+      return Math.max(max, D + 700);
+    }
+    if (pl.g === 'dupla') {
+      const al = T(pl.al); if (!al || al.id === a.id || al.id === b.id) return 0; const [lx, ly] = cen(al), alem = (x, y, t) => { const d = Math.hypot(bx - x, by - y) || 1, m = raio(b) + raio(t) + c * 0.7; return [bx + (bx - x) / d * m, by + (by - y) / d * m]; };
+      let p1 = alem(ax, ay, a), p2 = alem(lx, ly, al); if (Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) < raio(a) + raio(al)) { const d = Math.hypot(bx - lx, by - ly) || 1, m = raio(al) + c * 0.35; p2 = [p2[0] - (by - ly) / d * m * 2, p2[1] + (bx - lx) / d * m * 2]; }
+      const f1 = K().atePara(sc, bx, by, p1[0], p1[1]), f2 = K().atePara(sc, bx, by, p2[0], p2[1]), E = CIN; base.cin = true;
+      manda(Object.assign(base, { al: al.id, ms: 1500, pts: [[ax, ay], [f1.x, f1.y], [lx, ly], [f2.x, f2.y], [bx, by]], bat: [[260, 'som'], [420, 'clarao'], [700, 'treme']] }));
+      Store.tx(nome, () => { anda(a, f1.x, f1.y, vo(ax, ay, 'reto', E + 320, { e: E })); anda(al, f2.x, f2.y, vo(lx, ly, 'reto', E + 460, { e: E + 140 })); });
+      setTimeout(() => { if (Store.S.current !== cena) return; marcas([['cratera', bx, by, c * Math.max(0.9, (b.size || 1) * 0.8)]], 'O golpe em dupla marca o chão'); leva(nome, a.id, 5, [b], { [b.id]: `${tokName(a)} e ${tokName(al)}` }); }, E + 900);
+      return E + 900;
+    }
+    if (pl.g === 'soltar') {
+      const n = a.carga ? a.carga.n : 1, k = a.carga ? a.carga.c : cor, r = 0.8 + n * 0.45, l = K().noCirculo(sc, pl.x, pl.y, r * c, [a.id]);
+      manda({ g: 'feixe', a: a.id, c: k, n, r, cin: !!pl.cin, nm: pl.nm, ms: 1500, pts: [[ax, ay], [pl.x, pl.y]], bat: [[500, 'clarao'], [720, 'treme']] });
+      depois(0, () => Store.tx('Soltar o golpe', () => Store.upd('tokens', a.id, { carga: undefined }))); depois(900, () => { marcas([['cratera', pl.x, pl.y, r * c * 0.8]], 'O golpe carregado marca o chão'); leva(nome, a.id, n, l, null, n >= 3 ? 'caido' : ''); });
+      return D + 900;
+    }
+    return 0;
+  }
+
+  /* ---------------- a carga ---------------- */
+  const rodada = sc => (sc.turn && sc.turn.on ? sc.turn.round || 1 : 0);
+  function carregar(id, q, cor) {
+    const t = T(id), sc = Store.scene(); if (!t || !isGM()) return; const n = clamp((t.carga ? t.carga.n : 0) + q, 0, MAX); if (n <= 0) return perder(id);
+    Store.tx('Carregar o golpe', () => Store.upd('tokens', id, { carga: { n, c: t.carga ? t.carga.c : cor || '#5ab8ff', r: rodada(sc) } })); manda({ g: 'pulso', a: id, c: t.carga ? t.carga.c : cor, n, ms: 700, bat: [[60, n >= 4 ? 'treme' : 'som']] });
+  }
+  function perder(id) { const t = T(id); if (!t || !t.carga) return; Store.tx('Perder a carga', () => Store.upd('tokens', id, { carga: undefined })); toast(`${tokName(t)} perdeu a carga.`, { action: 'Desfazer', run: Tools.undo }); }
+  // na vez dele, a carga sobe sozinha; se leva dano, o mestre decide se ela se perde
+  const vidas = new Map();
+  function vigia(e) {
+    const sc = Store.scene(); if (!sc) return; painel(); if (pnl) setTimeout(sobe, 60); if (!isGM() || (e && e.undo)) return;
+    const tn = sc.turn, cur = tn && tn.on ? tn.list.find(x => x.id === tn.cur) : null;
+    for (const t of sc.tokens) {
+      if (!t.carga) { vidas.delete(t.id); continue; }
+      const v = vida(t), ant = vidas.get(t.id); vidas.set(t.id, v); if (ant != null && v != null && v < ant) toast(`${tokName(t)} levou dano carregando o golpe.`, { key: 'gesp-dano', long: true, action: 'Perde a carga', run: () => perder(t.id) });
+      if (cur && (cur.token === t.id || (cur.toks || []).includes(t.id)) && t.carga.n < MAX && (tn.round || 1) > t.carga.r) { const r = tn.round, id = t.id; setTimeout(() => { const k = T(id), s2 = Store.scene(); if (k && k.carga && s2.turn.on && s2.turn.round === r && r > k.carga.r) carregar(id, 1); }, 300); }
+    }
+  }
+  Store.on('commit', vigia); Store.on('scene', () => { vidas.clear(); cenas.length = 0; mira = null; painel(); });
+
+  /* ---------------- o que está acontecendo: o choque, o rebater, o alvo no ar ---------------- */
+  function avanca(d) {
+    const g = gp(); if (!g || g.k !== 'choque' || !isGM()) return; const p = g.p + d;
+    if (Math.abs(p) < 3) { poe('O choque anda', Object.assign({}, g, { p, n: g.n + 1 })); return K().treme(); }
+    const ven = T(p > 0 ? g.a : g.b), per = T(p > 0 ? g.b : g.a), [vx, vy] = cen(ven), [px, py] = cen(per), cena = Store.S.current; let f;
+    manda({ g: 'impacto', a: ven.id, b: per.id, c: p > 0 ? g.c : g.c2, r: 2.4, ms: 1100, pts: [[px, py]], bat: [[0, 'clarao'], [120, 'treme'], [420, 'treme']] });
+    Store.tx('Fim do choque', () => { Store.scn({ gp: null }); f = joga(per, vx, vy, 4, 60); });
+    setTimeout(() => { if (Store.S.current !== cena) return; marcas([['cratera', px, py, Store.scene().cell * 1.2]], 'O choque marca o chão'); pousa(per, f); leva(g.nm || 'Choque de poderes', ven.id, 5, [per], { [per.id]: 'leva os dois golpes' }); }, f.ms);
+  }
+  function rebate(q) {
+    const g = gp(); if (!g || g.k !== 'rebate' || !isGM()) return; const alvo = T(g.lado === 'b' ? g.b : g.a), quem = T(g.lado === 'b' ? g.a : g.b), sc = Store.scene(), c = sc.cell, cena = Store.S.current, cor = g.lado === 'b' ? g.c : g.c2, [qx, qy] = cen(quem), [x, y] = cen(alvo), nome = g.nm || 'Rebater', r = 1 + g.n * 0.3;
+    if (q === 'volta') { poe('Rebateu', Object.assign({}, g, { n: g.n + 1, lado: g.lado === 'b' ? 'a' : 'b' })); manda({ g: 'pulso', a: alvo.id, c: cor, n: 3, ms: 500, bat: [[0, 'treme']] }); return; }
+    let f, L = Math.hypot(x - qx, y - qy) || 1;
+    if (q === 'pega') {
+      manda({ g: 'impacto', a: quem.id, b: alvo.id, c: cor, r: 1 + r * 0.6, ms: 1000, pts: [[x, y]], bat: [[0, 'treme'], [200, 'treme']] }); Store.tx('A bola acerta', () => { Store.scn({ gp: null }); f = joga(alvo, qx, qy, 1.5 + g.n * 0.5, 40); });
+      setTimeout(() => { if (Store.S.current !== cena) return; pousa(alvo, f); leva(nome, quem.id, 2 + g.n, [alvo], { [alvo.id]: g.n ? `rebatida ${g.n} ${g.n === 1 ? 'vez' : 'vezes'}` : '' }); }, f.ms); return;
+    }
+    const e = K().atePara(sc, x, y, clamp(x + (x - qx) / L * c * 4, c, (sc.cols - 1) * c), clamp(y + (y - qy) / L * c * 4, c, (sc.rows - 1) * c));      // desviou: passa e estoura atrás
+    manda({ g: 'feixe', a: quem.id, c: cor, n: 1, r, ms: 1300, pts: [[x, y], [e.x, e.y]], bat: [[700, 'treme']] }); Store.tx('Desviou da bola', () => Store.scn({ gp: null })); setTimeout(() => { if (Store.S.current === cena) { marcas([['cratera', e.x, e.y, r * c * 0.8]], 'A bola estoura atrás'); leva(nome, quem.id, 2 + g.n, K().noCirculo(Store.scene(), e.x, e.y, r * c, [quem.id, alvo.id])); } }, 760);
+  }
+  function noAr(id) {      // alguém pula e acerta o alvo no ar
+    const g = gp(), t = T(id); if (!g || g.k !== 'alto' || !t || t.id === g.b || !isGM()) return; const b = T(g.b), [x0, y0] = cen(t), [x, y] = junto(t, b), [bx, by] = cen(b), cena = Store.S.current;
+    Store.tx('Acertar no ar', () => anda(t, x, y, vo(x0, y0, 'pula', 700))); manda({ g: 'alto', a: t.id, b: b.id, c: g.c2, n: 1, ms: 900, pts: [[bx, by]], bat: [[350, 'treme']] });
+    setTimeout(() => { const k = gp(); if (Store.S.current === cena && k && k.id === g.id) poe('Acertou no ar', Object.assign({}, k, { n: k.n + 1 })); }, 360);
+  }
+  function derruba(manso) {
+    const g = gp(); if (!g || g.k !== 'alto' || !isGM()) return; const b = T(g.b), [x, y] = cen(b), c = Store.scene().cell, cena = Store.S.current, r = c * Math.max(1, (b.size || 1)) * (0.9 + g.n * 0.25);
+    Store.tx(manso ? 'Pousou em pé' : 'Derrubar', () => { Store.scn({ gp: null }); Store.upd('tokens', b.id, { vo: vo(x, y, 'cai', manso ? 700 : 320) }); }); if (manso) return;
+    manda({ g: 'impacto', a: g.a, b: b.id, c: g.c, r: 1.6 + g.n * 0.3, ms: 1300, n: 1, pts: [[x, y]], bat: [[320, 'treme'], [520, 'treme']] });
+    setTimeout(() => { if (Store.S.current === cena) { marcas([['cratera', x, y, Math.min(r, c * 3)]], 'A queda abre uma cratera'); leva(g.nm || 'Lançar para o alto', g.a, 2 + g.n, [b], { [b.id]: g.n ? `acertado ${g.n} ${g.n === 1 ? 'vez' : 'vezes'} no ar` : '' }); } }, 340);
+  }
+  function rolar() {
+    const g = gp(); if (!g) return; const id = g.id; if (g.k === 'choque') return Ataque.disputar(T(g.a), T(g.b), { nome: g.nm || 'Choque de poderes', aoFim: r => { const k = gp(); if (k && k.id === id) avanca(r.venceu ? 1 : -1); } });
+    if (g.k === 'rebate') { const alvo = T(g.lado === 'b' ? g.b : g.a), quem = T(g.lado === 'b' ? g.a : g.b); return Ataque.disputar(alvo, quem, { nome: 'Rebater', aoFim: r => { const k = gp(); if (k && k.id === id && k.n === g.n) rebate(r.venceu ? 'volta' : 'pega'); } }); }
+  }
+  function encerrar(quieto) { if (!isGM() || !Store.scene().gp) return; Store.tx('Encerrar o golpe', () => Store.scn({ gp: null })); if (!quieto) toast('O golpe acabou sem ninguém levar.', { action: 'Desfazer', run: Tools.undo }); }
+
+  /* o painel, embaixo do mapa: todos veem o placar; só o mestre tem os botões */
+  let pnl = null, assina = '';
+  function painel() {
+    const sc = Store.scene(), g = gp(sc), gm = isGM(), cs = gm && sc ? sc.tokens.filter(t => t.carga).slice(0, 4) : [], s = JSON.stringify([gm, g, g && tokName(T(g.a)), g && tokName(T(g.b)), cs.map(t => [t.id, tokName(t), t.carga])]);
+    if (s === assina && (!pnl || pnl.isConnected)) return; assina = s; if (pnl) { pnl.remove(); pnl = null; } if (!g && !cs.length) return;
+    const bt = (id, t, run, k) => h('button', { type: 'button', class: 'ge-b' + (k ? ' ' + k : ''), id, text: t, onclick: run }), linhas = [];
+    if (g) {
+      const A = tokName(T(g.a)), B = tokName(T(g.b));
+      if (g.k === 'choque') linhas.push(h('div', { class: 'ge-tit' }, h('b', { text: g.nm || 'Choque de poderes' })), h('div', { class: 'ge-placar' }, h('span', { style: { color: g.c }, text: A }), h('span', { class: 'ge-pip', role: 'img', 'aria-label': `Vantagem: ${g.p > 0 ? A : g.p < 0 ? B : 'ninguém'}` }, [-2, -1, 0, 1, 2].map(i => h('i', { class: i === -g.p ? 'on' : '' }))), h('span', { style: { color: g.c2 }, text: B })),
+        gm ? h('div', { class: 'ge-bs' }, bt('ge-a', `${A} empurra`, () => avanca(1)), bt('ge-rola', 'Rolar a disputa', rolar, 'prim'), bt('ge-b', `${B} empurra`, () => avanca(-1)), bt('ge-fim', 'Parar', () => encerrar(), 'fraco')) : null);
+      if (g.k === 'rebate') { const quem = g.lado === 'b' ? B : A; linhas.push(h('div', { class: 'ge-tit' }, h('b', { text: `A bola vai em ${quem}` }), h('span', { text: g.n ? `Rebatida ${g.n}×` : 'Primeiro golpe' })), gm ? h('div', { class: 'ge-bs' }, bt('ge-rola', 'Rolar a disputa', rolar, 'prim'), bt('ge-volta', 'Rebateu', () => rebate('volta')), bt('ge-pega', 'Acertou', () => rebate('pega')), bt('ge-desvia', 'Desviou', () => rebate('desvia')), bt('ge-fim', 'Parar', () => encerrar(), 'fraco')) : null); }
+      if (g.k === 'alto') linhas.push(h('div', { class: 'ge-tit' }, h('b', { text: `${B} está no ar` }), h('span', { text: g.n ? `Acertado ${g.n}×` : '' })), gm ? h('div', { class: 'ge-bs' }, bt('ge-ar', 'Acertar no ar…', () => { comecar({ g: 'noar', passos: ['a'] }); }), bt('ge-cai', 'Derrubar', () => derruba(false), 'prim'), bt('ge-pousa', 'Pousou em pé', () => derruba(true), 'fraco')) : null);
+    }
+    for (const t of cs) linhas.push(h('div', { class: 'ge-carga', 'data-t': t.id }, h('b', { text: `${tokName(t)} carrega` }), h('span', { class: 'ge-pip', role: 'img', 'aria-label': `Carga ${t.carga.n} de ${MAX}`, style: { '--ge': t.carga.c } }, [1, 2, 3, 4, 5].map(i => h('i', { class: i <= t.carga.n ? 'on' : '' }))),
+      bt('', 'Soltar…', () => comecar({ g: 'soltar', a: t.id, passos: ['p'], c: t.carga.c }), 'prim'), bt('', '+1', () => carregar(t.id, 1)), bt('', 'Perder', () => perder(t.id), 'fraco')));
+    pnl = h('div', { class: 'ge-painel', id: 'gePainel' }, linhas); (document.getElementById('stage') || document.body).append(pnl); sobe();
+  }
+  // com a barra do chefe na tela, o painel fica por cima dela
+  function sobe() { if (!pnl) return; const b = document.querySelector('.chefe-barras:not(.na-dock)'), r = b && b.getBoundingClientRect(); pnl.style.bottom = (r && r.height > 4 ? Math.round(r.height) + 26 : 44) + 'px'; }
+
+  /* ---------------- a mira ---------------- */
+  let mira = null;      // { g, passos: ['a', 'b', 'p'…], a, b, al, x, y, p (o mouse), … }
+  const ativa = () => !!mira, tiraDica = () => { for (const x of document.querySelectorAll('.toast[data-k="gesp"]')) x.remove(); };
+  const aviso = () => { const k = mira.passos[0], d = mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : DICA[k]; toast(`${(DE[mira.g] || [0, mira.g === 'soltar' ? 'Soltar o golpe' : 'Acertar no ar'])[1]}: ${d} Esc cancela.`, { long: true }); };
+  function comecar(o) { if (Arremesso.ativa()) Arremesso.cancelar(); if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ p: null }, o, { passos: (o.passos || DE[o.g][4]).filter(k => k === 'p' || !o[k]) }); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; if (!mira.passos.length) return vai(); aviso(); Render.request(); }
+  function cancelar() { if (!mira) return false; mira = null; tiraDica(); Render.request(); return true; }
+  function vai() { const m = mira; mira = null; tiraDica(); Render.request(); if (m.g === 'noar') return noAr(m.a); if (isGM()) fazer(m); else pedir(m); }
+  function clique(p) {
+    if (!mira) return false; const sc = Store.scene(), k = mira.passos[0];
+    if (k === 'p') { const o = T(mira.b || mira.a); if (o && Math.hypot(p.x - cen(o)[0], p.y - cen(o)[1]) < sc.cell * 0.9) { toast('Clique um pouco mais longe.'); return true; } mira.x = p.x; mira.y = p.y; }
+    else {
+      const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (!q) { toast('Clique num personagem.'); return true; }
+      if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; } mira[k] = q.id;
+    }
+    mira.passos.shift(); if (mira.passos.length) { aviso(); Render.request(); } else vai(); return true;
+  }
+  function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
+  function desenharMira(ctx, px, sc) {
+    if (!mira || !mira.p) return; const m = mira, p = m.p, c = sc.cell; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = m.c || '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.18)';
+    const bola = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); }, tk = id => { const t = T(id); if (t) bola(...cen(t), raio(t) + 3 * px); return t; }; const o = [tk(m.a), tk(m.al), tk(m.b)].filter(Boolean).pop(), k = m.passos[0];
+    if (k === 'p' && o) { const [x, y] = cen(o), f = m.g === 'arrastar' || m.g === 'corte' ? K().atePara(sc, x, y, p.x, p.y) : p; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.g === 'atravessar') for (const u of paredes(sc, x, y, p.x, p.y).slice(0, MAX)) bola(x + (p.x - x) * u, y + (p.y - y) * u, c * 0.3); bola(f.x, f.y, m.g === 'soltar' ? (0.8 + (T(m.a).carga || { n: 1 }).n * 0.45) * c : raio(o)); }
+    else { const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (q) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); if (o) { const [x, y] = cen(o); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y); ctx.stroke(); } }
+    ctx.restore();
+  }
+  document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
+
+  /* ---------------- o pedido do jogador ---------------- */
+  function pedir(m) {
+    const N = v => (num(v) ? Math.round(v) : null), ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: m.g, de: m.a, b: m.b || '', al: m.al || '', x: N(m.x), y: N(m.y), nm: String(m.nm || '').slice(0, 40), c: m.c, cin: m.cin ? 1 : 0, r: m.r || 3 });
+    toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
+  }
+  function campoGasto(t, g) {
+    const bs = ((t && t.bars) || []).filter(b => b.on && b.n).slice(0, 5); if (!bs.length) return null; const n = h('input', { type: 'number', class: 'in num', id: 'ge-q', min: 1, max: 9999, value: g.q, 'aria-label': 'Quanto gasta', oninput: e => { g.q = Math.max(0, Math.round(Number(e.target.value) || 0)); } }), cx = h('div', { class: 'ge-gasto' });
+    const pinta = () => cx.replaceChildren(UI.kit.seg('ge-bar', g.bar, [['', 'Nada']].concat(bs.map(b => [b.n, b.n])), v => { g.bar = v; pinta(); }), g.bar ? n : ''); pinta(); return UI.kit.field('Gasta', cx, 'stack');
+  }
+  function pedidoDe(quem, o, sc) {
+    const de = sc.tokens.find(t => t.id === o.de), L = DE[o.g]; if (!de || !L || !(de.owner === quem || de.owner === '*')) return false;
+    const ve = id => { const t = sc.tokens.find(x => x.id === id); return t && !t.hidden && !t.prop ? t : null; }, pl = { g: o.g, a: de.id, nm: String(o.nm || '').slice(0, 40), c: HEX.test(o.c || '') ? o.c : '#5ab8ff', cin: !!o.cin, r: clamp(Number(o.r) || 3, 2, 5), gasta: { bar: '', q: 1 } };
+    for (const k of ['b', 'al']) if (L[4].includes(k)) { const t = ve(o[k]); if (!t || t.id === de.id) return false; pl[k] = t.id; }
+    if (L[4].includes('p')) { if (!num(o.x) || !num(o.y)) return false; pl.x = o.x; pl.y = o.y; }
+    const [ax, ay] = tokC(de, sc), alvo = pl.b ? T(pl.b) : null, [x, y] = num(pl.x) ? [pl.x, pl.y] : alvo ? tokC(alvo, sc) : [ax, ay];
+    HabAcao.pedidoGrande({ de: de.id, hab: { nome: pl.nm || L[1], texto: (pl.nm ? L[1] + '. ' : '') + L[2], cor: pl.c }, alvos: [pl.al, pl.b].filter(Boolean), sp: {}, soTexto: true, extra: campoGasto(de, pl.gasta), ver: [ax, ay, x, y], aoAceitar: () => fazer(pl) }, quem);
+    return true;
+  }
+
+  /* ---------------- a tela (Shift+S) ---------------- */
+  function abrir(deId) {
+    if (!pode()) { toast('A mesa precisa estar no ar.'); return; } cancelar(); const gm = isGM(), U = UI.kit, meu = t => !t.prop && (gm || ownsTok(t)), sel = selOf('tokens').filter(meu), de = deId ? T(deId) : sel.length === 1 ? sel[0] : gm ? null : Store.scene().tokens.find(meu) || null, corpo = h('div', { class: 'arr-tela ge-tela' });
+    if (!gm && !de) { toast('Você precisa de um token seu nesta cena.'); return; } const gasta = { bar: '', q: 1 };
+    const escolhe = g => { UI.closeModal(); comecar({ g, a: de ? de.id : null, nm: op.nm.trim(), c: op.c, cin: op.cin, r: op.r, gasta: gm && de ? gasta : null }); };
+    const pinta = () => corpo.replaceChildren(...[
+      h('p', { class: 'cm-ajuda', text: (de ? `Quem faz: ${tokName(de)}. ` : 'Quem faz: você clica no mapa. ') + (gm ? 'Escolha o golpe e siga os cliques.' : 'Escolha, clique no mapa e o mestre decide.') }),
+      h('div', { class: 'arr-modos' }, LISTA.map(([k, n, d, ic]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-ge': k, onclick: () => escolhe(k) }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: n }), h('small', { text: d })))),
+      h('div', { class: 'ge-ops' },
+        U.field('Nome do golpe (se quiser)', h('input', { type: 'text', class: 'in', id: 'ge-nm', maxlength: 40, value: op.nm, placeholder: 'Ex.: Punho do Dragão', oninput: e => { op.nm = e.target.value; } }), 'stack'),
+        U.field('Mostrar o retrato antes', U.seg('ge-cin', op.cin ? 's' : 'n', [['n', 'Não'], ['s', 'Sim']], v => { op.cin = v === 's'; pinta(); }), 'stack'),
+        U.field('Cor', h('div', { class: 'ge-cores', role: 'group', 'aria-label': 'Cor' }, CORES.map(([c, n]) => h('button', { type: 'button', class: 'ge-cor' + (c === op.c ? ' on' : ''), title: n, 'aria-label': n, 'aria-pressed': c === op.c ? 'true' : 'false', style: { background: c }, onclick: () => { op.c = c; pinta(); } }))), 'stack'),
+        U.field('Tamanho da explosão de aura', U.seg('ge-r', String(op.r), [['2', 'Pequena'], ['3', 'Média'], ['5', 'Grande']], v => { op.r = Number(v); pinta(); }), 'stack'),
+        gm && de ? campoGasto(de, gasta) : null),
+    ].filter(Boolean));
+    pinta(); UI.modal({ title: 'Golpes especiais', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] }); const b1 = corpo.querySelector('[data-ge]'); if (b1) setTimeout(() => { try { b1.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }, 60);
+  }
+  return { LISTA, CIN, op, abrir, fazer, comecar, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, limpaGp, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
+})();
+/* ---------------------------------------------------------------
+   10i9c. O DESENHO DOS GOLPES ESPECIAIS (lote 454). Tudo passa pelo emPixel (08): aqui se desenha em formas simples e sai em pixel.
+   frente: por cima da cena (o choque, a bola, os rastros, o corte). atras: a aura de quem carrega, por baixo dos bonecos.
+   --------------------------------------------------------------- */
+const GolpeArte = (() => {
+  const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const calmo = () => !App.anim || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const mostra = t => t && (isGM() || !t.hidden);
+  // quando este aparelho viu cada estado pela primeira vez (sem comparar relógios: lote 452). O que já estava na cena não anima.
+  const visto = new Map(); let cena = null;
+  function idade(g) { const n = performance.now(), sc = Store.scene(), k = g.id + ':' + g.nt; if (!visto.has(k)) { if (visto.size > 60) visto.clear(); visto.set(k, cena === sc.id ? n : n - 1e5); } cena = sc.id; return n - visto.get(k); }
+  const antes = new Map();      // onde a bola e o choque estavam, para andar macio
+  function macio(k, v, dt) { const a = antes.get(k), n = performance.now(); if (!a) { antes.set(k, { v, t: n }); return v; } const q = Math.min(1, (n - a.t) / dt); a.v += (v - a.v) * Math.min(1, q); a.t = n; if (antes.size > 40) antes.clear(); return a.v; }
+  const quad = (x, X, Y, s, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.fillStyle = cor; x.fillRect(X - s / 2, Y - s / 2, s, s); };
+  const disco = (x, X, Y, r, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.fillStyle = cor; x.beginPath(); x.arc(X, Y, Math.max(0.1, r), 0, TAU); x.fill(); };
+  const anel = (x, X, Y, r, w, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.strokeStyle = cor; x.lineWidth = Math.max(0.5, w); x.beginPath(); x.arc(X, Y, Math.max(0.1, r), 0, TAU); x.stroke(); };
+  // o raio grosso: três camadas que tremem
+  function feixe(x, ax, ay, bx, by, w, cor, t, sd) {
+    const L = Math.hypot(bx - ax, by - ay); if (L < 1) return; const ux = (bx - ax) / L, uy = (by - ay) / L, N = Math.max(4, Math.round(L / (w * 0.9))); x.lineJoin = 'round'; x.lineCap = 'round';
+    for (const [k, c, tr] of [[1, cor, 0.22], [0.62, clareia(cor, 0.5), 0.16], [0.28, '#ffffff', 0.08]]) { x.globalAlpha = 1; x.strokeStyle = c; x.lineWidth = w * k * (1 + Math.sin(t * 22 + sd) * 0.1); x.beginPath(); for (let i = 0; i <= N; i++) { const q = i / N, d = i && i < N ? (h1(i + sd, Math.floor(t * 18)) - 0.5) * w * tr * 2 : 0, X = ax + ux * L * q - uy * d, Y = ay + uy * L * q + ux * d; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
+    for (let i = 0; i < 10; i++) { const q = (h1(i, sd) + t * (1.2 + h1(sd, i))) % 1, d = (h1(i, 9 + sd) - 0.5) * w * 1.9; quad(x, ax + ux * L * q - uy * d, ay + uy * L * q + ux * d, w * 0.14, i % 2 ? '#ffffff' : cor, 1); }
+  }
+  function clareia(c, k) { const n = parseInt(c.slice(1), 16), f = v => Math.round(v + (255 - v) * k); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+  function raios(x, X, Y, r, n, cor, t, w) { x.strokeStyle = cor; x.lineWidth = w; x.globalAlpha = 1; for (let i = 0; i < n; i++) { const s = Math.floor(t * 14) + i * 7, a = h1(s, i) * TAU, R = r * (0.6 + h1(i, s) * 0.7); x.beginPath(); x.moveTo(X, Y); for (let k = 1; k <= 4; k++) { const q = k / 4, d = (h1(s + k, i) - 0.5) * r * 0.4; x.lineTo(X + Math.cos(a) * R * q - Math.sin(a) * d, Y + Math.sin(a) * R * q + Math.cos(a) * d); } x.stroke(); } }
+  function estouro(x, X, Y, R, u, cor, c, sd) {
+    if (u < 0 || u > 1) return; const q = 1 - Math.pow(1 - u, 3); if (u < 0.35) { disco(x, X, Y, R * (0.35 + q * 0.6), cor, 1); disco(x, X, Y, R * (0.25 + q * 0.35) * (1 - u), '#ffffff', 1); }
+    anel(x, X, Y, R * q * 1.25, c * 0.28 * (1 - u), clareia(cor, 0.45), 1 - u * 0.6); if (u > 0.12) anel(x, X, Y, R * q * 0.85, c * 0.16 * (1 - u), '#ffffff', 1 - u);
+    for (let i = 0; i < 18; i++) { const a = h1(i, sd) * TAU, d = R * q * (0.6 + h1(sd, i)); quad(x, X + Math.cos(a) * d, Y + Math.sin(a) * d - Math.sin(u * Math.PI) * c * 0.5 * h1(i, 3), c * (0.2 - u * 0.12), i % 3 ? '#8a7560' : cor, 1 - u * 0.5); }
+  }
+  // riscos de velocidade ao longo do caminho
+  function riscos(x, ax, ay, bx, by, u, c, cor, sd) { const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L; for (let i = 0; i < 9; i++) { const d = (h1(i, sd) - 0.5) * c * 1.3, q1 = Math.min(1, u * 1.15 - h1(sd, i) * 0.12), q0 = Math.max(0, q1 - 0.35); if (q1 <= q0) continue; x.globalAlpha = 1; x.strokeStyle = i % 3 ? '#ffffff' : cor; x.lineWidth = c * (i % 2 ? 0.07 : 0.12); x.beginPath(); x.moveTo(ax + ux * L * q0 - uy * d, ay + uy * L * q0 + ux * d); x.lineTo(ax + ux * L * q1 - uy * d, ay + uy * L * q1 + ux * d); x.stroke(); } }
+  function poeira(x, X, Y, u, c, sd) { if (u < 0 || u > 1) return; for (let i = 0; i < 12; i++) { const a = h1(i, sd) * TAU, d = c * (0.2 + u * (0.6 + h1(sd, i) * 0.9)); quad(x, X + Math.cos(a) * d, Y + Math.sin(a) * d - u * c * 0.3, c * (0.3 - u * 0.2), ['#b8a488', '#8f7f6a', '#d8cbb4'][i % 3], 1 - u * 0.7); } }
+  function bola(x, X, Y, r, cor, t, ang) { for (let i = 4; i > 0; i--) disco(x, X - Math.cos(ang) * r * 0.55 * i, Y - Math.sin(ang) * r * 0.55 * i, r * (1 - i * 0.16), cor, 0.32 - i * 0.05); disco(x, X, Y, r * (1.12 + Math.sin(t * 20) * 0.06), cor, 1); disco(x, X, Y, r * 0.78, clareia(cor, 0.5), 1); disco(x, X - r * 0.15, Y - r * 0.15, r * 0.42, '#ffffff', 1); raios(x, X, Y, r * 1.5, 3, clareia(cor, 0.6), t, r * 0.1); }
+
+  /* ---- o que dura: o choque, a bola, o alvo no ar ---- */
+  function dura(x, sc, g) {
+    const c = sc.cell, a = GolpeEsp.T(g.a), b = GolpeEsp.T(g.b); if (!mostra(a) || !mostra(b)) return; const [ax, ay] = tokC(a, sc), [bx, by] = tokC(b, sc), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, ra = GolpeEsp.raio(a), rb = GolpeEsp.raio(b), id = idade(g), t = calmo() ? 1 : performance.now() / 1000;
+    if (g.k === 'choque') {
+      const novo = g.n === 0 && id < 350 ? id / 350 : 1, p = macio(g.id, 0.5 + g.p * 0.14, 260), A = ra * 0.9, B = L - rb * 0.9, m = A + (B - A) * p, w = c * 0.55, X = ax + ux * m, Y = ay + uy * m, tr = calmo() ? 0 : Math.sin(t * 40) * c * 0.05;
+      feixe(x, ax + ux * A, ay + uy * A, ax + ux * (A + (m - A) * novo), ay + uy * (A + (m - A) * novo), w * (1 + Math.max(0, g.p) * 0.2), g.c, t, 1); feixe(x, ax + ux * B, ay + uy * B, ax + ux * (B - (B - m) * novo), ay + uy * (B - (B - m) * novo), w * (1 + Math.max(0, -g.p) * 0.2), g.c2, t, 5);
+      disco(x, ax + ux * A, ay + uy * A, w * 0.75, g.c, 1); disco(x, bx - ux * rb * 0.9, by - uy * rb * 0.9, w * 0.75, g.c2, 1);
+      if (novo >= 1) { const R = c * (0.75 + g.n * 0.07 + Math.sin(t * 9) * 0.08); raios(x, X, Y, R * 2, 6, '#ffffff', t, c * 0.08); disco(x, X - ux * R * 0.3 + tr, Y - uy * R * 0.3, R, g.c, 1); disco(x, X + ux * R * 0.3 + tr, Y + uy * R * 0.3, R, g.c2, 1); disco(x, X + tr, Y, R * 0.72, '#ffffff', 1); const q = (t * 1.6) % 1; anel(x, X, Y, R * (1 + q * 1.4), c * 0.12 * (1 - q), '#ffffff', 1 - q); for (let i = 0; i < 12; i++) { const k = (t * 1.3 + h1(i, 2)) % 1, an = h1(i, 5) * TAU; quad(x, X + Math.cos(an) * R * (1 + k * 1.8), Y + Math.sin(an) * R * (1 + k * 1.8) - k * c * 0.5, c * 0.14 * (1.2 - k), i % 2 ? g.c : g.c2, 1); } }
+    } else if (g.k === 'rebate') {
+      // vai devagar até a cara de quem tem de rebater, e fica ali girando até o mestre resolver
+      const vai = g.lado === 'b', s0 = g.n ? 0.22 : 0, u = Math.min(1, id / 620), q = 1 - Math.pow(1 - u, 2.4), k0 = vai ? s0 : 1 - s0, k1 = vai ? 0.74 : 0.26, k = k0 + (k1 - k0) * q, r = c * (0.42 + g.n * 0.12), ang = vai ? Math.atan2(uy, ux) : Math.atan2(-uy, -ux), X = ax + ux * L * k, Y = ay + uy * L * k + (u >= 1 ? Math.sin(t * 30) * c * 0.03 : 0), cor = vai ? g.c : g.c2;
+      if (u < 1) riscos(x, ax + ux * L * k0, ay + uy * L * k0, X, Y, 1, c * (0.8 + g.n * 0.2), cor, 3 + g.n); bola(x, X, Y, r, cor, t, ang); if (u >= 1) { const z = (t * 1.2) % 1; anel(x, X, Y, r * (1.2 + z * 1.2), c * 0.08 * (1 - z), '#ffffff', 1 - z); }
+    }
+  }
+  // o alvo no ar: o boneco sobe, a sombra fica no chão
+  function noToken(c, t, cx, cy, r) {
+    const g = Store.scene() && Store.scene().gp; if (!g || g.k !== 'alto' || g.b !== t.id) return; const id = g.n ? 1e5 : idade(g), u = Math.min(1, id / 420), q = 1 - Math.pow(1 - u, 3), al = r * 5 * q + (calmo() ? 0 : Math.sin(performance.now() / 260) * r * 0.18), k = g.n && idade(g) < 260 ? Math.sin(idade(g) / 260 * Math.PI) : 0;
+    c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.7, r * 0.6, r * 0.28, 0, 0, TAU); c.fill(); c.restore();
+    c.translate(k * r * 0.5, -al - k * r); c.translate(cx, cy); c.rotate(calmo() ? 0.4 : Math.sin(performance.now() / 700) * 0.25 + k * 0.8); c.translate(-cx, -cy);
+  }
+
+  /* ---- a aura de quem carrega ---- */
+  function atras(x, sc, gm) {
+    const c = sc.cell, t = calmo() ? 1.3 : performance.now() / 1000; x.save();
+    for (const k of sc.tokens) {
+      if (!k.carga || (k.hidden && !gm)) continue; const [cx, cy] = tokC(k, sc), r = GolpeEsp.raio(k), n = k.carga.n, cor = k.carga.c, sd = h1(k.id.length, k.id.charCodeAt(k.id.length - 1)) * 50;
+      // o chão que racha, mais comprido a cada carga
+      x.globalAlpha = 1; x.strokeStyle = 'rgba(24,18,14,0.85)'; x.lineWidth = c * 0.08; for (let i = 0; i < 2 + n; i++) { const a = h1(i, sd) * TAU; let X = cx + Math.cos(a) * r * 0.8, Y = cy + r * 0.5 + Math.sin(a) * r * 0.6, b = a; x.beginPath(); x.moveTo(X, Y); for (let j = 0; j < 3; j++) { b += (h1(i * 3 + j, sd) - 0.5) * 1.1; X += Math.cos(b) * r * (0.2 + n * 0.11); Y += Math.sin(b) * r * (0.2 + n * 0.11) * 0.8; x.lineTo(X, Y); } x.stroke(); }
+      // as labaredas em volta, que sobem
+      const N = 14 + n * 6; for (let i = 0; i < N; i++) { const q = (t * (0.9 + h1(i, sd) * 0.7) + h1(sd, i)) % 1, a = h1(i, 7 + sd) * TAU, R = r * (0.75 + n * 0.09), X = cx + Math.cos(a) * R * (1 - q * 0.35), Y = cy + r * 0.45 + Math.sin(a) * R * 0.55 - q * r * (1.1 + n * 0.45), s = c * (0.1 + n * 0.03) * (1.4 - q); quad(x, X, Y, s, q < 0.3 ? '#ffffff' : q < 0.65 ? clareia(cor, 0.45) : cor, 1); }
+      anel(x, cx, cy + r * 0.4, r * (0.95 + n * 0.08 + Math.sin(t * 7) * 0.04), c * 0.07, cor, 0.9);
+      if (n >= 2) for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + sd, R = r * (1.25 + h1(i, 4) * 0.35), al = (0.35 + 0.4 * h1(i, 8)) * n * 0.3 * r + Math.sin(t * 2.4 + i) * r * 0.12, X = cx + Math.cos(a) * R, Y = cy + r * 0.5 + Math.sin(a) * R * 0.55; quad(x, X, Y + c * 0.03, c * 0.14, '#000000', 0.3); quad(x, X, Y - al, c * (0.13 + h1(i, 1) * 0.1), i % 2 ? '#8b7a66' : '#6b5c4c', 1); }      // as pedras que flutuam
+      if (n >= 4) raios(x, cx, cy, r * 1.9, n - 2, clareia(cor, 0.6), t, c * 0.06);
+    }
+    x.restore();
+  }
+
+  /* ---- o que passa ---- */
+  function frente(x, sc) {
+    const c = sc.cell, n = performance.now(), g = GolpeEsp.gp(sc); x.save(); x.imageSmoothingEnabled = false;
+    if (g) try { dura(x, sc, g); } catch (e) { /* enfeite */ }
+    for (const s of GolpeEsp.cenas) {
+      const T0 = n - s.t0; if (T0 < 0) continue; const P = s.pts || [], a = GolpeEsp.T(s.a), b = GolpeEsp.T(s.b); if ((a && !mostra(a)) || (b && !mostra(b))) continue;
+      try {
+        if (s.g === 'pulso' && a) { const [X, Y] = tokC(a, sc), r = GolpeEsp.raio(a), u = T0 / s.ms; anel(x, X, Y, r * (0.8 + u * (1 + s.n * 0.35)), c * 0.22 * (1 - u), s.c, 1 - u * 0.5); anel(x, X, Y, r * (0.6 + u * (0.8 + s.n * 0.25)), c * 0.12 * (1 - u), '#ffffff', 1 - u); }
+        else if (s.g === 'impacto') estouro(x, P[0][0], P[0][1], c * s.r, (T0 - (s.n ? 320 : 0)) / (s.ms - (s.n ? 320 : 0)), s.c, c, s.seed);
+        else if (s.g === 'alto') { estouro(x, P[0][0], P[0][1] - (s.n ? GolpeEsp.raio(b || a) * 5 : 0), c * 1.1, (T0 - (s.n ? 350 : 220)) / 450, s.c, c, s.seed); if (!s.n && T0 > 220) for (let i = 0; i < 6; i++) { const u = (T0 - 220) / 480, X = P[0][0] + (h1(i, s.seed) - 0.5) * c; x.globalAlpha = 1; x.strokeStyle = i % 2 ? '#ffffff' : s.c; x.lineWidth = c * 0.08; x.beginPath(); x.moveTo(X, P[0][1] - u * c * 1.2); x.lineTo(X, P[0][1] - Math.min(1, u * 1.6) * c * 3); x.stroke(); } }
+        else if (s.g === 'atravessar' || s.g === 'arrastar') {
+          const [p, q] = P, ini = p[2], fim = q[2]; estouro(x, p[0], p[1], c * 1.2, (T0 - ini) / 420, s.c, c, s.seed); const u = Math.max(0, Math.min(1, (T0 - ini) / (fim - ini))), k = s.g === 'atravessar' ? 1 - Math.pow(1 - u, 1.7) : u; if (u > 0 && u < 1) riscos(x, p[0], p[1], q[0], q[1], k, c, s.c, s.seed);
+          if (s.g === 'arrastar' && u > 0) for (let i = 0; i < 10; i++) { const z = i / 10; if (z < k) poeira(x, p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z, (T0 - ini - z * (fim - ini)) / 600, c * 0.7, i + s.seed); }
+          P.slice(2).forEach((w, i) => { estouro(x, w[0], w[1], c * 1.3, (T0 - w[2]) / 520, '#c9b28e', c, i + s.seed); poeira(x, w[0], w[1], (T0 - w[2]) / 800, c * 1.4, i + 9); }); estouro(x, q[0], q[1], c * 1.5, (T0 - fim) / 600, s.c, c, s.seed + 4);
+        }
+        else if (s.g === 'corte') {
+          const [p, q] = P, L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L; if (T0 < 260) riscos(x, p[0], p[1], q[0], q[1], T0 / 200, c, s.c, s.seed);
+          if (T0 > 170 && T0 < 1300) { const e = Math.min(1, (T0 - 170) / 250); x.globalAlpha = 1; x.fillStyle = `rgba(6,8,16,${(0.34 * e).toFixed(2)})`; const v = App.view; x.fillRect(v.x - c, v.y - c, 9000 / v.z, 9000 / v.z); quad(x, q[0] + ux * c * 0.3, q[1] - c * 0.35, c * 0.12 * (1 + Math.sin(T0 / 60)), '#ffffff', 1); x.strokeStyle = '#ffffff'; x.lineWidth = c * 0.05; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.globalAlpha = 0.35 * e; x.stroke(); }
+          if (T0 >= 1300) { const u = (T0 - 1300) / 1000, w = c * 0.7 * Math.pow(1 - u, 2.2), ex = Math.min(1, u * 9), x0 = p[0] - ux * c, y0 = p[1] - uy * c, x1 = x0 + ux * (L + c * 2) * ex, y1 = y0 + uy * (L + c * 2) * ex; for (const [k, cor] of [[1, s.c], [0.5, '#ffffff']]) { x.globalAlpha = 1; x.fillStyle = cor; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; x.beginPath(); x.moveTo(x0, y0); x.lineTo(mx - uy * w * k, my + ux * w * k); x.lineTo(x1, y1); x.lineTo(mx + uy * w * k, my - ux * w * k); x.fill(); } P.slice(2).forEach((o, i) => { const k = (T0 - 1360 - i * 90) / 420; if (k > 0 && k < 1) { x.strokeStyle = '#ffffff'; x.lineWidth = c * 0.14 * (1 - k); x.globalAlpha = 1; const a2 = Math.atan2(uy, ux) + (i % 2 ? 0.7 : -0.7), R = c * (0.5 + k * 0.6); x.beginPath(); x.moveTo(o[0] - Math.cos(a2) * R, o[1] - Math.sin(a2) * R); x.lineTo(o[0] + Math.cos(a2) * R, o[1] + Math.sin(a2) * R); x.stroke(); } }); }
+        }
+        else if (s.g === 'aura') { const [X, Y] = P[0], R = c * s.r; if (T0 < 380) { const u = T0 / 380; for (let i = 0; i < 20; i++) { const an = h1(i, s.seed) * TAU, d = R * (1 - u) * (0.5 + h1(s.seed, i) * 0.7); quad(x, X + Math.cos(an) * d, Y + Math.sin(an) * d, c * 0.14, i % 2 ? '#ffffff' : s.c, 1); } } else { const u = (T0 - 380) / 900; estouro(x, X, Y, R, u, s.c, c, s.seed); if (u < 1) { x.globalAlpha = 1; for (let i = 0; i < 9; i++) { const X2 = X + (h1(i, 1) - 0.5) * c * 1.4; x.fillStyle = i % 2 ? '#ffffff' : s.c; const H = c * (2.4 + h1(i, 2) * 2) * Math.sin(Math.min(1, u * 1.5) * Math.PI); if (H > 0) x.fillRect(X2, Y - H, c * 0.13, H); } } } }
+        else if (s.g === 'dupla') {
+          const [p1, q1, p2, q2, m] = P; riscos(x, p1[0], p1[1], q1[0], q1[1], Math.min(1.2, T0 / 300), c, s.c, 2); if (T0 > 140 && T0 < 700) riscos(x, p2[0], p2[1], q2[0], q2[1], Math.min(1.2, (T0 - 140) / 300), c, s.c2, 7);
+          const u = (T0 - 420) / 700; if (u > 0 && u < 1) { estouro(x, m[0], m[1], c * 1.9, u, s.c, c, s.seed); for (const [p, q, cor] of [[p1, q1, s.c], [p2, q2, s.c2]]) { const an = Math.atan2(q[1] - p[1], q[0] - p[0]), R = c * 2.3 * Math.min(1, u * 5), w = c * 0.35 * (1 - u); for (const [k, z] of [[1, cor], [0.45, '#ffffff']]) { x.globalAlpha = 1; x.fillStyle = z; x.beginPath(); x.moveTo(m[0] - Math.cos(an) * R, m[1] - Math.sin(an) * R); x.lineTo(m[0] - Math.sin(an) * w * k, m[1] + Math.cos(an) * w * k); x.lineTo(m[0] + Math.cos(an) * R, m[1] + Math.sin(an) * R); x.lineTo(m[0] + Math.sin(an) * w * k, m[1] - Math.cos(an) * w * k); x.fill(); } } }
+        }
+        else if (s.g === 'feixe') {
+          const [p, q] = P, t = n / 1000, w = c * (0.35 + s.n * 0.16); if (T0 < 420) { const u = T0 / 420; for (let i = 0; i < 14; i++) { const an = h1(i, s.seed) * TAU, d = c * 1.6 * (1 - u); quad(x, p[0] + Math.cos(an) * d, p[1] + Math.sin(an) * d, c * 0.13, i % 2 ? '#ffffff' : s.c, 1); } disco(x, p[0], p[1], w * u, s.c, 1); disco(x, p[0], p[1], w * u * 0.5, '#ffffff', 1); }
+          else if (T0 < 1100) { const u = Math.min(1, (T0 - 420) / 180), f = T0 > 950 ? 1 - (T0 - 950) / 150 : 1; feixe(x, p[0], p[1], p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, w * 1.5 * f, s.c, t, 3); } estouro(x, q[0], q[1], c * s.r, (T0 - 600) / 850, s.c, c, s.seed);
+        }
+      } catch (e) { /* enfeite */ }
+    }
+    x.restore();
+  }
+  return { frente, atras, noToken };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -73625,7 +74109,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

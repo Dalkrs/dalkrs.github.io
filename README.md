@@ -369,6 +369,16 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Os golpes especiais (lote 454)
+
+- `10i9b-golpes-especiais.js` (`GolpeEsp`, Shift+S): dez golpes de batalha de anime. `LISTA` diz os cliques de cada um. O mestre
+  faz na hora; o jogador pede (`op.t = 'gol'`). O que se gasta, o mestre escolhe. O dano e quem leva saem na janela das mecânicas.
+- `sc.gp` (na parte viva da projeção): o choque, o rebater e o alvo no ar, que duram. `t.carga = { n, c, r }`: a carga, que sobe
+  na vez do token. O resto é o sinal `ge` (`Nuvem.golpeEsp` → `GolpeEsp.chegou`), que cada aparelho toca sozinho.
+- `t.vo` ganhou `reto`, `cai`, `pula`, a espera `e` e o ponto do meio `m`.
+- `10i9c-golpes-arte.js` (`GolpeArte`): o desenho, sempre dentro do `emPixel`.
+- Testes: `src/cenas/test/lote454.js`, `golpes-lote454.rede.test.js`.
+
 ### O voo na tela de todos (lote 452)
 
 - Nunca comparar `Date.now()` daqui com um carimbo (`nt`) de outro aparelho: os relógios podem estar minutos fora. O que anima
