@@ -25,7 +25,7 @@ const HabAcao = (() => {
   const fila = [];                     // os pedidos dos jogadores esperando a janela
   let janelaAberta = false;
 
-  const tirarAviso = () => { for (const x of document.querySelectorAll('.toast[data-k="hab-mira"]')) x.remove(); };
+  const tirarAviso = () => { Passos.tira('hab'); for (const x of document.querySelectorAll('.toast[data-k="hab-mira"]')) x.remove(); };
   const specDe = h => { if (h && h.sp) return h.sp;                        // (lote 225) a habilidade do editor
     const a = A(); return a && h && h.id ? formaGrande(h, a.de(h.id, h.grau || 1)) : null; };
   /* (lote 193) a forma grande (TC.formas.grande): Transformado e Agigantado em quem usa, pelos mesmos turnos (sem número,
@@ -121,7 +121,7 @@ const HabAcao = (() => {
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
       mira = { ator, tok: t.id, h, sp, fazer, p: null };
-      UI.toast(`${h.nome}: ${sp.m === 'alvo' ? { c: 'clique numa árvore, pilar, pedra, objeto, parede ou casa', d: 'clique num personagem ou em algo do cenário' }[sp.tg] || 'clique no alvo' : 'clique no lugar'}${sp.al && sp.al < 30 ? ' (até ' + sp.al + ' cédula' + (sp.al === 1 ? '' : 's') + ')' : ''}. Esc cancela.`, { key: 'hab-mira', long: true });
+passos();
       Render.request();
       return true;
     }
@@ -129,6 +129,11 @@ const HabAcao = (() => {
     fazer();
     planejar({ de: t, h, sp, x, y, alvo: null });
     return true;
+  }
+  // (lote 463) o passo a passo na tela
+  function passos() {
+    const { h, sp } = mira, dois = typeof Especial !== 'undefined' && Especial.doisCliques(sp), mur = dois && sp.ex.k === 'muralha', um = sp.m === 'alvo' ? { n: 'O alvo', d: { c: 'Clique no que vai acertar: árvore, pilar, pedra, objeto, parede ou casa.', d: 'Clique num personagem ou em algo do cenário.' }[sp.tg] || 'Clique em quem vai receber.' } : dois ? { n: mur ? 'O começo' : 'A entrada', d: mur ? 'Clique onde a muralha começa.' : 'Clique onde fica a entrada do portal.', ok: mira.p1 ? (mur ? 'Começo marcado' : 'Entrada marcada') : '' } : { n: 'Onde', d: 'Clique no lugar.' };
+    Passos.mostra('hab', { tit: h.nome, i: mira.p1 ? 1 : 0, passos: dois ? [um, { n: mur ? 'O fim' : 'A saída', d: mur ? 'Agora clique onde a muralha termina.' : 'Agora clique onde fica a saída do portal.' }] : [um], nota: sp.al && sp.al < 30 ? `Alcança até ${sp.al} quadrado${sp.al === 1 ? '' : 's'}.` : '', volta: mira.p1 ? () => { mira.p1 = null; passos(); Render.request(); } : null, cancela: () => cancelar() });
   }
   function cancelar(quieto) {
     if (!mira) return false;
@@ -163,7 +168,7 @@ const HabAcao = (() => {
     // (lote 322) o portal: o primeiro clique é a entrada; o segundo, a saída
     if (typeof Especial !== 'undefined' && Especial.doisCliques(sp) && !mira.p1) {
       mira.p1 = { x, y };
-      UI.toast(`${h.nome}: agora clique ${sp.ex.k === 'muralha' ? 'onde a muralha termina' : 'onde fica a saída do portal'}. Esc cancela.`, { key: 'hab-mira', long: true });
+passos();
       Render.request(); return true;
     }
     const m = mira; mira = null; Render.request(); tirarAviso();
@@ -188,6 +193,7 @@ const HabAcao = (() => {
       ctx.fillStyle = hexA(COR, 0.07); ctx.fill();
       ctx.strokeStyle = hexA(COR, 0.85); ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.stroke(); ctx.setLineDash([]);
     }
+    if (sp.m === 'alvo' && sp.tg) for (const q of Passos.naTela(sc.tokens.filter(t => t.prop).map(t => { const [w, hh] = tokWH(t); return { x: t.x + w * sc.cell / 2, y: t.y + hh * sc.cell / 2, r: Math.max(w, hh) * sc.cell / 2, id: t.id }; }).filter(q => { const k = Arremesso.pecaEm(sc, q, 'arremessar'); return k && k.id === q.id; }).concat(sc.px ? (PixelMapa.planoVivo(sc) || { o: [] }).o.filter(o => /^[TRe]$/.test(o[0])).map(o => ({ x: o[1] * sc.cell, y: o[2] * sc.cell, r: (o[3] || 0.9) * sc.cell })) : [], sp.tg === 'd' ? Passos.pessoas(sc, [de.id]) : []).filter(q => Math.hypot(q.x - cx, q.y - cy) <= R + q.r), mira.p)) Passos.canto(ctx, px, q.x, q.y, q.r, null, 2);      // (lote 463)
     const p = mira.p;
     if (mira.p1) {      // (lote 322) a entrada do portal já marcada: o círculo dela e a linha até a saída
       const rr = Math.max(0.5, Number(sp.r) || 1) * sc.cell;

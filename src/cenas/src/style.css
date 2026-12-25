@@ -2075,3 +2075,27 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .efm-el { min-height: 34px; padding: 2px 12px; font: inherit; font-size: 15px; color: inherit; background: none; border: 1px solid var(--line, #3334); border-bottom: 3px solid var(--ec); border-radius: 5px; cursor: pointer; }
 .efm-el.on, .efm-el:focus-visible { background: color-mix(in srgb, var(--ec) 34%, transparent); outline: none; }
 .efm-par { display: block; font-size: 13px; font-weight: 400; opacity: .75; }
+
+/* (lote 463) o passo a passo: a faixa que diz o que clicar agora */
+.passos { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 35; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(860px, calc(100% - 24px)); padding: 8px 16px 10px; border: 3px solid #e8b04a; border-radius: 4px; background: rgba(14,12,18,.95); color: #f4eee2; box-shadow: 0 6px 0 rgba(0,0,0,.45); text-align: center; pointer-events: none; }
+.pas-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; }
+.pas-tit { font-size: 16px; color: #ffcf6a; }
+.pas-l { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.pas-l li { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #b9b2a6; }
+.pas-l i { display: grid; place-items: center; width: 24px; height: 24px; font-style: normal; font-weight: 800; border: 2px solid currentColor; border-radius: 3px; }
+.pas-l .agora { color: #fff; } .pas-l .agora i { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+.pas-l .feito { color: #7fe08a; }
+.passos.baixo { top: auto; bottom: 48px; }
+.pas-d { font-size: 20px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.pas-n { font-size: 15px; color: #d6cfc2; }
+.pas-bs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.pas-b { pointer-events: auto; min-height: 36px; padding: 4px 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.3); border-radius: 4px; cursor: pointer; }
+.pas-b:hover, .pas-b:focus-visible { background: rgba(255,255,255,.22); } .pas-b:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.pas-b.pas-x { background: none; } .pas-b.on { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+@media (max-width: 700px) { .passos { top: 64px; padding: 8px 10px; } .pas-d { font-size: 17px; } }
+.emp-bl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cm-disp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px solid var(--lamp, #e6ab4f); border-radius: 6px; }
+.cm-rola { min-height: 44px; font-size: 17px; font-weight: 700; justify-content: center; }
+.cm-dp { min-height: 36px; padding: 4px 12px; font: inherit; font-size: 15px; font-weight: 600; color: inherit; background: none; border: 2px solid var(--line, #ffffff33); border-radius: 4px; cursor: pointer; }
+.cm-dp.on { border-color: #7fd36a; background: rgba(127,211,106,.18); } .cm-dp[hidden] { display: none; }
+.cm-dp:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }

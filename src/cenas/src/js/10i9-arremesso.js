@@ -136,41 +136,68 @@ const Arremesso = (() => {
   /* ---------------- a mira ---------------- */
   let mira = null;      // { modo, pc, p, de, hab, sp, pega, fazer, o (as opções) }
   const ativa = () => !!mira, doisPassos = m => m === 'arremessar' || m === 'derrubar' || m === 'pessoa';
-  const DICA = { arremessar: ['Clique no que vai arrancar: árvore, pilar, pedra, objeto ou personagem.', 'Agora clique onde vai cair.'], derrubar: ['Clique na árvore ou no pilar.', 'Agora clique para que lado ele cai.'], pessoa: ['Clique em quem vai ser arremessado (pode ser você).', 'Agora clique para onde.'], ruir: ['Clique na casa. Fora das casas, cai o teto naquele lugar.'], ponte: ['Clique na ponte, no lugar onde ela quebra.'] };
-  const aviso = () => toast(`${mira.hab ? mira.hab.nome + ': ' : ''}${DICA[mira.modo][mira.pc ? 1 : 0]}${!mira.pc && mira.modo === 'arremessar' && podeNada() ? ' No chão vazio, vem ' + (DO_NADA[mira.nada] || DO_NADA.tronco)[0].toLowerCase() + '.' : ''} Esc cancela.`, { long: true });
+  // (lote 463) o passo a passo na tela: o que pegar, depois onde cai
+  const QUE = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'um personagem' };
+  function passosDe(m) {
+    const o = m.sp && m.sp.arr ? m.sp.arr.o : 'q', q = QUE[o], pc = m.pc, nm = pc ? pc.nome : '', k = m.modo === 'pessoa' && m.ini === 'arremessar' ? 'arremessar' : m.modo;
+    if (k === 'ruir') return [{ n: 'A casa', d: 'Clique na casa que vai cair. Fora das casas, cai o teto naquele lugar.' }];
+    if (k === 'ponte') return [{ n: 'A ponte', d: 'Clique na ponte, no lugar onde ela quebra.' }];
+    if (k === 'derrubar') return [{ n: 'O que cai', d: 'Clique na árvore ou no pilar que vai cair.', ok: nm }, { n: 'Para que lado', d: `Agora clique para que lado cai: ${nm}.` }];
+    if (k === 'pessoa') return [{ n: 'Quem voa', d: 'Clique em quem vai ser arremessado (pode ser você).', ok: nm }, { n: 'Onde cai', d: `Agora clique onde ${nm} vai cair.` }];
+    return [{ n: 'O que arremessar', d: `Clique ${q ? 'n' + q : 'no que você vai arremessar: árvore, pilar, pedra, objeto ou personagem'}.`, ok: nm }, { n: 'O alvo', d: m.md === 'r' ? `${nm}: agora clique até onde vai rolando.` : `${nm}: agora clique no alvo. É ali que cai.` }];
+  }
+  function aviso() {
+    const m = mira, l = passosDe(m), i = m.pc ? 1 : 0, nada = !m.pc && m.modo === 'arremessar' && podeNada(), so = m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : null;
+    Passos.mostra('arr', { tit: m.hab ? m.hab.nome : (MODOS.find(q => q[0] === (m.ini || m.modo)) || [])[1], passos: l, i,
+      nota: nada ? 'Não tem nada por perto? Crie um na hora:' : !m.pc && m.pega ? `Dá para pegar até ${m.pega} quadrados de distância.` : m.pc && m.sp && m.sp.al > 0 && m.modo !== 'derrubar' ? `Alcança até ${m.sp.al} quadrados.` : '',
+      botoes: nada ? Object.keys(DO_NADA).filter(k => !so || k === (DO_NADA[so] ? so : 'tronco')).map(k => ({ t: DO_NADA[k][0], run: () => { doNada(k); } })) : [],
+      volta: i ? () => { m.pc = null; m.modo = m.ini || m.modo; aviso(); Render.request(); } : null, cancela: cancelar });
+  }
+  // o que vem do nada: sai da mão de quem faz (ou do lugar clicado) e segue para o segundo passo
+  function doNada(k, p) { const m = mira, sc = Store.scene(), t = m.de ? Store.get('tokens', m.de) : null, v = App.view, [W, H] = Render.size(), q = t ? tokC(t, sc) : p ? [p.x, p.y] : [v.x + W / v.z / 2, v.y + H / v.z / 2]; if (!DO_NADA[k]) k = 'tronco'; m.pc = { t: 'nada', nada: k, tipo: k === 'tronco' ? 'arvore' : k, nome: DO_NADA[k][0], x: q[0], y: q[1], r: sc.cell * 0.6 }; aviso(); Render.request(); }
   const podeNada = () => (mira.sp ? !!mira.sp.arr.v : isGM());
-  function comecar(o) { if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ pc: null, p: null, md: op.md, nada: op.nada, par: op.par, r: op.r }, o); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; aviso(); Render.request(); }
-  function cancelar() { if (!mira) return false; mira = null; Render.request(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); return true; }
+  function comecar(o) { if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); if (GolpeEsp.ativa()) GolpeEsp.cancelar(); mira = Object.assign({ ini: o.modo, pc: null, p: null, md: op.md, nada: op.nada, par: op.par, r: op.r }, o); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; aviso(); Render.request(); }
+  function cancelar() { if (!mira) return false; mira = null; Passos.tira('arr'); Render.request(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); return true; }
   const perto = (sc, x, y, q) => { const t = mira.de ? Store.get('tokens', mira.de) : null; if (!t || !(q > 0)) return true; const [a, b] = tokC(t, sc); return Math.hypot(x - a, y - b) <= (q + 0.75 + ((t.size || 1) - 1) / 2) * sc.cell; };
-  /* (lote 459) no modo Arremessar, clicar num personagem pega o personagem (até o próprio). Com "Quem faz" escolhido, o mestre
-     que clica noutra pessoa quer acertá-la com o que vem do nada: aí não pega. */
-  function pegaEm(sc, p) { const m = mira; if (m.modo === 'arremessar' && !m.sp) { const q = pecaEm(sc, p, 'pessoa'); if (q && (!m.de || q.id === m.de || !podeNada())) return q; } return pecaEm(sc, p, m.modo); }
+  // (lote 459, 463) no modo Arremessar, clicar num personagem pega o personagem (até o próprio): o primeiro clique é sempre o que voa
+  function pegaEm(sc, p) { if (mira.modo === 'arremessar' && !mira.sp) { const q = pecaEm(sc, p, 'pessoa'); if (q) return q; } return pecaEm(sc, p, mira.modo); }
   const serve = pc => !mira.sp || !mira.sp.arr || mira.sp.arr.o === 'q' ? true : mira.sp.arr.o === pc.tipo;
   function clique(p) {
     if (!mira) return false; const sc = Store.scene(), m = mira;
     if (doisPassos(m.modo) && !m.pc) {
       const pc = pegaEm(sc, p), T = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'alguém' };
       if (pc && serve(pc)) { if (!perto(sc, pc.x, pc.y, m.pega ? m.pega + pc.r / sc.cell : 0)) { toast(`Longe demais para pegar (até ${m.pega} quadrados).`); return true; } m.pc = pc; if (pc.t === 'tok') m.modo = 'pessoa'; }
-      else if (m.modo === 'arremessar' && podeNada()) { const k = m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : m.nada, t = m.de ? Store.get('tokens', m.de) : null, q = t ? tokC(t, sc) : [p.x, p.y]; m.pc = { t: 'nada', nada: DO_NADA[k] ? k : 'tronco', tipo: k === 'tronco' || !DO_NADA[k] ? 'arvore' : k, nome: (DO_NADA[k] || DO_NADA.tronco)[0], x: q[0], y: q[1], r: sc.cell * 0.6 }; if (t && !m.sp) { return clique(p); } }
+else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : m.nada, p), true;
       else { toast(pc ? `A habilidade só pega ${T[m.sp.arr.o]}.` : m.modo === 'pessoa' ? 'Clique num personagem.' : 'Aqui não há nada para arrancar. (Nos mapas que são só uma imagem, dá para arrancar os objetos.)'); return true; }
       aviso(); Render.request(); return true;
     }
     if (doisPassos(m.modo) && Math.hypot(p.x - m.pc.x, p.y - m.pc.y) < sc.cell * 0.3) { toast('Clique um pouco mais longe.'); return true; }
     if (m.sp && m.modo !== 'derrubar' && !perto(sc, p.x, p.y, m.sp.al)) { toast(`Longe demais (até ${m.sp.al} quadrados).`); return true; }
     const pl = { modo: m.modo, pc: m.pc, x: p.x, y: p.y, md: m.md, de: m.de || null, r: m.r, par: m.par }; if (m.modo === 'ponte') { pl.vao = ponteEm(sc, p); if (!pl.vao) { toast('Aqui não há ponte.'); return true; } }
-    mira = null; cancelar(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); Render.request();
+    cancelar();
     if (m.fazer) m.fazer();
     if (isGM()) { if (m.sp) return daHab(pl, m.hab, m.sp), true; fazer(pl); } else pedir(pl, m.hab);
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
+  // (lote 463) o que dá para escolher neste passo, na tela
+  function opcoes(sc) {
+    const m = mira, c = sc.cell, l = []; if (m.modo === 'pessoa') return Passos.pessoas(sc); const pl = plano(sc);
+    if (m.modo === 'ruir' || m.modo === 'ponte') { for (const o of (pl && pl.o) || []) if (Array.isArray(o) && (m.modo === 'ruir' ? /^[hbqocYs]$/ : /^B$/).test(o[0])) { const q = (m.modo === 'ruir' ? caixaDe(o) : [Math.min(o[1], o[3]) - (o[6] || 0) / 2, Math.min(o[2], o[4]) - (o[6] || 0) / 2, Math.max(o[1], o[3]) + (o[6] || 0) / 2, Math.max(o[2], o[4]) + (o[6] || 0) / 2]).map(v => v * c); if (q.every(Number.isFinite)) l.push({ x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, r: Math.max(q[2] - q[0], q[3] - q[1]) / 2, q }); } return l; }
+    for (const o of (pl && pl.o) || []) if (o[0] === 'T' || o[0] === 'e' || (o[0] === 'R' && m.modo !== 'derrubar')) l.push({ x: o[1] * c, y: o[2] * c, r: (o[3] || 0.9) * c, tipo: { T: 'arvore', R: 'pedra', e: 'pilar' }[o[0]] });
+    for (const t of sc.tokens) if (t.prop) { const [w, hh] = tokWH(t), x = t.x + w * c / 2, y = t.y + hh * c / 2, q = pecaEm(sc, { x, y }, m.modo); if (q && q.id === t.id) l.push(q); }
+    return l.filter(q => serve(q) && perto(sc, q.x, q.y, m.pega ? m.pega + q.r / c : 0)).concat(m.modo === 'arremessar' && !m.sp ? Passos.pessoas(sc) : []);
+  }
   function desenhar(ctx, px, sc) {
-    if (!mira || !mira.p) return; const p = mira.p, c = sc.cell, m = mira; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.2)';
+    if (!mira) return; const p = mira.p, c = sc.cell, m = mira; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.2)';
     const bola = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); };
-    if (m.modo === 'ruir') { const k = casaEm(sc, p); if (k) { const q = k.q.map(v => v * c); ctx.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); } else bola(p.x, p.y, m.r * c); }
-    else if (m.modo === 'ponte') { const v = ponteEm(sc, p); if (v) { const a = Math.atan2(v[3] - v[1], v[2] - v[0]); ctx.translate(v[0] * c, v[1] * c); ctx.rotate(a); const L = Math.hypot(v[2] - v[0], v[3] - v[1]) * c; ctx.fillRect(0, -v[4] * c / 2, L, v[4] * c); ctx.strokeRect(0, -v[4] * c / 2, L, v[4] * c); } else bola(p.x, p.y, c * 0.3); }
-    else if (!m.pc) { const q = pegaEm(sc, p); if (q && serve(q)) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); }
-    else { const q = m.pc; bola(q.x, q.y, q.r); let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); if (m.modo !== 'derrubar') Empurrao.rotulo(ctx, px, sc, q.x, q.y, f.x, f.y); }
+    if (!m.pc) for (const q of Passos.naTela(opcoes(sc), p)) { if (q.q) Passos.caixa(ctx, px, q.q); else Passos.canto(ctx, px, q.x, q.y, q.r, null, 2); }
+    if (m.pc) Passos.escolhido(ctx, px, m.pc.x, m.pc.y, m.pc.r, m.pc.nome);
+    if (!p) { ctx.restore(); return; }
+    if (m.modo === 'ruir') { const k = casaEm(sc, p); if (k) { const q = k.q.map(v => v * c); ctx.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); } else bola(p.x, p.y, m.r * c); Passos.nome(ctx, px, p.x, p.y - 30 * px, k ? 'Esta casa' : 'O teto cai aqui'); }
+    else if (m.modo === 'ponte') { const v = ponteEm(sc, p); if (v) { ctx.save(); const a = Math.atan2(v[3] - v[1], v[2] - v[0]); ctx.translate(v[0] * c, v[1] * c); ctx.rotate(a); const L = Math.hypot(v[2] - v[0], v[3] - v[1]) * c; ctx.fillRect(0, -v[4] * c / 2, L, v[4] * c); ctx.strokeRect(0, -v[4] * c / 2, L, v[4] * c); ctx.restore(); Passos.nome(ctx, px, p.x, p.y - 30 * px, 'Quebra aqui'); } else bola(p.x, p.y, c * 0.3); }
+    else if (!m.pc) { const q = pegaEm(sc, p); if (q && serve(q)) { const lg = !perto(sc, q.x, q.y, m.pega ? m.pega + q.r / c : 0); bola(q.x, q.y, q.r + 3 * px); Passos.nome(ctx, px, q.x, q.y - q.r - 22 * px, lg ? q.nome + ': longe demais' : q.nome, lg ? '#ff6b5b' : null); } else bola(p.x, p.y, c * 0.25); }
+    else { const q = m.pc; let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); if (m.modo !== 'derrubar') Empurrao.rotulo(ctx, px, sc, q.x, q.y, f.x, f.y); Passos.nome(ctx, px, f.x, f.y + (m.modo === 'arremessar' && m.md !== 'r' ? c : c * 0.5) + 20 * px, m.modo === 'derrubar' ? 'Cai para cá' : m.md === 'r' && m.modo === 'arremessar' ? 'Rola até aqui' : 'Cai aqui'); }
     ctx.restore();
   }
   document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
@@ -206,7 +233,7 @@ const Arremesso = (() => {
     toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
   }
   function pedidoDe(quem, o, sc) {
-    const de = sc.tokens.find(t => t.id === o.de); if (!de || !(de.owner === quem || de.owner === '*') || !DICA[o.modo]) return false;
+    const de = sc.tokens.find(t => t.id === o.de); if (!de || !(de.owner === quem || de.owner === '*') || !MODOS.some(m => m[0] === o.modo)) return false;
     const N = v => (typeof v === 'number' && isFinite(v) ? v : null), x = N(o.x), y = N(o.y), ox = N(o.ox), oy = N(o.oy); if (x == null || y == null || ox == null || oy == null) return false;
     let hab = null, sp = null; if (o.hab && typeof o.hab.id === 'string') { const g = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!g || !g.sp || !g.sp.arr) return false; sp = g.sp; hab = Object.assign({}, g.h, { id: o.hab.id, nome: String(o.hab.nome || g.h.nome).slice(0, 60) }); }
     const pl = { modo: o.modo, x, y, md: o.md === 'r' ? 'r' : 'v', de: de.id, par: 'r', r: 3 };

@@ -227,7 +227,7 @@ const Ataque = (() => {
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
       actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
-        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num;
+        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);

@@ -90,6 +90,15 @@ const GolpeCena = k => {
   /* ---------------- fazer ---------------- */
   const inicia = (o, v) => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); o.depois(0, () => { if (T(o.a.id) && (!o.b || T(o.b.id))) poe(o.nome, Object.assign({ id: uid('gp'), k: o.pl.g, a: o.a.id, b: o.b ? o.b.id : '', n: 0, c: o.cor, c2: o.base.c2, nm: o.pl.nm }, v)); }); return o.D + 600; };
   const abreCin = o => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); };
+  /* (lote 463) por onde passa o corte que divide a cena → [[de, até], …]. x0, y0: de onde ele vem (sem eles, sai de quem faz);
+     fim: vai até o fim do mapa ou para no clique */
+  function linhaDivide(pl, a) {
+    const c = sc0().cell, [ax, ay] = cen(a), solto = pl.x0 != null, fim = pl.fim != null ? pl.fim : !solto, [ox, oy] = solto ? [pl.x0, pl.y0] : [ax, ay], an = Math.atan2(pl.y - oy, pl.x - ox), q = fim ? 0 : Math.max(1, Math.hypot(pl.x - ox, pl.y - oy) / c);
+    if (solto) return [[[ox, oy], borda(ox, oy, an, q)]]; const m = raio(a) + c * 0.35, f0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m]; return [[f0, fim ? borda(...f0, an) : borda(...f0, an, Math.max(0.8, q - m / c))]];      // (nasce na frente de quem faz: o chão embaixo dele fica inteiro)
+  }
+  // a área da pancada: um V na frente de quem bate, de 2 a 14 quadrados
+  function leque(a, x, y) { const c = sc0().cell, [ax, ay] = cen(a), an = Math.atan2(y - ay, x - ax), m = raio(a) * 0.8; return { x: ax + Math.cos(an) * m, y: ay + Math.sin(an) * m, an, A: 0.55, R: clamp(Math.hypot(x - ax, y - ay) - m, c * 2, c * 14) }; }
+  const noLeque = (a, G) => sc0().tokens.filter(t => { if (t.prop || t.id === a.id || (t.conds || []).includes('banido')) return false; const [x, y] = cen(t), s = raio(t) * 0.8, d = Math.hypot(x - G.x, y - G.y); if (d > G.R + s) return false; let q = Math.atan2(y - G.y, x - G.x) - G.an; q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); return q <= G.A || d * Math.sin(Math.min(Math.PI / 2, q - G.A)) <= s; });
   const fazer = {
     blaster(o) { abreCin(o); if (cruzaBlaster(o.pl)) { o.depois(0, () => viraChoque(o.a.id, o.cor, elDe(o.pl))); return o.D + 600; } return ligaBlaster(o, { x: o.pl.x, y: o.pl.y }); },
     segurar(o) { abreCin(o); const oo = Object.assign({}, o, { a: o.b, nome: o.nome }); return ligaBlaster(oo, { d: o.a.id, x: o.ax, y: o.ay }); },
@@ -105,9 +114,17 @@ const GolpeCena = k => {
     runas(o) { return inicia(o, { x: o.pl.x, y: o.pl.y, r: o.pl.r || 3, n: 7, h: {} }); },
     infernais(o) { const tem = o.b.conds.includes('preso'); const r = inicia(o, { k: 'correntes', st: 'maos', p: tem ? 0 : 1, l: [] }); o.depois(30, () => { const b = T(o.b.id); if (!tem && b) Store.tx('Preso pelas mãos', () => Store.upd('tokens', b.id, { conds: b.conds.concat('preso') })); K().treme(); marcas([['raio', ...cen(b), o.c * 1.3]], 'O chão racha'); }); return r; },
     divide(o) {
-      const { a, ax, ay, c, pl } = o, an = Math.atan2(pl.y - ay, pl.x - ax), m = raio(a) + c * 0.35, f0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m], t0 = [ax - Math.cos(an) * m, ay - Math.sin(an) * m], f1 = borda(...f0, an), t1 = borda(...t0, an + Math.PI);
-      manda(Object.assign(o.base, { ms: 3000, pts: [[ax, ay], f1, t1], bat: [[0, 'som'], [900, 'clarao'], [1500, 'treme'], [1700, 'treme']] })); o.depois(1500, () => { destroi(...f0, ...f1, 0.6); destroi(...t0, ...t1, 0.6); marcas([faixa('fenda', ...f0, ...f1, 0.8), faixa('fenda', ...t0, ...t1, 0.8)], 'O corte divide o chão'); });
-      o.depois(2200, () => { const l = K().naLinha(sc0(), ...t1, ...f1, c * 0.7, [a.id]); if (l.length) leva(o.nome, a.id, 5, l, null, undefined, { org: [ax, ay] }); }); return o.D + 2200;
+      const { a, ax, ay, c, pl } = o, l0 = linhaDivide(pl, a), f1 = l0[0][1], t1 = l0[0][0];
+      manda(Object.assign(o.base, { ms: 3000, pts: [[ax, ay], f1, t1], bat: [[0, 'som'], [900, 'clarao'], [1500, 'treme'], [1700, 'treme']] })); o.depois(1500, () => { for (const q of l0) destroi(...q[0], ...q[1], 0.6); marcas(l0.map(q => faixa('fenda', ...q[0], ...q[1], 0.8)), 'O corte divide o chão'); });
+      o.depois(2200, () => { const l = K().naLinha(sc0(), ...t1, ...f1, c * 0.7, [a.id]); if (l.length) leva(o.nome, a.id, 5, l, null, undefined, { org: pl.x0 != null ? t1 : [ax, ay] }); }); return o.D + 2200;
+    },
+    // (lote 463) o soco que estoura na frente: a onda abre em V, quebra o que estiver ali e joga todos para trás
+    soco(o) {
+      const { a, ax, ay, c, pl, D } = o, G = leque(a, pl.x, pl.y), l = noLeque(a, G), emp = pl.emp || {}, ponta = s => borda(G.x, G.y, G.an + s, G.R / c); let max = 0;
+      manda(Object.assign(o.base, { ms: 2100, r: G.A, pts: [[G.x, G.y], ponta(0)], bat: [[0, 'som'], [380, 'clarao'], [420, 'treme'], [700, 'treme']] }));
+      Store.tx(o.nome, () => { for (const t of l) { if (emp.ids && !emp.ids.includes(t.id)) continue; const f = k.joga(t, ax, ay, 4, D + 400 + Math.round(Math.hypot(cen(t)[0] - ax, cen(t)[1] - ay) / G.R * 260), emp.q != null ? emp : null); max = Math.max(max, f.ms); } });
+      o.depois(620, () => { for (const s of [-0.8, 0, 0.8]) destroi(G.x, G.y, ...ponta(G.A * s), 0.8); const mx = Math.cos(G.an) * G.R / 2, my = Math.sin(G.an) * G.R / 2; marcas([['cratera', G.x + mx, G.y + my, G.R * 0.62, { g: { k: 'cone', r: G.R / c, dir: G.an * 180 / Math.PI, ang: G.A * 360 / Math.PI, dx: -mx, dy: -my } }]], 'A pancada abre o chão em V'); });
+      if (l.length) daqui(Math.max(max, D + 1100) + 100, () => leva(o.nome, a.id, 4, l, null, undefined, { jv: 1 })); return Math.max(max, D + 1100);
     },
     mao(o) {      // a mão sai do chão perto de quem faz e varre até o ponto, levando quem estiver na frente
       const { a, ax, ay, c, pl, sc, D } = o, an = Math.atan2(pl.y - ay, pl.x - ax), m = raio(a) + c * 1.3, s0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m], s1 = borda(...s0, an, Math.max(2, Math.hypot(pl.x - s0[0], pl.y - s0[1]) / c)), L = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) || 1, l = K().naLinha(sc, ...s0, ...s1, c * 1.3, [a.id]);
@@ -182,5 +199,5 @@ const GolpeCena = k => {
   const cliques = { contrablaster: m => viraChoque(m.a, '', ''), segurablaster: m => segura(m.a), mirablaster: m => mirar(m.x, m.y), holofote: m => exDom({ hol: m.b }, 'Holofote'), marionete: m => marionete(m.x, m.y), pilar: m => { const g = gp(), n = g && g.k === 'runas' ? g.n - 1 : 0; pilar(m.x, m.y); if (n > 0) comecar({ g: 'pilar', a: m.a, passos: ['p'], c: m.c }); } };
   for (const q of direto) cliques[q] = m => { const t = T(m.a), n = t && t.orb ? t.orb.n - 1 : 0; if (isGM()) dispara(q, m.a, m.x, m.y); else if (Nuvem.pedirArr) Nuvem.pedirArr({ t: 'gol', g: q, de: m.a, x: Math.round(m.x), y: Math.round(m.y) }); if (q === 'orbe' && n > 0) comecar({ g: 'orbe', a: m.a, passos: ['p'], c: m.c }); };
   void op;
-  return { fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete, elDe, comEl, encontro, doChoque, estouraMeio, cruzaBlaster, viraChoque };
+  return { linhaDivide, leque, noLeque, fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete, elDe, comEl, encontro, doChoque, estouraMeio, cruzaBlaster, viraChoque };
 };

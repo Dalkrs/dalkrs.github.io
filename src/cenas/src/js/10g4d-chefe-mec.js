@@ -206,23 +206,43 @@ const ChefeMec = (() => {
     if (m.k === 'juntar') { const n = Math.max(1, l.length); return l.map(t => ({ t, nota: `dividido entre ${n}`, div: n })); }
     return l.map(t => ({ t }));
   }
-  function janela(es, depois, lst0) {
+  /* (lote 463) A disputa opcional: o mestre diz se vai ter e quem pode disputar. Cada um passa pela tela de disputa de sempre (quem
+     atacou × quem foi pego), um depois do outro, e a janela volta com o resultado: quem vence a disputa fica desmarcado. */
+  function janela(es, depois, lst0, est) {
     if (!isGM()) { depois && depois(); return; }
     const m = es[0].mec, lst = lst0 || pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
-    const linhas = lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1 }));
+    const linhas = (est && est.linhas) || lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1, dp: true, res: '' })), dq = est || { d: 'n', de: m.de || '', linhas };
     const tierTxt = m.dn ? 'Dano tier ' + ROM[m.dn] : '';
     // (lote 459) quem leva pode ser arremessado, e quem escapa pode desviar: o mestre escolhe quanto e para onde
     const move = m.k !== 'vento' && m.k !== 'olhar', org = m.org || (es[0].x != null ? [es[0].x, es[0].y] : chefe ? tokC(chefe, sc) : null), acaba = (on, joga) => { if (!move) return; const fora = linhas.filter(x => !on.includes(x)).map(x => x.t.id); if (joga) Empurrao.abrir({ ids: on.map(x => x.t.id), q: 3, org }); if (fora.length) Empurrao.esquivou(fora, org); };
     const aplica = joga => { const on = linhas.filter(x => x.on); aplicarPegos(m, linhas); posFim(m, es, on); setTimeout(() => { acaba(on, joga); if (depois) depois(); }, 0); };
+    const temD = linhas.length > 0 && !m.sd && m.k !== 'olhar' && m.k !== 'sequencia' && typeof Ataque !== 'undefined' && Ataque.disputar, volta = () => janela(es, depois, lst0 || lst, dq);
+    const vao = () => linhas.filter(x => x.on && x.dp && !x.res && x.t.id !== dq.de);
+    // rola as disputas, uma por vez; cancelou no meio: volta com o que já saiu
+    function rola() {
+      const x = vao()[0], a = Store.get('tokens', dq.de), t = x && Store.get('tokens', x.t.id); if (!a) { UI.toast('Escolha contra quem é a disputa.', { key: 'disp-de' }); return; } if (!x) return volta(); if (!t) { x.on = false; return rola(); }
+      const cena = Store.S.current; if (!Ataque.disputar(a, t, { nome: m.n, aoCancelar: () => setTimeout(volta, 0), aoFim: r => { x.res = `${tokName(r.venceu ? a : t)} venceu (${r.a} × ${r.b})`; x.on = !!r.venceu; setTimeout(() => { if (Store.S.current === cena) { if (vao().length) rola(); else volta(); } }, 250); } })) volta();
+    }
+    const caixa = h('div', { class: 'cm-disp' });
+    function pintaD() {
+      if (!temD) return; const K = UI.kit, n = vao().length, sim = dq.d === 's', outros = sc.tokens.filter(k => !k.prop && !(linhas.length === 1 && linhas[0].t.id === k.id));
+      caixa.replaceChildren(...[K.field('Vai ter disputa de dados?', K.seg('cm-dq', dq.d, [['n', 'Não'], ['s', linhas.length > 1 ? 'Sim, escolho quem' : 'Sim']], v => { dq.d = v; pintaD(); }), 'stack'),
+        sim && !m.de ? K.field('Disputa contra quem?', K.inSelect('cm-dde', dq.de, [['', 'Escolha…']].concat(outros.map(k => [k.id, tokName(k)])), v => { dq.de = v; pintaD(); }), 'stack') : null,
+        sim && n ? h('button', { type: 'button', class: 'btn primary cm-rola', id: 'cm-rola', disabled: !dq.de, text: linhas.length > 1 ? `🎲 Rolar ${n === 1 ? 'a disputa' : 'as ' + n + ' disputas'}` : '🎲 Rolar a disputa', onclick: rola }) : null].filter(Boolean));
+      linhas.forEach((x, i) => { const b = botoesD[i]; if (!b) return; const eu = x.t.id === dq.de; b.hidden = !sim || !x.on || eu; b.textContent = x.res ? 'Rolar de novo' : x.dp ? '✓ Pode disputar' : 'Não disputa'; b.classList.toggle('on', x.dp && !x.res); b.setAttribute('aria-pressed', x.dp && !x.res ? 'true' : 'false'); });
+    }
+    const botoesD = linhas.map((x, i) => (temD ? h('button', { type: 'button', class: 'cm-dp', id: 'cm-dp-' + i, onclick: () => { if (x.res) { x.res = ''; x.dp = true; const r = document.getElementById('cm-res-' + i); if (r) r.textContent = ''; } else x.dp = !x.dp; pintaD(); } }) : null)); pintaD();
     UI.modal({
       title: `${m.n}${chefe ? ' — ' + tokName(chefe) : ''}`,
       cls: 'ha-janela',
       body: h('div', { class: 'ha-box cm-pegos' },
         h('p', { class: 'ha-txt', text: linhas.length ? (m.k === 'olhar' ? 'Marque quem estava virado para o chefe.' : 'Quem foi pego. Desmarque quem escapou e escreva o dano.') : 'Ninguém foi pego. Todos escaparam!' }),
+        temD ? caixa : null,
         ...linhas.map((x, i) => h('div', { class: 'ha-alvo' },
-          h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', id: 'cm-on-' + i, checked: x.on, onchange: ev => { x.on = ev.target.checked; } }), h('b', { text: tokName(x.t) })),
+          h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', id: 'cm-on-' + i, checked: x.on, onchange: ev => { x.on = ev.target.checked; pintaD(); } }), h('b', { text: tokName(x.t) })),
+          x.res ? h('span', { class: 'ha-res cm-res', id: 'cm-res-' + i, text: x.res }) : null, botoesD[i],
           x.nota ? h('span', { class: 'ha-res', text: x.nota }) : null,
-          m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
+          m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, value: x.n, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
         m.c && linhas.length ? h('p', { class: 'ha-nota', text: 'Quem estiver marcado também fica ' + ((COND_BY_ID[m.c] || {}).n || m.c).toLowerCase() + '.' }) : null),
       actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => { if (!m.jv) acaba([]); if (depois) depois(); }, 0); } }].concat(linhas.length ? (move && !m.jv ? [{ label: 'Aplicar e arremessar…', run: () => aplica(true) }] : []).concat([{ label: 'Aplicar', kind: 'primary', run: () => aplica(false) }]) : []),
       onCancel: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); },

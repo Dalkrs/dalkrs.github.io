@@ -90,8 +90,8 @@ const EfeitosMestre = (() => {
   /* ---------------- a mira no mapa ---------------- */
   let mira = null;      // { id, p, a: o primeiro clique da linha e do cone }
   const ativa = () => !!mira, dois = () => (op.f === 'line' || op.f === 'cone') && op.r > 0.55 && op.quando === 'ja';
-  const aviso = () => { const e = de(mira.id); UI.toast(`${e.n}: ${dois() ? (mira.a ? 'agora clique para onde vai' : 'clique onde começa') : op.quando === 'arm' ? 'clique onde armar' : 'clique no mapa'}. Cada clique ${op.quando === 'arm' ? 'arma uma' : 'lança de novo'}. Esc termina.`, { key: 'efm', long: true, action: 'Trocar', run: abrir }); };
-  function cancelar() { if (!mira) return false; mira = null; Render.request(); for (const x of document.querySelectorAll('.toast[data-k="efm"]')) x.remove(); return true; }
+  function aviso() { const e = de(mira.id), a = op.quando === 'arm', d = dois(); Passos.mostra('efm', { tit: e.n, i: mira.a ? 1 : 0, passos: d ? [{ n: 'Onde começa', d: 'Clique onde o efeito começa.', ok: mira.a ? 'Começo marcado' : '' }, { n: 'Para onde vai', d: 'Agora clique para onde ele vai.' }] : [{ n: 'Onde', d: a ? 'Clique onde armar.' : 'Clique no mapa, onde o efeito acontece.' }], nota: a ? 'Cada clique arma uma.' : 'Dá para lançar de novo quantas vezes quiser.', botoes: [{ t: 'Trocar o efeito', run: abrir }], volta: mira.a ? () => { mira.a = null; aviso(); Render.request(); } : null, fim: 'Terminar', cancela: cancelar }); }
+  function cancelar() { if (!mira) return false; mira = null; Passos.tira('efm'); Render.request(); for (const x of document.querySelectorAll('.toast[data-k="efm"]')) x.remove(); return true; }
   function clique(p) {
     if (!mira) return false;
     if (op.quando === 'arm') { armar(mira.id, p.x, p.y, op); return true; }

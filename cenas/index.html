@@ -2120,6 +2120,30 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .efm-el { min-height: 34px; padding: 2px 12px; font: inherit; font-size: 15px; color: inherit; background: none; border: 1px solid var(--line, #3334); border-bottom: 3px solid var(--ec); border-radius: 5px; cursor: pointer; }
 .efm-el.on, .efm-el:focus-visible { background: color-mix(in srgb, var(--ec) 34%, transparent); outline: none; }
 .efm-par { display: block; font-size: 13px; font-weight: 400; opacity: .75; }
+
+/* (lote 463) o passo a passo: a faixa que diz o que clicar agora */
+.passos { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 35; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(860px, calc(100% - 24px)); padding: 8px 16px 10px; border: 3px solid #e8b04a; border-radius: 4px; background: rgba(14,12,18,.95); color: #f4eee2; box-shadow: 0 6px 0 rgba(0,0,0,.45); text-align: center; pointer-events: none; }
+.pas-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; }
+.pas-tit { font-size: 16px; color: #ffcf6a; }
+.pas-l { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.pas-l li { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #b9b2a6; }
+.pas-l i { display: grid; place-items: center; width: 24px; height: 24px; font-style: normal; font-weight: 800; border: 2px solid currentColor; border-radius: 3px; }
+.pas-l .agora { color: #fff; } .pas-l .agora i { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+.pas-l .feito { color: #7fe08a; }
+.passos.baixo { top: auto; bottom: 48px; }
+.pas-d { font-size: 20px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.pas-n { font-size: 15px; color: #d6cfc2; }
+.pas-bs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.pas-b { pointer-events: auto; min-height: 36px; padding: 4px 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.3); border-radius: 4px; cursor: pointer; }
+.pas-b:hover, .pas-b:focus-visible { background: rgba(255,255,255,.22); } .pas-b:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.pas-b.pas-x { background: none; } .pas-b.on { background: #e8b04a; border-color: #e8b04a; color: #1b1408; }
+@media (max-width: 700px) { .passos { top: 64px; padding: 8px 10px; } .pas-d { font-size: 17px; } }
+.emp-bl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cm-disp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px solid var(--lamp, #e6ab4f); border-radius: 6px; }
+.cm-rola { min-height: 44px; font-size: 17px; font-weight: 700; justify-content: center; }
+.cm-dp { min-height: 36px; padding: 4px 12px; font: inherit; font-size: 15px; font-weight: 600; color: inherit; background: none; border: 2px solid var(--line, #ffffff33); border-radius: 4px; cursor: pointer; }
+.cm-dp.on { border-color: #7fd36a; background: rgba(127,211,106,.18); } .cm-dp[hidden] { display: none; }
+.cm-dp:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 </style>
 </head>
 <body>
@@ -2136,7 +2160,7 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 <script src="../tc/barras-painel.js?v=33"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=37"></script>
+<script src="../tc/habilidades.js?v=38"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -59599,23 +59623,43 @@ const ChefeMec = (() => {
     if (m.k === 'juntar') { const n = Math.max(1, l.length); return l.map(t => ({ t, nota: `dividido entre ${n}`, div: n })); }
     return l.map(t => ({ t }));
   }
-  function janela(es, depois, lst0) {
+  /* (lote 463) A disputa opcional: o mestre diz se vai ter e quem pode disputar. Cada um passa pela tela de disputa de sempre (quem
+     atacou × quem foi pego), um depois do outro, e a janela volta com o resultado: quem vence a disputa fica desmarcado. */
+  function janela(es, depois, lst0, est) {
     if (!isGM()) { depois && depois(); return; }
     const m = es[0].mec, lst = lst0 || pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
-    const linhas = lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1 }));
+    const linhas = (est && est.linhas) || lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1, dp: true, res: '' })), dq = est || { d: 'n', de: m.de || '', linhas };
     const tierTxt = m.dn ? 'Dano tier ' + ROM[m.dn] : '';
     // (lote 459) quem leva pode ser arremessado, e quem escapa pode desviar: o mestre escolhe quanto e para onde
     const move = m.k !== 'vento' && m.k !== 'olhar', org = m.org || (es[0].x != null ? [es[0].x, es[0].y] : chefe ? tokC(chefe, sc) : null), acaba = (on, joga) => { if (!move) return; const fora = linhas.filter(x => !on.includes(x)).map(x => x.t.id); if (joga) Empurrao.abrir({ ids: on.map(x => x.t.id), q: 3, org }); if (fora.length) Empurrao.esquivou(fora, org); };
     const aplica = joga => { const on = linhas.filter(x => x.on); aplicarPegos(m, linhas); posFim(m, es, on); setTimeout(() => { acaba(on, joga); if (depois) depois(); }, 0); };
+    const temD = linhas.length > 0 && !m.sd && m.k !== 'olhar' && m.k !== 'sequencia' && typeof Ataque !== 'undefined' && Ataque.disputar, volta = () => janela(es, depois, lst0 || lst, dq);
+    const vao = () => linhas.filter(x => x.on && x.dp && !x.res && x.t.id !== dq.de);
+    // rola as disputas, uma por vez; cancelou no meio: volta com o que já saiu
+    function rola() {
+      const x = vao()[0], a = Store.get('tokens', dq.de), t = x && Store.get('tokens', x.t.id); if (!a) { UI.toast('Escolha contra quem é a disputa.', { key: 'disp-de' }); return; } if (!x) return volta(); if (!t) { x.on = false; return rola(); }
+      const cena = Store.S.current; if (!Ataque.disputar(a, t, { nome: m.n, aoCancelar: () => setTimeout(volta, 0), aoFim: r => { x.res = `${tokName(r.venceu ? a : t)} venceu (${r.a} × ${r.b})`; x.on = !!r.venceu; setTimeout(() => { if (Store.S.current === cena) { if (vao().length) rola(); else volta(); } }, 250); } })) volta();
+    }
+    const caixa = h('div', { class: 'cm-disp' });
+    function pintaD() {
+      if (!temD) return; const K = UI.kit, n = vao().length, sim = dq.d === 's', outros = sc.tokens.filter(k => !k.prop && !(linhas.length === 1 && linhas[0].t.id === k.id));
+      caixa.replaceChildren(...[K.field('Vai ter disputa de dados?', K.seg('cm-dq', dq.d, [['n', 'Não'], ['s', linhas.length > 1 ? 'Sim, escolho quem' : 'Sim']], v => { dq.d = v; pintaD(); }), 'stack'),
+        sim && !m.de ? K.field('Disputa contra quem?', K.inSelect('cm-dde', dq.de, [['', 'Escolha…']].concat(outros.map(k => [k.id, tokName(k)])), v => { dq.de = v; pintaD(); }), 'stack') : null,
+        sim && n ? h('button', { type: 'button', class: 'btn primary cm-rola', id: 'cm-rola', disabled: !dq.de, text: linhas.length > 1 ? `🎲 Rolar ${n === 1 ? 'a disputa' : 'as ' + n + ' disputas'}` : '🎲 Rolar a disputa', onclick: rola }) : null].filter(Boolean));
+      linhas.forEach((x, i) => { const b = botoesD[i]; if (!b) return; const eu = x.t.id === dq.de; b.hidden = !sim || !x.on || eu; b.textContent = x.res ? 'Rolar de novo' : x.dp ? '✓ Pode disputar' : 'Não disputa'; b.classList.toggle('on', x.dp && !x.res); b.setAttribute('aria-pressed', x.dp && !x.res ? 'true' : 'false'); });
+    }
+    const botoesD = linhas.map((x, i) => (temD ? h('button', { type: 'button', class: 'cm-dp', id: 'cm-dp-' + i, onclick: () => { if (x.res) { x.res = ''; x.dp = true; const r = document.getElementById('cm-res-' + i); if (r) r.textContent = ''; } else x.dp = !x.dp; pintaD(); } }) : null)); pintaD();
     UI.modal({
       title: `${m.n}${chefe ? ' — ' + tokName(chefe) : ''}`,
       cls: 'ha-janela',
       body: h('div', { class: 'ha-box cm-pegos' },
         h('p', { class: 'ha-txt', text: linhas.length ? (m.k === 'olhar' ? 'Marque quem estava virado para o chefe.' : 'Quem foi pego. Desmarque quem escapou e escreva o dano.') : 'Ninguém foi pego. Todos escaparam!' }),
+        temD ? caixa : null,
         ...linhas.map((x, i) => h('div', { class: 'ha-alvo' },
-          h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', id: 'cm-on-' + i, checked: x.on, onchange: ev => { x.on = ev.target.checked; } }), h('b', { text: tokName(x.t) })),
+          h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', id: 'cm-on-' + i, checked: x.on, onchange: ev => { x.on = ev.target.checked; pintaD(); } }), h('b', { text: tokName(x.t) })),
+          x.res ? h('span', { class: 'ha-res cm-res', id: 'cm-res-' + i, text: x.res }) : null, botoesD[i],
           x.nota ? h('span', { class: 'ha-res', text: x.nota }) : null,
-          m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
+          m.dn ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 9999, id: 'cm-n-' + i, value: x.n, placeholder: tierTxt + (x.div > 1 ? ' ÷ ' + x.div : ''), oninput: ev => { x.n = ev.target.value; } }) : null)),
         m.c && linhas.length ? h('p', { class: 'ha-nota', text: 'Quem estiver marcado também fica ' + ((COND_BY_ID[m.c] || {}).n || m.c).toLowerCase() + '.' }) : null),
       actions: [{ label: linhas.length ? 'Ninguém leva' : 'Fechar', run: () => { posFim(m, es, []); setTimeout(() => { if (!m.jv) acaba([]); if (depois) depois(); }, 0); } }].concat(linhas.length ? (move && !m.jv ? [{ label: 'Aplicar e arremessar…', run: () => aplica(true) }] : []).concat([{ label: 'Aplicar', kind: 'primary', run: () => aplica(false) }]) : []),
       onCancel: () => { posFim(m, es, []); setTimeout(() => depois && depois(), 0); },
@@ -68369,7 +68413,7 @@ const HabAcao = (() => {
   const fila = [];                     // os pedidos dos jogadores esperando a janela
   let janelaAberta = false;
 
-  const tirarAviso = () => { for (const x of document.querySelectorAll('.toast[data-k="hab-mira"]')) x.remove(); };
+  const tirarAviso = () => { Passos.tira('hab'); for (const x of document.querySelectorAll('.toast[data-k="hab-mira"]')) x.remove(); };
   const specDe = h => { if (h && h.sp) return h.sp;                        // (lote 225) a habilidade do editor
     const a = A(); return a && h && h.id ? formaGrande(h, a.de(h.id, h.grau || 1)) : null; };
   /* (lote 193) a forma grande (TC.formas.grande): Transformado e Agigantado em quem usa, pelos mesmos turnos (sem número,
@@ -68465,7 +68509,7 @@ const HabAcao = (() => {
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
       mira = { ator, tok: t.id, h, sp, fazer, p: null };
-      UI.toast(`${h.nome}: ${sp.m === 'alvo' ? { c: 'clique numa árvore, pilar, pedra, objeto, parede ou casa', d: 'clique num personagem ou em algo do cenário' }[sp.tg] || 'clique no alvo' : 'clique no lugar'}${sp.al && sp.al < 30 ? ' (até ' + sp.al + ' cédula' + (sp.al === 1 ? '' : 's') + ')' : ''}. Esc cancela.`, { key: 'hab-mira', long: true });
+passos();
       Render.request();
       return true;
     }
@@ -68473,6 +68517,11 @@ const HabAcao = (() => {
     fazer();
     planejar({ de: t, h, sp, x, y, alvo: null });
     return true;
+  }
+  // (lote 463) o passo a passo na tela
+  function passos() {
+    const { h, sp } = mira, dois = typeof Especial !== 'undefined' && Especial.doisCliques(sp), mur = dois && sp.ex.k === 'muralha', um = sp.m === 'alvo' ? { n: 'O alvo', d: { c: 'Clique no que vai acertar: árvore, pilar, pedra, objeto, parede ou casa.', d: 'Clique num personagem ou em algo do cenário.' }[sp.tg] || 'Clique em quem vai receber.' } : dois ? { n: mur ? 'O começo' : 'A entrada', d: mur ? 'Clique onde a muralha começa.' : 'Clique onde fica a entrada do portal.', ok: mira.p1 ? (mur ? 'Começo marcado' : 'Entrada marcada') : '' } : { n: 'Onde', d: 'Clique no lugar.' };
+    Passos.mostra('hab', { tit: h.nome, i: mira.p1 ? 1 : 0, passos: dois ? [um, { n: mur ? 'O fim' : 'A saída', d: mur ? 'Agora clique onde a muralha termina.' : 'Agora clique onde fica a saída do portal.' }] : [um], nota: sp.al && sp.al < 30 ? `Alcança até ${sp.al} quadrado${sp.al === 1 ? '' : 's'}.` : '', volta: mira.p1 ? () => { mira.p1 = null; passos(); Render.request(); } : null, cancela: () => cancelar() });
   }
   function cancelar(quieto) {
     if (!mira) return false;
@@ -68507,7 +68556,7 @@ const HabAcao = (() => {
     // (lote 322) o portal: o primeiro clique é a entrada; o segundo, a saída
     if (typeof Especial !== 'undefined' && Especial.doisCliques(sp) && !mira.p1) {
       mira.p1 = { x, y };
-      UI.toast(`${h.nome}: agora clique ${sp.ex.k === 'muralha' ? 'onde a muralha termina' : 'onde fica a saída do portal'}. Esc cancela.`, { key: 'hab-mira', long: true });
+passos();
       Render.request(); return true;
     }
     const m = mira; mira = null; Render.request(); tirarAviso();
@@ -68532,6 +68581,7 @@ const HabAcao = (() => {
       ctx.fillStyle = hexA(COR, 0.07); ctx.fill();
       ctx.strokeStyle = hexA(COR, 0.85); ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.stroke(); ctx.setLineDash([]);
     }
+    if (sp.m === 'alvo' && sp.tg) for (const q of Passos.naTela(sc.tokens.filter(t => t.prop).map(t => { const [w, hh] = tokWH(t); return { x: t.x + w * sc.cell / 2, y: t.y + hh * sc.cell / 2, r: Math.max(w, hh) * sc.cell / 2, id: t.id }; }).filter(q => { const k = Arremesso.pecaEm(sc, q, 'arremessar'); return k && k.id === q.id; }).concat(sc.px ? (PixelMapa.planoVivo(sc) || { o: [] }).o.filter(o => /^[TRe]$/.test(o[0])).map(o => ({ x: o[1] * sc.cell, y: o[2] * sc.cell, r: (o[3] || 0.9) * sc.cell })) : [], sp.tg === 'd' ? Passos.pessoas(sc, [de.id]) : []).filter(q => Math.hypot(q.x - cx, q.y - cy) <= R + q.r), mira.p)) Passos.canto(ctx, px, q.x, q.y, q.r, null, 2);      // (lote 463)
     const p = mira.p;
     if (mira.p1) {      // (lote 322) a entrada do portal já marcada: o círculo dela e a linha até a saída
       const rr = Math.max(0.5, Number(sp.r) || 1) * sc.cell;
@@ -71411,8 +71461,8 @@ const EfeitosMestre = (() => {
   /* ---------------- a mira no mapa ---------------- */
   let mira = null;      // { id, p, a: o primeiro clique da linha e do cone }
   const ativa = () => !!mira, dois = () => (op.f === 'line' || op.f === 'cone') && op.r > 0.55 && op.quando === 'ja';
-  const aviso = () => { const e = de(mira.id); UI.toast(`${e.n}: ${dois() ? (mira.a ? 'agora clique para onde vai' : 'clique onde começa') : op.quando === 'arm' ? 'clique onde armar' : 'clique no mapa'}. Cada clique ${op.quando === 'arm' ? 'arma uma' : 'lança de novo'}. Esc termina.`, { key: 'efm', long: true, action: 'Trocar', run: abrir }); };
-  function cancelar() { if (!mira) return false; mira = null; Render.request(); for (const x of document.querySelectorAll('.toast[data-k="efm"]')) x.remove(); return true; }
+  function aviso() { const e = de(mira.id), a = op.quando === 'arm', d = dois(); Passos.mostra('efm', { tit: e.n, i: mira.a ? 1 : 0, passos: d ? [{ n: 'Onde começa', d: 'Clique onde o efeito começa.', ok: mira.a ? 'Começo marcado' : '' }, { n: 'Para onde vai', d: 'Agora clique para onde ele vai.' }] : [{ n: 'Onde', d: a ? 'Clique onde armar.' : 'Clique no mapa, onde o efeito acontece.' }], nota: a ? 'Cada clique arma uma.' : 'Dá para lançar de novo quantas vezes quiser.', botoes: [{ t: 'Trocar o efeito', run: abrir }], volta: mira.a ? () => { mira.a = null; aviso(); Render.request(); } : null, fim: 'Terminar', cancela: cancelar }); }
+  function cancelar() { if (!mira) return false; mira = null; Passos.tira('efm'); Render.request(); for (const x of document.querySelectorAll('.toast[data-k="efm"]')) x.remove(); return true; }
   function clique(p) {
     if (!mira) return false;
     if (op.quando === 'arm') { armar(mira.id, p.x, p.y, op); return true; }
@@ -71447,6 +71497,37 @@ const EfeitosMestre = (() => {
     setTimeout(() => { const b = document.getElementById('efm-busca'); if (b) b.focus(); }, 60);
   }
   return { semAc, LISTA, de, op, abrir, aba, grade, lancar, nosAlvos, armar, ativa, cancelar, clique, mover, desenhar };
+})();
+/* ---------------------------------------------------------------
+   10i8x. O PASSO A PASSO (lote 463): a faixa no alto do mapa que diz o que clicar agora. Vale para tudo o que pede cliques no
+   mapa: destruir o cenário (10i9), golpes especiais (10i9b), habilidades com mira (10i2) e efeitos do mestre (10i8).
+   · Passos.mostra(dono, { tit, passos: [{ n, d, ok }], i, nota, botoes: [{ t, run, on }], volta, cancela }): um passo com ok já foi
+     feito e mostra o que foi escolhido. A faixa fica até acabar (o aviso de antes sumia em 12 segundos). Passos.tira(dono).
+   · No mapa: canto() marca o que dá para escolher (quatro cantos), escolhido() o que já foi, nome() a etiqueta.
+   --------------------------------------------------------------- */
+const Passos = (() => {
+  let cx = null, de = null, baixo = false;      // baixo: o mestre mandou a faixa para o pé do mapa (vale até recarregar)
+  function tira(dono) { if (!cx || (dono && dono !== de)) return; cx.remove(); cx = null; de = null; document.body.classList.remove('passos-aberto'); }
+  function mostra(dono, o) {
+    const b = (t, run, cls, on) => h('button', { type: 'button', class: 'pas-b' + (cls ? ' ' + cls : '') + (on ? ' on' : ''), text: t, 'aria-pressed': on == null ? null : on ? 'true' : 'false', onclick: ev => { ev.stopPropagation(); run(); } }), p = o.passos[o.i] || o.passos[o.passos.length - 1], varios = o.passos.length > 1;
+    const nv = h('div', { class: 'passos' + (baixo ? ' baixo' : ''), id: 'passos', role: 'status', 'data-dono': dono, 'data-i': String(o.i + 1) },
+      h('div', { class: 'pas-top' }, h('b', { class: 'pas-tit', text: o.tit }), varios ? h('ol', { class: 'pas-l' }, o.passos.map((q, i) => h('li', { class: i === o.i ? 'agora' : q.ok ? 'feito' : '' }, h('i', { 'aria-hidden': 'true', text: q.ok && i !== o.i ? '✓' : String(i + 1) }), h('span', { text: q.ok && i !== o.i ? q.ok : q.n })))) : null),
+      h('div', { class: 'pas-d', id: 'pas-d', text: p.d }),
+      h('div', { class: 'pas-bs' }, o.nota ? h('span', { class: 'pas-n', text: o.nota }) : null, (o.botoes || []).map(q => b(q.t, q.run, '', q.on)), o.volta ? b('← Voltar', o.volta, 'pas-volta') : null, b(o.fim || 'Cancelar', o.cancela, 'pas-x'), h('button', { type: 'button', class: 'pas-b pas-mv', id: 'pas-mv', text: baixo ? '⬆' : '⬇', title: baixo ? 'Pôr em cima' : 'Pôr embaixo', 'aria-label': baixo ? 'Pôr a faixa em cima' : 'Pôr a faixa embaixo', onclick: () => { baixo = !baixo; mostra(dono, o); } })));
+    if (cx) cx.replaceWith(nv); else (document.getElementById('stage') || document.body).append(nv); cx = nv; de = dono; document.body.classList.add('passos-aberto');
+  }
+  /* ---------------- no mapa ---------------- */
+  const VERDE = '#7fe08a', OURO = '#ffcf6a';
+  function cantos(c, px, x0, y0, x1, y1, cor, gr) { const L = Math.min((x1 - x0) * 0.3, 14 * px); for (const [w, q] of [[(gr || 3) + 3, 'rgba(0,0,0,0.75)'], [gr || 3, cor]]) { c.lineWidth = w * px; c.strokeStyle = q; c.beginPath(); for (const [x, y, a, b] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { c.moveTo(x + a * L, y); c.lineTo(x, y); c.lineTo(x, y + b * L); } c.stroke(); } }
+  function canto(c, px, x, y, r, cor, gr) { r += 3 * px; c.save(); c.setLineDash([]); c.lineCap = 'square'; c.lineJoin = 'miter'; cantos(c, px, x - r, y - r, x + r, y + r, cor || OURO, gr); c.restore(); }
+  function caixa(c, px, q, cor, gr) { c.save(); c.setLineDash([]); c.lineCap = 'square'; c.lineJoin = 'miter'; cantos(c, px, q[0], q[1], q[2], q[3], cor || OURO, gr); c.restore(); }
+  function nome(c, px, x, y, txt, cor) { c.save(); c.setLineDash([]); c.font = `800 ${Math.round(16 * px)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(txt).width / 2 + 8 * px, H = 13 * px; c.fillStyle = 'rgba(14,12,18,0.92)'; c.fillRect(x - w, y - H, w * 2, H * 2); c.fillStyle = cor || OURO; c.fillRect(x - w, y + H - 3 * px, w * 2, 3 * px); c.fillStyle = '#fff'; c.fillText(txt, x, y); c.restore(); }
+  const escolhido = (c, px, x, y, r, txt) => { canto(c, px, x, y, r, VERDE, 4); if (txt) nome(c, px, x, y - r - 22 * px, txt, VERDE); };
+  // só o que está na tela, e só o que o jogador enxerga; os mais perto do cursor primeiro
+  function naTela(l, p, n) { const v = App.view, [W, H] = Render.size(), X = v.x + W / v.z, Y = v.y + H / v.z, gm = isGM(); l = l.filter(q => q.x + q.r > v.x && q.y + q.r > v.y && q.x - q.r < X && q.y - q.r < Y && (gm || Vision.canSee(q.x, q.y))); if (l.length > (n || 70) && p) l.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); return l.slice(0, n || 70); }
+  // as pessoas que dá para escolher
+  const pessoas = (sc, menos, so) => sc.tokens.filter(t => !t.prop && (isGM() || !t.hidden) && !(menos || []).includes(t.id) && (!so || so(t))).map(t => { const [x, y] = tokC(t, sc); return { x, y, r: (t.size || 1) * sc.cell / 2, nome: tokName(t), id: t.id }; });
+  return { mostra, tira, canto, caixa, nome, escolhido, naTela, pessoas, VERDE, OURO, de: () => de };
 })();
 /* ---------------------------------------------------------------
    10i8z. QUEM, QUANTO E PARA ONDE (lote 459): com várias pessoas, o mestre marca quem vai; escolhe quantos quadrados e em que direção alguém é arremessado, ou desvia.
@@ -71494,12 +71575,12 @@ const Empurrao = (() => {
     const mudaQ = d => { o.q = clamp(o.q + d, 0, MAX); pinta(); }, dirDe = v => { o.dir = v; pinta(); };
     const cx = h('div', { class: 'ge-painel emp-painel', id: 'empPainel', role: 'dialog', 'aria-label': 'Quanto e para onde' },
       h('div', { class: 'ge-tit' }, h('b', { text: o.tit || (o.k === 'desvia' ? `Para onde ${quem} ${um ? 'desvia' : 'desviam'}?` : o.puxa ? `Puxar ${quem}` : `Para onde ${quem} ${um ? 'voa' : 'voam'}?`) })),
-      o.ids.length > 1 ? h('div', { class: 'emp-quem', role: 'group', 'aria-label': 'Quem vai' }, h('span', { class: 'ge-rot', text: 'Quem vai?' }), o.ids.map((id, i) => h('button', { type: 'button', class: 'emp-p' + (o.vao.has(id) ? ' on' : ''), id: 'emp-p-' + i, 'aria-pressed': o.vao.has(id) ? 'true' : 'false', text: (o.vao.has(id) ? '✓ ' : '') + tokName(T(id)), onclick: () => { if (o.vao.has(id)) o.vao.delete(id); else o.vao.add(id); pinta(); } }))) : null,
+      o.ids.length > 1 ? h('div', { class: 'emp-quem', role: 'group', 'aria-label': 'Quem vai' }, h('span', { class: 'ge-rot', text: '1. Quem vai?' }), o.ids.map((id, i) => h('button', { type: 'button', class: 'emp-p' + (o.vao.has(id) ? ' on' : ''), id: 'emp-p-' + i, 'aria-pressed': o.vao.has(id) ? 'true' : 'false', text: (o.vao.has(id) ? '✓ ' : '') + tokName(T(id)), onclick: () => { if (o.vao.has(id)) o.vao.delete(id); else o.vao.add(id); pinta(); } }))) : null,
       h('div', { class: 'emp-linha' },
-        h('div', { class: 'emp-q' }, bt('emp-menos', '−', () => mudaQ(-1), '', 'Menos um quadrado'), h('div', { class: 'emp-n' }, h('b', { id: 'emp-n', text: String(o.q) }), h('span', { text: o.q === 1 ? 'quadrado' : 'quadrados' })), bt('emp-mais', '+', () => mudaQ(1), '', 'Mais um quadrado')),
-        h('div', { class: 'emp-rosa', role: 'group', 'aria-label': 'Direção' }, SETAS.map(s => { const v = s ? s[1] : null, on = o.dir === v; return h('button', { type: 'button', class: 'emp-s' + (on ? ' on' : '') + (s ? '' : ' meio'), id: 'emp-d-' + (s ? s[1] : 'auto'), 'aria-pressed': on ? 'true' : 'false', title: s ? null : o.puxa ? 'Para perto do centro' : 'Para longe de onde veio o golpe', text: s ? s[0] : o.puxa ? 'Perto' : 'Longe', onclick: () => dirDe(v) }); })),
+        h('div', { class: 'emp-bl' }, h('span', { class: 'ge-rot', text: o.ids.length > 1 ? '2. Quantos quadrados?' : '1. Quantos quadrados?' }), h('div', { class: 'emp-q' }, bt('emp-menos', '−', () => mudaQ(-1), '', 'Menos um quadrado'), h('div', { class: 'emp-n' }, h('b', { id: 'emp-n', text: String(o.q) }), h('span', { text: o.q === 1 ? 'quadrado' : 'quadrados' })), bt('emp-mais', '+', () => mudaQ(1), '', 'Mais um quadrado'))),
+        h('div', { class: 'emp-bl' }, h('span', { class: 'ge-rot', text: o.ids.length > 1 ? '3. Para que lado?' : '2. Para que lado?' }), h('div', { class: 'emp-rosa', role: 'group', 'aria-label': 'Direção' }, SETAS.map(s => { const v = s ? s[1] : null, on = o.dir === v; return h('button', { type: 'button', class: 'emp-s' + (on ? ' on' : '') + (s ? '' : ' meio'), id: 'emp-d-' + (s ? s[1] : 'auto'), 'aria-pressed': on ? 'true' : 'false', title: s ? null : o.puxa ? 'Para perto do centro' : 'Para longe de onde veio o golpe', text: s ? s[0] : o.puxa ? 'Perto' : 'Longe', onclick: () => dirDe(v) }); }))),
         h('div', { class: 'emp-bs' }, bt('emp-ok', o.bt || (o.k === 'desvia' ? 'Desviar' : o.k === 'anda' ? 'Mover' : o.puxa ? 'Puxar' : 'Arremessar'), vai, 'prim'), bt('emp-nao', o.ok ? 'Sem arremessar' : 'Deixar no lugar', nao, ''), o.cancela ? bt('emp-cancela', 'Cancelar', cancelar, 'fraco') : null)),
-      h('div', { class: 'emp-dica', text: 'Ou clique no mapa: vai direto para lá.' }));
+      h('div', { class: 'emp-dica' }, h('b', { text: 'Clique no mapa' }), ` onde ${quem} ${um ? 'vai' : 'vão'} ${o.k === 'desvia' || o.k === 'anda' ? 'parar' : 'cair'}. Ou escolha a distância e o lado acima.`));
     if (pnl) pnl.replaceWith(cx); else (document.getElementById('stage') || document.body).append(cx); pnl = cx; document.body.classList.add('emp-aberto'); lugar(o); const f = document.getElementById(foco && /^emp-/.test(foco) ? foco : 'emp-ok'); if (f) f.focus({ preventScroll: true }); Render.request();
   }
   // o painel não tapa quem vai voar: com a pessoa na metade de baixo da tela, ele vai para cima
@@ -71515,7 +71596,7 @@ const Empurrao = (() => {
   function rotulo(ctx, px, sc, x0, y0, x1, y1) { const n = Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / sc.cell); ctx.save(); ctx.setLineDash([]); ctx.font = `800 ${Math.round(17 * px)}px system-ui`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5 * px; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.fillStyle = '#fff'; const t = `${n} ${n === 1 ? 'quadrado' : 'quadrados'}`, y = y1 - sc.cell * 0.7; ctx.strokeText(t, x1, y); ctx.fillText(t, x1, y); ctx.restore(); }
   function desenhar(ctx, px, sc) {
     if (!ab) return; if (ab.cena !== sc.id) { fila.length = 0; fecha(); return; } ctx.save(); ctx.lineWidth = 3 * px;
-    const traco = (emp, cor, al, rot) => { ctx.strokeStyle = cor; ctx.fillStyle = cor; for (const id of ab.ids) { const t = T(id); if (!t || !ab.vao.has(id)) continue; const [x, y] = saida(id), f = destino(t, x, y, ab.puxa ? Object.assign({ puxa: 1 }, emp) : emp, ab.org); ctx.globalAlpha = al; ctx.setLineDash([8 * px, 6 * px]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(f.x, f.y, raio(t), 0, TAU); ctx.stroke(); ctx.globalAlpha = al * 0.25; ctx.fill(); ctx.globalAlpha = 1; if (rot) rotulo(ctx, px, sc, x, y, f.x, f.y); } };
+    const traco = (emp, cor, al, rot) => { ctx.strokeStyle = cor; ctx.fillStyle = cor; for (const id of ab.ids) { const t = T(id); if (!t || !ab.vao.has(id)) continue; const [x, y] = saida(id), f = destino(t, x, y, ab.puxa ? Object.assign({ puxa: 1 }, emp) : emp, ab.org); ctx.globalAlpha = al; ctx.setLineDash([8 * px, 6 * px]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(f.x, f.y, raio(t), 0, TAU); ctx.stroke(); ctx.globalAlpha = al * 0.25; ctx.fill(); ctx.globalAlpha = 1; if (rot) { rotulo(ctx, px, sc, x, y, f.x, f.y); Passos.nome(ctx, px, f.x, f.y + raio(t) + 20 * px, ab.k === 'desvia' || ab.k === 'anda' ? 'Para aqui' : 'Cai aqui'); } } };
     traco(ab, '#ffcf6a', 1, !ab.p); if (ab.p) { const e = doClique(ab.p); if (e.q > 0) traco(e, '#ffffff', 0.75, true); } ctx.restore();
   }
   document.addEventListener('keydown', e => { if (!ab || UI.modalOpen()) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (ab.cancela) cancelar(); else nao(); } }, true);
@@ -71668,41 +71749,68 @@ const Arremesso = (() => {
   /* ---------------- a mira ---------------- */
   let mira = null;      // { modo, pc, p, de, hab, sp, pega, fazer, o (as opções) }
   const ativa = () => !!mira, doisPassos = m => m === 'arremessar' || m === 'derrubar' || m === 'pessoa';
-  const DICA = { arremessar: ['Clique no que vai arrancar: árvore, pilar, pedra, objeto ou personagem.', 'Agora clique onde vai cair.'], derrubar: ['Clique na árvore ou no pilar.', 'Agora clique para que lado ele cai.'], pessoa: ['Clique em quem vai ser arremessado (pode ser você).', 'Agora clique para onde.'], ruir: ['Clique na casa. Fora das casas, cai o teto naquele lugar.'], ponte: ['Clique na ponte, no lugar onde ela quebra.'] };
-  const aviso = () => toast(`${mira.hab ? mira.hab.nome + ': ' : ''}${DICA[mira.modo][mira.pc ? 1 : 0]}${!mira.pc && mira.modo === 'arremessar' && podeNada() ? ' No chão vazio, vem ' + (DO_NADA[mira.nada] || DO_NADA.tronco)[0].toLowerCase() + '.' : ''} Esc cancela.`, { long: true });
+  // (lote 463) o passo a passo na tela: o que pegar, depois onde cai
+  const QUE = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'um personagem' };
+  function passosDe(m) {
+    const o = m.sp && m.sp.arr ? m.sp.arr.o : 'q', q = QUE[o], pc = m.pc, nm = pc ? pc.nome : '', k = m.modo === 'pessoa' && m.ini === 'arremessar' ? 'arremessar' : m.modo;
+    if (k === 'ruir') return [{ n: 'A casa', d: 'Clique na casa que vai cair. Fora das casas, cai o teto naquele lugar.' }];
+    if (k === 'ponte') return [{ n: 'A ponte', d: 'Clique na ponte, no lugar onde ela quebra.' }];
+    if (k === 'derrubar') return [{ n: 'O que cai', d: 'Clique na árvore ou no pilar que vai cair.', ok: nm }, { n: 'Para que lado', d: `Agora clique para que lado cai: ${nm}.` }];
+    if (k === 'pessoa') return [{ n: 'Quem voa', d: 'Clique em quem vai ser arremessado (pode ser você).', ok: nm }, { n: 'Onde cai', d: `Agora clique onde ${nm} vai cair.` }];
+    return [{ n: 'O que arremessar', d: `Clique ${q ? 'n' + q : 'no que você vai arremessar: árvore, pilar, pedra, objeto ou personagem'}.`, ok: nm }, { n: 'O alvo', d: m.md === 'r' ? `${nm}: agora clique até onde vai rolando.` : `${nm}: agora clique no alvo. É ali que cai.` }];
+  }
+  function aviso() {
+    const m = mira, l = passosDe(m), i = m.pc ? 1 : 0, nada = !m.pc && m.modo === 'arremessar' && podeNada(), so = m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : null;
+    Passos.mostra('arr', { tit: m.hab ? m.hab.nome : (MODOS.find(q => q[0] === (m.ini || m.modo)) || [])[1], passos: l, i,
+      nota: nada ? 'Não tem nada por perto? Crie um na hora:' : !m.pc && m.pega ? `Dá para pegar até ${m.pega} quadrados de distância.` : m.pc && m.sp && m.sp.al > 0 && m.modo !== 'derrubar' ? `Alcança até ${m.sp.al} quadrados.` : '',
+      botoes: nada ? Object.keys(DO_NADA).filter(k => !so || k === (DO_NADA[so] ? so : 'tronco')).map(k => ({ t: DO_NADA[k][0], run: () => { doNada(k); } })) : [],
+      volta: i ? () => { m.pc = null; m.modo = m.ini || m.modo; aviso(); Render.request(); } : null, cancela: cancelar });
+  }
+  // o que vem do nada: sai da mão de quem faz (ou do lugar clicado) e segue para o segundo passo
+  function doNada(k, p) { const m = mira, sc = Store.scene(), t = m.de ? Store.get('tokens', m.de) : null, v = App.view, [W, H] = Render.size(), q = t ? tokC(t, sc) : p ? [p.x, p.y] : [v.x + W / v.z / 2, v.y + H / v.z / 2]; if (!DO_NADA[k]) k = 'tronco'; m.pc = { t: 'nada', nada: k, tipo: k === 'tronco' ? 'arvore' : k, nome: DO_NADA[k][0], x: q[0], y: q[1], r: sc.cell * 0.6 }; aviso(); Render.request(); }
   const podeNada = () => (mira.sp ? !!mira.sp.arr.v : isGM());
-  function comecar(o) { if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ pc: null, p: null, md: op.md, nada: op.nada, par: op.par, r: op.r }, o); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; aviso(); Render.request(); }
-  function cancelar() { if (!mira) return false; mira = null; Render.request(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); return true; }
+  function comecar(o) { if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); if (GolpeEsp.ativa()) GolpeEsp.cancelar(); mira = Object.assign({ ini: o.modo, pc: null, p: null, md: op.md, nada: op.nada, par: op.par, r: op.r }, o); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; aviso(); Render.request(); }
+  function cancelar() { if (!mira) return false; mira = null; Passos.tira('arr'); Render.request(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); return true; }
   const perto = (sc, x, y, q) => { const t = mira.de ? Store.get('tokens', mira.de) : null; if (!t || !(q > 0)) return true; const [a, b] = tokC(t, sc); return Math.hypot(x - a, y - b) <= (q + 0.75 + ((t.size || 1) - 1) / 2) * sc.cell; };
-  /* (lote 459) no modo Arremessar, clicar num personagem pega o personagem (até o próprio). Com "Quem faz" escolhido, o mestre
-     que clica noutra pessoa quer acertá-la com o que vem do nada: aí não pega. */
-  function pegaEm(sc, p) { const m = mira; if (m.modo === 'arremessar' && !m.sp) { const q = pecaEm(sc, p, 'pessoa'); if (q && (!m.de || q.id === m.de || !podeNada())) return q; } return pecaEm(sc, p, m.modo); }
+  // (lote 459, 463) no modo Arremessar, clicar num personagem pega o personagem (até o próprio): o primeiro clique é sempre o que voa
+  function pegaEm(sc, p) { if (mira.modo === 'arremessar' && !mira.sp) { const q = pecaEm(sc, p, 'pessoa'); if (q) return q; } return pecaEm(sc, p, mira.modo); }
   const serve = pc => !mira.sp || !mira.sp.arr || mira.sp.arr.o === 'q' ? true : mira.sp.arr.o === pc.tipo;
   function clique(p) {
     if (!mira) return false; const sc = Store.scene(), m = mira;
     if (doisPassos(m.modo) && !m.pc) {
       const pc = pegaEm(sc, p), T = { arvore: 'uma árvore', pilar: 'um pilar', pedra: 'uma pedra', pessoa: 'alguém' };
       if (pc && serve(pc)) { if (!perto(sc, pc.x, pc.y, m.pega ? m.pega + pc.r / sc.cell : 0)) { toast(`Longe demais para pegar (até ${m.pega} quadrados).`); return true; } m.pc = pc; if (pc.t === 'tok') m.modo = 'pessoa'; }
-      else if (m.modo === 'arremessar' && podeNada()) { const k = m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : m.nada, t = m.de ? Store.get('tokens', m.de) : null, q = t ? tokC(t, sc) : [p.x, p.y]; m.pc = { t: 'nada', nada: DO_NADA[k] ? k : 'tronco', tipo: k === 'tronco' || !DO_NADA[k] ? 'arvore' : k, nome: (DO_NADA[k] || DO_NADA.tronco)[0], x: q[0], y: q[1], r: sc.cell * 0.6 }; if (t && !m.sp) { return clique(p); } }
+else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o !== 'q' ? m.sp.arr.o : m.nada, p), true;
       else { toast(pc ? `A habilidade só pega ${T[m.sp.arr.o]}.` : m.modo === 'pessoa' ? 'Clique num personagem.' : 'Aqui não há nada para arrancar. (Nos mapas que são só uma imagem, dá para arrancar os objetos.)'); return true; }
       aviso(); Render.request(); return true;
     }
     if (doisPassos(m.modo) && Math.hypot(p.x - m.pc.x, p.y - m.pc.y) < sc.cell * 0.3) { toast('Clique um pouco mais longe.'); return true; }
     if (m.sp && m.modo !== 'derrubar' && !perto(sc, p.x, p.y, m.sp.al)) { toast(`Longe demais (até ${m.sp.al} quadrados).`); return true; }
     const pl = { modo: m.modo, pc: m.pc, x: p.x, y: p.y, md: m.md, de: m.de || null, r: m.r, par: m.par }; if (m.modo === 'ponte') { pl.vao = ponteEm(sc, p); if (!pl.vao) { toast('Aqui não há ponte.'); return true; } }
-    mira = null; cancelar(); for (const x of document.querySelectorAll('.toast[data-k="arr"]')) x.remove(); Render.request();
+    cancelar();
     if (m.fazer) m.fazer();
     if (isGM()) { if (m.sp) return daHab(pl, m.hab, m.sp), true; fazer(pl); } else pedir(pl, m.hab);
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
+  // (lote 463) o que dá para escolher neste passo, na tela
+  function opcoes(sc) {
+    const m = mira, c = sc.cell, l = []; if (m.modo === 'pessoa') return Passos.pessoas(sc); const pl = plano(sc);
+    if (m.modo === 'ruir' || m.modo === 'ponte') { for (const o of (pl && pl.o) || []) if (Array.isArray(o) && (m.modo === 'ruir' ? /^[hbqocYs]$/ : /^B$/).test(o[0])) { const q = (m.modo === 'ruir' ? caixaDe(o) : [Math.min(o[1], o[3]) - (o[6] || 0) / 2, Math.min(o[2], o[4]) - (o[6] || 0) / 2, Math.max(o[1], o[3]) + (o[6] || 0) / 2, Math.max(o[2], o[4]) + (o[6] || 0) / 2]).map(v => v * c); if (q.every(Number.isFinite)) l.push({ x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, r: Math.max(q[2] - q[0], q[3] - q[1]) / 2, q }); } return l; }
+    for (const o of (pl && pl.o) || []) if (o[0] === 'T' || o[0] === 'e' || (o[0] === 'R' && m.modo !== 'derrubar')) l.push({ x: o[1] * c, y: o[2] * c, r: (o[3] || 0.9) * c, tipo: { T: 'arvore', R: 'pedra', e: 'pilar' }[o[0]] });
+    for (const t of sc.tokens) if (t.prop) { const [w, hh] = tokWH(t), x = t.x + w * c / 2, y = t.y + hh * c / 2, q = pecaEm(sc, { x, y }, m.modo); if (q && q.id === t.id) l.push(q); }
+    return l.filter(q => serve(q) && perto(sc, q.x, q.y, m.pega ? m.pega + q.r / c : 0)).concat(m.modo === 'arremessar' && !m.sp ? Passos.pessoas(sc) : []);
+  }
   function desenhar(ctx, px, sc) {
-    if (!mira || !mira.p) return; const p = mira.p, c = sc.cell, m = mira; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.2)';
+    if (!mira) return; const p = mira.p, c = sc.cell, m = mira; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.2)';
     const bola = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); };
-    if (m.modo === 'ruir') { const k = casaEm(sc, p); if (k) { const q = k.q.map(v => v * c); ctx.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); } else bola(p.x, p.y, m.r * c); }
-    else if (m.modo === 'ponte') { const v = ponteEm(sc, p); if (v) { const a = Math.atan2(v[3] - v[1], v[2] - v[0]); ctx.translate(v[0] * c, v[1] * c); ctx.rotate(a); const L = Math.hypot(v[2] - v[0], v[3] - v[1]) * c; ctx.fillRect(0, -v[4] * c / 2, L, v[4] * c); ctx.strokeRect(0, -v[4] * c / 2, L, v[4] * c); } else bola(p.x, p.y, c * 0.3); }
-    else if (!m.pc) { const q = pegaEm(sc, p); if (q && serve(q)) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); }
-    else { const q = m.pc; bola(q.x, q.y, q.r); let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); if (m.modo !== 'derrubar') Empurrao.rotulo(ctx, px, sc, q.x, q.y, f.x, f.y); }
+    if (!m.pc) for (const q of Passos.naTela(opcoes(sc), p)) { if (q.q) Passos.caixa(ctx, px, q.q); else Passos.canto(ctx, px, q.x, q.y, q.r, null, 2); }
+    if (m.pc) Passos.escolhido(ctx, px, m.pc.x, m.pc.y, m.pc.r, m.pc.nome);
+    if (!p) { ctx.restore(); return; }
+    if (m.modo === 'ruir') { const k = casaEm(sc, p); if (k) { const q = k.q.map(v => v * c); ctx.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); } else bola(p.x, p.y, m.r * c); Passos.nome(ctx, px, p.x, p.y - 30 * px, k ? 'Esta casa' : 'O teto cai aqui'); }
+    else if (m.modo === 'ponte') { const v = ponteEm(sc, p); if (v) { ctx.save(); const a = Math.atan2(v[3] - v[1], v[2] - v[0]); ctx.translate(v[0] * c, v[1] * c); ctx.rotate(a); const L = Math.hypot(v[2] - v[0], v[3] - v[1]) * c; ctx.fillRect(0, -v[4] * c / 2, L, v[4] * c); ctx.strokeRect(0, -v[4] * c / 2, L, v[4] * c); ctx.restore(); Passos.nome(ctx, px, p.x, p.y - 30 * px, 'Quebra aqui'); } else bola(p.x, p.y, c * 0.3); }
+    else if (!m.pc) { const q = pegaEm(sc, p); if (q && serve(q)) { const lg = !perto(sc, q.x, q.y, m.pega ? m.pega + q.r / c : 0); bola(q.x, q.y, q.r + 3 * px); Passos.nome(ctx, px, q.x, q.y - q.r - 22 * px, lg ? q.nome + ': longe demais' : q.nome, lg ? '#ff6b5b' : null); } else bola(p.x, p.y, c * 0.25); }
+    else { const q = m.pc; let f = p; if (m.modo === 'pessoa' || (m.modo === 'arremessar' && m.md === 'r')) f = atePara(sc, q.x, q.y, p.x, p.y); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (m.modo === 'arremessar' && m.md === 'r') { ctx.lineWidth = c * 1.4; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,190,80,0.18)'; ctx.stroke(); } else bola(f.x, f.y, m.modo === 'arremessar' ? c : c * 0.5); if (m.modo !== 'derrubar') Empurrao.rotulo(ctx, px, sc, q.x, q.y, f.x, f.y); Passos.nome(ctx, px, f.x, f.y + (m.modo === 'arremessar' && m.md !== 'r' ? c : c * 0.5) + 20 * px, m.modo === 'derrubar' ? 'Cai para cá' : m.md === 'r' && m.modo === 'arremessar' ? 'Rola até aqui' : 'Cai aqui'); }
     ctx.restore();
   }
   document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
@@ -71738,7 +71846,7 @@ const Arremesso = (() => {
     toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
   }
   function pedidoDe(quem, o, sc) {
-    const de = sc.tokens.find(t => t.id === o.de); if (!de || !(de.owner === quem || de.owner === '*') || !DICA[o.modo]) return false;
+    const de = sc.tokens.find(t => t.id === o.de); if (!de || !(de.owner === quem || de.owner === '*') || !MODOS.some(m => m[0] === o.modo)) return false;
     const N = v => (typeof v === 'number' && isFinite(v) ? v : null), x = N(o.x), y = N(o.y), ox = N(o.ox), oy = N(o.oy); if (x == null || y == null || ox == null || oy == null) return false;
     let hab = null, sp = null; if (o.hab && typeof o.hab.id === 'string') { const g = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!g || !g.sp || !g.sp.arr) return false; sp = g.sp; hab = Object.assign({}, g.h, { id: o.hab.id, nome: String(o.hab.nome || g.h.nome).slice(0, 60) }); }
     const pl = { modo: o.modo, x, y, md: o.md === 'r' ? 'r' : 'v', de: de.id, par: 'r', r: 3 };
@@ -72077,6 +72185,15 @@ const GolpeCena = k => {
   /* ---------------- fazer ---------------- */
   const inicia = (o, v) => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); o.depois(0, () => { if (T(o.a.id) && (!o.b || T(o.b.id))) poe(o.nome, Object.assign({ id: uid('gp'), k: o.pl.g, a: o.a.id, b: o.b ? o.b.id : '', n: 0, c: o.cor, c2: o.base.c2, nm: o.pl.nm }, v)); }); return o.D + 600; };
   const abreCin = o => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); };
+  /* (lote 463) por onde passa o corte que divide a cena → [[de, até], …]. x0, y0: de onde ele vem (sem eles, sai de quem faz);
+     fim: vai até o fim do mapa ou para no clique */
+  function linhaDivide(pl, a) {
+    const c = sc0().cell, [ax, ay] = cen(a), solto = pl.x0 != null, fim = pl.fim != null ? pl.fim : !solto, [ox, oy] = solto ? [pl.x0, pl.y0] : [ax, ay], an = Math.atan2(pl.y - oy, pl.x - ox), q = fim ? 0 : Math.max(1, Math.hypot(pl.x - ox, pl.y - oy) / c);
+    if (solto) return [[[ox, oy], borda(ox, oy, an, q)]]; const m = raio(a) + c * 0.35, f0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m]; return [[f0, fim ? borda(...f0, an) : borda(...f0, an, Math.max(0.8, q - m / c))]];      // (nasce na frente de quem faz: o chão embaixo dele fica inteiro)
+  }
+  // a área da pancada: um V na frente de quem bate, de 2 a 14 quadrados
+  function leque(a, x, y) { const c = sc0().cell, [ax, ay] = cen(a), an = Math.atan2(y - ay, x - ax), m = raio(a) * 0.8; return { x: ax + Math.cos(an) * m, y: ay + Math.sin(an) * m, an, A: 0.55, R: clamp(Math.hypot(x - ax, y - ay) - m, c * 2, c * 14) }; }
+  const noLeque = (a, G) => sc0().tokens.filter(t => { if (t.prop || t.id === a.id || (t.conds || []).includes('banido')) return false; const [x, y] = cen(t), s = raio(t) * 0.8, d = Math.hypot(x - G.x, y - G.y); if (d > G.R + s) return false; let q = Math.atan2(y - G.y, x - G.x) - G.an; q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); return q <= G.A || d * Math.sin(Math.min(Math.PI / 2, q - G.A)) <= s; });
   const fazer = {
     blaster(o) { abreCin(o); if (cruzaBlaster(o.pl)) { o.depois(0, () => viraChoque(o.a.id, o.cor, elDe(o.pl))); return o.D + 600; } return ligaBlaster(o, { x: o.pl.x, y: o.pl.y }); },
     segurar(o) { abreCin(o); const oo = Object.assign({}, o, { a: o.b, nome: o.nome }); return ligaBlaster(oo, { d: o.a.id, x: o.ax, y: o.ay }); },
@@ -72092,9 +72209,17 @@ const GolpeCena = k => {
     runas(o) { return inicia(o, { x: o.pl.x, y: o.pl.y, r: o.pl.r || 3, n: 7, h: {} }); },
     infernais(o) { const tem = o.b.conds.includes('preso'); const r = inicia(o, { k: 'correntes', st: 'maos', p: tem ? 0 : 1, l: [] }); o.depois(30, () => { const b = T(o.b.id); if (!tem && b) Store.tx('Preso pelas mãos', () => Store.upd('tokens', b.id, { conds: b.conds.concat('preso') })); K().treme(); marcas([['raio', ...cen(b), o.c * 1.3]], 'O chão racha'); }); return r; },
     divide(o) {
-      const { a, ax, ay, c, pl } = o, an = Math.atan2(pl.y - ay, pl.x - ax), m = raio(a) + c * 0.35, f0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m], t0 = [ax - Math.cos(an) * m, ay - Math.sin(an) * m], f1 = borda(...f0, an), t1 = borda(...t0, an + Math.PI);
-      manda(Object.assign(o.base, { ms: 3000, pts: [[ax, ay], f1, t1], bat: [[0, 'som'], [900, 'clarao'], [1500, 'treme'], [1700, 'treme']] })); o.depois(1500, () => { destroi(...f0, ...f1, 0.6); destroi(...t0, ...t1, 0.6); marcas([faixa('fenda', ...f0, ...f1, 0.8), faixa('fenda', ...t0, ...t1, 0.8)], 'O corte divide o chão'); });
-      o.depois(2200, () => { const l = K().naLinha(sc0(), ...t1, ...f1, c * 0.7, [a.id]); if (l.length) leva(o.nome, a.id, 5, l, null, undefined, { org: [ax, ay] }); }); return o.D + 2200;
+      const { a, ax, ay, c, pl } = o, l0 = linhaDivide(pl, a), f1 = l0[0][1], t1 = l0[0][0];
+      manda(Object.assign(o.base, { ms: 3000, pts: [[ax, ay], f1, t1], bat: [[0, 'som'], [900, 'clarao'], [1500, 'treme'], [1700, 'treme']] })); o.depois(1500, () => { for (const q of l0) destroi(...q[0], ...q[1], 0.6); marcas(l0.map(q => faixa('fenda', ...q[0], ...q[1], 0.8)), 'O corte divide o chão'); });
+      o.depois(2200, () => { const l = K().naLinha(sc0(), ...t1, ...f1, c * 0.7, [a.id]); if (l.length) leva(o.nome, a.id, 5, l, null, undefined, { org: pl.x0 != null ? t1 : [ax, ay] }); }); return o.D + 2200;
+    },
+    // (lote 463) o soco que estoura na frente: a onda abre em V, quebra o que estiver ali e joga todos para trás
+    soco(o) {
+      const { a, ax, ay, c, pl, D } = o, G = leque(a, pl.x, pl.y), l = noLeque(a, G), emp = pl.emp || {}, ponta = s => borda(G.x, G.y, G.an + s, G.R / c); let max = 0;
+      manda(Object.assign(o.base, { ms: 2100, r: G.A, pts: [[G.x, G.y], ponta(0)], bat: [[0, 'som'], [380, 'clarao'], [420, 'treme'], [700, 'treme']] }));
+      Store.tx(o.nome, () => { for (const t of l) { if (emp.ids && !emp.ids.includes(t.id)) continue; const f = k.joga(t, ax, ay, 4, D + 400 + Math.round(Math.hypot(cen(t)[0] - ax, cen(t)[1] - ay) / G.R * 260), emp.q != null ? emp : null); max = Math.max(max, f.ms); } });
+      o.depois(620, () => { for (const s of [-0.8, 0, 0.8]) destroi(G.x, G.y, ...ponta(G.A * s), 0.8); const mx = Math.cos(G.an) * G.R / 2, my = Math.sin(G.an) * G.R / 2; marcas([['cratera', G.x + mx, G.y + my, G.R * 0.62, { g: { k: 'cone', r: G.R / c, dir: G.an * 180 / Math.PI, ang: G.A * 360 / Math.PI, dx: -mx, dy: -my } }]], 'A pancada abre o chão em V'); });
+      if (l.length) daqui(Math.max(max, D + 1100) + 100, () => leva(o.nome, a.id, 4, l, null, undefined, { jv: 1 })); return Math.max(max, D + 1100);
     },
     mao(o) {      // a mão sai do chão perto de quem faz e varre até o ponto, levando quem estiver na frente
       const { a, ax, ay, c, pl, sc, D } = o, an = Math.atan2(pl.y - ay, pl.x - ax), m = raio(a) + c * 1.3, s0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m], s1 = borda(...s0, an, Math.max(2, Math.hypot(pl.x - s0[0], pl.y - s0[1]) / c)), L = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) || 1, l = K().naLinha(sc, ...s0, ...s1, c * 1.3, [a.id]);
@@ -72169,7 +72294,7 @@ const GolpeCena = k => {
   const cliques = { contrablaster: m => viraChoque(m.a, '', ''), segurablaster: m => segura(m.a), mirablaster: m => mirar(m.x, m.y), holofote: m => exDom({ hol: m.b }, 'Holofote'), marionete: m => marionete(m.x, m.y), pilar: m => { const g = gp(), n = g && g.k === 'runas' ? g.n - 1 : 0; pilar(m.x, m.y); if (n > 0) comecar({ g: 'pilar', a: m.a, passos: ['p'], c: m.c }); } };
   for (const q of direto) cliques[q] = m => { const t = T(m.a), n = t && t.orb ? t.orb.n - 1 : 0; if (isGM()) dispara(q, m.a, m.x, m.y); else if (Nuvem.pedirArr) Nuvem.pedirArr({ t: 'gol', g: q, de: m.a, x: Math.round(m.x), y: Math.round(m.y) }); if (q === 'orbe' && n > 0) comecar({ g: 'orbe', a: m.a, passos: ['p'], c: m.c }); };
   void op;
-  return { fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete, elDe, comEl, encontro, doChoque, estouraMeio, cruzaBlaster, viraChoque };
+  return { linhaDivide, leque, noLeque, fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete, elDe, comEl, encontro, doChoque, estouraMeio, cruzaBlaster, viraChoque };
 };
 /* ---------------------------------------------------------------
    10i9b. OS GOLPES ESPECIAIS (lote 454), pique batalha de anime. Shift+S abre a tela; o mestre faz na hora, o jogador pede.
@@ -72203,7 +72328,8 @@ const GolpeEsp = (() => {
     ['umcorte', 'Um só corte', 'Tudo escurece e os dois ficam parados. Um único corte decide.', '🌙', ['a', 'b'], 'Duelos'],
     ['segurar', 'Segurar o blaster', 'Alguém põe a mão na frente e o raio abre em V. Quem está atrás fica a salvo.', '✋', ['a', 'b'], 'Duelos'],
     ['uniao', 'Combinar poderes', 'Dois personagens juntam dois elementos: fogo e vento viram um tornado de fogo.', '🌪️', ['a', 'al', 'p'], 'Duelos'],
-    ['divide', 'Corte que divide a cena', 'Um corte de ponta a ponta do mapa. O chão se abre.', '⚔️', ['a', 'p'], 'Pancadas'],
+    ['divide', 'Corte que divide a cena', 'O chão se abre. Você escolhe de onde vem e até onde vai o corte.', '⚔️', ['a', 'q', 'p'], 'Pancadas'],
+    ['soco', 'Pancada em V', 'Um soco que estoura na frente e abre o chão em V.', '🤛', ['a', 'p'], 'Pancadas'],
     ['mao', 'Mão do pacto', 'Uma mão gigante sai do chão e varre tudo até onde você clicar.', '🫳', ['a', 'p'], 'Pancadas'],
     ['petalas', 'Pétalas', 'Cada golpe aparado vira uma pétala. Depois ele solta todas de uma vez.', '🌸', ['a'], 'Pancadas'],
     ['blaster', 'Blaster contínuo', 'Um raio que não para. Quebra tudo no caminho até alguém segurar.', '💠', ['a', 'p'], 'Energia'],
@@ -72222,7 +72348,7 @@ const GolpeEsp = (() => {
   const SO_MESTRE = new Set(['suspiro']);      // o jogador só vê o último suspiro quando o mestre libera
   const DE = Object.fromEntries(LISTA.concat([['golpefinal', 'Último suspiro', 'O golpe final, antes de cair.', '💔', ['a', 'b'], '']]).map(l => [l[0], l])), CORES = [['#5ab8ff', 'Azul'], ['#ff8a3a', 'Laranja'], ['#ffe45c', 'Amarelo'], ['#ff5a5a', 'Vermelho'], ['#b98aff', 'Roxo'], ['#7fe08a', 'Verde'], ['#f4f4ff', 'Branco'],
     ['#3ae8e0', 'Ciano'], ['#4a5cff', 'Azul-escuro'], ['#ff7ac8', 'Rosa'], ['#e23ad8', 'Magenta'], ['#ffc23a', 'Dourado'], ['#c8ff3a', 'Verde-limão'], ['#1fae6a', 'Esmeralda'], ['#c01828', 'Sangue'], ['#c87a3a', 'Cobre'], ['#a8b4c8', 'Prata'], ['#4a3a6a', 'Sombra']];
-  const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', p: { atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique na direção do corte.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
+  const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', q: 'Clique de onde vem o corte.', p: { atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique para onde vai o corte.', soco: 'Clique até onde a pancada chega.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
   const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
   const CIN = 1700, MAX = 5, op = { nm: '', cin: false, c: '#5ab8ff', r: 3, n: 5, el: '', bar: '', q: 1, aba: 'Duelos' };
   const HEX = /^#[0-9a-f]{6}$/i, K = () => Arremesso.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v);
@@ -72319,9 +72445,9 @@ const GolpeEsp = (() => {
     const cena = Store.S.current, D = pl.cin ? CIN : 0, nome = pl.nm || (L ? L[1] : 'Golpe carregado'), cor = HEX.test(pl.c || '') ? pl.c : '#5ab8ff', base = { g: pl.g, a: a.id, b: b ? b.id : '', nm: pl.nm || '', c: cor, c2: outra(cor), cin: !!pl.cin };
     const depois = (ms, fn) => setTimeout(() => { if (Store.S.current === cena) fn(Store.scene()); }, D + ms), [ax, ay] = cen(a), [bx, by] = b ? cen(b) : [0, 0];
     /* (lote 459) quem voa sozinho no golpe: antes, o mestre escolhe quantos quadrados e para onde (emp: { q, dir }; {} = o de sempre) */
-    if (pl.emp === undefined && /^(chuva|contra|aura|esfera)$/.test(pl.g)) {
-      const r = pl.g === 'aura' ? clamp(Number(pl.r) || 3, 1, 8) : clamp(Number(pl.r) || 3, 2, 6) + 1, l = pl.g === 'aura' ? K().noCirculo(sc, ax, ay, r * c, [a.id]) : pl.g === 'esfera' ? K().noCirculo(sc, pl.x, pl.y, r * c, [a.id]) : [b];
-      if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
+    if (pl.emp === undefined && /^(chuva|contra|aura|esfera|soco)$/.test(pl.g)) {
+      const r = pl.g === 'aura' ? clamp(Number(pl.r) || 3, 1, 8) : clamp(Number(pl.r) || 3, 2, 6) + 1, l = pl.g === 'aura' ? K().noCirculo(sc, ax, ay, r * c, [a.id]) : pl.g === 'esfera' ? K().noCirculo(sc, pl.x, pl.y, r * c, [a.id]) : pl.g === 'soco' ? cenaG.noLeque(a, cenaG.leque(a, pl.x, pl.y)) : [b];
+      if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5, soco: 4 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
     }
     UI.tiraFaixa(); if (!/^(dominio|transforma|lua|uniao)$/.test(pl.g)) paga(a, pl.gasta);
     if (/^(choque|rebate|alto|duelo|correntes|laminas|blaster|segurar|umcorte|runas|infernais)$/.test(pl.g) || (pl.g === 'punho' && b)) { if (gp(sc) && !(pl.g === 'blaster' && cenaG.cruzaBlaster(pl))) encerrar(true); }
@@ -72478,9 +72604,17 @@ const GolpeEsp = (() => {
 
   /* ---------------- a mira ---------------- */
   let mira = null;      // { g, passos: ['a', 'b', 'p'…], a, b, al, x, y, p (o mouse), … }
-  const ativa = () => !!mira, tiraDica = () => { for (const x of document.querySelectorAll('.toast[data-k="gesp"]')) x.remove(); };
-  const aviso = () => { const k = mira.passos[0], d = mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : (DICA[mira.g] || {})[k] || DICA[k]; toast(`${mira.hab ? mira.nm : (DE[mira.g] || [0, NOME[mira.g] || ''])[1]}: ${d} Esc cancela.`, { long: true }); };
-  function comecar(o) { if (Arremesso.ativa()) Arremesso.cancelar(); if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ p: null }, o, { passos: (o.passos || DE[o.g][4]).filter(k => k === 'p' || !o[k]) }); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; if (!mira.passos.length) return vai(); aviso(); Render.request(); }
+  const ativa = () => !!mira, tiraDica = () => { Passos.tira('gesp'); for (const x of document.querySelectorAll('.toast[data-k="gesp"]')) x.remove(); };
+  // (lote 463) o passo a passo na tela
+  const PN = { a: 'Quem faz', b: 'O alvo', al: 'Quem ajuda', q: 'De onde vem', p: { atravessar: 'Até onde voa', arrastar: 'Até onde arrasta', corte: 'Onde para', blaster: 'Até onde vai', divide: 'Para onde vai', soco: 'Até onde chega', mao: 'Até onde varre', punho: 'O lugar ou a pessoa', jogapunho: 'Para onde' } };
+  const dizK = k => (mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : (DICA[mira.g] || {})[k] || DICA[k]);
+  function aviso() {
+    const m = mira, i = m.todos.length - m.passos.length; Passos.mostra('gesp', { tit: m.hab ? m.nm : (DE[m.g] || [0, NOME[m.g] || ''])[1], i, passos: m.todos.map(k => ({ n: k === 'p' ? PN.p[m.g] || 'Onde' : PN[k], d: dizK(k), ok: k === 'q' ? (m.q === 'a' && T(m.a) ? 'Sai de ' + tokName(T(m.a)) : m.q ? 'Começo marcado' : '') : k !== 'p' && T(m[k]) ? tokName(T(m[k])) : '' })),
+      // (lote 463) o corte: de onde vem (de quem faz, ou de um ponto) e até onde vai
+      botoes: m.passos[0] === 'q' ? [{ t: 'Sai de ' + tokName(T(m.a)), run: () => passou('q', 'a') }] : m.passos[0] === 'p' && m.g === 'divide' ? [['1', 'Até o fim do mapa'], ['0', 'Até onde eu clicar']].map(([v, t]) => ({ t, on: !!m.fim === (v === '1'), run: () => { m.fim = v === '1'; aviso(); Render.request(); } })) : [],
+      volta: m.feitos.length ? () => { const k = m.feitos.pop(); m.passos.unshift(k); if (k === 'p') m.x = m.y = null; else m[k] = null; if (k === 'q') m.x0 = m.y0 = null; aviso(); Render.request(); } : null, cancela: cancelar });
+  }
+  function comecar(o) { if (Arremesso.ativa()) Arremesso.cancelar(); if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ p: null }, o, { passos: (o.passos || DE[o.g][4]).filter(k => k === 'p' || k === 'q' || !o[k]) }); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; mira.feitos = []; { const l = (o.passos || DE[o.g][4]).slice(); mira.todos = l.filter(k => !mira.passos.includes(k)).concat(mira.passos); } if (!mira.passos.length) return vai(); aviso(); Render.request(); }
   function cancelar() { if (!mira) return false; mira = null; tiraDica(); Render.request(); return true; }
   function vai() { const m = mira; mira = null; tiraDica(); Render.request(); if (m.g === 'noar') return noAr(m.a); if (mais.cliques[m.g]) return mais.cliques[m.g](m);
     if (m.g === 'lamina') { const g = gp(), n = g && g.k === 'laminas' ? g.n - 1 : 0; if (isGM()) mais.lamina(m.x, m.y); else if (Nuvem.pedirArr) Nuvem.pedirArr({ t: 'gol', g: 'lamina', de: m.a, x: Math.round(m.x), y: Math.round(m.y) }); if (n > 0) comecar({ g: 'lamina', a: m.a, passos: ['p'], c: m.c }); return; }
@@ -72488,31 +72622,37 @@ const GolpeEsp = (() => {
   // (lote 461) a habilidade ligada a um golpe (sp.ge): os cliques de sempre, e só então gasta a barra
   const daHab = (de, h, sp) => ({ g: sp.ge.g, a: de, nm: String(h.nome || '').slice(0, 40), c: HEX.test(sp.ge.c || '') ? sp.ge.c : (HabAcao.extrasHab(h).cor || '#5ab8ff'), cin: !!sp.ge.cin, r: sp.ge.r || 3, n: sp.ge.n || 5, dom: sp.ge.dom || null, hab: h, sp });
   function daFicha(t, h, sp, gasta) { if (!DE[sp.ge.g] || SO_MESTRE.has(sp.ge.g)) return false; comecar(Object.assign(daHab(t.id, h, sp), { fazer: gasta })); return true; }
+  function passou(k, v) { const m = mira; m[k] = v; m.fim = v === 'a'; m.feitos.push(m.passos.shift()); aviso(); Render.request(); }
   function clique(p) {
-    if (!mira) return false; const sc = Store.scene(), k = mira.passos[0];
+    if (!mira) return false; const sc = Store.scene(), k = mira.passos[0]; if (k === 'q') { mira.x0 = p.x; mira.y0 = p.y; const q = T(mira.a), [ax, ay] = q ? cen(q) : [-1e6, 0], eu = q && Math.hypot(p.x - ax, p.y - ay) <= raio(q); if (eu) mira.x0 = mira.y0 = null; passou('q', eu ? 'a' : 'p'); return true; }
     if (mira.hab && mira.sp.al > 0 && mira.sp.al < 30 && (k === 'p' || k === 'b') && T(mira.a)) { const [ax, ay] = cen(T(mira.a)), q = k === 'b' ? Arremesso.pecaEm(sc, p, 'pessoa') : null; if (Math.hypot(p.x - ax, p.y - ay) > (mira.sp.al + 0.5) * sc.cell + raio(T(mira.a)) + (q ? q.r : 0)) { toast(`Longe demais (até ${mira.sp.al} quadrados).`); return true; } }
     if (k === 'p' && mira.g === 'punho') { const q = Arremesso.pecaEm(sc, p, 'pessoa'); mira.b = q && q.id !== mira.a ? q.id : null; mira.x = p.x; mira.y = p.y; }
+    else if (k === 'p' && mira.x0 != null) { if (Math.hypot(p.x - mira.x0, p.y - mira.y0) < sc.cell * 0.9) { toast('Clique um pouco mais longe.'); return true; } mira.x = p.x; mira.y = p.y; }
     else if (k === 'p') { const o = T(mira.b || mira.a); if (o && Math.hypot(p.x - cen(o)[0], p.y - cen(o)[1]) < sc.cell * 0.9) { toast('Clique um pouco mais longe.'); return true; } mira.x = p.x; mira.y = p.y; }
     else {
       const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (!q) { toast('Clique num personagem.'); return true; }
       if (mira.g === 'noar' && gp() && q.id === gp().b) { q.id = gp().a; }      // (lote 459) clicou em quem está no ar: quem lançou é que pula
       if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; } mira[k] = q.id;
     }
-    mira.passos.shift(); if (mira.passos.length) { aviso(); Render.request(); } else vai(); return true;
+    mira.feitos.push(mira.passos.shift()); if (mira.passos.length) { aviso(); Render.request(); } else vai(); return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
   function desenharMira(ctx, px, sc) {
-    if (!mira || !mira.p) return; const m = mira, p = m.p, c = sc.cell; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = m.c || '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.18)';
+    if (!mira) return; { const k = mira.passos[0]; if (k !== 'p' && k !== 'q') for (const q of Passos.naTela(Passos.pessoas(sc, [mira.a, mira.b, mira.al], k === 'a' && !isGM() ? ownsTok : null), mira.p)) Passos.canto(ctx, px, q.x, q.y, q.r, null, 2); for (const id of [mira.a, mira.al, mira.b]) { const t = T(id); if (t) Passos.canto(ctx, px, ...cen(t), raio(t), Passos.VERDE, 4); } }
+    if (!mira.p) return; const m = mira, p = m.p, c = sc.cell; ctx.save(); ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 5 * px]); ctx.strokeStyle = m.c || '#ffcf6a'; ctx.fillStyle = 'rgba(255,190,80,0.18)';
     const bola = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); }, tk = id => { const t = T(id); if (t) bola(...cen(t), raio(t) + 3 * px); return t; }; const o = [tk(m.a), tk(m.al), tk(m.b)].filter(Boolean).pop(), k = m.passos[0];
-    if (k === 'p' && o) { const [x, y] = cen(o), f = m.g === 'arrastar' || m.g === 'corte' ? K().atePara(sc, x, y, p.x, p.y) : p; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (/^(atravessar|arrastar|jogapunho)$/.test(m.g)) Empurrao.rotulo(ctx, px, sc, x, y, f.x, f.y); if (m.g === 'atravessar') for (const u of paredes(sc, x, y, p.x, p.y).slice(0, MAX)) bola(x + (p.x - x) * u, y + (p.y - y) * u, c * 0.3); bola(f.x, f.y, m.g === 'soltar' ? (0.8 + (T(m.a).carga || { n: 1 }).n * 0.45) * c : m.g === 'esfera' ? (clamp(m.r || 3, 2, 6) + 1) * c : m.g === 'ceu' || m.g === 'uniao' ? (m.r || 3) * c : m.g === 'runas' ? ((m.r || 3) + 4) * c : m.g === 'marionete' ? c * 1.7 : m.g === 'pilar' ? c * 0.9 : m.g === 'soltapetalas' && T(m.a).pet ? (1.2 + T(m.a).pet.n * 0.35) * c : m.g === 'punho' ? (m.r || 3) * 0.8 * c : m.g === 'lamina' ? c * 0.3 : raio(o)); }
-    else { const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (q) bola(q.x, q.y, q.r + 3 * px); else bola(p.x, p.y, c * 0.25); if (o) { const [x, y] = cen(o); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y); ctx.stroke(); } }
+    if (k === 'q') bola(p.x, p.y, c * 0.3);
+    else if (m.g === 'divide' && k === 'p' && o) { for (const q of cenaG.linhaDivide(Object.assign({}, m, { x: p.x, y: p.y }), o)) { ctx.beginPath(); ctx.moveTo(...q[0]); ctx.lineTo(...q[1]); ctx.save(); ctx.setLineDash([]); ctx.lineWidth = c * 1.4; ctx.strokeStyle = 'rgba(255,190,80,0.2)'; ctx.stroke(); ctx.restore(); ctx.stroke(); bola(...q[1], c * 0.3); } if (m.x0 != null) { Passos.canto(ctx, px, m.x0, m.y0, c * 0.3, Passos.VERDE, 4); Passos.nome(ctx, px, m.x0, m.y0 - c * 0.3 - 24 * px, 'Começa aqui', Passos.VERDE); } if (!m.fim) Passos.nome(ctx, px, p.x, p.y + c * 0.3 + 20 * px, 'Termina aqui'); }
+    else if (m.g === 'soco' && k === 'p' && o) { const G = cenaG.leque(o, p.x, p.y); ctx.beginPath(); ctx.moveTo(G.x, G.y); ctx.arc(G.x, G.y, G.R, G.an - G.A, G.an + G.A); ctx.closePath(); ctx.fill(); ctx.stroke(); for (const t of cenaG.noLeque(o, G)) bola(...cen(t), raio(t) + 3 * px); Empurrao.rotulo(ctx, px, sc, G.x, G.y, G.x + Math.cos(G.an) * G.R, G.y + Math.sin(G.an) * G.R); }
+    else if (k === 'p' && o) { const [x, y] = cen(o), f = m.g === 'arrastar' || m.g === 'corte' ? K().atePara(sc, x, y, p.x, p.y) : p; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (/^(atravessar|arrastar|jogapunho)$/.test(m.g)) Empurrao.rotulo(ctx, px, sc, x, y, f.x, f.y); if (m.g === 'atravessar') for (const u of paredes(sc, x, y, p.x, p.y).slice(0, MAX)) bola(x + (p.x - x) * u, y + (p.y - y) * u, c * 0.3); bola(f.x, f.y, m.g === 'soltar' ? (0.8 + (T(m.a).carga || { n: 1 }).n * 0.45) * c : m.g === 'esfera' ? (clamp(m.r || 3, 2, 6) + 1) * c : m.g === 'ceu' || m.g === 'uniao' ? (m.r || 3) * c : m.g === 'runas' ? ((m.r || 3) + 4) * c : m.g === 'marionete' ? c * 1.7 : m.g === 'pilar' ? c * 0.9 : m.g === 'soltapetalas' && T(m.a).pet ? (1.2 + T(m.a).pet.n * 0.35) * c : m.g === 'punho' ? (m.r || 3) * 0.8 * c : m.g === 'lamina' ? c * 0.3 : raio(o)); }
+    else { const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (q) { bola(q.x, q.y, q.r + 3 * px); Passos.nome(ctx, px, q.x, q.y - q.r - 22 * px, q.nome); } else bola(p.x, p.y, c * 0.25); if (o) { const [x, y] = cen(o); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y); ctx.stroke(); } }
     ctx.restore();
   }
   document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
 
   /* ---------------- o pedido do jogador ---------------- */
   function pedir(m) {
-    const N = v => (num(v) ? Math.round(v) : null), ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: m.g, de: m.a, b: m.b || '', al: m.al || '', x: N(m.x), y: N(m.y), nm: String(m.nm || '').slice(0, 40), c: m.c, cin: m.cin ? 1 : 0, r: m.r || 3, n: m.n || 5, el: m.el || '', hab: m.hab ? { id: m.hab.id, grau: m.hab.grau || 1 } : null, fx: m.hab && m.hab.faixa ? m.hab.faixa : undefined });
+    const N = v => (num(v) ? Math.round(v) : null), ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: m.g, de: m.a, b: m.b || '', al: m.al || '', x: N(m.x), y: N(m.y), x0: N(m.x0), y0: N(m.y0), fim: m.fim == null ? null : m.fim ? 1 : 0, nm: String(m.nm || '').slice(0, 40), c: m.c, cin: m.cin ? 1 : 0, r: m.r || 3, n: m.n || 5, el: m.el || '', hab: m.hab ? { id: m.hab.id, grau: m.hab.grau || 1 } : null, fx: m.hab && m.hab.faixa ? m.hab.faixa : undefined });
     toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
   }
   function campoGasto(t, g) {
@@ -72526,7 +72666,7 @@ const GolpeEsp = (() => {
     const ve = id => { const t = sc.tokens.find(x => x.id === id); return t && !t.hidden && !t.prop ? t : null; }, pl = { g: o.g, a: de.id, nm: String(o.nm || '').slice(0, 40), c: HEX.test(o.c || '') ? o.c : '#5ab8ff', cin: !!o.cin, el: ELEMENTOS[o.el] ? o.el : '', n: clamp(Math.round(Number(o.n) || 5), 1, 12), r: clamp(Number(o.r) || 3, 2, 5), gasta: { bar: '', q: 1 } };
     let H = null; if (o.hab && typeof o.hab.id === 'string') { H = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!H || !H.sp || !H.sp.ge || H.sp.ge.g !== o.g) return false; Object.assign(pl, daHab(de.id, Object.assign({}, H.h, { id: o.hab.id }), H.sp)); }      // (lote 461) o que vale é a ficha
     for (const k of ['b', 'al']) if (L[4].includes(k)) { const t = ve(o[k]); if (!t || t.id === de.id) return false; pl[k] = t.id; }
-    if (L[4].includes('p')) { if (!num(o.x) || !num(o.y)) return false; pl.x = o.x; pl.y = o.y; }
+    if (L[4].includes('p')) { if (!num(o.x) || !num(o.y)) return false; pl.x = o.x; pl.y = o.y; if (num(o.x0) && num(o.y0)) { pl.x0 = o.x0; pl.y0 = o.y0; } if (o.fim === 0 || o.fim === 1) pl.fim = !!o.fim; }
     if (o.g === 'punho' && o.b) { const t = ve(o.b); if (t && t.id !== de.id) pl.b = t.id; }
     const [ax, ay] = tokC(de, sc), alvo = pl.b ? T(pl.b) : null, [x, y] = num(pl.x) ? [pl.x, pl.y] : alvo ? tokC(alvo, sc) : [ax, ay];
     HabAcao.pedidoGrande({ de: de.id, hab: { nome: pl.nm || L[1], texto: H && H.h.desc ? String(H.h.desc).split('\n')[0] : (pl.nm ? L[1] + '. ' : '') + L[2], cor: pl.c }, alvos: [pl.al, pl.b].filter(Boolean), sp: {}, soTexto: true, extra: H ? null : campoGasto(de, pl.gasta), ver: [ax, ay, x, y], aoAceitar: () => fazer(pl), fx: H ? HabAcao.faixaDe(o) || undefined : undefined }, quem);
@@ -72965,6 +73105,16 @@ maos(x, o) { const { g, c, bx, by, rb, t } = o, u = Math.min(1, nasce(g.id) / 50
       const u = (T0 - 900) / 700; if (u < 1) { const e = Math.min(1, u * 5), w = c * 1.1 * Math.pow(1 - u, 2); for (const [k, cor] of [[1, s.c], [0.5, '#ffffff']]) poli(x, [[M[0] - Math.cos(an) * L / 2 * e, M[1] - Math.sin(an) * L / 2 * e], [M[0] + nx * w * k, M[1] + ny * w * k], [M[0] + Math.cos(an) * L / 2 * e, M[1] + Math.sin(an) * L / 2 * e], [M[0] - nx * w * k, M[1] - ny * w * k]], cor, 1); }
       const z = (T0 - 1500) / 1400; if (z > 0 && z < 1) { const N = Math.min(60, Math.round(L / c * 1.6)); for (let i = 0; i < N; i++) { const k = i / N, X = q[0] + (p[0] - q[0]) * k, Y = q[1] + (p[1] - q[1]) * k, sd = i % 2 ? 1 : -1, d = c * (0.4 + z * (0.8 + h1(i, 3) * 1.6)); quad(x, X + nx * sd * d, Y + ny * sd * d - Math.sin(z * Math.PI) * c * (0.6 + h1(i, 5)), c * (0.32 - z * 0.2), ['#b8a488', '#7d6a54', '#d8cbb4'][i % 3], 1); if (i % 3 === 0 && z < 0.5) linha(x, X, Y, X, Y - c * 2.4 * Math.sin(z * 2 * Math.PI), c * 0.08, s.c, 1); } } void t;
     },
+    // (lote 463) a pancada em V: a energia junta no punho, o punho sai e a onda abre na frente
+    soco(x, { s, T0, P, c, t }) {
+      const [p, q] = P, an = Math.atan2(q[1] - p[1], q[0] - p[0]), R = Math.max(c * 2, Math.hypot(q[0] - p[0], q[1] - p[1])), A = s.r || 0.55, ux = Math.cos(an), uy = Math.sin(an), cl = clareia(s.c, 0.5), es = '#1a0c14';
+      const punho = (X, Y, k) => { for (const [g, cor] of [[1, es], [0.82, s.c]]) { linha(x, X - ux * k * 1.2, Y - uy * k * 1.2, X, Y, k * 0.8 * g, cor, 1); disco(x, X, Y, k * 0.66 * g, cor, 1); for (let i = -1.5; i < 2; i++) disco(x, X + ux * k * 0.5 - uy * i * k * 0.32, Y + uy * k * 0.5 + ux * i * k * 0.32, k * 0.25 * g, cor, 1); } for (let i = -1.5; i < 2; i++) disco(x, X + ux * k * 0.56 - uy * i * k * 0.32, Y + uy * k * 0.56 + ux * i * k * 0.32, k * 0.1, cl, 1); linha(x, X - uy * k * 0.5, Y + ux * k * 0.5, X + ux * k * 0.2 - uy * k * 0.1, Y + uy * k * 0.2 + ux * k * 0.1, k * 0.2, cl, 1); };
+      if (T0 < 380) { const u = T0 / 380; escuro(x, c, 0.35 * u); for (let i = 0; i < 22; i++) { const b = h1(i, 2) * TAU, d = c * 2.4 * (1 - (u * 1.4 + h1(i, 4)) % 1); quad(x, p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d, c * 0.13, i % 2 ? '#ffffff' : s.c, 1); } punho(p[0] + ux * c * (0.9 - 0.4 * u), p[1] + uy * c * (0.9 - 0.4 * u), c * (0.25 + 0.4 * u)); return; }
+      const u = Math.min(1, (T0 - 380) / 850), e = 1 - Math.pow(1 - u, 2.6), arco = (d, w, cor) => { if (d < c * 0.3 || w < 1) return; x.globalAlpha = 1; x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); x.arc(p[0], p[1], d, an - A, an + A); x.stroke(); };
+      if (u < 1) { for (const [k, w] of [[1, 0.75], [0.76, 0.5], [0.52, 0.34]]) { arco(R * e * k, c * w * (1.15 - u), s.c); arco(R * e * k, c * w * 0.5 * (1.1 - u), '#ffffff'); } for (let i = 0; i < 9; i++) { const b = an + (i / 8 - 0.5) * 2 * A * 0.92, d0 = R * e * (0.25 + h1(i, 3) * 0.3), d1 = R * e * 0.95; linha(x, p[0] + Math.cos(b) * d0, p[1] + Math.sin(b) * d0, p[0] + Math.cos(b) * d1, p[1] + Math.sin(b) * d1, c * 0.09 * (1.1 - u), i % 2 ? cl : '#ffffff', 1); } }
+      for (const z of [-1, 1]) for (let i = 0; i < 16; i++) { const k = (i + 0.5) / 16, v = (T0 - 380 - k * 380) / 900; if (v < 0 || v > 1) continue; const b = an + z * A, d = R * k, sd = (h1(i, z + 4) - 0.2) * c * 1.4 * v; quad(x, p[0] + Math.cos(b) * d - Math.sin(b) * sd * z, p[1] + Math.sin(b) * d + Math.cos(b) * sd * z - Math.sin(v * Math.PI) * c * (0.7 + h1(i, 5) * 1.3), c * (0.36 - v * 0.2), ['#b8a488', '#7d6a54', '#d8cbb4'][i % 3], 1); if (v < 0.4 && i % 2) lascaC(x, p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d, b + z * 0.5, 0, c * 1.3 * Math.sin(v / 0.4 * Math.PI), c * 0.16, cl); }
+      estouro(x, p[0] + ux * c * 0.6, p[1] + uy * c * 0.6, c * 2, (T0 - 380) / 500, s.c, c, s.seed); if (T0 < 1000) { const v = (T0 - 380) / 620; punho(p[0] + ux * c * (0.7 + v * 1.3), p[1] + uy * c * (0.7 + v * 1.3), c * 1.25 * (v > 0.7 ? (1 - v) / 0.3 : 1)); } for (let i = 0; i < 5 && u < 1; i++) poeira(x, p[0] + Math.cos(an + (i / 4 - 0.5) * 2 * A) * R * e, p[1] + Math.sin(an + (i / 4 - 0.5) * 2 * A) * R * e, u, c * 0.9, i + s.seed); void t;
+    },
     mao(x, { s, T0, P, c, t }) {
       const [p, q] = P, an = Math.atan2(q[1] - p[1], q[0] - p[0]), sobe = Math.min(1, Math.max(0, (T0 - 150) / 600)), v = Math.min(1, Math.max(0, (T0 - 850) / 650)), e = v * v * (3 - 2 * v), X = p[0] + (q[0] - p[0]) * e, Y = p[1] + (q[1] - p[1]) * e, some = T0 > 2100 ? 1 - (T0 - 2100) / 600 : 1, k = c * 1.9 * sobe * some, ux = Math.cos(an), uy = Math.sin(an), es = '#1a0c14', cl = clareia(s.c, 0.4); if (T0 < 850) escuro(x, c, 0.3 * sobe); elipse(x, p[0], p[1], c * 1.5 * sobe, c * 1.0 * sobe, 0, '#12060c', 1); anel(x, p[0], p[1], c * 1.45 * sobe, c * 0.12, s.c, 1);
       if (k > 1) { for (const [w, cor] of [[0.62, es], [0.5, s.c]]) linha(x, p[0], p[1], X, Y, k * w, cor, 1); const nx = -uy, ny = ux; for (const [g, cor] of [[1, es], [0.84, s.c]]) { elipse(x, X, Y, k * 0.42 * g, k * 0.62 * g, an, cor, 1); for (let i = -1.5; i < 2; i++) { const a = [X + nx * i * k * 0.32 + ux * k * 0.25, Y + ny * i * k * 0.32 + uy * k * 0.25], b = [a[0] + ux * k * (0.62 - Math.abs(i) * 0.1) + nx * i * k * 0.08, a[1] + uy * k * (0.62 - Math.abs(i) * 0.1) + ny * i * k * 0.08], f = [b[0] + ux * k * 0.2 - nx * i * k * 0.05, b[1] + uy * k * 0.2 + Math.sin(t * 8 + i) * c * 0.03]; linha(x, ...a, ...b, k * 0.24 * g, cor, 1); disco(x, ...b, k * 0.13 * g, cor, 1); linha(x, ...b, ...f, k * 0.16 * g, g < 1 ? cl : es, 1); } const a = [X - nx * k * 0.55, Y - ny * k * 0.55]; linha(x, X, Y, a[0] + ux * k * 0.35, a[1] + uy * k * 0.35, k * 0.24 * g, cor, 1); } for (let i = 0; i < 3; i++) linha(x, X - ux * k * 0.2 + nx * (i - 1) * k * 0.25, Y - uy * k * 0.2 + ny * (i - 1) * k * 0.25, X + ux * k * 0.15 + nx * (i - 1) * k * 0.18, Y + uy * k * 0.15 + ny * (i - 1) * k * 0.18, k * 0.05, cl, 1); }
@@ -72989,20 +73139,29 @@ maos(x, o) { const { g, c, bx, by, rb, t } = o, u = Math.min(1, nasce(g.id) / 50
 /* ---------------------------------------------------------------
    10i9f. CAIU NA LAVA (lote 461): a cratera que encheu de lava (10i3b, alagado) avisa o mestre quando alguém entra nela, e de novo
    quando essa pessoa começa a vez ali. O aviso traz o botão do dano. Quem voa não conta. Só no aparelho do mestre.
+   (lote 463) Vale também para a lava que já é do mapa (o rio, o lago, a poça). Em cima da ponte, do gelo e da pedra erguida, não.
+   Quem o mestre já deixou na lava quando a cena abriu mora ali: só avisa se sair e voltar.
    --------------------------------------------------------------- */
 const Lava = (() => {
   const dentro = new Set(), LV = 'L'.charCodeAt(0); let tm = 0, vez = null;
-  function naLava(sc, t) { const e = sc.px ? MarcasArte.alagado(sc) : null; if (!e) return false; const [x, y] = tokC(t, sc), i = Math.floor(x * e.k0) - e.x0, j = Math.floor(y * e.k0) - e.y0; return i >= 0 && j >= 0 && i < e.W && j < e.H && e.liq[j * e.W + i] === LV; }
-  function avisa(t, txt) { UI.toast(`${tokName(t)} ${txt}`, { key: 'lava-' + t.id, long: true, action: 'Dar o dano', run: () => { const k = Store.get('tokens', t.id); if (k) ChefeMec.janela([{ mec: { k: 'arremesso', n: 'Lava', dn: 3, c: 'fogo', de: '', jv: 1 } }], null, [{ t: k, nota: 'está na lava' }]); } }); }
+  const mora = new Set();
+  function noMapa(sc, x, y) {
+    const cv = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null, lab = cv && cv._fx && cv._fx.lab; if (!lab) return false;
+    const PW = cv._fx.PW || cv.width, k = cv.width / (sc.cols * sc.cell), i = Math.floor(x * k), j = Math.floor(y * k); if (i < 0 || j < 0 || i >= PW || lab[j * PW + i] !== LV) return false;
+    const c = sc.cell, vao = PixelMapa.remDe(sc).some(o => { if (o[0] !== 'V') return false; const [, x0, y0, x1, y1, w] = o, L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, dx = x / c - x0, dy = y / c - y0, t = dx * ux + dy * uy; return t > 0 && t < L && Math.abs(dy * ux - dx * uy) < w / 2; });      // (o vão da ponte quebrada é lava de novo)
+    return (vao || !Arremesso.ponteEm(sc, { x, y })) && !sc.shapes.some(s => (s.m === 'gelo' || s.m === 'erguido') && !s.ruiu && Math.hypot(s.x + s.w / 2 - x, s.y + s.h / 2 - y) < s.w / 2);
+  }
+  function naLava(sc, t) { { const [x, y] = tokC(t, sc); if (noMapa(sc, x, y) || (!sc.px && sc.effects.some(e => e.fx === 'lava' && e.leve && !e.token && tokensIn(FX.geom(e, sc).path, sc).some(k => k.id === t.id)))) return true; }
+    const e = sc.px ? MarcasArte.alagado(sc) : null; if (!e) return false; const [x, y] = tokC(t, sc), i = Math.floor(x * e.k0) - e.x0, j = Math.floor(y * e.k0) - e.y0; return i >= 0 && j >= 0 && i < e.W && j < e.H && e.liq[j * e.W + i] === LV; }
+  function avisa(t, txt) { UI.toast(`${tokName(t)} ${txt}`, { key: 'lava-' + t.id, long: true, action: 'Dar o dano', run: () => { const k = Store.get('tokens', t.id); if (k) ChefeMec.janela([{ mec: { k: 'arremesso', n: 'Lava', dn: 3, c: 'fogo', de: '', jv: 1, sd: 1 } }], null, [{ t: k, nota: 'está na lava' }]); } }); }
   function olha() {
     const sc = Store.scene(); if (!sc || !isGM()) return; const tn = sc.turn, cur = tn && tn.on ? tn.list.find(x => x.id === tn.cur) : null, v = cur ? tn.round + ':' + cur.id : null, nova = v !== vez; vez = v;
-    if (!sc.shapes.some(s => s.m === 'cratera' || s.m === 'raspao' || s.m === 'fenda')) { dentro.clear(); return; }
     for (const t of sc.tokens) {
-      if (t.prop || t.conds.includes('voando') || t.conds.includes('morto') || t.conds.includes('banido') || !naLava(sc, t)) { dentro.delete(t.id); continue; }
-      if (!dentro.has(t.id)) { dentro.add(t.id); avisa(t, 'caiu na lava.'); } else if (nova && cur && (cur.token === t.id || (cur.toks || []).includes(t.id))) avisa(t, 'começa a vez na lava.');
+      if (t.prop || t.conds.includes('voando') || t.conds.includes('morto') || t.conds.includes('banido') || !naLava(sc, t)) { dentro.delete(t.id); mora.delete(t.id); continue; }
+      if (!dentro.has(t.id)) { dentro.add(t.id); avisa(t, 'caiu na lava.'); } else if (nova && cur && !mora.has(t.id) && (cur.token === t.id || (cur.toks || []).includes(t.id))) avisa(t, 'começa a vez na lava.');
     }
   }
-  Store.on('commit', () => { clearTimeout(tm); tm = setTimeout(olha, 900); }); Store.on('scene', () => { dentro.clear(); vez = null; clearTimeout(tm); tm = setTimeout(() => { const sc = Store.scene(); if (sc && isGM()) for (const t of sc.tokens) if (!t.prop && naLava(sc, t)) dentro.add(t.id); }, 1500); });
+  Store.on('commit', () => { clearTimeout(tm); tm = setTimeout(olha, 900); }); Store.on('scene', () => { dentro.clear(); mora.clear(); vez = null; clearTimeout(tm); tm = setTimeout(() => { const sc = Store.scene(); if (sc && isGM()) for (const t of sc.tokens) if (!t.prop && naLava(sc, t)) { dentro.add(t.id); mora.add(t.id); } }, 1500); });
   return { olha, naLava };
 })();
 /* ---------------------------------------------------------------
@@ -73606,7 +73765,7 @@ const Ataque = (() => {
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
       actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
-        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num;
+        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
@@ -75208,7 +75367,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

@@ -369,6 +369,15 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### O passo a passo na tela, a disputa opcional e a pancada em V (lote 463)
+
+- `10i8x-passos.js` (`Passos`): a faixa que diz o que clicar agora. `mostra(dono, { tit, passos: [{ n, d, ok }], i, nota, botoes, volta, cancela })` e `tira(dono)`. Usam: `Arremesso` (arr), `GolpeEsp` (gesp), `HabAcao` (hab) e `EfeitosMestre` (efm). `canto`, `caixa`, `escolhido` e `nome` marcam no mapa o que dá para escolher; `naTela` só mostra ao jogador o que ele enxerga.
+- Arremessar: o primeiro clique é sempre o que voa e o segundo, o alvo. No chão vazio (ou pelos botões), `doNada` cria a peça e segue para o segundo passo.
+- `ChefeMec.janela(es, depois, lst0, est)`: "Vai ter disputa de dados?". Cada um marcado passa por `Ataque.disputar` (quem atacou × quem foi pego) e a janela volta com o resultado (`est`). `mec.sd` tira a pergunta (a lava). Vale para golpes, arremessos e mecânicas do chefe; as habilidades já tinham o Confronto por alvo.
+- Corte que divide a cena: passos `['a', 'q', 'p']`; `pl.x0/y0` é de onde vem (sem eles, nasce na frente de quem faz) e `pl.fim` diz se vai até o fim do mapa. `linhaDivide` serve para a mira e para o golpe.
+- `soco` (Pancada em V): `leque`/`noLeque` são a área; a marca é uma cratera com `g.k = 'cone'`.
+- `10i9f-lava.js`: avisa também na lava que já é do mapa (`fx.lab`), menos em cima de ponte, gelo e pedra erguida; o vão da ponte quebrada conta. Quem já estava na lava quando a cena abriu não gera aviso.
+
 ### Combinações de elementos, cerco de esferas e quem é pego por cima (lote 462)
 
 - `10i7z-combinacoes.js`: `Combos` (45 pares + os dobrados; id `u:a+b[:1]`). Luz + Sombra tem duas saídas: Consciência (marca `consciencia`, cinza) e Eclipse. Os desenhos ficam em `GolpeArteCena.combo` (`DESENHO[0..14]`).
