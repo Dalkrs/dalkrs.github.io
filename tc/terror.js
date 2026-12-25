@@ -48,6 +48,8 @@
       txt: { fita: ['A mancha voltou.'], hoje: ['Há uma digital que não é sua.'], futuro: ['VISOR: obstrução interna.'] } },
     { k: 'tempo', n: 'Perda de tempo', ef: { fita: 'A fita rebobina, e o relógio pulou.', hoje: 'Fotos que ele não lembra de ter tirado.', futuro: 'Faltam horas no registro de bordo.' },
       txt: { fita: ['REBOBINANDO'], hoje: ['12 fotos novas, às 03:33.'], futuro: ['REGISTRO: lacuna de 4 h.'] } }]);
+  // (lote 453) o mesmo texto, dito para quem joga
+  const paraVoce = s => [['atrás dele', 'atrás de você'], ['setor dele', 'seu setor'], ['chama por ele', 'chama por você'], ['sistema o chama', 'sistema chama você'], ['quem ele perdeu', 'quem você perdeu'], ['ele não lembra', 'você não lembra']].reduce((t, [a, b]) => t.replace(a, b), String(s || ''));
   const REACOES = Object.freeze(['Grita', 'Trava no lugar', 'Derruba o que tem na mão', 'Corre para o lado errado', 'Empurra quem está perto', 'Começa a rir baixinho', 'Se esconde e não sai',
     'Responde à voz', 'Apaga a luz', 'Segura a mão de alguém e não solta', 'Esquece onde está', 'Fala o nome de quem perdeu']);
   const REACOES_CRISE = Object.freeze(['Grita sem parar (barulho 3)', 'Corre sozinho para o escuro', 'Não reconhece os amigos', 'Fecha os olhos e não anda', 'Responde à voz (barulho 3)', 'Tranca a porta com alguém do lado de fora', 'Ataca quem encostar nele']);
@@ -189,6 +191,8 @@
     if (t) g.tr[t.k] = (g.tr[t.k] || 0) + 1;
     return { f: g, fim: true, reacao, trauma: t ? t.k : null };
   }
+  /* (lote 453) O mestre encerra a crise na hora: sem trauma, e com o Medo em 3 no máximo (quem já desceu, fica onde está). */
+  function tirarCrise(f) { const g = normFicha(f); g.crise = 0; g.medo = Math.min(g.medo, 3); return g; }
   /* Acalmar: quem ajuda rola com o próprio Medo e ganha +1 (se conseguiu, para em 4: só quem falha pode entrar em crise também). Passou: o outro sai da crise com Medo 3, sem trauma.
      Falhou: a crise continua e faz barulho 2. Calar à força (Força bruta): o barulho para, mas o outro leva 1 ferimento. */
   function acalmar(quem, outro, modo, rnd) {
@@ -511,6 +515,6 @@
   }
 
   const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, FRACOS, APOS, PRECOS, BICHOS, MS_MAX, POLVORA, bichos, bicho, poeBicho, morre, novoBicho, porBichos, golpe, turnoDosBichos, ouvinte, INV, RECEITAS, espacos, ocupa, tamanho, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
-    chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
+    chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, tirarCrise, paraVoce, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);

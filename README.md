@@ -4862,6 +4862,7 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Lote 447**: `terror/gaveta.js` é o móvel aberto de perto (bagunça por cima, itens embaixo, a luz segue o ponteiro). `ABRE` diz o que abre;
   `objs[].tem` é o que há dentro (só chega aos jogadores com `ab: 1`); `espalhar` sorteia e respeita o que o mestre pôs (`meu`). Atos novos:
   `abrir`, `pegar`, `caiu`, `passar`, `tratar`. Ficha: `pilha`, `inv`, `muni`. `recuar` é o tiro que acerta.
+- **Lote 453** (mesa de terror): os sustos e os traumas moram na casca (`tc/sustos.js`), por cima de qualquer aba; o recado espera até 10 minutos por quem está com a janela escondida; um trauma que sobe abre um cartão (`#traumaNovo`; o que já foi lido fica no localStorage `tinycats:terror:visto:<mesa>:<conta>`). O mestre tira um trauma (`data-tira-trauma`) e a crise (`T.tirarCrise`, `data-tira-crise`); Medo 5 à mão pede confirmação. Teste: `traumas.rede.test.js`.
 - **Lote 451** (vale para todas as mesas): o lobby (`janelaMesas`), a mesa de cada aba do navegador (`mesas.destaAba`, no sessionStorage; `?mesa=<id>`
   abre a aba nela), o atalho no menu (`irParaMesa`) e quem está online em cada mesa (`presenca_das_mesas`, migração 0058). Capas: `tc/capas/`.
 - **Lote 450**: `cena.ms` são as criaturas menores; `cr` é a principal (id 'cr' em `bichos`, `bicho`, `poeBicho`), que só morre com
