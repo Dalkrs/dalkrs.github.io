@@ -38,7 +38,7 @@ label.c { display: flex; flex-direction: column; gap: 3px; font-weight: 500; } l
 .gt.pego { transition: transform .3s, opacity .3s; transform: translateY(-26px) scale(1.2); opacity: 0; }
 .gl { position: absolute; inset: 0; pointer-events: none; z-index: 2; --x: 50%; --y: 50%; background: radial-gradient(circle at var(--x) var(--y), rgba(255, 226, 160, .1) 0, transparent 13%, rgba(3, 4, 4, .55) 25%, rgba(3, 4, 4, .95) 42%); } .escuro .gl { background: radial-gradient(circle at var(--x) var(--y), rgba(3, 5, 6, .3) 0, rgba(3, 4, 4, .62) 9%, rgba(3, 4, 4, .97) 19%); } .gav.tudo .gl { display: none; }
 .gt.nega { animation: nega .3s; } @keyframes nega { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } } .gtr { display: block; width: 100%; image-rendering: pixelated; }
-.esp-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-width: 560px; } .esp-g button, .esp-g div { position: relative; aspect-ratio: 1; min-width: 0; border: 2px solid var(--papel3); background: rgba(15, 17, 18, .84); padding: 6px; display: grid; place-items: center; color: var(--claro); } .esp-g div { background: rgba(15, 17, 18, .3); } .esp-g button:hover { border-color: var(--claro); } .esp-g button.on { border-color: var(--verm2); box-shadow: 0 0 0 2px var(--verm2); } .esp-g canvas { max-width: 100%; max-height: 100%; width: auto; image-rendering: pixelated; transform: scale(1.15); } .esp-g span { position: absolute; right: 3px; bottom: 2px; font: 700 17px/1 var(--ui); background: rgba(7, 8, 8, .85); padding: 2px 5px; } .ob.tr i { border-color: #c2473d; }
+.esp-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-width: 560px; } .esp-g button, .esp-g div { position: relative; aspect-ratio: 1; min-width: 0; border: 2px solid var(--papel3); background: rgba(15, 17, 18, .84); padding: 6px; display: grid; place-items: center; color: var(--claro); } .esp-g div { background: rgba(15, 17, 18, .3); } .esp-g button:hover { border-color: var(--claro); } .esp-g button.on { border-color: var(--verm2); box-shadow: 0 0 0 2px var(--verm2); } .esp-g { grid-auto-flow: dense; } .esp-g .gr { grid-column: span 2; aspect-ratio: auto; } .esp-g canvas { max-width: 100%; max-height: 100%; width: auto; image-rendering: pixelated; transform: scale(1.15); } .esp-g span { position: absolute; right: 3px; bottom: 2px; font: 700 17px/1 var(--ui); background: rgba(7, 8, 8, .85); padding: 2px 5px; } .ob.tr i { border-color: #c2473d; }
 .gav-cx { width: min(1000px, 100%); margin: 0 auto; } .gav-cx .gav { max-width: max(300px, calc((100vh - 285px) * 1.76)); margin: 0 auto; } #gvGrade .esp-g { grid-template-columns: repeat(auto-fill, 62px); max-width: none; } .item { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid currentColor; } .item .ic { width: 62px; image-rendering: pixelated; flex: none; } .bat { display: flex; gap: 3px; padding: 3px; border: 2px solid currentColor; width: 170px; height: 24px; position: relative; } .bat::after { content: ""; position: absolute; right: -7px; top: 5px; width: 5px; height: 10px; background: currentColor; } .bat i { flex: 1; } .ob.tem i { box-shadow: 0 0 0 2px #c79a45; } .ob.ab i { opacity: .45; }
 /* a vida em batimentos (lote 446) */
 .pulso { width: 100%; max-width: 380px; padding: 10px 14px 12px; background: #060908; color: var(--claro); } .pulso .cab { display: flex; align-items: center; gap: 9px; } .pulso .est { flex: 1; font: 700 25px/1.1 var(--tit); } .pulso .bpm b { font: 700 28px/1 var(--tit); margin-right: 4px; } .pulso .bpm small { font-size: 14px; } .pulso .onda svg { display: block; width: 100%; height: 66px; } .pulso .seg { display: flex; gap: 4px; margin-top: 7px; } .pulso .seg i { flex: 1; height: 7px; background: #2a2f2e; }
@@ -75,12 +75,12 @@ dialog { background: var(--papel); color: var(--tinta); border: 0; padding: 22px
 <div id="app"><div class="vazio"><p>Abrindo…</p></div></div>
 <dialog id="dlg"></dialog><div id="ef" aria-live="assertive"></div><div id="toast" role="status" hidden></div>
 <script src="../tc/ponte.js?v=28"></script>
-<script src="../tc/terror.js?v=4"></script>
+<script src="../tc/terror.js?v=5"></script>
 <script src="arte.js?v=3"></script>
 <script src="vida.js?v=2"></script>
 <script src="gaveta.js?v=2"></script>
 <script src="alta.js?v=1"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script src="telas.js?v=2"></script>
 </body>
 </html>

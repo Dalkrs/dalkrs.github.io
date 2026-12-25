@@ -64,9 +64,9 @@
   /* As armas (lote 446). v: como a munição aparece (tambor, pente, cartuchos ou célula); cap: quantos tiros cabem; g: o
      barulho do tiro. mun = o que está na arma; res = o que a pessoa carrega fora dela. */
   const ARMAS = Object.freeze({
-    fita: [{ k: 'rev38', n: 'Revólver .38', v: 'tambor', cap: 6, g: 3 }, { k: 'pist380', n: 'Pistola .380', v: 'pente', cap: 8, g: 3 }, { k: 'esp2', n: 'Espingarda de dois canos', v: 'cartuchos', cap: 2, g: 3 }, { k: 'rifle', n: 'Rifle de caça', v: 'pente', cap: 5, g: 3 }],
-    hoje: [{ k: 'pist9', n: 'Pistola 9 mm', v: 'pente', cap: 15, g: 3 }, { k: 'rev357', n: 'Revólver .357', v: 'tambor', cap: 6, g: 3 }, { k: 'esp12', n: 'Espingarda calibre 12', v: 'cartuchos', cap: 5, g: 3 }, { k: 'choque', n: 'Arma de choque', v: 'celula', cap: 2, g: 1 }],
-    futuro: [{ k: 'pulso', n: 'Pistola de pulso', v: 'celula', cap: 10, g: 2 }, { k: 'corte', n: 'Cortador de solda', v: 'celula', cap: 6, g: 2 }, { k: 'rebite', n: 'Pistola de rebites', v: 'pente', cap: 12, g: 3 }, { k: 'magn', n: 'Espingarda magnética', v: 'celula', cap: 4, g: 3 }] });
+    fita: [{ k: 'rev38', n: 'Revólver .38', v: 'tambor', cap: 6, g: 3 }, { k: 'pist380', n: 'Pistola .380', v: 'pente', cap: 8, g: 3 }, { k: 'esp2', n: 'Espingarda de dois canos', v: 'cartuchos', cap: 2, g: 3, gr: 1 }, { k: 'rifle', n: 'Rifle de caça', v: 'pente', cap: 5, g: 3, gr: 1 }],
+    hoje: [{ k: 'pist9', n: 'Pistola 9 mm', v: 'pente', cap: 15, g: 3 }, { k: 'rev357', n: 'Revólver .357', v: 'tambor', cap: 6, g: 3 }, { k: 'esp12', n: 'Espingarda calibre 12', v: 'cartuchos', cap: 5, g: 3, gr: 1 }, { k: 'choque', n: 'Arma de choque', v: 'celula', cap: 2, g: 1 }],
+    futuro: [{ k: 'pulso', n: 'Pistola de pulso', v: 'celula', cap: 10, g: 2 }, { k: 'corte', n: 'Cortador de solda', v: 'celula', cap: 6, g: 2 }, { k: 'rebite', n: 'Pistola de rebites', v: 'pente', cap: 12, g: 3 }, { k: 'magn', n: 'Espingarda magnética', v: 'celula', cap: 4, g: 3, gr: 1 }] });
   /* O que ocupa espaço (lote 448). Cada unidade ocupa um; a munição de um mesmo tipo, um só. */
   const INV = Object.freeze([{ t: 'curativo', n: 'Curativo', d: 'Tira 1 ferimento.', usa: 1 }, { t: 'kit', n: 'Kit médico', d: 'Tira 2 ferimentos.', usa: 1 }, { t: 'pilhas', n: 'Pilhas', d: 'Enchem a lanterna.', usa: 1 }, { t: 'isca', n: 'Isca sonora', d: 'Apita em outro cômodo e chama a criatura para lá.', usa: 1 },
     { t: 'pano', n: 'Pano limpo', d: 'Junta com álcool.' }, { t: 'alcool', n: 'Álcool', d: 'Junta com pano.' }, { t: 'polvora', n: 'Pólvora', d: 'Duas viram munição.' }, { t: 'sucata', n: 'Sucata', d: 'Junta com pilhas.' }]);
@@ -91,8 +91,9 @@
   }
   const espacos = f => ESPACOS + (f.mochila ? ESPACOS_MOCHILA : 0);
   const pilhasDeMun = f => new Set(f.armas.filter(a => a.res > 0).map(a => a.k).concat(Object.keys(f.muni)));
-  const ocupa = f => f.armas.length + INV.reduce((s, x) => s + f.inv[x.t], 0) + pilhasDeMun(f).size + f.coisas.length;
-  function cabe(f, it) { const g = normFicha(f); if (it.t === 'mochila') return !g.mochila; if (['pista', 'susto', 'chave'].includes(it.t)) return true; if (it.t === 'mun' && pilhasDeMun(g).has(it.k)) return true; return ocupa(g) < espacos(g); }
+  const tamanho = k => ((armaPor(k) || {}).gr ? 2 : 1);              // (lote 449) a arma grande ocupa dois
+  const ocupa = f => f.armas.reduce((s, a) => s + tamanho(a.k), 0) + INV.reduce((s, x) => s + f.inv[x.t], 0) + pilhasDeMun(f).size + f.coisas.length;
+  function cabe(f, it) { const g = normFicha(f); if (it.t === 'mochila') return !g.mochila; if (['pista', 'susto', 'chave'].includes(it.t)) return true; if (it.t === 'mun' && pilhasDeMun(g).has(it.k)) return true; return ocupa(g) + (it.t === 'arma' ? tamanho(it.k) : 1) <= espacos(g); }
   // tirar da ficha uma coisa: 'curativo', 'mun:rev38', 'arma:<id>', 'coisa:<id>' ou 'chave:<ck>'. Devolve o item, para o chão ou para um colega
   function tirarItem(f, o) {
     const g = normFicha(f), i = o.indexOf(':'), t = i < 0 ? o : o.slice(0, i), k = i < 0 ? '' : o.slice(i + 1); let it = null;
@@ -462,7 +463,7 @@
     return n;
   }
 
-  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, INV, RECEITAS, espacos, ocupa, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
+  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, INV, RECEITAS, espacos, ocupa, tamanho, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
     chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);

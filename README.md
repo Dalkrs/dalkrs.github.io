@@ -4855,6 +4855,7 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Lote 447**: `terror/gaveta.js` é o móvel aberto de perto (bagunça por cima, itens embaixo, a luz segue o ponteiro). `ABRE` diz o que abre;
   `objs[].tem` é o que há dentro (só chega aos jogadores com `ab: 1`); `espalhar` sorteia e respeita o que o mestre pôs (`meu`). Atos novos:
   `abrir`, `pegar`, `caiu`, `passar`, `tratar`. Ficha: `pilha`, `inv`, `muni`. `recuar` é o tiro que acerta.
+- **Lote 449**: a arma grande (`gr: 1` em `ARMAS`) ocupa dois espaços (`tamanho`).
 - **Lote 448**: os espaços da ficha (`INV`, `espacos`, `ocupa`, `cabe`, `tirarItem`), `RECEITAS`/`juntarItens`, o monte no chão (objeto
   `largado`) e as chaves (`trancar`, `destrancar`, `alcance`: a chave nunca fica atrás do que ela abre). Móvel: `tr = { ck, n, c, so }`;
   porta: `ck`, `cn`, `cc`. Atos novos: `destrancar`, `largar`, `isca`.
