@@ -16,7 +16,9 @@ const EfeitosMestre = (() => {
     ['fogo', 'Bola de fogo', 'm', 'bola', 'queimado', 'FOGO', '#ff8a34', 'chama queimar incendio'], ['meteoros', 'Chuva de fogo', 'm', 'chuva', 'queimado', 'FOGO', '#ff7a2a', 'meteoro chama'], ['gelo', 'Gelo', 'm', 'implosao', 'gelo', 'GELO', '#9ad8ff', 'congelar neve lago'], ['raio', 'Raio do céu', 'm', 'raioceu', 'raio', 'TROVAO', '#ffe45c', 'trovao eletrico choque'], ['agua', 'Água', 'm', 'onda', 'poca', 'AGUA', '#5aa8ff', 'onda poca chuva'],
     ['pedra', 'Pedra', 'm', 'pedra', 'cratera', 'PEDRA', '#b59a78', 'rocha terra'], ['raizes', 'Raízes', 'm', 'brotar', 'raizes', 'PLANTA', '#7fd36a', 'planta mato prender'], ['vento', 'Tornado', 'm', 'tornado', 'vento', 'VENTO', '#cfe9df', 'ar furacao'], ['luz', 'Pilar de luz', 'm', 'pilar', 'luz', 'LUZ', '#fff1a8', 'sagrado revelar'], ['sombra', 'Sombras', 'm', 'garrasom', 'sombra', 'SOMBRAS', '#9b7bd6', 'escuro trevas'],
     ['psi', 'Mente', 'm', 'onda', 'psi', 'PSI', '#e58bd8', 'psiquico loucura'], ['circulo', 'Círculo mágico', 'm', 'selo', 'circulo', '', '#8a9cf0', 'runa invocacao portal'], ['tempo', 'Tempo', 'm', 'implosao', 'tempo', '', '#e8c878', 'relogio areia'], ['esporos', 'Esporos', 'm', 'florada', 'esporos', '', '#b8d070', 'cogumelo veneno polen'], ['ossos', 'Ossos', 'm', 'caveira', 'ossos', '', '#e8dcc0', 'morto esqueleto caveira'], ['energia', 'Energia', 'm', 'explosao', 'circulo', '', '#7ac0ff', 'mana arcano'], ['cura', 'Cura', 'm', 'cura', 'nada', '', '#9af0b0', 'curar vida bencao'],
-  ].map(x => ({ id: x[0], n: x[1], g: x[2], an: x[3], mk: x[4], el: x[5], cor: x[6], b: x[7] }));
+  ].map(x => ({ id: x[0], n: x[1], g: x[2], an: x[3], mk: x[4], el: x[5], cor: x[6], b: x[7] }))
+    // (lote 462) as combinações de dois elementos: grupo 'c'
+    .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q })));
   const de = id => LISTA.find(x => x.id === id) || null;
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const TAMS = [[0.55, '1'], [1.5, '3 × 3'], [2.5, '5 × 5'], [4, '8 × 8'], [6, '12 × 12']], FORMAS = [['circ', 'Círculo'], ['quad', 'Quadrado'], ['line', 'Linha'], ['cone', 'Cone']];
@@ -26,13 +28,13 @@ const EfeitosMestre = (() => {
 
   /* a grade de escolher: busca, Todos / Físicos / Mágicos, os últimos primeiro. nenhum: mostra o botão "Nenhum" */
   function grade({ sel, aoEscolher, nenhum, pre }) {
-    const st = { g: App.opt.efGrupo || '', q: '' }, cx = h('div', { class: 'efm-l' }), abas = h('div', { class: 'seg efm-abas', role: 'group' });
+    const st = { g: App.opt.efGrupo || '', q: '', e: '' }, cx = h('div', { class: 'efm-l' }), abas = h('div', { class: 'seg efm-abas', role: 'group' });
     const busca = h('input', { type: 'text', class: 'in', id: pre + '-busca', placeholder: 'Procurar: fogo, garra, relógio…', autocomplete: 'off', 'aria-label': 'Procurar um efeito', oninput: e => { st.q = e.target.value; pinta(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = cx.querySelector('[data-ef]:not([data-ef=""])'); if (b) b.click(); } } });
-    const bt = e => h('button', { type: 'button', class: 'efm-b' + (sel() === e.id ? ' on' : ''), 'data-ef': e.id, 'aria-pressed': String(sel() === e.id), style: `--ec:${e.cor}`, onclick: () => { aoEscolher(e.id); pinta(); } }, h('span', { class: 'efm-i', 'aria-hidden': 'true' }), h('b', { text: e.n }));
+    const bt = e => h('button', { type: 'button', class: 'efm-b' + (sel() === e.id ? ' on' : ''), 'data-ef': e.id, 'aria-pressed': String(sel() === e.id), style: `--ec:${e.cor}`, onclick: () => { aoEscolher(e.id); pinta(); } }, h('span', { class: 'efm-i', 'aria-hidden': 'true', style: e.cb ? { background: `linear-gradient(135deg, ${e.cb.c} 50%, ${e.cb.c2} 50%)` } : null }), h('b', null, e.n, e.cb ? h('small', { class: 'efm-par', text: `${ELEMENTOS[e.cb.a][0]} + ${ELEMENTOS[e.cb.b][0]}` }) : null));
     function pinta() {
-      abas.replaceChildren(...[['', 'Todos'], ['f', 'Físicos'], ['m', 'Mágicos']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.g === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.g === v), onclick: () => { st.g = v; App.opt.efGrupo = v; pinta(); } }, n)));
-      const q = semAc(st.q).trim(), u = usados(), l = LISTA.filter(e => (!st.g || e.g === st.g) && (!q || semAc(e.n + ' ' + e.b + ' ' + e.el).includes(q))), ord = q ? l : u.filter(e => l.includes(e)).concat(l.filter(e => !u.includes(e)));
-      cx.replaceChildren(...[...(nenhum && !q ? (Array.isArray(nenhum) ? nenhum : [['', 'Nenhum']]).map(([v, nm]) => h('button', { type: 'button', class: 'efm-b' + ((sel() || '') === v ? ' on' : ''), 'data-ef': v, style: '--ec:#6a7080', onclick: () => { aoEscolher(v); pinta(); } }, h('span', { class: 'efm-i vazio', 'aria-hidden': 'true' }), h('b', { text: nm }))) : []), ...ord.map(bt)].filter(Boolean));
+      abas.replaceChildren(...[['', 'Todos'], ['f', 'Físicos'], ['m', 'Mágicos'], ['c', 'Combinados']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.g === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.g === v), onclick: () => { st.g = v; App.opt.efGrupo = v; pinta(); } }, n)));
+      const q = semAc(st.q).trim(), u = usados(), l = LISTA.filter(e => (st.g ? e.g === st.g : e.g !== 'c' || !!q || usados().includes(e)) && (st.g !== 'c' || !st.e || e.cb.a === st.e || e.cb.b === st.e) && (!q || semAc(e.n + ' ' + e.b + ' ' + e.el).includes(q))), ord = q ? l : u.filter(e => l.includes(e)).concat(l.filter(e => !u.includes(e)));
+      cx.replaceChildren(...[st.g === 'c' && !q ? h('div', { class: 'efm-els', role: 'group', 'aria-label': 'Com qual elemento' }, h('span', { class: 'lb', text: 'Com:' }), [['', ['Todos', '#6a7080']]].concat(Object.entries(ELEMENTOS)).map(([id, x]) => h('button', { type: 'button', class: 'efm-el' + (st.e === id ? ' on' : ''), 'data-com': id, 'aria-pressed': String(st.e === id), style: `--ec:${x[1]}`, onclick: () => { st.e = id; pinta(); } }, x[0]))) : null, ...(nenhum && !q ? (Array.isArray(nenhum) ? nenhum : [['', 'Nenhum']]).map(([v, nm]) => h('button', { type: 'button', class: 'efm-b' + ((sel() || '') === v ? ' on' : ''), 'data-ef': v, style: '--ec:#6a7080', onclick: () => { aoEscolher(v); pinta(); } }, h('span', { class: 'efm-i vazio', 'aria-hidden': 'true' }), h('b', { text: nm }))) : []), ...ord.map(bt)].filter(Boolean));
       if (!ord.length) cx.append(h('p', { class: 'note', text: 'Nada com esse nome. Tente fogo, corte, pedra…' }));
     }
     pinta(); return h('div', { class: 'efm' }, h('div', { class: 'efm-top' }, abas, busca), cx);
@@ -52,12 +54,13 @@ const EfeitosMestre = (() => {
 
   /* ---------------- lançar ---------------- */
   const areaDe = (e, x, y, o) => Object.assign({ k: o.f || 'circ', x, y, r: o.r, w: o.w || 1, ang: o.ang || 60, dir: o.dir || 0 }, o.furo ? { furo: o.furo } : null);
-  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar ? { semRevelar: true } : null }; };
+  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar ? { semRevelar: true } : null }; };
   function animar(e, x, y, o, dt) {
     if (e.an === 'nada') return 0;
     const sc = Store.scene(), voa = /^(bola|pedra|agulhas|corrente|caveira|lanca|feixe|tiro|flecha|faca)$/.test(e.an), [x0, y0] = dt ? tokC(dt, sc) : [x, y - (voa ? sc.cell * 5 : 0)], um = (o.r || 0.55) <= 0.55, pts = [[x, y]];
     if (!um && (o.f === 'line' || o.f === 'cone')) { const d = (o.dir || 0) * Math.PI / 180, L = o.r * sc.cell; pts.length = 0; for (const u of o.f === 'line' ? [0.12, 0.4, 0.66, 0.92] : [0.35, 0.75]) pts.push([x + Math.cos(d) * L * u, y + Math.sin(d) * L * u]); }
     if (!um && o.f === 'anel') { const m = o.r * sc.cell * (1 + (o.furo || 0.55)) / 2; pts.length = 0; for (const a of [0.4, 1.97, 3.54, 5.11]) pts.push([x + Math.cos(a) * m, y + Math.sin(a) * m]); }
+    if (e.cb) { UI.tiraFaixa(); pts.slice(0, 3).forEach((p, i) => GolpeEsp.manda({ g: 'combo', a: '', c: e.cb.c, c2: e.cb.c2, n: e.cb.k, r: um ? 1.2 : pts.length > 1 ? 1.4 : Math.min(6, o.r), ms: 2400, pts: [p.map(Math.round)], bat: i ? [] : [[0, 'clarao'], [60, 'treme'], [700, 'treme']] })); return 380; }      // (lote 462)
     UI.tiraFaixa();      // (lote 437) a faixa "Vez de…" sai da frente do golpe (a "Sua vez!" fica)
     for (const [px, py] of pts) {
       const f = { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(px), y1: Math.round(py), r: um ? 0 : pts.length > 1 ? 1 : Math.min(6, o.r), c: e.cor, an: e.an }; if (e.el) f.el = e.el;
@@ -70,7 +73,7 @@ const EfeitosMestre = (() => {
   // o efeito inteiro num lugar: a animação e, quando ela chega, a marca e o cenário
   function lancar(id, x, y, o, dt) {
     const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
-    if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) Marcas.daHab(Store.scene(), plano(e, x, y, o || {}, dt)); }, ms);
+    if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) for (const mk of e.cb ? e.cb.mks : [e.mk]) Marcas.daHab(Store.scene(), plano(Object.assign({}, e, { mk }), x, y, o || {}, dt)); }, ms);
     return true;
   }
   // nos alvos de um golpe (a janela do dano): de = quem atacou → quanto esperar até chegar
@@ -79,8 +82,8 @@ const EfeitosMestre = (() => {
   function armar(id, x, y, o) {
     const e = de(id), sc = Store.scene(), c = sc.cell, cx = Math.floor(x / c), cy = Math.floor(y / c); if (!e || cx < 0 || cy < 0 || cx >= sc.cols || cy >= sc.rows) return false;
     if (sc.tokens.some(t => Armadilhas.armada(t) && Math.floor(t.x / c + 0.01) === cx && Math.floor(t.y / c + 0.01) === cy)) { UI.toast('Já há uma armadilha neste quadrado.', { key: 'efm' }); return false; }
-    const um = o.r <= 0.55, h0 = window.TC.habilidades.norm({ id: 'ef_' + e.id, nome: e.n, desc: '', el: e.el || undefined, an: e.an === 'nada' ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk, cor: e.cor, sp: um ? { m: 'alvo', al: 1, q: 't', d: 1 } : { m: 'ponto', al: 1, f: o.f === 'quad' ? 'quad' : 'circ', r: Math.round(o.r), q: 't', d: 1 } });
-    Store.tx('Armar: ' + e.n, () => { const t = Props.novo(sc, e.g === 'm' ? 'runaChao' : e.id === 'explosao' ? 'bombaChao' : 'armadilha', cx * c, cy * c, 1, false); Object.assign(t, { name: e.n, est: 'armada', hidden: true, x: cx * c, y: cy * c, armd: Armadilhas.limpa({ de: null, dono: null, lj: 0, q: 't', h: h0 }) }); Store.add('tokens', t); });
+    const um = o.r <= 0.55, h0 = window.TC.habilidades.norm({ id: 'ef_' + e.id, nome: e.n, desc: '', el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk, cor: e.cor, sp: um ? { m: 'alvo', al: 1, q: 't', d: 1 } : { m: 'ponto', al: 1, f: o.f === 'quad' ? 'quad' : 'circ', r: Math.round(o.r), q: 't', d: 1 } });
+    Store.tx('Armar: ' + e.n, () => { const t = Props.novo(sc, e.g !== 'f' ? 'runaChao' : e.id === 'explosao' ? 'bombaChao' : 'armadilha', cx * c, cy * c, 1, false); Object.assign(t, { name: e.n, est: 'armada', hidden: true, x: cx * c, y: cy * c, armd: Armadilhas.limpa({ de: null, dono: null, lj: 0, q: 't', h: h0 }) }); Store.add('tokens', t); });
     usei(id); return true;
   }
 

@@ -1,15 +1,10 @@
 /* ---------------------------------------------------------------
    10i9a3. OS GOLPES ESPECIAIS, TERCEIRA LEVA (lote 460): os que mexem com a cena inteira (Dalmo e Bruno, 25/12). O GolpeEsp
    chama GolpeCena(k) com as ferramentas dele e junta fazer, linhas, cliques e rolar com os da segunda leva (10i9a).
-   · Na cena (sc.gp): blaster (o raio que não para; com d, alguém segura e ele abre em V), roda (as esferas em volta do alvo),
-     umcorte (os dois parados) e runas (o círculo no céu). As mãos infernais são as correntes com st: 'maos'.
+   · Na cena (sc.gp): blaster (o raio que não para; com d, alguém segura e ele abre em V), umcorte (os dois parados) e runas (o círculo no céu). As mãos infernais são as correntes com st: 'maos'.
    · No token: t.orb = { n, c } (as esferas em volta de quem fez), t.pet = { n, c } (as pétalas) e t.flu (a cor; com a condição Voando).
    · A lua de sangue é um domínio do tamanho da cena (t: 'lua', r: 99).
    --------------------------------------------------------------- */
-// os elementos que se juntam: [nome, cor, a marca no chão]
-const ELEMENTOS = { fogo: ['Fogo', '#ff7a2a', 'queimado'], agua: ['Água', '#3f8fe8', 'poca'], raio: ['Raio', '#ffe45c', 'raio'], vento: ['Vento', '#a8f0d0', 'vento'], gelo: ['Gelo', '#9fe0ff', 'gelo'], terra: ['Terra', '#c08a50', 'cratera'], luz: ['Luz', '#fff2b0', 'luz'], sombra: ['Sombra', '#8a5ad8', 'sombra'], planta: ['Planta', '#6fd06a', 'raizes'] };
-// o que nasce de cada par (em ordem alfabética): [nome, o jeito do desenho]
-const UNIOES = { 'agua+fogo': ['Explosão de vapor', 0], 'fogo+vento': ['Tornado de fogo', 1], 'agua+raio': ['Tempestade elétrica', 2], 'agua+gelo': ['Avalanche', 0], 'agua+vento': ['Tufão', 1], 'fogo+raio': ['Plasma', 2], 'fogo+terra': ['Erupção', 0], 'fogo+gelo': ['Choque térmico', 0], 'gelo+vento': ['Nevasca cortante', 1], 'raio+vento': ['Ciclone de raios', 1], 'gelo+raio': ['Cristal elétrico', 2], 'raio+terra': ['Terremoto elétrico', 2], 'luz+sombra': ['Eclipse', 0], 'terra+vento': ['Tempestade de areia', 1], 'agua+planta': ['Selva viva', 0], 'fogo+planta': ['Floresta em chamas', 0], 'luz+raio': ['Julgamento', 2], 'sombra+vento': ['Vendaval sombrio', 1], 'fogo+sombra': ['Chama negra', 0], 'fogo+luz': ['Sol nascente', 0] };
 const GolpeCena = k => {
   const cen = t => k.cen(t).slice(0, 2), { T, raio, manda, poe, leva, anda, vo, marcas, toast, comecar, gp, encerrar, paredes, pecas, tomba, op } = k, K = () => Arremesso.kit, HEX = /^#[0-9a-f]{6}$/i, sc0 = () => Store.scene(), ABRE = 0.44, MAXO = 12;
   const daqui = (ms, fn) => { const c = Store.S.current; return setTimeout(() => { if (Store.S.current === c) fn(); }, ms); }, perna = (n, a, b) => `${n} ${n === 1 ? a : b}`, grossura = r => (r <= 2 ? 0.4 : r >= 5 ? 1.15 : 0.7);
@@ -22,9 +17,11 @@ const GolpeCena = k => {
 
   /* ---------------- o blaster contínuo e quem segura ---------------- */
   // por onde o raio passa agora → { ini, fim, w, an, bra: [[x, y], [x, y]] (os dois lados do V) }
-  function raioGeo(g) {
-    const sc = sc0(), c = sc.cell, a = T(g.a), d = T(g.d), [ax, ay] = cen(a), w = grossura(g.r) * c, alvo = d ? cen(d) : [g.x, g.y], an = Math.atan2(alvo[1] - ay, alvo[0] - ax), m = raio(a) * 0.9, ini = [ax + Math.cos(an) * (m + w * 0.9), ay + Math.sin(an) * (m + w * 0.9)]; if (!d) return { ini, fim: alvo, w, an, bra: null };
-    const L = Math.max(m, Math.hypot(alvo[0] - ax, alvo[1] - ay) - raio(d) - c * 0.35), fim = [ax + Math.cos(an) * L, ay + Math.sin(an) * L]; return { ini, fim, w, an, bra: [-1, 1].map(s => borda(fim[0], fim[1], an + s * ABRE, 11)) };
+  // os dois lados do V: crescem 2 quadrados a cada recuo
+  const bracos = (fim, an, g) => [-1, 1].map(s => borda(fim[0], fim[1], an + s * ABRE, 11 + (g.p || 0) * 2));
+  function raioGeo(g, em) {      // em: onde quem segura aparece agora (o desenho, enquanto ele é arrastado)
+    const sc = sc0(), c = sc.cell, a = T(g.a), d = T(g.d), [ax, ay] = cen(a), w = grossura(g.r) * c, alvo = d ? em || cen(d) : [g.x, g.y], an = Math.atan2(alvo[1] - ay, alvo[0] - ax), m = raio(a) * 0.9, ini = [ax + Math.cos(an) * (m + w * 0.9), ay + Math.sin(an) * (m + w * 0.9)]; if (!d) return { ini, fim: alvo, w, an, bra: null };
+    const L = Math.max(m, Math.hypot(alvo[0] - ax, alvo[1] - ay) - raio(d) - c * 0.35), fim = [ax + Math.cos(an) * L, ay + Math.sin(an) * L]; return { ini, fim, w, an, bra: bracos(fim, an, g) };
   }
   // quem está no raio; quem está atrás de quem segura fica a salvo
   function noRaio(g) {
@@ -37,21 +34,23 @@ const GolpeCena = k => {
   }
   const quemLeva = (g, dn) => { const l = noRaio(g); if (l.length) leva(g.nm || 'Blaster contínuo', g.a, dn || 4, l, null, undefined, { org: cen(T(g.a)) }); return l.length; };
   const meu = kk => { const g = gp(); return g && g.k === kk && isGM() ? g : null; };
-  function ligaBlaster(o, v) { const id = uid('gp'); o.depois(0, () => { if (!T(o.a.id)) return; poe(o.nome, Object.assign({ id, k: 'blaster', a: o.a.id, b: '', n: 0, p: 0, e: 3, r: o.pl.r || 3, c: o.cor, c2: o.base.c2, nm: o.pl.nm }, v)); K().treme(); }); o.depois(750, () => { const g = meu('blaster'); if (g && g.id === id) { queima(g); quemLeva(g); } }); return o.D + 1500; }
+  function ligaBlaster(o, v) { const id = uid('gp'); o.depois(0, () => { if (!T(o.a.id)) return; poe(o.nome, Object.assign({ id, k: 'blaster', a: o.a.id, b: '', n: 0, p: 0, e: 3, r: o.pl.r || 3, c: o.cor, c2: o.base.c2, nm: o.pl.nm, ea: elDe(o.pl) }, v)); K().treme(); }); o.depois(750, () => { const g = meu('blaster'); if (g && g.id === id) { queima(g); quemLeva(g); } }); return o.D + 1500; }
   function segura(id) { const g = meu('blaster'), t = T(id); if (!g || !t || id === g.a) return; poe('Segurar o blaster', Object.assign({}, g, { d: id, n: 0, p: 0 })); manda({ g: 'pulso', a: id, c: g.c, n: 4, ms: 600, bat: [[0, 'treme']] }); daqui(350, () => { const q = meu('blaster'); if (q && q.id === g.id && q.d === id) { queima(q); quemLeva(q); } }); }
   function aguenta() { const g = meu('blaster'); if (!g || !g.d) return; const n = g.n + 1, d = T(g.d); if (n < g.e) { poe('Aguentou', Object.assign({}, g, { n })); manda({ g: 'pulso', a: g.d, c: '#ffffff', n: 3, ms: 500, bat: [[0, 'treme']] }); return; } Store.tx('Segurou o blaster', () => Store.scn({ gp: null })); manda({ g: 'raiofim', a: g.d, c: g.c, ms: 1300, pts: [cen(d)], bat: [[0, 'clarao'], [40, 'treme']] }); toast(`${tokName(d)} segurou tudo!`, { long: true }); }
-  function recua() {
-    const g = meu('blaster'); if (!g || !g.d) return; const d = T(g.d), c = sc0().cell, G = raioGeo(g), [x, y] = cen(d), s = raio(d), f = K().atePara(sc0(), x, y, clamp(x + Math.cos(G.an) * c, s, sc0().cols * c - s), clamp(y + Math.sin(G.an) * c, s, sc0().rows * c - s));
-    Store.tx('O blaster empurra', () => { anda(d, f.x, f.y, vo(x, y, 'reto', 350)); Store.scn({ gp: k.limpaGp(Object.assign({}, g, { p: Math.min(3, g.p + 1), nt: Date.now() })) }); }); marcas([K().raspao(sc0(), x, y, f.x, f.y, Math.max(0.6, d.size * 0.7))], 'Os pés raspam o chão'); K().treme();
+  /* recuou: os pés raspam e o V vem junto, rasgando o chão. A cada recuo os braços ficam mais compridos: um V gigante (lote 462) */
+  function recua(q) {
+    const g = meu('blaster'); if (!g || !g.d) return; q = clamp(Math.round(Number(q) || 1), 1, 6); const d = T(g.d), c = sc0().cell, G = raioGeo(g), [x, y] = cen(d), s = raio(d), f = K().atePara(sc0(), x, y, clamp(x + Math.cos(G.an) * c * q, s, sc0().cols * c - s), clamp(y + Math.sin(G.an) * c * q, s, sc0().rows * c - s)), ms = 260 + q * 190, pas = q + 1, g2 = Object.assign({}, g, { p: Math.min(12, g.p + q) }), dx = f.x - x, dy = f.y - y;
+    Store.tx('O blaster arrasta', () => { anda(d, f.x, f.y, vo(x, y, 'reto', ms)); Store.scn({ gp: k.limpaGp(Object.assign({}, g2, { nt: Date.now() })) }); }); K().treme(); if (Math.hypot(dx, dy) < c * 0.2) return;
+    const w = G.w / c; for (let i = 1; i <= pas; i++) daqui(ms * i / pas, () => {
+      const u = i / pas, v = (i - 1) / pas, ap = [G.fim[0] + dx * u, G.fim[1] + dy * u], bra = bracos(ap, G.an, g2), ms2 = [K().raspao(sc0(), x + dx * v, y + dy * v, x + dx * u, y + dy * u, Math.max(0.7, d.size * 0.8))];
+      for (const b of bra) { ms2.push(faixa('raspao', ...ap, ...b, w * 1.5)); if (i === pas) { destroi(...ap, ...b, w); ms2.push(faixa('queimado', ...ap, ...b, w * 0.8)); } } marcas(ms2, 'O V rasga o chão'); K().treme();
+    }); daqui(ms + 120, () => { const z = meu('blaster'); if (z && z.id === g.id && z.d) quemLeva(z); });
   }
   function quebra() { const g = meu('blaster'); if (!g || !g.d) return; const d = T(g.d), G = raioGeo(g), [x, y] = borda(...cen(d), G.an, 8), v = Object.assign({}, g, { d: '', x, y }); poe('A defesa quebra', v); manda({ g: 'impacto', a: g.a, b: g.d, c: g.c, r: 2.2, ms: 1000, pts: [cen(d)], bat: [[0, 'clarao'], [60, 'treme']] }); daqui(300, () => { const q = meu('blaster'); if (!q || q.id !== g.id) return; queima(q); quemLeva(q, 5); }); daqui(1300, () => { const q = meu('blaster'); if (q && q.id === g.id && !q.d) encerrar(true); }); }
   function mirar(x, y) { const g = meu('blaster'); if (!g) return; poe('Virar o blaster', Object.assign({}, g, { d: '', x, y })); daqui(250, () => { const q = meu('blaster'); if (q && q.id === g.id) { queima(q); quemLeva(q); } }); }
 
   /* ---------------- as esferas: em volta do alvo (roda) e em volta de quem fez (órbita) ---------------- */
   const quantas = pl => clamp(Math.round(Number(pl.n) || 5), 1, MAXO);
-  function maisUma(d) { const g = meu('roda'); if (g) poe('Esferas', Object.assign({}, g, { n: clamp(g.n + d, 1, MAXO) })); }
-  function fecha() { const g = meu('roda'); if (!g) return; const b = T(g.b), [x, y] = cen(b), c = sc0().cell; Store.tx('As esferas fecham', () => Store.scn({ gp: null })); manda({ g: 'rodafim', a: '', b: b.id, c: g.c, n: g.n, r: raio(b) / c + 1.1, ms: 1700, pts: [[x, y]], bat: [[600, 'clarao'], [640, 'treme'], [800, 'treme']] }); daqui(640, () => { marcas([['cratera', x, y, c * (0.9 + g.n * 0.09)]], 'As esferas marcam o chão'); leva(g.nm || 'Roda de esferas', g.a, 2 + g.n / 3, [b], { [b.id]: perna(g.n, 'esfera', 'esferas') }); }); }
-  function uma() { const g = meu('roda'); if (!g) return; const b = T(g.b), [x, y] = cen(b); if (g.n <= 1) return fecha(); poe('Uma esfera acerta', Object.assign({}, g, { n: g.n - 1 })); manda({ g: 'impacto', a: '', b: b.id, c: g.c, r: 0.8, ms: 600, pts: [[x, y]], bat: [[0, 'treme']] }); leva(g.nm || 'Roda de esferas', g.a, 2, [b], { [b.id]: `${perna(g.n - 1, 'esfera continua', 'esferas continuam')} em volta` }, ''); }
   const conta = (id, ch, v, rot) => Store.tx(rot, () => Store.upd('tokens', id, { [ch]: v && v.n > 0 ? limpaConta(v) : undefined }));
   const acertos = new Map(); let tAc = 0;      // os disparos seguidos viram uma janela de dano só
   function orbe(id, x, y, todas) {
@@ -92,9 +91,13 @@ const GolpeCena = k => {
   const inicia = (o, v) => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); o.depois(0, () => { if (T(o.a.id) && (!o.b || T(o.b.id))) poe(o.nome, Object.assign({ id: uid('gp'), k: o.pl.g, a: o.a.id, b: o.b ? o.b.id : '', n: 0, c: o.cor, c2: o.base.c2, nm: o.pl.nm }, v)); }); return o.D + 600; };
   const abreCin = o => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema', cin: true })); };
   const fazer = {
-    blaster(o) { abreCin(o); return ligaBlaster(o, { x: o.pl.x, y: o.pl.y }); },
+    blaster(o) { abreCin(o); if (cruzaBlaster(o.pl)) { o.depois(0, () => viraChoque(o.a.id, o.cor, elDe(o.pl))); return o.D + 600; } return ligaBlaster(o, { x: o.pl.x, y: o.pl.y }); },
     segurar(o) { abreCin(o); const oo = Object.assign({}, o, { a: o.b, nome: o.nome }); return ligaBlaster(oo, { d: o.a.id, x: o.ax, y: o.ay }); },
-    roda(o) { return inicia(o, { n: quantas(o.pl) }); },
+// (lote 462) cada esfera sai de quem faz, dá a volta e chega por um lado: a frente, por cima, por trás, por baixo, as diagonais
+    roda(o) {
+      const n = quantas(o.pl), { a, b, c, ax, ay, bx, by } = o, T0 = 950, P = 210, fim = T0 + (n - 1) * P + 170; manda(Object.assign(o.base, { n, r: raio(b) / c, ms: fim + 900, pts: [[ax, ay], [bx, by]], bat: Array.from({ length: Math.min(7, n) }, (_, i) => [T0 + 170 + Math.round(i * (n - 1) / Math.max(1, Math.min(7, n) - 1)) * P, i % 2 ? 'som' : 'treme']).concat([[fim, 'clarao']]) }));
+      o.depois(fim, () => { K().treme(); marcas([['cratera', bx, by, c * (0.8 + n * 0.09)]], 'As esferas marcam o chão'); leva(o.nome, a.id, 2 + n / 3, [b], { [b.id]: perna(n, 'esfera, uma de cada lado', 'esferas, uma de cada lado') }); }); return o.D + fim;
+    },
     orbita(o) { abreCin(o); o.depois(0, () => { const t = T(o.a.id); if (!t) return; conta(t.id, 'orb', { n: (t.orb ? t.orb.n : 0) + quantas(o.pl), c: o.cor }, o.nome); manda({ g: 'pulso', a: t.id, c: o.cor, n: 3, ms: 600, bat: [[0, 'som']] }); }); return o.D + 600; },
     petalas(o) { abreCin(o); o.depois(0, () => { const t = T(o.a.id); if (t) conta(t.id, 'pet', { n: (t.pet ? t.pet.n : 0) + 1, c: t.pet ? t.pet.c : o.cor }, o.nome); }); return o.D + 600; },
     flutuar(o) { abreCin(o); o.depois(0, () => { const t = T(o.a.id); if (!t) return; const no = !!t.flu && t.conds.includes('voando'), info = Object.assign({}, t.cinfo); delete info.voando; Store.tx(no ? 'Pousar' : 'Flutuar', () => Store.upd('tokens', t.id, no ? { flu: undefined, cinfo: info, conds: t.conds.filter(q => q !== 'voando') } : { flu: o.cor, conds: t.conds.includes('voando') ? t.conds : t.conds.concat('voando') })); manda({ g: 'pulso', a: t.id, c: o.cor, n: 2, ms: 600 }); toast(no ? `${tokName(t)} pousou.` : `${tokName(t)} está no ar. Para pousar, faça o golpe Flutuar de novo ou tire a condição Voando.`, { long: !no, action: 'Desfazer', run: Tools.undo }); }); return o.D + 500; },
@@ -116,19 +119,40 @@ const GolpeCena = k => {
       if (!l.length) vai({ q: 0 }); else Empurrao.abrir({ ids: l.map(t => t.id), q: Math.min(8, Math.max(2, Math.round(L / c * 0.6))), dir: Math.round((an * 180 / Math.PI + 360) % 360 / 45) * 45 % 360, org: s0, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: vai }); return 1;
     },
     lua(o) { k.telaDominio(o.a, o.pl.nm || 'Lua de sangue', null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', cin: true, nm: v.nm, c: '#e04848', bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; const [x, y] = cen(T(o.a.id)), c = sc0().cell, ms = []; Store.tx('A lua de sangue', () => Store.scn({ dom: k.limpaDom(Object.assign({ id: uid('do'), a: o.a.id, x: Math.round(x), y: Math.round(y), nt: Date.now() }, v)) })); ms.push(['veias', x, y, c * 4, { c: '#d02430' }]); for (let i = 0; i < 4; i++) { const a = i * 1.57 + Math.random(), [X, Y] = borda(x, y, a, 7 + Math.random() * 5); ms.push(['veias', X, Y, c * (2 + Math.random() * 1.5), { c: '#d02430' }]); } marcas(ms, 'O chão racha em veias'); K().treme(); }); }, 'lua', o.pl.dom); return 0; },
-    uniao(o) { telaUniao(o, v => { o.paga(); const [A, B] = v.map(e => ELEMENTOS[e]), u = uniao(...v), r = clamp(Number(o.pl.r) || 3, 2, 5), { x, y } = o.pl, c = o.c, al = T(o.pl.al), E = k.CIN; if (!T(o.a.id) || !al) return;
-      manda(Object.assign(o.base, { cin: true, al: al.id, nm: o.pl.nm || u[0], c: A[1], c2: B[1], n: u[1], r, ms: 3400, pts: [cen(T(o.a.id)), cen(al), [x, y]], bat: [[200, 'som'], [1100, 'clarao'], [1150, 'treme'], [1700, 'treme'], [2300, 'treme']] }));
-      daqui(E + 1500, () => { marcas([A, B].map((q, i) => [q[2], x + (i ? c * 0.4 : 0), y, r * c * (i ? 0.75 : 1)]).concat(u[1] === 0 ? [['cratera', x, y, c * r * 0.6]] : []), 'Os dois poderes marcam o chão'); }); daqui(E + 2500, () => leva(o.pl.nm || u[0], o.a.id, 5, K().noCirculo(sc0(), x, y, r * c, [o.a.id, al.id]), null, undefined, { org: [x, y] })); }); return 0; },
+    uniao(o) { telaElementos({ nomes: [tokName(o.a), tokName(T(o.pl.al))], v: [elDe(o.pl) || 'fogo', 'vento'], ok: (v, i) => { o.paga(); const q = Combos.um(v[0], v[1], i), r = clamp(Number(o.pl.r) || 3, 2, 5), { x, y } = o.pl, al = T(o.pl.al), E = k.CIN; if (!T(o.a.id) || !al || !q) return;
+      manda(Object.assign(o.base, { cin: true, al: al.id, nm: o.pl.nm || q.n, c: q.c, c2: q.c2, n: q.k, r, ms: 3400, pts: [cen(T(o.a.id)), cen(al), [x, y]], bat: [[200, 'som'], [1100, 'clarao'], [1150, 'treme'], [1700, 'treme'], [2300, 'treme']] }));
+      daqui(E + 1500, () => marcas(q.mks.map((m, z) => [m, x + z * o.c * 0.4, y, r * o.c * (z ? 0.8 : 1)]), 'Os dois poderes marcam o chão')); daqui(E + 2500, () => leva(o.pl.nm || q.n, o.a.id, 5, K().noCirculo(sc0(), x, y, r * o.c, [o.a.id, al.id]), null, undefined, { org: [x, y] })); } }); return 0; },
   };
-  const uniao = (a, b) => UNIOES[[a, b].sort().join('+')] || [a === b ? `${ELEMENTOS[a][0]} em dobro` : `${ELEMENTOS[a][0]} e ${ELEMENTOS[b][0]}`, a === 'vento' || b === 'vento' ? 1 : a === 'raio' || b === 'raio' ? 2 : 0];
-  function telaUniao(o, ok) {
-    const v = ['fogo', 'vento'], corpo = h('div', { class: 'arr-tela ge-tela' }), nomes = [tokName(o.a), tokName(T(o.pl.al))];
-    const pinta = () => corpo.replaceChildren(...[0, 1].map(i => UI.kit.field(`O poder de ${nomes[i]}`, h('div', { class: 'gd-temas' }, Object.entries(ELEMENTOS).map(([id, e]) => h('button', { type: 'button', class: 'gd-t gu-e' + (v[i] === id ? ' on' : ''), 'data-el': i + id, 'aria-pressed': v[i] === id ? 'true' : 'false', style: { '--gd': e[1], '--ge': e[1] }, onclick: () => { v[i] = id; pinta(); } }, e[0]))), 'stack')), h('p', { class: 'gu-r', id: 'gu-r', text: `Vira: ${uniao(...v)[0]}` }));
-    pinta(); UI.modal({ title: 'Combinar poderes', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Cancelar' }, { label: 'Fazer o golpe', kind: 'primary', run: () => ok(v.slice()) }] });
+  /* a janela dos dois elementos: { nomes, v: [a, b], i, nenhum (dá para ficar sem), tit, bt, ok(v, i) } */
+  function telaElementos(o) {
+    const v = o.v.slice(), corpo = h('div', { class: 'arr-tela ge-tela' }); let i = o.i || 0; const ops = (o.nenhum ? [['', ['Sem elemento', '#6a7080']]] : []).concat(Object.entries(ELEMENTOS));
+    const pinta = () => { const l = v[0] && v[1] ? Combos.de(...v) : []; if (i >= l.length) i = 0; corpo.replaceChildren(...[0, 1].map(z => UI.kit.field(`O poder de ${o.nomes[z]}`, h('div', { class: 'gd-temas gu-els' }, ops.map(([id, e]) => h('button', { type: 'button', class: 'gd-t gu-e' + (v[z] === id ? ' on' : ''), 'data-el': z + id, 'aria-pressed': v[z] === id ? 'true' : 'false', style: { '--gd': e[1], '--ge': e[1] }, onclick: () => { v[z] = id; i = 0; pinta(); } }, e[0]))), 'stack')),
+      h('p', { class: 'gu-r', id: 'gu-r', text: l.length ? `Vira: ${l[i].n}` : 'Escolha os dois elementos.' }), l.length > 1 ? h('div', { class: 'ge-bs', id: 'gu-v' }, h('span', { class: 'ge-rot', text: 'Este par tem mais de um efeito:' }), l.map((q, z) => h('button', { type: 'button', class: 'emp-p' + (z === i ? ' on' : ''), 'aria-pressed': z === i ? 'true' : 'false', text: (z === i ? '✓ ' : '') + q.n, onclick: () => { i = z; pinta(); } }))) : ''); };
+    pinta(); UI.modal({ title: o.tit || 'Combinar poderes', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Cancelar' }, { label: o.bt || 'Fazer o golpe', kind: 'primary', run: () => o.ok(v.slice(), i) }] });
+  }
+  /* ---------------- (lote 462) os elementos do blaster e do choque ---------------- */
+  // o elemento de um golpe: o escolhido na tela, ou o da habilidade
+  const elDe = pl => (ELEMENTOS[pl.el] ? pl.el : pl.hab && Combos.DO_SITE[pl.hab.el]) || '';
+  const comEl = (g, ea, eb, ev) => Object.assign({}, g, { ea, eb, ev: ev || 0, c: ea ? ELEMENTOS[ea][1] : g.c, c2: eb ? (ea === eb ? Combos.um(ea, eb).c2 : ELEMENTOS[eb][1]) : g.c2 });
+  function mudaEl() { const g = gp(); if (!g || g.k !== 'choque' || !isGM()) return; telaElementos({ tit: 'Os elementos dos dois raios', bt: 'Guardar', nenhum: true, nomes: [tokName(T(g.a)), tokName(T(g.b))], v: [g.ea || '', g.eb || ''], i: g.ev, ok: (v, i) => { const q = gp(); if (q && q.id === g.id) poe('Os elementos do choque', comEl(q, v[0], v[1], i)); } }); }
+  // onde os dois raios se encontram
+  function encontro(g) { const [ax, ay] = cen(T(g.a)), [bx, by] = cen(T(g.b)), u = 0.5 + g.p * 0.14; return [ax + (bx - ax) * u, ay + (by - ay) * u]; }
+  const doChoque = g => (g && g.ea && g.eb ? Combos.um(g.ea, g.eb, g.ev) : null);
+  // o choque estoura no meio: quem estiver perto leva, dos dois lados
+  function estouraMeio() {
+    const g = gp(); if (!g || g.k !== 'choque' || !isGM()) return; const q = doChoque(g), [x, y] = encontro(g), c = sc0().cell, r = 2.5; Store.tx('O choque estoura', () => Store.scn({ gp: null }));
+    if (q) Combos.solta(x, y, g.ea, g.eb, g.ev, r); else { manda({ g: 'impacto', a: '', b: '', c: g.c, r: 2.4, ms: 1100, pts: [[x, y]], bat: [[0, 'clarao'], [120, 'treme']] }); marcas([['cratera', x, y, c * 1.4]], 'O choque marca o chão'); }
+    daqui(1100, () => leva(q ? q.n : g.nm || 'Choque de poderes', '', 4, K().noCirculo(sc0(), x, y, r * c, []), null, undefined, { org: [x, y] }));
+  }
+  function viraChoque(b, cor, el) { const g = gp(), t = T(b); if (!g || g.k !== 'blaster' || !t || b === g.a) return; const c2 = cor && cor !== g.c ? cor : g.c === '#ff8a3a' ? '#5ab8ff' : '#ff8a3a'; poe('Os dois raios se batem', comEl({ id: uid('gp'), k: 'choque', a: g.a, b, p: 0, n: 0, lado: 'b', c: g.c, c2, nm: '' }, g.ea || '', el || '', 0)); K().treme(); Marcas.tela('clarao'); toast('Os dois raios se bateram!'); }
+  // um blaster novo que cruza o que já está ligado vira choque
+  function cruzaBlaster(pl) {
+    const g = gp(); if (!g || g.k !== 'blaster' || g.d || g.a === pl.a || !T(pl.a)) return false; const c = sc0().cell, G = raioGeo(g), p = cen(T(pl.a)), q = [pl.x, pl.y], perto = (z, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], u = clamp(((z[0] - a[0]) * dx + (z[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * u - z[0], a[1] + dy * u - z[1]); }, lado = (a, b, z) => Math.sign((b[0] - a[0]) * (z[1] - a[1]) - (b[1] - a[1]) * (z[0] - a[0]));
+    return Math.min(perto(q, G.ini, G.fim), perto(cen(T(g.a)), p, q)) < c * 1.3 || (lado(p, q, G.ini) !== lado(p, q, G.fim) && lado(G.ini, G.fim, p) !== lado(G.ini, G.fim, q));
   }
   function rolar(g) {
     const vale = fn => r => { const q = gp(); if (q && q.id === g.id && q.n === g.n && q.p === g.p) fn(r.venceu); };
-    if (g.k === 'umcorte') Ataque.disputar(T(g.a), T(g.b), { nome: g.nm || 'Um só corte', aoFim: vale(v => fimCorte(v ? 'a' : 'b')) }); if (g.k === 'blaster' && g.d) Ataque.disputar(T(g.d), T(g.a), { nome: 'Segurar o blaster', aoFim: vale(v => (v ? aguenta() : recua())) });
+    if (g.k === 'umcorte') Ataque.disputar(T(g.a), T(g.b), { nome: g.nm || 'Um só corte', aoFim: vale(v => fimCorte(v ? 'a' : 'b')) }); if (g.k === 'blaster' && g.d) Ataque.disputar(T(g.d), T(g.a), { nome: 'Segurar o blaster', aoFim: vale(v => (v ? aguenta() : recua(1))) });
   }
 
   /* ---------------- o painel ---------------- */
@@ -138,9 +162,9 @@ const GolpeCena = k => {
     const pips = (n, de) => h('span', { class: 'ge-pip gp-e', role: 'img', 'aria-label': `${n} de ${de}` }, Array.from({ length: de }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
     if (g) {
       const A = tokName(T(g.a)), B = g.b && T(g.b) ? tokName(T(g.b)) : '', D = g.d && T(g.d) ? tokName(T(g.d)) : '';
-      if (g.k === 'blaster' && !D) out.push(tit(g.nm || `${A} não para de atirar`), gm ? bs(bt('gb-seg', 'Alguém segura…', () => comecar({ g: 'segurablaster', passos: ['a'], c: g.c }), 'prim'), bt('gb-leva', 'Quem está no raio leva', () => { if (!quemLeva(gp())) toast('Ninguém está no raio.'); }), bt('gb-vira', 'Virar o raio…', () => comecar({ g: 'mirablaster', a: g.a, passos: ['p'], c: g.c })), bt('ge-fim', 'Parar', () => encerrar(true), 'fraco')) : null);
-      if (g.k === 'blaster' && D) out.push(h('div', { class: 'ge-placar' }, h('span', { text: `${D} segura o blaster` }), pips(g.n, g.e)), gm ? bs(bt('ge-rola', 'Rolar a disputa', () => rolar(g), 'prim'), bt('gb-ag', 'Aguentou', aguenta), bt('gb-re', 'Recuou', recua), bt('gb-qu', 'Quebrou a defesa', quebra), bt('ge-fim', 'Parar', () => encerrar(true), 'fraco')) : null, gm ? bs(h('span', { class: 'ge-rot', text: `Precisa aguentar ${perna(g.e, 'vez', 'vezes')}` }), bt('gb-e0', '−', () => poe('Quantas vezes', Object.assign({}, g, { e: Math.max(g.n + 1, g.e - 1) }))), bt('gb-e1', '+', () => poe('Quantas vezes', Object.assign({}, g, { e: Math.min(8, g.e + 1) })))) : null);
-      if (g.k === 'roda') out.push(tit(`${perna(g.n, 'esfera', 'esferas')} em volta de ${B}`), gm ? bs(bt('gr-fecha', 'Fechar todas', fecha, 'prim'), bt('gr-uma', 'Uma acerta', uma), bt('gr-0', '−', () => maisUma(-1)), bt('gr-1', '+', () => maisUma(1)), bt('ge-fim', 'Parar', () => encerrar(true), 'fraco')) : null);
+      if (g.k === 'blaster' && !D) out.push(tit(g.nm || `${A} não para de atirar`), gm ? bs(bt('gb-seg', 'Alguém segura…', () => comecar({ g: 'segurablaster', passos: ['a'], c: g.c }), 'prim'), bt('gb-leva', 'Quem está no raio leva', () => { if (!quemLeva(gp())) toast('Ninguém está no raio.'); }), bt('gb-outro', 'Outro raio contra…', () => comecar({ g: 'contrablaster', passos: ['a'], c: g.c2 })), bt('gb-vira', 'Virar o raio…', () => comecar({ g: 'mirablaster', a: g.a, passos: ['p'], c: g.c })), bt('ge-fim', 'Parar', () => encerrar(true), 'fraco')) : null);
+      if (g.k === 'blaster' && D) out.push(h('div', { class: 'ge-placar' }, h('span', { text: `${D} segura o blaster` }), pips(g.n, g.e)), gm ? bs(bt('ge-rola', 'Rolar a disputa', () => rolar(g), 'prim'), bt('gb-ag', 'Aguentou', aguenta), bt('gb-re', 'Recuou 1', () => recua(1)), bt('gb-re3', 'Arrastado 3', () => recua(3)), bt('gb-qu', 'Quebrou a defesa', quebra), bt('ge-fim', 'Parar', () => encerrar(true), 'fraco')) : null, gm ? bs(h('span', { class: 'ge-rot', text: `Precisa aguentar ${perna(g.e, 'vez', 'vezes')}` }), bt('gb-e0', '−', () => poe('Quantas vezes', Object.assign({}, g, { e: Math.max(g.n + 1, g.e - 1) }))), bt('gb-e1', '+', () => poe('Quantas vezes', Object.assign({}, g, { e: Math.min(8, g.e + 1) })))) : null);
+      if (g.k === 'choque' && gm) { const q = doChoque(g); out.push(bs(q ? h('span', { class: 'ge-rot', id: 'gc-vira', text: `Vira: ${q.n}` }) : null, bt('gc-el', q ? 'Trocar os elementos…' : 'Elementos dos raios…', mudaEl), bt('gc-meio', 'Estoura no meio', estouraMeio))); }
       if (g.k === 'umcorte') out.push(tit(g.nm || 'Um só corte', `${A} e ${B}, parados. Ninguém respira.`), gm ? bs(bt('ge-rola', 'Rolar a disputa', () => rolar(g), 'prim'), bt('ge-va', `${A} corta`, () => fimCorte('a')), bt('ge-vb', `${B} corta`, () => fimCorte('b')), bt('ge-fim', 'Parar', () => encerrar(), 'fraco')) : null);
       if (g.k === 'runas') out.push(tit(g.nm || 'Céu de runas', perna(g.n, 'pilar no céu', 'pilares no céu')), gm || ownsTok(T(g.a)) ? bs(gm ? bt('gu-cai', 'Derrubar um a um…', () => comecar({ g: 'pilar', a: g.a, passos: ['p'], c: g.c }), 'prim') : null, gm ? bt('ge-fim', 'Acabar', fimRunas) : null) : null);
     }
@@ -155,8 +179,8 @@ const GolpeCena = k => {
   // os cliques; o jogador dono dispara as esferas e as pétalas dele sem pedir de novo
   const direto = new Set(['orbe', 'orbes', 'soltapetalas']);
   function dispara(g, id, x, y) { if (g === 'soltapetalas') soltaPet(id, x, y); else orbe(id, x, y, g === 'orbes'); }
-  const cliques = { segurablaster: m => segura(m.a), mirablaster: m => mirar(m.x, m.y), holofote: m => exDom({ hol: m.b }, 'Holofote'), marionete: m => marionete(m.x, m.y), pilar: m => { const g = gp(), n = g && g.k === 'runas' ? g.n - 1 : 0; pilar(m.x, m.y); if (n > 0) comecar({ g: 'pilar', a: m.a, passos: ['p'], c: m.c }); } };
+  const cliques = { contrablaster: m => viraChoque(m.a, '', ''), segurablaster: m => segura(m.a), mirablaster: m => mirar(m.x, m.y), holofote: m => exDom({ hol: m.b }, 'Holofote'), marionete: m => marionete(m.x, m.y), pilar: m => { const g = gp(), n = g && g.k === 'runas' ? g.n - 1 : 0; pilar(m.x, m.y); if (n > 0) comecar({ g: 'pilar', a: m.a, passos: ['p'], c: m.c }); } };
   for (const q of direto) cliques[q] = m => { const t = T(m.a), n = t && t.orb ? t.orb.n - 1 : 0; if (isGM()) dispara(q, m.a, m.x, m.y); else if (Nuvem.pedirArr) Nuvem.pedirArr({ t: 'gol', g: q, de: m.a, x: Math.round(m.x), y: Math.round(m.y) }); if (q === 'orbe' && n > 0) comecar({ g: 'orbe', a: m.a, passos: ['p'], c: m.c }); };
   void op;
-  return { fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, fecha, uma, maisUma, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete };
+  return { fazer, linhas, estado, cliques, rolar, direto, dispara, limpaConta, raioGeo, noRaio, segura, aguenta, recua, quebra, mirar, orbe, soltaPet, fimCorte, pilar, fimRunas, exDom, marionete, elDe, comEl, encontro, doChoque, estouraMeio, cruzaBlaster, viraChoque };
 };

@@ -92,7 +92,9 @@ const Armadilhas = (() => {
     try { Som.aviso('urgente'); } catch (e) { /* sem som */ }
     try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(t ? `${quem} pisou numa armadilha: ${m.name}!` : `A armadilha disparou: ${m.name}!`); } catch (e) { /* sem chat */ }
     toast(t ? `${quem} pisou: ${m.name}!` : `${m.name} disparou!`, { key: 'arm-' + m.id, long: true });
-    HabAcao.resolver({ de: m.id, hab: Object.assign({ id: 'arm:' + h.id, nome: m.name, grau: 1, texto: String(h.desc || '').split('\n')[0] }, HabAcao.extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(z => z.id) });
+    // (lote 462) a armadilha com uma combinação de elementos: o efeito dela sai no lugar da animação comum
+    const cb = /^ef_/.test(h.id || '') ? Combos.TODOS.find(q => q.n === h.nome) : null; if (cb && h.mk !== 'nada') EfeitosMestre.lancar(cb.id, x, y, { r: sp.r || 1.2, f: 'circ', semUso: true }, null);
+    HabAcao.resolver({ fxFeito: !!cb, de: m.id, hab: Object.assign({ id: 'arm:' + h.id, nome: m.name, grau: 1, texto: String(h.desc || '').split('\n')[0] }, HabAcao.extrasHab(h), cb ? { mk: 'nada' } : null), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(z => z.id) });
     return true;
   }
   // quem pôs saiu do mapa: a armadilha marcada "some junto" sai também (dentro do mesmo passo)

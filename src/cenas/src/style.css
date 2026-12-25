@@ -2068,3 +2068,10 @@ body.emp-aberto .toasts:not(.over), body.ge-aberto .toasts:not(.over) { position
 .gu-e { color: #fff; background: color-mix(in srgb, var(--ge) 62%, #14141c); }
 .gu-r { font-size: 20px; font-weight: 700; text-align: center; margin: 4px 0 0; }
 .gp-e i { width: 22px; height: 22px; }
+.gu-els { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
+.gu-els .gd-t { min-height: 42px; }
+#gu-v { padding-top: 6px; }
+.efm-els { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.efm-el { min-height: 34px; padding: 2px 12px; font: inherit; font-size: 15px; color: inherit; background: none; border: 1px solid var(--line, #3334); border-bottom: 3px solid var(--ec); border-radius: 5px; cursor: pointer; }
+.efm-el.on, .efm-el:focus-visible { background: color-mix(in srgb, var(--ec) 34%, transparent); outline: none; }
+.efm-par { display: block; font-size: 13px; font-weight: 400; opacity: .75; }

@@ -369,6 +369,15 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Combinações de elementos, cerco de esferas e quem é pego por cima (lote 462)
+
+- `10i7z-combinacoes.js`: `Combos` (45 pares + os dobrados; id `u:a+b[:1]`). Luz + Sombra tem duas saídas: Consciência (marca `consciencia`, cinza) e Eclipse. Os desenhos ficam em `GolpeArteCena.combo` (`DESENHO[0..14]`).
+- Shift+E, aba "Combinados" (`10i8`): solta a combinação sem precisar de dois personagens; vira armadilha também (`ef_` em `10i7`).
+- Choque de blasters: `gp.ea/eb/ev` guardam os elementos; o fim do choque solta a combinação no ponto de encontro (`estouraMeio`). Um blaster que cruza outro ativo vira choque (`viraChoque`).
+- `roda` agora é o Cerco de esferas: cada esfera vem de um lado, nada orbita e não há estado em `gp`.
+- `recua(q)`: quem segura é arrastado e os braços do V crescem (`g.p`, até 12), raspando o chão.
+- Quem é pego: `GolpeArteCena.porCima(sc)` diz quais tokens são redesenhados sobre o efeito (em `08-render.js`, por `layer`, respeitando a névoa). `naBorda` desenha por cima só o que segura (dedos, grilhões, escudo), medido por `GolpeEsp.raio`. Efeito novo que agarre alguém entra nessas duas funções.
+
 ### A habilidade ligada a um golpe, o alvo no cenário e a lava (lote 461)
 
 - `sp.ge = { g, r, n, c, cin, dom }` (tc/habilidades.js, `GOLPES` e `TEMAS_DOM`): a habilidade solta um golpe especial. A lista precisa
