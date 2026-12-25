@@ -67,11 +67,32 @@
     fita: [{ k: 'rev38', n: 'Revólver .38', v: 'tambor', cap: 6, g: 3 }, { k: 'pist380', n: 'Pistola .380', v: 'pente', cap: 8, g: 3 }, { k: 'esp2', n: 'Espingarda de dois canos', v: 'cartuchos', cap: 2, g: 3 }, { k: 'rifle', n: 'Rifle de caça', v: 'pente', cap: 5, g: 3 }],
     hoje: [{ k: 'pist9', n: 'Pistola 9 mm', v: 'pente', cap: 15, g: 3 }, { k: 'rev357', n: 'Revólver .357', v: 'tambor', cap: 6, g: 3 }, { k: 'esp12', n: 'Espingarda calibre 12', v: 'cartuchos', cap: 5, g: 3 }, { k: 'choque', n: 'Arma de choque', v: 'celula', cap: 2, g: 1 }],
     futuro: [{ k: 'pulso', n: 'Pistola de pulso', v: 'celula', cap: 10, g: 2 }, { k: 'corte', n: 'Cortador de solda', v: 'celula', cap: 6, g: 2 }, { k: 'rebite', n: 'Pistola de rebites', v: 'pente', cap: 12, g: 3 }, { k: 'magn', n: 'Espingarda magnética', v: 'celula', cap: 4, g: 3 }] });
+  const armaPor = k => ARMAS.fita.concat(ARMAS.hoje, ARMAS.futuro).find(a => a.k === k) || null;
+  const PILHA_MAX = 10;
   function normArma(a) { const cap = lim(a.cap || 1, 1, 30); return { id: txt(a.id, 24) || novoId('w'), k: txt(a.k, 20), n: txt(a.n, 60) || 'Arma', v: ['tambor', 'pente', 'cartuchos', 'celula'].includes(a.v) ? a.v : 'pente', cap, mun: lim(a.mun || 0, 0, cap), res: lim(a.res || 0, 0, 199), g: lim(a.g == null ? 3 : a.g, 0, 3) }; }
   const mexeArma = (f, id, fn) => { const g = normFicha(f), a = g.armas.find(x => x.id === id); return { f: g, a, r: a ? fn(a) : 0 }; };
   // um tiro gasta uma bala; sem bala, só o clique. Recarregar passa da reserva para a arma o que couber
   const atirar = (f, id) => { const o = mexeArma(f, id, a => (a.mun > 0 ? (a.mun--, 1) : 0)); return { f: o.f, arma: o.a, saiu: !!o.r }; };
   const recarregar = (f, id) => { const o = mexeArma(f, id, a => { const n = Math.min(a.cap - a.mun, a.res); a.mun += n; a.res -= n; return n; }); return { f: o.f, arma: o.a, n: o.r }; };
+  /* O que se acha e se carrega (lote 447). it: { id, t, k?, n?, txt? }; t: mun (k = de que arma, n tiros), arma, pilhas,
+     curativo, kit, objeto (txt), pista (txt) ou susto (txt: não é coisa, é a tela de quem abriu). */
+  const ITENS = Object.freeze([{ t: 'mun', n: 'Munição' }, { t: 'pilhas', n: 'Pilhas' }, { t: 'curativo', n: 'Curativo' }, { t: 'kit', n: 'Kit médico' }, { t: 'objeto', n: 'Um objeto' }, { t: 'pista', n: 'Uma pista' }, { t: 'arma', n: 'Uma arma' }, { t: 'susto', n: 'Um susto' }]);
+  const nomeItem = it => (it.t === 'mun' ? (armaPor(it.k) ? it.n + (it.n === 1 ? ' tiro' : ' tiros') + ' de ' + armaPor(it.k).n : it.n + ' tiros') : it.t === 'arma' ? (armaPor(it.k) || { n: 'Arma' }).n + ' com ' + (it.n || 0) : it.t === 'objeto' || it.t === 'pista' ? it.txt || 'Alguma coisa' : (ITENS.find(x => x.t === it.t) || { n: 'Nada' }).n);
+  const guardaMun = (g, k, n) => { const a = g.armas.find(x => x.k === k); if (a) a.res = lim(a.res + n, 0, 199); else g.muni[k] = (g.muni[k] || 0) + n; };
+  function ganharArma(f, k, mun) { const g = normFicha(f), A = armaPor(k); if (!A || g.armas.length >= 5) return g; const ja = g.armas.some(a => a.k === k); g.armas.push(normArma(Object.assign({}, A, { id: novoId('w'), mun, res: ja ? 0 : g.muni[k] || 0 }))); if (!ja) delete g.muni[k]; return g; }
+  function pegarItem(f, it) {
+    let g = normFicha(f); if (it.t === 'mun') { if (armaPor(it.k)) guardaMun(g, it.k, lim(it.n || 1, 1, 99)); } else if (it.t === 'arma') g = ganharArma(g, it.k, it.n || 0); else if (g.inv[it.t] != null) g.inv[it.t] = lim(g.inv[it.t] + 1, 0, 9); else if (it.t === 'objeto') g.itens = txt((g.itens ? g.itens + '\n' : '') + (it.txt || ''), 1500);
+    return g;
+  }
+  // usar: o curativo tira 1 ferimento; o kit, 2; as pilhas enchem a lanterna. devolve ok = false se não faz sentido usar
+  function usarItem(f, t, em) { const g = normFicha(f), a = em ? normFicha(em) : g; if (!g.inv[t]) return { f: g, em: a, ok: false }; if (t === 'pilhas') { if (a.pilha >= PILHA_MAX) return { f: g, em: a, ok: false }; a.pilha = PILHA_MAX; } else { if (!a.fer) return { f: g, em: a, ok: false }; a.fer = Math.max(0, a.fer - (t === 'kit' ? 2 : 1)); } g.inv[t]--; return { f: g, em: a, ok: true }; }
+  // passar para um colega: um item, ou a munição guardada de uma arma ('mun:rev38')
+  function passarItem(de, para, o, n) {
+    const a = normFicha(de), b = normFicha(para); if (o.startsWith('mun:')) { const k = o.slice(4), w = a.armas.find(x => x.k === k), tem = w ? w.res : a.muni[k] || 0, q = Math.min(tem, n || tem); if (!q) return { de: a, para: b, n: 0 }; if (w) w.res -= q; else { a.muni[k] -= q; if (!a.muni[k]) delete a.muni[k]; } guardaMun(b, k, q); return { de: a, para: b, n: q }; }
+    if (!a.inv[o]) return { de: a, para: b, n: 0 }; a.inv[o]--; b.inv[o] = lim(b.inv[o] + 1, 0, 9); return { de: a, para: b, n: 1 };
+  }
+  // quanto a lanterna gasta para explorar um cômodo: 1 no pequeno, 2 no médio, 3 no grande. Um móvel gasta 1
+  const custoLuz = q => { const a = q.w * q.h; return a < 12 ? 1 : a < 26 ? 2 : 3; };
   // a vida: do ferimento ao estado, e o coração (o medo também o acelera)
   const vida = (fer, max) => { const q = fer / max; return { k: q >= 1 ? 'caido' : q > 0.5 ? 'perigo' : q > 0 ? 'cuidado' : 'bem', n: q >= 1 ? 'Sem pulso' : q > 0.5 ? 'Perigo' : q > 0 ? 'Cuidado' : 'Bem' }; };
   const bpm = (fer, max, medo) => (fer >= max ? 0 : Math.round(68 + medo * 14 + (fer / max) * 38));
@@ -106,6 +127,8 @@
     return { nome: txt(f.nome, 60), oque: txt(f.oque, 120), gancho: txt(f.gancho, 300), perdido: txt(f.perdido, 60), img: /^(https?:\/\/|img\/)/.test(f.img || '') ? txt(f.img, 600) : '', cor: /^#[0-9a-f]{6}$/i.test(f.cor || '') ? f.cor : '#8d3227',
       at, pe, tr, medo: lim(f.medo || 0, 0, MEDO_MAX), fer: lim(f.fer || 0, 0, 7), crise: lim(f.crise || 0, 0, CRISE_TURNOS), marca: lim(f.marca || 0, 0, MARCA_MAX), dom: txt(f.dom, 300), itens: txt(f.itens, 1500), seq: txt(f.seq, 600), notas: txt(f.notas, 3000),
       armas: Array.isArray(f.armas) ? f.armas.filter(x => x && typeof x === 'object').slice(0, 5).map(normArma) : [],
+      pilha: lim(f.pilha == null ? PILHA_MAX : f.pilha, 0, PILHA_MAX), inv: { curativo: lim((f.inv || {}).curativo || 0, 0, 9), kit: lim((f.inv || {}).kit || 0, 0, 9), pilhas: lim((f.inv || {}).pilhas || 0, 0, 9) },
+      muni: Object.fromEntries(Object.entries(f.muni && typeof f.muni === 'object' ? f.muni : {}).filter(([k, n]) => armaPor(k) && n > 0).map(([k, n]) => [k, lim(n, 0, 199)])),
       uso: Array.isArray(f.uso) ? f.uso.filter(k => PERICIAS.some(p => p.k === k)).slice(0, 20) : [] };
   }
   // pontos da criação: 10 nos atributos (de 1 a 4) e 14 nas perícias (até 3)
@@ -178,6 +201,12 @@
     return { cena: c, aviso: av };
   }
   const silencio = cena => Object.assign({}, cena, { escuta: Math.max(0, (cena.escuta || 0) - 1) });
+  /* O tiro que acerta não mata: ela recua para o cômodo vizinho mais longe de quem atirou. Se não há, fica encurralada. */
+  function recuar(cena, x, y) {
+    if (!cena.cr) return { cena, foi: false }; const de = comodoEm(cena, cena.cr.x, cena.cr.y), eu = comodoEm(cena, x, y); let m = null, md = distancia(cena, eu, de); if (md > 1) return { cena, foi: false, longe: true };
+    for (const p of cena.portas) { if (p.tr) continue; const o = p.a === de ? p.b : p.b === de ? p.a : null; if (o) { const d = distancia(cena, eu, o); if (d > md) { md = d; m = o; } } }
+    const q = cena.comodos.find(k => k.id === m); if (!q) return { cena, foi: false }; return { foi: true, q, cena: Object.assign({}, cena, { cr: Object.assign({}, cena.cr, { x: Math.round((q.x + q.w / 2) * 64), y: Math.round((q.y + q.h / 2) * 64) + 16, vis: q.visto ? cena.cr.vis : 0 }) }) };
+  }
   // a criatura anda um cômodo na direção do barulho: devolve o centro do cômodo novo
   function aproximar(cena, x, y) {
     if (!cena.cr) return cena; const de = comodoEm(cena, cena.cr.x, cena.cr.y), para = comodoEm(cena, x, y);
@@ -199,6 +228,17 @@
     console: o('Console', 96, 42, 2), capsula: o('Cápsula', 42, 84, 2, { p: 1, e: 1 }), servidor: o('Servidores', 60, 60, 1, { p: 1 }), tanque: o('Tanque', 52, 66, 2, { p: 1 }), macaco: o('Braço mecânico', 60, 56, 3), eclusa: o('Trava da eclusa', 36, 40, 3, { p: 1 }), traje: o('Traje', 34, 56, 2, { p: 1, e: 1 }),
     computador: o('Mesa com computador', 100, 44, 2, { e: 1 }), monitor: o('Monitores de câmera', 104, 40, 1, { p: 1 }), planta: o('Vaso de planta', 26, 30, 2), extintor: o('Extintor', 14, 26, 2, { p: 1 }), vela: o('Velas', 18, 18, 0), boneca: o('Boneca', 20, 24, 1), berco: o('Berço', 46, 56, 1), ralo: o('Ralo', 28, 16, 1),
     papel: o('Papéis', 22, 18, 0), sangue: o('Mancha de sangue', 70, 50, 0, { c: 1 }), arrasto: o('Rastro de sangue', 200, 30, 0, { c: 1 }), maos: o('Marcas de mão', 40, 30, 0, { f: 1 }), janela: o('Janela', 40, 32, 0, { f: 1 }), aviso: o('Placa de saída', 26, 18, 0, { f: 1 }), relogio: o('Relógio', 20, 20, 0, { f: 1 }) });
+  /* O que dá para revistar (lote 447), e como isso aparece de perto: ver terror/gaveta.js. */
+  const ABRE = Object.freeze({ mesa: 'gaveta', mesa_tel: 'gaveta', computador: 'gaveta', carteira: 'gaveta', balcao: 'gaveta', altar: 'gaveta', carro: 'gaveta', arquivo: 'metal', gavetas: 'metal', bandeja: 'metal', console: 'metal', armario: 'prateleira', estante: 'prateleira', guarda_roupa: 'prateleira', fogao: 'frio', geladeira: 'frio', caixas: 'caixa', roupa: 'pano', cama: 'pano', cama_casal: 'pano', maca: 'pano', sofa: 'pano', berco: 'pano', capsula: 'pano', traje: 'pano' });
+  const FARTURA = Object.freeze([{ k: 0, n: 'Nada', p: 0 }, { k: 1, n: 'Muito pouco', p: 0.24 }, { k: 2, n: 'Pouco', p: 0.42 }, { k: 3, n: 'Bastante', p: 0.7 }]);
+  const ACHADOS = Object.freeze(['Um isqueiro que ainda acende', 'Um dente embrulhado em papel', 'Uma aliança pequena demais', 'Uma chave sem etiqueta', 'Um relógio parado às 3:12', 'Um crachá com a foto raspada', 'Uma fita com um nome apagado', 'Um rádio de bolso, mudo', 'Um espelho de mão rachado', 'Uma moeda furada', 'Um apito de cachorro', 'Uma mecha de cabelo com laço']);
+  // espalha coisas pelos móveis. k vazio na munição: o tipo é decidido na hora de abrir, pelas armas que o grupo tem
+  function espalhar(cena, fart, rnd) {
+    const R = rnd || Math.random, p = (FARTURA.find(x => x.k === fart) || FARTURA[1]).p, n = JSON.parse(JSON.stringify(cena)), um = l => l[Math.floor(R() * l.length)];
+    const sai = () => { const r = R(); return r < 0.24 ? { t: 'mun', k: '', n: 1 + Math.floor(R() * 3) } : r < 0.52 ? { t: 'pilhas' } : r < 0.72 ? { t: 'curativo' } : r < 0.78 ? { t: 'kit' } : { t: 'objeto', txt: um(ACHADOS) }; };
+    for (const x of n.objs) if (ABRE[x.k] && !x.ab) { const fica = (x.tem || []).filter(i => i.meu), novos = []; if (R() < p) { novos.push(sai()); if (R() < 0.15) novos.push(sai()); } x.tem = fica.concat(novos.map(i => Object.assign({ id: novoId('x') }, i))).slice(0, 3); }
+    return n;
+  }
   // os pisos: ver terror/arte.js. cada tipo de cômodo: nome, piso, o que encosta na parede, o que fica no chão, a sujeira
   const c = (n, piso, par, chao, x) => Object.assign({ n, piso, par, chao }, x || {});
   const COMODO = Object.freeze({
@@ -249,7 +289,7 @@
     for (const q of cs) mobiliar(cena, q, R);
     // o rastro, no maior corredor ou salão
     const G = cs.slice().sort((a, b) => b.w - a.w)[0]; if (op.sangue !== false && G.w > 6) cena.objs.unshift({ id: novoId('o'), k: 'arrasto', x: Math.round((G.x + 1.5) * 64), y: Math.round((G.y + G.h) * 64 - 58), w: Math.round((G.w - 2.6) * 64), h: 30, g: 0, q: G.id });
-    return cena;
+    return espalhar(cena, op.fart == null ? 1 : op.fart, R);
   }
   const bate = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
   // as portas ocupam um pedaço do chão dos dois lados
@@ -272,13 +312,13 @@
   }
   function trocarComodo(cena, qid, tipo) {
     const n = JSON.parse(JSON.stringify(cena)), q = n.comodos.find(k => k.id === qid); if (!q) return cena; if (tipo && COMODO[tipo]) { q.t = tipo; q.n = COMODO[tipo].n; }
-    n.objs = n.objs.filter(x => x.q !== qid || x.k === 'arrasto'); n.luz = n.luz.filter(x => x.q !== qid); mobiliar(n, q, sorte(Math.floor(Math.random() * 1e9))); return n;
+    n.objs = n.objs.filter(x => x.q !== qid || x.k === 'arrasto'); n.luz = n.luz.filter(x => x.q !== qid); mobiliar(n, q, sorte(Math.floor(Math.random() * 1e9))); const e = espalhar(Object.assign({}, n, { objs: n.objs.filter(x => x.q === qid) }), 1); n.objs = n.objs.filter(x => x.q !== qid).concat(e.objs); return n;
   }
   // o que os jogadores recebem: só os cômodos já vistos, sem o que é do mestre
   function publicar(cena, extra) {
     const vis = new Set(cena.comodos.filter(q => q.visto).map(q => q.id));
     return Object.assign({ v: 1, id: cena.id, nome: cena.nome, epoca: cena.epoca, lugar: cena.lugar, seed: cena.seed, tensao: cena.tensao, mob: cena.mob,
-      comodos: cena.comodos.filter(q => vis.has(q.id)), portas: cena.portas.filter(p => vis.has(p.a) || vis.has(p.b)).map(p => ({ id: p.id, a: p.a, b: p.b, x: p.x, y: p.y, v: p.v, tr: p.tr })), objs: cena.objs.filter(x => vis.has(x.q)).map(x => ({ id: x.id, k: x.k, x: x.x, y: x.y, w: x.w, h: x.h, q: x.q, n: x.n })), luz: cena.luz.filter(x => vis.has(x.q)),
+      comodos: cena.comodos.filter(q => vis.has(q.id)), portas: cena.portas.filter(p => vis.has(p.a) || vis.has(p.b)).map(p => ({ id: p.id, a: p.a, b: p.b, x: p.x, y: p.y, v: p.v, tr: p.tr })), objs: cena.objs.filter(x => vis.has(x.q)).map(x => ({ id: x.id, k: x.k, x: x.x, y: x.y, w: x.w, h: x.h, q: x.q, n: x.n, ab: x.ab ? 1 : 0, tem: x.ab ? (x.tem || []).map(i => ({ id: i.id, t: i.t, k: i.k || '', n: i.n || 0, txt: i.txt || '' })) : null })), luz: cena.luz.filter(x => vis.has(x.q)),
       pistas: cena.pistas.filter(p => p.achada && vis.has(p.q)).map(p => ({ id: p.id, x: p.x, y: p.y, q: p.q, t: p.t })), tk: cena.tk, cr: cena.cr && cena.cr.vis ? { x: cena.cr.x, y: cena.cr.y, img: cena.cr.img || '', tam: cena.cr.tam || 1 } : null }, extra || {});
   }
 
@@ -373,7 +413,7 @@
     return n;
   }
 
-  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, ARMAS, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
+  const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
     chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -44,5 +44,7 @@
       Array.from({ length: n }, (_, i) => { const cheia = i >= n - a.mun; return s('rect', { x: 16, y: 20 + i * h, width: 42, height: Math.max(3, h - 2.5), fill: cheia ? cor : '#1b2529', style: cheia ? `filter:drop-shadow(0 0 3px ${cor})` : null }); }));
   }
   function arma(ep, a) { const f = { tambor, pente, cartuchos, celula }[a.v] || pente, e = f(a), cx = d('caixa-mun', e); cx.setAttribute('role', 'img'); cx.setAttribute('aria-label', a.mun + ' de ' + a.cap); return cx; }
-  window.TC_VIDA = { pulso, arma };
+  // a lanterna: dez barras
+  function pilha(n) { const cor = n > 5 ? '#5d8a4a' : n > 2 ? '#b98a2a' : '#8f1d17', e = d('bat', Array.from({ length: T.PILHA_MAX }, (_, i) => { const x = document.createElement('i'); if (i < n) x.style.background = cor; return x; })); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'Lanterna: ' + n + ' de ' + T.PILHA_MAX); return e; }
+  window.TC_VIDA = { pulso, arma, pilha };
 })();

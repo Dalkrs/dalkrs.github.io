@@ -4852,6 +4852,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Lote 446**: `terror/vida.js` desenha os batimentos e a munição; `ARMAS`, `atirar`, `recarregar`, `medoAuto`, `PODERES` e `OBJETIVOS`
   ficam em `tc/terror.js`. O teste difícil é `terror:ar.dif`. O medidor vai a 9 (3, 6, 9) e volta para 3. O segredo de um jogador fica
   em `terror:arq.imp` até o mestre contar; aí vai para `terror:so:<conta>.imp`, e os pedidos dele em `pede` (`st: 1` = respondido).
+- **Lote 447**: `terror/gaveta.js` é o móvel aberto de perto (bagunça por cima, itens embaixo, a luz segue o ponteiro). `ABRE` diz o que abre;
+  `objs[].tem` é o que há dentro (só chega aos jogadores com `ab: 1`); `espalhar` sorteia e respeita o que o mestre pôs (`meu`). Atos novos:
+  `abrir`, `pegar`, `caiu`, `passar`, `tratar`. Ficha: `pilha`, `inv`, `muni`. `recuar` é o tiro que acerta.
 - **Casca**: `noTerror()` e `daTematica()` escolhem as abas; `NO_TERROR` lista as de sempre que valem nas duas.
 - **Conquistas**: a mesa de terror começa com `TC.conquistas.TERROR`.
 - **Testes**: `terror-regras.test.js`, `terror.rede.test.js`.
