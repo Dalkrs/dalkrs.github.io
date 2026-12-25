@@ -1757,7 +1757,7 @@ const Render = (() => {
   }
   function abrigoDe(sc) {
     const C = sc.cols | 0, R = sc.rows | 0, cell = sc.cell; if (!C || !R || C * R > 40000) return null;
-    let assin = C + 'x' + R + ':' + sc.walls.length + ':' + (sc.andaresJ || []).map(a => a.x0 + (a.teto ? 't' : '')).join('');
+    let assin = C + 'x' + R + ':' + sc.walls.length + ':' + (sc.andaresJ || []).map(a => a.x0 + (a.teto ? 't' : '') + (a.y0 != null ? 'y' + a.y0 + '-' + a.y1 : '')).join('');
     for (const w of sc.walls) assin += ',' + Math.round(w.x1 + w.y1 * 3 + w.x2 * 7 + w.y2 * 11);
     const ob = sc.px && Array.isArray(sc.px.o) ? (PixelMapa.planoVivo(sc) || sc.px).o : null; assin += ':' + (ob ? ob.length : 0);
     const ant = ABRIGO.get(sc); if (ant && ant.assin === assin) return ant.path;
@@ -1776,7 +1776,7 @@ const Render = (() => {
     // (lote 297) os andares com teto (os de cima, os porões, o interior da casa): cobertos inteiros
     const AJ = sc.andaresJ || [];
     if (AJ.length > 1) for (let i = 0; i < C; i++) if (!AJ.some(a => i + 0.5 >= a.x0 && i + 0.5 < a.x1)) for (let j = 0; j < R; j++) cobre[j * C + i] = 1;      // (o vão entre os andares)
-    for (const a of AJ) if (a.teto) for (let j = 0; j < R; j++) for (let i = Math.max(0, Math.floor(a.x0)); i < Math.min(C, Math.ceil(a.x1)); i++) cobre[j * C + i] = 1;
+    for (const a of AJ) if (a.teto) for (let j = Math.max(0, Math.floor(a.y0 || 0)); j < Math.min(R, Math.ceil(a.y1 != null ? a.y1 : R)); j++) for (let i = Math.max(0, Math.floor(a.x0)); i < Math.min(C, Math.ceil(a.x1)); i++) cobre[j * C + i] = 1;
     // os fechados por paredes: o que não se alcança das beiradas da cena andando entre os centros dos quadrados
     if (sc.walls.length) {
       const ws = sc.walls.filter(w => w.k !== 'mureta' && !w.inv).map(w => [w.x1 / cell, w.y1 / cell, w.x2 / cell, w.y2 / cell]);      // (a mureta não cobre)

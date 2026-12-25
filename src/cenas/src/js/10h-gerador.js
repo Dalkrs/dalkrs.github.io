@@ -29,16 +29,17 @@ const Gerador = (() => {
   const LUGARES = [Arredores.LUGARES.vila, Arredores.LUGARES.cidade, CidadeGrande.LUGAR, Arredores.LUGARES.tribo, Arredores.LUGARES.porto,
     Encontro.LUGAR, Regiao.LUGAR,
     AguaPenhasco.LUGARES.lago, AguaPenhasco.LUGARES.praia, AguaPenhasco.LUGARES.penhasco, AguaPenhasco.LUGARES.desfiladeiro,      // (lote 58)
-    LugaresFora.CASTELO, Arredores.LUGARES.ruinas, LugaresFora.CEMITERIO, LugaresMundo.LUGAR,      // (lote 126) os lugares do mundo
+    Fortes.LUGAR, LugaresFora.CASTELO, Arredores.LUGARES.ruinas, LugaresFora.CEMITERIO, LugaresMundo.LUGAR,      // (lote 126) os lugares do mundo
     Furtividade.LUGAR_SOB,      // (lote 150) o lugar sob medida (a ficha)
     Furtividade.LUGAR_EX,      // (lote 156) o estilo por exemplo
     Interior.LUGAR,      // (lote 149) o interior (a janela "Gerar o interior" virou esta aba)
     Masmorra.LUGAR, Masmorra.LUGAR_CAT,
     LugaresFora.CRIME, Arena.LUGAR].concat(Furtividade.IDS.map(id => Furtividade.LUGARES[id]));      // (lote 121) a furtividade
   /* (lote 53) os lugares em grupos, na coluna da esquerda da janela, cada um com o desenho dele */
-  const GRUPOS = [['Povoados', ['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto']], ['Sob medida', ['sobmedida', 'exemplo']], ['Por dentro', ['interior']], ['Natureza', ['encontro', 'regiao']], ['Água e penhasco', ['lago', 'praia', 'penhasco', 'desfiladeiro']], ['Fortes e ruínas', ['castelo', 'ruinas', 'cemiterio']], ['Lugares do mundo', ['mundo116']],
+  const GRUPOS = [['Povoados', ['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto']], ['Sob medida', ['sobmedida', 'exemplo']], ['Por dentro', ['interior']], ['Natureza', ['encontro', 'regiao']], ['Água e penhasco', ['lago', 'praia', 'penhasco', 'desfiladeiro']], ['Fortes e ruínas', ['forte', 'castelo', 'ruinas', 'cemiterio']], ['Lugares do mundo', ['mundo116']],
     ['Subterrâneo', ['masmorra', 'catacumbas']], ['Especiais', ['crime', 'arena']], ['Furtividade', Furtividade.IDS]];
   const GLIFOS = {
+    forte: 'M2 20h20M4 20V11h2v1.5h2V11h2v9M14 20v-9h2v1.5h2V11h2v9M9 20V6l3-3 3 3v14M11 20v-3h2v3',      // (lote 464)
     vila: 'M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5', cidade: 'M3.5 20V9l4-3 4 3v11M11.5 20V5h5v15M16.5 20v-8h4v8M2.5 20h19',
     tribo: 'M12 4 4 20h16L12 4zM12 4v16M9.5 20 12 13l2.5 7', porto: 'M12 4v16M8 7.5h8M12 20c-4 0-7-2.5-7.5-6M12 20c4 0 7-2.5 7.5-6M12 6a1.6 1.6 0 1 0 0-.1',
     encontro: 'M5 5l14 14M19 5 5 19M5 5h3M5 5v3M19 5h-3M19 5v3', regiao: 'M3 19l6-10 4 6 2.5-3.5L21 19H3zM16.5 7a1.8 1.8 0 1 0 0-.1',
@@ -241,7 +242,7 @@ const Gerador = (() => {
       let rp = null;
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
-      if (rp && comum.pixel && Pixelizar.vale(L, E.plano)) {
+      if (rp && !L.previaPx && comum.pixel && Pixelizar.vale(L, E.plano)) {
         // (lote 275) a prévia do lugar desenha no tamanho dela (o interior com a margem em volta): o desenho volta para
         // 12 pontos por quadrado antes de ser lido, e a imagem em pixel cobre a prévia inteira, com a margem
         const pelaPrevia = (q, c) => {
@@ -567,7 +568,7 @@ const Gerador = (() => {
     else { offVelho = [0, nH]; rows += nH; cols = Math.max(cols, nW); }
     const velhoPx = sc.px;
     moverTudo(sc, offVelho[0] * c, offVelho[1] * c);
-    if (Array.isArray(sc.andaresJ)) for (const x of sc.andaresJ) { x.x0 += offVelho[0]; x.x1 += offVelho[0]; }
+    if (Array.isArray(sc.andaresJ)) for (const x of sc.andaresJ) { x.x0 += offVelho[0]; x.x1 += offVelho[0]; if (x.y1 != null) { x.y0 += offVelho[1]; x.y1 += offVelho[1]; } }
     // o que era do mapa de antes (para continuar os muros, as cercas e os morros que chegam na emenda)
     const velhos = { walls: sc.walls.slice(), shapes: sc.shapes.slice() };
     moverTudo(novo, offNovo[0] * c, offNovo[1] * c);

@@ -1696,7 +1696,7 @@ const Furtividade = (() => {
     for (const w of p.paredes) {
       if (Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 0.05) continue;
       const k2 = w.secret ? 'door' : (w.k || 'wall');
-      sc.walls.push(Object.assign({ id: uid('wl'), k: k2, x1: w.x1 * c, y1: w.y1 * c, x2: w.x2 * c, y2: w.y2 * c, open: !!w.open, locked: !!w.locked, secret: !!w.secret }, w.fech ? { fech: w.fech } : null));
+      sc.walls.push(Object.assign({ id: uid('wl'), k: k2, x1: w.x1 * c, y1: w.y1 * c, x2: w.x2 * c, y2: w.y2 * c, open: !!w.open, locked: !!w.locked, secret: !!w.secret }, w.fech ? { fech: w.fech } : null, w.inv ? { inv: true } : null));
     }
     for (const o of p.objetos) if (Props.P[o.id]) {
       const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.armadilha || !!Props.P[o.id].marca || !!o.oculto);      // (lote 141: o alçapão da base, escondido)
@@ -2034,5 +2034,5 @@ const Furtividade = (() => {
     feito: sc => `"${sc.name}" criada.`,
   }, semPartes);
   const ehFurtivo = id => IDS.includes(id);
-  return { plano, mobiliar, encosta, canto, solto, noMeio, caminhoLivre, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
+  return { plano, mobiliar, encosta, canto, solto, noMeio, caminhoLivre, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, escadas, fim, montar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
 })();

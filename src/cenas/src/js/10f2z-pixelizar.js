@@ -148,6 +148,7 @@ const Pixelizar = (() => {
     return o;
   }
   function plano(p, pint) {
+    if (p.pxPronto) return Object.assign({}, p.pxPronto, { o: p.pxPronto.o.slice() });      // (lote 464) o forte já escreve o chão, a altura e as peças
     p = comOLugar(p);
     // (lote 264) o desenho do gerador pode ter uma margem em volta do plano (o interior): o chão é lido no desenho
     // inteiro, o plano trabalha no miolo e no fim tudo volta para o tamanho do desenho, com as peças deslocadas
@@ -1303,7 +1304,7 @@ const Pixelizar = (() => {
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo',
-    'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'torre']);      // (lote 428) a prévia da furtividade também em pixel (a cena já era)
+    'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'torre', 'forte']);      // (lote 428) a prévia da furtividade também em pixel (a cena já era)
   const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.W && p.H);
   // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
   // sobe a imagem pintada de sempre

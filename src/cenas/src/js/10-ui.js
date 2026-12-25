@@ -1031,7 +1031,7 @@ const UI = (() => {
      limitada, só vê o que o token dele vê). */
   function andaresJuntos(sc) {
     const A = sc && sc.andaresJ; if (!A || A.length < 2) return null;
-    const ir = a => { const c = sc.cell; App.view.z = Math.min(App.view.z || 1, 3); Render.centerOn((a.x0 + a.x1) / 2 * c, sc.rows * c / 2); Render.request(); };
+    const ir = a => { const c = sc.cell, q = Render.cv.getBoundingClientRect(); App.view.z = a.y1 != null ? clamp(Math.min(q.width / ((a.x1 - a.x0 + 4) * c), q.height / ((a.y1 - a.y0 + 5) * c)), 0.1, 3) : Math.min(App.view.z || 1, 3); Render.centerOn((a.x0 + a.x1) / 2 * c, (a.y1 != null ? (a.y0 + a.y1) / 2 : sc.rows / 2) * c); Render.request(); };
     return h('div', { class: 'andares-b', role: 'group', 'aria-label': 'Andares desta cena', id: 'andaresJ' },
       h('span', { class: 'andar-rot', text: 'Andares:' }),
       A.slice().reverse().map(a => h('button', { type: 'button', class: 'andar-b', 'data-andarj': String(a.n), title: 'Ver o ' + a.nome, onclick: () => ir(a) }, h('span', { text: a.nome.charAt(0).toUpperCase() + a.nome.slice(1) }))),

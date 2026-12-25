@@ -28,7 +28,7 @@ const PixelMapa = (() => {
   /* pixels de arte por quadrado (lote 420: 16 nos mapas de até 8000 quadrados — o dobro de detalhe; 8 nos maiores, para não
      pesar no notebook). Escolhido a cada desenho, no começo do desenhar0. */
   let S = 8;
-  const sDe = px => (px && px.W * px.H <= 8000 ? 16 : 8);
+  const sDe = px => (px && !px.pv && px.W * px.H <= 8000 ? 16 : 8);      // (pv: a prévia da janela, mais leve)
   const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
   const PAL = {};
   Object.entries({
@@ -491,7 +491,7 @@ const PixelMapa = (() => {
       const cx = Math.min(CW - 1, Math.max(0, ((x + wx) / B) | 0)), cy = Math.min(CH - 1, Math.max(0, ((y + wy) / B) | 0));
       L[y * PW + x] = A[cy * CW + cx];
     }
-    const FH = Math.max(4, Math.round(S / 2)), src = new Uint8ClampedArray(D);      // (lote 421: a face na escala do detalhe)
+    const FH = Math.max(4, Math.round(S * (px.fa > 0 && px.fa <= 1 ? px.fa : 0.5))), src = new Uint8ClampedArray(D);      // (lote 421: a face na escala do detalhe)
     const mul = (i, f, cor) => { const k = i * 4; if (cor) { D[k] = cor[0]; D[k + 1] = cor[1]; D[k + 2] = cor[2]; return; } D[k] = src[k] * f; D[k + 1] = src[k + 1] * f; D[k + 2] = src[k + 2] * f; };
     const FACE = [[64, 56, 52], [84, 74, 66], [104, 92, 80], [124, 112, 98]];
     // (lote 394) a face pega o jeito do chão de cima: terra no barranco, areia na duna, gelo na neve, tijolo na cidade
@@ -880,6 +880,119 @@ const PixelMapa = (() => {
       for (const [gx, gy, gr] of gaps || []) circ(m, P8(gx), P8(gy), P8(gr), 0);
       const anda = linha(caixa(m.x0, m.y0, m.x0 + m.w, m.y0 + m.h, PW, PH), pts, Math.max(2.4, P8(w) * 0.4), !!fech);
       return { m, cor: (x, y, i, j) => (borda(m, i, j) ? ameia(x, y) : anda && dentro(anda, x, y) ? PAL.K1 : muroCor(x, y)) };
+    }
+    /* (lote 464) AS PEÇAS DOS FORTES, com altura: o topo sobe na tela e a face da frente aparece embaixo dele (a mesma luz do resto).
+       · ['mf', largura, fechada, [x, y, …], [[x, y, raio] dos portões], altura, estilo] a muralha, com o caminho da ronda em cima;
+       · ['tf', x, y, raio, forma, altura, estilo, telhado, ângulo] a torre: 'r' redonda, 'q' quadrada, 'o' oitavada, 't' em trevo,
+         'g' em gota (a quina contra o inimigo), 'l' em losango, 'm' meia-lua aberta para dentro;
+       · ['fac', x0, y0, x1, y1, estilo, meia largura do portão, cor da marca] a fachada talhada na rocha, com o portão;
+       · ['run', x, y, raio, cor, desenho] o círculo de runas no chão; ['fal', x0, y0, x1, y1, 'L'|'a'] a queda de lava ou de água;
+       · ['pal', larg, [x, y, …], [[x, y, raio]], altura] a paliçada de estacas; ['disco', x, y, raio, cor] a marca que flutua. */
+    const FPAL = {      // [junta, face escura, face, face clara, topo, ameia, faixa]
+      coroa: ['#4a4c58', '#6d7080', '#878b9b', '#a3a7b5', '#8f93a1', '#c6cad4', '#2f5f9e'], anao: ['#24262e', '#3d404b', '#535763', '#6d727e', '#5a5e69', '#8f949f', '#c9862f'],
+      ruina: ['#4c463a', '#6f6857', '#8b8370', '#a89f89', '#958d79', '#c0b8a0', '#6f8a4a'], sal: ['#9a9a9e', '#bfc0c4', '#d9dadd', '#eeeff0', '#dcdde0', '#ffffff', '#c9a23c'],
+      orc: ['#1e1a1c', '#372e2f', '#4a3e3d', '#61524d', '#4f4340', '#7d6a60', '#b8351f'], kitsune: ['#8f8a86', '#d2ccc4', '#e9e4dc', '#f6f3ee', '#4a4f5e', '#6a7184', '#a3222e'],
+      areia: ['#7a5f3c', '#a98755', '#c4a16b', '#dcbd86', '#cba972', '#ecd5a4', '#2f7a86'], vampiro: ['#1d1b26', '#343044', '#474259', '#5f5976', '#4c4760', '#7f789a', '#8c1730'], madeira: ['#3a2616', '#5b3c22', '#7a5230', '#98693f', '#8a5e38', '#b98753', '#8c1f1f'] };
+    const fpal = {}; const FP = e => fpal[e] || (fpal[e] = (FPAL[e] || FPAL.coroa).map(hx));
+    // a máscara do topo ganha a face de fh pontos por baixo → { m, dep } (dep: 0 no topo, 1… na face)
+    function comFace(t, fh) {
+      if (!t) return null; const y1 = Math.min(PH, t.y0 + t.h + fh), m = caixa(t.x0, t.y0, t.x0 + t.w, y1, PW, PH); if (!m) return null; const dep = new Uint8Array(m.w * m.h);
+      for (let i = 0; i < m.w; i++) { let d = -1; for (let j = 0; j < m.h; j++) { const k = j * m.w + i, x = m.x0 + i, y = m.y0 + j; if (dentro(t, x, y)) { m.d[k] = 1; d = 0; } else if (d >= 0 && d < fh) { d++; m.d[k] = 1; dep[k] = d; } else d = -1; } }
+      return { m, dep };
+    }
+    const vezes = (c, f) => [Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f)];
+    // a pedra da face: as fiadas desencontradas, a faixa da cor do povo, as seteiras e a sombra no pé
+    function faceF(P, est, x, y, d, fh, sd) {
+      const U = S / 8, fi = Math.max(2, Math.round(3 * U)), bl = Math.max(4, Math.round(6 * U)), l = Math.floor((d - 1) / fi), X = x + (l % 2) * (bl >> 1), h = 0.93 + 0.13 * h32(Math.floor(X / bl), l + sd, 611), t = d / fh;
+      if (d === fh) return [30, 28, 32]; if (d === 1) return vezes(P[0], 0.8);
+      if (est === 'madeira') { const k = x % Math.max(3, Math.round(3 * U)); return vezes(k === 0 ? P[0] : k === 1 ? P[3] : P[2], (1.05 - 0.4 * t) * h); }
+      if (fh > 7 * U && d > 1.5 * U && d <= 3 * U && est !== 'ruina') return vezes(P[6], ((x + d) & 3) === 0 ? 1.25 : 1);
+      if (fh > 8 * U && d > 4 * U && d < 7.4 * U && (x + sd * 7) % Math.round(14 * U) < Math.max(1, U)) return [18, 16, 22];
+      if ((d - 1) % fi === 0 || X % bl === 0) return vezes(P[0], 1.05 - 0.25 * t);
+      if (est === 'ruina' && vnoise(x, y, 5, 613) > 0.62) return h32(x, y, 615) < 0.5 ? [86, 112, 58] : [104, 130, 70];
+      return vezes(t < 0.3 ? P[3] : t < 0.7 ? P[2] : P[1], h);
+    }
+    function muroF(o) {
+      const [, w, fech, flat, gaps, alt, est] = o, P = FP(est), fh = Math.max(2, Math.round(P8(alt || 1))), pts = []; for (let i = 0; i + 1 < flat.length; i += 2) pts.push([P8(flat[i]), P8(flat[i + 1]) - fh]);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), hw = P8(w) / 2 + 2, t = linha(caixa(Math.min(...xs) - hw, Math.min(...ys) - hw, Math.max(...xs) + hw, Math.max(...ys) + hw, PW, PH), pts, P8(w), !!fech); if (!t) return { m: null };
+      for (const [gx, gy, gr] of gaps || []) circ(t, P8(gx), P8(gy) - fh, P8(gr), 0);
+      const anda = linha(caixa(t.x0, t.y0, t.x0 + t.w, t.y0 + t.h, PW, PH), pts, Math.max(3, P8(w) - Math.max(4, P8(0.5))), !!fech), r = comFace(t, fh); if (!r) return { m: null }; const U = S / 8, am = Math.max(2, Math.round(3 * U)), tj = est === 'kitsune';
+      return { m: r.m, contorno: null, cor: (x, y, i, j) => {
+        const d = r.dep[j * r.m.w + i]; if (d) return faceF(P, est, x, y, d, fh, 3);
+        if (tj) return anda && dentro(anda, x, y) ? vezes(P[4], ((x + y) % Math.round(3 * U)) ? 1 : 0.75) : vezes(P[5], 0.9);
+        if (anda && dentro(anda, x, y)) { const g = pedra(x, y, 5, 4, [P[2], P[4], P[3]], P[0], 21, true); if (est === 'ruina' && vnoise(x, y, 6, 617) > 0.66) return [92, 118, 62]; return vezes(g, 0.86); }
+        const borda = !dentro(t, x - 1, y) || !dentro(t, x + 1, y) || !dentro(t, x, y - 1) || !dentro(t, x, y + 1); if (borda) return vezes(P[0], 0.75);
+        return ((Math.floor(x / am) + Math.floor(y / am)) & 1) ? P[5] : vezes(P[1], 0.8);
+      } };
+    }
+    function formaF(f, dx, dy, R, a) {      // a distância até a beira, em partes do raio (menos que 1: dentro)
+      const c = Math.cos(a || 0), s = Math.sin(a || 0), x = dx * c + dy * s, y = -dx * s + dy * c, d = Math.hypot(x, y) / R;
+      if (f === 'q') return Math.max(Math.abs(x), Math.abs(y)) / R; if (f === 'l') return (Math.abs(x) + Math.abs(y)) / (R * 1.25);
+      if (f === 'o') return Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) * 0.7071) / (R * 0.96);
+      if (f === 't') return Math.min(...[0, 1, 2, 3].map(k => Math.hypot(x - Math.cos(k * 1.5708 + 0.7854) * R * 0.46, y - Math.sin(k * 1.5708 + 0.7854) * R * 0.46) / (R * 0.58)), Math.max(Math.abs(x), Math.abs(y)) / (R * 0.5));
+      if (f === 'g') return x > 0 ? Math.max(Math.abs(y) / R + (x / R) * 0.62, x / (R * 1.6)) : d; if (f === 'm') return x < -R * 0.15 ? 2 : d; return d;
+    }
+    function torreF(o) {
+      const [, x, y, r, fm, alt, est, tel, ang] = o, P = FP(est), fh = Math.max(2, Math.round(P8(alt || 2))), X = P8(x), Y = P8(y) - fh, R = P8(r), a = (ang || 0) * Math.PI / 180, M = R * 1.7 + 2, t = caixa(X - M, Y - M, X + M, Y + M, PW, PH); if (!t) return { m: null };
+      const F = (xx, yy) => formaF(fm, xx + 0.5 - X, yy + 0.5 - Y, R, a); for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) if (F(t.x0 + i, t.y0 + j) <= 1) t.d[j * t.w + i] = 1;
+      const q = comFace(t, fh); if (!q) return { m: null }; const U = S / 8, am = Math.max(2, Math.round(3 * U)), pal = tel && ROOF[tel], ld = fm === 'r' || fm === 'g' || fm === 't' ? 12 : fm === 'o' ? 8 : 4, sd = Math.round(x * 3 + y);
+      return { m: q.m, contorno: null, cor: (xx, yy, i, j) => {
+        const d = q.dep[j * q.m.w + i], dx = xx + 0.5 - X, dy = yy + 0.5 - Y;
+        if (d) { const cv = fm === 'q' || fm === 'l' ? 1 : Math.max(0.55, 1.06 - 0.42 * Math.pow(clamp(dx / R, -0.4, 1), 2) - (dx > 0 ? 0.12 * dx / R : 0)); return vezes(faceF(P, est, xx, yy, d, fh, sd), cv); }      // (a face redonda escurece para os lados)
+        const k = F(xx, yy), e = 1 - 1.4 / R; if (k > e) return vezes(P[0], 0.7);
+        if (pal) {      // o telhado em gomos, com a ponta clara e as fileiras de telha
+          const g = Math.atan2(dy, dx) + Math.PI, s = Math.floor(g / (6.2832 / ld)), luz = Math.cos((s + 0.5) * 6.2832 / ld - Math.PI + 2.36), dd = Math.hypot(dx, dy), q2 = (g / (6.2832 / ld)) % 1; if (dd < 1.6 * U) return [236, 206, 120];
+          const c = pal[luz > 0.55 ? 3 : luz > 0 ? 2 : luz > -0.55 ? 1 : 0]; return vezes(c, (q2 < 0.06 && dd > 3 * U ? 0.8 : 1) * (Math.floor(dd) % Math.max(2, Math.round(3 * U)) === 0 ? 0.84 : 1));
+        }
+        const bei = 1 - Math.max(3.4 * U, 3) / R; if (k > bei) return ((Math.floor((Math.atan2(dy, dx) + 4) * R / am)) & 1) ? P[5] : vezes(P[1], 0.75);
+        if (k > bei - 1.2 / R) return vezes(P[0], 0.8);
+        if (R > 9 * U && Math.abs(dx) < 2.6 * U && Math.abs(dy + R * 0.12) < 2.6 * U) return Math.max(Math.abs(dx), Math.abs(dy + R * 0.12)) > 1.7 * U ? [84, 56, 32] : [138, 96, 54];      // o alçapão
+        if (est === 'ruina' && vnoise(xx, yy, 5, 619) > 0.62) return [92, 118, 62]; return vezes(pedra(xx, yy, 5, 4, [P[2], P[4], P[3]], P[0], 23 + sd, true), 0.88);
+      } };
+    }
+    function fachadaF(o) {
+      const [, x0, y0, x1, y1, est, gw, marca] = o, P = FP(est), m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; const U = S / 8, cx = P8((x0 + x1) / 2), G = P8(gw || 1.5), H = m.h, cm = hx(marca || '#ffb24a');
+      m.d.fill(1); const L = m.w / 2; for (let j = 0; j < H; j++) for (let i = 0; i < m.w; i++) { const dx = Math.abs(m.x0 + i + 0.5 - cx), alto = H * (1 - Math.min(1, dx / L) * 0.42) + (Math.floor(dx / (P8(1.1))) % 2 ? 0 : 2 * U); if (H - j > alto) m.d[j * m.w + i] = 0; }      // o alto em degraus, mais alto no meio
+      return { m, contorno: vezes(P[0], 0.6), cor: (x, y, i, j) => {
+        const dx = x + 0.5 - cx, ad = Math.abs(dx), b = H - j, arco = G + 3.5 * U, topo = H * 0.62;      // b: a altura desde o chão
+        const noArco = ad < G && b < topo * (1 - 0.32 * Math.pow(ad / G, 2)), moldura = ad < arco && b < (topo + 3.5 * U) * (1 - 0.3 * Math.pow(ad / arco, 2));
+        if (noArco) { if (b > topo * 0.62 && (Math.floor(ad / (2 * U)) % 2 === 0 || Math.floor(b / (2.4 * U)) % 2 === 0)) return [92, 94, 104]; return b < 2 * U ? [58, 50, 46] : [22, 17, 18]; }      // a boca do salão, com a grade levantada
+        if (moldura) { const g = Math.floor((Math.atan2(b, dx) + 9) * 5); return Math.abs(ad - arco) < 1.2 * U ? vezes(P[0], 0.8) : g % 2 ? P[6] : vezes(P[6], 0.78); }
+        if (ad > arco + 4 * U && ad < arco + 11 * U) {      // o guardião de pedra, em pé num pedestal
+          const u = ad - arco - 7.5 * U, v = b / (H * 0.6); if (v < 0.16) return Math.abs(u) < 3.4 * U ? P[3] : P[1]; const larg = v < 0.62 ? 2.6 : v < 0.74 ? 3 : v < 1 ? 1.7 : 0; if (Math.abs(u) < larg * U) { if (v > 0.8 && v < 0.88 && Math.abs(Math.abs(u) - 0.8 * U) < 0.5 * U) return cm; return u * Math.sign(dx) < -0.6 * U ? P[5] : u * Math.sign(dx) < 1 * U ? P[4] : P[1]; } return vezes(P[0], 0.85);
+        }
+        const pil = P8(1.7), pr = (ad - arco - 12 * U) % pil; if (ad > arco + 11 * U && pr >= 0 && pr < 3 * U) return pr < U ? P[5] : pr < 2 * U ? P[3] : P[1];
+        const alto = H * (1 - Math.min(1, ad / L) * 0.42); if (b > alto - 3 * U) return P[5]; if (b > alto - 4.2 * U) return P[0]; if (b > alto - 6 * U) return ((x >> 1) + (b >> 1)) % 3 === 0 ? cm : P[6];
+        if (ad > arco + 11 * U && b > H * 0.24 && b < H * 0.42 && pr > 6 * U && pr < 8.4 * U) return [250, 190, 92];      // as janelas acesas
+        return faceF(P, est, x, y, Math.max(2, H - Math.round(b * 0.98)), H + 6, 5);
+      } };
+    }
+    function runasF(o) {
+      const [, x, y, r, cor, des] = o, X = P8(x), Y = P8(y), R = P8(r), U = S / 8, C1 = hx(cor || '#ffb24a'), m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R); if (!m) return { m }; const n = des || 6;
+      const em = (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (Math.abs(d - R * 0.95) < U * 0.8 || Math.abs(d - R * 0.72) < U * 0.6 || Math.abs(d - R * 0.3) < U * 0.6) return 1;
+        if (d > R * 0.76 && d < R * 0.91) { const g = Math.floor((a + 3.1416) / 6.2832 * n * 4), u = ((a + 3.1416) / 6.2832 * n * 4) % 1, v = (d / R - 0.76) / 0.15; return h32(g, Math.floor(u * 3) + Math.floor(v * 3) * 5, 623) < 0.5 && u > 0.15 && u < 0.85 ? 2 : 0; }
+        if (d < R * 0.72 && d > R * 0.3) for (let k = 0; k < n; k++) { const b = k / n * 6.2832 - 1.5708, c = b + 6.2832 * 2 / n, ax = Math.cos(b) * R * 0.72, ay = Math.sin(b) * R * 0.72, bx = Math.cos(c) * R * 0.72, by2 = Math.sin(c) * R * 0.72, L = Math.hypot(bx - ax, by2 - ay) || 1; if (Math.abs((dx - ax) * (by2 - ay) - (dy - ay) * (bx - ax)) / L < U * 0.55) return 1; } return 0; };
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i] && !em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 0;
+      return { m, contorno: null, cor: (xx, yy) => (em(xx, yy) === 2 ? vezes(C1, 1.35) : h32(xx, yy, 625) < 0.2 ? vezes(C1, 1.3) : C1) };
+    }
+    function quedaF(o) {
+      const [, x0, y0, x1, y1, k] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; m.d.fill(1); const lv = k === 'L', c = (lv ? ['#8c2410', '#d4461a', '#ff8a2a', '#ffd86a'] : ['#2f5f8a', '#4a86b4', '#8cc0de', '#eef8ff']).map(hx), U = S / 8;
+      return { m, contorno: null, cor: (x, y, i, j) => { if (i < U || i >= m.w - U) return c[0]; if (j >= m.h - 2 * U) return (x + y) & 1 ? c[3] : c[2]; const n = vnoise(x * 2.4, y * 0.45, 5, 627); return n > 0.7 ? c[3] : n > 0.48 ? c[2] : n > 0.25 ? c[1] : c[0]; } };
+    }
+    function palicadaF(o) {
+      const [, w, flat, gaps, alt] = o, P = FP('madeira'), fh = Math.max(2, Math.round(P8(alt || 0.8))), pts = []; for (let i = 0; i + 1 < flat.length; i += 2) pts.push([P8(flat[i]), P8(flat[i + 1]) - fh]);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), hw = P8(w) / 2 + 2, t = linha(caixa(Math.min(...xs) - hw, Math.min(...ys) - hw, Math.max(...xs) + hw, Math.max(...ys) + hw, PW, PH), pts, P8(w), false); if (!t) return { m: null };
+      for (const [gx, gy, gr] of gaps || []) circ(t, P8(gx), P8(gy) - fh, P8(gr), 0); const U = S / 8, e = Math.max(3, Math.round(3.4 * U));
+      for (let i = 0; i < t.w; i++) { const k = (t.x0 + i) % e, falta = Math.abs(k - (e - 1) / 2) > e * 0.28 ? Math.round(1.6 * U) : 0; if (falta) for (let j = 0, n = 0; j < t.h && n < falta; j++) if (t.d[j * t.w + i]) { t.d[j * t.w + i] = 0; n++; } }      // as pontas
+      const q = comFace(t, fh); if (!q) return { m: null };
+      return { m: q.m, contorno: [36, 22, 12], cor: (x, y, i, j) => { const d = q.dep[j * q.m.w + i], k = x % e, v = 0.88 + 0.22 * h32(Math.floor(x / e), Math.floor(y / P8(2)), 629); if (!d) return vezes(k === 0 ? P[1] : k < e / 2 ? P[5] : P[4], v); if (Math.abs(d - fh * 0.45) < U * 0.8) return [92, 78, 58]; return vezes(k === 0 ? P[0] : k < e / 2 ? P[3] : P[2], v * (1.02 - 0.35 * d / fh)); } };
+    }
+    // a marca que flutua por cima do forte: um disco partido, com o brilho e a sombra embaixo
+    function discoF(o) {
+      const [, x, y, r, cor] = o, X = P8(x), Y = P8(y), R = P8(r), U = S / 8, C1 = hx(cor || '#bfe6ff'), m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R); if (!m) return { m };
+      const fen = (dx, dy) => { const u = dx * 0.8 + dy * 0.6, v = -dx * 0.6 + dy * 0.8 + (Math.abs(((u / (5 * U)) % 2 + 2) % 2 - 1) - 0.5) * 4 * U - R * 0.12; return Math.abs(v) < 1.3 * U || (u > R * 0.2 && Math.abs(v - (u - R * 0.2) * 0.8) < 1.1 * U); }, crat = (dx, dy) => [[-0.4, -0.34, 0.2], [0.3, -0.5, 0.13], [-0.2, 0.5, 0.16], [0.52, 0.12, 0.11], [0.02, -0.12, 0.1]].some(c => Math.hypot(dx - c[0] * R, dy - c[1] * R) < c[2] * R);
+      for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const dx = m.x0 + i + 0.5 - X, dy = m.y0 + j + 0.5 - Y; if (fen(dx, dy)) m.d[j * m.w + i] = 0; }
+      return { m, contorno: vezes(C1, 0.45), cor: (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy); const luz = 1.12 - 0.22 * (dx + dy) / R; if (d > R * 0.9) return vezes(C1, 0.78); return vezes(C1, crat(dx, dy) ? luz * 0.78 : luz + 0.05 * h32(xx >> 1, yy >> 1, 631)); } };
     }
     // (lote 390) a escada escavada na rocha (ou a rampa): degraus de pedra, com as laterais escuras. o[5]: 'h' (degraus
     // deitados, sobe para o norte ou o sul) ou 'v'; o[6]: 'rampa' (lisa, de terra batida)
@@ -1480,9 +1593,9 @@ const PixelMapa = (() => {
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (pega(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * h32(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
     }
-    const FAZ = { cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
-    const SOMBRA = { cm: [0, 1, 0.75], cp: [0, 0, 1], navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
-    const ORDEM = { cm: -0.5, cp: 1.05, navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
+    const FAZ = { mf: muroF, tf: torreF, fac: fachadaF, run: runasF, fal: quedaF, pal: palicadaF, disco: discoF, cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
+    const SOMBRA = { mf: [4, 2, 0.6], tf: [7, 3, 0.55], fac: [2, 4, 0.6], run: [0, 0, 1], fal: [0, 0, 1], pal: [3, 2, 0.6], disco: [4, 9, 0.5], cm: [0, 1, 0.75], cp: [0, 0, 1], navio: [3, 4, 0.6], flora: [1, 1, 0.7], X: [2, 3, 0.6], F: [1, 1, 0.65], V: [1, 2, 0.6], S: [1, 1, 0.7], d: [0, 0, 1], i: [0, 0, 1], r: [0, 0, 1], j: [0, 0, 1], w: [0, 1, 0.7], z: [1, 1, 0.75], m: [2, 3, 0.6], O: [0, 0, 1], A: [0, 0, 1], I: [0, 0, 1], Q: [1, 1, 0.7], G: [0, 0, 1], E: [0, 0, 1], Y: [2, 3, 0.6], R: [1, 2, 0.6], M: [1, 2, 0.55], x: [1, 1, 0.7], h: [2, 3, 0.62], b: [3, 4, 0.62], q: [4, 5, 0.55], o: [3, 4, 0.55], c: [3, 4, 0.6], W: [3, 4, 0.6], B: [0, 3, 0.55], T: [2, 3, 0.55], s: [1, 2, 0.6], v: [1, 2, 0.6], f: [1, 2, 0.6], J: [1, 1, 0.8], Z: [0, 1, 0.85], K: [1, 1, 0.7], U: [0, 0, 1], u: [1, 2, 0.6], C: [2, 3, 0.55], N: [1, 2, 0.65], H: [2, 3, 0.55], D: [0, 2, 0.6], P: [2, 3, 0.55], p: [1, 1, 0.6], k: [1, 2, 0.6], e: [2, 3, 0.6], a: [1, 2, 0.6], l: [0, 1, 0.35], g: [2, 2, 0.6], t: [1, 2, 0.6], n: [1, 1, 0.5] };
+    const ORDEM = { mf: 5, tf: 6, fac: 4.5, run: 0.14, fal: 1.2, pal: 4.9, disco: 8.6, cm: -0.5, cp: 1.05, navio: 0.9, flora: 7.55, X: 2.9, F: 3.3, V: 3.4, S: 7.3, d: 7.4, i: 7.45, r: 0.3, j: 0.13, w: 4.2, z: 7.35, m: 4.3, O: 0.12, A: 0.15, Q: 6.8, I: 3.6, G: 0.1, E: 0.05, Y: 2.5, M: 4, x: 0.5, B: 0, W: 1, h: 2, c: 2.5, b: 3, q: 5, o: 6, s: 7, v: 7, f: 7, R: 7.5, Z: 7.6, K: 7.7, J: 7.8, T: 8, y: 9, U: 0.2, u: 0.3, N: 3.5, H: 5.5, C: 6.5, D: 0.1, P: 4.5, p: 2.8, k: 3.2, e: 3.3, a: 3.1, l: 1.5, g: 3.4, t: 6.6, n: 7.2 };
     // (lote 428) a escadinha solta: no relevo baixo do campo, a beira de lado (ou a que cai para o norte) não tem face para ver,
     // e a escada ficava parada no meio da rua, sem barranco nenhum. Ela só aparece onde há um muro ou um barranco à vista.
     let baixo = false; if (px.alt && !px.arrimo) { const A = altDe(px); if (A) { baixo = true; for (let k = 0; k < A.length && baixo; k++) if (A[k] > 2 || A[k] < -2) baixo = false; } }
@@ -1493,7 +1606,7 @@ const PixelMapa = (() => {
     const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
     // (lote 400) a sombra pela hora: de manhã cai comprida para o oeste, à tarde para o leste; ao meio-dia, curta; de noite, quase nada
     const HS = { dia: [1, 1], amanhecer: [-2.4, 0.8], entardecer: [2.4, 0.8], noite: [0.45, 0.45], breu: [0.3, 0.3] }[px.hora || (px.noite ? 'noite' : 'dia')] || [1, 1];
-    const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('')), alto = new Uint8Array(PW * PH);
+    const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('').concat(['mf', 'tf', 'fac', 'pal'])), alto = new Uint8Array(PW * PH);
     for (const o of lista) {
       if (o[0] === 'y') continue;
       let r; try { r = FAZ[o[0]](o); } catch (e) { continue; }
@@ -2442,10 +2555,11 @@ const PixelMapa = (() => {
   // (lote 295) o deslocamento de cada plano: ox (só para a direita) ou [ox, oy]
   /* (lote 430) uma peça do mapa andando (dx, dy) quadrados, de qualquer tipo: antes, ao juntar os andares, só alguns tipos andavam
      (o tapete, o poço, o canteiro e as lanternas dos outros andares caíam todos em cima do primeiro) */
-  const DOIS = new Set(['b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
+  const DOIS = new Set(['fac', 'fal', 'b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
   function andaPeca(n, dx, dy) {
     const f1 = v => +v.toFixed(2), par = l => (l || []).map((v, i) => f1(v + (i % 2 ? dy : dx)));
-    if (n[0] === 'W') { n[3] = par(n[3]); n[4] = (n[4] || []).map(g => [f1(g[0] + dx), f1(g[1] + dy), g[2]]); return n; }
+    if (n[0] === 'pal') { n[2] = par(n[2]); n[3] = (n[3] || []).map(g => [f1(g[0] + dx), f1(g[1] + dy), g[2]]); return n; }
+    if (n[0] === 'W' || n[0] === 'mf') { n[3] = par(n[3]); n[4] = (n[4] || []).map(g => [f1(g[0] + dx), f1(g[1] + dy), g[2]]); return n; }
     if (typeof n[1] === 'number') { n[1] = f1(n[1] + dx); n[2] = f1(n[2] + dy); }
     if (DOIS.has(n[0])) { n[3] = f1(n[3] + dx); n[4] = f1(n[4] + dy); }
     if (n[0] === 'cm') n[4] = par(n[4]);
@@ -2475,7 +2589,7 @@ const PixelMapa = (() => {
       });
       const c = altCod(alt); if (c) out.alt = c;
     }
-    for (const k of ['est', 'noite', 'muros']) if (planos[0][k] != null) out[k] = planos[0][k];
+    for (const k of ['est', 'noite', 'muros', 'fa']) if (planos[0][k] != null) out[k] = planos[0][k];
     // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
     const bios = [];
     planos.forEach((px, k) => {

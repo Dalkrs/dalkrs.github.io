@@ -369,6 +369,19 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### Os fortes (lote 464)
+
+"Gerar um lugar… → Fortes e ruínas → Forte" (`src/cenas/src/js/10gca-fortes.js`). Três plantas: `montanha` (Anões), `morro` (Coroa) e `ruina` (Saqueadores).
+O terreno escolhe a planta e o mestre pode trocar; "Entradas" liga a segunda entrada. O castelo antigo continua na lista.
+
+- O plano já nasce em pixel: `novo` guarda o chão (`K.C`), as alturas (`K.A`) e as peças (`K.O`), e `fechaPx` escreve `p.pxPronto` (`Pixelizar.plano` devolve esse plano direto).
+- Peças novas em `06z-pixel.js`: `mf` (muralha com face), `tf` (torre: r, q, o, t, g, l, m), `fac` (fachada talhada), `run` (runas), `fal` (queda de lava ou água), `pal` (paliçada), `disco` (marca que flutua). `px.fa` é a altura do paredão por nível.
+- As paredes das muralhas e das torres são invisíveis (`inv`): barram o passo e a visão, e o desenho vem das peças.
+- Os andares ficam na mesma cena, em colunas à direita (`arruma`). `andaresJ` ganhou `y0`/`y1` (andares empilhados); a barra Andares aproxima a câmera do andar.
+- Térreo e andares cabem em 8.000 quadrados, para o desenho sair a 16 pontos por quadrado. `px.pv` desenha a 8 (só na prévia).
+- Um lugar com `previaPx: true` desenha a própria prévia em pixel.
+- Teste: `src/cenas/test/lote464.js` (18 fortes: chega em toda sala a pé, nada fora do mapa, escadas de ida e volta, a janela).
+
 ### O passo a passo na tela, a disputa opcional e a pancada em V (lote 463)
 
 - `10i8x-passos.js` (`Passos`): a faixa que diz o que clicar agora. `mostra(dono, { tit, passos: [{ n, d, ok }], i, nota, botoes, volta, cancela })` e `tira(dono)`. Usam: `Arremesso` (arr), `GolpeEsp` (gesp), `HabAcao` (hab) e `EfeitosMestre` (efm). `canto`, `caixa`, `escolhido` e `nome` marcam no mapa o que dá para escolher; `naTela` só mostra ao jogador o que ele enxerga.
