@@ -100,9 +100,16 @@ const GolpeEsp = (() => {
     if (!t || !g || !g.bar || !(g.q > 0)) return; const i = (t.bars || []).findIndex(b => b.on && b.n === g.bar); if (i < 0) return;
     Act.barSet(t, i, '-' + Math.round(g.q));
   }
+  /* (lote 461) O golpe que veio de uma habilidade: quem leva, leva o dano e as condições dela. habs: 'quem|golpe' → { h, sp, g }, no
+     aparelho do mestre. Nos que já foram decididos numa disputa, a janela de sempre, com o tier dela; nos outros, o confronto. */
+  const habs = new Map(), PROPRIO = new Set(['orbita', 'petalas']), chHab = (de, g) => de + '|' + (PROPRIO.has(g) ? g : ''), DECIDIDO = /^(choque|rebate|contra|duelo|umcorte|correntes|infernais|roda|punho|alto|carregar|soltar)$/;
+  function pelaHab(H, de, l, ex) {
+    const sp = JSON.parse(JSON.stringify(H.sp)), jv = ex && ex.jv; delete sp.ge; sp.m = 'alvo'; if (jv) delete sp.mv; const mvOff = !jv && !sp.mv; if (mvOff) sp.mv = { k: 'empurra', d: 2 }; const org = (ex && ex.org) || (T(de) ? cen(T(de)).slice(0, 2) : null);
+    HabAcao.resolver({ de, hab: Object.assign({ id: H.h.id, nome: H.h.nome, grau: H.h.grau || 1, texto: String(H.h.desc || '').split('\n')[0] }, HabAcao.extrasHab(H.h), { mk: 'nada' }), sp, mvOff, org, fxFeito: true, x: Math.round(cen(l[0])[0]), y: Math.round(cen(l[0])[1]), area: null, alvos: l.map(t => t.id).slice(0, 12) });
+  }
   function leva(nome, de, dn, lista, notas, c, ex) {
-    const cena = Store.S.current, ids = lista.map(t => t.id); if (!ids.length) return;
-    setTimeout(() => { const l = ids.map(T).filter(Boolean); if (Store.S.current !== cena || !l.length) return;      // (deixa ver o golpe antes da janela)
+    const cena = Store.S.current, ids = lista.map(t => t.id); if (!ids.length) return; const H = habs.get(chHab(de, ex && ex.g)), sH = H && H.sp; if (H) { nome = H.h.nome; if (sH.d) dn = sH.d; const q = (sH.c || []).find(z => z[3] !== 's'); if (q) c = q[0]; }
+    setTimeout(() => { const l = ids.map(T).filter(Boolean); if (Store.S.current !== cena || !l.length) return; if (H && T(de) && !DECIDIDO.test(H.g) && (sH.d || sH.cu || (sH.c || []).length)) return pelaHab(H, de, l, ex);      // (deixa ver o golpe antes da janela)
     ChefeMec.janela([{ mec: { k: 'arremesso', n: nome, dn: clamp(Math.round(dn), 1, 5), c: c === undefined ? 'caido' : c, de: de || '', jv: ex && ex.jv ? 1 : 0, org: (ex && ex.org) || (T(de) ? cen(T(de)) : null) } }], null, l.map(t => ({ t, nota: (notas && notas[t.id]) || '' }))); }, 650);
   }
   const cruza = (ax, ay, bx, by, w) => { const rx = bx - ax, ry = by - ay, sx = w.x2 - w.x1, sy = w.y2 - w.y1, d = rx * sy - ry * sx; if (Math.abs(d) < 1e-6) return -1; const u = ((w.x1 - ax) * sy - (w.y1 - ay) * sx) / d, v = ((w.x1 - ax) * ry - (w.y1 - ay) * rx) / d; return u > 0.001 && u < 0.999 && v >= 0 && v <= 1 ? u : -1; };
@@ -135,6 +142,7 @@ const GolpeEsp = (() => {
   function fazer(pl) {
     const sc = Store.scene(); if (!isGM() || !sc) return 0; const a = T(pl.a), b = T(pl.b), c = sc.cell, L = DE[pl.g]; if (!a || (!L && pl.g !== 'soltar')) return 0;
     if (L && L[4].includes('b') && (!b || b.id === a.id)) return 0; if (L && L[4].includes('p') && !(num(pl.x) && num(pl.y))) return 0;
+    if (pl.hab) habs.set(chHab(a.id, pl.g), { h: pl.hab, sp: pl.sp, g: pl.g }); else if (pl.g !== 'soltar') habs.delete(chHab(a.id, pl.g));      // (lote 461)
     const cena = Store.S.current, D = pl.cin ? CIN : 0, nome = pl.nm || (L ? L[1] : 'Golpe carregado'), cor = HEX.test(pl.c || '') ? pl.c : '#5ab8ff', base = { g: pl.g, a: a.id, b: b ? b.id : '', nm: pl.nm || '', c: cor, c2: outra(cor), cin: !!pl.cin };
     const depois = (ms, fn) => setTimeout(() => { if (Store.S.current === cena) fn(Store.scene()); }, D + ms), [ax, ay] = cen(a), [bx, by] = b ? cen(b) : [0, 0];
     /* (lote 459) quem voa sozinho no golpe: antes, o mestre escolhe quantos quadrados e para onde (emp: { q, dir }; {} = o de sempre) */
@@ -226,7 +234,7 @@ const GolpeEsp = (() => {
       if (cur && (cur.token === t.id || (cur.toks || []).includes(t.id)) && t.carga.n < MAX && (tn.round || 1) > t.carga.r) { const r = tn.round, id = t.id; setTimeout(() => { const k = T(id), s2 = Store.scene(); if (k && k.carga && s2.turn.on && s2.turn.round === r && r > k.carga.r) carregar(id, 1); }, 300); }
     }
   }
-  Store.on('commit', vigia); Store.on('scene', () => { vidas.clear(); mais.vidas.clear(); cenas.length = 0; mira = null; painel(); });
+  Store.on('commit', vigia); Store.on('scene', () => { habs.clear(); vidas.clear(); mais.vidas.clear(); cenas.length = 0; mira = null; painel(); });
 
   /* ---------------- o que está acontecendo: o choque, o rebater, o alvo no ar ---------------- */
   function avanca(d, emp) {
@@ -297,14 +305,18 @@ const GolpeEsp = (() => {
   /* ---------------- a mira ---------------- */
   let mira = null;      // { g, passos: ['a', 'b', 'p'…], a, b, al, x, y, p (o mouse), … }
   const ativa = () => !!mira, tiraDica = () => { for (const x of document.querySelectorAll('.toast[data-k="gesp"]')) x.remove(); };
-  const aviso = () => { const k = mira.passos[0], d = mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : (DICA[mira.g] || {})[k] || DICA[k]; toast(`${(DE[mira.g] || [0, NOME[mira.g] || ''])[1]}: ${d} Esc cancela.`, { long: true }); };
+  const aviso = () => { const k = mira.passos[0], d = mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : (DICA[mira.g] || {})[k] || DICA[k]; toast(`${mira.hab ? mira.nm : (DE[mira.g] || [0, NOME[mira.g] || ''])[1]}: ${d} Esc cancela.`, { long: true }); };
   function comecar(o) { if (Arremesso.ativa()) Arremesso.cancelar(); if (EfeitosMestre.ativa()) EfeitosMestre.cancelar(); mira = Object.assign({ p: null }, o, { passos: (o.passos || DE[o.g][4]).filter(k => k === 'p' || !o[k]) }); if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y }; if (!mira.passos.length) return vai(); aviso(); Render.request(); }
   function cancelar() { if (!mira) return false; mira = null; tiraDica(); Render.request(); return true; }
   function vai() { const m = mira; mira = null; tiraDica(); Render.request(); if (m.g === 'noar') return noAr(m.a); if (mais.cliques[m.g]) return mais.cliques[m.g](m);
     if (m.g === 'lamina') { const g = gp(), n = g && g.k === 'laminas' ? g.n - 1 : 0; if (isGM()) mais.lamina(m.x, m.y); else if (Nuvem.pedirArr) Nuvem.pedirArr({ t: 'gol', g: 'lamina', de: m.a, x: Math.round(m.x), y: Math.round(m.y) }); if (n > 0) comecar({ g: 'lamina', a: m.a, passos: ['p'], c: m.c }); return; }
-    if (isGM()) fazer(m); else pedir(m); }
+    if (m.hab && m.fazer) m.fazer(); if (isGM()) fazer(m); else pedir(m); }
+  // (lote 461) a habilidade ligada a um golpe (sp.ge): os cliques de sempre, e só então gasta a barra
+  const daHab = (de, h, sp) => ({ g: sp.ge.g, a: de, nm: String(h.nome || '').slice(0, 40), c: HEX.test(sp.ge.c || '') ? sp.ge.c : (HabAcao.extrasHab(h).cor || '#5ab8ff'), cin: !!sp.ge.cin, r: sp.ge.r || 3, n: sp.ge.n || 5, dom: sp.ge.dom || null, hab: h, sp });
+  function daFicha(t, h, sp, gasta) { if (!DE[sp.ge.g] || SO_MESTRE.has(sp.ge.g)) return false; comecar(Object.assign(daHab(t.id, h, sp), { fazer: gasta })); return true; }
   function clique(p) {
     if (!mira) return false; const sc = Store.scene(), k = mira.passos[0];
+    if (mira.hab && mira.sp.al > 0 && mira.sp.al < 30 && (k === 'p' || k === 'b') && T(mira.a)) { const [ax, ay] = cen(T(mira.a)), q = k === 'b' ? Arremesso.pecaEm(sc, p, 'pessoa') : null; if (Math.hypot(p.x - ax, p.y - ay) > (mira.sp.al + 0.5) * sc.cell + raio(T(mira.a)) + (q ? q.r : 0)) { toast(`Longe demais (até ${mira.sp.al} quadrados).`); return true; } }
     if (k === 'p' && mira.g === 'punho') { const q = Arremesso.pecaEm(sc, p, 'pessoa'); mira.b = q && q.id !== mira.a ? q.id : null; mira.x = p.x; mira.y = p.y; }
     else if (k === 'p') { const o = T(mira.b || mira.a); if (o && Math.hypot(p.x - cen(o)[0], p.y - cen(o)[1]) < sc.cell * 0.9) { toast('Clique um pouco mais longe.'); return true; } mira.x = p.x; mira.y = p.y; }
     else {
@@ -326,7 +338,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- o pedido do jogador ---------------- */
   function pedir(m) {
-    const N = v => (num(v) ? Math.round(v) : null), ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: m.g, de: m.a, b: m.b || '', al: m.al || '', x: N(m.x), y: N(m.y), nm: String(m.nm || '').slice(0, 40), c: m.c, cin: m.cin ? 1 : 0, r: m.r || 3, n: m.n || 5 });
+    const N = v => (num(v) ? Math.round(v) : null), ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: m.g, de: m.a, b: m.b || '', al: m.al || '', x: N(m.x), y: N(m.y), nm: String(m.nm || '').slice(0, 40), c: m.c, cin: m.cin ? 1 : 0, r: m.r || 3, n: m.n || 5, hab: m.hab ? { id: m.hab.id, grau: m.hab.grau || 1 } : null, fx: m.hab && m.hab.faixa ? m.hab.faixa : undefined });
     toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
   }
   function campoGasto(t, g) {
@@ -338,11 +350,12 @@ const GolpeEsp = (() => {
     if (o.g === 'lamina') { const g = gp(sc), t = g && T(g.a); if (g && g.k === 'laminas' && t && (t.owner === quem || t.owner === '*') && num(o.x) && num(o.y)) mais.lamina(o.x, o.y); return true; }      // (o golpe já foi aceito: cada lâmina vai direto)
     const de = sc.tokens.find(t => t.id === o.de), L = DE[o.g]; if (SO_MESTRE.has(o.g) || (o.g === 'golpefinal' && !(de && de.sus))) return false; if (!de || !L || !(de.owner === quem || de.owner === '*')) return false;
     const ve = id => { const t = sc.tokens.find(x => x.id === id); return t && !t.hidden && !t.prop ? t : null; }, pl = { g: o.g, a: de.id, nm: String(o.nm || '').slice(0, 40), c: HEX.test(o.c || '') ? o.c : '#5ab8ff', cin: !!o.cin, n: clamp(Math.round(Number(o.n) || 5), 1, 12), r: clamp(Number(o.r) || 3, 2, 5), gasta: { bar: '', q: 1 } };
+    let H = null; if (o.hab && typeof o.hab.id === 'string') { H = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!H || !H.sp || !H.sp.ge || H.sp.ge.g !== o.g) return false; Object.assign(pl, daHab(de.id, Object.assign({}, H.h, { id: o.hab.id }), H.sp)); }      // (lote 461) o que vale é a ficha
     for (const k of ['b', 'al']) if (L[4].includes(k)) { const t = ve(o[k]); if (!t || t.id === de.id) return false; pl[k] = t.id; }
     if (L[4].includes('p')) { if (!num(o.x) || !num(o.y)) return false; pl.x = o.x; pl.y = o.y; }
     if (o.g === 'punho' && o.b) { const t = ve(o.b); if (t && t.id !== de.id) pl.b = t.id; }
     const [ax, ay] = tokC(de, sc), alvo = pl.b ? T(pl.b) : null, [x, y] = num(pl.x) ? [pl.x, pl.y] : alvo ? tokC(alvo, sc) : [ax, ay];
-    HabAcao.pedidoGrande({ de: de.id, hab: { nome: pl.nm || L[1], texto: (pl.nm ? L[1] + '. ' : '') + L[2], cor: pl.c }, alvos: [pl.al, pl.b].filter(Boolean), sp: {}, soTexto: true, extra: campoGasto(de, pl.gasta), ver: [ax, ay, x, y], aoAceitar: () => fazer(pl) }, quem);
+    HabAcao.pedidoGrande({ de: de.id, hab: { nome: pl.nm || L[1], texto: H && H.h.desc ? String(H.h.desc).split('\n')[0] : (pl.nm ? L[1] + '. ' : '') + L[2], cor: pl.c }, alvos: [pl.al, pl.b].filter(Boolean), sp: {}, soTexto: true, extra: H ? null : campoGasto(de, pl.gasta), ver: [ax, ay, x, y], aoAceitar: () => fazer(pl), fx: H ? HabAcao.faixaDe(o) || undefined : undefined }, quem);
     return true;
   }
 
@@ -365,5 +378,5 @@ const GolpeEsp = (() => {
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Golpes especiais', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] }); const b1 = corpo.querySelector('[data-ge]'); if (b1) setTimeout(() => { try { b1.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }, 60);
   }
-  return { mais, cena: cenaG, LISTA, CIN, op, abrir, fazer, comecar, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, limpaGp, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
+  return { mais, cena: cenaG, LISTA, CIN, op, abrir, fazer, comecar, daFicha, habs, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, limpaGp, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
 })();

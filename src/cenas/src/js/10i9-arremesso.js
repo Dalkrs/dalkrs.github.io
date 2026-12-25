@@ -202,7 +202,7 @@ const Arremesso = (() => {
   /* ---------------- o pedido do jogador ---------------- */
   function pedir(pl, hab) {
     const de = pl.de || (Store.scene().tokens.find(t => ownsTok(t) && !t.prop) || {}).id; if (!de) { toast('Você precisa de um token seu nesta cena.'); return; }
-    const ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'arr', de, modo: pl.modo, ox: Math.round(pl.pc ? pl.pc.x : pl.x), oy: Math.round(pl.pc ? pl.pc.y : pl.y), nada: pl.pc && pl.pc.t === 'nada' ? pl.pc.nada : '', x: Math.round(pl.x), y: Math.round(pl.y), md: pl.md, hab: hab ? { id: hab.id, nome: hab.nome, grau: hab.grau || 1 } : null });
+    const ok = Nuvem.pedirArr && Nuvem.pedirArr({ t: 'arr', de, modo: pl.modo, ox: Math.round(pl.pc ? pl.pc.x : pl.x), oy: Math.round(pl.pc ? pl.pc.y : pl.y), nada: pl.pc && pl.pc.t === 'nada' ? pl.pc.nada : '', x: Math.round(pl.x), y: Math.round(pl.y), md: pl.md, hab: hab ? { id: hab.id, nome: hab.nome, grau: hab.grau || 1 } : null, fx: hab && hab.faixa ? hab.faixa : undefined });
     toast(ok ? 'O pedido foi para o mestre.' : 'A mesa precisa estar no ar para pedir ao mestre.');
   }
   function pedidoDe(quem, o, sc) {
@@ -215,7 +215,7 @@ const Arremesso = (() => {
     const M = MODOS.find(m => m[0] === o.modo), nome = hab ? hab.nome : (pl.pc && pl.pc.id === de.id ? 'Se jogar' : M[1]) + (pl.pc ? ': ' + pl.pc.nome : ''), esc = (o.modo === 'arremessar' && (!sp || sp.arr.md === 'e')) || o.modo === 'pessoa';
     const seg = esc ? UI.kit.field(o.modo === 'pessoa' ? 'Se bater na parede' : 'Como vai', UI.kit.seg('arr-ped', o.modo === 'pessoa' ? pl.par : pl.md, o.modo === 'pessoa' ? [['r', 'Racha'], ['q', 'Quebra']] : [['v', 'Voando'], ['r', 'Rolando']], v => { if (o.modo === 'pessoa') pl.par = v; else pl.md = v; }), 'stack') : null;
     // a prévia no mapa do mestre: de onde e para onde
-    HabAcao.pedidoGrande({ de: de.id, hab: { nome, texto: hab ? String(hab.desc || '').split('\n')[0] : M[2] + '.' }, alvos: [], sp: {}, soTexto: true, extra: seg, ver: [ox, oy, x, y], aoAceitar: () => { if (sp) daHab(pl, hab, Object.assign({}, sp, { arr: Object.assign({}, sp.arr, { md: pl.md }) })); else fazer(pl); } }, quem);
+    HabAcao.pedidoGrande({ de: de.id, hab: { nome, texto: hab ? String(hab.desc || '').split('\n')[0] : M[2] + '.' }, alvos: [], sp: {}, soTexto: true, extra: seg, ver: [ox, oy, x, y], fx: hab ? HabAcao.faixaDe(o) || undefined : undefined, aoAceitar: () => { if (sp) daHab(pl, hab, Object.assign({}, sp, { arr: Object.assign({}, sp.arr, { md: pl.md }) })); else fazer(pl); } }, quem);
     return true;
   }
 

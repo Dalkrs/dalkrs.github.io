@@ -77,6 +77,34 @@ const HabAcao = (() => {
     if (sp.mx > 0) { const [cx, cy] = centro(de, sc); l.sort((a, b) => Math.hypot(...centro(a, sc).map((v, i) => v - [cx, cy][i])) - Math.hypot(...centro(b, sc).map((v, i) => v - [cx, cy][i]))); l = l.slice(0, sp.mx); }
     return l;
   }
+  /* (lote 461) O cenário como alvo (sp.tg: 'c' só ele, 'd' ele ou gente): a árvore, o pilar, a pedra, o objeto, a parede ou a casa
+     no lugar do clique → { tipo, nome, x, y, r } */
+  function cenarioEm(sc, p) {
+    const pc = Arremesso.pecaEm(sc, p, 'arremessar'); if (pc) return pc; const c = sc.cell; let m = null;
+    for (const w of sc.walls) { if (!/^(wall|mureta|door|window)$/.test(w.k) || w.inv) continue; const dx = w.x2 - w.x1, dy = w.y2 - w.y1, k = clamp(((p.x - w.x1) * dx + (p.y - w.y1) * dy) / (dx * dx + dy * dy || 1), 0, 1), x = w.x1 + dx * k, y = w.y1 + dy * k, d = Math.hypot(x - p.x, y - p.y); if (d < c * 0.45 && (!m || d < m.d)) m = { d, tipo: 'parede', nome: w.k === 'door' ? 'Porta' : w.k === 'window' ? 'Janela' : 'Parede', x, y, r: c * 0.5 }; }
+    if (m) return m; const k = Arremesso.casaEm(sc, p); return k ? { tipo: 'casa', nome: 'Casa', x: p.x, y: p.y, r: c * 0.6, q: k.q.map(v => v * c) } : null;
+  }
+  const planoCen = (de, h, sp, pc) => ({ de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || h.texto || '').split('\n')[0] }, extrasHab(h)), sp: Object.assign({}, sp, { d: undefined, cu: undefined, mv: undefined, lp: undefined, c: (sp.c || []).filter(c => c[3] === 's') }), x: Math.round(pc.x), y: Math.round(pc.y), area: null, alvos: [] });
+  // (o mestre) a animação chega, a marca fica e a coisa quebra; quem estava embaixo leva o dano da habilidade
+  function acertaCenario(de, h, sp, pc, p, quem) {
+    const sc = Store.scene(), pl = planoCen(de, h, sp, pc), cena = Store.S.current; efeito(de, pl, sc, quem); aplicar(pl, padrao(pl)); if (sp.tc === 'm') return;
+    setTimeout(() => {
+      const s2 = Store.scene(), d2 = Store.get('tokens', de.id); if (Store.S.current !== cena || !d2) return; const c = s2.cell, [cx, cy] = centro(d2, s2), L = Math.hypot(pc.x - cx, pc.y - cy) || 1, ux = (pc.x - cx) / L, uy = (pc.y - cy) / L;
+      const fim = l => { const a = l.filter(t => t.id !== de.id).slice(0, 12); if (!a.length) return; const q = JSON.parse(JSON.stringify(sp)); delete q.tg; delete q.tc; delete q.cad; const mvOff = !q.mv; if (mvOff) q.mv = { k: 'empurra', d: 2 }; if (!(q.d || q.cu || (q.c || []).length)) return ChefeMec.janela([{ mec: { k: 'arremesso', n: h.nome, dn: 2, c: 'caido', de: de.id, org: [pc.x, pc.y] } }], null, a.map(t => ({ t: Store.get('tokens', t.id) || t, nota: 'estava embaixo' }))); decidir({ de: de.id, hab: Object.assign({}, pl.hab, { mk: 'nada' }), sp: q, mvOff, org: [pc.x, pc.y], fxFeito: true, x: pl.x, y: pl.y, area: null, alvos: a.map(t => t.id) }, null); };
+      if (pc.tipo === 'parede') { if (Arremesso.kit.abreParede(s2, pc.x, pc.y, c * 1.6)) { Arremesso.kit.poeira(pc.x, pc.y, 1.3, 'explosao'); Arremesso.kit.treme(); } return; }
+      if (pc.tipo === 'casa') {
+        const q = pc.q, bx = clamp(cx, q[0], q[2]), by = clamp(cy, q[1], q[3]), dentro = cx > q[0] && cx < q[2] && cy > q[1] && cy < q[3];      // a parede mais perto de quem usou
+        return UI.modal({ title: `${h.nome}: a casa`, text: 'O que acontece com a casa?', actions: [{ label: 'Nada' }, { label: 'Cai inteira', run: () => Arremesso.fazer({ modo: 'ruir', x: pc.x, y: pc.y, de: de.id, r: 3, fim }) }, { label: 'Abre um buraco', kind: 'primary', run: () => { const l = [[q[0], pc.y], [q[2], pc.y], [pc.x, q[1]], [pc.x, q[3]]].sort((a, b) => Math.hypot(a[0] - pc.x, a[1] - pc.y) - Math.hypot(b[0] - pc.x, b[1] - pc.y)); if ((!dentro && Arremesso.kit.abreParede(Store.scene(), bx, by, c * 1.6)) || l.some(z => Arremesso.kit.abreParede(Store.scene(), z[0], z[1], c * 1.6))) Arremesso.kit.treme(); } }] });
+      }
+      // a árvore e o pilar caem para longe de quem usou; a pedra e o objeto saem rolando
+      const at = Arremesso.pecaEm(s2, p, 'arremessar') || pc, cai = at.tipo === 'arvore' || at.tipo === 'pilar', q = cai ? 2 : 3; Arremesso.fazer({ modo: cai ? 'derrubar' : 'arremessar', pc: at, x: at.x + ux * c * q, y: at.y + uy * c * q, md: 'r', de: de.id, r: 1, par: 'r', fim });
+    }, 420);
+  }
+  function noCenario(de, h, sp, pc, p) {
+    if (isGM()) return acertaCenario(de, h, sp, pc, p);
+    const ok = typeof Nuvem !== 'undefined' && Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: de.id, hab: planoCen(de, h, sp, pc).hab, x: p.x, y: p.y, alvos: [], cen: 1, fx: h.faixa });
+    UI.toast(ok ? `${h.nome}: o pedido foi para o mestre.` : `${h.nome}: a mesa precisa estar no ar.`, { key: 'hab-ped' });
+  }
   const alcancePx = (sp, de, sc) => (sp.al >= 30 ? Infinity : (Math.max(1, sp.al || 1) + 0.5) * sc.cell + meio(de, sc));
 
   /* ---------------- começar: com mira ou na hora ---------------- */
@@ -88,11 +116,12 @@ const HabAcao = (() => {
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
     if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)
+    if (sp.ge && GolpeEsp.daFicha(t, h, sp, fazer)) { if (mira) cancelar(true); return true; }      // (lote 461) solta um golpe especial
     if (sp.arr) { cancelar(true); return Arremesso.daFicha(t, h, sp, fazer); }      // (lote 441) arranca algo do cenário e arremessa
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
       mira = { ator, tok: t.id, h, sp, fazer, p: null };
-      UI.toast(`${h.nome}: ${sp.m === 'alvo' ? 'clique no alvo' : 'clique no lugar'}${sp.al && sp.al < 30 ? ' (até ' + sp.al + ' cédula' + (sp.al === 1 ? '' : 's') + ')' : ''}. Esc cancela.`, { key: 'hab-mira', long: true });
+      UI.toast(`${h.nome}: ${sp.m === 'alvo' ? { c: 'clique numa árvore, pilar, pedra, objeto, parede ou casa', d: 'clique num personagem ou em algo do cenário' }[sp.tg] || 'clique no alvo' : 'clique no lugar'}${sp.al && sp.al < 30 ? ' (até ' + sp.al + ' cédula' + (sp.al === 1 ? '' : 's') + ')' : ''}. Esc cancela.`, { key: 'hab-mira', long: true });
       Render.request();
       return true;
     }
@@ -116,7 +145,12 @@ const HabAcao = (() => {
     let x = p.x, y = p.y, alvo = null;
     if (sp.m === 'alvo') {
       const ht = Tools.hitTest(p, { tokensOnly: true, noProps: true });
-      alvo = ht ? Store.get('tokens', ht.id) : null;
+      alvo = ht && sp.tg !== 'c' ? Store.get('tokens', ht.id) : null;
+      if (!alvo && sp.tg) {      // (lote 461) o alvo é o cenário
+        const pc = cenarioEm(sc, p); if (!pc) { UI.toast('Aqui não há nada para acertar. Clique numa árvore, pilar, pedra, objeto, parede ou casa.', { key: 'hab-mira' }); return true; }
+        if (sp.al > 0 && Math.hypot(pc.x - cx, pc.y - cy) > alcancePx(sp, de, sc) + pc.r) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
+        const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); noCenario(de, m.h, sp, pc, p); return true;
+      }
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
       [x, y] = centro(alvo, sc);
       const lim = alcancePx(sp, de, sc) + meio(alvo, sc);
@@ -165,7 +199,8 @@ const HabAcao = (() => {
     if (p) {
       const fora = sp.al > 0 && Math.hypot(p.x - cx, p.y - cy) > R;
       if (sp.m === 'alvo') {
-        const ht = Tools.hitTest(p, { tokensOnly: true, noProps: true }), t = ht ? sc.tokens.find(x => x.id === ht.id) : null;
+        const ht = Tools.hitTest(p, { tokensOnly: true, noProps: true }), t = ht && sp.tg !== 'c' ? sc.tokens.find(x => x.id === ht.id) : null, pc = !t && sp.tg ? cenarioEm(sc, p) : null;
+        if (pc) { ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.fillStyle = hexA(fora ? '#ff6b5b' : COR, 0.2); ctx.lineWidth = 3 * px; ctx.beginPath(); if (pc.q) ctx.rect(pc.q[0], pc.q[1], pc.q[2] - pc.q[0], pc.q[3] - pc.q[1]); else ctx.arc(pc.x, pc.y, pc.r + 3 * px, 0, TAU); ctx.fill(); ctx.stroke(); }      // (lote 461)
         if (t) { const [tx, ty] = centro(t, sc); ctx.beginPath(); ctx.arc(tx, ty, meio(t, sc) + 4 * px, 0, TAU); ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.lineWidth = 3 * px; ctx.stroke();
           // (lote 434) a corrente: para quem ela vai pular
           if (sp.cad && !fora) { const l = cadeia(sc, de, t, sp); ctx.setLineDash([5 * px, 4 * px]); for (let i = 1; i < l.length; i++) { const [ax, ay] = centro(l[i - 1], sc), [bx, by] = centro(l[i], sc); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, meio(l[i], sc) + 3 * px, 0, TAU); ctx.stroke(); } ctx.setLineDash([]); } }
@@ -809,16 +844,18 @@ const HabAcao = (() => {
     if (/^(ed|od):/.test(id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) { const x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === id.slice(3)); if (x) return { h: Object.assign({}, x, { grau: clamp(Math.floor(Number(grau) || 1), 1, 9) }), sp: id.startsWith('od:') ? x.od && x.od.sp : x.sp }; }
     return null;
   }
+  // (lote 317, lote 461: vale também para o arremesso e o golpe especial) a faixa de custo que veio no pedido
+  const faixaDe = op => (op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); if (!(mx > mn)) return null;
+      const o = { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx };
+      // (lote 330) as faixas das outras barras
+      if (Array.isArray(op.fx.mais)) { const m = op.fx.mais.filter(f => f && typeof f === 'object').slice(0, 2).map(f => ({ b: String(f.b || '').slice(0, 40), min: clamp(Math.round(Number(f.min) || 0), 0, 999), max: clamp(Math.round(Number(f.max) || 0), 0, 999) })).filter(f => f.b && f.max > f.min); if (m.length) o.mais = m; }
+      return o; })() : null);
   function pedidoDe(quem, op, sc) {
     if (!op || typeof op.de !== 'string' || !op.hab || typeof op.hab.id !== 'string') return false;
     const de = sc.tokens.find(t => t.id === op.de);
     if (!de || !(de.owner === quem || de.owner === '*')) return false;              // só o token dele
     // (lote 317) a faixa de custo: o mestre escolhe quanto na janela do pedido
-    const fx = op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); if (!(mx > mn)) return null;
-      const o = { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx };
-      // (lote 330) as faixas das outras barras
-      if (Array.isArray(op.fx.mais)) { const m = op.fx.mais.filter(f => f && typeof f === 'object').slice(0, 2).map(f => ({ b: String(f.b || '').slice(0, 40), min: clamp(Math.round(Number(f.min) || 0), 0, 999), max: clamp(Math.round(Number(f.max) || 0), 0, 999) })).filter(f => f.b && f.max > f.min); if (m.length) o.mais = m; }
-      return o; })() : null;
+    const fx = faixaDe(op);
     // (lote 188) a forma: a imagem da ficha dele, na hora (sem janela)
     if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u || tfDe(de, op.hab.id)) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!(u || tfDe(de, op.hab.id)); }
     const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);
@@ -835,6 +872,8 @@ const HabAcao = (() => {
     if (sp && sp.ex && op.ex && typeof op.ex === 'object' && op.ex.k === sp.ex.k && sp.ex.k === 'portal') sp = Object.assign({}, sp, { ex: Object.assign({}, sp.ex, { q: op.ex.q === 'aliados' ? 'aliados' : 'todos', tr: op.ex.tr ? 1 : 0 }) });
     // (lote 302) a transformação do jogador: o mestre veste a forma na hora; só ela, e o pedido acaba aqui
     if (sp && sp.tf) { setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60) }, urlDaForma(de, { id: op.hab.id }), sp.tf), 0); if (!(sp.d || sp.cu || (sp.c || []).length || sp.z || sp.inv || sp.mv)) return true; }
+    // (lote 461) o alvo é o cenário: o mestre aceita e a coisa quebra
+    if (sp && sp.tg && op.cen) { const p = { x: Number(op.x), y: Number(op.y) }; if (!isFinite(p.x) || !isFinite(p.y)) return false; const pc = cenarioEm(sc, p); if (!pc) return false; const h = Object.assign({}, op.hab, { nome: String(op.hab.nome || 'Habilidade').slice(0, 60), desc: String(op.hab.texto || '').slice(0, 400), grau }); setTimeout(() => pedidoGrande(Object.assign({ de: de.id, hab: { nome: h.nome, texto: `Em: ${pc.nome}. ${h.desc}`, cor: op.hab.cor }, alvos: [], sp: {}, soTexto: true, ver: [...centro(de, sc), pc.x, pc.y], aoAceitar: () => { const d2 = Store.get('tokens', de.id); if (d2) acertaCenario(d2, h, sp, pc, p, quem); } }, fx ? { fx } : null), quem), 0); return true; }
     // sem o que fazer no mapa (ou sem achar): o pedido ainda chega ao mestre, grande, para ele decidir à mão
     if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande(Object.assign({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, fx ? { fx } : null), quem), 0); return true; }
     const x = typeof op.x === 'number' && isFinite(op.x) ? op.x : centro(de, sc)[0], y = typeof op.y === 'number' && isFinite(op.y) ? op.y : centro(de, sc)[1];
@@ -869,5 +908,5 @@ const HabAcao = (() => {
     }
     return out;
   }
-  return { vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

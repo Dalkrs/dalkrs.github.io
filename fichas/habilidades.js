@@ -229,7 +229,7 @@ window.FichasHabs = (() => {
   const PASSOS = [['nome', 'Nome'], ['dono', 'De quem é'], ['faz', 'O que faz'], ['onde', 'Onde pega'], ['custo', 'Custo'], ['graus', 'Graus'], ['pronto', 'Pronto']];
   const TIPO_TXT = { Ativo: 'Você usa quando quer, no seu turno.', Reativo: 'Dispara em resposta a algo (um ataque, um aliado caindo…).', Passivo: 'Está sempre ligada, sem precisar usar.', Inativo: 'Guardada: não aparece nas Cenas.' };
   const CAT_TXT = { classe: 'Vem da classe do personagem (ou de nenhuma: “Nenhuma”, embaixo).', raca: 'Vem da raça do personagem.', especial: '' };
-  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['arm', 'Armadilha', 'Fica armada no chão. Dispara quando alguém pisa.'], ['arr', 'Arremessar', 'Arranca uma árvore, um pilar, uma pedra ou alguém e joga longe.'], ['sv', 'Sobrevida', 'Uma vida extra por cima da Vida.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
+  const EF = [['dano', 'Dano', 'Machuca quem pega.'], ['cura', 'Cura', 'Devolve vida.'], ['cond', 'Condição', 'Envenena, atordoa, protege…'], ['mover', 'Mover', 'Empurra, puxa, salta, troca.'], ['zona', 'Zona no chão', 'Deixa fogo, gelo, névoa… por uns turnos.'], ['arm', 'Armadilha', 'Fica armada no chão. Dispara quando alguém pisa.'], ['arr', 'Arremessar', 'Arranca uma árvore, um pilar, uma pedra ou alguém e joga longe.'], ['ge', 'Golpe especial', 'Blaster, domínio, corte que divide a cena… (os do Shift+S).'], ['sv', 'Sobrevida', 'Uma vida extra por cima da Vida.'], ['inv', 'Invocar', 'Chama um bicho ou cópias suas.'], ['tf', 'Transformação', 'Vira outra forma por uns turnos.'], ['esp', 'Efeito especial', 'Portal, parar o tempo, acelerar…']];
   const MIRA_TXT = { si: 'Só em quem usa.', volta: 'Um anel em volta de quem usa.', alvo: 'Em alguém, até uma distância.', ponto: 'Num lugar do mapa, até uma distância.' };
   const MAIS_ROT = { cn: '+ Pulos', cc: '+ Pulos com dano cheio', zr: '+ Zona', d: '+ Dano (tier)', cu: '+ Cura (tier)', al: '+ Alcance', r: '+ Área', custo: '− Custo', n: '+ Invocados', iv: '+ Vida (invocação/forma)', id: '+ Dano da invocação (tier)', it: '+ Tamanho (invocação/forma)', sv: '+ Sobrevida', ap: '+ % dos atributos herdados (invocação)', av: '+ Atributos próprios (invocação)' };
   const MAIS_MAX = { cn: 12, cc: 12, d: 5, cu: 5, n: 9, iv: 9999, id: 5, it: 3, zr: 10, sv: 9999, ap: 500, av: 9999 }, MAIS_MIN = { ap: -500 };   // (lote 412)   // (lote 301)
@@ -264,7 +264,7 @@ window.FichasHabs = (() => {
       el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
       rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
-      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr' }[x])).filter(Boolean)),
+      ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
       d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
       cad: sp0.cad ? Object.assign({}, sp0.cad) : null,      // (lote 434)
@@ -273,6 +273,7 @@ window.FichasHabs = (() => {
       inv: sp0.inv ? Object.assign({ dn: 0 }, JSON.parse(JSON.stringify(sp0.inv))) : { nome: '', cor: '#8a6fd1', tam: 1, vida: 10, n: 1, t: 3, dn: 0 },
       tf: sp0.tf ? Object.assign({}, sp0.tf) : { t: 3, tam: 1, vida: 0 }, forma: h.forma || '',
       arr: sp0.arr ? Object.assign({ v: 0 }, sp0.arr) : { o: 'q', md: 'e', pg: 3, v: 0 },      // (lote 441)
+      ge: sp0.ge ? JSON.parse(JSON.stringify(sp0.ge)) : { g: 'blaster', r: 3, n: 5, cin: 0 }, tg: sp0.tg || '', tc: sp0.tc || '',      // (lote 461)
       arm: sp0.arm ? Object.assign({ jt: 0 }, sp0.arm) : { k: 'urso', q: 'i', t: 0, mx: 3, pt: 1, jt: 0 },      // (lote 432)
       sv: sp0.sv ? Object.assign({}, sp0.sv) : { k: 'n', v: 10, em: 'si', dur: 0 },      // (lote 412)
       ex: sp0.ex ? Object.assign({ q: 'todos', tr: 0 }, sp0.ex) : { k: 'portal', t: 3, q: 'todos', tr: 0 },   // (lote 322) o efeito especial   // (lote 302)
@@ -297,6 +298,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('inv') && s.inv && !s.inv.clone) { if (st.inv.atr) s.inv.atr = st.inv.atr; if ((st.inv.atk || []).length) s.inv.atk = st.inv.atk; if ((st.inv.acoes || []).length) s.inv.acoes = st.inv.acoes; }      // (lote 412; lote 432: as ações)
       if (st.cad && st.m === 'alvo' && !st.f && !st.ef.has('arm')) s.cad = Object.assign({}, st.cad);      // (lote 434) a corrente
       if (st.ef.has('arm')) { s.arm = Object.assign({}, st.arm); s.m = 'ponto'; }
+      if (st.ef.has('ge')) { s.ge = Object.assign({}, st.ge); s.m = (Hh.golpeDe(st.ge) || [])[4] || 'si'; } else if (st.m === 'alvo' && st.tg) { s.tg = st.tg; if (st.tc) s.tc = st.tc; }      // (lote 461)
       if (st.ef.has('arr')) { s.arr = Object.assign({}, st.arr); s.m = 'ponto'; }      // (lote 441)
       if (st.ef.has('sv')) s.sv = { k: st.sv.k, v: st.sv.v, em: st.sv.em, dur: st.sv.dur };      // (lote 412)
       if (st.ef.has('tf')) s.tf = { t: st.tf.t, tam: st.tf.tam, vida: st.tf.vida };   // (lote 302)
@@ -439,6 +441,16 @@ window.FichasHabs = (() => {
       <div class="wz-linha">${passoNum('arrpg', a.pg, 1, 20, 'quadrados para alcançar e pegar')}</div>
       ${a.o === 'pessoa' ? '' : `<div class="wz-chips">${card('arrv', a.v ? '0' : '1', 'Se não tiver nada perto, surge na mão', 'serve para mapas sem árvore nem pilar', !!a.v)}</div>`}
       <p class="hint">Marque também Dano ou Condição: é o que acontece com quem leva. O chão fica raspado.</p>`; };
+    // (lote 461) o golpe especial: qual, e só as opções que servem para ele
+    const geHtml = () => { const g = st.ge, G = Hh.golpeDe(g) || Hh.GOLPES[0], d = g.dom || {}; return `<span class="wz-rot">Qual golpe?</span>${[...new Set(Hh.GOLPES.map(x => x[3]))].map(gp => `<div class="wz-exg"><span class="eyebrow">${e(gp)}</span><div class="wz-chips">${Hh.GOLPES.filter(x => x[3] === gp).map(([k, n, t]) => card('geg', k, n, t, g.g === k)).join('')}</div></div>`).join('')}
+      ${G[5] === 'r' ? `<span class="wz-rot">Tamanho</span><div class="wz-chips">${[[2, 'Pequeno'], [3, 'Médio'], [5, 'Grande']].map(([v, n]) => card('ger', String(v), n, '', (g.r || 3) === v)).join('')}</div>` : ''}
+      ${G[5] === 'n' ? `<div class="wz-linha">${passoNum('gen', g.n || 5, 1, 12, 'esferas')}</div>` : ''}
+      ${G[5] === 'd' ? `<span class="wz-rot">O cenário do domínio</span><div class="wz-chips">${Hh.TEMAS_DOM.map(([k, n]) => card('gedt', k, n, '', (d.t || 'sombra') === k)).join('')}</div>
+        <span class="wz-rot">Tamanho</span><div class="wz-chips">${[[3, 'Pequeno'], [5, 'Médio'], [8, 'Grande'], [12, 'Enorme'], [99, 'A cena toda']].map(([v, n]) => card('gedr', String(v), n, '', (d.r || 5) === v)).join('')}</div>
+        <label class="f"><span class="eyebrow">A regra: o que vale lá dentro (opcional)</span><textarea data-wzt="gerg" rows="2" maxlength="300" placeholder="ex.: Ninguém foge. Quem tentar sair volta e leva dano tier I.">${e(d.rg || '')}</textarea></label>
+        <div class="wz-chips">${card('gedf', d.fios ? '0' : '1', 'Fios do céu em todo mundo', '', !!d.fios)}${card('gedg', d.gig ? '0' : '1', 'Marionetes gigantes no fundo', '', !!d.gig)}</div>` : ''}
+      <div class="wz-chips">${card('gecin', g.cin ? '0' : '1', 'Mostrar o retrato antes', 'a tela para e aparece o nome da habilidade', !!g.cin)}</div>
+      <p class="hint">Marque também Dano ou Condição: vale em quem o golpe acertar. A cor é a da animação (mais abaixo) ou a do elemento.</p>`; };
     const armHtml = () => { const a = st.arm; return `<span class="wz-rot">O desenho da armadilha</span><div class="wz-chips">${Hh.ARMADILHAS.map(([k, n, , t]) => card('armk', k, n, t, a.k === k)).join('')}</div>
       <span class="wz-rot">Quem faz disparar?</span><div class="wz-chips">${card('armq', 'i', 'Só inimigos', 'de quem pôs a armadilha', a.q !== 't', 'q-i')}${card('armq', 't', 'Qualquer um', 'até os aliados', a.q === 't', 'q-t')}</div>
       <div class="wz-linha">${passoNum('armpt', a.pt, 0, 5, 'por turno (0 = sem limite)')}${passoNum('armmx', a.mx, 0, 9, 'no mapa ao mesmo tempo (0 = sem limite)')}${passoNum('armt', a.t, 0, 20, 'turnos (0 = até disparar)')}</div>
@@ -523,6 +535,7 @@ window.FichasHabs = (() => {
     }
     // (lote 434) a corrente: do primeiro alvo para os próximos
     function cadHtml() {
+      if (st.ef.has('ge') || st.tg === 'c') return '';
       if (st.m !== 'alvo' || st.f || st.ef.has('arm') || st.ef.has('arr')) return '';
       const k = st.cad;
       return pergunta('Pula para outros alvos?', 'Como a corrente elétrica: acerta um e salta para quem está perto dele.') + `<div class="wz-chips">${card('cad', '0', 'Não, só um', '', !k, 'cad-nao')}${card('cad', '1', 'Sim, pula', 'de alvo em alvo', !!k, 'cad-sim')}</div>`
@@ -604,6 +617,7 @@ window.FichasHabs = (() => {
               <div class="wz-chips">${card('zck', '', 'Fica igual', '', !(st.z.cr && st.z.cr.k))}${card('zck', 'cresce', 'Cresce', '+ a cada vez, até o máximo', !!st.z.cr && st.z.cr.k === 'cresce')}${card('zck', 'diminui', 'Diminui', '− a cada vez; no 0, some', !!st.z.cr && st.z.cr.k === 'diminui')}${card('zck', 'pulsa', 'Pulsa', 'Cresce e volta, ida e volta', !!st.z.cr && st.z.cr.k === 'pulsa')}</div>
               ${st.z.cr && st.z.cr.k ? `<div class="wz-linha">${passoNum('zd', st.z.cr.d || 1, 1, 5, 'quanto por vez')}${passoNum('za', st.z.cr.ate || 0, 0, 20, st.z.cr.k === 'diminui' ? 'até (o mínimo; 0 = some)' : 'até (o máximo)')}</div>` : ''}`)
           + bloco('arr', arrHtml())
+          + bloco('ge', geHtml())
           + bloco('arm', armHtml())
           + bloco('inv', `<span class="wz-rot">Invocar o quê?</span><div class="wz-chips">${ACAO ? '' : card('invk', 'tok', 'Um bicho ou ser', '', !st.inv.clone)}${card('invk', 'clone', 'Cópias de quem usa', '', !!st.inv.clone)}</div>
               ${st.inv.clone ? '' : `<div class="hb-l"><label class="f"><span class="eyebrow">Nome</span><input data-wzt="invnome" maxlength="40" value="${e(st.inv.nome || '')}" placeholder="ex.: Lobo de Sombra"></label>
@@ -643,9 +657,12 @@ window.FichasHabs = (() => {
               + (ex.k === 'premonicao' ? `<p class="hint">O site rola o próximo dado do alvo agora e mostra ao jogador: no próximo confronto ou teste, o dado sai assim.</p>` : '');
           })());
       }
+      if (k === 'onde' && st.ef.has('ge')) { const G = Hh.golpeDe(st.ge) || []; return (G[4] === 'si' ? pergunta('Ela sai de quem usa.', 'Não precisa de alvo. Pode seguir.') : pergunta('Até onde ela alcança?', G[4] === 'alvo' ? 'Nas Cenas, a pessoa clica no alvo.' : 'Nas Cenas, a pessoa clica no lugar.') + `<div class="wz-linha">${passoNum('al', st.al, 1, 30, 'até quantos quadrados')}</div>`) + `<details class="wz-det"${st.cor ? ' open' : ''}><summary>A cor do golpe</summary><div class="wz-anims">${coresHtml('ancor', { cor: st.cor }, 'A do elemento')}</div></details>` + formaHtml(); }      // (lote 461)
       if (k === 'onde') return (st.ef.has('arr') ? pergunta('Até onde ele joga?') : st.ef.has('arm') ? pergunta('Onde dá para pôr a armadilha?', 'E, mais abaixo, quem ela pega quando dispara: só quem pisou, ou uma área em volta.') : pergunta('Onde ela pega?'))
         + (st.ef.has('arm') || st.ef.has('arr') ? '' : `<div class="wz-cards">${Hh.MIRAS.map(([x, n]) => card('mira', x, n, MIRA_TXT[x], st.m === x)).join('')}</div>`)
         + (st.m === 'alvo' || st.m === 'ponto' ? `<div class="wz-linha">${passoNum('al', st.al, 1, 30, 'até quantos hexágonos')}</div>` : '')
+        // (lote 461) o que ela pode mirar: gente, o cenário, ou os dois
+        + (st.m === 'alvo' && !st.ef.has('arm') && !st.ef.has('arr') ? pergunta('O que ela pode acertar?') + `<div class="wz-chips">${card('tg', '', 'Só personagens', '', !st.tg)}${card('tg', 'c', 'Só o cenário', 'árvore, pilar, pedra, objeto, parede, casa', st.tg === 'c')}${card('tg', 'd', 'Os dois', 'quem usa escolhe no clique', st.tg === 'd')}</div>` + (st.tg ? `<span class="wz-rot">O que faz no cenário?</span><div class="wz-chips">${card('tc', '', 'Quebra', 'a árvore cai, a parede abre', !st.tc)}${card('tc', 'm', 'Só deixa a marca', 'queima, congela, racha…', st.tc === 'm')}</div>` : '') : '')
         + (st.m !== 'volta' && !st.ef.has('arr') ? pergunta('Pega uma área?') + `<div class="wz-chips">${Hh.FORMAS.map(([x, n]) => card('forma', x, x ? n : 'Não, só um', '', st.f === x)).join('')}</div>` : '')
         + (temArea() ? `<div class="wz-linha">${passoNum('r', st.r, 1, 10, 'tamanho da área')}${passoNum('mx', st.mx, 0, 20, 'até quantos alvos', 'todos')}</div>`
           + pergunta('Quem a área pega?') + `<div class="wz-chips">${Hh.QUEM.map(([x, n]) => card('quem', x, n, '', st.q === x, 'q-' + x)).join('')}</div>` : '')
@@ -768,6 +785,7 @@ window.FichasHabs = (() => {
       invvida: [() => st.inv.vida || 10, n => { st.inv.vida = n; }, 1, 9999], invtam: [() => st.inv.tam || 1, n => { st.inv.tam = n; }, 1, 4],
       invn: [() => st.inv.n || 1, n => { st.inv.n = n; }, 1, 9], invt: [() => st.inv.t || 3, n => { st.inv.t = n; }, 1, 20],
       cadn: [() => st.cad ? st.cad.n : 1, n => { if (st.cad) st.cad.n = n; }, 1, 12], cadd: [() => st.cad ? st.cad.d : 1, n => { if (st.cad) st.cad.d = n; }, 1, 10], cadch: [() => (st.cad && st.cad.ch) || 0, n => { if (st.cad) st.cad.ch = n; }, 0, 12],      // (lote 434)
+      gen: [() => st.ge.n || 5, n => { st.ge.n = n; }, 1, 12],
       arrpg: [() => st.arr.pg, n => { st.arr.pg = n; }, 1, 20],
       armt: [() => st.arm.t, n => { st.arm.t = n; }, 0, 20], armmx: [() => st.arm.mx, n => { st.arm.mx = n; }, 0, 9], armpt: [() => st.arm.pt, n => { st.arm.pt = n; }, 0, 5],      // (lote 432)
       invdn: [() => st.inv.dn || 0, n => { st.inv.dn = n; }, 0, 5],   // (lote 301)
@@ -813,7 +831,8 @@ window.FichasHabs = (() => {
         else if (g === 'cat') { st.cat = val; if (val === 'especial' || !(vins[val] || []).includes(st.vin)) st.vin = ''; }
         else if (g === 'vin') st.vin = val;
         else if (g === 'ef') { if (st.ef.has(val)) st.ef.delete(val); else st.ef.add(val); if (val === 'cura' && st.ef.has('cura') && !st.ef.has('dano') && !temArea()) st.q = 'a'; if (val === 'inv' && ACAO) st.inv.clone = true;
-          if (val === 'arm' && st.ef.has('arm')) { st.m = 'ponto'; miraTocada = true; st.ef.delete('inv'); if (st.f === 'line' || st.f === 'cone') st.f = ''; } if (val === 'inv' && st.ef.has('inv')) { st.ef.delete('arm'); st.ef.delete('arr'); } if (val === 'arr' && st.ef.has('arr')) { st.m = 'ponto'; st.f = ''; miraTocada = true; st.ef.delete('inv'); st.ef.delete('arm'); } if (val === 'arm') st.ef.delete('arr'); }
+          if (val === 'arm' && st.ef.has('arm')) { st.m = 'ponto'; miraTocada = true; st.ef.delete('inv'); if (st.f === 'line' || st.f === 'cone') st.f = ''; } if (val === 'inv' && st.ef.has('inv')) { st.ef.delete('arm'); st.ef.delete('arr'); } if (val === 'arr' && st.ef.has('arr')) { st.m = 'ponto'; st.f = ''; miraTocada = true; st.ef.delete('inv'); st.ef.delete('arm'); } if (val === 'arm') st.ef.delete('arr');
+          if (val === 'ge' && st.ef.has('ge')) { for (const x of ['arr', 'arm', 'inv']) st.ef.delete(x); st.f = ''; miraTocada = true; if (st.al < 10) st.al = 10; } if (val !== 'ge' && ['arr', 'arm', 'inv'].includes(val) && st.ef.has(val)) st.ef.delete('ge'); }
         else if (g === 'mvk') st.mv.k = val;
         else if (g === 'td') st.td = val;                       // (lote 238)
         else if (g === 'el') st.el = val;
@@ -846,6 +865,7 @@ window.FichasHabs = (() => {
         else if (g === 'ikk' || g === 'ika') { const [i, y] = val.split(':'), t = (st.inv.atk || [])[+i]; if (t) { if (g === 'ikk') { t.k = y; if (y === 'magia' && t.a === 'FOR') t.a = 'CAN'; if (y === 'dist' && t.a === 'FOR') t.a = 'DES'; if (y !== 'corpo' && !t.al) t.al = 6; } else t.a = y; } }
         // (lote 432) a armadilha e as ações da invocação
         else if (g === 'cad') st.cad = val === '1' ? st.cad || { n: 1, d: 1, p: 1, q: st.ef.has('cura') && !st.ef.has('dano') ? 'a' : 'i' } : null; else if (g === 'cadp') st.cad.p = +val; else if (g === 'cadq') st.cad.q = val; else if (g === 'cadpa') st.cad.pa = +val;      // (lote 434)
+        else if (g === 'geg') { st.ge.g = val; if (val === 'dominio' && !st.ge.dom) st.ge.dom = { t: 'sombra', r: 5 }; } else if (g === 'ger') st.ge.r = +val; else if (g === 'gecin') st.ge.cin = +val; else if (g === 'gedt') { const d = st.ge.dom = st.ge.dom || { r: 5 }; d.t = val; if (val === 'palco') d.fios = d.gig = 1; if (val === 'lua') d.r = 99; } else if (g === 'gedr') (st.ge.dom = st.ge.dom || { t: 'sombra' }).r = +val; else if (g === 'gedf') st.ge.dom.fios = +val; else if (g === 'gedg') st.ge.dom.gig = +val; else if (g === 'tg') st.tg = val; else if (g === 'tc') st.tc = val;      // (lote 461)
         else if (g === 'arro') st.arr.o = val; else if (g === 'arrmd') st.arr.md = val; else if (g === 'arrv') st.arr.v = +val;
         else if (g === 'armk') st.arm.k = val; else if (g === 'armq') st.arm.q = val; else if (g === 'armjt') st.arm.jt = +val;
         else if (g === 'acg') { const [i, y] = val.split(':'); if (st.inv.acoes && st.inv.acoes[+i]) st.inv.acoes[+i].g = +y; }
@@ -905,6 +925,7 @@ window.FichasHabs = (() => {
         else if (k === 'forma') st.forma = val.trim();
         else if (k === 'exnome') st.ex.nome = val.trim();      // (lote 323)
         else if (k === 'extxt') st.ex.txt = val.trim();
+        else if (k === 'gerg') { if (st.ge.dom) st.ge.dom.rg = val.trim(); }      // (lote 461)
         else if (k === 'invnome') st.inv.nome = val; else if (k === 'invcor') st.inv.cor = val;
         else if (/^ikn\d$/.test(k)) { const t = (st.inv.atk || [])[+k.slice(3)]; if (t) t.n = val; }      // (lote 412)
         else if (/^kit[ntre]$/.test(k)) { const kt = st.inv.kit = Object.assign({ n: '', tab: [], r: 0, e: 0 }, st.inv.kit); if (k === 'kitn') kt.n = val.trim(); else if (k === 'kittab') kt.tab = val.split('\n'); else kt[k.slice(3)] = Math.max(0, Math.min(6, Math.round(+val || 0))); }      // (lote 387)
@@ -936,8 +957,8 @@ window.FichasHabs = (() => {
         const mo = Hh.norm(JSON.parse(JSON.stringify(Hh.MODELOS[+b.dataset.wzmod]))), sp = mo.sp || {};
         Object.assign(st, { nome: mo.nome, desc: mo.desc || '', tipo: mo.tipo, el: mo.el || '', td: mo.td || '', ic: mo.ic || '', man: mo.man || 0, gat: mo.gat || '', rec: mo.rec ? Object.assign({}, mo.rec) : null,
           custo: mo.custo ? Object.assign({}, mo.custo) : null, m: sp.m || 'si', al: sp.al || 6, f: sp.f || '', r: sp.r || 1, q: sp.q || 'i', d: sp.d || 1, cu: sp.cu || 1, c: (sp.c || []).map(c => c.slice()),
-          cad: sp.cad ? Object.assign({}, sp.cad) : null, z: sp.z ? Object.assign({}, sp.z) : st.z, mv: sp.mv ? Object.assign({}, sp.mv) : st.mv, arm: sp.arm ? Object.assign({ jt: 0 }, sp.arm) : st.arm, arr: sp.arr ? Object.assign({ v: 0 }, sp.arr) : st.arr });
-        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr' }[x])).filter(Boolean));
+          cad: sp.cad ? Object.assign({}, sp.cad) : null, z: sp.z ? Object.assign({}, sp.z) : st.z, mv: sp.mv ? Object.assign({}, sp.mv) : st.mv, arm: sp.arm ? Object.assign({ jt: 0 }, sp.arm) : st.arm, arr: sp.arr ? Object.assign({ v: 0 }, sp.arr) : st.arr, ge: sp.ge ? JSON.parse(JSON.stringify(sp.ge)) : st.ge, tg: sp.tg || '', tc: sp.tc || '' });
+        st.ef = new Set(Hh.efeitos(mo).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean));
         miraTocada = true; pintar('[data-wzt="nome"]');
       });
       const au = q(corpo, '[data-wzauto]'); if (au) au.onclick = () => { st.desc = Hh.descAuto(ler(), R_()); const d = q(corpo, '[data-wzt="desc"]'); if (d) d.value = st.desc; pintarLado(); };

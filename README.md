@@ -369,6 +369,16 @@ a todos. Agora, em quem transmite (`vivoOuCheio`, em `07d-nuvem.js`):
 - Os objetos (cerca de 240 KB) continuam dentro do mapa: vários sistemas (Escudo, Missões, Acampamento, Clã, Quadro, busca)
   leem `objs` direto do documento; separá-los pede um leitor comum antes.
 
+### A habilidade ligada a um golpe, o alvo no cenário e a lava (lote 461)
+
+- `sp.ge = { g, r, n, c, cin, dom }` (tc/habilidades.js, `GOLPES` e `TEMAS_DOM`): a habilidade solta um golpe especial. A lista precisa
+  ser igual à `LISTA` do 10i9b e aos `DOMINIOS` do 10i9a (o `fichas-golpe-lote461.test.js` confere). Quem leva, leva o dano e as
+  condições da habilidade (`GolpeEsp.habs` / `pelaHab`).
+- `sp.tg` ('c' só o cenário, 'd' os dois) e `sp.tc` ('m' só marca), na mira de um alvo: `HabAcao.cenarioEm` / `acertaCenario`.
+- `10i9f-lava.js`: avisa o mestre quando alguém entra (ou começa a vez) numa cratera cheia de lava.
+- O custo em faixa agora vale também no pedido de arremesso e de golpe (`HabAcao.faixaDe`).
+- Testes: `lote461.js`, `fichas-golpe-lote461.test.js`, `hab-golpe-lote461.rede.test.js`.
+
 ### Os golpes que mexem com a cena inteira (lote 460)
 
 - `10i9a3-golpes-cena.js` (`GolpeCena`): 13 golpes. Na cena, em `sc.gp`: `blaster` (com `d`, alguém segura e o raio abre em V; `e` é
