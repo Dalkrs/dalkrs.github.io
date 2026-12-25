@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gp', 'dom', 'queda', 'por'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -203,8 +203,8 @@ const Proj = (() => {
       }),
       turn: turnoPublico(sc, fora, nomes),
       targets: (sc.targets || []).filter(x => !fora.has(x.t)),
-      gp: sc.gp && !fora.has(sc.gp.a) && !fora.has(sc.gp.b) ? sc.gp : null,      // (lote 454)
-      dom: sc.dom ? (sc.dom.mr ? sc.dom : Object.assign({}, sc.dom, { rg: '' })) : null, queda: sc.queda && sc.queda.mj ? sc.queda : null, por: (l => (l.length ? l : null))((sc.por || []).filter(p => p.mj)),      // (lote 455)
+      gps: (l => (l.length ? l : null))((sc.gps || []).filter(g => !fora.has(g.a) && !fora.has(g.b))),      // (lote 454)
+      doms: sc.doms ? sc.doms.map(d => (d.mr ? d : Object.assign({}, d, { rg: '' }))) : null, quedas: (l => (l.length ? l : null))((sc.quedas || []).filter(q => q.mj)), por: (l => (l.length ? l : null))((sc.por || []).filter(p => p.mj)),      // (lote 455)
       imgs: imgsDe(tokens.map(t => t.img), assets, true),
     };
     return { m, v };

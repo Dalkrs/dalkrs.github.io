@@ -33,6 +33,8 @@ async function open(opt = {}) {
   // (lote 26) os blocos do painel e a lista de condições começam abertos nos testes (opt.fechado: como o mestre encontra)
   if (!opt.fechado) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:testes-tudo-aberto', '1'); } catch (e) { /* página sem armazenamento */ } });
   // (lote 15) opt.init: um código que roda antes da página (por exemplo, um site de mentira em window.TC)
+  // (lote 467) a pergunta da disputa antes do efeito: os testes que não falam dela respondem "Não" sozinhos
+  if (!opt.previa) await ctx.addInitScript(() => { setInterval(() => { try { if (window.__previa) return; const b = [...document.querySelectorAll('.pv-modal button')].find(x => /^Não, /.test(x.textContent)); if (b) b.click(); } catch (e) {} }, 30); });
   if (opt.init) await ctx.addInitScript({ content: opt.init });
   const page = await ctx.newPage();
   const errs = [];

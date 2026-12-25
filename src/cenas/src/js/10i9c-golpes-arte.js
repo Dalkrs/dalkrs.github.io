@@ -8,9 +8,9 @@ const GolpeArte = (() => {
   const mostra = t => t && (isGM() || !t.hidden);
   // quando este aparelho viu cada estado pela primeira vez (sem comparar relógios: lote 452). O que já estava na cena não anima.
   const visto = new Map(); let cena = null;
-  function idade(g) { const n = performance.now(), sc = Store.scene(), k = g.id + ':' + g.nt; if (!visto.has(k)) { if (visto.size > 60) visto.clear(); visto.set(k, cena === sc.id ? n : n - 1e5); } cena = sc.id; return n - visto.get(k); }
+  function idade(g) { const n = performance.now(), sc = Store.scene(), k = g.id + ':' + g.nt; if (!visto.has(k)) { if (visto.size > 240) visto.clear(); visto.set(k, cena === sc.id ? n : n - 1e5); } cena = sc.id; return n - visto.get(k); }
   const antes = new Map();      // onde a bola e o choque estavam, para andar macio
-  function macio(k, v, dt) { const a = antes.get(k), n = performance.now(); if (!a) { antes.set(k, { v, t: n }); return v; } const q = Math.min(1, (n - a.t) / dt); a.v += (v - a.v) * Math.min(1, q); a.t = n; if (antes.size > 40) antes.clear(); return a.v; }
+  function macio(k, v, dt) { const a = antes.get(k), n = performance.now(); if (!a) { antes.set(k, { v, t: n }); return v; } const q = Math.min(1, (n - a.t) / dt); a.v += (v - a.v) * Math.min(1, q); a.t = n; if (antes.size > 160) antes.clear(); return a.v; }
   const quad = (x, X, Y, s, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.fillStyle = cor; x.fillRect(X - s / 2, Y - s / 2, s, s); };
   const disco = (x, X, Y, r, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.fillStyle = cor; x.beginPath(); x.arc(X, Y, Math.max(0.1, r), 0, TAU); x.fill(); };
   const anel = (x, X, Y, r, w, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.strokeStyle = cor; x.lineWidth = Math.max(0.5, w); x.beginPath(); x.arc(X, Y, Math.max(0.1, r), 0, TAU); x.stroke(); };
@@ -49,7 +49,7 @@ const GolpeArte = (() => {
   }
   // o alvo no ar: o boneco sobe, a sombra fica no chão
   function noToken(c, t, cx, cy, r) {
-    const g = Store.scene() && Store.scene().gp; if (g && g.k === 'punho' && g.b === t.id) { c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.8, r * 0.8, r * 0.35, 0, 0, TAU); c.fill(); c.restore(); c.translate(0, -r * (1.3 + (calmo() ? 0 : Math.sin(performance.now() / 300) * 0.1))); return; }
+    const g = (Store.scene().gps || []).find(q => (q.k === 'punho' || q.k === 'alto') && q.b === t.id); if (g && g.k === 'punho') { c.save(); c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(cx, cy + r * 0.8, r * 0.8, r * 0.35, 0, 0, TAU); c.fill(); c.restore(); c.translate(0, -r * (1.3 + (calmo() ? 0 : Math.sin(performance.now() / 300) * 0.1))); return; }
     if (t.flu && t.conds.includes('voando') && !(g && g.k === 'alto' && g.b === t.id)) {      // (lote 460) quem flutua: a sombra fica, o vento gira embaixo
       const n = calmo() ? 0 : performance.now() / 1000, b = Math.sin(n * 2.2) * r * 0.1; c.save(); c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(cx, cy + r * 0.85, r * 0.75, r * 0.3, 0, 0, TAU); c.fill(); c.strokeStyle = t.flu; c.lineWidth = r * 0.09; for (let i = 0; i < 3; i++) { const q = (n * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.ellipse(cx, cy + r * (0.85 - q * 0.9), r * (0.95 - q * 0.35), r * (0.32 - q * 0.12), 0, n * 3 + i * 2, n * 3 + i * 2 + 4.4); c.stroke(); } c.restore(); c.translate(0, -r * 1.05 + b); return;
     }
@@ -77,9 +77,9 @@ const GolpeArte = (() => {
 
   /* ---- o que passa ---- */
   function frente(x, sc) {
-    const c = sc.cell, n = performance.now(), g = GolpeEsp.gp(sc); x.save(); x.imageSmoothingEnabled = false;
+    const c = sc.cell, n = performance.now(); x.save(); x.imageSmoothingEnabled = false;
     try { GolpeArteCena.cima(x, sc, calmo() ? 1.3 : n / 1000, isGM()); } catch (e) { /* enfeite */ }
-    if (g) try { dura(x, sc, g); } catch (e) { console.warn(e); }
+    for (const g of GolpeEsp.gps(sc)) try { dura(x, sc, g); } catch (e) { console.warn(e); }
     for (const s of GolpeEsp.cenas) {
       const T0 = n - s.t0; if (T0 < 0) continue; const P = s.pts || [], a = GolpeEsp.T(s.a), b = GolpeEsp.T(s.b); if ((a && !mostra(a)) || (b && !mostra(b))) continue;
       try {

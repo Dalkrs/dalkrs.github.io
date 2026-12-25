@@ -4984,3 +4984,11 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Casca**: `noTerror()` e `daTematica()` escolhem as abas; `NO_TERROR` lista as de sempre que valem nas duas.
 - **Conquistas**: a mesa de terror começa com `TC.conquistas.TERROR`.
 - **Testes**: `terror-regras.test.js`, `terror.rede.test.js`.
+
+## A disputa antes, vários golpes juntos, a região de domínio e a corrupção (lote 467)
+
+- **A disputa vem antes do efeito** (`10i8v-previa.js`). `Previa.pede` pergunta "Vai ter disputa?" para quem está na área; as disputas rolam na tela de sempre; só então o golpe acontece. Quem escapa fica fora das contas do golpe (`Previa.escapou`, usado por `Arremesso.kit.naLinha`/`noCirculo`). Vale para golpes especiais (`GolpeEsp.decide`), arremesso, portais, Shift+E e mecânicas do chefe. `fazer` continua sendo "faz direto, sem perguntar".
+- **Vários ao mesmo tempo**: `sc.gps`, `sc.quedas` e `sc.doms` são listas (o `gp`, o `queda` e o `dom` antigos são convertidos ao abrir). `GolpeEsp.gp()` responde o golpe **em foco**; `Previa.com(id, fn)` põe em foco, e os `setTimeout` dos módulos de golpe já guardam o foco com `Previa.prende`. As janelas fazem fila em `Previa.livre`.
+- Uma pessoa tem um golpe de cada tipo por vez: o segundo blaster dela troca o primeiro. Dois blasters só viram choque quando um atira contra o outro.
+- **Pancada no chão** (`stomp`) e **Domínio numa região** (`regiao`: dois cliques, `w` por `h` quadrados, `f: 'ret' | 'oval'`).
+- **Corrupção crescente** (`10i9i-contagio.js`): mora em `sc.por[].co`. Em combate cresce por rodada; fora dele, pelo relógio, com uma gravação a cada 20 s.

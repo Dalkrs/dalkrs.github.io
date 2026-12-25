@@ -255,7 +255,7 @@ const Ataque = (() => {
   function disputar(de, alvo, o = {}) {
     if (!isGM()) { toast('A disputa pelo mapa é do mestre.'); return false; }
     if (!de || !alvo) return false;
-    preparar({ de: de.id, alvo: alvo.id, local: true, modo: o.modo || 'disputa', aoFim: o.aoFim || null, aoCancelar: o.aoCancelar || null,
+    preparar({ de: de.id, alvo: alvo.id, local: true, modo: o.modo || 'disputa', aoFim: Previa.prende(o.aoFim) || null, aoCancelar: Previa.prende(o.aoCancelar) || null,
       arma: { nome: o.nome || 'Disputa', atr: o.atr || (App.opt.atqAtrDisp || 'FOR'), an: o.an || null, el: o.el || '' } }, null);
     return true;
   }

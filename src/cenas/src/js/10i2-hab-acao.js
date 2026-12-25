@@ -317,7 +317,7 @@ passos();
         f.an = 'erguer'; f.r = 0; f.c = { gelo: '#9fd8f4', sombra: '#5a3a7a', ossos: '#d8c8a0' }[obra] || '#a8845a'; let l = [[pl.x, pl.y]];
         if (Number.isFinite(pl.x2)) l = [0.1, 0.37, 0.63, 0.9].map(u => [pl.x + (pl.x2 - pl.x) * u, pl.y + (pl.y2 - pl.y) * u]); else if (pl.area && pl.area.k === 'line') { const d = pl.area.dir * Math.PI / 180, L = pl.area.r * sc.cell; l = [0.1, 0.37, 0.63, 0.9].map(u => [pl.area.x + Math.cos(d) * L * u, pl.area.y + Math.sin(d) * L * u]); } else if (pl.area) f.r = Math.min(4, pl.area.r);
         for (const [x, y] of l) { const q = Object.assign({}, f, { x1: Math.round(x), y1: Math.round(y) }); App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, q)); if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(q, quem); }
-        while (App.habFx.length > 8) App.habFx.shift(); Render.request(); return;
+        while (App.habFx.length > 48) App.habFx.shift(); Render.request(); return;
       }
       if (/^[A-Z]{3,8}$/.test(pl.hab.el || '')) f.el = pl.hab.el; if (pl.hab.td === 'forca') f.td = 'forca';      // (lote 304) o elemento muda a animação
       // (lote 322) a magia pelo portal (com "tiros e magias"): entra num círculo e sai pelo outro
@@ -327,12 +327,12 @@ passos();
         App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f1));
         setTimeout(() => { App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f2)); if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f2, quem); Render.request(); }, 220);
         if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, quem);
-        if (App.habFx.length > 6) App.habFx.shift(); Render.request(); return;
+        if (App.habFx.length > 48) App.habFx.shift(); Render.request(); return;
       }
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
       // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
       if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
-      if (App.habFx.length > 6) App.habFx.shift();
+      if (App.habFx.length > 48) App.habFx.shift();
       Render.request();
     } catch (e) { /* sem o efeito: segue */ }
   }
@@ -517,7 +517,7 @@ passos();
       const res = h('span', { class: 'ha-res', text: e.disp || '' });
       // (lote 355) o Confronto: a mesma tela nova das armas (quem usou × o alvo). Venceu: aplica direto neste alvo
       // (com o dano: a janela do dano, se não estiver escrito); perdeu: o alvo resistiu. Volta para a janela se faltar alvo.
-      const disp = typeof Ataque !== 'undefined' && Ataque.disputar ? h('button', { type: 'button', class: 'btn sm ha-disp', id: 'ha-conf-' + id, text: e.feito ? 'Feito' : 'Confronto', disabled: !!e.feito,
+      const disp = !pl.semConf && typeof Ataque !== 'undefined' && Ataque.disputar ? h('button', { type: 'button', class: 'btn sm ha-disp', id: 'ha-conf-' + id, text: e.feito ? 'Feito' : 'Confronto', disabled: !!e.feito,
         title: `Abre o confronto: ${nomeDe(de)} × ${nomeDe(t)}`, onclick: () => confrontoHab(pl, quem, esc, id) }) : null;
       const teste = temTeste ? h('div', { class: 'ha-teste' },
         h('span', { class: 'ha-tl', text: 'Teste de ' + NOME_TESTE[temTeste[2]] + ':' }),

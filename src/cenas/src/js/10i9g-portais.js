@@ -12,10 +12,11 @@ const PORTAIS = {
   espirito: ['Espiritual', '#a8dcff', '#0c2a4a', '#ffffff', ['luz', 'petalas']], arcano: ['Arcano', '#ffc23a', '#1c1238', '#fff0b0', ['circulo', 'luz']],
 };
 const Portais = (() => {
+  const setTimeout = (fn, ms) => window.setTimeout(Previa.prende(fn), ms);      // (lote 467) cada relógio lembra de qual golpe ele é
   const K = () => GolpeEsp.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v), MAX = 6, toast = (t, o) => UI.toast(t, Object.assign({ key: 'por' }, o));
   const ACOES = [['abre', '🌀', 'Abrir e deixar aberto', 'Fica no mapa. Você solta criaturas por ele quando quiser.'], ['fenda', '⚡', 'Rasgar uma fenda', 'Um rasgo comprido no espaço. Você clica onde começa e onde termina.'], ['estaca', '📍', 'Estaca do céu', 'Um portal abre no alto e uma estaca enorme cai.'], ['chuva', '🗡️', 'Chuva de estacas', 'Vários portais no alto e uma estaca de cada um.'], ['puxa', '🕳️', 'Engolir a área', 'O portal abre no chão e puxa quem está perto.']];
-  const TAM = [[1, 'Pequeno'], [2, 'Médio'], [3, 'Grande'], [5, 'Gigante']], op = { j: 'infernal', a: 'abre', r: 2, mj: 1, marca: true };
-  const limpa = l => { const out = (Array.isArray(l) ? l : []).filter(p => p && typeof p === 'object' && num(p.x) && num(p.y) && PORTAIS[p.j]).slice(0, MAX).map(p => ({ id: String(p.id || 'p').slice(0, 30), j: p.j, f: p.f === 'fenda' ? 'fenda' : 'chao', x: Math.round(p.x), y: Math.round(p.y), r: clamp(Number(p.r) || 2, 0.6, 12), an: clamp(Number(p.an) || 0, -7, 7), mj: p.mj ? 1 : 0, nt: Number(p.nt) || 0 })); return out.length ? out : null; };
+  const TAM = [[1, 'Pequeno'], [2, 'Médio'], [3, 'Grande'], [5, 'Gigante']], op = { j: 'infernal', a: 'abre', r: 2, mj: 1, marca: true, co: false };
+  const limpa = l => { const out = (Array.isArray(l) ? l : []).filter(p => p && typeof p === 'object' && num(p.x) && num(p.y) && PORTAIS[p.j]).slice(0, MAX).map(p => Object.assign({ id: String(p.id || 'p').slice(0, 30), j: p.j, f: p.f === 'fenda' ? 'fenda' : 'chao', x: Math.round(p.x), y: Math.round(p.y), r: clamp(Number(p.r) || 2, 0.6, 12), an: clamp(Number(p.an) || 0, -7, 7), mj: p.mj ? 1 : 0, nt: Number(p.nt) || 0 }, p.co && Contagio.limpa(p.co) ? { co: Contagio.limpa(p.co) } : null, p.fe && p.co ? { fe: 1 } : null)); return out.length ? out : null; };
   const lista = () => (Store.scene() && Store.scene().por) || [], de = id => lista().find(p => p.id === id), nomeDe = p => (p.f === 'fenda' ? 'Fenda ' + ({ infernal: 'demoníaca', dimensional: 'dimensional', vazio: 'do vazio', espirito: 'espiritual', arcano: 'arcana' })[p.j] : 'Portal ' + ({ infernal: 'demoníaco', dimensional: 'dimensional', vazio: 'do vazio', espirito: 'espiritual', arcano: 'arcano' })[p.j]);
   const poe = (rot, l) => Store.tx(rot, () => Store.scn({ por: limpa(l) })), muda = (rot, id, o) => poe(rot, lista().map(p => (p.id === id ? Object.assign({}, p, o) : p)));
   const sinal = (g, p, o) => { const s = Object.assign({ g, a: '', al: p.j, c: PORTAIS[p.j][1], c2: PORTAIS[p.j][3], r: p.r, ms: 1000, pts: [[p.x, p.y]] }, o); if (p.mj === 0) { GolpeEsp.toca(s); return; } K().manda(s); };      // o portal secreto só toca aqui
@@ -25,7 +26,7 @@ const Portais = (() => {
   /* ---------------- fazer ---------------- */
   function abrirEm(x, y, r, o) {
     if (lista().length >= MAX) { toast(`Já são ${MAX} portais abertos. Feche um.`); return null; } const p = limpa([Object.assign({ id: uid('po'), j: op.j, f: 'chao', x, y, r, mj: op.mj, nt: Date.now() }, o)])[0]; poe('Abrir ' + nomeDe(p).toLowerCase(), lista().concat(p));
-    sinal('porabre', p, { ms: 1100, bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); depois(450, () => marcaChao(p)); return p;
+    sinal('porabre', p, { ms: 1100, bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); depois(450, () => marcaChao(p)); if (op.co && !(o && o.semCo)) depois(1100, () => Contagio.ligar(p.id)); return p;
   }
   function estaca(x, y, n) {
     const sc = Store.scene(), c = sc.cell, r = op.r, p = { j: op.j, x: Math.round(x), y: Math.round(y), r, mj: 1 }, chuva = n > 1, pts = chuva ? Array.from({ length: n }, (_, i) => { const a = i * 2.4 + Math.random() * 0.7, d = i ? r * c * Math.sqrt(i / n) : 0; return [Math.round(clamp(x + Math.cos(a) * d, 0, sc.cols * c)), Math.round(clamp(y + Math.sin(a) * d, 0, sc.rows * c))]; }) : [[p.x, p.y]];
@@ -34,10 +35,14 @@ const Portais = (() => {
   }
   const pertos = p => { const sc = Store.scene(), c = sc.cell, R = (p.f === 'fenda' ? p.r * 1.2 : p.r) + 2.5; return sc.tokens.filter(t => !t.prop && !t.hidden && !t.clone && Math.hypot(tokC(t, sc)[0] - p.x, tokC(t, sc)[1] - p.y) <= R * c); };
   function puxar(id) {
-    const p = de(id); if (!p) return; const sc = Store.scene(), c = sc.cell, l = pertos(p); sinal('porpuxa', p, { ms: 1500, bat: [[0, 'som'], [700, 'treme']] }); if (!l.length) return toast('Ninguém está perto do portal.');
+    const p = de(id); if (!p) return; const sc = Store.scene(), c = sc.cell, l = pertos(p).filter(t => !Previa.escapou(t.id)); sinal('porpuxa', p, { ms: 1500, bat: [[0, 'som'], [700, 'treme']] }); if (!l.length) return toast('Ninguém está perto do portal.');
     Store.tx('O portal puxa', () => l.forEach((t, i) => { const [x, y] = tokC(t, sc), g = Math.atan2(y - p.y, x - p.x), d = Math.hypot(x - p.x, y - p.y), m = Math.min(d, p.r * c * 0.45 + (i % 2) * c * 0.3), f = Arremesso.kit.atePara(sc, x, y, p.x + Math.cos(g) * m, p.y + Math.sin(g) * m); K().anda(t, f.x, f.y, K().vo(x, y, 'reto', 900, { e: 200 })); }));
     depois(1100, () => K().leva(nomeDe(p), '', 2, l, null, 'preso', { org: [p.x, p.y] }));
   }
+  // (lote 467) a disputa antes da estaca e do puxão
+  const previa = (nome, l, org, ms, fn) => Previa.pede({ nome, de: '', ids: l.map(t => t.id), cancela: () => toast('Cancelado.'), ok: r => { Previa.desvia(r.fora, org, ms); fn(); } });
+  function decideEstaca(x, y, n) { const c = Store.scene().cell, r = n > 1 ? op.r + 0.4 : Math.max(0.7, op.r * 0.6) + 0.2; previa(n > 1 ? 'Chuva de estacas' : 'Estaca do portal', Arremesso.kit.noCirculo(Store.scene(), x, y, r * c, []), [x, y], 700, () => estaca(x, y, n)); }
+  const decidePuxar = id => { const p = de(id); if (p) previa(nomeDe(p), pertos(p), [p.x, p.y], 500, () => puxar(id)); };
   // as criaturas saem: { ids: as que estavam escondidas, cop: [[id do modelo, quantas]] }
   function sair(id, o) {
     const p = de(id); if (!p || !isGM()) return 0; const sc = Store.scene(), c = sc.cell, l = (o.ids || []).map(T).filter(t => t && !t.prop), cop = (o.cop || []).map(([i, n]) => [T(i), clamp(Math.round(n), 0, 12)]).filter(q => q[0] && q[1]), total = l.length + cop.reduce((a, q) => a + q[1], 0); if (!total) return 0;
@@ -57,7 +62,8 @@ const Portais = (() => {
     Store.tx('Entrar no portal', () => Store.upd('tokens', t.id, { x: Math.round(p.x - s), y: Math.round(p.y - s), vo: { x: Math.round(x), y: Math.round(y), nt: Date.now(), k: 'entra', d: 800 } })); depois(780, () => { if (T(tid)) Store.tx('Entrar no portal', () => Store.upd('tokens', tid, { hidden: true, vo: undefined })); });
     toast(`${tokName(t)} entrou no portal. Para voltar, use "Sair alguém…" em qualquer portal.`, { long: true });
   }
-  function fechar(id) { const p = de(id); if (!p) return; sinal('porfecha', p, { ms: 900, pts: [[p.x, p.y]], n: p.f === 'fenda' ? 1 : 0, bat: [[380, 'clarao'], [420, 'treme']] }); poe('Fechar o portal', lista().filter(q => q.id !== id)); }
+  // com a terra corrompida: fechar cura a terra aos poucos, ou deixa como está
+  function fechar(id, fica) { const cura = !fica; const p = de(id); if (!p) return; sinal('porfecha', p, { ms: 900, pts: [[p.x, p.y]], n: p.f === 'fenda' ? 1 : 0, bat: [[380, 'clarao'], [420, 'treme']] }); if (p.co) { poe('Fechar o portal', lista().map(q => (q.id === id ? Object.assign({}, q, { fe: 1, co: Object.assign({}, q.co, { n: Contagio.alvo(q, Store.scene()), v: '0', k: uid('k').slice(-8) }) }) : q))); if (cura) Contagio.curar(id); } else poe('Fechar o portal', lista().filter(q => q.id !== id)); }
 
   /* ---------------- a janela de quem sai ---------------- */
   function telaSair(id) {
@@ -72,11 +78,12 @@ const Portais = (() => {
   /* ---------------- na faixa de baixo ---------------- */
   let qual = '';      // com mais de um aberto: de qual são os botões
   function linhaDe(p, bt) {
-    return [p.mj ? null : h('span', { class: 'ge-rot', text: '🤫 Surpresa' }), bt('', 'Sair alguém…', () => telaSair(p.id), 'prim'), bt('', 'Entrar alguém…', () => comecar({ a: 'entra', id: p.id })), bt('', 'Puxar', () => puxar(p.id)), p.mj ? null : bt('', 'Mostrar', () => { muda('Mostrar o portal', p.id, { mj: 1, nt: Date.now() }); const q = de(p.id); if (q) { sinal('porabre', q, { ms: 1100, bat: [[420, 'clarao'], [460, 'treme']] }); marcaChao(q); } }), bt('', 'Fechar', () => fechar(p.id), 'fraco')];
+    if (p.fe) return [];
+    return [p.mj ? null : h('span', { class: 'ge-rot', text: '🤫 Surpresa' }), bt('', 'Sair alguém…', () => telaSair(p.id), 'prim'), bt('', 'Entrar alguém…', () => comecar({ a: 'entra', id: p.id })), bt('', 'Puxar', () => decidePuxar(p.id)), p.mj ? null : bt('', 'Mostrar', () => { muda('Mostrar o portal', p.id, { mj: 1, nt: Date.now() }); const q = de(p.id); if (q) { sinal('porabre', q, { ms: 1100, bat: [[420, 'clarao'], [460, 'treme']] }); marcaChao(q); } }), p.co ? null : bt('co-liga', 'Corromper a terra', () => Contagio.ligar(p.id)), bt('', p.co ? 'Fechar…' : 'Fechar', () => (p.co ? UI.modal({ title: 'Fechar o portal', text: 'E a terra corrompida?', actions: [{ label: 'Cancelar' }, { label: 'Fica como está', run: () => fechar(p.id, true) }, { label: 'Vai se curando', kind: 'primary', run: () => fechar(p.id) }] }) : fechar(p.id)), 'fraco')];
   }
   function linhas(bt) {
     const l = lista(); if (!l.length) return []; const p = l.find(q => q.id === qual) || l[l.length - 1], um = l.length === 1, ver = q => { qual = q.id; Render.centerOn(q.x, q.y); GolpeEsp.painel(true); };
-    return (um ? [] : [h('div', { class: 'ge-bs', role: 'group', 'aria-label': 'Portais abertos' }, l.map((q, i) => h('button', { type: 'button', class: 'emp-p' + (q === p ? ' on' : ''), 'data-qual': q.id, 'aria-pressed': q === p ? 'true' : 'false', text: `${i + 1}. ${nomeDe(q)}`, onclick: () => ver(q) })))]).concat(h('div', { class: 'ge-carga', 'data-por': p.id }, um ? h('b', { text: nomeDe(p) }) : null, linhaDe(p, bt)));
+    return (um ? [] : [h('div', { class: 'ge-bs', role: 'group', 'aria-label': 'Portais abertos' }, l.map((q, i) => h('button', { type: 'button', class: 'emp-p' + (q === p ? ' on' : ''), 'data-qual': q.id, 'aria-pressed': q === p ? 'true' : 'false', text: `${i + 1}. ${nomeDe(q)}`, onclick: () => ver(q) })))]).concat(h('div', { class: 'ge-carga', 'data-por': p.id }, um || p.fe ? h('b', { text: p.fe ? 'O portal fechou, a terra ficou' : nomeDe(p) }) : null, linhaDe(p, bt)), Contagio.linha(p, bt) || []);
   }
   function ligar() {
     const m = GolpeEsp.mais, l0 = m.linhas, e0 = m.estado; m.estado = sc => (sc ? [e0(sc), sc.por] : null);
@@ -98,7 +105,7 @@ const Portais = (() => {
     if (!mira) return false; const m = mira, c = Store.scene().cell, { x, y } = p;
     if (m.a === 'entra') { const q = Arremesso.pecaEm(Store.scene(), p, 'pessoa'); if (!q) { toast('Clique num personagem.'); return true; } cancelar(); entrar(m.id, q.id); return true; }
     if (m.a === 'fenda') { if (m.x0 == null) { m.x0 = x; m.y0 = y; aviso(); Render.request(); return true; } const L = Math.hypot(x - m.x0, y - m.y0); if (L < c * 1.4) { toast('Clique um pouco mais longe.'); return true; } cancelar(); abrirEm((x + m.x0) / 2, (y + m.y0) / 2, Math.min(12, L / 2 / c), { f: 'fenda', an: Math.atan2(y - m.y0, x - m.x0) }); return true; }
-    cancelar(); if (m.a === 'estaca') estaca(x, y, 1); else if (m.a === 'chuva') estaca(x, y, 4 + op.r); else { const q = abrirEm(x, y, op.r, m.a === 'puxa' ? { mj: 1 } : null); if (q && m.a === 'puxa') depois(900, () => puxar(q.id)); } return true;
+    cancelar(); if (m.a === 'estaca') decideEstaca(x, y, 1); else if (m.a === 'chuva') decideEstaca(x, y, 4 + op.r); else { const q = abrirEm(x, y, op.r, m.a === 'puxa' ? { mj: 1, semCo: 1 } : null); if (q && m.a === 'puxa') depois(900, () => decidePuxar(q.id)); } return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
   function desenhar(ctx, px, sc) {
@@ -116,7 +123,7 @@ const Portais = (() => {
     if (!isGM()) { toast('Os portais são do mestre.'); return; } cancelar(); const U = UI.kit, corpo = h('div', { class: 'arr-tela' });
     const pinta = () => corpo.replaceChildren(...[
       h('b', { class: 'ge-rot', text: '1. Que portal é?' }), h('div', { class: 'por-j', role: 'group', 'aria-label': 'Que portal é' }, Object.entries(PORTAIS).map(([id, q]) => h('button', { type: 'button', class: op.j === id ? 'on' : '', 'data-j': id, 'aria-pressed': op.j === id ? 'true' : 'false', style: { '--pc': q[1], '--pf': q[2] }, onclick: () => { op.j = id; pinta(); } }, h('i', { 'aria-hidden': 'true' }), q[0]))),
-      h('div', { class: 'por-ops' }, U.field('2. Tamanho (a fenda segue os seus cliques)', U.seg('por-r', String(op.r), TAM.map(([v, n]) => [String(v), n]), v => { op.r = Number(v); pinta(); }), 'stack'), U.field('Marca o chão', U.seg('por-marca', op.marca ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], v => { op.marca = v === 's'; pinta(); }), 'stack')),
+      h('div', { class: 'por-ops' }, U.field('2. Tamanho (a fenda segue os seus cliques)', U.seg('por-r', String(op.r), TAM.map(([v, n]) => [String(v), n]), v => { op.r = Number(v); pinta(); }), 'stack'), U.field('Corrupção crescente', U.seg('por-co', op.co ? 's' : 'n', [['n', 'Não'], ['s', 'Sim']], v => { op.co = v === 's'; pinta(); }), 'stack'), U.field('Marca o chão', U.seg('por-marca', op.marca ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], v => { op.marca = v === 's'; pinta(); }), 'stack')),
       h('b', { class: 'ge-rot', text: '3. O que acontece? Escolha e clique no mapa.' }), h('div', { class: 'arr-modos' }, ACOES.map(([k, ic, n, d]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-por': k, onclick: () => { UI.closeModal(); comecar({ a: k }); } }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: n }), h('small', { text: d }))))]);
     pinta(); UI.modal({ title: 'Portais e fendas', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }

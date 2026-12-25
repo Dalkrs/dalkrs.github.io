@@ -2118,3 +2118,10 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cm-dp { min-height: 36px; padding: 4px 12px; font: inherit; font-size: 15px; font-weight: 600; color: inherit; background: none; border: 2px solid var(--line, #ffffff33); border-radius: 4px; cursor: pointer; }
 .cm-dp.on { border-color: #7fd36a; background: rgba(127,211,106,.18); } .cm-dp[hidden] { display: none; }
 .cm-dp:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* (lote 467) a disputa antes do efeito, vários golpes ao mesmo tempo */
+.pv-l { display: flex; flex-direction: column; gap: 8px; }
+.pv-l > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line, #ffffff33); border-radius: 6px; }
+.pv-n { flex: 1 1 120px; min-width: 0; } .pv-n b { display: block; font-size: 17px; } .pv-n small { font-size: 14px; opacity: .85; }
+.pv-q { display: flex; flex-wrap: wrap; gap: 6px; }
+.ge-quais { justify-content: flex-start; max-height: 82px; overflow-y: auto; } .ge-quais .emp-p { font-size: 15px; padding: 2px 10px; min-height: 36px; } .ge-quais .emp-p::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--gq, #fff); }
+.ge-lins { max-height: 34vh; overflow-y: auto; }

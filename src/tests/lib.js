@@ -64,6 +64,7 @@ async function start(opt = {}) {
     if (!o.fechado) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:testes-tudo-aberto', '1'); } catch (e) {} });
     // (lote 63) a apresentação do Mapa-múndi novo, na primeira vez de quem mestra: nos testes, só com o.tourMundo
     // (lote 131) os lembretes do mestre (a checklist do dia) não abrem sozinhos nos testes, a não ser que o teste peça (o.lembretes)
+    if (!o.previa) await ctx.addInitScript(() => { setInterval(() => { try { if (window.__previa) return; const b = [...document.querySelectorAll('.pv-modal button')].find(x => /^Não, /.test(x.textContent)); if (b) b.click(); } catch (e) {} }, 30); });      // (lote 467)
     if (!o.lembretes) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:testes-sem-lembretes', '1'); } catch (e) {} });
     // (lote 226) o aviso vermelho do mestre (as habilidades mudaram): só nos testes que pedem (o.avisoMestre)
     if (!o.avisoMestre) await ctx.addInitScript(() => { try { localStorage.setItem('tinycats:aviso-mestre:habilidades-226', '1'); } catch (e) {} });

@@ -8,6 +8,7 @@
    · O chão fica raspado; quem leva, o mestre confirma na janela. "Restaurar o cenário" devolve tudo.
    --------------------------------------------------------------- */
 const Arremesso = (() => {
+  const setTimeout = (fn, ms) => window.setTimeout(Previa.prende(fn), ms);      // (lote 467) cada relógio lembra de qual golpe ele é
   const MODOS = [['arremessar', 'Arremessar', 'Uma árvore, um pilar, um objeto ou um personagem', '🪵'], ['derrubar', 'Derrubar no lugar', 'A árvore ou o pilar tomba para um lado', '🌲'], ['pessoa', 'Arremessar alguém', 'Um aliado, um inimigo ou você mesmo', '🤾'], ['ruir', 'Derrubar casa ou teto', 'A casa vira entulho; no resto, o teto cai', '🏚'], ['ponte', 'Quebrar a ponte', 'Abre um vão: quem está em cima cai', '🌉']];
   const DO_NADA = { arvore: ['Árvore', 'arvoreTombada', 3], tronco: ['Tronco', 'troncoLancado', 2], pilar: ['Pilar', 'pilarTombado', 3], pedra: ['Pedra', 'pedraLancada', 1] };
   const PILAR = /^(coluna|pilar|estatua|obelisco|totem|menir)/i, NAO = /^(armadilha|entrada|chegada|emboscada|sangue|corpo|flechas|armasCaidas|flores|cogumelos|tapete|runa|bombaChao|marca|circulo|lago|mosaico)/i;
@@ -49,12 +50,12 @@ const Arremesso = (() => {
     let u = 1; for (let i = 1; i <= n; i++) if (Walls.blocksMove(sc, x0, y0, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) { u = i / n; break; }
     const bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u, a = Math.max(0, u - sc.cell * 0.55 / L); return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a, bate: [bx, by] };
   }
-  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || (t.conds || []).includes('banido')) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
+  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || Previa.escapou(t.id) || (t.conds || []).includes('banido')) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
   const noCirculo = (sc, x, y, r, fora) => naLinha(sc, x, y, x, y, r, fora);
 
   /* ---------------- fazer (o mestre) ---------------- */
   const treme = () => { Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme'); try { Ataque.som('acerto'); } catch (e) { /* sem som */ } };
-  function poeira(x, y, r, an) { const f = { x0: Math.round(x), y0: Math.round(y), x1: Math.round(x), y1: Math.round(y), r: r || 1, c: '#b8a488', an: an || 'onda' }; App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f)); while (App.habFx.length > 8) App.habFx.shift(); if (Nuvem.fxHab) Nuvem.fxHab(f, null); Render.request(); }
+  function poeira(x, y, r, an) { const f = { x0: Math.round(x), y0: Math.round(y), x1: Math.round(x), y1: Math.round(y), r: r || 1, c: '#b8a488', an: an || 'onda' }; App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f)); while (App.habFx.length > 48) App.habFx.shift(); if (Nuvem.fxHab) Nuvem.fxHab(f, null); Render.request(); }
   // tira a peça do lugar e põe o objeto caído em (x, y), virado para g. Dentro de um tx. → o id do objeto
   function muda(sc, pc, x, y, g, vo) {
     const c = sc.cell, vol = { n: [], p: [], w: [] }, rem = [], tipo = pc.tipo; let id = null;
@@ -84,7 +85,7 @@ const Arremesso = (() => {
     }
     if (pl.modo === 'ruir') {
       const k = casaEm(sc, pl); if (!k) { EfeitosMestre.lancar('queda', pl.x, pl.y, { r: pl.r || 3, f: 'circ', semUso: true, semRevelar: true }, null); const l = noCirculo(sc, pl.x, pl.y, (pl.r || 3) * c, pl.de ? [pl.de] : []); depois(900, () => fim(l, pl.x, pl.y)); return 900; }
-      const q = k.q.map(v => v * c), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, f = c * 0.4, em = (x, y) => x >= q[0] - f && x <= q[2] + f && y >= q[1] - f && y <= q[3] + f, l = sc.tokens.filter(t => { const s = (t.size || 1) * c / 2; return !t.prop && t.id !== pl.de && t.x + s >= q[0] - c * 0.9 && t.x + s <= q[2] + c * 0.9 && t.y + s >= q[1] - c * 0.9 && t.y + s <= q[3] + c * 0.9; });
+      const q = k.q.map(v => v * c), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, f = c * 0.4, em = (x, y) => x >= q[0] - f && x <= q[2] + f && y >= q[1] - f && y <= q[3] + f, l = sc.tokens.filter(t => { const s = (t.size || 1) * c / 2; return !t.prop && t.id !== pl.de && !Previa.escapou(t.id) && t.x + s >= q[0] - c * 0.9 && t.x + s <= q[2] + c * 0.9 && t.y + s >= q[1] - c * 0.9 && t.y + s <= q[3] + c * 0.9; });
       poeira(cx, cy, Math.min(5, (q[2] - q[0]) / c / 1.6), 'explosao'); poeira(cx, cy, Math.min(6, (q[2] - q[0]) / c / 1.3), 'onda'); treme(); setTimeout(treme, 260);
       const nome = k.o[0] === 's' ? 'A barraca' : k.o[0] === 'q' || k.o[0] === 'o' ? 'A torre' : 'A casa';
       Store.tx('Derrubar: ' + nome, () => { const w = []; for (const x of sc.walls.slice()) if (em(x.x1, x.y1) && em(x.x2, x.y2)) { w.push(JSON.parse(JSON.stringify(x))); Store.del('walls', x.id); } Marcas.registrar(sc, cx, cy, { rem: [k.o.slice(0, 6).map(v => (typeof v === 'string' && v.length > 12 ? '' : v))], vol: { w } }); });
@@ -115,6 +116,21 @@ const Arremesso = (() => {
     depois(ms, s2 => { treme(); poeira(a.x, a.y, 1.6); const u = rola ? 1 : Math.min(1, c * 2.6 / (L || 1)); marcas([raspao(s2, a.x + (ox - a.x) * u, a.y + (oy - a.y) * u, a.x, a.y, lar), ['cratera', a.bate ? a.bate[0] : a.x, a.bate ? a.bate[1] : a.y, c * (pc.tipo === 'objeto' ? 0.5 : 0.9)]], 'O arremesso marca o chão'); fim(l, a.x, a.y); });
     return ms;
   }
+  /* (lote 467) quem o arremesso vai pegar, antes de acontecer; e a disputa primeiro, o arremesso depois */
+  function quemPega(pl) {
+    const sc = Store.scene(), c = sc.cell, W = sc.cols * c, H = sc.rows * c, x = clamp(pl.x, c * 0.3, W - c * 0.3), y = clamp(pl.y, c * 0.3, H - c * 0.3), pc = pl.pc, fora = [pl.de, pc && pc.id].filter(Boolean);
+    if (pl.modo === 'ponte') { const v = pl.vao; return v ? naLinha(sc, v[0] * c, v[1] * c, v[2] * c, v[3] * c, v[4] * c / 2, pl.de ? [pl.de] : []) : []; }
+    if (pl.modo === 'ruir') { const k = casaEm(sc, pl); if (!k) return noCirculo(sc, pl.x, pl.y, (pl.r || 3) * c, pl.de ? [pl.de] : []); const q = k.q.map(v => v * c), m = c * 0.9; return sc.tokens.filter(t => { const s = (t.size || 1) * c / 2; return !t.prop && t.id !== pl.de && t.x + s >= q[0] - m && t.x + s <= q[2] + m && t.y + s >= q[1] - m && t.y + s <= q[3] + m; }); }
+    if (!pc) return []; if (pl.modo === 'pessoa') { const t = Store.get('tokens', pc.id), a = atePara(sc, pc.x, pc.y, x, y); return (t && t.id !== pl.de ? [t] : []).concat(noCirculo(sc, a.x, a.y, c * 0.5, fora)); }
+    if (pl.modo === 'derrubar') { const L = clamp(Math.round(pc.r / c * 2 + 1), 2, pc.tipo === 'arvore' ? 5 : 4) * c, d = grau(pc.x, pc.y, x, y) * Math.PI / 180; return naLinha(sc, pc.x, pc.y, pc.x + Math.cos(d) * L, pc.y + Math.sin(d) * L, c * 0.5, fora); }
+    if (pl.md === 'r') { const a = atePara(sc, pc.x, pc.y, x, y); return naLinha(sc, pc.x, pc.y, a.x, a.y, c * (pc.tipo === 'arvore' || pc.tipo === 'pilar' ? 0.9 : 0.5), fora); } return noCirculo(sc, x, y, c * (pl.raio || 1), fora);
+  }
+  function decide(pl) {
+    const org = pl.pc && pl.pc.x != null ? [pl.pc.x, pl.pc.y] : [pl.x, pl.y], M = MODOS.find(m => m[0] === pl.modo);
+    Previa.pede({ nome: pl.nome || (M || [])[1] || 'Arremesso', de: pl.de || '', ids: quemPega(pl).map(t => t.id), cancela: () => toast('Cancelado.'), ok: r => {
+      if (pl.modo === 'pessoa' && r.fora.includes(pl.pc.id)) { Previa.desvia([pl.pc.id], org, 0); return toast(`${pl.pc.nome} não deixou ninguém pegar.`); }
+      Previa.desvia(r.fora, org, fazer(pl) * 0.6); } });
+  }
   // um buraco na parede (de casa também), com o entulho. → abriu?
   function abreParede(sc, x, y, larg) {
     const c = sc.cell; let m = null; for (const w of sc.walls) { if (w.k !== 'wall' && w.k !== 'mureta' && w.k !== 'door' && w.k !== 'window') continue; const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L2 = dx * dx + dy * dy || 1, k = clamp(((x - w.x1) * dx + (y - w.y1) * dy) / L2, 0, 1), d = Math.hypot(w.x1 + dx * k - x, w.y1 + dy * k - y); if (d < c * 0.45 && (!m || d < m.d)) m = { w, k, d, L: Math.sqrt(L2) }; } if (!m) return false;
@@ -130,7 +146,7 @@ const Arremesso = (() => {
   // a janela de quem leva: a mesma das mecânicas do chefe
   function quemLeva(pl, l) {
     if (!l.length) return; const c = { ponte: 'molhado', pessoa: 'caido', arremessar: 'caido', derrubar: 'caido', ruir: 'caido' }[pl.modo], n = pl.nome || (MODOS.find(m => m[0] === pl.modo) || [])[1];
-    ChefeMec.janela([{ mec: { k: 'arremesso', n, dn: pl.dn == null ? 2 : pl.dn, c: pl.c || c, de: pl.de || '', jv: pl.modo === 'pessoa' ? 1 : 0, org: pl.pc && pl.pc.x != null ? [pl.pc.x, pl.pc.y] : pl.x != null ? [pl.x, pl.y] : null } }], null, l.map(t => ({ t: Store.get('tokens', t.id) || t, nota: pl.modo === 'pessoa' && pl.pc && t.id === pl.pc.id ? (t.id === pl.de ? 'se jogou' : 'foi arremessado') : '' })).filter(x => x.t));
+    ChefeMec.janela([{ mec: { k: 'arremesso', n, dn: pl.dn == null ? 2 : pl.dn, c: pl.c || c, de: pl.de || '', sd: Previa.recente() ? 1 : 0, jv: pl.modo === 'pessoa' ? 1 : 0, org: pl.pc && pl.pc.x != null ? [pl.pc.x, pl.pc.y] : pl.x != null ? [pl.x, pl.y] : null } }], null, l.map(t => ({ t: Store.get('tokens', t.id) || t, nota: pl.modo === 'pessoa' && pl.pc && t.id === pl.pc.id ? (t.id === pl.de ? 'se jogou' : 'foi arremessado') : Previa.nota(t.id) })).filter(x => x.t));
   }
 
   /* ---------------- a mira ---------------- */
@@ -176,7 +192,7 @@ else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o
     const pl = { modo: m.modo, pc: m.pc, x: p.x, y: p.y, md: m.md, de: m.de || null, r: m.r, par: m.par }; if (m.modo === 'ponte') { pl.vao = ponteEm(sc, p); if (!pl.vao) { toast('Aqui não há ponte.'); return true; } }
     cancelar();
     if (m.fazer) m.fazer();
-    if (isGM()) { if (m.sp) return daHab(pl, m.hab, m.sp), true; fazer(pl); } else pedir(pl, m.hab);
+    if (isGM()) { if (m.sp) return daHab(pl, m.hab, m.sp), true; decide(pl); } else pedir(pl, m.hab);
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
@@ -207,11 +223,11 @@ else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o
   function daFicha(t, h, sp, gasta) { comecar({ modo: sp.arr.o === 'pessoa' ? 'pessoa' : 'arremessar', de: t.id, hab: h, sp, pega: sp.arr.pg, md: sp.arr.md === 'r' ? 'r' : 'v', par: 'r', nada: sp.arr.o === 'q' ? 'tronco' : sp.arr.o, fazer: gasta }); return true; }
   // na hora de cair, a habilidade segue o caminho de sempre: o confronto, o dano e as condições dela em quem levou
   function daHab(pl, hab, sp) {
-    const vai = () => fazer(Object.assign({}, pl, { nome: hab.nome, raio: sp.r || 1, fim: (l, x, y) => {
+    const vai = () => decide(Object.assign({}, pl, { nome: hab.nome, raio: sp.r || 1, fim: (l, x, y) => {
       const sp2 = JSON.parse(JSON.stringify(sp)); delete sp2.arr; delete sp2.f; delete sp2.r; sp2.m = 'alvo'; const mvOff = !sp2.mv; if (mvOff) sp2.mv = { k: 'empurra', d: 2 }; const a = l.filter(t => !(pl.modo === 'pessoa' && t.id === pl.de)).slice(0, 12);      // (um tronco não escolhe lado: quem estiver ali leva, e o mestre desmarca)
        if (!a.length) return;
       if (!(sp2.d || sp2.cu || (sp2.c || []).length)) return quemLeva(Object.assign({}, pl, { nome: hab.nome }), a);
-      HabAcao.resolver({ de: pl.de, hab: Object.assign({ id: hab.id, nome: hab.nome, grau: hab.grau || 1, texto: String(hab.desc || hab.texto || '').split('\n')[0] }, HabAcao.extrasHab(hab), { mk: 'nada' }), sp: sp2, mvOff, org: [pl.pc.x, pl.pc.y], x: Math.round(x), y: Math.round(y), area: null, alvos: a.map(z => z.id) });
+      HabAcao.resolver({ de: pl.de, hab: Object.assign({ id: hab.id, nome: hab.nome, grau: hab.grau || 1, texto: String(hab.desc || hab.texto || '').split('\n')[0] }, HabAcao.extrasHab(hab), { mk: 'nada' }), sp: sp2, mvOff, semConf: Previa.recente(), org: [pl.pc.x, pl.pc.y], x: Math.round(x), y: Math.round(y), area: null, alvos: a.map(z => z.id) });
     } }));
     if (sp.arr.md === 'e' && pl.modo === 'arremessar') return perguntaMd(hab.nome, v => { pl.md = v; vai(); });
     vai();
@@ -242,7 +258,7 @@ else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o
     const M = MODOS.find(m => m[0] === o.modo), nome = hab ? hab.nome : (pl.pc && pl.pc.id === de.id ? 'Se jogar' : M[1]) + (pl.pc ? ': ' + pl.pc.nome : ''), esc = (o.modo === 'arremessar' && (!sp || sp.arr.md === 'e')) || o.modo === 'pessoa';
     const seg = esc ? UI.kit.field(o.modo === 'pessoa' ? 'Se bater na parede' : 'Como vai', UI.kit.seg('arr-ped', o.modo === 'pessoa' ? pl.par : pl.md, o.modo === 'pessoa' ? [['r', 'Racha'], ['q', 'Quebra']] : [['v', 'Voando'], ['r', 'Rolando']], v => { if (o.modo === 'pessoa') pl.par = v; else pl.md = v; }), 'stack') : null;
     // a prévia no mapa do mestre: de onde e para onde
-    HabAcao.pedidoGrande({ de: de.id, hab: { nome, texto: hab ? String(hab.desc || '').split('\n')[0] : M[2] + '.' }, alvos: [], sp: {}, soTexto: true, extra: seg, ver: [ox, oy, x, y], fx: hab ? HabAcao.faixaDe(o) || undefined : undefined, aoAceitar: () => { if (sp) daHab(pl, hab, Object.assign({}, sp, { arr: Object.assign({}, sp.arr, { md: pl.md }) })); else fazer(pl); } }, quem);
+    HabAcao.pedidoGrande({ de: de.id, hab: { nome, texto: hab ? String(hab.desc || '').split('\n')[0] : M[2] + '.' }, alvos: [], sp: {}, soTexto: true, extra: seg, ver: [ox, oy, x, y], fx: hab ? HabAcao.faixaDe(o) || undefined : undefined, aoAceitar: () => { if (sp) daHab(pl, hab, Object.assign({}, sp, { arr: Object.assign({}, sp.arr, { md: pl.md }) })); else decide(pl); } }, quem);
     return true;
   }
 

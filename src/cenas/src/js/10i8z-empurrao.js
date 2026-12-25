@@ -32,6 +32,7 @@ const Empurrao = (() => {
   /* ---------------- o painel ---------------- */
   const ativa = () => !!ab;
   function abrir(o) {
+    o = Object.assign({}, o, { ok: Previa.prende(o.ok), cancela: Previa.prende(o.cancela) });      // (lote 467)
     if (!isGM()) return false; const ids = (o.ids || []).filter(T); if (!ids.length) { if (o.ok) o.ok({ q: 0, dir: null }); return false; }
     if (ab) { fila.push(o); return true; } ab = Object.assign({ k: 'voa', q: 3, dir: null, org: null, ini: {} }, o, { ids, vao: new Set(ids), p: null, cena: Store.S.current }); ab.q = clamp(Math.round(ab.q) || 0, 0, MAX); pinta(); Render.request(); return true;
   }

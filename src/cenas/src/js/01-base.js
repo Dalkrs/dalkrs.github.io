@@ -1261,9 +1261,9 @@ function normalizeScene(sc) {
   for (const e of sc.turn.list) if (e.toks) { e.toks = e.toks.filter(id => !naFaixa.has(id)); e.toks.forEach(id => naFaixa.add(id)); }
   if (naFaixa.size) sc.turn.list = sc.turn.list.filter(e => !(e.token && naFaixa.has(e.token)));
   if (!Array.isArray(sc.targets)) sc.targets = [];
-  if (sc.gp !== undefined) sc.gp = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGp(sc.gp) : null;      // (lote 454)
-  if (sc.dom !== undefined) sc.dom = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDom(sc.dom) : null;      // (lote 455)
-  if (sc.queda !== undefined) sc.queda = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaCeu(sc.queda) : null;      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
+  if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
+  if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)
+  if (sc.queda !== undefined || sc.quedas !== undefined) { sc.quedas = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaQuedas(sc.quedas || sc.queda) : null; delete sc.queda; }      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;

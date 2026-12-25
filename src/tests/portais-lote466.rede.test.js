@@ -61,8 +61,8 @@ const { ok, end } = checker();
     await B.evaluate(() => { window.__ge = []; setInterval(() => { for (const q of __tc.GolpeEsp.cenas) if (!window.__ge.includes(q.g)) window.__ge.push(q.g); }, 30); });
     // o golpe do céu: primeiro surpresa, depois à vista, depois cai
     const ceu = mj => M2(([a, mj]) => { const c = __tc.Store.scene().cell; __tc.GolpeEsp.fazer({ g: 'ceu', a, x: 16 * c, y: 4 * c, r: 2, c: '#ff8a3a', mj }); }, [idB, mj]);
-    await ceu(0); ok(await ate(() => M2(() => !!__tc.Store.scene().queda)), 'o mestre tem o golpe do céu'); await w(2500); ok(await v(() => !__tc.Store.scene().queda && !document.getElementById('gePainel')), 'surpresa: o jogador não recebe nada');
-    await C.locator('#ge-mj').click(); ok(await ate(() => v(() => !!__tc.Store.scene().queda && /sombra cresce/.test((document.getElementById('gePainel') || {}).innerText || ''))), 'Mostrar: o jogador vê a sombra'); await C.locator('#ge-mj').click(); ok(await ate(() => v(() => !__tc.Store.scene().queda)), 'Esconder: some do jogador');
+    await ceu(0); ok(await ate(() => M2(() => !!__tc.Store.scene().quedas?.at(-1))), 'o mestre tem o golpe do céu'); await w(2500); ok(await v(() => !__tc.Store.scene().quedas?.at(-1) && !document.getElementById('gePainel')), 'surpresa: o jogador não recebe nada');
+    await C.locator('#ge-mj').click(); ok(await ate(() => v(() => !!__tc.Store.scene().quedas?.at(-1) && /sombra cresce/.test((document.getElementById('gePainel') || {}).innerText || ''))), 'Mostrar: o jogador vê a sombra'); await C.locator('#ge-mj').click(); ok(await ate(() => v(() => !__tc.Store.scene().quedas?.at(-1))), 'Esconder: some do jogador');
     await C.locator('#ge-cai-ceu').click(); ok(await ate(() => v(() => window.__ge.includes('ceu')), 6000), 'e ele vê cair'); await w(2200); await fecha();
     // o portal secreto, mostrado, e quem sai
     const dem = await M2(() => { const S = __tc.Store, c = S.scene().cell, k = __tc.newToken(S.scene(), 20 * c, 11 * c, { name: 'Demônio', hidden: true }); S.tx('d', () => S.add('tokens', k)); __tc.Portais.op.mj = 0; __tc.Portais.abrirEm(10 * c, 4 * c, 2); return k.id; });

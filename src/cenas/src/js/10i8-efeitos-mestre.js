@@ -66,7 +66,7 @@ const EfeitosMestre = (() => {
       const f = { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(px), y1: Math.round(py), r: um ? 0 : pts.length > 1 ? 1 : Math.min(6, o.r), c: e.cor, an: e.an }; if (e.el) f.el = e.el;
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f)); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
     }
-    while (App.habFx.length > 8) App.habFx.shift(); Render.request();
+    while (App.habFx.length > 48) App.habFx.shift(); Render.request();
     try { Ataque.som('acerto'); } catch (er) { /* sem som */ }
     return voa ? 420 : 200;
   }
@@ -75,6 +75,15 @@ const EfeitosMestre = (() => {
     const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
     if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) for (const mk of e.cb ? e.cb.mks : [e.mk]) Marcas.daHab(Store.scene(), plano(Object.assign({}, e, { mk }), x, y, o || {}, dt)); }, ms);
     return true;
+  }
+  // (lote 467) o clique do mestre: com gente ali, a disputa vem antes; o efeito acontece; e a janela do dano abre para quem levou
+  function decide(id, x, y, o) {
+    const e = de(id), sc = Store.scene(), um = o.r <= 0.55; if (o.per === 'n' || !e) return lancar(id, x, y, o);
+    const l = um ? Arremesso.kit.noCirculo(sc, x, y, sc.cell * 0.2, []) : tokensIn(FX.geom(Object.assign({ token: null }, areaDe(e, x, y, o)), sc).path, sc).filter(t => !t.prop); if (!l.length) return lancar(id, x, y, o);
+    Previa.pede({ nome: e.n, de: '', ids: l.map(t => t.id), so: true, ok: r => {
+      lancar(id, x, y, o); if (r.so) return; Previa.desvia(r.fora, [x, y], 400); const cena = Store.S.current, lv = l.filter(t => !r.fora.includes(t.id)); if (!lv.length) return;
+      setTimeout(() => { const v = lv.map(t => Store.get('tokens', t.id)).filter(Boolean); if (Store.S.current === cena && v.length) ChefeMec.janela([{ mec: { k: 'arremesso', n: e.n, dn: 2, c: '', de: '', sd: 1, org: [x, y] } }], null, v.map(t => ({ t, nota: r.res[t.id] || '' }))); }, 1300);
+    } });
   }
   // nos alvos de um golpe (a janela do dano): de = quem atacou → quanto esperar até chegar
   function nosAlvos(id, toks, r, dt) { let ms = 0; for (const t of toks) { const [x, y] = tokC(t, Store.scene()); lancar(id, x, y, { r: r || 0.55, f: 'circ' }, dt && dt.id !== t.id ? dt : null); ms = 420; } return ms; }
@@ -95,9 +104,9 @@ const EfeitosMestre = (() => {
   function clique(p) {
     if (!mira) return false;
     if (op.quando === 'arm') { armar(mira.id, p.x, p.y, op); return true; }
-    if (dois()) { if (!mira.a) { mira.a = { x: p.x, y: p.y }; aviso(); Render.request(); return true; } const a = mira.a; mira.a = null; lancar(mira.id, a.x, a.y, Object.assign({}, op, { dir: Math.atan2(p.y - a.y, p.x - a.x) * 180 / Math.PI })); aviso(); return true; }
+    if (dois()) { if (!mira.a) { mira.a = { x: p.x, y: p.y }; aviso(); Render.request(); return true; } const a = mira.a; mira.a = null; decide(mira.id, a.x, a.y, Object.assign({}, op, { dir: Math.atan2(p.y - a.y, p.x - a.x) * 180 / Math.PI })); aviso(); return true; }
     let { x, y } = p; if (op.r <= 0.55) { const c = Store.scene().cell; x = (Math.floor(x / c) + 0.5) * c; y = (Math.floor(y / c) + 0.5) * c; }
-    lancar(mira.id, x, y, op); return true;
+    decide(mira.id, x, y, op); return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
   function desenhar(ctx, px, sc) {
@@ -119,7 +128,7 @@ const EfeitosMestre = (() => {
       title: 'Lançar um efeito', wide: true, cls: 'efm-modal',
       body: h('div', {}, h('button', { type: 'button', class: 'btn efm-portal', id: 'efm-portais', onclick: () => { UI.closeModal(); Portais.abrir(); } }, '🌀 Portais e fendas…'), h('div', { class: 'efm-ops' },
         field('Tamanho (quadrados)', seg('efm-tam', () => op.r, TAMS, v => { op.r = v; }), 'stack'), field('Forma', seg('efm-forma', () => op.f, FORMAS, v => { op.f = v; }), 'stack'),
-        field('Quando', seg('efm-quando', () => op.quando, [['ja', 'Agora'], ['arm', 'Quando alguém pisar']], v => { op.quando = v; }), 'stack'), toggle('efm-marca', op.marca, v => { op.marca = v; }, 'Muda o chão e o cenário')),
+        field('Quando', seg('efm-quando', () => op.quando, [['ja', 'Agora'], ['arm', 'Quando alguém pisar']], v => { op.quando = v; }), 'stack'), field('Se tiver gente ali', seg('efm-per', () => op.per || 's', [['s', 'Pergunta disputa e dano'], ['n', 'Só o efeito']], v => { op.per = v; }), 'stack'), toggle('efm-marca', op.marca, v => { op.marca = v; }, 'Muda o chão e o cenário')),
       grade({ pre: 'efm', sel: () => '', aoEscolher: id => { UI.closeModal(); mira = { id, p: null, a: null }; usei(id); aviso(); Render.request(); } }), note('Clique num efeito e depois no mapa. Todos na mesa veem.')),
       actions: [{ label: 'Fechar' }],
     });

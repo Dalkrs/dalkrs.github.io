@@ -16,7 +16,7 @@ const PortaisArte = (() => {
   function torce(c, tela, sc) {
     const v = App.view, C = sc.cell, W = tela.width, H = tela.height, st = document.getElementById('stage'), dpr = W / ((st && st.clientWidth) || W), calmo = G.calmo(), t = calmo ? 0.7 : performance.now() / 1000;
     for (const p of sc.por) {
-      const R = (p.f === 'fenda' ? p.r * 1.15 + 1 : p.r * 1.75 + 0.8) * C, g = calmo ? 1 : Math.min(1, idadeT(p) / 900), k = v.z * dpr, sx = (p.x - R - v.x) * k, sy = (p.y - R - v.y) * k, D = R * 2 * k; if (sx > W || sy > H || sx + D < 0 || sy + D < 0 || D < 24) continue;
+      if (p.fe) continue; const R = (p.f === 'fenda' ? p.r * 1.15 + 1 : p.r * 1.75 + 0.8) * C, g = calmo ? 1 : Math.min(1, idadeT(p) / 900), k = v.z * dpr, sx = (p.x - R - v.x) * k, sy = (p.y - R - v.y) * k, D = R * 2 * k; if (sx > W || sy > H || sx + D < 0 || sy + D < 0 || D < 24) continue;
       const N = Math.max(32, Math.min(480, Math.round(D))), ag = performance.now(), vk = [v.x, v.y, v.z, W, H, D].join('|'); let ft = fotos.get(p.id);
       if (!ft) { if (fotos.size > 12) fotos.clear(); ft = { cv: document.createElement('canvas'), k: '', t: 0 }; fotos.set(p.id, ft); }      // (a cópia do chão vale 0,4 s com a câmera parada: ler a tela é o que pesa)
       const of = ft.cv; if (ft.k !== vk || ag - ft.t > 400) { ft.k = vk; ft.t = ag; of.width = N; of.height = N; const o = of.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(tela, sx, sy, D, D, 0, 0, N, N); }
@@ -67,7 +67,7 @@ const PortaisArte = (() => {
   }
   function redondo(x, p, c, t, g, sd) { if (!(g > 0.02)) return; const P = PORTAIS[p.j], R = Math.max(1, p.r * c * g); BEIRA[p.j](x, { X: p.x, Y: p.y, R, c: c * clamp(g, 0.25, 1), t, sd }); x.save(); x.beginPath(); x.arc(p.x, p.y, R * 0.95, 0, TAU); x.clip(); x.globalAlpha = 1; x.fillStyle = P[2]; x.fillRect(p.x - R, p.y - R, R * 2, R * 2); x.translate(p.x, p.y); DENTRO[p.j](x, { R, c, t }); x.restore(); }
   const semente = p => h1(p.x, p.y) * 50, pinta = (x, p, c, t, g) => (p.f === 'fenda' ? rasgo : redondo)(x, p, c, t, g, semente(p));
-  function chao(x, sc, c, t, idade) { for (const p of sc.por) { pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
+  function chao(x, sc, c, t, idade) { try { Contagio.desenhar(x, sc, c, t); } catch (e) { console.warn(e); } for (const p of sc.por) { if (p.fe) continue; pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
 
   /* ---- o que passa ---- */
   // a estaca, com a ponta em (X, Y) e o corpo para cima

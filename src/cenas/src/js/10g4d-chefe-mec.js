@@ -171,9 +171,10 @@ const ChefeMec = (() => {
     const prox = () => {
       const g = fila.shift(); if (!g) return;
       // (lote 437) primeiro o golpe cai no mapa, à vista de todos; a janela de quem foi pego vem logo depois
-      const l = g[0].mec.k === 'golpe' ? [] : pegos(g), ms = ChefeFx.cair(g[0].mec, g, l);
-      if (g[0].mec.k === 'golpe') return prox();
-      if (ms) setTimeout(() => janela(g, prox, l), ms); else janela(g, prox, l);
+      const m = g[0].mec, l0 = m.k === 'golpe' ? [] : pegos(g), cai = l => { const ms = ChefeFx.cair(m, g, l); if (m.k === 'golpe') return prox(); if (ms) setTimeout(() => janela(g, prox, l), ms); else janela(g, prox, l); };
+      // (lote 467) a disputa vem antes de o golpe cair
+      if (!l0.length || m.sd || /^(golpe|olhar|sequencia|torre)$/.test(m.k)) return cai(l0);
+      Previa.pede({ nome: m.n, de: m.de || '', ids: l0.map(x => x.t.id), naoCancela: true, ok: r => { m.sd = 1; const e = g[0]; Previa.desvia(r.fora, e.x != null ? [e.x, e.y] : null, 500); cai(l0.filter(x => !r.fora.includes(x.t.id)).map(x => Object.assign(x, { nota: [x.nota, r.res[x.t.id]].filter(Boolean).join(' · ') }))); } });
     };
     // com a faixa "Vez de…" na tela, o golpe espera um instante (dá para ler) e ela sai quando ele cai
     if (UI.faixaNaTela() && fila.some(g => ChefeFx.temEfeito(g[0].mec))) setTimeout(prox, 900); else prox();
