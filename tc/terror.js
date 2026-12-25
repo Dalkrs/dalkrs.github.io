@@ -171,10 +171,13 @@
     rnd = rnd || Math.random; opt = opt || {};
     const p = PERICIAS.find(x => x.k === per), a = p ? p.a : per, d6 = () => 1 + Math.floor(rnd() * 6);
     const n = Math.max(1, (f.at[a] || 1) + (p ? f.pe[p.k] || 0 : 0) + (opt.mod || 0));
-    const d = Array.from({ length: n }, d6), m = Array.from({ length: f.medo }, d6), suc = d.concat(m).filter(x => x >= 5).length, um = m.includes(1);
+    const d = Array.from({ length: n }, d6), m = Array.from({ length: f.medo }, d6), um = m.includes(1);
+    // (lote 458) cada 1 no Medo apaga um sucesso
+    const bruto = d.concat(m).filter(x => x >= 5).length, apaga = Math.min(bruto, m.filter(x => x === 1).length), suc = bruto - apaga;
     const alvo = Math.max(1, opt.alvo || 1);
-    return { alvo, ok: suc >= alvo, per, nome: p ? p.n : (ATRIBUTOS.find(x => x.k === a) || {}).n, d, m, suc, um, reacao: um ? REACOES[Math.floor(rnd() * REACOES.length)] : '' };
+    return { alvo, ok: suc >= alvo, per, nome: p ? p.n : (ATRIBUTOS.find(x => x.k === a) || {}).n, d, m, suc, apaga, um, reacao: um ? REACOES[Math.floor(rnd() * REACOES.length)] : '' };
   }
+  const fraseApaga = r => (r && r.apaga ? ' O 1 no Medo apagou ' + r.apaga + (r.apaga === 1 ? ' sucesso.' : ' sucessos.') : '');
   const passou = (r, alvo) => r.suc >= Math.max(1, alvo || 1);
   /* O Medo sobe e desce; não desce abaixo da Tensão da cena. No 5, crise. */
   function mudarMedo(f, n, tensao) {
@@ -532,6 +535,6 @@
   }
 
   const API = { EPOCAS, QUEM, PERIGOS, ATRIBUTOS, PERICIAS, TRAUMAS, REACOES, REACOES_CRISE, MEDO_MAX, MARCA_MAX, CRISE_TURNOS, CRIACAO, GRAUS, NIVEL_TXT, OBJ, COMODO, LUGARES, FORMAS, PERCEBE, LISTAS, MOMENTOS, ESTADOS_COMODO, LIN, ALT, FACE: F, FRACOS, APOS, PRECOS, BICHOS, MS_MAX, POLVORA, bichos, bicho, poeBicho, morre, hostil, GENTE, normToken, porToken, traumasQueVem, chanceTrauma, novoBicho, porBichos, golpe, turnoDosBichos, ouvinte, INV, RECEITAS, espacos, ocupa, tamanho, cabe, tirarItem, receitasDe, juntarItens, CHAVES, locksDe, alcance, trancar, destrancar, chavesPerdidas, reporChave, sortearTranca, ARMAS, ABRE, FARTURA, ACHADOS, ITENS, PILHA_MAX, armaPor, nomeItem, ganharArma, pegarItem, usarItem, passarItem, custoLuz, recuar, espalhar, PODERES, OBJETIVOS, ESCUTA_MAX, ESCUTA_VOLTA, normArma, atirar, recarregar, vida, bpm, medoAuto,
-    chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, tirarCrise, paraVoce, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
+    chave, lim, txt, novoId, sorte, perigo, epoca, normCfg, normFicha, gastos, rolar, passou, mudarMedo, turnoDeCrise, tirarCrise, fraseApaga, paraVoce, acalmar, fimDoCaso, nivel, distancia, comodoEm, barulho, silencio, aproximar, lugaresDe, gerarCena, trocarComodo, publicar, sugerir, cenaVazia, casoVazio, montarCaso, conferir, gerarMapa, publicarMapa };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else (root.TC = root.TC || {}).terror = API;
 })(typeof window !== 'undefined' ? window : globalThis);
