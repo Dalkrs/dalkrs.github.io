@@ -5833,7 +5833,8 @@ function blocoRacaClasse(pc, sk){
   const cats=CAT_ARV.map(cat=>({cat, lista:(BIBX().arvores||[]).filter(a=>a.categoria===cat.id)})).filter(x=>x.lista.length);
   return `<p class="hint" style="margin:0 0 10px">Marque a raça e a classe de ${esc(pc.nome||'este personagem')}. As habilidades ficam na aba <b>Passivas e habilidades</b>.</p>
     ${cats.map(({cat,lista})=>`<div class="skcat"><span class="eyebrow">${cat.nome}</span>
-      <div class="skchips">${lista.map(a=>{ const on=sk.arvores.includes(a.id);
+      <div class="skchips">${lista.map(a=>{ const nat=window.FichasHabs&&FichasHabs.porNatureza&&FichasHabs.porNatureza(pc).includes(a.nome), on=nat||sk.arvores.includes(a.id);      // (lote 480) Kitsune é Mushishi por natureza
+        if(nat) return `<label class="skchip on" title="Toda Kitsune é ${esc(a.nome)} por natureza"><input type="checkbox" checked disabled><span>${esc(a.nome)} <span class="skrara">por natureza</span></span></label>`;
         return `<label class="skchip ${on?'on':''}"${a.especial?' title="Classe especial: rara na história"':''}><input type="checkbox" data-skarv="${esc(a.id)}" ${on?'checked':''}><span>${esc(a.nome)}${a.especial?' <span class="skrara">✦ Especial</span>':''}</span></label>`;}).join('')}</div></div>`).join('')
     || '<p class="hint">Ainda não há raças nem classes. Quem mestra cria em <b>Preparar → Habilidades</b>.</p>'}`;
 }

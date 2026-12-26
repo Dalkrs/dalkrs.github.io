@@ -5047,3 +5047,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Token espiritual** (`t.esp`): menu do token, ou "Só do mestre" no painel. A projeção não manda aos jogadores o que está fora de uma zona (`Espiritual.longe`); dentro, ele é cortado na beira. Fora da zona, as áreas e os golpes não o pegam.
 - Habilidade de classe sem custo fica na Mana, na aba da classe dela (antes ia para "Habilidades"). O painel lembra a aba aberta.
 - Teste: `lote479.js` e o fim de `hab-golpe-lote461.rede.test.js`.
+
+### Lote 480: Kitsune é Mushishi, e quem o mundo espiritual alcança
+
+- **Kitsune → Mushishi por natureza** (`porNatureza`, em `fichas/habilidades.js`; toda raça cujo nome começa com "Kitsune"): a classe aparece marcada e fixa, a Atravessar entra na ficha uma vez (`estado.mushi`), e as outras de Mushishi ficam em "Disponíveis".
+- **Ataque de um espírito** (`Espiritual.naoAlcanca` e `segura`): só alcança quem está dentro de uma zona. Nas áreas, quem está fora não é pego; num alvo só, o jogador é avisado e o mestre pode "Atacar mesmo assim".
+- Testes: `lote480.js`, `fichas-mushishi-lote480.test.js`.

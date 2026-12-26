@@ -189,8 +189,8 @@ const ChefeMec = (() => {
     if (UI.faixaNaTela() && fila.some(g => ChefeFx.temEfeito(g[0].mec))) setTimeout(prox, 900); else prox();
   }
   function pegos(es) {
-    const sc = Store.scene(), m = es[0].mec, chefe = Store.get('tokens', m.de), js = jogadores(sc);
-    const dentroDe = e => { const g = FX.geom(e, sc); return tokensIn(g.path, sc).filter(k => !k.prop && k.id !== m.de && !k.chefe && (!k.hidden || isGM())); };
+    const sc = Store.scene(), m = es[0].mec, chefe = Store.get('tokens', m.de), js = jogadores(sc).filter(k => !Espiritual.naoAlcanca(chefe, k, sc));
+    const dentroDe = e => { const g = FX.geom(e, sc); return tokensIn(g.path, sc).filter(k => !k.prop && k.id !== m.de && !k.chefe && (!k.hidden || isGM()) && !Espiritual.naoAlcanca(chefe, k, sc)); };
     const c = sc.cell, dist = (a, b) => { const [ax, ay] = centroTk(a, sc), [bx, by] = centroTk(b, sc); return Math.hypot(ax - bx, ay - by) / c; };
     { const q = ChefeMais.pegos(es, m, sc, js, dentroDe); if (q) return q; }      // (lote 473)
     if (m.k === 'espalhar') {

@@ -377,7 +377,9 @@ const GolpeEsp = (() => {
     else {
       const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (!q) { toast('Clique num personagem.'); return true; }
       if (mira.g === 'noar' && gp() && q.id === gp().b) { q.id = gp().a; }      // (lote 459) clicou em quem está no ar: quem lançou é que pula
-      if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; } mira[k] = q.id;
+      if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; }
+      { const m = mira; if (k === 'b' && !m.forca && Espiritual.segura(T(m.a), T(q.id), () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
+      mira[k] = q.id;
     }
     mira.feitos.push(mira.passos.shift()); if (mira.passos.length) { aviso(); Render.request(); } else vai(); return true;
   }

@@ -63,6 +63,10 @@ window.FichasHabs = (() => {
     { const b = bibDe(), b2 = b.map(h => nasAcoes(h) || h); if (b2.some((h, i) => h !== b[i])) porBib(b2); }
     return n;
   }
+  // (lote 480) a raça que traz uma classe por natureza: Kitsune (a comum, a Nirus, a Ayto…) → Mushishi
+  const MUSHI = { classe: 'Mushishi', hab: 'hm_mushatrv' };
+  const kitsune = pc => { const ids = new Set(((pc && pc.skills && pc.skills.arvores) || [])); return ((S.bib && S.bib.arvores) || []).some(a => a && a.categoria === 'raca' && ids.has(a.id) && /^kitsune\b/i.test(String(a.nome || '').trim())); };
+  const porNatureza = pc => (kitsune(pc) ? [MUSHI.classe] : []);
   /* no aparelho de quem mestra: as habilidades escritas por jogadores entram na biblioteca (ou a atualizam) sozinhas */
   function conferir() {
     if (!H() || !mestra()) return false;
@@ -78,6 +82,12 @@ window.FichasHabs = (() => {
       }
       if (mexeu) { gravarLista(pc, l); mudou = true; }
     }
+    // (lote 480) quem é Kitsune nasce Mushishi: a Atravessar entra na ficha uma vez só (se o mestre tirar, não volta)
+    const mu = bib.find(b => b.id === MUSHI.hab);
+    if (mu) for (const pc of S.personagens || []) {
+      if (!podeEd(pc) || !kitsune(pc)) continue; const est = pc.estado && typeof pc.estado === 'object' ? pc.estado : (pc.estado = {}); if (est.mushi) continue;
+      est.mushi = 1; mudou = true; const l = lista(pc); if (!l.some(h => h.m === mu.id)) { l.push(H().copia(mu)); gravarLista(pc, l); }
+    }
     if (mudou) { porBib(bib); save(); }
     return mudou;
   }
@@ -87,7 +97,7 @@ window.FichasHabs = (() => {
   const nomesDe = cat => [...new Set(arvores().filter(a => a.categoria === cat).map(a => String(a.nome || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
   function vinculosDe(pc) {
     const ids = new Set(((pc && pc.skills && pc.skills.arvores) || []));
-    return arvores().filter(a => ids.has(a.id)).map(a => String(a.nome || '').trim()).filter(Boolean);
+    return [...new Set(arvores().filter(a => ids.has(a.id)).map(a => String(a.nome || '').trim()).filter(Boolean).concat(porNatureza(pc)))];
   }
   // (lote 226) as árvores com habilidades (para copiar) e o que uma habilidade de árvore vira no editor
   const arvoresComNos = () => ((S.bib && S.bib.arvores) || []).filter(a => a && Array.isArray(a.nodes) && a.nodes.some(n => n && n.nome)).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt'));
@@ -1300,5 +1310,5 @@ window.FichasHabs = (() => {
     });
   }
 
-  return { quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
+  return { porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
 })();

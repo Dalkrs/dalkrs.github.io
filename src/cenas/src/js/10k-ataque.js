@@ -152,7 +152,8 @@ const Ataque = (() => {
     if (de && alvo) disparar(de, m.arma, alvo);
     return true;
   }
-  function disparar(de, arma, alvo) {
+  function disparar(de, arma, alvo, forca) {
+    if (!forca && Espiritual.segura(de, alvo, () => disparar(de, arma, alvo, true))) return;      // (lote 480)
     // a munição sai na hora (o tiro foi dado)
     if (arma.dist && arma.ficha && typeof Fichas !== 'undefined' && Fichas.municao) {
       const r = Fichas.municao(de, arma.id, 'disparar');

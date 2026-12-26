@@ -68,7 +68,7 @@ const HabAcao = (() => {
   function dentro(area, sc, de, sp) {
     if (!area) return [];
     const g = FX.geom(Object.assign({ token: null }, area), sc);
-    let l = tokensIn(g.path, sc).filter(t => !t.hidden || isGM());
+    let l = tokensIn(g.path, sc).filter(t => (!t.hidden || isGM()) && !Espiritual.naoAlcanca(de, t, sc));
     const meuLado = ladoDe(de);
     if (sp.q === 'i') l = l.filter(t => t.id !== de.id && ladoDe(t) !== meuLado);
     else if (sp.q === 'a') l = l.filter(t => ladoDe(t) === meuLado);
@@ -158,6 +158,7 @@ passos();
         const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); noCenario(de, m.h, sp, pc, p); return true;
       }
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
+      { const m = mira; if (!m.forca && Espiritual.segura(de, alvo, () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
       [x, y] = centro(alvo, sc);
       const lim = alcancePx(sp, de, sc) + meio(alvo, sc);
       const via = typeof Especial !== 'undefined' ? Especial.viaPortal(sc, cx, cy, x, y) : null;      // (lote 322) pelo portal: o alcance conta pelo outro lado
@@ -237,7 +238,7 @@ passos();
     for (let i = 0; i < k.n; i++) {
       const [ax, ay] = centro(a, sc); let b = null, md = 1e9;
       for (const t of sc.tokens) {
-        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc)) continue;
+        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc) || Espiritual.naoAlcanca(de, t, sc)) continue;
         if (k.q !== 't' && (ladoDe(t) === lado) !== (k.q === 'a')) continue;
         const [bx, by] = centro(t, sc), vao = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) / sc.cell - (Math.max(1, a.size || 1) + Math.max(1, t.size || 1)) / 2, dd = Math.hypot(ax - bx, ay - by);
         if (vao > k.d - 1 + 0.45 || dd >= md || Walls.blocksMove(sc, ax, ay, bx, by)) continue;

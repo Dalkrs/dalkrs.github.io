@@ -59929,8 +59929,8 @@ const ChefeMec = (() => {
     if (UI.faixaNaTela() && fila.some(g => ChefeFx.temEfeito(g[0].mec))) setTimeout(prox, 900); else prox();
   }
   function pegos(es) {
-    const sc = Store.scene(), m = es[0].mec, chefe = Store.get('tokens', m.de), js = jogadores(sc);
-    const dentroDe = e => { const g = FX.geom(e, sc); return tokensIn(g.path, sc).filter(k => !k.prop && k.id !== m.de && !k.chefe && (!k.hidden || isGM())); };
+    const sc = Store.scene(), m = es[0].mec, chefe = Store.get('tokens', m.de), js = jogadores(sc).filter(k => !Espiritual.naoAlcanca(chefe, k, sc));
+    const dentroDe = e => { const g = FX.geom(e, sc); return tokensIn(g.path, sc).filter(k => !k.prop && k.id !== m.de && !k.chefe && (!k.hidden || isGM()) && !Espiritual.naoAlcanca(chefe, k, sc)); };
     const c = sc.cell, dist = (a, b) => { const [ax, ay] = centroTk(a, sc), [bx, by] = centroTk(b, sc); return Math.hypot(ax - bx, ay - by) / c; };
     { const q = ChefeMais.pegos(es, m, sc, js, dentroDe); if (q) return q; }      // (lote 473)
     if (m.k === 'espalhar') {
@@ -69732,7 +69732,7 @@ const HabAcao = (() => {
   function dentro(area, sc, de, sp) {
     if (!area) return [];
     const g = FX.geom(Object.assign({ token: null }, area), sc);
-    let l = tokensIn(g.path, sc).filter(t => !t.hidden || isGM());
+    let l = tokensIn(g.path, sc).filter(t => (!t.hidden || isGM()) && !Espiritual.naoAlcanca(de, t, sc));
     const meuLado = ladoDe(de);
     if (sp.q === 'i') l = l.filter(t => t.id !== de.id && ladoDe(t) !== meuLado);
     else if (sp.q === 'a') l = l.filter(t => ladoDe(t) === meuLado);
@@ -69822,6 +69822,7 @@ passos();
         const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); noCenario(de, m.h, sp, pc, p); return true;
       }
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
+      { const m = mira; if (!m.forca && Espiritual.segura(de, alvo, () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
       [x, y] = centro(alvo, sc);
       const lim = alcancePx(sp, de, sc) + meio(alvo, sc);
       const via = typeof Especial !== 'undefined' ? Especial.viaPortal(sc, cx, cy, x, y) : null;      // (lote 322) pelo portal: o alcance conta pelo outro lado
@@ -69901,7 +69902,7 @@ passos();
     for (let i = 0; i < k.n; i++) {
       const [ax, ay] = centro(a, sc); let b = null, md = 1e9;
       for (const t of sc.tokens) {
-        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc)) continue;
+        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc) || Espiritual.naoAlcanca(de, t, sc)) continue;
         if (k.q !== 't' && (ladoDe(t) === lado) !== (k.q === 'a')) continue;
         const [bx, by] = centro(t, sc), vao = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) / sc.cell - (Math.max(1, a.size || 1) + Math.max(1, t.size || 1)) / 2, dd = Math.hypot(ax - bx, ay - by);
         if (vao > k.d - 1 + 0.45 || dd >= md || Walls.blocksMove(sc, ax, ay, bx, by)) continue;
@@ -73037,7 +73038,7 @@ const Arremesso = (() => {
     let u = 1; for (let i = 1; i <= n; i++) if (Walls.blocksMove(sc, x0, y0, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) { u = i / n; break; }
     const bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u, a = Math.max(0, u - sc.cell * 0.55 / L); return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a, bate: [bx, by] };
   }
-  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || Previa.escapou(t.id) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc)) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
+  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || Previa.escapou(t.id) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc) || fora.some(id => Espiritual.naoAlcanca(sc.tokens.find(z => z.id === id), t, sc))) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
   const noCirculo = (sc, x, y, r, fora) => naLinha(sc, x, y, x, y, r, fora);
 
   /* ---------------- fazer (o mestre) ---------------- */
@@ -73599,7 +73600,7 @@ const GolpeCena = k => {
   }
   // a área da pancada: um V na frente de quem bate, de 2 a 14 quadrados
   function leque(a, x, y) { const c = sc0().cell, [ax, ay] = cen(a), an = Math.atan2(y - ay, x - ax), m = raio(a) * 0.8; return { x: ax + Math.cos(an) * m, y: ay + Math.sin(an) * m, an, A: 0.55, R: clamp(Math.hypot(x - ax, y - ay) - m, c * 2, c * 14) }; }
-  const noLeque = (a, G) => sc0().tokens.filter(t => { if (t.prop || t.id === a.id || Previa.escapou(t.id) || (t.conds || []).includes('banido') || Espiritual.longe(t)) return false; const [x, y] = cen(t), s = raio(t) * 0.8, d = Math.hypot(x - G.x, y - G.y); if (d > G.R + s) return false; let q = Math.atan2(y - G.y, x - G.x) - G.an; q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); return q <= G.A || d * Math.sin(Math.min(Math.PI / 2, q - G.A)) <= s; });
+  const noLeque = (a, G) => sc0().tokens.filter(t => { if (t.prop || t.id === a.id || Previa.escapou(t.id) || (t.conds || []).includes('banido') || Espiritual.longe(t) || Espiritual.naoAlcanca(a, t)) return false; const [x, y] = cen(t), s = raio(t) * 0.8, d = Math.hypot(x - G.x, y - G.y); if (d > G.R + s) return false; let q = Math.atan2(y - G.y, x - G.x) - G.an; q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); return q <= G.A || d * Math.sin(Math.min(Math.PI / 2, q - G.A)) <= s; });
   // (lote 467) por onde a mão do pacto varre
   const daMao = (pl, a) => { const c = sc0().cell, [ax, ay] = cen(a), an = Math.atan2(pl.y - ay, pl.x - ax), m = raio(a) + c * 1.3, s0 = [ax + Math.cos(an) * m, ay + Math.sin(an) * m]; return { an, s0, s1: borda(...s0, an, Math.max(2, Math.hypot(pl.x - s0[0], pl.y - s0[1]) / c)) }; };
   const naMao = (pl, a) => { const q = daMao(pl, a); return K().naLinha(sc0(), ...q.s0, ...q.s1, sc0().cell * 1.3, [a.id]); }, raioStomp = (pl, a) => clamp(Number(pl.r) || 3, 2, 6) + 0.5 + (a.size || 1) / 2;
@@ -74099,7 +74100,9 @@ const GolpeEsp = (() => {
     else {
       const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (!q) { toast('Clique num personagem.'); return true; }
       if (mira.g === 'noar' && gp() && q.id === gp().b) { q.id = gp().a; }      // (lote 459) clicou em quem está no ar: quem lançou é que pula
-      if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; } mira[k] = q.id;
+      if ([mira.a, mira.b, mira.al].includes(q.id) || (mira.g === 'noar' && gp() && gp().b === q.id)) { toast('Escolha outra pessoa.'); return true; } if (k === 'a' && !isGM() && !ownsTok(T(q.id))) { toast('Escolha o seu personagem.'); return true; }
+      { const m = mira; if (k === 'b' && !m.forca && Espiritual.segura(T(m.a), T(q.id), () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
+      mira[k] = q.id;
     }
     mira.feitos.push(mira.passos.shift()); if (mira.passos.length) { aviso(); Render.request(); } else vai(); return true;
   }
@@ -75542,6 +75545,14 @@ const Espiritual = (() => {
   const zonas = sc => sc.effects.filter(e => e.fx === FXK && !e.gm && !(e.token && (sc.tokens.find(t => t.id === e.token) || { hidden: 1 }).hidden));
   function toca(t, sc) { const s = (t.size || 1) * sc.cell / 2; return zonas(sc).some(e => { const g = FX.geom(e, sc); return Math.hypot(t.x + s - g.x, t.y + s - g.y) < g.R + s * 0.9; }); }
   const longe = (t, sc) => !!(t && t.esp) && !toca(t, sc || Store.scene());
+  /* (lote 480) O mundo espiritual só alcança quem está dentro de uma zona (regra do Dalmo). Um espírito contra alguém de fora: nas áreas, essa
+     pessoa não é pega; num alvo só, o jogador é avisado e o mestre pode fazer mesmo assim (os casos específicos). Entre espíritos, vale sempre. */
+  const naoAlcanca = (de, alvo, sc) => !!(de && de.esp && alvo && !alvo.esp && de.id !== alvo.id) && !toca(alvo, sc || Store.scene());
+  function segura(de, alvo, faz) {
+    if (!naoAlcanca(de, alvo)) return false; const n = tokName(alvo);
+    if (!isGM()) { UI.toast(`${n} está no mundo real. Um espírito só alcança quem está dentro da zona.`, { key: 'esp-fora' }); return true; }
+    UI.modal({ title: `${n} está no mundo real`, text: 'Um espírito só alcança quem está dentro da zona do mundo espiritual.', actions: [{ label: 'Cancelar' }, { label: 'Atacar mesmo assim', kind: 'primary', run: () => { setTimeout(faz, 0); } }] }); return true;
+  }
   let dentroJa = false;      // o desenho de agora é o de dentro da zona
   const apagado = t => !!t.esp && !dentroJa;
   // as que estão na tela agora: [efeito, geometria, abertura 0 a 1, idade em ms]
@@ -75581,7 +75592,7 @@ const Espiritual = (() => {
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
   function estalo(x, e, g, c, id) { const k = e.token && T(e.token), s = (k ? k.size || 1 : 1) * c, X = g.x, Y = g.y - s * 0.5 - c * 0.75, p = c / 11, m = MAO[id < 230 ? 0 : 1], some = id > 700 ? (id - 700) / 200 : 0; if (some < 1) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const h2 = m[j][i]; if (h2 === '.' || h1(i, j) < some) continue; x.globalAlpha = 1; x.fillStyle = h2 === '#' ? '#0a1840' : '#fff0dc'; x.fillRect(X + (i - 4.5) * p, Y + (j - 4.5) * p, p + 0.4, p + 0.4); }
     if (id > 210) { const u = (id - 210) / 690, bx = X + p * 1.5, by = Y - p * 2; if (u < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, d = c * (0.25 + u * 1.5); risco(x, bx + cos(a) * d, by + sen(a) * d, bx + cos(a) * d * 1.45, by + sen(a) * d * 1.45, c * 0.12 * (1 - u), i % 2 ? '#7affd8' : '#ffffff'); } } for (let i = 0; i < 5; i++) { const z = (id - 210 - i * 290) / 620; if (z > 0 && z < 1) anel(x, g.x, g.y, g.R * z * (1.15 - i * 0.05), c * 0.18 * (1 - z) * (1 - i * 0.15), i % 2 ? '#3aa8ff' : '#ffffff', 1); } }
-  return { FXK, toca, longe, apagado, abrir, voltar, doDono, lista, tem, desenhar };
+  return { FXK, naoAlcanca, segura, toca, longe, apagado, abrir, voltar, doDono, lista, tem, desenhar };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -76109,7 +76120,8 @@ const Ataque = (() => {
     if (de && alvo) disparar(de, m.arma, alvo);
     return true;
   }
-  function disparar(de, arma, alvo) {
+  function disparar(de, arma, alvo, forca) {
+    if (!forca && Espiritual.segura(de, alvo, () => disparar(de, arma, alvo, true))) return;      // (lote 480)
     // a munição sai na hora (o tiro foi dado)
     if (arma.dist && arma.ficha && typeof Fichas !== 'undefined' && Fichas.municao) {
       const r = Fichas.municao(de, arma.id, 'disparar');

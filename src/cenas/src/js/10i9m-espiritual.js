@@ -22,6 +22,14 @@ const Espiritual = (() => {
   const zonas = sc => sc.effects.filter(e => e.fx === FXK && !e.gm && !(e.token && (sc.tokens.find(t => t.id === e.token) || { hidden: 1 }).hidden));
   function toca(t, sc) { const s = (t.size || 1) * sc.cell / 2; return zonas(sc).some(e => { const g = FX.geom(e, sc); return Math.hypot(t.x + s - g.x, t.y + s - g.y) < g.R + s * 0.9; }); }
   const longe = (t, sc) => !!(t && t.esp) && !toca(t, sc || Store.scene());
+  /* (lote 480) O mundo espiritual só alcança quem está dentro de uma zona (regra do Dalmo). Um espírito contra alguém de fora: nas áreas, essa
+     pessoa não é pega; num alvo só, o jogador é avisado e o mestre pode fazer mesmo assim (os casos específicos). Entre espíritos, vale sempre. */
+  const naoAlcanca = (de, alvo, sc) => !!(de && de.esp && alvo && !alvo.esp && de.id !== alvo.id) && !toca(alvo, sc || Store.scene());
+  function segura(de, alvo, faz) {
+    if (!naoAlcanca(de, alvo)) return false; const n = tokName(alvo);
+    if (!isGM()) { UI.toast(`${n} está no mundo real. Um espírito só alcança quem está dentro da zona.`, { key: 'esp-fora' }); return true; }
+    UI.modal({ title: `${n} está no mundo real`, text: 'Um espírito só alcança quem está dentro da zona do mundo espiritual.', actions: [{ label: 'Cancelar' }, { label: 'Atacar mesmo assim', kind: 'primary', run: () => { setTimeout(faz, 0); } }] }); return true;
+  }
   let dentroJa = false;      // o desenho de agora é o de dentro da zona
   const apagado = t => !!t.esp && !dentroJa;
   // as que estão na tela agora: [efeito, geometria, abertura 0 a 1, idade em ms]
@@ -61,5 +69,5 @@ const Espiritual = (() => {
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
   function estalo(x, e, g, c, id) { const k = e.token && T(e.token), s = (k ? k.size || 1 : 1) * c, X = g.x, Y = g.y - s * 0.5 - c * 0.75, p = c / 11, m = MAO[id < 230 ? 0 : 1], some = id > 700 ? (id - 700) / 200 : 0; if (some < 1) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const h2 = m[j][i]; if (h2 === '.' || h1(i, j) < some) continue; x.globalAlpha = 1; x.fillStyle = h2 === '#' ? '#0a1840' : '#fff0dc'; x.fillRect(X + (i - 4.5) * p, Y + (j - 4.5) * p, p + 0.4, p + 0.4); }
     if (id > 210) { const u = (id - 210) / 690, bx = X + p * 1.5, by = Y - p * 2; if (u < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, d = c * (0.25 + u * 1.5); risco(x, bx + cos(a) * d, by + sen(a) * d, bx + cos(a) * d * 1.45, by + sen(a) * d * 1.45, c * 0.12 * (1 - u), i % 2 ? '#7affd8' : '#ffffff'); } } for (let i = 0; i < 5; i++) { const z = (id - 210 - i * 290) / 620; if (z > 0 && z < 1) anel(x, g.x, g.y, g.R * z * (1.15 - i * 0.05), c * 0.18 * (1 - z) * (1 - i * 0.15), i % 2 ? '#3aa8ff' : '#ffffff', 1); } }
-  return { FXK, toca, longe, apagado, abrir, voltar, doDono, lista, tem, desenhar };
+  return { FXK, naoAlcanca, segura, toca, longe, apagado, abrir, voltar, doDono, lista, tem, desenhar };
 })();
