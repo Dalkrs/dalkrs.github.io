@@ -789,7 +789,7 @@ const CONDS = [
   { id: 'ferida', n: 'Ferida permanente', c: '#7a8a3a', i: 'c_ferida', g: 'corpo' },
   { id: 'lento', n: 'Lento', c: '#6f8f6a', i: 'c_lento', g: 'ritmo' },
   { id: 'acelerado', n: 'Acelerado', c: '#2ea6c9', i: 'c_acelerado', g: 'ritmo' },
-  { id: 'tempoParado', n: 'Parado no tempo', c: '#8f9bb3', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
+  { id: 'tempoParado', n: 'Parado no tempo', c: '#22b8d0', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
   { id: 'envelhecido', n: 'Envelhecido', c: '#a0875c', i: 'c_envelhecido', g: 'ritmo' },
   { id: 'premonicao', n: 'Premonição', c: '#9b7bd6', i: 'c_premonicao', g: 'ritmo' },      // o próximo dado já sabido (cinfo.premonicao.p, em %)
   // (lote 323) os efeitos especiais da mente, do espaço e do corpo
@@ -1345,6 +1345,7 @@ function normalizeScene(sc) {
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
     if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.cort !== undefined && (t.prop || typeof Metade === 'undefined' || !(t.cort = Metade.limpa(t.cort)))) delete t.cort;      // (lote 484)
     if (t.sus !== undefined && t.sus !== 1) delete t.sus; if (t.cop !== undefined && (t.cop !== 1 || t.clone)) delete t.cop; if (t.brilho !== undefined && !/^#[0-9a-f]{6}$/i.test(t.brilho || '')) delete t.brilho;      // (lote 455)
     if (typeof GolpeEsp !== 'undefined') for (const q of ['orb', 'pet']) if (t[q] !== undefined) { const v = GolpeEsp.cena.limpaConta(t[q]); if (v) t[q] = v; else delete t[q]; }      // (lote 460)
     if (t.flu !== undefined && !/^#[0-9a-f]{6}$/i.test(t.flu || '')) delete t.flu;

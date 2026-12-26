@@ -67,7 +67,7 @@ const PortaisArte = (() => {
   }
   function redondo(x, p, c, t, g, sd) { if (!(g > 0.02)) return; const P = PORTAIS[p.j], R = Math.max(1, p.r * c * g); BEIRA[p.j](x, { X: p.x, Y: p.y, R, c: c * clamp(g, 0.25, 1), t, sd }); x.save(); x.beginPath(); x.arc(p.x, p.y, R * 0.95, 0, TAU); x.clip(); x.globalAlpha = 1; x.fillStyle = P[2]; x.fillRect(p.x - R, p.y - R, R * 2, R * 2); x.translate(p.x, p.y); DENTRO[p.j](x, { R, c, t, X: p.x, Y: p.y }); x.restore(); }
   const semente = p => h1(p.x, p.y) * 50, pinta = (x, p, c, t, g) => (p.f === 'fenda' ? rasgo : redondo)(x, p, c, t, g, semente(p));
-  function chao(x, sc, c, t, idade) { try { Contagio.desenhar(x, sc, c, t); if (sc.por.length > 1) Fronteira.desenhar(x, sc, c, t); } catch (e) { console.warn(e); } for (const p of sc.por) { if (p.fe) continue; pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
+  function chao(x, sc, c, t, idade) { try { Contagio.desenhar(x, sc, c, t); if (sc.por.length > 1) Fronteira.desenhar(x, sc, c, t); } catch (e) { console.warn(e); } for (const p of sc.por) if (p.ci) PortalMais.marca(x, p, c); for (const p of sc.por) { if (p.fe) continue; pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if ((p.ja || p.cs || p.ins) && idade(p) > 600) PortalMais.porCima(x, p, c, t); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
 
   /* ---- o que passa ---- */
   // a estaca, com a ponta em (X, Y) e o corpo para cima

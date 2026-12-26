@@ -2223,6 +2223,9 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 /* (lote 481) o painel do mundo espiritual */
 .me-p { border-left-color: #6ab8f0; } .me-p .chp-abas button { font-size: 14px; padding: 0 2px; } .me-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid var(--line, #4446); border-radius: 8px; background: rgba(255,255,255,.04); } .me-item > b { font-size: 16px; } .me-item > span { flex: 1; min-width: 70px; font-size: 14px; color: var(--fg-2); } .me-modo { flex-basis: 100%; }
 .me-cau { display: flex; align-items: center; gap: 8px; } .me-cau b { flex: 1; text-align: center; font-size: 19px; } .me-cau .chp-b { min-width: 48px; justify-content: center; font-size: 22px; }
+.pm-dois { display: flex; gap: 14px; align-items: flex-start; } .pm-dois canvas { image-rendering: pixelated; } .pm-modal { width: min(660px, 94vw) !important; max-width: 94vw; } #pm-mapa { max-width: 380px; max-height: 44vh; width: auto; flex: none; height: auto; border-radius: 8px; cursor: crosshair; } .pm-ver { display: block; width: 170px; height: 170px; border-radius: 50%; border: 5px solid var(--line-2, #444); margin-bottom: 8px; } .pm-dois small { font-size: 14px; }
+.pm-pts { display: inline-flex; gap: 5px; } .pm-pts i { width: 22px; height: 22px; border: 2px solid currentColor; opacity: .5; } .pm-pts i.on { background: #d83a4a; opacity: 1; } .pm-cis { display: flex; flex-direction: column; gap: 6px; } .cm-card.arr-m.on { outline: 3px solid var(--acc, #e8b04a); }
+.arr-modos.mt-lados { grid-template-columns: repeat(4, 1fr); } .mt-lados .cm-card { align-items: center; text-align: center; } .mt-lados .cm-ic { font-size: 30px; line-height: 1; }
 </style>
 </head>
 <body>
@@ -3072,7 +3075,7 @@ const CONDS = [
   { id: 'ferida', n: 'Ferida permanente', c: '#7a8a3a', i: 'c_ferida', g: 'corpo' },
   { id: 'lento', n: 'Lento', c: '#6f8f6a', i: 'c_lento', g: 'ritmo' },
   { id: 'acelerado', n: 'Acelerado', c: '#2ea6c9', i: 'c_acelerado', g: 'ritmo' },
-  { id: 'tempoParado', n: 'Parado no tempo', c: '#8f9bb3', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
+  { id: 'tempoParado', n: 'Parado no tempo', c: '#22b8d0', i: 'c_tempo', g: 'ritmo' },      // (lote 322) não age: a vez passa por cima
   { id: 'envelhecido', n: 'Envelhecido', c: '#a0875c', i: 'c_envelhecido', g: 'ritmo' },
   { id: 'premonicao', n: 'Premonição', c: '#9b7bd6', i: 'c_premonicao', g: 'ritmo' },      // o próximo dado já sabido (cinfo.premonicao.p, em %)
   // (lote 323) os efeitos especiais da mente, do espaço e do corpo
@@ -3628,6 +3631,7 @@ function normalizeScene(sc) {
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
     if (t.armd !== undefined) { const a = t.prop && typeof Armadilhas !== 'undefined' ? Armadilhas.limpa(t.armd) : null; if (a) t.armd = a; else delete t.armd; }
+    if (t.cort !== undefined && (t.prop || typeof Metade === 'undefined' || !(t.cort = Metade.limpa(t.cort)))) delete t.cort;      // (lote 484)
     if (t.sus !== undefined && t.sus !== 1) delete t.sus; if (t.cop !== undefined && (t.cop !== 1 || t.clone)) delete t.cop; if (t.brilho !== undefined && !/^#[0-9a-f]{6}$/i.test(t.brilho || '')) delete t.brilho;      // (lote 455)
     if (typeof GolpeEsp !== 'undefined') for (const q of ['orb', 'pet']) if (t[q] !== undefined) { const v = GolpeEsp.cena.limpaConta(t[q]); if (v) t[q] = v; else delete t[q]; }      // (lote 460)
     if (t.flu !== undefined && !/^#[0-9a-f]{6}$/i.test(t.flu || '')) delete t.flu;
@@ -6018,15 +6022,15 @@ const FX = (() => {
       },
     },
     tempo: {
-      n: 'Distorção do tempo', tint: '#1f3340', base: 0.24, edge: '#9ff0e0', glow: true, g: 'magia', cond: 'lento', conds: ['lento', 'acelerado'],
+      n: 'Distorção do tempo', tint: '#1f3340', base: 0.24, edge: '#8ff2ff', glow: true, g: 'magia', cond: 'lento', conds: ['lento', 'acelerado'],
       regra: 'quem começa a vez dentro fica Lento ou Acelerado (o mestre confirma)',
       draw(c, g, t, pow) {
         const a0 = g.fxe && g.fxe.apply && g.fxe.apply.cond, v = a0 && a0.id === 'acelerado' ? 2.4 : -0.35;     // acelerado: os ponteiros correm; lento: andam para trás
         c.globalCompositeOperation = 'lighter';
-        blob(c, g.cx, g.cy, g.inR * 0.9, '#6fe0d0', (0.1 + 0.05 * Math.sin(t)) * pow);
+        blob(c, g.cx, g.cy, g.inR * 0.9, '#22d8ee', (0.1 + 0.05 * Math.sin(t)) * pow);
         // o mostrador: a volta, as doze marcas e os ponteiros com o rastro
         const r = g.inR * 0.86;
-        c.strokeStyle = '#c8fff4'; c.lineCap = 'round';
+        c.strokeStyle = '#c8fbff'; c.lineCap = 'round';
         c.globalAlpha = 0.55 * pow; c.lineWidth = Math.max(1, g.cell * 0.035);
         c.beginPath(); c.arc(g.cx, g.cy, r, 0, TAU); c.stroke();
         for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.globalAlpha = (i % 3 ? 0.35 : 0.7) * pow; c.beginPath(); c.moveTo(g.cx + Math.cos(a) * r * 0.86, g.cy + Math.sin(a) * r * 0.86); c.lineTo(g.cx + Math.cos(a) * r * 0.97, g.cy + Math.sin(a) * r * 0.97); c.stroke(); }
@@ -6036,7 +6040,7 @@ const FX = (() => {
         const n = cnt(g, 2, 4, 30, pow);
         for (let i = 0; i < n; i++) {
           const a = hsh(i, 1, g.seed) * TAU + t * v * 0.2 * (0.5 + hsh(i, 3, g.seed)), d = g.inR * (0.2 + hsh(i, 2, g.seed) * 0.75);
-          blob(c, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, g.cell * 0.05, '#e8fff9', (0.4 + 0.4 * Math.sin(t * 2 + i)) * pow);
+          blob(c, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, g.cell * 0.05, '#e8fdff', (0.4 + 0.4 * Math.sin(t * 2 + i)) * pow);
         }
       },
     },
@@ -20224,7 +20228,7 @@ const Proj = (() => {
       turn: turnoPublico(sc, fora, nomes),
       targets: (sc.targets || []).filter(x => !fora.has(x.t)),
       gps: (l => (l.length ? l : null))((sc.gps || []).filter(g => !fora.has(g.a) && !fora.has(g.b))),      // (lote 454)
-      doms: sc.doms ? sc.doms.map(d => (d.mr ? d : Object.assign({}, d, { rg: '' }))) : null, quedas: (l => (l.length ? l : null))((sc.quedas || []).filter(q => q.mj)), por: (l => (l.length ? l : null))((sc.por || []).filter(p => p.mj)),      // (lote 455)
+      doms: sc.doms ? sc.doms.map(d => (d.mr ? d : Object.assign({}, d, { rg: '' }))) : null, quedas: (l => (l.length ? l : null))((sc.quedas || []).filter(q => q.mj)), por: PortalMais.publico(sc.por || []),      // (lote 455)
       imgs: imgsDe(tokens.map(t => t.img), assets, true),
     };
     return { m, v };
@@ -25136,7 +25140,7 @@ const Render = (() => {
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
     for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); }      // (lote 133) a roupa: a capa atrás, o resto por cima
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { const inteiro = x => { Roupas.atras(x, tk, sc, px); drawTokenBody(x, tk, sc, px); Roupas.frente(x, tk, sc, px); }; if (tk.cort) Metade.corpo(c, tk, sc, px, inteiro); else inteiro(c); }      // (lote 133) a roupa: a capa atrás, o resto por cima
     for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !Entradas.oculto(tk)) drawTokenTop(c, tk, sc, px);
     if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }
     if (typeof ChefeArena !== 'undefined') { try { ChefeArena.desenhar(c, sc); } catch (e) { console.error(e); } }      // (lote 415) as correntes e os ícones da arena do chefe      // (lote 391) o aviso, o impacto, o chão que racha
@@ -31825,7 +31829,7 @@ const UI = (() => {
     const sc0 = Store.scene(), tn0 = sc0.turn, P = barrinhasPrefs();
     const comecou = !antes.on && tn0.on, novaRodada = antes.on && tn0.on && (tn0.round || 1) > antes.round;
     if (typeof Reforco !== 'undefined' && (comecou || novaRodada)) Reforco.naRodada(tn0.round || 1);
-    if (novaRodada) Mundo.naRodada();      // (lote 481)
+    if (novaRodada) { Mundo.naRodada(); PortalMais.naRodada(); }      // (lotes 481 e 483)
     if (novaRodada) Contagio.naRodada();      // (lote 467)
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
@@ -32423,6 +32427,7 @@ const UI = (() => {
       if (gm && Luta.podeAtaque()) items.push({ label: 'Ataque com defesa…', icon: 'shield', key: 'K', run: () => Luta.ataque(toks) });
       // (lote 188) as formas com imagem na ficha: virar pelo menu (a que não gasta barra, como a Pele de Raposa)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && typeof HabAcao !== 'undefined') for (const f of HabAcao.formasDoToken(toks[0])) items.push({ label: 'Virar: ' + f.nome, icon: 'reset', run: () => HabAcao.forma(toks[0].id, f) });
+      if (gm && toks.length === 1 && !toks[0].prop) items.push(toks[0].cort ? { label: 'Juntar as partes', icon: 'reset', run: () => Metade.junta(toks[0].id) } : { label: 'Cortar ao meio…', icon: 'x', run: () => Metade.tela(toks[0], v => Metade.golpe(toks[0], null, '', null, v)) });      // (lote 484)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && Caudas.conta(toks[0])) items.push({ label: toks[0].semCau ? 'Mostrar as caudas' : 'Esconder as caudas', icon: toks[0].semCau ? 'eye' : 'eyeOff', run: () => Store.tx('Caudas', () => Store.upd('tokens', toks[0].id, { semCau: toks[0].semCau ? undefined : 1 })) });      // (lote 482)
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
@@ -70787,12 +70792,12 @@ const Marcas = (() => {
   /* o mestre desfaz tudo o que a luta fez no cenário (a mais nova primeiro) → quantas coisas voltaram. (lote 459) Tudo mesmo: além
      do que quebrou, as marcas do chão (cratera, risco, sangue…), as luzes delas, os fogos apagados e o golpe especial que ainda
      está no mapa (o domínio, a sombra do céu). Os personagens ficam onde estão. */
-  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.length : 0) + (sc.gps ? sc.gps.length : 0) : 0);
+  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.filter(p => !p.ci).length : 0) + (sc.gps ? sc.gps.length : 0) : 0);
   function restaurar(sc) {
     const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'), tudo = mudou(sc); if (!tudo) return 0;
     Store.tx('Restaurar o cenário', () => {
       for (const g of sc.gps || []) if (g.k === 'correntes' && g.p) { const b = Store.get('tokens', g.b); if (b) Store.upd('tokens', b.id, { conds: b.conds.filter(q => q !== 'preso') }); }
-      if (sc.gps || sc.doms || sc.quedas || sc.por) Store.scn({ gps: null, doms: null, quedas: null, por: null });
+      if (sc.gps || sc.doms || sc.quedas || (sc.por && sc.por.some(p => !p.ci))) Store.scn({ gps: null, doms: null, quedas: null, por: sc.por ? Portais.limpa(sc.por.filter(p => p.ci)) : null });
       limpar(sc);
       for (const s of l.reverse()) {
       const v = s.vol || {};
@@ -71179,7 +71184,7 @@ const MarcasArte = (() => {
       const est = (dd) => { let m = 1e9; for (let v = 0; v < 4; v++) { const aa = v * 1.5708 + dd, nx = Math.cos(aa), ny = Math.sin(aa); m = Math.min(m, Math.abs((i + 0.5 - K.CX) * nx + (j + 0.5 - K.CY) * ny - Rr * 0.55 * K.U)); } return m; };
       if (r < Rr * 0.78 && (est(0) < 0.75 || est(0.7854) < 0.75)) return cl; if (Math.abs(r - Rr * 0.3) < px * 0.7) return K.cor; return by(xx, yy) < 0.2 ? mist(K.cor, [20, 14, 34], 0.45) : null; },
       depois(K) { for (let v = 0; v < 8; v++) { const a = v / 8 * 6.283; K.vivos.push([K.CX + Math.cos(a) * Math.max(0.5, K.R) * K.U * 0.9, K.CY + Math.sin(a) * Math.max(0.5, K.R) * K.U * 0.9]); } } },
-    tempo: { p(d, nz, h, mat, i, j, K, grama, xx, yy) { const e = d + (nz - 0.5) * 0.3; if (e < 0) return null; const t = Math.min(1, e / Math.max(0.3, K.fundo)); return 0.35 + (1 - t) * 0.5 > by(xx, yy) ? (nz > 0.55 ? [232, 208, 146] : nz > 0.4 ? [212, 184, 118] : [186, 154, 92]) : null; },
+    tempo: { p(d, nz, h, mat, i, j, K, grama, xx, yy) { const e = d + (nz - 0.5) * 0.3; if (e < 0) return null; const t = Math.min(1, e / Math.max(0.3, K.fundo)); return 0.35 + (1 - t) * 0.5 > by(xx, yy) ? (nz > 0.55 ? [200, 251, 255] : nz > 0.4 ? [34, 216, 238] : [16, 136, 160]) : null; },
       depois(K) { const Rr = Math.max(0.45, K.R * 0.8) * K.U, L = (a, r0, r1, c, g) => K.linha(K.CX + Math.cos(a) * r0, K.CY + Math.sin(a) * r0, K.CX + Math.cos(a) * r1, K.CY + Math.sin(a) * r1, (x, y) => { K.put(x, y, c); if (g) K.put(x + 1, y, c); }); for (let v = 0; v < 150; v++) { const a = v / 150 * 6.283; K.put(K.CX + Math.cos(a) * Rr, K.CY + Math.sin(a) * Rr, [116, 84, 44]); }
         for (let v = 0; v < 12; v++) L(v / 12 * 6.283, Rr * (v % 3 ? 0.86 : 0.76), Rr * 0.97, [96, 66, 34], v % 3 === 0); const a = K.rn() * 6.283; L(a, 0, Rr * 0.72, [66, 44, 26], 1); L(a + 2.1, 0, Rr * 0.46, [66, 44, 26], 1); K.put(K.CX, K.CY, [240, 206, 120]); espalha(K, nPor(K, 2, 16), 0, (x, y) => K.vivos.push([x, y])); } },
   };
@@ -71278,7 +71283,7 @@ const MarcasArte = (() => {
         if (a.agua === undefined) { a.agua = []; const pc = sc.px ? PixelMapa.canvasDe(sc) : null, L = pc && pc._fx && pc._fx.lab, PW = pc && pc._fx && (pc._fx.PW || pc.width); if (L) for (let j = 0; j < a.cv.height; j += 3) for (let i = 0; i < a.cv.width; i += 3) { const xx = a.X0 + i, yy = a.Y0 + j; if (xx >= 0 && yy >= 0 && xx < PW && yy < pc.height && L[yy * PW + xx] === AGUA) a.agua.push([i, j]); } }
         if (a.agua.length > 6) for (let q = 0; q < Math.min(14, 2 + a.agua.length / 40); q++) { if (h2(q, fr, sd + 4) > 0.55 * f) continue; let [i, j] = a.agua[Math.floor(h2(q, fr >> 1, sd + 5) * (a.agua.length - 0.01))], g = h2(q, fr, sd + 6) * 6.28; for (let u = 0; u < a.U * 0.9; u++) { if (u % 3 === 0) g += (h2(u, q + fr, sd) - 0.5) * 2; i += Math.cos(g); j += Math.sin(g); pt(i, j, u % 4 ? '#bfe8ff' : '#ffffff'); if (u % 2) pt(i, j + 1, '#5aa8f0'); } }
       } else if (s.m === 'luz' || s.m === 'gelo' || s.m === 'poca' || s.m === 'tempo' || (s.m === 'erguido' && s.e !== 'sombra')) {
-        const cor = { luz: ['#ffffff', '#ffe88a'], gelo: ['#ffffff', '#d8f2ff'], poca: ['#e8f8ff', '#a8d4ee'], tempo: ['#fff2c0', '#e8c878'], erguido: ['#ffffff', '#bfe3ff'] }[s.m];
+        const cor = { luz: ['#ffffff', '#ffe88a'], gelo: ['#ffffff', '#d8f2ff'], poca: ['#e8f8ff', '#a8d4ee'], tempo: ['#c8fbff', '#22d8ee'], erguido: ['#ffffff', '#bfe3ff'] }[s.m];
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), b = (t * (0.25 + h * 0.3) + h * 11) % 1; if (b > 0.22) continue; const y = s.m === 'luz' ? -b * a.U * 2 : 0; pt(v[0], v[1] + y, cor[0]); if (b > 0.06 && b < 0.16) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pt(v[0] + i, v[1] + y + j, cor[1]); }
       } else if (s.m === 'sombra' || s.m === 'erguido') { for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), b = (t * 0.16 + h * 5) % 1; if (b > 0.35 || b < 0.04) continue; pt(v[0], v[1], '#c88aff'); pt(v[0] + 3, v[1], '#c88aff'); if (b > 0.1 && b < 0.3) { pt(v[0], v[1] + 1, '#7a3ab8'); pt(v[0] + 3, v[1] + 1, '#7a3ab8'); } }
       } else if (s.m === 'circulo') { const cor = /^#[0-9a-f]{6}$/i.test(s.c || '') ? s.c : '#9678e6'; for (let q = 0; q < n; q++) { const v = V[q], b = Math.sin(t * 3 - q * 0.785); if (b > 0) { pt(v[0], v[1], '#ffffff', b > 0.6 ? 2 : 1); const u = (t * 0.5 + q * 0.13) % 1; c.globalAlpha = 1 - u; pt(v[0], v[1] - u * a.U, cor); c.globalAlpha = 1; } }
@@ -72697,7 +72702,7 @@ const EfeitosMestre = (() => {
     ['explosao', 'Explosão', 'f', 'explosao', 'explosao', '', '#ff9a3a', 'bomba polvora granada'], ['flechas', 'Chuva de espadas', 'f', 'espadas', 'corte', '', '#dfe6ee', 'flechas lancas'], ['agulhas', 'Agulhas e fios', 'f', 'agulhas', 'fios', '', '#ece4d0', 'marionete senbon'], ['correntes', 'Correntes', 'f', 'corrente', 'corte', '', '#b8bcc8', 'prender ferro'], ['maquina', 'Máquina quebrada', 'f', 'explosao', 'engrenagem', '', '#c8a060', 'oleo engrenagem automato'], ['sangue', 'Sangue', 'f', 'nada', 'sangue', '', '#a01820', 'ferida corte'],
     ['fogo', 'Bola de fogo', 'm', 'bola', 'queimado', 'FOGO', '#ff8a34', 'chama queimar incendio'], ['meteoros', 'Chuva de fogo', 'm', 'chuva', 'queimado', 'FOGO', '#ff7a2a', 'meteoro chama'], ['gelo', 'Gelo', 'm', 'implosao', 'gelo', 'GELO', '#9ad8ff', 'congelar neve lago'], ['raio', 'Raio do céu', 'm', 'raioceu', 'raio', 'TROVAO', '#ffe45c', 'trovao eletrico choque'], ['agua', 'Água', 'm', 'onda', 'poca', 'AGUA', '#5aa8ff', 'onda poca chuva'],
     ['pedra', 'Pedra', 'm', 'pedra', 'cratera', 'PEDRA', '#b59a78', 'rocha terra'], ['raizes', 'Raízes', 'm', 'brotar', 'raizes', 'PLANTA', '#7fd36a', 'planta mato prender'], ['vento', 'Tornado', 'm', 'tornado', 'vento', 'VENTO', '#cfe9df', 'ar furacao'], ['luz', 'Pilar de luz', 'm', 'pilar', 'luz', 'LUZ', '#fff1a8', 'sagrado revelar'], ['sombra', 'Sombras', 'm', 'garrasom', 'sombra', 'SOMBRAS', '#9b7bd6', 'escuro trevas'],
-    ['psi', 'Mente', 'm', 'onda', 'psi', 'PSI', '#e58bd8', 'psiquico loucura'], ['circulo', 'Círculo mágico', 'm', 'selo', 'circulo', '', '#8a9cf0', 'runa invocacao portal'], ['tempo', 'Tempo', 'm', 'implosao', 'tempo', '', '#e8c878', 'relogio areia'], ['esporos', 'Esporos', 'm', 'florada', 'esporos', '', '#b8d070', 'cogumelo veneno polen'], ['ossos', 'Ossos', 'm', 'caveira', 'ossos', '', '#e8dcc0', 'morto esqueleto caveira'], ['energia', 'Energia', 'm', 'explosao', 'circulo', '', '#7ac0ff', 'mana arcano'], ['cura', 'Cura', 'm', 'cura', 'nada', '', '#9af0b0', 'curar vida bencao'],
+    ['psi', 'Mente', 'm', 'onda', 'psi', 'PSI', '#e58bd8', 'psiquico loucura'], ['circulo', 'Círculo mágico', 'm', 'selo', 'circulo', '', '#8a9cf0', 'runa invocacao portal'], ['tempo', 'Tempo', 'm', 'implosao', 'tempo', '', '#22d8ee', 'relogio areia'], ['esporos', 'Esporos', 'm', 'florada', 'esporos', '', '#b8d070', 'cogumelo veneno polen'], ['ossos', 'Ossos', 'm', 'caveira', 'ossos', '', '#e8dcc0', 'morto esqueleto caveira'], ['energia', 'Energia', 'm', 'explosao', 'circulo', '', '#7ac0ff', 'mana arcano'], ['cura', 'Cura', 'm', 'cura', 'nada', '', '#9af0b0', 'curar vida bencao'],
   ].map(x => ({ id: x[0], n: x[1], g: x[2], an: x[3], mk: x[4], el: x[5], cor: x[6], b: x[7] }))
     // (lote 462) as combinações de dois elementos: grupo 'c'
     .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q })));
@@ -73339,7 +73344,7 @@ const DOMINIOS = {
   estrelas: ['Estrelas', '#9fb4ff', '#0b1030', '#161f52'], laminas: ['Cemitério de lâminas', '#d8c08a', '#4a3a26', '#604c32'], jardim: ['Jardim', '#7fe08a', '#17381f', '#24552d'], templo: ['Templo dourado', '#ffd76a', '#3a2f16', '#57471f'],
   // (lote 460)
   palco: ['Palco de marionetes', '#e84a5a', '#5a3820', '#6e4628'], desenho: ['Desenho animado', '#ffcf2e', '#ffe98a', '#ffb52e'], inferno: ['Inferno', '#ff5a1a', '#1c0a08', '#3a120a'], oceano: ['Fundo do mar', '#4ad8e8', '#0c2c4c', '#124068'],
-  ceu: ['Acima das nuvens', '#bfe4ff', '#6fb0e8', '#8cc4f2'], relogio: ['Relógio do tempo', '#e8c070', '#2a2230', '#3a3044'], xadrez: ['Tabuleiro de xadrez', '#f0e8d8', '#2a2630', '#d8ccb4'], teia: ['Ninho de aranha', '#d8d8e8', '#1a1620', '#262030'],
+  ceu: ['Acima das nuvens', '#bfe4ff', '#6fb0e8', '#8cc4f2'], relogio: ['Relógio do tempo', '#22d8ee', '#0c1e28', '#143240'], xadrez: ['Tabuleiro de xadrez', '#f0e8d8', '#2a2630', '#d8ccb4'], teia: ['Ninho de aranha', '#d8d8e8', '#1a1620', '#262030'],
   neon: ['Cidade de neon', '#ff3ad8', '#0e0a1e', '#16102e'], ossos: ['Vale dos ossos', '#e8dcc0', '#3a322c', '#4c4238'], cerejeira: ['Cerejeiras', '#ff9ac8', '#4a6a44', '#587c50'], tempestade: ['Olho da tempestade', '#8ab8ff', '#20283a', '#2c3850'],
   cristal: ['Caverna de cristal', '#c08aff', '#241a3a', '#33264e'], areia: ['Mar de areia', '#ffd08a', '#c89a5c', '#d8ac6c'], lua: ['Lua de sangue', '#e04848', '#30060c', '#4a0a12'],
 };
@@ -73780,6 +73785,11 @@ const GolpeEsp = (() => {
     ['ceu', 'Golpe do céu', 'Uma sombra cresce no chão. Na rodada seguinte, algo enorme cai ali.', '☄️', ['a', 'p'], 'Poder'],
     ['laminas', 'Mil lâminas', 'Oito espadas flutuam em volta e saem uma a uma, onde você clicar.', '🔪', ['a'], 'Poder'],
     ['correntes', 'Correntes do chão', 'Prendem o alvo. Cada aliado pode puxar uma, até arrancar.', '⛓️', ['a', 'b'], 'Poder'],
+    // (lote 484)
+    ['aomeio', 'Cortar ao meio', 'Parte o alvo em dois: deitado, em pé ou na diagonal.', '🪓', ['a', 'b'], 'Pancadas'],
+    ['trocasombra', 'Troca com a sombra', 'Os dois somem na sombra e aparecem um no lugar do outro.', '🔄', ['a', 'b'], 'Poder'],
+    ['rasgo', 'Rasgo que corta', 'Uma fenda fica 2 rodadas no mapa. Quem passar por ela leva dano.', '🩻', ['a', 'q', 'p'], 'Poder'],
+    ['guardado', 'Golpe guardado', 'O golpe fica guardado num portal. Depois ele sai de lá, quando quiser.', '⏳', ['a', 'p'], 'Poder'],
     // (lote 460) os que mexem com a cena inteira
     ['umcorte', 'Um só corte', 'Tudo escurece e os dois ficam parados. Um único corte decide.', '🌙', ['a', 'b'], 'Duelos'],
     ['segurar', 'Segurar o blaster', 'Alguém põe a mão na frente e o raio abre em V. Quem está atrás fica a salvo.', '✋', ['a', 'b'], 'Duelos'],
@@ -73811,7 +73821,7 @@ const GolpeEsp = (() => {
   const DE = Object.fromEntries(LISTA.concat([['golpefinal', 'Último suspiro', 'O golpe final, antes de cair.', '💔', ['a', 'b'], '']]).map(l => [l[0], l])), CORES = [['#5ab8ff', 'Azul'], ['#ff8a3a', 'Laranja'], ['#ffe45c', 'Amarelo'], ['#ff5a5a', 'Vermelho'], ['#b98aff', 'Roxo'], ['#7fe08a', 'Verde'], ['#f4f4ff', 'Branco'],
     ['#3ae8e0', 'Ciano'], ['#4a5cff', 'Azul-escuro'], ['#ff7ac8', 'Rosa'], ['#e23ad8', 'Magenta'], ['#ffc23a', 'Dourado'], ['#c8ff3a', 'Verde-limão'], ['#1fae6a', 'Esmeralda'], ['#c01828', 'Sangue'], ['#c87a3a', 'Cobre'], ['#a8b4c8', 'Prata'], ['#4a3a6a', 'Sombra']];
   const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', q: 'Clique de onde vem o corte.', p: { regiao: 'Agora clique no canto do outro lado.', atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique para onde vai o corte.', soco: 'Clique até onde a pancada chega.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, regiao: { a: 'Clique em quem cria o domínio.', q: 'Clique num canto da região.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
-  const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
+  const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', soltaguardado: 'Golpe guardado', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
   const CIN = 1700, MAX = 5, op = { nm: '', cin: false, c: '#5ab8ff', r: 3, n: 5, el: '', bar: '', q: 1, aba: 'Duelos' };
   const HEX = /^#[0-9a-f]{6}$/i, K = () => Arremesso.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v);
   const toast = (x, o) => UI.toast(x, Object.assign({ key: 'gesp' }, o)), cen = t => tokC(t, Store.scene()), raio = t => (t.size || 1) * Store.scene().cell / 2;
@@ -73830,7 +73840,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || !!sc.por || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;
@@ -73916,7 +73926,7 @@ const GolpeEsp = (() => {
       if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5, soco: 4, stomp: 2 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
     }
     if (pl.disp && !pl.disp.fez) { pl.disp.fez = 1; Previa.desvia(pl.disp.fora, num(pl.x) && /^(esfera|uniao)$/.test(pl.g) ? [pl.x, pl.y] : [ax, ay], D + 500); }
-    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma)$/.test(pl.g)) paga(a, pl.gasta);
+    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma|aomeio)$/.test(pl.g)) paga(a, pl.gasta);
     /* (lote 467) vários ao mesmo tempo: só sai o golpe igual da mesma pessoa (o segundo blaster dela troca o primeiro), ou o que segura o mesmo alvo do mesmo jeito */
     if (!(pl.g === 'blaster' && cenaG.cruzaBlaster(pl))) { const q = { segurar: 'blaster', infernais: 'correntes' }[pl.g] || pl.g, quem = pl.g === 'segurar' ? b.id : a.id, noAlvo = /^(alto|punho|correntes)$/.test(q); for (const g of gps(sc)) if (g.k === q && (noAlvo ? b && g.b === b.id : g.a === quem)) Previa.com(g.id, () => encerrar(true)); }
     if (mais.fazer[pl.g]) return mais.fazer[pl.g]({ pl, sc, a, b, c, base, nome, cor, D, depois, ax, ay, bx, by, paga: () => paga(T(a.id), pl.gasta) });
@@ -73988,12 +73998,12 @@ const GolpeEsp = (() => {
   const UM = /^(chuva|atravessar|alto|arrastar|contra|dupla|golpefinal|roda|correntes|infernais)$/;
   function quemPega(pl) {
     const sc = Store.scene(), a = T(pl.a), b = T(pl.b), c = sc.cell; if (!a) return null; const [ax, ay] = cen(a), N = K().noCirculo, { x, y, g } = pl;
-    if (UM.test(g) || (g === 'punho' && b)) return b ? [b] : null; if (g === 'aura') return N(sc, ax, ay, clamp(Number(pl.r) || 3, 1, 8) * c, [a.id]); if (g === 'stomp') return N(sc, ax, ay, cenaG.raioStomp(pl, a) * c, [a.id]);
+    if (UM.test(g) || g === 'trocasombra' || g === 'aomeio' || (g === 'punho' && b)) return b ? [b] : null; if (g === 'aura') return N(sc, ax, ay, clamp(Number(pl.r) || 3, 1, 8) * c, [a.id]); if (g === 'stomp') return N(sc, ax, ay, cenaG.raioStomp(pl, a) * c, [a.id]);
     if (!num(x) || !num(y)) return null;
     if (g === 'esfera') return N(sc, x, y, (clamp(Number(pl.r) || 3, 2, 6) + 1) * c, [a.id]); if (g === 'soco') return cenaG.noLeque(a, cenaG.leque(a, x, y)); if (g === 'punho') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 6) * 0.8 * c, [a.id]);
     if (g === 'corte') { const s = raio(a), f = K().atePara(sc, ax, ay, clamp(x, s, sc.cols * c - s), clamp(y, s, sc.rows * c - s)); return K().naLinha(sc, ax, ay, f.x, f.y, c * 0.9, [a.id]); }
     if (g === 'soltar') return N(sc, x, y, (0.8 + (a.carga ? a.carga.n : 1) * 0.45) * c, [a.id]); if (g === 'uniao') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 5) * c, [a.id, pl.al]);
-    if (g === 'divide') { const l = cenaG.linhaDivide(pl, a); return K().naLinha(sc, ...l[0][0], ...l[0][1], c * 0.7, [a.id]); } if (g === 'mao') return cenaG.naMao(pl, a);
+    if (g === 'rasgo') return K().naLinha(sc, pl.x0 != null ? pl.x0 : ax, pl.y0 != null ? pl.y0 : ay, x, y, c * 0.6, [a.id]); if (g === 'divide') { const l = cenaG.linhaDivide(pl, a); return K().naLinha(sc, ...l[0][0], ...l[0][1], c * 0.7, [a.id]); } if (g === 'mao') return cenaG.naMao(pl, a);
     if (g === 'blaster') return cenaG.cruzaBlaster(pl) ? null : cenaG.noRaio({ a: a.id, b: '', d: '', x, y, r: pl.r || 3, p: 0 }); return null;
   }
   function decide(pl) {
@@ -74335,6 +74345,7 @@ const GolpeArteMais = (() => {
   function chao(x, sc, c, t, idade) {
     for (const d of sc.doms || []) if (DOMINIOS[d.t]) GolpeArteCena.fundo(x, sc, d, c, t, idade(d));      // (lote 460) os cenários moram em 10i9e
     if (sc.por) try { PortaisArte.chao(x, sc, c, t, idade); } catch (e) { console.warn(e); }      // (lote 466)
+    if (GolpeArteMais.chaoExtra) try { GolpeArteMais.chaoExtra(x, sc, c, t); } catch (e) { console.warn(e); }      // (lote 484)
     try { ChefeMais.chao(x, sc, c); } catch (e) { console.warn(e); }      // (lote 473)
     try { Entradas.atras(x, sc, c, t); } catch (e) { console.warn(e); }      // (lote 470)
     for (const u of sc.quedas || []) {
@@ -74381,7 +74392,7 @@ const GolpeArteMais = (() => {
     fumaca(x, o) { o.P.forEach((p, i) => poeiraEscura(x, p[0], p[1], o.T0 / o.s.ms, o.c * 0.9, i + o.s.seed, '#6a45b0')); },
   };
   function poeiraEscura(x, X, Y, u, c, sd, cor) { if (u < 0 || u > 1) return; for (let i = 0; i < 18; i++) { const a = h1(i, sd) * TAU, d = c * (0.15 + u * (0.5 + h1(sd, i) * 0.7)); disco(x, X + Math.cos(a) * d, Y + Math.sin(a) * d - u * c * 0.5, c * (0.26 - u * 0.2), ['#1d1730', '#352a54', cor, '#5b5470'][i % 4], 1); } }
-  return { chao, dura, passa };
+  const saida = { chao, dura, passa, chaoExtra: null }; return saida;
 })();
 /* ---------------------------------------------------------------
    10i9e. O DESENHO DA TERCEIRA LEVA (lote 460): os cenários do domínio (o chão parado mora num quadro guardado; só o que se mexe
@@ -74431,8 +74442,8 @@ const GolpeArteCena = (() => {
     oceano: { est(x, q) { if (q.h > 0.9) for (let k = -1; k < 2; k++) linha(x, q.X, q.Y + q.c * 0.1, q.X + k * q.c * 0.14, q.Y - q.c * (0.2 + q.h2 * 0.2), q.c * 0.07, q.h2 > 0.5 ? '#ff7a8a' : '#ffb45a', 1); else if (q.h < 0.1) linha(x, q.X - q.S * 0.4, q.Y, q.X + q.S * 0.4, q.Y + q.S * 0.1, q.c * 0.04, '#1e5688', 1); }, tem: h => h > 0.84 && h < 0.9, viv(x, q, t) { const z = (t * 0.35 + q.h2 * 3) % 1; anel(x, q.X + Math.sin(z * 9) * q.c * 0.08, q.Y - z * q.c * 1.6, q.c * (0.05 + z * 0.06), q.c * 0.04, '#bff4ff', 1); },
       sobre(x, { d, R, c, t }) { for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, z = ((t * (0.05 + i * 0.008) + i * 0.17) % 1) * 2 - 1, X = d.x + s * z * R, Y = d.y + (h1(i, 3) - 0.5) * R * 1.4 + Math.sin(t + i) * c * 0.15, k = c * (0.2 + h1(i, 5) * 0.22); elipse(x, X, Y, k, k * 0.5, 0, i % 3 ? '#4ad8e8' : '#ffb45a', 1); poli(x, [[X - s * k * 0.8, Y], [X - s * k * 1.5, Y - k * 0.45], [X - s * k * 1.5, Y + k * 0.45]], i % 3 ? '#2a9ab8' : '#e8842a', 1); quad(x, X + s * k * 0.55, Y - k * 0.1, k * 0.18, '#081420', 1); } } },
     ceu: { base: 0.3, est(x, q) { if (q.h > 0.93) quad(x, q.X, q.Y, q.c * 0.07, '#ffffff', 1); }, sobre(x, { d, R, c, t }) { const n = Math.round(R / c * 1.7); for (let i = 0; i < n; i++) { const z = (h1(i, 2) + t * (0.012 + h1(i, 9) * 0.014)) % 1, X = d.x + (z * 2 - 1) * R * 1.15, Y = d.y + (h1(i, 4) * 2 - 1) * R * 0.95, k = c * (0.4 + h1(i, 7) * 0.5); for (const [dx, dy, q, cor] of [[0, 0.22, 1.02, '#a8d0f0'], [-0.7, 0.05, 0.62, '#e4f2ff'], [0.7, 0.08, 0.66, '#e4f2ff'], [0, -0.12, 0.85, '#ffffff'], [0.35, -0.3, 0.55, '#ffffff']]) elipse(x, X + dx * k, Y + dy * k, k * q, k * q * 0.55, 0, cor, 1); } } },
-    relogio: { est(x, q) { if (q.h > 0.92) quad(x, q.X, q.Y, q.c * 0.08, '#6a5a3a', 1); }, sob(x, { d, R, c }) { for (const [k, w] of [[0.86, 0.14], [0.8, 0.05], [0.45, 0.06]]) anel(x, d.x, d.y, R * k, c * w, '#b88a40', 1); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, g = i % 5 === 0; linha(x, d.x + Math.cos(a) * R * (g ? 0.68 : 0.75), d.y + Math.sin(a) * R * (g ? 0.68 : 0.75), d.x + Math.cos(a) * R * 0.79, d.y + Math.sin(a) * R * 0.79, c * (g ? 0.16 : 0.05), g ? '#f0d08a' : '#8a6a34', 1); } },
-      sobre(x, { d, R, c, t }) { const eng = (X, Y, r, v, cor) => { for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * v; quad(x, X + Math.cos(a) * r, Y + Math.sin(a) * r, r * 0.34, cor, 1); } disco(x, X, Y, r * 0.92, cor, 1); disco(x, X, Y, r * 0.5, '#241c2a', 1); disco(x, X, Y, r * 0.18, cor, 1); }; eng(d.x - R * 0.3, d.y + R * 0.22, R * 0.14, 0.5, '#8a6a34'); eng(d.x + R * 0.26, d.y - R * 0.26, R * 0.18, -0.4, '#a07c40'); for (const [v, L, w, cor] of [[0.05, 0.42, 0.2, '#e8c070'], [0.35, 0.68, 0.13, '#f4dca0'], [2, 0.74, 0.05, '#ff6a5a']]) { const a = -Math.PI / 2 + (v === 2 ? Math.floor(t) * TAU / 60 * 5 : t * v); linha(x, d.x - Math.cos(a) * R * 0.08, d.y - Math.sin(a) * R * 0.08, d.x + Math.cos(a) * R * L, d.y + Math.sin(a) * R * L, c * w, cor, 1); } disco(x, d.x, d.y, c * 0.22, '#f0d08a', 1); } },
+    relogio: { est(x, q) { if (q.h > 0.92) quad(x, q.X, q.Y, q.c * 0.08, '#1a5a6a', 1); }, sob(x, { d, R, c }) { for (const [k, w] of [[0.86, 0.14], [0.8, 0.05], [0.45, 0.06]]) anel(x, d.x, d.y, R * k, c * w, '#1cb4cc', 1); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, g = i % 5 === 0; linha(x, d.x + Math.cos(a) * R * (g ? 0.68 : 0.75), d.y + Math.sin(a) * R * (g ? 0.68 : 0.75), d.x + Math.cos(a) * R * 0.79, d.y + Math.sin(a) * R * 0.79, c * (g ? 0.16 : 0.05), g ? '#b8f8ff' : '#2a7a8c', 1); } },
+      sobre(x, { d, R, c, t }) { const eng = (X, Y, r, v, cor) => { for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * v; quad(x, X + Math.cos(a) * r, Y + Math.sin(a) * r, r * 0.34, cor, 1); } disco(x, X, Y, r * 0.92, cor, 1); disco(x, X, Y, r * 0.5, '#0a1c26', 1); disco(x, X, Y, r * 0.18, cor, 1); }; eng(d.x - R * 0.3, d.y + R * 0.22, R * 0.14, 0.5, '#2a7a8c'); eng(d.x + R * 0.26, d.y - R * 0.26, R * 0.18, -0.4, '#6a8c9c'); for (const [v, L, w, cor] of [[0.05, 0.42, 0.2, '#22d8ee'], [0.35, 0.68, 0.13, '#d8fcff'], [2, 0.74, 0.05, '#ffffff']]) { const a = -Math.PI / 2 + (v === 2 ? Math.floor(t) * TAU / 60 * 5 : t * v); linha(x, d.x - Math.cos(a) * R * 0.08, d.y - Math.sin(a) * R * 0.08, d.x + Math.cos(a) * R * L, d.y + Math.sin(a) * R * L, c * w, cor, 1); } disco(x, d.x, d.y, c * 0.22, '#b8f8ff', 1); } },
     xadrez: { base: 0, est(x, q) { const b = (Math.floor(q.i / 2) + Math.floor(q.j / 2)) & 1; cx4(x, q.X - q.S / 2, q.Y - q.S / 2, q.S + 1, q.S + 1, b ? q.D[3] : q.D[2]); if (q.h > 0.88) linha(x, q.X - q.S * 0.3, q.Y, q.X + q.S * 0.3, q.Y + (q.h2 - 0.5) * q.S, q.c * 0.03, b ? '#b8aa90' : '#443e4c', 1); },
       sobre(x, { d, R, c, t }) { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.39, X = d.x + Math.cos(a) * R * 0.82, Y = d.y + Math.sin(a) * R * 0.82, k = c * 0.55, cor = i % 2 ? '#f0e8d8' : '#3a3444', b = i % 2 ? '#b8a888' : '#1a1620'; elipse(x, X, Y + k * 0.55, k * 0.62, k * 0.24, 0, b, 1); poli(x, [[X - k * 0.42, Y + k * 0.5], [X - k * 0.2, Y - k * 0.4], [X + k * 0.2, Y - k * 0.4], [X + k * 0.42, Y + k * 0.5]], cor, 1); if (i % 4 === 0) { poli(x, [[X - k * 0.38, Y - k * 0.35], [X - k * 0.42, Y - k * 1.0], [X - k * 0.14, Y - k * 0.7], [X, Y - k * 1.1], [X + k * 0.14, Y - k * 0.7], [X + k * 0.42, Y - k * 1.0], [X + k * 0.38, Y - k * 0.35]], cor, 1); } else disco(x, X, Y - k * 0.6, k * 0.32, cor, 1); void t; } } },
     teia: { sob(x, { d, R, c }) { const N = 14; for (let i = 0; i < N; i++) { const a = i / N * TAU; linha(x, d.x, d.y, d.x + Math.cos(a) * R, d.y + Math.sin(a) * R, c * 0.06, '#b8b8cc', 1); } for (let k = 1; k < 9; k++) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, r = R * k / 9, m = (a + b) / 2; x.globalAlpha = 1; x.strokeStyle = '#8a8aa4'; x.lineWidth = c * 0.05; x.beginPath(); x.moveTo(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r); x.quadraticCurveTo(d.x + Math.cos(m) * r * 0.86, d.y + Math.sin(m) * r * 0.86, d.x + Math.cos(b) * r, d.y + Math.sin(b) * r); x.stroke(); } },
@@ -74735,7 +74746,7 @@ const Portais = (() => {
   const K = () => GolpeEsp.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v), MAX = 6, toast = (t, o) => UI.toast(t, Object.assign({ key: 'por' }, o));
   const ACOES = [['abre', '🌀', 'Abrir e deixar aberto', 'Fica no mapa. Você solta criaturas por ele quando quiser.'], ['fenda', '⚡', 'Rasgar uma fenda', 'Um rasgo comprido no espaço. Você clica onde começa e onde termina.'], ['estaca', '📍', 'O golpe do portal', 'Um portal abre no alto e lança o golpe dele.'], ['chuva', '🗡️', 'Chuva de golpes', 'Vários portais no alto, um golpe de cada um.'], ['puxa', '🕳️', 'Engolir a área', 'O portal abre no chão e puxa quem está perto.']];
   const TAM = [[1, 'Pequeno'], [2, 'Médio'], [3, 'Grande'], [5, 'Gigante']], op = { j: 'infernal', a: 'abre', r: 2, mj: 1, marca: true, co: false };
-  const limpa = l => { const out = (Array.isArray(l) ? l : []).filter(p => p && typeof p === 'object' && num(p.x) && num(p.y) && PORTAIS[p.j]).slice(0, MAX).map(p => Object.assign({ id: String(p.id || 'p').slice(0, 30), j: p.j, f: p.f === 'fenda' ? 'fenda' : 'chao', x: Math.round(p.x), y: Math.round(p.y), r: clamp(Number(p.r) || 2, 0.6, 12), an: clamp(Number(p.an) || 0, -7, 7), mj: p.mj ? 1 : 0, nt: Number(p.nt) || 0 }, p.ox || p.oy ? { ox: Math.round(Number(p.ox) || 0), oy: Math.round(Number(p.oy) || 0) } : null, p.co && Contagio.limpa(p.co) ? { co: Contagio.limpa(p.co) } : null, p.fe && p.co ? { fe: 1 } : null)); return out.length ? out : null; };
+  const limpa = l => { const out0 = (Array.isArray(l) ? l : []).filter(p => p && typeof p === 'object' && num(p.x) && num(p.y) && PORTAIS[p.j]), ab = out0.filter(p => !p.ci).slice(0, MAX), out = ab.concat(out0.filter(p => p.ci).slice(-12)).map(p => Object.assign({ id: String(p.id || 'p').slice(0, 30), j: p.j, f: p.f === 'fenda' ? 'fenda' : 'chao', x: Math.round(p.x), y: Math.round(p.y), r: clamp(Number(p.r) || 2, 0.6, 12), an: clamp(Number(p.an) || 0, -7, 7), mj: p.mj ? 1 : 0, nt: Number(p.nt) || 0 }, p.ox || p.oy ? { ox: Math.round(Number(p.ox) || 0), oy: Math.round(Number(p.oy) || 0) } : null, p.co && Contagio.limpa(p.co) ? { co: Contagio.limpa(p.co) } : null, p.fe && (p.co || p.ci) ? { fe: 1 } : null, p.fe && p.ci ? { ci: 1 } : p.fe ? null : PortalMais.limpa(p))); return out.length ? out : null; };
   const lista = () => (Store.scene() && Store.scene().por) || [], de = id => lista().find(p => p.id === id), nomeDe = p => (p.f === 'fenda' ? 'Fenda ' + PORTAIS[p.j][5][1] : 'Portal ' + PORTAIS[p.j][5][0]);
   const poe = (rot, l) => Store.tx(rot, () => Store.scn({ por: limpa(l) })), muda = (rot, id, o) => poe(rot, lista().map(p => (p.id === id ? Object.assign({}, p, o) : p)));
   const sinal = (g, p, o) => { const s = Object.assign({ g, a: '', al: p.j, c: PORTAIS[p.j][1], c2: PORTAIS[p.j][3], r: p.r, ms: 1000, pts: [[p.x, p.y]] }, o); if (p.mj === 0) { GolpeEsp.toca(s); return; } K().manda(s); };      // o portal secreto só toca aqui
@@ -74744,7 +74755,7 @@ const Portais = (() => {
 
   /* ---------------- fazer ---------------- */
   function abrirEm(x, y, r, o) {
-    if (lista().length >= MAX) { toast(`Já são ${MAX} portais abertos. Feche um.`); return null; } const p = limpa([Object.assign({ id: uid('po'), j: op.j, f: 'chao', x, y, r, mj: op.mj, nt: Date.now() }, o)])[0]; poe('Abrir ' + nomeDe(p).toLowerCase(), lista().concat(p));
+    if (lista().filter(p => !p.ci).length >= MAX) { toast(`Já são ${MAX} portais abertos. Feche um.`); return null; } const p = limpa([Object.assign({ id: uid('po'), j: op.j, f: 'chao', x, y, r, mj: op.mj, nt: Date.now() }, o)])[0]; poe('Abrir ' + nomeDe(p).toLowerCase(), lista().concat(p));
     sinal('porabre', p, { ms: 1100, bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); depois(450, () => marcaChao(p)); if (op.co && !(o && o.semCo)) depois(1100, () => Contagio.ligar(p.id)); return p;
   }
   function estaca(x, y, n) {
@@ -74782,7 +74793,7 @@ const Portais = (() => {
     toast(`${tokName(t)} entrou no portal. Para voltar, use "Sair alguém…" em qualquer portal.`, { long: true });
   }
   // com a terra corrompida: fechar cura a terra aos poucos, ou deixa como está
-  function fechar(id, fica) { const cura = !fica; const p = de(id); if (!p) return; sinal('porfecha', p, { ms: 900, pts: [[p.x, p.y]], n: p.f === 'fenda' ? 1 : 0, bat: [[380, 'clarao'], [420, 'treme']] }); if (p.co) { poe('Fechar o portal', lista().map(q => (q.id === id ? Object.assign({}, q, { fe: 1, co: Object.assign({}, q.co, { n: Contagio.alvo(q, Store.scene()), v: '0', k: uid('k').slice(-8) }) }) : q))); if (cura) Contagio.curar(id); } else poe('Fechar o portal', lista().filter(q => q.id !== id)); }
+  function fechar(id, fica, cic) { const cura = !fica; const p = de(id); if (!p) return; const mais = l => (cic ? l.concat(PortalMais.cicatriz(p)) : l); sinal('porfecha', p, { ms: 900, pts: [[p.x, p.y]], n: p.f === 'fenda' ? 1 : 0, bat: [[380, 'clarao'], [420, 'treme']] }); if (p.co) { poe('Fechar o portal', mais(lista().map(q => (q.id === id ? Object.assign({}, q, { fe: 1, co: Object.assign({}, q.co, { n: Contagio.alvo(q, Store.scene()), v: '0', k: uid('k').slice(-8) }) }) : q)))); if (cura) Contagio.curar(id); } else poe('Fechar o portal', mais(lista().filter(q => q.id !== id))); }
 
   /* ---------------- a janela de quem sai ---------------- */
   function telaSair(id) {
@@ -74796,13 +74807,14 @@ const Portais = (() => {
 
   /* ---------------- na faixa de baixo ---------------- */
   let qual = '';      // com mais de um aberto: de qual são os botões
+  const pedeFechar = (p, cic) => (p.co ? UI.modal({ title: 'Fechar o portal', text: 'E a terra corrompida?', actions: [{ label: 'Cancelar' }, { label: 'Fica como está', run: () => fechar(p.id, true, cic) }, { label: 'Vai se curando', kind: 'primary', run: () => fechar(p.id, false, cic) }] }) : fechar(p.id, false, cic));
   function linhaDe(p, bt) {
     if (p.fe) return [];
-    return [p.mj ? null : h('span', { class: 'ge-rot', text: '🤫 Surpresa' }), bt('', 'Sair alguém…', () => telaSair(p.id), 'prim'), bt('', 'Entrar alguém…', () => comecar({ a: 'entra', id: p.id })), bt('', 'Puxar', () => decidePuxar(p.id)), p.mj ? null : bt('', 'Mostrar', () => { muda('Mostrar o portal', p.id, { mj: 1, nt: Date.now() }); const q = de(p.id); if (q) { sinal('porabre', q, { ms: 1100, bat: [[420, 'clarao'], [460, 'treme']] }); marcaChao(q); } }), p.co ? null : bt('co-liga', 'Corromper a terra', () => Contagio.ligar(p.id)), bt('', p.co ? 'Fechar…' : 'Fechar', () => (p.co ? UI.modal({ title: 'Fechar o portal', text: 'E a terra corrompida?', actions: [{ label: 'Cancelar' }, { label: 'Fica como está', run: () => fechar(p.id, true) }, { label: 'Vai se curando', kind: 'primary', run: () => fechar(p.id) }] }) : fechar(p.id)), 'fraco')];
+    return [p.mj ? null : h('span', { class: 'ge-rot', text: '🤫 Surpresa' }), bt('', 'Sair alguém…', () => telaSair(p.id), 'prim'), bt('', 'Entrar alguém…', () => comecar({ a: 'entra', id: p.id })), bt('', 'Puxar', () => decidePuxar(p.id)), p.mj ? null : bt('', 'Mostrar', () => { muda('Mostrar o portal', p.id, { mj: 1, nt: Date.now() }); const q = de(p.id); if (q) { sinal('porabre', q, { ms: 1100, bat: [[420, 'clarao'], [460, 'treme']] }); marcaChao(q); } }), p.co ? null : bt('co-liga', 'Corromper', () => Contagio.ligar(p.id)), ...PortalMais.botoes(p, bt), bt('', p.co ? 'Fechar…' : 'Fechar', () => pedeFechar(p, !!p.cz), 'fraco')];
   }
   function linhas(bt) {
-    const l = lista(); if (!l.length) return []; const p = l.find(q => q.id === qual) || l[l.length - 1], um = l.length === 1, ver = q => { qual = q.id; Render.centerOn(q.x, q.y); GolpeEsp.painel(true); };
-    return (um ? [] : [h('div', { class: 'ge-bs', role: 'group', 'aria-label': 'Portais abertos' }, l.map((q, i) => h('button', { type: 'button', class: 'emp-p' + (q === p ? ' on' : ''), 'data-qual': q.id, 'aria-pressed': q === p ? 'true' : 'false', text: `${i + 1}. ${nomeDe(q)}`, onclick: () => ver(q) })))]).concat(h('div', { class: 'ge-carga', 'data-por': p.id }, um || p.fe ? h('b', { text: p.fe ? 'O portal fechou, a terra ficou' : nomeDe(p) }) : null, linhaDe(p, bt)), Contagio.linha(p, bt) || []);
+    const l = lista().filter(q => !q.ci); if (!l.length) return []; const p = l.find(q => q.id === qual) || l[l.length - 1], um = l.length === 1, ver = q => { qual = q.id; Render.centerOn(q.x, q.y); GolpeEsp.painel(true); };
+    return (um ? [] : [h('div', { class: 'ge-bs', role: 'group', 'aria-label': 'Portais abertos' }, l.map((q, i) => h('button', { type: 'button', class: 'emp-p' + (q === p ? ' on' : ''), 'data-qual': q.id, 'aria-pressed': q === p ? 'true' : 'false', text: `${i + 1}. ${nomeDe(q)}`, onclick: () => ver(q) })))]).concat(h('div', { class: 'ge-carga', 'data-por': p.id }, um || p.fe ? h('b', { text: p.fe ? 'O portal fechou, a terra ficou' : nomeDe(p) }) : null, linhaDe(p, bt)), ...PortalMais.linha(p, bt), Contagio.linha(p, bt) || []);
   }
   function ligar() {
     const m = GolpeEsp.mais, l0 = m.linhas, e0 = m.estado; m.estado = sc => (sc ? [e0(sc), sc.por] : null);
@@ -74843,7 +74855,7 @@ const Portais = (() => {
     const pinta = () => corpo.replaceChildren(...[
       h('b', { class: 'ge-rot', text: '1. Que portal é? Escolhido: ' + PORTAIS[op.j][0] }), h('div', { class: 'ge-abas', role: 'tablist' }, GRUPOS.map(g => h('button', { type: 'button', role: 'tab', class: 'ge-aba' + (aba === g ? ' on' : ''), 'aria-selected': aba === g ? 'true' : 'false', 'data-grupo': g, text: g, onclick: () => { aba = g; pinta(); } }))), h('div', { class: 'por-j', role: 'group', 'aria-label': 'Que portal é' }, Object.entries(PORTAIS).filter(([, q]) => q[7] === aba).map(([id, q]) => h('button', { type: 'button', class: op.j === id ? 'on' : '', 'data-j': id, 'aria-pressed': op.j === id ? 'true' : 'false', style: { '--pc': q[1], '--pf': q[2] }, onclick: () => { op.j = id; pinta(); } }, h('i', { 'aria-hidden': 'true' }), h('span', {}, q[0], h('small', { text: Contagio.NOME[id] }))))),
       h('div', { class: 'por-ops' }, U.field('2. Tamanho (a fenda segue os seus cliques)', U.seg('por-r', String(op.r), TAM.map(([v, n]) => [String(v), n]), v => { op.r = Number(v); pinta(); }), 'stack'), U.field('Corrupção crescente', U.seg('por-co', op.co ? 's' : 'n', [['n', 'Não'], ['s', 'Sim']], v => { op.co = v === 's'; pinta(); }), 'stack'), U.field('Marca o chão', U.seg('por-marca', op.marca ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], v => { op.marca = v === 's'; pinta(); }), 'stack')),
-      h('b', { class: 'ge-rot', text: '3. O que acontece? Escolha e clique no mapa.' }), h('div', { class: 'arr-modos' }, ACOES.map(([k, ic, n, d]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-por': k, onclick: () => { UI.closeModal(); comecar({ a: k }); } }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: k === 'estaca' ? PORTAIS[op.j][6] : n }), h('small', { text: d }))))]);
+      PortalMais.secCicatriz(() => pinta()), h('b', { class: 'ge-rot', text: '3. O que acontece? Escolha e clique no mapa.' }), h('div', { class: 'arr-modos' }, ACOES.map(([k, ic, n, d]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-por': k, onclick: () => { UI.closeModal(); comecar({ a: k }); } }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: k === 'estaca' ? PORTAIS[op.j][6] : n }), h('small', { text: d }))))]);
     pinta(); UI.modal({ title: 'Portais e fendas', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }
   return { ACOES, op, limpa, lista, abrir, abrirEm, estaca, puxar, sair, entrar, fechar, telaSair, comecar, ativa, cancelar, clique, mover, desenhar };
@@ -74917,7 +74929,7 @@ const PortaisArte = (() => {
   }
   function redondo(x, p, c, t, g, sd) { if (!(g > 0.02)) return; const P = PORTAIS[p.j], R = Math.max(1, p.r * c * g); BEIRA[p.j](x, { X: p.x, Y: p.y, R, c: c * clamp(g, 0.25, 1), t, sd }); x.save(); x.beginPath(); x.arc(p.x, p.y, R * 0.95, 0, TAU); x.clip(); x.globalAlpha = 1; x.fillStyle = P[2]; x.fillRect(p.x - R, p.y - R, R * 2, R * 2); x.translate(p.x, p.y); DENTRO[p.j](x, { R, c, t, X: p.x, Y: p.y }); x.restore(); }
   const semente = p => h1(p.x, p.y) * 50, pinta = (x, p, c, t, g) => (p.f === 'fenda' ? rasgo : redondo)(x, p, c, t, g, semente(p));
-  function chao(x, sc, c, t, idade) { try { Contagio.desenhar(x, sc, c, t); if (sc.por.length > 1) Fronteira.desenhar(x, sc, c, t); } catch (e) { console.warn(e); } for (const p of sc.por) { if (p.fe) continue; pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
+  function chao(x, sc, c, t, idade) { try { Contagio.desenhar(x, sc, c, t); if (sc.por.length > 1) Fronteira.desenhar(x, sc, c, t); } catch (e) { console.warn(e); } for (const p of sc.por) if (p.ci) PortalMais.marca(x, p, c); for (const p of sc.por) { if (p.fe) continue; pinta(x, p, c, t, G.calmo() ? 1 : abre(idade(p))); if ((p.ja || p.cs || p.ins) && idade(p) > 600) PortalMais.porCima(x, p, c, t); if (!p.mj && isGM()) { x.save(); x.setLineDash([c * 0.3, c * 0.2]); anel(x, p.x, p.y, (p.r + 0.7) * c, c * 0.08, '#ffffff', 0.8); x.restore(); } } }
 
   /* ---- o que passa ---- */
   // a estaca, com a ponta em (X, Y) e o corpo para cima
@@ -75286,15 +75298,16 @@ const PortalKit = (() => {
       beiraA(x, { X, Y, R, c, t }) { volta(40, (a, i) => { const r = R * (1.02 + (h1(i, 2) - 0.4) * 0.12), s = c * (0.2 + h1(i, 4) * 0.22); disco(x, X + cos(a) * r, Y + sen(a) * r, s, '#f2ead6', 1); }); volta(11, (a, i) => { const z = (t * (0.2 + h1(i, 1) * 0.2) + h1(i, 2)) % 1, X1 = X + cos(a) * R * 1.05, Y1 = Y + sen(a) * R * 1.05; risco(x, X1, Y1, X1, Y1 + z * c * 1.3, c * 0.1, '#f2ead6'); disco(x, X1, Y1 + z * c * 1.3, c * 0.1, '#f2ead6', 1); }); solta(x, { X, Y, R, t: t * 0.6 }, 14, (px, py, z) => disco(x, px, py, c * 0.1 * (1.2 - z), '#f2ead6', 1)); },
       cai(x, X, Y, L, w, c) { caixa(x, X - w * 0.62, Y - L, w * 1.24, L * 0.6, '#f2ead6'); caixa(x, X - w * 0.45, Y - L, w * 0.9, L * 0.58, '#c89a5a'); caixa(x, X - w * 0.45, Y - L, w * 0.3, L * 0.58, '#f0d0a0'); caixa(x, X - w * 0.85, Y - L * 0.46, w * 1.7, L * 0.07, '#b8202c'); poli(x, [[X, Y + w * 0.2], [X - w * 1.35, Y - L * 0.2], [X - w * 0.8, Y - L * 0.4], [X + w * 0.8, Y - L * 0.4], [X + w * 1.35, Y - L * 0.2]], '#f2ead6'); risco(x, X - w * 0.5, Y - L * 0.36, X - w * 0.6, Y - L * 0.2, w * 0.2, '#5a5248'); void c; } });
   }
-  { const T2 = cor(['#e8b84a', '#7a5414', '#fff0b0', '#5a6a34', '#1c140c']);
+  // (Dalmo, 26/12) o tempo é a energia Lambda, e a cor dela é ciano
+  { const T2 = cor(['#22d8ee', '#0a5a78', '#c8fbff', '#1c6a6a', '#06141c']);
     const engre = (x, X, Y, r, an, n, c1, c2, es) => { for (const [k, q] of [[1.14, es], [1, c1]]) { for (let i = 0; i < n; i++) { const a = an + i / n * TAU; risco(x, X + cos(a) * r * 0.6, Y + sen(a) * r * 0.6, X + cos(a) * r * 1.22 * k, Y + sen(a) * r * 1.22 * k, r * 0.3 * k, q); } disco(x, X, Y, r * k, q, 1); } disco(x, X, Y, r * 0.66, c2, 1); disco(x, X, Y, r * 0.42, c1, 1); disco(x, X, Y, r * 0.2, es, 1); };
-    novo('relogio', { p: ['Relógio partido', '#e8b84a', '#1c140c', '#fff0b0', ['tempo', 'engrenagem'], ['do relógio partido', 'do relógio partido'], 'Ponteiro gigante', CEU], co: ['O tempo se perde', 'envelhecido'], ramp: ['#1c1610', '#33281a', '#4e3e28', '#6c583a', '#8c7650', '#b09a6e', '#d8c89a'], beira: ['#fff0b0', '#e8b84a', '#7a5414'], liq: ['#5a4a2a', '#7a683c', '#a08c54', '#d8c89a'], den: 0.1, ar: ['#fff0b0', '#e8b84a', '#7a5414', 0.7],
-      px(e) { const n = ruido(e.sx * 0.28 + 9, e.sy * 0.28, e.s + 71), d = Math.abs(n - 0.5); if (d < 0.012) return T2[2]; if (d < 0.026) return T2[0]; if (d < 0.04) return T2[1]; const R1 = Math.hypot(e.sx - e.px, e.sy - e.py), a = Math.atan2(e.sy - e.py, e.sx - e.px); if (Math.abs(R1 % 4 - 2) < 0.035) return T2[0]; if (Math.abs(R1 % 4 - 2) < 0.3 && Math.abs(((a / TAU * 60) % 1 + 1) % 1 - 0.5) < 0.6 / R1 && Math.floor(R1 / 4) % 2 === 0) return T2[1]; if (n > 0.5) return [Math.min(255, e.r * 1.2 + 12), Math.min(255, e.v * 1.22 + 14), Math.min(255, e.b * 1.12 + 6)]; if (e.veia < 0.03) return T2[4]; if (e.n2 > 0.6 && e.by > 0.4) return T2[3]; return null; },
-      baixo(x, o) { const { p, q, c, t } = o, N = Math.floor((q.r - 0.8) / 0.24); for (const [an, k, w, co] of [[t * 0.5, 0.92, 0.2, '#e8b84a'], [-t * 0.09 + 1, 0.6, 0.3, '#fff0b0']]) for (let i = Math.ceil(p.r / 0.24); i < N * k; i++) { const X = p.x + cos(an) * i * 0.24 * c, Y = p.y + sen(an) * i * 0.24 * c; if (Contagio.dentro(p, q, X, Y, c, 0.4)) { quad(x, X, Y, c * (w + 0.12) * (1 - i / N * 0.5), '#1c140c', 1); quad(x, X, Y, c * w * (1 - i / N * 0.5), co, 1); } } },
-      broto(x, X, Y, c, g, a, b, t) { if (a < 0.5) { const r = c * (0.24 + b * 0.24) * g, d = b < 0.5 ? 1 : -1; engre(x, X, Y - c * 0.15, r, t * d * (0.9 - b * 0.4), 8, b < 0.4 ? '#c88a3a' : '#e8b84a', '#7a5414', '#1c140c'); if (b > 0.35) engre(x, X + d * r * 1.62, Y - c * 0.15 - r * 0.3, r * 0.6, -t * d * 1.5, 6, '#a8b4c0', '#5a6470', '#1c140c'); return; } if (a < 0.78) { const w = c * 0.27 * g, H = c * 0.92 * g, u = (t * 0.22 + b * 5) % 1; caixa(x, X - w * 1.35, Y - H, w * 2.7, c * 0.12, '#7a5414'); caixa(x, X - w * 1.35, Y - c * 0.12, w * 2.7, c * 0.12, '#7a5414'); poli(x, [[X - w, Y - H + c * 0.1], [X + w, Y - H + c * 0.1], [X + c * 0.03, Y - H / 2], [X + w, Y - c * 0.12], [X - w, Y - c * 0.12], [X - c * 0.03, Y - H / 2]], '#d8f0f8'); const h0 = (H / 2 - c * 0.12); poli(x, [[X - w * (1 - u) * 0.9, Y - H / 2 - h0 * (1 - u) * 0.85], [X + w * (1 - u) * 0.9, Y - H / 2 - h0 * (1 - u) * 0.85], [X, Y - H / 2]], '#e8b84a'); poli(x, [[X - w * 0.9, Y - c * 0.12], [X + w * 0.9, Y - c * 0.12], [X, Y - c * 0.12 - h0 * u * 0.8]], '#e8b84a'); caixa(x, X - c * 0.02, Y - H / 2, c * 0.04, H / 2 - c * 0.12, '#e8b84a'); return; } const r = c * 0.36 * g, y = Y - c * 0.5 * g, inv = b > 0.5 ? -1 : 1; disco(x, X, y, r * 1.2, '#1c140c', 1); disco(x, X, y, r * 1.08, '#e8b84a', 1); disco(x, X, y, r * 0.88, '#fff6dc', 1); for (let i = 0; i < 12; i++) quad(x, X + cos(i / 12 * TAU) * r * 0.72, y + sen(i / 12 * TAU) * r * 0.72, r * (i % 3 ? 0.09 : 0.17), '#1c140c', 1); risco(x, X, y, X + cos(t * inv * 3) * r * 0.66, y + sen(t * inv * 3) * r * 0.66, r * 0.09, '#1c140c'); risco(x, X, y, X + cos(t * inv * 0.4) * r * 0.42, y + sen(t * inv * 0.4) * r * 0.42, r * 0.15, '#b8202c'); },
-      dentro(x, { R, c, t }) { disco(x, 0, 0, R, '#1c140c', 1); engre(x, R * 0.42, R * 0.38, R * 0.32, t * 0.8, 9, '#7a5414', '#1c140c', '#0e0a06'); engre(x, -R * 0.46, R * 0.12, R * 0.28, -t, 8, '#a87a28', '#1c140c', '#0e0a06'); engre(x, R * 0.12, -R * 0.52, R * 0.26, t * 1.1, 8, '#5a6470', '#1c140c', '#0e0a06'); disco(x, 0, 0, R * 0.5, '#e8b84a', 1); disco(x, 0, 0, R * 0.44, '#fff0b0', 1); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; risco(x, cos(a) * R * 0.34, sen(a) * R * 0.34, cos(a) * R * 0.41, sen(a) * R * 0.41, c * (i % 3 ? 0.04 : 0.09), '#1c140c'); } risco(x, 0, 0, cos(-t * 2) * R * 0.38, sen(-t * 2) * R * 0.38, c * 0.08, '#1c140c'); risco(x, 0, 0, cos(-t * 0.3) * R * 0.25, sen(-t * 0.3) * R * 0.25, c * 0.12, '#b8202c'); risco(x, R * 0.1, -R * 0.44, -R * 0.05, R * 0.1, c * 0.04, '#1c140c'); risco(x, -R * 0.05, R * 0.1, R * 0.16, R * 0.42, c * 0.04, '#1c140c'); },
-      beiraA(x, { X, Y, R, c, t }) { volta(9, (a, i) => { const r = c * (0.28 + (i % 3) * 0.09), a2 = a + sen(t * 0.3) * 0.05; engre(x, X + cos(a2) * R * 1.07, Y + sen(a2) * R * 1.07, r, t * (i % 2 ? 1 : -1), 7, ['#e8b84a', '#c88a3a', '#a8b4c0'][i % 3], '#5a4014', '#1c140c'); }); anel(x, X, Y, R, c * 0.13, '#7a5414', 1); anel(x, X, Y, R, c * 0.05, '#fff0b0', 1); solta(x, { X, Y, R, t }, 14, (px, py, z) => quad(x, px, py + z * c * 0.8, c * 0.09, '#fff0b0', 1)); },
-      cai(x, X, Y, L, w, c, t) { for (const [k, q] of [[1.3, '#1c140c'], [1, '#e8b84a'], [0.35, '#fff0b0']]) { poli(x, [[X, Y + (k > 1 ? w * 0.3 : 0)], [X - w * 1.7 * k, Y - L * 0.34], [X - w * 0.5 * k, Y - L * 0.3], [X - w * 0.5 * k, Y - L], [X + w * 0.5 * k, Y - L], [X + w * 0.5 * k, Y - L * 0.3], [X + w * 1.7 * k, Y - L * 0.34]], q); } engre(x, X, Y - L * 0.92, w * 1.5, t * 6, 8, '#c88a3a', '#5a4014', '#1c140c'); void c; } });
+    novo('relogio', { p: ['Relógio partido', '#22d8ee', '#06141c', '#c8fbff', ['tempo', 'engrenagem'], ['do relógio partido', 'do relógio partido'], 'Ponteiro gigante', CEU], co: ['O tempo se perde', 'envelhecido'], ramp: ['#08141a', '#10262e', '#1a3a46', '#28525f', '#3c6e7c', '#64979f', '#a8ccd0'], beira: ['#c8fbff', '#22d8ee', '#0a5a78'], liq: ['#0a4a60', '#1088a0', '#22d8ee', '#c8fbff'], den: 0.1, ar: ['#c8fbff', '#22d8ee', '#0a5a78', 0.7],
+      px(e) { const n = ruido(e.sx * 0.28 + 9, e.sy * 0.28, e.s + 71), d = Math.abs(n - 0.5); if (d < 0.012) return T2[2]; if (d < 0.026) return T2[0]; if (d < 0.04) return T2[1]; const R1 = Math.hypot(e.sx - e.px, e.sy - e.py), a = Math.atan2(e.sy - e.py, e.sx - e.px); if (Math.abs(R1 % 4 - 2) < 0.035) return T2[0]; if (Math.abs(R1 % 4 - 2) < 0.3 && Math.abs(((a / TAU * 60) % 1 + 1) % 1 - 0.5) < 0.6 / R1 && Math.floor(R1 / 4) % 2 === 0) return T2[1]; if (n > 0.5) return [e.r * 0.72, Math.min(255, e.v * 1.02 + 14), Math.min(255, e.b * 1.15 + 34)]; if (e.veia < 0.03) return T2[4]; if (e.n2 > 0.6 && e.by > 0.4) return T2[3]; return null; },
+      baixo(x, o) { const { p, q, c, t } = o, N = Math.floor((q.r - 0.8) / 0.24); for (const [an, k, w, co] of [[t * 0.5, 0.92, 0.2, '#22d8ee'], [-t * 0.09 + 1, 0.6, 0.3, '#c8fbff']]) for (let i = Math.ceil(p.r / 0.24); i < N * k; i++) { const X = p.x + cos(an) * i * 0.24 * c, Y = p.y + sen(an) * i * 0.24 * c; if (Contagio.dentro(p, q, X, Y, c, 0.4)) { quad(x, X, Y, c * (w + 0.12) * (1 - i / N * 0.5), '#06141c', 1); quad(x, X, Y, c * w * (1 - i / N * 0.5), co, 1); } } },
+      broto(x, X, Y, c, g, a, b, t) { if (a < 0.5) { const r = c * (0.24 + b * 0.24) * g, d = b < 0.5 ? 1 : -1; engre(x, X, Y - c * 0.15, r, t * d * (0.9 - b * 0.4), 8, b < 0.4 ? '#8aa4b4' : '#22d8ee', '#0a5a78', '#06141c'); if (b > 0.35) engre(x, X + d * r * 1.62, Y - c * 0.15 - r * 0.3, r * 0.6, -t * d * 1.5, 6, '#a8b4c0', '#5a6470', '#06141c'); return; } if (a < 0.78) { const w = c * 0.27 * g, H = c * 0.92 * g, u = (t * 0.22 + b * 5) % 1; caixa(x, X - w * 1.35, Y - H, w * 2.7, c * 0.12, '#0a5a78'); caixa(x, X - w * 1.35, Y - c * 0.12, w * 2.7, c * 0.12, '#0a5a78'); poli(x, [[X - w, Y - H + c * 0.1], [X + w, Y - H + c * 0.1], [X + c * 0.03, Y - H / 2], [X + w, Y - c * 0.12], [X - w, Y - c * 0.12], [X - c * 0.03, Y - H / 2]], '#d8f0f8'); const h0 = (H / 2 - c * 0.12); poli(x, [[X - w * (1 - u) * 0.9, Y - H / 2 - h0 * (1 - u) * 0.85], [X + w * (1 - u) * 0.9, Y - H / 2 - h0 * (1 - u) * 0.85], [X, Y - H / 2]], '#22d8ee'); poli(x, [[X - w * 0.9, Y - c * 0.12], [X + w * 0.9, Y - c * 0.12], [X, Y - c * 0.12 - h0 * u * 0.8]], '#22d8ee'); caixa(x, X - c * 0.02, Y - H / 2, c * 0.04, H / 2 - c * 0.12, '#22d8ee'); return; } const r = c * 0.36 * g, y = Y - c * 0.5 * g, inv = b > 0.5 ? -1 : 1; disco(x, X, y, r * 1.2, '#06141c', 1); disco(x, X, y, r * 1.08, '#22d8ee', 1); disco(x, X, y, r * 0.88, '#eafcff', 1); for (let i = 0; i < 12; i++) quad(x, X + cos(i / 12 * TAU) * r * 0.72, y + sen(i / 12 * TAU) * r * 0.72, r * (i % 3 ? 0.09 : 0.17), '#06141c', 1); risco(x, X, y, X + cos(t * inv * 3) * r * 0.66, y + sen(t * inv * 3) * r * 0.66, r * 0.09, '#06141c'); risco(x, X, y, X + cos(t * inv * 0.4) * r * 0.42, y + sen(t * inv * 0.4) * r * 0.42, r * 0.15, '#0a90b0'); },
+      dentro(x, { R, c, t }) { disco(x, 0, 0, R, '#06141c', 1); engre(x, R * 0.42, R * 0.38, R * 0.32, t * 0.8, 9, '#0a5a78', '#06141c', '#030a10'); engre(x, -R * 0.46, R * 0.12, R * 0.28, -t, 8, '#3a90a8', '#06141c', '#030a10'); engre(x, R * 0.12, -R * 0.52, R * 0.26, t * 1.1, 8, '#5a6470', '#06141c', '#030a10'); disco(x, 0, 0, R * 0.5, '#22d8ee', 1); disco(x, 0, 0, R * 0.44, '#c8fbff', 1); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; risco(x, cos(a) * R * 0.34, sen(a) * R * 0.34, cos(a) * R * 0.41, sen(a) * R * 0.41, c * (i % 3 ? 0.04 : 0.09), '#06141c'); } risco(x, 0, 0, cos(-t * 2) * R * 0.38, sen(-t * 2) * R * 0.38, c * 0.08, '#06141c'); risco(x, 0, 0, cos(-t * 0.3) * R * 0.25, sen(-t * 0.3) * R * 0.25, c * 0.12, '#0a90b0'); risco(x, R * 0.1, -R * 0.44, -R * 0.05, R * 0.1, c * 0.04, '#06141c'); risco(x, -R * 0.05, R * 0.1, R * 0.16, R * 0.42, c * 0.04, '#06141c'); },
+      beiraA(x, { X, Y, R, c, t }) { volta(9, (a, i) => { const r = c * (0.28 + (i % 3) * 0.09), a2 = a + sen(t * 0.3) * 0.05; engre(x, X + cos(a2) * R * 1.07, Y + sen(a2) * R * 1.07, r, t * (i % 2 ? 1 : -1), 7, ['#22d8ee', '#8aa4b4', '#a8b4c0'][i % 3], '#12384a', '#06141c'); }); anel(x, X, Y, R, c * 0.13, '#0a5a78', 1); anel(x, X, Y, R, c * 0.05, '#c8fbff', 1); solta(x, { X, Y, R, t }, 14, (px, py, z) => quad(x, px, py + z * c * 0.8, c * 0.09, '#c8fbff', 1)); },
+      cai(x, X, Y, L, w, c, t) { for (const [k, q] of [[1.3, '#06141c'], [1, '#22d8ee'], [0.35, '#c8fbff']]) { poli(x, [[X, Y + (k > 1 ? w * 0.3 : 0)], [X - w * 1.7 * k, Y - L * 0.34], [X - w * 0.5 * k, Y - L * 0.3], [X - w * 0.5 * k, Y - L], [X + w * 0.5 * k, Y - L], [X + w * 0.5 * k, Y - L * 0.3], [X + w * 1.7 * k, Y - L * 0.34]], q); } engre(x, X, Y - L * 0.92, w * 1.5, t * 6, 8, '#8aa4b4', '#12384a', '#06141c'); void c; } });
   }
 
   /* ================= os do mundo do Bruno ================= */
@@ -75664,13 +75677,13 @@ const Mundo = (() => {
   const VEUS = [['sempre', 'Sempre aberto'], ['perto', 'Abre quando alguém chega perto'], ['rodada', 'Rodada sim, rodada não']];
   const PADRAO = () => ({ v: 'todos', pi: [], c: null });
   function limpa(m) {
-    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro';
+    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro'; if (m.b) o.b = 1;
     o.pi = (Array.isArray(m.pi) ? m.pi : []).filter(p => p && num(p.x) && num(p.y) && PI[p.k]).slice(0, 60).map(p => Object.assign({ id: String(p.id || uid('pi')).slice(0, 30), k: p.k, x: Math.round(p.x), y: Math.round(p.y), an: Math.round((Number(p.an) || 0) * 100) / 100 }, p.t ? { t: String(p.t).slice(0, 90) } : null));
     if (m.c && typeof m.c === 'object') { const x = clamp(Math.round(Number(m.c.m) || 8), 2, 20); o.c = { on: m.c.on ? 1 : 0, v: clamp(Math.round(Number(m.c.v) || 0), 0, x), m: x, p: clamp(Math.round(Number(m.c.p) || 1), 1, 5), mj: m.c.mj === 0 ? 0 : 1 }; }
-    return o.v === 'todos' && !o.pi.length && !o.c ? null : o;
+    return o.v === 'todos' && !o.b && !o.pi.length && !o.c ? null : o;
   }
   const me = sc => ((sc || Store.scene()) || {}).me || PADRAO(), poe = (rot, o) => Store.tx(rot, () => Store.scn({ me: limpa(Object.assign({}, me(), o)) }));
-  function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
+  function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, b: m.b, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
   const jogadoresLa = sc => sc.tokens.filter(t => t.owner && !t.prop && !t.hidden && !Espiritual.espirito(t) && Espiritual.toca(t, sc));
 
   /* ---------------- o que muda na rodada (o mestre) ---------------- */
@@ -75762,6 +75775,7 @@ const Mundo = (() => {
     zonas(sc) {
       const zs = sc.effects.filter(e => e.fx === FXK), tudo = zs.find(e => e.tudo), gente = sc.tokens.filter(t => !t.prop && !t.hidden && t.owner && !Espiritual.doDono(t.id).length), m = me(sc);
       return [bt(tudo ? 'prox' : 'forte', ic('🌌', tudo ? 'Voltar a cena ao normal' : 'A cena inteira vira o outro lado', ''), () => Store.tx(tudo ? 'Voltar ao mundo real' : 'A cena no mundo espiritual', () => { if (tudo) Store.del('effects', tudo.id); else Espiritual.abrirEm(inteira(Store.scene())); }), { id: 'me-tudo' }),
+        bt(m.b ? 'prox' : '', ic('🦊', m.b ? 'Batalha espiritual ligada. Apertar desliga' : 'Batalha espiritual', 'As caudas das Kitsunes aparecem, mesmo no mundo real.'), () => poe(m.b ? 'Fim da batalha espiritual' : 'Batalha espiritual', { b: m.b ? 0 : 1 }), { id: 'me-batalha' }),
         h4('Abertas agora'), zs.filter(e => e !== tudo).length ? h('div', { class: 'chp-lista' }, zs.filter(e => e !== tudo).map(e => { const t = T(e.token); return h('div', { class: 'me-item' }, h('b', { text: t ? tokName(t) : e.veu ? 'Véu fino' : 'Zona no mapa' }), h('span', { text: e.veu && !Espiritual.aberto(e, sc) ? 'fechado agora' : `${e.r} de raio` }), bt('mini', '−', () => muda(e.id, { r: Math.max(1, Math.round(e.r) - 1) }), { 'aria-label': 'Menor' }), bt('mini', '+', () => muda(e.id, { r: Math.min(24, e.r + 1) }), { 'aria-label': 'Maior' }), bt('mini', 'Ver', () => (t ? ver(t) : Render.centerOn(e.x, e.y))), bt('mini fraco', 'Fechar', () => Store.tx('Fechar a zona', () => Store.del('effects', e.id))), e.veu ? h('div', { class: 'me-modo' }, UI.kit.seg('me-veu-' + e.id, e.veu, VEUS.map(([k, n]) => [k, { sempre: 'Sempre', perto: 'Perto', rodada: 'Rodada' }[k], n]), v => muda(e.id, { veu: v }))) : null); })) : nota('Nenhuma.'),
         gente.length ? h4('Levar um jogador para lá') : null, gente.length ? h('div', { class: 'chp-grade' }, gente.map(t => bt('', ic('🫰', tokName(t)), () => Espiritual.abrir(t.id, 4), { 'data-me': 'ir-' + t.id }))) : null,
         h4('Véu fino: um lugar em que o outro lado vaza'), UI.kit.field('Tamanho', UI.kit.seg('me-tv', String(tamVeu), [['1', 'Pequeno'], ['2', 'Médio'], ['4', 'Grande']], v => { tamVeu = Number(v); pintar(1); })), h('div', { class: 'chp-lista' }, VEUS.map(([k, n]) => bt('', ic({ sempre: '🌀', perto: '🚶', rodada: '⏳' }[k], n), () => comecar({ k: 'veu', q: k, r: tamVeu }), { 'data-me': 'veu-' + k }))),
@@ -75799,7 +75813,7 @@ const Mundo = (() => {
   };
   // alguém do outro lado chega: na beira de uma zona aberta, já como espírito
   function chega(id) {
-    const sc = Store.scene(), t = T(id), z = Espiritual.zonas(sc)[0]; if (!t) return; if (!z) return toast('Abra uma zona primeiro: é nela que ele chega.'); const g = FX.geom(z, sc), c = sc.cell, s = (t.size || 1) * c, a = Math.random() * TAU, R = Math.min(g.R, 8 * c) - s * 0.7, livre = Reforco.lugares({ cell: c, cols: sc.cols, rows: sc.rows, tokens: sc.tokens.filter(q => !q.hidden && q.id !== id) }, { x: clamp(g.x + cos(a) * R - s / 2, 0, sc.cols * c - s), y: clamp(g.y + sen(a) * R - s / 2, 0, sc.rows * c - s) }, 1, Math.max(1, Math.round(t.size || 1)))[0];
+    const sc = Store.scene(), t = T(id), z = Espiritual.zonas(sc)[0]; if (!t) return; if (!z) return toast('Abra uma zona primeiro: é nela que ele chega.'); const g = FX.geom(z, sc), c = sc.cell, s = (t.size || 1) * c, a = Math.random() * TAU, R = Math.min(g.R * 0.62, 7 * c), livre = Reforco.lugares({ cell: c, cols: sc.cols, rows: sc.rows, tokens: sc.tokens.filter(q => !q.hidden && q.id !== id) }, { x: clamp(g.x + cos(a) * R - s / 2, 0, sc.cols * c - s), y: clamp(g.y + sen(a) * R - s / 2, 0, sc.rows * c - s) }, 1, Math.max(1, Math.round(t.size || 1)))[0];
     Store.tx('Algo chegou', () => { Store.upd('tokens', id, { esp: 1, pux: undefined, hidden: false, x: livre[0], y: livre[1], ch: { k: 'p:espirito', nt: Date.now() } }); const m = me(); if (m.c) Store.scn({ me: limpa(Object.assign({}, m, { c: Object.assign({}, m.c, { v: 0 }) })) }); }); try { Som.momento('trovao'); } catch (e) { /* sem som */ } Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme');
   }
   function pintar(forca) {
@@ -75852,11 +75866,263 @@ const Caudas = (() => {
     }
     quadros.set(ch, cv); return cv;
   }
+  // (Dalmo, 26/12) só no mundo espiritual ou na batalha espiritual, que o mestre liga no painel (Shift+M)
+  const aparece = (t, sc) => !!((sc.me && sc.me.b) || Espiritual.toca(t, sc));
   function atras(c, t, sc) {
+    if (!aparece(t, sc)) return;
     if (t.prop || t.semCau) return; const q = de(t); if (!q) return; const s = (t.size || 1) * sc.cell, X = t.x + s / 2, Y = t.y + s / 2, f = App.anim ? Math.floor(performance.now() / 110 + (hashStr(t.id) % 12)) % F : 2, cv = quadro(q.k, q.n, q.v, f), D = s * 3.1;
     c.save(); c.imageSmoothingEnabled = false; if (t.hidden || Espiritual.apagado(t)) c.globalAlpha = 0.5; else if (t.conds.includes('morto')) c.globalAlpha = 0.35; c.drawImage(cv, X - D / 2, Y - D / 2, D, D); c.restore();
   }
-  return { NOME, limpa, conta, de, prefs, poePrefs, raio, atras, quadro };
+  return { NOME, limpa, conta, de, prefs, poePrefs, raio, aparece, atras, quadro };
+})();
+/* ---------------------------------------------------------------
+   10i9p. O QUE CADA PORTAL PODE TER (lote 483). O botão "Mais…" do portal aberto; tudo mora no próprio portal (sc.por):
+   · ja { c, im }  a janela: um retrato pequeno (76 pontos) de outra cena, visto por dentro do portal. O id da cena não sai do mestre (07c).
+   · cs { v, m }   costurar: cada teste que passa dá um ponto; no último, fecha. Quem falha abre mais.
+   · ins           instável: a cada rodada vira outra dimensão.
+   · rg            a regra da dimensão: o que ela faz com quem está perto. A ordem embaralha sozinha; o resto o mestre aplica no botão.
+   · cr, gu        o rasgo que corta e o golpe guardado (10i9q).
+   · cz            ao fechar, deixa cicatriz.
+   · ci            a cicatriz: o portal que já fechou (fe) e deixou a marca. Fica guardada na cena e não conta no limite de portais.
+   --------------------------------------------------------------- */
+const PortalMais = (() => {
+  const TX = 76, h1 = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, toast = (t, o) => UI.toast(t, Object.assign({ key: 'por' }, o));
+  // [o que o mestre lê, o que acontece]
+  const REGRA = {
+    infernal: ['O ar queima quem está perto.', 'leva'], dimensional: ['O espaço dobra: duas pessoas trocam de lugar.', 'troca'], vazio: ['O vazio puxa todo mundo.', 'puxa'], espirito: ['Vozes chamam quem está perto.', 'leva'], arcano: ['A magia falha perto dele.', 'leva'],
+    glacial: ['O chão escorrega: todos deslizam 2 quadrados.', 'desliza'], tempestade: ['Um raio escolhe uma pessoa.', 'um'], abissal: ['A onda empurra todo mundo para longe.', 'empurra'], selva: ['As raízes agarram quem está perto.', 'leva'], micelio: ['Os esporos fazem ver coisas.', 'leva'],
+    dunas: ['O vento de areia empurra todo mundo.', 'empurra'], necrotico: ['As forças vão embora.', 'leva'], carne: ['A carne puxa quem está perto.', 'puxa'], enxame: ['O enxame escolhe uma pessoa.', 'um'], teia: ['A teia prende quem está perto.', 'leva'], pesadelo: ['O medo toma conta de quem está perto.', 'leva'],
+    celestial: ['A luz afasta todo mundo.', 'empurra'], estelar: ['Sem peso: todos flutuam 2 quadrados.', 'desliza'], espelho: ['O reflexo troca duas pessoas de lugar.', 'troca'], tinta: ['A tinta escorrega: todos deslizam 2 quadrados.', 'desliza'], relogio: ['O tempo se perde: a ordem dos turnos embaralha.', 'ordem'],
+    tecnologico: ['O ímã puxa todo mundo.', 'puxa'], residuo: ['Os gritos assustam quem está perto.', 'leva'], luaolho: ['A lua olha para uma pessoa.', 'um'], fios: ['Os fios puxam todo mundo.', 'puxa'], karvevas: ['A risada troca duas pessoas de lugar.', 'troca'],
+  };
+  const regra = p => REGRA[p.j] || ['Algo estranho acontece com quem está perto.', 'leva'], num = v => typeof v === 'number' && isFinite(v);
+  const limpa = p => { const o = {}; if (p.ja && typeof p.ja.im === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.ja.im) && p.ja.im.length < 40000) o.ja = Object.assign({ im: p.ja.im }, p.ja.c ? { c: String(p.ja.c).slice(0, 40) } : null); if (p.cs && num(p.cs.m)) { const m = clamp(Math.round(p.cs.m), 2, 8); o.cs = { v: clamp(Math.round(p.cs.v) || 0, 0, m), m }; } if (p.ins) o.ins = 1; if (p.rg) o.rg = 1; if (p.cz) o.cz = 1; if (p.cr && typeof p.cr === 'object') o.cr = { a: String(p.cr.a || '').slice(0, 40), nm: String(p.cr.nm || 'Rasgo').slice(0, 40), ate: Math.max(0, Math.round(Number(p.cr.ate) || 0)) }; if (p.gu && typeof p.gu === 'object') o.gu = { a: String(p.gu.a || '').slice(0, 40), nm: String(p.gu.nm || 'Golpe').slice(0, 40), c: /^#[0-9a-f]{6}$/i.test(p.gu.c || '') ? p.gu.c : '#5ab8ff' }; return o; };
+  const publico = l => { const o = l.filter(p => p.mj).map(p => (p.ja && p.ja.c ? Object.assign({}, p, { ja: { im: p.ja.im } }) : p)); return o.length ? o : null; };
+  const de = id => (Store.scene().por || []).find(p => p.id === id), muda = (rot, id, o) => Store.tx(rot, () => Store.scn({ por: Portais.limpa(Store.scene().por.map(p => (p.id === id ? Object.assign({}, p, o) : p))) }));
+  const sinal = (g, p, o) => { const s = Object.assign({ g, a: '', al: p.j, c: PORTAIS[p.j][1], c2: PORTAIS[p.j][3], r: p.r, ms: 1000, pts: [[p.x, p.y]] }, o); if (p.mj === 0) GolpeEsp.toca(s); else GolpeEsp.manda(s); };
+
+  /* ---------------- costurar ---------------- */
+  function ponto(id, ok) {
+    const p = de(id); if (!p || !p.cs || p.fe || !isGM()) return; const v = p.cs.v + (ok ? 1 : -1);
+    if (ok && v >= p.cs.m) { toast('Costurado! O rasgo fechou.'); Portais.fechar(id, false, !!p.cz); return; }
+    muda(ok ? 'Mais um ponto na costura' : 'A costura arrebentou', id, { cs: { v: Math.max(0, v), m: p.cs.m }, r: ok ? p.r : Math.min(12, Math.round(p.r * 12.5) / 10) });
+    const q = de(id); if (ok) sinal('porsai', q, { n: 1, ms: 700, bat: [[0, 'som']] }); else { sinal('porpuxa', q, { ms: 1100, bat: [[0, 'som'], [300, 'treme'], [500, 'treme']] }); toast('Falhou: a abertura cresceu.'); }
+  }
+
+  /* ---------------- a rodada: instável e a regra ---------------- */
+  const pertos = p => { const sc = Store.scene(), c = sc.cell, R = (p.co ? Contagio.alvo(p, sc) : p.r + 3); return sc.tokens.filter(t => { if (t.prop || t.hidden || t.clone) return false; const [x, y] = tokC(t, sc); return p.co ? Contagio.dist(p, x / c, y / c, c) <= R : Contagio.dist({ f: p.f, an: p.an, r: p.r, x: p.x, y: p.y }, x / c, y / c, c) <= (p.f === 'fenda' ? 3 : R); }); };
+  function outra(id) { const p = de(id); if (!p) return; const l = Object.keys(PORTAIS).filter(j => j !== p.j && !(Store.scene().por || []).some(q => q.j === j)), j = l[Math.floor(Math.random() * l.length)]; muda('O portal muda de dimensão', id, { j, nt: Date.now() }); sinal('porabre', de(id), { ms: 1100, bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); }
+  function embaralha(p) {
+    const tn = Store.scene().turn; if (tn.list.length < 2) return toast('Sem ordem de turnos para embaralhar.'); const l = tn.list.slice(), antes = l.map(e => e.id).join(); for (let k = 0; k < 5; k++) { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l.map(e => e.id).join() !== antes) break; }
+    Store.tx('O tempo embaralha a ordem', () => Store.scn({ turn: Object.assign({}, tn, { list: l, cur: tn.on ? l[0].id : tn.cur }) })); sinal('porpuxa', p, { ms: 900, bat: [[0, 'som']] }); toast('A ordem dos turnos embaralhou.', { action: 'Desfazer', run: Tools.undo });
+  }
+  function aplica(id) {
+    const p = de(id); if (!p || p.fe || !isGM()) return; const [nome, k] = regra(p); if (k === 'ordem') return embaralha(p); let l = pertos(p); if (!l.length) return toast('Ninguém está perto do portal.'); if (k === 'um') l = [l[Math.floor(Math.random() * l.length)]]; if (k === 'troca') { if (l.length < 2) return toast('Precisa de duas pessoas perto para trocar.'); l = l.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => q[1]); }
+    Previa.pede({ nome, de: '', ids: l.map(t => t.id), cancela: () => {}, ok: r => { Previa.desvia(r.fora, [p.x, p.y], 300); efeito(p, k, nome, l.filter(t => !r.fora.includes(t.id))); } });
+  }
+  function efeito(p, k, nome, l) {
+    if (!l.length) return; const sc = Store.scene(), c = sc.cell, K = GolpeEsp.kit; sinal('porpuxa', p, { ms: 1100, bat: [[0, 'som'], [500, 'treme']] });
+    if (k === 'leva' || k === 'um') { K.leva(nome, '', 2, l, null, Contagio.reg.COND[p.j], { org: [p.x, p.y] }); return; }
+    if (k === 'troca' && l.length < 2) return toast('Uma delas escapou: ninguém trocou.');
+    Store.tx(nome, () => l.forEach((t, i) => {
+      const [x, y] = tokC(t, sc); if (k === 'troca') { const [X, Y] = tokC(l[1 - i], sc); K.anda(t, X, Y, K.vo(x, y, 'sai', 700)); return; }
+      const g = k === 'desliza' ? Math.random() * TAU : Math.atan2(y - p.y, x - p.x) + (k === 'puxa' ? Math.PI : 0), d = k === 'puxa' ? Math.min(2 * c, Math.max(0, Math.hypot(x - p.x, y - p.y) - p.r * c * 0.4)) : 2 * c, f = Arremesso.kit.atePara(sc, x, y, x + Math.cos(g) * d, y + Math.sin(g) * d); K.anda(t, f.x, f.y, K.vo(x, y, 'reto', 650));
+    })); toast(nome, { action: 'Desfazer', run: Tools.undo });
+  }
+  function naRodada() {
+    if (!isGM()) return; for (const p of (Store.scene().por || []).slice()) { if (p.fe) continue; if (p.cr && p.cr.ate && (Store.scene().turn.round || 1) >= p.cr.ate) { Portais.fechar(p.id); continue; } if (p.ins) outra(p.id); const q = de(p.id); if (q && q.rg) { if (regra(q)[1] === 'ordem') embaralha(q); else toast('Portal: ' + regra(q)[0], { key: 'por-rg', long: true, action: 'Aplicar', run: () => aplica(q.id) }); } }
+  }
+
+  /* ---------------- a janela: o retrato de outra cena ---------------- */
+  // a cena desenhada num quadro de N pontos, de um quadrado do mapa até outro. gente: com quem está à vista lá
+  function retrato(sc, x0, y0, lado, N, gente) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), c = sc.cell, W = sc.cols * c, H = sc.rows * c, k = N / (lado * c); x.imageSmoothingEnabled = false; x.fillStyle = '#0c0a14'; x.fillRect(0, 0, N, N); x.setTransform(k, 0, 0, k, -x0 * c * k, -y0 * c * k);
+    let cp = null; try { cp = sc.px ? PixelMapa.canvasDe(sc) : null; } catch (e) { cp = null; } if (cp) x.drawImage(cp, 0, 0, W, H); else { x.fillStyle = (sc.bg && sc.bg.color) || '#2a3040'; x.fillRect(0, 0, W, H); }
+    const im = sc.bg && sc.bg.asset ? Assets.img(sc.bg.asset) : null; if (im && im.naturalWidth) { if (sc.bg.stretch) x.drawImage(im, 0, 0, W, H); else { const dw = W * (sc.bg.scale || 1); x.drawImage(im, sc.bg.dx || 0, sc.bg.dy || 0, dw, dw * im.naturalHeight / im.naturalWidth); } }
+    if (gente) for (const t of sc.tokens) { if (t.hidden || t.prop || t.esp === 1) continue; const s = (t.size || 1) * c / 2, X = t.x + s, Y = t.y + s, a = t.img ? Assets.img(t.img) : null; x.fillStyle = '#0c0a14'; x.beginPath(); x.arc(X, Y, s * 1.12, 0, TAU); x.fill(); x.save(); x.beginPath(); x.arc(X, Y, s * 0.92, 0, TAU); x.fillStyle = t.color || '#8a8aa0'; x.fill(); if (a && a.naturalWidth) { x.clip(); x.drawImage(a, X - s, Y - s, s * 2, s * 2); } x.restore(); }
+    x.setTransform(1, 0, 0, 1, 0, 0); return cv;
+  }
+  function telaJanela(id) {
+    const p = de(id); if (!p) return; const l = Store.S.order.map(i => Store.S.scenes[i]).filter(s => s && s.id !== Store.S.current); if (!l.length) return toast('Crie outra cena primeiro: a janela mostra uma cena sua.');
+    const K = UI.kit, st = { c: p.ja && p.ja.c && l.some(s => s.id === p.ja.c) ? p.ja.c : l[0].id, z: '14', g: 'n', x: null, y: null }, corpo = h('div', { class: 'arr-tela pm-ja' }), NN = 460;
+    const vis = () => { const sc = Store.S.scenes[st.c], L = Math.min(Number(st.z), Math.max(sc.cols, sc.rows)), x = st.x == null ? sc.cols / 2 : st.x, y = st.y == null ? sc.rows / 2 : st.y; return { sc, L, x0: clamp(x - L / 2, 0, Math.max(0, sc.cols - L)), y0: clamp(y - L / 2, 0, Math.max(0, sc.rows - L)) }; };
+    const pinta = () => {
+      const { sc, L, x0, y0 } = vis(), M = Math.max(sc.cols, sc.rows), cv = retrato(sc, 0, 0, M, NN, true), g = cv.getContext('2d'), k = NN / M; g.lineWidth = 3; g.strokeStyle = '#0c0a14'; g.strokeRect(x0 * k - 2, y0 * k - 2, L * k + 4, L * k + 4); g.strokeStyle = '#ffd35a'; g.strokeRect(x0 * k, y0 * k, L * k, L * k); const cv2 = document.createElement('canvas'); cv2.width = Math.round(sc.cols * k); cv2.height = Math.round(sc.rows * k); cv2.getContext('2d').drawImage(cv, 0, 0); cv2.id = 'pm-mapa';
+      cv2.addEventListener('click', e => { const r = cv2.getBoundingClientRect(); st.x = (e.clientX - r.left) / r.width * sc.cols; st.y = (e.clientY - r.top) / r.height * sc.rows; pinta(); }); const pe = retrato(sc, x0, y0, L, TX, st.g === 's'); pe.className = 'pm-ver';
+      corpo.replaceChildren(K.field('1. Que cena aparece?', K.inSelect('pm-cena', st.c, l.map(s => [s.id, s.name]), v => { st.c = v; st.x = st.y = null; pinta(); }), 'stack'), h('b', { class: 'ge-rot', text: '2. Clique no lugar que eles vão ver' }), h('div', { class: 'pm-dois' }, cv2, h('div', {}, pe, h('small', { text: 'Assim fica dentro do portal.' }))),
+        h('div', { class: 'por-ops' }, K.field('Distância', K.seg('pm-z', st.z, [['8', 'Perto'], ['14', 'Médio'], ['24', 'Longe']], v => { st.z = v; pinta(); }), 'stack'), K.field('Mostrar quem está lá', K.seg('pm-g', st.g, [['n', 'Não'], ['s', 'Sim']], v => { st.g = v; pinta(); }), 'stack')));
+    };
+    pinta(); UI.modal({ title: 'Janela para outro lugar', wide: true, cls: 'pm-modal', body: corpo, actions: [p.ja ? { label: 'Tirar a janela', run: () => muda('Tirar a janela', id, { ja: undefined }) } : { label: 'Cancelar' }, { label: 'Mostrar no portal', kind: 'primary', run: () => { const { sc, L, x0, y0 } = vis(); let im = ''; try { im = retrato(sc, x0, y0, L, TX, st.g === 's').toDataURL('image/png'); } catch (e) { toast('A imagem desta cena não deixa tirar o retrato.'); return; } muda('Janela no portal', id, { ja: { c: st.c, im } }); } }] });
+  }
+
+  /* ---------------- a tela "Mais…" ---------------- */
+  function abrir(id) {
+    if (!isGM()) return; const corpo = h('div', { class: 'arr-tela' });
+    const card = (ic, n, d, on, run, k) => h('button', { type: 'button', class: 'cm-card arr-m' + (on ? ' on' : ''), 'data-pm': k, 'aria-pressed': on ? 'true' : 'false', onclick: run }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: n + (on ? ' ✓' : '') }), h('small', { text: d }));
+    const pinta = () => { const p = de(id); if (!p) return UI.closeModal(); const liga = (rot, o) => { muda(rot, id, o); pinta(); };
+      corpo.replaceChildren(h('div', { class: 'arr-modos' },
+        card('🪟', 'Janela para outro lugar', 'Dentro do portal aparece um pedaço de outra cena sua.', !!p.ja, () => { UI.closeModal(); setTimeout(() => telaJanela(id), 60); }, 'janela'),
+        card('🪡', 'Costurar para fechar', p.cs ? 'Ligado. Os botões estão na faixa de baixo.' : 'Cada teste que passa dá um ponto. Quem falha abre mais.', !!p.cs, () => liga(p.cs ? 'Tirar a costura' : 'Costurar o portal', { cs: p.cs ? undefined : { v: 0, m: 4 } }), 'costura'),
+        card('🎲', 'Instável', 'A cada rodada vira outra dimensão.', !!p.ins, () => liga('Portal instável', { ins: p.ins ? undefined : 1 }), 'instavel'),
+        card('📜', 'Regra desta dimensão', regra(p)[0], !!p.rg, () => liga('A regra da dimensão', { rg: p.rg ? undefined : 1 }), 'regra'),
+        card('🩹', 'Deixar cicatriz', 'Quando fechar, a marca fica nesta cena para sempre. Dá para reabrir.', !!p.cz, () => liga('Cicatriz ao fechar', { cz: p.cz ? undefined : 1 }), 'cicatriz')),
+      ...(p.cs ? [UI.kit.field('Quantos pontos fecham?', UI.kit.seg('pm-m', String(p.cs.m), [['3', '3'], ['4', '4'], ['6', '6'], ['8', '8']], v => liga('Pontos da costura', { cs: { v: Math.min(p.cs.v, Number(v) - 1), m: Number(v) } })), 'stack')] : []), ...(p.ins ? [h('button', { type: 'button', class: 'btn', id: 'pm-agora', text: '🎲 Mudar de dimensão agora', onclick: () => { outra(id); pinta(); } })] : [])); };
+    pinta(); const p = de(id); if (p) UI.modal({ title: 'O que este portal tem', wide: true, cls: 'pm-modal', body: corpo, actions: [{ label: 'Pronto', kind: 'primary' }] });
+  }
+  // na faixa de baixo
+  const botoes = (p, bt) => [p.rg ? bt('pm-regra', '📜 Aplicar a regra', () => aplica(p.id)) : null, bt('pm-mais', 'Mais…', () => abrir(p.id))];
+  const linha = (p, bt) => (p.cs && !p.fe ? [h('div', { class: 'ge-bs', id: 'pm-costura' }, h('span', { class: 'ge-rot', text: 'Costura' }), h('span', { class: 'pm-pts', role: 'img', 'aria-label': `${p.cs.v} de ${p.cs.m} pontos` }, Array.from({ length: p.cs.m }, (_, i) => h('i', { class: i < p.cs.v ? 'on' : '' }))), bt('pm-ok', '🪡 Passou', () => ponto(p.id, true), 'prim'), bt('pm-nao', 'Falhou', () => ponto(p.id, false)))] : []);
+
+  /* ---------------- as cicatrizes ---------------- */
+  const cicatriz = p => ({ id: uid('po'), j: p.j, f: p.f, x: p.x, y: p.y, r: p.r, an: p.an, mj: p.mj, nt: 0, fe: 1, ci: 1 }), cicatrizes = () => (Store.scene().por || []).filter(p => p.ci);
+  function secCicatriz(repinta) {
+    const l = cicatrizes(); if (!l.length) return null;
+    return h('div', { class: 'pm-cis' }, h('b', { class: 'ge-rot', text: 'Cicatrizes nesta cena' }), l.map(p => h('div', { class: 'me-item' }, h('b', { text: (p.f === 'fenda' ? 'Fenda ' : 'Portal ') + PORTAIS[p.j][5][p.f === 'fenda' ? 1 : 0] }), h('span', { class: 'me-esp' }), h('button', { type: 'button', class: 'btn', text: 'Ver', onclick: () => { UI.closeModal(); Render.centerOn(p.x, p.y); } }),
+      h('button', { type: 'button', class: 'btn', 'data-pm-reabre': p.id, text: 'Reabrir', onclick: () => { UI.closeModal(); muda('A cicatriz reabre', p.id, { fe: undefined, ci: undefined, nt: Date.now(), mj: 1 }); const q = de(p.id); if (q) sinal('porabre', q, { ms: 1100, bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); } }), h('button', { type: 'button', class: 'btn', text: 'Tirar', onclick: () => { Store.tx('Tirar a cicatriz', () => Store.scn({ por: Portais.limpa(Store.scene().por.filter(q => q.id !== p.id)) })); repinta(); } }))));
+  }
+
+  /* ---------------- o desenho ---------------- */
+  const imgs = new Map(); function img(s) { let i = imgs.get(s); if (!i) { if (imgs.size > 12) imgs.clear(); i = new Image(); i.onload = () => Render.request(); i.src = s; imgs.set(s, i); } return i.complete && i.naturalWidth ? i : null; }
+  const quad = (x, X, Y, s, cor, al) => { x.globalAlpha = al == null ? 1 : al; x.fillStyle = cor; x.fillRect(X - s / 2, Y - s / 2, s, s); };
+  function risco(x, p, c, k) { const l = [], N = Math.max(5, Math.round(p.r * 2.4)), L = p.r * c * (p.f === 'fenda' ? 1 : 0.85), a = p.f === 'fenda' ? p.an : h1(p.x, p.y) * 3; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, d = (h1(i, p.x + p.y) - 0.5) * c * 0.7 * (1 - Math.abs(u)) * k; l.push([p.x + Math.cos(a) * L * u - Math.sin(a) * d, p.y + Math.sin(a) * L * u + Math.cos(a) * d]); } return l; }
+  function marca(x, p, c) {      // parada: não gasta desenho
+    const P = PORTAIS[p.j], l = risco(x, p, c, 1), tr = (w, cor, al, q) => { x.globalAlpha = al; x.strokeStyle = cor; x.lineWidth = w; x.lineJoin = 'miter'; x.beginPath(); (q || l).forEach((z, i) => (i ? x.lineTo(...z) : x.moveTo(...z))); x.stroke(); };
+    if (p.f !== 'fenda') { const n = Math.round(p.r * 30); for (let i = 0; i < n; i++) { const a = i / n * TAU, d = p.r * c * (0.94 + h1(i, 3) * 0.1); if (h1(i, 7) > 0.35) quad(x, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, c * (0.08 + h1(i, 9) * 0.1), i % 5 ? '#120e18' : P[1], i % 5 ? 0.6 : 0.75); } }
+    for (let i = 1; i < l.length - 1; i++) { const a = h1(i, 4) * TAU, d = c * (0.4 + h1(i, 5) * 0.7), m = [l[i][0] + Math.cos(a) * d * 0.5 + c * 0.08, l[i][1] + Math.sin(a) * d * 0.5]; tr(c * 0.1, '#120e18', 0.7, [l[i], m, [l[i][0] + Math.cos(a) * d, l[i][1] + Math.sin(a) * d]]); }
+    tr(c * 0.34, '#120e18', 0.8); tr(c * 0.16, P[1], 0.75); tr(c * 0.06, P[3], 0.9);
+  }
+  function porCima(x, p, c, t) {
+    const P = PORTAIS[p.j], fen = p.f === 'fenda', im = p.ja && img(p.ja.im);
+    if (im) {      // a cena do outro lado, tremendo como água
+      const R = p.r * c * 0.8, H = fen ? c * Math.min(1.05, 0.4 + p.r * 0.1) : R; x.save(); x.translate(p.x, p.y); if (fen) x.rotate(p.an); x.beginPath(); if (fen) { x.moveTo(-R, 0); x.lineTo(-R * 0.5, -H); x.lineTo(R * 0.5, -H * 0.9); x.lineTo(R, 0); x.lineTo(R * 0.5, H); x.lineTo(-R * 0.5, H * 0.9); x.closePath(); } else x.arc(0, 0, R, 0, TAU); x.clip(); if (fen) x.rotate(-p.an); x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+      const N = TX, S = R * 2.06, f = S / N; for (let i = 0; i < N; i += 2) { const d = Math.round(Math.sin(t * 1.7 + i * 0.32) * 1.1) * f; x.drawImage(im, 0, i, N, 2, -S / 2 + d, -S / 2 + i * f, S, 2 * f + 0.5); } x.globalAlpha = 0.16; x.fillStyle = P[1]; x.fillRect(-S, -S, S * 2, S * 2); x.restore();
+      if (!fen) { x.globalAlpha = 1; for (const [r, w, cor] of [[R, c * 0.14, '#0c0a14'], [R * 1.02, c * 0.07, P[3]]]) { x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.stroke(); } }
+    }
+    if (p.cs) {      // os pontos da linha, atravessando a abertura
+      const a = fen ? p.an : 0, L = p.r * c * 0.86, W = fen ? c * Math.min(1.6, 0.6 + p.r * 0.16) : 0, ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [p.x + ca * u - sa * v, p.y + sa * u + ca * v]; let ant = null;
+      for (let i = 0; i < p.cs.v; i++) { const u = L * ((i + 0.5) / p.cs.m * 2 - 1), w = W || Math.sqrt(Math.max(0, p.r * c * p.r * c - u * u)) * 0.97, A = at(u - c * 0.14, -w), B = at(u + c * 0.14, w); for (const [cor, g] of [['#120e18', 0.24], ['#fff4d8', 0.12]]) { x.globalAlpha = 1; x.strokeStyle = cor; x.lineWidth = c * g; x.beginPath(); if (ant) { x.moveTo(...ant); x.lineTo(...A); } else x.moveTo(...A); x.lineTo(...B); x.stroke(); } for (const q of [A, B]) { quad(x, q[0], q[1], c * 0.26, '#120e18'); quad(x, q[0], q[1], c * 0.14, '#d83a4a'); } ant = B; }
+    }
+    if (p.ins) { const n = Math.floor(t * 3), js = Object.keys(PORTAIS); for (let i = 0; i < 14; i++) { const a = h1(i, n) * TAU, d = p.r * c * (0.9 + h1(n, i) * 0.55), cor = PORTAIS[js[Math.floor(h1(i, n + 7) * js.length)]][1]; quad(x, p.x + Math.cos(a) * d * (fen ? Math.abs(Math.cos(p.an)) + 0.2 : 1), p.y + Math.sin(a) * d * (fen ? Math.abs(Math.sin(p.an)) + 0.2 : 1), c * (0.1 + h1(i, 3) * 0.14), cor); } }
+    x.globalAlpha = 1;
+  }
+  return { REGRA, limpa, publico, naRodada, ponto, outra, aplica, embaralha, pertos, telaJanela, retrato, abrir, botoes, linha, cicatriz, cicatrizes, secCicatriz, marca, porCima, muda };
+})();
+/* ---------------------------------------------------------------
+   10i9q. OS GOLPES DO LOTE 484 (Dalmo, 26/12): entram no GolpeEsp (10i9b) pelas mesmas portas dos outros.
+   · trocasombra  os dois trocam de lugar.
+   · rasgo        uma fenda que corta: fica 2 rodadas (p.cr = { a, nm, ate }), e quem passa por ela leva dano. Quem fez passa ileso.
+   · guardado     um golpe guardado num portalzinho (p.gu = { a, nm, c }), solto depois, de lá.
+   · domínio contra domínio: com dois abertos, os botões aparecem na faixa de baixo. Quem vence cresce, quem perde encolhe até quebrar.
+   · aomeio       parte o token em dois: t.cort = { d: 'h' | 'v' | 'd' | 'e', nt }. O que sai do corte é o resíduo do token (t.res).
+   --------------------------------------------------------------- */
+const Metade = (() => {
+  // o lado da linha do corte: deitado, em pé, descendo e subindo
+  const LADOS = { h: ['Horizontal', '➖', 0], v: ['Vertical', '｜', Math.PI / 2], d: ['Diagonal ↘', '╲', Math.PI / 4], e: ['Diagonal ↗', '╱', -Math.PI / 4] };
+  // [a pele escura, a carne, o claro, o miolo]: por resíduo
+  const COR = { sangue: ['#3a060c', '#a01426', '#e04a52', '#f2e4cc'], lascas: ['#3a2212', '#8a5a2c', '#d8a868', '#f4dcae'], oleo: ['#0a0a0e', '#24242e', '#5a5a6a', '#b8c0cc'], seiva: ['#1c3a10', '#4a8a24', '#a8d850', '#f0f0b0'], po: ['#4a4436', '#9a9076', '#d8d0b4', '#fffaea'], gosma: ['#0e3a24', '#2aa85a', '#8af0a0', '#e8ffe0'], ecto: ['#1a3a5a', '#5ab0e0', '#c0ecff', '#ffffff'], nada: ['#1a1a24', '#4a4a5c', '#8a8aa0', '#d0d0e0'] };
+  const cores = t => COR[Marcas.resDe(t)] || COR.sangue, h1 = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }, limpa = v => (v && typeof v === 'object' && LADOS[v.d] ? { d: v.d, nt: Number(v.nt) || 0 } : null);
+  const nasceu = new Map(), RISCO = 380;
+  function idade(t) { const k = t.id + ':' + t.cort.nt; if (!nasceu.has(k)) { if (nasceu.size > 60) nasceu.clear(); nasceu.set(k, performance.now() - (jaVi.has(t.id) ? 0 : 9999)); } return performance.now() - nasceu.get(k); }
+  // quem já estava cortado quando a cena abriu aparece cortado, sem repetir o golpe
+  const jaVi = new Set(); let cenaVista = ''; const anota = sc => { if (sc.id !== cenaVista) { cenaVista = sc.id; jaVi.clear(); nasceu.clear(); } for (const t of sc.tokens) if (!t.cort) jaVi.add(t.id); };
+  function corpo(c, t, sc, px, desenha) {
+    const s = (t.size || 1) * sc.cell, r = s / 2, X = t.x + r, Y = t.y + r, id = GolpeArte.calmo() ? 9999 : idade(t), u = Math.max(0, Math.min(1, (id - RISCO) / 520)), q = 1 - Math.pow(1 - u, 3); if (id < 1400) Render.request(); if (u <= 0) return desenha(c);
+    const an = LADOS[t.cort.d][2], ca = Math.cos(an), sa = Math.sin(an), C = cores(t), g = r / 8, B = r * 2.2;
+    for (const l of [1, -1]) {      // l: de que lado da linha está esta parte
+      const dx = -sa * l * r * 0.27 * q + ca * l * r * 0.36 * q, dy = ca * l * r * 0.27 * q + sa * l * r * 0.36 * q; c.save(); c.translate(X + dx, Y + dy); c.rotate(l * 0.1 * q);
+      c.save(); c.rotate(an); c.beginPath(); c.rect(-B, l > 0 ? 0 : -B, B * 2, B); c.clip(); c.rotate(-an); c.translate(-X, -Y); desenha(c); c.restore();
+      c.rotate(an); for (let i = -8; i < 8; i++) { const z = Math.abs(i + 0.5) / 8, alto = Math.sqrt(1 - z * z); if (alto < 0.2) continue; const x0 = i * g, y = k => (l > 0 ? k * g : -(k + 1) * g); c.fillStyle = C[0]; c.fillRect(x0, l > 0 ? -g * 0.5 : -g * 1.5, g + 0.5, g * 2); c.fillStyle = Math.abs(i + 0.5) < 2 ? C[3] : h1(i, 3) > 0.45 ? C[1] : C[2]; c.fillRect(x0, l > 0 ? 0 : -g, g + 0.5, g); if (Math.abs(i + 0.5) >= 2 && h1(i, 9) > 0.6) { c.fillStyle = C[1]; c.fillRect(x0, y(1), g, g * (1 + Math.floor(h1(i, 5) * 2)) * 1); } }
+      c.restore();
+    }
+  }
+  const marca = t => { const m = Marcas.resDe(t); return m === 'nada' ? null : m; };
+  function corta(id, d, morre) { const t = Store.get('tokens', id); if (!t || !isGM()) return; Store.tx('Cortar ao meio', () => Store.upd('tokens', id, Object.assign({ cort: { d, nt: Date.now() } }, morre && !t.conds.includes('morto') ? { conds: t.conds.concat('morto') } : null))); }
+  const junta = id => { const t = Store.get('tokens', id); if (t && t.cort) Store.tx('Juntar as partes', () => Store.upd('tokens', id, { cort: undefined, conds: t.conds.filter(c => c !== 'morto') })); };
+  // a pergunta: o lado do corte e o que acontece depois
+  function tela(t, ok) {
+    const v = { d: 'h', f: 'morre' }, corpoT = h('div', { class: 'arr-tela' }), card = (on, ic, n, d, run, k) => h('button', { type: 'button', class: 'cm-card arr-m' + (on ? ' on' : ''), 'data-mt': k, 'aria-pressed': on ? 'true' : 'false', onclick: run }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: n }), d ? h('small', { text: d }) : null);
+    const pinta = () => corpoT.replaceChildren(h('b', { class: 'ge-rot', text: '1. De que lado?' }), h('div', { class: 'arr-modos mt-lados' }, Object.entries(LADOS).map(([k, l]) => card(v.d === k, l[1], l[0], '', () => { v.d = k; pinta(); }, k))), h('b', { class: 'ge-rot', text: '2. E depois?' }), h('div', { class: 'arr-modos' }, card(v.f === 'morre', '💀', 'Morre', 'Fica no chão, em duas partes.', () => { v.f = 'morre'; pinta(); }, 'morre'), card(v.f === 'dano', '🩸', 'Leva o dano', 'As duas partes se juntam de novo.', () => { v.f = 'dano'; pinta(); }, 'dano'), card(v.f === 'fica', '🧩', 'Continua vivo', 'Partido em dois, até você juntar.', () => { v.f = 'fica'; pinta(); }, 'fica')));
+    pinta(); UI.modal({ title: `Cortar ${tokName(t)} ao meio`, wide: true, cls: 'pm-modal', body: corpoT, actions: [{ label: 'Cancelar' }, { label: 'Cortar', kind: 'primary', run: () => ok(v) }] });
+  }
+  function golpe(b, a, nome, base, v) {
+    const c0 = Store.S.current, sc = Store.scene(), [x, y] = tokC(b, sc), r = (b.size || 1), D = base && base.cin ? GolpeEsp.CIN : 0, dep = (ms, fn) => setTimeout(() => { if (Store.S.current === c0 && Store.get('tokens', b.id)) fn(Store.get('tokens', b.id)); }, D + ms);
+    GolpeEsp.manda(Object.assign({}, base || {}, { g: 'aomeio', a: a ? a.id : '', b: b.id, al: v.d, c: cores(b)[1], c2: cores(b)[2], r, ms: 1700, pts: [[x, y]], bat: [[0, 'som'], [RISCO - 20, 'clarao'], [RISCO + 40, 'treme']] }));
+    dep(0, () => corta(b.id, v.d, false)); dep(RISCO + 250, t => { const m = marca(t), an = LADOS[v.d][2], c = sc.cell; if (m) GolpeEsp.kit.marcas([[m, x, y, c * r * 0.95], [m, x + Math.cos(an) * c * r, y + Math.sin(an) * c * r, c * r * 0.55], [m, x - Math.cos(an) * c * r, y - Math.sin(an) * c * r, c * r * 0.5]], 'O corte marca o chão'); });
+    if (v.f === 'morre') dep(1500, t => { if (!t.conds.includes('morto')) Store.tx('Cortado ao meio', () => Store.upd('tokens', t.id, { conds: t.conds.concat('morto') })); UI.toast(`${tokName(t)} foi partido ao meio.`, { key: 'gesp', action: 'Juntar as partes', run: () => junta(t.id) }); });
+    if (v.f === 'dano') { dep(1500, t => GolpeEsp.kit.leva(nome || 'Cortado ao meio', a ? a.id : '', 5, [t], null, 'sangue', { org: a ? tokC(a, sc) : null })); dep(2600, t => { if (t.cort) Store.tx('As partes se juntam', () => Store.upd('tokens', t.id, { cort: undefined })); }); }
+  }
+  return { LADOS, COR, limpa, anota, corpo, corta, junta, tela, golpe, RISCO, idade };
+})();
+
+(() => {
+  const setTimeout = (fn, ms) => window.setTimeout(Previa.prende(fn), ms), M = GolpeEsp.mais, k = GolpeEsp.kit, { T, cen, raio, manda, leva, anda, vo, toast, comecar } = k, sc0 = () => Store.scene(), daqui = (ms, fn) => { const c = Store.S.current; setTimeout(() => { if (Store.S.current === c) fn(); }, ms); };
+  const DIM = { fogo: 'infernal', gelo: 'glacial', raio: 'tempestade', sombra: 'vazio', luz: 'celestial', agua: 'abissal', terra: 'dunas', planta: 'selva', psi: 'pesadelo', vento: 'dimensional' }, dimDe = pl => DIM[pl.el] || DIM[pl.hab && Combos.DO_SITE[pl.hab.el]] || 'dimensional';
+  const escapou = o => !!(o.pl.disp && o.b && o.pl.disp.fora.includes(o.b.id)), abertos = () => (sc0().por || []).filter(p => !p.ci).length, cin = o => { if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' })); }, poePor = (rot, p) => Store.tx(rot, () => Store.scn({ por: Portais.limpa((sc0().por || []).concat(p)) }));
+  Object.assign(M.fazer, {
+    trocasombra(o) {
+      const { a, b } = o; cin(o); if (escapou(o)) { toast(`${tokName(b)} escapou: ninguém trocou de lugar.`); return o.D + 400; }
+      manda({ g: 'trocasombra', a: '', c: o.cor, c2: '#ffffff', r: Math.max(a.size || 1, b.size || 1), ms: o.D + 1300, n: o.D, pts: [[o.ax, o.ay], [o.bx, o.by]], bat: [[o.D, 'som'], [o.D + 520, 'clarao']] });
+      o.depois(520, () => { const A = T(a.id), B = T(b.id); if (!A || !B) return; const [ax, ay] = cen(A), [bx, by] = cen(B); Store.tx(o.nome, () => { anda(A, bx, by, vo(bx, by, 'sai', 380)); anda(B, ax, ay, vo(ax, ay, 'sai', 380)); }); toast('Trocaram de lugar.', { action: 'Desfazer', run: Tools.undo }); }); return o.D + 1300;
+    },
+    rasgo(o) {
+      const { a, pl, c } = o, x0 = pl.x0 != null ? pl.x0 : o.ax, y0 = pl.y0 != null ? pl.y0 : o.ay, L = Math.hypot(pl.x - x0, pl.y - y0); if (abertos() >= 6) { toast('Já são 6 portais abertos. Feche um.'); return 0; } cin(o);
+      o.depois(0, () => { const tn = sc0().turn, p = { id: uid('po'), j: dimDe(pl), f: 'fenda', x: (x0 + pl.x) / 2, y: (y0 + pl.y) / 2, r: clamp(L / 2 / c, 0.8, 12), an: Math.atan2(pl.y - y0, pl.x - x0), mj: 1, nt: Date.now(), cr: { a: a.id, nm: o.nome, ate: tn.on ? (tn.round || 1) + 2 : 0 } }; poePor(o.nome, p); manda({ g: 'porabre', a: '', al: p.j, c: PORTAIS[p.j][1], c2: PORTAIS[p.j][3], r: p.r * 0.6, ms: 1100, pts: [[p.x, p.y]], bat: [[0, 'som'], [420, 'clarao'], [460, 'treme']] }); });
+      o.depois(900, () => { const l = Arremesso.kit.naLinha(sc0(), x0, y0, pl.x, pl.y, c * 0.6, [a.id]).filter(t => !(pl.disp && pl.disp.fora.includes(t.id))); if (l.length) leva(o.nome, a.id, 3, l, null, 'sangue', { org: [x0, y0] }); }); return o.D + 1100;
+    },
+    guardado(o) {
+      const { a, pl } = o; if (abertos() >= 6) { toast('Já são 6 portais abertos. Feche um.'); return 0; } cin(o);
+      o.depois(0, () => { const p = { id: uid('po'), j: dimDe(pl), f: 'chao', x: pl.x, y: pl.y, r: 0.8, an: 0, mj: 1, nt: Date.now(), gu: { a: a.id, nm: o.nome, c: o.cor } }; poePor(o.nome, p); manda({ g: 'guardado', a: '', c: o.cor, c2: '#ffffff', r: 1, ms: 900, pts: [[o.ax, o.ay], [pl.x, pl.y]], bat: [[0, 'som'], [420, 'treme']] }); toast('Golpe guardado. Solte pela faixa de baixo.'); }); return o.D + 900;
+    },
+    aomeio(o) {
+      const { a, b } = o; if (escapou(o)) { cin(o); o.paga(); manda({ g: 'desviou', a: '', c: '#7fe08a', ms: 1500, pts: [cen(b).slice(0, 2)] }); toast(`${tokName(b)} escapou do corte.`); return o.D + 400; }
+      setTimeout(() => Metade.tela(b, v => { o.paga(); Metade.golpe(b, a, o.nome, o.pl.cin ? Object.assign({}, o.base, { cin: true }) : { nm: o.nome }, v); }), 60); return 400;
+    },
+  });
+  function solta(m) {
+    const p = (sc0().por || []).find(q => q.id === m.por), b = T(m.b); if (!p || !p.gu || !b) return; const g = p.gu, [bx, by] = cen(b);
+    Previa.pede({ nome: g.nm, de: T(g.a) ? g.a : '', ids: [b.id], cancela: () => {}, ok: r => {
+      Previa.desvia(r.fora, [p.x, p.y], 300); manda({ g: 'guardado', a: '', c: g.c, c2: '#ffffff', r: 1.4, ms: 900, pts: [[p.x, p.y], [bx, by]], bat: [[0, 'som'], [420, 'clarao'], [440, 'treme']] }); daqui(480, () => { if (!r.fora.length && T(b.id)) leva(g.nm, T(g.a) ? g.a : '', 4, [T(b.id)], null, undefined, { org: [p.x, p.y] }); }); daqui(700, () => Portais.fechar(p.id));
+    } });
+  }
+  M.cliques.soltaguardado = solta;
+
+  /* ---- quem passa pelo rasgo ---- */
+  const onde = new Map(); let cena = '';
+  const cruzou = (p, c, a, b) => { const ca = Math.cos(p.an) * p.r * c, sa = Math.sin(p.an) * p.r * c, x1 = p.x - ca, y1 = p.y - sa, x2 = p.x + ca, y2 = p.y + sa, d = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]), P = [x1, y1], Q = [x2, y2]; return d(a, b, P) * d(a, b, Q) < 0 && d(P, Q, a) * d(P, Q, b) <= 0; };
+  function vigia(e) {
+    const sc = sc0(); if (!sc) return; Metade.anota(sc); if (!isGM()) return; const nova = sc.id !== cena; if (nova) { onde.clear(); cena = sc.id; } const ras = (sc.por || []).filter(p => p.cr && !p.fe), feridos = new Map();
+    for (const t of sc.tokens) { if (t.prop) continue; const q = tokC(t, sc).slice(0, 2), a = onde.get(t.id); onde.set(t.id, q); if (!a || nova || (e && e.undo) || t.hidden || t.clone || (a[0] === q[0] && a[1] === q[1])) continue; for (const p of ras) if (p.cr.a !== t.id && cruzou(p, sc.cell, a, q)) { if (!feridos.has(p)) feridos.set(p, []); feridos.get(p).push(t.id); } }
+    for (const [p, l] of feridos) daqui(250, () => { const v = l.map(T).filter(Boolean); if (!v.length) return; manda({ g: 'impacto', a: '', b: '', c: PORTAIS[p.j][1], r: 1.1, ms: 800, pts: [cen(v[0]).slice(0, 2)], bat: [[0, 'treme']] }); leva(p.cr.nm, T(p.cr.a) ? p.cr.a : '', 3, v, Object.fromEntries(v.map(t => [t.id, 'atravessou o rasgo'])), 'sangue', { org: [p.x, p.y] }); });
+  }
+  Store.on('commit', vigia); Store.on('scene', () => vigia(null));
+
+  /* ---- domínio contra domínio ---- */
+  const lado = d => (d.w && d.h ? Math.min(d.w, d.h) / 2 : Math.min(d.r, 14)), cresce = (d, q) => (d.w && d.h ? { w: Math.max(2, d.w + q * 2), h: Math.max(2, d.h + q * 2) } : { r: clamp(Math.min(d.r, 14) + q, 2, 14) });
+  function pares(sc) { const l = sc.doms || [], c = sc.cell, out = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (l[i].a !== l[j].a && Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) < (lado(l[i]) + lado(l[j]) + 1.5) * c) out.push([l[i], l[j]]); return out; }
+  function empurra(gid, pid) {
+    const l = sc0().doms || [], g = l.find(d => d.id === gid), p = l.find(d => d.id === pid); if (!g || !p || !isGM()) return; const quebra = lado(p) <= 2, L = Math.hypot(p.x - g.x, p.y - g.y) || 1, m = (lado(g) + (L / sc0().cell - lado(p))) / 2 * sc0().cell, x = g.x + (p.x - g.x) / L * m, y = g.y + (p.y - g.y) / L * m;
+    manda({ g: 'impacto', a: '', b: '', c: DOMINIOS[quebra ? p.t : g.t][1], r: quebra ? 5 : 2.4, ms: 1100, pts: [quebra ? [p.x, p.y] : [x, y]], bat: [[0, 'som'], [60, 'clarao'], [100, 'treme']] });
+    Store.tx(quebra ? 'O domínio quebrou' : 'O domínio avança', () => { Store.scn(M.poeDom(Object.assign({}, g, cresce(g, 1)))); const d2 = sc0().doms.filter(d => d.id !== p.id); if (quebra) Store.scn({ doms: M.limpaDoms(d2) }); else Store.scn(M.poeDom(Object.assign({}, p, cresce(p, -1)))); });
+    toast(quebra ? `${p.nm} se quebrou!` : `${g.nm} avançou.`, { action: 'Desfazer', run: Tools.undo });
+  }
+  { const l0 = M.linhas; M.linhas = (bt, gm) => { const r = l0(bt, gm), sc = sc0(); if (!gm || !sc) return r;
+    for (const [d, f] of pares(sc)) { const A = T(d.a), B = T(f.a), nA = A ? tokName(A) : d.nm, nB = B ? tokName(B) : f.nm; r.push(h('div', { class: 'ge-carga dm-vs' }, h('b', { text: 'Domínio contra domínio' }), A && B ? bt('dm-rola', '🎲 Rolar a disputa', () => Ataque.disputar(A, B, { nome: 'Domínio contra domínio', aoFim: q => (q.venceu ? empurra(d.id, f.id) : empurra(f.id, d.id)) }), 'prim') : null, bt('dm-a', `${nA} avança`, () => empurra(d.id, f.id)), bt('dm-b', `${nB} avança`, () => empurra(f.id, d.id)))); }
+    for (const p of sc.por || []) if (p.gu && !p.fe) r.push(h('div', { class: 'ge-carga gu-l' }, h('b', { text: 'Guardado: ' + p.gu.nm }), bt('gu-solta', 'Soltar o golpe…', () => comecar({ g: 'soltaguardado', por: p.id, passos: ['b'], c: p.gu.c }), 'prim'))); return r; }; }
+
+  /* ---- o desenho ---- */
+  const A = GolpeArte, { h1, quad, anel, disco } = A, P0 = GolpeArteMais.passa, linha = (x, a, b, c, d, w, cor, al) => { x.globalAlpha = al == null ? 1 : Math.max(0, Math.min(1, al)); x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+  P0.trocasombra = (x, { s, T0, P, c }) => { const T1 = T0 - (s.n || 0); if (T1 < 0) return; const r = s.r * c * 0.6; P.forEach(([X, Y], i) => { const [X2, Y2] = P[1 - i], u = Math.min(1, T1 / 520), q = T1 > 520 ? Math.max(0, 1 - (T1 - 520) / 600) : u; disco(x, X, Y, r * 1.5 * q, '#0a0812', 0.92); anel(x, X, Y, r * 1.55 * q, c * 0.1, s.c, 1); for (let k = 0; k < 16; k++) { const z = Math.min(1, u * 1.25 - k * 0.016); if (z <= 0 || T1 > 640) continue; const w = Math.sin(z * Math.PI) * c * (i ? 0.7 : -0.7), L = Math.hypot(X2 - X, Y2 - Y) || 1; quad(x, X + (X2 - X) * z - (Y2 - Y) / L * w, Y + (Y2 - Y) * z + (X2 - X) / L * w, c * (0.42 - k * 0.02), k % 4 ? '#0a0812' : s.c, 1); } for (let k = 0; k < 12; k++) { const a = h1(k, s.seed) * TAU, d = r * (1 + (T1 > 520 ? (T1 - 520) / 400 : 0)); quad(x, X + Math.cos(a) * d * 1.2, Y + Math.sin(a) * d * 1.2, c * 0.14 * q, k % 3 ? '#1a1428' : s.c, 1); } }); };
+  P0.guardado = (x, { s, T0, P, c }) => { const [p, q] = P, u = Math.min(1, T0 / 420), an = Math.atan2(q[1] - p[1], q[0] - p[0]), L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (T0 < 560) for (const [w, cor] of [[0.5, '#0c0a14'], [0.34, s.c], [0.14, '#ffffff']]) { const a = Math.max(0, u - 0.45) * L, b = u * L; linha(x, p[0] + Math.cos(an) * a, p[1] + Math.sin(an) * a, p[0] + Math.cos(an) * b, p[1] + Math.sin(an) * b, c * w * s.r, cor); } if (T0 > 400) A.estouro(x, q[0], q[1], c * 1.3 * s.r, (T0 - 400) / 480, s.c, c, s.seed); };
+  P0.aomeio = (x, { s, T0, P, c }) => {
+    const T1 = T0, [X, Y] = P[0], an = Metade.LADOS[s.al] ? Metade.LADOS[s.al][2] : 0, ca = Math.cos(an), sa = Math.sin(an), r = s.r * c, R = Metade.RISCO; if (T1 < 0) return;
+    if (T1 < R + 160) { const u = Math.min(1, T1 / 150), al = T1 > R ? 1 - (T1 - R) / 160 : 1, L = r * 2.3; for (const [w, cor] of [[0.3, '#0c0a14'], [0.17, s.c2], [0.08, '#ffffff']]) linha(x, X - ca * L, Y - sa * L, X - ca * L + ca * L * 2 * u, Y - sa * L + sa * L * 2 * u, c * w * (T1 > 150 ? 0.7 : 1.2), cor, al); }
+    if (T1 > R) { const u = (T1 - R) / 1100; for (let i = 0; i < 90; i++) { const l = i % 2 ? 1 : -1, a = an + l * (Math.PI / 2) + (h1(i, s.seed) - 0.5) * 2.1, v = r * (0.7 + h1(i, 3) * 2.4), z = Math.min(1, u * (1.1 + h1(i, 6))), o = (h1(i, 8) - 0.5) * r * 1.5; if (z >= 1) continue; const e = 1 - Math.pow(1 - z, 2); quad(x, X + ca * o + Math.cos(a) * v * e, Y + sa * o + Math.sin(a) * v * e + z * z * c * 0.7, c * (0.09 + h1(i, 5) * 0.17) * (1.15 - z), i % 5 ? s.c : s.c2, 1); } }
+  };
+  // a faísca na fronteira dos dois domínios; o brilho do golpe guardado e do rasgo que corta
+  const ch0 = GolpeArteMais.chaoExtra; GolpeArteMais.chaoExtra = (x, sc, c, t) => {
+    if (ch0) ch0(x, sc, c, t); if (sc.doms && sc.doms.length > 1) for (const [d, f] of pares(sc)) { const L = Math.hypot(f.x - d.x, f.y - d.y) || 1, ux = (f.x - d.x) / L, uy = (f.y - d.y) / L, m = (lado(d) + (L / c - lado(f))) / 2 * c, H = Math.min(lado(d), lado(f)) * c * 0.85, n = Math.floor(t * 9), X = d.x + ux * m, Y = d.y + uy * m, N = 14; for (const [w, cor, k] of [[0.42, '#0c0a14', 0], [0.26, DOMINIOS[d.t][1], 1], [0.2, DOMINIOS[f.t][1], 2], [0.08, '#ffffff', 0]]) { let a = null; for (let i = 0; i <= N; i++) { const v = (i / N * 2 - 1) * H, z = (h1(i + k * 31, n) - 0.5) * c * 1.1, q = [X - uy * v + ux * z, Y + ux * v + uy * z]; if (a) linha(x, a[0], a[1], q[0], q[1], c * w, cor); a = q; } } for (let i = 0; i < 16; i++) { const v = (h1(i, n) * 2 - 1) * H, z = (h1(n, i) - 0.5) * c * 3; quad(x, X - uy * v + ux * z, Y + ux * v + uy * z, c * 0.14, i % 2 ? DOMINIOS[d.t][1] : DOMINIOS[f.t][1], 1); } }
+    for (const p of sc.por || []) { if (p.fe) continue; if (p.gu) for (let i = 0; i < 3; i++) { const a = t * 2.2 + i * TAU / 3, d = p.r * c * 1.35; quad(x, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, c * 0.26, '#0c0a14', 1); quad(x, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, c * 0.15, p.gu.c, 1); } if (p.cr) { const u = (t * 0.9) % 1, L = p.r * c; for (const o of [-0.35, 0.35]) { const v = (u * 2 - 1) * L, X = p.x + Math.cos(p.an) * v - Math.sin(p.an) * o * c, Y = p.y + Math.sin(p.an) * v + Math.cos(p.an) * o * c; linha(x, X - Math.cos(p.an) * c * 0.5, Y - Math.sin(p.an) * c * 0.5, X + Math.cos(p.an) * c * 0.5, Y + Math.sin(p.an) * c * 0.5, c * 0.1, '#ffffff', 1 - u * 0.4); } } }
+  };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -78062,7 +78328,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Caudas, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Caudas, PortalMais, Metade, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

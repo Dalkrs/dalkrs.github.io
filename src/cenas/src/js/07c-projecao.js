@@ -206,7 +206,7 @@ const Proj = (() => {
       turn: turnoPublico(sc, fora, nomes),
       targets: (sc.targets || []).filter(x => !fora.has(x.t)),
       gps: (l => (l.length ? l : null))((sc.gps || []).filter(g => !fora.has(g.a) && !fora.has(g.b))),      // (lote 454)
-      doms: sc.doms ? sc.doms.map(d => (d.mr ? d : Object.assign({}, d, { rg: '' }))) : null, quedas: (l => (l.length ? l : null))((sc.quedas || []).filter(q => q.mj)), por: (l => (l.length ? l : null))((sc.por || []).filter(p => p.mj)),      // (lote 455)
+      doms: sc.doms ? sc.doms.map(d => (d.mr ? d : Object.assign({}, d, { rg: '' }))) : null, quedas: (l => (l.length ? l : null))((sc.quedas || []).filter(q => q.mj)), por: PortalMais.publico(sc.por || []),      // (lote 455)
       imgs: imgsDe(tokens.map(t => t.img), assets, true),
     };
     return { m, v };

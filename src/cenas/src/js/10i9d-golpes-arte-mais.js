@@ -19,6 +19,7 @@ const GolpeArteMais = (() => {
   function chao(x, sc, c, t, idade) {
     for (const d of sc.doms || []) if (DOMINIOS[d.t]) GolpeArteCena.fundo(x, sc, d, c, t, idade(d));      // (lote 460) os cenários moram em 10i9e
     if (sc.por) try { PortaisArte.chao(x, sc, c, t, idade); } catch (e) { console.warn(e); }      // (lote 466)
+    if (GolpeArteMais.chaoExtra) try { GolpeArteMais.chaoExtra(x, sc, c, t); } catch (e) { console.warn(e); }      // (lote 484)
     try { ChefeMais.chao(x, sc, c); } catch (e) { console.warn(e); }      // (lote 473)
     try { Entradas.atras(x, sc, c, t); } catch (e) { console.warn(e); }      // (lote 470)
     for (const u of sc.quedas || []) {
@@ -65,5 +66,5 @@ const GolpeArteMais = (() => {
     fumaca(x, o) { o.P.forEach((p, i) => poeiraEscura(x, p[0], p[1], o.T0 / o.s.ms, o.c * 0.9, i + o.s.seed, '#6a45b0')); },
   };
   function poeiraEscura(x, X, Y, u, c, sd, cor) { if (u < 0 || u > 1) return; for (let i = 0; i < 18; i++) { const a = h1(i, sd) * TAU, d = c * (0.15 + u * (0.5 + h1(sd, i) * 0.7)); disco(x, X + Math.cos(a) * d, Y + Math.sin(a) * d - u * c * 0.5, c * (0.26 - u * 0.2), ['#1d1730', '#352a54', cor, '#5b5470'][i % 4], 1); } }
-  return { chao, dura, passa };
+  const saida = { chao, dura, passa, chaoExtra: null }; return saida;
 })();

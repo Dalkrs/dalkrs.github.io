@@ -27,6 +27,11 @@ const GolpeEsp = (() => {
     ['ceu', 'Golpe do céu', 'Uma sombra cresce no chão. Na rodada seguinte, algo enorme cai ali.', '☄️', ['a', 'p'], 'Poder'],
     ['laminas', 'Mil lâminas', 'Oito espadas flutuam em volta e saem uma a uma, onde você clicar.', '🔪', ['a'], 'Poder'],
     ['correntes', 'Correntes do chão', 'Prendem o alvo. Cada aliado pode puxar uma, até arrancar.', '⛓️', ['a', 'b'], 'Poder'],
+    // (lote 484)
+    ['aomeio', 'Cortar ao meio', 'Parte o alvo em dois: deitado, em pé ou na diagonal.', '🪓', ['a', 'b'], 'Pancadas'],
+    ['trocasombra', 'Troca com a sombra', 'Os dois somem na sombra e aparecem um no lugar do outro.', '🔄', ['a', 'b'], 'Poder'],
+    ['rasgo', 'Rasgo que corta', 'Uma fenda fica 2 rodadas no mapa. Quem passar por ela leva dano.', '🩻', ['a', 'q', 'p'], 'Poder'],
+    ['guardado', 'Golpe guardado', 'O golpe fica guardado num portal. Depois ele sai de lá, quando quiser.', '⏳', ['a', 'p'], 'Poder'],
     // (lote 460) os que mexem com a cena inteira
     ['umcorte', 'Um só corte', 'Tudo escurece e os dois ficam parados. Um único corte decide.', '🌙', ['a', 'b'], 'Duelos'],
     ['segurar', 'Segurar o blaster', 'Alguém põe a mão na frente e o raio abre em V. Quem está atrás fica a salvo.', '✋', ['a', 'b'], 'Duelos'],
@@ -58,7 +63,7 @@ const GolpeEsp = (() => {
   const DE = Object.fromEntries(LISTA.concat([['golpefinal', 'Último suspiro', 'O golpe final, antes de cair.', '💔', ['a', 'b'], '']]).map(l => [l[0], l])), CORES = [['#5ab8ff', 'Azul'], ['#ff8a3a', 'Laranja'], ['#ffe45c', 'Amarelo'], ['#ff5a5a', 'Vermelho'], ['#b98aff', 'Roxo'], ['#7fe08a', 'Verde'], ['#f4f4ff', 'Branco'],
     ['#3ae8e0', 'Ciano'], ['#4a5cff', 'Azul-escuro'], ['#ff7ac8', 'Rosa'], ['#e23ad8', 'Magenta'], ['#ffc23a', 'Dourado'], ['#c8ff3a', 'Verde-limão'], ['#1fae6a', 'Esmeralda'], ['#c01828', 'Sangue'], ['#c87a3a', 'Cobre'], ['#a8b4c8', 'Prata'], ['#4a3a6a', 'Sombra']];
   const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', q: 'Clique de onde vem o corte.', p: { regiao: 'Agora clique no canto do outro lado.', atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique para onde vai o corte.', soco: 'Clique até onde a pancada chega.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, regiao: { a: 'Clique em quem cria o domínio.', q: 'Clique num canto da região.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
-  const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
+  const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', soltaguardado: 'Golpe guardado', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
   const CIN = 1700, MAX = 5, op = { nm: '', cin: false, c: '#5ab8ff', r: 3, n: 5, el: '', bar: '', q: 1, aba: 'Duelos' };
   const HEX = /^#[0-9a-f]{6}$/i, K = () => Arremesso.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v);
   const toast = (x, o) => UI.toast(x, Object.assign({ key: 'gesp' }, o)), cen = t => tokC(t, Store.scene()), raio = t => (t.size || 1) * Store.scene().cell / 2;
@@ -77,7 +82,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || !!sc.por || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;
@@ -163,7 +168,7 @@ const GolpeEsp = (() => {
       if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5, soco: 4, stomp: 2 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
     }
     if (pl.disp && !pl.disp.fez) { pl.disp.fez = 1; Previa.desvia(pl.disp.fora, num(pl.x) && /^(esfera|uniao)$/.test(pl.g) ? [pl.x, pl.y] : [ax, ay], D + 500); }
-    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma)$/.test(pl.g)) paga(a, pl.gasta);
+    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma|aomeio)$/.test(pl.g)) paga(a, pl.gasta);
     /* (lote 467) vários ao mesmo tempo: só sai o golpe igual da mesma pessoa (o segundo blaster dela troca o primeiro), ou o que segura o mesmo alvo do mesmo jeito */
     if (!(pl.g === 'blaster' && cenaG.cruzaBlaster(pl))) { const q = { segurar: 'blaster', infernais: 'correntes' }[pl.g] || pl.g, quem = pl.g === 'segurar' ? b.id : a.id, noAlvo = /^(alto|punho|correntes)$/.test(q); for (const g of gps(sc)) if (g.k === q && (noAlvo ? b && g.b === b.id : g.a === quem)) Previa.com(g.id, () => encerrar(true)); }
     if (mais.fazer[pl.g]) return mais.fazer[pl.g]({ pl, sc, a, b, c, base, nome, cor, D, depois, ax, ay, bx, by, paga: () => paga(T(a.id), pl.gasta) });
@@ -235,12 +240,12 @@ const GolpeEsp = (() => {
   const UM = /^(chuva|atravessar|alto|arrastar|contra|dupla|golpefinal|roda|correntes|infernais)$/;
   function quemPega(pl) {
     const sc = Store.scene(), a = T(pl.a), b = T(pl.b), c = sc.cell; if (!a) return null; const [ax, ay] = cen(a), N = K().noCirculo, { x, y, g } = pl;
-    if (UM.test(g) || (g === 'punho' && b)) return b ? [b] : null; if (g === 'aura') return N(sc, ax, ay, clamp(Number(pl.r) || 3, 1, 8) * c, [a.id]); if (g === 'stomp') return N(sc, ax, ay, cenaG.raioStomp(pl, a) * c, [a.id]);
+    if (UM.test(g) || g === 'trocasombra' || g === 'aomeio' || (g === 'punho' && b)) return b ? [b] : null; if (g === 'aura') return N(sc, ax, ay, clamp(Number(pl.r) || 3, 1, 8) * c, [a.id]); if (g === 'stomp') return N(sc, ax, ay, cenaG.raioStomp(pl, a) * c, [a.id]);
     if (!num(x) || !num(y)) return null;
     if (g === 'esfera') return N(sc, x, y, (clamp(Number(pl.r) || 3, 2, 6) + 1) * c, [a.id]); if (g === 'soco') return cenaG.noLeque(a, cenaG.leque(a, x, y)); if (g === 'punho') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 6) * 0.8 * c, [a.id]);
     if (g === 'corte') { const s = raio(a), f = K().atePara(sc, ax, ay, clamp(x, s, sc.cols * c - s), clamp(y, s, sc.rows * c - s)); return K().naLinha(sc, ax, ay, f.x, f.y, c * 0.9, [a.id]); }
     if (g === 'soltar') return N(sc, x, y, (0.8 + (a.carga ? a.carga.n : 1) * 0.45) * c, [a.id]); if (g === 'uniao') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 5) * c, [a.id, pl.al]);
-    if (g === 'divide') { const l = cenaG.linhaDivide(pl, a); return K().naLinha(sc, ...l[0][0], ...l[0][1], c * 0.7, [a.id]); } if (g === 'mao') return cenaG.naMao(pl, a);
+    if (g === 'rasgo') return K().naLinha(sc, pl.x0 != null ? pl.x0 : ax, pl.y0 != null ? pl.y0 : ay, x, y, c * 0.6, [a.id]); if (g === 'divide') { const l = cenaG.linhaDivide(pl, a); return K().naLinha(sc, ...l[0][0], ...l[0][1], c * 0.7, [a.id]); } if (g === 'mao') return cenaG.naMao(pl, a);
     if (g === 'blaster') return cenaG.cruzaBlaster(pl) ? null : cenaG.noRaio({ a: a.id, b: '', d: '', x, y, r: pl.r || 3, p: 0 }); return null;
   }
   function decide(pl) {

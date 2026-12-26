@@ -12,13 +12,13 @@ const Mundo = (() => {
   const VEUS = [['sempre', 'Sempre aberto'], ['perto', 'Abre quando alguém chega perto'], ['rodada', 'Rodada sim, rodada não']];
   const PADRAO = () => ({ v: 'todos', pi: [], c: null });
   function limpa(m) {
-    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro';
+    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro'; if (m.b) o.b = 1;
     o.pi = (Array.isArray(m.pi) ? m.pi : []).filter(p => p && num(p.x) && num(p.y) && PI[p.k]).slice(0, 60).map(p => Object.assign({ id: String(p.id || uid('pi')).slice(0, 30), k: p.k, x: Math.round(p.x), y: Math.round(p.y), an: Math.round((Number(p.an) || 0) * 100) / 100 }, p.t ? { t: String(p.t).slice(0, 90) } : null));
     if (m.c && typeof m.c === 'object') { const x = clamp(Math.round(Number(m.c.m) || 8), 2, 20); o.c = { on: m.c.on ? 1 : 0, v: clamp(Math.round(Number(m.c.v) || 0), 0, x), m: x, p: clamp(Math.round(Number(m.c.p) || 1), 1, 5), mj: m.c.mj === 0 ? 0 : 1 }; }
-    return o.v === 'todos' && !o.pi.length && !o.c ? null : o;
+    return o.v === 'todos' && !o.b && !o.pi.length && !o.c ? null : o;
   }
   const me = sc => ((sc || Store.scene()) || {}).me || PADRAO(), poe = (rot, o) => Store.tx(rot, () => Store.scn({ me: limpa(Object.assign({}, me(), o)) }));
-  function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
+  function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, b: m.b, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
   const jogadoresLa = sc => sc.tokens.filter(t => t.owner && !t.prop && !t.hidden && !Espiritual.espirito(t) && Espiritual.toca(t, sc));
 
   /* ---------------- o que muda na rodada (o mestre) ---------------- */
@@ -110,6 +110,7 @@ const Mundo = (() => {
     zonas(sc) {
       const zs = sc.effects.filter(e => e.fx === FXK), tudo = zs.find(e => e.tudo), gente = sc.tokens.filter(t => !t.prop && !t.hidden && t.owner && !Espiritual.doDono(t.id).length), m = me(sc);
       return [bt(tudo ? 'prox' : 'forte', ic('🌌', tudo ? 'Voltar a cena ao normal' : 'A cena inteira vira o outro lado', ''), () => Store.tx(tudo ? 'Voltar ao mundo real' : 'A cena no mundo espiritual', () => { if (tudo) Store.del('effects', tudo.id); else Espiritual.abrirEm(inteira(Store.scene())); }), { id: 'me-tudo' }),
+        bt(m.b ? 'prox' : '', ic('🦊', m.b ? 'Batalha espiritual ligada. Apertar desliga' : 'Batalha espiritual', 'As caudas das Kitsunes aparecem, mesmo no mundo real.'), () => poe(m.b ? 'Fim da batalha espiritual' : 'Batalha espiritual', { b: m.b ? 0 : 1 }), { id: 'me-batalha' }),
         h4('Abertas agora'), zs.filter(e => e !== tudo).length ? h('div', { class: 'chp-lista' }, zs.filter(e => e !== tudo).map(e => { const t = T(e.token); return h('div', { class: 'me-item' }, h('b', { text: t ? tokName(t) : e.veu ? 'Véu fino' : 'Zona no mapa' }), h('span', { text: e.veu && !Espiritual.aberto(e, sc) ? 'fechado agora' : `${e.r} de raio` }), bt('mini', '−', () => muda(e.id, { r: Math.max(1, Math.round(e.r) - 1) }), { 'aria-label': 'Menor' }), bt('mini', '+', () => muda(e.id, { r: Math.min(24, e.r + 1) }), { 'aria-label': 'Maior' }), bt('mini', 'Ver', () => (t ? ver(t) : Render.centerOn(e.x, e.y))), bt('mini fraco', 'Fechar', () => Store.tx('Fechar a zona', () => Store.del('effects', e.id))), e.veu ? h('div', { class: 'me-modo' }, UI.kit.seg('me-veu-' + e.id, e.veu, VEUS.map(([k, n]) => [k, { sempre: 'Sempre', perto: 'Perto', rodada: 'Rodada' }[k], n]), v => muda(e.id, { veu: v }))) : null); })) : nota('Nenhuma.'),
         gente.length ? h4('Levar um jogador para lá') : null, gente.length ? h('div', { class: 'chp-grade' }, gente.map(t => bt('', ic('🫰', tokName(t)), () => Espiritual.abrir(t.id, 4), { 'data-me': 'ir-' + t.id }))) : null,
         h4('Véu fino: um lugar em que o outro lado vaza'), UI.kit.field('Tamanho', UI.kit.seg('me-tv', String(tamVeu), [['1', 'Pequeno'], ['2', 'Médio'], ['4', 'Grande']], v => { tamVeu = Number(v); pintar(1); })), h('div', { class: 'chp-lista' }, VEUS.map(([k, n]) => bt('', ic({ sempre: '🌀', perto: '🚶', rodada: '⏳' }[k], n), () => comecar({ k: 'veu', q: k, r: tamVeu }), { 'data-me': 'veu-' + k }))),
@@ -147,7 +148,7 @@ const Mundo = (() => {
   };
   // alguém do outro lado chega: na beira de uma zona aberta, já como espírito
   function chega(id) {
-    const sc = Store.scene(), t = T(id), z = Espiritual.zonas(sc)[0]; if (!t) return; if (!z) return toast('Abra uma zona primeiro: é nela que ele chega.'); const g = FX.geom(z, sc), c = sc.cell, s = (t.size || 1) * c, a = Math.random() * TAU, R = Math.min(g.R, 8 * c) - s * 0.7, livre = Reforco.lugares({ cell: c, cols: sc.cols, rows: sc.rows, tokens: sc.tokens.filter(q => !q.hidden && q.id !== id) }, { x: clamp(g.x + cos(a) * R - s / 2, 0, sc.cols * c - s), y: clamp(g.y + sen(a) * R - s / 2, 0, sc.rows * c - s) }, 1, Math.max(1, Math.round(t.size || 1)))[0];
+    const sc = Store.scene(), t = T(id), z = Espiritual.zonas(sc)[0]; if (!t) return; if (!z) return toast('Abra uma zona primeiro: é nela que ele chega.'); const g = FX.geom(z, sc), c = sc.cell, s = (t.size || 1) * c, a = Math.random() * TAU, R = Math.min(g.R * 0.62, 7 * c), livre = Reforco.lugares({ cell: c, cols: sc.cols, rows: sc.rows, tokens: sc.tokens.filter(q => !q.hidden && q.id !== id) }, { x: clamp(g.x + cos(a) * R - s / 2, 0, sc.cols * c - s), y: clamp(g.y + sen(a) * R - s / 2, 0, sc.rows * c - s) }, 1, Math.max(1, Math.round(t.size || 1)))[0];
     Store.tx('Algo chegou', () => { Store.upd('tokens', id, { esp: 1, pux: undefined, hidden: false, x: livre[0], y: livre[1], ch: { k: 'p:espirito', nt: Date.now() } }); const m = me(); if (m.c) Store.scn({ me: limpa(Object.assign({}, m, { c: Object.assign({}, m.c, { v: 0 }) })) }); }); try { Som.momento('trovao'); } catch (e) { /* sem som */ } Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme');
   }
   function pintar(forca) {

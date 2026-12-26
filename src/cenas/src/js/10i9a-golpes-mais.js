@@ -11,7 +11,7 @@ const DOMINIOS = {
   estrelas: ['Estrelas', '#9fb4ff', '#0b1030', '#161f52'], laminas: ['Cemitério de lâminas', '#d8c08a', '#4a3a26', '#604c32'], jardim: ['Jardim', '#7fe08a', '#17381f', '#24552d'], templo: ['Templo dourado', '#ffd76a', '#3a2f16', '#57471f'],
   // (lote 460)
   palco: ['Palco de marionetes', '#e84a5a', '#5a3820', '#6e4628'], desenho: ['Desenho animado', '#ffcf2e', '#ffe98a', '#ffb52e'], inferno: ['Inferno', '#ff5a1a', '#1c0a08', '#3a120a'], oceano: ['Fundo do mar', '#4ad8e8', '#0c2c4c', '#124068'],
-  ceu: ['Acima das nuvens', '#bfe4ff', '#6fb0e8', '#8cc4f2'], relogio: ['Relógio do tempo', '#e8c070', '#2a2230', '#3a3044'], xadrez: ['Tabuleiro de xadrez', '#f0e8d8', '#2a2630', '#d8ccb4'], teia: ['Ninho de aranha', '#d8d8e8', '#1a1620', '#262030'],
+  ceu: ['Acima das nuvens', '#bfe4ff', '#6fb0e8', '#8cc4f2'], relogio: ['Relógio do tempo', '#22d8ee', '#0c1e28', '#143240'], xadrez: ['Tabuleiro de xadrez', '#f0e8d8', '#2a2630', '#d8ccb4'], teia: ['Ninho de aranha', '#d8d8e8', '#1a1620', '#262030'],
   neon: ['Cidade de neon', '#ff3ad8', '#0e0a1e', '#16102e'], ossos: ['Vale dos ossos', '#e8dcc0', '#3a322c', '#4c4238'], cerejeira: ['Cerejeiras', '#ff9ac8', '#4a6a44', '#587c50'], tempestade: ['Olho da tempestade', '#8ab8ff', '#20283a', '#2c3850'],
   cristal: ['Caverna de cristal', '#c08aff', '#241a3a', '#33264e'], areia: ['Mar de areia', '#ffd08a', '#c89a5c', '#d8ac6c'], lua: ['Lua de sangue', '#e04848', '#30060c', '#4a0a12'],
 };

@@ -1086,15 +1086,15 @@ const FX = (() => {
       },
     },
     tempo: {
-      n: 'Distorção do tempo', tint: '#1f3340', base: 0.24, edge: '#9ff0e0', glow: true, g: 'magia', cond: 'lento', conds: ['lento', 'acelerado'],
+      n: 'Distorção do tempo', tint: '#1f3340', base: 0.24, edge: '#8ff2ff', glow: true, g: 'magia', cond: 'lento', conds: ['lento', 'acelerado'],
       regra: 'quem começa a vez dentro fica Lento ou Acelerado (o mestre confirma)',
       draw(c, g, t, pow) {
         const a0 = g.fxe && g.fxe.apply && g.fxe.apply.cond, v = a0 && a0.id === 'acelerado' ? 2.4 : -0.35;     // acelerado: os ponteiros correm; lento: andam para trás
         c.globalCompositeOperation = 'lighter';
-        blob(c, g.cx, g.cy, g.inR * 0.9, '#6fe0d0', (0.1 + 0.05 * Math.sin(t)) * pow);
+        blob(c, g.cx, g.cy, g.inR * 0.9, '#22d8ee', (0.1 + 0.05 * Math.sin(t)) * pow);
         // o mostrador: a volta, as doze marcas e os ponteiros com o rastro
         const r = g.inR * 0.86;
-        c.strokeStyle = '#c8fff4'; c.lineCap = 'round';
+        c.strokeStyle = '#c8fbff'; c.lineCap = 'round';
         c.globalAlpha = 0.55 * pow; c.lineWidth = Math.max(1, g.cell * 0.035);
         c.beginPath(); c.arc(g.cx, g.cy, r, 0, TAU); c.stroke();
         for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.globalAlpha = (i % 3 ? 0.35 : 0.7) * pow; c.beginPath(); c.moveTo(g.cx + Math.cos(a) * r * 0.86, g.cy + Math.sin(a) * r * 0.86); c.lineTo(g.cx + Math.cos(a) * r * 0.97, g.cy + Math.sin(a) * r * 0.97); c.stroke(); }
@@ -1104,7 +1104,7 @@ const FX = (() => {
         const n = cnt(g, 2, 4, 30, pow);
         for (let i = 0; i < n; i++) {
           const a = hsh(i, 1, g.seed) * TAU + t * v * 0.2 * (0.5 + hsh(i, 3, g.seed)), d = g.inR * (0.2 + hsh(i, 2, g.seed) * 0.75);
-          blob(c, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, g.cell * 0.05, '#e8fff9', (0.4 + 0.4 * Math.sin(t * 2 + i)) * pow);
+          blob(c, g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, g.cell * 0.05, '#e8fdff', (0.4 + 0.4 * Math.sin(t * 2 + i)) * pow);
         }
       },
     },

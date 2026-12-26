@@ -34,9 +34,12 @@ const Caudas = (() => {
     }
     quadros.set(ch, cv); return cv;
   }
+  // (Dalmo, 26/12) só no mundo espiritual ou na batalha espiritual, que o mestre liga no painel (Shift+M)
+  const aparece = (t, sc) => !!((sc.me && sc.me.b) || Espiritual.toca(t, sc));
   function atras(c, t, sc) {
+    if (!aparece(t, sc)) return;
     if (t.prop || t.semCau) return; const q = de(t); if (!q) return; const s = (t.size || 1) * sc.cell, X = t.x + s / 2, Y = t.y + s / 2, f = App.anim ? Math.floor(performance.now() / 110 + (hashStr(t.id) % 12)) % F : 2, cv = quadro(q.k, q.n, q.v, f), D = s * 3.1;
     c.save(); c.imageSmoothingEnabled = false; if (t.hidden || Espiritual.apagado(t)) c.globalAlpha = 0.5; else if (t.conds.includes('morto')) c.globalAlpha = 0.35; c.drawImage(cv, X - D / 2, Y - D / 2, D, D); c.restore();
   }
-  return { NOME, limpa, conta, de, prefs, poePrefs, raio, atras, quadro };
+  return { NOME, limpa, conta, de, prefs, poePrefs, raio, aparece, atras, quadro };
 })();

@@ -3692,7 +3692,7 @@ const UI = (() => {
     const sc0 = Store.scene(), tn0 = sc0.turn, P = barrinhasPrefs();
     const comecou = !antes.on && tn0.on, novaRodada = antes.on && tn0.on && (tn0.round || 1) > antes.round;
     if (typeof Reforco !== 'undefined' && (comecou || novaRodada)) Reforco.naRodada(tn0.round || 1);
-    if (novaRodada) Mundo.naRodada();      // (lote 481)
+    if (novaRodada) { Mundo.naRodada(); PortalMais.naRodada(); }      // (lotes 481 e 483)
     if (novaRodada) Contagio.naRodada();      // (lote 467)
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
@@ -4290,6 +4290,7 @@ const UI = (() => {
       if (gm && Luta.podeAtaque()) items.push({ label: 'Ataque com defesa…', icon: 'shield', key: 'K', run: () => Luta.ataque(toks) });
       // (lote 188) as formas com imagem na ficha: virar pelo menu (a que não gasta barra, como a Pele de Raposa)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && typeof HabAcao !== 'undefined') for (const f of HabAcao.formasDoToken(toks[0])) items.push({ label: 'Virar: ' + f.nome, icon: 'reset', run: () => HabAcao.forma(toks[0].id, f) });
+      if (gm && toks.length === 1 && !toks[0].prop) items.push(toks[0].cort ? { label: 'Juntar as partes', icon: 'reset', run: () => Metade.junta(toks[0].id) } : { label: 'Cortar ao meio…', icon: 'x', run: () => Metade.tela(toks[0], v => Metade.golpe(toks[0], null, '', null, v)) });      // (lote 484)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && Caudas.conta(toks[0])) items.push({ label: toks[0].semCau ? 'Mostrar as caudas' : 'Esconder as caudas', icon: toks[0].semCau ? 'eye' : 'eyeOff', run: () => Store.tx('Caudas', () => Store.upd('tokens', toks[0].id, { semCau: toks[0].semCau ? undefined : 1 })) });      // (lote 482)
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);

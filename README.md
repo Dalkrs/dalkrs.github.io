@@ -5062,3 +5062,15 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Puxar para cá** `t.pux = { r }`; **corpo e alma** `t.alma = { s }` no corpo e `{ c }` na alma. Também são golpes: `puxaesp` e `alma`.
 - **Caudas** (`10i9o-caudas.js`): contadas da barra Caudas da ficha; `t.cau` só existe na projeção; `t.semCau` esconde. A zona cresce `Store.S.prefs.caudas.p` quadrados por cauda.
 - Teste: `lote481.js`.
+- (26/12) As caudas só aparecem dentro de uma zona ou com `sc.me.b` (a batalha espiritual) ligado: `Caudas.aparece`.
+
+### Lote 483: o que cada portal pode ter
+
+- `10i9p-portal-mais.js`, tudo dentro do próprio portal em `sc.por`: `ja` (janela: PNG de 76 pontos de outra cena; o id da cena não sai do mestre), `cs` (costura), `ins` (instável), `rg` (a regra da dimensão, em `REGRA`), `cz` (deixa cicatriz ao fechar).
+- Cicatriz: `fe: 1, ci: 1`. Não conta no limite de 6, não anima e fica depois de "Limpar as marcas".
+- Portal novo precisa também de uma linha em `REGRA`. Teste: `lote483.js`.
+
+### Lote 484: golpes novos e a Lambda em ciano
+
+- `10i9q-golpes-novos.js`: `aomeio` (`t.cort = { d, nt }`, desenho em `Metade.corpo`), `trocasombra`, `rasgo` (`p.cr`), `guardado` (`p.gu`) e domínio contra domínio (botões na faixa quando dois se encostam).
+- As cores do tempo (portal `relogio`, domínio `relogio`, marca `tempo`, zona `tempo`) são ciano. Teste: `lote484.js`.
