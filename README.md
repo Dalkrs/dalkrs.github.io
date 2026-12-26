@@ -5050,6 +5050,6 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 
 ### Lote 480: Kitsune é Mushishi, e quem o mundo espiritual alcança
 
-- **Kitsune → Mushishi por natureza** (`porNatureza`, em `fichas/habilidades.js`; toda raça cujo nome começa com "Kitsune"): a classe aparece marcada e fixa, a Atravessar entra na ficha uma vez (`estado.mushi`), e as outras de Mushishi ficam em "Disponíveis".
+- **Kitsune → Mushishi por natureza** (`porNatureza`, em `fichas/habilidades.js`; toda raça cujo nome começa com "Kitsune", menos a Nirus): a classe aparece marcada e fixa, a Atravessar entra na ficha uma vez (`estado.mushi`), e as outras de Mushishi ficam em "Disponíveis".
 - **Ataque de um espírito** (`Espiritual.naoAlcanca` e `segura`): só alcança quem está dentro de uma zona. Nas áreas, quem está fora não é pego; num alvo só, o jogador é avisado e o mestre pode "Atacar mesmo assim".
 - Testes: `lote480.js`, `fichas-mushishi-lote480.test.js`.

@@ -63,9 +63,9 @@ window.FichasHabs = (() => {
     { const b = bibDe(), b2 = b.map(h => nasAcoes(h) || h); if (b2.some((h, i) => h !== b[i])) porBib(b2); }
     return n;
   }
-  // (lote 480) a raça que traz uma classe por natureza: Kitsune (a comum, a Nirus, a Ayto…) → Mushishi
+  // (lote 480) a raça que traz uma classe por natureza: Kitsune (a comum, a Ayto…) → Mushishi. Só a Nirus não é (regra do Dalmo)
   const MUSHI = { classe: 'Mushishi', hab: 'hm_mushatrv' };
-  const kitsune = pc => { const ids = new Set(((pc && pc.skills && pc.skills.arvores) || [])); return ((S.bib && S.bib.arvores) || []).some(a => a && a.categoria === 'raca' && ids.has(a.id) && /^kitsune\b/i.test(String(a.nome || '').trim())); };
+  const kitsune = pc => { const ids = new Set(((pc && pc.skills && pc.skills.arvores) || [])); return ((S.bib && S.bib.arvores) || []).some(a => a && a.categoria === 'raca' && ids.has(a.id) && /^kitsune\b/i.test(String(a.nome || '').trim()) && !/\bnirus\b/i.test(a.nome)); };
   const porNatureza = pc => (kitsune(pc) ? [MUSHI.classe] : []);
   /* no aparelho de quem mestra: as habilidades escritas por jogadores entram na biblioteca (ou a atualizam) sozinhas */
   function conferir() {
