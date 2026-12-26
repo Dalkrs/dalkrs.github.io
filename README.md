@@ -5139,3 +5139,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - Um desenho nunca chama `Render.request()`: o `animating()` já pede o quadro.
 - Mapa-múndi: `cal` com 10 tempos usa ama 1, ent 5, noi 6, nfim 9.
 - Testes: `lote492.js`, `regiao-lote492.rede.test.js`.
+
+## Lote 493 — A luz no ar pula os tokens
+
+- `10i9r-volume.js`, `pulaTokens`: a luz (somada por cima da cena) é recortada no contorno de cada token que este aparelho mostra
+  (`tokShown`; os outros ficam sem recorte, para a luz não contar onde estão). A poeira dos golpes continua passando por cima.
+- Teste: `lote493.js`.

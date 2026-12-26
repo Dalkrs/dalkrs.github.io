@@ -75,10 +75,18 @@ const Volume = (() => {
   let A = null, B = null, ult = {}; const tela = (cv, w, hh) => { if (!cv) cv = document.createElement('canvas'); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; } const g = cv.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, hh); return [cv, g]; };
   const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
+  /* (lote 493, Dalmo 26/12) a luz PULA os tokens: a imagem fica com a cor dela. O recorte é o contorno do token, na tela de verdade.
+     Só quem este aparelho mostra (tokShown): um buraco na luz contaria onde está quem o jogador não vê.
+     Tokens um por cima do outro vão em recortes separados (juntos, o "evenodd" acenderia o pedaço em comum). */
+  function pulaTokens(ctx, sc, naVista, W, H) {
+    const camadas = [];
+    for (const q of sc.tokens) { if (q.prop || !tokShown(q, sc)) continue; const [X, Y, R] = tokC(q, sc); if (!naVista(X, Y, R)) continue; let l = camadas.find(z => !z.some(p => Math.abs(p[0] - X) < p[2] + R && Math.abs(p[1] - Y) < p[2] + R)); if (!l) { if (camadas.length >= 12) l = camadas[11]; else camadas.push(l = []); } l.push([X, Y, R, q.shape]); }
+    for (const l of camadas) { ctx.beginPath(); ctx.rect(0, 0, W, H); for (const [X, Y, R, f] of l) { if (f === 'quad') ctx.rect(X - R, Y - R, R * 2, R * 2); else { ctx.moveTo(X + R, Y); ctx.arc(X, Y, R, 0, TAU); } } ctx.clip('evenodd'); }
+  }
   /* k: { fontes, naVista, t, abrigo } — vem do Render */
   function desenhar(ctx, sc, k) {
     if (!tem(sc)) return; const ini = performance.now(), cell = sc.cell, W = sc.cols * cell, H = sc.rows * cell, v = App.view, [cw, ch] = Render.size(), forte = nivel === 2, t = k.t, geral = noAr(sc), locais = fumacas(sc), pos = Poeira.vivas(sc);
-    const cai = (a, b, c2, w2, h2) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(A, a / c2, b / c2, w2 / c2, h2 / c2); ctx.restore(); };
+    const cai = (a, b, c2, w2, h2) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); pulaTokens(ctx, sc, k.naVista, W, H); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(A, a / c2, b / c2, w2 / c2, h2 / c2); ctx.restore(); };
     // a luz anda a uns 20 quadros por segundo (em pixel não se nota); entre um e outro, a mesma tela serve
     const sig = [sc.id, nivel, dens, v.x, v.y, v.z, cw, ch].join(); if (ult.sig === sig && ini - ult.t0 < 48) { if (ult.algo) cai(...ult.q); return; }
     let d = dens; const x0 = clamp(v.x, 0, W), y0 = clamp(v.y, 0, H), x1 = clamp(v.x + cw / v.z, 0, W), y1 = clamp(v.y + ch / v.z, 0, H); if (x1 - x0 < 4 || y1 - y0 < 4) return; while (d > 2 && (x1 - x0) * (y1 - y0) * d * d / cell / cell > 130000) d--;
@@ -118,8 +126,6 @@ const Volume = (() => {
     for (const q of pos) { const [a, R] = Poeira.agora(q); bola(m, q.x, q.y, R * 1.5, '#ffffff', Math.min(1, a * 1.3), 0.8); }
     { const vv = k.vento || 0, esc = d / 8 * 1.15; m.globalCompositeOperation = 'destination-in'; const pat = m.createPattern(manchas(), 'repeat'), sx = (t * (0.5 + Math.abs(vv) * 5) * (vv < 0 ? -1 : 1)) * d * 0.35, sy = t * d * 0.09; pat.setTransform(new DOMMatrix([esc, 0, 0, esc, (-ox + sx) % (TN * esc), (-oy + sy) % (TN * esc)])); m.setTransform(1, 0, 0, 1, 0, 0); m.fillStyle = pat; m.fillRect(0, 0, w, hh); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(B, 0, 0);
-    // quem está no meio da luz continua fácil de ler
-    mundo(g); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.72)'; for (const q of sc.tokens) { if (q.prop || q.hidden) continue; const [X, Y, R] = tokC(q, sc); if (!k.naVista(X, Y, R)) continue; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.fill(); } g.setTransform(1, 0, 0, 1, 0, 0);
     /* poucos tons, em pontilhado */
     const im = g.getImageData(0, 0, w, hh), D = im.data, P = forte ? 6 : 5, G2 = (forte ? 1.4 : 1.25) * P / 255; let algo = false;
     for (let i = 3, q = 0; i < D.length; i += 4, q++) { const al = D[i]; if (!al) continue; const lim = (BY[(((q / w) | 0) + oy & 3) * 4 + ((q % w) + ox & 3)] + 0.5) / 16, nv = Math.min(P, Math.floor(al * G2 + lim * 0.85)); D[i] = nv ? (algo = true, Math.round(nv / P * (forte ? 200 : 150))) : 0; }
