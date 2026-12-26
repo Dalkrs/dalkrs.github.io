@@ -114,8 +114,8 @@ const Rondas = (() => {
     if (sc.light === 'claro') return true;
     const segs = Walls.of(sc).sightAll, c = sc.cell;
     const fontes = (sc.lights || []).filter(l => l.on !== false).map(l => [l.x, l.y, l.dim * c]);
-    for (const t of sc.tokens) if (t.light && t.light.on && !t.hidden && t.light.dim > 0) { const [lx, ly, h] = tokC(t, sc); fontes.push([lx, ly, t.light.dim * c + h]); }
-    return fontes.some(([lx, ly, r]) => Math.hypot(x - lx, y - ly) <= r && !barra(segs, lx, ly, x, y));
+    for (const t of sc.tokens) if (t.light && t.light.on && !t.hidden && t.light.dim > 0) { const [lx, ly, h] = tokC(t, sc); fontes.push([lx, ly, t.light.dim * c + h, Facho.de(t)]); }
+    return fontes.some(([lx, ly, r, f]) => Math.hypot(x - lx, y - ly) <= r && (!f || Facho.tem(f, x - lx, y - ly)) && !barra(segs, lx, ly, x, y));
   }
   /* Quem cada guarda vê agora: [{ g (o guarda), t (o visto), nivel: 'visto' | 'sombra' }]. Os vistos: os tokens dos
      jogadores (com dono), à mostra, que não estão Ocultos. */

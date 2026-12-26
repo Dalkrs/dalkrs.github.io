@@ -5084,3 +5084,17 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `tc/px-icones.js`: 126 desenhos de 16 × 16, descritos por formas; o contorno sai sozinho. Nas Cenas e em `tc/dom.js`, o `h()` troca o emoji pelo desenho. Em HTML parado: `<i data-px="🎲"></i>`. Em texto trocado depois: `PxIcones.por(el, texto)`.
 - Use tamanhos múltiplos de 16 (16 no texto, 32 em cartões e painéis), senão o pixel borra.
 - `src/tests/px-icones.test.js` falha se alguém usar um emoji que ainda não tem desenho.
+
+### Lote 487: a luz no ar, a lanterna de facho e a poeira dos golpes
+
+- `10i9r-volume.js`. **Volume**: num canvas pequeno (8 pontos por quadrado), a luz de cada fonte vezes as manchas do ar, em poucos tons. Só existe com neblina, poeira, fumaça ou escuro (`Volume.noAr`). O nível (0 desligado, 1 discreto, 2 dramático) é de cada aparelho: `tinycats:luz-no-ar`. Na cena, `sc.ar` 'sempre' ou 'nunca'.
+- **Facho**: `light.cone` (graus) e `light.dir`; vira com o passo do token. A visão, a luz pintada e a ronda dos guardas respeitam o facho.
+- **Poeira**: nasce no aparelho de cada um, ao ver uma marca nova (cratera, explosão, fenda, raio, corte) ou algo do cenário que caiu. Dura 9 s, não grava nada, e desfazer não levanta. `tinycats:poeira` desliga.
+- Teste: `lote487.js`.
+
+### Lote 488: a água com volume e a cachoeira
+
+- Tudo no desenho (`06z-pixel.js`), nada é gravado na cena. `aguaFunda`: a parede da margem, a sombra dela, o raso e o fundo. `ondasDe`: as cristas.
+- `rioDesce`: o rio comprido acompanha o relevo em volta. Degrau para o sul é cachoeira (`quedaDagua`); para os lados ou para o norte, corredeira. Não vale onde há casas, muro de arrimo, vários andares ou água com altura feita à mão.
+- `['cq', x, y, largura]` em `px.o`: a queda que o próprio lugar desenhou (o encontro "cachoeira" da selva).
+- Teste: `lote488.js`.

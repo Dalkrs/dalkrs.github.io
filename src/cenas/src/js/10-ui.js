@@ -1233,6 +1233,9 @@ const UI = (() => {
       // (lote 269) os efeitos nas cenas em pixel: em pontinhos, e caprichados (mais partículas, vento e bichos) ou leves
       { label: 'Efeitos em pontinhos (mapa em pixel)', check: App.fxPixel !== false, run: () => { App.fxPixel = App.fxPixel === false; Store.S.prefs.fxPixel = App.fxPixel; Persist.meta(); Render.request(); } },
       { label: 'Efeitos caprichados (desligue se pesar)', check: App.fxRico !== false, run: () => { App.fxRico = App.fxRico === false; Store.S.prefs.fxRico = App.fxRico; Persist.meta(); Render.request(); } },
+      '-', { head: 'Luz no ar (neblina, poeira, fumaça e escuro)' },      // (lote 487) cada aparelho escolhe a sua
+      ...Volume.NOMES.map(([k, n]) => ({ id: 'volume-' + k, label: n, check: Volume.nivel() === Number(k), run: () => Volume.poe(Number(k)) })),
+      { id: 'poeira-golpes', label: 'Poeira dos golpes', check: Poeira.ligada(), run: () => Poeira.liga(!Poeira.ligada()) }, '-',
       { label: 'Atalhos de teclado', icon: 'help', run: helpBox },
       gm ? { label: 'Rever o tutorial', icon: 'play', run: () => Tour.start() } : null,
       gm ? { label: 'Rever as novidades do gerador', icon: 'play', run: () => Novidades.start() } : null,      // (lote 157)
@@ -2749,7 +2752,10 @@ const UI = (() => {
         V.on ? note('Alcance 0 significa sem limite. "No escuro" é até onde o token enxerga sem luz nenhuma.') : null,
         toggle('tk-light', L.on, v => U({ light: Object.assign({}, L, { on: v }) }), 'Carrega uma luz'),
         L.on ? [
-          field('Tipo', inSelect('tk-lp', '', [['', 'Escolher…']].concat(LIGHT_PRESETS.map(p => [p.id, p.n])), v => { const p = LIGHT_PRESETS.find(x => x.id === v); if (p) U({ light: Object.assign({ on: true, bright: p.bright, dim: p.dim, c: p.c }, p.fl ? { fl: true } : {}) }, 'Tipo de luz'); })),
+          field('Tipo', inSelect('tk-lp', '', [['', 'Escolher…']].concat(LIGHT_PRESETS.map(p => [p.id, p.n])), v => { const p = LIGHT_PRESETS.find(x => x.id === v); if (p) U({ light: Object.assign({ on: true, bright: p.bright, dim: p.dim, c: p.c }, p.fl ? { fl: true } : {}, p.cone ? { cone: p.cone } : {}) }, 'Tipo de luz'); })),
+          // (lote 487) a lanterna: o facho vira para onde o token anda
+          field('Formato da luz', seg('tk-lcone', L.cone ? String(L.cone <= 45 ? 40 : L.cone <= 75 ? 60 : 100) : '', [['', 'Em volta'], ['40', 'Facho fino'], ['60', 'Facho'], ['100', 'Facho largo']], v => U({ light: Object.assign({}, L, { cone: v ? Number(v) : undefined }) }, 'Formato da luz')), 'stack'),
+          L.cone ? h('div', { class: 'row' }, h('span', { class: 'note', text: 'Aponta para:' }), [['180', '←'], ['270', '↑'], ['90', '↓'], ['0', '→']].map(([d, n]) => btn(n, () => U({ light: Object.assign({}, L, { dir: Number(d) === (L.dir || 0) ? (Number(d) + 1) % 360 : Number(d) }) }, 'Virar a lanterna'), { kind: 'small', id: 'tk-ldir-' + d })), h('span', { class: 'note', text: 'Ela também vira para onde ele anda.' })) : null,
           toggle('tk-lfl', !!L.fl, v => U({ light: Object.assign({}, L, { fl: v ? true : undefined }) }, 'Luz que tremula'), 'Tremula, como chama (uma tocha na mão)'),
           h('div', { class: 'grid2' },
             field('Luz forte (q)', inNum('tk-lb', L.bright, v => U({ light: Object.assign({}, L, { bright: Math.min(v, L.dim) }) }), { min: 0, max: 60, step: 0.5 })),
@@ -4046,6 +4052,7 @@ const UI = (() => {
         field('Luz ambiente', seg('sc-light', sc.light, [['claro', 'Claro'], ['penumbra', 'Penumbra'], ['escuro', 'Escuro']], v => S({ light: v }, 'Luz ambiente')), 'stack'),
         note((sc.light === 'claro' ? 'Tudo iluminado. As fontes de luz não fazem diferença.' : sc.light === 'penumbra' ? 'Dá para enxergar, mas escuro. As fontes de luz clareiam ao redor.' : 'Os jogadores só enxergam o que alguma luz alcança, ou o que a visão no escuro deles permite.') + ' A hora do dia colore o mapa e já escolhe a luz; dá para trocar a luz depois.'),
         field('Clima', selClima('sc-wk', sc.weather.k || '', v => S({ weather: Object.assign({}, sc.weather, { k: v }) }, 'Clima'))),      // (lote 158: em grupos)
+        isGM() ? field('Luz no ar (feixes e brilho)', seg('sc-ar', sc.ar || '', [['', 'Automático'], ['sempre', 'Sempre'], ['nunca', 'Nunca nesta cena']], v => S({ ar: v || undefined }, 'Luz no ar')), 'stack') : null,      // (lote 487)
         sc.weather.k === 'tempestade' ? toggle('sc-clarao', sc.weather.clarao !== false, v => S({ weather: Object.assign({}, sc.weather, { clarao: v }) }, 'Clarões dos raios'), 'Clarões dos raios (o mapa pisca de vez em quando)') : null,
         sc.weather.k ? field('Intensidade', inRange('sc-wp', sc.weather.pow, 0.2, 1, 0.05, v => Store.scn({ weather: Object.assign({}, Store.scene().weather, { pow: v }) }), 'Intensidade do clima')) : null,
         sc.weather.k && !App.anim ? note('As animações estão desligadas no menu ⋯, então o clima aparece parado.') : null)),

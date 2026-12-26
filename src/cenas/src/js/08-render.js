@@ -39,8 +39,8 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo()) return true;      // (lote 319: o ataque)
-    const sc = Store.scene();
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo() || Poeira.ativo()) return true;      // (lote 319: o ataque; 487: a poeira)
+    const sc = Store.scene(); if (motion() && Volume.tem(sc)) return true;
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
   }
@@ -134,7 +134,7 @@ const Render = (() => {
   const hexRGB = c => { c = String(c || '#ffd98a').replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16) || 0xffd98a; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   function fontesDeLuz(sc, gm) {
     const L = [];
-    for (const tk of sc.tokens) { if (!tk.light || tk.light.on === false || !(tk.light.dim > 0) || (!gm && tk.hidden)) continue; const [x, y, R] = tokC(tk, sc), d = tk.prop && Props.P[tk.prop]; L.push({ k: tk.id, x, y, R, br: (tk.light.bright || tk.light.dim * 0.5) * sc.cell + R, dim: tk.light.dim * sc.cell + R, c: tk.light.c || '#ffd98a', fogo: !!(d && d.fogo), fl: !!tk.light.fl || !!(d && d.fogo) }); }
+    for (const tk of sc.tokens) { if (!tk.light || tk.light.on === false || !(tk.light.dim > 0) || (!gm && tk.hidden)) continue; const [x, y, R] = tokC(tk, sc), d = tk.prop && Props.P[tk.prop]; L.push({ k: tk.id, x, y, R, br: (tk.light.bright || tk.light.dim * 0.5) * sc.cell + R, dim: tk.light.dim * sc.cell + R, c: tk.light.c || '#ffd98a', fogo: !!(d && d.fogo), fl: !!tk.light.fl || !!(d && d.fogo), f: Facho.de(tk) }); }
     for (const l of sc.lights || []) if (l.on && l.dim > 0) L.push({ k: l.id, x: l.x, y: l.y, R: sc.cell * 0.3, br: (l.bright || l.dim * 0.5) * sc.cell, dim: l.dim * sc.cell, c: l.c || '#ffd98a', fogo: false, fl: !!l.fl });
     const cv = sc.px ? PixelMapa.canvasDe(sc) : null, f = cv && cv._fx;
     if (f && f.luzes) { const kk = sc.cols * sc.cell / cv.width; for (const [x, y] of f.luzes.slice(0, 120)) L.push({ k: 'px' + x + ',' + y, x: x * kk, y: y * kk, R: sc.cell * 0.25, br: sc.cell * 1.6, dim: sc.cell * 4, c: '#ffd98a', fogo: false, fl: true }); }
@@ -178,7 +178,8 @@ const Render = (() => {
         const tr = l.fl ? tremo(l.k) : 1, r = Math.min(l.br * 1.15, cell * 5) * fR * tr, cor = hora.q ? misturar(l.c, '#ff8a3a', hora.q * (l.fogo ? 0.5 : 0.3)) : l.c;
         const aneis = [[1, 0.12], [0.72, 0.17], [0.46, 0.24], [0.22, 0.4]];
         if (umido) aneis.unshift([1.4, 0.08]);
-        for (const [f, a] of aneis) { g.globalAlpha = fr * a * (l.fogo ? 1 : 0.8); g.fillStyle = cor; g.beginPath(); g.arc(l.x, l.y, r * f, 0, TAU); g.fill(); }
+        const fa = l.f || null, R0 = fa ? l.dim * 0.8 : r;      // (lote 487) a lanterna de facho: a poça vira uma fatia comprida
+        for (const [f, a] of aneis) { g.globalAlpha = fr * a * (l.fogo ? 1 : 0.8); g.fillStyle = cor; if (fa) Facho.fatia(g, l.x, l.y, R0 * Math.min(1, f), fa); else { g.beginPath(); g.arc(l.x, l.y, r * f, 0, TAU); } g.fill(); }
         if (neve) { g.globalAlpha = fr * 0.35; g.strokeStyle = '#bcd8ff'; g.lineWidth = r * 0.16; g.beginPath(); g.arc(l.x, l.y, r * 0.85, 0, TAU); g.stroke(); }
         if (['noite', 'breu'].includes(sc.tone)) { g.globalAlpha = 0.22 * tr; g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(l.x, l.y, Math.max(l.R * 0.8, r * 0.12), 0, TAU); g.fill(); }
       }
@@ -2272,6 +2273,8 @@ const Render = (() => {
 
     if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
+    // (lote 487) a poeira dos golpes e a luz no ar, por baixo da névoa
+    if (motion()) { try { const vz = (VENTOSO[sc.weather && sc.weather.k] || 0) * -1; if (Poeira.ativo()) Volume.poeira(ctx, sc, { naVista, vento: vz }); if (Volume.tem(sc)) { const ab = sc.weather && sc.weather.abrigo === false ? null : abrigoDe(sc), chk = TETO_CHK.getContext('2d'); Volume.desenhar(ctx, sc, { t, naVista, vento: vz, fontes: fontesDeLuz(sc, gm), abrigado: ab ? (x, y) => !chk.isPointInPath(ab, x, y, 'evenodd') : null }); } } catch (e) { console.error(e); } }
     try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.prop) { drawProp(c, k, sc, px, App.anim ? performance.now() / 1000 : 1.3); return; } if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => { if (!k.prop && !Entradas.oculto(k)) drawTokenTop(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);

@@ -313,6 +313,7 @@ const Pixelizar = (() => {
       if (!Array.isArray(ag.pts) || ag.pts.length < 2) continue;
       if (ag.k === 'lago' && ag.pts.length > 2) poli(ag.pts, 'a'); else if (ag.hw) faixa(ag.pts, ag.hw * 2, 'a');
     }
+    for (const d of p.pintados || []) if (d.k === 'cachoeira' && Math.sin(d.ang) > 0.8) faixa([[d.x, d.y - 1.6], [d.x, d.y + 2.4]], d.larg || 2.4, 'a');      // (lote 488) a queda d'água do lugar: a água passa inteira pelo vão do paredão
     const cidadeGrande = (p.predios || []).length > 60 || p.lugar === 'cidadeGrande';
     const TIPO = { estrada: p.lugar === 'cidadeGrande' ? 'R' : 'e', rua: cidadeGrande ? 'r' : 'e', trilha: 'e' };
     // (lote 406) as manchas de chão do encontro (a clareira de terra, o barro pisado, a areia): no pixel, viram chão de verdade
@@ -654,6 +655,7 @@ const Pixelizar = (() => {
     }
     // (lote 328) na terra corrompida e nos cristais, o cascalho dos planaltos vira o chão deles
     { const tr = { corrompida: [71, 117], cristais: [71, 81] }[bioDoPlano(p)]; if (tr) for (let k = 0; k < C.length; k++) if (C[k] === tr[0]) C[k] = tr[1]; }
+    for (const d of p.pintados || []) if (d.k === 'cachoeira' && Math.sin(d.ang) > 0.8) objs.push(['cq', um(d.x + OX), um(d.y + OY + 0.5), um(d.larg || 2.4)]);      // (lote 488)
     const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 }; if (p.lugar === 'interior') out.semTeto = 1;
     // (lote 328) o bioma do mapa fica guardado (para o Continuar saber o que continua): [id, x, y, w, h], em quadrados
     { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }

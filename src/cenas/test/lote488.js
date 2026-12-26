@@ -1,0 +1,18 @@
+// (lote 488) A água com volume: a margem com parede, o fundo mais escuro, as ondas, e a cachoeira onde o rio desce o relevo.
+const { open } = require('./lib');
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
+(async () => {
+  const t = await open({ w: 1366, h: 768 }); const { page } = t, ev = (f, a) => page.evaluate(f, a), w = ms => page.waitForTimeout(ms || 250);
+  const faz = (id, op, seed) => ev(async ([id, op, seed]) => { const T = __tc, L = T.Gerador.LUGARES.find(l => l.id === id); T.App.opt.genAlturas = 'forte'; T.App.opt.genLugar = id; const st = Object.assign(L.padrao(), op), p = L.gerar(st, { seed, estilo: 'comum' }), sc = await L.criar(p, id, { pixel: true, hora: 'dia', o: st });
+    T.UI.switchScene(sc.id); T.App.anim = true; const t0 = performance.now(), f = T.PixelMapa.canvasDe(sc)._fx, ms = performance.now() - t0, c = f.caiu || []; let sul = 0, fora = 0, sec = 0; for (let i = 0; i < c.length; i += 5) { if (c[i + 3] === 0) { sul++; for (let h = 0; h < c[i + 2]; h++) if (f.lab[(c[i + 1] + h) * f.PW + c[i]] !== 97) fora++; } if (f.lab[c[i + 1] * f.PW + c[i]] !== 97) sec++; }
+    const a = T.PixelMapa.altDe(sc.px), q = sc.px.q || 2; return { sul, fora, sec, tot: c.length / 5, ondas: (f.ondas || []).length / 4, ms: Math.round(ms), alt: a ? a.length === sc.cols * q * sc.rows * q : null, casa: (sc.px.o || []).some(o => o[0] === 'h'), cq: (sc.px.o || []).filter(o => o[0] === 'cq').length }; }, [id, op, seed]);
+  let r = await faz('regiao', { bioma: 'montanha' }, 12); ok(r.sul > 20, 'o rio da montanha tem cachoeira: ' + JSON.stringify(r)); ok(!r.fora && !r.sec, 'a queda fica só na água: ' + JSON.stringify(r)); ok(r.ondas > 100, 'as ondas');
+  const h1 = await ev(() => { const sc = __tc.Store.scene(); return JSON.stringify(sc.px.alt).length + ':' + sc.px.c.length; }); await w(700); ok(h1 === await ev(() => { const sc = __tc.Store.scene(); return JSON.stringify(sc.px.alt).length + ':' + sc.px.c.length; }), 'é só no desenho: a altura guardada não muda');
+  r = await faz('encontro', { terreno: 'selva', situacao: 'cachoeira' }, 5); ok(r.cq === 1 && r.sul > 20 && !r.fora, 'a cachoeira da selva cai no paredão: ' + JSON.stringify(r)); ok(r.tot === r.sul, 'sem corredeira solta: ' + JSON.stringify(r));
+  r = await faz('praia', {}, 3); ok(r.tot === 0 && r.ondas > 100, 'o mar não tem degrau: ' + JSON.stringify(r));
+  // a vila com rio fica como era
+  const vila = await ev(() => __tc.Gerador.LUGARES.map(l => l.id).filter(i => /vila|aldeia|cidade/i.test(i))[0]); r = await faz(vila, {}, 7); ok(!r.sul, 'na vila, sem cachoeira no meio das casas: ' + JSON.stringify(r)); console.log(vila, JSON.stringify(r));
+  // peso: o quadro com a cachoeira na tela
+  await faz('regiao', { bioma: 'montanha' }, 12); const ms = await ev(async () => { const T = __tc, f = T.PixelMapa.desenharFx, sc = T.Store.scene(); let s = 0, q = 0; T.App.view.z = 0.8; const c = document.createElement("canvas"); c.width = 1366; c.height = 768; const g = c.getContext("2d"); for (let i = 0; i < 20; i++) { await new Promise(r => requestAnimationFrame(r)); const a = performance.now(); T.Render.request(); q++; await new Promise(r => requestAnimationFrame(r)); s += performance.now() - a; } return s / q; }); console.log("quadro", Math.round(ms)); ok(ms < 90, "leve: " + ms);
+  const e = (t.errs || []).filter(x => !/willRead/.test(x)); ok(!e.length, 'erros: ' + [...new Set(e)].slice(0, 4).join(' | ')); console.log(fails ? `${fails} de ${n} falharam` : `lote488: ${n} ok`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

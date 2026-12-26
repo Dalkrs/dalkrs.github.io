@@ -993,6 +993,7 @@ const LIGHT_PRESETS = [
   { id: 'lampiao', n: 'Lampião', bright: 6, dim: 12, c: '#ffe2ad', fl: true },
   { id: 'fogueira', n: 'Fogueira', bright: 5, dim: 10, c: '#ff9d4d', fl: true },
   { id: 'braseiro', n: 'Braseiro', bright: 4, dim: 8, c: '#ff8a3d', fl: true },
+  { id: 'lanterna', n: 'Lanterna (facho)', bright: 6, dim: 12, c: '#fff1c8', cone: 60 },      // (lote 487)
   { id: 'magica', n: 'Luz mágica', bright: 6, dim: 12, c: '#a9d4ff', fl: false },
 ];
 
@@ -1257,6 +1258,7 @@ function normalizeScene(sc) {
   const base = newScene(sc.name);
   for (const k in base) if (sc[k] === undefined) sc[k] = base[k];
   for (const k of ['bg', 'grid', 'fog', 'perms', 'turn', 'weather']) sc[k] = Object.assign({}, base[k], sc[k]);
+  if (sc.ar !== 'sempre' && sc.ar !== 'nunca') delete sc.ar;      // (lote 487) a luz no ar nesta cena
   if (!Array.isArray(sc.turn.list)) sc.turn.list = [];
   // Entradas da ordem de turnos: as antigas ganham k = 1 (um turno por rodada) e os campos da rolagem;
   // as avulsas (sem token), o bônus próprio e o grupo.
@@ -1371,6 +1373,7 @@ function normalizeScene(sc) {
     // a fadiga da ficha (a pilha de 5 a 0), que a ficha manda para o token — todos a veem
     if (typeof t.fad === 'number' && isFinite(t.fad)) t.fad = clamp(Math.round(t.fad), 0, 5); else delete t.fad;
     if (t.post === true) t.post = true; else delete t.post;               // (lote 6) em postura: a etiqueta junto do nome
+    if (Number(t.light.cone) > 0) { t.light.cone = clamp(Math.round(Number(t.light.cone)), 20, 180); t.light.dir = ((Math.round(Number(t.light.dir) || 0) % 360) + 360) % 360; if (!t.light.dir) delete t.light.dir; } else { delete t.light.cone; delete t.light.dir; }      // (lote 487) a lanterna de facho
     if (t.light.fl) t.light.fl = true; else delete t.light.fl;          // luz que tremula (uma tocha na mão)
     // objeto de cenário: só os do catálogo, sempre quadrado; gira de 0 a 359 graus
     if (t.prop && Props.P[t.prop]) { t.rot = ((Math.round(Number(t.rot) || 0) % 360) + 360) % 360; t.shape = 'quad'; t.char = null; }

@@ -148,7 +148,7 @@ const Vision = (() => {
     for (const t of sc.tokens) {
       if (!t.light || !t.light.on || t.hidden || !(t.light.dim > 0)) continue;
       const [lx, ly, half] = tokC(t, sc);                       // (lote 121: o objeto comprido, pelo meio dele)
-      L.push({ x: lx, y: ly, bright: t.light.bright * cell + half, dim: t.light.dim * cell + half, c: t.light.c, fl: !!t.light.fl, k: t.id });
+      L.push({ x: lx, y: ly, bright: t.light.bright * cell + half, dim: t.light.dim * cell + half, c: t.light.c, fl: !!t.light.fl, k: t.id, f: Facho.de(t) });
     }
     return L;
   }
@@ -161,7 +161,7 @@ const Vision = (() => {
       const g = c.g;
       g.save();
       g.setTransform(M, 0, 0, M, 0, 0);
-      polyPath(g, poly); g.clip();
+      polyPath(g, poly); g.clip(); if (L.f) { g.beginPath(); g.moveTo(L.x, L.y); g.arc(L.x, L.y, L.dim, L.f.d - L.f.a / 2, L.f.d + L.f.a / 2); g.closePath(); g.moveTo(L.x, L.y); g.arc(L.x, L.y, L.dim * 0.11, 0, TAU); g.clip(); }      // (lote 487) a lanterna: o facho, e um pouco em volta de quem segura
       const gr = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.dim);
       if (c === glow) { gr.addColorStop(0, hexA(L.c, 0.34)); gr.addColorStop(mid * 0.6, hexA(L.c, 0.16)); gr.addColorStop(mid, hexA(L.c, 0.07)); gr.addColorStop(1, hexA(L.c, 0)); }      // (lote 405: a cor fica perto da luz; a borda some)
       else { gr.addColorStop(0, 'rgba(6,8,14,1)'); gr.addColorStop(mid, 'rgba(6,8,14,0.9)'); gr.addColorStop(1, 'rgba(6,8,14,0)'); }
