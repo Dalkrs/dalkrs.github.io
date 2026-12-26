@@ -137,6 +137,7 @@ const Gerador = (() => {
       if (Number.isInteger(pre.semente) && pre.semente >= 1) estadoDe(L).seed = pre.semente;      // (lote 149: o prédio da cidade)
       if (pre.estilo) comum.estilo = Estilos.valido(pre.estilo);
       if (TONES.some(t => t.id === pre.hora)) comum.hora = pre.hora;
+      comum.sol = Number.isFinite(pre.sol) ? { h: comum.hora, v: clamp(Math.round(pre.sol), 1, 10) } : null;      // (lote 490) o tempo do dia do Mapa-múndi
       if (WEATHERS.some(w => w[0] === pre.clima)) comum.clima = pre.clima;
       if (typeof pre.relevo === 'boolean') comum.relevo = pre.relevo;
       if (Estacoes.LISTA.some(e => e[0] === pre.estacao)) comum.estacao = pre.estacao;
@@ -407,6 +408,7 @@ const Gerador = (() => {
       const blocoHex = hexDaAba(L) ? h('div', { class: 'ger-hex', id: 'ger-hex-bloco' },
         K.toggle('ger-hex', comum.comHex, v => { comum.comHex = v; const E2 = estadoDe(L); E2.trava = null; E2.base = null; pintar(); refazer(); }, 'Com o hexágono do Mapa-múndi: os vizinhos nas bordas, o rio e os caminhos pelos lados certos'),
         (n => { n.id = 'ger-hex-txt'; return n; })(note(HexCena.texto(hexPedido, L.biomaDe ? L.biomaDe(E.op) : null))),
+        h('button', { type: 'button', class: 'btn small', id: 'ger-hex-regiao', onclick: () => { UI.closeModal(); RegiaoUI.abrir({ hex: hexPedido.ter }); } }, 'Planejar uma região inteira neste hexágono…'),      // (lote 489)
         comum.comHex && hexPedido.guerra ? MarcasGuerra.campo(hexPedido.guerra, comum.guerra, K, v => { comum.guerra = v; const E2 = estadoDe(L); E2.base = E2.plano ? L.baseDe(E2.plano) : null; pintar(); refazer(); }) : null)
         : hexPedido && L.aceitaHex ? h('div', { class: 'ger-hex', id: 'ger-hex-bloco' }, (n => { n.id = 'ger-hex-nao'; return n; })(note(L.hexNaoTxt && L.hexNaoTxt(E.op, hexPedido) ? L.hexNaoTxt(E.op, hexPedido) : !HexCena.aceita(hexPedido)
           ? (hexPedido.ter === 'agua' ? 'O hexágono do Mapa-múndi é de água: os vizinhos, o rio e os caminhos dele não entram aqui.' : 'O hexágono do Mapa-múndi não tem terreno: pinte o terreno dele (na aba Terreno do Mapa-múndi) para os vizinhos, o rio e os caminhos entrarem.')
@@ -469,6 +471,7 @@ const Gerador = (() => {
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const E = estadoDe(L), p = E.plano, l = L;
           l.criar(p, inNome.value, { pixel: comum.pixel, hora: comum.hora, clima: climaDe(l), relevo: comum.relevo, id: idPedido, op: E.op, o: comEstacao(l, Object.assign(l.opcoesDe(E.op), { estilo: comum.estilo, relevo: comum.relevo })) }).then(async sc => {
+            if (sc && comum.sol && comum.sol.h === sc.tone) { sc.sol = comum.sol.v; Persist.scene(sc.id); }
             // (lote 156) o sombreado do relevo gasto pela água, no fundo
             if (Erosao.MAPAS.has(p)) { try { if (await Erosao.noFundo(sc, p)) Persist.scene(sc.id); } catch (e) { console.error(e); } }
             // (lote 153) o tempo primeiro (as portas da história ficam de fora), depois a história
@@ -525,6 +528,8 @@ const Gerador = (() => {
       for (const k of ['previsto', 'pegadas', 'rastroSangue']) { const i = t.cinfo && t.cinfo[k]; if (i && Array.isArray(i.pts)) i.pts = i.pts.map(q => [q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy]); }
       if (t.vo) xy(t.vo);
     }
+    if (sc.rv) sc.rv = { s: sc.rv.s, p: sc.rv.p.map((v, i) => v + (i % 2 ? qy : qx)) };
+    if (sc.plano) { const pl = sc.plano; pl.ox = (pl.ox || 0) + qx; pl.oy = (pl.oy || 0) + qy; for (const k in pl.fo || {}) { pl.fo[k][0] += qx; pl.fo[k][1] += qy; } }      // (lote 489)
     if (dx || dy) sc.explored = {};
   }
   const DESFAZ = new WeakMap();      // (fora da cena: o banco do navegador não guarda função)
@@ -629,5 +634,5 @@ const Gerador = (() => {
     const cp = await preparar(sc, lado, op);
     return cp ? aplicarPronto(sc, cp) : null;
   }
-  return { LUGARES, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
+  return { LUGARES, deslocar, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
 })();

@@ -48,7 +48,6 @@ const Volume = (() => {
   const CHAVE = 'tinycats:luz-no-ar', TN = 128; let nivel = 1, dens = 8, lento = 0; try { const v = localStorage.getItem(CHAVE); if (v != null) nivel = clamp(Number(v) || 0, 0, 2); } catch (e) { /* sem armazenamento */ }
   const poe = v => { nivel = clamp(v, 0, 2); dens = 8; lento = 0; try { localStorage.setItem(CHAVE, String(nivel)); } catch (e) { /* segue */ } Render.request(); };
   const FUMACA = /n[ée]voa|neblina|fuma|poeira|g[áa]s\b|nuvem|vapor|esporos|cinza/i, ARES = { neblina: 1, nevoaRasteira: 0.85, poeira: 0.8, areia: 1, cinzas: 0.75, nevasca: 0.6, tempestade: 0.45 };
-  const HORA = { dia: ['#fff0c0', 0.9, 0.6], amanhecer: ['#ffc896', 1, 0.25], entardecer: ['#ff9a4a', 1.1, Math.PI - 0.3], noite: ['#9cbcff', 0.6, 0.9] };      // [cor, força, para onde a luz vai]
   // quanto há no ar da cena inteira, de 0 a 1
   function noAr(sc) { if (sc.ar === 'nunca') return 0; const w = sc.weather || {}, a = (ARES[w.k] || 0) * (0.55 + 0.45 * clamp(w.pow || 0.6, 0.2, 1)), b = sc.light === 'escuro' ? 0.5 : sc.light === 'penumbra' || sc.tone === 'noite' || sc.tone === 'breu' ? 0.38 : 0; return Math.max(a, b, sc.ar === 'sempre' ? 0.6 : 0); }
   const fumacas = sc => (sc.ar === 'nunca' ? [] : sc.effects.filter(e => FX.P[e.fx] && FUMACA.test(FX.P[e.fx].n) && !e.gm));
@@ -96,12 +95,15 @@ const Volume = (() => {
       g.restore();
     }
     /* o sol e a lua: pelas janelas e pelas copas */
-    const hora = HORA[sc.tone]; if (hora && geral > 0) {
-      const [cor, q, d0] = hora, dx = Math.cos(d0), dy = Math.sin(d0), a = q * F * (forte ? 0.95 : 0.8), segs = Walls.of(sc).sightAll;
+    const sol = Sol.de(sc); if (sol && geral > 0) {
+      const cor = sol.cor, q = sol.forca, d0 = sol.ang, dx = Math.cos(d0), dy = Math.sin(d0), a = q * F * (forte ? 0.95 : 0.8), segs = Walls.of(sc).sightAll;
       for (const j of sc.walls) { if (!(j.k === 'window' || (j.k === 'veil' && j.open))) continue; const X = (j.x1 + j.x2) / 2, Y = (j.y1 + j.y2) / 2, comp = cell * (forte ? 7 : 5); if (!k.naVista(X, Y, comp)) continue; const L = Math.hypot(j.x2 - j.x1, j.y2 - j.y1) || 1, nx = -(j.y2 - j.y1) / L, ny = (j.x2 - j.x1) / L, pr = nx * dx + ny * dy, dn = s => !!(k.abrigado && k.abrigado(X + nx * s * cell * 0.7, Y + ny * s * cell * 0.7)), d1 = dn(1), d2 = dn(-1), lado = d1 !== d2 ? (d1 ? 1 : -1) : pr >= 0 ? 1 : -1; if (d1 && d2) continue; const bate = clamp(0.62 + pr * lado * 0.55, 0.3, 1.15);
         g.save(); caminho(g, alcance(sc, 'jan' + j.id, X + nx * lado * 3, Y + ny * lado * 3, comp, false)); g.clip(); const nb = Math.max(1, Math.round(L / cell)); for (let i = 0; i < nb; i++) { const u = (i + 0.5) / nb; feixe(g, j.x1 + (j.x2 - j.x1) * u, j.y1 + (j.y2 - j.y1) * u, Math.atan2(ny * lado + dy * 0.45, nx * lado + dx * 0.45), comp, L / nb * 0.72, cor, Math.min(1, a * 1.5 * bate), 1.35); } g.restore(); }
       const o = sc.px ? (PixelMapa.planoVivo(sc) || sc.px).o : null; if (Array.isArray(o) && geral > 0.3 && !(sc.light !== 'claro' && sc.tone !== 'noite')) { let c = 0; for (const p of o) { if (p[0] !== 'T' || c > 44) continue; const s = hashStr(p[1] + ',' + p[2]) % 100; if (s > (forte ? 62 : 44)) continue; const r = (p[3] || 1) * cell, X = p[1] * cell + dx * r * 0.55, Y = p[2] * cell + dy * r * 0.55; if (!k.naVista(X, Y, cell * 7)) continue; c++; const vai = 0.55 + 0.45 * Math.sin(t * 0.35 + s); for (let i = -1; i < 2; i++) feixe(g, X - dy * r * 0.55 * i, Y + dx * r * 0.55 * i, d0, cell * (3.4 + s % 4 * 0.7) * (forte ? 1.35 : 1), r * (0.24 + (s + i * 7) % 5 * 0.07), cor, Math.min(1, a * 1.5 * vai * (i ? 0.8 : 1)), 1.7, true); } }
     }
+    /* (lote 490) o próprio sol: a luz entra na tela pelo lado em que ele está (o leste, à direita, de manhã; o oeste, de tarde) */
+    if (sol && geral > 0) { const vw = x1 - x0, vh = y1 - y0, R = Math.hypot(vw, vh), X = (x0 + x1) / 2 + sol.x * vw * 0.56, Y = (y0 + y1) / 2 + sol.y * vh * 0.56, f = (forte ? 0.8 : 0.62) * (0.75 + 0.45 * (1 - sol.alt)) * sol.forca * clamp(geral * 1.3, 0.3, 1) * (sol.lua ? 0.6 : 1); bola(g, X, Y, R * (0.62 + 0.25 * (1 - sol.alt)), sol.cor, f, 0.42); bola(g, X, Y, R * 0.2, sol.lua ? '#e6efff' : '#fff6da', f * 0.9, 0.6);
+      if (!sol.lua || forte) for (let i = -3; i <= 3; i++) { const vai = 0.45 + 0.4 * Math.sin(t * 0.22 + i * 1.9), d1 = sol.ang + i * 0.17 + Math.sin(t * 0.07 + i) * 0.03; feixe(g, X, Y, d1, R * (0.85 + (i * i % 3) * 0.12), cell * 0.7, sol.cor, f * vai * (0.5 + 0.4 * (1 - sol.alt)), 5, true); } }
     // a luz de dentro das casas do mapa, saindo pelas janelas de noite
     const cvp = sc.px ? PixelMapa.canvasDe(sc) : null, jan = cvp && cvp._fx && cvp._fx.janelas, aj = { entardecer: 0.4, noite: 0.8, breu: 0.9 }[sc.tone] || 0; if (jan && aj) { const kk = W / cvp.width; let c = 0; for (const [x, y, ax, ay] of jan) { if (c > 90 || !k.naVista(x * kk, y * kk, cell * 3)) continue; c++; feixe(g, x * kk, y * kk, Math.atan2(ay, ax), cell * (forte ? 3 : 2.1), cell * 0.3, '#ffc870', aj * F * 0.8, 3); } }
     /* a magia */

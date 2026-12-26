@@ -2058,7 +2058,7 @@ const PixelMapa = (() => {
      · o desnível solto atravessando a rua (uns cacos de barranco no calçamento) vira o muro de arrimo, reto;
      · a ponte que era uma mancha de tábuas por cima do rio vira a ponte de verdade, com a beira reta e o corrimão. */
   function cidadeAntiga(px) {
-    const casas = (px.o || []).filter(o => o && (o[0] === 'h' || o[0] === 'b')).length; if (casas < 6) return px;
+    const casas = (px.o || []).filter(o => o && (o[0] === 'h' || o[0] === 'b')).length; if (casas < 6 || px.reg) return px;      // (lote 489: a região planejada não é uma cidade)
     let out = px; if (px.alt && !px.arrimo) out = Object.assign({}, out, { arrimo: 1 });
     if (!/w/.test(px.c) || !/a/.test(px.c)) return out;
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = decodar(px), vist = new Uint8Array(W * H), novas = []; let ch2 = null;

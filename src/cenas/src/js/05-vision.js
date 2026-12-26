@@ -130,7 +130,9 @@ const Vision = (() => {
   }
   function rebuildManual(sc) {
     clear(cReveal); clear(cHide);
-    for (const op of sc.fogOps) paintOp(op);
+    // (lote 489) o que a região revelou sozinha entra logo depois do último "tudo": o que o mestre pintar à mão vale por cima
+    const rv = sc.rv && Array.isArray(sc.rv.p) ? sc.rv : null, u = rv ? sc.fogOps.reduce((a, o, i) => (o.k === 'all' ? i : a), -1) : 0, abre = () => { if (rv) for (let i = 0; i + 1 < rv.p.length; i += 2) paintOp({ m: 'r', k: 'free', s: rv.s * sc.cell, pts: [rv.p[i] * sc.cell, rv.p[i + 1] * sc.cell] }); };
+    if (u < 0) abre(); sc.fogOps.forEach((op, i) => { paintOp(op); if (rv && i === u) abre(); });
   }
 
   // O que barra a luz: as paredes efetivas (uma abertura sobre uma parede tira aquele trecho dela), com as
@@ -416,6 +418,7 @@ const Vision = (() => {
       // Só o que muda luz, névoa ou o tamanho da cena pede recálculo; turnos, miras e clima, não.
       const p = op.p || {};
       if ('light' in p || 'fog' in p || 'cols' in p || 'rows' in p || 'cell' in p) { dirty = true; staticStale = true; }
+      if ('rv' in p) { manualStale = true; dirty = true; }
       if ('relevoVisao' in p || 'grid' in p) dirty = true;                 // (lote 18) a visão pelo relevo
       return;
     }

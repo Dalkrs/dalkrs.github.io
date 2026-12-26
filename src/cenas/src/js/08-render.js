@@ -146,6 +146,7 @@ const Render = (() => {
     const W = sc.cols * sc.cell, H = sc.rows * sc.cell, cell = sc.cell, L = fontesDeLuz(sc, gm);
     const tremo = k => { const h0 = hashStr(String(k)) % 97; return 1 + (Math.sin(t * 7.1 + h0) * Math.sin(t * 3.3 + h0 * 0.7)) * (0.05 + vento * 0.12); };
     if (fase === 'chao') {
+      { const ab = sc.weather && sc.weather.abrigo === false ? null : abrigoDe(sc), chk = TETO_CHK.getContext('2d'); Sol.sombras(c, sc, sc.tokens.filter(tk => !tk.hidden || gm).slice(0, 260), naVista, ab ? (x, y) => !chk.isPointInPath(ab, x, y, 'evenodd') : null); }      // (lote 490)
       // as sombras (das luzes e do clarão), direto no chão
       const escuro = sc.light !== 'claro' || sc.tone === 'entardecer';
       if ((escuro && L.length) || FLASH.f > 0) {

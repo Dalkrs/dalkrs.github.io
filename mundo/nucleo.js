@@ -2620,6 +2620,8 @@
     const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1, q = quandoEscurece(cal);
     return t >= q.noi && t <= q.nfim ? 'noite' : t <= q.ama ? 'amanhecer' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
   }
+  // (lote 490) o tempo de agora numa conta de 1 a 10 (o dia do mundo): é por ele que as Cenas sabem onde está o sol
+  function tempoDoSol(cal) { const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1; return Math.max(1, Math.min(10, tpd === 10 ? t : Math.round((t - 0.5) / tpd * 10 + 0.5))); }
   /* (lote 285) A cor do céu no amanhecer e no entardecer: 'rosa' (o Vale das mil torres), 'cinza' (as zonas vulcânicas)
      ou null (a de sempre). Vem da região mais de dentro que tem uma (sobe pelos pais). */
   const CEUS = { rosa: 'Rosado', cinza: 'Acinzentado' };
@@ -4371,7 +4373,7 @@
     TIPOS_GRUPO, ARMAS_IDS, MODOS_ROTA, MAX_PARADAS, camposDoTipo, tracarRota, encontrosNoCaminho, temposDaParada, nomeDaParada, marchar,
     CLIMAS, CLIMA_ESTACOES, AJUSTES_CLIMA, ZONAS, estacaoDoMes, estacaoDe, ESTACOES_NOMES, tabelaPadraoDoMes, chancesDoClima, climaSorteado, climaDoDia, regiaoDoClima, climaNoPonto, zonasNoPonto, efeitoDasZonas, sorteioDoDia,
     HONRA, TERRENOS_NOVOS, TERRENOS_L54, TERRENOS_L57, TERRENOS_L93, TEX_AGUA, redeDoHex, trilhasDoMapa, margemDoHex, meioDoLado, VIZ_REDE, TEX_VIA, mudarHonra, facMudar, facNovoRecurso, facTirarRecurso, terrenosQueFaltam,
-    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, rotaMaisRapida, pontosDoCaminho, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo, CEUS, ceuNoPonto,
+    nevoaCobre, normVeicDoGrupo, custoNoVeiculo, rotaMaisRapida, pontosDoCaminho, projetar, copia, escalarMapa, ESTILOS_CENA, quandoEscurece, horaDoTempo, tempoDoSol, CEUS, ceuNoPonto,
     normBr,
     MIS_E, situacaoDaMissao,
     CADA_CLIMA, VIZINHOS_CLIMA, cadaDe, trechoDoTempo, trechoAgora, trechosDoDia, comecoDoTrecho, climaDoTrecho, climaSorteadoDoTrecho, climasDoDia, passoDoClima,

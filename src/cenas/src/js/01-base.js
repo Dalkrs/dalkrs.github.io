@@ -1285,6 +1285,9 @@ function normalizeScene(sc) {
   if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
   if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)
   if (sc.queda !== undefined || sc.quedas !== undefined) { sc.quedas = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaQuedas(sc.quedas || sc.queda) : null; delete sc.queda; }      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
+  if (sc.sol !== undefined && !(Number.isFinite(sc.sol) && sc.sol >= 1 && sc.sol <= 10)) delete sc.sol;      // (lote 490) o tempo do dia: onde está o sol
+  if (sc.rv !== undefined && !(sc.rv && Number.isFinite(sc.rv.s) && Array.isArray(sc.rv.p) && sc.rv.p.length < 6000 && sc.rv.p.every(Number.isFinite))) delete sc.rv;
+  if (sc.plano !== undefined) { const pl = typeof RegiaoViva !== 'undefined' ? RegiaoViva.limpa(sc.plano) : sc.plano; if (pl) sc.plano = pl; else delete sc.plano; }      // (lote 489) o plano da região
   if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
   for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;

@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me', 'plano', 'rv'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -110,6 +110,7 @@ const Proj = (() => {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
+    delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
     if (o.acoes && !t.owner) delete o.acoes;                          // (lote 432) as ações do monstro também
@@ -186,7 +187,7 @@ const Proj = (() => {
     });
     const nomes = new Map(tokens.map(t => [t.id, t.name]));
     const m = {};
-    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
     m.shapes = sc.shapes.filter(s => !s.gm).map(s => (s.vol ? Object.assign({}, s, { vol: undefined }) : s));      // (lote 434) o que o cenário era antes, só o mestre guarda
@@ -196,6 +197,7 @@ const Proj = (() => {
     const v = {
       id: sc.id, tokens,
       me: Mundo.publico(sc),
+      rv: sc.rv || null,                                                // (lote 489) onde o mapa da região já se revelou (na parte leve: cada passo manda só a diferença)
       effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {
         const o = Object.assign({}, e, { apply: null }), pr = FX.P[e.fx] || {};
         // (lote 22) os pontos de vida da zona vão só em proporção (a barrinha, sem os números)

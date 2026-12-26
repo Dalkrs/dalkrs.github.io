@@ -1938,7 +1938,7 @@
   // (lote 13, parte 13c) a estação do mês de hoje no calendário (no Inverno rigoroso, inverno)
   const estacaoNoPonto = (m, c) => (c.eventos.some(e => e && e.tipo === 'inverno') ? 'inverno' : N().estacaoDe(m.cal, N().dataDe(m.cal, m.cal && m.cal.dia).mes));
   const comum = (m, x, y) => {
-    const e = estiloNoPonto(m, x, y), c = N().cenaNoPonto(m, x, y), out = { hora: horaComEventos(N().horaDoTempo(m.cal), c), clima: c.clima, estacao: estacaoNoPonto(m, c) };
+    const e = estiloNoPonto(m, x, y), c = N().cenaNoPonto(m, x, y), out = { hora: horaComEventos(N().horaDoTempo(m.cal), c), clima: c.clima, estacao: estacaoNoPonto(m, c), sol: N().tempoDoSol ? N().tempoDoSol(m.cal) : undefined };
     // (lote 285) o céu da região (rosado, acinzentado) ou o da lava
     { let cu = N().ceuNoPonto ? N().ceuNoPonto(m, x, y) : null; try { const tr = terrenoNoPonto(m, x, y); if (!cu && tr && tr.tex === 'lava') cu = 'cinza'; } catch (er) { /* sem o terreno */ } if (cu) out.ceu = cu; }
     // (lote 7, parte 5c) sem clima de evento, o clima do dia (o da região, ou o do mundo)

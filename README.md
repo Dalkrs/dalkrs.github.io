@@ -5098,3 +5098,20 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `rioDesce`: o rio comprido acompanha o relevo em volta. Degrau para o sul é cachoeira (`quedaDagua`); para os lados ou para o norte, corredeira. Não vale onde há casas, muro de arrimo, vários andares ou água com altura feita à mão.
 - `['cq', x, y, largura]` em `px.o`: a queda que o próprio lugar desenhou (o encontro "cachoeira" da selva).
 - Teste: `lote488.js`.
+
+### Lote 489: planejar a região
+
+- **O mapa** (`10h5-regiao-gerar.js`, `RegiaoGen`): o plano vira uma cena só, contínua, em partes de 32 × 32 quadrados (3 × 3, 5 × 5 ou 7 × 7). Cada bioma sai do gerador da Região livre e o mapa pega o pedaço dele (`dono`: a fronteira torta, ou quase reta com `seca`). Cada lugar sai do gerador dele e é recortado em volta do que foi construído (`foco`, `carimba`). Os rios vêm antes dos lugares, as estradas depois, com ponte na água. `px.reg` diz que o mapa é de uma região.
+- **Lugar novo**: uma linha em `LUGARES` ([nome, desenho, função do bioma → gerador e opções, raio, 'meio' quando o centro da cena é o lugar]).
+- **Temas** (`10h5b-regiao-temas.js`): 29. Cada um usa só tipos que existem (o teste confere).
+- **A janela** (`10h5c-regiao-ui.js`): o rascunho fica no navegador (`tinycats:regiao-rascunho`) até virar cena.
+- **No jogo** (`10h5d-regiao-viva.js`, só no mestre): `sc.plano` é o plano e nunca vai para os jogadores; `t.rg` diz de que grupo é o token, e também não vai. Os grupos entram escondidos a até 1 parte de um jogador e saem a mais de 2, guardados em `p.gd` com a Vida que tinham. Tudo por `Store.remoteIn`: não ocupa o Desfazer.
+- **O que se revelou** mora em `sc.rv` ({ s: diâmetro, p: [x, y…] } em quadrados), na parte leve da cena: cada passo manda só a diferença. Em `fogOps` o mapa inteiro era regravado a cada passo (uns 300 KB).
+- O terreno da região é carregado inteiro. Carregar o chão por partes pediria desenhar o mapa por partes (`PixelMapa.desenhar` faz tudo de uma vez).
+- Testes: `lote489.js`, `regiao-lote489.rede.test.js`.
+
+### Lote 490: onde está o sol
+
+- `10i9s-sol.js` (`Sol`): `sc.sol` é o tempo do dia, de 1 a 10. O sol nasce no leste (direita), se põe no oeste (esquerda), e a lua faz o mesmo caminho de noite. Sem `sc.sol`, vale o meio da hora (`sc.tone`).
+- Usam: `Volume` (o lado em que a luz entra, as copas, as janelas) e a sombra dos tokens. As sombras do desenho do mapa seguem a hora (`HS`, em `06z-pixel.js`), para os mesmos lados.
+- O Mapa-múndi manda o tempo junto com a hora (`tempoDoSol`, em `mundo/nucleo.js`). Teste: `lote490.js`.

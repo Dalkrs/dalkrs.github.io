@@ -2229,6 +2229,27 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 /* (lote 486) os ícones em pixel: 16 no meio do texto, 32 nos cartões */
 .cm-card .cm-ic .pxi, .mt-lados .cm-ic .pxi { width: 32px; height: 32px; vertical-align: 0; } .btn .pxi, button .pxi { margin-right: 2px; }
 .chp-b > i > .pxi { width: 32px; height: 32px; margin: 0; vertical-align: 0; } .chp-b > i { line-height: 0; }
+/* (lote 489) planejar a região */
+.modal.rgp-modal { width: min(1500px, 100%); height: calc(100vh - 32px); max-height: none; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px; overflow: hidden; } .rgp-modal > .modal-a { display: none; }
+.rgp { position: relative; flex: 1; min-height: 0; font-size: 16px; } .rgp *, .rgv * { box-sizing: border-box; min-width: 0; } .rgp h3 { font: 600 19px/1.1 var(--display); margin: 0; } .rgp-ic img, .rgp-ic canvas, .rgp-ic svg { image-rendering: pixelated; }
+.rgp-b { min-height: 42px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; } .rgp-b:hover { background: var(--hover); } .rgp-b.s { min-height: 36px; padding: 5px 11px; font-size: 15px; } .rgp-b.on { border-color: var(--lamp); background: var(--lamp-soft); color: var(--lamp-ink); } .rgp-b.p { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); font-weight: 700; } .rgp-b:disabled { opacity: .45; cursor: default; }
+.rgp-1 { height: 100%; overflow: auto; display: grid; gap: 9px; align-content: start; padding: 2px 4px 0 2px; } .rgp-1 h3 { margin-top: 6px; } .rgp-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; } .rgp-ops.tres { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); }
+.rgp-c { text-align: left; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); color: inherit; font: inherit; line-height: 1.25; cursor: pointer; } .rgp-c b, .rgp-c small { display: block; } .rgp-c small { color: var(--fg-2); font-size: 14px; } .rgp-c:hover { background: var(--hover); } .rgp-c.on { border-color: var(--lamp); background: var(--lamp-soft); } .rgp-c.on b { color: var(--lamp-ink); }
+.rgp-pe { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0; background: var(--surface); }
+.rgp-2 { height: 100%; display: grid; grid-template-columns: 206px minmax(0, 1fr) 300px; gap: 12px; } .rgp-pal, .rgp-lado { display: flex; flex-direction: column; min-height: 0; gap: 8px; } .rgp-itens, .rgp-lado > .rgp-det { flex: 1; overflow: auto; min-height: 0; padding-right: 4px; } .rgp-seg { display: flex; flex-wrap: wrap; gap: 4px; } .rgp-seg .rgp-b { flex: 1; min-height: 38px; padding: 4px 8px; font-size: 15px; } .rgp-seg.abas { flex-wrap: nowrap; }
+.rgp-i { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; margin-bottom: 4px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: inherit; font: inherit; font-size: 15px; line-height: 1.15; text-align: left; cursor: grab; touch-action: none; } .rgp-i:hover { background: var(--hover); } .rgp-i.on { border-color: var(--lamp); background: var(--lamp-soft); } .rgp-ic { flex: none; display: inline-grid; place-items: center; font-size: 24px; line-height: 1; } .rgp-ic .pxi, button .rgp-ic .pxi { width: 32px; height: 32px; margin: 0; vertical-align: 0; } .rgp-ic { line-height: 0; }
+.rgp-meio { display: flex; flex-direction: column; gap: 7px; min-height: 0; } .rgp-bar { display: flex; flex-wrap: wrap; gap: 6px; } .rgp-bar.bio { gap: 4px; } .rgp-bio { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--raised); color: inherit; font: inherit; font-size: 14px; cursor: pointer; } .rgp-bio i { width: 14px; height: 14px; border-radius: 3px; } .rgp-bio.on { border-color: var(--lamp); background: var(--lamp-soft); }
+.rgp-cx { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; } .rgp-mapa { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; border: 2px solid var(--line-strong); border-radius: 6px; overflow: hidden; } .rgp-mapa > canvas, .rgp-mapa > svg, .rgp-grade { position: absolute; inset: 0; width: 100%; height: 100%; } .rgp-mapa > canvas { filter: brightness(.86); } .rgp-mapa > svg { pointer-events: none; } .rgp-grade { display: grid; } .rgp-bl { border: 1px solid rgba(255, 255, 255, .16); background: none; padding: 0; cursor: inherit; } .rgp-bl:hover, .rgp-bl.alvo { background: rgba(230, 171, 79, .24); } .m-riscar, .m-bioma { cursor: crosshair; touch-action: none; } .m-riscar .rgp-pin, .m-bioma .rgp-pin { pointer-events: none; }
+.rgp-pin { position: absolute; width: 42px; height: 42px; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; border: 2px solid var(--line-strong); border-radius: 9px; background: var(--surface); color: inherit; cursor: grab; touch-action: none; z-index: 1; } .rgp-pin.g { border-radius: 50%; border-color: #f0786e; } .rgp-pin.g.paz { border-color: #8fe3ff; } .rgp-pin.c { border-radius: 50%; border-color: #ff4d4d; box-shadow: 0 0 0 3px rgba(255, 60, 60, .35); } .rgp-pin.x { border-style: dashed; } .rgp-pin.ini { border-color: var(--lamp); } .rgp-pin.sel { outline: 4px solid var(--lamp); z-index: 3; } .rgp-pin:hover { z-index: 4; } .n7 .rgp-pin { width: 32px; height: 32px; } .n7 .rgp-pin .rgp-ic { font-size: 15px; } .n7 .rgp-pin .rgp-ic .pxi { width: 16px; height: 16px; }
+.rgp-nm { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: rgba(10, 12, 18, .9); color: #eef0f5; font-size: 13px; line-height: 1.15; white-space: nowrap; pointer-events: none; } .rgp-nm.e { left: 0; transform: none; } .rgp-nm.d { left: auto; right: 0; transform: none; } .rgp-pin:not(.l):not(.ini) .rgp-nm, .n7 .rgp-nm { display: none; } .rgp-pin.sel .rgp-nm, .rgp-pin:hover .rgp-nm { display: block; }
+.rgp-fant { position: fixed; z-index: 90; transform: translate(-50%, -50%); padding: 6px; border: 2px solid var(--lamp); border-radius: 10px; background: var(--surface); font-size: 24px; pointer-events: none; } .rgp-dica { min-height: 22px; text-align: center; color: var(--fg-2); font-size: 15px; }
+.rgp-det { display: flex; flex-direction: column; gap: 10px; } .rgp-det > * { flex: none; } .rgp-tit { display: flex; align-items: center; gap: 10px; } .rgp-f { display: grid; gap: 4px; } .rgp-f > span { font-weight: 600; font-size: 15px; } .rgp-f .in, .rgp-ac .in { width: 100%; font-size: 16px; min-height: 40px; } .rgp-n { margin: 0; font-size: 14px; color: var(--fg-2); } .rgp-ac { padding: 8px 10px; border-radius: 8px; background: var(--raised); font-size: 15px; } .rgp-ac.novo { display: grid; gap: 6px; } .rgp-ac b { color: var(--lamp-ink); } .rgp-ac .rgp-b { min-height: 28px; padding: 1px 9px; font-size: 14px; } .rgp-dt summary { cursor: pointer; font-weight: 600; padding: 6px 0; } .rgp-acao { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--line); }
+.rgp-lig { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; width: 100%; padding: 7px 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; } .rgp-lig small { display: block; color: var(--fg-2); font-size: 13.5px; } .rgp-lig > i { width: 38px; height: 22px; border-radius: 11px; background: var(--line-strong); position: relative; } .rgp-lig > i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; } .rgp-lig.on > i { background: var(--lamp); } .rgp-lig.on > i::after { left: 19px; }
+.rgp-anda { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 8px; background: var(--scrim); color: #fff; } .rgp-anda b { font: 600 24px var(--display); } .rgp-tr { width: 280px; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, .2); } .rgp-tr i { display: block; height: 100%; width: 0; background: var(--lamp); }
+.rgv { position: absolute; right: 10px; bottom: 46px; z-index: 31; width: 236px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100% - 60px); font-size: 15px; } .stage.pb-on .rgv { right: calc(10px + var(--pb-w, 324px)); } .rgv-cx, .rgv-av { padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); } .rgv-av { border-color: var(--lamp); overflow: auto; } .rgv-av p { margin: 4px 0; } .rgv-t { display: flex; align-items: center; gap: 7px; font: 600 17px/1.15 var(--display); } .rgv-m .pxi { width: 16px; height: 16px; margin: 0; vertical-align: 0; } .rgv-m { line-height: 0; } .rgv-lb { color: var(--lamp-ink); font-weight: 600; }
+.rgv-cab { display: flex; align-items: center; gap: 8px; } .rgv-cab b, .rgv-cab small { white-space: nowrap; } .rgv-cab small { flex: 1; color: var(--fg-2); font-size: 14px; } .rgv-q { position: relative; margin: 6px 0; border-radius: 5px; overflow: hidden; line-height: 0; } .rgv-q canvas { width: 100%; height: auto; cursor: pointer; } .rgv-m { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .4); border-radius: 5px; background: rgba(12, 14, 20, .8); font-size: 14px; line-height: 1; cursor: pointer; } .rgv-m img { width: 16px; height: 16px; } .rgv-m.g { border-radius: 50%; border-color: #f0786e; } .rgv-m.c { border-radius: 50%; border-color: #ff4d4d; background: #4a1218; } .rgv-m.ja { border-color: var(--lamp); } .rgv-j { position: absolute; width: 11px; height: 11px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: #3f7bff; pointer-events: none; }
+.rgv-b { min-height: 34px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; } .rgv-b:hover { background: var(--hover); } .rgv-b.q { min-height: 26px; padding: 1px 8px; font-size: 14px; } .rgv-b.p { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); font-weight: 700; } .rgv-b.on { border-color: var(--lamp); color: var(--lamp-ink); background: var(--lamp-soft); } .rgv-b:disabled { opacity: .5; } .rgv-s { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .rgv-s .rgv-b { flex: 1 1 auto; } .rgv-l { display: grid; grid-template-columns: 32px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); } .rgv-l small { display: block; color: var(--fg-2); font-size: 14px; } .rgv-menu { display: grid; gap: 5px; margin-top: 6px; }
+.rgv-mais { display: block; margin-top: 6px; color: var(--fg-2); font-size: 13.5px; } .rgv-av > .rgv-b.p { width: 100%; }
 </style>
 </head>
 <body>
@@ -3575,6 +3596,9 @@ function normalizeScene(sc) {
   if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
   if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)
   if (sc.queda !== undefined || sc.quedas !== undefined) { sc.quedas = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaQuedas(sc.quedas || sc.queda) : null; delete sc.queda; }      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
+  if (sc.sol !== undefined && !(Number.isFinite(sc.sol) && sc.sol >= 1 && sc.sol <= 10)) delete sc.sol;      // (lote 490) o tempo do dia: onde está o sol
+  if (sc.rv !== undefined && !(sc.rv && Number.isFinite(sc.rv.s) && Array.isArray(sc.rv.p) && sc.rv.p.length < 6000 && sc.rv.p.every(Number.isFinite))) delete sc.rv;
+  if (sc.plano !== undefined) { const pl = typeof RegiaoViva !== 'undefined' ? RegiaoViva.limpa(sc.plano) : sc.plano; if (pl) sc.plano = pl; else delete sc.plano; }      // (lote 489) o plano da região
   if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
   for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;
@@ -4630,7 +4654,9 @@ const Vision = (() => {
   }
   function rebuildManual(sc) {
     clear(cReveal); clear(cHide);
-    for (const op of sc.fogOps) paintOp(op);
+    // (lote 489) o que a região revelou sozinha entra logo depois do último "tudo": o que o mestre pintar à mão vale por cima
+    const rv = sc.rv && Array.isArray(sc.rv.p) ? sc.rv : null, u = rv ? sc.fogOps.reduce((a, o, i) => (o.k === 'all' ? i : a), -1) : 0, abre = () => { if (rv) for (let i = 0; i + 1 < rv.p.length; i += 2) paintOp({ m: 'r', k: 'free', s: rv.s * sc.cell, pts: [rv.p[i] * sc.cell, rv.p[i + 1] * sc.cell] }); };
+    if (u < 0) abre(); sc.fogOps.forEach((op, i) => { paintOp(op); if (rv && i === u) abre(); });
   }
 
   // O que barra a luz: as paredes efetivas (uma abertura sobre uma parede tira aquele trecho dela), com as
@@ -4916,6 +4942,7 @@ const Vision = (() => {
       // Só o que muda luz, névoa ou o tamanho da cena pede recálculo; turnos, miras e clima, não.
       const p = op.p || {};
       if ('light' in p || 'fog' in p || 'cols' in p || 'rows' in p || 'cell' in p) { dirty = true; staticStale = true; }
+      if ('rv' in p) { manualStale = true; dirty = true; }
       if ('relevoVisao' in p || 'grid' in p) dirty = true;                 // (lote 18) a visão pelo relevo
       return;
     }
@@ -16155,7 +16182,7 @@ const PixelMapa = (() => {
      · o desnível solto atravessando a rua (uns cacos de barranco no calçamento) vira o muro de arrimo, reto;
      · a ponte que era uma mancha de tábuas por cima do rio vira a ponte de verdade, com a beira reta e o corrimão. */
   function cidadeAntiga(px) {
-    const casas = (px.o || []).filter(o => o && (o[0] === 'h' || o[0] === 'b')).length; if (casas < 6) return px;
+    const casas = (px.o || []).filter(o => o && (o[0] === 'h' || o[0] === 'b')).length; if (casas < 6 || px.reg) return px;      // (lote 489: a região planejada não é uma cidade)
     let out = px; if (px.alt && !px.arrimo) out = Object.assign({}, out, { arrimo: 1 });
     if (!/w/.test(px.c) || !/a/.test(px.c)) return out;
     const q = px.q || 2, W = px.W * q, H = px.H * q, ch = decodar(px), vist = new Uint8Array(W * H), novas = []; let ch2 = null;
@@ -20145,7 +20172,7 @@ const Fichas = (() => {
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me', 'plano', 'rv'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -20239,6 +20266,7 @@ const Proj = (() => {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
+    delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
     if (o.acoes && !t.owner) delete o.acoes;                          // (lote 432) as ações do monstro também
@@ -20315,7 +20343,7 @@ const Proj = (() => {
     });
     const nomes = new Map(tokens.map(t => [t.id, t.name]));
     const m = {};
-    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
     m.shapes = sc.shapes.filter(s => !s.gm).map(s => (s.vol ? Object.assign({}, s, { vol: undefined }) : s));      // (lote 434) o que o cenário era antes, só o mestre guarda
@@ -20325,6 +20353,7 @@ const Proj = (() => {
     const v = {
       id: sc.id, tokens,
       me: Mundo.publico(sc),
+      rv: sc.rv || null,                                                // (lote 489) onde o mapa da região já se revelou (na parte leve: cada passo manda só a diferença)
       effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {
         const o = Object.assign({}, e, { apply: null }), pr = FX.P[e.fx] || {};
         // (lote 22) os pontos de vida da zona vão só em proporção (a barrinha, sem os números)
@@ -24274,6 +24303,7 @@ const Render = (() => {
     const W = sc.cols * sc.cell, H = sc.rows * sc.cell, cell = sc.cell, L = fontesDeLuz(sc, gm);
     const tremo = k => { const h0 = hashStr(String(k)) % 97; return 1 + (Math.sin(t * 7.1 + h0) * Math.sin(t * 3.3 + h0 * 0.7)) * (0.05 + vento * 0.12); };
     if (fase === 'chao') {
+      { const ab = sc.weather && sc.weather.abrigo === false ? null : abrigoDe(sc), chk = TETO_CHK.getContext('2d'); Sol.sombras(c, sc, sc.tokens.filter(tk => !tk.hidden || gm).slice(0, 260), naVista, ab ? (x, y) => !chk.isPointInPath(ab, x, y, 'evenodd') : null); }      // (lote 490)
       // as sombras (das luzes e do clarão), direto no chão
       const escuro = sc.light !== 'claro' || sc.tone === 'entardecer';
       if ((escuro && L.length) || FLASH.f > 0) {
@@ -29040,7 +29070,7 @@ const UI = (() => {
       items.push({ pasta: pa.id, label: pa.nome, n, aberta, aqui: !aberta && temAtual, run: () => alternarNaLista('pa:' + pa.id, aberta, 'mp-' + pa.id) });
       if (aberta) grupo(dela, true);
     }
-    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Gerador.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
+    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Gerador.abrir() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
       { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
       { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
       { label: 'Pôr objetos de um tema…', icon: 'plus', run: () => Temas.abrirNaCena() },      // (lote 158)
@@ -32274,7 +32304,8 @@ const UI = (() => {
           field('Unidade', inText('gr-un', g.unitName, v => S({ grid: Object.assign({}, g, { unitName: v.trim() || 'm' }) }), { maxlength: 8 }))),
         field('Na diagonal', seg('gr-d', g.diag, [['cheb', 'Conta 1 quadrado'], ['eucl', 'Distância real']], v => S({ grid: Object.assign({}, g, { diag: v }) })), 'stack'))),
       acc(secR('c-amb', 'Ambiente', true, [(TONES.find(x => x.id === sc.tone) || TONES[0]).n, { claro: 'claro', penumbra: 'penumbra', escuro: 'escuro' }[sc.light] || '', sc.weather.k ? (WEATHERS.find(x => x[0] === sc.weather.k) || ['', ''])[1].toLowerCase() : 'sem clima'].filter(Boolean).join(' · '),
-        field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light }, 'Hora do dia')), 'stack'),
+        field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light, sol: null }, 'Hora do dia')), 'stack'),
+        sc.tone !== 'breu' ? field('Posição do sol', h('div', {}, h('input', { type: 'range', id: 'sc-sol', min: 1, max: 10, step: 1, value: Math.round(Sol.tempo(sc)) || 4, 'aria-label': 'O tempo do dia, de 1 a 10', title: 'Os 10 tempos do dia: o sol nasce à direita e se põe à esquerda', style: { width: '100%' }, onchange: e => S(Sol.vaiPara(+e.target.value), 'Posição do sol') }), h('small', { id: 'sc-sol-txt', text: Sol.texto(sc) })), 'stack') : null,      // (lote 490)
         // (lote 295) o mapa que continua: o pedaço vizinho, emendado do lado escolhido (só no mapa em pixel)
         isGM() && sc.px && !sc.px.src ? field('Bioma deste mapa', h('select', { class: 'in', id: 'sc-bio-mapa', 'aria-label': 'O bioma deste mapa (o Continuar usa)', title: 'O Continuar o mapa usa este bioma. No Automático, o site lê o que o mapa guardou ou adivinha pelo chão.', onchange: e => { const v = e.target.value, px = Object.assign({}, Store.scene().px); if (v) px.bio = v; else delete px.bio; Store.tx('Bioma do mapa', () => Store.scn({ px })); } }, [h('option', { value: '' }, 'Automático (o site lê: ' + ((Biomas.BIO[Gerador.biomaDaBorda(sc, 'l').id] || {}).n || '?') + ')')].concat(Biomas.LISTA.map(b => h('option', { value: b.id, selected: sc.px.bio === b.id }, b.n))))) : null,
         // (lote 423) a estação do mapa pronto (troca sem gerar de novo), a temperatura e os bichos que passeiam
@@ -32284,6 +32315,7 @@ const UI = (() => {
         isGM() && sc.px ? field('Bichos no mapa', seg('sc-bic', sc.px.bic || '', [['', 'Todos'], ['poucos', 'Poucos'], ['nenhum', 'Nenhum']], v => { const px = Object.assign({}, sc.px); if (v) px.bic = v; else delete px.bic; S({ px }, 'Bichos no mapa'); }), 'stack') : null,      // (lote 431)
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
+        isGM() ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
@@ -67840,6 +67872,7 @@ const Gerador = (() => {
       if (Number.isInteger(pre.semente) && pre.semente >= 1) estadoDe(L).seed = pre.semente;      // (lote 149: o prédio da cidade)
       if (pre.estilo) comum.estilo = Estilos.valido(pre.estilo);
       if (TONES.some(t => t.id === pre.hora)) comum.hora = pre.hora;
+      comum.sol = Number.isFinite(pre.sol) ? { h: comum.hora, v: clamp(Math.round(pre.sol), 1, 10) } : null;      // (lote 490) o tempo do dia do Mapa-múndi
       if (WEATHERS.some(w => w[0] === pre.clima)) comum.clima = pre.clima;
       if (typeof pre.relevo === 'boolean') comum.relevo = pre.relevo;
       if (Estacoes.LISTA.some(e => e[0] === pre.estacao)) comum.estacao = pre.estacao;
@@ -68110,6 +68143,7 @@ const Gerador = (() => {
       const blocoHex = hexDaAba(L) ? h('div', { class: 'ger-hex', id: 'ger-hex-bloco' },
         K.toggle('ger-hex', comum.comHex, v => { comum.comHex = v; const E2 = estadoDe(L); E2.trava = null; E2.base = null; pintar(); refazer(); }, 'Com o hexágono do Mapa-múndi: os vizinhos nas bordas, o rio e os caminhos pelos lados certos'),
         (n => { n.id = 'ger-hex-txt'; return n; })(note(HexCena.texto(hexPedido, L.biomaDe ? L.biomaDe(E.op) : null))),
+        h('button', { type: 'button', class: 'btn small', id: 'ger-hex-regiao', onclick: () => { UI.closeModal(); RegiaoUI.abrir({ hex: hexPedido.ter }); } }, 'Planejar uma região inteira neste hexágono…'),      // (lote 489)
         comum.comHex && hexPedido.guerra ? MarcasGuerra.campo(hexPedido.guerra, comum.guerra, K, v => { comum.guerra = v; const E2 = estadoDe(L); E2.base = E2.plano ? L.baseDe(E2.plano) : null; pintar(); refazer(); }) : null)
         : hexPedido && L.aceitaHex ? h('div', { class: 'ger-hex', id: 'ger-hex-bloco' }, (n => { n.id = 'ger-hex-nao'; return n; })(note(L.hexNaoTxt && L.hexNaoTxt(E.op, hexPedido) ? L.hexNaoTxt(E.op, hexPedido) : !HexCena.aceita(hexPedido)
           ? (hexPedido.ter === 'agua' ? 'O hexágono do Mapa-múndi é de água: os vizinhos, o rio e os caminhos dele não entram aqui.' : 'O hexágono do Mapa-múndi não tem terreno: pinte o terreno dele (na aba Terreno do Mapa-múndi) para os vizinhos, o rio e os caminhos entrarem.')
@@ -68172,6 +68206,7 @@ const Gerador = (() => {
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const E = estadoDe(L), p = E.plano, l = L;
           l.criar(p, inNome.value, { pixel: comum.pixel, hora: comum.hora, clima: climaDe(l), relevo: comum.relevo, id: idPedido, op: E.op, o: comEstacao(l, Object.assign(l.opcoesDe(E.op), { estilo: comum.estilo, relevo: comum.relevo })) }).then(async sc => {
+            if (sc && comum.sol && comum.sol.h === sc.tone) { sc.sol = comum.sol.v; Persist.scene(sc.id); }
             // (lote 156) o sombreado do relevo gasto pela água, no fundo
             if (Erosao.MAPAS.has(p)) { try { if (await Erosao.noFundo(sc, p)) Persist.scene(sc.id); } catch (e) { console.error(e); } }
             // (lote 153) o tempo primeiro (as portas da história ficam de fora), depois a história
@@ -68228,6 +68263,8 @@ const Gerador = (() => {
       for (const k of ['previsto', 'pegadas', 'rastroSangue']) { const i = t.cinfo && t.cinfo[k]; if (i && Array.isArray(i.pts)) i.pts = i.pts.map(q => [q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy]); }
       if (t.vo) xy(t.vo);
     }
+    if (sc.rv) sc.rv = { s: sc.rv.s, p: sc.rv.p.map((v, i) => v + (i % 2 ? qy : qx)) };
+    if (sc.plano) { const pl = sc.plano; pl.ox = (pl.ox || 0) + qx; pl.oy = (pl.oy || 0) + qy; for (const k in pl.fo || {}) { pl.fo[k][0] += qx; pl.fo[k][1] += qy; } }      // (lote 489)
     if (dx || dy) sc.explored = {};
   }
   const DESFAZ = new WeakMap();      // (fora da cena: o banco do navegador não guarda função)
@@ -68332,7 +68369,7 @@ const Gerador = (() => {
     const cp = await preparar(sc, lado, op);
     return cp ? aplicarPronto(sc, cp) : null;
   }
-  return { LUGARES, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
+  return { LUGARES, deslocar, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
 })();
 /* ---------------------------------------------------------------
    10h2. A EMENDA DO MAPA QUE CONTINUA (lote 316)
@@ -68841,6 +68878,511 @@ const ContinuarUI = (() => {
     });
   }
   return { abrir, st };
+})();
+/* ---------------------------------------------------------------
+   10h5. A REGIÃO PLANEJADA (lote 489) — do plano do mestre a um mapa só, contínuo.
+   O plano divide a região em partes de Q quadrados (só para organizar: no mapa não há emenda). Aqui ele vira cena:
+     1. a natureza: cada bioma usado sai do gerador da Região livre, no tamanho da área dele, e o mapa pega de cada um o
+        pedaço que é dele (a fronteira torta, na transição suave; quase reta, no corte seco);
+     2. a cena de onde a região parte (quando parte de uma), inteira, no lugar dela, com o rio e a estrada seguindo;
+     3. os rios riscados; 4. os lugares, cada um saído do gerador dele e recortado em volta do que foi construído;
+     5. as estradas e as trilhas (com ponte onde cruzam a água).
+   Nada é sorteado fora da semente do plano: o mesmo plano dá o mesmo mapa.
+   O plano (sc.plano, só do mestre): { v, n, Q, seed, ox, oy (onde a parte 0,0 começa), bio: [bioma de cada parte], seca,
+     ps: [lugares, grupos, chefes…], li: [[id, id, tipo]], ri: [{ t, pts }], ac: [[se, então]], tempo, ini, nevoa, … } */
+const RegiaoGen = (() => {
+  const Q = 32, AG = 97, code = s => s.split('').map(c => c.charCodeAt(0));
+  const NAT = new Set(code('g.tjlAnkSGFbyxuzQOYIa')), VIA = new Set(code('erR')), PLANTA = 'TRJZKFst';
+  const enc = (terreno, situacao, x) => ['encontro', Object.assign({ terreno, situacao, tamanho: 'pequeno', caminho: 'nenhum', achados: false }, x)];
+  const TR = ['campo', 'floresta', 'deserto', 'neve', 'montanha', 'pantano'], ter = b => (TR.includes(b) ? b : ({ selva: 'floresta', cogumelos: 'floresta', manguezal: 'pantano', enxofre: 'pantano', savana: 'campo', costa: 'campo', tundra: 'neve', geleira: 'neve', sal: 'deserto', lava: 'montanha', cristais: 'montanha' }[b] || 'campo'));
+  const rui = tipo => b => ['ruinas', { tipo, tamanho: 'pequeno', terreno: ter(b), mato: !['deserto', 'neve', 'sal', 'lava'].includes(b), masmorra: true }];
+  const soz = t => b => ['regiao', { bioma: b, mistura: 'pouca', tamanho: 'pequeno', agua: 'nenhuma', caminho: 'nenhum', pontos: [], sozinha: t }];
+  // [nome, desenho, o gerador, o raio do recorte em quadrados]
+  const LUGARES = {
+    templo: ['Templo abandonado', '🏛', rui('templo'), 13], santuario: ['Santuário de um deus', '🕯', b => ['mundo116', { tipo: 'templo', tamanho: 'pequeno', terreno: ter(b), masmorra: true }], 14],
+    ruina: ['Forte em ruínas', '🏚', rui('forte'), 15], torre: ['Torre tombada', '🗼', rui('torre'), 13], vigia: ['Torre de vigia', '🧱', soz('torre'), 8],
+    circulo: ['Círculo de pedras', '🗿', rui('circulo'), 10], mina: ['Mina', '⛓', rui('mina'), 12],
+    gruta: ['Caverna', '🕳', b => ['regiao', { bioma: b, mistura: 'pouca', tamanho: 'pequeno', agua: 'nenhuma', caminho: 'nenhum', pontos: ['gruta'] }], 8],
+    camp: ['Acampamento', '🔥', b => enc('floresta', 'acampamento'), 9], saqueado: ['Acampamento saqueado', '💥', b => enc('estrada', 'saqueado', { caminho: 'estrada' }), 10],
+    cabana: ['Cabana', '🪵', soz('casa'), 9], moinho: ['Moinho e celeiro', '🌬', b => enc('campo', 'moinho'), 11], aldeia: ['Aldeia', '👥', b => ['vila', { tamanho: 'aldeia', casas: 4, rio: false, muralha: false, terreno: ['campo', 'floresta', 'neve', 'deserto'].includes(b) ? b : 'campo' }], 16],
+    tribo: ['Acampamento de um povo', '🪨', b => ['tribo', { tamanho: 'pequena', terreno: ter(b) }], 15], cemiterio: ['Cemitério', '💀', b => ['cemiterio', { tamanho: 'pequeno', igreja: false, mausoleus: 1 }], 14],
+    posto: ['Posto de fronteira', '🛡', b => ['mundo116', { tipo: 'posto', tamanho: 'pequeno', terreno: ter(b), pedagio: false }], 14],
+    barricada: ['Barricada na estrada', '⚠', b => enc('estrada', 'emboscada', { caminho: 'estrada' }), 10], carroca: ['Carroça destruída', '📦', b => enc('estrada', 'destruida', { caminho: 'estrada' }), 8],
+    batalha: ['Campo de batalha', '⚔', b => enc('estrada', 'batalha', { caminho: 'estrada' }), 12], lagoa: ['Lagoa', '🌊', b => enc('floresta', 'lagoa'), 11],
+    gigante: ['Árvore gigante', '🌲', b => enc('selva', 'colossal'), 10, 'meio'], ninho: ['Ninho de dragão', '🥚', b => ['mundo116', { tipo: 'ninho', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'],
+    fossa: ['Fossa das almas', '👻', b => ['mundo116', { tipo: 'fossa', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'], cratera: ['Cratera', '☄', b => ['mundo116', { tipo: 'cratera', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'],
+    ossada: ['Ossada gigante', '🩻', b => enc('deserto', 'ossada'), 10], cristais: ['Geodo de cristal', '💎', b => enc('cristais', 'geodo'), 10, 'meio'], fenda: ['Fenda que brilha', '🔮', b => enc('corrompida', 'fenda'), 10, 'meio'], fontes: ['Fontes quentes', '♨', b => enc('tundra', 'fontes'), 10],
+  };
+  const rng = s => mulberry((s >>> 0) || 1);
+  // um ruído macio de 0 a 1, pela semente
+  function ruido(sd) { const hh = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(sd, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hh(i, j) * (1 - u) + hh(i + 1, j) * u) * (1 - v) + (hh(i, j + 1) * (1 - u) + hh(i + 1, j + 1) * u) * v; }; }
+  // de quem é cada ponto (em quadrados, sem o deslocamento): o índice da parte cujo bioma vale ali
+  function dono(P) {
+    const n = P.n, a = ruido(P.seed * 7 + 1), b = ruido(P.seed * 7 + 2), c = ruido(P.seed * 7 + 3), d = ruido(P.seed * 7 + 4), F = P.seca ? 0.8 : 13, f = P.seca ? 0 : 3.4;
+    return (x, y) => { const X = x + (a(x / 13, y / 13) - 0.5) * F + (c(x / 2.6, y / 2.6) - 0.5) * f, Y = y + (b(x / 13, y / 13) - 0.5) * F + (d(x / 2.6, y / 2.6) - 0.5) * f; return clamp(Math.floor(Y / Q), 0, n - 1) * n + clamp(Math.floor(X / Q), 0, n - 1); };
+  }
+  // roda um gerador do site sem pôr a cena na mesa → a cena (só em memória)
+  async function avulsa(id, op, seed, hora) {
+    const L = Gerador.LUGARES.find(l => l.id === id); if (!L) return null;
+    const st = Object.assign(L.padrao(), op), a = Store.addScene, ps = Persist.scene, pm = Persist.meta, ga = App.opt.genAlturas; let cap = null, novo = null;
+    Store.addScene = x => { cap = x; }; Persist.scene = () => {}; Persist.meta = () => {};
+    try { novo = await L.criar(L.gerar(st, { seed, estilo: 'comum' }), 'parte', { pixel: true, hora: hora || 'dia', relevo: true, o: st }); } finally { Store.addScene = a; Persist.scene = ps; Persist.meta = pm; App.opt.genAlturas = ga; }
+    novo = cap || novo; return novo && PixelMapa.valido(novo.px) ? novo : null;
+  }
+  const CHAVES = ['tokens', 'walls', 'lights', 'shapes'];
+  const meio = o => { if (Number.isFinite(o.x1)) return [(o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2]; if (Array.isArray(o.pts) && o.pts.length) { const l = Array.isArray(o.pts[0]) ? o.pts : o.pts.reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []); return [l.reduce((s, p) => s + p[0], 0) / l.length, l.reduce((s, p) => s + p[1], 0) / l.length]; } return [o.x + (o.w || 0) / 2, o.y + (o.h || 0) / 2]; };
+  const meioDe = (k, o, c) => (k === 'tokens' ? [o.x + (o.size || 1) * c / 2, o.y + (o.size || 1) * c / 2] : meio(o));
+  function meioPeca(o) { if (o[0] === 'pal' && Array.isArray(o[2])) return meio({ pts: o[2] }); if ((o[0] === 'W' || o[0] === 'mf') && Array.isArray(o[3])) return meio({ pts: o[3] }); return typeof o[1] === 'number' ? (typeof o[3] === 'number' && ['fac', 'arc', 'fal', 'b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'h'].includes(o[0]) && o[0] !== 'h' ? [(o[1] + o[3]) / 2, (o[2] + o[4]) / 2] : o[0] === 'h' ? [o[1] + (o[3] || 0) / 2, o[2] + (o[4] || 0) / 2] : [o[1], o[2]]) : null; }
+  const escala = (nv, c) => { const k = nv.cell ? c / nv.cell : 1; if (k !== 1) for (const key of CHAVES) for (const o of nv[key] || []) { for (const f of ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'w', 'h', 'r', 'sw']) if (Number.isFinite(o[f]) && !(o.k === 'ter' && f === 'h')) o[f] *= k; if (Array.isArray(o.pts)) o.pts = o.pts.map(v => (Array.isArray(v) ? v.map(z => z * k) : v * k)); } return nv; };
+
+  /* a mesa de montagem: o chão, a altura e as peças, em arrays */
+  function abre(sc) { const px = sc.px, q = px.q || 2, W = px.W * q, H = px.H * q; return { sc, q, W, H, c: sc.cell, ch: PixelMapa.decodar(px), alt: PixelMapa.altDe(px) || new Int8Array(W * H), o: px.o || [], prot: new Uint8Array(W * H) }; }
+  function fecha(M) { const { sc } = M, px = Object.assign({}, sc.px, { c: PixelMapa.encodar(M.ch), o: M.o, n: (sc.px.n || 0) + 1 }); const a = M.alt.some(v => v) ? PixelMapa.altCod(M.alt) : null; if (a) px.alt = a; else delete px.alt; sc.px = px; return sc; }
+
+  // o que foi construído num lugar: a caixa em volta (em quadrados)
+  function foco(nv, tipo) {
+    const px = nv.px, q = px.q || 2, W = px.W * q, H = px.H * q, ch = PixelMapa.decodar(px), xs = [], ys = [], poe = (x, y) => { xs.push(x); ys.push(y); };
+    const agua = tipo === 'lagoa' || tipo === 'fontes';
+    for (let k = 0; k < ch.length; k++) if (agua ? ch[k] === AG : !NAT.has(ch[k]) && !VIA.has(ch[k])) poe((k % W) / q, ((k / W) | 0) / q);
+    for (const o of px.o || []) if (!PLANTA.includes(o[0]) && o[0] !== 'bicho') { const m = meioPeca(o); if (m) for (let i = 0; i < 3; i++) poe(m[0], m[1]); }
+    for (const t of nv.tokens) if (t.prop && t.prop !== 'chegada' && !/pedra|toco|tronco|arbusto|cogum|flor/.test(t.prop)) for (let i = 0; i < 6; i++) poe(t.x / nv.cell + 0.5, t.y / nv.cell + 0.5);
+    if (xs.length < 4) return [nv.cols / 2, nv.rows / 2, 5, 5];
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b); const p = (l, f) => l[Math.min(l.length - 1, Math.floor(l.length * f))], x0 = p(xs, 0.03), x1 = p(xs, 0.97), y0 = p(ys, 0.03), y1 = p(ys, 0.97);
+    return [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2];
+  }
+  /* o carimbo: põe a cena `nv` no mapa, com o ponto [fx, fy] dela em [X, Y] (quadrados). O recorte é a caixa [hx, hy] do
+     que foi construído, com uma folga; na beira, o chão natural do mapa entra em manchas. inteiro: a cena toda */
+  function carimba(M, nv, X, Y, f, R, seed, inteiro) {
+    const { q, W, H, c } = M; escala(nv, c); if (nv.px.muros) { nv.px.o = (nv.px.o || []).concat(PixelMapa.murosDe(nv)); }      // (os muros grossos de pedra viram peças: no mapa da região, só eles são grossos)
+    const px = nv.px, W2 = px.W * q, H2 = px.H * q, C2 = PixelMapa.decodar(px), A2 = PixelMapa.altDe(px), nz = ruido(seed + 11);
+    const hx = inteiro ? nv.cols / 2 : Math.min(R, f[2] + 2), hy = inteiro ? nv.rows / 2 : Math.min(R, f[3] + 2), folga = inteiro ? 0 : 3, dx = Math.round((X - f[0]) * q) / q, dy = Math.round((Y - f[1]) * q) / q;
+    // 0 bem dentro … 1 na beira … mais que 1 fora
+    const longe = (x, y) => { const a = Math.max(0, Math.abs(x - f[0]) - hx), b = Math.max(0, Math.abs(y - f[1]) - hy); return folga ? Math.hypot(a, b) / folga : a || b ? 2 : Math.max(0, 1 - Math.min(hx - Math.abs(x - f[0]), hy - Math.abs(y - f[1])) / 3); };
+    const beira = (x, y) => { const d = longe(x, y); return d > 1 ? false : nz(x / 1.7, y / 1.7) * 0.75 + 0.25 * nz(x * 2.3, y * 2.3) > d * 0.95 - 0.02; };
+    for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) {
+      const x = (i + 0.5) / q, y = (j + 0.5) / q, d = longe(x, y); if (d > 1) continue;
+      const I = i + Math.round(dx * q), J = j + Math.round(dy * q); if (I < 0 || J < 0 || I >= W || J >= H) continue;
+      const v = C2[j * W2 + i], k = J * W + I, natural = NAT.has(v) || VIA.has(v);
+      if (natural && (!beira(x, y) || M.prot[k] === 3)) continue;      // (3: o rio riscado passa por dentro do lugar)
+      M.ch[k] = v; M.alt[k] = A2 ? A2[j * W2 + i] : 0; if (d < 0.05 && !VIA.has(v)) M.prot[k] = natural ? 1 : 2;
+    }
+    const no = p => p && longe(p[0], p[1]) <= (inteiro ? 1 : 0.8) && p[0] >= 0 && p[1] >= 0 && p[0] <= nv.cols && p[1] <= nv.rows;
+    const noMapa = (x, y) => longe(x - dx, y - dy) <= (inteiro ? 1 : 0.8);
+    M.o = M.o.filter(o => { const m = meioPeca(o); return !(m && noMapa(m[0], m[1])); });
+    for (const o of px.o || []) if (no(meioPeca(o))) { const n = JSON.parse(JSON.stringify(o)); PixelMapa.andaPeca(n, dx, dy); M.o.push(n); }
+    for (const key of CHAVES) {
+      M.sc[key] = M.sc[key].filter(o => { const m = meioDe(key, o, c); return !noMapa(m[0] / c, m[1] / c); });
+      for (const o of nv[key] || []) { const m = meioDe(key, o, c); if (!no([m[0] / c, m[1] / c]) || o.prop === 'chegada') continue; const n = JSON.parse(JSON.stringify(o)); if (!inteiro) n.id = uid(n.id.split('_')[0].slice(0, 3) || 'o'); Gerador.deslocar(n, dx * c, dy * c); if (n.ronda) delete n.ronda; M.sc[key].push(n); }
+    }
+    return [X, Y, hx + 1, hy + 1].map(v => Math.round(v * 10) / 10);
+  }
+
+  /* ---- os caminhos ---- */
+  const LARG = { rio: 3.6, riacho: 1.6, estrada: 2, trilha: 1.1 };
+  const alisa = pts => { let l = pts; for (let v = 0; v < 3 && l.length > 2; v++) { const o = [l[0]]; for (let i = 0; i + 1 < l.length; i++) { const [a, b] = l[i], [d, e] = l[i + 1]; o.push([a * 0.75 + d * 0.25, b * 0.75 + e * 0.25], [a * 0.25 + d * 0.75, b * 0.25 + e * 0.75]); } o.push(l[l.length - 1]); l = o; } return l; };
+  const miudo = pts => { const o = []; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [d, e] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(d - a, e - b) * 3)); for (let u = 0; u < n; u++) o.push([a + (d - a) * u / n, b + (e - b) * u / n]); } o.push(pts[pts.length - 1]); return o; };
+  // a curva entre dois pontos, com uma ondulação que muda com a semente
+  function curva(A, B, sd) { const r = rng(sd), d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / d, ny = (B[0] - A[0]) / d, w1 = (r() - 0.5) * d * 0.35, w2 = (r() - 0.5) * d * 0.35; return miudo(alisa([A, [A[0] + (B[0] - A[0]) * 0.33 + nx * w1, A[1] + (B[1] - A[1]) * 0.33 + ny * w1], [A[0] + (B[0] - A[0]) * 0.67 + nx * w2, A[1] + (B[1] - A[1]) * 0.67 + ny * w2], B])); }
+  function via(M, tipo, pts, sd) {
+    const { q, W, H, c } = M, agua = tipo === 'rio' || tipo === 'riacho', nz = ruido(sd + 5), L = LARG[tipo] || 2, mat = agua ? AG : 101, pontes = []; let ini = -1;
+    const ehAgua = (x, y) => { const i = Math.floor(x * q), j = Math.floor(y * q); return i >= 0 && j >= 0 && i < W && j < H && M.ch[j * W + i] === AG; };
+    if (!agua) {      // onde cruza a água, uma ponte
+      const fim = (a, b) => { const P = pts.slice(Math.max(0, a), b + 1), xs = P.map(p => p[0]), ys = P.map(p => p[1]), hor = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys), w = Math.max(1, L / 2), f2 = v => +v.toFixed(2); if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 14) pontes.push(['B', f2(Math.min(...xs) - (hor ? 0.8 : w)), f2(Math.min(...ys) - (hor ? w : 0.8)), f2(Math.max(...xs) + (hor ? 0.8 : w)), f2(Math.max(...ys) + (hor ? w : 0.8)), 'madeira']); };
+      pts.forEach(([x, y], n) => { const a = ehAgua(x, y); if (a && ini < 0) ini = n; if (!a && ini >= 0) { fim(ini, n); ini = -1; } });
+    }
+    for (const [x, y] of pts) { const R = L / 2 * (0.82 + nz(x / 4, y / 4) * 0.36) * q, X = x * q, Y = y * q; for (let j = Math.floor(Y - R); j <= Y + R; j++) for (let i = Math.floor(X - R); i <= X + R; i++) { if (i < 0 || j < 0 || i >= W || j >= H || Math.hypot(i + 0.5 - X, j + 0.5 - Y) > R) continue; const k = j * W + i, v = M.ch[k]; if (M.prot[k] === 2 || (M.prot[k] && agua) || (!agua && (v === AG || !(NAT.has(v) || VIA.has(v))))) continue; M.ch[k] = mat; if (agua) { M.alt[k] = 0; M.prot[k] = 3; } } }
+    const perto = (x, y, f) => { for (let i = 0; i < pts.length; i += 2) if (Math.hypot(pts[i][0] - x, pts[i][1] - y) < L / 2 + f) return true; return false; };
+    M.o = M.o.filter(o => !(PLANTA.includes(o[0]) && perto(o[1], o[2], o[0] === 'T' ? (o[3] || 0.9) * 0.6 : 0.2))).concat(pontes);
+    M.sc.tokens = M.sc.tokens.filter(t => !(t.prop && /pedra|toco|tronco|arbusto|cogum|flor/.test(t.prop) && perto(t.x / c + 0.5, t.y / c + 0.5, 0.3)));
+    if (agua) { const pq = pts.filter((_, n) => n % 9 === 0).concat([pts[pts.length - 1]]).map(([x, y]) => [clamp(x, 0, W / q) * c, clamp(y, 0, H / q) * c]); const sh = Combate.newTerrain({ k: 'free', pts: [].concat(...pq), sw: L * c }, 'agua', -1.2); sh.gera = 1; M.sc.shapes.push(sh); }
+  }
+
+  const respira = () => new Promise(r => setTimeout(r, 0));
+  const centro = (P, b) => [(b % P.n + 0.5) * Q, ((b / P.n | 0) + 0.5) * Q];
+  /* o plano inteiro → a cena. passo(texto, de 0 a 1): o andamento; origem: a cena de onde a região parte */
+  async function monta(P, nome, passo, origem, hora) {
+    const S = P.n * Q, diz = async (t, u) => { if (passo) passo(t, u); await respira(); await respira(); };
+    const bios = [...new Set(P.bio)], D = dono(P), q = 2, W = S * q, dn = new Uint8Array(W * W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) dn[j * W + i] = bios.indexOf(P.bio[D((i + 0.5) / q, (j + 0.5) / q)]);
+    let base = null, M = null; const total = bios.length + P.ps.filter(p => p.t === 'l').length + 2; let feito = 0;
+    for (const [bi, b] of bios.entries()) {
+      const nm = Biomas.BIO[b] ? Biomas.BIO[b].n : b; await diz('A natureza: ' + nm, feito++ / total);
+      let x0 = W, y0 = W, x1 = 0, y1 = 0; for (let k = 0; k < dn.length; k++) if (dn[k] === bi) { const x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      x0 = Math.floor(x0 / q); y0 = Math.floor(y0 / q); const w = clamp(Math.ceil((x1 + 1) / q) - x0, 16, 160), hh = clamp(Math.ceil((y1 + 1) / q) - y0, 12, 160), pedacos = [];
+      for (let yy = y0; yy * q <= y1; yy += 160) for (let xx = x0; xx * q <= x1; xx += 160) pedacos.push([xx, yy, clamp(Math.ceil((x1 + 1) / q) - xx, 16, 160), clamp(Math.ceil((y1 + 1) / q) - yy, 12, 160)]);
+      for (const [xx, yy, ww, h2] of pedacos) {
+        const nv = await avulsa('regiao', { bioma: b, mistura: P.pura ? 'pouca' : 'media', agua: 'nenhuma', caminho: 'nenhum', pontos: [], sozinha: 'nada', W: ww, H: h2 }, P.seed + bi * 97 + xx * 3 + yy * 5, hora); if (!nv) continue;
+        if (!base) { base = nv; const sc = JSON.parse(JSON.stringify(nv)); sc.id = uid('sc'); sc.name = nome; sc.cols = S; sc.rows = S; for (const k of CHAVES) sc[k] = []; sc.fogOps = []; sc.px = { v: 1, q, W: S, H: S, c: 'g' + W * W, o: [], n: 1, reg: 1 }; for (const k of ['est', 'noite', 'fa', 'semNeve']) if (nv.px[k] != null) sc.px[k] = nv.px[k]; M = abre(sc); }
+        escala(nv, M.c); const c = M.c, C2 = PixelMapa.decodar(nv.px), A2 = PixelMapa.altDe(nv.px), W2 = nv.px.W * q, H2 = nv.px.H * q, meu = (x, y) => { const i = Math.floor(x * q), j = Math.floor(y * q); return i >= 0 && j >= 0 && i < W && j < W && dn[j * W + i] === bi; };
+        for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) { const I = i + xx * q, J = j + yy * q; if (I >= W || J >= W || dn[J * W + I] !== bi) continue; M.ch[J * W + I] = C2[j * W2 + i]; if (A2) M.alt[J * W + I] = A2[j * W2 + i]; }
+        for (const o of nv.px.o || []) { const m = meioPeca(o); if (!m || !meu(m[0] + xx, m[1] + yy)) continue; const n = o.slice(); PixelMapa.andaPeca(n, xx, yy); M.o.push(n); }
+        for (const key of CHAVES) for (const o of nv[key] || []) { const m = meioDe(key, o, c); if (o.prop === 'chegada' || (o.prop && Props.P[o.prop] && Props.P[o.prop].marca) || !meu(m[0] / c + xx, m[1] / c + yy)) continue; Gerador.deslocar(o, xx * c, yy * c); M.sc[key].push(o); }
+        await respira();
+      }
+    }
+    const sc = M.sc, focos = new Map(), rios = [], ruas = [];
+    // a cena de onde a região parte, com o que chega nas bordas dela
+    if (origem && PixelMapa.valido(origem.px)) {
+      await diz('A cena de onde tudo começa', feito / total);
+      const nv = JSON.parse(JSON.stringify(origem)), [X, Y] = centro(P, P.ini), x = clamp(X, nv.cols / 2, S - nv.cols / 2), y = clamp(Y, nv.rows / 2, S - nv.rows / 2);
+      const F = carimba(M, nv, x, y, [nv.cols / 2, nv.rows / 2, 0, 0], 99, P.seed, true); focos.set('ini', F); const ox = x - nv.cols / 2, oy = y - nv.rows / 2, r = rng(P.seed + 77);
+      for (const l of ['n', 's', 'l', 'o']) for (const f of Emenda.bordaDe(origem.px, l)) { const t = (f.t0 + f.t1) / 2 / (origem.px.q || 2), A = l === 'n' ? [ox + t, oy] : l === 's' ? [ox + t, oy + nv.rows] : l === 'o' ? [ox, oy + t] : [ox + nv.cols, oy + t], d = (r() - 0.5) * Q * 1.4, B = l === 'n' ? [A[0] + d, -1] : l === 's' ? [A[0] + d, S + 1] : l === 'o' ? [-1, A[1] + d] : [S + 1, A[1] + d]; if (f.t1 - f.t0 > 12 * 2) continue; (f.c === 1 ? rios : ruas).push([f.c === 1 ? ((f.t1 - f.t0) / 2 > 2.4 ? 'rio' : 'riacho') : ((f.t1 - f.t0) / 2 > 1.4 ? 'estrada' : 'trilha'), curva(A, B, P.seed + t * 31)]); }
+    }
+    for (const [t, pts] of rios) via(M, t, pts, P.seed);
+    for (const [i, r] of (P.ri || []).entries()) if (r.t === 'rio' || r.t === 'riacho') via(M, r.t, miudo(alisa(r.pts)), P.seed + i);
+    // os lugares: onde houver menos água, perto do meio da parte
+    for (const p of P.ps) if (p.t === 'l') { await diz('Os lugares: ' + p.no, feito++ / total); const F = await lugar(M, P, p, hora); if (F) focos.set(p.id, F); }
+    await diz('As estradas', feito / total);
+    for (const [t, pts] of ruas) via(M, t, pts, P.seed + 3);
+    for (const [i, r] of (P.ri || []).entries()) if (r.t !== 'rio' && r.t !== 'riacho') via(M, r.t, miudo(alisa(r.pts)), P.seed + 40 + i);
+    for (const [i, [a, b, t]] of (P.li || []).entries()) { const A = focos.get(a) || (a === 'ini' ? centro(P, P.ini) : null), B = focos.get(b) || (b === 'ini' ? centro(P, P.ini) : null); if (A && B) via(M, t || 'trilha', curva(ponta(A, B), ponta(B, A), P.seed + 60 + i), P.seed + 60 + i); }
+    fecha(M); const bs = []; for (let y = 0; y < P.n; y++) for (let x = 0; x < P.n; x++) { const b = P.bio[y * P.n + x], u = bs[bs.length - 1]; if (u && u[0] === b && u[2] === y * Q) u[3] += Q; else bs.push([b, x * Q, y * Q, Q, Q]); } sc.px.bios = bs.slice(-40);
+    Pixelizar.barracasEmObjeto(sc); delete sc.gerado; P.fo = Object.fromEntries([...focos].map(([k, f]) => [k, f.map(v => Math.round(v * 10) / 10)]));
+    if (passo) passo('Pronto', 1); return normalizeScene(sc) || sc;
+  }
+  // a estrada chega na beira do lugar, do lado de quem vem
+  const ponta = (A, B) => { if (A.length < 4) return A; const dx = B[0] - A[0], dy = B[1] - A[1], k = Math.min(A[2] / (Math.abs(dx) || 1e-6), A[3] / (Math.abs(dy) || 1e-6), 1) * 0.92; return [A[0] + dx * k, A[1] + dy * k]; };
+  async function lugar(M, P, p, hora) {
+    const b = P.bio[p.b] || 'floresta', sd = P.seed + p.id * 131; let nv = null, R = 15;
+    if (p.k === 'cena') { const o = Store.S.scenes[p.cena]; if (o && PixelMapa.valido(o.px)) nv = JSON.parse(JSON.stringify(o)); if (nv) nv.tokens = nv.tokens.filter(t => !t.owner); } else { const d = LUGARES[p.k]; if (!d) return null; const [id, op] = d[2](b); R = d[3]; try { nv = await avulsa(id, op, 1 + (sd % 2147483000), hora); } catch (e) { console.error('lugar', p.k, e); } }
+    if (!nv) return null; const intei = p.k === 'cena', f = intei ? [nv.cols / 2, nv.rows / 2, 0, 0] : LUGARES[p.k][4] ? [nv.cols / 2, nv.rows / 2, Math.min(R, nv.cols / 2) - 3, Math.min(R, nv.rows / 2) - 3] : foco(nv, p.k), hx = intei ? nv.cols / 2 : Math.min(R, f[2] + 2), hy = intei ? nv.rows / 2 : Math.min(R, f[3] + 2), [X, Y] = centro(P, p.b), ox = P.ox || 0, oy = P.oy || 0, r = rng(sd);
+    let m = null, n0 = 1e9; for (let v = 0; v < 26; v++) { const a = Math.max(0, Q / 2 - hx - 1), e = Math.max(0, Q / 2 - hy - 1), x = clamp(X + (v ? (r() - 0.5) * 2 * a : 0) + ox, hx + 1, M.W / M.q - hx - 1), y = clamp(Y + (v ? (r() - 0.5) * 2 * e : 0) + oy, hy + 1, M.H / M.q - hy - 1); let n = v * 0.01; for (let j = Math.floor((y - hy) * M.q); j < (y + hy) * M.q; j += 2) for (let i = Math.floor((x - hx) * M.q); i < (x + hx) * M.q; i += 2) { const k = j * M.W + i; if (M.ch[k] === AG || M.prot[k]) n++; } if (n < n0) { n0 = n; m = [x, y]; } }
+    return carimba(M, nv, m[0], m[1], f, R, sd % 99991, intei);
+  }
+  // põe um lugar novo num mapa já criado → a cena mudada (uma cópia)
+  async function acrescenta(sc, P, p) { const cp = JSON.parse(JSON.stringify(sc)), M = abre(cp), F = await lugar(M, P, p, cp.tone); if (!F) return null; fecha(M); Pixelizar.barracasEmObjeto(cp); (cp.plano.fo = cp.plano.fo || {})[p.id] = F.map(v => Math.round(v * 10) / 10); return cp; }
+  return { Q, LUGARES, dono, monta, acrescenta, ruido, rng, centro, avulsa, alisa };
+})();
+/* (lote 489) Os temas do "Monte para mim". Cada um: n (nome), d (uma linha), b (o bioma do meio e os que podem aparecer em volta),
+   rio (1: tem rio), l (os lugares: [tipo, nome, segredo], o primeiro é o final, longe da chegada), g (os grupos: [quem, nome, o que
+   querem, quantos]), c (o chefe secreto: [nome, quando aparece, segredo]), a (se… então…). São propostas: o mestre muda tudo. */
+const RegiaoTemas = {
+  culto: { n: 'Culto na floresta', d: 'Gente some e aparecem velas', b: ['floresta', 'pantano', 'selva'], rio: 1, l: [['templo', 'Templo das velas', 'O altar abre o porão.'], ['cabana', 'Cabana da velha', 'Ela já foi do culto e sabe a senha.'], ['gruta', 'Gruta dos sussurros', 'Sai perto do templo.'], ['lagoa', 'Lagoa funda', 'Há roupas de quem sumiu.']], g: [['culto', 'Os Encapuzados', 'ronda', 5], ['bicho', 'Lobos marcados', 'caca', 4], ['viaj', 'Família procurando o filho', 'busca', 3]], c: ['O que o culto chama', 'lugar', 'Só acorda se o ritual começar.'], a: [['demorarem 3 tempos', 'o culto começa o ritual no templo'], ['acharem as roupas na lagoa', 'a família passa a ajudar']] },
+  bandidos: { n: 'Bandidos na estrada', d: 'Uma carga foi roubada', b: ['campo', 'floresta'], rio: 1, l: [['ruina', 'Forte velho', 'O chefe do bando dorme aqui.'], ['barricada', 'Barricada', 'Dois arqueiros atrás das pedras.'], ['camp', 'Acampamento do bando', 'A carga está enterrada.'], ['cabana', 'Cabana do lenhador', 'Ele vende informação aos dois lados.']], g: [['band', 'O bando', 'caca', 5], ['band', 'Batedores', 'ronda', 2], ['patr', 'Patrulha da estrada', 'ronda', 4]], c: ['A chefe do bando', 'chegar', 'Ela já foi da patrulha.'], a: [['demorarem 4 tempos', 'a carga é vendida e some'], ['atacarem a barricada', 'o acampamento fica em alerta']] },
+  praga: { n: 'Praga de monstros', d: 'Algo assusta os bichos', b: ['selva', 'floresta', 'pantano'], rio: 1, l: [['gruta', 'O covil', 'A mãe está ferida.'], ['saqueado', 'Acampamento destruído', 'O diário diz o que atrai as feras.'], ['torre', 'Torre tombada', 'Um caçador preso lá dentro.'], ['lagoa', 'Bebedouro', 'Todas as feras passam por aqui.']], g: [['bicho', 'Feras famintas', 'caca', 6], ['bicho', 'Filhotes perdidos', 'busca', 3], ['viaj', 'Caçadores', 'ronda', 3]], c: ['A mãe das feras', 'lugar', 'Para de atacar se virem os filhotes de volta.'], a: [['levarem os filhotes ao covil', 'as feras param de atacar'], ['demorarem 3 tempos', 'as feras chegam à estrada']] },
+  tesouro: { n: 'Tesouro perdido', d: 'Um mapa rasgado em três', b: ['campo', 'costa', 'floresta'], l: [['ruina', 'Ruína do cofre', 'Precisa dos três pedaços do mapa.'], ['vigia', 'Torre do vigia', 'O primeiro pedaço do mapa.'], ['templo', 'Templo caído', 'O segundo pedaço, com armadilha.'], ['lagoa', 'Lagoa do afogado', 'O terceiro pedaço, no fundo.']], g: [['band', 'Caçadores rivais', 'busca', 4], ['mortos', 'Guardas do cofre', 'fica', 5], ['viaj', 'Mascate', 'ronda', 1]], c: ['O guardião do cofre', 'chegar', 'Não ataca quem mostra o mapa inteiro.'], a: [['demorarem 4 tempos', 'os rivais acham um pedaço'], ['falarem com o mascate', 'ele conta onde fica a torre']] },
+  aldeia: { n: 'A aldeia que mente', d: 'Todos sorriem demais', b: ['campo', 'floresta'], rio: 1, l: [['cemiterio', 'Cemitério novo', 'As covas estão vazias.'], ['aldeia', 'A aldeia', 'Ninguém fala do dia da festa.'], ['moinho', 'Moinho parado', 'A farinha tem ossos.'], ['cabana', 'Casa do expulso', 'O único que diz a verdade.']], g: [['patr', 'Vigias da aldeia', 'ronda', 3], ['mortos', 'Os que voltaram', 'busca', 4], ['viaj', 'Mercador perdido', 'busca', 1]], c: ['O prefeito verdadeiro', 'mandar', 'O que fala com vocês é outro.'], a: [['dormirem na aldeia', 'alguém entra no quarto à noite'], ['abrirem uma cova', 'os vigias passam a seguir o grupo']] },
+  cerco: { n: 'O forte cercado', d: 'Dois lados e pouco tempo', b: ['campo', 'montanha'], l: [['ruina', 'O forte', 'Há um túnel até a mina.'], ['batalha', 'Campo de batalha', 'Um mensageiro ainda respira.'], ['camp', 'Acampamento do cerco', 'O general quer desistir.'], ['mina', 'Mina velha', 'O túnel sai dentro do forte.']], g: [['band', 'Soldados do cerco', 'ronda', 6], ['patr', 'Defensores', 'fica', 4], ['bicho', 'Corvos e lobos', 'ronda', 4]], c: ['O general', 'chegar', 'Luta sozinho, por honra.'], a: [['demorarem 3 tempos', 'o forte cai'], ['salvarem o mensageiro', 'os defensores abrem o portão']] },
+  dragao: { n: 'O ninho no alto', d: 'O gado some, e o céu escurece', b: ['montanha', 'campo', 'neve'], l: [['ninho', 'O ninho', 'Há um ovo rachado.'], ['mina', 'Mina de prata', 'Os mineiros roubaram o ovo.'], ['aldeia', 'Aldeia queimada', 'Escondem o ovo no poço.'], ['vigia', 'Torre de vigia', 'O sino chama ou espanta a fera.']], g: [['bicho', 'Crias do dragão', 'caca', 3], ['viaj', 'Mineiros fugindo', 'foge', 4], ['band', 'Ladrões de ovos', 'busca', 3]], c: ['O dragão', 'tempo', 'Se devolverem o ovo, vai embora.'], a: [['devolverem o ovo', 'o dragão vai embora'], ['demorarem 4 tempos', 'o dragão ataca a aldeia']] },
+  mina: { n: 'O fundo da mina', d: 'Cavaram demais', b: ['montanha', 'cristais'], l: [['fossa', 'A fossa', 'O que mora aqui aprende vozes.'], ['mina', 'A mina', 'As vozes chamam pelo nome.'], ['camp', 'Acampamento dos mineiros', 'Só falta um deles.'], ['cristais', 'Geodo', 'O cristal cala as vozes.']], g: [['mortos', 'Mineiros sem voz', 'ronda', 5], ['viaj', 'Capataz e filhos', 'fica', 3], ['band', 'Compradores de cristal', 'busca', 4]], c: ['A voz do fundo', 'lugar', 'Fala com a voz de alguém do grupo.'], a: [['levarem um cristal', 'as vozes não alcançam o grupo'], ['demorarem 3 tempos', 'mais mineiros descem']] },
+  inverno: { n: 'Inverno sem fim', d: 'O frio vem de um lugar só', b: ['neve', 'tundra', 'geleira'], l: [['santuario', 'Santuário congelado', 'A chama apagou por dentro.'], ['cabana', 'Cabana do caçador', 'Há comida para um só.'], ['fontes', 'Fontes quentes', 'O único descanso seguro.'], ['carroca', 'Trenó quebrado', 'Levava a chama para o santuário.']], g: [['bicho', 'Matilha branca', 'caca', 5], ['viaj', 'Sobreviventes', 'busca', 3], ['mortos', 'Congelados que andam', 'ronda', 4]], c: ['O senhor do frio', 'lugar', 'Enfraquece perto de fogo grande.'], a: [['acenderem a chama', 'o frio recua uma parte do mapa'], ['demorarem 3 tempos', 'a nevasca fecha a estrada']] },
+  deserto: { n: 'A cidade sob a areia', d: 'O vento mostrou uma ponta', b: ['deserto', 'savana', 'sal'], l: [['templo', 'A ponta do templo', 'A porta abre de noite.'], ['ossada', 'Ossada gigante', 'O bando se esconde nela.'], ['lagoa', 'Oásis', 'A água cobra um favor.'], ['circulo', 'Relógio de pedra', 'Mostra a hora da porta.']], g: [['band', 'Saqueadores', 'busca', 5], ['viaj', 'Nômades', 'ronda', 4], ['bicho', 'Escorpiões', 'caca', 4]], c: ['O rei enterrado', 'mandar', 'Quer o nome de volta.'], a: [['demorarem 3 tempos', 'a areia cobre a porta'], ['ajudarem os nômades', 'eles guiam o grupo']] },
+  pantano: { n: 'O pântano que cobra', d: 'A bruxa tem um preço', b: ['pantano', 'manguezal', 'enxofre'], l: [['cabana', 'Casa da bruxa', 'Ela é a prisioneira, não a dona.'], ['circulo', 'Pedras do pacto', 'Os nomes riscados morreram.'], ['cemiterio', 'Cemitério afundado', 'As covas andam.'], ['carroca', 'Carroça atolada', 'Leva um presente para a bruxa.']], g: [['mortos', 'Afogados', 'ronda', 5], ['bicho', 'Coisas do lodo', 'caca', 4], ['viaj', 'Quem fez pacto', 'busca', 2]], c: ['O dono do pântano', 'lugar', 'Some quando riscam o nome dele.'], a: [['fizerem um pacto', 'o preço chega em 2 tempos'], ['riscarem um nome', 'a bruxa fica livre']] },
+  sonho: { n: 'A floresta que sonha', d: 'As coisas mudam de lugar', b: ['cogumelos', 'floresta', 'selva'], l: [['gigante', 'A árvore que dorme', 'Tudo aqui é o sonho dela.'], ['lagoa', 'Espelho d’água', 'Mostra o mapa verdadeiro.'], ['cabana', 'A mesma cabana', 'Aparece sempre no caminho.'], ['circulo', 'Roda de cogumelos', 'Entrar muda quem você parece.']], g: [['viaj', 'Gente que sonha', 'ronda', 4], ['bicho', 'Bichos trocados', 'busca', 4], ['culto', 'Guardas do sono', 'caca', 4]], c: ['O pesadelo', 'tempo', 'É o medo de quem o vê primeiro.'], a: [['fizerem muito barulho', 'a árvore se mexe e um lugar muda'], ['demorarem 3 tempos', 'o sonho vira pesadelo']] },
+  corrupcao: { n: 'A mancha que cresce', d: 'A terra adoece', b: ['corrompida', 'floresta', 'campo'], rio: 1, l: [['fenda', 'A fenda', 'Algo empurra de baixo.'], ['aldeia', 'Aldeia doente', 'O remédio piora tudo.'], ['camp', 'Acampamento dos curandeiros', 'Um deles espalha a mancha.'], ['santuario', 'Santuário limpo', 'A mancha não entra aqui.']], g: [['bicho', 'Bichos doentes', 'caca', 5], ['viaj', 'Curandeiros', 'ronda', 3], ['culto', 'Os que gostam', 'busca', 4]], c: ['O coração da mancha', 'chegar', 'Só sente dor na fenda.'], a: [['demorarem 2 tempos', 'a mancha toma mais uma parte'], ['acharem o culpado', 'a aldeia começa a melhorar']] },
+  naufragio: { n: 'O que o mar trouxe', d: 'Um navio sem ninguém', b: ['costa', 'campo', 'floresta'], l: [['vigia', 'Farol apagado', 'Apagaram de propósito.'], ['camp', 'Acampamento na praia', 'Os náufragos mentem.'], ['gruta', 'Gruta da maré', 'Só entra com a maré baixa.'], ['cabana', 'Casa do faroleiro', 'O diário para no dia do naufrágio.']], g: [['band', 'Piratas', 'busca', 5], ['viaj', 'Náufragos', 'fica', 4], ['mortos', 'Marinheiros afogados', 'ronda', 5]], c: ['O capitão', 'lugar', 'Ainda acha que está vivo.'], a: [['acenderem o farol', 'outro navio chega'], ['demorarem 3 tempos', 'a maré fecha a gruta']] },
+  torneio: { n: 'A grande caçada', d: 'Quem pega a fera primeiro?', b: ['savana', 'campo', 'floresta'], rio: 1, l: [['gruta', 'Toca da fera', 'A fera protege alguém.'], ['tribo', 'Acampamento dos caçadores', 'O prêmio é falso.'], ['lagoa', 'Bebedouro', 'A fera bebe aqui ao anoitecer.'], ['ossada', 'Ossada antiga', 'A última fera era maior.']], g: [['patr', 'Caçadores rivais', 'busca', 4], ['band', 'Trapaceiros', 'ronda', 3], ['bicho', 'Manada', 'foge', 6]], c: ['A fera', 'mandar', 'Entende o que as pessoas falam.'], a: [['demorarem 3 tempos', 'um rival acha a toca'], ['pouparem a fera', 'ela ajuda uma vez']] },
+  refugiados: { n: 'Quem foge de quê?', d: 'Uma fila de gente na estrada', b: ['campo', 'montanha', 'floresta'], rio: 1, l: [['posto', 'Posto fechado', 'O guarda recebe para não abrir.'], ['saqueado', 'Acampamento saqueado', 'Não foram bandidos.'], ['cabana', 'Abrigo', 'Cabem poucos.'], ['batalha', 'Onde tudo começou', 'As marcas não são de armas.']], g: [['viaj', 'Refugiados', 'foge', 6], ['patr', 'Guardas do posto', 'fica', 4], ['bicho', 'O que vem atrás', 'caca', 4]], c: ['O que vem atrás de todos', 'tempo', 'Segue o cheiro de uma pessoa só.'], a: [['demorarem 3 tempos', 'o perseguidor alcança a fila'], ['abrirem o posto', 'os refugiados passam']] },
+  estrela: { n: 'A estrela que caiu', d: 'Uma luz no meio da noite', b: ['campo', 'cristais', 'floresta'], l: [['cratera', 'A cratera', 'A estrela está viva.'], ['camp', 'Acampamento dos estudiosos', 'Querem abrir a estrela.'], ['aldeia', 'Aldeia acordada', 'Ninguém dorme desde a queda.'], ['circulo', 'Pedras antigas', 'Já caiu uma antes.']], g: [['culto', 'Adoradores da luz', 'busca', 5], ['band', 'Ladrões', 'busca', 4], ['bicho', 'Bichos que brilham', 'ronda', 4]], c: ['O que a estrela trouxe', 'lugar', 'Só quer voltar.'], a: [['demorarem 3 tempos', 'os estudiosos abrem a estrela'], ['falarem com ela', 'os bichos param de atacar']] },
+  prisao: { n: 'Fuga da mina', d: 'Alguém precisa sair de lá', b: ['montanha', 'deserto', 'campo'], l: [['mina', 'A mina-prisão', 'Um guarda quer fugir junto.'], ['posto', 'Posto dos guardas', 'As chaves ficam aqui.'], ['vigia', 'Torre de vigia', 'Vê a estrada inteira.'], ['gruta', 'Saída esquecida', 'Dá no fundo da mina.']], g: [['patr', 'Patrulha da prisão', 'ronda', 4], ['patr', 'Cães e tratadores', 'caca', 3], ['viaj', 'Fugitivos', 'foge', 3]], c: ['O carcereiro', 'mandar', 'Tem medo do escuro.'], a: [['soar o alarme', 'todas as patrulhas vêm'], ['demorarem 3 tempos', 'o prisioneiro é levado embora']] },
+  peregrinos: { n: 'Romaria perigosa', d: 'Levar todos vivos até o santuário', b: ['campo', 'floresta', 'montanha'], rio: 1, l: [['santuario', 'O santuário', 'O deus não responde faz tempo.'], ['barricada', 'Ponte vigiada', 'Cobram caro pela passagem.'], ['cemiterio', 'Cemitério dos romeiros', 'Os nomes são da romaria de hoje.'], ['fontes', 'Fonte que cura', 'Cura uma pessoa por dia.']], g: [['viaj', 'Os romeiros', 'busca', 6], ['band', 'Cobradores', 'fica', 4], ['bicho', 'Lobos', 'caca', 4]], c: ['O falso peregrino', 'mandar', 'Viaja junto desde o começo.'], a: [['um romeiro morrer', 'os outros querem voltar'], ['chegarem a tempo', 'o deus fala uma vez']] },
+  guerra: { n: 'Dois povos, um poço', d: 'A guerra começa amanhã', b: ['savana', 'deserto', 'campo'], l: [['lagoa', 'O poço', 'Está secando para os dois.'], ['tribo', 'Primeiro povo', 'A chefe quer paz.'], ['aldeia', 'Segundo povo', 'O filho da chefe está aqui.'], ['batalha', 'Campo da última guerra', 'Os dois lados perderam.']], g: [['patr', 'Guerreiros do primeiro povo', 'ronda', 4], ['patr', 'Guerreiros do segundo povo', 'ronda', 4], ['band', 'Quem lucra com a guerra', 'busca', 3]], c: ['Quem envenenou o poço', 'lugar', 'Vende armas aos dois lados.'], a: [['demorarem 3 tempos', 'os dois povos lutam no poço'], ['acharem o culpado', 'há uma trégua']] },
+  vulcao: { n: 'A montanha acorda', d: 'O chão está quente', b: ['lava', 'montanha', 'savana'], l: [['cratera', 'Boca nova', 'Alguém abriu com magia.'], ['santuario', 'Santuário do fogo', 'O selo está rachado.'], ['mina', 'Mina quente', 'Tem gente presa.'], ['aldeia', 'Aldeia na encosta', 'Não querem ir embora.']], g: [['bicho', 'Feras de fogo', 'caca', 4], ['viaj', 'Moradores teimosos', 'fica', 4], ['culto', 'Quem abriu a boca', 'busca', 4]], c: ['O fogo antigo', 'tempo', 'Dorme de novo se o selo fechar.'], a: [['demorarem 3 tempos', 'a lava corta a estrada'], ['fecharem o selo', 'o chão esfria']] },
+  fantasmas: { n: 'A última batalha', d: 'Os mortos lutam toda noite', b: ['campo', 'pantano', 'floresta'], l: [['batalha', 'O campo', 'Repetem a mesma hora.'], ['ruina', 'Forte dos vencidos', 'A ordem de parar nunca chegou.'], ['cemiterio', 'Cemitério sem nomes', 'Falta enterrar um.'], ['posto', 'Tenda do general', 'A ordem está na gaveta.']], g: [['mortos', 'Exército azul', 'ronda', 6], ['mortos', 'Exército vermelho', 'ronda', 6], ['band', 'Ladrões de túmulo', 'busca', 3]], c: ['O general sem cabeça', 'mandar', 'Obedece a quem ler a ordem.'], a: [['lerem a ordem', 'os mortos param'], ['demorarem 3 tempos', 'os mortos chegam à estrada']] },
+  contrabando: { n: 'Rota escondida', d: 'Alguém passa coisas à noite', b: ['costa', 'floresta', 'montanha'], rio: 1, l: [['gruta', 'Depósito', 'A carga não é o que parece.'], ['moinho', 'Moinho de fachada', 'As pás dão sinal.'], ['posto', 'Posto comprado', 'O capitão está na lista.'], ['cabana', 'Casa do barqueiro', 'Tem a lista de nomes.']], g: [['band', 'Contrabandistas', 'ronda', 4], ['patr', 'Guardas comprados', 'ronda', 3], ['viaj', 'Espiã', 'busca', 1]], c: ['Quem manda na rota', 'mandar', 'É alguém que já ajudou o grupo.'], a: [['demorarem 3 tempos', 'a carga vai embora'], ['pegarem a lista', 'o capitão tenta comprar o grupo']] },
+  jardim: { n: 'O jardim proibido', d: 'Uma flor que não devia existir', b: ['selva', 'cogumelos', 'floresta'], rio: 1, l: [['gigante', 'A flor-mãe', 'Respira.'], ['santuario', 'Estufa em ruínas', 'O jardineiro virou planta.'], ['camp', 'Coletores', 'Já estão infectados.'], ['fontes', 'Nascente', 'A água seca a flor.']], g: [['bicho', 'Plantas que andam', 'ronda', 5], ['viaj', 'Coletores', 'busca', 4], ['bicho', 'Enxame', 'caca', 6]], c: ['O jardineiro', 'chegar', 'Pede para ser cortado.'], a: [['colherem uma flor', 'as plantas passam a seguir o grupo'], ['levarem a água à flor', 'ela murcha']] },
+  gelo: { n: 'O que o gelo guarda', d: 'Há alguém lá dentro', b: ['geleira', 'neve', 'montanha'], l: [['gruta', 'Caverna azul', 'O gelo derrete com sangue.'], ['camp', 'Expedição', 'Já acharam e não contaram.'], ['torre', 'Torre soterrada', 'Avisa para não descongelar.'], ['ossada', 'Fera congelada', 'Os olhos seguem.']], g: [['viaj', 'Expedição', 'busca', 4], ['bicho', 'Ursos', 'ronda', 2], ['mortos', 'Guardas de gelo', 'fica', 4]], c: ['Quem estava no gelo', 'tempo', 'Não sabe que o tempo passou.'], a: [['demorarem 3 tempos', 'a expedição quebra o gelo'], ['lerem o aviso', 'sabem o ponto fraco']] },
+  caravana: { n: 'Escolta da caravana', d: 'Chegar ao outro lado', b: ['campo', 'deserto', 'savana'], rio: 1, l: [['posto', 'O destino', 'Esperam outra carga.'], ['carroca', 'Caravana de antes', 'Foi traída por dentro.'], ['camp', 'Pouso', 'O poço está envenenado.'], ['vigia', 'Torre do sinal', 'Alguém avisa os bandidos.']], g: [['viaj', 'A caravana', 'busca', 6], ['band', 'Bandidos', 'caca', 5], ['bicho', 'Abutres', 'ronda', 4]], c: ['O traidor', 'mandar', 'Está na caravana.'], a: [['pararem para dormir', 'alguém mexe na carga'], ['apagarem o sinal', 'os bandidos se perdem']] },
+  exilio: { n: 'A corte exilada', d: 'Uma rainha numa ruína', b: ['floresta', 'neve', 'campo'], l: [['ruina', 'A corte', 'Ela não é a rainha.'], ['cemiterio', 'Túmulo real', 'O caixão tem outro nome.'], ['tribo', 'Aliados', 'Querem algo em troca.'], ['cabana', 'A ama', 'Criou a verdadeira herdeira.']], g: [['patr', 'Guarda real', 'fica', 4], ['band', 'Assassinos', 'caca', 3], ['viaj', 'Nobres sem terra', 'ronda', 3]], c: ['O assassino da coroa', 'mandar', 'Serve à falsa rainha.'], a: [['contarem a verdade', 'a guarda se divide'], ['demorarem 4 tempos', 'os assassinos chegam']] },
+  maquina: { n: 'A máquina enterrada', d: 'O chão treme na hora certa', b: ['sal', 'deserto', 'montanha'], l: [['fossa', 'O coração da máquina', 'Ainda conta o tempo.'], ['torre', 'Braço tombado', 'Por dentro há um corredor.'], ['mina', 'Escavação', 'Ligaram sem querer.'], ['cristais', 'A pedra que move tudo', 'Tirar daqui para a máquina.']], g: [['patr', 'Sentinelas de metal', 'ronda', 4], ['viaj', 'Escavadores', 'foge', 4], ['band', 'Colecionadores', 'busca', 4]], c: ['O último guardião', 'chegar', 'Obedece a uma palavra antiga.'], a: [['demorarem 3 tempos', 'a máquina termina de contar'], ['tirarem a pedra', 'tudo para']] },
+  lua: { n: 'Noite de lua cheia', d: 'Um deles muda', b: ['floresta', 'campo', 'montanha'], rio: 1, l: [['aldeia', 'A aldeia', 'O ferreiro tem cicatriz nova.'], ['cabana', 'Casa isolada', 'As correntes são por dentro.'], ['cemiterio', 'Cemitério', 'Três covas em três luas.'], ['circulo', 'Altar da lua', 'A maldição passa para outro.']], g: [['patr', 'Milícia assustada', 'ronda', 5], ['bicho', 'Lobos', 'ronda', 4], ['viaj', 'Caçadora', 'busca', 1]], c: ['A fera da lua', 'tempo', 'De dia, é alguém querido na aldeia.'], a: [['anoitecer', 'a fera sai'], ['acusarem a pessoa errada', 'a milícia faz justiça sozinha']] },
+};
+/* ---------------------------------------------------------------
+   10h5c. PLANEJAR A REGIÃO (lote 489) — a janela em que o mestre monta a mini campanha: começar (de onde, o tamanho, quem
+   monta), montar (os lugares, os grupos, os chefes, os caminhos e os biomas no quadro) e criar. O plano em montagem fica
+   guardado neste navegador até virar cena; depois, mora na própria cena (sc.plano), e só o mestre recebe.
+   --------------------------------------------------------------- */
+const RegiaoUI = (() => {
+  const Q = RegiaoGen.Q, LUG = RegiaoGen.LUGARES;
+  const GRU = { band: ['Bandidos', '🗡', 1, 'Humanoide'], bicho: ['Feras', '🐗', 1, 'Fera'], mortos: ['Mortos-vivos', '💀', 1, 'Morto-vivo'], culto: ['Cultistas', '🕯', 1, 'Humanoide'], patr: ['Patrulha', '🛡', 0], viaj: ['Viajantes', '👥', 0], meu: ['Um grupo meu', '👣', 1] };
+  const COISA = { bau: ['Baú escondido', '📦'], npc: ['Uma pessoa', '💬'], pista: ['Pista', '📜'], perigo: ['Perigo', '⚠'], surp: ['Surpresa', '🔮'] };
+  const QUER = [['ronda', 'Rondar por perto'], ['caca', 'Caçar os jogadores'], ['foge', 'Evitar os jogadores'], ['fica', 'Ficar parado'], ['busca', 'Ir de lugar em lugar']];
+  const GAT = [['chegar', 'Quando chegarem na parte dele'], ['lugar', 'Quando acharem um lugar'], ['tempo', 'Depois de um tempo'], ['mandar', 'Só quando eu mandar']];
+  const PER = [[0, 'Fácil'], [1, 'Médio'], [2, 'Difícil']], VIDA = [120, 250, 500], VIAS = [['trilha', 'Trilha'], ['estrada', 'Estrada'], ['rio', 'Rio'], ['riacho', 'Riacho']];
+  const CORB = { floresta: '#3d6b3a', campo: '#7ea254', deserto: '#d8b36a', montanha: '#857f78', pantano: '#4a5a38', enxofre: '#a79a3c', neve: '#dfe8f0', selva: '#2c5a34', corrompida: '#5b3f66', lava: '#5a2f2a', cristais: '#8fb8cc', savana: '#b8a452', costa: '#86b27a', tundra: '#9aa79a', manguezal: '#3f6650', cogumelos: '#6d4f7c', sal: '#d9d4c8', geleira: '#b9dcea' };
+  const nomeBio = b => (Biomas.BIO[b] ? Biomas.BIO[b].n : b), info = p => (p.t === 'l' ? (p.k === 'cena' ? ['Uma cena minha', '🎬'] : LUG[p.k]) : p.t === 'c' ? ['Chefe secreto', '👹'] : p.t === 'x' ? COISA[p.k] : GRU[p.k]) || ['Surpresa', '🔮'];
+  const novoPlano = () => ({ v: 1, n: 5, Q, seed: 1 + Math.floor(Math.random() * 2147480000), ox: 0, oy: 0, bio: [], seca: false, pura: false, ps: [], li: [], ri: [], ac: [], tempo: 0, ini: null, nevoa: true, de: 'cena', como: 'auto', tema: 'culto', mist: true, prox: 1, nome: '' });
+  const CH = 'tinycats:regiao-rascunho';
+  let P = null, vivo = null, raiz = null, tela = 1, sel = null, modo = 'mover', liga = null, arma = null, hist = [], dica = '', viaT = 'trilha', bioT = 'campo', risco = null, fundo = null, pronta = null, abaP = 'l', filtro = '';
+  const guardaRasc = () => { if (!vivo) try { localStorage.setItem(CH, JSON.stringify(P)); } catch (e) { /* cheio: fica só na janela */ } };
+  const mudou = () => { pronta = null; fundo = null; guardaRasc(); };
+  const passo = () => { hist.push(JSON.stringify(P)); if (hist.length > 50) hist.shift(); };
+  const xy = b => [b % P.n, (b / P.n) | 0], dist = (a, b) => { const [p, q] = xy(a), [r, s] = xy(b); return Math.abs(p - r) + Math.abs(q - s); };
+  const achar = id => P.ps.find(p => p.id === id), novoId = () => P.prox++;
+  const origem = () => { const sc = Store.scene(); return P.de === 'cena' && sc && PixelMapa.valido(sc.px) ? sc : null; };
+  let hexDado = null;
+
+  /* ---- o "Monte para mim" ---- */
+  function biomaInicial() { if (P.de === 'hex' && hexDado && Biomas.BIO[hexDado]) return hexDado; const o = origem(); if (o) try { const b = Emenda.biomaDaBorda(o.px, 'l').id; if (Biomas.BIO[b]) return b; } catch (e) { /* segue */ } return P.como === 'auto' ? RegiaoTemas[P.tema].b[0] : 'floresta'; }
+  function espalhaBiomas(lista) {
+    const n = P.n, b0 = biomaInicial(); P.bio = Array(n * n).fill(b0); if (!P.mist) return;
+    const outros = [...new Set((lista || RegiaoTemas[P.tema].b).filter(b => b !== b0 && Biomas.BIO[b]))];
+    for (const b of outros) for (let v = 0; v < (n > 5 ? 2 : 1); v++) { const cx = Math.random() < 0.5 ? 0 : n - 1, cy = Math.floor(Math.random() * n), R = n * (0.28 + Math.random() * 0.2), virar = Math.random() < 0.5; for (let k = 0; k < n * n; k++) { const [x, y] = xy(k), [a, c] = virar ? [y, x] : [x, y]; if (Math.hypot(a - cx, c - cy) < R && k !== P.ini) P.bio[k] = b; } }
+  }
+  function monte() {
+    passo(); const T = RegiaoTemas[P.tema], n = P.n, pr = P.ps.filter(p => p.tr); P.nome = T.n; P.seed = 1 + Math.floor(Math.random() * 2147480000);
+    P.ini = P.de === 'cena' && origem() ? n * (n >> 1) + (n >> 1) : n * (n >> 1); espalhaBiomas();
+    const usado = new Set([P.ini, ...pr.filter(p => p.t === 'l').map(p => p.b)]), livre = [...Array(n * n).keys()].filter(b => !usado.has(b)).sort(() => Math.random() - 0.5), novos = [], meta = (n >> 1) + 1;
+    const o = origem(); if (o) { const mx = Math.ceil((o.cols / Q - 1) / 2), my = Math.ceil((o.rows / Q - 1) / 2), [a, b] = xy(P.ini); for (let k = livre.length - 1; k >= 0; k--) { const [x, y] = xy(livre[k]); if (Math.abs(x - a) <= mx && Math.abs(y - b) <= my) livre.splice(k, 1); } }
+    T.l.slice(0, n === 3 ? 3 : 4).forEach(([k, no, se], i) => { if (pr.some(p => p.no === no)) return; if (!i) livre.sort((a, b) => Math.min(dist(b, P.ini), meta) - Math.min(dist(a, P.ini), meta) || Math.random() - 0.5); const j = livre.findIndex(b => novos.every(p => dist(p.b, b) > (n > 3 ? 1 : 0))); const b = livre.splice(Math.max(0, j), 1)[0]; if (b == null) return; novos.push({ id: novoId(), t: 'l', k, no, se, pe: i ? 1 : 2, b }); livre.sort(() => Math.random() - 0.5); });
+    const lug = pr.filter(p => p.t === 'l').concat(novos), fim = novos[0] || lug[0], solto = () => { const l = [...Array(n * n).keys()].filter(b => dist(b, P.ini) > 1); return l[Math.floor(Math.random() * l.length)]; };
+    for (const [k, no, q, qt] of T.g) if (!pr.some(p => p.no === no)) novos.push({ id: novoId(), t: 'g', k, no, se: '', pe: GRU[k][2], b: q === 'fica' && lug.length ? lug[Math.floor(Math.random() * lug.length)].b : solto(), q, qt });
+    if (T.c && fim && !pr.some(p => p.t === 'c')) novos.push({ id: novoId(), t: 'c', k: 'chefe', no: T.c[0], se: T.c[2], pe: 2, vida: VIDA[2], b: fim.b, g: T.c[1], gv: T.c[1] === 'tempo' ? 4 : T.c[1] === 'lugar' ? fim.id : 0 });
+    P.ps = pr.concat(novos); const ordem = P.ps.filter(p => p.t === 'l').sort((a, b) => dist(a.b, P.ini) - dist(b.b, P.ini)); P.li = []; let ant = 'ini'; ordem.forEach((p, i) => { const de = i && dist(ordem[i - 1].b, p.b) > dist(P.ini, p.b) + 1 ? 'ini' : ant; P.li.push([de, p.id, i === 0 ? 'estrada' : 'trilha']); ant = p.id; });
+    P.ri = []; if (T.rio) { const S = n * Q, dei = Math.random() < 0.5, l = S * (0.2 + Math.random() * 0.6), pts = [0, 1, 2, 3, 4].map(i => [l + (Math.random() - 0.5) * Q * 1.3, -1 + (S + 2) * i / 4]); P.ri.push({ t: 'rio', pts: pts.map(([a, b]) => (dei ? [b, a] : [a, b]).map(v => Math.round(v * 10) / 10)) }); }
+    P.ac = T.a.map(a => a.slice()); sel = null; mudou(); pinta();
+  }
+
+  /* ---- a janela ---- */
+  function abrir(o) {
+    o = o || {}; const sc = Store.scene(); if (!isGM()) return;
+    vivo = o.vivo ? sc : null; hist = []; sel = null; modo = 'mover'; liga = null; arma = null; dica = ''; pronta = null; fundo = null; filtro = ''; abaP = 'l';
+    if (vivo) { P = JSON.parse(JSON.stringify(sc.plano)); tela = 2; if (o.sel) sel = o.sel; }
+    else { let r = null; try { r = JSON.parse(localStorage.getItem(CH)); } catch (e) { r = null; } P = Object.assign(novoPlano(), r && r.v === 1 && !o.hex ? r : null); hexDado = o.hex ? (Biomas.BIO[o.hex] ? o.hex : 'campo') : null; if (hexDado) P.de = 'hex'; else if (P.de === 'hex') P.de = 'cena'; if (!origem() && P.de === 'cena') P.de = 'livre'; tela = r && !o.hex && P.ps.length ? 2 : 1; if (tela === 2) dica = 'O plano que você estava montando.'; }
+    raiz = h('div', { class: 'rgp', id: 'rgp' }); UI.modal({ title: vivo ? 'O plano da região' : 'Planejar a região', cls: 'rgp-modal', body: raiz, onCancel: () => { raiz = null; } }); pinta();
+  }
+  const vivaJanela = () => raiz && document.body.contains(raiz);
+  function pinta() { if (!vivaJanela()) return; raiz.replaceChildren(tela === 1 ? comeco() : quadro()); if (tela === 2) desenhaFundo(); }
+  const bt = (txt, fn, o) => h('button', Object.assign({ type: 'button', class: 'rgp-b' + (o && o.p ? ' p' : '') + (o && o.on ? ' on' : '') + (o && o.s ? ' s' : ''), onclick: fn }, o && o.id ? { id: o.id } : null, o && o.dis ? { disabled: true } : null, o && o.on != null ? { 'aria-pressed': String(!!o.on) } : null), txt);
+  const seg = (v, ops, fn) => h('div', { class: 'rgp-seg' }, ops.map(([k, t]) => bt(t, () => fn(k), { on: v === k })));
+  const cartoes = (v, ops, fn, cls) => h('div', { class: 'rgp-ops ' + (cls || '') }, ops.map(([k, t, d]) => h('button', { type: 'button', class: 'rgp-c' + (v === k ? ' on' : ''), 'data-k': String(k), 'aria-pressed': String(v === k), onclick: () => fn(k) }, h('b', {}, t), d ? h('small', {}, d) : null)));
+
+  function comeco() {
+    const o = Store.scene(), temCena = o && PixelMapa.valido(o.px), S = P.n * Q, cabe = !temCena || (o.cols <= S - 8 && o.rows <= S - 8), poe = (k, v) => { P[k] = v; mudou(); pinta(); };
+    if (!temCena && P.de === 'cena') P.de = 'livre';
+    return h('div', { class: 'rgp-1' },
+      h('h3', {}, 'De onde começa?'), cartoes(P.de, [temCena ? ['cena', 'Desta cena', cabe ? `"${o.name}" fica no meio, e o mapa cresce em volta` : 'Ela é grande: escolha um tamanho maior'] : null, hexDado ? ['hex', 'Do hexágono do Mapa-múndi', 'Começa em ' + nomeBio(hexDado).toLowerCase()] : null, ['livre', 'De um mapa novo', 'Os jogadores chegam pela borda']].filter(Boolean), v => poe('de', v)),
+      h('h3', {}, 'Qual o tamanho?'), cartoes(P.n, [[3, 'Pequena', '3 × 3, uma sessão'], [5, 'Média', '5 × 5, o padrão'], [7, 'Grande', '7 × 7, várias sessões']], v => { P.n = v; P.ps = []; P.li = []; P.ri = []; P.bio = []; mudou(); pinta(); }),
+      h('h3', {}, 'Quem monta?'), cartoes(P.como, [['auto', 'Monte para mim', 'O site propõe, você muda o que quiser'], ['vazio', 'Começo vazio', 'Você põe cada coisa']], v => poe('como', v)),
+      P.como === 'auto' ? [h('h3', {}, 'Sobre o que é a história?'), cartoes(P.tema, Object.entries(RegiaoTemas).map(([k, t]) => [k, t.n, t.d]), v => poe('tema', v), 'tres')] : null,
+      h('div', { class: 'rgp-pe' }, P.ps.length ? bt('Voltar ao plano que eu tinha', () => { tela = 2; pinta(); }) : null, bt('Abrir o plano', () => { if (P.de === 'cena' && !cabe) { UI.toast('Esta cena não cabe nesse tamanho. Escolha um maior.'); return; } hist = []; if (P.como === 'auto') { P.ps = []; monte(); hist = []; dica = 'Esta é a proposta. Arraste o que quiser mudar.'; } else { P.ps = []; P.li = []; P.ri = []; P.ac = []; P.nome = 'Região nova'; P.ini = P.de === 'cena' ? P.n * (P.n >> 1) + (P.n >> 1) : P.n * (P.n >> 1); P.bio = Array(P.n * P.n).fill(biomaInicial()); mudou(); dica = 'Arraste um lugar ou um grupo para o mapa.'; } tela = 2; pinta(); }, { p: true, id: 'rgp-vai' })));
+  }
+
+  const paleta = () => (abaP === 'l' ? Object.entries(LUG).map(([k, d]) => ['l', k, d[0], d[1]]).concat([['l', 'cena', 'Uma cena minha', '🎬']]) : abaP === 'g' ? Object.entries(GRU).map(([k, d]) => ['g', k, d[0], d[1]]).concat([['c', 'chefe', 'Chefe secreto', '👹']]) : Object.entries(COISA).map(([k, d]) => ['x', k, d[0], d[1]]));
+  function quadro() {
+    const n = P.n, fixo = !!vivo, l = filtro.trim().toLowerCase();
+    const abas = h('div', { class: 'rgp-seg abas' }, [['l', 'Lugares'], ['g', 'Grupos'], ['x', 'Outros']].map(([k, t]) => bt(t, () => { abaP = k; filtro = ''; pinta(); }, { on: abaP === k, s: true })));
+    const itens = h('div', { class: 'rgp-itens' }, paleta().filter(i => !l || i[2].toLowerCase().includes(l)).map(([t, k, nome, ic]) => h('button', { type: 'button', class: 'rgp-i' + (arma && arma.k === k ? ' on' : ''), 'data-k': k, onpointerdown: e => arrasta(e, { t, k, ic }, null), onclick: e => { if (e.detail === 0) armar(t, k); } }, h('span', { class: 'rgp-ic' }, ic), nome)));
+    const pal = h('div', { class: 'rgp-pal' }, abas, itens);
+    const ferr = [['mover', 'Mover'], ...(fixo ? [] : [['ligar', 'Ligar lugares'], ['riscar', 'Riscar caminho'], ['bioma', 'Pintar bioma']])].map(([k, t]) => bt(t, () => { modo = k; liga = null; arma = null; dica = { mover: '', ligar: 'Clique num lugar e depois no outro.', riscar: 'Escolha o tipo e risque no mapa, segurando o botão.', bioma: 'Escolha o bioma e pinte as partes do mapa.' }[k]; pinta(); }, { on: modo === k, s: true, id: 'rgp-m-' + k }));
+    const barra = h('div', { class: 'rgp-bar' }, fixo ? null : bt('Monte para mim', () => { P.como = 'auto'; dica = 'Outra proposta. O que estava travado ficou.'; monte(); }, { p: true, s: true, id: 'rgp-monte' }), ferr, bt('Desfazer', () => { const v = hist.pop(); if (v) { P = JSON.parse(v); sel = null; mudou(); pinta(); } }, { s: true, dis: !hist.length, id: 'rgp-desf' }));
+    const extra = modo === 'riscar' || modo === 'ligar' ? h('div', { class: 'rgp-bar' }, VIAS.slice(0, modo === 'ligar' ? 2 : 4).map(([k, t]) => bt(t, () => { viaT = k; pinta(); }, { on: viaT === k, s: true }))) : modo === 'bioma' ? h('div', { class: 'rgp-bar bio' }, Biomas.LISTA.map(b => h('button', { type: 'button', class: 'rgp-bio' + (bioT === b.id ? ' on' : ''), 'data-b': b.id, 'aria-pressed': String(bioT === b.id), onclick: () => { bioT = b.id; pinta(); } }, h('i', { style: { background: CORB[b.id] || '#777' } }), b.n))) : null;
+    const cv = h('canvas', { width: n * Q * 3, height: n * Q * 3, 'aria-hidden': 'true' }), grade = h('div', { class: 'rgp-grade', style: { gridTemplate: `repeat(${n},1fr)/repeat(${n},1fr)` } }, [...Array(n * n).keys()].map(b => h('button', { type: 'button', class: 'rgp-bl', 'data-b': b, 'aria-label': `Parte ${b % n + 1}, ${((b / n) | 0) + 1}: ${nomeBio(P.bio[b])}`, onclick: () => { if (arma) poe(arma.t, arma.k, b); else if (modo === 'mover') { sel = null; pinta(); } } })));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `0 0 ${n * Q} ${n * Q}`); svg.innerHTML = linhas();
+    const mapa = h('div', { class: 'rgp-mapa n' + n + ' m-' + modo, id: 'rgp-mapa' }, cv, grade, svg, pinos()); mapa.addEventListener('pointerdown', e => noMapa(e, mapa, svg));
+    const falta = fixo ? null : h('div', { class: 'rgp-acao' }, bt('Começar de novo', () => { tela = 1; pinta(); }, { s: true }), bt('Ver o mapa', () => gerar(false), { s: true, id: 'rgp-ver' }), bt('Criar a região', () => gerar(true), { p: true, s: true, id: 'rgp-criar' }));
+    return h('div', { class: 'rgp-2' }, pal, h('div', { class: 'rgp-meio' }, barra, extra, h('div', { class: 'rgp-cx' }, mapa), h('div', { class: 'rgp-dica', role: 'status', id: 'rgp-dica' }, dica)), h('div', { class: 'rgp-lado', id: 'rgp-lado' }, lado(), fixo ? h('div', { class: 'rgp-acao' }, bt('Guardar', guardar, { p: true, s: true, id: 'rgp-guarda' })) : falta));
+  }
+  const pt = id => { const F = P.fo && P.fo[id]; if (F && vivo) return [F[0] - (P.ox || 0), F[1] - (P.oy || 0)]; const b = id === 'ini' ? P.ini : (achar(id) || {}).b; return b == null ? null : RegiaoGen.centro(P, b); };
+  const linhas = () => { const cor = { rio: '#6cb7ea', riacho: '#6cb7ea', estrada: '#e8c178', trilha: '#e8c178' }, z = P.n / 5, d = (p, t) => `<path d="${p}" fill="none" stroke="#14100a" stroke-width="${(t === 'estrada' || t === 'rio' ? 3.6 : 2.6) * z}"/><path d="${p}" fill="none" stroke="${cor[t]}" stroke-width="${(t === 'estrada' || t === 'rio' ? 2.2 : 1.3) * z}" ${t === 'trilha' ? `stroke-dasharray="${3 * z} ${2.4 * z}"` : ''}/>`; return vivo ? '' : pronta && !risco ? '' : (P.ri || []).map(r => d('M' + RegiaoGen.alisa(r.pts).map(p => p.join(' ')).join('L'), r.t)).join('') + P.li.map(([a, b, t]) => { const p = pt(a), q = pt(b); return p && q ? d(`M${p.join(' ')}L${q.join(' ')}`, t || 'trilha') : ''; }).join('') + (risco ? d('M' + risco.map(p => p.join(' ')).join('L'), viaT) : ''); };
+  function pinos() {
+    const n = P.n, S = n * Q, c = {}, um = (p, cls, x, y) => { const id = p === 'ini' ? 'ini' : p.id, no = p === 'ini' ? 'Chegada' : p.no; return h('button', { type: 'button', class: 'rgp-pin ' + cls + (sel === id || liga === id ? ' sel' : ''), 'data-id': id, style: { left: x + '%', top: y + '%' }, 'aria-label': no, onpointerdown: e => { e.stopPropagation(); arrasta(e, null, p); }, onclick: e => { if (e.detail === 0) toca(p); } }, h('span', { class: 'rgp-ic' }, p === 'ini' ? '📍' : info(p)[1]), h('span', { class: 'rgp-nm' + (x < 15 ? ' e' : x > 85 ? ' d' : '') }, no)); };
+    const l = P.ps.map(p => { const [bx, by] = xy(p.b); if (p.t === 'l') { const [x, y] = pt(p.id); return um(p, 'l', x / S * 100, y / S * 100 - 8 / n); } const i = c[p.b] = (c[p.b] == null ? -1 : c[p.b]) + 1; return um(p, p.t + (p.t === 'g' && !(p.pe > 0) ? ' paz' : ''), (bx + 0.19 + (i % 3) * 0.31) * 100 / n, (by + 0.84 - Math.floor(i / 3) * 0.3) * 100 / n); });
+    if (P.ini != null) { const [x, y] = xy(P.ini); l.push(um('ini', 'ini', (x + 0.5) * 100 / n, (y + (P.ps.some(p => p.t === 'l' && p.b === P.ini) ? 0.14 : 0.42)) * 100 / n)); } return l;
+  }
+  const armar = (t, k) => { arma = arma && arma.k === k ? null : { t, k }; modo = 'mover'; dica = arma ? 'Agora clique na parte do mapa.' : ''; pinta(); };
+  const parteEm = e => { const m = raiz.querySelector('#rgp-mapa'); if (!m) return null; const r = m.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; return x >= 0 && y >= 0 && x < 1 && y < 1 ? Math.floor(y * P.n) * P.n + Math.floor(x * P.n) : null; };
+  function arrasta(e, novo, p) {
+    if (e.button) return; if (p && modo === 'bioma') return; e.preventDefault(); const x0 = e.clientX, y0 = e.clientY; let f = null;
+    const mv = v => { if (!f && Math.hypot(v.clientX - x0, v.clientY - y0) < 7) return; if (!f) { f = h('div', { class: 'rgp-fant' }, novo ? novo.ic : p === 'ini' ? '📍' : info(p)[1]); document.body.append(f); } f.style.left = v.clientX + 'px'; f.style.top = v.clientY + 'px'; const b = parteEm(v); raiz.querySelectorAll('.rgp-bl').forEach(q => q.classList.toggle('alvo', +q.dataset.b === b)); };
+    const fim = v => { removeEventListener('pointermove', mv); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); if (f) f.remove(); if (!vivaJanela() || v.type !== 'pointerup') return; if (f) { const b = parteEm(v); if (b == null) return pinta(); if (novo) poe(novo.t, novo.k, b); else leva(p, b); } else if (novo) armar(novo.t, novo.k); else toca(p); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+  }
+  const preso = p => vivo && p !== 'ini' && p.t === 'l' && P.fo && P.fo[p.id];
+  function toca(p) {
+    const id = p === 'ini' ? 'ini' : p.id; if (modo === 'ligar') { if (p !== 'ini' && p.t !== 'l') { dica = 'O caminho liga lugares.'; return pinta(); } if (vivo) { dica = 'O mapa já foi feito: use o pincel das Cenas para novas estradas.'; return pinta(); } if (liga == null) { liga = id; dica = 'Agora clique no outro lugar.'; } else if (liga !== id) { passo(); const i = P.li.findIndex(([a, b]) => (a === liga && b === id) || (a === id && b === liga)); if (i < 0) P.li.push([liga, id, viaT === 'estrada' ? 'estrada' : 'trilha']); else P.li.splice(i, 1); dica = i < 0 ? 'Ligados.' : 'Caminho tirado.'; liga = null; mudou(); } else liga = null; return pinta(); }
+    sel = id; pinta();
+  }
+  function leva(p, b) { if (preso(p) || (vivo && p === 'ini')) { dica = 'Este lugar já está no mapa. Os grupos e os chefes você pode mover.'; return pinta(); } if (p !== 'ini' && p.t === 'l' && P.ps.some(q => q !== p && q.t === 'l' && q.b === b)) { dica = 'Já tem um lugar aí. Cabe um por parte.'; return pinta(); } passo(); if (p === 'ini') P.ini = b; else p.b = b; dica = ''; if (p === 'ini' || p.t === 'l') mudou(); else guardaRasc(); pinta(); }
+  function poe(t, k, b) {
+    if (t === 'l' && P.ps.some(q => q.t === 'l' && q.b === b)) { dica = 'Já tem um lugar aí. Cabe um por parte.'; return pinta(); }
+    passo(); const p = { id: novoId(), t, k, no: info({ t, k })[0], se: '', pe: 1, b }; if (t === 'g') Object.assign(p, { q: 'ronda', qt: 4, pe: GRU[k][2] }); if (t === 'c') Object.assign(p, { pe: 2, vida: VIDA[2], g: 'chegar', gv: 0 }); if (t === 'l' && k === 'cena') { const l = minhas(); if (!l.length) { hist.pop(); dica = 'Nenhuma outra cena em pixel que caiba (até 60 quadrados).'; arma = null; return pinta(); } p.cena = l[0].id; p.no = l[0].name; }
+    P.ps.push(p); sel = p.id; arma = null; dica = ''; if (t === 'l') mudou(); else guardaRasc(); pinta();
+  }
+  const minhas = () => Store.S.order.map(id => Store.S.scenes[id]).filter(s => s && s.id !== Store.S.current && PixelMapa.valido(s.px) && s.cols <= 60 && s.rows <= 60 && !s.plano && (typeof Nuvem === 'undefined' || !Nuvem.naVista || Nuvem.naVista(s.id)));
+  function noMapa(e, mapa, svg) {
+    if (e.button || (modo !== 'riscar' && modo !== 'bioma')) return; e.preventDefault(); const S = P.n * Q, r = mapa.getBoundingClientRect(), em = v => [clamp((v.clientX - r.left) / r.width * S, -1, S + 1), clamp((v.clientY - r.top) / r.height * S, -1, S + 1)].map(z => Math.round(z * 10) / 10);
+    passo(); let mexeu = false; if (modo === 'riscar') risco = [em(e)]; const pint = v => { const b = parteEm(v); if (b != null && P.bio[b] !== bioT) { P.bio[b] = bioT; mexeu = true; fundo = null; desenhaFundo(); } }; if (modo === 'bioma') pint(e);
+    const mv = v => { if (modo === 'bioma') return pint(v); const p = em(v), u = risco[risco.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) > 2.5) { risco.push(p); svg.innerHTML = linhas(); } };
+    const fim = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); if (modo === 'riscar') { const l = risco; risco = null; if (l.length > 2) { const m = 5, n = l.length - 1, est = p => p.map(v => (v < m ? -1 : v > S - m ? S + 1 : v)); l[0] = est(l[0]); l[n] = est(l[n]); P.ri.push({ t: viaT, pts: l }); mexeu = true; } else dica = 'Risque segurando o botão do mouse.'; } if (mexeu) mudou(); else hist.pop(); pinta(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+  }
+  // o fundo do quadro: o mapa de verdade, quando já foi feito; antes, um rascunho com a cor de cada bioma
+  function desenhaFundo() {
+    const cv = raiz && raiz.querySelector('#rgp-mapa canvas'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width; g.imageSmoothingEnabled = true;
+    const real = vivo || pronta; if (real) { const im = PixelMapa.canvasDe(real); if (im) { const k = im.width / real.cols; g.drawImage(im, (P.ox || 0) * k, (P.oy || 0) * k, P.n * Q * k, P.n * Q * k, 0, 0, W, W); return; } }
+    if (!fundo) { fundo = document.createElement('canvas'); const N = P.n * Q * 2; fundo.width = fundo.height = N; const f = fundo.getContext('2d'), im = f.createImageData(N, N), D = RegiaoGen.dono(P), nz = RegiaoGen.ruido(P.seed + 9), cor = {}; for (const b in CORB) cor[b] = [1, 3, 5].map(i => parseInt(CORB[b].slice(i, i + 2), 16)); const MATA = { floresta: 0.5, selva: 0.62, pantano: 0.4, campo: 0.2, savana: 0.14, costa: 0.2, manguezal: 0.45, cogumelos: 0.4, neve: 0.22, montanha: 0.16, corrompida: 0.25, tundra: 0.1 };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const b = P.bio[D(x / 2, y / 2)], c = cor[b] || [90, 120, 80], v = 0.86 + nz(x / 9, y / 9) * 0.22 + (nz(x * 1.7, y * 1.7) - 0.5) * 0.1, m = nz(x / 5 + 40, y / 5) < (MATA[b] || 0) && nz(x / 1.6, y / 1.6 + 9) < 0.55 ? 0.72 : 1, i = (y * N + x) * 4; im.data[i] = c[0] * v * m; im.data[i + 1] = c[1] * v * m; im.data[i + 2] = c[2] * v * m; im.data[i + 3] = 255; } f.putImageData(im, 0, 0); }
+    g.imageSmoothingEnabled = false; g.drawImage(fundo, 0, 0, W, W); const o = origem(); if (o && P.ini != null) { try { const im = PixelMapa.canvasDe(o), [X, Y] = RegiaoGen.centro(P, P.ini), S = P.n * Q, x = clamp(X, o.cols / 2, S - o.cols / 2) - o.cols / 2, y = clamp(Y, o.rows / 2, S - o.rows / 2) - o.rows / 2; if (im) g.drawImage(im, x * 3, y * 3, o.cols * 3, o.rows * 3); } catch (e) { /* sem a miniatura */ } }
+  }
+
+  /* ---- o painel do lado ---- */
+  const campo = (t, el) => h('label', { class: 'rgp-f' }, h('span', {}, t), el);
+  function lado() {
+    const p = achar(sel); if (!p) return resumo(); const mu = (k, v) => { passo(); p[k] = v; guardaRasc(); pinta(); }, tx = (k, ph, area) => h(area ? 'textarea' : 'input', { class: 'in' + (area ? ' area' : ''), id: 'rgp-' + k, placeholder: ph || '', maxlength: area ? 600 : 60, rows: area ? 3 : null, value: p[k] || '', 'data-enter': 'proprio', onchange: e => mu(k, e.target.value) });
+    const sel2 = (v, ops, fn, id) => { const s = h('select', { class: 'in', id, onchange: e => fn(e.target.value) }, ops.map(([k, t]) => h('option', { value: k, selected: String(v) === String(k) ? true : null }, t))); return s; };
+    const best = () => { const l = typeof Fichas !== 'undefined' && Fichas.listaBest ? Fichas.listaBest().sort((a, b) => a.nome.localeCompare(b.nome)) : []; return l.length ? campo('Do Bestiário', sel2(p.best || '', [['', 'Não ligar']].concat(l.map(e => [e.id, e.nome])), v => mu('best', v || undefined), 'rgp-best')) : null; };
+    const lugares = P.ps.filter(q => q.t === 'l'), noMapa_ = preso(p);
+    return h('div', { class: 'rgp-det' }, h('div', { class: 'rgp-tit' }, h('span', { class: 'rgp-ic' }, info(p)[1]), h('h3', {}, p.no || info(p)[0])), campo('Nome', tx('no', info(p)[0])),
+      p.t === 'l' && !noMapa_ ? campo('O que é', sel2(p.k, Object.entries(LUG).map(([k, d]) => [k, d[0]]).concat([['cena', 'Uma cena minha']]), v => { passo(); p.k = v; if (v === 'cena' && !p.cena) { const m = minhas(); if (m.length) p.cena = m[0].id; else p.k = 'ruina'; } mudou(); pinta(); }, 'rgp-k')) : null,
+      p.k === 'cena' && !noMapa_ ? campo('Qual cena', sel2(p.cena, minhas().map(s => [s.id, s.name]), v => { passo(); p.cena = v; p.no = (Store.S.scenes[v] || {}).name || p.no; mudou(); pinta(); }, 'rgp-cena')) : null,
+      p.t === 'g' && p.k === 'meu' ? null : null, campo('Perigo', seg(p.pe, PER, v => { passo(); p.pe = v; if (p.t === 'c') p.vida = VIDA[v]; guardaRasc(); pinta(); })),
+      p.t === 'g' ? [campo('O que eles querem?', sel2(p.q, QUER, v => mu('q', v), 'rgp-q')), campo('Quantos são?', seg(p.qt, [1, 2, 3, 4, 6, 8, 12].map(v => [v, String(v)]), v => mu('qt', v))), best()] : null,
+      p.t === 'c' ? [campo('Quando aparece?', sel2(p.g, GAT, v => { passo(); p.g = v; p.gv = v === 'tempo' ? 3 : v === 'lugar' ? (lugares[0] || {}).id || 0 : 0; guardaRasc(); pinta(); }, 'rgp-g')), p.g === 'tempo' ? campo('Depois de quantos tempos?', seg(p.gv, [1, 2, 3, 4, 6].map(v => [v, String(v)]), v => mu('gv', v))) : p.g === 'lugar' ? campo('Qual lugar?', sel2(p.gv, lugares.map(q => [q.id, q.no]), v => mu('gv', +v), 'rgp-gv')) : null, campo('Vida', h('input', { class: 'in', type: 'number', min: 1, max: 99999, id: 'rgp-vida', value: p.vida, 'data-enter': 'proprio', onchange: e => mu('vida', clamp(Math.round(+e.target.value) || VIDA[p.pe], 1, 99999)) })), best()] : null,
+      campo(p.t === 'x' && p.k === 'pista' ? 'O que a pista diz (só você vê)' : 'Segredo (só você vê)', tx('se', 'Não sei ainda', true)),
+      h('div', { class: 'rgp-bar' }, vivo ? null : bt(p.tr ? '🔒 Travado' : '🔓 Travar', () => mu('tr', p.tr ? undefined : 1), { on: !!p.tr, s: true }), noMapa_ ? null : bt('Tirar do mapa', () => { passo(); P.ps = P.ps.filter(q => q !== p); P.li = P.li.filter(l => l[0] !== p.id && l[1] !== p.id); sel = null; if (p.t === 'l') mudou(); else guardaRasc(); pinta(); }, { s: true }), bt('Fechar', () => { sel = null; pinta(); }, { s: true })), vivo ? null : h('p', { class: 'rgp-n' }, 'Travado não muda quando você usa “Monte para mim” de novo.'));
+  }
+  function resumo() {
+    const poeAc = () => { const a = raiz.querySelector('#rgp-se-ac').value.trim(), b = raiz.querySelector('#rgp-en-ac').value.trim(); if (!a || !b) { UI.toast('Escreva o “se” e o “então”.'); return; } passo(); P.ac.push([a.slice(0, 160), b.slice(0, 160)]); guardaRasc(); pinta(); }, lig = (k, t, d) => h('button', { type: 'button', class: 'rgp-lig' + (P[k] ? ' on' : ''), id: 'rgp-o-' + k, 'aria-pressed': String(!!P[k]), onclick: () => { passo(); P[k] = !P[k]; if (k === 'nevoa') guardaRasc(); else mudou(); pinta(); } }, h('i', {}), h('span', {}, t, d ? h('small', {}, d) : null));
+    return h('div', { class: 'rgp-det' }, campo('Nome da região', h('input', { class: 'in', id: 'rgp-nome', maxlength: 60, value: P.nome || '', 'data-enter': 'proprio', onchange: e => { passo(); P.nome = e.target.value; guardaRasc(); } })),
+      vivo ? null : h('details', { class: 'rgp-dt', open: !!P._ab, ontoggle: e => { P._ab = e.target.open; } }, h('summary', {}, 'Como o mapa é feito'), lig('nevoa', 'Revelar aos poucos', 'O mapa aparece onde os jogadores passam'), lig('seca', 'Biomas com corte seco', 'Desligado: um bioma entra no outro'), lig('pura', 'Biomas puros', 'Sem manchas do bioma vizinho'), lig('mist', 'Misturar biomas na proposta', 'O “Monte para mim” usa vários')),
+      !vivo && P.ri.length ? h('details', { class: 'rgp-dt' }, h('summary', {}, `Caminhos riscados (${P.ri.length})`), P.ri.map((r, i) => h('div', { class: 'rgp-ac' }, (VIAS.find(v => v[0] === r.t) || ['', 'Caminho'])[1], ' ', bt('Tirar', () => { passo(); P.ri.splice(i, 1); mudou(); pinta(); }, { s: true })))) : null,
+      h('h3', {}, 'Se acontecer, então…'), P.ac.map((a, i) => h('div', { class: 'rgp-ac' }, h('b', {}, 'Se '), a[0], ', ', h('b', {}, 'então '), a[1], '. ', bt('Tirar', () => { passo(); P.ac.splice(i, 1); guardaRasc(); pinta(); }, { s: true }))),
+      h('div', { class: 'rgp-ac novo' }, h('input', { class: 'in', id: 'rgp-se-ac', placeholder: 'Se… (demorarem 2 tempos)', 'aria-label': 'Se', 'data-enter': 'proprio' }), h('input', { class: 'in', id: 'rgp-en-ac', placeholder: 'Então… (os bandidos acham o templo)', 'aria-label': 'Então', 'data-enter': 'proprio' }), bt('Pôr na lista', poeAc, { s: true })));
+  }
+
+  /* ---- gerar ---- */
+  async function gerar(criar) {
+    if (pronta && !criar) { pinta(); return; } const cx = h('div', { class: 'rgp-anda' }, h('b', {}, 'Desenhando o mapa…'), h('span', {}, ''), h('div', { class: 'rgp-tr' }, h('i', {}))); raiz.append(cx); const meu = P;
+    let sc = pronta; try { if (!sc) { const pl = JSON.parse(JSON.stringify(P)); sc = await RegiaoGen.monta(pl, (P.nome || 'Região').slice(0, 60), (t, u) => { cx.children[1].textContent = t; cx.querySelector('i').style.width = Math.round(u * 100) + '%'; }, origem(), (origem() || {}).tone); meu.fo = pl.fo; } } catch (e) { console.error(e); sc = null; }
+    if (!vivaJanela()) return; cx.remove(); if (!sc) { UI.toast('Não deu para fazer este mapa. Tente “Monte para mim” de novo.'); return; } pronta = sc; if (!criar) { dica = 'Este é o mapa. Mudou algo? Clique em “Ver o mapa” de novo.'; pinta(); return; }
+    const o = origem(); sc = JSON.parse(JSON.stringify(sc)); sc.id = uid('sc'); sc.name = (P.nome || 'Região').slice(0, 60); const pl = JSON.parse(JSON.stringify(P)); for (const k of ['de', 'como', 'tema', 'mist', '_ab']) delete pl[k]; pl.vi = []; sc.plano = pl;
+    if (P.nevoa) { sc.fog = Object.assign({}, sc.fog, { manual: true }); sc.fogOps = [{ id: uid('fg'), m: 'h', k: 'all' }]; } else sc.fogOps = [];
+    if (o) for (const k of ['light', 'weather', 'grid', 'perms']) if (o[k]) sc[k] = JSON.parse(JSON.stringify(o[k]));
+    normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); try { localStorage.removeItem(CH); } catch (e) { /* segue */ } UI.closeModal(); raiz = null; UI.switchScene(sc.id); RegiaoViva.comeca(true);
+  }
+  // o plano de uma região já criada: guarda o que mudou; o lugar novo entra no mapa
+  async function guardar() {
+    const sc = vivo; if (!sc || Store.scene() !== sc) return; const novos = P.ps.filter(p => p.t === 'l' && !(P.fo && P.fo[p.id])); let cp = null; const cx = h('div', { class: 'rgp-anda' }, h('b', {}, 'Guardando…')); raiz.append(cx);
+    delete P._ab; for (const p of novos) { const base = cp || JSON.parse(JSON.stringify(sc)); base.plano = P; const r = await RegiaoGen.acrescenta(base, P, p); if (r) { cp = r; P.fo = r.plano.fo; } }
+    // o que já estava no mapa (os grupos à vista) continua com o que o jogo mudou enquanto a janela estava aberta
+    const ag = sc.plano; for (const k of ['tempo', 'vi', 'ox', 'oy']) P[k] = ag[k]; for (const p of P.ps) { const q = ag.ps.find(z => z.id === p.id); if (q) for (const k of ['on', 'vis', 'gd', 'ok']) if (q[k] !== undefined) p[k] = q[k]; else delete p[k]; }
+    if (cp) { cp.plano = P; Gerador.aplicarPronto(sc, cp); UI.toast(novos.length > 1 ? 'Os lugares novos entraram no mapa.' : 'O lugar novo entrou no mapa.', { action: 'Desfazer', run: () => { Gerador.desfazerContinuar(sc); UI.refresh(); } }); Vision.invalidate(); } else Store.remoteIn(sc.id, [{ t: 'scn', p: { plano: JSON.parse(JSON.stringify(P)) } }]);
+    UI.closeModal(); raiz = null; vivo = null; UI.refresh(); RegiaoViva.logo();
+  }
+  return { abrir, info, GRU, COISA, _p: () => P, _monte: monte };
+})();
+/* ---------------------------------------------------------------
+   10h5d. A REGIÃO DURANTE O JOGO (lote 489) — só no aparelho do mestre:
+     · o minimapa pequeno, com os lugares, os grupos, os chefes e os jogadores (os jogadores não têm minimapa: veem o mapa);
+     · em volta de cada jogador (a parte dele e as 8 vizinhas) os grupos viram tokens escondidos; longe de todos, saem do mapa
+       e ficam guardados no plano, com a Vida que tinham;
+     · o mapa se revela onde os jogadores passam (opção do plano);
+     · o aviso de quem chegou num lugar, de grupo por perto, do chefe que já pode aparecer e da beira do mapa;
+     · "Passou um tempo": o site sugere para onde cada grupo anda, e o mestre confirma.
+   Tudo entra por Store.remoteIn: não ocupa o Desfazer do mestre.
+   --------------------------------------------------------------- */
+const RegiaoViva = (() => {
+  let el = null, mini = true, prop = null, lemb = [], t0 = 0, desenhado = '', fundoCv = null, menu = false; const visto = new Map(), agora = new Set(), depois = new Set();
+  const Q = RegiaoGen.Q, cena = () => { const sc = Store.scene(); return isGM() && sc && sc.plano && Array.isArray(sc.plano.ps) ? sc : null; };
+  const poe = (sc, P, ops) => Store.remoteIn(sc.id, (ops || []).concat([{ t: 'scn', p: { plano: Object.assign({}, P) } }]));
+  const copia = sc => JSON.parse(JSON.stringify(sc.plano));
+  // quem são os jogadores no mapa: os tokens com dono; sem nenhum (o mestre testando), os que estão à vista e não são do plano
+  function jogs(sc) { const l = sc.tokens.filter(t => !t.prop && !t.armd && t.owner); return l.length ? l : sc.tokens.filter(t => !t.prop && !t.armd && !t.hidden && !t.rg && !t.best && t.lado !== 'Inimigo' && !t.gera); }
+  const onde = (sc, P, t) => { const c = sc.cell; return [t.x / c + (t.size || 1) / 2 - (P.ox || 0), t.y / c + (t.size || 1) / 2 - (P.oy || 0)]; };
+  const parte = (P, x, y) => (x < 0 || y < 0 || x >= P.n * Q || y >= P.n * Q ? null : Math.floor(y / Q) * P.n + Math.floor(x / Q));
+  const longe = (P, b, l) => { let m = 99; for (const a of l) if (a != null) m = Math.min(m, Math.max(Math.abs(a % P.n - b % P.n), Math.abs(((a / P.n) | 0) - ((b / P.n) | 0)))); return m; };
+  const nm = p => p.no || RegiaoUI.info(p)[0];
+
+  /* ---- os tokens do plano ---- */
+  function fazTokens(sc, P, p, longeDe) {
+    const c = sc.cell, qt = p.t === 'g' ? clamp(p.qt || 1, 1, 12) : 1, F = P.fo && Object.entries(P.fo).find(([k]) => { const l = P.ps.find(q => String(q.id) === k); return l && l.t === 'l' && l.b === p.b; }), X = (p.b % P.n) * Q + (P.ox || 0), Y = ((p.b / P.n) | 0) * Q + (P.oy || 0);
+    const area = F && (p.t !== 'g' || p.q === 'fica') ? { x: F[1][0] - F[1][2], y: F[1][1] - F[1][3], w: F[1][2] * 2, h: F[1][3] * 2 } : { x: X + 4 + (p.id * 7 % 9), y: Y + 4 + (p.id * 5 % 9), w: 13, h: 13 };
+    const r = RegiaoGen.rng(P.seed + p.id * 77 + (P.tempo || 0)), n = (p.gd && p.gd.length) || qt; let pts = Povoar.lugaresLivres(sc, n, longeDe, [area], r); if (pts.length < n) pts = pts.concat(Povoar.lugaresLivres(sc, n - pts.length, null, [{ x: X + 1, y: Y + 1, w: Q - 2, h: Q - 2 }], r));
+    return pts.map(([i, j], k) => {
+      const x = clamp(i, 0, sc.cols - 2) * c, y = clamp(j, 0, sc.rows - 2) * c; if (p.gd && p.gd[k]) return Object.assign(JSON.parse(JSON.stringify(p.gd[k])), { x, y, hidden: true });
+      let t = null; if (p.best) try { t = Fichas.novoTokenBest(sc, p.best, x, y, { hidden: true }); } catch (e) { t = null; }
+      if (p.t === 'x') { if (p.k === 'bau') t = Props.novo(sc, 'bau', x, y, 1, true); else t = newToken(sc, x, y, { name: nm(p), hidden: true, color: { npc: '#4a6a8f', pista: '#8a6a2a', perigo: '#a8402f', surp: '#6d4f9c' }[p.k] || '#6d4f9c' }); }
+      else if (!t) { t = newToken(sc, x, y, { name: nm(p), hidden: true, color: p.t === 'c' ? '#8f3d4a' : p.pe > 0 || p.k === 'meu' ? '#8f3d4a' : '#3f6f86' }); t.bars = barDefaults().map((b, i) => (i ? b : Object.assign({}, b, { v: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, m: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, on: true }))); }
+      if (p.t === 'c') { t.size = Math.max(2, t.size || 1); t.barVis = 'bar'; t.turns = 2; t.lado = 'Inimigo'; t.chefe = t.chefe || { seg: 10 }; } else if (p.t === 'g' && (p.pe > 0 || !['patr', 'viaj'].includes(p.k))) t.lado = 'Inimigo';
+      t.id = 'rg' + String(sc.id).slice(-5) + '-' + p.id + '-' + k; t.rg = p.id; t.hidden = true; t.name = (n > 1 ? nm(p).slice(0, 52) + ' ' + (k + 1) : nm(p)).slice(0, 60); if (p.se && !t.notes) t.notes = p.se; return t;
+    });
+  }
+  // o chefe só entra quando a condição dele vale
+  function chefePode(P, p, partes) { return p.ok ? false : p.solto || (p.g === 'chegar' ? partes.includes(p.b) : p.g === 'lugar' ? (P.vi || []).includes(p.gv) : p.g === 'tempo' ? (P.tempo || 0) >= (p.gv || 1) : false); }
+
+  /* ---- o vigia ---- */
+  let vez = 0, dentro = false; const logo = () => { clearTimeout(vez); vez = setTimeout(vigia, 220); };
+  function vigia() {
+    const sc = cena(); if (!sc) { fecha(); return; } if (dentro || (Store.inTx && Store.inTx())) return logo(); dentro = true;
+    try {
+      const P = copia(sc), js = jogs(sc), pos = js.map(t => onde(sc, P, t)), partes = [...new Set(pos.map(([x, y]) => parte(P, x, y)).filter(b => b != null))], ops = []; let mudou = false;
+      // 1. o que se revela
+      if (P.nevoa && js.length) {
+        const G = 11, R = 14, rv = sc.rv && sc.rv.p ? sc.rv.p.slice() : [], ja = new Set(); for (let i = 0; i < rv.length; i += 2) ja.add(rv[i] + ',' + rv[i + 1]); const n0 = rv.length;
+        js.forEach((t, i) => { const a = visto.get(sc.id + t.id) || pos[i], b = pos[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = d > 60 ? 0 : Math.ceil(d / 6); for (let u = 0; u <= n; u++) { const x = n ? a[0] + (b[0] - a[0]) * u / n : b[0], y = n ? a[1] + (b[1] - a[1]) * u / n : b[1], X = Math.round(x / G) * G + (P.ox || 0), Y = Math.round(y / G) * G + (P.oy || 0); if (!ja.has(X + ',' + Y)) { ja.add(X + ',' + Y); rv.push(X, Y); } } });
+        if (rv.length !== n0) ops.push({ t: 'scn', p: { rv: { s: R * 2, p: rv } } });
+      }
+      js.forEach((t, i) => visto.set(sc.id + t.id, pos[i]));
+      // 2. os lugares alcançados
+      P.vi = P.vi || []; for (const p of P.ps) if (p.t === 'l' && !P.vi.includes(p.id)) { const F = P.fo && P.fo[p.id], perto = F ? pos.some(([x, y]) => Math.abs(x + (P.ox || 0) - F[0]) < F[2] + 5 && Math.abs(y + (P.oy || 0) - F[1]) < F[3] + 5) : partes.includes(p.b); if (perto) { P.vi.push(p.id); agora.add('l' + p.id); mudou = true; } }
+      // 3. quem entra e quem sai do mapa
+      const l0 = js[0] ? [js[0].x / sc.cell, js[0].y / sc.cell] : null, falso = Object.assign({}, sc, { tokens: sc.tokens.slice() });
+      for (const p of P.ps) { if (p.t === 'l' || p.ok) continue; const meus = sc.tokens.filter(t => t.rg === p.id), d = longe(P, p.b, partes);
+        if (!p.on) { if (d <= 1 && (p.t !== 'c' || chefePode(P, p, partes)) && !meus.length) { const ts = fazTokens(falso, P, p, l0); if (ts.length) { for (const t of ts) { ops.push({ t: 'add', c: 'tokens', v: t }); falso.tokens.push(t); } p.on = 1; delete p.gd; mudou = true; if (p.t === 'c') agora.add('c' + p.id); } } }
+        else if (!meus.length) { p.ok = 1; delete p.on; mudou = true; }                              // acabou (morreram, ou o mestre apagou)
+        else if (d > 2 && meus.every(t => t.hidden)) { p.gd = meus.map(t => JSON.parse(JSON.stringify(t))); delete p.on; delete p.solto; for (const t of meus) ops.push({ t: 'del', c: 'tokens', id: t.id }); mudou = true; }
+      }
+      for (const p of P.ps) if (p.t !== 'l' && p.on && partes.includes(p.b) && !agora.has('g' + p.id) && !depois.has('g' + p.id)) agora.add('g' + p.id);
+      if (mudou) poe(sc, P, ops); else if (ops.length) Store.remoteIn(sc.id, ops);
+      beira(sc, P, js);
+    } catch (e) { console.error('a região', e); } finally { dentro = false; }
+    pintar();
+  }
+  // perto da borda da cena: perguntar ao mestre se o mapa continua
+  let naBeira = null; const naoQuis = new Set();
+  function beira(sc, P, js) { naBeira = null; const c = sc.cell; for (const t of js) { const x = t.x / c, y = t.y / c, s = t.size || 1, l = x < 3 ? 'o' : x + s > sc.cols - 3 ? 'l' : y < 3 ? 'n' : y + s > sc.rows - 3 ? 's' : null; if (l) { const k = sc.id + l + sc.cols + 'x' + sc.rows; if (!naoQuis.has(k)) { naBeira = { l, k, t: tokName(t) }; return; } } } }
+  const LADO = { n: 'norte', s: 'sul', l: 'leste', o: 'oeste' };
+  async function continua(l) {
+    const sc = cena(); if (!sc) return; naBeira = null; UI.toast('Fazendo o mapa continuar…', { key: 'regiao' }); await new Promise(r => setTimeout(r, 60));
+    const r = await Gerador.continuar(sc, l, { tam: 'g', conteudo: 'surpresa' }); if (!r) { UI.toast('O mapa já está no maior tamanho desse lado (400 quadrados).', { key: 'regiao' }); return; }
+    visto.clear(); fundoCv = null; Vision.invalidate(); UI.toast(`O mapa continuou para o ${LADO[l]}.`, { key: 'regiao', action: 'Desfazer', run: () => { Gerador.desfazerContinuar(sc); visto.clear(); fundoCv = null; Vision.invalidate(); UI.refresh(); logo(); } }); UI.refresh(); logo();
+  }
+
+  /* ---- passou um tempo ---- */
+  const viz = (P, b) => { const x = b % P.n, y = (b / P.n) | 0; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => [x + a, y + c]).filter(([a, c]) => a >= 0 && c >= 0 && a < P.n && c < P.n).map(([a, c]) => c * P.n + a); };
+  const dd = (P, a, b) => Math.abs(a % P.n - b % P.n) + Math.abs(((a / P.n) | 0) - ((b / P.n) | 0)), rumo = (P, a, b) => (b % P.n > a % P.n ? 'leste' : b % P.n < a % P.n ? 'oeste' : b > a ? 'sul' : 'norte');
+  function passou() {
+    const sc = cena(); if (!sc) return; const P = copia(sc); P.tempo = (P.tempo || 0) + 1; const js = jogs(sc).map(t => parte(P, ...onde(sc, P, t))).filter(b => b != null), perto = (b, f) => { const l = js.slice().sort((x, y) => dd(P, b, x) - dd(P, b, y)); return l.length ? l[0] : null; }; prop = [];
+    for (const p of P.ps) { if (p.t !== 'g' || p.ok || p.q === 'fica' || sc.tokens.some(t => t.rg === p.id && !t.hidden)) continue; const v = viz(P, p.b).sort(() => Math.random() - 0.5), j = perto(p.b); let al = null, pq = '';
+      if (p.q === 'caca' && j != null) { if (p.b === j) continue; al = v.sort((a, b) => dd(P, a, j) - dd(P, b, j))[0]; pq = 'seguem o rastro do grupo'; } else if (p.q === 'foge' && j != null) { al = v.sort((a, b) => dd(P, b, j) - dd(P, a, j))[0]; pq = 'querem distância'; }
+      else if (p.q === 'busca') { const L = P.ps.filter(q => q.t === 'l' && !(p.fui || []).includes(q.id)).sort((a, b) => dd(P, a.b, p.b) - dd(P, b.b, p.b)); let d = L[0]; if (d && d.b === p.b) { p.fui = (p.fui || []).concat(d.id).slice(-8); d = L[1]; } if (!d) { delete p.fui; continue; } al = v.sort((a, b) => dd(P, a, d.b) - dd(P, b, d.b))[0]; pq = 'indo para ' + nm(d); } else { al = v[0]; pq = 'rondando'; }
+      if (al != null) prop.push({ id: p.id, no: nm(p), ic: RegiaoUI.info(p)[1], de: p.b, al, pq, r: rumo(P, p.b, al), ok: true }); }
+    lemb = P.ac.filter(a => { const m = /(\d+)\s*tempos?/.exec(a[0]); return m && +m[1] === P.tempo; }).map(a => a[1]); if (!P.sP && sc.tone !== 'breu' && !(sc.px && sc.px.sub)) { const de = Math.round(Sol.tempo(sc)) || 4, para = de % 10 + 1, muda = Sol.horaDo(para) !== Sol.horaDo(de); prop.unshift({ sol: para, no: muda ? 'A hora muda' : Sol.horaDo(para) === 'noite' ? 'A lua anda' : 'O sol anda', ic: Sol.horaDo(para) === 'noite' ? '🌙' : '🌕', tx: muda ? { amanhecer: 'Amanhece', dia: 'Já é dia', entardecer: 'Começa a entardecer', noite: 'Anoitece' }[Sol.horaDo(para)] : para + 'º tempo do dia', ok: true }); }      // (lote 490)
+    poe(sc, P); if (P.ps.some(p => p.t === 'c' && !p.ok && p.g === 'tempo' && p.gv === P.tempo)) lemb.push(P.ps.filter(p => p.t === 'c' && p.g === 'tempo' && p.gv === P.tempo).map(nm).join(', ') + ' já pode aparecer'); pintar();
+  }
+  function confirma() { const sc = cena(); if (!sc) return; const P = copia(sc), ops = []; for (const m of prop || []) { if (m.sol) { if (m.ok) ops.push({ t: 'scn', p: Sol.vaiPara(m.sol) }); continue; } const p = P.ps.find(q => q.id === m.id); if (!m.ok || !p) continue; const meus = sc.tokens.filter(t => t.rg === p.id); if (meus.length) { p.gd = meus.map(t => JSON.parse(JSON.stringify(t))); for (const t of meus) ops.push({ t: 'del', c: 'tokens', id: t.id }); delete p.on; } p.b = m.al; agora.delete('g' + p.id); depois.delete('g' + p.id); } prop = null; lemb = []; poe(sc, P, ops); logo(); }
+  function mostra(id) { const sc = cena(); if (!sc) return; const l = sc.tokens.filter(t => t.rg === id && t.hidden); if (l.length) Store.tx('Mostrar aos jogadores', () => { for (const t of l) Store.upd('tokens', t.id, { hidden: false }); }); depois.add('g' + id); agora.delete('g' + id); agora.delete('c' + id); pintar(); }
+  function solta(id) { const sc = cena(); if (!sc) return; const P = copia(sc), p = P.ps.find(q => q.id === id); if (!p) return; const js = jogs(sc).map(t => parte(P, ...onde(sc, P, t))).filter(b => b != null); p.solto = 1; if (js.length && longe(P, p.b, js) > 1) p.b = js[0]; poe(sc, P); logo(); UI.toast(`${nm(p)} entrou no mapa, escondido.`); }
+
+  /* ---- o painel pequeno ---- */
+  const bt = (t, fn, c, a) => h('button', Object.assign({ type: 'button', class: 'rgv-b ' + (c || ''), onclick: fn }, a), t);
+  function avisos(sc, P) {
+    const out = []; if (prop) return [h('div', { class: 'rgv-av', id: 'rgv-anda' }, h('b', { class: 'rgv-t' }, 'Quem anda agora?'), lemb.map(x => h('p', { class: 'rgv-lb' }, 'Lembrete: ' + x + '.')), prop.length ? prop.map(m => h('div', { class: 'rgv-l' }, h('span', { class: 'rgp-ic' }, m.ic), h('div', {}, h('b', {}, m.no), h('small', {}, m.tx || `Para o ${m.r}: ${m.pq}`), h('div', { class: 'rgv-s' }, bt('Anda', () => { m.ok = true; pintar(1); }, m.ok ? 'on' : ''), bt('Fica', () => { m.ok = false; pintar(1); }, m.ok ? '' : 'on'))))) : h('p', {}, 'Nenhum grupo quer andar.'), bt('Confirmar', confirma, 'p', { id: 'rgv-ok' }))];
+    if (naBeira) out.push(h('div', { class: 'rgv-av', id: 'rgv-beira' }, h('b', { class: 'rgv-t' }, 'Fim do mapa'), h('p', {}, `${naBeira.t} chegou na beira, ao ${LADO[naBeira.l]}. O mapa continua?`), h('div', { class: 'rgv-s' }, bt('Continuar', () => continua(naBeira.l), 'p', { id: 'rgv-cont' }), bt('Escolher como…', () => { ContinuarUI.st.lado = naBeira.l; naBeira = null; ContinuarUI.abrir(); }), bt('Não', () => { naoQuis.add(naBeira.k); naBeira = null; pintar(1); }))));
+    for (const k of [...agora].sort((a, b) => 'clg'.indexOf(a[0]) - 'clg'.indexOf(b[0]))) { const p = P.ps.find(q => q.id === +k.slice(1)); if (!p || p.ok) { agora.delete(k); continue; } const fim = () => { agora.delete(k); if (k[0] === 'g') depois.add(k); pintar(1); }; if (k[0] === 'g' && agora.has('c' + p.id)) continue; if (k[0] !== 'l' && !sc.tokens.some(t => t.rg === p.id && t.hidden)) { agora.delete(k); continue; }
+      out.push(h('div', { class: 'rgv-av' }, h('b', { class: 'rgv-t' }, h('span', { class: 'rgp-ic' }, RegiaoUI.info(p)[1]), k[0] === 'l' ? 'Chegaram: ' + nm(p) : k[0] === 'c' ? 'O chefe pode aparecer: ' + nm(p) : 'Por perto: ' + nm(p) + (p.t === 'g' && p.qt > 1 ? ` (${p.qt})` : '')), p.se ? h('p', {}, h('i', {}, 'Só você: '), p.se) : null, h('div', { class: 'rgv-s' }, k[0] !== 'l' ? bt('Mostrar aos jogadores', () => mostra(p.id), 'p') : null, k[0] !== 'l' ? bt('Ver', () => vai(sc, p.id)) : null, bt(k[0] === 'l' ? 'Certo' : 'Depois', fim)))); }
+    if (out.length > 1) out[0].append(h('small', { class: 'rgv-mais' }, `Mais ${out.length - 1} ${out.length === 2 ? 'aviso' : 'avisos'} depois deste.`));      // (um de cada vez: a tela do mestre é pequena)
+    return out.slice(0, 1);
+  }
+  const vai = (sc, id) => { const t = sc.tokens.find(q => q.rg === id); if (t) { Render.centerOn(t.x + sc.cell, t.y + sc.cell); Render.request(); } };
+  function fecha() { if (el) { el.remove(); el = null; } desenhado = ''; }
+  function pintar(forca) {
+    const sc = cena(); if (!sc) return fecha(); const P = sc.plano, st = document.getElementById('stage'); if (!st) return; if (!el) { el = h('section', { class: 'rgv', id: 'regiaoViva', 'aria-label': 'A região' }); st.append(el); }
+    const js = jogs(sc), sig = JSON.stringify([sc.id, P.tempo, P.ps.map(p => [p.id, p.b, p.on, p.ok, p.no]), js.map(t => [Math.round(t.x / 32), Math.round(t.y / 32)]), mini, menu, [...agora], prop, naBeira, P.vi, sc.cols, sc.rows, sc.rv && sc.rv.p.length]); if (!forca && sig === desenhado) return; desenhado = sig;
+    const cv = h('canvas', { width: 220, height: 220 * sc.rows / sc.cols, id: 'rgv-cv', title: 'Clique para ir até lá', onclick: e => { const r = cv.getBoundingClientRect(); Render.centerOn((e.clientX - r.left) / r.width * sc.cols * sc.cell, (e.clientY - r.top) / r.height * sc.rows * sc.cell); Render.request(); } }), px = (x, y) => ({ left: x / sc.cols * 100 + '%', top: y / sc.rows * 100 + '%' }), c = {};
+    const marcas = P.ps.filter(p => !p.ok).map(p => { const F = p.t === 'l' && P.fo && P.fo[p.id], i = F ? 0 : (c[p.b] = (c[p.b] == null ? -1 : c[p.b]) + 1), x = F ? F[0] : (p.b % P.n + 0.22 + (i % 3) * 0.28) * Q + (P.ox || 0), y = F ? F[1] : (((p.b / P.n) | 0) + 0.78 - Math.floor(i / 3) * 0.3) * Q + (P.oy || 0); return h('button', { type: 'button', class: 'rgv-m ' + p.t + ((P.vi || []).includes(p.id) || p.on ? ' ja' : ''), style: px(x, y), title: nm(p) + (p.se ? ': ' + p.se : ''), 'aria-label': nm(p), onclick: () => RegiaoUI.abrir({ vivo: true, sel: p.id }) }, RegiaoUI.info(p)[1]); });
+    el.replaceChildren(...avisos(sc, P), h('div', { class: 'rgv-cx' }, h('div', { class: 'rgv-cab' }, h('b', {}, 'Só você vê'), h('small', {}, 'Tempo ' + (P.tempo || 0)), prop ? null : bt(mini ? 'Esconder' : 'Minimapa', () => { mini = !mini; pintar(1); }, 'q', { id: 'rgv-mini' })),
+      mini && !prop ? [h('div', { class: 'rgv-q' }, cv, marcas, js.map(t => h('i', { class: 'rgv-j', style: px(t.x / sc.cell + 0.5, t.y / sc.cell + 0.5), title: tokName(t) }))), h('div', { class: 'rgv-s' }, bt('Passou um tempo', passou, 'p', { id: 'rgv-tempo', disabled: prop ? true : null }), bt('Plano…', () => { menu = !menu; pintar(1); }, menu ? 'on' : '', { id: 'rgv-plano' })),
+        menu ? h('div', { class: 'rgv-menu' }, bt('Abrir o plano', () => { menu = false; RegiaoUI.abrir({ vivo: true }); }, '', { id: 'rgv-abrir' }), P.ps.filter(p => p.t === 'c' && !p.ok && !p.on).map(p => bt('Soltar o chefe: ' + nm(p), () => { menu = false; solta(p.id); })), P.nevoa ? bt('Mostrar o mapa todo aos jogadores', () => { menu = false; const Z = copia(sc); Z.nevoa = false; poe(sc, Z, [{ t: 'scn', p: { fog: Object.assign({}, sc.fog, { manual: false }) } }]); Vision.invalidate(); logo(); }) : bt('Voltar a revelar aos poucos', () => { menu = false; const Z = copia(sc); Z.nevoa = true; poe(sc, Z, [{ t: 'scn', p: { fog: Object.assign({}, sc.fog, { manual: true }) } }].concat(sc.fogOps.some(o => o.k === 'all') ? [] : [{ t: 'add', c: 'fogOps', v: { id: uid('fg'), m: 'h', k: 'all' }, i: 0 }])); Vision.invalidate(); logo(); })) : null] : null));
+    if (mini && !prop) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; try { const im = PixelMapa.canvasDe(sc); if (im) { if (!fundoCv || fundoCv.im !== im) { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const k = f.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(im, 0, 0, f.width, f.height); fundoCv = { im, f }; } g.drawImage(fundoCv.f, 0, 0); } } catch (e) { /* sem o fundo */ }
+      if (P.nevoa) { const rv = (sc.rv && sc.rv.p) || []; const k = cv.width / sc.cols, f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const z = f.getContext('2d'); z.fillStyle = 'rgba(8,10,16,.5)'; z.fillRect(0, 0, f.width, f.height); z.globalCompositeOperation = 'destination-out'; z.fillStyle = '#000'; for (let i = 0; i < rv.length; i += 2) { z.beginPath(); z.arc(rv[i] * k, rv[i + 1] * k, 14 * k, 0, TAU); z.fill(); } g.drawImage(f, 0, 0); } }
+  }
+  function comeca(nova) { visto.clear(); agora.clear(); depois.clear(); prop = null; naBeira = null; mini = true; fundoCv = null; desenhado = ''; const sc = cena(); if (sc && nova) { const [x, y] = RegiaoGen.centro(sc.plano, sc.plano.ini || 0); setTimeout(() => { App.view.z = 0.6; Render.centerOn((x + (sc.plano.ox || 0)) * sc.cell, (y + (sc.plano.oy || 0)) * sc.cell); Render.request(); }, 60); UI.toast('A região está pronta. Ponha os tokens dos jogadores na chegada.'); } logo(); }
+  Store.on('commit', e => { if (e && e.sceneId === Store.S.current && isGM() && Store.scene() && Store.scene().plano) logo(); }); Store.on('scene', () => comeca(false));
+  // o plano que chega de fora (outro aparelho, um arquivo): só o que se entende
+  function limpa(P) { if (!P || typeof P !== 'object' || P.v !== 1 || !Array.isArray(P.ps) || !(P.n >= 3 && P.n <= 9)) return undefined; P.li = Array.isArray(P.li) ? P.li : []; P.ac = Array.isArray(P.ac) ? P.ac.filter(a => Array.isArray(a) && a.length === 2) : []; P.ps = P.ps.filter(p => p && typeof p === 'object' && Number.isInteger(p.id) && p.b >= 0 && p.b < P.n * P.n).slice(0, 200); return P; }
+  return { comeca, logo, vigia, passou, confirma, solta, mostra, limpa, pintar, continua, _st: () => ({ prop, naBeira, agora: [...agora], lemb }) };
 })();
 /* ---------------------------------------------------------------
    10i. PAINEL DE BARRAS — a barra especial de classe, raça e linhagem, no canto da cena (lote 44; o guia "Painel de
@@ -76301,7 +76843,6 @@ const Volume = (() => {
   const CHAVE = 'tinycats:luz-no-ar', TN = 128; let nivel = 1, dens = 8, lento = 0; try { const v = localStorage.getItem(CHAVE); if (v != null) nivel = clamp(Number(v) || 0, 0, 2); } catch (e) { /* sem armazenamento */ }
   const poe = v => { nivel = clamp(v, 0, 2); dens = 8; lento = 0; try { localStorage.setItem(CHAVE, String(nivel)); } catch (e) { /* segue */ } Render.request(); };
   const FUMACA = /n[ée]voa|neblina|fuma|poeira|g[áa]s\b|nuvem|vapor|esporos|cinza/i, ARES = { neblina: 1, nevoaRasteira: 0.85, poeira: 0.8, areia: 1, cinzas: 0.75, nevasca: 0.6, tempestade: 0.45 };
-  const HORA = { dia: ['#fff0c0', 0.9, 0.6], amanhecer: ['#ffc896', 1, 0.25], entardecer: ['#ff9a4a', 1.1, Math.PI - 0.3], noite: ['#9cbcff', 0.6, 0.9] };      // [cor, força, para onde a luz vai]
   // quanto há no ar da cena inteira, de 0 a 1
   function noAr(sc) { if (sc.ar === 'nunca') return 0; const w = sc.weather || {}, a = (ARES[w.k] || 0) * (0.55 + 0.45 * clamp(w.pow || 0.6, 0.2, 1)), b = sc.light === 'escuro' ? 0.5 : sc.light === 'penumbra' || sc.tone === 'noite' || sc.tone === 'breu' ? 0.38 : 0; return Math.max(a, b, sc.ar === 'sempre' ? 0.6 : 0); }
   const fumacas = sc => (sc.ar === 'nunca' ? [] : sc.effects.filter(e => FX.P[e.fx] && FUMACA.test(FX.P[e.fx].n) && !e.gm));
@@ -76349,12 +76890,15 @@ const Volume = (() => {
       g.restore();
     }
     /* o sol e a lua: pelas janelas e pelas copas */
-    const hora = HORA[sc.tone]; if (hora && geral > 0) {
-      const [cor, q, d0] = hora, dx = Math.cos(d0), dy = Math.sin(d0), a = q * F * (forte ? 0.95 : 0.8), segs = Walls.of(sc).sightAll;
+    const sol = Sol.de(sc); if (sol && geral > 0) {
+      const cor = sol.cor, q = sol.forca, d0 = sol.ang, dx = Math.cos(d0), dy = Math.sin(d0), a = q * F * (forte ? 0.95 : 0.8), segs = Walls.of(sc).sightAll;
       for (const j of sc.walls) { if (!(j.k === 'window' || (j.k === 'veil' && j.open))) continue; const X = (j.x1 + j.x2) / 2, Y = (j.y1 + j.y2) / 2, comp = cell * (forte ? 7 : 5); if (!k.naVista(X, Y, comp)) continue; const L = Math.hypot(j.x2 - j.x1, j.y2 - j.y1) || 1, nx = -(j.y2 - j.y1) / L, ny = (j.x2 - j.x1) / L, pr = nx * dx + ny * dy, dn = s => !!(k.abrigado && k.abrigado(X + nx * s * cell * 0.7, Y + ny * s * cell * 0.7)), d1 = dn(1), d2 = dn(-1), lado = d1 !== d2 ? (d1 ? 1 : -1) : pr >= 0 ? 1 : -1; if (d1 && d2) continue; const bate = clamp(0.62 + pr * lado * 0.55, 0.3, 1.15);
         g.save(); caminho(g, alcance(sc, 'jan' + j.id, X + nx * lado * 3, Y + ny * lado * 3, comp, false)); g.clip(); const nb = Math.max(1, Math.round(L / cell)); for (let i = 0; i < nb; i++) { const u = (i + 0.5) / nb; feixe(g, j.x1 + (j.x2 - j.x1) * u, j.y1 + (j.y2 - j.y1) * u, Math.atan2(ny * lado + dy * 0.45, nx * lado + dx * 0.45), comp, L / nb * 0.72, cor, Math.min(1, a * 1.5 * bate), 1.35); } g.restore(); }
       const o = sc.px ? (PixelMapa.planoVivo(sc) || sc.px).o : null; if (Array.isArray(o) && geral > 0.3 && !(sc.light !== 'claro' && sc.tone !== 'noite')) { let c = 0; for (const p of o) { if (p[0] !== 'T' || c > 44) continue; const s = hashStr(p[1] + ',' + p[2]) % 100; if (s > (forte ? 62 : 44)) continue; const r = (p[3] || 1) * cell, X = p[1] * cell + dx * r * 0.55, Y = p[2] * cell + dy * r * 0.55; if (!k.naVista(X, Y, cell * 7)) continue; c++; const vai = 0.55 + 0.45 * Math.sin(t * 0.35 + s); for (let i = -1; i < 2; i++) feixe(g, X - dy * r * 0.55 * i, Y + dx * r * 0.55 * i, d0, cell * (3.4 + s % 4 * 0.7) * (forte ? 1.35 : 1), r * (0.24 + (s + i * 7) % 5 * 0.07), cor, Math.min(1, a * 1.5 * vai * (i ? 0.8 : 1)), 1.7, true); } }
     }
+    /* (lote 490) o próprio sol: a luz entra na tela pelo lado em que ele está (o leste, à direita, de manhã; o oeste, de tarde) */
+    if (sol && geral > 0) { const vw = x1 - x0, vh = y1 - y0, R = Math.hypot(vw, vh), X = (x0 + x1) / 2 + sol.x * vw * 0.56, Y = (y0 + y1) / 2 + sol.y * vh * 0.56, f = (forte ? 0.8 : 0.62) * (0.75 + 0.45 * (1 - sol.alt)) * sol.forca * clamp(geral * 1.3, 0.3, 1) * (sol.lua ? 0.6 : 1); bola(g, X, Y, R * (0.62 + 0.25 * (1 - sol.alt)), sol.cor, f, 0.42); bola(g, X, Y, R * 0.2, sol.lua ? '#e6efff' : '#fff6da', f * 0.9, 0.6);
+      if (!sol.lua || forte) for (let i = -3; i <= 3; i++) { const vai = 0.45 + 0.4 * Math.sin(t * 0.22 + i * 1.9), d1 = sol.ang + i * 0.17 + Math.sin(t * 0.07 + i) * 0.03; feixe(g, X, Y, d1, R * (0.85 + (i * i % 3) * 0.12), cell * 0.7, sol.cor, f * vai * (0.5 + 0.4 * (1 - sol.alt)), 5, true); } }
     // a luz de dentro das casas do mapa, saindo pelas janelas de noite
     const cvp = sc.px ? PixelMapa.canvasDe(sc) : null, jan = cvp && cvp._fx && cvp._fx.janelas, aj = { entardecer: 0.4, noite: 0.8, breu: 0.9 }[sc.tone] || 0; if (jan && aj) { const kk = W / cvp.width; let c = 0; for (const [x, y, ax, ay] of jan) { if (c > 90 || !k.naVista(x * kk, y * kk, cell * 3)) continue; c++; feixe(g, x * kk, y * kk, Math.atan2(ay, ax), cell * (forte ? 3 : 2.1), cell * 0.3, '#ffc870', aj * F * 0.8, 3); } }
     /* a magia */
@@ -76395,6 +76939,38 @@ const Volume = (() => {
   const est = { ms: 0, n: 0 };
   const NOMES = [['0', 'Desligado'], ['1', 'Discreto'], ['2', 'Dramático']];
   return { tem, noAr, desenhar, poeira, poe, nivel: () => nivel, NOMES, est };
+})();
+/* ---------------------------------------------------------------
+   10i9s. ONDE ESTÁ O SOL (lote 490) — o dia do mundo tem 10 tempos: amanhecer no 1º e no 2º, dia do 3º ao 5º, entardecer
+   no 6º e no 7º, noite do 8º ao 10º. O sol nasce no leste (a direita da tela), passa por cima e se põe no oeste; de noite, a
+   lua faz o mesmo caminho. A cena guarda o tempo em sc.sol (1 a 10); sem ele, vale o meio da hora escolhida.
+   Usam isto: a luz no ar (de que lado ela entra), os feixes das copas e das janelas, e a sombra dos tokens. As sombras das
+   árvores e das casas, no desenho do mapa, já caíam para o lado certo em cada hora.
+   --------------------------------------------------------------- */
+const Sol = (() => {
+  const MEIO = { amanhecer: 1.5, dia: 4, entardecer: 6.5, noite: 9 }, NOME = { amanhecer: 'Amanhecer', dia: 'Dia', entardecer: 'Entardecer', noite: 'Noite' };
+  const horaDo = tp => (tp <= 2 ? 'amanhecer' : tp <= 5 ? 'dia' : tp <= 7 ? 'entardecer' : 'noite');
+  const tempo = sc => (Number.isFinite(sc.sol) && sc.sol >= 1 && sc.sol <= 10 && (horaDo(sc.sol) === 'noite') === (sc.tone === 'noite') ? sc.sol : MEIO[sc.tone] || 0);
+  /* → { tp, lua, u (0 o leste, 1 o oeste), alt (0 no horizonte, 1 no alto), x, y (de onde ele vem, no mapa), dx, dy, ang (para onde a
+       luz vai), comp (o comprimento da sombra), cor, forca } ou null (no breu e debaixo da terra não há sol) */
+  function de(sc) {
+    if (!sc || sc.tone === 'breu' || sc.light === 'escuro' || (sc.px && sc.px.sub)) return null; const tp = tempo(sc); if (!tp) return null;
+    const lua = sc.tone === 'noite', u = clamp(lua ? (tp - 7.5) / 3 : (tp - 0.5) / 7, 0.04, 0.96), alt = Math.sin(Math.PI * u), x0 = Math.cos(Math.PI * u), y0 = -(0.28 + alt * 0.6), n = Math.hypot(x0, y0), x = x0 / n, y = y0 / n, k = 1 - alt;
+    const cor = lua ? '#9cbcff' : misto('#fff0c0', u < 0.5 ? '#ffbf8c' : '#ff9248', clamp(k * 1.5 - 0.1, 0, 1));
+    return { tp, lua, u, alt, x, y, dx: -x, dy: -y, ang: Math.atan2(-y, -x), comp: clamp(0.5 / Math.max(0.22, alt), 0.45, 2.2), cor, forca: lua ? 0.6 : 0.85 + k * 0.3 };
+  }
+  const misto = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  // o que mudar na cena para ir a um tempo do dia
+  const vaiPara = tp => { const h2 = horaDo(tp); return { sol: tp, tone: h2, light: (TONES.find(t => t.id === h2) || TONES[0]).light }; };
+  const ONDE = u => (u < 0.2 ? 'nascendo, à direita' : u < 0.42 ? 'subindo, à direita' : u < 0.58 ? 'no alto' : u < 0.8 ? 'descendo, à esquerda' : 'se pondo, à esquerda');
+  const texto = sc => { const s = de(sc); return s ? `${Math.round(s.tp)}º tempo · ${NOME[sc.tone]} · ${s.lua ? 'a lua' : 'o sol'} ${ONDE(s.u)}` : 'Sem sol nesta cena'; };
+  // a sombra dos tokens na luz do sol (ou da lua), para o lado contrário a ele
+  function sombras(c, sc, toks, naVista, abrigado) {
+    const s = de(sc); if (!s) return; const w = (sc.weather && sc.weather.k) || '', nublado = /chuva|tempest|neblina|nevasc|granizo|nevoa/i.test(w) ? 0.45 : 1; c.save(); c.fillStyle = '#0a0c14'; c.globalAlpha = (s.lua ? 0.2 : 0.24 + 0.1 * (1 - s.alt)) * nublado;
+    for (const t of toks) { const d = t.prop && Props.P[t.prop]; if (d && (d.chao || d.g === 'chao' || d.plano || d.marca)) continue; const [x, y, R] = tokC(t, sc); if (!naVista(x, y, R * 5) || (abrigado && abrigado(x, y))) continue; const L = R * s.comp; c.save(); c.translate(x + s.dx * (R * 0.25 + L * 0.7), y + s.dy * (R * 0.25 + L * 0.7)); c.rotate(s.ang); c.beginPath(); c.ellipse(0, 0, R * 0.55 + L * 0.7, R * 0.72, 0, 0, TAU); c.fill(); c.restore(); }
+    c.restore();
+  }
+  return { de, tempo, horaDo, vaiPara, texto, sombras };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -78539,14 +79115,14 @@ async function start(snap) {
       if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça o campo de novo no Mapa-múndi.'); return; }
       const ped = alvo.campo.pedido && typeof alvo.campo.pedido === 'object' ? alvo.campo.pedido : {};
       const hex = ped.hex && typeof ped.hex === 'object' ? ped.hex : null, terra = hex && typeof hex.ter === 'string' && hex.ter && hex.ter !== 'agua';
-      Gerador.abrir(terra ? 'regiao' : 'encontro', { op: terra ? null : { terreno: 'campo', situacao: 'surpresa', caminho: 'nenhum' }, estilo: ped.estilo, hora: ped.hora, clima: ped.clima, estacao: ped.estacao,
+      Gerador.abrir(terra ? 'regiao' : 'encontro', { op: terra ? null : { terreno: 'campo', situacao: 'surpresa', caminho: 'nenhum' }, estilo: ped.estilo, hora: ped.hora, clima: ped.clima, estacao: ped.estacao, sol: ped.sol,
         nome: typeof alvo.campo.nome === 'string' ? alvo.campo.nome.slice(0, 60) : null, id: alvo.cena, hex, ops: ped.ops && typeof ped.ops === 'object' ? ped.ops : null, campo });
       return;
     }
     const ger = alvo.gerar && typeof alvo.gerar === 'object' ? alvo.gerar : null;
     if (ger && !(typeof alvo.cena === 'string' && Store.S.scenes[alvo.cena])) {
       if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça o lugar de novo no Mapa-múndi.'); return; }
-      Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao,
+      Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao, sol: ger.sol,
         nome: typeof ger.nome === 'string' ? ger.nome : null, id: typeof alvo.cena === 'string' ? alvo.cena : null,
         // (lote 7, parte 5a) o que os eventos do mapa levam para a cena: as zonas que a cobrem, o chão seco e os nomes deles
         fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true, ceu: ger.ceu === 'rosa' || ger.ceu === 'cinza' ? ger.ceu : null,
@@ -78600,7 +79176,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Sol, RegiaoGen, RegiaoUI, RegiaoViva, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
