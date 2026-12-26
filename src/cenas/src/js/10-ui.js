@@ -3450,7 +3450,7 @@ const UI = (() => {
       text: 'Uma linha só na ordem para todos estes tokens, com uma iniciativa rolada uma vez no combate (1d20 + o valor da faixa). Quem tirar mais que a faixa joga antes do grupo; quem tirar menos, depois. Empate: o jogador vai antes.',
       body: h('div', { class: 'bandbox' }, h('div', { class: 'grid2' }, field('Nome', name, 'stack'), field('Iniciativa (1d20 + …)', ini, 'stack')), lista),
       actions: [
-        novo ? null : { label: 'Separar em linhas', run: () => { const n = Act.bandSplit(e.id); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
+        novo ? null : { label: 'Separar em linhas', run: () => { const at = Store.scene().turn, n = at.on && at.cur === e.id ? Act.bandSplit(e.id) : (Act.turnTirar(e.id, e.toks.slice()) ? e.toks.reduce((q, id) => { const t = Store.get('tokens', id); return q + (t ? clampTurns(t.turns) : 0); }, 0) : Act.bandSplit(e.id)); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
         { label: 'Cancelar' },
         {
           label: novo ? 'Criar a faixa' : 'Salvar', kind: 'primary', run: () => {
@@ -3469,7 +3469,7 @@ const UI = (() => {
   function encerrarCombate() {
     const tinha = Store.scene().turn.list.some(e => e.init != null) || App.iniRolls.size > 0;
     if (typeof Chefe !== 'undefined') Chefe.tirarBarra(Chefe.mortos(Store.scene()).map(t => t.id), true);      // (lote 442) a barra do chefe que caiu sai junto
-    Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; } }, 'Encerrar combate');
+    Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; delete e.mem; } }, 'Encerrar combate');
     App.iniRolls.clear();
     // (lote 188) as formas acabam com o combate: o Transformado sai, e a imagem volta
     { const tf = Store.scene().tokens.filter(t => (t.tf || (t.cinfo && t.cinfo.transformado && t.cinfo.transformado.f)) && t.conds.includes('transformado')); if (tf.length) Store.tx('Fim das formas', () => tf.forEach(t => { const i = Object.assign({}, t.cinfo); delete i.transformado; Store.upd('tokens', t.id, { conds: t.conds.filter(c => c !== 'transformado'), cinfo: i }); })); }
@@ -3519,9 +3519,13 @@ const UI = (() => {
       const sur = e.sur && (!tn.on || (tn.round || 1) === 1) ? h('span', { class: 'turn-sur', text: 'surpreso', title: 'Foi surpreendido: não joga na 1ª rodada' }) : null;
       const reac = e.reac ? h('span', { class: 'turn-reac', text: 'reação', title: 'Esperando para reagir: segurou a vez para agir fora de ordem' }) : null;
       const inv = gm && e.inv ? h('span', { class: 'turn-inv', text: 'invisível', title: 'Os jogadores não veem esta linha; na vez dela, só ficam sabendo que o turno está com o mestre' }) : null;
-      rows.push(h('li', { class: 'turn' + (cur ? ' cur' : '') + (band ? ' band' : '') + (e.reac ? ' reac' : '') + (gm && e.inv ? ' inv' : ''), id: `tl-${e.id}` },
-        h('button', { type: 'button', class: 'turn-m', title: t || membros.length ? 'Mostrar no mapa' : label, disabled: !t && !membros.length, onclick: mostrar },
+      const prox = tn.list[i + 1];
+      rows.push(h('li', { class: 'turn' + (cur ? ' cur' : '') + (band ? ' band' : '') + (e.reac ? ' reac' : '') + (gm && e.inv ? ' inv' : '') + (gm && FaixaPuxar.marcado(e.id) ? ' marc' : ''), id: `tl-${e.id}`, 'data-tl': gm ? e.id : null },
+        gm && band && membros.length ? FaixaPuxar.fotos(e, membros) : null,
+        gm && FaixaPuxar.junta(e) && FaixaPuxar.junta(prox) ? h('button', { type: 'button', class: 'turn-elo', id: `te-${e.id}`, title: `Juntar ${label} e ${turnName(prox)} numa faixa`, 'aria-label': `Juntar ${label} e ${turnName(prox)} numa faixa`, onclick: () => FaixaPuxar.une([e.id], prox.id) }, icon('link', 13)) : null,
+        h('button', { type: 'button', class: 'turn-m', title: t || membros.length ? (gm ? 'Clique: mostrar no mapa. Puxe em cima de outro: juntar. Ctrl + clique: marcar.' : 'Mostrar no mapa') : label, disabled: !t && !membros.length, onclick: ev => { if (gm && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) FaixaPuxar.marca(e.id); else mostrar(); } },
           t ? tokenAvatar(t, 28)
+            : gm && band && membros.length ? null
             : band && membros.length ? h('span', { class: 'band-av' }, membros.slice(0, 3).map(x => tokenAvatar(x, 22)))
             : h('span', { class: 'av', style: { width: '28px', height: '28px', backgroundColor: 'var(--hover)', color: 'var(--fg-2)', fontSize: '11px', borderColor: 'var(--line-strong)' } }, initials(name)),
           // nome, número do turno, detalhe da rolagem e a marca "vez": quebram de linha entre si quando não cabem
@@ -3533,6 +3537,7 @@ const UI = (() => {
             rolled ? h('span', { class: 'turn-r', text: `(${rolled})`, title: `Rolagem: ${e.init} = ${rolled}` }) : null,
             cur ? h('span', { class: 'turn-now', text: 'vez' }) : null,
             sur, reac, inv)),
+        gm && band ? h('span', { class: 'turn-br' }) : null,
         isFantasma(e) ? h('span', { class: 'turn-i', text: '' })
         : gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
           { step: 1, label: 'Iniciativa de ' + label, title: rolled ? `Iniciativa de ${label}: ${e.init} (${rolled})` : 'Iniciativa de ' + label })
@@ -3574,7 +3579,8 @@ const UI = (() => {
       Mestre.botoesDaVez(),
       // na vez de uma linha invisível, o jogador só fica sabendo que o turno está com o mestre
       !gm && vezDoMestre(tn) ? h('p', { class: 'turn-mestre', id: 'turnMestre' }, icon('eyeOff', 14), h('span', { text: 'O turno está com o mestre.' })) : null,
-      rows.length ? h('ol', { class: 'turns' }, rows) : h('p', { class: 'muted', text: gm ? 'Ninguém na ordem ainda. Selecione tokens no mapa e adicione-os aqui.' : 'O mestre ainda não montou a ordem de turnos.' }),
+      gm ? FaixaPuxar.barra(tn) : null,
+      rows.length ? h('ol', { class: 'turns' + (gm ? ' puxa' : '') }, rows) : h('p', { class: 'muted', text: gm ? 'Ninguém na ordem ainda. Selecione tokens no mapa e adicione-os aqui.' : 'O mestre ainda não montou a ordem de turnos.' }),
       gm ? h('div', { class: 'row' },
         btn(selToks.length ? `Adicionar ${selToks.length} selecionado${selToks.length > 1 ? 's' : ''}` : 'Adicionar selecionados', () => { if (!Act.turnAdd(selToks)) toast(selToks.length === 1 ? 'Ele já está na ordem.' : 'Já estão todos na ordem.'); }, { icon: 'plus', disabled: !selToks.length }),
         btn('Faixa de grupo', () => bandBox(null), { icon: 'users', id: 'turnBand', disabled: !selToks.length, title: 'Junta os tokens selecionados numa linha só da ordem, com uma iniciativa (1d20 + o valor da faixa) rolada uma vez no combate' }),

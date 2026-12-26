@@ -5145,3 +5145,14 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `10i9r-volume.js`, `pulaTokens`: a luz (somada por cima da cena) é recortada no contorno de cada token que este aparelho mostra
   (`tokShown`; os outros ficam sem recorte, para a luz não contar onde estão). A poeira dos golpes continua passando por cima.
 - Teste: `lote493.js`.
+
+## Lote 494 — Juntar iniciativas puxando, barra do chefe e minimapa móveis
+
+- `Act.turnJuntar(ids, alvo)`, `Act.turnTirar(faixa, tokens, vez)` e `Act.turnMover(id, antes)` (`07-app.js`). A faixa guarda `mem` (as
+  linhas que cada token tinha: iniciativa, rolagem, invisível) e `auto` (o nome é o dos membros). Nenhum dos dois vai para os jogadores,
+  e o nome automático é refeito só com quem eles veem (`turnoPublico`). Fim do combate apaga `mem`.
+- `10i9u-faixa-puxar.js` (FaixaPuxar): puxar em cima (junta), entre duas linhas (ordem), o elo, Ctrl + clique, o menu da foto.
+- `10i9v-solto.js` (Solto): caixas que mudam de lugar na tela, guardadas em cada aparelho (`tinycats:lugar:chefe` e `:mini`).
+  Para outra caixa: `Solto.liga(el, chave, seletorDaAlça)`, `Solto.botoes(chave)` no cabeçalho, `Solto.poe(el, chave)` ao desenhar.
+- Duplo clique na barra do chefe (só o mestre): centraliza nele.
+- Testes: `lote494.js`, `faixa-lote494.rede.test.js`.

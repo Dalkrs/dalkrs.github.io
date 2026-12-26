@@ -1272,7 +1272,13 @@ function normalizeScene(sc) {
     if (!e.token) { e.token = null; e.bonus = clampIni(e.bonus); e.grp = e.grp || null; }
     // faixa de um grupo: uma linha só para vários tokens (os ids deles, sem repetir)
     if (!e.token && Array.isArray(e.toks)) { e.toks = [...new Set(e.toks.filter(x => typeof x === 'string' && x))].slice(0, MAX_BAND); e.k = 1; }
-    else delete e.toks;
+    else { delete e.toks; delete e.mem; delete e.auto; }
+    // (lote 494) a faixa lembra a linha que cada um tinha (para separar) e se o nome dela é o automático ("Den e Yanarai")
+    if (e.toks) {
+      if (e.auto === true) e.auto = true; else delete e.auto;
+      const m = {}; if (e.mem && typeof e.mem === 'object') for (const id of e.toks) { const l = Array.isArray(e.mem[id]) ? e.mem[id].slice(0, 4).map(q => { const o = { init: q && isFinite(q.init) && q.init !== null ? Number(q.init) : null }; if (q && q.roll && isFinite(q.roll.d) && isFinite(q.roll.b)) o.roll = { d: Number(q.roll.d), b: Number(q.roll.b) }; if (q && q.inv === true) o.inv = true; if (q && q.sur === true) o.sur = true; return o; }) : []; if (l.length) m[id] = l; }
+      if (Object.keys(m).length) e.mem = m; else delete e.mem;
+    }
     if (e.reac === true) e.reac = true; else delete e.reac;            // "esperando para reagir"
     if (e.inv === true) e.inv = true; else delete e.inv;               // linha invisível: os jogadores não a veem
     if (e.sur === true) e.sur = true; else delete e.sur;               // (lote 47) surpreendido: não joga na 1ª rodada

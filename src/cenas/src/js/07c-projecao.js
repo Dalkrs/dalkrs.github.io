@@ -165,7 +165,7 @@ const Proj = (() => {
     // A linha invisível (lote 6) não vai; na vez dela, os jogadores só ficam sabendo que o turno está com o mestre.
     const list = tn.list.filter(e => !e.inv && !(e.token && fora.has(e.token)) && !(Array.isArray(e.toks) && e.toks.length && e.toks.every(id => fora.has(id) || !nomes.has(id)))).map(e => {
       const o = { id: e.id, token: e.token || null, name: e.token ? (nomes.get(e.token) || '???') : e.name, init: e.init == null ? null : e.init, roll: null, k: e.k || 1, bonus: 0, grp: e.grp || null };
-      if (!e.token && Array.isArray(e.toks)) o.toks = e.toks.filter(id => !fora.has(id) && nomes.has(id));
+      if (!e.token && Array.isArray(e.toks)) { o.toks = e.toks.filter(id => !fora.has(id) && nomes.has(id)); if (e.auto) o.name = nomeDaFaixa(o.toks.map(id => nomes.get(id) || '???')); }      // (lote 494) o nome automático só com quem o jogador vê
       if (e.reac) o.reac = true;
       return o;
     });

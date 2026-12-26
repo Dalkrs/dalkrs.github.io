@@ -46,29 +46,33 @@ const Chefe = (() => {
   }
 
   /* ---------------- a barra grande ---------------- */
-  function barra() {
+  /* (lote 494) cada um põe a barra onde quiser (Solto), e o duplo clique do mestre leva até o chefe */
+  function irAte(id) { const sc = Store.scene(), t = Store.get('tokens', id); if (!sc || !t || !isGM()) return; const c = tokC(t, sc); Render.centerOn(c[0], c[1]); setSel([{ c: 'tokens', id }]); Render.request(); }
+  function barra(forca) {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
     const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, JSON.stringify(faseTicks(t)), ChefeMais.chave(t), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
-    if (chave === ultChave && (barEl || !l.length)) return;
+    if (forca !== true && chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
     // na faixa de baixo do mapa (a dock), por cima da barrinha do token: uma não cobre a outra
     const dock = st.querySelector('.dock');
-    if (!barEl || !barEl.isConnected) { barEl = h('div', { class: 'chefe-barras' + (dock ? ' na-dock' : ''), id: 'chefeBarras', 'aria-live': 'polite' }); if (dock) dock.prepend(barEl); else st.append(barEl); }
-    barEl.replaceChildren(...l.slice(0, 2).map(t => {
+    if (!barEl || !barEl.isConnected) { barEl = h('div', { class: 'chefe-barras' + (dock ? ' na-dock' : ''), id: 'chefeBarras', 'aria-live': 'polite' }); if (dock) dock.prepend(barEl); else st.append(barEl); Solto.liga(barEl, 'chefe', '.chefe-barra'); barEl.addEventListener('dblclick', ev => { const q = ev.target.closest('.chefe-barra'); if (q && !ev.target.closest('button')) irAte(q.dataset.tok); }); }
+    if (!Solto.movendo()) { if (Solto.mudou('chefe')) { if (barEl.parentElement !== st) st.append(barEl); barEl.classList.remove('na-dock'); } else if (dock && barEl.parentElement !== dock) { dock.prepend(barEl); barEl.classList.add('na-dock'); } }
+    barEl.replaceChildren(...l.slice(0, 2).map((t, iB) => {
       const c = t.chefe, seg = SEGS.includes(c.seg) ? c.seg : 10, p = pctDe(t), b = vidaDe(t), furia = c.fu && c.fu.on;
       const sv = isGM() ? (b ? barX(b) : 0) : (c.x || 0);
       const num = isGM() && b ? `${Math.round(b.v)} / ${Math.round(b.m)}` : c.num && Number.isFinite(c.v) ? `${c.v} / ${c.m}` : '';
       const gomos = Array.from({ length: seg }, (_, i) => { const a = i / seg, z = (i + 1) / seg, f = p == null ? 0 : clamp((p - a) / (z - a), 0, 1); return h('i', { class: 'cb-g' + (f >= 1 ? ' cheio' : f > 0 ? ' meio' : ''), style: f > 0 && f < 1 ? { '--f': (f * 100).toFixed(0) + '%' } : null }); });
       const ticks = faseTicks(t).map(m => h('b', { class: 'cb-tick' + (m.k === 'm' ? ' mom' : ''), style: { left: m.v + '%' }, title: m.n + ' em ' + m.v + '%' }));
-      return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id },
+      return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id, title: isGM() ? 'Clique 2 vezes: ir até ele. Puxe: mudar de lugar.' : 'Puxe para mudar de lugar na sua tela' },
         h('div', { class: 'cb-nome' }, h('span', { class: 'cb-n', text: t.showName === false && !isGM() ? '???' : tokName(t) }), c.tit ? h('span', { class: 'cb-t', text: c.tit }) : null,
-          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null, isGM() ? h('button', { type: 'button', class: 'cb-cmd', id: 'cb-cmd-' + t.id, title: 'Abrir a tela de comando (Shift+B)', onclick: () => ChefePainel.abrir(t.id) }, '🎛 Comandar') : null),
+          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null, isGM() ? h('button', { type: 'button', class: 'cb-cmd', id: 'cb-cmd-' + t.id, title: 'Abrir a tela de comando (Shift+B)', onclick: () => ChefePainel.abrir(t.id) }, '🎛 Comandar') : null, iB ? null : Solto.botoes('chefe', true)),
         h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
         ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []), ...ChefeMais.extras(t));
     }), ...[fimDaLuta(sc, 'cb-')].filter(Boolean));
+    Solto.poe(barEl, 'chefe');
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
   const faseTicks = t => (isGM() ? ChefeTempo.marcas(t) : []);

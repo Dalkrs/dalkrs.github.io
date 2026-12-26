@@ -2262,6 +2262,24 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 :is(.n8, .n9, .n10, .n11, .n12) .rgp-pin { width: 28px; height: 28px; } :is(.n8, .n9, .n10, .n11, .n12) .rgp-pin .rgp-ic .pxi { width: 16px; height: 16px; } :is(.n8, .n9, .n10, .n11, .n12) .rgp-pin:not(.sel):not(:hover) .rgp-nm { display: none; }
 .rgv-m.e { border-color: #b478f4; } .rgv-lig { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 6px; padding: 4px 0; }
 .rgx-texto { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 40; max-width: min(820px, 84%); padding: 16px 28px; border-block: 2px solid var(--lamp); background: rgba(8, 9, 14, .82); color: #f8f4e8; font: 600 30px/1.25 var(--display); text-align: center; pointer-events: none; animation: rgx 7.5s both; } @keyframes rgx { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* (lote 494) juntar e separar iniciativas na própria lista */
+.turns.puxa { gap: 7px; } .turns.puxa > li { position: relative; } .turns.puxa .turn-m { cursor: grab; } .turns.puxa .turn-m:disabled { pointer-events: none; } .turns.puxa .av { touch-action: none; }
+.turn.marc { outline: 2px solid var(--lamp); outline-offset: -1px; }
+.turn-elo { position: absolute; left: 9px; bottom: -14px; z-index: 2; width: 21px; height: 21px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--raised); color: var(--fg); cursor: pointer; }
+.turn-elo:hover, .turn-elo:focus-visible { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); }
+.turns.puxa > .turn.band { flex-wrap: wrap; } .band-av.fotos { flex: 0 1 auto; flex-wrap: wrap; gap: 4px; padding: 1px 2px; } .turns.puxa > .turn.band .turn-m { flex: 1 1 120px; } .turn-br { flex: 1 0 100%; height: 0; } .turn-br + .in.num { margin-left: auto; } .band-av.fotos .av + .av { margin: 0; }
+.band-f { display: inline-grid; padding: 1px; border: 0; border-radius: 50%; background: none; cursor: pointer; } .band-f:hover, .band-f:focus-visible { box-shadow: 0 0 0 2px var(--lamp); }
+.faixa-marc { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--lamp); border-radius: 9px; background: var(--lamp-soft); }
+.turns .alvo { outline: 3px solid var(--lamp); outline-offset: 0; background: var(--lamp-soft); } .turns .alvo-a::before, .turns .alvo-d::after { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--lamp); } .turns .alvo-a::before { top: -6px; } .turns .alvo-d::after { bottom: -6px; }
+.faixa-puxando { position: fixed; z-index: 400; display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 5px 11px 5px 6px; border: 1px solid var(--lamp); border-radius: 999px; background: var(--raised); color: var(--fg); font-size: 14px; font-weight: 600; pointer-events: none; box-shadow: var(--shadow); }
+body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
+/* (lote 494) o que se muda de lugar: a barra do chefe e o minimapa do mestre */
+.chefe-barra { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; } .rgv-cab { cursor: grab; touch-action: none; user-select: none; }
+.chefe-barras.solto { position: absolute; order: 0; } .chefe-barras[data-tam="1"] { width: min(480px, 78%); } .chefe-barras[data-tam="2"] { width: min(330px, 78%); } .chefe-barras[data-tam="1"] .cb-n { font-size: 16px; } .chefe-barras[data-tam="2"] .cb-n { font-size: 14px; } .chefe-barras[data-tam="2"] .cb-t { display: none; }
+.solto.movendo, .solto.movendo * { cursor: grabbing !important; } .solto.movendo { opacity: .88; } .rgv.solto { max-height: none; }
+.solto-bs { display: inline-flex; align-items: center; gap: 4px; flex: none; align-self: center; } .cb-nome > .cb-num ~ .solto-bs, .cb-nome > .cb-cmd ~ .solto-bs { margin-left: 0; } .cb-nome > .solto-bs { margin-left: auto; } .solto-b { width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0; border: 1px solid rgba(214,170,90,.4); border-radius: 6px; background: rgba(0,0,0,.25); color: #d0b98a; cursor: pointer; } .solto-b:hover { background: rgba(214,170,90,.25); } .solto-alca { display: inline-grid; place-items: center; width: 24px; height: 26px; color: #d0b98a; cursor: grab; } .rgv .solto-alca { color: var(--fg-2); }
+.rgv-cab { flex-wrap: wrap; } .rgv-cab b { flex: 1; } .rgv-cab small { order: 9; flex: 1 0 100%; margin-top: -6px; }
 </style>
 </head>
 <body>
@@ -3596,7 +3614,13 @@ function normalizeScene(sc) {
     if (!e.token) { e.token = null; e.bonus = clampIni(e.bonus); e.grp = e.grp || null; }
     // faixa de um grupo: uma linha só para vários tokens (os ids deles, sem repetir)
     if (!e.token && Array.isArray(e.toks)) { e.toks = [...new Set(e.toks.filter(x => typeof x === 'string' && x))].slice(0, MAX_BAND); e.k = 1; }
-    else delete e.toks;
+    else { delete e.toks; delete e.mem; delete e.auto; }
+    // (lote 494) a faixa lembra a linha que cada um tinha (para separar) e se o nome dela é o automático ("Den e Yanarai")
+    if (e.toks) {
+      if (e.auto === true) e.auto = true; else delete e.auto;
+      const m = {}; if (e.mem && typeof e.mem === 'object') for (const id of e.toks) { const l = Array.isArray(e.mem[id]) ? e.mem[id].slice(0, 4).map(q => { const o = { init: q && isFinite(q.init) && q.init !== null ? Number(q.init) : null }; if (q && q.roll && isFinite(q.roll.d) && isFinite(q.roll.b)) o.roll = { d: Number(q.roll.d), b: Number(q.roll.b) }; if (q && q.inv === true) o.inv = true; if (q && q.sur === true) o.sur = true; return o; }) : []; if (l.length) m[id] = l; }
+      if (Object.keys(m).length) e.mem = m; else delete e.mem;
+    }
     if (e.reac === true) e.reac = true; else delete e.reac;            // "esperando para reagir"
     if (e.inv === true) e.inv = true; else delete e.inv;               // linha invisível: os jogadores não a veem
     if (e.sur === true) e.sur = true; else delete e.sur;               // (lote 47) surpreendido: não joga na 1ª rodada
@@ -17948,6 +17972,30 @@ function turnDrop(tn, ids) {
   tn.list = tn.list.filter(e => !(e.token && fora.has(e.token)));
   for (const e of tn.list) if (isBand(e)) e.toks = e.toks.filter(id => !fora.has(id));
 }
+/* (lote 494) Juntar e separar direto na lista. A faixa guarda em `mem` a linha que cada um tinha (a iniciativa, a rolagem, se estava
+   invisível): separar devolve. `auto`: o nome é o dos que estão nela, e muda junto com eles. */
+const nomeDaFaixa = ns => (ns.length < 2 ? ns[0] || 'Grupo' : ns.length < 4 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : `${ns[0]}, ${ns[1]} e mais ${ns.length - 2}`).slice(0, 60);
+const nomeAuto = toks => nomeDaFaixa(toks.map(id => Store.get('tokens', id)).filter(Boolean).map(t => tokName(t)));
+// as linhas de agora destes tokens (as próprias, ou as que a faixa em que estão lembra)
+function memDe(tn, ids) {
+  const m = {};
+  for (const id of ids) {
+    const f = bandOf(tn, id), l = f ? (f.mem && f.mem[id]) || [] : tn.list.filter(e => e.token === id).sort((p, q) => (p.k || 1) - (q.k || 1)).map(e => Object.assign({ init: e.init == null ? null : e.init }, e.roll ? { roll: clone(e.roll) } : null, e.inv ? { inv: true } : null, e.sur ? { sur: true } : null));
+    if (l.length) m[id] = clone(l);
+  }
+  return m;
+}
+// as linhas que um token volta a ter quando sai da faixa
+function linhasDaMem(e, id) {
+  const t = Store.get('tokens', id), l = (e.mem && e.mem[id]) || [], out = []; if (!t) return out;
+  for (let k = 1, n = clampTurns(t.turns); k <= n; k++) { const q = l[k - 1] || {}; out.push(Object.assign(turnEntry(t, k), { init: q.init == null ? null : q.init, roll: q.roll ? clone(q.roll) : null }, e.inv || q.inv ? { inv: true } : null, q.sur ? { sur: true } : null)); }
+  return out;
+}
+// põe uma linha no lugar da iniciativa dela, sem mexer na ordem das outras; sem iniciativa, na posição pedida
+function turnEncaixa(list, e, pos) {
+  let i = e.init == null ? pos : list.findIndex(x => isFantasma(x) || x.init == null || Number(x.init) < Number(e.init)); if (i < 0) i = list.length;
+  const f = list.findIndex(isFantasma); if (f >= 0) i = Math.min(i, f); list.splice(Math.min(i, list.length), 0, e);
+}
 // Rótulo de uma entrada: o nome puro no primeiro turno; "Nome · 2º turno" nos outros.
 const turnLabel = (e, name) => ((e.k || 1) > 1 ? `${name} · ${e.k}º turno` : name);
 const turnName = e => { const t = e.token ? Store.get('tokens', e.token) : null; return turnLabel(e, t ? tokName(t) : e.name); };
@@ -18578,10 +18626,10 @@ const Act = {
   turnBand(name, bonus, ids) {
     const tn = clone(Store.scene().turn), before = tn.list.slice();
     const toks = [...new Set(ids)].filter(id => { const k = Store.get('tokens', id); return k && !k.prop; }).slice(0, MAX_BAND);
-    const cheias = new Set(tn.list.filter(e => isBand(e) && e.toks.length).map(e => e.id));
+    const cheias = new Set(tn.list.filter(e => isBand(e) && e.toks.length).map(e => e.id)), mem = memDe(tn, toks);
     turnDrop(tn, toks);
     tn.list = tn.list.filter(e => !(cheias.has(e.id) && !e.toks.length));     // a faixa que ficou vazia por isso sai
-    const e = { id: uid('tn'), token: null, name: String(name || '').trim().slice(0, 40) || 'Grupo', init: null, roll: null, k: 1, bonus: clampIni(bonus), grp: uid('gr'), toks };
+    const e = { id: uid('tn'), token: null, name: String(name || '').trim().slice(0, 40) || 'Grupo', init: null, roll: null, k: 1, bonus: clampIni(bonus), grp: uid('gr'), toks, mem };
     tn.list.push(e);
     turnKeepCur(tn, before);
     if (!tn.cur) tn.cur = tn.list[0].id;
@@ -18595,24 +18643,61 @@ const Act = {
     if (!isBand(e)) return false;
     if (p.toks) {
       const toks = [...new Set(p.toks)].filter(x => Store.get('tokens', x)).slice(0, MAX_BAND), novos = toks.filter(x => !e.toks.includes(x));
+      const mem = memDe(tn, novos);
       turnDrop(tn, novos);
       e = tn.list.find(x => x.id === id);
-      e.toks = toks;
+      e.toks = toks; e.mem = Object.assign({}, e.mem, mem); if (e.auto) e.name = nomeAuto(toks);
     }
-    if (p.name !== undefined) e.name = String(p.name || '').trim().slice(0, 40) || e.name;
+    if (p.name !== undefined && String(p.name || '').trim() !== e.name) { e.name = String(p.name || '').trim().slice(0, 40) || e.name; delete e.auto; }
     if (p.bonus !== undefined) e.bonus = clampIni(p.bonus);
     turnKeepCur(tn, before);
     Store.tx('Faixa do grupo', () => Store.scn({ turn: tn }));
     return true;
   },
-  // Desfaz a faixa: cada token volta a ter as linhas dele (sem iniciativa), no lugar onde a faixa estava.
+  /* (lote 494) Junta linhas da ordem numa faixa: `ids` são as linhas (de tokens ou de faixas), `alvo` a que recebe. A iniciativa é a
+     maior delas, sem rolar. Um passo de desfazer. Devolve a faixa, ou null. */
+  turnJuntar(ids, alvo) {
+    const tn = clone(Store.scene().turn), quer = new Set(ids.concat(alvo || [])), l = tn.list.filter(e => quer.has(e.id) && !isFantasma(e) && (isBand(e) || (e.token && Store.get('tokens', e.token))));
+    const toks = [...new Set(l.flatMap(e => (isBand(e) ? e.toks : [e.token])))].filter(id => Store.get('tokens', id)); if (toks.length < 2 || toks.length > MAX_BAND) return null;
+    // as outras linhas (2º turno…) dos mesmos tokens entram junto: quem está numa faixa joga só nela
+    const todas = tn.list.filter(e => l.includes(e) || (e.token && toks.includes(e.token)));
+    const melhor = todas.reduce((a, e) => (e.init != null && (!a || a.init == null || Number(e.init) > Number(a.init)) ? e : a), null) || tn.list.find(e => e.id === alvo) || todas[0];
+    const velha = l.find(e => isBand(e) && e.id === alvo) || l.find(isBand), comNome = l.find(e => isBand(e) && !e.auto && e.toks.length), eraVez = todas.some(e => e.id === tn.cur);
+    const e = { id: velha ? velha.id : uid('tn'), token: null, name: comNome ? comNome.name : nomeAuto(toks), init: melhor.init == null ? null : melhor.init, roll: melhor.roll ? clone(melhor.roll) : null, k: 1, bonus: turnBonus(melhor), grp: (velha && velha.grp) || uid('gr'), toks, mem: memDe(tn, toks) };
+    if (!comNome) e.auto = true; if (todas.some(q => q.inv)) e.inv = true; if (todas.every(q => q.sur)) e.sur = true;      // (alguém invisível na faixa: ela fica invisível, para não contar quem é)
+    const i = tn.list.indexOf(melhor); tn.list[i] = e; tn.list = tn.list.filter(q => q === e || !todas.includes(q)); turnRenumber(tn.list);
+    if (eraVez) tn.cur = e.id; turnVezNoTopo(tn); Store.tx('Juntar na iniciativa', () => Store.scn({ turn: tn })); return e;
+  },
+  /* (lote 494) Tira tokens da faixa: cada um volta com a iniciativa dele, no lugar dela. Sobrando um, a faixa acaba. Se é a vez da faixa,
+     a vez fica com quem sobrou (ou com `vez`), e quem saiu joga logo depois. Devolve { saiu, jaJogou } ou null. */
+  turnTirar(id, ids, vez) {
+    const tn = clone(Store.scene().turn), i0 = tn.list.findIndex(x => x.id === id), e = tn.list[i0]; if (!isBand(e)) return null;
+    const sai = e.toks.filter(x => ids.includes(x)); if (!sai.length) return null; let fica = e.toks.filter(x => !sai.includes(x));
+    const naVez = tn.cur === id, jogou = tn.on && !naVez && i0 < tn.list.findIndex(x => x.id === tn.cur), soltos = sai.slice(); if (fica.length === 1) { soltos.unshift(fica[0]); fica = []; }
+    const dono = naVez && !fica.length ? (soltos.includes(vez) ? vez : soltos[0]) : null, novas = new Map(soltos.map(x => [x, linhasDaMem(e, x)]));
+    if (fica.length) { e.toks = fica; if (e.auto) e.name = nomeAuto(fica); if (e.mem) for (const x of sai) delete e.mem[x]; } else tn.list.splice(i0, 1);
+    const ini = x => { const q = novas.get(x)[0]; return q && q.init != null ? Number(q.init) : -Infinity; }, ordem = soltos.filter(x => novas.get(x).length).sort((a, b) => ini(b) - ini(a));
+    if (dono) { ordem.splice(ordem.indexOf(dono), 1); ordem.unshift(dono); }
+    let pos = fica.length ? i0 + 1 : i0;
+    for (const x of ordem) novas.get(x).forEach((q, k) => { if (naVez && !k) tn.list.splice(pos++, 0, q); else if (q.init == null) turnEncaixa(tn.list, q, pos++); else turnEncaixa(tn.list, q, pos); });
+    if (naVez && !fica.length) tn.cur = dono && novas.get(dono)[0] ? novas.get(dono)[0].id : tn.list.length ? tn.list[Math.min(i0, tn.list.length - 1)].id : null;
+    turnRenumber(tn.list); turnVezNoTopo(tn); const at = tn.on ? tn.list.findIndex(x => x.id === tn.cur) : -1;
+    Store.tx('Separar a iniciativa', () => Store.scn({ turn: tn }));
+    return { saiu: sai.length, jaJogou: jogou ? soltos.filter(x => novas.get(x).some(q => tn.list.indexOf(q) > at)) : [] };
+  },
+  // (lote 494) Puxar uma linha para outro lugar da ordem: antes da linha `antes` (null: no fim). O fantasma fica no fim.
+  turnMover(id, antes) {
+    const tn = clone(Store.scene().turn), i = tn.list.findIndex(x => x.id === id); if (i < 0 || id === antes || isFantasma(tn.list[i])) return false;
+    const era = tn.list.map(x => x.id).join(), [e] = tn.list.splice(i, 1); let j = antes ? tn.list.findIndex(x => x.id === antes) : -1; if (j < 0) { j = tn.list.findIndex(isFantasma); if (j < 0) j = tn.list.length; }
+    tn.list.splice(j, 0, e); if (tn.list.map(x => x.id).join() === era) return false; Store.tx('Mudar a ordem', () => Store.scn({ turn: tn })); return true;
+  },
+  // Desfaz a faixa: cada token volta a ter as linhas dele, com a iniciativa que tinha (lote 494), no lugar onde a faixa estava.
   bandSplit(id) {
     const tn = clone(Store.scene().turn), i = tn.list.findIndex(x => x.id === id), e = tn.list[i];
     if (!isBand(e)) return 0;
     const novas = [];
     for (const tid of e.toks) {
-      const t = Store.get('tokens', tid);
-      if (t) for (let k = 1, n = clampTurns(t.turns); k <= n; k++) novas.push(Object.assign(turnEntry(t, k), e.inv ? { inv: true } : null));   // (a faixa invisível dá linhas invisíveis)
+      novas.push(...linhasDaMem(e, tid));   // (a faixa invisível dá linhas invisíveis)
     }
     tn.list.splice(i, 1, ...novas);
     turnRenumber(tn.list);
@@ -20348,7 +20433,7 @@ const Proj = (() => {
     // A linha invisível (lote 6) não vai; na vez dela, os jogadores só ficam sabendo que o turno está com o mestre.
     const list = tn.list.filter(e => !e.inv && !(e.token && fora.has(e.token)) && !(Array.isArray(e.toks) && e.toks.length && e.toks.every(id => fora.has(id) || !nomes.has(id)))).map(e => {
       const o = { id: e.id, token: e.token || null, name: e.token ? (nomes.get(e.token) || '???') : e.name, init: e.init == null ? null : e.init, roll: null, k: e.k || 1, bonus: 0, grp: e.grp || null };
-      if (!e.token && Array.isArray(e.toks)) o.toks = e.toks.filter(id => !fora.has(id) && nomes.has(id));
+      if (!e.token && Array.isArray(e.toks)) { o.toks = e.toks.filter(id => !fora.has(id) && nomes.has(id)); if (e.auto) o.name = nomeDaFaixa(o.toks.map(id => nomes.get(id) || '???')); }      // (lote 494) o nome automático só com quem o jogador vê
       if (e.reac) o.reac = true;
       return o;
     });
@@ -31758,7 +31843,7 @@ const UI = (() => {
       text: 'Uma linha só na ordem para todos estes tokens, com uma iniciativa rolada uma vez no combate (1d20 + o valor da faixa). Quem tirar mais que a faixa joga antes do grupo; quem tirar menos, depois. Empate: o jogador vai antes.',
       body: h('div', { class: 'bandbox' }, h('div', { class: 'grid2' }, field('Nome', name, 'stack'), field('Iniciativa (1d20 + …)', ini, 'stack')), lista),
       actions: [
-        novo ? null : { label: 'Separar em linhas', run: () => { const n = Act.bandSplit(e.id); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
+        novo ? null : { label: 'Separar em linhas', run: () => { const at = Store.scene().turn, n = at.on && at.cur === e.id ? Act.bandSplit(e.id) : (Act.turnTirar(e.id, e.toks.slice()) ? e.toks.reduce((q, id) => { const t = Store.get('tokens', id); return q + (t ? clampTurns(t.turns) : 0); }, 0) : Act.bandSplit(e.id)); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
         { label: 'Cancelar' },
         {
           label: novo ? 'Criar a faixa' : 'Salvar', kind: 'primary', run: () => {
@@ -31777,7 +31862,7 @@ const UI = (() => {
   function encerrarCombate() {
     const tinha = Store.scene().turn.list.some(e => e.init != null) || App.iniRolls.size > 0;
     if (typeof Chefe !== 'undefined') Chefe.tirarBarra(Chefe.mortos(Store.scene()).map(t => t.id), true);      // (lote 442) a barra do chefe que caiu sai junto
-    Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; } }, 'Encerrar combate');
+    Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; delete e.mem; } }, 'Encerrar combate');
     App.iniRolls.clear();
     // (lote 188) as formas acabam com o combate: o Transformado sai, e a imagem volta
     { const tf = Store.scene().tokens.filter(t => (t.tf || (t.cinfo && t.cinfo.transformado && t.cinfo.transformado.f)) && t.conds.includes('transformado')); if (tf.length) Store.tx('Fim das formas', () => tf.forEach(t => { const i = Object.assign({}, t.cinfo); delete i.transformado; Store.upd('tokens', t.id, { conds: t.conds.filter(c => c !== 'transformado'), cinfo: i }); })); }
@@ -31827,9 +31912,13 @@ const UI = (() => {
       const sur = e.sur && (!tn.on || (tn.round || 1) === 1) ? h('span', { class: 'turn-sur', text: 'surpreso', title: 'Foi surpreendido: não joga na 1ª rodada' }) : null;
       const reac = e.reac ? h('span', { class: 'turn-reac', text: 'reação', title: 'Esperando para reagir: segurou a vez para agir fora de ordem' }) : null;
       const inv = gm && e.inv ? h('span', { class: 'turn-inv', text: 'invisível', title: 'Os jogadores não veem esta linha; na vez dela, só ficam sabendo que o turno está com o mestre' }) : null;
-      rows.push(h('li', { class: 'turn' + (cur ? ' cur' : '') + (band ? ' band' : '') + (e.reac ? ' reac' : '') + (gm && e.inv ? ' inv' : ''), id: `tl-${e.id}` },
-        h('button', { type: 'button', class: 'turn-m', title: t || membros.length ? 'Mostrar no mapa' : label, disabled: !t && !membros.length, onclick: mostrar },
+      const prox = tn.list[i + 1];
+      rows.push(h('li', { class: 'turn' + (cur ? ' cur' : '') + (band ? ' band' : '') + (e.reac ? ' reac' : '') + (gm && e.inv ? ' inv' : '') + (gm && FaixaPuxar.marcado(e.id) ? ' marc' : ''), id: `tl-${e.id}`, 'data-tl': gm ? e.id : null },
+        gm && band && membros.length ? FaixaPuxar.fotos(e, membros) : null,
+        gm && FaixaPuxar.junta(e) && FaixaPuxar.junta(prox) ? h('button', { type: 'button', class: 'turn-elo', id: `te-${e.id}`, title: `Juntar ${label} e ${turnName(prox)} numa faixa`, 'aria-label': `Juntar ${label} e ${turnName(prox)} numa faixa`, onclick: () => FaixaPuxar.une([e.id], prox.id) }, icon('link', 13)) : null,
+        h('button', { type: 'button', class: 'turn-m', title: t || membros.length ? (gm ? 'Clique: mostrar no mapa. Puxe em cima de outro: juntar. Ctrl + clique: marcar.' : 'Mostrar no mapa') : label, disabled: !t && !membros.length, onclick: ev => { if (gm && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) FaixaPuxar.marca(e.id); else mostrar(); } },
           t ? tokenAvatar(t, 28)
+            : gm && band && membros.length ? null
             : band && membros.length ? h('span', { class: 'band-av' }, membros.slice(0, 3).map(x => tokenAvatar(x, 22)))
             : h('span', { class: 'av', style: { width: '28px', height: '28px', backgroundColor: 'var(--hover)', color: 'var(--fg-2)', fontSize: '11px', borderColor: 'var(--line-strong)' } }, initials(name)),
           // nome, número do turno, detalhe da rolagem e a marca "vez": quebram de linha entre si quando não cabem
@@ -31841,6 +31930,7 @@ const UI = (() => {
             rolled ? h('span', { class: 'turn-r', text: `(${rolled})`, title: `Rolagem: ${e.init} = ${rolled}` }) : null,
             cur ? h('span', { class: 'turn-now', text: 'vez' }) : null,
             sur, reac, inv)),
+        gm && band ? h('span', { class: 'turn-br' }) : null,
         isFantasma(e) ? h('span', { class: 'turn-i', text: '' })
         : gm ? inNum(`tn-${e.id}`, e.init == null ? '' : e.init, v => Act.turnPatch(x => { const y = x.list.find(z => z.id === e.id); if (y) { y.init = v; y.roll = null; } }, 'Iniciativa'),
           { step: 1, label: 'Iniciativa de ' + label, title: rolled ? `Iniciativa de ${label}: ${e.init} (${rolled})` : 'Iniciativa de ' + label })
@@ -31882,7 +31972,8 @@ const UI = (() => {
       Mestre.botoesDaVez(),
       // na vez de uma linha invisível, o jogador só fica sabendo que o turno está com o mestre
       !gm && vezDoMestre(tn) ? h('p', { class: 'turn-mestre', id: 'turnMestre' }, icon('eyeOff', 14), h('span', { text: 'O turno está com o mestre.' })) : null,
-      rows.length ? h('ol', { class: 'turns' }, rows) : h('p', { class: 'muted', text: gm ? 'Ninguém na ordem ainda. Selecione tokens no mapa e adicione-os aqui.' : 'O mestre ainda não montou a ordem de turnos.' }),
+      gm ? FaixaPuxar.barra(tn) : null,
+      rows.length ? h('ol', { class: 'turns' + (gm ? ' puxa' : '') }, rows) : h('p', { class: 'muted', text: gm ? 'Ninguém na ordem ainda. Selecione tokens no mapa e adicione-os aqui.' : 'O mestre ainda não montou a ordem de turnos.' }),
       gm ? h('div', { class: 'row' },
         btn(selToks.length ? `Adicionar ${selToks.length} selecionado${selToks.length > 1 ? 's' : ''}` : 'Adicionar selecionados', () => { if (!Act.turnAdd(selToks)) toast(selToks.length === 1 ? 'Ele já está na ordem.' : 'Já estão todos na ordem.'); }, { icon: 'plus', disabled: !selToks.length }),
         btn('Faixa de grupo', () => bandBox(null), { icon: 'users', id: 'turnBand', disabled: !selToks.length, title: 'Junta os tokens selecionados numa linha só da ordem, com uma iniciativa (1d20 + o valor da faixa) rolada uma vez no combate' }),
@@ -59768,29 +59859,33 @@ const Chefe = (() => {
   }
 
   /* ---------------- a barra grande ---------------- */
-  function barra() {
+  /* (lote 494) cada um põe a barra onde quiser (Solto), e o duplo clique do mestre leva até o chefe */
+  function irAte(id) { const sc = Store.scene(), t = Store.get('tokens', id); if (!sc || !t || !isGM()) return; const c = tokC(t, sc); Render.centerOn(c[0], c[1]); setSel([{ c: 'tokens', id }]); Render.request(); }
+  function barra(forca) {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
     const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, JSON.stringify(faseTicks(t)), ChefeMais.chave(t), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
-    if (chave === ultChave && (barEl || !l.length)) return;
+    if (forca !== true && chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
     // na faixa de baixo do mapa (a dock), por cima da barrinha do token: uma não cobre a outra
     const dock = st.querySelector('.dock');
-    if (!barEl || !barEl.isConnected) { barEl = h('div', { class: 'chefe-barras' + (dock ? ' na-dock' : ''), id: 'chefeBarras', 'aria-live': 'polite' }); if (dock) dock.prepend(barEl); else st.append(barEl); }
-    barEl.replaceChildren(...l.slice(0, 2).map(t => {
+    if (!barEl || !barEl.isConnected) { barEl = h('div', { class: 'chefe-barras' + (dock ? ' na-dock' : ''), id: 'chefeBarras', 'aria-live': 'polite' }); if (dock) dock.prepend(barEl); else st.append(barEl); Solto.liga(barEl, 'chefe', '.chefe-barra'); barEl.addEventListener('dblclick', ev => { const q = ev.target.closest('.chefe-barra'); if (q && !ev.target.closest('button')) irAte(q.dataset.tok); }); }
+    if (!Solto.movendo()) { if (Solto.mudou('chefe')) { if (barEl.parentElement !== st) st.append(barEl); barEl.classList.remove('na-dock'); } else if (dock && barEl.parentElement !== dock) { dock.prepend(barEl); barEl.classList.add('na-dock'); } }
+    barEl.replaceChildren(...l.slice(0, 2).map((t, iB) => {
       const c = t.chefe, seg = SEGS.includes(c.seg) ? c.seg : 10, p = pctDe(t), b = vidaDe(t), furia = c.fu && c.fu.on;
       const sv = isGM() ? (b ? barX(b) : 0) : (c.x || 0);
       const num = isGM() && b ? `${Math.round(b.v)} / ${Math.round(b.m)}` : c.num && Number.isFinite(c.v) ? `${c.v} / ${c.m}` : '';
       const gomos = Array.from({ length: seg }, (_, i) => { const a = i / seg, z = (i + 1) / seg, f = p == null ? 0 : clamp((p - a) / (z - a), 0, 1); return h('i', { class: 'cb-g' + (f >= 1 ? ' cheio' : f > 0 ? ' meio' : ''), style: f > 0 && f < 1 ? { '--f': (f * 100).toFixed(0) + '%' } : null }); });
       const ticks = faseTicks(t).map(m => h('b', { class: 'cb-tick' + (m.k === 'm' ? ' mom' : ''), style: { left: m.v + '%' }, title: m.n + ' em ' + m.v + '%' }));
-      return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id },
+      return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id, title: isGM() ? 'Clique 2 vezes: ir até ele. Puxe: mudar de lugar.' : 'Puxe para mudar de lugar na sua tela' },
         h('div', { class: 'cb-nome' }, h('span', { class: 'cb-n', text: t.showName === false && !isGM() ? '???' : tokName(t) }), c.tit ? h('span', { class: 'cb-t', text: c.tit }) : null,
-          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null, isGM() ? h('button', { type: 'button', class: 'cb-cmd', id: 'cb-cmd-' + t.id, title: 'Abrir a tela de comando (Shift+B)', onclick: () => ChefePainel.abrir(t.id) }, '🎛 Comandar') : null),
+          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null, isGM() ? h('button', { type: 'button', class: 'cb-cmd', id: 'cb-cmd-' + t.id, title: 'Abrir a tela de comando (Shift+B)', onclick: () => ChefePainel.abrir(t.id) }, '🎛 Comandar') : null, iB ? null : Solto.botoes('chefe', true)),
         h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
         ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []), ...ChefeMais.extras(t));
     }), ...[fimDaLuta(sc, 'cb-')].filter(Boolean));
+    Solto.poe(barEl, 'chefe');
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
   const faseTicks = t => (isGM() ? ChefeTempo.marcas(t) : []);
@@ -69770,16 +69865,17 @@ const RegiaoViva = (() => {
   const vai = (sc, id) => { const t = sc.tokens.find(q => q.rg === id); if (t) { Render.centerOn(t.x + sc.cell, t.y + sc.cell); Render.request(); } };
   function fecha() { if (el) { el.remove(); el = null; } desenhado = ''; }
   function pintar(forca) {
-    const sc = cena(); if (!sc) return fecha(); const P = sc.plano, st = document.getElementById('stage'); if (!st) return; if (!el) { el = h('section', { class: 'rgv', id: 'regiaoViva', 'aria-label': 'A região' }); st.append(el); }
+    const sc = cena(); if (!sc) return fecha(); const P = sc.plano, st = document.getElementById('stage'); if (!st) return; if (!el) { el = h('section', { class: 'rgv', id: 'regiaoViva', 'aria-label': 'A região' }); st.append(el); Solto.liga(el, 'mini', '.rgv-cab'); }
     const js = jogs(sc), sig = JSON.stringify([sc.id, P.tempo, P.ps.map(p => [p.id, p.b, p.on, p.ok, p.no, p.at ? 1 : 0, p.nq]), noTunel, js.map(t => [Math.round(t.x / 32), Math.round(t.y / 32)]), mini, menu, [...agora], prop, naBeira, P.vi, sc.cols, sc.rows, sc.rv && sc.rv.p.length]); if (!forca && sig === desenhado) return; desenhado = sig;
     const cv = h('canvas', { width: 220, height: 220 * sc.rows / sc.cols, id: 'rgv-cv', title: 'Clique para ir até lá', onclick: e => { const r = cv.getBoundingClientRect(); Render.centerOn((e.clientX - r.left) / r.width * sc.cols * sc.cell, (e.clientY - r.top) / r.height * sc.rows * sc.cell); Render.request(); } }), px = (x, y) => ({ left: x / sc.cols * 100 + '%', top: y / sc.rows * 100 + '%' }), c = {};
     const marcas = P.ps.filter(p => !p.ok && !(p.t === 'e' && (p.nq || p.ja) && !p.at)).map(p => { const F = p.t === 'l' && P.fo && P.fo[p.id], i = F ? 0 : (c[p.b] = (c[p.b] == null ? -1 : c[p.b]) + 1), x = F ? F[0] : (p.b % P.n + 0.22 + (i % 3) * 0.28) * Q + (P.ox || 0), y = F ? F[1] : (((p.b / P.n) | 0) + 0.78 - Math.floor(i / 3) * 0.3) * Q + (P.oy || 0); return h('button', { type: 'button', class: 'rgv-m ' + p.t + ((P.vi || []).includes(p.id) || p.on ? ' ja' : ''), style: px(x, y), title: nm(p) + (p.se ? ': ' + p.se : ''), 'aria-label': nm(p), onclick: () => RegiaoUI.abrir({ vivo: true, sel: p.id }) }, RegiaoUI.info(p)[1]); });
     const ligados = P.ps.filter(p => p.t === 'e' && p.at);
-    el.replaceChildren(...avisos(sc, P), ...(ligados.length && !prop ? [h('div', { class: 'rgv-cx', id: 'rgv-ligados' }, h('b', {}, ligados.length === 1 ? 'Efeito ligado' : 'Efeitos ligados'), ligados.map(p => h('div', { class: 'rgv-lig' }, h('span', { class: 'rgp-ic' }, RegiaoUI.info(p)[1]), h('span', {}, nm(p)), bt('Desligar', () => desativa(p.id), 'q', { 'data-efe': p.id }))))] : []), h('div', { class: 'rgv-cx' }, h('div', { class: 'rgv-cab' }, h('b', {}, 'Só você vê'), h('small', {}, 'Tempo ' + (P.tempo || 0)), prop ? null : bt(mini ? 'Esconder' : 'Minimapa', () => { mini = !mini; pintar(1); }, 'q', { id: 'rgv-mini' })),
+    el.replaceChildren(...avisos(sc, P), ...(ligados.length && !prop ? [h('div', { class: 'rgv-cx', id: 'rgv-ligados' }, h('b', {}, ligados.length === 1 ? 'Efeito ligado' : 'Efeitos ligados'), ligados.map(p => h('div', { class: 'rgv-lig' }, h('span', { class: 'rgp-ic' }, RegiaoUI.info(p)[1]), h('span', {}, nm(p)), bt('Desligar', () => desativa(p.id), 'q', { 'data-efe': p.id }))))] : []), h('div', { class: 'rgv-cx' }, h('div', { class: 'rgv-cab' }, h('b', {}, 'Só você vê'), h('small', {}, 'Tempo ' + (P.tempo || 0)), prop ? null : bt(mini ? 'Esconder' : 'Minimapa', () => { mini = !mini; pintar(1); }, 'q', { id: 'rgv-mini' }), Solto.botoes('mini')),
       mini && !prop ? [h('div', { class: 'rgv-q' }, cv, marcas, js.map(t => h('i', { class: 'rgv-j', style: px(t.x / sc.cell + 0.5, t.y / sc.cell + 0.5), title: tokName(t) }))), h('div', { class: 'rgv-s' }, bt('Passou um tempo', passou, 'p', { id: 'rgv-tempo', disabled: prop ? true : null }), bt('Plano…', () => { menu = !menu; pintar(1); }, menu ? 'on' : '', { id: 'rgv-plano' })),
         menu ? h('div', { class: 'rgv-menu' }, bt('Abrir o plano', () => { menu = false; RegiaoUI.abrir({ vivo: true }); }, '', { id: 'rgv-abrir' }), P.ps.filter(p => p.t === 'c' && !p.ok && !p.on).map(p => bt('Soltar o chefe: ' + nm(p), () => { menu = false; solta(p.id); })), P.nevoa ? bt('Mostrar o mapa todo aos jogadores', () => { menu = false; const Z = copia(sc); Z.nevoa = false; poe(sc, Z, [{ t: 'scn', p: { fog: Object.assign({}, sc.fog, { manual: false }) } }]); Vision.invalidate(); logo(); }) : bt('Voltar a revelar aos poucos', () => { menu = false; const Z = copia(sc); Z.nevoa = true; poe(sc, Z, [{ t: 'scn', p: { fog: Object.assign({}, sc.fog, { manual: true }) } }].concat(sc.fogOps.some(o => o.k === 'all') ? [] : [{ t: 'add', c: 'fogOps', v: { id: uid('fg'), m: 'h', k: 'all' }, i: 0 }])); Vision.invalidate(); logo(); })) : null] : null));
     if (mini && !prop) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; try { const im = PixelMapa.canvasDe(sc); if (im) { if (!fundoCv || fundoCv.im !== im) { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const k = f.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(im, 0, 0, f.width, f.height); fundoCv = { im, f }; } g.drawImage(fundoCv.f, 0, 0); } } catch (e) { /* sem o fundo */ }
       if (P.nevoa) { const rv = (sc.rv && sc.rv.p) || []; const k = cv.width / sc.cols, f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const z = f.getContext('2d'); z.fillStyle = 'rgba(8,10,16,.5)'; z.fillRect(0, 0, f.width, f.height); z.globalCompositeOperation = 'destination-out'; z.fillStyle = '#000'; for (let i = 0; i < rv.length; i += 2) { z.beginPath(); z.arc(rv[i] * k, rv[i + 1] * k, 14 * k, 0, TAU); z.fill(); } g.drawImage(f, 0, 0); } }
+    Solto.poe(el, 'mini');
   }
   function comeca(nova) { visto.clear(); agora.clear(); depois.clear(); prop = null; naBeira = null; mini = true; fundoCv = null; desenhado = ''; const sc = cena(); if (sc && nova) { const [x, y] = RegiaoGen.centro(sc.plano, sc.plano.ini || 0); setTimeout(() => { App.view.z = 0.6; Render.centerOn((x + (sc.plano.ox || 0)) * sc.cell, (y + (sc.plano.oy || 0)) * sc.cell); Render.request(); }, 60); UI.toast('A região está pronta. Ponha os tokens dos jogadores na chegada.'); } logo(); }
   Store.on('commit', e => { if (e && e.sceneId === Store.S.current && isGM() && Store.scene() && Store.scene().plano) logo(); }); Store.on('scene', () => { estava.clear(); comeca(false); });
@@ -77499,6 +77595,140 @@ const Ferimentos = (() => {
   return { campo, campoNovo, escolha, F };
 })();
 /* ---------------------------------------------------------------
+   10i9u. JUNTAR E SEPARAR INICIATIVAS NA PRÓPRIA LISTA (lote 494, pedido do Bruno, 26/12). Só o mestre.
+   · Puxar uma linha: soltar EM CIMA de outra junta as duas; soltar ENTRE duas só muda a ordem.
+   · O elo entre dois vizinhos junta com um clique. Ctrl + clique marca várias linhas, e um botão junta todas.
+   · Na faixa, clicar numa foto pergunta o que fazer; puxar a foto para fora tira só aquele.
+   As contas (a maior iniciativa, a memória de cada um, de quem é a vez) moram em Act.turnJuntar / turnTirar / turnMover.
+   --------------------------------------------------------------- */
+const FaixaPuxar = (() => {
+  let marcados = new Set(), cenaDe = null, pega = null, pulaClique = 0;
+  const lista = () => { const sc = Store.scene(); return (sc && sc.turn && sc.turn.list) || []; };
+  const linha = id => lista().find(e => e.id === id) || null;
+  // pode entrar numa faixa: a linha de um token que existe, ou outra faixa com alguém (a avulsa e o fantasma não têm token)
+  const junta = e => !!e && !isFantasma(e) && turnToks(e).length > 0 && (isBand(e) || !!e.token);
+  const mesmo = (a, b) => !!a && !!b && !!a.token && a.token === b.token;      // o 1º e o 2º turno do mesmo
+  const vivos = () => { const sc = Store.scene(), id = sc && sc.id; if (cenaDe !== id) { cenaDe = id; marcados = new Set(); } const ok = new Set(lista().filter(junta).map(e => e.id)); marcados = new Set([...marcados].filter(x => ok.has(x))); return marcados; };
+  const redesenha = () => UI.refresh();
+  function marca(id) { vivos(); if (!junta(linha(id))) return; if (marcados.has(id)) marcados.delete(id); else marcados.add(id); redesenha(); }
+  function limpa() { if (!marcados.size) return; marcados.clear(); redesenha(); }
+  const des = { key: 'faixa', action: 'Desfazer', run: () => Tools.undo() };
+  function une(ids, alvo) {
+    const antes = lista().filter(e => ids.includes(e.id) || e.id === alvo), some = antes.some(e => e.inv) && !antes.every(e => e.inv), e = Act.turnJuntar(ids, alvo); marcados.clear();
+    if (!e) { UI.toast('Estes não dá para juntar.'); redesenha(); return; }
+    UI.toast(`${e.name}: agora jogam juntos${e.init == null ? '' : ', na iniciativa ' + fmt(e.init)}.${some ? ' Alguém estava invisível, então a faixa ficou invisível.' : ''}`, des); redesenha();
+  }
+  function tira(id, toks, vez) {
+    const r = Act.turnTirar(id, toks, vez); if (!r) return; const nm = toks.map(x => Store.get('tokens', x)).filter(Boolean).map(t => tokName(t)), ja = r.jaJogou.map(x => Store.get('tokens', x)).filter(Boolean).map(t => tokName(t));
+    UI.toast((nm.length === 1 ? nm[0] + ' saiu da faixa.' : 'Cada um voltou para a própria linha.') + (ja.length ? ` ${nomeDaFaixa(ja)} já ${ja.length === 1 ? 'jogou' : 'jogaram'} nesta rodada e ${ja.length === 1 ? 'aparece' : 'aparecem'} de novo mais abaixo.` : ''), Object.assign({ long: ja.length > 0 }, des));
+  }
+  // as fotos da faixa: cada uma é um botão
+  function fotos(e, membros) {
+    return h('span', { class: 'band-av fotos' }, membros.map(t => h('button', { type: 'button', class: 'band-f', 'data-mt': t.id, title: tokName(t) + ': clique para separar', 'aria-label': 'Separar ' + tokName(t), onclick: ev => pergunta(e.id, t, ev.currentTarget) }, UI.kit.tokenAvatar(t, 28))));
+  }
+  function pergunta(id, t, b) {
+    const e = linha(id); if (!e) return; const r = b.getBoundingClientRect(), tn = Store.scene().turn, nm = tokName(t), n = turnToks(e).length, vez = tn.on && tn.cur === id, outros = turnToks(e).filter(x => x.id !== t.id);
+    const it = n < 2 ? [{ id: 'fx-todos', label: 'Desfazer a faixa', run: () => tira(id, e.toks.slice()) }]
+      : n === 2 ? (vez ? [{ head: 'Separar. A vez fica com quem?' }, { id: 'fx-outro', label: tokName(outros[0]), run: () => tira(id, e.toks.slice(), outros[0].id) }, { id: 'fx-este', label: nm, run: () => tira(id, e.toks.slice(), t.id) }] : [{ id: 'fx-todos', label: 'Separar os dois', run: () => tira(id, e.toks.slice()) }])
+        : [{ id: 'fx-so', label: 'Tirar só ' + nm, run: () => tira(id, [t.id]) }, { id: 'fx-todos', label: vez ? 'Separar todos (a vez fica com ' + nm + ')' : 'Separar todos', run: () => tira(id, e.toks.slice(), t.id) }];
+    UI.menuEm(r.left, r.bottom + 6, it.concat('-', { id: 'fx-mapa', label: 'Mostrar no mapa', run: () => { const sc = Store.scene(), c = tokC(t, sc); setSel([{ c: 'tokens', id: t.id }]); Render.centerOn(c[0], c[1]); Render.request(); } }));
+  }
+  // com linhas marcadas: o botão que junta
+  function barra(tn) {
+    const m = [...vivos()].map(linha).filter(Boolean); if (!m.length) return null; const n = new Set(m.flatMap(e => turnToks(e).map(t => t.id))).size;
+    return h('div', { class: 'faixa-marc', id: 'faixaMarc' }, n > 1 ? h('button', { type: 'button', class: 'btn primary', id: 'faixaJunta', onclick: () => une(m.map(e => e.id)) }, icon('link', 15), 'Juntar ' + n) : h('span', { text: 'Ctrl + clique em mais um.' }), h('button', { type: 'button', class: 'btn', id: 'faixaLimpa', text: 'Desmarcar', onclick: limpa }));
+  }
+
+  /* ---------------- puxar ---------------- */
+  // onde está o ponteiro: em cima de uma linha (junta) ou entre duas (muda a ordem)
+  function onde(x, y) {
+    const ol = document.querySelector('.turns.puxa'); if (!ol) return null; const R = ol.getBoundingClientRect(); if (x < R.left - 30 || x > R.right + 30 || y < R.top - 30 || y > R.bottom + 30) return { fora: true };
+    const ls = [...ol.querySelectorAll('li[data-tl]')]; let ult = null;
+    for (const li of ls) { const r = li.getBoundingClientRect(), id = li.dataset.tl; if (y < r.top) return { antes: id, li, fim: false }; if (y <= r.bottom) {
+      const e = linha(id), f = (y - r.top) / r.height, pode = pega.mt ? pega.id !== id && junta(e) : pega.id !== id && junta(linha(pega.id)) && junta(e) && !mesmo(linha(pega.id), e); if (id === pega.id) return { mesmo: true };
+      if (pode && f > 0.24 && f < 0.76) return { junta: id, li }; if (f < 0.5) return { antes: id, li, fim: false }; } ult = li; }
+    // depois da última acima do ponteiro
+    let k = -1; ls.forEach((li, i) => { if (y > li.getBoundingClientRect().top) k = i; }); const nx = ls[k + 1]; return nx ? { antes: nx.dataset.tl, li: nx, fim: false } : { antes: null, li: ult || ls[ls.length - 1], fim: true };
+  }
+  const limpaAlvos = () => document.querySelectorAll('.turns .alvo, .turns .alvo-a, .turns .alvo-d').forEach(q => q.classList.remove('alvo', 'alvo-a', 'alvo-d'));
+  function move(ev) {
+    if (!pega || ev.pointerId !== pega.pid) return;
+    if (!pega.g) { if (Math.hypot(ev.clientX - pega.x, ev.clientY - pega.y) < 6) return; pega.g = h('div', { class: 'faixa-puxando', 'aria-hidden': 'true' }, pega.av, h('span', {})); document.body.append(pega.g); document.body.classList.add('puxando'); }
+    ev.preventDefault(); const o = pega.o = onde(ev.clientX, ev.clientY); limpaAlvos(); const tx = pega.g.lastChild;
+    if (o && o.junta) { o.li.classList.add('alvo'); tx.textContent = 'Juntar com ' + turnName(linha(o.junta)); }
+    else if (pega.mt) tx.textContent = o && o.mesmo ? 'Puxe para fora' : 'Separar ' + pega.nm;
+    else if (o && 'antes' in o && o.li) { o.li.classList.add(o.fim ? 'alvo-d' : 'alvo-a'); tx.textContent = 'Mudar a ordem'; }
+    else tx.textContent = pega.nm;
+    pega.g.style.left = Math.min(ev.clientX + 12, innerWidth - 190) + 'px'; pega.g.style.top = ev.clientY + 10 + 'px';
+    const cx = document.querySelector('.turns.puxa'), rol = cx && rolavel(cx); if (rol) { const r = rol.getBoundingClientRect(); if (ev.clientY < r.top + 34) rol.scrollTop -= 12; else if (ev.clientY > r.bottom - 34) rol.scrollTop += 12; }
+  }
+  const rolavel = q => { for (let p = q; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return null; };
+  function solta(ev, larga) {
+    if (!pega || (ev && ev.pointerId !== undefined && ev.pointerId !== pega.pid)) return; const p = pega; pega = null; limpaAlvos(); document.body.classList.remove('puxando');
+    removeEventListener('pointermove', move); removeEventListener('pointerup', sobe); removeEventListener('pointercancel', cancela); removeEventListener('keydown', tecla, true);
+    if (!p.g) return; p.g.remove(); pulaClique = performance.now() + 60; if (!larga || !linha(p.id)) return; const o = p.o;
+    if (p.mt) { if (!o || o.mesmo) return; const e = linha(p.id), al = o.junta;
+      if (al) { const t = Store.get('tokens', p.mt); if (!t) return; Store.tx('Trocar de faixa', () => troca(p, al)); } else tira(p.id, e.toks.length > 2 ? [p.mt] : e.toks.slice(), e.toks.length > 2 ? undefined : e.toks.find(x => x !== p.mt)); return; }
+    if (!o) return; if (o.junta) une([p.id], o.junta); else if ('antes' in o && Act.turnMover(p.id, o.antes)) UI.toast(`${p.nm}: mudou de lugar na ordem.`, des);
+  }
+  // a foto puxada para cima de outra linha: sai de uma faixa e entra na outra
+  function troca(p, alvo) { const e = linha(p.id); Act.turnTirar(p.id, e.toks.length > 2 ? [p.mt] : e.toks.slice(), e.toks.length > 2 ? undefined : e.toks.find(x => x !== p.mt)); const n = lista().find(q => q.token === p.mt); if (n) une([n.id], alvo); }
+  const sobe = ev => solta(ev, true), cancela = ev => solta(ev, false), tecla = ev => { if (ev.key === 'Escape' && pega && pega.g) { ev.preventDefault(); ev.stopPropagation(); solta(null, false); } };
+  document.addEventListener('pointerdown', ev => {
+    if (pega || ev.button !== 0 || !isGM() || !(ev.target instanceof Element)) return; const li = ev.target.closest('.turns.puxa > li[data-tl]'); if (!li || ev.target.closest('input, .ib, .turn-elo, .turn-mesa')) return;
+    const foto = ev.target.closest('.band-f'); if (ev.pointerType === 'touch' && !ev.target.closest('.av')) return;      // no toque, só pela foto: o resto rola a lista
+    const e = linha(li.dataset.tl); if (!e || isFantasma(e)) return; const mt = foto ? foto.dataset.mt : null, t = mt ? Store.get('tokens', mt) : turnToks(e)[0];
+    pega = { id: e.id, mt, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, nm: mt && t ? tokName(t) : turnName(e), av: t ? UI.kit.tokenAvatar(t, 26) : h('span', {}), g: null, o: null };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', sobe); addEventListener('pointercancel', cancela); addEventListener('keydown', tecla, true);
+  });
+  // soltar em cima de um botão não conta como clique nele
+  document.addEventListener('click', ev => { if (performance.now() < pulaClique) { ev.preventDefault(); ev.stopPropagation(); pulaClique = 0; } }, true);
+  document.addEventListener('dragstart', ev => { if (ev.target instanceof Element && ev.target.closest('.turns.puxa')) ev.preventDefault(); });
+  return { junta: e => junta(e), marcado: id => vivos().has(id), marca, limpa, une, tira, fotos, barra };
+})();
+/* ---------------------------------------------------------------
+   10i9v. O QUE SE MUDA DE LUGAR NA TELA (lote 494, Dalmo 26/12): a barra do chefe (mestre e jogador) e o minimapa do mestre.
+   Cada aparelho guarda o seu, neste navegador: nada vai para a mesa. O lugar é guardado pelo canto mais perto, em parte da tela,
+   para continuar certo em outra janela e para a caixa crescer para dentro.
+   --------------------------------------------------------------- */
+const Solto = (() => {
+  const CH = 'tinycats:lugar:', cache = {}, vivos = new Map(); let pega = null;
+  const le = k => { if (k in cache) return cache[k]; let v = null; try { v = JSON.parse(localStorage.getItem(CH + k) || 'null'); } catch (e) { /* sem armazenamento */ } return (cache[k] = v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null); };
+  const guarda = (k, v) => { cache[k] = v; try { if (v) localStorage.setItem(CH + k, JSON.stringify(v)); else localStorage.removeItem(CH + k); } catch (e) { /* segue */ } };
+  const palco = () => document.getElementById('stage');
+  const mudou = k => { const v = le(k); return !!v && v.x >= 0; }, tam = k => { const v = le(k); return v && [1, 2].includes(v.t) ? v.t : 0; };
+  // põe a caixa no lugar guardado (sem lugar guardado, fica onde o site a põe)
+  function poe(q, k) {
+    const v = le(k), st = palco(); vivos.set(k, q); q.dataset.tam = tam(k); q.classList.toggle('solto', mudou(k)); const s = q.style; if (!mudou(k) || !st) { for (const p of ['left', 'right', 'top', 'bottom', 'transform']) s[p] = ''; return; }
+    const W = st.clientWidth, H = st.clientHeight, w = Math.min(q.offsetWidth, W), hh = Math.min(q.offsetHeight, H), X = clamp(v.x * W, 4, Math.max(4, W - w - 4)), Y = clamp(v.y * H, 4, Math.max(4, H - hh - 4)); s.transform = 'none'; s.left = v.r ? 'auto' : X + 'px'; s.right = v.r ? X + 'px' : 'auto'; s.top = v.b ? 'auto' : Y + 'px'; s.bottom = v.b ? Y + 'px' : 'auto';
+  }
+  const refaz = { chefe: () => Chefe.barra(true), mini: () => RegiaoViva.pintar(1) };
+  function volta(k) { guarda(k, tam(k) ? { x: -1, y: -1, t: tam(k) } : null); refaz[k](); }
+  function tamanho(k) { const v = le(k) || { x: -1, y: -1 }, t = (tam(k) + 1) % 3; guarda(k, v.x < 0 && !t ? null : Object.assign({}, v, { t })); refaz[k](); }
+  // os botões de mexer: a alça, o tamanho (só na barra do chefe) e voltar ao lugar
+  function botoes(k, comTam) {
+    const b = (id, ic, tt, f, cl) => h('button', { type: 'button', class: 'solto-b' + (cl || ''), id: `solto-${id}-${k}`, title: tt, 'aria-label': tt, onclick: f }, icon(ic, 14));
+    return h('span', { class: 'solto-bs' }, mudou(k) ? b('volta', 'reset', 'Voltar ao lugar de sempre', () => volta(k)) : null, comTam ? b('tam', 'fit', 'Mudar o tamanho (3 tamanhos)', () => tamanho(k)) : null, h('span', { class: 'solto-alca', id: 'solto-alca-' + k, title: 'Puxe para mudar de lugar na sua tela' }, icon('pan', 15)));
+  }
+  // puxar: pela alça ou pelo cabeçalho. `raiz` é a caixa; `onde` diz se dá para pegar por ali
+  function liga(raiz, k, onde) {
+    if (raiz.dataset.solto) return; raiz.dataset.solto = k;
+    raiz.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0 || pega || !(ev.target instanceof Element) || ev.target.closest('button, input, select, a') || !ev.target.closest(onde)) return; ev.preventDefault();
+      const r = raiz.getBoundingClientRect(); pega = { k, raiz, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: ev.clientX - r.left, dy: ev.clientY - r.top, on: false }; addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
+    });
+  }
+  function move(ev) {
+    if (!pega || ev.pointerId !== pega.pid) return; if (!pega.on && Math.hypot(ev.clientX - pega.x, ev.clientY - pega.y) < 6) return; ev.preventDefault(); const st = palco(), S = st.getBoundingClientRect(), q = pega.raiz;
+    if (!pega.on) { pega.on = true; const w = q.offsetWidth; if (q.parentElement !== st) st.append(q); q.classList.add('solto', 'movendo'); q.classList.remove('na-dock'); pega.dx = Math.min(pega.dx, Math.max(20, Math.min(w, q.offsetWidth) - 20)); }
+    const w = q.offsetWidth, hh = q.offsetHeight, X = clamp(ev.clientX - S.left - pega.dx, 4, Math.max(4, S.width - w - 4)), Y = clamp(ev.clientY - S.top - pega.dy, 4, Math.max(4, S.height - hh - 4)), r = X + w / 2 > S.width / 2, b = Y + hh / 2 > S.height / 2;
+    cache[pega.k] = { x: (r ? S.width - X - w : X) / S.width, y: (b ? S.height - Y - hh : Y) / S.height, r: r ? 1 : 0, b: b ? 1 : 0, t: tam(pega.k) }; poe(q, pega.k);
+  }
+  function solta(ev) { if (!pega || ev.pointerId !== pega.pid) return; const p = pega; pega = null; removeEventListener('pointermove', move); removeEventListener('pointerup', solta); removeEventListener('pointercancel', solta); if (!p.on) return; p.raiz.classList.remove('movendo'); guarda(p.k, cache[p.k]); refaz[p.k](); }
+  addEventListener('resize', () => { for (const [k, q] of vivos) if (q.isConnected && mudou(k)) poe(q, k); });
+  return { poe, liga, botoes, mudou, volta, tamanho, movendo: () => !!(pega && pega.on) };
+})();
+/* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
      · a vez: "Atrasar a vez…" (joga depois de quem o mestre escolher, e fica nesse lugar), "Pular a vez" (com o motivo
        na mesa ao vivo; na vez de quem está Atordoado, Paralisado… o aviso oferece pular) e "Entrar no combate" (o token
@@ -79702,7 +79932,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
