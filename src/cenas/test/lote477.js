@@ -1,0 +1,19 @@
+// (lote 477) Continuar o mapa para o norte e o oeste: portais, domínios, golpes do céu, magias, guardas… ficam no mesmo lugar do chão.
+const { open } = require('./lib');
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
+(async () => {
+  const t = await open({ w: 1366, h: 768 }); const { page } = t, ev = (f, a) => page.evaluate(f, a), foto = x => (process.env.FOTOS ? page.screenshot({ path: process.env.FOTOS + '/l477-' + x + '.png' }) : 0);
+  await ev(() => { const T = __tc, sc = T.Store.scene(), c = sc.cell, W = 30, H = 18, ch = new Uint8Array(W * H * 4).fill(103); for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) if (y > 16 && y < 20) ch[y * W * 2 + x] = 114;
+    for (const k of ['tokens', 'walls', 'shapes', 'effects', 'lights']) sc[k] = []; sc.turn = { on: false, round: 1, cur: null, list: [] }; sc.light = 'claro'; sc.cols = W; sc.rows = H; sc.px = { W, H, q: 2, v: 1, n: 7, c: T.PixelMapa.encodar(ch), o: [['T', 8, 5, 1.2, 0], ['R', 20, 5, 0.9]] };
+    const k = T.newToken(sc, 10 * c, 8 * c, { name: 'Guarda' }); k.ronda = { pts: [[10, 8], [14, 8]], i: 0, s: 1, modo: 'ida', passo: 6, r: 6, a: 90, dir: 90 }; T.Store.tx('c', () => T.Store.add('tokens', k)); T.setSel([]);
+    T.Portais.op.j = 'infernal'; T.Portais.op.marca = false; const p = T.Portais.abrirEm(15 * c, 9 * c, 1.7); T.Contagio.ligar(p.id, '0'); T.Contagio.cresce(p.id, 5);
+    const fx = (o) => Object.assign({ id: 'fx' + Math.random().toString(36).slice(2, 9), fx: 'fogo', k: 'circ', x: 5 * c, y: 4 * c, r: 2, w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, by: null, seed: 5, dur: 0, dur0: 0, at: null, apply: null }, o);
+    T.Store.tx('f', () => { T.Store.add('effects', fx({})); T.Store.add('effects', fx({ k: 'livre', x: 22 * c, pts: [-0.8, -0.5, 0.9, -0.4, 0.6, 0.7, -0.5, 0.8] })); T.Store.add('effects', fx({ fx: 'portal', x: 3 * c, x2: 7 * c, y2: 12 * c })); T.Store.scn({ doms: T.GolpeEsp.mais.limpaDoms([{ id: 'd1', a: '', x: 20 * c, y: 12 * c, r: 4, t: 'sombra', nm: 'D' }]), quedas: T.GolpeEsp.mais.limpaQuedas([{ id: 'q1', a: '', x: 9 * c, y: 14 * c, r: 3 }]) }); }); });
+  // cada coisa em relação ao primeiro token, que anda certo
+  const pos = () => ev(() => { const s = __tc.Store.scene(), c = s.cell, k = s.tokens.find(t => t.name === 'Guarda'), r = o => [Math.round((o.x - k.x) / c * 100) / 100, Math.round((o.y - k.y) / c * 100) / 100], p = s.por[0]; const forma = []; for (let a = 0; a < 40; a++) forma.push(+__tc.Contagio.dist(p, p.x / c + Math.cos(a) * 5, p.y / c + Math.sin(a) * 5, c).toFixed(4)); return { por: r(p), forma, dom: r(s.doms[0]), queda: r(s.quedas[0]), fx: s.effects.map(e => [e.k, r(e), e.pts || 0, e.x2 != null ? r({ x: e.x2, y: e.y2 }) : 0]), ronda: k.ronda.pts.map(q => [q[0] - k.x / c, q[1] - k.y / c]) }; });
+  const a = await pos(); await page.waitForTimeout(3500); await foto('antes');
+  for (const lado of ['o', 'n', 'l', 'no']) { const r = await ev(async lado => { const s = __tc.Store.scene(), G = __tc.Gerador, x = s.tokens.find(t => t.name === 'Guarda').x; const o = await G.continuar(s, lado, { tam: 'p', conteudo: 'nada', seed: 7 }); return [!!o, s.tokens.find(t => t.name === 'Guarda').x - x]; }, lado); ok(r[0], 'expandiu para ' + lado); const b = await pos(); for (const k of Object.keys(a)) ok(JSON.stringify(b[k]) === JSON.stringify(a[k]), lado + ': ' + k + ' ficou no lugar: ' + JSON.stringify(a[k]).slice(0, 120) + ' → ' + JSON.stringify(b[k]).slice(0, 120)); }
+  await ev(() => { const p = __tc.Store.scene().por[0]; __tc.Render.centerOn(p.x, p.y); }); await page.waitForTimeout(3500); await foto('depois');
+  const er = (t.errs || []).filter(x => !/willRead/.test(x)); ok(!er.length, 'sem erros: ' + er.slice(0, 3).join(' | '));
+  console.log(fails ? `lote477: ${fails} de ${n} falharam` : `lote477: ${n} ok`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

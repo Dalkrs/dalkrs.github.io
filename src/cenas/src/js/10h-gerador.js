@@ -511,7 +511,19 @@ const Gerador = (() => {
     if (Array.isArray(o.pts)) o.pts = o.pts.map((v, i) => (Array.isArray(v) ? [v[0] + dx, v[1] + dy].concat(v.slice(2)) : Number.isFinite(v) ? v + (i % 2 ? dy : dx) : v));
   }
   function moverTudo(sc, dx, dy) {
-    for (const k of ['tokens', 'walls', 'lights', 'shapes', 'effects', 'fogOps']) for (const o of sc[k] || []) deslocar(o, dx, dy);
+    for (const k of ['tokens', 'walls', 'lights', 'shapes', 'fogOps']) for (const o of sc[k] || []) deslocar(o, dx, dy);
+    if (!dx && !dy) return;
+    // (lote 477) tudo o que está pregado no chão anda junto. O contorno à mão de um efeito (pts) é relativo a ele: não se mexe
+    const c = sc.cell || 64, qx = Math.round(dx / c), qy = Math.round(dy / c), xy = o => { if (!o) return; if (Number.isFinite(o.x)) o.x += dx; if (Number.isFinite(o.y)) o.y += dy; };
+    for (const e of sc.effects || []) { xy(e); if (Number.isFinite(e.x2)) e.x2 += dx; if (Number.isFinite(e.y2)) e.y2 += dy; }
+    for (const p of sc.por || []) { xy(p); p.ox = (p.ox || 0) + qx; p.oy = (p.oy || 0) + qy; }      // (ox, oy: a corrupção continua com o mesmo recorte)
+    for (const k of ['doms', 'quedas']) for (const o of sc[k] || []) xy(o);
+    for (const g of sc.gps || []) if (/^(blaster|runas)$/.test(g.k)) xy(g);
+    for (const t of sc.tokens || []) {
+      for (const r of [t.ronda, t.ronda && t.ronda.guardada]) if (r && Array.isArray(r.pts)) r.pts = r.pts.map(q => [q[0] + qx, q[1] + qy]);      // a rota dos guardas, em quadrados
+      for (const k of ['previsto', 'pegadas', 'rastroSangue']) { const i = t.cinfo && t.cinfo[k]; if (i && Array.isArray(i.pts)) i.pts = i.pts.map(q => [q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy]); }
+      if (t.vo) xy(t.vo);
+    }
     if (dx || dy) sc.explored = {};
   }
   const DESFAZ = new WeakMap();      // (fora da cena: o banco do navegador não guarda função)

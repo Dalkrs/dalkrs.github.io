@@ -45,6 +45,7 @@ const GolpeEsp = (() => {
     ['lua', 'Lua de sangue', 'A cena inteira fica vermelha, a lua aparece e o chão racha em veias.', '🌕', ['a'], 'Cena'],
     ['dominio', 'Domínio', 'O cenário em volta muda. Lá dentro vale a regra que o mestre escrever.', '🌀', ['a'], 'Cena'],
     ['regiao', 'Domínio numa região', 'Um pedaço do mapa vira o domínio dele. Clique num canto e depois no outro.', '🗺️', ['a', 'q', 'p'], 'Cena'],
+    ['espirito', 'Mundo espiritual', 'Um estalar de dedos: em volta dele as cores viram o avesso. Faça de novo para voltar.', '🫰', ['a'], 'Cena'],
     ['transforma', 'Transformação', 'Coluna de luz, a imagem troca e a aura fica.', '✨', ['a'], 'Cena'],
     ['copias', 'Cópias de sombra', 'Surgem 4 cópias. Ninguém sabe qual é o verdadeiro.', '👥', ['a'], 'Cena'],
     ['suspiro', 'Último suspiro', 'O mestre libera. O personagem dá um golpe final antes de cair.', '💔', ['a'], 'Cena'],

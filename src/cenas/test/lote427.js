@@ -23,7 +23,7 @@ const { open } = require('./lib');
   e = (await efs())[0]; ok(e && e.token === ids[1] && e.fx === 'aAsas', 'a aura no alvo: ' + j(e && [e.fx, e.token === ids[1]])); await zera();
   // os golpes: na lista do editor, no código e sem erro
   const lista = await ev(() => { const A = TC.habilidades.ANIMS.map(a => a[0]), G = Object.keys(__tc.Golpes.D); return { falta: G.filter(g => !A.includes(g)), n: G.length, zonas: TC.habilidades.ZONAS.filter(z => !__tc.FX.P[z[0]]).map(z => z[0]), novas: __tc.FX.ORDER.filter(k => ['mente', 'morte', 'magitec', 'ceu', 'corpo'].includes(__tc.FX.P[k].g) && !TC.habilidades.ZONAS.some(z => z[0] === k)) }; });
-  ok(!lista.falta.length && lista.n === 18 && !lista.zonas.length && !lista.novas.length, 'as listas do editor batem com as das Cenas: ' + j(lista));
+  ok(!lista.falta.length && lista.n === 20 && !lista.zonas.length && !lista.novas.length, 'as listas do editor batem com as das Cenas: ' + j(lista));
   const gs = await ev(() => Object.keys(__tc.Golpes.D));
   for (const g of gs) { await usa({ an: g, cor: '#a05aff' }, { m: 'ponto', al: 30, f: 'circ', r: 2, q: 'i', z: { fx: 'nevoa', t: 1 } }, 14, 9); const f = await ev(() => { const l = __tc.App.habFx; return l[l.length - 1] && { an: l[l.length - 1].an, c: l[l.length - 1].c }; }); if (!f || f.an !== g || f.c !== '#a05aff') ok(false, 'o golpe ' + g + ': ' + j(f)); if (g === 'espadas' || g === 'tornado') { await w(450); await page.screenshot({ path: '/tmp/l426-' + g + '.png' }); } await tira(); await zera(); }
   ok(true, 'os golpes saem');

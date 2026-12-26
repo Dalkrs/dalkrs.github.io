@@ -5020,3 +5020,17 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `10g4j-chefe-prontos.js`: 12 temas prontos.
 - `Chefe.publico` tira do jogador tudo o que o chefe ainda vai fazer.
 - Testes: `src/cenas/test/lote471.js` e `src/tests/chefe-comando-lote471.rede.test.js`.
+
+### Lotes 475 a 477: mundo espiritual, Resíduo de Iroma, regressar e expandir
+
+- **Mundo espiritual** (`10i9m-espiritual.js`): golpe `espirito` (Shift+S, aba Cena; ou na Oficina) e zona `espiritual`. É um efeito
+  comum preso ao token. O avesso é um `difference` na tela pronta, antes da névoa; quem usou é redesenhado por cima com as cores certas.
+  Fazer de novo desfaz.
+- **Som do estalo** (`10e-som.js`, `ESTALO`): gravação "finger snap 02", de SoundCollectah (freesound.org/s/109400), CC0. O eco são seis
+  repetições mais uma sala feita na hora. Só toca com o som ligado no aparelho (`tinycats:som`).
+- **Portais** (27): o desenho antigo do `residuo` virou `tecnologico`; o `residuo` foi refeito; a `tinta` ficou em negativo e guarda o
+  caminho dos tokens (só no aparelho, nada no banco); o `enxame` tem poucos favos, grandes.
+- **Regressar** (`p.co.re`): a corrupção volta na mesma velocidade, no relógio ou por rodada. Ao chegar no portal, a terra fica limpa e ele continua aberto.
+- **Expandir o mapa** (`moverTudo`): ao norte e ao oeste, andam junto portais, domínios, golpes do céu, raios, magias, rotas dos guardas e
+  pegadas. `p.ox`/`p.oy` guardam quantos quadrados o mapa andou, para a corrupção manter o recorte. Coisa nova com posição na cena: pôr em `moverTudo`.
+- Testes: `lote475.js`, `lote477.js`.

@@ -1093,7 +1093,7 @@ const Render = (() => {
   function drawFx(c, sc, px, t, glow) {
     const gm = isGM();
     for (const e of sc.effects) {
-      if (!fxVisible(e) || !!(FX.P[e.fx] || FX.P.fogo).glow !== glow) continue;
+      if (e.fx === 'espiritual' || !fxVisible(e) || !!(FX.P[e.fx] || FX.P.fogo).glow !== glow) continue;
       const g = FX.geom(e, sc);
       FX.draw(c, e, g, t, px);
       if (e.gm) badge(c, g.cx, g.cy, 18 * px, '#3a4154', 'eyeOff', px);
@@ -2271,6 +2271,7 @@ const Render = (() => {
 
     if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
+    try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => drawTokenTop(c, k, sc, px) }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
     // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
