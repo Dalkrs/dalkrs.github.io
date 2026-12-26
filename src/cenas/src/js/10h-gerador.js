@@ -634,5 +634,5 @@ const Gerador = (() => {
     const cp = await preparar(sc, lado, op);
     return cp ? aplicarPronto(sc, cp) : null;
   }
-  return { LUGARES, deslocar, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
+  return { LUGARES, deslocar, moverTudo, abrir, continuar, preparar, aplicarPronto, CONTEUDOS, TAM_CONT, biomaDaBorda: (sc, lado) => Emenda.biomaDaBorda(sc.px, lado || 'l'), desfazerContinuar, vivo: () => (aberta && document.getElementById('ger-prev') ? aberta : null) };
 })();

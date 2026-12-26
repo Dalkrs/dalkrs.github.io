@@ -1304,7 +1304,7 @@ function normalizeScene(sc) {
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
   if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;
-  if (sc.fer !== undefined) { const v = typeof Ferimentos !== 'undefined' ? Ferimentos.limpa(sc.fer) : null; if (v) sc.fer = v; else delete sc.fer; }      // (lote 491) quando o token aparece ferido
+  if (sc.pas !== undefined) { const v = typeof RegiaoEfeitos !== 'undefined' ? RegiaoEfeitos.limpa(sc.pas) : null; if (v) sc.pas = v; else delete sc.pas; }      // (lote 492)
   { const v = Number(sc.sangue); if (sc.sangue == null || !Number.isFinite(v) || v === 15) delete sc.sangue; else sc.sangue = Math.max(0, Math.min(100, Math.round(v))); }      // (lote 309) o sangue a partir de quanto % da Vida      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
@@ -1344,8 +1344,8 @@ function normalizeScene(sc) {
     if (t.esp === 1 && t.pux && t.pux.r > 0) t.pux = { r: clamp(Math.round(t.pux.r), 1, 99) }; else delete t.pux;      // puxado para cá, por r rodadas
     if (t.alma && typeof t.alma === 'object' && (t.alma.c || t.alma.s)) t.alma = t.alma.c ? { c: String(t.alma.c).slice(0, 40) } : { s: String(t.alma.s).slice(0, 40) }; else delete t.alma;
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
-    if (!TC.ferimentos.limpo(t.res)) { delete t.res; if (!t.char) delete t.resF; }      // (lote 491) o tipo de sangue ou ferimento
-    if (t.fso) t.fso = 1; else delete t.fso; if (t.fe !== 1 && t.fe !== 2 && t.fe !== 3) delete t.fe;
+    if (!TC.ferimentos.limpo(t.res)) { delete t.res; if (!t.char) delete t.resF; }      // (lote 491) o tipo de sangramento
+    if (t.resM && t.char) t.resM = 1; else delete t.resM;      // (lote 492) o mestre escolheu neste token: a ficha não troca
     if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
     if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)

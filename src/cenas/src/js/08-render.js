@@ -39,7 +39,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo() || Poeira.ativo()) return true;      // (lote 319: o ataque; 487: a poeira)
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo() || Poeira.ativo() || RegiaoEfeitos.vivo()) return true;      // (lote 319: o ataque; 487: a poeira)
     const sc = Store.scene(); if (motion() && Volume.tem(sc)) return true;
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -308,7 +308,7 @@ const Render = (() => {
       }
       stats.ms = stats.ms * 0.9 + (performance.now() - t0) * 0.1; stats.frames++;
     }
-    if (anim || need) raf = requestAnimationFrame(frame);
+    if ((anim || need) && !raf) raf = requestAnimationFrame(frame);      // (lote 492: quem pede um quadro no meio do desenho não dobra a fila)
   }
 
   // (lote 299) o tremor da cratera: a tela inteira chacoalha por meio segundo (calculado uma vez por quadro)
@@ -757,7 +757,6 @@ const Render = (() => {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(initials(t.name), cx, cy + s * 0.02);
     }
-    Ferimentos.noToken(c, t, sc, cx, cy, r, px);      // (lote 491) a Vida cai, a imagem mostra
     c.restore();
     const owner = t.owner && t.owner !== '*' ? playerById(t.owner) : null;
     const lw = Math.max(2 * px, s * 0.05);
@@ -2316,6 +2315,7 @@ const Render = (() => {
     if (GolpeEsp.ativo() || ChaoAberto.ativo()) emPixel(sc, () => { if (GolpeEsp.ativo()) GolpeArte.frente(ctx, sc); Entradas.frente(ctx, sc); }, px, 16);
     if (ChefePainel.ativo() || ChefeMais.temNoMapa(sc)) emPixel(sc, () => { ctx.save(); try { ChefeMais.desenhar(ctx, sc); ChefePainel.desenhar(ctx, sc); ChefePainel.fraseDe(sc); } catch (e) { console.warn(e); } ctx.restore(); }, px, 16);      // (lotes 472 e 473)      // (lote 454) os golpes especiais
     // (lote 462) quem está sendo pego por um golpe aparece por cima do efeito; por cima dele, só o que segura na borda (os dedos, os grilhões, o escudo)
+    if (sc.pas) { try { ctx.save(); setWorld(ctx); RegiaoEfeitos.desenhar(ctx, sc); ctx.restore(); } catch (e) { console.error(e); } }      // (lote 492)
     { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)

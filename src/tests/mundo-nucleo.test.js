@@ -722,12 +722,12 @@ function mundo() {
 
 /* ================= lote 7, parte 4b: o que vai do mapa para as cenas ================= */
 {
-  // quando escurece: o entardecer no 8º tempo e a noite no 9º, num dia de 10 (o mestre muda)
+  // (lote 492) quando escurece, num dia de 10: amanhece no 1º, entardece no 5º, noite do 6º ao 9º, e no 10º a manhã vem chegando
   const cal10 = N.normalizarMapa({}).cal;
   const q = N.quandoEscurece(cal10);
-  ok(q.ent === 8 && q.noi === 9 && q.padraoEnt === 8 && q.padraoNoi === 9, 'de fábrica, num dia de 10 tempos: entardecer no 8º, noite no 9º: ' + j(q));
+  ok(q.ent === 5 && q.noi === 6 && q.nfim === 9 && q.ama === 1 && q.padraoEnt === 5 && q.padraoNoi === 6, 'de fábrica, num dia de 10 tempos: entardecer no 5º, noite do 6º ao 9º: ' + j(q));
   const hora = (cal, t) => N.horaDoTempo(Object.assign({}, cal, { tempo: t }));
-  ok(j([0, 6, 7, 8, 9].map(t => hora(cal10, t))) === j(['dia', 'dia', 'entardecer', 'noite', 'noite']), 'a hora de cada tempo: dia até o 7º, entardecer no 8º, noite no 9º e no 10º');
+  ok(j([0, 1, 2, 3, 4, 5, 8, 9].map(t => hora(cal10, t))) === j(['amanhecer', 'dia', 'dia', 'dia', 'entardecer', 'noite', 'noite', 'amanhecer']), 'a hora de cada tempo do dia do Bruno');
   const q4 = N.quandoEscurece({ tpd: 4 }), q3 = N.quandoEscurece({ tpd: 3 });
   ok(q4.ent === 2 && q4.noi === 3 && q3.ent === 4 && q3.noi === 4 && j([0, 1, 2].map(t => hora({ tpd: 3 }, t))) === j(['dia', 'dia', 'dia']), 'num dia de 4 tempos, entardecer no 2º e noite no 3º; com menos de 4, de fábrica não escurece');
   const meu = N.normalizarMapa({ cal: { tpd: 10, tempo: 2, ent: 3, noi: 4 } }).cal;

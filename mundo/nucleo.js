@@ -2605,20 +2605,22 @@
     if (c.nfim != null && c.nfim !== '') { const v = inteiro(c.nfim, null, 1, MAX_TEMPOS); if (v != null) out.nfim = v; }
     return out;
   }
-  /* (lote 7, parte 4b) A hora de um tempo do dia, para as cenas: o entardecer começa no 8º tempo de 10 e a noite no
-     9º (o mestre muda, no calendário do mapa). Um dia com menos de 4 tempos não tem entardecer nem noite de fábrica. */
-  const entDe = tpd => (tpd >= 4 ? tpd - 2 : tpd + 1);
-  const noiDe = tpd => (tpd >= 4 ? tpd - 1 : tpd + 1);
+  /* (lote 7, parte 4b) A hora de um tempo do dia, para as cenas (o mestre muda, no calendário do mapa). Um dia com menos de 4
+     tempos não tem entardecer nem noite de fábrica. (lote 492) O dia de 10 tempos é o do Bruno: amanhece no 1º, meio-dia no
+     3º, entardece no 5º, noite do 6º ao 9º, e no 10º a manhã vem chegando. */
+  const entDe = tpd => (tpd === 10 ? 5 : tpd >= 4 ? tpd - 2 : tpd + 1);
+  const noiDe = tpd => (tpd === 10 ? 6 : tpd >= 4 ? tpd - 1 : tpd + 1);
   function quandoEscurece(cal) {
     const tpd = tpdDe(cal), ent = ehObj(cal) && Number.isInteger(cal.ent) ? cal.ent : entDe(tpd), noi = ehObj(cal) && Number.isInteger(cal.noi) ? cal.noi : noiDe(tpd);
-    const nfim = ehObj(cal) && Number.isInteger(cal.nfim) ? cal.nfim : tpd;
-    const ama = ehObj(cal) && Number.isInteger(cal.ama) ? cal.ama : 0;
+    const nfim = ehObj(cal) && Number.isInteger(cal.nfim) ? cal.nfim : tpd === 10 && !(ehObj(cal) && Number.isInteger(cal.noi)) ? 9 : tpd;
+    const ama = ehObj(cal) && Number.isInteger(cal.ama) ? cal.ama : tpd === 10 && !(ehObj(cal) && Number.isInteger(cal.noi)) ? 1 : 0;
     return { ent, noi, nfim, ama, padraoEnt: entDe(tpd), padraoNoi: noiDe(tpd) };
   }
-  // 'dia', 'entardecer' ou 'noite', pelo tempo de agora (1º, 2º… do dia)
+  // 'amanhecer', 'dia', 'entardecer' ou 'noite', pelo tempo de agora (1º, 2º… do dia). Depois da noite, antes de o dia virar: amanhecer
   function horaDoTempo(cal) {
+    if (!ehObj(cal)) return 'dia';
     const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1, q = quandoEscurece(cal);
-    return t >= q.noi && t <= q.nfim ? 'noite' : t <= q.ama ? 'amanhecer' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
+    return t >= q.noi && t <= q.nfim ? 'noite' : t <= q.ama || (q.ama && t > q.nfim && q.nfim >= q.noi) ? 'amanhecer' : t >= q.ent && t < q.noi ? 'entardecer' : 'dia';
   }
   // (lote 490) o tempo de agora numa conta de 1 a 10 (o dia do mundo): é por ele que as Cenas sabem onde está o sol
   function tempoDoSol(cal) { const tpd = tpdDe(cal), t = inteiro(ehObj(cal) ? cal.tempo : 0, 0, 0, tpd - 1) + 1; return Math.max(1, Math.min(10, tpd === 10 ? t : Math.round((t - 0.5) / tpd * 10 + 0.5))); }

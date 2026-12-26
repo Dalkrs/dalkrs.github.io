@@ -1736,6 +1736,7 @@ const Tools = (() => {
     if (lk === 's' && e.shiftKey) { if (!e.repeat) GolpeEsp.abrir(); return; }      // (lote 454) Shift+S: os golpes especiais
     if (lk === 'x' && e.shiftKey) { if (!e.repeat) Arremesso.abrir(); return; }      // (lote 441) Shift+X: destruir o cenário
     if (lk === 'o' && e.shiftKey && isGM()) { if (!e.repeat) Portais.abrir(); return; }      // (lote 466) Shift+O: portais e fendas
+    if (lk === 'r' && e.shiftKey && isGM()) { if (!e.repeat) RegiaoUI.rapido(); return; }      // (lote 492) Shift+R: planejar em volta deste mapa
     if (lk === 'e' && e.shiftKey && isGM()) { if (!e.repeat) EfeitosMestre.abrir(); return; }      // (lote 436) Shift+E: lançar um efeito no mapa
     if (lk === 'e') { Luta.equipamentos(); return; }       // os equipamentos do token sob o cursor (ou do selecionado): um clique equipa
     if (lk === 'n') {                       // passar (N) e voltar (Shift+N) o turno — só o mestre

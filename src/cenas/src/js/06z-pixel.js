@@ -342,7 +342,7 @@ const PixelMapa = (() => {
      vira desenho: cada patamar mais alto fica um pouco mais claro; onde ele cai para o sul aparece a face de rocha (3
      pontos por nível, em camadas), com a beira de cima clara; a leste do paredão cai a sombra; as valas escurecem; do
      nível 4 para cima, neve. As bordas são irregulares (o mesmo "entortar" do chão). */
-  // a altura vai num texto curto: uma letra por nível ('A' −2 … 'C' o chão … 'H' 5) e quantas vezes ela se repete
+  // a altura vai num texto curto: uma letra por nível ('@' −3, 'A' −2 … 'C' o chão … 'H' 5) e quantas vezes ela se repete
   function altDe(px) {
     if (!px || typeof px.alt !== 'string') return null;
     const q = px.q || 2, o = new Int8Array(px.W * q * px.H * q), s = px.alt; let i = 0, k = 0;
@@ -351,7 +351,7 @@ const PixelMapa = (() => {
   }
   function altCod(arr) {
     let out = '', tem = false;
-    for (let i = 0; i < arr.length;) { const v = Math.max(-2, Math.min(5, arr[i] | 0)); if (v) tem = true; let n = 1; while (i + n < arr.length && Math.max(-2, Math.min(5, arr[i + n] | 0)) === v) n++; out += String.fromCharCode(67 + v) + (n > 1 ? n : ''); i += n; }
+    for (let i = 0; i < arr.length;) { const v = Math.max(-3, Math.min(5, arr[i] | 0)); if (v) tem = true; let n = 1; while (i + n < arr.length && Math.max(-3, Math.min(5, arr[i + n] | 0)) === v) n++; out += String.fromCharCode(67 + v) + (n > 1 ? n : ''); i += n; }
     return tem ? out : null;
   }
   /* (lote 401) O chão detalhado, depois do chão pintado:
@@ -550,26 +550,31 @@ const PixelMapa = (() => {
      degraus: o nível dele acompanha o terreno em volta, da ponta alta para a baixa, e as margens sobem junto. O degrau que cai para
      o sul vira cachoeira (tem face para ver); os outros, corredeira. O mapa com casas, os muros de arrimo e a água com altura feita
      à mão ficam como são. → a altura nova, ou a mesma */
-  function rioDesce(px, A) {
-    const q = px.q || 2, W = px.W * q, H = px.H * q; if (px.arrimo || px.sub || (px.o || []).some(o => o && (o[0] === 'h' || o[0] === 'b'))) return A;
-    const ch = decodar(px); { let n = 0; for (const v of ch) if (v === 119 || v === 72 || v === 88) n++; if (n > 40 * q) return A; }      // (onde mora gente, o rio fica como está)
+  /* (lote 492) mao: o relevo da região planejada, feito à mão. O rio que já tem altura desce pela dele, da ponta alta para a baixa
+     (o resto segue a conta de sempre), e o resultado fica guardado: px.ra diz que o desenho não precisa mais mexer na água */
+  function rioDesce(px, A, mao) {
+    if (px.ra && !mao) return A;
+    const q = px.q || 2, W = px.W * q, H = px.H * q; if (!mao && (px.arrimo || px.sub || (px.o || []).some(o => o && (o[0] === 'h' || o[0] === 'b')))) return A;
+    const ch = decodar(px); if (!mao) { let n = 0; for (const v of ch) if (v === 119 || v === 72 || v === 88) n++; if (n > 40 * q) return A; }      // (onde mora gente, o rio fica como está)
     const ag = k => ch[k] === 97, vist = new Uint8Array(W * H), V4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let out = null; const cq = (px.o || []).filter(o => o && o[0] === 'cq').map(o => [o[1] * q, o[2] * q]);
     const anda = (de, so) => { const d = new Map([[de, 0]]), f = [de]; for (let n = 0; n < f.length; n++) { const k = f[n], x = k % W, y = (k / W) | 0, v = d.get(k) + 1; for (const [a, b] of V4) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; if (!d.has(z) && so.has(z)) { d.set(z, v); f.push(z); } } } return [d, f[f.length - 1]]; };
     for (let k0 = 0; k0 < ch.length; k0++) {
       if (!ag(k0) || vist[k0]) continue; const cel = [k0]; vist[k0] = 1; let feito = A[k0] !== 0 ? 1 : 0;
       for (let n = 0; n < cel.length; n++) { const k = cel[n], x = k % W, y = (k / W) | 0; if (n && A[k]) feito++; for (const [a, b] of V4) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; if (ag(z) && !vist[z]) { vist[z] = 1; cel.push(z); } } }
-      if (feito > cel.length * 0.2) continue; if (feito) { out = out || Int8Array.from(A); for (const k of cel) out[k] = 0; }      // (as pontas que sobraram do relevo na beira da água)
-      { const so2 = cq.length ? new Set(cel) : null, c1 = so2 && cq.find(([x, y]) => { for (let b = -2; b <= 2; b++) if (so2.has(Math.round(y + b) * W + Math.floor(x))) return true; return false; }); if (c1) { out = out || Int8Array.from(A); const yy = Math.round(c1[1]); for (const k of cel) out[k] = ((k / W) | 0) < yy ? 0 : -2; continue; } }      // a queda que o lugar desenhou
-      if (cel.length < 40 * q) continue; const so = new Set(cel), p1 = anda(k0, so)[1], [d, p2] = anda(p1, so), comp = d.get(p2), larg = cel.length / Math.max(1, comp); if (comp < 14 * q || comp < larg * 4.5) continue;
+      const meu = !!mao && feito > cel.length * 0.02; if (!meu && feito > cel.length * 0.2) continue; if (feito && !meu) { out = out || Int8Array.from(A); for (const k of cel) out[k] = 0; }      // (as pontas que sobraram do relevo na beira da água)
+      if (meu && cel.length < 40 * q) { const ct = {}; for (const k of cel) ct[A[k]] = (ct[A[k]] || 0) + 1; const v = +Object.entries(ct).sort((a, b) => b[1] - a[1])[0][0]; out = out || Int8Array.from(A); for (const k of cel) out[k] = v; continue; }
+      if (!meu) { const so2 = cq.length ? new Set(cel) : null, c1 = so2 && cq.find(([x, y]) => { for (let b = -2; b <= 2; b++) if (so2.has(Math.round(y + b) * W + Math.floor(x))) return true; return false; }); if (c1) { out = out || Int8Array.from(A); const yy = Math.round(c1[1]); for (const k of cel) out[k] = ((k / W) | 0) < yy ? 0 : -2; continue; } }      // a queda que o lugar desenhou
+      if (cel.length < 40 * q) continue; const so = new Set(cel), p1 = anda(k0, so)[1], [d, p2] = anda(p1, so), comp = d.get(p2), larg = cel.length / Math.max(1, comp); if (comp < 14 * q || comp < larg * 4.5) { if (meu) { const l = cel.map(k => A[k]).sort((a, b) => a - b), v = l[l.length >> 1]; out = out || Int8Array.from(A); for (const k of cel) out[k] = v; } continue; }
       // o terreno em volta, por trecho do rio
       const passo = Math.max(3 * q, Math.round(larg)), N = Math.ceil((comp + 1) / passo), s = new Float32Array(N), c = new Float32Array(N), rE = new Float32Array(N), rD = new Float32Array(N), cen = Array.from({ length: N }, () => [0, 0, 0]);
-      for (const k of cel) { const x = k % W, y = (k / W) | 0, t = Math.floor(d.get(k) / passo); cen[t][0] += x; cen[t][1] += y; cen[t][2]++; if ((x + y) % 2) continue; for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; for (const r of [larg / 2 + 3 * q, larg / 2 + 5 * q]) { const X = Math.round(x + Math.cos(an) * r), Y = Math.round(y + Math.sin(an) * r); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; if (ag(z)) continue; s[t] += Math.max(0, A[z]); c[t]++; if (ch[z] === 107 || A[z] >= 3) { if (X < x) rE[t]++; else rD[t]++; } } } }
-      let m = Array.from(s, (v, i) => (c[i] ? v / c[i] : 0)); const te = Math.max(1, Math.round(N / 3)), md = l => l.reduce((a, b) => a + b, 0) / l.length, inv = md(m.slice(0, te)) < md(m.slice(-te)); if (inv) m.reverse();
-      const niv = []; let at = Math.min(3, Math.round(md(m.slice(0, Math.max(1, te))) + 0.1)); for (let i = 0; i < N; i++) { const z = Math.max(0, Math.round(md(m.slice(Math.max(0, i - 1), i + 2)) - 0.1)); if (z < at && i > 0) at = z; niv.push(at); }
+      for (const k of cel) { const x = k % W, y = (k / W) | 0, t = Math.floor(d.get(k) / passo); cen[t][0] += x; cen[t][1] += y; cen[t][2]++; if (meu) { s[t] += A[k]; c[t]++; continue; } if ((x + y) % 2) continue; for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; for (const r of [larg / 2 + 3 * q, larg / 2 + 5 * q]) { const X = Math.round(x + Math.cos(an) * r), Y = Math.round(y + Math.sin(an) * r); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; if (ag(z)) continue; s[t] += Math.max(0, A[z]); c[t]++; if (ch[z] === 107 || A[z] >= 3) { if (X < x) rE[t]++; else rD[t]++; } } } }
+      let m = Array.from(s, (v, i) => (c[i] ? v / c[i] : 0)); const te = Math.max(1, Math.round(N / 3)), md = l => l.reduce((a, b) => a + b, 0) / l.length, topo = Math.round(Math.max(...m)), a0 = m.findIndex(v => Math.round(v) === topo), a1 = N - 1 - m.slice().reverse().findIndex(v => Math.round(v) === topo), inv = meu && topo > 0 ? a0 > N - 1 - a1 : md(m.slice(0, te)) < md(m.slice(-te)); if (inv) m.reverse(); if (meu && topo > 0) { let i = m.findIndex(v => Math.round(v) === topo); while (i > 0) m[--i] = topo; }      // (o rio à mão nasce no alto: antes da parte alta, ele já corre lá em cima)
+      
+      const niv = []; let at = 0; if (meu) { at = Math.round(m[0]); for (let i = 0; i < N; i++) { const z = Math.round(m[i]); if (z < at) at = z; niv.push(at); } } else at = Math.min(3, Math.round(md(m.slice(0, Math.max(1, te))) + 0.1)); if (!meu) for (let i = 0; i < N; i++) { const z = Math.max(0, Math.round(md(m.slice(Math.max(0, i - 1), i + 2)) - 0.1)); if (z < at && i > 0) at = z; niv.push(at); }
       // o paredão de rocha dos dois lados do rio: a queda é ali, e o rio de baixo corre num rego fundo
       const e2 = Array.from(rE, (v, i) => (c[i] ? Math.min(v, rD[i]) / c[i] : 0)), md2 = md(e2); let par = -1; for (let i = 0; i < N; i++) if (e2[i] > 0.09 && e2[i] > md2 * 1.8 && (par < 0 || e2[i] > e2[par])) par = i; if (par === N - 1) par = inv ? N - 1 : N - 2; if (par === 0 && !inv) par = 0;
-      if (par >= 0) { const P = i => (inv ? N - 1 - i : i), p = P(par); const sul = cen[N - 1][1] / Math.max(1, cen[N - 1][2]) > cen[0][1] / Math.max(1, cen[0][2]); for (let i = 0; i < N; i++) niv[i] = (inv ? sul !== (i > p) : sul === (i > p)) ? -2 : 0; }
-      if (Math.abs(niv[0] - niv[N - 1]) < 1) continue;
+      if (par >= 0 && !meu) { const P = i => (inv ? N - 1 - i : i), p = P(par); const sul = cen[N - 1][1] / Math.max(1, cen[N - 1][2]) > cen[0][1] / Math.max(1, cen[0][2]); for (let i = 0; i < N; i++) niv[i] = (inv ? sul !== (i > p) : sul === (i > p)) ? -2 : 0; }
+      if (Math.abs(niv[0] - niv[N - 1]) < 1 && !meu) continue;
       const NV = t => niv[inv ? N - 1 - t : t], C = t => { const q2 = cen[Math.max(0, Math.min(N - 1, t))]; return [q2[0] / Math.max(1, q2[2]), q2[1] / Math.max(1, q2[2])]; };
       // o degrau é uma linha reta que atravessa o rio (deitada quando ele desce no mapa, em pé quando corre de lado)
       const degrau = new Map(); for (let t = 1; t < N; t++) if (NV(t) !== NV(t - 1)) { const a = C(t - 1), b = C(t), dx = b[0] - a[0], dy = b[1] - a[1]; degrau.set(t, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(dy) >= Math.abs(dx) * 0.55 ? 0 : Math.sign(dx), Math.abs(dy) >= Math.abs(dx) * 0.55 ? Math.sign(dy) : 0]); }
@@ -656,7 +661,7 @@ const PixelMapa = (() => {
         if (lip) { const jj = 0.92 + 0.14 * h32((x / 6) | 0, (y / 3) | 0, 459); mul(i, 1, lip === 1 ? [64, 60, 56] : [168 * jj, 162 * jj, 152 * jj]); continue; }
         for (let k = 1; k <= 4; k++) if ((y + k < PH && L[i + k * PW] > h) || (x - k >= 0 && L[i - k] > h) || (x + k < PW && L[i + k] > h)) { somb = 0.62 + k * 0.06; break; }
       }
-      let f = h > 0 ? 1 + 0.07 * h : h === -1 ? 0.86 : h < 0 ? Math.pow(0.68, -h) : 1;      // (lote 421: um nível abaixo, só um pouco mais escuro)
+      let f = h > 0 ? 1 + 0.07 * h : h === -1 ? 0.86 : h < 0 ? Math.pow(px.ra ? 0.84 : 0.68, -h) : 1;      // (lote 421: um nível abaixo, só um pouco mais escuro)
       // a beira de cima do paredão (o sul dele cai): clara; a borda do lado (oeste ou leste mais baixo): escura
       f *= somb;
       if (y + 1 < PH && L[i + PW] < h) f *= 1.28;
@@ -1811,7 +1816,7 @@ const PixelMapa = (() => {
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if (!((baixo && !px.arrimo) || v === 98 || v === 108 || v === 121)) continue;
+      if (!((baixo && !px.arrimo && !px.ra) || v === 98 || v === 108 || v === 121)) continue;
       const nv = vnoise(x, y, 14, 171) * 0.7 + vnoise(x, y, 5, 173) * 0.3;
       if (nv < 0.45) continue;
       const a = Math.min(0.32, (nv - 0.45) * 0.9) * (baixo ? 1.2 : 0.8), i4 = k * 4;
@@ -2787,5 +2792,5 @@ const PixelMapa = (() => {
   // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
   const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
   function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
-  return { planoVivo, remDe, saiu, TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  return { planoVivo, remDe, saiu, TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, rioDesce, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();

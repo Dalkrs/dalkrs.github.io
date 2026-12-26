@@ -3921,7 +3921,7 @@
           { min: 1, max: max - 1, vazio: null, ph: 'sem', dica: 'Do 1º tempo até este (ele incluído) é amanhecer. Vazio: o dia começa direto.' }),
         // (lote 281) até quando é noite (vazio: até o fim do dia)
         campoNumero('mapa:nfim', 'Noite até o tempo', cal.nfim == null ? null : cal.nfim, n => App.mudar('mudar quando amanhece', mm => { if ((mm.cal.nfim == null ? null : mm.cal.nfim) === n) return false; if (n == null) delete mm.cal.nfim; else mm.cal.nfim = n; }),
-          { min: 1, max: max - 1, vazio: null, ph: String((cal && cal.tpd) || 10), dica: 'A noite vai até este tempo (ele incluído). Depois dele volta a ser dia.' }))]; })()));
+          { min: 1, max: max - 1, vazio: null, ph: String(q.nfim), dica: 'A noite vai até este tempo (ele incluído). Depois dele a manhã vem chegando.' }))]; })()));
     // (lote 7, parte 5c) a tabela do clima
     out.push(secTabelaClima(m));
     // névoa

@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me', 'plano', 'rv'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me', 'plano', 'rv', 'pas'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -110,7 +110,7 @@ const Proj = (() => {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
-    delete o.fso; delete o.resF;                                      // (lote 491) que o ferimento está escondido
+    delete o.fso; delete o.fe; delete o.resF; delete o.resM;          // (lote 491) de onde veio o tipo de sangramento
     delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
@@ -182,7 +182,7 @@ const Proj = (() => {
     const grupos = new Map();                                         // (lote 8) id do real → a marca do grupo do Clone
     for (const t of sc.tokens) if (t.clone && !grupos.has(t.clone)) grupos.set(t.clone, 'cg' + resumo(sc.id + ':' + t.clone));
     const tokens = sc.tokens.filter(t => !fora.has(t.id)).map(t => {
-      const o = tokenPublico(t, jogadores, grupos); { const fe = Ferimentos.publico(t, sc); if (fe) o.fe = fe; else delete o.fe; }      // (lote 491) o ferimento: só o estado, nunca a Vida
+      const o = tokenPublico(t, jogadores, grupos);
       if (andares && t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)) { o.vai = t.cena; if (t.pisar) o.pisa = true; }      // (lote 82: leva ao pisar)
       return o;
     });
@@ -198,6 +198,7 @@ const Proj = (() => {
     const v = {
       id: sc.id, tokens,
       me: Mundo.publico(sc),
+      pas: sc.pas || null,                                              // (lote 492) o que passa pela tela (a sombra, a manada, o texto)
       rv: sc.rv || null,                                                // (lote 489) onde o mapa da região já se revelou (na parte leve: cada passo manda só a diferença)
       effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {
         const o = Object.assign({}, e, { apply: null }), pr = FX.P[e.fx] || {};

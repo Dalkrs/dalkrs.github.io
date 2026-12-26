@@ -250,6 +250,8 @@ const Fichas = (() => {
     return true;
   }
   // O que a ficha muda no token (barras, iniciativa, imagem); null se nada.
+  // (lotes 491 e 492) o tipo de sangramento da ficha: o escolhido, ou o que combina com a raça ('' = nada diz)
+  const sangramentoDa = l => { const F = window.TC.ferimentos, fx = (l && l.ficha) || {}; return F.ok(fx.residuo) ? fx.residuo : F.sugere(fx.raca); };
   function remendo(t) {
     const l = fichaDe(t);
     if (!l) return null;
@@ -267,9 +269,9 @@ const Fichas = (() => {
       if (t.img !== a.id && (!t.img || t.imgChar)) { p.img = a.id; p.imgChar = true; }
       else if (t.img === a.id && !t.imgChar) p.imgChar = true;
     } else if (t.imgChar) { p.img = null; p.imgChar = false; }
-    /* (lote 491) o tipo de sangue ou ferimento: o escolhido na ficha; sem escolha, o que combina com a raça. O que o mestre
+    /* (lote 491) o tipo de sangramento: o escolhido na ficha; sem escolha, o que combina com a raça. O que o mestre
        pôs à mão num token sem nada na ficha fica como está. */
-    { const F = window.TC.ferimentos, fx = l.ficha || {}, q = F.ok(fx.residuo) ? fx.residuo : F.sugere(fx.raca), v = F.limpo(q);
+    if (!t.resM) { const F = window.TC.ferimentos, q = sangramentoDa(l), v = F.limpo(q);
       if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
     return Object.keys(p).length ? p : null;
   }
@@ -1287,7 +1289,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

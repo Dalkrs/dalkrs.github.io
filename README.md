@@ -5116,14 +5116,26 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - Usam: `Volume` (o lado em que a luz entra, as copas, as janelas) e a sombra dos tokens. As sombras do desenho do mapa seguem a hora (`HS`, em `06z-pixel.js`), para os mesmos lados.
 - O Mapa-múndi manda o tempo junto com a hora (`tempoDoSol`, em `mundo/nucleo.js`). Teste: `lote490.js`.
 
-## Lote 491 — Tipo de sangue ou ferimento, e os tempos do sol
+## Lote 491 — Tipo de sangramento, e os tempos do sol (mudado no 492)
 
-- `tc/ferimentos.js` (TC.ferimentos): a lista dos 32 tipos (24 novos), os tipos prontos, a sugestão por texto (raça, nome, tags) e o
-  desenho em pixel do token ferido (3 estados). Usado pelas Cenas, pela ficha (prévia) e pelo Bestiário.
-- Cenas: `10i9t-ferimentos.js` (em que estado o token está, quem vê, os campos do painel, da janela Token novo e da aba Cena) e
-  `10i3c-marcas-residuos.js` (o que cai no chão). Token: `res` (o tipo), `resF` (veio da ficha), `fso` (escondido dos jogadores), `fe`
-  (1 a 3, só na cópia dos jogadores). Cena: `fer: { p: [75, 50, 25], off }`.
+- `tc/ferimentos.js` (TC.ferimentos): a lista dos 32 tipos, os tipos prontos e a sugestão por texto (raça, nome, tags). Usado pelas
+  Cenas, pela ficha e pelo Bestiário. Só o chão fica marcado: as marcas de ferimento por cima do token saíram no lote 492.
+- Cenas: `10i9t-ferimentos.js` (os campos do painel e da janela Token novo) e `10i3c-marcas-residuos.js` (o que cai no chão).
+  Token: `res` (o tipo), `resF` (veio da ficha), `resM` (o mestre escolheu neste token: a ficha não troca).
 - Ficha: `residuo` em Quem é (vazio: pela raça). Bestiário: `res` (vazio: pelo nome e pelas tags).
-- Um tipo novo entra em TC.ferimentos (LISTA e T), em `10i3c` (o chão) e na lista de `tc/habilidades.js` (a invocação).
+- Um tipo novo entra em TC.ferimentos (LISTA), em `10i3c` (o chão) e na lista de `tc/habilidades.js` (a invocação).
 - O sol (`10i9s-sol.js`): amanhece no 1º tempo, meio-dia no 3º, entardece no 5º, noite do 6º ao 9º, e no 10º a manhã vem chegando.
 - Testes: `lote491.js`, `lote490.js`, `fichas-ferimento-lote491.test.js`, `ferimentos-lote491.rede.test.js`.
+
+## Lote 492 — Planejar em volta do mapa aberto (Shift+R), relevo, efeitos ao entrar
+
+- `10h5a-regiao-obras.js` (RegiaoObras): o relevo (3 níveis para cima e 3 para baixo), as áreas (lago, brejo, mata, queimada…) e as
+  linhas (muralha, cerca, trilho, lava, gelo, túnel…). `mexe(sc, P)` aplica o plano numa cópia do mapa que já existe: ele cresce nas
+  partes `P.nv`, sempre como um retângulo, e a parte nova nasce coberta. Limite: 400 quadrados de lado.
+- `10h5a2-regiao-lugares.js`: os 24 lugares novos. `10h5a3-regiao-efeitos.js` (RegiaoEfeitos.EFE): os 25 efeitos.
+- Efeito: item do plano `{ t: 'e', k, b, al: 'parte'|'cena', qm, rep, du }`. O id é número. Nada liga sozinho: `10h5d` pergunta ao mestre.
+- `sc.pas`: o que passa pela tela de todos por segundos (sombra, revoada, manada, vultos, texto, olhar). Vai no VIVO.
+- `px.ra`: o mapa tem relevo à mão; o rio ganha níveis e cachoeiras (`rioDesce`, em `06z-pixel.js`).
+- Um desenho nunca chama `Render.request()`: o `animating()` já pede o quadro.
+- Mapa-múndi: `cal` com 10 tempos usa ama 1, ent 5, noi 6, nfim 9.
+- Testes: `lote492.js`, `regiao-lote492.rede.test.js`.

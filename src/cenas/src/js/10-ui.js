@@ -2740,7 +2740,7 @@ const UI = (() => {
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
         field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
         // (lote 385) o que fica no chão quando ele se machuca (marionete: lascas e fios; robô: óleo…)
-        t.prop ? null : Ferimentos.campo(t, U),      // (lote 491) e como a imagem dele fica ferida
+        t.prop ? null : Ferimentos.campo(t, U),      // (lote 491)
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),
@@ -4044,7 +4044,6 @@ const UI = (() => {
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
-        isGM() ? Ferimentos.daCena(sc, S) : null,      // (lote 491)
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
         isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
           h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
@@ -4368,6 +4367,7 @@ const UI = (() => {
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Mundo espiritual…', icon: 'eye', key: 'Shift+M', run: () => Mundo.abrir() });      // (lote 481)
+        items.push({ label: 'Planejar em volta deste mapa…', icon: 'map', key: 'Shift+R', run: () => RegiaoUI.rapido() });      // (lote 492)
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));

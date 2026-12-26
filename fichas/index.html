@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../tc/tema.js?v=1"></script>
-<script src="../tc/px-icones.js?v=1"></script>
+<script src="../tc/px-icones.js?v=2"></script>
 <title>Fichas · Tiny Cats</title>
 <script>
 /* aplica o tema antes de desenhar a página, para não piscar branco */
@@ -2275,11 +2275,11 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="aptidoes.js?v=6"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=5"></script>
-<script src="../tc/ferimentos.js?v=1"></script>
+<script src="../tc/ferimentos.js?v=2"></script>
 <script src="../tc/habilidades.js?v=40"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=40"></script>
+<script src="habilidades.js?v=41"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
@@ -3939,7 +3939,7 @@ function htmlQuemE(pc,optTier,optLvl){
         <label class="f"><span class="eyebrow">Level</span><select id="f_level">${optLvl}</select></label>
       </div>
       <div class="ferq">
-        <label class="f"><span class="eyebrow">Tipo de sangue ou ferimento</span><select id="f_residuo">
+        <label class="f"><span class="eyebrow">Tipo de sangramento</span><select id="f_residuo">
           <option value="">Automático, pela raça: ${esc(TC.ferimentos.de(TC.ferimentos.sugere(pc.raca))[1])}</option>
           ${TC.ferimentos.LISTA.map(([k,n])=>`<option value="${k}" ${pc.residuo===k?'selected':''}>${n}</option>`).join('')}
         </select></label>
@@ -4437,9 +4437,9 @@ function ligarFicha(pc){
 
   host.querySelector('#f_nome').oninput=e=>{pc.nome=e.target.value; save(); renderLista()};
   { const ft=host.querySelector('#f_titulo'); if(ft) ft.onchange=e=>{ if(e.target.value) pc.titulo=e.target.value; else delete pc.titulo; save(); renderFicha(); }; }
-  {                                                   // (lote 491) o que cai no chão e como o token dele fica ferido
+  {                                                   // (lote 491) o que cai no chão quando ele se machuca
     const sr=host.querySelector('#f_residuo'), pv=host.querySelector('#f_residuo_pv'), F=TC.ferimentos;
-    const pinta=()=>{ if(!pv) return; const k=pc.residuo||F.sugere(pc.raca)||'sangue', x=F.de(k), d=document.createElement('p'); d.className='hint'; d.textContent=k==='nada'?'Não deixa marca e não aparece ferido.':'No chão: '+x[2]+'. No token: '+x[3]+'.'; pv.replaceChildren(d); if(k!=='nada') pv.appendChild(F.previa(k, pc.img||null, null, 56)); if(sr) sr.options[0].textContent='Automático, pela raça: '+F.de(F.sugere(pc.raca))[1]; };
+    const pinta=()=>{ if(!pv) return; const k=pc.residuo||F.sugere(pc.raca)||'sangue', d=document.createElement('p'); d.className='hint'; d.textContent=F.diz(k); pv.replaceChildren(d); if(sr) sr.options[0].textContent='Automático, pela raça: '+F.de(F.sugere(pc.raca))[1]; };
     if(sr) sr.onchange=e=>{ if(e.target.value) pc.residuo=e.target.value; else delete pc.residuo; save(); pinta(); };
     pinta(); host.querySelector('#f_raca').addEventListener('input',pinta);
   }
