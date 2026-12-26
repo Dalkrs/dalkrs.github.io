@@ -5156,3 +5156,10 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
   Para outra caixa: `Solto.liga(el, chave, seletorDaAlça)`, `Solto.botoes(chave)` no cabeçalho, `Solto.poe(el, chave)` ao desenhar.
 - Duplo clique na barra do chefe (só o mestre): centraliza nele.
 - Testes: `lote494.js`, `faixa-lote494.rede.test.js`.
+
+## Lote 495 — Só o turno puxado entra na faixa
+
+- `turn.list[].ks` (na faixa): token → os números dos turnos dele que jogam nela. Sem `ks`, o token inteiro joga na faixa (a janela
+  "Faixa de grupo"). Os outros turnos seguem com linha própria. Um token pode ter turnos em duas faixas.
+- `turnRenumber` numera junto as linhas e os turnos nas faixas; `mem` guarda o `k` de cada linha. `turnosNaFaixa` conta os de dentro.
+- Teste: `lote495.js`.

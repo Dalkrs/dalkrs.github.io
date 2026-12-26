@@ -3450,7 +3450,7 @@ const UI = (() => {
       text: 'Uma linha só na ordem para todos estes tokens, com uma iniciativa rolada uma vez no combate (1d20 + o valor da faixa). Quem tirar mais que a faixa joga antes do grupo; quem tirar menos, depois. Empate: o jogador vai antes.',
       body: h('div', { class: 'bandbox' }, h('div', { class: 'grid2' }, field('Nome', name, 'stack'), field('Iniciativa (1d20 + …)', ini, 'stack')), lista),
       actions: [
-        novo ? null : { label: 'Separar em linhas', run: () => { const at = Store.scene().turn, n = at.on && at.cur === e.id ? Act.bandSplit(e.id) : (Act.turnTirar(e.id, e.toks.slice()) ? e.toks.reduce((q, id) => { const t = Store.get('tokens', id); return q + (t ? clampTurns(t.turns) : 0); }, 0) : Act.bandSplit(e.id)); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
+        novo ? null : { label: 'Separar em linhas', run: () => { const at = Store.scene().turn, n = at.on && at.cur === e.id ? Act.bandSplit(e.id) : (Act.turnTirar(e.id, e.toks.slice()) ? e.toks.reduce((q, id) => { const t = Store.get('tokens', id); return q + (t ? (bandKs(e, id) || { length: clampTurns(t.turns) }).length : 0); }, 0) : Act.bandSplit(e.id)); toast(n ? `A faixa virou ${n} ${n === 1 ? 'linha' : 'linhas'}, uma para cada turno de cada token.` : 'A faixa saiu da ordem.', { action: 'Desfazer', run: Tools.undo }); } },
         { label: 'Cancelar' },
         {
           label: novo ? 'Criar a faixa' : 'Salvar', kind: 'primary', run: () => {
@@ -3522,7 +3522,7 @@ const UI = (() => {
       const prox = tn.list[i + 1];
       rows.push(h('li', { class: 'turn' + (cur ? ' cur' : '') + (band ? ' band' : '') + (e.reac ? ' reac' : '') + (gm && e.inv ? ' inv' : '') + (gm && FaixaPuxar.marcado(e.id) ? ' marc' : ''), id: `tl-${e.id}`, 'data-tl': gm ? e.id : null },
         gm && band && membros.length ? FaixaPuxar.fotos(e, membros) : null,
-        gm && FaixaPuxar.junta(e) && FaixaPuxar.junta(prox) ? h('button', { type: 'button', class: 'turn-elo', id: `te-${e.id}`, title: `Juntar ${label} e ${turnName(prox)} numa faixa`, 'aria-label': `Juntar ${label} e ${turnName(prox)} numa faixa`, onclick: () => FaixaPuxar.une([e.id], prox.id) }, icon('link', 13)) : null,
+        gm && FaixaPuxar.par(e, prox) ? h('button', { type: 'button', class: 'turn-elo', id: `te-${e.id}`, title: `Juntar ${label} e ${turnName(prox)} numa faixa`, 'aria-label': `Juntar ${label} e ${turnName(prox)} numa faixa`, onclick: () => FaixaPuxar.une([e.id], prox.id) }, icon('link', 13)) : null,
         h('button', { type: 'button', class: 'turn-m', title: t || membros.length ? (gm ? 'Clique: mostrar no mapa. Puxe em cima de outro: juntar. Ctrl + clique: marcar.' : 'Mostrar no mapa') : label, disabled: !t && !membros.length, onclick: ev => { if (gm && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) FaixaPuxar.marca(e.id); else mostrar(); } },
           t ? tokenAvatar(t, 28)
             : gm && band && membros.length ? null

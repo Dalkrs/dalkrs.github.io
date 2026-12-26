@@ -1272,11 +1272,11 @@ function normalizeScene(sc) {
     if (!e.token) { e.token = null; e.bonus = clampIni(e.bonus); e.grp = e.grp || null; }
     // faixa de um grupo: uma linha só para vários tokens (os ids deles, sem repetir)
     if (!e.token && Array.isArray(e.toks)) { e.toks = [...new Set(e.toks.filter(x => typeof x === 'string' && x))].slice(0, MAX_BAND); e.k = 1; }
-    else { delete e.toks; delete e.mem; delete e.auto; }
+    else { delete e.toks; delete e.mem; delete e.auto; delete e.ks; }
     // (lote 494) a faixa lembra a linha que cada um tinha (para separar) e se o nome dela é o automático ("Den e Yanarai")
     if (e.toks) {
       if (e.auto === true) e.auto = true; else delete e.auto;
-      const m = {}; if (e.mem && typeof e.mem === 'object') for (const id of e.toks) { const l = Array.isArray(e.mem[id]) ? e.mem[id].slice(0, 4).map(q => { const o = { init: q && isFinite(q.init) && q.init !== null ? Number(q.init) : null }; if (q && q.roll && isFinite(q.roll.d) && isFinite(q.roll.b)) o.roll = { d: Number(q.roll.d), b: Number(q.roll.b) }; if (q && q.inv === true) o.inv = true; if (q && q.sur === true) o.sur = true; return o; }) : []; if (l.length) m[id] = l; }
+      const m = {}; if (e.mem && typeof e.mem === 'object') for (const id of e.toks) { const l = Array.isArray(e.mem[id]) ? e.mem[id].slice(0, 4).map(q => { const o = { k: q && q.k >= 1 && q.k <= 4 ? Math.floor(q.k) : undefined, init: q && isFinite(q.init) && q.init !== null ? Number(q.init) : null }; if (q && q.roll && isFinite(q.roll.d) && isFinite(q.roll.b)) o.roll = { d: Number(q.roll.d), b: Number(q.roll.b) }; if (q && q.inv === true) o.inv = true; if (q && q.sur === true) o.sur = true; return o; }) : []; l.forEach((o, i) => { if (!o.k) o.k = i + 1; }); if (l.length) m[id] = l; }
       if (Object.keys(m).length) e.mem = m; else delete e.mem;
     }
     if (e.reac === true) e.reac = true; else delete e.reac;            // "esperando para reagir"
@@ -1284,9 +1284,15 @@ function normalizeScene(sc) {
     if (e.sur === true) e.sur = true; else delete e.sur;               // (lote 47) surpreendido: não joga na 1ª rodada
   }
   // um token fica numa faixa só, e quem está numa faixa não tem linha própria
-  const naFaixa = new Set();
-  for (const e of sc.turn.list) if (e.toks) { e.toks = e.toks.filter(id => !naFaixa.has(id)); e.toks.forEach(id => naFaixa.add(id)); }
-  if (naFaixa.size) sc.turn.list = sc.turn.list.filter(e => !(e.token && naFaixa.has(e.token)));
+  // (lote 495: a não ser quem tem mais de um turno por rodada: `ks` diz quais deles jogam na faixa; os outros seguem na ordem)
+  const naFaixa = new Map();      // token → 0 (inteiro) ou os números que já estão numa faixa
+  for (const e of sc.turn.list) if (e.toks) {
+    const ks = {}; e.toks = e.toks.filter(id => {
+      const ja = naFaixa.get(id), q = e.ks && Array.isArray(e.ks[id]) ? [...new Set(e.ks[id])].filter(k => Number.isInteger(k) && k >= 1 && k <= 4 && !(ja && ja.has(k))) : null;
+      if (ja === 0 || (q ? !q.length : naFaixa.has(id))) return false; if (q) ks[id] = q; naFaixa.set(id, q ? new Set([...(ja || []), ...q]) : 0); return true;
+    }); if (Object.keys(ks).length) e.ks = ks; else delete e.ks;
+  }
+  if (naFaixa.size) sc.turn.list = sc.turn.list.filter(e => !(e.token && naFaixa.has(e.token) && (naFaixa.get(e.token) === 0 || naFaixa.get(e.token).has(e.k))));
   if (!Array.isArray(sc.targets)) sc.targets = [];
   if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
   if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)

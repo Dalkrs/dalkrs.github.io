@@ -762,25 +762,29 @@ const vezToks = (e, sc) => (isFantasma(e) ? fantasmaToks(sc || Store.scene()) : 
 function turnDrop(tn, ids) {
   const fora = new Set(ids);
   tn.list = tn.list.filter(e => !(e.token && fora.has(e.token)));
-  for (const e of tn.list) if (isBand(e)) e.toks = e.toks.filter(id => !fora.has(id));
+  for (const e of tn.list) if (isBand(e)) { e.toks = e.toks.filter(id => !fora.has(id)); for (const id of fora) { if (e.ks) delete e.ks[id]; if (e.mem) delete e.mem[id]; } if (e.auto && e.toks.length) e.name = nomeAuto(e.toks); }
 }
 /* (lote 494) Juntar e separar direto na lista. A faixa guarda em `mem` a linha que cada um tinha (a iniciativa, a rolagem, se estava
    invisível): separar devolve. `auto`: o nome é o dos que estão nela, e muda junto com eles. */
 const nomeDaFaixa = ns => (ns.length < 2 ? ns[0] || 'Grupo' : ns.length < 4 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : `${ns[0]}, ${ns[1]} e mais ${ns.length - 2}`).slice(0, 60);
 const nomeAuto = toks => nomeDaFaixa(toks.map(id => Store.get('tokens', id)).filter(Boolean).map(t => tokName(t)));
-// as linhas de agora destes tokens (as próprias, ou as que a faixa em que estão lembra)
+/* (lote 495) Quem tem mais de um turno por rodada entra na faixa só com o turno puxado: `ks[id]` são os números dele que jogam nela, e os
+   outros seguem na ordem. Sem `ks[id]`, o token inteiro joga na faixa (a janela "Faixa de grupo", e quem só tem um turno). */
+const bandKs = (e, id) => (e.ks && Array.isArray(e.ks[id]) && e.ks[id].length ? e.ks[id] : null);
+const bandInteira = (tn, id) => tn.list.some(e => isBand(e) && e.toks.includes(id) && !bandKs(e, id));
+const turnosNaFaixa = (tn, id) => tn.list.reduce((n, e) => n + (isBand(e) && e.toks.includes(id) ? (bandKs(e, id) || []).length : 0), 0);
+const linhaMem = e => Object.assign({ k: e.k || 1, init: e.init == null ? null : e.init }, e.roll ? { roll: clone(e.roll) } : null, e.inv ? { inv: true } : null, e.sur ? { sur: true } : null);
+const memDaFaixa = (e, id) => ((e.mem && e.mem[id]) || []).map((q, i) => Object.assign({}, clone(q), { k: q.k || i + 1 }));
+// as linhas de agora destes tokens (as próprias, e as que as faixas lembram)
 function memDe(tn, ids) {
   const m = {};
-  for (const id of ids) {
-    const f = bandOf(tn, id), l = f ? (f.mem && f.mem[id]) || [] : tn.list.filter(e => e.token === id).sort((p, q) => (p.k || 1) - (q.k || 1)).map(e => Object.assign({ init: e.init == null ? null : e.init }, e.roll ? { roll: clone(e.roll) } : null, e.inv ? { inv: true } : null, e.sur ? { sur: true } : null));
-    if (l.length) m[id] = clone(l);
-  }
+  for (const id of ids) { const l = tn.list.flatMap(e => (e.token === id ? [linhaMem(e)] : isBand(e) && e.toks.includes(id) ? memDaFaixa(e, id) : [])).sort((p, q) => p.k - q.k); if (l.length) m[id] = l; }
   return m;
 }
 // as linhas que um token volta a ter quando sai da faixa
 function linhasDaMem(e, id) {
-  const t = Store.get('tokens', id), l = (e.mem && e.mem[id]) || [], out = []; if (!t) return out;
-  for (let k = 1, n = clampTurns(t.turns); k <= n; k++) { const q = l[k - 1] || {}; out.push(Object.assign(turnEntry(t, k), { init: q.init == null ? null : q.init, roll: q.roll ? clone(q.roll) : null }, e.inv || q.inv ? { inv: true } : null, q.sur ? { sur: true } : null)); }
+  const t = Store.get('tokens', id), l = memDaFaixa(e, id), out = []; if (!t) return out;
+  for (const k of bandKs(e, id) || Array.from({ length: clampTurns(t.turns) }, (_, i) => i + 1)) { const q = l.find(x => x.k === k) || {}; out.push(Object.assign(turnEntry(t, k), { init: q.init == null ? null : q.init, roll: q.roll ? clone(q.roll) : null }, e.inv || q.inv ? { inv: true } : null, q.sur ? { sur: true } : null)); }
   return out;
 }
 // põe uma linha no lugar da iniciativa dela, sem mexer na ordem das outras; sem iniciativa, na posição pedida
@@ -828,11 +832,14 @@ function turnPularSurpresos(tn) {
   }
   tn.cur = tn.list[i].id;
 }
-// Renumera os turnos de cada combatente (1º, 2º…), mantendo a ordem em que já estavam numerados.
+// Renumera os turnos de cada combatente (1º, 2º…), mantendo a ordem em que já estavam numerados. Os que jogam numa faixa contam junto.
 function turnRenumber(list) {
-  const groups = new Map();
-  for (const e of list) { const g = turnGroup(e); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); }
-  for (const g of groups.values()) { g.sort((p, q) => (p.k || 1) - (q.k || 1)); g.forEach((e, i) => { e.k = i + 1; }); }
+  const groups = new Map(), poe = (g, x) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); };
+  for (const e of list) {
+    if (!isBand(e)) { poe(turnGroup(e), { k: e.k || 1, vai: n => { e.k = n; } }); continue; }
+    e.k = 1; for (const id of e.toks) { const ks = bandKs(e, id); if (!ks) continue; const mem = (e.mem && e.mem[id]) || [], m0 = mem.map((q, i) => q.k || i + 1); ks.slice().forEach((k, i) => poe('t:' + id, { k, vai: n => { ks[i] = n; const j = m0.indexOf(k); if (j >= 0) mem[j].k = n; } })); }
+  }
+  for (const g of groups.values()) { g.sort((p, q) => p.k - q.k); g.forEach((x, i) => x.vai(i + 1)); }
 }
 // Se a entrada de quem estava jogando saiu da ordem, a vez passa para a seguinte (ou para a primeira, se era a última).
 function turnKeepCur(tn, before) {
@@ -1163,6 +1170,7 @@ const Act = {
         if (meus.length) {
           const i = tn.list.indexOf(meus[meus.length - 1]);
           tn.list.splice(i + 1, 0, ...meus.map(e => Object.assign(turnEntry(d, e.k || 1), { init: e.init == null ? null : e.init, roll: e.roll ? clone(e.roll) : null })));
+          for (let k = meus.length + 1; k <= clampTurns(d.turns) && turnosNaFaixa(tn, t.id); k++) tn.list.push(turnEntry(d, 9 + k));      // (lote 495) o turno que o copiado joga numa faixa: a cópia ganha uma linha
         } else for (let k = 1; k <= clampTurns(d.turns); k++) tn.list.push(turnEntry(d, k));
         turnRenumber(tn.list);
         Store.scn({ turn: tn });
@@ -1382,10 +1390,10 @@ const Act = {
     const sc = Store.scene(), tn = clone(sc.turn);
     let n = 0;
     for (const t of tokens) {
-      if (t.prop || bandOf(tn, t.id)) continue;        // objeto de cenário não joga; e quem está numa faixa já joga nela
-      const linhas = tn.list.filter(e => e.token === t.id), want = clampTurns(t.turns), have = linhas.length;
+      if (t.prop || bandInteira(tn, t.id)) continue;        // objeto de cenário não joga; e quem está numa faixa já joga nela
+      const linhas = tn.list.filter(e => e.token === t.id), want = clampTurns(t.turns), have = linhas.length + turnosNaFaixa(tn, t.id);
       if (have >= want) continue;
-      const inv = have > 0 && linhas.every(e => e.inv);               // as linhas novas de quem está invisível também ficam
+      const inv = linhas.length > 0 && linhas.every(e => e.inv);               // as linhas novas de quem está invisível também ficam
       for (let k = have + 1; k <= want; k++) tn.list.push(Object.assign(turnEntry(t, k), inv ? { inv: true } : null));
       n++;
     }
@@ -1438,7 +1446,7 @@ const Act = {
       const mem = memDe(tn, novos);
       turnDrop(tn, novos);
       e = tn.list.find(x => x.id === id);
-      e.toks = toks; e.mem = Object.assign({}, e.mem, mem); if (e.auto) e.name = nomeAuto(toks);
+      e.toks = toks; e.mem = Object.assign({}, e.mem, mem); for (const q of [e.mem, e.ks]) if (q) for (const x of Object.keys(q)) if (!toks.includes(x)) delete q[x]; if (e.auto) e.name = nomeAuto(toks);
     }
     if (p.name !== undefined && String(p.name || '').trim() !== e.name) { e.name = String(p.name || '').trim().slice(0, 40) || e.name; delete e.auto; }
     if (p.bonus !== undefined) e.bonus = clampIni(p.bonus);
@@ -1451,11 +1459,14 @@ const Act = {
   turnJuntar(ids, alvo) {
     const tn = clone(Store.scene().turn), quer = new Set(ids.concat(alvo || [])), l = tn.list.filter(e => quer.has(e.id) && !isFantasma(e) && (isBand(e) || (e.token && Store.get('tokens', e.token))));
     const toks = [...new Set(l.flatMap(e => (isBand(e) ? e.toks : [e.token])))].filter(id => Store.get('tokens', id)); if (toks.length < 2 || toks.length > MAX_BAND) return null;
-    // as outras linhas (2º turno…) dos mesmos tokens entram junto: quem está numa faixa joga só nela
-    const todas = tn.list.filter(e => l.includes(e) || (e.token && toks.includes(e.token)));
+    // (lote 495) só as linhas puxadas: o outro turno de quem tem mais de um fica na ordem
+    const todas = l, mem = {}, ks = {}; for (const id of toks) {
+      const varios = clampTurns(Store.get('tokens', id).turns) > 1 || tn.list.filter(e => e.token === id).length + turnosNaFaixa(tn, id) > 1, q = l.flatMap(e => (e.token === id ? [linhaMem(e)] : isBand(e) && e.toks.includes(id) ? memDaFaixa(e, id) : [])).sort((a, b) => a.k - b.k); if (q.length) mem[id] = q;
+      if (varios && !l.some(e => isBand(e) && e.toks.includes(id) && !bandKs(e, id))) ks[id] = [...new Set(l.flatMap(e => (e.token === id ? [e.k || 1] : isBand(e) && e.toks.includes(id) ? bandKs(e, id) : [])))].sort((a, b) => a - b);
+    }
     const melhor = todas.reduce((a, e) => (e.init != null && (!a || a.init == null || Number(e.init) > Number(a.init)) ? e : a), null) || tn.list.find(e => e.id === alvo) || todas[0];
     const velha = l.find(e => isBand(e) && e.id === alvo) || l.find(isBand), comNome = l.find(e => isBand(e) && !e.auto && e.toks.length), eraVez = todas.some(e => e.id === tn.cur);
-    const e = { id: velha ? velha.id : uid('tn'), token: null, name: comNome ? comNome.name : nomeAuto(toks), init: melhor.init == null ? null : melhor.init, roll: melhor.roll ? clone(melhor.roll) : null, k: 1, bonus: turnBonus(melhor), grp: (velha && velha.grp) || uid('gr'), toks, mem: memDe(tn, toks) };
+    const e = { id: velha ? velha.id : uid('tn'), token: null, name: comNome ? comNome.name : nomeAuto(toks), init: melhor.init == null ? null : melhor.init, roll: melhor.roll ? clone(melhor.roll) : null, k: 1, bonus: turnBonus(melhor), grp: (velha && velha.grp) || uid('gr'), toks, mem }; if (Object.keys(ks).length) e.ks = ks;
     if (!comNome) e.auto = true; if (todas.some(q => q.inv)) e.inv = true; if (todas.every(q => q.sur)) e.sur = true;      // (alguém invisível na faixa: ela fica invisível, para não contar quem é)
     const i = tn.list.indexOf(melhor); tn.list[i] = e; tn.list = tn.list.filter(q => q === e || !todas.includes(q)); turnRenumber(tn.list);
     if (eraVez) tn.cur = e.id; turnVezNoTopo(tn); Store.tx('Juntar na iniciativa', () => Store.scn({ turn: tn })); return e;
@@ -1467,7 +1478,7 @@ const Act = {
     const sai = e.toks.filter(x => ids.includes(x)); if (!sai.length) return null; let fica = e.toks.filter(x => !sai.includes(x));
     const naVez = tn.cur === id, jogou = tn.on && !naVez && i0 < tn.list.findIndex(x => x.id === tn.cur), soltos = sai.slice(); if (fica.length === 1) { soltos.unshift(fica[0]); fica = []; }
     const dono = naVez && !fica.length ? (soltos.includes(vez) ? vez : soltos[0]) : null, novas = new Map(soltos.map(x => [x, linhasDaMem(e, x)]));
-    if (fica.length) { e.toks = fica; if (e.auto) e.name = nomeAuto(fica); if (e.mem) for (const x of sai) delete e.mem[x]; } else tn.list.splice(i0, 1);
+    if (fica.length) { e.toks = fica; if (e.auto) e.name = nomeAuto(fica); for (const x of sai) { if (e.mem) delete e.mem[x]; if (e.ks) delete e.ks[x]; } } else tn.list.splice(i0, 1);
     const ini = x => { const q = novas.get(x)[0]; return q && q.init != null ? Number(q.init) : -Infinity; }, ordem = soltos.filter(x => novas.get(x).length).sort((a, b) => ini(b) - ini(a));
     if (dono) { ordem.splice(ordem.indexOf(dono), 1); ordem.unshift(dono); }
     let pos = fica.length ? i0 + 1 : i0;
@@ -1579,11 +1590,11 @@ const Act = {
     const tn = clone(sc.turn), before = tn.list.slice();
     tn.list = tn.list.filter(x => x.id !== id);
     turnRenumber(tn.list); turnKeepCur(tn, before);
-    const left = e.token ? tn.list.filter(x => x.token === e.token).length : 0;
-    const t = e.token && left >= 1 ? Store.get('tokens', e.token) : null;
-    const lower = t && clampTurns(t.turns) !== left ? t : null;
+    // (lote 495) tirar a faixa tira também o turno que alguém jogava nela, se os outros dele seguem na ordem
+    const baixa = (e.token ? [e.token] : isBand(e) ? e.toks.filter(x => bandKs(e, x)) : []).map(x => [Store.get('tokens', x), tn.list.filter(q => q.token === x).length + turnosNaFaixa(tn, x)]).filter(([t, n]) => t && n >= 1 && clampTurns(t.turns) !== n);
+    const lower = baixa.length ? baixa[0][0] : null;
     Store.tx('Tirar dos turnos', () => {
-      if (lower) Store.upd('tokens', lower.id, { turns: left });
+      for (const [t, n] of baixa) Store.upd('tokens', t.id, { turns: n });
       Store.scn({ turn: tn });
     });
     return lower;
@@ -1592,17 +1603,19 @@ const Act = {
   // desfazer: as novas entram no fim, sem iniciativa; ao diminuir, saem primeiro as de número mais alto.
   tokenTurns(t, n) {
     n = clampTurns(n);
-    const sc = Store.scene(), have = sc.turn.list.filter(e => e.token === t.id);
-    if (n === t.turns && (!have.length || have.length === n)) return false;
+    const sc = Store.scene(), have = sc.turn.list.filter(e => e.token === t.id), nf = turnosNaFaixa(sc.turn, t.id), tot = have.length + nf;      // (lote 495) os que jogam numa faixa contam
+    if (n === t.turns && (!tot || tot === n)) return false;
     Store.tx('Turnos por rodada', () => {
       Store.upd('tokens', t.id, { turns: n });
-      if (!have.length || have.length === n) return;
+      if (!tot || tot === n) return;
       const tn = clone(sc.turn), before = tn.list.slice();
-      const inv = have.every(e => e.inv);
-      if (have.length < n) for (let k = have.length + 1; k <= n; k++) tn.list.push(Object.assign(turnEntry(t, k), inv ? { inv: true } : null));
+      const inv = have.length > 0 && have.every(e => e.inv);
+      if (tot < n) for (let k = tot + 1; k <= n; k++) tn.list.push(Object.assign(turnEntry(t, k), inv ? { inv: true } : null));
       else {
-        const drop = new Set(have.slice().sort((p, q) => (q.k || 1) - (p.k || 1)).slice(0, have.length - n).map(e => e.id));
+        const drop = new Set(have.slice().sort((p, q) => (q.k || 1) - (p.k || 1)).slice(0, tot - n).map(e => e.id));
         tn.list = tn.list.filter(e => !drop.has(e.id));
+        // sobrou mais turno do que o número pede: sai também da faixa, do mais alto para baixo
+        for (let sobra = tot - n - drop.size; sobra > 0; sobra--) { const f = tn.list.filter(e => isBand(e) && bandKs(e, t.id)).sort((p, q) => Math.max(...bandKs(q, t.id)) - Math.max(...bandKs(p, t.id)))[0]; if (!f) break; const ks = bandKs(f, t.id), k = Math.max(...ks); ks.splice(ks.indexOf(k), 1); if (f.mem && f.mem[t.id]) f.mem[t.id] = f.mem[t.id].filter(q => q.k !== k); if (!ks.length) { f.toks = f.toks.filter(x => x !== t.id); delete f.ks[t.id]; if (f.auto && f.toks.length) f.name = nomeAuto(f.toks); } }
       }
       turnRenumber(tn.list); turnKeepCur(tn, before);
       Store.scn({ turn: tn });
@@ -1614,7 +1627,7 @@ const Act = {
      entra. A lista é reordenada, como quando se rola por aqui. Um passo de desfazer. Devolve a entrada. */
   turnNote(t, total, d, b) {
     const sc = Store.scene(), tn = clone(sc.turn);
-    for (const x of tn.list) if (isBand(x)) x.toks = x.toks.filter(id => id !== t.id);     // quem rolou a própria sai da faixa
+    if (!tn.list.some(e => e.token === t.id)) turnDrop(tn, [t.id]);     // quem rolou a própria sai da faixa (lote 495: se ainda tem linha na ordem, a rolagem vai para ela)
     let es = tn.list.filter(e => e.token === t.id);
     if (!es.length) {
       for (let k = 1, want = clampTurns(t.turns); k <= want; k++) tn.list.push(turnEntry(t, k));
@@ -1710,14 +1723,14 @@ const Act = {
       Store.scn(p);
       if (fresh) {
         // o turno "principal" de cada token na ordem: o de menor k (é k = 1, salvo dados estranhos)
-        const firstK = new Map(), faixa = new Map();
-        for (const e of tn.list) if (e.token) firstK.set(e.token, Math.min(firstK.has(e.token) ? firstK.get(e.token) : Infinity, e.k || 1));
-        for (const e of tn.list) if (isBand(e)) for (const id of e.toks) faixa.set(id, e.id);       // quem joga numa faixa: a vez é a dela
+        // (na faixa, o turno dele é o da faixa; lote 495: quem tem um turno nela e outro fora conta no de menor número)
+        const vezDele = new Map(), poe = (id, k, e) => { const q = vezDele.get(id); if (!q || k < q[0]) vezDele.set(id, [k, e]); };
+        for (const e of tn.list) { if (e.token) poe(e.token, e.k || 1, e.id); if (isBand(e)) for (const id of e.toks) poe(id, Math.min(...(bandKs(e, id) || [1])), e.id); }
         for (const t of sc.tokens.slice()) {
           const info = t.cinfo || {};
           const ids = t.conds.filter(id => info[id] && info[id].d > 0);
           if (!ids.length) continue;
-          if (!(firstK.has(t.id) ? leaving && leaving.token === t.id && (leaving.k || 1) === firstK.get(t.id) : faixa.has(t.id) ? !!leaving && leaving.id === faixa.get(t.id) : wrapped)) continue;
+          if (!(vezDele.has(t.id) ? !!leaving && leaving.id === vezDele.get(t.id)[1] : wrapped)) continue;
           const next = Object.assign({}, info);
           let conds = t.conds;
           for (const id of ids) {

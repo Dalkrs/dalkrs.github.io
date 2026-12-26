@@ -28,7 +28,7 @@ const FaixaPuxar = (() => {
   }
   // as fotos da faixa: cada uma é um botão
   function fotos(e, membros) {
-    return h('span', { class: 'band-av fotos' }, membros.map(t => h('button', { type: 'button', class: 'band-f', 'data-mt': t.id, title: tokName(t) + ': clique para separar', 'aria-label': 'Separar ' + tokName(t), onclick: ev => pergunta(e.id, t, ev.currentTarget) }, UI.kit.tokenAvatar(t, 28))));
+    return h('span', { class: 'band-av fotos' }, membros.map(t => h('button', { type: 'button', class: 'band-f', 'data-mt': t.id, title: tokName(t) + (bandKs(e, t.id) ? ` (${bandKs(e, t.id).map(k => k + 'º').join(' e ')} turno)` : '') + ': clique para separar', 'aria-label': 'Separar ' + tokName(t), onclick: ev => pergunta(e.id, t, ev.currentTarget) }, UI.kit.tokenAvatar(t, 28), bandKs(e, t.id) ? h('i', { class: 'band-k', text: bandKs(e, t.id).map(k => k + 'º').join(' ') }) : null)));
   }
   function pergunta(id, t, b) {
     const e = linha(id); if (!e) return; const r = b.getBoundingClientRect(), tn = Store.scene().turn, nm = tokName(t), n = turnToks(e).length, vez = tn.on && tn.cur === id, outros = turnToks(e).filter(x => x.id !== t.id);
@@ -76,7 +76,7 @@ const FaixaPuxar = (() => {
     if (!o) return; if (o.junta) une([p.id], o.junta); else if ('antes' in o && Act.turnMover(p.id, o.antes)) UI.toast(`${p.nm}: mudou de lugar na ordem.`, des);
   }
   // a foto puxada para cima de outra linha: sai de uma faixa e entra na outra
-  function troca(p, alvo) { const e = linha(p.id); Act.turnTirar(p.id, e.toks.length > 2 ? [p.mt] : e.toks.slice(), e.toks.length > 2 ? undefined : e.toks.find(x => x !== p.mt)); const n = lista().find(q => q.token === p.mt); if (n) une([n.id], alvo); }
+  function troca(p, alvo) { const e = linha(p.id), ks = (bandKs(e, p.mt) || []).slice(); Act.turnTirar(p.id, e.toks.length > 2 ? [p.mt] : e.toks.slice(), e.toks.length > 2 ? undefined : e.toks.find(x => x !== p.mt)); const n = lista().filter(q => q.token === p.mt && (!ks.length || ks.includes(q.k || 1))); if (n.length) une(n.map(q => q.id), alvo); }
   const sobe = ev => solta(ev, true), cancela = ev => solta(ev, false), tecla = ev => { if (ev.key === 'Escape' && pega && pega.g) { ev.preventDefault(); ev.stopPropagation(); solta(null, false); } };
   document.addEventListener('pointerdown', ev => {
     if (pega || ev.button !== 0 || !isGM() || !(ev.target instanceof Element)) return; const li = ev.target.closest('.turns.puxa > li[data-tl]'); if (!li || ev.target.closest('input, .ib, .turn-elo, .turn-mesa')) return;
@@ -88,5 +88,5 @@ const FaixaPuxar = (() => {
   // soltar em cima de um botão não conta como clique nele
   document.addEventListener('click', ev => { if (performance.now() < pulaClique) { ev.preventDefault(); ev.stopPropagation(); pulaClique = 0; } }, true);
   document.addEventListener('dragstart', ev => { if (ev.target instanceof Element && ev.target.closest('.turns.puxa')) ev.preventDefault(); });
-  return { junta: e => junta(e), marcado: id => vivos().has(id), marca, limpa, une, tira, fotos, barra };
+  return { junta: e => junta(e), par: (a, b) => junta(a) && junta(b) && !mesmo(a, b), marcado: id => vivos().has(id), marca, limpa, une, tira, fotos, barra };
 })();
