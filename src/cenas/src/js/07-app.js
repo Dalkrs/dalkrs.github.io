@@ -148,7 +148,7 @@ function doorSpots(sc) {
   }
   return out;
 }
-const tokName = t => (isGM() || ownsTok(t) || t.showName ? t.name : '???');
+const tokName = t => (Espiritual.vulto(t) ? 'Vulto' : isGM() || ownsTok(t) || t.showName ? t.name : '???');
 // Os números do token (FOR, CAN, DFF, DFM, ESQ): os da ficha, quando ele tem uma aqui; senão, os que o mestre anotou
 // nele. null se não há nenhum. Quem vê: o mestre e o dono do token.
 function tokNums(t) {

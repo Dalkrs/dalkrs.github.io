@@ -5074,3 +5074,7 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 
 - `10i9q-golpes-novos.js`: `aomeio` (`t.cort = { d, nt }`, desenho em `Metade.corpo`), `trocasombra`, `rasgo` (`p.cr`), `guardado` (`p.gu`) e domínio contra domínio (botões na faixa quando dois se encostam).
 - As cores do tempo (portal `relogio`, domínio `relogio`, marca `tempo`, zona `tempo`) são ciano. Teste: `lote484.js`.
+
+### Lote 485: vultos
+
+- `sc.me.v`: `'vulto'` (o de sempre) ou `'tudo'`. Quem não tem personagem na zona vê o espírito como vulto (`Espiritual.vulto`): sem imagem, sem clique, e `tokName` devolve "Vulto".

@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------
    10i9n. O MUNDO ESPIRITUAL, POR DENTRO (lote 481). As seis ideias que o Dalmo aprovou, e o painel do Bruno (Shift+M).
-   · Mora na cena: sc.me = { v: 'todos' | 'dentro' (quem enxerga o outro lado), pi: [as pistas { id, k, x, y, an, t }], c: { on, v, m, p, mj } (algo percebeu você) }.
+   · Mora na cena: sc.me = { v: 'vulto' (quem está fora só vê vultos; o de sempre, lote 485) | 'tudo' (quem está fora vê os espíritos inteiros), pi: [as pistas { id, k, x, y, an, t }], c: { on, v, m, p, mj } (algo percebeu você) }.
    · Pistas: só aparecem dentro da zona, cortadas na beira. As que estão fora nem vão para os jogadores (publico).
    · Dois lados: t.esp (1 só lá, 2 só cá) e w.lado ('e', 'r'), em 10i9m. Aqui, o desenho das paredes de lá e do buraco nas de cá.
    · Véu fino: e.veu, em 10i9m. Puxar para cá: t.pux = { r }. Corpo e alma: o corpo t.alma = { s: id da alma }, a alma t.alma = { c: id do corpo }.
@@ -10,12 +10,12 @@ const Mundo = (() => {
   const LADOS = [['', 'Os dois lados'], ['1', 'Só do outro lado'], ['2', 'Só do lado de cá']];
   const PISTAS = [['pegadas', 'Pegadas', '👣'], ['patas', 'Patas de raposa', '🦊'], ['mao', 'Marcas de mão', '✋'], ['simbolo', 'Símbolo', '🔯'], ['recado', 'Recado escrito', '📜'], ['velas', 'Velas acesas', '🕯️'], ['flores', 'Flores do além', '🌺'], ['olho', 'Olho no chão', '👁️']], PI = Object.fromEntries(PISTAS.map(p => [p[0], p]));
   const VEUS = [['sempre', 'Sempre aberto'], ['perto', 'Abre quando alguém chega perto'], ['rodada', 'Rodada sim, rodada não']];
-  const PADRAO = () => ({ v: 'todos', pi: [], c: null });
+  const PADRAO = () => ({ v: 'vulto', pi: [], c: null });
   function limpa(m) {
-    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro'; if (m.b) o.b = 1;
+    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'tudo') o.v = 'tudo'; if (m.b) o.b = 1;
     o.pi = (Array.isArray(m.pi) ? m.pi : []).filter(p => p && num(p.x) && num(p.y) && PI[p.k]).slice(0, 60).map(p => Object.assign({ id: String(p.id || uid('pi')).slice(0, 30), k: p.k, x: Math.round(p.x), y: Math.round(p.y), an: Math.round((Number(p.an) || 0) * 100) / 100 }, p.t ? { t: String(p.t).slice(0, 90) } : null));
     if (m.c && typeof m.c === 'object') { const x = clamp(Math.round(Number(m.c.m) || 8), 2, 20); o.c = { on: m.c.on ? 1 : 0, v: clamp(Math.round(Number(m.c.v) || 0), 0, x), m: x, p: clamp(Math.round(Number(m.c.p) || 1), 1, 5), mj: m.c.mj === 0 ? 0 : 1 }; }
-    return o.v === 'todos' && !o.b && !o.pi.length && !o.c ? null : o;
+    return o.v === 'vulto' && !o.b && !o.pi.length && !o.c ? null : o;
   }
   const me = sc => ((sc || Store.scene()) || {}).me || PADRAO(), poe = (rot, o) => Store.tx(rot, () => Store.scn({ me: limpa(Object.assign({}, me(), o)) }));
   function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, b: m.b, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
@@ -115,7 +115,7 @@ const Mundo = (() => {
         gente.length ? h4('Levar um jogador para lá') : null, gente.length ? h('div', { class: 'chp-grade' }, gente.map(t => bt('', ic('🫰', tokName(t)), () => Espiritual.abrir(t.id, 4), { 'data-me': 'ir-' + t.id }))) : null,
         h4('Véu fino: um lugar em que o outro lado vaza'), UI.kit.field('Tamanho', UI.kit.seg('me-tv', String(tamVeu), [['1', 'Pequeno'], ['2', 'Médio'], ['4', 'Grande']], v => { tamVeu = Number(v); pintar(1); })), h('div', { class: 'chp-lista' }, VEUS.map(([k, n]) => bt('', ic({ sempre: '🌀', perto: '🚶', rodada: '⏳' }[k], n), () => comecar({ k: 'veu', q: k, r: tamVeu }), { 'data-me': 'veu-' + k }))),
         h4('Caudas: quanto mais, maior a área'), ...caudas(sc),
-        h4('Quem vê os espíritos e as pistas'), UI.kit.seg('me-v', m.v, [['todos', 'Todos os jogadores'], ['dentro', 'Só quem está dentro']], v => poe('Quem vê o outro lado', { v }))];
+        h4('Quem está fora da zona vê'), UI.kit.seg('me-v', m.v, [['vulto', 'Só vultos'], ['tudo', 'Os espíritos inteiros']], v => poe('Quem vê o outro lado', { v }))];
     },
     gente(sc) {
       const l = sc.tokens.filter(t => t.esp === 1 && !t.prop && !t.alma), sel = escolhidos().filter(t => !t.prop), esc = sc.tokens.filter(t => !t.prop && t.hidden && t.esp !== 1), al = sc.tokens.filter(t => t.alma && t.alma.s && T(t.alma.s)), gente = sc.tokens.filter(t => !t.prop && !t.hidden && t.owner && !t.alma && t.esp !== 1);

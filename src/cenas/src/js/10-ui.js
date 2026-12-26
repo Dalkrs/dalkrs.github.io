@@ -293,6 +293,7 @@ const UI = (() => {
 
   /* ================= Imagens ================= */
   function tokenAvatar(t, size) {
+    if (Espiritual.vulto(t)) return h('span', { class: 'av', style: { width: size + 'px', height: size + 'px', backgroundColor: '#0c1430', color: '#8fb8e8', fontSize: Math.round(size * 0.5) + 'px', borderColor: '#3a5a90' }, 'aria-hidden': 'true' }, '?');      // (lote 485)
     const a = t.img ? Store.S.assets[t.img] : null;
     const owner = t.owner && t.owner !== '*' ? playerById(t.owner) : null;
     const st = { width: size + 'px', height: size + 'px', backgroundColor: t.color, color: inkOn(t.color), fontSize: Math.round(size * 0.38) + 'px', borderColor: owner ? owner.color : 'var(--line-strong)' };

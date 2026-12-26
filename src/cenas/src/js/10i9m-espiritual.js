@@ -39,8 +39,9 @@ const Espiritual = (() => {
   let assin = ''; const temLado = sc => sc.walls.some(w => w.lado) || sc.tokens.some(t => t.prop && t.esp);
   // a cada quadro: se uma zona abriu, fechou ou andou e há parede com lado, a passagem e a visão são refeitas
   function olha(sc) { const a = sc && temLado(sc) ? sc.id + zonas(sc).map(e => { const g = FX.geom(e, sc); return [Math.round(g.x), Math.round(g.y), Math.round(g.R)].join(); }).join(';') : ''; if (a === assin) return; assin = a; Walls.invalidate(); Vision.onOp({ c: 'walls', t: 'upd', id: '', p: {} }); Render.request(); }
-  // quem enxerga o outro lado: todos, ou só quem tem um personagem lá dentro (sc.me.v = 'dentro')
-  const enxergo = sc => isGM() || !sc.me || sc.me.v !== 'dentro' || sc.tokens.some(t => !t.prop && ownsTok(t) && toca(t, sc));
+  // quem enxerga o outro lado: só quem tem um personagem lá dentro (sc.me.v = 'tudo': todos). De fora, os espíritos são vultos (lote 485, Dalmo)
+  let vultando = false;
+  const enxergo = sc => vultando || isGM() || !!(sc.me && sc.me.v === 'tudo') || sc.tokens.some(t => !t.prop && ownsTok(t) && toca(t, sc));
   /* (lote 480) O mundo espiritual só alcança quem está dentro de uma zona (regra do Dalmo). Um espírito contra alguém de fora: nas áreas, essa
      pessoa não é pega; num alvo só, o jogador é avisado e o mestre pode fazer mesmo assim (os casos específicos). Entre espíritos, vale sempre. */
   const naoAlcanca = (de, alvo, sc) => !!(espirito(de) && alvo && !espirito(alvo) && de.id !== alvo.id) && !toca(alvo, sc || Store.scene());
@@ -48,6 +49,11 @@ const Espiritual = (() => {
     if (!naoAlcanca(de, alvo)) return false; const n = tokName(alvo);
     if (!isGM()) { UI.toast(`${n} está no mundo real. Um espírito só alcança quem está dentro da zona.`, { key: 'esp-fora' }); return true; }
     UI.modal({ title: `${n} está no mundo real`, text: 'Um espírito só alcança quem está dentro da zona do mundo espiritual.', actions: [{ label: 'Cancelar' }, { label: 'Atacar mesmo assim', kind: 'primary', run: () => { setTimeout(faz, 0); } }] }); return true;
+  }
+  const vulto = t => !!(t && t.esp === 1 && !t.pux && !isGM() && !ownsTok(t) && !enxergo(Store.scene()));
+  // sem rosto, sem nome e sem cor: uma sombra em pé, que treme e se desfaz embaixo
+  function sombra(x, X, Y, s, t, sd) {
+    const p = s / 9, f = Math.floor(t * 7); for (let j = -11; j <= 9; j++) { const w = j < -4 ? Math.sqrt(Math.max(0, 14 - (j + 7.5) * (j + 7.5))) : j < 0 ? 3 + (j + 5) * 0.9 : 7 - j * 0.12, dx = Math.round(sen(t * 1.8 + j * 0.45 + sd) * (0.5 + (j + 11) * 0.05)); for (let i = -Math.round(w); i <= Math.round(w); i++) { const b = Math.abs(i) >= Math.round(w); if (j > 3 && h1(i + 20, j + f * 0.13 + sd) < (j - 3) / 7) continue; if (b && h1(i + 9, j + f + sd) < 0.35) continue; x.globalAlpha = b ? 0.45 : 0.78; x.fillStyle = b ? '#5a86c8' : '#0a1030'; x.fillRect(X + (i + dx) * p - p / 2, Y + j * p - p / 2, p + 0.4, p + 0.4); } } x.globalAlpha = 1;
   }
   let dentroJa = false;      // o desenho de agora é o de dentro da zona
   const apagado = t => (lado(t) === 'e' && !dentroJa) || (lado(t) === 'r' && dentro(t, Store.scene()));
@@ -79,6 +85,7 @@ const Espiritual = (() => {
       o.layer(x => { x.save(); corta0(ab, c, t)(x); for (const k of alma) { if (k.prop) continue; const [X, Y, s] = cen(k), p = c / 16; for (let i = 0; i < 3; i++) { const r = s * (1.16 + i * 0.13 + 0.04 * sen(t * 2.4 + i + X)); x.globalAlpha = [0.85, 0.5, 0.28][i]; x.fillStyle = ['#e8fbff', '#7ad8ff', '#3a7ae8'][i]; for (let q = 0; q < 40; q++) { const a = q / 40 * TAU + t * (i % 2 ? -0.5 : 0.5); if ((q + i) % 4 === 3) continue; x.fillRect(Math.round((X + cos(a) * r) / p) * p - p, Math.round((Y + sen(a) * r) / p) * p - p, p * 2, p * 2); } } }
         x.globalAlpha = 1; dentroJa = true; try { for (const k of alma) o.corpo(x, k); for (const k of alma) o.topo(x, k); } finally { dentroJa = false; } x.restore(); });
     }
+    if (ab.length && !enxergo(sc)) { let l; vultando = true; try { l = sc.tokens.filter(k => !k.prop && espirito(k) && tokShown(k, sc) && pega(k)); } finally { vultando = false; } if (l.length) o.layer(x => { x.save(); corta0(ab, c, t)(x); l.forEach(k => { const [X, Y, s] = cen(k); sombra(x, X, Y, s, t, hashStr(k.id) % 50); }); x.restore(); }); }
     if (isGM()) { const f = sc.effects.filter(e => e.fx === FXK && e.veu && !aberto(e, sc)); if (f.length) o.emPixel(x => { for (const e of f) for (let i = 0; i < 40; i++) if (i % 3) { const a = i / 40 * TAU + t * 0.1; quad(x, e.x + cos(a) * e.r * c, e.y + sen(a) * e.r * c, c * 0.12, '#8fd8ff', 0.8); } }); }      // o véu fechado: só o mestre vê
     const fora = esp.filter(k => (espirito(k) ? !pega(k) : lado(k) === 'r' && dentro(k, sc))); if (fora.length) o.layer(x => { x.save(); x.strokeStyle = '#7ad8ff'; x.lineWidth = c * 0.05; x.setLineDash([c * 0.16, c * 0.12]); x.lineDashOffset = -t * c * 0.2; for (const k of fora) { const [X, Y, s] = cen(k); x.globalAlpha = 0.9; x.beginPath(); x.arc(X, Y, s * 1.12, 0, TAU); x.stroke(); } x.restore(); });
     o.emPixel(x => { for (const [e, g, u, id] of ls) if (e.token && id >= 0 && id < 2100) estalo(x, e, g, c, id); if (ab.length) Mundo.porCima(x, sc, ab, t); });
@@ -92,5 +99,5 @@ const Espiritual = (() => {
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
   function estalo(x, e, g, c, id) { const k = e.token && T(e.token), s = (k ? k.size || 1 : 1) * c, X = g.x, Y = g.y - s * 0.5 - c * 0.75, p = c / 11, m = MAO[id < 230 ? 0 : 1], some = id > 700 ? (id - 700) / 200 : 0; if (some < 1) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const h2 = m[j][i]; if (h2 === '.' || h1(i, j) < some) continue; x.globalAlpha = 1; x.fillStyle = h2 === '#' ? '#0a1840' : '#fff0dc'; x.fillRect(X + (i - 4.5) * p, Y + (j - 4.5) * p, p + 0.4, p + 0.4); }
     if (id > 210) { const u = (id - 210) / 690, bx = X + p * 1.5, by = Y - p * 2; if (u < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, d = c * (0.25 + u * 1.5); risco(x, bx + cos(a) * d, by + sen(a) * d, bx + cos(a) * d * 1.45, by + sen(a) * d * 1.45, c * 0.12 * (1 - u), i % 2 ? '#7affd8' : '#ffffff'); } } for (let i = 0; i < 5; i++) { const z = (id - 210 - i * 290) / 620; if (z > 0 && z < 1) anel(x, g.x, g.y, g.R * z * (1.15 - i * 0.05), c * 0.18 * (1 - z) * (1 - i * 0.15), i % 2 ? '#3aa8ff' : '#ffffff', 1); } }
-  return { FXK, aberto, lado, espirito, dentro, noMeio, semParede, olha, enxergo, zonas, naoAlcanca, segura, toca, longe, apagado, abrir, abrirEm, voltar, doDono, lista, tem, desenhar };
+  return { FXK, aberto, lado, espirito, dentro, noMeio, semParede, olha, enxergo, vulto, zonas, naoAlcanca, segura, toca, longe, apagado, abrir, abrirEm, voltar, doDono, lista, tem, desenhar };
 })();
