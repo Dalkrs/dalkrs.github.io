@@ -275,6 +275,7 @@ table.attr tr:last-child td{border-bottom:0}
 
 /* recursos */
 .res{display:grid;gap:10px}
+.ferq{display:grid;gap:8px;margin:12px 0}.ferq-pv{display:grid;gap:8px}
 .rescard{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--campo)}
 .rescard .top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
 .rescard .val{font-family:var(--monof);font-size:24px;font-weight:600;margin-left:auto;line-height:1}
@@ -2274,10 +2275,11 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="aptidoes.js?v=6"></script>
 <script src="../tc/leitura.js?v=2"></script>
 <script src="leitura.js?v=5"></script>
-<script src="../tc/habilidades.js?v=39"></script>
+<script src="../tc/ferimentos.js?v=1"></script>
+<script src="../tc/habilidades.js?v=40"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="habilidades.js?v=39"></script>
+<script src="habilidades.js?v=40"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>
@@ -3936,6 +3938,13 @@ function htmlQuemE(pc,optTier,optLvl){
         ${FichasMesa.deJogador(pc) || pc.petDe? '' : `<label class="f"><span class="eyebrow">Tier</span><select id="f_tier">${optTier}</select></label>`}
         <label class="f"><span class="eyebrow">Level</span><select id="f_level">${optLvl}</select></label>
       </div>
+      <div class="ferq">
+        <label class="f"><span class="eyebrow">Tipo de sangue ou ferimento</span><select id="f_residuo">
+          <option value="">Automático, pela raça: ${esc(TC.ferimentos.de(TC.ferimentos.sugere(pc.raca))[1])}</option>
+          ${TC.ferimentos.LISTA.map(([k,n])=>`<option value="${k}" ${pc.residuo===k?'selected':''}>${n}</option>`).join('')}
+        </select></label>
+        <div class="ferq-pv" id="f_residuo_pv"></div>
+      </div>
       ${fichaModo==='jogando'? '' : FichasQuadros.htmlXp(pc)}
       ${FichasMesa.htmlDono(pc)}
       <div class="idcard2">
@@ -4428,6 +4437,12 @@ function ligarFicha(pc){
 
   host.querySelector('#f_nome').oninput=e=>{pc.nome=e.target.value; save(); renderLista()};
   { const ft=host.querySelector('#f_titulo'); if(ft) ft.onchange=e=>{ if(e.target.value) pc.titulo=e.target.value; else delete pc.titulo; save(); renderFicha(); }; }
+  {                                                   // (lote 491) o que cai no chão e como o token dele fica ferido
+    const sr=host.querySelector('#f_residuo'), pv=host.querySelector('#f_residuo_pv'), F=TC.ferimentos;
+    const pinta=()=>{ if(!pv) return; const k=pc.residuo||F.sugere(pc.raca)||'sangue', x=F.de(k), d=document.createElement('p'); d.className='hint'; d.textContent=k==='nada'?'Não deixa marca e não aparece ferido.':'No chão: '+x[2]+'. No token: '+x[3]+'.'; pv.replaceChildren(d); if(k!=='nada') pv.appendChild(F.previa(k, pc.img||null, null, 56)); if(sr) sr.options[0].textContent='Automático, pela raça: '+F.de(F.sugere(pc.raca))[1]; };
+    if(sr) sr.onchange=e=>{ if(e.target.value) pc.residuo=e.target.value; else delete pc.residuo; save(); pinta(); };
+    pinta(); host.querySelector('#f_raca').addEventListener('input',pinta);
+  }
   host.querySelector('#f_raca').oninput=e=>{pc.raca=e.target.value; save(); renderLista()};
   host.querySelector('#f_lado').onchange=e=>{pc.lado=e.target.value; save(); renderLista()};
   FichasMesa.ligarDono(host, pc);

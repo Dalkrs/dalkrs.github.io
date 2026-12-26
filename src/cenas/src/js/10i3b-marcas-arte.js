@@ -332,6 +332,7 @@ const MarcasArte = (() => {
   const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9, veias: 1e9, consciencia: 1e9 };
   const idade = s => (s.nt ? horaMesa() - s.nt : 1e12);
   const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
+  const KIT_JEITO = (...a) => !!(MarcasArte.kit.jeito && MarcasArte.kit.jeito(...a));
   const temVida = sc => !!sc && (sc.shapes.some(viva1) || !!(sc.px && alagada(sc)));
   function vida(c, sc, now) {
     for (const s of sc.shapes) {
@@ -341,6 +342,7 @@ const MarcasArte = (() => {
       if (s.m === 'erguido' && idade(s) < 2600) {      // a poeira de quem acabou de subir (ou de cair)
         const u0 = Math.max(0, idade(s)) / 2600, w = a.cv.width, H = a.cv.height, gl = s.e === 'gelo', som = s.e === 'sombra'; for (let q = 0; q < 26; q++) { const h = h2(q, 5, sd), u = Math.min(1, u0 * (1 + h)), x = w * (0.2 + 0.6 * h2(q, 6, sd)), y = H * (0.2 + 0.6 * h2(q, 7, sd)); c.globalAlpha = (1 - u) * 0.6; pt(x + (x - w / 2) * u * 0.35, y - u * a.U * (0.4 + h), gl ? (q % 2 ? '#e8f6ff' : '#b8dcf0') : som ? (q % 2 ? '#2a1a3a' : '#5a3a7a') : q % 3 ? '#b49a74' : '#8a7050', 2 + Math.floor(h * 3 + u * 2)); } c.globalAlpha = 1; if (!gl && !som && s.e !== 'domo') continue;
       }
+      if (KIT_JEITO(s, V, t, now, f, sd, a.U, pt, c)) continue;      // (lote 491) os resíduos novos
       if (s.m === 'queimado' || s.m === 'cenario') {
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd); if (h > f + 0.1) continue; const b = Math.sin(t * (1.6 + h * 2.4) + h * 20); if (b > -0.1) pt(v[0], v[1], b > 0.75 && f > 0.4 ? '#ffd25a' : b > 0.3 ? '#ff8a34' : '#d84a20'); }
         if (V.length) for (let q = 0; q < Math.min(8, 2 + V.length / 8); q++) { const h = h2(q, 9, sd); if (h > f) continue; const v = V[Math.floor(h * (V.length - 0.01))], u = (t * (0.22 + h * 0.15) + h * 7) % 1, w = 1 + Math.floor(u * 3); c.globalAlpha = (1 - u) * 0.42; pt(v[0] + Math.sin(u * 5 + h * 9) * a.U * 0.18, v[1] - u * a.U * 1.7, u < 0.3 ? '#6a625e' : '#8c8682', w); c.globalAlpha = 1; }
@@ -359,5 +361,5 @@ const MarcasArte = (() => {
       } else for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), u = (t * (0.12 + h * 0.12) + h * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI); pt(v[0] + Math.sin(u * 6 + h * 9) * a.U * 0.25, v[1] - u * a.U * 1.1, s.m === 'psi' ? (q % 2 ? '#ffc0ea' : '#e070c8') : q % 2 ? '#e8f0a0' : '#b8d070'); c.globalAlpha = 1; }
     }
   }
-  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, pintar };
+  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, VIDA, CARIMBO, pintar, kit: { h2, fbm, by, mancha, espalha, nPor, jeito: null } };
 })();

@@ -34,7 +34,7 @@ const Marcas = (() => {
   };
   /* (lote 385) O resíduo de quem se machuca: o sangue (o de sempre), nada, ou um destes. As marionetes deixam Lascas e fios
      (a madeira que lasca, os fios cortados e o pó de serragem). Fica no token (t.res) — a invocação traz da habilidade. */
-  const RESIDUOS = [['sangue', 'Sangue'], ['lascas', 'Lascas e fios'], ['oleo', 'Óleo'], ['seiva', 'Seiva'], ['po', 'Pó e ossos'], ['gosma', 'Gosma'], ['ecto', 'Ectoplasma'], ['nada', 'Nada']];
+  const RESIDUOS = TC.ferimentos.LISTA.map(x => [x[0], x[1]]);      // (lote 491) a lista é a mesma da ficha
   const RES_OK = new Set(RESIDUOS.map(x => x[0]));
   const resDe = t => (t && RES_OK.has(t.res) ? t.res : 'sangue');
   const ehResiduo = m => m !== 'nada' && RES_OK.has(m);
@@ -277,7 +277,7 @@ const Marcas = (() => {
     return sh.length;
   }
   // a marca à mão (o mestre, pelo botão direito)
-  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1.2)]], 'Marca no chão'); }
+  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : ehResiduo(m) ? 0.7 : 1.2)]], 'Marca no chão'); }
   // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
   setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
   /* (lote 309) No aparelho do jogador: o golpe no token aparece na hora (o sangue local, só deste aparelho), enquanto o
@@ -309,5 +309,5 @@ const Marcas = (() => {
     Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { LEVE, RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
+  return { LEVE, RESIDUOS, RES_OK, resDe, ehResiduo, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
 })();

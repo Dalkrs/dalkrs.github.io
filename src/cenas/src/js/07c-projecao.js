@@ -110,6 +110,7 @@ const Proj = (() => {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
+    delete o.fso; delete o.resF;                                      // (lote 491) que o ferimento está escondido
     delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
@@ -181,7 +182,7 @@ const Proj = (() => {
     const grupos = new Map();                                         // (lote 8) id do real → a marca do grupo do Clone
     for (const t of sc.tokens) if (t.clone && !grupos.has(t.clone)) grupos.set(t.clone, 'cg' + resumo(sc.id + ':' + t.clone));
     const tokens = sc.tokens.filter(t => !fora.has(t.id)).map(t => {
-      const o = tokenPublico(t, jogadores, grupos);
+      const o = tokenPublico(t, jogadores, grupos); { const fe = Ferimentos.publico(t, sc); if (fe) o.fe = fe; else delete o.fe; }      // (lote 491) o ferimento: só o estado, nunca a Vida
       if (andares && t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)) { o.vai = t.cena; if (t.pisar) o.pisa = true; }      // (lote 82: leva ao pisar)
       return o;
     });
@@ -416,7 +417,7 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
+      imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
       v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
       Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, ehObj(v.ch) && ChaoAberto.limpa(v.ch) ? { ch: Object.assign(ChaoAberto.limpa(v.ch), { nt: Date.now() }) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };

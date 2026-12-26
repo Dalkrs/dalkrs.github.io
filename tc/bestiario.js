@@ -123,6 +123,7 @@
       cor: typeof e.cor === 'string' && /^#[0-9a-f]{6}$/i.test(e.cor) ? e.cor : CORES[0],
       img: typeof e.img === 'string' && (/^https:\/\/[^\s"'<>]+$/i.test(e.img) || /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(e.img)) ? e.img : null,
       tam: TAMANHOS.includes(num(e.tam, 1)) ? num(e.tam, 1) : 1,
+      res: typeof e.res === 'string' && /^[a-z]{2,12}$/.test(e.res) ? e.res : undefined,      // (lote 491) o tipo de sangue ou ferimento (vazio: pelo nome e pelas tags)
       ficha: fichaLimpa(e.ficha),
       skills: { arvores: (Array.isArray(sk.arvores) ? sk.arvores : []).filter(idOk).slice(0, 12), pontos, prioridade: (Array.isArray(sk.prioridade) ? sk.prioridade : []).filter(idOk).slice(0, 60),
         sobra: sk.sobra === true, alocados, texto: String(sk.texto == null ? '' : sk.texto).slice(0, 4000) },

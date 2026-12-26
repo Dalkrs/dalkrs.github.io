@@ -375,7 +375,7 @@
       // (lote 381) as imagens dos bonecos: uma para cada um que sai (o 1º usa a 1ª…; sem imagem, a cor)
       // (lote 385) o que sai do boneco quando ele se machuca: sangue (sem campo), lascas e fios, óleo, seiva, pó e ossos, gosma, ectoplasma, nada
       if (o.inv && !o.inv.clone && CHEGADAS.some(k => k[0] && k[0] === x.inv.ch)) o.inv.ch = x.inv.ch;      // (lote 435) como ela chega
-      if (o.inv && !o.inv.clone && typeof x.inv.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(x.inv.res)) o.inv.res = x.inv.res;
+      if (o.inv && !o.inv.clone && typeof x.inv.res === 'string' && /^(sazul|snegro|souro|sprata|sverde|sfogo|sgelo|lascas|serragem|pecas|faiscas|oleo|vapor|vidro|porcelana|rocha|cristais|seiva|folhas|cogumelo|po|areia|gosma|tinta|papel|estrelas|fumaca|ecto|insetos|pixels|nada)$/.test(x.inv.res)) o.inv.res = x.inv.res;
       // (lote 387) a tabela que o boneco carrega (as poções do Dottore): o nome, os itens, quantos rola ao preparar e quantos se escolhem
       if (o.inv && !o.inv.clone && x.inv.kit && typeof x.inv.kit === 'object' && Array.isArray(x.inv.kit.tab)) {
         const tab = x.inv.kit.tab.map(v => txt(v, 30).trim()).filter(Boolean).slice(0, 12);
@@ -724,7 +724,7 @@
     const area = !!sp.f || sp.m === 'volta', bate = !!sp.d || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta' && sp.mv.k !== 'troca');
     if (sp.ex && EX_TEMPO.has(sp.ex.k)) return 'tempo';
     if (h.an && bate && TOQUE_DA_AN[h.an]) return TOQUE_DA_AN[h.an];
-    if (sp.inv && !sp.inv.clone) return { lascas: 'fios', oleo: 'engrenagem', po: 'ossos', seiva: 'raizes', gosma: 'esporos' }[sp.inv.res] || 'circulo';
+    if (sp.inv && !sp.inv.clone) return { lascas: 'fios', serragem: 'fios', oleo: 'engrenagem', pecas: 'engrenagem', vapor: 'engrenagem', po: 'ossos', seiva: 'raizes', folhas: 'raizes', gosma: 'esporos', cogumelo: 'esporos', sgelo: 'gelo', sfogo: 'queimado', fumaca: 'sombra' }[sp.inv.res] || 'circulo';
     if ((sp.ex && sp.ex.k === 'portal') || (sp.cu && area)) return 'circulo';
     if (!sp.d) return '';
     if (area) return h.td === 'forca' ? 'cratera' : h.td === 'canal' ? 'circulo' : 'explosao';

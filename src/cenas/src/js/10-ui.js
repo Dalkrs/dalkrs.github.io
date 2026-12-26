@@ -2259,6 +2259,7 @@ const UI = (() => {
     // (a escolha acende na hora: a janela não se redesenha toda)
     const acende = (el, i) => el.querySelectorAll('.seg-b').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
     const OPT_T = [['rp', 'RP (tem Mana)'], ['mob', 'Mob (só Vida)']], OPT_L = [['Inimigo', 'Inimigo'], ['Aliado', 'Aliado'], ['Neutro', 'Neutro']];
+    const fer = Ferimentos.campoNovo(nome);      // (lote 491) do que ele é feito
     const segTipo = seg('nt-tipo', tipo, OPT_T, v => { tipo = v; acende(segTipo, OPT_T.findIndex(x => x[0] === v)); pinta(); });
     const segLado = seg('nt-lado', lado, OPT_L, v => { lado = v; acende(segLado, OPT_L.findIndex(x => x[0] === v)); });
     pinta();
@@ -2266,6 +2267,7 @@ const UI = (() => {
       h('div', { class: 'nt-top' }, field('Nome', nome, 'stack'), field('Iniciativa', ini, 'stack')),
       field('Lado', segLado, 'stack'),
       field('Tipo', segTipo, 'stack'),
+      fer.el,
       h('div', { class: 'nt-top' }, field('Vida (HP)', hp, 'stack'), field('Negativo até', lo, 'stack')),
       meio,
       roupa ? field('Roupa (para os disfarces)', roupa, 'stack') : null,
@@ -2280,7 +2282,7 @@ const UI = (() => {
           t.name = nome.value.trim().slice(0, 60) || t.name;
           if (t.name !== antes) t.color = TOKEN_COLORS[hashStr(t.name) % TOKEN_COLORS.length];
           t.ini = clampIni(ini.value);
-          t.lado = lado;
+          t.lado = lado; fer.poe(t);
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
           t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
@@ -2738,7 +2740,7 @@ const UI = (() => {
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
         field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
         // (lote 385) o que fica no chão quando ele se machuca (marionete: lascas e fios; robô: óleo…)
-        t.prop ? null : field('Quando se machuca, deixa', inSelect('tk-res', t.res || 'sangue', Marcas.RESIDUOS, v => U({ res: v === 'sangue' ? undefined : v }, 'O que o token deixa ao se machucar'), { 'aria-label': 'O que o token deixa no chão quando se machuca' })),
+        t.prop ? null : Ferimentos.campo(t, U),      // (lote 491) e como a imagem dele fica ferida
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),
@@ -4042,6 +4044,7 @@ const UI = (() => {
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
+        isGM() ? Ferimentos.daCena(sc, S) : null,      // (lote 491)
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
         isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
           h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
@@ -4368,9 +4371,10 @@ const UI = (() => {
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
+          sub.push({ label: 'Sangue e resíduos…', icon: 'brush', run: () => menu(cx, cy, [{ head: 'Sangue e resíduos' }].concat(Marcas.RESIDUOS.filter(x => x[0] !== 'nada').map(([m, n]) => ({ label: n, run: () => Marcas.aMao(sc, m, p.x, p.y) })))) });      // (lote 491)
           menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));
         } });
-        if (sc.shapes.some(s => s.k === 'marca' && s.m === 'sangue')) items.push({ label: 'Limpar o sangue', icon: 'trash', run: () => { const n = Marcas.limpar(sc, 'sangue'); toast(n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 316)
+        if (sc.shapes.some(s => s.k === 'marca' && Marcas.ehResiduo(s.m))) items.push({ label: 'Limpar o sangue', icon: 'trash', run: () => { const n = Marcas.limpar(sc, 'sangue'); toast(n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 316)
         if (Marcas.mudou(sc)) items.push({ label: 'Restaurar o cenário (tudo o que a luta mudou)', icon: 'undo', run: () => { Marcas.restaurar(Store.scene()); toast('O cenário voltou a ser como era.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 434)
         if (sc.shapes.some(s => s.k === 'marca' && s.m !== 'cenario')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const n = Marcas.limpar(sc); toast(n + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
       }

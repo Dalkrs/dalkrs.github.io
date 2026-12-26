@@ -234,6 +234,7 @@ const Fichas = (() => {
     if (bars.length) t.bars = bars;
     if (String(e.ficha.ini || '').trim() !== '') t.ini = clampIni(c.ini);
     if (typeof e.img === 'string' && /^(https:\/\/|data:image\/)/.test(e.img)) { const a = Assets.register(e.img, 0, 0, 'token', e.nome || ''); t.img = a.id; }
+    { const F = window.TC.ferimentos, v = F.limpo(F.ok(e.res) ? e.res : F.sugere([e.nome].concat(e.tags || []).join(' '))); if (v) t.res = v; }      // (lote 491)
     return t;
   }
   // O token ligado tem barras que não são da ficha, ou falta alguma dela?
@@ -266,6 +267,10 @@ const Fichas = (() => {
       if (t.img !== a.id && (!t.img || t.imgChar)) { p.img = a.id; p.imgChar = true; }
       else if (t.img === a.id && !t.imgChar) p.imgChar = true;
     } else if (t.imgChar) { p.img = null; p.imgChar = false; }
+    /* (lote 491) o tipo de sangue ou ferimento: o escolhido na ficha; sem escolha, o que combina com a raça. O que o mestre
+       pôs à mão num token sem nada na ficha fica como está. */
+    { const F = window.TC.ferimentos, fx = l.ficha || {}, q = F.ok(fx.residuo) ? fx.residuo : F.sugere(fx.raca), v = F.limpo(q);
+      if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
     return Object.keys(p).length ? p : null;
   }
   const falta = t => !!remendo(t);

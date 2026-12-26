@@ -43,6 +43,7 @@ body_parts() {
   cat ../../tc/px-icones.js      # (lote 486) os ícones em pixel
   cat ../../tc/simbolos.js
   cat ../../tc/caudas.js
+  cat ../../tc/ferimentos.js     # (lote 491)
   cat ../../tc/barras-painel.js
   cat ../../tc/habs-acoes.js
   cat ../../tc/habs-ler.js
@@ -71,17 +72,18 @@ mkdir -p "$(dirname "$SITE")"
   echo '<script src="../tc/dice.js?v=6"></script>'
   echo '<script src="../tc/rules.js?v=47"></script>'
   echo '<script src="../tc/tags.js?v=4"></script>'
-  echo '<script src="../tc/bestiario.js?v=5"></script>'
+  echo '<script src="../tc/bestiario.js?v=6"></script>'
   echo '<script src="../tc/sede.js?v=3"></script>'
   echo '<script src="../tc/corrupcao.js?v=1"></script>'
   echo '<script src="../cla/nucleo.js?v=11"></script>'            # (lote 59) os membros do clã, para "Puxar os membros do clã"
   echo '<script src="../tc/px-icones.js?v=1"></script>'          # (lote 486) os ícones em pixel no lugar dos emojis
   echo '<script src="../tc/simbolos.js?v=2"></script>'           # (lote 172) os desenhos no lugar dos kanjis
   echo '<script src="../tc/caudas.js?v=5"></script>'             # (lote 173) as caudas da Kitsune
+  echo '<script src="../tc/ferimentos.js?v=1"></script>'         # (lote 491) o tipo de sangue ou ferimento
   echo '<script src="../tc/barras-painel.js?v=34"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
   echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
-  echo '<script src="../tc/habilidades.js?v=39"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
+  echo '<script src="../tc/habilidades.js?v=40"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
   echo '<script src="../tc/habs-ler.js?v=5"></script>'           # (lote 205) e o que não está lá, lido do texto da árvore na hora
   echo '<script src="../tc/formas.js?v=2"></script>'             # (lote 188) as formas (a imagem da transformação)
   echo '<script src="../tc/npc.js?v=1"></script>'                # (lote 49) o gerador de NPC, para os moradores do lugar povoado

@@ -5115,3 +5115,15 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `10i9s-sol.js` (`Sol`): `sc.sol` é o tempo do dia, de 1 a 10. O sol nasce no leste (direita), se põe no oeste (esquerda), e a lua faz o mesmo caminho de noite. Sem `sc.sol`, vale o meio da hora (`sc.tone`).
 - Usam: `Volume` (o lado em que a luz entra, as copas, as janelas) e a sombra dos tokens. As sombras do desenho do mapa seguem a hora (`HS`, em `06z-pixel.js`), para os mesmos lados.
 - O Mapa-múndi manda o tempo junto com a hora (`tempoDoSol`, em `mundo/nucleo.js`). Teste: `lote490.js`.
+
+## Lote 491 — Tipo de sangue ou ferimento, e os tempos do sol
+
+- `tc/ferimentos.js` (TC.ferimentos): a lista dos 32 tipos (24 novos), os tipos prontos, a sugestão por texto (raça, nome, tags) e o
+  desenho em pixel do token ferido (3 estados). Usado pelas Cenas, pela ficha (prévia) e pelo Bestiário.
+- Cenas: `10i9t-ferimentos.js` (em que estado o token está, quem vê, os campos do painel, da janela Token novo e da aba Cena) e
+  `10i3c-marcas-residuos.js` (o que cai no chão). Token: `res` (o tipo), `resF` (veio da ficha), `fso` (escondido dos jogadores), `fe`
+  (1 a 3, só na cópia dos jogadores). Cena: `fer: { p: [75, 50, 25], off }`.
+- Ficha: `residuo` em Quem é (vazio: pela raça). Bestiário: `res` (vazio: pelo nome e pelas tags).
+- Um tipo novo entra em TC.ferimentos (LISTA e T), em `10i3c` (o chão) e na lista de `tc/habilidades.js` (a invocação).
+- O sol (`10i9s-sol.js`): amanhece no 1º tempo, meio-dia no 3º, entardece no 5º, noite do 6º ao 9º, e no 10º a manhã vem chegando.
+- Testes: `lote491.js`, `lote490.js`, `fichas-ferimento-lote491.test.js`, `ferimentos-lote491.rede.test.js`.

@@ -757,6 +757,7 @@ const Render = (() => {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(initials(t.name), cx, cy + s * 0.02);
     }
+    Ferimentos.noToken(c, t, sc, cx, cy, r, px);      // (lote 491) a Vida cai, a imagem mostra
     c.restore();
     const owner = t.owner && t.owner !== '*' ? playerById(t.owner) : null;
     const lw = Math.max(2 * px, s * 0.05);
@@ -2327,5 +2328,5 @@ const Render = (() => {
     UI.frame();
   }
 
-  return { request, resize, readTheme, fit, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
+  return { motion, request, resize, readTheme, fit, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
 })();

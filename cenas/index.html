@@ -2250,6 +2250,9 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .rgv-cab { display: flex; align-items: center; gap: 8px; } .rgv-cab b, .rgv-cab small { white-space: nowrap; } .rgv-cab small { flex: 1; color: var(--fg-2); font-size: 14px; } .rgv-q { position: relative; margin: 6px 0; border-radius: 5px; overflow: hidden; line-height: 0; } .rgv-q canvas { width: 100%; height: auto; cursor: pointer; } .rgv-m { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .4); border-radius: 5px; background: rgba(12, 14, 20, .8); font-size: 14px; line-height: 1; cursor: pointer; } .rgv-m img { width: 16px; height: 16px; } .rgv-m.g { border-radius: 50%; border-color: #f0786e; } .rgv-m.c { border-radius: 50%; border-color: #ff4d4d; background: #4a1218; } .rgv-m.ja { border-color: var(--lamp); } .rgv-j { position: absolute; width: 11px; height: 11px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: #3f7bff; pointer-events: none; }
 .rgv-b { min-height: 34px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; } .rgv-b:hover { background: var(--hover); } .rgv-b.q { min-height: 26px; padding: 1px 8px; font-size: 14px; } .rgv-b.p { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); font-weight: 700; } .rgv-b.on { border-color: var(--lamp); color: var(--lamp-ink); background: var(--lamp-soft); } .rgv-b:disabled { opacity: .5; } .rgv-s { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .rgv-s .rgv-b { flex: 1 1 auto; } .rgv-l { display: grid; grid-template-columns: 32px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); } .rgv-l small { display: block; color: var(--fg-2); font-size: 14px; } .rgv-menu { display: grid; gap: 5px; margin-top: 6px; }
 .rgv-mais { display: block; margin-top: 6px; color: var(--fg-2); font-size: 13.5px; } .rgv-av > .rgv-b.p { width: 100%; }
+
+/* (lote 491) o tipo de sangue ou ferimento */
+.fer-campo{display:grid;gap:6px}.fer-mostra{display:grid;gap:6px}.fer-cena{display:grid;gap:8px}.fer-lim{gap:8px 14px;flex-wrap:wrap}.fer-l{display:inline-flex;align-items:center;gap:6px;font-size:14px}.fer-l .in{width:64px}
 </style>
 </head>
 <body>
@@ -2257,17 +2260,18 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 <script src="../tc/dice.js?v=6"></script>
 <script src="../tc/rules.js?v=47"></script>
 <script src="../tc/tags.js?v=4"></script>
-<script src="../tc/bestiario.js?v=5"></script>
+<script src="../tc/bestiario.js?v=6"></script>
 <script src="../tc/sede.js?v=3"></script>
 <script src="../tc/corrupcao.js?v=1"></script>
 <script src="../cla/nucleo.js?v=11"></script>
 <script src="../tc/px-icones.js?v=1"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
+<script src="../tc/ferimentos.js?v=1"></script>
 <script src="../tc/barras-painel.js?v=34"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=39"></script>
+<script src="../tc/habilidades.js?v=40"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -3615,6 +3619,7 @@ function normalizeScene(sc) {
   if (sc.momSom && !(typeof sc.momSom === 'object' && SONS_MOMENTO.some(x => x.id === sc.momSom.k) && Number.isFinite(sc.momSom.n))) delete sc.momSom;
   if (!TONES.some(x => x.id === sc.tone)) sc.tone = 'dia';
   if (sc.ceu !== 'rosa' && sc.ceu !== 'cinza') delete sc.ceu;
+  if (sc.fer !== undefined) { const v = typeof Ferimentos !== 'undefined' ? Ferimentos.limpa(sc.fer) : null; if (v) sc.fer = v; else delete sc.fer; }      // (lote 491) quando o token aparece ferido
   { const v = Number(sc.sangue); if (sc.sangue == null || !Number.isFinite(v) || v === 15) delete sc.sangue; else sc.sangue = Math.max(0, Math.min(100, Math.round(v))); }      // (lote 309) o sangue a partir de quanto % da Vida      // (lote 285) o céu rosado ou acinzentado no amanhecer e no entardecer
   // (lote 82) o andar da cena no prédio (−1 subsolo, 0 térreo, 1 2º andar…) e a regra "Só pela escada"
   // (lote 293) os andares lado a lado na mesma cena: { n (o andar), nome, x0, x1 (em quadrados) }
@@ -3654,7 +3659,8 @@ function normalizeScene(sc) {
     if (t.esp === 1 && t.pux && t.pux.r > 0) t.pux = { r: clamp(Math.round(t.pux.r), 1, 99) }; else delete t.pux;      // puxado para cá, por r rodadas
     if (t.alma && typeof t.alma === 'object' && (t.alma.c || t.alma.s)) t.alma = t.alma.c ? { c: String(t.alma.c).slice(0, 40) } : { s: String(t.alma.s).slice(0, 40) }; else delete t.alma;
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
-    if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
+    if (!TC.ferimentos.limpo(t.res)) { delete t.res; if (!t.char) delete t.resF; }      // (lote 491) o tipo de sangue ou ferimento
+    if (t.fso) t.fso = 1; else delete t.fso; if (t.fe !== 1 && t.fe !== 2 && t.fe !== 3) delete t.fe;
     if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
     if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
@@ -19100,6 +19106,7 @@ const Fichas = (() => {
     if (bars.length) t.bars = bars;
     if (String(e.ficha.ini || '').trim() !== '') t.ini = clampIni(c.ini);
     if (typeof e.img === 'string' && /^(https:\/\/|data:image\/)/.test(e.img)) { const a = Assets.register(e.img, 0, 0, 'token', e.nome || ''); t.img = a.id; }
+    { const F = window.TC.ferimentos, v = F.limpo(F.ok(e.res) ? e.res : F.sugere([e.nome].concat(e.tags || []).join(' '))); if (v) t.res = v; }      // (lote 491)
     return t;
   }
   // O token ligado tem barras que não são da ficha, ou falta alguma dela?
@@ -19132,6 +19139,10 @@ const Fichas = (() => {
       if (t.img !== a.id && (!t.img || t.imgChar)) { p.img = a.id; p.imgChar = true; }
       else if (t.img === a.id && !t.imgChar) p.imgChar = true;
     } else if (t.imgChar) { p.img = null; p.imgChar = false; }
+    /* (lote 491) o tipo de sangue ou ferimento: o escolhido na ficha; sem escolha, o que combina com a raça. O que o mestre
+       pôs à mão num token sem nada na ficha fica como está. */
+    { const F = window.TC.ferimentos, fx = l.ficha || {}, q = F.ok(fx.residuo) ? fx.residuo : F.sugere(fx.raca), v = F.limpo(q);
+      if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
     return Object.keys(p).length ? p : null;
   }
   const falta = t => !!remendo(t);
@@ -20266,6 +20277,7 @@ const Proj = (() => {
     const o = clone(t);
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
+    delete o.fso; delete o.resF;                                      // (lote 491) que o ferimento está escondido
     delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
@@ -20337,7 +20349,7 @@ const Proj = (() => {
     const grupos = new Map();                                         // (lote 8) id do real → a marca do grupo do Clone
     for (const t of sc.tokens) if (t.clone && !grupos.has(t.clone)) grupos.set(t.clone, 'cg' + resumo(sc.id + ':' + t.clone));
     const tokens = sc.tokens.filter(t => !fora.has(t.id)).map(t => {
-      const o = tokenPublico(t, jogadores, grupos);
+      const o = tokenPublico(t, jogadores, grupos); { const fe = Ferimentos.publico(t, sc); if (fe) o.fe = fe; else delete o.fe; }      // (lote 491) o ferimento: só o estado, nunca a Vida
       if (andares && t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)) { o.vai = t.cena; if (t.pisar) o.pisa = true; }      // (lote 82: leva ao pisar)
       return o;
     });
@@ -20572,7 +20584,7 @@ const Proj = (() => {
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
       inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
-      imgDaInvocacao(v), typeof v.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
+      imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
       v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
       Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, ehObj(v.ch) && ChaoAberto.limpa(v.ch) ? { ch: Object.assign(ChaoAberto.limpa(v.ch), { nt: Date.now() }) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
@@ -24914,6 +24926,7 @@ const Render = (() => {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(initials(t.name), cx, cy + s * 0.02);
     }
+    Ferimentos.noToken(c, t, sc, cx, cy, r, px);      // (lote 491) a Vida cai, a imagem mostra
     c.restore();
     const owner = t.owner && t.owner !== '*' ? playerById(t.owner) : null;
     const lw = Math.max(2 * px, s * 0.05);
@@ -26484,7 +26497,7 @@ const Render = (() => {
     UI.frame();
   }
 
-  return { request, resize, readTheme, fit, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
+  return { motion, request, resize, readTheme, fit, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
 })();
 /* ---------------------------------------------------------------
    9. TOOLS — ferramentas e gestos de mouse e teclado
@@ -30536,6 +30549,7 @@ const UI = (() => {
     // (a escolha acende na hora: a janela não se redesenha toda)
     const acende = (el, i) => el.querySelectorAll('.seg-b').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
     const OPT_T = [['rp', 'RP (tem Mana)'], ['mob', 'Mob (só Vida)']], OPT_L = [['Inimigo', 'Inimigo'], ['Aliado', 'Aliado'], ['Neutro', 'Neutro']];
+    const fer = Ferimentos.campoNovo(nome);      // (lote 491) do que ele é feito
     const segTipo = seg('nt-tipo', tipo, OPT_T, v => { tipo = v; acende(segTipo, OPT_T.findIndex(x => x[0] === v)); pinta(); });
     const segLado = seg('nt-lado', lado, OPT_L, v => { lado = v; acende(segLado, OPT_L.findIndex(x => x[0] === v)); });
     pinta();
@@ -30543,6 +30557,7 @@ const UI = (() => {
       h('div', { class: 'nt-top' }, field('Nome', nome, 'stack'), field('Iniciativa', ini, 'stack')),
       field('Lado', segLado, 'stack'),
       field('Tipo', segTipo, 'stack'),
+      fer.el,
       h('div', { class: 'nt-top' }, field('Vida (HP)', hp, 'stack'), field('Negativo até', lo, 'stack')),
       meio,
       roupa ? field('Roupa (para os disfarces)', roupa, 'stack') : null,
@@ -30557,7 +30572,7 @@ const UI = (() => {
           t.name = nome.value.trim().slice(0, 60) || t.name;
           if (t.name !== antes) t.color = TOKEN_COLORS[hashStr(t.name) % TOKEN_COLORS.length];
           t.ini = clampIni(ini.value);
-          t.lado = lado;
+          t.lado = lado; fer.poe(t);
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
           t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
@@ -31015,7 +31030,7 @@ const UI = (() => {
         field('Dono', inSelect('tk-owner', t.owner || '', [['', 'Mestre (NPC)'], ['*', 'Todos os jogadores']].concat(Store.S.players.map(p => [p.id, p.name])), v => U({ owner: v || null }, 'Trocar dono'))),
         field('Tamanho', seg('tk-size', t.size, [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], v => { const [x, y] = snapTok(sc, t.x, t.y, v, false); U({ size: v, x, y }, 'Tamanho do token'); })),
         // (lote 385) o que fica no chão quando ele se machuca (marionete: lascas e fios; robô: óleo…)
-        t.prop ? null : field('Quando se machuca, deixa', inSelect('tk-res', t.res || 'sangue', Marcas.RESIDUOS, v => U({ res: v === 'sangue' ? undefined : v }, 'O que o token deixa ao se machucar'), { 'aria-label': 'O que o token deixa no chão quando se machuca' })),
+        t.prop ? null : Ferimentos.campo(t, U),      // (lote 491) e como a imagem dele fica ferida
         field('Forma', seg('tk-shape', t.shape, [['circ', 'Redondo'], ['quad', 'Quadrado']], v => U({ shape: v }, 'Forma do token'))),
         field('Cor', inColor('tk-color', t.color, v => Store.upd('tokens', t.id, { color: v }), 'Cor do token')),
         imageField(t),
@@ -32319,6 +32334,7 @@ const UI = (() => {
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
+        isGM() ? Ferimentos.daCena(sc, S) : null,      // (lote 491)
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
         isGM() ? field('Sangue no chão a partir de', h('div', { class: 'row' },
           h('input', { type: 'number', class: 'in num', id: 'sc-sangue', min: 0, max: 100, step: 1, value: sc.sangue != null ? sc.sangue : 15, 'aria-label': 'Porcentagem da Vida máxima que o golpe precisa tirar para sair sangue', onchange: e => { const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))); S({ sangue: v === 15 ? undefined : v }); } }),
@@ -32645,9 +32661,10 @@ const UI = (() => {
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
+          sub.push({ label: 'Sangue e resíduos…', icon: 'brush', run: () => menu(cx, cy, [{ head: 'Sangue e resíduos' }].concat(Marcas.RESIDUOS.filter(x => x[0] !== 'nada').map(([m, n]) => ({ label: n, run: () => Marcas.aMao(sc, m, p.x, p.y) })))) });      // (lote 491)
           menu(cx, cy, [{ head: 'Marca no chão' }].concat(sub));
         } });
-        if (sc.shapes.some(s => s.k === 'marca' && s.m === 'sangue')) items.push({ label: 'Limpar o sangue', icon: 'trash', run: () => { const n = Marcas.limpar(sc, 'sangue'); toast(n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 316)
+        if (sc.shapes.some(s => s.k === 'marca' && Marcas.ehResiduo(s.m))) items.push({ label: 'Limpar o sangue', icon: 'trash', run: () => { const n = Marcas.limpar(sc, 'sangue'); toast(n === 1 ? '1 mancha de sangue limpa.' : n + ' manchas de sangue limpas.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 316)
         if (Marcas.mudou(sc)) items.push({ label: 'Restaurar o cenário (tudo o que a luta mudou)', icon: 'undo', run: () => { Marcas.restaurar(Store.scene()); toast('O cenário voltou a ser como era.', { action: 'Desfazer', run: Tools.undo }); } });      // (lote 434)
         if (sc.shapes.some(s => s.k === 'marca' && s.m !== 'cenario')) items.push({ label: 'Limpar as marcas da batalha', icon: 'trash', run: () => { const n = Marcas.limpar(sc); toast(n + ' marcas limpas.', { action: 'Desfazer', run: Tools.undo }); } });
       }
@@ -69293,7 +69310,7 @@ const RegiaoViva = (() => {
       const x = clamp(i, 0, sc.cols - 2) * c, y = clamp(j, 0, sc.rows - 2) * c; if (p.gd && p.gd[k]) return Object.assign(JSON.parse(JSON.stringify(p.gd[k])), { x, y, hidden: true });
       let t = null; if (p.best) try { t = Fichas.novoTokenBest(sc, p.best, x, y, { hidden: true }); } catch (e) { t = null; }
       if (p.t === 'x') { if (p.k === 'bau') t = Props.novo(sc, 'bau', x, y, 1, true); else t = newToken(sc, x, y, { name: nm(p), hidden: true, color: { npc: '#4a6a8f', pista: '#8a6a2a', perigo: '#a8402f', surp: '#6d4f9c' }[p.k] || '#6d4f9c' }); }
-      else if (!t) { t = newToken(sc, x, y, { name: nm(p), hidden: true, color: p.t === 'c' ? '#8f3d4a' : p.pe > 0 || p.k === 'meu' ? '#8f3d4a' : '#3f6f86' }); t.bars = barDefaults().map((b, i) => (i ? b : Object.assign({}, b, { v: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, m: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, on: true }))); }
+      else if (!t) { t = newToken(sc, x, y, { name: nm(p), hidden: true, res: TC.ferimentos.limpo(TC.ferimentos.sugere(nm(p))), color: p.t === 'c' ? '#8f3d4a' : p.pe > 0 || p.k === 'meu' ? '#8f3d4a' : '#3f6f86' }); t.bars = barDefaults().map((b, i) => (i ? b : Object.assign({}, b, { v: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, m: p.t === 'c' ? p.vida || 250 : [20, 40, 80][p.pe] || 20, on: true }))); }
       if (p.t === 'c') { t.size = Math.max(2, t.size || 1); t.barVis = 'bar'; t.turns = 2; t.lado = 'Inimigo'; t.chefe = t.chefe || { seg: 10 }; } else if (p.t === 'g' && (p.pe > 0 || !['patr', 'viaj'].includes(p.k))) t.lado = 'Inimigo';
       t.id = 'rg' + String(sc.id).slice(-5) + '-' + p.id + '-' + k; t.rg = p.id; t.hidden = true; t.name = (n > 1 ? nm(p).slice(0, 52) + ' ' + (k + 1) : nm(p)).slice(0, 60); if (p.se && !t.notes) t.notes = p.se; return t;
     });
@@ -71314,7 +71331,7 @@ const Marcas = (() => {
   };
   /* (lote 385) O resíduo de quem se machuca: o sangue (o de sempre), nada, ou um destes. As marionetes deixam Lascas e fios
      (a madeira que lasca, os fios cortados e o pó de serragem). Fica no token (t.res) — a invocação traz da habilidade. */
-  const RESIDUOS = [['sangue', 'Sangue'], ['lascas', 'Lascas e fios'], ['oleo', 'Óleo'], ['seiva', 'Seiva'], ['po', 'Pó e ossos'], ['gosma', 'Gosma'], ['ecto', 'Ectoplasma'], ['nada', 'Nada']];
+  const RESIDUOS = TC.ferimentos.LISTA.map(x => [x[0], x[1]]);      // (lote 491) a lista é a mesma da ficha
   const RES_OK = new Set(RESIDUOS.map(x => x[0]));
   const resDe = t => (t && RES_OK.has(t.res) ? t.res : 'sangue');
   const ehResiduo = m => m !== 'nada' && RES_OK.has(m);
@@ -71557,7 +71574,7 @@ const Marcas = (() => {
     return sh.length;
   }
   // a marca à mão (o mestre, pelo botão direito)
-  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : 1.2)]], 'Marca no chão'); }
+  function aMao(sc, m, x, y) { aplicar(sc, [[m, x, y, sc.cell * (m === 'sangue' ? 0.5 : ehResiduo(m) ? 0.7 : 1.2)]], 'Marca no chão'); }
   // fora de combate, o relógio: a cada 3 s, o mestre tira o que acabou
   setInterval(() => { try { const sc = Store.scene(); if (sc && isGM() && sc.shapes.some(s => s.k === 'marca' && (s.ateT != null || s.ateR != null))) passar(sc); } catch (e) { /* segue */ } }, 3000);
   /* (lote 309) No aparelho do jogador: o golpe no token aparece na hora (o sangue local, só deste aparelho), enquanto o
@@ -71589,7 +71606,7 @@ const Marcas = (() => {
     Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { LEVE, RESIDUOS, RES_OK, resDe, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
+  return { LEVE, RESIDUOS, RES_OK, resDe, ehResiduo, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
 })();
 /* ---------------------------------------------------------------
    10i3b. A ARTE DAS MARCAS (lote 434) — o que a magia deixa no chão, em pixel de verdade.
@@ -71925,6 +71942,7 @@ const MarcasArte = (() => {
   const VIDA = { queimado: 45000, raio: 14000, cenario: 40000, poca: 1e9, gelo: 1e9, luz: 1e9, sombra: 1e9, psi: 1e9, esporos: 1e9, circulo: 1e9, tempo: 1e9, erguido: 1e9, veias: 1e9, consciencia: 1e9 };
   const idade = s => (s.nt ? horaMesa() - s.nt : 1e12);
   const viva1 = s => s.k === 'marca' && VIDA[s.m] && (s.m !== 'cenario' || (s.arv && s.arv.length)) && (s.m !== 'erguido' || /^(gelo|sombra|domo)$/.test(s.e) || idade(s) < 2600) && Math.max(0, idade(s)) < VIDA[s.m];
+  const KIT_JEITO = (...a) => !!(MarcasArte.kit.jeito && MarcasArte.kit.jeito(...a));
   const temVida = sc => !!sc && (sc.shapes.some(viva1) || !!(sc.px && alagada(sc)));
   function vida(c, sc, now) {
     for (const s of sc.shapes) {
@@ -71934,6 +71952,7 @@ const MarcasArte = (() => {
       if (s.m === 'erguido' && idade(s) < 2600) {      // a poeira de quem acabou de subir (ou de cair)
         const u0 = Math.max(0, idade(s)) / 2600, w = a.cv.width, H = a.cv.height, gl = s.e === 'gelo', som = s.e === 'sombra'; for (let q = 0; q < 26; q++) { const h = h2(q, 5, sd), u = Math.min(1, u0 * (1 + h)), x = w * (0.2 + 0.6 * h2(q, 6, sd)), y = H * (0.2 + 0.6 * h2(q, 7, sd)); c.globalAlpha = (1 - u) * 0.6; pt(x + (x - w / 2) * u * 0.35, y - u * a.U * (0.4 + h), gl ? (q % 2 ? '#e8f6ff' : '#b8dcf0') : som ? (q % 2 ? '#2a1a3a' : '#5a3a7a') : q % 3 ? '#b49a74' : '#8a7050', 2 + Math.floor(h * 3 + u * 2)); } c.globalAlpha = 1; if (!gl && !som && s.e !== 'domo') continue;
       }
+      if (KIT_JEITO(s, V, t, now, f, sd, a.U, pt, c)) continue;      // (lote 491) os resíduos novos
       if (s.m === 'queimado' || s.m === 'cenario') {
         for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd); if (h > f + 0.1) continue; const b = Math.sin(t * (1.6 + h * 2.4) + h * 20); if (b > -0.1) pt(v[0], v[1], b > 0.75 && f > 0.4 ? '#ffd25a' : b > 0.3 ? '#ff8a34' : '#d84a20'); }
         if (V.length) for (let q = 0; q < Math.min(8, 2 + V.length / 8); q++) { const h = h2(q, 9, sd); if (h > f) continue; const v = V[Math.floor(h * (V.length - 0.01))], u = (t * (0.22 + h * 0.15) + h * 7) % 1, w = 1 + Math.floor(u * 3); c.globalAlpha = (1 - u) * 0.42; pt(v[0] + Math.sin(u * 5 + h * 9) * a.U * 0.18, v[1] - u * a.U * 1.7, u < 0.3 ? '#6a625e' : '#8c8682', w); c.globalAlpha = 1; }
@@ -71952,7 +71971,7 @@ const MarcasArte = (() => {
       } else for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), u = (t * (0.12 + h * 0.12) + h * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI); pt(v[0] + Math.sin(u * 6 + h * 9) * a.U * 0.25, v[1] - u * a.U * 1.1, s.m === 'psi' ? (q % 2 ? '#ffc0ea' : '#e070c8') : q % 2 ? '#e8f0a0' : '#b8d070'); c.globalAlpha = 1; }
     }
   }
-  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, pintar };
+  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, VIDA, CARIMBO, pintar, kit: { h2, fbm, by, mancha, espalha, nPor, jeito: null } };
 })();
 /* ---------------------------------------------------------------
    10i3c. O CHÃO QUE SE ABRE (lote 435)
@@ -72038,6 +72057,83 @@ const ChaoAberto = (() => {
     return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && (cor || Entradas.ehP(k)) ? { c: Entradas.ehP(k) ? PORTAIS[k.slice(2)][1] : cor } : null) : undefined;
   }
   return { OBRA, CHEGA, obraDe, noToken, ativo, fase, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
+})();
+/* ---------------------------------------------------------------
+   10i3c. O QUE CAI DE QUEM SE MACHUCA (lote 491): os 24 resíduos novos, e as Lascas, o Pó e o Ectoplasma refeitos em pixel.
+   Entram na mesma arte das marcas (MarcasArte.PINTA) e no mesmo relógio (Marcas.TIPOS). A lista mora em TC.ferimentos.
+   --------------------------------------------------------------- */
+(() => {
+  const { PINTA, VIDA, CARIMBO, kit } = MarcasArte, { h2, mancha, espalha, nPor, fbm, by } = kit;
+  const um = (K, l) => l[Math.floor(K.rn() * l.length)];
+  const poe = (o, f) => Object.assign({}, o, { depois(K) { if (o.depois) o.depois(K); f(K); } });
+  const vivas = (n, m) => K => espalha(K, nPor(K, n, m || 24), 0, (x, y) => K.vivos.push([x, y]));
+  // um caco (triângulo torto, com a luz de um lado) e um graveto
+  function caco(K, x, y, r, c) { const g = K.rn() * 6.283, p = [0, 2.1 + K.rn() * 0.5, 4.2 + K.rn() * 0.5].map(a => [Math.cos(a + g) * r * (0.7 + K.rn() * 0.6), Math.sin(a + g) * r * (0.7 + K.rn() * 0.6)]), L = (a, b, i, j) => (b[0] - a[0]) * (j - a[1]) - (b[1] - a[1]) * (i - a[0]);
+    for (let j = -r * 1.4; j <= r * 1.4; j++) for (let i = -r * 1.4; i <= r * 1.4; i++) { const d = [L(p[0], p[1], i, j), L(p[1], p[2], i, j), L(p[2], p[0], i, j)], m = Math.min(...d); if (m < 0) { if (m > -r * 0.9 && i + j > 0) K.put(x + i, y + j, c[3]); continue; } K.put(x + i, y + j, m < r * 0.8 ? c[0] : i + j < 0 ? c[1] : c[2]); } }
+  function pau(K, x, y, l, c) { const a = K.rn() * 3.14, X = Math.cos(a), Y = Math.sin(a); for (let i = -l / 2; i < l / 2; i++) { K.put(x + X * i, y + Y * i + 1, c[2]); K.put(x + X * i, y + Y * i, i < 0 ? c[0] : c[1]); } }
+  function fio(K, x, y, l, c) { let a = K.rn() * 6.283; for (let i = 0; i < l; i++) { a += (K.rn() - 0.5) * 0.9; x += Math.cos(a); y += Math.sin(a); if (K.livre(x, y)) K.put(x, y, c); } }
+  // o pó: pontinhos que ficam mais ralos para fora
+  const po = (cores, forca) => ({ p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.45) * 0.7; if (e < -0.12) return null; return (e + 0.12) * (forca || 1.1) > h2(xx, yy, K.sd + 21) ? cores[Math.floor(h * cores.length)] : null; } });
+  const F = {
+    sazul: poe(mancha([[14, 34, 100], [36, 92, 210], [24, 62, 164]], [164, 226, 255]), vivas(4)),
+    snegro: poe(mancha([[6, 4, 10], [22, 14, 30], [12, 8, 18]], [78, 56, 106], 1.1), vivas(3)),
+    souro: poe(mancha([[150, 92, 16], [238, 180, 54], [206, 140, 30]], [255, 248, 204]), vivas(5)),
+    sprata: poe(mancha([[78, 86, 106], [172, 182, 202], [130, 140, 164]], [252, 254, 255]), vivas(4)),
+    sverde: poe(mancha([[26, 64, 12], [104, 186, 34], [68, 140, 22]], [230, 255, 150]), K => { espalha(K, nPor(K, 3, 14), 0, (x, y) => { for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) K.put(x + a, y + b, [204, 250, 120]); K.put(x, y, [44, 96, 16]); }); vivas(4)(K); }),
+    sfogo: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.55) * 0.9; if (e < 0) return e > -0.2 && h < 0.18 ? [58, 40, 34] : null; if (e < 0.06) return [40, 18, 14]; const v = Math.abs(fbm(xx / K.U * 3.4, yy / K.U * 3.4, K.sd + 9) - 0.5); if (v < 0.05) { if (h < 0.3) K.vivos.push([i, j]); return v < 0.02 ? [255, 214, 92] : [250, 126, 30]; } return v < 0.09 ? [176, 48, 20] : nz > 0.55 ? [64, 28, 24] : [86, 34, 24]; } },
+    sgelo: poe(po([[232, 246, 255], [196, 226, 244], [150, 200, 232]], 0.7), K => { espalha(K, nPor(K, 6, 20), 0.2, (x, y) => (K.rn() < 0.4 ? K.carimbo(K.rn() < 0.4 ? 'cristal' : 'cristalzinho', x, y) : caco(K, x, y, 2 + K.rn() * 1.6, [[246, 252, 255], [206, 234, 250], [150, 204, 236], [70, 122, 168]]))); vivas(3)(K); }),
+    lascas: poe(po([[206, 170, 118], [176, 138, 90]], 0.4), K => { espalha(K, nPor(K, 7, 22), 0.15, (x, y) => pau(K, x, y, 4 + K.rn() * 6, [[206, 160, 100], [150, 102, 58], [74, 46, 28]])); for (let i = 0; i < 3; i++) espalha(K, 1, 0, (x, y) => fio(K, x, y, 9 + K.rn() * 8, [238, 228, 206])); }),
+    serragem: poe(po([[222, 190, 134], [196, 160, 104], [170, 130, 80]], 1), K => { for (let i = 0; i < 5; i++) espalha(K, 1, 0, (x, y) => fio(K, x, y, 9 + K.rn() * 10, um(K, [[200, 50, 58], [238, 228, 206], [70, 110, 190]]))); }),
+    pecas: poe(mancha([[10, 10, 14], [32, 30, 38], [20, 20, 26]], [92, 92, 108], 1.3), K => { espalha(K, nPor(K, 3, 10), 0.3, (x, y) => { const v = K.rn(); if (v < 0.35) K.carimbo('eng', x, y); else if (v < 0.7) K.carimbo('engP', x, y); else if (v < 0.85) K.carimbo('mola', x, y); else K.carimbo('parafuso', x, y); }); espalha(K, 3, 0.5, (x, y) => K.carimbo(K.rn() < 0.5 ? 'parafuso' : 'mola', x, y)); }),
+    faiscas: poe(po([[40, 38, 44], [60, 56, 62], [26, 24, 30]], 0.6), K => { for (let i = 0; i < 4; i++) espalha(K, 1, 0, (x, y) => { fio(K, x, y, 10 + K.rn() * 8, um(K, [[196, 60, 40], [60, 120, 200], [230, 180, 60]])); K.vivos.push([x, y]); }); vivas(3)(K); }),
+    vapor: poe(mancha([[8, 8, 12], [36, 32, 34], [22, 20, 24]], [128, 120, 116]), K => { espalha(K, 2, 0.4, (x, y) => K.carimbo('parafuso', x, y)); vivas(4)(K); }),
+    vidro: { p: () => null, depois(K) { espalha(K, nPor(K, 9, 26), 0.2, (x, y) => { const b = um(K, [[110, 200, 226], [210, 90, 110], [240, 196, 90], [120, 200, 130], [190, 220, 236]]); caco(K, x, y, 1.6 + K.rn() * 2.4, [[250, 254, 255], b.map(v => Math.min(255, v + 36)), b, [30, 34, 44]]); if (K.rn() < 0.5) K.vivos.push([x, y]); }); espalha(K, nPor(K, 10, 40), 0.3, (x, y) => K.put(x, y, [236, 248, 252])); } },
+    porcelana: { p: () => null, depois(K) { espalha(K, nPor(K, 8, 22), 0.2, (x, y) => caco(K, x, y, 1.8 + K.rn() * 2.4, [[255, 255, 252], [244, 238, 230], K.rn() < 0.3 ? [120, 150, 206] : [212, 204, 200], [56, 48, 54]])); espalha(K, nPor(K, 8, 30), 0.3, (x, y) => K.put(x, y, [240, 234, 228])); } },
+    rocha: poe(po([[150, 140, 126], [122, 112, 100], [176, 166, 150]], 0.5), K => espalha(K, nPor(K, 7, 22), 0.2, (x, y) => (K.rn() < 0.6 ? K.carimbo(K.rn() < 0.45 ? 'pedra' : 'pedrinha', x, y) : caco(K, x, y, 2 + K.rn() * 2, [[190, 180, 164], [146, 136, 122], [100, 92, 84], [44, 38, 34]])))),
+    cristais: { p: () => null, depois(K) { espalha(K, nPor(K, 6, 18), 0.15, (x, y) => { const c = um(K, [[178, 140, 255], [120, 200, 255], [255, 150, 220]]), e = c.map(v => Math.round(v * 0.45)), H = 3 + Math.floor(K.rn() * 4); for (let j = -H; j <= 1; j++) { const w = j < -H + 2 ? j + H : 2; for (let i = -w; i <= w; i++) K.put(x + i, y + j, Math.abs(i) === w || j === 1 ? e : i < 0 ? [250, 246, 255] : c); } K.vivos.push([x, y - H + 1]); }); espalha(K, nPor(K, 6, 20), 0.3, (x, y) => K.put(x, y, [226, 214, 255])); } },
+    folhas: { p: () => null, depois(K) { espalha(K, 2, 0, (x, y) => pau(K, x, y, 8 + K.rn() * 5, [[150, 108, 64], [116, 80, 46], [60, 40, 26]])); espalha(K, nPor(K, 12, 34), 0.25, (x, y) => { const v = K.rn(); if (v < 0.35) K.carimbo('folha', x, y); else if (v < 0.6) K.carimbo('folhaS', x, y); else { const c = um(K, [[246, 170, 200], [252, 214, 228], [224, 112, 150]]); K.put(x, y, c); K.put(x + 1, y, c); K.put(x + 1, y + 1, c.map(z => z * 0.8)); K.vivos.push([x, y]); } }); } },
+    cogumelo: poe(po([[176, 196, 92], [140, 122, 168], [214, 220, 150]], 0.7), K => { espalha(K, nPor(K, 3, 9), 0.1, (x, y) => K.carimbo(K.rn() < 0.5 ? 'cogu' : 'coguV', x, y)); vivas(5)(K); }),
+    po: poe(po([[222, 214, 192], [196, 186, 160], [168, 158, 134]], 0.9), K => espalha(K, nPor(K, 3, 10), 0.1, (x, y) => { const v = K.rn(); if (v < 0.3) K.carimbo('osso', x, y); else if (v < 0.5) K.carimbo('ossoV', x, y); else caco(K, x, y, 1.6 + K.rn() * 1.4, [[250, 244, 226], [232, 222, 198], [196, 184, 156], [84, 74, 60]]); })),
+    areia: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.5) * 0.7; if (e < -0.25) return null; if (e < 0) return h < 0.3 + e ? [226, 194, 132] : null; if (e < 0.07) return [176, 134, 78]; const l = ((i - K.CX) + (j - K.CY)) / K.U + (nz - 0.5) * 0.8 + (by(xx, yy) - 0.5) * 0.3; return h < 0.05 ? [255, 240, 200] : l < -0.18 ? [244, 216, 156] : l > 0.24 ? [196, 154, 94] : [224, 190, 128]; }, depois: vivas(3) },
+    tinta: { p: () => null, depois(K) { const c = [[36, 98, 216], [232, 64, 124], [248, 200, 50], [20, 18, 30], [60, 180, 120]]; for (let v = 0; v < 4; v++) espalha(K, 1, 0, (x, y) => { const k = c[Math.floor(K.rn() * 5)], r = K.U * K.R * (0.24 + K.rn() * 0.26), f = K.rn() * 9; for (let j = -r * 1.5; j <= r * 1.5; j++) for (let i = -r * 1.5; i <= r * 1.5; i++) { const a = Math.atan2(j, i), d = Math.hypot(i, j), m = r * (0.78 + 0.2 * Math.sin(a * 5 + f) + 0.14 * Math.sin(a * 9 + f * 2)); if (d < m) K.put(x + i, y + j, d > m - 1 ? k.map(z => z * 0.7) : i + j < -r * 0.7 && i + j > -r * 1.1 ? k.map(z => Math.min(255, z + 80)) : k); } for (let q = 0; q < 5; q++) { const a = K.rn() * 6.283, d = r * (1.3 + K.rn() * 0.8); K.put(x + Math.cos(a) * d, y + Math.sin(a) * d, k); K.put(x + Math.cos(a) * d + 1, y + Math.sin(a) * d, k); } }); } },
+    papel: { p: () => null, depois(K) { espalha(K, nPor(K, 6, 16), 0.2, (x, y) => { const w = 3 + Math.floor(K.rn() * 5), hh = 2 + Math.floor(K.rn() * 3), s = K.rn() < 0.5 ? 0.35 : -0.35; for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const Y = y + j + Math.round(i * s); K.put(x + i, Y + 1, [92, 76, 60]); K.put(x + i, Y, i === 0 && j ? [150, 96, 54] : j === 1 && i % 2 && i < w - 1 ? [70, 58, 60] : [244, 234, 210]); } }); espalha(K, nPor(K, 5, 14), 0.3, (x, y) => K.carimbo('letra' + Math.floor(K.rn() * 3), x, y)); } },
+    estrelas: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.55) * 0.9; if (e < 0) return null; if (e < 0.06) return [120, 104, 226]; if ((e + 0.35) < by(xx, yy)) return null; return h > 0.985 ? [255, 255, 255] : nz > 0.56 ? [58, 40, 124] : [18, 20, 60]; }, depois(K) { espalha(K, nPor(K, 7, 30), 0.25, (x, y) => { K.put(x, y, [255, 255, 255]); if (K.rn() < 0.4) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) K.put(x + a, y + b, [170, 180, 255]); K.vivos.push([x, y]); }); } },
+    fumaca: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.5) * 1.1; if (e < -0.1) return null; return (e + 0.1) * 1.9 < by(xx, yy) ? null : nz > 0.58 ? [52, 40, 74] : nz > 0.45 ? [28, 20, 42] : [12, 8, 20]; }, depois: vivas(7) },
+    ecto: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const e = d + (nz - 0.5) * 0.9; if (e < 0) return null; return e * 1.7 < by(xx, yy) ? null : nz > 0.56 ? [232, 255, 250] : nz > 0.44 ? [160, 240, 228] : [104, 206, 204]; }, depois: vivas(5) },
+    insetos: { p: () => null, depois(K) { espalha(K, nPor(K, 5, 14), 0.1, (x, y) => { K.carimbo('bicho', x, y); K.vivos.push([x, y]); }); espalha(K, nPor(K, 5, 14), 0.3, (x, y) => K.put(x, y, [60, 38, 22])); } },
+    pixels: { p(d, nz, h, mat, i, j, K, gr, xx, yy) { const a = xx >> 1, b = yy >> 1, q = h2(a, b, K.sd); if (d + (h2(a >> 1, b >> 1, K.sd + 3) - 0.5) * 0.5 < 0.05 || q > 0.5) return null; return q < 0.12 ? [0, 232, 224] : q < 0.22 ? [255, 44, 156] : q < 0.28 ? [255, 255, 255] : [10, 10, 16]; }, depois: vivas(6) },
+  };
+  Object.assign(CARIMBO, Object.fromEntries(Object.entries({
+    mola: [['.kk.kk.', 'klmklmk', 'kmkkmkk', '.k..k..'], { k: [44, 42, 50], l: [222, 226, 236], m: [148, 154, 170] }], parafuso: [['kkk', 'klk', 'kmk', '.k.', '.m.', '.k.'], { k: [60, 60, 70], l: [226, 230, 238], m: [160, 164, 178] }],
+    letra0: [['.k.', 'k.k', 'kkk', 'k.k'], { k: [40, 32, 40] }], letra1: [['kk.', 'k..', 'kk.', 'k..'], { k: [40, 32, 40] }], letra2: [['kkk', '.k.', '.k.', '.k.'], { k: [40, 32, 40] }], bicho: [['k.k.', '.bbk', 'bbbk', '.k.k'], { k: [16, 10, 8], b: [92, 56, 30] }],
+  }).filter(([k]) => !CARIMBO[k])));
+  for (const [k, v] of Object.entries(F)) PINTA[k] = v;
+  // quantas rodadas fica (0: fica até limpar)
+  const DUR = { souro: 3, ecto: 3, fumaca: 3, insetos: 2, estrelas: 3, pixels: 3, vapor: 0 };
+  for (const [k, n] of TC.ferimentos.LISTA) if (F[k] && !Marcas.TIPOS[k]) Marcas.TIPOS[k] = { n, dur: DUR[k] || 0 };
+  // o que se mexe, e de que jeito
+  const MEXE = { sazul: 'brilho', souro: 'sobe', sprata: 'brilho', snegro: 'fumo', sverde: 'bolha', sfogo: 'brasa', sgelo: 'brilho', faiscas: 'choque', vapor: 'vapor', vidro: 'brilho', cristais: 'brilho', folhas: 'voa', cogumelo: 'esporo', areia: 'brilho', estrelas: 'pisca', fumaca: 'rasteja', ecto: 'sobe', insetos: 'corre', pixels: 'falha' };
+  const COR = { brilho: ['#ffffff', '#dff0ff'], sobe: { souro: ['#fffbe0', '#ffd45c'], ecto: ['#ffffff', '#a0f0e4'] }, fumo: ['#3a2c48', '#1a1222'], rasteja: ['#120c1c', '#3a2a54'] };
+  // quase todos param sozinhos: o que esfria, seca ou acaba (o tempo conta desde o golpe)
+  const PARA = { sfogo: 40000, faiscas: 12000, vapor: 15000, sverde: 25000, snegro: 25000, folhas: 9000, cogumelo: 30000 };
+  for (const k in MEXE) VIDA[k] = PARA[k] || 1e9;
+  kit.jeito = (s, V, t, now, f, sd, U, pt, c) => {
+    const j = MEXE[s.m]; if (!j) return false; const n = Math.min(V.length, 16), pa = Math.max(1, Math.floor(V.length / 16)), fr = Math.floor(now / 90), cr = Array.isArray(COR[j]) ? COR[j] : COR[j] ? COR[j][s.m] : null;
+    for (let q = 0; q < n; q++) {
+      const v = V[q * pa], h = h2(q, 3, sd), b = (t * (0.22 + h * 0.25) + h * 11) % 1; if (h > f + 0.15) continue;
+      if (j === 'brilho' || j === 'pisca') { if (b < 0.22) { pt(v[0], v[1], cr ? cr[0] : '#ffffff'); if (b > 0.06 && b < 0.16) for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pt(v[0] + i, v[1] + k, cr ? cr[1] : '#aab4ff'); } }
+      else if (j === 'brasa') { if (Math.sin(t * (1.6 + h * 2.4) + h * 20) > 0) pt(v[0], v[1], f > 0.5 ? '#ffe28a' : '#ff8a34'); c.globalAlpha = 1 - b; pt(v[0] + Math.sin(b * 6 + h * 9) * 2, v[1] - b * U * 0.9, b < 0.4 ? '#ffd25a' : '#e0561e'); }
+      else if (j === 'choque') { if (h2(q, fr, sd) < 0.12) { let [X, Y] = v; for (let k = 0; k < 7; k++) { X += (h2(k, fr + q, sd) - 0.5) * 3; Y += (h2(k, fr + q, sd + 1) - 0.5) * 3; pt(X, Y, k % 3 ? '#8fdcff' : '#ffffff'); } } }
+      else if (j === 'bolha') { const r = b < 0.7 ? 1 + Math.floor(b * 3) : 0; if (r) { pt(v[0], v[1], '#b4f048', r); pt(v[0], v[1], '#f2ffc0'); } else { c.globalAlpha = (1 - b) * 2; pt(v[0], v[1] - (b - 0.7) * U * 2, '#d8f0b0', 2); } }
+      else if (j === 'voa') { c.globalAlpha = Math.min(1, 2 - b * 2); pt(v[0] + Math.sin(b * 7 + h * 9) * U * 0.3 + b * U * 0.6, v[1] - Math.sin(b * 3.14) * U * 0.5, q % 2 ? '#f6aac8' : '#fcd6e4', 2); }
+      else if (j === 'corre') { const a = h * 6.283 + Math.sin(t * 1.4 + h * 20) * 0.7, d = b * U * 1.5, X = v[0] + Math.cos(a) * d, Y = v[1] + Math.sin(a) * d; c.globalAlpha = 1 - b; pt(X, Y, '#140a06', 2); pt(X + (fr & 1 ? 2 : -1), Y - 1, '#5a3a20'); }
+      else if (j === 'falha') { const g = Math.floor(t * 5); if (h2(q, g, sd) < 0.4) pt(v[0], v[1], ['#00e8e0', '#ff2c9c', '#ffffff', '#0a0a10'][(q + g) & 3], 2); }
+      else if (j === 'rasteja') { c.globalAlpha = Math.sin(b * 3.14) * 0.75; pt(v[0] + Math.cos(h * 20) * b * U * 0.7, v[1] + Math.sin(h * 20) * b * U * 0.4 - b * 3, cr[q & 1], 2 + Math.floor(b * 3)); }
+      else { c.globalAlpha = Math.sin(b * 3.14) * (j === 'sobe' || j === 'esporo' ? 1 : 0.65); pt(v[0] + Math.sin(b * 6 + h * 9) * U * 0.15, v[1] - b * U * (j === 'vapor' ? 1.5 : 0.9), cr ? cr[q & 1] : j === 'vapor' ? '#e8eef0' : '#d8e890', j === 'sobe' || j === 'esporo' ? 1 : 1 + Math.floor(b * 3)); }
+      c.globalAlpha = 1;
+    }
+    return true;
+  };
 })();
 /* ---------------------------------------------------------------
    10i4. OS EFEITOS ESPECIAIS DAS HABILIDADES (lote 322)
@@ -76689,7 +76785,9 @@ const Metade = (() => {
   const LADOS = { h: ['Horizontal', '➖', 0], v: ['Vertical', '｜', Math.PI / 2], d: ['Diagonal ↘', '╲', Math.PI / 4], e: ['Diagonal ↗', '╱', -Math.PI / 4] };
   // [a pele escura, a carne, o claro, o miolo]: por resíduo
   const COR = { sangue: ['#3a060c', '#a01426', '#e04a52', '#f2e4cc'], lascas: ['#3a2212', '#8a5a2c', '#d8a868', '#f4dcae'], oleo: ['#0a0a0e', '#24242e', '#5a5a6a', '#b8c0cc'], seiva: ['#1c3a10', '#4a8a24', '#a8d850', '#f0f0b0'], po: ['#4a4436', '#9a9076', '#d8d0b4', '#fffaea'], gosma: ['#0e3a24', '#2aa85a', '#8af0a0', '#e8ffe0'], ecto: ['#1a3a5a', '#5ab0e0', '#c0ecff', '#ffffff'], nada: ['#1a1a24', '#4a4a5c', '#8a8aa0', '#d0d0e0'] };
-  const cores = t => COR[Marcas.resDe(t)] || COR.sangue, h1 = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }, limpa = v => (v && typeof v === 'object' && LADOS[v.d] ? { d: v.d, nt: Number(v.nt) || 0 } : null);
+  // (lote 491) os resíduos novos
+  const COR_NOVA = { sazul: ['#0a1c52', '#2460d6', '#6cb4ff', '#dff4ff'], snegro: ['#050308', '#1b1026', '#4c3566', '#8a6ab0'], souro: ['#7a4a08', '#f0b434', '#ffe58a', '#fffbe0'], sprata: ['#3c4456', '#a4b0c6', '#e4eaf4', '#ffffff'], sverde: ['#17380a', '#5fae1c', '#b4f048', '#f2ffc0'], sfogo: ['#2a0a06', '#ff6a1c', '#ffc04a', '#fff2b0'], sgelo: ['#2c6496', '#9ad4f4', '#dcf2ff', '#ffffff'], serragem: ['#24150c', '#a07a4c', '#e4c48c', '#c8323a'], pecas: ['#14161c', '#7c6a4a', '#d4a85c', '#f4dc9c'], faiscas: ['#0c1018', '#38506c', '#8fd4ff', '#ffffff'], vapor: ['#0a0a10', '#3a3630', '#8c8478', '#e0d8c8'], vidro: ['#24506a', '#a8dcec', '#e8fbff', '#ffffff'], porcelana: ['#120e14', '#d8d0cc', '#f4f0ec', '#3a3038'], rocha: ['#1a1614', '#5c544c', '#a89c8c', '#d8ccb8'], cristais: ['#2a1c5c', '#8a6ae0', '#d0bcff', '#ffffff'], folhas: ['#22140a', '#6a4424', '#a8763c', '#8ab050'], cogumelo: ['#2c2438', '#8a7aa0', '#d8c8a8', '#e05a5a'], areia: ['#5c4220', '#b88c4c', '#e4c484', '#fff0c4'], tinta: ['#14121e', '#2c62d8', '#e8407c', '#f8c832'], papel: ['#24140a', '#b89c74', '#f0e4c8', '#fffaf0'], estrelas: ['#080a24', '#282c78', '#8a78f0', '#ffffff'], fumaca: ['#060409', '#1c1428', '#40305c', '#7a5ab0'], insetos: ['#0a0604', '#3c2414', '#7c5230', '#b88c4c'], pixels: ['#08080c', '#00e8e0', '#ff2c9c', '#ffffff'] };
+  const cores = t => { const m = Marcas.resDe(t); if (COR[m]) return COR[m]; const q = COR_NOVA[m]; return q || COR.sangue; }, h1 = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }, limpa = v => (v && typeof v === 'object' && LADOS[v.d] ? { d: v.d, nt: Number(v.nt) || 0 } : null);
   const nasceu = new Map(), RISCO = 380;
   function idade(t) { const k = t.id + ':' + t.cort.nt; if (!nasceu.has(k)) { if (nasceu.size > 60) nasceu.clear(); nasceu.set(k, performance.now() - (jaVi.has(t.id) ? 0 : 9999)); } return performance.now() - nasceu.get(k); }
   // quem já estava cortado quando a cena abriu aparece cortado, sem repetir o golpe
@@ -76941,21 +77039,23 @@ const Volume = (() => {
   return { tem, noAr, desenhar, poeira, poe, nivel: () => nivel, NOMES, est };
 })();
 /* ---------------------------------------------------------------
-   10i9s. ONDE ESTÁ O SOL (lote 490) — o dia do mundo tem 10 tempos: amanhecer no 1º e no 2º, dia do 3º ao 5º, entardecer
-   no 6º e no 7º, noite do 8º ao 10º. O sol nasce no leste (a direita da tela), passa por cima e se põe no oeste; de noite, a
+   10i9s. ONDE ESTÁ O SOL (lote 490) — o dia tem 10 tempos (lote 491, os do Dalmo): amanhece no 1º, meio-dia no 3º, entardece no
+   5º, noite do 6º ao 9º, e no 10º a manhã já vem chegando. O sol nasce no leste (a direita da tela), passa por cima e se põe no oeste; de noite, a
    lua faz o mesmo caminho. A cena guarda o tempo em sc.sol (1 a 10); sem ele, vale o meio da hora escolhida.
    Usam isto: a luz no ar (de que lado ela entra), os feixes das copas e das janelas, e a sombra dos tokens. As sombras das
    árvores e das casas, no desenho do mapa, já caíam para o lado certo em cada hora.
    --------------------------------------------------------------- */
 const Sol = (() => {
-  const MEIO = { amanhecer: 1.5, dia: 4, entardecer: 6.5, noite: 9 }, NOME = { amanhecer: 'Amanhecer', dia: 'Dia', entardecer: 'Entardecer', noite: 'Noite' };
-  const horaDo = tp => (tp <= 2 ? 'amanhecer' : tp <= 5 ? 'dia' : tp <= 7 ? 'entardecer' : 'noite');
+  const MEIO = { amanhecer: 1, dia: 3, entardecer: 5, noite: 7.5 }, NOME = { amanhecer: 'Amanhecer', dia: 'Dia', entardecer: 'Entardecer', noite: 'Noite' };
+  const ARCO = [0.05, 0.12, 0.3, 0.5, 0.72, 0.9];      // onde o sol está em cada tempo: 0 no leste, 0.5 no alto, 1 no oeste
+  const arco = tp => { const i = Math.min(4, Math.floor(tp)); return ARCO[i] + (ARCO[i + 1] - ARCO[i]) * Math.min(1, tp - i); };
+  const horaDo = tp => (tp >= 9.5 || tp < 1.6 ? 'amanhecer' : tp <= 4.4 ? 'dia' : tp <= 5.5 ? 'entardecer' : 'noite');
   const tempo = sc => (Number.isFinite(sc.sol) && sc.sol >= 1 && sc.sol <= 10 && (horaDo(sc.sol) === 'noite') === (sc.tone === 'noite') ? sc.sol : MEIO[sc.tone] || 0);
   /* → { tp, lua, u (0 o leste, 1 o oeste), alt (0 no horizonte, 1 no alto), x, y (de onde ele vem, no mapa), dx, dy, ang (para onde a
        luz vai), comp (o comprimento da sombra), cor, forca } ou null (no breu e debaixo da terra não há sol) */
   function de(sc) {
     if (!sc || sc.tone === 'breu' || sc.light === 'escuro' || (sc.px && sc.px.sub)) return null; const tp = tempo(sc); if (!tp) return null;
-    const lua = sc.tone === 'noite', u = clamp(lua ? (tp - 7.5) / 3 : (tp - 0.5) / 7, 0.04, 0.96), alt = Math.sin(Math.PI * u), x0 = Math.cos(Math.PI * u), y0 = -(0.28 + alt * 0.6), n = Math.hypot(x0, y0), x = x0 / n, y = y0 / n, k = 1 - alt;
+    const lua = sc.tone === 'noite', u = clamp(lua ? (tp - 5.5) / 4 : tp >= 9.5 ? 0.05 : arco(tp), 0.04, 0.96), alt = Math.sin(Math.PI * u), x0 = Math.cos(Math.PI * u), y0 = -(0.28 + alt * 0.6), n = Math.hypot(x0, y0), x = x0 / n, y = y0 / n, k = 1 - alt;
     const cor = lua ? '#9cbcff' : misto('#fff0c0', u < 0.5 ? '#ffbf8c' : '#ff9248', clamp(k * 1.5 - 0.1, 0, 1));
     return { tp, lua, u, alt, x, y, dx: -x, dy: -y, ang: Math.atan2(-y, -x), comp: clamp(0.5 / Math.max(0.22, alt), 0.45, 2.2), cor, forca: lua ? 0.6 : 0.85 + k * 0.3 };
   }
@@ -76963,7 +77063,7 @@ const Sol = (() => {
   // o que mudar na cena para ir a um tempo do dia
   const vaiPara = tp => { const h2 = horaDo(tp); return { sol: tp, tone: h2, light: (TONES.find(t => t.id === h2) || TONES[0]).light }; };
   const ONDE = u => (u < 0.2 ? 'nascendo, à direita' : u < 0.42 ? 'subindo, à direita' : u < 0.58 ? 'no alto' : u < 0.8 ? 'descendo, à esquerda' : 'se pondo, à esquerda');
-  const texto = sc => { const s = de(sc); return s ? `${Math.round(s.tp)}º tempo · ${NOME[sc.tone]} · ${s.lua ? 'a lua' : 'o sol'} ${ONDE(s.u)}` : 'Sem sol nesta cena'; };
+  const texto = sc => { const s = de(sc); return s ? `${Math.round(s.tp)}º tempo · ${s.tp >= 9.5 ? 'A manhã vem chegando' : s.tp > 2.5 && s.tp < 3.5 ? 'Meio-dia' : NOME[sc.tone]} · ${s.lua ? 'a lua' : 'o sol'} ${ONDE(s.u)}` : 'Sem sol nesta cena'; };
   // a sombra dos tokens na luz do sol (ou da lua), para o lado contrário a ele
   function sombras(c, sc, toks, naVista, abrigado) {
     const s = de(sc); if (!s) return; const w = (sc.weather && sc.weather.k) || '', nublado = /chuva|tempest|neblina|nevasc|granizo|nevoa/i.test(w) ? 0.45 : 1; c.save(); c.fillStyle = '#0a0c14'; c.globalAlpha = (s.lua ? 0.2 : 0.24 + 0.1 * (1 - s.alt)) * nublado;
@@ -76971,6 +77071,71 @@ const Sol = (() => {
     c.restore();
   }
   return { de, tempo, horaDo, vaiPara, texto, sombras };
+})();
+/* ---------------------------------------------------------------
+   10i9t. O TOKEN QUE SE FERE (lote 491). A Vida cai, a imagem mostra: inteiro, arranhado, ferido, muito ferido.
+   · O desenho mora em TC.ferimentos (a ficha usa o mesmo na prévia). Aqui: em que estado o token está, quem vê, e as escolhas do mestre.
+   · t.res     o tipo de sangue ou ferimento (sem campo: sangue). t.resF: veio da ficha (a ficha é quem manda).
+   · t.fso     o mestre escondeu o ferimento dos jogadores (o chefe que finge estar inteiro).
+   · t.fe      1 a 3: só na cópia que vai para os jogadores (eles recebem o estado, nunca a Vida).
+   · sc.fer    { p: [75, 50, 25], off }: abaixo de quanto da Vida cada estado começa.
+   --------------------------------------------------------------- */
+const Ferimentos = (() => {
+  const F = TC.ferimentos, PADRAO = [75, 50, 25];
+  const limites = sc => (sc && sc.fer && Array.isArray(sc.fer.p) ? sc.fer.p : PADRAO), ligado = sc => !(sc && sc.fer && sc.fer.off);
+  function limpa(v) {
+    if (!v || typeof v !== 'object') return null; const o = {}, p = Array.isArray(v.p) && v.p.length === 3 ? v.p.map(x => Math.max(0, Math.min(100, Math.round(Number(x) || 0)))) : null;
+    if (p) { p[1] = Math.min(p[0], p[1]); p[2] = Math.min(p[1], p[2]); if (p.join() !== PADRAO.join()) o.p = p; } if (v.off) o.off = 1; return Object.keys(o).length ? o : null;
+  }
+  const barra = t => (t.bars || []).find(b => b.on !== false && b.m > 0 && (ehVida(b) || VIDA_NOMES.test(String(b.n || '').trim())));
+  // o estado pela Vida (0 a 3), sem olhar quem vê
+  function daVida(t, sc) { if (!t || t.prop || !ligado(sc) || Marcas.resDe(t) === 'nada') return 0; const b = barra(t); if (!b) return 0; const v = 100 * b.v / b.m, p = limites(sc); return v < p[2] || b.v <= 0 ? 3 : v < p[1] ? 2 : v < p[0] ? 1 : 0; }
+  const publico = (t, sc) => (t.fso ? 0 : daVida(t, sc));
+  const estado = (t, sc) => (isGM() ? daVida(t, sc) : t.fe | 0);
+  let pede = 0;
+  function noToken(c, t, sc, cx, cy, r, px) {
+    const e = estado(t, sc); if (!e) return; const n = Math.max(24, Math.min(144, Math.round(48 * (t.size || 1)))), sd = hashStr(String(t.id)) & 15, a = F.arte(Marcas.resDe(t), e, n, sd); if (!a) return;
+    const x0 = cx - r, y0 = cy - r, p = 2 * r / n, tela = 2 * r / px, sm = c.imageSmoothingEnabled, ga = c.globalAlpha; if (t.fso) c.globalAlpha = ga * 0.45;
+    c.imageSmoothingEnabled = tela < n * 0.9; c.drawImage(a.cv, x0, y0, 2 * r, 2 * r); c.imageSmoothingEnabled = sm;
+    if (a.viv && tela > 30 && Render.motion() && !t.conds.includes('morto')) {
+      const g0 = c.globalAlpha; F.mexe(a, e, performance.now() / 1000, sd, (x, y, cor, al, w) => { c.globalAlpha = g0 * al; c.fillStyle = cor; c.fillRect(x0 + Math.round(x) * p, y0 + Math.round(y) * p, p * w, p * w); });
+      if (!pede) pede = setTimeout(() => { pede = 0; if (!document.hidden) Render.request(); }, 140);      // (7 quadros por segundo bastam)
+    }
+    c.globalAlpha = ga;
+  }
+  /* ---------------- as escolhas ---------------- */
+  // o <select>: os tipos prontos primeiro, depois todos os sangues e ferimentos. dá a chave do resíduo
+  function escolha(id, v, ao, op) {
+    const s = h('select', { class: 'in', id, disabled: !!(op && op.preso), 'aria-label': 'Tipo de sangue ou ferimento', onchange: e => { const x = e.target.value; ao(x.startsWith('p:') ? F.PRONTOS.find(q => q[0] === x.slice(2))[2] : x, x); } },
+      op && op.prontos ? h('optgroup', { label: 'Tipos prontos' }, F.PRONTOS.map(([k, n]) => h('option', { value: 'p:' + k, text: n }))) : null,
+      h('optgroup', { label: 'Sangue ou ferimento' }, F.LISTA.map(([k, n]) => h('option', { value: k, text: n }))));
+    s.value = (op && op.pronto && F.PRONTOS.some(q => q[0] === op.pronto) ? 'p:' + op.pronto : null) || (F.ok(v) ? v : 'sangue'); return s;
+  }
+  const imgDe = t => { const a = t.img && Store.S.assets && Store.S.assets[t.img]; return (a && (a.url || a.src)) || null; };
+  const diz = k => { const x = F.de(k); return k === 'nada' ? 'Não deixa marca e não aparece ferido.' : `No chão: ${x[2]}. No token: ${x[3]}.`; };
+  function mostra(k, t, lado) { const d = h('div', { class: 'fer-mostra' }, h('p', { class: 'note', text: diz(k) })); if (k !== 'nada') d.appendChild(F.previa(k, t ? imgDe(t) : null, t && t.color, lado || 52)); return d; }
+  // no painel do token
+  function campo(t, U) {
+    const k = Marcas.resDe(t), preso = !!(t.char && t.resF);
+    return h('div', { class: 'fer-campo' }, UI.kit.field('Tipo de sangue ou ferimento', escolha('tk-res', k, v => U({ res: F.limpo(v) }, 'Tipo de sangue ou ferimento'), { prontos: true, preso }), 'stack'),
+      preso ? h('p', { class: 'note', text: 'Vem da ficha: troque em Atributos, Quem é.' }) : null, mostra(k, t),
+      isGM() ? UI.kit.toggle('tk-fso', !!t.fso, v => U({ fso: v ? 1 : undefined }, 'Esconder o ferimento'), 'Esconder o ferimento dos jogadores (ele parece inteiro)') : null);
+  }
+  // na janela Token novo: a escolha acompanha o nome até alguém mexer nela
+  function campoNovo(nomeEl) {
+    let k = F.sugere(nomeEl.value) || 'sangue', mexeu = false; const pv = h('div', {}, mostra(k, null, 44)), pinta = () => pv.replaceChildren(mostra(k, null, 44));
+    const s = escolha('nt-res', k, v => { k = v; mexeu = true; pinta(); }, { prontos: true, pronto: k === 'sangue' ? 'pessoa' : '' });
+    nomeEl.addEventListener('input', () => { if (mexeu) return; const q = F.sugere(nomeEl.value) || 'sangue'; if (q !== k) { k = q; s.value = q === 'sangue' ? 'p:pessoa' : q; pinta(); } });
+    return { el: h('div', { class: 'fer-campo' }, UI.kit.field('Do que ele é feito? (sangue e ferimentos)', s, 'stack'), pv), poe: t => { const v = F.limpo(k); if (v) t.res = v; else delete t.res; } };
+  }
+  // na aba Cena, só do mestre
+  function daCena(sc, S) {
+    const p = limites(sc), grava = (i, el) => { const q = p.slice(); q[i] = Math.max(0, Math.min(100, Math.round(Number(el.value) || 0))); for (let k = i - 1; k >= 0; k--) q[k] = Math.max(q[k], q[k + 1]); for (let k = i + 1; k < 3; k++) q[k] = Math.min(q[k], q[k - 1]); S({ fer: limpa(Object.assign({}, sc.fer, { p: q })) || undefined }, 'Quando o token aparece ferido'); };
+    return h('div', { class: 'fer-cena' }, UI.kit.toggle('sc-fer', ligado(sc), v => S({ fer: limpa(Object.assign({}, sc.fer, { off: v ? 0 : 1 })) || undefined }, 'Ferimentos no token'), 'O token aparece ferido quando a Vida cai'),
+      ligado(sc) ? UI.kit.field('Abaixo de quanto da Vida?', h('div', { class: 'row fer-lim' }, ['Arranhado', 'Ferido', 'Muito ferido'].map((n, i) => h('label', { class: 'fer-l' }, h('span', { text: n }), h('input', { type: 'number', class: 'in num', id: 'sc-fer-' + i, min: 0, max: 100, step: 5, value: p[i], 'aria-label': n + ': abaixo de quantos % da Vida', onchange: e => grava(i, e.target) }), h('span', { text: '%' }))),
+        UI.kit.btn('Usar em todas as cenas', () => { let n = 0; for (const id of Store.S.order) { const s2 = Store.S.scenes[id]; if (!s2 || id === sc.id) continue; const v = limpa(sc.fer); if (v) s2.fer = v; else delete s2.fer; try { Persist.scene(id); } catch (e) { /* segue */ } n++; } UI.toast(`Ferimentos iguais em ${n + 1} ${n ? 'cenas' : 'cena'}.`); }, { kind: 'small', id: 'sc-fer-todas' })), 'stack') : null);
+  }
+  return { limites, ligado, limpa, daVida, publico, estado, noToken, campo, campoNovo, daCena, escolha, F };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -79176,7 +79341,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Sol, RegiaoGen, RegiaoUI, RegiaoViva, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
