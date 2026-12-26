@@ -59,7 +59,7 @@ const Armadilhas = (() => {
   /* ---------------- pisar ---------------- */
   // as armadilhas que o token pisou (ou cruzou) neste passo: a primeira do caminho
   function pisada(t, antes, sc) {
-    if (!t || t.prop || !antes || !('x' in antes || 'y' in antes) || (t.conds || []).includes('voando') || (t.conds || []).includes('banido')) return null;
+    if (!t || t.prop || !antes || !('x' in antes || 'y' in antes) || (t.conds || []).includes('voando') || (t.conds || []).includes('banido') || Espiritual.longe(t)) return null;
     const [ax, ay] = centroTok(t, sc, antes.x, antes.y), [bx, by] = centroTok(t, sc), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; if (L2 < 1) return null;
     let melhor = null;
     for (const m of sc.tokens) {

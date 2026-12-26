@@ -5040,3 +5040,10 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - Classe especial **Mushishi** (`a_mushishi`, na biblioteca e no pacote das árvores) e a habilidade **Atravessar** (`hm_mushatrv`, na Oficina), com o golpe `espirito`.
 - Com a zona aberta, a habilidade vira "Voltar · Atravessar", custo 0. Voltar não precisa do sim do mestre (`Espiritual.voltar`).
 - Testes: `lote478.js` e o fim de `hab-golpe-lote461.rede.test.js`.
+
+### Lote 479: tokens espirituais
+
+- Na zona do mundo espiritual só o cenário vira o avesso. Os tokens são redesenhados por cima, com as cores deles.
+- **Token espiritual** (`t.esp`): menu do token, ou "Só do mestre" no painel. A projeção não manda aos jogadores o que está fora de uma zona (`Espiritual.longe`); dentro, ele é cortado na beira. Fora da zona, as áreas e os golpes não o pegam.
+- Habilidade de classe sem custo fica na Mana, na aba da classe dela (antes ia para "Habilidades"). O painel lembra a aba aberta.
+- Teste: `lote479.js` e o fim de `hab-golpe-lote461.rede.test.js`.

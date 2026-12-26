@@ -732,7 +732,7 @@ const Render = (() => {
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     ChefePainel.noToken(c, t, cx, cy, r); ChefeMais.noToken(c, t, cx, cy, r);      // (lotes 472 e 473) a reação do chefe; quem ele engoliu
     if (typeof Vivo !== 'undefined') Vivo.noToken(c, t, cx, cy, r);      // (lote 391) respira, treme, afunda, brota
-    if (t.hidden || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
+    if (t.hidden || Espiritual.apagado(t) || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
     // (lote 37) a aura da corrupção: só quem recebe a corrupção do personagem (o dono e quem mestra) a vê
     const corr = !dead && typeof Fichas !== 'undefined' && Fichas.corrDoTok ? Fichas.corrDoTok(t) : null;
     if (corr) auraDaCorrupcao(c, t, cx, cy, r, corr, px);
@@ -2271,7 +2271,7 @@ const Render = (() => {
 
     if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
-    try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => drawTokenTop(c, k, sc, px) }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
+    try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => { if (!Entradas.oculto(k)) drawTokenTop(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
     // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega

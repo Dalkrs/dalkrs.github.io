@@ -50,7 +50,7 @@ const Arremesso = (() => {
     let u = 1; for (let i = 1; i <= n; i++) if (Walls.blocksMove(sc, x0, y0, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) { u = i / n; break; }
     const bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u, a = Math.max(0, u - sc.cell * 0.55 / L); return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a, bate: [bx, by] };
   }
-  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || Previa.escapou(t.id) || (t.conds || []).includes('banido')) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
+  const naLinha = (sc, x0, y0, x1, y1, w, fora) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; return sc.tokens.filter(t => { if (t.prop || fora.includes(t.id) || Previa.escapou(t.id) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc)) return false; const s = (t.size || 1) * sc.cell / 2, X = t.x + s, Y = t.y + s, k = clamp(((X - x0) * dx + (Y - y0) * dy) / L2, 0, 1); return Math.hypot(x0 + dx * k - X, y0 + dy * k - Y) <= w + s * 0.8; }); };
   const noCirculo = (sc, x, y, r, fora) => naLinha(sc, x, y, x, y, r, fora);
 
   /* ---------------- fazer (o mestre) ---------------- */

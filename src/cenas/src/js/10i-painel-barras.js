@@ -122,7 +122,8 @@ const PainelBarras = (() => {
     const doOutroLado = Espiritual.doDono(t.id).length > 0;
     for (const h of L) {
       const raca = daRaca(h, def, arvs);
-      if (h.tipo === 'Passivo' || (!raca && (!h.custo || !mesmaBarra(h.custo.b, def, h)))) continue;
+      const semCusto = def.id === 'mana' && h.cat === 'classe' && !!h.vin && !h.custo;      // (lote 479) a de classe sem custo também fica na Mana, na aba da classe dela
+      if (h.tipo === 'Passivo' || (!raca && !semCusto && (!h.custo || !mesmaBarra(h.custo.b, def, h)))) continue;
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
@@ -201,6 +202,7 @@ const PainelBarras = (() => {
     try { nomes = barrasDoToken(t).map(x => { const d = PB().BARRA[x.id] || {}; return [String(d.barra || '').toLowerCase(), String(x.id || '').toLowerCase()]; }).flat(); } catch (e) { nomes = []; }
     const out = [];
     for (const h of L) {
+      if (h.tipo !== 'Passivo' && h.cat === 'classe' && h.vin && !h.custo && nomes.includes('mana')) continue;      // (lote 479)
       if (h.tipo !== 'Passivo' && h.custo && nomes.includes(String(h.custo.b || '').trim().toLowerCase())) continue;
       const Hb = window.TC && window.TC.habilidades, custo = h.custo && (h.custo.v || h.custo.mais) ? (Hb && Hb.custoTxt ? Hb.custoTxt(h.custo) : h.custo.v + ' de ' + h.custo.b) : '';
       // (lote 330) o personagem não tem NENHUMA das barras do custo: aparece travada, com o aviso

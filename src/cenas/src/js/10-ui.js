@@ -2755,8 +2755,10 @@ const UI = (() => {
             field('Até (q)', inNum('tk-ld', L.dim, v => U({ light: Object.assign({}, L, { dim: v, bright: Math.min(L.bright, v) }) }), { min: 0.5, max: 60, step: 0.5 }))),
           field('Cor da luz', inColor('tk-lc', L.c, v => Store.upd('tokens', t.id, { light: Object.assign({}, t.light, { c: v }) }), 'Cor da luz')),
         ] : null),
-      secR('s-gm', 'Só do mestre', false, [t.hidden ? 'oculto' : 'visível', t.locked ? 'travado' : '', t.notes ? 'com anotações' : ''].filter(Boolean).join(' · '),
+      secR('s-gm', 'Só do mestre', false, [t.hidden ? 'oculto' : t.esp ? 'espiritual' : 'visível', t.locked ? 'travado' : '', t.notes ? 'com anotações' : ''].filter(Boolean).join(' · '),
         toggle('tk-hidden', t.hidden, v => U({ hidden: v }, v ? 'Ocultar token' : 'Mostrar token'), 'Oculto dos jogadores'),
+        toggle('tk-esp', !!t.esp, v => U({ esp: v ? 1 : undefined }, v ? 'Token espiritual' : 'Token do mundo real'), 'Token espiritual'),
+        t.esp ? note('Não aparece no mundo real. Os jogadores só veem dentro da zona do mundo espiritual. Você vê sempre, apagado.') : null,
         toggle('tk-locked', t.locked, v => U({ locked: v }, v ? 'Travar token' : 'Destravar token'), 'Posição travada'),
         field('Anotações', h('textarea', { id: 'tk-notes', class: 'in area', rows: 3, value: t.notes || '', placeholder: 'Só você vê isto.', onchange: e => U({ notes: e.target.value }, 'Anotações') }), 'stack'),
         h('div', { class: 'row' },
@@ -4289,6 +4291,7 @@ const UI = (() => {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
         items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
+        { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });
         items.push({ label: allLocked ? 'Destravar posição' : 'Travar posição', icon: allLocked ? 'unlock' : 'lock', run: () => Store.tx(allLocked ? 'Destravar token' : 'Travar token', () => toks.forEach(t => Store.upd('tokens', t.id, { locked: !allLocked }))) });
         items.push('-', { label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel },

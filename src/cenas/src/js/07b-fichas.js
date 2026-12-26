@@ -824,7 +824,7 @@ const Fichas = (() => {
   const semTotal = s => String(s || '').replace(/^[-−]?\d+ · /, '');
   // avisa a mesa ao vivo (a casca decide como mostrar); token oculto ou sem nome à mostra: só o mestre vê
   function avisarUso(t, charId, titulo, resumo, total, dd, oculto) {
-    try { window.TC.ponte.publicar('cena', { kind: 'uso', titulo, resumo, total: total == null ? null : total, char: charId, oculto: oculto != null ? !!oculto : !!(t && (t.hidden || t.showName === false)), dd: dd || [] }); } catch (e) { /* sem a casca não há mesa */ }
+    try { window.TC.ponte.publicar('cena', { kind: 'uso', titulo, resumo, total: total == null ? null : total, char: charId, oculto: oculto != null ? !!oculto : !!(t && (t.hidden || Espiritual.longe(t) || t.showName === false)), dd: dd || [] }); } catch (e) { /* sem a casca não há mesa */ }
   }
   /* ---- usar um item da bolsa: em quem tem, ou em outro token (lote 5) ----
      Quem recebe pode ser o próprio token (ou outro do mesmo personagem), um token ligado a uma ficha que está aqui (as
@@ -1074,7 +1074,7 @@ const Fichas = (() => {
     if (ro.erro) return { ok: false, error: ro.erro };
     const tipo = (R().BOLSAS.find(b => b.t === it.t) || {}).um || 'Item', nome = it.nome || tipo;
     const q = quemRecebe(charId, tk), sv = semValoresPara(charId, tk, q), em = q.mesmo ? '' : ' em ' + tokName(tk);
-    const titulo = (l.nome || t.name || '?') + ' · ' + nome + em, oculto = !!(t.hidden || t.showName === false || tk.hidden || tk.showName === false);
+    const titulo = (l.nome || t.name || '?') + ' · ' + nome + em, oculto = !!(t.hidden || Espiritual.longe(t) || t.showName === false || tk.hidden || Espiritual.longe(tk) || tk.showName === false);
     const total = it.fx.find(e => e.k === 'barra' && R().lerEfeito(e.val) && R().lerEfeito(e.val).dados) ? ro.rolados.find(x => x != null) : null;
     // o jogador: no próprio personagem e sem condição, grava direto na ficha dele; senão, o mestre aplica (pedido)
     if (papel !== 'mestre') {

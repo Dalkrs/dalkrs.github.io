@@ -175,10 +175,10 @@ const Proj = (() => {
      uma delas vai com o destino em `vai`: o jogador pode usá-la. A que leva a uma cena fora do ar continua sem dizer
      aonde leva. */
   function projetar(sc, assets, jogadores, andares) {
-    const fora = new Set(sc.tokens.filter(t => t.hidden).map(t => t.id));
+    const fora = new Set(sc.tokens.filter(t => t.hidden || (!t.owner && Espiritual.longe(t, sc))).map(t => t.id));
     const grupos = new Map();                                         // (lote 8) id do real → a marca do grupo do Clone
     for (const t of sc.tokens) if (t.clone && !grupos.has(t.clone)) grupos.set(t.clone, 'cg' + resumo(sc.id + ':' + t.clone));
-    const tokens = sc.tokens.filter(t => !t.hidden).map(t => {
+    const tokens = sc.tokens.filter(t => !fora.has(t.id)).map(t => {
       const o = tokenPublico(t, jogadores, grupos);
       if (andares && t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)) { o.vai = t.cena; if (t.pisar) o.pisa = true; }      // (lote 82: leva ao pisar)
       return o;

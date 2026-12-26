@@ -281,12 +281,14 @@ const HbF = () => (typeof window !== 'undefined' && window.TC && window.TC.habil
 const hfA = h => (HbF() ? HbF().hfAttrs(h) : '');
 const hfS = h => (HbF() ? HbF().hfEstrela(h) : '');
 const hfBarra = n => (HbF() && n >= 1 ? HbF().filtroHTML(HF_F, { compacto: true }) : '');
-function habsHTML(b){
+const ULT_CL = new Map();      // (lote 479) a aba de classe que cada um deixou aberta: o painel refeito depois de usar uma habilidade não volta à primeira
+function habsHTML(b, quem){
   const Lt = Array.isArray(b.habs) ? b.habs : [];
   if (!Lt.length) return '';
   const d = b.def;
   // (lote 238) na Mana, as abas das classes: escolhe a classe e aparecem as habilidades dela
   const classes = d.id === 'mana' ? [...new Set(Lt.map(h => h.classe || 'Outras'))] : [];
+  if (classes.includes(ULT_CL.get(quem))) b.s.cl = ULT_CL.get(quem);
   if (classes.length && !classes.includes(b.s.cl)) b.s.cl = classes[0];
   const abasCl = classes.length > 1 ? `<div class="pb-cls" role="tablist">${classes.map(c => `<button type="button" class="pb-cl" role="tab" data-a="__classe" data-c="${esc(c)}" aria-selected="${c === b.s.cl}">${esc(c)}</button>`).join('')}</div>` : '';
   const L = Lt.map((h, i) => [h, i]);          // (lote 340: todas; as de outra classe ficam escondidas, e aparecem na busca)
@@ -407,7 +409,7 @@ function painelHTML(ator, o){
     ${acoes ? `<div class="pb-caixa" data-sem-tags><div class="pb-acoes">${acoes}</div></div>` : ''}
     ${ganhosHTML(b)}
     ${encsHTML(ator, b)}
-    ${(b.podeOd = !!ator.odPor, habsHTML(b))}
+    ${(b.podeOd = !!ator.odPor, habsHTML(b, ator.tok || ator.nome))}
     <div class="pb-rodape" data-sem-tags><span class="pb-mao">Ajuste <button type="button" data-a="__menos" aria-label="Tirar 1 de ${esc(d.barra)}">−</button><button type="button" data-a="__mais" aria-label="Pôr 1 de ${esc(d.barra)}">+</button></span>
       ${o.desfazer ? `<button type="button" class="pb-fim" data-a="__desfazer" title="Volta o último toque neste painel">Desfazer</button>` : ''}
       ${mestre ? `<button type="button" class="pb-fim" data-a="__fim" title="Só esta barra; “Encerrar”, na aba Turnos, faz o fim de todas">Fim do combate</button>` : ''}</div>
@@ -465,7 +467,7 @@ function ligarPainel(el){
     if (bt.dataset.gp){ const g = d.ganhos.find(x => x.id === bt.dataset.gp), n = (b.cont[g.id] || 0) + 1; if (g.max && n > g.max) { b.aviso = `${g.c}: no máximo ${g.max}.`; return redesenha(); } antes(ator, b); b.cont[g.id] = n; return mudou(ator); }
     if (bt.dataset.gm){ antes(ator, b); b.cont[bt.dataset.gm] = Math.max(0, (b.cont[bt.dataset.gm] || 0) - 1); return mudou(ator); }
     const a = bt.dataset.a; if (!a) return;
-    if (a === '__classe'){ b.s.cl = bt.dataset.c; return redesenha(); }
+    if (a === '__classe'){ b.s.cl = bt.dataset.c; ULT_CL.set(ator.tok || ator.nome, b.s.cl); return redesenha(); }
     if (a === '__od'){ if (ator.odPor) ator.odPor(bt.dataset.h, bt.dataset.v); return redesenha(); }   // (lote 244) o Overdrive à mão   // (lote 238) a aba da classe, na Mana
     // (lote 241) os encantamentos mantidos: pagar para manter, ou soltar
     if (a === '__manter' || a === '__soltar'){

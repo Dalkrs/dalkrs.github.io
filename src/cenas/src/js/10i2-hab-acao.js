@@ -237,7 +237,7 @@ passos();
     for (let i = 0; i < k.n; i++) {
       const [ax, ay] = centro(a, sc); let b = null, md = 1e9;
       for (const t of sc.tokens) {
-        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido')) continue;
+        if (t.prop || t.clone || visto.has(t.id) || (t.hidden && !isGM()) || (t.conds || []).includes('banido') || Espiritual.longe(t, sc)) continue;
         if (k.q !== 't' && (ladoDe(t) === lado) !== (k.q === 'a')) continue;
         const [bx, by] = centro(t, sc), vao = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) / sc.cell - (Math.max(1, a.size || 1) + Math.max(1, t.size || 1)) / 2, dd = Math.hypot(ax - bx, ay - by);
         if (vao > k.d - 1 + 0.45 || dd >= md || Walls.blocksMove(sc, ax, ay, bx, by)) continue;

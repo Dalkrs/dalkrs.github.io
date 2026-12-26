@@ -89,6 +89,7 @@ function tokNaoSumiu(t) {
   if (isGM()) return true;
   const cs = t.conds || [];
   if (t.armd && !Armadilhas.ve(t)) return false;
+  if (t.esp && !ownsTok(t)) return false;                   // (lote 479) o token espiritual: quem o desenha é a zona
   return !cs.includes('banido') && (!cs.includes('invisReal') || ownsTok(t)) && ilVe(t);
 }
 function tokShown(t, sc) {
@@ -99,6 +100,7 @@ function tokShown(t, sc) {
   const cs = t.conds || [];
   if (cs.includes('banido')) return false;                  // (lote 323) banido: some para os jogadores
   if (ownsTok(t)) return true;
+  if (t.esp && !Espiritual.toca(t, sc)) return false;       // (lote 479) o token espiritual: só dentro da zona do mundo espiritual
   if (cs.includes('invisReal')) return false;               // (lote 323) invisível de verdade: só o dono (e o mestre)
   if (cs.includes('cacado') || cs.includes('farol')) return true;      // (lote 323) a marca de caça (lote 341: e o farol) aparece mesmo na névoa
   if (typeof Especial !== 'undefined' && Especial.escondidoNaZona && Especial.escondidoNaZona(t, sc)) return false;   // (lote 341) dentro da névoa ou da escuridão
@@ -239,7 +241,7 @@ function auraShape(t, a, sc) {
   return p;
 }
 function tokensIn(path, sc) {
-  return sc.tokens.filter(t => { if (t.prop) return false; const [cx, cy] = tokC(t, sc); return areaCtx.isPointInPath(path, cx, cy); });     // (objetos de cenário não levam dano)
+  return sc.tokens.filter(t => { if (t.prop || Espiritual.longe(t, sc)) return false; const [cx, cy] = tokC(t, sc); return areaCtx.isPointInPath(path, cx, cy); });     // (objetos de cenário não levam dano)
 }
 
 // Número de dano ou cura que sobe do token quando uma barra muda: o nome da barra e o quanto, com sinal
