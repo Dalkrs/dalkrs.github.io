@@ -4288,6 +4288,7 @@ const UI = (() => {
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
+        items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });
         items.push({ label: allLocked ? 'Destravar posição' : 'Travar posição', icon: allLocked ? 'unlock' : 'lock', run: () => Store.tx(allLocked ? 'Destravar token' : 'Travar token', () => toks.forEach(t => Store.upd('tokens', t.id, { locked: !allLocked }))) });
         items.push('-', { label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel },

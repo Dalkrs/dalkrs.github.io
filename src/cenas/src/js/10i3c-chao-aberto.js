@@ -30,7 +30,7 @@ const ChaoAberto = (() => {
   function daChegada(sc, t) {
     const [x, y] = tokC(t, sc), z = Math.max(0.25, t.size || 1), c = sc.cell, m = t.ch.m; if (!m) return null;
     if (m === 'erguido') return novo(x, y, c * (z * 0.42 + 0.08), { m, e: 'pedra', bur: 1 });
-    return [m, x, y, c * (z / 2 + (m === 'cratera' ? 0.35 : 0.45)), t.ch.c ? { c: t.ch.c } : null];
+    return [m, x, y, c * (z / 2 + (m === 'cratera' ? 0.35 : 0.45)), Object.assign(t.ch.c ? { c: t.ch.c } : {}, Entradas.ehP(t.ch.k) ? Entradas.prazo(sc) : null)];
   }
   // o que entrou e o que saiu neste passo → grava as marcas (dentro de um Store.tx)
   function acertar(ops, inv) {
@@ -56,26 +56,30 @@ const ChaoAberto = (() => {
   Store.on('commit', e => { if (e.remote && e.sceneId === Store.S.current && isGM() && importa(e.ops)) { const ops = e.ops.slice(); setTimeout(() => Store.tx('O chão se abre', () => acertar(ops)), 0); } });
 
   /* ---------------- a chegada do boneco (em cada aparelho) ---------------- */
-  const vistos = new Set(), chega = new Map(), DUR = { chao: 1000, ceu: 620, circulo: 900, sombra: 900, raizes: 1000 }; let cenaVista = null;
-  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - (a.t0 || a.em + 5000) > a.d) chega.delete(id); return chega.size > 0; };
+  const vistos = new Set(), chega = new Map(); let cenaVista = null;
+  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - (a.t0 || a.em + 5000) > a.d + (a.s ? 4000 : 0)) chega.delete(id); return chega.size > 0 || Entradas.ativo(); };
+  // (lote 470) em que ponto está a chegada deste token: { u: 0 a 1 } (indo embora, de 1 a 0)
+  const fase = t => { const a = t.ch && chega.get(t.id); if (!a) return null; if (!a.t0) a.t0 = performance.now(); const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)); return { u: a.s ? 1 - u : u, s: a.s }; };
+  let vivas = new Map();      // as invocações da cena, para saber quem acabou
   // (lote 452) sem comparar os relógios dos aparelhos: conta o que chegou com a cena já aberta
   function olha(sc) {
     if (!sc) return; const nova = sc.id !== cenaVista; cenaVista = sc.id;
-    for (const t of sc.tokens) if (t.ch) { const kv = t.id + ':' + t.ch.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && DUR[t.ch.k] && App.anim && !document.hidden) chega.set(t.id, { em: performance.now(), t0: 0, d: DUR[t.ch.k] }); }
+    for (const t of sc.tokens) if (t.ch) { const kv = t.id + ':' + t.ch.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && CHEGA[t.ch.k] && App.anim && !document.hidden) chega.set(t.id, { em: performance.now(), t0: 0, d: Entradas.dur(t), s: t.ch.s }); }
+    const ag = new Map(); for (const t of sc.tokens) if (t.inv && t.ch && t.ch.k) ag.set(t.id, t); if (!nova) for (const [id, t] of vivas) if (!ag.has(id) && !sc.tokens.some(k => k.id === id)) Entradas.foi(t, sc); vivas = ag;
   }
   function noToken(c, t, cx, cy, r) {
     if (!t.ch) return;
     const a = chega.get(t.id); if (!a) return; if (!a.t0) a.t0 = performance.now();
-    const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)), f = 1 - Math.pow(1 - u, 3); if (u >= 1) return;
+    const u = fase(t).u, f = 1 - Math.pow(1 - u, 3); if (u >= 1) return; if (a.s && u <= 0) { c.translate(cx, cy); c.scale(0.0001, 0.0001); c.translate(-cx, -cy); return; } if (Entradas.ehP(t.ch.k)) return Entradas.noToken(c, t, cx, cy, r, u, t.ch.k);
     if (t.ch.k === 'chao') { const tr = Math.sin(performance.now() / 22) * r * 0.05 * (1 - u); c.beginPath(); c.rect(cx - r * 2, cy - r * 4, r * 4, r * 5.05); c.clip(); c.translate(tr, (1 - f) * r * 2.1); }
     else if (t.ch.k === 'ceu') { const q = Math.min(1, u / 0.6); c.translate(0, -(1 - q * q) * r * 14); if (u > 0.6) { const k = Math.sin((u - 0.6) / 0.4 * Math.PI) * 0.16; c.translate(cx, cy + r); c.scale(1 + k, 1 - k); c.translate(-cx, -cy - r); } }
     else { c.globalAlpha *= Math.min(1, u * 1.4); const k = 0.35 + 0.65 * f; c.translate(cx, cy + r); c.scale(t.ch.k === 'raizes' ? k : 1, k); c.translate(-cx, -cy - r); }
   }
-  const limpa = v => (v && typeof v === 'object' && Number.isFinite(v.nt) ? Object.assign({ nt: v.nt }, CHEGA[v.k] ? { k: v.k } : null, typeof v.m === 'string' && (v.m === 'erguido' || Marcas.TIPOS[v.m]) && v.m !== 'cenario' ? { m: v.m } : null, /^#[0-9a-f]{6}$/i.test(v.c || '') ? { c: v.c } : null) : null);
+  const limpa = v => (v && typeof v === 'object' && Number.isFinite(v.nt) ? Object.assign({ nt: v.nt }, CHEGA[v.k] ? { k: v.k } : null, typeof v.m === 'string' && (v.m === 'erguido' || Marcas.TIPOS[v.m]) && v.m !== 'cenario' ? { m: v.m } : null, /^#[0-9a-f]{6}$/i.test(v.c || '') ? { c: v.c } : null, v.s ? { s: 1 } : null) : null);
   // o que o token da invocação guarda: como chega e a marca que deixa
   function chegada(hab, sp) {
-    const k = sp.inv.ch || '', cor = /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? hab.cor : '', m = hab.mk === 'nada' ? '' : hab.mk || { chao: 'erguido', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k] || Marcas.toqueDe(hab, false, sp) || '';
-    return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && cor ? { c: cor } : null) : undefined;
+    const k = sp.inv.ch || '', cor = /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? hab.cor : '', m = hab.mk === 'nada' ? '' : hab.mk || { chao: 'erguido', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k] || (Entradas.ehP(k) && PORTAIS[k.slice(2)][4][0]) || Marcas.toqueDe(hab, false, sp) || '';
+    return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && (cor || Entradas.ehP(k)) ? { c: Entradas.ehP(k) ? PORTAIS[k.slice(2)][1] : cor } : null) : undefined;
   }
-  return { OBRA, CHEGA, obraDe, noToken, ativo, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
+  return { OBRA, CHEGA, obraDe, noToken, ativo, fase, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
 })();

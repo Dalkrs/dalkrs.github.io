@@ -5004,3 +5004,10 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - O Eco: `baixo()` guarda as ondas por portal; cada anel redesenha o chão esticado. Só conta token que quem olha enxerga (`tokShown`).
 - `tokNaoSumiu(t)` em `07-app.js`: o desenho do token agora respeita `invisReal`, `banido` e a armadilha armada na tela do jogador.
 - Teste: `src/cenas/test/lote469.js`.
+
+### Lote 470: por onde o token entra
+
+- `10i9l-entradas.js`: 31 entradas (5 antigas refeitas + `p:<portal>`). O token guarda `t.ch = { k, nt, m, c, s }`; `s` é indo embora. O relógio é o `ChaoAberto.fase(t)`; nada fica em `sc.por`.
+- `Entradas.entrar(ids, k)`, `sair(ids, k)`, `abrir(ids)` (menu do botão direito) e `campo()` (o botão que abre a grade).
+- Chefe: `Chefe.entradaDeCinema(id)` mostra a cartela e depois abre a fenda. Invocação: `sp.inv.ch` na Oficina, com troca na janela da habilidade.
+- Teste: `src/cenas/test/lote470.js`.

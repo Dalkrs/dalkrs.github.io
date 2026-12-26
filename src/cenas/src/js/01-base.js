@@ -1204,7 +1204,7 @@ function chefeLimpo(c) {
   if (/^[a-z]{2,14}$/.test(c.fxp || '')) o.fxp = c.fxp;
   if (c.semImp) o.semImp = 1;
   if (c.semFase) o.semFase = 1;
-  if (/^(ceu|chao|circulo|sombra|raizes)$/.test(c.entk || '')) o.entk = c.entk;
+  if (/^(ceu|chao|circulo|sombra|raizes|p:[a-z]{3,14})$/.test(c.entk || '')) o.entk = c.entk;
   if (c.rfx && typeof c.rfx === 'object') { const f = {}; for (const k of Object.keys(c.rfx).slice(0, 60)) { const v = c.rfx[k]; if (Array.isArray(v) && /^[a-z]{2,14}$/.test(v[0] || '')) f[k.slice(0, 160)] = [v[0], clamp(Number(v[1]) || 1.5, 0.5, 10)]; } if (Object.keys(f).length) o.rfx = f; }
   if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
   for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];

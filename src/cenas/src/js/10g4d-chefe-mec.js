@@ -323,7 +323,7 @@ const ChefeMec = (() => {
         K.toggle('cme-esc', !!t.hidden, x => { Store.tx(x ? 'Esconder o chefe' : 'Mostrar o chefe', () => Store.upd('tokens', t.id, { hidden: x })); pintar(); }, 'Escondido dos jogadores (aparece na entrada de cinema)'),
         K.field('Título', h('input', { class: 'in', id: 'cme-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => mudaC({ tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
         K.field('A barra em gomos de', K.seg('cme-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => mudaC({ seg: Number(x) }, 'Gomos da barra')), 'stack'),
-        K.field('Como ele entra no mapa (na Entrada de cinema)', K.seg('cme-entk', c.entk || '', [['', 'Só aparece'], ['ceu', 'Cai do céu'], ['chao', 'Sai do chão'], ['circulo', 'Círculo mágico'], ['sombra', 'Das sombras'], ['raizes', 'Das raízes']], x => mudaC({ entk: x || undefined }, 'Entrada do chefe')), 'stack'),
+        Entradas.campo('cme-entk', 'Por onde ele entra (na Entrada de cinema)', c.entk || '', x => mudaC({ entk: x || undefined }, 'Entrada do chefe')),
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),
         K.field('Som da entrada', K.seg('cme-som', c.som || 'tambores', SONS_MOMENTO.map(x => [x.id, x.n]), x => mudaC({ som: x }, 'Som da entrada')), 'stack'),
       ];

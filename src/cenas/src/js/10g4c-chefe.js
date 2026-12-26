@@ -169,6 +169,13 @@ const Chefe = (() => {
     return true;
   }
 
+  /* (lote 470) a entrada: primeiro a cartela com o nome; quando ela está saindo, ele chega pela fenda (ou como o mestre escolheu) */
+  function entradaDeCinema(id, k) {
+    const t = Store.get('tokens', id); if (!t || !t.chefe || !isGM()) return; const n = Date.now(), por = k === undefined ? t.chefe.entk || '' : k, p = x => ({ chefe: Object.assign({}, x.chefe, { ent: n, off: undefined }, novoAviso(x, 'ent')) });
+    if (!por || !App.anim) { Entradas.entrar([id], por, p); return; }
+    const cena = Store.S.current; Store.tx('Entrada do chefe', () => Store.upd('tokens', id, Object.assign({ hidden: true }, p(t)))); setTimeout(() => { if (Store.S.current === cena) Entradas.entrar([id], por); }, 2600);
+  }
+
   /* ---------------- o roteiro ---------------- */
   function golpes(sc, t) {
     const fs = (sc.fases || []).filter(f => f && f.feita), ult = fs[fs.length - 1];
@@ -194,7 +201,7 @@ const Chefe = (() => {
     const g = golpes(Store.scene(), t);
     return K.secR('s-chefe', 'Chefe', true, c.tit || 'a barra grande',
       h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
-        K.btn('Entrada de cinema', () => { const n = Date.now(), ch = ChefeFx.chegada(t); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, Object.assign({ hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) }, ch ? { ch } : null))); ChefeFx.entrou(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
+        K.btn('Entrada de cinema', () => { entradaDeCinema(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
       ChefeArena.painel(t, K),
       h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
@@ -237,5 +244,5 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { entradaDeCinema, novoAviso, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

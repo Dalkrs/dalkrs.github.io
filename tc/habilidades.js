@@ -139,7 +139,34 @@
     ['estacas', 'Estacas', 'estacas', 'O chão falso com pontas'], ['fio', 'Fio com guizos', 'guizos', 'Faz barulho e avisa'],
   ]);
   // (lote 435) como a invocação aparece no mapa
-  const CHEGADAS = Object.freeze([['', 'Só aparece', ''], ['chao', 'Sai do chão', 'o chão racha, a terra voa'], ['ceu', 'Cai do céu', 'abre uma cratera'], ['circulo', 'Círculo mágico', 'aparece dentro dele'], ['sombra', 'Das sombras', 'sai de uma mancha escura'], ['raizes', 'Das raízes', 'brota do mato']]);
+  const CHEGADAS = Object.freeze([['', 'Só aparece', ''], ['chao', 'Sai do chão', 'o chão racha, a terra voa'], ['ceu', 'Cai do céu', 'abre uma cratera'], ['circulo', 'Círculo mágico', 'aparece dentro dele'], ['sombra', 'Das sombras', 'sai de uma mancha escura'], ['raizes', 'Das raízes', 'brota do mato'],
+    // (lote 470) por uma fenda: os portais das Cenas (10i9l). A fenda se fecha sozinha
+    ["p:infernal", "Demoníaco", "sobe de dentro da fenda"],
+    ["p:necrotico", "Necrótico", "sobe de dentro da fenda"],
+    ["p:selva", "Selva voraz", "sobe de dentro da fenda"],
+    ["p:micelio", "Micélio", "sobe de dentro da fenda"],
+    ["p:abissal", "Abissal", "sobe de dentro da fenda"],
+    ["p:dunas", "Dunas", "sobe de dentro da fenda"],
+    ["p:carne", "Carne viva", "sobe de dentro da fenda"],
+    ["p:teia", "Teia", "desce pendurado num fio"],
+    ["p:fios", "Fios da Tecelã", "desce pendurado num fio"],
+    ["p:celestial", "Celestial", "desce numa coluna de luz"],
+    ["p:espirito", "Espiritual", "desce numa coluna de luz"],
+    ["p:tempestade", "Tempestade", "aparece no clarão do raio"],
+    ["p:estelar", "Estelar", "cai do alto em chamas"],
+    ["p:vazio", "Vazio", "sai girando do meio"],
+    ["p:arcano", "Arcano", "sai girando do meio"],
+    ["p:dimensional", "Dimensional", "se monta pedaço por pedaço"],
+    ["p:residuo", "Resíduo de Iroma", "se monta pedaço por pedaço"],
+    ["p:enxame", "Enxame", "se monta pedaço por pedaço"],
+    ["p:espelho", "Espelho", "o reflexo aparece antes dele"],
+    ["p:glacial", "Glacial", "o gelo se quebra e ele está dentro"],
+    ["p:tinta", "Tinta", "é pintado no ar"],
+    ["p:relogio", "Relógio partido", "chega aos trancos, como um ponteiro"],
+    ["p:luaolho", "Lua do Olho", "um olho se abre e ele está lá"],
+    ["p:pesadelo", "Pesadelo", "atravessa uma porta"],
+    ["p:eco", "Eco de Volkhum'Pan", "vibra até ficar nítido"],
+    ["p:karvevas", "Dimensão de Karvevas", "está atrás de uma carta que vira"]]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];

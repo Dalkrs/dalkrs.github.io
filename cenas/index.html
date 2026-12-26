@@ -2172,6 +2172,10 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .ge-lins { max-height: 34vh; overflow-y: auto; }
 /* (lote 469) os portais em grupos */
 .por-j span { display: flex; flex-direction: column; min-width: 0; } .por-j small { font-size: 14px; font-weight: 400; opacity: .82; }
+
+/* (lote 470) as entradas */
+.ent-c, .ent-g { display: flex; flex-direction: column; gap: 8px; } .ent-g .ge-abas { flex-wrap: wrap; } .ent-g .ge-aba { font-size: 14px; min-height: 36px; padding: 0 8px; }
+.ent-c .ent-g .por-j { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); max-height: 250px; overflow: auto; } .ent-c .ent-g .por-j button { min-height: 50px; font-size: 14px; padding: 6px 8px; } .ent-c .ent-g .por-j i { width: 24px; height: 24px; border-width: 3px; } .ent-c .ent-g small { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -3436,7 +3440,7 @@ function chefeLimpo(c) {
   if (/^[a-z]{2,14}$/.test(c.fxp || '')) o.fxp = c.fxp;
   if (c.semImp) o.semImp = 1;
   if (c.semFase) o.semFase = 1;
-  if (/^(ceu|chao|circulo|sombra|raizes)$/.test(c.entk || '')) o.entk = c.entk;
+  if (/^(ceu|chao|circulo|sombra|raizes|p:[a-z]{3,14})$/.test(c.entk || '')) o.entk = c.entk;
   if (c.rfx && typeof c.rfx === 'object') { const f = {}; for (const k of Object.keys(c.rfx).slice(0, 60)) { const v = c.rfx[k]; if (Array.isArray(v) && /^[a-z]{2,14}$/.test(v[0] || '')) f[k.slice(0, 160)] = [v[0], clamp(Number(v[1]) || 1.5, 0.5, 10)]; } if (Object.keys(f).length) o.rfx = f; }
   if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
   for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];
@@ -25040,7 +25044,7 @@ const Render = (() => {
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
     if (sc.por) try { PortaisArte.torce(c, ctx.canvas, sc); } catch (e) { console.warn(e); }      // (lote 466) o espaço entorta em volta do portal
-    if (sc.doms || sc.quedas || sc.por || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
+    if (sc.doms || sc.quedas || sc.por || ChaoAberto.ativo() || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
@@ -25051,7 +25055,7 @@ const Render = (() => {
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
     for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
     for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); }      // (lote 133) a roupa: a capa atrás, o resto por cima
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) drawTokenTop(c, tk, sc, px);
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !Entradas.oculto(tk)) drawTokenTop(c, tk, sc, px);
     if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }
     if (typeof ChefeArena !== 'undefined') { try { ChefeArena.desenhar(c, sc); } catch (e) { console.error(e); } }      // (lote 415) as correntes e os ícones da arena do chefe      // (lote 391) o aviso, o impacto, o chão que racha
     Rondas.selos(c, sc, px);
@@ -26237,7 +26241,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
-    if (GolpeEsp.ativo()) emPixel(sc, () => GolpeArte.frente(ctx, sc), px, 16);      // (lote 454) os golpes especiais
+    if (GolpeEsp.ativo() || ChaoAberto.ativo()) emPixel(sc, () => { if (GolpeEsp.ativo()) GolpeArte.frente(ctx, sc); Entradas.frente(ctx, sc); }, px, 16);      // (lote 454) os golpes especiais
     // (lote 462) quem está sendo pego por um golpe aparece por cima do efeito; por cima dele, só o que segura na borda (os dedos, os grilhões, o escudo)
     { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
@@ -32328,6 +32332,7 @@ const UI = (() => {
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
+        items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });
         items.push({ label: allLocked ? 'Destravar posição' : 'Travar posição', icon: allLocked ? 'unlock' : 'lock', run: () => Store.tx(allLocked ? 'Destravar token' : 'Travar token', () => toks.forEach(t => Store.upd('tokens', t.id, { locked: !allLocked }))) });
         items.push('-', { label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel },
@@ -59583,6 +59588,13 @@ const Chefe = (() => {
     return true;
   }
 
+  /* (lote 470) a entrada: primeiro a cartela com o nome; quando ela está saindo, ele chega pela fenda (ou como o mestre escolheu) */
+  function entradaDeCinema(id, k) {
+    const t = Store.get('tokens', id); if (!t || !t.chefe || !isGM()) return; const n = Date.now(), por = k === undefined ? t.chefe.entk || '' : k, p = x => ({ chefe: Object.assign({}, x.chefe, { ent: n, off: undefined }, novoAviso(x, 'ent')) });
+    if (!por || !App.anim) { Entradas.entrar([id], por, p); return; }
+    const cena = Store.S.current; Store.tx('Entrada do chefe', () => Store.upd('tokens', id, Object.assign({ hidden: true }, p(t)))); setTimeout(() => { if (Store.S.current === cena) Entradas.entrar([id], por); }, 2600);
+  }
+
   /* ---------------- o roteiro ---------------- */
   function golpes(sc, t) {
     const fs = (sc.fases || []).filter(f => f && f.feita), ult = fs[fs.length - 1];
@@ -59608,7 +59620,7 @@ const Chefe = (() => {
     const g = golpes(Store.scene(), t);
     return K.secR('s-chefe', 'Chefe', true, c.tit || 'a barra grande',
       h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
-        K.btn('Entrada de cinema', () => { const n = Date.now(), ch = ChefeFx.chegada(t); Store.tx('Entrada do chefe', () => Store.upd('tokens', t.id, Object.assign({ hidden: false, chefe: Object.assign({}, Store.get('tokens', t.id).chefe, { ent: n }, novoAviso(t, 'ent')) }, ch ? { ch } : null))); ChefeFx.entrou(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
+        K.btn('Entrada de cinema', () => { entradaDeCinema(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
       ChefeArena.painel(t, K),
       h('div', { class: 'row' }, K.btn('Avisar um golpe…', () => marcar(t, 2), { kind: 'small', id: 'cf-aviso', title: 'Clique no mapa: a área fica vermelha para todos até a próxima vez do chefe' }),
@@ -59651,7 +59663,7 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { entradaDeCinema, novoAviso, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();
 /* ---------------------------------------------------------------
    10g4d. CHEFE — as mecânicas e o editor (lote 414)
@@ -59978,7 +59990,7 @@ const ChefeMec = (() => {
         K.toggle('cme-esc', !!t.hidden, x => { Store.tx(x ? 'Esconder o chefe' : 'Mostrar o chefe', () => Store.upd('tokens', t.id, { hidden: x })); pintar(); }, 'Escondido dos jogadores (aparece na entrada de cinema)'),
         K.field('Título', h('input', { class: 'in', id: 'cme-tit', maxlength: 60, value: c.tit || '', placeholder: 'ex.: O Devorador de Estrelas', onchange: e => mudaC({ tit: e.target.value.trim() || undefined }, 'Título do chefe') }), 'stack'),
         K.field('A barra em gomos de', K.seg('cme-seg', String(c.seg || 10), [['5', '20%'], ['10', '10%'], ['20', '5%']], x => mudaC({ seg: Number(x) }, 'Gomos da barra')), 'stack'),
-        K.field('Como ele entra no mapa (na Entrada de cinema)', K.seg('cme-entk', c.entk || '', [['', 'Só aparece'], ['ceu', 'Cai do céu'], ['chao', 'Sai do chão'], ['circulo', 'Círculo mágico'], ['sombra', 'Das sombras'], ['raizes', 'Das raízes']], x => mudaC({ entk: x || undefined }, 'Entrada do chefe')), 'stack'),
+        Entradas.campo('cme-entk', 'Por onde ele entra (na Entrada de cinema)', c.entk || '', x => mudaC({ entk: x || undefined }, 'Entrada do chefe')),
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),
         K.field('Som da entrada', K.seg('cme-som', c.som || 'tambores', SONS_MOMENTO.map(x => [x.id, x.n]), x => mudaC({ som: x }, 'Som da entrada')), 'stack'),
       ];
@@ -60433,11 +60445,6 @@ const ChefeFx = (() => {
   function final(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t)) nele(E(t.chefe.fxp) ? t.chefe.fxp : 'explosao', t, null, 8); }, 0); }
   // a fase nova e a fúria: o chão em volta do chefe
   function pulso(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t) && !t.chefe.semFase && !t.hidden && t.chefe.fxp !== 'nada') nele(E(t.chefe.fxp) ? t.chefe.fxp : 'onda', t, null, (t.size || 1) / 2 + 1.5); }, 0); }
-  /* a entrada de cinema: o boneco chega (cai do céu, sai do chão…) e o chão sofre quando ele chega */
-  const ENTRA = { ceu: ['onda', 420], chao: ['abre', 0], circulo: ['circulo', 0], sombra: ['sombra', 0], raizes: ['raizes', 0] };
-  const chegada = t => { const c = (Store.get('tokens', t.id) || t).chefe || {}; return c.entk ? { k: c.entk, nt: Date.now() } : null; };
-  function entrou(bid) { const t = doChefe(bid), x = t && ENTRA[t.chefe.entk]; if (!x) return; Render.request(); if (liga(t)) setTimeout(() => { const k = doChefe(bid); if (k) nele(x[0], k, null, (k.size || 1) / 2 + 0.4); }, x[1]); }
-
   /* ---------------- os campos do "Montar o chefe" ---------------- */
   // um botão que mostra o efeito de agora; o clique abre a grade
   function campo(pre, rot, v, auto, aoMudar) {
@@ -60465,7 +60472,7 @@ const ChefeFx = (() => {
           ab ? h('div', { class: 'efm-aba' }, EfeitosMestre.grade({ pre, nenhum: [['', 'Sem efeito']], sel: () => (v ? v[0] : ''), aoEscolher: x => poe(g, x ? [x, v ? v[1] : 1.5] : null) })) : null].filter(Boolean)); };
         pinta(); return cx; }));
   }
-  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, chegada, entrou, campoGeral, campoMec, campoRoteiro };
+  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
 })();
 /* ---------------------------------------------------------------
    10g5. CAMPO — o campo de batalha (lote 18)
@@ -69383,7 +69390,7 @@ passos();
         if (l.length) { f.x1 = l[0][0]; f.y1 = l[0][1]; if (pl.hab.el === 'TROVAO') f.an = 'raioceu'; if (l.length > 1) f.cad = l.slice(1); }
       }
       // (lote 435) quem sai do chão (ou cai do céu) e a construção que sobe: a terra voa ali; na muralha, ao longo dela
-      if (!pl.hab.an && pl.sp && pl.sp.inv && pl.sp.inv.ch) { f.an = ChaoAberto.ANIM[pl.sp.inv.ch] || an; f.r = Math.max(1, (pl.sp.inv.tam || 1) * 0.75); if (f.x1 == null) { f.x1 = pl.x; f.y1 = pl.y; } }
+      if (!pl.hab.an && pl.sp && pl.sp.inv && pl.sp.inv.ch && !Entradas.ehP(pl.sp.inv.ch)) { f.an = ChaoAberto.ANIM[pl.sp.inv.ch] || an; f.r = Math.max(1, (pl.sp.inv.tam || 1) * 0.75); if (f.x1 == null) { f.x1 = pl.x; f.y1 = pl.y; } }
       const obra = !pl.hab.an && ChaoAberto.obraDe(pl.sp);
       if (obra && obra !== 'domo') {
         f.an = 'erguer'; f.r = 0; f.c = { gelo: '#9fd8f4', sombra: '#5a3a7a', ossos: '#d8c8a0' }[obra] || '#a8845a'; let l = [[pl.x, pl.y]];
@@ -69620,6 +69627,7 @@ passos();
     if (sp.z) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.zona, onchange: ev => { esc.zona = ev.target.checked; } }), h('span', { text: `Pôr a zona ${(FX.P[sp.z.fx] || {}).n || sp.z.fx} (${sp.z.t} turno${sp.z.t === 1 ? '' : 's'})` })));
     if (sp.sv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', id: 'ha-sv', checked: esc.sv !== false, onchange: ev => { esc.sv = ev.target.checked; } }), h('span', { text: 'Dar a sobrevida: ' + (sp.sv.k === 'p' ? sp.sv.v + '% da Vida máxima' : sp.sv.v) + ({ si: ' em ' + nomeDe(de), alvos: ' nos alvos marcados', ambos: ' em ' + nomeDe(de) + ' e nos alvos marcados' }[sp.sv.em] || '') + (sp.sv.dur > 0 ? ' (' + sp.sv.dur + ' rodadas)' : sp.sv.dur < 0 ? ' (até o fim do combate)' : '') })));      // (lote 412)
     if (sp.inv) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.inv, onchange: ev => { esc.inv = ev.target.checked; } }), h('span', { text: sp.inv.clone ? `Pôr ${sp.inv.n} clone${sp.inv.n === 1 ? '' : 's'} de ${nomeDe(de)} (${sp.inv.t} turnos)` : `Pôr ${sp.inv.n} × ${sp.inv.nome} (${sp.inv.t} turnos)` })));
+    if (sp.inv && !sp.inv.clone && isGM()) extra.push(Entradas.campo('ha-ent', 'Por onde ela entra (só desta vez)', esc.invCh === undefined ? sp.inv.ch || '' : esc.invCh, k => { esc.invCh = k; }));      // (lote 470)
     // (lote 199) a ilusão do Feiticeiro: um token ao lado de quem falhou, que só ele (o dono dele) e o mestre veem
     if (sp.il) extra.push(h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: esc.il, onchange: ev => { esc.il = ev.target.checked; } }), h('span', { text: `Pôr a ilusão: ${sp.il.copia ? (sp.il.n || 1) + ' cópia' + ((sp.il.n || 1) === 1 ? '' : 's') + ' de ' + nomeDe(de) : sp.il.nome} ao lado de quem falhou (só ele vê, ${sp.il.t || 1} turno${(sp.il.t || 1) === 1 ? '' : 's'})` })));
     if ((sp.tira || []).length) extra.push(h('div', { class: 'ha-nota', text: `Sai dos alvos: ${sp.tira.map(condTxt).join(', ')}.` }));
@@ -69764,7 +69772,7 @@ passos();
           // (lote 382) o token guarda o id da imagem (Assets), não o endereço: registra o endereço e usa o id
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
-          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, sp), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
+          const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, esc.invCh === undefined ? sp : Object.assign({}, sp, { inv: Object.assign({}, sp.inv, { ch: esc.invCh }) })), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
             inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
             notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
@@ -70696,7 +70704,7 @@ const ChaoAberto = (() => {
   function daChegada(sc, t) {
     const [x, y] = tokC(t, sc), z = Math.max(0.25, t.size || 1), c = sc.cell, m = t.ch.m; if (!m) return null;
     if (m === 'erguido') return novo(x, y, c * (z * 0.42 + 0.08), { m, e: 'pedra', bur: 1 });
-    return [m, x, y, c * (z / 2 + (m === 'cratera' ? 0.35 : 0.45)), t.ch.c ? { c: t.ch.c } : null];
+    return [m, x, y, c * (z / 2 + (m === 'cratera' ? 0.35 : 0.45)), Object.assign(t.ch.c ? { c: t.ch.c } : {}, Entradas.ehP(t.ch.k) ? Entradas.prazo(sc) : null)];
   }
   // o que entrou e o que saiu neste passo → grava as marcas (dentro de um Store.tx)
   function acertar(ops, inv) {
@@ -70722,28 +70730,32 @@ const ChaoAberto = (() => {
   Store.on('commit', e => { if (e.remote && e.sceneId === Store.S.current && isGM() && importa(e.ops)) { const ops = e.ops.slice(); setTimeout(() => Store.tx('O chão se abre', () => acertar(ops)), 0); } });
 
   /* ---------------- a chegada do boneco (em cada aparelho) ---------------- */
-  const vistos = new Set(), chega = new Map(), DUR = { chao: 1000, ceu: 620, circulo: 900, sombra: 900, raizes: 1000 }; let cenaVista = null;
-  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - (a.t0 || a.em + 5000) > a.d) chega.delete(id); return chega.size > 0; };
+  const vistos = new Set(), chega = new Map(); let cenaVista = null;
+  const ativo = () => { const n = performance.now(); for (const [id, a] of chega) if (n - (a.t0 || a.em + 5000) > a.d + (a.s ? 4000 : 0)) chega.delete(id); return chega.size > 0 || Entradas.ativo(); };
+  // (lote 470) em que ponto está a chegada deste token: { u: 0 a 1 } (indo embora, de 1 a 0)
+  const fase = t => { const a = t.ch && chega.get(t.id); if (!a) return null; if (!a.t0) a.t0 = performance.now(); const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)); return { u: a.s ? 1 - u : u, s: a.s }; };
+  let vivas = new Map();      // as invocações da cena, para saber quem acabou
   // (lote 452) sem comparar os relógios dos aparelhos: conta o que chegou com a cena já aberta
   function olha(sc) {
     if (!sc) return; const nova = sc.id !== cenaVista; cenaVista = sc.id;
-    for (const t of sc.tokens) if (t.ch) { const kv = t.id + ':' + t.ch.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && DUR[t.ch.k] && App.anim && !document.hidden) chega.set(t.id, { em: performance.now(), t0: 0, d: DUR[t.ch.k] }); }
+    for (const t of sc.tokens) if (t.ch) { const kv = t.id + ':' + t.ch.nt; if (vistos.has(kv)) continue; vistos.add(kv); if (!nova && CHEGA[t.ch.k] && App.anim && !document.hidden) chega.set(t.id, { em: performance.now(), t0: 0, d: Entradas.dur(t), s: t.ch.s }); }
+    const ag = new Map(); for (const t of sc.tokens) if (t.inv && t.ch && t.ch.k) ag.set(t.id, t); if (!nova) for (const [id, t] of vivas) if (!ag.has(id) && !sc.tokens.some(k => k.id === id)) Entradas.foi(t, sc); vivas = ag;
   }
   function noToken(c, t, cx, cy, r) {
     if (!t.ch) return;
     const a = chega.get(t.id); if (!a) return; if (!a.t0) a.t0 = performance.now();
-    const u = Math.max(0, Math.min(1, (performance.now() - a.t0) / a.d)), f = 1 - Math.pow(1 - u, 3); if (u >= 1) return;
+    const u = fase(t).u, f = 1 - Math.pow(1 - u, 3); if (u >= 1) return; if (a.s && u <= 0) { c.translate(cx, cy); c.scale(0.0001, 0.0001); c.translate(-cx, -cy); return; } if (Entradas.ehP(t.ch.k)) return Entradas.noToken(c, t, cx, cy, r, u, t.ch.k);
     if (t.ch.k === 'chao') { const tr = Math.sin(performance.now() / 22) * r * 0.05 * (1 - u); c.beginPath(); c.rect(cx - r * 2, cy - r * 4, r * 4, r * 5.05); c.clip(); c.translate(tr, (1 - f) * r * 2.1); }
     else if (t.ch.k === 'ceu') { const q = Math.min(1, u / 0.6); c.translate(0, -(1 - q * q) * r * 14); if (u > 0.6) { const k = Math.sin((u - 0.6) / 0.4 * Math.PI) * 0.16; c.translate(cx, cy + r); c.scale(1 + k, 1 - k); c.translate(-cx, -cy - r); } }
     else { c.globalAlpha *= Math.min(1, u * 1.4); const k = 0.35 + 0.65 * f; c.translate(cx, cy + r); c.scale(t.ch.k === 'raizes' ? k : 1, k); c.translate(-cx, -cy - r); }
   }
-  const limpa = v => (v && typeof v === 'object' && Number.isFinite(v.nt) ? Object.assign({ nt: v.nt }, CHEGA[v.k] ? { k: v.k } : null, typeof v.m === 'string' && (v.m === 'erguido' || Marcas.TIPOS[v.m]) && v.m !== 'cenario' ? { m: v.m } : null, /^#[0-9a-f]{6}$/i.test(v.c || '') ? { c: v.c } : null) : null);
+  const limpa = v => (v && typeof v === 'object' && Number.isFinite(v.nt) ? Object.assign({ nt: v.nt }, CHEGA[v.k] ? { k: v.k } : null, typeof v.m === 'string' && (v.m === 'erguido' || Marcas.TIPOS[v.m]) && v.m !== 'cenario' ? { m: v.m } : null, /^#[0-9a-f]{6}$/i.test(v.c || '') ? { c: v.c } : null, v.s ? { s: 1 } : null) : null);
   // o que o token da invocação guarda: como chega e a marca que deixa
   function chegada(hab, sp) {
-    const k = sp.inv.ch || '', cor = /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? hab.cor : '', m = hab.mk === 'nada' ? '' : hab.mk || { chao: 'erguido', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k] || Marcas.toqueDe(hab, false, sp) || '';
-    return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && cor ? { c: cor } : null) : undefined;
+    const k = sp.inv.ch || '', cor = /^#[0-9a-f]{6}$/i.test(hab.cor || '') ? hab.cor : '', m = hab.mk === 'nada' ? '' : hab.mk || { chao: 'erguido', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k] || (Entradas.ehP(k) && PORTAIS[k.slice(2)][4][0]) || Marcas.toqueDe(hab, false, sp) || '';
+    return k || m ? Object.assign({ nt: Date.now() }, k ? { k } : null, m ? { m } : null, m === 'circulo' && (cor || Entradas.ehP(k)) ? { c: Entradas.ehP(k) ? PORTAIS[k.slice(2)][1] : cor } : null) : undefined;
   }
-  return { OBRA, CHEGA, obraDe, noToken, ativo, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
+  return { OBRA, CHEGA, obraDe, noToken, ativo, fase, olha, limpa, chegada, ANIM: { chao: 'erguer', ceu: 'queda', circulo: 'selo', sombra: 'selo', raizes: 'brotar' } };
 })();
 /* ---------------------------------------------------------------
    10i4. OS EFEITOS ESPECIAIS DAS HABILIDADES (lote 322)
@@ -73698,6 +73710,7 @@ const GolpeArteMais = (() => {
   function chao(x, sc, c, t, idade) {
     for (const d of sc.doms || []) if (DOMINIOS[d.t]) GolpeArteCena.fundo(x, sc, d, c, t, idade(d));      // (lote 460) os cenários moram em 10i9e
     if (sc.por) try { PortaisArte.chao(x, sc, c, t, idade); } catch (e) { console.warn(e); }      // (lote 466)
+    try { Entradas.atras(x, sc, c, t); } catch (e) { console.warn(e); }      // (lote 470)
     for (const u of sc.quedas || []) {
       const n = Math.min(1, (idade(u) + 1) / 6000), R = u.r * c * (0.45 + 0.55 * n) * (1 + (G.calmo() ? 0 : Math.sin(t * 3) * 0.02)); x.globalAlpha = 1; x.fillStyle = 'rgba(8,6,14,0.30)'; x.beginPath(); x.arc(u.x, u.y, R, 0, TAU); x.fill(); x.fillStyle = 'rgba(8,6,14,0.7)'; x.beginPath(); x.arc(u.x, u.y, R * 0.72, 0, TAU); x.fill();
       const N = 16; for (let i = 0; i < N; i++) { const a = i / N * TAU + (G.calmo() ? 0 : t * 0.4); quad(x, u.x + Math.cos(a) * u.r * c, u.y + Math.sin(a) * u.r * c, c * 0.17, i % 2 ? u.c : '#ffffff', 1); }
@@ -74730,6 +74743,143 @@ const Fronteira = (() => {
     }
   }
   return { desenhar, tipo, NOME, pontos };
+})();
+/* ---------------------------------------------------------------
+   10i9l. AS ENTRADAS (lote 470). De onde o token sai: os 5 jeitos de antes (chão, céu, círculo, sombras, raízes), refeitos em pixel, e
+   uma fenda de cada portal ('p:' + o portal). A fenda abre, ele sai do jeito daquele lugar e ela se fecha sozinha: nada fica em
+   sc.por. No chão sobra uma mancha por 2 rodadas, só de enfeite.
+   · Quem guarda é o token: t.ch = { k, m, c, nt, s }; s: está indo embora (o filme ao contrário; no fim o mestre esconde o token).
+   · O relógio de cada aparelho é o do 10i3c (ChaoAberto.fase). A invocação que acaba também volta por onde veio (os fantasmas).
+   · entrar(ids, k) e sair(ids, k) servem para qualquer token; abrir(ids) é a janela de escolher.
+   --------------------------------------------------------------- */
+const Entradas = (() => {
+  const { h1, quad, disco, anel, raios, poli, risco, elip, caixa } = PortalKit, G = GolpeArte, { estouro, poeira } = G, sen = Math.sin, cos = Math.cos;
+  const T = id => (id ? Store.get('tokens', id) : null), ehP = k => typeof k === 'string' && k.slice(0, 2) === 'p:' && !!PORTAIS[k.slice(2)], jDe = k => k.slice(2);
+  // como o boneco sai: sobe do chão, desce por um fio, desce na luz, cai em chamas, gira, se monta aos pedaços…
+  const JEITO = { infernal: 'sobe', necrotico: 'sobe', selva: 'sobe', micelio: 'sobe', abissal: 'sobe', dunas: 'sobe', carne: 'sobe', teia: 'fio', fios: 'fio', celestial: 'luz', espirito: 'luz', tempestade: 'raio', estelar: 'cai', vazio: 'gira', arcano: 'gira', dimensional: 'monta', residuo: 'monta', enxame: 'monta', espelho: 'espelho', glacial: 'gelo', tinta: 'pincel', relogio: 'ponteiro', luaolho: 'palpebra', pesadelo: 'porta', eco: 'eco', karvevas: 'carta' };
+  const DIZ = { sobe: 'sobe de dentro da fenda', fio: 'desce pendurado num fio', luz: 'desce numa coluna de luz', raio: 'aparece no clarão do raio', cai: 'cai do alto em chamas', gira: 'sai girando do meio', monta: 'se monta pedaço por pedaço', espelho: 'o reflexo aparece antes dele', gelo: 'o gelo se quebra e ele está dentro', pincel: 'é pintado no ar', ponteiro: 'chega aos trancos, como um ponteiro', palpebra: 'um olho se abre e ele está lá', porta: 'atravessa uma porta', eco: 'vibra até ficar nítido', carta: 'está atrás de uma carta que vira' };
+  const ALTO = new Set(['fio', 'luz', 'raio', 'cai']), CLASS = [['chao', 'Sai do chão', '#b08a5a'], ['ceu', 'Cai do céu', '#cfe4ff'], ['circulo', 'Círculo mágico', '#ffd35a'], ['sombra', 'Das sombras', '#7a5ac8'], ['raizes', 'Das raízes', '#7ac05a']];
+  const vale = k => !k || ehP(k) || CLASS.some(q => q[0] === k), nomeDe = k => (!k ? 'Só aparece' : ehP(k) ? PORTAIS[jDe(k)][0] : (CLASS.find(q => q[0] === k) || [0, ''])[1]), dizDe = k => (!k ? 'sem efeito nenhum' : ehP(k) ? DIZ[JEITO[jDe(k)] || 'gira'] : (ChaoAberto.CHEGA[k] || [0, ''])[1]);
+  const dur = t => { const k = t.ch.k; if (ehP(k)) return (t.size || 1) >= 2 ? 2800 : 2100; return { chao: 1500, ceu: 1150, circulo: 1700, sombra: 1500, raizes: 1600 }[k] || 0; };
+  const u01 = v => Math.max(0, Math.min(1, v)), sai = u => u01((u - 0.27) / 0.45);      // quanto do boneco já saiu
+
+  /* ---------------- o boneco ---------------- */
+  function noToken(c, t, cx, cy, r, u, k) {
+    const q = sai(u), f = 1 - Math.pow(1 - q, 3), j = jDe(k), J = JEITO[j] || 'gira', some = () => { c.translate(cx, cy); c.scale(0.0001, 0.0001); c.translate(-cx, -cy); }, em = (sx, sy, an, x, y) => { c.translate(cx + (x || 0), cy + (y || 0)); if (an) c.rotate(an); c.scale(sx, sy); c.translate(-cx, -cy); }; if (q >= 1) return; if (q <= 0) return some();
+    if (J === 'sobe') { c.beginPath(); c.rect(cx - r * 3, cy - r * 5, r * 6, r * 5 + r * 0.75); c.clip(); c.translate(sen(u * 90) * r * 0.05 * (1 - q), (1 - f) * r * 2.2); }
+    else if (J === 'fio') c.translate(sen(u * 22) * r * 0.25 * (1 - q), -(1 - f) * r * 5);
+    else if (J === 'luz') { c.globalAlpha *= Math.min(1, q * 1.8); c.translate(0, -(1 - f) * r * 4.2); }
+    else if (J === 'raio') { if (q < 0.3) return some(); const z = (q - 0.3) / 0.7; c.translate(sen(u * 260) * r * 0.12 * (1 - z), 0); }
+    else if (J === 'cai') { const g = Math.min(1, q / 0.75); c.translate((1 - g * g) * r * 3.2, -(1 - g * g) * r * 9); if (q > 0.75) { const z = sen((q - 0.75) / 0.25 * Math.PI) * 0.22; c.translate(cx, cy + r); c.scale(1 + z, 1 - z); c.translate(-cx, -cy - r); } }
+    else if (J === 'monta') { const N = 7, w = r * 2.4 / N; c.beginPath(); for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (h1(a + 3, b + 7) < q * 1.15) c.rect(cx - r * 1.2 + a * w, cy - r * 1.2 + b * w, w + 0.5, w + 0.5); c.clip(); }
+    else if (J === 'espelho') { if (q < 0.55) { c.globalAlpha *= 0.55 * Math.min(1, q * 4); em(1, -0.9, 0, 0, r * 0.5); } else { const z = (q - 0.55) / 0.45; em(1, -cos(z * Math.PI) * (0.9 + z * 0.1), 0, 0, r * 0.5 * (1 - z)); } }
+    else if (J === 'gelo') { c.globalAlpha *= q < 0.7 ? 0.7 : 1; c.translate(q < 0.7 && q > 0.45 ? sen(u * 300) * r * 0.06 : 0, 0); }
+    else if (J === 'pincel') { c.beginPath(); for (let i = 0; i < 6; i++) { const z = u01(q * 1.7 - i * 0.13), y = cy - r * 1.2 + i * r * 0.4; if (i % 2) c.rect(cx + r * 1.3 - z * r * 2.6, y, z * r * 2.6, r * 0.42); else c.rect(cx - r * 1.3, y, z * r * 2.6, r * 0.42); } c.clip(); }
+    else if (J === 'ponteiro') { const p = Math.min(1, Math.floor(q * 8) / 7); c.globalAlpha *= 0.4 + 0.6 * p; em(1, 1, -(1 - p) * Math.PI, 0, 0); }
+    else if (J === 'palpebra') { c.beginPath(); c.ellipse(cx, cy, r * 1.35, Math.max(0.5, r * 1.35 * f), 0, 0, TAU); c.clip(); }
+    else if (J === 'porta') { c.translate(cx - r * 1.1, cy); c.scale(Math.max(0.02, f), 1); c.translate(-(cx - r * 1.1), -cy); }
+    else if (J === 'eco') { const a = (1 - q) * r * 0.9; c.globalAlpha *= 0.35 + 0.65 * q; c.translate(sen(u * 120) * a, 0); c.scale(1, 1); }
+    else if (J === 'carta') { if (q < 0.5) return some(); em(Math.max(0.03, sen((q - 0.5) * Math.PI)), 1, 0, 0, 0); }
+    else em(Math.max(0.03, f), Math.max(0.03, f), (1 - f) * -5, 0, 0);
+  }
+  // o nome e as barras só aparecem quando ele já saiu
+  const oculto = t => { if (!t.ch) return false; const a = ChaoAberto.fase(t); return !!a && (ehP(t.ch.k) ? sai(a.u) < 0.9 : a.u < 0.5); };
+
+  /* ---------------- a fenda e o chão, embaixo do boneco ---------------- */
+  const raioDe = (t, c) => Math.max(0.55, (t.size || 1) * 0.72 + 0.2) * c;
+  function fenda(x, k, X, Y, R, c, t, u, sd) {      // no alto (deitada, em perspectiva) ou no chão
+    const j = jDe(k), J = JEITO[j] || 'gira', P = PORTAIS[j], g = u < 0.2 ? 1.12 * (1 - Math.pow(1 - u / 0.2, 3)) : u < 0.27 ? 1.12 - 0.12 * (u - 0.2) / 0.07 : u > 0.76 ? Math.max(0, 1 - (u - 0.76) / 0.18) : 1, cima = ALTO.has(J), Yp = cima ? Y - R * 1.1 - c * 1.9 : Y;
+    if (g > 0.02) { x.save(); if (cima) { x.translate(X, Yp); x.scale(1, 0.42); x.translate(-X, -Yp); } PortaisArte.reg.redondo(x, { j, x: X, y: Yp, r: R / c }, c, t, g, sd); x.restore(); }
+    if (u < 0.2) for (let i = 0; i < 24; i++) { const z = u / 0.2, a = h1(i, sd) * TAU + z * 2.4, d = R * 2.1 * (1 - z) * (0.5 + h1(sd, i) * 0.6); quad(x, X + cos(a) * d, Yp + sen(a) * d * (cima ? 0.42 : 1), c * 0.15, i % 2 ? '#ffffff' : P[1], 1); }
+    if (u > 0.9) { const z = (u - 0.9) / 0.1; disco(x, X, Yp, R * 0.35 * (1 - z), '#ffffff', 1); anel(x, X, Yp, R * (0.3 + z), c * 0.16 * (1 - z), P[1], 1); }
+    return Yp;
+  }
+  const VELHO = {
+    chao(x, X, Y, R, c, t, u, sd) { const g = Math.min(1, u * 3), f = u > 0.75 ? 1 - (u - 0.75) * 4 : 1; for (let i = 0; i < 11; i++) { let a = i / 11 * TAU + h1(i, sd) * 0.4, px = X, py = Y; for (let k = 0; k < 4; k++) { a += (h1(i * 5 + k, sd) - 0.5) * 0.9; const d = R * g * 0.42, qx = px + cos(a) * d, qy = py + sen(a) * d; risco(x, px, py, qx, qy, c * 0.17 * (1 - k / 5), '#1a120c'); px = qx; py = qy; } } const l = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, d = R * g * f * (0.85 + h1(i, sd + 2) * 0.35); l.push([X + cos(a) * d, Y + sen(a) * d]); } poli(x, l, '#5a4028'); poli(x, l.map(([a, b]) => [X + (a - X) * 0.84, Y + (b - Y) * 0.84 + c * 0.05]), '#140c08'); },
+    ceu(x, X, Y, R, c, t, u, sd) { const q = Math.min(1, u / 0.6); elip(x, X, Y + R * 0.4, R * (0.35 + q * 0.75), R * (0.2 + q * 0.42), 'rgba(8,6,14,0.5)'); if (u < 0.6) { anel(x, X, Y + R * 0.2, R * (2.1 - q * 1.1), c * 0.08, '#ffffff', 1); } else { const z = (u - 0.6) / 0.4; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + h1(i, sd), d = R * 1.7 * Math.min(1, z * 4); risco(x, X, Y, X + cos(a) * d, Y + sen(a) * d, c * 0.13 * (1 - z * 0.6), '#2a2430'); } anel(x, X, Y, R * (0.8 + z * 1.6), c * 0.26 * (1 - z), '#ffffff', 1); } },
+    circulo(x, X, Y, R, c, t, u, sd, cor) { const g = Math.min(1, u * 3.4) * (u > 0.82 ? 1 - (u - 0.82) / 0.18 : 1), q = R * 1.35 * g, cl = G.clareia(cor, 0.55); disco(x, X, Y, q, 'rgba(12,8,24,0.55)', 1); for (const [k, w, co] of [[1, 0.13, cor], [0.93, 0.05, cl], [0.66, 0.07, cor]]) anel(x, X, Y, q * k, c * w, co, 1); for (const [k, v, n, p] of [[0.92, 1.1, 6, 2], [0.64, -1.7, 5, 2]]) { x.globalAlpha = 1; x.strokeStyle = cl; x.lineWidth = c * 0.05; x.beginPath(); for (let i = 0; i <= n * (n === 6 ? 1 : 1); i++) { const a = i * p / n * TAU + t * v; if (i) x.lineTo(X + cos(a) * q * k, Y + sen(a) * q * k); else x.moveTo(X + cos(a) * q * k, Y + sen(a) * q * k); } x.stroke(); if (n === 6) { x.beginPath(); for (let i = 0; i <= n; i++) { const a = (i * p + 1) / n * TAU + t * v; if (i) x.lineTo(X + cos(a) * q * k, Y + sen(a) * q * k); else x.moveTo(X + cos(a) * q * k, Y + sen(a) * q * k); } x.stroke(); } } for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - t * 0.6, X2 = X + cos(a) * q * 0.8, Y2 = Y + sen(a) * q * 0.8; if (Math.floor(u * 26) >= i) { quad(x, X2, Y2, c * 0.16, cor, 1); quad(x, X2, Y2, c * 0.08, '#ffffff', 1); } } },
+    sombra(x, X, Y, R, c, t, u, sd) { const g = Math.min(1, u * 2.6) * (u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1); for (const [k, co] of [[1.18, '#3a2470'], [1.06, '#120a26'], [0.86, '#04020a']]) { const l = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, d = R * 1.15 * g * k * (0.86 + 0.14 * sen(a * 5 + t * 5) + 0.1 * sen(a * 3 - t * 3 + sd)); l.push([X + cos(a) * d, Y + sen(a) * d * 0.86]); } poli(x, l, co); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + sd, L = R * (1.5 + 0.35 * sen(t * 4 + i * 2)) * g; let px = X + cos(a) * R * 0.8 * g, py = Y + sen(a) * R * 0.7 * g; for (let k = 1; k < 5; k++) { const d = R * 0.8 * g + (L - R * 0.8 * g) * k / 4, b = a + sen(t * 6 + k + i) * 0.13 * k, qx = X + cos(b) * d, qy = Y + sen(b) * d * 0.86; risco(x, px, py, qx, qy, c * 0.2 * (1 - k / 5.5), '#120a26'); px = qx; py = qy; } } },
+    raizes(x, X, Y, R, c, t, u, sd) { const g = Math.min(1, u * 2.4) * (u > 0.85 ? 1 - (u - 0.85) / 0.15 : 1); elip(x, X, Y + R * 0.25, R * 1.1 * g, R * 0.75 * g, '#2a1c10'); elip(x, X, Y + R * 0.2, R * 0.9 * g, R * 0.58 * g, '#4a321c'); for (let i = 0; i < 10; i++) { let a = i / 10 * TAU + h1(i, sd) * 0.5, px = X, py = Y + R * 0.2; for (let k = 0; k < 5; k++) { a += sen(k * 1.7 + i) * 0.35; const d = R * 0.42 * g, qx = px + cos(a) * d, qy = py + sen(a) * d * 0.8, w = c * 0.22 * (1 - k / 6); risco(x, px, py, qx, qy, w * 1.4, '#1c120a'); risco(x, px, py, qx, qy, w * 0.8, '#7a5a34'); px = qx; py = qy; } if (u > 0.3) { disco(x, px, py, c * 0.1, '#3f8a34', 1); quad(x, px - c * 0.03, py - c * 0.04, c * 0.08, '#8ad05a', 1); } } },
+  };
+  const FRENTE = {
+    chao(x, X, Y, R, c, t, u, sd) { for (let i = 0; i < 18; i++) { const z = u * 1.5 - h1(i, 9) * 0.3; if (z <= 0 || z >= 1) continue; const a = h1(i, sd) * TAU, d = R * (0.5 + z * (0.8 + h1(sd, i))), h = sen(z * Math.PI) * R * (1 + h1(i, 4) * 1.6), s = c * (0.13 + h1(i, 6) * 0.17); caixa(x, X + cos(a) * d - s / 2 - c * 0.03, Y + sen(a) * d * 0.8 - h - s / 2 - c * 0.03, s + c * 0.06, s + c * 0.06, '#140c08'); caixa(x, X + cos(a) * d - s / 2, Y + sen(a) * d * 0.8 - h - s / 2, s, s, i % 3 ? '#8a6a44' : '#b89464'); } poeira(x, X, Y + R * 0.5, u * 1.1, R * 1.2, sd); },
+    ceu(x, X, Y, R, c, t, u, sd) { if (u < 0.6) { const q = u / 0.6, y = Y - (1 - q * q) * R * 9; for (let i = 0; i < 7; i++) { const dx = (i - 3) * R * 0.3; risco(x, X + dx, y - R * (1.1 + h1(i, 2)), X + dx, y - R * (3 + h1(i, 5) * 2.6), c * 0.09, i % 2 ? '#ffffff' : '#a8d0ff'); } } else { const z = (u - 0.6) / 0.4; estouro(x, X, Y, R * 1.7, z, '#ffffff', c, sd); poeira(x, X, Y + R * 0.4, z, R * 1.7, sd); } },
+    circulo(x, X, Y, R, c, t, u, sd, cor) { const g = u > 0.2 && u < 0.86 ? sen((u - 0.2) / 0.66 * Math.PI) : 0; if (g > 0) { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const X2 = X + s * R * (0.85 + i * 0.1), w = c * (0.12 - i * 0.02); x.globalAlpha = 0.85 * g; x.fillStyle = i ? cor : '#ffffff'; x.fillRect(X2 - w / 2, Y - R * (2.6 + i * 0.5) * g, w, R * (2.9 + i * 0.5) * g); } for (let i = 0; i < 20; i++) { const z = (u * 2.4 + h1(i, 1)) % 1; quad(x, X + (h1(i, 3) - 0.5) * R * 2.2, Y + R * 0.6 - z * R * 3.4, c * 0.12 * (1.2 - z), i % 3 ? cor : '#ffffff', 1); } } },
+    sombra(x, X, Y, R, c, t, u, sd) { for (let i = 0; i < 26; i++) { const z = u * 1.3 - h1(i, 3) * 0.35; if (z <= 0 || z >= 1) continue; const a = h1(i, 7) * TAU; disco(x, X + cos(a) * R * (0.9 - z * 0.3), Y + R * 0.5 - z * R * 2.6 + sen(a) * R * 0.3, c * 0.24 * (1 - z), i % 3 ? '#120a26' : '#5a3aa8', 1); } if (u > 0.12 && u < 0.42) for (const s of [-1, 1]) { elip(x, X + s * R * 0.26, Y - R * 0.1, R * 0.15, R * 0.09, '#c8a0ff'); quad(x, X + s * R * 0.26, Y - R * 0.1, R * 0.07, '#ffffff', 1); } },
+    raizes(x, X, Y, R, c, t, u, sd) { const g = u < 0.45 ? u / 0.45 : u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.35); if (g > 0) for (let i = 0; i < 5; i++) { const dx = (i - 2) * R * 0.42, H = R * (2.3 - Math.abs(i - 2) * 0.35) * g; let px = X + dx * 1.3, py = Y + R * 0.75; for (let k = 1; k < 7; k++) { const q = k / 6, qx = X + dx * (1.3 - q * 1.5) + sen(q * 4 + i) * R * 0.12, qy = Y + R * 0.75 - H * q, w = c * 0.2 * (1.1 - q * 0.8); risco(x, px, py, qx, qy, w * 1.5, '#1c120a'); risco(x, px, py, qx, qy, w * 0.85, '#8a683c'); if (k > 2) { disco(x, qx + (k % 2 ? 1 : -1) * c * 0.13, qy, c * 0.11, '#2f6a28', 1); disco(x, qx + (k % 2 ? 1 : -1) * c * 0.12, qy - c * 0.03, c * 0.07, '#8ad05a', 1); } px = qx; py = qy; } } for (let i = 0; i < 14; i++) { const z = u01(u * 1.5 - 0.45 - h1(i, 2) * 0.25); if (z > 0 && z < 1) quad(x, X + (h1(i, 5) - 0.5) * R * 3 + sen(z * 7 + i) * c * 0.2, Y - R * 1.6 + z * R * 2.6, c * 0.13, i % 2 ? '#8ad05a' : '#4a9a3a', 1); } },
+  };
+  // o que passa na frente do boneco, em cada jeito de fenda
+  function frenteP(x, k, X, Y, R, c, t, u, sd, Yp) {
+    const j = jDe(k), J = JEITO[j] || 'gira', P = PORTAIS[j], q = sai(u), a1 = P[1], a2 = P[3], r = /^(cai|fio)$/.test(J) ? (R / c - 0.2) / 0.72 * c * 0.45 : R * 0.7, cai = (n, f) => { for (let i = 0; i < n; i++) { const z = q * 1.35 - h1(i, 8) * 0.35; if (z > 0 && z < 1) f(i, z); } };
+    if (J === 'sobe') { cai(20, (i, z) => { const a = h1(i, sd) * TAU, d = r * (0.7 + z), h = sen(z * Math.PI) * r * (0.9 + h1(i, 2)); quad(x, X + cos(a) * d, Y + r * 0.55 + sen(a) * d * 0.35 - h, c * (0.12 + h1(i, 3) * 0.14), i % 3 ? a1 : a2, 1); }); if (q > 0 && q < 1) for (const s of [-1, 1]) { const g = sen(q * Math.PI), bx = X + s * r * 1.05, by = Y + r * 0.72; for (let n = -1; n < 2; n++) risco(x, bx + n * c * 0.12, by, bx + n * c * 0.13 - s * c * 0.1, by - c * 0.45 * g, c * 0.1, P[2] === '#000004' ? '#4a2a80' : a1); } }
+    else if (J === 'fio') { if (u > 0.2 && u < 0.86) { const f = 1 - Math.pow(1 - q, 3), y = Y - (1 - f) * r * 5 - r * 0.9, solto = u > 0.72 ? (u - 0.72) / 0.14 : 0; if (solto < 1) for (const [w, co] of [[0.12, '#140c14'], [0.06, j === 'fios' ? '#ff3a4e' : '#ffffff']]) risco(x, X, Yp, X + sen(u * 22) * r * 0.25 * (1 - q), y - solto * r * 3, c * w, co); } }
+    else if (J === 'luz') { const g = u > 0.18 && u < 0.86 ? sen((u - 0.18) / 0.68 * Math.PI) : 0; if (g > 0) { for (let i = -2; i < 3; i++) { x.globalAlpha = (i ? 0.33 : 0.4) * g; x.fillStyle = i % 2 ? a1 : '#ffffff'; x.fillRect(X + i * r * 0.42 - r * 0.2, Yp, r * 0.4, Y + r - Yp); } cai(16, (i, z) => quad(x, X + (h1(i, 3) - 0.5) * r * 3, Yp + z * (Y + r - Yp), c * 0.15 * (1.2 - z), i % 3 ? '#ffffff' : a1, 1)); } }
+    else if (J === 'raio') { if (q > 0.05 && q < 0.75) { const f = Math.floor(u * 40); for (let b = 0; b < 3; b++) { let px = X + (b - 1) * r * 0.4, py = Yp; for (let k2 = 1; k2 < 7; k2++) { const qx = X + (h1(f + b, k2) - 0.5) * r * 1.7 * (1 - k2 / 7), qy = Yp + (Y + r * 0.6 - Yp) * k2 / 6; risco(x, px, py, qx, qy, c * 0.24, a1); risco(x, px, py, qx, qy, c * 0.1, '#ffffff'); px = qx; py = qy; } } } if (q > 0.2) estouro(x, X, Y + r * 0.4, r * 2.4, (q - 0.2) / 0.8, a1, c, sd); }
+    else if (J === 'cai') { const g = Math.min(1, q / 0.75); if (q > 0 && g < 1) { const dx = (1 - g * g) * r * 3.2, dy = -(1 - g * g) * r * 9; for (let i = 1; i < 8; i++) disco(x, X + dx + i * r * 0.32, Y + dy - i * r * 0.85, r * (1 - i * 0.12), i % 2 ? a1 : '#fff0b8', 1); } if (g >= 1) { estouro(x, X, Y, r * 3, (q - 0.75) / 0.25 * 0.6 + (u > 0.72 ? (u - 0.72) * 1.4 : 0), a1, c, sd); poeira(x, X, Y + r * 0.6, u01((u - 0.6) / 0.4), r * 2, sd); } }
+    else if (J === 'monta') cai(34, (i, z) => { const a = h1(i, sd) * TAU, d = r * 3 * (1 - z) * (1 - z); quad(x, X + cos(a + z * 2) * d + (h1(i, 6) - 0.5) * r * 1.4, Y + sen(a + z * 2) * d + (h1(i, 7) - 0.5) * r * 1.4, c * 0.2, [a1, a2, '#ffffff'][i % 3], 1); });
+    else if (J === 'espelho' || J === 'gelo') { const br = J === 'gelo' ? 0.7 : 0.55; if (q > 0 && q < br) { const g = Math.min(1, q * 5), l = J === 'gelo' ? [[-0.9, 0.9], [-1.15, -0.1], [-0.6, -1.15], [0.1, -1.4], [0.75, -1.05], [1.15, 0], [0.9, 0.95]] : [[-0.95, 1.1], [-0.95, -1.2], [0.95, -1.2], [0.95, 1.1]]; x.globalAlpha = J === 'gelo' ? 0.55 : 0.3; x.fillStyle = a1; x.beginPath(); l.forEach(([p, v], i) => (i ? x.lineTo(X + p * r * 1.2 * g, Y + v * r * 1.2 * g) : x.moveTo(X + p * r * 1.2 * g, Y + v * r * 1.2 * g))); x.closePath(); x.fill(); x.globalAlpha = 1; x.strokeStyle = '#ffffff'; x.lineWidth = c * 0.09; x.stroke(); risco(x, X - r * 0.7, Y - r * 0.2, X - r * 0.1, Y - r * 1.1, c * 0.1, '#ffffff'); risco(x, X - r * 0.4, Y + r * 0.2, X + r * 0.2, Y - r * 0.7, c * 0.06, '#ffffff'); if (q > br * 0.65) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + sd; risco(x, X, Y, X + cos(a) * r * 1.2, Y + sen(a) * r * 1.2, c * 0.05, J === 'gelo' ? '#1c4a72' : '#3a4a5a'); } } if (q >= br) for (let i = 0; i < 22; i++) { const z = u01((u - 0.27 - br * 0.45) / 0.4); if (z >= 1) break; const a = h1(i, sd) * TAU, d = r * (0.6 + z * (1.4 + h1(i, 4) * 1.6)), s = c * (0.16 + h1(i, 5) * 0.2) * (1 - z), px = X + cos(a) * d, py = Y + sen(a) * d - sen(z * Math.PI) * c * 0.6; poli(x, [[px, py - s], [px + s * 0.7, py + s * 0.4], [px - s * 0.6, py + s * 0.7]], i % 2 ? '#ffffff' : a1); } }
+    else if (J === 'pincel') { if (q > 0 && q < 0.95) { const i = Math.min(5, Math.floor(q * 6)), z = u01((q * 1.7 - i * 0.13)), y = Y - r * 1 + i * r * 0.4, px = X + (i % 2 ? 1 - z * 2 : z * 2 - 1) * r * 1.3; risco(x, px, y, px + r * 0.9, y - r * 1.9, c * 0.2, '#140c14'); risco(x, px, y, px + r * 0.9, y - r * 1.9, c * 0.11, '#c89a5a'); disco(x, px, y, c * 0.2, '#140c14', 1); disco(x, px, y - c * 0.03, c * 0.13, a2, 1); } cai(14, (i, z) => disco(x, X + (h1(i, 2) - 0.5) * r * 3.4, Y + r * 0.4 + z * r * 0.7, c * (0.06 + h1(i, 4) * 0.12), i % 2 ? '#140c14' : a1, 1)); }
+    else if (J === 'ponteiro') { if (q > 0 && q < 1) { const p = Math.floor(q * 8) / 7; anel(x, X, Y, r * 1.45, c * 0.12, a1, 1); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; risco(x, X + cos(a) * r * 1.3, Y + sen(a) * r * 1.3, X + cos(a) * r * 1.55, Y + sen(a) * r * 1.55, c * (i % 3 ? 0.06 : 0.12), a2); } for (const [v, L, w] of [[1, 1.35, 0.1], [3, 0.95, 0.15]]) { const a = p * Math.PI * v - Math.PI / 2; risco(x, X, Y, X + cos(a) * r * L, Y + sen(a) * r * L, c * w, '#ffffff'); } } }
+    else if (J === 'palpebra') { if (q > 0 && q < 1) { const f = 1 - Math.pow(1 - q, 3); for (const s of [-1, 1]) { x.globalAlpha = 1; for (const [w, co] of [[0.26, '#140414'], [0.12, a1]]) { x.strokeStyle = co; x.lineWidth = c * w; x.beginPath(); x.ellipse(X, Y, r * 1.55, Math.max(1, r * 1.5 * f), 0, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : TAU); x.stroke(); } for (let i = -3; i < 4; i++) { const a = i / 7 * 2.4, X2 = X + sen(a) * r * 1.5, Y2 = Y + s * cos(a) * r * 1.5 * f; risco(x, X2, Y2, X2 + sen(a) * c * 0.3, Y2 + s * c * 0.35, c * 0.09, '#140414'); } } } }
+    else if (J === 'porta') { const g = u > 0.12 && u < 0.88 ? Math.min(1, (u - 0.12) / 0.12, (0.88 - u) / 0.12) : 0; if (g > 0) { const H = r * 3 * g, y0 = Y + r * 1.05, w = r * 1.25; for (const s of [-1, 1]) { caixa(x, X + s * w - c * 0.12, y0 - H, c * 0.24, H, '#1a0e14'); caixa(x, X + s * w - c * 0.06, y0 - H, c * 0.12, H, '#6a3a30'); } caixa(x, X - w - c * 0.18, y0 - H - c * 0.2, w * 2 + c * 0.36, c * 0.26, '#1a0e14'); caixa(x, X - w - c * 0.12, y0 - H - c * 0.14, w * 2 + c * 0.24, c * 0.14, '#6a3a30'); const f = 1 - Math.pow(1 - q, 3), d = w * 2 * (1 - f * 0.88); if (q < 1) { poli(x, [[X + w, y0 - H], [X + w - d, y0 - H + r * 0.25 * f], [X + w - d, y0 + r * 0.12 * f], [X + w, y0]], '#1a0e14'); poli(x, [[X + w - c * 0.05, y0 - H + c * 0.06], [X + w - d + c * 0.05, y0 - H + r * 0.25 * f + c * 0.06], [X + w - d + c * 0.05, y0 + r * 0.12 * f - c * 0.05], [X + w - c * 0.05, y0 - c * 0.05]], '#7a4434'); quad(x, X + w - d + c * 0.18, y0 - H * 0.45, c * 0.14, '#ffd35a', 1); } } }
+    else if (J === 'eco') { for (let i = 0; i < 4; i++) { const z = q * 1.5 - i * 0.2; if (z > 0 && z < 1) { const N = 60, R2 = r * (0.7 + z * 2.4); for (let k2 = 0; k2 < N; k2++) { const a = k2 / N * TAU, d = R2 + sen(a * 14 + u * 60) * c * 0.1; quad(x, X + cos(a) * d, Y + sen(a) * d, c * 0.17 * (1 - z * 0.6), i % 2 ? a1 : '#ffffff', 1); } } } }
+    else if (J === 'carta') { if (q > 0 && q < 0.5) { const vi = Math.abs(cos(q * Math.PI)), W2 = r * 1.05 * Math.max(0.04, vi), H = r * 1.5, gi = q * 2; caixa(x, X - W2 - c * 0.09, Y - H - c * 0.09, W2 * 2 + c * 0.18, H * 2 + c * 0.18, '#0c0414'); caixa(x, X - W2, Y - H, W2 * 2, H * 2, '#f8c838'); caixa(x, X - W2 * 0.86, Y - H * 0.9, W2 * 1.72, H * 1.8, '#661070'); for (const dy of [-0.5, 0, 0.5]) poli(x, [[X, Y + (dy - 0.22) * H], [X + W2 * 0.5, Y + dy * H], [X, Y + (dy + 0.22) * H], [X - W2 * 0.5, Y + dy * H]], dy ? '#ff3a9a' : '#4ae060'); void gi; } cai(12, (i, z) => { const a = h1(i, sd) * TAU, d = r * (0.8 + z * 2.2), w = c * 0.2 * Math.abs(cos(z * 9 + i)); caixa(x, X + cos(a) * d - w / 2, Y + sen(a) * d - c * 0.16, Math.max(c * 0.04, w), c * 0.32, i % 2 ? '#fff8e8' : ['#ff3a9a', '#4ae060', '#ffd23a'][i % 3]); }); }
+    else cai(24, (i, z) => { const a = i / 24 * TAU + z * 4, d = r * (0.4 + z * 1.9); quad(x, X + cos(a) * d, Y + sen(a) * d, c * 0.18 * (1 - z), i % 2 ? a1 : a2, 1); });
+  }
+
+  /* ---------------- os dois tempos do desenho ---------------- */
+  const fant = [];      // a invocação que acabou: { t, k, t0, d }
+  const sementeDe = id => { let s = 0; for (const q of String(id)) s = (s * 31 + q.charCodeAt(0)) % 997; return s / 20; };
+  function lista(sc) {
+    const l = [], n = performance.now(); for (const t of sc.tokens) { if (!t.ch || !t.ch.k || (t.hidden && !isGM()) || !tokShown(t, sc)) continue; const a = ChaoAberto.fase(t); if (a && a.u < 1) l.push([t, a.u, t.ch.k]); }
+    for (let i = fant.length - 1; i >= 0; i--) { const f = fant[i], u = (n - f.t0) / f.d; if (u >= 1 || f.sc !== sc.id) { fant.splice(i, 1); continue; } l.push([f.t, 1 - u, f.k, 1]); } return l;
+  }
+  const ativo = () => fant.length > 0;
+  function atras(x, sc, c, t) { for (const [k, u, e] of lista(sc)) { const [X, Y] = tokC(k, sc), R = raioDe(k, c), sd = sementeDe(k.id); if (ehP(e)) fenda(x, e, X, Y, R, c, t, u, sd); else if (VELHO[e]) VELHO[e](x, X, Y, R, c, t, u, sd, k.ch.c || '#ffd35a'); } }
+  function frente(x, sc) {
+    const c = sc.cell, t = performance.now() / 1000; for (const [k, u, e, f] of lista(sc)) {
+      const [X, Y] = tokC(k, sc), R = raioDe(k, c), sd = sementeDe(k.id), J = ehP(e) && JEITO[jDe(e)];
+      if (f) { const r = (k.size || 1) * c * 0.45, im = Assets.img(k.img); x.save(); if (J) noToken(x, k, X, Y, r, u, e); else { const s = Math.max(0.02, u); x.globalAlpha = u; x.translate(X, Y + r); x.scale(1, s); x.translate(-X, -Y - r); } x.beginPath(); x.arc(X, Y, r, 0, TAU); x.clip(); x.fillStyle = k.color || '#8a6fd1'; x.fillRect(X - r, Y - r, r * 2, r * 2); if (im) { const z = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight); x.drawImage(im, X - im.naturalWidth * z / 2, Y - im.naturalHeight * z / 2, im.naturalWidth * z, im.naturalHeight * z); } x.restore(); }
+      if (J) frenteP(x, e, X, Y, R, c, t, u, sd, ALTO.has(J) ? Y - R * 1.1 - c * 1.9 : Y); else if (FRENTE[e]) FRENTE[e](x, X, Y, R, c, t, u, sd, (k.ch && k.ch.c) || '#ffd35a');
+    } x.globalAlpha = 1;
+  }
+  // a invocação que saiu da cena: volta por onde veio (10i3c avisa)
+  function foi(t, sc) { if (!App.anim || document.hidden || !t.ch || !t.ch.k || !t.inv || (t.hidden && !isGM())) return; const [X, Y] = tokC(t, sc); if (!isGM() && !Vision.canSee(X, Y)) return; if (fant.length > 11) fant.shift(); fant.push({ t: clone(t), k: t.ch.k, t0: performance.now(), d: Math.min(1900, dur(t)), sc: sc.id }); Render.request(); }
+
+  /* ---------------- o mestre faz ---------------- */
+  // a mancha: 2 rodadas (fora do combate, 24 segundos)
+  const prazo = sc => (sc.turn && sc.turn.on ? { ateR: (sc.turn.round || 1) + 2 } : { ateT: Date.now() + 24000 });
+  function mancha(t, k) { if (App.marcasAuto === false || !k) return; const sc = Store.scene(), [x, y] = tokC(t, sc), m = ehP(k) ? PORTAIS[jDe(k)][4][0] : { chao: 'cratera', ceu: 'cratera', circulo: 'circulo', sombra: 'sombra', raizes: 'raizes' }[k]; if (m && Marcas.TIPOS[m]) Marcas.aplicar(sc, [[m, x, y, raioDe(t, sc.cell) * 1.15, Object.assign(prazo(sc), m === 'circulo' ? { c: ehP(k) ? PORTAIS[jDe(k)][1] : '#ffd35a' } : null)]], 'A chegada marca o chão'); }
+  const treme = () => { Marcas.tela('treme'); if (typeof Nuvem !== 'undefined' && Nuvem.fxTela) Nuvem.fxTela('treme'); }, som = () => { try { Som.momento('misterio'); } catch (e) { /* sem som */ } };
+  function depoisDe(ids, k, s) { const cena = Store.S.current, l = ids.map(T).filter(Boolean); if (!l.length || !k) return 0; const g = l.some(t => (t.size || 1) >= 2), D = Math.max(...l.map(t => dur({ size: t.size, ch: { k } }))); setTimeout(() => { if (Store.S.current !== cena) return; if (g) treme(); if (!s) for (const i of ids.slice(0, 6)) { const t = T(i); if (t) mancha(t, k); } }, D * (k === 'ceu' ? 0.6 : 0.5)); return D; }
+  // os tokens aparecem por k. p: o que mais muda no token (o chefe guarda o aviso)
+  function entrar(ids, k, p) {
+    ids = (Array.isArray(ids) ? ids : [ids]).filter(i => T(i)); if (!isGM() || !ids.length) return 0; const n = Date.now(); Store.tx('Entrar em cena', () => { for (const i of ids) Store.upd('tokens', i, Object.assign({ hidden: false, ch: k ? { k, nt: n } : undefined }, p ? p(T(i)) : null)); }); Render.request(); if (k) som(); return depoisDe(ids, k);
+  }
+  function sair(ids, k) {
+    ids = (Array.isArray(ids) ? ids : [ids]).filter(i => T(i)); if (!isGM() || !ids.length) return 0; const cena = Store.S.current, n = Date.now(), esconde = () => { if (Store.S.current !== cena) return; Store.tx('Sair de cena', () => { for (const i of ids) { const t = T(i); if (t && (!k || (t.ch && t.ch.nt === n))) Store.upd('tokens', i, { hidden: true, ch: undefined }); } }); };
+    if (!k) { esconde(); return 0; } Store.tx('Sair de cena', () => { for (const i of ids) Store.upd('tokens', i, { ch: { k, nt: n, s: 1 } }); }); som(); const D = depoisDe(ids, k, 1); setTimeout(esconde, D); return D;
+  }
+  // a grade de escolher: 'Só aparece', os 5 e os portais em abas
+  function grade(o) {      // { pre, sel(), aoEscolher(k) }
+    const GR = ['De sempre'].concat([...new Set(Object.values(PORTAIS).map(q => q[7]))]), s0 = o.sel() || ''; let aba = ehP(s0) ? PORTAIS[jDe(s0)][7] : 'De sempre'; const cx = h('div', { class: 'ent-g', id: o.pre });
+    const pinta = () => { const s = o.sel() || '', l = aba === 'De sempre' ? [['', 'Só aparece', '#8a90a0']].concat(CLASS) : Object.entries(PORTAIS).filter(([, q]) => q[7] === aba).map(([id, q]) => ['p:' + id, q[0], q[1], q[2]]);
+      cx.replaceChildren(h('div', { class: 'ge-abas', role: 'tablist' }, GR.map(g => h('button', { type: 'button', role: 'tab', class: 'ge-aba' + (aba === g ? ' on' : ''), 'aria-selected': String(aba === g), 'data-ent-aba': g, text: g, onclick: () => { aba = g; pinta(); } }))),
+        h('div', { class: 'por-j', role: 'group', 'aria-label': 'Como entra' }, l.map(([k, n, cor, den]) => h('button', { type: 'button', class: s === k ? 'on' : '', 'data-ent': k || 'nada', 'aria-pressed': String(s === k), style: { '--pc': cor, '--pf': den || '#1a1a22' }, onclick: () => { o.aoEscolher(k); pinta(); } }, h('i', { 'aria-hidden': 'true' }), h('span', {}, n, h('small', { text: dizDe(k) })))))); };
+    pinta(); return cx;
+  }
+  // um botão que mostra a de agora e abre a grade
+  function campo(pre, rot, v, aoMudar) { let ab = false; const cx = h('div', { class: 'efm-aba ent-c' }), pinta = () => cx.replaceChildren(...[h('span', { class: 'lb', text: rot }), h('button', { type: 'button', class: 'btn efm-abre' + (v ? ' on' : ''), id: pre + '-bt', 'aria-expanded': String(ab), style: v ? `--ec:${corDe(v)}` : null, onclick: () => { ab = !ab; pinta(); } }, h('span', { class: 'efm-i' + (v ? '' : ' vazio'), 'aria-hidden': 'true' }), h('span', { text: nomeDe(v) }), h('span', { class: 'efm-seta', text: ab ? '▴' : '▾' })), ab ? grade({ pre: pre + '-g', sel: () => v, aoEscolher: k => { v = k; ab = false; aoMudar(k); pinta(); } }) : null].filter(Boolean)); pinta(); return cx; }
+  const corDe = k => (ehP(k) ? PORTAIS[jDe(k)][1] : (CLASS.find(q => q[0] === k) || [0, 0, '#8a90a0'])[2]);
+  let ult = 'p:infernal';
+  // qualquer token: entrar ou sair de cena, escolhendo por onde
+  function abrir(ids) {
+    const l = ids.map(T).filter(t => t && !t.prop); if (!isGM() || !l.length) { UI.toast('Selecione um personagem primeiro.', { key: 'ent' }); return; } const fora = l.every(t => t.hidden); let k = (l[0].ch && l[0].ch.k) || (l[0].chefe && l[0].chefe.entk) || ult;
+    UI.modal({ title: (l.length === 1 ? tokName(l[0]) : l.length + ' personagens') + ': ' + (fora ? 'entrar em cena' : 'entrar de novo ou sair'), wide: true, cls: 'arr-modal ge-modal ent-modal', body: h('div', { class: 'arr-tela' }, h('b', { class: 'ge-rot', text: 'Por onde?' }), grade({ pre: 'ent-grade', sel: () => k, aoEscolher: v => { k = v; } })),
+      actions: [{ label: 'Cancelar' }].concat(fora ? [] : [{ label: 'Sair de cena', run: () => { ult = k; setTimeout(() => sair(ids, k), 60); } }]).concat([{ label: fora ? 'Entrar em cena' : 'Fazer a entrada', kind: 'primary', run: () => { ult = k; setTimeout(() => entrar(ids, k), 60); } }]) });
+  }
+  for (const id of Object.keys(PORTAIS)) ChaoAberto.CHEGA['p:' + id] = [PORTAIS[id][0], DIZ[JEITO[id]]];
+  return { JEITO, CLASS, vale, ehP, nomeDe, dizDe, dur, noToken, oculto, atras, frente, ativo, foi, mancha, prazo, entrar, sair, grade, campo, abrir, corDe };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -76934,7 +77084,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

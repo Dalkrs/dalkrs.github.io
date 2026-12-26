@@ -2127,3 +2127,7 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .ge-lins { max-height: 34vh; overflow-y: auto; }
 /* (lote 469) os portais em grupos */
 .por-j span { display: flex; flex-direction: column; min-width: 0; } .por-j small { font-size: 14px; font-weight: 400; opacity: .82; }
+
+/* (lote 470) as entradas */
+.ent-c, .ent-g { display: flex; flex-direction: column; gap: 8px; } .ent-g .ge-abas { flex-wrap: wrap; } .ent-g .ge-aba { font-size: 14px; min-height: 36px; padding: 0 8px; }
+.ent-c .ent-g .por-j { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); max-height: 250px; overflow: auto; } .ent-c .ent-g .por-j button { min-height: 50px; font-size: 14px; padding: 6px 8px; } .ent-c .ent-g .por-j i { width: 24px; height: 24px; border-width: 3px; } .ent-c .ent-g small { font-size: 12px; }

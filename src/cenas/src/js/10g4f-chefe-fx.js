@@ -58,11 +58,6 @@ const ChefeFx = (() => {
   function final(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t)) nele(E(t.chefe.fxp) ? t.chefe.fxp : 'explosao', t, null, 8); }, 0); }
   // a fase nova e a fúria: o chão em volta do chefe
   function pulso(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t) && !t.chefe.semFase && !t.hidden && t.chefe.fxp !== 'nada') nele(E(t.chefe.fxp) ? t.chefe.fxp : 'onda', t, null, (t.size || 1) / 2 + 1.5); }, 0); }
-  /* a entrada de cinema: o boneco chega (cai do céu, sai do chão…) e o chão sofre quando ele chega */
-  const ENTRA = { ceu: ['onda', 420], chao: ['abre', 0], circulo: ['circulo', 0], sombra: ['sombra', 0], raizes: ['raizes', 0] };
-  const chegada = t => { const c = (Store.get('tokens', t.id) || t).chefe || {}; return c.entk ? { k: c.entk, nt: Date.now() } : null; };
-  function entrou(bid) { const t = doChefe(bid), x = t && ENTRA[t.chefe.entk]; if (!x) return; Render.request(); if (liga(t)) setTimeout(() => { const k = doChefe(bid); if (k) nele(x[0], k, null, (k.size || 1) / 2 + 0.4); }, x[1]); }
-
   /* ---------------- os campos do "Montar o chefe" ---------------- */
   // um botão que mostra o efeito de agora; o clique abre a grade
   function campo(pre, rot, v, auto, aoMudar) {
@@ -90,5 +85,5 @@ const ChefeFx = (() => {
           ab ? h('div', { class: 'efm-aba' }, EfeitosMestre.grade({ pre, nenhum: [['', 'Sem efeito']], sel: () => (v ? v[0] : ''), aoEscolher: x => poe(g, x ? [x, v ? v[1] : 1.5] : null) })) : null].filter(Boolean)); };
         pinta(); return cx; }));
   }
-  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, chegada, entrou, campoGeral, campoMec, campoRoteiro };
+  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
 })();
