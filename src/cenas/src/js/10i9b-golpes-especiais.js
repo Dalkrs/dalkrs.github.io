@@ -46,6 +46,8 @@ const GolpeEsp = (() => {
     ['dominio', 'Domínio', 'O cenário em volta muda. Lá dentro vale a regra que o mestre escrever.', '🌀', ['a'], 'Cena'],
     ['regiao', 'Domínio numa região', 'Um pedaço do mapa vira o domínio dele. Clique num canto e depois no outro.', '🗺️', ['a', 'q', 'p'], 'Cena'],
     ['espirito', 'Mundo espiritual', 'Um estalar de dedos: em volta dele as cores viram o avesso. Faça de novo para voltar.', '🫰', ['a'], 'Cena'],
+    ['alma', 'Corpo e alma', 'O corpo cai e a alma sai andando do outro lado, presa por um fio. Faça de novo para voltar.', '🧘', ['a'], 'Cena'],
+    ['puxaesp', 'Puxar um espírito', 'Arranca um espírito para o mundo real por 3 rodadas.', '🪝', ['a', 'b'], 'Cena'],
     ['transforma', 'Transformação', 'Coluna de luz, a imagem troca e a aura fica.', '✨', ['a'], 'Cena'],
     ['copias', 'Cópias de sombra', 'Surgem 4 cópias. Ninguém sabe qual é o verdadeiro.', '👥', ['a'], 'Cena'],
     ['suspiro', 'Último suspiro', 'O mestre libera. O personagem dá um golpe final antes de cair.', '💔', ['a'], 'Cena'],
@@ -161,7 +163,7 @@ const GolpeEsp = (() => {
       if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5, soco: 4, stomp: 2 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
     }
     if (pl.disp && !pl.disp.fez) { pl.disp.fez = 1; Previa.desvia(pl.disp.fora, num(pl.x) && /^(esfera|uniao)$/.test(pl.g) ? [pl.x, pl.y] : [ax, ay], D + 500); }
-    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito)$/.test(pl.g)) paga(a, pl.gasta);
+    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma)$/.test(pl.g)) paga(a, pl.gasta);
     /* (lote 467) vários ao mesmo tempo: só sai o golpe igual da mesma pessoa (o segundo blaster dela troca o primeiro), ou o que segura o mesmo alvo do mesmo jeito */
     if (!(pl.g === 'blaster' && cenaG.cruzaBlaster(pl))) { const q = { segurar: 'blaster', infernais: 'correntes' }[pl.g] || pl.g, quem = pl.g === 'segurar' ? b.id : a.id, noAlvo = /^(alto|punho|correntes)$/.test(q); for (const g of gps(sc)) if (g.k === q && (noAlvo ? b && g.b === b.id : g.a === quem)) Previa.com(g.id, () => encerrar(true)); }
     if (mais.fazer[pl.g]) return mais.fazer[pl.g]({ pl, sc, a, b, c, base, nome, cor, D, depois, ax, ay, bx, by, paga: () => paga(T(a.id), pl.gasta) });
@@ -412,6 +414,7 @@ const GolpeEsp = (() => {
     if (o.g === 'lamina') { const g = gps(sc).find(q => q.k === 'laminas' && q.a === o.de), t = g && T(g.a); if (t && (t.owner === quem || t.owner === '*') && num(o.x) && num(o.y)) Previa.com(g.id, () => mais.decideLamina(o.x, o.y)); return true; }      // (o golpe já foi aceito: cada lâmina vai direto)
     const de = sc.tokens.find(t => t.id === o.de), L = DE[o.g]; if (SO_MESTRE.has(o.g) || (o.g === 'golpefinal' && !(de && de.sus))) return false; if (!de || !L || !(de.owner === quem || de.owner === '*')) return false;
     const ve = id => { const t = sc.tokens.find(x => x.id === id); return t && !t.hidden && !t.prop ? t : null; }, pl = { g: o.g, a: de.id, nm: String(o.nm || '').slice(0, 40), c: HEX.test(o.c || '') ? o.c : '#5ab8ff', cin: !!o.cin, el: ELEMENTOS[o.el] ? o.el : '', n: clamp(Math.round(Number(o.n) || 5), 1, 12), r: clamp(Number(o.r) || 3, 2, 5), gasta: { bar: '', q: 1 } };
+    if (o.g === 'alma' && Mundo.par(de)) { Mundo.alma(de.id); return true; }
     if (o.g === 'espirito' && Espiritual.voltar(de.id)) return true;      // (lote 478) voltar não precisa do sim do mestre
     let H = null; if (o.hab && typeof o.hab.id === 'string') { H = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!H || !H.sp || !H.sp.ge || H.sp.ge.g !== o.g) return false; Object.assign(pl, daHab(de.id, Object.assign({}, H.h, { id: o.hab.id }), H.sp)); }      // (lote 461) o que vale é a ficha
     for (const k of ['b', 'al']) if (L[4].includes(k)) { const t = ve(o[k]); if (!t || t.id === de.id) return false; pl[k] = t.id; }

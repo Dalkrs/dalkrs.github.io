@@ -75,7 +75,7 @@ const Walls = (() => {
 
   function build(sc) {
     const cell = sc.cell || 64, tol = tolOf(cell), min = minOf(cell);
-    const openings = sc.walls.filter(isOpening);
+    const openings = sc.walls.filter(w => isOpening(w) && !(w.lado && Espiritual.semParede(w, sc)));
     const d = {
       stamp: ++builds,          // muda a cada reconstrução: serve de chave para quem guarda algo derivado
       sight: [],                // [x1, y1, x2, y2, …] que barram a visão de qualquer um: restos de parede e portas fechadas
@@ -97,6 +97,7 @@ const Walls = (() => {
     };
     const pushSight = (x1, y1, x2, y2, h) => { d.sight.push(x1, y1, x2, y2); d.topo.push(h === Infinity ? Infinity : topoDe(x1, y1, x2, y2, h)); };
     for (const w of sc.walls) {
+      if (w.lado && Espiritual.semParede(w, sc)) { d.pieces.set(w.id, [[w.x1, w.y1, w.x2, w.y2]]); continue; }      // (lote 481) deste lado, ela não existe
       if (isOpening(w)) {
         if (wallBlocksMove(w)) d.move.push(w.x1, w.y1, w.x2, w.y2);
         if (wallBlocksSight(w)) { if (w.k === 'veil') d.curtains.push(w); else pushSight(w.x1, w.y1, w.x2, w.y2, Number(w.h) || 0); }

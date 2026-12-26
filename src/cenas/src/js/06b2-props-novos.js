@@ -380,11 +380,11 @@
     const out = [];
     for (const t of sc.tokens) {
       const d = t.prop ? Props.P[t.prop] : null;
-      if (!d || !d.parede) continue;
+      if (!d || !d.parede || (t.esp && Espiritual.longe(t, sc))) continue;      // (lote 481) o portão que só existe de um lado
       const s = t.size * sc.cell, R = s / 2, cx = t.x + R, cy = t.y + R, a = (t.rot || 0) * Math.PI / 180, ux = Math.cos(a) * R, uy = Math.sin(a) * R;
       out.push({ id: 'pp_' + t.id, x1: cx - ux, y1: cy - uy, x2: cx + ux, y2: cy + uy, k: d.parede, open: Props.estado(t) === (d.abertoEm || 'aberto'), prop: t.id });
     }
     return out;
   };
-  Props.assinatura = sc => { let k = ''; for (const t of sc.tokens) { const d = t.prop ? Props.P[t.prop] : null; if (d && d.parede) k += t.id + ':' + t.x + ',' + t.y + ',' + (t.rot || 0) + ',' + t.size + ',' + (t.est || '') + ';'; } return k; };
+  Props.assinatura = sc => { let k = ''; for (const t of sc.tokens) { const d = t.prop ? Props.P[t.prop] : null; if (d && d.parede) k += t.id + ':' + t.x + ',' + t.y + ',' + (t.rot || 0) + ',' + t.size + ',' + (t.est || '') + (t.esp || '') + ';'; } return k; };
 })();

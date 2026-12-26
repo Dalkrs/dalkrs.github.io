@@ -1243,7 +1243,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+B', 'A tela de comando do chefe: golpes, reações, fases — só o mestre'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+O', 'Portais e fendas: abrir um portal, soltar criaturas por ele, estaca do céu — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+B', 'A tela de comando do chefe: golpes, reações, fases — só o mestre'], ['Shift+M', 'O painel do mundo espiritual: zonas, espíritos, pistas — só o mestre'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+O', 'Portais e fendas: abrir um portal, soltar criaturas por ele, estaca do céu — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -2757,8 +2757,8 @@ const UI = (() => {
         ] : null),
       secR('s-gm', 'Só do mestre', false, [t.hidden ? 'oculto' : t.esp ? 'espiritual' : 'visível', t.locked ? 'travado' : '', t.notes ? 'com anotações' : ''].filter(Boolean).join(' · '),
         toggle('tk-hidden', t.hidden, v => U({ hidden: v }, v ? 'Ocultar token' : 'Mostrar token'), 'Oculto dos jogadores'),
-        toggle('tk-esp', !!t.esp, v => U({ esp: v ? 1 : undefined }, v ? 'Token espiritual' : 'Token do mundo real'), 'Token espiritual'),
-        t.esp ? note('Não aparece no mundo real. Os jogadores só veem dentro da zona do mundo espiritual. Você vê sempre, apagado.') : null,
+        field('Existe em', seg('tk-esp', String(t.esp || ''), Mundo.LADOS, v => U({ esp: v ? Number(v) : undefined, pux: undefined }, 'De que lado existe')), 'stack'),
+        t.esp ? note(t.esp === 1 ? 'Token espiritual: não aparece no mundo real. Os jogadores só veem dentro da zona do mundo espiritual. Você vê sempre, apagado.' : 'Some dentro da zona do mundo espiritual.') : null,
         toggle('tk-locked', t.locked, v => U({ locked: v }, v ? 'Travar token' : 'Destravar token'), 'Posição travada'),
         field('Anotações', h('textarea', { id: 'tk-notes', class: 'in area', rows: 3, value: t.notes || '', placeholder: 'Só você vê isto.', onchange: e => U({ notes: e.target.value }, 'Anotações') }), 'stack'),
         h('div', { class: 'row' },
@@ -2937,6 +2937,7 @@ const UI = (() => {
       !many && t.saque ? Best.secaoBau(t, UI.kit) : null,                                                                                 // (lote 29) o saque no chão
       sec('s-gm', 'Só do mestre', true,
         toggle('pr-hidden', props.every(x => x.hidden), v => all({ hidden: v }, v ? 'Ocultar objeto' : 'Mostrar objeto'), 'Oculto dos jogadores'),
+        field('Existe em', seg('pr-esp', props.every(x => (x.esp || 0) === (props[0].esp || 0)) ? String(props[0].esp || '') : null, Mundo.LADOS, v => all({ esp: v ? Number(v) : undefined }, 'De que lado existe')), 'stack'),
         mt ? null : toggle('pr-locked', props.every(x => x.locked), v => all({ locked: v }, v ? 'Travar objeto' : 'Destravar objeto'), 'Posição travada'),
         mt ? btn('Mexer no objeto (Construção)', () => Tools.trocarVisao('construcao'), { icon: 'wall', id: 'pr-construcao' }) : h('div', { class: 'row' },
           btn('Duplicar', Act.duplicateSel, { icon: 'copy' }),
@@ -3297,6 +3298,7 @@ const UI = (() => {
       h('div', { class: 'p-head' }, h('div', { class: 'p-head-t' }, h('h3', { class: 'p-title', text: many ? `${walls.length} trechos` : WALL_NAMES[kind] || 'Parede' }), h('div', { class: 'p-sub', text: 'Arraste as pontas para ajustar.' }))),
       sec('s-wall', 'Tipo', true,
         seg('wl-k', kind, WALL_SEG, setKind),
+        field('Existe em', seg('wl-lado', walls.every(x => (x.lado || '') === (w.lado || '')) ? w.lado || '' : null, [['', 'Os dois lados'], ['e', 'Só do outro lado'], ['r', 'Só do lado de cá']], v => all({ lado: v || undefined }, 'De que lado a parede existe')), 'stack'),
         opens ? toggle('wl-open', nOpen === walls.length, v => all({ open: v }, (v ? 'Abrir ' : 'Fechar ') + OPENING_NAMES[kind][0]), openLabel) : null,
         opens ? toggle('wl-lock', walls.every(x => x.locked), v => all({ locked: v }, (v ? 'Trancar ' : 'Destrancar ') + OPENING_NAMES[kind][0]), 'Trancada (jogadores não abrem)') : null,
         kind === 'secret' ? h('div', { class: 'row' }, btn('Revelar aos jogadores', () => all({ secret: false }, 'Revelar porta secreta'), { icon: 'eye', id: 'wl-reveal' })) : null,
@@ -3690,6 +3692,7 @@ const UI = (() => {
     const sc0 = Store.scene(), tn0 = sc0.turn, P = barrinhasPrefs();
     const comecou = !antes.on && tn0.on, novaRodada = antes.on && tn0.on && (tn0.round || 1) > antes.round;
     if (typeof Reforco !== 'undefined' && (comecou || novaRodada)) Reforco.naRodada(tn0.round || 1);
+    if (novaRodada) Mundo.naRodada();      // (lote 481)
     if (novaRodada) Contagio.naRodada();      // (lote 467)
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
@@ -4287,11 +4290,12 @@ const UI = (() => {
       if (gm && Luta.podeAtaque()) items.push({ label: 'Ataque com defesa…', icon: 'shield', key: 'K', run: () => Luta.ataque(toks) });
       // (lote 188) as formas com imagem na ficha: virar pelo menu (a que não gasta barra, como a Pele de Raposa)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && typeof HabAcao !== 'undefined') for (const f of HabAcao.formasDoToken(toks[0])) items.push({ label: 'Virar: ' + f.nome, icon: 'reset', run: () => HabAcao.forma(toks[0].id, f) });
+      if (toks.length === 1 && (gm || ownsTok(toks[0])) && Caudas.conta(toks[0])) items.push({ label: toks[0].semCau ? 'Mostrar as caudas' : 'Esconder as caudas', icon: toks[0].semCau ? 'eye' : 'eyeOff', run: () => Store.tx('Caudas', () => Store.upd('tokens', toks[0].id, { semCau: toks[0].semCau ? undefined : 1 })) });      // (lote 482)
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
         items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
-        { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
+        { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp === 1); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });
         items.push({ label: allLocked ? 'Destravar posição' : 'Travar posição', icon: allLocked ? 'unlock' : 'lock', run: () => Store.tx(allLocked ? 'Destravar token' : 'Travar token', () => toks.forEach(t => Store.upd('tokens', t.id, { locked: !allLocked }))) });
         items.push('-', { label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel },
@@ -4349,6 +4353,7 @@ const UI = (() => {
         items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
+        items.push({ label: 'Mundo espiritual…', icon: 'eye', key: 'Shift+M', run: () => Mundo.abrir() });      // (lote 481)
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));

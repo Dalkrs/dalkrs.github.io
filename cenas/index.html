@@ -2220,6 +2220,9 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .cb-po { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: #ffe9a0; } .cb-po i { flex: 1; height: 8px; border-radius: 2px; background: rgba(255,228,92,.18); overflow: hidden; } .cb-po b { display: block; height: 100%; background: #ffe45c; } .cb-po.on { color: #fff; font-weight: 800; } .cb-po.on b { background: #ff5a4a; } .cb-po.eng { color: #ffb0c0; } .cb-po.eng b { background: #ff6a8a; }
 .cb-nf { display: flex; gap: 5px; justify-content: center; margin-top: 6px; } .cb-nf i { width: 10px; height: 10px; background: #b0141e; transform: rotate(45deg); } .cb-nf i.foi { background: rgba(255,255,255,.18); } .cb-nf i.on { background: #ffd35a; }
 .chefe-ov.apagao { background: #000; animation: none; } .chefe-ov.cena .co-big { color: #f4e3c0; }
+/* (lote 481) o painel do mundo espiritual */
+.me-p { border-left-color: #6ab8f0; } .me-p .chp-abas button { font-size: 14px; padding: 0 2px; } .me-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid var(--line, #4446); border-radius: 8px; background: rgba(255,255,255,.04); } .me-item > b { font-size: 16px; } .me-item > span { flex: 1; min-width: 70px; font-size: 14px; color: var(--fg-2); } .me-modo { flex-basis: 100%; }
+.me-cau { display: flex; align-items: center; gap: 8px; } .me-cau b { flex: 1; text-align: center; font-size: 19px; } .me-cau .chp-b { min-width: 48px; justify-content: center; font-size: 22px; }
 </style>
 </head>
 <body>
@@ -3561,6 +3564,8 @@ function normalizeScene(sc) {
   if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
   if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)
   if (sc.queda !== undefined || sc.quedas !== undefined) { sc.quedas = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaQuedas(sc.quedas || sc.queda) : null; delete sc.queda; }      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
+  if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
+  for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
@@ -3608,7 +3613,11 @@ function normalizeScene(sc) {
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
-    if (t.esp && !t.prop) t.esp = 1; else delete t.esp;      // (lote 479) o token espiritual
+    if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas
+    if (t.cau !== undefined) { const v = typeof Caudas !== 'undefined' ? Caudas.limpa(t.cau) : null; if (v) t.cau = v; else delete t.cau; }
+    if (t.esp) t.esp = t.esp === 2 ? 2 : 1; else delete t.esp;      // (lote 479) o token espiritual; (lote 481) 2: só do lado de cá
+    if (t.esp === 1 && t.pux && t.pux.r > 0) t.pux = { r: clamp(Math.round(t.pux.r), 1, 99) }; else delete t.pux;      // puxado para cá, por r rodadas
+    if (t.alma && typeof t.alma === 'object' && (t.alma.c || t.alma.s)) t.alma = t.alma.c ? { c: String(t.alma.c).slice(0, 40) } : { s: String(t.alma.s).slice(0, 40) }; else delete t.alma;
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
     if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
@@ -4139,7 +4148,7 @@ const Walls = (() => {
 
   function build(sc) {
     const cell = sc.cell || 64, tol = tolOf(cell), min = minOf(cell);
-    const openings = sc.walls.filter(isOpening);
+    const openings = sc.walls.filter(w => isOpening(w) && !(w.lado && Espiritual.semParede(w, sc)));
     const d = {
       stamp: ++builds,          // muda a cada reconstrução: serve de chave para quem guarda algo derivado
       sight: [],                // [x1, y1, x2, y2, …] que barram a visão de qualquer um: restos de parede e portas fechadas
@@ -4161,6 +4170,7 @@ const Walls = (() => {
     };
     const pushSight = (x1, y1, x2, y2, h) => { d.sight.push(x1, y1, x2, y2); d.topo.push(h === Infinity ? Infinity : topoDe(x1, y1, x2, y2, h)); };
     for (const w of sc.walls) {
+      if (w.lado && Espiritual.semParede(w, sc)) { d.pieces.set(w.id, [[w.x1, w.y1, w.x2, w.y2]]); continue; }      // (lote 481) deste lado, ela não existe
       if (isOpening(w)) {
         if (wallBlocksMove(w)) d.move.push(w.x1, w.y1, w.x2, w.y2);
         if (wallBlocksSight(w)) { if (w.k === 'veil') d.curtains.push(w); else pushSight(w.x1, w.y1, w.x2, w.y2, Number(w.h) || 0); }
@@ -8740,13 +8750,13 @@ const Props = (() => {
     const out = [];
     for (const t of sc.tokens) {
       const d = t.prop ? Props.P[t.prop] : null;
-      if (!d || !d.parede) continue;
+      if (!d || !d.parede || (t.esp && Espiritual.longe(t, sc))) continue;      // (lote 481) o portão que só existe de um lado
       const s = t.size * sc.cell, R = s / 2, cx = t.x + R, cy = t.y + R, a = (t.rot || 0) * Math.PI / 180, ux = Math.cos(a) * R, uy = Math.sin(a) * R;
       out.push({ id: 'pp_' + t.id, x1: cx - ux, y1: cy - uy, x2: cx + ux, y2: cy + uy, k: d.parede, open: Props.estado(t) === (d.abertoEm || 'aberto'), prop: t.id });
     }
     return out;
   };
-  Props.assinatura = sc => { let k = ''; for (const t of sc.tokens) { const d = t.prop ? Props.P[t.prop] : null; if (d && d.parede) k += t.id + ':' + t.x + ',' + t.y + ',' + (t.rot || 0) + ',' + t.size + ',' + (t.est || '') + ';'; } return k; };
+  Props.assinatura = sc => { let k = ''; for (const t of sc.tokens) { const d = t.prop ? Props.P[t.prop] : null; if (d && d.parede) k += t.id + ':' + t.x + ',' + t.y + ',' + (t.rot || 0) + ',' + t.size + ',' + (t.est || '') + (t.esp || '') + ';'; } return k; };
 })();
 /* ---------------------------------------------------------------
    6b3. OS OBJETOS DO MISTÉRIO (lote 53) — a marca de pista (só do mestre: nasce oculta e leva a uma pista de um caso do
@@ -17105,7 +17115,7 @@ function tokNaoSumiu(t) {
   if (isGM()) return true;
   const cs = t.conds || [];
   if (t.armd && !Armadilhas.ve(t)) return false;
-  if (t.esp && !ownsTok(t)) return false;                   // (lote 479) o token espiritual: quem o desenha é a zona
+  { const l = Espiritual.lado(t); if (l && !ownsTok(t) && (l === 'e' || Espiritual.longe(t))) return false; }                   // (lote 479) o token espiritual: quem o desenha é a zona
   return !cs.includes('banido') && (!cs.includes('invisReal') || ownsTok(t)) && ilVe(t);
 }
 function tokShown(t, sc) {
@@ -17116,7 +17126,7 @@ function tokShown(t, sc) {
   const cs = t.conds || [];
   if (cs.includes('banido')) return false;                  // (lote 323) banido: some para os jogadores
   if (ownsTok(t)) return true;
-  if (t.esp && !Espiritual.toca(t, sc)) return false;       // (lote 479) o token espiritual: só dentro da zona do mundo espiritual
+  if (Espiritual.lado(t) && (Espiritual.longe(t, sc) || (Espiritual.espirito(t) && !Espiritual.enxergo(sc)))) return false;       // (lote 479) o token espiritual: só dentro da zona do mundo espiritual
   if (cs.includes('invisReal')) return false;               // (lote 323) invisível de verdade: só o dono (e o mestre)
   if (cs.includes('cacado') || cs.includes('farol')) return true;      // (lote 323) a marca de caça (lote 341: e o farol) aparece mesmo na névoa
   if (typeof Especial !== 'undefined' && Especial.escondidoNaZona && Especial.escondidoNaZona(t, sc)) return false;   // (lote 341) dentro da névoa ou da escuridão
@@ -20024,7 +20034,7 @@ const Fichas = (() => {
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -20137,6 +20147,7 @@ const Proj = (() => {
     delete o.ronda; delete o.alerta; delete o.q0; delete o.tranca; delete o.pz; delete o.pzOk;      // (lote 122: a fechadura do objeto)                     // (lote 121) a ronda do guarda e o alerta dele: só do mestre
     /* (lote 8) o Clone: quem é cópia é só do mestre. Os do mesmo grupo (o real e as cópias) vão com a mesma marca, que
        não diz qual é o real — é o que deixa o anel da vez (e o clique na ordem) ir em todos. */
+    { const cau = t.semCau ? null : Caudas.conta(t); if (cau) o.cau = cau; else delete o.cau; }      // (lote 482) as caudas, já contadas
     delete o.clone; delete o.cop;
     const g = grupos && grupos.get(t.clone || t.id);
     if (g) o.cg = g; else delete o.cg;
@@ -20202,7 +20213,8 @@ const Proj = (() => {
     if (andares) { const s = [...new Set(sc.tokens.filter(t => t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)).map(t => t.cena))]; if (s.length) m.saidas = s; }
     const v = {
       id: sc.id, tokens,
-      effects: sc.effects.filter(e => !e.gm && !(e.token && fora.has(e.token))).map(e => {
+      me: Mundo.publico(sc),
+      effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {
         const o = Object.assign({}, e, { apply: null }), pr = FX.P[e.fx] || {};
         // (lote 22) os pontos de vida da zona vão só em proporção (a barrinha, sem os números)
         if (pr.pv > 0 || e.pvm > 0) { const m = e.pvm > 0 ? e.pvm : pr.pv, v = Number.isFinite(e.pv) ? e.pv : m; o.pvp = Math.round(clamp(v / m, 0, 1) * 100); }
@@ -20222,7 +20234,7 @@ const Proj = (() => {
      Barras, condições e auras viajam como "como estava → como ficou" (op.b guarda o "como estava"). O mestre aplica
      só a diferença por cima do que ele tem agora: se nesse meio-tempo ele deu dano em Vida e o jogador gastou SP,
      as duas coisas valem. */
-  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes', kit: 'condicoes' };      // (lote 387: o kit, as poções)      // (lote 133: a roupa)
+  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes', kit: 'condicoes', semCau: 'condicoes' };      // (lote 387: o kit, as poções)      // (lote 133: a roupa)
   const MAX_FORMAS = 150, MAX_EFEITOS = 40, MAX_PONTOS = 3000, MAX_AURAS = 12;      // por jogador, por cena
   const MAX_PESO_FORMAS = 120000;                    // e o tamanho de todos os desenhos de um jogador numa cena, em caracteres
   const r1 = n => Math.round(n * 10) / 10;
@@ -20454,6 +20466,7 @@ const Proj = (() => {
         // (lote 387) as poções do dono: a tabela fica a que o token já tem; só a lista (quais tem, quais usou) muda
         else if (k === 'kit') { if (t.kit && ehObj(val)) { const nk = kitLimpo(Object.assign({}, t.kit, { l: val.l })); if (nk && !igual(nk.l, t.kit.l)) q.kit = nk; } }
         else if (k === 'post') { if (typeof val === 'boolean' && val !== !!t.post) q.post = val; }      // (a postura: liga ou desliga)
+        else if (k === 'semCau') q.semCau = val ? 1 : undefined;      // (lote 482) esconder ou mostrar as próprias caudas
         // (lote 133) a roupa que o jogador veste no próprio token é sempre disfarce; null tira
         else if (k === 'roupa') { if (val == null) { if (t.roupa) q.roupa = undefined; } else if (ehObj(val) && typeof val.k === 'string' && /^[a-z]{2,20}$/.test(val.k) && !(t.roupa && t.roupa.k === val.k && t.roupa.d)) q.roupa = { k: val.k, d: true }; }
       }
@@ -20666,6 +20679,7 @@ const Proj = (() => {
     // (lote 44) o painel de barras desligado pelo mestre (ligado é o de começo: só vai quando está desligado)
     if (prefs.painelBarras === false) pf.painelBarras = false;
     // (lote 20) os cortes dos Feridos (só quando o mestre mudou)
+    if (ehObj(prefs.caudas)) pf.caudas = { p: clamp(Number(prefs.caudas.p) || 0, 0, 3), so: prefs.caudas.so ? 1 : 0 };      // (lote 482)
     if (ehObj(prefs.feridos) && Number(prefs.feridos.t1) > 0 && Number(prefs.feridos.t2) > Number(prefs.feridos.t1) && Number(prefs.feridos.t2) < 100) pf.feridos = { t1: Math.round(Number(prefs.feridos.t1)), t2: Math.round(Number(prefs.feridos.t2)) };
     return {
       v: 1, ordem, atual: idCena(d.atual) ? d.atual : null, noAr: idCena(d.noAr) ? d.noAr : null,
@@ -21010,6 +21024,7 @@ const Nuvem = (() => {
     S.prefs.meusFx = idx.prefs.meusFx || [];               // (lote 426) os Meus efeitos
     S.prefs.modelos = idx.prefs.modelos;                   // (lote 7) os modelos do gerador de lugares
     S.prefs.relevo = idx.prefs.relevo || null;             // (lote 18) a tabela do relevo da mesa
+    S.prefs.caudas = idx.prefs.caudas || null;             // (lote 482) quanto a zona cresce por cauda
     S.prefs.feridos = idx.prefs.feridos || null;           // (lote 20) os cortes dos Feridos
     S.prefs.barrinhas = idx.prefs.barrinhas || null;       // (lote 22) a tela das barrinhas
     S.prefs.painelBarras = idx.prefs.painelBarras === false ? false : true;      // (lote 44) o painel de barras
@@ -21256,7 +21271,7 @@ const Nuvem = (() => {
          motivo — trocar de cena, sozinho, não regrava o índice (com o mestre em dois aparelhos, cada um numa cena,
          um ficaria regravando o que o outro acabou de gravar). */
       try { localStorage.setItem(chaveAtual(), S.current || ''); } catch (e) { /* sem armazenamento: vale a do índice */ }
-      const novo = { v: 1, ordem: S.order.filter(id => S.scenes[id]), atual: S.current, noAr: idx.noAr, tx: idx.noAr ? idx.tx : null, juntas: idx.noAr ? (idx.juntas || []).slice() : [], prefs: Object.assign({ barDefaults: S.prefs.barDefaults || null, modelos: Proj.normModelos(S.prefs.modelos), meusFx: Proj.normMeusFx(S.prefs.meusFx) }, S.prefs.relevo && typeof Relevo !== 'undefined' ? { relevo: Relevo.norm(S.prefs.relevo) } : {}, S.prefs.feridos ? { feridos: S.prefs.feridos } : {}, S.prefs.barrinhas ? { barrinhas: S.prefs.barrinhas } : {}, S.prefs.painelBarras === false ? { painelBarras: false } : {}), pastas: Proj.normPastas(S.pastas) };
+      const novo = { v: 1, ordem: S.order.filter(id => S.scenes[id]), atual: S.current, noAr: idx.noAr, tx: idx.noAr ? idx.tx : null, juntas: idx.noAr ? (idx.juntas || []).slice() : [], prefs: Object.assign({ barDefaults: S.prefs.barDefaults || null, modelos: Proj.normModelos(S.prefs.modelos), meusFx: Proj.normMeusFx(S.prefs.meusFx) }, S.prefs.relevo && typeof Relevo !== 'undefined' ? { relevo: Relevo.norm(S.prefs.relevo) } : {}, S.prefs.feridos ? { feridos: S.prefs.feridos } : {}, S.prefs.caudas ? { caudas: S.prefs.caudas } : {}, S.prefs.barrinhas ? { barrinhas: S.prefs.barrinhas } : {}, S.prefs.painelBarras === false ? { painelBarras: false } : {}), pastas: Proj.normPastas(S.pastas) };
       const la = dadosMestre(INDICE);
       if (!la || !Proj.igual(Object.assign({}, la, { atual: null }), Object.assign({}, novo, { atual: null }))) escrever(INDICE, novo, 'mestre', true);
       arSujo = false;
@@ -21387,6 +21402,7 @@ const Nuvem = (() => {
     S.prefs.meusFx = n.prefs.meusFx || [];
     S.prefs.modelos = n.prefs.modelos;
     S.prefs.relevo = n.prefs.relevo || null;
+    S.prefs.caudas = n.prefs.caudas || null;
     S.prefs.feridos = n.prefs.feridos || null;
     S.prefs.barrinhas = n.prefs.barrinhas || null;
     S.prefs.painelBarras = n.prefs.painelBarras === false ? false : true;
@@ -23561,6 +23577,7 @@ const Roupas = (() => {
   function contorno(c, px, r) { c.lineWidth = Math.max(1 * px, r * 0.05); c.strokeStyle = escuro; c.lineJoin = 'round'; c.stroke(); }
   // a capa: atrás do token (antes do corpo), saindo pelos lados e por baixo
   function atras(c, t, sc, px) {
+    if (t.char || t.cau || t.pb) Caudas.atras(c, t, sc);      // (lote 482) as caudas da Kitsune, atrás de tudo
     const R = de(t);
     if (!R || !R.capa || t.conds.includes('morto')) return;
     const s = t.size * sc.cell, cx = t.x + s / 2, cy = t.y + s / 2, r = s / 2 - s * 0.05;
@@ -24289,7 +24306,7 @@ const Render = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
-    { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); }      // (lote 452) o que chegou voando
+    { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); Espiritual.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
     // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
     if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {
@@ -25113,7 +25130,7 @@ const Render = (() => {
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
-    for (const tk of sc.tokens) if (tk.prop && (gm || (!tk.hidden && (!tk.armd || Armadilhas.ve(tk))))) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
+    for (const tk of sc.tokens) if (tk.prop && (gm || (!tk.hidden && (!tk.armd || Armadilhas.ve(tk)) && tokNaoSumiu(tk)))) { if (tk.queimado) { c.save(); c.filter = 'brightness(0.3) sepia(0.7)'; drawProp(c, tk, sc, px, t); c.restore(); } else drawProp(c, tk, sc, px, t); }      // (lote 299: o que o fogo queimou fica carvão)
     drawHalos(c, sc, t);                                   // (lote 404)
     drawFumaca(c, sc, px, t);                              // (lote 48) a fumaça e as fagulhas, por cima dos objetos
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
@@ -25129,7 +25146,7 @@ const Render = (() => {
   // Um objeto de cenário: o desenho dele (o oculto, para o mestre, esmaecido e com o olho riscado)
   function drawProp(c, tk, sc, px, t) {
     c.save();
-    if (tk.hidden) c.globalAlpha = 0.55; else if (tk.armd && Armadilhas.armada(tk)) c.globalAlpha = 0.75;      // (lote 432) armada: meio apagada, para quem pôs
+    if (tk.hidden) c.globalAlpha = 0.55; else if (tk.esp && Espiritual.apagado(tk)) c.globalAlpha = 0.45; else if (tk.armd && Armadilhas.armada(tk)) c.globalAlpha = 0.75;      // (lote 432) armada: meio apagada, para quem pôs
     if (tk.vo) { const [w, hh] = tokWH(tk); Arremesso.noToken(c, tk, tk.x + w * sc.cell / 2, tk.y + hh * sc.cell / 2, Math.min(w, hh) * sc.cell / 2); }      // (lote 441)
     Props.draw(c, tk, sc, t);
     c.restore();
@@ -25172,6 +25189,7 @@ const Render = (() => {
     ctx.save();
     ctx.lineCap = 'round';
     for (const w of sc.walls) {
+      if (w.lado) { ctx.save(); ctx.globalAlpha = 0.9; ctx.strokeStyle = w.lado === 'e' ? '#8fd8ff' : '#ff9ac8'; ctx.lineWidth = 10 * px; ctx.setLineDash([3 * px, 8 * px]); ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); ctx.restore(); }      // (lote 481) a parede que só existe de um lado
       const sel = selHas('walls', w.id), door = w.k === 'door';
       ctx.globalAlpha = active || sel ? 1 : 0.5;
       // parede: âmbar; porta: azul (tracejada se aberta); secreta: lilás; janela: ciano pontilhado; cortina: roxo tracejado curto.
@@ -26271,7 +26289,7 @@ const Render = (() => {
 
     if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
-    try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => { if (!Entradas.oculto(k)) drawTokenTop(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
+    try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.prop) { drawProp(c, k, sc, px, App.anim ? performance.now() / 1000 : 1.3); return; } if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => { if (!k.prop && !Entradas.oculto(k)) drawTokenTop(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
     // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
@@ -26299,7 +26317,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
-    Portais.desenhar(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
+    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição
@@ -27881,6 +27899,7 @@ const Tools = (() => {
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
     if (e.button === 2 && GolpeEsp.ativa()) { GolpeEsp.cancelar(); return; }      // (lote 454)
     if (e.button === 2 && Arremesso.ativa()) { Arremesso.cancelar(); return; }      // (lote 441)
+    if (e.button === 2 && Mundo.ativa()) { Mundo.cancelar(); return; }      // (lote 481)
     if (e.button === 2 && Portais.ativa()) { Portais.cancelar(); return; }      // (lote 466)
     if (e.button === 2 && EfeitosMestre.ativa()) { EfeitosMestre.cancelar(); return; }      // (lote 436)
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
@@ -27895,6 +27914,7 @@ const Tools = (() => {
     if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
+    if (Mundo.clique(p)) return;      // (lote 481)
     if (Portais.clique(p)) return;                                                        // (lote 466)
     if (EfeitosMestre.clique(p)) return;                                                  // (lote 436) o efeito do mestre
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
@@ -27922,7 +27942,7 @@ const Tools = (() => {
       }
       return;
     }
-    EfeitosMestre.mover(p); Portais.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
+    EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe
@@ -28068,6 +28088,7 @@ const Tools = (() => {
       return;
     }
     // (lote 419) Shift+C: o chefe — cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o "Montar o chefe"
+    if (lk === 'm' && e.shiftKey && isGM()) { if (!e.repeat) Mundo.alterna(); return; }      // (lote 481) Shift+M: o painel do mundo espiritual
     if (lk === 'b' && e.shiftKey && isGM()) { if (!e.repeat) ChefePainel.alterna(); return; }      // (lote 472) Shift+B: a tela de comando do chefe
     if (lk === 'c' && e.shiftKey) { if (!e.repeat && isGM() && typeof Chefe !== 'undefined') Chefe.criarRapido(); return; }
     if (lk === 'c') { Luta.disputa(); return; }            // disputa entre dois tokens (só o mestre)
@@ -29355,7 +29376,7 @@ const UI = (() => {
       ['T', 'Novo token'], ['B · L · R · O · P · X', 'Desenho livre, linha, retângulo, elipse, polígono, texto'], ['W · D', 'Parede · porta'],
       ['I', 'Luz'], ['U', 'Névoa manual'], ['Y', 'Efeito de magia (Y de novo: procurar pelo nome)'], ['M', 'Régua'], ['G', 'Ping no ponto onde o cursor está'],
       ['A', 'Mirar no token sob o cursor (ou nos selecionados); de novo, tira a mira'],
-      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+B', 'A tela de comando do chefe: golpes, reações, fases — só o mestre'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+O', 'Portais e fendas: abrir um portal, soltar criaturas por ele, estaca do céu — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
+      ['F', 'Atributos do token sob o cursor (ou do selecionado), para rolar com a fixa'], ['Shift+B', 'A tela de comando do chefe: golpes, reações, fases — só o mestre'], ['Shift+M', 'O painel do mundo espiritual: zonas, espíritos, pistas — só o mestre'], ['Shift+E', 'Lançar um efeito no mapa (fogo, corte, raio…), agora ou como armadilha — só o mestre'], ['Shift+O', 'Portais e fendas: abrir um portal, soltar criaturas por ele, estaca do céu — só o mestre'], ['Shift+S', 'Golpes especiais: choque de poderes, rebater, atravessar tudo, carregar, golpe em dupla… O jogador pede; o mestre decide'], ['Shift+X', 'Destruir o cenário: arremessar árvore, pilar, pedra ou alguém; derrubar casa; quebrar ponte'], ['Shift+F', 'Rolagem geral: o mesmo atributo para os selecionados (ou um grupo) — só o mestre'], ['Shift+C', 'Chefe: cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o Montar o chefe — só o mestre'], ['C', 'Disputa entre dois tokens (só o mestre)'],
       ['E', 'Equipamentos do token sob o cursor (ou do selecionado): um clique equipa ou guarda'],
       ['K', 'Ataque com defesa no token sob o cursor (ou nos selecionados) — só o mestre'],
       ['N · Shift+N', 'Passar o turno · voltar o turno (só o mestre)'],
@@ -30869,8 +30890,8 @@ const UI = (() => {
         ] : null),
       secR('s-gm', 'Só do mestre', false, [t.hidden ? 'oculto' : t.esp ? 'espiritual' : 'visível', t.locked ? 'travado' : '', t.notes ? 'com anotações' : ''].filter(Boolean).join(' · '),
         toggle('tk-hidden', t.hidden, v => U({ hidden: v }, v ? 'Ocultar token' : 'Mostrar token'), 'Oculto dos jogadores'),
-        toggle('tk-esp', !!t.esp, v => U({ esp: v ? 1 : undefined }, v ? 'Token espiritual' : 'Token do mundo real'), 'Token espiritual'),
-        t.esp ? note('Não aparece no mundo real. Os jogadores só veem dentro da zona do mundo espiritual. Você vê sempre, apagado.') : null,
+        field('Existe em', seg('tk-esp', String(t.esp || ''), Mundo.LADOS, v => U({ esp: v ? Number(v) : undefined, pux: undefined }, 'De que lado existe')), 'stack'),
+        t.esp ? note(t.esp === 1 ? 'Token espiritual: não aparece no mundo real. Os jogadores só veem dentro da zona do mundo espiritual. Você vê sempre, apagado.' : 'Some dentro da zona do mundo espiritual.') : null,
         toggle('tk-locked', t.locked, v => U({ locked: v }, v ? 'Travar token' : 'Destravar token'), 'Posição travada'),
         field('Anotações', h('textarea', { id: 'tk-notes', class: 'in area', rows: 3, value: t.notes || '', placeholder: 'Só você vê isto.', onchange: e => U({ notes: e.target.value }, 'Anotações') }), 'stack'),
         h('div', { class: 'row' },
@@ -31049,6 +31070,7 @@ const UI = (() => {
       !many && t.saque ? Best.secaoBau(t, UI.kit) : null,                                                                                 // (lote 29) o saque no chão
       sec('s-gm', 'Só do mestre', true,
         toggle('pr-hidden', props.every(x => x.hidden), v => all({ hidden: v }, v ? 'Ocultar objeto' : 'Mostrar objeto'), 'Oculto dos jogadores'),
+        field('Existe em', seg('pr-esp', props.every(x => (x.esp || 0) === (props[0].esp || 0)) ? String(props[0].esp || '') : null, Mundo.LADOS, v => all({ esp: v ? Number(v) : undefined }, 'De que lado existe')), 'stack'),
         mt ? null : toggle('pr-locked', props.every(x => x.locked), v => all({ locked: v }, v ? 'Travar objeto' : 'Destravar objeto'), 'Posição travada'),
         mt ? btn('Mexer no objeto (Construção)', () => Tools.trocarVisao('construcao'), { icon: 'wall', id: 'pr-construcao' }) : h('div', { class: 'row' },
           btn('Duplicar', Act.duplicateSel, { icon: 'copy' }),
@@ -31409,6 +31431,7 @@ const UI = (() => {
       h('div', { class: 'p-head' }, h('div', { class: 'p-head-t' }, h('h3', { class: 'p-title', text: many ? `${walls.length} trechos` : WALL_NAMES[kind] || 'Parede' }), h('div', { class: 'p-sub', text: 'Arraste as pontas para ajustar.' }))),
       sec('s-wall', 'Tipo', true,
         seg('wl-k', kind, WALL_SEG, setKind),
+        field('Existe em', seg('wl-lado', walls.every(x => (x.lado || '') === (w.lado || '')) ? w.lado || '' : null, [['', 'Os dois lados'], ['e', 'Só do outro lado'], ['r', 'Só do lado de cá']], v => all({ lado: v || undefined }, 'De que lado a parede existe')), 'stack'),
         opens ? toggle('wl-open', nOpen === walls.length, v => all({ open: v }, (v ? 'Abrir ' : 'Fechar ') + OPENING_NAMES[kind][0]), openLabel) : null,
         opens ? toggle('wl-lock', walls.every(x => x.locked), v => all({ locked: v }, (v ? 'Trancar ' : 'Destrancar ') + OPENING_NAMES[kind][0]), 'Trancada (jogadores não abrem)') : null,
         kind === 'secret' ? h('div', { class: 'row' }, btn('Revelar aos jogadores', () => all({ secret: false }, 'Revelar porta secreta'), { icon: 'eye', id: 'wl-reveal' })) : null,
@@ -31802,6 +31825,7 @@ const UI = (() => {
     const sc0 = Store.scene(), tn0 = sc0.turn, P = barrinhasPrefs();
     const comecou = !antes.on && tn0.on, novaRodada = antes.on && tn0.on && (tn0.round || 1) > antes.round;
     if (typeof Reforco !== 'undefined' && (comecou || novaRodada)) Reforco.naRodada(tn0.round || 1);
+    if (novaRodada) Mundo.naRodada();      // (lote 481)
     if (novaRodada) Contagio.naRodada();      // (lote 467)
     if (novaRodada && typeof Rondas !== 'undefined') Rondas.naRodada();                 // (lote 132) a vista revelada por rodadas
     const resto = () => {
@@ -32399,11 +32423,12 @@ const UI = (() => {
       if (gm && Luta.podeAtaque()) items.push({ label: 'Ataque com defesa…', icon: 'shield', key: 'K', run: () => Luta.ataque(toks) });
       // (lote 188) as formas com imagem na ficha: virar pelo menu (a que não gasta barra, como a Pele de Raposa)
       if (toks.length === 1 && (gm || ownsTok(toks[0])) && typeof HabAcao !== 'undefined') for (const f of HabAcao.formasDoToken(toks[0])) items.push({ label: 'Virar: ' + f.nome, icon: 'reset', run: () => HabAcao.forma(toks[0].id, f) });
+      if (toks.length === 1 && (gm || ownsTok(toks[0])) && Caudas.conta(toks[0])) items.push({ label: toks[0].semCau ? 'Mostrar as caudas' : 'Esconder as caudas', icon: toks[0].semCau ? 'eye' : 'eyeOff', run: () => Store.tx('Caudas', () => Store.upd('tokens', toks[0].id, { semCau: toks[0].semCau ? undefined : 1 })) });      // (lote 482)
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
         items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
-        { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
+        { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp === 1); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });
         items.push({ label: allLocked ? 'Destravar posição' : 'Travar posição', icon: allLocked ? 'unlock' : 'lock', run: () => Store.tx(allLocked ? 'Destravar token' : 'Travar token', () => toks.forEach(t => Store.upd('tokens', t.id, { locked: !allLocked }))) });
         items.push('-', { label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel },
@@ -32461,6 +32486,7 @@ const UI = (() => {
         items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
+        items.push({ label: 'Mundo espiritual…', icon: 'eye', key: 'Shift+M', run: () => Mundo.abrir() });      // (lote 481)
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)
         items.push({ label: 'Marca no chão…', icon: 'brush', run: () => {
           const sub = Marcas.ORDEM.map(m => ({ label: Marcas.TIPOS[m].n + (Marcas.TIPOS[m].dur ? ' (' + Marcas.TIPOS[m].dur + ' rodadas)' : ''), run: () => Marcas.aMao(sc, m, p.x, p.y) }));
@@ -68069,6 +68095,7 @@ const Gerador = (() => {
     const c = sc.cell || 64, qx = Math.round(dx / c), qy = Math.round(dy / c), xy = o => { if (!o) return; if (Number.isFinite(o.x)) o.x += dx; if (Number.isFinite(o.y)) o.y += dy; };
     for (const e of sc.effects || []) { xy(e); if (Number.isFinite(e.x2)) e.x2 += dx; if (Number.isFinite(e.y2)) e.y2 += dy; }
     for (const p of sc.por || []) { xy(p); p.ox = (p.ox || 0) + qx; p.oy = (p.oy || 0) + qy; }      // (ox, oy: a corrupção continua com o mesmo recorte)
+    for (const p of (sc.me && sc.me.pi) || []) xy(p);      // (lote 481) as pistas espirituais
     for (const k of ['doms', 'quedas']) for (const o of sc[k] || []) xy(o);
     for (const g of sc.gps || []) if (/^(blaster|runas)$/.test(g.k)) xy(g);
     for (const t of sc.tokens || []) {
@@ -69777,6 +69804,7 @@ const HabAcao = (() => {
   function comecar(ator, t, b, h, fazer) {
     const sp = specDe(h), sc = Store.scene();
     if (!sp || !t || !sc) return false;
+    if (sp.ge && sp.ge.g === 'alma' && Mundo.par(t)) { if (isGM()) Mundo.alma(t.id); else Nuvem.pedirArr({ t: 'gol', g: 'alma', de: t.id, b: '', al: '' }); if (mira) cancelar(true); return true; }
     if (sp.ge && sp.ge.g === 'espirito' && Espiritual.voltar(t.id)) { if (mira) cancelar(true); return true; }      // (lote 478) já está do outro lado: volta, sem gastar
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
@@ -73389,6 +73417,8 @@ const GolpeMais = k => {
       o.depois(0, () => { const q = Act.cloneCriar(T(a.id), 4, 2, true); if (!q.n) return toast('Não há espaço livre em volta para as cópias.'); manda({ g: 'copias', a: '', c: o.cor, ms: 1000, pts: [[ax, ay]], bat: [[0, 'som']] }); Store.tx('As cópias se espalham', () => { for (const t of sc0().tokens) if (t.id === a.id || t.clone === a.id) { const p = { vo: vo(ax, ay, 'reto', 420) }; if (t.id === a.id) p.cop = 1; Store.upd('tokens', t.id, p); } }); toast('Só você vê a coroa em cima do verdadeiro.', { long: true }); }); return D + 500;
     },
     espirito(o) { if (Espiritual.voltar(o.a.id)) return 400; o.paga(); if (o.pl.cin) manda(Object.assign({}, o.base, { g: 'cinema' })); o.depois(0, () => { if (T(o.a.id)) Espiritual.abrir(o.a.id, o.pl.r); }); return o.D + 900; },      // (lote 475)
+    alma(o) { if (!Mundo.par(o.a)) o.paga(); Mundo.alma(o.a.id); return 600; },      // (lote 481)
+    puxaesp(o) { Mundo.puxar(o.b.id, 3); return 900; },
     transforma(o) { telaForma(o.a, x => { o.paga(); manda(Object.assign(o.base, { ms: 2500, pts: [[o.ax, o.ay]], bat: [[300, 'som'], [1000, 'clarao'], [1050, 'treme']] })); o.depois(1000, () => { const t = T(o.a.id); if (!t) return; HabAcao.vestir(t, { id: 'ge', nome: o.pl.nm || 'Transformação' }, x.url, { t: 0, tam: x.tam || t.size }); Store.tx('A aura da forma', () => Store.upd('tokens', t.id, { brilho: o.cor })); }); }); return 0; },
     dominio(o) { const dm = o.pl.dom; telaDominio(o.a, o.pl.nm, null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', cin: true, nm: v.nm, c: DOMINIOS[v.t][1], bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; const [x, y] = cen(T(o.a.id)); Store.tx('Abrir o domínio', () => Store.scn(poeDom(Object.assign({ id: uid('do'), a: o.a.id, x: Math.round(x), y: Math.round(y), nt: Date.now() }, v)))); }); }, dm && dm.t, dm); return 0; },
     // (lote 467) o domínio numa região do mapa, longe de quem faz: os dois cliques são os cantos
@@ -73769,6 +73799,8 @@ const GolpeEsp = (() => {
     ['dominio', 'Domínio', 'O cenário em volta muda. Lá dentro vale a regra que o mestre escrever.', '🌀', ['a'], 'Cena'],
     ['regiao', 'Domínio numa região', 'Um pedaço do mapa vira o domínio dele. Clique num canto e depois no outro.', '🗺️', ['a', 'q', 'p'], 'Cena'],
     ['espirito', 'Mundo espiritual', 'Um estalar de dedos: em volta dele as cores viram o avesso. Faça de novo para voltar.', '🫰', ['a'], 'Cena'],
+    ['alma', 'Corpo e alma', 'O corpo cai e a alma sai andando do outro lado, presa por um fio. Faça de novo para voltar.', '🧘', ['a'], 'Cena'],
+    ['puxaesp', 'Puxar um espírito', 'Arranca um espírito para o mundo real por 3 rodadas.', '🪝', ['a', 'b'], 'Cena'],
     ['transforma', 'Transformação', 'Coluna de luz, a imagem troca e a aura fica.', '✨', ['a'], 'Cena'],
     ['copias', 'Cópias de sombra', 'Surgem 4 cópias. Ninguém sabe qual é o verdadeiro.', '👥', ['a'], 'Cena'],
     ['suspiro', 'Último suspiro', 'O mestre libera. O personagem dá um golpe final antes de cair.', '💔', ['a'], 'Cena'],
@@ -73884,7 +73916,7 @@ const GolpeEsp = (() => {
       if (!l.length) return fazer(Object.assign({}, pl, { emp: {} })); Empurrao.abrir({ ids: l.map(t => t.id), q: { chuva: 3, contra: 5, soco: 4, stomp: 2 }[pl.g] || r, org: pl.g === 'esfera' ? [pl.x, pl.y] : [ax, ay], ini: pl.g === 'contra' ? { [b.id]: junto(b, a) } : {}, bt: 'Fazer o golpe', cancela: () => toast('O golpe foi cancelado.'), ok: emp => fazer(Object.assign({}, pl, { emp })) }); return 1;
     }
     if (pl.disp && !pl.disp.fez) { pl.disp.fez = 1; Previa.desvia(pl.disp.fora, num(pl.x) && /^(esfera|uniao)$/.test(pl.g) ? [pl.x, pl.y] : [ax, ay], D + 500); }
-    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito)$/.test(pl.g)) paga(a, pl.gasta);
+    UI.tiraFaixa(); if (!/^(dominio|regiao|transforma|lua|uniao|espirito|alma)$/.test(pl.g)) paga(a, pl.gasta);
     /* (lote 467) vários ao mesmo tempo: só sai o golpe igual da mesma pessoa (o segundo blaster dela troca o primeiro), ou o que segura o mesmo alvo do mesmo jeito */
     if (!(pl.g === 'blaster' && cenaG.cruzaBlaster(pl))) { const q = { segurar: 'blaster', infernais: 'correntes' }[pl.g] || pl.g, quem = pl.g === 'segurar' ? b.id : a.id, noAlvo = /^(alto|punho|correntes)$/.test(q); for (const g of gps(sc)) if (g.k === q && (noAlvo ? b && g.b === b.id : g.a === quem)) Previa.com(g.id, () => encerrar(true)); }
     if (mais.fazer[pl.g]) return mais.fazer[pl.g]({ pl, sc, a, b, c, base, nome, cor, D, depois, ax, ay, bx, by, paga: () => paga(T(a.id), pl.gasta) });
@@ -74135,6 +74167,7 @@ const GolpeEsp = (() => {
     if (o.g === 'lamina') { const g = gps(sc).find(q => q.k === 'laminas' && q.a === o.de), t = g && T(g.a); if (t && (t.owner === quem || t.owner === '*') && num(o.x) && num(o.y)) Previa.com(g.id, () => mais.decideLamina(o.x, o.y)); return true; }      // (o golpe já foi aceito: cada lâmina vai direto)
     const de = sc.tokens.find(t => t.id === o.de), L = DE[o.g]; if (SO_MESTRE.has(o.g) || (o.g === 'golpefinal' && !(de && de.sus))) return false; if (!de || !L || !(de.owner === quem || de.owner === '*')) return false;
     const ve = id => { const t = sc.tokens.find(x => x.id === id); return t && !t.hidden && !t.prop ? t : null; }, pl = { g: o.g, a: de.id, nm: String(o.nm || '').slice(0, 40), c: HEX.test(o.c || '') ? o.c : '#5ab8ff', cin: !!o.cin, el: ELEMENTOS[o.el] ? o.el : '', n: clamp(Math.round(Number(o.n) || 5), 1, 12), r: clamp(Number(o.r) || 3, 2, 5), gasta: { bar: '', q: 1 } };
+    if (o.g === 'alma' && Mundo.par(de)) { Mundo.alma(de.id); return true; }
     if (o.g === 'espirito' && Espiritual.voltar(de.id)) return true;      // (lote 478) voltar não precisa do sim do mestre
     let H = null; if (o.hab && typeof o.hab.id === 'string') { H = HabAcao.daFicha(de, o.hab.id, o.hab.grau); if (!H || !H.sp || !H.sp.ge || H.sp.ge.g !== o.g) return false; Object.assign(pl, daHab(de.id, Object.assign({}, H.h, { id: o.hab.id }), H.sp)); }      // (lote 461) o que vale é a ficha
     for (const k of ['b', 'al']) if (L[4].includes(k)) { const t = ve(o[k]); if (!t || t.id === de.id) return false; pl[k] = t.id; }
@@ -75533,32 +75566,51 @@ const Espiritual = (() => {
   FX.P[FXK] = { n: 'Mundo espiritual', tint: '#8fd8ff', edge: '#d8f4ff', base: 0, glow: true, g: 'mente', regra: 'as cores se invertem: quem abriu está no mundo espiritual', draw() { /* o desenho é o de baixo */ } }; FX.ORDER.push(FXK);
   const T = id => (id ? Store.get('tokens', id) : null), nasceu = new Map(), fecha = []; let cena = null;
   const doDono = id => Store.scene().effects.filter(e => e.fx === FXK && e.token === id);
+  const abrirEm = o => Store.add('effects', Object.assign({ id: uid('fx'), fx: FXK, k: 'circ', w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.9, token: null, gm: false, by: null, seed: Math.floor(Math.random() * 99998) + 1, dur: 0, dur0: 0, at: null, apply: null }, o, { x: Math.round(o.x), y: Math.round(o.y) }));      // (dentro de um Store.tx)
   function abrir(id, r) {
     const t = T(id); if (!t || !isGM()) return; const ja = doDono(id); if (ja.length) { Store.tx('Voltar do mundo espiritual', () => ja.forEach(e => Store.del('effects', e.id))); return; }
-    Store.tx('Mundo espiritual', () => Store.add('effects', { id: uid('fx'), fx: FXK, k: 'circ', x: 0, y: 0, r: clamp(Number(r) || 4, 1, 14), w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.9, token: id, gm: false, by: null, seed: Math.floor(Math.random() * 99998) + 1, dur: 0, dur0: 0, at: null, apply: null }));
+    Store.tx('Mundo espiritual', () => abrirEm({ token: id, x: 0, y: 0, r: Caudas.raio(t, clamp(Number(r) || 4, 1, 14)) }));
   }
   // (lote 478) voltar é de graça e na hora: o mestre tira a zona; o jogador avisa o aparelho do mestre (pedidoDe confere o dono)
   function voltar(id) { if (!doDono(id).length) return false; if (isGM()) abrir(id); else if (!(Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: 'espirito', de: id, b: '', al: '' }))) UI.toast('A mesa precisa estar no ar.', { key: 'hab-ped' }); return true; }
-  const vis = (e, sc) => { if (e.fx !== FXK || (e.gm && !isGM())) return false; const t = e.token && T(e.token); return !t || tokShown(t, sc); };
+  const vis = (e, sc) => { if (e.fx !== FXK || (e.gm && !isGM()) || !aberto(e, Store.scene())) return false; const t = e.token && T(e.token); return !t || tokShown(t, sc); };
   /* (lote 479) O TOKEN ESPIRITUAL (t.esp = 1): não existe no mundo real. Os jogadores só o veem dentro de uma zona, cortado na beira dela;
      o mestre (e o dono) o vê sempre, apagado e com o anel tracejado. A projeção (07c) nem manda para os jogadores o que está fora. */
-  const zonas = sc => sc.effects.filter(e => e.fx === FXK && !e.gm && !(e.token && (sc.tokens.find(t => t.id === e.token) || { hidden: 1 }).hidden));
+  /* (lote 481) O VÉU FINO (e.veu): uma zona sem dono, num lugar do mapa. 'sempre' fica aberta; 'perto' abre quando alguém dos jogadores chega a 2
+     quadrados dela; 'rodada' abre nas rodadas ímpares (fora do combate, aberta). É conta feita na hora, igual em todos os aparelhos: nada grava. */
+  function aberto(e, sc) {
+    if (!e.veu || e.veu === 'sempre') return true; if (e.veu === 'rodada') return !(sc.turn && sc.turn.on) || (sc.turn.round || 1) % 2 === 1;
+    const R = ((e.r || 1) + 2) * sc.cell; return sc.tokens.some(t => t.owner && !t.prop && !t.hidden && Math.hypot(t.x + (t.size || 1) * sc.cell / 2 - e.x, t.y + (t.size || 1) * sc.cell / 2 - e.y) < R);
+  }
+  /* (lote 481) De que lado cada coisa existe: 'e' só do outro lado (t.esp = 1, sem estar puxado para cá), 'r' só do lado de cá (t.esp = 2), '' os dois */
+  const lado = t => (!t ? '' : t.esp === 2 ? 'r' : t.esp === 1 && !t.pux ? 'e' : ''), espirito = t => lado(t) === 'e';
+  const zonas = sc => sc.effects.filter(e => e.fx === FXK && !e.gm && aberto(e, sc) && !(e.token && (sc.tokens.find(t => t.id === e.token) || { hidden: 1 }).hidden));
   function toca(t, sc) { const s = (t.size || 1) * sc.cell / 2; return zonas(sc).some(e => { const g = FX.geom(e, sc); return Math.hypot(t.x + s - g.x, t.y + s - g.y) < g.R + s * 0.9; }); }
-  const longe = (t, sc) => !!(t && t.esp) && !toca(t, sc || Store.scene());
+  const noMeio = (x, y, sc) => zonas(sc).some(e => { const g = FX.geom(e, sc); return Math.hypot(x - g.x, y - g.y) < g.R; });
+  const dentro = (t, sc) => { const s = (t.size || 1) * sc.cell / 2; return noMeio(t.x + s, t.y + s, sc); };
+  // longe: não existe agora, neste lado
+  const longe = (t, sc) => { const l = lado(t); return l === 'e' ? !toca(t, sc || Store.scene()) : l === 'r' ? dentro(t, sc || Store.scene()) : false; };
+  // as paredes também têm lado (w.lado: 'e' ou 'r'): vale a do meio dela
+  const semParede = (w, sc) => !!w.lado && noMeio((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2, sc) !== (w.lado === 'e');
+  let assin = ''; const temLado = sc => sc.walls.some(w => w.lado) || sc.tokens.some(t => t.prop && t.esp);
+  // a cada quadro: se uma zona abriu, fechou ou andou e há parede com lado, a passagem e a visão são refeitas
+  function olha(sc) { const a = sc && temLado(sc) ? sc.id + zonas(sc).map(e => { const g = FX.geom(e, sc); return [Math.round(g.x), Math.round(g.y), Math.round(g.R)].join(); }).join(';') : ''; if (a === assin) return; assin = a; Walls.invalidate(); Vision.onOp({ c: 'walls', t: 'upd', id: '', p: {} }); Render.request(); }
+  // quem enxerga o outro lado: todos, ou só quem tem um personagem lá dentro (sc.me.v = 'dentro')
+  const enxergo = sc => isGM() || !sc.me || sc.me.v !== 'dentro' || sc.tokens.some(t => !t.prop && ownsTok(t) && toca(t, sc));
   /* (lote 480) O mundo espiritual só alcança quem está dentro de uma zona (regra do Dalmo). Um espírito contra alguém de fora: nas áreas, essa
      pessoa não é pega; num alvo só, o jogador é avisado e o mestre pode fazer mesmo assim (os casos específicos). Entre espíritos, vale sempre. */
-  const naoAlcanca = (de, alvo, sc) => !!(de && de.esp && alvo && !alvo.esp && de.id !== alvo.id) && !toca(alvo, sc || Store.scene());
+  const naoAlcanca = (de, alvo, sc) => !!(espirito(de) && alvo && !espirito(alvo) && de.id !== alvo.id) && !toca(alvo, sc || Store.scene());
   function segura(de, alvo, faz) {
     if (!naoAlcanca(de, alvo)) return false; const n = tokName(alvo);
     if (!isGM()) { UI.toast(`${n} está no mundo real. Um espírito só alcança quem está dentro da zona.`, { key: 'esp-fora' }); return true; }
     UI.modal({ title: `${n} está no mundo real`, text: 'Um espírito só alcança quem está dentro da zona do mundo espiritual.', actions: [{ label: 'Cancelar' }, { label: 'Atacar mesmo assim', kind: 'primary', run: () => { setTimeout(faz, 0); } }] }); return true;
   }
   let dentroJa = false;      // o desenho de agora é o de dentro da zona
-  const apagado = t => !!t.esp && !dentroJa;
+  const apagado = t => (lado(t) === 'e' && !dentroJa) || (lado(t) === 'r' && dentro(t, Store.scene()));
   // as que estão na tela agora: [efeito, geometria, abertura 0 a 1, idade em ms]
   function lista(sc) {
     const n = performance.now(), nova = sc.id !== cena; if (nova) { cena = sc.id; nasceu.clear(); fecha.length = 0; } const l = [], on = new Set();
-    for (const e of sc.effects) { if (e.fx !== FXK) continue; on.add(e.id); if (!vis(e, sc)) continue; const g = FX.geom(e, sc); let q = nasceu.get(e.id); if (!q) nasceu.set(e.id, q = { t0: nova || !App.anim ? -1e6 : n }); q.g = { x: g.x, y: g.y, R: g.R }; q.e = e; const id = n - q.t0; if (!q.som && id > 170 && id < 2000) { q.som = 1; try { Som.momento('estalo'); } catch (x) { /* sem som */ } } l.push([e, q.g, id < 260 ? 0 : Math.min(1, (id - 260) / 620), id]); }
+    for (const e of sc.effects) { if (e.fx !== FXK || !aberto(e, sc)) continue; on.add(e.id); if (!vis(e, sc)) continue; const g = FX.geom(e, sc); let q = nasceu.get(e.id); if (!q) nasceu.set(e.id, q = { t0: nova || !App.anim ? -1e6 : n }); q.g = { x: g.x, y: g.y, R: g.R }; q.e = e; const id = n - q.t0; if (!q.som && e.token && id > 170 && id < 2000) { q.som = 1; try { Som.momento('estalo'); } catch (x) { /* sem som */ } } l.push([e, q.g, id < 260 ? 0 : Math.min(1, (id - 260) / 620), id]); }
     for (const [k, q] of nasceu) if (!on.has(k)) { nasceu.delete(k); if (q.g && App.anim) fecha.push({ t0: n, g: q.g, e: q.e }); }
     for (let i = fecha.length - 1; i >= 0; i--) { const u = (n - fecha[i].t0) / 520; if (u >= 1) fecha.splice(i, 1); else l.push([fecha[i].e, fecha[i].g, 1 - u, -1]); } return l;
   }
@@ -75567,24 +75619,28 @@ const Espiritual = (() => {
   function volta(g, c, u, t) { const f = 1 - Math.pow(1 - u, 3), p = c / 8, l = []; for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, r = g.R * f * (1 + 0.025 * sen(a * 7 + t * 1.6) + 0.02 * sen(a * 11 - t * 2.3)); l.push([Math.round((g.x + cos(a) * r) / p) * p, Math.round((g.y + sen(a) * r) / p) * p]); } return l; }
   function desenhar(ctx, sc, o) {      // { layer, emPixel, corpo, topo, px }
     if (sc.id !== cena && !sc.effects.some(e => e.fx === FXK)) { cena = sc.id; nasceu.clear(); fecha.length = 0; }
-    const c = sc.cell, t = App.anim ? performance.now() / 1000 : 1.4, esp = sc.tokens.filter(k => k.esp && !k.prop && tokShown(k, sc)), ls = tem(sc) ? lista(sc) : []; if (!ls.length && !esp.length) return;
-    for (const [, g, u] of ls) {
-      if (u <= 0) continue; const l = volta(g, c, u, t), cam = () => { ctx.beginPath(); l.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); };
-      ctx.save(); cam(); ctx.clip(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#ffffff'; ctx.fillRect(g.x - g.R * 1.2, g.y - g.R * 1.2, g.R * 2.4, g.R * 2.4); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d4dcff'; ctx.fillRect(g.x - g.R * 1.2, g.y - g.R * 1.2, g.R * 2.4, g.R * 2.4); ctx.restore();
+    const c = sc.cell, t = App.anim ? performance.now() / 1000 : 1.4, esp = sc.tokens.filter(k => k.esp && tokShown(k, sc)), ls = tem(sc) ? lista(sc) : []; if (!ls.length && !esp.length) return;
+    const viva = ls.filter(q => q[2] > 0);
+    if (viva.length) {      // (lote 481) todas numa forma só: onde duas zonas se cruzam, o avesso não se desfaz
+      const X0 = Math.min(...viva.map(q => q[1].x - q[1].R * 1.2)), Y0 = Math.min(...viva.map(q => q[1].y - q[1].R * 1.2)), X1 = Math.max(...viva.map(q => q[1].x + q[1].R * 1.2)), Y1 = Math.max(...viva.map(q => q[1].y + q[1].R * 1.2));
+      ctx.save(); corta0(viva, c, t)(ctx); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#ffffff'; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d4dcff'; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0); ctx.restore();
     }
     if (ls.length) o.emPixel(x => { for (const [, g, u] of ls) beira(x, g, c, u, t); });      // a beira por baixo dos tokens
     // (lote 479) os tokens ficam sempre com as cores deles: só o cenário vira o avesso. Os espirituais aparecem cortados na beira da zona
     const ab = ls.filter(q => q[2] > 0), cen = k => { const s = (k.size || 1) * c / 2; return [k.x + s, k.y + s, s]; }, pega = k => ab.some(([, g, u]) => { const [X, Y, s] = cen(k); return Math.hypot(X - g.x, Y - g.y) < g.R * (1 - Math.pow(1 - u, 3)) + s; });
-    const todos = ab.length ? sc.tokens.filter(k => !k.prop && tokShown(k, sc) && pega(k)) : [], reais = todos.filter(k => !k.esp), alma = todos.filter(k => k.esp);
+    const todos = ab.length ? sc.tokens.filter(k => (!k.prop || lado(k) === 'e') && tokShown(k, sc) && pega(k)) : [], reais = todos.filter(k => !espirito(k) && !(lado(k) === 'r' && dentro(k, sc))), alma = todos.filter(espirito);
+    Mundo.noChao(sc, o, ab, t, corta0(ab, c, t));
     if (reais.length) o.layer(x => { for (const k of reais) o.corpo(x, k); for (const k of reais) o.topo(x, k); });
     if (alma.length) {
-      const corta = x => { x.beginPath(); for (const [, g, u] of ab) { volta(g, c, u, t).forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); } x.clip(); };
-      o.layer(x => { x.save(); corta(x); for (const k of alma) { const [X, Y, s] = cen(k), p = c / 16; for (let i = 0; i < 3; i++) { const r = s * (1.16 + i * 0.13 + 0.04 * sen(t * 2.4 + i + X)); x.globalAlpha = [0.85, 0.5, 0.28][i]; x.fillStyle = ['#e8fbff', '#7ad8ff', '#3a7ae8'][i]; for (let q = 0; q < 40; q++) { const a = q / 40 * TAU + t * (i % 2 ? -0.5 : 0.5); if ((q + i) % 4 === 3) continue; x.fillRect(Math.round((X + cos(a) * r) / p) * p - p, Math.round((Y + sen(a) * r) / p) * p - p, p * 2, p * 2); } } }
+      o.layer(x => { x.save(); corta0(ab, c, t)(x); for (const k of alma) { if (k.prop) continue; const [X, Y, s] = cen(k), p = c / 16; for (let i = 0; i < 3; i++) { const r = s * (1.16 + i * 0.13 + 0.04 * sen(t * 2.4 + i + X)); x.globalAlpha = [0.85, 0.5, 0.28][i]; x.fillStyle = ['#e8fbff', '#7ad8ff', '#3a7ae8'][i]; for (let q = 0; q < 40; q++) { const a = q / 40 * TAU + t * (i % 2 ? -0.5 : 0.5); if ((q + i) % 4 === 3) continue; x.fillRect(Math.round((X + cos(a) * r) / p) * p - p, Math.round((Y + sen(a) * r) / p) * p - p, p * 2, p * 2); } } }
         x.globalAlpha = 1; dentroJa = true; try { for (const k of alma) o.corpo(x, k); for (const k of alma) o.topo(x, k); } finally { dentroJa = false; } x.restore(); });
     }
-    const fora = esp.filter(k => !pega(k)); if (fora.length) o.layer(x => { x.save(); x.strokeStyle = '#7ad8ff'; x.lineWidth = c * 0.05; x.setLineDash([c * 0.16, c * 0.12]); x.lineDashOffset = -t * c * 0.2; for (const k of fora) { const [X, Y, s] = cen(k); x.globalAlpha = 0.9; x.beginPath(); x.arc(X, Y, s * 1.12, 0, TAU); x.stroke(); } x.restore(); });
-    o.emPixel(x => { for (const [e, g, u, id] of ls) if (id >= 0 && id < 2100) estalo(x, e, g, c, id); });
+    if (isGM()) { const f = sc.effects.filter(e => e.fx === FXK && e.veu && !aberto(e, sc)); if (f.length) o.emPixel(x => { for (const e of f) for (let i = 0; i < 40; i++) if (i % 3) { const a = i / 40 * TAU + t * 0.1; quad(x, e.x + cos(a) * e.r * c, e.y + sen(a) * e.r * c, c * 0.12, '#8fd8ff', 0.8); } }); }      // o véu fechado: só o mestre vê
+    const fora = esp.filter(k => (espirito(k) ? !pega(k) : lado(k) === 'r' && dentro(k, sc))); if (fora.length) o.layer(x => { x.save(); x.strokeStyle = '#7ad8ff'; x.lineWidth = c * 0.05; x.setLineDash([c * 0.16, c * 0.12]); x.lineDashOffset = -t * c * 0.2; for (const k of fora) { const [X, Y, s] = cen(k); x.globalAlpha = 0.9; x.beginPath(); x.arc(X, Y, s * 1.12, 0, TAU); x.stroke(); } x.restore(); });
+    o.emPixel(x => { for (const [e, g, u, id] of ls) if (e.token && id >= 0 && id < 2100) estalo(x, e, g, c, id); if (ab.length) Mundo.porCima(x, sc, ab, t); });
+    if (ab.length) o.layer(x => { Mundo.textos(x, sc); });
   }
+  const corta0 = (ab, c, t) => x => { x.beginPath(); for (const [, g, u] of ab) { volta(g, c, u, t).forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); } x.clip(); };
   function beira(x, g, c, u, t) {
     if (u > 0) { const l = volta(g, c, u, t); for (const [w, co] of [[0.2, '#0a1840'], [0.09, '#e8fbff']]) { x.globalAlpha = 1; x.strokeStyle = co; x.lineWidth = c * w; x.beginPath(); l.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.stroke(); } }
   }
@@ -75592,7 +75648,215 @@ const Espiritual = (() => {
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
   function estalo(x, e, g, c, id) { const k = e.token && T(e.token), s = (k ? k.size || 1 : 1) * c, X = g.x, Y = g.y - s * 0.5 - c * 0.75, p = c / 11, m = MAO[id < 230 ? 0 : 1], some = id > 700 ? (id - 700) / 200 : 0; if (some < 1) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const h2 = m[j][i]; if (h2 === '.' || h1(i, j) < some) continue; x.globalAlpha = 1; x.fillStyle = h2 === '#' ? '#0a1840' : '#fff0dc'; x.fillRect(X + (i - 4.5) * p, Y + (j - 4.5) * p, p + 0.4, p + 0.4); }
     if (id > 210) { const u = (id - 210) / 690, bx = X + p * 1.5, by = Y - p * 2; if (u < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, d = c * (0.25 + u * 1.5); risco(x, bx + cos(a) * d, by + sen(a) * d, bx + cos(a) * d * 1.45, by + sen(a) * d * 1.45, c * 0.12 * (1 - u), i % 2 ? '#7affd8' : '#ffffff'); } } for (let i = 0; i < 5; i++) { const z = (id - 210 - i * 290) / 620; if (z > 0 && z < 1) anel(x, g.x, g.y, g.R * z * (1.15 - i * 0.05), c * 0.18 * (1 - z) * (1 - i * 0.15), i % 2 ? '#3aa8ff' : '#ffffff', 1); } }
-  return { FXK, naoAlcanca, segura, toca, longe, apagado, abrir, voltar, doDono, lista, tem, desenhar };
+  return { FXK, aberto, lado, espirito, dentro, noMeio, semParede, olha, enxergo, zonas, naoAlcanca, segura, toca, longe, apagado, abrir, abrirEm, voltar, doDono, lista, tem, desenhar };
+})();
+/* ---------------------------------------------------------------
+   10i9n. O MUNDO ESPIRITUAL, POR DENTRO (lote 481). As seis ideias que o Dalmo aprovou, e o painel do Bruno (Shift+M).
+   · Mora na cena: sc.me = { v: 'todos' | 'dentro' (quem enxerga o outro lado), pi: [as pistas { id, k, x, y, an, t }], c: { on, v, m, p, mj } (algo percebeu você) }.
+   · Pistas: só aparecem dentro da zona, cortadas na beira. As que estão fora nem vão para os jogadores (publico).
+   · Dois lados: t.esp (1 só lá, 2 só cá) e w.lado ('e', 'r'), em 10i9m. Aqui, o desenho das paredes de lá e do buraco nas de cá.
+   · Véu fino: e.veu, em 10i9m. Puxar para cá: t.pux = { r }. Corpo e alma: o corpo t.alma = { s: id da alma }, a alma t.alma = { c: id do corpo }.
+   --------------------------------------------------------------- */
+const Mundo = (() => {
+  const { h1, quad, disco, anel, risco, poli, elip, caixa } = PortalKit, sen = Math.sin, cos = Math.cos, FXK = 'espiritual', T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v), toast = (t, o) => UI.toast(t, Object.assign({ key: 'mundo' }, o));
+  const LADOS = [['', 'Os dois lados'], ['1', 'Só do outro lado'], ['2', 'Só do lado de cá']];
+  const PISTAS = [['pegadas', 'Pegadas', '👣'], ['patas', 'Patas de raposa', '🦊'], ['mao', 'Marcas de mão', '✋'], ['simbolo', 'Símbolo', '🔯'], ['recado', 'Recado escrito', '📜'], ['velas', 'Velas acesas', '🕯️'], ['flores', 'Flores do além', '🌺'], ['olho', 'Olho no chão', '👁️']], PI = Object.fromEntries(PISTAS.map(p => [p[0], p]));
+  const VEUS = [['sempre', 'Sempre aberto'], ['perto', 'Abre quando alguém chega perto'], ['rodada', 'Rodada sim, rodada não']];
+  const PADRAO = () => ({ v: 'todos', pi: [], c: null });
+  function limpa(m) {
+    if (!m || typeof m !== 'object') return null; const o = PADRAO(); if (m.v === 'dentro') o.v = 'dentro';
+    o.pi = (Array.isArray(m.pi) ? m.pi : []).filter(p => p && num(p.x) && num(p.y) && PI[p.k]).slice(0, 60).map(p => Object.assign({ id: String(p.id || uid('pi')).slice(0, 30), k: p.k, x: Math.round(p.x), y: Math.round(p.y), an: Math.round((Number(p.an) || 0) * 100) / 100 }, p.t ? { t: String(p.t).slice(0, 90) } : null));
+    if (m.c && typeof m.c === 'object') { const x = clamp(Math.round(Number(m.c.m) || 8), 2, 20); o.c = { on: m.c.on ? 1 : 0, v: clamp(Math.round(Number(m.c.v) || 0), 0, x), m: x, p: clamp(Math.round(Number(m.c.p) || 1), 1, 5), mj: m.c.mj === 0 ? 0 : 1 }; }
+    return o.v === 'todos' && !o.pi.length && !o.c ? null : o;
+  }
+  const me = sc => ((sc || Store.scene()) || {}).me || PADRAO(), poe = (rot, o) => Store.tx(rot, () => Store.scn({ me: limpa(Object.assign({}, me(), o)) }));
+  function publico(sc) { const m = sc.me; if (!m) return null; return limpa({ v: m.v, pi: m.pi.filter(p => Espiritual.noMeio(p.x, p.y, sc)), c: m.c && m.c.on && m.c.mj ? m.c : null }); }
+  const jogadoresLa = sc => sc.tokens.filter(t => t.owner && !t.prop && !t.hidden && !Espiritual.espirito(t) && Espiritual.toca(t, sc));
+
+  /* ---------------- o que muda na rodada (o mestre) ---------------- */
+  function naRodada() {
+    const sc = Store.scene(); if (!sc || !isGM()) return; const m = me(sc), pux = sc.tokens.filter(t => t.pux), la = m.c && m.c.on && m.c.v < m.c.m && jogadoresLa(sc).length; if (!pux.length && !la) return;
+    const foi = []; Store.tx('O outro lado', () => { for (const t of pux) { if (t.pux.r > 1) Store.upd('tokens', t.id, { pux: { r: t.pux.r - 1 } }); else { Store.upd('tokens', t.id, { pux: undefined }); foi.push(tokName(t)); } } if (la) Store.scn({ me: limpa(Object.assign({}, m, { c: Object.assign({}, m.c, { v: m.c.v + m.c.p }) })) }); });
+    if (foi.length) toast(foi.join(', ') + (foi.length > 1 ? ' voltaram' : ' voltou') + ' para o mundo espiritual.'); if (la && m.c.v + m.c.p >= m.c.m) { toast('Algo percebeu vocês. Abra o painel do mundo espiritual (Shift+M).', { long: true, action: 'Abrir', run: () => abrir('algo') }); try { Som.momento('misterio'); } catch (e) { /* sem som */ } }
+  }
+
+  /* ---------------- puxar para cá; corpo e alma ---------------- */
+  function puxar(id, r) { const t = T(id); if (!t || !isGM()) return; if (t.esp !== 1) return toast('Só dá para puxar um token espiritual.'); Store.tx('Puxar para o mundo real', () => Store.upd('tokens', id, { pux: { r: r || 3 }, hidden: false, ch: { k: 'p:espirito', nt: Date.now() } })); toast(`${tokName(t)} foi puxado para o mundo real por ${r || 3} rodadas.`, { action: 'Desfazer', run: Tools.undo }); }
+  const devolver = id => { const t = T(id); if (t && t.pux) Store.tx('Devolver ao mundo espiritual', () => Store.upd('tokens', id, { pux: undefined })); };
+  const par = t => (t && t.alma ? T(t.alma.c || t.alma.s) : null);
+  function alma(id) {
+    const t = T(id); if (!t || t.prop || !isGM()) return; const p = par(t);
+    if (p) {      // volta: a alma some, e o corpo acorda com a Vida que ela tinha
+      const corpo = t.alma.s ? t : p, a = t.alma.s ? p : t; Store.tx('A alma volta ao corpo', () => { for (const e of Store.scene().effects.filter(e => e.token === a.id)) Store.del('effects', e.id); const v = {}; if (!corpo.char && a.bars) v.bars = a.bars; Store.del('tokens', a.id); Store.upd('tokens', corpo.id, Object.assign(v, { alma: undefined, conds: corpo.conds.filter(c => c !== 'inconsciente') })); }); toast(`A alma de ${tokName(corpo)} voltou.`); return;
+    }
+    if (t.esp === 1) return toast('Um espírito não tem corpo para deixar.');
+    const sc = Store.scene(), c = sc.cell, n = JSON.parse(JSON.stringify(t)), nid = uid('tk'), dono = t.owner; for (const k of ['chefe', 'ronda', 'alerta', 'vo', 'ch', 'clone', 'gemeo', 'arena']) delete n[k];
+    Object.assign(n, { id: nid, name: t.name + ' (alma)', x: clamp(t.x + c * Math.max(1, t.size || 1), 0, sc.cols * c - c * (t.size || 1)), esp: 1, hidden: false, owner: dono, alma: { c: t.id }, ch: { k: 'p:espirito', nt: Date.now() } }); if (n.x === t.x) n.x = Math.max(0, t.x - c);
+    Store.tx('A alma sai do corpo', () => { Store.add('tokens', newToken(Store.scene(), n.x, n.y, n)); Store.upd('tokens', t.id, { alma: { s: nid }, conds: t.conds.includes('inconsciente') ? t.conds : t.conds.concat('inconsciente') }); Espiritual.abrirEm({ token: nid, x: 0, y: 0, r: 2 }); });
+    try { Som.momento('estalo'); } catch (e) { /* sem som */ } toast(`A alma de ${tokName(t)} saiu do corpo. Para voltar, faça de novo.`, { action: 'Desfazer', run: Tools.undo });
+  }
+
+  /* ---------------- o desenho ---------------- */
+  const AZ = '#bfeeff', ES = '#0a1840';
+  const PISTA = {
+    pegadas(x, p, c, t) { const ux = cos(p.an), uy = sen(p.an); for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, X = p.x + ux * (i - 2.5) * c * 0.42 - uy * s * c * 0.13, Y = p.y + uy * (i - 2.5) * c * 0.42 + ux * s * c * 0.13, a = 0.45 + 0.55 * Math.max(0, sen(t * 1.6 - i * 0.7)); x.globalAlpha = a; elip(x, X, Y, c * 0.11, c * 0.17, AZ, p.an + Math.PI / 2); x.globalAlpha = a; elip(x, X - ux * c * 0.2, Y - uy * c * 0.2, c * 0.08, c * 0.08, AZ); } },
+    patas(x, p, c, t) { const ux = cos(p.an), uy = sen(p.an); for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, X = p.x + ux * (i - 2.5) * c * 0.42 - uy * s * c * 0.12, Y = p.y + uy * (i - 2.5) * c * 0.42 + ux * s * c * 0.12, co = sen(t * 1.6 - i * 0.7) > 0 ? '#ffffff' : '#ffb86a'; disco(x, X, Y, c * 0.09, co, 1); for (let k = -1; k < 3; k++) { const a = p.an + (k - 0.5) * 0.55; disco(x, X + cos(a) * c * 0.17, Y + sen(a) * c * 0.17, c * 0.045, co, 1); } } },
+    mao(x, p, c, t) { for (let i = 0; i < 3; i++) { const X = p.x + (i - 1) * c * 0.6, Y = p.y + (h1(i, 3) - 0.5) * c * 0.4, a = (h1(i, 5) - 0.5) * 0.9 - Math.PI / 2, co = i % 2 ? '#ff8a9a' : AZ; disco(x, X, Y, c * 0.14, co, 1); for (let k = -2; k < 3; k++) { const b = a + k * 0.36, L = c * (k === -2 ? 0.22 : 0.32); risco(x, X, Y, X + cos(b) * L, Y + sen(b) * L, c * 0.075, co); } risco(x, X, Y, X, Y + c * (0.3 + 0.12 * sen(t + i)), c * 0.05, co); } },
+    simbolo(x, p, c, t) { const R = c * 0.85, gi = t * 0.25; anel(x, p.x, p.y, R, c * 0.09, AZ, 1); anel(x, p.x, p.y, R * 0.72, c * 0.05, '#7ab8ff', 1); for (const s of [0, Math.PI]) for (let i = 0; i < 3; i++) { const a = gi + s + i / 3 * TAU, b = a + TAU / 3; risco(x, p.x + cos(a) * R * 0.7, p.y + sen(a) * R * 0.7, p.x + cos(b) * R * 0.7, p.y + sen(b) * R * 0.7, c * 0.06, '#ffffff'); } disco(x, p.x, p.y, c * (0.13 + 0.03 * sen(t * 3)), '#ffffff', 1); for (let i = 0; i < 8; i++) { const a = -gi * 1.4 + i / 8 * TAU; quad(x, p.x + cos(a) * R * 0.86, p.y + sen(a) * R * 0.86, c * 0.1, '#ffe08a', 1); } },
+    recado(x, p, c, t) { const w = c * 0.5, y = p.y + sen(t * 1.4 + p.x) * c * 0.05; caixa(x, p.x - w - c * 0.05, y - c * 0.35, w * 2 + c * 0.1, c * 0.7, ES); caixa(x, p.x - w, y - c * 0.3, w * 2, c * 0.6, '#f4ecd8'); for (let i = 0; i < 4; i++) caixa(x, p.x - w * 0.8, y - c * 0.2 + i * c * 0.12, w * (1.6 - h1(i, 4) * 0.7), c * 0.05, '#5a4a6a'); },
+    velas(x, p, c, t) { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2, X = p.x + cos(a) * c * 0.6, Y = p.y + sen(a) * c * 0.42, H = c * (0.22 + h1(i, 2) * 0.16), f = Math.floor(t * 8 + i * 3) % 2 * c * 0.03; caixa(x, X - c * 0.08, Y - H, c * 0.16, H, '#f4f8ff'); caixa(x, X + c * 0.03, Y - H, c * 0.05, H, '#a8b8d8'); disco(x, X, Y - H - c * 0.1 - f, c * 0.1, '#3a8aff', 1); disco(x, X, Y - H - c * 0.08, c * 0.055, '#ffffff', 1); } },
+    flores(x, p, c, t) { for (let i = 0; i < 6; i++) { const X = p.x + (h1(i, 1) - 0.5) * c * 1.7, Y = p.y + (h1(i, 2) - 0.5) * c * 1.1, H = c * (0.45 + h1(i, 3) * 0.25), v = sen(t * 1.2 + i) * c * 0.05; risco(x, X, Y, X + v, Y - H, c * 0.06, '#2f8a6a'); for (let k = 0; k < 7; k++) { const a = -Math.PI * k / 6; risco(x, X + v, Y - H, X + v + cos(a) * c * 0.24, Y - H + sen(a) * c * 0.2, c * 0.055, k % 2 ? '#ff4a5a' : '#ff9aa8'); } quad(x, X + v, Y - H, c * 0.09, '#ffe08a', 1); } },
+    olho(x, p, c, t) { const ab = (t * 0.3 + h1(p.x, p.y)) % 3 < 0.12 ? 0.1 : 1, R = c * 0.62, m = sen(t * 0.6 + p.x) * R * 0.32; elip(x, p.x, p.y, R * 1.12, R * 0.6 * ab + c * 0.05, ES); elip(x, p.x, p.y, R, R * 0.5 * ab, '#f4fbff'); if (ab === 1) { disco(x, p.x + m, p.y, R * 0.38, '#3a7ae8', 1); disco(x, p.x + m, p.y, R * 0.17, '#05060f', 1); quad(x, p.x + m - R * 0.14, p.y - R * 0.14, c * 0.1, '#ffffff', 1); } },
+  };
+  // embaixo dos tokens, dentro da zona: as pistas, as paredes de lá, o buraco nas de cá, o fio da alma
+  function noChao(sc, o, ab, t, corta) {
+    const c = sc.cell, m = me(sc), gm = isGM(), ve = Espiritual.enxergo(sc), pi = ve ? m.pi : [], ws = sc.walls.filter(w => w.lado), fios = sc.tokens.filter(k => k.alma && k.alma.c && T(k.alma.c) && tokShown(k, sc) && !T(k.alma.c).hidden);
+    if (gm && pi.length) o.emPixel(x => { for (const p of pi) if (!Espiritual.noMeio(p.x, p.y, sc)) { x.save(); x.globalAlpha = 1; anel(x, p.x, p.y, c * 0.75, c * 0.05, '#8fd8ff', 0.7); x.translate(p.x, p.y); x.scale(0.55, 0.55); x.translate(-p.x, -p.y); PISTA[p.k](x, p, c, 1.2); x.restore(); } });
+    if (ab.length && (pi.length || ws.length)) o.emPixel(x => { x.save(); corta(x); for (const p of pi) if (gm || Espiritual.noMeio(p.x, p.y, sc)) { x.globalAlpha = 1; PISTA[p.k](x, p, c, t); }
+      for (const w of ws) { const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) || 1, n = Math.max(1, Math.round(L / (c * 0.34))), ux = (w.x2 - w.x1) / L, uy = (w.y2 - w.y1) / L; for (let i = 0; i < n; i++) { const X = w.x1 + ux * (i + 0.5) * L / n, Y = w.y1 + uy * (i + 0.5) * L / n; if (w.lado === 'e') { const s = c * 0.2, cl = sen(t * 2 + i * 0.8) > 0.6; caixa(x, X - s, Y - s * 1.5, s * 2, s * 2.3, ES); caixa(x, X - s * 0.82, Y - s * 1.32, s * 1.64, s * 0.95, cl ? '#ffffff' : AZ); caixa(x, X - s * 0.82, Y - s * 0.24, s * 1.64, s * 0.85, i % 2 ? '#6aa8e8' : '#8ac8f8'); } else { disco(x, X, Y, c * 0.24, '#0a0c1c', 1); if (h1(i, 7) > 0.35) quad(x, X + (h1(i, 1) - 0.5) * c * 0.5, Y + (h1(i, 2) - 0.5) * c * 0.5, c * (0.1 + h1(i, 3) * 0.12), i % 2 ? '#8a94b8' : '#5a6488', 1); } } } x.restore(); });
+    if (fios.length) o.emPixel(x => { for (const k of fios) { const b = T(k.alma.c), [X, Y] = tokC(k, sc), [X2, Y2] = tokC(b, sc), L = Math.hypot(X2 - X, Y2 - Y) || 1, n = Math.max(4, Math.round(L / (c * 0.25))), nx = -(Y2 - Y) / L, ny = (X2 - X) / L; let px = X, py = Y; for (let i = 1; i <= n; i++) { const u = i / n, d = sen(u * 9 - t * 3) * c * 0.16 * sen(u * Math.PI), qx = X + (X2 - X) * u + nx * d, qy = Y + (Y2 - Y) * u + ny * d; risco(x, px, py, qx, qy, c * 0.13, ES); risco(x, px, py, qx, qy, c * 0.06, (i + Math.floor(t * 9)) % 7 ? '#c8d4e8' : '#ffffff'); px = qx; py = qy; } } });
+  }
+  // por cima dos tokens: o texto dos recados e os olhos de quem percebeu
+  function porCima(x, sc, ab, t) {
+    const m = me(sc), c = sc.cell, C = m.c; if (C && C.on && C.v > 0) { const n = Math.ceil(C.v / C.m * 16), cheio = C.v >= C.m; for (const [, g, u] of ab) if (u > 0.9) for (let i = 0; i < n; i++) { const a = i * 2.4 + 0.6, R = g.R * (0.86 - h1(i, 2) * 0.12), X = g.x + cos(a) * R, Y = g.y + sen(a) * R, s = c * (0.08 + h1(i, 3) * 0.1) * (cheio ? 1.2 : 1), pi = (t * 0.4 + h1(i, 5) * 4) % 4 < 0.16; for (const z of [-1, 1]) { elip(x, X + z * s * 1.3, Y, s * 1.15, pi ? s * 0.15 : s * 0.85, '#05060f'); if (!pi) { elip(x, X + z * s * 1.3, Y, s * 0.85, s * 0.6, cheio ? '#ff3a4a' : '#ffe08a'); quad(x, X + z * s * 1.3 - cos(a) * s * 0.3, Y - sen(a) * s * 0.25, s * 0.55, '#05060f', 1); } } } }
+  }
+  // os recados, em letra de verdade (fora do quadro de pontinhos)
+  function textos(x, sc) {
+    const m = me(sc), c = sc.cell; if (!Espiritual.enxergo(sc)) return; for (const p of m.pi) if (p.t && Espiritual.noMeio(p.x, p.y, sc)) texto(x, p.t, p.x, p.y - c * 0.55, c);
+  }
+  function texto(x, s, X, Y, c) {
+    const f = Math.max(11, Math.round(c * 0.27)), pal = s.split(/\s+/), ls = ['']; for (const w of pal) { if ((ls[ls.length - 1] + ' ' + w).length > 24 && ls[ls.length - 1]) ls.push(w); else ls[ls.length - 1] = (ls[ls.length - 1] + ' ' + w).trim(); }
+    x.save(); x.font = `700 ${f}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const W = Math.max(...ls.map(l => x.measureText(l).width)) + f, H = ls.length * f * 1.2 + f * 0.5; x.globalAlpha = 0.94; x.fillStyle = ES; x.fillRect(X - W / 2, Y - H, W, H); x.strokeStyle = AZ; x.lineWidth = Math.max(1.5, c * 0.03); x.strokeRect(X - W / 2, Y - H, W, H); x.fillStyle = '#f4fbff'; x.globalAlpha = 1; ls.forEach((l, i) => x.fillText(l, X, Y - H + f * 0.85 + i * f * 1.2)); x.restore();
+  }
+
+  /* ---------------- a mira: pôr no mapa ---------------- */
+  let mira = null;      // { k: 'pista' | 'veu', q: o tipo, t, r, p }
+  const ativa = () => !!mira;
+  function comecar(o) { GolpeEsp.cancelar(); EfeitosMestre.cancelar(); Portais.cancelar(); if (Arremesso.ativa()) Arremesso.cancelar(); mira = Object.assign({ p: null }, o); Passos.mostra('mundo', { tit: o.k === 'veu' ? 'Véu fino' : 'Pista: ' + PI[o.q][1], i: 0, passos: [{ n: 'Onde', d: 'Clique no mapa. Esc termina.' }], botoes: [], cancela: cancelar }); Render.request(); }
+  function cancelar() { if (!mira) return false; mira = null; Passos.tira('mundo'); Render.request(); return true; }
+  function clique(p) {
+    if (!mira) return false; const m = mira;
+    if (m.k === 'veu') { Store.tx('Véu fino', () => Espiritual.abrirEm({ x: p.x, y: p.y, r: m.r || 2, veu: m.q })); cancelar(); }
+    else { const l = me().pi; if (l.length >= 60) { toast('Já são 60 pistas nesta cena. Tire uma.'); return true; } poe('Pista espiritual', { pi: l.concat({ id: uid('pi'), k: m.q, x: p.x, y: p.y, an: m.u ? Math.atan2(p.y - m.u.y, p.x - m.u.x) : 0, t: m.t }) }); m.u = p; if (m.t) cancelar(); }
+    pintar(1); return true;
+  }
+  function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
+  function desenharMira(ctx, px, sc) { if (!mira || !mira.p) return; const c = sc.cell, r = mira.k === 'veu' ? (mira.r || 2) * c : c * 0.75; ctx.save(); ctx.lineWidth = 3 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.strokeStyle = '#8fd8ff'; ctx.fillStyle = 'rgba(143,216,255,0.2)'; ctx.beginPath(); ctx.arc(mira.p.x, mira.p.y, r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
+
+  /* ---------------- o painel do mestre ---------------- */
+  let el = null, aba = 'zonas', chAnt = '', recado = '', tamVeu = 2, rodPux = 3;
+  const ABAS = [['zonas', 'Zonas'], ['gente', 'Espíritos'], ['pistas', 'Pistas'], ['lados', 'Dois lados'], ['algo', 'Perigo']];
+  const bt = (cl, rot, run, o) => h('button', Object.assign({ type: 'button', class: 'chp-b ' + cl, onclick: run }, o), ...(Array.isArray(rot) ? rot : [h('span', { text: rot })]));
+  const ic = (i, n, d) => [h('i', { 'aria-hidden': 'true', text: i }), h('span', {}, h('b', { text: n }), d ? h('small', { text: d }) : null)], ver = t => { const [x, y] = tokC(t, Store.scene()); Render.centerOn(x, y); }, h4 = t => h('h4', { text: t }), nota = t => h('p', { class: 'note', text: t }), linha = (...l) => h('div', { class: 'chp-linha' }, ...l.filter(Boolean));
+  const muda = (id, o, rot) => Store.tx(rot || 'Mundo espiritual', () => Store.upd('effects', id, o)), escolhidos = () => selOf('tokens');
+  function inteira(sc) { const c = sc.cell; return { x: sc.cols * c / 2, y: sc.rows * c / 2, r: Math.ceil(Math.hypot(sc.cols, sc.rows) / 2) + 2, veu: 'sempre', tudo: 1 }; }
+  // (lote 482) quanto a zona cresce por cauda da Kitsune: o Bruno escolhe aqui
+  function caudas(sc) {
+    const P = Caudas.prefs(), põe = o => { Caudas.poePrefs(o); pintar(1); }, l = sc.tokens.map(t => [t, Caudas.de(t)]).filter(q => q[1]), num = v => String(v).replace('.', ',');
+    return [h('div', { class: 'me-cau' }, bt('', '−', () => põe({ p: Math.max(0, P.p - 0.5) }), { 'aria-label': 'Menos por cauda', id: 'me-cau-menos' }), h('b', { id: 'me-cau-v', text: P.p ? `+${num(P.p)} por cauda` : 'As caudas não mudam a área' }), bt('', '+', () => põe({ p: Math.min(3, P.p + 0.5) }), { 'aria-label': 'Mais por cauda', id: 'me-cau-mais' })),
+      P.p ? nota(`Habilidade com raio 3: 1 cauda dá ${num(3 + P.p)}, 3 caudas dão ${num(3 + P.p * 3)}, 9 caudas dão ${num(Math.min(24, 3 + P.p * 9))} quadrados.`) : null, UI.kit.seg('me-cau-so', String(P.so), [['0', 'Conta todas que tem'], ['1', 'Só as acesas']], v => põe({ so: Number(v) })),
+      l.length ? h('div', { class: 'chp-lista' }, l.map(([t, c]) => h('div', { class: 'me-item' }, h('b', { text: tokName(t) }), h('span', { text: `${c.n} ${c.n === 1 ? 'cauda' : 'caudas'} (${c.v} ${c.v === 1 ? 'acesa' : 'acesas'}) · ${Caudas.NOME[c.k].replace('Kitsune ', '')}` }), bt('mini', t.semCau ? 'Mostrar' : 'Esconder', () => Store.tx('Caudas', () => Store.upd('tokens', t.id, { semCau: t.semCau ? undefined : 1 })), { title: 'Esconder as caudas no token (o disfarce)' })))) : null];
+  }
+  const CORPOS = {
+    zonas(sc) {
+      const zs = sc.effects.filter(e => e.fx === FXK), tudo = zs.find(e => e.tudo), gente = sc.tokens.filter(t => !t.prop && !t.hidden && t.owner && !Espiritual.doDono(t.id).length), m = me(sc);
+      return [bt(tudo ? 'prox' : 'forte', ic('🌌', tudo ? 'Voltar a cena ao normal' : 'A cena inteira vira o outro lado', ''), () => Store.tx(tudo ? 'Voltar ao mundo real' : 'A cena no mundo espiritual', () => { if (tudo) Store.del('effects', tudo.id); else Espiritual.abrirEm(inteira(Store.scene())); }), { id: 'me-tudo' }),
+        h4('Abertas agora'), zs.filter(e => e !== tudo).length ? h('div', { class: 'chp-lista' }, zs.filter(e => e !== tudo).map(e => { const t = T(e.token); return h('div', { class: 'me-item' }, h('b', { text: t ? tokName(t) : e.veu ? 'Véu fino' : 'Zona no mapa' }), h('span', { text: e.veu && !Espiritual.aberto(e, sc) ? 'fechado agora' : `${e.r} de raio` }), bt('mini', '−', () => muda(e.id, { r: Math.max(1, Math.round(e.r) - 1) }), { 'aria-label': 'Menor' }), bt('mini', '+', () => muda(e.id, { r: Math.min(24, e.r + 1) }), { 'aria-label': 'Maior' }), bt('mini', 'Ver', () => (t ? ver(t) : Render.centerOn(e.x, e.y))), bt('mini fraco', 'Fechar', () => Store.tx('Fechar a zona', () => Store.del('effects', e.id))), e.veu ? h('div', { class: 'me-modo' }, UI.kit.seg('me-veu-' + e.id, e.veu, VEUS.map(([k, n]) => [k, { sempre: 'Sempre', perto: 'Perto', rodada: 'Rodada' }[k], n]), v => muda(e.id, { veu: v }))) : null); })) : nota('Nenhuma.'),
+        gente.length ? h4('Levar um jogador para lá') : null, gente.length ? h('div', { class: 'chp-grade' }, gente.map(t => bt('', ic('🫰', tokName(t)), () => Espiritual.abrir(t.id, 4), { 'data-me': 'ir-' + t.id }))) : null,
+        h4('Véu fino: um lugar em que o outro lado vaza'), UI.kit.field('Tamanho', UI.kit.seg('me-tv', String(tamVeu), [['1', 'Pequeno'], ['2', 'Médio'], ['4', 'Grande']], v => { tamVeu = Number(v); pintar(1); })), h('div', { class: 'chp-lista' }, VEUS.map(([k, n]) => bt('', ic({ sempre: '🌀', perto: '🚶', rodada: '⏳' }[k], n), () => comecar({ k: 'veu', q: k, r: tamVeu }), { 'data-me': 'veu-' + k }))),
+        h4('Caudas: quanto mais, maior a área'), ...caudas(sc),
+        h4('Quem vê os espíritos e as pistas'), UI.kit.seg('me-v', m.v, [['todos', 'Todos os jogadores'], ['dentro', 'Só quem está dentro']], v => poe('Quem vê o outro lado', { v }))];
+    },
+    gente(sc) {
+      const l = sc.tokens.filter(t => t.esp === 1 && !t.prop && !t.alma), sel = escolhidos().filter(t => !t.prop), esc = sc.tokens.filter(t => !t.prop && t.hidden && t.esp !== 1), al = sc.tokens.filter(t => t.alma && t.alma.s && T(t.alma.s)), gente = sc.tokens.filter(t => !t.prop && !t.hidden && t.owner && !t.alma && t.esp !== 1);
+      return [bt('forte', ic('👻', sel.length ? 'Tornar espiritual: ' + sel.map(tokName).join(', ').slice(0, 40) : 'Escolha um token no mapa', sel.length ? '' : 'Depois aperte aqui para ele virar espírito.'), () => { if (!sel.length) return toast('Clique num token do mapa primeiro.'); Store.tx('Token espiritual', () => sel.forEach(t => Store.upd('tokens', t.id, { esp: 1, pux: undefined }))); }, { id: 'me-tornar' }),
+        h4('Espíritos desta cena'), l.length ? h('div', { class: 'chp-lista' }, l.map(t => h('div', { class: 'me-item' }, h('b', { text: tokName(t) }), h('span', { text: t.pux ? `aqui por ${t.pux.r} ${t.pux.r === 1 ? 'rodada' : 'rodadas'}` : t.hidden ? 'escondido' : Espiritual.toca(t, sc) ? 'à vista' : 'do outro lado' }), bt('mini', 'Ver', () => ver(t)), t.pux ? bt('mini forte', 'Devolver', () => devolver(t.id)) : bt('mini forte', 'Puxar para cá', () => puxar(t.id, rodPux), { 'data-me': 'puxa-' + t.id }), bt('mini fraco', 'Virar comum', () => Store.tx('Token do mundo real', () => Store.upd('tokens', t.id, { esp: undefined, pux: undefined })))))) : nota('Nenhum ainda.'),
+        UI.kit.field('Puxado fica por', UI.kit.seg('me-rp', String(rodPux), [['1', '1 rodada'], ['3', '3'], ['5', '5'], ['99', 'Até devolver']], v => { rodPux = Number(v); pintar(1); })),
+        esc.length ? h4('Escondidos: pôr do outro lado') : null, esc.length ? h('div', { class: 'chp-grade' }, esc.slice(0, 12).map(t => bt('', ic('🌫️', tokName(t)), () => Store.tx('Pôr no mundo espiritual', () => Store.upd('tokens', t.id, { esp: 1, hidden: false })), { 'data-me': 'por-' + t.id }))) : null,
+        h4('Corpo e alma'), nota('O corpo fica caído. A alma anda do outro lado, presa por um fio.'), h('div', { class: 'chp-grade' }, al.map(t => bt('prox', ic('🧵', 'Voltar: ' + tokName(t)), () => alma(t.id), { 'data-me': 'volta-' + t.id })).concat(gente.map(t => bt('', ic('🧘', tokName(t)), () => alma(t.id), { 'data-me': 'alma-' + t.id }))))];
+    },
+    pistas(sc) {
+      const l = me(sc).pi, tx = h('input', { class: 'in', id: 'me-tx', maxlength: 90, value: recado, placeholder: 'O que está escrito? Ex.: Não olhe para a lua', oninput: e => { recado = e.target.value; }, onkeydown: e => e.stopPropagation() });
+      return [nota('Escolha e clique no mapa. Só aparecem dentro da zona. As pegadas seguem o caminho dos seus cliques.'), h('div', { class: 'chp-grade' }, PISTAS.filter(p => p[0] !== 'recado').map(([k, n, i]) => bt(mira && mira.q === k ? 'prox' : '', ic(i, n), () => { comecar({ k: 'pista', q: k }); pintar(1); }, { 'data-me': 'p-' + k }))),
+        h4('Recado'), h('div', { class: 'chp-falar' }, tx, bt('forte', 'Pôr', () => { const v = tx.value.trim(); if (!v) return toast('Escreva o recado primeiro.'); comecar({ k: 'pista', q: 'recado', t: v }); recado = ''; }, { id: 'me-recado' })),
+        h4(`Nesta cena (${l.length})`), l.length ? h('div', { class: 'chp-lista' }, l.map(p => h('div', { class: 'me-item' }, h('b', { text: PI[p.k][2] + ' ' + (p.t || PI[p.k][1]) }), h('span', { text: Espiritual.noMeio(p.x, p.y, sc) ? 'à vista' : 'escondida' }), bt('mini', 'Ver', () => Render.centerOn(p.x, p.y)), bt('mini fraco', 'Tirar', () => poe('Tirar a pista', { pi: me().pi.filter(q => q.id !== p.id) }))))) : nota('Nenhuma.')];
+    },
+    lados(sc) {
+      const toks = escolhidos(), ws = selOf('walls'), n = toks.length + ws.length, poeLado = v => Store.tx('De que lado existe', () => { toks.forEach(t => Store.upd('tokens', t.id, { esp: v === 'e' ? 1 : v === 'r' ? 2 : undefined, pux: undefined })); ws.forEach(w => Store.upd('walls', w.id, { lado: v || undefined })); }), l = sc.tokens.filter(t => t.prop && t.esp), lw = sc.walls.filter(w => w.lado);
+      return [nota('O mesmo lugar, diferente do outro lado. Uma parede que só existe lá. Uma porta que some.'), h('div', { class: 'chp-agora ' + (n ? 'forte' : 'calmo') }, h('div', {}, h('b', { text: n ? `${n} ${n === 1 ? 'escolhido' : 'escolhidos'} no mapa` : 'Escolha no mapa' }), h('p', { text: n ? 'Onde existe?' : 'Clique num objeto, token ou parede. Shift junta mais.' }))),
+        h('div', { class: 'chp-lista' }, [['e', '🌌', 'Só do outro lado', 'Aparece dentro da zona.'], ['r', '🌍', 'Só do lado de cá', 'Some dentro da zona. Parede: dá para passar.'], ['', '☯️', 'Dos dois lados', 'O normal.']].map(([k, i, a, d]) => bt('', ic(i, a, d), () => { if (!n) return toast('Escolha alguma coisa no mapa primeiro.'); poeLado(k); }, { 'data-me': 'lado-' + (k || 'dois') }))),
+        l.length + lw.length ? h4('Com um lado só') : null, l.length ? h('div', { class: 'chp-lista' }, l.map(t => h('div', { class: 'me-item' }, h('b', { text: (Props.P[t.prop] || {}).n || tokName(t) }), h('span', { text: t.esp === 1 ? 'só lá' : 'só cá' }), bt('mini', 'Ver', () => ver(t))))) : null, lw.length ? nota(`${lw.length} ${lw.length === 1 ? 'parede' : 'paredes'} com um lado só. No mapa: azul só existe lá, rosa só existe cá.`) : null];
+    },
+    algo(sc) {
+      const c = me(sc).c || { on: 0, v: 0, m: 8, p: 1, mj: 1 }, põe = (o, r) => poe(r || 'Algo percebeu você', { c: Object.assign({}, c, o) }), cheio = c.on && c.v >= c.m, la = jogadoresLa(sc), vem = sc.tokens.filter(t => !t.prop && !t.alma && !t.owner && (t.hidden || (t.esp === 1 && !Espiritual.toca(t, sc))));
+      return [nota('Cada rodada com um jogador lá dentro enche a barra. Os olhos vão abrindo em volta deles.'), bt(c.on ? 'prox' : 'forte', ic('👁️', c.on ? 'Ligado. Apertar desliga' : 'Ligar'), () => põe({ on: c.on ? 0 : 1 }), { id: 'me-c-on' }),
+        c.on ? h('div', { class: 'chp-barra' + (cheio ? ' on' : '') }, h('i', { style: { width: c.v / c.m * 100 + '%' } }), h('span', { text: cheio ? 'Percebeu vocês!' : `${c.v} de ${c.m}` })) : null, c.on ? linha(bt('', '−1', () => põe({ v: Math.max(0, c.v - 1) })), bt('', '+1', () => põe({ v: Math.min(c.m, c.v + 1) }), { id: 'me-c-mais' }), bt('fraco', 'Zerar', () => põe({ v: 0 }))) : null,
+        c.on ? nota(la.length ? 'Lá dentro agora: ' + la.map(tokName).join(', ') + '.' : 'Ninguém lá dentro agora: a barra não anda.') : null,
+        UI.kit.field('A barra enche em', UI.kit.seg('me-c-m', String(c.m), [['4', '4'], ['6', '6'], ['8', '8'], ['12', '12']], v => põe({ m: Number(v) }))), UI.kit.field('Os jogadores veem os olhos', UI.kit.seg('me-c-mj', String(c.mj), [['1', 'Sim'], ['0', 'Não']], v => põe({ mj: Number(v) }))),
+        h4('Quem chega'), vem.length ? h('div', { class: 'chp-grade' }, vem.slice(0, 14).map(t => bt(cheio ? 'forte' : '', ic('👹', tokName(t)), () => chega(t.id), { 'data-me': 'vem-' + t.id }))) : nota('Esconda um token dos jogadores e ele aparece aqui.')];
+    },
+  };
+  // alguém do outro lado chega: na beira de uma zona aberta, já como espírito
+  function chega(id) {
+    const sc = Store.scene(), t = T(id), z = Espiritual.zonas(sc)[0]; if (!t) return; if (!z) return toast('Abra uma zona primeiro: é nela que ele chega.'); const g = FX.geom(z, sc), c = sc.cell, s = (t.size || 1) * c, a = Math.random() * TAU, R = Math.min(g.R, 8 * c) - s * 0.7, livre = Reforco.lugares({ cell: c, cols: sc.cols, rows: sc.rows, tokens: sc.tokens.filter(q => !q.hidden && q.id !== id) }, { x: clamp(g.x + cos(a) * R - s / 2, 0, sc.cols * c - s), y: clamp(g.y + sen(a) * R - s / 2, 0, sc.rows * c - s) }, 1, Math.max(1, Math.round(t.size || 1)))[0];
+    Store.tx('Algo chegou', () => { Store.upd('tokens', id, { esp: 1, pux: undefined, hidden: false, x: livre[0], y: livre[1], ch: { k: 'p:espirito', nt: Date.now() } }); const m = me(); if (m.c) Store.scn({ me: limpa(Object.assign({}, m, { c: Object.assign({}, m.c, { v: 0 }) })) }); }); try { Som.momento('trovao'); } catch (e) { /* sem som */ } Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme');
+  }
+  function pintar(forca) {
+    if (!el) return; const sc = Store.scene(); if (!isGM() || !sc) return fechar(); const ch = JSON.stringify([aba, sc.id, sc.me, sc.effects.filter(e => e.fx === FXK).map(e => [e.id, e.r, e.veu, Espiritual.aberto(e, sc)]), sc.tokens.map(t => [t.id, t.name, t.esp, t.pux, t.hidden, t.alma, t.owner, Espiritual.toca(t, sc)]), sc.walls.filter(w => w.lado).length, App.sel.map(s => s.id), sc.tokens.map(t => t.semCau || 0).join(''), mira && mira.q, tamVeu, rodPux]);
+    if (!forca && ch === chAnt) return; const fo = document.activeElement; if (!forca && fo && el.contains(fo) && fo.tagName === 'INPUT') return; chAnt = ch; const rol = el.querySelector('.chp-corpo'), topo = rol ? rol.scrollTop : 0, m = me(sc), n = Espiritual.zonas(sc).length;
+    el.replaceChildren(h('header', {}, h('div', { class: 'chp-tt' }, h('b', { text: 'Mundo espiritual' }), h('small', { text: n ? `${n} ${n === 1 ? 'zona aberta' : 'zonas abertas'}` : 'fechado' })), bt('mini', '×', fechar, { 'aria-label': 'Fechar o painel', id: 'me-x' })),
+      m.c && m.c.on && m.c.v >= m.c.m && aba !== 'algo' ? h('div', { class: 'chp-agora forte' }, h('div', {}, h('b', { text: 'Algo percebeu vocês!' })), bt('forte', 'Escolher quem chega', () => { aba = 'algo'; pintar(1); })) : '',
+      h('nav', { class: 'chp-abas', role: 'tablist' }, ABAS.map(([k, r]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(aba === k), class: aba === k ? 'on' : '', id: 'me-a-' + k, onclick: () => { aba = k; pintar(1); el.querySelector('.chp-corpo').scrollTop = 0; } }, r))),
+      h('div', { class: 'chp-corpo' }, CORPOS[aba](sc).filter(Boolean))); el.querySelector('.chp-corpo').scrollTop = topo;
+  }
+  function abrir(a) { if (!isGM()) return; ChefePainel.fechar(); if (a) aba = a; if (!el) { el = h('section', { class: 'chp me-p', id: 'mundoPainel', 'aria-label': 'Mundo espiritual' }); document.getElementById('stage').parentNode.append(el); document.body.classList.add('chp-on'); } chAnt = ''; pintar(1); }
+  function fechar() { if (el) { el.remove(); el = null; document.body.classList.remove('chp-on'); cancelar(); } }
+  const alterna = () => (el ? fechar() : abrir());
+  let pend = 0; const logo = () => { if (el && !pend) pend = setTimeout(() => { pend = 0; try { pintar(); } catch (e) { console.warn('mundo espiritual', e); } }, 80); }; Store.on('commit', logo); Store.on('scene', logo); setInterval(logo, 500);
+  return { LADOS, PISTAS, limpa, publico, naRodada, puxar, devolver, alma, par, noChao, porCima, textos, comecar, ativa, cancelar, clique, mover, desenharMira, abrir, fechar, alterna, aberto: () => !!el, chega, me };
+})();
+/* ---------------------------------------------------------------
+   10i9o. AS CAUDAS DA KITSUNE NO TOKEN (lote 482). Pedido do Dalmo; o Bruno aceitou que a área do mundo espiritual cresce com as caudas.
+   · Quantas: a barra Caudas da ficha (ou, no NPC, a barra de raça que o mestre pôs). O máximo é quantas ela tem; o valor, quantas estão acesas.
+   · Três jeitos: lunar (branca, com a ponta de luar), ayto (de sombra, com a ponta roxa) e nirus (verde, de mata).
+   · Só o aparelho que lê a ficha faz a conta; os outros recebem pronto em t.cau (07c). t.semCau = 1: as caudas escondidas (o disfarce).
+   · Store.S.prefs.caudas = { p: quadrados por cauda, so: 1 (só as acesas) }: quanto a zona cresce. O Bruno muda no painel (Shift+M).
+   --------------------------------------------------------------- */
+const Caudas = (() => {
+  const JEITO = { kitsune: 'lunar', ayto: 'ayto', nirus: 'nirus' }, NOME = { lunar: 'Kitsune lunar', ayto: 'Kitsune Ayto', nirus: 'Kitsune Nirus' }, guarda = new Map(), sen = Math.sin, cos = Math.cos;
+  const limpa = c => (c && typeof c === 'object' && NOME[c.k] && c.n > 0 ? { k: c.k, n: clamp(Math.round(c.n), 1, 9), v: clamp(Math.round(Number(c.v) || 0), 0, 9) } : null);
+  function conta(t) {
+    if (!t || t.prop) return null; const P0 = window.TC && window.TC.barras;
+    if (t.char && typeof Fichas !== 'undefined' && Fichas.barrasDeArvore && Fichas.get(t.char)) { let l = []; try { l = Fichas.barrasDeArvore(t) || []; } catch (e) { l = []; } for (const x of l) for (const aid of x.arvs || []) { const a = Fichas.arvore ? Fichas.arvore(aid) : null, n = String((a && a.nome) || aid).toLowerCase(); if (!/kitsune/.test(n)) continue; return limpa({ k: /ayto/.test(n) ? 'ayto' : /nirus/.test(n) ? 'nirus' : 'lunar', n: x.max, v: x.v }); } return null; }
+    if (t.pb && typeof t.pb === 'object') for (const id of Object.keys(JEITO)) if (t.pb[id]) { const b = (t.bars || []).find(x => x && x.on !== false && String(x.ref || '').endsWith(id)); if (b) return limpa({ k: JEITO[id], n: b.m, v: b.v }); }
+    void P0; return limpa(t.cau);
+  }
+  function de(t) { const g = guarda.get(t.id), n = performance.now(); if (g && n - g.t < 700 && g.r === t) return g.c; if (guarda.size > 300) guarda.clear(); const c = conta(t); guarda.set(t.id, { t: n, c, r: t }); return c; }
+  const prefs = () => { const p = (Store.S.prefs && Store.S.prefs.caudas) || {}; return { p: Number.isFinite(p.p) ? clamp(p.p, 0, 3) : 1, so: p.so ? 1 : 0 }; }, poePrefs = o => { Store.S.prefs.caudas = Object.assign(prefs(), o); Persist.meta({ pub: true }); };
+  // o raio da zona de quem abre: o da habilidade mais o que as caudas dão
+  function raio(t, r) { const c = de(t), P = prefs(); return c ? Math.min(24, r + (P.so ? c.v : c.n) * P.p) : r; }
+
+  /* ---------------- o desenho: um quadro de pontinhos por jeito, quantidade e balanço ---------------- */
+  const COR = { lunar: { e: '#22304e', b: ['#8fa4cc', '#c8d8f0', '#ffffff'], p: ['#7fc8ff', '#e0f6ff'], x: ['#2c3448', '#4e5a74', '#6a7690'] }, ayto: { e: '#07040e', b: ['#150c24', '#2a1848', '#4a2a78'], p: ['#a040ff', '#ff7ae8'], x: ['#0c0a12', '#1c1824', '#2e2838'] }, nirus: { e: '#0e2414', b: ['#2f6a3a', '#5aa858', '#a8dc88'], p: ['#d8f0a0', '#ffffff'], x: ['#1c2a1e', '#36483a', '#4c5e4e'] } };
+  const quadros = new Map(), F = 12, W = 64;
+  function quadro(k, n, v, f) {
+    const ch = [k, n, v, f].join(), q = quadros.get(ch); if (q) return q; if (quadros.size > 260) quadros.clear(); const cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d'), P = COR[k], T = f / F * TAU, px = (X, Y, r, co) => { x.fillStyle = co; const R = Math.max(0.5, r); for (let j = Math.ceil(-R); j <= R; j++) for (let i = Math.ceil(-R); i <= R; i++) if (i * i + j * j <= R * R + 0.2) x.fillRect(Math.round(X + i), Math.round(Y + j), 1, 1); };
+    const abre = n === 1 ? 0 : Math.min(3.3, 0.55 * (n - 1)), ordem = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2));
+    for (const i of ordem) {
+      const viva = i < v, a0 = -Math.PI / 2 + (n === 1 ? 0.7 : (i / (n - 1) - 0.5) * abre), bal = sen(T + i * 1.1) * (viva ? 0.3 : 0.08), L = viva ? 22 : 16, pts = []; let X = W / 2, Y = W / 2, a = a0; const N = 14;
+      for (let s = 0; s <= N; s++) { const u = s / N; pts.push([X, Y, (viva ? 1.5 + 3 * Math.pow(sen(Math.min(1, 0.12 + u * 0.88) * Math.PI), 0.7) : 1.1 + 1.6 * sen(u * Math.PI * 0.9)), u]); a = a0 + bal * u * 1.6 + (viva ? 0.34 * sen(u * 3 + i) * (i % 2 ? 1 : -1) : (cos(a0) >= 0 ? 0.9 : -0.9) * u); X += cos(a) * L / N * 1.25; Y += sen(a) * L / N * 1.25; }
+      const c3 = viva ? P.b : P.x; for (const [qx, qy, r] of pts) px(qx, qy, r + 1, P.e); for (const [qx, qy, r] of pts) px(qx, qy, r, c3[0]); for (const [qx, qy, r] of pts) px(qx - 0.6, qy - 0.6, r * 0.72, c3[1]); for (const [qx, qy, r, u] of pts) if (u > 0.2 && u < 0.95) px(qx - 1, qy - 1, r * 0.34, c3[2]);
+      if (viva) { for (const [qx, qy, r, u] of pts) if (u > 0.72) { px(qx, qy, r * 0.95, P.p[0]); } for (const [qx, qy, r, u] of pts) if (u > 0.84) px(qx, qy, r * 0.5, P.p[1]);
+        const [tx, ty] = pts[N]; if (k === 'ayto') for (let q2 = 0; q2 < 4; q2++) { const z = ((f / F) + q2 * 0.25 + i * 0.13) % 1; px(tx + sen(z * 6 + i + q2) * 2.4, ty - z * 8, 1.6 * (1 - z), q2 % 2 ? '#2a1848' : P.p[0]); } else if (k === 'lunar') { if ((f + i * 5) % F < 3) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(tx) - 2, Math.round(ty) - 2, 5, 1); x.fillRect(Math.round(tx), Math.round(ty) - 4, 1, 5); } } else { const z = ((f / F) + i * 0.21) % 1; px(tx + sen(z * 7 + i) * 4, ty + z * 7, 1, '#a8dc88'); } }
+    }
+    quadros.set(ch, cv); return cv;
+  }
+  function atras(c, t, sc) {
+    if (t.prop || t.semCau) return; const q = de(t); if (!q) return; const s = (t.size || 1) * sc.cell, X = t.x + s / 2, Y = t.y + s / 2, f = App.anim ? Math.floor(performance.now() / 110 + (hashStr(t.id) % 12)) % F : 2, cv = quadro(q.k, q.n, q.v, f), D = s * 3.1;
+    c.save(); c.imageSmoothingEnabled = false; if (t.hidden || Espiritual.apagado(t)) c.globalAlpha = 0.5; else if (t.conds.includes('morto')) c.globalAlpha = 0.35; c.drawImage(cv, X - D / 2, Y - D / 2, D, D); c.restore();
+  }
+  return { NOME, limpa, conta, de, prefs, poePrefs, raio, atras, quadro };
 })();
 /* ---------------------------------------------------------------
    10j. O CONTROLE DO MESTRE (lote 47) — a vez, as rodadas e os momentos da cena, nas mãos de quem mestra.
@@ -77798,7 +78062,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Espiritual, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Caudas, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

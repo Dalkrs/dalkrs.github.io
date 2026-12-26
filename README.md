@@ -5053,3 +5053,12 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Kitsune → Mushishi por natureza** (`porNatureza`, em `fichas/habilidades.js`; toda raça cujo nome começa com "Kitsune", menos a Nirus): a classe aparece marcada e fixa, a Atravessar entra na ficha uma vez (`estado.mushi`), e as outras de Mushishi ficam em "Disponíveis".
 - **Ataque de um espírito** (`Espiritual.naoAlcanca` e `segura`): só alcança quem está dentro de uma zona. Nas áreas, quem está fora não é pego; num alvo só, o jogador é avisado e o mestre pode "Atacar mesmo assim".
 - Testes: `lote480.js`, `fichas-mushishi-lote480.test.js`.
+
+### Lotes 481 e 482: o painel do mundo espiritual e as caudas
+
+- **Painel** (Shift+M, `10i9n-mundo.js`): Zonas, Espíritos, Pistas, Dois lados, Perigo. Dados em `sc.me` (só o que está dentro de uma zona aberta vai para os jogadores: `Mundo.publico`).
+- **Véu fino** (`e.veu`: sempre, perto, rodada): a conta é feita na hora em cada aparelho (`Espiritual.aberto`), sem gravar nada.
+- **Dois lados**: `t.esp` 1 (só lá) ou 2 (só cá), em tokens e objetos; `w.lado` 'e' ou 'r' nas paredes. `Espiritual.olha` refaz passagem e visão quando uma zona muda.
+- **Puxar para cá** `t.pux = { r }`; **corpo e alma** `t.alma = { s }` no corpo e `{ c }` na alma. Também são golpes: `puxaesp` e `alma`.
+- **Caudas** (`10i9o-caudas.js`): contadas da barra Caudas da ficha; `t.cau` só existe na projeção; `t.semCau` esconde. A zona cresce `Store.S.prefs.caudas.p` quadrados por cauda.
+- Teste: `lote481.js`.

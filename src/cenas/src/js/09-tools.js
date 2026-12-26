@@ -1555,6 +1555,7 @@ const Tools = (() => {
     if (e.button === 2 && typeof HabAcao !== 'undefined' && HabAcao.ativa()) { HabAcao.cancelar(); return; }      // (lote 185) o botão direito cancela a mira
     if (e.button === 2 && GolpeEsp.ativa()) { GolpeEsp.cancelar(); return; }      // (lote 454)
     if (e.button === 2 && Arremesso.ativa()) { Arremesso.cancelar(); return; }      // (lote 441)
+    if (e.button === 2 && Mundo.ativa()) { Mundo.cancelar(); return; }      // (lote 481)
     if (e.button === 2 && Portais.ativa()) { Portais.cancelar(); return; }      // (lote 466)
     if (e.button === 2 && EfeitosMestre.ativa()) { EfeitosMestre.cancelar(); return; }      // (lote 436)
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
@@ -1569,6 +1570,7 @@ const Tools = (() => {
     if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
+    if (Mundo.clique(p)) return;      // (lote 481)
     if (Portais.clique(p)) return;                                                        // (lote 466)
     if (EfeitosMestre.clique(p)) return;                                                  // (lote 436) o efeito do mestre
     if (typeof HabAcao !== 'undefined' && HabAcao.clique(p)) return;                      // (lote 185) a mira de uma habilidade
@@ -1596,7 +1598,7 @@ const Tools = (() => {
       }
       return;
     }
-    EfeitosMestre.mover(p); Portais.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
+    EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
     if (typeof ChefeMec !== 'undefined' && ChefeMec.mirando()) ChefeMec.mover(p);      // (lote 420) o golpe em linha ou em cone gira em volta do chefe
@@ -1742,6 +1744,7 @@ const Tools = (() => {
       return;
     }
     // (lote 419) Shift+C: o chefe — cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o "Montar o chefe"
+    if (lk === 'm' && e.shiftKey && isGM()) { if (!e.repeat) Mundo.alterna(); return; }      // (lote 481) Shift+M: o painel do mundo espiritual
     if (lk === 'b' && e.shiftKey && isGM()) { if (!e.repeat) ChefePainel.alterna(); return; }      // (lote 472) Shift+B: a tela de comando do chefe
     if (lk === 'c' && e.shiftKey) { if (!e.repeat && isGM() && typeof Chefe !== 'undefined') Chefe.criarRapido(); return; }
     if (lk === 'c') { Luta.disputa(); return; }            // disputa entre dois tokens (só o mestre)

@@ -1281,6 +1281,8 @@ function normalizeScene(sc) {
   if (sc.gp !== undefined || sc.gps !== undefined) { sc.gps = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaGps(sc.gps || sc.gp) : null; delete sc.gp; }      // (lote 467) vários ao mesmo tempo      // (lote 454)
   if (sc.dom !== undefined || sc.doms !== undefined) { sc.doms = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaDoms(sc.doms || sc.dom) : null; delete sc.dom; }      // (lote 455)
   if (sc.queda !== undefined || sc.quedas !== undefined) { sc.quedas = typeof GolpeEsp !== 'undefined' ? GolpeEsp.mais.limpaQuedas(sc.quedas || sc.queda) : null; delete sc.queda; }      // (lote 466) antes morava em sc.ceu, que é a cor do céu, e sumia
+  if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
+  for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
@@ -1328,7 +1330,11 @@ function normalizeScene(sc) {
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
-    if (t.esp && !t.prop) t.esp = 1; else delete t.esp;      // (lote 479) o token espiritual
+    if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas
+    if (t.cau !== undefined) { const v = typeof Caudas !== 'undefined' ? Caudas.limpa(t.cau) : null; if (v) t.cau = v; else delete t.cau; }
+    if (t.esp) t.esp = t.esp === 2 ? 2 : 1; else delete t.esp;      // (lote 479) o token espiritual; (lote 481) 2: só do lado de cá
+    if (t.esp === 1 && t.pux && t.pux.r > 0) t.pux = { r: clamp(Math.round(t.pux.r), 1, 99) }; else delete t.pux;      // puxado para cá, por r rodadas
+    if (t.alma && typeof t.alma === 'object' && (t.alma.c || t.alma.s)) t.alma = t.alma.c ? { c: String(t.alma.c).slice(0, 40) } : { s: String(t.alma.s).slice(0, 40) }; else delete t.alma;
     if (t.vivo != null) { const v = vivoLimpo(t.vivo); if (v) t.vivo = v; else delete t.vivo; }      // (lote 391) o token vivo      // (lote 387) a tabela do token (as poções)
     if (!(typeof t.res === 'string' && /^(lascas|oleo|seiva|po|gosma|ecto|nada)$/.test(t.res))) delete t.res;
     if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe

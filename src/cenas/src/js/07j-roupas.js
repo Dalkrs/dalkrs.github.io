@@ -48,6 +48,7 @@ const Roupas = (() => {
   function contorno(c, px, r) { c.lineWidth = Math.max(1 * px, r * 0.05); c.strokeStyle = escuro; c.lineJoin = 'round'; c.stroke(); }
   // a capa: atrás do token (antes do corpo), saindo pelos lados e por baixo
   function atras(c, t, sc, px) {
+    if (t.char || t.cau || t.pb) Caudas.atras(c, t, sc);      // (lote 482) as caudas da Kitsune, atrás de tudo
     const R = de(t);
     if (!R || !R.capa || t.conds.includes('morto')) return;
     const s = t.size * sc.cell, cx = t.x + s / 2, cy = t.y + s / 2, r = s / 2 - s * 0.05;

@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'me'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -129,6 +129,7 @@ const Proj = (() => {
     delete o.ronda; delete o.alerta; delete o.q0; delete o.tranca; delete o.pz; delete o.pzOk;      // (lote 122: a fechadura do objeto)                     // (lote 121) a ronda do guarda e o alerta dele: só do mestre
     /* (lote 8) o Clone: quem é cópia é só do mestre. Os do mesmo grupo (o real e as cópias) vão com a mesma marca, que
        não diz qual é o real — é o que deixa o anel da vez (e o clique na ordem) ir em todos. */
+    { const cau = t.semCau ? null : Caudas.conta(t); if (cau) o.cau = cau; else delete o.cau; }      // (lote 482) as caudas, já contadas
     delete o.clone; delete o.cop;
     const g = grupos && grupos.get(t.clone || t.id);
     if (g) o.cg = g; else delete o.cg;
@@ -194,7 +195,8 @@ const Proj = (() => {
     if (andares) { const s = [...new Set(sc.tokens.filter(t => t.prop && idCena(t.cena) && t.cena !== sc.id && andares.has(t.cena)).map(t => t.cena))]; if (s.length) m.saidas = s; }
     const v = {
       id: sc.id, tokens,
-      effects: sc.effects.filter(e => !e.gm && !(e.token && fora.has(e.token))).map(e => {
+      me: Mundo.publico(sc),
+      effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {
         const o = Object.assign({}, e, { apply: null }), pr = FX.P[e.fx] || {};
         // (lote 22) os pontos de vida da zona vão só em proporção (a barrinha, sem os números)
         if (pr.pv > 0 || e.pvm > 0) { const m = e.pvm > 0 ? e.pvm : pr.pv, v = Number.isFinite(e.pv) ? e.pv : m; o.pvp = Math.round(clamp(v / m, 0, 1) * 100); }
@@ -214,7 +216,7 @@ const Proj = (() => {
      Barras, condições e auras viajam como "como estava → como ficou" (op.b guarda o "como estava"). O mestre aplica
      só a diferença por cima do que ele tem agora: se nesse meio-tempo ele deu dano em Vida e o jogador gastou SP,
      as duas coisas valem. */
-  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes', kit: 'condicoes' };      // (lote 387: o kit, as poções)      // (lote 133: a roupa)
+  const DO_TOKEN = { x: 'mover', y: 'mover', bars: 'barras', conds: 'condicoes', cinfo: 'condicoes', auras: 'auras', post: 'condicoes', roupa: 'condicoes', kit: 'condicoes', semCau: 'condicoes' };      // (lote 387: o kit, as poções)      // (lote 133: a roupa)
   const MAX_FORMAS = 150, MAX_EFEITOS = 40, MAX_PONTOS = 3000, MAX_AURAS = 12;      // por jogador, por cena
   const MAX_PESO_FORMAS = 120000;                    // e o tamanho de todos os desenhos de um jogador numa cena, em caracteres
   const r1 = n => Math.round(n * 10) / 10;
@@ -446,6 +448,7 @@ const Proj = (() => {
         // (lote 387) as poções do dono: a tabela fica a que o token já tem; só a lista (quais tem, quais usou) muda
         else if (k === 'kit') { if (t.kit && ehObj(val)) { const nk = kitLimpo(Object.assign({}, t.kit, { l: val.l })); if (nk && !igual(nk.l, t.kit.l)) q.kit = nk; } }
         else if (k === 'post') { if (typeof val === 'boolean' && val !== !!t.post) q.post = val; }      // (a postura: liga ou desliga)
+        else if (k === 'semCau') q.semCau = val ? 1 : undefined;      // (lote 482) esconder ou mostrar as próprias caudas
         // (lote 133) a roupa que o jogador veste no próprio token é sempre disfarce; null tira
         else if (k === 'roupa') { if (val == null) { if (t.roupa) q.roupa = undefined; } else if (ehObj(val) && typeof val.k === 'string' && /^[a-z]{2,20}$/.test(val.k) && !(t.roupa && t.roupa.k === val.k && t.roupa.d)) q.roupa = { k: val.k, d: true }; }
       }
@@ -658,6 +661,7 @@ const Proj = (() => {
     // (lote 44) o painel de barras desligado pelo mestre (ligado é o de começo: só vai quando está desligado)
     if (prefs.painelBarras === false) pf.painelBarras = false;
     // (lote 20) os cortes dos Feridos (só quando o mestre mudou)
+    if (ehObj(prefs.caudas)) pf.caudas = { p: clamp(Number(prefs.caudas.p) || 0, 0, 3), so: prefs.caudas.so ? 1 : 0 };      // (lote 482)
     if (ehObj(prefs.feridos) && Number(prefs.feridos.t1) > 0 && Number(prefs.feridos.t2) > Number(prefs.feridos.t1) && Number(prefs.feridos.t2) < 100) pf.feridos = { t1: Math.round(Number(prefs.feridos.t1)), t2: Math.round(Number(prefs.feridos.t2)) };
     return {
       v: 1, ordem, atual: idCena(d.atual) ? d.atual : null, noAr: idCena(d.noAr) ? d.noAr : null,
