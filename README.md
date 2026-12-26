@@ -5011,3 +5011,12 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `Entradas.entrar(ids, k)`, `sair(ids, k)`, `abrir(ids)` (menu do botão direito) e `campo()` (o botão que abre a grade).
 - Chefe: `Chefe.entradaDeCinema(id)` mostra a cartela e depois abre a fenda. Invocação: `sp.inv.ch` na Oficina, com troca na janela da habilidade.
 - Teste: `src/cenas/test/lote470.js`.
+
+### Lotes 471 a 474: o chefe
+
+- `10g4g-chefe-tempo.js`: a linha do tempo (`chefe.lt`): fases, momentos e atos (`ATOS` + `FAZ`). Para criar outro ato, uma linha em cada. Limpeza em `ltLimpo` (01-base). Sem `lt`, a linha nasce de `sc.fases`.
+- `10g4h-chefe-painel.js`: a tela de comando (Shift+B) e as reações (`chefe.re`, `chefe.reas`).
+- `10g4i-chefe-mais.js`: 11 mecânicas novas, postura (`po`), engolir (`eng`) e o par (`par`). As que andam (giro, tabuleiro, encolhe) se recriam em `fim()`.
+- `10g4j-chefe-prontos.js`: 12 temas prontos.
+- `Chefe.publico` tira do jogador tudo o que o chefe ainda vai fazer.
+- Testes: `src/cenas/test/lote471.js` e `src/tests/chefe-comando-lote471.rede.test.js`.

@@ -1742,6 +1742,7 @@ const Tools = (() => {
       return;
     }
     // (lote 419) Shift+C: o chefe — cria o token do chefe onde está o mouse (ou o token sob o mouse vira chefe) e abre o "Montar o chefe"
+    if (lk === 'b' && e.shiftKey && isGM()) { if (!e.repeat) ChefePainel.alterna(); return; }      // (lote 472) Shift+B: a tela de comando do chefe
     if (lk === 'c' && e.shiftKey) { if (!e.repeat && isGM() && typeof Chefe !== 'undefined') Chefe.criarRapido(); return; }
     if (lk === 'c') { Luta.disputa(); return; }            // disputa entre dois tokens (só o mestre)
     if (lk === 'k') {                       // ataque com defesa: o token sob o cursor, ou os selecionados (só o mestre)

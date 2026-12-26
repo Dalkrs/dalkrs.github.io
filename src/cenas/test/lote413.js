@@ -27,15 +27,16 @@ const { open } = require('./lib');
   ok(await page.locator('#chefeBarras .cb-tick').count() === 2, 'as marcas das duas fases na barra');
   // a Vida cai para 45%: a fase 2 entra sozinha
   await vida(90); await page.waitForTimeout(900);
+  const f1c = await page.locator('#chefeAviso.fase').count(); await page.waitForTimeout(2600);
   const f1 = await page.evaluate(() => __tc.Store.scene().fases.map(f => !!f.feita));
   ok(f1[0] === true && f1[1] === false, 'a fase de 50% entrou sozinha: ' + f1);
-  ok(await page.locator('#chefeAviso.fase').count() === 1, 'o aviso FASE 2');
+  ok(f1c === 1, 'o aviso FASE 2');
   ok(await page.locator('#chefeBarras .cb-g.cheio').count() === 4 && await page.locator('#chefeBarras .cb-g.meio').count() === 1, 'a barra: 4 gomos cheios e meio');
   await page.screenshot({ path: '/tmp/scr/chefe-fase.png' });
   // a Vida a 15%: a fase 3 só avisa
   await vida(30); await page.waitForTimeout(900);
   const f2 = await page.evaluate(() => __tc.Store.scene().fases.map(f => !!f.feita));
-  ok(f2[1] === false && await page.locator('.toast:has-text("Acionar")').count() >= 1, 'a fase de 20% avisa (com Acionar)');
+  ok(f2[1] === false && await page.locator('.toast:has-text("Passar de fase")').count() >= 1, 'a fase de 20% avisa (com Acionar)');
   // o roteiro: o golpe da fase de agora
   await page.evaluate(id => __tc.Chefe.proximoGolpe(__tc.Store.get('tokens', id)), id);
   ok(await page.locator('.toast:has-text("Chuva de meteoros")').count() >= 1, 'o próximo golpe é o da fase 2');

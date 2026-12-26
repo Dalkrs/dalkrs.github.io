@@ -39,7 +39,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
-    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo()) return true;      // (lote 319: o ataque)
+    if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo()) return true;      // (lote 319: o ataque)
     const sc = Store.scene();
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
@@ -285,11 +285,11 @@ const Render = (() => {
   /* (lote 249) O mapa que se mexe sozinho (chamas, água, efeitos) redesenha a ~20 quadros por segundo; o que passa
      depressa (números, tiros, sinais) a ~33. Escondido (outra aba do site, a janela minimizada), não anima. */
   const escondido = () => document.hidden || cw < 2 || ch < 2;
-  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo();
+  const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
     raf = 0;
-    { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); }      // (lote 452) o que chegou voando
+    { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
     // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
     if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {
@@ -730,6 +730,7 @@ const Render = (() => {
     GolpeArte.noToken(c, t, cx, cy, r);      // (lote 454) o alvo lançado para o alto
     if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
+    ChefePainel.noToken(c, t, cx, cy, r); ChefeMais.noToken(c, t, cx, cy, r);      // (lotes 472 e 473) a reação do chefe; quem ele engoliu
     if (typeof Vivo !== 'undefined') Vivo.noToken(c, t, cx, cy, r);      // (lote 391) respira, treme, afunda, brota
     if (t.hidden || (t.il && isGM())) c.globalAlpha = 0.5;            // (lote 199) a ilusão, para o mestre: meio apagada
     // (lote 37) a aura da corrupção: só quem recebe a corrupção do personagem (o dono e quem mestra) a vê
@@ -1108,7 +1109,7 @@ const Render = (() => {
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
     if (sc.por) try { PortaisArte.torce(c, ctx.canvas, sc); } catch (e) { console.warn(e); }      // (lote 466) o espaço entorta em volta do portal
-    if (sc.doms || sc.quedas || sc.por || ChaoAberto.ativo() || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
+    if (sc.doms || sc.quedas || sc.por || ChaoAberto.ativo() || ChefeMais.temNoMapa(sc) || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
@@ -2305,7 +2306,8 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
-    if (GolpeEsp.ativo() || ChaoAberto.ativo()) emPixel(sc, () => { if (GolpeEsp.ativo()) GolpeArte.frente(ctx, sc); Entradas.frente(ctx, sc); }, px, 16);      // (lote 454) os golpes especiais
+    if (GolpeEsp.ativo() || ChaoAberto.ativo()) emPixel(sc, () => { if (GolpeEsp.ativo()) GolpeArte.frente(ctx, sc); Entradas.frente(ctx, sc); }, px, 16);
+    if (ChefePainel.ativo() || ChefeMais.temNoMapa(sc)) emPixel(sc, () => { ctx.save(); try { ChefeMais.desenhar(ctx, sc); ChefePainel.desenhar(ctx, sc); ChefePainel.fraseDe(sc); } catch (e) { console.warn(e); } ctx.restore(); }, px, 16);      // (lotes 472 e 473)      // (lote 454) os golpes especiais
     // (lote 462) quem está sendo pego por um golpe aparece por cima do efeito; por cima dele, só o que segura na borda (os dedos, os grilhões, o escudo)
     { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
     emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)

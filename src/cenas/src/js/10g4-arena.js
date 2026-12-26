@@ -154,14 +154,14 @@ const Arena = (() => {
       actions: [{ label: 'Cancelar' }, { label: 'Acionar a ' + f.nome.toLowerCase(), kind: 'primary', run: () => { acionarJa(i); } }] });
   }
   // (lote 413) acionar sem perguntar (a fase automática do chefe): tudo num passo; o aviso grande do chefe, se tiver
-  function acionarJa(i) {
+  function acionarJa(i, quieto) {
     const sc = Store.scene(); if (!isGM() || !sc) return false;
     const f = fases(sc).find(x => x.i === i); if (!f || f.feita) return false;
     Store.tx(f.nome + ' da arena', () => {
       const agora = Store.scene();
       for (const m of f.m) aplicar(agora, m, i);
       Store.scn({ fases: agora.fases.map((x, k) => (k === i ? Object.assign({}, x, { feita: true }) : x)) });
-      if (typeof Chefe !== 'undefined') Chefe.naFase(f);
+      if (typeof Chefe !== 'undefined') Chefe.naFase(f, quieto);
     });
     UI.toast(f.nome + (f.m.length ? ': ' + f.m.map(textoDaMudanca).join('; ') : '') + '.', { action: 'Desfazer', run: Tools.undo, long: true, key: 'arena-fase' });
     return true;

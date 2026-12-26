@@ -25,7 +25,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk;
+    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk; delete c.lt; delete c.reas; if (c.vf) c.nf = ChefeMais.nfDe(t);
     if (c.cj) { c.cj = Object.assign({}, c.cj); delete c.cj.fxi; }
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
@@ -35,7 +35,7 @@ const Chefe = (() => {
   const novoAviso = (t, k, tt, s) => ({ av: { n: Date.now(), k, t: tt, s: s || '' } });
 
   /* (lote 442) O chefe caiu (a Vida chegou a 0): o mestre encerra a luta ou só tira a barra, na própria barra e na aba Turnos */
-  const caido = t => { const b = vidaDe(t); return !!b && b.m > 0 && b.v <= 0; };
+  const caido = t => { const b = vidaDe(t); return !!b && b.m > 0 && b.v <= 0 && !ChefeTempo.levanta(t) && !(t.chefe.par && t.chefe.par.em != null && (() => { const o = Store.get('tokens', t.chefe.par.id), q = vidaDe(o); return q && q.v > 0; })()); };
   const mortos = sc => chefes(sc).filter(t => !t.chefe.off && caido(t));
   function tirarBarra(ids, quieto) { const l = ids.map(id => Store.get('tokens', id)).filter(t => t && t.chefe && !t.chefe.off); if (!l.length) return; Store.tx('Tirar a barra do chefe', () => { for (const t of l) Store.upd('tokens', t.id, { chefe: Object.assign({}, t.chefe, { off: 1 }) }); }); if (!quieto) UI.toast('A barra do chefe saiu da tela de todos. Ela volta em "Mostrar a barra grande", no painel dele.', { action: 'Desfazer', run: Tools.undo, long: true }); }
   function fimDaLuta(sc, pre) {
@@ -50,7 +50,7 @@ const Chefe = (() => {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
-    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, faseTicks(sc).join('/'), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
+    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, JSON.stringify(faseTicks(t)), ChefeMais.chave(t), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
     if (chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
@@ -62,19 +62,16 @@ const Chefe = (() => {
       const sv = isGM() ? (b ? barX(b) : 0) : (c.x || 0);
       const num = isGM() && b ? `${Math.round(b.v)} / ${Math.round(b.m)}` : c.num && Number.isFinite(c.v) ? `${c.v} / ${c.m}` : '';
       const gomos = Array.from({ length: seg }, (_, i) => { const a = i / seg, z = (i + 1) / seg, f = p == null ? 0 : clamp((p - a) / (z - a), 0, 1); return h('i', { class: 'cb-g' + (f >= 1 ? ' cheio' : f > 0 ? ' meio' : ''), style: f > 0 && f < 1 ? { '--f': (f * 100).toFixed(0) + '%' } : null }); });
-      const ticks = faseTicks(sc).map(pc => h('b', { class: 'cb-tick', style: { left: pc + '%' }, title: 'Fase em ' + pc + '%' }));
+      const ticks = faseTicks(t).map(m => h('b', { class: 'cb-tick' + (m.k === 'm' ? ' mom' : ''), style: { left: m.v + '%' }, title: m.n + ' em ' + m.v + '%' }));
       return h('div', { class: 'chefe-barra' + (furia ? ' furia' : ''), 'data-tok': t.id },
         h('div', { class: 'cb-nome' }, h('span', { class: 'cb-n', text: t.showName === false && !isGM() ? '???' : tokName(t) }), c.tit ? h('span', { class: 'cb-t', text: c.tit }) : null,
-          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null),
+          furia ? h('span', { class: 'cb-furia', text: 'FÚRIA' }) : null, num ? h('span', { class: 'cb-num', text: num + (sv > 0 ? ' +' + Math.round(sv) : '') }) : null, isGM() ? h('button', { type: 'button', class: 'cb-cmd', id: 'cb-cmd-' + t.id, title: 'Abrir a tela de comando (Shift+B)', onclick: () => ChefePainel.abrir(t.id) }, '🎛 Comandar') : null),
         h('div', { class: 'cb-trilho' + (sv > 0 ? ' sv' : ''), role: 'meter', 'aria-label': 'Vida de ' + tokName(t), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p == null ? 0 : Math.round(p * 100) }, ...gomos, ...ticks),
-        ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []));
+        ...(typeof ChefeArena !== 'undefined' ? ChefeArena.extras(t, sc) : []), ...ChefeMais.extras(t));
     }), ...[fimDaLuta(sc, 'cb-')].filter(Boolean));
   }
   // as marcas das fases na barra (as que têm gatilho pela Vida e ainda não foram)
-  function faseTicks(sc) {
-    const l = sc && Array.isArray(sc.fases) ? sc.fases : [];
-    return l.filter(f => f && !f.feita && f.gat && f.gat.pct > 0 && f.gat.modo !== 'mao').map(f => clamp(Math.round(f.gat.pct), 1, 99));
-  }
+  const faseTicks = t => (isGM() ? ChefeTempo.marcas(t) : []);
 
   /* ---------------- o aviso grande (a entrada, a fase, a fúria) ---------------- */
   function avisos() {
@@ -93,9 +90,10 @@ const Chefe = (() => {
     const st = document.getElementById('stage') || document.body;
     const nome = t.showName === false && !isGM() ? '???' : tokName(t);
     const big = av.k === 'ent' ? nome : av.t || (av.k === 'furia' ? 'FÚRIA' : 'NOVA FASE');
-    const sub = av.k === 'ent' ? (t.chefe.tit || '') : av.k === 'fase' ? (nome + (av.s ? ' · ' + av.s : '')) : (av.s || nome + ' perdeu o controle');
+    const sub = av.k === 'ent' ? (t.chefe.tit || '') : av.k === 'cena' ? '' : av.k === 'fase' ? (nome + (av.s ? ' · ' + av.s : '')) : (av.s || nome + ' perdeu o controle');
     // (lote 417) a fala: um balão embaixo, sem escurecer a tela
     if (av.k === 'fala') { ovEl = h('div', { class: 'chefe-fala', id: 'chefeAviso', role: 'status', onclick: () => fechar() }, h('b', { text: nome }), h('span', { text: '“' + (av.s || '') + '”' })); st.append(ovEl); clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, Math.min(9000, 2500 + (av.s || '').length * 60)); return; }
+    if (av.k === 'apagao') { ovEl = h('div', { class: 'chefe-ov apagao', id: 'chefeAviso' }); st.append(ovEl); clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, 1100); return; }      // (lote 471)
     ovEl = h('div', { class: 'chefe-ov ' + av.k, id: 'chefeAviso', role: 'alert', onclick: () => fechar() },
       h('div', { class: 'co-faixa' }, av.k === 'ent' ? h('span', { class: 'co-pre', text: 'Chefe' }) : null, h('b', { class: 'co-big', text: big }), sub ? h('span', { class: 'co-sub', text: sub }) : null));
     st.append(ovEl);
@@ -103,6 +101,8 @@ const Chefe = (() => {
     if (av.k !== 'ent') { try { document.body.classList.add('chefe-treme'); setTimeout(() => document.body.classList.remove('chefe-treme'), 700); } catch (e) { /* */ } }
     clearTimeout(mostrar.t); mostrar.t = setTimeout(fechar, av.k === 'ent' ? 5200 : av.k === 'seq' ? 4500 : 3600);
   }
+  // a frase de uma reação: o balão embaixo, sem gravar nada
+  const fala = (t, s) => mostrar(t, { k: 'fala', s });
   function fechar() { if (ovEl) { const e = ovEl; ovEl = null; e.classList.add('sai'); setTimeout(() => e.remove(), 600); } }
 
   /* ---------------- o mestre: as fases pela Vida e a fúria ---------------- */
@@ -110,20 +110,7 @@ const Chefe = (() => {
     if (!isGM()) return;
     const sc = Store.scene(); if (!sc) return;
     const l = chefes(sc); if (!l.length) return;
-    const fs = Array.isArray(sc.fases) ? sc.fases : [];
-    // as fases: a menor Vida entre os chefes da cena
-    const ps = l.map(pctDe).filter(p => p != null);
-    if (ps.length && typeof Arena !== 'undefined') {
-      const p = Math.min(...ps) * 100;
-      fs.forEach((f, i) => {
-        if (!f || f.feita || !f.gat || !(f.gat.pct > 0) || f.gat.modo === 'mao' || p > f.gat.pct) return;
-        const k = sc.id + ':' + i + ':' + (f.nome || i);
-        if (avisados.has(k)) return;
-        avisados.add(k);
-        if (f.gat.modo === 'auto') setTimeout(() => Arena.acionarJa(i), 0);
-        else UI.toast(`${tokName(l[0])} chegou a ${Math.round(p)}% da Vida: hora da ${String(f.nome || 'fase ' + (i + 2)).toLowerCase()}.`, { action: 'Acionar', run: () => Arena.acionarJa(i), long: true, key: 'chefe-fase-' + i });
-      });
-    }
+    ChefeTempo.solta(sc); ChefeTempo.vigiar(sc); ChefeMais.vigiar(sc);      // (lotes 471 e 473) as fases e os momentos; a postura, o engolido e o par
     // a fúria: na rodada marcada, com o combate rolando
     const tn = sc.turn;
     if (tn && tn.on) for (const t of l) {
@@ -144,11 +131,12 @@ const Chefe = (() => {
     ChefeFx.pulso(t0.id);
     UI.toast(`${tokName(t0)} entrou em fúria` + (t0.chefe.fu.txt ? ': ' + t0.chefe.fu.txt : '.'), { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-furia' });
   }
-  // chamada pela Arena, dentro do passo da fase: o aviso grande no chefe da cena
-  function naFase(f) {
-    const sc = Store.scene(), t = chefes(sc)[0]; if (!t) return;
-    const raw = (sc.fases || [])[f.i] || {};
-    Store.upd('tokens', t.id, { chefe: Object.assign({}, t.chefe, { ri: 0 }, novoAviso(t, 'fase', 'FASE ' + (f.n || f.i + 2), raw.nome || f.nome)) });
+  // chamada pela Arena, dentro do passo da fase (o mestre acionou pela aba Cena): o aviso grande, e a linha do tempo acompanha
+  function naFase(f, quieto) {
+    const sc = Store.scene(), t = chefes(sc)[0]; if (!t || quieto) return;
+    const raw = (sc.fases || [])[f.i] || {}, i = ChefeTempo.linha(t, sc).f.findIndex(x => x.fx.some(a => a.k === 'arena' && Number(a.v) === f.i));
+    if (t.chefe.lt && i > t.chefe.lt.i) ChefeTempo.poe(t.id, lt => { lt.i = i; lt.r = (sc.turn && sc.turn.round) || 1; });
+    const k = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, k.chefe, { ri: 0 }, novoAviso(t, 'fase', 'FASE ' + (f.n || f.i + 2), raw.nome || f.nome)) });
     ChefeFx.pulso(t.id);
   }
 
@@ -172,15 +160,15 @@ const Chefe = (() => {
   /* (lote 470) a entrada: primeiro a cartela com o nome; quando ela está saindo, ele chega pela fenda (ou como o mestre escolheu) */
   function entradaDeCinema(id, k) {
     const t = Store.get('tokens', id); if (!t || !t.chefe || !isGM()) return; const n = Date.now(), por = k === undefined ? t.chefe.entk || '' : k, p = x => ({ chefe: Object.assign({}, x.chefe, { ent: n, off: undefined }, novoAviso(x, 'ent')) });
-    if (!por || !App.anim) { Entradas.entrar([id], por, p); return; }
-    const cena = Store.S.current; Store.tx('Entrada do chefe', () => Store.upd('tokens', id, Object.assign({ hidden: true }, p(t)))); setTimeout(() => { if (Store.S.current === cena) Entradas.entrar([id], por); }, 2600);
+    const comeco = ms => { const l = t.chefe.lt; if (l && l.i === 0 && l.f[0].fx.length) setTimeout(() => { if (Store.S.current === cena0) ChefeTempo.rodar(id, l.f[0].fx); }, ms); }, cena0 = Store.S.current;      // (lote 471) o que acontece no começo da luta
+    if (!por || !App.anim) { Entradas.entrar([id], por, p); comeco(5200); return; }
+    const cena = Store.S.current; Store.tx('Entrada do chefe', () => Store.upd('tokens', id, Object.assign({ hidden: true }, p(t)))); setTimeout(() => { if (Store.S.current === cena) Entradas.entrar([id], por); }, 2600); comeco(5600);
   }
 
   /* ---------------- o roteiro ---------------- */
-  function golpes(sc, t) {
-    const fs = (sc.fases || []).filter(f => f && f.feita), ult = fs[fs.length - 1];
-    return ult && Array.isArray(ult.rot) && ult.rot.length ? { de: ult.nome || 'Fase', l: ult.rot } : { de: 'Fase 1', l: (t.chefe && t.chefe.rot) || [] };
-  }
+  function golpes(sc, t) { const f = ChefeTempo.fase(t), l = f.rot.length ? f.rot : (t.chefe && t.chefe.rot) || []; return { de: f.n, l }; }
+  const golpesDe = t => golpes(Store.scene(), t).l;
+  function golpeN(t, i) { muda(t, { ri: i }, 'Escolher o golpe'); proximoGolpe(Store.get('tokens', t.id)); }
   function proximoGolpe(t) {
     const sc = Store.scene(), g = golpes(sc, t);
     if (!g.l.length) { UI.toast('Sem golpes no roteiro desta fase. Escreva na seção Chefe do token (ou na fase).', { key: 'chefe-golpe' }); return; }
@@ -200,7 +188,7 @@ const Chefe = (() => {
       K.note('O chefe ganha a barra grande embaixo do mapa, a entrada de cinema, as mecânicas (as áreas para fugir), as fases pela Vida, a fúria e o roteiro dos golpes.'));
     const g = golpes(Store.scene(), t);
     return K.secR('s-chefe', 'Chefe', true, c.tit || 'a barra grande',
-      h('div', { class: 'row' }, K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small primary', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
+      h('div', { class: 'row' }, K.btn('🎛 Comandar', () => ChefePainel.abrir(t.id), { kind: 'primary', id: 'cf-comandar', title: 'A tela de comando do chefe (Shift+B)' }), K.btn('Montar o chefe…', () => ChefeMec.editor(t), { kind: 'small', id: 'cf-montar', title: 'Quem é, golpes, mecânicas, fases e fúria, passo a passo' }),
         K.btn('Entrada de cinema', () => { entradaDeCinema(t.id); }, { kind: 'small', id: 'cf-ent', title: 'A tela de todos escurece, o nome e o título aparecem grandes e toca o som. O token aparece para os jogadores.' })),
       ChefeMec.botoes(t, K),
       ChefeArena.painel(t, K),
@@ -244,5 +232,5 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { entradaDeCinema, novoAviso, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { entradaDeCinema, novoAviso, fala, golpesDe, golpeN, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

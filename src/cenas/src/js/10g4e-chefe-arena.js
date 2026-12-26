@@ -43,10 +43,9 @@ const ChefeArena = (() => {
   function por(chefe, k, extra) { mira = { de: chefe.id, k, extra: extra || {} }; UI.toast(`${OBJ[k].n}: clique no mapa onde ele fica. (Botão direito cancela.)`, { key: 'chefe-mira', long: true }); }
   const mirando = () => !!mira;
   const cancelar = () => { mira = null; };
-  function clique(p) {
-    if (!mira) return false;
-    const sc = Store.scene(), chefe = sc.tokens.find(x => x.id === mira.de), k = mira.k, O = OBJ[k], ex = mira.extra; mira = null;
-    if (!chefe) return true;
+  function clique(p) { if (!mira) return false; const m = mira; mira = null; return porEm(Store.scene().tokens.find(x => x.id === m.de), m.k, p, m.extra); }
+  function porEm(chefe, k, p, ex) {
+    const sc = Store.scene(), O = OBJ[k]; ex = ex || {}; if (!chefe) return true;
     const c = sc.cell, size = k === 'parte' ? 1 : 1, [x, y] = snapTok(sc, p.x - c / 2, p.y - c / 2, size, false);
     const nome = ex.nome || O.n + (k === 'elem' ? ' (' + ((ELEMS.find(e => e[0] === (ex.el || 'fogo')) || [])[1] || '') + ')' : '');
     const tk = newToken(sc, x, y, { name: String(nome).slice(0, 40), color: O.cor, size, owner: null, lado: k === 'preso' ? 'Neutro' : 'Inimigo', barVis: 'bar' });
@@ -315,5 +314,5 @@ const ChefeArena = (() => {
     const mec = typeof ChefeMec !== 'undefined' ? pr.mec.map(k => ChefeMec.limpaMec({ k, id: uid('mc') })).filter(Boolean) : [];
     return Object.assign({ seg: 10, mec }, pr.obj.length ? { ditos: pr.obj.slice() } : null);
   }
-  return { OBJ, ORDEM, por, mirando, cancelar, clique, vigiar, conjurar, interromper, intervalo, falar, atirar, acionarAlavanca, extras, chave, desenhar, painel, passoArena, passoTempo, PRESETS, chefeDaArena };
+  return { OBJ, ORDEM, porEm, por, mirando, cancelar, clique, vigiar, conjurar, interromper, intervalo, falar, atirar, acionarAlavanca, extras, chave, desenhar, painel, passoArena, passoTempo, PRESETS, chefeDaArena };
 })();

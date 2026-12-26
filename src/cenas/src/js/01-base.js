@@ -1174,6 +1174,15 @@ const SONS_MOMENTO = [
   { id: 'sino', n: 'Sino' }, { id: 'tremor', n: 'Tremor de terra' }, { id: 'misterio', n: 'Mistério' },
 ];
 // (lote 413) o chefe do token (10g4c-chefe.js): a limpeza fica aqui, porque a cena é limpa antes de o módulo existir
+/* (lote 471) a linha do tempo do chefe: as fases, os momentos e o que acontece em cada um (10g4g) */
+function ltLimpo(l) {
+  if (!l || typeof l !== 'object' || !Array.isArray(l.f)) return null;
+  const S = (v, n) => String(v == null ? '' : v).slice(0, n), N = (v, a, b, d) => clamp(Number.isFinite(Number(v)) ? Math.round(Number(v)) : d, a, b), ID = v => S(v, 24) || uid('ft').slice(0, 20), M = v => (v === 'auto' ? 'auto' : 'aviso');
+  const atos = q => (Array.isArray(q) ? q : []).filter(a => a && typeof a === 'object' && /^[a-z]{2,12}$/.test(a.k || '')).slice(0, 10).map(a => { const o = { k: a.k }; if (Number.isFinite(Number(a.v)) && a.v !== null && a.v !== '') o.v = N(a.v, 0, 99999, 0); for (const [c, n] of [['b', 24], ['j', 18], ['i', 40], ['t', 160]]) if (typeof a[c] === 'string' && a[c]) o[c] = S(a[c], n); return o; });
+  const f = l.f.filter(x => x && typeof x === 'object').slice(0, 8).map((x, i) => ({ id: ID(x.id), n: S(x.n, 40) || 'Fase ' + (i + 1), hp: N(x.hp, 0, 99999, 0), q: x.q && /^(zero|pct|rod|mao)$/.test(x.q.k) ? { k: x.q.k, v: x.q.k === 'pct' ? N(x.q.v, 1, 99, 50) : x.q.k === 'rod' ? N(x.q.v, 1, 99, 3) : 0 } : { k: 'zero', v: 0 }, modo: M(x.modo), fx: atos(x.fx), rot: (Array.isArray(x.rot) ? x.rot : []).map(r => S(r, 160).trim()).filter(Boolean).slice(0, 12),
+    m: (Array.isArray(x.m) ? x.m : []).filter(m => m && typeof m === 'object').slice(0, 12).map(m => Object.assign({ id: ID(m.id), n: S(m.n, 40), k: m.k === 'rod' ? 'rod' : 'pct', v: N(m.v, 1, 99, 50), modo: M(m.modo), fx: atos(m.fx) }, m.ok ? { ok: 1 } : null)) }));
+  if (!f.length) return null; const o = { i: N(l.i, 0, f.length - 1, 0), r: N(l.r, 0, 999, 1), f }; if (l.ant && Number.isFinite(l.ant.i)) o.ant = { i: N(l.ant.i, 0, 7, 0), v: Number(l.ant.v) || 0, m: Number(l.ant.m) || 0 }; return o;
+}
 function chefeLimpo(c) {
   if (!c || typeof c !== 'object') return null;
   const o = { seg: [5, 10, 20].includes(c.seg) ? c.seg : 10 };
@@ -1206,6 +1215,14 @@ function chefeLimpo(c) {
   if (c.semFase) o.semFase = 1;
   if (/^(ceu|chao|circulo|sombra|raizes|p:[a-z]{3,14})$/.test(c.entk || '')) o.entk = c.entk;
   if (c.rfx && typeof c.rfx === 'object') { const f = {}; for (const k of Object.keys(c.rfx).slice(0, 60)) { const v = c.rfx[k]; if (Array.isArray(v) && /^[a-z]{2,14}$/.test(v[0] || '')) f[k.slice(0, 160)] = [v[0], clamp(Number(v[1]) || 1.5, 0.5, 10)]; } if (Object.keys(f).length) o.rfx = f; }
+  // (lotes 471 a 473) a linha do tempo, as reações, a postura, quem ele engoliu, o par e as fases que os jogadores veem
+  if (c.lt) { const l = ltLimpo(c.lt); if (l) o.lt = l; }
+  if (c.vf) o.vf = 1; if (Array.isArray(c.nf) && c.nf.every(Number.isFinite)) o.nf = [clamp(c.nf[0], 1, 8), clamp(c.nf[1], 1, 8)];
+  if (Array.isArray(c.reas)) { const l = c.reas.filter(r => r && /^[a-z]{2,12}$/.test(r.k || '')).slice(0, 12).map(r => ({ id: String(r.id || uid('re')).slice(0, 20), k: r.k, n: String(r.n || '').slice(0, 24) || 'Reação', t: String(r.t || '').slice(0, 160) })); if (l.length) o.reas = l; }
+  if (c.re && /^[a-z]{2,12}$/.test(c.re.k || '') && Number.isFinite(c.re.nt)) o.re = Object.assign({ k: c.re.k, nt: c.re.nt }, c.re.t ? { t: String(c.re.t).slice(0, 160) } : null, c.re.al ? { al: String(c.re.al).slice(0, 40) } : null);
+  if (c.po && c.po.m > 0) { const m = clamp(Math.round(c.po.m), 1, 60); o.po = Object.assign({ v: clamp(Math.round(Number(c.po.v) || 0), 0, m), m }, c.po.on ? { on: 1 } : null); }
+  if (c.eng && c.eng.id) { const m = clamp(Math.round(Number(c.eng.m) || 3), 1, 10); o.eng = { id: String(c.eng.id).slice(0, 40), v: clamp(Math.round(Number(c.eng.v) || 0), 0, m), m, tt: /^(FOR|DES|VIT|CAN|AGI)$/.test(c.eng.tt) ? c.eng.tt : 'FOR', md: /^(preso|ataca|teste)$/.test(c.eng.md) ? c.eng.md : 'teste' }; }
+  if (c.par && c.par.id) o.par = Object.assign({ id: String(c.par.id).slice(0, 40), r: clamp(Math.round(Number(c.par.r) || 1), 1, 9), pc: clamp(Math.round(Number(c.par.pc) || 50), 5, 100) }, Number.isFinite(c.par.em) ? { em: c.par.em } : null);
   if (typeof c.p === 'number') o.p = clamp(c.p, 0, 1);
   for (const k of ['v', 'm', 'x']) if (Number.isFinite(c[k])) o[k] = c[k];
   return o;
@@ -1297,7 +1314,7 @@ function normalizeScene(sc) {
     e.apply = cleanApply(e.apply);
     // (lote 414) a mecânica do chefe que esta área marca (resolve quando a contagem acaba) e o furo do anel
     if (Number(e.furo) > 0 && Number(e.furo) < 1) e.furo = Math.round(Number(e.furo) * 100) / 100; else delete e.furo;
-    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '', ob: /^(arvore|pilar|pedra)$/.test(e.mec.ob || '') ? e.mec.ob : undefined }; else delete e.mec;
+    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '', ob: /^(arvore|pilar|pedra)$/.test(e.mec.ob || '') ? e.mec.ob : undefined, s: e.mec.s > 0 ? clamp(Math.round(e.mec.s), 0, 20) : undefined, z: e.mec.z > 0 ? clamp(Math.round(e.mec.z), 0, 20) : undefined, j: typeof e.mec.j === 'string' ? e.mec.j.slice(0, 18) : undefined, ge: typeof e.mec.ge === 'string' ? e.mec.ge.slice(0, 14) : undefined, tk: typeof e.mec.tk === 'string' && e.mec.tk ? e.mec.tk.slice(0, 40) : undefined }; else delete e.mec;
     if (typeof FX !== 'undefined') FX.arruma(e);                       // (lote 426) a cor, a mancha, o contorno à mão, os quadrados
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite
