@@ -65,6 +65,10 @@ const { ok, end } = checker();
     // o alvo no cenário: a parede
     const nw = await C.evaluate(() => { const S = __tc.Store, c = S.scene().cell; S.tx('w', () => S.add('walls', { id: 'wx', k: 'wall', x1: c * 8, y1: c * 6, x2: c * 8, y2: c * 11 })); return S.scene().walls.length; }); ok(await ate(() => B.evaluate(n => __tc.Store.scene().walls.length === n, nw)), 'a parede chega ao jogador');
     const r2 = await usa(1, 8, 8.5); ok(r2[0] && r2[1], 'mira a parede'); await aceita('o pedido de acertar a parede'); ok(await ate(() => B.evaluate(() => !__tc.Store.scene().walls.some(x => x.id === 'wx'))), 'a parede abre para todos');
+    // (lote 478) Atravessar, da Mushishi: ir é um pedido; voltar é na hora, sem pedido e sem gastar
+    await C.evaluate(id => { const S = __tc.Store; S.tx('a', () => S.upd('tokens', id, { acoes: [{ g: 0, h: { id: 'a3', nome: 'Atravessar', tipo: 'Ativo', sp: { m: 'si', ge: { g: 'espirito', r: 3 } } } }] })); }, tokId); ok(await ate(() => B.evaluate(id => (__tc.Store.get('tokens', id).acoes || [])[0]?.h.nome === 'Atravessar', tokId)), 'a ação Atravessar chega');
+    const atrv = () => B.evaluate(id => { const T = __tc, t = T.Store.get('tokens', id), a = t.acoes[0]; window.__g = window.__g || 0; return T.HabAcao.comecar(null, t, { v: 1e9 }, Object.assign({}, a.h, { id: 'ac:a3', grau: 1, custo: 0, desc: '' }), () => { window.__g++; }); }, tokId), zonaB = () => B.evaluate(id => __tc.Espiritual.doDono(id).length, tokId);
+    await atrv(); await aceita('o pedido de atravessar'); ok(await ate(async () => await zonaB() === 1), 'a zona aparece para o jogador, presa nele'); await w(1500); await atrv(); ok(await ate(async () => await zonaB() === 0) && await C.locator('.pedg').count() === 0 && await B.evaluate(() => window.__g) === 1, 'volta na hora, sem pedido, e gastou uma vez só');
     // o esperto: pedir um golpe que a habilidade não tem
     await B.evaluate(id => __tc.Nuvem.pedirArr({ t: 'gol', g: 'lua', de: id, hab: { id: 'ac:a1', grau: 1 } }), tokId); await w(3500); ok(await C.locator('.pedg').count() === 0, 'a habilidade só solta o golpe dela');
   } finally {

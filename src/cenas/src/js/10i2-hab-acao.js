@@ -113,6 +113,7 @@ const HabAcao = (() => {
   function comecar(ator, t, b, h, fazer) {
     const sp = specDe(h), sc = Store.scene();
     if (!sp || !t || !sc) return false;
+    if (sp.ge && sp.ge.g === 'espirito' && Espiritual.voltar(t.id)) { if (mira) cancelar(true); return true; }      // (lote 478) já está do outro lado: volta, sem gastar
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
     if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)

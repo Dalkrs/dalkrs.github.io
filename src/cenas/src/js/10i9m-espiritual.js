@@ -14,6 +14,8 @@ const Espiritual = (() => {
     const t = T(id); if (!t || !isGM()) return; const ja = doDono(id); if (ja.length) { Store.tx('Voltar do mundo espiritual', () => ja.forEach(e => Store.del('effects', e.id))); return; }
     Store.tx('Mundo espiritual', () => Store.add('effects', { id: uid('fx'), fx: FXK, k: 'circ', x: 0, y: 0, r: clamp(Number(r) || 4, 1, 14), w: 1, rw: 3, rh: 2, ang: 60, dir: 0, pow: 0.9, token: id, gm: false, by: null, seed: Math.floor(Math.random() * 99998) + 1, dur: 0, dur0: 0, at: null, apply: null }));
   }
+  // (lote 478) voltar é de graça e na hora: o mestre tira a zona; o jogador avisa o aparelho do mestre (pedidoDe confere o dono)
+  function voltar(id) { if (!doDono(id).length) return false; if (isGM()) abrir(id); else if (!(Nuvem.pedirArr && Nuvem.pedirArr({ t: 'gol', g: 'espirito', de: id, b: '', al: '' }))) UI.toast('A mesa precisa estar no ar.', { key: 'hab-ped' }); return true; }
   const vis = (e, sc) => { if (e.fx !== FXK || (e.gm && !isGM())) return false; const t = e.token && T(e.token); return !t || tokShown(t, sc); };
   // as que estão na tela agora: [efeito, geometria, abertura 0 a 1, idade em ms]
   function lista(sc) {
@@ -44,5 +46,5 @@ const Espiritual = (() => {
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
   function estalo(x, e, g, c, id) { const k = e.token && T(e.token), s = (k ? k.size || 1 : 1) * c, X = g.x, Y = g.y - s * 0.5 - c * 0.75, p = c / 11, m = MAO[id < 230 ? 0 : 1], some = id > 700 ? (id - 700) / 200 : 0; if (some < 1) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const h2 = m[j][i]; if (h2 === '.' || h1(i, j) < some) continue; x.globalAlpha = 1; x.fillStyle = h2 === '#' ? '#0a1840' : '#fff0dc'; x.fillRect(X + (i - 4.5) * p, Y + (j - 4.5) * p, p + 0.4, p + 0.4); }
     if (id > 210) { const u = (id - 210) / 690, bx = X + p * 1.5, by = Y - p * 2; if (u < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, d = c * (0.25 + u * 1.5); risco(x, bx + cos(a) * d, by + sen(a) * d, bx + cos(a) * d * 1.45, by + sen(a) * d * 1.45, c * 0.12 * (1 - u), i % 2 ? '#7affd8' : '#ffffff'); } } for (let i = 0; i < 5; i++) { const z = (id - 210 - i * 290) / 620; if (z > 0 && z < 1) anel(x, g.x, g.y, g.R * z * (1.15 - i * 0.05), c * 0.18 * (1 - z) * (1 - i * 0.15), i % 2 ? '#3aa8ff' : '#ffffff', 1); } }
-  return { FXK, abrir, doDono, lista, tem, desenhar };
+  return { FXK, abrir, voltar, doDono, lista, tem, desenhar };
 })();

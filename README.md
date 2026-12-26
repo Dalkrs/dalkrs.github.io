@@ -5034,3 +5034,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - **Expandir o mapa** (`moverTudo`): ao norte e ao oeste, andam junto portais, domínios, golpes do céu, raios, magias, rotas dos guardas e
   pegadas. `p.ox`/`p.oy` guardam quantos quadrados o mapa andou, para a corrupção manter o recorte. Coisa nova com posição na cena: pôr em `moverTudo`.
 - Testes: `lote475.js`, `lote477.js`.
+
+### Lote 478: Mushishi e "Atravessar"
+
+- Classe especial **Mushishi** (`a_mushishi`, na biblioteca e no pacote das árvores) e a habilidade **Atravessar** (`hm_mushatrv`, na Oficina), com o golpe `espirito`.
+- Com a zona aberta, a habilidade vira "Voltar · Atravessar", custo 0. Voltar não precisa do sim do mestre (`Espiritual.voltar`).
+- Testes: `lote478.js` e o fim de `hab-golpe-lote461.rede.test.js`.
