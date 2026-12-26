@@ -69,6 +69,7 @@ const KIT = {
 };
 
 // ---------- ícones (24x24, traço currentColor) ----------
+const TRANCA = () => (typeof window !== 'undefined' && window.PxIcones ? window.PxIcones.html('🔒') : '🔒');      // (lote 486)
 const ICONES = {};
 function svgIcone(nome, px = 16, cor = 'currentColor', extra = ''){
   return `<svg class="pb-ic" viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:${cor}" aria-hidden="true" focusable="false" ${extra}>${ICONES[nome] || ''}</svg>`;
@@ -298,7 +299,7 @@ function habsHTML(b, quem){
     const mapa = h.acao || (d.mapa && d.mapa[h.nome]) ? ' <i class="pb-hab-mapa" title="Age no mapa">◈</i>' : '';
     const custo = h.custoAte > h.custo ? '▼' + h.custo + '–' + h.custoAte : h.custo ? (h.inverso ? '▲' : '▼') + h.custo : '·';   // (lote 317: a faixa)
     const cor = corDaHab(h), tipo = h.proib ? 'Proibida' : h.td ? { forca: 'Força', canal: 'Canalização', hib: 'Híbrida' }[h.td] : '';
-    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}" ${hfA(h)}${fora(h) ? ' data-hffora="1" hidden' : ''}${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">🔒 ${esc(h.bloq)}</span>` : ''}${hfS(h)}</button>`;
+    return `<button type="button" class="pb-chip pb-hab${(falta || trava) ? ' off' : ''}${cor ? ' pb-hab-cor' : ''}" data-hab="${i}" ${hfA(h)}${fora(h) ? ' data-hffora="1" hidden' : ''}${cor ? ` style="--hc:${cor}"` : ''} title="${esc(h.desc || h.nome)}${tipo ? ' · ' + tipo : ''}${h.bloq ? ' (' + esc(h.bloq) + ')' : trava ? ' (exige ' + h.patamar + ' de ' + d.barra + ')' : falta ? ' (falta ' + d.barra + ')' : ''}">${icDaHab(h, cor)}${elemDaHab(h)}${esc(h.nome)}${mapa}${h.gat ? ' <i class="pb-hab-reac" title="Reação: aparece a pergunta na hora">↯</i>' : ''} <b>${custo}</b>${h.bloq && h.ed ? `<span class="pb-hab-trava">${TRANCA()} ${esc(h.bloq)}</span>` : ''}${hfS(h)}</button>`;
   }).join('');
   // (lote 244) a barra do Overdrive de cada habilidade (no Absoluto): blocos, e os botões à mão para quem pode mexer
   const ods = L.filter(([h]) => h.od && h.odmax && !fora(h)).map(([h]) => {
@@ -366,7 +367,7 @@ function unicasHTML(ator){
     ${hfBarra(L.length)}
     ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}" ${hfA(u)}>
       <div class="pb-uil">${hfS(u)}<b class="pb-un">${esc(u.nome)}</b>${u.tipo ? `<small class="pb-ut">${esc(u.tipo)}</small>` : ''}${u.custo ? `<span class="pb-uc">▼ ${esc(u.custo)}</span>` : ''}
-        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : u.falta ? `<span class="pb-uc pb-ufalta" title="${esc(u.falta)}">🔒 ${esc(u.falta)}</span>` : ''}</div>
+        ${u.usar ? `<button type="button" class="pb-uusar${u.falta ? ' off' : ''}" data-a="__unica" data-u="${esc(u.id)}" title="${esc(u.falta ? u.falta : 'Usar ' + u.nome + (u.custo ? ' (gasta ' + u.custo + ')' : '') + ': avisa na mesa')}">Usar</button>` : u.falta ? `<span class="pb-uc pb-ufalta" title="${esc(u.falta)}">${TRANCA()} ${esc(u.falta)}</span>` : ''}</div>
       ${u.desc ? `<p class="pb-ud">${esc(u.desc).replace(/\n/g, '<br>')}</p>` : ''}
     </div>`).join('')}
     <p class="pb-uvazio">Usar avisa na mesa; o custo se desconta à mão · na ficha, aba Passivas e habilidades</p>

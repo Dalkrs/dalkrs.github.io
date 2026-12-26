@@ -5078,3 +5078,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 ### Lote 485: vultos
 
 - `sc.me.v`: `'vulto'` (o de sempre) ou `'tudo'`. Quem não tem personagem na zona vê o espírito como vulto (`Espiritual.vulto`): sem imagem, sem clique, e `tokName` devolve "Vulto".
+
+### Lote 486: ícones em pixel no lugar dos emojis
+
+- `tc/px-icones.js`: 126 desenhos de 16 × 16, descritos por formas; o contorno sai sozinho. Nas Cenas e em `tc/dom.js`, o `h()` troca o emoji pelo desenho. Em HTML parado: `<i data-px="🎲"></i>`. Em texto trocado depois: `PxIcones.por(el, texto)`.
+- Use tamanhos múltiplos de 16 (16 no texto, 32 em cartões e painéis), senão o pixel borra.
+- `src/tests/px-icones.test.js` falha se alguém usar um emoji que ainda não tem desenho.

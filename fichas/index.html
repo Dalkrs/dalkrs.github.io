@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../tc/tema.js?v=1"></script>
+<script src="../tc/px-icones.js?v=1"></script>
 <title>Fichas · Tiny Cats</title>
 <script>
 /* aplica o tema antes de desenhar a página, para não piscar branco */
@@ -2209,7 +2210,7 @@ html.modo-hab #tab-oficina{display:block!important}
       <button type="button" data-modoficha="completo" title="Todos os campos da ficha">Completo</button>
     </div>
     <button class="ghost" id="btnTema" title="Alternar entre automático, claro e escuro"></button>
-    <button class="ghost" id="btnForca" title="A tabela do grupo: só atributo e atributo + equipamento, em verde, branco ou vermelho, e as peças atrasadas">⚖ Força do grupo</button>
+    <button class="ghost" id="btnForca" title="A tabela do grupo: só atributo e atributo + equipamento, em verde, branco ou vermelho, e as peças atrasadas"><i data-px="⚖"></i> Força do grupo</button>
     <button class="ghost" id="btnExport">Exportar</button>
     <!-- (lote 69) o que mexe na mesa inteira fica no "⋯": as tabelas, importar e apagar -->
     <details class="fmais acts-mais" id="actsMais">
@@ -2744,18 +2745,18 @@ function pintarDatasAviso(){
   const el=document.getElementById('datasAviso'); if(!el) return;
   const R=window.TC&&TC.rules, evs=datasPerto();
   el.hidden=!evs.length;
-  el.innerHTML=evs.map(ev=>`<button type="button" class="datachip ${ev.tipo} ${ev.faltam===0?'hoje':''}" data-irficha="${esc(ev.tipo==='nasc'?ev.id:ev.ids[0]||'')}">${ev.tipo==='nasc'?'🎂':FichasExtras.simboloSit('casado',15)} ${esc(R.textoData(ev))}</button>`).join('');
+  el.innerHTML=evs.map(ev=>`<button type="button" class="datachip ${ev.tipo} ${ev.faltam===0?'hoje':''}" data-irficha="${esc(ev.tipo==='nasc'?ev.id:ev.ids[0]||'')}">${ev.tipo==='nasc'?PxIcones.html('🎂'):FichasExtras.simboloSit('casado',15)} ${esc(R.textoData(ev))}</button>`).join('');
   el.querySelectorAll('[data-irficha]').forEach(b=>b.onclick=()=>{ const id=b.dataset.irficha; if(id&&S.personagens.some(p=>p.id===id)){ S.sel=id; save(); render(); } });
 }
 function htmlFesta(pc){
   const R=window.TC&&TC.rules, evs=datasPerto().filter(ev=>ev.tipo==='nasc'? ev.id===pc.id : ev.ids.includes(pc.id));
   if(!evs.length) return '';
   const nasc=evs.some(ev=>ev.tipo==='nasc'), cas=evs.some(ev=>ev.tipo==='casamento');
-  return `<div class="festa-topo ${nasc?'f-nasc':''} ${cas?'f-cas':''}" role="status">${evs.map(ev=>`<span>${ev.tipo==='nasc'?'🎂':FichasExtras.simboloSit('casado',16)} ${esc(R.textoData(ev))}</span>`).join('')}</div>`;
+  return `<div class="festa-topo ${nasc?'f-nasc':''} ${cas?'f-cas':''}" role="status">${evs.map(ev=>`<span>${ev.tipo==='nasc'?PxIcones.html('🎂'):FichasExtras.simboloSit('casado',16)} ${esc(R.textoData(ev))}</span>`).join('')}</div>`;
 }
 function htmlDatasTopo(pc){
   const cal=calDaFicha(), a=anivDe(pc), R=window.TC&&TC.rules, ok=a&&R&&R.anivOk? R.anivOk(a, cal.meses) : null;
-  const nasc=ok&&window.TC&&TC.calendario? `<span class="partopo">🎂 Nasceu em <b>${esc(TC.calendario.texto(ok, cal.meses.length?cal.meses:null))}</b></span>` : '';
+  const nasc=ok&&window.TC&&TC.calendario? `<span class="partopo">${PxIcones.html('🎂')} Nasceu em <b>${esc(TC.calendario.texto(ok, cal.meses.length?cal.meses:null))}</b></span>` : '';
   const par=FichasExtras.htmlParTopo? FichasExtras.htmlParTopo(pc) : '';
   return nasc||par? `<div class="datastopo">${nasc}${par}</div>` : '';
 }

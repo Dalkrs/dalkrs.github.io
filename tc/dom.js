@@ -12,13 +12,13 @@
       if (v == null || v === false) continue;
       if (k.startsWith('on')) el[k] = v;
       else if (k === 'class') el.className = v;
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'text') { if (window.PxIcones && tag !== 'option') PxIcones.por(el, String(v)); else el.textContent = v; }      // (lote 486) emoji vira ícone em pixel
       else if (k === 'value') valor = v;
       else if (k === 'checked') el.checked = true;
       else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
       else el.setAttribute(k, v === true ? '' : v);
     }
-    for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c);
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) { if (typeof c === 'string' && window.PxIcones && PxIcones.temAlgum(c)) el.append(...PxIcones.nos(c)); else el.append(c); }
     if (valor !== undefined) el.value = valor;
     return el;
   }

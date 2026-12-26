@@ -40,6 +40,7 @@ body_parts() {
   printf '%s' '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif;background:#faf9f5}img{max-width:100%}[hidden]{display:none!important}</style></head><body>'
   # (lote 44) o painel de barras, dentro da página de teste (no site ele vem por <script src>)
   echo '<script>'
+  cat ../../tc/px-icones.js      # (lote 486) os ícones em pixel
   cat ../../tc/simbolos.js
   cat ../../tc/caudas.js
   cat ../../tc/barras-painel.js
@@ -74,9 +75,10 @@ mkdir -p "$(dirname "$SITE")"
   echo '<script src="../tc/sede.js?v=3"></script>'
   echo '<script src="../tc/corrupcao.js?v=1"></script>'
   echo '<script src="../cla/nucleo.js?v=11"></script>'            # (lote 59) os membros do clã, para "Puxar os membros do clã"
+  echo '<script src="../tc/px-icones.js?v=1"></script>'          # (lote 486) os ícones em pixel no lugar dos emojis
   echo '<script src="../tc/simbolos.js?v=2"></script>'           # (lote 172) os desenhos no lugar dos kanjis
   echo '<script src="../tc/caudas.js?v=5"></script>'             # (lote 173) as caudas da Kitsune
-  echo '<script src="../tc/barras-painel.js?v=33"></script>'      # (lote 44) o painel de barras
+  echo '<script src="../tc/barras-painel.js?v=34"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
   echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
   echo '<script src="../tc/habilidades.js?v=39"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)

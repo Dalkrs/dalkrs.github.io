@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="../tc/tema.js?v=1"></script>
+<script src="../tc/px-icones.js?v=1"></script>
 <title>Escudo do mestre · Tiny Cats</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Pixelify+Sans:wght@500;600;700&family=Grenze:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=UnifrakturMaguntia&family=Noto+Sans+Runic&display=swap">
 <link rel="stylesheet" href="../tc/pistas.css?v=10">
@@ -378,7 +379,7 @@ dialog.dl.tut { width: min(1040px, calc(100vw - 24px)); }
     </span>
     <span class="grow"></span>
     <!-- (lote 228) o Rolador mora dentro do Escudo: sem aba própria na barra do site -->
-    <button type="button" class="btn sm" id="btRolador" hidden title="Abrir o Rolador de dados (volta para o Escudo pelo botão de lá)">🎲 Rolador</button>
+    <button type="button" class="btn sm" id="btRolador" hidden title="Abrir o Rolador de dados (volta para o Escudo pelo botão de lá)"><i data-px="🎲"></i> Rolador</button>
     <span class="salvo" id="salvo" aria-live="polite"></span>
     <button type="button" class="btn sm" id="btDesfazer" data-k="desfazer" disabled title="Desfazer (Ctrl+Z)">Desfazer</button>
   </header>
@@ -392,7 +393,7 @@ dialog.dl.tut { width: min(1040px, calc(100vw - 24px)); }
 <script>/* (lote 228) o botão do Rolador (só dentro do site) */
 (function(){ const b=document.getElementById('btRolador'); if(!b||!/[?&]casca\b/.test(location.search)) return; b.hidden=false; b.onclick=()=>{ try{ TC.ponte.ir('rolador'); }catch(e){} }; })();
 </script>
-<script src="../tc/dom.js?v=2"></script>
+<script src="../tc/dom.js?v=3"></script>
 <script src="../tc/rules.js?v=47"></script>
 <script src="../tc/dice.js?v=6"></script>
 <script src="../tc/bestiario.js?v=5"></script>

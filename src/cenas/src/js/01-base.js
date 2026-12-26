@@ -144,7 +144,7 @@ function h(tag, attrs, ...kids) {
       const v = attrs[k];
       if (v == null || v === false) continue;
       if (k === 'class') el.className = v;
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'text') { if (tag !== 'option' && typeof v === 'string' && PxIcones.temAlgum(v)) PxIcones.por(el, v); else el.textContent = tag === 'option' ? PxIcones.sem(v) : v; }      // (lote 486) o emoji sai em pixel art
       else if (k === 'value') val = v;
       else if (k === 'style' && typeof v === 'object') { for (const s in v) { if (s.startsWith('--')) el.style.setProperty(s, v[s]); else el.style[s] = v[s]; } }
       else if (k === 'data') { for (const d in v) el.dataset[d] = v[d]; }
@@ -161,7 +161,9 @@ function addKids(el, kids) {
   for (const k of kids) {
     if (k == null || k === false) continue;
     if (Array.isArray(k)) addKids(el, k);
-    else el.append(k.nodeType ? k : document.createTextNode(String(k)));
+    else if (k.nodeType) el.append(k);
+    else if (typeof k === 'string' && el.tagName !== 'OPTION' && PxIcones.temAlgum(k)) el.append(...PxIcones.nos(k));
+    else el.append(document.createTextNode(String(k)));
   }
 }
 

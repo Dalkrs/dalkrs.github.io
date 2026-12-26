@@ -19,8 +19,8 @@
 const ChefeArena = (() => {
   const OBJ = {
     escudo: { n: 'Cristal de escudo', d: 'Enquanto houver um de pé, o chefe tem escudo (volta na vez dele). Quebrou o último, o escudo cai.', cor: '#6fc8ff', vida: 30, ic: '🛡' },
-    cura: { n: 'Cristal de cura', d: 'Na volta de cada rodada, cada cristal de pé cura o chefe.', cor: '#7be08a', vida: 25, ic: '✚' },
-    elem: { n: 'Cristal de elemento', d: 'Quebrou: a fraqueza do chefe vira o elemento deste cristal.', cor: '#d08aff', vida: 20, ic: '◆' },
+    cura: { n: 'Cristal de cura', d: 'Na volta de cada rodada, cada cristal de pé cura o chefe.', cor: '#7be08a', vida: 25, ic: '💚' },
+    elem: { n: 'Cristal de elemento', d: 'Quebrou: a fraqueza do chefe vira o elemento deste cristal.', cor: '#d08aff', vida: 20, ic: '🔮' },
     totem: { n: 'Totem', d: 'Enquanto estiver de pé, o chefe tem +1 tier de dano.', cor: '#c8963a', vida: 40, ic: '🗿' },
     casulo: { n: 'Casulo', d: 'Conta as rodadas. Se ninguém quebrar antes, eclode uma cria forte.', cor: '#9a7a5a', vida: 30, ic: '🥚' },
     add: { n: 'Acorrentado', d: 'Um lacaio preso ao chefe por uma corrente. Enquanto houver um vivo, o chefe não toma dano.', cor: '#b87c7c', vida: 25, ic: '⛓' },

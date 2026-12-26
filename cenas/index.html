@@ -2226,6 +2226,9 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 .pm-dois { display: flex; gap: 14px; align-items: flex-start; } .pm-dois canvas { image-rendering: pixelated; } .pm-modal { width: min(660px, 94vw) !important; max-width: 94vw; } #pm-mapa { max-width: 380px; max-height: 44vh; width: auto; flex: none; height: auto; border-radius: 8px; cursor: crosshair; } .pm-ver { display: block; width: 170px; height: 170px; border-radius: 50%; border: 5px solid var(--line-2, #444); margin-bottom: 8px; } .pm-dois small { font-size: 14px; }
 .pm-pts { display: inline-flex; gap: 5px; } .pm-pts i { width: 22px; height: 22px; border: 2px solid currentColor; opacity: .5; } .pm-pts i.on { background: #d83a4a; opacity: 1; } .pm-cis { display: flex; flex-direction: column; gap: 6px; } .cm-card.arr-m.on { outline: 3px solid var(--acc, #e8b04a); }
 .arr-modos.mt-lados { grid-template-columns: repeat(4, 1fr); } .mt-lados .cm-card { align-items: center; text-align: center; } .mt-lados .cm-ic { font-size: 30px; line-height: 1; }
+/* (lote 486) os ícones em pixel: 16 no meio do texto, 32 nos cartões */
+.cm-card .cm-ic .pxi, .mt-lados .cm-ic .pxi { width: 32px; height: 32px; vertical-align: 0; } .btn .pxi, button .pxi { margin-right: 2px; }
+.chp-b > i > .pxi { width: 32px; height: 32px; margin: 0; vertical-align: 0; } .chp-b > i { line-height: 0; }
 </style>
 </head>
 <body>
@@ -2237,9 +2240,10 @@ body.chefe-treme #stage { animation: co-treme .7s linear; }
 <script src="../tc/sede.js?v=3"></script>
 <script src="../tc/corrupcao.js?v=1"></script>
 <script src="../cla/nucleo.js?v=11"></script>
+<script src="../tc/px-icones.js?v=1"></script>
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
-<script src="../tc/barras-painel.js?v=33"></script>
+<script src="../tc/barras-painel.js?v=34"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
 <script src="../tc/habilidades.js?v=39"></script>
@@ -2430,7 +2434,7 @@ function h(tag, attrs, ...kids) {
       const v = attrs[k];
       if (v == null || v === false) continue;
       if (k === 'class') el.className = v;
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'text') { if (tag !== 'option' && typeof v === 'string' && PxIcones.temAlgum(v)) PxIcones.por(el, v); else el.textContent = tag === 'option' ? PxIcones.sem(v) : v; }      // (lote 486) o emoji sai em pixel art
       else if (k === 'value') val = v;
       else if (k === 'style' && typeof v === 'object') { for (const s in v) { if (s.startsWith('--')) el.style.setProperty(s, v[s]); else el.style[s] = v[s]; } }
       else if (k === 'data') { for (const d in v) el.dataset[d] = v[d]; }
@@ -2447,7 +2451,9 @@ function addKids(el, kids) {
   for (const k of kids) {
     if (k == null || k === false) continue;
     if (Array.isArray(k)) addKids(el, k);
-    else el.append(k.nodeType ? k : document.createTextNode(String(k)));
+    else if (k.nodeType) el.append(k);
+    else if (typeof k === 'string' && el.tagName !== 'OPTION' && PxIcones.temAlgum(k)) el.append(...PxIcones.nos(k));
+    else el.append(document.createTextNode(String(k)));
   }
 }
 
@@ -34344,7 +34350,7 @@ const Luta = (() => {
         b.onclick = () => { rd.escolher(x.k, rd.base); pintarAtr(); };
         return b;
       }), (() => { const l = h('label', { class: 'atq-atr-base', title: 'O valor só da ficha, sem somar equipamento e bônus' }); const c = h('input', { type: 'checkbox', id: 'at-dano-base' }); c.checked = !!rd.base; c.onchange = () => { rd.escolher(rd.k, c.checked); pintarAtr(); }; l.append(c, document.createTextNode(' Base (sem itens)')); return l; })());
-      if (btRolarDano) btRolarDano.textContent = rotRolar();
+      if (btRolarDano) PxIcones.por(btRolarDano, rotRolar());
     };
     pintarAtr();
     const campoEl = field('Elemento (a marca no chão)', selEl, 'stack'); campoEl.hidden = !!st.ef;
@@ -59785,8 +59791,8 @@ const ChefeMec = (() => {
     circulo: { n: 'Área redonda', d: 'Um círculo cai onde você clicar. Quem estiver dentro na hora leva o golpe.', alvo: 'ponto', r: 2, ic: '◯' },
     linha: { n: 'Golpe em linha', d: 'Uma faixa reta sai do chefe para o lado que você clicar.', alvo: 'dir', r: 8, w: 2, ic: '━' },
     cone: { n: 'Golpe em cone', d: 'Um leque sai do chefe para o lado que você clicar.', alvo: 'dir', r: 5, ang: 90, ic: '◣' },
-    rosca: { n: 'Dentro é seguro', d: 'Um anel em volta do chefe. Colado nele é seguro; o anel machuca.', alvo: 'chefe', r: 6, rin: 2, ic: '◎' },
-    perto: { n: 'Longe é seguro', d: 'Um círculo em volta do chefe. Quem estiver perto dele leva.', alvo: 'chefe', r: 3, ic: '●' },
+    rosca: { n: 'Dentro é seguro', d: 'Um anel em volta do chefe. Colado nele é seguro; o anel machuca.', alvo: 'chefe', r: 6, rin: 2, ic: '🛟' },
+    perto: { n: 'Longe é seguro', d: 'Um círculo em volta do chefe. Quem estiver perto dele leva.', alvo: 'chefe', r: 3, ic: '🔴' },
     juntar: { n: 'Juntar', d: 'Marca um jogador. Quem ficar junto dele divide o dano (quanto mais gente, menos cada um leva).', alvo: 'tok', r: 2, ic: '⇲' },
     espalhar: { n: 'Espalhar', d: 'Marca todos os jogadores. Quem ficar perto de outro marcado leva o golpe.', alvo: 'todos', r: 2, ic: '✳' },
     bomba: { n: 'Bomba relógio', d: 'Uma contagem em cima de um jogador. Quando zera, explode em volta dele: afaste-se!', alvo: 'tok', r: 2, av: 2, ic: '💣' },
@@ -60190,8 +60196,8 @@ const ChefeMec = (() => {
 const ChefeArena = (() => {
   const OBJ = {
     escudo: { n: 'Cristal de escudo', d: 'Enquanto houver um de pé, o chefe tem escudo (volta na vez dele). Quebrou o último, o escudo cai.', cor: '#6fc8ff', vida: 30, ic: '🛡' },
-    cura: { n: 'Cristal de cura', d: 'Na volta de cada rodada, cada cristal de pé cura o chefe.', cor: '#7be08a', vida: 25, ic: '✚' },
-    elem: { n: 'Cristal de elemento', d: 'Quebrou: a fraqueza do chefe vira o elemento deste cristal.', cor: '#d08aff', vida: 20, ic: '◆' },
+    cura: { n: 'Cristal de cura', d: 'Na volta de cada rodada, cada cristal de pé cura o chefe.', cor: '#7be08a', vida: 25, ic: '💚' },
+    elem: { n: 'Cristal de elemento', d: 'Quebrou: a fraqueza do chefe vira o elemento deste cristal.', cor: '#d08aff', vida: 20, ic: '🔮' },
     totem: { n: 'Totem', d: 'Enquanto estiver de pé, o chefe tem +1 tier de dano.', cor: '#c8963a', vida: 40, ic: '🗿' },
     casulo: { n: 'Casulo', d: 'Conta as rodadas. Se ninguém quebrar antes, eclode uma cria forte.', cor: '#9a7a5a', vida: 30, ic: '🥚' },
     add: { n: 'Acorrentado', d: 'Um lacaio preso ao chefe por uma corrente. Enquanto houver um vivo, o chefe não toma dano.', cor: '#b87c7c', vida: 25, ic: '⛓' },
@@ -71989,7 +71995,7 @@ const Especial = (() => {
       if (c('sombraViva')) { const o = Math.sin(agora / 600) * R * 0.08; ctx.globalAlpha = 0.55; ctx.fillStyle = '#0d0a18'; ctx.beginPath(); ctx.ellipse(cx + R * 0.55, cy + R * 0.5 + o, R * 0.75, R * 0.9, -0.4, 0, Math.PI * 2); ctx.fill(); }
       if (c('lacoTempo')) { ctx.globalAlpha = 0.9; ctx.strokeStyle = '#9fb7ff'; ctx.lineWidth = Math.max(2, R * 0.07); ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0.3, Math.PI * 1.85); ctx.stroke(); const a2 = Math.PI * 1.85; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a2) * R * 1.12, cy + Math.sin(a2) * R * 1.12); ctx.lineTo(cx + Math.cos(a2 - 0.25) * R * 1.32, cy + Math.sin(a2 - 0.25) * R * 1.32); ctx.stroke(); }
       if (c('tempoRoubado')) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#6f7a93'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2); ctx.fill(); }
-      if (c('adiado') || t.exAdi > 0) { ctx.globalAlpha = 0.95; ctx.font = `700 ${Math.round(cell * 0.28)}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#d7c6ff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3; const tx = t.exAdi > 0 ? '⌛ ' + t.exAdi : '⌛'; ctx.strokeText(tx, cx, cy - R * 1.15); ctx.fillText(tx, cx, cy - R * 1.15); }
+      if (c('adiado') || t.exAdi > 0) { ctx.globalAlpha = 0.95; ctx.font = `700 ${Math.round(cell * 0.28)}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#d7c6ff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3; const tx = t.exAdi > 0 ? String(t.exAdi) : '', ia = Math.round(cell * 0.3), lt = tx ? ctx.measureText(tx).width + cell * 0.06 : 0, sv = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(PxIcones.tela('⌛'), cx - (ia + lt) / 2, cy - R * 1.15 - ia * 0.85, ia, ia); ctx.imageSmoothingEnabled = sv; if (tx) { ctx.textAlign = 'left'; const xx = cx - (ia + lt) / 2 + ia + cell * 0.06; ctx.strokeText(tx, xx, cy - R * 1.15); ctx.fillText(tx, xx, cy - R * 1.15); ctx.textAlign = 'center'; } }
       if (c('adormecido') && t.cinfo && t.cinfo.adormecido && t.cinfo.adormecido.ninar) { ctx.globalAlpha = 0.9; ctx.font = `700 ${Math.round(cell * 0.3)}px system-ui`; ctx.fillStyle = '#c9d6ff'; const b = (agora / 900) % 1; ctx.fillText('z', cx + R * 0.7, cy - R * (0.8 + b * 0.4)); ctx.fillText('Z', cx + R * 0.95, cy - R * (1.1 + b * 0.4)); }
       const anel = { sorte: '#4fae5a', azar: '#6b6b4a', destinoSelado: '#ffd447', sina: '#5a5a66', pactoSangue: '#c0303a', certeiro: '#ff5a3a' };
       let k2 = 0; for (const [cid, cor] of Object.entries(anel)) if (c(cid)) { ctx.globalAlpha = 0.9; ctx.strokeStyle = cor; ctx.lineWidth = Math.max(2, R * 0.06); ctx.beginPath(); ctx.arc(cx, cy, R * (1.06 + k2 * 0.1), 0, Math.PI * 2); ctx.stroke(); k2++; }
@@ -72864,7 +72870,7 @@ const Previa = (() => {
       const x = faltam()[0]; if (!x) return pronto(); const a = T(estado.contra), t = T(x.id); if (!t || !a || a.id === x.id) { x.q = t ? 'l' : 'e'; return rola(); }
       const cena = Store.S.current; if (!Ataque.disputar(a, t, { nome: o.nome, aoCancelar: () => setTimeout(volta, 0), aoFim: r => { x.q = r.venceu ? 'l' : 'e'; x.res = `${r.venceu ? 'perdeu' : 'venceu'} a disputa (${r.b} × ${r.a})`; setTimeout(() => { if (Store.S.current === cena) rola(); }, 250); } })) volta();
     }
-    const corpo = h('div', { class: 'arr-tela pv-tela' }), bt = () => { const b = document.querySelector('.pv-modal .modal-a .btn.primary'); if (!b) return; const n = faltam().length; b.textContent = n ? (n === 1 ? '🎲 Rolar a disputa' : `🎲 Rolar ${n} disputas`) : 'Fazer agora'; b.disabled = n > 0 && !estado.contra; };
+    const corpo = h('div', { class: 'arr-tela pv-tela' }), bt = () => { const b = document.querySelector('.pv-modal .modal-a .btn.primary'); if (!b) return; const n = faltam().length; PxIcones.por(b, n ? (n === 1 ? '🎲 Rolar a disputa' : `🎲 Rolar ${n} disputas`) : 'Fazer agora'); b.disabled = n > 0 && !estado.contra; };
     const pinta = () => { corpo.replaceChildren(...[h('p', { class: 'cm-ajuda', text: 'Primeiro a disputa, depois o efeito.' }),
       !de && faltam().length ? UI.kit.field('Disputa contra quem?', UI.kit.inSelect('pv-de', estado.contra, [['', 'Escolha…']].concat(Store.scene().tokens.filter(k => !k.prop && !k.clone).map(k => [k.id, tokName(k)])), v => { estado.contra = v; pinta(); }), 'stack') : null,
       h('div', { class: 'pv-l' }, l.map(x => { const t = T(x.id); return t ? h('div', { 'data-pv': x.id }, UI.kit.tokenAvatar(t, 44), h('div', { class: 'pv-n' }, h('b', { text: tokName(t) }), x.res ? h('small', { text: x.res }) : null), h('div', { class: 'pv-q', role: 'group', 'aria-label': tokName(t) }, [['d', '🎲 Disputa'], ['l', 'Leva'], ['e', 'Escapa']].map(([v, n]) => h('button', { type: 'button', class: 'emp-p' + (x.q === v ? ' on' : ''), 'data-q': v, 'aria-pressed': x.q === v ? 'true' : 'false', text: n, onclick: () => { x.q = v; x.res = ''; pinta(); } })))) : null; }))].filter(Boolean)); bt(); };
@@ -74856,7 +74862,7 @@ const Portais = (() => {
     const pinta = () => corpo.replaceChildren(...[
       h('b', { class: 'ge-rot', text: '1. Que portal é? Escolhido: ' + PORTAIS[op.j][0] }), h('div', { class: 'ge-abas', role: 'tablist' }, GRUPOS.map(g => h('button', { type: 'button', role: 'tab', class: 'ge-aba' + (aba === g ? ' on' : ''), 'aria-selected': aba === g ? 'true' : 'false', 'data-grupo': g, text: g, onclick: () => { aba = g; pinta(); } }))), h('div', { class: 'por-j', role: 'group', 'aria-label': 'Que portal é' }, Object.entries(PORTAIS).filter(([, q]) => q[7] === aba).map(([id, q]) => h('button', { type: 'button', class: op.j === id ? 'on' : '', 'data-j': id, 'aria-pressed': op.j === id ? 'true' : 'false', style: { '--pc': q[1], '--pf': q[2] }, onclick: () => { op.j = id; pinta(); } }, h('i', { 'aria-hidden': 'true' }), h('span', {}, q[0], h('small', { text: Contagio.NOME[id] }))))),
       h('div', { class: 'por-ops' }, U.field('2. Tamanho (a fenda segue os seus cliques)', U.seg('por-r', String(op.r), TAM.map(([v, n]) => [String(v), n]), v => { op.r = Number(v); pinta(); }), 'stack'), U.field('Corrupção crescente', U.seg('por-co', op.co ? 's' : 'n', [['n', 'Não'], ['s', 'Sim']], v => { op.co = v === 's'; pinta(); }), 'stack'), U.field('Marca o chão', U.seg('por-marca', op.marca ? 's' : 'n', [['s', 'Sim'], ['n', 'Não']], v => { op.marca = v === 's'; pinta(); }), 'stack')),
-      PortalMais.secCicatriz(() => pinta()), h('b', { class: 'ge-rot', text: '3. O que acontece? Escolha e clique no mapa.' }), h('div', { class: 'arr-modos' }, ACOES.map(([k, ic, n, d]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-por': k, onclick: () => { UI.closeModal(); comecar({ a: k }); } }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: k === 'estaca' ? PORTAIS[op.j][6] : n }), h('small', { text: d }))))]);
+      ...[PortalMais.secCicatriz(() => pinta())].filter(Boolean), h('b', { class: 'ge-rot', text: '3. O que acontece? Escolha e clique no mapa.' }), h('div', { class: 'arr-modos' }, ACOES.map(([k, ic, n, d]) => h('button', { type: 'button', class: 'cm-card arr-m', 'data-por': k, onclick: () => { UI.closeModal(); comecar({ a: k }); } }, h('span', { class: 'cm-ic', 'aria-hidden': 'true', text: ic }), h('b', { text: k === 'estaca' ? PORTAIS[op.j][6] : n }), h('small', { text: d }))))]);
     pinta(); UI.modal({ title: 'Portais e fendas', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }
   return { ACOES, op, limpa, lista, abrir, abrirEm, estaca, puxar, sair, entrar, fechar, telaSair, comecar, ativa, cancelar, clique, mover, desenhar };

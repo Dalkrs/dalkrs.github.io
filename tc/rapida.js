@@ -73,7 +73,7 @@
     for (const k in attrs || {}) {
       const v = attrs[k];
       if (v == null || v === false) continue;
-      if (k === 'text') el.textContent = v;
+      if (k === 'text') { if (window.PxIcones) PxIcones.por(el, String(v)); else el.textContent = v; }
       else if (k === 'html') el.innerHTML = v;
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? '' : v);
@@ -154,7 +154,7 @@
 
       function pintarVis() {
         vis.classList.toggle('aberta', !st.secreta);
-        vis.textContent = st.secreta ? '🔒 Só você vê' : '👁 A mesa vê';
+        { const tv = st.secreta ? '🔒 Só você vê' : '👁 A mesa vê'; if (window.PxIcones) PxIcones.por(vis, tv); else vis.textContent = tv; }
         vis.title = st.secreta ? 'Em segredo: na mesa, só você vê. Clique para a mesa ver.' : 'A mesa vê. Clique para rolar em segredo.';
       }
       const mostrarErro = m => { erro.textContent = m || ''; erro.hidden = !m; };

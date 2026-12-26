@@ -872,7 +872,7 @@ const Luta = (() => {
         b.onclick = () => { rd.escolher(x.k, rd.base); pintarAtr(); };
         return b;
       }), (() => { const l = h('label', { class: 'atq-atr-base', title: 'O valor só da ficha, sem somar equipamento e bônus' }); const c = h('input', { type: 'checkbox', id: 'at-dano-base' }); c.checked = !!rd.base; c.onchange = () => { rd.escolher(rd.k, c.checked); pintarAtr(); }; l.append(c, document.createTextNode(' Base (sem itens)')); return l; })());
-      if (btRolarDano) btRolarDano.textContent = rotRolar();
+      if (btRolarDano) PxIcones.por(btRolarDano, rotRolar());
     };
     pintarAtr();
     const campoEl = field('Elemento (a marca no chão)', selEl, 'stack'); campoEl.hidden = !!st.ef;
