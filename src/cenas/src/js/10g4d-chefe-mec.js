@@ -267,6 +267,8 @@ const ChefeMec = (() => {
     });
   }
   /* (lote 416) o que fica depois que a mecânica cai: o cristal no chão, o pilar (parede), o buraco, o empurrão */
+  // (lote 512) o buraco do chão que despenca: redondo e quebrado, cobrindo o círculo do aviso
+  function buracoPts(x, y, r) { const n = 26, p = []; let k = Math.random(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; k = k * 0.45 + Math.random() * 0.55; const d = r * (0.98 + 0.2 * k); p.push(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d)); } return p; }
   function posFim(m, es, pegos) {
     ChefeFx.nosPegos(m, pegos); if (ChefeMais.NOVAS[m.k]) setTimeout(() => ChefeMais.fim(m, es, pegos), 0);
     const sc = Store.scene(), c = sc.cell;
@@ -276,7 +278,7 @@ const ChefeMec = (() => {
       for (const [a, b, d, f] of [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]]) Store.add('walls', { id: uid('wl'), x1: a, y1: b, x2: d, y2: f, open: false, locked: false, k: 'wall', secret: false });
       if (typeof Props !== 'undefined' && Props.novo) { const s = Props.novo(sc, 'coluna', e.x - c / 2, e.y - c / 2, 1, false); if (s) Store.add('tokens', s); }
     });
-    else if (m.k === 'despenca' && typeof Combate !== 'undefined') Store.tx('O chão despencou', () => { const e = es[0], r = m.r * c; Store.add('shapes', Combate.newTerrain({ k: 'rect', x: e.x - r, y: e.y - r, w: r * 2, h: r * 2 }, 'fosso', -6)); });
+    else if (m.k === 'despenca' && typeof Combate !== 'undefined') Store.tx('O chão despencou', () => { const e = es[0], r = m.r * c; Store.add('shapes', Combate.newTerrain({ k: 'poly', pts: buracoPts(e.x, e.y, r) }, 'fosso', -6)); });
     else if (m.k === 'vento' && pegos.length) setTimeout(() => Empurrao.abrir({ ids: pegos.map(x => x.t.id), q: m.r, dir: es[0].dir || 0, tit: 'O vento empurra' }), 60);      // (lote 459)
     if (m.k === 'sequencia') { const b = Store.get('tokens', m.de); if (b && b.chefe) Store.tx('Fim da sequência', () => Store.upd('tokens', b.id, { chefe: Object.assign({}, b.chefe, { seq: undefined }) })); }
   }

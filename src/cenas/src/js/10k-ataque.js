@@ -131,7 +131,7 @@ const Ataque = (() => {
      sem dano, sem munição; continua mirando até o Esc. cb(alvo): quem chamou decide o que fazer (e a mira acaba no 1º clique). */
   // (lote 511) gasta: cada tiro tira 1 da arma da ficha (sem munição, o clique seco e a mira acaba)
   function gastou(de, a) { if (!(a.dist && a.ficha && Fichas.municao)) return true; const r = Fichas.municao(de, a.id, 'disparar'); if (!r.ok) { if (/recarregue|acabou/i.test(r.error || '')) semMunicao(de, Object.assign({}, a, { dist: Object.assign({}, a.dist, { bal: 0 }) })); else toast(r.error); return false; } const [x, y] = centro(de); flutua(x, y - Store.scene().cell * 0.7, `${r.d.bal}/${r.d.cap}`, r.d.bal ? '#ffe6a8' : '#ff9a8a'); return true; }
-  function mirar(t, a, cb, gasta) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null, gasta: !!gasta }; toast(cb ? `${a.nome}: clique no alvo. Esc cancela.` : `${a.nome}, só o efeito${gasta && a.dist ? ' (gasta munição)' : ''}: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
+  function mirar(t, a, cb, gasta) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null, gasta: !!gasta }; toast(cb ? `${a.nome}: clique ${a.raio ? 'em qualquer lugar do mapa' : 'no alvo'}. Esc cancela.` : `${a.nome}, só o efeito${gasta && a.dist ? ' (gasta munição)' : ''}: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
   function soEfeito(de, a, alvo, direto) { if (!direto && Escudos.tiro(de, a, alvo)) return; golpe({ arma: a, crit: false }, de, alvo, false); }
   function semMunicao(t, a) {
     som('seco');
@@ -142,7 +142,7 @@ const Ataque = (() => {
   /* ================= a mira ================= */
   let mira = null;
   const ativa = () => !!mira;
-  function cancelar() { if (!mira) return; const so = mira.soEf && !mira.cb; mira = null; Render.request(); toast(so ? 'Pronto.' : 'Ataque cancelado.', { key: 'atq-mira' }); }
+  function cancelar() { if (!mira) return; const so = mira.soEf && !mira.cb, cb = mira.cb; mira = null; Render.request(); if (cb) Escudos.repinta(); toast(so ? 'Pronto.' : 'Ataque cancelado.', { key: 'atq-mira' }); }
   // (o alvo sob o cursor é achado aqui, quando o mouse mexe — não a cada quadro do mapa)
   function mover(p) {
     if (!mira) return;
@@ -153,7 +153,7 @@ const Ataque = (() => {
   function clique(p) {
     if (!mira) return false;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
-    if (mira.soEf) { const de = Store.get('tokens', mira.de), al = hit && hit.id !== mira.de ? Store.get('tokens', hit.id) : null, c = Store.scene().cell, m = mira; if (!de) { mira = null; return true; } if (m.cb) { if (!al) { toast('Clique num token (Esc cancela).', { key: 'atq-mira' }); return true; } mira = null; Render.request(); m.cb(al); return true; } if (m.gasta && !gastou(de, m.arma)) { mira = null; Render.request(); return true; } soEfeito(de, m.arma, al || { x: p.x - c / 2, y: p.y - c / 2, size: 1 }); return true; }
+    if (mira.soEf) { const de = Store.get('tokens', mira.de), al = hit && hit.id !== mira.de ? Store.get('tokens', hit.id) : null, c = Store.scene().cell, m = mira; if (!de) { mira = null; return true; } if (m.cb && m.arma.raio) { mira = null; Render.request(); m.cb({ x: p.x, y: p.y }); return true; } if (m.cb) { if (!al) { toast('Clique num token (Esc cancela).', { key: 'atq-mira' }); return true; } mira = null; Render.request(); m.cb(al); return true; } if (m.gasta && !gastou(de, m.arma)) { mira = null; Render.request(); return true; } soEfeito(de, m.arma, al || { x: p.x - c / 2, y: p.y - c / 2, size: 1 }); return true; }
     if (!hit || hit.id === mira.de) { toast('Clique num token para atacar (Esc cancela).', { key: 'atq-mira' }); return true; }
     { const d0 = Store.get('tokens', mira.de), a0 = Store.get('tokens', hit.id), al = mira.arma.al; if (al > 0 && d0 && a0) { const [x0, y0] = centro(d0), [x1, y1] = centro(a0), cel = Store.scene().cell; if (Math.hypot(x1 - x0, y1 - y0) > (al + 0.5 + ((a0.size || 1) + (d0.size || 1)) / 2) * cel) { toast(`Longe demais: ${mira.arma.nome} alcança ${al}.`, { key: 'atq-mira' }); return true; } } }
     const m = mira; mira = null; Render.request();
@@ -616,7 +616,8 @@ const Ataque = (() => {
       if (de && mira.x != null) {
         const [x0, y0] = mira.arma.org || centro(de), C2 = sc.cell;
         const alvo = mira.alvo ? Store.get('tokens', mira.alvo) : null;
-        const [x1, y1] = alvo ? centro(alvo) : [mira.x, mira.y];
+        const [x1, y1] = alvo && !mira.arma.raio ? centro(alvo) : [mira.x, mira.y];
+        if (mira.arma.raio) { ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(x1, y1, mira.arma.raio * C2, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = Math.max(2 / App.view.z, C2 * 0.06); ctx.stroke(); ctx.restore(); }      // (lote 512) o tamanho da explosão
         ctx.save();
         ctx.setLineDash([C2 * 0.18, C2 * 0.12]); ctx.lineDashOffset = -now / 30; ctx.lineWidth = Math.max(2, 3 * px); ctx.strokeStyle = alvo ? '#ff5a4a' : 'rgba(255,220,160,0.8)';
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);

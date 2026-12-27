@@ -403,7 +403,8 @@ const Proj = (() => {
     'fogo', 'gelado', 'nevasca', 'teia', 'oleo', 'runas', 'acida', 'aguaEletrica', 'muralhaNatu', 'portal', 'silencio', 'raizesNirus', 'bosqueNirus', 'lama', 'esporos', 'seloYana',
     'luzLanterna', 'maldicao', 'espiritos', 'brasas', 'cristais', 'sombra', 'luaSangue',
     // (lote 240) as construções
-    'pilarPedra', 'estacas', 'domo', 'barricada', 'muralhaFogo', 'gaiola', 'muralhaOssos', 'muralhaSombras', 'torreVigia', 'ponteGelo', 'pontePedra', 'espelho'];
+    'pilarPedra', 'estacas', 'domo', 'barricada', 'muralhaFogo', 'gaiola', 'muralhaOssos', 'muralhaSombras', 'torreVigia', 'ponteGelo', 'pontePedra', 'espelho',
+    'escudoHex', 'escudoRunas', 'escudoBolha', 'escudoGelo', 'escudoFios', 'escudoAsas', 'escudoMaos', 'escudoSombras'];
   // (lote 426) e toda zona que o editor de habilidades oferece (antes, algumas da lista não chegavam ao mestre)
   const zonaDoPainel = id => FX_PAINEL.includes(id) || !!(window.TC && TC.habilidades && (TC.habilidades.ZONAS || []).some(z => z[0] === id));
   function invocacaoLimpa(v, quem, sc) {

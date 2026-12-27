@@ -2287,6 +2287,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .esc-pan[hidden] { display: none; } .esc-cab { display: flex; gap: 8px; align-items: start; } .esc-cab b { flex: 1; font-size: 18px; line-height: 1.25; } .esc-q { margin: 0; font-size: 15px; } .esc-corpo { display: flex; flex-direction: column; gap: 10px; }
 .esc-vida { position: relative; height: 18px; background: #0a0e16; border-radius: 4px; overflow: hidden; } .esc-vida i { position: absolute; inset: 0 auto 0 0; background: #ff6a5a; } .esc-vida i + i { background: #7fd0ff; } .esc-pv { margin: 0; font-size: 16px; font-weight: 700; }
 .esc-dano { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .esc-dano > span { flex-basis: 100%; font-size: 14px; opacity: .85; } .esc-dano .in { width: 84px; font-size: 18px; min-height: 40px; } .esc-dano .chp-b { min-height: 40px; }
+.esc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 4px 0 10px; } .esc-seg .chp-b { min-height: 44px; }
 .esc-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .esc-bts .chp-b { min-height: 58px; } .ha-esc, .atq-esc { width: 100%; margin: 4px 0; white-space: normal; text-align: left; }
 @media (max-width: 640px) { .esc-pan { left: 12px; top: auto; bottom: 12px; transform: none; } }
 
@@ -2296,3 +2297,6 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .mt-carta b { font-size: 14px; line-height: 1.2; } .mt-carta small { font-size: 12.5px; line-height: 1.25; opacity: .8; } .mt-cv { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; display: block; }
 .mt-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .mt-topo b { font-size: 17px; } .mt-volta { display: flex; flex-direction: column; gap: 6px; } .mt-indo { align-self: center; font-weight: 700; } .mt-quem .chp-b { min-height: 52px; } body.mt-previa .scrim { visibility: hidden; }
 @media (max-width: 900px) { .mt-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 560px) { .mt-grade { grid-template-columns: 1fr 1fr; } }
+
+/* (lote 512) cuidar do escudo */
+.esc-vis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .esc-vis .mt-carta b { font-size: 12.5px; } #escCuida .esc-dano b { font-size: 22px; min-width: 40px; text-align: center; }

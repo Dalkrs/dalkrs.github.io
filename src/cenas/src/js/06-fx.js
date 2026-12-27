@@ -1577,6 +1577,7 @@ const FX = (() => {
     g.fxe = e;                                       // (o efeito inteiro, para o desenho que depende dele: a Distorção do tempo)
     // (lote 426) a aura no personagem: sem o chão pintado, sem a borda e sem o corte — só o desenho em volta de quem a tem
     if (pr.corpo) { ctx.save(); pr.draw(ctx, g, t, pow); ctx.restore(); return; }
+    if (pr.semBorda) { ctx0.save(); pr.draw(ctx0, g, t, pow); ctx0.restore(); return; }      // (lote 512) os escudos: a arte cuida da borda e da cor
     ctx.save();
     ctx.clip(g.path);
     ctx.fillStyle = hexA(pr.tint, pr.base * (0.5 + pow * 0.6) * (leve ? 0.3 : 1) * (0.88 + 0.12 * Math.sin(t * 1.2 + g.seed)));

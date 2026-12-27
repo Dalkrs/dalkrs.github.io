@@ -39,6 +39,7 @@ const Render = (() => {
   let lapisAnima = false;                                  // (lote 65) um rabisco do lápis sumindo: o quadro segue
   function animating() {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
+    if (motion() && Abismo.vivo()) return true;      // (lote 512) o chão caindo
     if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || ChefePainel.ativo() || Poeira.ativo() || RegiaoEfeitos.vivo()) return true;      // (lote 319: o ataque; 487: a poeira)
     const sc = Store.scene(); if (motion() && Volume.tem(sc)) return true;
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
@@ -527,10 +528,8 @@ const Render = (() => {
         moita(cx, cy, r, v < 0.5 ? ['#24502a', '#3f7a3a', '#6fae4c'] : ['#2a5a2c', '#4a8a3e', '#86c058']);
         if (v > 0.85) { c.fillStyle = '#e8d46a'; c.fillRect(cx - q, cy - q, q, q); }  // uma florzinha de vez em quando
       }
-    } else if (t === 'fosso') {
-      pinta('#2a2430', 0.62);
-      recorte(() => { terPath(c, s); c.lineWidth = Math.min(cell * 0.6, (passo * 2 + niveis * passo)) * 2 + (pincel ? w : 0); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.stroke(); pontos((x, y, i, j) => { if (hz(i, j, 11) < 0.05) { c.fillStyle = '#4a4050'; c.fillRect(x, y, passo, passo); } }); });
-      borda('rgba(170,150,120,0.8)', passo * 0.8, 0, -passo * 0.5);
+    } else if (t === 'fosso') {      // (lote 512) o precipício: a parede de rocha, a névoa e a beira quebrada
+      Abismo.desenhar(c, s, cell, terPath, w, motion());
     } else if (t === 'morro') {
       // o chão de cima continua o mesmo; embaixo, a face de terra e capim
       encosta(passo * (1.2 + Math.min(5, niveis) * 0.7), ['#7d8a46', '#6a7a3c', '#566632'], 'rgba(30,36,18,0.8)', 'rgba(214,230,140,0.55)');
@@ -603,6 +602,7 @@ const Render = (() => {
   // (lote 312) a plataforma alta (ponte, píer) sai depois da água que corre, para a correnteza passar por baixo dela
   const altoPlat = s => s.ter.t === 'plataforma' && (Number(s.ter.h) || 0) > 0;
   function drawTerrain(sc, px, W, H, fase) {
+    if (!fase) Abismo.nasce(sc.id, sc.shapes.filter(s => s.ter && s.ter.t === 'fosso'));      // (lote 512)
     let any = false;
     for (const s of sc.shapes) if (isTer(s) && shapeShown(s)) { any = true; break; }
     if (!any) return;

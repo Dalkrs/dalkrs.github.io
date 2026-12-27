@@ -1346,7 +1346,7 @@ function normalizeScene(sc) {
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite
     if (e.fx === 'portal' && !(Number.isFinite(e.x2) && Number.isFinite(e.y2))) { delete e.x2; delete e.y2; }
-    if (e.rx !== undefined) { const v = typeof Escudos !== 'undefined' ? Escudos.limpa(e.rx) : null; if (v) e.rx = v; else delete e.rx; } if (e.esc !== undefined && e.esc !== 0 && e.esc !== 1) delete e.esc;      // (lote 510) as rachaduras, e se segura os golpes
+    if (e.rx !== undefined) { const v = typeof Escudos !== 'undefined' ? Escudos.limpa(e.rx) : null; if (v) e.rx = v; else delete e.rx; } if (e.esc !== undefined && e.esc !== 0 && e.esc !== 1) delete e.esc; if (e.rf !== undefined && !(e.rf >= 1 && e.rf <= 3)) delete e.rf;      // (lote 510) as rachaduras, e se segura os golpes
     if (e.pvm != null) { e.pvm = Math.max(1, Math.round(Number(e.pvm)) || 30); e.pv = clamp(Math.round(Number.isFinite(Number(e.pv)) ? Number(e.pv) : e.pvm), 0, e.pvm); }
   }
   // terreno: o tipo tem de ser um dos que existem; senão, o desenho fica sendo um desenho comum

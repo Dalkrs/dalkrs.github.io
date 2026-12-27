@@ -3191,7 +3191,7 @@ const UI = (() => {
     if (pv == null) { renderSide(); return; }
     pv = clamp(Math.round(pv), 0, m);
     if (pv <= 0) { quebrarMuralha(e, true); return; }
-    if (pv !== p0) Store.tx('Pontos de vida da zona', () => Store.upd('effects', e.id, { pv }));
+    if (pv !== p0) Store.tx('Pontos de vida da zona', () => Store.upd('effects', e.id, Object.assign({ pv }, e.rx && pv > p0 ? { rx: Escudos.rxDe(e, pv) } : null)));
   }
   /* (lote 22) qualquer zona pode ganhar pontos de vida do mestre (a barreira, o altar, a fogueira…): os jogadores veem a
      barrinha, sem os números. A que já nasce com pontos (a muralha, o Totem) não perde os dela. */
@@ -3239,7 +3239,7 @@ const UI = (() => {
         : btn('Esconder de novo', () => U({ gm: true }, 'Esconder as runas'), { icon: 'eyeOff', id: 'fx-esconder' })) : null,
       pr.conds && gm ? field('Dentro dela', seg('fx-cond', (e.apply && e.apply.cond && e.apply.cond.id) || pr.cond, pr.conds.map(id => [id, (COND_BY_ID[id] || {}).n || id]),
         v => U({ apply: Object.assign({ bar: '', amt: '', skip: [] }, e.apply, { cond: Object.assign({ n: 0, d: 0 }, e.apply && e.apply.cond, { id: v }) }) }, 'Condição da zona')), 'stack tight') : null,
-      gm ? h('div', { class: 'row' }, btn(Escudos.eh(e) ? '✓ Segura os golpes' : 'Usar como escudo', () => U({ esc: Escudos.eh(e) ? 0 : 1 }, 'Escudo'), { id: 'fx-esc', title: 'O escudo segura na borda o blaster, os tiros e os golpes que vêm de fora' }), e.rx ? btn('Tirar as rachaduras', () => U({ rx: null }, 'Consertar o escudo'), { id: 'fx-rx' }) : null) : null,      // (lote 510)
+      gm ? h('div', { class: 'row' }, btn(Escudos.eh(e) ? '✓ Segura os golpes' : 'Usar como escudo', () => U({ esc: Escudos.eh(e) ? 0 : 1 }, 'Escudo'), { id: 'fx-esc', title: 'O escudo segura na borda o blaster, os tiros e os golpes que vêm de fora' }), Escudos.eh(e) ? btn('Cuidar do escudo…', () => Escudos.cuidar(e.id), { kind: 'primary', id: 'fx-cuida', title: 'Remendar, reforçar, estourar ou trocar o visual' }) : null) : null,      // (lote 510)
       gm ? (temPv(e) ? pvDaMuralha(e) : darPv(e)) : null,                    // (lote 22: qualquer zona)
       sec('s-fx', 'Efeito', true,
         field('Tipo', fxSelect('fx-id', e.fx, v => U(trocaDeZona(e, v, sc), 'Trocar efeito'))),
@@ -4337,6 +4337,7 @@ const UI = (() => {
       const e = Store.get('effects', hit.id);
       items.push({ head: (FX.P[e.fx] || FX.P.fogo).n }, { label: 'Ver no painel', icon: 'sliders', run: () => openTab('sel') });
       if (gm && e.apply) items.push({ label: 'Reaplicar ' + applyLabel(e.apply), icon: 'reset', run: () => fxReapply(e) });
+      if (gm && Escudos.eh(e)) items.push({ label: 'Cuidar do escudo…', icon: 'heart', run: () => Escudos.cuidar(e.id) });
       if (gm) items.push({ label: 'Aplicar a quem está dentro…', icon: 'area', run: () => fxApply(e) });
       if (gm) items.push({ label: e.gm ? 'Mostrar aos jogadores' : 'Deixar só para o mestre', icon: e.gm ? 'eye' : 'eyeOff', run: () => Store.tx('Visibilidade do efeito', () => Store.upd('effects', e.id, { gm: !e.gm })) });
       items.push({ label: 'Duplicar', icon: 'copy', key: 'Ctrl+D', run: Act.duplicateSel }, '-', { label: 'Apagar', icon: 'trash', key: 'Del', danger: true, run: deleteSelToast });

@@ -690,6 +690,9 @@ const PixelMapa = (() => {
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     const g = cv.getContext('2d'), im = g.createImageData(PW, PH), D = im.data;
     const chao = decodar(px), CW_ = W * q;
+    // (lote 512) o vão vira precipício (menos no céu, no espaço e entre mapas juntados); e nada nasce no ar: a árvore, a pedra, a flor e o bicho em cima do vão não saem
+    const abis = !px.ceu && !px.jn && chao.indexOf(86) >= 0 && !(px.o || []).some(o => Array.isArray(o) && (o[0] === 'ab' || o[0] === 'bg'));
+    if (abis) { const NO_AR = new Set(['T', 'R', 'flora', 'bicho', 'm', 'r', 'j', 'y']), vao = (x, y) => { const i = Math.floor(x * q), j = Math.floor(y * q); return i >= 0 && j >= 0 && i < CW_ && j < H * q && chao[j * CW_ + i] === 86; }; px = Object.assign({}, px, { o: (px.o || []).filter(o => !(Array.isArray(o) && NO_AR.has(o[0]) && [[0, 0], [-0.7, 0], [0.7, 0], [0, -0.7], [0, 0.7]].some(k => vao(o[1] + k[0], o[2] + k[1])))) }); }
     // 1) os materiais por pixel, com os cantos arredondados (o filtro da maioria, 2 vezes)
     let lab = new Uint8Array(PW * PH);
     for (let y = 0; y < PH; y++) { const r = Math.floor(y / B) * CW_; for (let x = 0; x < PW; x++) lab[y * PW + x] = chao[r + Math.floor(x / B)]; }
@@ -724,7 +727,7 @@ const PixelMapa = (() => {
        deslocado por um ruído suave (o "entortar" do domínio) — grama, terra, areia, neve, rocha, lama e água se encontram em
        curvas e dentes miúdos, não em escada. Ruas, pisos, pátios e o que é construído ficam retos. */
     if (B >= 2) {
-      const NAT = new Set(('g.tjlAnkKSGFaLmbyxuzQfqd' + (px.ceu ? 'V' : '')).split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
+      const NAT = new Set(('g.tjlAnkKSGFaLmbyxuzQfqd' + (px.ceu || abis ? 'V' : '')).split('').map(c => c.charCodeAt(0))), amp = B * 1.15, src = lab.slice();
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
         const i = y * PW + x; if (!NAT.has(src[i])) continue;
         const wx = Math.round((vnoise(x, y, 9, 61) - 0.5) * 2 * amp + (vnoise(x, y, 3, 71) - 0.5) * amp * 0.6), wy = Math.round((vnoise(x, y, 9, 67) - 0.5) * 2 * amp + (vnoise(x, y, 3, 73) - 0.5) * amp * 0.6);
@@ -822,6 +825,7 @@ const PixelMapa = (() => {
     // (lote 390) o relevo em pixel: patamares, paredões com face de rocha, sombra, valas e neve nos picos (só o visual)
     caiu = []; try { aguaFunda(D, lab, dist, PW, PH, px, tintaAgua); } catch (e) { console.error(e); }      // (lote 488) a profundidade da água
     if (px.alt) { try { relevoArte(D, PW, PH, px, B, lab); } catch (e) { console.error(e); } }
+    if (abis) try { const mv = new Uint8Array(PW * PH); for (let i = 0; i < mv.length; i++) mv[i] = lab[i] === 86 ? 1 : 0; Abismo.pintar(mv, PW, PH, S, put, { rocha: px.sub ? 'pedra' : Abismo.rochaDe(lab, PW), beira: i => lab[i] !== 97 && lab[i] !== 95 && lab[i] !== 119 }); } catch (e) { console.error(e); }
 
     // 4) as peças: a sombra dura, depois a peça; "cobre" marca o que já foi desenhado por cima do chão
     const cobre = new Uint8Array(PW * PH), somb = new Uint8Array(PW * PH);
@@ -2011,6 +2015,7 @@ const PixelMapa = (() => {
     // (lote 421) as bordas de cinema das arenas: a névoa que sobe do abismo e as cachoeiras (de lava ou de água) que
     // descem pela rocha até a poça
     const nevoaV = [], quedas = [];
+    if (abis && !px.cine) for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) { const R0 = Math.round(S * 1.5), fd = (a, b) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] === 86; }; if (nevoaV.length < 500 && h32(x, y, 461) < 0.3 && fd(0, 0) && fd(-R0, 0) && fd(R0, 0) && fd(0, -R0 * 2) && fd(0, R0)) nevoaV.push(x, y); }      // (lote 512) só no fundo, longe da parede
     if (px.cine) {
       if (px.ceu !== 'espaco') for (let y = 4; y < PH; y += 10) for (let x = 4; x < PW; x += 10) if (lab[y * PW + x] === 86 && nevoaV.length < 800 && h32(x, y, 461) < 0.6) nevoaV.push(x, y);
       for (let x = 3; x < PW - 3; x += Math.max(6, S)) for (let y = S; y < PH - 1; y++) {
@@ -2030,7 +2035,7 @@ const PixelMapa = (() => {
     }
     // (lote 488) a queda que se mexe vai só até onde a água aparece (nem na margem, nem em cima da copa da árvore)
     for (let i = 0; i < caiu.length; i += 5) if (caiu[i + 3] === 0) { const x = caiu[i], y = caiu[i + 1], h = caiu[i + 2]; let n = 0; while (n < h && y + n < PH) { const z = (y + n) * PW + x; if (lab[z] !== 97 || D[z * 4 + 2] < D[z * 4 + 1] * 0.72 || D[z * 4 + 1] < 66) break; n++; } if (n < h) { caiu[i + 2] = n; caiu[i + 4] = 1; } }
-    cv._fx = { mov: px.mov || null, areiaP, cinzaP, brilhoP, polenP, bichos: (px.o || []).filter(o => Array.isArray(o) && o[0] === 'bicho').slice(0, 400).map(o => [P8(o[1]), P8(o[2]), o]), Hq: Math.round(S * 1.3), nevoaV, quedas, caiu, ondas: TING ? [] : ondasDe(lab, PW, PH), estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'd' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    cv._fx = { mov: px.mov || null, areiaP, cinzaP, brilhoP, polenP, bichos: (px.o || []).filter(o => Array.isArray(o) && o[0] === 'bicho').slice(0, 400).map(o => [P8(o[1]), P8(o[2]), o]), Hq: Math.round(S * 1.3), nevoaV, abis: abis && !px.cine, quedas, caiu, ondas: TING ? [] : ondasDe(lab, PW, PH), estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'd' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -2116,7 +2121,7 @@ const PixelMapa = (() => {
      Quem diz é a marca 'cenario' (rem: [['T', x, y, r], ['b', x0, y0, x1, y1], ['V', x0, y0, x1, y1, larg], …], em quadrados, como no plano).
      O plano não muda: redesenhar uma cidade leva segundos. O desenho pronto ganha um remendo: o chão de volta é copiado do
      mesmo tipo de chão ali perto, e por cima vai o buraco, o entulho ou a madeira partida. */
-  function remDe(sc) { const out = []; if (sc && sc.shapes) for (const z of sc.shapes) if (z.m === 'cenario' && Array.isArray(z.rem)) for (const o of z.rem) out.push(o); return out; }
+  function remDe(sc) { const out = []; if (sc && sc.shapes) for (const z of sc.shapes) if (z.m === 'cenario' && Array.isArray(z.rem)) for (const o of z.rem) out.push(o); if (sc && sc.px) try { for (const o of Abismo.arvores(sc, sc.px)) if (!out.some(q => mesma(o, q))) out.push(o); } catch (e) { console.error(e); } return out; }
   const mesma = (o, r2) => o[0] === r2[0] && Math.abs(o[1] - r2[1]) < 0.02 && Math.abs(o[2] - r2[2]) < 0.02;
   const saiu = (sc, tipo, x, y) => remDe(sc).some(q => mesma([tipo, x, y], q));
   let vivaC = { px: null };
@@ -2514,7 +2519,7 @@ const PixelMapa = (() => {
       const nv = f.nevoaV;
       for (let i = 0; i < nv.length; i += 2) {
         const u = (T * 0.05 + h32(i, 1, 465)) % 1, x = nv[i] + Math.sin(T * 0.2 + i) * 6, y = nv[i + 1] - u * 18; if (!vis(x * k, y * k)) continue;
-        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.16; ctx.fillStyle = '#b4b0c8';
+        ctx.globalAlpha = Math.sin(u * Math.PI) * (f.abis ? 0.05 : 0.16); ctx.fillStyle = f.abis ? '#7c88a8' : '#b4b0c8';
         const r = 7 + (i % 5) * 1.5; ctx.fillRect((x - r) * k, (y - r * 0.4) * k, r * 2 * k, r * 0.8 * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.7) * k, r * 1.2 * k, r * 1.4 * k);
       }
       ctx.globalAlpha = 1;
@@ -2793,7 +2798,7 @@ const PixelMapa = (() => {
         o.push(n);
       }
     });
-    const out = { v: 1, q, W, H, c: encodar(chao), o, n: 1 };
+    const out = { v: 1, q, W, H, c: encodar(chao), o, n: 1, jn: 1 };
     // (lote 390) a altura de cada pedaço (sem altura: o chão, nível 0)
     if (planos.some(p => p.alt)) {
       const alt = new Int8Array(CW * CH);
