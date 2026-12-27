@@ -35,6 +35,12 @@ const { open } = require('./lib');
   const k4 = await page.evaluate(id => __tc.Store.get('tokens', id).kit, id);
   ok(k4.l.length === 4 && k4.l.every(x => !x[1]), 'Preparar tirou a usada e pôs mais 2: ' + JSON.stringify(k4.l));
   ok(await page.evaluate(() => !!document.querySelector('.modal .kit-op')), 'e abriu a escolha de mais uma');
+  // (lote 505) no grau em que se escolhem 2: 2 no dado + 2 escolhidas, sem repetir
+  await page.evaluate(() => [...document.querySelectorAll('.modal .btn')].find(b => b.textContent === 'Depois').click()); await w(100);
+  const id2 = await page.evaluate(TAB => { const T = __tc, S = T.Store, sc = S.scene(), c = sc.cell, h = TC.habilidades.norm({ id: 'hq', nome: 'D', tipo: 'Ativo', sp: { m: 'ponto', al: 8, inv: { nome: 'Dottore2', vida: 18, n: 1, t: 4, kit: { n: 'Poções', tab: TAB, r: 2, e: 1 } } }, graus: [{ pts: 10, mais: { ke: 1 } }] }), pl = { de: sc.tokens[0].id, hab: { id: 'ed:d2', nome: 'D' }, sp: TC.habilidades.efetiva(h, 1).sp, x: c * 24, y: c * 14, area: null, alvos: [] }; T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl)); return S.scene().tokens.find(k => k.name === 'Dottore2').id; }, TAB); await w(500);
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => document.querySelector('.kit-op:not(:disabled):not(.on)').click()); await w(50); }
+  await page.evaluate(() => [...document.querySelectorAll('.modal .btn')].find(b => b.textContent === 'Pôr').click()); await w(150);
+  const k5 = await page.evaluate(id => __tc.Store.get('tokens', id).kit, id2); ok(k5.e === 2 && k5.l.length === 4 && new Set(k5.l.map(x => x[0])).size === 4, 'com o grau, 4 poções diferentes: ' + JSON.stringify(k5));
   // a projeção: o dono pode mudar só a lista
   const v = await page.evaluate(id => { const P = __tc.Proj, sc = __tc.Store.scene(), tk = sc.tokens.find(x => x.id === id); tk.owner = 'jog1'; const r = P.validar({ t: 'upd', c: 'tokens', id, p: { kit: { n: 'X', tab: ['a'], l: [[0, true]], r: 9, e: 9 } } }, 'jog1', Object.assign({}, sc, { perms: { condicoes: true, mover: true } })); return r && r.p.kit; }, id);
   ok(v && v.tab.length === 8 && v.n === 'Poções' && v.l[0][1] === true, 'o jogador dono muda só quais tem e quais usou: ' + JSON.stringify(v));

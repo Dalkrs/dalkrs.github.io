@@ -14,6 +14,9 @@ const t = H.norm({ id: 'hb2', nome: 'Forma de Urso', tipo: 'Ativo', sp: { m: 'si
 ok(t.sp.tf.t === 3 && t.sp.tf.tam === 2 && t.sp.tf.vida === 20, 'a transformação');
 ok(H.efeitos(t).includes('transformacao'), 'efeito Transformação');
 const t1 = H.efetiva(t, 1).sp.tf; ok(t1.vida === 30 && t1.tam === 3, 'a forma cresce com o grau');
+// (lote 505) a tabela da invocação cresce com o grau: o Dottore, 2 no dado + 1 escolhida → 2 + 2
+const dt = H.norm({ id: 'hb9', nome: 'Dottore', tipo: 'Ativo', sp: { m: 'ponto', al: 8, inv: { nome: 'Dottore', vida: 18, n: 1, t: 4, kit: { n: 'Poções', tab: ['Veneno', 'Cura', 'Bomba'], r: 2, e: 1 } } }, graus: [{ pts: 10, mais: { iv: 8, ke: 1 } }, { pts: 25, mais: { kr: 9 } }] });
+ok(H.efetiva(dt, 0).sp.inv.kit.e === 1 && H.efetiva(dt, 1).sp.inv.kit.e === 2 && H.efetiva(dt, 1).sp.inv.kit.r === 2 && H.efetiva(dt, 2).sp.inv.kit.r === 6 && dt.sp.inv.kit.e === 1, 'a tabela cresce com o grau, sem mexer na habilidade');
 const g = H.norm({ id: 'hb3', nome: 'Patada', tipo: 'Ativo', forma: 'Forma de Urso', sp: { m: 'alvo', al: 1, d: 2 } });
 ok(g.forma === 'Forma de Urso', 'só nesta forma');
 ok(/invoca Lobo/i.test(H.descAuto(h)) && /vira a forma por 3 turnos/i.test(H.descAuto(t)), 'a descrição automática');

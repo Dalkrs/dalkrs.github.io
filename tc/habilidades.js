@@ -292,7 +292,8 @@
   function normMais(x) {
     const o = {}; if (!ehObj(x)) return o;
     // (lote 301) iv: + Vida da invocação (e da forma) · id: + Dano da invocação (tier) · it: + Tamanho (da invocação e da forma)
-    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r], ['sv', 0, 9999], ['ap', -500, 500], ['av', 0, 9999], ['cn', 0, 12], ['cc', 0, 12]]) { const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona · (lote 412) sv: + Sobrevida; ap: + % dos atributos herdados da invocação; av: + atributos próprios dela
+    for (const [k, lo, hi] of [['d', 0, 5], ['cu', 0, 5], ['al', 0, LIM.al], ['r', 0, LIM.r], ['custo', 0, 99], ['n', 0, LIM.n], ['iv', 0, 9999], ['id', 0, 5], ['it', 0, 3], ['zr', 0, LIM.r], ['sv', 0, 9999], ['ap', -500, 500], ['av', 0, 9999], ['cn', 0, 12], ['cc', 0, 12], ['ke', 0, 6], ['kr', 0, 6]]) {      // (lote 505) ke e kr: a tabela que a invocação carrega (as poções do Dottore): + escolhidas e + no dado
+      const v = int(x[k], lo, hi, 0); if (v) o[k] = v; }      // (lote 331) zr: + Zona · (lote 412) sv: + Sobrevida; ap: + % dos atributos herdados da invocação; av: + atributos próprios dela
     return o;
   }
   // as condições: [[id, turnos, teste, 'a' (no alvo) | 's' (em si)]]
@@ -524,7 +525,7 @@
   const temOd = (h, u) => !!(h && h.od && grauDe(h, u) >= NG);
   // a soma do que melhora até o grau g (e no Overdrive)
   function somaMais(h, g, od) {
-    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0, sv: 0, ap: 0, av: 0, cn: 0, cc: 0 };
+    const s = { d: 0, cu: 0, al: 0, r: 0, custo: 0, n: 0, iv: 0, id: 0, it: 0, zr: 0, sv: 0, ap: 0, av: 0, cn: 0, cc: 0, ke: 0, kr: 0 };
     const pega = m => { if (m) for (const k of Object.keys(s)) s[k] += m[k] || 0; };
     if (h && h.graus) for (let i = 0; i < Math.min(NG, g); i++) pega(h.graus[i].mais);
     if (od && h && h.od) pega(h.od.mais);
@@ -582,6 +583,7 @@
     }
     if (sp.inv && s.n) sp.inv.n = Math.min(LIM.n, sp.inv.n + s.n);
     if (sp.inv && !sp.inv.clone) { if (s.iv) sp.inv.vida = Math.min(9999, sp.inv.vida + s.iv); if (s.id) sp.inv.dn = Math.min(5, (sp.inv.dn || 0) + s.id); if (s.it) { const i = TAM_INV.indexOf(sp.inv.tam); sp.inv.tam = TAM_INV[Math.min(TAM_INV.length - 1, (i < 0 ? 2 : i) + s.it)]; } }      // (lote 384) um degrau por ponto (¼ → ½ → 1 → 2…)
+    if (sp.inv && sp.inv.kit && (s.ke || s.kr)) sp.inv.kit = Object.assign({}, sp.inv.kit, { e: Math.min(6, (sp.inv.kit.e || 0) + s.ke), r: Math.min(6, (sp.inv.kit.r || 0) + s.kr) });
     if (sp.cad) { sp.cad.n = Math.min(12, sp.cad.n + s.cn); if (s.cc) sp.cad.ch = Math.min(12, (sp.cad.ch || 0) + s.cc); }      // (lote 434) os graus: mais pulos, e mais pulos com o dano cheio
     if (sp.sv && s.sv) sp.sv.v = Math.min(sp.sv.k === 'p' ? 100 : 9999, sp.sv.v + s.sv);      // (lote 412)
     if (sp.inv && sp.inv.acoes) { const ac = sp.inv.acoes.filter(y => od || y.g <= g); if (ac.length) sp.inv.acoes = ac; else delete sp.inv.acoes; }      // (lote 432) só as ações já abertas neste grau
