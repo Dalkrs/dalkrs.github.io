@@ -2300,7 +2300,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/barras-painel.js?v=34"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=40"></script>
+<script src="../tc/habilidades.js?v=41"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -14250,7 +14250,8 @@ const Explosoes = (() => {
     for (let i = 0; i < O.n; i++) { const t0 = i * (O.festa ? 0.32 : 0.24), a = h(i, seed + 80) * 6.283, d = i ? R * 0.75 * Math.sqrt(h(i, seed + 81)) : 0, x = tx + Math.cos(a) * d, y = ty + Math.sin(a) * d * 0.8, r = Math.max(C * 0.7, R * 0.52), O2 = Object.assign({}, O, { t: 1500 }), ei = e - t0 - (O.cai ? 0.25 : 0);
       if ((O.cai || O.festa) && ei < 0 && ei > -0.25) { const k = 1 + ei / 0.25; for (let j = 0; j < 5; j++) sq(x + (O.festa ? 0 : C * 2 * (1 - k) + j * q * 0.8), O.festa ? y + C * 5 * (1 - k) + j * q : y - C * 7 * (1 - k) - j * q * 1.6, q * (1.4 - j * 0.2), j ? O.p[1 + (j % 3)] : '#1c1a20'); } if (ei >= 0 && ei < 1.5) estoura(ctx, sq, x, y, r, ei, D, O2, seed + i * 3.1, C, q, true); }
   }
-  return { L, ids, tem, dur, EFEITOS, desenhar };
+  const espera = an => PRE(L[an][4].pre);
+  return { L, ids, espera, tem, dur, EFEITOS, desenhar };
 })();
 /* ---------------------------------------------------------------
    06z. PIXEL — o mapa em pixel art (lote 251)
@@ -26056,7 +26057,7 @@ const Render = (() => {
      onda…): no caminho, o rastro do elemento; no impacto, o efeito dele (labareda, cristais, raio do céu, respingo, pedras,
      cipós, redemoinho, coluna de luz, tentáculos de sombra, anéis rosa); no chão, a onda de poeira (ou o respingo, se cair
      na água); e a luz da magia, que clareia em volta por um instante. Tudo em pontos (passa pelo pixel da cena). */
-  function tempoDoImpacto(f) { const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; if (Golpes.VOO[an]) return f.x1 != null ? Golpes.VOO[an] * dur : 0; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
+  function tempoDoImpacto(f) { if (Explosoes.tem(f.an)) return Explosoes.espera(f.an); const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; if (Golpes.VOO[an]) return f.x1 != null ? Golpes.VOO[an] * dur : 0; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
   const EL_COR = { FOGO: ['#ffe27a', '#ff9a3a', '#e0482a', '#6a5a58'], GELO: ['#ffffff', '#bfe8ff', '#6fb8e8', '#3a78b0'], TROVAO: ['#ffffff', '#fff27a', '#9fd8ff', '#5a7aff'],
     AGUA: ['#ffffff', '#9fd8ff', '#4f9ae0', '#2a5a9a'], PLANTA: ['#c8f07a', '#7fc84a', '#3f8a35', '#6a4a2a'], VENTO: ['#ffffff', '#e0f0f0', '#b8d8d0', '#90b0a8'],
     LUZ: ['#ffffff', '#fff6c8', '#ffe27a', '#ffc84a'], SOMBRAS: ['#9a6ac8', '#5a3a7a', '#2a1a3a', '#0e0814'], PSI: ['#ffd0f0', '#ff8ad8', '#d050b0', '#7a2a7a'],
@@ -26294,7 +26295,7 @@ const Render = (() => {
     // (lote 434) a corrente que pula de alvo em alvo
     for (const f of App.habFx) if (f.cad && f.x1 != null) try { cadeiaFx(f, now, sq, zig, q, C, still); } catch (e) { /* enfeite */ }
     // (lote 304) o elemento, o chão e a luz, por cima da animação escolhida
-    if (!still) for (const f of App.habFx) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
+    if (!still) for (const f of App.habFx) if (!Explosoes.tem(f.an)) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
   }
@@ -72641,6 +72642,7 @@ const Marcas = (() => {
   const toqueDe = (hab, area, sp) => {
     if (!hab || hab.mk === 'nada') return null;
     if (hab.mk && TIPOS[hab.mk]) return hab.mk;
+    if (Explosoes.tem(hab.an)) { const k = Explosoes.L[hab.an][2]; return TIPOS[k] ? k : null; }      // (lote 500) a bomba traz a marca dela
     const Hb = window.TC && window.TC.habilidades, a = Hb && Hb.toqueAuto ? Hb.toqueAuto({ el: hab.el, td: hab.td, an: hab.an, sp: Object.assign({}, sp || {}, area && !(sp && (sp.f || sp.m === 'volta')) ? { f: 'circ' } : null) }) : '';
     return a && TIPOS[a] ? a : DO_EL[hab.el] || (hab.td === 'forca' && area ? 'cratera' : null);
   };

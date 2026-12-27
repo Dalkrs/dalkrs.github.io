@@ -75,6 +75,7 @@ const Marcas = (() => {
   const toqueDe = (hab, area, sp) => {
     if (!hab || hab.mk === 'nada') return null;
     if (hab.mk && TIPOS[hab.mk]) return hab.mk;
+    if (Explosoes.tem(hab.an)) { const k = Explosoes.L[hab.an][2]; return TIPOS[k] ? k : null; }      // (lote 500) a bomba traz a marca dela
     const Hb = window.TC && window.TC.habilidades, a = Hb && Hb.toqueAuto ? Hb.toqueAuto({ el: hab.el, td: hab.td, an: hab.an, sp: Object.assign({}, sp || {}, area && !(sp && (sp.f || sp.m === 'volta')) ? { f: 'circ' } : null) }) : '';
     return a && TIPOS[a] ? a : DO_EL[hab.el] || (hab.td === 'forca' && area ? 'cratera' : null);
   };

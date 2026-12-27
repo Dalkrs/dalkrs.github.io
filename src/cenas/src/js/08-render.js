@@ -1335,7 +1335,7 @@ const Render = (() => {
      onda…): no caminho, o rastro do elemento; no impacto, o efeito dele (labareda, cristais, raio do céu, respingo, pedras,
      cipós, redemoinho, coluna de luz, tentáculos de sombra, anéis rosa); no chão, a onda de poeira (ou o respingo, se cair
      na água); e a luz da magia, que clareia em volta por um instante. Tudo em pontos (passa pelo pixel da cena). */
-  function tempoDoImpacto(f) { const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; if (Golpes.VOO[an]) return f.x1 != null ? Golpes.VOO[an] * dur : 0; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
+  function tempoDoImpacto(f) { if (Explosoes.tem(f.an)) return Explosoes.espera(f.an); const an = f.an || 'tiro', dur = FX_DUR[an] || 1100; if (Golpes.VOO[an]) return f.x1 != null ? Golpes.VOO[an] * dur : 0; return PROJ[an] && f.x1 != null ? (an === 'raio' ? 0.3 : 0.42) * dur : 0; }
   const EL_COR = { FOGO: ['#ffe27a', '#ff9a3a', '#e0482a', '#6a5a58'], GELO: ['#ffffff', '#bfe8ff', '#6fb8e8', '#3a78b0'], TROVAO: ['#ffffff', '#fff27a', '#9fd8ff', '#5a7aff'],
     AGUA: ['#ffffff', '#9fd8ff', '#4f9ae0', '#2a5a9a'], PLANTA: ['#c8f07a', '#7fc84a', '#3f8a35', '#6a4a2a'], VENTO: ['#ffffff', '#e0f0f0', '#b8d8d0', '#90b0a8'],
     LUZ: ['#ffffff', '#fff6c8', '#ffe27a', '#ffc84a'], SOMBRAS: ['#9a6ac8', '#5a3a7a', '#2a1a3a', '#0e0814'], PSI: ['#ffd0f0', '#ff8ad8', '#d050b0', '#7a2a7a'],
@@ -1573,7 +1573,7 @@ const Render = (() => {
     // (lote 434) a corrente que pula de alvo em alvo
     for (const f of App.habFx) if (f.cad && f.x1 != null) try { cadeiaFx(f, now, sq, zig, q, C, still); } catch (e) { /* enfeite */ }
     // (lote 304) o elemento, o chão e a luz, por cima da animação escolhida
-    if (!still) for (const f of App.habFx) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
+    if (!still) for (const f of App.habFx) if (!Explosoes.tem(f.an)) try { elFx(f, now, sq, zig, q, C); } catch (e) { /* enfeite */ }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
   }

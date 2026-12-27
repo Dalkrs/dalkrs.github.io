@@ -76,5 +76,6 @@ const Explosoes = (() => {
     for (let i = 0; i < O.n; i++) { const t0 = i * (O.festa ? 0.32 : 0.24), a = h(i, seed + 80) * 6.283, d = i ? R * 0.75 * Math.sqrt(h(i, seed + 81)) : 0, x = tx + Math.cos(a) * d, y = ty + Math.sin(a) * d * 0.8, r = Math.max(C * 0.7, R * 0.52), O2 = Object.assign({}, O, { t: 1500 }), ei = e - t0 - (O.cai ? 0.25 : 0);
       if ((O.cai || O.festa) && ei < 0 && ei > -0.25) { const k = 1 + ei / 0.25; for (let j = 0; j < 5; j++) sq(x + (O.festa ? 0 : C * 2 * (1 - k) + j * q * 0.8), O.festa ? y + C * 5 * (1 - k) + j * q : y - C * 7 * (1 - k) - j * q * 1.6, q * (1.4 - j * 0.2), j ? O.p[1 + (j % 3)] : '#1c1a20'); } if (ei >= 0 && ei < 1.5) estoura(ctx, sq, x, y, r, ei, D, O2, seed + i * 3.1, C, q, true); }
   }
-  return { L, ids, tem, dur, EFEITOS, desenhar };
+  const espera = an => PRE(L[an][4].pre);
+  return { L, ids, espera, tem, dur, EFEITOS, desenhar };
 })();

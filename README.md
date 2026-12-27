@@ -5203,3 +5203,9 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - Agora: `assumir` junta as duas listas; `porPing` faz quem lança transmitir; os aparelhos do mestre trocam o sinal pelo canal
   (`{ t: 'sin' }`) e, sem canal, pela projeção (`sinaisDeFora`). Vale para todos os efeitos, golpes, tremores e pings.
 - Teste: `src/tests/explosoes-lote499.rede.test.js` (o jogador e dois mestres).
+
+## Lote 500 — As bombas nas habilidades
+
+- As 20 explosões entram em `TC.habilidades.ANIMS` (grupo "Explosões e bombas"): valem no editor de habilidades. A marca no chão é a da
+  bomba, a não ser que a habilidade tenha uma escolhida. Com elemento, a bomba não ganha o efeito do elemento por cima.
+- Teste: `lote500.js`.
