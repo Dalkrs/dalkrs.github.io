@@ -2281,3 +2281,11 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .chp-mecs { display: flex; flex-direction: column; gap: 6px; } .chp-mec { display: flex; gap: 6px; align-items: stretch; } .chp-mec > .chp-b:first-child { flex: 1; min-width: 0; } .chp-mec > .chp-b.forte { min-width: 58px; justify-content: center; font-size: 17px; }
 .chp-solta { display: flex; flex-direction: column; gap: 10px; } .chp-solta h4 { margin: 4px 0 0; font-size: 17px; } .chp-solta .chp-sub { display: block; margin: 4px 0; font-size: 14px; opacity: .8; } .chp-grade.tres { grid-template-columns: repeat(3, 1fr); } .atq-modo { margin-bottom: 10px; }
 @media (max-width: 640px) { .chp-grade.tres { grid-template-columns: 1fr 1fr; } }
+
+/* (lote 510) a batida no escudo: o painel do mestre, por cima de tudo, à esquerda */
+.esc-pan { position: fixed; left: 72px; top: 50%; transform: translateY(-50%); z-index: 9000; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 14px; border-radius: 12px; border: 2px solid #7fd0ff; background: #131a26; color: #eef3fb; box-shadow: 0 12px 40px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 10px; }
+.esc-pan[hidden] { display: none; } .esc-cab { display: flex; gap: 8px; align-items: start; } .esc-cab b { flex: 1; font-size: 18px; line-height: 1.25; } .esc-q { margin: 0; font-size: 15px; } .esc-corpo { display: flex; flex-direction: column; gap: 10px; }
+.esc-vida { position: relative; height: 18px; background: #0a0e16; border-radius: 4px; overflow: hidden; } .esc-vida i { position: absolute; inset: 0 auto 0 0; background: #ff6a5a; } .esc-vida i + i { background: #7fd0ff; } .esc-pv { margin: 0; font-size: 16px; font-weight: 700; }
+.esc-dano { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .esc-dano > span { flex-basis: 100%; font-size: 14px; opacity: .85; } .esc-dano .in { width: 84px; font-size: 18px; min-height: 40px; } .esc-dano .chp-b { min-height: 40px; }
+.esc-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .esc-bts .chp-b { min-height: 58px; } .ha-esc, .atq-esc { width: 100%; margin: 4px 0; white-space: normal; text-align: left; }
+@media (max-width: 640px) { .esc-pan { left: 12px; top: auto; bottom: 12px; transform: none; } }

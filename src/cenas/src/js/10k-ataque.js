@@ -130,7 +130,7 @@ const Ataque = (() => {
   /* (lote 509) Só o efeito (o mestre): cada clique num token, ou num ponto do mapa, solta o tiro na tela de todos. Sem dado,
      sem dano, sem munição; continua mirando até o Esc. cb(alvo): quem chamou decide o que fazer (e a mira acaba no 1º clique). */
   function mirar(t, a, cb) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null }; toast(cb ? `${a.nome}: clique no alvo. Esc cancela.` : `${a.nome}, só o efeito: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
-  function soEfeito(de, a, alvo) { golpe({ arma: a, crit: false }, de, alvo, false); }
+  function soEfeito(de, a, alvo, direto) { if (!direto && Escudos.tiro(de, a, alvo)) return; golpe({ arma: a, crit: false }, de, alvo, false); }
   function semMunicao(t, a) {
     som('seco');
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 0.6, 'click!', '#c9c9c9');
@@ -220,6 +220,7 @@ const Ataque = (() => {
       corpo.replaceChildren(...[
         h('p', { class: 'atq-prep-q', text: (op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
         abaEf,
+        (se => (se && (!op.modo || op.modo === 'arma') ? h('button', { type: 'button', class: 'btn primary atq-esc', id: 'atq-esc', title: 'O golpe para na borda dele, e você decide a batida', onclick: () => { UI.closeModal(); Escudos.tiro(de, op.arma, alvo, () => preparar(op, quem)); } }, `Há ${Escudos.nome(se.e).toLowerCase()} no caminho: bater nele`) : null))(Escudos.entre(centro(de), centro(alvo))),      // (lote 510)
         (cb => (cb ? h('p', { class: 'atq-cob', id: 'atq-cob', text: `Meia cobertura: há ${cb.toLowerCase()} entre os dois. Se o golpe for à distância, a Defesa sobe 1 tier.` }) : null))(Arremesso.cobre(sc, de, alvo)),      // (lote 441)
         field(`${de.name} rola`, fa ? inSelect('atq-p-a', st.atr, Fichas.rolaveis(de).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atr = v; })
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
@@ -356,7 +357,7 @@ const Ataque = (() => {
       if (cb) { try { cb({ venceu: c.fim === 'acertou', crit: !!c.crit, a: c.ra ? c.ra.total : null, b: c.b.num != null ? c.b.num : c.rb ? c.rb.total : null }); } catch (e) { console.error(e); } }
       return;
     }
-    if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) { golpe(c, de, alvo, true); setTimeout(() => Empurrao.esquivou([alvo.id], centro(de)), 500); } fechar(); return; }      // (lote 459) quem desvia escolhe para onde
+    if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) { golpe(c, de, alvo, true); if (!bloqueou(c)) setTimeout(() => Empurrao.esquivou([alvo.id], centro(de)), 500); } fechar(); return; }      // (lote 459) quem desvia escolhe para onde
     fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;
@@ -387,7 +388,9 @@ const Ataque = (() => {
   // aberta nos jogadores depois do dano)
   function fechar() { fecharTela(); if (C) pub({ s: 'fim', cf: C.id }); C = null; }
   // o golpe no mapa (para todos): o tiro, o corte; errou: passa ao lado
+  const bloqueou = c => !!(c && c.b && c.b.k === 'BLQ' && c.fim === 'errou');      // (lote 510) defendeu rolando Bloqueio: o golpe bate nele e para
   function golpe(c, de, alvo, errou) {
+    if (errou && bloqueou(c)) { const [a, b] = centro(de), [X, Y] = centro(alvo), an = Math.atan2(Y - b, X - a), r = (alvo.size || 1) * Store.scene().cell * 0.5, s1 = Store.scene().cell / 2; golpe({ arma: c.arma, crit: false }, de, { x: X - Math.cos(an) * r - s1, y: Y - Math.sin(an) * r - s1, size: 1 }, false); setTimeout(() => { Escudos.noCorpo(alvo, de, '', ({ bala: 4, flecha: 4, faca: 4, corte: 2, garra: 2 })[c.arma.an] || 3, c.arma.el); flutua(X, Y - Store.scene().cell * 0.6, 'Bloqueou!', '#cfe3ff'); }, /^(bala|flecha|faca)$/.test(c.arma.an) ? 140 : 60); return; }
     const [x0, y0] = centro(de), [ax, ay] = centro(alvo), sc = Store.scene();
     let x1 = ax, y1 = ay;
     if (errou) { const ang = Math.atan2(ay - y0, ax - x0) + (Math.random() < 0.5 ? 0.35 : -0.35), L = Math.hypot(ax - x0, ay - y0) + sc.cell * 1.6; x1 = x0 + Math.cos(ang) * L; y1 = y0 + Math.sin(ang) * L; }
@@ -609,7 +612,7 @@ const Ataque = (() => {
     if (mira) {
       const de = Store.get('tokens', mira.de);
       if (de && mira.x != null) {
-        const [x0, y0] = centro(de), C2 = sc.cell;
+        const [x0, y0] = mira.arma.org || centro(de), C2 = sc.cell;
         const alvo = mira.alvo ? Store.get('tokens', mira.alvo) : null;
         const [x1, y1] = alvo ? centro(alvo) : [mira.x, mira.y];
         ctx.save();

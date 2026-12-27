@@ -20,6 +20,7 @@ const ChefePoder = (() => {
       for (const [g, e] of gs) { if (e.k === 'cels') { for (let i = 0; i < e.cels.length; i += 2) { x0 = Math.min(x0, e.cels[i] * c); y0 = Math.min(y0, e.cels[i + 1] * c); x1 = Math.max(x1, (e.cels[i] + 1) * c); y1 = Math.max(y1, (e.cels[i + 1] + 1) * c); } continue; } const R = Math.max(g.R || 0, (Number(e.r) || 1) * c) + c; x0 = Math.min(x0, g.x - R); y0 = Math.min(y0, g.y - R); x1 = Math.max(x1, g.x + R); y1 = Math.max(y1, g.y + R); }
       em = (x, y) => gs.some(([g]) => cx.isPointInPath(g.path, x, y)); x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
     }
+    { const em0 = em, esc = sc.effects.filter(e => Escudos.eh(e)).map(e => FX.geom(e, sc).path).filter(p => !cx.isPointInPath(p, org[0], org[1])); if (esc.length) em = (x, y) => em0(x, y) && !esc.some(p => cx.isPointInPath(p, x, y)); }      // (lote 510) dentro do escudo, o golpe não entra
     // quantos quadrados a região tem (meio quadrado de passo)
     let n = 0; const l = []; for (let y = y0 + c / 4; y < y1; y += c / 2) for (let x = x0 + c / 4; x < x1; x += c / 2) if (em(x, y)) { n++; l.push([x, y]); }
     return { em, x0, y0, x1, y1, org, area: n / 4, l };

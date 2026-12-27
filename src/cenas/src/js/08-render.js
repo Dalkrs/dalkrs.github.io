@@ -2298,6 +2298,7 @@ const Render = (() => {
     if (gm) { emPixel(sc, p2 => drawWalls(sc, p2), px, 32); drawLights(sc, px); }       // (lote 276: as linhas das paredes em pixel, na cena em pixel)
     for (const s of doorSpots(sc)) drawOpening(ctx, s, px, gm);
     drawDurations(sc, px);
+    if (Escudos.temNoMapa(sc)) emPixel(sc, () => Escudos.desenhar(ctx, sc), px, 16);      // (lote 510) as rachaduras dos escudos
     drawPvZonas(sc, px);
     drawTurnRing(sc, px);
     drawTargets(sc, px);

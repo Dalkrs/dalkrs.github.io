@@ -226,7 +226,9 @@ const ChefeMec = (() => {
   function janela(es, depois, lst0, est) {
     if (!isGM()) { depois && depois(); return; }
     const m = es[0].mec, lst = lst0 || pegos(es), sc = Store.scene(), chefe = Store.get('tokens', m.de);
-    const linhas = (est && est.linhas) || lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1, dp: true, res: '' })), dq = est || { d: 'n', de: m.de || '', linhas };
+    // (lote 510) quem está atrás de um escudo vem desmarcado; o botão abre a batida nele
+    const escs = !est && !m.esc && chefe && !/^(olhar|vento|sequencia|engolir|mare|despenca)$/.test(m.k) ? Escudos.protege(tokC(chefe, sc).slice(0, 2), lst.map(x => x.t)) : (est && est.escs) || []; for (const s of est ? [] : escs) for (const x of lst) if (s.ids.includes(x.t.id)) { x.off = true; x.nota = [x.nota, 'atrás de: ' + Escudos.nome(s.e)].filter(Boolean).join(' · '); }
+    const linhas = (est && est.linhas) || lst.map(x => ({ t: x.t, on: !x.off, n: '', nota: x.nota || '', div: x.div || 1, dp: true, res: '' })), dq = est || { d: 'n', de: m.de || '', linhas, escs };
     const tierTxt = m.dn ? 'Dano tier ' + ROM[m.dn] : '';
     // (lote 459) quem leva pode ser arremessado, e quem escapa pode desviar: o mestre escolhe quanto e para onde
     const move = m.k !== 'vento' && m.k !== 'olhar' && m.k !== 'engolir', org = m.org || (es[0].x != null ? [es[0].x, es[0].y] : chefe ? tokC(chefe, sc) : null), acaba = (on, joga) => { if (!move) return; const fora = linhas.filter(x => !on.includes(x)).map(x => x.t.id); if (joga) Empurrao.abrir({ ids: on.map(x => x.t.id), q: 3, org }); if (fora.length) Empurrao.esquivou(fora, org); };
@@ -252,6 +254,7 @@ const ChefeMec = (() => {
       cls: 'ha-janela',
       body: h('div', { class: 'ha-box cm-pegos' },
         h('p', { class: 'ha-txt', text: linhas.length ? (m.k === 'olhar' ? 'Marque quem estava virado para o chefe.' : 'Quem foi pego. Desmarque quem escapou e escreva o dano.') : 'Ninguém foi pego. Todos escaparam!' }),
+        ...escs.map(s => h('button', { type: 'button', class: 'btn ha-esc', 'data-esc': s.e.id, onclick: () => Escudos.bateu({ e: s.e.id, x: s.x, y: s.y, an: s.an, tp: 3, c: ChefePoder.corDe(chefe, m) || '#ff5a4a', nome: m.n, de: m.de, ids: s.ids, dn: m.dn || 3 }) }, `Bater em: ${Escudos.nome(s.e)}`)),
         temD ? caixa : null,
         ...linhas.map((x, i) => h('div', { class: 'ha-alvo' },
           h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', id: 'cm-on-' + i, checked: x.on, onchange: ev => { x.on = ev.target.checked; pintaD(); } }), h('b', { text: tokName(x.t) })),

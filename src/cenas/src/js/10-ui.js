@@ -3239,6 +3239,7 @@ const UI = (() => {
         : btn('Esconder de novo', () => U({ gm: true }, 'Esconder as runas'), { icon: 'eyeOff', id: 'fx-esconder' })) : null,
       pr.conds && gm ? field('Dentro dela', seg('fx-cond', (e.apply && e.apply.cond && e.apply.cond.id) || pr.cond, pr.conds.map(id => [id, (COND_BY_ID[id] || {}).n || id]),
         v => U({ apply: Object.assign({ bar: '', amt: '', skip: [] }, e.apply, { cond: Object.assign({ n: 0, d: 0 }, e.apply && e.apply.cond, { id: v }) }) }, 'Condição da zona')), 'stack tight') : null,
+      gm ? h('div', { class: 'row' }, btn(Escudos.eh(e) ? '✓ Segura os golpes' : 'Usar como escudo', () => U({ esc: Escudos.eh(e) ? 0 : 1 }, 'Escudo'), { id: 'fx-esc', title: 'O escudo segura na borda o blaster, os tiros e os golpes que vêm de fora' }), e.rx ? btn('Tirar as rachaduras', () => U({ rx: null }, 'Consertar o escudo'), { id: 'fx-rx' }) : null) : null,      // (lote 510)
       gm ? (temPv(e) ? pvDaMuralha(e) : darPv(e)) : null,                    // (lote 22: qualquer zona)
       sec('s-fx', 'Efeito', true,
         field('Tipo', fxSelect('fx-id', e.fx, v => U(trocaDeZona(e, v, sc), 'Trocar efeito'))),
