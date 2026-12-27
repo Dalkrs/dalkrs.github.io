@@ -60,24 +60,10 @@ const j = JSON.stringify;
   }
   await criar('praia', { situacao: 'pescadores' }, 3); await w(900); await foto('l58-praia-pescadores');
 
-  /* ---------- o Penhasco ---------- */
-  for (const sit of ['precipicio', 'falesia', 'encosta']) {
-    const p = await plano('penhasco', { situacao: sit }, 21);
-    ok(p.igual && p.sit === sit, 'penhasco/' + sit + ': sai igual');
-    if (sit === 'precipicio') ok(p.conta.falesia === 1 && p.conta.escadaPedra === 1 && p.conta.bocaGruta >= 1 && p.relevo.includes('fosso'), 'a beira do precipício: o paredão, a escada, as grutas e o chão de baixo — ' + j(p.conta));
-    if (sit === 'falesia') ok(p.conta.falesia === 1 && p.aguas.some(a => /mar/.test(a)), 'a falésia no mar');
-  }
+  /* ---------- o Penhasco e o Desfiladeiro: refeitos no lote 508 (test/lote508.js); no hexágono, os de antes ---------- */
+  for (const [id, l] of [['penhasco', ['precipicio', 'falesia', 'encosta']], ['desfiladeiro', ['garganta', 'rio', 'ponte', 'canion']]]) for (const sit of l) { const r = await ev(({ id, sit }) => { const L = __tc.Gerador.LUGARES.find(l => l.id === id), g = () => L.gerar(Object.assign(L.padrao(), { situacao: sit }), { estilo: 'comum', seed: 21 }), p = g(); return { igual: JSON.stringify(p) === JSON.stringify(g()), px: !!p.pxPronto }; }, { id, sit }); ok(r.igual && r.px, id + '/' + sit + ': sai igual para a mesma semente'); }
   await criar('penhasco', { situacao: 'precipicio' }, 21); await w(900); await foto('l58-penhasco');
 
-  /* ---------- o Desfiladeiro ---------- */
-  for (const sit of ['garganta', 'rio', 'ponte', 'canion']) {
-    const p = await plano('desfiladeiro', { situacao: sit }, 9);
-    ok(p.igual && p.sit === sit, 'desfiladeiro/' + sit + ': sai igual');
-    if (sit === 'garganta') ok(p.massas >= 2, 'a garganta: os dois paredões');
-    if (sit === 'rio') ok(p.massas >= 2 && p.aguas.some(a => a.startsWith('rio')), 'o rio no fundo, entre os paredões');
-    if (sit === 'ponte') ok(p.abismos === 1 && p.conta.ponte === 1, 'a ponte suspensa sobre o abismo');
-    if (sit === 'canion') ok(p.terreno === 'deserto' && p.massas >= 2, 'o cânion de arenito, no deserto');
-  }
   await criar('desfiladeiro', { situacao: 'rio' }, 9); await w(900); await foto('l58-desfiladeiro-rio');
 
   /* ---------- mais variedade na floresta ---------- */

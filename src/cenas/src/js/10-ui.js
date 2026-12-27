@@ -4048,7 +4048,7 @@ const UI = (() => {
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
         isGM() ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
-        isGM() && sc.px ? field('Ruína', btn('O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
+        isGM() && sc.px ? field(LugarJogo.tem(sc) ? 'O lugar' : 'Ruína', btn(LugarJogo.tem(sc) ? 'O que o lugar faz…' : 'O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue

@@ -43,7 +43,8 @@ let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
   if (process.env.FOTO) { await page.evaluate(() => { window.__foto = 1; }); let k = 0; for (const x of process.env.FOTO.split(' ')) { const [id, s, op, arr] = x.split('|'); const r = await mede(id, +s, op ? JSON.parse(op) : {}, arr); require('fs').writeFileSync('/tmp/s/t_' + (k++) + '.png', Buffer.from(r.foto.split(',')[1], 'base64')); delete r.foto; console.log(x, JSON.stringify(r)); } await t.close(); return; }
   const V = process.env.VERB, pct = v => Math.round(v * 1000) / 10 + '%';
   // 1) os povoados
-  const pov = [['cidade', {}], ['cidade', { tamanho: 'pequena' }], ['cidade', { tamanho: 'grande' }], ['cidade', { mar: true }], ['cidade', {}, 'medio'], ['vila', {}], ['vila', { tamanho: 'grande' }, 'medio'], ['tribo', {}], ['porto', {}, 'medio'], ['castelo', {}], ['castelo', { fosso: true }], ['cemiterio', {}]];
+  // (lote 508: o castelo e o cemitério foram refeitos, com o relevo próprio; ver test/lote508.js)
+  const pov = [['cidade', {}], ['cidade', { tamanho: 'pequena' }], ['cidade', { tamanho: 'grande' }], ['cidade', { mar: true }], ['cidade', {}, 'medio'], ['vila', {}], ['vila', { tamanho: 'grande' }, 'medio'], ['tribo', {}], ['porto', {}, 'medio']];
   for (const [id, op, arr] of pov) for (let s = 1; s <= NS; s++) {
     const r = await mede(id, s * 13 + 2, op, arr), nome = id + ' ' + JSON.stringify(op) + (arr ? ' com arredores' : '') + ' semente ' + (s * 13 + 2) + ': '; if (V) console.log(nome, JSON.stringify(r));
     ok(r.ruaLigada > (id === 'castelo' || id === 'tribo' ? 0.8 : 0.94), nome + 'as ruas ligadas entre si: ' + pct(r.ruaLigada) + ', ' + r.comps + ' pedaços');

@@ -149,7 +149,9 @@ const Pixelizar = (() => {
     o.doLugar = { x: a, y: a, w: L.W, h: L.H, lugar: L.lugar };
     return o;
   }
-  function plano(p, pint) {
+  // (lote 508) as cavernas de gelo e de fungos, o vilarejo, a tribo e o porto ganham o que é só deles
+  function plano(p, pint) { const r = plano0(p, pint); if (p && p.pxPronto) return r; try { return LugaresPx.enfeita(p, r); } catch (e) { console.error('enfeite', e); return r; } }
+  function plano0(p, pint) {
     if (p.pxPronto) return Object.assign({}, p.pxPronto, { o: p.pxPronto.o.slice() });      // (lote 464) o forte já escreve o chão, a altura e as peças
     p = comOLugar(p);
     // (lote 264) o desenho do gerador pode ter uma margem em volta do plano (o interior): o chão é lido no desenho

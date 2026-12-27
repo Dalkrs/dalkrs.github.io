@@ -19,7 +19,7 @@ const RegiaoGen = (() => {
   const soz = t => b => ['regiao', { bioma: b, mistura: 'pouca', tamanho: 'pequeno', agua: 'nenhuma', caminho: 'nenhum', pontos: [], sozinha: t }];
   // [nome, desenho, o gerador, o raio do recorte em quadrados]
   const LUGARES = {
-    templo: ['Templo abandonado', '🏛', ruN('templo'), 20, 'meio'], santuario: ['Santuário de um deus', '🕯', b => ['mundo116', { tipo: 'templo', tamanho: 'pequeno', terreno: ter(b), masmorra: true }], 14],
+    templo: ['Templo abandonado', '🏛', ruN('templo'), 20, 'meio'], santuario: ['Santuário de um deus', '🕯', b => ['mundo116', { tipo: 'templo', tamanho: 'pequeno', terreno: ter(b), masmorra: true }], 20, 'meio'],
     ruina: ['Forte em ruínas', '🏚', ruN('castelo'), 22, 'meio'], torre: ['Torre tombada', '🗼', ruN('torre'), 21, 'meio'], vigia: ['Torre de vigia', '🧱', soz('torre'), 8],
     cidadeRuina: ['Cidade antiga em ruínas', '🏚', ruN('cidade'), 23, 'meio'], cidadeIroma: ['Cidade de Iroma', '🏙', ruN('iroma'), 23, 'meio'], esgotoAberto: ['Esgoto a céu aberto', '🕳', ruN('esgoto'), 22, 'meio'], trincheiras: ['Campo de trincheiras', '💣', ruN('trincheira'), 23, 'meio'],
     circulo: ['Círculo de pedras', '🗿', ruN('circulo'), 20, 'meio'], mina: ['Mina', '⛓', ruN('mina'), 21, 'meio'], bunker: ['Bunker', '🕳', ruN('bunker'), 20, 'meio'], naveCaida: ['Nave caída', '⚙', ruN('nave'), 21, 'meio'], academiaR: ['Academia de magia em ruínas', '🔭', ruN('academia'), 21, 'meio'], soterrada: ['Cidade enterrada', '🏚', ruN('soterrada'), 22, 'meio'], esquecido: ['Templo esquecido', '🏛', ruN('esquecido'), 22, 'meio'],      // (lote 501)
@@ -27,12 +27,12 @@ const RegiaoGen = (() => {
     gruta: ['Caverna', '🕳', b => ['regiao', { bioma: b, mistura: 'pouca', tamanho: 'pequeno', agua: 'nenhuma', caminho: 'nenhum', pontos: ['gruta'] }], 8],
     camp: ['Acampamento', '🔥', b => enc('floresta', 'acampamento'), 9], saqueado: ['Acampamento saqueado', '💥', b => enc('estrada', 'saqueado', { caminho: 'estrada' }), 10],
     cabana: ['Cabana', '🪵', soz('casa'), 9], moinho: ['Moinho e celeiro', '🌬', b => enc('campo', 'moinho'), 11], aldeia: ['Aldeia', '👥', b => ['vila', { tamanho: 'aldeia', casas: 4, rio: false, muralha: false, terreno: ['campo', 'floresta', 'neve', 'deserto'].includes(b) ? b : 'campo' }], 16],
-    tribo: ['Acampamento de um povo', '🪨', b => ['tribo', { tamanho: 'pequena', terreno: ter(b) }], 15], cemiterio: ['Cemitério', '💀', b => ['cemiterio', { tamanho: 'pequeno', igreja: false, mausoleus: 1 }], 14],
-    posto: ['Posto de fronteira', '🛡', b => ['mundo116', { tipo: 'posto', tamanho: 'pequeno', terreno: ter(b), pedagio: false }], 14],
+    tribo: ['Acampamento de um povo', '🪨', b => ['tribo', { tamanho: 'pequena', terreno: ter(b) }], 15], cemiterio: ['Cemitério', '💀', b => ['cemiterio', { tamanho: 'pequeno', igreja: false, mausoleus: 1 }], 19, 'meio'],
+    posto: ['Posto de fronteira', '🛡', b => ['mundo116', { tipo: 'posto', tamanho: 'pequeno', terreno: ter(b), pedagio: false }], 18, 'meio'],
     barricada: ['Barricada na estrada', '⚠', b => enc('estrada', 'emboscada', { caminho: 'estrada' }), 10], carroca: ['Carroça destruída', '📦', b => enc('estrada', 'destruida', { caminho: 'estrada' }), 8],
     batalha: ['Campo de batalha', '⚔', b => enc('estrada', 'batalha', { caminho: 'estrada' }), 12], lagoa: ['Lagoa', '🌊', b => enc('floresta', 'lagoa'), 11],
-    gigante: ['Árvore gigante', '🌲', b => enc('selva', 'colossal'), 10, 'meio'], ninho: ['Ninho de dragão', '🥚', b => ['mundo116', { tipo: 'ninho', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'],
-    fossa: ['Fossa das almas', '👻', b => ['mundo116', { tipo: 'fossa', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'], cratera: ['Cratera', '☄', b => ['mundo116', { tipo: 'cratera', tamanho: 'pequeno', terreno: ter(b) }], 14, 'meio'],
+    gigante: ['Árvore gigante', '🌲', b => enc('selva', 'colossal'), 10, 'meio'], ninho: ['Ninho de dragão', '🥚', b => ['mundo116', { tipo: 'ninho', tamanho: 'pequeno', terreno: ter(b) }], 19, 'meio'],
+    fossa: ['Fossa das almas', '👻', b => ['mundo116', { tipo: 'fossa', tamanho: 'pequeno', terreno: ter(b) }], 18, 'meio'], cratera: ['Cratera', '☄', b => ['mundo116', { tipo: 'cratera', tamanho: 'pequeno', terreno: ter(b) }], 18, 'meio'],
     ossada: ['Ossada gigante', '🩻', b => enc('deserto', 'ossada'), 10], cristais: ['Geodo de cristal', '💎', b => enc('cristais', 'geodo'), 10, 'meio'], fenda: ['Fenda que brilha', '🔮', b => enc('corrompida', 'fenda'), 10, 'meio'], fontes: ['Fontes quentes', '♨', b => enc('tundra', 'fontes'), 10],
   };
   const rng = s => mulberry((s >>> 0) || 1);

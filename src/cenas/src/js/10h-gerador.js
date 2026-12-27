@@ -528,7 +528,7 @@ const Gerador = (() => {
       for (const k of ['previsto', 'pegadas', 'rastroSangue']) { const i = t.cinfo && t.cinfo[k]; if (i && Array.isArray(i.pts)) i.pts = i.pts.map(q => [q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy]); }
       if (t.vo) xy(t.vo);
     }
-    if (sc.rui) { const ru = Object.assign({}, sc.rui); for (const k of ['alto', 'piso', 'solta']) if (Array.isArray(ru[k])) ru[k] = ru[k].map(q => [q[0] + qx, q[1] + qy].concat(q.slice(2))); sc.rui = ru; }      // (lote 497)
+    if (sc.rui) { const ru = Object.assign({}, sc.rui); for (const k of ['alto', 'piso', 'solta']) if (Array.isArray(ru[k])) ru[k] = ru[k].map(q => [q[0] + qx, q[1] + qy].concat(q.slice(2))); if (ru.coisas) ru.coisas = LugaresPx.anda(ru.coisas, qx, qy); sc.rui = ru; }      // (lote 497)
     if (sc.rv) sc.rv = { s: sc.rv.s, p: sc.rv.p.map((v, i) => v + (i % 2 ? qy : qx)) };
     if (sc.plano) { const pl = sc.plano; pl.ox = (pl.ox || 0) + qx; pl.oy = (pl.oy || 0) + qy; for (const k in pl.fo || {}) { pl.fo[k][0] += qx; pl.fo[k][1] += qy; } }      // (lote 489)
     if (dx || dy) sc.explored = {};

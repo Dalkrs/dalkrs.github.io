@@ -2269,3 +2269,10 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 @media (max-width: 760px) { .ptt { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 46vh; overflow-y: auto; } }
 .ptt { container-type: inline-size; }
 @container (max-width: 340px) { .ptt-cab, .ptt-lin, .ptt-toca, .ptt-mus { gap: 5px; } .ptt-casas { gap: 2px; padding: 4px; } .ptt-casas .ptt-n { width: 24px; height: 24px; } .ptt-b { font-size: 13px; padding: 2px 7px; } .ptt-cor { padding: 2px 7px 2px 3px; } .ptt-mus { max-height: 104px; } }
+
+/* (lote 508) a lista do que o lugar faz: uma coisa por linha, com o botão grande */
+.lug-l { display: grid; gap: 8px; margin-bottom: 14px; max-height: 50vh; overflow: auto; }
+.lug-i { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 8px; }
+.lug-i .lug-n { flex: 1; min-width: 0; font-size: 15px; }
+.lug-i.feito .lug-n { opacity: .62; }
+.lug-i .btn { min-height: 40px; }

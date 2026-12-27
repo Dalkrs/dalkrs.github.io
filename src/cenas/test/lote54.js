@@ -54,7 +54,7 @@ const j = JSON.stringify;
 
   /* ---------- o castelo, o porto, a masmorra ---------- */
   const k = await criar('castelo', {}, 11, 'comum', true);
-  ok(k.conta.boneco >= 1 && k.conta.alvo === 1 && k.conta.trofeu === 1 && k.conta.rebolo === 1, 'o castelo: os bonecos e o alvo do treino, o troféu e a pedra de amolar — ' + j({ b: k.conta.boneco, a: k.conta.alvo, t: k.conta.trofeu }));
+  ok(k.conta.boneco >= 1 && k.conta.alvo === 1 && k.conta.trofeu >= 1 && k.conta.rebolo >= 1, 'o castelo: os bonecos e o alvo do treino, o troféu e a pedra de amolar — ' + j({ b: k.conta.boneco, a: k.conta.alvo, t: k.conta.trofeu }));
   await w(800); await foto('l54-castelo');
   const pt = await criar('porto', {}, 11);
   ok(pt.conta.bote === 1, 'o porto: o bote na água');

@@ -2030,7 +2030,7 @@ const PixelMapa = (() => {
     }
     // (lote 488) a queda que se mexe vai só até onde a água aparece (nem na margem, nem em cima da copa da árvore)
     for (let i = 0; i < caiu.length; i += 5) if (caiu[i + 3] === 0) { const x = caiu[i], y = caiu[i + 1], h = caiu[i + 2]; let n = 0; while (n < h && y + n < PH) { const z = (y + n) * PW + x; if (lab[z] !== 97 || D[z * 4 + 2] < D[z * 4 + 1] * 0.72 || D[z * 4 + 1] < 66) break; n++; } if (n < h) { caiu[i + 2] = n; caiu[i + 4] = 1; } }
-    cv._fx = { areiaP, cinzaP, brilhoP, polenP, bichos: (px.o || []).filter(o => Array.isArray(o) && o[0] === 'bicho').slice(0, 400).map(o => [P8(o[1]), P8(o[2]), o]), Hq: Math.round(S * 1.3), nevoaV, quedas, caiu, ondas: TING ? [] : ondasDe(lab, PW, PH), estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'd' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
+    cv._fx = { mov: px.mov || null, areiaP, cinzaP, brilhoP, polenP, bichos: (px.o || []).filter(o => Array.isArray(o) && o[0] === 'bicho').slice(0, 400).map(o => [P8(o[1]), P8(o[2]), o]), Hq: Math.round(S * 1.3), nevoaV, quedas, caiu, ondas: TING ? [] : ondasDe(lab, PW, PH), estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'd' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
       fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
@@ -2235,7 +2235,7 @@ const PixelMapa = (() => {
     for (let y = 2; y < PH - 2; y += 3) for (let x = 2 + (y % 2) * 2; x < PW - 3; x += 4) { if (out.length > 48000) return out; if (!ag(x, y) || !ag(x + 2, y) || !ag(x, y - 3) || h32(x, y, 631) < 0.35) continue; const s = sent((x / Z) | 0, (y / Z) | 0) || [0.8, 0.6]; out.push(x, y, (x * s[0] + y * s[1]) * 0.42 + vnoise(x, y, 14, 633) * 7, h32(x, y, 635) < 0.5 ? 0 : 1); }
     return out;
   }
-  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.bichos && f.bichos.length) || tempDe(sc) !== 2 || (f.areiaP && (f.areiaP.length || f.cinzaP.length || f.brilhoP.length || f.polenP.length)) || (f.nevoaV && f.nevoaV.length) || (f.quedas && f.quedas.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
+  function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.mov || f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.bichos && f.bichos.length) || tempDe(sc) !== 2 || (f.areiaP && (f.areiaP.length || f.cinzaP.length || f.brilhoP.length || f.polenP.length)) || (f.nevoaV && f.nevoaV.length) || (f.quedas && f.quedas.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
   const ACUM = new Map();
   // (lote 404) a neve nos telhados das casas abertas: o nível (0..10) e a neve de cada telhado (do tamanho do telhado)
   function neveNivel(sc) { const c = sc && sc.id && ACUM.get(sc.id + ':n'); return c ? Math.min(10, Math.floor(Math.min(1, (Date.now() - c) / 150000) * 10)) : 0; }
@@ -2322,6 +2322,7 @@ const PixelMapa = (() => {
   }
   function desenharFx(ctx, cv, k, t, vis, rico, sc, toks, fogos) {
     const f = cv && cv._fx; if (!f) return;
+    if (f.mov) try { LugarJogo.corre(ctx, f, k, t, vis, sc); } catch (e) { f.mov = null; console.error(e); }      // (lote 508) o trem e o navio
     if (rico !== false) try { vida(ctx, cv, k, t, vis, sc, toks); } catch (e) { if (!desenharFx._err) { desenharFx._err = 1; console.error(e); } }
     // (lote 423) a temperatura (o véu, o ar tremendo, o vapor, o orvalho)
     try { temperaturaFx(ctx, f, k, t, vis, sc, toks); } catch (e) { if (!desenharFx._errT) { desenharFx._errT = 1; console.error(e); } }

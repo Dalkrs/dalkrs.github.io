@@ -197,13 +197,13 @@ const RuinasPx = (() => {
   }
   async function criar(p, nome, ex) {
     const guarda = Store.addScene, ps = Persist.scene, pm = Persist.meta; let sc; Store.addScene = () => {}; Persist.scene = () => {}; Persist.meta = () => {}; try { sc = await Fortes.criar(p, nome, ex); } finally { Store.addScene = guarda; Persist.scene = ps; Persist.meta = pm; }
-    const c = sc.cell; for (const q of p.luzRuina || []) sc.lights.push({ id: uid('lz'), name: 'Luz da ruína', x: q.x * c, y: q.y * c, bright: r2(q.r * 0.4), dim: q.r, c: q.cor, on: true, fl: true }); if (p.ruina) sc.rui = p.ruina; normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); return sc;
+    const c = sc.cell; for (const q of p.luzRuina || []) sc.lights.push({ id: uid('lz'), name: 'Luz da ruína', x: q.x * c, y: q.y * c, bright: r2(q.r * 0.4), dim: q.r, c: q.cor, on: true, fl: true }); if (p.ruina) sc.rui = p.ruina; if (p.pxMais) Object.assign(sc.px, JSON.parse(JSON.stringify(p.pxMais))); if (p.climaPx && !(ex && ex.clima)) sc.weather = p.climaPx; normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); return sc;
   }
   const nm = (l, v) => (l.find(q => q[0] === v) || l[0])[1], resumo = p => { const q = p.opRuina; return `${nm(TIPOS, q.tipo)} · ${nm(EPOCAS, q.epoca)} · o que derrubou: ${nm(CAUSAS, q.causa).toLowerCase()} · ${nm(USOS, q.uso) === 'Ninguém' ? 'ninguém usa hoje' : 'hoje: ' + nm(USOS, q.uso).toLowerCase()} · ${p.W} × ${p.H} quadrados`; };
   // junta o que uma ruína faz no jogo ao que a cena já tem (a região, o Continuar o mapa)
   function junta(sc, rui, dx, dy, no) {
     const a = sc.rui && typeof sc.rui === 'object' ? sc.rui : {}, l = k => (a[k] || []).concat((rui[k] || []).filter(q => !no || no(q[0], q[1])).map(q => [r2(q[0] + dx), r2(q[1] + dy)].concat(q.slice(2)))).slice(-60);
-    sc.rui = Object.assign({}, rui, a, { alto: l('alto'), piso: l('piso'), solta: l('solta'), agua: a.agua || rui.agua || null }); return sc.rui;
+    sc.rui = Object.assign({}, rui, a, { alto: l('alto'), piso: l('piso'), solta: l('solta'), agua: a.agua || rui.agua || null, coisas: (a.coisas || []).concat(LugaresPx.anda((rui.coisas || []).filter(q => !no || no(q.x, q.y)), dx, dy)).slice(-60) }); if (rui.vazio && sc.px) sc.px.cine = 1; return sc.rui;
   }
   const previa = Fortes.kit.previa;      // (a prévia mostra os prédios e a torre por fora)
 

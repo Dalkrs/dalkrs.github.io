@@ -59,11 +59,11 @@ const RuinaJogo = (() => {
     const ru = de(sc); if (!ru || !ru.ver || !isGM()) return; const c = sc.cell; ctx.save(); ctx.lineWidth = 2 * px; ctx.setLineDash([6 * px, 4 * px]);
     for (const q of ru.piso || []) { ctx.strokeStyle = '#ffb24a'; ctx.fillStyle = 'rgba(255,178,74,0.18)'; ctx.fillRect(q[0] * c, q[1] * c, q[2] * c, q[3] * c); ctx.strokeRect(q[0] * c, q[1] * c, q[2] * c, q[3] * c); }
     for (const q of ru.alto || []) { ctx.strokeStyle = '#7df0e4'; ctx.fillStyle = 'rgba(125,240,228,0.16)'; ctx.beginPath(); ctx.arc(q[0] * c, q[1] * c, q[2] * c, 0, TAU); ctx.fill(); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.strokeStyle = '#ff6a5a'; ctx.lineWidth = 3 * px; for (const q of ru.solta || []) { const x = q[0] * c, y = q[1] * c, k = c * 0.28; ctx.beginPath(); ctx.moveTo(x - k, y - k); ctx.lineTo(x + k, y + k); ctx.moveTo(x + k, y - k); ctx.lineTo(x - k, y + k); ctx.stroke(); } ctx.restore();
+    LugarJogo.marcas(ctx, px, sc, ru); ctx.setLineDash([]); ctx.strokeStyle = '#ff6a5a'; ctx.lineWidth = 3 * px; for (const q of ru.solta || []) { const x = q[0] * c, y = q[1] * c, k = c * 0.28; ctx.beginPath(); ctx.moveTo(x - k, y - k); ctx.lineTo(x + k, y + k); ctx.moveTo(x + k, y - k); ctx.lineTo(x - k, y + k); ctx.stroke(); } ctx.restore();
   }
   function menu(sc, x, y) {
     if (!isGM() || !sc || !sc.px || !Array.isArray(sc.px.o)) return []; const c = sc.cell, l = [], pl = PixelMapa.planoVivo(sc), ru = de(sc) || {}; let perto = null; for (const dy of [0, 0.6, 1.2, 1.8]) if (!perto && pl) { const q = pecas(pl, x / c, y / c + dy, 0.6); if (q) perto = q; }
-    if (perto) l.push({ label: 'Derrubar esta parede', icon: 'area', run: () => cairParede(perto[1] * c, perto[2] * c, 1.6) }); const p = (ru.piso || []).find(q => x > q[0] * c && x < (q[0] + q[2]) * c && y > q[1] * c && y < (q[1] + q[3]) * c); if (p) l.push({ label: 'O piso cede aqui', icon: 'area', run: () => ceder(p) }); return l;
+    if (perto) l.push({ label: 'Derrubar esta parede', icon: 'area', run: () => cairParede(perto[1] * c, perto[2] * c, 1.6) }); const p = (ru.piso || []).find(q => x > q[0] * c && x < (q[0] + q[2]) * c && y > q[1] * c && y < (q[1] + q[3]) * c); if (p) l.push({ label: 'O piso cede aqui', icon: 'area', run: () => ceder(p) }); return LugarJogo.menu(sc, x, y).concat(l);
   }
 
   /* ---------------- a janela do mestre ---------------- */
@@ -71,13 +71,14 @@ const RuinaJogo = (() => {
     const sc = Store.scene(); if (!sc || !isGM()) return; const { field, toggle, note } = UI.kit, corpo = h('div', { class: 'rui-j' }), seg = (id, v, ops, f) => h('div', { class: 'seg', role: 'group', id }, ops.map(([x, n]) => h('button', { type: 'button', class: 'seg-b' + (v === x ? ' on' : ''), 'data-v': String(x), 'aria-pressed': String(v === x), onclick: () => { f(x); pinta(); } }, n)));
     function pinta() {
       const s = Store.scene(), ru = de(s) || {}, off = ru.off || {}, a = ru.agua || {}, n = k => (ru[k] || []).length, liga = k => v => { grava({ off: Object.assign({}, off, { [k]: v ? undefined : true }) }); pinta(); }, ag = (s.px && s.px.o || []).filter(o => o && o[0] === 'ag'), conta = (k, um, varios) => (n(k) ? `${n(k)} ${n(k) === 1 ? um : varios}` : 'nenhum nesta cena');
-      corpo.replaceChildren(...[
-        field('Quem cai na água', seg('rui-agua', a.f || '', EFEITO, v => grava({ agua: Object.assign({}, a, { f: v }) }, 'O que a água faz')), 'stack'), a.f === 'dano' ? field('Quanto machuca', seg('rui-tier', a.d || 2, [[1, 'Tier I'], [2, 'Tier II'], [3, 'Tier III'], [4, 'Tier IV'], [5, 'Tier V']], v => grava({ agua: Object.assign({}, a, { d: v }) }, 'O dano da água')), 'stack') : null,
+      const cs = LugarJogo.lista(s, pinta), lug = !!(ru.lugar || (cs && !(ru.piso || []).length)), temAg = ag.length || (s.px && PixelMapa.decodar(s.px).includes(AG) && !lug);
+      corpo.replaceChildren(...(cs ? [cs] : []), ...(lug ? [toggle('rui-ver', !!ru.ver, v => { grava({ ver: v ? 1 : undefined }); pinta(); Render.request(); }, 'Mostrar no mapa onde fica cada coisa, só para você')] : []), ...(lug && !(ru.alto || []).length ? [] : [
+        !temAg && !a.f && lug ? null : field('Quem cai na água', seg('rui-agua', a.f || '', EFEITO, v => grava({ agua: Object.assign({}, a, { f: v }) }, 'O que a água faz')), 'stack'), a.f === 'dano' ? field('Quanto machuca', seg('rui-tier', a.d || 2, [[1, 'Tier I'], [2, 'Tier II'], [3, 'Tier III'], [4, 'Tier IV'], [5, 'Tier V']], v => grava({ agua: Object.assign({}, a, { d: v }) }, 'O dano da água')), 'stack') : null,
         ag.length || (s.px && PixelMapa.decodar(s.px).includes(AG)) ? field('A cor da água', seg('rui-cor', ag.length ? ag[ag.length - 1][3].t : 0, RuinasPx.LIQUIDOS, v => { const px2 = Object.assign({}, s.px, { o: s.px.o.filter(o => !(o && o[0] === 'ag')).concat(v ? [['ag', s.px.W / 2, s.px.H / 2, { r: Math.ceil(Math.hypot(s.px.W, s.px.H) / 2) + 2, t: v }]] : []), n: (s.px.n || 0) + 1 }); Store.tx('A cor da água', () => Store.scn({ px: px2 })); }), 'stack') : null,
-        toggle('rui-piso', !off.piso, liga('piso'), `O piso que cede avisa quando alguém pisa (${conta('piso', 'lugar', 'lugares')})`), toggle('rui-alto', !off.alto, liga('alto'), `Em cima do entulho se vê mais longe (${conta('alto', 'monte', 'montes')})`), toggle('rui-ver', !!ru.ver, v => { grava({ ver: v ? 1 : undefined }); pinta(); Render.request(); }, `Mostrar no mapa, só para você: laranja, o piso; azul, o entulho; X, a parede solta (${conta('solta', 'parede', 'paredes')})`),
-        note('A parede cai com uma pancada forte ou uma explosão. Ou clique nela com o botão direito: "Derrubar esta parede". Restaurar o cenário põe tudo de volta.')].filter(Boolean));
+        lug ? null : toggle('rui-piso', !off.piso, liga('piso'), `O piso que cede avisa quando alguém pisa (${conta('piso', 'lugar', 'lugares')})`), toggle('rui-alto', !off.alto, liga('alto'), `Em cima do entulho se vê mais longe (${conta('alto', 'monte', 'montes')})`), lug ? null : toggle('rui-ver', !!ru.ver, v => { grava({ ver: v ? 1 : undefined }); pinta(); Render.request(); }, `Mostrar no mapa, só para você: laranja, o piso; azul, o entulho; X, a parede solta (${conta('solta', 'parede', 'paredes')})`),
+        lug ? null : note('A parede cai com uma pancada forte ou uma explosão. Ou clique nela com o botão direito: "Derrubar esta parede". Restaurar o cenário põe tudo de volta.')].filter(Boolean)));
     }
-    pinta(); UI.modal({ title: 'O que a ruína faz', body: corpo, actions: [{ label: 'Fechar' }] });
+    pinta(); UI.modal({ title: LugarJogo.tem(sc) ? 'O que o lugar faz' : 'O que a ruína faz', body: corpo, actions: [{ label: 'Fechar' }] });
   }
-  return { derruba, pecas, cairParede, ceder, naAgua, olha, desenhar, menu, abrir, EFEITO };
+  return { janela, grava, derruba, pecas, cairParede, ceder, naAgua, olha, desenhar, menu, abrir, EFEITO };
 })();
