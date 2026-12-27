@@ -697,7 +697,7 @@ passos();
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
           const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, esc.invCh === undefined ? sp : Object.assign({}, sp, { inv: Object.assign({}, sp.inv, { ch: esc.invCh }) })), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
-            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
+            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null, /^(ed|od):/.test((pl.hab && pl.hab.id) || '') && de.char ? { h: pl.hab.id.slice(3), pc: de.char } : null),      // (lote 507) de qual habilidade ela veio
             notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
           Store.add('tokens', tokNovo);
@@ -741,7 +741,7 @@ passos();
         const n = Math.round(Number(String(e.n).replace(',', '.')) || 0);
         if (n > 0 && (sp.d || sp.cu)) {
           const vida = barraDaVida(t.bars), i = vida ? t.bars.indexOf(vida) : -1;
-          if (i >= 0) { const q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); }
+          if (i >= 0) { const v0 = Number(t.bars[i].v), q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); ContaGolpe.conta(de, pl.hab && pl.hab.id, sp.cu && !sp.d ? 0 : n, sp.cu && !sp.d ? n : 0, !(sp.cu && !sp.d) && v0 > 0 && Number(q.v) <= 0); }
         }
         if (e.lp) {
           const t2 = Store.get('tokens', id), ruins = new Set(['veneno', 'sangue', 'hemorragia', 'fogo', 'gelo', 'cego', 'medo', 'abalado', 'histeria', 'maldicao', 'confuso', 'enfeiticado', 'preso', 'lento', 'fraco', 'vulneravel', 'atordoado', 'paralisia', 'sonolento', 'adormecido', 'silencio', 'doente']);

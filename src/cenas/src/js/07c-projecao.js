@@ -416,7 +416,7 @@ const Proj = (() => {
     const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 999) : 0;      // (lote 382: era 40; a habilidade sobe a Vida pelos graus)
     base.bars = barDefaults().map((b, j) => (j === 0 && vida > 0 ? Object.assign({}, b, { v: vida, m: vida, on: true }) : Object.assign({}, b, { on: false })));
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
-      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
+      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null, de.char && typeof v.inv.h === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v.inv.h) ? { h: v.inv.h, pc: de.char } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
       imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)

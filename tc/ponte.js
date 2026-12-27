@@ -177,11 +177,11 @@
        pela telinha de dados, a defesa que ele rolou a pedido do mestre. Quem escreve a linha é o aparelho de quem
        rolou: quem recebe confere o que vier (de quem é, se o valor faz sentido) antes de usar. */
     registro: {
-      ler() {
+      ler(opt) {      // (lote 507) opt: { k: o tipo da linha, dias: só os últimos } — a Balança lê só o que usa
         if (!naCasca) return Promise.reject(new Error('O auditor só funciona dentro do site, com uma mesa aberta.'));
         const n = ++seq;
         const p = new Promise((ok, falha) => { esperas[n] = { ok, falha }; });
-        enviar({ t: 'registro.ler', n });
+        enviar({ t: 'registro.ler', n, opt: opt && typeof opt === 'object' ? { k: String(opt.k || '').slice(0, 20), dias: Math.max(0, Math.min(400, Number(opt.dias) || 0)) } : undefined });
         // (uma casca de antes desta função não responde: em vez de esperar para sempre, diz o que fazer)
         setTimeout(() => { const e = esperas[n]; if (e) { delete esperas[n]; e.falha(new Error('A mesa não respondeu. Se o site foi atualizado há pouco, recarregue a página e abra o auditor de novo.')); } }, 45000);
         return p;

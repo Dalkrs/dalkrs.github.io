@@ -985,9 +985,12 @@
     if (!mesas.mestra('rolador')) throw new Error('Só o mestre abre o auditor dos dados.');
     const out = [], LIMITE_LINHAS = opt.limite || 20000, PAGINA = 1000;
     for (let de = 0; de < LIMITE_LINHAS; de += PAGINA) {
-      const { data, error } = await cliente().from('registro')
+      let cq = cliente().from('registro')
         .select('id,autor_id,autor_nome,origem,secreta,apagado,criado_em,k:dados->>k,titulo:dados->>titulo,total:dados->total,resumo:dados->>resumo,dd:dados->dd')
-        .eq('mesa_id', a.id).eq('tipo', 'rolagem').order('criado_em').order('id').range(de, de + PAGINA - 1);
+        .eq('mesa_id', a.id).eq('tipo', 'rolagem');
+      if (typeof opt.k === 'string' && /^[a-z]{1,20}$/.test(opt.k)) cq = cq.eq('dados->>k', opt.k);      // (lote 507) só um tipo de linha, e só os últimos dias
+      if (opt.dias > 0) cq = cq.gte('criado_em', new Date(Date.now() - opt.dias * 864e5).toISOString());
+      const { data, error } = await cq.order('criado_em').order('id').range(de, de + PAGINA - 1);
       if (error) throw falha(error, 'Não deu para ler as rolagens da mesa agora.');
       for (const l of data || []) out.push(l);
       if (!data || data.length < PAGINA) break;

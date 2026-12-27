@@ -475,6 +475,7 @@
       if (c.c || c.el) h.combo = c;
     }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
+    { const u = int(x.ut, 0, 3, 0); if (u) h.ut = u; }      // (lote 507) a utilidade que a Balança não mede: 1 pouca, 2 média, 3 muita
     // (lote 505) a música do bardo: nt, as notas em ordem (TC.musica: b z a v r g c, até 6); nf, quantas das últimas ficam depois de lançar
     { const nt = (Array.isArray(x.nt) ? x.nt : []).filter(k => typeof k === 'string' && NOTA_OK.test(k)).slice(0, 6); if (nt.length) { h.nt = nt; const nf = int(x.nf, 0, nt.length, 0); if (nf) h.nf = nf; } }
     if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) h.cor = x.cor.toLowerCase();      // (lote 426) a cor da animação (sem ela, a do elemento)

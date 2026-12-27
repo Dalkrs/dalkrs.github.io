@@ -177,6 +177,7 @@ window.FichasHabs = (() => {
       <div class="hd"><span class="eyebrow">Passivas e habilidades</span><span class="hint" style="margin-left:8px">${n ? (n === 1 ? '1 habilidade' : n + ' habilidades') : 'nenhuma'}</span>
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
           ${nq ? `<button type="button" class="mini hb-quasebt" data-hbquase="1" aria-pressed="${soQuase}" title="${soQuase ? 'Mostrar todas de novo' : 'Mostrar só as que estão quase subindo de grau (80% do caminho)'}">${SETA} ${nq === 1 ? '1 quase subindo' : nq + ' quase subindo'}</button>` : ''}
+          ${window.FichasBalanca && (ed || M_) && l.some(h => h.tipo === 'Ativo' || h.tipo === 'Reativo') ? '<button type="button" class="mini" data-hbbal="1" title="A força e o custo de cada habilidade, lado a lado">Balança</button>' : ''}
           ${M_ ? '<button type="button" class="mini" data-hbbib="1" title="A Oficina de habilidades: todas as habilidades da mesa (com filtros), as raças e as classes">Oficina…</button>' : ''}
           ${ed ? '<button type="button" class="mini primary" data-hbnova="1">+ Habilidade</button>' : ''}</span></div>
       <div class="bd">
@@ -276,7 +277,7 @@ window.FichasHabs = (() => {
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe
       el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
-      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', ut: h.ut || 0, mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -320,7 +321,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
-        nt: st.nt.length ? st.nt.slice() : undefined, nf: st.nf || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
+        nt: st.nt.length ? st.nt.slice() : undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
@@ -520,8 +521,20 @@ window.FichasHabs = (() => {
         <label class="f" style="max-width:300px"><span class="eyebrow">Pôr uma condição ou buff</span><select data-gcadd="${pre}"><option value="">— escolha —</option>${opts(Hh.CONDS.filter(x => !jaTem.has(x[0])), '')}</select></label>
         <p class="hint">Se escolher uma que já existe (ex.: Lento → Congelado: tire o Lento e ponha o Congelado), ela troca.</p></div></details>`;
     }
+    /* (lote 507) a Balança, no passo Custo: esta habilidade contra as outras da mesma classe (as da Oficina e as da ficha).
+       Com menos de 2 para comparar, fica o semáforo da régua. */
+    function balancaDaClasse() {
+      const Ba = window.TC.balanca; if (!Ba || ACAO || !st.vin) return '';
+      const x = Hh.norm(ler()), vistas = new Set(), l = (mestra() ? bibDe() : []).concat(pc ? lista(pc) : []).filter(y => { const k = y.m || y.id; if (y.vin !== st.vin || vistas.has(k)) return false; vistas.add(k); return true; });
+      let t = null; try { if (pc && typeof calcular === 'function') t = calcular(pc).tot; } catch (_) { t = null; }
+      const c = Ba.compara(x, l, { atr: t ? Math.max(t.FOR || 0, t.CAN || 0) : 16, atrs: t, regua: reguaAtual() });
+      if (c.k === 'so') return ''; if (c.k === 'falta') return x.sp && x.sp.inv ? `<div class="wz-bal barata"><b>A Balança ainda não sabe a força dela</b><span class="wz-sem">▲ ${e(c.falta)} Veja a tela “Atributos da invocação”.</span></div>` : '';
+      const msg = c.k === 'ok' ? `● Custo parecido com o das outras de ${st.vin}.` : c.k === 'sug' ? `● Pelas outras de ${st.vin}, custaria ${c.sug} de Mana.` : `▲ Está ${c.k}. Pelas outras de ${st.vin}, custaria ${c.sug} de Mana.`;
+      return `<div class="wz-bal ${c.k === 'sug' ? 'ok' : c.k}"><b>Força ${c.f} · a do meio em ${e(st.vin)} é ${c.meio}</b><span class="hint">${c.conta.map(e).join(' · ')}</span><span class="wz-sem">${e(msg)}</span>${/^mana$/i.test((st.custo && st.custo.b) || '') && !st.custo.p && c.sug !== st.custo.v && c.k !== 'ok' ? `<button type="button" class="mini primary" data-wzsug="${c.sug}">Usar ${c.sug} de Mana</button>` : ''}</div>`;
+    }
     // (lote 243) o semáforo do custo e a prévia do dano, pela régua
     function balanca() {
+      const bal = balancaDaClasse(); if (bal) return bal;
       const x = ler(), sm = Hh.semaforo ? Hh.semaforo(x, reguaAtual()) : null, t = x.sp && (x.sp.d || x.sp.cu);
       if (!t) return '';
       const at = atribDe(pc, st.td), n = Hh.danoPrevisto(t, at.v, reguaAtual()), R = Hh.normRegua(reguaAtual())[t];
@@ -1000,6 +1013,7 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-acbib]').forEach(b => b.onclick = () => { const y = AC()[+b.dataset.acbib]; if (!y) return; y.h.m = 'hm_' + rnd(); y.h.autor = 'mestre'; porBib(bibDe().concat([Hh.molde(y.h)])); save(); pintar(); aviso('“' + y.h.nome + '” está na Oficina.'); });
       const acof = q(corpo, '[data-acof]'); if (acof) acof.onchange = () => { const mo = bibDe().find(b => b.id === acof.value); if (mo) { st.inv.acoes = AC().concat([{ g: 0, h: Object.assign(Hh.copia(mo), { custo: undefined }) }]).slice(0, Hh.LIM_ACOES); pintar(); } };
       { const cx = q(corpo, '[data-wznt]'); if (cx) window.TC.musica.editorSeq(cx, st, r => { st.nt = r.nt; st.nf = r.nf; pintarLado(); }); const ab = q(corpo, '[data-wzntabre]'); if (ab) ab.onclick = () => { notasAbertas = true; pintar('[data-mus="pb"]'); }; }
+      { const sg = q(corpo, '[data-wzsug]'); if (sg) sg.onclick = () => { st.custo.v = +sg.dataset.wzsug; if (st.custo.ate && st.custo.ate <= st.custo.v) delete st.custo.ate; pintar(); }; }
       const zf = q(corpo, '[data-zfx]'); if (zf) zf.onchange = () => { st.z.fx = zf.value; pintar('[data-zfx]'); };
       corpo.querySelectorAll('[data-corlivre]').forEach(i => { i.onchange = () => { if (i.dataset.corlivre === 'zcor') st.z.cor = i.value; else st.cor = i.value; pintar(); }; });      // (lote 426)
       corpo.querySelectorAll('[data-zregua]').forEach(i => { i.oninput = () => { const v = +i.value; if (v === 100) delete st.z[i.dataset.zregua]; else st.z[i.dataset.zregua] = v; }; i.onchange = () => pintarLado(); });
@@ -1043,6 +1057,7 @@ window.FichasHabs = (() => {
     v('[data-wzvai]').onclick = () => (passo === PS.length - 1 ? salvar() : irPasso(passo + 1));
     const s2 = v('[data-hok2]'); if (s2) s2.onclick = salvar;
     pintar();
+    if (o5 && o5.passo) { const i = PS.findIndex(x => x[0] === o5.passo); if (i > 0) irPasso(i); }      // (lote 507) aberto pela Balança
     // (lote 241) clicar fora pergunta antes de fechar; "Salvar e fechar" guarda até onde foi (sem nome, vira "Rascunho")
     const ini = JSON.stringify(ler());
     if (typeof guardar === 'function') guardar({ sujo: () => JSON.stringify(ler()) !== ini, salvar: () => { if (!String(st.nome || '').trim()) st.nome = 'Rascunho'; st.rasc = true; salvar(true); } });
@@ -1079,6 +1094,18 @@ window.FichasHabs = (() => {
     aviso('“' + mo.nome + '” entrou na ficha de ' + (pc.nome || 'o personagem') + '.', () => voltarFoto(f0));
   }
 
+  /* (lote 507) a Balança: troca uma habilidade (na ficha, ou na Oficina sem ficha), com Desfazer, e abre o criador numa tela */
+  function trocar(pc, nova, texto, depois) {
+    const f0 = foto(); let n = 0;
+    if (pc) { const l = lista(pc), i = l.findIndex(x => x.id === nova.id); if (i < 0) return; l[i] = nova; gravarLista(pc, l); }
+    const mid = pc ? nova.m : nova.id;
+    if (mestra() && mid && bibDe().some(b => b.id === mid) && nova.autor !== 'jogador') { const mo = H().molde(Object.assign({}, nova, { m: mid })); porBib(bibDe().map(b => (b.id === mid ? mo : b))); n = espalhar(mo); }
+    save(); renderFicha(); aviso(texto + (n > 1 ? ' (em ' + n + ' fichas)' : ''), () => { voltarFoto(f0); if (depois) depois(); });
+  }
+  function abrirEm(pc, hid, passo, depois) {
+    const h = pc ? lista(pc).find(x => x.id === hid) : bibDe().find(x => x.id === hid); if (!h) return;
+    editor(pc, pc ? h : Object.assign({}, h, { m: h.id }), novo => { if (pc) salvarNaFicha(pc, novo); else trocar(null, H().molde(Object.assign(novo, { m: h.id })), '“' + novo.nome + '” foi salva.'); if (depois) depois(); }, null, { passo });
+  }
   /* ---------- a biblioteca (janela) ---------- */
   function biblioteca(pcAtual) {
     const ex = X(), Hh = H(); if (!ex || !Hh || !mestra()) return;
@@ -1086,7 +1113,8 @@ window.FichasHabs = (() => {
     const filtro = pagHost ? filtroPag : filtroJan;
     const vinsT = [...new Set(nomesDe('raca').concat(nomesDe('classe')).concat(bibDe().map(b => b.vin).filter(Boolean)))];
     const corpo = `
-      <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button></div>
+      <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button>${window.FichasBalanca ? '<button type="button" role="tab" class="hb-aba" data-oaba="bal" aria-selected="false">Balança</button>' : ''}</div>
+      <div data-opainel="bal" hidden></div>
       <div data-opainel="rc" hidden></div>
       <div data-opainel="h">
       <div class="hb-filtros">
@@ -1111,6 +1139,7 @@ window.FichasHabs = (() => {
     qa(m, '[data-oaba]').forEach(b => b.onclick = () => {
       qa(m, '[data-oaba]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
       qa(m, '[data-opainel]').forEach(p => { p.hidden = p.dataset.opainel !== b.dataset.oaba; });
+      if (b.dataset.oaba === 'bal') window.FichasBalanca.mostrar(q(m, '[data-opainel="bal"]'), pcAtual);      // (lote 507)
       if (b.dataset.oaba === 'rc') racasEClasses(q(m, '[data-opainel="rc"]'), nome => { q(m, '[data-oaba="h"]').click(); q(m, '[data-fvin]').value = nome; filtro.vin = nome; pintar(); });
     });
     const pintar = () => {
@@ -1299,6 +1328,7 @@ window.FichasHabs = (() => {
     if (H().hfLigar && pn.querySelector('[data-hfbarra]')) H().hfLigar(pn, F_FICHA);          // (lote 340)
     const bq = q(pn, '[data-hbquase]'); if (bq) bq.onclick = () => { soQuase = !soQuase; pn.classList.toggle('so-quase', soQuase); bq.setAttribute('aria-pressed', String(soQuase)); bq.title = soQuase ? 'Mostrar todas de novo' : 'Mostrar só as que estão quase subindo de grau (80% do caminho)'; };
     const nova = q(pn, '[data-hbnova]'); if (nova) nova.onclick = () => editor(pc, null, novo => salvarNaFicha(pc, novo));
+    const bal = q(pn, '[data-hbbal]'); if (bal) bal.onclick = () => window.FichasBalanca.janela(pc);
     const bib = q(pn, '[data-hbbib]'); if (bib) bib.onclick = () => biblioteca(pc);
     qa(pn, '[data-hbdar]').forEach(b => b.onclick = () => { const x = bibDe().find(y => y.id === b.dataset.hbdar); if (x) dar(pc, x); });
     qa(pn, '[data-hbed]').forEach(b => b.onclick = () => { const x = doK(b.dataset.hbed), h = lista(x.pc).find(y => y.id === x.hid); if (h) editor(x.pc, h, novo => salvarNaFicha(x.pc, novo)); });
@@ -1326,5 +1356,5 @@ window.FichasHabs = (() => {
     });
   }
 
-  return { porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg };
+  return { porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg, trocar, abrirEm };
 })();

@@ -364,6 +364,7 @@ const Ataque = (() => {
         rolar(vt) { const rd = this, r = Combate.rolarFixa(rd.valor, rd.fixa, vt || 0); if (r.ok) { const tit = 'Dano · ' + arma.nome + ' · ' + rd.rot, rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: tit, r: rr }); pub({ s: 'dado', titulo: tit, r: rr }); } return r; } }, rolarDano) : null,
       animar: () => { golpe(c, de, alvo, false); return 380; },
       depois: (linhas, barra) => {
+        for (const l of linhas) if (l.final > 0) { const t = Store.get('tokens', l.t.id), i = t ? Combate.barraDe(t, barra) : -1; ContaGolpe.conta(Store.get('tokens', de.id) || de, null, l.final, 0, i >= 0 && Number(t.bars[i].v) <= 0); }      // (lote 507)
         // o golpe final: a barra (Vida) chegou a zero
         for (const l of linhas) { const t = Store.get('tokens', l.t.id), i = t ? Combate.barraDe(t, barra) : -1; if (t && i >= 0 && l.final > 0 && Number(t.bars[i].v) <= 0) { abatido(t.id); pub({ s: 'abatido', tok: t.id }); } }
         fechar();

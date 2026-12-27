@@ -2317,7 +2317,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 </style>
 </head>
 <body>
-<script src="../tc/ponte.js?v=27"></script>
+<script src="../tc/ponte.js?v=29"></script>
 <script src="../tc/dice.js?v=6"></script>
 <script src="../tc/rules.js?v=48"></script>
 <script src="../tc/tags.js?v=4"></script>
@@ -2332,7 +2332,8 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/barras-painel.js?v=35"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=44"></script>
+<script src="../tc/habilidades.js?v=45"></script>
+<script src="../tc/balanca.js?v=1"></script>
 <script src="../tc/musica.js?v=1"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
@@ -3823,7 +3824,7 @@ function normalizeScene(sc) {
     if (t.inv && typeof t.inv === 'object' && !Array.isArray(t.inv) && !t.char && !t.prop) {
       const idv = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v) ? v : null);
       const dn = clamp(Math.round(Number(t.inv.dn)) || 0, 0, 5);      // (lote 301) o dano da invocação (tier)
-      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null);
+      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null, idv(t.inv.h) && idv(t.inv.pc) ? { h: t.inv.h, pc: t.inv.pc } : null);      // (lote 507: h e pc, de qual habilidade veio)
     } else delete t.inv;
     // (lote 199) a ilusão do Feiticeiro: o id do token que a vê. Ela só aparece para o mestre e para o dono desse token.
     if (typeof t.il === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.il) && !t.char && !t.prop) { /* fica */ } else delete t.il;
@@ -21360,7 +21361,7 @@ const Proj = (() => {
     const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 999) : 0;      // (lote 382: era 40; a habilidade sobe a Vida pelos graus)
     base.bars = barDefaults().map((b, j) => (j === 0 && vida > 0 ? Object.assign({}, b, { v: vida, m: vida, on: true }) : Object.assign({}, b, { on: false })));
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
-      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null) },
+      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null, de.char && typeof v.inv.h === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v.inv.h) ? { h: v.inv.h, pc: de.char } : null) },
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
       imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
@@ -72134,6 +72135,35 @@ const PainelBarras = (() => {
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
+/* (lote 507) O QUE CADA HABILIDADE FEZ — para a Balança das Fichas (TC.balanca): o dano, a cura e os abates, somados por
+   personagem, por sessão e por habilidade, no documento fichas:balanca. Só o aparelho do mestre conta (é ele que aplica o
+   dano), só de quem tem ficha de jogador, e grava de uma vez, uns segundos depois do último golpe. O golpe de uma
+   invocação conta para a habilidade que a chamou (t.inv.h e t.inv.pc). */
+const ContaGolpe = (() => {
+  const DOC = 'fichas:balanca';
+  let fila = [], tm = 0;
+  // de quem é: → { pc, h } ou null
+  function dono(t, hid) {
+    if (!t) return null;
+    if (t.inv && t.inv.h && t.inv.pc) return { pc: t.inv.pc, h: t.inv.h };
+    const m = /^(?:ed|od):(.+)$/.exec(String(hid || '')), l = t.char && typeof Fichas !== 'undefined' && Fichas.get ? Fichas.get(t.char) : null;
+    return m && l && l.dono_id ? { pc: t.char, h: m[1] } : null;
+  }
+  function conta(t, hid, d, c, k) {
+    try {
+      if (!isGM() || !window.TC || !TC.balanca) return false;
+      const q = dono(t, hid); if (!q || !((d || 0) + (c || 0) > 0)) return false;
+      fila.push(Object.assign(q, { d: d || 0, c: c || 0, k: !!k, em: Date.now() })); clearTimeout(tm); tm = setTimeout(gravar, 5000); return true;
+    } catch (e) { return false; }      // (contar é um extra: nunca atrapalha o golpe)
+  }
+  function gravar() {
+    clearTimeout(tm); if (!fila.length) return false;
+    const T = window.TC && TC.ponte, D = T && T.estado && T.estado.mesa && window.TC.dados ? TC.dados.col('documentos') : null; if (!D) { fila = []; return false; }
+    const l = D.pegar(DOC); let dados = l && !l.apagado ? l.dados : null; for (const x of fila) dados = TC.balanca.somaGolpe(dados, x); fila = [];
+    D.gravar(DOC, { vis: 'mesa', dados }); return true;
+  }
+  return { conta, dono, gravar, fila: () => fila };
+})();
 /* ---------------------------------------------------------------
    10i2. AS HABILIDADES AGEM NO MAPA (lote 185)
    Quando alguém usa uma habilidade no painel de barras, o que ela faz vem de TC.habsAcoes (gerado do texto das
@@ -72833,7 +72863,7 @@ passos();
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
           const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, esc.invCh === undefined ? sp : Object.assign({}, sp, { inv: Object.assign({}, sp.inv, { ch: esc.invCh }) })), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
-            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null),
+            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null, /^(ed|od):/.test((pl.hab && pl.hab.id) || '') && de.char ? { h: pl.hab.id.slice(3), pc: de.char } : null),      // (lote 507) de qual habilidade ela veio
             notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
           Store.add('tokens', tokNovo);
@@ -72877,7 +72907,7 @@ passos();
         const n = Math.round(Number(String(e.n).replace(',', '.')) || 0);
         if (n > 0 && (sp.d || sp.cu)) {
           const vida = barraDaVida(t.bars), i = vida ? t.bars.indexOf(vida) : -1;
-          if (i >= 0) { const q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); }
+          if (i >= 0) { const v0 = Number(t.bars[i].v), q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); ContaGolpe.conta(de, pl.hab && pl.hab.id, sp.cu && !sp.d ? 0 : n, sp.cu && !sp.d ? n : 0, !(sp.cu && !sp.d) && v0 > 0 && Number(q.v) <= 0); }
         }
         if (e.lp) {
           const t2 = Store.get('tokens', id), ruins = new Set(['veneno', 'sangue', 'hemorragia', 'fogo', 'gelo', 'cego', 'medo', 'abalado', 'histeria', 'maldicao', 'confuso', 'enfeiticado', 'preso', 'lento', 'fraco', 'vulneravel', 'atordoado', 'paralisia', 'sonolento', 'adormecido', 'silencio', 'doente']);
@@ -79963,6 +79993,7 @@ const Ataque = (() => {
         rolar(vt) { const rd = this, r = Combate.rolarFixa(rd.valor, rd.fixa, vt || 0); if (r.ok) { const tit = 'Dano · ' + arma.nome + ' · ' + rd.rot, rr = Object.assign({ total: r.total, d: r.dieValue, die: r.die, fixa: r.fixa }, r.vant ? { vant: r.vant } : {}, r.outro != null ? { t2: r.outro } : {}); dadoSolo({ titulo: tit, r: rr }); pub({ s: 'dado', titulo: tit, r: rr }); } return r; } }, rolarDano) : null,
       animar: () => { golpe(c, de, alvo, false); return 380; },
       depois: (linhas, barra) => {
+        for (const l of linhas) if (l.final > 0) { const t = Store.get('tokens', l.t.id), i = t ? Combate.barraDe(t, barra) : -1; ContaGolpe.conta(Store.get('tokens', de.id) || de, null, l.final, 0, i >= 0 && Number(t.bars[i].v) <= 0); }      // (lote 507)
         // o golpe final: a barra (Vida) chegou a zero
         for (const l of linhas) { const t = Store.get('tokens', l.t.id), i = t ? Combate.barraDe(t, barra) : -1; if (t && i >= 0 && l.final > 0 && Number(t.bars[i].v) <= 0) { abatido(t.id); pub({ s: 'abatido', tok: t.id }); } }
         fechar();
@@ -81429,7 +81460,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
