@@ -25,7 +25,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk; delete c.lt; delete c.reas; if (c.vf) c.nf = ChefeMais.nfDe(t);
+    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk; delete c.lt; delete c.mt; delete c.reas; if (c.vf) c.nf = ChefeMais.nfDe(t);
     if (c.cj) { c.cj = Object.assign({}, c.cj); delete c.cj.fxi; }
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
@@ -40,8 +40,8 @@ const Chefe = (() => {
   function tirarBarra(ids, quieto) { const l = ids.map(id => Store.get('tokens', id)).filter(t => t && t.chefe && !t.chefe.off); if (!l.length) return; Store.tx('Tirar a barra do chefe', () => { for (const t of l) Store.upd('tokens', t.id, { chefe: Object.assign({}, t.chefe, { off: 1 }) }); }); if (!quieto) UI.toast('A barra do chefe saiu da tela de todos. Ela volta em "Mostrar a barra grande", no painel dele.', { action: 'Desfazer', run: Tools.undo, long: true }); }
   function fimDaLuta(sc, pre) {
     const l = isGM() ? mortos(sc) : [], on = !!(sc.turn && sc.turn.on); if (!l.length) return null; const ids = l.map(t => t.id);
-    return h('div', { class: 'cb-fim', id: pre + 'fim' }, h('b', { text: l.length === 1 ? tokName(l[0]) + ' caiu!' : 'Os chefes caíram!' }),
-      on ? h('button', { type: 'button', class: 'btn primary', id: pre + 'encerrar', text: 'Encerrar o combate', onclick: () => UI.encerrarCombate() }) : null,
+    return h('div', { class: 'cb-fim', id: pre + 'fim' }, h('b', { text: l.length === 1 ? tokName(l[0]) + ' caiu!' : 'Os chefes caíram!' }), ...Mortes.botoes(l, pre),
+      on ? h('button', { type: 'button', class: 'btn' + (l.every(t => t.chefe.mtf) ? ' primary' : ''), id: pre + 'encerrar', text: 'Encerrar o combate', onclick: () => UI.encerrarCombate() }) : null,
       h('button', { type: 'button', class: 'btn', id: pre + 'sumir', text: 'Só tirar a barra', onclick: () => tirarBarra(ids) }));
   }
 
@@ -52,7 +52,7 @@ const Chefe = (() => {
     const sc = Store.scene(), st = document.getElementById('stage');
     if (!st) return;
     const tn = sc && sc.turn, l = chefes(sc).filter(t => !t.chefe.off && (isGM() || !t.hidden) && (tn && tn.on || t.chefe.ent));
-    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, JSON.stringify(faseTicks(t)), ChefeMais.chave(t), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id).join() + (tn && tn.on ? 1 : 0) : '');
+    const chave = l.map(t => [t.id, t.name, t.chefe.tit, t.chefe.seg, Math.round((pctDe(t) || 0) * 1000), t.chefe.num, t.chefe.v, t.chefe.m, t.chefe.x, t.chefe.fu && t.chefe.fu.on, (vidaDe(t) || {}).x, JSON.stringify(faseTicks(t)), ChefeMais.chave(t), typeof ChefeArena !== 'undefined' ? ChefeArena.chave(t, sc) : ''].join('|')).join('#') + (isGM() ? mortos(sc).map(t => t.id + (t.chefe.mtf ? 'x' : '') + (Mortes.morrendo(t.id) ? 'm' : '') + ((t.chefe.mt || {}).k || '')).join() + (tn && tn.on ? 1 : 0) : '');
     if (forca !== true && chave === ultChave && (barEl || !l.length)) return;
     ultChave = chave;
     if (!l.length) { if (barEl) { barEl.remove(); barEl = null; } return; }
@@ -236,5 +236,5 @@ const Chefe = (() => {
   const logo = () => { if (!pend) pend = setTimeout(tudo, 60); };
   Store.on('commit', logo); Store.on('scene', logo);
   setInterval(() => { try { barra(); avisos(); } catch (e) { /* */ } }, 1500);
-  return { entradaDeCinema, novoAviso, fala, golpesDe, golpeN, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
+  return { repinta: () => barra(true), entradaDeCinema, novoAviso, fala, golpesDe, golpeN, mortos, tirarBarra, fimDaLuta, criarRapido, quandoAcaba: e => { if (typeof ChefeMec !== 'undefined') ChefeMec.quandoAcaba(e); }, editor: t => ChefeMec.editor(t), secao, publico, limpo: chefeLimpo, barra, avisos, naFase, furia, marcar, mirando, cancelar, clique, proximoGolpe, chefes, _tudo: tudo };
 })();

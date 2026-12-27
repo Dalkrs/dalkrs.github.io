@@ -2289,3 +2289,10 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .esc-dano { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .esc-dano > span { flex-basis: 100%; font-size: 14px; opacity: .85; } .esc-dano .in { width: 84px; font-size: 18px; min-height: 40px; } .esc-dano .chp-b { min-height: 40px; }
 .esc-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .esc-bts .chp-b { min-height: 58px; } .ha-esc, .atq-esc { width: 100%; margin: 4px 0; white-space: normal; text-align: left; }
 @media (max-width: 640px) { .esc-pan { left: 12px; top: auto; bottom: 12px; transform: none; } }
+
+/* (lote 511) como o chefe morre e como ele volta */
+.mt-grades { display: flex; flex-direction: column; gap: 14px; } .mt-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.mt-carta { display: flex; flex-direction: column; gap: 3px; padding: 6px; text-align: left; font: inherit; color: inherit; background: rgba(255,255,255,.04); border: 2px solid rgba(255,255,255,.12); border-radius: 8px; cursor: pointer; } .mt-carta:hover, .mt-carta:focus-visible { border-color: rgba(230,171,79,.7); } .mt-carta.on { border-color: var(--lamp, #e6ab4f); background: rgba(230,171,79,.14); } .mt-carta.so { justify-content: center; }
+.mt-carta b { font-size: 14px; line-height: 1.2; } .mt-carta small { font-size: 12.5px; line-height: 1.25; opacity: .8; } .mt-cv { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; display: block; }
+.mt-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .mt-topo b { font-size: 17px; } .mt-volta { display: flex; flex-direction: column; gap: 6px; } .mt-indo { align-self: center; font-weight: 700; } .mt-quem .chp-b { min-height: 52px; } body.mt-previa .scrim { visibility: hidden; }
+@media (max-width: 900px) { .mt-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 560px) { .mt-grade { grid-template-columns: 1fr 1fr; } }

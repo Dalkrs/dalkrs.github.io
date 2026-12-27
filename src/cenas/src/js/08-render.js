@@ -1122,8 +1122,8 @@ const Render = (() => {
     Vigia.desenharCena(c, sc);                             // (lote 151) o calor e os caminhos, por baixo dos cones (só o mestre, com a chave)
     Rondas.desenhar(c, sc, px);                            // (lote 121) as rotas e os cones dos guardas (o mestre; lote 132: e o cone revelado a um jogador)
     for (const tk of sc.tokens) if (tk.vivo && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))) { try { Vivo.atras(c, tk, sc, px); } catch (e) { console.error(e); } }      // (lote 391) o corpo e os tentáculos, embaixo
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk))) { const inteiro = x => { Roupas.atras(x, tk, sc, px); drawTokenBody(x, tk, sc, px); Roupas.frente(x, tk, sc, px); }; if (tk.cort) Metade.corpo(c, tk, sc, px, inteiro); else inteiro(c); }      // (lote 133) a roupa: a capa atrás, o resto por cima
-    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !Entradas.oculto(tk)) drawTokenTop(c, tk, sc, px);
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !(tk.vivo && Vivo.semCorpo(tk)) && !Mortes.em(tk)) { const inteiro = x => { Roupas.atras(x, tk, sc, px); drawTokenBody(x, tk, sc, px); Roupas.frente(x, tk, sc, px); }; if (tk.cort) Metade.corpo(c, tk, sc, px, inteiro); else inteiro(c); }      // (lote 133) a roupa: a capa atrás, o resto por cima
+    for (const tk of sc.tokens) if (!tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk))) && !Entradas.oculto(tk) && !Mortes.em(tk)) drawTokenTop(c, tk, sc, px);
     if (typeof Vivo !== 'undefined') { try { Vivo.frente(c, sc, px); } catch (e) { console.error(e); } }
     if (typeof ChefeArena !== 'undefined') { try { ChefeArena.desenhar(c, sc); } catch (e) { console.error(e); } }      // (lote 415) as correntes e os ícones da arena do chefe      // (lote 391) o aviso, o impacto, o chão que racha
     Rondas.selos(c, sc, px);
@@ -2316,6 +2316,7 @@ const Render = (() => {
     try { lapisAnima = typeof Lapis !== 'undefined' && Lapis.desenhar(ctx, sc, px, Tools.rascunhoLapis ? Tools.rascunhoLapis() : null); } catch (e) { lapisAnima = false; }
     drawFloats(sc, px, ts);
     drawPings(sc, px, ts);
+    if (Mortes.ativo()) try { Mortes.desenhar(sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 511) o chefe morre, ou renasce
     if (GolpeEsp.ativo() || ChaoAberto.ativo()) emPixel(sc, () => { if (GolpeEsp.ativo()) GolpeArte.frente(ctx, sc); Entradas.frente(ctx, sc); }, px, 16);
     if (ChefePainel.ativo() || ChefeMais.temNoMapa(sc)) emPixel(sc, () => { ctx.save(); try { ChefeMais.desenhar(ctx, sc); ChefePainel.desenhar(ctx, sc); ChefePainel.fraseDe(sc); } catch (e) { console.warn(e); } ctx.restore(); }, px, 16);      // (lotes 472 e 473)      // (lote 454) os golpes especiais
     // (lote 462) quem está sendo pego por um golpe aparece por cima do efeito; por cima dele, só o que segura na borda (os dedos, os grilhões, o escudo)

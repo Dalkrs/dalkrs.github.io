@@ -320,7 +320,7 @@ const ChefeMec = (() => {
   }
 
   /* ---------------- o editor: Montar o chefe ---------------- */
-  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Linha do tempo'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas']];
+  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Linha do tempo'], ['morte', 'Como ele morre'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas']];
   function editor(t0, em) {
     let passo = em || 'quem', aberta = null;
     const st = () => Store.get('tokens', t0.id);
@@ -386,6 +386,7 @@ const ChefeMec = (() => {
         ];
       }
       if (passo === 'fases') conteudo = ChefeTempo.passo(t, K, pintar);
+      if (passo === 'morte') conteudo = Mortes.passo(t, K, pintar);
       if (passo === 'furia') conteudo = [
         h('p', { class: 'cm-ajuda', text: 'Na rodada marcada, o chefe perde o controle: todos veem FÚRIA na tela e ele ganha a condição Fúria. Escreva o que muda nele.' }),
         K.field('Fúria na rodada (0 = sem)', K.stepper('cme-fur', (c.fu && c.fu.r) || 0, 0, 30, x => mudaC({ fu: x > 0 ? Object.assign({}, c.fu, { r: x }) : undefined }, 'Fúria do chefe'), 'Rodada')),

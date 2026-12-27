@@ -63,6 +63,7 @@ const ChefePoder = (() => {
   }
   /* o golpe caiu: e, o efeito; es, as áreas → quanto esperar antes da janela. marca(op): as marcas na forma exata (as do ChefeFx) */
   function cai(m, es, id, marca) {
+    if (m.id === 'mortefinal') setTimeout(() => Mortes.explodiu(m.de), 500);      // (lote 511) a Autodestruição caiu
     const t = T(m.de), e = EfeitosMestre.de(id), R = regiao(m, es); if (!e || !R || !R.l.length) return 0; const cor = corDe(t, m), nv = nivel(t, m), cena = Store.S.current, pts = varre(e, R, cor); if (!pts) return 0;
     setTimeout(() => { if (Store.S.current !== cena) return; if (nv === 'tudo') arrasa(m, R, pts); if (nv !== 'nada' && e.mk !== 'nada') { if (marca) marca(); else { const k = e.mk === 'cratera' || e.mk === 'explosao' || e.mk === 'queimado' ? e.mk : 'cratera', l = pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / 12)) === 0); Marcas.aplicar(Store.scene(), l.map(p => [k, p[0], p[1], Math.min(3, p.s * 0.5) * Store.scene().cell]), 'O golpe marca o chão', { semRevelar: true, soDesenho: nv === 'marca' }); } } }, 420);
     return 750;
