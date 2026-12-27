@@ -80306,9 +80306,11 @@ const Ataque = (() => {
   const valorMem = new Map();
   /* (lote 338) fx: a fixa escolhida na janela do mestre para este lado (vem da ficha do jogador, ou da última que o
      mestre usou para o token); fica guardada no lado (S.fx) para valer também quando o dado for rolado depois. */
+  // o atributo que este token pode mesmo rolar: o pedido; sem ele, a Agilidade; sem ela, o primeiro (a invocação não tem todos)
+  const atrVale = (t, k) => { const l = Fichas.rolaveis(t); return l.some(x => x[0] === k) ? k : l.some(x => x[0] === 'AGI') ? 'AGI' : l.length ? l[0][0] : k; };
   function lado(t, k, fx) {
     const f = fx != null ? Math.max(0, Math.round(+fx || 0)) : fixa(t);
-    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === k) || l[0]; return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(f, it[2]), fx: f, quem: quemRola(t), vant: vantDe(t.id) }; }
+    if (comFicha(t)) { const l = Fichas.rolaveis(t), it = l.find(x => x[0] === atrVale(t, k)); return { nome: t.name, tok: t.id, rot: it[1], k: it[0], valor: it[2], fixa: Math.min(f, it[2]), fx: f, quem: quemRola(t), vant: vantDe(t.id) }; }
     const v = valorMem.has(t.id) ? valorMem.get(t.id) : 40;
     return { nome: t.name, tok: t.id, rot: 'Valor', k: '', valor: v, fixa: Math.min(f, v), fx: f, quem: quemRola(t), vant: vantDe(t.id) };
   }
@@ -80317,7 +80319,9 @@ const Ataque = (() => {
     const sc = Store.scene(), de = Store.get('tokens', op.de), alvo = Store.get('tokens', op.alvo);
     if (!de || !alvo) return;
     const { field, seg, inSelect } = UI.kit;
-    const st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: App.opt.atqAtrB || 'ESQ', num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    const atrB0 = App.opt.atqAtrB || 'ESQ', st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: atrB0, num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    // o que a lista mostra é o que rola: a escolha guardada que este token não tem é trocada aqui (o confronto mostrava Agilidade e rolava Força)
+    if (comFicha(de)) st.atr = atrVale(de, st.atr); if (comFicha(alvo)) st.atrB = atrVale(alvo, st.atrB);
     // (lote 407) a vantagem de cada lado, já aqui: vai marcada para a tela da rolagem (onde ainda dá para mudar)
     st.vtA = vantDe(de.id); st.vtB = vantDe(alvo.id);
     const campoVant = (id, chave, quem) => (typeof Luta !== 'undefined' && Luta.vantBox ? field(`Vantagem de ${quem}`, Luta.vantBox(id, st[chave], v => { st[chave] = v; paint(); }), 'stack') : null);
@@ -80343,7 +80347,7 @@ const Ataque = (() => {
         campoVant('atq-p-vta', 'vtA', de.name),
         field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
         st.contra === 'alvo'
-          ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', Fichas.rolaveis(alvo).some(x => x[0] === st.atrB) ? st.atrB : 'AGI', Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; })
+          ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', st.atrB, Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; st.mexeuB = 1; })
             : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
           : null,
         st.contra === 'alvo' ? campoVant('atq-p-vtb', 'vtB', alvo.name) : null,
@@ -80355,7 +80359,7 @@ const Ataque = (() => {
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
       actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
-        App.opt.atqContra = st.contra; App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
+        App.opt.atqContra = st.contra; if (st.mexeuB) App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
