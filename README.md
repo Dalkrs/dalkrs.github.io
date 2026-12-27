@@ -5195,3 +5195,11 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - `06h-explosoes.js`: 20 explosões (`an: 'bmb…'`), com o que vem antes, a bola, o anel, os cacos e a fumaça. Grupo `b` do Lançar um efeito
   (Shift+E) e "Explosões e bombas…" no botão direito. A marca e o dano são os de sempre. Armada, usa a animação `explosao`.
 - Teste: `lote498.js`.
+
+## Lote 499 — As explosões aparecem para todos
+
+- Sintoma: com dois aparelhos de mestre abertos, a cratera chegava e a animação não. Quem lançava não era quem transmitia; ao assumir,
+  `assumir()` trocava a lista de sinais (`pings`) pela do outro aparelho. O outro mestre nunca via animação nenhuma.
+- Agora: `assumir` junta as duas listas; `porPing` faz quem lança transmitir; os aparelhos do mestre trocam o sinal pelo canal
+  (`{ t: 'sin' }`) e, sem canal, pela projeção (`sinaisDeFora`). Vale para todos os efeitos, golpes, tremores e pings.
+- Teste: `src/tests/explosoes-lote499.rede.test.js` (o jogador e dois mestres).

@@ -265,7 +265,7 @@ const Nuvem = (() => {
     if (cv && ehObj(cv.ack)) definirAcks(contasDe(cv));
     else if (daProj) definirAcks(contasDe(pv));            // (cena guardada antes de a conta ir junto com ela: vale a da projeção)
     else darPorVistos();
-    if (daProj && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
+    if (daProj && Array.isArray(pv.pings)) { pings = pv.pings.filter(ehObj).slice(-16); for (const p of pings) pingsVistos.add(p.id); }
     /* Quem abre a mesa passa a transmitir (é onde o mestre está agora) e confere a projeção. */
     const abrirTransmitindo = () => {
       if (!idx.noAr) return;
@@ -325,7 +325,8 @@ const Nuvem = (() => {
     if (modo !== 'mestre' || !idx.noAr || idx.tx === meu) return false;
     idx.tx = meu;
     const pv = dadosMestre(PUB_V);
-    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) pings = pv.pings.filter(ehObj).slice(-16);
+    // (lote 499) os sinais daqui que ainda não saíram ficam: antes a lista era trocada pela do outro aparelho, e a animação sumia (só a marca no chão chegava)
+    if (pv && pv.id === idx.noAr && Array.isArray(pv.pings)) { const la = pv.pings.filter(ehObj), tem = new Set(la.map(p => p.id)); pings = la.concat(pings.filter(p => !tem.has(p.id))).slice(-16); }
     esquecer(PUB_M); esquecer(PUB_V);                      // o que está lá foi escrito por outro aparelho: a projeção daqui vai inteira
     pararVigias();
     metaSuja = true; arSujo = true; pubSuja = true; agendar();
@@ -434,10 +435,20 @@ const Nuvem = (() => {
   }
   // grava agora o que estava esperando (ao sair da página, ou quando alguém pede o documento inteiro)
   function vivosAgora(filtro) { for (const [id, st] of vivos) if (st.t && (!filtro || filtro(id))) gravarCheia(id, st); }
+  // (lote 499) um sinal que chegou: o número, o tremor, o golpe especial, a animação ou o ping
+  function mostrarSinal(p) {
+    if (p.cena && p.cena !== S.current) return;
+    if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); return; }   // (lote 246)
+    if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); return; }   // (lote 299)
+    if (p.k === 'ge') { if (p.by !== eu && typeof GolpeEsp !== 'undefined') GolpeEsp.chegou(p); return; }      // (lote 454) o golpe especial
+    if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } return; }   // (lote 246; lote 318: o golpe da arma)
+    if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
+  }
   // chegou uma mensagem de quem transmite (ou o pedido de um aparelho do mestre)
   function deOutroAparelho(msg) {
     if (!ehObj(msg)) return;
     if (msg.t === 'pede') { if (modo === 'mestre' && transmito()) vivosAgora(id => RE_PARTE.test(id)); return; }
+    if (msg.t === 'sin') { if (modo === 'mestre' && msg.tx !== meu && ehObj(msg.p) && !pingsVistos.has(msg.p.id)) { pingsVistos.add(msg.p.id); pings = pings.concat([msg.p]).slice(-16); if (transmito()) { pubSuja = true; agendar(); } mostrarSinal(Object.assign({}, msg.p, { by: 'mestre' })); } return; }      // (lote 499) o efeito lançado noutro aparelho do mestre
     if (msg.t !== 'v' || typeof msg.doc !== 'string' || typeof msg.tx !== 'string' || !Number.isFinite(msg.n)) return;
     const ehPub = msg.doc === PUB_V || (ehPubA(msg.doc) && msg.doc.endsWith(':v'));
     const parte = RE_PARTE.exec(msg.doc), ehMinha = !!parte && parte[2] === 'v' && !ehPub;
@@ -609,7 +620,15 @@ const Nuvem = (() => {
   /* A projeção mudou no banco por outra mão (outro aparelho do mestre). Quem acompanha confere se os pedidos dos
      jogadores estão sendo respondidos. Quem transmite escreve a dele de novo — a não ser que o banco diga que quem
      transmite agora é o outro: aí este para. */
+  /* (lote 499) Os sinais (as animações, os tremores, os pings) lançados noutro aparelho do mestre: aparecem aqui também, e entram na
+     lista daqui, para não se perderem quando este aparelho escrever a projeção por cima. */
+  function sinaisDeFora() {
+    const pv = dadosMestre(PUB_V); if (!pv || pv.id !== idx.noAr || !Array.isArray(pv.pings)) return; const tem = new Set(pings.map(p => p.id)), novos = pv.pings.filter(p => ehObj(p) && !tem.has(p.id) && !pingsVistos.has(p.id)); if (!novos.length) return;
+    pings = pings.concat(novos).slice(-16); if (transmito()) { pubSuja = true; agendar(); }
+    for (const p of novos) { pingsVistos.add(p.id); if (p.k !== 'atq' && p.k !== 'custo') mostrarSinal(Object.assign({}, p, { by: 'mestre' })); }
+  }
   function projecaoDeFora(l) {
+    if (l.id === PUB_V) sinaisDeFora();
     if (l.id === PUB_V && !tPedidos) tPedidos = setTimeout(pedidos, 60);
     if (!transmito() || !mudouDeFato(l)) return;
     const n = Proj.normIndice(dadosMestre(INDICE));
@@ -810,6 +829,9 @@ const Nuvem = (() => {
     porPing({ id: uid('pg'), x: op.x, y: op.y, c: p ? p.color : '#4fb8e0', n: p ? p.name : 'Jogador', by: quem, cena: sc.id }, sc.id === S.current);
   }
   function porPing(p, mostrarAqui) {
+    // (lote 499) quem lança passa a transmitir (é onde o mestre está agora), e os outros aparelhos do mestre recebem o sinal na hora
+    if (modo === 'mestre' && idx.noAr && !transmito() && andares().includes(p.cena || S.current)) assumir();
+    if (modo === 'mestre' && p.k !== 'custo' && p.k !== 'atq') { const L = leve(); if (L && L.pronto(topicoM())) { try { L.enviar(topicoM(), { t: 'sin', tx: meu, p }); } catch (e) { /* sem canal: vai na projeção */ } } }
     pings.push(p); if (pings.length > 16) pings.shift();   // (lote 246: 16, com os efeitos e os números)
     pingsVistos.add(p.id);
     if (mostrarAqui) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c, n: p.n }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
@@ -1042,11 +1064,7 @@ const Nuvem = (() => {
       if (p.k === 'atq') { if ((!p.cena || p.cena === S.current) && typeof Ataque !== 'undefined') Ataque.chegou(p); continue; }   // (lote 318) o confronto
       if (p.k === 'custo') { if (p.para === eu && typeof PainelBarras !== 'undefined' && PainelBarras.pagouFaixa) PainelBarras.pagouFaixa(p); continue; }   // (lote 317)
       if (p.cena && p.cena !== S.current) continue;          // (lote 78) o sinal de outro andar
-      if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); continue; }   // (lote 246)
-      if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); continue; }   // (lote 299)
-      if (p.k === 'ge') { if (p.by !== eu && typeof GolpeEsp !== 'undefined') GolpeEsp.chegou(p); continue; }      // (lote 454) o golpe especial
-      if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } continue; }   // (lote 246; lote 318: o golpe da arma)
-      if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
+      mostrarSinal(p);
     }
     if (voltou) agendarPedido(); else if (mudou) limparDepois();      // (o que voltou para a fila tem de chegar ao mestre logo)
     situacao();
