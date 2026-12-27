@@ -1,0 +1,27 @@
+// Lotes 505 e 506: no criador, as notas da música; e a invocação com as telas próprias (atributos e habilidades). Na ficha, o instrumento.
+const R = require('../../tc/rules.js'), { start, checker } = require('./lib'), { ok, end } = checker();
+const pc = Object.assign(R.personagemPadrao('Liriel'), { id: 'pc_d' }); pc.itens = [{ id: 'al', nome: 'Alaúde', tipo: 'instrumento', equipado: true, bonus: {} }];
+const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [pc], situacoes: [], tabelas: [], log: [], bib: { nome: 'Bib', arvores: [{ id: 'a_bardo', nome: 'Bardo', categoria: 'classe', nodes: [] }] }, sel: 'pc_d', aba: 'fichas' });
+(async () => {
+  const t = await start(), { page: P } = await t.device({ name: 'inv506', w: 1366, h: 768, seed: { urgm_calc_atributos_v1: estado, 'tc:habBib': '[]' } }), errs = []; P.on('pageerror', e => errs.push(e.message));
+  const w = ms => P.waitForTimeout(ms), foto = n => (process.env.FOTOS ? P.screenshot({ path: process.env.FOTOS + '/f506-' + n + '.png' }) : 0), top = () => P.locator('.modal.itjanela').last(), cl = async (g, v) => { await top().locator(`[data-wz="${g}"][data-v="${v}"]`).first().click(); await w(120); };
+  const vai = async sel => { for (let i = 0; i < 9 && !(await top().locator(sel).count()); i++) { await top().locator('[data-wzvai]').click(); await w(200); } }, passos = async () => (await top().locator('.wz-p').allInnerTexts()).map(x => x.replace(/^[^A-Za-zÀ-ú]+/, '').trim()), bib = nome => P.evaluate(n => ((S.habBib || []).concat(JSON.parse(localStorage.getItem('tc:habBib') || '[]'))).find(x => x.nome === n), nome);
+  await P.goto(t.base + 'fichas/?habilidades', { waitUntil: 'load' }); await w(1200);
+  const nova = async nome => { await P.locator('button', { hasText: /Nova habilidade/ }).first().click(); await w(400); await P.fill('.wz-nome', nome); };
+  await nova('Marionete de Teste'); ok((await passos()).length === 7, 'sem invocar: 7 passos'); await vai('[data-wz="ef"][data-v="inv"]'); await cl('ef', 'inv'); let ps = await passos(); ok(ps.length === 9 && ps[3] === 'Atributos da invocação' && ps[4] === 'Habilidades da invocação', 'invocar abre as duas telas: ' + ps);
+  await top().locator('[data-wzt="invnome"]').fill('Pierrot'); ok(await top().locator('[data-num="invvida"], [data-wz="ikadd"]').count() === 0, 'a tela "O que faz" ficou só com o básico'); await foto('faz');
+  await cl('invk', 'clone'); ok((await passos()).length === 7, 'cópias de quem usa: sem as telas'); await cl('invk', 'tok');
+  await top().locator('[data-wzvai]').click(); await w(200); ok(/Pierrot/.test(await top().locator('.wz-invcab').innerText()), 'os atributos, com o nome dela'); await cl('iak', 'proprio'); await top().locator('[data-num="iapFOR"][data-d="1"]').first().click(); await foto('atributos');
+  await top().locator('[data-wzvai]').click(); await w(200); await cl('ikadd', '1'); await cl('acnova', '1'); await w(300); ok(await P.locator('.modal.itjanela').count() >= 1 && !(await passos()).some(x => /invoca/i.test(x)), 'criar uma habilidade dela abre o criador menor: ' + await passos());
+  await top().locator('.wz-nome').fill('Riso Cortante'); await vai('[data-wz="ef"][data-v="dano"]'); await cl('ef', 'dano'); await vai('.wz-final'); await top().locator('[data-wzvai]').click(); await w(500); ok(/Riso Cortante/.test(await top().innerText()) && await top().locator('.wz-invcab').count() === 1, 'volta para a tela das habilidades, com ela na lista'); await foto('habilidades');
+  await vai('.wz-final'); await top().locator('[data-wzvai]').click(); await w(500); let z = await bib('Marionete de Teste'); ok(z && z.sp.inv.nome === 'Pierrot' && z.sp.inv.atr.v.FOR >= 1 && z.sp.inv.atk.length === 1 && z.sp.inv.acoes[0].h.nome === 'Riso Cortante', 'guardou tudo: ' + JSON.stringify(z && z.sp));
+  // a música
+  await nova('Canção de Cura'); await vai('[data-wzntabre], [data-wznt]'); if (await top().locator('[data-wzntabre]').count()) await top().locator('[data-wzntabre]').click(); for (const k of ['pb', 'pg', 'pb']) await top().locator(`[data-mus="${k}"]`).click(); await top().locator('[data-mus="k1"]').click(); await foto('notas');
+  await vai('.wz-final'); await top().locator('[data-wzvai]').click(); await w(500); z = await bib('Canção de Cura'); ok(z && z.nt.join('') === 'bgb' && z.nf === 1, 'a sequência guardada: ' + JSON.stringify(z && [z.nt, z.nf]));
+  // o instrumento na ficha
+  await P.goto(t.base + 'fichas/', { waitUntil: 'load' }); await w(1200);
+  await P.locator('[data-abaficha="bolsas"]').click(); await w(300); await P.locator('[data-itemed="al"]').first().click(); await w(300); for (const k of ['cb', 'cg', 'ca', 'n3', 'gacao', 'eefeito']) await P.locator(`[data-itinst] [data-mus="${k}"]`).click(); await P.locator('[data-itinst] [data-mus="fb"]').fill('Cura 2'); await P.locator('[data-itinst] [data-mus="fb"]').blur(); await P.locator('[data-itinst]').scrollIntoViewIfNeeded(); await foto('instrumento');
+  z = await P.evaluate(() => S.personagens[0].itens[0]); ok(z.inst && z.inst.c.join('') === 'bag' && z.inst.n === 3 && z.inst.g === 'acao' && z.inst.e === 'efeito' && z.inst.ef.b === 'Cura 2' && z.troca === 'Instrumento', 'o instrumento guardado: ' + JSON.stringify(z.inst));
+  await P.locator('[data-itemed="al"]').first().click(); await w(300); ok(/3 notas/.test(await P.locator('.itinstv').innerText()), 'o cartão mostra as notas'); await foto('cartao');
+  ok(!errs.length, 'sem erros: ' + errs.join(' | ')); await t.close(); end();
+})().catch(e => { console.error(e); process.exit(1); });

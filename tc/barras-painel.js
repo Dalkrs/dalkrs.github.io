@@ -981,31 +981,6 @@ classe({ id: 'alquimista', arvore: 'Alquimista', barra: 'Toxicidade', cor: '#B7D
     'Chuva de Poções': AREA('cura', 3, 1), 'Bomba de Napha': AREA('nevasca', 2, 1), 'Barragem': AREA('fogo', 1, 1, { n: 4 }), 'A Grande Explosão': AREA('fogo', 3, 1), 'Grande Ferrugem': AREA('acida', 3, 1) }
 });
 
-/* ---------------- Bardo: a Música e o ritmo ---------------- */
-const ACOES_BARDO = { cancao: ['@nota', 'Canção'], danca: ['@espiral', 'Dança'], palavra: ['@balao', 'Palavra'], golpe: ['@impacto', 'Golpe'] };
-classe({ id: 'bardo', arvore: 'Bardo', barra: 'Ritmo', cor: '#F2B544', glifo: '@nota', inicio: 5,
-  patamares: [[5, 'Compasso', 'a Música alcança +2 cédulas'], [10, 'Refrão', 'pode manter duas Músicas'], [15, 'Crescendo', 'a próxima Música entra com +1 tier no efeito']],
-  risco: ['Plateia Inteira', 'você não se esconde e todo inimigo sabe onde está'],
-  est: () => ({ musica: [], acao: null, ultima: null }),
-  marcas: () => Object.entries(ACOES_BARDO).map(([k, [g, n]]) => ({ k, glifo: g, rotulo: 'Ação do turno: ' + n, dica: 'variar a ação enche +2' })),
-  marcasOpc: { raio: 56, r: 16, inicio: -45 },
-  ativo: (s, k) => s.acao === k,
-  arte(s){ return `<path d="M100 132V84L130 78V124" fill="none" stroke="${this.cor}" stroke-width="3"/><circle cx="94" cy="132" r="7" fill="${this.cor}"/><circle cx="124" cy="126" r="7" fill="${this.cor}"/>`; },
-  tocar(s, k, ctx){
-    if (s.acao) return ctx.aviso('A ação deste turno já foi marcada.');
-    s.acao = k;
-    if (s.ultima && s.ultima !== k) ctx.ganhar(2, 'variou a ação'); else ctx.log(`${ctx.nome}: ${ACOES_BARDO[k][1]}${s.ultima === k ? ' de novo (não enche)' : ''}.`);
-  },
-  aoComecarTurno(s){ if (s.acao) s.ultima = s.acao; s.acao = null; },
-  aoUsar(s, h, ctx){ if ((h.usos || []).includes('postura')){ const lim = ctx.v >= 10 ? 2 : 1; s.musica = s.musica.filter(m => m !== h.nome).concat(h.nome).slice(-lim); ctx.log(`Toca agora: ${s.musica.join(' e ')}.`); } },
-  acoes(s){ return s.musica.length ? `<button type="button" data-a="parar">A Música parou</button><button type="button" class="gasta" data-a="interrompido" title="Atordoado, silenciado ou derrubado: −4">Fui interrompido (−4)</button>` : ''; },
-  acao(s, a, ctx){ if (a === 'parar'){ s.musica = []; ctx.log(`A Música de ${ctx.nome} para.`); } if (a === 'interrompido'){ s.musica = []; ctx.perder(4, 'interrompido'); } },
-  linhaEstado: s => (s.musica.length ? `<b>Tocando: ${esc(s.musica.join(' e '))}</b> <em>· manter custa o movimento</em>` : '<em>Nenhuma Música tocando.</em>') + (s.ultima ? `<br><em>A última ação foi ${ACOES_BARDO[s.ultima][1]}.</em>` : ''),
-  ganhos: [{ c: 'Aliado acertou com a Música', v: 2, bloq: s => !s.musica.length && 'Só com uma Música tocando.' }, { c: 'Inimigo falhou contra você', v: 1 }],
-  selo: s => (s.musica.length ? '♪' : null),
-  mapa: { 'Dança da Tempestade': AREA('vento', 2, 1), 'Canção de Ninar': AREA('esporos', 3, 1) }
-});
-
 /* ---------------- Shaji: Distraído ---------------- */
 classe({ id: 'shaji', arvore: 'Shaji', barra: 'Malandragem', cor: '#D99A5B', glifo: '@moedas', inicio: 5,
   patamares: [[5, 'Briga Esquentou', 'pegar um objeto para Arma Improvisada não gasta ação'], [10, 'Mão Leve', 'furtar na luta gasta só a ação de movimento'], [15, 'Golpe de Mestre', 'o próximo golpe em alvo Distraído é crítico']],
@@ -1182,7 +1157,7 @@ const lacosDe = () => [];
 const ARVORES = {
   samurai: ['a_samurai'], ninja: ['a_ninja'], barbaro: ['a_barbaro'], espadachim: ['a_espadachim'], monge: ['a_monge'], aegis: ['a_aegis'],
   arqueiro: ['a_arqueiro'], mago: ['a_mago'], feiticeiro: ['a_feiticeiro'], necromante: ['a_necromante'], druida: ['a_druida'],
-  sacerdote: ['a_sacerdote'], artifice: ['a_artifice'], alquimista: ['a_alquimista'], ferreiro: ['a_ferreiro'], bardo: ['a_bardo'], shaji: ['a_shaji'],
+  sacerdote: ['a_sacerdote'], artifice: ['a_artifice'], alquimista: ['a_alquimista'], ferreiro: ['a_ferreiro'], shaji: ['a_shaji'],
   karema: ['a_kare_ma'], cartomante: ['a_cartomante'], vampiro: ['a_vampiro'], lobisomem: ['a_lobisomem'], kitsune: ['a_kitsune'], nirus: ['a_kitsune_nirus'], ayto: ['a_kitsune_ayto']
 };
 /* (lote 238) A Mana: a energia de todas as classes, de 0 a 20. Começa em 4 (lote 290; a classe especial e o personagem especial têm o deles), ganha +2 no

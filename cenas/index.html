@@ -2282,12 +2282,44 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .rgv-cab { flex-wrap: wrap; } .rgv-cab b { flex: 1; } .rgv-cab small { order: 9; flex: 1 0 100%; margin-top: -6px; }
 /* (lote 495) o turno que joga na faixa, em quem tem mais de um por rodada */
 .band-f { position: relative; } .band-k { position: absolute; right: -5px; bottom: -4px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--raised); color: var(--fg); font: 700 11px/14px var(--ui); }
+/* (lote 505) a partitura do bardo */
+.ptt { position: absolute; left: 12px; bottom: 108px; z-index: 5; width: min(560px, calc(100% - var(--pb-w, 0px) - 26px)); min-width: 226px; box-sizing: border-box; display: grid; gap: 9px; padding: 10px 12px; background: #16191F; color: #ECE7DC; border: 3px solid #C8A24A; box-shadow: 0 8px 0 #0006; font: 400 14px/1.35 var(--ui); }
+.ptt-cab, .ptt-lin, .ptt-toca, .ptt-mus { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.ptt-cab > b { font: 600 17px/1.2 var(--display, Georgia, serif); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptt-casas { display: inline-flex; gap: 4px; padding: 5px 7px; background: repeating-linear-gradient(#e8d6a8 0 6px, #b9a273 6px 7px); }
+.ptt-n { display: inline-grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; background: color-mix(in srgb, var(--mc, #888) 28%, #20242c); border: 2px solid var(--mc, #888); }
+.ptt-n.vazia { background: #16191f30; border: 2px dashed #16191f70; }
+.ptt-n svg { display: block; }
+.ptt-esc .ptt-n { outline: 3px solid #4FC3D6; }
+.ptt-b { font: inherit; font-weight: 600; color: inherit; background: #20242C; border: 2px solid #4a5262; min-height: 36px; padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.ptt-b:hover:not(:disabled) { border-color: #C8A24A; }
+.ptt-b:focus-visible, .ptt select:focus-visible { outline: 3px solid #4FC3D6; outline-offset: 2px; }
+.ptt-b:disabled { opacity: .5; cursor: default; }
+.ptt-lug { padding: 0; min-height: 0; border-color: #4FC3D6; }
+.ptt-x { margin-left: auto; min-width: 36px; justify-content: center; }
+.ptt-cor { min-height: 42px; padding: 3px 11px 3px 5px; }
+.ptt-inst { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ptt-inst select { font: inherit; font-weight: 600; color: inherit; background: #20242C; border: 2px solid #4a5262; min-height: 36px; max-width: 150px; }
+.ptt-av { font-size: 13px; color: #c3c9d4; }
+.ptt-mus { max-height: 132px; overflow-y: auto; align-items: stretch; }
+.ptt-m { flex-direction: column; align-items: flex-start; gap: 4px; padding: 5px 9px; }
+.ptt-m.quase { opacity: .85; border-color: #8a7a4a; }
+.ptt-m.bate { opacity: 1; background: #5a4417; border-color: #ffd76a; animation: pttAcende 1.1s steps(2) infinite; }
+.ptt-seq { display: inline-flex; gap: 2px; }
+.ptt-seq .ptt-n { width: 20px; height: 20px; }
+.ptt-seq .ptt-n.ja { outline: 2px solid #ffd76a; }
+.ptt-m small { font-weight: 400; opacity: .85; }
+@keyframes pttAcende { 50% { border-color: #fff3c0; } }
+@media (prefers-reduced-motion: reduce) { .ptt-m.bate { animation: none; } }
+@media (max-width: 760px) { .ptt { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 46vh; overflow-y: auto; } }
+.ptt { container-type: inline-size; }
+@container (max-width: 340px) { .ptt-cab, .ptt-lin, .ptt-toca, .ptt-mus { gap: 5px; } .ptt-casas { gap: 2px; padding: 4px; } .ptt-casas .ptt-n { width: 24px; height: 24px; } .ptt-b { font-size: 13px; padding: 2px 7px; } .ptt-cor { padding: 2px 7px 2px 3px; } .ptt-mus { max-height: 104px; } }
 </style>
 </head>
 <body>
 <script src="../tc/ponte.js?v=27"></script>
 <script src="../tc/dice.js?v=6"></script>
-<script src="../tc/rules.js?v=47"></script>
+<script src="../tc/rules.js?v=48"></script>
 <script src="../tc/tags.js?v=4"></script>
 <script src="../tc/bestiario.js?v=6"></script>
 <script src="../tc/sede.js?v=3"></script>
@@ -2297,10 +2329,11 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/simbolos.js?v=2"></script>
 <script src="../tc/caudas.js?v=5"></script>
 <script src="../tc/ferimentos.js?v=2"></script>
-<script src="../tc/barras-painel.js?v=34"></script>
+<script src="../tc/barras-painel.js?v=35"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=43"></script>
+<script src="../tc/habilidades.js?v=44"></script>
+<script src="../tc/musica.js?v=1"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2927,6 +2960,8 @@ function kitLimpo(k) {
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
   return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
 }
+// (lote 505) a partitura do bardo em cima do token: l as notas (letras de TC.musica; x a coringa), cb o combate delas
+const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcx]{1,6}$/.test(n.l) ? { l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null } : null);
 /* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
    tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
    token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
@@ -3695,6 +3730,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas
     if (t.cau !== undefined) { const v = typeof Caudas !== 'undefined' ? Caudas.limpa(t.cau) : null; if (v) t.cau = v; else delete t.cau; }
@@ -19868,6 +19904,8 @@ const Fichas = (() => {
        pôs à mão num token sem nada na ficha fica como está. */
     if (!t.resM) { const F = window.TC.ferimentos, q = sangramentoDa(l), v = F.limpo(q);
       if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
+    // (lote 505) as notas da partitura, para a mesa ver em cima do token
+    { const e = l.estado && l.estado.nt, nt = ntLimpo(e && { l: Array.isArray(e.l) ? e.l.join('') : '', cb: e.cb }); if (JSON.stringify(nt) !== JSON.stringify(ntLimpo(t.nt))) p.nt = nt || undefined; }
     return Object.keys(p).length ? p : null;
   }
   const falta = t => !!remendo(t);
@@ -20801,6 +20839,7 @@ const Fichas = (() => {
           if (x.man > 0) o.man = x.man;   // (lote 241) o encantamento que se mantém
           // (lote 243) a recarga (e o que já foi gasto), a reação, o pré-requisito, o combo e o ícone
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
+          if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
@@ -20819,10 +20858,23 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
+    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) est.nt = Mu.lancar(h, Mu.ler(e, ctx)); }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     P.gravar(charId, { estado: est });
     return { subiu: r.subiu };
+  }
+  /* (lote 505) O bardo: os instrumentos da ficha e a partitura (estado.nt; as contas são de TC.musica). ctx = { cb, r }.
+     → { mao (o que está na mão, ou null), todos: [{ id, nome, on, inst }], s (a partitura), pode (mexe nela) } ou null */
+  function musica(charId, ctx) {
+    const Mu = window.TC && window.TC.musica, l = get(charId); if (!Mu || !l) return null;
+    const mao = Mu.naMao(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: Mu.doItem(it) });
+    return { mao: mao ? de(mao) : null, todos: Mu.itensDe(l.ficha).map(de), s: Mu.ler(l.estado, ctx), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
+  }
+  function gravarMusica(charId, s) {
+    const l = get(charId); if (!P || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return false;
+    P.gravar(charId, { estado: Object.assign({}, l.estado || {}, { nt: s }) }); if (on) syncAll(charId);
+    return true;
   }
   /* (lote 243) A chave do dia de hoje no mundo (o calendário do mestre), para a recarga "por dia de jogo"; null sem ele */
   function diaDeHoje() {
@@ -20884,7 +20936,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -25798,6 +25850,7 @@ const Render = (() => {
     const cx = t.x + s / 2;
     c.save();
     if (t.hidden) c.globalAlpha = 0.6;
+    if (t.nt) Partitura.desenhar(c, t, sc, px);      // (lote 505) as notas do bardo
     if (t.kit) KitTok.desenhar(c, t, cx, t.y + s / 2, s / 2, px);      // (lote 387) as poções que ele tem (bolinhas em cima)
 
     // Condições, numa fileira na base do token; as que têm contador vêm primeiro
@@ -71200,7 +71253,8 @@ const PainelBarras = (() => {
     return { cb: tn && tn.on ? (tn.cid || 'cb') : null, r: (tn && tn.round) || 1, dia: Fichas.diaDeHoje ? Fichas.diaDeHoje() : null };
   }
   // o que trava a habilidade agora: o pré-requisito que falta, ou a recarga
-  function travaDe(h, ctx) {
+  function travaDe(h, ctx, char) {
+    if (h.nt && char && Fichas.musica) { const m = Fichas.musica(char, ctx), q = m && window.TC.musica.trava(h.nt, m.s.l); if (q) return q; }      // (lote 505) a música pede as notas na partitura
     if (h.req && h.reqOk === false) return 'Precisa ter antes: ' + h.req + '.';
     const Hb = window.TC && window.TC.habilidades;
     if (h.rec && Hb && Hb.recLivre) { const r = Hb.recLivre(h, h.rc, ctx); if (!r.ok) return r.falta; }
@@ -71230,11 +71284,11 @@ const PainelBarras = (() => {
       if (h.forma && norma(h.forma) !== formaAgora) continue;
       const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
-      const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
+      const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? trava : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
   }
@@ -71309,10 +71363,10 @@ const PainelBarras = (() => {
       // (lote 330) o personagem não tem NENHUMA das barras do custo: aparece travada, com o aviso
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
-      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : '';
+      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt ? travaDe({ nt: h.nt }, ctxRec(), t.char) : '';
       out.push({ m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
-        custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
+        custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio && !semBarra, falta: h.od.cheio ? semBarra : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
     return out;
   }
@@ -71413,7 +71467,7 @@ const PainelBarras = (() => {
     // (lote 185) a habilidade que age no mapa (TC.habsAcoes): a mira, e o que ela faz; o mapa antigo por nome fica de fora
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
-      if (typeof HabAcao === 'undefined' || !h || !tok) return false;
+      if (typeof HabAcao === 'undefined' || !h || !tok || h.bloq) return false;      // (travada: o painel diz por quê)
       // (lote 329) o custo com mais de uma barra: "ou" (quem usa escolhe agora) e "e" (todas descem juntas)
       if (h.cm && h.cm.k && Array.isArray(h.cm.mais) && !h._pago) {
         // a outra barra: uma do painel, ou uma barra do token (a Vida fica no token)
@@ -71664,6 +71718,13 @@ const PainelBarras = (() => {
     fazer();
     return true;
   }
+  // (lote 505) a música lançada pela partitura: o mesmo caminho do painel
+  function lancarHab(tokId, hid) {
+    const t = Store.get('tokens', tokId), a = t && atorDe(t); if (!a) return false;
+    for (let bi = 0; bi < a.barras.length; bi++) { const i = (a.barras[bi].habs || []).findIndex(h => h.hid === hid && !h.od); if (i >= 0) { const r = usarReacao(tokId, bi, i); if (a.aviso) toast(a.aviso, { key: 'partitura' }); return r; } }
+    if (!(a.unicas || []).some(u => u.hid === hid && !u.od)) return false;
+    usarUnica(a, hid); if (a.avisoU) toast(a.avisoU, { key: 'partitura' }); render(); return true;
+  }
   const pertoDe = (sc, a, b) => { const c = sc.cell, ax = a.x + a.size * c / 2, ay = a.y + a.size * c / 2, bx = b.x + b.size * c / 2, by = b.y + b.size * c / 2;
     return Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= ((a.size + b.size) / 2 + 1) * c + 1; };
   // o que muda no mapa (Store 'live', com o estado de antes): a Vida que desce, o aliado que cai, o inimigo que chega
@@ -71705,7 +71766,7 @@ const PainelBarras = (() => {
     els.set(chave, el);
     return el;
   }
-  const assinatura = (ator, o) => JSON.stringify([ator.nome, ator.aberto, ator.aba, ator.passAberto, (ator.passivas || []).map(g => g.itens.length), (ator.unicas || []).map(u => [u.id, u.nome, u.desc, u.custo, u.falta]), ator.barras.map(b => [b.def.id, b.v, b.min, b.max, P0g()(b), (b.habs || []).filter(h => /^Voltar · /.test(h.nome)).length]), o.papel, o.desfazer, o.esconder]);
+  const assinatura = (ator, o) => JSON.stringify([ator.char && Fichas.musica ? ((Fichas.musica(ator.char, ctxRec()) || {}).s || {}).l : 0, ator.nome, ator.aberto, ator.aba, ator.passAberto, (ator.passivas || []).map(g => g.itens.length), (ator.unicas || []).map(u => [u.id, u.nome, u.desc, u.custo, u.falta]), ator.barras.map(b => [b.def.id, b.v, b.min, b.max, P0g()(b), (b.habs || []).filter(h => /^Voltar · /.test(h.nome)).length]), o.papel, o.desfazer, o.esconder]);
   function opcoes(ator) {
     const gm = isGM();
     return {
@@ -71737,6 +71798,7 @@ const PainelBarras = (() => {
         for (const t of meus(sc)) { const a = atorDe(t); if (a) ativos.push(a); }
       }
     }
+    Partitura.render(sc);      // (lote 505)
     // o aberto primeiro (embaixo, no canto); as moedas em cima dele
     ativos.sort((a, b) => (a.aberto === b.aberto ? 0 : a.aberto ? 1 : -1));
     const ficam = new Set(), ordem = [];
@@ -72048,6 +72110,7 @@ const PainelBarras = (() => {
   function pagouFaixa(p) {
     const pend = pendFaixa.get(p.pid); if (!pend) return;
     pendFaixa.delete(p.pid);
+    if (pend.troca) { Partitura.pegou(pend, p.ok, Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)))); return; }      // (lote 505) a troca de instrumento
     if (!p.ok) { toast(`O mestre recusou ${String(pend.nome).replace(/ · .*$/, '')}: nada foi gasto.`, { key: 'hab-ped' }); return; }
     const t = Store.get('tokens', pend.tok), P0 = PB(); if (!t || !P0) return;
     const ator = atorDe(t), b = ator && ator.barras.find(x => x.def.id === pend.b), i = b ? (b.habs || []).findIndex(x => x.id === pend.hid) : -1;
@@ -72067,7 +72130,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { lancarHab, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
@@ -74676,6 +74739,112 @@ const KitTok = (() => {
     ctx.restore();
   }
   return { preparar, escolher, secao, desenhar, cor };
+})();
+/* (lote 505) A PARTITURA DO BARDO — as notas que ele tocou, em ordem, no pé da tela.
+   Quem tem um instrumento com notas (it.inst na ficha) vê a tira: as casas das notas, os botões das cores do instrumento
+   que está na mão, e as músicas (as habilidades com notas), que acendem quando a partitura bate. A mesa vê as notas em
+   cima do token (t.nt). As contas são de TC.musica; o que foi tocado fica na ficha (estado.nt) até o fim da luta. */
+const Partitura = (() => {
+  const Mu = () => window.TC && window.TC.musica;
+  const TOM = { b: 523.25, z: 392, a: 587.33, v: 329.63, r: 440, g: 659.25, c: 261.63, x: 783.99 };
+  let el = null, aberta = null, modo = null, ass = '', esperando = null;      // modo: 'troca' (escolhendo a nota que muda) ou o lugar dela
+  const falas = new Map();
+  let ac = null;
+  function som(k) {
+    try { const S = window.TinySom || (window.top && window.top.TinySom), p = S && S.pref ? S.pref() : null; if (!p || !p.on || !TOM[k]) return;
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime;
+      for (const [m, v, d] of [[1, 0.5, 0.7], [2, 0.16, 0.4]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = TOM[k] * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * p.vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.05); }
+    } catch (e) { /* sem som */ }
+  }
+  // a mesa lê o que foi tocado: as notas seguidas viram uma linha só
+  function falar(t, titulo) { try { const T = window.TC && window.TC.ponte; if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: '', total: null, char: t.char || null, oculto: !!(t.hidden || t.showName === false), dd: [] }); } catch (e) { /* sem a mesa */ } }
+  function tocou(t, inst, k, acao, ef) {
+    const f = falas.get(t.id) || { l: [], ac: 0, ef: [] }; f.l.push(k); if (acao) f.ac++; if (ef) f.ef.push(Mu().nome(k).toLowerCase() + ': ' + ef);
+    clearTimeout(f.h); f.h = setTimeout(() => { falas.delete(t.id); falar(t, `${tokName(t)} tocou ${Mu().texto(f.l)} (${inst})${f.ac ? ` · ${f.ac} ${f.ac > 1 ? 'ações' : 'ação'}` : ''}.`); f.ef.forEach(x => falar(t, `${tokName(t)} · nota ${x}.`)); }, 1500); falas.set(t.id, f);
+  }
+  const musicas = char => { try { return (Fichas.habilidades(char) || []).filter(h => h.nt && h.tipo !== 'Passivo'); } catch (e) { return []; } };
+  const ctx = () => PainelBarras.ctxRec();
+  const tem = t => { if (!t || !t.char || !Fichas.musica) return null; const m = Fichas.musica(t.char, ctx()); return m && m.pode && (m.todos.length || m.s.l.length || musicas(t.char).length) ? m : null; };
+  // de quem é a tira: o jogador, o personagem dele; o mestre, o token selecionado (ou o da vez) que é de um bardo
+  function quem(sc) {
+    if (!Mu() || !sc) return null;
+    const vez = PainelBarras.daVez(sc);
+    if (!isGM()) { const l = PainelBarras.meus(sc).filter(tem); return l.find(t => vez.some(x => x.id === t.id)) || l[0] || null; }
+    const sel = selOf('tokens'), a = sel.length === 1 && tem(sel[0]) ? sel[0] : null;
+    return a || vez.find(t => !deJog(t) && tem(t)) || null;
+  }
+  const deJog = t => !!t.owner;
+  // na luta com ordem, só na vez dele (o mestre pode sempre; quem está fora da ordem também)
+  function naVez(t) { const sc = Store.scene(), tn = sc.turn; return isGM() || !tn || !tn.on || !inTurn(tn, t.id) || PainelBarras.daVez(sc).some(x => x.id === t.id); }
+  function grava(t, s) { modo = null; if (!Fichas.gravarMusica(t.char, s)) { UI.toast('Não deu para gravar: esta ficha não é sua.'); return; } PainelBarras.render(); render(Store.scene(), true); }
+
+  /* trocar de instrumento: fora da luta é de graça; na luta, o mestre diz quanto custa na hora */
+  function trocar(t, id) {
+    const m = tem(t), novo = m && m.todos.find(x => x.id === id); if (!novo || novo.on) return;
+    const at = PainelBarras.atorDe(t), b = at && (at.barras.find(x => x.def.id === 'mana') || at.barras[0]), nome = 'Trocar para ' + novo.nome;
+    const pend = { tok: t.id, troca: id, nome, ref: b ? b.ref : null };
+    if (!ctx().cb) return pega(pend, 0);
+    const fx = { b: b ? b.def.barra : 'custo', min: 0, max: Math.max(1, b ? (b.max != null ? b.max : b.def.max) : 20) };
+    if (isGM()) { PainelBarras.escolherCusto(nome, fx, b ? b.v : fx.max, v => pega(pend, v)); return; }
+    const pid = uid('fx'); PainelBarras.pendFaixa.set(pid, pend);
+    const ok = Nuvem.usarHab && Nuvem.usarHab({ t: 'hab', de: t.id, hab: { id: 'inst:' + id, nome, grau: 1, texto: (m.mao ? `Guarda ${m.mao.nome} e pega ${novo.nome}. ` : '') + Mu().textoInst(novo.inst) }, fx: Object.assign({ pid }, fx), alvos: [] });
+    if (!ok) { PainelBarras.pendFaixa.delete(pid); UI.toast('A mesa precisa estar no ar para pedir a troca ao mestre.', { key: 'partitura' }); return; }
+    esperando = t.id; UI.toast(`${nome}: o pedido foi ao mestre. Ele diz quanto custa.`, { key: 'partitura', long: true }); render(Store.scene(), true);
+  }
+  function pega(pend, v) {
+    const t = Store.get('tokens', pend.tok); if (!t) return;
+    const r = Fichas.equipar(t, pend.troca, true); if (!r.ok) { UI.toast(r.error || 'Não deu para trocar.'); return; }
+    // (um instrumento sem grupo de troca: os outros são guardados aqui)
+    const m = Fichas.musica(t.char, ctx()); if (m) for (const x of m.todos) if (x.id !== pend.troca) { const l = Fichas.get(t.char), it = l && (l.ficha.itens || []).find(y => String(y.id) === x.id); if (it && it.equipado !== false) Fichas.equipar(t, x.id, false); }
+    if (v > 0 && pend.ref) { const at = PainelBarras.atorDe(Store.get('tokens', t.id)), b = at && at.barras.find(x => x.ref === pend.ref); if (b) { b.v = Math.max(b.min != null ? b.min : 0, b.v - v); PainelBarras.gravar(at, 'Trocar de instrumento'); } }
+    falar(t, `${tokName(t)}: ${pend.nome}${v ? ` (−${v})` : ''}.`); modo = null; PainelBarras.render(); render(Store.scene(), true);
+  }
+  // a resposta do mestre
+  function pegou(pend, ok, v) { esperando = null; if (!ok) { UI.toast(`O mestre recusou: ${pend.nome}.`, { key: 'partitura' }); render(Store.scene(), true); return; } pega(pend, v); }
+
+  const nota = (k, px) => { const n = h('span', { class: 'ptt-n' + (k ? '' : ' vazia') }); if (k) { n.style.setProperty('--mc', Mu().info(k)[2]); n.title = Mu().nome(k); n.innerHTML = Mu().icone(k, px || 22); } return n; };
+  function render(sc, ja) {
+    const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
+    if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } if (st) st.classList.remove('ptt-on'); return; }
+    const cx = ctx(), L = musicas(t.char), vez = naVez(t), M = Mu(), i = m.mao && m.mao.inst, abre = aberta == null ? true : aberta;
+    const na = JSON.stringify([t.id, tokName(t), m, L.map(q => [q.id, q.nome, q.nt, q.custo, q.grau]), vez, abre, modo, esperando, cx.cb, document.body.dataset.pcta]);
+    if (!ja && na === ass && el && el.isConnected) return; ass = na;
+    const s = m.s, p = M.podeTocar(i, s), pe = M.podeEspecial(i, s), foco = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ptt') : null;
+    const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'ptt-b ' + cls, 'data-ptt': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
+    if (!el || !el.isConnected) { el = h('section', { class: 'ptt', 'aria-label': 'Partitura' }); st.appendChild(el); }
+    st.classList.add('ptt-on'); el.classList.toggle('fechada', !abre);
+    const cab = h('div', { class: 'ptt-cab' }, h('b', { text: tokName(t) }), h('div', { class: 'ptt-casas', role: 'img', 'aria-label': 'Partitura: ' + (M.texto(s.l) || 'vazia') },
+      Array.from({ length: M.MAX }, (_, j) => (modo === 'troca' && s.l[j] ? bt('lug' + j, 'ptt-lug', true, () => { modo = j; render(Store.scene(), true); }, 'Mudar esta nota', nota(s.l[j])) : h('span', { class: modo === j ? 'ptt-esc' : null }, nota(s.l[j]))))),
+      bt('del', '', vez && s.l.length > 0, () => grava(t, M.apagar(s)), 'De graça, no seu turno', 'Apagar a última'), s.l.length > 1 ? bt('limpa', '', vez, () => grava(t, M.apagar(s, s.l.length)), 'De graça, no seu turno', 'Limpar') : null,
+      bt('abre', 'ptt-x', true, () => { aberta = !abre; render(Store.scene(), true); }, abre ? 'Recolher' : 'Abrir', abre ? '▾' : '▴'));
+    const corpo = [];
+    if (abre) {
+      const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : 'Nenhum instrumento com notas na ficha.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
+      const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor', vez && modo !== 'troca' && (escolhe || p.ok), () => {
+        if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(k); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
+        const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(k); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
+      }, 'Tocar a nota ' + M.nome(k).toLowerCase(), nota(k, 24), h('span', { text: M.nome(k) }))),
+        ['troca', 'coringa', 'repete'].includes(i.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo != null), () => { if (i.e === 'troca') { modo = modo == null ? 'troca' : null; render(Store.scene(), true); return; } const r = M.especial(i, s); if (r.ok) { const k = r.s.l[r.s.l.length - 1]; som(k); falar(t, `${tokName(t)} ${i.e === 'repete' ? 'repetiu a nota ' + M.nome(k).toLowerCase() : 'tocou uma nota coringa'} (${m.mao.nome}).`); grava(t, r.s); } }, pe.falta || M.ESPECIAIS.find(x => x[0] === i.e)[2], modo != null ? 'Cancelar' : M.ESPECIAIS.find(x => x[0] === i.e)[1]) : null) : null;
+      corpo.push(h('div', { class: 'ptt-lin' }, m.todos.length ? h('label', { class: 'ptt-inst' }, h('span', { text: 'Na mão' }), h('select', { 'data-ptt': 'inst', disabled: !vez || esperando === t.id ? true : null, onchange: ev => trocar(t, ev.target.value) }, m.mao ? null : h('option', { value: '', text: 'nenhum', selected: true }), m.todos.map(x => h('option', { value: x.id, text: x.nome, selected: x.on ? true : null })))) : null, toca, h('span', { class: 'ptt-av', role: 'status', text: esperando === t.id ? 'Esperando o mestre dizer o custo da troca.' : aviso })));
+      if (L.length) corpo.push(h('div', { class: 'ptt-mus' }, L.map(q => [q, M.situacao(q.nt, s.l)]).sort((a, b) => (b[1].bate - a[1].bate) || (b[1].comeca - a[1].comeca) || a[0].nt.length - b[0].nt.length).map(([q, z]) => bt('m' + q.id, 'ptt-m' + (z.bate ? ' bate' : z.comeca && s.l.length ? ' quase' : ''), z.bate, () => { const id = t.id; if (!PainelBarras.lancarHab(id, q.id)) UI.toast(`${q.nome}: este personagem precisa de uma classe com Mana na ficha.`, { key: 'partitura' }); setTimeout(() => render(Store.scene(), true), 60); }, z.bate ? 'Lançar' : M.trava(q.nt, s.l),
+        h('span', { class: 'ptt-mn', text: q.nome }), h('span', { class: 'ptt-seq' }, q.nt.map((k, j) => { const n = nota(k, 14); if (!z.bate && z.comeca && j < s.l.length) n.classList.add('ja'); return n; })), q.custo && q.custo.v ? h('small', { text: window.TC.habilidades.custoTxt(q.custo) }) : null))));
+    }
+    el.replaceChildren(cab, ...corpo);
+    if (foco) { const n = el.querySelector(`[data-ptt="${foco}"]`); if (n && !n.disabled) n.focus({ preventScroll: true }); }
+  }
+
+  /* no mapa: a tirinha de notas em cima do token (todos veem) */
+  const imgs = new Map();
+  function img(k) { let im = imgs.get(k); if (im) return im.complete && im.naturalWidth ? im : null; const s = Mu() && Mu().icone(k, 40); if (!s) return null; im = new Image(); im.onload = () => Render.request(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); imgs.set(k, im); return null; }
+  function desenhar(c, t, sc, px) {
+    const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null; if (!t.nt || (t.nt.cb || null) !== cb) return;
+    const s = t.size * sc.cell, q = clamp(s * 0.26, 11 * px, 20 * px), L = [...t.nt.l], w = L.length * (q + 2 * px) + 4 * px, x0 = t.x + s / 2 - w / 2, y0 = t.y - q - (t.barVis !== 'none' && (t.bars || []).some(b => b.on) ? 30 : 9) * px;
+    c.save(); c.fillStyle = '#16191f'; c.fillRect(x0 - px, y0 - px, w + 2 * px, q + 6 * px); c.fillStyle = '#e8d6a8'; c.fillRect(x0, y0, w, q + 4 * px);
+    c.fillStyle = 'rgba(60,40,20,.35)'; for (let i = 0; i < 4; i++) c.fillRect(x0, y0 + (i + 1) * (q + 4 * px) / 5, w, Math.max(px, 0.6));
+    c.imageSmoothingEnabled = false; L.forEach((k, i) => { const im = img(k); if (im) c.drawImage(im, x0 + 3 * px + i * (q + 2 * px), y0 + 2 * px, q, q); });
+    c.restore();
+  }
+  return { render, desenhar, pegou, trocar, quem };
 })();
 /* ---------------------------------------------------------------
    10i6. OS TOKENS VIVOS (lote 391): vermes, cobras, nagas e chefes com tentáculos
@@ -81260,7 +81429,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

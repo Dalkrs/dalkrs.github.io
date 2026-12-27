@@ -18,6 +18,7 @@ const bibIni = JSON.stringify([H.molde(Object.assign({ id: 'hm_caixa', autor: 'm
   await P.goto(t.base + 'fichas/?habilidades', { waitUntil: 'load' }); await w(1200);
   await P.locator('button', { hasText: /Nova habilidade/ }).first().click(); await w(400); await P.fill('.wz-nome', 'Marionete: Zanni');
   await vai('[data-wz="ef"][data-v="inv"]'); await top().locator('[data-wz="ef"][data-v="inv"]').click(); await w(200); await P.fill('[data-wzt="invnome"]', 'Zanni');
+  await vai('[data-wz="acnova"]'); await top().locator('summary', { hasText: 'Armadilhas prontas' }).click();      // (lote 506) a tela das habilidades da invocação
   await top().locator('[data-wz="acmod"]', { hasText: 'Armadilha de Urso' }).click(); await w(200);
   await P.selectOption('[data-acof]', 'hm_caixa'); await w(200);
   await top().locator('[data-wz="acg"][data-v="1:2"]').click(); await w(150);

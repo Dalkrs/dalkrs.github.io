@@ -23,10 +23,12 @@ const estado = JSON.stringify({ v: 1, cfg: R.cfgPadrao(), personagens: [Object.a
   ok(await P.locator('[data-numin="svd"]').count() === 1, 'as rodadas aparecem');
   await P.locator('[data-wz="ef"][data-v="inv"]').click(); await w(200);
   await P.fill('[data-wzt="invnome"]', 'Arlequim');
+  await P.locator('[data-wzvai]').click(); await w(200);      // (lote 506) a tela dos atributos
   await P.locator('[data-wz="iak"][data-v="jogador"]').click(); await w(200);
   await P.locator('[data-wz="iaf"][data-v="FOR:CAN"]').click(); await w(150);
   await P.fill('[data-numin="iajFOR"]', '20'); await P.press('[data-numin="iajFOR"]', 'Enter'); await w(100);
   await P.locator('[data-wz="iaf"][data-v="DES:"]').click(); await w(150);
+  await P.locator('[data-wzvai]').click(); await w(200);
   await P.locator('[data-wz="ikadd"]').click(); await w(150);
   await P.fill('[data-wzt="ikn0"]', 'Lâmina');
   await P.locator('[data-wz="ikk"][data-v="0:magia"]').click(); await w(150);

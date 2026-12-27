@@ -73,7 +73,7 @@ const estado = JSON.stringify({ v: 1, cfg, bib, personagens: [dain], situacoes: 
     ok(/fraco/.test(await m.locator('[data-tier="d"][data-v="1"]').innerText()) && /devastador/.test(await m.locator('[data-tier="d"][data-v="5"]').innerText()), '(lote 230) os tiers com nome (I fraco … V devastador)');
     await clic('[data-wz="ef"][data-v="inv"]'); await m.locator('[data-wzt="invnome"]').fill('Redemoinho'); await clic('[data-num="invn"][data-d="1"]');
     await foto('l228-passo-faz');
-    await vai();
+    await vai(); await vai(); await vai();      // (lote 506) as duas telas da invocação ficam no meio
     ok(await m.locator('[data-wz="mira"][data-v="alvo"].on').count() === 1, '(lote 230) com Dano, “Onde pega” já começa em Um alvo');
     await clic('[data-wz="mira"][data-v="alvo"]'); await clic('[data-num="al"][data-d="-1"]', 2);
     await clic('[data-wz="forma"][data-v="cone"]'); await clic('[data-num="r"][data-d="1"]', 2);

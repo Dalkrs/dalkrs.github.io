@@ -40,6 +40,7 @@
   const MAX_ITENS = 400, MAX_LOJA = 120, MAX_ING = 12;
 
   /* ---------------- normalizar ---------------- */
+  const musica = () => (typeof window !== 'undefined' && window.TC && window.TC.musica) || (typeof require === 'function' ? require('./musica.js') : null);
   function numeros(o, chaves) {
     const out = {};
     if (!ehObj(o)) return out;
@@ -65,6 +66,8 @@
       if (['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(e.atr)) o.equip.atr = e.atr;
       // (lote 122) a arma de arremesso (Kunai, Shuriken…): vem numa pilha de tantas; na ficha, arremessar gasta 1
       const pl = inteiro(e.pilha, 0, 999, 0); if (pl) o.equip.pilha = pl;
+      // (lote 505) o instrumento do bardo
+      if (e.tipo === 'instrumento') { const M = musica(), i = M && M.instrumento(e.inst); if (i && i.c.length) o.equip.inst = i; }
     }
     return o;
   }
@@ -152,6 +155,7 @@
     if (e.def && Object.keys(e.def).length) o.def = Object.assign({}, e.def);
     for (const k of ['peca', 'faixa', 'mat', 'melhoria', 'atr', 'dp']) if (e[k] != null && e[k] !== '') o[k] = e[k];      // (lote 112) a regra vai junto
     if (it.nota) o.efeito = it.nota;
+    if (e.inst) { o.inst = JSON.parse(JSON.stringify(e.inst)); o.troca = 'Instrumento'; }      // (lote 505) um só na mão
     // (lote 122) a pilha de arremesso: o nome sem o "(5)" da loja, e a quantidade na própria peça
     if (e.pilha > 0) { o.pilha = e.pilha; o.nome = nomeDaPilha(it.nome); if (!o.peca) o.peca = 'arma'; }
     return o;

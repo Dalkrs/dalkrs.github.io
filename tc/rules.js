@@ -1398,6 +1398,7 @@
   const TIPOS_ITEM = Object.freeze([
     { id: 'arma', nome: 'Arma', sec: 'Armas' }, { id: 'armadura', nome: 'Armadura', sec: 'Armaduras' }, { id: 'escudo', nome: 'Escudo', sec: 'Escudos' },
     { id: 'acessorio', nome: 'Acessório', sec: 'Acessórios' }, { id: 'vestimenta', nome: 'Vestimenta', sec: 'Vestimentas' },
+    { id: 'instrumento', nome: 'Instrumento', sec: 'Instrumentos' },      // (lote 505) o do bardo (it.inst: ver tc/musica.js)
     { id: 'ferramenta', nome: 'Ferramenta', sec: 'Ferramentas' }, { id: 'outro', nome: 'Outro', sec: 'Outros' }
   ].map(t => Object.freeze(t)));
   const TIPOS_MAX = 30;
@@ -1442,7 +1443,8 @@
     ['arma', 'espada espadas katana sabre adaga adagas punhal faca facas machado machadinha lanca arco besta cajado bastao maca martelo clava mangual foice alabarda tridente chicote rapieira cimitarra florete glaive kunai shuriken shurikens nunchaku tonfa wakizashi nodachi odachi naginata pistola mosquete funda zarabatana dardo dardos azagaia chakram garra garras varinha lamina gladio montante claymore arma armas flecha flechas virote virotes estilete kama kusarigama yari tessen'],
     ['acessorio', 'anel aneis amuleto colar pingente brinco brincos bracelete pulseira broche tiara coroa diadema talisma medalhao cinto cinturao gema joia orbe relicario insignia emblema sinete rosario tornozeleira monoculo oculos bainha aljava'],
     ['vestimenta', 'manto capa tunica robe roupa roupas veste vestes vestido quimono kimono hakama chapeu botas bota sapato sapatos sandalia sandalias luva luvas calca calcas camisa cachecol faixa mascara veu capuz casaco jaqueta colete avental sobretudo gorro turbante lenco haori uniforme traje'],
-    ['ferramenta', 'corda kit ferramenta ferramentas lanterna lampiao tocha picareta gazua gazuas mochila cantil mapa bussola instrumento flauta alaude tambor lira harpa violino panela barraca pederneira isqueiro agulha frasco pergaminho grimorio livro tomo diario pena tinteiro serrote anzol rede armadilha algema algemas espelho apito sino chave cadeado pinca bisturi lupa balanca ampulheta luneta']
+    ['instrumento', 'instrumento flauta alaude tambor lira harpa violino banjo gaita sanfona ocarina pandeiro violao viola'],
+    ['ferramenta', 'corda kit ferramenta ferramentas lanterna lampiao tocha picareta gazua gazuas mochila cantil mapa bussola panela barraca pederneira isqueiro agulha frasco pergaminho grimorio livro tomo diario pena tinteiro serrote anzol rede armadilha algema algemas espelho apito sino chave cadeado pinca bisturi lupa balanca ampulheta luneta']
   ].map(([id, ps]) => [id, new Set(ps.split(' '))]);
   function tipoPeloNome(nome) {
     for (const w of normNome(nome).split(/[^a-z0-9]+/)) {

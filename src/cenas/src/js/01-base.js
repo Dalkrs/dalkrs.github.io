@@ -583,6 +583,8 @@ function kitLimpo(k) {
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
   return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
 }
+// (lote 505) a partitura do bardo em cima do token: l as notas (letras de TC.musica; x a coringa), cb o combate delas
+const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcx]{1,6}$/.test(n.l) ? { l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null } : null);
 /* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
    tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
    token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
@@ -1351,6 +1353,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas
     if (t.cau !== undefined) { const v = typeof Caudas !== 'undefined' ? Caudas.limpa(t.cau) : null; if (v) t.cau = v; else delete t.cau; }

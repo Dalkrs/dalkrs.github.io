@@ -287,6 +287,7 @@
   const txt = (s, n) => String(s == null ? '' : s).replace(/\s+$/, '').slice(0, n);
   const int = (v, lo, hi, pad) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : pad; };
   const de = (lista, v, pad) => (lista.some(x => x[0] === v) ? v : pad);
+  const NOTA_OK = /^[bzavrgc]$/, NOTA_NOME = { b: 'branca', z: 'azul', a: 'amarela', v: 'vermelha', r: 'roxa', g: 'verde', c: 'cinza' };
   const rnd = () => Math.random().toString(36).slice(2, 10);
 
   function normMais(x) {
@@ -474,6 +475,8 @@
       if (c.c || c.el) h.combo = c;
     }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
+    // (lote 505) a música do bardo: nt, as notas em ordem (TC.musica: b z a v r g c, até 6); nf, quantas das últimas ficam depois de lançar
+    { const nt = (Array.isArray(x.nt) ? x.nt : []).filter(k => typeof k === 'string' && NOTA_OK.test(k)).slice(0, 6); if (nt.length) { h.nt = nt; const nf = int(x.nf, 0, nt.length, 0); if (nf) h.nf = nf; } }
     if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) h.cor = x.cor.toLowerCase();      // (lote 426) a cor da animação (sem ela, a do elemento)
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo
@@ -620,6 +623,7 @@
   // um resumo curto do que ela faz (para a lista e a prévia)
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
+    if (h.nt) p.push('Notas: ' + h.nt.map(k => NOTA_NOME[k]).join(', '));      // (lote 505)
     if (e.custo) p.push(e.custo.v || e.custo.mais ? custoTxt(e.custo) : e.custo.b);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {

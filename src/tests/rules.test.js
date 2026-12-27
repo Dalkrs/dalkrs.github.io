@@ -466,7 +466,7 @@ ok(R.valorDoAtributo(semExtra, 'FOR', 'total') === 63 && R.valorDoAtributo(semEx
 }
 // ---------- os tipos de equipamento (lote 7): a lista pronta, os da mesa, as seções e o palpite pelo nome ----------
 {
-  ok(R.TIPOS_ITEM.map(t => t.id).join() === 'arma,armadura,escudo,acessorio,vestimenta,ferramenta,outro' && Object.isFrozen(R.TIPOS_ITEM) && Object.isFrozen(R.TIPOS_ITEM[0]) && R.TIPOS_ITEM[3].sec === 'Acessórios',
+  ok(R.TIPOS_ITEM.map(t => t.id).join() === 'arma,armadura,escudo,acessorio,vestimenta,instrumento,ferramenta,outro' && Object.isFrozen(R.TIPOS_ITEM) && Object.isFrozen(R.TIPOS_ITEM[0]) && R.TIPOS_ITEM[3].sec === 'Acessórios',
     'a lista pronta: Arma, Armadura, Escudo, Acessório, Vestimenta, Ferramenta e Outro (com o nome da seção no plural)');
   const cfg = { tiposItem: [{ id: 'tp_tal', nome: '  Talismã ' }, { id: 'tp_x', nome: 'armas' }, { id: 'tp_y', nome: 'TALISMÃ' }, { id: 'ruim', nome: 'Sem prefixo' }, { id: 'tp_tal', nome: 'Repetido' }, { id: 'tp_v', nome: '' }, null, { id: 'tp_rel', nome: 'Relíquia do clã' }] };
   const criados = R.tiposCriados(cfg);
@@ -474,7 +474,7 @@ ok(R.valorDoAtributo(semExtra, 'FOR', 'total') === 63 && R.valorDoAtributo(semEx
     'os da mesa, arrumados: id "tp_…", nome sem espaços nas pontas, sem repetir nome (nem o de um pronto, nem no plural) nem id: ' + criados.map(t => t.nome).join());
   const muitos = { tiposItem: Array.from({ length: 40 }, (_, i) => ({ id: 'tp_' + i, nome: 'Tipo ' + i })) };
   ok(R.tiposCriados(muitos).length === R.TIPOS_MAX && R.TIPOS_MAX === 30 && R.tiposCriados({}).length === 0 && R.tiposCriados(null).length === 0 && R.tiposCriados({ tiposItem: 'x' }).length === 0, 'no máximo 30; sem lista, nenhum');
-  ok(R.tiposDeItem(cfg).map(t => t.id).join() === 'arma,armadura,escudo,acessorio,vestimenta,ferramenta,tp_tal,tp_rel,outro' && R.tiposDeItem(null).length === 7, 'a ordem das seções: os prontos, os da mesa e o Outro por último');
+  ok(R.tiposDeItem(cfg).map(t => t.id).join() === 'arma,armadura,escudo,acessorio,vestimenta,instrumento,ferramenta,tp_tal,tp_rel,outro' && R.tiposDeItem(null).length === 8, 'a ordem das seções: os prontos, os da mesa e o Outro por último');
   ok(R.tipoDoItem({ tipo: 'escudo' }).nome === 'Escudo' && R.tipoDoItem({ tipo: 'tp_tal' }) === null && R.tipoDoItem({ tipo: 'tp_tal' }, R.tiposDeItem(cfg)).nome === 'Talismã' && R.tipoDoItem({}) === null && R.tipoDoItem(null) === null && R.tipoDoItem({ tipo: 'nada' }) === null,
     'o tipo do item: o da lista; sem tipo, ou um que saiu da lista, nenhum');
   const it = (id, tipo, equipado) => ({ id, nome: id, tipo, equipado });

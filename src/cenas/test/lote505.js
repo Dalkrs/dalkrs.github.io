@@ -1,0 +1,38 @@
+// (lote 505) A partitura do bardo nas Cenas: tocar, apagar, a música que acende e lança, os especiais, a troca de instrumento, as notas em cima do token.
+const { open } = require('./lib');
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
+(async () => {
+  const t = await open({ w: 1366, h: 768 }); const { page } = t, ev = (f, a) => page.evaluate(f, a), w = ms => page.waitForTimeout(ms || 200), foto = x => (process.env.FOTOS ? page.screenshot({ path: process.env.FOTOS + '/l505-' + x + '.png' }) : 0);
+  const id = await ev(() => { const { Store, newToken, Fichas } = __tc, sc = Store.scene(), M = TC.musica, H = TC.habilidades; for (const k of ['tokens', 'walls', 'shapes', 'effects', 'lights']) sc[k] = []; sc.turn = { on: false, round: 1, cur: null, list: [] }; sc.light = 'claro'; sc.fog = { dynamic: false, manual: false, explored: true, shared: true };
+    const L = window.__l = { estado: { rec: {} }, mana: 6, ficha: { itens: [{ id: 'al', nome: 'Alaúde', equipado: true, inst: { c: ['b', 'a', 'g'], n: 2, g: 'livre', e: '' } }, { id: 'vi', nome: 'Violino', equipado: false, inst: { c: ['v', 'z', 'r'], n: 3, g: 'acao', e: 'troca' } }] } };
+    const habs = [{ id: 'm1', nome: 'Canção de Cura', tipo: 'Ativo', cat: 'classe', vin: 'Bardo', nt: ['b', 'g'], desc: 'x' }, { id: 'm2', nome: 'Hino da Guerra', tipo: 'Ativo', cat: 'classe', vin: 'Bardo', nt: ['b', 'g', 'v'], nf: 1, custo: { b: 'Mana', v: 3 }, desc: 'y' }, { id: 'm3', nome: 'Lamento Roxo', tipo: 'Ativo', cat: 'classe', vin: 'Bardo', nt: ['r', 'r', 'z', 'v'], desc: 'z' }, { id: 'h9', nome: 'Golpe', tipo: 'Ativo', cat: 'classe', vin: 'Bardo', custo: { b: 'Mana', v: 1 } }].map(H.norm);
+    window.__usos = []; Fichas.get = c => (c === 'c1' ? Object.assign({ id: c, skills: {} }, L) : null); Fichas.barrasDeArvore = () => [{ ref: 'r_mana', v: L.mana, min: 0, max: 20, inicio: 4, arvs: ['aM'] }]; Fichas.arvore = () => ({ id: 'aM', nome: 'Bardo', categoria: 'classe', barraDef: { simples: true, nome: 'Mana', max: 20 } }); Fichas.diaDeHoje = () => null;
+    Fichas.gravarPainel = (c, rec) => { if (rec && rec.r_mana != null) L.mana = rec.r_mana; return true; }; Fichas.habilidades = () => habs.map(h => Object.assign({ grau: 0, u: 0 }, h));
+    Fichas.usoHab = (c, hid, od, ctx) => { window.__usos.push(hid); const h = habs.find(x => x.id === hid); if (h.nt) L.estado.nt = M.lancar(h, M.ler(L.estado, ctx)); return null; };
+    const it = i => ({ id: i.id, nome: i.nome, on: !!M.naMao(L.ficha) && M.naMao(L.ficha).id === i.id, inst: M.doItem(i) });
+    Fichas.musica = (c, ctx) => (c === 'c1' ? { mao: M.naMao(L.ficha) ? it(M.naMao(L.ficha)) : null, todos: M.itensDe(L.ficha).map(it), s: M.ler(L.estado, ctx), pode: true } : null);
+    Fichas.gravarMusica = (c, s) => { L.estado.nt = s; const k = Store.scene().tokens.find(x => x.char === 'c1'); Store.tx('nt', () => Store.upd('tokens', k.id, { nt: s.l.length ? { l: s.l.join(''), cb: s.cb } : undefined })); return true; };
+    Fichas.equipar = (tk, iid, on) => { L.ficha.itens.forEach(x => { if (on) x.equipado = x.id === iid; else if (x.id === iid) x.equipado = false; }); return { ok: true }; };
+    const a = newToken(sc, 9 * sc.cell, 5 * sc.cell, { name: 'Liriel', char: 'c1', color: '#8a5ad8' }); Store.tx('c', () => Store.add('tokens', a)); __tc.App.view.z = 1; __tc.Render.centerOn(9 * sc.cell, 6 * sc.cell); __tc.setSel([{ c: 'tokens', id: a.id }]); return a.id; });
+  await w(500); ok(await page.locator('.ptt').count() === 1, 'a partitura aparece com o bardo selecionado');
+  const cl = async q => { await page.locator(`.ptt [data-ptt="${q}"]`).click(); await w(150); }, notas = () => ev(() => ((__l.estado.nt || {}).l || []).join('')), av = () => page.locator('.ptt-av').innerText();
+  ok(await page.locator('.ptt-cor').count() === 3, 'as 3 cores do alaúde'); await cl('tb'); await foto('uma'); await cl('tg'); ok(await notas() === 'bg', 'tocou: ' + await notas());
+  ok(await ev(() => document.querySelector('[data-ptt="mm1"]').classList.contains('bate') && !document.querySelector('[data-ptt="mm2"]').classList.contains('bate') && document.querySelector('[data-ptt="mm2"]').disabled), 'a Canção acende; o Hino ainda não'); await foto('acende');
+  ok(await ev(() => { const h = __tc.PainelBarras.atorDe(__tc.Store.scene().tokens[0]).barras[0].habs; return !h.find(x => x.hid === 'm1').bloq && /vermelha/.test(h.find(x => x.hid === 'm2').bloq) && !h.find(x => x.hid === 'h9').bloq; }), 'no painel de barras também: travada até tocar');
+  await cl('mm1'); await w(400); ok(await notas() === '' && await ev(() => __usos.join()) === 'm1', 'lançou, e a partitura ficou vazia: ' + await notas());
+  // na luta: 2 notas por turno, apagar devolve
+  await ev(() => { const S = __tc.Store; S.tx('l', () => S.scn({ turn: { on: true, cid: 'cb_1', round: 1, cur: 'e1', list: [{ id: 'e1', token: S.scene().tokens[0].id, name: 'Liriel', init: 9, k: 1 }] } })); }); await w(300);
+  await cl('tb'); await cl('tg'); ok(await page.locator('[data-ptt="tb"]').isDisabled() && /Já tocou/.test(await av()), 'duas por turno: ' + await av()); await cl('del'); ok(!(await page.locator('[data-ptt="tb"]').isDisabled()), 'apagar devolve a vez'); await cl('tg');
+  // trocar de instrumento: o mestre diz o custo
+  await page.locator('[data-ptt="inst"]').selectOption('vi'); await w(300); ok(/quanto custa/i.test(await page.locator('.modal').innerText()), 'pergunta quanto custa'); await foto('troca'); await page.locator('.modal .pedg-cn').fill('2'); await page.locator('.modal .btn.primary').click(); await w(400);
+  ok(await ev(() => __l.mana) === 4 && await page.locator('[data-ptt="tv"]').count() === 1 && await notas() === 'bg', 'pagou 2, pegou o violino, e as notas ficaram: ' + await ev(() => __l.mana));
+  await ev(() => { const S = __tc.Store; S.tx('r', () => S.scn({ turn: Object.assign({}, S.scene().turn, { round: 2 }) })); }); await w(300); ok(/1 ação/.test(await av()), 'o violino gasta ação: ' + await av()); await cl('tv'); ok(await notas() === 'bgv' && await ev(() => document.querySelector('[data-ptt="mm2"]').classList.contains('bate')), 'o Hino acende com as notas de dois instrumentos'); await foto('hino');
+  // a troca de nota
+  await cl('esp'); await cl('lug0'); await cl('tr'); ok(await notas() === 'rgv', 'trocou a primeira: ' + await notas()); ok(await page.locator('[data-ptt="esp"]').isDisabled(), 'uma vez por turno');
+  await ev(() => { __l.estado.nt.l = ['b', 'g', 'v']; __tc.PainelBarras.render(); }); await w(200); await cl('mm2'); await w(400); ok(await notas() === 'v' && await ev(() => __l.mana) === 1, 'gastou 3 de Mana e a última nota ficou: ' + await notas() + ' ' + await ev(() => __l.mana));
+  // a mesa vê
+  const J = await ev(() => __tc.Store.S.players[0].id); ok(await ev(J => { const p = __tc.Proj.projetar(__tc.Store.scene(), {}, new Set([J]), null); return p.v.tokens[0].nt && p.v.tokens[0].nt.l; }, J) !== undefined, 'as notas vão para os jogadores no token');
+  await ev(() => { const S = __tc.Store; S.tx('f', () => S.scn({ turn: Object.assign({}, S.scene().turn, { on: false }) })); }); await w(300); ok((await page.locator('.ptt-cab .ptt-n.vazia').count()) === 6, 'a luta acabou: partitura vazia');
+  await cl('abre'); ok(await page.locator('.ptt-lin').count() === 0, 'recolhe'); await cl('abre'); await ev(() => __tc.setSel([])); await w(300); ok(await page.locator('.ptt').count() === 0, 'sem o bardo, some');
+  const e = (t.errs || []).filter(x => !/willRead|\[warning\]/.test(x)); ok(!e.length, 'erros: ' + e.slice(0, 3)); await t.close(); console.log(fails ? `${fails} de ${n} falharam` : `lote505: ${n} ok`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

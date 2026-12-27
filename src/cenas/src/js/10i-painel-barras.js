@@ -99,7 +99,8 @@ const PainelBarras = (() => {
     return { cb: tn && tn.on ? (tn.cid || 'cb') : null, r: (tn && tn.round) || 1, dia: Fichas.diaDeHoje ? Fichas.diaDeHoje() : null };
   }
   // o que trava a habilidade agora: o pré-requisito que falta, ou a recarga
-  function travaDe(h, ctx) {
+  function travaDe(h, ctx, char) {
+    if (h.nt && char && Fichas.musica) { const m = Fichas.musica(char, ctx), q = m && window.TC.musica.trava(h.nt, m.s.l); if (q) return q; }      // (lote 505) a música pede as notas na partitura
     if (h.req && h.reqOk === false) return 'Precisa ter antes: ' + h.req + '.';
     const Hb = window.TC && window.TC.habilidades;
     if (h.rec && Hb && Hb.recLivre) { const r = Hb.recLivre(h, h.rc, ctx); if (!r.ok) return r.falta; }
@@ -129,11 +130,11 @@ const PainelBarras = (() => {
       if (h.forma && norma(h.forma) !== formaAgora) continue;
       const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
-      const trava = travaDe(h, ctx); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
+      const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
       out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
-        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? '' : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
+        desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? trava : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
     return out;
   }
@@ -208,10 +209,10 @@ const PainelBarras = (() => {
       // (lote 330) o personagem não tem NENHUMA das barras do custo: aparece travada, com o aviso
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
-      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : '';
+      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt ? travaDe({ nt: h.nt }, ctxRec(), t.char) : '';
       out.push({ m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
-        custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio, falta: h.od.cheio ? '' : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
+        custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio && !semBarra, falta: h.od.cheio ? semBarra : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
     return out;
   }
@@ -312,7 +313,7 @@ const PainelBarras = (() => {
     // (lote 185) a habilidade que age no mapa (TC.habsAcoes): a mira, e o que ela faz; o mapa antigo por nome fica de fora
     ator.antesDeHab = (b, i, fazer) => {
       const h = (b.habs || [])[i], tok = Store.get('tokens', ator.tok);
-      if (typeof HabAcao === 'undefined' || !h || !tok) return false;
+      if (typeof HabAcao === 'undefined' || !h || !tok || h.bloq) return false;      // (travada: o painel diz por quê)
       // (lote 329) o custo com mais de uma barra: "ou" (quem usa escolhe agora) e "e" (todas descem juntas)
       if (h.cm && h.cm.k && Array.isArray(h.cm.mais) && !h._pago) {
         // a outra barra: uma do painel, ou uma barra do token (a Vida fica no token)
@@ -563,6 +564,13 @@ const PainelBarras = (() => {
     fazer();
     return true;
   }
+  // (lote 505) a música lançada pela partitura: o mesmo caminho do painel
+  function lancarHab(tokId, hid) {
+    const t = Store.get('tokens', tokId), a = t && atorDe(t); if (!a) return false;
+    for (let bi = 0; bi < a.barras.length; bi++) { const i = (a.barras[bi].habs || []).findIndex(h => h.hid === hid && !h.od); if (i >= 0) { const r = usarReacao(tokId, bi, i); if (a.aviso) toast(a.aviso, { key: 'partitura' }); return r; } }
+    if (!(a.unicas || []).some(u => u.hid === hid && !u.od)) return false;
+    usarUnica(a, hid); if (a.avisoU) toast(a.avisoU, { key: 'partitura' }); render(); return true;
+  }
   const pertoDe = (sc, a, b) => { const c = sc.cell, ax = a.x + a.size * c / 2, ay = a.y + a.size * c / 2, bx = b.x + b.size * c / 2, by = b.y + b.size * c / 2;
     return Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= ((a.size + b.size) / 2 + 1) * c + 1; };
   // o que muda no mapa (Store 'live', com o estado de antes): a Vida que desce, o aliado que cai, o inimigo que chega
@@ -604,7 +612,7 @@ const PainelBarras = (() => {
     els.set(chave, el);
     return el;
   }
-  const assinatura = (ator, o) => JSON.stringify([ator.nome, ator.aberto, ator.aba, ator.passAberto, (ator.passivas || []).map(g => g.itens.length), (ator.unicas || []).map(u => [u.id, u.nome, u.desc, u.custo, u.falta]), ator.barras.map(b => [b.def.id, b.v, b.min, b.max, P0g()(b), (b.habs || []).filter(h => /^Voltar · /.test(h.nome)).length]), o.papel, o.desfazer, o.esconder]);
+  const assinatura = (ator, o) => JSON.stringify([ator.char && Fichas.musica ? ((Fichas.musica(ator.char, ctxRec()) || {}).s || {}).l : 0, ator.nome, ator.aberto, ator.aba, ator.passAberto, (ator.passivas || []).map(g => g.itens.length), (ator.unicas || []).map(u => [u.id, u.nome, u.desc, u.custo, u.falta]), ator.barras.map(b => [b.def.id, b.v, b.min, b.max, P0g()(b), (b.habs || []).filter(h => /^Voltar · /.test(h.nome)).length]), o.papel, o.desfazer, o.esconder]);
   function opcoes(ator) {
     const gm = isGM();
     return {
@@ -636,6 +644,7 @@ const PainelBarras = (() => {
         for (const t of meus(sc)) { const a = atorDe(t); if (a) ativos.push(a); }
       }
     }
+    Partitura.render(sc);      // (lote 505)
     // o aberto primeiro (embaixo, no canto); as moedas em cima dele
     ativos.sort((a, b) => (a.aberto === b.aberto ? 0 : a.aberto ? 1 : -1));
     const ficam = new Set(), ordem = [];
@@ -947,6 +956,7 @@ const PainelBarras = (() => {
   function pagouFaixa(p) {
     const pend = pendFaixa.get(p.pid); if (!pend) return;
     pendFaixa.delete(p.pid);
+    if (pend.troca) { Partitura.pegou(pend, p.ok, Math.max(0, Math.min(999, Math.round(Number(p.v) || 0)))); return; }      // (lote 505) a troca de instrumento
     if (!p.ok) { toast(`O mestre recusou ${String(pend.nome).replace(/ · .*$/, '')}: nada foi gasto.`, { key: 'hab-ped' }); return; }
     const t = Store.get('tokens', pend.tok), P0 = PB(); if (!t || !P0) return;
     const ator = atorDe(t), b = ator && ator.barras.find(x => x.def.id === pend.b), i = b ? (b.habs || []).findIndex(x => x.id === pend.hid) : -1;
@@ -966,7 +976,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { lancarHab, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

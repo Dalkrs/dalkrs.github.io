@@ -1,0 +1,25 @@
+// Lote 505: as notas do bardo (tc/musica.js): o instrumento, tocar, apagar, os especiais, a música que bate e o que fica.
+const M = require('../../tc/musica.js'), H = require('../../tc/habilidades.js'), I = require('../../tc/itens.js');
+let n = 0, f = 0; const ok = (c, m) => { n++; if (!c) { f++; console.log('FALHOU:', m); } };
+const L1 = { cb: 'c1', r: 1 }, L2 = { cb: 'c1', r: 2 }, fora = { cb: null, r: 1 }, est = s => ({ nt: s });
+const al = M.instrumento({ c: ['a', 'b', 'g', 'q'], n: 2, g: 'livre' }); ok(al.c.join('') === 'bag' && al.n === 2 && al.e === '', 'o instrumento arrumado: ' + JSON.stringify(al));
+let s = M.ler({}, L1); s = M.tocar(al, s, 'b').s; let t = M.tocar(al, s, 'g'); ok(t.ok && !t.acao, 'de graça'); s = t.s;
+ok(!M.tocar(al, s, 'a').ok && /Já tocou/.test(M.podeTocar(al, s).falta), 'só 2 por turno'); ok(!M.tocar(al, M.ler({}, L1), 'v').ok, 'só as cores dele');
+ok(M.podeTocar(al, M.apagar(s)).ok, 'apagar a nota de agora devolve a vez');
+let s2 = M.ler(est(s), L2); ok(s2.l.join('') === 'bg' && M.podeTocar(al, s2).ok, 'na rodada seguinte as notas ficam e dá para tocar'); ok(M.apagar(s2).n === 0 && M.apagar(s2).l.join('') === 'b', 'apagar a nota velha não dá vez a mais');
+ok(M.ler(est(s), fora).l.length === 0 && M.ler(est(s), { cb: 'c2', r: 1 }).l.length === 0, 'a luta acabou: vazia');
+const S = (nt, l) => { const q = M.situacao(nt, l); return (q.bate ? 'B' : '') + (q.comeca ? 'C' : ''); };
+ok(S('bg', 'bg') === 'BC' && S('bgv', 'bg') === 'C' && S('gb', 'bg') === '' && S('g', 'bg') === '' && S('b', 'bg') === '' && S('bg', 'bx') === 'BC', 'a ordem, desde o começo, a coringa');
+ok(M.trava('bgv', 'bg') === 'Falta tocar: vermelha.' && M.trava('vb', 'bg') === 'Toque: vermelha, branca.' && M.trava('bg', 'bg') === '', 'os avisos');
+ok(M.lancar({ nt: 'bg' }, s2).l.length === 0 && M.lancar({ nf: 1 }, s2).l.join('') === 'g', 'o que fica');
+const har = M.instrumento({ c: ['b', 'z'], n: 3, g: 'acao', e: 'troca' }); let a = M.ler({}, L1); const ac = []; for (const k of ['b', 'z', 'b', 'z']) { const q = M.tocar(har, a, k); ac.push(q.acao ? 1 : 0); a = q.s; } ok(ac.join('') === '1001', 'a harpa: uma ação a cada 3 notas: ' + ac);
+let e = M.especial(har, a, 0, 'z'); ok(e.ok && e.s.l.join('') === 'zzbz' && !M.especial(har, e.s, 1, 'b').ok && M.especial(har, M.ler(est(e.s), L2), 1, 'b').ok, 'trocar 1 vez por turno');
+const vio = M.instrumento({ c: ['v'], n: 1, g: 'dois', e: 'coringa' }); e = M.especial(vio, M.ler({}, L1)); ok(e.s.l.join('') === 'x' && !M.especial(vio, M.ler(est(e.s), L2)).ok, 'a coringa é 1 vez por luta');
+let d = M.tocar(vio, M.ler({}, L1), 'v'); ok(!d.acao && M.tocar(vio, d.s, 'v').acao, 'de graça e de novo por ação');
+const tam = M.instrumento({ c: ['v'], n: 1, g: 'livre', e: 'repete' }); ok(M.especial(tam, M.tocar(tam, M.ler({}, L1), 'v').s).s.l.join('') === 'vv' && !M.especial(tam, M.ler({}, L1)).ok, 'repetir a última');
+const fl = M.instrumento({ c: ['b', 'v'], n: 1, e: 'efeito', ef: { b: ' Cura 2 ', z: 'nada' } }); ok(fl.ef.b === 'Cura 2' && !fl.ef.z && M.tocar(fl, M.ler({}, L1), 'b').ef === 'Cura 2' && /dano/.test(M.tocar(fl, M.ler({}, L1), 'v').ef), 'a nota com efeito');
+let cheia = M.ler({}, fora); for (let i = 0; i < 9; i++) cheia = M.tocar(al, cheia, 'b').s; ok(cheia.l.length === 6, 'até 6 notas; fora da luta não conta a vez');
+const h = H.norm({ id: 'h', nome: 'Canção', tipo: 'Ativo', nt: ['b', 'g', 'k', 'v'], nf: 9, sp: { m: 'volta', r: 2, cu: 1 } }); ok(h.nt.join('') === 'bgv' && h.nf === 3 && /branca, verde, vermelha/.test(H.resumo(h)), 'a habilidade guarda a sequência: ' + H.resumo(h)); ok(H.norm({ nome: 'y', nt: ['c', 'x'] }).nt.join('') === 'c' && M.nome('c') === 'Cinza', 'a cinza'); ok(!H.norm({ nome: 'x', nt: [] }).nt, 'sem notas, sem o campo'); ok(H.copia(h).nt.join('') === 'bgv', 'e a cópia da biblioteca também');
+const it = I.item({ t: 'equip', nome: 'Alaúde', equip: { tipo: 'instrumento', inst: { c: ['b', 'g'], n: 2 } } }), pf = I.paraFicha(it); ok(it.equip.tipo === 'instrumento' && pf.inst.c.join('') === 'bg' && pf.tipo === 'instrumento' && pf.troca === 'Instrumento', 'da loja para a ficha: ' + JSON.stringify(pf.inst));
+for (const k of Object.keys(M.FORMAS)) ok(M.FORMAS[k].length === 10 && M.FORMAS[k].every(r => /^[.kwa]{10}$/.test(r)), 'o desenho da nota ' + k); ok(new Set(Object.values(M.FORMAS).map(x => x.join())).size === 8, 'cada nota com um formato');
+console.log(f ? f + ' de ' + n + ' FALHARAM' : n + ' verificações passaram'); process.exit(f ? 1 : 0);

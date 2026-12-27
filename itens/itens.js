@@ -391,7 +391,9 @@
     }
     if (it.t === 'equip') {
       const e = it.equip = it.equip || { tipo: '', bonus: {}, def: {} };
-      out.push(campo('Tipo de equipamento', escolha('it-eq-tipo', e.tipo, [['', 'Sem tipo']].concat(R.tiposDeItem(cfgFichas()).map(t => [t.id, t.nome])), v => { e.tipo = v; }, { largo: true })));
+      out.push(campo('Tipo de equipamento', escolha('it-eq-tipo', e.tipo, [['', 'Sem tipo']].concat(R.tiposDeItem(cfgFichas()).map(t => [t.id, t.nome])), v => { e.tipo = v; if (v === 'instrumento') repintarEd(); }, { largo: true })));
+      // (lote 505) o instrumento do bardo
+      if (e.tipo === 'instrumento' && window.TC.musica) { const cx = h('div', { id: 'it-inst' }); window.TC.musica.editorInst(cx, e.inst, i => { e.inst = i; }); out.push(h('div', { class: 'field' }, h('span', { text: 'As notas do instrumento' }), cx)); }
       out.push(h('div', { class: 'field' }, h('span', { text: 'O que soma, equipado' }),
         h('div', { class: 'g6', id: 'it-bonus' }, R.CHAVES_BONUS.map(k => h('label', null, k, num('it-b-' + k, e.bonus[k] || '', v => { const n = Math.round(+v) || 0; if (n) e.bonus[k] = n; else delete e.bonus[k]; pintarRegra(); }, { ph: '0' }))))));
       /* (lote 112) a regra dos equipamentos (a Cola): peça, faixa, material, o que rola o dano e o dano próprio; embaixo,

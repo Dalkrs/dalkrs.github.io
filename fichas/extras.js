@@ -379,6 +379,7 @@ const FichasExtras = (() => {
       </select></label>` : '';
     return `<div class="ited">
       ${R ? `<div class="itcab">${selTipo}${htmlNiveis(it, k, lv)}</div>` : ''}
+      ${it.tipo === 'instrumento' ? `<div class="itinst"><span class="eyebrow">As notas do instrumento</span><div data-itinst="${esc(it.id)}"></div></div>` : ''}
       ${htmlRegra(it, pc)}
       <div class="itgrupos">
         <div class="itgrupo"><span class="eyebrow">Atributos</span><div class="itnums">${ATRIBS.map(a => campo(a, 'atr')).join('')}</div></div>
@@ -551,6 +552,7 @@ const FichasExtras = (() => {
       ${req ? `<div class="itreqlinha"><span class="ittroca itreq ${semEfeito ? 'falta' : ''}" title="${semEfeito ? 'Sem efeito: só vale com ' + esc(req) + ' equipado' : 'Só funciona com ' + esc(req)}">${LIGA_SVG}<span>${semEfeito ? 'sem efeito · ' : 'com '}${esc(req)}</span></span></div>` : ''}
       ${typeof it.pilha === 'number' && !(RE() && RE().ehDist && RE().ehDist(it)) ? htmlPilha(it, pc, pode, on) : ''}
       ${it.dist ? htmlDist(it, pc, pode, on) : ''}
+      ${it.inst && it.tipo === 'instrumento' && window.TC.musica && !aberto ? `<div class="itinstv" title="${esc(window.TC.musica.textoInst(it.inst))}">${window.TC.musica.linha((window.TC.musica.doItem(it) || { c: [] }).c, 18)}<span>${esc(window.TC.musica.textoInst(it.inst).replace(/ por vez: .*?\. /, ' por vez. '))}</span></div>` : ''}      
       <div class="itbon">${bon.length ? chipsBonus(bon) : '<span class="hint">sem bônus</span>'}</div>
       ${fx && !aberto ? `<div class="itfxv">${esc(fx)}</div>` : ''}
       ${aberto ? editorItem(it, pc) : ''}
@@ -1112,6 +1114,8 @@ const FichasExtras = (() => {
         save(); render();
       });
     }));
+    // (lote 505) o instrumento do bardo: as cores, quantas notas, o que gasta e o especial
+    if (window.TC.musica) { window.TC.musica.estilo(document); qa(painel, '[data-itinst]').forEach(cx => { const it0 = item(cx.dataset.itinst); if (it0) window.TC.musica.editorInst(cx, it0.inst, i => { const it = item(cx.dataset.itinst); if (!it) return; it.inst = i; if (!it.troca) it.troca = 'Instrumento'; save(); }); }); }
     // (lote 7) o tipo
     qa(painel, '[data-ittipo]').forEach(s => s.onchange = () => {
       const it = item(s.dataset.ittipo); if (!it) return;
