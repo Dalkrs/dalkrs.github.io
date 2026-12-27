@@ -284,15 +284,17 @@ const PecasRuina = (() => {
         if (w.m) { const a1 = X - w.m.x0, b1 = Y - w.m.y0; if (a1 >= 0 && b1 >= 0 && a1 < w.m.w && b1 < w.m.h && w.m.d[b1 * w.m.w + a1] === 1) co = w.cor(X, Y, a1, b1); } if (co) { m.d[k] = 1; C[k * 3] = co[0]; C[k * 3 + 1] = co[1]; C[k * 3 + 2] = co[2]; } }
       return { m, contorno: null, cor: (X, Y, i, j) => { const k = (j * m.w + i) * 3; return [C[k], C[k + 1], C[k + 2]]; } };
     }
-    return { _aberta: aberta, rm: parede, tr: torre, tc: deitada, en: entulho, ib: iroma, va: vala, lj: lajeC, vh: carcaca, pt: poste, fi: fenda, co: coluna, cr: cratera };
+    const base = { _aberta: aberta, rm: parede, tr: torre, tc: deitada, en: entulho, ib: iroma, va: vala, lj: lajeC, vh: carcaca, pt: poste, fi: fenda, co: coluna, cr: cratera }, kit = { S, U, P8, PW, PH, caixa, h32, vnoise, q, tetos, chaoAt: T.chaoAt, vz, lim, tom, tijolo, laje, gasto, campo, cx, varre, MAT, TJ, TH, R };
+    for (const f of MAIS) Object.assign(base, f(kit)); return base;      // (lote 501) as peças do 06z9
   }
+  const MAIS = [], mais = (f, l) => { MAIS.push(f); for (const [id, s, pe] of l) { TIPOS.push(id); SOMBRA[id] = s; if (pe) EM_PE.add(id); } };
   const SOMBRA = { rm: [5, 2, 0.6], tr: [8, 4, 0.55], tc: [4, 4, 0.6], en: [2, 1, 0.65], ib: [6, 3, 0.55], va: [0, 0, 1], lj: [1, 2, 0.6], vh: [2, 2, 0.6], pt: [1, 0, 0.75], fi: [0, 0, 1], cr: [0, 0, 1], co: [4, 2, 0.6] };
   // a ordem: o que é do chão primeiro; o que está em pé, pelo sul de cada um
-  const ordem = o => { const c = o[3] || {}; if (o[0] === 'fi' || o[0] === 'cr') return -0.3; if (o[0] === 'va') return -0.25; if (o[0] === 'tr') return 5.62 + o[2] / 10000; if (o[0] === 'lj') return 0.2; const s = o[0] === 'rm' ? Math.max(...c.p.map(p => p[1])) : o[0] === 'ib' ? c.h : o[0] === 'tc' ? Math.max(0, c.d[1]) + c.r * 0.5 : o[0] === 'tr' ? c.r * 0.7 : 0; return 5.2 + (o[2] + s) / 10000; };
+  const ordem = o => { const c = o[3] || {}; if (o[0] === 'bk') return -0.24; if (o[0] === 'ar') return -0.22 + o[2] / 100000; if (o[0] === 'mv') return 5.19; if (o[0] === 'tp' || o[0] === 'tl') return 5.9 + (o[2] + (c.h || 0)) / 10000; if (o[0] === 'fi' || o[0] === 'cr') return -0.3; if (o[0] === 'va') return -0.25; if (o[0] === 'tr') return 5.62 + o[2] / 10000; if (o[0] === 'lj') return 0.2; const s = o[0] === 'rm' ? Math.max(...c.p.map(p => p[1])) : o[0] === 'ib' ? c.h : o[0] === 'tc' ? Math.max(0, c.d[1]) + c.r * 0.5 : o[0] === 'tr' ? c.r * 0.7 : 0; return 5.2 + (o[2] + s) / 10000; };
   // onde fica o vão da divisória k do pedaço de torre (em quadrados, a partir do eixo), para as paredes baterem com o desenho
   const h32 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, vaoDe = (sd, k, r) => (h32(k, sd, 101) - 0.5) * r * 0.7;
   // o meio da peça, em quadrados (o que decide se ela entra num recorte)
-  function meio(o) { const c = o[3] || {}, x = o[1], y = o[2]; if (c.p) { const m = c.p[Math.floor(c.p.length / 2)]; if (c.p.length === 2) return [x + (c.p[0][0] + m[0]) / 2, y + (c.p[0][1] + m[1]) / 2]; return [x + m[0], y + m[1]]; } if (o[0] === 'ib') return [x + c.w / 2, y + c.h / 2]; if (c.d) return [x + c.d[0] / 2, y + c.d[1] / 2]; return [x, y]; }
+  function meio(o) { const c = o[3] || {}, x = o[1], y = o[2]; if (Array.isArray(c.p)) { const m = c.p[Math.floor(c.p.length / 2)]; if (c.p.length === 2) return [x + (c.p[0][0] + m[0]) / 2, y + (c.p[0][1] + m[1]) / 2]; return [x + m[0], y + m[1]]; } if (o[0] === 'ib' || o[0] === 'bk' || o[0] === 'tp' || o[0] === 'mv') return [x + c.w / 2, y + c.h / 2]; if (c.d) return [x + c.d[0] / 2, y + c.d[1] / 2]; return [x, y]; }
   /* (o golpe que derruba) ['Q', x, y, r]: em volta desse ponto, a parede e a torre ficam só com o pé. → a peça quebrada, ou null se nada mudou */
   function quebrada(o, q) {
     const [, x, y, r] = q, c = o[3]; if (!c) return null; const cai = (px, py, h) => { const d = Math.hypot(px - x, py - y); return d < r ? Math.min(h, 0.28) : d < r + 0.9 ? Math.min(h, h * (0.35 + 0.65 * (d - r) / 0.9)) : h; }; let mudou = false;
@@ -301,5 +303,5 @@ const PecasRuina = (() => {
     if (o[0] === 'tr') { const n = c.h.length, l = c.h.map((h, k) => { const a = k / n * 6.2832, v = cai(o[1] + Math.cos(a) * (c.r - 0.3), o[2] + Math.sin(a) * (c.r - 0.3), h); if (v < h - 0.1) mudou = true; return v; }); return mudou ? [o[0], o[1], o[2], Object.assign({}, c, { h: l })] : null; }
     return null;
   }
-  return { quebrada, meio, vaoDe, fazer, SOMBRA, TIPOS, EM_PE, AGUAS, R, ordem, tem: t => TIPOS.includes(t) };
+  return { mais, quebrada, meio, vaoDe, fazer, SOMBRA, TIPOS, EM_PE, AGUAS, R, ordem, tem: t => TIPOS.includes(t) };
 })();

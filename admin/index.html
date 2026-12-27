@@ -158,7 +158,7 @@ select.in.sm, .in.sm { height: 28px; width: auto; font-size: 13px; padding: 0 6p
 
   function pintar() {
     const n = dados ? { contas: dados.contas.length, mesas: dados.mesas.length } : {};
-    const abas = [['contas', 'Contas', n.contas], ['mesas', 'Mesas', n.mesas], ['cadastro', 'Cadastro'], ['registro', 'Registro']];
+    const abas = [['contas', 'Contas', n.contas], ['mesas', 'Mesas', n.mesas], ['cadastro', 'Cadastro'], ['registro', 'Registro'], ['ficha', 'Minha ficha']];
     const top = h('header', { class: 'top' }, h('h1', { text: 'Administração' }),
       h('nav', { class: 'abas', role: 'tablist' }, abas.map(([id, nome, c]) => h('button', { type: 'button', class: 'aba', role: 'tab', id: 'aba-' + id, 'aria-selected': String(aba === id),
         onclick: () => { aba = id; recado = ''; pintar(); } }, nome, c != null ? h('b', { text: String(c) }) : null))),
@@ -168,10 +168,25 @@ select.in.sm, .in.sm { height: 28px; width: auto; font-size: 13px; padding: 0 6p
     let corpo;
     if (erro) corpo = h('div', { class: 'fora' }, h('p', { text: erro }));
     else if (!dados) corpo = h('div', { class: 'fora' }, h('p', { text: 'Carregando…' }));
-    else corpo = aba === 'contas' ? abaContas() : aba === 'mesas' ? abaMesas() : aba === 'cadastro' ? abaCadastro() : abaRegistro();
+    else corpo = aba === 'contas' ? abaContas() : aba === 'mesas' ? abaMesas() : aba === 'cadastro' ? abaCadastro() : aba === 'ficha' ? abaFicha() : abaRegistro();
     const foco = document.activeElement && document.activeElement.id;
     app.replaceChildren(top, corpo);
     if (foco) { const el = document.getElementById(foco); if (el) el.focus(); }
+  }
+
+  /* ---- (lote 504) Minha ficha: o que outra pessoa mudou nela, por dia ---- */
+  const CAMPO = { itens: 'Equipamento', bolsa: 'Bolsa', habilidades: 'Habilidades', poderes: 'Poderes', recursos: 'Barras', skills: 'Skills', tiers: 'Tiers', atrLivre: 'Atributos', defesas: 'Defesas', level: 'Nível', tier: 'Tier', nome: 'Nome', img: 'Retrato', notas: 'Notas', raca: 'Raça', titulo: 'Título', tags: 'Etiquetas', dono: 'De quem é a ficha', apagado: 'Apagou a ficha', estaque: 'Estaque', disputa: 'Disputa', rol: 'Rolagens' };
+  let ficha = null, fichaErro = '';
+  async function lerFicha() { try { fichaErro = ''; ficha = await conta.mudancasDaFicha(); } catch (e) { fichaErro = (e && e.message) || 'Não deu para carregar agora.'; } if (aba === 'ficha') pintar(); }
+  function abaFicha() {
+    if (!ficha && !fichaErro) { lerFicha(); return h('div', { class: 'fora' }, h('p', { text: 'Carregando…' })); } if (fichaErro) return h('div', { class: 'fora' }, h('p', { text: fichaErro }));
+    const dia = t => new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }), hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), hoje = dia(Date.now()), dias = new Map(); for (const m of ficha.mud) { const d = dia(m.ate); if (!dias.has(d)) dias.set(d, []); dias.get(d).push(m); }
+    // a mesma coisa mexida várias vezes aparece uma vez; o que é novo ou saiu vale mais do que "mudou"
+    const linhas = l => { const v = new Map(); for (const x of l) { const k = x.k + '|' + (x.n || ''), a = v.get(k); if (!a) v.set(k, Object.assign({}, x)); else if (x.t !== 'mudou') a.t = x.t; else if (x.para != null) a.para = x.para; } return [...v.values()].map(x => { const c = CAMPO[x.k] || x.k; return x.n ? `${c}: ${x.t === 'novo' ? 'colocou' : x.t === 'saiu' ? 'tirou' : 'mudou'} ${x.n}` : x.para != null && x.k !== 'img' && x.k !== 'notas' ? `${c}: de ${x.de || 'nada'} para ${x.para || 'nada'}` : `${c}: mudou`; }); };
+    const nHoje = (dias.get(hoje) || []).length;
+    return h('div', { class: 'corpo' }, h('div', { class: 'lista', id: 'minha-ficha' },
+      h('div', { class: 'card' + (nHoje ? ' on' : '') }, h('h3', { text: nHoje ? 'Hoje mexeram na sua ficha' : 'Hoje ninguém mexeu na sua ficha' }), ficha.fichas.map(f => h('div', { class: 'sub', text: `${f.nome}: gravada por último por ${f.por}, em ${quando(f.em)}` })), h('div', { class: 'sub', text: 'Conta o que outra pessoa mudou. O que você muda não aparece. Vale de 27/12/2026 em diante.' }), h('button', { type: 'button', class: 'btn sm', text: 'Conferir de novo', onclick: () => { ficha = null; pintar(); } })),
+      [...dias].map(([d, l]) => h('div', { class: 'card', 'data-dia': d }, h('h3', { text: d === hoje ? 'Hoje' : d }), l.map(m => h('div', { class: 'part' }, h('div', null, h('b', { text: m.por_nome || 'Alguém' }), h('span', { class: 'sub', text: `${m.pc_nome} · ${hora(m.desde)}${hora(m.desde) !== hora(m.ate) ? ' a ' + hora(m.ate) : ''}` })), linhas(m.mud).map(t => h('div', { text: t }))))))));
   }
 
   /* ---- Contas ---- */

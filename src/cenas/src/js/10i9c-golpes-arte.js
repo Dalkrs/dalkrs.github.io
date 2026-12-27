@@ -80,6 +80,7 @@ const GolpeArte = (() => {
     const c = sc.cell, n = performance.now(); x.save(); x.imageSmoothingEnabled = false;
     try { GolpeArteCena.cima(x, sc, calmo() ? 1.3 : n / 1000, isGM()); } catch (e) { /* enfeite */ }
     for (const g of GolpeEsp.gps(sc)) try { dura(x, sc, g); } catch (e) { console.warn(e); }
+    if (GolpeArteMais.frenteExtra) try { GolpeArteMais.frenteExtra(x, sc, c, calmo() ? 1.3 : n / 1000, isGM()); } catch (e) { console.warn(e); }      // (lote 503) as bombas
     for (const s of GolpeEsp.cenas) {
       const T0 = n - s.t0; if (T0 < 0) continue; const P = s.pts || [], a = GolpeEsp.T(s.a), b = GolpeEsp.T(s.b); if ((a && !mostra(a)) || (b && !mostra(b))) continue;
       try {

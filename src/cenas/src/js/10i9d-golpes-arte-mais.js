@@ -66,5 +66,5 @@ const GolpeArteMais = (() => {
     fumaca(x, o) { o.P.forEach((p, i) => poeiraEscura(x, p[0], p[1], o.T0 / o.s.ms, o.c * 0.9, i + o.s.seed, '#6a45b0')); },
   };
   function poeiraEscura(x, X, Y, u, c, sd, cor) { if (u < 0 || u > 1) return; for (let i = 0; i < 18; i++) { const a = h1(i, sd) * TAU, d = c * (0.15 + u * (0.5 + h1(sd, i) * 0.7)); disco(x, X + Math.cos(a) * d, Y + Math.sin(a) * d - u * c * 0.5, c * (0.26 - u * 0.2), ['#1d1730', '#352a54', cor, '#5b5470'][i % 4], 1); } }
-  const saida = { chao, dura, passa, chaoExtra: null }; return saida;
+  const saida = { chao, dura, passa, chaoExtra: null, frenteExtra: null }; return saida;
 })();

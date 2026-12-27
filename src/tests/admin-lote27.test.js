@@ -26,11 +26,14 @@ const { ok, end } = checker();
       fichas: { total: 5, deJogadores: 2, npcs: 3 }, documentos: { Cenas: 10, 'Mapa-múndi': 2 }, registro: 300, ultimaFala: null, ultimaMudanca: null, arquivos: { total: 4, bytes: 2048000 }, auditoria: null };
     window.__abriu = null;
     window.TC = { mesas: { abrir: async (id, o) => { window.__abriu = [id, o]; } },
-      conta: { admin: async (acao, a) => { window.__ped.push([acao, a]); if (acao === 'resumo') return JSON.parse(JSON.stringify(resumo)); if (acao === 'mesa') return JSON.parse(JSON.stringify(mesa)); if (acao === 'copia') return { formato: 'tinycats-mesa', mesa: { nome: 'Urgm' } }; if (acao === 'apagar' && a.id === 'u3') throw new Error('Essa conta é dona de 2 mesas.'); return { ok: true }; } } };
+      conta: { mudancasDaFicha: async () => ({ fichas: [{ id: 'p', nome: 'Dain', em: new Date().toISOString(), por: 'Bruno' }], mud: [{ id: 1, pc_nome: 'Dain', por_nome: 'Bruno', desde: new Date(Date.now() - 6e4).toISOString(), ate: new Date().toISOString(), mud: [{ k: 'itens', t: 'novo', n: 'Arco longo' }, { k: 'itens', t: 'mudou', n: 'Arco longo' }, { k: 'level', t: 'mudou', de: '1', para: '2' }] }] }), admin: async (acao, a) => { window.__ped.push([acao, a]); if (acao === 'resumo') return JSON.parse(JSON.stringify(resumo)); if (acao === 'mesa') return JSON.parse(JSON.stringify(mesa)); if (acao === 'copia') return { formato: 'tinycats-mesa', mesa: { nome: 'Urgm' } }; if (acao === 'apagar' && a.id === 'u3') throw new Error('Essa conta é dona de 2 mesas.'); return { ok: true }; } } };
     const f = document.createElement('iframe'); f.src = base + 'admin/'; f.style.cssText = 'width:1280px;height:820px;border:0';
     document.body.replaceChildren(f);
   }, t.base);
   await w(1200);
+
+  // (lote 504) o que outra pessoa mudou na ficha de quem administra
+  await passo('minha ficha', async () => { const f = F(); await f.locator('#aba-ficha').click(); await w(400); const x = await f.locator('#minha-ficha').innerText(); ok(/Hoje mexeram na sua ficha/.test(x) && /Equipamento: colocou Arco longo/.test(x) && /Nível: de 1 para 2/.test(x) && !/mudou Arco/.test(x), 'o que mudou, por dia — ' + x.replace(/\n+/g, ' | ')); if (process.env.TC_SCRATCH) await P.screenshot({ path: process.env.TC_SCRATCH + '/l504.png' }); await f.locator('#aba-contas').click(); await w(200); });
 
   await passo('as contas', async () => {
     const f = F();

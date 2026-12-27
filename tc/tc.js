@@ -168,6 +168,15 @@
     }
     return data;
   };
+  // (lote 504) o que outra pessoa mudou nas fichas desta conta (o banco só deixa ler as próprias) e quem gravou cada uma por último
+  conta.mudancasDaFicha = async () => {
+    const u = conta.usuario; if (!u) return { mud: [], fichas: [] };
+    const [a, b, c] = await Promise.all([cliente().from('ficha_mudancas').select('id, mesa_id, pc_id, pc_nome, por_nome, desde, ate, mud').order('ate', { ascending: false }).limit(200),
+      cliente().from('personagens').select('id, mesa_id, nome, atualizado_em, atualizado_por').eq('dono_id', u.id).eq('apagado', false).order('atualizado_em', { ascending: false }), cliente().from('mesa_membros').select('mesa_id, usuario_id, nome')]);
+    if (a.error) throw falha(a.error); if (b.error) throw falha(b.error);
+    const nome = (m, id) => (id === u.id ? 'você' : ((c.data || []).find(x => x.mesa_id === m && x.usuario_id === id) || {}).nome || 'alguém');
+    return { mud: a.data || [], fichas: (b.data || []).map(p => ({ id: p.id, nome: p.nome, em: p.atualizado_em, por: nome(p.mesa_id, p.atualizado_por) })) };
+  };
   // (lote 86) opt.local: sai só deste navegador (a saída por inatividade); sem ele, a conta sai de todos os aparelhos
   conta.sair = async opt => {
     mesas.fechar();

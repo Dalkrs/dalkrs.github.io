@@ -97,7 +97,7 @@ const PixelMapa = (() => {
     // (lote 497) o chão das ruínas
     ['f', 'Rua antiga (lajes rachadas)'], ['q', 'Rua de Iroma (placas)'], ['d', 'Cinza e entulho']];
   const MAT_OK = new Set(MATS.map(m => m[0]));
-  const PAV = new Set(['r', 'R', 'p', 'c', 'P']);
+  const PAV = new Set(['r', 'R', 'p', 'c', 'P']), PAV8 = new Uint8Array(256); for (const c of PAV) PAV8[c.charCodeAt(0)] = 1;
 
   /* ---------------- o plano: ler e escrever o chão ---------------- */
   function decodar(px) {
@@ -734,6 +734,7 @@ const PixelMapa = (() => {
         if (v !== src[i] && NAT.has(v)) lab[i] = v;
       }
     }
+    const viz8 = new Uint8Array(8);
     for (let it = 0; it < 2; it++) {
       const nv = lab.slice();
       for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
@@ -741,8 +742,8 @@ const PixelMapa = (() => {
         if (lab[i - 1] === c && lab[i + 1] === c && lab[i - PW] === c && lab[i + PW] === c) continue;
         // a cor que mais aparece nos 8 vizinhos (precisa de 5)
         let best = c, bn = 0;
-        const viz = [lab[i - PW - 1], lab[i - PW], lab[i - PW + 1], lab[i - 1], lab[i + 1], lab[i + PW - 1], lab[i + PW], lab[i + PW + 1]];
-        for (let a = 0; a < 8; a++) { let n = 0; for (let b = 0; b < 8; b++) if (viz[b] === viz[a]) n++; if (n > bn) { bn = n; best = viz[a]; } }
+        viz8[0] = lab[i - PW - 1]; viz8[1] = lab[i - PW]; viz8[2] = lab[i - PW + 1]; viz8[3] = lab[i - 1]; viz8[4] = lab[i + 1]; viz8[5] = lab[i + PW - 1]; viz8[6] = lab[i + PW]; viz8[7] = lab[i + PW + 1]; const viz = viz8;
+        for (let a = 0; a < 8; a++) { let n = 0; for (let b = 0; b < 8; b++) if (viz[b] === viz[a]) n++; if (n > bn) { bn = n; best = viz[a]; if (n > 3) break; } }
         if (bn >= 5) nv[i] = best;
       }
       lab = nv;
@@ -801,9 +802,8 @@ const PixelMapa = (() => {
       }
       put(i, corDoChao(m, x, y));
       // o meio-fio: a beira da rua contra a terra fica 1 pixel mais escura
-      if (!PAV.has(String.fromCharCode(m)) && m !== 109) {
-        const viz = [x > 0 ? lab[i - 1] : m, x < PW - 1 ? lab[i + 1] : m, y > 0 ? lab[i - PW] : m, y < PH - 1 ? lab[i + PW] : m];
-        if (viz.some(v => PAV.has(String.fromCharCode(v)))) { D[i * 4] *= 0.78; D[i * 4 + 1] *= 0.78; D[i * 4 + 2] *= 0.78; }
+      if (!PAV8[m] && m !== 109) {
+        if ((x > 0 && PAV8[lab[i - 1]]) || (x < PW - 1 && PAV8[lab[i + 1]]) || (y > 0 && PAV8[lab[i - PW]]) || (y < PH - 1 && PAV8[lab[i + PW]])) { D[i * 4] *= 0.78; D[i * 4 + 1] *= 0.78; D[i * 4 + 2] *= 0.78; }
       }
       if (m === 109) { const viz = [x > 0 ? lab[i - 1] : m, x < PW - 1 ? lab[i + 1] : m, y > 0 ? lab[i - PW] : m, y < PH - 1 ? lab[i + PW] : m]; if (viz.some(v => v !== 109 && v !== 97)) put(i, PAL.K1); }
     }
@@ -1813,10 +1813,11 @@ const PixelMapa = (() => {
       }
     }
     // (lote 400) a sombra de contato: o chão escurece um pouco junto do pé das árvores, pedras, casas e muros (cola no chão)
+    // (lote 502: a conta por linhas — o mesmo resultado, muito mais rápido nas cidades grandes)
+    const L3 = new Uint8Array(PW * PH), L5 = new Uint8Array(PW * PH); for (let y = 0; y < PH; y++) for (let x = 0, k = y * PW; x < PW; x++, k++) if (alto[k]) { for (let i = Math.max(0, x - 2); i <= Math.min(PW - 1, x + 2); i++) { const n = y * PW + i; L5[n]++; if (i >= x - 1 && i <= x + 1) L3[n]++; } }
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       const k = y * PW + x; if (alto[k] || lab[k] === 97 || lab[k] === 73) continue;
-      let n1 = 0, n2 = 0;
-      for (let j = -2; j <= 2; j++) { const yy = y + j; if (yy < 0 || yy >= PH) continue; for (let i = -2; i <= 2; i++) { const xx = x + i; if (xx < 0 || xx >= PW || (!i && !j)) continue; if (alto[yy * PW + xx]) { if (Math.abs(i) <= 1 && Math.abs(j) <= 1) n1++; else n2++; } } }
+      let n1 = L3[k], n2 = L5[k]; if (y > 0) { n1 += L3[k - PW]; n2 += L5[k - PW]; } if (y > 1) n2 += L5[k - 2 * PW]; if (y < PH - 1) { n1 += L3[k + PW]; n2 += L5[k + PW]; } if (y < PH - 2) n2 += L5[k + 2 * PW]; n2 -= n1;
       if (n1 || n2) escurece(k, 1 - Math.min(0.24, n1 * 0.03 + n2 * 0.008));
     }
     // (lote 400) o tom de cada bioma: o deserto mais quente, a neve mais fria, o pântano esverdeado, o vulcão avermelhado
@@ -1896,7 +1897,7 @@ const PixelMapa = (() => {
     if (px.sub) { try { masmorraArte(D, lab, PW, PH, put, alto); } catch (e) { console.error(e); } }
     // (lote 404) onde a lava encontra a água: a beira da água vira pedra escura (com fendas acesas) e ali sai vapor
     const vaporL = [];
-    for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
+    if (lab.includes(76)) for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
       const i = y * PW + x; if (lab[i] !== 97) continue;
       let lv = false; for (let dy = -2; dy <= 2 && !lv; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < PW && Y < PH && lab[Y * PW + X] === 76) { lv = true; break; } }
       if (!lv) continue;
@@ -1982,6 +1983,13 @@ const PixelMapa = (() => {
         tetos.push({ cv: ccv, ax: x0 * B - SB, ay: y0 * B - SB, q, x0, y0, gw, gh, dentro });
       }
     } catch (e) { console.error(e); }
+    // (lote 501) a cobertura das ruínas ganha o mesmo tom do chão (o bioma, o outono, a noite)
+    for (const te of tetosR) {
+      const bs = (Array.isArray(px.bios) ? px.bios : []).filter(b => TOM[b[0]]); if (!bs.length && px.est !== 'outono' && !px.noite) break;
+      const g2 = te.cv.getContext('2d'), im2 = g2.getImageData(0, 0, te.cv.width, te.cv.height), E = im2.data;
+      for (let j = 0; j < te.cv.height; j++) for (let i = 0; i < te.cv.width; i++) { const k = (j * te.cv.width + i) * 4; if (!E[k + 3]) continue; const X = (te.ax + i) / S, Y = (te.ay + j) / S; for (const b of bs) if (X >= b[1] && Y >= b[2] && X < b[1] + b[3] && Y < b[2] + b[4]) { const t = TOM[b[0]]; E[k] *= t[0]; E[k + 1] *= t[1]; E[k + 2] *= t[2]; } if (px.est === 'outono') { E[k] *= 1.04; E[k + 2] *= 0.93; } if (px.noite) { E[k] *= 0.72; E[k + 1] *= 0.76; E[k + 2] = E[k + 2] * 0.9 + 6; } }
+      g2.putImageData(im2, 0, 0);
+    }
     cv._tetos = tetos.concat(tetosR);
     // (lote 405) as janelas (para a luz que sai delas de noite): o ponto e o lado de fora
     const janelas = [];

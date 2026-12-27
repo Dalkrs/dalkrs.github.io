@@ -4,7 +4,7 @@
    guardado neste navegador até virar cena; depois, mora na própria cena (sc.plano), e só o mestre recebe.
    --------------------------------------------------------------- */
 const RegiaoUI = (() => {
-  const Q = RegiaoGen.Q, LUG = RegiaoGen.LUGARES, RUI_ = new Set(['templo', 'ruina', 'torre', 'cidadeRuina', 'cidadeIroma', 'esgotoAberto', 'trincheiras']);
+  const Q = RegiaoGen.Q, LUG = RegiaoGen.LUGARES, RUI_ = new Set(['templo', 'ruina', 'torre', 'cidadeRuina', 'cidadeIroma', 'esgotoAberto', 'trincheiras', 'circulo', 'mina', 'bunker', 'naveCaida', 'academiaR', 'soterrada', 'esquecido', 'ruiCapital', 'ruiMurada', 'ruiNiveis', 'ruiPorto']);
   const GRU = { band: ['Bandidos', '🗡', 1, 'Humanoide'], bicho: ['Feras', '🐗', 1, 'Fera'], mortos: ['Mortos-vivos', '💀', 1, 'Morto-vivo'], culto: ['Cultistas', '🕯', 1, 'Humanoide'], patr: ['Patrulha', '🛡', 0], viaj: ['Viajantes', '👥', 0], meu: ['Um grupo meu', '👣', 1],
     // (lote 492) [nome, ícone, perigo de começo, a tag do Bestiário, o tamanho do token]
     caravana: ['Caravana', '🐴', 0], cacad: ['Caçadores', '🏹', 0], peregr: ['Peregrinos', '🕊', 0], refug: ['Refugiados', '🚶', 0], circo: ['Circo ambulante', '🎪', 0], rival: ['Grupo rival', '🤝', 1], desert: ['Soldados desertores', '🪓', 1], pirat: ['Piratas', '☠', 1], exerc: ['Exército em marcha', '⚔', 2],

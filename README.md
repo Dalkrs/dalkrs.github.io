@@ -5209,3 +5209,19 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
 - As 20 explosões entram em `TC.habilidades.ANIMS` (grupo "Explosões e bombas"): valem no editor de habilidades. A marca no chão é a da
   bomba, a não ser que a habilidade tenha uma escolhida. Com elemento, a bomba não ganha o efeito do elemento por cima.
 - Teste: `lote500.js`.
+
+## Lotes 501 e 502 — Ruínas em que se entra e cidades em ruínas
+
+- Peças novas (`06z9-pecas-ruina2.js`, entram no `PecasRuina` por `PecasRuina.mais`): `me` pedra em pé, `bk` cômodos embaixo do chão (a tampa é o próprio
+  chão, um monte ou a pirâmide, e some quando alguém entra), `ar` paredão do patamar, `tp` cobertura, `nv` casco, `tl` trilho no alto, `mv` móveis.
+- `10gcc2-ruinas-lugares.js`: academia, círculo, bunker, mina, nave, soterrada e esquecido, refeitos. As versões de antes (`10f6-ruinas.js`) não aparecem mais.
+- `10gcc3-ruinas-cidades.js`: `capital`, `murada`, `niveis`, `porto`; tamanhos bairro (96 × 64), pequeno, medio e gigante (256 × 170, o de Hemvria).
+  `cidade()` guarda em `K.M` o que já tem dono e em `K.D` a distância até a rua; `enche()` põe as casas e vira a porta para a rua mais perto.
+- As paredes invisíveis (`inv`) não guardam mais `open`, `locked` e `secret`: numa cidade grande são cerca de 3 mil.
+- Teste: `lote501.js`, que anda da chegada até dentro de cada cômodo. As 11 entram no planejador de região e no Continuar o mapa.
+
+## Lote 503 — Golpes especiais com bomba
+
+- `10i9w-bombas.js`: `bombagruda`, `minado`, `detonar`, `tapete`, `rebatebomba`, `autobomba`, `bombapuxa`, `toquebomba`. O que fica no mapa mora em `sc.bbs`
+  (parte viva da cena); `Bombas.publico` tira as minas escondidas do que o jogador recebe. Uma explosão acende as bombas perto.
+- No editor, `sp.ge.bm` é a explosão escolhida. Testes: `lote503.js`, `bombas-lote503.rede`, `fichas-golpe-lote461`.

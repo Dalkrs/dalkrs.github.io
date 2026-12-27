@@ -521,7 +521,7 @@ const Gerador = (() => {
     for (const e of sc.effects || []) { xy(e); if (Number.isFinite(e.x2)) e.x2 += dx; if (Number.isFinite(e.y2)) e.y2 += dy; }
     for (const p of sc.por || []) { xy(p); p.ox = (p.ox || 0) + qx; p.oy = (p.oy || 0) + qy; }      // (ox, oy: a corrupção continua com o mesmo recorte)
     for (const p of (sc.me && sc.me.pi) || []) xy(p);      // (lote 481) as pistas espirituais
-    for (const k of ['doms', 'quedas']) for (const o of sc[k] || []) xy(o);
+    for (const k of ['doms', 'quedas', 'bbs']) for (const o of sc[k] || []) xy(o);
     for (const g of sc.gps || []) if (/^(blaster|runas)$/.test(g.k)) xy(g);
     for (const t of sc.tokens || []) {
       for (const r of [t.ronda, t.ronda && t.ronda.guardada]) if (r && Array.isArray(r.pts)) r.pts = r.pts.map(q => [q[0] + qx, q[1] + qy]);      // a rota dos guardas, em quadrados
@@ -543,7 +543,7 @@ const Gerador = (() => {
   // saía enorme e o gerador mudava de jeito — o cenário virava outro)
   const TAM_CONT = { p: 12, m: 16, g: 24 };      // (a Região livre não nasce com menos de 12)
   const CONTEUDOS = [['surpresa', 'Surpresa (o que a natureza der)'], ['nada', 'Nada, só natureza'], ['gruta', 'Entrada de caverna'], ['torre', 'Torre ou ruína (posto)'], ['acampamento', 'Acampamento'], ['casa', 'Casa / cabana'], ['moinho', 'Moinho e celeiro'],
-    ['r:torre', 'Ruína: torre caída'], ['r:ruina', 'Ruína: castelo'], ['r:templo', 'Ruína: templo'], ['r:cidadeRuina', 'Ruína: cidade antiga'], ['r:cidadeIroma', 'Ruína: cidade de Iroma'], ['r:esgotoAberto', 'Ruína: esgoto aberto'], ['r:trincheiras', 'Ruína: trincheiras']];      // (lote 497)
+    ['r:torre', 'Ruína: torre caída'], ['r:ruina', 'Ruína: castelo'], ['r:templo', 'Ruína: templo'], ['r:cidadeRuina', 'Ruína: cidade antiga'], ['r:cidadeIroma', 'Ruína: cidade de Iroma'], ['r:esgotoAberto', 'Ruína: esgoto aberto'], ['r:trincheiras', 'Ruína: trincheiras'], ['r:circulo', 'Ruína: círculo de pedras'], ['r:mina', 'Ruína: mina'], ['r:bunker', 'Ruína: bunker'], ['r:naveCaida', 'Ruína: nave caída'], ['r:academiaR', 'Ruína: academia de magia'], ['r:soterrada', 'Ruína: cidade soterrada'], ['r:esquecido', 'Ruína: templo esquecido'], ['r:ruiCapital', 'Ruína: capital de Iroma'], ['r:ruiMurada', 'Ruína: cidade murada'], ['r:ruiNiveis', 'Ruína: cidade em níveis'], ['r:ruiPorto', 'Ruína: porto afundado']];      // (lote 497)
   const DIAG = { ne: ['n', 'l'], no: ['n', 'o'], se: ['s', 'l'], so: ['s', 'o'] };
   const GUARDA = new Map();
   async function gerarPedaco(sc, lado, op, bioma, faixas) {

@@ -1302,6 +1302,7 @@ function normalizeScene(sc) {
   if (sc.plano !== undefined) { const pl = typeof RegiaoViva !== 'undefined' ? RegiaoViva.limpa(sc.plano) : sc.plano; if (pl) sc.plano = pl; else delete sc.plano; }      // (lote 489) o plano da região
   if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
   for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
+  if (sc.bbs !== undefined) sc.bbs = typeof Bombas !== 'undefined' ? Bombas.limpa(sc.bbs) : null;      // (lote 503)
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;
   // (lote 18) as fases da arena (só do mestre): uma lista curta de { n, nome, feita, m: [as mudanças] }
   if (Array.isArray(sc.fases)) { sc.fases = sc.fases.filter(f => f && typeof f === 'object' && Array.isArray(f.m)).slice(0, 6); if (!sc.fases.length) delete sc.fases; } else delete sc.fases;
@@ -1326,6 +1327,7 @@ function normalizeScene(sc) {
   for (const w of sc.walls) {
     if (!(w.k === 'door' && w.secret) && !['wall', 'door', 'window', 'veil', 'mureta'].includes(w.k)) w.k = 'wall';
     w.open = !!w.open; w.locked = !!w.locked; w.secret = w.k === 'door' && !!w.secret;     // janela e cortina também abrem e trancam
+    if (w.inv && (w.k === 'wall' || w.k === 'mureta')) { delete w.open; delete w.locked; delete w.secret; for (const k of ['x1', 'y1', 'x2', 'y2']) w[k] = Math.round(w[k] * 10) / 10; }      // (lote 502) nas cidades são milhares: só o que a parede precisa
     if (!(['facil', 'medio', 'dificil', 'extremo', 'absoluto'].includes(w.fech) && (w.k === 'door' || w.k === 'window'))) delete w.fech;     // (lote 121) o nível da fechadura (as gazuas do Escudo)
   }
   for (const e of sc.effects) {
