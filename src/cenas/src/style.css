@@ -2276,3 +2276,8 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .lug-i .lug-n { flex: 1; min-width: 0; font-size: 15px; }
 .lug-i.feito .lug-n { opacity: .62; }
 .lug-i .btn { min-height: 40px; }
+
+/* (lote 509) o poder do chefe na hora, e o tiro só com o efeito */
+.chp-mecs { display: flex; flex-direction: column; gap: 6px; } .chp-mec { display: flex; gap: 6px; align-items: stretch; } .chp-mec > .chp-b:first-child { flex: 1; min-width: 0; } .chp-mec > .chp-b.forte { min-width: 58px; justify-content: center; font-size: 17px; }
+.chp-solta { display: flex; flex-direction: column; gap: 10px; } .chp-solta h4 { margin: 4px 0 0; font-size: 17px; } .chp-solta .chp-sub { display: block; margin: 4px 0; font-size: 14px; opacity: .8; } .chp-grade.tres { grid-template-columns: repeat(3, 1fr); } .atq-modo { margin-bottom: 10px; }
+@media (max-width: 640px) { .chp-grade.tres { grid-template-columns: 1fr 1fr; } }

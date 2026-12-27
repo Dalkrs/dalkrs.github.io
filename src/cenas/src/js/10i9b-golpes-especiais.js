@@ -460,5 +460,5 @@ const GolpeEsp = (() => {
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Golpes especiais', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] }); const b1 = corpo.querySelector('[data-ge]'); if (b1) setTimeout(() => { try { b1.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }, 60);
   }
-  return { kit: kitG, toca: s => tocar(Object.assign({ ms: 900 }, s)), manda, mais, cena: cenaG, LISTA, CIN, op, abrir, fazer, decide, quemPega, comecar, daFicha, habs, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, gps, limpaGp, limpaGps, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
+  return { kit: kitG, toca: s => tocar(Object.assign({ ms: 900 }, s)), manda, mais, cena: cenaG, LISTA, CORES, CIN, op, abrir, fazer, decide, quemPega, comecar, daFicha, habs, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, gps, limpaGp, limpaGps, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
 })();

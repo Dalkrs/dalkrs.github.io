@@ -420,7 +420,7 @@ const Proj = (() => {
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
       imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
-      v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
+      v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
       Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, ehObj(v.ch) && ChaoAberto.limpa(v.ch) ? { ch: Object.assign(ChaoAberto.limpa(v.ch), { nt: Date.now() }) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;

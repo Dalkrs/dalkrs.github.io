@@ -310,11 +310,12 @@
   // (lote 381) uma imagem que dá para guardar numa habilidade: o endereço do banco (https) ou, sem mesa, a imagem embutida (pequena)
   const imgOk = v => typeof v === 'string' && ((/^https:\/\/[^\s"'<>]{8,600}$/.test(v)) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 90000));
   // (lote 412) os atributos e os ataques da invocação
-  const ATR5 = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], ATK_TIPOS = [['corpo', 'Corpo a corpo'], ['dist', 'À distância'], ['magia', 'Mágico']];
+  // (lote 510) ATRI: os 5 e os que saem deles (a esquiva, a furtividade, a percepção, as defesas e o bloqueio)
+  const ATR5 = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], ATRI = ATR5.concat(['ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ']), ATK_TIPOS = [['corpo', 'Corpo a corpo'], ['dist', 'À distância'], ['magia', 'Mágico']];
   function normInvAtr(x) {
     if (!ehObj(x)) return null;
-    if (x.k === 'jogador') { const m = {}; for (const k of ATR5) { const y = ehObj(x.m) ? x.m[k] : null; if (Array.isArray(y) && ATR5.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } return Object.keys(m).length ? { k: 'jogador', m } : null; }
-    if (x.k === 'proprio') { const v = {}; for (const k of ATR5) { const n = int(ehObj(x.v) ? x.v[k] : 0, 0, 9999, 0); if (n) v[k] = n; } return Object.keys(v).length ? { k: 'proprio', v } : null; }
+    if (x.k === 'jogador') { const m = {}; for (const k of ATRI) { const y = ehObj(x.m) ? x.m[k] : null; if (Array.isArray(y) && ATRI.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } return Object.keys(m).length ? { k: 'jogador', m } : null; }
+    if (x.k === 'proprio') { const v = {}; for (const k of ATRI) { const n = int(ehObj(x.v) ? x.v[k] : 0, 0, 9999, 0); if (n) v[k] = n; } return Object.keys(v).length ? { k: 'proprio', v } : null; }
     return null;
   }
   const normInvAtk = l => (Array.isArray(l) ? l : []).filter(ehObj).slice(0, 4).map(y => {
@@ -337,8 +338,8 @@
   const svTxt = sv => 'sobrevida de ' + (sv.k === 'p' ? sv.v + '% da Vida máxima' : sv.v) + ' ' + ({ si: 'em quem usa', alvos: 'nos alvos', ambos: 'em quem usa e nos alvos' }[sv.em] || '') + (sv.dur > 0 ? ' por ' + sv.dur + (sv.dur === 1 ? ' rodada' : ' rodadas') : sv.dur < 0 ? ' até o fim do combate' : '');
   function invAtrTxt(inv) {
     const a = inv && inv.atr, p = [];
-    if (a && a.k === 'proprio') p.push(ATR5.filter(k => a.v[k]).map(k => k + ' ' + a.v[k]).join(', '));
-    if (a && a.k === 'jogador') p.push(ATR5.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', '));
+    if (a && a.k === 'proprio') p.push(ATRI.filter(k => a.v[k]).map(k => k + ' ' + a.v[k]).join(', '));
+    if (a && a.k === 'jogador') p.push(ATRI.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', '));
     if (inv && inv.atk) p.push('ataques: ' + inv.atk.map(t => t.n + ' (' + t.a + ', tier ' + ROM[t.dn] + (t.al ? ', até ' + t.al : '') + ')').join(', '));
     if (inv && inv.acoes) p.push('ações: ' + inv.acoes.map(y => y.h.nome + (y.g ? ' (' + GRAUS[y.g] + ')' : '')).join(', '));
     return p.length ? '; ' + p.join('; ') : '';
@@ -840,7 +841,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATRI, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

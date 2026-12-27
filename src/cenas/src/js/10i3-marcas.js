@@ -193,6 +193,7 @@ const Marcas = (() => {
       for (const id of v.q || []) if (Store.get('tokens', id)) Store.upd('tokens', id, { queimado: undefined });
       // (lote 441) o que caiu do nada (ou veio do mapa) sai; o objeto arremessado volta a ser o que era
       for (const id of v.n || []) if (Store.get('tokens', id)) Store.del('tokens', id);
+      for (const t of v.tk || []) if (!Store.get('tokens', t.id)) Store.add('tokens', t);      // (lote 509) o que o golpe destruiu
       for (const [id, p] of v.p || []) if (Store.get('tokens', id)) Store.upd('tokens', id, Object.assign({}, p, { vo: undefined }));
       for (const [id, on] of v.l || []) { const t = Store.get('tokens', id); if (t && t.light) Store.upd('tokens', id, { light: Object.assign({}, t.light, { on }) }); }
       for (const e of v.fx || []) if (!Store.get('effects', e.id)) Store.add('effects', e);
@@ -246,7 +247,7 @@ const Marcas = (() => {
       for (const [m, x, y, r, ex] of novas.slice(0, 14)) {
         const s = nova(sc, m, x, y, r, ex);      // (lote 434) o gelo congela a água em volta no desenho dele (sem regravar o mapa)
         Store.add('shapes', s);
-        feito = feito.concat(mundo(sc, m, x, y, r, ex && ex.g, op));
+        if (!(op && op.soDesenho)) feito = feito.concat(mundo(sc, m, x, y, r, ex && ex.g, op));      // (lote 509) soDesenho: marca o chão e não quebra nada
         if (m === 'raio') te = 'clarao'; else if (m === 'cratera' && !te) te = 'treme';
       }
     });

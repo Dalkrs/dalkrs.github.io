@@ -615,7 +615,7 @@ passos();
     let out = {};
     if (a.k === 'proprio') out = Object.assign({}, a.v);
     else {
-      const l = (typeof Fichas !== 'undefined' && Fichas.atributosDeDano && Fichas.atributosDeDano(de)) || [], col = fonte === 'base' ? 3 : 2;
+      const l = (typeof Fichas !== 'undefined' && Fichas.atributosTodos && Fichas.atributosTodos(de)) || [], col = fonte === 'base' ? 3 : 2;
       for (const k of Object.keys(a.m || {})) { const [src, pc] = a.m[k], r = l.find(x => x[0] === src), v = r ? Math.round(r[col] * (1 + (Number(pc) || 0) / 100)) : 0; if (v > 0) out[k] = v; }
     }
     return Object.keys(out).length ? out : null;

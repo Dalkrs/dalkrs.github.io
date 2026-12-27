@@ -423,13 +423,17 @@ window.FichasHabs = (() => {
     const temArea = () => st.m === 'volta' || !!st.f;
     /* (lote 412) Os atributos da invocação (nenhum, os próprios dela, ou herdados de quem invoca: cada atributo dela vem
        de um atributo do jogador, com uma % a mais ou a menos) e os ataques dela (até 4). */
-    const A5 = Hh.ATR5 || ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], A5N = { FOR: 'Força', DES: 'Destreza', VIT: 'Vitalidade', CAN: 'Canalização', AGI: 'Agilidade' };
+    const A5 = Hh.ATR5 || ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], A5N = { FOR: 'Força', DES: 'Destreza', VIT: 'Vitalidade', CAN: 'Canalização', AGI: 'Agilidade', ESQ: 'Esquiva', FUR: 'Furtividade', PER: 'Percepção', DFF: 'Defesa Física', DFM: 'Defesa Mágica', BLQ: 'Bloqueio' };
+    const A6 = ['ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'];      // (lote 510)
     const cabInv = t => `<div class="wz-invcab">${(st.inv.imgs || [])[0] ? `<img src="${e(st.inv.imgs[0])}" alt="">` : `<i style="background:${e(st.inv.cor || '#8a6fd1')}"></i>`}<b>${e(st.inv.nome || 'A invocação')}</b><span class="hint">${t}</span></div>`;
     function invAtrHtml() {
       const a = st.inv.atr, k = a ? a.k : '';
       let h0 = `<div class="wz-chips">${card('iak', '', 'Nenhum', 'o mestre rola à mão', !k)}${card('iak', 'proprio', 'Próprios', 'você escolhe os números', k === 'proprio')}${card('iak', 'jogador', 'Herdados de quem invoca', 'vêm dos atributos do jogador', k === 'jogador')}</div>`;
-      if (k === 'proprio') h0 += `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, x)).join('')}</div>`;
+      if (k === 'proprio') h0 += `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, x)).join('')}</div>
+        <span class="wz-rot">Defesas e sentidos <small class="hint">(deixe em 0 o que ela não tem)</small></span><div class="wz-linha wz-atr6">${A6.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, A5N[x])).join('')}</div>`;
       if (k === 'jogador') h0 += `<div class="wz-herda">${A5.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${x} da invocação</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${A5.map(y => card('iaf', x + ':' + y, y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') : ''}</div>`; }).join('')}</div>
+        <span class="wz-rot">Defesas e sentidos <small class="hint">(“—” é o que ela não tem)</small></span>
+        <div class="wz-herda">${A6.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b>${e(A5N[x])}</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${[x].concat(A5).map(y => card('iaf', x + ':' + y, y === x ? 'a do jogador' : y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') : ''}</div>`; }).join('')}</div>
         <p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Na hora de invocar, o site pergunta se usa os atributos com o equipamento ou só os da ficha.</p>`;
       return h0;
     }
@@ -857,8 +861,8 @@ window.FichasHabs = (() => {
       if ((mt = /^g(\d)(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
       if ((mt = /^o(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
       // (lote 412) os atributos e os ataques da invocação
-      if ((mt = /^iap(FOR|DES|VIT|CAN|AGI)$/.exec(k))) { const a = st.inv.atr; return [() => (a && a.v && a.v[mt[1]]) || 0, n => { if (st.inv.atr && st.inv.atr.v) { if (n) st.inv.atr.v[mt[1]] = n; else delete st.inv.atr.v[mt[1]]; } }, 0, 9999]; }
-      if ((mt = /^iaj(FOR|DES|VIT|CAN|AGI)$/.exec(k))) { const c = mt[1]; return [() => { const a = st.inv.atr; return a && a.m && a.m[c] ? a.m[c][1] : 0; }, n => { const a = st.inv.atr; if (a && a.m && a.m[c]) a.m[c][1] = n; }, -100, 500]; }
+      if ((mt = /^iap(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM|BLQ)$/.exec(k))) { const a = st.inv.atr; return [() => (a && a.v && a.v[mt[1]]) || 0, n => { if (st.inv.atr && st.inv.atr.v) { if (n) st.inv.atr.v[mt[1]] = n; else delete st.inv.atr.v[mt[1]]; } }, 0, 9999]; }
+      if ((mt = /^iaj(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM|BLQ)$/.exec(k))) { const c = mt[1]; return [() => { const a = st.inv.atr; return a && a.m && a.m[c] ? a.m[c][1] : 0; }, n => { const a = st.inv.atr; if (a && a.m && a.m[c]) a.m[c][1] = n; }, -100, 500]; }
       if ((mt = /^ik(dn|al)(\d)$/.exec(k))) { const y = (st.inv.atk || [])[+mt[2]], c = mt[1]; return [() => (y && y[c]) || (c === 'al' ? 6 : 1), n => { if (y) y[c] = n; }, 1, c === 'al' ? 30 : 5]; }
       return null;
     }

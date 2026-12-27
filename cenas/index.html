@@ -2321,6 +2321,11 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .lug-i .lug-n { flex: 1; min-width: 0; font-size: 15px; }
 .lug-i.feito .lug-n { opacity: .62; }
 .lug-i .btn { min-height: 40px; }
+
+/* (lote 509) o poder do chefe na hora, e o tiro só com o efeito */
+.chp-mecs { display: flex; flex-direction: column; gap: 6px; } .chp-mec { display: flex; gap: 6px; align-items: stretch; } .chp-mec > .chp-b:first-child { flex: 1; min-width: 0; } .chp-mec > .chp-b.forte { min-width: 58px; justify-content: center; font-size: 17px; }
+.chp-solta { display: flex; flex-direction: column; gap: 10px; } .chp-solta h4 { margin: 4px 0 0; font-size: 17px; } .chp-solta .chp-sub { display: block; margin: 4px 0; font-size: 14px; opacity: .8; } .chp-grade.tres { grid-template-columns: repeat(3, 1fr); } .atq-modo { margin-bottom: 10px; }
+@media (max-width: 640px) { .chp-grade.tres { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -2339,7 +2344,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/barras-painel.js?v=35"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=45"></script>
+<script src="../tc/habilidades.js?v=46"></script>
 <script src="../tc/balanca.js?v=1"></script>
 <script src="../tc/musica.js?v=1"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
@@ -3600,7 +3605,7 @@ function chefeLimpo(c) {
   if (Array.isArray(c.mec)) { const l = c.mec.filter(m => m && typeof m === 'object' && typeof m.k === 'string').slice(0, 16).map(m => JSON.parse(JSON.stringify(m))); if (l.length) o.mec = l; }      // (lote 414) as mecânicas (10g4d)
   // (lote 437) o impacto: o efeito de todos os golpes (fxp), o de cada golpe do roteiro (rfx: { o texto: [efeito, tamanho] }),
   // como ele entra no mapa (entk) e os desligados (semImp: nada mexe no mapa; semFase: a fase e a fúria não racham o chão)
-  if (/^[a-z]{2,14}$/.test(c.fxp || '')) o.fxp = c.fxp;
+  if (/^[a-z]{2,14}$/.test(c.fxp || '')) o.fxp = c.fxp; if (/^#[0-9a-f]{6}$/i.test(c.cor || '')) o.cor = c.cor; if (/^(nada|marca|tudo)$/.test(c.ds || '')) o.ds = c.ds;      // (lote 509) a cor e o quanto destrói
   if (c.semImp) o.semImp = 1;
   if (c.semFase) o.semFase = 1;
   if (/^(ceu|chao|circulo|sombra|raizes|p:[a-z]{3,14})$/.test(c.entk || '')) o.entk = c.entk;
@@ -3725,7 +3730,7 @@ function normalizeScene(sc) {
     e.apply = cleanApply(e.apply);
     // (lote 414) a mecânica do chefe que esta área marca (resolve quando a contagem acaba) e o furo do anel
     if (Number(e.furo) > 0 && Number(e.furo) < 1) e.furo = Math.round(Number(e.furo) * 100) / 100; else delete e.furo;
-    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '', ob: /^(arvore|pilar|pedra)$/.test(e.mec.ob || '') ? e.mec.ob : undefined, s: e.mec.s > 0 ? clamp(Math.round(e.mec.s), 0, 20) : undefined, z: e.mec.z > 0 ? clamp(Math.round(e.mec.z), 0, 20) : undefined, j: typeof e.mec.j === 'string' ? e.mec.j.slice(0, 18) : undefined, ge: typeof e.mec.ge === 'string' ? e.mec.ge.slice(0, 14) : undefined, tk: typeof e.mec.tk === 'string' && e.mec.tk ? e.mec.tk.slice(0, 40) : undefined }; else delete e.mec;
+    if (e.mec && typeof e.mec === 'object' && typeof e.mec.k === 'string') e.mec = { id: String(e.mec.id || '').slice(0, 30), k: e.mec.k.slice(0, 20), n: String(e.mec.n || '').slice(0, 40), dn: clamp(Math.round(Number(e.mec.dn) || 0), 0, 5), c: typeof e.mec.c === 'string' ? e.mec.c.slice(0, 30) : '', de: String(e.mec.de || '').slice(0, 40), g: String(e.mec.g || '').slice(0, 30), r: clamp(Number(e.mec.r) || 0, 0, 40), t2: typeof e.mec.t2 === 'string' ? e.mec.t2.slice(0, 40) : '', fxi: /^[a-z]{2,14}$/.test(e.mec.fxi || '') ? e.mec.fxi : '', cor: /^#[0-9a-f]{6}$/i.test(e.mec.cor || '') ? e.mec.cor : undefined, ds: /^(nada|marca|tudo)$/.test(e.mec.ds || '') ? e.mec.ds : undefined, ob: /^(arvore|pilar|pedra)$/.test(e.mec.ob || '') ? e.mec.ob : undefined, s: e.mec.s > 0 ? clamp(Math.round(e.mec.s), 0, 20) : undefined, z: e.mec.z > 0 ? clamp(Math.round(e.mec.z), 0, 20) : undefined, j: typeof e.mec.j === 'string' ? e.mec.j.slice(0, 18) : undefined, ge: typeof e.mec.ge === 'string' ? e.mec.ge.slice(0, 14) : undefined, tk: typeof e.mec.tk === 'string' && e.mec.tk ? e.mec.tk.slice(0, 40) : undefined }; else delete e.mec;
     if (typeof FX !== 'undefined') FX.arruma(e);                       // (lote 426) a cor, a mancha, o contorno à mão, os quadrados
     if (e.pb === true) e.pb = true; else delete e.pb;                 // (lote 107) a área que veio do painel de barras
     // (lote 7) o portal sem uma saída que valha fica só com a entrada; os pontos da muralha, inteiros e no limite
@@ -3751,7 +3756,7 @@ function normalizeScene(sc) {
     if (t.arena != null) { const ar = t.arena; if (ar && typeof ar === 'object' && /^[a-z]{2,12}$/.test(ar.k)) t.arena = { k: ar.k, de: String(ar.de || '').slice(0, 40), n: Number.isFinite(ar.n) ? clamp(Math.round(ar.n), 0, 9999) : undefined, el: typeof ar.el === 'string' ? ar.el.slice(0, 20) : undefined, txt: typeof ar.txt === 'string' ? ar.txt.slice(0, 160) : undefined, dn: Number.isFinite(ar.dn) ? clamp(Math.round(ar.dn), 0, 5) : undefined, morto: ar.morto ? 1 : undefined, cria: typeof ar.cria === 'string' ? ar.cria.slice(0, 40) : undefined }; else delete t.arena; }      // (lote 415) o objeto da arena do chefe
     if (t.chefe != null) { const c = chefeLimpo(t.chefe); if (c && typeof c === 'object') t.chefe = c; else delete t.chefe; }      // (lote 413) o chefe
     // (lote 412) os atributos próprios (a invocação), os ataques dela e quanto a sobrevida dura (r: rodadas; c: até o fim do combate)
-    if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
+    if (t.atr && typeof t.atr === 'object') { const a = {}; for (const k of ['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ']) { const v = Math.round(Number(t.atr[k])); if (v > 0) a[k] = Math.min(99999, v); } if (Object.keys(a).length) t.atr = a; else delete t.atr; } else delete t.atr;
     if (Array.isArray(t.atk)) { t.atk = t.atk.filter(y => y && typeof y === 'object').slice(0, 4).map(y => Object.assign({ n: String(y.n || 'Ataque').slice(0, 30), k: ['corpo', 'dist', 'magia'].includes(y.k) ? y.k : 'corpo', a: ['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(y.a) ? y.a : 'FOR', dn: clamp(Math.round(Number(y.dn) || 1), 1, 5) }, y.al > 0 ? { al: clamp(Math.round(Number(y.al)), 1, 30) } : null)); if (!t.atk.length) delete t.atk; } else delete t.atk;
     // (lote 432) as ações do token (as armadilhas e as habilidades), a armadilha armada e quantas ele já pôs nesta rodada
     if (t.acoes !== undefined) { const Hb = window.TC && window.TC.habilidades, l = Array.isArray(t.acoes) ? (Hb && Hb.normAcoes ? Hb.normAcoes(t.acoes) : t.acoes.slice(0, 8)) : []; if (l.length) t.acoes = l; else delete t.acoes; }
@@ -20285,13 +20290,18 @@ const Fichas = (() => {
     const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), v = (k, f) => Math.max(0, Math.round(R().valorDoAtributo(c, k, f) || 0));
     return DE_ATAQUE.map(k => [k, R().NOMES[k] || k, v(k, 'total'), v(k, 'base')]);
   }
+  // (lote 510) o mesmo, com a esquiva, a furtividade, a percepção, as defesas e o bloqueio (o que a invocação pode herdar)
+  function atributosTodos(t) {
+    const l0 = atributosDeDano(t); if (!l0.length) return l0; const tem = new Set(l0.map(x => x[0]));
+    return l0.concat(rolaveis(t).filter(x => !tem.has(x[0])).map(x => [x[0], x[1], x[2], x[2]]));
+  }
   /* Os números que o token mostra ao lado do nome (Força, Canalização Mágica, Defesa Física, Defesa Mágica, Esquiva),
      da ficha, com tudo o que soma — os mesmos valores da janelinha F. O mapa pede isto a cada quadro: a conta fica
      guardada para a linha da ficha (uma ficha que muda chega como linha nova) enquanto as regras da mesa não mudam. */
   const NUMEROS = ['FOR', 'CAN', 'DFF', 'DFM', 'ESQ'];
   const numGuardados = new WeakMap();
   function numeros(t) {
-    if (atrTok(t)) return { FOR: Math.round(t.atr.FOR || 0), CAN: Math.round(t.atr.CAN || 0), DFF: 0, DFM: 0, ESQ: 0 };      // (lote 412)
+    if (atrTok(t)) return { FOR: Math.round(t.atr.FOR || 0), CAN: Math.round(t.atr.CAN || 0), DFF: Math.round(t.atr.DFF || 0), DFM: Math.round(t.atr.DFM || 0), ESQ: Math.round(t.atr.ESQ || 0) };      // (lote 412; lote 510: as defesas dela)
     const l = linhaDoTok(t);
     if (!l || l.ficha == null || !R()) return null;
     const cf = cfg(), bi = bib(), g = numGuardados.get(l);
@@ -20588,6 +20598,7 @@ const Fichas = (() => {
   /* As defesas da ficha deste token, pela chave: as duas gerais (DFF, DFM) e as 13 específicas (FOGO, CORTE…), já com
      equipamentos, árvore, bônus temporários e ferimentos. null se o token não tem ficha aqui. */
   function defesas(t) {
+    if (atrTok(t)) return t.atr.DFF > 0 || t.atr.DFM > 0 ? { DFF: Math.round(t.atr.DFF || 0), DFM: Math.round(t.atr.DFM || 0) } : null;      // (lote 510) a invocação com defesa
     const l = t && t.char ? fichaDe(t) : t && t.best ? linhaBestTok(t) : null;
     if (!l) return null;
     const r = resumo(l), out = {};
@@ -21096,7 +21107,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -21524,7 +21535,7 @@ const Proj = (() => {
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
       imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
-      v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
+      v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
       Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, ehObj(v.ch) && ChaoAberto.limpa(v.ch) ? { ch: Object.assign(ChaoAberto.limpa(v.ch), { nt: Date.now() }) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
@@ -22301,7 +22312,7 @@ const Nuvem = (() => {
     if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); return; }   // (lote 246)
     if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); return; }   // (lote 299)
     if (p.k === 'ge') { if (p.by !== eu && typeof GolpeEsp !== 'undefined') GolpeEsp.chegou(p); return; }      // (lote 454) o golpe especial
-    if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } return; }   // (lote 246; lote 318: o golpe da arma)
+    if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); if (Array.isArray(p.vr)) { ChefePoder.abre({ vr: p.vr.filter(z => Array.isArray(z) && z.every(isFinite)), r: Math.max(0.5, Math.min(6, Number(p.r) || 1)), c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined }); return; } App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } return; }   // (lote 246; lote 318: o golpe da arma)
     if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
   }
   // chegou uma mensagem de quem transmite (ou o pedido de um aparelho do mestre)
@@ -22703,7 +22714,7 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, cad: Array.isArray(f.cad) ? f.cad.slice(0, 12).map(z => [n(z[0]) || 0, n(z[1]) || 0]) : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, cs: f.cs ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, cad: Array.isArray(f.cad) ? f.cad.slice(0, 12).map(z => [n(z[0]) || 0, n(z[1]) || 0]) : undefined, er: f.er ? 1 : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, vr: Array.isArray(f.vr) ? f.vr.slice(0, 60).map(z => [n(z[0]) || 0, n(z[1]) || 0, n(z[2]) || 0]) : undefined, cs: f.cs ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
@@ -26576,6 +26587,7 @@ const Render = (() => {
     const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
     ctx.save();
     for (const f of App.habFx) {
+      if (now < f.t0 - 60) continue;      // (lote 509) a onda do chefe: cada ponto tem a hora dele
       const an = f.an || 'tiro', dur = FX_DUR[an] || 1100, age = Math.max(0, Math.min(1, (now - f.t0) / dur)), cor = f.c || '#ffd27a';
       const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
       const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
@@ -60971,7 +60983,7 @@ const ChefeMec = (() => {
     if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
     if (m.k === 'arremesso') { o.ob = /^(arvore|pilar|pedra)$/.test(m.ob || '') ? m.ob : 'q'; o.md = m.md === 'r' ? 'r' : 'v'; }
     if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
-    if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi;                            // (lote 437) o efeito no mapa ('': o automático)
+    if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi; if (/^#[0-9a-f]{6}$/i.test(m.cor || '')) o.cor = m.cor; if (/^(nada|marca|tudo)$/.test(m.ds || '')) o.ds = m.ds;                            // (lote 437; lote 509: a cor e o quanto destrói) o efeito no mapa ('': o automático)
     if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
     return ChefeMais.limpa(m, o);
   }
@@ -60979,10 +60991,11 @@ const ChefeMec = (() => {
 
   /* ---------------- soltar ---------------- */
   const alvoDe = m => (TIPOS[m.k] ? ChefeMais.alvoDe(m) : '');
-  function soltar(t, m) {
+  // (lote 509) ja: cai na hora, sem esperar a vez dele
+  function soltar(t, m, ja) {
     const T = TIPOS[m.k]; if (!T || !isGM()) return;
-    const al = alvoDe(m); if (al === 'chefe' || al === 'todos') return criar(t, m, {});
-    mira = { de: t.id, m, pts: [] };
+    const al = alvoDe(m); if (al === 'chefe' || al === 'todos') return criar(t, m, { ja });
+    mira = { de: t.id, m, pts: [], ja };
     const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[al];
     if (!m.quieto) UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
     if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y };
@@ -61010,9 +61023,9 @@ const ChefeMec = (() => {
   }
   function clique(p) {
     if (!mira) return false;
-    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), m = mira.m, al = alvoDe(m);
+    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), m = mira.m, al = alvoDe(m), ja = mira.ja;
     if (!t) { mira = null; return true; }
-    if (al === 'ponto' || al === 'dir') { mira = null; criar(t, m, { p }); return true; }
+    if (al === 'ponto' || al === 'dir') { mira = null; criar(t, m, { p, ja }); return true; }
     // um jogador: o do clique (ou o mais perto do clique)
     const js = jogadores(sc); if (!js.length) { mira = null; UI.toast('Não há jogadores na cena para marcar.', { key: 'chefe-mira' }); return true; }
     let alvo = js.find(k => { const s = (k.size || 1) * sc.cell; return p.x >= k.x && p.x <= k.x + s && p.y >= k.y && p.y <= k.y + s; });
@@ -61020,16 +61033,16 @@ const ChefeMec = (() => {
     if (al === 'dois') {
       if (!mira.pts.includes(alvo.id)) mira.pts.push(alvo.id);
       if (mira.pts.length < 2) { UI.toast(`${tokName(alvo)} marcado. Agora o segundo.`, { key: 'chefe-mira' }); return true; }
-      const pts = mira.pts; mira = null; criar(t, m, { a: pts[0], b: pts[1] }); return true;
+      const pts = mira.pts; mira = null; criar(t, m, { a: pts[0], b: pts[1], ja }); return true;
     }
-    mira = null; criar(t, m, { a: alvo.id }); return true;
+    mira = null; criar(t, m, { a: alvo.id, ja }); return true;
   }
   // as áreas vermelhas: o aviso, até a(s) próxima(s) vez(es) do chefe
   function criar(t, m, o) {
     const sc = Store.scene(), c = sc.cell, [cx, cy] = centroTk(t, sc), vez = vezDo(sc, t), g = uid('mg');
     if (m.k === 'golpe') { ChefeFx.golpe(t, m, o.p); return; }
     const base = { fx: 'perigo', w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: m.av, dur0: m.av, at: vez ? vez.id : null, apply: null };
-    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r, fxi: m.fxi || '' };
+    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r, fxi: m.fxi || '', cor: m.cor || '', ds: m.ds || '' };
     const efs = [];
     const raioChefe = (t.size || 1) / 2;
     const nova = ChefeMais.criar(t, m, o, sc); if (nova) for (const e of nova) { efs.push(e); }      // (lote 473)
@@ -61060,7 +61073,7 @@ const ChefeMec = (() => {
       UI.toast(`${m.n}: a poça cresce 1 quadrado a cada vez do chefe. Para parar, apague a zona (ou use uma alavanca).`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
       return;
     }
-    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') ChefeArena.conjurar(t, m); return; }
+    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') { if (o.ja) ChefeFx.magia(t.id, m.fxi, m.cor); else ChefeArena.conjurar(t, m); } return; }
     else if (m.k === 'sequencia') {
       const seq = Array.from({ length: m.q }, () => SIMBOLOS[Math.floor(Math.random() * SIMBOLOS.length)]);
       efs.push({ k: 'circ', x: cx, y: cy, r: 1 + raioChefe, token: t.id });
@@ -61068,10 +61081,13 @@ const ChefeMec = (() => {
       Store.tx('Sequência do chefe', () => { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { seq: seq.join(''), av: { n: Date.now(), k: 'seq', t: seq.join('  '), s: 'Decorem a ordem!' } }) }); });
     }
     if (!efs.length) { UI.toast('Esta mecânica não achou em quem cair.', { key: 'chefe-mira' }); return; }
+    const antes = new Set(sc.effects.map(e => e.id));
     Store.tx('Mecânica: ' + m.n, () => {
       for (const e of efs) Store.add('effects', Object.assign({ id: uid('fx') }, base, Object.assign({}, e, { mx: undefined }), { mec: Object.assign({}, mec, e.mx, m.k === 'corrente' && e.token === o.b ? { t2: o.a } : null) }));
       if (m.k === 'olhar') { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { av: { n: Date.now(), k: 'fase', t: 'O OLHO VAI ABRIR', s: 'Vire de costas para o chefe!' } }) }); }
     });
+    // a área aparece por um instante, para todos verem de onde veio, e cai
+    if (o.ja) { const gs = [...new Set(Store.scene().effects.filter(e => e.mec && !antes.has(e.id)).map(e => e.mec.g))], cena = Store.S.current; Render.request(); setTimeout(() => { if (Store.S.current === cena) gs.forEach(cairJa); }, 480); return; }
     if (o.quieto) { Render.request(); return; }
     const quando = m.av === 1 ? 'na próxima vez do chefe' : `daqui a ${m.av} vezes do chefe`;
     UI.toast(`${m.n}: o aviso está no mapa. Cai ${quando}.` + (m.txt ? ' ' + m.txt : ''), { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
@@ -61219,6 +61235,7 @@ const ChefeMec = (() => {
     const temBatata = sc.effects.some(x => x.mec && x.mec.k === 'batata' && x.mec.de === t.id);
     return h('div', { class: 'cm-btns' },
       h('b', { text: 'Mecânicas' + (vale.length < l.length ? ' (desta fase)' : '') }),
+      K.btn('Soltar um poder…', () => ChefePoder.abrir(t.id), { kind: 'primary', id: 'cm-poder', title: 'Escolha o poder, o efeito, a cor e se ele cai agora' }),
       vale.length ? h('div', { class: 'cm-grade' }, ...vale.map(m => h('button', { type: 'button', class: 'btn small cm-b', id: 'cm-' + m.id, title: TIPOS[m.k].d + (m.txt ? ' — ' + m.txt : ''), onclick: () => soltar(Store.get('tokens', t.id) || t, m) },
         h('span', { class: 'cm-ic', text: TIPOS[m.k].ic }), h('span', { text: m.n })))) : K.note('Nenhuma ainda. Abra "Montar o chefe" para escolher.'),
       temBatata ? h('div', { class: 'row' }, K.btn('Passar a batata para o selecionado', () => passarBatata(t), { kind: 'small', id: 'cm-batata' })) : null);
@@ -61281,6 +61298,8 @@ const ChefeMec = (() => {
                 m.k === 'arremesso' ? K.field('Como vai', K.seg('cmi-md-' + m.id, m.md, [['v', 'Voando'], ['r', 'Rolando (todos na linha)']], x => mudaM(m.id, { md: x })), 'stack') : null,
                 ...ChefeMais.campos(m, K, mudaM, sc),
                 /^(arremesso|esp|fendas|tabuleiro|encolhe|polos)$/.test(m.k) ? null : ChefeFx.campoMec(t, m, K, x => mudaM(m.id, { fxi: x || undefined })),
+                (t.chefe || {}).semImp || /^(arremesso|fendas|conjura|realidade)$/.test(m.k) ? null : ChefePoder.campoCor('cmi-cor-' + m.id, m.cor || '', x => mudaM(m.id, { cor: x || undefined })),
+                (t.chefe || {}).semImp || /^(arremesso|esp|fendas|conjura|olhar|sequencia|realidade)$/.test(m.k) ? null : ChefePoder.campoDs('cmi-ds-' + m.id, m.ds || '', x => mudaM(m.id, { ds: x || undefined }), true),
                 K.field('Cai depois de quantas vezes do chefe', K.stepper('cmi-av-' + m.id, m.av, 1, 5, x => mudaM(m.id, { av: x }), 'Vezes')),
                 K.field('Condição em quem for pego', K.seg('cmi-c-' + m.id, m.c || '', [['', 'Nenhuma'], ['atordoado', 'Atordoado'], ['caido', 'Caído'], ['fogo', 'Queimando'], ['veneno', 'Envenenado'], ['lento', 'Lento'], ['medo', 'Amedrontado'], ['petrificado', 'Petrificado']], x => mudaM(m.id, { c: x })), 'stack'),
                 K.field('Só a partir da fase', K.stepper('cmi-fa-' + m.id, m.fa || 1, 1, 9, x => mudaM(m.id, { fa: x > 1 ? x : undefined }), 'Fase')),
@@ -61454,16 +61473,19 @@ const ChefeArena = (() => {
     const cargas = arma.arena.n || 0; if (cargas <= 0) { UI.toast(`${tokName(arma)} está sem carga.`, { key: 'chefe-obj' }); return; }
     const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
     let n = '';
+    // (lote 509) o projétil sai na tela de todos; o alvo é o chefe, ou quem o mestre clicar
+    const proj = { nome: tokName(arma), an: /balista|besta|arco|lan[cç]a|arp/i.test(tokName(arma)) ? 'flecha' : 'bala', el: '' };
+    const vai = (d, alvo) => {
+      const de = Store.get('tokens', arma.id), al = Store.get('tokens', alvo.id), carga = de && de.arena ? de.arena.n || 0 : 0; if (!al || carga <= 0) return; Ataque.soEfeito(de, proj, al);
+      Store.tx('Arma da arena', () => {
+        Store.upd('tokens', arma.id, { arena: Object.assign({}, de.arena, { n: carga - 1 }) });
+        const v = barraDaVida(al.bars); if (d > 0 && v) Store.upd('tokens', al.id, { bars: al.bars.map(x => (x === v ? barWith(x, barAfter(x, -d)) : x)) });
+        comChefe(b.id, aviso(b, 'arma', String(tokName(arma)).toUpperCase(), d > 0 ? `${d} de dano em ${tokName(al)}!` : 'Disparou!'));
+      });
+    };
     UI.modal({ title: `${tokName(arma)} → ${tokName(b)}`, body: h('div', { class: 'ha-box' }, h('p', { class: 'ha-txt', text: `Quanto de dano? (Dano tier ${ROM[arma.arena.dn || 3]}). Sobram ${cargas - 1} ${cargas - 1 === 1 ? 'carga' : 'cargas'} depois deste tiro.` }),
       h('input', { class: 'in num', id: 'arma-n', type: 'number', min: 0, max: 9999, placeholder: 'Dano tier ' + ROM[arma.arena.dn || 3], oninput: e => { n = e.target.value; } })),
-      actions: [{ label: 'Cancelar' }, { label: 'Disparar', kind: 'primary', run: () => {
-        const d = Math.round(Number(n) || 0);
-        Store.tx('Arma da arena', () => {
-          Store.upd('tokens', arma.id, { arena: Object.assign({}, arma.arena, { n: cargas - 1 }) });
-          const b2 = Store.get('tokens', b.id), v = barraDaVida(b2.bars); if (d > 0 && v) Store.upd('tokens', b.id, { bars: b2.bars.map(x => (x === v ? barWith(x, barAfter(x, -d)) : x)) });
-          comChefe(b.id, aviso(b, 'arma', String(tokName(arma)).toUpperCase(), d > 0 ? `${d} de dano em ${tokName(b)}!` : 'Disparou!'));
-        });
-      } }] });
+      actions: [{ label: 'Cancelar' }, { label: 'Só o efeito…', run: () => Ataque.mirar(arma, proj, null) }, { label: 'Outro alvo…', run: () => { const d = Math.round(Number(n) || 0); Ataque.mirar(arma, proj, al => vai(d, al)); } }, { label: 'Disparar no chefe', kind: 'primary', run: () => vai(Math.round(Number(n) || 0), b) }] });
   }
   function acionarAlavanca(o) {
     const sc = Store.scene(), b = sc.tokens.find(t => t.id === o.arena.de); if (!b) return;
@@ -61650,40 +61672,43 @@ const ChefeFx = (() => {
   const ESPERA = 750;      // quanto a janela espera, para todos verem o golpe cair
 
   /* a mecânica caiu (es: as áreas dela; pegos: quem estava dentro) → quanto esperar antes da janela */
+  // (lote 509) o golpe grande enche a área inteira, até a beira do lugar seguro; o que muda no cenário é do ChefePoder
+  const VARRE = new Set(['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'despenca', 'pilar', 'teto', 'torre', 'giro', 'investida', 'engolir', 'ordem']);
   function cair(m, es, pegos) {
     const t = doChefe(m.de); if (!liga(t) || DEPOIS.has(m.k)) return 0;
     if (m.k === 'arremesso') return Arremesso.doChefe(m, es) + 250;      // (lote 441)
     const id = qual(t, m); if (!id) return 0;
     const sc = Store.scene(), c = sc.cell;
-    if (m.k === 'corrente') { for (const p of pegos) nele(id, p.t, t); return pegos.length ? ESPERA : 0; }
+    if (m.k === 'corrente') { for (const p of pegos) nele(id, p.t, t, 0, ChefePoder.corDe(t, m)); return pegos.length ? ESPERA : 0; }
     if (m.k === 'vento') { nele(id, t, null, (t.size || 1) / 2 + 1.5); for (const p of pegos.slice(0, 6)) nele(id, p.t, null); return ESPERA; }
     let l = es.slice(0, 8);
     if (m.k === 'torre') l = l.filter(e => { const g = FX.geom(e, sc); return !tokensIn(g.path, sc).some(k => !k.prop && !k.chefe && !k.hidden && !k.inv); });      // só a torre vazia estoura
-    for (const e of l) {
+    const cor = ChefePoder.corDe(t, m), nv = ChefePoder.nivel(t, m), tudo = VARRE.has(m.k) && l.length > 0, marca = nv !== 'nada', ex = { cor: cor || undefined, marca, soDesenho: nv === 'marca', soMarca: tudo };
+    const pinta = () => { for (const e of l) {
       if (e.token && !Store.get('tokens', e.token)) continue;
       const g = FX.geom(e, sc), x = g.x, y = g.y;
       if (e.k === 'line') {      // a linha comprida vai em pedaços
         const L = Math.min(Number(e.r) || 1, 30), n = Math.max(1, Math.ceil(L / 9)), d = (e.dir || 0) * Math.PI / 180;
-        for (let i = 0; i < n; i++) vai(id, x + Math.cos(d) * L / n * i * c, y + Math.sin(d) * L / n * i * c, { r: L / n, f: 'line', w: e.w, dir: e.dir || 0 }, t);
-      } else if (e.k === 'cone') vai(id, x, y, { r: Math.min(10, Number(e.r) || 1), f: 'cone', ang: e.ang, dir: e.dir || 0 }, t);
-      else if (e.furo) vai(id, x, y, { r: Math.min(10, g.R / c), f: 'anel', furo: e.furo }, null);
-      else vai(id, x, y, { r: Math.max(0.6, Math.min(10, g.R / c)), f: 'circ' }, e.token === t.id ? null : t);
-    }
-    return l.length ? ESPERA : 0;
+        for (let i = 0; i < n; i++) vai(id, x + Math.cos(d) * L / n * i * c, y + Math.sin(d) * L / n * i * c, Object.assign({ r: L / n, f: 'line', w: e.w, dir: e.dir || 0 }, ex), t);
+      } else if (e.k === 'cone') vai(id, x, y, Object.assign({ r: Math.min(10, Number(e.r) || 1), f: 'cone', ang: e.ang, dir: e.dir || 0 }, ex), t);
+      else if (e.furo) vai(id, x, y, Object.assign({ r: Math.min(10, g.R / c), f: 'anel', furo: e.furo }, ex), null);
+      else vai(id, x, y, Object.assign({ r: Math.max(0.6, Math.min(10, g.R / c)), f: 'circ' }, ex), e.token === t.id ? null : t);
+    } };
+    if (tudo) return ChefePoder.cai(m, l, id, pinta); pinta(); return l.length ? ESPERA : 0;
   }
-  const nele = (id, tk, de, r) => { const k = Store.get('tokens', tk.id); if (!k) return; const [x, y] = tokC(k, Store.scene()); vai(id, x, y, { r: r || 0.55, f: 'circ' }, de && de.id !== k.id ? de : null); };
+  const nele = (id, tk, de, r, cor) => { const k = Store.get('tokens', tk.id); if (!k) return; const [x, y] = tokC(k, Store.scene()); vai(id, x, y, { r: r || 0.55, f: 'circ', cor: cor || undefined }, de && de.id !== k.id ? de : null); };
   // o olhar e a sequência: o efeito em cada um que o mestre confirmou
   function nosPegos(m, pegos) { if (!DEPOIS.has(m.k) || !pegos.length) return; const t = doChefe(m.de); if (!liga(t)) return; const id = qual(t, m); if (id) for (const p of pegos.slice(0, 8)) nele(id, p.t, t); }
-  function mare(t, m, p) { t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (id) vai(id, p.x, p.y, { r: Math.max(0.6, m.r), f: 'circ' }, null); }
+  function mare(t, m, p) { t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (id) vai(id, p.x, p.y, { r: Math.max(0.6, m.r), f: 'circ', cor: ChefePoder.corDe(t, m) || undefined }, null); }
   // o golpe do roteiro: na hora, onde o mestre clicou
   function golpe(t, m, p) {
     t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (!id) return;
-    const c = Store.scene().cell, um = m.r <= 0.55; vai(id, um ? (Math.floor(p.x / c) + 0.5) * c : p.x, um ? (Math.floor(p.y / c) + 0.5) * c : p.y, { r: m.r, f: 'circ' }, t);
+    const c = Store.scene().cell, um = m.r <= 0.55; vai(id, um ? (Math.floor(p.x / c) + 0.5) * c : p.x, um ? (Math.floor(p.y / c) + 0.5) * c : p.y, { r: m.r, f: 'circ', cor: ChefePoder.corDe(t, m) || undefined }, t);
   }
   const doGolpe = (t, txt) => { const v = t.chefe && !t.chefe.semImp && t.chefe.rfx ? t.chefe.rfx[txt] : null; return v && E(v[0]) ? v : null; };
   // a magia que ninguém cortou: em cada jogador da cena (sem ninguém, em volta do chefe)
-  function magia(bid, fxi) {
-    setTimeout(() => { const t = doChefe(bid); if (!liga(t)) return; const id = qual(t, { k: 'conjura', fxi }); if (!id) return; const l = ChefeMec.jogadores(Store.scene()).slice(0, 8); if (l.length) for (const j of l) nele(id, j, t, 1.5); else nele(id, t, null, (t.size || 1) / 2 + 2); }, 0);
+  function magia(bid, fxi, cor) {
+    setTimeout(() => { const t = doChefe(bid); if (!liga(t)) return; const id = qual(t, { k: 'conjura', fxi }); if (!id) return; const l = ChefeMec.jogadores(Store.scene()).slice(0, 8); if (l.length) for (const j of l) nele(id, j, t, 1.5, cor || (t.chefe.cor || '')); else nele(id, t, null, (t.size || 1) / 2 + 2); }, 0);
   }
   function final(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t)) nele(E(t.chefe.fxp) ? t.chefe.fxp : 'explosao', t, null, 8); }, 0); }
   // a fase nova e a fúria: o chão em volta do chefe
@@ -61702,7 +61727,8 @@ const ChefeFx = (() => {
   function campoGeral(t, K, mudaC) {
     const c = t.chefe || {};
     return h('div', { class: 'cfx-geral' }, K.toggle('cfx-on', !c.semImp, x => mudaC({ semImp: x ? undefined : 1 }, 'Impacto do chefe'), 'Os golpes do chefe mexem no mapa (animação, marca no chão, cenário)'),
-      c.semImp ? null : campo('cfx-geral', 'Efeito de todos os golpes. Ex.: chefe de fogo, escolha Bola de fogo', c.fxp || '', '', x => mudaC({ fxp: x || undefined }, 'Efeito dos golpes do chefe')));
+      c.semImp ? null : campo('cfx-geral', 'Efeito de todos os golpes. Ex.: chefe de fogo, escolha Bola de fogo', c.fxp || '', '', x => mudaC({ fxp: x || undefined }, 'Efeito dos golpes do chefe')),
+      c.semImp ? null : ChefePoder.campoCor('cfx-cor', c.cor || '', x => mudaC({ cor: x || undefined }, 'Cor dos golpes do chefe'), 'Cor de todos os golpes'), c.semImp ? null : ChefePoder.campoDs('cfx-ds', c.ds || 'tudo', x => mudaC({ ds: x }, 'Quanto o chefe destrói')));
   }
   const campoMec = (t, m, K, aoMudar) => ((t.chefe || {}).semImp ? null : campo('cfx-' + m.id, 'Efeito quando cai no mapa', m.fxi || '', (!PROPRIO.has(m.k) && t.chefe.fxp) || autoDe(m), aoMudar));
   function campoRoteiro(t, sc, K, mudaC) {
@@ -61715,7 +61741,7 @@ const ChefeFx = (() => {
           ab ? h('div', { class: 'efm-aba' }, EfeitosMestre.grade({ pre, nenhum: [['', 'Sem efeito']], sel: () => (v ? v[0] : ''), aoEscolher: x => poe(g, x ? [x, v ? v[1] : 1.5] : null) })) : null].filter(Boolean)); };
         pinta(); return cx; }));
   }
-  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
+  return { AUTO, campo, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
 })();
 /* ---------------------------------------------------------------
    10g4g. A LINHA DO TEMPO DO CHEFE (lote 471)
@@ -61959,13 +61985,16 @@ const ChefePainel = (() => {
   const golpeDaVez = t => { const l = Chefe.golpesDe(t); return l.length ? l[(t.chefe.ri || 0) % l.length] : ''; };
   const bt = (cl, rot, run, o) => h('button', Object.assign({ type: 'button', class: 'chp-b ' + cl, onclick: run }, o), ...(Array.isArray(rot) ? rot : [h('span', { text: rot })]));
   const GRADE = (pre, l) => h('div', { class: 'chp-grade' }, l.map(q => bt(q.cl || '', [h('i', { 'aria-hidden': 'true', text: q.ic || '•' }), h('span', {}, h('b', { text: q.n }), q.d ? h('small', { text: q.d }) : null)], q.run, { id: q.id || null, title: q.tit || '', 'data-chp': pre + q.k })));
+  // cada mecânica: o botão de avisar, o de cair na hora e o de mudar só desta vez
+  const GRADEJ = l => h('div', { class: 'chp-mecs' }, l.map(q => h('div', { class: 'chp-mec' }, bt('', [h('i', { 'aria-hidden': 'true', text: q.ic || '•' }), h('span', {}, h('b', { text: q.n }), q.d ? h('small', { text: q.d }) : null)], q.run, { title: q.tit || '', 'data-chp': 'm-' + q.k }), bt('mini', 'Mudar', q.aj, { 'data-aj': q.k, title: 'Trocar o efeito, a cor e o tamanho desta vez' }), bt('mini forte', 'JÁ', q.ja, { 'data-ja': q.k, title: 'Cai agora, sem esperar a vez dele' }))));
   const ABAS = [['golpes', 'Golpes'], ['reacoes', 'Reações'], ['corpo', 'Corpo'], ['arena', 'Arena'], ['fases', 'Fases']];
   const CORPOS = {
     golpes(t, sc) {
       const id = t.id, l = Chefe.golpesDe(t), n = ChefeTempo.numero(t), ms = (t.chefe.mec || []).filter(m => !(m.fa > n)), noMapa = [...new Map(sc.effects.filter(e => e.mec && e.mec.de === id).map(e => [e.mec.g, e])).values()];
       return [noMapa.length ? h('div', { class: 'chp-aviso' }, h('b', { text: 'No mapa agora' }), noMapa.map(e => h('div', {}, h('span', { text: `${e.mec.n}: cai em ${e.dur} ${e.dur === 1 ? 'vez' : 'vezes'} dele` }), bt('mini', 'Cair já', () => ChefeMec.cairJa(e.mec.g)), bt('mini fraco', 'Tirar', () => Store.tx('Tirar a mecânica', () => Store.scene().effects.filter(x => x.mec && x.mec.g === e.mec.g).forEach(x => Store.del('effects', x.id))))))) : null,
         l.length ? h('div', {}, h('h4', { text: 'Golpes desta fase' }), h('div', { class: 'chp-lista' }, l.map((g, i) => bt((t.chefe.ri || 0) % l.length === i ? 'prox' : '', [h('i', { text: String(i + 1) }), h('span', { text: g })], () => Chefe.golpeN(T(id), i))))) : null,
-        h('h4', { text: 'Mecânicas: aperte e todos veem a área' }), ms.length ? GRADE('m-', ms.map(m => ({ k: m.id, ic: ChefeMec.TIPOS[m.k].ic, n: m.n, d: ChefeMec.TIPOS[m.k].n !== m.n ? ChefeMec.TIPOS[m.k].n : m.av > 1 ? 'cai em ' + m.av + ' vezes' : 'cai na próxima vez', tit: ChefeMec.TIPOS[m.k].d, run: () => ChefeMec.soltar(T(id), m) }))) : h('p', { class: 'note', text: 'Nenhuma ainda. Aperte Montar.' }),
+        bt('forte', '💥 Soltar um poder…', () => ChefePoder.abrir(id), { id: 'chp-poder', title: 'Escolha o poder, o efeito, a cor e se ele cai agora' }),
+        h('h4', { text: 'Mecânicas: aperte para avisar, ou JÁ para cair na hora' }), ms.length ? GRADEJ(ms.map(m => ({ k: m.id, ja: () => ChefeMec.soltar(T(id), m, true), aj: () => ChefePoder.abrir(id, m.id), ic: ChefeMec.TIPOS[m.k].ic, n: m.n, d: ChefeMec.TIPOS[m.k].n !== m.n ? ChefeMec.TIPOS[m.k].n : m.av > 1 ? 'cai em ' + m.av + ' vezes' : 'cai na próxima vez', tit: ChefeMec.TIPOS[m.k].d, run: () => ChefeMec.soltar(T(id), m) }))) : h('p', { class: 'note', text: 'Nenhuma ainda. Aperte Montar.' }),
         h('div', { class: 'chp-linha' }, bt('', '⚡ Golpe especial…', () => { setSel([{ c: 'tokens', id }]); GolpeEsp.abrir(); }), bt('', 'Avisar um golpe', () => Chefe.marcar(T(id), 2)), bt('', 'Golpe grande', () => Chefe.marcar(T(id), 4)))];
     },
     reacoes(t) {
@@ -62040,7 +62069,8 @@ const ChefeMais = (() => {
   /* ---------------- onde dá para se esconder ---------------- */
   const COBRE = /coluna|pilar|estatua|cristal|pedra|runa|arvore|tronco|totem|obelisco|tumulo|altar|menir|rocha|estante|idolo/i;
   function cobertas(sc) { const c = sc.cell, l = []; for (const t of sc.tokens) { if (t.hidden) continue; if (t.prop ? COBRE.test(t.prop) && (t.size || 1) >= 0.8 : t.arena && /^(escudo|cura|elem|totem)$/.test(t.arena.k) && !t.arena.morto) { const [x, y] = tokC(t, sc); l.push([x, y, Math.max(0.42, (t.size || 1) * 0.45) * c]); } } if (sc.px && Array.isArray(sc.px.o)) for (const o of sc.px.o) if (Array.isArray(o) && (o[0] === 'T' || o[0] === 'R')) l.push([o[1] * c, o[2] * c, Math.max(0.42, (o[3] || 0.9) * 0.8) * c]); return l; }
-  function protegido(sc, b, t, cob) { const [ax, ay] = cen(b, sc), [bx, by] = cen(t, sc), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1; if (Walls.blocksMove(sc, ax, ay, bx, by)) return true; return (cob || cobertas(sc)).some(([x, y, r]) => { const k = ((x - ax) * dx + (y - ay) * dy) / L2; return k > 0.05 && k < 0.98 && Math.hypot(ax + dx * k - x, ay + dy * k - y) < r; }); }
+  const protegido = (sc, b, t, cob) => coberto(sc, b, ...cen(t, sc).slice(0, 2), cob);
+  function coberto(sc, b, bx, by, cob) { const [ax, ay] = cen(b, sc), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1; if (Walls.blocksMove(sc, ax, ay, bx, by)) return true; return (cob || cobertas(sc)).some(([x, y, r]) => { const k = ((x - ax) * dx + (y - ay) * dy) / L2; return k > 0.05 && k < 0.98 && Math.hypot(ax + dx * k - x, ay + dy * k - y) < r; }); }
 
   /* ---------------- as áreas ---------------- */
   // → a lista de áreas (cada uma pode trazer o próprio mec em mx), ou null: não é uma destas
@@ -62068,7 +62098,7 @@ const ChefeMais = (() => {
   // → { ms } quanto esperar pela janela; { fim: 1 } sem janela; null: o golpe comum
   const bum = (pts, r, cor) => GolpeEsp.kit.manda({ g: 'impacto', a: '', b: '', c: cor, r, ms: 1000, pts: pts.slice(0, 1), bat: [[0, 'treme'], [0, 'som']] });
   function cair(m, es, l) {
-    const b = T(m.de), sc = Store.scene(), c = sc.cell, e = es[0]; if (!b || !NOVAS[m.k]) return null; const cor = '#ff5a4a';
+    const b = T(m.de), sc = Store.scene(), c = sc.cell, e = es[0]; if (!b || !NOVAS[m.k]) return null; const cor = ChefePoder.corDe(b, m) || '#ff5a4a'; if ((e.k === 'cels' || m.k === 'esconda') && !b.chefe.semImp) { const id = ChefeFx.qual(b, m); if (id) { if (m.k === 'esconda') { Marcas.tela('clarao'); if (Nuvem.fxTela) Nuvem.fxTela('clarao'); } return { ms: ChefePoder.cai(m, es, id) || 800 }; } }
     if (m.k === 'esp') { const g = GE[m.ge]; if (!g) return { fim: 1 }; const [bx, by] = cen(b, sc), d = (e.dir || 0) * Math.PI / 180, pl = { g: m.ge, a: b.id, nm: m.n === NOVAS.esp.n ? '' : m.n, c: cor, r: Math.max(2, m.r), cin: false }; if (g[1] === 'dir') Object.assign(pl, { x: Math.round(bx + Math.cos(d) * e.r * c), y: Math.round(by + Math.sin(d) * e.r * c) }); else if (g[1] === 'ponto') Object.assign(pl, { x: e.x, y: e.y }); else if (g[1] === 'tok') pl.b = e.token; GolpeEsp.decide(pl); return { fim: 1 }; }
     if (m.k === 'fendas') { ChefeTempo.lacaios(b, m.tk, es.length, m.j, es.map(q => [q.x, q.y])); return { fim: 1 }; }
     if (m.k === 'investida') { const [x, y] = cen(b, sc), d = (e.dir || 0) * Math.PI / 180, X = clamp(x + Math.cos(d) * e.r * c, c / 2, sc.cols * c - c / 2), Y = clamp(y + Math.sin(d) * e.r * c, c / 2, sc.rows * c - c / 2), f = Arremesso.kit.atePara(sc, x, y, X, Y), L0 = Math.hypot(f.x - x, f.y - y); let para = L0, bate = !!f.bate; for (const [px, py, r] of cobertas(sc)) { const k = (px - x) * Math.cos(d) + (py - y) * Math.sin(d), q = Math.abs((py - y) * Math.cos(d) - (px - x) * Math.sin(d)); if (k > c * 0.4 && k < para && q < r + (b.size || 1) * c * 0.32) { para = Math.max(0, k - r - (b.size || 1) * c * 0.4); bate = true; } } const ms = Math.round(clamp(220 + para / c * 45, 300, 850)); Store.tx('Investida', () => GolpeEsp.kit.anda(b, x + Math.cos(d) * para, y + Math.sin(d) * para, { x: Math.round(x), y: Math.round(y), nt: Date.now(), k: 'reto', d: ms })); m.bt = bate ? 1 : 0; setTimeout(() => { bum([[x + Math.cos(d) * para, y + Math.sin(d) * para]], (b.size || 1) * 0.8 + 0.5, bate ? '#ffffff' : cor); if (bate) Store.tx('O chefe bateu', () => { const k = T(m.de); if (!k || !k.chefe) return; Store.upd('tokens', k.id, Object.assign({ chefe: Object.assign({}, k.chefe, Chefe.novoAviso(k, 'livre', 'ELE BATEU!', tokName(k) + ' está atordoado. Aproveitem!')) }, k.conds.includes('atordoado') ? null : { conds: k.conds.concat('atordoado'), cinfo: Object.assign({}, k.cinfo, { atordoado: { d: 1, d0: 1 } }) })); }); }, ms); return { ms: ms + 500 }; }
@@ -62154,7 +62184,7 @@ const ChefeMais = (() => {
   function chao(x, sc, c) { const vistos = new Set(); for (const e of sc.effects) { if (!e.mec || e.mec.k !== 'esconda' || vistos.has(e.mec.g)) continue; const b = T(e.mec.de); if (!b || (b.hidden && !isGM())) continue; vistos.add(e.mec.g); const [X, Y] = cen(b, sc), cob = cobertas(sc); for (const [a, z, r] of cob) { const d = Math.hypot(a - X, z - Y); if (d > c * 16 || d < r) continue; const g = Math.atan2(z - Y, a - X), w = Math.asin(Math.min(0.95, r / d)), L = c * 5, P = (an, D) => [clamp(X + Math.cos(an) * D, 0, sc.cols * c), clamp(Y + Math.sin(an) * D, 0, sc.rows * c)], l = [P(g - w, d), P(g - w, d + L), P(g, d + L), P(g + w, d + L), P(g + w, d)]; x.globalAlpha = 0.42; x.fillStyle = '#3aff6a'; x.beginPath(); l.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.fill(); x.globalAlpha = 1; x.strokeStyle = '#aaffb8'; x.lineWidth = c * 0.09; x.stroke(); } } }
   // quem foi engolido aparece pequeno, se mexendo dentro do chefe
   function noToken(c, t, cx, cy, r) { const sc = Store.scene(); if (!t.owner && !sc.tokens.some(b => b.chefe && b.chefe.eng)) return; const b = sc.tokens.find(k => k.chefe && k.chefe.eng && k.chefe.eng.id === t.id); if (!b) return; const n = performance.now() / 1000, s = 0.55; c.translate(cx + Math.sin(n * 7) * r * 0.12, cy + Math.sin(n * 5) * r * 0.08); c.rotate(Math.sin(n * 6) * 0.18); c.scale(s, s); c.translate(-cx, -cy); }
-  return { NOVAS, GE, limpa, alvoDe, formaDe, criar, pegos, cair, fim, engole, teste, cospe, bate, levantaPostura, vigiar, ligaPar, soltaPar, extras, chave, nfDe, corpo, campos, cobertas, protegido, temNoMapa, chao, desenhar, noToken };
+  return { coberto, NOVAS, GE, limpa, alvoDe, formaDe, criar, pegos, cair, fim, engole, teste, cospe, bate, levantaPostura, vigiar, ligaPar, soltaPar, extras, chave, nfDe, corpo, campos, cobertas, protegido, temNoMapa, chao, desenhar, noToken };
 })();
 /* ---------------------------------------------------------------
    10g4j. OS CHEFES PRONTOS (lote 474). Um tema traz a entrada, o efeito dos golpes, as mecânicas, os golpes do roteiro, a linha do tempo
@@ -62215,6 +62245,104 @@ const ChefeProntos = (() => {
       est.ab && L ? h('div', { class: 'cpr-v', style: { '--pc': L[2] } }, h('b', { text: L[0] }), h('p', { text: 'Entra por: ' + Entradas.nomeDe(L[3]) + '. Mecânicas: ' + L[5].map(m => m[1].n).join(', ') + '.' }), h('p', { text: 'Fase 1 → ' + L[8].map(x => x.n).join(' → ') + '. Postura quebra em ' + L[10] + ' golpes.' }), h('p', { class: 'note', text: 'O nome, a imagem e a Vida dele ficam como estão.' + (tem ? ' As mecânicas e as fases que você já montou serão trocadas. Dá para desfazer.' : '') }), h('button', { type: 'button', class: 'btn primary', id: 'cpr-usa', text: 'Usar este', onclick: () => { aplicar(est.id, t.id); est.ab = false; est.id = ''; pintar(); } })) : null);
   }
   return { LISTA, monta, aplicar, campo };
+})();
+/* ---------------------------------------------------------------
+   10g4k. O PODER DO CHEFE (lote 509) — o golpe cobre a área inteira, até a beira do lugar seguro, e destrói o que está nela.
+   · regiao: onde o golpe pega (as áreas da mecânica; no "Esconda-se", o mapa todo menos a sombra de cada cobertura);
+   · varre: uma onda de explosões que sai do chefe e enche a região (um sinal só para a mesa toda; cada aparelho abre o resto);
+   · arrasa: árvores, casas, objetos, portas e ruínas dentro da região. Vai tudo para uma marca 'cenario': "Restaurar o cenário" devolve;
+   · abrir: a janela "Soltar um poder" — qual poder, o efeito, a cor, o tamanho, quanto destrói, e cair agora ou avisar antes.
+   O que vale: o da mecânica (m.fxi, m.cor, m.ds) → o do chefe (chefe.fxp, chefe.cor, chefe.ds) → o automático.
+   --------------------------------------------------------------- */
+const ChefePoder = (() => {
+  const DS = [['nada', 'Nada', 'Só o efeito aparece'], ['marca', 'Marca o chão', 'Crateras e queimado'], ['tudo', 'Destrói tudo', 'Árvores, casas, objetos, portas e ruínas']], T = id => (id ? Store.get('tokens', id) : null), HEX = /^#[0-9a-f]{6}$/i;
+  const nivel = (t, m) => (DS.some(q => q[0] === m.ds) ? m.ds : DS.some(q => q[0] === (t && t.chefe && t.chefe.ds)) ? t.chefe.ds : 'tudo'), corDe = (t, m) => (HEX.test(m.cor || '') ? m.cor : t && t.chefe && HEX.test(t.chefe.cor || '') ? t.chefe.cor : '');
+  const FORA = /^(entrada|saida|chegada|emboscada|interesse|achado|reforco|missao|escudo|pista|escada|escadaMao|escadaFerro|alcapao|portal|portalPedra|portalArcano|circuloTeleporte)$/, cx = document.createElement('canvas').getContext('2d');
+
+  /* ---------------- onde o golpe pega ---------------- */
+  function regiao(m, es) {
+    const sc = Store.scene(), c = sc.cell, W = sc.cols * c, H = sc.rows * c, b = T(m.de), org = b ? tokC(b, sc) : [es[0].x, es[0].y]; let x0 = 0, y0 = 0, x1 = W, y1 = H, em;
+    if (m.k === 'esconda' && b) { const cob = ChefeMais.cobertas(sc); em = (x, y) => !ChefeMais.coberto(sc, b, x, y, cob) && !cob.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + c * 0.2); }
+    else {
+      const gs = es.filter(e => !e.token || T(e.token)).map(e => [FX.geom(e, sc), e]); if (!gs.length) return null; x0 = W; y0 = H; x1 = 0; y1 = 0;
+      for (const [g, e] of gs) { if (e.k === 'cels') { for (let i = 0; i < e.cels.length; i += 2) { x0 = Math.min(x0, e.cels[i] * c); y0 = Math.min(y0, e.cels[i + 1] * c); x1 = Math.max(x1, (e.cels[i] + 1) * c); y1 = Math.max(y1, (e.cels[i + 1] + 1) * c); } continue; } const R = Math.max(g.R || 0, (Number(e.r) || 1) * c) + c; x0 = Math.min(x0, g.x - R); y0 = Math.min(y0, g.y - R); x1 = Math.max(x1, g.x + R); y1 = Math.max(y1, g.y + R); }
+      em = (x, y) => gs.some(([g]) => cx.isPointInPath(g.path, x, y)); x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+    }
+    // quantos quadrados a região tem (meio quadrado de passo)
+    let n = 0; const l = []; for (let y = y0 + c / 4; y < y1; y += c / 2) for (let x = x0 + c / 4; x < x1; x += c / 2) if (em(x, y)) { n++; l.push([x, y]); }
+    return { em, x0, y0, x1, y1, org, area: n / 4, l };
+  }
+  // os pontos da onda: espaçados por igual, mais perto do chefe primeiro. A beira também ganha ponto: o golpe chega até o lugar seguro
+  function pontos(R, max) {
+    const c = Store.scene().cell, s = Math.max(1.25, Math.sqrt(R.area / max) * 1.02) * c, out = [], d = (x, y) => Math.hypot(x - R.org[0], y - R.org[1]);
+    for (let j = 0, y = R.y0 + s / 2; y < R.y1 + s / 2; j++, y += s * 0.88) for (let x = R.x0 + (j % 2 ? s : s / 2); x < R.x1 + s / 2; x += s) { let p = R.em(x, y) ? [x, y] : null; if (!p) for (let k = 0; k < 8 && !p; k++) { const a = k / 8 * TAU, X = x + Math.cos(a) * s * 0.36, Y = y + Math.sin(a) * s * 0.36; if (R.em(X, Y)) p = [X, Y]; } if (p) out.push(p); }
+    if (!out.length && R.l.length) out.push(R.l[Math.floor(R.l.length / 2)]); out.sort((a, b) => d(...a) - d(...b)); const D = Math.max(1, d(...(out[out.length - 1] || R.org))); return out.slice(0, 60).map(p => [Math.round(p[0]), Math.round(p[1]), Math.round(d(...p) / D * 560)]).concat().map((p, i, l) => Object.assign(p, { s: s / c, n: l.length }));
+  }
+
+  /* ---------------- a onda ---------------- */
+  // abre o sinal: cada ponto vira um efeito com a hora dele
+  function abre(f) {
+    if (!Array.isArray(f.vr)) return; const t0 = performance.now(), sc = Store.scene(), voa = /^(bola|pedra|agulhas|caveira|lanca|feixe|tiro|flecha|faca)$/.test(f.an); if (!App.habFx) App.habFx = [];
+    for (const [x, y, ms] of f.vr.slice(0, 60)) App.habFx.push({ x0: x, y0: voa && sc ? y - sc.cell * 5 : y, x1: x, y1: y, r: f.r || 1, c: f.c, an: f.an, el: f.el, t0: t0 + (Number(ms) || 0), seed: ((x * 7 + y * 13) % 97) / 16 }); while (App.habFx.length > 110) App.habFx.shift(); Render.request();
+  }
+  function varre(e, R, cor) {
+    const pts = pontos(R, 26); if (!pts.length) return 0; const f = { x0: R.org[0], y0: R.org[1], x1: pts[0][0], y1: pts[0][1], r: Math.round(Math.max(0.8, Math.min(6, pts[0].s * 0.8)) * 10) / 10, c: cor || e.cor, an: e.cb || e.an === 'nada' ? 'explosao' : e.an, el: cor ? undefined : e.el || undefined, vr: pts.map(p => [p[0], p[1], p[2]]) };
+    UI.tiraFaixa(); abre(f); if (Nuvem.fxHab) Nuvem.fxHab(f, null); const treme = () => { Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme'); try { Ataque.som('impacto'); } catch (er) { /* sem som */ } }; setTimeout(treme, 160); if (R.area > 30) setTimeout(treme, 480); return pts;
+  }
+
+  /* ---------------- a destruição ---------------- */
+  const caixaCasa = o => { if (o[0] === 'h' || o[0] === 'Y') { const v = Math.abs((o[3] || 0) % 180) > 45 && Math.abs((o[3] || 0) % 180) < 135, a = (o[0] === 'Y' ? o[3] : v ? o[4] : o[5]) / 2, b = (o[0] === 'Y' ? o[4] : v ? o[5] : o[4]) / 2; return [o[1] - a, o[2] - b, o[1] + a, o[2] + b]; } if (o[0] === 's') { const r = (o[3] || 2) / 2; return [o[1] - r, o[2] - r, o[1] + r, o[2] + r]; } if (o[0] === 'b' || o[0] === 'q') return [Math.min(o[1], o[3]), Math.min(o[2], o[4]), Math.max(o[1], o[3]), Math.max(o[2], o[4])]; return null; };
+  function arrasa(m, R, pts) {
+    const sc = Store.scene(), c = sc.cell, pl = sc.px ? PixelMapa.planoVivo(sc) : null, cen = { rem: [], vol: { w: [], ids: [], t: [], q: [], d: [], n: [], tk: [] } }, q = { arv: 0, casa: 0, obj: 0, porta: 0, muro: 0 };
+    const usaCob = q => q.k === 'esconda' || q.k === 'investida', dono = T(m.de), cob = usaCob(m) || ((dono && dono.chefe && dono.chefe.mec) || []).some(usaCob) || sc.effects.some(e => e.mec && usaCob(e.mec)) ? ChefeMais.cobertas(sc) : null;      // (o chefe que tem o Esconda-se ou a Investida precisa das colunas: elas continuam em pé)
+    Store.tx('O golpe destrói o cenário', () => {
+      if (pl) for (const o of pl.o) {
+        if (!Array.isArray(o)) continue; if ((o[0] === 'T' || o[0] === 'R') && q.arv < 60) { if ((cob && cob.some(z => Math.hypot(z[0] - o[1] * c, z[1] - o[2] * c) < c * 0.3)) || !R.em(o[1] * c, o[2] * c)) continue; cen.rem.push(o.slice(0, 4)); q.arv++; if (o[0] === 'T' || (o[3] || 0) > 0.5) for (const w of sc.walls.slice()) if (w.k === 'wall' && !w.inv && Math.hypot(w.x1 - o[1] * c, w.y1 - o[2] * c) <= ((o[3] || 0.9) + 0.5) * c && Math.hypot(w.x2 - o[1] * c, w.y2 - o[2] * c) <= ((o[3] || 0.9) + 0.5) * c) { cen.vol.w.push(JSON.parse(JSON.stringify(w))); Store.del('walls', w.id); } continue; }
+        const k = q.casa < 6 ? caixaCasa(o) : null; if (!k) continue; let n = 0, tot = 0; for (let y = k[1] + 0.5; y < k[3]; y++) for (let x = k[0] + 0.5; x < k[2]; x++) { tot++; if (R.em(x * c, y * c)) n++; } if (!tot || n / tot < 0.4) continue;      // (a casa cai quando quase metade dela foi pega)
+        cen.rem.push(o.slice(0, 6).map(v => (typeof v === 'string' && v.length > 12 ? '' : v))); q.casa++; const f = c * 0.4, em = (x, y) => x >= k[0] * c - f && x <= k[2] * c + f && y >= k[1] * c - f && y <= k[3] * c + f; for (const w of sc.walls.slice()) if (em(w.x1, w.y1) && em(w.x2, w.y2)) { cen.vol.w.push(JSON.parse(JSON.stringify(w))); Store.del('walls', w.id); }
+      }
+      for (const t of sc.tokens.slice()) { if (!t.prop || t.hidden || t.arena || t.armd || t.gera || t.leva || t.owner || FORA.test(t.prop) || q.obj >= 40) continue; const [x, y] = tokC(t, sc); if (!R.em(x, y) || (cob && cob.some(z => Math.hypot(z[0] - x, z[1] - y) < c * 0.3))) continue; cen.vol.tk.push(JSON.parse(JSON.stringify(t))); Store.del('tokens', t.id); q.obj++; if (q.obj <= 12 && (t.size || 1) >= 1) { const e = Props.novo(sc, 'escombros', x - c / 2, y - c / 2, 1, false); if (e) { Store.add('tokens', e); cen.vol.n.push(e.id); } } }
+      for (const w of sc.walls) if ((w.k === 'door' || w.k === 'window') && !w.inv && !w.quebrada && R.em((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2) && q.porta < 20) { cen.vol.d.push([w.id, !!w.open, !!w.locked]); Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); q.porta++; }
+      if (pl) q.muro = RuinaJogo.derruba(sc, pl, pts.slice(0, 26).map(p => [p[0], p[1], p.s * c * 0.62]), cen);
+      if (cen.rem.length || Object.values(cen.vol).some(l => l.length)) Marcas.registrar(sc, R.org[0], R.org[1], { rem: cen.rem, vol: cen.vol });
+    });
+    const s = (n, a, b) => (n ? `${n} ${n === 1 ? a : b}` : ''), txt = [s(q.casa, 'casa', 'casas'), s(q.arv, 'árvore ou pedra', 'árvores e pedras'), s(q.obj, 'objeto', 'objetos'), s(q.porta, 'porta', 'portas'), s(q.muro, 'parede de ruína', 'paredes de ruína')].filter(Boolean).join(', '); if (txt) UI.toast(`Destruído: ${txt}.`, { key: 'chp-des', action: 'Desfazer', run: Tools.undo, long: true }); return q;
+  }
+  /* o golpe caiu: e, o efeito; es, as áreas → quanto esperar antes da janela. marca(op): as marcas na forma exata (as do ChefeFx) */
+  function cai(m, es, id, marca) {
+    const t = T(m.de), e = EfeitosMestre.de(id), R = regiao(m, es); if (!e || !R || !R.l.length) return 0; const cor = corDe(t, m), nv = nivel(t, m), cena = Store.S.current, pts = varre(e, R, cor); if (!pts) return 0;
+    setTimeout(() => { if (Store.S.current !== cena) return; if (nv === 'tudo') arrasa(m, R, pts); if (nv !== 'nada' && e.mk !== 'nada') { if (marca) marca(); else { const k = e.mk === 'cratera' || e.mk === 'explosao' || e.mk === 'queimado' ? e.mk : 'cratera', l = pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / 12)) === 0); Marcas.aplicar(Store.scene(), l.map(p => [k, p[0], p[1], Math.min(3, p.s * 0.5) * Store.scene().cell]), 'O golpe marca o chão', { semRevelar: true, soDesenho: nv === 'marca' }); } } }, 420);
+    return 750;
+  }
+
+  /* ---------------- os campos ---------------- */
+  // a cor: a do efeito, as prontas e uma livre
+  function campoCor(id, v, aoMudar, rot) {
+    const cxa = h('div', { class: 'ge-cores', role: 'group', id, 'aria-label': 'Cor do efeito' }), pinta = () => cxa.replaceChildren(h('button', { type: 'button', class: 'seg-b' + (v ? '' : ' on'), 'data-cor': '', 'aria-pressed': String(!v), onclick: () => poe('') }, 'A do efeito'), ...GolpeEsp.CORES.map(([c, n]) => h('button', { type: 'button', class: 'ge-cor' + (c === v ? ' on' : ''), 'data-cor': c, title: n, 'aria-label': n, 'aria-pressed': String(c === v), style: { background: c }, onclick: () => poe(c) })), h('label', { class: 'ge-cor ge-outra' + (v && !GolpeEsp.CORES.some(q => q[0] === v) ? ' on' : ''), title: 'Outra cor', style: v && !GolpeEsp.CORES.some(q => q[0] === v) ? { background: v } : null }, h('input', { type: 'color', value: v || '#ff5a4a', 'aria-label': 'Outra cor', onchange: ev => poe(ev.target.value) })));
+    const poe = c => { v = c; pinta(); aoMudar(c); }; pinta(); return UI.kit.field(rot || 'Cor do efeito', cxa, 'stack');
+  }
+  const segD = (id, v, l, f) => { const b = h('div', { class: 'seg', role: 'group', id }), p = () => b.replaceChildren(...l.map(([k, n, d]) => h('button', { type: 'button', class: 'seg-b' + (v === k ? ' on' : ''), 'data-v': String(k), title: d || '', 'aria-pressed': String(v === k), onclick: () => { v = k; p(); f(k); } }, n))); p(); return b; };
+  const campoDs = (id, v, aoMudar, auto) => UI.kit.field('Quanto destrói', segD(id, v || '', (auto ? [['', 'O do chefe']] : []).concat(DS), aoMudar), 'stack');
+
+  /* ---------------- soltar um poder, na hora ---------------- */
+  const FACEIS = [['Áreas', ['circulo', 'linha', 'cone', 'rosca', 'perto', 'esconda', 'tabuleiro', 'giro']], ['Alguém', ['juntar', 'espalhar', 'bomba', 'corrente', 'engolir', 'investida']], ['O chão', ['teto', 'pilar', 'despenca', 'mare', 'vento', 'encolhe']]], TAM = [['p', 'Pequeno', 0.6], ['m', 'Normal', 1], ['g', 'Grande', 1.7], ['e', 'Enorme', 2.6]];
+  function abrir(bid, mid) {
+    const t = T(bid); if (!isGM() || !t || !t.chefe) return; const u = App.opt.chPoder || {}, st = { k: ChefeMec.TIPOS[u.k] ? u.k : 'circulo', fxi: u.fxi || '', cor: u.cor || '', ds: u.ds || '', tam: u.tam || 'm', dn: u.dn == null ? 3 : u.dn, n: '' }, K = UI.kit, corpo = h('div', { class: 'chp-solta' }), l0 = t.chefe.mec || [], ini = l0.find(m => m.id === mid); let meu = null, passo = ini ? 2 : 1;
+    const usa = m => { meu = m; Object.assign(st, { k: m.k, fxi: m.fxi || '', cor: m.cor || '', ds: m.ds || '', tam: 'm', dn: m.dn, n: m.n }); }; if (ini) usa(ini);
+    const monta = () => { const T0 = ChefeMec.TIPOS[st.k], f = (TAM.find(q => q[0] === st.tam) || TAM[1])[2], b = meu || {}, r = (meu ? meu.r : T0.r || 2) * f, m = ChefeMec.limpaMec(Object.assign({}, b, { id: uid('mc'), k: st.k, n: st.n || T0.n, dn: st.dn, r: Math.round(Math.max(0.5, r) * 2) / 2, fxi: st.fxi || undefined, cor: st.cor || undefined, ds: st.ds || undefined }, (T0.w || b.w) && !meu ? { w: Math.max(1, Math.round((b.w || T0.w) * Math.min(2, f))) } : null, st.k === 'rosca' && !meu ? { rin: T0.rin } : null)); return m; };
+    const lembra = () => { App.opt.chPoder = { k: st.k, fxi: st.fxi, cor: st.cor, ds: st.ds, tam: st.tam, dn: st.dn }; }, vai = ja => { lembra(); const m = monta(); ChefeMec.soltar(T(bid), m, ja); };
+    function pinta() {
+      const T0 = ChefeMec.TIPOS[st.k], bt = (k, n, ic, d, on, f) => h('button', { type: 'button', class: 'chp-b' + (on ? ' prox' : ''), 'data-k': k, 'aria-pressed': String(on), title: d, onclick: f }, h('i', { 'aria-hidden': 'true', text: ic }), h('span', { text: n }));
+      corpo.dataset.passo = passo; corpo.replaceChildren(...(passo === 1 ? [h('h4', { text: '1. Qual poder?' }), l0.length ? h('div', {}, h('small', { class: 'chp-sub', text: 'Os deste chefe' }), h('div', { class: 'chp-grade tres' }, l0.map(m => bt('m-' + m.id, m.n, ChefeMec.TIPOS[m.k].ic, ChefeMec.TIPOS[m.k].d, meu === m, () => { usa(m); passo = 2; pinta(); })))) : null,
+        ...FACEIS.map(([g, l]) => h('div', {}, h('small', { class: 'chp-sub', text: g }), h('div', { class: 'chp-grade tres' }, l.filter(k => ChefeMec.TIPOS[k]).map(k => bt(k, ChefeMec.TIPOS[k].n, ChefeMec.TIPOS[k].ic, ChefeMec.TIPOS[k].d, !meu && st.k === k, () => { meu = null; st.k = k; st.n = ''; passo = 2; pinta(); })))))] : [
+        h('div', { class: 'chp-mec' }, h('div', { class: 'chp-b prox', id: 'chp-s-qual' }, h('i', { 'aria-hidden': 'true', text: T0.ic }), h('span', {}, h('b', { text: st.n || T0.n }), h('small', { id: 'chp-s-d', text: T0.d }))), h('button', { type: 'button', class: 'chp-b', id: 'chp-s-troca', onclick: () => { passo = 1; pinta(); } }, 'Trocar')),
+        h('h4', { text: '2. Como ele é?' }), ChefeFx.campo('chp-s-ef', 'Efeito', st.fxi, t.chefe.fxp || ChefeFx.AUTO[st.k] || 'pancada', x => { st.fxi = x; }), campoCor('chp-s-cor', st.cor, x => { st.cor = x; }), K.field('Tamanho', segD('chp-s-tam', st.tam, TAM.map(q => [q[0], q[1]]), x => { st.tam = x; }), 'stack'),
+        campoDs('chp-s-ds', st.ds || (t.chefe.ds || 'tudo'), x => { st.ds = x; }), K.field('Dano (tier)', segD('chp-s-dn', st.dn, [[0, 'Nenhum'], [1, 'I'], [2, 'II'], [3, 'III'], [4, 'IV'], [5, 'V']], x => { st.dn = x; }), 'stack')]).filter(Boolean)); const cx0 = corpo.closest('.modal') || corpo; cx0.scrollTop = 0; for (const e of cx0.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0;
+      for (const b of cx0.querySelectorAll('.btn')) if (/^(Cair AGORA|Avisar antes|Guardar no chefe)$/.test(b.textContent.trim())) b.hidden = passo === 1;
+    }
+    UI.modal({ title: `${tokName(t)}: soltar um poder`, wide: true, cls: 'chp-modal', body: corpo, actions: [{ label: 'Cancelar' }, meu ? null : { label: 'Guardar no chefe', run: () => { lembra(); const m = monta(); Store.tx('Guardar o poder', () => { const k = T(bid); Store.upd('tokens', bid, { chefe: Object.assign({}, k.chefe, { mec: (k.chefe.mec || []).concat(m).slice(0, 24) }) }); }); UI.toast(`${m.n}: guardado nas mecânicas do chefe.`, { action: 'Desfazer', run: Tools.undo }); } }, { label: 'Avisar antes', run: () => vai(false) }, { label: 'Cair AGORA', kind: 'primary', run: () => vai(true) }].filter(Boolean) }); pinta(); setTimeout(() => { const b = corpo.querySelector(passo === 1 ? '.chp-b' : '#chp-s-troca'); if (b) b.focus({ preventScroll: true }); }, 60);
+  }
+  return { DS, nivel, corDe, regiao, pontos, abre, varre, arrasa, cai, campoCor, campoDs, abrir };
 })();
 /* ---------------------------------------------------------------
    10g5. CAMPO — o campo de batalha (lote 18)
@@ -73279,7 +73407,7 @@ passos();
     let out = {};
     if (a.k === 'proprio') out = Object.assign({}, a.v);
     else {
-      const l = (typeof Fichas !== 'undefined' && Fichas.atributosDeDano && Fichas.atributosDeDano(de)) || [], col = fonte === 'base' ? 3 : 2;
+      const l = (typeof Fichas !== 'undefined' && Fichas.atributosTodos && Fichas.atributosTodos(de)) || [], col = fonte === 'base' ? 3 : 2;
       for (const k of Object.keys(a.m || {})) { const [src, pc] = a.m[k], r = l.find(x => x[0] === src), v = r ? Math.round(r[col] * (1 + (Number(pc) || 0) / 100)) : 0; if (v > 0) out[k] = v; }
     }
     return Object.keys(out).length ? out : null;
@@ -73779,6 +73907,7 @@ const Marcas = (() => {
       for (const id of v.q || []) if (Store.get('tokens', id)) Store.upd('tokens', id, { queimado: undefined });
       // (lote 441) o que caiu do nada (ou veio do mapa) sai; o objeto arremessado volta a ser o que era
       for (const id of v.n || []) if (Store.get('tokens', id)) Store.del('tokens', id);
+      for (const t of v.tk || []) if (!Store.get('tokens', t.id)) Store.add('tokens', t);      // (lote 509) o que o golpe destruiu
       for (const [id, p] of v.p || []) if (Store.get('tokens', id)) Store.upd('tokens', id, Object.assign({}, p, { vo: undefined }));
       for (const [id, on] of v.l || []) { const t = Store.get('tokens', id); if (t && t.light) Store.upd('tokens', id, { light: Object.assign({}, t.light, { on }) }); }
       for (const e of v.fx || []) if (!Store.get('effects', e.id)) Store.add('effects', e);
@@ -73832,7 +73961,7 @@ const Marcas = (() => {
       for (const [m, x, y, r, ex] of novas.slice(0, 14)) {
         const s = nova(sc, m, x, y, r, ex);      // (lote 434) o gelo congela a água em volta no desenho dele (sem regravar o mapa)
         Store.add('shapes', s);
-        feito = feito.concat(mundo(sc, m, x, y, r, ex && ex.g, op));
+        if (!(op && op.soDesenho)) feito = feito.concat(mundo(sc, m, x, y, r, ex && ex.g, op));      // (lote 509) soDesenho: marca o chão e não quebra nada
         if (m === 'raio') te = 'clarao'; else if (m === 'cratera' && !te) te = 'treme';
       }
     });
@@ -75897,7 +76026,7 @@ const EfeitosMestre = (() => {
 
   /* ---------------- lançar ---------------- */
   const areaDe = (e, x, y, o) => Object.assign({ k: o.f || 'circ', x, y, r: o.r, w: o.w || 1, ang: o.ang || 60, dir: o.dir || 0 }, o.furo ? { furo: o.furo } : null);
-  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar ? { semRevelar: true } : null }; };
+  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar || o.soDesenho ? { semRevelar: !!o.semRevelar, soDesenho: !!o.soDesenho } : null }; };
   function animar(e, x, y, o, dt) {
     if (e.an === 'nada') return 0;
     const sc = Store.scene(), voa = /^(bola|pedra|agulhas|corrente|caveira|lanca|feixe|tiro|flecha|faca)$/.test(e.an), [x0, y0] = dt ? tokC(dt, sc) : [x, y - (voa ? sc.cell * 5 : 0)], um = (o.r || 0.55) <= 0.55, pts = [[x, y]];
@@ -75916,7 +76045,7 @@ const EfeitosMestre = (() => {
   }
   // o efeito inteiro num lugar: a animação e, quando ela chega, a marca e o cenário
   function lancar(id, x, y, o, dt) {
-    const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
+    let e = de(id); if (!e || !isGM()) return false; if (o && /^#[0-9a-f]{6}$/i.test(o.cor || '')) e = Object.assign({}, e, { cor: o.cor, el: '' }); const cena = Store.S.current, ms = (o || {}).soMarca ? 0 : animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
     if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) for (const mk of e.cb ? e.cb.mks : [e.mk]) Marcas.daHab(Store.scene(), plano(Object.assign({}, e, { mk }), x, y, o || {}, dt)); }, ms);
     return true;
   }
@@ -77377,7 +77506,7 @@ const GolpeEsp = (() => {
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Golpes especiais', wide: true, cls: 'arr-modal ge-modal', body: corpo, actions: [{ label: 'Fechar' }] }); const b1 = corpo.querySelector('[data-ge]'); if (b1) setTimeout(() => { try { b1.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }, 60);
   }
-  return { kit: kitG, toca: s => tocar(Object.assign({ ms: 900 }, s)), manda, mais, cena: cenaG, LISTA, CIN, op, abrir, fazer, decide, quemPega, comecar, daFicha, habs, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, gps, limpaGp, limpaGps, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
+  return { kit: kitG, toca: s => tocar(Object.assign({ ms: 900 }, s)), manda, mais, cena: cenaG, LISTA, CORES, CIN, op, abrir, fazer, decide, quemPega, comecar, daFicha, habs, ativa, cancelar, clique, mover, desenharMira, pedidoDe, chegou, ativo, cenas, gp, gps, limpaGp, limpaGps, limpaCarga, avanca, rebate, noAr, derruba, rolar, encerrar, carregar, perder, painel, T, raio };
 })();
 /* ---------------------------------------------------------------
    10i9c. O DESENHO DOS GOLPES ESPECIAIS (lote 454). Tudo passa pelo emPixel (08): aqui se desenha em formas simples e sai em pixel.
@@ -80229,11 +80358,12 @@ const Ataque = (() => {
     if (!t) { const meus = sc.tokens.filter(x => ownsTok(x) && !x.prop); if (!isGM() && meus.length === 1) t = meus[0]; }
     if (!pode(t)) { toast(isGM() ? 'Selecione quem ataca e aperte A (ou "Atacar…" no token).' : 'Selecione o seu personagem e aperte A.'); return; }
     const lista = armasDe(t);
-    const lembr = (App.opt.atqArma || {})[t.id];
+    const lembr = (App.opt.atqArma || {})[t.id], modo = isGM() ? h('div', { class: 'seg atq-modo', role: 'group', id: 'atq-modo', 'aria-label': 'Como atacar' }) : null;      // (lote 509) o mestre: com os dados, ou só o efeito na tela
+    const pintaModo = () => modo.replaceChildren(...[[0, 'Com os dados'], [1, 'Só o efeito']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (!!App.opt.atqSoEf === !!v ? ' on' : ''), 'data-v': String(v), 'aria-pressed': String(!!App.opt.atqSoEf === !!v), title: v ? 'O tiro sai na tela de todos: sem dado, sem dano e sem gastar munição' : 'O confronto de sempre', onclick: () => { App.opt.atqSoEf = v; pintaModo(); } }, n))); if (modo) pintaModo();
     const mais = typeof Armadilhas !== 'undefined' ? Armadilhas.menu(t, () => UI.closeModal()) : [];      // (lote 432) as armadilhas e as habilidades dele
     const card = UI.modal({
       title: mais.length ? `${nomeTok(t)}: o que fazer?` : `${nomeTok(t)} ataca com…`,
-      body: h('div', {}, mais.length ? h('h3', { class: 'atq-tit', text: 'Ataques' }) : null, h('div', { class: 'atq-armas' }, lista.map((a, i) => {
+      body: h('div', {}, modo, mais.length ? h('h3', { class: 'atq-tit', text: 'Ataques' }) : null, h('div', { class: 'atq-armas' }, lista.map((a, i) => {
         const vazio = a.dist && !a.dist.bal;
         return h('button', { type: 'button', class: 'atq-arma' + (a.id === lembr ? ' on' : ''), id: 'atq-arma-' + i, 'data-focus': a.id === lembr || (!lembr && i === 0) ? '' : null,
           onclick: () => { UI.closeModal(); escolheu(t, a); } },
@@ -80247,11 +80377,16 @@ const Ataque = (() => {
   }
   function escolheu(t, a) {
     App.opt.atqArma = Object.assign({}, App.opt.atqArma, { [t.id]: a.id });
+    if (isGM() && App.opt.atqSoEf) { mirar(t, a, null); return; }
     if (a.dist && !a.dist.bal) { semMunicao(t, a); return; }
     mira = { de: t.id, arma: a, x: null, y: null };
     toast(`${a.nome}: clique no alvo. Esc ou o botão direito cancela.`, { key: 'atq-mira' });
     Render.request();
   }
+  /* (lote 509) Só o efeito (o mestre): cada clique num token, ou num ponto do mapa, solta o tiro na tela de todos. Sem dado,
+     sem dano, sem munição; continua mirando até o Esc. cb(alvo): quem chamou decide o que fazer (e a mira acaba no 1º clique). */
+  function mirar(t, a, cb) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null }; toast(cb ? `${a.nome}: clique no alvo. Esc cancela.` : `${a.nome}, só o efeito: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
+  function soEfeito(de, a, alvo) { golpe({ arma: a, crit: false }, de, alvo, false); }
   function semMunicao(t, a) {
     som('seco');
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 0.6, 'click!', '#c9c9c9');
@@ -80261,7 +80396,7 @@ const Ataque = (() => {
   /* ================= a mira ================= */
   let mira = null;
   const ativa = () => !!mira;
-  function cancelar() { if (!mira) return; mira = null; Render.request(); toast('Ataque cancelado.', { key: 'atq-mira' }); }
+  function cancelar() { if (!mira) return; const so = mira.soEf && !mira.cb; mira = null; Render.request(); toast(so ? 'Pronto.' : 'Ataque cancelado.', { key: 'atq-mira' }); }
   // (o alvo sob o cursor é achado aqui, quando o mouse mexe — não a cada quadro do mapa)
   function mover(p) {
     if (!mira) return;
@@ -80272,6 +80407,7 @@ const Ataque = (() => {
   function clique(p) {
     if (!mira) return false;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
+    if (mira.soEf) { const de = Store.get('tokens', mira.de), al = hit && hit.id !== mira.de ? Store.get('tokens', hit.id) : null, c = Store.scene().cell, m = mira; if (!de) { mira = null; return true; } if (m.cb) { if (!al) { toast('Clique num token (Esc cancela).', { key: 'atq-mira' }); return true; } mira = null; Render.request(); m.cb(al); return true; } soEfeito(de, m.arma, al || { x: p.x - c / 2, y: p.y - c / 2, size: 1 }); return true; }
     if (!hit || hit.id === mira.de) { toast('Clique num token para atacar (Esc cancela).', { key: 'atq-mira' }); return true; }
     { const d0 = Store.get('tokens', mira.de), a0 = Store.get('tokens', hit.id), al = mira.arma.al; if (al > 0 && d0 && a0) { const [x0, y0] = centro(d0), [x1, y1] = centro(a0), cel = Store.scene().cell; if (Math.hypot(x1 - x0, y1 - y0) > (al + 0.5 + ((a0.size || 1) + (d0.size || 1)) / 2) * cel) { toast(`Longe demais: ${mira.arma.nome} alcança ${al}.`, { key: 'atq-mira' }); return true; } } }
     const m = mira; mira = null; Render.request();
@@ -80358,7 +80494,7 @@ const Ataque = (() => {
     UI.modal({
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
-      actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
+      actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, !op.modo || op.modo === 'arma' ? { label: 'Só o efeito', title: 'Solta o golpe na tela de todos, sem dado e sem dano', run: () => { if (st.ef) { const [x, y] = centro(alvo); EfeitosMestre.lancar(st.ef, x, y, { r: st.efR || 0.55, f: 'circ' }, de); } else soEfeito(de, op.arma, alvo); } } : null, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
         App.opt.atqContra = st.contra; if (st.mexeuB) App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
@@ -80368,7 +80504,7 @@ const Ataque = (() => {
         const id = uid('cf');
         if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
         abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, st.ef && abaEf ? { arma: Object.assign({}, op.arma, { ef: st.ef, efR: st.efR }) } : {}, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
-      } }],
+      } }].filter(Boolean),
     });
   }
   /* (lote 349) a vantagem de cada lado do confronto. Antes de rolar, o mestre muda a de qualquer lado; o jogador, a do
@@ -80789,7 +80925,7 @@ const Ataque = (() => {
     }
   }
 
-  return { conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();
 /* ---------------------------------------------------------------
    10zz. O PINCEL DO MAPA EM PIXEL (lote 251)
@@ -81962,7 +82098,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { LugaresPx, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { ChefePoder, LugaresPx, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

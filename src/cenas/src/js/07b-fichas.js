@@ -494,13 +494,18 @@ const Fichas = (() => {
     const pc = pcDe(l), c = R().calcular(pc, cfg(), extra(l)), v = (k, f) => Math.max(0, Math.round(R().valorDoAtributo(c, k, f) || 0));
     return DE_ATAQUE.map(k => [k, R().NOMES[k] || k, v(k, 'total'), v(k, 'base')]);
   }
+  // (lote 510) o mesmo, com a esquiva, a furtividade, a percepção, as defesas e o bloqueio (o que a invocação pode herdar)
+  function atributosTodos(t) {
+    const l0 = atributosDeDano(t); if (!l0.length) return l0; const tem = new Set(l0.map(x => x[0]));
+    return l0.concat(rolaveis(t).filter(x => !tem.has(x[0])).map(x => [x[0], x[1], x[2], x[2]]));
+  }
   /* Os números que o token mostra ao lado do nome (Força, Canalização Mágica, Defesa Física, Defesa Mágica, Esquiva),
      da ficha, com tudo o que soma — os mesmos valores da janelinha F. O mapa pede isto a cada quadro: a conta fica
      guardada para a linha da ficha (uma ficha que muda chega como linha nova) enquanto as regras da mesa não mudam. */
   const NUMEROS = ['FOR', 'CAN', 'DFF', 'DFM', 'ESQ'];
   const numGuardados = new WeakMap();
   function numeros(t) {
-    if (atrTok(t)) return { FOR: Math.round(t.atr.FOR || 0), CAN: Math.round(t.atr.CAN || 0), DFF: 0, DFM: 0, ESQ: 0 };      // (lote 412)
+    if (atrTok(t)) return { FOR: Math.round(t.atr.FOR || 0), CAN: Math.round(t.atr.CAN || 0), DFF: Math.round(t.atr.DFF || 0), DFM: Math.round(t.atr.DFM || 0), ESQ: Math.round(t.atr.ESQ || 0) };      // (lote 412; lote 510: as defesas dela)
     const l = linhaDoTok(t);
     if (!l || l.ficha == null || !R()) return null;
     const cf = cfg(), bi = bib(), g = numGuardados.get(l);
@@ -797,6 +802,7 @@ const Fichas = (() => {
   /* As defesas da ficha deste token, pela chave: as duas gerais (DFF, DFM) e as 13 específicas (FOGO, CORTE…), já com
      equipamentos, árvore, bônus temporários e ferimentos. null se o token não tem ficha aqui. */
   function defesas(t) {
+    if (atrTok(t)) return t.atr.DFF > 0 || t.atr.DFM > 0 ? { DFF: Math.round(t.atr.DFF || 0), DFM: Math.round(t.atr.DFM || 0) } : null;      // (lote 510) a invocação com defesa
     const l = t && t.char ? fichaDe(t) : t && t.best ? linhaBestTok(t) : null;
     if (!l) return null;
     const r = resumo(l), out = {};
@@ -1305,7 +1311,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

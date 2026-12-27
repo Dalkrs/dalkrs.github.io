@@ -58,7 +58,7 @@ const ChefeMec = (() => {
     if (m.k === 'sequencia') o.q = clamp(Math.round(Number(m.q) || 4), 2, 6);                   // quantos símbolos
     if (m.k === 'arremesso') { o.ob = /^(arvore|pilar|pedra)$/.test(m.ob || '') ? m.ob : 'q'; o.md = m.md === 'r' ? 'r' : 'v'; }
     if (m.k === 'mare') o.fx = m.fx === 'agua' ? 'agua' : 'lava';
-    if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi;                            // (lote 437) o efeito no mapa ('': o automático)
+    if (m.fxi === 'nada' || EfeitosMestre.de(m.fxi)) o.fxi = m.fxi; if (/^#[0-9a-f]{6}$/i.test(m.cor || '')) o.cor = m.cor; if (/^(nada|marca|tudo)$/.test(m.ds || '')) o.ds = m.ds;                            // (lote 437; lote 509: a cor e o quanto destrói) o efeito no mapa ('': o automático)
     if (m.k === 'conjura') o.ef = String(m.ef || '').slice(0, 160);                            // o que acontece se sair
     return ChefeMais.limpa(m, o);
   }
@@ -66,10 +66,11 @@ const ChefeMec = (() => {
 
   /* ---------------- soltar ---------------- */
   const alvoDe = m => (TIPOS[m.k] ? ChefeMais.alvoDe(m) : '');
-  function soltar(t, m) {
+  // (lote 509) ja: cai na hora, sem esperar a vez dele
+  function soltar(t, m, ja) {
     const T = TIPOS[m.k]; if (!T || !isGM()) return;
-    const al = alvoDe(m); if (al === 'chefe' || al === 'todos') return criar(t, m, {});
-    mira = { de: t.id, m, pts: [] };
+    const al = alvoDe(m); if (al === 'chefe' || al === 'todos') return criar(t, m, { ja });
+    mira = { de: t.id, m, pts: [], ja };
     const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[al];
     if (!m.quieto) UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
     if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y };
@@ -97,9 +98,9 @@ const ChefeMec = (() => {
   }
   function clique(p) {
     if (!mira) return false;
-    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), m = mira.m, al = alvoDe(m);
+    const sc = Store.scene(), t = sc.tokens.find(x => x.id === mira.de), m = mira.m, al = alvoDe(m), ja = mira.ja;
     if (!t) { mira = null; return true; }
-    if (al === 'ponto' || al === 'dir') { mira = null; criar(t, m, { p }); return true; }
+    if (al === 'ponto' || al === 'dir') { mira = null; criar(t, m, { p, ja }); return true; }
     // um jogador: o do clique (ou o mais perto do clique)
     const js = jogadores(sc); if (!js.length) { mira = null; UI.toast('Não há jogadores na cena para marcar.', { key: 'chefe-mira' }); return true; }
     let alvo = js.find(k => { const s = (k.size || 1) * sc.cell; return p.x >= k.x && p.x <= k.x + s && p.y >= k.y && p.y <= k.y + s; });
@@ -107,16 +108,16 @@ const ChefeMec = (() => {
     if (al === 'dois') {
       if (!mira.pts.includes(alvo.id)) mira.pts.push(alvo.id);
       if (mira.pts.length < 2) { UI.toast(`${tokName(alvo)} marcado. Agora o segundo.`, { key: 'chefe-mira' }); return true; }
-      const pts = mira.pts; mira = null; criar(t, m, { a: pts[0], b: pts[1] }); return true;
+      const pts = mira.pts; mira = null; criar(t, m, { a: pts[0], b: pts[1], ja }); return true;
     }
-    mira = null; criar(t, m, { a: alvo.id }); return true;
+    mira = null; criar(t, m, { a: alvo.id, ja }); return true;
   }
   // as áreas vermelhas: o aviso, até a(s) próxima(s) vez(es) do chefe
   function criar(t, m, o) {
     const sc = Store.scene(), c = sc.cell, [cx, cy] = centroTk(t, sc), vez = vezDo(sc, t), g = uid('mg');
     if (m.k === 'golpe') { ChefeFx.golpe(t, m, o.p); return; }
     const base = { fx: 'perigo', w: 1, rw: 2, rh: 2, ang: 60, dir: 0, pow: 0.9, gm: false, seed: Math.floor(Math.random() * 99998) + 1, dur: m.av, dur0: m.av, at: vez ? vez.id : null, apply: null };
-    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r, fxi: m.fxi || '' };
+    const mec = { id: m.id, k: m.k, n: m.n, dn: m.dn, c: m.c || '', de: t.id, g, r: m.r, fxi: m.fxi || '', cor: m.cor || '', ds: m.ds || '' };
     const efs = [];
     const raioChefe = (t.size || 1) / 2;
     const nova = ChefeMais.criar(t, m, o, sc); if (nova) for (const e of nova) { efs.push(e); }      // (lote 473)
@@ -147,7 +148,7 @@ const ChefeMec = (() => {
       UI.toast(`${m.n}: a poça cresce 1 quadrado a cada vez do chefe. Para parar, apague a zona (ou use uma alavanca).`, { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
       return;
     }
-    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') ChefeArena.conjurar(t, m); return; }
+    else if (m.k === 'conjura') { if (typeof ChefeArena !== 'undefined') { if (o.ja) ChefeFx.magia(t.id, m.fxi, m.cor); else ChefeArena.conjurar(t, m); } return; }
     else if (m.k === 'sequencia') {
       const seq = Array.from({ length: m.q }, () => SIMBOLOS[Math.floor(Math.random() * SIMBOLOS.length)]);
       efs.push({ k: 'circ', x: cx, y: cy, r: 1 + raioChefe, token: t.id });
@@ -155,10 +156,13 @@ const ChefeMec = (() => {
       Store.tx('Sequência do chefe', () => { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { seq: seq.join(''), av: { n: Date.now(), k: 'seq', t: seq.join('  '), s: 'Decorem a ordem!' } }) }); });
     }
     if (!efs.length) { UI.toast('Esta mecânica não achou em quem cair.', { key: 'chefe-mira' }); return; }
+    const antes = new Set(sc.effects.map(e => e.id));
     Store.tx('Mecânica: ' + m.n, () => {
       for (const e of efs) Store.add('effects', Object.assign({ id: uid('fx') }, base, Object.assign({}, e, { mx: undefined }), { mec: Object.assign({}, mec, e.mx, m.k === 'corrente' && e.token === o.b ? { t2: o.a } : null) }));
       if (m.k === 'olhar') { const t0 = Store.get('tokens', t.id); Store.upd('tokens', t.id, { chefe: Object.assign({}, t0.chefe, { av: { n: Date.now(), k: 'fase', t: 'O OLHO VAI ABRIR', s: 'Vire de costas para o chefe!' } }) }); }
     });
+    // a área aparece por um instante, para todos verem de onde veio, e cai
+    if (o.ja) { const gs = [...new Set(Store.scene().effects.filter(e => e.mec && !antes.has(e.id)).map(e => e.mec.g))], cena = Store.S.current; Render.request(); setTimeout(() => { if (Store.S.current === cena) gs.forEach(cairJa); }, 480); return; }
     if (o.quieto) { Render.request(); return; }
     const quando = m.av === 1 ? 'na próxima vez do chefe' : `daqui a ${m.av} vezes do chefe`;
     UI.toast(`${m.n}: o aviso está no mapa. Cai ${quando}.` + (m.txt ? ' ' + m.txt : ''), { action: 'Desfazer', run: Tools.undo, long: true, key: 'chefe-mec' });
@@ -306,6 +310,7 @@ const ChefeMec = (() => {
     const temBatata = sc.effects.some(x => x.mec && x.mec.k === 'batata' && x.mec.de === t.id);
     return h('div', { class: 'cm-btns' },
       h('b', { text: 'Mecânicas' + (vale.length < l.length ? ' (desta fase)' : '') }),
+      K.btn('Soltar um poder…', () => ChefePoder.abrir(t.id), { kind: 'primary', id: 'cm-poder', title: 'Escolha o poder, o efeito, a cor e se ele cai agora' }),
       vale.length ? h('div', { class: 'cm-grade' }, ...vale.map(m => h('button', { type: 'button', class: 'btn small cm-b', id: 'cm-' + m.id, title: TIPOS[m.k].d + (m.txt ? ' — ' + m.txt : ''), onclick: () => soltar(Store.get('tokens', t.id) || t, m) },
         h('span', { class: 'cm-ic', text: TIPOS[m.k].ic }), h('span', { text: m.n })))) : K.note('Nenhuma ainda. Abra "Montar o chefe" para escolher.'),
       temBatata ? h('div', { class: 'row' }, K.btn('Passar a batata para o selecionado', () => passarBatata(t), { kind: 'small', id: 'cm-batata' })) : null);
@@ -368,6 +373,8 @@ const ChefeMec = (() => {
                 m.k === 'arremesso' ? K.field('Como vai', K.seg('cmi-md-' + m.id, m.md, [['v', 'Voando'], ['r', 'Rolando (todos na linha)']], x => mudaM(m.id, { md: x })), 'stack') : null,
                 ...ChefeMais.campos(m, K, mudaM, sc),
                 /^(arremesso|esp|fendas|tabuleiro|encolhe|polos)$/.test(m.k) ? null : ChefeFx.campoMec(t, m, K, x => mudaM(m.id, { fxi: x || undefined })),
+                (t.chefe || {}).semImp || /^(arremesso|fendas|conjura|realidade)$/.test(m.k) ? null : ChefePoder.campoCor('cmi-cor-' + m.id, m.cor || '', x => mudaM(m.id, { cor: x || undefined })),
+                (t.chefe || {}).semImp || /^(arremesso|esp|fendas|conjura|olhar|sequencia|realidade)$/.test(m.k) ? null : ChefePoder.campoDs('cmi-ds-' + m.id, m.ds || '', x => mudaM(m.id, { ds: x || undefined }), true),
                 K.field('Cai depois de quantas vezes do chefe', K.stepper('cmi-av-' + m.id, m.av, 1, 5, x => mudaM(m.id, { av: x }), 'Vezes')),
                 K.field('Condição em quem for pego', K.seg('cmi-c-' + m.id, m.c || '', [['', 'Nenhuma'], ['atordoado', 'Atordoado'], ['caido', 'Caído'], ['fogo', 'Queimando'], ['veneno', 'Envenenado'], ['lento', 'Lento'], ['medo', 'Amedrontado'], ['petrificado', 'Petrificado']], x => mudaM(m.id, { c: x })), 'stack'),
                 K.field('Só a partir da fase', K.stepper('cmi-fa-' + m.id, m.fa || 1, 1, 9, x => mudaM(m.id, { fa: x > 1 ? x : undefined }), 'Fase')),

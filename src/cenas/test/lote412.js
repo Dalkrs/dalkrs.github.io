@@ -49,11 +49,11 @@ const { open } = require('./lib');
   ok(inv1.rol === 'FOR18,AGI12' && inv1.lig && inv1.pode, 'rola pelos atributos dela: ' + inv1.rol);
   // 7. herdados: Força dela = CAN de quem invoca +20%; Destreza = VIT −50%; pergunta com/sem equipamento
   await page.evaluate((a) => { const T = __tc, S = T.Store, k = S.get('tokens', a);
-    window.__adD = T.Fichas.atributosDeDano; T.Fichas.atributosDeDano = t => (t.id === a ? [['FOR', 'Força', 10, 8], ['DES', 'Destreza', 10, 8], ['VIT', 'Vitalidade', 20, 16], ['CAN', 'Canalização', 50, 40], ['AGI', 'Agilidade', 10, 8]] : window.__adD(t));
+    window.__adD = T.Fichas.atributosDeDano; window.__adT = T.Fichas.atributosTodos; T.Fichas.atributosTodos = t => T.Fichas.atributosDeDano(t); T.Fichas.atributosDeDano = t => (t.id === a ? [['FOR', 'Força', 10, 8], ['DES', 'Destreza', 10, 8], ['VIT', 'Vitalidade', 20, 16], ['CAN', 'Canalização', 50, 40], ['AGI', 'Agilidade', 10, 8]] : window.__adD(t));
     const pl = { de: a, hab: { id: 'ed:m2', nome: 'Marionete' }, sp: { m: 'ponto', inv: { nome: 'Colombina', vida: 20, tam: 1, n: 1, t: 3, atr: { k: 'jogador', m: { FOR: ['CAN', 20], DES: ['VIT', -50] } } } }, x: k.x + 300, y: k.y, area: null, alvos: [] };
     T.HabAcao.aplicar(pl, T.HabAcao.padrao(pl)); }, ids.a);
   await clica('Com o equipamento');
-  const inv2 = await page.evaluate(() => { __tc.Fichas.atributosDeDano = window.__adD; const m = __tc.Store.scene().tokens.find(x => x.name === 'Colombina'); return m && m.atr; });
+  const inv2 = await page.evaluate(() => { __tc.Fichas.atributosDeDano = window.__adD;  __tc.Fichas.atributosTodos = window.__adT; const m = __tc.Store.scene().tokens.find(x => x.name === 'Colombina'); return m && m.atr; });
   ok(inv2 && inv2.FOR === 60 && inv2.DES === 10, 'herdou: FOR 60 (CAN 50 +20%), DES 10 (VIT 20 −50%): ' + JSON.stringify(inv2));
   { const er = t.errs.filter(x => !/\[warning\]|willReadFrequently/.test(x)); if (er.length) { fails += er.length; console.log(er.join('\n')); } }
   await t.close(); console.log(fails ? fails + ' de ' + n + ' FALHARAM' : n + ' verificações passaram'); process.exit(fails ? 1 : 0);

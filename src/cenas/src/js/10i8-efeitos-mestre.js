@@ -54,7 +54,7 @@ const EfeitosMestre = (() => {
 
   /* ---------------- lançar ---------------- */
   const areaDe = (e, x, y, o) => Object.assign({ k: o.f || 'circ', x, y, r: o.r, w: o.w || 1, ang: o.ang || 60, dir: o.dir || 0 }, o.furo ? { furo: o.furo } : null);
-  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar ? { semRevelar: true } : null }; };
+  const plano = (e, x, y, o, dt) => { const um = (o.r || 0.55) <= 0.55, sp = um ? { m: 'alvo' } : { m: 'ponto', f: o.f || 'circ', r: o.r }; return { de: dt ? dt.id : null, hab: { id: 'ef:' + e.id, nome: e.n, cor: e.cor, el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk }, sp, x, y, area: um ? null : areaDe(e, x, y, o), alvos: [], op: o.semRevelar || o.soDesenho ? { semRevelar: !!o.semRevelar, soDesenho: !!o.soDesenho } : null }; };
   function animar(e, x, y, o, dt) {
     if (e.an === 'nada') return 0;
     const sc = Store.scene(), voa = /^(bola|pedra|agulhas|corrente|caveira|lanca|feixe|tiro|flecha|faca)$/.test(e.an), [x0, y0] = dt ? tokC(dt, sc) : [x, y - (voa ? sc.cell * 5 : 0)], um = (o.r || 0.55) <= 0.55, pts = [[x, y]];
@@ -73,7 +73,7 @@ const EfeitosMestre = (() => {
   }
   // o efeito inteiro num lugar: a animação e, quando ela chega, a marca e o cenário
   function lancar(id, x, y, o, dt) {
-    const e = de(id); if (!e || !isGM()) return false; const cena = Store.S.current, ms = animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
+    let e = de(id); if (!e || !isGM()) return false; if (o && /^#[0-9a-f]{6}$/i.test(o.cor || '')) e = Object.assign({}, e, { cor: o.cor, el: '' }); const cena = Store.S.current, ms = (o || {}).soMarca ? 0 : animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
     if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) for (const mk of e.cb ? e.cb.mks : [e.mk]) Marcas.daHab(Store.scene(), plano(Object.assign({}, e, { mk }), x, y, o || {}, dt)); }, ms);
     return true;
   }

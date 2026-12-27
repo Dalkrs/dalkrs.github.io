@@ -142,16 +142,19 @@ const ChefeArena = (() => {
     const cargas = arma.arena.n || 0; if (cargas <= 0) { UI.toast(`${tokName(arma)} está sem carga.`, { key: 'chefe-obj' }); return; }
     const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
     let n = '';
+    // (lote 509) o projétil sai na tela de todos; o alvo é o chefe, ou quem o mestre clicar
+    const proj = { nome: tokName(arma), an: /balista|besta|arco|lan[cç]a|arp/i.test(tokName(arma)) ? 'flecha' : 'bala', el: '' };
+    const vai = (d, alvo) => {
+      const de = Store.get('tokens', arma.id), al = Store.get('tokens', alvo.id), carga = de && de.arena ? de.arena.n || 0 : 0; if (!al || carga <= 0) return; Ataque.soEfeito(de, proj, al);
+      Store.tx('Arma da arena', () => {
+        Store.upd('tokens', arma.id, { arena: Object.assign({}, de.arena, { n: carga - 1 }) });
+        const v = barraDaVida(al.bars); if (d > 0 && v) Store.upd('tokens', al.id, { bars: al.bars.map(x => (x === v ? barWith(x, barAfter(x, -d)) : x)) });
+        comChefe(b.id, aviso(b, 'arma', String(tokName(arma)).toUpperCase(), d > 0 ? `${d} de dano em ${tokName(al)}!` : 'Disparou!'));
+      });
+    };
     UI.modal({ title: `${tokName(arma)} → ${tokName(b)}`, body: h('div', { class: 'ha-box' }, h('p', { class: 'ha-txt', text: `Quanto de dano? (Dano tier ${ROM[arma.arena.dn || 3]}). Sobram ${cargas - 1} ${cargas - 1 === 1 ? 'carga' : 'cargas'} depois deste tiro.` }),
       h('input', { class: 'in num', id: 'arma-n', type: 'number', min: 0, max: 9999, placeholder: 'Dano tier ' + ROM[arma.arena.dn || 3], oninput: e => { n = e.target.value; } })),
-      actions: [{ label: 'Cancelar' }, { label: 'Disparar', kind: 'primary', run: () => {
-        const d = Math.round(Number(n) || 0);
-        Store.tx('Arma da arena', () => {
-          Store.upd('tokens', arma.id, { arena: Object.assign({}, arma.arena, { n: cargas - 1 }) });
-          const b2 = Store.get('tokens', b.id), v = barraDaVida(b2.bars); if (d > 0 && v) Store.upd('tokens', b.id, { bars: b2.bars.map(x => (x === v ? barWith(x, barAfter(x, -d)) : x)) });
-          comChefe(b.id, aviso(b, 'arma', String(tokName(arma)).toUpperCase(), d > 0 ? `${d} de dano em ${tokName(b)}!` : 'Disparou!'));
-        });
-      } }] });
+      actions: [{ label: 'Cancelar' }, { label: 'Só o efeito…', run: () => Ataque.mirar(arma, proj, null) }, { label: 'Outro alvo…', run: () => { const d = Math.round(Number(n) || 0); Ataque.mirar(arma, proj, al => vai(d, al)); } }, { label: 'Disparar no chefe', kind: 'primary', run: () => vai(Math.round(Number(n) || 0), b) }] });
   }
   function acionarAlavanca(o) {
     const sc = Store.scene(), b = sc.tokens.find(t => t.id === o.arena.de); if (!b) return;

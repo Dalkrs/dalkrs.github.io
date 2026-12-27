@@ -102,11 +102,12 @@ const Ataque = (() => {
     if (!t) { const meus = sc.tokens.filter(x => ownsTok(x) && !x.prop); if (!isGM() && meus.length === 1) t = meus[0]; }
     if (!pode(t)) { toast(isGM() ? 'Selecione quem ataca e aperte A (ou "Atacar…" no token).' : 'Selecione o seu personagem e aperte A.'); return; }
     const lista = armasDe(t);
-    const lembr = (App.opt.atqArma || {})[t.id];
+    const lembr = (App.opt.atqArma || {})[t.id], modo = isGM() ? h('div', { class: 'seg atq-modo', role: 'group', id: 'atq-modo', 'aria-label': 'Como atacar' }) : null;      // (lote 509) o mestre: com os dados, ou só o efeito na tela
+    const pintaModo = () => modo.replaceChildren(...[[0, 'Com os dados'], [1, 'Só o efeito']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (!!App.opt.atqSoEf === !!v ? ' on' : ''), 'data-v': String(v), 'aria-pressed': String(!!App.opt.atqSoEf === !!v), title: v ? 'O tiro sai na tela de todos: sem dado, sem dano e sem gastar munição' : 'O confronto de sempre', onclick: () => { App.opt.atqSoEf = v; pintaModo(); } }, n))); if (modo) pintaModo();
     const mais = typeof Armadilhas !== 'undefined' ? Armadilhas.menu(t, () => UI.closeModal()) : [];      // (lote 432) as armadilhas e as habilidades dele
     const card = UI.modal({
       title: mais.length ? `${nomeTok(t)}: o que fazer?` : `${nomeTok(t)} ataca com…`,
-      body: h('div', {}, mais.length ? h('h3', { class: 'atq-tit', text: 'Ataques' }) : null, h('div', { class: 'atq-armas' }, lista.map((a, i) => {
+      body: h('div', {}, modo, mais.length ? h('h3', { class: 'atq-tit', text: 'Ataques' }) : null, h('div', { class: 'atq-armas' }, lista.map((a, i) => {
         const vazio = a.dist && !a.dist.bal;
         return h('button', { type: 'button', class: 'atq-arma' + (a.id === lembr ? ' on' : ''), id: 'atq-arma-' + i, 'data-focus': a.id === lembr || (!lembr && i === 0) ? '' : null,
           onclick: () => { UI.closeModal(); escolheu(t, a); } },
@@ -120,11 +121,16 @@ const Ataque = (() => {
   }
   function escolheu(t, a) {
     App.opt.atqArma = Object.assign({}, App.opt.atqArma, { [t.id]: a.id });
+    if (isGM() && App.opt.atqSoEf) { mirar(t, a, null); return; }
     if (a.dist && !a.dist.bal) { semMunicao(t, a); return; }
     mira = { de: t.id, arma: a, x: null, y: null };
     toast(`${a.nome}: clique no alvo. Esc ou o botão direito cancela.`, { key: 'atq-mira' });
     Render.request();
   }
+  /* (lote 509) Só o efeito (o mestre): cada clique num token, ou num ponto do mapa, solta o tiro na tela de todos. Sem dado,
+     sem dano, sem munição; continua mirando até o Esc. cb(alvo): quem chamou decide o que fazer (e a mira acaba no 1º clique). */
+  function mirar(t, a, cb) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null }; toast(cb ? `${a.nome}: clique no alvo. Esc cancela.` : `${a.nome}, só o efeito: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
+  function soEfeito(de, a, alvo) { golpe({ arma: a, crit: false }, de, alvo, false); }
   function semMunicao(t, a) {
     som('seco');
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 0.6, 'click!', '#c9c9c9');
@@ -134,7 +140,7 @@ const Ataque = (() => {
   /* ================= a mira ================= */
   let mira = null;
   const ativa = () => !!mira;
-  function cancelar() { if (!mira) return; mira = null; Render.request(); toast('Ataque cancelado.', { key: 'atq-mira' }); }
+  function cancelar() { if (!mira) return; const so = mira.soEf && !mira.cb; mira = null; Render.request(); toast(so ? 'Pronto.' : 'Ataque cancelado.', { key: 'atq-mira' }); }
   // (o alvo sob o cursor é achado aqui, quando o mouse mexe — não a cada quadro do mapa)
   function mover(p) {
     if (!mira) return;
@@ -145,6 +151,7 @@ const Ataque = (() => {
   function clique(p) {
     if (!mira) return false;
     const hit = Tools.hitTest(p, { tokensOnly: true, noProps: true });
+    if (mira.soEf) { const de = Store.get('tokens', mira.de), al = hit && hit.id !== mira.de ? Store.get('tokens', hit.id) : null, c = Store.scene().cell, m = mira; if (!de) { mira = null; return true; } if (m.cb) { if (!al) { toast('Clique num token (Esc cancela).', { key: 'atq-mira' }); return true; } mira = null; Render.request(); m.cb(al); return true; } soEfeito(de, m.arma, al || { x: p.x - c / 2, y: p.y - c / 2, size: 1 }); return true; }
     if (!hit || hit.id === mira.de) { toast('Clique num token para atacar (Esc cancela).', { key: 'atq-mira' }); return true; }
     { const d0 = Store.get('tokens', mira.de), a0 = Store.get('tokens', hit.id), al = mira.arma.al; if (al > 0 && d0 && a0) { const [x0, y0] = centro(d0), [x1, y1] = centro(a0), cel = Store.scene().cell; if (Math.hypot(x1 - x0, y1 - y0) > (al + 0.5 + ((a0.size || 1) + (d0.size || 1)) / 2) * cel) { toast(`Longe demais: ${mira.arma.nome} alcança ${al}.`, { key: 'atq-mira' }); return true; } } }
     const m = mira; mira = null; Render.request();
@@ -231,7 +238,7 @@ const Ataque = (() => {
     UI.modal({
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
-      actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
+      actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, !op.modo || op.modo === 'arma' ? { label: 'Só o efeito', title: 'Solta o golpe na tela de todos, sem dado e sem dano', run: () => { if (st.ef) { const [x, y] = centro(alvo); EfeitosMestre.lancar(st.ef, x, y, { r: st.efR || 0.55, f: 'circ' }, de); } else soEfeito(de, op.arma, alvo); } } : null, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
         App.opt.atqContra = st.contra; if (st.mexeuB) App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
@@ -241,7 +248,7 @@ const Ataque = (() => {
         const id = uid('cf');
         if (op.aoFim) retornos.set(id, op.aoFim);      // (lote 355) o que fazer com o resultado (só no aparelho do mestre)
         abrir(Object.assign({ id, cena: sc.id, de: de.id, alvo: alvo.id, arma: op.arma, a, b, ra: null, rb: null, fim: null, quem: quem || null }, st.ef && abaEf ? { arma: Object.assign({}, op.arma, { ef: st.ef, efR: st.efR }) } : {}, op.modo && op.modo !== 'arma' ? { modo: op.modo } : {}));
-      } }],
+      } }].filter(Boolean),
     });
   }
   /* (lote 349) a vantagem de cada lado do confronto. Antes de rolar, o mestre muda a de qualquer lado; o jogador, a do
@@ -662,5 +669,5 @@ const Ataque = (() => {
     }
   }
 
-  return { conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

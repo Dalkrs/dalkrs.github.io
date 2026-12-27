@@ -20,40 +20,43 @@ const ChefeFx = (() => {
   const ESPERA = 750;      // quanto a janela espera, para todos verem o golpe cair
 
   /* a mecânica caiu (es: as áreas dela; pegos: quem estava dentro) → quanto esperar antes da janela */
+  // (lote 509) o golpe grande enche a área inteira, até a beira do lugar seguro; o que muda no cenário é do ChefePoder
+  const VARRE = new Set(['circulo', 'linha', 'cone', 'rosca', 'perto', 'juntar', 'espalhar', 'bomba', 'despenca', 'pilar', 'teto', 'torre', 'giro', 'investida', 'engolir', 'ordem']);
   function cair(m, es, pegos) {
     const t = doChefe(m.de); if (!liga(t) || DEPOIS.has(m.k)) return 0;
     if (m.k === 'arremesso') return Arremesso.doChefe(m, es) + 250;      // (lote 441)
     const id = qual(t, m); if (!id) return 0;
     const sc = Store.scene(), c = sc.cell;
-    if (m.k === 'corrente') { for (const p of pegos) nele(id, p.t, t); return pegos.length ? ESPERA : 0; }
+    if (m.k === 'corrente') { for (const p of pegos) nele(id, p.t, t, 0, ChefePoder.corDe(t, m)); return pegos.length ? ESPERA : 0; }
     if (m.k === 'vento') { nele(id, t, null, (t.size || 1) / 2 + 1.5); for (const p of pegos.slice(0, 6)) nele(id, p.t, null); return ESPERA; }
     let l = es.slice(0, 8);
     if (m.k === 'torre') l = l.filter(e => { const g = FX.geom(e, sc); return !tokensIn(g.path, sc).some(k => !k.prop && !k.chefe && !k.hidden && !k.inv); });      // só a torre vazia estoura
-    for (const e of l) {
+    const cor = ChefePoder.corDe(t, m), nv = ChefePoder.nivel(t, m), tudo = VARRE.has(m.k) && l.length > 0, marca = nv !== 'nada', ex = { cor: cor || undefined, marca, soDesenho: nv === 'marca', soMarca: tudo };
+    const pinta = () => { for (const e of l) {
       if (e.token && !Store.get('tokens', e.token)) continue;
       const g = FX.geom(e, sc), x = g.x, y = g.y;
       if (e.k === 'line') {      // a linha comprida vai em pedaços
         const L = Math.min(Number(e.r) || 1, 30), n = Math.max(1, Math.ceil(L / 9)), d = (e.dir || 0) * Math.PI / 180;
-        for (let i = 0; i < n; i++) vai(id, x + Math.cos(d) * L / n * i * c, y + Math.sin(d) * L / n * i * c, { r: L / n, f: 'line', w: e.w, dir: e.dir || 0 }, t);
-      } else if (e.k === 'cone') vai(id, x, y, { r: Math.min(10, Number(e.r) || 1), f: 'cone', ang: e.ang, dir: e.dir || 0 }, t);
-      else if (e.furo) vai(id, x, y, { r: Math.min(10, g.R / c), f: 'anel', furo: e.furo }, null);
-      else vai(id, x, y, { r: Math.max(0.6, Math.min(10, g.R / c)), f: 'circ' }, e.token === t.id ? null : t);
-    }
-    return l.length ? ESPERA : 0;
+        for (let i = 0; i < n; i++) vai(id, x + Math.cos(d) * L / n * i * c, y + Math.sin(d) * L / n * i * c, Object.assign({ r: L / n, f: 'line', w: e.w, dir: e.dir || 0 }, ex), t);
+      } else if (e.k === 'cone') vai(id, x, y, Object.assign({ r: Math.min(10, Number(e.r) || 1), f: 'cone', ang: e.ang, dir: e.dir || 0 }, ex), t);
+      else if (e.furo) vai(id, x, y, Object.assign({ r: Math.min(10, g.R / c), f: 'anel', furo: e.furo }, ex), null);
+      else vai(id, x, y, Object.assign({ r: Math.max(0.6, Math.min(10, g.R / c)), f: 'circ' }, ex), e.token === t.id ? null : t);
+    } };
+    if (tudo) return ChefePoder.cai(m, l, id, pinta); pinta(); return l.length ? ESPERA : 0;
   }
-  const nele = (id, tk, de, r) => { const k = Store.get('tokens', tk.id); if (!k) return; const [x, y] = tokC(k, Store.scene()); vai(id, x, y, { r: r || 0.55, f: 'circ' }, de && de.id !== k.id ? de : null); };
+  const nele = (id, tk, de, r, cor) => { const k = Store.get('tokens', tk.id); if (!k) return; const [x, y] = tokC(k, Store.scene()); vai(id, x, y, { r: r || 0.55, f: 'circ', cor: cor || undefined }, de && de.id !== k.id ? de : null); };
   // o olhar e a sequência: o efeito em cada um que o mestre confirmou
   function nosPegos(m, pegos) { if (!DEPOIS.has(m.k) || !pegos.length) return; const t = doChefe(m.de); if (!liga(t)) return; const id = qual(t, m); if (id) for (const p of pegos.slice(0, 8)) nele(id, p.t, t); }
-  function mare(t, m, p) { t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (id) vai(id, p.x, p.y, { r: Math.max(0.6, m.r), f: 'circ' }, null); }
+  function mare(t, m, p) { t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (id) vai(id, p.x, p.y, { r: Math.max(0.6, m.r), f: 'circ', cor: ChefePoder.corDe(t, m) || undefined }, null); }
   // o golpe do roteiro: na hora, onde o mestre clicou
   function golpe(t, m, p) {
     t = doChefe(t.id); if (!liga(t)) return; const id = qual(t, m); if (!id) return;
-    const c = Store.scene().cell, um = m.r <= 0.55; vai(id, um ? (Math.floor(p.x / c) + 0.5) * c : p.x, um ? (Math.floor(p.y / c) + 0.5) * c : p.y, { r: m.r, f: 'circ' }, t);
+    const c = Store.scene().cell, um = m.r <= 0.55; vai(id, um ? (Math.floor(p.x / c) + 0.5) * c : p.x, um ? (Math.floor(p.y / c) + 0.5) * c : p.y, { r: m.r, f: 'circ', cor: ChefePoder.corDe(t, m) || undefined }, t);
   }
   const doGolpe = (t, txt) => { const v = t.chefe && !t.chefe.semImp && t.chefe.rfx ? t.chefe.rfx[txt] : null; return v && E(v[0]) ? v : null; };
   // a magia que ninguém cortou: em cada jogador da cena (sem ninguém, em volta do chefe)
-  function magia(bid, fxi) {
-    setTimeout(() => { const t = doChefe(bid); if (!liga(t)) return; const id = qual(t, { k: 'conjura', fxi }); if (!id) return; const l = ChefeMec.jogadores(Store.scene()).slice(0, 8); if (l.length) for (const j of l) nele(id, j, t, 1.5); else nele(id, t, null, (t.size || 1) / 2 + 2); }, 0);
+  function magia(bid, fxi, cor) {
+    setTimeout(() => { const t = doChefe(bid); if (!liga(t)) return; const id = qual(t, { k: 'conjura', fxi }); if (!id) return; const l = ChefeMec.jogadores(Store.scene()).slice(0, 8); if (l.length) for (const j of l) nele(id, j, t, 1.5, cor || (t.chefe.cor || '')); else nele(id, t, null, (t.size || 1) / 2 + 2); }, 0);
   }
   function final(bid) { setTimeout(() => { const t = doChefe(bid); if (liga(t)) nele(E(t.chefe.fxp) ? t.chefe.fxp : 'explosao', t, null, 8); }, 0); }
   // a fase nova e a fúria: o chão em volta do chefe
@@ -72,7 +75,8 @@ const ChefeFx = (() => {
   function campoGeral(t, K, mudaC) {
     const c = t.chefe || {};
     return h('div', { class: 'cfx-geral' }, K.toggle('cfx-on', !c.semImp, x => mudaC({ semImp: x ? undefined : 1 }, 'Impacto do chefe'), 'Os golpes do chefe mexem no mapa (animação, marca no chão, cenário)'),
-      c.semImp ? null : campo('cfx-geral', 'Efeito de todos os golpes. Ex.: chefe de fogo, escolha Bola de fogo', c.fxp || '', '', x => mudaC({ fxp: x || undefined }, 'Efeito dos golpes do chefe')));
+      c.semImp ? null : campo('cfx-geral', 'Efeito de todos os golpes. Ex.: chefe de fogo, escolha Bola de fogo', c.fxp || '', '', x => mudaC({ fxp: x || undefined }, 'Efeito dos golpes do chefe')),
+      c.semImp ? null : ChefePoder.campoCor('cfx-cor', c.cor || '', x => mudaC({ cor: x || undefined }, 'Cor dos golpes do chefe'), 'Cor de todos os golpes'), c.semImp ? null : ChefePoder.campoDs('cfx-ds', c.ds || 'tudo', x => mudaC({ ds: x }, 'Quanto o chefe destrói')));
   }
   const campoMec = (t, m, K, aoMudar) => ((t.chefe || {}).semImp ? null : campo('cfx-' + m.id, 'Efeito quando cai no mapa', m.fxi || '', (!PROPRIO.has(m.k) && t.chefe.fxp) || autoDe(m), aoMudar));
   function campoRoteiro(t, sc, K, mudaC) {
@@ -85,5 +89,5 @@ const ChefeFx = (() => {
           ab ? h('div', { class: 'efm-aba' }, EfeitosMestre.grade({ pre, nenhum: [['', 'Sem efeito']], sel: () => (v ? v[0] : ''), aoEscolher: x => poe(g, x ? [x, v ? v[1] : 1.5] : null) })) : null].filter(Boolean)); };
         pinta(); return cx; }));
   }
-  return { AUTO, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
+  return { AUTO, campo, qual, temEfeito, cair, nosPegos, mare, golpe, doGolpe, magia, final, pulso, campoGeral, campoMec, campoRoteiro };
 })();
