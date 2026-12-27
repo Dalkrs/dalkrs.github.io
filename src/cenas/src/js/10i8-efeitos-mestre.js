@@ -18,7 +18,7 @@ const EfeitosMestre = (() => {
     ['psi', 'Mente', 'm', 'onda', 'psi', 'PSI', '#e58bd8', 'psiquico loucura'], ['circulo', 'Círculo mágico', 'm', 'selo', 'circulo', '', '#8a9cf0', 'runa invocacao portal'], ['tempo', 'Tempo', 'm', 'implosao', 'tempo', '', '#22d8ee', 'relogio areia'], ['esporos', 'Esporos', 'm', 'florada', 'esporos', '', '#b8d070', 'cogumelo veneno polen'], ['ossos', 'Ossos', 'm', 'caveira', 'ossos', '', '#e8dcc0', 'morto esqueleto caveira'], ['energia', 'Energia', 'm', 'explosao', 'circulo', '', '#7ac0ff', 'mana arcano'], ['cura', 'Cura', 'm', 'cura', 'nada', '', '#9af0b0', 'curar vida bencao'],
   ].map(x => ({ id: x[0], n: x[1], g: x[2], an: x[3], mk: x[4], el: x[5], cor: x[6], b: x[7] }))
     // (lote 462) as combinações de dois elementos: grupo 'c'
-    .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q })));
+    .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q }))).concat(Explosoes.EFEITOS);      // (lote 498) grupo 'b': as explosões e as bombas
   const de = id => LISTA.find(x => x.id === id) || null;
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const TAMS = [[0.55, '1'], [1.5, '3 × 3'], [2.5, '5 × 5'], [4, '8 × 8'], [6, '12 × 12']], FORMAS = [['circ', 'Círculo'], ['quad', 'Quadrado'], ['line', 'Linha'], ['cone', 'Cone']];
@@ -32,8 +32,8 @@ const EfeitosMestre = (() => {
     const busca = h('input', { type: 'text', class: 'in', id: pre + '-busca', placeholder: 'Procurar: fogo, garra, relógio…', autocomplete: 'off', 'aria-label': 'Procurar um efeito', oninput: e => { st.q = e.target.value; pinta(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = cx.querySelector('[data-ef]:not([data-ef=""])'); if (b) b.click(); } } });
     const bt = e => h('button', { type: 'button', class: 'efm-b' + (sel() === e.id ? ' on' : ''), 'data-ef': e.id, 'aria-pressed': String(sel() === e.id), style: `--ec:${e.cor}`, onclick: () => { aoEscolher(e.id); pinta(); } }, h('span', { class: 'efm-i', 'aria-hidden': 'true', style: e.cb ? { background: `linear-gradient(135deg, ${e.cb.c} 50%, ${e.cb.c2} 50%)` } : null }), h('b', null, e.n, e.cb ? h('small', { class: 'efm-par', text: `${ELEMENTOS[e.cb.a][0]} + ${ELEMENTOS[e.cb.b][0]}` }) : null));
     function pinta() {
-      abas.replaceChildren(...[['', 'Todos'], ['f', 'Físicos'], ['m', 'Mágicos'], ['c', 'Combinados']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.g === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.g === v), onclick: () => { st.g = v; App.opt.efGrupo = v; pinta(); } }, n)));
-      const q = semAc(st.q).trim(), u = usados(), l = LISTA.filter(e => (st.g ? e.g === st.g : e.g !== 'c' || !!q || usados().includes(e)) && (st.g !== 'c' || !st.e || e.cb.a === st.e || e.cb.b === st.e) && (!q || semAc(e.n + ' ' + e.b + ' ' + e.el).includes(q))), ord = q ? l : u.filter(e => l.includes(e)).concat(l.filter(e => !u.includes(e)));
+      abas.replaceChildren(...[['', 'Todos'], ['f', 'Físicos'], ['m', 'Mágicos'], ['b', 'Explosões'], ['c', 'Combinados']].map(([v, n]) => h('button', { type: 'button', class: 'seg-b' + (st.g === v ? ' on' : ''), 'data-v': v, 'aria-pressed': String(st.g === v), onclick: () => { st.g = v; App.opt.efGrupo = v; pinta(); } }, n)));
+      const q = semAc(st.q).trim(), u = usados(), l = LISTA.filter(e => (st.g ? e.g === st.g : (e.g !== 'c' && e.g !== 'b') || !!q || usados().includes(e)) && (st.g !== 'c' || !st.e || e.cb.a === st.e || e.cb.b === st.e) && (!q || semAc(e.n + ' ' + e.b + ' ' + e.el).includes(q))), ord = q ? l : u.filter(e => l.includes(e)).concat(l.filter(e => !u.includes(e)));
       cx.replaceChildren(...[st.g === 'c' && !q ? h('div', { class: 'efm-els', role: 'group', 'aria-label': 'Com qual elemento' }, h('span', { class: 'lb', text: 'Com:' }), [['', ['Todos', '#6a7080']]].concat(Object.entries(ELEMENTOS)).map(([id, x]) => h('button', { type: 'button', class: 'efm-el' + (st.e === id ? ' on' : ''), 'data-com': id, 'aria-pressed': String(st.e === id), style: `--ec:${x[1]}`, onclick: () => { st.e = id; pinta(); } }, x[0]))) : null, ...(nenhum && !q ? (Array.isArray(nenhum) ? nenhum : [['', 'Nenhum']]).map(([v, nm]) => h('button', { type: 'button', class: 'efm-b' + ((sel() || '') === v ? ' on' : ''), 'data-ef': v, style: '--ec:#6a7080', onclick: () => { aoEscolher(v); pinta(); } }, h('span', { class: 'efm-i vazio', 'aria-hidden': 'true' }), h('b', { text: nm }))) : []), ...ord.map(bt)].filter(Boolean));
       if (!ord.length) cx.append(h('p', { class: 'note', text: 'Nada com esse nome. Tente fogo, corte, pedra…' }));
     }
@@ -67,6 +67,7 @@ const EfeitosMestre = (() => {
       App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f)); if (typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, null);
     }
     while (App.habFx.length > 48) App.habFx.shift(); Render.request();
+    if (e.g === 'b') { const est = Math.max(0, e.espera - 220); setTimeout(() => { Marcas.tela('treme'); if (Nuvem.fxTela) Nuvem.fxTela('treme'); try { Ataque.som('acerto'); } catch (er) { /* sem som */ } }, est); return e.espera; }
     try { Ataque.som('acerto'); } catch (er) { /* sem som */ }
     return voa ? 420 : 200;
   }
@@ -91,8 +92,8 @@ const EfeitosMestre = (() => {
   function armar(id, x, y, o) {
     const e = de(id), sc = Store.scene(), c = sc.cell, cx = Math.floor(x / c), cy = Math.floor(y / c); if (!e || cx < 0 || cy < 0 || cx >= sc.cols || cy >= sc.rows) return false;
     if (sc.tokens.some(t => Armadilhas.armada(t) && Math.floor(t.x / c + 0.01) === cx && Math.floor(t.y / c + 0.01) === cy)) { UI.toast('Já há uma armadilha neste quadrado.', { key: 'efm' }); return false; }
-    const um = o.r <= 0.55, h0 = window.TC.habilidades.norm({ id: 'ef_' + e.id, nome: e.n, desc: '', el: e.el || undefined, an: e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk, cor: e.cor, sp: um ? { m: 'alvo', al: 1, q: 't', d: 1 } : { m: 'ponto', al: 1, f: o.f === 'quad' ? 'quad' : 'circ', r: Math.round(o.r), q: 't', d: 1 } });
-    Store.tx('Armar: ' + e.n, () => { const t = Props.novo(sc, e.g !== 'f' ? 'runaChao' : e.id === 'explosao' ? 'bombaChao' : 'armadilha', cx * c, cy * c, 1, false); Object.assign(t, { name: e.n, est: 'armada', hidden: true, x: cx * c, y: cy * c, armd: Armadilhas.limpa({ de: null, dono: null, lj: 0, q: 't', h: h0 }) }); Store.add('tokens', t); });
+    const um = o.r <= 0.55, h0 = window.TC.habilidades.norm({ id: 'ef_' + e.id, nome: e.n, desc: '', el: e.el || undefined, an: e.g === 'b' ? 'explosao' : e.an === 'nada' || e.cb ? undefined : e.an, mk: o.marca === false ? 'nada' : e.mk, cor: e.cor, sp: um ? { m: 'alvo', al: 1, q: 't', d: 1 } : { m: 'ponto', al: 1, f: o.f === 'quad' ? 'quad' : 'circ', r: Math.round(o.r), q: 't', d: 1 } });
+    Store.tx('Armar: ' + e.n, () => { const t = Props.novo(sc, e.g !== 'f' && e.g !== 'b' ? 'runaChao' : e.id === 'explosao' || e.g === 'b' ? 'bombaChao' : 'armadilha', cx * c, cy * c, 1, false); Object.assign(t, { name: e.n, est: 'armada', hidden: true, x: cx * c, y: cy * c, armd: Armadilhas.limpa({ de: null, dono: null, lj: 0, q: 't', h: h0 }) }); Store.add('tokens', t); });
     usei(id); return true;
   }
 
@@ -119,7 +120,8 @@ const EfeitosMestre = (() => {
   document.addEventListener('keydown', e => { if (mira && e.key === 'Escape' && !UI.modalOpen()) { e.preventDefault(); e.stopPropagation(); cancelar(); } }, true);
 
   /* ---------------- a tela (Shift+E) ---------------- */
-  function abrir() {
+  function abrir(g) {
+    if (typeof g === 'string') App.opt.efGrupo = g;      // (lote 498) já na aba pedida
     if (!isGM()) { UI.toast('Os efeitos no mapa são do mestre.'); return; }
     cancelar();
     const seg = (id, v, ops, f) => { const cx = h('div', { class: 'seg', role: 'group', id }), pinta = () => cx.replaceChildren(...ops.map(([x, n]) => h('button', { type: 'button', class: 'seg-b' + (v() === x ? ' on' : ''), 'data-v': x, 'aria-pressed': String(v() === x), onclick: () => { f(x); pinta(); } }, n))); pinta(); return cx; };

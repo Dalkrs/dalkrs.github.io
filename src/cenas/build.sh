@@ -76,7 +76,7 @@ mkdir -p "$(dirname "$SITE")"
   echo '<script src="../tc/sede.js?v=3"></script>'
   echo '<script src="../tc/corrupcao.js?v=1"></script>'
   echo '<script src="../cla/nucleo.js?v=11"></script>'            # (lote 59) os membros do clã, para "Puxar os membros do clã"
-  echo '<script src="../tc/px-icones.js?v=2"></script>'          # (lote 486) os ícones em pixel no lugar dos emojis
+  echo '<script src="../tc/px-icones.js?v=3"></script>'          # (lote 486) os ícones em pixel no lugar dos emojis
   echo '<script src="../tc/simbolos.js?v=2"></script>'           # (lote 172) os desenhos no lugar dos kanjis
   echo '<script src="../tc/caudas.js?v=5"></script>'             # (lote 173) as caudas da Kitsune
   echo '<script src="../tc/ferimentos.js?v=2"></script>'         # (lote 491) o tipo de sangue ou ferimento

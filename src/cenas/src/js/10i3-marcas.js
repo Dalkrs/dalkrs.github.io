@@ -104,14 +104,16 @@ const Marcas = (() => {
   }
   function mundo(sc, m, x, y, r, g, op) {
     const forma = formaDe(sc, g, x, y), dentro = forma ? forma.dentro : () => true, pertoF = (t, ...z) => { if (!perto(t, ...z)) return false; const [w, hh] = tokWH(t); return dentro(t.x + w * sc.cell / 2, t.y + hh * sc.cell / 2); };
-    const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [], l: [], fx: [] } }, alc = r + c * 0.35;
+    const c = sc.cell, feito = [], P = Props.P, cen = { arv: [], ent: [], vol: { w: [], ids: [], t: [], q: [], d: [], l: [], fx: [] }, rem: [] }, alc = r + c * 0.35;
     const pl = sc.px && typeof PixelMapa !== 'undefined' ? PixelMapa.planoVivo(sc) : null;
     const arvores = rachada => { if (!pl) return; let n = 0; for (const o of pl.o) if (o[0] === 'T' && n < 30) { const ax = o[1] * c, ay = o[2] * c, ar = (o[3] || 0.9) * c; if (Math.hypot(ax - x, ay - y) > alc + ar * 0.55 || !dentro(ax, ay) || MarcasArte.queimada(sc, ax, ay)) continue; cen.arv.push([Math.round(ax - x), Math.round(ay - y), Math.round(ar)].concat(rachada ? [1] : [])); n++; } if (n) feito.push(n + (rachada ? (n === 1 ? ' árvore rachada' : ' árvores rachadas') : n === 1 ? ' árvore queimada' : ' árvores queimadas')); };
     const fim = () => {
-      if (cen.arv.length || cen.ent.length || Object.values(cen.vol).some(l => l.length)) { const o = { id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now(), vol: cen.vol }; if (cen.arv.length) o.arv = cen.arv; if (cen.ent.length) o.ent = cen.ent; Store.add('shapes', o); }
+      if (cen.arv.length || cen.ent.length || cen.rem.length || Object.values(cen.vol).some(l => l.length)) { const o = { id: uid('sh'), k: 'marca', m: 'cenario', x: Math.round(x - c / 2), y: Math.round(y - c / 2), w: c, h: c, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1, nt: Date.now(), vol: cen.vol }; if (cen.arv.length) o.arv = cen.arv; if (cen.ent.length) o.ent = cen.ent; if (cen.rem.length) o.rem = cen.rem; Store.add('shapes', o); }
       return feito;
     };
     const comLuz = (nome, cor, bright, dim, dur) => { const rd = rodada(sc); Store.add('lights', Object.assign({ id: uid('lz'), name: nome, x, y, bright, dim, c: cor, on: true, fl: true, marca: true }, rd != null ? { ateR: rd + dur } : { ateT: Date.now() + dur * SEG })); };
+    // (lote 497) o golpe pesado e a explosão derrubam a parede das ruínas
+    if ((m === 'cratera' || m === 'explosao') && pl) { const n = RuinaJogo.derruba(sc, pl, forma ? forma.discos : [[x, y, r]], cen); if (n) feito.push(n === 1 ? 'parede da ruína derrubada' : n + ' trechos de parede da ruína derrubados'); }
     if (m === 'queimado') {
       let ac = 0, qm = 0;
       for (const t of sc.tokens) if (t.prop && pertoF(t, sc, x, y, r)) {

@@ -139,7 +139,8 @@ const Arremesso = (() => {
       const vol = { w: [], ids: [], d: [] };
       if (w.k === 'door' || w.k === 'window') { vol.d.push([w.id, !!w.open, !!w.locked]); Store.upd('walls', w.id, { open: true, locked: false, quebrada: true }); }
       else { vol.w.push(JSON.parse(JSON.stringify(w))); Store.del('walls', w.id); for (const [u, v] of [[0, a], [b, 1]]) if ((v - u) * m.L > c * 0.1) { const P = at(u), Q = at(v), nw = Object.assign(JSON.parse(JSON.stringify(w)), { id: uid('w'), x1: P[0], y1: P[1], x2: Q[0], y2: Q[1] }); Store.add('walls', nw); vol.ids.push(nw.id); } }
-      Marcas.registrar(sc, x, y, { ent: [[Math.round(A[0] - x), Math.round(A[1] - y), Math.round(B[0] - x), Math.round(B[1] - y), 0.5]], vol });
+      const pr = plano(sc), Qr = pr ? RuinaJogo.pecas(pr, x / c, y / c, larg / 2 / c) : null;      // (lote 497) a parede da ruína também cai no desenho
+      Marcas.registrar(sc, x, y, Qr ? { rem: [Qr], vol } : { ent: [[Math.round(A[0] - x), Math.round(A[1] - y), Math.round(B[0] - x), Math.round(B[1] - y), 0.5]], vol });
     });
     return true;
   }

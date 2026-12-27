@@ -188,7 +188,7 @@ const Proj = (() => {
     });
     const nomes = new Map(tokens.map(t => [t.id, t.name]));
     const m = {};
-    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && k !== 'rui' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
     m.shapes = sc.shapes.filter(s => !s.gm).map(s => (s.vol ? Object.assign({}, s, { vol: undefined }) : s));      // (lote 434) o que o cenário era antes, só o mestre guarda

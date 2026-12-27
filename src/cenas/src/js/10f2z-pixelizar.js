@@ -54,14 +54,16 @@ const Pixelizar = (() => {
     if (h < 33 || h >= 330) return v < 70 ? 'l' : 't';                                          // os marrons e avermelhados
     return v < 70 ? 'k' : 'r';
   }
+  const DE_METAL = new Set(['nave', 'bunker', 'soterrada', 'batalha']);      // (lote 497) nas ruínas de metal, o azul-cinza é placa, não água
   function chaoDe(p, pint) {
+    const metal = p.lugar === 'ruinas' && DE_METAL.has(p.tipo);
     const cv = pint ? pint(p, PTS) : Encontro.motor.pintar(p, PTS), g = cv.getContext('2d'), W = Math.round(cv.width / PTS) * Q, H = Math.round(cv.height / PTS) * Q;
     const d = g.getImageData(0, 0, cv.width, cv.height).data, cw = cv.width;
     const out = new Uint8Array(W * H), conta = new Map();
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       conta.clear();
       for (let y = j * SUB; y < (j + 1) * SUB; y++) for (let x = i * SUB; x < (i + 1) * SUB; x++) {
-        const k = (y * cw + x) * 4, m = material(d[k], d[k + 1], d[k + 2], p.pal);
+        const k = (y * cw + x) * 4, m0 = material(d[k], d[k + 1], d[k + 2], p.pal), m = metal && m0 === 'a' ? 'O' : m0;
         conta.set(m, (conta.get(m) || 0) + (PESO[m] || 1));
       }
       let best = 'g', n = -1; for (const [m, c] of conta) if (c > n) { n = c; best = m; }

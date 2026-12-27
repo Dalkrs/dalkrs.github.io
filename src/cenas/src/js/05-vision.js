@@ -186,7 +186,7 @@ const Vision = (() => {
       const half = t.size * cell / 2, cx = t.x + half, cy = t.y + half;
       // (lote 18) de cima se vê mais longe: com a visão pelo relevo, o alcance cresce com a altura
       const cego = Array.isArray(t.conds) && t.conds.includes('cego');      // (lote 323) cego: enxerga só 1 quadrado
-      const range = cego ? cell + half : t.vis.range > 0 ? (t.vis.range + (typeof Relevo !== 'undefined' ? Relevo.alcanceExtra(sc, t) : 0)) * cell + half : 0;
+      const range = cego ? cell + half : t.vis.range > 0 ? (t.vis.range + (typeof Relevo !== 'undefined' ? Relevo.alcanceExtra(sc, t) : 0) + (t.alto ? 6 : 0)) * cell + half : 0;
       const bx = range ? [cx - range, cy - range, cx + range, cy + range] : B;
       const poly = Geo.visPoly(cx + 0.31, cy + 0.17, Walls.sightFor(sc, t), bx[0], bx[1], bx[2], bx[3]);
       const self = half + cell * 0.6;

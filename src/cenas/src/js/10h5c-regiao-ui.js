@@ -4,7 +4,7 @@
    guardado neste navegador até virar cena; depois, mora na própria cena (sc.plano), e só o mestre recebe.
    --------------------------------------------------------------- */
 const RegiaoUI = (() => {
-  const Q = RegiaoGen.Q, LUG = RegiaoGen.LUGARES;
+  const Q = RegiaoGen.Q, LUG = RegiaoGen.LUGARES, RUI_ = new Set(['templo', 'ruina', 'torre', 'cidadeRuina', 'cidadeIroma', 'esgotoAberto', 'trincheiras']);
   const GRU = { band: ['Bandidos', '🗡', 1, 'Humanoide'], bicho: ['Feras', '🐗', 1, 'Fera'], mortos: ['Mortos-vivos', '💀', 1, 'Morto-vivo'], culto: ['Cultistas', '🕯', 1, 'Humanoide'], patr: ['Patrulha', '🛡', 0], viaj: ['Viajantes', '👥', 0], meu: ['Um grupo meu', '👣', 1],
     // (lote 492) [nome, ícone, perigo de começo, a tag do Bestiário, o tamanho do token]
     caravana: ['Caravana', '🐴', 0], cacad: ['Caçadores', '🏹', 0], peregr: ['Peregrinos', '🕊', 0], refug: ['Refugiados', '🚶', 0], circo: ['Circo ambulante', '🎪', 0], rival: ['Grupo rival', '🤝', 1], desert: ['Soldados desertores', '🪓', 1], pirat: ['Piratas', '☠', 1], exerc: ['Exército em marcha', '⚔', 2],
@@ -171,6 +171,8 @@ const RegiaoUI = (() => {
       p.k === 'cena' && !noMapa_ ? campo('Qual cena', sel2(p.cena, minhas().map(s => [s.id, s.name]), v => { passo(); p.cena = v; p.no = (Store.S.scenes[v] || {}).name || p.no; mudou(); pinta(); }, 'rgp-cena')) : null,
       p.t === 'e' ? camposEfeito(p, mu, sel2) : null,
       p.t === 'l' && !noMapa_ && RegiaoGen.TAMS[p.k] ? campo('Tamanho', seg(p.tm ? 1 : 0, [[0, 'Normal'], [1, 'Grande']], v => { passo(); if (v) p.tm = 1; else delete p.tm; mudou(); pinta(); })) : null,
+      // (lote 497) a ruína: a época, o que derrubou, quem usa e a água; "O site escolhe" vale como resposta
+      p.t === 'l' && !noMapa_ && RUI_.has(p.k) ? (() => { const x = p.rui || {}, um = (t, k, l) => campo(t, sel2(x[k] == null ? '' : x[k], [['', 'O site escolhe']].concat(l.map(q => [q[0], q[1]])), v => { passo(); const n = Object.assign({}, p.rui); if (v === '') delete n[k]; else n[k] = k === 'ag' ? +v : v; if (Object.keys(n).length) p.rui = n; else delete p.rui; mudou(); pinta(); }, 'rgp-r' + k)); return [um('De que época', 'ep', RuinasPx.EPOCAS), um('O que derrubou', 'ca', RuinasPx.CAUSAS), um('Quem usa hoje', 'us', RuinasPx.USOS), ['cidadeRuina', 'cidadeIroma', 'esgotoAberto'].includes(p.k) || x.ca === 'agua' ? um('A cor da água', 'ag', RuinasPx.LIQUIDOS) : null]; })() : null,
       p.t === 'e' ? null : campo('Perigo', seg(p.pe, PER, v => { passo(); p.pe = v; if (p.t === 'c') p.vida = VIDA[v]; guardaRasc(); pinta(); })),
       p.t === 'g' ? [campo('O que eles querem?', sel2(p.q, QUER, v => mu('q', v), 'rgp-q')), campo('Quantos são?', seg(p.qt, [1, 2, 3, 4, 6, 8, 12].map(v => [v, String(v)]), v => mu('qt', v))), best()] : null,
       p.t === 'c' ? [campo('Quando aparece?', sel2(p.g, GAT, v => { passo(); p.g = v; p.gv = v === 'tempo' ? 3 : v === 'lugar' ? (lugares[0] || {}).id || 0 : 0; guardaRasc(); pinta(); }, 'rgp-g')), p.g === 'tempo' ? campo('Depois de quantos tempos?', seg(p.gv, [1, 2, 3, 4, 6].map(v => [v, String(v)]), v => mu('gv', v))) : p.g === 'lugar' ? campo('Qual lugar?', sel2(p.gv, lugares.map(q => [q.id, q.no]), v => mu('gv', +v), 'rgp-gv')) : null, campo('Vida', h('input', { class: 'in', type: 'number', min: 1, max: 99999, id: 'rgp-vida', value: p.vida, 'data-enter': 'proprio', onchange: e => mu('vida', clamp(Math.round(+e.target.value) || VIDA[p.pe], 1, 99999)) })), best()] : null,

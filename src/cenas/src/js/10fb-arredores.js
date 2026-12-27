@@ -480,13 +480,14 @@ const Arredores = (() => {
      preencherHex(st, hex), rioHex(st, hex) } */
   function envolver(L, ad) {
     const doLugar = p => (p && p.arredores ? p.lugar : p);
-    const ativo = st => !!st && ad.aceita(st) && LARG[st.arredores] > 0;
+    const ativo = st => !!st && !(L.semArredores && L.semArredores(st)) && ad.aceita(st) && LARG[st.arredores] > 0;
     const lembrar = st => { App.opt.genArr = st.arredores; App.opt.arrHist = Historia.valida(st.arrHist); App.opt.arrAchados = st.arrAchados !== false; };
     const L2 = Object.assign({}, L, {
       aceitaArredores: true,
       padrao: () => Object.assign(L.padrao(), { arredores: nivel(App.opt.genArr), arrHist: Historia.valida(App.opt.arrHist), arrAchados: App.opt.arrAchados !== false }),
       controles(st, K, mudou, ctx) {
         const el = L.controles(st, K, mudou, ctx), { field, seg, toggle, note } = K;
+        if (L.semArredores && L.semArredores(st)) return el;      // (lote 497) a ruína nova já traz o que há em volta
         const ok = ad.aceita(st), linha = h('div', { class: 'ger-l ger-arr', id: 'ger-arr-linha' },
           field('Arredores', ok ? seg('ger-arredores', nivel(st.arredores), NIVEIS.map(([k, n, , d]) => [k, n, null, d]), v => { st.arredores = v; lembrar(st); mudou(true); }) : (n => { n.id = 'ger-arredores-nao'; return n; })(note('No mapa de bairros, os arredores não entram: só na cena completa.')), 'stack'));
         const extra = ativo(st) ? h('div', { class: 'ger-arr-hist', id: 'ger-arr-hist' },
@@ -535,8 +536,8 @@ const Arredores = (() => {
       feito: (sc, p) => L.feito(sc, doLugar(p)) + (p && p.arredores ? ' Os arredores (' + NOME[p.arredores] + ') vieram junto.' : ''),
       // (lote 14, parte 14c) o hexágono do Mapa-múndi: com os arredores (o chão dele vai em volta do lugar)
       aceitaHex: (st, hex) => HexCena.aceita(hex) && ativo(st),
-      hexNaoTxt: (st, hex) => (!HexCena.aceita(hex) ? null : !ad.aceita(st) ? 'No mapa de bairros, o chão do hexágono não entra: só na cena completa.' : 'Com os arredores em Nenhum, o chão do hexágono não entra: escolha Pouco, Médio ou Muito.'),
-      preencherHex: (st, hex) => { if (ad.preencherHex) ad.preencherHex(st, hex); },
+      hexNaoTxt: (st, hex) => (!HexCena.aceita(hex) ? null : L.semArredores && L.semArredores(st) ? 'O terreno da ruína já veio do hexágono.' : !ad.aceita(st) ? 'No mapa de bairros, o chão do hexágono não entra: só na cena completa.' : 'Com os arredores em Nenhum, o chão do hexágono não entra: escolha Pouco, Médio ou Muito.'),
+      preencherHex: (st, hex) => { if (L.preencherHex) L.preencherHex(st, hex); if (ad.preencherHex) ad.preencherHex(st, hex); },
     });
     return L2;
   }

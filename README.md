@@ -5171,3 +5171,27 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
   nas Fronteiras, no quadro de pistas e na árvore). Com o botão do meio apertado, e 250 ms depois, a rodinha não dá zoom
   (Cenas e Mapa-múndi).
 - Testes: `src/cenas/test/lote496.js`, `src/tests/arrastar-meio-lote496.test.js`.
+
+## Lote 497 — As ruínas em pixel, em que se entra
+
+- `06z8-pecas-ruina.js`: as peças `[tipo, x, y, {…}]` (rm parede, tr torre, tc pedaço deitado, en entulho, ib prédio de Iroma, va vala, lj laje,
+  vh carcaça, pt poste, fi fenda, cr cratera, co coluna, ag cor da água). Um motor só (`campo`): a altura de cada ponto, desenhada de norte
+  para sul. `fazer(T)` recebe as ferramentas do `PixelMapa.desenhar`. `tc` e `ib` põem o lado de fora em `_tetos` com `solto: 1`: some quando
+  um token com dono entra (não depende de assoalho nem de abrigo).
+- `10gcc-ruinas-px.js`: as sete plantas (torre, castelo, templo, cidade, iroma, esgoto, trincheira). `K.sobra(x, y)` diz quanto ficou de pé,
+  pela causa. Tamanhos `mini` e `recorte` são os da região. O módulo troca por dentro o `Ruinas.LUGAR`; as ruínas antigas que não têm
+  versão nova ficam em "Outras ruínas".
+- `10gcd-ruina-jogo.js`: `sc.rui` (só do mestre; a projeção não manda). O piso que cede, o entulho (`t.alto`: `Walls.sightFor` ignora as
+  paredes a menos de 6 quadrados), a parede que cai e a água. A parede quebrada é `rem: [['Q', x, y, r]]` na marca `cenario`; o
+  `remendar` redesenha só aquele pedaço. O Restaurar devolve.
+- Chãos novos: `f` rua antiga, `q` rua de Iroma, `d` cinza. As tintas 4 a 9 da água vêm da peça `ag`.
+- Entram também: Planejar a região (`p.rui` = época, causa, uso, água), Continuar o mapa (`r:…` no conteúdo), o Mapa-múndi (o terreno
+  vem do hexágono) e as casas em ruína das vilas (`['h', …, 'ruina']`).
+- Conserto: nas ruínas de metal antigas, a placa azul-cinza virava água.
+- Teste: `lote497.js`.
+
+## Lote 498 — A aba Explosões
+
+- `06h-explosoes.js`: 20 explosões (`an: 'bmb…'`), com o que vem antes, a bola, o anel, os cacos e a fumaça. Grupo `b` do Lançar um efeito
+  (Shift+E) e "Explosões e bombas…" no botão direito. A marca e o dano são os de sempre. Armada, usa a animação `explosao`.
+- Teste: `lote498.js`.

@@ -269,6 +269,7 @@ const Fortes = (() => {
   function previa(cv, p, maxW, maxH) {
     const cell = Math.max(5, Math.floor(Math.min((maxW || 640) / p.W, (maxH || 460) / p.H))), f = PixelMapa.desenhar(Object.assign({}, p.pxPronto, { pv: 1 })), k = f.width / p.W, o = document.createElement('canvas'); o.width = f.width; o.height = f.height; const g0 = o.getContext('2d'); g0.drawImage(f, 0, 0);
     for (const q of p.objetos) if (Props.P[q.id]) { try { Props.desenhar(g0, q.id, q.x, q.y, q.fw || q.s || 1, q.fh || q.s || 1, q.rot || 0, k); } catch (e) { /* um objeto estranho não para a prévia */ } }
+    if (!p.semTampa) for (const te of f._tetos || []) if (te.solto) g0.drawImage(te.cv, te.ax, te.ay);      // (lote 497) os prédios da ruína, por fora
     cv.width = p.W * cell; cv.height = p.H * cell; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, cv.width, cv.height); return { cell };
   }
   const LUGAR = { id: 'forte', n: 'Forte', aceitaEstacao: true, previaPx: true,      // (previaPx: a prévia já sai em pixel)
@@ -285,6 +286,6 @@ const Fortes = (() => {
     relevoTxt: 'Com relevo', dica: '"Gerar outro" sorteia outro forte com a mesma planta: muda o contorno, as torres e as salas.', nota: 'Sai uma cena nova, já mobiliada. Os andares e o porão ficam à direita, na mesma cena: a escada leva de um ao outro. O relevo é só desenho: a altura você calcula nos dados. O jeito do forte vem do povo, não do Estilo do bloco Ambiente.',
     feito: sc => `"${sc.name}" criada: os portões abrem com dois cliques, e os andares estão à direita do mapa.` };
   // (lote 465) as outras plantas e os outros povos entram por aqui (10gcb)
-  const kit = { ruido, dentroPoli, distSeg, distLinha, novo, paredes, muralha, torre, casa, degraus, objeto, espalha, emSala, mata }, junta = (id, n, tx, povo, fn) => { PLANTAS.push([id, n, tx]); POVO_DA[id] = povo; GERA[id] = fn; };
+  const kit = { fechaPx, andar, espelha, criar, previa, ruido, dentroPoli, distSeg, distLinha, novo, paredes, muralha, torre, casa, degraus, objeto, espalha, emSala, mata }, junta = (id, n, tx, povo, fn) => { PLANTAS.push([id, n, tx]); POVO_DA[id] = povo; GERA[id] = fn; };
   return { kit, junta, PLANTAS, POVOS, POVO_DA, TERRENOS, LUGAR, gerar, criar, resumo, arruma };
 })();

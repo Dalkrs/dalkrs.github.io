@@ -1444,7 +1444,7 @@ const Render = (() => {
   }
   function drawHabFx(sc, px, now) {
     if (!App.habFx || !App.habFx.length) return;
-    App.habFx = App.habFx.filter(f => now - f.t0 < Math.max(FX_DUR[f.an] || 1100, f.el || f.td ? tempoDoImpacto(f) + 1500 : 0, f.cad ? tempoDoImpacto(f) + 350 + f.cad.length * 190 + 1500 : 0));
+    App.habFx = App.habFx.filter(f => now - f.t0 < Math.max(FX_DUR[f.an] || Explosoes.dur(f.an) || 1100, f.el || f.td ? tempoDoImpacto(f) + 1500 : 0, f.cad ? tempoDoImpacto(f) + 350 + f.cad.length * 190 + 1500 : 0));
     const still = reduce.matches, q = Math.max(3, sc.cell * 0.12), C = sc.cell;
     const sq = (x, y, s, cor, al) => { ctx.globalAlpha = al == null ? 1 : Math.max(0, al); ctx.fillStyle = cor; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s)); };
     const zig = (xa, ya, xb, yb, n, amp, cor, w, seed) => { ctx.beginPath(); ctx.moveTo(xa, ya); for (let i = 1; i < n; i++) { const k = i / n, d = (((i * 7919 + Math.floor(seed * 100)) % 13) / 6.5 - 1) * amp; const nx = -(yb - ya), ny = xb - xa, L = Math.hypot(nx, ny) || 1; ctx.lineTo(xa + (xb - xa) * k + nx / L * d, ya + (yb - ya) * k + ny / L * d); } ctx.lineTo(xb, yb); ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke(); };
@@ -1454,6 +1454,7 @@ const Render = (() => {
       const tx = f.x1 != null ? f.x1 : f.x0, ty = f.y1 != null ? f.y1 : f.y0, voa = PROJ[an] && f.x1 != null, voo = voa ? (an === 'raio' ? 0.3 : an === 'bala' ? 0.16 : 0.42) : 0;
       const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
       // (lote 426) os golpes novos moram no 06f-golpes.js
+      if (Explosoes.tem(an)) { try { Explosoes.desenhar(ctx, an, { ms: now - f.t0, C, q, sq, tx, ty, R0, seed: f.seed || 1, f, parado: still }); } catch (e) { /* enfeite */ } ctx.globalAlpha = 1; continue; }      // (lote 498)
       if (Golpes.tem(an)) { try { Golpes.desenhar(ctx, an, { now, age, C, q, sq, x0: f.x0, y0: f.y0, x1: f.x1, tx, ty, R0, seed: f.seed || 1, cor, er: f.er, np: f.np, parado: still }); } catch (e) { /* enfeite */ } continue; }
       // ---- o voo ----
       if (voa && age < voo && !still) {
@@ -2254,7 +2255,7 @@ const Render = (() => {
       for (const te of pxTetos._tetos) {
         // só é casa o assoalho fechado pelas paredes (a ponte de tábuas e o deque ficam sem telhado)
         const meio = te.meio || (te.meio = (() => { let best = null; for (let j = 0; j < te.gh; j++) for (let i = 0; i < te.gw; i++) if (te.dentro[j * te.gw + i]) { const d = Math.abs(i - te.gw / 2) + Math.abs(j - te.gh / 2); if (!best || d < best[2]) best = [i, j, d]; } return best; })());
-        if (!ab || !meio || chk.isPointInPath(ab, (te.x0 + meio[0] + 0.5) * cellQ, (te.y0 + meio[1] + 0.5) * cellQ, 'evenodd')) continue;
+        if (!meio || (te.solto ? false : !ab) || !te.solto && chk.isPointInPath(ab, (te.x0 + meio[0] + 0.5) * cellQ, (te.y0 + meio[1] + 0.5) * cellQ, 'evenodd')) continue;
         if (dentroDe.some(([i, j]) => i >= te.x0 && j >= te.y0 && i < te.x0 + te.gw && j < te.y0 + te.gh && te.dentro[(j - te.y0) * te.gw + (i - te.x0)])) continue;
         const X = te.ax * kk, Y = te.ay * kk, Wd = te.cv.width * kk, Hd = te.cv.height * kk; if (!naVista(X + Wd / 2, Y + Hd / 2, Math.max(Wd, Hd))) continue;
         let fora = false;
@@ -2304,7 +2305,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
-    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc);      // (lote 436)
+    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição

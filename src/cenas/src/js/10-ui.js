@@ -4048,6 +4048,7 @@ const UI = (() => {
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
         isGM() ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
         isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
+        isGM() && sc.px ? field('Ruína', btn('O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
         // (lote 309) o sangue no chão: a partir de quanto % da Vida máxima um golpe faz escorrer sangue
@@ -4371,7 +4372,9 @@ const UI = (() => {
       if (gm && typeof Marcas !== 'undefined') {
         items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
+        for (const q of RuinaJogo.menu(sc, p.x, p.y)) items.push(q);      // (lote 497) o piso que cede e a parede solta
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
+        items.push({ label: 'Explosões e bombas…', icon: 'fx', run: () => EfeitosMestre.abrir('b') });      // (lote 498)
         items.push({ label: 'Mundo espiritual…', icon: 'eye', key: 'Shift+M', run: () => Mundo.abrir() });      // (lote 481)
         items.push({ label: 'Planejar em volta deste mapa…', icon: 'map', key: 'Shift+R', run: () => RegiaoUI.rapido() });      // (lote 492)
         items.push({ label: 'Portais e fendas…', icon: 'fx', key: 'Shift+O', run: () => Portais.abrir() });      // (lote 466)

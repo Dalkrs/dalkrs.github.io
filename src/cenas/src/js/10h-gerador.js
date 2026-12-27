@@ -243,7 +243,7 @@ const Gerador = (() => {
       let rp = null;
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 252) a prévia em pixel: o mesmo plano, desenhado como vai ficar (e as paredes por cima)
-      if (rp && !L.previaPx && comum.pixel && Pixelizar.vale(L, E.plano)) {
+      if (rp && !L.previaPx && !(E.plano && E.plano.pxPronto) && comum.pixel && Pixelizar.vale(L, E.plano)) {
         // (lote 275) a prévia do lugar desenha no tamanho dela (o interior com a margem em volta): o desenho volta para
         // 12 pontos por quadrado antes de ser lido, e a imagem em pixel cobre a prévia inteira, com a margem
         const pelaPrevia = (q, c) => {
@@ -528,6 +528,7 @@ const Gerador = (() => {
       for (const k of ['previsto', 'pegadas', 'rastroSangue']) { const i = t.cinfo && t.cinfo[k]; if (i && Array.isArray(i.pts)) i.pts = i.pts.map(q => [q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy]); }
       if (t.vo) xy(t.vo);
     }
+    if (sc.rui) { const ru = Object.assign({}, sc.rui); for (const k of ['alto', 'piso', 'solta']) if (Array.isArray(ru[k])) ru[k] = ru[k].map(q => [q[0] + qx, q[1] + qy].concat(q.slice(2))); sc.rui = ru; }      // (lote 497)
     if (sc.rv) sc.rv = { s: sc.rv.s, p: sc.rv.p.map((v, i) => v + (i % 2 ? qy : qx)) };
     if (sc.plano) { const pl = sc.plano; pl.ox = (pl.ox || 0) + qx; pl.oy = (pl.oy || 0) + qy; for (const k in pl.fo || {}) { pl.fo[k][0] += qx; pl.fo[k][1] += qy; } }      // (lote 489)
     if (dx || dy) sc.explored = {};
@@ -541,11 +542,12 @@ const Gerador = (() => {
   // (lote 398) a fundura do pedaço novo em quadrados, fixa (antes era uma parte do mapa: no mapa grande, o pedaço
   // saía enorme e o gerador mudava de jeito — o cenário virava outro)
   const TAM_CONT = { p: 12, m: 16, g: 24 };      // (a Região livre não nasce com menos de 12)
-  const CONTEUDOS = [['surpresa', 'Surpresa (o que a natureza der)'], ['nada', 'Nada, só natureza'], ['gruta', 'Entrada de caverna'], ['torre', 'Torre ou ruína (posto)'], ['acampamento', 'Acampamento'], ['casa', 'Casa / cabana'], ['moinho', 'Moinho e celeiro']];
+  const CONTEUDOS = [['surpresa', 'Surpresa (o que a natureza der)'], ['nada', 'Nada, só natureza'], ['gruta', 'Entrada de caverna'], ['torre', 'Torre ou ruína (posto)'], ['acampamento', 'Acampamento'], ['casa', 'Casa / cabana'], ['moinho', 'Moinho e celeiro'],
+    ['r:torre', 'Ruína: torre caída'], ['r:ruina', 'Ruína: castelo'], ['r:templo', 'Ruína: templo'], ['r:cidadeRuina', 'Ruína: cidade antiga'], ['r:cidadeIroma', 'Ruína: cidade de Iroma'], ['r:esgotoAberto', 'Ruína: esgoto aberto'], ['r:trincheiras', 'Ruína: trincheiras']];      // (lote 497)
   const DIAG = { ne: ['n', 'l'], no: ['n', 'o'], se: ['s', 'l'], so: ['s', 'o'] };
   const GUARDA = new Map();
   async function gerarPedaco(sc, lado, op, bioma, faixas) {
-    const vert = lado === 'n' || lado === 's', f = TAM_CONT[op.tam] || TAM_CONT.m;
+    const vert = lado === 'n' || lado === 's', rui = /^r:/.test(op.conteudo || '') ? op.conteudo.slice(2) : null, f = Math.max(TAM_CONT[op.tam] || TAM_CONT.m, rui ? 30 : 0);      // (a ruína precisa de fundo)
     const W = vert ? sc.cols : f, H = vert ? f : sc.rows;
     const semLago = !!(op.rio && op.rio.k !== 'auto');      // (lote 433) com o rio decidido, a natureza não põe um lago por conta
     const chave = [lado, W, H, bioma, op.conteudo || 'surpresa', op.seed, Emenda.temAgua(faixas), semLago].join('|');
@@ -561,6 +563,7 @@ const Gerador = (() => {
     try { novo = await L.criar(p, 'pedaço', { pixel: true, hora: sc.tone, relevo: true, o: st }); } finally { Store.addScene = a; Persist.scene = ps; Persist.meta = pm; }
     novo = cap || novo;
     if (!novo || !PixelMapa.valido(novo.px)) return null;
+    if (rui) { try { const M = RegiaoGen.abre(novo), sd = op.seed || 1; await RegiaoGen.lugar(M, { bio: [bioma || 'campo'], n: 1, seed: sd, ox: W / 2 - 16, oy: H / 2 - 16 }, { k: rui, id: 1, b: 0 }, sc.tone); RegiaoGen.fecha(M); const c0 = novo.cell; novo.tokens = novo.tokens.filter(t => t.x >= 0 && t.y >= 0 && t.x + (t.size || 1) * c0 <= novo.cols * c0 + 1 && t.y + (t.size || 1) * c0 <= novo.rows * c0 + 1); } catch (e) { console.error('ruína', e); } }
     const txt = JSON.stringify(novo);
     if (GUARDA.size > 12) GUARDA.delete(GUARDA.keys().next().value);
     GUARDA.set(chave, txt);
@@ -591,6 +594,7 @@ const Gerador = (() => {
     const velhos = { walls: sc.walls.slice(), shapes: sc.shapes.slice() };
     moverTudo(novo, offNovo[0] * c, offNovo[1] * c);
     for (const key of ['tokens', 'walls', 'lights', 'shapes']) for (const o of novo[key] || []) sc[key].push(o);
+    if (novo.rui) RuinasPx.junta(sc, novo.rui, 0, 0);      // (lote 497)
     const oDeAntes = (velhoPx.o || []).length;
     sc.px = PixelMapa.juntar([velhoPx, novo.px], [offVelho, offNovo], cols, rows);
     sc.px.n = (velhoPx.n || 0) + 1;

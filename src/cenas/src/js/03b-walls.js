@@ -141,6 +141,8 @@ const Walls = (() => {
   // não está encostado. É recalculado a cada pedido (depende de onde o token está), então nunca fica velho.
   // (lote 65) do alto, as paredes mais baixas que o olho de quem olha não barram (o olho: o chão dele + 1 quadrado)
   function porCima(d, sc, t) {
+    if (t.alto) {      // (lote 497) em cima do entulho: as paredes de perto não barram
+      const c = sc.cell, x = t.x + (t.size || 1) * c / 2, y = t.y + (t.size || 1) * c / 2, o = []; for (let i = 0; i + 3 < d.sight.length; i += 4) if (Geo.distSeg(x, y, d.sight[i], d.sight[i + 1], d.sight[i + 2], d.sight[i + 3]) > c * 6) o.push(d.sight[i], d.sight[i + 1], d.sight[i + 2], d.sight[i + 3]); return o; }
     if (typeof Relevo === 'undefined' || !Relevo.ligada(sc) || !d.topo.length) return d.sight;
     const olho = Relevo.alturaDoToken(t, sc) + 1;
     if (!d.topo.some(v => v < olho - 1e-6)) return d.sight;
