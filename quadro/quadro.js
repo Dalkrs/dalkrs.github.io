@@ -118,14 +118,14 @@
     vista.x = (r.width - (x1 - x0) * vista.z) / 2 - x0 * vista.z; vista.y = (r.height - (y1 - y0) * vista.z) / 2 - y0 * vista.z;
     aplicarVista();
   }
-  palco.addEventListener('wheel', ev => { ev.preventDefault(); zoomEm(ev.deltaY < 0 ? 1.12 : 1 / 1.12, ev.clientX, ev.clientY); }, { passive: false });
+  palco.addEventListener('wheel', ev => { ev.preventDefault(); if (ev.buttons & 4) return; zoomEm(ev.deltaY < 0 ? 1.12 : 1 / 1.12, ev.clientX, ev.clientY); }, { passive: false });
   let pan = null;
   palco.addEventListener('pointerdown', ev => {
     if (ev.target.closest('.carta, .zoom, .vazio, .fio-h, button')) return;
-    pan = { x: ev.clientX, y: ev.clientY, vx: vista.x, vy: vista.y }; palco.classList.add('pan'); palco.setPointerCapture(ev.pointerId);
-    pan.soltar = () => Math.hypot(vista.x - pan.vx, vista.y - pan.vy) < 4;
+    pan = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY }; palco.classList.add('pan'); palco.setPointerCapture(ev.pointerId);
+    pan.soltar = () => Math.hypot(pan.x - pan.x0, pan.y - pan.y0) < 4;
   });
-  palco.addEventListener('pointermove', ev => { if (!pan) return; vista.x = pan.vx + ev.clientX - pan.x; vista.y = pan.vy + ev.clientY - pan.y; aplicarVista(); });
+  palco.addEventListener('pointermove', ev => { if (!pan) return; vista.x += ev.clientX - pan.x; vista.y += ev.clientY - pan.y; pan.x = ev.clientX; pan.y = ev.clientY; aplicarVista(); });
   const soltarPan = () => { if (pan && pan.soltar() && fixo) { fixo = null; aplicarFoco(); } pan = null; palco.classList.remove('pan'); };
   palco.addEventListener('pointerup', soltarPan); palco.addEventListener('pointercancel', soltarPan);
   $('zMais').onclick = () => zoomEm(1.2); $('zMenos').onclick = () => zoomEm(1 / 1.2); $('zAjustar').onclick = ajustar;

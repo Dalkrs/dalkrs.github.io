@@ -361,6 +361,7 @@
     const r = palco.getBoundingClientRect();
     return { x: (cx - r.left - V.x) / V.z, y: (cy - r.top - V.y) / V.z };
   }
+  let meioEm = -1e9;      // (lote 496) quando o botão do meio foi solto
   function zoomEm(cx, cy, z) {
     z = limitarZ(z);
     if (!Number.isFinite(z) || z === V.z) return;
@@ -5228,7 +5229,7 @@
     if (e.button === 0 && e.ctrlKey && /Mac/i.test(navigator.platform || '')) return;   // Ctrl+clique no Mac também
     const f = ferramenta(), editar = podeEditar();
     if (regua && regua.manter) { regua = null; desenharRascunho(); }
-    if (e.button === 1 || espaco) { comecar(e, 'pan'); palco.classList.add('pan'); return; }
+    if (e.button === 1 || espaco) { comecar(e, 'pan', { meio: e.button === 1 }); palco.classList.add('pan'); return; }
     if (e.pointerType === 'touch' && f === 'sel' && editar) agendarToqueLongo(e);   // o jogador não tem menu
     if (f === 'sel') {
       const a = editar && e.target.closest ? e.target.closest('[data-alca]') : null;
@@ -5328,7 +5329,7 @@
       comecouArrastar();
     }
     switch (g.tipo) {
-      case 'pan': V.x = g.vx + dx; V.y = g.vy + dy; agendarVista(); break;
+      case 'pan': V.x += e.clientX - (g.lx == null ? g.sx : g.lx); V.y += e.clientY - (g.ly == null ? g.sy : g.ly); g.lx = e.clientX; g.ly = e.clientY; agendarVista(); break;      // (lote 496) pelo que andou agora: o zoom no meio do arrasto não joga o mapa longe
       case 'mover': {
         let ddx = p.x - g.p0.x, ddy = p.y - g.p0.y;
         [ddx, ddy] = limitarDelta(g.objs, ddx, ddy);
@@ -5844,9 +5845,11 @@
       if (Date.now() - ultimoMenu < 900 || g) return;      // o toque longo já abriu
       abrirMenuMapa(e.clientX, e.clientY, idDoAlvo(e.target), paraMundo(e.clientX, e.clientY));
     });
+    window.addEventListener('pointerup', e => { if (e.button === 1) meioEm = performance.now(); }, true);
     palco.addEventListener('wheel', e => {
       if (!M || (e.target.closest && e.target.closest('.opts, .luas, .vazio'))) return;
       e.preventDefault();
+      if ((e.buttons & 4) || (g && g.tipo === 'pan' && g.meio) || performance.now() - meioEm < 250) return;      // (lote 496) arrastando com o botão do meio, a rodinha não dá zoom
       fecharMenus();
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
       zoomEm(e.clientX, e.clientY, V.z * Math.exp(-limitar(dy, -300, 300) * (e.ctrlKey ? 0.01 : 0.0018)));

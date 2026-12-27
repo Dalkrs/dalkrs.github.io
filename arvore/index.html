@@ -4520,7 +4520,7 @@ function ligarTela(){
         moveu = true; esconderDica(); tela.classList.add('arrastando');
         try{ tela.setPointerCapture(arrasto.id); }catch(e){}
       }
-      if(moveu){ cam.x = arrasto.cx+dx; cam.y = arrasto.cy+dy; aplicarCam(); return; }
+      if(moveu){ cam.x += ev.clientX-(arrasto.lx??arrasto.x); cam.y += ev.clientY-(arrasto.ly??arrasto.y); arrasto.lx = ev.clientX; arrasto.ly = ev.clientY; aplicarCam(); return; }
     }
     if(!toque) atualizarPaire(ev.clientX, ev.clientY);
   });

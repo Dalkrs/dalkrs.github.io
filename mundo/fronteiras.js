@@ -192,7 +192,7 @@
     window.addEventListener('pointercancel', soltar);
     area.addEventListener('pointermove', pairar);
     area.addEventListener('dblclick', duplo);
-    area.addEventListener('wheel', e => { e.preventDefault(); const b = area.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
+    area.addEventListener('wheel', e => { e.preventDefault(); if (e.buttons & 4) return; const b = area.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
     window.addEventListener('keydown', tecla, true);
     dica();
   }
@@ -387,12 +387,12 @@
         return;
       }
     }
-    g = { tipo: 'pan', x0: e.clientX, y0: e.clientY, vx: vista.x, vy: vista.y };
+    g = { tipo: 'pan', x0: e.clientX, y0: e.clientY };
     area.classList.add('pan');
   }
   function mover(e) {
     if (!g) return;
-    if (g.tipo === 'pan') { vista.x = g.vx + e.clientX - g.x0; vista.y = g.vy + e.clientY - g.y0; quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`; return; }
+    if (g.tipo === 'pan') { vista.x += e.clientX - g.x0; vista.y += e.clientY - g.y0; g.x0 = e.clientX; g.y0 = e.clientY; quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`; return; }
     if (!g.mexeu && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 3) return;      // um clique tremido não move o ponto
     const p = noMapa(e), x = r2(p[0]), y = r2(p[1]), antes = g.ms.map(([ri, pi]) => regs[ri].pts[pi]);
     for (const [ri, pi] of g.ms) regs[ri].pts[pi] = [x, y];

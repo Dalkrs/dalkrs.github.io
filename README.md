@@ -5163,3 +5163,11 @@ Outro sistema, na mesma casca. A temática fica em `mesas.config.tema` ('terror'
   "Faixa de grupo"). Os outros turnos seguem com linha própria. Um token pode ter turnos em duas faixas.
 - `turnRenumber` numera junto as linhas e os turnos nas faixas; `mem` guarda o `k` de cada linha. `turnosNaFaixa` conta os de dentro.
 - Teste: `lote495.js`.
+
+## Lote 496 — O mapa não voa mais ao arrastar com o botão do meio
+
+- Causa: o arrasto partia da posição do começo do gesto; a rodinha, girada sem querer no meio, mudava o zoom e a conta saía errada.
+- Agora a câmera anda só o que o mouse andou desde a última vez, no zoom de agora (`andaVista` nas Cenas; o mesmo no Mapa-múndi,
+  nas Fronteiras, no quadro de pistas e na árvore). Com o botão do meio apertado, e 250 ms depois, a rodinha não dá zoom
+  (Cenas e Mapa-múndi).
+- Testes: `src/cenas/test/lote496.js`, `src/tests/arrastar-meio-lote496.test.js`.

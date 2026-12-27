@@ -6,7 +6,7 @@ const Tools = (() => {
   const T = {};
   const scratch = document.createElement('canvas').getContext('2d');
   let g = null;              // gesto em andamento
-  let pan = null, rdown = null;
+  let pan = null, rdown = null, soltouMeio = -1e9;
   let chain = null;          // parede sendo desenhada
   let poly = null;           // polígono sendo desenhado
   let ruler = null;          // medição na tela
@@ -1526,6 +1526,9 @@ const Tools = (() => {
   }
 
   /* ---- Eventos do mouse ---- */
+  /* (lote 496, o Bruno) A câmera anda o pouco que o mouse andou desde a última vez, no zoom DE AGORA. Antes a conta partia da posição
+     do começo do arrasto: se a rodinha girasse no meio (quem arrasta com o botão do meio está com o dedo nela), o mapa voava longe. */
+  function andaVista(q, e) { App.view.x -= (e.clientX - q.sx) / App.view.z; App.view.y -= (e.clientY - q.sy) / App.view.z; q.sx = e.clientX; q.sy = e.clientY; Render.request(); }
   function trackMouse(p) {
     const m = App.mouse;
     m.sx = p.sx; m.sy = p.sy; m.x = p.x; m.y = p.y; m.inside = true;
@@ -1548,7 +1551,7 @@ const Tools = (() => {
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* sem captura, segue normal */ }
     if (e.button === 1 || (e.button === 0 && (App.keys.space || App.tool === 'pan'))) {
       e.preventDefault();
-      pan = { sx: e.clientX, sy: e.clientY, vx: App.view.x, vy: App.view.y };
+      pan = { sx: e.clientX, sy: e.clientY, meio: e.button === 1 };
       cursor();
       return;
     }
@@ -1561,7 +1564,7 @@ const Tools = (() => {
     if (e.button === 2 && typeof Vivo !== 'undefined' && Vivo.mirando()) { Vivo.cancelar(); return; }
     if (e.button === 2 && typeof Chefe !== 'undefined' && Chefe.mirando()) { Chefe.cancelar(); return; }      // (lote 413)
     if (e.button === 2 && typeof Ataque !== 'undefined' && Ataque.ativa()) { Ataque.cancelar(); return; }        // (lote 318) a mira do ataque
-    if (e.button === 2) { rdown = { sx: e.clientX, sy: e.clientY, vx: App.view.x, vy: App.view.y, moved: false }; return; }
+    if (e.button === 2) { rdown = { sx: e.clientX, sy: e.clientY, moved: false }; return; }
     if (e.button !== 0) return;
     // (lote 8) escolhendo o real de um Clone: o clique escolhe (não seleciona nem arrasta)
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
@@ -1583,19 +1586,11 @@ const Tools = (() => {
   cv.addEventListener('pointermove', e => {
     const p = world(e);
     trackMouse(p);
-    if (pan) {
-      App.view.x = pan.vx - (e.clientX - pan.sx) / App.view.z;
-      App.view.y = pan.vy - (e.clientY - pan.sy) / App.view.z;
-      Render.request();
-      return;
-    }
+    if ((pan || rdown) && e.pointerType === 'mouse' && e.buttons === 0) { if (pan && pan.meio) soltouMeio = performance.now(); pan = rdown = null; cursor(); }      // soltou o botão fora da janela
+    if (pan) { andaVista(pan, e); return; }
     if (rdown) {
       if (!rdown.moved && Math.hypot(e.clientX - rdown.sx, e.clientY - rdown.sy) > 5) { rdown.moved = true; cv.style.cursor = 'grabbing'; }
-      if (rdown.moved) {
-        App.view.x = rdown.vx - (e.clientX - rdown.sx) / App.view.z;
-        App.view.y = rdown.vy - (e.clientY - rdown.sy) / App.view.z;
-        Render.request();
-      }
+      if (rdown.moved) andaVista(rdown, e);
       return;
     }
     EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
@@ -1610,7 +1605,7 @@ const Tools = (() => {
   });
   function pointerEnd(e) {
     const p = world(e);
-    if (pan) { pan = null; cursor(); return; }
+    if (pan) { if (pan.meio) soltouMeio = performance.now(); pan = null; cursor(); return; }
     if (rdown) {
       const moved = rdown.moved;
       rdown = null; cursor();
@@ -1636,6 +1631,7 @@ const Tools = (() => {
   cv.addEventListener('mousedown', e => e.preventDefault());
   cv.addEventListener('wheel', e => {
     e.preventDefault();
+    if ((e.buttons & 4) || (pan && pan.meio) || performance.now() - soltouMeio < 250) return;      // (lote 496) arrastando com o botão do meio: o giro sem querer não dá zoom
     const p = world(e);
     const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
     Render.zoomAt(p.sx, p.sy, App.view.z * Math.exp(-dy * (e.ctrlKey ? 0.008 : 0.0016)));
