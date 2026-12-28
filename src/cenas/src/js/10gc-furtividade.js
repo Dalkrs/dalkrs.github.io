@@ -1621,14 +1621,13 @@ const Furtividade = (() => {
     K.toggle('fur-calor', verCalor(), v => { App.opt.furCalor = v; muda(null); }, 'Ver o calor e os caminhos na prévia')];
 
   /* ================= a prévia ================= */
-  function previa(cv, p, maxW, maxH) {
-    const cell = Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
-    const f = KIT().pintar(p, cell);
-    cv.width = f.width; cv.height = f.height;
-    const g = cv.getContext('2d'); g.drawImage(f, 0, 0);
+  function marcasPx(g, p, cell) { previa(g.canvas, p, 0, 0, { sobre: { g, cell } }); }
+  function previa(cv, p, maxW, maxH, op) {      // (lote 514) op.sobre { g, cell }: só as marcas, por cima do chão em pixel
+    const so = op && op.sobre, cell = so ? so.cell : Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
+    const g = so ? so.g : cv.getContext('2d'); if (!so) { const f = KIT().pintar(p, cell); cv.width = f.width; cv.height = f.height; g.drawImage(f, 0, 0); }
     g.lineCap = 'round';
-    for (const w of p.paredes) { g.strokeStyle = w.secret ? '#c79bff' : w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : w.k === 'veil' ? '#e3b6ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'wall' ? 0.12 : 0.24)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
-    for (const o of p.objetos) if (Props.P[o.id]) Props.desenhar(g, o.id, o.x, o.y, o.fw || o.s || 1, o.fh || o.s || 1, o.rot, cell);
+    for (const w of p.paredes) { if (so && (w.k === 'wall' || w.k === 'mureta') && !w.secret) continue; g.strokeStyle = w.secret ? '#c79bff' : w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : w.k === 'veil' ? '#e3b6ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'wall' ? 0.12 : 0.24)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
+    if (!so) for (const o of p.objetos) if (Props.P[o.id]) Props.desenhar(g, o.id, o.x, o.y, o.fw || o.s || 1, o.fh || o.s || 1, o.rot, cell);
     // as rotas e os guardas (os pontos vermelhos); os que dormem e o alvo
     for (const gd of p.guardas) {
       const pts = gd.ronda.pts;
@@ -1649,9 +1648,9 @@ const Furtividade = (() => {
       void sal;
       const bw = bx1 - bx0, bh = by1 - by0, k = Math.max(2, Math.floor(Math.min(cv.width * 0.22 / bw, cv.height * 0.9 / And.length / (bh + 3))));
       And.forEach((a, i) => {
-        const f2 = KIT().pintar(a, k), x = cv.width - bw * k - 6, y = 6 + i * (bh * k + 18);
+        const f2 = (so && Pixelizar.miniatura(a, pintarPx)) || KIT().pintar(a, k), kf = f2.width / a.W, x = cv.width - bw * k - 6, y = 6 + i * (bh * k + 18);
         g.fillStyle = 'rgba(10,10,14,0.85)'; g.fillRect(x - 4, y - 4, bw * k + 8, bh * k + 20);
-        g.drawImage(f2, bx0 * k, by0 * k, bw * k, bh * k, x, y + 12, bw * k, bh * k);
+        g.drawImage(f2, bx0 * kf, by0 * kf, bw * kf, bh * kf, x, y + 12, bw * k, bh * k);
         for (const w of a.paredes) { g.strokeStyle = w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : 'rgba(255,236,200,0.8)'; g.lineWidth = Math.max(1, k * 0.2); g.beginPath(); g.moveTo(x + (w.x1 - bx0) * k, y + 12 + (w.y1 - by0) * k); g.lineTo(x + (w.x2 - bx0) * k, y + 12 + (w.y2 - by0) * k); g.stroke(); }
         for (const o2 of a.objetos) if (o2.id === 'escada') { g.fillStyle = '#e6ab4f'; g.fillRect(x + (o2.x - bx0) * k, y + 12 + (o2.y - by0) * k, k, k); }
         for (const gd of a.guardas) { g.fillStyle = '#f05c4e'; g.beginPath(); g.arc(x + (gd.x - bx0 + 0.5) * k, y + 12 + (gd.y - by0 + 0.5) * k, Math.max(1.5, k * 0.45), 0, TAU); g.fill(); }
@@ -1892,7 +1891,7 @@ const Furtividade = (() => {
       opcoesDe: st => ({ tamanho: st.tamanho, guardas: st.guardas, alvo: st.alvo, dific: dificOk(st.dific), and: st.and ? JSON.parse(JSON.stringify(st.and)) : null }),
       aplicarOpcoes(st, o) { if (TAM[o.tamanho]) st.tamanho = o.tamanho; if (GUARDAS.some(g => g[0] === o.guardas)) st.guardas = o.guardas; if (o.alvo === 'sorteio' || ALVOS[id].some(a => a[0] === o.alvo)) st.alvo = o.alvo; if (o.dific) st.dific = dificOk(o.dific); if (o.and || [0, 1, 2].includes(o.cima)) st.and = PlantaAndares.normalizar(o.and, catF(id), { cima: o.cima, porao: o.porao }); },
       gerar: (st, comum) => comMedida(gerar(id, Object.assign({}, st, { seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao })), st.dific),
-      previa, resumo, nomePadrao: nomeDe,
+      previa, marcasPx: marcasPx, pintarPx: (q, c) => KIT().pintar(q, c), objetosPrevia: p => objetosPrevia(p), resumo, nomePadrao: nomeDe,
       criar: (p, nome, ex) => criar(p, nome, ex),
       relevoTxt: 'Com relevo',
       dica: '"Gerar outro" sorteia outro lugar, com as mesmas escolhas. Na prévia: os guardas em vermelho (com a rota tracejada), o alvo em amarelo, os esconderijos tracejados. Com o calor ligado: quanto mais vermelho, mais vigiado; o caminho curto em amarelo, o seguro em verde.',
@@ -1937,7 +1936,7 @@ const Furtividade = (() => {
       if (o.dific) st.dific = dificOk(o.dific);
     },
     gerar: (st, comum) => (p => (st.spec.guardas === 'nenhum' ? p : comMedida(p, st.dific)))(gerar('sobmedida', { zonas: st.zonas, variantes: st.variantes, spec: st.spec, and: st.and, tamanho: st.spec.terreno, guardas: st.spec.guardas === 'nenhum' ? 'poucos' : st.spec.guardas, seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao })),
-    previa, nomePadrao: p => (p.spec && p.spec.porte === 'nobre' ? 'Casa nobre' : 'Casa') + ' com quintal',
+    previa, marcasPx, nomePadrao: p => (p.spec && p.spec.porte === 'nobre' ? 'Casa nobre' : 'Casa') + ' com quintal',
     resumo: p => resumo(p).replace(/^Sob medida/, 'Sob medida') + (p.naoCouberam ? ` Não couberam no quintal: ${p.naoCouberam.join(', ')} (aumente o terreno).` : ''),
     criar: (p, nome, ex) => criar(p, nome, Object.assign({}, ex, { horaLivre: true })),
     relevoTxt: 'Com relevo',
@@ -2025,7 +2024,7 @@ const Furtividade = (() => {
     opcoesDe: st => stEx(st),
     aplicarOpcoes(st, o) { Object.assign(st, stEx(Object.assign({}, st, o))); },
     gerar: (st, comum) => gerarExemplo(st, comum),
-    previa, nomePadrao: p => 'Por exemplo: ' + ((p.exemplo && p.exemplo.nome) || 'o exemplo'),
+    previa, marcasPx, nomePadrao: p => 'Por exemplo: ' + ((p.exemplo && p.exemplo.nome) || 'o exemplo'),
     resumo: p => (p.falhou ? 'Não deu para seguir esse exemplo (ele é pequeno demais, ou não tem chão bastante, ou não tem pedaços que se encaixam). Tente outro desenho, ou "Gerar outro".' : `Por exemplo (${p.exemplo.nome}) · ${p.W} × ${p.H} quadrados · ${p.exemplo.padroes} pedaços de 3 × 3 aprendidos · ${p.paredes.filter(w => w.k === 'door').length} portas.`),
     criar: (p, nome, ex) => criar(p, nome, Object.assign({}, ex, { horaLivre: true })),
     relevoTxt: 'Com relevo (a água)',

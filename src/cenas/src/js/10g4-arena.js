@@ -89,7 +89,7 @@ const Arena = (() => {
   const nomePadrao = p => Masmorra.NOME_ARENA[p.arena.tipo] || 'A arena';
   const feito = (sc, p) => `"${sc.name}" criada: ${Masmorra.resumo(p).replace(/\.$/, '')}. O chefe já está no lugar dele; os pontos de reforço e a entrada estão ocultos (só você vê). As fases ficam na aba Cena (e no botão direito do mapa).`;
   const LUGAR = { id: 'arena', n: 'Arena', padrao, controles, opcoesDe, aplicarOpcoes, gerar,
-    previa: (cv, p, mw, mh, op) => Masmorra.previa(cv, p, mw, mh, op), resumo: p => Masmorra.resumo(p),
+    previa: (cv, p, mw, mh, op) => Masmorra.previa(cv, p, mw, mh, op), marcasPx: (g, p, c) => Masmorra.marcasPx(g, p, c), pintarPx: (q, c) => Masmorra.pintarPx(q, c), objetosPrevia: p => Masmorra.objetosPrevia(p), resumo: p => Masmorra.resumo(p),
     partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
     criar: (p, nome, ex) => { ex = ex || {}; return Masmorra.criar(p, nome, null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },

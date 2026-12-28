@@ -254,11 +254,13 @@ const Gerador = (() => {
         };
         try { const g = fundo.getContext('2d'), pint = L.pintarPx && !E.plano.arredores ? L.pintarPx : E.plano.arredores ? pelaPrevia
             : L.id === 'vila' ? (q, c) => Vila.pintar(q, c) : L.id === 'cidade' ? (q, c) => Cidade.pintar(q, c, false)
-            : !E.plano.pintados ? pelaPrevia : null,
-            pl = Pixelizar.planoSeguro(E.plano, pint);
+            : !Array.isArray(E.plano.chao) ? pelaPrevia : null,      // (lote 514) o pintor do Encontro só entende o plano que tem 'chao': os outros iam para ele e saía só grama
+            pl = Pixelizar.planoSeguro(E.plano, pint); if (pl.falhou) throw new Error('o plano em pixel de ' + L.id + ' falhou: fica o desenho simples');
           // as paredes do plano (o interior) viram os muros de pedra na prévia, com as portas em azul por cima
           const mx = (pl.W - E.plano.W) / 2, my = (pl.H - E.plano.H) / 2, PAR = Array.isArray(E.plano.paredes) && pl.muros ? E.plano.paredes.filter(w => w && w.x1 != null) : [];
-          if (PAR.length) {
+          const soltas = PAR.some(w => w.k);      // (lote 514) as paredes com tipo (a casa sob medida, a masmorra…): só o muro vira pedra, sem a moldura da casa
+          if (soltas) pl.o = pl.o.concat(Pixelizar.murosPrevia(E.plano, mx, my));
+          else if (PAR.length) {
             pl.o = pl.o.concat(PAR.map(w => ['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, 0.62]));
             const X1 = mx + E.plano.W, Y1 = my + E.plano.H;      // a volta da casa
             pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
@@ -275,7 +277,8 @@ const Gerador = (() => {
           // (lote 342) os móveis e os objetos do plano, por cima do chão em pixel (antes ficavam escondidos embaixo)
           if (L.objetosPrevia && typeof Props !== 'undefined') { const ox = L.margemPx != null ? L.margemPx : mx, oy = L.margemPx != null ? L.margemPx : my, obs = L.objetosPrevia(E.plano).filter(o => o && Props.P[o.id]); if (obs.length) objetosEmPixel(g, obs, ox, oy, pl.W, pl.H, cell); }
           if (movA.length && typeof Props !== 'undefined') objetosEmPixel(g, movA, mx, my, pl.W, pl.H, cell);      // (lote 366: em pixel, como no mapa)
-          if (PAR.length) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
+          if (L.marcasPx && !E.plano.arredores) { g.save(); g.translate(mx * cell, my * cell); try { L.marcasPx(g, E.plano, cell); } finally { g.restore(); } }      // (lote 514) as portas, os guardas, as rotas, o alvo, as entradas e os andares
+          if (PAR.length && !soltas) { g.lineCap = 'round'; g.strokeStyle = '#7fd1ff'; g.lineWidth = Math.max(2, cell * 0.22); for (const d of [E.plano.porta].concat(PAR.map(w => w.porta))) if (d && d.x1 != null) { g.beginPath(); g.moveTo((d.x1 + mx) * cell, (d.y1 + my) * cell); g.lineTo((d.x2 + mx) * cell, (d.y2 + my) * cell); g.stroke(); } } g.imageSmoothingEnabled = true; if (!pint) Encontro.motor.previaSobre(g, E.plano, cell, { relevo: comum.relevo }); } catch (e) { console.error(e); }
       }
       if (Erosao.MAPAS.has(E.plano)) { try { Erosao.sombrear(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 156) o relevo gasto pela água
       if (Tempo.vale(L)) { try { Tempo.previa(fundo.getContext('2d'), E.plano, cell); } catch (e) { console.error(e); } }      // (lote 153) o tempo, por baixo dos números da história

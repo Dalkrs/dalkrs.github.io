@@ -1321,10 +1321,10 @@ const Pixelizar = (() => {
   function planoSeguro(p, pint) {
     const seco = { W: p.W, H: p.H, pal: p.pal, terreno: p.terreno, estilo: p.estilo, seed: p.seed };
     for (const [n, f] of [['plano', () => plano(p, pint)], ['sem a pintura', () => plano(p)], ['só o chão', () => plano(seco, pint ? (q, c) => pint(p, c) : null)]]) {
-      try { const px = f(); if (PixelMapa.valido(px)) return px; } catch (e) { console.error('Pixelizar (' + n + '):', e); }
+      try { const px = f(); if (PixelMapa.valido(px)) { if (n !== 'plano') px.falhou = 1; return px; } } catch (e) { console.error('Pixelizar (' + n + '):', e); }
     }
     const nada = { neve: 'n', deserto: 'A', areia: 'A', praia: 'A', rocha: 'k', montanha: 'k', caverna: 'k', pantano: 'b' }[p.pal || p.terreno] || 'g';
-    return PixelMapa.emBranco({ cols: p.W, rows: p.H }, nada).px;
+    return Object.assign(PixelMapa.emBranco({ cols: p.W, rows: p.H }, nada).px, { falhou: 1 });      // (lote 514) falhou: a prévia fica com o desenho simples, em vez de mostrar só grama
   }
   /* (lote 431) as barracas do chão (peças 's') viram objetos na cena: o mestre move e apaga cada uma. A que está debaixo de um objeto
      Barraca é a mesma, em dobro: só o desenho sai. → quantas viraram objeto */
@@ -1339,7 +1339,7 @@ const Pixelizar = (() => {
   function aplicar(sc, p, pint, pedido, hora) {
     if ((!pedido && soTeste()) || !p || !p.W || !p.H) return false;
     try {
-      let px = planoSeguro(p, pint); if (hora === 'noite') px.noite = 1;
+      let px = planoSeguro(p, pint); delete px.falhou; if (hora === 'noite') px.noite = 1;
       // (lote 390) a montanha ganha os patamares, as valas, os picos e as escadas (só o visual)
       if (p.tipo === 'arena' && p.arena && ['ilhas', 'suspensa', 'espaco', 'ponte', 'topo'].includes(p.arena.tipo)) px.ceu = p.arena.tipo === 'espaco' ? 'espaco' : 'aberto';      // (lote 408) o vazio: as estrelas ou o céu com nuvens
       if ((p.lugar === 'masmorra' || p.tipo && p.nivel != null) && !(p.tipo === 'arena' && p.arena && ['coliseu', 'topo', 'circulo', 'clareira', 'fantasma', 'pantano', 'ilhas', 'suspensa', 'espaco', 'ponte'].includes(p.arena.tipo))) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
@@ -1354,5 +1354,9 @@ const Pixelizar = (() => {
   }
   // a prévia (o canvas) de um plano, em pixel
   function previa(cv, p, pint, maxW, maxH) { const pc = PixelMapa.desenhar(planoSeguro(p, pint)), k = Math.min(maxW / pc.width, maxH / pc.height); cv.width = Math.round(pc.width * k); cv.height = Math.round(pc.height * k); const g = cv.getContext('2d'); g.imageSmoothingEnabled = k < 1; g.drawImage(pc, 0, 0, cv.width, cv.height); return cv.width / p.W; }
-  return { plano, planoSeguro, previa, soTeste, material, vale, aplicar, barracasEmObjeto };
+  // (lote 514) um andar pequeno, no canto da prévia: o chão e os muros em pixel (null se não der: fica o desenho simples)
+  function miniatura(p, pint) { try { const pl = plano(p, pint); if (!PixelMapa.valido(pl) || pl.W !== p.W) return null; pl.o = pl.o.concat(murosPrevia(p, 0, 0)); return PixelMapa.desenhar(pl); } catch (e) { console.warn('miniatura', e); return null; } }
+  // os muros de um plano com paredes soltas (com tipo), como a cena desenha: as portas e as janelas ficam abertas
+  const murosPrevia = (p, mx, my) => (p.paredes || []).filter(w => w && w.x1 != null && !w.inv && (!w.k || w.k === 'wall' || w.k === 'mureta' || (w.k === 'door' && w.secret))).slice(0, 4000).map(w => ['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, w.k === 'mureta' ? 0.3 : 0.62]);
+  return { miniatura, murosPrevia, plano, planoSeguro, previa, soTeste, material, vale, aplicar, barracasEmObjeto };
 })();

@@ -4114,13 +4114,11 @@ const Masmorra = (() => {
 
   /* A prévia: o fundo, as paredes por cima (as portas em azul, as secretas em roxo, as grades em verde), as runas
      (laranja), as escadas (a de subida, verde; a de descida, vermelha) e os objetos (pontinhos). */
+  const marcasPx = (g, p, cell) => { previa(g.canvas, p, 0, 0, { sobre: { g, cell } }); }, pintarPx = (q, c) => pintar(q, c), objetosPrevia = p => (p.objetos || []).map(o => ({ id: o.id, x: o.x, y: o.y, w: o.fw || o.s || 1, h: o.fh || o.s || 1, rot: o.rot }));
   function previa(cv, p, maxW, maxH, op) {
-    const cell = Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
-    const fundo = pintar(p, cell);
-    cv.width = fundo.width; cv.height = fundo.height;
-    const g = cv.getContext('2d');
-    g.drawImage(fundo, 0, 0);
-    if ((!op || op.relevo !== false) && typeof Estilos !== 'undefined') Estilos.relevoNaPrevia(g, p.relevo.map(r => Object.assign({ a: 0.3 }, r)), p.formas, cell, 1.5);
+    const so = op && op.sobre, cell = so ? so.cell : Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
+    const g = so ? so.g : cv.getContext('2d'); if (!so) { const fundo = pintar(p, cell); cv.width = fundo.width; cv.height = fundo.height; g.drawImage(fundo, 0, 0); }      // (lote 514) op.sobre: só as marcas, por cima do chão em pixel
+    if (!so && (!op || op.relevo !== false) && typeof Estilos !== 'undefined') Estilos.relevoNaPrevia(g, p.relevo.map(r => Object.assign({ a: 0.3 }, r)), p.formas, cell, 1.5);
     g.lineCap = 'round';
     for (const w of p.paredes) {
       if (w.k === 'wall') continue;
@@ -4131,7 +4129,7 @@ const Masmorra = (() => {
     const marca = (e, cor) => { if (!e) return; const x = (e.mi + 0.5) * cell, y = (e.mj + 0.5) * cell; g.fillStyle = cor; g.strokeStyle = '#0b0b0b'; g.lineWidth = Math.max(1.5, cell * 0.08); g.beginPath(); g.arc(x, y, cell * 0.42, 0, TAU); g.fill(); g.stroke(); };
     marca(p.sobe, '#3fbf6a'); marca(p.desce, '#d0453a');
     g.fillStyle = '#f3ead2';
-    for (const o of p.objetos) { g.beginPath(); g.arc((o.x + o.s / 2) * cell, (o.y + o.s / 2) * cell, Math.max(1.5, cell * 0.15 * o.s), 0, TAU); g.fill(); }
+    if (!so) for (const o of p.objetos) { g.beginPath(); g.arc((o.x + o.s / 2) * cell, (o.y + o.s / 2) * cell, Math.max(1.5, cell * 0.15 * o.s), 0, TAU); g.fill(); }
     return { cell };
   }
   /* ================= a cena ================= */
@@ -4448,7 +4446,7 @@ const Masmorra = (() => {
   }
   const LUGAR = { id: 'masmorra', n: 'Masmorra', padrao: padraoL, controles: controlesL, opcoesDe: opcoesDeL, aplicarOpcoes: aplicarOpcoesL,
     gerar: (st, comum) => gerar(Object.assign({ zonas: st.zonas, erosao: st.erosao, tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: comum && comum.estilo, seed: comum && comum.seed, segredos: st.segredos, descida: st.descida, larg: st.larg || largPadrao(st.tipo) }, gerar61(st))),
-    previa, resumo, partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
+    previa, marcasPx, pintarPx, objetosPrevia, resumo, partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
     criar: (p, nome, ex) => { ex = ex || {}; const sob = cenaDeCima(ex.op && ex.op.sob); return criar(p, nome, sob ? Store.S.scenes[sob] : null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },
     semHora: true,
@@ -4465,5 +4463,5 @@ const Masmorra = (() => {
     relevoTxt: 'Com relevo (os estrados, os sarcófagos, a água)',
     dica: '"Gerar outro" sorteia outras catacumbas, com as mesmas escolhas.',
     nota: 'Sai uma cena nova, no breu: dentro da cena escolhida em "Embaixo de" (o cemitério, a igreja), com a Saída na escada de subida levando de volta — ou solta. Na escada de descida, a Entrada do nível de baixo.' });
-  return { LUGAR_CAT, TIPOS_MAIS, TODOS, CATACUMBAS, TIPOS, TAMANHOS, NOME, LARGURAS, PAL_M, DESENHO, BIOMAS_SUB, biomaDeBaixo, ARENAS, TAM_ARENA, NOME_ARENA, MUDANCAS, FASES_ARENA, nomeMud, CHEFE_ARENA, LACAIO_ARENA, GRUPOS_ARENA, ESPECIAIS, mudancasDe, ARENA_RETA, ARENAS_NOVAS, COM_GRADE, gerar, resumo, nomePadrao, pintar, previa, criar, abrir, abrirSubsolo, vivo, contornos, simplifica, paredesDaGrade, ROCHA, SALA, CORREDOR, AGUA, ABISMO, NICHO, PONTE, LAVA, GELO, LUGAR };
+  return { marcasPx, pintarPx, objetosPrevia, LUGAR_CAT, TIPOS_MAIS, TODOS, CATACUMBAS, TIPOS, TAMANHOS, NOME, LARGURAS, PAL_M, DESENHO, BIOMAS_SUB, biomaDeBaixo, ARENAS, TAM_ARENA, NOME_ARENA, MUDANCAS, FASES_ARENA, nomeMud, CHEFE_ARENA, LACAIO_ARENA, GRUPOS_ARENA, ESPECIAIS, mudancasDe, ARENA_RETA, ARENAS_NOVAS, COM_GRADE, gerar, resumo, nomePadrao, pintar, previa, criar, abrir, abrirSubsolo, vivo, contornos, simplifica, paredesDaGrade, ROCHA, SALA, CORREDOR, AGUA, ABISMO, NICHO, PONTE, LAVA, GELO, LUGAR };
 })();

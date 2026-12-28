@@ -468,14 +468,14 @@ const LugaresFora = (() => {
     }
     return cv;
   }
-  function previa(cv, p, maxW, maxH) {
-    const cell = Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
-    const f = pintar(p, cell);
-    cv.width = f.width; cv.height = f.height;
-    const g = cv.getContext('2d'); g.drawImage(f, 0, 0);
+  // (lote 514) as marcas da prévia por cima do chão em pixel
+  const marcasPx = (g, p, cell) => { previa(g.canvas, p, 0, 0, { sobre: { g, cell } }); }, objetosPrevia = p => (p.objetos || []).map(o => ({ id: o.id, x: o.x, y: o.y, w: o.fw || o.s || 1, h: o.fh || o.s || 1, rot: o.rot }));
+  function previa(cv, p, maxW, maxH, op) {
+    const so = op && op.sobre, cell = so ? so.cell : Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
+    const g = so ? so.g : cv.getContext('2d'); if (!so) { const f = pintar(p, cell); cv.width = f.width; cv.height = f.height; g.drawImage(f, 0, 0); }
     g.lineCap = 'round';
-    for (const w of p.paredes) { g.strokeStyle = w.k === 'door' ? '#7fd1ff' : w.k === 'mureta' ? '#cfe9ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'door' ? 0.22 : 0.12)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
-    for (const o of p.objetos) { const s = o.s || 1; if (Props.P[o.id]) { g.save(); g.translate((o.x + s / 2) * cell, (o.y + s / 2) * cell); g.rotate((o.rot || 0) * Math.PI / 180); try { Props.P[o.id].draw(g, s * cell / 2, 1.3, 7, 0, null); } catch (e) { /* desenho sem token */ } g.restore(); } }
+    for (const w of p.paredes) { if (so && w.k !== 'door') continue; g.strokeStyle = w.k === 'door' ? '#7fd1ff' : w.k === 'mureta' ? '#cfe9ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'door' ? 0.22 : 0.12)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
+    if (!so) for (const o of p.objetos) { const s = o.s || 1; if (Props.P[o.id]) { g.save(); g.translate((o.x + s / 2) * cell, (o.y + s / 2) * cell); g.rotate((o.rot || 0) * Math.PI / 180); try { Props.P[o.id].draw(g, s * cell / 2, 1.3, 7, 0, null); } catch (e) { /* desenho sem token */ } g.restore(); } }
     for (const e of p.entradas) { g.fillStyle = '#e6ab4f'; g.strokeStyle = '#3a2508'; g.lineWidth = 2; g.beginPath(); g.arc((e.x + 0.5) * cell, (e.y + 0.5) * cell, cell * 0.45, 0, Math.PI * 2); g.fill(); g.stroke(); }
     return { cell };
   }
@@ -554,7 +554,7 @@ const LugaresFora = (() => {
     opcoesDe: st => ({ cenario: st.cenario }),
     aplicarOpcoes(st, o) { if (CENARIOS.some(x => x[0] === o.cenario)) st.cenario = o.cenario; },
     gerar: (st, comum) => gerarCrime(Object.assign({}, st, { seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao })),
-    previa, resumo: resumoCrime, nomePadrao: nomeCrime,
+    previa, marcasPx, objetosPrevia, pintarPx: (q, c) => pintar(q, c), resumo: resumoCrime, nomePadrao: nomeCrime,
     criar: (p, nome, ex) => criar(p, nome, ex, nomeCrime),
     relevoTxt: 'Com relevo',
     dica: '"Gerar outro" sorteia outro lugar do mesmo tipo. Ligue o bloco "Mistério" para o corpo e as pistas entrarem escondidos.',
