@@ -4760,7 +4760,7 @@ const UI = (() => {
     const ids = ev.undo || ev.redo ? [] : [...new Set((ev.ops || []).filter(op => op.c === 'effects' && (op.t === 'add' || op.t === 'upd')).map(op => op.t === 'add' ? op.v.id : op.id))];
     if (ids.length || el.combos.children.length) combosAtualiza(ids);
   });
-  Store.on('scene', () => { el.combos.replaceChildren(); el.combos.hidden = true; });
+  Store.on('scene', (id, a) => { if (a) return; el.combos.replaceChildren(); el.combos.hidden = true; });
   // O token que atravessou um portal, e o que pisou nas runas escondidas (só o mestre fica sabendo)
   Store.on('portal', d => {
     const t = Store.get('tokens', d.tok);

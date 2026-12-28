@@ -40,7 +40,7 @@ const Poeira = (() => {
     }
   }
   const num = v => typeof v === 'number' && isFinite(v);
-  Store.on('commit', vigia);
+  Store.on('commit', vigia); Store.on('scene', (id, a) => { if (a) vigia(a); });
   return { sobe, liga, ligada: () => ligada, vivas, agora, h1, VIDA, ativo: () => { const sc = Store.scene(); return !!sc && vivas(sc).length > 0; } };
 })();
 

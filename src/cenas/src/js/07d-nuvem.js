@@ -713,7 +713,12 @@ const Nuvem = (() => {
     if (id === idx.noAr && transmito()) { pubSuja = true; agendar(); }      // os jogadores recebem por aqui
     if (!antes) { Store.addScene(sc); return; }
     S.scenes[id] = sc;
-    if (id === S.current) { pruneSel(); Vision.invalidate(); Store.emit('scene', id); } else Store.meta();
+    /* (lote 521) a mesma cena, mudada pelo outro mestre: quem escuta 'scene' recebe a: { ops, inv } — não é outra cena que se abriu,
+       então o que está se mexendo na tela (os golpes, os voos, o som do bardo) continua, e o que chegou de novo aparece. */
+    if (id === S.current) {
+      let a = null; if (antes) try { const ops = Proj.diferenca(antes, sc); a = { ops, inv: ops.filter(op => op.t === 'upd').map(op => { const o = (antes[op.c] || []).find(x => x.id === op.id) || {}, p = {}; for (const k in op.p) p[k] = o[k]; return { t: 'upd', c: op.c, id: op.id, p }; }) }; acertarHora(ops); } catch (e) { a = { ops: [], inv: [] }; }
+      pruneSel(); Vision.invalidate(); Store.emit('scene', id, a); if (a) Arremesso.olha(sc);
+    } else Store.meta();
   }
 
   /* ---------------- mestre: os pedidos dos jogadores ---------------- */

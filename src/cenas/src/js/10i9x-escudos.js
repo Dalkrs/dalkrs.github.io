@@ -108,7 +108,7 @@ const Escudos = (() => {
         bt('vis', 'Trocar o visual…', 'São 8: hexágonos, runas, bolha, gelo…', () => { vis = true; cuidar(id); })), vis ? h('button', { type: 'button', class: 'chp-b mini fraco', id: 'esc-c-volta', onclick: () => { vis = false; cuidar(id); } }, '← Voltar') : null);
     document.body.append(cx2); lado(cx2, g);
   }
-  Store.on('scene', fechaC);
+  Store.on('scene', (id, a) => { if (!a) fechaC(); });
   // o painel fica do lado da tela em que o escudo não está
   function lado(el, G) { const V = App.view, st = document.getElementById('stage'), q = st ? st.getBoundingClientRect() : { left: 0 }, dir = q.left + (G.x + G.R - V.x) * V.z; if (window.innerWidth > 640 && dir < window.innerWidth - 420) { el.style.left = 'auto'; el.style.right = '12px'; } }
   // o tiro (só o efeito, ou o confronto): vai até a borda e abre o painel → true se bateu

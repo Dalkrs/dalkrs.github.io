@@ -22,6 +22,8 @@ const ArteEntranhas = {};      // (os rostos esculpidos, para os testes e quem m
   }
   const guarda = new Map(), feito = (k, f) => { let c = guarda.get(k); if (!c) { c = f(); guarda.set(k, c); } return c; }, poe = (x, cv, X, Y, r) => { const a = x.imageSmoothingEnabled; x.globalAlpha = 1; x.imageSmoothingEnabled = r * 2 < W0 * 0.8; x.drawImage(cv, X - r, Y + r * V0, r * 2, r * (V1 - V0)); x.imageSmoothingEnabled = a; }, tom = (R, l) => R[Math.max(0, Math.min(R.length - 1, Math.floor(l * R.length)))];
 
+  ArteEntranhas.kit = { esculpe, GA, SE, feito, poe, tom, W0, H0 };      // (lote 520: também para os portais do medo)
+
   /* ================= as entranhas de Iroma ================= */
   { const C = cor(['#0e0206', '#2c0510', '#5a0a18', '#861824', '#b03038', '#d8606a', '#d8b894', '#8a6248', '#f4e2c0', '#c060ff', '#4c1668', '#a0564a']);
     const FUNDO = 1, h32v = (a, b) => h1(a * 3.1 + 1.7, b * 5.3 + 2.9);
@@ -118,6 +120,7 @@ const ArteEntranhas = {};      // (os rostos esculpidos, para os testes e quem m
     const vulto = (x, X, Y, H, q, rosto, tr) => { const w = H * 0.075, y = Y - H; X += tr || 0; elip(x, X, Y, w * 2.4, w * 0.8, PRETO); for (const z of [-1, 1]) { risco(x, X + z * w * 0.7, Y - H * 0.45, X + z * w * 0.9, Y, w * 1.05, q); risco(x, X + z * w * 1.5, y + H * 0.24, X + z * w * 2.1, Y - H * 0.4, w * 0.7, q); risco(x, X + z * w * 2.1, Y - H * 0.4, X + z * w * 1.9, Y - H * 0.14, w * 0.55, q); } poli(x, [[X - w * 1.9, y + H * 0.21], [X + w * 1.9, y + H * 0.21], [X + w * 1.2, Y - H * 0.42], [X - w * 1.2, Y - H * 0.42]], q); risco(x, X, y + H * 0.12, X, y + H * 0.24, w * 0.8, q); elip(x, X, y + H * 0.085, w * 1.15, H * 0.1, q); if (rosto) poe(x, palido(rosto > 1 ? 0 : 4, 0), X, y + H * 0.085, H * 0.092); };
     // dedos compridos que seguram uma beira; a é a direção para fora
     const dedos = (x, X, Y, a, L, w, t, s) => { const n = [-sen(a), cos(a)]; for (let i = 0; i < 4; i++) { const u = (i - 1.5) * w * 1.75, l = L * [0.8, 1, 0.95, 0.72][i], ba = Math.max(0, sen(t * 2.6 - i * 0.7 + s * 9)) * 0.16 * (h1(Math.floor(t * 0.4 + s * 3), 4) > 0.45 ? 1 : 0), p = (d, f) => [X + n[0] * (u + (f || 0)) + cos(a) * d, Y + n[1] * (u + (f || 0)) + sen(a) * d], A = p(-w), B = p(l * 0.5, w * 0.25), D = p(l * (1 - ba), -w * 0.2); for (const [k, q] of [[1.75, PRETO], [1.05, '#8c897a'], [0.5, '#c8c4ae']]) { risco(x, ...A, ...B, w * k, q); risco(x, ...B, ...D, w * k * 0.88, q); } disco(x, ...B, w * 0.55, '#a5a18e', 1); quad(x, ...D, w * 0.75, '#4a2a26', 1); } };
+    Object.assign(ArteEntranhas.kit, { dedos, vulto, escreve, semAc });
     const orelha = (x, X, Y, r, z) => { elip(x, X, Y, r * 0.78, r * 1.12, PRETO, z * 0.25); elip(x, X, Y, r * 0.62, r * 0.95, '#a5a18e', z * 0.25); elip(x, X + z * r * 0.06, Y + r * 0.02, r * 0.42, r * 0.68, '#6a675e', z * 0.25); elip(x, X + z * r * 0.12, Y + r * 0.02, r * 0.26, r * 0.42, '#a5a18e', z * 0.25); elip(x, X + z * r * 0.17, Y + r * 0.14, r * 0.13, r * 0.2, PRETO); };
     const FR = ['ELE SABE', 'ATRAS/DE VOCE', 'NAO/DURMA', 'EU TE VEJO', 'DE NOVO/DE NOVO', 'NAO/E ELE', 'NAO CONTE/A ELES', 'EU JA/VIVI ISTO', 'ESTAO/OUVINDO', 'QUEM/ABRIU', 'NAO/OLHE'];
 

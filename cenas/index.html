@@ -2366,7 +2366,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/calendario.js?v=2"></script>
 <script src="../tc/habilidades.js?v=49"></script>
 <script src="../tc/balanca.js?v=1"></script>
-<script src="../tc/musica.js?v=3"></script>
+<script src="../tc/musica.js?v=4"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -22787,7 +22787,12 @@ const Nuvem = (() => {
     if (id === idx.noAr && transmito()) { pubSuja = true; agendar(); }      // os jogadores recebem por aqui
     if (!antes) { Store.addScene(sc); return; }
     S.scenes[id] = sc;
-    if (id === S.current) { pruneSel(); Vision.invalidate(); Store.emit('scene', id); } else Store.meta();
+    /* (lote 521) a mesma cena, mudada pelo outro mestre: quem escuta 'scene' recebe a: { ops, inv } — não é outra cena que se abriu,
+       então o que está se mexendo na tela (os golpes, os voos, o som do bardo) continua, e o que chegou de novo aparece. */
+    if (id === S.current) {
+      let a = null; if (antes) try { const ops = Proj.diferenca(antes, sc); a = { ops, inv: ops.filter(op => op.t === 'upd').map(op => { const o = (antes[op.c] || []).find(x => x.id === op.id) || {}, p = {}; for (const k in op.p) p[k] = o[k]; return { t: 'upd', c: op.c, id: op.id, p }; }) }; acertarHora(ops); } catch (e) { a = { ops: [], inv: [] }; }
+      pruneSel(); Vision.invalidate(); Store.emit('scene', id, a); if (a) Arremesso.olha(sc);
+    } else Store.meta();
   }
 
   /* ---------------- mestre: os pedidos dos jogadores ---------------- */
@@ -34222,7 +34227,7 @@ const UI = (() => {
     const ids = ev.undo || ev.redo ? [] : [...new Set((ev.ops || []).filter(op => op.c === 'effects' && (op.t === 'add' || op.t === 'upd')).map(op => op.t === 'add' ? op.v.id : op.id))];
     if (ids.length || el.combos.children.length) combosAtualiza(ids);
   });
-  Store.on('scene', () => { el.combos.replaceChildren(); el.combos.hidden = true; });
+  Store.on('scene', (id, a) => { if (a) return; el.combos.replaceChildren(); el.combos.hidden = true; });
   // O token que atravessou um portal, e o que pisou nas runas escondidas (só o mestre fica sabendo)
   Store.on('portal', d => {
     const t = Store.get('tokens', d.tok);
@@ -75869,8 +75874,8 @@ const OndasMusica = (() => {
   function abre(t, an, nt) {
     if (!App.anim) return; const sc = Store.scene(), [x, y] = tokC(t, sc); App.habFx.push({ x0: Math.round(x), y0: Math.round(y), x1: null, y1: null, r: 0, c: '#ffd27a', an, nt, t0: performance.now(), seed: Math.random() * 6 }); while (App.habFx.length > 48) App.habFx.shift(); Render.request();
   }
-  // o jogador só percebe o bardo que ele vê (ou o dele)
-  function percebe(t) { if (isGM()) return true; if (t.hidden) return false; const [x, y] = tokC(t, Store.scene()); return PainelBarras.meus(Store.scene()).some(q => q.id === t.id) || Vision.canSee(x, y); }
+  // todos ouvem; as ondas, o jogador só vê se vê o bardo (ou se é o dele)
+  function percebe(t) { if (isGM()) return true; const [x, y] = tokC(t, Store.scene()); return PainelBarras.meus(Store.scene()).some(q => q.id === t.id) || Vision.canSee(x, y); }
   // tocou neste aparelho: já, sem esperar a mesa. l: a partitura com a nota nova
   function nota(t, k, l) { meus.set(t.id + '|' + l, Date.now()); if (meus.size > 60) meus.delete(meus.keys().next().value); Mu().som([k]); abre(t, 'nota', k); }
   function lancou(char, m, i) { feitas.add(i); const l = Store.scene().tokens.filter(t => t.char === char); if (!l.length) return; Mu().som([...m]); for (const t of l) abre(t, 'musica', m); }
@@ -75880,14 +75885,16 @@ const OndasMusica = (() => {
     const sc = Store.scene(); if (!sc || !Mu()) return; const nova = sc.id !== cena; if (nova) { cena = sc.id; visto.clear(); } const ouvidas = new Set();
     for (const t of sc.tokens) {
       if (!t.nt && !visto.has(t.id)) continue; const b = deNt(t), a = visto.get(t.id) || { l: '', cb: '', i: '' }; visto.set(t.id, b);
-      if (nova || !e || e.undo || document.hidden || (a.l === b.l && a.i === b.i && a.cb === b.cb) || !percebe(t)) continue;
+      if (nova || !e || e.undo || document.hidden || (a.l === b.l && a.i === b.i && a.cb === b.cb) || (t.hidden && !isGM())) continue; const ve = percebe(t);
       const q = (t.char || t.id) + '|';
-      if (b.i && b.i !== a.i) { if (feitas.has(b.i)) continue; if (!ouvidas.has(q + b.i)) { ouvidas.add(q + b.i); Mu().som([...t.nt.m]); } abre(t, 'musica', t.nt.m); continue; }
+      if (b.i && b.i !== a.i) { if (feitas.has(b.i)) continue; if (!ouvidas.has(q + b.i)) { ouvidas.add(q + b.i); Mu().som([...t.nt.m]); } if (ve) abre(t, 'musica', t.nt.m); continue; }
       const k = novas(a, b); if (!k) continue; const eu = meus.get(t.id + '|' + b.l); if (eu && Date.now() - eu < 9000) continue;
-      if (!ouvidas.has(q + b.l)) { ouvidas.add(q + b.l); Mu().som([...k]); } [...k].forEach((x, i) => setTimeout(() => { const tk = Store.get('tokens', t.id); if (tk && Store.S.current === sc.id) abre(tk, 'nota', x); }, i * Mu().PASSO * 1000));
+      if (!ouvidas.has(q + b.l)) { ouvidas.add(q + b.l); Mu().som([...k]); } if (ve) [...k].forEach((x, i) => setTimeout(() => { const tk = Store.get('tokens', t.id); if (tk && Store.S.current === sc.id) abre(tk, 'nota', x); }, i * Mu().PASSO * 1000));
     }
   }
-  Store.on('commit', vigia); Store.on('scene', () => vigia(null));
+  Store.on('commit', vigia); Store.on('scene', (id, a) => vigia(a || null));      // (lote 521) a: a mesma cena, mudada pelo outro mestre
+  // o navegador só deixa tocar depois de um clique: o primeiro já deixa o som pronto
+  addEventListener('pointerdown', () => { try { Mu().acordar(); } catch (e) { /* sem som */ } }, { once: true, capture: true });
   // as notas de uma habilidade que está sendo usada (a da ficha de quem usa)
   function notasDe(t, hab) {
     if (!t || !t.char || !hab) return ''; let l = []; try { l = Fichas.habilidades(t.char) || []; } catch (e) { return ''; } const id = String(hab.hid || hab.id || '').replace(/^(ed|od):/, ''), h = l.find(x => x.id === id && x.nt);
@@ -77737,7 +77744,7 @@ const GolpeEsp = (() => {
       if (cur && (cur.token === t.id || (cur.toks || []).includes(t.id)) && t.carga.n < MAX && (tn.round || 1) > t.carga.r) { const r = tn.round, id = t.id; setTimeout(() => { const k = T(id), s2 = Store.scene(); if (k && k.carga && s2.turn.on && s2.turn.round === r && r > k.carga.r) carregar(id, 1); }, 300); }
     }
   }
-  Store.on('commit', vigia); Store.on('scene', () => { habs.clear(); vidas.clear(); mais.vidas.clear(); cenas.length = 0; mira = null; painel(); });
+  Store.on('commit', vigia); Store.on('scene', (id, a) => { habs.clear(); vidas.clear(); mais.vidas.clear(); if (!a) { cenas.length = 0; mira = null; } painel(); });      // (lote 521) a: a mesma cena, mudada pelo outro mestre
 
   /* ---------------- o que está acontecendo: o choque, o rebater, o alvo no ar ---------------- */
   function avanca(d, emp) {
@@ -79215,6 +79222,8 @@ const ArteEntranhas = {};      // (os rostos esculpidos, para os testes e quem m
   }
   const guarda = new Map(), feito = (k, f) => { let c = guarda.get(k); if (!c) { c = f(); guarda.set(k, c); } return c; }, poe = (x, cv, X, Y, r) => { const a = x.imageSmoothingEnabled; x.globalAlpha = 1; x.imageSmoothingEnabled = r * 2 < W0 * 0.8; x.drawImage(cv, X - r, Y + r * V0, r * 2, r * (V1 - V0)); x.imageSmoothingEnabled = a; }, tom = (R, l) => R[Math.max(0, Math.min(R.length - 1, Math.floor(l * R.length)))];
 
+  ArteEntranhas.kit = { esculpe, GA, SE, feito, poe, tom, W0, H0 };      // (lote 520: também para os portais do medo)
+
   /* ================= as entranhas de Iroma ================= */
   { const C = cor(['#0e0206', '#2c0510', '#5a0a18', '#861824', '#b03038', '#d8606a', '#d8b894', '#8a6248', '#f4e2c0', '#c060ff', '#4c1668', '#a0564a']);
     const FUNDO = 1, h32v = (a, b) => h1(a * 3.1 + 1.7, b * 5.3 + 2.9);
@@ -79311,6 +79320,7 @@ const ArteEntranhas = {};      // (os rostos esculpidos, para os testes e quem m
     const vulto = (x, X, Y, H, q, rosto, tr) => { const w = H * 0.075, y = Y - H; X += tr || 0; elip(x, X, Y, w * 2.4, w * 0.8, PRETO); for (const z of [-1, 1]) { risco(x, X + z * w * 0.7, Y - H * 0.45, X + z * w * 0.9, Y, w * 1.05, q); risco(x, X + z * w * 1.5, y + H * 0.24, X + z * w * 2.1, Y - H * 0.4, w * 0.7, q); risco(x, X + z * w * 2.1, Y - H * 0.4, X + z * w * 1.9, Y - H * 0.14, w * 0.55, q); } poli(x, [[X - w * 1.9, y + H * 0.21], [X + w * 1.9, y + H * 0.21], [X + w * 1.2, Y - H * 0.42], [X - w * 1.2, Y - H * 0.42]], q); risco(x, X, y + H * 0.12, X, y + H * 0.24, w * 0.8, q); elip(x, X, y + H * 0.085, w * 1.15, H * 0.1, q); if (rosto) poe(x, palido(rosto > 1 ? 0 : 4, 0), X, y + H * 0.085, H * 0.092); };
     // dedos compridos que seguram uma beira; a é a direção para fora
     const dedos = (x, X, Y, a, L, w, t, s) => { const n = [-sen(a), cos(a)]; for (let i = 0; i < 4; i++) { const u = (i - 1.5) * w * 1.75, l = L * [0.8, 1, 0.95, 0.72][i], ba = Math.max(0, sen(t * 2.6 - i * 0.7 + s * 9)) * 0.16 * (h1(Math.floor(t * 0.4 + s * 3), 4) > 0.45 ? 1 : 0), p = (d, f) => [X + n[0] * (u + (f || 0)) + cos(a) * d, Y + n[1] * (u + (f || 0)) + sen(a) * d], A = p(-w), B = p(l * 0.5, w * 0.25), D = p(l * (1 - ba), -w * 0.2); for (const [k, q] of [[1.75, PRETO], [1.05, '#8c897a'], [0.5, '#c8c4ae']]) { risco(x, ...A, ...B, w * k, q); risco(x, ...B, ...D, w * k * 0.88, q); } disco(x, ...B, w * 0.55, '#a5a18e', 1); quad(x, ...D, w * 0.75, '#4a2a26', 1); } };
+    Object.assign(ArteEntranhas.kit, { dedos, vulto, escreve, semAc });
     const orelha = (x, X, Y, r, z) => { elip(x, X, Y, r * 0.78, r * 1.12, PRETO, z * 0.25); elip(x, X, Y, r * 0.62, r * 0.95, '#a5a18e', z * 0.25); elip(x, X + z * r * 0.06, Y + r * 0.02, r * 0.42, r * 0.68, '#6a675e', z * 0.25); elip(x, X + z * r * 0.12, Y + r * 0.02, r * 0.26, r * 0.42, '#a5a18e', z * 0.25); elip(x, X + z * r * 0.17, Y + r * 0.14, r * 0.13, r * 0.2, PRETO); };
     const FR = ['ELE SABE', 'ATRAS/DE VOCE', 'NAO/DURMA', 'EU TE VEJO', 'DE NOVO/DE NOVO', 'NAO/E ELE', 'NAO CONTE/A ELES', 'EU JA/VIVI ISTO', 'ESTAO/OUVINDO', 'QUEM/ABRIU', 'NAO/OLHE'];
 
@@ -80108,7 +80118,7 @@ const Poeira = (() => {
     }
   }
   const num = v => typeof v === 'number' && isFinite(v);
-  Store.on('commit', vigia);
+  Store.on('commit', vigia); Store.on('scene', (id, a) => { if (a) vigia(a); });
   return { sobe, liga, ligada: () => ligada, vivas, agora, h1, VIDA, ativo: () => { const sc = Store.scene(); return !!sc && vivas(sc).length > 0; } };
 })();
 
@@ -80626,7 +80636,7 @@ const Escudos = (() => {
         bt('vis', 'Trocar o visual…', 'São 8: hexágonos, runas, bolha, gelo…', () => { vis = true; cuidar(id); })), vis ? h('button', { type: 'button', class: 'chp-b mini fraco', id: 'esc-c-volta', onclick: () => { vis = false; cuidar(id); } }, '← Voltar') : null);
     document.body.append(cx2); lado(cx2, g);
   }
-  Store.on('scene', fechaC);
+  Store.on('scene', (id, a) => { if (!a) fechaC(); });
   // o painel fica do lado da tela em que o escudo não está
   function lado(el, G) { const V = App.view, st = document.getElementById('stage'), q = st ? st.getBoundingClientRect() : { left: 0 }, dir = q.left + (G.x + G.R - V.x) * V.z; if (window.innerWidth > 640 && dir < window.innerWidth - 420) { el.style.left = 'auto'; el.style.right = '12px'; } }
   // o tiro (só o efeito, ou o confronto): vai até a borda e abre o painel → true se bateu

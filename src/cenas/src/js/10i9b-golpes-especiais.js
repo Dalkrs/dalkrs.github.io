@@ -294,7 +294,7 @@ const GolpeEsp = (() => {
       if (cur && (cur.token === t.id || (cur.toks || []).includes(t.id)) && t.carga.n < MAX && (tn.round || 1) > t.carga.r) { const r = tn.round, id = t.id; setTimeout(() => { const k = T(id), s2 = Store.scene(); if (k && k.carga && s2.turn.on && s2.turn.round === r && r > k.carga.r) carregar(id, 1); }, 300); }
     }
   }
-  Store.on('commit', vigia); Store.on('scene', () => { habs.clear(); vidas.clear(); mais.vidas.clear(); cenas.length = 0; mira = null; painel(); });
+  Store.on('commit', vigia); Store.on('scene', (id, a) => { habs.clear(); vidas.clear(); mais.vidas.clear(); if (!a) { cenas.length = 0; mira = null; } painel(); });      // (lote 521) a: a mesma cena, mudada pelo outro mestre
 
   /* ---------------- o que está acontecendo: o choque, o rebater, o alvo no ar ---------------- */
   function avanca(d, emp) {

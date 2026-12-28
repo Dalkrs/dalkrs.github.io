@@ -177,6 +177,7 @@
   }
   // a música inteira num contexto de áudio (também serve para gravar fora do ar)
   function compor(a, l, vol, t0) { const M = mesaDeSom(a, vol), s = seq(l, true); s.forEach((k, i) => tocaNota(M, k, t0 + i * PASSO, i === s.length - 1 ? 1.15 : 0.7)); return M; }
+  const acordar = () => { const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return; falante = falante || new AC(); if (falante.state === 'suspended') falante.resume(); };
   let falante = null; const tocados = [];
   function som(l) {
     const s = seq(l, true); if (!s.length) return false;
@@ -226,7 +227,7 @@
     pinta();
   }
 
-  const API = { ESTILOS, PASSO, compor, som, tocados, MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
+  const API = { ESTILOS, PASSO, compor, som, acordar, tocados, MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') { window.TC = window.TC || {}; window.TC.musica = API; }
 })(typeof window !== 'undefined' ? window : this);
