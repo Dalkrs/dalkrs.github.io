@@ -1,0 +1,20 @@
+// Lote 513: o vão passa por baixo da ponte, a sombra da neve não vira água, e a névoa não entra no precipício.
+const { open } = require('./lib'); let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FALHOU:', m); } };
+(async () => {
+  const t = await open({ w: 1366, h: 768 }), { page } = t;
+  const r = await page.evaluate(() => {
+    const P = __tc.PixelMapa, W = 40, H = 32, mk = (f, o, al, ex) => { const c = new Uint8Array(W * H), a = new Int8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c[y * W + x] = f(x, y).charCodeAt(0); a[y * W + x] = al ? al(x, y) : 0; } const px = Object.assign({ v: 1, q: 2, W: 20, H: 16, c: P.encodar(c), o, n: 1 }, ex), k = P.altCod(a); if (k) px.alt = k; return px; }, em = (px, x, y) => String.fromCharCode(P.decodar(P.arruma(px))[y * W + x]), vao = (x, y) => (x >= 12 && x < 24 ? (y >= 14 && y < 18 ? 'r' : 'V') : 'g'), B = ['B', 5, 8, 13, 8, 'madeira', 1.6], o = {};
+    const p1 = mk(vao, [B]), c0 = p1.c; o.ponte = em(p1, 18, 16) === 'V' && em(p1, 10, 16) === 'g' && em(p1, 25, 16) === 'g'; o.salvo = p1.c === c0; o.caixa = em(mk(vao, [['B', 5, 7.2, 13, 8.8, 'pedra']]), 18, 16) === 'V'; o.semPonte = em(mk(vao, []), 18, 16) === 'r'; o.junto = em(mk(vao, [B], null, { jn: 1 }), 18, 16) === 'r';
+    const deg = (x, y) => (y < 16 ? 2 : 0), ret = (x, y) => (x >= 10 && x < 13 && y >= 15 && y < 18 ? 'a' : 'n'); o.retalho = em(mk(ret, [], deg), 11, 16) === 'n'; o.pocaPlana = em(mk(ret, [], () => 1), 11, 16) === 'a'; o.semRelevo = em(mk(ret, []), 11, 16) === 'a'; o.aMao = em(mk(ret, [], deg, { ar: 1 }), 11, 16) === 'a'; o.cachoeira = em(mk((x, y) => (x >= 10 && x < 13 ? 'a' : 'g'), [], deg), 11, 16) === 'a'; o.margem = em(mk((x, y) => (ret(x, y) === 'a' ? 'a' : 'm'), [], deg), 11, 16) === 'a';
+    const p2 = mk((x, y) => (vao(x, y) === 'g' ? 'G' : vao(x, y)), [B], (x, y) => (x < 24 ? -1 : 0)), cv = P.desenhar(p2), f = cv._fx, L = f.lab, ruim = l => { let k = 0; for (let i = 0; i < l.length; i += 2) if (L[l[i + 1] * cv.width + l[i]] === 86) k++; return k; }; o.nevoa = f.nevoaB.length > 0 && ruim(f.nevoaB) === 0; return o;
+  });
+  for (const [k, m] of Object.entries({ ponte: 'debaixo da ponte é vão; as pontas ficam firmes', salvo: 'o plano salvo não muda', caixa: 'a ponte antiga (em caixa) também', semPonte: 'sem ponte, o caminho fica', junto: 'o vão entre mapas juntados não é mexido', retalho: 'o retalho de água nos degraus sai', pocaPlana: 'a poça no chão plano fica', semRelevo: 'sem relevo, a água fica', aMao: 'a água pintada à mão fica', cachoeira: 'a cachoeira inteira fica', margem: 'a água com margem de pedra fica', nevoa: 'a névoa baixa não entra no vão' })) ok(r[k], m);
+  // os geradores de verdade: nenhuma ponte com chão no meio do vão, nenhum retalho partido
+  const g = await page.evaluate(async () => {
+    const T = __tc, P = T.PixelMapa, L = T.Gerador.LUGARES.find(l => l.id === 'encontro'), out = { n: 0, vao: 0, ponte: 0, muda: [], agua: 0, terr: [] }; if (!L) return { falta: T.Gerador.LUGARES.map(l => l.id).join() };
+    for (const terreno of ['penhasco', 'montanha', 'neve', 'canion', 'rio']) for (const seed of [3, 11, 27, 40]) { let sc; try { const st = Object.assign(L.padrao(), { terreno }); sc = await L.criar(L.gerar(st, { seed, estilo: 'comum' }), 'x', { pixel: true, hora: 'dia', o: st }); } catch (e) { out.terr.push(terreno + ':' + String(e).slice(0, 60)); continue; } if (!sc || !P.valido(sc.px)) continue; out.n++; const c = P.decodar(sc.px); if (c.indexOf(86) >= 0) out.vao++; if (c.indexOf(97) >= 0) out.agua++; if (sc.px.o.some(o => o[0] === 'B')) out.ponte++; if (P.arruma(sc.px) !== sc.px) out.muda.push(terreno + seed); P.canvasDe(sc); }
+    return out;
+  });
+  console.log(JSON.stringify(g)); ok(g.n >= 12 && !g.muda.length, 'o gerador já entrega arrumado');
+  const er = t.errs.filter(x => !/\[warning\]/.test(x)); ok(!er.length, 'sem erros: ' + er.slice(0, 3).join(' | ')); console.log(fails ? `${fails} de ${n} falharam` : `tudo certo (${n})`); await t.close(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(String(e).slice(0, 900)); process.exit(1); });

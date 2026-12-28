@@ -34,7 +34,7 @@ const PixelPincel = (() => {
     }
     if (!px) { UI.toast('O mapa em pixel ainda está carregando. Tente de novo em um instante.'); return false; }
     const sp = Store.scene().px || {};
-    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(px), alt: PixelMapa.altDe(px) || new Int8Array(px.W * (px.q || 2) * px.H * (px.q || 2)), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
+    ed = { muros: !!(sp.muros || px.muros), est: sp.est || px.est || 'verao', noite: !!(sp.noite || px.noite), scId: sc.id, q: px.q || 2, W: px.W, H: px.H, chao: PixelMapa.decodar(PixelMapa.arruma(px)), alt: PixelMapa.altDe(px) || new Int8Array(px.W * (px.q || 2) * px.H * (px.q || 2)), objs: JSON.parse(JSON.stringify(px.o)), hist: [], ferr: 'chao', mat: 'r', tam: 2, tel: 'barro', peca: 'arvore', casaTam: 'M', virada: 'S', mexeu: false, pintando: false };
     desenharPrevia();
     montarFaixa();
     return true;
@@ -42,7 +42,7 @@ const PixelPincel = (() => {
   function fechar() { ed = null; if (faixa) { faixa.remove(); faixa = null; } if (typeof UI !== 'undefined' && UI.painelLado) UI.painelLado(null); PixelMapa.previa(null); Render.request(); if (typeof UI !== 'undefined' && UI.refresh) UI.refresh(); }
   function guardar() { ed.hist.push({ alt: ed.alt.slice(), chao: ed.chao.slice(), objs: JSON.stringify(ed.objs), abertas: JSON.stringify(ed.abertas || []) }); if (ed.hist.length > 15) ed.hist.shift(); }
   function desfazer() { const h_ = ed && ed.hist.pop(); if (!h_) return; ed.chao = h_.chao; if (h_.alt) ed.alt = h_.alt; ed.objs = JSON.parse(h_.objs); ed.abertas = JSON.parse(h_.abertas || '[]'); desenharPrevia(); }
-  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs }; const al = PixelMapa.altCod(ed.alt); if (al) p.alt = al; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
+  function planoAtual() { const p = { v: 1, q: ed.q, W: ed.W, H: ed.H, c: PixelMapa.encodar(ed.chao), o: ed.objs, ar: 1 }; const al = PixelMapa.altCod(ed.alt); if (al) p.alt = al; if (ed.est !== 'verao') p.est = ed.est; if (ed.noite) p.noite = 1; if (ed.muros) p.muros = 1; return p; }
   function desenharPrevia() {
     if (!ed) return;
     const pl = planoAtual(), sc = Store.scene();

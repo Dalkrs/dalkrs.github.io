@@ -1344,7 +1344,7 @@ const Pixelizar = (() => {
       if (p.tipo === 'arena' && p.arena && ['ilhas', 'suspensa', 'espaco', 'ponte', 'topo'].includes(p.arena.tipo)) px.ceu = p.arena.tipo === 'espaco' ? 'espaco' : 'aberto';      // (lote 408) o vazio: as estrelas ou o céu com nuvens
       if ((p.lugar === 'masmorra' || p.tipo && p.nivel != null) && !(p.tipo === 'arena' && p.arena && ['coliseu', 'topo', 'circulo', 'clareira', 'fantasma', 'pantano', 'ilhas', 'suspensa', 'espaco', 'ponte'].includes(p.arena.tipo))) px.sub = 1;      // (lote 406) debaixo da terra: sem telhado, com o clima da masmorra
       if (p.tipo === 'arena') px.cine = 1;      // (lote 421) as bordas de cinema (a névoa do abismo, as cachoeiras)
-      sc.px = px;
+      sc.px = PixelMapa.valido(px) ? PixelMapa.arruma(px) : px;      // (lote 513) sem chão debaixo da ponte e sem retalho de água nos degraus
       barracasEmObjeto(sc);
       // (lote 305) o relevo do gerador já está no chão em pixel: as manchas lisas dele não se desenham por cima (as regras
       // — a mata, o morro, a água — continuam valendo); o gelo do lago congelado já é gelo: os círculos do chão gelado saem

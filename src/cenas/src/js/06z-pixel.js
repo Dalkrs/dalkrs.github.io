@@ -684,8 +684,33 @@ const PixelMapa = (() => {
       if (f !== 1) mul(i, f);
     }
   }
+  /* (lote 513) A arrumação do plano, antes de desenhar (o que está salvo não muda; o gerador novo já entrega arrumado):
+     · debaixo da ponte que cruza o precipício, o gerador deixava uma faixa de chão, e o precipício fazia parede nela: ali volta a ser vão;
+     · a sombra azulada da neve era lida como água: o retalho pequeno de água partido entre alturas diferentes (ou de um ponto só) vira o
+       chão em volta. A poça num chão plano, o rio e a cachoeira de verdade ficam. O mapa pintado à mão (px.ar) não é tocado na água. */
+  function arruma(px) {
+    const q = px.q || 2, W = px.W * q, H = px.H * q, ch = decodar(px); let n = 0;
+    if (!px.ceu && !px.jn && ch.indexOf(86) >= 0) {
+      const vao = ch.slice(), V = (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < W && j < H && vao[j * W + i] === 86; };
+      for (const o of px.o || []) {
+        if (!Array.isArray(o) || o[0] !== 'B' || o[5] === 'pier') continue; let [, x0, y0, x1, y1] = o, hw = (o[6] || 0) / 2; if (!(hw > 0)) { const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0); hw = Math.min(w, h) / 2; if (w >= h) y0 = y1 = (y0 + y1) / 2; else x0 = x1 = (x0 + x1) / 2; }
+        x0 *= q; y0 *= q; x1 *= q; y1 *= q; hw *= q; const L = Math.hypot(x1 - x0, y1 - y0); if (!(L > 0.5)) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L, f = hw + 1.2, lado = (t, s) => [0.9, 1.7, 2.5].some(k => V(x0 + ux * t - uy * s * (hw + k), y0 + uy * t + ux * s * (hw + k)));
+        for (let j = Math.max(0, Math.floor(Math.min(y0, y1) - f)); j <= Math.min(H - 1, Math.max(y0, y1) + f); j++) for (let i = Math.max(0, Math.floor(Math.min(x0, x1) - f)); i <= Math.min(W - 1, Math.max(x0, x1) + f); i++) { const k = j * W + i, rx = i + 0.5 - x0, ry = j + 0.5 - y0, t = rx * ux + ry * uy; if (ch[k] === 86 || t < 0 || t > L || Math.abs(rx * uy - ry * ux) > f) continue; if (lado(t, 1) && lado(t, -1)) { ch[k] = 86; n++; } }
+      }
+    }
+    const A = px.ar || px.sub || px.arrimo || px.cine ? null : altDe(px);      // (na masmorra, na arena e nos terraços, a queda pequena é de propósito)
+    if (A && ch.indexOf(97) >= 0) {
+      const vis = new Uint8Array(ch.length), D = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let k0 = 0; k0 < ch.length; k0++) {
+        if (ch[k0] !== 97 || vis[k0]) continue; const f = [k0], viz = {}; vis[k0] = 1; let torto = false, molhado = false, beira = false;
+        for (let m = 0; m < f.length; m++) { const k = f[m], x = k % W, y = (k / W) | 0; for (const [a, b] of D) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) { beira = true; continue; } const z = Y * W + X, v = ch[z]; if (A[z] !== A[k0]) torto = true; if (v === 97) { if (!vis[z]) { vis[z] = 1; f.push(z); } } else { if (v === 109 || v === 98 || v === 108 || v === 73 || v === 99) molhado = true; else if (v !== 86 && v !== 95) viz[v] = (viz[v] || 0) + 1; } } }
+        if (molhado || (beira && f.length > 4) || f.length > 20 || !(torto || f.length < 3)) continue; const v = Object.keys(viz).sort((a, b) => viz[b] - viz[a])[0]; if (v) { for (const k of f) ch[k] = +v; n += f.length; }
+      }
+    }
+    return n ? Object.assign({}, px, { c: encodar(ch) }) : px;
+  }
   function desenhar0(px) {
-    S = sDe(px);
+    px = arruma(px); S = sDe(px);
     const q = px.q || 2, W = px.W, H = px.H, PW = W * S, PH = H * S, B = S / q;
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     const g = cv.getContext('2d'), im = g.createImageData(PW, PH), D = im.data;
@@ -825,7 +850,10 @@ const PixelMapa = (() => {
     // (lote 390) o relevo em pixel: patamares, paredões com face de rocha, sombra, valas e neve nos picos (só o visual)
     caiu = []; try { aguaFunda(D, lab, dist, PW, PH, px, tintaAgua); } catch (e) { console.error(e); }      // (lote 488) a profundidade da água
     if (px.alt) { try { relevoArte(D, PW, PH, px, B, lab); } catch (e) { console.error(e); } }
-    if (abis) try { const mv = new Uint8Array(PW * PH); for (let i = 0; i < mv.length; i++) mv[i] = lab[i] === 86 ? 1 : 0; Abismo.pintar(mv, PW, PH, S, put, { rocha: px.sub ? 'pedra' : Abismo.rochaDe(lab, PW), beira: i => lab[i] !== 97 && lab[i] !== 95 && lab[i] !== 119 }); } catch (e) { console.error(e); }
+    if (abis) try { const mv = new Uint8Array(PW * PH); for (let i = 0; i < mv.length; i++) mv[i] = lab[i] === 86 ? 1 : 0; Abismo.pintar(mv, PW, PH, S, put, { rocha: px.sub ? 'pedra' : Abismo.rochaDe(lab, PW), beira: i => lab[i] !== 97 && lab[i] !== 95 && lab[i] !== 119 });
+      // (lote 513) a sombra da ponte cai longe, lá embaixo: é ela que diz que a ponte está no alto
+      for (const o of px.o) if (Array.isArray(o) && o[0] === 'B' && o[6] > 0) { const r = [o[1] * S, o[2] * S, o[3] * S, o[4] * S, o[6] * S / 2], dx = Math.round(S * 0.7), dy = Math.round(S * 1.7), L = Math.hypot(r[2] - r[0], r[3] - r[1]) || 1, ux = (r[2] - r[0]) / L, uy = (r[3] - r[1]) / L; for (let y = Math.max(0, Math.floor(Math.min(r[1], r[3]) - r[4] + dy)); y < Math.min(PH, Math.max(r[1], r[3]) + r[4] + dy); y++) for (let x = Math.max(0, Math.floor(Math.min(r[0], r[2]) - r[4] + dx)); x < Math.min(PW, Math.max(r[0], r[2]) + r[4] + dx); x++) { const a = x - dx - r[0], b = y - dy - r[1], t = a * ux + b * uy; if (t < 0 || t > L || Math.abs(a * uy - b * ux) > r[4] * 0.85) continue; const k = y * PW + x; if (mv[k]) { D[k * 4] *= 0.62; D[k * 4 + 1] *= 0.62; D[k * 4 + 2] *= 0.7; } } }
+    } catch (e) { console.error(e); }
 
     // 4) as peças: a sombra dura, depois a peça; "cobre" marca o que já foi desenhado por cima do chão
     const cobre = new Uint8Array(PW * PH), somb = new Uint8Array(PW * PH);
@@ -1928,7 +1956,7 @@ const PixelMapa = (() => {
     for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if (!(px.ceu === 'espaco' && v === 86) && (baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 75 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
+      if (!((px.ceu === 'espaco' || abis) && v === 86) && (baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 75 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
     }
     for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
@@ -2015,7 +2043,7 @@ const PixelMapa = (() => {
     // (lote 421) as bordas de cinema das arenas: a névoa que sobe do abismo e as cachoeiras (de lava ou de água) que
     // descem pela rocha até a poça
     const nevoaV = [], quedas = [];
-    if (abis && !px.cine) for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) { const R0 = Math.round(S * 1.5), fd = (a, b) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] === 86; }; if (nevoaV.length < 500 && h32(x, y, 461) < 0.3 && fd(0, 0) && fd(-R0, 0) && fd(R0, 0) && fd(0, -R0 * 2) && fd(0, R0)) nevoaV.push(x, y); }      // (lote 512) só no fundo, longe da parede
+    if (abis && !px.cine) for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) { const R0 = Math.round(S * 1.5), fd = (a, b) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] === 86; }; if (nevoaV.length < 500 && h32(x, y, 461) < 0.3 && !cobre[y * PW + x] && !cobre[Math.max(0, y - 16) * PW + x] && !cobre[Math.max(0, y - 9) * PW + x] && !cobre[Math.min(PH - 1, y + 5) * PW + x] && fd(0, 0) && fd(-R0, 0) && fd(R0, 0) && fd(0, -R0 * 2) && fd(0, R0)) nevoaV.push(x, y); }      // (lote 512) só no fundo, longe da parede
     if (px.cine) {
       if (px.ceu !== 'espaco') for (let y = 4; y < PH; y += 10) for (let x = 4; x < PW; x += 10) if (lab[y * PW + x] === 86 && nevoaV.length < 800 && h32(x, y, 461) < 0.6) nevoaV.push(x, y);
       for (let x = 3; x < PW - 3; x += Math.max(6, S)) for (let y = S; y < PH - 1; y++) {
@@ -2240,6 +2268,12 @@ const PixelMapa = (() => {
     for (let y = 2; y < PH - 2; y += 3) for (let x = 2 + (y % 2) * 2; x < PW - 3; x += 4) { if (out.length > 48000) return out; if (!ag(x, y) || !ag(x + 2, y) || !ag(x, y - 3) || h32(x, y, 631) < 0.35) continue; const s = sent((x / Z) | 0, (y / Z) | 0) || [0.8, 0.6]; out.push(x, y, (x * s[0] + y * s[1]) * 0.42 + vnoise(x, y, 14, 633) * 7, h32(x, y, 635) < 0.5 ? 0 : 1); }
     return out;
   }
+  const PUFF = new Map();
+  function puffDe(rx, ry, cor) {
+    const id = rx + '|' + ry + '|' + cor; let q = PUFF.get(id); if (q) return q; q = document.createElement('canvas'); q.width = rx * 2 + 1; q.height = ry * 2 + 1; const g = q.getContext('2d'); g.fillStyle = cor;
+    for (let y = 0; y < q.height; y++) for (let x = 0; x < q.width; x++) { const d = ((x - rx) / (rx + 0.5)) ** 2 + ((y - ry) / (ry + 0.5)) ** 2; if (d > 1) continue; if (d < 0.5 || (x + y) % 2 === 0) g.fillRect(x, y, 1, 1); }
+    if (PUFF.size > 80) PUFF.clear(); PUFF.set(id, q); return q;
+  }
   function temFx(sc) { const cv = sc && sc.px ? canvasDe(sc) : null; const f = cv && cv._fx; return !!(f && (f.mov || f.agua.length || f.luzes.length || f.fumaca.length || (f.bolhas && f.bolhas.length) || (f.nevoaY && f.nevoaY.length) || (f.bichos && f.bichos.length) || tempDe(sc) !== 2 || (f.areiaP && (f.areiaP.length || f.cinzaP.length || f.brilhoP.length || f.polenP.length)) || (f.nevoaV && f.nevoaV.length) || (f.quedas && f.quedas.length) || (f.copas && f.copas.length) || (f.grama && f.grama.length) || (f.tufos && f.tufos.length) || (f.margem && f.margem.length))); }
   const ACUM = new Map();
   // (lote 404) a neve nos telhados das casas abertas: o nível (0..10) e a neve de cada telhado (do tamanho do telhado)
@@ -2389,13 +2423,14 @@ const PixelMapa = (() => {
       const r = u > 0.45 ? 2 : 1; ctx.fillRect((x - (r >> 1)) * k, (y - (r >> 1)) * k, sq * r, sq * r);
       if (u > 0.45) { ctx.fillStyle = 'rgba(255,246,176,0.5)'; ctx.fillRect((x - 2) * k, y * k, sq, sq); ctx.fillRect((x + 2) * k, y * k, sq, sq); }
     }
+    // (lote 513) a nuvem de névoa em pixel: uma figurinha oval no ponto do mapa, com a beira em pontilhado
+    const puff = (x, y, rx, ry, cor, al) => { rx = Math.round(rx); ry = Math.max(1, Math.round(ry)); ctx.globalAlpha = al; const c0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(puffDe(rx, ry, cor), (Math.round(x) - rx) * k, (Math.round(y) - ry) * k, (rx * 2 + 1) * k, (ry * 2 + 1) * k); ctx.imageSmoothingEnabled = c0; ctx.globalAlpha = 1; };
     const nv = f.nevoaY || [];
     if (nv.length) {
       for (let i = 0; i < nv.length; i += 2) {
         const x0 = nv[i], y0 = nv[i + 1], x = x0 + Math.sin(T * 0.12 + i * 0.7) * 10, y = y0 + Math.cos(T * 0.09 + i) * 5; if (!vis(x * k, y * k)) continue;
         const a = 0.06 + 0.05 * (0.5 + 0.5 * Math.sin(T * 0.4 + i * 1.3)), r = 9 + (i % 5) * 2;
-        ctx.fillStyle = `rgba(226,214,96,${a.toFixed(3)})`;
-        ctx.fillRect((x - r) * k, (y - r * 0.45) * k, r * 2 * k, r * 0.9 * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.7) * k, r * 1.2 * k, r * 1.4 * k);
+        puff(x, y, r * 1.1, r * 0.65, '#e2d660', a * 1.3);
       }
     }
     // (lote 402) a névoa baixa anda devagar
@@ -2403,8 +2438,7 @@ const PixelMapa = (() => {
     for (let i = 0; i < nb.length; i += 2) {
       const x = nb[i] + Math.sin(T * 0.08 + i * 0.9) * 14 + ((T * 1.5 + i * 3) % 30) - 15, y = nb[i + 1] + Math.cos(T * 0.07 + i) * 4; if (!vis(x * k, y * k)) continue;
       const a = 0.05 + 0.05 * (0.5 + 0.5 * Math.sin(T * 0.3 + i * 1.1)), r = 10 + (i % 7) * 1.5;
-      ctx.fillStyle = `rgba(232,238,246,${a.toFixed(3)})`;
-      ctx.fillRect((x - r) * k, (y - r * 0.4) * k, r * 2 * k, r * 0.8 * k); ctx.fillRect((x - r * 0.55) * k, (y - r * 0.65) * k, r * 1.1 * k, r * 1.3 * k);
+      puff(x, y, r * 1.1, r * 0.6, '#e8eef6', a * 1.3);
     }
     // (lote 402) a chuva e a neve que ficam no chão (vão chegando aos poucos desde que o tempo mudou, só neste aparelho)
     const wk = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '', chove = /chuva|garoa|tempest|furac/.test(wk), neva = /neve|nevasc/.test(wk);
@@ -2519,8 +2553,7 @@ const PixelMapa = (() => {
       const nv = f.nevoaV;
       for (let i = 0; i < nv.length; i += 2) {
         const u = (T * 0.05 + h32(i, 1, 465)) % 1, x = nv[i] + Math.sin(T * 0.2 + i) * 6, y = nv[i + 1] - u * 18; if (!vis(x * k, y * k)) continue;
-        ctx.globalAlpha = Math.sin(u * Math.PI) * (f.abis ? 0.05 : 0.16); ctx.fillStyle = f.abis ? '#7c88a8' : '#b4b0c8';
-        const r = 7 + (i % 5) * 1.5; ctx.fillRect((x - r) * k, (y - r * 0.4) * k, r * 2 * k, r * 0.8 * k); ctx.fillRect((x - r * 0.6) * k, (y - r * 0.7) * k, r * 1.2 * k, r * 1.4 * k);
+        puff(x, y, (7 + (i % 5) * 1.5) * (f.abis ? 0.9 : 1.1), (7 + (i % 5) * 1.5) * 0.6, f.abis ? '#7c88a8' : '#b4b0c8', Math.sin(u * Math.PI) * (f.abis ? 0.09 : 0.2));
       }
       ctx.globalAlpha = 1;
     }
@@ -2829,5 +2862,5 @@ const PixelMapa = (() => {
   // põe o plano em branco numa cena (do tamanho dela) e acerta a cor de fundo (o que aparece fora do mapa)
   const COR_FUNDO = { g: '#3d4a3a', t: '#4a3d2e', A: '#8a7a52', n: '#9aa3ad', k: '#4a4a4f', w: '#5a4330', V: '#0d0f14', a: '#1f3a52', l: '#3a3226', S: '#6e6434' };
   function emBranco(sc, mat) { sc.px = vazio(sc.cols, sc.rows, mat); if (COR_FUNDO[sc.px.c[0]]) sc.bgColor = COR_FUNDO[sc.px.c[0]]; return sc; }
-  return { planoVivo, remDe, saiu, TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, rioDesce, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
+  return { arruma, planoVivo, remDe, saiu, TEMPS, tempDe, neveNivel, neveDoTeto, altDe, altCod, rioDesce, vazio, emBranco, andaPeca, juntar, temFx, desenharFx, get S() { return S; }, sDe, MATS, ROOF: Object.keys(ROOF), decodar, encodar, valido, planoDe, desenhar, canvasDe, previa, murosDe, ESTACAO_NOMES };
 })();
