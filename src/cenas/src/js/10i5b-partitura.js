@@ -1,11 +1,11 @@
 /* (lote 505) A PARTITURA DO BARDO — as notas que ele tocou, em ordem, no pé da tela.
-   Quem tem um instrumento com notas (it.inst na ficha) vê a tira: as casas das notas, os botões das cores do instrumento
+   Quem tem a classe Bardo (lote 517: jogador ou NPC) ou um instrumento com notas (it.inst na ficha) vê a tira: as casas das notas, os botões das cores do instrumento
    que está na mão, e as músicas (as habilidades com notas), que acendem quando a partitura bate. A mesa vê as notas em
    cima do token (t.nt). As contas são de TC.musica; o que foi tocado fica na ficha (estado.nt) até o fim da luta. */
 const Partitura = (() => {
   const Mu = () => window.TC && window.TC.musica;
   const TOM = { b: 523.25, z: 392, a: 587.33, v: 329.63, r: 440, g: 659.25, c: 261.63, x: 783.99 };
-  let el = null, aberta = null, modo = null, ass = '', esperando = null;      // modo: 'troca' (escolhendo a nota que muda) ou o lugar dela
+  let el = null, dando = null, aberta = null, modo = null, ass = '', esperando = null;      // modo: 'troca' (escolhendo a nota que muda) ou o lugar dela
   const falas = new Map();
   let ac = null;
   function som(k) {
@@ -22,7 +22,7 @@ const Partitura = (() => {
   }
   const musicas = char => { try { return (Fichas.habilidades(char) || []).filter(h => h.nt && h.tipo !== 'Passivo'); } catch (e) { return []; } };
   const ctx = () => PainelBarras.ctxRec();
-  const tem = t => { if (!t || !t.char || !Fichas.musica) return null; const m = Fichas.musica(t.char, ctx()); return m && m.pode && (m.todos.length || m.s.l.length || musicas(t.char).length) ? m : null; };
+  const tem = t => { if (!t || !t.char || !Fichas.musica) return null; const m = Fichas.musica(t.char, ctx()); return m && m.pode && ((Fichas.ehBardo && Fichas.ehBardo(t.char)) || m.todos.length || m.s.l.length || musicas(t.char).length) ? m : null; };
   // de quem é a tira: o jogador, o personagem dele; o mestre, o token selecionado (ou o da vez) que é de um bardo
   function quem(sc) {
     if (!Mu() || !sc) return null;
@@ -65,7 +65,7 @@ const Partitura = (() => {
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } if (st) st.classList.remove('ptt-on'); return; }
     const cx = ctx(), L = musicas(t.char), vez = naVez(t), M = Mu(), i = m.mao && m.mao.inst, abre = aberta == null ? true : aberta;
-    const na = JSON.stringify([t.id, tokName(t), m, L.map(q => [q.id, q.nome, q.nt, q.custo, q.grau]), vez, abre, modo, esperando, cx.cb, document.body.dataset.pcta]);
+    const na = JSON.stringify([t.id, tokName(t), m, L.map(q => [q.id, q.nome, q.nt, q.custo, q.grau]), vez, abre, modo, dando, esperando, cx.cb, document.body.dataset.pcta]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
     const s = m.s, p = M.podeTocar(i, s), pe = M.podeEspecial(i, s), foco = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ptt') : null;
     const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'ptt-b ' + cls, 'data-ptt': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
@@ -77,13 +77,17 @@ const Partitura = (() => {
       bt('abre', 'ptt-x', true, () => { aberta = !abre; render(Store.scene(), true); }, abre ? 'Recolher' : 'Abrir', abre ? '▾' : '▴'));
     const corpo = [];
     if (abre) {
-      const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : 'Nenhum instrumento com notas na ficha.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
+      const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : isGM() ? 'Este bardo ainda não tem instrumento.' : 'Você ainda não tem instrumento. Peça um ao mestre.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
       const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor', vez && modo !== 'troca' && (escolhe || p.ok), () => {
         if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(k); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
         const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(k); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
       }, 'Tocar a nota ' + M.nome(k).toLowerCase(), nota(k, 24), h('span', { text: M.nome(k) }))),
         ['troca', 'coringa', 'repete'].includes(i.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo != null), () => { if (i.e === 'troca') { modo = modo == null ? 'troca' : null; render(Store.scene(), true); return; } const r = M.especial(i, s); if (r.ok) { const k = r.s.l[r.s.l.length - 1]; som(k); falar(t, `${tokName(t)} ${i.e === 'repete' ? 'repetiu a nota ' + M.nome(k).toLowerCase() : 'tocou uma nota coringa'} (${m.mao.nome}).`); grava(t, r.s); } }, pe.falta || M.ESPECIAIS.find(x => x[0] === i.e)[2], modo != null ? 'Cancelar' : M.ESPECIAIS.find(x => x[0] === i.e)[1]) : null) : null;
       corpo.push(h('div', { class: 'ptt-lin' }, m.todos.length ? h('label', { class: 'ptt-inst' }, h('span', { text: 'Na mão' }), h('select', { 'data-ptt': 'inst', disabled: !vez || esperando === t.id ? true : null, onchange: ev => trocar(t, ev.target.value) }, m.mao ? null : h('option', { value: '', text: 'nenhum', selected: true }), m.todos.map(x => h('option', { value: x.id, text: x.nome, selected: x.on ? true : null })))) : null, toca, h('span', { class: 'ptt-av', role: 'status', text: esperando === t.id ? 'Esperando o mestre dizer o custo da troca.' : aviso })));
+      /* (lote 517) o mestre dá um instrumento ali mesmo */
+      if (isGM() && (!m.todos.length || dando === t.id)) corpo.push(h('div', { class: 'ptt-dar' }, h('span', { text: 'Dar um instrumento:' }), M.PRONTOS.map(([nm, x]) => bt('dar-' + nm, 'ptt-pr', true, () => { const r = Fichas.darInstrumento(t.char, nm, x); dando = null; modo = null; if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'partitura' }); UI.toast(`${tokName(t)} ganhou: ${nm}. Para mudar as notas, abra a ficha, em Itens.`, { key: 'partitura', long: true, action: 'Desfazer', run: () => { r.desfazer(); render(Store.scene(), true); } }); PainelBarras.render(); render(Store.scene(), true); }, M.textoInst(x), h('b', { text: nm }), h('span', { class: 'ptt-seq' }, x.c.map(k => nota(k, 14)))))));
+      else if (isGM()) corpo.push(h('div', { class: 'ptt-dar' }, bt('dar', 'ptt-mais', true, () => { dando = t.id; render(Store.scene(), true); }, 'Entra na ficha, já na mão', '+ Outro instrumento')));
+      if (isGM() && m.todos.length && !L.length) corpo.push(h('span', { class: 'ptt-av', text: 'Nenhuma habilidade dele pede notas ainda. Marque as notas no criador de habilidades, no passo Custo.' }));
       if (L.length) corpo.push(h('div', { class: 'ptt-mus' }, L.map(q => [q, M.situacao(q.nt, s.l)]).sort((a, b) => (b[1].bate - a[1].bate) || (b[1].comeca - a[1].comeca) || a[0].nt.length - b[0].nt.length).map(([q, z]) => bt('m' + q.id, 'ptt-m' + (z.bate ? ' bate' : z.comeca && s.l.length ? ' quase' : ''), z.bate, () => { const id = t.id; if (!PainelBarras.lancarHab(id, q.id)) UI.toast(`${q.nome}: este personagem precisa de uma classe com Mana na ficha.`, { key: 'partitura' }); setTimeout(() => render(Store.scene(), true), 60); }, z.bate ? 'Lançar' : M.trava(q.nt, s.l),
         h('span', { class: 'ptt-mn', text: q.nome }), h('span', { class: 'ptt-seq' }, q.nt.map((k, j) => { const n = nota(k, 14); if (!z.bate && z.comeca && j < s.l.length) n.classList.add('ja'); return n; })), q.custo && q.custo.v ? h('small', { text: window.TC.habilidades.custoTxt(q.custo) }) : null))));
     }

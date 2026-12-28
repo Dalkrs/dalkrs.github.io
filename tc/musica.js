@@ -47,6 +47,9 @@
     return 'Toca ' + i.n + (i.n === 1 ? ' nota' : ' notas') + ' por vez: ' + texto(i.c) + '. ' + { livre: 'De graça, 1 vez por turno.', acao: 'Gasta 1 ação.', dois: 'De graça 1 vez por turno, e de novo por 1 ação.' }[i.g]
       + (i.e ? ' ' + ESPECIAIS.find(s => s[0] === i.e)[1] + '.' : '');
   }
+  /* (lote 517) os instrumentos sugeridos, para o mestre dar com um clique: [nome, o instrumento]. Depois ele muda o que quiser na ficha */
+  const sug = (c, n, g, e) => instrumento({ c: [...c], n, g, e, ef: e === 'efeito' ? Object.fromEntries([...c].map(k => [k, info(k)[5]])) : undefined });
+  const PRONTOS = Object.freeze([['Alaúde', sug('bag', 2, 'livre', '')], ['Tambor', sug('av', 2, 'livre', 'repete')], ['Flauta', sug('bzg', 1, 'dois', 'efeito')], ['Harpa', sug('bzr', 3, 'acao', 'troca')], ['Violino', sug('vzr', 2, 'acao', 'coringa')]]);
   const doItem = it => (it && it.inst ? instrumento(it.inst) : null);
   const itensDe = ficha => (eh(ficha) && Array.isArray(ficha.itens) ? ficha.itens : []).filter(it => { const i = doItem(it); return !!i && i.c.length > 0; });
   const naMao = ficha => itensDe(ficha).find(it => it.equipado !== false) || null;
@@ -173,7 +176,7 @@
     pinta();
   }
 
-  const API = { MAX, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
+  const API = { MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') { window.TC = window.TC || {}; window.TC.musica = API; }
 })(typeof window !== 'undefined' ? window : this);

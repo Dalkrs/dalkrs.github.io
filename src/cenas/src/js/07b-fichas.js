@@ -1246,6 +1246,15 @@ const Fichas = (() => {
     const mao = Mu.naMao(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: Mu.doItem(it) });
     return { mao: mao ? de(mao) : null, todos: Mu.itensDe(l.ficha).map(de), s: Mu.ler(l.estado, ctx), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
   }
+  // (lote 517) a classe Bardo na ficha (o id ou o nome da árvore): vale para jogador e NPC, mesmo sem instrumento ainda
+  function ehBardo(charId) { const l = get(charId), a = l && l.skills && Array.isArray(l.skills.arvores) ? l.skills.arvores : []; return a.some(id => { const v = arvore(id); return /(^|[^a-z])bard[oa]/i.test(id) || (!!v && /(^|[^a-z])bard[oa]/i.test(String(v.nome || ''))); }); }
+  // o mestre dá um instrumento: entra na ficha já na mão, e o que estava na mão é guardado → { ok, desfazer } ou null
+  function darInstrumento(charId, nome, inst) {
+    const l = get(charId), Mu = window.TC && window.TC.musica; if (!P || !l || papel !== 'mestre' || !Mu) return null; const i = Mu.instrumento(inst); if (!i || !i.c.length) return null;
+    const id = uid('it'), itens = Array.isArray(l.ficha.itens) ? l.ficha.itens : [], naMao = itens.filter(x => x && Mu.doItem(x) && x.equipado !== false).map(x => x.id), bonus = {}; for (const x of R().ATRIBS || []) bonus[x.k] = 0;
+    P.gravar(charId, { ficha: Object.assign({}, l.ficha, { itens: itens.map(x => (x && naMao.includes(x.id) ? Object.assign({}, x, { equipado: false }) : x)).concat([{ id, nome: String(nome).slice(0, 60), tipo: 'instrumento', troca: 'Instrumento', equipado: true, bonus, inst: i }]) }) }); syncAll(charId);
+    return { ok: true, id, desfazer: () => { const a = get(charId); if (!a || !Array.isArray(a.ficha.itens)) return; P.gravar(charId, { ficha: Object.assign({}, a.ficha, { itens: a.ficha.itens.filter(x => !x || x.id !== id).map(x => (x && naMao.includes(x.id) ? Object.assign({}, x, { equipado: true }) : x)) }) }); syncAll(charId); } };
+  }
   function gravarMusica(charId, s) {
     const l = get(charId); if (!P || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return false;
     P.gravar(charId, { estado: Object.assign({}, l.estado || {}, { nt: s }) }); if (on) syncAll(charId);
@@ -1311,7 +1320,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
