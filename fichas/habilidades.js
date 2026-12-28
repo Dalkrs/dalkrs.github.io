@@ -426,15 +426,39 @@ window.FichasHabs = (() => {
     const A5 = Hh.ATR5 || ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], A5N = { FOR: 'Força', DES: 'Destreza', VIT: 'Vitalidade', CAN: 'Canalização', AGI: 'Agilidade', ESQ: 'Esquiva', FUR: 'Furtividade', PER: 'Percepção', DFF: 'Defesa Física', DFM: 'Defesa Mágica', BLQ: 'Bloqueio' };
     const A6 = ['ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'];      // (lote 510)
     const cabInv = t => `<div class="wz-invcab">${(st.inv.imgs || [])[0] ? `<img src="${e(st.inv.imgs[0])}" alt="">` : `<i style="background:${e(st.inv.cor || '#8a6fd1')}"></i>`}<b>${e(st.inv.nome || 'A invocação')}</b><span class="hint">${t}</span></div>`;
+    /* (lote 524) comparar com uma ficha (jogador ou NPC): quanto a invocação teria se fosse ela quem invoca, ou, com atributos
+       próprios, os números das duas lado a lado. A ficha escolhida fica lembrada neste aparelho. */
+    const K_COMP = 'tc:invComp', A11 = A5.concat(A6), dizFicha = p => String(p.nome || '').trim() || 'Sem nome';
+    const fichasComp = () => (S.personagens || []).filter(p => p && p.id && !p.arquivo).slice().sort((a, b) => dizFicha(a).localeCompare(dizFicha(b), 'pt'));
+    let compId = (() => { try { return localStorage.getItem(K_COMP) || ''; } catch (_) { return ''; } })(); if (pc && !fichasComp().some(p => p.id === compId)) compId = pc.id;
+    const fichaComp = () => fichasComp().find(p => p.id === compId) || null;
+    function contaComp() { const p = fichaComp(); if (!p) return null; try { const c = calcular(p), v = f => Object.fromEntries(A11.map(k => [k, Hh.valorAtr(c, k, f)])); return { p, t: v('total'), b: v('base') }; } catch (_) { return null; } }
+    const seletorComp = () => { const l = fichasComp(), g = (nome, x) => (x.length ? `<optgroup label="${nome}">${x.map(p => `<option value="${e(p.id)}"${p.id === compId ? ' selected' : ''}>${e(dizFicha(p))}</option>`).join('')}</optgroup>` : ''); return `<label class="wz-compsel"><b>Comparar com a ficha de</b><select data-invcomp><option value="">Ninguém</option>${g('Jogadores', l.filter(p => p._dono))}${g(l.some(p => p._dono) ? 'NPCs' : 'Fichas', l.filter(p => !p._dono))}</select></label>`; };
+    function tabelaComp() {
+      const a = st.inv.atr, c = contaComp(); if (!a || !c) return ''; const nm = e(dizFicha(c.p)), inv = e(st.inv.nome || 'A invocação'), fo = a.fo || '';
+      const linha = (rot, v, cls) => `<tr class="${cls || ''}"><th scope="row">${rot}</th>${A11.map(k => `<td>${v[k] ? v[k] : '—'}</td>`).join('')}</tr>`;
+      const invs = a.k === 'proprio' ? [[inv, a.v || {}]] : [['t', 'com equipamento', c.t], ['b', 'só o base', c.b]].filter(x => !fo || x[0] === fo).map(x => [inv + (fo ? '' : `<small>${x[1]}</small>`), Hh.herdados(a, k => x[2][k])]);
+      const fic = [['t', 'com equipamento', c.t], ['b', 'só o base', c.b]].filter(x => !fo || a.k === 'proprio' || x[0] === fo);
+      return `<div class="wz-rolx"><table class="wz-comp"><thead><tr><td></td>${A11.map(k => `<th scope="col" title="${e(A5N[k])}">${k}</th>`).join('')}</tr></thead><tbody>${fic.map(x => linha(`${nm}<small>${x[1]}</small>`, x[2])).join('')}${invs.map(x => linha(x[0], x[1], 'inv')).join('')}</tbody></table></div>`;
+    }
+    // o resultado ao lado de cada atributo: "25 → 30"
+    function resComp(x) {
+      const a = st.inv.atr, m = a && a.k === 'jogador' && a.m && a.m[x], c = m ? contaComp() : null; if (!c) return ''; const v = t => Math.round(t[m[0]] * (1 + (m[1] || 0) / 100)), um = (t, r) => `<b>${Math.max(0, v(t))}</b>${r}`;
+      return `${e(dizFicha(c.p))}: ` + (a.fo === 't' ? um(c.t, '') : a.fo === 'b' ? um(c.b, '') : um(c.t, ' com equipamento') + ' · ' + um(c.b, ' só o base'));
+    }
+    const resHtml = x => `<span class="wz-res" data-invres1="${x}">${resComp(x)}</span>`;
+    function pintarComp(corpo) { const t = q(corpo, '[data-invtab]'); if (t) t.innerHTML = tabelaComp(); qa(corpo, '[data-invres1]').forEach(z => { z.innerHTML = resComp(z.dataset.invres1); }); }
     function invAtrHtml() {
       const a = st.inv.atr, k = a ? a.k : '';
       let h0 = `<div class="wz-chips">${card('iak', '', 'Nenhum', 'o mestre rola à mão', !k)}${card('iak', 'proprio', 'Próprios', 'você escolhe os números', k === 'proprio')}${card('iak', 'jogador', 'Herdados de quem invoca', 'vêm dos atributos do jogador', k === 'jogador')}</div>`;
+      if (k === 'jogador') h0 += `<span class="wz-rot">Herda qual valor?</span><div class="wz-chips">${card('iafo', 't', 'Com o equipamento', 'o atributo com tudo o que ele veste', a.fo === 't')}${card('iafo', 'b', 'Só o atributo base', 'sem equipamento nem bônus passageiro', a.fo === 'b')}${card('iafo', '', 'Perguntar na hora', 'o site pergunta ao invocar', !a.fo)}</div>`;
+      if (k) h0 += `<div class="wz-compbox">${seletorComp()}<div data-invtab>${tabelaComp()}</div></div>`;
       if (k === 'proprio') h0 += `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, x)).join('')}</div>
         <span class="wz-rot">Defesas e sentidos <small class="hint">(deixe em 0 o que ela não tem)</small></span><div class="wz-linha wz-atr6">${A6.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, A5N[x])).join('')}</div>`;
-      if (k === 'jogador') h0 += `<div class="wz-herda">${A5.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${x} da invocação</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${A5.map(y => card('iaf', x + ':' + y, y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') : ''}</div>`; }).join('')}</div>
+      if (k === 'jogador') h0 += `<div class="wz-herda">${A5.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${x} da invocação</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${A5.map(y => card('iaf', x + ':' + y, y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') + resHtml(x) : ''}</div>`; }).join('')}</div>
         <span class="wz-rot">Defesas e sentidos <small class="hint">(“—” é o que ela não tem)</small></span>
-        <div class="wz-herda">${A6.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b>${e(A5N[x])}</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${[x].concat(A5).map(y => card('iaf', x + ':' + y, y === x ? 'a do jogador' : y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') : ''}</div>`; }).join('')}</div>
-        <p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Na hora de invocar, o site pergunta se usa os atributos com o equipamento ou só os da ficha.</p>`;
+        <div class="wz-herda">${A6.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b>${e(A5N[x])}</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${[x].concat(A5).map(y => card('iaf', x + ':' + y, y === x ? 'a do jogador' : y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') + resHtml(x) : ''}</div>`; }).join('')}</div>
+        <p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Os botões vão de 5 em 5; para outro número, digite.</p>`;
       return h0;
     }
     function invAtkHtml() {
@@ -902,6 +926,7 @@ window.FichasHabs = (() => {
         else if (g === 'svem') st.sv.em = val;
         else if (g === 'svdur') st.sv.dur = val === 'r' ? (st.sv.dur > 0 ? st.sv.dur : 3) : Number(val);
         else if (g === 'iak') st.inv.atr = val === 'proprio' ? { k: 'proprio', v: { FOR: 10, DES: 10, VIT: 10, CAN: 10, AGI: 10 } } : val === 'jogador' ? { k: 'jogador', m: { FOR: ['FOR', 0], DES: ['DES', 0], VIT: ['VIT', 0], CAN: ['CAN', 0], AGI: ['AGI', 0] } } : null;
+        else if (g === 'iafo' && st.inv.atr) { if (val) st.inv.atr.fo = val; else delete st.inv.atr.fo; }      // (lote 524)
         else if (g === 'iaf' && st.inv.atr && st.inv.atr.m) { const [x, y] = val.split(':'); if (y) st.inv.atr.m[x] = [y, (st.inv.atr.m[x] || [])[1] || 0]; else delete st.inv.atr.m[x]; }
         else if (g === 'ikadd') st.inv.atk = (st.inv.atk || []).concat([{ n: '', k: 'corpo', a: 'FOR', dn: st.inv.dn || 1 }]).slice(0, 4);
         else if (g === 'ikx') { (st.inv.atk = (st.inv.atk || []).slice()).splice(+val, 1); }
@@ -943,13 +968,16 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-tier]').forEach(b => b.onclick = () => { st[b.dataset.tier] = +b.dataset.v; pintar(`[data-tier="${b.dataset.tier}"][data-v="${b.dataset.v}"]`); });
       qa(corpo, '[data-num]').forEach(b => b.onclick = () => {
         const k = b.dataset.num, n = num(k); if (!n) return;
-        const [get, set, lo, hi] = n, novo = Math.max(lo, Math.min(hi, (+get() || 0) + (+b.dataset.d) * (k.startsWith('gp') ? 5 : 1)));
+        const [get, set, lo, hi] = n, novo = Math.max(lo, Math.min(hi, (+get() || 0) + (+b.dataset.d) * (k.startsWith('gp') || k.startsWith('iaj') ? 5 : 1)));
         set(novo); const o = q(corpo, `[data-numv="${k}"]`); if (o) o.value = novo || (k === 'mx' ? '' : novo);
         // subir os pontos de um grau empurra os de cima (cada grau pede mais que o anterior)
         if (k.startsWith('gp')) { for (let i = 1; i < 4; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
         if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 329) a frase do custo
+        if (/^ia[jp]/.test(k)) pintarComp(corpo);
         pintarLado();
       });
+      // (lote 524) a ficha para comparar
+      qa(corpo, '[data-invcomp]').forEach(z => z.onchange = () => { compId = z.value; try { localStorage.setItem(K_COMP, compId); } catch (_) { /* sem guardar */ } pintarComp(corpo); });
       // (lote 329) o número digitado à mão: vale ao sair da caixinha (ou no Enter), dentro do mínimo e do máximo
       qa(corpo, '[data-numin]').forEach(i => {
         i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); i.blur(); } };
@@ -958,6 +986,7 @@ window.FichasHabs = (() => {
           const [get, set, lo, hi] = n, d = parseInt(String(i.value).replace(/[^\d-]/g, ''), 10), novo = Math.max(lo, Math.min(hi, Number.isFinite(d) ? d : lo));
           set(novo); i.value = novo || (k === 'mx' ? '' : novo);
           if (k.startsWith('gp')) { for (let j = 1; j < 4; j++) if (st.graus[j].pts <= st.graus[j - 1].pts) st.graus[j].pts = st.graus[j - 1].pts + 1; pintar(`[data-numin="${k}"]`); return; }
+          if (/^ia[jp]/.test(k)) pintarComp(corpo);
           if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-numin="${k}"]`); return; }
           pintarLado();
         };

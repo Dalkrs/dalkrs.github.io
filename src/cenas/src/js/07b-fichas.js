@@ -497,7 +497,9 @@ const Fichas = (() => {
   // (lote 510) o mesmo, com a esquiva, a furtividade, a percepção, as defesas e o bloqueio (o que a invocação pode herdar)
   function atributosTodos(t) {
     const l0 = atributosDeDano(t); if (!l0.length) return l0; const tem = new Set(l0.map(x => x[0]));
-    return l0.concat(rolaveis(t).filter(x => !tem.has(x[0])).map(x => [x[0], x[1], x[2], x[2]]));
+    // (lote 524) e o valor sem o equipamento (o x[3]): a esquiva, as defesas... também mudam com o que se veste
+    const l = atrTok(t) ? null : linhaDoTok(t), H = window.TC && window.TC.habilidades, c = l && l.ficha && H && H.valorAtr ? R().calcular(pcDe(l), cfg(), extra(l)) : null;
+    return l0.concat(rolaveis(t).filter(x => !tem.has(x[0])).map(x => [x[0], x[1], x[2], c ? H.valorAtr(c, x[0], 'base') : x[2]]));
   }
   /* Os números que o token mostra ao lado do nome (Força, Canalização Mágica, Defesa Física, Defesa Mágica, Esquiva),
      da ficha, com tudo o que soma — os mesmos valores da janelinha F. O mapa pede isto a cada quadro: a conta fica

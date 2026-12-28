@@ -36,9 +36,9 @@ window.FichasBalanca = (() => {
   function dados() {
     const f = fonte(), vs = {}; for (const h of f.l) if (h.tipo === 'Ativo' || h.tipo === 'Reativo') { const v = h.vin || 'Sem classe'; vs[v] = (vs[v] || 0) + 1; }
     const vins = Object.keys(vs).sort((a, b) => vs[b] - vs[a]); if (!vins.includes(st.vin)) st.vin = vins[0] || '';
-    let t = null; try { if (f.pc) t = calcular(f.pc).tot; } catch (_) { t = null; }
+    let t = null, tb = null; try { if (f.pc) { const c = calcular(f.pc); t = Object.assign({}, c.tot, c.der, c.def); tb = Object.fromEntries(Object.keys(t).map(k => [k, TC.habilidades.valorAtr(c, k, 'base')])); } } catch (_) { t = null; }
     const usos = f.pc ? Object.fromEntries(f.l.map(h => [h.id, FH().prog(f.pc, h.id).u])) : null;
-    const o = { usos, regua: S.cfg && Array.isArray(S.cfg.regua) ? S.cfg.regua : null, atrs: t, atr: t ? Math.max(t.FOR || 0, t.CAN || 0) : 16 };
+    const o = { usos, regua: S.cfg && Array.isArray(S.cfg.regua) ? S.cfg.regua : null, atrs: t, atrsB: tb, atr: t ? Math.max(t.FOR || 0, t.CAN || 0) : 16 };
     const l = f.l.filter(h => (h.vin || 'Sem classe') === st.vin), L = B().medir(l, o).sort((a, b) => b.f - a.f);
     const E = Object.assign({ ini: manaDe(f.pc), tur: 2, fios: 0, f: {} }, st.E || {});
     return Object.assign(f, { vins, L, E, todos: B().problemas(L, E) });

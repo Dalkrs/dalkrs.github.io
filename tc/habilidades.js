@@ -322,9 +322,19 @@
   const ATR5 = ['FOR', 'DES', 'VIT', 'CAN', 'AGI'], ATRI = ATR5.concat(['ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ']), ATK_TIPOS = [['corpo', 'Corpo a corpo'], ['dist', 'À distância'], ['magia', 'Mágico']];
   function normInvAtr(x) {
     if (!ehObj(x)) return null;
-    if (x.k === 'jogador') { const m = {}; for (const k of ATRI) { const y = ehObj(x.m) ? x.m[k] : null; if (Array.isArray(y) && ATRI.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } return Object.keys(m).length ? { k: 'jogador', m } : null; }
+    if (x.k === 'jogador') { const m = {}; for (const k of ATRI) { const y = ehObj(x.m) ? x.m[k] : null; if (Array.isArray(y) && ATRI.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } return Object.keys(m).length ? Object.assign({ k: 'jogador', m }, x.fo === 't' || x.fo === 'b' ? { fo: x.fo } : null) : null; }      // (lote 524) fo: 't' com o equipamento, 'b' só o atributo base; sem ela, o site pergunta na hora
     if (x.k === 'proprio') { const v = {}; for (const k of ATRI) { const n = int(ehObj(x.v) ? x.v[k] : 0, 0, 9999, 0); if (n) v[k] = n; } return Object.keys(v).length ? { k: 'proprio', v } : null; }
     return null;
+  }
+  // (lote 524) um atributo da ficha (c: a conta de TC.rules.calcular): com tudo ('total') ou só o base, sem equipamento nem bônus temporário
+  function valorAtr(c, k, fonte) {
+    const n = v => Number(v) || 0, sem = v => (fonte === 'base' ? n(v) - n(c.eq && c.eq[k]) - n(c.tmp && c.tmp[k]) : n(v));
+    return Math.max(0, Math.round(ATR5.includes(k) ? n(fonte === 'base' ? c.base[k] : c.tot[k]) : sem((c.der && k in c.der ? c.der : c.def || {})[k])));
+  }
+  // os atributos da invocação, herdados: pega(k) → o valor de quem invoca. Só os que passam de 0
+  function herdados(atr, pega) {
+    const out = {}; for (const k of Object.keys((atr && atr.m) || {})) { const v = Math.round((Number(pega(atr.m[k][0])) || 0) * (1 + (Number(atr.m[k][1]) || 0) / 100)); if (v > 0) out[k] = v; }
+    return out;
   }
   const normInvAtk = l => (Array.isArray(l) ? l : []).filter(ehObj).slice(0, 4).map(y => {
     const k = ATK_TIPOS.some(t => t[0] === y.k) ? y.k : 'corpo';
@@ -347,7 +357,7 @@
   function invAtrTxt(inv) {
     const a = inv && inv.atr, p = [];
     if (a && a.k === 'proprio') p.push(ATRI.filter(k => a.v[k]).map(k => k + ' ' + a.v[k]).join(', '));
-    if (a && a.k === 'jogador') p.push(ATRI.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', '));
+    if (a && a.k === 'jogador') p.push(ATRI.filter(k => a.m[k]).map(k => k + ' = ' + a.m[k][0] + ' de quem invoca' + (a.m[k][1] ? (a.m[k][1] > 0 ? ' +' : ' ') + a.m[k][1] + '%' : '')).join(', ') + (a.fo ? (a.fo === 'b' ? ' (só o atributo base)' : ' (com o equipamento)') : ''));
     if (inv && inv.atk) p.push('ataques: ' + inv.atk.map(t => t.n + ' (' + t.a + ', tier ' + ROM[t.dn] + (t.al ? ', até ' + t.al : '') + ')').join(', '));
     if (inv && inv.acoes) p.push('ações: ' + inv.acoes.map(y => y.h.nome + (y.g ? ' (' + GRAUS[y.g] + ')' : '')).join(', '));
     return p.length ? '; ' + p.join('; ') : '';
@@ -849,7 +859,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, ATR5, ATRI, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, valorAtr, herdados, ATR5, ATRI, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

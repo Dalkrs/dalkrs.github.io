@@ -2184,6 +2184,11 @@ html.modo-hab #tab-oficina{display:block!important}
 .wz-herda { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .wz-herda-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line, #3334); border-radius: 8px; }
 .wz-herda-l > b { min-width: 118px; }
+.wz-res:empty { display: none; }
+.wz-res { padding: 3px 9px; border: 1px solid var(--accent, #e6ab4f); font-size: 14px; } .wz-res b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.wz-compbox { position: sticky; top: 0; z-index: 2; display: grid; gap: 6px; margin: 8px 0; padding: 8px 10px; border: 2px solid var(--accent, #e6ab4f); background: var(--surface, #1d212b); }
+.wz-compsel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .wz-compsel select { font-size: 16px; min-height: 40px; max-width: 280px; }
+.wz-rolx { overflow-x: auto; } .wz-comp { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } .wz-comp th, .wz-comp td { padding: 2px 5px; text-align: center; font-size: 15px; } .wz-comp thead th { font-size: 12px; } .wz-comp th[scope=row] { text-align: left; font-size: 14px; } .wz-comp th small { display: block; font-weight: 400; font-size: 12px; opacity: .85; } .wz-comp .inv { background: color-mix(in srgb, var(--accent, #e6ab4f) 20%, transparent); } .wz-comp .inv td { font-size: 18px; font-weight: 700; }
 .wz-herda-l .wz-card, .wz-atk .wz-card, .wz-acao-g .wz-card { padding: 4px 8px; }
 .wz-acoes { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line, #3334); display: grid; gap: 8px; }
 .wz-acao { padding: 12px 14px; border: 1px solid var(--line, #3334); border-radius: 10px; display: grid; gap: 6px; }
@@ -2279,12 +2284,12 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="leitura.js?v=5"></script>
 <script src="../tc/ferimentos.js?v=2"></script>
 <script src="../tc/musica.js?v=5"></script>
-<script src="../tc/habilidades.js?v=50"></script>
+<script src="../tc/habilidades.js?v=51"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
-<script src="../tc/balanca.js?v=1"></script>
-<script src="habilidades.js?v=50"></script>
-<script src="balanca.js?v=1"></script>
+<script src="../tc/balanca.js?v=2"></script>
+<script src="habilidades.js?v=51"></script>
+<script src="balanca.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
 <script src="forca.js?v=2"></script>

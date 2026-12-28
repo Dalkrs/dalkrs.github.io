@@ -43,7 +43,7 @@
         const i = sp.inv, n = i.n || 1; turnos = Math.min(TETO, i.t || 1); vida = i.vida || 0;
         let at = null, de = '';
         if (i.atr && i.atr.k === 'proprio') at = i.atr.v;
-        else if (i.atr && i.atr.k === 'jogador') { at = {}; for (const k of Object.keys(i.atr.m)) at[k] = r0((num(o.atrs && o.atrs[i.atr.m[k][0]]) || A) * (1 + i.atr.m[k][1] / 100)); }
+        else if (i.atr && i.atr.k === 'jogador') { const os = (i.atr.fo === 'b' && o.atrsB) || o.atrs; at = {}; for (const k of Object.keys(i.atr.m)) at[k] = r0((num(os && os[i.atr.m[k][0]]) || A) * (1 + i.atr.m[k][1] / 100)); }
         const melhor = at ? BATE.reduce((a, k) => (num(at[k]) > num(at[a]) ? k : a), 'FOR') : null;
         for (const t of i.atk || []) { const v = dano(t.dn || 1, at ? num(at[t.a]) || A : A); if (v > turno) { turno = v; de = t.n; } }
         if (!turno && i.dn) { turno = dano(i.dn, at ? num(at[melhor]) : A); de = 'Dano tier ' + H.ROM[i.dn]; }

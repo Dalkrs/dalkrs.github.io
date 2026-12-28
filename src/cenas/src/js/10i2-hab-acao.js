@@ -618,7 +618,7 @@ passos();
     if (a.k === 'proprio') out = Object.assign({}, a.v);
     else {
       const l = (typeof Fichas !== 'undefined' && Fichas.atributosTodos && Fichas.atributosTodos(de)) || [], col = fonte === 'base' ? 3 : 2;
-      for (const k of Object.keys(a.m || {})) { const [src, pc] = a.m[k], r = l.find(x => x[0] === src), v = r ? Math.round(r[col] * (1 + (Number(pc) || 0) / 100)) : 0; if (v > 0) out[k] = v; }
+      out = window.TC.habilidades.herdados(a, k => { const r = l.find(x => x[0] === k); return r ? r[col] : 0; });
     }
     return Object.keys(out).length ? out : null;
   }
@@ -632,6 +632,8 @@ passos();
       for (const id of pl.alvos || []) { const e = esc.alvos[id], t = Store.get('tokens', id), n = e && e.on ? Math.round(Number(String(e.n).replace(',', '.')) || 0) : 0, vida = t && barraDaVida(t.bars); if (vida && n > 0 && barX(vida) > 0) casos.push({ nome: tokName(t), x: barX(vida), d: n }); }
       if (casos.length) { pedirSobrevida(casos, () => aplicar(pl, esc, Object.assign({}, o, { sobreOk: true })), (pl.hab && pl.hab.nome ? pl.hab.nome + ': ' : '') + 'descontar onde?'); return; }
     }
+    // (lote 524) o criador já disse se conta o equipamento: não pergunta
+    { const a = pl && pl.sp && pl.sp.inv && pl.sp.inv.atr; if (a && a.k === 'jogador' && a.fo && !pl.atrF) pl.atrF = a.fo === 'b' ? 'base' : 'total'; }
     // (lote 412) a invocação com atributos herdados: com o equipamento ou só a ficha? (pergunta a quem aplica, uma vez)
     if (esc && esc.inv !== false && pl && pl.sp && pl.sp.inv && pl.sp.inv.atr && pl.sp.inv.atr.k === 'jogador' && !pl.atrF) {
       const d0 = Store.get('tokens', pl.de);
