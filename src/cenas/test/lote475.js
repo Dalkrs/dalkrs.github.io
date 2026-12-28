@@ -7,7 +7,7 @@ let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
     window.tk = (nome, x, y, o) => { const k = T.newToken(sc, x * c, y * c, Object.assign({ name: nome }, o)); T.Store.tx('c', () => T.Store.add('tokens', k)); return k.id; };
     window.cor = (x, y) => { const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0], r = cv.getBoundingClientRect(), p = null, v = T.App.view, k = cv.width / r.width, X = p ? p.x : (x - v.x) * v.z, Y = p ? p.y : (y - v.y) * v.z; const q = document.createElement('canvas'); q.width = q.height = 1; const g = q.getContext('2d'); g.drawImage(cv, X * k - 20, Y * k - 20, 40, 40, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }; });
   const A = await ev(() => tk('Kitsune', 10, 8)), M = await ev(() => Object.keys(__tc.PORTAIS));
-  ok(M.length === 29 && M.includes('tecnologico') && M.includes('residuo'), '29 portais');
+  ok(M.length === 35 && M.includes('tecnologico') && M.includes('residuo'), '35 portais');
   // o golpe, a zona presa em quem usa e o som
   await ev(id => __tc.GolpeEsp.fazer({ g: 'espirito', a: id, r: 4, cin: 0 }), A); await w(3600);
   const e1 = await ev(id => __tc.Espiritual.doDono(id).map(e => [e.r, e.token === id, e.dur]), A); ok(e1.length === 1 && e1[0][0] === 4 && e1[0][1], 'a zona nasce presa em quem usou ' + JSON.stringify(e1)); ok(await ev(() => __tc.Som.ultimoMomento) === 'estalo', 'o som é o do estalo'); await foto('aberto');

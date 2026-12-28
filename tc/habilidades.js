@@ -170,7 +170,13 @@
     ["p:eco", "Eco de Volkhum'Pan", "vibra até ficar nítido"],
     ["p:karvevas", "Dimensão de Karvevas", "está atrás de uma carta que vira"],
     ["p:iroma", "Entranhas de Iroma", "é cuspido para fora, coberto de sangue"],
-    ["p:paranoia", "Paranoia de Karvevas", "a luz pisca, e ele está mais perto"]]);
+    ["p:paranoia", "Paranoia de Karvevas", "a luz pisca, e ele está mais perto"],
+    ["p:velorio", "O Seu Velório", "sobe de dentro da fenda"],
+    ["p:papel", "A Casa que Respira", "atravessa uma porta"],
+    ["p:sussurro", "Mil Sussurros", "vibra até ficar nítido"],
+    ["p:poco", "Cabelo no Poço", "sobe de dentro da fenda"],
+    ["p:procissao", "Procissão da Meia-Noite", "a luz pisca, e ele está mais perto"],
+    ["p:pescoco", "Pescoço sem Fim", "sai girando do meio"]]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
