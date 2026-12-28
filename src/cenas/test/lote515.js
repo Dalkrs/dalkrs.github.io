@@ -9,7 +9,7 @@ const { open } = require('./lib'); let fails = 0, n = 0; const ok = (c, m) => { 
   const ids = (await page.evaluate(() => __tc.Gerador.LUGARES.map(l => l.id))).filter(i => !process.env.SO || process.env.SO.split(',').includes(i)), OPS = '.modal .seg button, .modal .seg-b, .modal [role=radio], .modal [role=switch], .modal input[type=checkbox]';
   for (const id of ids) {
     await page.evaluate(async i => { __tc.UI.closeModal(); __tc.Gerador.abrir(i); await new Promise(z => setTimeout(z, 200)); }, id); await ver(id); await page.click('#ger-outro'); await page.waitForTimeout(80); await ver(id + ' (outro)');
-    if (!process.env.TUDO) continue; const q = Math.min(150, await page.locator(OPS).count());
+    if (!process.env.TUDO) continue; console.log('·', id); const q = Math.min(150, await page.locator(OPS).count());
     for (let i = 0; i < q; i++) { let tx = ''; try { tx = await page.locator(OPS).nth(i).evaluate(e => { const s = (e.innerText || e.id || '').slice(0, 30); e.click(); return s; }, null, { timeout: 1500 }); await page.waitForTimeout(30); if (!(await page.locator('#ger-semente').count())) break; await ver(`${id} > ${tx}`); } catch (e) { /* a opção sumiu com a escolha anterior */ } }
   }
   // as marcas: a fortaleza mostra os guardas (vermelho) e as portas (azul)

@@ -17,7 +17,7 @@ const ChefeMais = (() => {
     encolhe: { n: 'Arena que encolhe', d: 'A beira do mapa cai aos poucos. A cada vez dele, sobra menos chão.', alvo: 'chefe', r: 1, ic: '⬛', g: 'Áreas' },
     esconda: { n: 'Esconda-se', d: 'O golpe pega a arena inteira. Só escapa quem está atrás de um pilar, pedra, árvore ou parede. A sombra verde mostra onde é seguro.', alvo: 'chefe', r: 1, ic: '🪨', g: 'O grupo' },
     polos: { n: 'Dois polos', d: 'Metade do grupo vira dourada, metade vira roxa. Cores iguais perto uma da outra explodem.', alvo: 'todos', r: 3, ic: '🧲', g: 'O grupo' },
-    ordem: { n: 'Ordem marcada', d: 'Cada jogador ganha um número. Na vez do número, o golpe cai nele e em quem estiver perto.', alvo: 'todos', r: 2, ic: '🔢', g: 'O grupo' },
+    ordem: { n: 'Ordem marcada', d: 'Cada um do grupo ganha um número. Na vez do número, o golpe cai nele e em quem estiver perto.', alvo: 'todos', r: 2, ic: '🔢', g: 'O grupo' },
     investida: { n: 'Investida', d: 'Ele corre em linha reta. Se bater numa parede ou num pilar, fica atordoado.', alvo: 'dir', r: 10, w: 2, c: 'caido', ic: '🐗', g: 'O chefe' },
     engolir: { n: 'Engolir', d: 'Ele abre a boca para um lado. Quem for pego fica preso dentro dele.', alvo: 'dir', r: 3, ang: 90, ic: '👄', g: 'O chefe' },
     fendas: { n: 'Lacaios pela fenda', d: 'Fendas aparecem no chão. Na vez dele, sai um lacaio de cada uma.', alvo: 'chefe', r: 1, ic: '👹', g: 'O chefe' },

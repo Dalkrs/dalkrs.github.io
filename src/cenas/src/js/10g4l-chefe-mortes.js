@@ -118,7 +118,7 @@ const Mortes = (() => {
     return [h('p', { class: 'cm-ajuda', text: 'Escolha como ele morre. Passe o mouse para ver. Quando a Vida zerar, aparece o botão de matar: você aperta quando quiser.' }),
       h('div', { class: 'mt-topo' }, h('b', { text: 'Escolhida: ' + nome(m.k) }), K.btn('Ver no mapa', () => previa(id, 'M', m.k), { id: 'mt-ver', title: 'Só você vê. Nada muda.' })), grade(t, 'M', m.k, k => poe({ k }), 'mt-grade'),
       ChefePoder.campoCor('mt-cor', m.c || '', c => poe({ c: c || undefined }), 'Cor da morte'),
-      MEXE.has(m.k) ? K.toggle('mt-af', m.af !== 0, v => poe({ af: v ? 1 : 0 }), 'Mexe com os jogadores (desligado: só o visual)') : null, K.toggle('mt-ret', m.ret !== 0, v => poe({ ret: v ? 1 : 0 }), 'Mostrar na tela quem deu o golpe final')].filter(Boolean);
+      MEXE.has(m.k) ? K.toggle('mt-af', m.af !== 0, v => poe({ af: v ? 1 : 0 }), 'Mexe com o grupo, jogadores e NPCs (desligado: só o visual)') : null, K.toggle('mt-ret', m.ret !== 0, v => poe({ ret: v ? 1 : 0 }), 'Mostrar na tela quem deu o golpe final')].filter(Boolean);
   }
   // no quadro da fase: como ele volta
   const campoVolta = (t, F, muda2) => h('div', { class: 'mt-volta' }, h('b', { class: 'ge-rot', text: 'Como ele volta nesta fase?' }), h('p', { class: 'cm-ajuda', text: 'Ele cai, se refaz e a Vida nova entra quando já está de pé.' }), F.rn ? h('div', { class: 'mt-topo' }, h('b', { text: 'Escolhido: ' + nomeV(F.rn) }), UI.kit.btn('Ver no mapa', () => previa(t.id, 'R', F.rn), { id: 'mt-ver-v' })) : null, grade(t, 'R', F.rn || '', muda2, 'mt-voltas'));

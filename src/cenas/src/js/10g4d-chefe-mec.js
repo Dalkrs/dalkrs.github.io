@@ -15,13 +15,13 @@ const ChefeMec = (() => {
     cone: { n: 'Golpe em cone', d: 'Um leque sai do chefe para o lado que você clicar.', alvo: 'dir', r: 5, ang: 90, ic: '◣' },
     rosca: { n: 'Dentro é seguro', d: 'Um anel em volta do chefe. Colado nele é seguro; o anel machuca.', alvo: 'chefe', r: 6, rin: 2, ic: '🛟' },
     perto: { n: 'Longe é seguro', d: 'Um círculo em volta do chefe. Quem estiver perto dele leva.', alvo: 'chefe', r: 3, ic: '🔴' },
-    juntar: { n: 'Juntar', d: 'Marca um jogador. Quem ficar junto dele divide o dano (quanto mais gente, menos cada um leva).', alvo: 'tok', r: 2, ic: '⇲' },
-    espalhar: { n: 'Espalhar', d: 'Marca todos os jogadores. Quem ficar perto de outro marcado leva o golpe.', alvo: 'todos', r: 2, ic: '✳' },
-    bomba: { n: 'Bomba relógio', d: 'Uma contagem em cima de um jogador. Quando zera, explode em volta dele: afaste-se!', alvo: 'tok', r: 2, av: 2, ic: '💣' },
-    corrente: { n: 'Corrente entre dois', d: 'Liga dois jogadores. Se ficarem mais longe que a corrente, os dois levam.', alvo: 'dois', r: 6, ic: '⛓' },
+    juntar: { n: 'Juntar', d: 'Marca alguém do grupo. Quem ficar junto dele divide o dano (quanto mais gente, menos cada um leva).', alvo: 'tok', r: 2, ic: '⇲' },
+    espalhar: { n: 'Espalhar', d: 'Marca o grupo todo, jogadores e NPCs. Quem ficar perto de outro marcado leva o golpe.', alvo: 'todos', r: 2, ic: '✳' },
+    bomba: { n: 'Bomba relógio', d: 'Uma contagem em cima de alguém do grupo. Quando zera, explode em volta dele: afaste-se!', alvo: 'tok', r: 2, av: 2, ic: '💣' },
+    corrente: { n: 'Corrente entre dois', d: 'Liga duas pessoas do grupo. Se ficarem mais longe que a corrente, os dois levam.', alvo: 'dois', r: 6, ic: '⛓' },
     olhar: { n: 'Olhar mortal', d: 'O chefe vai abrir o olho. Quem estiver virado para ele fica atordoado. Você marca quem olhou.', alvo: 'todos', r: 0, c: 'atordoado', ic: '👁' },
     // (lote 415-418) a arena e o tempo
-    teto: { n: 'Cristais caindo do teto', d: 'Áreas avisadas caem perto dos jogadores. Onde caem, fica um cristal no chão (serve de cobertura).', alvo: 'todos', r: 1.5, ic: '💎' },
+    teto: { n: 'Cristais caindo do teto', d: 'Áreas avisadas caem perto do grupo. Onde caem, fica um cristal no chão (serve de cobertura).', alvo: 'todos', r: 1.5, ic: '💎' },
     pilar: { n: 'Pilar que cai', d: 'Um pilar tomba onde você clicar: esmaga quem estiver embaixo e vira uma parede.', alvo: 'ponto', r: 1.5, ic: '🏛' },
     despenca: { n: 'Chão que despenca', d: 'Um pedaço da plataforma racha. Na hora, quem estiver em cima cai, e ali vira buraco.', alvo: 'ponto', r: 2, ic: '🕳' },
     mare: { n: 'Lava ou água que sobe', d: 'Uma poça que cresce 1 quadrado a cada vez do chefe, até alguém resolver (você tira a zona).', alvo: 'ponto', r: 2, ic: '🌊' },
@@ -29,7 +29,7 @@ const ChefeMec = (() => {
     torre: { n: 'Torres para pisar', d: 'Círculos que precisam de alguém dentro. Se uma torre ficar vazia, todos levam.', alvo: 'todos', r: 1, ic: '🗼' },
     conjura: { n: 'Magia para interromper', d: 'O chefe começa uma magia (todos veem a barra). Se ninguém cortar antes de acabar, ela sai.', alvo: 'chefe', r: 0, av: 2, ic: '✨' },
     sequencia: { n: 'Sequência para decorar', d: 'O chefe mostra símbolos por uns segundos. Depois ataca na mesma ordem: você marca quem errou.', alvo: 'todos', r: 0, av: 1, c: 'atordoado', ic: '🔣' },
-    batata: { n: 'Batata quente', d: 'Uma maldição num jogador. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
+    batata: { n: 'Batata quente', d: 'Uma maldição em alguém do grupo. Ela passa para quem ele tocar. Quem estiver com ela no fim leva.', alvo: 'tok', r: 0.7, av: 2, ic: '♨' },
     // (lote 441) pega a árvore, o pilar ou a pedra mais perto e arremessa
     arremesso: { n: 'Arremessar algo', d: 'O chefe arranca a árvore, o pilar ou a pedra mais perto e joga. O mapa fica raspado.', alvo: 'ponto', r: 2, av: 1, c: 'caido', ic: '🪵' },
     // (lote 437) o golpe do roteiro com efeito: um clique e ele acerta ali, na hora (não aparece no catálogo)
@@ -43,7 +43,11 @@ const ChefeMec = (() => {
   let mira = null;
   const fim = [];
   const listaDe = t => (t && t.chefe && Array.isArray(t.chefe.mec) ? t.chefe.mec : []);
-  const jogadores = sc => sc.tokens.filter(t => !t.prop && !t.hidden && !t.chefe && !t.inv && (t.owner || (typeof PainelBarras !== 'undefined' && PainelBarras.deJogador && PainelBarras.deJogador(t))));
+  /* (lote 515, regra do Dalmo) as mecânicas valem para o grupo inteiro: os jogadores e os NPCs que estão com eles. Ficam de fora os
+     inimigos (os lacaios do chefe), o NPC já morto, as peças da arena e as invocações (que as áreas acertam do mesmo jeito). O lado é o do token
+     ou o da ficha; o token do mestre sem ficha e sem lado conta como inimigo: para entrar, marque "Aliado" ou "Neutro" nele. */
+  const ehJogador = t => !!(t.owner || (typeof PainelBarras !== 'undefined' && PainelBarras.deJogador && PainelBarras.deJogador(t)));
+  const jogadores = sc => { const l = sc.tokens.filter(t => !t.prop && !t.hidden && !t.chefe && !t.inv && !t.arena && (ehJogador(t) || (!UI.tokInimigo(t) && !(t.conds || []).includes('morto')))); return l.filter(ehJogador).concat(l.filter(t => !ehJogador(t))); };
   const centroTk = (t, sc) => [t.x + (t.size || 1) * sc.cell / 2, t.y + (t.size || 1) * sc.cell / 2];
   function limpaMec(m) {
     const T = TIPOS[m && m.k]; if (!T) return null;
@@ -71,7 +75,7 @@ const ChefeMec = (() => {
     const T = TIPOS[m.k]; if (!T || !isGM()) return;
     const al = alvoDe(m); if (al === 'chefe' || al === 'todos') return criar(t, m, { ja });
     mira = { de: t.id, m, pts: [], ja };
-    const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique no jogador que vai ser marcado.', dois: 'Clique nos dois jogadores da corrente.' }[al];
+    const dica = { ponto: 'Clique onde a área vai cair.', dir: 'Mova o mouse: o golpe gira em volta do chefe. Clique para soltar.', tok: 'Clique em quem vai ser marcado (jogador ou NPC).', dois: 'Clique nas duas pessoas da corrente (jogador ou NPC).' }[al];
     if (!m.quieto) UI.toast(`${m.n}: ${dica} (Botão direito cancela.)`, { key: 'chefe-mira', long: true });
     if (App.mouse && App.mouse.inside) mira.p = { x: App.mouse.x, y: App.mouse.y };
   }
@@ -102,7 +106,7 @@ const ChefeMec = (() => {
     if (!t) { mira = null; return true; }
     if (al === 'ponto' || al === 'dir') { mira = null; criar(t, m, { p, ja }); return true; }
     // um jogador: o do clique (ou o mais perto do clique)
-    const js = jogadores(sc); if (!js.length) { mira = null; UI.toast('Não há jogadores na cena para marcar.', { key: 'chefe-mira' }); return true; }
+    const js = jogadores(sc); if (!js.length) { mira = null; UI.toast('Não há ninguém do grupo na cena para marcar.', { key: 'chefe-mira' }); return true; }
     let alvo = js.find(k => { const s = (k.size || 1) * sc.cell; return p.x >= k.x && p.x <= k.x + s && p.y >= k.y && p.y <= k.y + s; });
     if (!alvo) alvo = js.slice().sort((a, b) => Math.hypot(...centroTk(a, sc).map((v, i) => v - [p.x, p.y][i])) - Math.hypot(...centroTk(b, sc).map((v, i) => v - [p.x, p.y][i])))[0];
     if (al === 'dois') {
@@ -302,7 +306,7 @@ const ChefeMec = (() => {
     const sc = Store.scene(), e = sc.effects.find(x => x.mec && x.mec.k === 'batata' && x.mec.de === t.id);
     const sel = typeof selOf === 'function' ? selOf('tokens').filter(k => !k.chefe) : [];
     if (!e) { UI.toast('A batata quente não está com ninguém.', { key: 'chefe-mec' }); return; }
-    if (sel.length !== 1) { UI.toast('Selecione o jogador que foi tocado e aperte de novo.', { key: 'chefe-mec' }); return; }
+    if (sel.length !== 1) { UI.toast('Selecione quem foi tocado e aperte de novo.', { key: 'chefe-mec' }); return; }
     Store.tx('Passar a batata quente', () => Store.upd('effects', e.id, { token: sel[0].id }));
     UI.toast(`A batata quente passou para ${tokName(sel[0])}.`, { action: 'Desfazer', run: Tools.undo, key: 'chefe-mec' });
   }
