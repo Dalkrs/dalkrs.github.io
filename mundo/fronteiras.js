@@ -9,6 +9,8 @@
      · O clique vale para o ponto mais perto (fica laranja antes de clicar); verde é onde ele vai se juntar (lote 439).
      · Duplo clique num ponto: tira o ponto (das regiões que ficam com 3 ou mais).
      · Arrastar o vazio anda pelo mapa; a roda (ou os botões) aproxima.
+   (lote 523) Para o mestre se guiar, por cima das regiões: onde o jogador está, as cidades, fortalezas e torres (só elas,
+   sem carregar o mapa) e as marcações dele (bandeirinha com texto, ou risco), que são só do mestre e se salvam sozinhas.
    Nada muda no mapa até "Salvar": aí vira um passo só (App.mudar, com o Desfazer de sempre). "Desfazer" desfaz o
    último arraste aqui dentro; "Cancelar" sai sem salvar (pergunta, se já mexeu). */
 (() => {
@@ -19,7 +21,8 @@
   const R_PEGA = 9, R_PEGA_TOQUE = 18;      // (lote 439) até onde o clique alcança um ponto: vale o MAIS PERTO, não o de cima
   const SOLDA = 0.3;                        // (lote 439) pontos de reinos vizinhos a menos disto (em hexágonos) são o mesmo ponto
   let App = null, N = null;
-  let caixa = null, area = null, quadro = null, foto = null, svg = null, gRegs = null, gNomes = null, gAlcas = null, dicaEl = null, btDesf = null, btSalvar = null, perguntaEl = null;
+  let caixa = null, area = null, quadro = null, foto = null, svg = null, gRegs = null, gNomes = null, gAlcas = null, gRiscos = null, gLugares = null, gGrupos = null, gMarcas = null, painelEl = null, cartao = null, dicaEl = null, btDesf = null, btSalvar = null, perguntaEl = null;
+  let mapaId = null, modo = null, ferr = {}, marcas = [], sobre = null, ver = null;      // modo: 'marca' ou 'risco'
   let regs = [], jOrig = '', pilha = [], vista = { z: 1, x: 0, y: 0 }, L = 1, A = 1, grupos = new Map(), g = null;
 
   const h = (tag, attrs, ...kids) => {
@@ -37,6 +40,7 @@
   function abrir() {
     if (caixa || !App || !App.podeEditar() || !App.mapa) return;
     const m = App.mapa;
+    mapaId = m.id; modo = null; sobre = null; ver = Object.assign({ jog: 1, con: 1, vila: 0, marca: 1, ter: 1 }, lerVer());
     L = Math.max(1, Number(m.larg) || 1); A = Math.max(1, Number(m.alt) || 1);
     const facs = new Map((m.faccoes || []).map(f => [f.id, f]));
     regs = (m.objs || []).filter(o => o && o.k === 'r' && Array.isArray(o.pts) && o.pts.length >= 3).map(o => {
@@ -47,7 +51,7 @@
     soldar(SOLDA * (m.grade && Number(m.grade.tam) > 0 ? Number(m.grade.tam) : 20));
     jOrig = jRegs(); pilha = [];
     montar();
-    fazerFoto(m);
+    if (ver.ter) fazerFoto(m);
     caber(); aplicarVista();
     desenhar();
     requestAnimationFrame(() => { if (caixa) { caber(); aplicarVista(); } });      // (a medida certa, depois do primeiro desenho)
@@ -109,7 +113,8 @@
   }
   function fechar() {
     if (!caixa) return;
-    caixa.remove(); caixa = null; g = null; regs = []; pilha = [];
+    fecharCartao();
+    caixa.remove(); caixa = null; g = null; modo = null; mapaId = null; regs = []; pilha = [];
     const mundo = document.getElementById('mundo'); if (mundo) mundo.style.visibility = '';
     window.removeEventListener('keydown', tecla, true);
     window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
@@ -156,31 +161,57 @@
 .frt-alca.junta{fill:#7fe08a;stroke-width:3}
 .frt-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
 .frt-zoom button{width:36px;height:36px;font-size:18px;border-radius:8px;border:1px solid var(--line,#3a362f);background:var(--surface,#23211d);color:var(--fg,#eee);cursor:pointer}
+.frt-ferr[aria-pressed=true]{background:var(--lamp,#e6ab4f);color:#1b1a17}
+.frt-area.marcando{cursor:crosshair}.frt-area.marcando .frt-borda{cursor:crosshair}
+.frt-guia,.frt-guia *{pointer-events:none}
+.frt-guia text{font:700 12px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#000c;stroke-width:3.5px;text-anchor:middle}
+.frt-lug.cid text{font-size:13px;fill:#ffe2a6}
+.frt-lug.sem text{display:none}.frt-lug.sobre text{display:block}
+.frt-jog text{font-size:14px;fill:#1b1a17;stroke:none}.frt-jog .sig{fill:#fff;font-size:13px}
+.frt-jog .onda{fill:none;stroke:#ffd166;stroke-width:3;animation:frtOnda 1.8s ease-out infinite}
+@keyframes frtOnda{from{r:12px;opacity:1}to{r:34px;opacity:0}}
+@media (prefers-reduced-motion:reduce){.frt-jog .onda{animation:none;r:20px}}
+.frt-risco{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9 8;vector-effect:non-scaling-stroke}
+.frt-risco.fundo{stroke:#000;stroke-opacity:.55;stroke-width:7;stroke-dasharray:none}
+.frt-ver{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#3a362f);background:var(--surface,#23211d);font-size:14px;cursor:default}
+.frt-ver b{font-size:13px;color:var(--fg-2,#c9c2b4)}
+.frt-ver label{display:flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
+.frt-ver input{width:17px;height:17px;accent-color:#e6ab4f}
+.frt-ver .btn{font-size:14px;justify-content:center}
+.frt-cartao{position:absolute;z-index:1;width:236px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:2px solid var(--lamp,#e6ab4f);background:var(--surface,#23211d);box-shadow:0 8px 24px #0008;cursor:default}
+.frt-cartao input{font-size:15px;padding:7px 9px;width:100%;box-sizing:border-box}
+.frt-cores{display:flex;gap:6px}.frt-cores button{width:30px;height:30px;border-radius:6px;border:2px solid #0006;cursor:pointer;padding:0}
+.frt-cores button[aria-pressed=true]{border-color:#fff;outline:2px solid #fff}
+.frt-pe{display:flex;gap:6px;justify-content:space-between}
 .frt-perg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:2;padding:14px 18px;border-radius:12px;border:2px solid var(--lamp,#e6ab4f);background:var(--surface,#23211d);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;box-shadow:0 10px 30px #0008}
 .frt-perg[hidden]{display:none}`;
       document.head.appendChild(st);
     }
     btDesf = h('button', { type: 'button', class: 'btn', id: 'frtDesfazer', text: 'Desfazer', disabled: true, onclick: desfazer });
     btSalvar = h('button', { type: 'button', class: 'btn pri', id: 'frtSalvar', text: 'Salvar fronteiras', onclick: salvar });
+    ferr = {};
+    for (const [k, nome, t] of [['marca', 'Marcar', 'Pôr uma bandeirinha no mapa, com um texto se quiser'], ['risco', 'Riscar', 'Desenhar uma linha para se guiar']]) ferr[k] = h('button', { type: 'button', class: 'btn frt-ferr', id: 'frt-' + k, title: t, 'aria-pressed': 'false', text: nome, onclick: () => usar(modo === k ? null : k) });
     dicaEl = h('div', { class: 'frt-dica', id: 'frtDica' });
     perguntaEl = h('div', { class: 'frt-perg', id: 'frtPergunta', hidden: true, role: 'alertdialog', 'aria-label': 'Sair sem salvar?' },
-      h('b', { text: 'Sair sem salvar as fronteiras?' }),
+      h('b', { text: 'Sair sem salvar as fronteiras? (As marcações já estão salvas.)' }),
       h('button', { type: 'button', class: 'btn', 'data-sair': '1', text: 'Sair sem salvar', onclick: fechar }),
       h('button', { type: 'button', class: 'btn pri', text: 'Salvar', onclick: salvar }),
       h('button', { type: 'button', class: 'btn', text: 'Voltar', onclick: () => { perguntaEl.hidden = true; } }));
     foto = h('canvas', { 'aria-hidden': 'true' });
     svg = s('svg', { width: L, height: A, viewBox: '0 0 ' + L + ' ' + A });
     gRegs = s('g'); gNomes = s('g'); gAlcas = s('g');
-    svg.append(gRegs, gNomes, gAlcas);
+    gRiscos = s('g', { class: 'frt-guia' }); gLugares = s('g', { class: 'frt-guia' }); gGrupos = s('g', { class: 'frt-guia' }); gMarcas = s('g', { class: 'frt-guia' });
+    svg.append(gRegs, gRiscos, gLugares, gNomes, gAlcas, gGrupos, gMarcas);
+    painelEl = h('div', { class: 'frt-ver frt-fora', id: 'frtVer', role: 'group', 'aria-label': 'O que mostrar' });
     quadro = h('div', { class: 'frt-quadro' }, foto, svg);
     quadro.style.width = L + 'px'; quadro.style.height = A + 'px';
-    area = h('div', { class: 'frt-area', id: 'frtArea' }, quadro,
-      h('div', { class: 'frt-zoom' },
+    area = h('div', { class: 'frt-area', id: 'frtArea' }, quadro, painelEl,
+      h('div', { class: 'frt-zoom frt-fora' },
         h('button', { type: 'button', title: 'Afastar', 'aria-label': 'Afastar', text: '−', onclick: () => zoomEm(1 / 1.4) }),
         h('button', { type: 'button', title: 'Aproximar', 'aria-label': 'Aproximar', text: '+', onclick: () => zoomEm(1.4) }),
         h('button', { type: 'button', title: 'Ver o mapa inteiro', 'aria-label': 'Ver o mapa inteiro', text: '⤢', onclick: () => { caber(); aplicarVista(); } })));
     caixa = h('div', { class: 'frt', id: 'frt', role: 'region', 'aria-label': 'Fronteiras das regiões' },
-      h('div', { class: 'frt-bar' }, h('h2', { text: 'Fronteiras' }), dicaEl, btDesf,
+      h('div', { class: 'frt-bar' }, h('h2', { text: 'Fronteiras' }), dicaEl, ferr.marca, ferr.risco, btDesf,
         h('button', { type: 'button', class: 'btn', id: 'frtCancelar', text: 'Cancelar', onclick: cancelar }), btSalvar),
       area, perguntaEl);
     palco.append(caixa);
@@ -194,15 +225,16 @@
     area.addEventListener('dblclick', duplo);
     area.addEventListener('wheel', e => { e.preventDefault(); if (e.buttons & 4) return; const b = area.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
     window.addEventListener('keydown', tecla, true);
+    caixa.addEventListener('keydown', e => e.stopPropagation());      // escrever aqui não usa os atalhos do mapa
     dica();
   }
   function tecla(e) {
     if (!caixa) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); desfazer(); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!perguntaEl.hidden) perguntaEl.hidden = true; else cancelar(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target && e.target.tagName === 'INPUT' && e.target.type === 'text')) { e.preventDefault(); e.stopPropagation(); desfazer(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!perguntaEl.hidden) perguntaEl.hidden = true; else if (cartao) fecharCartao(); else if (modo) usar(null); else cancelar(); }
   }
   function dica(t) {
-    dicaEl.textContent = t || 'Arraste um ponto para mover a fronteira. Amarelo: os reinos vizinhos andam juntos. Branco: só um reino; solte em cima de outro ponto para juntar. Clique na linha para criar um ponto. Duplo clique tira o ponto.';
+    dicaEl.textContent = t || (modo === 'marca' ? 'Clique no lugar da marcação.' : modo === 'risco' ? 'Segure o botão do mouse e desenhe a linha.' : '') || 'Arraste um ponto para mover a fronteira. Amarelo: os reinos vizinhos andam juntos. Branco: só um reino; solte em cima de outro ponto para juntar. Clique na linha para criar um ponto. Duplo clique tira o ponto.';
     btDesf.disabled = !pilha.length;
     btSalvar.textContent = mudou() ? 'Salvar fronteiras' : 'Sair';
   }
@@ -281,6 +313,7 @@
     for (const c of gAlcas.children) c.setAttribute('r', raioDe(c) / z);
     gNomes.setAttribute('font-size', 14 / z);
     for (const t of gNomes.children) t.style.fontSize = (14 / z) + 'px';
+    escalarGuias();
     // longe demais, os pontos somem (só as linhas): aproxime para mexer
     const longe = z * Math.max(L, A) > 0 && grupos.size * 100 > (L * z) * (A * z) * 0.12;
     gAlcas.style.display = longe ? 'none' : '';
@@ -316,6 +349,7 @@
       const dividido = new Set(ms.map(x => x[0])).size > 1;
       gAlcas.append(s('circle', { class: 'frt-alca' + (dividido ? ' div' : ''), 'data-k': k, cx: p[0], cy: p[1], r: R_ALCA / vista.z }));
     }
+    desenharGuias();
     tamanhos();
     dica();
   }
@@ -351,21 +385,27 @@
   }
   function pairar(e) {
     if (g) return;
-    const a = e.target.closest && e.target.closest('.frt-zoom') ? null : pontoPerto(e);
-    acender('perto', a && a.el); area.classList.toggle('pega', !!a);
+    const fora = modo || (e.target.closest && e.target.closest('.frt-fora')), a = fora ? null : pontoPerto(e);
+    acender('perto', a && a.el); area.classList.toggle('pega', !!a || (!fora && !!marcaPerto(e, false)));
+    lugarSobre(e.target.closest && e.target.closest('.frt-fora') ? null : e);
   }
   function guardar() { pilha.push(JSON.stringify(regs.map(r => r.pts))); if (pilha.length > 60) pilha.shift(); }
   function desfazer() {
     if (!pilha.length) return;
-    const ps = JSON.parse(pilha.pop());
+    const u = pilha.pop();
+    if (typeof u !== 'string') { fecharCartao(true); App.frtMudar(mapaId, () => u.m); dica(); return; }      // (lote 523) o último passo foi numa marcação
+    const ps = JSON.parse(u);
     regs.forEach((r, i) => { r.pts = ps[i]; });
     desenhar();
   }
   function apertar(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (e.target.closest('.frt-zoom')) return;
+    if (e.target.closest('.frt-fora')) return;
     const alvo = e.target;
     e.preventDefault();
+    if (cartao) fecharCartao();
+    if (modo === 'marca') { const p = noMapa(e), id = novoId(); mudarMarcas(l => l.concat([{ id, x: p[0], y: p[1], c: corAtual(), n: '' }])); usar(null); abrirCartao(id, true); return; }
+    if (modo === 'risco') { g = { tipo: 'risco', p: [noMapa(e)], c: corAtual() }; g.el = [s('path', { class: 'frt-risco fundo' }), s('path', { class: 'frt-risco', stroke: g.c })]; gRiscos.append(...g.el); return; }
     const pega = pontoPerto(e);
     if (pega) {
       const ms = grupos.get(pega.k);
@@ -374,6 +414,8 @@
       acender('perto', null); acender('on', pega.el);
       return;
     }
+    const mk = marcaPerto(e, !(alvo.classList && alvo.classList.contains('frt-borda')));
+    if (mk) { g = { tipo: 'marca', id: mk.id, mk, x0: e.clientX, y0: e.clientY, mexeu: false }; return; }
     if (alvo.classList && alvo.classList.contains('frt-borda')) {
       const ri = Number(alvo.getAttribute('data-borda')), p = noMapa(e);
       const novo = inserirNaLinha(ri, p);
@@ -393,7 +435,9 @@
   function mover(e) {
     if (!g) return;
     if (g.tipo === 'pan') { vista.x += e.clientX - g.x0; vista.y += e.clientY - g.y0; g.x0 = e.clientX; g.y0 = e.clientY; quadro.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.z})`; return; }
+    if (g.tipo === 'risco') { const p = noMapa(e), u = g.p[g.p.length - 1]; if (g.p.length < 400 && Math.hypot(p[0] - u[0], p[1] - u[1]) * vista.z > 5) { g.p.push(p); for (const x of g.el) x.setAttribute('d', dLinha(g.p)); } return; }
     if (!g.mexeu && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 3) return;      // um clique tremido não move o ponto
+    if (g.tipo === 'marca') { if (g.mk.p) return; const p = noMapa(e), el = gMarcas.querySelector(`[data-m="${g.id}"]`); g.mexeu = true; g.para = p; if (el) { el.dataset.x = p[0]; el.dataset.y = p[1]; por(el); } return; }
     const p = noMapa(e), x = r2(p[0]), y = r2(p[1]), antes = g.ms.map(([ri, pi]) => regs[ri].pts[pi]);
     for (const [ri, pi] of g.ms) regs[ri].pts[pi] = [x, y];
     // (lote 439) a linha não passa por cima dela mesma: o ponto espera no último lugar bom
@@ -409,6 +453,8 @@
     const gg = g; g = null;
     area.classList.remove('pan');
     if (gg.tipo === 'pan') { clearTimeout(tZoom); tZoom = setTimeout(tamanhos, 60); return; }
+    if (gg.tipo === 'risco') { usar(null); if (gg.p.length > 1) { const id = novoId(); mudarMarcas(l => l.concat([{ id, p: gg.p, c: gg.c, n: '' }])); } else desenharGuias(); return; }
+    if (gg.tipo === 'marca') { if (gg.mexeu && gg.para) mudarMarcas(l => l.map(x => (x.id === gg.id ? Object.assign({}, x, { x: gg.para[0], y: gg.para[1] }) : x))); else abrirCartao(gg.id); return; }
     if (!gg.mexeu) { pilha.pop(); if (gg.el) gg.el.classList.remove('on'); tamanhos(); return; }
     // soltou em cima de outro ponto: junta os dois (o ponto passa a ser dividido pelas regiões dos dois)
     const jt = paraJuntar(gg);
@@ -428,7 +474,7 @@
     desenhar();
   }
   function duplo(e) {
-    const pega = e.target.closest('.frt-zoom') ? null : pontoPerto(e);
+    const pega = modo || e.target.closest('.frt-fora') ? null : pontoPerto(e);
     if (!pega) return;
     const ms = grupos.get(pega.k);
     guardar();
@@ -458,6 +504,92 @@
     return novo;
   }
 
+  /* ---- (lote 523) para se guiar: o jogador, as construções e as marcações do mestre ---- */
+  const CORES = ['#ffd166', '#ff6b6b', '#6bcb77', '#4dabf7', '#c792ea'], NOME_COR = ['Amarelo', 'Vermelho', 'Verde', 'Azul', 'Roxo'];
+  const FORTES = ['castelo', 'forte', 'torre'], K_VER = 'tinycats:mundo:frt-ver', K_COR = 'tinycats:mundo:frt-cor';
+  const BANDEIRA = ['kk..........', 'kwkkkkkkk...', 'kwkaaaaaakk.', 'kwkaaaaaaaak', 'kwkaaaaaakk.', 'kwkkkkkkk...', 'kwk.........', 'kwk.........', 'kwk.........', 'kwk.........', 'kwk.........', 'kkk.........'];
+  const lerG = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, porG = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem guardar */ } };
+  function lerVer() { try { return JSON.parse(lerG(K_VER)) || {}; } catch (e) { return {}; } }
+  const corAtual = () => { const c = lerG(K_COR); return CORES.includes(c) ? c : CORES[0]; };
+  const novoId = () => 'fm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const dLinha = p => 'M' + p.map(q => q[0] + ' ' + q[1]).join('L');
+  const objs = () => (App.mapa && App.mapa.id === mapaId ? App.mapa.objs || [] : []);
+  // os grupos dos jogadores: os que levam fichas; sem nenhum, os grupos comuns
+  function jogadores() { const gs = objs().filter(o => o && o.k === 'g'), com = gs.filter(o => Array.isArray(o.pcs) && o.pcs.length); return com.length ? com : gs.filter(o => !o.tipo && !o.exe); }
+  function lugares() { return objs().filter(o => o && o.k === 'm' && !o.falso && ((ver.con && (o.ic === 'cidade' || FORTES.includes(o.ic))) || (ver.vila && o.ic === 'vila'))); }
+  // uma peça do tamanho certo na tela em qualquer zoom, presa em (x, y) do mapa
+  const tamHex = () => (App.mapa && App.mapa.grade && Number(App.mapa.grade.tam) > 0 ? Number(App.mapa.grade.tam) : 20);
+  const por = el => el.setAttribute('transform', `translate(${el.dataset.x} ${el.dataset.y}) scale(${1 / vista.z})`);
+  const menor = () => Math.max(0.62, Math.min(1, vista.z * tamHex() / 6));      // de longe, as construções encolhem
+  function peca(cls, x, y, ...f) { const el = s('g', { class: cls }); el.dataset.x = x; el.dataset.y = y; el.append(...f.filter(Boolean)); por(el); return el; }
+  function pixels(rows, cor, x, y, lado) { const P = window.MundoPixel, q = s('g', { transform: `translate(${x} ${y}) scale(${lado / 12})`, 'shape-rendering': 'crispEdges' }); if (P && rows) for (const c of P.caminhos(rows, cor)) q.append(s('path', { d: c.d, fill: c.cor })); return q; }
+  const texto = (t, y, cls) => { const e = s('text', { x: 0, y }); if (cls) e.setAttribute('class', cls); e.textContent = t; return e; };
+  function desenharGuias() {
+    if (!caixa) return;
+    const P = window.MundoPixel, I = N.ICONES || {};
+    marcas = App.frtMarcas ? App.frtMarcas(mapaId) : [];
+    gLugares.replaceChildren(...lugares().map(o => { const ic = I[o.ic] || {}, cid = o.ic === 'cidade', t = cid ? 26 : 21; const el = peca('frt-lug ' + (cid ? 'cid' : o.ic === 'vila' ? 'vil' : 'for'), o.x, o.y, pixels(P && P.icone(o.ic), ic.cor || '#e6ab4f', -t / 2, -t / 2, t), texto(o.nome || ic.nome || 'Lugar', t / 2 + 12)); el.dataset.n = o.nome || ic.nome || ''; return el; }));
+    gGrupos.replaceChildren(...(ver.jog ? jogadores() : []).map(o => { const nm = o.nome || 'Jogadores', w = nm.length * 8.4 + 14; return peca('frt-jog', o.x, o.y, s('circle', { class: 'onda', r: 12 }), s('circle', { r: 12, fill: o.cor || '#333', stroke: '#ffd166', 'stroke-width': 3 }), texto(String(o.sigla || nm[0]).slice(0, 2), 4.5, 'sig'), s('rect', { x: -w / 2, y: -39, width: w, height: 21, rx: 4, fill: '#ffd166', stroke: '#1b1a17', 'stroke-width': 1.5 }), texto(nm, -24)); }));
+    const ms = ver.marca ? marcas : [];
+    gRiscos.replaceChildren(...ms.filter(m => m.p).flatMap(m => [s('path', { class: 'frt-risco fundo', d: dLinha(m.p) }), s('path', { class: 'frt-risco', d: dLinha(m.p), stroke: m.c })]));
+    gMarcas.replaceChildren(...ms.map(m => { const q = m.p ? m.p[Math.floor(m.p.length / 2)] : [m.x, m.y], el = peca('frt-marca', q[0], q[1], m.p ? null : pixels(BANDEIRA, m.c, -3, -27, 27), m.n ? texto(m.n, m.p ? -8 : 13) : null); el.dataset.m = m.id; return el; }));
+    pintarPainel(); arrumarNomes();
+  }
+  function escalarGuias() { for (const G of [gLugares, gGrupos, gMarcas]) for (const el of G.children) por(el); arrumarNomes(); }
+  // nomes um em cima do outro: fica o mais importante (o resto aparece ao passar o mouse, ou chegando mais perto)
+  function arrumarNomes() {
+    const z = vista.z, usados = [], cabe = (x, y, w, hh) => { const c = [x - w / 2, y - hh, x + w / 2, y + 3]; if (usados.some(u => c[0] < u[2] && c[2] > u[0] && c[1] < u[3] && c[3] > u[1])) return false; usados.push(c); return true; };
+    for (const t of gNomes.children) cabe(t.getAttribute('x') * z, t.getAttribute('y') * z, t.textContent.length * 8, 14);
+    for (const el of gGrupos.children) cabe(el.dataset.x * z, el.dataset.y * z + 14, 90, 54);
+    const l = [...gLugares.children], peso = el => (el.classList.contains('cid') ? 0 : el.classList.contains('for') ? 1 : 2);
+    for (const el of l.sort((a, b) => peso(a) - peso(b))) {
+      const t = (el.classList.contains('cid') ? 26 : 21) * menor(), w = el.dataset.n.length * 7, X = el.dataset.x * z, Y = el.dataset.y * z, tx = el.querySelector('text'), ic = el.querySelector('g');
+      ic.setAttribute('transform', `translate(${-t / 2} ${-t / 2}) scale(${t / 12})`);
+      let y = t / 2 + 12, ok = cabe(X, Y + y, w, 12); if (!ok) { y = -t / 2 - 4; ok = cabe(X, Y + y, w, 12); if (!ok) y = t / 2 + 12; }      // embaixo; senão, em cima
+      tx.setAttribute('y', y); el.classList.toggle('sem', !ok);
+    }
+  }
+  function lugarSobre(e) {
+    let q = null, dm = 15; if (e) { const p = noMapa(e); for (const el of gLugares.children) { const d = Math.hypot(el.dataset.x - p[0], el.dataset.y - p[1]) * vista.z; if (d < dm) { dm = d; q = el; } } }
+    if (q === sobre) return; if (sobre) sobre.classList.remove('sobre'); sobre = q; if (q) { q.classList.add('sobre'); gLugares.append(q); }
+  }
+  function pintarPainel() {
+    const js = jogadores(), assin = JSON.stringify([ver, js.map(o => [o.id, o.nome])]); if (painelEl.dataset.a === assin) return; painelEl.dataset.a = assin;
+    const op = (k, nome) => h('label', {}, h('input', { type: 'checkbox', 'data-ver': k, checked: !!ver[k], onchange: e => { ver[k] = e.target.checked ? 1 : 0; porG(K_VER, JSON.stringify(ver)); if (k === 'ter') { foto.style.visibility = ver.ter ? '' : 'hidden'; if (ver.ter && App.mapa) fazerFoto(App.mapa); } desenharGuias(); } }), nome);
+    painelEl.replaceChildren(h('b', { text: 'Mostrar' }), op('jog', 'Jogador'), op('con', 'Cidades, fortes e torres'), op('vila', 'Vilas'), op('marca', 'Minhas marcações'), op('ter', 'Cores do terreno'),
+      ...js.slice(0, 4).map(o => h('button', { type: 'button', class: 'btn', 'data-ir': o.id, text: 'Ir até ' + (o.nome || 'os jogadores'), onclick: () => irAte(o.id) })));
+  }
+  function irAte(id) {
+    const o = objs().find(x => x && x.id === id); if (!o) return;
+    if (!ver.jog) { ver.jog = 1; porG(K_VER, JSON.stringify(ver)); desenharGuias(); }
+    const b = area.getBoundingClientRect(); vista.z = Math.max(vista.z, Math.min(8, 11 / tamHex()));
+    vista.x = b.width / 2 - o.x * vista.z; vista.y = b.height / 2 - o.y * vista.z; aplicarVista();
+  }
+  function usar(k) {
+    fecharCartao(); modo = k; for (const x in ferr) ferr[x].setAttribute('aria-pressed', x === k ? 'true' : 'false'); area.classList.toggle('marcando', !!k);
+    if (k && !ver.marca) { ver.marca = 1; porG(K_VER, JSON.stringify(ver)); desenharGuias(); } dica();
+  }
+  function mudarMarcas(f, semPasso) { if (!semPasso) { pilha.push({ m: App.frtMarcas(mapaId) }); if (pilha.length > 60) pilha.shift(); } App.frtMudar(mapaId, f); btDesf.disabled = !pilha.length; }
+  // a marcação embaixo do ponteiro: a bandeirinha; e o risco, se comRisco
+  function marcaPerto(e, comRisco) {
+    if (!ver.marca) return null; const p = noMapa(e), z = vista.z;
+    for (const m of marcas.slice().reverse()) if (!m.p) { const dx = (p[0] - m.x) * z, dy = (p[1] - m.y) * z; if (dx > -6 && dx < 25 && dy > -29 && dy < 3) return m; }
+    if (comRisco) for (const m of marcas) if (m.p) for (let i = 1; i < m.p.length; i++) { const a = m.p[i - 1], b = m.p[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) * z < 8) return m; }
+    return null;
+  }
+  function fecharCartao(semSalvar) { if (!cartao) return; const c = cartao; cartao = null; if (!semSalvar) c.salvar(); c.el.remove(); }
+  function abrirCartao(id, nova) {
+    fecharCartao(); const m = marcas.find(x => x.id === id); if (!m) return;
+    const b = area.getBoundingClientRect(), q = m.p ? m.p[Math.floor(m.p.length / 2)] : [m.x, m.y], X = q[0] * vista.z + vista.x, Y = q[1] * vista.z + vista.y;
+    const inp = h('input', { type: 'text', id: 'frtTexto', maxlength: '60', placeholder: 'O que é? (se quiser)', 'aria-label': 'Texto da marcação', value: m.n, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); fecharCartao(); } } });
+    const cores = h('div', { class: 'frt-cores' }, CORES.map((c, i) => h('button', { type: 'button', title: NOME_COR[i], 'aria-label': NOME_COR[i], 'aria-pressed': c === m.c ? 'true' : 'false', style: 'background:' + c, onclick: e => { porG(K_COR, c); for (const x of cores.children) x.setAttribute('aria-pressed', x === e.currentTarget ? 'true' : 'false'); mudarMarcas(l => l.map(x => (x.id === id ? Object.assign({}, x, { c }) : x))); } })));
+    const el = h('div', { class: 'frt-cartao frt-fora', id: 'frtCartao' }, inp, cores, h('div', { class: 'frt-pe' },
+      h('button', { type: 'button', class: 'btn', id: 'frtApagar', text: 'Apagar', onclick: () => { fecharCartao(true); mudarMarcas(l => l.filter(x => x.id !== id)); dica('Marcação apagada. "Desfazer" traz de volta.'); } }),
+      h('button', { type: 'button', class: 'btn pri', text: 'Pronto', onclick: () => fecharCartao() })));
+    cartao = { el, salvar: () => { const n = inp.value.trim(); if (n !== m.n) mudarMarcas(l => l.map(x => (x.id === id ? Object.assign({}, x, { n }) : x)), nova); } };
+    area.append(el); const r = el.getBoundingClientRect(); el.style.left = Math.max(8, Math.min(b.width - r.width - 8, X + 22)) + 'px'; el.style.top = Math.max(8, Math.min(b.height - r.height - 8, Y + 18)) + 'px'; inp.focus();
+  }
+
   /* ---- o botão ---- */
   function pintarBotao() {
     const b = document.getElementById('zFront');
@@ -473,6 +605,7 @@
       trava.after(b);
     }
     pintarBotao();
+    App.on('frtmarcas', () => { if (caixa && !g) desenharGuias(); }); App.on('muda', () => { if (caixa && !g) desenharGuias(); });
     App.on('muda', pintarBotao); App.on('papel', pintarBotao); App.on('mapas', pintarBotao);
   }
   window.MundoFronteiras = { iniciar, abrir, fechar, _estado: () => ({ regs, pilha, grupos, vista }) };

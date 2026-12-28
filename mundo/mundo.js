@@ -1625,6 +1625,30 @@
       return out;
     },
   });
+  /* (lote 523) as marcações do editor de fronteiras: o documento "mundo:frt:<mapa>", só do mestre (nunca vai no mapa nem na
+     cópia dos jogadores): { v: 1, m: [{ id, x, y (a bandeirinha) ou p (os pontos do risco), c (a cor), n (o texto) }] }. */
+  const PRE_FRT = 'mundo:frt:', FRT_LOCAL = 'tinycats:mundo:frt:';
+  function normFrt(v) {
+    const out = [], ids = new Set(), num = x => Math.round(x * 10) / 10;
+    for (const x of v && Array.isArray(v.m) ? v.m.slice(0, 300) : []) {
+      if (!x || typeof x !== 'object' || !idValido(x.id) || ids.has(x.id)) continue;
+      const o = { id: x.id, c: corOk(x.c) || '#ffd166', n: String(x.n || '').slice(0, 60) };
+      if (Array.isArray(x.p)) { o.p = x.p.slice(0, 400).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => [num(q[0]), num(q[1])]); if (o.p.length < 2) continue; }
+      else if (Number.isFinite(x.x) && Number.isFinite(x.y)) { o.x = num(x.x); o.y = num(x.y); } else continue;
+      ids.add(o.id); out.push(o);
+    }
+    return out;
+  }
+  Object.assign(App, {
+    frtMarcas(mp) { return App.papel !== 'mestre' ? [] : normFrt(modo === 'mesa' ? (D ? dadosDoc(D.pegar(PRE_FRT + mp)) : null) : lerJ(FRT_LOCAL + mp)); },
+    // muda(lista de agora) → a lista nova
+    frtMudar(mp, muda) {
+      if (App.papel !== 'mestre' || !idValido(mp)) return;
+      const d = { v: 1, m: normFrt({ m: muda(App.frtMarcas(mp)) }) };
+      if (modo === 'mesa') gravarDocMesa(PRE_FRT + mp, { dados: d, vis: 'mestre' }); else guarda.gravar(FRT_LOCAL + mp, j(d));
+      App.emit('frtmarcas');
+    },
+  });
   // sem mesa: os traços que outra aba deste navegador deixou
   window.addEventListener('storage', ev => { if (modo === 'local' && (ev.key === RAB_LOCAL || ev.key === null)) { rabLocal = null; App.emit('rabiscos'); } });
 
@@ -1989,6 +2013,7 @@
       if (l && typeof l.id === 'string' && l.id.startsWith(PRE_VEIC)) { if (App.papel === 'mestre') veiculosDepois(); return; }
       if (!l || typeof l.id !== 'string' || !l.id.startsWith('mundo:')) return;
       if (l.id === 'mundo:modelos') { App.emit('modelos'); App.emit('muda', { origem: 'fora' }); return; }      // (lote 63)
+      if (l.id.startsWith(PRE_FRT)) { App.emit('frtmarcas'); return; }         // (lote 523) as marcações do editor de fronteiras
       if (l.id.startsWith(PRE_RAB)) { App.emit('rabiscos'); return; }          // (lote 17) a caneta: só redesenha (o mapa não mudou)
       if (App.papel === 'mestre' && l.id.startsWith(PRE_PUBC)) { const d = dadosDoc(l); if (d) { const mid = l.id.slice(PRE_PUBC.length).split('@')[0]; sombraPubC.set(l.id, j(comPint(comHex(d, PRE_HEXP + mid), PRE_PINP + mid))); } else sombraPubC.delete(l.id); return; }     // (lote 20)
       if (App.papel === 'mestre' && l.id.startsWith(PRE_PUB)) {           // outro aparelho do mestre publicou
