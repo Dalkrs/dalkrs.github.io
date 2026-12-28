@@ -34,7 +34,7 @@ const OndasMusica = (() => {
   // as notas de uma habilidade que está sendo usada (a da ficha de quem usa)
   function notasDe(t, hab) {
     if (!t || !t.char || !hab) return ''; let l = []; try { l = Fichas.habilidades(t.char) || []; } catch (e) { return ''; } const id = String(hab.hid || hab.id || '').replace(/^(ed|od):/, ''), h = l.find(x => x.id === id && x.nt);
-    return h ? h.nt.join('') : '';
+    if (!h) return ''; const f = Fichas.get(t.char), m = (f && f.estado && f.estado.nt && f.estado.nt.m) || ''; return m && Mu().situacao(h.nt, [...m]).bate ? m : h.nt.join('');      // (com a dourada e a coringa que ele tocou)
   }
   return { nota, lancou, notasDe, vigia, novas };
 })();

@@ -11,14 +11,20 @@ const Golpes = (() => {
   const lin = (c, pts, cor, w, a) => { c.globalAlpha = Math.max(0, Math.min(1, a)); c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
   const giro = (c, x, y, a, fn) => { c.save(); c.translate(x, y); c.rotate(a); fn(); c.restore(); };
   // quanto dura, e a fração do tempo em que o que voa ainda está no ar
-  const DUR = { erguer: 1300, queda: 1700, lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500, nota: 1100, musica: 4800, ondas: 1900 };
+  const DUR = { erguer: 1300, queda: 1700, lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500, nota: 1300, musica: 4800, ondas: 1900 };
   const VOO = { lanca: 0.36, corrente: 0.3, caveira: 0.45, agulhas: 0.4, feixe: 0.12, ondas: 0.42 };
   const estouro = (K, n, r) => { for (let i = 0; i < n; i++) { const a = i / n * T2 + K.seed, d = r * (0.4 + 0.6 * rnd(i, K.seed)) * K.b; K.sq(K.tx + Math.cos(a) * d, K.ty + Math.sin(a) * d, K.q * 0.9, i % 2 ? K.clara : K.cor, 1 - K.b); } };
   /* (lote 518) A MÚSICA DO BARDO: as ondas sonoras. Cada nota tem a onda do estilo dela: a branca (calma) é lisa, a amarela (alegre)
      pula, a azul (ópera) treme como a voz, a verde (reggae) sai cortada no contratempo, a vermelha (rock) é dente de serra, a roxa (punk)
      é espinho torto que muda o tempo todo, a cinza (melancólica) é fina e escorre para baixo. */
-  const CNOTA = { b: ['#e9e4d6', '#ffffff'], z: ['#4a8fe0', '#a9d0ff'], a: ['#e8b830', '#fff0a0'], v: ['#d6463f', '#ffa89c'], r: ['#9a5ad8', '#dcb8ff'], g: ['#4fae5a', '#b4f0b0'], c: ['#8a919e', '#d3d8e0'], x: ['#3fd0c8', '#ffffff'] };
-  const ONDA = { b: [0.075, () => 0], a: [0.085, (u, s) => 0.09 * Math.abs(Math.sin(u * 5)) + 0.05 * Math.sin(s * 22)], z: [0.08, (u, s) => 0.075 * Math.sin(u * 12 + s * 16)], g: [0.13, u => 0.03 * Math.sin(u * 6)], v: [0.13, u => 0.13 * (Math.abs(((u / T2 * 14) % 1 + 1) % 1 - 0.5) * 4 - 1)], r: [0.11, (u, s, i) => 0.32 * (rnd(i, Math.floor(s * 14)) - 0.4)], c: [0.05, () => 0], x: [0.08, (u, s) => 0.05 * Math.sin(u * 8 - s * 10)] };
+  const CNOTA = { b: ['#e9e4d6', '#ffffff'], z: ['#4a8fe0', '#a9d0ff'], a: ['#e8b830', '#fff0a0'], v: ['#d6463f', '#ffa89c'], r: ['#9a5ad8', '#dcb8ff'], g: ['#4fae5a', '#b4f0b0'], c: ['#8a919e', '#d3d8e0'], x: ['#3fd0c8', '#ffffff'], d: ['#f5b21a', '#fff7c8'] };
+  const ONDA = { b: [0.075, () => 0], a: [0.085, (u, s) => 0.09 * Math.abs(Math.sin(u * 5)) + 0.05 * Math.sin(s * 22)], z: [0.08, (u, s) => 0.075 * Math.sin(u * 12 + s * 16)], g: [0.13, u => 0.03 * Math.sin(u * 6)], v: [0.13, u => 0.13 * (Math.abs(((u / T2 * 14) % 1 + 1) % 1 - 0.5) * 4 - 1)], r: [0.11, (u, s, i) => 0.32 * (rnd(i, Math.floor(s * 14)) - 0.4)], c: [0.05, () => 0], x: [0.08, (u, s) => 0.05 * Math.sin(u * 8 - s * 10)], d: [0.12, (u, s) => 0.07 * Math.abs(Math.sin(u * 6 + s * 1.5))] };
+  // (lote 522) a nota dourada: raios de luz que giram, uma auréola e o pó de ouro que sobe
+  function gloria(c, K, x, y, u) {
+    if (u <= 0 || u >= 1) return; const C = K.C, al = Math.sin(u * Math.PI), s = K.now / 1000; for (let i = 0; i < 14; i++) { const a = i / 14 * T2 + s * 0.35, L = C * (2.1 + (i % 2) * 1) * (0.5 + al * 0.5), w = 0.1; pol(c, [[x, y], [x + Math.cos(a - w) * L, y + Math.sin(a - w) * L], [x + Math.cos(a + w) * L, y + Math.sin(a + w) * L]], i % 2 ? '#f5b21a' : '#fff7c8', al * (i % 2 ? 0.62 : 0.8)); }
+    c.save(); for (const [w, q] of [[0.2, '#7a4a08'], [0.12, '#f5b21a'], [0.05, '#fff7c8']]) { c.globalAlpha = al; c.strokeStyle = q; c.lineWidth = C * w; c.beginPath(); c.ellipse(x, y - C * 0.85, C * 0.6, C * 0.2, 0, 0, T2); c.stroke(); } c.restore();
+    for (let i = 0; i < 18; i++) { const z = (u * 1.4 + rnd(i, 3)) % 1; K.sq(x + (rnd(i, 5) - 0.5) * C * 2.6, y + C * 0.7 - z * C * 2.6, K.q * 0.8, i % 3 ? '#f5b21a' : '#ffffff', al * (1 - z)); }
+  }
   // um arco da onda da nota k, de a0 a a1; esc: o tamanho da ondulação
   function onda(c, K, k, x, y, R, al, a0, a1, esc) {
     if (R <= 0 || al <= 0) return; const [w, f] = ONDA[k] || ONDA.b, [cor, clara] = K.nt ? CNOTA[k] : [K.cor, K.clara], cheia = a1 - a0 >= T2 - 0.01, n = k === 'v' ? Math.max(8, Math.round(56 * (a1 - a0) / T2)) : Math.max(8, Math.round(40 * (a1 - a0) / T2)), s = K.now / 1000, pts = [], C = K.C;
@@ -32,18 +38,18 @@ const Golpes = (() => {
   }
   const D = {
     nota(c, K) {      // uma nota tocada: três ondas saem do bardo e a nota sobe
-      const C = K.C, k = (K.nt || 'b')[0]; for (const d of [0, 0.17, 0.34]) { const u = (K.age - d) / 0.66; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.4 : 0), C * (0.5 + u * 1.5), 1 - u * u, 0, T2); }
+      const C = K.C, k = (K.nt || 'b')[0]; if (k === 'd') gloria(c, K, K.tx, K.ty, K.age); for (const d of [0, 0.17, 0.34]) { const u = (K.age - d) / 0.66; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.4 : 0), C * (0.5 + u * 1.5), 1 - u * u, 0, T2); }
       notinha(c, k, K.tx + Math.sin(K.age * 7) * C * 0.22, K.ty - C * (0.85 + K.age * 1.1), C, (1 - K.age) * 2);
     },
     musica(c, K) {      // a música lançada: cada nota, na hora em que toca, abre a onda dela; as notas giram para fora
       const C = K.C, M = window.TC && window.TC.musica, P = ((M && M.PASSO) || 0.55) * 1000, ms = K.age * DUR.musica, l = [...(K.nt || 'b')];
-      l.forEach((k, i) => { for (const d of [0, 190, 380]) { const u = (ms - i * P - d) / 1150; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.5 : 0), C * (0.5 + u * 3), (1 - u) * 1.3, 0, T2); } });
+      l.forEach((k, i) => { if (k === 'd') gloria(c, K, K.tx, K.ty, (ms - i * P) / 1700); for (const d of [0, 190, 380]) { const u = (ms - i * P - d) / 1150; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.5 : 0), C * (0.5 + u * 3), (1 - u) * 1.3, 0, T2); } });
       l.forEach((k, i) => { const u = (ms - i * P) / 1500; if (u <= 0 || u >= 1) return; for (let j = 0; j < 3; j++) { const a = -1.57 + i * 1.1 + j * T2 / 3 + u * 1.5, r = C * (0.7 + u * 2.4); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - Math.sin(u * 9) * C * 0.12, C * 0.95, (1 - u) * 2); } });
     },
     ondas(c, K) {      // as ondas vão de quem toca até o alvo, uma de cada nota, e se abrem nele
       const C = K.C, l = [...(K.nt || 'bbb')], n = l.length;
       if (K.voa) { const ang = Math.atan2(K.ty - K.y0, K.tx - K.x0), L = Math.hypot(K.tx - K.x0, K.ty - K.y0); l.forEach((k, i) => { const u = K.k * (1 + (n - 1) * 0.13) - i * 0.13; if (u <= 0.03 || u > 1) return; const R = L * u, m = Math.min(0.75, C * (0.55 + u * 0.55) / Math.max(1, R)); onda(c, K, k, K.x0, K.y0, R, 1, ang - m, ang + m, C * 1.1); if (K.nt) notinha(c, k, K.x0 + Math.cos(ang) * R, K.y0 + Math.sin(ang) * R - C * 0.35 - Math.abs(Math.sin(u * 9)) * C * 0.25, C * 0.85, 1); }); return; }
-      l.forEach((k, i) => { const u = (K.b - i * 0.09) / 0.5; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty, Math.max(C * 1.2, K.R0) * (0.25 + u * 0.85), (1 - u) * 1.4, 0, T2); if (K.nt && K.b < 0.9) { const a = i / n * T2 + K.seed + K.b * 2, r = C * (0.3 + K.b * 1.3); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - K.b * C * 0.4, C * 0.85, (1 - K.b) * 1.6); } });
+      if (K.nt && K.nt.includes('d')) gloria(c, K, K.tx, K.ty, K.b); l.forEach((k, i) => { const u = (K.b - i * 0.09) / 0.5; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty, Math.max(C * 1.2, K.R0) * (0.25 + u * 0.85), (1 - u) * 1.4, 0, T2); if (K.nt && K.b < 0.9) { const a = i / n * T2 + K.seed + K.b * 2, r = C * (0.3 + K.b * 1.3); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - K.b * C * 0.4, C * 0.85, (1 - K.b) * 1.6); } });
     },
     lanca(c, K) {
       const { C, q, cor, clara, escura } = K, ang = Math.atan2(K.ty - K.y0, K.tx - K.x0);

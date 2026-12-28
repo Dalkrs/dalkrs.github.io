@@ -2255,7 +2255,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .ptt-cor { min-height: 42px; padding: 3px 11px 3px 5px; }
 .ptt-inst { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .ptt-inst select { font: inherit; font-weight: 600; color: inherit; background: #20242C; border: 2px solid #4a5262; min-height: 36px; max-width: 150px; }
-.ptt-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .ptt-pr { min-height: 44px; } .ptt-mais { min-height: 32px; font-size: 13px; }
+.ptt-b.ouro:not(:disabled) { border-color: #f5b21a; color: #fff7c8; background: #4a3408; } .ptt-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .ptt-pr { min-height: 44px; } .ptt-mais { min-height: 32px; font-size: 13px; }
 .ptt-av { font-size: 13px; color: #c3c9d4; }
 .ptt-mus { max-height: 132px; overflow-y: auto; align-items: stretch; }
 .ptt-m { flex-direction: column; align-items: flex-start; gap: 4px; padding: 5px 9px; }

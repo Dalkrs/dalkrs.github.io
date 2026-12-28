@@ -72,7 +72,7 @@ const Partitura = (() => {
     const corpo = [];
     if (abre) {
       const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : isGM() ? 'Este bardo ainda não tem instrumento.' : 'Você ainda não tem instrumento. Peça um ao mestre.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
-      const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor', vez && modo !== 'troca' && (escolhe || p.ok), () => {
+      const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor' + (k === 'd' ? ' ouro' : ''), vez && modo !== 'troca' && (escolhe || p.ok), () => {
         if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(t, k, r.s); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
         const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(t, k, r.s); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
       }, 'Tocar a nota ' + M.nome(k).toLowerCase() + ': ' + M.ESTILOS[k], nota(k, 24), h('span', { text: M.nome(k) }))),

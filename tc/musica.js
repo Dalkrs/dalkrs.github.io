@@ -1,7 +1,8 @@
 /* =======================================================================
    TC.musica (lote 505) — as notas do bardo: o instrumento, a partitura e a música. Lógica pura e dois pedaços de tela.
 
-   Uma nota é uma letra: b branca, z azul, a amarela, v vermelha, r roxa, g verde, c cinza; x é a coringa (vale por qualquer uma).
+   Uma nota é uma letra: b branca, z azul, a amarela, v vermelha, r roxa, g verde, c cinza; x é a coringa (vale por qualquer uma);
+   d é a dourada (lote 522): também vale por qualquer uma, em qualquer instrumento, para quem tem a passiva Bardo Dourado.
    O instrumento é um item da ficha com inst:
      { c: as cores que ele toca, n: quantas notas por vez (1 a 6), g: o que gasta ('livre': de graça, 1 vez por turno;
        'acao': 1 ação a cada vez; 'dois': de graça 1 vez, e de novo por 1 ação),
@@ -27,11 +28,15 @@
   const ESPECIAIS = Object.freeze([['', 'Nenhuma', ''], ['troca', 'Trocar uma nota', '1 vez por turno, muda a cor de uma nota já tocada'], ['coringa', 'Nota coringa', '1 vez por luta, uma nota que vale por qualquer cor'],
     ['repete', 'Repetir a última', '1 vez por turno, a última nota sai de novo'], ['efeito', 'Nota com efeito', 'cada nota tocada já faz algo pequeno']]);
   const eh = x => !!x && typeof x === 'object' && !Array.isArray(x);
-  const info = k => NOTAS.find(n => n[0] === k) || (k === 'x' ? ['x', 'Coringa', '#3fd0c8', '#ffffff', 'vale por qualquer uma', ''] : null);
+  // (lote 522) a dourada não se escolhe no instrumento nem na música: quem a libera é a passiva (o molde da biblioteca, ou uma com esse nome)
+  const DOURADA = Object.freeze(['d', 'Dourada', '#f5b21a', '#fff7c8', 'vale por qualquer uma', '']), MOLDE_DOURADO = 'hm_bardodour';
+  const temDourada = ficha => (eh(ficha) && Array.isArray(ficha.habilidades) ? ficha.habilidades : []).some(h => eh(h) && h.tipo === 'Passivo' && (h.m === MOLDE_DOURADO || /^\s*bardo dourado\s*$/i.test(String(h.nome || ''))));
+  const comDourada = inst => (inst && !inst.c.includes('d') ? Object.assign({}, inst, { c: inst.c.concat(['d']) }) : inst);
+  const info = k => NOTAS.find(n => n[0] === k) || (k === 'd' ? DOURADA : null) || (k === 'x' ? ['x', 'Coringa', '#3fd0c8', '#ffffff', 'vale por qualquer uma', ''] : null);
   const nome = k => (info(k) || [, '?'])[1];
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
   // a sequência arrumada (lista de letras); com coringa só na partitura
-  const seq = (l, comX) => (Array.isArray(l) ? l : typeof l === 'string' ? [...l] : []).filter(k => NOTAS.some(n => n[0] === k) || (comX && k === 'x')).slice(0, MAX);
+  const seq = (l, comX) => (Array.isArray(l) ? l : typeof l === 'string' ? [...l] : []).filter(k => NOTAS.some(n => n[0] === k) || (comX && (k === 'x' || k === 'd'))).slice(0, MAX);
   const texto = l => seq(l, true).map(k => nome(k).toLowerCase()).join(', ');
 
   function instrumento(x) {
@@ -106,7 +111,7 @@
     return { ok: true, s: z };
   }
   // a música bate: a partitura inteira, desde a primeira nota, é a música. 'comeca': ainda pode virar ela
-  const igual = (a, b) => a === b || b === 'x';
+  const igual = (a, b) => a === b || b === 'x' || b === 'd';
   function situacao(nt, l) {
     nt = seq(nt); l = seq(l, true);
     if (!nt.length) return { bate: true, comeca: true, falta: [] };
@@ -126,6 +131,7 @@
     r: ['...kkkk...', '..kwaaak..', '.kwkkkaak.', '.kk...kak.', '.....kaak.', '....kaak..', '...kak....', '...kkk....', '...kak....', '...kkk....'],
     g: ['.....k....', '.....kk...', '.....kak..', '.....kwak.', '.....kkak.', '.....k.kk.', '.kkkkk....', 'kwwaak....', 'kaaaak....', '.kkkk.....'],
     c: ['..........', '..kkkkkk..', '.kwwaaaak.', 'kwaakkaaak', 'kaak..kaak', 'kak....kak', 'kk..kk..kk', '...kwak...', '...kaak...', '....kk....'],
+    d: ['a...kk...a', '....kwk...', '....kakk..', 'a...kkwk.a', '....k.kk..', '....k.....', '.kkkk....a', 'kwwak.....', 'kwaak..a..', '.kkk......'],
     x: ['....kk....', '....kk....', '.kk.kk.kk.', '..kkwwkk..', 'kkkwaawkkk', 'kkkwaawkkk', '..kkwwkk..', '.kk.kk.kk.', '....kk....', '....kk....'],
   };
   function icone(k, px) {
@@ -141,7 +147,7 @@
   /* ---------- o som ---------- (lote 518) cada cor toca num estilo, montado na hora com o WebAudio, sem arquivo nenhum:
      branca calma, amarela alegre, azul ópera, vermelha rock, roxa punk, verde reggae, cinza melancólica. Todas em dó maior e lá menor,
      para qualquer sequência combinar. Segue o volume dos sons do jogo (TinySom). PASSO: os segundos entre uma nota e a outra na música. */
-  const ESTILOS = Object.freeze({ b: 'calma', a: 'alegre', z: 'ópera', v: 'rock', r: 'punk', g: 'reggae', c: 'melancólica', x: 'brilho' }), PASSO = 0.55;
+  const ESTILOS = Object.freeze({ b: 'calma', a: 'alegre', z: 'ópera', v: 'rock', r: 'punk', g: 'reggae', c: 'melancólica', d: 'divina', x: 'brilho' }), PASSO = 0.55;
   const HZ = n => 440 * Math.pow(2, (n - 69) / 12);
   function mesaDeSom(a, vol) {
     const m = a.createGain(), cp = a.createDynamicsCompressor(), eco = a.createConvolver(), vai = a.createGain(), n = Math.floor(a.sampleRate * 1.5), buf = a.createBuffer(2, n, a.sampleRate);
@@ -173,6 +179,13 @@
     } else if (k === 'v') { const s = sai(0.36, 0.18), G = guitarra('v', 3000, sai(0.24, 0.2)); G(45, t, 0.13, 0.5); G(45, t + 0.15, 0.13, 0.5); G(48, t + 0.3, Math.max(0.5, L * 0.95), 0.6); bumbo(t, 1, s); bumbo(t + 0.15, 0.7, s); caixa(t + 0.3, 0.75, s); chia(t + 0.3, 0.5, 0.14, 5000, 'highpass', s); }
     else if (k === 'r') { const s = sai(0.42, 0.05), G = guitarra('r', 5200, sai(0.22, 0.04)), u = 0.083; [50, 50, 50, 50, 53, 53, 55, 55].forEach((n, i) => G(n, t + i * u, i === 7 ? 0.2 : 0.075, 0.6)); for (let i = 0; i < 8; i++) (i % 2 ? caixa : bumbo)(t + i * u, i % 2 ? 0.65 : 0.8, s); }
     else if (k === 'c') { const s = sai(1.0, 0.8), d = L * 1.5, lp = filtro('lowpass', 900, 0.8, s), e = env(t, 0.2, 0.2, d, lp); for (const n of [45, 52]) { osc('sawtooth', HZ(n), t, d, e, -5); osc('sawtooth', HZ(n), t, d, e, 6); } [[76, 0], [74, 0.26], [72, 0.52]].forEach(([n, q]) => { osc('triangle', HZ(n - 12), t + q, d - q, env(t + q, 0.02, 0.34, d - q, s)); osc('sine', HZ(n), t + q, 0.5, env(t + q, 0.01, 0.12, 0.5, s)); }); }
+    else if (k === 'd') {      // a dourada: um coro que se abre, a harpa que sobe e os sinos lá no alto
+      const s = sai(0.62, 0.95), d = L * 1.7, g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.22); g.gain.linearRampToValueAtTime(0.34, t + d * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + d); g.connect(s);
+      const F = [[620, 5, 1], [1050, 7, 0.7], [2700, 8, 0.35]].map(([f, q, v]) => { const x = a.createGain(); x.gain.value = v; x.connect(g); return filtro('bandpass', f, q, x); }), vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 4.8; vg.gain.value = 9; vib.connect(vg); vib.start(t); vib.stop(t + d + 0.05);
+      for (const n of [48, 60, 64, 67, 72, 74, 79]) for (const dt of [-8, 8]) { const m = a.createGain(); m.gain.value = 0.42; F.forEach(f => m.connect(f)); vg.connect(osc('sawtooth', HZ(n), t, d, m, dt).detune); }
+      [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96].forEach((n, i) => { const t0 = t + 0.05 + i * 0.042; osc('triangle', HZ(n), t0, 0.7, env(t0, 0.004, 0.17, 0.7, s)); osc('sine', HZ(n + 12), t0, 0.25, env(t0, 0.003, 0.05, 0.25, s)); });
+      [[96, 0.5], [91, 0.62], [100, 0.74]].forEach(([n, q]) => { for (const [m, v] of [[1, 0.16], [2.76, 0.05], [5.4, 0.02]]) osc('sine', HZ(n) * m, t + q, 1.6, env(t + q, 0.004, v, 1.6 / m ** 0.5, s)); }); osc('sine', HZ(36), t, d, env(t, 0.1, 0.4, d, s));
+    }
     else { const s = sai(1.1, 0.6); [84, 88, 91, 96, 100].forEach((n, i) => osc('sine', HZ(n), t + i * 0.055, 0.6, env(t + i * 0.055, 0.005, 0.3, 0.6, s))); }
   }
   // a música inteira num contexto de áudio (também serve para gravar fora do ar)
@@ -227,7 +240,7 @@
     pinta();
   }
 
-  const API = { ESTILOS, PASSO, compor, som, acordar, tocados, MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
+  const API = { DOURADA, MOLDE_DOURADO, temDourada, comDourada, ESTILOS, PASSO, compor, som, acordar, tocados, MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') { window.TC = window.TC || {}; window.TC.musica = API; }
 })(typeof window !== 'undefined' ? window : this);

@@ -1233,7 +1233,7 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
-    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const m = h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, Mu.ler(e, ctx)), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
+    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const s = Mu.ler(e, ctx), m = s.l.length === h.nt.length ? s.l.join('') : h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, s), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     P.gravar(charId, { estado: est });
@@ -1243,7 +1243,7 @@ const Fichas = (() => {
      → { mao (o que está na mão, ou null), todos: [{ id, nome, on, inst }], s (a partitura), pode (mexe nela) } ou null */
   function musica(charId, ctx) {
     const Mu = window.TC && window.TC.musica, l = get(charId); if (!Mu || !l) return null;
-    const mao = Mu.naMao(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: Mu.doItem(it) });
+    const mao = Mu.naMao(l.ficha), dz = Mu.temDourada(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: dz ? Mu.comDourada(Mu.doItem(it)) : Mu.doItem(it) });
     return { mao: mao ? de(mao) : null, todos: Mu.itensDe(l.ficha).map(de), s: Mu.ler(l.estado, ctx), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
   }
   // (lote 517) a classe Bardo na ficha (o id ou o nome da árvore): vale para jogador e NPC, mesmo sem instrumento ainda

@@ -2300,7 +2300,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 .ptt-cor { min-height: 42px; padding: 3px 11px 3px 5px; }
 .ptt-inst { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .ptt-inst select { font: inherit; font-weight: 600; color: inherit; background: #20242C; border: 2px solid #4a5262; min-height: 36px; max-width: 150px; }
-.ptt-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .ptt-pr { min-height: 44px; } .ptt-mais { min-height: 32px; font-size: 13px; }
+.ptt-b.ouro:not(:disabled) { border-color: #f5b21a; color: #fff7c8; background: #4a3408; } .ptt-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .ptt-pr { min-height: 44px; } .ptt-mais { min-height: 32px; font-size: 13px; }
 .ptt-av { font-size: 13px; color: #c3c9d4; }
 .ptt-mus { max-height: 132px; overflow-y: auto; align-items: stretch; }
 .ptt-m { flex-direction: column; align-items: flex-start; gap: 4px; padding: 5px 9px; }
@@ -2366,7 +2366,7 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 <script src="../tc/calendario.js?v=2"></script>
 <script src="../tc/habilidades.js?v=49"></script>
 <script src="../tc/balanca.js?v=1"></script>
-<script src="../tc/musica.js?v=4"></script>
+<script src="../tc/musica.js?v=5"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -2995,8 +2995,8 @@ function kitLimpo(k) {
 }
 // (lote 505) a partitura do bardo em cima do token: l as notas (letras de TC.musica; x a coringa), cb o combate delas
 // (lote 518) m: a última música lançada, e i: qual foi (muda a cada vez), para todos ouvirem e verem as ondas
-const ntMus = n => (/^[bzavrgcx]{1,6}$/.test(n.m || '') && typeof n.i === 'string' && n.i ? { m: n.m, i: n.i.slice(0, 24) } : null);
-const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcx]{0,6}$/.test(n.l) && (n.l || ntMus(n)) ? Object.assign({ l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }, ntMus(n)) : null);
+const ntMus = n => (/^[bzavrgcxd]{1,6}$/.test(n.m || '') && typeof n.i === 'string' && n.i ? { m: n.m, i: n.i.slice(0, 24) } : null);
+const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcxd]{0,6}$/.test(n.l) && (n.l || ntMus(n)) ? Object.assign({ l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }, ntMus(n)) : null);
 /* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
    tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
    token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
@@ -14113,14 +14113,20 @@ const Golpes = (() => {
   const lin = (c, pts, cor, w, a) => { c.globalAlpha = Math.max(0, Math.min(1, a)); c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
   const giro = (c, x, y, a, fn) => { c.save(); c.translate(x, y); c.rotate(a); fn(); c.restore(); };
   // quanto dura, e a fração do tempo em que o que voa ainda está no ar
-  const DUR = { erguer: 1300, queda: 1700, lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500, nota: 1100, musica: 4800, ondas: 1900 };
+  const DUR = { erguer: 1300, queda: 1700, lanca: 1100, corrente: 1500, caveira: 1300, feixe: 1200, agulhas: 1100, garrasom: 1100, mordida: 1000, cortex: 900, milcortes: 1300, punho: 1100, espadas: 1600, pilar: 1500, brotar: 1400, tornado: 1700, implosao: 1300, florada: 1500, selo: 1700, asas: 1500, nota: 1300, musica: 4800, ondas: 1900 };
   const VOO = { lanca: 0.36, corrente: 0.3, caveira: 0.45, agulhas: 0.4, feixe: 0.12, ondas: 0.42 };
   const estouro = (K, n, r) => { for (let i = 0; i < n; i++) { const a = i / n * T2 + K.seed, d = r * (0.4 + 0.6 * rnd(i, K.seed)) * K.b; K.sq(K.tx + Math.cos(a) * d, K.ty + Math.sin(a) * d, K.q * 0.9, i % 2 ? K.clara : K.cor, 1 - K.b); } };
   /* (lote 518) A MÚSICA DO BARDO: as ondas sonoras. Cada nota tem a onda do estilo dela: a branca (calma) é lisa, a amarela (alegre)
      pula, a azul (ópera) treme como a voz, a verde (reggae) sai cortada no contratempo, a vermelha (rock) é dente de serra, a roxa (punk)
      é espinho torto que muda o tempo todo, a cinza (melancólica) é fina e escorre para baixo. */
-  const CNOTA = { b: ['#e9e4d6', '#ffffff'], z: ['#4a8fe0', '#a9d0ff'], a: ['#e8b830', '#fff0a0'], v: ['#d6463f', '#ffa89c'], r: ['#9a5ad8', '#dcb8ff'], g: ['#4fae5a', '#b4f0b0'], c: ['#8a919e', '#d3d8e0'], x: ['#3fd0c8', '#ffffff'] };
-  const ONDA = { b: [0.075, () => 0], a: [0.085, (u, s) => 0.09 * Math.abs(Math.sin(u * 5)) + 0.05 * Math.sin(s * 22)], z: [0.08, (u, s) => 0.075 * Math.sin(u * 12 + s * 16)], g: [0.13, u => 0.03 * Math.sin(u * 6)], v: [0.13, u => 0.13 * (Math.abs(((u / T2 * 14) % 1 + 1) % 1 - 0.5) * 4 - 1)], r: [0.11, (u, s, i) => 0.32 * (rnd(i, Math.floor(s * 14)) - 0.4)], c: [0.05, () => 0], x: [0.08, (u, s) => 0.05 * Math.sin(u * 8 - s * 10)] };
+  const CNOTA = { b: ['#e9e4d6', '#ffffff'], z: ['#4a8fe0', '#a9d0ff'], a: ['#e8b830', '#fff0a0'], v: ['#d6463f', '#ffa89c'], r: ['#9a5ad8', '#dcb8ff'], g: ['#4fae5a', '#b4f0b0'], c: ['#8a919e', '#d3d8e0'], x: ['#3fd0c8', '#ffffff'], d: ['#f5b21a', '#fff7c8'] };
+  const ONDA = { b: [0.075, () => 0], a: [0.085, (u, s) => 0.09 * Math.abs(Math.sin(u * 5)) + 0.05 * Math.sin(s * 22)], z: [0.08, (u, s) => 0.075 * Math.sin(u * 12 + s * 16)], g: [0.13, u => 0.03 * Math.sin(u * 6)], v: [0.13, u => 0.13 * (Math.abs(((u / T2 * 14) % 1 + 1) % 1 - 0.5) * 4 - 1)], r: [0.11, (u, s, i) => 0.32 * (rnd(i, Math.floor(s * 14)) - 0.4)], c: [0.05, () => 0], x: [0.08, (u, s) => 0.05 * Math.sin(u * 8 - s * 10)], d: [0.12, (u, s) => 0.07 * Math.abs(Math.sin(u * 6 + s * 1.5))] };
+  // (lote 522) a nota dourada: raios de luz que giram, uma auréola e o pó de ouro que sobe
+  function gloria(c, K, x, y, u) {
+    if (u <= 0 || u >= 1) return; const C = K.C, al = Math.sin(u * Math.PI), s = K.now / 1000; for (let i = 0; i < 14; i++) { const a = i / 14 * T2 + s * 0.35, L = C * (2.1 + (i % 2) * 1) * (0.5 + al * 0.5), w = 0.1; pol(c, [[x, y], [x + Math.cos(a - w) * L, y + Math.sin(a - w) * L], [x + Math.cos(a + w) * L, y + Math.sin(a + w) * L]], i % 2 ? '#f5b21a' : '#fff7c8', al * (i % 2 ? 0.62 : 0.8)); }
+    c.save(); for (const [w, q] of [[0.2, '#7a4a08'], [0.12, '#f5b21a'], [0.05, '#fff7c8']]) { c.globalAlpha = al; c.strokeStyle = q; c.lineWidth = C * w; c.beginPath(); c.ellipse(x, y - C * 0.85, C * 0.6, C * 0.2, 0, 0, T2); c.stroke(); } c.restore();
+    for (let i = 0; i < 18; i++) { const z = (u * 1.4 + rnd(i, 3)) % 1; K.sq(x + (rnd(i, 5) - 0.5) * C * 2.6, y + C * 0.7 - z * C * 2.6, K.q * 0.8, i % 3 ? '#f5b21a' : '#ffffff', al * (1 - z)); }
+  }
   // um arco da onda da nota k, de a0 a a1; esc: o tamanho da ondulação
   function onda(c, K, k, x, y, R, al, a0, a1, esc) {
     if (R <= 0 || al <= 0) return; const [w, f] = ONDA[k] || ONDA.b, [cor, clara] = K.nt ? CNOTA[k] : [K.cor, K.clara], cheia = a1 - a0 >= T2 - 0.01, n = k === 'v' ? Math.max(8, Math.round(56 * (a1 - a0) / T2)) : Math.max(8, Math.round(40 * (a1 - a0) / T2)), s = K.now / 1000, pts = [], C = K.C;
@@ -14134,18 +14140,18 @@ const Golpes = (() => {
   }
   const D = {
     nota(c, K) {      // uma nota tocada: três ondas saem do bardo e a nota sobe
-      const C = K.C, k = (K.nt || 'b')[0]; for (const d of [0, 0.17, 0.34]) { const u = (K.age - d) / 0.66; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.4 : 0), C * (0.5 + u * 1.5), 1 - u * u, 0, T2); }
+      const C = K.C, k = (K.nt || 'b')[0]; if (k === 'd') gloria(c, K, K.tx, K.ty, K.age); for (const d of [0, 0.17, 0.34]) { const u = (K.age - d) / 0.66; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.4 : 0), C * (0.5 + u * 1.5), 1 - u * u, 0, T2); }
       notinha(c, k, K.tx + Math.sin(K.age * 7) * C * 0.22, K.ty - C * (0.85 + K.age * 1.1), C, (1 - K.age) * 2);
     },
     musica(c, K) {      // a música lançada: cada nota, na hora em que toca, abre a onda dela; as notas giram para fora
       const C = K.C, M = window.TC && window.TC.musica, P = ((M && M.PASSO) || 0.55) * 1000, ms = K.age * DUR.musica, l = [...(K.nt || 'b')];
-      l.forEach((k, i) => { for (const d of [0, 190, 380]) { const u = (ms - i * P - d) / 1150; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.5 : 0), C * (0.5 + u * 3), (1 - u) * 1.3, 0, T2); } });
+      l.forEach((k, i) => { if (k === 'd') gloria(c, K, K.tx, K.ty, (ms - i * P) / 1700); for (const d of [0, 190, 380]) { const u = (ms - i * P - d) / 1150; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty + (k === 'c' ? u * C * 0.5 : 0), C * (0.5 + u * 3), (1 - u) * 1.3, 0, T2); } });
       l.forEach((k, i) => { const u = (ms - i * P) / 1500; if (u <= 0 || u >= 1) return; for (let j = 0; j < 3; j++) { const a = -1.57 + i * 1.1 + j * T2 / 3 + u * 1.5, r = C * (0.7 + u * 2.4); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - Math.sin(u * 9) * C * 0.12, C * 0.95, (1 - u) * 2); } });
     },
     ondas(c, K) {      // as ondas vão de quem toca até o alvo, uma de cada nota, e se abrem nele
       const C = K.C, l = [...(K.nt || 'bbb')], n = l.length;
       if (K.voa) { const ang = Math.atan2(K.ty - K.y0, K.tx - K.x0), L = Math.hypot(K.tx - K.x0, K.ty - K.y0); l.forEach((k, i) => { const u = K.k * (1 + (n - 1) * 0.13) - i * 0.13; if (u <= 0.03 || u > 1) return; const R = L * u, m = Math.min(0.75, C * (0.55 + u * 0.55) / Math.max(1, R)); onda(c, K, k, K.x0, K.y0, R, 1, ang - m, ang + m, C * 1.1); if (K.nt) notinha(c, k, K.x0 + Math.cos(ang) * R, K.y0 + Math.sin(ang) * R - C * 0.35 - Math.abs(Math.sin(u * 9)) * C * 0.25, C * 0.85, 1); }); return; }
-      l.forEach((k, i) => { const u = (K.b - i * 0.09) / 0.5; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty, Math.max(C * 1.2, K.R0) * (0.25 + u * 0.85), (1 - u) * 1.4, 0, T2); if (K.nt && K.b < 0.9) { const a = i / n * T2 + K.seed + K.b * 2, r = C * (0.3 + K.b * 1.3); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - K.b * C * 0.4, C * 0.85, (1 - K.b) * 1.6); } });
+      if (K.nt && K.nt.includes('d')) gloria(c, K, K.tx, K.ty, K.b); l.forEach((k, i) => { const u = (K.b - i * 0.09) / 0.5; if (u > 0 && u < 1) onda(c, K, k, K.tx, K.ty, Math.max(C * 1.2, K.R0) * (0.25 + u * 0.85), (1 - u) * 1.4, 0, T2); if (K.nt && K.b < 0.9) { const a = i / n * T2 + K.seed + K.b * 2, r = C * (0.3 + K.b * 1.3); notinha(c, k, K.tx + Math.cos(a) * r, K.ty + Math.sin(a) * r - K.b * C * 0.4, C * 0.85, (1 - K.b) * 1.6); } });
     },
     lanca(c, K) {
       const { C, q, cor, clara, escura } = K, ang = Math.atan2(K.ty - K.y0, K.tx - K.x0);
@@ -21222,7 +21228,7 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
-    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const m = h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, Mu.ler(e, ctx)), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
+    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const s = Mu.ler(e, ctx), m = s.l.length === h.nt.length ? s.l.join('') : h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, s), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     P.gravar(charId, { estado: est });
@@ -21232,7 +21238,7 @@ const Fichas = (() => {
      → { mao (o que está na mão, ou null), todos: [{ id, nome, on, inst }], s (a partitura), pode (mexe nela) } ou null */
   function musica(charId, ctx) {
     const Mu = window.TC && window.TC.musica, l = get(charId); if (!Mu || !l) return null;
-    const mao = Mu.naMao(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: Mu.doItem(it) });
+    const mao = Mu.naMao(l.ficha), dz = Mu.temDourada(l.ficha), de = it => ({ id: String(it.id), nome: String(it.nome || '').trim() || 'Instrumento', on: !!mao && it.id === mao.id, inst: dz ? Mu.comDourada(Mu.doItem(it)) : Mu.doItem(it) });
     return { mao: mao ? de(mao) : null, todos: Mu.itensDe(l.ficha).map(de), s: Mu.ler(l.estado, ctx), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
   }
   // (lote 517) a classe Bardo na ficha (o id ou o nome da árvore): vale para jogador e NPC, mesmo sem instrumento ainda
@@ -22515,7 +22521,7 @@ const Nuvem = (() => {
     if (p.k === 'num') { const tk = Store.get('tokens', p.tok); if (tk && typeof floatDelta === 'function') floatDelta(tk, p.n, p.l || 'Vida'); return; }   // (lote 246)
     if (p.k === 'tela') { if (p.by !== eu && typeof Marcas !== 'undefined') depoisDoVoo(() => Marcas.tela(p.te)); return; }   // (lote 299)
     if (p.k === 'ge') { if (p.by !== eu && typeof GolpeEsp !== 'undefined') GolpeEsp.chegou(p); return; }      // (lote 454) o golpe especial
-    if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); if (Array.isArray(p.vr)) { ChefePoder.abre({ vr: p.vr.filter(z => Array.isArray(z) && z.every(isFinite)), r: Math.max(0.5, Math.min(6, Number(p.r) || 1)), c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined }); return; } App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, nt: /^[bzavrgcx]{1,6}$/.test(p.nt || '') ? p.nt : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } return; }   // (lote 246; lote 318: o golpe da arma)
+    if (p.k === 'fx') { if (p.by !== eu && App.habFx && isFinite(p.x0)) { const poe = () => { if (App.anim) UI.tiraFaixa(); if (Array.isArray(p.vr)) { ChefePoder.abre({ vr: p.vr.filter(z => Array.isArray(z) && z.every(isFinite)), r: Math.max(0.5, Math.min(6, Number(p.r) || 1)), c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined }); return; } App.habFx.push({ x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, r: p.r || 0, c: p.c, an: p.an, el: /^[A-Z]{3,8}$/.test(p.el || '') ? p.el : undefined, td: p.td === 'forca' ? 'forca' : undefined, np: p.np ? 1 : undefined, cad: Array.isArray(p.cad) ? p.cad.filter(z => Array.isArray(z) && isFinite(z[0]) && isFinite(z[1])).slice(0, 12) : undefined, cs: p.cs ? 1 : undefined, er: p.er ? 1 : undefined, nt: /^[bzavrgcxd]{1,6}$/.test(p.nt || '') ? p.nt : undefined, t0: performance.now(), seed: Math.random() * 6 }); if (App.habFx.length > 48) App.habFx.shift(); if (typeof Ataque !== 'undefined' && !p.np && (p.tk || p.er)) Ataque.fxChegou(p); Render.request(); }; if (p.an === 'erguer') poe(); else depoisDoVoo(poe); } return; }   // (lote 246; lote 318: o golpe da arma)
     if (p.by !== eu && isFinite(p.x) && isFinite(p.y)) { App.pings.push({ x: p.x, y: p.y, t0: performance.now(), c: p.c || '#e6ab4f', n: p.n || '' }); if (App.pings.length > 8) App.pings.shift(); Render.request(); }
   }
   // chegou uma mensagem de quem transmite (ou o pedido de um aparelho do mestre)
@@ -22922,7 +22928,7 @@ const Nuvem = (() => {
   function fxHab(f, by) {
     if (modo !== 'mestre') return;
     const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
-    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, cad: Array.isArray(f.cad) ? f.cad.slice(0, 12).map(z => [n(z[0]) || 0, n(z[1]) || 0]) : undefined, er: f.er ? 1 : undefined, nt: /^[bzavrgcx]{1,6}$/.test(f.nt || '') ? f.nt : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, vr: Array.isArray(f.vr) ? f.vr.slice(0, 60).map(z => [n(z[0]) || 0, n(z[1]) || 0, n(z[2]) || 0]) : undefined, cs: f.cs ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
+    porPing({ id: uid('fx'), k: 'fx', x0: n(f.x0), y0: n(f.y0), x1: n(f.x1), y1: n(f.y1), r: Math.min(6, Number(f.r) || 0), c: /^#[0-9a-f]{6}$/i.test(f.c || '') ? f.c : '#ffd27a', an: /^[a-z]{3,10}$/.test(f.an || '') ? f.an : 'tiro', el: /^[A-Z]{3,8}$/.test(f.el || '') ? f.el : undefined, td: f.td === 'forca' ? 'forca' : undefined, cad: Array.isArray(f.cad) ? f.cad.slice(0, 12).map(z => [n(z[0]) || 0, n(z[1]) || 0]) : undefined, er: f.er ? 1 : undefined, nt: /^[bzavrgcxd]{1,6}$/.test(f.nt || '') ? f.nt : undefined, cr: f.cr ? 1 : undefined, np: f.np ? 1 : undefined, vr: Array.isArray(f.vr) ? f.vr.slice(0, 60).map(z => [n(z[0]) || 0, n(z[1]) || 0, n(z[2]) || 0]) : undefined, cs: f.cs ? 1 : undefined, tk: typeof f.tk === 'string' ? f.tk.slice(0, 40) : undefined, by: by || 'mestre', cena: S.current }, false);   // (lote 318: er errou, cr crítico, tk o alvo)
   }
 
   // (lote 299) o clarão do raio e o tremor da cratera, na tela dos jogadores
@@ -75832,7 +75838,7 @@ const Partitura = (() => {
     const corpo = [];
     if (abre) {
       const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : isGM() ? 'Este bardo ainda não tem instrumento.' : 'Você ainda não tem instrumento. Peça um ao mestre.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
-      const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor', vez && modo !== 'troca' && (escolhe || p.ok), () => {
+      const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor' + (k === 'd' ? ' ouro' : ''), vez && modo !== 'troca' && (escolhe || p.ok), () => {
         if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(t, k, r.s); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
         const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(t, k, r.s); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
       }, 'Tocar a nota ' + M.nome(k).toLowerCase() + ': ' + M.ESTILOS[k], nota(k, 24), h('span', { text: M.nome(k) }))),
@@ -75898,7 +75904,7 @@ const OndasMusica = (() => {
   // as notas de uma habilidade que está sendo usada (a da ficha de quem usa)
   function notasDe(t, hab) {
     if (!t || !t.char || !hab) return ''; let l = []; try { l = Fichas.habilidades(t.char) || []; } catch (e) { return ''; } const id = String(hab.hid || hab.id || '').replace(/^(ed|od):/, ''), h = l.find(x => x.id === id && x.nt);
-    return h ? h.nt.join('') : '';
+    if (!h) return ''; const f = Fichas.get(t.char), m = (f && f.estado && f.estado.nt && f.estado.nt.m) || ''; return m && Mu().situacao(h.nt, [...m]).bate ? m : h.nt.join('');      // (com a dourada e a coringa que ele tocou)
   }
   return { nota, lancou, notasDe, vigia, novas };
 })();
