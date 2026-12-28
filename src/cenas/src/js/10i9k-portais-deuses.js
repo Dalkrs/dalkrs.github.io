@@ -165,7 +165,7 @@
 })();
 /* ---------------- (lote 469) onde duas corrupções se encontram ---------------- */
 const Fronteira = (() => {
-  const { h1, quad, disco, risco } = PortalKit, QUENTE = new Set(['infernal']), FRIO = new Set(['glacial', 'abissal']), VIVO = new Set(['carne', 'selva', 'micelio', 'enxame']), MORTO = new Set(['necrotico', 'vazio', 'dunas']);
+  const { h1, quad, disco, risco } = PortalKit, QUENTE = new Set(['infernal']), FRIO = new Set(['glacial', 'abissal']), VIVO = new Set(['carne', 'iroma', 'selva', 'micelio', 'enxame']), MORTO = new Set(['necrotico', 'vazio', 'dunas']);
   const tipo = (a, b) => { const tem = S => S.has(a) || S.has(b); if (tem(QUENTE) && tem(FRIO)) return 'vapor'; if (tem(QUENTE) && tem(VIVO)) return 'fogo'; if (tem(MORTO) && tem(VIVO)) return 'podre'; if (a === 'tempestade' || b === 'tempestade' || a === 'residuo' || b === 'residuo') return 'raio'; return 'briga'; };
   const NOME = { vapor: 'vapor', fogo: 'incêndio', podre: 'podridão', raio: 'faíscas', briga: 'choque' }, guarda = new Map();
   // os meios quadrados em que as duas estão empatadas, refeitos a cada segundo

@@ -168,7 +168,9 @@
     ["p:luaolho", "Lua do Olho", "um olho se abre e ele está lá"],
     ["p:pesadelo", "Pesadelo", "atravessa uma porta"],
     ["p:eco", "Eco de Volkhum'Pan", "vibra até ficar nítido"],
-    ["p:karvevas", "Dimensão de Karvevas", "está atrás de uma carta que vira"]]);
+    ["p:karvevas", "Dimensão de Karvevas", "está atrás de uma carta que vira"],
+    ["p:iroma", "Entranhas de Iroma", "é cuspido para fora, coberto de sangue"],
+    ["p:paranoia", "Paranoia de Karvevas", "a luz pisca, e ele está mais perto"]]);
   const MOVER = Object.freeze([['', 'Nada'], ['empurra', 'Empurra'], ['puxa', 'Puxa'], ['salta', 'Salta'], ['troca', 'Troca de lugar']]);
   const TESTES = Object.freeze([['', 'Sem teste'], ['vigor', 'Vigor (FOR ou VIT)'], ['candes', 'CAN ou DES'], ['FOR', 'FOR'], ['DES', 'DES'], ['VIT', 'VIT'], ['CAN', 'CAN'], ['AGI', 'AGI']]);
   const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
