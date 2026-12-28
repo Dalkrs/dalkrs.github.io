@@ -274,7 +274,7 @@ const Fichas = (() => {
     if (!t.resM) { const F = window.TC.ferimentos, q = sangramentoDa(l), v = F.limpo(q);
       if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
     // (lote 505) as notas da partitura, para a mesa ver em cima do token
-    { const e = l.estado && l.estado.nt, nt = ntLimpo(e && { l: Array.isArray(e.l) ? e.l.join('') : '', cb: e.cb }); if (JSON.stringify(nt) !== JSON.stringify(ntLimpo(t.nt))) p.nt = nt || undefined; }
+    { const e = l.estado && l.estado.nt, nt = ntLimpo(e && { l: Array.isArray(e.l) ? e.l.join('') : '', cb: e.cb, m: e.m, i: e.i }); if (JSON.stringify(nt) !== JSON.stringify(ntLimpo(t.nt))) p.nt = nt || undefined; }
     return Object.keys(p).length ? p : null;
   }
   const falta = t => !!remendo(t);
@@ -1233,7 +1233,7 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
-    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) est.nt = Mu.lancar(h, Mu.ler(e, ctx)); }      // (lote 505) as notas gastas na música
+    { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const m = h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, Mu.ler(e, ctx)), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     P.gravar(charId, { estado: est });

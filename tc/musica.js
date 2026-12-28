@@ -138,6 +138,56 @@
   const casa = (k, px, cls) => { const n = info(k); return n ? '<span class="mus-n' + (cls ? ' ' + cls : '') + '" style="--mc:' + n[2] + '" title="' + n[1] + '">' + icone(k, px || 20) + '</span>' : '<span class="mus-n vazia' + (cls ? ' ' + cls : '') + '"></span>'; };
   const linha = (l, px, ate) => { const s = seq(l, true), out = s.map(k => casa(k, px)); for (let i = s.length; i < (ate || 0); i++) out.push(casa('', px)); return '<span class="mus-l" role="img" aria-label="' + (texto(s) || 'sem notas') + '">' + out.join('') + '</span>'; };
 
+  /* ---------- o som ---------- (lote 518) cada cor toca num estilo, montado na hora com o WebAudio, sem arquivo nenhum:
+     branca calma, amarela alegre, azul ópera, vermelha rock, roxa punk, verde reggae, cinza melancólica. Todas em dó maior e lá menor,
+     para qualquer sequência combinar. Segue o volume dos sons do jogo (TinySom). PASSO: os segundos entre uma nota e a outra na música. */
+  const ESTILOS = Object.freeze({ b: 'calma', a: 'alegre', z: 'ópera', v: 'rock', r: 'punk', g: 'reggae', c: 'melancólica', x: 'brilho' }), PASSO = 0.55;
+  const HZ = n => 440 * Math.pow(2, (n - 69) / 12);
+  function mesaDeSom(a, vol) {
+    const m = a.createGain(), cp = a.createDynamicsCompressor(), eco = a.createConvolver(), vai = a.createGain(), n = Math.floor(a.sampleRate * 1.5), buf = a.createBuffer(2, n, a.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+    m.gain.value = vol; cp.threshold.value = -14; cp.ratio.value = 4; eco.buffer = buf; vai.gain.value = 0.5; vai.connect(eco); eco.connect(cp); cp.connect(m); m.connect(a.destination);
+    const rb = a.createBuffer(1, a.sampleRate, a.sampleRate), rd = rb.getChannelData(0); for (let i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+    const curva = q => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 511.5 - 1) * q); return c; };
+    return { a, m, cp, vai, rb, curvas: { v: curva(9), r: curva(28) } };
+  }
+  function tocaNota(M, k, t, L) {
+    const a = M.a, sai = (v, eco) => { const g = a.createGain(); g.gain.value = v; g.connect(M.cp); if (eco) { const e = a.createGain(); e.gain.value = eco; g.connect(e); e.connect(M.vai); } return g; };
+    const env = (t0, at, pico, dur, para) => { const g = a.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(pico, t0 + at); g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(at + 0.02, dur)); g.connect(para); return g; };
+    const osc = (tp, f, t0, dur, para, det) => { const o = a.createOscillator(); o.type = tp; o.frequency.setValueAtTime(f, t0); if (det) o.detune.value = det; o.connect(para); o.start(t0); o.stop(t0 + dur + 0.05); return o; };
+    const filtro = (tp, f, q, para) => { const x = a.createBiquadFilter(); x.type = tp; x.frequency.value = f; x.Q.value = q; x.connect(para); return x; };
+    const chia = (t0, dur, v, f, tp, para) => { const s = a.createBufferSource(); s.buffer = M.rb; s.connect(filtro(tp || 'highpass', f, 0.8, env(t0, 0.003, v, dur, para))); s.start(t0, (t0 * 7) % 0.5); s.stop(t0 + dur + 0.03); };
+    const bumbo = (t0, v, para) => { const o = osc('sine', 150, t0, 0.2, env(t0, 0.004, v, 0.2, para)); o.frequency.exponentialRampToValueAtTime(46, t0 + 0.13); };
+    const caixa = (t0, v, para) => { chia(t0, 0.13, v, 1500, 'highpass', para); osc('triangle', 190, t0, 0.09, env(t0, 0.003, v * 0.8, 0.09, para)); };
+    // o acorde de guitarra: a nota, a quinta e a oitava, sujas
+    const guitarra = (cv, corte, para) => { const lp = filtro('lowpass', corte, 0.7, para), w = a.createWaveShaper(); w.curve = M.curvas[cv]; w.connect(filtro('highpass', 90, 0.7, lp)); return (n, t0, dur, v) => { const e = env(t0, 0.005, v, dur, w); for (const [q, d] of [[0, -6], [0, 6], [7, -4], [12, 5]]) osc('sawtooth', HZ(n + q), t0, dur, e, d); }; };
+    if (k === 'b') { const s = sai(0.66, 0.7); [60, 67, 72, 76, 79].forEach((n, i) => { const t0 = t + i * 0.09, d = L * 1.5; osc('sine', HZ(n), t0, d, env(t0, 0.09, 0.3, d, s)); osc('triangle', HZ(n), t0, d * 0.6, env(t0, 0.03, 0.09, d * 0.6, s)); }); }
+    else if (k === 'a') { const s = sai(1.5, 0.15); [[79, 0], [83, 0.1], [86, 0.2], [83, 0.3], [91, 0.4]].forEach(([n, d]) => { osc('triangle', HZ(n), t + d, 0.24, env(t + d, 0.004, 0.42, 0.24, s)); osc('sine', HZ(n + 12), t + d, 0.09, env(t + d, 0.003, 0.2, 0.09, s)); osc('triangle', HZ(n - 24), t + d, 0.14, env(t + d, 0.004, 0.22, 0.14, s)); }); for (const d of [0.1, 0.3]) { chia(t + d, 0.05, 0.4, 1100, 'bandpass', s); chia(t + d + 0.015, 0.07, 0.35, 1300, 'bandpass', s); } }
+    else if (k === 'z') {      // a voz: o som passa pelos formantes do "a", com vibrato que cresce
+      const s = sai(0.4, 0.8), d = L * 1.15, g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.12); g.gain.linearRampToValueAtTime(0.6, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d); g.connect(s);
+      const F = [[850, 7, 1], [1200, 8, 0.7], [2900, 9, 0.4], [3900, 9, 0.18]].map(([f, q, v]) => { const x = a.createGain(); x.gain.value = v; x.connect(g); return filtro('bandpass', f, q, x); }), vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 5.8; vg.gain.setValueAtTime(4, t); vg.gain.linearRampToValueAtTime(42, t + d * 0.6); vib.connect(vg); vib.start(t); vib.stop(t + d + 0.05);
+      for (const [n, dt, v] of [[81, -7, 1], [81, 7, 1], [69, 0, 0.8], [76, 4, 0.5]]) { const m = a.createGain(); m.gain.value = v; F.forEach(f => m.connect(f)); const o = osc('sawtooth', HZ(n - 5), t, d, m, dt); o.frequency.setValueAtTime(HZ(n - 5), t + 0.08); o.frequency.exponentialRampToValueAtTime(HZ(n), t + 0.24); vg.connect(o.detune); }
+    } else if (k === 'g') {      // o baixo no tempo e o acorde curto no contratempo, com eco
+      const s = sai(0.62, 0.12), u = 0.17, ac = (t0, v) => { const e = env(t0, 0.005, v, 0.1, filtro('lowpass', 2600, 1, s)); for (const n of [67, 71, 74]) { osc('square', HZ(n), t0, 0.1, e); osc('sawtooth', HZ(n), t0, 0.1, e, 8); } };
+      [[43, 0], [43, 1.5], [47, 2]].forEach(([n, i]) => { const e = env(t + i * u, 0.012, 0.75, 0.26, s); osc('sine', HZ(n), t + i * u, 0.26, e); osc('triangle', HZ(n), t + i * u, 0.2, e); }); for (const [i, v] of [[1, 0.2], [3, 0.2], [4.5, 0.09], [6, 0.04]]) ac(t + i * u, v); chia(t + u, 0.03, 0.18, 6000, 'highpass', s); chia(t + 3 * u, 0.03, 0.18, 6000, 'highpass', s); caixa(t + 2 * u, 0.22, s);
+    } else if (k === 'v') { const s = sai(0.36, 0.18), G = guitarra('v', 3000, sai(0.24, 0.2)); G(45, t, 0.13, 0.5); G(45, t + 0.15, 0.13, 0.5); G(48, t + 0.3, Math.max(0.5, L * 0.95), 0.6); bumbo(t, 1, s); bumbo(t + 0.15, 0.7, s); caixa(t + 0.3, 0.75, s); chia(t + 0.3, 0.5, 0.14, 5000, 'highpass', s); }
+    else if (k === 'r') { const s = sai(0.42, 0.05), G = guitarra('r', 5200, sai(0.22, 0.04)), u = 0.083; [50, 50, 50, 50, 53, 53, 55, 55].forEach((n, i) => G(n, t + i * u, i === 7 ? 0.2 : 0.075, 0.6)); for (let i = 0; i < 8; i++) (i % 2 ? caixa : bumbo)(t + i * u, i % 2 ? 0.65 : 0.8, s); }
+    else if (k === 'c') { const s = sai(1.0, 0.8), d = L * 1.5, lp = filtro('lowpass', 900, 0.8, s), e = env(t, 0.2, 0.2, d, lp); for (const n of [45, 52]) { osc('sawtooth', HZ(n), t, d, e, -5); osc('sawtooth', HZ(n), t, d, e, 6); } [[76, 0], [74, 0.26], [72, 0.52]].forEach(([n, q]) => { osc('triangle', HZ(n - 12), t + q, d - q, env(t + q, 0.02, 0.34, d - q, s)); osc('sine', HZ(n), t + q, 0.5, env(t + q, 0.01, 0.12, 0.5, s)); }); }
+    else { const s = sai(1.1, 0.6); [84, 88, 91, 96, 100].forEach((n, i) => osc('sine', HZ(n), t + i * 0.055, 0.6, env(t + i * 0.055, 0.005, 0.3, 0.6, s))); }
+  }
+  // a música inteira num contexto de áudio (também serve para gravar fora do ar)
+  function compor(a, l, vol, t0) { const M = mesaDeSom(a, vol), s = seq(l, true); s.forEach((k, i) => tocaNota(M, k, t0 + i * PASSO, i === s.length - 1 ? 1.15 : 0.7)); return M; }
+  let falante = null; const tocados = [];
+  function som(l) {
+    const s = seq(l, true); if (!s.length) return false;
+    try {
+      const T = root.TinySom || (root.top && root.top.TinySom), p = T && T.pref ? T.pref() : null; if (!p || !p.on || !(p.vol > 0)) return false;
+      const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return false; falante = falante || new AC(); if (falante.state === 'suspended') falante.resume();
+      const M = compor(falante, s, Math.min(0.85, p.vol * 2.2), falante.currentTime + 0.03); setTimeout(() => { try { M.m.disconnect(); } catch (e) { /* já saiu */ } }, (s.length * PASSO + 4) * 1000);
+      tocados.push(s.join('')); if (tocados.length > 20) tocados.shift(); return true;
+    } catch (e) { return false; }
+  }
+
   /* ---------- as telas de editar ---------- (o instrumento no item; a sequência na habilidade) */
   const CSS = '.mus-l{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.mus-n{display:inline-grid;place-items:center;padding:3px;box-sizing:content-box;background:color-mix(in srgb,var(--mc,#888) 55%,#20242c);border:2px solid var(--mc,#888)}.mus-n.vazia{width:20px;height:20px;background:#0003;border:2px dashed #8886}'
     + '.mus-ed{display:grid;gap:10px;padding:12px;border:2px solid var(--line,#8886)}.mus-ed .mus-q{font-weight:700}.mus-ch{display:flex;flex-wrap:wrap;gap:6px}.mus-b{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 11px;font:inherit;color:inherit;background:transparent;border:2px solid var(--line,#8886);cursor:pointer;text-align:left}.mus-b small{display:block;opacity:.75}.mus-b.on{border-color:var(--mc,#e6ab4f);background:color-mix(in srgb,var(--mc,#e6ab4f) 22%,transparent)}.mus-b:focus-visible{outline:3px solid #4fc3d6;outline-offset:2px}.mus-b:disabled{opacity:.45;cursor:default}.mus-ef{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center}.mus-ef input{font:inherit;min-width:0;width:100%;box-sizing:border-box;padding:7px 9px}';
@@ -152,7 +202,7 @@
     const poe = p => { i = instrumento(Object.assign({}, i, p)); mudar(i); manter(caixa, pinta); };
     function pinta() {
       const box = el(d, 'div', 'mus-ed'), q = t => el(d, 'span', 'mus-q', t), ch = l => { const c = el(d, 'div', 'mus-ch'); l.forEach(x => c.appendChild(x)); return c; };
-      box.append(q('Que notas ele toca?'), ch(NOTAS.map(n => botao(d, casa(n[0], 20) + '<span>' + n[1] + '<small>' + n[4] + '</small></span>', i.c.includes(n[0]), () => poe({ c: i.c.includes(n[0]) ? i.c.filter(k => k !== n[0]) : i.c.concat([n[0]]) }), { cor: n[2], d: 'c' + n[0] }))),
+      box.append(q('Que notas ele toca?'), ch(NOTAS.map(n => botao(d, casa(n[0], 20) + '<span>' + n[1] + '<small>' + n[4] + '</small></span>', i.c.includes(n[0]), () => { if (!i.c.includes(n[0])) som([n[0]]); poe({ c: i.c.includes(n[0]) ? i.c.filter(k => k !== n[0]) : i.c.concat([n[0]]) }); }, { cor: n[2], d: 'c' + n[0] }))),
         q('Quantas notas por vez?'), ch([1, 2, 3, 4, 5, 6].map(n => botao(d, String(n), i.n === n, () => poe({ n }), { d: 'n' + n }))),
         q('O que gasta para tocar?'), ch(GASTOS.map(g => botao(d, '<span>' + g[1] + '<small>' + g[2] + '</small></span>', i.g === g[0], () => poe({ g: g[0] }), { d: 'g' + g[0] }))),
         q('Mecânica especial'), ch(ESPECIAIS.map(s => botao(d, '<span>' + s[1] + (s[2] ? '<small>' + s[2] + '</small>' : '') + '</span>', i.e === s[0], () => poe({ e: s[0] }), { d: 'e' + s[0] }))));
@@ -169,14 +219,14 @@
     function pinta() {
       const box = el(d, 'div', 'mus-ed'), ch = l => { const c = el(d, 'div', 'mus-ch'); l.forEach(x => c.appendChild(x)); return c; };
       box.append(el(d, 'div', '', linha(nt, 26, MAX)),
-        ch(NOTAS.map(n => botao(d, casa(n[0], 20) + '<span>' + n[1] + '</span>', false, () => { if (nt.length < MAX) { nt.push(n[0]); poe(); } }, { cor: n[2], d: 'p' + n[0], off: nt.length >= MAX })).concat([botao(d, 'Apagar a última', false, () => { nt.pop(); poe(); }, { d: 'del', off: !nt.length })])));
+        ch(NOTAS.map(n => botao(d, casa(n[0], 20) + '<span>' + n[1] + '</span>', false, () => { if (nt.length < MAX) { nt.push(n[0]); som([n[0]]); poe(); } }, { cor: n[2], d: 'p' + n[0], off: nt.length >= MAX })).concat([botao(d, 'Apagar a última', false, () => { nt.pop(); poe(); }, { d: 'del', off: !nt.length }), botao(d, 'Ouvir', false, () => som(nt), { d: 'ouvir', off: !nt.length })])));
       if (nt.length) box.append(el(d, 'span', 'mus-q', 'Depois de lançar, o que fica na partitura?'), ch([0].concat(nt.map((_, i) => i + 1)).map(n => botao(d, n === 0 ? 'Nada' : n === nt.length ? 'Tudo' : n === 1 ? 'A última nota' : 'As últimas ' + n, nf === n, () => { nf = n; poe(); }, { d: 'k' + n }))));
       caixa.replaceChildren(box);
     }
     pinta();
   }
 
-  const API = { MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
+  const API = { ESTILOS, PASSO, compor, som, tocados, MAX, PRONTOS, NOTAS, GASTOS, ESPECIAIS, FORMAS, info, nome, seq, texto, instrumento, textoInst, doItem, itensDe, naMao, ler, podeTocar, tocar, apagar, podeEspecial, especial, situacao, trava, lancar, icone, casa, linha, estilo, editorInst, editorSeq };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') { window.TC = window.TC || {}; window.TC.musica = API; }
 })(typeof window !== 'undefined' ? window : this);

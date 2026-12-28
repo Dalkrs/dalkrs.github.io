@@ -4,16 +4,10 @@
    cima do token (t.nt). As contas são de TC.musica; o que foi tocado fica na ficha (estado.nt) até o fim da luta. */
 const Partitura = (() => {
   const Mu = () => window.TC && window.TC.musica;
-  const TOM = { b: 523.25, z: 392, a: 587.33, v: 329.63, r: 440, g: 659.25, c: 261.63, x: 783.99 };
   let el = null, dando = null, aberta = null, modo = null, ass = '', esperando = null;      // modo: 'troca' (escolhendo a nota que muda) ou o lugar dela
   const falas = new Map();
-  let ac = null;
-  function som(k) {
-    try { const S = window.TinySom || (window.top && window.top.TinySom), p = S && S.pref ? S.pref() : null; if (!p || !p.on || !TOM[k]) return;
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime;
-      for (const [m, v, d] of [[1, 0.5, 0.7], [2, 0.16, 0.4]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = TOM[k] * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * p.vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.05); }
-    } catch (e) { /* sem som */ }
-  }
+  // (lote 518) o som e as ondas de cada nota: 10i5c-ondas.js. s: a partitura já com ela
+  const som = (t, k, s) => OndasMusica.nota(t, k, s.l.join(''));
   // a mesa lê o que foi tocado: as notas seguidas viram uma linha só
   function falar(t, titulo) { try { const T = window.TC && window.TC.ponte; if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: '', total: null, char: t.char || null, oculto: !!(t.hidden || t.showName === false), dd: [] }); } catch (e) { /* sem a mesa */ } }
   function tocou(t, inst, k, acao, ef) {
@@ -79,10 +73,10 @@ const Partitura = (() => {
     if (abre) {
       const escolhe = typeof modo === 'number', aviso = !i ? (m.todos.length ? 'Pegue um instrumento.' : isGM() ? 'Este bardo ainda não tem instrumento.' : 'Você ainda não tem instrumento. Peça um ao mestre.') : !vez ? 'Espere o seu turno para tocar.' : modo === 'troca' ? 'Clique na nota que vai mudar.' : escolhe ? 'Agora, a cor nova.' : !p.ok ? p.falta : p.acao ? 'Tocar agora gasta 1 ação.' : cx.cb ? `Falta${i.n - s.n % i.n === 1 ? '' : 'm'} ${i.n - s.n % i.n} nota${i.n - s.n % i.n === 1 ? '' : 's'} nesta vez.` : 'Fora da luta: toque à vontade.';
       const toca = i ? h('div', { class: 'ptt-toca' }, i.c.map(k => bt('t' + k, 'ptt-cor', vez && modo !== 'troca' && (escolhe || p.ok), () => {
-        if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(k); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
-        const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(k); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
-      }, 'Tocar a nota ' + M.nome(k).toLowerCase(), nota(k, 24), h('span', { text: M.nome(k) }))),
-        ['troca', 'coringa', 'repete'].includes(i.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo != null), () => { if (i.e === 'troca') { modo = modo == null ? 'troca' : null; render(Store.scene(), true); return; } const r = M.especial(i, s); if (r.ok) { const k = r.s.l[r.s.l.length - 1]; som(k); falar(t, `${tokName(t)} ${i.e === 'repete' ? 'repetiu a nota ' + M.nome(k).toLowerCase() : 'tocou uma nota coringa'} (${m.mao.nome}).`); grava(t, r.s); } }, pe.falta || M.ESPECIAIS.find(x => x[0] === i.e)[2], modo != null ? 'Cancelar' : M.ESPECIAIS.find(x => x[0] === i.e)[1]) : null) : null;
+        if (escolhe) { const r = M.especial(i, s, modo, k); if (r.ok) { som(t, k, r.s); falar(t, `${tokName(t)} trocou uma nota: ${M.nome(k).toLowerCase()}.`); grava(t, r.s); } return; }
+        const r = M.tocar(i, s, k); if (!r.ok) { UI.toast(r.falta, { key: 'partitura' }); return; } som(t, k, r.s); tocou(t, m.mao.nome, k, r.acao, r.ef); grava(t, r.s);
+      }, 'Tocar a nota ' + M.nome(k).toLowerCase() + ': ' + M.ESTILOS[k], nota(k, 24), h('span', { text: M.nome(k) }))),
+        ['troca', 'coringa', 'repete'].includes(i.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo != null), () => { if (i.e === 'troca') { modo = modo == null ? 'troca' : null; render(Store.scene(), true); return; } const r = M.especial(i, s); if (r.ok) { const k = r.s.l[r.s.l.length - 1]; som(t, k, r.s); falar(t, `${tokName(t)} ${i.e === 'repete' ? 'repetiu a nota ' + M.nome(k).toLowerCase() : 'tocou uma nota coringa'} (${m.mao.nome}).`); grava(t, r.s); } }, pe.falta || M.ESPECIAIS.find(x => x[0] === i.e)[2], modo != null ? 'Cancelar' : M.ESPECIAIS.find(x => x[0] === i.e)[1]) : null) : null;
       corpo.push(h('div', { class: 'ptt-lin' }, m.todos.length ? h('label', { class: 'ptt-inst' }, h('span', { text: 'Na mão' }), h('select', { 'data-ptt': 'inst', disabled: !vez || esperando === t.id ? true : null, onchange: ev => trocar(t, ev.target.value) }, m.mao ? null : h('option', { value: '', text: 'nenhum', selected: true }), m.todos.map(x => h('option', { value: x.id, text: x.nome, selected: x.on ? true : null })))) : null, toca, h('span', { class: 'ptt-av', role: 'status', text: esperando === t.id ? 'Esperando o mestre dizer o custo da troca.' : aviso })));
       /* (lote 517) o mestre dá um instrumento ali mesmo */
       if (isGM() && (!m.todos.length || dando === t.id)) corpo.push(h('div', { class: 'ptt-dar' }, h('span', { text: 'Dar um instrumento:' }), M.PRONTOS.map(([nm, x]) => bt('dar-' + nm, 'ptt-pr', true, () => { const r = Fichas.darInstrumento(t.char, nm, x); dando = null; modo = null; if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'partitura' }); UI.toast(`${tokName(t)} ganhou: ${nm}. Para mudar as notas, abra a ficha, em Itens.`, { key: 'partitura', long: true, action: 'Desfazer', run: () => { r.desfazer(); render(Store.scene(), true); } }); PainelBarras.render(); render(Store.scene(), true); }, M.textoInst(x), h('b', { text: nm }), h('span', { class: 'ptt-seq' }, x.c.map(k => nota(k, 14)))))));
@@ -101,7 +95,7 @@ const Partitura = (() => {
   function desenhar(c, t, sc, px) {
     const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null; if (!t.nt || (t.nt.cb || null) !== cb) return;
     const s = t.size * sc.cell, q = clamp(s * 0.26, 11 * px, 20 * px), L = [...t.nt.l], w = L.length * (q + 2 * px) + 4 * px, x0 = t.x + s / 2 - w / 2, y0 = t.y - q - (t.barVis !== 'none' && (t.bars || []).some(b => b.on) ? 30 : 9) * px;
-    c.save(); c.fillStyle = '#16191f'; c.fillRect(x0 - px, y0 - px, w + 2 * px, q + 6 * px); c.fillStyle = '#e8d6a8'; c.fillRect(x0, y0, w, q + 4 * px);
+    if (!t.nt.l) return; c.save(); c.fillStyle = '#16191f'; c.fillRect(x0 - px, y0 - px, w + 2 * px, q + 6 * px); c.fillStyle = '#e8d6a8'; c.fillRect(x0, y0, w, q + 4 * px);
     c.fillStyle = 'rgba(60,40,20,.35)'; for (let i = 0; i < 4; i++) c.fillRect(x0, y0 + (i + 1) * (q + 4 * px) / 5, w, Math.max(px, 0.6));
     c.imageSmoothingEnabled = false; L.forEach((k, i) => { const im = img(k); if (im) c.drawImage(im, x0 + 3 * px + i * (q + 2 * px), y0 + 2 * px, q, q); });
     c.restore();

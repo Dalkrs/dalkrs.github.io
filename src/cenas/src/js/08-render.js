@@ -1457,7 +1457,7 @@ const Render = (() => {
       const R0 = C * (f.r ? Math.max(0.8, f.r) : 0.9) * (f.cs ? 0.45 + Math.min(1, age * 1.6) * 0.75 : 1);      // (lote 399) a área que cresce depois dos dados
       // (lote 426) os golpes novos moram no 06f-golpes.js
       if (Explosoes.tem(an)) { try { Explosoes.desenhar(ctx, an, { ms: now - f.t0, C, q, sq, tx, ty, R0, seed: f.seed || 1, f, parado: still }); } catch (e) { /* enfeite */ } ctx.globalAlpha = 1; continue; }      // (lote 498)
-      if (Golpes.tem(an)) { try { Golpes.desenhar(ctx, an, { now, age, C, q, sq, x0: f.x0, y0: f.y0, x1: f.x1, tx, ty, R0, seed: f.seed || 1, cor, er: f.er, np: f.np, parado: still }); } catch (e) { /* enfeite */ } continue; }
+      if (Golpes.tem(an)) { try { Golpes.desenhar(ctx, an, { now, age, C, q, sq, x0: f.x0, y0: f.y0, x1: f.x1, tx, ty, R0, seed: f.seed || 1, cor, er: f.er, np: f.np, nt: f.nt, parado: still }); } catch (e) { /* enfeite */ } continue; }
       // ---- o voo ----
       if (voa && age < voo && !still) {
         const k = age / voo, ang = Math.atan2(ty - f.y0, tx - f.x0);

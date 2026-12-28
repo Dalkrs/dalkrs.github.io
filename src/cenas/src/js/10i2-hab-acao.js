@@ -301,8 +301,8 @@ passos();
       const [x1, y1] = alvo ? centro(alvo, sc) : [pl.x, pl.y];
       const longe = Math.hypot(x1 - x0, y1 - y0) > sc.cell * 0.6;
       const Hb = window.TC && window.TC.habilidades;
-      const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro';
-      const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an };
+      const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro', notas = OndasMusica.notasDe(de, pl.hab);
+      const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an: notas && !pl.hab.an ? 'ondas' : an }; if (notas) f.nt = notas;      // (lote 518) a música sai em ondas, nas cores das notas
       if (ex && ex.cs) f.cs = 1;      // (lote 399) a área cresce
       if (ex && ex.er) {              // (lote 399) errou: a magia passa de raspão, um pouco para o lado do alvo
         const ang = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, d = sc.cell * 0.95, lado = Math.random() < 0.5 ? 1 : -1;

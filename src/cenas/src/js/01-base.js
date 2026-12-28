@@ -584,7 +584,9 @@ function kitLimpo(k) {
   return { n: String(k.n || 'Itens').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Itens', tab, l, r: num(k.r, 0, 6), e: num(k.e, 0, 6) };
 }
 // (lote 505) a partitura do bardo em cima do token: l as notas (letras de TC.musica; x a coringa), cb o combate delas
-const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcx]{1,6}$/.test(n.l) ? { l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null } : null);
+// (lote 518) m: a última música lançada, e i: qual foi (muda a cada vez), para todos ouvirem e verem as ondas
+const ntMus = n => (/^[bzavrgcx]{1,6}$/.test(n.m || '') && typeof n.i === 'string' && n.i ? { m: n.m, i: n.i.slice(0, 24) } : null);
+const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcx]{0,6}$/.test(n.l) && (n.l || ntMus(n)) ? Object.assign({ l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }, ntMus(n)) : null);
 /* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
    tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
    token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
