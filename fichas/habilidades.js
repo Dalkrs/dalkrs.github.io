@@ -261,6 +261,26 @@ window.FichasHabs = (() => {
   }
 
   /* o5.acao (lote 432): a habilidade é a ação de uma invocação ou de um monstro — sem dono, custo nem graus */
+  /* (lote 525) O criador ocupa a tela inteira: a janela sem margem e, dentro do site, a moldura das Fichas por cima do menu
+     (classe .tela-toda no iframe, tirada quando a última janela fecha). O botão "Tela cheia" esconde também o navegador; quem
+     usa uma vez já abre assim da próxima (guardado no aparelho). */
+  const K_CHEIA = 'tc:criadorCheia'; let cheiaMinha = false;
+  const molduras = () => { const l = []; try { for (let w = window; w !== w.parent && w.frameElement; w = w.parent) l.push(w.frameElement); } catch (_) { /* outro site */ } return l; };
+  const docCheia = () => { const l = molduras(); return l.length ? l[l.length - 1].ownerDocument : document; };
+  function telaToda(m) {
+    m.classList.add('wz-tela'); molduras().forEach(f => f.classList.add('tela-toda'));
+    const D = docCheia(), R = D.documentElement, pode = !!(D.fullscreenEnabled && R.requestFullscreen), lembrar = v => { try { if (v) localStorage.setItem(K_CHEIA, '1'); else localStorage.removeItem(K_CHEIA); } catch (_) { /* sem guardar */ } };
+    const b = document.createElement('button'), x = q(m, '[data-jx]'); b.type = 'button'; b.className = 'mini'; b.dataset.cheia = '1'; b.style.marginLeft = 'auto'; b.hidden = !pode; x.style.marginLeft = pode ? '0' : 'auto'; x.before(b);
+    const rot = () => { b.textContent = D.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; b.title = D.fullscreenElement ? 'Mostra o navegador de novo' : 'Esconde também as abas e a barra do navegador'; };
+    const entra = () => R.requestFullscreen().then(() => { cheiaMinha = true; }).catch(() => { /* o navegador não deixou */ });
+    b.onclick = () => { if (D.fullscreenElement) { lembrar(false); cheiaMinha = false; D.exitFullscreen().catch(() => {}); } else { lembrar(true); entra(); } };
+    rot(); D.addEventListener('fullscreenchange', rot);
+    try { if (pode && !D.fullscreenElement && localStorage.getItem(K_CHEIA)) entra(); } catch (_) { /* sem guardar */ }
+    const ob = new MutationObserver(() => {
+      if (m.isConnected) return; ob.disconnect(); D.removeEventListener('fullscreenchange', rot); if (document.querySelector('.wz-tela')) return;
+      molduras().forEach(f => f.classList.remove('tela-toda')); if (cheiaMinha && D.fullscreenElement) D.exitFullscreen().catch(() => {}); cheiaMinha = false;
+    }); ob.observe(document.body, { childList: true });
+  }
   function editor(pc, h0, aoSalvar, naBib, o5) {
     const ex = X(), Hh = H(); if (!ex || !Hh) return;
     const ACAO = !!(o5 && o5.acao), PS0 = ACAO ? PASSOS.filter(x => !['dono', 'custo', 'graus'].includes(x[0])) : PASSOS;
@@ -813,6 +833,7 @@ window.FichasHabs = (() => {
         <div class="modalacts wz-pe"><button type="button" data-wzvolta>← Voltar</button><span style="margin-left:auto;display:flex;gap:8px">
           ${h0 ? '<button type="button" data-hok2>Salvar já</button>' : ''}<button type="button" class="primary" data-wzvai>Próximo →</button></span></div>
       </div>`, 860);
+    telaToda(m);      // (lote 525)
     const v = s => q(m, s);
 
     function pintarLado() {
@@ -841,7 +862,7 @@ window.FichasHabs = (() => {
         const ruim = st.ef.has('dano') || st.ef.has('mover') || (st.ef.has('cond') && st.c.some(c => !BUFFS.includes(c[0])));
         st.m = ruim ? 'alvo' : 'si'; if (st.m === 'si' && (st.f === 'line' || st.f === 'cone')) st.f = '';
       }
-      vistos.add(PS[passo][0]); pintar(); v('[data-wzcorpo]').scrollTop = 0;
+      vistos.add(PS[passo][0]); pintar(); v('[data-wzcorpo]').scrollTop = 0; v('.wz-meio').scrollTop = 0; { const o = v('.wz-p.on'); if (o) o.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     }
     const NUM = {
       al: [() => st.al, n => { st.al = n; }, 1, 30], r: [() => st.r, n => { st.r = n; }, 1, 10], mx: [() => st.mx, n => { st.mx = n; }, 0, 20],

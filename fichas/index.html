@@ -2183,6 +2183,22 @@ html.modo-hab #tab-oficina{display:block!important}
 /* (lote 412) os atributos herdados e os ataques da invocação */
 .wz-herda { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .wz-herda-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line, #3334); border-radius: 8px; }
+/* (lote 525) o criador de habilidades na tela inteira: só o miolo rola; os passos e os botões ficam sempre à vista */
+.modal.wz-tela { padding: 0; overflow: hidden; background: var(--panel); }
+.wz-tela > .sheet { max-width: none !important; width: 100%; height: 100vh; height: 100dvh; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.wz-tela > .sheet > .hd { padding: 6px 16px; flex: none; }
+.wz-tela > .sheet > .bd { flex: 1; min-height: 0; padding: 8px 16px 10px; display: flex; flex-direction: column; }
+.wz-tela .wz { flex: 1; min-height: 0; gap: 8px; }
+.wz-tela .wz-passos { flex: none; padding-bottom: 6px; } .wz-tela .wz-p { font-size: 14px; padding: 3px 10px 3px 3px; }
+.wz-tela .wz-meio { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.wz-tela .wz-corpo { max-height: none; min-height: 0; height: 100%; box-sizing: border-box; padding-right: 10px; }
+.wz-tela .wz-lado { position: static; overflow: auto; align-self: start; max-height: 100%; box-sizing: border-box; }
+.wz-tela .modalacts { flex: none; margin-top: 0; padding-top: 8px; border-top: 1px solid var(--line-2, #333a46); } .wz-tela .wz-pe button { min-height: 42px; font-size: 16px; padding-inline: 20px; }
+.wz-tela .wz-q { font-size: 20px; } .wz-tela .wz-ajuda { font-size: 15px; } .wz-tela .wz-card b { font-size: 16px; } .wz-tela .wz-card span { font-size: 14px; } .wz-tela .wz-rot { font-size: 14px; }
+@media (min-width: 1200px) { .wz-tela .wz-herda { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; } .wz-tela .wz-herda-l { margin: 0; } }
+.wz-tela > .sheet > .hd .mini { font-size: 14px; min-height: 30px; padding-inline: 12px; }
+.wz-tela .wz-nome { font-size: 22px; } .wz-tela .wz-desc { font-size: 16px; }
+@media (max-width: 720px) { .wz-tela .wz-meio { display: block; overflow: auto; } .wz-tela .wz-corpo { height: auto; overflow: visible; } .wz-tela .wz-lado { margin-bottom: 10px; max-height: none; } .wz-tela .wz-passos { flex-wrap: nowrap; overflow-x: auto; } .wz-tela .wz-p span { white-space: nowrap; } }
 .wz-herda-l > b { min-width: 118px; }
 .wz-res:empty { display: none; }
 .wz-res { padding: 3px 9px; border: 1px solid var(--accent, #e6ab4f); font-size: 14px; } .wz-res b { font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -2288,7 +2304,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/balanca.js?v=2"></script>
-<script src="habilidades.js?v=51"></script>
+<script src="habilidades.js?v=52"></script>
 <script src="balanca.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
