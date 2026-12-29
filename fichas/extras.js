@@ -379,6 +379,7 @@ const FichasExtras = (() => {
       </select></label>` : '';
     return `<div class="ited">
       ${R ? `<div class="itcab">${selTipo}${htmlNiveis(it, k, lv)}</div>` : ''}
+      ${it.tipo === 'baralho' ? `<div class="itinst"><span class="eyebrow">As regras do baralho</span><div data-itbar="${esc(it.id)}"></div></div>` : ''}
       ${it.tipo === 'instrumento' ? `<div class="itinst"><span class="eyebrow">As notas do instrumento</span><div data-itinst="${esc(it.id)}"></div></div>` : ''}
       ${htmlRegra(it, pc)}
       <div class="itgrupos">
@@ -552,6 +553,7 @@ const FichasExtras = (() => {
       ${req ? `<div class="itreqlinha"><span class="ittroca itreq ${semEfeito ? 'falta' : ''}" title="${semEfeito ? 'Sem efeito: só vale com ' + esc(req) + ' equipado' : 'Só funciona com ' + esc(req)}">${LIGA_SVG}<span>${semEfeito ? 'sem efeito · ' : 'com '}${esc(req)}</span></span></div>` : ''}
       ${typeof it.pilha === 'number' && !(RE() && RE().ehDist && RE().ehDist(it)) ? htmlPilha(it, pc, pode, on) : ''}
       ${it.dist ? htmlDist(it, pc, pode, on) : ''}
+      ${it.bar && it.tipo === 'baralho' && window.TC.cartas && !aberto ? `<div class="itinstv"><span>${esc(window.TC.cartas.textoBar(it.bar))}</span></div>` : ''}
       ${it.inst && it.tipo === 'instrumento' && window.TC.musica && !aberto ? `<div class="itinstv" title="${esc(window.TC.musica.textoInst(it.inst))}">${window.TC.musica.linha((window.TC.musica.doItem(it) || { c: [] }).c, 18)}<span>${esc(window.TC.musica.textoInst(it.inst).replace(/ por vez: .*?\. /, ' por vez. '))}</span></div>` : ''}      
       <div class="itbon">${bon.length ? chipsBonus(bon) : '<span class="hint">sem bônus</span>'}</div>
       ${fx && !aberto ? `<div class="itfxv">${esc(fx)}</div>` : ''}
@@ -1115,6 +1117,7 @@ const FichasExtras = (() => {
       });
     }));
     // (lote 505) o instrumento do bardo: as cores, quantas notas, o que gasta e o especial
+    if (window.TC.cartas) qa(painel, '[data-itbar]').forEach(cx => { const it0 = item(cx.dataset.itbar); if (it0) window.TC.cartas.editorBar(cx, it0.bar, b => { const it = item(cx.dataset.itbar); if (!it) return; it.bar = b; if (!it.troca) it.troca = 'Baralho'; save(); }); });      // (lote 526)
     if (window.TC.musica) { window.TC.musica.estilo(document); qa(painel, '[data-itinst]').forEach(cx => { const it0 = item(cx.dataset.itinst); if (it0) window.TC.musica.editorInst(cx, it0.inst, i => { const it = item(cx.dataset.itinst); if (!it) return; it.inst = i; if (!it.troca) it.troca = 'Instrumento'; save(); }); }); }
     // (lote 7) o tipo
     qa(painel, '[data-ittipo]').forEach(s => s.onchange = () => {

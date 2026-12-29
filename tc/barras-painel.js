@@ -284,15 +284,15 @@ const hfS = h => (HbF() ? HbF().hfEstrela(h) : '');
 const hfBarra = n => (HbF() && n >= 1 ? HbF().filtroHTML(HF_F, { compacto: true }) : '');
 const ULT_CL = new Map();      // (lote 479) a aba de classe que cada um deixou aberta: o painel refeito depois de usar uma habilidade não volta à primeira
 function habsHTML(b, quem){
-  const Lt = Array.isArray(b.habs) ? b.habs : [];
-  if (!Lt.length) return '';
+  const Lt = Array.isArray(b.habs) ? b.habs : [];      // (lote 526) oculta: a carta da Cartomante, que fica na mão
+  if (!Lt.some(h => !h.oculta)) return '';
   const d = b.def;
   // (lote 238) na Mana, as abas das classes: escolhe a classe e aparecem as habilidades dela
-  const classes = d.id === 'mana' ? [...new Set(Lt.map(h => h.classe || 'Outras'))] : [];
+  const classes = d.id === 'mana' ? [...new Set(Lt.filter(h => !h.oculta).map(h => h.classe || 'Outras'))] : [];
   if (classes.includes(ULT_CL.get(quem))) b.s.cl = ULT_CL.get(quem);
   if (classes.length && !classes.includes(b.s.cl)) b.s.cl = classes[0];
   const abasCl = classes.length > 1 ? `<div class="pb-cls" role="tablist">${classes.map(c => `<button type="button" class="pb-cl" role="tab" data-a="__classe" data-c="${esc(c)}" aria-selected="${c === b.s.cl}">${esc(c)}</button>`).join('')}</div>` : '';
-  const L = Lt.map((h, i) => [h, i]);          // (lote 340: todas; as de outra classe ficam escondidas, e aparecem na busca)
+  const L = Lt.map((h, i) => [h, i]).filter(x => !x[0].oculta);          // (lote 340: todas; as de outra classe ficam escondidas, e aparecem na busca)
   const fora = h => classes.length && (h.classe || 'Outras') !== b.s.cl;
   const linhas = L.map(([h, i]) => {
     const falta = h.inverso ? false : h.custo > b.v, trava = (h.patamar && b.v < h.patamar) || !!h.bloq;   // (lote 225) bloq: o Overdrive que não encheu
@@ -360,9 +360,9 @@ function passivasHTML(ator){
    ou a que tem custo), falta (o que falta para usar, ou '') }]). "Usar" gasta o custo na ficha e conta na mesa (as
    Cenas fazem: opts.aoUnica). ator.aba === 'u' é este bloco. */
 const ESTRELA_U = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
-const temUnicas = ator => Array.isArray(ator.unicas) && ator.unicas.length > 0;
+const temUnicas = ator => Array.isArray(ator.unicas) && ator.unicas.some(u => !u.oculta);
 function unicasHTML(ator){
-  const L = ator.unicas || [];
+  const L = (ator.unicas || []).filter(u => !u.oculta);
   return `<div class="pb-caixa pb-unicas" data-sem-tags role="tabpanel" aria-label="Passivas e habilidades de ${esc(ator.nome)}">
     ${hfBarra(L.length)}
     ${L.map(u => `<div class="pb-ui${u.usar ? '' : ' passiva'}" ${hfA(u)}>

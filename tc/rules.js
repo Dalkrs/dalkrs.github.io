@@ -1399,6 +1399,7 @@
     { id: 'arma', nome: 'Arma', sec: 'Armas' }, { id: 'armadura', nome: 'Armadura', sec: 'Armaduras' }, { id: 'escudo', nome: 'Escudo', sec: 'Escudos' },
     { id: 'acessorio', nome: 'Acessório', sec: 'Acessórios' }, { id: 'vestimenta', nome: 'Vestimenta', sec: 'Vestimentas' },
     { id: 'instrumento', nome: 'Instrumento', sec: 'Instrumentos' },      // (lote 505) o do bardo (it.inst: ver tc/musica.js)
+    { id: 'baralho', nome: 'Baralho', sec: 'Baralhos' },      // (lote 526) o da Cartomante (it.bar: ver tc/cartas.js)
     { id: 'ferramenta', nome: 'Ferramenta', sec: 'Ferramentas' }, { id: 'outro', nome: 'Outro', sec: 'Outros' }
   ].map(t => Object.freeze(t)));
   const TIPOS_MAX = 30;
@@ -1444,6 +1445,7 @@
     ['acessorio', 'anel aneis amuleto colar pingente brinco brincos bracelete pulseira broche tiara coroa diadema talisma medalhao cinto cinturao gema joia orbe relicario insignia emblema sinete rosario tornozeleira monoculo oculos bainha aljava'],
     ['vestimenta', 'manto capa tunica robe roupa roupas veste vestes vestido quimono kimono hakama chapeu botas bota sapato sapatos sandalia sandalias luva luvas calca calcas camisa cachecol faixa mascara veu capuz casaco jaqueta colete avental sobretudo gorro turbante lenco haori uniforme traje'],
     ['instrumento', 'instrumento flauta alaude tambor lira harpa violino banjo gaita sanfona ocarina pandeiro violao viola'],
+    ['baralho', 'baralho tarot taro'],
     ['ferramenta', 'corda kit ferramenta ferramentas lanterna lampiao tocha picareta gazua gazuas mochila cantil mapa bussola panela barraca pederneira isqueiro agulha frasco pergaminho grimorio livro tomo diario pena tinteiro serrote anzol rede armadilha algema algemas espelho apito sino chave cadeado pinca bisturi lupa balanca ampulheta luneta']
   ].map(([id, ps]) => [id, new Set(ps.split(' '))]);
   function tipoPeloNome(nome) {

@@ -391,7 +391,8 @@
     }
     if (it.t === 'equip') {
       const e = it.equip = it.equip || { tipo: '', bonus: {}, def: {} };
-      out.push(campo('Tipo de equipamento', escolha('it-eq-tipo', e.tipo, [['', 'Sem tipo']].concat(R.tiposDeItem(cfgFichas()).map(t => [t.id, t.nome])), v => { e.tipo = v; if (v === 'instrumento') repintarEd(); }, { largo: true })));
+      out.push(campo('Tipo de equipamento', escolha('it-eq-tipo', e.tipo, [['', 'Sem tipo']].concat(R.tiposDeItem(cfgFichas()).map(t => [t.id, t.nome])), v => { e.tipo = v; if (v === 'instrumento' || v === 'baralho') repintarEd(); }, { largo: true })));
+      if (e.tipo === 'baralho' && window.TC.cartas) { const cx = h('div', { id: 'it-bar' }); window.TC.cartas.editorBar(cx, e.bar, b => { e.bar = b; }); out.push(h('div', { class: 'field' }, h('span', { text: 'As regras do baralho' }), cx)); }      // (lote 526)
       // (lote 505) o instrumento do bardo
       if (e.tipo === 'instrumento' && window.TC.musica) { const cx = h('div', { id: 'it-inst' }); window.TC.musica.editorInst(cx, e.inst, i => { e.inst = i; }); out.push(h('div', { class: 'field' }, h('span', { text: 'As notas do instrumento' }), cx)); }
       out.push(h('div', { class: 'field' }, h('span', { text: 'O que soma, equipado' }),

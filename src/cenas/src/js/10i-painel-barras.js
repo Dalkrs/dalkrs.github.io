@@ -100,6 +100,7 @@ const PainelBarras = (() => {
   }
   // o que trava a habilidade agora: o pré-requisito que falta, ou a recarga
   function travaDe(h, ctx, char) {
+    if ((h.ct || h.cj) && char && Fichas.cartas) { const m = Fichas.cartas(char, ctx), C = window.TC.cartas, q = m && (h.ct ? C.trava(m.f, m.s, h.id) : C.travaCombo(h.cj, m.s, m.f)); if (q) return q; }      // (lote 526)
     if (h.nt && char && Fichas.musica) { const m = Fichas.musica(char, ctx), q = m && window.TC.musica.trava(h.nt, m.s.l); if (q) return q; }      // (lote 505) a música pede as notas na partitura
     if (h.req && h.reqOk === false) return 'Precisa ter antes: ' + h.req + '.';
     const Hb = window.TC && window.TC.habilidades;
@@ -128,7 +129,7 @@ const PainelBarras = (() => {
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
-      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk };
+      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk }; if (h.ct || h.cj) marcas.oculta = true;      // (lote 526) as cartas ficam na mão, não na lista
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
       const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
@@ -209,8 +210,8 @@ const PainelBarras = (() => {
       // (lote 330) o personagem não tem NENHUMA das barras do custo: aparece travada, com o aviso
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
-      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt ? travaDe({ nt: h.nt }, ctxRec(), t.char) : '';
-      out.push({ m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt || h.ct || h.cj ? travaDe({ nt: h.nt, ct: h.ct, cj: h.cj, id: h.id }, ctxRec(), t.char) : '';
+      out.push({ oculta: h.tipo !== 'Passivo' && !!(h.ct || h.cj), m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio && !semBarra, falta: h.od.cheio ? semBarra : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
@@ -265,7 +266,7 @@ const PainelBarras = (() => {
     ator.logar = texto => { ator.linhas.push(texto); };
     try { ator.passivas = passivasDe(t); } catch (e) { ator.passivas = []; }      // (lote 182) o botão ◆ das passivas
     try { ator.unicas = unicasDoTok(t); } catch (e) { ator.unicas = []; }          // (lote 216) o bloco Habilidades
-    if (ator.aba === 'u' && !ator.unicas.length) ator.aba = 0;
+    if (ator.aba === 'u' && !ator.unicas.some(u => !u.oculta)) ator.aba = 0;
     ator.passAberto = !!m.passAberto;
     Object.assign(ator, alvosDe(t));
     ator.fila = [];
@@ -645,6 +646,7 @@ const PainelBarras = (() => {
       }
     }
     Partitura.render(sc);      // (lote 505)
+    MaoCartas.render(sc);      // (lote 526)
     // o aberto primeiro (embaixo, no canto); as moedas em cima dele
     ativos.sort((a, b) => (a.aberto === b.aberto ? 0 : a.aberto ? 1 : -1));
     const ficam = new Set(), ordem = [];

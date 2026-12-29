@@ -468,6 +468,7 @@
     return [g[0], g[1], { pts: a.pts != null ? a.pts : b.pts, txt: [a.txt, b.txt].map(t => String(t || '').trim()).filter(Boolean).join(' ').slice(0, LIM.txt), mais, sp: a.sp, c: a.c, tira: a.tira }];
   }
   // → a habilidade arrumada (as escritas à mão de antes, { id, nome, desc, tipo }, passam sem perder nada)
+  const cartasTC = () => (typeof window !== 'undefined' ? window.TC && window.TC.cartas : typeof require === 'function' ? require('./cartas.js') : null) || null;
   function norm(x) {
     if (!ehObj(x)) return null;
     const h = { id: txt(x.id, 40) || 'hb_' + rnd(), nome: txt(x.nome, LIM.nome), desc: txt(x.desc, LIM.desc), tipo: TIPOS.includes(x.tipo) ? x.tipo : 'Ativo' };
@@ -497,6 +498,8 @@
     { const u = int(x.ut, 0, 3, 0); if (u) h.ut = u; }      // (lote 507) a utilidade que a Balança não mede: 1 pouca, 2 média, 3 muita
     // (lote 505) a música do bardo: nt, as notas em ordem (TC.musica: b z a v r g c, até 6); nf, quantas das últimas ficam depois de lançar
     { const nt = (Array.isArray(x.nt) ? x.nt : []).filter(k => typeof k === 'string' && NOTA_OK.test(k)).slice(0, 6); if (nt.length) { h.nt = nt; const nf = int(x.nf, 0, nt.length, 0); if (nf) h.nf = nf; } }
+    // (lote 526) a carta (ct) e a combinação de cartas (cj) da Cartomante: as regras são de TC.cartas (sem ele na página, ficam como vieram)
+    { const C = cartasTC(); if (ehObj(x.ct)) h.ct = C ? C.normCt(x.ct) : x.ct; else if (ehObj(x.cj)) h.cj = C ? C.normCj(x.cj) : x.cj; }
     if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) h.cor = x.cor.toLowerCase();      // (lote 426) a cor da animação (sem ela, a do elemento)
     if (typeof x.an === 'string' && ANIMS.some(a => a[0] === x.an)) h.an = x.an;   // (lote 246) a animação no mapa
     if (typeof x.mk === 'string' && (x.mk === 'nada' || TOQUES.some(a => a[0] === x.mk))) h.mk = x.mk;   // (lote 299) o toque no mundo

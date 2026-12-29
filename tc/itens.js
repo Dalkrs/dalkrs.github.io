@@ -66,6 +66,7 @@
       if (['FOR', 'DES', 'VIT', 'CAN', 'AGI'].includes(e.atr)) o.equip.atr = e.atr;
       // (lote 122) a arma de arremesso (Kunai, Shuriken…): vem numa pilha de tantas; na ficha, arremessar gasta 1
       const pl = inteiro(e.pilha, 0, 999, 0); if (pl) o.equip.pilha = pl;
+      if (e.tipo === 'baralho') { const C = (typeof window !== 'undefined' && window.TC && window.TC.cartas) || (typeof require === 'function' ? require('./cartas.js') : null), b = C && C.baralho(e.bar || {}); if (b) o.equip.bar = b; }      // (lote 526)
       // (lote 505) o instrumento do bardo
       if (e.tipo === 'instrumento') { const M = musica(), i = M && M.instrumento(e.inst); if (i && i.c.length) o.equip.inst = i; }
     }

@@ -1,217 +1,57 @@
-/* Tiny Cats · Baralho (lote 105): a página.
-   Quem joga vê o baralho dos seus personagens (a mão é secreta: só ele e o mestre a veem) e joga as cartas — a carta
-   jogada vai para a mesa ao vivo, para todos. Quem mestra vê todos, dá e tira cartas, e escreve o que cada carta faz
-   (o documento baralho:cartas). A lógica fica em tc/baralho.js. */
+/* Tiny Cats · Baralho (lote 526; antes, lote 105): a página da Cartomante.
+   A coleção (as cartas que o mestre deu: habilidades da ficha com ct), o deck que o jogador monta (ficha.deck.d), as
+   combinações que ele conhece e a leitura fora da luta. A mão e as jogadas ficam nas Cenas. As regras são de tc/cartas.js;
+   o significado de cada arcano, para a leitura, vem de tc/baralho.js. */
 (() => {
   'use strict';
-  const B = window.TC.baralho, U = window.TC.dom;
-  const { h, svg, trocar } = U;
-  const $ = id => document.getElementById(id);
-  const toast = U.avisos($('toasts'));
-  const J = U.janelas($('dlg'));
-  const copia = x => JSON.parse(JSON.stringify(x == null ? null : x));
-  let st = null, D = null, P = null, naMesa = false, mestre = false, eu = null;
-  let vista = 'jogo', pcSel = null;
-  const local = { docs: {} };            // fora de uma mesa: tudo neste navegador
-
-  /* ---------------- os documentos ---------------- */
-  function doc(id) {
-    if (!naMesa) return local.docs[id] || null;
-    const l = D.pegar(id);
-    return l && !l.apagado ? l.dados : null;
+  const C = window.TC.cartas, Hb = window.TC.habilidades, B = window.TC.baralho, { h, trocar, avisos } = window.TC.dom, $ = id => document.getElementById(id), toast = avisos($('toasts'));
+  let P = null, naMesa = false, mestre = false, eu = null, pcSel = null, leitura = null;
+  const K = 'tinycats:baralho-pc', nomeDe = l => String(l.nome || '').trim() || 'Sem nome';
+  const cartomante = l => !!l && ((l.skills && Array.isArray(l.skills.arvores) && l.skills.arvores.some(C.ehCartomante)) || C.cartasDe(l.ficha).length > 0);
+  const lista = () => (P ? P.todas() : []).filter(l => l && !l.apagado && l.ficha && (mestre || l.dono_id === eu) && cartomante(l)).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR'));
+  const atual = () => (pcSel && P ? P.pegar(pcSel) : null);
+  function gravarDeck(deck, texto) {
+    const l = atual(); if (!l) return; const antes = l.ficha.deck, id = l.id; P.gravar(id, { ficha: Object.assign({}, l.ficha, { deck }) });
+    if (texto) toast(texto, 'Desfazer', () => { const a = P.pegar(id); if (!a) return; const f = Object.assign({}, a.ficha); if (antes) f.deck = antes; else delete f.deck; P.gravar(id, { ficha: f }); pintar(); }); pintar();
   }
-  function gravar(id, dados, dono, vis) {
-    if (!naMesa) { local.docs[id] = copia(dados); try { localStorage.setItem('tinycats:baralho', JSON.stringify(local.docs)); } catch (e) { /* sem espaço */ } return; }
-    const campos = { dados: copia(dados) };
-    if (!D.pegar(id)) { campos.vis = vis || 'mestre'; if (dono) campos.dono_id = dono; }
-    D.gravar(id, campos, null, { cas: true });
-    $('salvo').textContent = 'Salvando…';
-    clearTimeout(gravar.t); gravar.t = setTimeout(() => { $('salvo').textContent = 'Salvo na mesa'; }, 800);
+  function carta(l, x) {
+    const f = l.ficha, n = Hb.norm(x), p = Hb.prog(l.estado, x.id), g = Hb.grauDe(n, p.u), px = Hb.proximo(n, p.u), tem = C.copias(f, x.id), q = C.deck(f)[x.id] || 0, custo = n.custo ? Hb.custoTxt(n.custo) : 'sem custo', melhora = n.graus ? n.graus.slice(0, g).map(y => y.txt).filter(Boolean).pop() : '';
+    return h('div', { class: 'cc' + (q ? ' dentro' : ''), 'data-c': x.id }, C.el(n.ct, { g, px: 120, nome: n.nome }), h('b', { text: n.nome }), h('span', { class: 'rr', style: 'color:' + C.RAR_COR[g], text: C.RAR[g] }),
+      h('p', { text: n.desc || Hb.resumo(n, g) || '' }), melhora ? h('p', { text: melhora }) : null, h('small', { text: custo + (n.ct.px ? ' · puxa ' + n.ct.px : '') }), n.ct.inv ? h('small', { text: 'Pode sair invertida (' + n.ct.inv.ch + '%)' + (n.ct.inv.txt ? ': ' + n.ct.inv.txt : '') }) : null,
+      px ? h('div', { style: 'width:100%' }, h('div', { class: 'barrinha' }, h('i', { style: 'width:' + Math.round(Math.max(0, Math.min(1, (p.u - px.de) / Math.max(1, px.ate - px.de))) * 100) + '%' })), h('small', { text: p.u + ' de ' + px.ate + ' usos para ' + C.RAR[Math.min(3, g + 1)] })) : null,
+      h('div', { class: 'qt' }, h('button', { type: 'button', class: 'btn', 'data-k': 'menos', 'aria-label': 'Tirar ' + n.nome + ' do deck', disabled: !q, text: '−', onclick: () => gravarDeck(C.porNoDeck(f, x.id, -1)) }), h('span', { text: 'No deck: ' + q + ' de ' + tem }), h('button', { type: 'button', class: 'btn', 'data-k': 'mais', 'aria-label': 'Pôr ' + n.nome + ' no deck', disabled: q >= tem, text: '+', onclick: () => gravarDeck(C.porNoDeck(f, x.id, 1)) })));
   }
-  const cs = () => B.cartas(doc(B.CARTAS_DOC));
-  const est = pc => B.estado(doc(B.PRE_PC + pc));
-  function mudar(pc, fn) {
-    const e = est(pc);
-    const r = fn(e);
-    if (r === false) return r;
-    const p = pcDe(pc);
-    gravar(B.PRE_PC + pc, e, p && p.dono ? p.dono : (mestre ? null : eu), 'mestre');
-    pintar();
-    return r;
+  function ler(n) {
+    const l = atual(), d = C.deck(l.ficha), cs = C.cartasDe(l.ficha).filter(x => d[x.id]); if (!cs.length) return; const m = cs.slice(); leitura = [];
+    while (leitura.length < n && m.length) { const x = m.splice(Math.floor(Math.random() * m.length), 1)[0]; leitura.push({ x, inv: !!x.ct.inv && Math.random() < 0.5 }); }
+    if (window.TC.ponte && naMesa) window.TC.ponte.publicar('baralho', { titulo: nomeDe(l) + ' fez uma leitura', resumo: leitura.map(y => y.x.nome + (y.inv ? ' (ao contrário)' : '')).join(', ') + '. O mestre interpreta.', pc: l.id }); pintar();
   }
-
-  /* ---------------- quem é quem ---------------- */
-  function personagens() {
-    if (!naMesa) return [{ id: 'teste', nome: 'Personagem de teste', dono: 'local' }];
-    return P.todas().filter(l => !l.apagado && typeof l.id === 'string' && String(l.nome || '').trim())
-      .map(l => ({ id: l.id, nome: String(l.nome).trim(), dono: l.dono_id || null }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  }
-  const pcDe = id => personagens().find(p => p.id === id) || null;
-  const visiveis = () => (mestre || !naMesa ? personagens() : personagens().filter(p => p.dono === eu));
-
-  /* ---------------- a carta na tela ---------------- */
-  function arte(c, tam) { return svg(tam || 64, c && c.desenho ? '<path d="' + c.desenho + '"/>' : '<path d="M12 4v16M4 12h16"/>', 1.6); }
-  function cartaEl(c, opt) {
-    opt = opt || {};
-    if (!c) return h('div', { class: 'carta' }, h('div', { class: 'nome', text: 'Carta sumida' }));
-    const rar = opt.rar && opt.rar !== 'comum' ? B.RARIDADES.find(x => x[0] === opt.rar) : null;
-    const ef = opt.inv && c.invertida ? c.invertida : c.efeito;
-    return h('div', { class: 'carta' + (opt.inv ? ' inv' : '') + (rar ? ' ' + rar[0] : ''), 'data-k': opt.k || null },
-      rar ? h('span', { class: 'rar', text: rar[1] }) : null,
-      h('div', { class: 'num', text: B.romano(c.num) }),
-      h('div', { class: 'arte' }, arte(c, opt.mini ? 44 : 72)),
-      h('div', null, h('div', { class: 'nome', text: c.nome }), h('div', { class: 'tipo', text: B.nomeTipo(c.tipo) + (opt.inv ? ' · invertida' : '') })),
-      h('div', { class: 'ef' }, opt.inv ? h('span', { class: 'inv-t', text: 'Invertida' }) : null, ef || ''),
-      opt.acoes && opt.acoes.length ? h('div', { class: 'acoes' }, opt.acoes) : null);
-  }
-
-  /* ---------------- pintar ---------------- */
-  function pintarPcs() {
-    const sel = $('pc'), l = visiveis();
-    if (!pcSel || !l.some(p => p.id === pcSel)) pcSel = l.length ? l[0].id : null;
-    trocar(sel, l.map(p => h('option', { value: p.id, text: p.nome + (mestre && naMesa && p.dono ? '' : '') })));
-    sel.value = pcSel || '';
-    sel.hidden = vista !== 'jogo' || !l.length;
-  }
+  const significado = x => { const a = B.PADRAO.find(y => y.id === x.ct.sb); return a ? a.leitura : 'O mestre diz o que ela quer contar.'; };
   function pintar() {
-    for (const b of document.querySelectorAll('#vista button')) b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === vista));
-    pintarPcs();
-    trocar($('meio'), vista === 'cartas' ? telaCartas() : telaJogo());
+    const l0 = lista(), sel = $('pc'); if (!l0.some(l => l.id === pcSel)) { let g = null; try { g = localStorage.getItem(K); } catch (e) { /* sem guardar */ } pcSel = l0.some(l => l.id === g) ? g : l0.length ? l0[0].id : null; }
+    trocar(sel, l0.map(l => h('option', { value: l.id, text: nomeDe(l) }))); sel.value = pcSel || ''; sel.hidden = l0.length < 2;
+    const l = atual(), M = $('meio'); if (!naMesa) { trocar(M, h('div', { class: 'vazio' }, h('p', { class: 'tit', text: 'O baralho mora na mesa' }), h('p', { text: 'Abra uma mesa com uma Cartomante para montar o deck.' }))); return; }
+    if (!l) { trocar(M, h('div', { class: 'vazio' }, h('p', { class: 'tit', text: 'Nenhuma Cartomante' }), h('p', { text: 'Quando um personagem tiver a classe Cartomante, o baralho dele aparece aqui.' }))); return; }
+    const f = l.ficha, cs = C.cartasDe(f), d = C.deck(f), n = C.total(d), it = C.naMao(f), av = cs.length ? C.avisoDeck(f) : '', est = l.estado || {};
+    const topo = h('section', { class: 'painel' }, h('h2', { text: 'O deck de ' + nomeDe(l) }), h('div', { class: 'cb' }, C.el(null, { verso: true, px: 44 }), h('span', null, h('b', { class: 'g', text: String(n) }), n === 1 ? ' carta no deck' : ' cartas no deck'), av ? h('span', { class: 'avisa', text: av }) : cs.length ? h('span', { class: 'bom', text: 'Pronto para a luta.' }) : null,
+      C.montado(f) ? h('button', { type: 'button', class: 'btn sm', 'data-k': 'todas', text: 'Pôr todas', onclick: () => { const k = Object.assign({}, f.deck); delete k.d; gravarDeck(k, 'O deck leva todas as cartas.'); } }) : null, cs.length && n ? h('button', { type: 'button', class: 'btn sm', 'data-k': 'zera', text: 'Esvaziar', onclick: () => gravarDeck(Object.assign({}, f.deck, { d: {} }), 'O deck está vazio.') }) : null),
+      h('p', { class: 'ajuda', style: 'font-size:14px', text: it ? (it.nome || 'Baralho') + '. ' + C.textoBar(it.bar) : 'Ainda sem baralho: valem as regras de começo. ' + C.textoBar(C.PADRAO) + ' O mestre dá o baralho.' }), h('p', { class: 'ajuda', text: 'O deck novo vale a partir da próxima luta. A mão aparece nas Cenas, no pé da tela.' }));
+    const col = h('section', { class: 'painel' }, h('h2', { text: 'As cartas' }), cs.length ? h('div', { class: 'cartas' }, cs.map(x => carta(l, x))) : h('div', { class: 'vazio', style: 'margin:16px auto' }, h('p', { class: 'tit', text: 'Ainda sem cartas' }), h('p', { text: mestre ? 'Crie e dê as cartas em Preparar, Habilidades, aba Cartas.' : 'Quem cria e entrega as cartas é o mestre.' })));
+    const cj = C.combosDe(f), ab = cj.filter(x => mestre || !C.secreta(x, Hb.prog(est, x.id).u)), esc = cj.length - ab.length;
+    const comb = cj.length ? h('section', { class: 'painel' }, h('h2', { text: 'Combinações' }), ab.map(x => h('div', { class: 'kk' }, h('span', { class: 'l' }, x.cj.l.map(y => C.el(y, { px: 48, nome: y.n }))), h('div', { class: 't' }, h('b', { text: x.nome }), h('p', { text: x.cj.l.map(y => y.n).join(x.cj.o ? ', depois ' : ' + ') + (x.cj.sg && mestre ? ' (secreta)' : '') }), h('p', { text: x.desc || Hb.resumo(Hb.norm(x), 0) || '' })))), esc ? h('p', { class: 'ajuda', style: 'font-size:14px', text: esc === 1 ? 'Há uma combinação secreta entre as suas cartas. Ela aparece quando acender.' : 'Há ' + esc + ' combinações secretas entre as suas cartas. Elas aparecem quando acenderem.' }) : null) : null;
+    const lei = cs.length ? h('section', { class: 'painel' }, h('h2', { text: 'Leitura, fora da luta' }), h('div', { class: 'linha' }, h('button', { type: 'button', class: 'btn', 'data-k': 'l1', disabled: !n, text: 'Tirar 1 carta', onclick: () => ler(1) }), h('button', { type: 'button', class: 'btn', 'data-k': 'l3', disabled: Object.keys(d).length < 3, text: 'Tirar 3 cartas', onclick: () => ler(3) })),
+      leitura ? h('div', { class: 'leit' }, leitura.map((y, i) => h('div', null, leitura.length === 3 ? h('p', { class: 'ajuda', text: ['Passado', 'Presente', 'Futuro'][i] }) : null, C.el(y.x.ct, { px: 110, inv: y.inv, nome: y.x.nome }), h('b', { text: y.x.nome + (y.inv ? ' (ao contrário)' : '') }), h('p', { text: significado(y.x) })))) : null, h('p', { class: 'ajuda', text: 'O mestre interpreta e dá a pista. Karvevas às vezes mente.' })) : null;
+    const foco = document.activeElement, kf = foco && foco.dataset && foco.dataset.k, cf = foco && foco.closest && foco.closest('[data-c]'), idf = cf && cf.dataset.c; trocar(M, [topo, col, comb, lei]);
+    if (kf) { const x = M.querySelector((idf ? '[data-c="' + CSS.escape(idf) + '"] ' : '') + '[data-k="' + kf + '"]'); if (x && !x.disabled) x.focus({ preventScroll: true }); }
   }
-  function anunciar(r) {
-    const p = pcDe(pcSel), a = B.anuncio(p ? p.nome : 'Alguém', r);
-    if (!a) return;
-    if (window.TC.ponte && naMesa) window.TC.ponte.publicar('baralho', { titulo: a.titulo, resumo: a.resumo, pc: pcSel });
-    toast(a.titulo);
-  }
-  function telaJogo() {
-    if (!pcSel) return h('div', { class: 'vazio' }, h('p', { class: 'tit', text: 'Nenhum personagem' }), h('p', { text: naMesa ? 'Quando você tiver um personagem na mesa, o baralho dele aparece aqui.' : '' }));
-    const C = cs(), e = est(pcSel);
-    const cd = u => B.cartaDe(e, C, u);
-    if (!e.colecao.length) {
-      return h('div', { class: 'vazio' }, h('p', { class: 'tit', text: 'Ainda sem cartas' }),
-        h('p', { text: 'A Cartomante começa com algumas cartas e ganha o resto por feitos, lojas e ruínas. Quem dá as cartas é o mestre.' }),
-        mestre ? h('div', { class: 'linha' }, h('button', { type: 'button', class: 'btn pri', text: 'Dar o baralho inicial (6 cartas)', onclick: () => mudar(pcSel, x => { for (const c of B.INICIAL) B.dar(x, c, 'comum'); }) }),
-          h('button', { type: 'button', class: 'btn', text: 'Dar uma carta…', onclick: darCarta })) : null);
-    }
-    const mesa = h('section', { class: 'painel' },
-      h('h2', { text: e.luta ? 'Na luta' : 'Fora da luta' }),
-      h('div', { class: 'linha' },
-        h('span', { class: 'cont' }, 'Mão ', h('b', { text: e.mao.length + '/' + B.MAO_MAX })),
-        h('span', { class: 'cont' }, 'Monte ', h('b', { text: String(e.monte.length) })),
-        h('span', { class: 'cont' }, 'Descarte ', h('b', { text: String(e.descarte.length) })),
-        h('span', { class: 'cont' }, 'Coleção ', h('b', { text: String(e.colecao.length) }))),
-      h('div', { class: 'linha' },
-        e.luta ? null : h('button', { type: 'button', class: 'btn pri', 'data-k': 'luta', text: 'Começar a luta (puxa ' + B.MAO_INICIO + ')', onclick: () => mudar(pcSel, x => { B.comecarLuta(x, C); }) }),
-        e.luta ? h('button', { type: 'button', class: 'btn pri', 'data-k': 'puxar', text: 'Puxar 1 (novo turno)', disabled: e.mao.length >= B.MAO_MAX, onclick: () => mudar(pcSel, x => { if (!B.puxar(x, C, 1)) { toast('Não há carta para puxar.'); return false; } }) }) : null,
-        e.luta ? h('button', { type: 'button', class: 'btn', 'data-k': 'fim', text: 'Fim da luta', onclick: () => mudar(pcSel, x => { B.fimDaLuta(x); }) }) : null,
-        e.luta ? null : h('button', { type: 'button', class: 'btn', text: 'Leitura de 1 carta', onclick: () => leitura(1) }),
-        e.luta ? null : h('button', { type: 'button', class: 'btn', text: 'Leitura de 3 cartas', onclick: () => leitura(3) })),
-      h('p', { class: 'ajuda', text: 'A mão é secreta: só você e o mestre a veem. A carta jogada vai para a mesa ao vivo. Quando o monte acaba, o descarte volta embaralhado. Na árvore da Cartomante, a habilidade com o nome da carta muda o que ela faz.' }));
-    const mao = h('section', { class: 'painel' }, h('h2', { text: 'Mão' }),
-      e.mao.length ? h('div', { class: 'mao' }, e.mao.map(m => {
-        const x = cd(m.u), c = x && x.c;
-        const acoes = [h('button', { type: 'button', class: 'btn sm pri', text: 'Jogar', onclick: () => { const r = mudar(pcSel, y => B.jogar(y, C, m.u)); if (r) anunciar(r); } })];
-        if (c && c.tipo === 'armadilha') acoes.push(h('button', { type: 'button', class: 'btn sm', text: 'Armar', onclick: () => armar(m.u) }));
-        if (c && c.inverte && x.x.rar === 'lendaria') acoes.push(h('button', { type: 'button', class: 'btn sm', text: 'Virar', onclick: () => mudar(pcSel, y => B.virar(y, C, m.u)) }));
-        acoes.push(h('button', { type: 'button', class: 'btn sm', text: 'Descartar', onclick: () => mudar(pcSel, y => B.descartar(y, C, m.u)) }));
-        return cartaEl(c, { inv: m.inv, rar: x && x.x.rar, acoes, k: 'mao:' + m.u });
-      })) : h('p', { class: 'ajuda', text: e.luta ? 'A mão está vazia. Puxe no começo do turno.' : 'Fora da luta, a mão fica vazia. Comece a luta para puxar.' }));
-    const armadas = e.armadas.length ? h('section', { class: 'painel' }, h('h2', { text: 'Armadilhas armadas' }),
-      h('div', { class: 'mao' }, e.armadas.map(a => { const x = cd(a.u); return h('div', { class: 'verso' }, h('span', { text: (x && x.c ? x.c.nome : 'Armadilha') + (a.onde ? ' · ' + a.onde : '') }),
-        h('button', { type: 'button', class: 'btn sm pri', text: 'Disparar', onclick: () => { const r = mudar(pcSel, y => B.disparar(y, C, a.u)); if (r) anunciar(r); } })); })),
-      h('p', { class: 'ajuda', text: 'Só você e o mestre sabem o que está armado. Uma armadilha num quadrado das Cenas: escreva o quadrado ao armar (ex.: B4).' })) : null;
-    const leit = e.leitura.length ? h('section', { class: 'painel' }, h('h2', { text: 'Última leitura' }),
-      h('div', { class: 'mao' }, e.leitura.map((l, i) => { const c = C.cartas.find(y => y.id === l.c); return h('div', null,
-        e.leitura.length === 3 ? h('p', { class: 'ajuda', text: ['Passado', 'Presente', 'Futuro'][i] }) : null,
-        cartaEl(c ? Object.assign({}, c, { efeito: c.leitura, invertida: c.leitura ? 'Ao contrário: ' + c.leitura : '' }) : null, { inv: l.inv })); })),
-      h('p', { class: 'ajuda', text: 'O mestre interpreta a leitura e dá a pista. Karvevas às vezes mente.' })) : null;
-    const col = h('section', { class: 'painel' }, h('h2', { text: 'Coleção' }),
-      h('div', { class: 'mini' }, e.colecao.map(x => { const c = C.cartas.find(y => y.id === x.c);
-        return cartaEl(c, { mini: true, rar: x.rar, acoes: mestre ? [h('button', { type: 'button', class: 'btn sm per', text: 'Tirar', onclick: () => mudar(pcSel, y => B.tirar(y, x.u)) })] : null }); })),
-      mestre ? h('div', { class: 'linha' }, h('button', { type: 'button', class: 'btn', text: 'Dar uma carta…', onclick: darCarta })) : null);
-    const log = e.log.length ? h('section', { class: 'painel' }, h('h2', { text: 'O que aconteceu' }), h('ol', { class: 'log' }, e.log.slice().reverse().map(t => h('li', { text: t })))) : null;
-    return [mesa, mao, armadas, leit, col, log];
-  }
-  async function armar(u) {
-    const onde = await J.pedirTexto('Armar a armadilha', 'Onde? (um quadrado das Cenas, ou deixe "na mão")', 'na mão', 'Armar', 40);
-    if (onde == null) return;
-    mudar(pcSel, y => { B.jogar(y, cs(), u, true, onde === 'na mão' ? '' : onde); });
-    toast('Armada. Ninguém mais sabe.');
-  }
-  function leitura(n) {
-    const C = cs();
-    const r = mudar(pcSel, y => B.ler(y, C, n));
-    if (r && window.TC.ponte && naMesa) {
-      const p = pcDe(pcSel);
-      window.TC.ponte.publicar('baralho', { titulo: (p ? p.nome : 'Alguém') + ' fez uma leitura de ' + n + (n === 1 ? ' carta' : ' cartas'), resumo: r.cartas.map(x => { const c = C.cartas.find(y => y.id === x.c); return (c ? c.nome : '?') + (x.inv ? ' (ao contrário)' : ''); }).join(', ') + '. O mestre interpreta.', pc: pcSel });
-    }
-  }
-  function darCarta() {
-    const C = cs();
-    const sc = h('select', { class: 'in', 'aria-label': 'Carta' }, C.cartas.map(c => h('option', { value: c.id, text: B.romano(c.num) + ' · ' + c.nome })));
-    const sr = h('select', { class: 'in', 'aria-label': 'Raridade' }, B.RARIDADES.map(r => h('option', { value: r[0], text: r[1] })));
-    J.abrir('', [h('h2', { text: 'Dar uma carta' }), h('label', { class: 'field' }, h('span', { text: 'Carta' }), sc), h('label', { class: 'field' }, h('span', { text: 'Raridade' }), sr),
-      J.pe(h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => J.fechar() }),
-        h('button', { type: 'button', class: 'btn pri', text: 'Dar', onclick: () => { mudar(pcSel, y => { B.dar(y, sc.value, sr.value); }); J.fechar(); toast('Carta dada.'); } }))]);
-  }
-
-  /* ---------------- as 22 cartas (o mestre escreve) ---------------- */
-  function telaCartas() {
-    const C = cs();
-    return h('section', { class: 'painel' }, h('h2', { text: 'As cartas do baralho' }),
-      h('p', { class: 'ajuda', text: 'Todos usam o mesmo baralho; a árvore da Cartomante muda o que cada carta faz. Só algumas cartas saem invertidas, e invertida é um efeito diferente, não sempre ruim.' + (mestre ? ' Clique em Editar para mudar o texto de uma carta.' : '') }),
-      h('div', { class: 'lista-cartas' }, C.cartas.map(c => h('div', { class: 'lc' }, h('span', { class: 'ic' }, arte(c, 34)),
-        h('div', null, h('b', { text: B.romano(c.num) + ' · ' + c.nome }), h('p', { text: B.nomeTipo(c.tipo) + (c.inverte ? ' · pode sair invertida (' + c.chance + '%)' : '') }),
-          h('p', { text: c.efeito }), c.inverte && c.invertida ? h('p', { text: 'Invertida: ' + c.invertida }) : null, c.leitura ? h('p', { text: 'Na leitura: ' + c.leitura }) : null),
-        mestre ? h('button', { type: 'button', class: 'btn sm', text: 'Editar', onclick: () => editar(c) }) : null))),
-      mestre ? h('div', { class: 'linha' }, h('button', { type: 'button', class: 'btn', text: 'Carta nova', onclick: () => editar(null) })) : null);
-  }
-  function editar(c) {
-    const novo = !c;
-    c = c || B.carta({ num: 22, nome: 'Carta nova' });
-    const f = {
-      nome: h('input', { class: 'in', value: c.nome, maxlength: 60 }), num: h('input', { class: 'in', type: 'number', value: c.num }),
-      tipo: h('select', { class: 'in' }, h('option', { value: '', text: 'Sem tipo' }), B.TIPOS.map(t => h('option', { value: t[0], text: t[1] }))),
-      inverte: h('input', { type: 'checkbox', checked: c.inverte }), chance: h('input', { class: 'in', type: 'number', min: 0, max: 100, value: c.chance }),
-      efeito: h('textarea', { class: 'in', value: c.efeito }), invertida: h('textarea', { class: 'in', value: c.invertida }), leitura: h('textarea', { class: 'in', value: c.leitura }),
-    };
-    f.tipo.value = c.tipo || '';
-    const campo = (r, el) => h('label', { class: 'field' }, h('span', { text: r }), el);
-    J.abrir('', [h('h2', { text: novo ? 'Carta nova' : 'Editar ' + c.nome }), campo('Nome', f.nome), campo('Número', f.num), campo('Tipo', f.tipo),
-      h('label', { class: 'field' }, h('span', null, f.inverte, ' Pode sair invertida')), campo('Chance de sair invertida (%)', f.chance),
-      campo('O que faz', f.efeito), campo('Invertida', f.invertida), campo('Na leitura (o significado)', f.leitura),
-      J.pe(h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => J.fechar() }), h('button', { type: 'button', class: 'btn pri', text: 'Salvar', onclick: () => {
-        const C = cs(), n = B.carta(Object.assign({}, c, { nome: f.nome.value, num: f.num.value, tipo: f.tipo.value || null, inverte: f.inverte.checked, chance: f.chance.value, efeito: f.efeito.value, invertida: f.invertida.value, leitura: f.leitura.value }));
-        const l = C.cartas.filter(x => x.id !== n.id).concat(n);
-        gravar(B.CARTAS_DOC, { v: 1, cartas: l }, null, 'mesa');
-        J.fechar(); pintar(); toast('Carta salva.');
-      } }))]);
-  }
-
-  /* ---------------- partida ---------------- */
-  $('pc').onchange = ev => { pcSel = ev.target.value; pintar(); };
-  for (const b of document.querySelectorAll('#vista button')) b.onclick = () => { vista = b.getAttribute('data-v'); pintar(); };
-  let tP = 0;
-  const depois = () => { clearTimeout(tP); tP = setTimeout(pintar, 80); };
+  $('pc').onchange = ev => { pcSel = ev.target.value; leitura = null; try { localStorage.setItem(K, pcSel); } catch (e) { /* sem guardar */ } pintar(); };
+  let tP = 0; const depois = () => { clearTimeout(tP); tP = setTimeout(pintar, 80); };
   async function partida() {
-    const TCx = window.TC;
-    if (TCx && TCx.ponte) {
-      st = await TCx.ponte.pronta;
-      if (TCx.ponte.naCasca) document.documentElement.classList.add('na-casca');
-      if (TCx.dados && TCx.dados.disponivel()) {
-        naMesa = true;
-        D = TCx.dados.col('documentos'); P = TCx.dados.col('personagens');
-        await Promise.all([D.pronta, P.pronta]);
-        D.aoMudar(l => { if (l && typeof l.id === 'string' && l.id.startsWith('baralho:')) depois(); });
-        P.aoMudar(() => depois());
-      }
-      const ler = s => { st = s; eu = s && s.eu; mestre = !s || !s.mesa ? true : (s.papel === 'mestre' || !!(TCx.ponte.mestra && TCx.ponte.mestra('baralho'))); };
-      ler(st);
-      TCx.ponte.aoMudar(s => { ler(s); depois(); });
-    } else mestre = true;
-    if (!naMesa) { try { local.docs = JSON.parse(localStorage.getItem('tinycats:baralho') || '{}') || {}; } catch (e) { local.docs = {}; } $('salvo').textContent = 'Neste navegador'; }
+    const T = window.TC; if (T.ponte) {
+      const st = await T.ponte.pronta; if (T.ponte.naCasca) document.documentElement.classList.add('na-casca');
+      if (T.dados && T.dados.disponivel()) { naMesa = true; P = T.dados.col('personagens'); await P.pronta; P.aoMudar(depois); }
+      const le = s => { eu = s && s.eu; mestre = !!(s && s.mesa && (s.papel === 'mestre' || (T.ponte.mestra && T.ponte.mestra('fichas')))); }; le(st); T.ponte.aoMudar(s => { le(s); depois(); });
+    }
     pintar();
   }
   partida().catch(e => { console.error(e); trocar($('meio'), h('div', { class: 'vazio' }, h('strong', { text: 'Não deu para abrir o Baralho. ' }), (e && e.message) || '')); });

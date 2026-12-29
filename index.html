@@ -280,6 +280,7 @@ body.barra-apertada .modo span { display: none; } body.barra-apertada .modo { pa
 @media (max-width: 900px) { .roteiro { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; width: min(340px, 100%); box-shadow: -10px 0 30px rgba(0,0,0,.3); } }
 /* (lote 31) a janela de uma pista nova */
 dialog.pista { width: min(760px, calc(100% - 24px)); }
+dialog:has(> .cvc) { width: min(700px, calc(100% - 24px)); }
 .pista-janela { padding: 16px 18px; display: grid; gap: 12px; }
 .pista-janela .pj-sobre { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3); }
 .pista-janela .pj-pz { display: grid; gap: 8px; justify-items: center; text-align: center; }
@@ -537,6 +538,9 @@ dialog.pista { width: min(760px, calc(100% - 24px)); }
 .mb small:empty { display: none; }
 .mb .ac { margin-left: auto; display: flex; gap: 5px; flex: none; }
 .mb .ac .btn { padding: 0 8px; }
+.cvc { text-align: center; padding-top: 22px; gap: 8px; } .cvc-leque { display: flex; justify-content: center; padding: 4px 0 8px; } .cvc-leque canvas { margin: 0 -10px; } .cvc-leque canvas:nth-child(1) { transform: rotate(-12deg) translateY(10px); } .cvc-leque canvas:nth-child(2) { transform: rotate(-6deg) translateY(2px); } .cvc-leque canvas:nth-child(4) { transform: rotate(6deg) translateY(2px); } .cvc-leque canvas:nth-child(5) { transform: rotate(12deg) translateY(10px); }
+.cvc h2 { font-size: 27px; margin: 4px 0; } .cvc-g { font-size: 18px; margin: 0; color: var(--fg); } .cvc-n { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 4px 10px; font-size: 16px; margin: 6px 0; } .cvc-n > b { font: 600 24px/1 var(--display); color: var(--lamp-ink); } .cvc-n > i { grid-column: 1 / -1; height: 10px; border: 2px solid var(--line-strong); display: block; } .cvc-n > i > i { display: block; height: 100%; background: var(--lamp); }
+.cvc-p { list-style: none; counter-reset: p; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; } .cvc-p li { counter-increment: p; display: grid; gap: 2px; padding: 10px; border: 1px solid var(--line-strong); background: var(--raised); font-size: 14.5px; } .cvc-p li::before { content: counter(p); font: 600 20px/1 var(--display); color: var(--lamp-ink); } .cvc-p b { font-size: 16px; color: var(--fg); } .cvc-d { margin: 2px 0; font-size: 15px; } .cvc .pe { flex-wrap: wrap; } .cvc .pe .btn { min-height: 44px; font-size: 16px; padding-inline: 18px; }
 .dl .op { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-weight: 400; }
 .dl .op:has(input:checked) { border-color: var(--lamp); background: var(--raised); }
 .dl .op input, .dl .cx input { width: 18px; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--lamp); }
@@ -931,7 +935,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/supabase.js?v=1"></script>
 <script src="tc/config.js?v=1"></script>
 <script src="tc/dice.js?v=6"></script>
-<script src="tc/rules.js?v=48"></script>
+<script src="tc/rules.js?v=49"></script>
 <script src="tc/tc.js?v=78"></script>
 <script src="tc/busca.js?v=3"></script>
 <script src="tc/calendario.js?v=2"></script>
@@ -964,7 +968,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.28-9';
+  const VERSAO = '2026.12.29-1';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1021,6 +1025,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'quadro', nome: 'Quadro de pistas', src: 'quadro/', dados: true, grupo: 'sessao', permissao: 'escudo', soQuadro: true },   // (lote 143) os quadros de cada jogador: quem joga sempre vê; o mestre, quando algum jogador já montou um
     { id: 'rolador', nome: 'Rolador', src: 'rolador/', soMestre: true, dados: true, grupo: 'sessao', dentro: 'escudo' },   // (lote 228) sem botão na barra: abre pelo Escudo do mestre      // ferramenta do mestre: numa mesa, os jogadores não a veem (e os históricos ficam na mesa)
     { id: 'escudo', nome: 'Escudo do mestre', src: 'escudo/', dados: true, grupo: 'sessao', soMestre: true }, // (lote 31) o roteiro, os relógios, os handouts e os puzzles
+    { id: 'baralho', nome: 'Baralho', src: 'baralho/', dados: true, grupo: 'sessao', permissao: 'fichas', soCartas: true },      // (lote 526) o deck da Cartomante: só quando há uma (para quem joga, um personagem seu; para o mestre, qualquer um)
     { id: 'loja', nome: 'Loja', src: 'loja/', dados: true, grupo: 'sessao', soPerto: true },                 // (lote 29) aparece quando um personagem seu está no hexágono de uma loja
     { id: 'pistas', nome: 'Pistas', src: 'pistas/', dados: true, grupo: 'sessao', soPistas: true },
     { id: 'mundo', nome: 'Mapa-múndi', src: 'mundo/', dados: true, grupo: 'mundo' },
@@ -1037,7 +1042,6 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'arvore', nome: 'Árvore', src: 'arvore/', dados: true, grupo: 'descanso', soJogador: true, soArvore: true },   // (lote 229) só se um personagem seu tem uma árvore com habilidades
     { id: 'jogos', nome: 'Jogos de Tabuleiro', src: 'jogos/', dados: true, grupo: 'descanso' },          // (lote 167/169) xadrez, damas, tablut e o Destino de Hemvria: online entre a mesa (com aposta) ou contra o computador     // (lote 24) a árvore de quem joga; quem mestra usa a Oficina
     { id: 'bancada', nome: 'Bancada', src: 'bancada/', dados: true, grupo: 'descanso', permissao: 'fichas' },   // (lote 228) da Sessão para o Descanso   // (lote 142) os minigames de ofício: alquimia, ferreiro e invenção (a Bancada saiu do Acampamento)
-    { id: 'baralho', nome: 'Baralho', src: 'baralho/', dados: true, grupo: 'descanso' },   // (lote 228) da Sessão para o Descanso                     // (lote 105) as cartas da Cartomante (a mão é secreta)           // (lote 31) o que o mestre entregou (aparece quando há alguma)
     // (lote 24) a Oficina de árvores: a mesma página da Árvore, aberta no modo de quem mestra (montar e editar as árvores)
     { id: 'oficina', nome: 'Árvores', src: 'arvore/?oficina', dados: true, grupo: 'preparar', soMestre: true, permissao: 'arvore' },
     // (lote 228) a Oficina de habilidades na página inteira (a mesma das Fichas): criar, editar e dar as habilidades; raças e classes
@@ -1054,7 +1058,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const GRUPOS = [
     { id: 'sessao', nome: 'Sessão', dica: 'A mesa rodando: as cenas, as fichas' },
     { id: 'mundo', nome: 'Mundo', dica: 'O mapa-múndi, o jornal, o clã, as conquistas e os veículos' },
-    { id: 'descanso', nome: 'Descanso', dica: 'O acampamento, a meditação, a árvore, a bancada, o baralho e os jogos' },
+    { id: 'descanso', nome: 'Descanso', dica: 'O acampamento, a meditação, a árvore, a bancada e os jogos' },
     { id: 'preparar', nome: 'Preparar', dica: 'O que se monta antes da sessão: as árvores, as habilidades, os inimigos e os itens' },
   ];
   let souAdmin = false;                           // (lote 27) conta.ehAdmin(), conferido ao entrar
@@ -1078,6 +1082,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   let lojaPerto = () => false;                    // (lote 29) a parte da mesa troca: há uma loja aberta perto de um personagem seu?
   let temPistas = () => false;
   let temArvore = () => true;                     // (lote 229) a aba Árvore de quem joga: algum personagem seu tem uma árvore (com nós)?
+  let temCartas = () => false;                    // (lote 526) há uma Cartomante?
   let temQuadros = () => false;                   // (lote 143) algum jogador já montou um quadro de pistas (para a aba aparecer ao mestre)                    // (lote 31) a parte da mesa troca: o mestre entregou alguma pista a esta pessoa?
   let temLivro = () => false;                     // (lote 36) a parte da mesa troca: o livro de um clã desta pessoa foi liberado?
   // (a permissão de uma aba: a Oficina é a Árvore de quem mestra — vale o que vale para a Árvore)
@@ -1085,7 +1090,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   const NO_TERROR = ['quadro', 'pistas', 'escudo', 'conquistas', 'admin'];       // (lote 444) as abas de sempre que também valem numa mesa de terror
   const noTerror = () => { try { return !!(mesas.atual && mesas.atual.tema === 'terror'); } catch (e) { return false; } };   // (antes de a mesa existir, não)
   const daTematica = a => (noTerror() ? a.tema === 'terror' || NO_TERROR.includes(a.id) : !a.tema);
-  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && !a.desligada && daTematica(a) && !(a.soArvore && !mestraAba(permDe(id)) && !temArvore()) && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
+  const pode = id => { const a = ABAS.find(x => x.id === id); return !!a && !a.desligada && daTematica(a) && !(a.soArvore && !mestraAba(permDe(id)) && !temArvore()) && (a.soAdmin ? souAdmin : a.soPerto ? lojaPerto() : a.soPistas ? temPistas() : a.soCartas ? temCartas() : a.soQuadro ? (mesas.atual && !mestraAba(permDe(id)) ? true : temQuadros()) : a.soLivro ? (mestraAba('cla') || temLivro()) : !(a.soMestre && !mestraAba(permDe(id))) && !(a.soJogador && mestraAba(permDe(id)))); };
   // a Árvore e a Oficina são a mesma página: quem pede uma e só pode a outra vai para a outra
   const abaPossivel = id => (pode(id) ? id : id === 'arvore' && pode('oficina') ? 'oficina' : id === 'oficina' && pode('arvore') ? 'arvore' : id);
   const daHash = () => (location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
@@ -3112,7 +3117,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!a || !TC.rules) return;
     let P, D;
     try { P = TC.dados.col('personagens'); D = TC.dados.col('documentos'); } catch (e) { return; }
-    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); conferirAniversarios(); pintarDados(); repintarPedidosAbertos(); avisosDeEntrada(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
+    Promise.all([P.pronta, D.pronta]).then(() => { if (mesas.atual === a) { dadosProntos = true; conferirLevels(); conferirConquistas(); conferirAniversarios(); convidarCartas(); pintarDados(); repintarPedidosAbertos(); avisosDeEntrada(); setTimeout(conferirLembretes, 1200); } }, () => { /* sem os dados da mesa, a telinha não aparece */ });
   }
   function pintarDados() {
     const a = mesas.atual;
@@ -3233,6 +3238,32 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
      arpejo que sobe, um acorde que fica e um brilho por cima. O level que cada ficha tinha fica guardado desde que a
      página abriu: abrir a mesa não toca nada. */
   const levelVisto = new Map();
+  /* (lote 526) O convite para o mestre criar as cartas da Cartomante. Aparece ao abrir a mesa enquanto o documento
+     aviso:cartomante estiver lá ({ quem, meta }) e a mesa tiver menos cartas do que a meta; "Não mostrar mais" o encerra. */
+  const conviteVisto = new Set();
+  async function convidarCartas() {
+    const a = mesas.atual; if (!a || a.cargo !== 'mestre' || a.auditoria || conviteVisto.has(a.id)) return; conviteVisto.add(a.id);
+    const D = TC.dados.col('documentos'), l = D.pegar('aviso:cartomante'); if (!l || l.apagado || !l.dados || l.dados.ok) return;
+    const seg = D.pegar('fichas:segredos'), hb = seg && seg.dados && seg.dados.v && Array.isArray(seg.dados.v.habBib) ? seg.dados.v.habBib : [], n = hb.filter(x => x && x.ct && !x.rasc).length, meta = Math.max(1, Math.min(30, +l.dados.meta || 8)); if (n >= meta) return;
+    try { if (!TC.cartas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tc/cartas.js?v=1'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch (e) { return; }
+    if (mesas.atual !== a) return; const quem = String(l.dados.quem || 'O jogador').slice(0, 40), C = TC.cartas;
+    const mostra = () => {
+      if (mesas.atual !== a) return; if (dlg.open) { setTimeout(mostra, 1500); return; }
+      const passos = [['Escolha um arcano pronto', 'Tem 22. É só clicar.'], ['Mude o que quiser', 'O nome, o desenho, o dano.'], ['Salve', 'Pronto, já dá para entregar.']];
+      abrirJanela(h('div', { class: 'dl cvc', id: 'f-cartas' },
+        h('div', { class: 'cvc-leque', 'aria-hidden': 'true' }, [['louco', 'arcano', 0], ['lua', 'noite', 1], ['morte', 'sangue', 3], ['torre', 'espadas', 2], ['sol', 'ouros', 0]].map(([sb, np, g]) => C.el({ sb, np }, { g, px: 82 }))),
+        h('h2', { text: quem + ' vai jogar de Cartomante' }),
+        h('p', { class: 'cvc-g', text: 'A classe luta com cartas, e quem cria as cartas é você.' }),
+        h('div', { class: 'cvc-n' }, h('b', { text: n + ' de ' + meta }), h('span', { text: n ? 'cartas prontas. Faltam ' + (meta - n) + '.' : 'cartas para ele começar.' }), h('i', null, h('i', { style: 'width:' + Math.round(n / meta * 100) + '%' }))),
+        h('ol', { class: 'cvc-p' }, passos.map(([t, d]) => h('li', null, h('b', { text: t }), h('span', { text: d })))),
+        h('p', { class: 'cvc-d' }, h('b', { text: 'Dica: ' }), 'deixe umas 5 cartas a mais guardadas. Aí cada sessão pode ter uma carta nova, sem você correr atrás na hora.'),
+        h('p', { class: 'cvc-d', text: 'Não precisa fazer tudo hoje. Uma carta já ajuda.' }),
+        h('div', { class: 'pe' }, h('button', { type: 'button', class: 'lkn', text: 'Não mostrar mais', onclick: () => { D.gravar('aviso:cartomante', { dados: Object.assign({}, l.dados, { ok: 1 }) }); fecharJanela(); toast('Certo. As cartas ficam em Preparar, Habilidades, aba Cartas.'); } }),
+          h('button', { type: 'button', class: 'btn', text: 'Agora não', onclick: () => { fecharJanela(); toast('Quando quiser: Preparar, Habilidades, aba Cartas.'); } }), h('button', { type: 'button', class: 'btn pri', id: 'cvc-ir', text: 'Criar as cartas', onclick: () => { fecharJanela(); irPara('habilidades', { cartas: 1 }); } }))));
+      const b = $('cvc-ir'); if (b) b.focus();
+    };
+    setTimeout(mostra, 700);
+  }
   function tocarNivel() {
     try {
       if (!garantirAudio()) return;
@@ -3687,8 +3718,12 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       return TC.dados.col('personagens').todas().some(l => l && !l.apagado && eu && l.dono_id === eu && l.skills && Array.isArray(l.skills.arvores) && l.skills.arvores.some(id => comNos.has(id)));
     } catch (e) { return true; }
   };
+  // (lote 526) a Cartomante: a classe na ficha, ou uma carta entre as habilidades
+  const ehCartomante = l => !!l && !l.apagado && ((l.skills && Array.isArray(l.skills.arvores) && l.skills.arvores.some(id => /cartomant/i.test(id))) || (l.ficha && Array.isArray(l.ficha.habilidades) && l.ficha.habilidades.some(h => h && h.ct)));
+  temCartas = () => { if (!mesas.atual) return false; try { const eu = conta.usuario && conta.usuario.id, M = mestraAba('fichas'); return TC.dados.col('personagens').todas().some(l => ehCartomante(l) && (M || l.dono_id === eu)); } catch (e) { return false; } };
+  let cartasAntes = null;
   let arvoreAntes = null, tArvore = 0;
-  const conferirArvore = () => { const t = temArvore(); if (t !== arvoreAntes) { arvoreAntes = t; pintarAbas(); } };
+  const conferirArvore = () => { const t = temArvore(), c = temCartas(); if (t !== arvoreAntes || c !== cartasAntes) { arvoreAntes = t; cartasAntes = c; pintarAbas(); } };
   TC.dados.on('muda', (col, linha) => { if (col === 'personagens' || (col === 'documentos' && linha && linha.id === 'arvore:pacote')) { clearTimeout(tArvore); tArvore = setTimeout(conferirArvore, 250); } });
   const conferirQuadros = () => { const t = temQuadros(); if (t !== quadrosAntes) { quadrosAntes = t; pintarAbas(); } };
   TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && linha.id.startsWith('quadroj:')) { clearTimeout(tQuadros); tQuadros = setTimeout(conferirQuadros, 250); } });

@@ -7,7 +7,7 @@
 <title>Baralho · Tiny Cats</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Pixelify+Sans:wght@500;600;700&family=Grenze:wght@500;600;700&display=swap">
 <style>
-/* Baralho (lote 105): as cartas da Cartomante — a mão (secreta), o monte, o descarte, as armadilhas e a leitura. */
+/* Baralho (lote 526; antes, lote 105): a coleção da Cartomante, o deck que ela leva para a luta, as combinações e a leitura. */
 :root {
   color-scheme: dark;
   --table: #0d1017; --surface: #161a24; --raised: #1f2431; --hover: #283042;
@@ -60,28 +60,15 @@ main { padding: 14px; display: grid; gap: 16px; max-width: 1300px; margin: 0 aut
 .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .cont { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; color: var(--fg-2); }
 .cont b { color: var(--fg); font-size: 16px; }
-.mao { display: flex; gap: 12px; flex-wrap: wrap; }
-.carta { width: 180px; min-height: 290px; border-radius: 12px; background: var(--papel); color: var(--tinta); box-shadow: 0 6px 16px rgba(0,0,0,.35); display: grid; grid-template-rows: auto 120px auto 1fr auto; overflow: hidden; border: 3px solid #b8945a; position: relative; }
-.carta.rara { border-color: #6a8fd6; box-shadow: 0 0 0 2px #6a8fd6, 0 6px 16px rgba(0,0,0,.35); }
-.carta.lendaria { border-color: #d9a441; box-shadow: 0 0 0 2px #f3d27a, 0 0 18px rgba(243,210,122,.6); }
-.carta .num { text-align: center; font: 600 15px/1 var(--display); padding: 6px 0 0; color: #6b5126; }
-.carta .arte { display: grid; place-items: center; color: #3a2a12; background: radial-gradient(circle at 50% 45%, #fff6dc, #e6d4a8 70%); margin: 4px 8px; border-radius: 8px; }
-.carta.inv .arte svg { transform: rotate(180deg); }
-.carta .nome { text-align: center; font: 600 17px/1.1 var(--display); padding: 4px 6px 0; }
-.carta .tipo { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #7a5a2a; }
-.carta .ef { font-size: 12px; line-height: 1.35; padding: 6px 9px; }
-.carta .ef .inv-t { display: block; font-weight: 700; color: #8a1c2c; }
-.carta .acoes { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: rgba(0,0,0,.06); }
-.carta .acoes .btn { background: #fffaf0; color: var(--tinta); border-color: #c8b384; }
-.carta .acoes .btn.pri { background: #3a2a12; color: #f3d9a4; border-color: #3a2a12; }
-.carta .rar { position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #3a2a12; color: #f3d9a4; }
-.verso { width: 120px; height: 190px; border-radius: 12px; background: repeating-linear-gradient(45deg, #3a1f52 0 8px, #4a2a66 8px 16px); border: 3px solid #b8945a; display: grid; place-items: center; color: #f3d9a4; font: 600 13px/1.2 var(--display); text-align: center; padding: 6px; gap: 6px; }
-.mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.mini .carta { width: auto; min-height: 0; grid-template-rows: auto 70px auto auto; }
-.mini .carta .ef { display: none; }
-.log { margin: 0; padding-left: 18px; color: var(--fg-2); font-size: 13px; max-height: 180px; overflow: auto; }
-.vazio { margin: 50px auto; max-width: 560px; text-align: center; color: var(--fg-2); display: grid; gap: 10px; justify-items: center; }
-.vazio .tit { margin: 0; font: 600 22px/1.2 var(--display); color: var(--fg); }
+.cb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 15px; } .cb b.g { font: 600 24px/1 var(--display); color: var(--lamp-ink); } .cb .avisa { color: var(--danger); font-weight: 600; } .cb .bom { color: var(--ok); font-weight: 600; }
+.cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.cc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; border: 2px solid var(--line); background: var(--raised); text-align: center; } .cc.dentro { border-color: var(--lamp); } .cc:not(.dentro) .ctf { opacity: .55; }
+.cc > b { font: 600 19px/1.1 var(--display); } .cc p { margin: 0; font-size: 13.5px; color: var(--fg-2); } .cc small { font-size: 12.5px; color: var(--fg-3); }
+.cc .rr { font-size: 13px; font-weight: 700; } .barrinha { width: 100%; height: 8px; border: 1px solid var(--line-strong); } .barrinha i { display: block; height: 100%; background: var(--lamp); }
+.cc .qt { margin-top: auto; } .qt { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; } .qt .btn { min-width: 40px; min-height: 40px; font-size: 20px; padding: 0; }
+.kk { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); background: var(--raised); } .kk div.t { flex: 1; min-width: 200px; } .kk b { font: 600 18px/1.1 var(--display); } .kk p { margin: 2px 0 0; font-size: 13.5px; color: var(--fg-2); } .kk .l { display: flex; gap: 4px; }
+.leit { display: flex; flex-wrap: wrap; gap: 18px; } .leit > div { width: 190px; display: grid; justify-items: center; gap: 6px; text-align: center; } .leit p { margin: 0; font-size: 14px; } .leit b { font: 600 18px/1.1 var(--display); }
+.vazio { margin: 50px auto; max-width: 560px; text-align: center; color: var(--fg-2); display: grid; gap: 10px; justify-items: center; } .vazio .tit { margin: 0; font: 600 22px/1.2 var(--display); color: var(--fg); }
 .toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 50; width: min(560px, calc(100vw - 24px)); }
 .toast { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 13.5px; }
 .toast span { flex: 1; }
@@ -100,10 +87,6 @@ dialog.dl .pe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 
 <body>
 <header class="top">
   <span class="brand">Baralho</span>
-  <span class="seg" role="group" aria-label="Ver" id="vista">
-    <button type="button" data-v="jogo" aria-pressed="true">Jogo</button>
-    <button type="button" data-v="cartas" aria-pressed="false">As 22 cartas</button>
-  </span>
   <select class="in" id="pc" aria-label="Personagem"></select>
   <span class="grow"></span>
   <span class="salvo" id="salvo"></span>
@@ -114,6 +97,8 @@ dialog.dl .pe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 
 <script src="../tc/ponte.js?v=29"></script>
 <script src="../tc/dom.js?v=3"></script>
 <script src="../tc/baralho.js?v=1"></script>
-<script src="baralho.js?v=1"></script>
+<script src="../tc/cartas.js?v=1"></script>
+<script src="../tc/habilidades.js?v=52"></script>
+<script src="baralho.js?v=2"></script>
 </body>
 </html>

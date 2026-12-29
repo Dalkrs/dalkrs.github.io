@@ -499,6 +499,7 @@ const FichasCriacao = (() => {
   // o pedido que veio de outra aba (a casca): { criar }, { darFicha }, { fundo }, (lote 32) { npc }
   function pedido(a) {
     if (!a) return false;
+    if (a.cartas) { if (typeof FichasHabs !== 'undefined') setTimeout(() => FichasHabs.abrirCartas(), 60); return true; }      // (lote 526) a tela das cartas da Cartomante
     if (a.npc) { deNpc(a.npc); return true; }
     if (a.criar) { const pc = S.personagens.find(p => p.id === a.criar); if (!pc) { toast('Esta ficha ainda não chegou a este aparelho. Tente de novo em instantes.'); return true; } S.sel = pc.id; render(); abrir(pc); return true; }
     if (a.darFicha) { darFicha(a.darFicha); return true; }

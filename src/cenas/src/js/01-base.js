@@ -587,6 +587,9 @@ function kitLimpo(k) {
 // (lote 518) m: a última música lançada, e i: qual foi (muda a cada vez), para todos ouvirem e verem as ondas
 const ntMus = n => (/^[bzavrgcxd]{1,6}$/.test(n.m || '') && typeof n.i === 'string' && n.i ? { m: n.m, i: n.i.slice(0, 24) } : null);
 const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcxd]{0,6}$/.test(n.l) && (n.l || ntMus(n)) ? Object.assign({ l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }, ntMus(n)) : null);
+// (lote 526) a tiragem da Cartomante em cima do token: l as cartas jogadas, cb o combate, i e u a última (u.l: uma combinação)
+const caLimpo = n => { const C = window.TC && window.TC.cartas; if (!C || !n || typeof n !== 'object') return null; const f = x => (x && typeof x === 'object' ? Object.assign(C.rosto(x), Number(x.g) > 0 ? { g: Math.min(3, Math.round(x.g)) } : null) : null), l = (Array.isArray(n.l) ? n.l : []).map(f).filter(Boolean).slice(-6), i = typeof n.i === 'string' ? n.i.slice(0, 24) : '';
+  if (!l.length && !i) return null; const o = { l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }; if (i && n.u && typeof n.u === 'object') { o.i = i; o.u = Object.assign(f(n.u), { n: String(n.u.n || 'Carta').slice(0, 80) }, n.u.v ? { v: 1 } : null, Array.isArray(n.u.l) ? { l: n.u.l.map(f).filter(Boolean).slice(0, 4) } : null); } return o; };
 /* (lote 391) O token vivo: o jeito de ficar parado (p), o tipo (k: normal, serpente — o corpo segue a cabeça —, chefe com
    tentáculos, tentáculo solto do chão, parte — a ponta de um tentáculo com vida), o corpo (seg, gr, cor, img: a imagem do
    token no corpo), os tentáculos (tn, tl em quadrados, tv: cada um tem vida, rec: recolhidos), e os acontecimentos que
@@ -1357,6 +1360,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.ca != null) { const k = caLimpo(t.ca); if (k) t.ca = k; else delete t.ca; }
     if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas

@@ -2176,6 +2176,17 @@ html.modo-hab #tab-oficina{display:block!important}
 .hb-pagina [data-opainel="h"]:not([hidden]){display:flex;flex-direction:column}
 .hb-pagina [data-opainel="h"]>.modalacts{order:-1;margin:0 0 10px}
 .hb-pagina .hb-bib{max-height:none}
+/* (lote 526) as cartas da Cartomante */
+.ctf{display:block;image-rendering:pixelated}.hb-carta{border-color:#b27af0;color:#dcc2ff}
+.ct-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:8px 0}.ct-mod{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2px solid var(--line-2,#333a46);background:var(--raised,#20242c);color:inherit;font:inherit;cursor:pointer}.ct-mod b{font-size:13px;line-height:1.15;text-align:center}.ct-mod:hover:not(:disabled){border-color:var(--accent,#e6ab4f)}.ct-mod:disabled{opacity:.45}
+.ct-grade{display:grid;grid-template-columns:repeat(auto-fill,64px);gap:6px;margin:4px 0 10px}.ct-sb{width:64px;height:64px;display:grid;place-items:center;padding:0;border:2px solid var(--line-2,#333a46);background:#1d1830;cursor:pointer}.ct-sb.on{border-color:var(--accent,#e6ab4f);background:#4a3414}.ct-sb:hover{border-color:var(--accent,#e6ab4f)}
+.ct-np{flex-direction:row!important;align-items:center;gap:8px}.ct-np i{width:20px;height:20px;border:2px solid #17121f}.ct-up{display:inline-flex;align-items:center;min-height:38px;cursor:pointer}
+.ct-prev{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:8px}
+.ct-seq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}.ct-lug{width:104px;min-height:142px;display:grid;justify-items:center;align-content:center;gap:3px;padding:6px;border:2px solid var(--accent,#e6ab4f);background:var(--raised,#20242c);color:inherit;font:inherit;cursor:pointer;text-align:center}.ct-lug b{font-size:13px}.ct-lug.vazio{border:2px dashed var(--line-2,#4a5262);background:none;opacity:.7;cursor:default}.ct-seta{font-style:normal;font-size:20px;opacity:.7}
+.ct-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}.ct-topo button{min-height:44px;font-size:16px}
+.ct-de{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border:2px solid var(--accent,#e6ab4f);background:var(--raised,#20242c)}.ct-de select{min-height:38px;font-size:16px}
+.ct-cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:8px 0 16px}.ct-c{display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 8px;border:1px solid var(--line-2,#333a46);background:var(--panel,#1a1e27)}.ct-c.tem{border-color:var(--accent,#e6ab4f)}.ct-c>b{font-size:16px;text-align:center;line-height:1.15}.ct-c>small{font-size:12.5px;opacity:.85;text-align:center}.ct-bt{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.ct-vaz{display:grid;justify-items:center;gap:10px;padding:24px 12px;text-align:center}.ct-vaz .ct-leque{display:flex}.ct-vaz .ct-leque .ctf{margin:0 -14px}
 .hb-odbtn { display: inline-flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
 .hb-odbtn .mini { padding: 2px 7px; }
 .wz-card.off { opacity: .6; } .wz-card.off b { text-decoration: line-through; }
@@ -2285,13 +2296,13 @@ html.modo-hab #tab-oficina{display:block!important}
 <div class="wrap solo" id="tab-oficina" hidden><main id="oficinaPagina"></main></div>
 
 <script src="../tc/ponte.js?v=29"></script>
-<script src="../tc/rules.js?v=48"></script>
+<script src="../tc/rules.js?v=49"></script>
 <script src="../tc/bonus.js?v=2"></script>
 <script src="../tc/icones.js?v=1"></script>
 <script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=27"></script>
-<script src="extras.js?v=37"></script>
+<script src="extras.js?v=38"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=4"></script>
@@ -2300,11 +2311,13 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="leitura.js?v=5"></script>
 <script src="../tc/ferimentos.js?v=2"></script>
 <script src="../tc/musica.js?v=5"></script>
-<script src="../tc/habilidades.js?v=51"></script>
+<script src="../tc/cartas.js?v=1"></script>
+<script src="../tc/habilidades.js?v=52"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/balanca.js?v=2"></script>
-<script src="habilidades.js?v=52"></script>
+<script src="habilidades.js?v=53"></script>
+<script src="cartas.js?v=1"></script>
 <script src="balanca.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
 <script src="../tc/forca.js?v=1"></script>
@@ -2321,7 +2334,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="quadros.js?v=13"></script>
 <script src="skills-lista.js?v=2"></script>
 <script src="filtro-skills.js?v=4"></script>
-<script src="criacao.js?v=4"></script>
+<script src="criacao.js?v=5"></script>
 <script src="../tc/corrupcao.js?v=1"></script>
 <script src="corrupcao.js?v=1"></script>
 <script src="../meditacao/nucleo.js?v=2"></script>

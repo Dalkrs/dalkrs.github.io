@@ -51,8 +51,14 @@ window.FichasHabs = (() => {
     } else { try { if (b.length) localStorage.setItem(CHAVE_LOCAL, JSON.stringify(b)); else localStorage.removeItem(CHAVE_LOCAL); } catch (_) { /* sem espaço */ } }
   }
   // mudar um molde muda as cópias de todas as fichas (o id de cada cópia fica, e com ele os pontos de uso)
+  // (lote 526) as combinações guardam o nome e o desenho das cartas delas: a carta mudou, elas acompanham
+  function acertarCombos(mo) {
+    if (!mo.ct) return; const nova = c => { let mexeu = false; const l = c.cj.l.map(y => { if (y.m !== mo.id) return y; const z = Object.assign({ m: mo.id, n: mo.nome, sb: mo.ct.sb, np: mo.ct.np }, mo.ct.img ? { img: mo.ct.img } : null); if (JSON.stringify(z) !== JSON.stringify(y)) mexeu = true; return z; }); return mexeu ? Object.assign({}, c, { cj: Object.assign({}, c.cj, { l }) }) : c; };
+    const b = bibDe(), b2 = b.map(h => (h.cj ? nova(h) : h)); if (b2.some((h, i) => h !== b[i])) porBib(b2);
+    for (const pc of S.personagens || []) { const l = lista(pc), l2 = l.map(h => (h.cj ? nova(h) : h)); if (l2.some((h, i) => h !== l[i])) gravarLista(pc, l2); }
+  }
   function espalhar(mo) {
-    let n = 0;
+    let n = 0; acertarCombos(mo);
     for (const pc of S.personagens || []) {
       const l = lista(pc); if (!l.some(h => h.m === mo.id)) continue;
       gravarLista(pc, l.map(h => (h.m === mo.id ? Object.assign(H().copia(mo, h.id), { tipo: h.tipo === 'Inativo' ? 'Inativo' : mo.tipo }) : h))); n++;
@@ -134,7 +140,7 @@ window.FichasHabs = (() => {
   function chips(h) {
     const H = window.TC && TC.habilidades, td = H && (H.TDS || []).find(x => x[0] === h.td);
     return `<span class="hb-chip t-${e((h.tipo || 'Ativo').toLowerCase())}">${e(h.tipo)}</span><span class="hb-chip">${e(NOME_CAT[h.cat] || 'Especial')}${h.vin ? ' · ' + e(h.vin) : ''}</span>`
-      + (h.nt && window.TC.musica ? (window.TC.musica.estilo(document), window.TC.musica.linha(h.nt, 14)) : '') + (h.rasc ? '<span class="hb-chip hb-rasc">Rascunho</span>' : '') + (h.rec && H && H.textoRecarga ? `<span class="hb-chip">${e(H.textoRecarga(h.rec))}</span>` : '')
+      + (h.ct ? '<span class="hb-chip hb-carta">Carta</span>' : h.cj ? '<span class="hb-chip hb-carta">Combinação de cartas</span>' : '') + (h.nt && window.TC.musica ? (window.TC.musica.estilo(document), window.TC.musica.linha(h.nt, 14)) : '') + (h.rasc ? '<span class="hb-chip hb-rasc">Rascunho</span>' : '') + (h.rec && H && H.textoRecarga ? `<span class="hb-chip">${e(H.textoRecarga(h.rec))}</span>` : '')
       + (h.gat && H && H.GATILHOS ? `<span class="hb-chip">${e((H.GATILHOS.find(g => g[0] === h.gat) || [, ''])[1])}</span>` : '')
       + (td ? `<span class="hb-chip hb-td" style="--hc:${td[2]}">${e(td[1])}</span>` : '') + (h.proib ? `<span class="hb-chip hb-td" style="--hc:${H.COR_PROIBIDA}">Proibida</span>` : '') + (h.el ? elemSvg(h.el) : '')
       + (h.autor ? `<span class="hb-chip hb-${h.autor}" title="Escrita por ${h.autor === 'mestre' ? 'quem mestra' : 'um jogador'}">${h.autor === 'mestre' ? 'Mestre' : 'Jogador'}</span>` : '');
@@ -146,6 +152,7 @@ window.FichasHabs = (() => {
   let soQuase = false;
   const SETA = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   function cartao(pc, h, ed, M_) {
+    if (h.cj && !M_ && window.TC.cartas.secreta(h, prog(pc, h.id).u)) return `<div class="hb-card"><div class="hb-topo"><b>Uma combinação secreta</b> <span class="hb-chip hb-carta">Combinação de cartas</span></div><p class="hb-d">Alguma sequência das suas cartas acende algo. Descubra jogando.</p></div>`;      // (lote 526)
     const Hh = H(), p = prog(pc, h.id), g = Hh.grauDe(h, p.u), px = Hh.proximo(h, p.u), k = e(pc.id + '|' + h.id);
     const barra = h.graus ? (px ? `<div class="hb-uso" title="${p.u} pontos de uso; ${px.prox} em ${px.ate}"><i style="width:${Math.round(Math.max(0, Math.min(1, (p.u - px.de) / Math.max(1, px.ate - px.de))) * 100)}%"></i></div><span class="hint">${p.u} de ${px.ate} para ${e(px.prox)}</span>`
       : `<span class="hint">${p.u} pontos de uso</span>`) : `<span class="hint">${p.u} pontos de uso</span>`;
@@ -155,7 +162,7 @@ window.FichasHabs = (() => {
     const qs = quase(pc, h);
     const rs = Hh.resumo(h, g);
     return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}${qs ? ' hb-quase' : ''}" data-hbc="${k}" ${Hh.hfAttrs ? Hh.hfAttrs(h) : ''}>
-      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e(Hh.GRAUS[g])}</span>${qs ? ` <span class="hb-quasechip" title="${qs.u} de ${qs.ate} usos: quase ${e(qs.prox)}">${SETA} quase ${e(qs.prox)}</span>` : ''} ${chips(h)}
+      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e((h.ct ? window.TC.cartas.RAR : Hh.GRAUS)[g])}</span>${qs ? ` <span class="hb-quasechip" title="${qs.u} de ${qs.ate} usos: quase ${e(qs.prox)}">${SETA} quase ${e(qs.prox)}</span>` : ''} ${chips(h)}
         <span style="margin-left:auto;display:flex;gap:6px">${ed ? `<button type="button" class="mini" data-hbed="${k}">Editar</button><button type="button" class="mini danger" data-hbx="${k}" title="Tira esta habilidade da ficha">×</button>` : ''}</span></div>
       ${rs ? `<div class="hb-rs">${e(rs)}</div>` : ''}
       ${h.desc ? `<p class="hb-d">${e(h.desc)}</p>` : ''}
@@ -287,7 +294,10 @@ window.FichasHabs = (() => {
     // (lote 506) quem invoca um ser ganha duas telas: os atributos dele e as habilidades dele
     const PS_INV = [['inva', 'Atributos da invocação'], ['invh', 'Habilidades da invocação']];
     let PS = PS0; const temInv = () => !ACAO && st.ef.has('inv') && !st.inv.clone;
-    const passosDeAgora = () => (temInv() ? PS0.flatMap(x => (x[0] === 'faz' ? [x].concat(PS_INV) : [x])) : PS0);
+    const passosDeAgora = () => {
+      const l = temInv() ? PS0.flatMap(x => (x[0] === 'faz' ? [x].concat(PS_INV) : [x])) : PS0; if (ACAO || (!st.ct && !st.cj)) return l;      // (lote 526) a carta e a combinação ganham uma tela
+      return l.flatMap(x => (x[0] === 'dono' ? [x, st.ct ? ['carta', 'A carta'] : ['combo', 'As cartas dela']] : x[0] === 'graus' && st.ct ? [['graus', 'Raridade']] : [x])).filter(x => x[0] !== 'dono' || !(o5 && (o5.carta || o5.combo)));
+    };
     const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'classe' });
     const sp0 = h.sp || {};
     const barras = pc ? barrasDe(pc) : [...new Set((S.personagens || []).flatMap(barrasDe).concat(['Vida']))];
@@ -297,7 +307,7 @@ window.FichasHabs = (() => {
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe
       el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
-      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', ut: h.ut || 0, mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, ct: h.ct ? JSON.parse(JSON.stringify(h.ct)) : null, cj: h.cj ? JSON.parse(JSON.stringify(h.cj)) : null, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', ut: h.ut || 0, mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -315,6 +325,8 @@ window.FichasHabs = (() => {
       graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
       od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}), c: (h.od.c || []).map(y => y.slice()), tira: (h.od.tira || []).slice() } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {}, c: [], tira: [] },
     };
+    // (lote 526) aberto pela aba Cartas: já nasce carta ou combinação, da Cartomante, sem custo
+    const Ca = window.TC.cartas; if (o5 && (o5.carta || o5.combo)) { st.cat = 'classe'; if (!Ca.ehCartomante(st.vin)) st.vin = (vins.classe || []).find(Ca.ehCartomante) || 'Cartomante'; if (o5.carta && !st.ct) st.ct = { sb: 'estrela', np: 'arcano' }; if (o5.combo && !st.cj) st.cj = { l: [] }; }
     // (lote 230) a mira começa certa sozinha (dano → um alvo) até a pessoa escolher; numa habilidade que já existe, fica a dela
     let notasAbertas = false;      // (lote 505) as notas da música
     let miraTocada = !!(h0 && h.sp);
@@ -341,7 +353,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
-        nt: st.nt.length ? st.nt.slice() : undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
+        nt: st.nt.length && !st.ct && !st.cj ? st.nt.slice() : undefined, ct: st.ct || undefined, cj: st.cj || undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
@@ -643,13 +655,50 @@ window.FichasHabs = (() => {
         <label class="f"><span class="eyebrow">Ou escreva o nome da transformação</span><input data-wzt="forma" maxlength="80" value="${e(st.forma || '')}" placeholder="ex.: Forma de Urso" autocomplete="off"></label>
         <p class="hint">Nas Cenas, ela só aparece para usar enquanto o personagem está nessa forma.</p></div></details>`;
     }
+    /* (lote 526) A CARTA: o desenho, a cor, quantas cartas ela puxa e o lado invertido */
+    const TIERS_D = [[-2, 'Bem mais fraca'], [-1, 'Mais fraca'], [0, 'Igual'], [1, 'Mais forte'], [2, 'Bem mais forte']];
+    const puxaHtml = o => pergunta('Ela também puxa cartas?') + `<div class="wz-chips">${[0, 1, 2, 3].map(n => card('ctpx', String(n), n ? '+' + n : 'Não', '', (o.px || 0) === n)).join('')}</div>`;
+    function cartaHtml() {
+      const c = st.ct, i = c.inv;
+      return pergunta('Qual é o desenho dela?', 'Clique num símbolo, ou ponha uma imagem sua: ela vira pixel art sozinha.')
+        + `<div class="wz-linha"><label class="mini primary ct-up">${c.img ? 'Trocar a imagem' : 'Usar uma imagem minha'}<input type="file" accept="image/png,image/jpeg,image/webp" data-ctimg hidden></label>${c.img ? '<button type="button" class="mini danger" data-ctimgx>Tirar a imagem</button>' : ''}</div>`
+        + `<div class="ct-simbs">${Ca.GRUPOS.map(g => `<span class="wz-rot">${e(g)}</span><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === g).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="ctsb" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div>`).join('')}</div>`
+        + pergunta('De que cor é o fundo?') + `<div class="wz-chips">${Ca.NAIPES.map(n => `<button type="button" class="wz-card ct-np${c.np === n[0] ? ' on' : ''}" data-wz="ctnp" data-v="${n[0]}" aria-pressed="${c.np === n[0]}"><i style="background:${n[3]}"></i><b>${n[1]}</b></button>`).join('')}</div>`
+        + puxaHtml(c)
+        + pergunta('Ela pode sair invertida?', 'De cabeça para baixo, a carta faz algo diferente. Nem sempre é pior.') + `<div class="wz-chips">${card('ctinv', '0', 'Não', 'sai sempre normal', !i)}${card('ctinv', '1', 'Sim', 'na sorte, ao puxar', !!i)}</div>`
+        + (i ? `<div class="wz-sub"><div class="wz-linha">${passoNum('ctch', i.ch || 25, 5, 100, '% de chance de sair invertida')}</div>
+            <span class="wz-rot">O dano ou a cura, invertida</span><div class="wz-chips">${TIERS_D.map(([n, t]) => card('ctd', String(n), t, '', (i.d || 0) === n)).join('')}</div>
+            <span class="wz-rot">Quem a área pega, invertida</span><div class="wz-chips">${card('ctq', '', 'Os mesmos', '', !i.q)}${card('ctq', 'i', 'Inimigos', '', i.q === 'i')}${card('ctq', 'a', 'Aliados', '', i.q === 'a')}${card('ctq', 't', 'Todos', '', i.q === 't')}</div>
+            <span class="wz-rot">O que muda, com as suas palavras</span><textarea class="wz-desc" rows="2" data-ctinvt maxlength="300" placeholder="ex.: a torre cai para todos os lados">${e(i.txt || '')}</textarea></div>` : '');
+    }
+    /* A COMBINAÇÃO: de 2 a 4 cartas da mesa */
+    function comboHtml() {
+      const c = st.cj, l = bibDe().filter(b => b.ct && !b.rasc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+      return pergunta('Quais cartas acendem ela?', 'De 2 a 4. Quando o jogador joga essas cartas, a combinação acende e pode ser usada.')
+        + `<div class="ct-seq">${[0, 1, 2, 3].map(i => (c.l[i] ? `<button type="button" class="ct-lug" data-wz="cjx" data-v="${i}" title="Tirar ${e(c.l[i].n)}">${Ca.html(c.l[i], { px: 72 })}<b>${e(c.l[i].n)}</b><small>tirar ×</small></button>` : `<span class="ct-lug vazio">${i < 2 ? 'escolha' : 'opcional'}</span>`)).join(c.o ? '<i class="ct-seta">▸</i>' : '<i class="ct-seta">+</i>')}</div>`
+        + (l.length ? `<span class="wz-rot">As cartas da mesa</span><div class="ct-mods">${l.map(b => `<button type="button" class="ct-mod" data-wz="cjm" data-v="${e(b.id)}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html(b.ct, { px: 58 })}<b>${e(b.nome)}</b></button>`).join('')}</div>` : '<p class="hint">Ainda não há cartas na mesa. Crie as cartas primeiro, na aba Cartas.</p>')
+        + pergunta('A ordem importa?') + `<div class="wz-chips">${card('cjo', '', 'Não', 'em qualquer ordem', !c.o)}${card('cjo', '1', 'Sim', 'só nessa sequência', !!c.o)}</div>`
+        + pergunta('O jogador sabe que ela existe?') + `<div class="wz-chips">${card('cjsg', '', 'Sabe', 'vê quais cartas faltam', !c.sg)}${card('cjsg', '1', 'É secreta', 'só descobre quando acender', !!c.sg)}</div>` + puxaHtml(c);
+    }
+    function ligarCarta(corpo) {
+      Ca.hidratar(corpo);
+      const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; };
+      const x = q(corpo, '[data-ctimgx]'); if (x) x.onclick = () => { delete st.ct.img; pintar(); };
+      const im = q(corpo, '[data-ctimg]'); if (im) im.onchange = async () => {
+        const a = im.files && im.files[0]; if (!a) return; if (!/^image\/(png|jpeg|webp)$/.test(a.type || '')) { aviso('Escolha uma imagem PNG, JPG ou WebP.'); return; }
+        im.parentElement.firstChild.textContent = 'Enviando…'; try { st.ct.img = await FichasExtras.guardarImagem(a); } catch (er) { aviso((er && er.message) || 'Não deu para usar esta imagem.'); } pintar();
+      };
+      qa(corpo, '[data-ctmod]').forEach(b => b.onclick = () => { const mo = Ca.ARCANOS[+b.dataset.ctmod]; fechar(); editor(null, Hh.norm(Object.assign(JSON.parse(JSON.stringify(mo)), { vin: st.vin })), aoSalvar, naBib, Object.assign({}, o5, { carta: 1, nova: 1 })); });
+    }
     function telaDe(k) {
-      if (k === 'nome') return (!h0 && Hh.MODELOS ? `<div class="wz-modelos"><span class="wz-rot">Começar de um modelo (opcional):</span><div class="wz-chips">${Hh.MODELOS.map((mo, i) => `<button type="button" class="wz-card wz-mod" data-wzmod="${i}">${Hh.iconeSvg(mo.ic, corIc(mo), 16)}<b>${e(mo.nome)}</b></button>`).join('')}</div></div>` : '')
-        + pergunta('Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
+      if (k === 'carta') return cartaHtml();
+      if (k === 'combo') return comboHtml();
+      if (k === 'nome') return (st.ct && !h0 ? `<div class="wz-modelos"><span class="wz-rot">Começar de um arcano pronto (opcional): ele preenche tudo, e você muda o que quiser.</span><div class="ct-mods">${Ca.ARCANOS.map((a, i) => `<button type="button" class="ct-mod" data-ctmod="${i}" title="${e(a.desc)}">${Ca.html(a.ct, { px: 58 })}<b>${e(a.nome)}</b></button>`).join('')}</div></div>` : !h0 && Hh.MODELOS && !st.cj ? `<div class="wz-modelos"><span class="wz-rot">Começar de um modelo (opcional):</span><div class="wz-chips">${Hh.MODELOS.map((mo, i) => `<button type="button" class="wz-card wz-mod" data-wzmod="${i}">${Hh.iconeSvg(mo.ic, corIc(mo), 16)}<b>${e(mo.nome)}</b></button>`).join('')}</div></div>` : '')
+        + pergunta(st.ct ? 'Como a carta se chama?' : st.cj ? 'Como a combinação se chama?' : 'Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
         + `<input class="wz-nome" data-wzt="nome" maxlength="80" value="${e(st.nome)}" placeholder="ex.: Lança de Gelo" autocomplete="off">
           <textarea class="wz-desc" rows="3" data-wzt="desc" maxlength="2000" placeholder="O que ela faz, com as suas palavras (opcional)">${e(st.desc)}</textarea>
           <div class="wz-auto"><button type="button" class="mini" data-wzauto title="Escreve a frase a partir do que você marcou nos passos (o efeito, onde pega, o custo…)">✎ Escrever sozinho</button><span class="hint">Monta o texto pelo que foi marcado; depois é só ajustar.</span></div>
-          ${pergunta('Ícone (opcional)')}<div class="wz-chips wz-ics">${card('ic', '', 'Nenhum', '', !st.ic)}${Object.keys(Hh.ICONES || {}).map(k2 => `<button type="button" class="wz-card wz-icc${st.ic === k2 ? ' on' : ''}" data-wz="ic" data-v="${k2}" aria-pressed="${st.ic === k2}" title="${e(Hh.ICONE_NOME[k2])}">${Hh.iconeSvg(k2, corIc(st), 22)}</button>`).join('')}</div>
+          ${st.ct ? '<div hidden>' : ''}${pergunta('Ícone (opcional)')}<div class="wz-chips wz-ics">${card('ic', '', 'Nenhum', '', !st.ic)}${Object.keys(Hh.ICONES || {}).map(k2 => `<button type="button" class="wz-card wz-icc${st.ic === k2 ? ' on' : ''}" data-wz="ic" data-v="${k2}" aria-pressed="${st.ic === k2}" title="${e(Hh.ICONE_NOME[k2])}">${Hh.iconeSvg(k2, corIc(st), 22)}</button>`).join('')}</div>${st.ct ? '</div>' : ''}
           ${pergunta('Como ela funciona?')}
           <div class="wz-cards">${Hh.TIPOS.filter(t => t !== 'Inativo' || h0 || st.tipo === 'Inativo').map(t => card('tipo', t, t === 'Ativo' ? 'Ativa' : t === 'Reativo' ? 'Reativa' : t === 'Passivo' ? 'Passiva' : 'Inativa', TIPO_TXT[t], st.tipo === t)).join('')}</div>
           ${st.tipo === 'Reativo' && Hh.GATILHOS ? pergunta('Quando ela dispara?', 'Nas Cenas, na hora certa, aparece a pergunta "Usar a reação?" para o dono do token.') + `<div class="wz-chips">${card('gat', '', 'Só quando eu usar', '', !st.gat)}${Hh.GATILHOS.map(([g, n]) => card('gat', g, n, '', st.gat === g)).join('')}</div>` : ''}
@@ -659,7 +708,7 @@ window.FichasHabs = (() => {
         return pergunta('De quem é essa habilidade?')
           + `<div class="wz-cards">${Hh.CATS.filter(([c]) => c !== 'especial').map(([c, n]) => card('cat', c, n, CAT_TXT[c], st.cat === c, '')).join('')}</div>
           ${st.cat === 'especial' ? '' : pergunta(st.cat === 'raca' ? 'De qual raça?' : 'De qual classe?', l.length ? 'Ela aparece para dar na ficha de quem for dessa ' + (st.cat === 'raca' ? 'raça' : 'classe') + '.' : 'Ainda não há ' + (st.cat === 'raca' ? 'raças' : 'classes') + '. Dá para criar na Oficina (aba Raças e classes) e voltar aqui.')
-            + `<div class="wz-chips">${card('vin', '', 'Nenhuma', '', !st.vin)}${l.concat(st.vin && !l.includes(st.vin) ? [st.vin] : []).map(n => card('vin', n, n, '', st.vin === n)).join('')}</div>`}`;
+            + `<div class="wz-chips">${card('vin', '', 'Nenhuma', '', !st.vin)}${l.concat(st.vin && !l.includes(st.vin) ? [st.vin] : []).map(n => card('vin', n, n, '', st.vin === n)).join('')}</div>`}` + (st.cat === 'classe' && Ca.ehCartomante(st.vin) && !ACAO ? pergunta('O que ela é?', 'A Cartomante luta com cartas.') + `<div class="wz-cards">${card('ctk', 'carta', 'Uma carta', 'Entra no baralho. O jogador puxa e joga.', !!st.ct)}${card('ctk', 'combo', 'Uma combinação', 'Acende quando certas cartas são jogadas.', !!st.cj)}${card('ctk', '', 'Habilidade comum', 'Sempre à mão, sem carta.', !st.ct && !st.cj)}</div>` : '');
       }
       if (k === 'faz') {
         const bloco = (x, html) => st.ef.has(x) ? `<div class="wz-sub" data-sub="${x}">${html}</div>` : '';
@@ -752,7 +801,7 @@ window.FichasHabs = (() => {
         + (temArea() ? `<div class="wz-linha">${passoNum('r', st.r, 1, 10, 'tamanho da área')}${passoNum('mx', st.mx, 0, 20, 'até quantos alvos', 'todos')}</div>`
           + pergunta('Quem a área pega?') + `<div class="wz-chips">${Hh.QUEM.map(([x, n]) => card('quem', x, n, '', st.q === x, 'q-' + x)).join('')}</div>` : '')
         + cadHtml() + animHtml() + toqueHtml() + formaHtml();
-      if (k === 'custo') return (window.TC.musica && (/bardo|m[úu]sic/i.test(st.vin) || st.nt.length || notasAbertas) ? pergunta('Que notas ela pede?', 'Clique nas notas, na ordem. Nas Cenas, ela só sai quando a partitura for igual. Sem notas, não é uma música.') + '<div data-wznt></div>' : window.TC.musica ? '<button type="button" class="mini" data-wzntabre>+ É uma música (pede notas)</button>' : '')
+      if (k === 'custo') return (st.ct || st.cj ? `<p class="wz-ajuda">${st.ct ? 'Sem custo, a carta só gasta uma jogada do turno.' : 'Sem custo, ela só gasta as cartas que a acenderam.'} Se for forte, cobre Mana.</p>` : window.TC.musica && (/bardo|m[úu]sic/i.test(st.vin) || st.nt.length || notasAbertas) ? pergunta('Que notas ela pede?', 'Clique nas notas, na ordem. Nas Cenas, ela só sai quando a partitura for igual. Sem notas, não é uma música.') + '<div data-wznt></div>' : window.TC.musica ? '<button type="button" class="mini" data-wzntabre>+ É uma música (pede notas)</button>' : '')
         + pergunta('Quanto ela custa para usar?', 'Escolha a barra que ela gasta. Se for de graça, clique em “Sem custo”.')
         + `<div class="wz-chips">${card('cb', '', 'Sem custo', '', !(st.custo && st.custo.b))}${barras.map(b => card('cb', b, b, '', !!st.custo && st.custo.b === b)).join('')}</div>
           <label class="f" style="max-width:260px;margin-top:8px"><span class="eyebrow">Outra barra (escreva)</span><input data-wzt="cbx" maxlength="40" value="${st.custo && st.custo.b && !barras.includes(st.custo.b) ? e(st.custo.b) : ''}" placeholder="ex.: Chi" autocomplete="off"></label>`
@@ -784,15 +833,15 @@ window.FichasHabs = (() => {
             + (st.rec.k === 'descanso' ? `<div class="wz-chips">${card('recd', 'curto', 'Volta no descanso curto', '', st.rec.d === 'curto')}${card('recd', 'longo', 'Volta no descanso longo', '', st.rec.d !== 'curto')}</div>` : '') : '')
           + regrasExtras();
       if (k === 'graus') {
-        const GR = Hh.GRAUS;
-        let html = pergunta('Como ela evolui?', 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo. A ordem: Básico → Avançado → Supremo → Absoluto, e o Overdrive.')
-          + `<div class="wz-grau feito"><span class="hb-grau g0">Básico</span> <span class="hint">é a habilidade como você montou nos passos anteriores.</span></div>`;
+        const GR = st.ct ? Ca.RAR : Hh.GRAUS;      // (lote 526) a carta sobe de raridade
+        let html = pergunta(st.ct ? 'Como a carta fica mais rara?' : 'Como ela evolui?', st.ct ? 'Cada vez que o jogador joga a carta, ela ganha 1 ponto. Com pontos suficientes, sobe de raridade e melhora. Você também pode dar pontos na ficha, por um feito.' : 'Cada uso nas Cenas soma 1 ponto. Com pontos suficientes, ela sobe de grau. Preencha um grau por vez: quando terminar, clique no próximo. A ordem: Básico → Avançado → Supremo → Absoluto, e o Overdrive.')
+          + `<div class="wz-grau feito"><span class="hb-grau g0">${GR[0]}</span> <span class="hint">é ${st.ct ? 'a carta' : 'a habilidade'} como você montou nos passos anteriores.</span></div>`;
         for (let i = 0; i < Hh.NG; i++) {
           const g = st.graus[i];
           if (i < gAbertos) html += `<div class="wz-grau aberto" data-gi="${i}"><div class="wz-grau-hd"><span class="hb-grau g${i + 1}">${GR[i + 1]}</span>${passoNum('gp' + i, g.pts, 1, 100000, 'com quantos usos')}${i === gAbertos - 1 && !odAberto ? `<button type="button" class="mini" data-gfecha="${i}" title="Fecha este grau (o que foi escrito nele some)">Fechar</button>` : ''}</div>
               <input data-gtxt="${i}" maxlength="400" value="${e(g.txt)}" placeholder="O que melhora neste grau? (ex.: a lança atravessa dois inimigos)">
               ${maisHtmlWz(g.mais, 'g' + i)}${natureza('gs' + i, 'no ' + GR[i + 1])}${condsDoPasso('gs' + i)}</div>`;
-          else if (i === gAbertos) html += `<button type="button" class="wz-abrir" data-gabre="${i}">+ Liberar o grau <b>${GR[i + 1]}</b></button>`;
+          else if (i === gAbertos) html += `<button type="button" class="wz-abrir" data-gabre="${i}">+ ${st.ct ? 'Criar a versão' : 'Liberar o grau'} <b>${GR[i + 1]}</b></button>`;
           else html += `<div class="wz-grau trancado"><span class="hb-grau">${GR[i + 1]}</span> <span class="hint">🔒 abre depois do ${GR[i]}</span></div>`;
         }
         if (gAbertos >= Hh.NG) html += odAberto
@@ -838,7 +887,8 @@ window.FichasHabs = (() => {
 
     function pintarLado() {
       const x = Hh.norm(ler());
-      v('[data-wzprev]').innerHTML = `<div class="wz-mini"><b>${e(x.nome || 'Sem nome')}</b><div>${chips(x)}</div><div class="hb-rs">${e(Hh.resumo(x, 0) || 'só o texto, nada no mapa')}</div></div>`;
+      v('[data-wzprev]').innerHTML = (st.ct ? `<div class="ct-prev">${Ca.html(st.ct, { px: 120 })}</div>` : st.cj && st.cj.l.length ? `<div class="ct-prev">${st.cj.l.map(y => Ca.html(y, { px: 56 })).join('')}</div>` : '') + `<div class="wz-mini"><b>${e(x.nome || 'Sem nome')}</b><div>${chips(x)}</div><div class="hb-rs">${e(Hh.resumo(x, 0) || 'só o texto, nada no mapa')}</div></div>`;
+      Ca.hidratar(v('[data-wzprev]'));
       const ods = odAberto && Object.keys(st.od.sp).length ? Hh.efetiva(x, 4, true).sp : null;
       v('[data-hex]').innerHTML = hexSvg(x.sp, corDe(x.sp)) + (ods ? `<span class="eyebrow" style="display:block;margin-top:6px">No Overdrive</span>${hexSvg(ods, corDe(ods))}` : '');
     }
@@ -849,7 +899,7 @@ window.FichasHabs = (() => {
       v('[data-wzcorpo]').innerHTML = telaDe(k);
       v('[data-wzvolta]').hidden = passo === 0;
       const ult = passo === PS.length - 1;
-      v('[data-wzvai]').textContent = ult ? (h0 ? 'Salvar' : 'Criar a habilidade') : 'Próximo →';
+      v('[data-wzvai]').textContent = ult ? (h0 && !(o5 && o5.nova) ? 'Salvar' : st.ct ? 'Criar a carta' : st.cj ? 'Criar a combinação' : 'Criar a habilidade') : 'Próximo →';
       v('[data-herro]').hidden = true;
       pintarLado();
       ligarTela();
@@ -865,6 +915,7 @@ window.FichasHabs = (() => {
       vistos.add(PS[passo][0]); pintar(); v('[data-wzcorpo]').scrollTop = 0; v('.wz-meio').scrollTop = 0; { const o = v('.wz-p.on'); if (o) o.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     }
     const NUM = {
+      ctch: [() => (st.ct && st.ct.inv && st.ct.inv.ch) || 25, n => { if (st.ct && st.ct.inv) st.ct.inv.ch = n; }, 5, 100],
       al: [() => st.al, n => { st.al = n; }, 1, 30], r: [() => st.r, n => { st.r = n; }, 1, 10], mx: [() => st.mx, n => { st.mx = n; }, 0, 20],
       mvd: [() => st.mv.d, n => { st.mv.d = n; }, 1, 30], zt: [() => st.z.t, n => { st.z.t = n; }, 1, 20],
       zr: [() => st.z.r || 0, n => { if (n) st.z.r = n; else delete st.z.r; }, 0, 10],      // (lote 331) o raio da zona e o crescer
@@ -913,11 +964,17 @@ window.FichasHabs = (() => {
     }
     function ligarTela() {
       const corpo = v('[data-wzcorpo]');
+      ligarCarta(corpo);
       qa(corpo, '[data-wz]').forEach(b => b.onclick = () => {
         const g = b.dataset.wz, val = b.dataset.v, sel = `[data-wz="${g}"][data-v="${CSS.escape(val)}"]`;
         if (g === 'tipo') st.tipo = val;
         else if (g === 'cat') { st.cat = val; if (val === 'especial' || !(vins[val] || []).includes(st.vin)) st.vin = ''; }
-        else if (g === 'vin') st.vin = val;
+        else if (g === 'vin') { st.vin = val; if (!Ca.ehCartomante(val)) { st.ct = null; st.cj = null; } }
+        else if (g === 'ctk') { st.ct = val === 'carta' ? st.ct || { sb: 'estrela', np: 'arcano' } : null; st.cj = val === 'combo' ? st.cj || { l: [] } : null; }      // (lote 526)
+        else if (g === 'ctsb') { st.ct.sb = val; delete st.ct.img; } else if (g === 'ctnp') st.ct.np = val; else if (g === 'ctpx') (st.ct || st.cj).px = +val;
+        else if (g === 'ctinv') { if (val === '1') st.ct.inv = st.ct.inv || { ch: 25, d: 0 }; else delete st.ct.inv; } else if (g === 'ctd') st.ct.inv.d = +val; else if (g === 'ctq') { if (val) st.ct.inv.q = val; else delete st.ct.inv.q; }
+        else if (g === 'cjo') { if (val) st.cj.o = 1; else delete st.cj.o; } else if (g === 'cjsg') { if (val) st.cj.sg = 1; else delete st.cj.sg; } else if (g === 'cjx') st.cj.l.splice(+val, 1);
+        else if (g === 'cjm') { const mo = bibDe().find(b => b.id === val); if (mo && st.cj.l.length < 4) st.cj.l.push({ m: mo.id, n: mo.nome, sb: mo.ct.sb, np: mo.ct.np, img: mo.ct.img }); }
         else if (g === 'ef') { if (st.ef.has(val)) st.ef.delete(val); else st.ef.add(val); if (val === 'cura' && st.ef.has('cura') && !st.ef.has('dano') && !temArea()) st.q = 'a'; if (val === 'inv' && ACAO) st.inv.clone = true;
           if (val === 'arm' && st.ef.has('arm')) { st.m = 'ponto'; miraTocada = true; st.ef.delete('inv'); if (st.f === 'line' || st.f === 'cone') st.f = ''; } if (val === 'inv' && st.ef.has('inv')) { st.ef.delete('arm'); st.ef.delete('arr'); } if (val === 'arr' && st.ef.has('arr')) { st.m = 'ponto'; st.f = ''; miraTocada = true; st.ef.delete('inv'); st.ef.delete('arm'); } if (val === 'arm') st.ef.delete('arr');
           if (val === 'ge' && st.ef.has('ge')) { for (const x of ['arr', 'arm', 'inv']) st.ef.delete(x); st.f = ''; miraTocada = true; if (st.al < 10) st.al = 10; } if (val !== 'ge' && ['arr', 'arm', 'inv'].includes(val) && st.ef.has(val)) st.ef.delete('ge'); }
@@ -1101,6 +1158,7 @@ window.FichasHabs = (() => {
       if (rascunho !== true) st.rasc = false;            // (lote 243) terminar pelo "Criar" tira a marca de rascunho
       const x = ler();
       if (!x.nome) { irPasso(0); return; }
+      if (x.cj && x.cj.l.length < 2 && !st.rasc) { irPasso(PS.findIndex(y => y[0] === 'combo')); const er = v('[data-herro]'); er.textContent = 'Escolha pelo menos 2 cartas.'; er.hidden = false; return; }
       if (!x.autor) x.autor = mestra() ? 'mestre' : 'jogador';
       const novo = Hh.norm(x);
       fechar();
@@ -1167,7 +1225,8 @@ window.FichasHabs = (() => {
     const filtro = pagHost ? filtroPag : filtroJan;
     const vinsT = [...new Set(nomesDe('raca').concat(nomesDe('classe')).concat(bibDe().map(b => b.vin).filter(Boolean)))];
     const corpo = `
-      <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button>${window.FichasBalanca ? '<button type="button" role="tab" class="hb-aba" data-oaba="bal" aria-selected="false">Balança</button>' : ''}</div>
+      <div class="hb-abas" role="tablist"><button type="button" role="tab" class="hb-aba on" data-oaba="h" aria-selected="true">Habilidades</button><button type="button" role="tab" class="hb-aba" data-oaba="rc" aria-selected="false">Raças e classes</button>${window.FichasCartas ? '<button type="button" role="tab" class="hb-aba" data-oaba="ct" aria-selected="false">Cartas</button>' : ''}${window.FichasBalanca ? '<button type="button" role="tab" class="hb-aba" data-oaba="bal" aria-selected="false">Balança</button>' : ''}</div>
+      <div data-opainel="ct" hidden></div>
       <div data-opainel="bal" hidden></div>
       <div data-opainel="rc" hidden></div>
       <div data-opainel="h">
@@ -1193,6 +1252,7 @@ window.FichasHabs = (() => {
     qa(m, '[data-oaba]').forEach(b => b.onclick = () => {
       qa(m, '[data-oaba]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
       qa(m, '[data-opainel]').forEach(p => { p.hidden = p.dataset.opainel !== b.dataset.oaba; });
+      abaOf = b.dataset.oaba; if (abaOf === 'ct') window.FichasCartas.mostrar(q(m, '[data-opainel="ct"]'), pcAtual, () => { fechar(); });      // (lote 526)
       if (b.dataset.oaba === 'bal') window.FichasBalanca.mostrar(q(m, '[data-opainel="bal"]'), pcAtual);      // (lote 507)
       if (b.dataset.oaba === 'rc') racasEClasses(q(m, '[data-opainel="rc"]'), nome => { q(m, '[data-oaba="h"]').click(); q(m, '[data-fvin]').value = nome; filtro.vin = nome; pintar(); });
     });
@@ -1238,11 +1298,12 @@ window.FichasHabs = (() => {
     q(m, '[data-bregua]').onclick = () => editarRegua();
     q(m, '[data-bnova]').onclick = () => { fechar(); editor(null, null, novo => { const f0 = foto(); novo.autor = 'mestre'; const mo = Hh.molde(novo); porBib(bibDe().concat([mo])); save(); renderFicha(); aviso('“' + mo.nome + '” entrou na biblioteca.', () => voltarFoto(f0)); biblioteca(pcAtual); }); };
     pintar();
+    if (abaOf === 'ct' && window.FichasCartas) q(m, '[data-oaba="ct"]').click(); else abaOf = 'h';
     if (pagHost) { q(m, '[data-fq]').value = filtro.q; q(m, '[data-fvin]').value = filtro.vin; q(m, '[data-fef]').value = filtro.ef; q(m, '[data-fau]').value = filtro.autor; }
   }
   const filtroJan = { q: '', vin: '', ef: '', autor: '', tp: '', el: '', g: '', o: '', fav: false };          // (lote 340: lembrado entre aberturas)
   /* (lote 228) a página da Oficina (fichas/?habilidades, a aba Habilidades do Preparar) */
-  let pagHost = null;
+  let pagHost = null, abaOf = 'h';      // (lote 526) a aba Cartas fica aberta depois de salvar
   const filtroPag = { q: '', vin: '', ef: '', autor: '', tp: '', el: '', g: '', o: '', fav: false };
   /* (lote 243) A régua: o dano (atributo × multiplicador + soma) e o custo (de–até) de cada tier. O mestre muda; vale para o
      semáforo e a prévia do editor, em todas as fichas (cfg.regua). "Voltar à aprovada" põe os números de antes. */
@@ -1410,5 +1471,12 @@ window.FichasHabs = (() => {
     });
   }
 
-  return { porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg, trocar, abrirEm };
+  /* (lote 526) o que a aba Cartas (fichas/cartas.js) usa: criar (do zero, de um pronto ou uma combinação), editar, dar e tirar */
+  function novaDeCarta(o, modelo, depois) {
+    const vin = nomesDe('classe').find(TC.cartas.ehCartomante) || 'Cartomante';
+    editor(null, modelo ? H().norm(Object.assign(JSON.parse(JSON.stringify(modelo)), { vin })) : null, novo => { const f0 = foto(); novo.autor = 'mestre'; const mo = H().molde(novo); porBib(bibDe().concat([mo])); save(); renderFicha(); aviso('“' + mo.nome + '” foi criada.', () => voltarFoto(f0)); if (depois) depois(mo); }, null, Object.assign({ nova: modelo ? 1 : 0 }, o));
+  }
+  function mudar(texto, fn) { const f0 = foto(), dk = (S.personagens || []).map(p => [p, p.deck ? JSON.parse(JSON.stringify(p.deck)) : undefined, (p.itens || []).slice()]); fn({ bibDe, porBib, lista, gravarLista, copia: x => H().copia(x), molde: x => H().molde(x) }); save(); renderFicha(); aviso(texto, () => { dk.forEach(([p, d, it]) => { if (d) p.deck = d; else delete p.deck; p.itens = it; }); voltarFoto(f0); }); }
+  function abrirCartas() { abaOf = 'ct'; const b = document.querySelector('.hb-pagina [data-oaba="ct"]'); if (b) b.click(); else if (pagHost) biblioteca(null); else if (mestra() && !document.documentElement.classList.contains('modo-hab')) biblioteca(null); }
+  return { novaDeCarta, mudar, abrirCartas, mestra, porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg, trocar, abrirEm };
 })();
