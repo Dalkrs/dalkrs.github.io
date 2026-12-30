@@ -674,5 +674,5 @@ const Ataque = (() => {
     }
   }
 
-  return { mirar, soEfeito, conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

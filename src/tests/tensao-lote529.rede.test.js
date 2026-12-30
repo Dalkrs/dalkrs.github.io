@@ -1,0 +1,31 @@
+// Lote 529, com dois aparelhos: o tambor bate enquanto a disputa está em aberto e se cala na decisão.
+const { start, checker } = require('./lib'), { contas, entrar, loginTela, criarMesaTela, entrarMesaTela } = require('./contas'), { ok, end } = checker();
+(async () => {
+  const t = await start({ net: true }), c = contas(); { const d = await t.device({ name: 'prep' }); await d.page.goto(t.base + 'src/tests/vazio.html'); await entrar(d.page, c.mestre, c.senha, 'Bruno'); await entrar(d.page, c.jog1, c.senha, 'Dalmo'); await d.ctx.close(); }
+  const seed = { 'tinycats:aba': 'fichas', 'tinycats-tour': '1' }, M = (await t.device({ name: 'mestre', previa: true, w: 1366, h: 768, seed })).page, J = (await t.device({ name: 'jogador', w: 1300, h: 800, seed })).page, errs = []; for (const p of [M, J]) p.on('pageerror', e => errs.push(e.message));
+  const w = ms => M.waitForTimeout(ms), quadro = async p => { for (let i = 0; i < 80; i++) { const f = p.frame({ url: /\/cenas\// }); if (f) return f; await w(250); } }, ate = async (fn, ms = 20000) => { const t0 = Date.now(); for (;;) { try { if (await fn()) return true; } catch (e) { /* recarregando */ } if (Date.now() - t0 > ms) return false; await w(150); } };
+  await M.goto(t.base + '?debug', { waitUntil: 'load' }); await w(1500); await loginTela(M, c.mestre, c.senha); const cod = await criarMesaTela(M, 'Cenas L529 ' + Date.now().toString(36), { semCodigo: false });
+  try {
+    await J.goto(t.base + '?debug', { waitUntil: 'load' }); await w(1500); await loginTela(J, c.jog1, c.senha); await entrarMesaTela(J, cod, 'Dalmo'); const jog = await J.evaluate(() => TC.conta.usuario.id);
+    await M.locator('#tab-cenas').click(); let C, B; ok(await ate(async () => { C = await quadro(M); return C.evaluate(id => __tc.Nuvem.modo() === 'mestre' && __tc.Store.S.players.some(p => p.id === id), jog); }, 40000), '(mestre)'); if (await C.locator('.modal').count()) { await M.keyboard.press('Escape'); await w(300); }
+    const [a, b] = await C.evaluate(uid => { const u = __tc, sc = u.Store.scene(), k = sc.cell, a = u.newToken(sc, k * 4, k * 5, { name: 'Dain', owner: uid }), b = u.newToken(sc, k * 9, k * 5, { name: 'Boss' }); u.Store.tx('x', () => { u.Store.add('tokens', a); u.Store.add('tokens', b); }); return [a.id, b.id]; }, jog);
+    await C.locator('#airBtn').click(); await w(250); await C.locator('.menu-i', { hasText: 'Mostrar esta cena aos jogadores' }).click(); await J.locator('#tab-cenas').click();
+    ok(await ate(async () => { B = await quadro(J); return B.evaluate(id => __tc.Nuvem.modo() === 'jogador' && !!__tc.Store.get('tokens', id), b); }, 40000), '(jogador)'); if (await B.locator('.modal').count()) { await J.keyboard.press('Escape'); await w(300); }
+    const bat = f => f.evaluate(() => __tc.Sons.log.filter(x => x[0] === 'tambor').length), zera = () => Promise.all([C, B].map(f => f.evaluate(() => { __tc.Sons.log.length = 0; }))), dois = async () => [await bat(C), await bat(B)], cala = async (n, ms = 2600) => { await w(400); await zera(); await w(ms); const d = await dois(); ok(d[0] === 0 && d[1] === 0, n + ': ' + d); };
+    // o golpe com retrato: a pergunta da disputa
+    const golpe = o => C.evaluate(o => { __tc.GolpeEsp.decide(Object.assign({ c: '#5ab8ff', nm: 'Fim' }, o)); }, o); await cala('antes, nada bate', 1500);
+    await golpe({ g: 'atravessar', a, b, x: 700, y: 300, cin: false }); await cala('golpe comum: sem tambor'); await C.locator('.pv-modal button', { hasText: 'Cancelar' }).click(); await w(300);
+    await golpe({ g: 'dupla', a, b, al: a, cin: true }); await w(400); await zera(); await w(7500); let d = await dois(); ok(d[0] >= 6 && d[1] >= 6, 'com retrato: bate nos dois aparelhos enquanto o mestre decide: ' + d); await C.locator('.pv-modal button', { hasText: 'Cancelar' }).click(); await w(900); await cala('cancelou: para nos dois');
+    // os dados: o veredito cala
+    await golpe({ g: 'atravessar', a, b, x: 700, y: 300, cin: true }); await w(400); await C.locator('.pv-modal .btn.primary').click(); await w(500); await C.locator('.modal .modal-a .btn.primary').click(); ok(await ate(() => C.evaluate(() => !!__tc.Ataque.conf())), 'a disputa abre'); await zera(); await w(3600); d = await dois(); ok(d[0] >= 2 && d[1] >= 2, 'e o tambor segue por baixo dos dados: ' + d);
+    for (let i = 0; i < 40 && !await C.evaluate(() => { const c = __tc.Ataque.conf(); return !c || !!c.fim; }); i++) { await C.evaluate(() => { const c = __tc.Ataque.conf(); if (!c) return; if (!c.rb && c.b.num == null) __tc.Ataque.rolarLado('b'); else if (!c.ra) __tc.Ataque.rolarLado('a'); }); await w(400); if (await C.evaluate(() => (__tc.Ataque.conf() || {}).fim === 'empate')) await C.evaluate(() => __tc.Ataque.decidirEmpate('acertou')); }
+    ok(await ate(() => C.evaluate(() => __tc.Ataque.decidido())) && await ate(() => B.evaluate(() => __tc.Ataque.decidido())), 'o resultado aparece nos dois'); await cala('na hora do resultado, silêncio', 1800);
+    await ate(() => C.evaluate(() => !__tc.Ataque.conf() && !__tc.Tensao.aberto()), 15000); for (let i = 0; i < 14; i++) { const m = C.locator('.modal button', { hasText: /Ninguém leva|Fechar|Ninguém|Cancelar/ }).first(); if (await m.count()) await m.click().catch(() => {}); await w(500); } await cala('depois do golpe, nada volta a bater');
+    // o que fica em aberto na cena: o duelo
+    await golpe({ g: 'umcorte', a, b, cin: false }); ok(await ate(() => B.evaluate(() => __tc.GolpeEsp.gps().some(g => g.k === 'umcorte'))), 'um só corte, parados'); await zera(); await w(5000); d = await dois(); ok(d[0] >= 4 && d[1] >= 4, 'bate nos dois: ' + d); await C.evaluate(() => __tc.GolpeEsp.encerrar()); await cala('acabou: para nos dois');
+    // o aviso do fim se perdeu: para sozinho
+    await B.evaluate(() => __tc.Tensao.chegou({ nm: 'perdido', n: 1 })); await w(1500); ok(await B.evaluate(() => __tc.Tensao.aberto()), 'aviso solto'); await w(15000); ok(!await B.evaluate(() => __tc.Tensao.aberto()), 'sem notícia por 15 s, para sozinho');
+    ok(!errs.length, 'sem erros: ' + errs.slice(0, 2));
+  } finally { try { await M.keyboard.press('Escape'); await M.evaluate(async () => { if (TC.mesas.atual) await TC.mesas.apagar(); }); } catch (e) { /* fica */ } }
+  await t.close(); end();
+})().catch(e => { console.error(e); process.exit(1); });

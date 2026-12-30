@@ -40821,6 +40821,41 @@ const Sons = (() => {
   return { tocar, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
 })();
 /* ---------------------------------------------------------------
+   10e3. O TAMBOR DA TENSÃO (lote 529, pedido do Dalmo: "deixa a batidinha de tambores durando até ser definido se quem vai receber
+   o dano ou não"). O tambor bate, cada vez mais perto, e se cala na hora em que a mesa fica sabendo.
+   · Sozinho, em cada aparelho: enquanto um golpe em aberto está na cena (o duelo final, um só corte, o choque, o rebater e o blaster
+     que alguém segura). Nada a mandar: a cena já diz.
+   · Tensao.abre() / fecha(id): a pergunta da disputa, antes de um golpe com retrato ou do último suspiro. Só o mestre sabe dela, então
+     ele avisa a mesa (g: 'tensao', n: 1 ou 0) e repete a cada 6 s; sem notícia por 15 s, o tambor para sozinho.
+   · O veredito dos dados na tela cala o tambor. Se ainda falta decidir (outra pessoa, o choque que segue), ele volta.
+   --------------------------------------------------------------- */
+const Tensao = (() => {
+  const ABERTO = { duelo: 1, umcorte: 1, choque: 1, rebate: 1 }, meus = new Map(), fora = new Map(), LIM = 300000; let desde = 0, prox = 0, forte = 0, cena = '';
+  const avisa = (id, n) => { try { Nuvem.golpeEsp({ g: 'tensao', nm: id, n }); } catch (e) { /* sem mesa */ } };
+  const naTela = () => UI.modalOpen() || !!(Ataque.conf && Ataque.conf());
+  function abre() { const id = uid('tn'), t = Date.now(); meus.set(id, { cena: Store.S.current, t, av: t, viu: t }); avisa(id, 1); return id; }
+  function fecha(id) { if (meus.delete(id)) avisa(id, 0); }
+  function chegou(p) { const id = String(p.nm || '').slice(0, 40); if (!id) return; if (p.n) { if (fora.size < 20) fora.set(id, Date.now()); } else fora.delete(id); }
+  const naCena = () => GolpeEsp.gps().some(g => ABERTO[g.k] || (g.k === 'blaster' && g.d));
+  function aberto() {
+    const t = Date.now();
+    for (const [id, m] of meus) { if (naTela()) m.viu = t; if (m.cena !== Store.S.current || t - m.viu > 4000 || t - m.t > LIM) fecha(id); else if (t - m.av > 6000) { m.av = t; avisa(id, 1); } }
+    for (const [id, v] of fora) if (t - v > 15000) fora.delete(id);
+    return meus.size > 0 || fora.size > 0 || naCena();
+  }
+  function passo() {
+    if (!Store.S || !Store.scene()) return; const t = performance.now(); if (cena !== Store.S.current) { cena = Store.S.current; fora.clear(); desde = 0; }
+    if (!aberto()) { desde = 0; return; }
+    if (Ataque.decidido()) { prox = t + 1100; return; }      // saiu nos dados: silêncio
+    if (!desde) { desde = t; prox = Math.max(prox, t + 500); forte = 0; } if (t < prox - 120) return;
+    const s = (t - desde) / 1000, k = Math.min(1, s / 22), em = Math.max(0, prox - t), passoMs = 1500 - 650 * k, v = s > 60 ? 0.35 : 0.5 + 0.4 * k;      // depois de um minuto, baixinho, para dar para conversar
+    Sons.tocar('tambor', { em, vol: v, vel: 0.86 }); Sons.tocar('tambor', { em: em + 230, vol: v * 0.45, vel: 0.98 }); if (forte++ % 4 === 3) Sons.tocar('coracao', { em: em + passoMs * 0.55, vol: v * 0.8 });
+    prox = Math.max(t, prox) + passoMs;
+  }
+  setInterval(() => { try { passo(); } catch (e) { /* a cena ainda não abriu */ } }, 100);
+  return { abre, fecha, chegou, aberto };
+})();
+/* ---------------------------------------------------------------
    10f. CIDADE — o gerador de cidade (lote 7)
    Duas maneiras: a CENA COMPLETA, grande, tudo na escala de batalha (a muralha com torres e portões, a praça com a
    fonte, as ruas principais dos portões à praça, as ruas de bairro, o rio com as pontes, o templo de frente para a
@@ -77991,7 +78026,7 @@ const GolpeEsp = (() => {
   // o mestre toca aqui e manda para todos
   function manda(s) { s = Object.assign({ ms: 900 }, s); tocar(s); if (Nuvem.golpeEsp) Nuvem.golpeEsp(s); }
   function chegou(p) {
-    if (p && p.g === 'som') { Sons.tocar(String(p.nm || '')); return; } if (p && p.g === 'cartasai') { const q = Array.isArray(p.pts) && p.pts[0], [sb, np, tp] = String(p.nm || '').split('|'); if (q && num(q[0]) && num(q[1])) CartaFx.salta(q[0], q[1], { sb, np, tp }); return; }      // (lote 528)
+    if (p && p.g === 'tensao') return Tensao.chegou(p); if (p && p.g === 'som') { Sons.tocar(String(p.nm || '')); return; } if (p && p.g === 'cartasai') { const q = Array.isArray(p.pts) && p.pts[0], [sb, np, tp] = String(p.nm || '').split('|'); if (q && num(q[0]) && num(q[1])) CartaFx.salta(q[0], q[1], { sb, np, tp }); return; }      // (lote 528)
     if (!p || (!DE[p.g] && !/^(desviou|impacto|feixe|pulso|fumaca|lamina|duelofim|combo|umcortefim|pilar|raiofim|morte|renasce|batida|escvolta|escquebra|escreforca|orbe|petalasfim|marionete|porabre|porfecha|porsai|porestaca|porchuva|porpuxa|bombavoa|bombasuga)$/.test(p.g))) return; const N = v => (num(v) ? v : 0), str = v => (typeof v === 'string' ? v.slice(0, 60) : '');
     tocar({ g: p.g, a: str(p.a), b: str(p.b), al: str(p.al), nm: str(p.nm).slice(0, 40), c: HEX.test(p.c || '') ? p.c : '#5ab8ff', c2: HEX.test(p.c2 || '') ? p.c2 : '#ff8a3a', cin: !!p.cin, ms: clamp(N(p.ms), 100, 6000), pts: Array.isArray(p.pts) ? p.pts.slice(0, 12).filter(q => Array.isArray(q) && q.every(num)).map(q => q.slice(0, 3)) : [], r: clamp(N(p.r), 0, 20), n: clamp(N(p.n), 0, 20), bat: Array.isArray(p.bat) ? p.bat.slice(0, 8).filter(q => Array.isArray(q) && num(q[0])).map(q => [clamp(q[0], 0, 6000), str(q[1])]) : [] });
   }
@@ -78166,8 +78201,8 @@ const GolpeEsp = (() => {
     if (g === 'blaster') return cenaG.cruzaBlaster(pl) ? null : cenaG.noRaio({ a: a.id, b: '', d: '', x, y, r: pl.r || 3, p: 0 }); return null;
   }
   function decide(pl) {
-    const l = quemPega(pl); if (!l || !l.length) return fazer(pl); const L = DE[pl.g];
-    Previa.pede({ nome: pl.nm || (L ? L[1] : 'Golpe carregado'), de: pl.a, ids: l.map(t => t.id), cancela: () => toast('O golpe foi cancelado.'), ok: r => (pl.b && r.fora.includes(pl.b) && (UM.test(pl.g) || pl.g === 'punho') ? erra(pl, r) : fazer(Object.assign({}, pl, { disp: r }))) });
+    const l = quemPega(pl); if (!l || !l.length) return fazer(pl); const L = DE[pl.g], tn = pl.cin || pl.g === 'golpefinal' ? Tensao.abre() : '';      // (lote 529) o tambor bate até sair quem leva
+    Previa.pede({ nome: pl.nm || (L ? L[1] : 'Golpe carregado'), de: pl.a, ids: l.map(t => t.id), cancela: () => { Tensao.fecha(tn); toast('O golpe foi cancelado.'); }, ok: r => (Tensao.fecha(tn), pl.b && r.fora.includes(pl.b) && (UM.test(pl.g) || pl.g === 'punho') ? erra(pl, r) : fazer(Object.assign({}, pl, { disp: r }))) });
   }
   // o alvo venceu a disputa: o golpe sai mesmo assim, e acerta o vazio
   function erra(pl, r) {
@@ -82630,7 +82665,7 @@ const Ataque = (() => {
     }
   }
 
-  return { mirar, soEfeito, conf: () => C, mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();
 /* ---------------------------------------------------------------
    10zz. O PINCEL DO MAPA EM PIXEL (lote 251)
@@ -83803,7 +83838,7 @@ async function start(snap) {
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Sons, CartaFx, Mao, MaoCartas, EscudosArte, OndasMusica, Abismo, ArteEntranhas, Mortes, MortesArte, Escudos, ChefePoder, LugaresPx, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Sons, Tensao, CartaFx, Mao, MaoCartas, EscudosArte, OndasMusica, Abismo, ArteEntranhas, Mortes, MortesArte, Escudos, ChefePoder, LugaresPx, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));
