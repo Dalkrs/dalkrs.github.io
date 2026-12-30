@@ -1,10 +1,12 @@
 /* (lote 526) A MÃO DA CARTOMANTE — as cartas que ela tem na mão, no pé da tela, e a tiragem (as que já jogou).
+   (lote 527) Nada sai sozinho: quem joga puxa a mão, puxa, descarta e embaralha quando quiser, também fora da vez. Passar do limite
+   do baralho só pergunta se tem certeza. A janela se arrasta pela barra de cima, e o lugar fica guardado neste aparelho.
    Vê a mão quem joga com ela, e o mestre (com o token selecionado, ou na vez dele). A mesa vê a carta jogada aparecer grande e
    a tiragem em cima do token (t.ca). As contas são de TC.cartas; o estado fica na ficha (estado.ct) até o fim da luta. */
 const MaoCartas = (() => {
   const Ca = () => window.TC && window.TC.cartas, ctx = () => PainelBarras.ctxRec();
-  let el = null, ass = '', aberta = true, modo = false, foco = -1;
-  const escolha = new Map();      // personagem → [carta, invertida]: qual cópia foi clicada
+  let el = null, ass = '', aberta = true, modo = null, sac = null;      // modo: null | 'esp' (o especial do baralho) | 'desc' (descartar) | 'sac' (escolher o sacrifício)
+  const escolha = new Map();      // personagem → [carta, invertida, as sacrificadas]: qual cópia foi clicada
   function falar(t, titulo, resumo) { try { const T = window.TC && window.TC.ponte; if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: String(resumo || '').slice(0, 300), total: null, char: t.char || null, oculto: !!(t.hidden || t.showName === false), dd: [] }); } catch (e) { /* sem a mesa */ } }
   const tem = t => { if (!t || !t.char || !Ca() || !Fichas.cartas) return null; const m = Fichas.cartas(t.char, ctx()); return m && m.pode && (m.eh || m.item) ? m : null; };
   function quem(sc) {
@@ -13,49 +15,103 @@ const MaoCartas = (() => {
     if (!isGM()) { const l = PainelBarras.meus(sc).filter(tem); return l.find(t => vez.some(x => x.id === t.id)) || l[0] || null; }
     const sel = selOf('tokens'), a = sel.length === 1 && tem(sel[0]) ? sel[0] : null; return a || vez.find(t => !t.owner && tem(t)) || null;
   }
-  function naVez(t) { const sc = Store.scene(), tn = sc.turn; return isGM() || !tn || !tn.on || !inTurn(tn, t.id) || PainelBarras.daVez(sc).some(x => x.id === t.id); }
   // invertida agora? a cópia clicada; sem clique, a primeira da mão. (Fichas.habilidades pergunta, para mudar o efeito)
   function invDe(char, s, id) { const e = escolha.get(char); if (e && e[0] === id && s.m.some(x => x[0] === id && x[1] === e[1])) return !!e[1]; const x = s.m.find(y => y[0] === id); return !!(x && x[1]); }
-  function grava(t, s) { modo = false; if (!Fichas.gravarCartas(t.char, s)) { UI.toast('Não deu para gravar: esta ficha não é sua.', { key: 'cartas' }); return; } PainelBarras.render(); render(Store.scene(), true); }
-  function lanca(t, id, nome, inv) {
-    if (inv != null) escolha.set(t.char, [id, inv ? 1 : 0]);
-    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(() => render(Store.scene(), true), 80);
+  const refaz = () => render(Store.scene(), true), cs = n => n + (n === 1 ? ' carta' : ' cartas');
+  function grava(t, s, fica) { if (!fica) modo = null; if (!Fichas.gravarCartas(t.char, s)) { UI.toast('Não deu para gravar: esta ficha não é sua.', { key: 'cartas' }); return false; } PainelBarras.render(); refaz(); return true; }
+  // passou do limite: só pergunta
+  const certeza = (tit, txt, sim, fn) => (txt ? UI.modal({ title: tit, body: h('p', { style: { fontSize: '17px' }, text: txt }), actions: [{ label: 'Não' }, { label: sim, kind: 'primary', run: fn }] }) : fn());
+  const agora = t => tem(Store.get('tokens', t.id));      // a mão de agora (a janela de certeza pode ter ficado aberta)
+  function puxar(t, n) { const m0 = tem(t), C = Ca(); certeza('Puxar carta', C.avisoPuxar(m0.f, m0.s, n), 'Puxar', () => { const m = agora(t); if (!m) return; const r = C.puxar(m.f, m.s, n, t.char); if (!r.n) return UI.toast('O monte e o descarte estão vazios.', { key: 'cartas' }); if (grava(t, r.s)) falar(t, `${tokName(t)} puxou ${cs(r.n)}.`); }); }
+  function puxarMao(t) { const m = tem(t), r = Ca().puxarMao(m.f, m.s, t.char); if (!r.n) return UI.toast('O deck está vazio. Monte o deck na página Baralho.', { key: 'cartas' }); if (grava(t, r.s)) falar(t, `${tokName(t)} puxou a mão: ${cs(r.n)}.`); }
+  function embaralhar(t) {
+    const vai = (q, diz) => () => { const m = agora(t); if (m && grava(t, Ca().misturar(m.f, m.s, q, t.char))) falar(t, `${tokName(t)} ${diz}.`); };
+    UI.modal({ title: 'Embaralhar o quê?', body: h('p', { text: 'O monte é o que ainda não saiu. Juntando tudo, a mão também volta para o monte, e você puxa outra.' }), actions: [{ label: 'Só o monte', run: vai('monte', 'embaralhou o monte') }, { label: 'O monte e o descarte', kind: 'primary', run: vai('descarte', 'juntou o descarte no monte e embaralhou') }, { label: 'Tudo, com a mão', run: vai('tudo', 'juntou tudo e embaralhou') }] });
   }
-  // o espaço da mão muda quando a mesa ou a lateral abrem: refaz (com pouco espaço, as cartas se sobrepõem numa linha só)
-  let larg = 0; const mede = st => innerWidth <= 760 ? innerWidth - 12 : Math.min(640, st.clientWidth - (parseFloat(getComputedStyle(st).getPropertyValue('--pb-w')) || 0) - 26);
-  setTimeout(() => { const st = document.getElementById('stage'); if (st && window.ResizeObserver) new ResizeObserver(() => { if (el && Math.abs(mede(st) - larg) > 4) render(Store.scene(), true); }).observe(st); }, 0);
-  const txtCusto = c => (c && c.v ? window.TC.habilidades.custoTxt(c) : '');
+  function descartar(t, i, x, nome) {
+    const vai = ef => () => { const m = agora(t); if (!m || !m.s.m[i] || m.s.m[i][0] !== x.id) return; const r = Ca().descartar(m.f, m.s, i, ef, t.char), dz = r.dz; if (!grava(t, r.s, true)) return; if (dz && dz.mn) PainelBarras.devolveMana(t.id, dz.mn); falar(t, `${tokName(t)} descartou ${nome}.`, dz ? Ca().textoDz(dz) : ''); if (dz) UI.toast(`${nome}: ${Ca().textoDz(dz)}.`, { key: 'cartas', long: true }); };
+    if (!x.ct.dz) return vai(false)(); UI.modal({ title: 'Descartar ' + nome, body: h('p', { style: { fontSize: '17px' }, text: 'Com o efeito: ' + Ca().textoDz(x.ct.dz) + '.' }), actions: [{ label: 'Só abrir espaço', run: vai(false) }, { label: 'Descartar com o efeito', kind: 'primary', run: vai(true) }] });
+  }
+  function vaiLancar(t, id, nome, inv, l) {
+    modo = null; sac = null; if (inv != null) escolha.set(t.char, [id, inv ? 1 : 0, l || []]);
+    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(refaz, 80);
+  }
+  // jogar a carta: o limite avisa, a que sacrifica pede qual vai, e só então ela sai
+  function lanca(t, id, nome, inv, x) {
+    const m = tem(t), C = Ca(), tr = inv != null ? C.trava(m.f, m.s, id) : ''; if (tr) return UI.toast(tr, { key: 'cartas' });
+    certeza(nome, inv != null ? C.avisoJogar(m.f, m.s) : '', 'Lançar', () => {
+      const n = inv != null && x && x.ct.sc ? x.ct.sc : 0, resta = m.s.m.length - 1; if (!n) return vaiLancar(t, id, nome, inv);
+      if (resta < n) return certeza(nome, `Ela sacrifica ${cs(n)} da mão, e você ${resta ? 'só tem mais ' + cs(resta) : 'não tem outra'}. Lançar mesmo assim?`, 'Lançar', () => vaiLancar(t, id, nome, inv, m.s.m.filter(y => y[0] !== id || !!y[1] !== !!inv)));
+      modo = 'sac'; sac = { id, nome, inv, n, i: m.s.m.findIndex(y => y[0] === id && !!y[1] === !!inv), l: [] }; refaz();
+    });
+  }
+  /* o lugar da janela: o meio dela (0 a 1) e a distância do pé, guardados neste aparelho */
+  const KL = 'tinycats:cenas:mao-cartas'; let lugar = (() => { try { const v = JSON.parse(localStorage.getItem(KL)); return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null; } catch (e) { return null; } })();
+  // com o botão do mouse apertado em cima dela, nada se refaz nem sai do lugar (senão o clique se perde)
+  let aperta = false, pend = false; for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { if (!aperta) return; aperta = false; setTimeout(() => { if (pend) { pend = false; refaz(); } }, 0); }, true);
+  function assenta() { const st = el && el.parentElement; if (!st) return; const W = st.clientWidth, H = st.clientHeight, w = el.offsetWidth, q = lugar || { x: (W - doPainel(st)) / 2 / W, y: 108 / Math.max(1, H) }; el.style.left = Math.round(clamp(q.x * W - w / 2, 6, Math.max(6, W - w - 6))) + 'px'; el.style.bottom = Math.round(clamp(q.y * H, 6, Math.max(6, H - el.offsetHeight - 6))) + 'px'; }
+  function pega(ev) {
+    if (ev.button || ev.target.closest('button') || !el) return; ev.preventDefault(); const st = el.parentElement, x0 = ev.clientX, y0 = ev.clientY, l0 = el.offsetLeft, b0 = st.clientHeight - el.offsetTop - el.offsetHeight, cab = ev.currentTarget; let foi = false; try { cab.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ }
+    const anda = e => { if (!foi && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return; foi = true; lugar = { x: (l0 + e.clientX - x0 + el.offsetWidth / 2) / st.clientWidth, y: (b0 - (e.clientY - y0)) / st.clientHeight }; assenta(); };
+    const solta = () => { cab.removeEventListener('pointermove', anda); cab.removeEventListener('pointerup', solta); cab.removeEventListener('pointercancel', solta); if (foi) { lugar = { x: (el.offsetLeft + el.offsetWidth / 2) / st.clientWidth, y: (st.clientHeight - el.offsetTop - el.offsetHeight) / st.clientHeight }; try { localStorage.setItem(KL, JSON.stringify(lugar)); } catch (e) { /* sem guardar */ } setTimeout(refaz, 0); } };
+    cab.addEventListener('pointermove', anda); cab.addEventListener('pointerup', solta); cab.addEventListener('pointercancel', solta);
+  }
+  // o espaço da mão muda quando a mesa ou a lateral abrem: refaz
+  let larg = 0; const doPainel = st => (innerWidth <= 760 ? 0 : parseFloat(getComputedStyle(st).getPropertyValue('--pb-w')) || 0);      // sem lugar escolhido, ela não cobre o painel das barras
+  const mede = st => Math.min(580, st.clientWidth - 12, lugar ? 9e3 : Math.max(330, st.clientWidth - doPainel(st) - 20));
+  setTimeout(() => { const st = document.getElementById('stage'); if (st && window.ResizeObserver) new ResizeObserver(() => { if (!el) return; if (aperta) { pend = true; return; } if (Math.abs(mede(st) - larg) > 4) refaz(); else assenta(); }).observe(st); }, 0);
+  const txtCusto = c => (c && c.v ? window.TC.habilidades.custoTxt(c) : ''), limpo = n => n.replace(/ \(invertida\)$/, '').replace(/ · .*$/, '');
   function render(sc, ja) {
+    if (aperta && el && el.isConnected) { pend = true; return; }
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } return; }
-    const C = Ca(), cx = ctx(), s = m.s, vez = naVez(t), L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
-    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, vez, aberta, modo, foco, cx.cb, cx.r, larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u]), document.body.dataset.pcta]);
+    const C = Ca(), cx = ctx(), s = m.s, L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
+    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, cx.cb, cx.r, larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
-    const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s);
-    const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'ptt-b ' + cls, 'data-cta': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
-    if (!el || !el.isConnected) { el = h('section', { class: 'cta', 'aria-label': 'Mão de cartas' }); st.appendChild(el); }
-    el.classList.toggle('fechada', !aberta); const ap = larg < 470, util = Math.max(226, larg) - 30, cw = ap ? 66 : 88, sob = ap && s.m.length > 1 ? Math.min(6, Math.floor((util - s.m.length * cw) / (s.m.length - 1))) : null; el.classList.toggle('ap', ap);
-    const pilha = (n, rot, cv) => h('span', { class: 'cta-pilha', title: rot + ': ' + n }, cv, h('b', { text: String(n) }), h('small', { text: rot })), topo = s.mt[0] && por.get(s.mt[0]);
-    const cab = h('div', { class: 'cta-cab' }, h('b', { text: tokName(t) }), pilha(s.mt.length, 'monte', bar.e === 've' && topo ? C.el(topo.ct, { g: topo.grau, px: 24, nome: 'Próxima: ' + topo.nome }) : C.el(null, { verso: true, px: 24 })), pilha(s.ds.length, 'descarte', s.ds.length && por.get(s.ds[s.ds.length - 1]) ? C.el(por.get(s.ds[s.ds.length - 1]).ct, { px: 24 }) : C.el(null, { verso: true, px: 24 })),
-      h('div', { class: 'cta-tir', role: 'img', 'aria-label': 'Tiragem: ' + (s.tr.map(i => (por.get(i) || {}).nome).join(', ') || 'vazia') }, h('small', { text: 'Tiragem' }), Array.from({ length: Math.max(3, s.tr.length) }, (_, i) => { const x = por.get(s.tr[i]); return h('span', { class: 'cta-lug' + (x ? '' : ' vazio'), title: x ? x.nome : null }, x ? C.el(x.ct, { g: x.grau, px: ap ? 22 : 28 }) : null); })),
-      cx.cb ? h('span', { class: 'cta-jog', title: `Jogou ${s.j} de ${bar.j} neste turno`, text: `Jogou ${s.j}${ap ? '/' : ' de '}${bar.j}` }) : null, bt('abre', 'ptt-x', true, () => { aberta = !aberta; render(Store.scene(), true); }, aberta ? 'Recolher' : 'Abrir', aberta ? '▾' : '▴'));
+    if (modo === 'sac' && (!sac || !s.m[sac.i] || s.m[sac.i][0] !== sac.id)) { modo = null; sac = null; }
+    const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s), espera = !s.a && !s.m.length, falta = C.faltaPuxar(m.f, s);
+    const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'cta-b ' + cls, 'data-cta': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
+    if (!el || !el.isConnected) { el = h('section', { class: 'cta', 'aria-label': 'Mão de cartas' }); el.addEventListener('pointerdown', () => { aperta = true; }, true); st.appendChild(el); }
+    const ap = larg < 470; el.classList.toggle('fechada', !aberta); el.classList.toggle('ap', ap); el.style.maxWidth = larg + 'px'; el.style.width = aberta ? larg + 'px' : '';      // (largura fixa: o texto que muda não mexe a janela debaixo do cursor)
+    const conta2 = (rot, a, b) => h('span', { class: 'cta-ct' + (a > b ? ' passou' : ''), title: `${rot} ${a} de ${b} nesta rodada` }, h('small', { text: rot }), h('b', { text: a + '/' + b }));
+    const cab = h('div', { class: 'cta-cab', title: 'Arraste para mudar de lugar', onpointerdown: pega }, h('i', { class: 'cta-pega', 'aria-hidden': 'true' }), h('b', { class: 'cta-nome', text: tokName(t) }), !aberta ? h('span', { class: 'cta-ct' }, h('small', { text: 'na mão' }), h('b', { text: String(s.m.length) })) : null, cx.cb ? conta2('Puxou', s.pu, bar.p) : null, cx.cb ? conta2('Jogou', s.j, bar.j) : null,
+      bt('abre', 'cta-x', true, () => { aberta = !aberta; refaz(); }, aberta ? 'Recolher' : 'Abrir', aberta ? '▾' : '▴'));
     const corpo = [];
     if (aberta) {
-      const cheia = s.cb && s.j >= bar.j, diz = h('p', { class: 'cta-diz', role: 'status' });
-      const conta = i => { const x = s.m[i] && por.get(s.m[i][0]); diz.replaceChildren(...(x ? [h('b', { text: x.ct.inv && s.m[i][1] ? x.nome.replace(/ \(invertida\)$/, '') + ' (invertida)' : x.nome.replace(/ \(invertida\)$/, '') }), ' · ' + C.RAR[x.grau || 0] + (txtCusto(x.custo) ? ' · ' + txtCusto(x.custo) : '') + '. ' + (s.m[i][1] && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '').slice(0, 220))] : [!m.n ? (isGM() ? 'Ela ainda não tem cartas. Crie e dê em Preparar, Habilidades, aba Cartas.' : 'Você ainda não tem cartas. Peça ao mestre.') : modo ? (bar.e === 'virar' ? 'Clique na carta que vai virar.' : 'Clique na carta que vai trocar.') : !vez ? 'Espere o seu turno para jogar.' : cheia ? 'Já jogou o que podia neste turno.' : !s.m.length ? 'A mão está vazia.' : 'Passe o mouse para ler. Clique para jogar.'])); };
-      const mao = h('div', { class: 'cta-mao' }, s.m.map(([id, inv], i) => { const x = por.get(id); if (!x) return null; const nome = x.nome.replace(/ \(invertida\)$/, '').replace(/ · .*$/, ''), ok = vez && (modo ? C.podeEspecial(m.f, s, i).ok : !cheia);
-        const b = bt('c' + i, 'cta-c r' + (x.grau || 0) + (modo ? ' troca' : ''), true, () => { if (!ok) { UI.toast(modo ? C.podeEspecial(m.f, s, i).falta : !vez ? 'Espere o seu turno.' : C.trava(m.f, s, id), { key: 'cartas' }); return; }
-          if (modo) { const r = C.especial(m.f, s, i, t.char); if (r.ok) { falar(t, `${tokName(t)} ${bar.e === 'virar' ? 'virou uma carta da mão' : 'trocou uma carta da mão'}.`); grava(t, r.s); } return; } lanca(t, id, nome, inv); }, null, C.el(x.ct, { g: x.grau, inv: !!inv, px: ap ? 54 : 74 }), h('span', { class: 'cta-n', text: nome }), inv ? h('em', { text: 'invertida' }) : null, txtCusto(x.custo) ? h('small', { text: txtCusto(x.custo) }) : null);
-        b.setAttribute('aria-disabled', String(!ok)); if (sob != null && i) b.style.marginLeft = sob + 'px'; if (ap) b.setAttribute('aria-label', nome + (inv ? ' (invertida)' : '')); b.onmouseenter = b.onfocus = () => { conta(i); }; b.onmouseleave = () => conta(-1); return b; }));
-      const acoes = h('div', { class: 'cta-ac' }, ['troca', 'virar'].includes(bar.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo), () => { modo = !modo; render(Store.scene(), true); }, pe.falta || C.ESPECIAIS.find(x => x[0] === bar.e)[2], modo ? 'Cancelar' : C.ESPECIAIS.find(x => x[0] === bar.e)[1]) : null,
-        !cx.cb || isGM() ? bt('puxa', '', s.mt.length + s.ds.length > 0 && s.m.length < bar.m, () => { const r = C.maisUma(m.f, s, t.char); if (r.n) grava(t, r.s); }, cx.cb ? 'Só o mestre: uma carta a mais' : 'Fora da luta, puxe à vontade', 'Puxar 1') : null,
-        !cx.cb ? bt('novo', '', m.n > 0, () => grava(t, C.recomecar(m.f, cx, t.char)), 'Junta tudo e puxa uma mão nova', 'Embaralhar') : null,
-        isGM() && !m.item ? h('span', { class: 'cta-dar' }, h('span', { text: 'Dar um baralho:' }), C.PRONTOS.map(([nm, x]) => bt('dar-' + nm, 'ptt-pr', true, () => { const r = Fichas.darBaralho(t.char, nm, x); if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'cartas' }); UI.toast(`${tokName(t)} ganhou: ${nm}.`, { key: 'cartas', long: true, action: 'Desfazer', run: r.desfazer }); }, C.textoBar(x), nm))) : null);
-      corpo.push(mao, diz, acoes); conta(-1);
+      const diz = h('p', { class: 'cta-diz', role: 'status' }), W = ap ? 58 : 78;
+      const pede = !m.n ? (isGM() ? 'Ela ainda não tem cartas. Crie e dê em Preparar, Habilidades, aba Cartas.' : 'Você ainda não tem cartas. Peça ao mestre.') : modo === 'sac' ? `${sac.nome}: escolha ${sac.n - sac.l.length === 1 ? 'a carta que vai ser sacrificada' : 'mais ' + cs(sac.n - sac.l.length) + ' para sacrificar'}.` : modo === 'desc' ? 'Clique na carta que você quer descartar.' : modo === 'esp' ? (bar.e === 'virar' ? 'Clique na carta que vai virar.' : 'Clique na carta que vai trocar.') : espera ? '' : !s.m.length ? 'A mão está vazia.' : 'Passe o mouse para ler. Clique para jogar.';
+      const conta = i => {
+        const x = s.m[i] && por.get(s.m[i][0]); if (!x || modo) { diz.replaceChildren(pede, x ? h('span', { class: 'cta-se', text: limpo(x.nome) + (modo === 'desc' && x.ct.dz ? ': se for descartada, ' + C.textoDz(x.ct.dz) : '') }) : ''); diz.classList.toggle('pede', !!modo); return; } diz.classList.remove('pede'); const inv = s.m[i][1] && x.ct.inv, gan = C.ganhos(m.f, s, x, { inv: m.inv });
+        const txt = inv && x.ct.inv.ef && x.ct.inv.ef.desc ? x.ct.inv.ef.desc : inv && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '');
+        diz.replaceChildren(h('b', { text: limpo(x.nome) + (inv ? ' (invertida)' : '') }), h('small', { text: ' ' + C.RAR[x.grau || 0] + (x.ct.tp ? ', ' + C.nomeTipo(x.ct.tp).toLowerCase() : '') + (txtCusto(x.custo) ? ', ' + txtCusto(x.custo) : '') }), h('br'), txt.slice(0, 230), ...(x.ct.se || []).map((y, k) => h('span', { class: 'cta-se' + (gan.on.includes(k) ? ' vale' : ''), text: (gan.on.includes(k) ? 'Vale agora. ' : '') + C.textoSe(y) })), ...C.regras(Object.assign({}, x.ct, { se: null, px: 0 })).map(r => h('span', { class: 'cta-se', text: r })));
+      };
+      const n = s.m.length, util = larg - 24 - (ap ? 2 * 44 : 2 * 62), passo = n > 1 ? Math.min(W + 8, Math.floor((util - W) / (n - 1))) : W;
+      const mao = h('div', { class: 'cta-mao' }, espera && m.n ? h('div', { class: 'cta-esp' }, bt('mao', 'forte', true, () => puxarMao(t), `O seu baralho começa com ${cs(bar.i)}`, `Puxar a mão (${bar.i})`)) : s.m.map(([id, inv], i) => {
+        const x = por.get(id); if (!x) return null; const nome = limpo(x.nome), marc = modo === 'sac' && (sac.i === i ? 'joga' : sac.l.includes(i) ? 'vai' : ''), nao = !modo && C.trava(m.f, s, id), vale = !modo && C.ganhos(m.f, s, x, { inv: m.inv }).on.length;
+        const b = h('button', { type: 'button', class: 'cta-c' + (modo ? ' m-' + modo : '') + (marc ? ' ' + marc : '') + (nao ? ' nao' : '') + (vale ? ' vale' : ''), 'data-cta': 'c' + i, 'aria-label': nome + (inv ? ' (invertida)' : '') + (txtCusto(x.custo) ? ', custa ' + txtCusto(x.custo) : ''), onclick: () => {
+          if (modo === 'desc') return descartar(t, i, x, nome);
+          if (modo === 'esp') { const p = C.podeEspecial(m.f, s, i); if (!p.ok) return UI.toast(p.falta, { key: 'cartas' }); return certeza(C.ESPECIAIS.find(y => y[0] === bar.e)[1], p.aviso, 'Usar', () => { const a = agora(t), r = a && C.especial(a.f, a.s, i, t.char); if (r && r.ok && grava(t, r.s)) falar(t, `${tokName(t)} ${bar.e === 'virar' ? 'virou uma carta da mão' : 'trocou uma carta da mão'}.`); }); }
+          if (modo === 'sac') { if (i === sac.i) return; const k = sac.l.indexOf(i); if (k >= 0) sac.l.splice(k, 1); else sac.l.push(i); if (sac.l.length >= sac.n) return vaiLancar(t, sac.id, sac.nome, sac.inv, sac.l.map(j => s.m[j].slice())); return refaz(); }
+          lanca(t, id, nome, inv, x); } }, C.el(x.ct, { g: x.grau, inv: !!inv, px: W, custo: x.custo }), h('span', { class: 'cta-n', text: nome }));
+        if (i) b.style.marginLeft = (passo - W) + 'px'; b.onmouseenter = b.onfocus = () => conta(i); b.onmouseleave = () => conta(-1); return b; }));
+      const topo = s.mt[0] && por.get(s.mt[0]), ult = s.ds.length && por.get(s.ds[s.ds.length - 1]), pw = ap ? 34 : 50;
+      const pilha = (k, rot, q, cv, fn, tit) => h('div', { class: 'cta-pilha' }, fn ? h('button', { type: 'button', class: 'cta-pb', 'data-cta': k, title: tit, 'aria-label': tit, disabled: q || s.ds.length ? null : true, onclick: fn }, cv) : cv, h('small', { text: rot + ' ' + q }));
+      corpo.push(h('div', { class: 'cta-mesa' }, pilha('monte', 'Monte', s.mt.length, bar.e === 've' && topo ? C.el(topo.ct, { g: topo.grau, px: pw, nome: 'Próxima: ' + topo.nome }) : s.mt.length ? C.el(null, { verso: true, px: pw }) : h('span', { class: 'cta-vaga', style: { width: pw + 'px' } }), () => (espera ? puxarMao(t) : puxar(t, 1)), espera ? 'Puxar a mão' : 'Puxar uma carta'), mao, pilha('ds', 'Descarte', s.ds.length, ult ? C.el(ult.ct, { g: ult.grau, px: pw, nome: 'A última descartada: ' + ult.nome }) : h('span', { class: 'cta-vaga', style: { width: pw + 'px' } }))));
+      if (!espera || !m.n) corpo.push(diz);
+      const botoes = modo ? [bt('sai', 'forte', true, () => { modo = null; sac = null; refaz(); }, null, modo === 'desc' ? 'Pronto' : 'Cancelar')] : [
+        !espera && m.n ? bt('puxa', falta ? 'forte' : '', s.mt.length + s.ds.length > 0, () => puxar(t, Math.max(1, falta)), cx.cb ? `O seu baralho puxa ${bar.p} por rodada` : 'Fora da luta, puxe à vontade', falta > 1 ? `Puxar ${falta}` : 'Puxar 1') : null,
+        s.m.length ? bt('desc', '', true, () => { modo = 'desc'; refaz(); }, 'Tirar uma carta da mão', 'Descartar') : null,
+        m.n ? bt('mist', '', s.mt.length + s.ds.length + s.m.length > 0, () => embaralhar(t), null, 'Embaralhar') : null,
+        s.m.length && ['troca', 'virar'].includes(bar.e) ? bt('esp', '', pe.ok, () => { modo = 'esp'; refaz(); }, pe.falta || C.ESPECIAIS.find(x => x[0] === bar.e)[2], C.ESPECIAIS.find(x => x[0] === bar.e)[1]) : null,
+        ...s.m.map(([id], i) => { const x = por.get(id); return x && x.ct.gu ? bt('gu' + i, '', true, () => grava(t, C.guardar(m.f, s, i)), 'Fica fora da mão até a rodada seguinte', 'Guardar ' + limpo(x.nome)) : null; }),
+        isGM() && !m.item ? h('span', { class: 'cta-dar' }, h('span', { text: 'Dar um baralho:' }), C.PRONTOS.map(([nm, x]) => bt('dar-' + nm, '', true, () => { const r = Fichas.darBaralho(t.char, nm, x); if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'cartas' }); UI.toast(`${tokName(t)} ganhou: ${nm}.`, { key: 'cartas', long: true, action: 'Desfazer', run: r.desfazer }); }, C.textoBar(x), nm))) : null];
+      const lado = (rot, l) => (l.length ? h('span', { class: 'cta-tir' }, h('small', { text: rot }), ...l) : null);
+      corpo.push(h('div', { class: 'cta-ac' }, ...botoes, lado('Guardada', s.g.map(([id], i) => { const x = por.get(id); return x ? h('button', { type: 'button', class: 'cta-pb', 'data-cta': 'pg' + i, title: 'Pegar de volta: ' + x.nome, 'aria-label': 'Pegar de volta: ' + x.nome, onclick: () => grava(t, C.pegarGuardada(s, i)) }, C.el(x.ct, { g: x.grau, px: 26 })) : null; }).filter(Boolean)), lado('Jogadas', s.tr.map(i => por.get(i)).filter(Boolean).map(x => C.el(x.ct, { g: x.grau, px: 26, nome: x.nome })))));
+      conta(-1);
       const LC = combos.map(q => [q, C.situacao(q.cj, s.tr, m.f)]).filter(([q, z]) => z.bate || isGM() || !C.secreta(q, q.u)).sort((a, b) => b[1].bate - a[1].bate || b[1].tem - a[1].tem);
-      if (LC.length) corpo.push(h('div', { class: 'cta-combos' }, LC.map(([q, z]) => bt('k' + q.id, 'cta-k' + (z.bate ? ' bate' : z.tem ? ' quase' : ''), z.bate && vez, () => lanca(t, q.id, q.nome, null), z.bate ? 'Pronta! Clique para usar' : C.travaCombo(q.cj, s, m.f), h('span', { class: 'cta-kl' }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 24, nome: c.n }); if (z.ja[i]) v.classList.add('ja'); return v; })), h('span', { class: 'cta-n', text: q.nome }), txtCusto(q.custo) ? h('small', { text: txtCusto(q.custo) }) : null))));
+      if (LC.length) corpo.push(h('div', { class: 'cta-combos' }, LC.map(([q, z]) => bt('k' + q.id, 'cta-k' + (z.bate ? ' bate' : z.tem ? ' quase' : ''), z.bate, () => lanca(t, q.id, q.nome, null), z.bate ? 'Pronta! Clique para usar' : C.travaCombo(q.cj, s, m.f), h('span', { class: 'cta-kl' }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 24, nome: c.n }); if (z.ja[i]) v.classList.add('ja'); return v; })), h('span', { text: q.nome }), txtCusto(q.custo) ? h('small', { text: txtCusto(q.custo) }) : null))));
     }
-    el.replaceChildren(cab, ...corpo);
+    el.replaceChildren(cab, ...corpo); assenta();
     if (kf) { const n = el.querySelector(`[data-cta="${CSS.escape(kf)}"]`); if (n && !n.disabled) n.focus({ preventScroll: true }); }
   }
 
@@ -70,7 +126,10 @@ const MaoCartas = (() => {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
     for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) revela(t.ca, t.showName === false && !isGM() ? '' : tokName(t)); }
   }
-  const ini = Date.now(); Store.on('commit', vigia); Store.on('scene', vigia);
+  const ini = Date.now(); let luta = '';
+  // (lote 527) mudou a rodada ou a luta: o equipamento que uma carta deu pode ter acabado
+  const passou = () => { const c = ctx(), k = c.cb + '|' + c.r; if (k === luta || !Store.scene()) return; luta = k; if (isGM() && Fichas.vencerCartas) setTimeout(() => { try { Fichas.vencerCartas(); } catch (e) { console.error(e); } }, 60); };
+  Store.on('commit', passou); Store.on('scene', passou); Store.on('commit', vigia); Store.on('scene', vigia);
 
   /* em cima do token: a tiragem, pequena (todos veem) */
   function desenhar(c, t, sc, px) {

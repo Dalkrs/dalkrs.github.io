@@ -2,18 +2,25 @@
    TC.cartas (lote 526) — as cartas da Cartomante: a carta, a combinação, o baralho (item), o deck, a mão e a tiragem, e o
    desenho em pixel art. As contas não tocam na tela (rodam no Node); o desenho usa canvas.
 
-   A CARTA é uma habilidade com ct: { sb: o símbolo, img: uma imagem no lugar dele, np: o naipe (a cor), px: quantas cartas ela
-     puxa quando sai, inv: { ch: a chance de sair invertida (%), txt: o que muda, d: tiers a mais ou a menos, q: quem pega } }.
+   A CARTA é uma habilidade com ct: { sb: o símbolo, img: uma imagem no lugar dele, np: o naipe (a cor), tp: o tipo (a borda),
+     px: quantas cartas ela puxa quando sai, inv: { ch: a chance de sair invertida (%), txt, d: tiers a mais ou a menos, q: quem
+     pega, ef: { sp, desc }: um efeito só do lado invertido },
+     (lote 527) sc: quantas cartas da mão ela sacrifica · dz: { px, mn, txt }: o que faz se for descartada · eco: repete a carta
+     jogada antes, 1 tier mais fraca · gu: pode ser guardada (fora da mão até a rodada seguinte) · eq: { a: { FOR: 2 }, t }: os
+     atributos que dá, por t rodadas (0: até o fim da luta) · tt: em alguém, 's' sempre com teste, 'n' sempre direto, '' pergunta ·
+     se: [{ s: 'ultima' | 'naipe' | 'inv', k: 'tier' | 'puxa' | 'custo' | 'txt', n, txt }]: o que ganha se… }.
      A raridade é o grau dela: Básico é Comum, Avançado é Rara, Supremo é Épica, Absoluto é Lendária.
-   A COMBINAÇÃO é uma habilidade com cj: { l: [{ m: o molde da carta, n, sb, np, img }] (2 a 4), o: 1 se a ordem importa,
-     sg: 1 se é secreta até sair a primeira vez }.
+   A COMBINAÇÃO é uma habilidade com cj: { l: 2 a 4 casas, o: 1 se a ordem importa, sg: 1 se é secreta até sair a primeira vez }.
+     Uma casa é uma carta { m: o molde, n, sb, np, img }, qualquer carta de uma cor { k: 'n', np } ou de um tipo { k: 't', tp }.
    O BARALHO é um item com bar: { i: cartas no começo da luta, p: puxa por turno, j: joga por turno, m: tamanho da mão,
-     lo e hi: o mínimo e o máximo do deck, e: o especial ('' | 'troca' | 've' | 'virar' | 'sorte') }.
-   O DECK fica na ficha: ficha.deck = { q: { habilidade: cópias que tem }, d: { habilidade: cópias no deck } }.
-   A LUTA fica no estado: estado.ct = { cb: o combate, k: a rodada, m: [[hab, invertida]], mt: o monte, ds: o descarte,
-     tr: a tiragem (as jogadas, em ordem), j: jogadas na rodada, ek: a rodada do especial, n: quantas já puxou, q: embaralhadas,
-     dk: a assinatura do deck, i: a última jogada }. A mão nasce sozinha no começo da luta (o sorteio sai do combate e do
-     personagem: dá o mesmo em todos os aparelhos), e cada rodada nova puxa as cartas do baralho.
+     lo e hi: o mínimo e o máximo do deck, e: o especial ('' | 'troca' | 've' | 'virar' | 'sorte') }. (lote 527) Nada disso trava
+     mais: passar do limite só avisa.
+   O DECK fica na ficha: ficha.deck = { q: { habilidade: cópias que tem }, d: { habilidade: cópias no deck }, fora: [as cartas que o
+     jogador tirou de vez, para dar para voltar atrás] }.
+   A LUTA fica no estado: estado.ct = { cb: o combate, k: a rodada, m: [[hab, invertida]], g: [[hab, invertida, rodada]] as
+     guardadas, mt: o monte, ds: o descarte, tr: a tiragem (as jogadas, em ordem), a: 1 se já puxou a mão, pu: puxadas na rodada,
+     j: jogadas na rodada, ek: a rodada do especial, n: quantas já puxou, q: embaralhadas, dk: a assinatura do deck, i: a última
+     jogada }. (lote 527) Nada é puxado sozinho: a luta começa com a mão vazia e quem joga clica em "Puxar a mão".
    ======================================================================= */
 (function (root) {
   'use strict';
@@ -21,7 +28,8 @@
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== null && v !== '' ? Math.max(a, Math.min(b, n)) : d; };
   const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
   const RAR = Object.freeze(['Comum', 'Rara', 'Épica', 'Lendária']), RAR_COR = Object.freeze(['#c9bda0', '#5fa8f0', '#b478f0', '#ffcf4a']);
-  const NAIPES = Object.freeze([['arcano', 'Arcano', '#3a2160', '#8a4fc0', '#e8c8ff'], ['copas', 'Copas', '#123a5e', '#3a86b8', '#bfeaff'], ['espadas', 'Espadas', '#272e42', '#717f9e', '#e4ecfa'], ['ouros', 'Ouros', '#4a2c0c', '#c0802a', '#ffe9a0'], ['paus', 'Paus', '#1e3416', '#5a8c32', '#d8f4a0'], ['sangue', 'Sangue', '#3c0a16', '#a82a3a', '#ffc0b0'], ['noite', 'Noite', '#0c0e1c', '#30365a', '#aab4e8']]);
+  const NAIPES = Object.freeze([['arcano', 'Arcano', '#3a2160', '#8a4fc0', '#e8c8ff'], ['copas', 'Copas', '#123a5e', '#3a86b8', '#bfeaff'], ['espadas', 'Espadas', '#272e42', '#717f9e', '#e4ecfa'], ['ouros', 'Ouros', '#4a2c0c', '#c0802a', '#ffe9a0'], ['paus', 'Paus', '#1e3416', '#5a8c32', '#d8f4a0'], ['sangue', 'Sangue', '#3c0a16', '#a82a3a', '#ffc0b0'], ['noite', 'Noite', '#0c0e1c', '#30365a', '#aab4e8'],
+    ['eterea', 'Etérea', '#0c3a44', '#58c8d0', '#e8ffff'], ['tempo', 'Tempo', '#33240f', '#3f9a8a', '#ffd98a'], ['inferno', 'Inferno', '#240808', '#d8541c', '#ffd060'], ['tempestade', 'Tempestade', '#141a4a', '#4a6ae0', '#fff07a'], ['ilusao', 'Ilusão', '#3a0c34', '#d0509c', '#ffd0ec'], ['ferrugem', 'Ferrugem', '#26160f', '#96562e', '#f0c090']]);
   const naipe = k => NAIPES.find(n => n[0] === k) || NAIPES[0];
   const ESPECIAIS = Object.freeze([['', 'Nenhum', ''], ['troca', 'Trocar uma carta', '1 vez por turno, devolve uma carta da mão e puxa outra'], ['ve', 'Ver a próxima', 'a carta de cima do monte fica sempre à vista'],
     ['virar', 'Virar uma carta', '1 vez por turno, inverte uma carta da mão (as que podem)'], ['sorte', 'Mão do destino', 'dobra a chance de sair invertida']]);
@@ -29,23 +37,48 @@
 
   /* ---------- a carta e a combinação ---------- */
   const imgOk = u => typeof u === 'string' && u.length < 700000 && /^(https?:\/\/|data:image\/|\.{0,2}\/)/.test(u);
-  const rosto = x => { const o = { sb: typeof x.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(x.sb) ? x.sb : 'estrela', np: naipe(x.np)[0] }; if (imgOk(x.img)) o.img = x.img; return o; };
+  // (lote 527) os tipos: cada um tem a sua borda. [id, nome, o que é]
+  const TIPOS = Object.freeze([['', 'Magia', 'a carta comum'], ['equip', 'Equipamento', 'arma ou proteção'], ['npc', 'Invocação', 'chama alguém'], ['lugar', 'Lugar', 'muda o cenário'], ['arm', 'Armadilha', 'espera no chão']]);
+  const tpOk = v => (typeof v === 'string' && v && TIPOS.some(t => t[0] === v) ? v : ''), nomeTipo = k => (TIPOS.find(t => t[0] === (k || '')) || TIPOS[0])[1];
+  const ATRS = Object.freeze([['FOR', 'Força'], ['DES', 'Destreza'], ['VIT', 'Vitalidade'], ['CAN', 'Canalização'], ['AGI', 'Agilidade'], ['ESQ', 'Esquiva'], ['FUR', 'Furtividade'], ['PER', 'Percepção'], ['DFF', 'Defesa física'], ['DFM', 'Defesa mágica']]);
+  const SES = Object.freeze([['ultima', 'É a última carta da mão'], ['naipe', 'Tem a cor da carta anterior'], ['inv', 'Há uma invocação sua em campo']]), GANHOS = Object.freeze([['tier', 'Fica mais forte'], ['puxa', 'Puxa cartas'], ['custo', 'Custa menos'], ['txt', 'Outra coisa']]);
+  const rosto = x => { const o = { sb: typeof x.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(x.sb) ? x.sb : 'estrela', np: naipe(x.np)[0] }, t = tpOk(x.tp); if (t) o.tp = t; if (imgOk(x.img)) o.img = x.img; return o; };
+  function normEq(x) {
+    if (!eh(x) || !eh(x.a)) return null; const a = {}; for (const [k] of ATRS) { const v = int(x.a[k], -99, 999, 0); if (v) a[k] = v; }
+    return Object.keys(a).length ? { a, t: int(x.t, 0, 20, 0) } : null;
+  }
   function normCt(x) {
     if (!eh(x)) return null;
     const o = rosto(x), px = int(x.px, 0, 3, 0); if (px) o.px = px;
-    if (eh(x.inv)) { o.inv = { ch: int(x.inv.ch, 5, 100, 25), d: int(x.inv.d, -3, 3, 0) }; const t = txt(x.inv.txt, 300); if (t) o.inv.txt = t; if (['i', 'a', 't'].includes(x.inv.q)) o.inv.q = x.inv.q; }
+    if (eh(x.inv)) {
+      o.inv = { ch: int(x.inv.ch, 5, 100, 25), d: int(x.inv.d, -3, 3, 0) }; const t = txt(x.inv.txt, 300); if (t) o.inv.txt = t; if (['i', 'a', 't'].includes(x.inv.q)) o.inv.q = x.inv.q;
+      if (eh(x.inv.ef) && eh(x.inv.ef.sp)) { o.inv.ef = { sp: x.inv.ef.sp }; const d = String(x.inv.ef.desc || '').slice(0, 600).trim(); if (d) o.inv.ef.desc = d; }
+    }
+    const sc = int(x.sc, 0, 3, 0); if (sc) o.sc = sc; if (x.eco) o.eco = 1; if (x.gu) o.gu = 1; if (x.tt === 's' || x.tt === 'n') o.tt = x.tt;
+    if (eh(x.dz)) { const d = {}, a = int(x.dz.px, 0, 3, 0), m = int(x.dz.mn, 0, 20, 0), t = txt(x.dz.txt, 200); if (a) d.px = a; if (m) d.mn = m; if (t) d.txt = t; if (Object.keys(d).length) o.dz = d; }
+    const e = normEq(x.eq); if (e) o.eq = e;
+    const se = (Array.isArray(x.se) ? x.se : []).filter(y => eh(y) && SES.some(z => z[0] === y.s)).slice(0, 3).map(y => { const k = GANHOS.some(z => z[0] === y.k) ? y.k : 'tier', z = { s: y.s, k }, t = txt(y.txt, 160); if (k !== 'txt') z.n = int(y.n, 1, 3, 1); if (t) z.txt = t; return z; }).filter(y => y.k !== 'txt' || y.txt); if (se.length) o.se = se;
     return o;
+  }
+  // a casa de uma combinação: uma carta, uma cor ou um tipo
+  const nomeCasa = c => c.k === 'n' ? 'Qualquer carta ' + naipe(c.np)[1] : c.k === 't' ? 'Qualquer carta de ' + nomeTipo(c.tp) : c.n;
+  function normCasa(y) {
+    if (!eh(y)) return null; if (y.k === 'n') { const o = { k: 'n', sb: 'qualquer', np: naipe(y.np)[0] }; o.n = nomeCasa(o); return o; }
+    if (y.k === 't') { const o = { k: 't', sb: 'qualquer', np: 'arcano', tp: tpOk(y.tp) }; o.n = nomeCasa(o); return o; }
+    return typeof y.m === 'string' && y.m ? Object.assign({ m: y.m.slice(0, 40), n: txt(y.n, 80) || 'Carta' }, rosto(y)) : null;
   }
   function normCj(x) {
     if (!eh(x)) return null;
-    const l = (Array.isArray(x.l) ? x.l : []).filter(y => eh(y) && typeof y.m === 'string' && y.m).slice(0, 4).map(y => Object.assign({ m: y.m.slice(0, 40), n: txt(y.n, 80) || 'Carta' }, rosto(y)));
-    const o = { l }; if (x.o) o.o = 1; if (x.sg) o.sg = 1; const px = int(x.px, 0, 3, 0); if (px) o.px = px; return o;
+    const o = { l: (Array.isArray(x.l) ? x.l : []).map(normCasa).filter(Boolean).slice(0, 4) }; if (x.o) o.o = 1; if (x.sg) o.sg = 1; const px = int(x.px, 0, 3, 0); if (px) o.px = px; return o;
   }
+  // o tipo da carta: o que o mestre marcou; sem marcar, o que ela faz diz
+  const tipoDe = h => { const c = (h && h.ct) || {}, s = (h && h.sp) || {}; return tpOk(c.tp) || (c.eq ? 'equip' : s.inv ? 'npc' : s.arm ? 'arm' : ''); };
+  const face = h => { const t = tipoDe(h); return t && h.ct.tp !== t ? Object.assign({}, h.ct, { tp: t }) : h.ct; };
   const ehCartomante = s => /cartomant/i.test(String(s || ''));
   const secreta = (h, usos) => !!(h && h.cj && h.cj.sg && !(usos > 0));
   // a carta invertida: muda a força e quem ela pega (o texto conta o resto). sp já no grau dela
   function inverter(ct, sp) {
-    const v = ct && ct.inv; if (!v || !sp) return sp || null;
+    const v = ct && ct.inv; if (v && v.ef) return JSON.parse(JSON.stringify(v.ef.sp)); if (!v || !sp) return sp || null;
     const s = JSON.parse(JSON.stringify(sp)), lim = n => Math.max(1, Math.min(5, n + v.d));
     if (s.d) s.d = lim(s.d); if (s.cu) s.cu = lim(s.cu); if (v.q) s.q = v.q; return s;
   }
@@ -79,17 +112,30 @@
   const montado = f => !!(f && eh(f.deck) && eh(f.deck.d));
   function porNoDeck(f, id, q) { const d = Object.assign({}, deck(f)), n = int((d[id] || 0) + q, 0, copias(f, id), 0); if (n) d[id] = n; else delete d[id]; return Object.assign({}, eh(f.deck) ? f.deck : {}, { d }); }
   function porCopia(f, id, q) { const dk = eh(f.deck) ? f.deck : {}, n = int(copias(f, id) + q, 1, 9, 1), k = Object.assign({}, eh(dk.q) ? dk.q : {}); if (n > 1) k[id] = n; else delete k[id]; return Object.assign({}, dk, { q: k }); }
+  /* (lote 527) tirar n cópias da carta para sempre: → { deck, habilidades } para gravar na ficha. Tirou todas: a carta sai da ficha e
+     fica em deck.fora (com quantas eram), para dar para voltar atrás */
+  function tirar(f, id, n) {
+    const h = cartasDe(f).find(x => x.id === id); if (!h) return null; const tem = copias(f, id), dk = Object.assign({}, eh(f.deck) ? f.deck : {}), q = Object.assign({}, eh(dk.q) ? dk.q : {}), d = eh(dk.d) ? Object.assign({}, dk.d) : null, k = Math.min(tem, int(n, 1, 9, 1)), fica = tem - k; let habs = f.habilidades;
+    if (fica > 0) { if (fica > 1) q[id] = fica; else delete q[id]; if (d && d[id] > fica) d[id] = fica; }
+    else { delete q[id]; if (d) delete d[id]; habs = f.habilidades.filter(x => !x || x.id !== id); dk.fora = (Array.isArray(dk.fora) ? dk.fora : []).concat([{ h, q: tem }]).slice(-40); }
+    dk.q = q; if (d) dk.d = d; return { deck: dk, habilidades: habs };
+  }
+  const deFora = f => (f && eh(f.deck) && Array.isArray(f.deck.fora) ? f.deck.fora : []).filter(x => eh(x) && eh(x.h) && eh(x.h.ct));
+  function devolver(f, i) {
+    const l = deFora(f), x = l[i]; if (!x) return null; const dk = Object.assign({}, f.deck, { fora: l.filter((y, j) => j !== i) }); if (!dk.fora.length) delete dk.fora;
+    if (x.q > 1) dk.q = Object.assign({}, eh(dk.q) ? dk.q : {}, { [x.h.id]: int(x.q, 1, 9, 1) }); return { deck: dk, habilidades: (f.habilidades || []).filter(y => !y || y.id !== x.h.id).concat([x.h]) };
+  }
   function avisoDeck(f) { const b = barDe(f) || PADRAO, n = total(deck(f)); return n < b.lo ? 'Faltam ' + (b.lo - n) + ' para o mínimo do baralho (' + b.lo + ').' : n > b.hi ? 'Passou do máximo do baralho (' + b.hi + '). Tire ' + (n - b.hi) + '.' : ''; }
 
   /* ---------- a luta ---------- */
   function sorteio(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function embaralhar(l, s) { const a = l.slice().sort(), r = sorteio(s); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const lista = d => Object.keys(d).sort().flatMap(k => new Array(d[k]).fill(k));
-  const copia = s => Object.assign({}, s, { m: s.m.map(x => x.slice()), mt: s.mt.slice(), ds: s.ds.slice(), tr: s.tr.slice() });
-  // puxa n cartas (até a mão encher); o monte vazio recebe o descarte embaralhado
+  const copia = s => Object.assign({}, s, { m: s.m.map(x => x.slice()), g: (s.g || []).map(x => x.slice()), mt: s.mt.slice(), ds: s.ds.slice(), tr: s.tr.slice() });
+  // puxa n cartas; o monte vazio recebe o descarte embaralhado. (lote 527) a mão cheia não segura: quem avisa é a tela
   function puxa(s, n, f, quem) {
     const b = barDe(f) || PADRAO, por = new Map(cartasDe(f).map(h => [h.id, h])); let k = 0;
-    while (k < n && s.m.length < b.m) {
+    while (k < n && s.m.length < 30) {
       if (!s.mt.length) { if (!s.ds.length) break; s.q++; s.mt = embaralhar(s.ds, quem + '|' + s.cb + '|' + s.q); s.ds = []; }
       const id = s.mt.shift(), h = por.get(id); if (!h) continue;
       s.n++; const v = h.ct.inv, r = sorteio(quem + '|' + s.cb + '|' + s.n + '|' + id + '|' + (s.sx || ''))();
@@ -97,48 +143,90 @@
     }
     return k;
   }
+  const acaso = () => Math.random().toString(36).slice(2, 8);
   function nova(f, ctx, quem, sx) {
-    const d = deck(f), b = barDe(f) || PADRAO, s = { cb: ctx.cb || null, k: ctx.cb ? ctx.r || 1 : null, m: [], mt: [], ds: [], tr: [], j: 0, ek: null, n: 0, q: 0, dk: assina(d) }; if (sx) s.sx = sx;
-    s.mt = embaralhar(lista(d), quem + '|' + s.cb + '|0|' + (sx || '')); puxa(s, b.i, f, quem); return s;
+    const d = deck(f), s = { cb: ctx.cb || null, k: ctx.cb ? ctx.r || 1 : null, m: [], g: [], mt: [], ds: [], tr: [], a: 0, pu: 0, j: 0, ek: null, n: 0, q: 0, dk: assina(d) }; if (sx) s.sx = sx;
+    s.mt = embaralhar(lista(d), quem + '|' + s.cb + '|0|' + (sx || '')); return s;
   }
   const assina = d => lista(d).join(',');
-  /* o estado de agora: outra luta, mão nova; rodada nova, puxa. ctx = { cb, r }; quem: o id do personagem (para o sorteio) */
+  /* o estado de agora: outra luta, tudo de volta ao monte e a mão vazia; rodada nova, as contas zeram e as guardadas voltam para a
+     mão. Nada é puxado sozinho (lote 527). ctx = { cb, r }; quem: o id do personagem (para o sorteio) */
   function ler(f, estado, ctx, quem) {
     ctx = ctx || {}; const e = eh(estado) && eh(estado.ct) ? estado.ct : null, cb = ctx.cb || null, r = ctx.r || 1;
     if (!e || (e.cb || null) !== cb || (cb && r < (e.k || 1)) || (!cb && e.dk !== assina(deck(f)))) return nova(f, ctx, quem);
-    const tem = new Set(cartasDe(f).map(h => h.id)), ids = l => (Array.isArray(l) ? l : []).filter(x => typeof x === 'string' && tem.has(x)).slice(0, 200);
-    const s = { cb, k: e.k == null ? null : e.k, m: (Array.isArray(e.m) ? e.m : []).filter(x => Array.isArray(x) && tem.has(x[0])).map(x => [x[0], x[1] ? 1 : 0]).slice(0, 14), mt: ids(e.mt), ds: ids(e.ds), tr: ids(e.tr).slice(-MAX_TIRAGEM),
+    const resta = {}; for (const h of cartasDe(f)) resta[h.id] = copias(f, h.id);      // nunca mais cópias do que a ficha tem (a que foi tirada de vez some daqui)
+    const cabe = id => typeof id === 'string' && resta[id] > 0 && resta[id]-- > 0, pares = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && cabe(x[0])), tem = new Set(Object.keys(resta));
+    const m = pares(e.m).map(x => [x[0], x[1] ? 1 : 0]), g = pares(e.g).map(x => [x[0], x[1] ? 1 : 0, int(x[2], 0, 9999, 0)]), ids = l => (Array.isArray(l) ? l : []).slice(0, 200).filter(cabe);
+    const s = { cb, k: e.k == null ? null : e.k, m, g, mt: ids(e.mt), ds: ids(e.ds), tr: (Array.isArray(e.tr) ? e.tr : []).filter(x => tem.has(x)).slice(-MAX_TIRAGEM), a: e.a || m.length || e.n > 0 ? 1 : 0, pu: int(e.pu, 0, 99, 0),
       j: int(e.j, 0, 99, 0), ek: e.ek == null ? null : e.ek, n: int(e.n, 0, 9999, 0), q: int(e.q, 0, 999, 0), dk: e.dk || '' };
     if (e.sx) s.sx = String(e.sx).slice(0, 12); if (e.i) s.i = e.i;
-    if (cb && r > s.k) { const b = barDe(f) || PADRAO; puxa(s, b.p * Math.min(4, r - s.k), f, quem); s.k = r; s.j = 0; s.ek = null; }
+    if (cb && r > s.k) { s.m = s.m.concat(s.g.filter(x => x[2] < r).map(x => [x[0], x[1]])); s.g = s.g.filter(x => x[2] >= r); s.k = r; s.pu = 0; s.j = 0; s.ek = null; }
     return s;
   }
+  const puxarMao = (f, s, quem) => { const z = copia(s), b = barDe(f) || PADRAO, n = puxa(z, b.i, f, quem); z.a = 1; return { n, s: z }; };
+  function puxar(f, s, n, quem) { const z = copia(s), k = puxa(z, n, f, quem); z.a = 1; if (z.cb) z.pu += k; return { n: k, s: z }; }
+  // quantas ainda pode puxar nesta rodada, pela regra do baralho
+  const faltaPuxar = (f, s) => (s.cb && s.a ? Math.max(0, (barDe(f) || PADRAO).p - s.pu) : 0);
+  /* os avisos: '' = dentro da regra. Quem confirma, passa (o mestre às vezes não avança o turno) */
+  function avisoPuxar(f, s, n) {
+    const b = barDe(f) || PADRAO, l = []; if (s.cb && s.a && s.pu + n > b.p) l.push(b.p ? 'Olha, você já puxou o máximo desta rodada (' + b.p + ').' : 'O seu baralho não puxa carta por rodada.');
+    if (s.m.length + n > b.m) l.push('A sua mão vai passar do limite (' + b.m + ').'); return l.length ? l.join(' ') + ' Tem certeza que quer puxar mais ' + (n === 1 ? 'uma' : n) + '?' : '';
+  }
+  const avisoJogar = (f, s) => { const b = barDe(f) || PADRAO; return s.cb && s.j >= b.j ? 'Você já lançou ' + (b.j === 1 ? 'a sua carta' : 'as suas ' + cs(b.j)) + ' desta rodada. Tem certeza que quer lançar mais uma?' : ''; };
   // por que não dá para jogar esta carta agora ('' = dá)
   function trava(f, s, id) {
-    if (!s.m.some(x => x[0] === id)) return 'Esta carta não está na mão.';
-    const b = barDe(f) || PADRAO; return s.cb && s.j >= b.j ? 'Já jogou ' + cs(b.j) + ' neste turno.' : '';
+    if (!s.m.some(x => x[0] === id)) return 'Esta carta não está na mão.'; const h = cartasDe(f).find(x => x.id === id);
+    return h && h.ct.eco && !ecoDe(f, s, id) ? 'O Eco repete a carta de antes. Jogue outra primeiro.' : '';
   }
-  // jogou: sai da mão (a invertida ou a normal, a que foi clicada), vai para o descarte e entra na tiragem
-  function jogar(f, s, h, inv, quem) {
-    const z = copia(s); let i = z.m.findIndex(x => x[0] === h.id && !!x[1] === !!inv); if (i < 0) i = z.m.findIndex(x => x[0] === h.id);
-    if (i < 0) return z; z.m.splice(i, 1); z.ds.push(h.id); z.tr = z.tr.concat([h.id]).slice(-MAX_TIRAGEM); if (z.cb) z.j++;
-    if (h.ct.px) puxa(z, h.ct.px, f, quem); return z;
+  // o Eco: a última jogada que não é um Eco
+  function ecoDe(f, s) { const por = new Map(cartasDe(f).map(h => [h.id, h])); for (let i = s.tr.length - 1; i >= 0; i--) { const h = por.get(s.tr[i]); if (h && !h.ct.eco) return h; } return null; }
+  /* as condicionais da carta, agora: { d: tiers a mais, p: cartas que puxa, c: quanto baixa o custo, on: [quais valem] } */
+  function ganhos(f, s, h, o) {
+    const r = { d: 0, p: 0, c: 0, on: [] }, por = new Map(cartasDe(f).map(x => [x.id, x])), ant = por.get(s.tr[s.tr.length - 1]);
+    (h.ct.se || []).forEach((y, i) => { const v = y.s === 'ultima' ? s.m.length === 1 : y.s === 'naipe' ? !!ant && naipe(ant.ct.np)[0] === naipe(h.ct.np)[0] : !!(o && o.inv); if (!v) return; r.on.push(i); if (y.k === 'tier') r.d += y.n; else if (y.k === 'puxa') r.p += y.n; else if (y.k === 'custo') r.c += y.n; });
+    return r;
   }
-  /* a combinação contra a tiragem: { bate, tem (quantas já saíram), usa (os lugares da tiragem que ela gasta) } */
+  const NG = { tier: n => 'fica ' + n + ' tier mais forte', puxa: n => 'puxa ' + cs(n), custo: n => 'custa ' + n + ' a menos' };
+  const textoSe = y => 'Se ' + { ultima: 'for a última carta da mão', naipe: 'tiver a cor da carta anterior', inv: 'houver uma invocação sua em campo' }[y.s] + ': ' + [y.k === 'txt' ? '' : NG[y.k](y.n), y.txt || ''].filter(Boolean).join('. ') + '.';
+  const textoEq = q => Object.keys(q.a).map(k => (q.a[k] > 0 ? '+' : '') + q.a[k] + ' de ' + (ATRS.find(a => a[0] === k) || [, k])[1]).join(', ') + (q.t ? ', por ' + q.t + (q.t === 1 ? ' rodada' : ' rodadas') : ', até o fim da luta');
+  const textoDz = d => [d.px ? 'puxa ' + cs(d.px) : '', d.mn ? 'recupera ' + d.mn + ' de Mana' : '', d.txt || ''].filter(Boolean).join('. ');
+  // tudo o que a carta tem de regra, em frases curtas (para ler na mão, no deck e no criador)
+  function regras(ct) {
+    const l = []; if (ct.eco) l.push('Eco: repete a carta de antes, 1 tier mais fraca.'); if (ct.sc) l.push('Sacrifica ' + cs(ct.sc) + ' da sua mão.'); if (ct.eq) l.push('Dá ' + textoEq(ct.eq) + '.'); if (ct.px) l.push('Puxa ' + cs(ct.px) + '.');
+    for (const y of ct.se || []) l.push(textoSe(y)); if (ct.dz) l.push('Se for descartada: ' + textoDz(ct.dz) + '.'); if (ct.gu) l.push('Pode ser guardada até a rodada seguinte.'); return l;
+  }
+  const acha = (m, id, inv) => { const i = m.findIndex(x => x[0] === id && !!x[1] === !!inv); return i >= 0 ? i : m.findIndex(x => x[0] === id); };
+  // jogou: sai da mão (a invertida ou a normal, a que foi clicada), vai para o descarte e entra na tiragem. o = { sac: [[hab, inv]] as sacrificadas, p: a mais que puxa }
+  function jogar(f, s, h, inv, quem, o) {
+    const z = copia(s), i = acha(z.m, h.id, inv); o = o || {};
+    if (i < 0) return z; z.m.splice(i, 1); z.ds.push(h.id); if (h.ct.sc) for (const x of (o.sac || []).slice(0, h.ct.sc)) { const k = acha(z.m, x[0], x[1]); if (k >= 0) z.ds.push(z.m.splice(k, 1)[0][0]); }
+    z.tr = z.tr.concat([h.id]).slice(-MAX_TIRAGEM); if (z.cb) z.j++; const p = (h.ct.px || 0) + (o.p || 0); if (p) puxa(z, p, f, quem); return z;
+  }
+  // descartar a carta i da mão: ef, com o efeito de descarte dela (o Mana quem devolve é a tela)
+  function descartar(f, s, i, ef, quem) { const z = copia(s); if (!z.m[i]) return { s: z, dz: null }; const [id] = z.m.splice(i, 1)[0], h = cartasDe(f).find(x => x.id === id), dz = ef && h && h.ct.dz ? h.ct.dz : null; z.ds.push(id); if (dz && dz.px) puxa(z, dz.px, f, quem); return { s: z, dz }; }
+  function guardar(f, s, i) { const z = copia(s), x = z.m[i], h = x && cartasDe(f).find(y => y.id === x[0]); if (h && h.ct.gu) { z.m.splice(i, 1); z.g.push([x[0], x[1], z.k || 0]); } return z; }
+  const pegarGuardada = (s, i) => { const z = copia(s), x = z.g.splice(i, 1)[0]; if (x) z.m.push([x[0], x[1]]); return z; };
+  // embaralhar: 'monte' só ele; 'descarte' junta o descarte; 'tudo' junta a mão e as guardadas também (e a mão volta a esperar)
+  function misturar(f, s, modo, quem) {
+    const z = copia(s); z.q++; z.sx = acaso(); if (modo !== 'monte') { z.mt = z.mt.concat(z.ds); z.ds = []; } if (modo === 'tudo') { z.mt = z.mt.concat(z.m.map(x => x[0]), z.g.map(x => x[0])); z.m = []; z.g = []; z.a = 0; z.pu = 0; }
+    z.mt = embaralhar(z.mt, quem + '|' + z.cb + '|' + z.q + '|' + z.sx); return z;
+  }
+  /* a combinação contra a tiragem: { bate, tem (quantas já saíram), ja, usa (os lugares da tiragem que ela gasta) }.
+     (lote 527) sem ordem, uma carta que serve em duas casas vai para a que falta (a cor e o tipo aceitam várias) */
   function situacao(cj, tr, f) {
-    const mol = new Map(cartasDe(f).map(h => [h.id, h.m || h.id])), t = tr.map(id => mol.get(id)), usa = [], ja = [];
-    if (cj.o) { let p = 0; for (const c of cj.l) { const i = t.indexOf(c.m, p); if (i < 0) break; usa.push(i); ja.push(true); p = i + 1; } while (ja.length < cj.l.length) ja.push(false); }
-    else for (const c of cj.l) { const i = t.findIndex((m, j) => m === c.m && !usa.includes(j)); if (i >= 0) usa.push(i); ja.push(i >= 0); }
-    return { bate: cj.l.length > 1 && usa.length === cj.l.length, tem: usa.length, ja, usa };
+    const mol = new Map(cartasDe(f).map(h => [h.id, h])), t = tr.map(id => mol.get(id)), N = cj.l.length, de = new Array(N).fill(-1);
+    const serve = (c, h) => !!h && (c.k === 'n' ? naipe(h.ct.np)[0] === c.np : c.k === 't' ? tipoDe(h) === (c.tp || '') : (h.m || h.id) === c.m);
+    if (cj.o) { let p = 0; for (let i = 0; i < N; i++) { let j = p; while (j < t.length && !serve(cj.l[i], t[j])) j++; if (j >= t.length) break; de[i] = j; p = j + 1; } }
+    else { const dono = new Array(t.length).fill(-1), tenta = (i, v) => { for (let j = 0; j < t.length; j++) if (!v[j] && serve(cj.l[i], t[j])) { v[j] = 1; if (dono[j] < 0 || tenta(dono[j], v)) { dono[j] = i; return true; } } return false; }; cj.l.map((c, i) => i).sort((a, b) => !!cj.l[a].k - !!cj.l[b].k).forEach(i => tenta(i, [])); dono.forEach((i, j) => { if (i >= 0) de[i] = j; }); }
+    const usa = de.filter(j => j >= 0); return { bate: N > 1 && usa.length === N, tem: usa.length, ja: de.map(j => j >= 0), usa };
   }
   const travaCombo = (cj, s, f) => { const q = situacao(cj, s.tr, f); return q.bate ? '' : 'Falta jogar: ' + cj.l.filter((c, i) => !q.ja[i]).map(c => c.n).join(', ') + '.'; };
   function combinar(f, s, h, quem) { const z = copia(s), q = situacao(h.cj, z.tr, f); z.tr = z.tr.filter((x, i) => !q.usa.includes(i)); if (h.cj.px) puxa(z, h.cj.px, f, quem); return z; }
   function podeEspecial(f, s, i) {
     const b = barDe(f); if (!b || !['troca', 'virar'].includes(b.e)) return { ok: false, falta: '' };
-    if (s.cb && s.ek === s.k) return { ok: false, falta: 'Já usou neste turno.' };
     if (!s.m.length) return { ok: false, falta: 'A mão está vazia.' };
     if (i != null && b.e === 'virar') { const h = cartasDe(f).find(x => x.id === (s.m[i] || [])[0]); if (!h || !h.ct.inv) return { ok: false, falta: 'Esta carta não tem lado invertido.' }; }
-    return { ok: true, falta: '' };
+    return { ok: true, falta: '', aviso: s.cb && s.ek === s.k ? 'Você já usou o especial do baralho nesta rodada. Usar de novo?' : '' };
   }
   function especial(f, s, i, quem) {
     const p = podeEspecial(f, s, i); if (!p.ok || !s.m[i]) return { ok: false, falta: p.falta || 'Escolha uma carta.', s };
@@ -146,9 +234,6 @@
     if (barDe(f).e === 'virar') z.m[i][1] = z.m[i][1] ? 0 : 1; else { const [id] = z.m.splice(i, 1)[0]; if (!z.mt.length) { z.q++; z.mt = embaralhar(z.ds, quem + '|' + z.cb + '|' + z.q); z.ds = []; } puxa(z, 1, f, quem); z.ds.push(id); }
     return { ok: true, s: z };
   }
-  const maisUma = (f, s, quem) => { const z = copia(s); return { n: puxa(z, 1, f, quem), s: z }; };
-  // fora da luta: junta tudo e embaralha de novo
-  const recomecar = (f, ctx, quem) => nova(f, ctx, quem, Math.random().toString(36).slice(2, 8));
 
   /* ======================= o desenho =======================
      Cada símbolo tem 32 × 32 pontos, descrito por formas (como em tc/px-icones.js); o contorno escuro sai sozinho.
@@ -226,9 +311,79 @@
     ['coroa', 'Coroa partida', 'Mistério', 'p y 3,25 1,8 8,15 13,5 14,14 12,25; p Y 17,25 19,14 18,6 24,15 30,8 28,25; r 3 25 9 3 r; r 18 25 11 3 r; d 1.8 7 1.6 c; d 29.5 7 1.6 c; . w 5,14 4,19; . g 15,20 14,28 16,9'],
     ['asas', 'Asas', 'Mistério', 'p w 14,8 9,2 1,1 2,7 4,8 2,12 6,13 4,18 9,18 8,23 14,22; p g 4,8 14,13 2,12; p g 6,13 14,18 4,18; m; o 15.5 5 4 y; r 14 9 4 18 y; p y 13,27 18,27 15.5,31'],
     ['infinito', 'Infinito', 'Mistério', 'o 8.5 16 7 v; o 8.5 16 6 p; o 22.5 16 7 v; o 22.5 16 6 p; r 14 13 3 6 p; . w 4,12 27,20 15,15; . y 8,16 22,16 15,5 15,27'],
+    // (lote 527) os das cartas do Bruno e mais 50
+    ['espadaquebrada', 'Espada quebrada', 'Armas', 'p G 17,9 20,12 19,15 23,14 14,21 10,17; p g 17,9 20,12 12,19 10,17; p g 24,4 30,1 30,6 26,10 25,7 22,8; l 25 5 29 2 w; . o 13,16 15,15 17,13 27,6 25,8 18,16; t 7 13 17 23 Y; l 7 13 17 23 y; t 9 21 4 26 N; d 3.5 27.5 2.2 r; . r 21,18 22,20 22,21 20,24 27,13 27,14'],
+    ['pistola', 'Pistola do tempo', 'Armas', 'r 2 9 18 6 G; r 2 9 18 2 g; r 0 8 3 8 D; r 4 16 10 2 D; p n 19,13 28,13 31,28 24,29; p N 27,14 31,28 28,29; o 16 18 3.6 Y; d 21 11 7 Y; d 21 11 5.8 y; d 21 11 4.6 w; l 21 11 21 8 k; l 21 11 18 11 r; . k 21,7 25,11 21,15; . c 1,3 4,1 8,1 11,3 10,1 12,1 12,4; l 4 2 9 2 c'],
+    ['chicote', 'Chicote de planta', 'Armas', 't 2 28 8 22 n; l 2 28 8 22 y; d 9 21 2 Y; t 10 20 18 24 E; t 18 24 26 20 E; t 26 20 25 12 E; t 25 12 15 11 E; t 15 11 9 7 E; t 9 7 14 2 E; l 10 20 18 24 e; l 18 24 26 20 e; l 26 20 25 12 e; l 25 12 15 11 e; l 15 11 9 7 e; l 9 7 14 2 e; p e 19,25 25,27 22,31; p e 28,15 31,10 31,17; p e 19,10 17,4 23,7; p e 8,11 3,9 5,14; d 17 2 2.2 p; . y 17,2 14,24 28,19 20,13 11,10'],
+    ['domo', 'Domo', 'Armas', 'o 15.5 19 14.5 c; o 15.5 19 13.4 C; l 3 13 28 13 C; l 8 8 4 21 C; l 23 8 27 21 C; r 0 22 32 10 0; r 1 22 30 4 y; r 1 24 30 2 Y; r 5 26 22 2 N; r 13 17 2 5 z; r 17 17 2 5 z; p r 12,11 19,11 21,18 10,18; r 13 11 6 7 b; d 15.5 9.5 2.6 s; r 13 7 6 2 N; . w 6,12 7,10 8,9 10,7 5,14 26,3 29,6 3,4'],
+    ['runafogo', 'Pilar de fogo', 'Elementos', 'p R 1,25 7,20 24,20 30,25 24,30 7,30; p o 3,25 8,21 23,21 28,25 23,29 8,29; p z 6,25 10,22 21,22 25,25 21,28 10,28; l 6 25 21 22 y; l 10 22 25 25 y; l 10 28 21 22 y; p r 9,25 8,13 11,6 13,10 16,0 18,9 22,5 23,14 22,25; p o 11,25 11,15 13,12 16,6 18,13 20,13 20,25; p y 13,25 13,18 16,12 18,18 18,25; r 15 19 2 6 w; . y 5,15 26,10 3,9 28,17'],
+    ['estalo', 'Estalo de dedos', 'Elementos', 'r 9 26 14 5 V; r 9 26 14 1 y; p s 8,26 7,18 10,15 22,15 24,20 22,26; r 8 17 3 6 S; t 9 17 5 10 s; t 13 16 15 11 s; t 14 16 16 11 s; t 21 20 19 12 S; t 22 19 20 12 s; l 15 17 15 22 S; l 19 18 19 23 S; p r 18,0 23,5 21,10 15,10 13,5; p o 18,3 21,6 20,10 16,10 15,6; p y 18,6 19,9 17,10; . y 8,3 10,6 27,3 25,7 28,10 26,13; l 9 1 11 4 o; l 28 0 26 3 o'],
+    ['almavento', 'Espírito do vento', 'Elementos', 'p C 15,1 23,8 25,17 21,25 12,26 6,20 7,10; p c 15,2 21,8 22,16 18,23 11,23 8,18 9,10; p w 14,9 18,13 18,19 13,21 10,17; r 11 14 2 4 k; r 16 14 2 4 k; p c 11,25 20,24 15,31; t 24 20 29 20 w; t 29 20 30 16 w; l 29 14 27 14 w; t 1 25 7 25 w; t 1 25 0 22 w; l 1 20 3 20 w; . w 3,6 27,6 5,3 25,28'],
+    ['torrente', 'Jato de água', 'Elementos', 'p B 0,24 16,0 31,0 31,17 8,31 0,31; p b 0,27 18,2 22,4 25,1 27,6 31,5 28,11 31,14 25,16 5,30 0,30; p c 0,29 20,6 22,9 26,8 23,12 26,14 3,30; p w 1,29 21,9 22,11 3,30; l 3 22 14 4 c; l 11 28 29 17 c; p 0 0,0 14,0 0,20; p 0 31,20 31,31 13,31; . c 11,3 7,8 5,13 24,22 29,20 19,25; . w 8,4 4,9 26,24 21,27 30,2 24,3'],
+    ['lagarto', 'Lagarto com espada', 'Criaturas', 'p g 25,0 31,1 31,7 15,22 10,17; p w 25,0 29,1 12,17 10,17; t 6 14 16 24 Y; p r 1,16 3,8 7,12 9,6 12,12; p e 0,17 9,11 19,14 28,20 28,24 15,25 11,31 0,31; p E 0,25 9,22 15,25 11,31 0,31; r 12 15 4 3 y; r 14 15 1 3 k; . k 25,20; l 15 23 27 22 k; . w 17,24 20,24 23,24 26,23; . y 4,19 6,22 3,23 8,19'],
+    ['omega', 'Portal de emergência', 'Mistério', 'o 15.5 15.5 14.6 r; o 15.5 15.5 13.5 R; d 15.5 15.5 12.2 V; d 15.5 15.5 10.6 z; o 15.5 14 7 w; o 15.5 14 5.9 g; r 13 18 6 4 z; r 7 20 7 2 w; r 18 20 7 2 w; r 12 18 2 3 w; r 18 18 2 3 w; d 15.5 14 1.8 r; p y 0,3 5,0 5,6; p y 31,3 26,0 26,6; p y 0,28 5,25 5,31; p y 31,28 26,25 26,31'],
+    ['kitsune', 'Kitsune', 'Criaturas', 'p P 9,31 1,24 0,10 5,13 11,27; p p 8,30 2,23 1,12 5,16; p w 1,16 0,10 5,13 4,17; m; p w 5,2 12,9 19,9 26,2 27,15 21,23 15.5,28 10,23 4,15; p r 6,5 10,10 6,12; p r 25,5 21,10 25,12; p g 27,15 21,23 15.5,28 17,20; l 8 16 13 18 k; l 8 17 13 19 k; l 18 18 23 16 k; l 18 19 23 17 k; p r 14,9 17,9 15.5,15; . r 6,19 8,20 25,19 23,20 9,22 22,22; r 14 23 3 2 k; d 15.5 5 1.6 v'],
+    ['raiodado', 'Dado com raio', 'Mistério', 'p o 28,0 18,9 23,11 13,20 31,10 26,8 31,1; p y 28,0 20,9 25,10 17,17 29,10 24,8; p w 11,13 22,18 11,23 0,18; p g 0,18 11,23 11,31 0,26; p G 22,18 11,23 11,31 22,26; d 11 18 1.9 r; d 3.5 22.5 1.3 k; d 8 27 1.3 k; d 14.5 27 1.2 k; d 19 25 1.2 k; d 19 21.5 1.2 k; . c 8,9 5,5 14,8 27,16 30,20 26,24; l 2 9 6 11 c; l 25 19 28 23 c'],
+    ['fogueira', 'Acampamento', 'Mistério', 'd 27 5 4 w; d 25.5 4 3.4 0; . w 3,4 9,2 21,3 29,14; p Y 1,25 14,5 17,5 30,25; p o 1,25 14,5 20,25; p N 15.5,9 9,25 21,25; p z 15.5,13 11,25 19,25; l 14 5 12 2 n; l 17 5 19 2 n; r 0 25 32 2 E; t 9 30 22 28 N; t 9 28 22 30 n; p r 15.5,16 21,23 19,28 12,28 10,23; p o 15.5,19 19,24 18,28 13,28 12,24; p y 15.5,23 17,28 14,28'],
+    ['elmo', 'Cavaleiro', 'Armas', 'p r 14,5 8,0 20,0 28,4 29,12 24,8; p R 20,2 28,4 29,12 24,8; p g 6,11 10,5 21,5 25,11 25,22 19,30 12,30 6,22; p G 17,5 21,5 25,11 25,22 19,30 17,30; r 6 12 20 2 y; r 7 14 18 4 k; . c 11,16 20,16 12,16 19,16; r 14 5 4 25 y; r 16 5 2 25 Y; . k 9,21 9,24 11,22 11,25 22,21 22,24 20,22 20,25; l 8 10 11 7 w'],
+    ['essencia', 'Essência', 'Mistério', 'r 5 1 22 30 c; r 6 2 20 28 C; r 8 4 16 24 z; . w 5,1 26,1 5,30 26,30; p v 16,6 21,12 22,19 18,25 13,25 9,19 11,12; p c 16,9 19,14 19,20 16,23 12,20 13,14; p w 16,13 17,18 16,21 14,18; r 13 17 1 2 k; r 17 17 1 2 k; l 8 11 14 5 w; l 8 13 16 5 c; . w 21,25 22,24 23,23; . v 1,6 30,10 2,24 29,27'],
+    ['serra', 'Serra', 'Armas', 'd 15.5 15.5 12.5 G; p g 15.5,0 20,5 11,6; p g 27,4 26,11 20,5; p g 31,15.5 26,20 26,11; p g 27,27 20,26 26,20; p g 15.5,31 11,26 20,26; p g 4,27 5,20 11,26; p g 0,15.5 5,11 5,20; p g 4,4 11,5 5,11; d 15.5 15.5 11 g; o 15.5 15.5 9 G; d 15.5 15.5 5 R; d 15.5 15.5 3.6 r; d 15.5 15.5 1.4 y; l 8 9 11 7 w; l 7 11 8 9 w; . r 26,8 28,14 25,12 23,25 27,23; p r 24,14 27,18 24,20 22,17; . r 25,23 25,25'],
+    ['machado', 'Machado', 'Armas', 't 8 30 20 4 n; l 8 30 20 4 y; p G 16,5 27,2 31,10 28,18 20,15; p g 18,6 26,3 29,10 27,16 20,13; l 27 3 30 10 w; l 30 10 28 17 w; p G 15,6 9,4 6,9 9,14 15,12; p g 14,7 9,6 8,9 10,12; d 19 5 1.6 r'],
+    ['martelo', 'Martelo', 'Armas', 't 15 14 15 30 n; l 15 14 15 30 y; r 4 3 24 11 G; r 4 3 24 3 g; r 6 6 20 5 g; r 3 4 3 9 D; r 26 4 3 9 D; d 15.5 8.5 3 b; d 15.5 8.5 1.5 c; r 14 27 5 3 Y; . w 6,4 8,4 10,4'],
+    ['lanca', 'Lança', 'Armas', 't 3 28 21 10 n; l 3 28 21 10 y; p g 31,0 27,12 22,13 18,9 19,4; p w 30,1 20,8 20,5; p r 17,11 21,15 15,21 14,17; p R 15,17 15,21 11,22; l 24 7 29 2 G'],
+    ['arco', 'Arco', 'Armas', 't 8 2 18 4 n; t 18 4 25 11 n; t 25 11 27 22 n; t 27 22 26 24 n; l 8 2 26 25 w; l 9 2 19 4 y; l 26 11 28 22 y; t 5 26 20 11 Y; p g 24,6 18,9 22,13; p r 2,24 6,23 9,27 5,30'],
+    ['bomba', 'Bomba', 'Armas', 'd 14 19 11.5 z; d 14 19 10 D; d 10 15 3 G; d 9 14 1.4 w; r 15 5 6 5 G; l 20 6 24 3 n; l 24 3 27 5 n; p o 28,0 31,5 29,9 25,7 25,3; p y 28,3 29,6 27,6; . y 24,1 31,1 31,10 23,8'],
+    ['katana', 'Katana', 'Armas', 'p g 30,0 31,2 24,13 14,22 11,20 22,10; p w 30,0 22,10 11,20 13,20 24,10; t 8 18 14 25 Y; t 9 23 3 29 z; . r 8,24 6,26 4,28; . w 7,25 5,27; p p 5,4 8,2 9,5 7,7; p p 20,26 23,25 23,28; . p 12,9 27,20 3,11'],
+    ['cajado', 'Cajado', 'Armas', 't 10 30 17 12 n; l 10 30 17 12 y; o 18 8 7 n; o 18 8 6 N; d 18 8 4 v; d 18 8 2.4 c; . w 17,7; l 25 9 23 14 n; . c 6,5 28,3 29,14 9,12; . w 5,9 27,1'],
+    ['armadura', 'Armadura', 'Armas', 'p g 4,5 11,3 15.5,8 15.5,29 9,27 7,15 2,13; p G 9,17 15.5,19 15.5,29 9,27; m; p y 13,4 15.5,8 18,4 18,2 13,2; r 15 9 2 17 y; r 9 20 14 2 Y; . w 6,7 7,6 8,6 5,9; d 15.5 14 2.2 r'],
+    ['botas', 'Botas', 'Armas', 'p n 6,2 15,2 15,18 26,22 28,28 6,28; p N 6,2 9,2 9,28 6,28; r 5 28 24 2 z; r 5 2 11 3 y; r 9 10 6 2 Y; r 9 14 6 2 Y; p w 16,14 27,8 24,13 29,12 24,17 20,19; p g 17,15 25,14 20,18; . c 2,10 1,16 3,22'],
+    ['anel', 'Anel', 'Armas', 'o 15.5 20 10.5 y; o 15.5 20 9.4 Y; o 15.5 20 8.3 y; p c 9,5 13,1 18,1 22,5 15.5,13; p w 13,1 15.5,5 11,5; p C 18,5 22,5 15.5,13; . w 26,3 27,4 28,3 27,2 5,12; . y 7,2'],
+    ['colar', 'Colar', 'Armas', 'l 4 1 6 11 y; l 6 11 12 18 y; l 5 1 7 11 Y; m; p r 15.5,17 21,22 15.5,30 10,22; p p 15.5,18 15.5,23 11,22; p R 21,22 15.5,30 16,24; o 15.5 23.5 7.6 y; . w 13,21; . y 4,4 27,4'],
+    ['capa', 'Capa', 'Armas', 'p R 9,4 22,4 28,29 21,27 15.5,30 10,27 3,29; p r 10,5 15,5 13,27 9,26 5,28; p r 18,5 21,5 25,27 20,26; r 8 3 16 3 y; d 15.5 5 2.4 Y; d 15.5 5 1.2 c; l 15 8 15 28 k; . y 4,28 27,28 10,26 21,26'],
+    ['manopla', 'Manopla', 'Armas', 'r 9 18 14 11 G; r 9 18 14 3 y; r 9 26 14 2 Y; r 8 9 4 10 g; r 13 5 3 14 g; r 17 4 3 15 g; r 21 6 3 13 g; p g 23,18 28,11 30,14 25,23; l 8 13 11 13 D; l 13 10 15 10 D; l 17 9 19 9 D; l 21 11 23 11 D; d 15.5 23 2 r; . w 9,10 14,6 18,5 22,7'],
+    ['alvo', 'Alvo', 'Armas', 'd 14.5 17 13.5 w; d 14.5 17 11 r; d 14.5 17 8 w; d 14.5 17 5 r; d 14.5 17 2 y; t 15 16 26 5 n; p e 25,6 26,1 30,0 31,4 30,6'],
+    ['meteoro', 'Meteoro', 'Elementos', 'p r 31,0 30,9 18,20 12,12 22,2; p o 29,1 27,9 17,18 13,12 22,4; p y 26,4 23,10 16,16 14,13; d 10 21 8.5 N; d 10 21 7 n; d 8 19 2 N; d 13 24 1.6 N; d 6 24 1.2 N; . o 2,13 20,27 24,20 3,30'],
+    ['tornado', 'Tornado', 'Elementos', 'p g 2,3 29,3 26,8 5,8; p c 5,10 26,10 23,14 8,14; p g 9,16 23,16 20,20 11,20; p c 12,22 20,22 17,25 13,25; p g 13,27 17,27 14,31; l 3 4 26 4 w; l 7 11 22 11 w; l 11 17 19 17 w; . n 2,14 28,17 6,23 25,24 3,28; . w 29,11 24,28'],
+    ['trovoada', 'Trovoada', 'Elementos', 'd 9 10 7 G; d 17 8 8 G; d 24 12 6 G; r 5 12 23 6 G; d 9 9 5 g; d 17 7 6 g; . w 13,3 14,2 15,2 7,6; p y 16,14 9,23 14,23 11,31 22,20 17,20 20,14; p w 16,15 11,22 13,22; l 4 21 2 25 b; l 26 21 24 26 b; l 7 26 5 30 b; l 29 24 28 28 b'],
+    ['vulcao', 'Vulcão', 'Elementos', 'p N 1,29 11,12 20,12 30,29; p n 1,29 11,12 14,12 12,29; p r 11,12 20,12 18,17 19,24 16,20 14,27 13,18; p y 13,12 18,12 15.5,16; p r 12,11 9,3 13,7 15.5,0 18,7 22,3 19,11; p o 13,11 15.5,4 18,11; . o 6,5 25,6 4,10 27,2; r 1 29 30 2 R'],
+    ['floco', 'Floco de neve', 'Elementos', 'l 15 1 15 30 w; l 16 1 16 30 c; l 3 8 28 23 w; l 3 9 28 24 c; l 28 8 3 23 w; l 28 9 3 24 c; l 11 3 15 7 w; l 20 3 16 7 w; l 11 28 15 24 w; l 20 28 16 24 w; l 3 13 8 12 c; l 7 6 8 11 c; l 28 13 23 12 c; l 24 6 23 11 c; l 3 18 8 19 c; l 7 25 8 20 c; l 28 18 23 19 c; l 24 25 23 20 c; d 15.5 15.5 2.6 b; d 15.5 15.5 1.2 w'],
+    ['cogumelo', 'Cogumelo', 'Elementos', 'p r 2,16 5,7 11,2 20,2 26,7 29,16; p R 2,16 29,16 26,18 5,18; p s 11,17 20,17 22,29 9,29; p S 17,17 20,17 22,29 18,29; d 9 9 2.4 w; d 18 6 2.4 w; d 24 12 2 w; d 14 13 1.6 w; . k 13,22 18,22 13,23 18,23; r 4 29 24 2 E'],
+    ['arvore', 'Árvore', 'Elementos', 'r 13 18 6 12 n; r 16 18 3 12 N; l 12 29 8 31 n; l 19 29 23 31 n; d 9 13 7.5 E; d 22 13 7.5 E; d 15.5 8 8 E; d 8 12 5 e; d 21 11 5 e; d 14.5 6 5.4 e; . r 6,15 23,15 17,11 11,9 25,9; . y 13,3 5,10'],
+    ['espinhos', 'Espinhos', 'Elementos', 't 2 27 9 18 E; t 9 18 18 21 E; t 18 21 24 12 E; t 24 12 29 3 E; l 2 27 9 18 e; l 9 18 18 21 e; l 18 21 24 12 e; l 24 12 29 3 e; p w 6,20 1,16 8,17; p w 13,18 15,11 17,20; p w 20,18 27,20 22,14; p w 24,11 18,6 26,8; p w 10,21 9,28 13,22; p w 27,8 31,11 29,5; d 6 6 3.4 r; d 6 6 1.4 y; . e 9,8 3,9'],
+    ['veneno', 'Veneno', 'Elementos', 'p E 15.5,0 25,14 25,22 20,29 11,29 6,22 6,14; p e 15.5,4 22,15 22,22 18,27 11,26 9,21 9,14; r 10 13 11 7 w; r 12 20 7 3 w; r 11 15 3 3 k; r 17 15 3 3 k; r 15 18 1 2 k; . k 13,22 15,22 17,22; . e 3,6 28,8 2,26 29,27'],
+    ['polvo', 'Polvo', 'Criaturas', 'd 15.5 10 9 V; d 14 8 6.5 v; r 7 12 18 6 V; r 10 10 4 4 w; r 18 10 4 4 w; r 12 11 2 3 k; r 18 11 2 3 k; t 7 17 2 23 V; t 2 23 4 28 V; t 11 18 8 26 V; t 8 26 11 30 V; t 14 18 14 28 v; m; . p 4,24 9,24 27,24 22,24 14,24 17,24; . p 9,4 12,3'],
+    ['urso', 'Urso', 'Criaturas', 'd 6 7 4.5 N; d 25 7 4.5 N; d 6 7 2.4 S; d 25 7 2.4 S; d 15.5 15.5 12.5 N; d 14.5 14 10 n; d 15.5 21 6 s; r 13 17 6 3 k; l 15 20 15 23 k; . k 12,24 13,25 14,25 17,25 18,25 19,24; r 8 12 3 3 k; r 21 12 3 3 k; . w 8,12 21,12; p w 11,26 13,26 12,29; p w 18,26 20,26 19,29'],
+    ['coruja', 'Coruja', 'Criaturas', 'p n 4,2 11,6 15.5,6 15.5,30 9,28 4,20; p N 4,12 8,14 9,28 4,20; m; d 10 12 5 w; d 21 12 5 w; d 10 12 3 y; d 21 12 3 y; d 10 12 1.3 k; d 21 12 1.3 k; p o 13,14 18,14 15.5,19; . s 12,21 15,22 18,21 13,24 17,24 15,26; l 12 30 12 31 Y; l 19 30 19 31 Y'],
+    ['sapo', 'Sapo', 'Criaturas', 'd 8 8 5 e; d 23 8 5 e; d 15.5 18 12 E; d 15.5 16 11 e; p e 1,30 6,22 11,30; p e 30,30 25,22 20,30; d 8 8 3 w; d 23 8 3 w; r 7 6 2 5 k; r 23 6 2 5 k; l 6 18 15 21 k; l 25 18 16 21 k; d 15.5 26 5 y; . E 11,12 20,12 13,10; . k 14,14 17,14'],
+    ['morcego', 'Morcego', 'Criaturas', 'p z 14,12 8,6 0,8 3,13 2,19 7,17 9,23 13,19 15.5,25 15.5,11; p V 12,13 7,8 3,9 6,13 5,16 9,15 10,19; m; r 12 8 8 9 z; p z 12,9 12,3 15,8; p z 19,9 19,3 16,8; r 13 11 2 2 r; r 17 11 2 2 r; . w 14,15 17,15; . w 4,2 27,1'],
+    ['escorpiao', 'Escorpião', 'Criaturas', 'd 15 20 6 R; d 14 19 4.5 r; t 20 19 26 15 R; t 26 15 26 8 R; t 26 8 20 4 R; p y 20,2 14,5 20,8; l 10 17 4 14 r; l 10 21 3 21 r; l 11 24 5 28 r; l 19 23 25 27 r; t 9 14 7 9 r; p r 7,10 2,7 4,3 6,6 9,2 11,7; . k 12,17 15,17; . o 13,22 16,21'],
+    ['peixe', 'Peixe', 'Criaturas', 'p b 1,15 8,8 18,7 24,14 18,23 8,22; p B 1,15 24,16 18,23 8,22; p c 23,15 31,7 29,15 31,24; p c 11,7 15,2 19,8; p c 11,22 14,27 17,22; r 5 12 3 3 w; r 6 13 1 1 k; . c 12,12 15,14 18,12 12,17 15,19 18,17; l 10 9 10 20 c; . w 3,4 5,2 2,7'],
+    ['golem', 'Golem', 'Criaturas', 'r 9 2 14 10 G; r 9 2 14 3 g; r 5 12 22 12 G; r 5 12 22 3 g; r 1 12 5 14 D; r 26 12 5 14 D; r 1 12 5 3 G; r 26 12 5 3 G; r 8 24 6 7 D; r 18 24 6 7 D; r 12 6 3 2 c; r 17 6 3 2 c; d 15.5 18 3 C; d 15.5 18 1.6 c; . E 10,3 11,2 21,13 22,14 6,16; l 9 15 11 20 D; l 21 17 23 22 D'],
+    ['fenix', 'Fênix', 'Criaturas', 'p r 14,12 6,2 0,4 1,12 5,18 12,20 9,27 15.5,24 15.5,10; p o 13,14 6,5 2,6 4,13 10,18; m; d 15.5 9 3.6 o; p y 14,5 15.5,0 17,5; p y 13,12 18,12 18,22 15.5,30 13,22; r 14 8 1 2 k; r 17 8 1 2 k; p y 15,10 17,10 16,12; . y 3,7 6,12 28,7 25,12'],
+    ['cervo', 'Cervo', 'Criaturas', 'p n 10,13 15.5,11 15.5,31 13,30 11,22; p s 13,20 15.5,20 15.5,31 13,30; p n 10,14 3,13 9,18; m; l 12 12 8 6 S; l 8 6 9 1 S; l 8 6 3 6 S; l 3 6 2 2 S; l 11 10 4 10 S; l 19 12 23 6 S; l 23 6 22 1 S; l 23 6 28 6 S; l 28 6 29 2 S; l 20 10 27 10 S; r 12 17 2 2 k; r 18 17 2 2 k; r 14 27 4 3 k; . w 14,14 17,14 15,12'],
+    ['gosma', 'Gosma', 'Criaturas', 'p E 2,29 3,19 8,10 15,7 22,10 28,19 29,29; p e 4,27 5,19 10,12 15,9 20,12 25,19 26,26; d 10 18 3 w; d 20 18 3 w; r 10 17 2 3 k; r 19 17 2 3 k; l 12 23 18 23 E; l 11 22 12 23 E; l 18 23 19 22 E; . w 9,13 10,12 8,15; d 25 8 1.8 e; d 5 9 1.4 e; . w 23,24 7,25'],
+    ['vampiro', 'Vampiro', 'Criaturas', 'p z 3,31 1,12 8,19 15.5,31; p R 4,30 4,17 9,21 13,31; m; d 15.5 13 8 g; p z 7,13 6,4 15.5,2 15.5,8; p z 24,13 25,4 15.5,2 15.5,8; r 11 12 3 2 r; r 18 12 3 2 r; l 12 17 19 17 R; p w 13,18 15,18 14,21; p w 17,18 19,18 18,21; . r 14,22 14,24'],
+    ['abelha', 'Abelha', 'Criaturas', 'd 10 7 5.5 c; d 20 6 5.5 c; d 10 7 3 w; d 20 6 3 w; d 15 18 8.5 y; r 11 10 3 17 z; r 17 10 3 17 z; r 22 15 2 7 z; p k 23,17 30,18 23,20; d 7 17 4 Y; r 5 15 2 3 k; l 5 13 2 9 k; l 8 13 7 9 k; . o 9,23 15,25'],
+    ['espelho', 'Espelho', 'Mistério', 'd 15.5 12 11.5 y; d 15.5 12 10 Y; d 15.5 12 8.6 C; d 15.5 12 7.4 c; l 11 14 18 6 w; l 12 16 20 7 w; r 14 23 4 7 y; r 16 23 2 7 Y; d 15.5 30 1.8 r; d 15.5 1.6 1.6 p; d 4.5 12 1.4 p; d 26.5 12 1.4 p'],
+    ['relogio', 'Relógio', 'Mistério', 'o 15.5 3 3 Y; d 15.5 17.5 13 Y; d 15.5 17.5 12 y; d 15.5 17.5 10 w; l 15 17 15 10 k; l 16 17 16 10 k; l 15 17 21 20 r; . k 15,8 15,27 6,17 25,17; . G 10,10 21,10 9,24 22,24; d 15.5 17.5 1.4 r'],
+    ['bussola', 'Bússola', 'Mistério', 'd 15.5 15.5 14.5 Y; d 15.5 15.5 13 y; d 15.5 15.5 10.6 z; p r 22,6 18,18 13,13; p w 9,25 13,13 18,18; d 15.5 15.5 1.6 y; . c 15,6 15,25 6,15 25,15 16,6 16,25; . w 9,9 22,22; . y 24,24'],
+    ['pergaminho', 'Pergaminho', 'Mistério', 'p s 6,4 26,4 26,26 6,26; r 3 2 26 5 S; r 3 2 26 2 s; r 3 24 26 5 S; r 3 24 26 2 s; r 2 2 3 5 N; r 27 2 3 5 N; r 2 24 3 5 N; r 27 24 3 5 N; l 9 10 22 10 n; l 9 13 20 13 n; l 9 16 22 16 n; l 9 19 16 19 n; d 21 20 2.4 r; d 21 20 1 R'],
+    ['moeda', 'Moedas', 'Mistério', 'd 19 20 10.5 Y; d 18 19 10 y; o 18 19 8 Y; p Y 18,13 20,17 24,18 21,21 22,25 18,23 14,25 15,21 12,18 16,17; d 8 9 7 Y; d 7.5 8 6.5 y; o 7.5 8 5 Y; r 7 5 2 7 Y; . w 3,5 4,4 11,12 12,11; . w 26,5 27,6 28,5 27,4'],
+    ['bau', 'Baú', 'Mistério', 'p n 3,14 5,6 9,3 22,3 26,6 28,14; p N 3,14 28,14 27,11 4,11; r 2 15 28 14 n; r 2 24 28 5 N; r 2 13 28 3 Y; r 2 13 28 1 y; r 6 3 3 26 Y; r 22 3 3 26 Y; r 13 12 6 8 y; r 15 14 2 4 k; . w 11,5 12,5; . y 15,0 11,1 20,1'],
+    ['calice', 'Cálice', 'Mistério', 'p y 5,3 26,3 24,13 19,18 12,18 7,13; p Y 18,3 26,3 24,13 19,18 17,18; p R 7,3 24,3 23,7 8,7; p r 8,4 23,4 22,6 9,6; r 14 18 4 7 y; r 16 18 2 7 Y; p y 8,29 12,25 19,25 23,29; r 7 28 18 3 Y; d 15.5 12 2 c; . r 26,10 27,13 27,16'],
+    ['teia', 'Teia', 'Mistério', 'l 0 0 31 31 g; l 31 0 0 31 g; l 15 0 15 31 g; l 0 15 31 15 g; l 15 9 20 11 w; l 20 11 22 15 w; l 22 15 20 20 w; l 20 20 15 22 w; l 15 22 11 20 w; l 11 20 9 15 w; l 9 15 11 11 w; l 11 11 15 9 w; l 15 3 24 7 w; l 24 7 28 15 w; l 28 15 24 24 w; l 24 24 15 28 w; l 15 28 7 24 w; l 7 24 3 15 w; l 3 15 7 7 w; l 7 7 15 3 w; d 21 21 3.4 z; . r 20,20 22,20; l 24 20 27 18 z; l 24 22 27 24 z; l 18 22 16 25 z'],
+    ['runa', 'Pedra rúnica', 'Mistério', 'p G 9,30 4,20 7,6 15,1 24,5 28,18 23,30; p g 9,28 6,19 9,7 15,3 18,5 14,28; p D 24,5 28,18 23,30 19,30; l 15 8 15 24 c; l 16 8 16 24 c; l 16 9 21 13 c; l 21 13 16 17 c; l 15 16 10 21 c; l 15 9 10 12 c; . w 15,8 21,13 10,21; r 5 29 22 2 E'],
+    ['caldeirao', 'Caldeirão', 'Mistério', 'd 15.5 20 11 z; r 4 11 23 9 z; d 12 19 6 D; r 2 9 27 4 D; r 4 9 23 2 e; r 5 28 4 3 z; r 22 28 4 3 z; d 10 6 2.6 e; d 18 4 3.2 e; d 23 7 1.8 e; . w 9,5 17,3; l 9 16 9 21 G; . y 14,31 17,31; p o 11,31 13,28 15.5,31 18,28 20,31'],
+    ['lanterna', 'Lanterna', 'Mistério', 'o 15.5 4 3.6 G; p Y 8,9 12,6 19,6 23,9; r 7 9 18 3 y; r 9 12 14 14 z; d 15.5 19 5.6 o; d 15.5 19.5 3.8 y; d 15.5 20 1.8 w; r 9 12 2 14 Y; r 21 12 2 14 Y; r 7 26 18 3 y; r 7 28 18 2 Y; . y 3,16 28,16 4,22 27,22 2,10 29,10'],
+    ['musica', 'Nota musical', 'Mistério', 't 11 6 11 24 v; t 25 3 25 21 v; p v 11,5 26,1 26,7 11,11; p p 12,5 25,2 25,3 12,7; d 8 25 4.6 V; d 7.5 24.5 3.4 v; d 22 22 4.6 V; d 21.5 21.5 3.4 v; . w 6,23 20,20; . y 4,8 5,9 6,8 5,7 29,27 30,28; . c 16,15 17,28 3,15'],
+    ['engrenagem', 'Engrenagem', 'Mistério', 'r 13 0 6 32 Y; r 0 13 32 6 Y; t 5 5 25 25 Y; t 6 4 26 24 Y; t 25 5 5 25 Y; t 26 6 6 26 Y; d 15.5 15.5 11.5 y; o 15.5 15.5 10 Y; d 15.5 15.5 5 Y; d 15.5 15.5 4 z; d 15.5 15.5 1.6 c; . w 9,8 10,7 8,10; . r 23,23'],
+    ['trevo', 'Trevo de quatro folhas', 'Mistério', 't 16 16 21 30 E; d 10 7 5 e; d 5 12 4.6 e; p e 4,14 10,3 15,15; d 21 7 5 e; d 26 12 4.6 e; p e 27,14 21,3 16,15; d 9 22 4.6 e; d 5 18 4.4 e; p e 4,16 15,15 9,26; d 22 22 4.6 e; d 26 18 4.4 e; p e 27,16 16,15 22,26; l 7 8 14 14 E; l 24 8 17 14 E; l 7 21 14 16 E; l 24 21 17 16 E; . w 8,5 23,5 4,20 25,20'],
+    ['qualquer', 'Qualquer carta', '', 'p y 8,10 8,6 12,2 19,2 24,6 24,12 19,17 19,21 13,21 13,14 18,10 18,8 14,8 14,10; p Y 19,17 19,21 13,21; d 16 27 3 y; . w 11,4 12,4 10,6'],
+    ['foguinho', 'Foguinho', '', 'p C 16,0 24,10 28,18 25,27 16,31 7,27 4,19 8,12 10,15 12,8; p c 16,7 21,15 24,20 21,27 16,29 10,27 8,20 11,17 13,18; p w 16,16 20,22 18,27 14,27 12,23'],
   ].map(Object.freeze);
-  const GRUPOS = [...new Set(SIMBOLOS.map(s => s[2]))], simbolo = k => SIMBOLOS.find(s => s[0] === k) || null;
-  const PIPS = { arcano: '..#..,..#..,#####,.###.,#...#', copas: '.#.#.,#####,#####,.###.,..#..', espadas: '..#..,.###.,#####,..#..,.###.', ouros: '..#..,.###.,#####,.###.,..#..', paus: '.###.,.###.,#####,#####,..#..', sangue: '..#..,.###.,.###.,#####,.###.', noite: '..##.,.##..,.##..,.###.,..##.' };
+  const GRUPOS = [...new Set(SIMBOLOS.map(s => s[2]).filter(Boolean))], simbolo = k => SIMBOLOS.find(s => s[0] === k) || null;
+  const PIPS = { arcano: '..#..,..#..,#####,.###.,#...#', copas: '.#.#.,#####,#####,.###.,..#..', espadas: '..#..,.###.,#####,..#..,.###.', ouros: '..#..,.###.,#####,.###.,..#..', paus: '.###.,.###.,#####,#####,..#..', sangue: '..#..,.###.,.###.,#####,.###.', noite: '..##.,.##..,.##..,.###.,..##.',
+    eterea: '..#..,.#.#.,#...#,.#.#.,..#..', tempo: '#####,.###.,..#..,.###.,#####', inferno: '..#..,.##..,.###.,#####,.###.', tempestade: '..##.,.##..,####.,..##.,.##..', ilusao: '#...#,##.##,#####,#.#.#,.###.', ferrugem: '.#.#.,#####,.#.#.,#####,.#.#.' };
   function grade(t, N) {
     N = N || 32; const g = new Array(N * N).fill(null), poe = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) g[y * N + x] = c === '0' ? null : c; };
     const linha = (x0, y0, x1, y1, f) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) f(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); };
@@ -256,9 +411,22 @@
     try { const q = d.getImageData(0, 0, w, h), p = q.data; for (let i = 0; i < p.length; i += 4) { const n = i / 4, b = (BAYER[(Math.floor(n / w) % 4) * 4 + n % w % 4] / 16 - 0.5) * 26; for (let j = 0; j < 3; j++) p[i + j] = Math.round(Math.max(0, Math.min(255, p[i + j] + b)) / 36) * 36; } d.putImageData(q, 0, 0); } catch (e2) { /* imagem de outro site: fica sem o pontilhado */ }
     c.drawImage(t, 4, 11);
   }
+  /* (lote 527) a borda de cada tipo: o equipamento tem chapa e rebites; a invocação, um arco de retrato; o lugar, colunas; a armadilha, dentes */
+  function borda(c, tp, bd) {
+    const K = '#17121f', r = (x, y, w, h, q) => { c.fillStyle = q; c.fillRect(x, y, w, h); }, esp = (x, y, w, h, q) => { r(x, y, w, h, q); r(W - x - w, y, w, h, q); r(x, H - y - h, w, h, q); r(W - x - w, H - y - h, w, h, q); };
+    if (tp === 'equip') { c.clearRect(0, 0, 3, 1); esp(1, 1, 5, 5, bd); esp(2, 2, 3, 3, K); esp(3, 3, 1, 1, '#fff6d8'); for (const y of [22, 44]) { r(1, y, 4, 3, bd); r(W - 5, y, 4, 3, bd); r(2, y + 1, 1, 1, K); r(W - 3, y + 1, 1, 1, K); } r(18, 1, 12, 3, bd); r(18, H - 4, 12, 3, bd); r(20, 2, 8, 1, K); r(20, H - 3, 8, 1, K); }
+    else if (tp === 'npc') { for (let i = 0; i < 9; i++) { const n = Math.round(9 - Math.sqrt(81 - (9 - i) * (9 - i))); esp(3, 3 + i, n, 1, bd); r(3 + n, 3 + i, 1, 1, K); r(W - 4 - n, 3 + i, 1, 1, K); r(3 + n, H - 4 - i, 1, 1, K); r(W - 4 - n, H - 4 - i, 1, 1, K); } }
+    else if (tp === 'lugar') { for (const x of [3, W - 6]) for (let y = 12; y < H - 12; y++) { r(x, y, 3, 1, y % 6 === 0 ? K : bd); if (y % 6) r(x + 1, y, 1, 1, '#fff6d8'); } esp(3, 8, 5, 3, bd); esp(3, 11, 4, 1, K); r(3, 3, W - 6, 2, bd); r(3, H - 5, W - 6, 2, bd); }
+    else if (tp === 'arm') { for (let y = 5; y < H - 6; y += 6) for (let i = 0; i < 3; i++) { r(3, y + i, 3 - i, 1, bd); r(3, y + 4 - i, 3 - i, 1, bd); r(W - 6 + i, y + i, 3 - i, 1, bd); r(W - 6 + i, y + 4 - i, 3 - i, 1, bd); } for (let x = 13; x < W - 15; x += 6) for (let i = 0; i < 3; i++) { r(x + i, 3, 5 - i * 2, i + 1, bd); r(x + i, H - 4 - i, 5 - i * 2, i + 1, bd); } }
+  }
+  // a invertida: a moldura vermelha, rachada
+  function rachada(c) {
+    const f = (l, x, y, w, h) => { c.strokeStyle = l; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }; f('#e4454e', 1, 1, W - 2, H - 2); f('#8c1c34', 2, 2, W - 4, H - 4); c.fillStyle = '#17121f';
+    for (const [x, y] of [[0, 20], [1, 21], [2, 22], [3, 22], [4, 23], [5, 25], [46, 40], [45, 41], [44, 43], [43, 43], [42, 45], [30, 1], [29, 2], [29, 3], [28, 4], [28, 5]]) c.fillRect(x, y, 1, 1);
+  }
   /* o rosto da carta em 48 × 68: a moldura diz a raridade, o fundo diz o naipe */
-  function rostoCv(ct, g, aoMudar) {
-    ct = rosto(eh(ct) ? ct : {}); g = int(g, 0, 3, 0); const ch = [ct.sb, ct.np, ct.img || '', g].join('|'), f0 = ct.img ? fotos.get(ct.img) : null, pronta = !ct.img || (f0 && f0.ok);
+  function rostoCv(ct, g, aoMudar, inv) {
+    ct = rosto(eh(ct) ? ct : {}); g = int(g, 0, 3, 0); const ch = [ct.sb, ct.np, ct.img || '', g, ct.tp || '', inv ? 1 : 0].join('|'), f0 = ct.img ? fotos.get(ct.img) : null, pronta = !ct.img || (f0 && f0.ok);
     if (feitas.has(ch) && pronta) return feitas.get(ch);
     const cv = novo(W, H), c = cv.getContext('2d'), n = naipe(ct.np), A = rgb(n[2]), B = rgb(n[3]), bd = RAR_COR[g];
     c.fillStyle = '#17121f'; c.fillRect(1, 0, W - 2, H); c.fillRect(0, 1, W, H - 2); c.fillStyle = bd; c.fillRect(1, 1, W - 2, H - 2); c.fillStyle = '#17121f'; c.fillRect(3, 3, W - 6, H - 6);
@@ -275,6 +443,7 @@
     if (g >= 1) { canto(W - 5, 4, -1, 1); canto(4, H - 5, 1, -1); }
     if (g >= 2) { for (const y of [3, H - 5]) { c.fillRect(21, y, 6, 2); c.fillRect(23, y === 3 ? 5 : y - 1, 2, 1); } }
     if (g >= 3) { c.fillStyle = '#fff3b8'; for (const [x, y] of [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2], [24, 1], [23, H - 2], [1, 34], [W - 2, 34]]) c.fillRect(x, y, 1, 1); c.fillStyle = bd; for (let y = 14; y < H - 14; y += 3) { c.fillRect(4, y, 1, 1); c.fillRect(W - 5, y, 1, 1); } }
+    borda(c, ct.tp, bd, g); if (inv) rachada(c);
     if (pronta || (f0 && f0.ruim)) { if (feitas.size > 400) feitas.clear(); feitas.set(ch, cv); } return cv;
   }
   let costas = null;
@@ -287,7 +456,16 @@
   function el(ct, o) {
     o = o || {}; const cv = novo(W, H), px = o.px || 96; cv.className = 'ctf' + (o.inv ? ' inv' : ''); cv.style.width = px + 'px'; cv.style.height = Math.round(px * H / W) + 'px'; cv.style.imageRendering = 'pixelated'; if (o.inv) cv.style.transform = 'rotate(180deg)';
     if (o.nome) { cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.nome); } else cv.setAttribute('aria-hidden', 'true');
-    const pinta = () => { const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(o.verso ? verso() : rostoCv(ct, o.g, pinta), 0, 0); }; pinta(); return cv;
+    const pinta = () => { const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(o.verso ? verso() : rostoCv(ct, o.g, pinta, o.inv), 0, 0); }; pinta();
+    const L = bolhas(o.custo); if (!L.length) return cv;      // (lote 527) o custo numa bolha, por cima da carta: a primeira barra em cima, a segunda embaixo
+    const cx = document.createElement('span'), t = Math.max(16, Math.round(px * 0.3)); cx.className = 'ctb'; cx.style.cssText = 'position:relative;display:inline-block;flex:none;width:' + cv.style.width + ';height:' + cv.style.height; cx.append(cv);
+    L.slice(0, 2).forEach((b, i) => { const n = document.createElement('i'); n.className = 'ctbola' + (b.hp ? ' hp' : ''); n.textContent = b.t; n.title = 'Custa ' + b.t + ' de ' + b.b; n.setAttribute('aria-hidden', 'true');
+      n.style.cssText = 'position:absolute;display:grid;place-items:center;box-sizing:border-box;min-width:' + t + 'px;height:' + t + 'px;padding:0 ' + (b.t.length > 1 ? 3 : 0) + 'px;border-radius:' + t + 'px;border:2px solid #17121f;box-shadow:inset 0 0 0 1px #ffffff80;font:700 ' + Math.max(11, Math.round(t * 0.6)) + 'px/1 "Atkinson Hyperlegible Next","Segoe UI",sans-serif;font-style:normal;color:#fff;background:' + b.cor + ';' + (i ? 'right:-' : 'left:-') + Math.round(t * 0.22) + 'px;' + (i ? 'bottom:-' : 'top:-') + Math.round(t * 0.22) + 'px'; cx.append(n); }); return cx;
+  }
+  // as bolhas de um custo: [{ t: '2' ou '2/3', b: a barra, cor, hp }]
+  function bolhas(c) {
+    if (!eh(c) || !c.b) return []; const f = x => { const v = int(x.v, 0, 9999, 0), ate = int(x.ate, 0, 9999, 0); return v || ate ? { t: v + (ate > v ? '/' + ate : '') + (x.p ? '%' : ''), b: String(x.b), hp: /^(vida|hp|life)$/i.test(x.b), cor: /^(vida|hp|life)$/i.test(x.b) ? '#c22f3f' : /^mana$/i.test(x.b) ? '#2a6fd8' : '#7a48c0' } : null; };
+    return [c].concat(Array.isArray(c.mais) ? c.mais : []).map(f).filter(Boolean);
   }
   // nas telas montadas em texto: um lugar marcado, que hidratar() troca pelo desenho
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -311,7 +489,7 @@
   const ARCANOS = Object.freeze([
     A('louco', '', 'Um palhaço de luz dança pelo campo e tira a atenção dos inimigos em volta. Puxa 1 carta.', { m: 'ponto', al: 6, f: 'circ', r: 2, q: 'i', c: [['distraido', 1, 'candes', 'a']] }, 'arcano', { ch: 25, d: 0, txt: 'O palhaço se volta para você: quem fica distraído é todo mundo na área.', q: 't' }, { an: 'florada', ct: { sb: 'louco', np: 'arcano', px: 1, inv: { ch: 25, d: 0, txt: 'O palhaço dança para todo mundo: os aliados na área também se distraem.', q: 't' } } }),
     A('mago', '', 'Um raio de arcano acerta um alvo.', { m: 'alvo', al: 8, q: 'i', d: 2 }, 'arcano', null, { an: 'feixe' }),
-    A('sacerdotisa', '', 'Um véu cobre a boca do alvo: ele fica em silêncio.', { m: 'alvo', al: 6, q: 'i', c: [['silenciado', 1, 'candes', 'a']] }, 'copas', null, { an: 'selo' }),
+    A('sacerdotisa', '', 'Um véu cobre a boca do alvo: ele fica em silêncio.', { m: 'alvo', al: 6, q: 'i', c: [['silencio', 1, 'candes', 'a']] }, 'copas', null, { an: 'selo' }),
     A('imperatriz', '', 'Um jardim de espinhos nasce no chão. Quem está ali se machuca e fica lento.', { m: 'ponto', al: 6, f: 'circ', r: 2, q: 'i', d: 2, c: [['lento', 1, null, 'a']], z: { fx: 'espinhos', t: 2 } }, 'paus', null, { an: 'brotar' }),
     A('imperador', '', 'Um soldado de ouro luta por você durante 3 turnos.', { m: 'ponto', al: 3, inv: { nome: 'Soldado de Ouro', cor: '#e0b040', tam: 1, vida: 12, n: 1, t: 3, dn: 2 } }, 'ouros', null, { an: 'selo' }),
     A('papa', '', 'Um círculo sagrado protege você e os aliados em volta.', { m: 'volta', r: 2, q: 'a', c: [['protegido', 2, null, 'a']] }, 'ouros', null, { an: 'aura' }),
@@ -324,7 +502,7 @@
     A('enforcado', '', 'Fios de luz penduram o alvo de cabeça para baixo.', { m: 'alvo', al: 6, q: 'i', c: [['preso', 1, 'candes', 'a']] }, 'noite', null, { an: 'corrente' }),
     A('morte', '', 'A foice desce. Contra quem está com pouca Vida, o mestre pode dar crítico.', { m: 'alvo', al: 6, q: 'i', d: 4 }, 'sangue', { ch: 25, d: -2, txt: 'A Morte olha para você: o golpe é fraco, mas você puxa 2 cartas.' }, { an: 'corte', custo: { b: 'Mana', v: 4 } }),
     A('temperanca', '', 'A água das duas taças fecha as feridas de um aliado.', { m: 'alvo', al: 6, q: 'a', cu: 2 }, 'copas', null, { an: 'cura' }),
-    A('diabo', '', 'Correntes de fumaça marcam o alvo: ele se machuca e fica amaldiçoado.', { m: 'alvo', al: 6, q: 'i', d: 2, c: [['amaldicoado', 2, null, 'a']] }, 'sangue', { ch: 40, d: 2, txt: 'Um pacto: muito mais forte, mas a maldição cobra você também (o mestre diz como).' }, { an: 'caveira' }),
+    A('diabo', '', 'Correntes de fumaça marcam o alvo: ele se machuca e fica amaldiçoado.', { m: 'alvo', al: 6, q: 'i', d: 2, c: [['maldicao', 2, null, 'a']] }, 'sangue', { ch: 40, d: 2, txt: 'Um pacto: muito mais forte, mas a maldição cobra você também (o mestre diz como).' }, { an: 'caveira' }),
     A('torre', '', 'Um raio racha a torre: dano em área, e quem está embaixo cai.', { m: 'ponto', al: 6, f: 'circ', r: 2, q: 'i', d: 3, c: [['caido', 1, 'vigor', 'a']] }, 'espadas', { ch: 25, d: 1, txt: 'A torre cai para todos os lados: mais forte, e pega aliados também.', q: 't' }, { an: 'raioceu', custo: { b: 'Mana', v: 3 } }),
     A('estrela', '', 'Uma estrela cai do céu num alvo distante.', { m: 'alvo', al: 10, q: 'i', d: 3 }, 'noite', null, { an: 'queda' }),
     A('lua', '', 'Uma lua de mentira confunde o alvo.', { m: 'alvo', al: 6, q: 'i', c: [['confuso', 1, 'candes', 'a']] }, 'noite', { ch: 35, d: 0, txt: 'A lua engana quem lançou: o alvo é sorteado pelo mestre.' }, { an: 'nevoa' }),
@@ -334,7 +512,8 @@
   ]);
 
   const api = { RAR, RAR_COR, NAIPES, naipe, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
-    ler, trava, jogar, situacao, travaCombo, combinar, podeEspecial, especial, maisUma, recomecar, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
+    TIPOS, ATRS, SES, GANHOS, nomeTipo, nomeCasa, normCasa, normEq, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
+    ler, trava, avisoJogar, avisoPuxar, faltaPuxar, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
   (root.TC || (root.TC = {})).cartas = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

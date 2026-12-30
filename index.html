@@ -3245,7 +3245,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const a = mesas.atual; if (!a || a.cargo !== 'mestre' || a.auditoria || conviteVisto.has(a.id)) return; conviteVisto.add(a.id);
     const D = TC.dados.col('documentos'), l = D.pegar('aviso:cartomante'); if (!l || l.apagado || !l.dados || l.dados.ok) return;
     const seg = D.pegar('fichas:segredos'), hb = seg && seg.dados && seg.dados.v && Array.isArray(seg.dados.v.habBib) ? seg.dados.v.habBib : [], n = hb.filter(x => x && x.ct && !x.rasc).length, meta = Math.max(1, Math.min(30, +l.dados.meta || 8)); if (n >= meta) return;
-    try { if (!TC.cartas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tc/cartas.js?v=1'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch (e) { return; }
+    try { if (!TC.cartas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tc/cartas.js?v=2'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch (e) { return; }
     if (mesas.atual !== a) return; const quem = String(l.dados.quem || 'O jogador').slice(0, 40), C = TC.cartas;
     const mostra = () => {
       if (mesas.atual !== a) return; if (dlg.open) { setTimeout(mostra, 1500); return; }

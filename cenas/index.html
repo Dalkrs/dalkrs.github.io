@@ -2314,28 +2314,28 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .ptt-m.bate { animation: none; } }
 @media (max-width: 760px) { .ptt { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 46vh; overflow-y: auto; } }
 .ptt { container-type: inline-size; }
-/* (lote 526) a mão da Cartomante */
-.cta { position: absolute; left: 12px; bottom: 108px; z-index: 5; width: min(640px, calc(100% - var(--pb-w, 0px) - 26px)); min-width: 226px; box-sizing: border-box; display: grid; gap: 8px; padding: 8px 12px 10px; background: #14101f; color: #f3ecdc; border: 3px solid #0c0a14; box-shadow: 0 0 0 2px #6a4a9a, 0 8px 0 #0006; }
-.cta.fechada { width: auto; max-width: calc(100% - var(--pb-w, 0px) - 26px); }
-.cta-cab { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; } .cta-cab > b { font: 600 17px/1.2 var(--display, Georgia, serif); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cta-pilha { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; } .cta-pilha b { font-size: 16px; } .cta small { opacity: .85; font-size: 12.5px; }
-.cta-tir { display: inline-flex; align-items: center; gap: 4px; } .cta-lug { width: 28px; height: 40px; box-sizing: border-box; display: grid; place-items: center; } .cta-lug.vazio { border: 2px dashed #6a4a9a90; }
-.cta-jog { font-size: 13px; font-weight: 600; }
-.cta-mao { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 40px; }
-.cta-c { flex-direction: column; gap: 3px; width: 88px; min-height: 0; padding: 5px 4px; background: #211934; border-color: #4a3a6a; line-height: 1.1; text-align: center; transition: transform .1s steps(3); } .cta-c:hover, .cta-c:focus-visible { transform: translateY(-8px); border-color: #ffd85a; }
-.cta-c[aria-disabled="true"] { opacity: .5; } .cta-c.troca { border-color: #4FC3D6; } .cta-c em { font-size: 12px; font-style: normal; color: #ff9aa8; } .cta-c small { font-weight: 400; }
-.cta-c.r1 { border-color: #3a6ea8; } .cta-c.r2 { border-color: #7a4ab0; } .cta-c.r3 { border-color: #c8952a; }
-.cta-n { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; } .cta-diz { margin: 0; font-size: 14px; line-height: 1.35; min-height: 38px; } .cta-ac, .cta-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; font-size: 13px; }
-.cta-ac:empty { display: none; } .cta-combos { display: flex; flex-wrap: wrap; gap: 7px; max-height: 92px; overflow-y: auto; } .cta-k { flex-wrap: wrap; } .cta-k:disabled { opacity: .6; } .cta-k.quase { opacity: .85; border-color: #8a7a4a; } .cta-k.bate { opacity: 1; background: #5a4417; border-color: #ffd76a; animation: pttAcende 1.1s steps(2) infinite; }
+/* (lote 526; refeita no lote 527) a mão da Cartomante: a mesa de cartas, com a barra de cima para arrastar */
+.cta { position: absolute; left: 12px; bottom: 108px; z-index: 5; box-sizing: border-box; display: grid; color: #f3ecdc; background: #1a1428; border: 3px solid #0c0a14; box-shadow: inset 0 0 0 2px #6a4a9a, 0 6px 0 #0006; font-size: 14px; }
+.cta-cab { display: flex; align-items: center; gap: 12px; padding: 5px 7px 5px 11px; margin: 2px 2px 0; background: #37245a; cursor: grab; touch-action: none; user-select: none; } .cta-cab:active { cursor: grabbing; } .cta.fechada .cta-cab { margin-bottom: 2px; }
+.cta-pega { width: 14px; height: 18px; flex: none; background: radial-gradient(circle at 2px 2px, #b49ae0 1.6px, #0000 1.8px) 0 0 / 6px 6px; } .cta-nome { flex: 1; font: 600 17px/1.2 var(--display, Georgia, serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 40px; }
+.cta small { font-size: 12.5px; color: #cfc2e4; } .cta-ct { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; } .cta-ct b { font-size: 16px; } .cta-ct.passou b { color: #ff9aa8; }
+.cta-b { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 3px 13px; border: 2px solid #0c0a14; background: #4a3376; color: #fff; font: 600 14.5px/1.15 var(--ui, sans-serif); box-shadow: inset 0 2px 0 #ffffff2e, inset 0 -3px 0 #0004; cursor: pointer; } .cta-b:hover:not(:disabled) { background: #5c4192; } .cta-b:disabled { opacity: .5; cursor: default; } .cta-b.forte { background: #e6ab4f; color: #241a04; } .cta-b.forte:hover { background: #f4c06a; } .cta-b.cta-x { min-height: 28px; width: 34px; padding: 0; flex: none; }
+.cta-b:focus-visible, .cta-c:focus-visible, .cta-pb:focus-visible { outline: 3px solid #ffd85a; outline-offset: 1px; }
+.cta-mesa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 12px 4px; }
+.cta-pilha { display: grid; justify-items: center; gap: 4px; text-align: center; } .cta-pilha small { white-space: nowrap; } .cta-pb { padding: 0; border: 0; background: none; cursor: pointer; display: block; line-height: 0; } .cta-pb:hover:not(:disabled) { transform: translateY(-3px); } .cta-pb:disabled { cursor: default; } .cta-vaga { display: block; aspect-ratio: 48 / 68; box-sizing: border-box; border: 2px dashed #6a4a9a; }
+.cta-mao { display: flex; justify-content: center; align-items: flex-start; min-height: 132px; } .cta-esp { align-self: center; } .cta-esp .cta-b { min-height: 52px; font-size: 18px; padding: 4px 22px; }
+.cta-c { flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; width: 78px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform .1s steps(3); } .cta-c:hover, .cta-c:focus-visible { transform: translateY(-7px); z-index: 2; }
+.cta-n { font-size: 12.5px; font-weight: 600; line-height: 1.1; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-shadow: 0 1px 0 #000; } .cta-c.nao { opacity: .5; } .cta-c.vale .ctf { box-shadow: 0 0 0 3px #ffd85a; } .cta-c.m-desc:hover .ctf, .cta-c.vai .ctf { box-shadow: 0 0 0 3px #ff5a6a; } .cta-c.vai { opacity: .55; } .cta-c.m-esp:hover .ctf, .cta-c.m-sac:hover .ctf { box-shadow: 0 0 0 3px #4fc3d6; } .cta-c.joga { transform: translateY(-9px); } .cta-c.joga .ctf { box-shadow: 0 0 0 3px #ffd85a; }
+.cta-diz { margin: 0 12px; padding: 7px 10px; height: 92px; overflow-y: auto; box-sizing: border-box; font-size: 14px; line-height: 1.35; background: #0f0b19; } .cta-diz b { font-size: 15.5px; } .cta-diz.pede { color: #ffd85a; font-size: 16px; font-weight: 600; } .cta-se { display: block; color: #cfc2e4; } .cta-se.vale { color: #ffd85a; font-weight: 600; }
+.cta-ac { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 9px 12px 11px; } .cta-dar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .cta-tir { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; } .cta-tir small { margin-right: 4px; } .cta-tir + .cta-tir { margin-left: 8px; }
+.cta-combos { display: flex; flex-wrap: wrap; gap: 7px; max-height: 96px; overflow-y: auto; padding: 0 12px 11px; } .cta-k:disabled { opacity: .6; } .cta-k.quase { opacity: .85; border-color: #8a7a4a; } .cta-k.bate { opacity: 1; background: #7a5716; border-color: #ffd76a; animation: pttAcende 1.1s steps(2) infinite; }
 .cta-kl { display: inline-flex; gap: 2px; } .cta-kl .ctf { opacity: .45; } .cta-kl .ctf.ja, .cta-k.bate .ctf { opacity: 1; }
 .cta-rev { position: absolute; left: 50%; top: 12%; z-index: 7; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; padding: 12px 18px; pointer-events: none; text-align: center; animation: ctaRev 1.9s steps(24) both; } .cta-rev b { font: 600 24px/1.15 var(--display, Georgia, serif); color: #fff3d0; background: #14101fe8; padding: 3px 12px; } .cta-rev small { font-size: 14px; color: #f3ecdc; background: #14101fe8; padding: 2px 8px; } .cta-rev small:empty { display: none; }
 .cta-revc { display: flex; gap: 6px; animation: ctaVira .42s steps(7) both; filter: drop-shadow(0 0 0 #000) drop-shadow(0 6px 0 #0008); }
 @keyframes ctaVira { from { transform: scaleX(.05); } to { transform: scaleX(1); } } @keyframes ctaRev { 0% { opacity: 0; } 10%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cta-k.bate, .cta-revc { animation: none; } .cta-c { transition: none; } }
 body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frente do mapa */
-.cta.ap { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px 10px 8px; } .cta.ap .cta-cab { gap: 4px 8px; } .cta.ap .cta-cab > b, .cta.ap .cta-pilha small, .cta.ap .cta-tir > small { display: none; } .cta.ap .cta-cab { flex-wrap: nowrap; } .cta.ap .cta-jog { font-size: 12.5px; flex: 1; text-align: right; white-space: nowrap; } .cta.ap .cta-cab .ptt-x { min-width: 30px; width: 30px; padding: 0; flex: none; } .cta.ap .cta-lug { width: 22px; height: 31px; }
-.cta.ap .cta-mao { flex-wrap: nowrap; gap: 0; } .cta.ap .cta-c { flex: none; width: 66px; padding: 4px; } .cta.ap .cta-c:hover, .cta.ap .cta-c:focus-visible { z-index: 2; } .cta.ap .cta-c .cta-n, .cta.ap .cta-c small, .cta.ap .cta-c em { display: none; } .cta.ap .cta-diz { font-size: 13.5px; min-height: 55px; }
-@media (max-width: 760px) { .cta { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 50vh; overflow-y: auto; }  }
+.cta.ap .cta-mesa { gap: 7px; padding: 12px 8px 3px; } .cta.ap .cta-mao { min-height: 84px; } .cta.ap .cta-c { width: 58px; } .cta.ap .cta-c .cta-n { display: none; } .cta.ap .cta-diz { height: 104px; margin: 0 8px; font-size: 13.5px; } .cta.ap .cta-ac, .cta.ap .cta-combos { padding-left: 8px; padding-right: 8px; } .cta.ap .cta-b { padding: 3px 9px; font-size: 13.5px; } .cta.ap .cta-cab { gap: 8px; }
 @container (max-width: 340px) { .ptt-cab, .ptt-lin, .ptt-toca, .ptt-mus { gap: 5px; } .ptt-casas { gap: 2px; padding: 4px; } .ptt-casas .ptt-n { width: 24px; height: 24px; } .ptt-b { font-size: 13px; padding: 2px 7px; } .ptt-cor { padding: 2px 7px 2px 3px; } .ptt-mus { max-height: 104px; } }
 
 /* (lote 508) a lista do que o lugar faz: uma coisa por linha, com o botão grande */
@@ -2386,10 +2386,10 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 <script src="../tc/barras-painel.js?v=36"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=52"></script>
+<script src="../tc/habilidades.js?v=53"></script>
 <script src="../tc/balanca.js?v=2"></script>
 <script src="../tc/musica.js?v=5"></script>
-<script src="../tc/cartas.js?v=1"></script>
+<script src="../tc/cartas.js?v=2"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -3793,6 +3793,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
+    if (t.eqc != null) { const q = (Array.isArray(t.eqc) ? t.eqc : []).filter(x => x && typeof x === 'object' && x.a && typeof x.a === 'object').slice(-8).map(x => ({ n: String(x.n || 'Carta').slice(0, 60), a: Object.fromEntries(Object.entries(x.a).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.round(Number(v))])), cb: typeof x.cb === 'string' ? x.cb.slice(0, 60) : null, ate: Math.max(0, Math.round(Number(x.ate)) || 0) })); if (q.length) t.eqc = q; else delete t.eqc; }      // (lote 527) o equipamento que uma carta deu
     if (t.ca != null) { const k = caLimpo(t.ca); if (k) t.ca = k; else delete t.ca; }
     if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
@@ -21221,22 +21222,43 @@ const Fichas = (() => {
   // (lote 526) o que a mesa vê das cartas: as jogadas nesta luta e a última (nunca a mão)
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
-    const f = h => Object.assign({}, h.ct, { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
+    const f = h => Object.assign({}, C.face(h), { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
     return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
     const C = window.TC && window.TC.cartas, l = get(charId); if (!C || !l || !l.ficha) return null; const it = C.naMao(l.ficha);
-    return { f: l.ficha, s: C.ler(l.ficha, l.estado, ctx, charId), item: it ? { id: it.id, nome: String(it.nome || 'Baralho') } : null, bar: C.barDe(l.ficha), n: C.cartasDe(l.ficha).length, eh: ehClasse(l, 'cartomante'), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
+    return { f: l.ficha, s: C.ler(l.ficha, l.estado, ctx, charId), item: it ? { id: it.id, nome: String(it.nome || 'Baralho') } : null, bar: C.barDe(l.ficha), n: C.cartasDe(l.ficha).length, inv: temInv(charId), eh: ehClasse(l, 'cartomante'), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
   }
   const ehClasse = (l, nome) => { const a = l && l.skills && Array.isArray(l.skills.arvores) ? l.skills.arvores : [], q = v => String(v || '').toLowerCase().includes(nome); return a.some(id => q(id) || q((arvore(id) || {}).nome)); };
+  // (lote 527) há uma invocação deste personagem em campo?
+  const temInv = charId => { const sc = Store.scene(); return !!sc && sc.tokens.some(t => { if (!t.inv) return false; const d = t.inv.de && sc.tokens.find(x => x.id === t.inv.de); return (d && d.char === charId) || t.inv.pc === charId; }); };
+  // o que a carta é agora: { v: invertida, d: tiers a mais, c: custo a menos, p: puxa a mais, e: de quem é o Eco }
+  function cartaAgora(l, s, x, charId, inv) { const C = window.TC.cartas, v = x.ct.inv && inv ? 1 : 0, g = C.ganhos(l.ficha, s, x, { inv: temInv(charId) }), e = x.ct.eco ? C.ecoDe(l.ficha, s) : null; return Object.assign({ v, d: g.d, c: g.c, p: g.p, on: g.on }, e ? { e: e.id } : null); }
+  const cvOk = v => (v && typeof v === 'object' ? { v: v.v ? 1 : 0, d: clamp(Math.round(Number(v.d)) || 0, 0, 4), c: clamp(Math.round(Number(v.c)) || 0, 0, 9), e: typeof v.e === 'string' ? v.e.slice(0, 40) : null } : null);
+  /* (lote 527) a carta de equipamento: soma na ficha (estado.tmp) ou, na invocação, nos atributos do token (t.atr). Sai sozinha no fim
+     do prazo ou da luta (vencerCartas, no aparelho do mestre) */
+  function equiparCarta(tokId, nome, eq) {
+    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
+    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return true; }
+    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return true;
+  }
+  function vencerCartas() {
+    const sc = Store.scene(); if (papel !== 'mestre' || !sc || !P) return; const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, r = (tn && tn.round) || 1, foi = q => q && (q.cb || null) !== cb || (q && q.ate && r >= q.ate), fora = [];
+    for (const t of sc.tokens) {
+      if (t.eqc && t.eqc.some(foi)) { const atr = Object.assign({}, t.atr || {}); for (const q of t.eqc.filter(foi)) { for (const k in q.a) { atr[k] = (Number(atr[k]) || 0) - q.a[k]; if (!atr[k]) delete atr[k]; } fora.push(q.n + ' (' + tokName(t) + ')'); } const fica = t.eqc.filter(q => !foi(q)); Store.upd('tokens', t.id, { atr: Object.keys(atr).length ? atr : undefined, eqc: fica.length ? fica : undefined }); }
+      const l = t.char && !t.inv ? get(t.char) : null, tmp = l && l.estado && l.estado.tmp; if (!tmp || typeof tmp !== 'object') continue; const ids = Object.keys(tmp).filter(i => tmp[i] && tmp[i].cq && foi(tmp[i].cq)); if (!ids.length) continue;
+      const novo = Object.assign({}, tmp); for (const i of ids) { const n = novo[i].n + ' (' + tokName(t) + ')'; if (!fora.includes(n)) fora.push(n); delete novo[i]; } P.gravar(t.char, { estado: Object.assign({}, l.estado, { tmp: novo }) }); syncAll(t.char);
+    }
+    if (fora.length) UI.toast('Acabou o equipamento da carta: ' + fora.join(', ') + '.', { key: 'cartas-eq', long: true });
+  }
   function gravarCartas(charId, s) { const l = get(charId); if (!P || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return false; P.gravar(charId, { estado: Object.assign({}, l.estado || {}, { ct: s }) }); if (on) syncAll(charId); return true; }
   function darBaralho(charId, nome, bar) {
     const l = get(charId), C = window.TC && window.TC.cartas; if (!P || !l || papel !== 'mestre' || !C) return null; const id = uid('it'), bonus = {}; for (const x of R().ATRIBS || []) bonus[x.k] = 0;
     P.gravar(charId, { ficha: Object.assign({}, l.ficha, { itens: (Array.isArray(l.ficha.itens) ? l.ficha.itens : []).concat([{ id, nome: String(nome).slice(0, 60), tipo: 'baralho', troca: 'Baralho', equipado: true, bonus, bar: C.baralho(bar) }]) }) }); syncAll(charId);
     return { id, desfazer: () => { const a = get(charId); if (a && Array.isArray(a.ficha.itens)) { P.gravar(charId, { ficha: Object.assign({}, a.ficha, { itens: a.ficha.itens.filter(x => !x || x.id !== id) }) }); syncAll(charId); } } };
   }
-  function habilidades(charId) {
+  function habilidades(charId, forca) {      // (lote 527) forca: { habilidade: como a carta saiu }, no pedido do jogador
     const l = get(charId), R0 = R();
     const lista = l && l.ficha && Array.isArray(l.ficha.habilidades) ? l.ficha.habilidades : [];
     if (!lista.length) return [];
@@ -21261,7 +21283,7 @@ const Fichas = (() => {
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
-          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; if (sct && x.ct.inv && MaoCartas.invDe(charId, sct, x.id)) { o.sp = window.TC.cartas.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; } }
+          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
@@ -21273,6 +21295,15 @@ const Fichas = (() => {
   }
   /* (lote 225) Um uso de uma habilidade do editor: +1 ponto de uso (e o Overdrive enche; se foi o Overdrive, ele zera).
      Grava no estado da ficha (estado.hab), como o painel grava as barras. → { subiu (o grau novo) } | null */
+  function cartaNoPonto(o, x, l, sct, charId, cv, todas) {
+    const C = window.TC.cartas, Hb = window.TC.habilidades, naMao = sct && sct.m.some(y => y[0] === x.id); if (!cv && sct) cv = naMao ? cartaAgora(l, sct, x, charId, MaoCartas.invDe(charId, sct, x.id)) : sct.i && sct.i.h === x.id ? cvOk(sct.i.cv || { v: sct.i.v }) : null; if (!cv) { if (x.ct.eq) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq }); return; }
+    o.cv = cv; const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
+    if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
+    if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
+    if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
+    if (cv.d && o.sp && (o.sp.d || o.sp.cu)) { o.sp = JSON.parse(JSON.stringify(o.sp)); if (o.sp.d) o.sp.d = Math.min(5, o.sp.d + cv.d); if (o.sp.cu) o.sp.cu = Math.min(5, o.sp.cu + cv.d); }
+    if (cv.c && o.custo && o.custo.v) o.custo = Object.assign({}, o.custo, { v: Math.max(0, o.custo.v - cv.c) }, o.custo.ate ? { ate: Math.max(1, o.custo.ate - cv.c) } : null);
+  }
   function usoHab(charId, hid, od, ctx) {
     const l = get(charId), Hb = window.TC && window.TC.habilidades;
     if (!P || !Hb || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
@@ -21281,7 +21312,7 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
-    { const C = window.TC.cartas; if ((h.ct || h.cj) && C && ctx) { const s = C.ler(l.ficha, e, ctx, charId), v = h.ct && MaoCartas.invDe(charId, s, hid) ? 1 : 0; est.ct = Object.assign(h.ct ? C.jogar(l.ficha, s, h, v, charId) : C.combinar(l.ficha, s, h, charId), { i: { i: uid('c'), h: hid, v } }); MaoCartas.escolha.delete(charId); } }      // (lote 526) a carta sai da mão; a combinação gasta a tiragem
+    { const C = window.TC.cartas; if ((h.ct || h.cj) && C && ctx) { const s = C.ler(l.ficha, e, ctx, charId), v = h.ct && MaoCartas.invDe(charId, s, hid) ? 1 : 0, cv = h.ct ? cartaAgora(l, s, h, charId, v) : null, esc = MaoCartas.escolha.get(charId); est.ct = Object.assign(h.ct ? C.jogar(l.ficha, s, h, v, charId, { sac: (esc && esc[2]) || [], p: cv.p }) : C.combinar(l.ficha, s, h, charId), { i: Object.assign({ i: uid('c'), h: hid, v }, cv ? { cv: cvOk(cv) } : null) }); MaoCartas.escolha.delete(charId); } }      // (lote 526) a carta sai da mão; a combinação gasta a tiragem
     { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const s = Mu.ler(e, ctx), m = s.l.length === h.nt.length ? s.l.join('') : h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, s), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
@@ -21369,7 +21400,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
@@ -23407,7 +23438,7 @@ const Nuvem = (() => {
   function usarHab(op) {
     if (modo !== 'jogador' || vazia || !ehObj(op) || !ehObj(op.hab)) return false;
     pedir([{ t: 'hab', de: String(op.de || ''), hab: { id: String(op.hab.id || '').slice(0, 60), nome: String(op.hab.nome || '').slice(0, 60), grau: Math.max(1, Math.min(9, Math.floor(Number(op.hab.grau) || 1))), texto: String(op.hab.texto || '').slice(0, 400),
-      man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60),   // (lote 241: o encantamento que se mantém)
+      man: Math.max(0, Math.min(5, Math.round(Number(op.hab.man) || 0))), hid: String(op.hab.hid || '').slice(0, 60), ...(/^[sn]$/.test(op.hab.tt || '') ? { tt: op.hab.tt } : null), ...(ehObj(op.hab.cv) ? { cv: { v: op.hab.cv.v ? 1 : 0, d: Math.max(0, Math.min(4, Math.round(Number(op.hab.cv.d) || 0))), c: Math.max(0, Math.min(9, Math.round(Number(op.hab.cv.c) || 0))), e: typeof op.hab.cv.e === 'string' ? op.hab.cv.e.slice(0, 40) : null } } : null),   // (lote 527: o teste e como a carta saiu; lote 241: o encantamento que se mantém)
         cor: /^#[0-9a-f]{6}$/i.test(op.hab.cor || '') ? op.hab.cor : '', an: /^[a-z]{3,10}$/.test(op.hab.an || '') ? op.hab.an : '', el: String(op.hab.el || '').slice(0, 10), td: String(op.hab.td || '').slice(0, 10), mk: String(op.hab.mk || '').slice(0, 12), combo: ehObj(op.hab.combo) ? { c: String(op.hab.combo.c || '').slice(0, 30), el: String(op.hab.combo.el || '').slice(0, 12), t: Math.max(1, Math.min(3, Math.round(Number(op.hab.combo.t) || 1))), txt: String(op.hab.combo.txt || '').slice(0, 160) } : null },   // (lote 243)
       fx: ehObj(op.fx) && typeof op.fx.pid === 'string' ? { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || '').slice(0, 40), min: Math.round(Number(op.fx.min) || 0), max: Math.round(Number(op.fx.max) || 0), mais: Array.isArray(op.fx.mais) ? op.fx.mais.slice(0, 2).map(f => ({ b: String((f && f.b) || '').slice(0, 40), min: Math.round(Number(f && f.min) || 0), max: Math.round(Number(f && f.max) || 0) })) : undefined } : undefined,   // (lote 317) a faixa de custo
       cen: op.cen ? 1 : undefined,      // (lote 461) o alvo é o cenário
@@ -31789,12 +31820,15 @@ const UI = (() => {
     const OPT_T = [['rp', 'RP (tem Mana)'], ['mob', 'Mob (só Vida)']], OPT_L = [['Inimigo', 'Inimigo'], ['Aliado', 'Aliado'], ['Neutro', 'Neutro']];
     const fer = Ferimentos.campoNovo(nome);      // (lote 491) do que ele é feito
     const segTipo = seg('nt-tipo', tipo, OPT_T, v => { tipo = v; acende(segTipo, OPT_T.findIndex(x => x[0] === v)); pinta(); });
+    // (lote 527) já nasce no mundo espiritual, se o mestre quiser
+    let esp = String(t.esp || ''); const segEsp = seg('nt-esp', esp, Mundo.LADOS, v => { esp = v; acende(segEsp, Mundo.LADOS.findIndex(x => x[0] === v)); });
     const segLado = seg('nt-lado', lado, OPT_L, v => { lado = v; acende(segLado, OPT_L.findIndex(x => x[0] === v)); });
     pinta();
     const body = h('div', { class: 'bd nt' },
       h('div', { class: 'nt-top' }, field('Nome', nome, 'stack'), field('Iniciativa', ini, 'stack')),
       field('Lado', segLado, 'stack'),
       field('Tipo', segTipo, 'stack'),
+      field('Existe em', segEsp, 'stack'),
       fer.el,
       h('div', { class: 'nt-top' }, field('Vida (HP)', hp, 'stack'), field('Negativo até', lo, 'stack')),
       meio,
@@ -31810,7 +31844,7 @@ const UI = (() => {
           t.name = nome.value.trim().slice(0, 60) || t.name;
           if (t.name !== antes) t.color = TOKEN_COLORS[hashStr(t.name) % TOKEN_COLORS.length];
           t.ini = clampIni(ini.value);
-          t.lado = lado; fer.poe(t);
+          t.lado = lado; if (esp) t.esp = Number(esp); else delete t.esp; fer.poe(t);
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
           t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }
@@ -72330,7 +72364,7 @@ const PainelBarras = (() => {
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
-      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk }; if (h.ct || h.cj) marcas.oculta = true;      // (lote 526) as cartas ficam na mão, não na lista
+      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk }; if (h.ct || h.cj) marcas.oculta = true; if (h.ct) { marcas.ctt = h.ct.tt || '?'; if (h.cv) marcas.cv = h.cv; }      // (lote 526) as cartas ficam na mão, não na lista
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
       const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
@@ -72412,7 +72446,7 @@ const PainelBarras = (() => {
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
       const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt || h.ct || h.cj ? travaDe({ nt: h.nt, ct: h.ct, cj: h.cj, id: h.id }, ctxRec(), t.char) : '';
-      out.push({ oculta: h.tipo !== 'Passivo' && !!(h.ct || h.cj), m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      out.push({ oculta: h.tipo !== 'Passivo' && !!(h.ct || h.cj), m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null, ...(h.ct ? { ctt: h.ct.tt || '?', cv: h.cv } : null) });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio && !semBarra, falta: h.od.cheio ? semBarra : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
@@ -72430,7 +72464,7 @@ const PainelBarras = (() => {
       if (u.ed) ator.depoisDeHab(u);
       publicarLinhas(ator, t);
     };
-    if (u.sp && typeof HabAcao !== 'undefined' && HabAcao.comecar(ator, t, { v: 1e9 }, { id: 'ed:' + u.hid, nome: u.nome, desc: u.desc, sp: u.sp, custo: 0 }, fazer)) {
+    if (u.sp && typeof HabAcao !== 'undefined' && HabAcao.comecar(ator, t, { v: 1e9 }, { id: 'ed:' + u.hid, nome: u.nome, desc: u.desc, sp: u.sp, custo: 0, ctt: u.ctt, cv: u.cv }, fazer)) {
       ator.avisoU = u.sp.m === 'alvo' || u.sp.m === 'ponto' ? `${u.nome}: escolha no mapa.` : `${u.nome}: feito no mapa.`; ator.avisoBom = true; return;
     }
     fazer();
@@ -72766,6 +72800,8 @@ const PainelBarras = (() => {
     fazer();
     return true;
   }
+  // (lote 527) devolve Mana (o descarte de uma carta) → quanto entrou
+  function devolveMana(tokId, n) { const t = Store.get('tokens', tokId), a = t && atorDe(t), b = a && a.barras.find(x => x.def.id === 'mana'); if (!b) return 0; const v0 = b.v; antesDeMexer(a); b.v = Math.min(b.max, b.v + n); gravar(a); render(); return b.v - v0; }
   // (lote 505) a música lançada pela partitura: o mesmo caminho do painel
   function lancarHab(tokId, hid) {
     const t = Store.get('tokens', tokId), a = t && atorDe(t); if (!a) return false;
@@ -73179,7 +73215,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { lancarHab, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { lancarHab, devolveMana, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();
@@ -73341,14 +73377,21 @@ passos();
       Render.request();
       return true;
     }
-    const [x, y] = centro(t, sc);
-    fazer();
-    planejar({ de: t, h, sp, x, y, alvo: null });
+    const [x, y] = centro(t, sc), vai = h2 => { fazer(); planejar({ de: t, h: h2, sp, x, y, alvo: null }); };
+    comTeste(h, sp, h.ctt ? dentro(areaDe(sp, t, x, y, sc), sc, t, sp) : [], t, vai);
     return true;
+  }
+  /* (lote 527) A carta usada em alguém: sempre com teste, sempre direto, ou pergunta na hora (o que o mestre marcou nela). quem: os
+     alvos; segue(h) continua com a escolha em h.tt */
+  const UIh = (...a) => h(...a);
+  function comTeste(h, sp, alvos, de, segue) {
+    if (!h.ctt || !hostil(sp) || !alvos.some(t => t && t.id !== de.id && ladoDe(t) !== ladoDe(de))) return segue(h);
+    if (h.ctt !== '?') return segue(Object.assign({}, h, { tt: h.ctt }));
+    UI.modal({ title: h.nome, body: UIh('p', { text: 'Em ' + alvos.map(nomeDe).join(', ') + '. Vai com teste, ou acerta direto?' }), actions: [{ label: 'Acerta direto', run: () => segue(Object.assign({}, h, { tt: 'n' })) }, { label: 'Com teste', kind: 'primary', run: () => segue(Object.assign({}, h, { tt: 's' })) }] });
   }
   // (lote 463) o passo a passo na tela
   function passos() {
-    const { h, sp } = mira, dois = typeof Especial !== 'undefined' && Especial.doisCliques(sp), mur = dois && sp.ex.k === 'muralha', um = sp.m === 'alvo' ? { n: 'O alvo', d: { c: 'Clique no que vai acertar: árvore, pilar, pedra, objeto, parede ou casa.', d: 'Clique num personagem ou em algo do cenário.' }[sp.tg] || 'Clique em quem vai receber.' } : dois ? { n: mur ? 'O começo' : 'A entrada', d: mur ? 'Clique onde a muralha começa.' : 'Clique onde fica a entrada do portal.', ok: mira.p1 ? (mur ? 'Começo marcado' : 'Entrada marcada') : '' } : { n: 'Onde', d: 'Clique no lugar.' };
+    const { h, sp } = mira, dois = typeof Especial !== 'undefined' && Especial.doisCliques(sp), mur = dois && sp.ex.k === 'muralha', um = sp.m === 'alvo' ? { n: 'O alvo', d: { c: 'Clique no que vai acertar: árvore, pilar, pedra, objeto, parede ou casa.', d: 'Clique num personagem ou em algo do cenário.', l: 'Clique em qualquer ponto: uma pessoa, uma coisa ou o chão.' }[sp.tg] || 'Clique em quem vai receber.' } : dois ? { n: mur ? 'O começo' : 'A entrada', d: mur ? 'Clique onde a muralha começa.' : 'Clique onde fica a entrada do portal.', ok: mira.p1 ? (mur ? 'Começo marcado' : 'Entrada marcada') : '' } : { n: 'Onde', d: 'Clique no lugar.' };
     Passos.mostra('hab', { tit: h.nome, i: mira.p1 ? 1 : 0, passos: dois ? [um, { n: mur ? 'O fim' : 'A saída', d: mur ? 'Agora clique onde a muralha termina.' : 'Agora clique onde fica a saída do portal.' }] : [um], nota: sp.al && sp.al < 30 ? `Alcança até ${sp.al} quadrado${sp.al === 1 ? '' : 's'}.` : '', volta: mira.p1 ? () => { mira.p1 = null; passos(); Render.request(); } : null, cancela: () => cancelar() });
   }
   function cancelar(quieto) {
@@ -73368,9 +73411,9 @@ passos();
       const ht = Tools.hitTest(p, { tokensOnly: true, noProps: true });
       alvo = ht && sp.tg !== 'c' ? Store.get('tokens', ht.id) : null;
       if (!alvo && sp.tg) {      // (lote 461) o alvo é o cenário
-        const pc = cenarioEm(sc, p); if (!pc) { UI.toast('Aqui não há nada para acertar. Clique numa árvore, pilar, pedra, objeto, parede ou casa.', { key: 'hab-mira' }); return true; }
+        const pc = cenarioEm(sc, p) || (sp.tg === 'l' ? { chao: true, x: p.x, y: p.y, r: 0 } : null); if (!pc) { UI.toast('Aqui não há nada para acertar. Clique numa árvore, pilar, pedra, objeto, parede ou casa.', { key: 'hab-mira' }); return true; }
         if (sp.al > 0 && Math.hypot(pc.x - cx, pc.y - cy) > alcancePx(sp, de, sc) + pc.r) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
-        const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); noCenario(de, m.h, sp, pc, p); return true;
+        const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); if (pc.chao) planejar({ de, h: m.h, sp, x: p.x, y: p.y, alvo: null }); else noCenario(de, m.h, sp, pc, p); return true;      // (lote 527) o chão: o tiro vai até lá e marca
       }
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
       { const m = mira; if (!m.forca && Espiritual.segura(de, alvo, () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
@@ -73389,9 +73432,11 @@ passos();
       Render.request(); return true;
     }
     const m = mira; mira = null; Render.request(); tirarAviso();
-    m.fazer();
-    if (m.p1) planejar({ de, h: m.h, sp: m.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
-    else planejar({ de, h: m.h, sp: m.sp, x, y, alvo });
+    comTeste(m.h, m.sp, !m.h.ctt ? [] : alvo ? [alvo] : m.sp.f ? dentro(areaDe(m.sp, de, x, y, sc), sc, de, m.sp) : [], de, h2 => {
+      m.fazer();
+      if (m.p1) planejar({ de, h: h2, sp: m.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
+      else planejar({ de, h: h2, sp: m.sp, x, y, alvo });
+    });
     return true;
   }
   function mover(p) { if (mira) { mira.p = { x: p.x, y: p.y }; Render.request(); } }
@@ -73410,7 +73455,7 @@ passos();
       ctx.fillStyle = hexA(COR, 0.07); ctx.fill();
       ctx.strokeStyle = hexA(COR, 0.85); ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.stroke(); ctx.setLineDash([]);
     }
-    if (sp.m === 'alvo' && sp.tg) for (const q of Passos.naTela(sc.tokens.filter(t => t.prop).map(t => { const [w, hh] = tokWH(t); return { x: t.x + w * sc.cell / 2, y: t.y + hh * sc.cell / 2, r: Math.max(w, hh) * sc.cell / 2, id: t.id }; }).filter(q => { const k = Arremesso.pecaEm(sc, q, 'arremessar'); return k && k.id === q.id; }).concat(sc.px ? (PixelMapa.planoVivo(sc) || { o: [] }).o.filter(o => /^[TRe]$/.test(o[0])).map(o => ({ x: o[1] * sc.cell, y: o[2] * sc.cell, r: (o[3] || 0.9) * sc.cell })) : [], sp.tg === 'd' ? Passos.pessoas(sc, [de.id]) : []).filter(q => Math.hypot(q.x - cx, q.y - cy) <= R + q.r), mira.p)) Passos.canto(ctx, px, q.x, q.y, q.r, null, 2);      // (lote 463)
+    if (sp.m === 'alvo' && sp.tg) for (const q of Passos.naTela(sc.tokens.filter(t => t.prop).map(t => { const [w, hh] = tokWH(t); return { x: t.x + w * sc.cell / 2, y: t.y + hh * sc.cell / 2, r: Math.max(w, hh) * sc.cell / 2, id: t.id }; }).filter(q => { const k = Arremesso.pecaEm(sc, q, 'arremessar'); return k && k.id === q.id; }).concat(sc.px ? (PixelMapa.planoVivo(sc) || { o: [] }).o.filter(o => /^[TRe]$/.test(o[0])).map(o => ({ x: o[1] * sc.cell, y: o[2] * sc.cell, r: (o[3] || 0.9) * sc.cell })) : [], /[dl]/.test(sp.tg) ? Passos.pessoas(sc, [de.id]) : []).filter(q => Math.hypot(q.x - cx, q.y - cy) <= R + q.r), mira.p)) Passos.canto(ctx, px, q.x, q.y, q.r, null, 2);      // (lote 463)
     const p = mira.p;
     if (mira.p1) {      // (lote 322) a entrada do portal já marcada: o círculo dela e a linha até a saída
       const rr = Math.max(0.5, Number(sp.r) || 1) * sc.cell;
@@ -73427,6 +73472,7 @@ passos();
         if (t) { const [tx, ty] = centro(t, sc); ctx.beginPath(); ctx.arc(tx, ty, meio(t, sc) + 4 * px, 0, TAU); ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.lineWidth = 3 * px; ctx.stroke();
           // (lote 434) a corrente: para quem ela vai pular
           if (sp.cad && !fora) { const l = cadeia(sc, de, t, sp); ctx.setLineDash([5 * px, 4 * px]); for (let i = 1; i < l.length; i++) { const [ax, ay] = centro(l[i - 1], sc), [bx, by] = centro(l[i], sc); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, meio(l[i], sc) + 3 * px, 0, TAU); ctx.stroke(); } ctx.setLineDash([]); } }
+        if (sp.tg === 'l' && !t && !pc) { const q = sc.cell * 0.5; ctx.strokeStyle = fora ? '#ff6b5b' : COR; ctx.lineWidth = 3 * px; ctx.strokeRect(p.x - q / 2, p.y - q / 2, q, q); }      // (lote 527) a mira no chão
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.strokeStyle = hexA(fora ? '#ff6b5b' : COR, 0.7); ctx.lineWidth = 1.5 * px; ctx.stroke();
       } else {
         const area = areaDe(sp, de, p.x, p.y, sc);
@@ -73490,7 +73536,7 @@ passos();
     return o.c || o.el ? o : null;
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
-  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; return o; };
+  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; if (h.cv) o.cv = h.cv; if (/^[sn]$/.test(h.tt || '')) o.tt = h.tt; return o; };
   /* (lote 399) A magia contra alguém (dano, condição com teste, empurrão, ilusão) espera o confronto: a animação sai
      quando o dado decide. Acertou: a magia chega no alvo. Errou: passa de raspão e "Desviou". Na área, uma vez só, quando
      o último dado sair, e a área cresce. Sem confronto (cura, bênção, zona sem dado): na hora, como sempre. */
@@ -73565,7 +73611,7 @@ passos();
     else if (area && (sp.d || sp.cu || (sp.sv && sp.sv.em !== 'si') || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     if (sp.arm) alvos = [];      // (lote 432) a armadilha: nada acontece agora
     if (sp.arm && !(h.faixa && !isGM())) { Armadilhas.usar(de, h, sp, x, y); return; }
-    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, tt: h.tt, semConf: h.tt === 'n', x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
     if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM()) && !adiaFx(plano)) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar; lote 399: contra alguém, depois do confronto)
     if (isGM()) return decidir(plano, null);
@@ -73587,7 +73633,7 @@ passos();
     }
   }
   const soMeu = (pl, de) => !!(pl.sp.z || (pl.sp.inv && !pl.sp.inv.clone) || (pl.sp.c || []).some(c => c[3] === 's') || (pl.sp.mv && pl.sp.mv.k === 'salta'));
-  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex || pl.sp.sv);      // (lote 412: a sobrevida, o mestre dá)      // (lote 322: o efeito especial é do mestre)
+  const precisaMestre = pl => !!(pl.alvos.length || (pl.sp.inv && pl.sp.inv.clone) || pl.sp.ex || pl.sp.sv || pl.sp.eq);      // (lote 412: a sobrevida, o mestre dá)      // (lote 322: o efeito especial é do mestre)
   // precisa da janela: teste, dano ou cura em alguém, ou um pedido de jogador
   const precisaJanela = pl => !!(pl.alvos.length && (pl.sp.d || pl.sp.cu || (pl.sp.c || []).some(c => c[2] && c[3] === 'a') || pl.sp.lp || pl.sp.il || (pl.sp.tira || []).length || escolhas(pl.sp).length));
   /* (lote 195) a escolha: as condições marcadas com 'e' (o 5º campo) são opções, e o alvo leva só sp.um delas (1, se não
@@ -73724,6 +73770,7 @@ passos();
     const sc = Store.scene(), de = sc.tokens.find(t => t.id === pl.de), sp = pl.sp, esc = esc0 || padrao(pl);
     if (!de) return;
     janelaAberta = true;
+    if (!esc0 && pl.tt === 's' && isGM() && pl.alvos.length === 1 && Ataque.disputar && pl.alvos[0] !== de.id) return confrontoHab(pl, quem, esc, pl.alvos[0]);      // (lote 527) a carta com teste: direto no confronto
     const linhas = [], tierTxt = sp.d ? 'Dano tier ' + ROM[sp.d] : sp.cu ? 'Cura tier ' + ROM[sp.cu] : '';
     const condTxt = id => (COND_BY_ID[id] || {}).n || id;
     const temTeste = (sp.c || []).find(c => c[2] && c[3] === 'a');
@@ -73938,7 +73985,7 @@ passos();
         if (Object.keys(cur).length) info[cid] = cur;
         Store.upd('tokens', t0.id, { conds, cinfo: info });
       };
-      for (const cid of esc.si || []) { const c = (sp.c || []).find(x => x[0] === cid); condEm(de, cid, c ? c[1] : 1, (COND_BY_ID[cid] || {}).max ? Math.max(1, (sp.nq && sp.nq[cid]) || 1) : 0, !!sp.fg && (cid === 'transformado' || cid === 'agigantado')); }   // (lote 205) o contador em você também sobe (Costelas, Placas, Calor)
+      for (const cid of esc.si || []) { const c = (sp.c || []).find(x => x[0] === cid); condEm(de, cid, c ? c[1] : 1, (COND_BY_ID[cid] || {}).max || (c && c[5] > 1) ? Math.max(1, (c && c[5]) || (sp.nq && sp.nq[cid]) || 1) : 0, !!sp.fg && (cid === 'transformado' || cid === 'agigantado')); }   // (lote 205) o contador em você também sobe (Costelas, Placas, Calor)
       // mover quem usou (o salto, o bote: para perto do alvo)
       if (esc.mv && sp.mv && sp.mv.k === 'salta') {
         const s = Math.max(1, de.size || 1), [cx, cy] = centro(de, sc);
@@ -73951,6 +73998,8 @@ passos();
       // (lote 412) a sobrevida (só no aparelho do mestre: ele escolhe se soma)
       if (!local && sp.sv) for (const id of quemGanhaSv(pl, esc)) darSobrevida(id, sp.sv, pl.svModo || 'soma');
       if (local) return;
+      // (lote 527) a carta de equipamento: nos alvos (ou em quem usou)
+      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) if (Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq)) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${window.TC.cartas.textoEq(sp.eq)}.`);
       // os alvos
       for (const id of pl.alvos) {
         const e = esc.alvos[id], t = Store.get('tokens', id);
@@ -73971,13 +74020,13 @@ passos();
         const testa = (sp.c || []).some(c => c[2] && c[3] === 'a');
         if (testa && !e.falhou) continue;                   // passou no teste: nem a condição nem o empurrão
         // (lote 199) nq: quanto o contador sobe (a Crise põe +2 de Loucura)
-        for (const cid of e.conds || []) { const c = (sp.c || []).find(x => x[0] === cid); condEm(t, cid, c ? c[1] : 1, cid === 'sangue' || (COND_BY_ID[cid] || {}).max ? Math.max(1, (sp.nq && sp.nq[cid]) || 1) : 0); }
+        for (const cid of e.conds || []) { const c = (sp.c || []).find(x => x[0] === cid); condEm(t, cid, c ? c[1] : 1, cid === 'sangue' || (COND_BY_ID[cid] || {}).max || (c && c[5] > 1) ? Math.max(1, (c && c[5]) || (sp.nq && sp.nq[cid]) || 1) : 0); }
         if (esc.il && sp.il) ilusaoEm(sc, de, Store.get('tokens', id) || t, sp.il, vez);
         if (esc.mv && sp.mv && (sp.mv.k === 'empurra' || sp.mv.k === 'puxa')) paraEscolher.push(id);
         if (esc.mv && sp.mv && sp.mv.k === 'troca') { const a = Store.get('tokens', de.id), b = Store.get('tokens', id); Store.upd('tokens', a.id, { x: b.x, y: b.y }); Store.upd('tokens', b.id, { x: a.x, y: a.y }); }
       }
       // (lote 322) o efeito especial: o portal, o tempo…
-      if (sp.ex && typeof Especial !== 'undefined') avisosEx = Especial.aplicar(sc, de, pl, esc, vez, condEm);
+      if (sp.ex && typeof Especial !== 'undefined') avisosEx = avisosEx.concat(Especial.aplicar(sc, de, pl, esc, vez, condEm) || []);
     });
     if (paraEscolher.length) { const org = pl.org || centro(de, sc); setTimeout(() => Empurrao.abrir({ ids: paraEscolher, q: sp.mv.d, org, puxa: sp.mv.k === 'puxa' }), 60); }
     if (avisosEx.length) UI.toast(avisosEx.join(' '), { key: 'hab-ex', long: true });
@@ -74078,6 +74127,7 @@ passos();
       // (lote 330) as faixas das outras barras
       if (Array.isArray(op.fx.mais)) { const m = op.fx.mais.filter(f => f && typeof f === 'object').slice(0, 2).map(f => ({ b: String(f.b || '').slice(0, 40), min: clamp(Math.round(Number(f.min) || 0), 0, 999), max: clamp(Math.round(Number(f.max) || 0), 0, 999) })).filter(f => f.b && f.max > f.min); if (m.length) o.mais = m; }
       return o; })() : null);
+  const forcaDe = hab => (hab && hab.cv && typeof hab.cv === 'object' && /^(ed|od):/.test(hab.id || '') ? { [hab.id.slice(3)]: hab.cv } : null);      // (lote 527) como a carta saiu no aparelho do jogador
   function pedidoDe(quem, op, sc) {
     if (!op || typeof op.de !== 'string' || !op.hab || typeof op.hab.id !== 'string') return false;
     const de = sc.tokens.find(t => t.id === op.de);
@@ -74090,7 +74140,7 @@ passos();
     // (lote 245) a habilidade do editor ('ed:' / 'od:'): o que ela faz vem da ficha do personagem (não das árvores)
     let sp = null;
     if (/^(ed|od):/.test(op.hab.id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) {
-      const hid = op.hab.id.slice(3), x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === hid);
+      const hid = op.hab.id.slice(3), x = (Fichas.habilidades(de.char, forcaDe(op.hab)) || []).find(y => y && y.id === hid);
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
     if (/^ac:/.test(op.hab.id)) { const y = Armadilhas.acaoDe(de, op.hab.id); if (!y || !y.h.sp) return false; sp = y.h.sp; }      // (lote 432) a ação da invocação
@@ -74112,10 +74162,11 @@ passos();
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (/^[sn]$/.test(op.hab.tt || '')) { pl.tt = op.hab.tt; pl.semConf = pl.tt === 'n'; }
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (op.so) { pl.sp = sp; if (!pl.sp.inv) { efeito(de, pl, sc, quem); setTimeout(() => { try { marcasDaHab(Store.scene(), pl); } catch (e) { console.error(e); } }, 250); } return true; }      // (lote 436)
     if (fx) { pl.fx = fx; setTimeout(() => pedidoGrande(pl, quem), 0); return true; }
-    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex && !sp2.sv) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
+    if (!pl.alvos.length && !(sp2.inv && sp2.inv.clone) && !sp2.ex && !sp2.sv && !sp2.eq) { setTimeout(() => pedidoGrande(Object.assign({}, pl, { soTexto: true }), quem), 0); return true; }
     if (!adiaFx(pl)) efeito(de, pl, sc, quem);      // (lote 399: contra alguém, a animação sai depois do confronto)
     setTimeout(() => decidir(pl, quem), 0);
     return true;
@@ -75968,12 +76019,14 @@ const OndasMusica = (() => {
   return { nota, lancou, notasDe, vigia, novas };
 })();
 /* (lote 526) A MÃO DA CARTOMANTE — as cartas que ela tem na mão, no pé da tela, e a tiragem (as que já jogou).
+   (lote 527) Nada sai sozinho: quem joga puxa a mão, puxa, descarta e embaralha quando quiser, também fora da vez. Passar do limite
+   do baralho só pergunta se tem certeza. A janela se arrasta pela barra de cima, e o lugar fica guardado neste aparelho.
    Vê a mão quem joga com ela, e o mestre (com o token selecionado, ou na vez dele). A mesa vê a carta jogada aparecer grande e
    a tiragem em cima do token (t.ca). As contas são de TC.cartas; o estado fica na ficha (estado.ct) até o fim da luta. */
 const MaoCartas = (() => {
   const Ca = () => window.TC && window.TC.cartas, ctx = () => PainelBarras.ctxRec();
-  let el = null, ass = '', aberta = true, modo = false, foco = -1;
-  const escolha = new Map();      // personagem → [carta, invertida]: qual cópia foi clicada
+  let el = null, ass = '', aberta = true, modo = null, sac = null;      // modo: null | 'esp' (o especial do baralho) | 'desc' (descartar) | 'sac' (escolher o sacrifício)
+  const escolha = new Map();      // personagem → [carta, invertida, as sacrificadas]: qual cópia foi clicada
   function falar(t, titulo, resumo) { try { const T = window.TC && window.TC.ponte; if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: String(resumo || '').slice(0, 300), total: null, char: t.char || null, oculto: !!(t.hidden || t.showName === false), dd: [] }); } catch (e) { /* sem a mesa */ } }
   const tem = t => { if (!t || !t.char || !Ca() || !Fichas.cartas) return null; const m = Fichas.cartas(t.char, ctx()); return m && m.pode && (m.eh || m.item) ? m : null; };
   function quem(sc) {
@@ -75982,49 +76035,103 @@ const MaoCartas = (() => {
     if (!isGM()) { const l = PainelBarras.meus(sc).filter(tem); return l.find(t => vez.some(x => x.id === t.id)) || l[0] || null; }
     const sel = selOf('tokens'), a = sel.length === 1 && tem(sel[0]) ? sel[0] : null; return a || vez.find(t => !t.owner && tem(t)) || null;
   }
-  function naVez(t) { const sc = Store.scene(), tn = sc.turn; return isGM() || !tn || !tn.on || !inTurn(tn, t.id) || PainelBarras.daVez(sc).some(x => x.id === t.id); }
   // invertida agora? a cópia clicada; sem clique, a primeira da mão. (Fichas.habilidades pergunta, para mudar o efeito)
   function invDe(char, s, id) { const e = escolha.get(char); if (e && e[0] === id && s.m.some(x => x[0] === id && x[1] === e[1])) return !!e[1]; const x = s.m.find(y => y[0] === id); return !!(x && x[1]); }
-  function grava(t, s) { modo = false; if (!Fichas.gravarCartas(t.char, s)) { UI.toast('Não deu para gravar: esta ficha não é sua.', { key: 'cartas' }); return; } PainelBarras.render(); render(Store.scene(), true); }
-  function lanca(t, id, nome, inv) {
-    if (inv != null) escolha.set(t.char, [id, inv ? 1 : 0]);
-    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(() => render(Store.scene(), true), 80);
+  const refaz = () => render(Store.scene(), true), cs = n => n + (n === 1 ? ' carta' : ' cartas');
+  function grava(t, s, fica) { if (!fica) modo = null; if (!Fichas.gravarCartas(t.char, s)) { UI.toast('Não deu para gravar: esta ficha não é sua.', { key: 'cartas' }); return false; } PainelBarras.render(); refaz(); return true; }
+  // passou do limite: só pergunta
+  const certeza = (tit, txt, sim, fn) => (txt ? UI.modal({ title: tit, body: h('p', { style: { fontSize: '17px' }, text: txt }), actions: [{ label: 'Não' }, { label: sim, kind: 'primary', run: fn }] }) : fn());
+  const agora = t => tem(Store.get('tokens', t.id));      // a mão de agora (a janela de certeza pode ter ficado aberta)
+  function puxar(t, n) { const m0 = tem(t), C = Ca(); certeza('Puxar carta', C.avisoPuxar(m0.f, m0.s, n), 'Puxar', () => { const m = agora(t); if (!m) return; const r = C.puxar(m.f, m.s, n, t.char); if (!r.n) return UI.toast('O monte e o descarte estão vazios.', { key: 'cartas' }); if (grava(t, r.s)) falar(t, `${tokName(t)} puxou ${cs(r.n)}.`); }); }
+  function puxarMao(t) { const m = tem(t), r = Ca().puxarMao(m.f, m.s, t.char); if (!r.n) return UI.toast('O deck está vazio. Monte o deck na página Baralho.', { key: 'cartas' }); if (grava(t, r.s)) falar(t, `${tokName(t)} puxou a mão: ${cs(r.n)}.`); }
+  function embaralhar(t) {
+    const vai = (q, diz) => () => { const m = agora(t); if (m && grava(t, Ca().misturar(m.f, m.s, q, t.char))) falar(t, `${tokName(t)} ${diz}.`); };
+    UI.modal({ title: 'Embaralhar o quê?', body: h('p', { text: 'O monte é o que ainda não saiu. Juntando tudo, a mão também volta para o monte, e você puxa outra.' }), actions: [{ label: 'Só o monte', run: vai('monte', 'embaralhou o monte') }, { label: 'O monte e o descarte', kind: 'primary', run: vai('descarte', 'juntou o descarte no monte e embaralhou') }, { label: 'Tudo, com a mão', run: vai('tudo', 'juntou tudo e embaralhou') }] });
   }
-  // o espaço da mão muda quando a mesa ou a lateral abrem: refaz (com pouco espaço, as cartas se sobrepõem numa linha só)
-  let larg = 0; const mede = st => innerWidth <= 760 ? innerWidth - 12 : Math.min(640, st.clientWidth - (parseFloat(getComputedStyle(st).getPropertyValue('--pb-w')) || 0) - 26);
-  setTimeout(() => { const st = document.getElementById('stage'); if (st && window.ResizeObserver) new ResizeObserver(() => { if (el && Math.abs(mede(st) - larg) > 4) render(Store.scene(), true); }).observe(st); }, 0);
-  const txtCusto = c => (c && c.v ? window.TC.habilidades.custoTxt(c) : '');
+  function descartar(t, i, x, nome) {
+    const vai = ef => () => { const m = agora(t); if (!m || !m.s.m[i] || m.s.m[i][0] !== x.id) return; const r = Ca().descartar(m.f, m.s, i, ef, t.char), dz = r.dz; if (!grava(t, r.s, true)) return; if (dz && dz.mn) PainelBarras.devolveMana(t.id, dz.mn); falar(t, `${tokName(t)} descartou ${nome}.`, dz ? Ca().textoDz(dz) : ''); if (dz) UI.toast(`${nome}: ${Ca().textoDz(dz)}.`, { key: 'cartas', long: true }); };
+    if (!x.ct.dz) return vai(false)(); UI.modal({ title: 'Descartar ' + nome, body: h('p', { style: { fontSize: '17px' }, text: 'Com o efeito: ' + Ca().textoDz(x.ct.dz) + '.' }), actions: [{ label: 'Só abrir espaço', run: vai(false) }, { label: 'Descartar com o efeito', kind: 'primary', run: vai(true) }] });
+  }
+  function vaiLancar(t, id, nome, inv, l) {
+    modo = null; sac = null; if (inv != null) escolha.set(t.char, [id, inv ? 1 : 0, l || []]);
+    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(refaz, 80);
+  }
+  // jogar a carta: o limite avisa, a que sacrifica pede qual vai, e só então ela sai
+  function lanca(t, id, nome, inv, x) {
+    const m = tem(t), C = Ca(), tr = inv != null ? C.trava(m.f, m.s, id) : ''; if (tr) return UI.toast(tr, { key: 'cartas' });
+    certeza(nome, inv != null ? C.avisoJogar(m.f, m.s) : '', 'Lançar', () => {
+      const n = inv != null && x && x.ct.sc ? x.ct.sc : 0, resta = m.s.m.length - 1; if (!n) return vaiLancar(t, id, nome, inv);
+      if (resta < n) return certeza(nome, `Ela sacrifica ${cs(n)} da mão, e você ${resta ? 'só tem mais ' + cs(resta) : 'não tem outra'}. Lançar mesmo assim?`, 'Lançar', () => vaiLancar(t, id, nome, inv, m.s.m.filter(y => y[0] !== id || !!y[1] !== !!inv)));
+      modo = 'sac'; sac = { id, nome, inv, n, i: m.s.m.findIndex(y => y[0] === id && !!y[1] === !!inv), l: [] }; refaz();
+    });
+  }
+  /* o lugar da janela: o meio dela (0 a 1) e a distância do pé, guardados neste aparelho */
+  const KL = 'tinycats:cenas:mao-cartas'; let lugar = (() => { try { const v = JSON.parse(localStorage.getItem(KL)); return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null; } catch (e) { return null; } })();
+  // com o botão do mouse apertado em cima dela, nada se refaz nem sai do lugar (senão o clique se perde)
+  let aperta = false, pend = false; for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { if (!aperta) return; aperta = false; setTimeout(() => { if (pend) { pend = false; refaz(); } }, 0); }, true);
+  function assenta() { const st = el && el.parentElement; if (!st) return; const W = st.clientWidth, H = st.clientHeight, w = el.offsetWidth, q = lugar || { x: (W - doPainel(st)) / 2 / W, y: 108 / Math.max(1, H) }; el.style.left = Math.round(clamp(q.x * W - w / 2, 6, Math.max(6, W - w - 6))) + 'px'; el.style.bottom = Math.round(clamp(q.y * H, 6, Math.max(6, H - el.offsetHeight - 6))) + 'px'; }
+  function pega(ev) {
+    if (ev.button || ev.target.closest('button') || !el) return; ev.preventDefault(); const st = el.parentElement, x0 = ev.clientX, y0 = ev.clientY, l0 = el.offsetLeft, b0 = st.clientHeight - el.offsetTop - el.offsetHeight, cab = ev.currentTarget; let foi = false; try { cab.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ }
+    const anda = e => { if (!foi && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return; foi = true; lugar = { x: (l0 + e.clientX - x0 + el.offsetWidth / 2) / st.clientWidth, y: (b0 - (e.clientY - y0)) / st.clientHeight }; assenta(); };
+    const solta = () => { cab.removeEventListener('pointermove', anda); cab.removeEventListener('pointerup', solta); cab.removeEventListener('pointercancel', solta); if (foi) { lugar = { x: (el.offsetLeft + el.offsetWidth / 2) / st.clientWidth, y: (st.clientHeight - el.offsetTop - el.offsetHeight) / st.clientHeight }; try { localStorage.setItem(KL, JSON.stringify(lugar)); } catch (e) { /* sem guardar */ } setTimeout(refaz, 0); } };
+    cab.addEventListener('pointermove', anda); cab.addEventListener('pointerup', solta); cab.addEventListener('pointercancel', solta);
+  }
+  // o espaço da mão muda quando a mesa ou a lateral abrem: refaz
+  let larg = 0; const doPainel = st => (innerWidth <= 760 ? 0 : parseFloat(getComputedStyle(st).getPropertyValue('--pb-w')) || 0);      // sem lugar escolhido, ela não cobre o painel das barras
+  const mede = st => Math.min(580, st.clientWidth - 12, lugar ? 9e3 : Math.max(330, st.clientWidth - doPainel(st) - 20));
+  setTimeout(() => { const st = document.getElementById('stage'); if (st && window.ResizeObserver) new ResizeObserver(() => { if (!el) return; if (aperta) { pend = true; return; } if (Math.abs(mede(st) - larg) > 4) refaz(); else assenta(); }).observe(st); }, 0);
+  const txtCusto = c => (c && c.v ? window.TC.habilidades.custoTxt(c) : ''), limpo = n => n.replace(/ \(invertida\)$/, '').replace(/ · .*$/, '');
   function render(sc, ja) {
+    if (aperta && el && el.isConnected) { pend = true; return; }
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } return; }
-    const C = Ca(), cx = ctx(), s = m.s, vez = naVez(t), L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
-    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, vez, aberta, modo, foco, cx.cb, cx.r, larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u]), document.body.dataset.pcta]);
+    const C = Ca(), cx = ctx(), s = m.s, L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
+    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, cx.cb, cx.r, larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
-    const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s);
-    const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'ptt-b ' + cls, 'data-cta': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
-    if (!el || !el.isConnected) { el = h('section', { class: 'cta', 'aria-label': 'Mão de cartas' }); st.appendChild(el); }
-    el.classList.toggle('fechada', !aberta); const ap = larg < 470, util = Math.max(226, larg) - 30, cw = ap ? 66 : 88, sob = ap && s.m.length > 1 ? Math.min(6, Math.floor((util - s.m.length * cw) / (s.m.length - 1))) : null; el.classList.toggle('ap', ap);
-    const pilha = (n, rot, cv) => h('span', { class: 'cta-pilha', title: rot + ': ' + n }, cv, h('b', { text: String(n) }), h('small', { text: rot })), topo = s.mt[0] && por.get(s.mt[0]);
-    const cab = h('div', { class: 'cta-cab' }, h('b', { text: tokName(t) }), pilha(s.mt.length, 'monte', bar.e === 've' && topo ? C.el(topo.ct, { g: topo.grau, px: 24, nome: 'Próxima: ' + topo.nome }) : C.el(null, { verso: true, px: 24 })), pilha(s.ds.length, 'descarte', s.ds.length && por.get(s.ds[s.ds.length - 1]) ? C.el(por.get(s.ds[s.ds.length - 1]).ct, { px: 24 }) : C.el(null, { verso: true, px: 24 })),
-      h('div', { class: 'cta-tir', role: 'img', 'aria-label': 'Tiragem: ' + (s.tr.map(i => (por.get(i) || {}).nome).join(', ') || 'vazia') }, h('small', { text: 'Tiragem' }), Array.from({ length: Math.max(3, s.tr.length) }, (_, i) => { const x = por.get(s.tr[i]); return h('span', { class: 'cta-lug' + (x ? '' : ' vazio'), title: x ? x.nome : null }, x ? C.el(x.ct, { g: x.grau, px: ap ? 22 : 28 }) : null); })),
-      cx.cb ? h('span', { class: 'cta-jog', title: `Jogou ${s.j} de ${bar.j} neste turno`, text: `Jogou ${s.j}${ap ? '/' : ' de '}${bar.j}` }) : null, bt('abre', 'ptt-x', true, () => { aberta = !aberta; render(Store.scene(), true); }, aberta ? 'Recolher' : 'Abrir', aberta ? '▾' : '▴'));
+    if (modo === 'sac' && (!sac || !s.m[sac.i] || s.m[sac.i][0] !== sac.id)) { modo = null; sac = null; }
+    const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s), espera = !s.a && !s.m.length, falta = C.faltaPuxar(m.f, s);
+    const bt = (id, cls, on, fn, tit, ...f) => h('button', { type: 'button', class: 'cta-b ' + cls, 'data-cta': id, disabled: on ? null : true, title: tit || null, onclick: fn }, ...f);
+    if (!el || !el.isConnected) { el = h('section', { class: 'cta', 'aria-label': 'Mão de cartas' }); el.addEventListener('pointerdown', () => { aperta = true; }, true); st.appendChild(el); }
+    const ap = larg < 470; el.classList.toggle('fechada', !aberta); el.classList.toggle('ap', ap); el.style.maxWidth = larg + 'px'; el.style.width = aberta ? larg + 'px' : '';      // (largura fixa: o texto que muda não mexe a janela debaixo do cursor)
+    const conta2 = (rot, a, b) => h('span', { class: 'cta-ct' + (a > b ? ' passou' : ''), title: `${rot} ${a} de ${b} nesta rodada` }, h('small', { text: rot }), h('b', { text: a + '/' + b }));
+    const cab = h('div', { class: 'cta-cab', title: 'Arraste para mudar de lugar', onpointerdown: pega }, h('i', { class: 'cta-pega', 'aria-hidden': 'true' }), h('b', { class: 'cta-nome', text: tokName(t) }), !aberta ? h('span', { class: 'cta-ct' }, h('small', { text: 'na mão' }), h('b', { text: String(s.m.length) })) : null, cx.cb ? conta2('Puxou', s.pu, bar.p) : null, cx.cb ? conta2('Jogou', s.j, bar.j) : null,
+      bt('abre', 'cta-x', true, () => { aberta = !aberta; refaz(); }, aberta ? 'Recolher' : 'Abrir', aberta ? '▾' : '▴'));
     const corpo = [];
     if (aberta) {
-      const cheia = s.cb && s.j >= bar.j, diz = h('p', { class: 'cta-diz', role: 'status' });
-      const conta = i => { const x = s.m[i] && por.get(s.m[i][0]); diz.replaceChildren(...(x ? [h('b', { text: x.ct.inv && s.m[i][1] ? x.nome.replace(/ \(invertida\)$/, '') + ' (invertida)' : x.nome.replace(/ \(invertida\)$/, '') }), ' · ' + C.RAR[x.grau || 0] + (txtCusto(x.custo) ? ' · ' + txtCusto(x.custo) : '') + '. ' + (s.m[i][1] && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '').slice(0, 220))] : [!m.n ? (isGM() ? 'Ela ainda não tem cartas. Crie e dê em Preparar, Habilidades, aba Cartas.' : 'Você ainda não tem cartas. Peça ao mestre.') : modo ? (bar.e === 'virar' ? 'Clique na carta que vai virar.' : 'Clique na carta que vai trocar.') : !vez ? 'Espere o seu turno para jogar.' : cheia ? 'Já jogou o que podia neste turno.' : !s.m.length ? 'A mão está vazia.' : 'Passe o mouse para ler. Clique para jogar.'])); };
-      const mao = h('div', { class: 'cta-mao' }, s.m.map(([id, inv], i) => { const x = por.get(id); if (!x) return null; const nome = x.nome.replace(/ \(invertida\)$/, '').replace(/ · .*$/, ''), ok = vez && (modo ? C.podeEspecial(m.f, s, i).ok : !cheia);
-        const b = bt('c' + i, 'cta-c r' + (x.grau || 0) + (modo ? ' troca' : ''), true, () => { if (!ok) { UI.toast(modo ? C.podeEspecial(m.f, s, i).falta : !vez ? 'Espere o seu turno.' : C.trava(m.f, s, id), { key: 'cartas' }); return; }
-          if (modo) { const r = C.especial(m.f, s, i, t.char); if (r.ok) { falar(t, `${tokName(t)} ${bar.e === 'virar' ? 'virou uma carta da mão' : 'trocou uma carta da mão'}.`); grava(t, r.s); } return; } lanca(t, id, nome, inv); }, null, C.el(x.ct, { g: x.grau, inv: !!inv, px: ap ? 54 : 74 }), h('span', { class: 'cta-n', text: nome }), inv ? h('em', { text: 'invertida' }) : null, txtCusto(x.custo) ? h('small', { text: txtCusto(x.custo) }) : null);
-        b.setAttribute('aria-disabled', String(!ok)); if (sob != null && i) b.style.marginLeft = sob + 'px'; if (ap) b.setAttribute('aria-label', nome + (inv ? ' (invertida)' : '')); b.onmouseenter = b.onfocus = () => { conta(i); }; b.onmouseleave = () => conta(-1); return b; }));
-      const acoes = h('div', { class: 'cta-ac' }, ['troca', 'virar'].includes(bar.e) ? bt('esp', 'ptt-esp', vez && (pe.ok || modo), () => { modo = !modo; render(Store.scene(), true); }, pe.falta || C.ESPECIAIS.find(x => x[0] === bar.e)[2], modo ? 'Cancelar' : C.ESPECIAIS.find(x => x[0] === bar.e)[1]) : null,
-        !cx.cb || isGM() ? bt('puxa', '', s.mt.length + s.ds.length > 0 && s.m.length < bar.m, () => { const r = C.maisUma(m.f, s, t.char); if (r.n) grava(t, r.s); }, cx.cb ? 'Só o mestre: uma carta a mais' : 'Fora da luta, puxe à vontade', 'Puxar 1') : null,
-        !cx.cb ? bt('novo', '', m.n > 0, () => grava(t, C.recomecar(m.f, cx, t.char)), 'Junta tudo e puxa uma mão nova', 'Embaralhar') : null,
-        isGM() && !m.item ? h('span', { class: 'cta-dar' }, h('span', { text: 'Dar um baralho:' }), C.PRONTOS.map(([nm, x]) => bt('dar-' + nm, 'ptt-pr', true, () => { const r = Fichas.darBaralho(t.char, nm, x); if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'cartas' }); UI.toast(`${tokName(t)} ganhou: ${nm}.`, { key: 'cartas', long: true, action: 'Desfazer', run: r.desfazer }); }, C.textoBar(x), nm))) : null);
-      corpo.push(mao, diz, acoes); conta(-1);
+      const diz = h('p', { class: 'cta-diz', role: 'status' }), W = ap ? 58 : 78;
+      const pede = !m.n ? (isGM() ? 'Ela ainda não tem cartas. Crie e dê em Preparar, Habilidades, aba Cartas.' : 'Você ainda não tem cartas. Peça ao mestre.') : modo === 'sac' ? `${sac.nome}: escolha ${sac.n - sac.l.length === 1 ? 'a carta que vai ser sacrificada' : 'mais ' + cs(sac.n - sac.l.length) + ' para sacrificar'}.` : modo === 'desc' ? 'Clique na carta que você quer descartar.' : modo === 'esp' ? (bar.e === 'virar' ? 'Clique na carta que vai virar.' : 'Clique na carta que vai trocar.') : espera ? '' : !s.m.length ? 'A mão está vazia.' : 'Passe o mouse para ler. Clique para jogar.';
+      const conta = i => {
+        const x = s.m[i] && por.get(s.m[i][0]); if (!x || modo) { diz.replaceChildren(pede, x ? h('span', { class: 'cta-se', text: limpo(x.nome) + (modo === 'desc' && x.ct.dz ? ': se for descartada, ' + C.textoDz(x.ct.dz) : '') }) : ''); diz.classList.toggle('pede', !!modo); return; } diz.classList.remove('pede'); const inv = s.m[i][1] && x.ct.inv, gan = C.ganhos(m.f, s, x, { inv: m.inv });
+        const txt = inv && x.ct.inv.ef && x.ct.inv.ef.desc ? x.ct.inv.ef.desc : inv && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '');
+        diz.replaceChildren(h('b', { text: limpo(x.nome) + (inv ? ' (invertida)' : '') }), h('small', { text: ' ' + C.RAR[x.grau || 0] + (x.ct.tp ? ', ' + C.nomeTipo(x.ct.tp).toLowerCase() : '') + (txtCusto(x.custo) ? ', ' + txtCusto(x.custo) : '') }), h('br'), txt.slice(0, 230), ...(x.ct.se || []).map((y, k) => h('span', { class: 'cta-se' + (gan.on.includes(k) ? ' vale' : ''), text: (gan.on.includes(k) ? 'Vale agora. ' : '') + C.textoSe(y) })), ...C.regras(Object.assign({}, x.ct, { se: null, px: 0 })).map(r => h('span', { class: 'cta-se', text: r })));
+      };
+      const n = s.m.length, util = larg - 24 - (ap ? 2 * 44 : 2 * 62), passo = n > 1 ? Math.min(W + 8, Math.floor((util - W) / (n - 1))) : W;
+      const mao = h('div', { class: 'cta-mao' }, espera && m.n ? h('div', { class: 'cta-esp' }, bt('mao', 'forte', true, () => puxarMao(t), `O seu baralho começa com ${cs(bar.i)}`, `Puxar a mão (${bar.i})`)) : s.m.map(([id, inv], i) => {
+        const x = por.get(id); if (!x) return null; const nome = limpo(x.nome), marc = modo === 'sac' && (sac.i === i ? 'joga' : sac.l.includes(i) ? 'vai' : ''), nao = !modo && C.trava(m.f, s, id), vale = !modo && C.ganhos(m.f, s, x, { inv: m.inv }).on.length;
+        const b = h('button', { type: 'button', class: 'cta-c' + (modo ? ' m-' + modo : '') + (marc ? ' ' + marc : '') + (nao ? ' nao' : '') + (vale ? ' vale' : ''), 'data-cta': 'c' + i, 'aria-label': nome + (inv ? ' (invertida)' : '') + (txtCusto(x.custo) ? ', custa ' + txtCusto(x.custo) : ''), onclick: () => {
+          if (modo === 'desc') return descartar(t, i, x, nome);
+          if (modo === 'esp') { const p = C.podeEspecial(m.f, s, i); if (!p.ok) return UI.toast(p.falta, { key: 'cartas' }); return certeza(C.ESPECIAIS.find(y => y[0] === bar.e)[1], p.aviso, 'Usar', () => { const a = agora(t), r = a && C.especial(a.f, a.s, i, t.char); if (r && r.ok && grava(t, r.s)) falar(t, `${tokName(t)} ${bar.e === 'virar' ? 'virou uma carta da mão' : 'trocou uma carta da mão'}.`); }); }
+          if (modo === 'sac') { if (i === sac.i) return; const k = sac.l.indexOf(i); if (k >= 0) sac.l.splice(k, 1); else sac.l.push(i); if (sac.l.length >= sac.n) return vaiLancar(t, sac.id, sac.nome, sac.inv, sac.l.map(j => s.m[j].slice())); return refaz(); }
+          lanca(t, id, nome, inv, x); } }, C.el(x.ct, { g: x.grau, inv: !!inv, px: W, custo: x.custo }), h('span', { class: 'cta-n', text: nome }));
+        if (i) b.style.marginLeft = (passo - W) + 'px'; b.onmouseenter = b.onfocus = () => conta(i); b.onmouseleave = () => conta(-1); return b; }));
+      const topo = s.mt[0] && por.get(s.mt[0]), ult = s.ds.length && por.get(s.ds[s.ds.length - 1]), pw = ap ? 34 : 50;
+      const pilha = (k, rot, q, cv, fn, tit) => h('div', { class: 'cta-pilha' }, fn ? h('button', { type: 'button', class: 'cta-pb', 'data-cta': k, title: tit, 'aria-label': tit, disabled: q || s.ds.length ? null : true, onclick: fn }, cv) : cv, h('small', { text: rot + ' ' + q }));
+      corpo.push(h('div', { class: 'cta-mesa' }, pilha('monte', 'Monte', s.mt.length, bar.e === 've' && topo ? C.el(topo.ct, { g: topo.grau, px: pw, nome: 'Próxima: ' + topo.nome }) : s.mt.length ? C.el(null, { verso: true, px: pw }) : h('span', { class: 'cta-vaga', style: { width: pw + 'px' } }), () => (espera ? puxarMao(t) : puxar(t, 1)), espera ? 'Puxar a mão' : 'Puxar uma carta'), mao, pilha('ds', 'Descarte', s.ds.length, ult ? C.el(ult.ct, { g: ult.grau, px: pw, nome: 'A última descartada: ' + ult.nome }) : h('span', { class: 'cta-vaga', style: { width: pw + 'px' } }))));
+      if (!espera || !m.n) corpo.push(diz);
+      const botoes = modo ? [bt('sai', 'forte', true, () => { modo = null; sac = null; refaz(); }, null, modo === 'desc' ? 'Pronto' : 'Cancelar')] : [
+        !espera && m.n ? bt('puxa', falta ? 'forte' : '', s.mt.length + s.ds.length > 0, () => puxar(t, Math.max(1, falta)), cx.cb ? `O seu baralho puxa ${bar.p} por rodada` : 'Fora da luta, puxe à vontade', falta > 1 ? `Puxar ${falta}` : 'Puxar 1') : null,
+        s.m.length ? bt('desc', '', true, () => { modo = 'desc'; refaz(); }, 'Tirar uma carta da mão', 'Descartar') : null,
+        m.n ? bt('mist', '', s.mt.length + s.ds.length + s.m.length > 0, () => embaralhar(t), null, 'Embaralhar') : null,
+        s.m.length && ['troca', 'virar'].includes(bar.e) ? bt('esp', '', pe.ok, () => { modo = 'esp'; refaz(); }, pe.falta || C.ESPECIAIS.find(x => x[0] === bar.e)[2], C.ESPECIAIS.find(x => x[0] === bar.e)[1]) : null,
+        ...s.m.map(([id], i) => { const x = por.get(id); return x && x.ct.gu ? bt('gu' + i, '', true, () => grava(t, C.guardar(m.f, s, i)), 'Fica fora da mão até a rodada seguinte', 'Guardar ' + limpo(x.nome)) : null; }),
+        isGM() && !m.item ? h('span', { class: 'cta-dar' }, h('span', { text: 'Dar um baralho:' }), C.PRONTOS.map(([nm, x]) => bt('dar-' + nm, '', true, () => { const r = Fichas.darBaralho(t.char, nm, x); if (!r) return UI.toast('Não deu para gravar na ficha.', { key: 'cartas' }); UI.toast(`${tokName(t)} ganhou: ${nm}.`, { key: 'cartas', long: true, action: 'Desfazer', run: r.desfazer }); }, C.textoBar(x), nm))) : null];
+      const lado = (rot, l) => (l.length ? h('span', { class: 'cta-tir' }, h('small', { text: rot }), ...l) : null);
+      corpo.push(h('div', { class: 'cta-ac' }, ...botoes, lado('Guardada', s.g.map(([id], i) => { const x = por.get(id); return x ? h('button', { type: 'button', class: 'cta-pb', 'data-cta': 'pg' + i, title: 'Pegar de volta: ' + x.nome, 'aria-label': 'Pegar de volta: ' + x.nome, onclick: () => grava(t, C.pegarGuardada(s, i)) }, C.el(x.ct, { g: x.grau, px: 26 })) : null; }).filter(Boolean)), lado('Jogadas', s.tr.map(i => por.get(i)).filter(Boolean).map(x => C.el(x.ct, { g: x.grau, px: 26, nome: x.nome })))));
+      conta(-1);
       const LC = combos.map(q => [q, C.situacao(q.cj, s.tr, m.f)]).filter(([q, z]) => z.bate || isGM() || !C.secreta(q, q.u)).sort((a, b) => b[1].bate - a[1].bate || b[1].tem - a[1].tem);
-      if (LC.length) corpo.push(h('div', { class: 'cta-combos' }, LC.map(([q, z]) => bt('k' + q.id, 'cta-k' + (z.bate ? ' bate' : z.tem ? ' quase' : ''), z.bate && vez, () => lanca(t, q.id, q.nome, null), z.bate ? 'Pronta! Clique para usar' : C.travaCombo(q.cj, s, m.f), h('span', { class: 'cta-kl' }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 24, nome: c.n }); if (z.ja[i]) v.classList.add('ja'); return v; })), h('span', { class: 'cta-n', text: q.nome }), txtCusto(q.custo) ? h('small', { text: txtCusto(q.custo) }) : null))));
+      if (LC.length) corpo.push(h('div', { class: 'cta-combos' }, LC.map(([q, z]) => bt('k' + q.id, 'cta-k' + (z.bate ? ' bate' : z.tem ? ' quase' : ''), z.bate, () => lanca(t, q.id, q.nome, null), z.bate ? 'Pronta! Clique para usar' : C.travaCombo(q.cj, s, m.f), h('span', { class: 'cta-kl' }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 24, nome: c.n }); if (z.ja[i]) v.classList.add('ja'); return v; })), h('span', { text: q.nome }), txtCusto(q.custo) ? h('small', { text: txtCusto(q.custo) }) : null))));
     }
-    el.replaceChildren(cab, ...corpo);
+    el.replaceChildren(cab, ...corpo); assenta();
     if (kf) { const n = el.querySelector(`[data-cta="${CSS.escape(kf)}"]`); if (n && !n.disabled) n.focus({ preventScroll: true }); }
   }
 
@@ -76039,7 +76146,10 @@ const MaoCartas = (() => {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
     for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) revela(t.ca, t.showName === false && !isGM() ? '' : tokName(t)); }
   }
-  const ini = Date.now(); Store.on('commit', vigia); Store.on('scene', vigia);
+  const ini = Date.now(); let luta = '';
+  // (lote 527) mudou a rodada ou a luta: o equipamento que uma carta deu pode ter acabado
+  const passou = () => { const c = ctx(), k = c.cb + '|' + c.r; if (k === luta || !Store.scene()) return; luta = k; if (isGM() && Fichas.vencerCartas) setTimeout(() => { try { Fichas.vencerCartas(); } catch (e) { console.error(e); } }, 60); };
+  Store.on('commit', passou); Store.on('scene', passou); Store.on('commit', vigia); Store.on('scene', vigia);
 
   /* em cima do token: a tiragem, pequena (todos veem) */
   function desenhar(c, t, sc, px) {
@@ -77614,6 +77724,7 @@ const GolpeEsp = (() => {
     ['dupla', 'Golpe em dupla', 'Dois personagens acertam o mesmo alvo ao mesmo tempo.', '🤝', ['a', 'al', 'b'], 'Duelos'],
     ['chuva', 'Chuva de golpes', 'Dezenas de socos no alvo, com um contador de acertos na tela.', '👊', ['a', 'b'], 'Pancadas'],
     ['atravessar', 'Atravessar tudo', 'O alvo voa e quebra parede atrás de parede.', '🧱', ['a', 'b', 'p'], 'Pancadas'],
+    ['investida', 'Investida', 'Corre em linha reta e quebra o que estiver na frente.', '🧱', ['a', 'p'], 'Pancadas'],      // (lote 527)
     ['alto', 'Lançar para o alto', 'O alvo sobe. Dá para acertar no ar e depois derrubar.', '⬆️', ['a', 'b'], 'Pancadas'],
     ['arrastar', 'Agarrar e arrastar', 'Segura o alvo e corre com ele, raspando o chão.', '✊', ['a', 'b', 'p'], 'Pancadas'],
     ['corte', 'Corte que demora', 'Passa por todos, tudo para… e só depois o corte aparece.', '🗡️', ['a', 'p'], 'Pancadas'],
@@ -77668,7 +77779,7 @@ const GolpeEsp = (() => {
   const SO_MESTRE = new Set(['suspiro']);      // o jogador só vê o último suspiro quando o mestre libera
   const DE = Object.fromEntries(LISTA.concat([['golpefinal', 'Último suspiro', 'O golpe final, antes de cair.', '💔', ['a', 'b'], '']]).map(l => [l[0], l])), CORES = [['#5ab8ff', 'Azul'], ['#ff8a3a', 'Laranja'], ['#ffe45c', 'Amarelo'], ['#ff5a5a', 'Vermelho'], ['#b98aff', 'Roxo'], ['#7fe08a', 'Verde'], ['#f4f4ff', 'Branco'],
     ['#3ae8e0', 'Ciano'], ['#4a5cff', 'Azul-escuro'], ['#ff7ac8', 'Rosa'], ['#e23ad8', 'Magenta'], ['#ffc23a', 'Dourado'], ['#c8ff3a', 'Verde-limão'], ['#1fae6a', 'Esmeralda'], ['#c01828', 'Sangue'], ['#c87a3a', 'Cobre'], ['#a8b4c8', 'Prata'], ['#4a3a6a', 'Sombra']];
-  const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', q: 'Clique de onde vem o corte.', p: { regiao: 'Agora clique no canto do outro lado.', atravessar: 'Clique até onde o alvo voa.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique para onde vai o corte.', soco: 'Clique até onde a pancada chega.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, regiao: { a: 'Clique em quem cria o domínio.', q: 'Clique num canto da região.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
+  const DICA = { a: 'Clique em quem faz o golpe.', b: 'Clique no alvo.', al: 'Clique em quem ajuda no golpe.', q: 'Clique de onde vem o corte.', p: { regiao: 'Agora clique no canto do outro lado.', atravessar: 'Clique até onde o alvo voa.', investida: 'Clique até onde a corrida vai.', arrastar: 'Clique até onde vai arrastando.', corte: 'Clique onde quem corta vai parar.', soltar: 'Clique onde o golpe acerta.', punho: 'Clique no chão para esmagar, ou numa pessoa para segurar.', esfera: 'Clique no centro da esfera.', ceu: 'Clique onde vai cair.', lamina: 'Clique onde cada lâmina acerta.', jogapunho: 'Clique para onde a mão arremessa.', blaster: 'Clique até onde o raio vai.', mirablaster: 'Clique para onde o raio vira.', divide: 'Clique para onde vai o corte.', soco: 'Clique até onde a pancada chega.', mao: 'Clique até onde a mão varre.', runas: 'Clique no meio do céu de runas.', pilar: 'Clique onde cai cada pilar.', orbe: 'Clique onde cada esfera acerta.', orbes: 'Clique onde todas acertam.', soltapetalas: 'Clique onde as pétalas cortam.', marionete: 'Clique onde a marionete bate.', uniao: 'Clique onde os dois poderes se juntam.' }, regiao: { a: 'Clique em quem cria o domínio.', q: 'Clique num canto da região.' }, contra: { a: 'Clique em quem defende e devolve.', b: 'Clique em quem atacou.' }, correntes: { a: 'Clique em quem prende.' }, suspiro: { a: 'Clique em quem ganha o último suspiro.' }, puxa: { a: 'Clique em quem puxa a corrente.' }, acertacopia: { b: 'Clique em quem foi acertado: cópia ou verdadeiro.' }, golpefinal: { b: 'Clique em quem leva o golpe final.' }, segurar: { a: 'Clique em quem segura.', b: 'Clique em quem atira o raio.' }, segurablaster: { a: 'Clique em quem segura o raio.' }, contrablaster: { a: 'Clique em quem atira o outro raio.' }, holofote: { b: 'Clique em quem fica no holofote.' }, uniao: { a: 'Clique no primeiro.', al: 'Clique no segundo.' }, infernais: { a: 'Clique em quem chama as mãos.' }, flutuar: { a: 'Clique em quem sobe (ou pousa).' }, petalas: { a: 'Clique em quem ganha a pétala.' } };
   const NOME = { soltar: 'Soltar o golpe', noar: 'Acertar no ar', puxa: 'Correntes do chão', acertacopia: 'Cópias de sombra', lamina: 'Mil lâminas', jogapunho: 'Punho gigante', segurablaster: 'Segurar o blaster', mirablaster: 'Blaster contínuo', pilar: 'Céu de runas', orbe: 'Esferas em órbita', orbes: 'Esferas em órbita', contrablaster: 'Choque de poderes', soltapetalas: 'Pétalas', holofote: 'Holofote', soltaguardado: 'Golpe guardado', passabomba: 'Passar a bomba', marionete: 'Marionete gigante' }, SEM_B = new Set(['laminas', 'blaster', 'runas']);
   const CIN = 1700, MAX = 5, op = { nm: '', cin: false, c: '#5ab8ff', r: 3, n: 5, el: '', bar: '', q: 1, aba: 'Duelos', bm: 'bmbpolvora' };
   const HEX = /^#[0-9a-f]{6}$/i, K = () => Arremesso.kit, T = id => (id ? Store.get('tokens', id) : null), num = v => typeof v === 'number' && isFinite(v);
@@ -77768,6 +77879,11 @@ const GolpeEsp = (() => {
   function fazer(pl) {
     const sc = Store.scene(); if (!isGM() || !sc) return 0; const a = T(pl.a), b = T(pl.b), c = sc.cell, L = DE[pl.g]; if (!a || (!L && pl.g !== 'soltar')) return 0;
     if (L && L[4].includes('b') && (!b || b.id === a.id)) return 0; if (L && L[4].includes('p') && !(num(pl.x) && num(pl.y))) return 0;
+    // (lote 527) a investida que encontra parede: o mestre diz se ela para ali
+    if (pl.g === 'investida' && pl.par === undefined) {
+      const [x0, y0] = cen(a), n = paredes(sc, x0, y0, pl.x, pl.y).length; if (n) { const vai = par => fazer(Object.assign({}, pl, { par }));
+        UI.modal({ title: `${pl.nm || 'Investida'}: tem parede no caminho`, body: h('p', { text: `${tokName(a)} vai bater em ${n === 1 ? 'uma parede' : n + ' paredes'}. A corrida para ali?` }), actions: [{ label: 'Quebra e para na primeira', run: () => vai(1) }, { label: n > 1 ? 'Quebra todas e segue' : 'Quebra e segue', kind: 'primary', run: () => vai(0) }] }); return 1; }
+    }
     if (pl.hab) habs.set(chHab(a.id, pl.g), { h: pl.hab, sp: pl.sp, g: pl.g }); else if (pl.g !== 'soltar') habs.delete(chHab(a.id, pl.g));      // (lote 461)
     if (pl.disp) Previa.poe(pl.disp);      // (lote 467) quem ganhou a disputa fica fora do golpe
     const cena = Store.S.current, D = pl.cin ? CIN : 0, nome = pl.nm || (L ? L[1] : 'Golpe carregado'), cor = HEX.test(pl.c || '') ? pl.c : '#5ab8ff', base = { g: pl.g, a: a.id, b: b ? b.id : '', nm: pl.nm || '', c: cor, c2: outra(cor), cin: !!pl.cin };
@@ -77804,6 +77920,16 @@ const GolpeEsp = (() => {
         leva(nome, a.id, 2 + n + (t ? 1 : 0), [b].concat(K().noCirculo(Store.scene(), x, y, c * 0.5, [a.id, b.id])), { [b.id]: nota }, undefined, { jv: 1 });
       });
       return D + 220 + ms;
+    }
+    if (pl.g === 'investida') {
+      const s = raio(a); let x = clamp(pl.x, s, sc.cols * c - s), y = clamp(pl.y, s, sc.rows * c - s), us = paredes(sc, ax, ay, x, y); const lim = pl.par ? 1 : MAX;
+      if (us.length > lim || (pl.par && us.length)) { const i = pl.par ? 0 : MAX, q = Math.max(0, us[i] + (pl.par ? 0.3 : -0.6) * c / Math.hypot(x - ax, y - ay)); x = ax + (x - ax) * Math.min(1, q); y = ay + (y - ay) * Math.min(1, q); us = us.slice(0, lim).map(v => Math.min(1, v / Math.min(1, q))); }
+      const d = Math.hypot(x - ax, y - ay), ms = clamp(300 + d / c * 60, 420, 1500), quando = u => 200 + u * ms, hits = us.map(u => [ax + (x - ax) * u, ay + (y - ay) * u, quando(u)]), arv = pecas(sc, ax, ay, x, y, c * 0.9), g = K().grau(ax, ay, x, y), l = K().naLinha(sc, ax, ay, x, y, Math.max(c * 0.8, s), [a.id]);
+      manda(Object.assign(base, { ms: 200 + ms + 700, pts: [[ax, ay, 200], [x, y, 200 + ms]].concat(hits), bat: [[200, 'treme']].concat(hits.map(q => [q[2], 'treme']), [[200 + ms, 'treme']]) }));
+      Store.tx(nome, () => anda(a, x, y, vo(ax, ay, 'reto', D + 200 + ms, { e: D + 200 })));
+      for (const q of hits) depois(q[2], s2 => { K().abreParede(s2, q[0], q[1], Math.max(1.3, (a.size || 1) * 1.2) * c); });
+      depois(200 + ms, s2 => { tomba(s2, arv, g); marcas([K().raspao(s2, ax, ay, x, y, Math.max(0.6, (a.size || 1) * 0.6))], 'A corrida marca o chão'); if (l.length) leva(nome, a.id, 3, l, Object.fromEntries(l.map(t => [t.id, 'estava no caminho'])), undefined, { org: [ax, ay] }); });
+      return D + 200 + ms;
     }
     if (pl.g === 'arrastar') {
       const [jx, jy] = junto(a, b), f = K().atePara(sc, bx, by, clamp(pl.x, raio(b), sc.cols * c - raio(b)), clamp(pl.y, raio(b), sc.rows * c - raio(b))), d = Math.hypot(f.x - bx, f.y - by) || 1, ms = clamp(380 + d / c * 70, 500, 1500), m = raio(a) + raio(b), tx = f.x - (f.x - bx) / d * m, ty = f.y - (f.y - by) / d * m;
@@ -77854,6 +77980,7 @@ const GolpeEsp = (() => {
     if (/^(bombagruda|tapete|bombapuxa)$/.test(g)) return Bombas.quemPega(pl, a, b); if (UM.test(g) || g === 'trocasombra' || g === 'aomeio' || (g === 'punho' && b)) return b ? [b] : null; if (g === 'aura') return N(sc, ax, ay, clamp(Number(pl.r) || 3, 1, 8) * c, [a.id]); if (g === 'stomp') return N(sc, ax, ay, cenaG.raioStomp(pl, a) * c, [a.id]);
     if (!num(x) || !num(y)) return null;
     if (g === 'esfera') return N(sc, x, y, (clamp(Number(pl.r) || 3, 2, 6) + 1) * c, [a.id]); if (g === 'soco') return cenaG.noLeque(a, cenaG.leque(a, x, y)); if (g === 'punho') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 6) * 0.8 * c, [a.id]);
+    if (g === 'investida') return K().naLinha(sc, ax, ay, x, y, Math.max(c * 0.8, raio(a)), [a.id]);
     if (g === 'corte') { const s = raio(a), f = K().atePara(sc, ax, ay, clamp(x, s, sc.cols * c - s), clamp(y, s, sc.rows * c - s)); return K().naLinha(sc, ax, ay, f.x, f.y, c * 0.9, [a.id]); }
     if (g === 'soltar') return N(sc, x, y, (0.8 + (a.carga ? a.carga.n : 1) * 0.45) * c, [a.id]); if (g === 'uniao') return N(sc, x, y, clamp(Number(pl.r) || 3, 2, 5) * c, [a.id, pl.al]);
     if (g === 'rasgo') return K().naLinha(sc, pl.x0 != null ? pl.x0 : ax, pl.y0 != null ? pl.y0 : ay, x, y, c * 0.6, [a.id]); if (g === 'divide') { const l = cenaG.linhaDivide(pl, a); return K().naLinha(sc, ...l[0][0], ...l[0][1], c * 0.7, [a.id]); } if (g === 'mao') return cenaG.naMao(pl, a);
@@ -77968,7 +78095,7 @@ const GolpeEsp = (() => {
   let mira = null;      // { g, passos: ['a', 'b', 'p'…], a, b, al, x, y, p (o mouse), … }
   const ativa = () => !!mira, tiraDica = () => { Passos.tira('gesp'); for (const x of document.querySelectorAll('.toast[data-k="gesp"]')) x.remove(); };
   // (lote 463) o passo a passo na tela
-  const PN = { a: 'Quem faz', b: 'O alvo', al: 'Quem ajuda', q: 'De onde vem', p: { regiao: 'O outro canto', atravessar: 'Até onde voa', arrastar: 'Até onde arrasta', corte: 'Onde para', blaster: 'Até onde vai', divide: 'Para onde vai', soco: 'Até onde chega', mao: 'Até onde varre', punho: 'O lugar ou a pessoa', jogapunho: 'Para onde' } };
+  const PN = { a: 'Quem faz', b: 'O alvo', al: 'Quem ajuda', q: 'De onde vem', p: { regiao: 'O outro canto', atravessar: 'Até onde voa', investida: 'Até onde corre', arrastar: 'Até onde arrasta', corte: 'Onde para', blaster: 'Até onde vai', divide: 'Para onde vai', soco: 'Até onde chega', mao: 'Até onde varre', punho: 'O lugar ou a pessoa', jogapunho: 'Para onde' } };
   const dizK = k => (mira.g === 'noar' ? 'Clique em quem pula e acerta o alvo no ar.' : k === 'p' ? DICA.p[mira.g] : (DICA[mira.g] || {})[k] || DICA[k]);
   function aviso() {
     const m = mira, i = m.todos.length - m.passos.length; Passos.mostra('gesp', { tit: m.hab ? m.nm : (DE[m.g] || [0, NOME[m.g] || ''])[1], i, passos: m.todos.map(k => ({ n: k === 'p' ? PN.p[m.g] || 'Onde' : k === 'q' && m.g === 'regiao' ? 'Um canto' : PN[k], d: dizK(k), ok: k === 'q' ? (m.q === 'a' && T(m.a) ? 'Sai de ' + tokName(T(m.a)) : m.q ? 'Começo marcado' : '') : k !== 'p' && T(m[k]) ? tokName(T(m[k])) : '' })),
@@ -78010,7 +78137,7 @@ const GolpeEsp = (() => {
     else if (k === 'q') bola(p.x, p.y, c * 0.3);
     else if (m.g === 'divide' && k === 'p' && o) { for (const q of cenaG.linhaDivide(Object.assign({}, m, { x: p.x, y: p.y }), o)) { ctx.beginPath(); ctx.moveTo(...q[0]); ctx.lineTo(...q[1]); ctx.save(); ctx.setLineDash([]); ctx.lineWidth = c * 1.4; ctx.strokeStyle = 'rgba(255,190,80,0.2)'; ctx.stroke(); ctx.restore(); ctx.stroke(); bola(...q[1], c * 0.3); } if (m.x0 != null) { Passos.canto(ctx, px, m.x0, m.y0, c * 0.3, Passos.VERDE, 4); Passos.nome(ctx, px, m.x0, m.y0 - c * 0.3 - 24 * px, 'Começa aqui', Passos.VERDE); } if (!m.fim) Passos.nome(ctx, px, p.x, p.y + c * 0.3 + 20 * px, 'Termina aqui'); }
     else if (m.g === 'soco' && k === 'p' && o) { const G = cenaG.leque(o, p.x, p.y); ctx.beginPath(); ctx.moveTo(G.x, G.y); ctx.arc(G.x, G.y, G.R, G.an - G.A, G.an + G.A); ctx.closePath(); ctx.fill(); ctx.stroke(); for (const t of cenaG.noLeque(o, G)) bola(...cen(t), raio(t) + 3 * px); Empurrao.rotulo(ctx, px, sc, G.x, G.y, G.x + Math.cos(G.an) * G.R, G.y + Math.sin(G.an) * G.R); }
-    else if (k === 'p' && o) { const [x, y] = cen(o), f = m.g === 'arrastar' || m.g === 'corte' ? K().atePara(sc, x, y, p.x, p.y) : p; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (/^(atravessar|arrastar|jogapunho)$/.test(m.g)) Empurrao.rotulo(ctx, px, sc, x, y, f.x, f.y); if (m.g === 'atravessar') for (const u of paredes(sc, x, y, p.x, p.y).slice(0, MAX)) bola(x + (p.x - x) * u, y + (p.y - y) * u, c * 0.3); bola(f.x, f.y, m.g === 'soltar' ? (0.8 + (T(m.a).carga || { n: 1 }).n * 0.45) * c : m.g === 'esfera' ? (clamp(m.r || 3, 2, 6) + 1) * c : m.g === 'ceu' || m.g === 'uniao' ? (m.r || 3) * c : m.g === 'runas' ? ((m.r || 3) + 4) * c : m.g === 'marionete' ? c * 1.7 : m.g === 'pilar' ? c * 0.9 : m.g === 'soltapetalas' && T(m.a).pet ? (1.2 + T(m.a).pet.n * 0.35) * c : m.g === 'punho' ? (m.r || 3) * 0.8 * c : m.g === 'lamina' ? c * 0.3 : raio(o)); }
+    else if (k === 'p' && o) { const [x, y] = cen(o), f = m.g === 'arrastar' || m.g === 'corte' ? K().atePara(sc, x, y, p.x, p.y) : p; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x, f.y); ctx.stroke(); if (/^(atravessar|arrastar|jogapunho|investida)$/.test(m.g)) Empurrao.rotulo(ctx, px, sc, x, y, f.x, f.y); if (m.g === 'atravessar' || m.g === 'investida') for (const u of paredes(sc, x, y, p.x, p.y).slice(0, MAX)) bola(x + (p.x - x) * u, y + (p.y - y) * u, c * 0.3); bola(f.x, f.y, m.g === 'soltar' ? (0.8 + (T(m.a).carga || { n: 1 }).n * 0.45) * c : m.g === 'esfera' ? (clamp(m.r || 3, 2, 6) + 1) * c : m.g === 'ceu' || m.g === 'uniao' ? (m.r || 3) * c : m.g === 'runas' ? ((m.r || 3) + 4) * c : m.g === 'marionete' ? c * 1.7 : m.g === 'pilar' ? c * 0.9 : m.g === 'soltapetalas' && T(m.a).pet ? (1.2 + T(m.a).pet.n * 0.35) * c : m.g === 'punho' ? (m.r || 3) * 0.8 * c : m.g === 'lamina' ? c * 0.3 : raio(o)); }
     else { const q = Arremesso.pecaEm(sc, p, 'pessoa'); if (q) { bola(q.x, q.y, q.r + 3 * px); Passos.nome(ctx, px, q.x, q.y - q.r - 22 * px, q.nome); } else bola(p.x, p.y, c * 0.25); if (o) { const [x, y] = cen(o); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y); ctx.stroke(); } }
     ctx.restore();
   }
@@ -78215,9 +78342,9 @@ const GolpeArte = (() => {
         else if (GolpeArteMais.passa[s.g]) GolpeArteMais.passa[s.g](x, { s, T0, P, c, a, b, sc, t: n / 1000 });
         else if (s.g === 'impacto') estouro(x, P[0][0], P[0][1], c * s.r, (T0 - (s.n ? 320 : 0)) / (s.ms - (s.n ? 320 : 0)), s.c, c, s.seed);
         else if (s.g === 'alto') { estouro(x, P[0][0], P[0][1] - (s.n ? GolpeEsp.raio(b || a) * 5 : 0), c * 1.1, (T0 - (s.n ? 350 : 220)) / 450, s.c, c, s.seed); if (!s.n && T0 > 220) for (let i = 0; i < 6; i++) { const u = (T0 - 220) / 480, X = P[0][0] + (h1(i, s.seed) - 0.5) * c; x.globalAlpha = 1; x.strokeStyle = i % 2 ? '#ffffff' : s.c; x.lineWidth = c * 0.08; x.beginPath(); x.moveTo(X, P[0][1] - u * c * 1.2); x.lineTo(X, P[0][1] - Math.min(1, u * 1.6) * c * 3); x.stroke(); } }
-        else if (s.g === 'atravessar' || s.g === 'arrastar') {
+        else if (s.g === 'atravessar' || s.g === 'arrastar' || s.g === 'investida') {
           const [p, q] = P, ini = p[2], fim = q[2]; estouro(x, p[0], p[1], c * 1.2, (T0 - ini) / 420, s.c, c, s.seed); const u = Math.max(0, Math.min(1, (T0 - ini) / (fim - ini))), k = s.g === 'atravessar' ? 1 - Math.pow(1 - u, 1.7) : u; if (u > 0 && u < 1) riscos(x, p[0], p[1], q[0], q[1], k, c, s.c, s.seed);
-          if (s.g === 'arrastar' && u > 0) for (let i = 0; i < 10; i++) { const z = i / 10; if (z < k) poeira(x, p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z, (T0 - ini - z * (fim - ini)) / 600, c * 0.7, i + s.seed); }
+          if (s.g !== 'atravessar' && u > 0) for (let i = 0; i < 10; i++) { const z = i / 10; if (z < k) poeira(x, p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z, (T0 - ini - z * (fim - ini)) / 600, c * 0.7, i + s.seed); }
           P.slice(2).forEach((w, i) => { estouro(x, w[0], w[1], c * 1.3, (T0 - w[2]) / 520, '#c9b28e', c, i + s.seed); poeira(x, w[0], w[1], (T0 - w[2]) / 800, c * 1.4, i + 9); }); estouro(x, q[0], q[1], c * 1.5, (T0 - fim) / 600, s.c, c, s.seed + 4);
         }
         else if (s.g === 'corte') {

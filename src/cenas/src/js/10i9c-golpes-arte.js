@@ -88,9 +88,9 @@ const GolpeArte = (() => {
         else if (GolpeArteMais.passa[s.g]) GolpeArteMais.passa[s.g](x, { s, T0, P, c, a, b, sc, t: n / 1000 });
         else if (s.g === 'impacto') estouro(x, P[0][0], P[0][1], c * s.r, (T0 - (s.n ? 320 : 0)) / (s.ms - (s.n ? 320 : 0)), s.c, c, s.seed);
         else if (s.g === 'alto') { estouro(x, P[0][0], P[0][1] - (s.n ? GolpeEsp.raio(b || a) * 5 : 0), c * 1.1, (T0 - (s.n ? 350 : 220)) / 450, s.c, c, s.seed); if (!s.n && T0 > 220) for (let i = 0; i < 6; i++) { const u = (T0 - 220) / 480, X = P[0][0] + (h1(i, s.seed) - 0.5) * c; x.globalAlpha = 1; x.strokeStyle = i % 2 ? '#ffffff' : s.c; x.lineWidth = c * 0.08; x.beginPath(); x.moveTo(X, P[0][1] - u * c * 1.2); x.lineTo(X, P[0][1] - Math.min(1, u * 1.6) * c * 3); x.stroke(); } }
-        else if (s.g === 'atravessar' || s.g === 'arrastar') {
+        else if (s.g === 'atravessar' || s.g === 'arrastar' || s.g === 'investida') {
           const [p, q] = P, ini = p[2], fim = q[2]; estouro(x, p[0], p[1], c * 1.2, (T0 - ini) / 420, s.c, c, s.seed); const u = Math.max(0, Math.min(1, (T0 - ini) / (fim - ini))), k = s.g === 'atravessar' ? 1 - Math.pow(1 - u, 1.7) : u; if (u > 0 && u < 1) riscos(x, p[0], p[1], q[0], q[1], k, c, s.c, s.seed);
-          if (s.g === 'arrastar' && u > 0) for (let i = 0; i < 10; i++) { const z = i / 10; if (z < k) poeira(x, p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z, (T0 - ini - z * (fim - ini)) / 600, c * 0.7, i + s.seed); }
+          if (s.g !== 'atravessar' && u > 0) for (let i = 0; i < 10; i++) { const z = i / 10; if (z < k) poeira(x, p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z, (T0 - ini - z * (fim - ini)) / 600, c * 0.7, i + s.seed); }
           P.slice(2).forEach((w, i) => { estouro(x, w[0], w[1], c * 1.3, (T0 - w[2]) / 520, '#c9b28e', c, i + s.seed); poeira(x, w[0], w[1], (T0 - w[2]) / 800, c * 1.4, i + 9); }); estouro(x, q[0], q[1], c * 1.5, (T0 - fim) / 600, s.c, c, s.seed + 4);
         }
         else if (s.g === 'corte') {

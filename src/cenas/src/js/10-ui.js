@@ -2261,12 +2261,15 @@ const UI = (() => {
     const OPT_T = [['rp', 'RP (tem Mana)'], ['mob', 'Mob (só Vida)']], OPT_L = [['Inimigo', 'Inimigo'], ['Aliado', 'Aliado'], ['Neutro', 'Neutro']];
     const fer = Ferimentos.campoNovo(nome);      // (lote 491) do que ele é feito
     const segTipo = seg('nt-tipo', tipo, OPT_T, v => { tipo = v; acende(segTipo, OPT_T.findIndex(x => x[0] === v)); pinta(); });
+    // (lote 527) já nasce no mundo espiritual, se o mestre quiser
+    let esp = String(t.esp || ''); const segEsp = seg('nt-esp', esp, Mundo.LADOS, v => { esp = v; acende(segEsp, Mundo.LADOS.findIndex(x => x[0] === v)); });
     const segLado = seg('nt-lado', lado, OPT_L, v => { lado = v; acende(segLado, OPT_L.findIndex(x => x[0] === v)); });
     pinta();
     const body = h('div', { class: 'bd nt' },
       h('div', { class: 'nt-top' }, field('Nome', nome, 'stack'), field('Iniciativa', ini, 'stack')),
       field('Lado', segLado, 'stack'),
       field('Tipo', segTipo, 'stack'),
+      field('Existe em', segEsp, 'stack'),
       fer.el,
       h('div', { class: 'nt-top' }, field('Vida (HP)', hp, 'stack'), field('Negativo até', lo, 'stack')),
       meio,
@@ -2282,7 +2285,7 @@ const UI = (() => {
           t.name = nome.value.trim().slice(0, 60) || t.name;
           if (t.name !== antes) t.color = TOKEN_COLORS[hashStr(t.name) % TOKEN_COLORS.length];
           t.ini = clampIni(ini.value);
-          t.lado = lado; fer.poe(t);
+          t.lado = lado; if (esp) t.esp = Number(esp); else delete t.esp; fer.poe(t);
           const v = lerN(hp, 1, 999999), l2 = lerN(lo, 0, 999999);
           t.bars = [cleanBar({ n: vida0.n || 'HP', c: vida0.c || '#d6524b', v, m: v, k: 'bar', on: true, vis: '', lo: l2 })];
           if (tipo === 'mob') for (const b of extras) { const n = String(b.n || '').trim().slice(0, 24); if (n) t.bars.push(cleanBar({ n, c: b.c, v: b.m, m: b.m, k: 'bar', on: true, vis: '' })); }

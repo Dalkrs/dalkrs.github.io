@@ -146,6 +146,19 @@ const FichasExtras = (() => {
     if (x) x.onclick = () => { const antes = pc.img; delete pc.img; save(); render(); aviso('Imagem tirada.', 'Desfazer', () => { pc.img = antes; save(); render(); }); };
   }
 
+  /* ======================= Essência (lote 527) =======================
+     A moeda da Cartomante, debaixo dos lapros. Só um número, mexido à mão como os lapros: nada no site gasta nem dá. */
+  const temEssencia = pc => !!(window.TC.cartas && ((pc.estado && pc.estado.essencia > 0) || (window.FichasCartas && FichasCartas.cartomante(pc))));
+  const essenciaDe = pc => { const v = pc.estado && pc.estado.essencia; return Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, inteiro(v)) : 0; };
+  const htmlEssencia = pc => temEssencia(pc) ? `<label class="f lapros essencia"><span class="eyebrow">Essência</span><span class="ess-fogo" data-ess></span>
+      <input type="text" inputmode="numeric" id="f_essencia" autocomplete="off" value="${essenciaDe(pc)}" title="A Essência da Cartomante. Digite o valor, ou +1 e −1 para somar e subtrair."></label>` : '';
+  function ligarEssencia(host, pc) {
+    const i = q(host, '#f_essencia'); if (!i) return; const f = q(host, '[data-ess]'); if (f) f.replaceChildren(window.TC.cartas.simboloEl('foguinho', 24));
+    const poe = v => { (pc.estado || (pc.estado = {})).essencia = v; save(); };
+    i.onchange = () => { const antes = essenciaDe(pc), r = lerLapros(i.value, antes); if (r && r.total !== antes) { poe(r.total); aviso('Essência: ' + antes + ' → ' + r.total + '.', 'Desfazer', () => { poe(antes); i.value = antes; }); } i.value = essenciaDe(pc); };
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
+  }
+
   /* ======================= Lapros ======================= */
   const MOEDA = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="8" rx="7" ry="3.2"/><path d="M5 8v4c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2V8"/><path d="M5 12v4c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2v-4"/></svg>';
   const laprosDe = pc => { const v = pc.estado && pc.estado.lapros; return Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, inteiro(v)) : 0; };
@@ -2248,7 +2261,7 @@ const FichasExtras = (() => {
   return {
     aviso, janela, confirmarApagar, imagemOk, iniciais, miniatura,
     htmlRetrato, ligarRetrato, guardarImagem,
-    htmlLapros, ligarLapros, laprosDe, lerLapros, MOEDA,
+    htmlEssencia, ligarEssencia, essenciaDe, htmlLapros, ligarLapros, laprosDe, lerLapros, MOEDA,
     painelItens, ligarItens, ajustarARegra, chipsBonus, chipElem, abrirItem, mostrarItem, itemNovo, bonusDoItem, ligarEfeitos, htmlEfeitosEquipados,
     htmlSobrevida, ligarSobrevida, sobrevidaDe,
     ehLivre, tornarLivre, painelAtributosLivre, htmlBotaoModo, ligarAtributos,

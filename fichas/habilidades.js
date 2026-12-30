@@ -254,8 +254,8 @@ window.FichasHabs = (() => {
   const PTS0 = [10, 25, 50];   // (lote 244) Avançado, Supremo, Absoluto
   // (lote 230) o que cada tier quer dizer, nos botões; as condições mais usadas viram botões (as outras, em "Outra…")
   const TIER_NOME = ['', 'fraco', 'médio', 'forte', 'muito forte', 'devastador'];
-  const CONDS_COMUNS = ['veneno', 'fogo', 'gelo', 'sangue', 'atordoado', 'caido', 'lento', 'cego', 'medo', 'provocado', 'protegido', 'inspirado'];
-  const BUFFS = ['protegido', 'escudado', 'abencoado', 'inspirado', 'regeneracao', 'acelerado', 'determinado', 'invisivel', 'oculto', 'escondido', 'voando', 'agigantado', 'defendendo', 'concentrando', 'refletindo'];
+  const CONDS_COMUNS = ['bencao', 'veneno', 'fogo', 'gelo', 'sangue', 'atordoado', 'caido', 'lento', 'cego', 'medo', 'provocado', 'protegido', 'inspirado'];
+  const BUFFS = ['protegido', 'escudado', 'bencao', 'inspirado', 'regen', 'acelerado', 'determinado', 'invisivel', 'oculto', 'escondido', 'voando', 'agigantado', 'defendendo', 'foco', 'refletindo'];
 
   // a cor do que a habilidade pega: 'i' inimigos (vermelho), 'a' aliados (azul), 't' os dois (roxo)
   function corDe(sp) {
@@ -296,7 +296,7 @@ window.FichasHabs = (() => {
     let PS = PS0; const temInv = () => !ACAO && st.ef.has('inv') && !st.inv.clone;
     const passosDeAgora = () => {
       const l = temInv() ? PS0.flatMap(x => (x[0] === 'faz' ? [x].concat(PS_INV) : [x])) : PS0; if (ACAO || (!st.ct && !st.cj)) return l;      // (lote 526) a carta e a combinação ganham uma tela
-      return l.flatMap(x => (x[0] === 'dono' ? [x, st.ct ? ['carta', 'A carta'] : ['combo', 'As cartas dela']] : x[0] === 'graus' && st.ct ? [['graus', 'Raridade']] : [x])).filter(x => x[0] !== 'dono' || !(o5 && (o5.carta || o5.combo)));
+      return l.flatMap(x => (x[0] === 'dono' ? [x, st.ct ? ['carta', 'A carta'] : ['combo', 'As cartas dela']] : x[0] === 'custo' && st.ct ? [['truques', 'Truques'], ['invertida', 'Invertida'], x] : x[0] === 'graus' && st.ct ? [['graus', 'Raridade']] : [x])).filter(x => x[0] !== 'dono' || !(o5 && (o5.carta || o5.combo)));
     };
     const h = Hh.norm(h0 || { nome: '', tipo: 'Ativo', cat: 'classe' });
     const sp0 = h.sp || {};
@@ -339,7 +339,7 @@ window.FichasHabs = (() => {
       const s = { m: st.m, al: st.al, f: st.m === 'volta' ? '' : st.f, r: st.r, q: st.q, mx: st.mx };
       if (st.ef.has('dano')) s.d = st.d;
       if (st.ef.has('cura')) s.cu = st.cu;
-      if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]]);
+      if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]].concat(c[5] > 1 ? ['', c[5]] : []));
       if (st.ef.has('mover')) s.mv = { k: st.mv.k, d: st.mv.d };
       if (st.ef.has('zona')) s.z = Object.assign({ fx: st.z.fx, t: st.z.t }, st.z.r > 0 ? { r: st.z.r } : null, st.z.cor ? { cor: st.z.cor } : null, st.z.sat != null ? { sat: st.z.sat } : null, st.z.bri != null ? { bri: st.z.bri } : null, st.z.f ? { f: st.z.f } : null, st.z.cr && st.z.cr.k ? { cr: { k: st.z.cr.k, d: st.z.cr.d || 1, ate: st.z.cr.ate || 0 } } : null);
       if (st.ef.has('inv')) s.inv = st.inv.clone ? { clone: true, n: st.inv.n, t: st.inv.t } : { nome: st.inv.nome || 'Invocação', cor: st.inv.cor, tam: st.inv.tam, vida: st.inv.vida, n: st.inv.n, t: st.inv.t, dn: st.inv.dn || undefined, imgs: st.inv.imgs && st.inv.imgs.length ? st.inv.imgs.slice(0, 9) : undefined, res: st.inv.res && st.inv.res !== 'sangue' ? st.inv.res : undefined, ch: st.inv.ch || undefined, kit: st.inv.kit && (st.inv.kit.tab || []).some(x => String(x).trim()) ? { n: st.inv.kit.n || 'Itens', tab: st.inv.kit.tab.map(x => String(x).trim()).filter(Boolean).slice(0, 12), r: +st.inv.kit.r || 0, e: +st.inv.kit.e || 0 } : undefined };
@@ -659,30 +659,56 @@ window.FichasHabs = (() => {
     const TIERS_D = [[-2, 'Bem mais fraca'], [-1, 'Mais fraca'], [0, 'Igual'], [1, 'Mais forte'], [2, 'Bem mais forte']];
     const puxaHtml = o => pergunta('Ela também puxa cartas?') + `<div class="wz-chips">${[0, 1, 2, 3].map(n => card('ctpx', String(n), n ? '+' + n : 'Não', '', (o.px || 0) === n)).join('')}</div>`;
     function cartaHtml() {
-      const c = st.ct, i = c.inv;
-      return pergunta('Qual é o desenho dela?', 'Clique num símbolo, ou ponha uma imagem sua: ela vira pixel art sozinha.')
+      const c = st.ct, G = Ca.GRUPOS.includes(st.ctg) ? st.ctg : (Ca.simbolo(c.sb) || [])[2] || Ca.GRUPOS[0], tp = Ca.tipoDe(ler());
+      return pergunta('Qual é o desenho dela?', 'Escolha um grupo e clique num símbolo. Ou ponha uma imagem sua: ela vira pixel art sozinha.')
         + `<div class="wz-linha"><label class="mini primary ct-up">${c.img ? 'Trocar a imagem' : 'Usar uma imagem minha'}<input type="file" accept="image/png,image/jpeg,image/webp" data-ctimg hidden></label>${c.img ? '<button type="button" class="mini danger" data-ctimgx>Tirar a imagem</button>' : ''}</div>`
-        + `<div class="ct-simbs">${Ca.GRUPOS.map(g => `<span class="wz-rot">${e(g)}</span><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === g).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="ctsb" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div>`).join('')}</div>`
+        + `<div class="wz-chips ct-grs">${Ca.GRUPOS.map(g => card('ctg', g, g, '', g === G)).join('')}</div>`
+        + `<div class="ct-simbs"><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === G).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="ctsb" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div></div>`
         + pergunta('De que cor é o fundo?') + `<div class="wz-chips">${Ca.NAIPES.map(n => `<button type="button" class="wz-card ct-np${c.np === n[0] ? ' on' : ''}" data-wz="ctnp" data-v="${n[0]}" aria-pressed="${c.np === n[0]}"><i style="background:${n[3]}"></i><b>${n[1]}</b></button>`).join('')}</div>`
-        + puxaHtml(c)
-        + pergunta('Ela pode sair invertida?', 'De cabeça para baixo, a carta faz algo diferente. Nem sempre é pior.') + `<div class="wz-chips">${card('ctinv', '0', 'Não', 'sai sempre normal', !i)}${card('ctinv', '1', 'Sim', 'na sorte, ao puxar', !!i)}</div>`
-        + (i ? `<div class="wz-sub"><div class="wz-linha">${passoNum('ctch', i.ch || 25, 5, 100, '% de chance de sair invertida')}</div>
-            <span class="wz-rot">O dano ou a cura, invertida</span><div class="wz-chips">${TIERS_D.map(([n, t]) => card('ctd', String(n), t, '', (i.d || 0) === n)).join('')}</div>
+        + pergunta('Que tipo de carta é?', 'Cada tipo tem a sua borda.') + `<div class="ct-tps">${Ca.TIPOS.map(([k, n, d]) => `<button type="button" class="ct-mod${tp === k ? ' on' : ''}" data-wz="cttp" data-v="${k}" aria-pressed="${tp === k}">${Ca.html(Object.assign({}, c, { tp: k }), { px: 64 })}<b>${n}</b><span>${d}</span></button>`).join('')}</div>`
+        + puxaHtml(c);
+    }
+    /* (lote 527) OS TRUQUES: tudo opcional. Liga um, e só então aparecem as perguntas dele */
+    const TRUQUES = [['sc', 'Sacrifica cartas', 'joga fora uma carta da mão ao sair'], ['dz', 'Faz algo se for descartada', ''], ['se', 'Fica melhor se…', 'última da mão, mesma cor, invocação em campo'], ['eq', 'Dá atributos', 'como um equipamento, por um tempo'], ['eco', 'Eco', 'repete a carta de antes, mais fraca'], ['gu', 'Dá para guardar', 'fica fora da mão até a outra rodada']];
+    function truque(k) { const c = st.ct; if (c[k]) delete c[k]; else c[k] = { sc: 1, dz: { px: 1 }, se: [{ s: 'ultima', k: 'tier', n: 1 }], eq: { a: { FOR: 1 }, t: 0 }, eco: 1, gu: 1 }[k]; }
+    function truquesHtml() {
+      const c = st.ct, sub = (k, h) => (c[k] ? `<div class="wz-sub" data-truque="${k}">${h}</div>` : '');
+      return pergunta('Em alguém, tem teste?', 'O teste é o confronto: quem lança contra o alvo.') + `<div class="wz-chips">${card('cttt', '', 'Pergunta na hora', 'quem joga escolhe', !c.tt)}${card('cttt', 's', 'Sempre com teste', '', c.tt === 's')}${card('cttt', 'n', 'Acerta direto', 'sem teste', c.tt === 'n')}</div>`
+        + pergunta('Ela tem algum truque?', 'Pode pular. Clique só no que ela faz.') + `<div class="wz-chips">${TRUQUES.map(([k, n, d]) => card('cttq', k, n, d, !!c[k])).join('')}</div>`
+        + sub('sc', `<span class="wz-rot">Quantas cartas da mão ela sacrifica?</span><div class="wz-chips">${[1, 2, 3].map(n => card('ctsc', String(n), String(n), '', c.sc === n)).join('')}</div><p class="hint">Quem joga escolhe qual vai.</p>`)
+        + sub('dz', `<span class="wz-rot">Quando é descartada, ela…</span><div class="wz-chips">${[0, 1, 2, 3].map(n => card('dzpx', String(n), n ? 'Puxa ' + n : 'Não puxa', '', ((c.dz || {}).px || 0) === n)).join('')}</div><div class="wz-linha">${passoNum('dzmn', (c.dz || {}).mn || 0, 0, 20, 'de Mana que volta', 'nada')}</div>
+            <textarea class="wz-desc" rows="2" data-ctdz maxlength="200" placeholder="Outra coisa, com as suas palavras (opcional)">${e((c.dz || {}).txt || '')}</textarea>`)
+        + sub('se', (c.se || []).map((y, i) => `<div class="wz-cond"><b>${e((Ca.SES.find(z => z[0] === y.s) || [])[1])}</b><button type="button" class="mini danger" data-wz="sex" data-v="${i}" aria-label="Tirar">×</button>
+            <div class="wz-chips">${Ca.GANHOS.map(([k, n]) => card('sek' + i, k, n, '', y.k === k)).join('')}</div>${y.k === 'txt' ? '' : `<div class="wz-linha">${passoNum('sen' + i, y.n || 1, 1, 3, { tier: 'tier a mais', puxa: 'cartas', custo: 'a menos' }[y.k])}</div>`}
+            <input data-ctse="${i}" maxlength="160" value="${e(y.txt || '')}" placeholder="${y.k === 'txt' ? 'O que acontece?' : 'Mais alguma coisa? (opcional)'}" autocomplete="off"></div>`).join('') + ((c.se || []).length < 3 ? `<span class="wz-rot">Mais um caso</span><div class="wz-chips">${Ca.SES.filter(z => !(c.se || []).some(y => y.s === z[0])).map(([k, n]) => card('seadd', k, n, '', false)).join('')}</div>` : ''))
+        + sub('eq', `<span class="wz-rot">Quanto de cada atributo?</span><div class="ct-eq">${Ca.ATRS.map(([k, n]) => passoNum('eq' + k, ((c.eq || {}).a || {})[k] || 0, -99, 999, n)).join('')}</div><div class="wz-linha">${passoNum('eqt', (c.eq || {}).t || 0, 0, 20, 'rodadas', 'a luta toda')}</div><p class="hint">Vale em quem a carta pega: o próprio, um aliado ou uma invocação. Some com o que já tem e sai sozinho no fim.</p>`);
+    }
+    // o lado invertido: só a força muda, ou ele faz outra coisa (montado no próprio criador, numa janela por cima)
+    function montarInv() { const i = st.ct.inv, nm = (st.nome || 'Carta') + ' (invertida)'; editor(null, Hh.norm({ nome: nm, desc: (i.ef && i.ef.desc) || i.txt || '', sp: (i.ef && i.ef.sp) || ler().sp }), novo => { i.ef = { sp: novo.sp || { m: 'si' }, desc: novo.desc || '' }; pintar(); }, false, { acao: true }); }
+    function invertidaHtml() {
+      const c = st.ct, i = c.inv;
+      return pergunta('Ela pode sair invertida?', 'De cabeça para baixo, com a borda vermelha, a carta faz algo diferente. Nem sempre é pior.') + `<div class="wz-chips">${card('ctinv', '0', 'Não', 'sai sempre normal', !i)}${card('ctinv', '1', 'Sim', 'na sorte, ao puxar', !!i)}</div>`
+        + (i ? `<div class="wz-sub"><div class="ct-par">${Ca.html(c, { px: 80 })}${Ca.html(c, { px: 80, inv: 1 })}</div><div class="wz-linha">${passoNum('ctch', i.ch || 25, 5, 100, '% de chance de sair invertida')}</div>
+            <span class="wz-rot">O que muda nela?</span><div class="wz-chips">${card('ctief', '0', 'A mesma coisa', 'com outra força ou outro alvo', !i.ef)}${card('ctief', '1', 'Faz outra coisa', 'você monta o efeito', !!i.ef)}</div>
+            ${i.ef ? `<p class="ct-efr">${e(i.ef.desc || Hh.resumo(Hh.norm({ nome: 'x', sp: i.ef.sp }), 0) || 'Sem efeito no mapa.')}</p><button type="button" class="mini primary" data-wz="ctiefm" data-v="1">Mudar o efeito invertido</button>`
+              : `<span class="wz-rot">O dano ou a cura, invertida</span><div class="wz-chips">${TIERS_D.map(([n, t]) => card('ctd', String(n), t, '', (i.d || 0) === n)).join('')}</div>
             <span class="wz-rot">Quem a área pega, invertida</span><div class="wz-chips">${card('ctq', '', 'Os mesmos', '', !i.q)}${card('ctq', 'i', 'Inimigos', '', i.q === 'i')}${card('ctq', 'a', 'Aliados', '', i.q === 'a')}${card('ctq', 't', 'Todos', '', i.q === 't')}</div>
-            <span class="wz-rot">O que muda, com as suas palavras</span><textarea class="wz-desc" rows="2" data-ctinvt maxlength="300" placeholder="ex.: a torre cai para todos os lados">${e(i.txt || '')}</textarea></div>` : '');
+            <span class="wz-rot">O que muda, com as suas palavras</span><textarea class="wz-desc" rows="2" data-ctinvt maxlength="300" placeholder="ex.: a torre cai para todos os lados">${e(i.txt || '')}</textarea>`}</div>` : '');
     }
     /* A COMBINAÇÃO: de 2 a 4 cartas da mesa */
     function comboHtml() {
       const c = st.cj, l = bibDe().filter(b => b.ct && !b.rasc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
       return pergunta('Quais cartas acendem ela?', 'De 2 a 4. Quando o jogador joga essas cartas, a combinação acende e pode ser usada.')
         + `<div class="ct-seq">${[0, 1, 2, 3].map(i => (c.l[i] ? `<button type="button" class="ct-lug" data-wz="cjx" data-v="${i}" title="Tirar ${e(c.l[i].n)}">${Ca.html(c.l[i], { px: 72 })}<b>${e(c.l[i].n)}</b><small>tirar ×</small></button>` : `<span class="ct-lug vazio">${i < 2 ? 'escolha' : 'opcional'}</span>`)).join(c.o ? '<i class="ct-seta">▸</i>' : '<i class="ct-seta">+</i>')}</div>`
-        + (l.length ? `<span class="wz-rot">As cartas da mesa</span><div class="ct-mods">${l.map(b => `<button type="button" class="ct-mod" data-wz="cjm" data-v="${e(b.id)}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html(b.ct, { px: 58 })}<b>${e(b.nome)}</b></button>`).join('')}</div>` : '<p class="hint">Ainda não há cartas na mesa. Crie as cartas primeiro, na aba Cartas.</p>')
+        + `<div class="wz-chips">${card('cjv', 'm', 'Uma carta certa', '', !/[nt]/.test(st.cjv || ''))}${card('cjv', 'n', 'Qualquer uma de uma cor', '', st.cjv === 'n')}${card('cjv', 't', 'Qualquer uma de um tipo', '', st.cjv === 't')}</div>`
+        + (st.cjv === 'n' ? `<div class="ct-mods">${Ca.NAIPES.map(n => `<button type="button" class="ct-mod" data-wz="cjn" data-v="${n[0]}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html({ sb: 'qualquer', np: n[0] }, { px: 58 })}<b>${n[1]}</b></button>`).join('')}</div>`
+          : st.cjv === 't' ? `<div class="ct-mods">${Ca.TIPOS.map(([k, n]) => `<button type="button" class="ct-mod" data-wz="cjt" data-v="${k}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html({ sb: 'qualquer', np: 'arcano', tp: k }, { px: 58 })}<b>${n}</b></button>`).join('')}</div>` : (l.length ? `<span class="wz-rot">As cartas da mesa</span><div class="ct-mods">${l.map(b => `<button type="button" class="ct-mod" data-wz="cjm" data-v="${e(b.id)}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html(b.ct, { px: 58 })}<b>${e(b.nome)}</b></button>`).join('')}</div>` : '<p class="hint">Ainda não há cartas na mesa. Crie as cartas primeiro, na aba Cartas.</p>'))
         + pergunta('A ordem importa?') + `<div class="wz-chips">${card('cjo', '', 'Não', 'em qualquer ordem', !c.o)}${card('cjo', '1', 'Sim', 'só nessa sequência', !!c.o)}</div>`
         + pergunta('O jogador sabe que ela existe?') + `<div class="wz-chips">${card('cjsg', '', 'Sabe', 'vê quais cartas faltam', !c.sg)}${card('cjsg', '1', 'É secreta', 'só descobre quando acender', !!c.sg)}</div>` + puxaHtml(c);
     }
     function ligarCarta(corpo) {
       Ca.hidratar(corpo);
-      const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; };
+      const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; }; const dz = q(corpo, '[data-ctdz]'); if (dz) dz.oninput = () => { st.ct.dz.txt = dz.value; }; qa(corpo, '[data-ctse]').forEach(i => { i.oninput = () => { st.ct.se[+i.dataset.ctse].txt = i.value; }; });
       const x = q(corpo, '[data-ctimgx]'); if (x) x.onclick = () => { delete st.ct.img; pintar(); };
       const im = q(corpo, '[data-ctimg]'); if (im) im.onchange = async () => {
         const a = im.files && im.files[0]; if (!a) return; if (!/^image\/(png|jpeg|webp)$/.test(a.type || '')) { aviso('Escolha uma imagem PNG, JPG ou WebP.'); return; }
@@ -691,7 +717,7 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-ctmod]').forEach(b => b.onclick = () => { const mo = Ca.ARCANOS[+b.dataset.ctmod]; fechar(); editor(null, Hh.norm(Object.assign(JSON.parse(JSON.stringify(mo)), { vin: st.vin })), aoSalvar, naBib, Object.assign({}, o5, { carta: 1, nova: 1 })); });
     }
     function telaDe(k) {
-      if (k === 'carta') return cartaHtml();
+      if (k === 'carta') return cartaHtml(); if (k === 'truques') return truquesHtml(); if (k === 'invertida') return invertidaHtml();
       if (k === 'combo') return comboHtml();
       if (k === 'nome') return (st.ct && !h0 ? `<div class="wz-modelos"><span class="wz-rot">Começar de um arcano pronto (opcional): ele preenche tudo, e você muda o que quiser.</span><div class="ct-mods">${Ca.ARCANOS.map((a, i) => `<button type="button" class="ct-mod" data-ctmod="${i}" title="${e(a.desc)}">${Ca.html(a.ct, { px: 58 })}<b>${e(a.nome)}</b></button>`).join('')}</div></div>` : !h0 && Hh.MODELOS && !st.cj ? `<div class="wz-modelos"><span class="wz-rot">Começar de um modelo (opcional):</span><div class="wz-chips">${Hh.MODELOS.map((mo, i) => `<button type="button" class="wz-card wz-mod" data-wzmod="${i}">${Hh.iconeSvg(mo.ic, corIc(mo), 16)}<b>${e(mo.nome)}</b></button>`).join('')}</div></div>` : '')
         + pergunta(st.ct ? 'Como a carta se chama?' : st.cj ? 'Como a combinação se chama?' : 'Como ela se chama?', 'O nome e, se quiser, uma frase do que ela faz. Dá para mudar depois.')
@@ -731,7 +757,7 @@ window.FichasHabs = (() => {
           + bloco('cond', `<span class="wz-rot">Quais condições? (clique para marcar)</span>
               <div class="wz-chips">${CONDS_COMUNS.map(k => card('cond', k, (Hh.CONDS.find(x => x[0] === k) || [])[1] || k, '', st.c.some(c => c[0] === k), BUFFS.includes(k) ? 'q-a' : 'q-i')).join('')}</div>
               <label class="f" style="max-width:280px"><span class="eyebrow">Outra…</span><select data-coutra><option value="">— escolha uma outra —</option>${opts(Hh.CONDS.filter(x => !CONDS_COMUNS.includes(x[0]) && !st.c.some(c => c[0] === x[0])), '')}</select></label>
-              ${st.c.map((c, i) => `<div class="wz-cond" data-ci="${i}"><b>${e((Hh.CONDS.find(x => x[0] === c[0]) || [])[1] || c[0])}</b>${passoNum('ct' + i, c[1] || 1, 1, 20, 'por quantos turnos')}
+              ${st.c.map((c, i) => `<div class="wz-cond" data-ci="${i}"><b>${e((Hh.CONDS.find(x => x[0] === c[0]) || [])[1] || c[0])}</b>${passoNum('ct' + i, c[1] || 1, 1, 20, 'por quantos turnos')}${passoNum('cs' + i, c[5] || 1, 1, 99, 'quantos acúmulos')}
                 <button type="button" class="mini danger" data-cx="${i}" aria-label="Tirar">×</button>
                 <details class="wz-det"${c[2] || c[3] === 's' ? ' open' : ''}><summary>Mais detalhes (opcional): teste para escapar, em quem fica</summary><div class="wz-linha">
                   <label class="f"><span class="eyebrow">Teste para escapar</span><select data-ce="${i}">${opts(Hh.TESTES, c[2] || '')}</select></label>
@@ -796,7 +822,7 @@ window.FichasHabs = (() => {
         + (st.ef.has('arm') || st.ef.has('arr') ? '' : `<div class="wz-cards">${Hh.MIRAS.map(([x, n]) => card('mira', x, n, MIRA_TXT[x], st.m === x)).join('')}</div>`)
         + (st.m === 'alvo' || st.m === 'ponto' ? `<div class="wz-linha">${passoNum('al', st.al, 1, 30, 'até quantos hexágonos')}</div>` : '')
         // (lote 461) o que ela pode mirar: gente, o cenário, ou os dois
-        + (st.m === 'alvo' && !st.ef.has('arm') && !st.ef.has('arr') ? pergunta('O que ela pode acertar?') + `<div class="wz-chips">${card('tg', '', 'Só personagens', '', !st.tg)}${card('tg', 'c', 'Só o cenário', 'árvore, pilar, pedra, objeto, parede, casa', st.tg === 'c')}${card('tg', 'd', 'Os dois', 'quem usa escolhe no clique', st.tg === 'd')}</div>` + (st.tg ? `<span class="wz-rot">O que faz no cenário?</span><div class="wz-chips">${card('tc', '', 'Quebra', 'a árvore cai, a parede abre', !st.tc)}${card('tc', 'm', 'Só deixa a marca', 'queima, congela, racha…', st.tc === 'm')}</div>` : '') : '')
+        + (st.m === 'alvo' && !st.ef.has('arm') && !st.ef.has('arr') ? pergunta('O que ela pode acertar?') + `<div class="wz-chips">${card('tg', '', 'Só personagens', '', !st.tg)}${card('tg', 'c', 'Só o cenário', 'árvore, pilar, pedra, objeto, parede, casa', st.tg === 'c')}${card('tg', 'd', 'Os dois', 'quem usa escolhe no clique', st.tg === 'd')}${card('tg', 'l', 'Qualquer ponto', 'mira livre: gente, coisa ou o chão', st.tg === 'l')}</div>` + (st.tg ? `<span class="wz-rot">O que faz no cenário?</span><div class="wz-chips">${card('tc', '', 'Quebra', 'a árvore cai, a parede abre', !st.tc)}${card('tc', 'm', 'Só deixa a marca', 'queima, congela, racha…', st.tc === 'm')}</div>` : '') : '')
         + (st.m !== 'volta' && !st.ef.has('arr') ? pergunta('Pega uma área?') + `<div class="wz-chips">${Hh.FORMAS.map(([x, n]) => card('forma', x, x ? n : 'Não, só um', '', st.f === x)).join('')}</div>` : '')
         + (temArea() ? `<div class="wz-linha">${passoNum('r', st.r, 1, 10, 'tamanho da área')}${passoNum('mx', st.mx, 0, 20, 'até quantos alvos', 'todos')}</div>`
           + pergunta('Quem a área pega?') + `<div class="wz-chips">${Hh.QUEM.map(([x, n]) => card('quem', x, n, '', st.q === x, 'q-' + x)).join('')}</div>` : '')
@@ -953,6 +979,11 @@ window.FichasHabs = (() => {
       if ((mt = /^(od|gs\d)(al|r)$/.exec(k))) { const pre = mt[1], c = mt[2]; return [() => spDepois(pre)[c] || (c === 'al' ? 6 : 1), n => { passoDe(pre).sp[c] = n; }, 1, c === 'al' ? 30 : 10]; }
       if ((mt = /^gc(od|gs\d)_(\d+)$/.exec(k))) { const y = passoDe(mt[1]).c[+mt[2]]; return [() => y[1] || 1, n => { y[1] = n; }, 1, 20]; }
       if ((mt = /^ct(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][1] || 1, n => { st.c[i][1] = n; }, 1, 20]; }
+      if ((mt = /^cs(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][5] || 1, n => { st.c[i][4] = ''; st.c[i][5] = n; }, 1, 99]; }      // (lote 527) os acúmulos
+      if ((mt = /^eq(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM)$/.exec(k))) return [() => (st.ct.eq && st.ct.eq.a[mt[1]]) || 0, n => { const a = (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).a; if (n) a[mt[1]] = n; else delete a[mt[1]]; }, -99, 999];
+      if (k === 'eqt') return [() => (st.ct.eq && st.ct.eq.t) || 0, n => { (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).t = n; }, 0, 20];
+      if (k === 'dzmn') return [() => (st.ct.dz && st.ct.dz.mn) || 0, n => { st.ct.dz.mn = n; }, 0, 20];
+      if ((mt = /^sen(\d)$/.exec(k))) return [() => (st.ct.se[+mt[1]] || {}).n || 1, n => { st.ct.se[+mt[1]].n = n; }, 1, 3];
       if ((mt = /^gp(\d)$/.exec(k))) { const i = +mt[1]; return [() => st.graus[i].pts, n => { st.graus[i].pts = n; }, i ? st.graus[i - 1].pts + 1 : 1, 100000]; }
       if ((mt = /^g(\d)(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
       if ((mt = /^o(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
@@ -972,9 +1003,13 @@ window.FichasHabs = (() => {
         else if (g === 'vin') { st.vin = val; if (!Ca.ehCartomante(val)) { st.ct = null; st.cj = null; } }
         else if (g === 'ctk') { st.ct = val === 'carta' ? st.ct || { sb: 'estrela', np: 'arcano' } : null; st.cj = val === 'combo' ? st.cj || { l: [] } : null; }      // (lote 526)
         else if (g === 'ctsb') { st.ct.sb = val; delete st.ct.img; } else if (g === 'ctnp') st.ct.np = val; else if (g === 'ctpx') (st.ct || st.cj).px = +val;
-        else if (g === 'ctinv') { if (val === '1') st.ct.inv = st.ct.inv || { ch: 25, d: 0 }; else delete st.ct.inv; } else if (g === 'ctd') st.ct.inv.d = +val; else if (g === 'ctq') { if (val) st.ct.inv.q = val; else delete st.ct.inv.q; }
+        else if (g === 'ctinv') { if (val === '1') st.ct.inv = st.ct.inv || { ch: 25, d: 0 }; else delete st.ct.inv; } else if (g === 'cttp') { if (val) st.ct.tp = val; else delete st.ct.tp; } else if (g === 'ctg') st.ctg = val; else if (g === 'cttt') { if (val) st.ct.tt = val; else delete st.ct.tt; } else if (g === 'cttq') truque(val);      // (lote 527)
+        else if (g === 'ctsc') st.ct.sc = +val; else if (g === 'dzpx') st.ct.dz.px = +val; else if (g === 'seadd') st.ct.se = (st.ct.se || []).concat([{ s: val, k: 'tier', n: 1 }]).slice(0, 3); else if (g === 'sex') st.ct.se.splice(+val, 1); else if (/^sek\d$/.test(g)) st.ct.se[+g[3]].k = val;
+        else if (g === 'ctief') { if (val === '1') { if (!st.ct.inv.ef) return montarInv(); } else delete st.ct.inv.ef; } else if (g === 'ctiefm') return montarInv();
+        else if (g === 'cjv') st.cjv = val; else if (g === 'cjn' && st.cj.l.length < 4) st.cj.l.push(Ca.normCasa({ k: 'n', np: val })); else if (g === 'cjt' && st.cj.l.length < 4) st.cj.l.push(Ca.normCasa({ k: 't', tp: val }));
+        else if (g === 'ctd') st.ct.inv.d = +val; else if (g === 'ctq') { if (val) st.ct.inv.q = val; else delete st.ct.inv.q; }
         else if (g === 'cjo') { if (val) st.cj.o = 1; else delete st.cj.o; } else if (g === 'cjsg') { if (val) st.cj.sg = 1; else delete st.cj.sg; } else if (g === 'cjx') st.cj.l.splice(+val, 1);
-        else if (g === 'cjm') { const mo = bibDe().find(b => b.id === val); if (mo && st.cj.l.length < 4) st.cj.l.push({ m: mo.id, n: mo.nome, sb: mo.ct.sb, np: mo.ct.np, img: mo.ct.img }); }
+        else if (g === 'cjm') { const mo = bibDe().find(b => b.id === val); if (mo && st.cj.l.length < 4) st.cj.l.push({ m: mo.id, n: mo.nome, sb: mo.ct.sb, np: mo.ct.np, img: mo.ct.img, tp: Ca.tipoDe(mo) || undefined }); }
         else if (g === 'ef') { if (st.ef.has(val)) st.ef.delete(val); else st.ef.add(val); if (val === 'cura' && st.ef.has('cura') && !st.ef.has('dano') && !temArea()) st.q = 'a'; if (val === 'inv' && ACAO) st.inv.clone = true;
           if (val === 'arm' && st.ef.has('arm')) { st.m = 'ponto'; miraTocada = true; st.ef.delete('inv'); if (st.f === 'line' || st.f === 'cone') st.f = ''; } if (val === 'inv' && st.ef.has('inv')) { st.ef.delete('arm'); st.ef.delete('arr'); } if (val === 'arr' && st.ef.has('arr')) { st.m = 'ponto'; st.f = ''; miraTocada = true; st.ef.delete('inv'); st.ef.delete('arm'); } if (val === 'arm') st.ef.delete('arr');
           if (val === 'ge' && st.ef.has('ge')) { for (const x of ['arr', 'arm', 'inv']) st.ef.delete(x); st.f = ''; miraTocada = true; if (st.al < 10) st.al = 10; } if (val !== 'ge' && ['arr', 'arm', 'inv'].includes(val) && st.ef.has(val)) st.ef.delete('ge'); }

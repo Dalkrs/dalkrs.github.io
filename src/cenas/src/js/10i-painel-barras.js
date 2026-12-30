@@ -129,7 +129,7 @@ const PainelBarras = (() => {
       if (raca && h.custo && h.custo.b && String(h.custo.b).toLowerCase() === 'mana') continue;   // (a de raça que gasta Mana fica na Mana)
       // (lote 302) a habilidade da forma: só aparece com o personagem transformado nela
       if (h.forma && norma(h.forma) !== formaAgora) continue;
-      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk }; if (h.ct || h.cj) marcas.oculta = true;      // (lote 526) as cartas ficam na mão, não na lista
+      const marcas = { tipo: h.tipo, cat: h.cat, m: h.m, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', vin: h.vin, mk: h.mk, classe: h.cat === 'classe' && h.vin ? h.vin : (def.id === 'mana' ? 'Outras' : undefined), el: h.el, td: h.td, proib: !!h.proib, man: h.man || 0, an: h.an, ic: h.ic, gat: h.gat, combo: h.combo, rec: h.rec, rc: h.rc, req: h.req, reqOk: h.reqOk }; if (h.ct || h.cj) marcas.oculta = true; if (h.ct) { marcas.ctt = h.ct.tt || '?'; if (h.cv) marcas.cv = h.cv; }      // (lote 526) as cartas ficam na mão, não na lista
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
       const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
@@ -211,7 +211,7 @@ const PainelBarras = (() => {
       const doTok = (t.bars || []).map(x => String((x && x.n) || '').trim().toLowerCase()), tem = n => { n = String(n || '').trim().toLowerCase(); return nomes.includes(n) || doTok.includes(n); };
       const precisa = h.custo && h.custo.b && (h.custo.v || h.custo.mais) ? [h.custo.b].concat((h.custo.mais || []).map(m => m.b)) : [];
       const semBarra = h.tipo !== 'Passivo' && precisa.length && !precisa.some(tem) ? 'Falta a barra ' + precisa.join(' ou ') : h.nt || h.ct || h.cj ? travaDe({ nt: h.nt, ct: h.ct, cj: h.cj, id: h.id }, ctxRec(), t.char) : '';
-      out.push({ oculta: h.tipo !== 'Passivo' && !!(h.ct || h.cj), m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null });
+      out.push({ oculta: h.tipo !== 'Passivo' && !!(h.ct || h.cj), m: h.m, cat: h.cat, el: h.el, vin: h.vin, exk: h.sp && h.sp.ex ? h.sp.ex.k : '', id: h.id, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), desc: h.desc, tipo: h.tipo === 'Reativo' ? 'Reação' : h.tipo === 'Passivo' ? 'Passiva' : 'Ativa', custo, usar: h.tipo !== 'Passivo' && !semBarra, falta: semBarra, sp: h.sp, hid: h.id, ed: !!h.sp || h.grau != null, ...(h.ct ? { ctt: h.ct.tt || '?', cv: h.cv } : null) });
       if (h.od) out.push({ id: 'od:' + h.id, nome: '⚡ ' + h.nome + ' · Overdrive', desc: (h.od.txt || '') + (h.od.cheio ? '' : ' (enche com o uso: ' + h.od.v + ' de ' + h.od.max + ')'), tipo: 'Ativa',
         custo: h.od.custo && h.od.custo.v ? h.od.custo.v + ' de ' + h.od.custo.b : '', usar: h.od.cheio && !semBarra, falta: h.od.cheio ? semBarra : 'enchendo', sp: h.od.sp, hid: h.id, ed: true, od: true });
     }
@@ -229,7 +229,7 @@ const PainelBarras = (() => {
       if (u.ed) ator.depoisDeHab(u);
       publicarLinhas(ator, t);
     };
-    if (u.sp && typeof HabAcao !== 'undefined' && HabAcao.comecar(ator, t, { v: 1e9 }, { id: 'ed:' + u.hid, nome: u.nome, desc: u.desc, sp: u.sp, custo: 0 }, fazer)) {
+    if (u.sp && typeof HabAcao !== 'undefined' && HabAcao.comecar(ator, t, { v: 1e9 }, { id: 'ed:' + u.hid, nome: u.nome, desc: u.desc, sp: u.sp, custo: 0, ctt: u.ctt, cv: u.cv }, fazer)) {
       ator.avisoU = u.sp.m === 'alvo' || u.sp.m === 'ponto' ? `${u.nome}: escolha no mapa.` : `${u.nome}: feito no mapa.`; ator.avisoBom = true; return;
     }
     fazer();
@@ -565,6 +565,8 @@ const PainelBarras = (() => {
     fazer();
     return true;
   }
+  // (lote 527) devolve Mana (o descarte de uma carta) → quanto entrou
+  function devolveMana(tokId, n) { const t = Store.get('tokens', tokId), a = t && atorDe(t), b = a && a.barras.find(x => x.def.id === 'mana'); if (!b) return 0; const v0 = b.v; antesDeMexer(a); b.v = Math.min(b.max, b.v + n); gravar(a); render(); return b.v - v0; }
   // (lote 505) a música lançada pela partitura: o mesmo caminho do painel
   function lancarHab(tokId, hid) {
     const t = Store.get('tokens', tokId), a = t && atorDe(t); if (!a) return false;
@@ -978,7 +980,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { lancarHab, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { lancarHab, devolveMana, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

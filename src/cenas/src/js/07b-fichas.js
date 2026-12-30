@@ -1199,22 +1199,43 @@ const Fichas = (() => {
   // (lote 526) o que a mesa vê das cartas: as jogadas nesta luta e a última (nunca a mão)
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
-    const f = h => Object.assign({}, h.ct, { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
+    const f = h => Object.assign({}, C.face(h), { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
     return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
     const C = window.TC && window.TC.cartas, l = get(charId); if (!C || !l || !l.ficha) return null; const it = C.naMao(l.ficha);
-    return { f: l.ficha, s: C.ler(l.ficha, l.estado, ctx, charId), item: it ? { id: it.id, nome: String(it.nome || 'Baralho') } : null, bar: C.barDe(l.ficha), n: C.cartasDe(l.ficha).length, eh: ehClasse(l, 'cartomante'), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
+    return { f: l.ficha, s: C.ler(l.ficha, l.estado, ctx, charId), item: it ? { id: it.id, nome: String(it.nome || 'Baralho') } : null, bar: C.barDe(l.ficha), n: C.cartasDe(l.ficha).length, inv: temInv(charId), eh: ehClasse(l, 'cartomante'), pode: papel === 'mestre' || (!!eu && l.dono_id === eu) };
   }
   const ehClasse = (l, nome) => { const a = l && l.skills && Array.isArray(l.skills.arvores) ? l.skills.arvores : [], q = v => String(v || '').toLowerCase().includes(nome); return a.some(id => q(id) || q((arvore(id) || {}).nome)); };
+  // (lote 527) há uma invocação deste personagem em campo?
+  const temInv = charId => { const sc = Store.scene(); return !!sc && sc.tokens.some(t => { if (!t.inv) return false; const d = t.inv.de && sc.tokens.find(x => x.id === t.inv.de); return (d && d.char === charId) || t.inv.pc === charId; }); };
+  // o que a carta é agora: { v: invertida, d: tiers a mais, c: custo a menos, p: puxa a mais, e: de quem é o Eco }
+  function cartaAgora(l, s, x, charId, inv) { const C = window.TC.cartas, v = x.ct.inv && inv ? 1 : 0, g = C.ganhos(l.ficha, s, x, { inv: temInv(charId) }), e = x.ct.eco ? C.ecoDe(l.ficha, s) : null; return Object.assign({ v, d: g.d, c: g.c, p: g.p, on: g.on }, e ? { e: e.id } : null); }
+  const cvOk = v => (v && typeof v === 'object' ? { v: v.v ? 1 : 0, d: clamp(Math.round(Number(v.d)) || 0, 0, 4), c: clamp(Math.round(Number(v.c)) || 0, 0, 9), e: typeof v.e === 'string' ? v.e.slice(0, 40) : null } : null);
+  /* (lote 527) a carta de equipamento: soma na ficha (estado.tmp) ou, na invocação, nos atributos do token (t.atr). Sai sozinha no fim
+     do prazo ou da luta (vencerCartas, no aparelho do mestre) */
+  function equiparCarta(tokId, nome, eq) {
+    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
+    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return true; }
+    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return true;
+  }
+  function vencerCartas() {
+    const sc = Store.scene(); if (papel !== 'mestre' || !sc || !P) return; const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, r = (tn && tn.round) || 1, foi = q => q && (q.cb || null) !== cb || (q && q.ate && r >= q.ate), fora = [];
+    for (const t of sc.tokens) {
+      if (t.eqc && t.eqc.some(foi)) { const atr = Object.assign({}, t.atr || {}); for (const q of t.eqc.filter(foi)) { for (const k in q.a) { atr[k] = (Number(atr[k]) || 0) - q.a[k]; if (!atr[k]) delete atr[k]; } fora.push(q.n + ' (' + tokName(t) + ')'); } const fica = t.eqc.filter(q => !foi(q)); Store.upd('tokens', t.id, { atr: Object.keys(atr).length ? atr : undefined, eqc: fica.length ? fica : undefined }); }
+      const l = t.char && !t.inv ? get(t.char) : null, tmp = l && l.estado && l.estado.tmp; if (!tmp || typeof tmp !== 'object') continue; const ids = Object.keys(tmp).filter(i => tmp[i] && tmp[i].cq && foi(tmp[i].cq)); if (!ids.length) continue;
+      const novo = Object.assign({}, tmp); for (const i of ids) { const n = novo[i].n + ' (' + tokName(t) + ')'; if (!fora.includes(n)) fora.push(n); delete novo[i]; } P.gravar(t.char, { estado: Object.assign({}, l.estado, { tmp: novo }) }); syncAll(t.char);
+    }
+    if (fora.length) UI.toast('Acabou o equipamento da carta: ' + fora.join(', ') + '.', { key: 'cartas-eq', long: true });
+  }
   function gravarCartas(charId, s) { const l = get(charId); if (!P || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return false; P.gravar(charId, { estado: Object.assign({}, l.estado || {}, { ct: s }) }); if (on) syncAll(charId); return true; }
   function darBaralho(charId, nome, bar) {
     const l = get(charId), C = window.TC && window.TC.cartas; if (!P || !l || papel !== 'mestre' || !C) return null; const id = uid('it'), bonus = {}; for (const x of R().ATRIBS || []) bonus[x.k] = 0;
     P.gravar(charId, { ficha: Object.assign({}, l.ficha, { itens: (Array.isArray(l.ficha.itens) ? l.ficha.itens : []).concat([{ id, nome: String(nome).slice(0, 60), tipo: 'baralho', troca: 'Baralho', equipado: true, bonus, bar: C.baralho(bar) }]) }) }); syncAll(charId);
     return { id, desfazer: () => { const a = get(charId); if (a && Array.isArray(a.ficha.itens)) { P.gravar(charId, { ficha: Object.assign({}, a.ficha, { itens: a.ficha.itens.filter(x => !x || x.id !== id) }) }); syncAll(charId); } } };
   }
-  function habilidades(charId) {
+  function habilidades(charId, forca) {      // (lote 527) forca: { habilidade: como a carta saiu }, no pedido do jogador
     const l = get(charId), R0 = R();
     const lista = l && l.ficha && Array.isArray(l.ficha.habilidades) ? l.ficha.habilidades : [];
     if (!lista.length) return [];
@@ -1239,7 +1260,7 @@ const Fichas = (() => {
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
-          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; if (sct && x.ct.inv && MaoCartas.invDe(charId, sct, x.id)) { o.sp = window.TC.cartas.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; } }
+          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
@@ -1251,6 +1272,15 @@ const Fichas = (() => {
   }
   /* (lote 225) Um uso de uma habilidade do editor: +1 ponto de uso (e o Overdrive enche; se foi o Overdrive, ele zera).
      Grava no estado da ficha (estado.hab), como o painel grava as barras. → { subiu (o grau novo) } | null */
+  function cartaNoPonto(o, x, l, sct, charId, cv, todas) {
+    const C = window.TC.cartas, Hb = window.TC.habilidades, naMao = sct && sct.m.some(y => y[0] === x.id); if (!cv && sct) cv = naMao ? cartaAgora(l, sct, x, charId, MaoCartas.invDe(charId, sct, x.id)) : sct.i && sct.i.h === x.id ? cvOk(sct.i.cv || { v: sct.i.v }) : null; if (!cv) { if (x.ct.eq) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq }); return; }
+    o.cv = cv; const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
+    if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
+    if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
+    if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
+    if (cv.d && o.sp && (o.sp.d || o.sp.cu)) { o.sp = JSON.parse(JSON.stringify(o.sp)); if (o.sp.d) o.sp.d = Math.min(5, o.sp.d + cv.d); if (o.sp.cu) o.sp.cu = Math.min(5, o.sp.cu + cv.d); }
+    if (cv.c && o.custo && o.custo.v) o.custo = Object.assign({}, o.custo, { v: Math.max(0, o.custo.v - cv.c) }, o.custo.ate ? { ate: Math.max(1, o.custo.ate - cv.c) } : null);
+  }
   function usoHab(charId, hid, od, ctx) {
     const l = get(charId), Hb = window.TC && window.TC.habilidades;
     if (!P || !Hb || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null;
@@ -1259,7 +1289,7 @@ const Fichas = (() => {
     const e = l.estado || {}, est = Object.assign({}, e), hab = Object.assign({}, e.hab && typeof e.hab === 'object' ? e.hab : {});
     const r = Hb.usar(h, Hb.prog(e, hid), !!od);
     hab[hid] = { u: r.u, o: r.o }; est.hab = hab;
-    { const C = window.TC.cartas; if ((h.ct || h.cj) && C && ctx) { const s = C.ler(l.ficha, e, ctx, charId), v = h.ct && MaoCartas.invDe(charId, s, hid) ? 1 : 0; est.ct = Object.assign(h.ct ? C.jogar(l.ficha, s, h, v, charId) : C.combinar(l.ficha, s, h, charId), { i: { i: uid('c'), h: hid, v } }); MaoCartas.escolha.delete(charId); } }      // (lote 526) a carta sai da mão; a combinação gasta a tiragem
+    { const C = window.TC.cartas; if ((h.ct || h.cj) && C && ctx) { const s = C.ler(l.ficha, e, ctx, charId), v = h.ct && MaoCartas.invDe(charId, s, hid) ? 1 : 0, cv = h.ct ? cartaAgora(l, s, h, charId, v) : null, esc = MaoCartas.escolha.get(charId); est.ct = Object.assign(h.ct ? C.jogar(l.ficha, s, h, v, charId, { sac: (esc && esc[2]) || [], p: cv.p }) : C.combinar(l.ficha, s, h, charId), { i: Object.assign({ i: uid('c'), h: hid, v }, cv ? { cv: cvOk(cv) } : null) }); MaoCartas.escolha.delete(charId); } }      // (lote 526) a carta sai da mão; a combinação gasta a tiragem
     { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const s = Mu.ler(e, ctx), m = s.l.length === h.nt.length ? s.l.join('') : h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, s), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
@@ -1347,7 +1377,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
