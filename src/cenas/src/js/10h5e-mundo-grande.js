@@ -149,7 +149,7 @@ const MundoGrande = (() => {
   // cria o mundo: a janela em volta do pedaço (cx, cy). o: { nome, NX, NY, P, Q, w, h, s, f, base: o que mais a cena leva }
   async function cria(o) {
     await Pacotes.ger(); const g = { v: 1, m: uid('mu'), P: o.P || 78, Q: o.Q || 64, NX: o.NX, NY: o.NY, w: Math.min(o.NX, o.w || 3), h: Math.min(o.NY, o.h || 3), s: o.s || 1 + Math.floor(Math.random() * 2147480000), f: o.f }; g.x0 = g.ix = clamp((o.cx || 0) - (g.w >> 1), 0, g.NX - g.w); g.y0 = g.iy = clamp((o.cy || 0) - (g.h >> 1), 0, g.NY - g.h);
-    const sc = newScene(o.nome || 'Mundo'); Object.assign(sc, o.base || {}); sc.gm = g; const ps = []; for (let y = g.y0; y < g.y0 + g.h; y++) for (let x = g.x0; x < g.x0 + g.w; x++) { if (o.passo) o.passo(ps.length / (g.w * g.h)); ps.push(await traz(sc, x, y)); await new Promise(r => setTimeout(r, 0)); }
+    const sc = newScene(o.nome || 'Mundo'); if (typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(o.id) && !Store.S.scenes[o.id]) sc.id = o.id; Object.assign(sc, o.base || {}); sc.gm = g; const ps = []; for (let y = g.y0; y < g.y0 + g.h; y++) for (let x = g.x0; x < g.x0 + g.w; x++) { if (o.passo) o.passo(ps.length / (g.w * g.h)); ps.push(await traz(sc, x, y)); await new Promise(r => setTimeout(r, 0)); }
     monta(sc, ps); normalizeScene(sc); Store.addScene(sc); Persist.scene(sc.id); Persist.meta(); return sc;
   }
 

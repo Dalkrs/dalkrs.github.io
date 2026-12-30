@@ -18,6 +18,7 @@ const { start, checker } = require('./lib'), { contas, entrar, loginTela, criarM
     // anda pela avenida até o outro bairro
     await B.evaluate(id => { const S = __tc.Store, sc = S.scene(), k = S.get('tokens', id); S.tx('a', () => S.upd('tokens', id, { x: k.x + 112 * 64 })); }, dain); ok(await ate(() => B.evaluate(() => { const m = __tc.Store.scene().cm; return m && m.W === 2 && m.b.filter(Boolean).length === 2; })), 'andou: o mapa dele cresceu para dois bairros'); ok(await ate(() => B.evaluate(() => __tc.Store.scene().gm.x0 === 1), 90000), 'e a janela andou'); await w(800, J); await B.locator('#cidadeBtn').click(); await w(400, J); await foto(J, '3'); await J.keyboard.press('Escape');
     await w(3000, J); ok((await B.evaluate(id => { const t = __tc.Store.get('tokens', id); return (t.x - App.view.x) * App.view.z; }, dain)) > 0, 'o token continua na tela dele'); await foto(J, '4');
+    const gB = await B.evaluate(() => __tc.Store.scene().tokens.filter(t => /^(Morador|Moradora|Guarda|Mercador)$/.test(t.name))), gC = await C.evaluate(() => Gente.lista(__tc.Store.scene()).length); ok(gB.length > 5 && gC > 20 && !gB.some(t => t.notes), 'os moradores chegam ao jogador, sem as notas: ' + gB.length + ' | ' + gC);
     // o mestre entra numa casa: o interior nasce do tipo certo
     const casa = await C.evaluate(() => { const e = __tc.Store.scene().tokens.find(t => t.prop === 'entrada' && t.gera && t.gera.t === 'taverna'); return e && [e.id, e.gera.t]; }); ok(casa, 'há tavernas com entrada');
   } finally { end(); await t.stop(); }

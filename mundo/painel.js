@@ -1720,7 +1720,8 @@
         { dica: 'Para onde este marcador leva: dois cliques nele (ou o botão "Abrir") abrem a cena, o outro mapa ou o acampamento.' }),
       o.liga ? linha(botaoLiga(o)) : null,
       // (lote 7, parte 4b) sem atalho, o lugar que o ícone é (cidade, vila, ponte, floresta, montanha) pode ser gerado
-      !o.liga && naCasca() && lugarDoIcone(o) ? h('div', { class: 'row' }, botao('Gerar este lugar…', () => gerarLugar(o), { c: 'sm', k: 'o:' + id + ':gerar', title: 'Abre a janela "Gerar um lugar" das Cenas, já preenchida (o terreno, a hora, o clima e o estilo daqui); ao criar, este marcador fica ligado à cena' })) : null,
+      !o.liga && naCasca() && lugarDoIcone(o) ? h('div', { class: 'row' }, botao('Gerar este lugar…', () => gerarLugar(o), { c: 'sm', k: 'o:' + id + ':gerar', title: 'Abre a janela "Gerar um lugar" das Cenas, já preenchida (o terreno, a hora, o clima e o estilo daqui); ao criar, este marcador fica ligado à cena' }), ehCidade(o) ? botaoCidade(o) : null) : null,
+      o.liga && aGerar(o) && ehCidade(o) ? h('div', { class: 'row' }, botaoCidade(o)) : null,      // (lote 536)
       // (lote 18) o ninho, a ruína e a masmorra: a arena do chefe (uma cena à parte; o marcador não muda)
       naCasca() && ARENA_DO_ICONE[o.ic] && App.podeEditar() ? h('div', { class: 'row' }, botao('Gerar a arena do chefe…', () => gerarArena(o), { c: 'sm', k: 'o:' + id + ':arena', title: 'Abre a janela "Gerar um lugar" das Cenas na aba Arena: a luta com o chefe deste lugar, com as fases prontas' })) : null);
   }
@@ -2016,14 +2017,25 @@
     const nome = (o.nome || '').trim();
     return TC.ponte.ir('cenas', { gerar: Object.assign({ lugar: 'arena', op: { tipo } }, comum(m, o.x, o.y), nome ? { nome: nome + ' — a arena do chefe' } : null) });
   }
+  /* (lote 536) a cidade grande, planejada bairro por bairro (a janela "Planejar a cidade" das Cenas): o marcador fica ligado à cena que
+     vai nascer; o terreno, o rio, o mar e a hora vêm do hexágono */
+  const ehCidade = o => !!o && o.k === 'm' && (o.ic === 'cidade' || o.ic === 'porto');
+  const botaoCidade = o => botao('Planejar uma cidade grande…', () => planejarCidade(o), { c: 'sm', k: 'o:' + o.id + ':planeja', title: 'Abre a janela "Planejar a cidade" das Cenas, com o terreno, o rio e o mar daqui; ao criar, este marcador leva à cidade' });
+  function planejarCidade(o) {
+    const m = App.mapa; if (!m || !ehCidade(o) || !naCasca() || !App.podeEditar()) return false; const id = ligaNova(o); if (!id) return false;
+    const hx = doHexagono(m, o.x, o.y, { marcador: o.id }), hex = hx && hx.hex, ter = terrenoNoPonto(m, o.x, o.y), nome = (o.nome || '').trim(), v = { n: 0, s: 0, l: 0, o: 0 }; let rio = '', mar = '';
+    if (hex) { for (const d in hex.viz || {}) if (hex.viz[d] === 'agua') for (const k of d) if (k in v) v[k] += d.length === 1 ? 2 : 1; const melhor = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; if (v[melhor]) mar = melhor; const r = (hex.rios || [])[0]; if (r) { const a = r.pts[0], b = r.pts[r.pts.length - 1]; rio = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'lo' : 'ns'; } }
+    return TC.ponte.ir('cenas', { cena: id, cidade: Object.assign({ te: VILA_DA_TEX[(ter && ter.tex) || ''] || 'campo', rio, mar, hora: comum(m, o.x, o.y).hora }, nome ? { nome } : null) });
+  }
+  // o id da cena a que o marcador vai ficar ligado (o que ele já tem, ou um novo: um passo de desfazer)
+  function ligaNova(o) {
+    let id = o.liga && o.liga.t === 'cena' ? o.liga.id : null; if (id) return id; id = 'cena_mundo_' + Math.random().toString(36).slice(2, 10);
+    return mudarObj(o.id, o.k === 'e' ? 'ligar o evento à cena gerada' : 'ligar o marcador à cena gerada', x => { x.liga = { t: 'cena', id, nome: (x.nome || '').trim() }; }) === false ? null : id;
+  }
   function gerarLugar(o) {
     const m = App.mapa, def = lugarDoIcone(o);
     if (!m || !def || !naCasca() || !App.podeEditar()) return false;
-    let id = o.liga && o.liga.t === 'cena' ? o.liga.id : null;
-    if (!id) {
-      id = 'cena_mundo_' + Math.random().toString(36).slice(2, 10);
-      if (mudarObj(o.id, o.k === 'e' ? 'ligar o evento à cena gerada' : 'ligar o marcador à cena gerada', x => { x.liga = { t: 'cena', id, nome: (x.nome || '').trim() }; }) === false) return false;
-    }
+    const id = ligaNova(o); if (!id) return false;
     const op = Object.assign({}, def.op || null);
     if (def.lugar === 'encontro') op.caminho = camDoHex(doHexagono(m, o.x, o.y));
     else { const ter = terrenoNoPonto(m, o.x, o.y); op.terreno = VILA_DA_TEX[(ter && ter.tex) || ''] || 'campo'; }

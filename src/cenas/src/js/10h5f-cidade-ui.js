@@ -10,7 +10,7 @@ const CidadeUI = (() => {
   const TEXTO = { palacio: 'murado, com torres', praca: 'fonte, bancos e árvores', mercado: 'poço e barracas', catedral: 'com cúpula e duas torres', guilda: 'com quadro de missões', taverna: 'para beber e ouvir', quartel: 'com pátio de treino', cadeia: 'murada, com a forca', biblioteca: 'com cúpula', torreMago: 'a torre alta', arena: 'com arquibancada', forja: 'fumaça e bigorna', banhos: 'as termas', enfermaria: 'para curar', apartamentos: 'corredor e portas', quartos: 'corredor e quartos', noturna: 'da luz vermelha', parque: 'com lago e caminho', capela: 'com túmulos', bueiro: 'desce para o esgoto' };
   const COR_L = { palacio: '#ffd24a', praca: '#7fc8ff', mercado: '#ff9a3a', catedral: '#e8e2ff', guilda: '#c9775a', taverna: '#e0a04a', quartel: '#e0504a', cadeia: '#8a8a98', biblioteca: '#73afa4', torreMago: '#a878e8', arena: '#e6b06a', forja: '#ff7a3a', banhos: '#5fd4e6', enfermaria: '#ff8a9a', apartamentos: '#b0aabc', quartos: '#b0aabc', noturna: '#ff5a7a', parque: '#6fd06a', capela: '#cfd6c8', bueiro: '#6a7a5a' };
   let P = null, vivo = null, raiz = null, tela = 0, hist = [], tinta = 'residencial', modo = 'pintar', sepT = '', lugT = 'praca', sel = null, selL = null, dica = '', ult = null, perto = null, hora = 'dia';
-  const guarda = () => { if (!vivo) try { localStorage.setItem(CH, JSON.stringify({ P, tela, hora })); } catch (e) { /* cheio: fica só na janela */ } };
+  const guarda = () => { if (!vivo && !idNovo) try { localStorage.setItem(CH, JSON.stringify({ P, tela, hora })); } catch (e) { /* cheio: fica só na janela */ } };
   const passo = () => { hist.push(JSON.stringify(P)); if (hist.length > 40) hist.shift(); }, mudou = () => { guarda(); pinta(); };
   const aberta = () => !!(raiz && raiz.isConnected);
   const bt = (t, fn, o) => h('button', Object.assign({ type: 'button', class: 'cdd-b' + ((o && o.on) ? ' on' : '') + ((o && o.p) ? ' p' : '') + ((o && o.s) ? ' s' : ''), onclick: fn, 'aria-pressed': o && o.on != null ? String(!!o.on) : null }, o && o.id ? { id: o.id } : null, o && o.off ? { disabled: true } : null), t);
@@ -18,11 +18,13 @@ const CidadeUI = (() => {
   const titulo = t => h('h3', {}, t);
   const nasceu = i => !!vivo && MundoGrande.nasceu(vivo, i % P.W, (i / P.W) | 0);
 
-  const nova = () => abrir(true);
+  let idNovo = null;
+  // pre: o que o marcador do Mapa-múndi já sabe { id, nome, te, rio, mar, hora }
+  const nova = pre => abrir(pre && typeof pre === 'object' && pre.id ? pre : true);
   function abrir(outra) {
-    const sc = Store.scene(); if (!isGM()) return; vivo = outra !== true && sc && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade' ? sc : null; hist = []; sel = selL = null; perto = null; dica = '';
+    const sc = Store.scene(); if (!isGM()) return; const pre = outra && outra.id ? outra : null; if (pre) outra = true; idNovo = pre ? pre.id : null; vivo = outra !== true && sc && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade' ? sc : null; hist = []; sel = selL = null; perto = null; dica = '';
     if (vivo) { P = JSON.parse(JSON.stringify(vivo.gm.f.p)); tela = 2; modo = 'ver'; } else {
-      let r = null; try { r = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* sem rascunho */ } P = r && B.limpa(r.P); tela = P ? clamp(r.tela | 0, 0, 4) : 0; hora = (r && r.hora) || 'dia'; modo = 'pintar'; if (!P) { P = B.novo({ n: '', W: 8, H: 6, rl: 3 }); B.enche(P); }
+      let r = null; try { r = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* sem rascunho */ } P = pre ? null : r && B.limpa(r.P); tela = P ? clamp(r.tela | 0, 0, 4) : 0; hora = (r && r.hora) || 'dia'; modo = 'pintar'; if (!P) { const p0 = pre || {}, rio = pre ? (['lo', 'ns'].includes(p0.rio) ? p0.rio : '') : 'lo', G = pre ? B.TAM.grande : B.TAM.media; P = B.novo({ n: String(p0.nome || '').slice(0, 60), W: G[1], H: G[2], rio, rl: Math.floor((rio === 'ns' ? G[1] : G[2]) / 2), mar: B.LADOS.includes(p0.mar) ? p0.mar : '', te: B.TERRENOS[p0.te] ? p0.te : 'campo' }); B.enche(P); if (pre) { tela = 0; hora = ['noite', 'breu'].includes(p0.hora) ? 'noite' : p0.hora === 'entardecer' ? 'entardecer' : 'dia'; dica = 'O terreno, o rio e o mar vieram do Mapa-múndi.'; } }
     }
     raiz = h('div', { class: 'cdd', id: 'cdd' }); UI.modal({ title: vivo ? 'A cidade: ' + (P.n || vivo.name) : 'Planejar a cidade', cls: 'cdd-modal', body: raiz, onCancel: () => { raiz = null; } }); pinta();
   }
@@ -93,7 +95,7 @@ const CidadeUI = (() => {
     return h('div', { class: 'cdd-l' }, Object.entries(B.LUG).map(([k, t]) => cartao(t, TEXTO[k], lugT === k, () => { lugT = k; dica = 'Clique no mapa onde fica: ' + t + '.'; pinta(); }, COR_L[k], 'cdd-l-' + k)));
   }
   const PASSO3 = () => painelLugar();
-  const PASSO4 = () => [titulo('Movimento nas ruas'), h('div', { class: 'cdd-g3' }, [['parado', 'Parada'], ['normal', 'Normal'], ['cheio', 'Cheia']].map(([k, t]) => cartao(t, '', P.vi === k, () => { passo(); P.vi = k; mudou(); }, null, 'cdd-v-' + k))), titulo('Hora'), h('div', { class: 'cdd-g3' }, [['dia', 'Dia'], ['entardecer', 'Tarde'], ['noite', 'Noite']].map(([k, t]) => cartao(t, '', hora === k, () => { hora = k; mudou(); }, null, 'cdd-h-' + k))),
+  const PASSO4 = () => [titulo('Gente nas ruas'), h('div', { class: 'cdd-g3' }, [['parado', 'Pouca'], ['normal', 'Normal'], ['cheio', 'Muita']].map(([k, t]) => cartao(t, '', P.vi === k, () => { passo(); P.vi = k; mudou(); }, null, 'cdd-v-' + k))), titulo('Hora'), h('div', { class: 'cdd-g3' }, [['dia', 'Dia'], ['entardecer', 'Tarde'], ['noite', 'Noite']].map(([k, t]) => cartao(t, '', hora === k, () => { hora = k; mudou(); }, null, 'cdd-h-' + k))),
     titulo('No mapa do jogador'), h('div', { class: 'cdd-l' }, cartao('Só por onde passaram', 'ele não sabe o tamanho da cidade', !P.tam, () => { passo(); P.tam = 0; mudou(); }, null, 'cdd-tam0'), cartao('O tamanho inteiro', 'o que não viu fica escuro', !!P.tam, () => { passo(); P.tam = 1; mudou(); }, null, 'cdd-tam1')), h('p', { class: 'cdd-n' }, 'Clique no mapa para escolher onde o grupo começa.')];
 
   /* ---- a cidade já criada ---- */
@@ -117,8 +119,8 @@ const CidadeUI = (() => {
   async function criar() {
     const cx = h('div', { class: 'cdd-anda', id: 'cdd-anda' }, h('b', {}, 'Construindo a cidade…'), h('span', {}, 'Só o começo é feito agora. O resto nasce quando o grupo andar.'), h('div', { class: 'cdd-tr' }, h('i', {}))); raiz.append(cx);
     try {
-      const p = JSON.parse(JSON.stringify(P)); p.n = p.n || 'Cidade'; p.vs = []; const tom = (typeof TONES !== 'undefined' && TONES.find(t => t.id === hora)) || { id: 'dia', light: 'claro' }, sc = await MundoGrande.cria({ nome: p.n, NX: p.W, NY: p.H, cx: p.ini % p.W, cy: (p.ini / p.W) | 0, s: p.seed, f: { k: 'cidade', p }, base: { tone: tom.id, light: tom.light }, passo: u => { cx.querySelector('i').style.width = Math.round(u * 100) + '%'; } });
-      Store.S.scenes[sc.id].fog.dynamic = true; Store.S.scenes[sc.id].fog.explored = true; Persist.scene(sc.id); try { localStorage.removeItem(CH); } catch (e) { /* segue */ } fecha(); UI.switchScene(sc.id); const c = await MundoGrande.chegada(sc, p.ini % p.W, (p.ini / p.W) | 0), s = Store.scene(); if (s && s.id === sc.id) Render.centerOn((c[0] - s.gm.x0 * s.gm.P) * s.cell, (c[1] - s.gm.y0 * s.gm.Q) * s.cell); UI.toast('A cidade está pronta. Ponha os tokens dos jogadores no mapa.', { key: 'cidade' });
+      const p = JSON.parse(JSON.stringify(P)); p.n = p.n || 'Cidade'; p.vs = []; const tom = (typeof TONES !== 'undefined' && TONES.find(t => t.id === hora)) || { id: 'dia', light: 'claro' }, sc = await MundoGrande.cria({ id: idNovo, nome: p.n, NX: p.W, NY: p.H, cx: p.ini % p.W, cy: (p.ini / p.W) | 0, s: p.seed, f: { k: 'cidade', p }, base: { tone: tom.id, light: tom.light }, passo: u => { cx.querySelector('i').style.width = Math.round(u * 100) + '%'; } });
+      Store.S.scenes[sc.id].fog.dynamic = true; Store.S.scenes[sc.id].fog.explored = true; Persist.scene(sc.id); if (!idNovo) try { localStorage.removeItem(CH); } catch (e) { /* segue */ } idNovo = null; fecha(); UI.switchScene(sc.id); const c = await MundoGrande.chegada(sc, p.ini % p.W, (p.ini / p.W) | 0), s = Store.scene(); if (s && s.id === sc.id) Render.centerOn((c[0] - s.gm.x0 * s.gm.P) * s.cell, (c[1] - s.gm.y0 * s.gm.Q) * s.cell); UI.toast('A cidade está pronta. Ponha os tokens dos jogadores no mapa.', { key: 'cidade' });
     } catch (e) { console.error(e); cx.remove(); UI.toast('Não deu para fazer a cidade. Tente de novo.'); }
   }
 
