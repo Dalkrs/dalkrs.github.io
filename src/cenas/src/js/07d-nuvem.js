@@ -745,7 +745,7 @@ const Nuvem = (() => {
         tocadas.add(sc.id);
         aplicando = { quem, n: b.n };
         try {
-          for (const op of b.ops.slice(0, 300)) {
+          for (const op of MundoGrande.ajusta(b.ops, b.o, sc).slice(0, 300)) {
             /* Um pedido malfeito (de propósito ou não) não pode parar os dos outros: se der erro, é pulado, e a
                conta do jogador anda do mesmo jeito. */
             try {
@@ -1005,7 +1005,7 @@ const Nuvem = (() => {
     Tools.cancel(); App.sel = []; App.floats.length = 0;
     Vision.invalidate();
     Store.emit('scene', S.current);
-    setTimeout(Render.fit, 0);
+    setTimeout(Render.chega, 0);
   }
   let tQueda = 0;
   const depoisDoVoo = fn => { const ms = Arremesso.falta(); if (ms) setTimeout(fn, ms); else fn(); };
@@ -1040,22 +1040,25 @@ const Nuvem = (() => {
     seq = Math.max(seq, ack);
     if (ack < ultimaConta) {                               // a conta voltou atrás: o que tinha sido confirmado depois dela volta para a fila
       const voltam = confirmados.filter(b => b.n > ack);
-      if (voltam.length) { caixa = voltam.map(b => ({ n: b.n, ops: b.ops, c: b.c })).concat(caixa).sort((x, y) => x.n - y.n); mudou = true; voltou = true; }
+      if (voltam.length) { caixa = voltam.map(b => ({ n: b.n, ops: b.ops, c: b.c, o: b.o })).concat(caixa).sort((x, y) => x.n - y.n); mudou = true; voltou = true; }
       confirmados = confirmados.filter(b => b.n <= ack);
     }
     ultimaConta = ack;
     const saem = caixa.filter(b => b.n <= ack);
-    if (saem.length) { mudou = true; confirmados = confirmados.concat(saem.map(b => ({ n: b.n, ops: b.ops, c: b.c, t: agora }))); }
+    if (saem.length) { mudou = true; confirmados = confirmados.concat(saem.map(b => ({ n: b.n, ops: b.ops, c: b.c, o: b.o, t: agora }))); }
     confirmados = confirmados.filter(b => agora - b.t < 120000).slice(-40);
     caixa = caixa.filter(b => b.n > ack);
     if (mudou) desde = caixa.length ? Date.now() : 0;      // o mestre está respondendo: a espera recomeça
     const alvo = Proj.juntar(a.m, a.v);
     alvo.id = a.m.id;
     normalizeScene(alvo);
-    for (const b of caixa) if (!b.c || b.c === S.current) Proj.aplicarEm(alvo, b.ops.filter(op => op.t !== 'ping' && op.t !== 'item' && op.t !== 'andar'));
+    for (const b of caixa) if (!b.c || b.c === S.current) Proj.aplicarEm(alvo, MundoGrande.ajusta(b.ops, b.o, alvo).filter(op => op.t !== 'ping' && op.t !== 'item' && op.t !== 'andar'));
     registrarImgs(a.m.imgs); registrarImgs(a.v.imgs);
     const aqui = Store.scene(), seqAntes = aqui.expSeq || 0;
-    let ops = Proj.diferenca(aqui, alvo);
+    // (lote 535) a janela do mundo grande andou: a cena entra inteira de uma vez (token por token, pareceria que todo mundo andou)
+    const og = MundoGrande.daqui(aqui), oa = MundoGrande.daqui(alvo);
+    if (og && oa && (og[0] !== oa[0] || og[1] !== oa[1] || aqui.cols !== alvo.cols || aqui.rows !== alvo.rows)) { alvo.explored = aqui.explored; S.scenes[alvo.id] = alvo; Store.limpaPassos(alvo.id); pruneSel(); Vision.invalidate(); Store.emit('scene', alvo.id, { ops: [], inv: [] }); }
+    let ops = Proj.diferenca(Store.scene(), alvo);
     acertarHora(ops);
     // (lote 452) o que voa cai antes: a cratera, o tremor e a parede quebrada esperam o fim do voo
     const voa = op => { const v = op.c === 'tokens' && (op.v || op.p), t = v && v.vo && Store.get('tokens', op.id || (op.v && op.v.id)); return !!(v && v.vo) && !(t && t.vo && t.vo.nt === v.vo.nt); };
@@ -1084,7 +1087,7 @@ const Nuvem = (() => {
     }
     const lote = comBase(ops, inv);
     seq += 1;                                              // (seq nunca fica atrás do que o mestre já confirmou: ver montar e receber)
-    caixa.push({ n: seq, ops: clone(lote), c: S.current });   // (lote 78) c: o andar em que o pedido foi feito
+    caixa.push({ n: seq, ops: clone(lote), c: S.current, o: MundoGrande.daqui(Store.scene()) || undefined });   // (lote 78) c: o andar em que o pedido foi feito; (lote 535) o: onde a janela do mundo grande estava
     if (caixa.length > 80) caixa.shift();
     if (!desde) desde = Date.now();
     agendarPedido();
@@ -1112,7 +1115,7 @@ const Nuvem = (() => {
     /* Além do que ainda falta o mestre aplicar, ficam no documento os pedidos confirmados há pouco: se a cena passar a
        ser transmitida por um aparelho do mestre que ainda não os tinha, ele os encontra aqui, na ordem — e aplica os
        que passam da conta dele. (O documento é do próprio jogador: o banco só aceita que ele crie o que é dele.) */
-    let lote = confirmados.map(b => ({ n: b.n, ops: b.ops, c: b.c })).concat(caixa);
+    let lote = confirmados.map(b => ({ n: b.n, ops: b.ops, c: b.c, o: b.o })).concat(caixa);
     while (lote.length > caixa.length && JSON.stringify(lote).length > 120000) lote = lote.slice(1);
     const L = leve(), sl = !L || !L.pronto(topicosP([])[0]);
     D.gravar(PRE_PED + eu, { dono_id: eu, vis: 'mestre', dados: JSON.parse(JSON.stringify(Object.assign({ cena: vazia ? null : S.current, lote }, quer ? { quer } : null, sl ? { sl: true } : null))) }, undefined, { pressa: PRESSA });
@@ -1135,7 +1138,8 @@ const Nuvem = (() => {
     if (modo !== 'jogador' || vazia) return null;
     const a = noArAgora();
     if (a.st !== 'ok' || !a.andares.length) return null;
-    return { lista: a.andares.map(x => { const p = parDoAndar(a, x.id); return { id: x.id, nome: x.nome, nivel: x.nivel, meu: !!p && temMeu(p.v), pronto: !!p }; }).sort((p, q) => p.nivel - q.nivel), atual: S.current, olhando, ondeEstou };
+    const L = a.andares.filter(x => { const p = parDoAndar(a, x.id); return !(p && p.m.gm && !temMeu(p.v) && x.id !== S.current); }); if (L.length < 2) return null;      // (lote 535) a outra janela do mundo grande é onde o OUTRO grupo está: quem não tem ninguém lá não vê
+    return { lista: L.map(x => { const p = parDoAndar(a, x.id); return { id: x.id, nome: x.nome, nivel: x.nivel, meu: !!p && temMeu(p.v), pronto: !!p }; }).sort((p, q) => p.nivel - q.nivel), atual: S.current, olhando, ondeEstou };
   }
   // olhar outro andar (null: voltar a seguir o token)
   function verAndar(id) {
@@ -1160,6 +1164,12 @@ const Nuvem = (() => {
   function cena(id) { if (modo === 'mestre' && id) { sujas.add(id); metaSuja = true; agendar(); } }
   // (o: { pub } — o que mudou também vai na projeção, como a tabela do relevo: lote 18)
   function meta(o) { if (modo === 'mestre') { metaSuja = true; if (o && o.pub && idx.noAr && transmito()) pubSuja = true; agendar(); } else guardarPrefsDaqui(); }
+  /* (lote 535) o cofre do mundo grande: um documento por pedaço, só do mestre */
+  const docPed = (m, n) => 'cenaped:' + m + ':' + n;
+  const pedaco = (m, n) => { const v = dadosMestre(docPed(m, n)); return v && typeof v.z === 'string' ? v.z : null; };
+  const gravarPedaco = (m, n, z) => { if (modo === 'mestre') D.gravar(docPed(m, n), { dono_id: null, vis: 'mestre', dados: { v: 1, z } }); };
+  // (o mestre apagou a última janela do mundo: o cofre dele vai junto)
+  function apagarMundo(m, n) { if (modo === 'mestre' && !Object.values(S.scenes).some(s => s.gm && s.gm.m === m)) for (let k = 0; k < n; k++) if (D.pegar(docPed(m, k))) D.apagar(docPed(m, k)); }
   function tirarCena(id) {
     if (modo !== 'mestre') return;
     sujas.delete(id); feito.delete(id); campDe.delete(id);
@@ -1428,7 +1438,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, golpeEsp, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
+    andaresNoAr, noArJunto, pedaco, gravarPedaco, apagarMundo, transmite: () => transmito(), definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, golpeEsp, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),

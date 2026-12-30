@@ -156,6 +156,7 @@ const Store = (() => {
       if (n && sceneId === S.current) emit('commit', { sceneId, label: '', ops: [] });
       return n;
     },
+    limpaPassos(sceneId) { hist.delete(sceneId); },      // (lote 535) o mapa andou: os passos de antes falam de posições que mudaram
     canUndo: () => H().undo.length > 0,
     canRedo: () => H().redo.length > 0,
     add: (c, v, i) => push({ t: 'add', c, v, i }),
@@ -196,7 +197,10 @@ const Store = (() => {
 
     /* Operações fora do desfazer: cenas, jogadores e preferências. */
     setCurrent(id) { if (tx) commit(); if (S.scenes[id]) { S.current = id; emit('scene', id); } },
-    addScene(sc) { S.scenes[sc.id] = sc; S.order.push(sc.id); emit('meta', { scene: sc.id }); },
+    addScene(sc) {
+      // (lote 535) a cópia de uma janela do mundo grande é uma cena comum: dois mapas não podem dividir o mesmo cofre
+      if (sc.gm && Object.keys(S.scenes).some(k => { const g = S.scenes[k].gm; return g && g.m === sc.gm.m && !(sc.gm.x0 >= g.x0 + g.w || g.x0 >= sc.gm.x0 + sc.gm.w || sc.gm.y0 >= g.y0 + g.h || g.y0 >= sc.gm.y0 + sc.gm.h); })) { delete sc.gm; delete sc.gmz; }
+      S.scenes[sc.id] = sc; S.order.push(sc.id); emit('meta', { scene: sc.id }); },
     removeScene(id) {
       delete S.scenes[id]; hist.delete(id);
       S.order = S.order.filter(x => x !== id);

@@ -1308,6 +1308,8 @@ function normalizeScene(sc) {
   if (sc.sol !== undefined && !(Number.isFinite(sc.sol) && sc.sol >= 1 && sc.sol <= 10)) delete sc.sol;      // (lote 490) o tempo do dia: onde está o sol
   if (sc.rv !== undefined && !(sc.rv && Number.isFinite(sc.rv.s) && Array.isArray(sc.rv.p) && sc.rv.p.length < 6000 && sc.rv.p.every(Number.isFinite))) delete sc.rv;
   if (sc.plano !== undefined) { const pl = typeof RegiaoViva !== 'undefined' ? RegiaoViva.limpa(sc.plano) : sc.plano; if (pl) sc.plano = pl; else delete sc.plano; }      // (lote 489) o plano da região
+  if (sc.gm !== undefined) { const g = typeof MundoGrande !== 'undefined' ? MundoGrande.limpa(sc.gm) : sc.gm; if (g) sc.gm = g; else { delete sc.gm; delete sc.gmz; } }
+  if (sc.cm !== undefined) { const m = typeof CidadeBase !== 'undefined' ? CidadeBase.limpaPub(sc.cm) : sc.cm; if (m) sc.cm = m; else delete sc.cm; }      // (lote 535) o mundo grande
   if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
   for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
   if (sc.tors !== undefined) sc.tors = typeof Tornado !== 'undefined' ? Tornado.limpa(sc.tors) : null;      // (lote 531)

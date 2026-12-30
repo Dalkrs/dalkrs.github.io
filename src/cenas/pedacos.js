@@ -15,7 +15,7 @@ const nomesDe = f => [...semComentario(texto(f)).matchAll(/^(?:const|let|functio
 
 const doGer = new Set(TODOS.filter(f => GER.test(f)).flatMap(nomesDe));
 // só rodam depois de RegiaoUI.abrir, que já esperou o gerador; o pincel pede o gerador ao entrar na ferramenta
-const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js']);
+const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js', '10h5e-mundo-grande.js', '10h5f-cidade-ui.js']);
 function conferir() {
   const re = new RegExp('(?<![\\w$.\'"-])(' + [...doGer].join('|') + ')(?=[.(,;)}\\]])', 'g'), ruins = [];
   for (const f of TODOS) {
@@ -40,6 +40,11 @@ if (process.argv[2] === 'montar') {
     if (r.status !== 0) { console.error('ERRO ao compactar ' + p + ': ' + (r.stderr || r.error)); process.exit(1); }
     fs.writeFileSync(path.join(SAI, p + '.js'), r.stdout);
     lista[p] = { v: crypto.createHash('sha1').update(r.stdout).digest('hex').slice(0, 10), kb: Math.round(Buffer.byteLength(r.stdout) / 1024), n: arqs.length };
+  }
+  { // (lote 535) o ajudante que desenha o mapa fora da tela: só os arquivos do desenho, com o mínimo que eles pedem
+    const d = "'use strict';\nconst window = self, document = { createElement: () => new OffscreenCanvas(1, 1) }, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rad = d => d * Math.PI / 180, TAU = Math.PI * 2;\n" + /^function hashStr[\s\S]*?^}/m.exec(texto('01-base.js'))[0] + '\n' + TODOS.filter(f => /^06z[^z]/.test(f)).map(texto).join('\n') + '\n' + fs.readFileSync(path.join(__dirname, 'src/desenho-fim.js'), 'utf8');
+    const o = { input: d, maxBuffer: 1 << 28, encoding: 'utf8' }, op = ['--minify-whitespace', '--minify-syntax', '--charset=utf8', '--target=es2021', '--log-level=error'], r = ESB ? cp.spawnSync(ESB, op, o) : cp.spawnSync('npx', ['--yes', 'esbuild@0.25.0'].concat(op), o); if (r.status !== 0) { console.error('ERRO no desenho: ' + r.stderr); process.exit(1); }
+    fs.writeFileSync(path.join(SAI, 'desenho.js'), r.stdout); lista.desenho = { v: crypto.createHash('sha1').update(r.stdout).digest('hex').slice(0, 10), kb: Math.round(Buffer.byteLength(r.stdout) / 1024), n: 1 };
   }
   fs.writeFileSync(path.join(__dirname, 'test/pedacos.json'), JSON.stringify(lista));
   console.log('pedaços: ' + Object.entries(lista).map(([k, x]) => k + ' ' + x.kb + ' KB (' + x.n + ')').join(' · '));

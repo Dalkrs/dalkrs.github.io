@@ -142,7 +142,10 @@ const PixelMapa = (() => {
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const by = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
   function h32(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-  function vnoise(x, y, cel, s) {
+  /* (lote 535) no mundo grande, a janela anda e o chão é redesenhado: o ruído conta a partir do canto do mundo (px.ox, px.oy, em
+     quadrados), para a grama e as pedras não mudarem de lugar debaixo de quem está parado */
+  let OX = 0, OY = 0, QX = 0, QY = 0; const hp = (x, y, s) => h32(x + OX, y + OY, s), vnoise = (x, y, cel, s) => vn0(x + OX, y + OY, cel, s), corDoChao = (m, x, y) => corCh(m, x + OX, y + OY);
+  function vn0(x, y, cel, s) {
     const gx = x / cel, gy = y / cel, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
     const a = h32(x0, y0, s), b = h32(x0 + 1, y0, s), c = h32(x0, y0 + 1, s), d = h32(x0 + 1, y0 + 1, s);
     return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
@@ -166,16 +169,16 @@ const PixelMapa = (() => {
   const ROCHA_B = [[38, 36, 42], [50, 47, 54], [62, 59, 64], [76, 72, 76], [90, 86, 88]];      // (lote 420) a rocha bruta
   const CMR = ['#24402f', '#2f5236', '#3c663c'].map(hx), RUAV = ['#23262c', '#343942', '#474e58', '#5d6570', '#78818b', '#969ea5'].map(hx), RUAI = ['#141a22', '#26303c', '#374553', '#4a5b6b', '#667a89', '#8ea1ad'].map(hx), FERR = ['#4a2418', '#6e3820', '#8c4a28'].map(hx), CINZ = ['#3a3634', '#4a4541', '#59534d', '#474240'].map(hx);
   const MURO = ['K2', 'K2', 'K3'].map(P_), PAT = ['P1', 'P1', 'P2'].map(P_), MAD = ['B2', 'B3', 'B2', 'B1'].map(P_);
-  function corDoChao(m, x, y) {
-    const n1 = vnoise(x, y, 14, 1), n2 = vnoise(x, y, 5, 2);
+  function corCh(m, x, y) {
+    const n1 = vn0(x, y, 14, 1), n2 = vn0(x, y, 5, 2);
     switch (m) {
       // (lote 497) as lajes grandes e rachadas, as placas da rua de Iroma e a cinza com cacos (uma laje tem um quadrado, mais ou menos)
-      case 102: case 113: { const ir = m === 113, L = Math.max(7, Math.round(S * (ir ? 1.5 : 1.06))), Lh = Math.max(7, Math.round(S * (ir ? 1.5 : 0.98))), f = Math.floor(y / Lh), o = x + (f % 2) * (L >> 1), c = Math.floor(o / L), e = o - c * L, g = y - f * Lh, h = h32(c, f, 301), ra = vnoise(x, y, S / 4, 303), n3 = vnoise(x, y, S, 305); let v = (ir ? 0.42 : 0.44) + h * 0.26 + (ra - 0.5) * 0.1;
+      case 102: case 113: { const ir = m === 113, L = Math.max(7, Math.round(S * (ir ? 1.5 : 1.06))), Lh = Math.max(7, Math.round(S * (ir ? 1.5 : 0.98))), f = Math.floor(y / Lh), o = x + (f % 2) * (L >> 1), c = Math.floor(o / L), e = o - c * L, g = y - f * Lh, h = h32(c, f, 301), ra = vn0(x, y, S / 4, 303), n3 = vn0(x, y, S, 305); let v = (ir ? 0.42 : 0.44) + h * 0.26 + (ra - 0.5) * 0.1;
         if (!e || !g) { if (n3 > 0.52) return dith(ra, x, y, CMR); v = 0.06; } else if (e === 1 || g === 1) v += 0.13; else if (e === L - 1 || g === Lh - 1) v -= 0.1; if (h > 0.74 && Math.abs(e - L / 2 + (ra - 0.5) * L * 0.8) < 0.8) v = 0.08; if (ir && h32(c, f, 307) < 0.2 && Math.abs(g - (Lh >> 1)) < 1) return n1 > 0.5 ? [34, 179, 184] : [19, 82, 90];
-        const r = ir ? RUAI : RUAV, k = Math.max(0, Math.min(0.999, v)) * (r.length - 1), i = Math.floor(k); if (ir && vnoise(x, y, S * 0.7, 309) > 0.76) return dith(ra, x, y, FERR); return r[Math.min(r.length - 1, i + (k - i > by(x, y) * 0.6 + 0.2 ? 1 : 0))]; }
+        const r = ir ? RUAI : RUAV, k = Math.max(0, Math.min(0.999, v)) * (r.length - 1), i = Math.floor(k); if (ir && vn0(x, y, S * 0.7, 309) > 0.76) return dith(ra, x, y, FERR); return r[Math.min(r.length - 1, i + (k - i > by(x, y) * 0.6 + 0.2 ? 1 : 0))]; }
       case 100: { const h = h32(x >> 1, y >> 1, 311); return h < 0.05 ? [128, 120, 108] : h < 0.08 ? [30, 28, 28] : dith(0.5 * n1 + 0.5 * n2, x, y, CINZ); }
       case 103: { if (h32(x, y, 3) < 0.012) return PAL.G4; return dith(0.65 * n1 + 0.35 * n2, x, y, CG); }         // g
-      case 116: return vnoise(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
+      case 116: return vn0(x, y, 20, 41) > 0.5 ? dith(0.65 * n1 + 0.35 * n2, x, y, CG) : dith(0.5 * n1 + 0.5 * n2, x, y, CD);   // t (terra com grama)
       case 71: return dith(0.5 * n1 + 0.5 * n2, x, y, CG2);                                                       // G (lote 268: o cascalho, a pedra solta clara)
       case 83: return dith(0.45 * n1 + 0.55 * n2, x, y, CS);                                                       // S (lote 266: o capim seco da savana)
       case 70: return (y >> 1) % 2 ? dith(0.4 + 0.5 * n1, x, y, CD) : dith(0.5 + 0.4 * n2, x, y, CJ);                // F (lote 258: a plantação, em fileiras)
@@ -191,13 +194,13 @@ const PixelMapa = (() => {
       case 65: return dith(0.5 * n1 + 0.5 * n2, x, y, CA);                                                         // A
       case 110: return dith(0.5 * n1 + 0.5 * n2, x, y, CN);
       case 89: {                                                                                                   // Y (lote 423: o sal — a crosta branca em placas, com as rachaduras finas e tortas)
-        const v1 = vnoise(x, y, 9, 471), v2 = vnoise(x, y, 13, 473);
+        const v1 = vn0(x, y, 9, 471), v2 = vn0(x, y, 13, 473);
         if (Math.abs(v1 - 0.5) < 0.018 || Math.abs(v2 - 0.5) < 0.014) return [176, 164, 154];
         const t = 0.95 + 0.06 * v2 + (n2 - 0.5) * 0.05; return [238 * t, 232 * t, 226 * t];
       }                                                        // n
       case 107: return pedra(x, y, 7, 5, CR, PAL.R0, 11, true);                                                    // k
       case 75: {                                                                                                   // K (lote 420: a rocha bruta — natural, com as rachaduras e os veios)
-        const n3 = vnoise(x, y, 9, 401), rac = Math.abs(vnoise(x, y, 11, 403) - 0.5) < 0.022 || Math.abs(vnoise(x, y, 7, 407) - 0.5) < 0.014;
+        const n3 = vn0(x, y, 9, 401), rac = Math.abs(vn0(x, y, 11, 403) - 0.5) < 0.022 || Math.abs(vn0(x, y, 7, 407) - 0.5) < 0.014;
         if (rac) return [24, 22, 26];
         const v = 0.5 * n1 + 0.3 * n3 + 0.2 * n2, c = dith(v, x, y, ROCHA_B);
         return h32(x, y, 409) < 0.012 ? [118, 112, 104] : c;
@@ -207,29 +210,29 @@ const PixelMapa = (() => {
         return h32(x, y, 413) < 0.03 ? [52, 64, 44] : h32(x, y, 417) < 0.02 ? [96, 92, 86] : r;      // o musgo e o brilho do gasto
       }
       case 119: { const pl = (x / 3) | 0, off = (h32(pl, 0, 21) * 12) | 0, jy = (y + off) % 12; if (x % 3 === 0) return PAL.B1; if (jy === 0) return PAL.B0; return MAD[(h32(pl, (y + off) >> 4, 22) * 4) | 0]; }   // w (lote 261: tábuas com emendas)                                                                                 // w
-      case 76: return dith(0.5 * n1 + 0.5 * vnoise(x, y, 4, 12), x, y, CLV);                                       // L
+      case 76: return dith(0.5 * n1 + 0.5 * vn0(x, y, 4, 12), x, y, CLV);                                       // L
       case 98: {                                                                                                   // b (lote 325: o brejo)
-        const p = vnoise(x, y, 6, 91), m2 = vnoise(x, y, 11, 93);
+        const p = vn0(x, y, 6, 91), m2 = vn0(x, y, 11, 93);
         if (p > 0.72) return p > 0.78 && h32(x, y, 95) < 0.3 ? PAL.J6 : PAL.J5;                                      // as poças escuras
         if (p > 0.7) return PAL.J0;                                                                                // a beira da poça
         if (h32(x, y, 97) < 0.02) return PAL.J4;                                                                   // os fiapos de junco
         return m2 > 0.8 ? dith(0.5 * n1 + 0.5 * n2, x, y, CL) : dith(0.55 * n1 + 0.45 * n2, x, y, CJB);           // o lodo e o musgo
       }
       case 120: {                                                                                                  // x (lote 328: o basalto)
-        const r_ = Math.abs(vnoise(x, y, 9, 121) - 0.5), cz = vnoise(x, y, 13, 123);
+        const r_ = Math.abs(vn0(x, y, 9, 121) - 0.5), cz = vn0(x, y, 13, 123);
         if (r_ < 0.012 && h32(x, y, 125) < 0.8) return h32(x, y, 127) < 0.35 ? PAL.X5 : PAL.X4;                     // a rachadura que brilha
         if (r_ < 0.03) return PAL.X0;
         if (cz > 0.7) return dith(0.5 + 0.5 * n2, x, y, ['X2', 'X3', 'X3'].map(P_));                                  // a cinza
         return dith(0.55 * n1 + 0.45 * n2, x, y, CBX);
       }
       case 117: {                                                                                                  // u (lote 328: a terra corrompida)
-        const r_ = Math.abs(vnoise(x, y, 8, 131) - 0.5);
+        const r_ = Math.abs(vn0(x, y, 8, 131) - 0.5);
         if (r_ < 0.018) return PAL.U5;                                                                             // as rachaduras
         if (h32(x, y, 133) < 0.006) return PAL.U4;                                                                 // os pontinhos que brilham
         return dith(0.5 * n1 + 0.5 * n2, x, y, CCU);
       }
       case 122: {                                                                                                  // z (lote 328: a tundra)
-        const nv_ = vnoise(x, y, 10, 141);
+        const nv_ = vn0(x, y, 10, 141);
         if (nv_ > 0.7) return nv_ > 0.78 ? PAL.Z4 : PAL.Z3;                                                        // as manchas de neve
         if (h32(x, y, 143) < 0.01) return PAL.Z3;
         return dith(0.55 * n1 + 0.45 * n2, x, y, CTZ);
@@ -260,7 +263,7 @@ const PixelMapa = (() => {
       case 68: {                                                                                                   // D (lote 369: o mármore — o templo, o salão nobre)
         const bx = x % 8, bq = y % 8;
         if (bx === 0 || bq === 0) return [150, 144, 132];
-        const veio = Math.abs(vnoise(x, y, 7, 181) - 0.5) < 0.035 + 0.02 * n2;
+        const veio = Math.abs(vn0(x, y, 7, 181) - 0.5) < 0.035 + 0.02 * n2;
         const cl = ((x >> 3) + (y >> 3)) & 1, c = cl ? [228, 222, 210] : [206, 200, 188];
         if (veio) return [c[0] - 46, c[1] - 46, c[2] - 40];
         const d = (by(x, y) - 0.5) * 8 * n1; return [c[0] + d, c[1] + d, c[2] + d];
@@ -275,7 +278,7 @@ const PixelMapa = (() => {
         return (fa & 3) === 0 && n2 > 0.55 ? PAL.QZ2 : dith(0.5 * n1 + 0.5 * n2, x, y, CQZ);                        // as faces
       }
       case 121: {                                                                                                  // y (lote 325: o lodo de enxofre)
-        const c = vnoise(x, y, 7, 101), r2 = vnoise(x, y, 3, 103);
+        const c = vn0(x, y, 7, 101), r2 = vn0(x, y, 3, 103);
         if (c > 0.8) return r2 > 0.7 ? PAL.E5 : PAL.E4;                                                           // a crosta amarela
         if (c < 0.2 && r2 < 0.35) return PAL.E6;                                                                   // o lodo escuro
         if (h32(x, y, 105) < 0.015) return PAL.E0;
@@ -339,12 +342,12 @@ const PixelMapa = (() => {
       const f = d > 0.9 ? Math.min(2, Math.floor((d - 0.9) / 0.95 + lim * 0.9)) : 0; if (f) { const m = f === 1 ? 0.82 : 0.66; D[i * 4] *= m * 0.94; D[i * 4 + 1] *= m; D[i * 4 + 2] *= m * 1.07; }
       if (!terra) continue; const pw = PB + (vnoise(x, 0, 6, 623) > 0.6 ? 1 : 0);
       if (n <= pw) {      // a parede da margem
-        const p = PED.has(terra), t = n / pw, j = 0.9 + 0.2 * h32(x, y, 625); let c = p ? (n === 1 ? [150, 146, 140] : (x + (n > pw / 2 ? 4 : 0)) % 7 === 0 ? [62, 58, 58] : t < 0.6 ? [112, 108, 104] : [84, 80, 80]) : n === 1 ? [128, 98, 62] : t < 0.6 ? [98, 70, 44] : [70, 50, 34];
+        const p = PED.has(terra), t = n / pw, j = 0.9 + 0.2 * hp(x, y, 625); let c = p ? (n === 1 ? [150, 146, 140] : (x + (n > pw / 2 ? 4 : 0)) % 7 === 0 ? [62, 58, 58] : t < 0.6 ? [112, 108, 104] : [84, 80, 80]) : n === 1 ? [128, 98, 62] : t < 0.6 ? [98, 70, 44] : [70, 50, 34];
         if (terra === 110) c = n === 1 ? [226, 238, 246] : [150, 176, 198]; if (terra === 65) c = n === 1 ? [220, 196, 140] : [180, 148, 96]; if (n === pw) c = [40, 46, 54]; set(i, [c[0] * j, c[1] * j, c[2] * j]);
       } else if (n <= pw + SB && (n - pw) / SB < 0.5 + lim * 0.6) { const m = 0.7; D[i * 4] *= m; D[i * 4 + 1] *= m; D[i * 4 + 2] *= m * 1.08; }
     } }
     // a luz na beira de baixo e dos lados: um fio claro onde a água encosta
-    for (let y = 0; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) { const i = y * PW + x; if (lab[i] !== AG) continue; if (lab[i + PW] !== AG && lab[i + PW] !== 73) { if (h32(x, y, 627) < 0.7) mix(i, tinta(x, y) ? [200, 200, 150] : [176, 222, 236], 0.5); } }
+    for (let y = 0; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) { const i = y * PW + x; if (lab[i] !== AG) continue; if (lab[i + PW] !== AG && lab[i + PW] !== 73) { if (hp(x, y, 627) < 0.7) mix(i, tinta(x, y) ? [200, 200, 150] : [176, 222, 236], 0.5); } }
   }
   /* (lote 390) A altura do chão (px.alt, um nível por subquadrado: −2 a vala funda, 0 o chão, 5 o pico)
      vira desenho: cada patamar mais alto fica um pouco mais claro; onde ele cai para o sul aparece a face de rocha (3
@@ -395,9 +398,9 @@ const PixelMapa = (() => {
       const terra = S * (0.16 + vnoise(x, y, 5, 477) * 0.24), pinga = grama ? 1 + Math.floor(h32(x, n, 479) * 3) + (h32((x / 2) | 0, n, 481) < 0.14 ? Math.round(S * (0.3 + h32((x / 2) | 0, n, 483) * 0.9)) : 0) : 0;
       for (let k = 1; k <= d && y + k < PH; k++) {
         const i = i0 + k * PW; if (lab[i] !== V) break; const Y = y + k, t = k / d; let c;
-        if (k <= pinga) c = VERDE[k === pinga ? 0 : h32(x, Y, 485) < 0.4 ? 2 : 1];
+        if (k <= pinga) c = VERDE[k === pinga ? 0 : hp(x, Y, 485) < 0.4 ? 2 : 1];
         else if (d - k < 1.2) c = ROCHA[0];
-        else if (k <= terra) c = TERRA[k > terra - 1.5 ? 0 : h32(x, Y, 487) < 0.3 ? 2 : 1];
+        else if (k <= terra) c = TERRA[k > terra - 1.5 ? 0 : hp(x, Y, 487) < 0.3 ? 2 : 1];
         else {
           // a luz vem do noroeste: a face que desce para a direita (o lado de lá) fica escura; placas, camadas e rachaduras
           const pl = vnoise(x + Y * 0.35, Y * 0.7, Math.max(3, S * 0.4), 489), cam = (Y + ((vnoise(x, Y, 9, 491) * 5) | 0)) % 6 === 0, ra = Math.abs(vnoise(x, Y * 0.3, 5, 493) - 0.5) < 0.035; let v = 3.3 - t * 1.7 - u * 0.95 + clamp(incl, -1.4, 1.4) * 0.75 + (pl - 0.5) * 2.4 - (cam ? 1 : 0) - (ra ? 1.4 : 0) - (k < terra + 3 ? 1 : 0); v += ((x + Y) & 1) * 0.35;
@@ -446,7 +449,7 @@ const PixelMapa = (() => {
         let c = junta ? [62, 56, 54] : [Math.round(156 * h), Math.round(146 * h), Math.round(138 * h)];
         if (d === 0) c = [204, 196, 188];
         if (d === FH - 1) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];
-        if (d >= FH - 2 && h32(x, y, 303) < 0.3) c = [64, 92, 52];
+        if (d >= FH - 2 && hp(x, y, 303) < 0.3) c = [64, 92, 52];
         if (h32(Math.floor(x / 2), y + e, 305) < 0.02) c = [30, 26, 28];
         if (h32(Math.floor(x / 7), y + e, 309) < 0.08 && x % 7 < 2) c = [c[0] * 0.8, c[1] * 0.85, c[2] * 0.9];
         put(i, c); continue;
@@ -455,13 +458,13 @@ const PixelMapa = (() => {
       // o chão: escuro junto da parede, as rachaduras e a teia dos cantos
       let perto = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2]]) if (eRocha(x + dx, y + dy)) perto++;
       if (perto) mul(i, 1 - perto * 0.05);
-      if (h32(x >> 1, y >> 1, 311) < 0.006) { put(i, [36, 32, 30]); if (x + 1 < PW && lab[i + 1] === v) mul(i + 1, 0.7); }
+      if (h32((x + OX) >> 1, (y + OY) >> 1, 311) < 0.006) { put(i, [36, 32, 30]); if (x + 1 < PW && lab[i + 1] === v) mul(i + 1, 0.7); }
     }
     // as teias: nos cantos de baixo (rocha em cima e de um lado), em leque de linhas claras
     for (let y = FH + 1; y < PH - 6; y++) for (let x = 1; x < PW - 1; x++) {
-      const i = y * PW + x; if (lab[i] === ROCHA || lab[i] === 75 || (alto && alto[i]) || h32(x, y, 313) > 0.5) continue;
+      const i = y * PW + x; if (lab[i] === ROCHA || lab[i] === 75 || (alto && alto[i]) || hp(x, y, 313) > 0.5) continue;
       const cimaR = eRocha(x, y - 1) && !eRocha(x, y), esq = eRocha(x - 1, y), dir = eRocha(x + 1, y);      // (lote 422: a face agora fica na rocha)
-      if (!cimaR || !(esq || dir) || h32(x, y, 315) > 0.35) continue;
+      if (!cimaR || !(esq || dir) || hp(x, y, 315) > 0.35) continue;
       const sx = esq ? 1 : -1;
       for (let k = 0; k < 7; k++) for (const [ax, ay] of [[1, 0], [1, 1], [0, 1], [2, 1], [1, 2]]) { const X = x + sx * ax * k / 1.6, Y = y + ay * k / 1.6; const xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA && h32(xi, yi, 317) < 0.75) put(yi * PW + xi, [196, 196, 200]); }
       for (const k of [3, 5]) for (let t = 0; t <= k; t++) { const xi = x + sx * (k - t), yi = y + t; if (xi >= 0 && yi >= 0 && xi < PW && yi < PH && lab[yi * PW + xi] !== ROCHA) put(yi * PW + xi, [170, 170, 176]); }
@@ -478,7 +481,7 @@ const PixelMapa = (() => {
         const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= PW || Y >= PH) continue;
         const v = at(X, Y); if (v === m || !NAT.has(v)) continue;
         const longe = Math.abs(dx) + Math.abs(dy) > 1;
-        if (h32(x, y, 181) < (longe ? 0.16 : 0.34)) { const k = (Y * PW + X) * 4, f = 0.92 + 0.14 * h32(x, y, 183); D[i * 4] = src[k] * f; D[i * 4 + 1] = src[k + 1] * f; D[i * 4 + 2] = src[k + 2] * f; }
+        if (hp(x, y, 181) < (longe ? 0.16 : 0.34)) { const k = (Y * PW + X) * 4, f = 0.92 + 0.14 * hp(x, y, 183); D[i * 4] = src[k] * f; D[i * 4 + 1] = src[k + 1] * f; D[i * 4 + 2] = src[k + 2] * f; }
         break;
       }
     }
@@ -491,7 +494,7 @@ const PixelMapa = (() => {
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           let d = 3; while (d <= DD) { const X = x + dx * d, Y = y + dy * d; if (X < 0 || Y < 0 || X >= PW || Y >= PH) { d = DD + 1; break; } const v = lab[Y * PW + X]; if (v !== m) { if (!NAT.has(v)) d = DD + 1; break; } d++; }
           if (d > DD) continue;
-          if (nz > 0.42 + (d / DD) * 0.5) { const k = ((y + dy * d) * PW + x + dx * d) * 4, f = 0.94 + 0.1 * h32(x, y, 493); D[i * 4] = src2[k] * f; D[i * 4 + 1] = src2[k + 1] * f; D[i * 4 + 2] = src2[k + 2] * f; }
+          if (nz > 0.42 + (d / DD) * 0.5) { const k = ((y + dy * d) * PW + x + dx * d) * 4, f = 0.94 + 0.1 * hp(x, y, 493); D[i * 4] = src2[k] * f; D[i * 4 + 1] = src2[k + 1] * f; D[i * 4 + 2] = src2[k + 2] * f; }
           break;
         }
       }
@@ -505,15 +508,15 @@ const PixelMapa = (() => {
       for (let i = 0; i < lab.length; i++) {
         const d = dE[i]; if (!d) continue;
         const x = i % PW, y = (i / PW) | 0;
-        if (d === 1 && h32(x, y, 187) < 0.3) { const c = corDoChao(103, x, y); put(i, c); continue; }       // a grama que brota na beira
-        if (d === 3 && h32(x, y, 189) < 0.85) { mul(i, 0.84); continue; }                                     // o sulco da roda
+        if (d === 1 && hp(x, y, 187) < 0.3) { const c = corDoChao(103, x, y); put(i, c); continue; }       // a grama que brota na beira
+        if (d === 3 && hp(x, y, 189) < 0.85) { mul(i, 0.84); continue; }                                     // o sulco da roda
         if (d >= 5) mul(i, 1.07);                                                                              // o meio, gasto e claro
       }
     }
     // os pedregulhos e as folhas
     const outono = px.est === 'outono';
     for (let i = 0; i < lab.length; i++) {
-      const m = lab[i], x = i % PW, y = (i / PW) | 0, r = h32(x, y, 191);
+      const m = lab[i], x = i % PW, y = (i / PW) | 0, r = hp(x, y, 191);
       if ((m === 116 || m === 101 || m === 65) && r < 0.012) { put(i, r < 0.006 ? [120, 112, 104] : [150, 142, 130]); if (y + 1 < PH && lab[i + PW] === m) mul(i + PW, 0.82); continue; }
       if (outono && (m === 103 || m === 46) && r < 0.03) put(i, r < 0.012 ? [196, 92, 40] : r < 0.022 ? [222, 150, 52] : [170, 60, 36]);
     }
@@ -541,7 +544,7 @@ const PixelMapa = (() => {
     const RUA = new Set([114, 82, 112, 80, 101, 116, 99]), AG = 97, FL = [[240, 220, 80], [236, 120, 160], [250, 250, 250], [190, 140, 240], [250, 150, 70]];
     const beira = (x, y, r, fn) => { for (let d = 1; d <= r; d++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx * d, Y = y + dy * d; if (X >= 0 && Y >= 0 && X < PW && Y < PH && fn(lab[Y * PW + X])) return d; } return 0; };
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-      const i = y * PW + x, v = lab[i], h = h32(x, y, 511);
+      const i = y * PW + x, v = lab[i], h = hp(x, y, 511);
       if (v === 83) { if (est === 'outono' || est === 'inverno') mul(i, 1.12, 1.02, 0.82); else mul(i, 0.86, 1.1, 0.86); continue; }
       if ((v === 65 || v === 122) && (est === 'primavera' || (v === 122 && est === 'verao')) && h < (v === 65 ? 0.003 : 0.012)) { set(i, FL[Math.floor(h * 1e6) % FL.length]); continue; }
       if (v === 122 && (est === 'verao' || est === 'primavera')) { mul(i, 0.92, 1.08, 0.9); continue; }
@@ -654,7 +657,7 @@ const PixelMapa = (() => {
         if (tij && camada) c = [92, 84, 78];                         // a argamassa entre os tijolos
         if (topo >= 4 && !px.semNeve && t < 0.35 && vnoise(x, y, 4, 143) > 0.5) c = [214, 222, 232];      // a neve escorre na face alta
         if (face === 1) c = [46, 40, 38];                            // o pé do paredão, a linha escura
-        const jit = 0.92 + 0.16 * h32(x, y, 149);
+        const jit = 0.92 + 0.16 * hp(x, y, 149);
         mul(i, 1, [c[0] * jit, c[1] * jit, c[2] * jit]);
         continue;
       }
@@ -666,7 +669,7 @@ const PixelMapa = (() => {
       let somb = 1;
       if (muros) {
         let lip = 0; for (let k = 1; k <= 3 && !lip; k++) if ((y - k >= 0 && L[i - k * PW] < h) || (x - k >= 0 && L[i - k] < h) || (x + k < PW && L[i + k] < h) || (k <= 2 && y + k < PH && L[i + k * PW] < h)) lip = k;
-        if (lip) { const jj = 0.92 + 0.14 * h32((x / 6) | 0, (y / 3) | 0, 459); mul(i, 1, lip === 1 ? [64, 60, 56] : [168 * jj, 162 * jj, 152 * jj]); continue; }
+        if (lip) { const jj = 0.92 + 0.14 * h32(((x + OX) / 6) | 0, ((y + OY) / 3) | 0, 459); mul(i, 1, lip === 1 ? [64, 60, 56] : [168 * jj, 162 * jj, 152 * jj]); continue; }
         for (let k = 1; k <= 4; k++) if ((y + k < PH && L[i + k * PW] > h) || (x - k >= 0 && L[i - k] > h) || (x + k < PW && L[i + k] > h)) { somb = 0.62 + k * 0.06; break; }
       }
       let f = h > 0 ? 1 + 0.07 * h : h === -1 ? 0.86 : h < 0 ? Math.pow(px.ra ? 0.84 : 0.68, -h) : 1;      // (lote 421: um nível abaixo, só um pouco mais escuro)
@@ -710,7 +713,7 @@ const PixelMapa = (() => {
     return n ? Object.assign({}, px, { c: encodar(ch) }) : px;
   }
   function desenhar0(px) {
-    px = arruma(px); S = sDe(px);
+    px = arruma(px); S = sDe(px); OX = (px.ox || 0) * S; OY = (px.oy || 0) * S; QX = px.ox || 0; QY = px.oy || 0;
     const q = px.q || 2, W = px.W, H = px.H, PW = W * S, PH = H * S, B = S / q;
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     const g = cv.getContext('2d'), im = g.createImageData(PW, PH), D = im.data;
@@ -887,29 +890,29 @@ const PixelMapa = (() => {
        musgo e umas telhas faltando. s: a distância da cumeeira; t: ao longo dela; sd: a semente da casa. */
     function telha(pal, tel, s, t, face, sd, x, y) {
       if (face === 3) return pal[3];
-      const c = pal[face].slice(), as = Math.abs(s), fil = Math.floor(as / 2), dentro = as - fil * 2;
+      const c = pal[face].slice(), as = Math.abs(s) + 1e-6, fil = Math.floor(as / 2), dentro = as - fil * 2;
       let f = 1;
       if (dentro >= 1.4) f = 0.8;                                                             // a beira da fileira
-      else if (tel !== 'sape' && ((Math.floor(t) + fil * 2) % 4 + 4) % 4 === 0) f = 0.88;      // a junta desencontrada
-      if (tel === 'sape' && h32(x, y, 201) < 0.18) f *= 1.1;                                   // os fiapos de palha
+      else if (tel !== 'sape' && ((Math.floor(t + 1e-6) + fil * 2) % 4 + 4) % 4 === 0) f = 0.88;      // a junta desencontrada
+      if (tel === 'sape' && hp(x, y, 201) < 0.18) f *= 1.1;                                   // os fiapos de palha
       let r = [c[0] * f, c[1] * f, c[2] * f];
       const velho = h32(sd, 7, 203);                                                           // 0..1: as de baixo são velhas
       if (velho < 0.28 && tel !== 'cobre' && tel !== 'chumbo') {
         if (vnoise(x, y, 5, 205 + sd % 13) > 0.74 - velho * 0.3) r = [r[0] * 0.55 + 88 * 0.45, r[1] * 0.55 + 112 * 0.45, r[2] * 0.55 + 58 * 0.45];       // o musgo
-        if (h32(x >> 1, y >> 1, 207 + sd % 7) < (0.28 - velho) * 0.12) r = [r[0] * 0.45, r[1] * 0.42, r[2] * 0.42];     // a telha faltando
+        if (h32((x + OX) >> 1, (y + OY) >> 1, 207 + sd % 7) < (0.28 - velho) * 0.12) r = [r[0] * 0.45, r[1] * 0.42, r[2] * 0.42];     // a telha faltando
       }
       return r;
     }
     function casa(o) {
       const [, cx, cy, ang, larg, fundo, tel0] = o; if (tel0 === 'ruina' && Math.min(larg, fundo) >= 2.6) return RUI._aberta(cx, cy, ang, larg, fundo);      // (lote 497)
       const ruina = tel0 === 'ruina', tel = ruina ? 'barro' : tel0, pal = ruina ? ROOF.ruina : ROOF[tel] || ROOF.barro;
-      const sd = Math.round(cx * 10) * 31 + Math.round(cy * 10);
+      const sd = Math.round((cx + QX) * 10) * 31 + Math.round((cy + QY) * 10);
       const a = ang * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, hw = P8(larg) / 2, hd = P8(fundo) / 2, X = P8(cx), Y = P8(cy);
       const cant = [[X + tx * hw + nx * hd, Y + ty * hw + ny * hd], [X - tx * hw + nx * hd, Y - ty * hw + ny * hd], [X - tx * hw - nx * hd, Y - ty * hw - ny * hd], [X + tx * hw - nx * hd, Y + ty * hw - ny * hd]];
       const xs = cant.map(p => p[0]), ys = cant.map(p => p[1]);
       const m = poli(caixa(Math.min(...xs), Math.min(...ys), Math.max(...xs) + 1, Math.max(...ys) + 1, PW, PH), cant);
       // (lote 279) o telhado de quatro águas (em parte das casas mais largas que fundas): as pontas viram triângulos
-      const quatro = larg >= fundo * 0.9 && larg >= 3 && h32(Math.round(cx * 10), Math.round(cy * 10), 21) < 0.42;
+      const quatro = larg >= fundo * 0.9 && larg >= 3 && h32(Math.round((cx + QX) * 10), Math.round((cy + QY) * 10), 21) < 0.42;
       return { m, cor: (x, y) => {
         const s = (x + 0.5 - X) * nx + (y + 0.5 - Y) * ny, t = (x + 0.5 - X) * tx + (y + 0.5 - Y) * ty;
         if (quatro && hw - Math.abs(t) < hd - Math.abs(s)) {
@@ -923,7 +926,7 @@ const PixelMapa = (() => {
           const d = Math.hypot(t - bx, s * 1.2) + (vnoise(x, y, 3, 213) - 0.5) * 4;
           if (d < rb) {
             if (Math.abs(((Math.floor(t) % 5) + 5) % 5) === 0 && d < rb - 1) return [70, 46, 30];              // a viga que sobrou
-            if (h32(x, y, 215) < 0.12) return h32(x, y, 216) < 0.5 ? [120, 108, 98] : [96, 62, 46];         // o entulho
+            if (hp(x, y, 215) < 0.12) return hp(x, y, 216) < 0.5 ? [120, 108, 98] : [96, 62, 46];         // o entulho
             const tb = Math.floor(s + 40) % 3 === 0 ? 0.78 : 1; return [118 * tb, 86 * tb, 58 * tb];          // o assoalho
           }
           if (d < rb + 1.2) return [52, 34, 26];                                                         // a beira quebrada
@@ -938,7 +941,7 @@ const PixelMapa = (() => {
       const horiz = hz === 1 || (hz !== 0 && m.w >= m.h), cx = m.x0 + m.w / 2, cy = m.y0 + m.h / 2;
       return { m, cor: (x, y) => {
         const s = horiz ? y + 0.5 - cy : x + 0.5 - cx, face = Math.abs(s) < 0.75 ? 3 : s < 0 ? 2 : 1;
-        return telha(pal, tel, s, horiz ? x : y, face, Math.round(x0 * 10) * 31 + Math.round(y0 * 10), x, y);
+        return telha(pal, tel, s, horiz ? x : y, face, Math.round((x0 + QX) * 10) * 31 + Math.round((y0 + QY) * 10), x, y);
       } };
     }
     function torreQ(o) {
@@ -1020,14 +1023,14 @@ const PixelMapa = (() => {
           const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy);
           if (d < R * 0.16) return sape[3];
           const camada = Math.floor(d / 2.2) & 1, luz = dx + dy < 0 ? 1.06 : 0.86, c = camada ? sape[2] : sape[1];
-          return h32(xx, yy, 205) < 0.12 ? sape[0] : [c[0] * luz, c[1] * luz, c[2] * luz];
+          return hp(xx, yy, 205) < 0.12 ? sape[0] : [c[0] * luz, c[1] * luz, c[2] * luz];
         } };
       }
       // a tenda (o padrão): o couro em gomos e as varas no meio
       const n = 8;
       return { m, contorno: [52, 34, 20], cor: (xx, yy) => {
         const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) + Math.PI;
-        if (d < R * 0.18) return h32(xx, yy, 207) < 0.5 ? [70, 50, 30] : [96, 70, 42];                    // as pontas das varas
+        if (d < R * 0.18) return hp(xx, yy, 207) < 0.5 ? [70, 50, 30] : [96, 70, 42];                    // as pontas das varas
         const gomo = Math.floor(ang / (Math.PI * 2) * n), meio = Math.abs(ang / (Math.PI * 2) * n - gomo - 0.5);
         if (meio > 0.44) return [92, 64, 38];                                                               // a costura
         const luz = Math.cos(ang - Math.PI * 1.25) * 0.12 + 1, c = gomo & 1 ? [196, 160, 112] : [178, 140, 94];
@@ -1071,11 +1074,11 @@ const PixelMapa = (() => {
     function faceF(P, est, x, y, d, fh, sd) {
       const U = S / 8, fi = Math.max(2, Math.round(3 * U)), bl = Math.max(4, Math.round(6 * U)), l = Math.floor((d - 1) / fi), X = x + (l % 2) * (bl >> 1), h = 0.93 + 0.13 * h32(Math.floor(X / bl), l + sd, 611), t = d / fh;
       if (d === fh) return [30, 28, 32]; if (d === 1) return vezes(P[0], 0.8);
-      if (LOG.has(est)) { if (est !== 'madeira' && fh > 6 * U && Math.abs(d - fh * 0.42) < 1.1 * U) return vezes(P[6], ((x + d) & 3) === 0 ? 1.2 : 0.95); if (est === 'antro' && vnoise(x, y, 5, 613) > 0.62) return h32(x, y, 615) < 0.5 ? [70, 104, 48] : [94, 134, 62]; const k = x % Math.max(3, Math.round(3 * U)); return vezes(k === 0 ? P[0] : k === 1 ? P[3] : P[2], (1.05 - 0.4 * t) * h); }
+      if (LOG.has(est)) { if (est !== 'madeira' && fh > 6 * U && Math.abs(d - fh * 0.42) < 1.1 * U) return vezes(P[6], ((x + d) & 3) === 0 ? 1.2 : 0.95); if (est === 'antro' && vnoise(x, y, 5, 613) > 0.62) return hp(x, y, 615) < 0.5 ? [70, 104, 48] : [94, 134, 62]; const k = x % Math.max(3, Math.round(3 * U)); return vezes(k === 0 ? P[0] : k === 1 ? P[3] : P[2], (1.05 - 0.4 * t) * h); }
       if (fh > 7 * U && d > 1.5 * U && d <= 3 * U && est !== 'ruina') return vezes(P[6], ((x + d) & 3) === 0 ? 1.25 : 1);
       if (fh > 8 * U && d > 4 * U && d < 7.4 * U && (x + sd * 7) % Math.round(14 * U) < Math.max(1, U)) return [18, 16, 22];
       if ((d - 1) % fi === 0 || X % bl === 0) return vezes(P[0], 1.05 - 0.25 * t);
-      if (est === 'ruina' && vnoise(x, y, 5, 613) > 0.62) return h32(x, y, 615) < 0.5 ? [86, 112, 58] : [104, 130, 70];
+      if (est === 'ruina' && vnoise(x, y, 5, 613) > 0.62) return hp(x, y, 615) < 0.5 ? [86, 112, 58] : [104, 130, 70];
       return vezes(t < 0.3 ? P[3] : t < 0.7 ? P[2] : P[1], h);
     }
     function muroF(o) {
@@ -1086,7 +1089,7 @@ const PixelMapa = (() => {
       return { m: r.m, contorno: null, cor: (x, y, i, j) => {
         const d = r.dep[j * r.m.w + i]; if (d) return faceF(P, est, x, y, d, fh, 3);
         if (tj) return anda && dentro(anda, x, y) ? vezes(P[4], ((x + y) % Math.round(3 * U)) ? 1 : 0.75) : vezes(P[5], 0.9);
-        if (LOG.has(est) && anda && dentro(anda, x, y)) return vezes(P[4], (x + y) % Math.max(3, Math.round(3 * U)) === 0 ? 0.72 : 0.92 + 0.14 * h32(x >> 1, y >> 1, 641)); if (anda && dentro(anda, x, y)) { const g = pedra(x, y, 5, 4, [P[2], P[4], P[3]], P[0], 21, true); if (est === 'ruina' && vnoise(x, y, 6, 617) > 0.66) return [92, 118, 62]; return vezes(g, 0.86); }
+        if (LOG.has(est) && anda && dentro(anda, x, y)) return vezes(P[4], (x + y) % Math.max(3, Math.round(3 * U)) === 0 ? 0.72 : 0.92 + 0.14 * h32((x + OX) >> 1, (y + OY) >> 1, 641)); if (anda && dentro(anda, x, y)) { const g = pedra(x, y, 5, 4, [P[2], P[4], P[3]], P[0], 21, true); if (est === 'ruina' && vnoise(x, y, 6, 617) > 0.66) return [92, 118, 62]; return vezes(g, 0.86); }
         const borda = !dentro(t, x - 1, y) || !dentro(t, x + 1, y) || !dentro(t, x, y - 1) || !dentro(t, x, y + 1); if (borda) return vezes(P[0], 0.75);
         return ((Math.floor(x / am) + Math.floor(y / am)) & 1) ? P[5] : vezes(P[1], 0.8);
       } };
@@ -1142,7 +1145,7 @@ const PixelMapa = (() => {
         if (d > R * 0.76 && d < R * 0.91) { const g = Math.floor((a + 3.1416) / 6.2832 * n * 4), u = ((a + 3.1416) / 6.2832 * n * 4) % 1, v = (d / R - 0.76) / 0.15; return h32(g, Math.floor(u * 3) + Math.floor(v * 3) * 5, 623) < 0.5 && u > 0.15 && u < 0.85 ? 2 : 0; }
         if (d < R * 0.72 && d > R * 0.3) for (let k = 0; k < n; k++) { const b = k / n * 6.2832 - 1.5708, c = b + 6.2832 * 2 / n, ax = Math.cos(b) * R * 0.72, ay = Math.sin(b) * R * 0.72, bx = Math.cos(c) * R * 0.72, by2 = Math.sin(c) * R * 0.72, L = Math.hypot(bx - ax, by2 - ay) || 1; if (Math.abs((dx - ax) * (by2 - ay) - (dy - ay) * (bx - ax)) / L < U * 0.55) return 1; } return 0; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i] && !em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 0;
-      return { m, contorno: null, cor: (xx, yy) => (em(xx, yy) === 2 ? vezes(C1, 1.35) : h32(xx, yy, 625) < 0.2 ? vezes(C1, 1.3) : C1) };
+      return { m, contorno: null, cor: (xx, yy) => (em(xx, yy) === 2 ? vezes(C1, 1.35) : hp(xx, yy, 625) < 0.2 ? vezes(C1, 1.3) : C1) };
     }
     function quedaF(o) {
       const [, x0, y0, x1, y1, k] = o, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; m.d.fill(1); const lv = k === 'L', c = (lv ? ['#8c2410', '#d4461a', '#ff8a2a', '#ffd86a'] : ['#2f5f8a', '#4a86b4', '#8cc0de', '#eef8ff']).map(hx), U = S / 8;
@@ -1174,7 +1177,7 @@ const PixelMapa = (() => {
       const [, x, y, r, alt, est, ld] = o, P = FP(est || 'konaito'), X = P8(x), Y = P8(y), R = P8(r), H = P8(alt || 4), U = S / 8, L = ld < 0 ? -1 : 1, m = caixa(X - R * 2.3, Y - H - R * 1.4, X + R * 2.3, Y + R + 2, PW, PH); if (!m) return { m };
       const z = new Uint8Array(m.w * m.h), lz = new Int8Array(m.w * m.h), np = Math.ceil(H / 0.8); for (let k = 0; k <= np; k++) { const t = k / np, cx = X + L * R * 1.5 * Math.pow(t, 2.4), cy = Y - H * t, q = Math.max(0.8, R * (1 - 0.93 * Math.pow(t, 1.25))); for (let j = Math.max(0, Math.floor(cy - q - m.y0)); j <= Math.min(m.h - 1, cy + q - m.y0); j++) for (let i = Math.max(0, Math.floor(cx - q - m.x0)); i <= Math.min(m.w - 1, cx + q - m.x0); i++) { const dx = m.x0 + i + 0.5 - cx, dy = m.y0 + j + 0.5 - cy; if (dx * dx + dy * dy <= q * q) { const c = j * m.w + i; m.d[c] = 1; z[c] = Math.round(t * 250) + 1; lz[c] = Math.round(dx / q * 100); } } }
       const anel = Math.max(10, Math.round(250 / Math.max(5, alt * 2.4)));
-      return { m, contorno: vezes(P[0], 0.6), cor: (xx, yy, i, j) => { const c = j * m.w + i, v = lz[c] / 100, t = z[c], b = t % anel, f = t > 228 ? P[6] : b < anel * 0.16 ? P[0] : v < -0.45 ? P[5] : v < 0.1 ? P[3] : v < 0.6 ? P[2] : P[1]; if (t > 26 && t < 46 && Math.abs(v) < 0.2) return [26, 16, 20]; return vezes(f, 0.93 + 0.13 * h32(xx, yy, 643)); } };
+      return { m, contorno: vezes(P[0], 0.6), cor: (xx, yy, i, j) => { const c = j * m.w + i, v = lz[c] / 100, t = z[c], b = t % anel, f = t > 228 ? P[6] : b < anel * 0.16 ? P[0] : v < -0.45 ? P[5] : v < 0.1 ? P[3] : v < 0.6 ? P[2] : P[1]; if (t > 26 && t < 46 && Math.abs(v) < 0.2) return [26, 16, 20]; return vezes(f, 0.93 + 0.13 * hp(xx, yy, 643)); } };
     }
     function arcosF(o) {
       const [, x0, y0, x1, y1, est, nA] = o, P = FP(est), m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; const n = Math.max(1, nA || 3), v = m.w / n, U = S / 8, H = m.h;
@@ -1217,7 +1220,7 @@ const PixelMapa = (() => {
         const up = (alto === 'n' || alto === 'o') ? 1 - a / Math.max(1, Ld - 1) : a / Math.max(1, Ld - 1);      // 1 no alto, 0 no pé
         const borda = b < 1 || b >= Lw - 1, meio = Math.abs(b - Lw / 2) < Lw * 0.22;
         if (rampa) {
-          const sulco = Math.abs(b - Lw * 0.3) < 0.8 * U || Math.abs(b - Lw * 0.7) < 0.8 * U, n = 0.88 + 0.12 * h32(x, y, 161), f = (0.74 + 0.32 * up) * n;
+          const sulco = Math.abs(b - Lw * 0.3) < 0.8 * U || Math.abs(b - Lw * 0.7) < 0.8 * U, n = 0.88 + 0.12 * hp(x, y, 161), f = (0.74 + 0.32 * up) * n;
           if (borda) return [96 * f, 72 * f, 48 * f];
           return sulco ? [118 * f, 90 * f, 60 * f] : [160 * f, 128 * f, 90 * f];
         }
@@ -1230,7 +1233,7 @@ const PixelMapa = (() => {
         if (vista && k < esp + 1) return [86 * f, 78 * f, 72 * f];                                     // o espelho (a frente do degrau, à vista)
         if (k === (vista ? esp + 1 : 0)) return [222 * f, 214 * f, 200 * f];                           // a quina clara do degrau
         if (!vista && k === 1) return [84 * f, 78 * f, 72 * f];                                        // a sombra logo atrás da quina
-        const h = h32(x, y, 163);
+        const h = hp(x, y, 163);
         if (h < 0.012) return [96 * f, 90 * f, 84 * f];                                                // a lasca
         if ((b < 2 || b >= Lw - 2) && up < 0.5 && h > 0.88) return [72, 104, 58];                      // o musgo nos cantos de baixo
         const fundo = 1 - 0.1 * (k / passo);                                                           // o piso escurece para o fundo
@@ -1301,7 +1304,7 @@ const PixelMapa = (() => {
       const [, x, y, r, fora] = o, X = P8(x), Y = P8(y), R = P8(r);
       if (fora === 3) {                                                                                             // (lote 344) a palmeira: as folhas em estrela
         const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
-        const nf = 7, gir = h32(Math.round(x * 7), Math.round(y * 7), 301) * 6.283;
+        const nf = 7, gir = h32(Math.round((x + QX) * 7), Math.round((y + QY) * 7), 301) * 6.283;
         for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const dx = m.x0 + i + 0.5 - X, dy = m.y0 + j + 0.5 - Y, d = Math.hypot(dx, dy); if (d > R) continue; const a = Math.atan2(dy, dx) + gir, k = Math.abs(((a / (6.283 / nf)) % 1 + 1) % 1 - 0.5); if (d < 2 || k > 0.24 + 0.1 * (d / R)) m.d[j * m.w + i] = 1; }
         return { m, contorno: [34, 70, 30], cor: (xx, yy) => { const d = Math.hypot(xx + 0.5 - X, yy + 0.5 - Y); return d < 2 ? [126, 92, 50] : d < R * 0.45 ? [120, 184, 72] : d < R * 0.75 ? [92, 160, 60] : [70, 134, 48]; } };
       }
@@ -1309,8 +1312,8 @@ const PixelMapa = (() => {
         const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
         const cs = fora === 4 ? [[176, 84, 120], [214, 120, 158], [240, 164, 196], [252, 206, 226]] : [[30, 82, 78], [44, 116, 100], [70, 156, 124], [120, 196, 150]];
         return { m, contorno: fora === 4 ? [92, 40, 64] : [16, 44, 40], cor: (xx, yy) => {
-          const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 0.9 + y) * Math.cos(dy * 0.8 + x) * 0.28;
-          if (fora === 5 && h32(xx, yy, 307) < 0.012) return [214, 255, 236];
+          const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 0.9 + y + QY) * Math.cos(dy * 0.8 + x + QX) * 0.28;
+          if (fora === 5 && hp(xx, yy, 307) < 0.012) return [214, 255, 236];
           let v = 0.5 + 0.45 * luz + lump + (by(xx, yy) - 0.5) * 0.35; v = v < 0 ? 0 : v > 0.999 ? 0.999 : v;
           return cs[Math.floor(v * 4)];
         } };
@@ -1318,7 +1321,7 @@ const PixelMapa = (() => {
       const m = circ(caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH), X, Y, R);
       const cores = fora === 2 ? [[52, 42, 28], [78, 62, 38], [104, 86, 50], [128, 110, 64]] : (fora ? ['T0', 'T1', 'T2', 'T3'] : ['T1', 'T2', 'T3', 'T4']).map(P_);      // (lote 327: 2 = a árvore seca)
       return { m, contorno: fora === 2 ? [30, 24, 16] : fora ? PAL.T0 : PAL.O0, cor: (xx, yy) => {
-        const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 1.3 + y) * Math.cos(dy * 1.1 + x) * 0.25;
+        const dx = xx - X, dy = yy - Y, luz = -(dx + dy) / (R * 1.4), lump = Math.sin(dx * 1.3 + y + QY) * Math.cos(dy * 1.1 + x + QX) * 0.25;
         let v = 0.5 + 0.45 * luz + lump + (by(xx, yy) - 0.5) * 0.35; v = v < 0 ? 0 : v > 0.999 ? 0.999 : v;
         return cores[Math.floor(v * 4)];
       } };
@@ -1334,7 +1337,7 @@ const PixelMapa = (() => {
       return { m, contorno: [40, 28, 22], cor: (xx, yy, i, j) => {
         if (j < balcao) { const k = Math.floor(i / faixa) & 1 ? c[1] : c[0]; const sombra = j > balcao - U * 1.2 ? 0.78 : j < U ? 1.08 : 1; return [Math.min(255, k[0] * sombra), Math.min(255, k[1] * sombra), Math.min(255, k[2] * sombra)]; }
         if (j === balcao || i < U * 0.6 || i >= m.w - U * 0.6) return [92, 62, 36];                                     // o balcão de madeira
-        const h = h32(xx, yy, 431); return h < 0.33 ? g[0] : h < 0.66 ? g[1] : h < 0.9 ? g[2] : [70, 48, 30];           // a mercadoria
+        const h = hp(xx, yy, 431); return h < 0.33 ? g[0] : h < 0.66 ? g[1] : h < 0.9 ? g[2] : [70, 48, 30];           // a mercadoria
       } };
     }
     function barco(o) {
@@ -1357,7 +1360,7 @@ const PixelMapa = (() => {
         if (d < R * 0.14 + U * 0.6) return d < R * 0.07 + U * 0.4 ? [244, 250, 252] : [176, 224, 240];                  // o jato
         if (d < R * 0.24) return [120, 116, 120];                                                                       // o pedestal
         const anel = Math.sin(d / (1.6 * U) * Math.PI) > 0.82, perto = d > R - borda - 1.2 * U;
-        return perto && dy < 0 ? PAL.W1 : anel ? PAL.W3 : h32(xx, yy, 421) < 0.04 ? PAL.W4 : PAL.W2;
+        return perto && dy < 0 ? PAL.W1 : anel ? PAL.W3 : hp(xx, yy, 421) < 0.04 ? PAL.W4 : PAL.W2;
       } };
     }
     /* (lote 420) o calçamento em roda da praça: anéis de pedra alternando o tom, as juntas que saem do meio e a rosa dos
@@ -1386,10 +1389,10 @@ const PixelMapa = (() => {
     // (lote 420) o canteiro: a borda de pedra, a terra e as flores (ou as folhagens). [x0, y0, x1, y1, semente]
     function canteiro(o) {
       const [, x0, y0, x1, y1, sd0] = o, U = S / 8, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; m.d.fill(1);
-      const sd = sd0 || Math.round(x0 * 7 + y0 * 13), c0 = FLOR_COR[sd % FLOR_COR.length], c1 = FLOR_COR[(sd + 2) % FLOR_COR.length];
+      const sd = sd0 || Math.round((x0 + QX) * 7 + (y0 + QY) * 13), c0 = FLOR_COR[sd % FLOR_COR.length], c1 = FLOR_COR[(sd + 2) % FLOR_COR.length];
       return { m, contorno: [50, 46, 44], cor: (xx, yy, i, j) => {
         if (i < U || j < U || i >= m.w - U || j >= m.h - U) return (i + j) & 1 ? [150, 144, 136] : [176, 170, 160];
-        const h = h32(xx, yy, 425 + sd);
+        const h = hp(xx, yy, 425 + sd);
         if (h < 0.1) return h < 0.05 ? c0 : c1;
         return h < 0.55 ? [74, 120, 56] : h < 0.85 ? [58, 98, 46] : [92, 64, 40];
       } };
@@ -1431,14 +1434,14 @@ const PixelMapa = (() => {
       if (heraCasas === undefined) heraCasas = px.o.filter(c => c && (c[0] === 'h' || c[0] === 'b')).map(c => { if (c[0] === 'b') return [c[1], c[2], c[3], c[4]]; const v = Math.abs((c[3] || 0) % 180) > 45 && Math.abs((c[3] || 0) % 180) < 135, a = (v ? c[4] : c[5]) / 2, b = (v ? c[5] : c[4]) / 2; return [c[1] - a, c[2] - b, c[1] + a, c[2] + b]; });
       const perto = heraCasas.filter(c => c[0] < x1 + 1 && c[2] > x0 - 1 && c[1] < y1 + 1 && c[3] > y0 - 1).map(c => [P8(c[0]), P8(c[1]), P8(c[2]), P8(c[3]) + S * 0.35]);
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const xx = m.x0 + i, yy = m.y0 + j; if (vnoise(xx, yy, 3, 427) > 0.42 && perto.some(c => xx >= c[0] && xx < c[2] && yy >= c[1] && yy < c[3])) m.d[j * m.w + i] = 1; }
-      return { m, contorno: null, cor: (xx, yy) => { const h = h32(xx, yy, 429); return h < 0.15 ? [128, 176, 88] : h < 0.6 ? [70, 120, 56] : [48, 90, 42]; } };
+      return { m, contorno: null, cor: (xx, yy) => { const h = hp(xx, yy, 429); return h < 0.15 ? [128, 176, 88] : h < 0.6 ? [70, 120, 56] : [48, 90, 42]; } };
     }
     // (lote 287) a pedra grande (o matacão): um bloco arredondado e irregular, claro em cima e à esquerda, com o contorno
     // escuro e umas rachaduras — e não uma mancha de calçamento no chão
     /* (lote 327) as plantinhas do spray: o junco (as hastes com a ponta marrom), as flores (os pontinhos de cor) e os
        cogumelos (o chapéu vermelho de pintas). [k, x, y, r, semente] */
     function juncos(o) {
-      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.35))), sd = sd0 || Math.round(x * 13 + y * 7), hh = Math.round(R * 1.7);
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.35))), sd = sd0 || Math.round((x + QX) * 13 + (y + QY) * 7), hh = Math.round(R * 1.7);
       const m = caixa(X - R - 1, Y - hh - 1, X + R + 2, Y + 2, PW, PH); if (!m) return { m };
       const hastes = []; for (let k = 0; k < 5 + (sd % 3); k++) { const dx = Math.round((h32(k, sd, 201) - 0.5) * 2 * R), alt = Math.round(hh * (0.55 + 0.45 * h32(k, sd, 203))); hastes.push([X + dx, alt]); }
       const ponta = new Set(), hasteDe = new Map();
@@ -1447,21 +1450,21 @@ const PixelMapa = (() => {
     }
     const FLOR_COR = [[230, 90, 110], [240, 200, 70], [240, 240, 235], [170, 120, 220], [250, 150, 60]];
     function flores(o) {
-      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.3))), sd = sd0 || Math.round(x * 11 + y * 5);
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), R = Math.max(2, Math.round(P8(r || 0.3))), sd = sd0 || Math.round((x + QX) * 11 + (y + QY) * 5);
       const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
       const cor = new Map(), c0 = FLOR_COR[sd % FLOR_COR.length];
       for (let k = 0; k < 6; k++) { const xx = X + Math.round((h32(k, sd, 211) - 0.5) * 2 * R), yy = Y + Math.round((h32(k, sd, 213) - 0.5) * 2 * R); if (!dentroCaixa(m, xx, yy)) continue; m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; cor.set(yy * PW + xx, k % 3 ? c0 : PAL.T3); if (dentroCaixa(m, xx, yy + 1)) { m.d[(yy + 1 - m.y0) * m.w + (xx - m.x0)] = 1; cor.set((yy + 1) * PW + xx, PAL.T2); } }
       return { m, contorno: null, cor: (xx, yy) => cor.get(yy * PW + xx) || PAL.T2 };
     }
     function cogumelos(o) {
-      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round(x * 17 + y * 3);
+      const [, x, y, r, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round((x + QX) * 17 + (y + QY) * 3);
       const m = caixa(X - 4, Y - 4, X + 5, Y + 3, PW, PH); if (!m) return { m };
       const cor = new Map(), um_ = (xx, yy, c) => { if (!dentroCaixa(m, xx, yy)) return; m.d[(yy - m.y0) * m.w + (xx - m.x0)] = 1; cor.set(yy * PW + xx, c); };
       for (let k = 0; k < 2 + (sd % 2); k++) { const cx = X + (k - 1) * 2 + (sd % 2), cy = Y - (k % 2); um_(cx, cy + 1, [236, 226, 206]); um_(cx - 1, cy, [196, 52, 44]); um_(cx, cy, (k + sd) % 3 ? [196, 52, 44] : [250, 240, 230]); um_(cx + 1, cy, [160, 40, 36]); um_(cx, cy - 1, [222, 80, 64]); }
       return { m, cor: (xx, yy) => cor.get(yy * PW + xx) || [196, 52, 44] };
     }
     function matacao(o) {
-      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2, P8(r)), sd = Math.round(x * 31 + y * 17);
+      const [, x, y, r] = o, X = P8(x), Y = P8(y), R = Math.max(2, P8(r)), sd = Math.round((x + QX) * 31 + (y + QY) * 17);
       const raio = a => R * (0.82 + 0.18 * Math.sin(a * 3 + sd) * Math.cos(a * 2 - sd * 0.7));
       const dentro = (xx, yy) => { const dx = xx + 0.5 - X, dy = (yy + 0.5 - Y) * 1.15; return Math.hypot(dx, dy) < raio(Math.atan2(dy, dx)); };
       const m = caixa(X - R - 1, Y - R - 1, X + R + 2, Y + R + 2, PW, PH); if (!m) return { m };
@@ -1603,7 +1606,7 @@ const PixelMapa = (() => {
       return { m, contorno: [24, 22, 24], cor: (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy * 1.2); if (d < R * 0.55) return dx + dy < -1 ? c[2] : dx + dy < 1.5 ? c[1] : c[0]; return Math.max(Math.abs(dx), Math.abs(dy)) > R - 1.2 ? PAL.K1 || [88, 86, 84] : muroCor(xx, yy); } };
     }
     function caixas(o) {
-      const [, x, y, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round(x * 17 + y * 5), n = 2 + (sd % 3);
+      const [, x, y, sd0] = o, X = Math.round(P8(x)), Y = Math.round(P8(y)), sd = sd0 || Math.round((x + QX) * 17 + (y + QY) * 5), n = 2 + (sd % 3);
       const U = S / 8, pecas = []; for (let k = 0; k < n; k++) pecas.push({ x: X + Math.round((h32(k, sd, 311) - 0.5) * 10 * U), y: Y + Math.round((h32(k, sd, 313) - 0.5) * 8 * U), barril: h32(k, sd, 317) < 0.45, s: Math.round((3 + h32(k, sd, 319) * 2) * U) });      // (lote 420: na escala)
       const m = caixa(X - 9 * U, Y - 8 * U, X + 10 * U, Y + 9 * U, PW, PH); if (!m) return { m };
       const de = (xx, yy) => pecas.find(p => p.barril ? Math.hypot(xx + 0.5 - p.x, yy + 0.5 - p.y) <= p.s * 0.75 : Math.abs(xx + 0.5 - p.x) <= p.s / 2 + 0.5 && Math.abs(yy + 0.5 - p.y) <= p.s / 2 + 0.5);
@@ -1643,7 +1646,7 @@ const PixelMapa = (() => {
         if (i < 2 || i >= m.w - 2) return [base[0] * 0.7, base[1] * 0.7, base[2] * 0.7];
         const cx = Math.floor(m.w / 2), dd = Math.abs(i - cx) + Math.abs((j % 8) - 4);
         if (dd === 3) return [210, 170, 80];
-        const n = 0.92 + 0.08 * h32(x, y, 421); return [base[0] * n, base[1] * n, base[2] * n];
+        const n = 0.92 + 0.08 * hp(x, y, 421); return [base[0] * n, base[1] * n, base[2] * n];
       } };
     }
     function lanterna(o) {
@@ -1663,11 +1666,11 @@ const PixelMapa = (() => {
           const ci = (i - MU) % cw;
           if (ci < MU * 0.75) return [104, 100, 104];                                         // a parede entre as celas
           if (j >= celH - MU) return (i % Math.max(2, Math.round(2 * U))) === 0 ? [150, 156, 170] : [28, 26, 30];      // as grades
-          if (h32(xx, yy, 431) < 0.04) return [150, 130, 70];                                  // a palha no chão da cela
+          if (hp(xx, yy, 431) < 0.04) return [150, 130, 70];                                  // a palha no chão da cela
           return [44, 40, 44];
         }
         if (Math.abs(i - m.w / 2) < U * 1.5 && j > m.h - MU * 2) return [86, 60, 34];        // o portão do pátio
-        return h32(xx, yy, 433) < 0.08 ? [120, 104, 80] : [142, 124, 96];                    // o pátio de terra batida
+        return hp(xx, yy, 433) < 0.08 ? [120, 104, 80] : [142, 124, 96];                    // o pátio de terra batida
       } };
     }
     function boneco(o) {
@@ -1680,7 +1683,7 @@ const PixelMapa = (() => {
       const m = caixa(X - R, Y - R, X + R + 1, Y + R + 1, PW, PH); if (!m) return { m };
       const em = (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y; if (Math.abs(dy + R * 0.25) < U * 0.8 && Math.abs(dx) < R) return 'b'; if (Math.hypot(dx, dy + R * 0.55) < 1.3 * U) return 'c'; if (Math.hypot(dx, dy * 0.8) < 1.8 * U) return 'p'; if (Math.abs(dx) < U * 0.6 && dy > 0) return 'b'; return null; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
-      return { m, contorno: [50, 36, 18], cor: (xx, yy) => { const e = em(xx, yy); return e === 'b' ? [110, 74, 40] : e === 'c' ? [196, 164, 96] : h32(xx, yy, 437) < 0.3 ? [170, 140, 70] : [214, 184, 104]; } };
+      return { m, contorno: [50, 36, 18], cor: (xx, yy) => { const e = em(xx, yy); return e === 'b' ? [110, 74, 40] : e === 'c' ? [196, 164, 96] : hp(xx, yy, 437) < 0.3 ? [170, 140, 70] : [214, 184, 104]; } };
     }
     function guindaste(o) {
       const [, x, y, ang] = o, U = S / 8, X = P8(x), Y = P8(y), a = (ang || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), L = P8(2.6), B2 = 3 * U;
@@ -1712,7 +1715,7 @@ const PixelMapa = (() => {
     function teia(o) {
       const [, x, y, quad] = o, X = P8(x), Y = P8(y), R = P8(0.9), sx = quad === 1 || quad === 2 ? -1 : 1, sy = quad >= 2 ? -1 : 1;
       const m = caixa(Math.min(X, X + sx * R), Math.min(Y, Y + sy * R), Math.max(X, X + sx * R) + 1, Math.max(Y, Y + sy * R) + 1, PW, PH); if (!m) return { m };
-      const em = (xx, yy) => { const dx = (xx + 0.5 - X) * sx, dy = (yy + 0.5 - Y) * sy; if (dx < 0 || dy < 0) return false; const d = Math.hypot(dx, dy); if (d > R) return false; const an = Math.atan2(dy, dx) / (Math.PI / 2) * 5; if (Math.abs(an - Math.round(an)) * d < 0.5) return true; return Math.abs((d % (R / 4)) - R / 8) < 0.45 && h32(xx, yy, 441) < 0.85; };
+      const em = (xx, yy) => { const dx = (xx + 0.5 - X) * sx, dy = (yy + 0.5 - Y) * sy; if (dx < 0 || dy < 0) return false; const d = Math.hypot(dx, dy); if (d > R) return false; const an = Math.atan2(dy, dx) / (Math.PI / 2) * 5; if (Math.abs(an - Math.round(an)) * d < 0.5) return true; return Math.abs((d % (R / 4)) - R / 8) < 0.45 && hp(xx, yy, 441) < 0.85; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
       return { m, contorno: null, cor: () => [208, 212, 220] };
     }
@@ -1722,7 +1725,7 @@ const PixelMapa = (() => {
       const m = caixa(X - L - 2, Y - L - 2, X + L + 3, Y + L + 3, PW, PH); if (!m) return { m };
       const em = (xx, yy) => { const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = Math.hypot(dx, dy); for (const f of fios) { if (d > f.l) continue; const aa = f.a + f.w * Math.sin(d / U * 0.7), n = -dx * Math.sin(aa) + dy * Math.cos(aa), t = dx * Math.cos(aa) + dy * Math.sin(aa); if (t > 0 && Math.abs(n) < Math.max(0.5, U * (1.2 - d / f.l))) return true; } return false; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
-      return { m, contorno: [30, 20, 12], cor: (xx, yy) => (h32(xx, yy, 449) < 0.3 ? [96, 66, 40] : [120, 86, 52]) };
+      return { m, contorno: [30, 20, 12], cor: (xx, yy) => (hp(xx, yy, 449) < 0.3 ? [96, 66, 40] : [120, 86, 52]) };
     }
     function gradeChao(o) {
       const [, x, y] = o, U = S / 8, X = P8(x), Y = P8(y), R = 3 * U;
@@ -1740,7 +1743,7 @@ const PixelMapa = (() => {
       const m = caixa(X - 2 * U, Y, X + 2 * U + 1, Y + L + 2 * U, PW, PH); if (!m) return { m };
       const em = (xx, yy) => { const dy = yy + 0.5 - Y, dx = xx + 0.5 - X; if (dy > L) return Math.hypot(dx, dy - L - U) < 1.6 * U && Math.hypot(dx, dy - L - U) > 0.7 * U; const k = Math.floor(dy / (2 * U)); return k % 2 ? Math.abs(dx) < 0.6 : Math.abs(Math.abs(dx) - U * 0.8) < 0.6 || (dy % (2 * U)) < 0.7; };
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (em(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
-      return { m, contorno: [20, 20, 24], cor: (xx, yy) => (h32(xx, yy, 451) < 0.3 ? [150, 154, 166] : [110, 112, 122]) };
+      return { m, contorno: [20, 20, 24], cor: (xx, yy) => (hp(xx, yy, 451) < 0.3 ? [150, 154, 166] : [110, 112, 122]) };
     }
     function portao(o) {
       const [, x0, y0, x1, y1] = o, U = S / 8, m = caixa(P8(x0), P8(y0), P8(x1), P8(y1), PW, PH); if (!m) return { m }; m.d.fill(1);
@@ -1755,7 +1758,7 @@ const PixelMapa = (() => {
        tronco caído, a samambaia, a fumarola, a concha, a alga, o galho retorcido, a flor grande, o cipó, a raiz do mangue,
        o cogumelo gigante, os cristais e o pico de gelo */
     function flora(o) {
-      const [, x, y, tipo, sd0] = o, U = S / 8, X = P8(x), Y = P8(y), sd = sd0 || Math.round(x * 13 + y * 7);
+      const [, x, y, tipo, sd0] = o, U = S / 8, X = P8(x), Y = P8(y), sd = sd0 || Math.round((x + QX) * 13 + (y + QY) * 7);
       const R = { cogumeloG: 9, cristais: 6, gelo: 6, tronco: 8, cupinzeiro: 5, samambaia: 5, raizMangue: 7, cipo: 6 }[tipo] || 4;
       const m = caixa(X - R * U - 1, Y - R * U - 1, X + R * U + 2, Y + R * U + 2, PW, PH); if (!m) return { m };
       const r = R * U, hh = (a, b) => h32(a, b, 481 + sd);
@@ -1785,7 +1788,7 @@ const PixelMapa = (() => {
       if (tipo === 'cogumeloG' && sd % 2) { COR.m = [210, 60, 50]; COR.M = [150, 40, 36]; }
       const pega = (xx, yy) => em(xx + 0.5 - X, yy + 0.5 - Y);
       for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (pega(m.x0 + i, m.y0 + j)) m.d[j * m.w + i] = 1;
-      return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * h32(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
+      return { m, contorno: tipo === 'liquen' || tipo === 'alga' ? null : [30, 24, 22], cor: (xx, yy) => { const c = COR[pega(xx, yy)] || [128, 128, 128], f = 0.92 + 0.14 * hp(xx, yy, 487); return [c[0] * f, c[1] * f, c[2] * f]; } };
     }
     const FAZ = { mf: muroF, tf: torreF, fac: fachadaF, run: runasF, fal: quedaF, pal: palicadaF, disco: discoF, pag: pagodeF, chi: chifreF, arc: arcosF, cm: margem, cp: comporta, navio, flora, X: prisao, F: boneco, V: guindaste, S: placa, d: tocha, i: teia, r: raizes, j: gradeChao, w: porta, z: corrente, m: portao, O: mosaico, Q: banco, A: canteiro, I: hera, Y: moradia, M: muro, x: cerca, h: casa, b: predio, q: torreQ, o: torreR, c: cupula, W: muralha, B: ponte, E: escada, T: arvore, s: barraca, v: barco, f: fonte, R: matacao, J: juncos, Z: flores, K: cogumelos, U: trilho, u: bonde, C: cristal, N: cano, H: chamine, D: levadica, P: posto, p: poco, k: carroca, e: estatua, a: caixas, l: varal, g: forca, t: torii, n: lanterna, G: tapete };
     const tetosR = [], RUI = PecasRuina.fazer({ S, PW, PH, caixa, h32, vnoise, q, tetos: tetosR, chaoAt: (x, y) => { const k = (y * PW + x) * 4; return [D[k], D[k + 1], D[k + 2]]; } }); Object.assign(FAZ, RUI);
@@ -1798,7 +1801,7 @@ const PixelMapa = (() => {
     const lista = px.o.filter(o => Array.isArray(o) && !solta(o) && (FAZ[o[0]] || o[0] === 'y')).slice(0, 40000).sort((a, b) => (PecasRuina.tem(a[0]) ? PecasRuina.ordem(a) : ORDEM[a[0]]) - (PecasRuina.tem(b[0]) ? PecasRuina.ordem(b) : ORDEM[b[0]]));
     const chamines = [];
     // (lote 279) a chaminé fica numa ponta da cumeeira (não mais na frente do telhado)
-    const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
+    const chamPos = o => { const a = o[3] * Math.PI / 180, tx = -Math.sin(a), ty = Math.cos(a), lado = h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), 13) < 0.5 ? -1 : 1, l = P8(o[4]) * 0.3 * lado; return [Math.round(P8(o[1]) + tx * l + Math.cos(a) * 1.5), Math.round(P8(o[2]) + ty * l + Math.sin(a) * 1.5)]; };
     // (lote 400) a sombra pela hora: de manhã cai comprida para o oeste, à tarde para o leste; ao meio-dia, curta; de noite, quase nada
     const HS = { dia: [1, 1], amanhecer: [-2.4, 0.8], entardecer: [2.4, 0.8], noite: [0.45, 0.45], breu: [0.3, 0.3] }[px.hora || (px.noite ? 'noite' : 'dia')] || [1, 1];
     const ALTO = new Set('YRMhbqocWTsvfZKHCDNj'.split('').concat(['mf', 'tf', 'fac', 'pal', 'pag', 'chi', ...PecasRuina.EM_PE])), alto = new Uint8Array(PW * PH);
@@ -1811,7 +1814,7 @@ const PixelMapa = (() => {
       if (ALTO.has(o[0])) { const m = r.m; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) { const x = m.x0 + i, y = m.y0 + j; if (x >= 0 && y >= 0 && x < PW && y < PH) alto[y * PW + x] = 1; } }
       pinta(r.m, r.cor, r.contorno !== undefined ? r.contorno : (o[0] === 'W' || o[0] === 'o' || o[0] === 'E' ? null : PAL.O0));
       if (PecasRuina.tem(o[0])) { const m = r.m; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const n = j * m.w + i; if (!m.d[n] || (r.agua && r.agua[n])) continue; const k = (m.y0 + j) * PW + m.x0 + i; if (lab[k] === 97) lab[k] = 102; } }      // (lote 497) o que a ruína cobre não é mais água
-      if (o[0] === 'h' && o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 9) < 0.42) chamines.push(o);
+      if (o[0] === 'h' && o[6] !== 'ruina' && h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), 9) < 0.42) chamines.push(o);
     }
     // as chaminés (3x3, a boca escura)
     for (const o of chamines) {
@@ -1832,7 +1835,7 @@ const PixelMapa = (() => {
     };
     for (const o of lista) {
       if (o[0] !== 'h') continue;
-      const hd = P8(o[5]) / 2, hw = P8(o[4]) / 2, hs = k => h32(Math.round(o[1] * 10), Math.round(o[2] * 10), k);
+      const hd = P8(o[5]) / 2, hw = P8(o[4]) / 2, hs = k => h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), k);
       const dp = Math.round((hs(31) - 0.5) * hw * 0.5);                                   // a porta, perto do meio da frente
       naCasa(o, dp - 1.5, dp + 1.5, -hd - 2, -hd, PAL.Q2);                                 // o degrau
       naCasa(o, dp - 1, dp + 1, -hd - 0.6, -hd + 0.6, PAL.M0);                             // a porta
@@ -1874,10 +1877,10 @@ const PixelMapa = (() => {
     // (lote 259) a noite: tudo escurece e azula; as janelas das casas e os lampiões acendem
     if (px.noite) {
       for (let k = 0; k < D.length; k += 4) { D[k] = D[k] * 0.72; D[k + 1] = D[k + 1] * 0.76; D[k + 2] = Math.min(255, D[k + 2] * 0.9 + 6); }
-      const acende = (x, y) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; put(y * PW + x, h32(x, y, 3) < 0.5 ? PAL.Y0 : [255, 190, 90]); };
+      const acende = (x, y) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; put(y * PW + x, hp(x, y, 3) < 0.5 ? PAL.Y0 : [255, 190, 90]); };
       for (const o of lista) {
         if (o[0] !== 'h' && o[0] !== 'b') continue;
-        if (h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 5) < 0.3) continue;              // umas casas dormem
+        if (h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), 5) < 0.3) continue;              // umas casas dormem
         if (o[0] === 'h') {
           const a = o[3] * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), X = P8(o[1]) - fx * P8(o[5]) * 0.5, Y = P8(o[2]) - fy * P8(o[5]) * 0.5;
           const ox = -fy, oy = fx, l = P8(o[4]) * 0.25;
@@ -1904,7 +1907,7 @@ const PixelMapa = (() => {
       if (lab[i] !== 86) continue;
       const x = i % PW, y = (i / PW) | 0;
       if (px.ceu === 'espaco') {
-        const neb = vnoise(x, y, 22, 401), r = h32(x, y, 403);
+        const neb = vnoise(x, y, 22, 401), r = hp(x, y, 403);
         let c = [8 + neb * 18, 10 + neb * 8, 22 + neb * 30];
         if (r < 0.004) c = [255, 255, 255]; else if (r < 0.009) c = [170, 190, 255]; else if (r < 0.011) c = [255, 220, 170];
         put(i, c);
@@ -1922,7 +1925,7 @@ const PixelMapa = (() => {
       const box = o[0] === 'b' ? [P8(o[1]), P8(o[2]), P8(o[3]), P8(o[4])] : (() => { const a = (o[3] || 0) % 180 !== 0, l = P8(a ? o[5] : o[4]) / 2, f = P8(a ? o[4] : o[5]) / 2; return [P8(o[1]) - l, P8(o[2]) - f, P8(o[1]) + l, P8(o[2]) + f]; })();
       const yb = Math.round(box[3]), hb = Math.max(2, Math.round(S / 6)), passo = Math.max(6, Math.round(S * 0.8));
       for (let x = Math.round(box[0]) + 3; x + 4 < box[2] - 2; x += passo) {
-        if (h32(x, yb, 517) < 0.4) continue;
+        if (hp(x, yb, 517) < 0.4) continue;
         for (let dy = 0; dy < hb; dy++) for (let dx = 0; dx < Math.max(4, Math.round(S / 3)); dx++) { const X = x + dx, Y = yb + dy; if (X >= 0 && Y >= 0 && X < PW && Y < PH) put(Y * PW + X, dy === 0 ? [[240, 90, 120], [250, 210, 70], [250, 250, 250], [190, 130, 240]][(x + dx) % 4] : [110, 70, 40]); }
       }
     }
@@ -1933,34 +1936,34 @@ const PixelMapa = (() => {
       const i = y * PW + x; if (lab[i] !== 97) continue;
       let lv = false; for (let dy = -2; dy <= 2 && !lv; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < PW && Y < PH && lab[Y * PW + X] === 76) { lv = true; break; } }
       if (!lv) continue;
-      put(i, h32(x, y, 251) < 0.12 ? [222, 96, 34] : h32(x, y, 252) < 0.5 ? [52, 46, 46] : [68, 60, 58]);
-      if (vaporL.length < 400 && h32(x, y, 253) < 0.12) vaporL.push(x, y);
+      put(i, hp(x, y, 251) < 0.12 ? [222, 96, 34] : hp(x, y, 252) < 0.5 ? [52, 46, 46] : [68, 60, 58]);
+      if (vaporL.length < 400 && hp(x, y, 253) < 0.12) vaporL.push(x, y);
     }
     g.putImageData(im, 0, 0);
     // (lote 260) o que mexe: uns pontos da água (os brilhos), os lampiões (a chama) e as chaminés (a fumaça)
     const agua = [];
-    for (let k = 0, n = 0; k < lab.length; k++) if (lab[k] === 97 || lab[k] === 76) { if (h32(k % PW, (k / PW) | 0, 11) < 0.035 && n++ < 6000) { const x = k % PW, y = (k / PW) | 0; agua.push(x, y, lab[k] === 76 ? 1 : tintaAgua(x, y)); } }
+    for (let k = 0, n = 0; k < lab.length; k++) if (lab[k] === 97 || lab[k] === 76) { if (hp(k % PW, (k / PW) | 0, 11) < 0.035 && n++ < 6000) { const x = k % PW, y = (k / PW) | 0; agua.push(x, y, lab[k] === 76 ? 1 : tintaAgua(x, y)); } }
     // (lote 325) o enxofre: as bolhas na água amarela e no lodo, e a névoa amarela que passa por cima
     const bolhas = [], nevoaY = [];
-    for (let k = 0, n = 0; k < lab.length && n < 900; k++) { const v = lab[k]; if (v !== 121 && !(v === 97 && agua.length && h32(k % PW, (k / PW) | 0, 109) < 0.5)) continue; const x = k % PW, y = (k / PW) | 0; if (h32(x, y, 111) >= 0.006) continue; if (v === 97 && tintaAgua(x, y) !== 2) continue; bolhas.push(x, y); n++; }
+    for (let k = 0, n = 0; k < lab.length && n < 900; k++) { const v = lab[k]; if (v !== 121 && !(v === 97 && agua.length && hp(k % PW, (k / PW) | 0, 109) < 0.5)) continue; const x = k % PW, y = (k / PW) | 0; if (hp(x, y, 111) >= 0.006) continue; if (v === 97 && tintaAgua(x, y) !== 2) continue; bolhas.push(x, y); n++; }
     for (let gy = 0; gy < CH_; gy += 3) for (let gx = 0; gx < CW_; gx += 3) { const gi = gy * CW_ + gx; if (dYg[gi] <= 2 && nevoaY.length < 600 && h32(gx, gy, 113) < 0.45) nevoaY.push(gx * B + B / 2, gy * B + B / 2); }
     // (lote 271) o vento e a vida: as copas das árvores, uns pontos de grama e se é noite
     const grama = [];
-    for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && h32(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
+    for (let k = 0, n = 0; k < lab.length; k++) { const v = lab[k]; if ((v === 103 || v === 106 || v === 46 || v === 83) && hp(k % PW, (k / PW) | 0, 13) < 0.012 && n++ < 4000) grama.push(k % PW, (k / PW) | 0); }
     const copas = lista.filter(o => o[0] === 'T').slice(0, 1500).map(o => [P8(o[1]), P8(o[2]), P8(o[3] || 0.9)]);
     const beirais = [];
     // (lote 404) os beirais dos telhados (a beira de baixo), de onde pinga a chuva
-    for (let y = 1; y < PH - 2; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; if (beirais.length < 900 && alto[i] && !alto[i + PW] && lab[i + PW] !== 97 && h32(x, y, 255) < 0.18) beirais.push(x, y + 1); }
+    for (let y = 1; y < PH - 2; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; if (beirais.length < 900 && alto[i] && !alto[i + PW] && lab[i + PW] !== 97 && hp(x, y, 255) < 0.18) beirais.push(x, y + 1); }
     // (lote 402) a névoa que anda (sobre as valas e os brejos) e os pontos onde a chuva faz poça (terra, estrada, lama)
     const nevoaB = [], pocas = [];
     for (let y = 6; y < PH; y += 12) for (let x = 6; x < PW; x += 12) {
       const k = y * PW + x, v = lab[k];
       const baixo = altN ? altN[Math.min(px.H * qN - 1, (y / BN) | 0) * px.W * qN + Math.min(px.W * qN - 1, (x / BN) | 0)] < 0 : false;
-      if (!((px.ceu === 'espaco' || abis) && v === 86) && (baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 75 && v !== 97 && h32(x, y, 224) < 0.3)) && nevoaB.length < 800 && h32(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
+      if (!((px.ceu === 'espaco' || abis) && v === 86) && (baixo || v === 98 || v === 108 || (px.sub && v !== 107 && v !== 75 && v !== 97 && hp(x, y, 224) < 0.3)) && nevoaB.length < 800 && hp(x, y, 223) < 0.55) nevoaB.push(x, y);      // (lote 406: e o chão da masmorra)
     }
     for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) {
       const k = y * PW + x, v = lab[k]; if (pocas.length >= 360 || cobre[k] || !(v === 116 || v === 101 || v === 108 || v === 109)) continue;
-      if (h32(x, y, 225) < (v === 101 ? 0.16 : 0.08)) pocas.push(x + Math.round((h32(x, y, 226) - 0.5) * 6), y + Math.round((h32(x, y, 227) - 0.5) * 6), 2 + Math.floor(h32(x, y, 228) * 3));
+      if (hp(x, y, 225) < (v === 101 ? 0.16 : 0.08)) pocas.push(x + Math.round((hp(x, y, 226) - 0.5) * 6), y + Math.round((hp(x, y, 227) - 0.5) * 6), 2 + Math.floor(hp(x, y, 228) * 3));
     }
     // (lote 403) os telhados por cima das casas abertas: cada pedaço de assoalho fechado (que não encosta na beira do mapa)
     // é uma casa; o telhado dela fica pronto numa tela própria e o desenho da cena põe por cima dos tokens, até alguém entrar.
@@ -2027,7 +2030,7 @@ const PixelMapa = (() => {
     const janelas = [];
     for (const o of lista) {
       if ((o[0] !== 'h' && o[0] !== 'b') || o[6] === 'ruina') continue;
-      if (h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 5) < 0.3) continue;
+      if (h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), 5) < 0.3) continue;
       if (o[0] === 'h') {
         const a = o[3] * Math.PI / 180, fx = Math.cos(a), fy = Math.sin(a), X = P8(o[1]) - fx * P8(o[5]) * 0.5, Y = P8(o[2]) - fy * P8(o[5]) * 0.5, ox = -fy, oy = fx, l = P8(o[4]) * 0.25;
         janelas.push([X + ox * l, Y + oy * l, -fx, -fy], [X - ox * l, Y - oy * l, -fx, -fy]);
@@ -2036,26 +2039,26 @@ const PixelMapa = (() => {
     }
     // (lote 406) debaixo da terra: onde pinga (perto das paredes) e os abismos (em pontos de arte)
     const gotas = [], abismos = (px.abismos || []).map(([x, y, w, h]) => [x * S, y * S, w * S, h * S]);
-    if (px.sub) for (let y = 3; y < PH - 3; y += 5) for (let x = 3; x < PW - 3; x += 5) { const i = y * PW + x; if (lab[i] !== 107 && lab[i] !== 75 && lab[i] !== 97 && (lab[i - 3 * PW] === 107 || lab[i - 6 * PW] === 107 || lab[i - 3 * PW] === 75 || lab[i - 6 * PW] === 75) && gotas.length < 400 && h32(x, y, 319) < 0.25) gotas.push(x, y); }
+    if (px.sub) for (let y = 3; y < PH - 3; y += 5) for (let x = 3; x < PW - 3; x += 5) { const i = y * PW + x; if (lab[i] !== 107 && lab[i] !== 75 && lab[i] !== 97 && (lab[i - 3 * PW] === 107 || lab[i - 6 * PW] === 107 || lab[i - 3 * PW] === 75 || lab[i - 6 * PW] === 75) && gotas.length < 400 && hp(x, y, 319) < 0.25) gotas.push(x, y); }
     const sub = !!px.sub;
     // (lote 408) as estrelas que piscam no espaço
-    const estrelas = []; if (px.ceu === 'espaco') for (let y = 2; y < PH; y += 4) for (let x = 2; x < PW; x += 4) { if (estrelas.length < 900 && lab[y * PW + x] === 86 && h32(x, y, 409) < 0.18) estrelas.push(x + Math.floor(h32(x, y, 411) * 3), y + Math.floor(h32(x, y, 413) * 3)); }
+    const estrelas = []; if (px.ceu === 'espaco') for (let y = 2; y < PH; y += 4) for (let x = 2; x < PW; x += 4) { if (estrelas.length < 900 && lab[y * PW + x] === 86 && hp(x, y, 409) < 0.18) estrelas.push(x + Math.floor(hp(x, y, 411) * 3), y + Math.floor(hp(x, y, 413) * 3)); }
     // (lote 421) as bordas de cinema das arenas: a névoa que sobe do abismo e as cachoeiras (de lava ou de água) que
     // descem pela rocha até a poça
     const nevoaV = [], quedas = [];
-    if (abis && !px.cine) for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) { const R0 = Math.round(S * 1.5), fd = (a, b) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] === 86; }; if (nevoaV.length < 500 && h32(x, y, 461) < 0.3 && !cobre[y * PW + x] && !cobre[Math.max(0, y - 16) * PW + x] && !cobre[Math.max(0, y - 9) * PW + x] && !cobre[Math.min(PH - 1, y + 5) * PW + x] && fd(0, 0) && fd(-R0, 0) && fd(R0, 0) && fd(0, -R0 * 2) && fd(0, R0)) nevoaV.push(x, y); }      // (lote 512) só no fundo, longe da parede
+    if (abis && !px.cine) for (let y = 4; y < PH; y += 9) for (let x = 4; x < PW; x += 9) { const R0 = Math.round(S * 1.5), fd = (a, b) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= PW || Y >= PH || lab[Y * PW + X] === 86; }; if (nevoaV.length < 500 && hp(x, y, 461) < 0.3 && !cobre[y * PW + x] && !cobre[Math.max(0, y - 16) * PW + x] && !cobre[Math.max(0, y - 9) * PW + x] && !cobre[Math.min(PH - 1, y + 5) * PW + x] && fd(0, 0) && fd(-R0, 0) && fd(R0, 0) && fd(0, -R0 * 2) && fd(0, R0)) nevoaV.push(x, y); }      // (lote 512) só no fundo, longe da parede
     if (px.cine) {
-      if (px.ceu !== 'espaco') for (let y = 4; y < PH; y += 10) for (let x = 4; x < PW; x += 10) if (lab[y * PW + x] === 86 && nevoaV.length < 800 && h32(x, y, 461) < 0.6) nevoaV.push(x, y);
+      if (px.ceu !== 'espaco') for (let y = 4; y < PH; y += 10) for (let x = 4; x < PW; x += 10) if (lab[y * PW + x] === 86 && nevoaV.length < 800 && hp(x, y, 461) < 0.6) nevoaV.push(x, y);
       for (let x = 3; x < PW - 3; x += Math.max(6, S)) for (let y = S; y < PH - 1; y++) {
         const v = lab[y * PW + x], cima = lab[(y - 1) * PW + x];
-        if ((v === 76 || v === 97) && (cima === 75 || cima === 107) && lab[(y - S) * PW + x] !== v) { if (h32(x, y, 463) < 0.5 && quedas.length < 360) quedas.push(x, y, v === 76 ? 1 : 0); y += 2 * S; }
+        if ((v === 76 || v === 97) && (cima === 75 || cima === 107) && lab[(y - S) * PW + x] !== v) { if (hp(x, y, 463) < 0.5 && quedas.length < 360) quedas.push(x, y, v === 76 ? 1 : 0); y += 2 * S; }
       }
     }
     // (lote 423) a vida de cada bioma: a areia que corre com o vento, as cinzas e brasas que sobem da lava, o brilho que
     // pisca nos cristais e o pólen que flutua no mato
     const areiaP = [], cinzaP = [], brilhoP = [], polenP = [];
     for (let y = 6; y < PH; y += 14) for (let x = 6; x < PW; x += 14) {
-      const v = lab[y * PW + x], hh = h32(x, y, 495);
+      const v = lab[y * PW + x], hh = hp(x, y, 495);
       if (v === 65 && hh < 0.35 && areiaP.length < 1000) areiaP.push(x, y);
       else if (v === 76 && hh < 0.3 && cinzaP.length < 600) cinzaP.push(x, y);
       else if (v === 81 && hh < 0.4 && brilhoP.length < 800) brilhoP.push(x, y);
@@ -2064,7 +2067,7 @@ const PixelMapa = (() => {
     // (lote 488) a queda que se mexe vai só até onde a água aparece (nem na margem, nem em cima da copa da árvore)
     for (let i = 0; i < caiu.length; i += 5) if (caiu[i + 3] === 0) { const x = caiu[i], y = caiu[i + 1], h = caiu[i + 2]; let n = 0; while (n < h && y + n < PH) { const z = (y + n) * PW + x; if (lab[z] !== 97 || D[z * 4 + 2] < D[z * 4 + 1] * 0.72 || D[z * 4 + 1] < 66) break; n++; } if (n < h) { caiu[i + 2] = n; caiu[i + 4] = 1; } }
     cv._fx = { mov: px.mov || null, areiaP, cinzaP, brilhoP, polenP, bichos: (px.o || []).filter(o => Array.isArray(o) && o[0] === 'bicho').slice(0, 400).map(o => [P8(o[1]), P8(o[2]), o]), Hq: Math.round(S * 1.3), nevoaV, abis: abis && !px.cine, quedas, caiu, ondas: TING ? [] : ondasDe(lab, PW, PH), estrelas, sub, gotas, abismos, janelas, vaporL, beirais, lab, alto, nevoaB, pocas, est: px.est, grama, copas, PW, PH, agua, luzes: lista.filter(o => o[0] === 'y' || o[0] === 'd' || o[0] === 'C' || o[0] === 'P' || o[0] === 'n').slice(0, 900).map(o => [P8(o[1]), P8(o[2])]),
-      fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round(o[1] * 10), Math.round(o[2] * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
+      fumaca: chamines.filter(o => o[6] !== 'ruina' && h32(Math.round((o[1] + QX) * 10), Math.round((o[2] + QY) * 10), 217) < 0.6).slice(0, 300).map(chamPos).concat(lista.filter(o => o[0] === 'H').slice(0, 200).map(o => [Math.round(P8(o[1])), Math.round(P8(o[2]))])), noite: !!px.noite, bolhas, nevoaY };
     /* (lote 303) O mapa vivo: os tufos de capim e as flores (que dobram com o vento), a beira da água (a espuma que vai e
        volta), a correnteza dos rios (o sentido pelo comprido da água) e a água larga (os círculos e os peixes). O rótulo de
        cada ponto fica guardado para saber o chão debaixo de um token (pegadas, a grama que abre, o respingo). */
@@ -2076,7 +2079,7 @@ const PixelMapa = (() => {
       for (let k = 0, n = 0; k < lab.length && n < 16000; k++) {
         const v = lab[k], x = k % PW, y = (k / PW) | 0;
         if (v === 103 || v === 46 || v === 83 || v === 106 || v === 70) {
-          const hh = h32(x, y, 29); if (hh >= lim) continue;
+          const hh = hp(x, y, 29); if (hh >= lim) continue;
           if (cobre[k] || (y > 1 && cobre[k - PW]) || (y > 2 && cobre[k - 2 * PW])) continue;      // (lote 309) nada de capim por cima da árvore, da casa ou da pedra
           tufos.push(x, y, v === 83 ? 1 : (v === 106 && hh < 0.02) || hh < 0.003 ? 2 : v === 70 ? 3 : 0); n++;
         }
@@ -2088,8 +2091,8 @@ const PixelMapa = (() => {
         const x = k % PW, y = (k / PW) | 0;
         let tx = 0, ty = 0;
         if (x > 0 && !ehAgua(k - 1)) tx--; if (x < PW - 1 && !ehAgua(k + 1)) tx++; if (y > 0 && !ehAgua(k - PW)) ty--; if (y < PH - 1 && !ehAgua(k + PW)) ty++;
-        if ((tx || ty) && nm < 5000 && h32(x, y, 31) < 0.16) { margem.push(x, y, tx, ty); nm++; continue; }
-        if (h32(x, y, 37) >= 0.012) continue;
+        if ((tx || ty) && nm < 5000 && hp(x, y, 31) < 0.16) { margem.push(x, y, tx, ty); nm++; continue; }
+        if (hp(x, y, 37) >= 0.012) continue;
         // o sentido da água: a direção em que ela corre mais longe (o comprido do rio); a largura, pelo lado
         const D4 = [[1, 0], [0, 1], [1, 1], [1, -1]].map(([dx, dy]) => [dx, dy, corre(x, y, dx, dy) + corre(x, y, -dx, -dy)]);
         D4.sort((a, b) => b[2] - a[2]);
@@ -2237,6 +2240,12 @@ const PixelMapa = (() => {
     if (Array.isArray(fx.beirais)) { const l = []; for (let n = 0; n + 1 < fx.beirais.length; n += 2) if (fica([fx.beirais[n], fx.beirais[n + 1]])) l.push(fx.beirais[n], fx.beirais[n + 1]); nf.beirais = l; }
     cv._fx = nf; cv._tetos = base._tetos; return cv;
   }
+  const falhos = new Set(), origem = sc => (sc.gm ? [sc.gm.x0 * sc.gm.P, sc.gm.y0 * sc.gm.Q, sc.cols, sc.rows].join(',') : '');
+  // (lote 535) o mundo deslizou: o desenho anterior anda junto, para a parte que continua à vista não sumir enquanto o novo não vem
+  function desliza(c, sc) {
+    const o = origem(sc); if (!c || !o || !c.o || c.o === o) return c; const [a, b] = c.o.split(',').map(Number), [x, y] = o.split(',').map(Number), U = c.cv.width / Number(c.o.split(',')[2]), n = document.createElement('canvas'); n.width = sc.cols * U; n.height = sc.rows * U;
+    n.getContext('2d').drawImage(c.cv, Math.round((a - x) * U), Math.round((b - y) * U)); const z = { k: 'andou', cv: n, o }; cache.set(sc.id, z); return z;
+  }
   function canvasDe(sc) {
     if (prev && prev.scId === sc.id) return prev.cv;
     const px = planoDe(sc);
@@ -2250,12 +2259,20 @@ const PixelMapa = (() => {
     const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (sc.tone || '') + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
     if (c && c.k === k) return remendado(c.cv, sc, px);
+    c = desliza(c, sc);
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
     if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
+    if (sc.gm) alvo = Object.assign({}, alvo, { ox: sc.gm.x0 * sc.gm.P, oy: sc.gm.y0 * sc.gm.Q });      // (lote 535)
     if (ms.length) alvo = Object.assign({}, alvo, { o: alvo.o.concat(ms) });
     if (velho421) alvo = Object.assign({}, alvo, { arrimo: 1 });
     try { alvo = cidadeAntiga(alvo); } catch (e) { console.error(e); }      // (lote 428)
-    try { c = { k, cv: desenhar(alvo) }; } catch (e) { console.error(e); return null; }
+    // (lote 535) a cena aberta é desenhada fora da tela; enquanto isso, fica o desenho anterior (ou nada, na primeira vez)
+    if (typeof Desenhista !== 'undefined' && Desenhista.vale(sc, alvo)) {
+      const id = sc.id, o = origem(sc); if (falhos.has(k)) falhos.delete(k); else {
+        Desenhista.pede(k, alvo, cv => { if (cv === undefined) return; if (cv) { cache.set(id, { k, cv, o }); if (cache.size > 4) cache.delete(cache.keys().next().value); } else falhos.add(k); if (typeof Render !== 'undefined') Render.request(); });
+        return c && c.cv.width === px.W * sDe(px) && c.cv.height === px.H * sDe(px) ? c.cv : null; }
+    }
+    try { c = { k, cv: desenhar(alvo), o: origem(sc) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
     return remendado(c.cv, sc, px);

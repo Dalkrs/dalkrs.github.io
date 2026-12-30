@@ -188,7 +188,8 @@ const Proj = (() => {
     });
     const nomes = new Map(tokens.map(t => [t.id, t.name]));
     const m = {};
-    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && k !== 'rui' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && k !== 'rui' && k !== 'gmz' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    if (sc.gm) { m.gm = MundoGrande.publico(sc.gm); if (sc.gm.f && sc.gm.f.k === 'cidade' && sc.gm.f.p.vs.length) m.cm = CidadeBase.publico(sc.gm.f.p, sc.gm.f.p.vs[sc.gm.f.p.vs.length - 1]); if (m.nome || m.name) m[m.name ? 'name' : 'nome'] = String(m.name || m.nome).replace(/ · outro grupo( \d+)?$/, ''); }      // (lote 535) sem o tamanho do mundo nem onde a janela está
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
     m.shapes = sc.shapes.filter(s => !s.gm).map(s => (s.vol ? Object.assign({}, s, { vol: undefined }) : s));      // (lote 434) o que o cenário era antes, só o mestre guarda

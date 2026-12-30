@@ -339,6 +339,8 @@ const Render = (() => {
     App.view.z = z; App.view.x = W / 2 - cw / (2 * z); App.view.y = H / 2 - ch / (2 * z);
     request();
   }
+  // (lote 535) a cena acabou de abrir: a inteira na tela; no mundo grande, o grupo no meio
+  const chega = () => { const sc = Store.scene(); if (!(sc && sc.gm && cw >= 10 && typeof MundoGrande !== 'undefined' && MundoGrande.enquadra(sc))) fit(); };
   function centerOn(x, y) {
     App.view.x = x - cw / (2 * App.view.z); App.view.y = y - ch / (2 * App.view.z);
     request();
@@ -2339,5 +2341,5 @@ const Render = (() => {
     UI.frame();
   }
 
-  return { motion, request, resize, readTheme, fit, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
+  return { motion, request, resize, readTheme, fit, chega, zoomAt, centerOn, toScreen, drawShape, drawTer, drawMeasure, label, rr, size: () => [cw, ch], cv, stats };
 })();

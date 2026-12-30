@@ -549,7 +549,7 @@ const UI = (() => {
     Store.setCurrent(id);
     Persist.meta();
     Vision.invalidate();
-    setTimeout(Render.fit, 0);
+    setTimeout(Render.chega, 0);
   }
   /* (lote 354) A cena nova em branco já nasce em pixel art: o nome, o tamanho e o chão; ao criar, o pincel de pixel abre. */
   const TAM_CENA = [['p', 'Pequena', 20, 15], ['m', 'Média', 30, 20], ['g', 'Grande', 50, 35], ['e', 'Enorme', 80, 60]];
@@ -605,10 +605,10 @@ const UI = (() => {
     // (lote 7) as cenas que estão dentro dela não são apagadas: passam para a mãe dela (ou ficam soltas, na pasta dela)
     const sobre = !filhas.length ? '' : ' ' + (filhas.length === 1 ? 'A cena que está dentro dela não é apagada' : `As ${filhas.length} cenas que estão dentro dela não são apagadas`) +
       (m ? `: ${filhas.length === 1 ? 'passa' : 'passam'} para dentro de "${Store.S.scenes[m].name}".` : `: ${filhas.length === 1 ? 'fica' : 'ficam'} no lugar dela.`);
-    confirmBox('Apagar esta cena?', `"${sc.name}" e tudo o que está nela serão apagados. Isso não pode ser desfeito.` + sobre + (Nuvem.noAr() === sc.id ? ' Os jogadores estão vendo esta cena: ela sai do ar.' : ''), 'Apagar cena', true).then(ok => {
+    confirmBox('Apagar esta cena?', `"${sc.name}" e tudo o que está nela serão apagados. Isso não pode ser desfeito.` + (sc.gm ? ' Esta cena é um mapa grande: o que o grupo já mudou em todo ele também se perde.' : '') + sobre + (Nuvem.noAr() === sc.id ? ' Os jogadores estão vendo esta cena: ela sai do ar.' : ''), 'Apagar cena', true).then(ok => {
       if (!ok) return;
       const id = sc.id, p = clone(pastasP()), pa = p.de[id];
-      Store.removeScene(id); Persist.removeScene(id);
+      Store.removeScene(id); Persist.removeScene(id); if (sc.gm && !sc.gm.pub) Nuvem.apagarMundo(sc.gm.m, sc.gm.NX * sc.gm.NY);
       if (pa || filhas.length || p.mae[id]) {
         for (const f of filhas) { if (m) p.mae[f] = m; else { delete p.mae[f]; if (pa) p.de[f] = pa; } }
         delete p.mae[id]; delete p.de[id];
@@ -699,6 +699,7 @@ const UI = (() => {
       // (lote 138) as cenas ligadas a esta (os andares do prédio) num botão só, ao lado do nome da cena
       Nuvem.jogador() ? andaresJogador() : gm ? andaresMestre(sc) : null,
       andaresJuntos(sc),
+      CidadeUI.temMapa(sc) || (gm && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade') ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'cidadeBtn', title: gm ? 'A cidade inteira: ver, mudar e levar o grupo' : 'O que o grupo já conhece da cidade', onclick: () => (gm ? CidadeUI.abrir() : CidadeUI.mapa()) }, icon('map', 15), h('span', { text: gm ? 'A cidade' : 'Mapa da cidade' })) : null,      // (lote 535)
       air,
       // (lote 83) a visão do mestre: Construção (mexe em tudo) ou Mestrando (só os tokens andam)
       gm && !Nuvem.jogador() ? visaoSeg() : null,
@@ -793,7 +794,7 @@ const UI = (() => {
       items.push({ pasta: pa.id, label: pa.nome, n, aberta, aqui: !aberta && temAtual, run: () => alternarNaLista('pa:' + pa.id, aberta, 'mp-' + pa.id) });
       if (aberta) grupo(dela, true);
     }
-    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
+    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
       { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
       { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
       { label: 'Pôr objetos de um tema…', icon: 'plus', run: () => Temas.abrirNaCena() },      // (lote 158)
@@ -3999,7 +4000,7 @@ const UI = (() => {
       acc(secR('c-scene', 'Cena', false, `${sc.name} · ${sc.cols} × ${sc.rows} q`,
         field('Nome', inText('sc-name', sc.name, v => { if (v.trim()) S({ name: v.trim() }, 'Renomear cena'); })),
         Nuvem.mestre() ? note('Os jogadores veem este nome quando a cena está no ar.') : null,
-        h('div', { class: 'grid2' },
+        sc.gm ? note('Esta cena mostra só o que está em volta do grupo. O resto do mapa aparece conforme ele anda.') : h('div', { class: 'grid2' },
           field('Largura (q)', inNum('sc-cols', sc.cols, v => S({ cols: Math.round(v) }, 'Tamanho da cena'), { min: 2, max: 300 })),
           field('Altura (q)', inNum('sc-rows', sc.rows, v => S({ rows: Math.round(v) }, 'Tamanho da cena'), { min: 2, max: 300 }))),
         field('Quadrado (px)', inNum('sc-cell', sc.cell, v => resizeCell(Math.round(v)), { min: 16, max: 256, step: 2 })),
@@ -4052,8 +4053,9 @@ const UI = (() => {
         isGM() && sc.px ? field('Bichos no mapa', seg('sc-bic', sc.px.bic || '', [['', 'Todos'], ['poucos', 'Poucos'], ['nenhum', 'Nenhum']], v => { const px = Object.assign({}, sc.px); if (v) px.bic = v; else delete px.bic; S({ px }, 'Bichos no mapa'); }), 'stack') : null,      // (lote 431)
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
-        isGM() ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
-        isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => Pacotes.ger(() => ContinuarUI.abrir()), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
+        isGM() && !sc.gm ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
+        isGM() ? field('Uma cidade inteira', btn(sc.gm ? 'Abrir a cidade…' : 'Planejar a cidade…', () => CidadeUI.abrir(), { id: 'sc-cidade', title: 'Monte uma cidade grande, bairro por bairro. O mapa aparece conforme o grupo anda' }), 'stack') : null,      // (lote 535)
+        isGM() && sc.px && !sc.px.src && !sc.gm ? field('Continuar o mapa', btn('Continuar o mapa…', () => Pacotes.ger(() => ContinuarUI.abrir()), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         isGM() && sc.px ? field(LugarJogo.tem(sc) ? 'O lugar' : 'Ruína', btn(LugarJogo.tem(sc) ? 'O que o lugar faz…' : 'O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,

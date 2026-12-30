@@ -69,7 +69,7 @@ node pedacos.js montar
 v() { node -p "require('./test/pedacos.json')['$1'].v"; }
 {
   echo '<!doctype html>'
-  echo "<html lang=\"pt-BR\" data-gerador=\"js/gerador.js?v=$(v gerador)\">"
+  echo "<html lang=\"pt-BR\" data-gerador=\"js/gerador.js?v=$(v gerador)\" data-desenho=\"js/desenho.js?v=$(v desenho)\">"
   echo '<head>'
   echo '<meta charset="utf-8">'
   echo '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'

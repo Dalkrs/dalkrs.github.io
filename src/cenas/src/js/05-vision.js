@@ -53,9 +53,10 @@ const Vision = (() => {
     const W = sc.cols * sc.cell, H = sc.rows * sc.cell;
     const m = Math.min(1, 1536 / Math.max(W, H));
     const w = Math.max(2, Math.ceil(W * m)), hh = Math.max(2, Math.ceil(H * m));
+    const andou = sid === sc.id && !!sc.gm && deslizaExpl(sc, w, hh, m);
     if (sid === sc.id && w === mw && hh === mh && m === M) return;
     const same = sid === sc.id, oldM = M;
-    if (!same && sid) flushExplored();
+    const doMundo = !same && !!sid && !!gmO && !!sc.gm && gmO.m === sc.gm.m; if (!same && sid) { if (doMundo) guardaJanela(); flushExplored(); }      // (lote 535) outra janela do mesmo mundo: a memória do lugar vai junto
     sid = sc.id; M = m; mw = w; mh = hh;
     cReveal = mk(w, hh); cHide = mk(w, hh); cLit = mk(w, hh); cGlow = mk(w, hh); cLitS = mk(w, hh); cGlowS = mk(w, hh);
     cVis = mk(w, hh);
@@ -65,22 +66,40 @@ const Vision = (() => {
     cVeil = null;
     manualStale = true; staticStale = true; dirty = true;
     if (same) {
-      for (const [k, c] of expl) {
+      if (!andou) for (const [k, c] of expl) {
         const n = mk(w, hh);
         n.g.drawImage(c, 0, 0, c.width * m / oldM, c.height * m / oldM);
         n.touched = true; expl.set(k, n);
       }
     } else {
-      expl.clear();
+      const quem = doMundo ? [...expl.keys()] : []; expl.clear(); if (!doMundo) mundo.clear(); gmO = gmDe(sc); const o0 = String((sc.explored || {})['@o'] || '').split(',').map(Number), dO = gmO && o0.length === 2 && o0.every(Number.isFinite) ? [(o0[0] - gmO.x) * sc.cell * m, (o0[1] - gmO.y) * sc.cell * m] : [0, 0];
+      for (const k of quem) { const c = mk(w, hh); poeJanela(c, k, sc.cell * m); c.touched = true; expl.set(k, c); }
       for (const k in sc.explored || {}) {
-        const c = mk(w, hh); expl.set(k, c);
+        if (k[0] === '@') { if (!mundo.has(k)) guardaMundo(k, sc.explored[k]); continue; }
+        const c = expl.get(k) || mk(w, hh); expl.set(k, c);
         const im = new Image();
-        im.onload = () => { if (expl.get(k) === c) { c.g.drawImage(im, 0, 0, c.width, c.height); dirty = true; Render.request(); } };
+        im.onload = () => { if (expl.get(k) === c) { c.g.drawImage(im, dO[0], dO[1], c.width, c.height); dirty = true; Render.request(); } };
         im.src = sc.explored[k];
       }
     }
   }
 
+  /* (lote 535) no mundo grande, o que foi explorado anda com a janela; o que ficou para trás é guardado por pedaço ('@quem@cx,cy'),
+     em 2 pontos por quadrado, e volta quando a janela volta */
+  const mundo = new Map(); let gmO = null;
+  const gmDe = sc => (sc.gm ? { m: sc.gm.m, x: sc.gm.x0 * sc.gm.P, y: sc.gm.y0 * sc.gm.Q, x0: sc.gm.x0, y0: sc.gm.y0, w: sc.gm.w, h: sc.gm.h, P: sc.gm.P, Q: sc.gm.Q, c: sc.cell } : null);
+  function guardaMundo(k, url) { if (k === '@o' || typeof url !== 'string') return; const t = mk(1, 1); mundo.set(k, t); const im = new Image(); im.onload = () => { if (mundo.get(k) !== t) return; t.width = im.width; t.height = im.height; t.g.drawImage(im, 0, 0); }; im.src = url; }
+  const chaveP = (k, x, y) => '@' + k + '@' + x + ',' + y;
+  function guardaJanela() {
+    const g = gmO, u = g.c * M; for (const [k, c] of expl) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const t = mk(g.P * 2, g.Q * 2); t.g.drawImage(c, x * g.P * u, y * g.Q * u, g.P * u, g.Q * u, 0, 0, t.width, t.height); t.touched = true; mundo.set(chaveP(k, g.x0 + x, g.y0 + y), t); }
+  }
+  function poeJanela(n, k, u) { const g = gmO; for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const t = mundo.get(chaveP(k, g.x0 + x, g.y0 + y)); if (t && t.width > 1) n.g.drawImage(t, 0, 0, t.width, t.height, x * g.P * u, y * g.Q * u, g.P * u, g.Q * u); } }
+  function deslizaExpl(sc, w, hh, m) {
+    const o = gmDe(sc), a = gmO; if (!a) { gmO = o; return false; } if (o.x === a.x && o.y === a.y && o.w === a.w && o.h === a.h) return false;
+    guardaJanela(); gmO = o; manualStale = staticStale = dirty = true; const u = o.c * m;
+    for (const [k, c] of expl) { const n = mk(w, hh); n.touched = true; poeJanela(n, k, u); n.g.drawImage(c, (a.x - o.x) * u, (a.y - o.y) * u, c.width * m / M, c.height * m / M); expl.set(k, n); }
+    return true;
+  }
   function flushExplored() {
     const sc = Store.S.scenes[sid];
     if (!sc) return;
@@ -92,6 +111,7 @@ const Vision = (() => {
       try { url = c.toDataURL('image/webp', 0.7); if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/png'); } catch (e) { url = ''; }
       if (url) { sc.explored[k] = url; any = true; }
     }
+    if (sc.gm && gmO) { if (any) sc.explored['@o'] = gmO.x + ',' + gmO.y; for (const [k, t] of mundo) if (t.touched && t.width) { t.touched = false; try { sc.explored[k] = t.toDataURL('image/webp', 0.6); any = true; } catch (e) { /* sem guardar */ } } }
     if (any) Persist.explored(sc.id);
   }
   const saveExplored = debounce(flushExplored, 1500);
@@ -404,7 +424,7 @@ const Vision = (() => {
 
   function resetExplored(sc) {
     for (const c of expl.values()) clear(c);
-    expl.clear();
+    expl.clear(); mundo.clear();
     sc.explored = {};
     Persist.explored(sc.id);
     dirty = true;
