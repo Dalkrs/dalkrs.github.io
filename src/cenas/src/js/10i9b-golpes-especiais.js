@@ -118,7 +118,7 @@ const GolpeEsp = (() => {
     const st = document.getElementById('stage') || document.body, cara = (t, k) => h('div', { class: 'gc-cara ' + k }, UI.kit.tokenAvatar(t, 190)), nomes = al ? `${tokName(a)} e ${tokName(al)}` : tokName(a);
     const e = carta = h('div', { class: 'gc-ov' + (al ? ' dois' : ''), id: 'golpeCartela', role: 'status', style: { '--gc': s.c }, onclick: () => e.remove() },
       h('div', { class: 'gc-faixa' }, h('div', { class: 'gc-riscos', 'aria-hidden': 'true' }), cara(a, 'c1'), h('div', { class: 'gc-tx' }, h('span', { class: 'gc-quem', text: nomes }), h('b', { class: 'gc-nome', text: s.nm || (DE[s.g] || [])[1] || 'Golpe especial' })), al ? cara(al, 'c2') : null));
-    st.append(e); try { Som.momento('gongo'); } catch (x) { /* sem som */ }
+    st.append(e); if (s.g !== 'cinema' || s.n !== 9) try { Som.momento('gongo'); } catch (x) { /* sem som */ }
     setTimeout(() => { e.classList.add('sai'); setTimeout(() => { e.remove(); if (carta === e) carta = null; }, 260); }, s.g === 'cinema' ? 2600 : CIN - 250);
   }
 

@@ -750,7 +750,7 @@ passos();
       if (!local && sp.sv) for (const id of quemGanhaSv(pl, esc)) darSobrevida(id, sp.sv, pl.svModo || 'soma');
       if (local) return;
       // (lote 527) a carta de equipamento: nos alvos (ou em quem usou)
-      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) if (Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq)) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${window.TC.cartas.textoEq(sp.eq)}.`);
+      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) { const r = Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq); if (r && r.txt) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${r.txt}.`); }
       // os alvos
       for (const id of pl.alvos) {
         const e = esc.alvos[id], t = Store.get('tokens', id);

@@ -1199,8 +1199,8 @@ const Fichas = (() => {
   // (lote 526) o que a mesa vê das cartas: as jogadas nesta luta e a última (nunca a mão)
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
-    const f = h => Object.assign({}, C.face(h), { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
-    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v, el: u.el }) : null });
+    const de = h => { const n = Hb && Hb.norm(h), g = n ? Hb.grauDe(n, Hb.prog(l.estado, h.id).u) : 0; return [n ? C.naRaridade(n, g) : h, g]; }, f = h => { const [n, g] = de(h); return Object.assign({}, C.face(n), { g }); }, u = e.i && por.get(e.i.h);
+    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.ct ? de(u)[0].nome : u.nome, v: e.i.v, el: u.el }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
@@ -1215,10 +1215,25 @@ const Fichas = (() => {
   const cvOk = v => (v && typeof v === 'object' ? { v: v.v ? 1 : 0, d: clamp(Math.round(Number(v.d)) || 0, 0, 4), c: clamp(Math.round(Number(v.c)) || 0, 0, 9), e: typeof v.e === 'string' ? v.e.slice(0, 40) : null } : null);
   /* (lote 527) a carta de equipamento: soma na ficha (estado.tmp) ou, na invocação, nos atributos do token (t.atr). Sai sozinha no fim
      do prazo ou da luta (vencerCartas, no aparelho do mestre) */
-  function equiparCarta(tokId, nome, eq) {
-    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
-    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return true; }
-    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return true;
+  // (lote 530) quanto a pessoa tem do atributo, sem os bônus de agora (poção, outra carta): é daí que sai a porcentagem
+  function atrBase(t) {
+    if (atrTok(t)) return k => (Number(t.atr[k]) || 0) - (t.eqc || []).reduce((s, q) => s + (Number(q.a && q.a[k]) || 0), 0);
+    const l = linhaDoTok(t); if (!l || l.ficha == null) return () => 0; let c = null; try { c = R().calcular(pcDe(l), cfg(), Object.assign({}, extra(l), { temp: {} })); } catch (e) { c = null; }
+    return k => (c ? Math.max(0, Number(window.TC.habilidades.valorAtr(c, k, 'total')) || 0) : 0);
+  }
+  // → { txt (o que entrou), falta: [os atributos que ela não tem] } ou false
+  function equiparCarta(tokId, nome, eq0) {
+    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
+    const C = window.TC.cartas, z = C.contaEq(eq0, eq0.p ? atrBase(t) : null), eq = { a: z.a, t: eq0.t }, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, res = { txt: Object.keys(eq.a).length ? C.textoEq(eq) : '', falta: z.falta };
+    if (z.falta.length) { const q = z.falta.map(C.nomeAtr); UI.toast(`${tokName(t)} não tem ${q.join(' nem ')}. “${n}” dá ${z.falta.map(k => eq0.a[k] + '%').join(' e ')}: não há de onde tirar.`, { key: 'eq-falta-' + tokId, long: true, action: 'Dar um número', run: () => perguntaEq(tokId, n, z.falta, eq0.t) }); }
+    if (!res.txt) return res;
+    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return res; }
+    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return res;
+  }
+  function perguntaEq(tokId, n, ks, dura) {
+    const C = window.TC.cartas, t = Store.get('tokens', tokId), v = {}; if (!t) return;
+    UI.modal({ title: n + ': quanto dar?', body: h('div', { class: 'eqf-l' }, h('p', { class: 'note', text: tokName(t) + ' não tem estes atributos. Escreva um número fixo.' }), ks.map(k => UI.kit.field(C.nomeAtr(k), h('input', { type: 'number', class: 'in num', id: 'eqf-' + k, min: -99, max: 999, placeholder: '0', oninput: e => { v[k] = Math.round(Number(e.target.value) || 0); } })))),
+      actions: [{ label: 'Não dar nada' }, { label: 'Dar', kind: 'primary', run: () => { const eq = C.normEq({ a: v, t: dura }); if (!eq) return false; Store.tx(n, () => equiparCarta(tokId, n, eq)); } }] });
   }
   function vencerCartas() {
     const sc = Store.scene(); if (papel !== 'mestre' || !sc || !P) return; const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, r = (tn && tn.round) || 1, foi = q => q && (q.cb || null) !== cb || (q && q.ate && r >= q.ate), fora = [];
@@ -1260,7 +1275,7 @@ const Fichas = (() => {
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
-          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
+          if (x.ct) { const nr = window.TC.cartas.naRaridade(x, g); o.nome = nr.nome; o.ct = nr.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
@@ -1295,7 +1310,7 @@ const Fichas = (() => {
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     if (est.ct !== e.ct) { const sc = Store.scene(), tk = sc && sc.tokens.find(t => t.char === charId && !t.inv); if (tk) MaoCartas.jogou(tk, tiragemDe(Object.assign({}, l, { estado: est }))); }      // (lote 528) quem lançou vê na hora, sem esperar a volta do mestre
     P.gravar(charId, { estado: est }); if (est.ct !== e.ct && on) syncAll(charId);
-    return { subiu: r.subiu && h.ct ? window.TC.cartas.RAR[Hb.grauDe(h, r.u)] : r.subiu };
+    return { subiu: r.subiu && h.ct ? (g => window.TC.cartas.RAR[g] + (window.TC.cartas.naRaridade(h, g).nome !== window.TC.cartas.naRaridade(h, g - 1).nome ? ' e agora se chama ' + window.TC.cartas.naRaridade(h, g).nome : ''))(Hb.grauDe(h, r.u)) : r.subiu };
   }
   /* (lote 505) O bardo: os instrumentos da ficha e a partitura (estado.nt; as contas são de TC.musica). ctx = { cb, r }.
      → { mao (o que está na mão, ou null), todos: [{ id, nome, on, inst }], s (a partitura), pode (mexe nela) } ou null */

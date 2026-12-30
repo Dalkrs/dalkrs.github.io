@@ -7,7 +7,7 @@
    Sons.golpe(s, espera): o sinal de um golpe especial (GolpeEsp). Sons.lista([[id, ms, vol, o]]): uma sequência.
    --------------------------------------------------------------- */
 const Sons = (() => {
-  const Q = {papel:2,baralho:1,voa:3,magia:3,fogo:3,fogoimp:2,agua:3,onda:2,pedra:3,escombro:3,gelo:2,geloquebra:2,trovao:2,choque:3,planta:3,folhas:2,vento:2,luz:2,sombra:2,psi:2,lamina:4,metal:3,estocada:2,flecha:2,cravada:2,corrente:3,garra:2,mordida:2,soco:3,pancada:3,tremor:2,explosao:3,explosaogrande:2,vidro:2,vapor:2,fogos:3,pavio:1,queda:1,cura:2,escudo:2,aura:2,asas:2,bigorna:3,tiro:3,recarga:1,clique:1,range:3,passo:2,pano:2,terra:2,trava:2,mola:2,coracao:1,sussurro:2,trompa:2,canto:2,gongo:1,portal:2,feixe:2,sonico:2,carne:2,transforma:1,saque:2,ressoa:2,suga:2,tambor:2,rugido:2,chicote:1,corrida:1,raizes:2};
+  const Q = {papel:2,baralho:1,voa:3,magia:3,fogo:3,fogoimp:2,agua:3,onda:2,pedra:3,escombro:3,gelo:2,geloquebra:2,trovao:2,choque:3,planta:3,folhas:2,vento:2,luz:2,sombra:2,psi:2,lamina:4,metal:3,estocada:2,flecha:2,cravada:2,corrente:3,garra:2,mordida:2,soco:3,pancada:3,tremor:2,explosao:3,explosaogrande:2,vidro:2,vapor:2,fogos:3,pavio:1,queda:1,cura:2,escudo:2,aura:2,asas:2,bigorna:3,tiro:3,recarga:1,clique:1,range:3,passo:2,pano:2,terra:2,trava:2,mola:2,coracao:1,sussurro:2,trompa:2,canto:2,gongo:1,portal:2,feixe:2,sonico:2,carne:2,transforma:1,saque:2,ressoa:2,suga:2,tambor:2,rugido:2,chicote:1,corrida:1,raizes:2,raiolaco:1,dominio:1};
   const VER = 1, bufs = new Map(), ult = {}, log = []; let ac = null, saida = null, vozes = 0;
   const pref = () => { try { const S = window.TinySom || (window.top && window.top.TinySom); if (S && S.pref) return S.pref(); } catch (e) { /* outra origem */ } try { const v = JSON.parse(localStorage.getItem('tinycats:sons-jogo') || 'null'); if (v && typeof v === 'object') return { on: v.on !== false, vol: isFinite(Number(v.vol)) ? Math.max(0, Math.min(1, Number(v.vol))) : 0.25 }; } catch (e) { /* sem guardar */ } return { on: true, vol: 0.25 }; };
   function ctx() {
@@ -26,6 +26,16 @@ const Sons = (() => {
       const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = o.rev ? virado(b) : b; s.playbackRate.value = (o.vel || 1) * (0.95 + Math.random() * 0.1); g.gain.value = Math.min(1.1, p.vol * 3) * (o.vol == null ? 1 : o.vol); s.connect(g); g.connect(saida); s.onended = fim; s.start(ac.currentTime + Math.max(0, falta) / 1000); setTimeout(fim, 9000 + em);
     }).catch(fim); return true;
   }
+  /* (lote 530) o som que não para: emenda sem corte (o arquivo dá a volta em 4 s) até para(chave). Baixa um pouco depois de 20 s,
+     para dar para conversar */
+  const lacos = new Map();
+  function segue(chave, id, o) {
+    const p = pref(), v = p.on ? Math.min(1.1, p.vol * 3) * (o.vol || 0.6) : 0; let q = lacos.get(chave); if (!(v > 0) || !ctx()) return para(chave);
+    if (q) { if (q.g) q.g.gain.setTargetAtTime(v * (performance.now() - q.t > 20000 ? 0.5 : 1), ac.currentTime, 0.4); return; }
+    q = { t: performance.now() }; lacos.set(chave, q); log.push([id, 'segue']);
+    carrega(id + '1').then(b => { if (!b || lacos.get(chave) !== q) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); const s = q.s = ac.createBufferSource(), g = q.g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = 4.2; s.playbackRate.value = o.vel || 1; g.gain.value = 0; g.gain.setTargetAtTime(v, ac.currentTime, 0.12); s.connect(g); g.connect(saida); s.start(ac.currentTime, 0.2); });
+  }
+  function para(chave) { const q = lacos.get(chave); if (!q) return; lacos.delete(chave); log.push(['fim', 'segue']); if (q.s) { q.g.gain.cancelScheduledValues(ac.currentTime); q.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); q.s.stop(ac.currentTime + 0.7); } }
   const lista = (l, em, o) => { for (const [id, ms, vol, x] of l) tocar(id, Object.assign({ em: (em || 0) + (ms || 0), vol }, o, x)); };
 
   /* o elemento: [quando sai, quando chega] */
@@ -61,14 +71,15 @@ const Sons = (() => {
     ceu: { s: [['vento', 0, .8], ['trovao', 250, .6]], b: '' }, runas: { s: [['ressoa', 0], ['magia', 250], ['tremor', 500, .6]], b: '' }, pilar: { s: [['feixe', 0], ['explosao', 380]], b: '' }, laminas: { s: [['saque', 0], ['saque', 220], ['ressoa', 380, .6]], b: '' }, lamina: { s: [['lamina', 0], ['cravada', 260]], b: '' }, correntes: { s: [['terra', 0], ['corrente', 120], ['corrente', 520]], b: '' }, infernais: { s: [['terra', 0], ['fogo', 150], ['rugido', 350, .7]], b: '' }, trocasombra: { s: [['sombra', 0], ['sombra', 500, .8]], b: '' }, rasgo: { s: [['lamina', 0], ['papel', 90], ['portal', 200, .6]], b: '' }, guardado: { s: [['portal', 0], ['suga', 100, .6]], b: '' },
     umcorte: { s: [['coracao', 0], ['coracao', 1050], ['saque', 1700]], b: '' }, umcortefim: { s: [['lamina', 0], ['carne', 420], ['tambor', 520]], b: '' }, uniao: { s: [['aura', 0], ['vento', 500], ['explosao', 1100]], b: '' }, choque: { s: [['feixe', 0], ['choque', 200]], b: '' }, rebate: { s: [['voa', 0], ['metal', 120]], b: '' },
     bombagruda: { s: [['trava', 0], ['pavio', 150]], b: '' }, minado: { s: [['trava', 0], ['terra', 120], ['trava', 350]], b: '' }, detonar: { s: [['clique', 0], ['trava', 120]], b: '' }, autobomba: { s: [['pavio', 0], ['aura', 200, .7]], b: '' }, toquebomba: { s: [['choque', 0]], b: '' }, bombavoa: { s: V, b: '' }, bombasuga: { s: [['suga', 0]], b: '' }, rebatebomba: { s: V, b: '' },
-    dominio: { s: [['portal', 0], ['gongo', 200, .8], ['tremor', 400]], b: '' }, regiao: { s: [['portal', 0], ['tremor', 300]], b: '' }, lua: { s: [['coracao', 0], ['sombra', 300], ['canto', 500, .5]], b: '' }, espirito: { s: [], b: '' }, alma: { s: [['sussurro', 0], ['sombra', 200]], b: '' }, puxaesp: { s: [['corrente', 0], ['sussurro', 200]], b: '' }, transforma: { s: [['transforma', 0], ['explosao', 1500, .7]], b: '' }, copias: { s: [['sombra', 0], ['vapor', 200, .6]], b: '' }, suspiro: { s: [['coracao', 0], ['coracao', 1050], ['trompa', 1500, .7]], b: '' }, golpefinal: { s: [['lamina', 100], ['pancada', 260], ['tambor', 300]], b: '' },
+    dominio: { s: [['dominio', 0]], b: '' }, regiao: { s: [['dominio', 0]], b: '' }, lua: { s: [['coracao', 0], ['sombra', 300], ['canto', 500, .5]], b: '' }, espirito: { s: [], b: '' }, alma: { s: [['sussurro', 0], ['sombra', 200]], b: '' }, puxaesp: { s: [['corrente', 0], ['sussurro', 200]], b: '' }, transforma: { s: [['transforma', 0], ['explosao', 1500, .7]], b: '' }, copias: { s: [['sombra', 0], ['vapor', 200, .6]], b: '' }, suspiro: { s: [['coracao', 0], ['coracao', 1050], ['trompa', 1500, .7]], b: '' }, golpefinal: { s: [['lamina', 100], ['pancada', 260], ['tambor', 300]], b: '' },
     morte: { s: [['tremor', 0], ['rugido', 200], ['explosaogrande', 900]], b: '' }, renasce: { s: [['coracao', 0], ['transforma', 700], ['explosao', 2300]], b: '' }, escvolta: { s: [['escudo', 0], ['ressoa', 60]], b: '' }, escquebra: { s: [['vidro', 0], ['metal', 0]], b: '' }, escreforca: { s: [['escudo', 0], ['aura', 100, .6]], b: '' }, marionete: { s: [['range', 0], ['corrente', 300, .6]], b: '' }, porabre: { s: [['portal', 0]], b: '' }, porfecha: { s: [['suga', 0]], b: '' }, porsai: { s: [['rugido', 0], ['passo', 500]], b: '' }, porestaca: { s: [['planta', 0], ['cravada', 200]], b: '' }, porchuva: { s: [['fogoimp', 0], ['fogoimp', 300]], b: '' }, porpuxa: { s: [['suga', 0]], b: '' }
   };
   function golpe(s, D) {
+    if (s.g === 'cinema' && s.n === 9) { tocar('dominio', { em: 250 }); return; }      // (lote 530) o domínio: o ar é puxado e o baque cai quando ele abre (1,5 s)
     const g = G[s.g] || { s: [], b: 'pancada' }, bat = s.bat || []; if (s.cin && s.g !== 'cinema') lista(G.cinema.s, 0); lista(g.s, D);
     if (g.b) bat.forEach(([ms], i) => tocar(i === 0 && g.b0 ? g.b0 : i === bat.length - 1 && g.bf ? g.bf : g.b, { em: D + ms }));
   }
   // o mestre toca aqui e na tela de todos
   const todos = id => { tocar(id); try { Nuvem.golpeEsp({ g: 'som', nm: id }); } catch (e) { /* sem mesa */ } };
-  return { tocar, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
+  return { tocar, segue, para, lacos, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
 })();

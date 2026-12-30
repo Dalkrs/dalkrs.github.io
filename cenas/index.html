@@ -2387,10 +2387,10 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 <script src="../tc/barras-painel.js?v=36"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=53"></script>
+<script src="../tc/habilidades.js?v=54"></script>
 <script src="../tc/balanca.js?v=2"></script>
 <script src="../tc/musica.js?v=5"></script>
-<script src="../tc/cartas.js?v=3"></script>
+<script src="../tc/cartas.js?v=4"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
 <script src="../tc/npc.js?v=1"></script>
@@ -21223,8 +21223,8 @@ const Fichas = (() => {
   // (lote 526) o que a mesa vê das cartas: as jogadas nesta luta e a última (nunca a mão)
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
-    const f = h => Object.assign({}, C.face(h), { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
-    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v, el: u.el }) : null });
+    const de = h => { const n = Hb && Hb.norm(h), g = n ? Hb.grauDe(n, Hb.prog(l.estado, h.id).u) : 0; return [n ? C.naRaridade(n, g) : h, g]; }, f = h => { const [n, g] = de(h); return Object.assign({}, C.face(n), { g }); }, u = e.i && por.get(e.i.h);
+    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.ct ? de(u)[0].nome : u.nome, v: e.i.v, el: u.el }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
@@ -21239,10 +21239,25 @@ const Fichas = (() => {
   const cvOk = v => (v && typeof v === 'object' ? { v: v.v ? 1 : 0, d: clamp(Math.round(Number(v.d)) || 0, 0, 4), c: clamp(Math.round(Number(v.c)) || 0, 0, 9), e: typeof v.e === 'string' ? v.e.slice(0, 40) : null } : null);
   /* (lote 527) a carta de equipamento: soma na ficha (estado.tmp) ou, na invocação, nos atributos do token (t.atr). Sai sozinha no fim
      do prazo ou da luta (vencerCartas, no aparelho do mestre) */
-  function equiparCarta(tokId, nome, eq) {
-    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
-    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return true; }
-    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return true;
+  // (lote 530) quanto a pessoa tem do atributo, sem os bônus de agora (poção, outra carta): é daí que sai a porcentagem
+  function atrBase(t) {
+    if (atrTok(t)) return k => (Number(t.atr[k]) || 0) - (t.eqc || []).reduce((s, q) => s + (Number(q.a && q.a[k]) || 0), 0);
+    const l = linhaDoTok(t); if (!l || l.ficha == null) return () => 0; let c = null; try { c = R().calcular(pcDe(l), cfg(), Object.assign({}, extra(l), { temp: {} })); } catch (e) { c = null; }
+    return k => (c ? Math.max(0, Number(window.TC.habilidades.valorAtr(c, k, 'total')) || 0) : 0);
+  }
+  // → { txt (o que entrou), falta: [os atributos que ela não tem] } ou false
+  function equiparCarta(tokId, nome, eq0) {
+    const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
+    const C = window.TC.cartas, z = C.contaEq(eq0, eq0.p ? atrBase(t) : null), eq = { a: z.a, t: eq0.t }, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, res = { txt: Object.keys(eq.a).length ? C.textoEq(eq) : '', falta: z.falta };
+    if (z.falta.length) { const q = z.falta.map(C.nomeAtr); UI.toast(`${tokName(t)} não tem ${q.join(' nem ')}. “${n}” dá ${z.falta.map(k => eq0.a[k] + '%').join(' e ')}: não há de onde tirar.`, { key: 'eq-falta-' + tokId, long: true, action: 'Dar um número', run: () => perguntaEq(tokId, n, z.falta, eq0.t) }); }
+    if (!res.txt) return res;
+    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return res; }
+    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return res;
+  }
+  function perguntaEq(tokId, n, ks, dura) {
+    const C = window.TC.cartas, t = Store.get('tokens', tokId), v = {}; if (!t) return;
+    UI.modal({ title: n + ': quanto dar?', body: h('div', { class: 'eqf-l' }, h('p', { class: 'note', text: tokName(t) + ' não tem estes atributos. Escreva um número fixo.' }), ks.map(k => UI.kit.field(C.nomeAtr(k), h('input', { type: 'number', class: 'in num', id: 'eqf-' + k, min: -99, max: 999, placeholder: '0', oninput: e => { v[k] = Math.round(Number(e.target.value) || 0); } })))),
+      actions: [{ label: 'Não dar nada' }, { label: 'Dar', kind: 'primary', run: () => { const eq = C.normEq({ a: v, t: dura }); if (!eq) return false; Store.tx(n, () => equiparCarta(tokId, n, eq)); } }] });
   }
   function vencerCartas() {
     const sc = Store.scene(); if (papel !== 'mestre' || !sc || !P) return; const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, r = (tn && tn.round) || 1, foi = q => q && (q.cb || null) !== cb || (q && q.ate && r >= q.ate), fora = [];
@@ -21284,7 +21299,7 @@ const Fichas = (() => {
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
-          if (x.ct) { o.ct = x.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
+          if (x.ct) { const nr = window.TC.cartas.naRaridade(x, g); o.nome = nr.nome; o.ct = nr.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
@@ -21319,7 +21334,7 @@ const Fichas = (() => {
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
     if (est.ct !== e.ct) { const sc = Store.scene(), tk = sc && sc.tokens.find(t => t.char === charId && !t.inv); if (tk) MaoCartas.jogou(tk, tiragemDe(Object.assign({}, l, { estado: est }))); }      // (lote 528) quem lançou vê na hora, sem esperar a volta do mestre
     P.gravar(charId, { estado: est }); if (est.ct !== e.ct && on) syncAll(charId);
-    return { subiu: r.subiu && h.ct ? window.TC.cartas.RAR[Hb.grauDe(h, r.u)] : r.subiu };
+    return { subiu: r.subiu && h.ct ? (g => window.TC.cartas.RAR[g] + (window.TC.cartas.naRaridade(h, g).nome !== window.TC.cartas.naRaridade(h, g - 1).nome ? ' e agora se chama ' + window.TC.cartas.naRaridade(h, g).nome : ''))(Hb.grauDe(h, r.u)) : r.subiu };
   }
   /* (lote 505) O bardo: os instrumentos da ficha e a partitura (estado.nt; as contas são de TC.musica). ctx = { cb, r }.
      → { mao (o que está na mão, ou null), todos: [{ id, nome, on, inst }], s (a partitura), pode (mexe nela) } ou null */
@@ -40755,7 +40770,7 @@ const Som = (() => {
    Sons.golpe(s, espera): o sinal de um golpe especial (GolpeEsp). Sons.lista([[id, ms, vol, o]]): uma sequência.
    --------------------------------------------------------------- */
 const Sons = (() => {
-  const Q = {papel:2,baralho:1,voa:3,magia:3,fogo:3,fogoimp:2,agua:3,onda:2,pedra:3,escombro:3,gelo:2,geloquebra:2,trovao:2,choque:3,planta:3,folhas:2,vento:2,luz:2,sombra:2,psi:2,lamina:4,metal:3,estocada:2,flecha:2,cravada:2,corrente:3,garra:2,mordida:2,soco:3,pancada:3,tremor:2,explosao:3,explosaogrande:2,vidro:2,vapor:2,fogos:3,pavio:1,queda:1,cura:2,escudo:2,aura:2,asas:2,bigorna:3,tiro:3,recarga:1,clique:1,range:3,passo:2,pano:2,terra:2,trava:2,mola:2,coracao:1,sussurro:2,trompa:2,canto:2,gongo:1,portal:2,feixe:2,sonico:2,carne:2,transforma:1,saque:2,ressoa:2,suga:2,tambor:2,rugido:2,chicote:1,corrida:1,raizes:2};
+  const Q = {papel:2,baralho:1,voa:3,magia:3,fogo:3,fogoimp:2,agua:3,onda:2,pedra:3,escombro:3,gelo:2,geloquebra:2,trovao:2,choque:3,planta:3,folhas:2,vento:2,luz:2,sombra:2,psi:2,lamina:4,metal:3,estocada:2,flecha:2,cravada:2,corrente:3,garra:2,mordida:2,soco:3,pancada:3,tremor:2,explosao:3,explosaogrande:2,vidro:2,vapor:2,fogos:3,pavio:1,queda:1,cura:2,escudo:2,aura:2,asas:2,bigorna:3,tiro:3,recarga:1,clique:1,range:3,passo:2,pano:2,terra:2,trava:2,mola:2,coracao:1,sussurro:2,trompa:2,canto:2,gongo:1,portal:2,feixe:2,sonico:2,carne:2,transforma:1,saque:2,ressoa:2,suga:2,tambor:2,rugido:2,chicote:1,corrida:1,raizes:2,raiolaco:1,dominio:1};
   const VER = 1, bufs = new Map(), ult = {}, log = []; let ac = null, saida = null, vozes = 0;
   const pref = () => { try { const S = window.TinySom || (window.top && window.top.TinySom); if (S && S.pref) return S.pref(); } catch (e) { /* outra origem */ } try { const v = JSON.parse(localStorage.getItem('tinycats:sons-jogo') || 'null'); if (v && typeof v === 'object') return { on: v.on !== false, vol: isFinite(Number(v.vol)) ? Math.max(0, Math.min(1, Number(v.vol))) : 0.25 }; } catch (e) { /* sem guardar */ } return { on: true, vol: 0.25 }; };
   function ctx() {
@@ -40774,6 +40789,16 @@ const Sons = (() => {
       const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = o.rev ? virado(b) : b; s.playbackRate.value = (o.vel || 1) * (0.95 + Math.random() * 0.1); g.gain.value = Math.min(1.1, p.vol * 3) * (o.vol == null ? 1 : o.vol); s.connect(g); g.connect(saida); s.onended = fim; s.start(ac.currentTime + Math.max(0, falta) / 1000); setTimeout(fim, 9000 + em);
     }).catch(fim); return true;
   }
+  /* (lote 530) o som que não para: emenda sem corte (o arquivo dá a volta em 4 s) até para(chave). Baixa um pouco depois de 20 s,
+     para dar para conversar */
+  const lacos = new Map();
+  function segue(chave, id, o) {
+    const p = pref(), v = p.on ? Math.min(1.1, p.vol * 3) * (o.vol || 0.6) : 0; let q = lacos.get(chave); if (!(v > 0) || !ctx()) return para(chave);
+    if (q) { if (q.g) q.g.gain.setTargetAtTime(v * (performance.now() - q.t > 20000 ? 0.5 : 1), ac.currentTime, 0.4); return; }
+    q = { t: performance.now() }; lacos.set(chave, q); log.push([id, 'segue']);
+    carrega(id + '1').then(b => { if (!b || lacos.get(chave) !== q) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); const s = q.s = ac.createBufferSource(), g = q.g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = 4.2; s.playbackRate.value = o.vel || 1; g.gain.value = 0; g.gain.setTargetAtTime(v, ac.currentTime, 0.12); s.connect(g); g.connect(saida); s.start(ac.currentTime, 0.2); });
+  }
+  function para(chave) { const q = lacos.get(chave); if (!q) return; lacos.delete(chave); log.push(['fim', 'segue']); if (q.s) { q.g.gain.cancelScheduledValues(ac.currentTime); q.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); q.s.stop(ac.currentTime + 0.7); } }
   const lista = (l, em, o) => { for (const [id, ms, vol, x] of l) tocar(id, Object.assign({ em: (em || 0) + (ms || 0), vol }, o, x)); };
 
   /* o elemento: [quando sai, quando chega] */
@@ -40809,16 +40834,17 @@ const Sons = (() => {
     ceu: { s: [['vento', 0, .8], ['trovao', 250, .6]], b: '' }, runas: { s: [['ressoa', 0], ['magia', 250], ['tremor', 500, .6]], b: '' }, pilar: { s: [['feixe', 0], ['explosao', 380]], b: '' }, laminas: { s: [['saque', 0], ['saque', 220], ['ressoa', 380, .6]], b: '' }, lamina: { s: [['lamina', 0], ['cravada', 260]], b: '' }, correntes: { s: [['terra', 0], ['corrente', 120], ['corrente', 520]], b: '' }, infernais: { s: [['terra', 0], ['fogo', 150], ['rugido', 350, .7]], b: '' }, trocasombra: { s: [['sombra', 0], ['sombra', 500, .8]], b: '' }, rasgo: { s: [['lamina', 0], ['papel', 90], ['portal', 200, .6]], b: '' }, guardado: { s: [['portal', 0], ['suga', 100, .6]], b: '' },
     umcorte: { s: [['coracao', 0], ['coracao', 1050], ['saque', 1700]], b: '' }, umcortefim: { s: [['lamina', 0], ['carne', 420], ['tambor', 520]], b: '' }, uniao: { s: [['aura', 0], ['vento', 500], ['explosao', 1100]], b: '' }, choque: { s: [['feixe', 0], ['choque', 200]], b: '' }, rebate: { s: [['voa', 0], ['metal', 120]], b: '' },
     bombagruda: { s: [['trava', 0], ['pavio', 150]], b: '' }, minado: { s: [['trava', 0], ['terra', 120], ['trava', 350]], b: '' }, detonar: { s: [['clique', 0], ['trava', 120]], b: '' }, autobomba: { s: [['pavio', 0], ['aura', 200, .7]], b: '' }, toquebomba: { s: [['choque', 0]], b: '' }, bombavoa: { s: V, b: '' }, bombasuga: { s: [['suga', 0]], b: '' }, rebatebomba: { s: V, b: '' },
-    dominio: { s: [['portal', 0], ['gongo', 200, .8], ['tremor', 400]], b: '' }, regiao: { s: [['portal', 0], ['tremor', 300]], b: '' }, lua: { s: [['coracao', 0], ['sombra', 300], ['canto', 500, .5]], b: '' }, espirito: { s: [], b: '' }, alma: { s: [['sussurro', 0], ['sombra', 200]], b: '' }, puxaesp: { s: [['corrente', 0], ['sussurro', 200]], b: '' }, transforma: { s: [['transforma', 0], ['explosao', 1500, .7]], b: '' }, copias: { s: [['sombra', 0], ['vapor', 200, .6]], b: '' }, suspiro: { s: [['coracao', 0], ['coracao', 1050], ['trompa', 1500, .7]], b: '' }, golpefinal: { s: [['lamina', 100], ['pancada', 260], ['tambor', 300]], b: '' },
+    dominio: { s: [['dominio', 0]], b: '' }, regiao: { s: [['dominio', 0]], b: '' }, lua: { s: [['coracao', 0], ['sombra', 300], ['canto', 500, .5]], b: '' }, espirito: { s: [], b: '' }, alma: { s: [['sussurro', 0], ['sombra', 200]], b: '' }, puxaesp: { s: [['corrente', 0], ['sussurro', 200]], b: '' }, transforma: { s: [['transforma', 0], ['explosao', 1500, .7]], b: '' }, copias: { s: [['sombra', 0], ['vapor', 200, .6]], b: '' }, suspiro: { s: [['coracao', 0], ['coracao', 1050], ['trompa', 1500, .7]], b: '' }, golpefinal: { s: [['lamina', 100], ['pancada', 260], ['tambor', 300]], b: '' },
     morte: { s: [['tremor', 0], ['rugido', 200], ['explosaogrande', 900]], b: '' }, renasce: { s: [['coracao', 0], ['transforma', 700], ['explosao', 2300]], b: '' }, escvolta: { s: [['escudo', 0], ['ressoa', 60]], b: '' }, escquebra: { s: [['vidro', 0], ['metal', 0]], b: '' }, escreforca: { s: [['escudo', 0], ['aura', 100, .6]], b: '' }, marionete: { s: [['range', 0], ['corrente', 300, .6]], b: '' }, porabre: { s: [['portal', 0]], b: '' }, porfecha: { s: [['suga', 0]], b: '' }, porsai: { s: [['rugido', 0], ['passo', 500]], b: '' }, porestaca: { s: [['planta', 0], ['cravada', 200]], b: '' }, porchuva: { s: [['fogoimp', 0], ['fogoimp', 300]], b: '' }, porpuxa: { s: [['suga', 0]], b: '' }
   };
   function golpe(s, D) {
+    if (s.g === 'cinema' && s.n === 9) { tocar('dominio', { em: 250 }); return; }      // (lote 530) o domínio: o ar é puxado e o baque cai quando ele abre (1,5 s)
     const g = G[s.g] || { s: [], b: 'pancada' }, bat = s.bat || []; if (s.cin && s.g !== 'cinema') lista(G.cinema.s, 0); lista(g.s, D);
     if (g.b) bat.forEach(([ms], i) => tocar(i === 0 && g.b0 ? g.b0 : i === bat.length - 1 && g.bf ? g.bf : g.b, { em: D + ms }));
   }
   // o mestre toca aqui e na tela de todos
   const todos = id => { tocar(id); try { Nuvem.golpeEsp({ g: 'som', nm: id }); } catch (e) { /* sem mesa */ } };
-  return { tocar, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
+  return { tocar, segue, para, lacos, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
 })();
 /* ---------------------------------------------------------------
    10e3. O TAMBOR DA TENSÃO (lote 529, pedido do Dalmo: "deixa a batidinha de tambores durando até ser definido se quem vai receber
@@ -40843,6 +40869,11 @@ const Tensao = (() => {
     for (const [id, v] of fora) if (t - v > 15000) fora.delete(id);
     return meus.size > 0 || fora.size > 0 || naCena();
   }
+  /* (lote 530) o raio que não para: enquanto o blaster ou o choque estão na cena, em todos os aparelhos */
+  function raios() {
+    const l = GolpeEsp.gps().filter(g => g.k === 'blaster' || g.k === 'choque').slice(0, 2), on = new Set(l.map(g => 'raio' + g.id));
+    for (const g of l) Sons.segue('raio' + g.id, 'raiolaco', { vol: g.k === 'choque' || g.d ? 0.7 : 0.55, vel: g.k === 'choque' ? 1.12 : g.r >= 5 ? 0.84 : 0.96 }); for (const k of [...Sons.lacos.keys()]) if (!on.has(k)) Sons.para(k);
+  }
   function passo() {
     if (!Store.S || !Store.scene()) return; const t = performance.now(); if (cena !== Store.S.current) { cena = Store.S.current; fora.clear(); desde = 0; }
     if (!aberto()) { desde = 0; return; }
@@ -40852,7 +40883,7 @@ const Tensao = (() => {
     Sons.tocar('tambor', { em, vol: v, vel: 0.86 }); Sons.tocar('tambor', { em: em + 230, vol: v * 0.45, vel: 0.98 }); if (forte++ % 4 === 3) Sons.tocar('coracao', { em: em + passoMs * 0.55, vol: v * 0.8 });
     prox = Math.max(t, prox) + passoMs;
   }
-  setInterval(() => { try { passo(); } catch (e) { /* a cena ainda não abriu */ } }, 100);
+  setInterval(() => { try { if (Store.S && Store.scene()) raios(); passo(); } catch (e) { /* a cena ainda não abriu */ } }, 100);
   return { abre, fecha, chegou, aberto };
 })();
 /* ---------------------------------------------------------------
@@ -62279,7 +62310,7 @@ const ChefeTempo = (() => {
     efeito: (t, a) => { if (EfeitosMestre.de(a.b)) EfeitosMestre.lancar(a.b, ...cen(t), { r: a.v, f: 'circ', semUso: true, semRevelar: true }, null); return 1200; },
     zona: (t, a) => { if (!FX.P[a.b]) return 0; const [x, y] = cen(t); Store.tx('Zona do chefe', () => Store.add('effects', { id: uid('fx'), fx: a.b, k: 'circ', x, y, r: a.v, w: 1, rw: 2, rh: 2, ang: 0, dir: 0, pow: 0.8, token: null, leve: true, gm: false, by: null, seed: 1 + Math.floor(Math.random() * 997), dur: 0, dur0: 0, at: null, apply: null })); return 700; },
     portal: (t, a) => { const j = String(a.j || '').replace(/^p:/, ''), o = Portais.op, g = Object.assign({}, o); if (!PORTAIS[j]) return 0; Object.assign(o, { j, r: a.v, mj: 1, co: true }); const [x, y] = cen(t); Portais.abrirEm(x, y, a.v); Object.assign(o, g); return 1500; },
-    dom: (t, a) => { const D = DOMINIOS[a.b]; if (!D) return 0; const id = t.id; GolpeEsp.kit.manda({ g: 'cinema', a: id, nm: D[0], c: D[1], cin: true, ms: 100, bat: [[0, 'treme']] }); setTimeout(() => { const k = T(id); if (!k) return; const [x, y] = cen(k); Store.tx('Abrir o domínio', () => Store.scn(GolpeEsp.mais.poeDom({ id: uid('do'), a: id, x: Math.round(x), y: Math.round(y), r: a.v, t: a.b, nm: D[0], rg: a.t || '', nt: Date.now() }))); }, 1500); return 2600; },
+    dom: (t, a) => { const D = DOMINIOS[a.b]; if (!D) return 0; const id = t.id; GolpeEsp.kit.manda({ g: 'cinema', n: 9, a: id, nm: D[0], c: D[1], cin: true, ms: 100, bat: [[0, 'treme']] }); setTimeout(() => { const k = T(id); if (!k) return; const [x, y] = cen(k); Store.tx('Abrir o domínio', () => Store.scn(GolpeEsp.mais.poeDom({ id: uid('do'), a: id, x: Math.round(x), y: Math.round(y), r: a.v, t: a.b, nm: D[0], rg: a.t || '', nt: Date.now() }))); }, 1500); return 2600; },
     objetos: (t, a) => { const sc = Store.scene(), [x, y] = cen(t), R = ((t.size || 1) / 2 + 3.2) * sc.cell; for (let i = 0; i < a.v; i++) { const g = i / a.v * TAU - Math.PI / 2; ChefeArena.porEm(T(t.id), a.b, { x: clamp(x + Math.cos(g) * R, sc.cell, (sc.cols - 1) * sc.cell), y: clamp(y + Math.sin(g) * R, sc.cell, (sc.rows - 1) * sc.cell) }); } return 600; },
     arena: (t, a) => { Arena.acionarJa(Number(a.v) || 0, true); return 900; },
     lacaios: (t, a) => { lacaios(t, a.i, a.v, a.j || 'p:infernal'); return 1800; },
@@ -74113,7 +74144,7 @@ passos();
       if (!local && sp.sv) for (const id of quemGanhaSv(pl, esc)) darSobrevida(id, sp.sv, pl.svModo || 'soma');
       if (local) return;
       // (lote 527) a carta de equipamento: nos alvos (ou em quem usou)
-      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) if (Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq)) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${window.TC.cartas.textoEq(sp.eq)}.`);
+      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) { const r = Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq); if (r && r.txt) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${r.txt}.`); }
       // os alvos
       for (const id of pl.alvos) {
         const e = esc.alvos[id], t = Store.get('tokens', id);
@@ -76251,7 +76282,7 @@ const MaoCartas = (() => {
   }
 
   /* (lote 528: só a lendária e a combinação; as outras têm o efeito no mapa, CartaFx) a carta jogada aparece grande para a mesa (o token diz qual foi a última: t.ca.i) */
-  const vistas = new Map(); let cena = null, rev = null;
+  const vistas = new Map(), chegou = new Map(); let cena = null, rev = null;
   function revela(ca, nome) {
     const st = document.getElementById('stage'); if (!st || document.hidden || !Ca()) return; if (rev) rev.remove();
     rev = h('div', { class: 'cta-rev', role: 'status' }, h('div', { class: 'cta-revc' }, ca.u.l ? ca.u.l.map(x => Ca().el(x, { px: 92 })) : Ca().el(ca.u, { g: ca.u.g, inv: !!ca.u.v, px: 132 })), h('b', { text: ca.u.n + (ca.u.v ? ' (invertida)' : '') }), h('small', { text: nome }));
@@ -76261,9 +76292,10 @@ const MaoCartas = (() => {
   function jogou(t, ca) { if (!ca || !ca.i || !ca.u || vistas.get(t.id) === ca.i) return; vistas.set(t.id, ca.i); mostra(t, ca); }
   function vigia() {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
-    for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
+    for (const t of sc.tokens) { const i = (t.ca && t.ca.i) || '', agora = Date.now(); if (!vistas.has(t.id)) chegou.set(t.id, agora); const primeira = agora - (chegou.get(t.id) || 0) < 3000; if (vistas.get(t.id) === i) continue; vistas.set(t.id, i);      // (lote 530) o token que acabou de chegar (puxado, de outra cena) traz a última carta dele, na hora ou logo depois (a ficha a põe nele): já foi vista
+      if (i && !primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
   }
-  const ini = Date.now(); let luta = '';
+  let luta = '';
   // (lote 527) mudou a rodada ou a luta: o equipamento que uma carta deu pode ter acabado
   const passou = () => { const c = ctx(), k = c.cb + '|' + c.r; if (k === luta || !Store.scene()) return; luta = k; if (isGM() && Fichas.vencerCartas) setTimeout(() => { try { Fichas.vencerCartas(); } catch (e) { console.error(e); } }, 60); };
   Store.on('commit', passou); Store.on('scene', passou); Store.on('commit', vigia); Store.on('scene', vigia);
@@ -77582,9 +77614,9 @@ const GolpeMais = k => {
     alma(o) { if (!Mundo.par(o.a)) o.paga(); Mundo.alma(o.a.id); return 600; },      // (lote 481)
     puxaesp(o) { Mundo.puxar(o.b.id, 3); return 900; },
     transforma(o) { telaForma(o.a, x => { o.paga(); manda(Object.assign(o.base, { ms: 2500, pts: [[o.ax, o.ay]], bat: [[300, 'som'], [1000, 'clarao'], [1050, 'treme']] })); o.depois(1000, () => { const t = T(o.a.id); if (!t) return; HabAcao.vestir(t, { id: 'ge', nome: o.pl.nm || 'Transformação' }, x.url, { t: 0, tam: x.tam || t.size }); Store.tx('A aura da forma', () => Store.upd('tokens', t.id, { brilho: o.cor })); }); }); return 0; },
-    dominio(o) { const dm = o.pl.dom; telaDominio(o.a, o.pl.nm, null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', cin: true, nm: v.nm, c: DOMINIOS[v.t][1], bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; const [x, y] = cen(T(o.a.id)); Store.tx('Abrir o domínio', () => Store.scn(poeDom(Object.assign({ id: uid('do'), a: o.a.id, x: Math.round(x), y: Math.round(y), nt: Date.now() }, v)))); }); }, dm && dm.t, dm); return 0; },
+    dominio(o) { const dm = o.pl.dom; telaDominio(o.a, o.pl.nm, null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', n: 9, cin: true, nm: v.nm, c: DOMINIOS[v.t][1], bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; const [x, y] = cen(T(o.a.id)); Store.tx('Abrir o domínio', () => Store.scn(poeDom(Object.assign({ id: uid('do'), a: o.a.id, x: Math.round(x), y: Math.round(y), nt: Date.now() }, v)))); }); }, dm && dm.t, dm); return 0; },
     // (lote 467) o domínio numa região do mapa, longe de quem faz: os dois cliques são os cantos
-    regiao(o) { const dm = o.pl.dom, pl = o.pl; if (!num(pl.x0) || !num(pl.y0)) return 0; const q = caixaDe(pl.x0, pl.y0, pl.x, pl.y); telaDominio(o.a, pl.nm, null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', cin: true, nm: v.nm, c: DOMINIOS[v.t][1], bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; manda({ g: 'impacto', a: '', b: '', c: DOMINIOS[v.t][1], r: Math.min(5, Math.min(q.w, q.h) / 2 + 0.6), ms: 1200, pts: [[q.x, q.y]], bat: [[0, 'clarao'], [40, 'treme']] }); Store.tx('Abrir o domínio', () => Store.scn(poeDom(Object.assign({ id: uid('do'), a: o.a.id, nt: Date.now() }, v, q)))); }); }, dm && dm.t, dm, q); return 0; },
+    regiao(o) { const dm = o.pl.dom, pl = o.pl; if (!num(pl.x0) || !num(pl.y0)) return 0; const q = caixaDe(pl.x0, pl.y0, pl.x, pl.y); telaDominio(o.a, pl.nm, null, v => { o.paga(); manda(Object.assign({}, o.base, { g: 'cinema', n: 9, cin: true, nm: v.nm, c: DOMINIOS[v.t][1], bat: [[0, 'treme']] })); daqui(1500, () => { if (!T(o.a.id)) return; manda({ g: 'impacto', a: '', b: '', c: DOMINIOS[v.t][1], r: Math.min(5, Math.min(q.w, q.h) / 2 + 0.6), ms: 1200, pts: [[q.x, q.y]], bat: [[0, 'clarao'], [40, 'treme']] }); Store.tx('Abrir o domínio', () => Store.scn(poeDom(Object.assign({ id: uid('do'), a: o.a.id, nt: Date.now() }, v, q)))); }); }, dm && dm.t, dm, q); return 0; },
     suspiro(o) { libera(o.a.id); return 1; },
     golpefinal(o) {
       const { a, b, ax, ay, bx, by, c } = o, E = k.CIN, L = Math.hypot(bx - ax, by - ay) || 1, m = raio(a) + raio(b) + c * 0.3, f = K().atePara(o.sc, bx, by, bx + (bx - ax) / L * m, by + (by - ay) / L * m);
@@ -78038,7 +78070,7 @@ const GolpeEsp = (() => {
     const st = document.getElementById('stage') || document.body, cara = (t, k) => h('div', { class: 'gc-cara ' + k }, UI.kit.tokenAvatar(t, 190)), nomes = al ? `${tokName(a)} e ${tokName(al)}` : tokName(a);
     const e = carta = h('div', { class: 'gc-ov' + (al ? ' dois' : ''), id: 'golpeCartela', role: 'status', style: { '--gc': s.c }, onclick: () => e.remove() },
       h('div', { class: 'gc-faixa' }, h('div', { class: 'gc-riscos', 'aria-hidden': 'true' }), cara(a, 'c1'), h('div', { class: 'gc-tx' }, h('span', { class: 'gc-quem', text: nomes }), h('b', { class: 'gc-nome', text: s.nm || (DE[s.g] || [])[1] || 'Golpe especial' })), al ? cara(al, 'c2') : null));
-    st.append(e); try { Som.momento('gongo'); } catch (x) { /* sem som */ }
+    st.append(e); if (s.g !== 'cinema' || s.n !== 9) try { Som.momento('gongo'); } catch (x) { /* sem som */ }
     setTimeout(() => { e.classList.add('sai'); setTimeout(() => { e.remove(); if (carta === e) carta = null; }, 260); }, s.g === 'cinema' ? 2600 : CIN - 250);
   }
 

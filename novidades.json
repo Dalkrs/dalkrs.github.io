@@ -2,6 +2,38 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.30-4",
+      "data": "2026-12-30",
+      "titulo": "Cartas que mudam de cara e o som que não para",
+      "itens": [
+        {
+          "tipo": "novo",
+          "texto": "A carta de equipamento pode dar porcentagem: +20% de Força em quem tem 10 vira +2. Fica em “Truques”, “Dá atributos”."
+        },
+        {
+          "tipo": "novo",
+          "texto": "Ao subir de raridade, a carta pode trocar de nome, de desenho e de cor. Fica no passo “Raridade”."
+        },
+        {
+          "tipo": "novo",
+          "texto": "Se a pessoa não tem o atributo, a porcentagem não tem de onde sair: o mestre é avisado e escreve um número na hora. A carta também pode já trazer um número reserva.",
+          "mestre": true
+        },
+        {
+          "tipo": "melhorou",
+          "texto": "O blaster contínuo e o choque de poderes soam sem parar enquanto o raio está no mapa."
+        },
+        {
+          "tipo": "melhorou",
+          "texto": "O domínio e o domínio numa região têm um som só deles: o ar é puxado, e o mundo para com um baque."
+        },
+        {
+          "tipo": "consertado",
+          "texto": "Puxar o personagem para o mapa não mostra mais a última carta que ele jogou."
+        }
+      ]
+    },
+    {
       "versao": "2026.12.30-3",
       "data": "2026-12-30",
       "titulo": "O tambor que segura a respiração",

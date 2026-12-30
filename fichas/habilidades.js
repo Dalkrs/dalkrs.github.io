@@ -162,7 +162,7 @@ window.FichasHabs = (() => {
     const qs = quase(pc, h);
     const rs = Hh.resumo(h, g);
     return `<div class="hb-card${h.tipo === 'Inativo' ? ' off' : ''}${qs ? ' hb-quase' : ''}" data-hbc="${k}" ${Hh.hfAttrs ? Hh.hfAttrs(h) : ''}>
-      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e(h.nome || 'Sem nome')}</b> <span class="hb-grau g${g}">${e((h.ct ? window.TC.cartas.RAR : Hh.GRAUS)[g])}</span>${qs ? ` <span class="hb-quasechip" title="${qs.u} de ${qs.ate} usos: quase ${e(qs.prox)}">${SETA} quase ${e(qs.prox)}</span>` : ''} ${chips(h)}
+      <div class="hb-topo">${Hh.hfEstrela ? Hh.hfEstrela(h) : ''}<b>${e((h.ct && window.TC.cartas ? window.TC.cartas.naRaridade(h, g).nome : h.nome) || 'Sem nome')}</b> <span class="hb-grau g${g}">${e((h.ct ? window.TC.cartas.RAR : Hh.GRAUS)[g])}</span>${qs ? ` <span class="hb-quasechip" title="${qs.u} de ${qs.ate} usos: quase ${e(qs.prox)}">${SETA} quase ${e(qs.prox)}</span>` : ''} ${chips(h)}
         <span style="margin-left:auto;display:flex;gap:6px">${ed ? `<button type="button" class="mini" data-hbed="${k}">Editar</button><button type="button" class="mini danger" data-hbx="${k}" title="Tira esta habilidade da ficha">×</button>` : ''}</span></div>
       ${rs ? `<div class="hb-rs">${e(rs)}</div>` : ''}
       ${h.desc ? `<p class="hb-d">${e(h.desc)}</p>` : ''}
@@ -322,7 +322,7 @@ window.FichasHabs = (() => {
       arm: sp0.arm ? Object.assign({ jt: 0 }, sp0.arm) : { k: 'urso', q: 'i', t: 0, mx: 3, pt: 1, jt: 0 },      // (lote 432)
       sv: sp0.sv ? Object.assign({}, sp0.sv) : { k: 'n', v: 10, em: 'si', dur: 0 },      // (lote 412)
       ex: sp0.ex ? Object.assign({ q: 'todos', tr: 0 }, sp0.ex) : { k: 'portal', t: 3, q: 'todos', tr: 0 },   // (lote 322) o efeito especial   // (lote 302)
-      graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
+      graus: [0, 1, 2].map(i => { const g = gs0[i] || {}; return { pts: g.pts || PTS0[i], txt: g.txt || '', nome: g.nome || '', ct: g.ct ? Object.assign({}, g.ct) : null, mais: Object.assign({}, g.mais || {}), sp: Object.assign({}, g.sp || {}), c: (g.c || []).map(y => y.slice()), tira: (g.tira || []).slice() }; }),
       od: h.od ? { txt: h.od.txt, max: h.od.max, uso: h.od.uso, curto: h.od.curto, longo: h.od.longo, mais: Object.assign({}, h.od.mais || {}), sp: Object.assign({}, h.od.sp || {}), c: (h.od.c || []).map(y => y.slice()), tira: (h.od.tira || []).slice() } : { txt: '', max: 10, uso: 1, curto: 0, longo: 2, mais: {}, sp: {}, c: [], tira: [] },
     };
     // (lote 526) aberto pela aba Cartas: já nasce carta ou combinação, da Cartomante, sem custo
@@ -331,7 +331,7 @@ window.FichasHabs = (() => {
     let notasAbertas = false;      // (lote 505) as notas da música
     let miraTocada = !!(h0 && h.sp);
     // quantos graus já estão abertos (os que têm algo escrito ou números fora do padrão) e se o Overdrive está aberto
-    let gAbertos = 0; st.graus.forEach((g, i) => { if (g.txt.trim() || Object.keys(g.mais).length || Object.keys(g.sp).length || g.c.length || g.tira.length || g.pts !== PTS0[i]) gAbertos = i + 1; });
+    let gAbertos = 0; st.graus.forEach((g, i) => { if (g.txt.trim() || g.nome || g.ct || Object.keys(g.mais).length || Object.keys(g.sp).length || g.c.length || g.tira.length || g.pts !== PTS0[i]) gAbertos = i + 1; });
     let odAberto = !!h.od; if (odAberto) gAbertos = Hh.NG;
     let passo = 0; const vistos = new Set(['nome']);
 
@@ -354,7 +354,7 @@ window.FichasHabs = (() => {
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
         nt: st.nt.length && !st.ct && !st.cj ? st.nt.slice() : undefined, ct: st.ct || undefined, cj: st.cj || undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
-        graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
+        graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, nome: st.ct ? g.nome : undefined, ct: st.ct ? g.ct : undefined, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
 
@@ -681,7 +681,7 @@ window.FichasHabs = (() => {
         + sub('se', (c.se || []).map((y, i) => `<div class="wz-cond"><b>${e((Ca.SES.find(z => z[0] === y.s) || [])[1])}</b><button type="button" class="mini danger" data-wz="sex" data-v="${i}" aria-label="Tirar">×</button>
             <div class="wz-chips">${Ca.GANHOS.map(([k, n]) => card('sek' + i, k, n, '', y.k === k)).join('')}</div>${y.k === 'txt' ? '' : `<div class="wz-linha">${passoNum('sen' + i, y.n || 1, 1, 3, { tier: 'tier a mais', puxa: 'cartas', custo: 'a menos' }[y.k])}</div>`}
             <input data-ctse="${i}" maxlength="160" value="${e(y.txt || '')}" placeholder="${y.k === 'txt' ? 'O que acontece?' : 'Mais alguma coisa? (opcional)'}" autocomplete="off"></div>`).join('') + ((c.se || []).length < 3 ? `<span class="wz-rot">Mais um caso</span><div class="wz-chips">${Ca.SES.filter(z => !(c.se || []).some(y => y.s === z[0])).map(([k, n]) => card('seadd', k, n, '', false)).join('')}</div>` : ''))
-        + sub('eq', `<span class="wz-rot">Quanto de cada atributo?</span><div class="ct-eq">${Ca.ATRS.map(([k, n]) => passoNum('eq' + k, ((c.eq || {}).a || {})[k] || 0, -99, 999, n)).join('')}</div><div class="wz-linha">${passoNum('eqt', (c.eq || {}).t || 0, 0, 20, 'rodadas', 'a luta toda')}</div><p class="hint">Vale em quem a carta pega: o próprio, um aliado ou uma invocação. Some com o que já tem e sai sozinho no fim.</p>`);
+        + sub('eq', `<div class="wz-chips">${card('cteqp', '', 'Número fixo', 'ex.: +3 de Força', !(c.eq || {}).p)}${card('cteqp', '1', 'Porcentagem', 'ex.: 20% a mais do que a pessoa já tem', !!(c.eq || {}).p)}</div><span class="wz-rot">${(c.eq || {}).p ? 'Quantos % de cada atributo?' : 'Quanto de cada atributo?'}</span><div class="ct-eq">${Ca.ATRS.map(([k, n]) => passoNum('eq' + k, ((c.eq || {}).a || {})[k] || 0, -99, 999, n + ((c.eq || {}).p ? ' (%)' : ''))).join('')}</div>${(c.eq || {}).p && Object.keys(c.eq.a).length ? `<span class="wz-rot">E se a pessoa não tiver o atributo? Dá um número fixo. (Em branco, o mestre é avisado na hora.)</span><div class="ct-eq">${Ca.ATRS.filter(([k]) => c.eq.a[k]).map(([k, n]) => passoNum('ef' + k, (c.eq.f || {})[k] || 0, -99, 999, n, '0')).join('')}</div>` : ''}<div class="wz-linha">${passoNum('eqt', (c.eq || {}).t || 0, 0, 20, 'rodadas', 'a luta toda')}</div><p class="hint">Vale em quem a carta pega: o próprio, um aliado ou uma invocação. Some com o que já tem e sai sozinho no fim.</p>`);
     }
     // o lado invertido: só a força muda, ou ele faz outra coisa (montado no próprio criador, numa janela por cima)
     function montarInv() { const i = st.ct.inv, nm = (st.nome || 'Carta') + ' (invertida)'; editor(null, Hh.norm({ nome: nm, desc: (i.ef && i.ef.desc) || i.txt || '', sp: (i.ef && i.ef.sp) || ler().sp }), novo => { i.ef = { sp: novo.sp || { m: 'si' }, desc: novo.desc || '' }; pintar(); }, false, { acao: true }); }
@@ -706,7 +706,26 @@ window.FichasHabs = (() => {
         + pergunta('A ordem importa?') + `<div class="wz-chips">${card('cjo', '', 'Não', 'em qualquer ordem', !c.o)}${card('cjo', '1', 'Sim', 'só nessa sequência', !!c.o)}</div>`
         + pergunta('O jogador sabe que ela existe?') + `<div class="wz-chips">${card('cjsg', '', 'Sabe', 'vê quais cartas faltam', !c.sg)}${card('cjsg', '1', 'É secreta', 'só descobre quando acender', !!c.sg)}</div>` + puxaHtml(c);
     }
+    /* (lote 530) cada raridade pode trocar o nome e o desenho da carta */
+    let rAberta = -1;
+    const caraAte = i => Ca.naRaridade({ nome: st.nome, ct: st.ct, graus: st.graus.map(g => ({ nome: g.nome.trim(), ct: g.ct })) }, i + 1);
+    function caraHtml(i) {
+      const g = st.graus[i], v0 = caraAte(i - 1), v1 = caraAte(i), c = v1.ct, G = Ca.GRUPOS.includes(st.ctg) ? st.ctg : (Ca.simbolo(c.sb) || [])[2] || Ca.GRUPOS[0], ab = rAberta === i;
+      return `<div class="ct-cara"><div class="ct-par">${Ca.html(v0.ct, { px: 64, g: i })}<i class="ct-seta" aria-hidden="true">▸</i>${Ca.html(c, { px: 64, g: i + 1 })}</div><div class="ct-cara-t"><label class="f"><span class="eyebrow">Muda de nome? (opcional)</span><input data-rnome="${i}" maxlength="80" value="${e(g.nome)}" placeholder="${e(v0.nome || 'O mesmo nome')}" autocomplete="off"></label>
+        <div class="wz-linha"><button type="button" class="mini" data-rabre="${i}" aria-expanded="${ab}">${ab ? 'Fechar o desenho' : 'Trocar o desenho'}</button>${g.ct ? `<button type="button" class="mini danger" data-rvolta="${i}">Voltar ao desenho de antes</button>` : ''}</div></div></div>`
+        + (ab ? `<div class="wz-sub"><div class="wz-linha"><label class="mini primary ct-up">Usar uma imagem minha<input type="file" accept="image/png,image/jpeg,image/webp" data-rimg="${i}" hidden></label></div>
+          <div class="wz-chips ct-grs">${Ca.GRUPOS.map(x => card('ctg', x, x, '', x === G)).join('')}</div>
+          <div class="ct-simbs"><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === G).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="rsb${i}" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div></div>
+          <span class="wz-rot">A cor do fundo</span><div class="wz-chips">${Ca.NAIPES.map(n => `<button type="button" class="wz-card ct-np${c.np === n[0] ? ' on' : ''}" data-wz="rnp${i}" data-v="${n[0]}" aria-pressed="${c.np === n[0]}"><i style="background:${n[3]}"></i><b>${n[1]}</b></button>`).join('')}</div></div>` : '');
+    }
     function ligarCarta(corpo) {
+      qa(corpo, '[data-rnome]').forEach(i => { i.oninput = () => { st.graus[+i.dataset.rnome].nome = i.value; }; });
+      qa(corpo, '[data-rabre]').forEach(b => { b.onclick = () => { const i = +b.dataset.rabre; rAberta = rAberta === i ? -1 : i; pintar(`[data-rabre="${i}"]`); }; });
+      qa(corpo, '[data-rvolta]').forEach(b => { b.onclick = () => { st.graus[+b.dataset.rvolta].ct = null; pintar(`[data-rabre="${b.dataset.rvolta}"]`); }; });
+      qa(corpo, '[data-rimg]').forEach(im => { im.onchange = async () => {
+        const a = im.files && im.files[0]; if (!a) return; if (!/^image\/(png|jpeg|webp)$/.test(a.type || '')) { aviso('Escolha uma imagem PNG, JPG ou WebP.'); return; }
+        im.parentElement.firstChild.textContent = 'Enviando…'; const g = st.graus[+im.dataset.rimg]; try { g.ct = Object.assign({}, g.ct, { img: await FichasExtras.guardarImagem(a) }); } catch (er) { aviso((er && er.message) || 'Não deu para usar esta imagem.'); } pintar();
+      }; });
       Ca.hidratar(corpo);
       const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; }; const dz = q(corpo, '[data-ctdz]'); if (dz) dz.oninput = () => { st.ct.dz.txt = dz.value; }; qa(corpo, '[data-ctse]').forEach(i => { i.oninput = () => { st.ct.se[+i.dataset.ctse].txt = i.value; }; });
       const x = q(corpo, '[data-ctimgx]'); if (x) x.onclick = () => { delete st.ct.img; pintar(); };
@@ -866,7 +885,7 @@ window.FichasHabs = (() => {
           const g = st.graus[i];
           if (i < gAbertos) html += `<div class="wz-grau aberto" data-gi="${i}"><div class="wz-grau-hd"><span class="hb-grau g${i + 1}">${GR[i + 1]}</span>${passoNum('gp' + i, g.pts, 1, 100000, 'com quantos usos')}${i === gAbertos - 1 && !odAberto ? `<button type="button" class="mini" data-gfecha="${i}" title="Fecha este grau (o que foi escrito nele some)">Fechar</button>` : ''}</div>
               <input data-gtxt="${i}" maxlength="400" value="${e(g.txt)}" placeholder="O que melhora neste grau? (ex.: a lança atravessa dois inimigos)">
-              ${maisHtmlWz(g.mais, 'g' + i)}${natureza('gs' + i, 'no ' + GR[i + 1])}${condsDoPasso('gs' + i)}</div>`;
+              ${st.ct ? caraHtml(i) : ''}${maisHtmlWz(g.mais, 'g' + i)}${natureza('gs' + i, 'no ' + GR[i + 1])}${condsDoPasso('gs' + i)}</div>`;
           else if (i === gAbertos) html += `<button type="button" class="wz-abrir" data-gabre="${i}">+ ${st.ct ? 'Criar a versão' : 'Liberar o grau'} <b>${GR[i + 1]}</b></button>`;
           else html += `<div class="wz-grau trancado"><span class="hb-grau">${GR[i + 1]}</span> <span class="hint">🔒 abre depois do ${GR[i]}</span></div>`;
         }
@@ -981,6 +1000,7 @@ window.FichasHabs = (() => {
       if ((mt = /^ct(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][1] || 1, n => { st.c[i][1] = n; }, 1, 20]; }
       if ((mt = /^cs(\d+)$/.exec(k))) { const i = +mt[1]; return [() => st.c[i][5] || 1, n => { st.c[i][4] = ''; st.c[i][5] = n; }, 1, 99]; }      // (lote 527) os acúmulos
       if ((mt = /^eq(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM)$/.exec(k))) return [() => (st.ct.eq && st.ct.eq.a[mt[1]]) || 0, n => { const a = (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).a; if (n) a[mt[1]] = n; else delete a[mt[1]]; }, -99, 999];
+      if ((mt = /^ef(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM)$/.exec(k))) return [() => ((st.ct.eq || {}).f || {})[mt[1]] || 0, n => { const f = (st.ct.eq.f = st.ct.eq.f || {}); if (n) f[mt[1]] = n; else delete f[mt[1]]; }, -99, 999];
       if (k === 'eqt') return [() => (st.ct.eq && st.ct.eq.t) || 0, n => { (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).t = n; }, 0, 20];
       if (k === 'dzmn') return [() => (st.ct.dz && st.ct.dz.mn) || 0, n => { st.ct.dz.mn = n; }, 0, 20];
       if ((mt = /^sen(\d)$/.exec(k))) return [() => (st.ct.se[+mt[1]] || {}).n || 1, n => { st.ct.se[+mt[1]].n = n; }, 1, 3];
@@ -1002,6 +1022,8 @@ window.FichasHabs = (() => {
         else if (g === 'cat') { st.cat = val; if (val === 'especial' || !(vins[val] || []).includes(st.vin)) st.vin = ''; }
         else if (g === 'vin') { st.vin = val; if (!Ca.ehCartomante(val)) { st.ct = null; st.cj = null; } }
         else if (g === 'ctk') { st.ct = val === 'carta' ? st.ct || { sb: 'estrela', np: 'arcano' } : null; st.cj = val === 'combo' ? st.cj || { l: [] } : null; }      // (lote 526)
+        else if (/^rsb\d$/.test(g)) { const y = st.graus[+g[3]]; y.ct = Object.assign({}, y.ct, { sb: val }); delete y.ct.img; } else if (/^rnp\d$/.test(g)) { const y = st.graus[+g[3]]; y.ct = Object.assign({}, y.ct, { np: val }); }
+        else if (g === 'cteqp') { const q = st.ct.eq; if (!!q.p !== (val === '1')) { for (const k in q.a) q.a[k] = val === '1' ? Math.max(-90, Math.min(500, q.a[k] * 10)) : Math.sign(q.a[k]) * Math.max(1, Math.round(Math.abs(q.a[k]) / 10)); if (val === '1') q.p = 1; else { delete q.p; delete q.f; } } }
         else if (g === 'ctsb') { st.ct.sb = val; delete st.ct.img; } else if (g === 'ctnp') st.ct.np = val; else if (g === 'ctpx') (st.ct || st.cj).px = +val;
         else if (g === 'ctinv') { if (val === '1') st.ct.inv = st.ct.inv || { ch: 25, d: 0 }; else delete st.ct.inv; } else if (g === 'cttp') { if (val) st.ct.tp = val; else delete st.ct.tp; } else if (g === 'ctg') st.ctg = val; else if (g === 'cttt') { if (val) st.ct.tt = val; else delete st.ct.tt; } else if (g === 'cttq') truque(val);      // (lote 527)
         else if (g === 'ctsc') st.ct.sc = +val; else if (g === 'dzpx') st.ct.dz.px = +val; else if (g === 'seadd') st.ct.se = (st.ct.se || []).concat([{ s: val, k: 'tier', n: 1 }]).slice(0, 3); else if (g === 'sex') st.ct.se.splice(+val, 1); else if (/^sek\d$/.test(g)) st.ct.se[+g[3]].k = val;
@@ -1084,7 +1106,8 @@ window.FichasHabs = (() => {
         const [get, set, lo, hi] = n, novo = Math.max(lo, Math.min(hi, (+get() || 0) + (+b.dataset.d) * (k.startsWith('gp') || k.startsWith('iaj') ? 5 : 1)));
         set(novo); const o = q(corpo, `[data-numv="${k}"]`); if (o) o.value = novo || (k === 'mx' ? '' : novo);
         // subir os pontos de um grau empurra os de cima (cada grau pede mais que o anterior)
-        if (k.startsWith('gp')) { for (let i = 1; i < 4; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
+        if (/^eq[A-Z]{3}$/.test(k) && st.ct.eq.p) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 530) a pergunta de quem não tem o atributo
+        if (k.startsWith('gp')) { for (let i = 1; i < st.graus.length; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
         if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 329) a frase do custo
         if (/^ia[jp]/.test(k)) pintarComp(corpo);
         pintarLado();
@@ -1098,7 +1121,8 @@ window.FichasHabs = (() => {
           const k = i.dataset.numin, n = num(k); if (!n) return;
           const [get, set, lo, hi] = n, d = parseInt(String(i.value).replace(/[^\d-]/g, ''), 10), novo = Math.max(lo, Math.min(hi, Number.isFinite(d) ? d : lo));
           set(novo); i.value = novo || (k === 'mx' ? '' : novo);
-          if (k.startsWith('gp')) { for (let j = 1; j < 4; j++) if (st.graus[j].pts <= st.graus[j - 1].pts) st.graus[j].pts = st.graus[j - 1].pts + 1; pintar(`[data-numin="${k}"]`); return; }
+          if (/^eq[A-Z]{3}$/.test(k) && st.ct.eq.p) { pintar(`[data-numin="${k}"]`); return; }
+          if (k.startsWith('gp')) { for (let j = 1; j < st.graus.length; j++) if (st.graus[j].pts <= st.graus[j - 1].pts) st.graus[j].pts = st.graus[j - 1].pts + 1; pintar(`[data-numin="${k}"]`); return; }
           if (/^ia[jp]/.test(k)) pintarComp(corpo);
           if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-numin="${k}"]`); return; }
           pintarLado();
@@ -1164,7 +1188,7 @@ window.FichasHabs = (() => {
       corpo.querySelectorAll('[data-corlivre]').forEach(i => { i.onchange = () => { if (i.dataset.corlivre === 'zcor') st.z.cor = i.value; else st.cor = i.value; pintar(); }; });      // (lote 426)
       corpo.querySelectorAll('[data-zregua]').forEach(i => { i.oninput = () => { const v = +i.value; if (v === 100) delete st.z[i.dataset.zregua]; else st.z[i.dataset.zregua] = v; }; i.onchange = () => pintarLado(); });
       qa(corpo, '[data-gabre]').forEach(b => b.onclick = () => { gAbertos = +b.dataset.gabre + 1; pintar(`[data-gtxt="${gAbertos - 1}"]`); });
-      qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', mais: {}, sp: {}, c: [], tira: [] }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
+      qa(corpo, '[data-gfecha]').forEach(b => b.onclick = () => { const i = +b.dataset.gfecha; st.graus[i] = { pts: Math.max(PTS0[i], i ? st.graus[i - 1].pts + 1 : 1), txt: '', nome: '', ct: null, mais: {}, sp: {}, c: [], tira: [] }; gAbertos = i; pintar(`[data-gabre="${i}"]`); });
       const oa = q(corpo, '[data-odabre]'); if (oa) oa.onclick = () => { odAberto = true; pintar('[data-wzt="odtxt"]'); };
       qa(corpo, '[data-spigual]').forEach(b => b.onclick = () => { passoDe(b.dataset.spigual).sp = {}; pintar(); });
       // (lote 244) as condições de cada grau

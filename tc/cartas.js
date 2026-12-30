@@ -45,7 +45,9 @@
   const rosto = x => { const o = { sb: typeof x.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(x.sb) ? x.sb : 'estrela', np: naipe(x.np)[0] }, t = tpOk(x.tp); if (t) o.tp = t; if (imgOk(x.img)) o.img = x.img; return o; };
   function normEq(x) {
     if (!eh(x) || !eh(x.a)) return null; const a = {}; for (const [k] of ATRS) { const v = int(x.a[k], -99, 999, 0); if (v) a[k] = v; }
-    return Object.keys(a).length ? { a, t: int(x.t, 0, 20, 0) } : null;
+    if (!Object.keys(a).length) return null; const o = { a, t: int(x.t, 0, 20, 0) };
+    if (x.p) { o.p = 1; const f = {}; for (const k in a) { const v = eh(x.f) ? int(x.f[k], -99, 999, 0) : 0; if (v) f[k] = v; } if (Object.keys(f).length) o.f = f; }      // (lote 530) em %: f = quanto dá a quem não tem o atributo
+    return o;
   }
   function normCt(x) {
     if (!eh(x)) return null;
@@ -74,6 +76,12 @@
   // o tipo da carta: o que o mestre marcou; sem marcar, o que ela faz diz
   const tipoDe = h => { const c = (h && h.ct) || {}, s = (h && h.sp) || {}; return tpOk(c.tp) || (c.eq ? 'equip' : s.inv ? 'npc' : s.arm ? 'arm' : ''); };
   const face = h => { const t = tipoDe(h); return t && h.ct.tp !== t ? Object.assign({}, h.ct, { tp: t }) : h.ct; };
+  /* (lote 530) o que a carta mostra na raridade g: cada uma pode ter outro nome e outro desenho (o resto segue a anterior) */
+  const visual = x => { if (!eh(x)) return null; const o = {}, r = rosto(x); if (x.sb) o.sb = r.sb; if (x.np) o.np = r.np; if (r.img) o.img = r.img; return Object.keys(o).length ? o : null; };
+  function naRaridade(h, g) {
+    let nome = h.nome, ct = h.ct; if (!ct) return h; for (const x of (Array.isArray(h.graus) ? h.graus : []).slice(0, g)) { if (!x) continue; if (x.nome) nome = x.nome; if (eh(x.ct)) { ct = Object.assign({}, ct, x.ct); if (x.ct.sb && !x.ct.img) delete ct.img; } }
+    return nome === h.nome && ct === h.ct ? h : Object.assign({}, h, { nome, ct });
+  }
   const ehCartomante = s => /cartomant/i.test(String(s || ''));
   const secreta = (h, usos) => !!(h && h.cj && h.cj.sg && !(usos > 0));
   // a carta invertida: muda a força e quem ela pega (o texto conta o resto). sp já no grau dela
@@ -188,7 +196,14 @@
   }
   const NG = { tier: n => 'fica ' + n + ' tier mais forte', puxa: n => 'puxa ' + cs(n), custo: n => 'custa ' + n + ' a menos' };
   const textoSe = y => 'Se ' + { ultima: 'for a última carta da mão', naipe: 'tiver a cor da carta anterior', inv: 'houver uma invocação sua em campo' }[y.s] + ': ' + [y.k === 'txt' ? '' : NG[y.k](y.n), y.txt || ''].filter(Boolean).join('. ') + '.';
-  const textoEq = q => Object.keys(q.a).map(k => (q.a[k] > 0 ? '+' : '') + q.a[k] + ' de ' + (ATRS.find(a => a[0] === k) || [, k])[1]).join(', ') + (q.t ? ', por ' + q.t + (q.t === 1 ? ' rodada' : ' rodadas') : ', até o fim da luta');
+  const nomeAtr = k => (ATRS.find(a => a[0] === k) || [, k])[1], sin = v => (v > 0 ? '+' : '') + v;
+  /* (lote 530) o equipamento em números, para quem vai receber: tem(k) = quanto a pessoa tem do atributo. Em %, arredonda e muda pelo
+     menos 1. → { a: { atributo: quanto }, falta: [os que ela não tem e a carta não diz quanto dar] } */
+  function contaEq(q, tem) {
+    const a = {}, falta = []; for (const k in q.a) { if (!q.p) { a[k] = q.a[k]; continue; } const b = Number(tem(k)) || 0; if (b > 0) a[k] = Math.sign(q.a[k]) * Math.max(1, Math.round(b * Math.abs(q.a[k]) / 100)); else if (q.f && q.f[k]) a[k] = q.f[k]; else falta.push(k); }
+    return { a, falta };
+  }
+  const textoEq = q => Object.keys(q.a).map(k => sin(q.a[k]) + (q.p ? '%' : '') + ' de ' + nomeAtr(k) + (q.p && q.f && q.f[k] ? ' (' + sin(q.f[k]) + ' se não tiver)' : '')).join(', ') + (q.t ? ', por ' + q.t + (q.t === 1 ? ' rodada' : ' rodadas') : ', até o fim da luta');
   const textoDz = d => [d.px ? 'puxa ' + cs(d.px) : '', d.mn ? 'recupera ' + d.mn + ' de Mana' : '', d.txt || ''].filter(Boolean).join('. ');
   // tudo o que a carta tem de regra, em frases curtas (para ler na mão, no deck e no criador)
   function regras(ct) {
@@ -513,7 +528,7 @@
 
   rostoCv.verso = verso;
   const api = { RAR, RAR_COR, NAIPES, naipe, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
-    TIPOS, ATRS, SES, GANHOS, nomeTipo, nomeCasa, normCasa, normEq, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
+    TIPOS, ATRS, SES, GANHOS, nomeTipo, nomeCasa, normCasa, normEq, contaEq, nomeAtr, visual, naRaridade, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
     ler, trava, avisoJogar, avisoPuxar, faltaPuxar, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
   (root.TC || (root.TC = {})).cartas = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

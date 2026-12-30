@@ -514,6 +514,7 @@
         const pts = Math.max(ant + 1, int(g.pts, 1, LIM.pts, Math.max(ant + 1, [10, 25, 50][i]))); ant = pts;
         const o = { pts, txt: txt(g.txt, LIM.txt) }, mais = normMais(g.mais); if (Object.keys(mais).length) o.mais = mais;
         const gsp = normOdSp(g.sp); if (gsp) o.sp = gsp;   // (lote 244) onde pega e a área, neste grau
+        if (h.ct) { const nm = txt(g.nome, LIM.nome).trim(), C = cartasTC(), vi = C ? C.visual(g.ct) : ehObj(g.ct) ? g.ct : null; if (nm) o.nome = nm; if (vi) o.ct = vi; }      // (lote 530) a carta troca de nome e de desenho
         normCondMuda(o, g);                                  // (lote 244) as condições que entram ou saem
         return o;
       });
@@ -522,7 +523,7 @@
        Básico" (o editor guardava os 3 com os pontos padrão) não sobe de grau. Os vazios do fim saem; se todos são vazios
        e não há Overdrive, ela fica sem graus. */
     if (h.graus) {
-      const cheio = g => !!(g.txt.trim() || g.mais || g.sp || g.c || g.tira);
+      const cheio = g => !!(g.txt.trim() || g.mais || g.sp || g.c || g.tira || g.nome || g.ct);
       const tem = !!(x.od && ehObj(x.od));
       if (!tem) { while (h.graus.length && !cheio(h.graus[h.graus.length - 1])) h.graus.pop(); if (!h.graus.length) delete h.graus; }
     }

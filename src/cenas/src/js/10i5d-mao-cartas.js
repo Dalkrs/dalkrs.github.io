@@ -116,7 +116,7 @@ const MaoCartas = (() => {
   }
 
   /* (lote 528: só a lendária e a combinação; as outras têm o efeito no mapa, CartaFx) a carta jogada aparece grande para a mesa (o token diz qual foi a última: t.ca.i) */
-  const vistas = new Map(); let cena = null, rev = null;
+  const vistas = new Map(), chegou = new Map(); let cena = null, rev = null;
   function revela(ca, nome) {
     const st = document.getElementById('stage'); if (!st || document.hidden || !Ca()) return; if (rev) rev.remove();
     rev = h('div', { class: 'cta-rev', role: 'status' }, h('div', { class: 'cta-revc' }, ca.u.l ? ca.u.l.map(x => Ca().el(x, { px: 92 })) : Ca().el(ca.u, { g: ca.u.g, inv: !!ca.u.v, px: 132 })), h('b', { text: ca.u.n + (ca.u.v ? ' (invertida)' : '') }), h('small', { text: nome }));
@@ -126,9 +126,10 @@ const MaoCartas = (() => {
   function jogou(t, ca) { if (!ca || !ca.i || !ca.u || vistas.get(t.id) === ca.i) return; vistas.set(t.id, ca.i); mostra(t, ca); }
   function vigia() {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
-    for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
+    for (const t of sc.tokens) { const i = (t.ca && t.ca.i) || '', agora = Date.now(); if (!vistas.has(t.id)) chegou.set(t.id, agora); const primeira = agora - (chegou.get(t.id) || 0) < 3000; if (vistas.get(t.id) === i) continue; vistas.set(t.id, i);      // (lote 530) o token que acabou de chegar (puxado, de outra cena) traz a última carta dele, na hora ou logo depois (a ficha a põe nele): já foi vista
+      if (i && !primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
   }
-  const ini = Date.now(); let luta = '';
+  let luta = '';
   // (lote 527) mudou a rodada ou a luta: o equipamento que uma carta deu pode ter acabado
   const passou = () => { const c = ctx(), k = c.cb + '|' + c.r; if (k === luta || !Store.scene()) return; luta = k; if (isGM() && Fichas.vencerCartas) setTimeout(() => { try { Fichas.vencerCartas(); } catch (e) { console.error(e); } }, 60); };
   Store.on('commit', passou); Store.on('scene', passou); Store.on('commit', vigia); Store.on('scene', vigia);

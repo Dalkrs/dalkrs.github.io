@@ -21,6 +21,11 @@ const Tensao = (() => {
     for (const [id, v] of fora) if (t - v > 15000) fora.delete(id);
     return meus.size > 0 || fora.size > 0 || naCena();
   }
+  /* (lote 530) o raio que não para: enquanto o blaster ou o choque estão na cena, em todos os aparelhos */
+  function raios() {
+    const l = GolpeEsp.gps().filter(g => g.k === 'blaster' || g.k === 'choque').slice(0, 2), on = new Set(l.map(g => 'raio' + g.id));
+    for (const g of l) Sons.segue('raio' + g.id, 'raiolaco', { vol: g.k === 'choque' || g.d ? 0.7 : 0.55, vel: g.k === 'choque' ? 1.12 : g.r >= 5 ? 0.84 : 0.96 }); for (const k of [...Sons.lacos.keys()]) if (!on.has(k)) Sons.para(k);
+  }
   function passo() {
     if (!Store.S || !Store.scene()) return; const t = performance.now(); if (cena !== Store.S.current) { cena = Store.S.current; fora.clear(); desde = 0; }
     if (!aberto()) { desde = 0; return; }
@@ -30,6 +35,6 @@ const Tensao = (() => {
     Sons.tocar('tambor', { em, vol: v, vel: 0.86 }); Sons.tocar('tambor', { em: em + 230, vol: v * 0.45, vel: 0.98 }); if (forte++ % 4 === 3) Sons.tocar('coracao', { em: em + passoMs * 0.55, vol: v * 0.8 });
     prox = Math.max(t, prox) + passoMs;
   }
-  setInterval(() => { try { passo(); } catch (e) { /* a cena ainda não abriu */ } }, 100);
+  setInterval(() => { try { if (Store.S && Store.scene()) raios(); passo(); } catch (e) { /* a cena ainda não abriu */ } }, 100);
   return { abre, fecha, chegou, aberto };
 })();
