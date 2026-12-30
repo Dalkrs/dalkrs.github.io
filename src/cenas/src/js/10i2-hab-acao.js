@@ -313,6 +313,7 @@ passos();
       const Hb = window.TC && window.TC.habilidades;
       const an = ANIM_OK.test(pl.hab.an || '') ? pl.hab.an : Hb && Hb.animAuto ? Hb.animAuto({ sp: pl.sp }) : 'tiro', notas = OndasMusica.notasDe(de, pl.hab);
       const f = { x0, y0, x1: longe ? x1 : null, y1: longe ? y1 : null, r: pl.area && pl.sp && pl.sp.r ? Math.min(6, pl.sp.r) : 0, c: cor, an: notas && !pl.hab.an ? 'ondas' : an }; if (notas) f.nt = notas;      // (lote 518) a música sai em ondas, nas cores das notas
+      if (pl.hab.cv && !ex && !pl.fxNoConf) f.dl = CartaFx.ESPERA;      // (lote 528) a carta aparece primeiro; o golpe dela vem logo depois
       if (ex && ex.cs) f.cs = 1;      // (lote 399) a área cresce
       if (ex && ex.er) {              // (lote 399) errou: a magia passa de raspão, um pouco para o lado do alvo
         const ang = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, d = sc.cell * 0.95, lado = Math.random() < 0.5 ? 1 : -1;
@@ -343,7 +344,7 @@ passos();
         if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f1, quem);
         if (App.habFx.length > 48) App.habFx.shift(); Render.request(); return;
       }
-      App.habFx.push(Object.assign({ t0: performance.now(), seed: Math.random() * 6 }, f));
+      App.habFx.push(Object.assign({ t0: performance.now() + (f.dl || 0), seed: Math.random() * 6 }, f));
       // (lote 246) os jogadores também veem: o mestre põe no que publica (como os sinais); o token escondido não
       if (isGM() && !de.hidden && typeof Nuvem !== 'undefined' && Nuvem.fxHab) Nuvem.fxHab(f, quem);
       if (App.habFx.length > 48) App.habFx.shift();
@@ -912,6 +913,7 @@ passos();
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (op.hab.cv) pl.hab.cv = op.hab.cv;      // (lote 528) veio de uma carta: o golpe espera ela aparecer
     if (/^[sn]$/.test(op.hab.tt || '')) { pl.tt = op.hab.tt; pl.semConf = pl.tt === 'n'; }
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
     if (op.so) { pl.sp = sp; if (!pl.sp.inv) { efeito(de, pl, sc, quem); setTimeout(() => { try { marcasDaHab(Store.scene(), pl); } catch (e) { console.error(e); } }, 250); } return true; }      // (lote 436)

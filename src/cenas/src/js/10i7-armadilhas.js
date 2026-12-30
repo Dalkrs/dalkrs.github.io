@@ -89,6 +89,8 @@ const Armadilhas = (() => {
     if (t && !alvos.some(z => z.id === t.id)) alvos.unshift(Store.get('tokens', t.id));
     if (sp.mx > 0) alvos = alvos.slice(0, sp.mx);
     const quem = t ? nomeDe(t) : 'Alguém';
+    // (lote 528) a mola; e, se ela veio de uma carta, a carta salta do chão
+    { const d = m.armd.de && Store.get('tokens', m.armd.de), hid = String(h.id || '').replace(/^(ed|od):/, ''), l = d && d.char ? Fichas.get(d.char) : null, k = l && l.ficha && (l.ficha.habilidades || []).find(z => z && z.id === hid && z.ct), f = k && window.TC.cartas.face(k); if (f && !m.hidden) { CartaFx.salta(x, y, f); Nuvem.golpeEsp({ g: 'cartasai', nm: [f.sb, f.np, f.tp || ''].join('|'), pts: [[Math.round(x), Math.round(y)]] }); } else Sons.todos('mola'); }
     try { Som.aviso('urgente'); } catch (e) { /* sem som */ }
     try { if (typeof Chat !== 'undefined' && Chat.sistema) Chat.sistema(t ? `${quem} pisou numa armadilha: ${m.name}!` : `A armadilha disparou: ${m.name}!`); } catch (e) { /* sem chat */ }
     toast(t ? `${quem} pisou: ${m.name}!` : `${m.name} disparou!`, { key: 'arm-' + m.id, long: true });

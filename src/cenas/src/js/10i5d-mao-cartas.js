@@ -115,16 +115,18 @@ const MaoCartas = (() => {
     if (kf) { const n = el.querySelector(`[data-cta="${CSS.escape(kf)}"]`); if (n && !n.disabled) n.focus({ preventScroll: true }); }
   }
 
-  /* a carta jogada aparece grande para a mesa (o token diz qual foi a última: t.ca.i) */
+  /* (lote 528: só a lendária e a combinação; as outras têm o efeito no mapa, CartaFx) a carta jogada aparece grande para a mesa (o token diz qual foi a última: t.ca.i) */
   const vistas = new Map(); let cena = null, rev = null;
   function revela(ca, nome) {
     const st = document.getElementById('stage'); if (!st || document.hidden || !Ca()) return; if (rev) rev.remove();
     rev = h('div', { class: 'cta-rev', role: 'status' }, h('div', { class: 'cta-revc' }, ca.u.l ? ca.u.l.map(x => Ca().el(x, { px: 92 })) : Ca().el(ca.u, { g: ca.u.g, inv: !!ca.u.v, px: 132 })), h('b', { text: ca.u.n + (ca.u.v ? ' (invertida)' : '') }), h('small', { text: nome }));
-    st.appendChild(rev); const r0 = rev; try { const S0 = window.TinySom || (window.top && window.top.TinySom); if (S0) S0.tocar(ca.u.l ? 'critico' : 'revela'); } catch (e) { /* sem som */ } setTimeout(() => { r0.remove(); if (rev === r0) rev = null; }, ca.u.l ? 2400 : 1900);
+    st.appendChild(rev); const r0 = rev; setTimeout(() => { r0.remove(); if (rev === r0) rev = null; }, ca.u.l ? 2400 : 1900);
   }
+  function mostra(t, ca) { CartaFx.abre(t, ca); if (ca.u.l || ca.u.g >= 3) revela(ca, t.showName === false && !isGM() ? '' : tokName(t)); }
+  function jogou(t, ca) { if (!ca || !ca.i || !ca.u || vistas.get(t.id) === ca.i) return; vistas.set(t.id, ca.i); mostra(t, ca); }
   function vigia() {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
-    for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) revela(t.ca, t.showName === false && !isGM() ? '' : tokName(t)); }
+    for (const t of sc.tokens) { const i = t.ca && t.ca.i; if (!i || vistas.get(t.id) === i) continue; const primeira = !vistas.has(t.id) && (nova || Date.now() - ini < 4000); vistas.set(t.id, i); if (!primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
   }
   const ini = Date.now(); let luta = '';
   // (lote 527) mudou a rodada ou a luta: o equipamento que uma carta deu pode ter acabado
@@ -137,5 +139,5 @@ const MaoCartas = (() => {
     const s = t.size * sc.cell, a = clamp(s * 0.42, 20 * px, 32 * px), w = a * 48 / 68, tot = l.length * (w + 2 * px), x0 = t.x + s / 2 - tot / 2, y0 = t.y - a - (t.barVis !== 'none' && (t.bars || []).some(b => b.on) ? 30 : 9) * px;
     c.save(); c.imageSmoothingEnabled = a < 68 * px; l.forEach((x, i) => { c.drawImage(Ca().rostoCv(x, x.g, () => Render.request()), x0 + i * (w + 2 * px), y0, w, a); }); c.restore();
   }
-  return { render, desenhar, invDe, quem, escolha, vigia };
+  return { jogou, render, desenhar, invDe, quem, escolha, vigia };
 })();

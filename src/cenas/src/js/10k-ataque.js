@@ -134,7 +134,7 @@ const Ataque = (() => {
   function mirar(t, a, cb, gasta) { if (!isGM()) return; mira = { de: t.id, arma: a, x: null, y: null, soEf: 1, cb: cb || null, gasta: !!gasta }; toast(cb ? `${a.nome}: clique ${a.raio ? 'em qualquer lugar do mapa' : 'no alvo'}. Esc cancela.` : `${a.nome}, só o efeito${gasta && a.dist ? ' (gasta munição)' : ''}: clique no alvo ou em qualquer lugar, quantas vezes quiser. Esc termina.`, { key: 'atq-mira' }); Render.request(); }
   function soEfeito(de, a, alvo, direto) { if (!direto && Escudos.tiro(de, a, alvo)) return; golpe({ arma: a, crit: false }, de, alvo, false); }
   function semMunicao(t, a) {
-    som('seco');
+    Sons.tocar('clique');
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 0.6, 'click!', '#c9c9c9');
     toast(`${a.nome} está vazia: ${a.dist.pen ? 'recarregue (no token: Recarregar)' : 'acabou a munição'}.`, { key: 'atq-vazia' });
   }
@@ -413,12 +413,11 @@ const Ataque = (() => {
   function efeitoLocal(f) {
     if (!App.habFx) App.habFx = [];
     App.habFx.push(Object.assign({}, f, { t0: performance.now(), seed: Math.random() * 6 })); if (App.habFx.length > 6) App.habFx.shift();
-    som(f.an);
+    // (lote 528: o som sai com a animação, em Sons.fx)
     const sc = Store.scene(), voo = f.an === 'bala' ? 120 : (f.an === 'flecha' || f.an === 'faca') ? 330 : 120;
     if (f.np) return;      // (lote 322) a primeira perna do tiro pelo portal: só entra no círculo
     setTimeout(() => {
-      if (f.er) { som('errou'); flutua(f.x1, f.y1 - sc.cell * 0.4, 'Errou!', '#d8d8d8'); return; }
-      som('acerto');
+      if (f.er) { flutua(f.x1, f.y1 - sc.cell * 0.4, 'Errou!', '#d8d8d8'); return; }
       const t = f.tk ? Store.get('tokens', f.tk) : null;
       if (t && !(App.efTok && App.efTok[t.id] && App.efTok[t.id].k === 'abatido')) { const ang = Math.atan2(f.y1 - f.y0, f.x1 - f.x0); App.efTok = App.efTok || {}; App.efTok[t.id] = { k: 'tranco', t0: performance.now(), dx: Math.cos(ang) * sc.cell * (f.cr ? 0.45 : 0.25), dy: Math.sin(ang) * sc.cell * (f.cr ? 0.45 : 0.25) }; }
       if (f.cr) { som('critico'); flutua(f.x1, f.y1 - sc.cell * 0.9, 'CRÍTICO!', '#ffd447', 1.6); try { if (typeof Marcas !== 'undefined') Marcas.tela('treme'); } catch (e) { /* sem tremor */ } }
@@ -428,7 +427,7 @@ const Ataque = (() => {
   function abatido(tokId) {
     const t = Store.get('tokens', tokId); if (!t) return;
     App.efTok = App.efTok || {}; App.efTok[tokId] = { k: 'abatido', t0: performance.now() }; App.ultimoAbatido = tokId;
-    som('abatido');
+    Sons.lista([['pancada', 0], ['tambor', 60], ['carne', 120, .5]]);
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 1.1, 'ABATIDO', '#ff6a5a', 1.5);
     const v = h('div', { class: 'atq-vinheta' }); document.body.append(v); setTimeout(() => v.remove(), 1700);
     Render.request();
@@ -600,7 +599,7 @@ const Ataque = (() => {
   function fxChegou(f) { if (ARMAS_AN.has(f.an) && (f.tk || f.er)) { const x = Object.assign({}, f); App.habFx.pop(); efeitoLocal(x); } }
   // a recarga: o pente enchendo junto do token
   function recarregou(t, d) {
-    som('recarga');
+    Sons.lista([['clique', 0], ['recarga', 220]]);
     App.efTok = App.efTok || {}; App.efTok[t.id] = { k: 'pente', t0: performance.now(), cap: d.cap, bal: d.bal };
     Render.request();
   }

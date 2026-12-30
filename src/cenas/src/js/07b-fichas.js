@@ -1200,7 +1200,7 @@ const Fichas = (() => {
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
     const f = h => Object.assign({}, C.face(h), { g: Hb ? Hb.grauDe(Hb.norm(h), Hb.prog(l.estado, h.id).u) : 0 }), u = e.i && por.get(e.i.h);
-    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v }) : null });
+    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.nome, v: e.i.v, el: u.el }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
@@ -1293,6 +1293,7 @@ const Fichas = (() => {
     { const Mu = window.TC.musica; if (h.nt && Mu && ctx) { const s = Mu.ler(e, ctx), m = s.l.length === h.nt.length ? s.l.join('') : h.nt.join(''), i = uid('m'); est.nt = Object.assign(Mu.lancar(h, s), { m, i }); OndasMusica.lancou(charId, m, i); } }      // (lote 505) as notas gastas na música
     // (lote 243) a recarga: o que este uso gastou
     if (h.rec && ctx) { const rc = Hb.recUsar(h, Hb.recDe(e, hid), ctx); if (rc) est.hrc = Object.assign({}, e.hrc && typeof e.hrc === 'object' ? e.hrc : {}, { [hid]: rc }); }
+    if (est.ct !== e.ct) { const sc = Store.scene(), tk = sc && sc.tokens.find(t => t.char === charId && !t.inv); if (tk) MaoCartas.jogou(tk, tiragemDe(Object.assign({}, l, { estado: est }))); }      // (lote 528) quem lançou vê na hora, sem esperar a volta do mestre
     P.gravar(charId, { estado: est }); if (est.ct !== e.ct && on) syncAll(charId);
     return { subiu: r.subiu && h.ct ? window.TC.cartas.RAR[Hb.grauDe(h, r.u)] : r.subiu };
   }

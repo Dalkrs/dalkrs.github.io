@@ -511,6 +511,7 @@
     A('mundo', '', 'Um ciclo se fecha. Puxa 3 cartas.', { m: 'si', q: 'a' }, 'paus', null, { an: 'aura', ct: { sb: 'mundo', np: 'paus', px: 3 } }),
   ]);
 
+  rostoCv.verso = verso;
   const api = { RAR, RAR_COR, NAIPES, naipe, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
     TIPOS, ATRS, SES, GANHOS, nomeTipo, nomeCasa, normCasa, normEq, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
     ler, trava, avisoJogar, avisoPuxar, faltaPuxar, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };

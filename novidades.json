@@ -2,6 +2,25 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.30-2",
+      "data": "2026-12-30",
+      "titulo": "Cartas ganham vida no mapa, com sons gravados",
+      "itens": [
+        {
+          "tipo": "novo",
+          "texto": "A carta jogada aparece no mapa, e o tipo dela diz como: a Magia queima e gira, o Equipamento cai como ferro quente, a Invocação abre como uma porta, o Lugar se espalha no chão e a Armadilha afunda. A cor tinge o efeito, e o elemento muda as partículas e o som."
+        },
+        {
+          "tipo": "novo",
+          "texto": "A carta lendária escurece a cena e chama algo antigo. Só ela e as combinações aparecem grandes na tela."
+        },
+        {
+          "tipo": "melhorou",
+          "texto": "As magias, os golpes especiais e os ataques têm sons gravados de verdade, no lugar dos de 8 bits. Eles seguem o volume de “Sons do site”, no menu da conta."
+        }
+      ]
+    },
+    {
       "versao": "2026.12.30-1",
       "data": "2026-12-30",
       "titulo": "Cartas: a mão no seu controle, truques e 50 símbolos",
