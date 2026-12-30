@@ -1537,5 +1537,5 @@ window.FichasHabs = (() => {
   }
   function mudar(texto, fn) { const f0 = foto(), dk = (S.personagens || []).map(p => [p, p.deck ? JSON.parse(JSON.stringify(p.deck)) : undefined, (p.itens || []).slice()]); fn({ bibDe, porBib, lista, gravarLista, copia: x => H().copia(x), molde: x => H().molde(x) }); save(); renderFicha(); aviso(texto, () => { dk.forEach(([p, d, it]) => { if (d) p.deck = d; else delete p.deck; p.itens = it; }); voltarFoto(f0); }); }
   function abrirCartas() { abaOf = 'ct'; const b = document.querySelector('.hb-pagina [data-oaba="ct"]'); if (b) b.click(); else if (pagHost) biblioteca(null); else if (mestra() && !document.documentElement.classList.contains('modo-hab')) biblioteca(null); }
-  return { novaDeCarta, mudar, abrirCartas, mestra, porNatureza, quaseSubindo, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg, trocar, abrirEm };
+  return { novaDeCarta, mudar, abrirCartas, mestra, porNatureza, quaseSubindo, telaToda, mostrarSoQuase: v => { soQuase = !!v; }, SETA, painel, ligar, conferir, bibDe, biblioteca, pagina, editor, lista, prog, gravarProg, hexSvg, trocar, abrirEm };
 })();

@@ -559,7 +559,7 @@ const FichasExtras = (() => {
         <span class="itbts">${FichasMesa.podeDar && FichasMesa.podeDar(pc) ? `<button type="button" class="mini" data-itemdar="${esc(it.id)}" title="Dar este item para outra ficha (vai inteiro, do jeito que está)" aria-label="Dar ${esc(it.nome || 'o item sem nome')} para outra ficha">Dar</button>` : ''}<button type="button" class="mini" data-itemed="${esc(it.id)}" aria-expanded="${aberto}">${aberto ? 'Fechar' : 'Editar'}</button><button type="button" class="mini danger" data-itemdel="${esc(it.id)}" title="Tirar este item (dá para desfazer)" aria-label="Tirar o item ${esc(it.nome || 'sem nome')}">×</button></span>
       </div>
       ${(() => { // (lote 90) os selos numa linha própria, embaixo do nome: o nome não some e os botões não vazam
-        const selos = (niv ? htmlNivelCartao(it) : '') + htmlEtiquetas(it)
+        const selos = (niv ? htmlNivelCartao(it) : '') + htmlEtiquetas(it) + (window.FichasArsenal ? FichasArsenal.selo(it) : '')
           + (it.reliquia ? `<span class="itrel" title="Relíquia">${RELIQUIA_SVG}<span>Relíquia</span></span>` : '')
           + (g ? `<span class="ittroca" title="Grupo de troca: equipar um item do grupo guarda os outros">${TROCA_SVG}<span>${esc(g)}</span></span>` : '');
         return selos ? `<div class="itselos">${selos}</div>` : ''; })()}
@@ -569,6 +569,7 @@ const FichasExtras = (() => {
       ${it.bar && it.tipo === 'baralho' && window.TC.cartas && !aberto ? `<div class="itinstv"><span>${esc(window.TC.cartas.textoBar(it.bar))}</span></div>` : ''}
       ${it.inst && it.tipo === 'instrumento' && window.TC.musica && !aberto ? `<div class="itinstv" title="${esc(window.TC.musica.textoInst(it.inst))}">${window.TC.musica.linha((window.TC.musica.doItem(it) || { c: [] }).c, 18)}<span>${esc(window.TC.musica.textoInst(it.inst).replace(/ por vez: .*?\. /, ' por vez. '))}</span></div>` : ''}      
       <div class="itbon">${bon.length ? chipsBonus(bon) : '<span class="hint">sem bônus</span>'}</div>
+      ${window.FichasArsenal && it.ef ? FichasArsenal.efeitosHtml({ ef: it.ef }) : ''}
       ${fx && !aberto ? `<div class="itfxv">${esc(fx)}</div>` : ''}
       ${aberto ? editorItem(it, pc) : ''}
     </div>`;
@@ -611,6 +612,7 @@ const FichasExtras = (() => {
         <span class="itacoes">
           ${R && pode && semTipo.length ? `<button class="mini" data-itseparar title="Sugere o tipo de cada item sem tipo, pelo nome — você confere antes">Separar por tipo…</button>` : ''}
           ${R && quemMestra() ? `<button class="mini" data-ittipos title="Os tipos de equipamento da mesa: os prontos e os que você criar">Tipos…</button>` : ''}
+          ${window.FichasArsenal && pode ? '<button class="mini" data-act="arsenal" title="O que está equipado e o que está guardado, numa tela só">Arsenal</button>' : ''}
           <button class="mini" data-act="additem">+ Item</button>
         </span>
       </div>

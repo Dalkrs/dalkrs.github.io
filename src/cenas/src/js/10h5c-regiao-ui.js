@@ -69,7 +69,7 @@ const RegiaoUI = (() => {
   const abreRisco = pts => { for (const [x, y] of pts) if (x >= 0 && y >= 0 && x < P.n * Q && y < P.n * Q) abreParte(Math.floor(y / Q) * P.n + Math.floor(x / Q)); };
 
   /* ---- a janela ---- */
-  function abrir(o) {
+  function abrir(o) { if (!Pacotes.tem()) { Pacotes.ger(() => abrir(o)); return; }
     o = o || {}; const sc = Store.scene(); if (!isGM()) return;
     pede = null; vivo = o.vivo ? sc : null; hist = []; sel = null; modo = 'mover'; liga = null; arma = null; dica = ''; pronta = null; fundo = null; filtro = ''; abaP = 'l';
     if (vivo) { if (!PixelMapa.valido(sc.px)) { UI.toast('Este mapa não é em pixel: o planejador só aumenta mapas em pixel.'); return; } P = sc.plano ? JSON.parse(JSON.stringify(sc.plano)) : doMapa(sc); arma2(sc); tela = 2; if (o.sel) sel = o.sel; else if (!sc.plano || o.crescer) dica = 'O mapa atual está no meio. Clique num + para ele crescer para lá.'; }

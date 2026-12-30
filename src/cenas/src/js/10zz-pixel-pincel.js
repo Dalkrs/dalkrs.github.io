@@ -55,6 +55,7 @@ const PixelPincel = (() => {
   function salvar() {
     if (!ed) return;
     const sc = Store.scene(); if (!sc || sc.id !== ed.scId) { fechar(); return; }
+    if ((ed.abertas || []).length && !Pacotes.tem()) { Pacotes.ger(salvar); return; }
     const n = ((sc.px && sc.px.n) || 0) + 1, px = Object.assign(planoAtual(), { n });
     const kb = Math.round(JSON.stringify(px).length / 1024);
     const casas = (ed.abertas || []).length;
@@ -293,6 +294,7 @@ const PixelPincel = (() => {
       const Q = ed.q, W = ed.W * Q, piso = 'w'.charCodeAt(0);
       for (let j = R.y * Q; j < (R.y + R.h) * Q; j++) for (let i = R.x * Q; i < (R.x + R.w) * Q; i++) if (i >= 0 && j >= 0 && i < W && j < ed.H * Q) ed.chao[j * W + i] = piso;
       (ed.abertas = ed.abertas || []).push({ x: R.x, y: R.y, w: R.w, h: R.h, lado: LADO[v] });
+      if (!Pacotes.tem()) Pacotes.ger(() => { if (ed) desenharPrevia(); });
     } else if (R.w * R.h >= 30) ed.objs.push(['b', R.x, R.y, R.x + R.w, R.y + R.h, ed.tel]);
     else ed.objs.push(v === 'N' || v === 'S' ? ['h', cx, cy, ANG[v], R.w, R.h, ed.tel] : ['h', cx, cy, ANG[v], R.h, R.w, ed.tel]);
     ed.mexeu = true; desenharPrevia();
@@ -312,7 +314,7 @@ const PixelPincel = (() => {
     return k;
   }
   function paredesNaPrevia(cv) {
-    if (!(ed.abertas || []).length) return;
+    if (!(ed.abertas || []).length || !Pacotes.tem()) return;      // (lote 532) os móveis da casa vêm do gerador
     const g = cv.getContext('2d'), S = PixelMapa.sDe(ed);
     g.save(); g.lineCap = 'square';
     ed.abertas.forEach((a, n) => { for (const w of Estilos.paredesDaCasa(casaAberta(a, n))) { if (w.k === 'door') continue; g.strokeStyle = w.k === 'window' ? '#9fd3e6' : '#f0dcb0'; g.lineWidth = Math.max(2, S * 0.14); g.beginPath(); g.moveTo(w.x1 * S, w.y1 * S); g.lineTo(w.x2 * S, w.y2 * S); g.stroke(); } });

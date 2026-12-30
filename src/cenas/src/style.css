@@ -2337,3 +2337,14 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .pin-aberto #gePainel, .pin-aberto .cta { display: none; }
 /* (lote 531) as cartas equipadas, com o botão Tirar */
 .eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; }
+
+/* (lote 532) o aviso dos itens que agem na luta: grande, no meio de cima, para quem enxerga pouco */
+.ifx{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:40;width:min(660px,calc(100% - 24px));max-height:calc(100% - 180px);display:flex;flex-direction:column;background:var(--surface,#161a24);border:3px solid var(--lamp,#e6ab4f);border-radius:8px;box-shadow:0 18px 60px #000a;font-size:16px}
+.ifx>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#2b3243)}.ifx>header b{font-size:20px}
+.ifx-l{overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:10px}
+.ifx-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;align-items:center}.ifx-i+.ifx-i{border-top:1px solid var(--line,#2b3243)}
+.ifx-t b{font-size:20px;margin-right:8px}.ifx-t span{opacity:.8}.ifx-t p{margin:4px 0 0;font-size:17px;line-height:1.35}
+.ifx-c{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:250px}.ifx-c label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ifx-c select{flex:1;min-width:130px;font-size:16px;min-height:40px}.ifx-c input{width:90px;font-size:20px;min-height:40px;text-align:center}
+.ifx-b{display:flex;gap:8px}.ifx-b .btn{flex:1;min-height:48px;font-size:17px;justify-content:center}
+@media(max-width:620px){.ifx-i{grid-template-columns:1fr}}
+.ifx[hidden]{display:none}.ifx-res{margin:0;font-size:17px;font-weight:700;max-width:270px}.ifx-res.sim{color:#7fd58a}.ifx-res.nao{color:#ff9d8f}:root[data-claro] .ifx-res.sim{color:#1f6d33}:root[data-claro] .ifx-res.nao{color:#a32a1c}

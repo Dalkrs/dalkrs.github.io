@@ -81,7 +81,7 @@ async function buildSample() {
   sc.sample = true;
   const c = sc.cell;
   // (lote 427) a cena de exemplo também em pixel
-  if (Pixelizar.aplicar(sc, { W: sc.cols, H: sc.rows, pal: 'campo', relevo: [], seed: 7, semBichos: true, caminhos: [{ tipo: 'estrada', hw: 1.2, pts: Array.from({ length: 25 }, (_, n) => { const t = n / 24, u = 1 - t; return [u * u * u * -1.3 + 3 * u * u * t * 8 + 3 * u * t * t * 15 + t * t * t * (sc.cols + 1.3), u * u * u * 14.6 + 3 * u * u * t * 15.6 + 3 * u * t * t * 8.6 + t * t * t * 10.2]; }) }], pintados: [{ k: 'pisoSala', pts: [[17, 3], [25, 3], [25, 9], [17, 9]] }], arvores: SAMPLE_TREES.map(([x, y, r]) => ({ x, y, r })) }, (q, k) => makeSampleBg(q.W, q.H, k, true), false, 'dia')) { /* pronto */ }
+  await Pacotes.ger().catch(() => { /* sem o gerador, o desenho simples */ }); if (Pacotes.tem() && Pixelizar.aplicar(sc, { W: sc.cols, H: sc.rows, pal: 'campo', relevo: [], seed: 7, semBichos: true, caminhos: [{ tipo: 'estrada', hw: 1.2, pts: Array.from({ length: 25 }, (_, n) => { const t = n / 24, u = 1 - t; return [u * u * u * -1.3 + 3 * u * u * t * 8 + 3 * u * t * t * 15 + t * t * t * (sc.cols + 1.3), u * u * u * 14.6 + 3 * u * u * t * 15.6 + 3 * u * t * t * 8.6 + t * t * t * 10.2]; }) }], pintados: [{ k: 'pisoSala', pts: [[17, 3], [25, 3], [25, 9], [17, 9]] }], arvores: SAMPLE_TREES.map(([x, y, r]) => ({ x, y, r })) }, (q, k) => makeSampleBg(q.W, q.H, k, true), false, 'dia')) { /* pronto */ }
   else try {
     const cv = makeSampleBg(sc.cols, sc.rows, c);
     const a = await Assets.fromCanvas(cv, 'bg', 'Estrada e guarita (exemplo)');
@@ -189,7 +189,7 @@ async function start(snap) {
     if (!isGM() || !inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars || typeof Marcas === 'undefined') return;
     op.p.bars.forEach((b, i) => { const a = inv.p.bars[i]; if (a && a.on && b.on && a.n === b.n && a.m === b.m && a.v > b.v && ehVida(b)) Marcas.sangueEm(sid, op.id, a.v - b.v, b.m); });
   } catch (e) { /* segue */ } });
-  Store.on('live', (op, inv) => { Vision.onOp(op, inv); barFloats(op, inv); if (typeof PainelBarras !== 'undefined' && PainelBarras.aoLive) PainelBarras.aoLive(op, inv); Render.request(); });
+  Store.on('live', (op, inv) => { Vision.onOp(op, inv); barFloats(op, inv); if (typeof PainelBarras !== 'undefined' && PainelBarras.aoLive) PainelBarras.aoLive(op, inv); ItensFx.aoLive(op, inv); Render.request(); });
   Store.on('commit', e => { Persist.scene(e.sceneId); UI.refresh(); Render.request(); });
   Store.on('sel', () => { Vision.selChanged(); UI.refresh(); Render.request(); });
   Store.on('tool', () => UI.refresh());
@@ -255,7 +255,7 @@ async function start(snap) {
     // (lote 30) a Sede do clã: as cenas da sede (a de fora e a de cada andar), criadas ou atualizadas
     if (alvo.sede && typeof alvo.sede === 'object') {
       const ped = alvo.sede;
-      aoAparecer(() => setTimeout(() => { if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça a Sede de novo na aba Clã.'); return; } SedeCenas.aplicar(ped).catch(e => { console.error(e); UI.toast('Não deu para montar as cenas da Sede.'); }); }, 80));
+      aoAparecer(() => setTimeout(() => { if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça a Sede de novo na aba Clã.'); return; } Pacotes.ger().then(() => SedeCenas.aplicar(ped)).catch(e => { console.error(e); UI.toast('Não deu para montar as cenas da Sede.'); }); }, 80));
       return;
     }
     // (lote 18) o campo de batalha: a cena do hexágono da batalha, com os dois exércitos (a janela de gerar, preenchida),
@@ -271,14 +271,14 @@ async function start(snap) {
       if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça o campo de novo no Mapa-múndi.'); return; }
       const ped = alvo.campo.pedido && typeof alvo.campo.pedido === 'object' ? alvo.campo.pedido : {};
       const hex = ped.hex && typeof ped.hex === 'object' ? ped.hex : null, terra = hex && typeof hex.ter === 'string' && hex.ter && hex.ter !== 'agua';
-      Gerador.abrir(terra ? 'regiao' : 'encontro', { op: terra ? null : { terreno: 'campo', situacao: 'surpresa', caminho: 'nenhum' }, estilo: ped.estilo, hora: ped.hora, clima: ped.clima, estacao: ped.estacao, sol: ped.sol,
-        nome: typeof alvo.campo.nome === 'string' ? alvo.campo.nome.slice(0, 60) : null, id: alvo.cena, hex, ops: ped.ops && typeof ped.ops === 'object' ? ped.ops : null, campo });
+      Pacotes.ger(() => Gerador.abrir(terra ? 'regiao' : 'encontro', { op: terra ? null : { terreno: 'campo', situacao: 'surpresa', caminho: 'nenhum' }, estilo: ped.estilo, hora: ped.hora, clima: ped.clima, estacao: ped.estacao, sol: ped.sol,
+        nome: typeof alvo.campo.nome === 'string' ? alvo.campo.nome.slice(0, 60) : null, id: alvo.cena, hex, ops: ped.ops && typeof ped.ops === 'object' ? ped.ops : null, campo }));
       return;
     }
     const ger = alvo.gerar && typeof alvo.gerar === 'object' ? alvo.gerar : null;
     if (ger && !(typeof alvo.cena === 'string' && Store.S.scenes[alvo.cena])) {
       if (UI.modalOpen()) { UI.toast('Há uma janela aberta aqui nas Cenas: feche-a e peça o lugar de novo no Mapa-múndi.'); return; }
-      Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao, sol: ger.sol,
+      Pacotes.ger(() => Gerador.abrir(typeof ger.lugar === 'string' ? ger.lugar : 'encontro', { op: ger.op && typeof ger.op === 'object' ? ger.op : null, estilo: ger.estilo, hora: ger.hora, clima: ger.clima, estacao: ger.estacao, sol: ger.sol,
         nome: typeof ger.nome === 'string' ? ger.nome : null, id: typeof alvo.cena === 'string' ? alvo.cena : null,
         // (lote 7, parte 5a) o que os eventos do mapa levam para a cena: as zonas que a cobrem, o chão seco e os nomes deles
         fx: Array.isArray(ger.fx) ? ger.fx.filter(k => typeof k === 'string' && FX.P[k]).slice(0, 4) : null, seco: ger.seco === true, ceu: ger.ceu === 'rosa' || ger.ceu === 'cinza' ? ger.ceu : null,
@@ -286,7 +286,7 @@ async function start(snap) {
         // (lote 14, parte 14a) o hexágono do mapa (o chão dele e dos vizinhos, o rio e os caminhos) e as outras abas já preenchidas
         hex: ger.hex && typeof ger.hex === 'object' ? ger.hex : null, ops: ger.ops && typeof ger.ops === 'object' ? ger.ops : null,
         // (lote 53) o caso do Escudo do mestre que vai para a cena (o bloco "Mistério" já vem ligado nele)
-        misterio: typeof ger.misterio === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(ger.misterio) ? ger.misterio : null });
+        misterio: typeof ger.misterio === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(ger.misterio) ? ger.misterio : null }));
       return;
     }
     const pedido = alvo.criar && typeof alvo.criar.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(alvo.criar.id) ? alvo.criar : null;
@@ -326,13 +326,16 @@ async function start(snap) {
     try { Render.resize(); UI.renderAll(); } catch (e) { console.error(e); }
     Nuvem.apareceu();
   });
+  if (isGM()) aoAparecer(() => Pacotes.adiantar());      // (lote 532)
 }
 
 (function boot() {
+  // (lote 532) nos testes (?debug) o gerador vem antes, para o __tc ter tudo; ?debug&leve abre como no site, sem ele
+  if (/[?&]debug\b/.test(location.search) && !/[?&]leve\b/.test(location.search) && !Pacotes.tem() && !boot.ja) { boot.ja = true; Pacotes.ger().then(boot, boot); return; }
   // (lote 205) o leitor das habilidades (tc/habs-ler.js) lê as árvores pelas Fichas, que vivem dentro do pacote
   if (window.TC && window.TC.habsLer && window.TC.habsLer.usar) window.TC.habsLer.usar(Fichas);
   // Acesso para testes automáticos (só com ?debug no endereço). __tc é o nome de agora; __urgm, o que os testes antigos usam.
-  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = { Sons, Pincel, Tornado, Tensao, CartaFx, Mao, MaoCartas, EscudosArte, OndasMusica, Abismo, ArteEntranhas, Mortes, MortesArte, Escudos, ChefePoder, LugaresPx, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, RuinasPx, PecasRuina, RegiaoEfeitos, RegiaoObras, RegiaoLugares, PORTAIS, Portais, Emenda, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, RegiaoTemas, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, Portais, PORTAIS, PortaisArte, Avisos, Fortes, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Arena, Masmorra, Marcas, KitTok, Vivo, ContinuarUI, RelevoPx, PixelMapa, Emenda, RelevoLimpa, Sozinha, Emenda, Ataque, Luta, Especial, PixelMapa, PixelPincel, Pixelizar, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Zonas, Segredos, MundoCena, Exemplo, Erosao, Novidades, Rondas, Roupas, Furtividade, Andares, Lapis, MembrosCla, AguaPenhasco, Misterio, MissaoCenas, LugaresFora, Mestre, PainelBarras, Best, SedeCenas, EscudoCenas, cleanSaque, Combate, Relevo, Arena, Reforco, Campo, Luta, Vila, Cidade, Tracado, Biomas, Regiao, Interior, Masmorra, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newToken, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES };
+  if (/[?&]debug\b/.test(location.search)) window.__tc = window.__urgm = Object.assign({ Pacotes, ItensFx, Sons, Pincel, Tornado, Tensao, CartaFx, Mao, MaoCartas, EscudosArte, OndasMusica, Abismo, ArteEntranhas, Mortes, MortesArte, Escudos, ChefePoder, LugarJogo, ContaGolpe, Partitura, Bombas, Explosoes, RuinaJogo, PecasRuina, RegiaoEfeitos, RegiaoObras, PORTAIS, Portais, Ferimentos, Sol, RegiaoGen, RegiaoUI, RegiaoViva, FaixaPuxar, Solto, Caudas, PortalMais, Metade, tokName, Volume, Poeira, Facho, Espiritual, Mundo, DOMINIOS, ChefeProntos, ChefeTempo, ChefePainel, ChefeMais, Entradas, Previa, Contagio, Fronteira, PortaisArte, Avisos, Passos, Lava, GolpeArteCena, Combos, ELEMENTOS, Empurrao, GolpeEsp, GolpeArte, Arremesso, ChefeFx, EfeitosMestre, ChaoAberto, MarcasArte, Armadilhas, Golpes, Bichos, newToken, barraDaVida, Chefe, ChefeMec, ChefeArena, Marcas, KitTok, Vivo, RelevoPx, PixelMapa, RelevoLimpa, Ataque, Luta, Especial, PixelPincel, HabAcao, tokWH, ehRet, ObjPainel, PlantaAndares, Temas, WEATHERS, WEATHER_GRUPOS, Vigia, Trama, Tempo, Segredos, Erosao, Novidades, Rondas, Roupas, Andares, Lapis, MembrosCla, Misterio, MissaoCenas, Mestre, PainelBarras, Best, EscudoCenas, cleanSaque, Combate, Relevo, Reforco, Campo, Tracado, Biomas, Fichas, Store, App, Tools, Vision, Render, UI, Act, FX, Props, Persist, Assets, Tour, Walls, Ext, Nuvem, Proj, can, tokShown, setSel, barsShown, tokensIn, auraShape, fxVisible, doorSpots, rollDie, applyLabel, newScene, barAfter, barX, cleanBar, normalizeScene, cleanInis, turnSort, cleanTer, isTer, TERRENOS, selOf, Som, condNum, acertarCondicoes, CONDS, COND_BY_ID, ICONS, barPod, barTeto, barFull, grupoDoClone, realDeClone, regrasDoClone, vagasDoClone, MAX_CLONES }, Pacotes.tem() ? { LugaresPx, RuinasPx, RegiaoLugares, Emenda, RegiaoTemas, Fortes, Arena, Masmorra, ContinuarUI, Sozinha, Pixelizar, Zonas, MundoCena, Exemplo, Furtividade, AguaPenhasco, LugaresFora, SedeCenas, Vila, Cidade, Regiao, Interior, Encontro, Navio, Tribo, Porto, Ruinas, LugaresMundo, CidadeGrande, Paisagem, Estacoes, Historia, HexCena, MarcasGuerra, Arredores, Gerador, Estilos } : {});
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ view: Object.assign({}, App.view), viewer: App.viewer, tab: App.tab, scene: Store.S.current, tour: Tour.seen() }));

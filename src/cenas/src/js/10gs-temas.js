@@ -39,7 +39,7 @@ const Temas = (() => {
   const FECHADOS = new Set(['masmorra', 'catacumbas', 'interior']);
   // os lugares de casa com quintal (a casa por dentro se vê): o tema escolhe dentro ou fora; nos outros lugares de fora
   // (a vila, o porto, a cidade, o campo), os prédios têm o telhado pintado, e os objetos ficam sempre do lado de fora
-  const casa = id => Furtividade.IDS.includes(id) || id === 'sobmedida' || id === 'exemplo';
+  const casa = id => Pacotes.FURTIVOS.includes(id) || id === 'sobmedida' || id === 'exemplo';
   const MOLHADO = new Set(['agua', 'fosso', 'lava', 'abismo']);      // o chão onde não se põe nada
 
   /* ---- "Combina com o lugar": o tema que o lugar pede (ou nenhum) ---- */

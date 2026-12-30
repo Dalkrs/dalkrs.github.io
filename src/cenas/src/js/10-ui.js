@@ -793,7 +793,7 @@ const UI = (() => {
       items.push({ pasta: pa.id, label: pa.nome, n, aberta, aqui: !aberta && temAtual, run: () => alternarNaLista('pa:' + pa.id, aberta, 'mp-' + pa.id) });
       if (aberta) grupo(dela, true);
     }
-    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Gerador.abrir() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
+    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
       { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
       { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
       { label: 'Pôr objetos de um tema…', icon: 'plus', run: () => Temas.abrirNaCena() },      // (lote 158)
@@ -2988,14 +2988,14 @@ const UI = (() => {
       items.push({ head: t.cena ? 'A cena ligada foi apagada' : 'Ainda não leva a nenhuma cena' });
       // (lote 7) o marcador de um bairro (no mapa de bairros) gera o bairro; a entrada de um prédio gera o interior
       const aqui = Store.scene(), def = Props.P[t.prop];
-      if (t.gera && t.gera.b) { if (aqui && aqui.gerado) items.push({ label: 'Gerar este bairro…', icon: 'map', run: () => Cidade.abrirBairro(t) }); }
+      if (t.gera && t.gera.b) { if (aqui && aqui.gerado) items.push({ label: 'Gerar este bairro…', icon: 'map', run: () => Pacotes.ger(() => Cidade.abrirBairro(t)) }); }
       // (parte 4b-3) a escada que desce gera o nível de baixo
-      else if (t.gera && t.gera.t === 'masmorra') items.push({ label: 'Gerar o nível ' + t.gera.n + '…', icon: 'down', run: () => Masmorra.abrir(t) });
+      else if (t.gera && t.gera.t === 'masmorra') items.push({ label: 'Gerar o nível ' + t.gera.n + '…', icon: 'down', run: () => Pacotes.ger(() => Masmorra.abrir(t)) });
       // (lote 18) a entrada de gruta: a caverna embaixo da cena, alinhada com ela
-      else if (t.gera && t.gera.t === 'subsolo') items.push({ label: 'Gerar a caverna embaixo…', icon: 'down', run: () => Masmorra.abrirSubsolo(t) });
+      else if (t.gera && t.gera.t === 'subsolo') items.push({ label: 'Gerar a caverna embaixo…', icon: 'down', run: () => Pacotes.ger(() => Masmorra.abrirSubsolo(t)) });
       else if (def && def.passagem === 'entra') {
-        items.push({ label: 'Gerar o interior…', icon: 'house', run: () => Interior.abrir(t) });
-        if (!t.gera) items.push({ label: 'Gerar uma masmorra embaixo…', icon: 'down', run: () => Masmorra.abrir(t) }, { label: 'Gerar a caverna embaixo (alinhada com esta cena)…', icon: 'down', run: () => Masmorra.abrirSubsolo(t) });
+        items.push({ label: 'Gerar o interior…', icon: 'house', run: () => Pacotes.ger(() => Interior.abrir(t)) });
+        if (!t.gera) items.push({ label: 'Gerar uma masmorra embaixo…', icon: 'down', run: () => Pacotes.ger(() => Masmorra.abrir(t)) }, { label: 'Gerar a caverna embaixo (alinhada com esta cena)…', icon: 'down', run: () => Pacotes.ger(() => Masmorra.abrirSubsolo(t)) });
       }
       items.push({ label: 'Escolher a cena…', icon: 'link', run: () => openTab('sel', 'pr-cena') }, { label: 'Uma cena nova, dentro desta…', icon: 'plus', run: () => novaCenaLigada(t) });
     }
@@ -4044,7 +4044,7 @@ const UI = (() => {
         field('Hora do dia', seg('sc-tone', sc.tone, TONES.map(x => [x.id, x.n]), v => S({ tone: v, light: TONES.find(x => x.id === v).light, sol: null }, 'Hora do dia')), 'stack'),
         sc.tone !== 'breu' ? field('Posição do sol', h('div', {}, h('input', { type: 'range', id: 'sc-sol', min: 1, max: 10, step: 1, value: Math.round(Sol.tempo(sc)) || 4, 'aria-label': 'O tempo do dia, de 1 a 10', title: 'Os 10 tempos do dia: o sol nasce à direita e se põe à esquerda', style: { width: '100%' }, onchange: e => S(Sol.vaiPara(+e.target.value), 'Posição do sol') }), h('small', { id: 'sc-sol-txt', text: Sol.texto(sc) })), 'stack') : null,      // (lote 490)
         // (lote 295) o mapa que continua: o pedaço vizinho, emendado do lado escolhido (só no mapa em pixel)
-        isGM() && sc.px && !sc.px.src ? field('Bioma deste mapa', h('select', { class: 'in', id: 'sc-bio-mapa', 'aria-label': 'O bioma deste mapa (o Continuar usa)', title: 'O Continuar o mapa usa este bioma. No Automático, o site lê o que o mapa guardou ou adivinha pelo chão.', onchange: e => { const v = e.target.value, px = Object.assign({}, Store.scene().px); if (v) px.bio = v; else delete px.bio; Store.tx('Bioma do mapa', () => Store.scn({ px })); } }, [h('option', { value: '' }, 'Automático (o site lê: ' + ((Biomas.BIO[Gerador.biomaDaBorda(sc, 'l').id] || {}).n || '?') + ')')].concat(Biomas.LISTA.map(b => h('option', { value: b.id, selected: sc.px.bio === b.id }, b.n))))) : null,
+        isGM() && sc.px && !sc.px.src ? field('Bioma deste mapa', h('select', { class: 'in', id: 'sc-bio-mapa', 'aria-label': 'O bioma deste mapa (o Continuar usa)', title: 'O Continuar o mapa usa este bioma. No Automático, o site lê o que o mapa guardou ou adivinha pelo chão.', onchange: e => { const v = e.target.value, px = Object.assign({}, Store.scene().px); if (v) px.bio = v; else delete px.bio; Store.tx('Bioma do mapa', () => Store.scn({ px })); } }, [h('option', { value: '' }, 'Automático (o site lê: ' + ((Pacotes.tem() && Biomas.BIO[Gerador.biomaDaBorda(sc, 'l').id] || {}).n || '?') + ')')].concat(Biomas.LISTA.map(b => h('option', { value: b.id, selected: sc.px.bio === b.id }, b.n))))) : null,
         // (lote 423) a estação do mapa pronto (troca sem gerar de novo), a temperatura e os bichos que passeiam
         isGM() && sc.px ? field('Estação do mapa', seg('sc-est', sc.px.est || 'verao', PixelMapa.ESTACAO_NOMES, v => S({ px: Object.assign({}, sc.px, { est: v }) }, 'Estação do mapa')), 'stack') : null,
         isGM() && sc.px ? field('Temperatura', h('div', {}, seg('sc-temp', sc.temp || '', [['', 'Automático']].concat(PixelMapa.TEMPS), v => S({ temp: v || undefined }, 'Temperatura')),
@@ -4053,7 +4053,7 @@ const UI = (() => {
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
         isGM() ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
-        isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => ContinuarUI.abrir(), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
+        isGM() && sc.px && !sc.px.src ? field('Continuar o mapa', btn('Continuar o mapa…', () => Pacotes.ger(() => ContinuarUI.abrir()), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         isGM() && sc.px ? field(LugarJogo.tem(sc) ? 'O lugar' : 'Ruína', btn(LugarJogo.tem(sc) ? 'O que o lugar faz…' : 'O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
         isGM() && sc.px ? toggle('sc-tetos', sc.tetos !== false, v => S({ tetos: v ? undefined : false }, 'Telhados das casas abertas'), 'Telhado nas casas abertas (some quando um jogador entra)') : null,
@@ -4085,7 +4085,7 @@ const UI = (() => {
         f.dynamic && f.explored ? btn('Esquecer áreas exploradas', () => confirmBox('Esquecer o que foi explorado?', 'Os jogadores voltam a ver só o que enxergam agora. Isso não pode ser desfeito.', 'Esquecer', true).then(ok => { if (ok) { Vision.resetExplored(sc); Nuvem.esquecerExplorado(sc); Render.request(); toast('Áreas exploradas esquecidas.'); } }), { icon: 'reset' }) : null,
         note('Para conferir o resultado, troque "Vendo como" no topo para um jogador.'))),
       // (lote 18) as fases da arena (só numa arena; só o mestre)
-      Arena.secao({ sec, note, btn }),
+      Pacotes.tem() ? Arena.secao({ sec, note, btn }) : null,
       // (lote 47) os momentos preparados (só o mestre)
       Mestre.secaoMomentos(),
       // (lote 18) o campo de batalha: a leitura do campo e levar para a batalha
@@ -4368,9 +4368,9 @@ const UI = (() => {
           setSel([{ c: 'tokens', id: tk.id }]); Tools.set('select'); openTab('sel');
         });
       } });
-      { const f = gm ? Arena.proxima(sc) : null; if (f) items.push({ label: 'Acionar a ' + f.nome.toLowerCase() + ' da arena…', icon: 'next', run: () => Arena.acionar(f.i) }); }
+      { const f = gm && Pacotes.tem() ? Arena.proxima(sc) : null; if (f) items.push({ label: 'Acionar a ' + f.nome.toLowerCase() + ' da arena…', icon: 'next', run: () => Arena.acionar(f.i) }); }
       if (gm && Rondas.guardas(sc).length) items.push({ label: 'Avançar rondas', icon: 'ronda', key: 'Shift+W', run: () => Rondas.avancar() });      // (lote 121)
-      { const q = gm ? Furtividade.comodoEm(sc, p.x, p.y) : null; if (q) items.push({ label: 'Outra versão deste cômodo (' + (PlantaAndares.NOMES[q.papel] || q.papel).toLowerCase() + ')', icon: 'die', run: () => { const n = Furtividade.outraVersaoCena(Store.scene(), q); toast(n ? `Outra versão: ${n} ${n === 1 ? 'objeto novo' : 'objetos novos'}.` : 'Não coube nada novo nesse cômodo.', { action: 'Desfazer', run: Tools.undo }); } }); }      // (lote 154)
+      { const q = gm && Pacotes.tem() ? Furtividade.comodoEm(sc, p.x, p.y) : null; if (q) items.push({ label: 'Outra versão deste cômodo (' + (PlantaAndares.NOMES[q.papel] || q.papel).toLowerCase() + ')', icon: 'die', run: () => { const n = Furtividade.outraVersaoCena(Store.scene(), q); toast(n ? `Outra versão: ${n} ${n === 1 ? 'objeto novo' : 'objetos novos'}.` : 'Não coube nada novo nesse cômodo.', { action: 'Desfazer', run: Tools.undo }); } }); }      // (lote 154)
       if (gm && Fichas.on()) items.push({ label: 'Puxar o grupo para cá…', icon: 'users', run: () => Luta.grupo({ x: p.x, y: p.y }) });
       if (gm && Nuvem.on() && window.ClaNucleo) items.push({ label: 'Puxar os membros do clã para cá…', icon: 'users', run: () => MembrosCla.abrir({ x: p.x, y: p.y }) });      // (lote 59)
       if (Luta.podeDescanso() && Store.scene().tokens.some(t => t.char && !t.clone)) items.push({ label: 'Descanso curto do grupo…', icon: 'rest', run: () => Luta.descansoCurto() });

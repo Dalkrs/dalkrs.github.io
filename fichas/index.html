@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../tc/tema.js?v=1"></script>
-<script src="../tc/px-icones.js?v=3"></script>
+<script src="../tc/px-icones.js?v=4"></script>
 <title>Fichas · Tiny Cats</title>
 <script>
 /* aplica o tema antes de desenhar a página, para não piscar branco */
@@ -16,7 +16,8 @@
   document.documentElement.setAttribute('data-tema-escolha', t);
   // dentro do site (a casca abre com ?casca=1): a marca e o título ficam por conta da barra do site
   if(/[?&]casca\b/.test(location.search)) document.documentElement.classList.add('na-casca');
-  if(/[?&]habilidades\b/.test(location.search)){ document.documentElement.classList.add('modo-hab'); document.title='Habilidades · Tiny Cats'; }   // (lote 228) Preparar → Habilidades
+  if(/[?&]habilidades\b/.test(location.search)){ document.documentElement.classList.add('modo-hab'); document.title='Habilidades · Tiny Cats'; }
+  if(/[?&]arsenal\b/.test(location.search)){ document.documentElement.classList.add('modo-arsenal'); document.title='Arsenal · Tiny Cats'; }   // (lote 532) Preparar → Arsenal   // (lote 228) Preparar → Habilidades
   // (lote 24) o modo Simples (o padrão) mostra o que se usa na sessão; o Completo, tudo
   var modo='simples'; try{ modo = localStorage.getItem('tinycats:fichas:modo')==='completo' ? 'completo' : 'simples'; }catch(e){}
   try{ if(localStorage.getItem('tinycats:testes-tudo-aberto')==='1') document.documentElement.classList.add('menus-abertos'); }catch(e){}      // (lote 69: nos testes, os "⋯" ficam abertos na linha)
@@ -2169,6 +2170,59 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .wz-abrir:hover{background:rgba(217,164,65,.1)}.wz-abrir.od{border-color:#e05c5c}
 .wz-final .hb-card{border-color:var(--brass,#d9a441)}
 .wz-pe button{min-width:110px}
+/* (lote 532) Preparar → Arsenal, a Forja e o aviso de nível */
+html.modo-arsenal #topbar, html.modo-arsenal #tab-fichas, html.modo-arsenal #tab-mesa, html.modo-arsenal #tab-eventos{display:none!important}
+html.modo-arsenal #tab-oficina{display:block!important;padding:0;max-width:none}
+html.modo-arsenal #tab-oficina>main{max-width:none}
+.ar{display:grid;grid-template-columns:210px minmax(0,1fr) 340px;gap:0;height:100vh;height:100dvh;font-size:15px}
+.ar.so{grid-template-columns:210px minmax(0,1fr)}
+.ar-jan .ar{height:min(74vh,700px)}
+.ar-gente,.ar-bib{padding:12px;overflow:auto;background:var(--panel)}
+.ar-gente{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ar-bib{border-left:1px solid var(--line)}
+.ar-corpo{padding:14px 18px;overflow:auto}
+.ar-corpo{container-type:inline-size}
+@container (max-width:620px){.ar-peca{flex-wrap:wrap}.ar-acoes{width:100%!important;grid-template-columns:repeat(4,1fr)!important}}
+.ar button{min-height:36px}
+.ar-pes{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-size:16px;padding:8px 10px;border:2px solid transparent;background:none;border-radius:8px}
+.ar-pes span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar-pes small{color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.ar-pes:hover{background:var(--campo)}.ar-pes.on{border-color:var(--brass,#d9a441);background:var(--campo);font-weight:700}
+.ar-pes .luz{width:12px;height:12px;flex:none;background:#5cb85c}.ar-pes .luz.fraco{background:#e8a33d}.ar-pes .luz.forte{background:#4f8fe6}
+.ar-tod{background:none;border:0;text-align:left;color:var(--ink-soft);padding:8px 10px;margin-top:8px}
+.ar-pend{background:#c0392f;color:#fff;border-color:#c0392f;font-weight:700;margin-bottom:8px}
+.ar .cai{outline:3px dashed var(--brass,#d9a441);outline-offset:-4px}
+.ar-cab{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}.ar-cab h2{margin:0;font-size:24px}.ar-cab>span{color:var(--ink-soft)}.ar-cab button{margin-left:auto;font-size:16px;min-height:42px;padding:0 16px}
+.ar-lugar{margin-bottom:16px}.ar-lugar h3,.ar-bib h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px;color:var(--ink-2)}.ar-bib h3{margin-top:16px}.ar-bib h3 span{color:var(--ink-soft);font-weight:400}
+.ar-vazio{color:var(--ink-soft);margin:4px 0}
+.ar-peca{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin-bottom:6px;background:var(--campo);border:1px solid var(--line);border-radius:8px}
+.ar-peca[draggable]{cursor:grab}.ar-peca.s-fraco{border-color:#e8a33d}.ar-peca.s-forte{border-color:#4f8fe6}
+.ar-ic{flex:none;display:grid;place-items:center}.ar-ic img,.ar-ic svg,.ar-ic canvas{image-rendering:pixelated}
+.ar-meio{flex:1;min-width:0}.ar-nome{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.ar-nome b{font-size:17px;overflow-wrap:anywhere}
+.ar-et{color:var(--ink-soft);font-size:13px}.ar-selo{font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:4px;background:#2f6b57;color:#fff}.ar-selo.reforjada{background:#7a4bb0}.ar-selo.rel{background:#8a6414}
+.ar-nums{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;color:var(--ink-2)}.ar-nums b{color:var(--ink)}
+.ar-efs{margin:6px 0 0;padding-left:18px}.ar-txt{margin:6px 0 0;color:var(--ink-2);white-space:pre-line}
+.ar-luz{margin-top:5px;font-weight:600}.s-fraco .ar-luz,.fj-luz.s-fraco{color:#e8a33d}.s-forte .ar-luz,.fj-luz.s-forte{color:#6aa5f0}.fj-luz.s-certo{color:#6cc46c}
+:root[data-claro] .s-fraco .ar-luz,:root[data-claro] .fj-luz.s-fraco{color:#8a5200}:root[data-claro] .s-forte .ar-luz,:root[data-claro] .fj-luz.s-forte{color:#1f5cb0}:root[data-claro] .fj-luz.s-certo{color:#23713a}
+.ar-acoes{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none;width:176px}.ar-acoes button{font-size:14px;padding:0 8px}.ar-evo{background:#c97f12;color:#1a1204;border-color:#c97f12;font-weight:700}.so .ar-acoes{grid-template-columns:1fr;width:110px}
+.ar-forjar{width:100%;min-height:46px!important;font-size:17px;font-weight:700}
+.ar-mod{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;background:var(--campo);border:1px solid var(--line);border-radius:8px;cursor:grab}
+.ar-modn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0}.ar-modn b{display:block;font-size:15px;overflow-wrap:anywhere}.ar-modn small{color:var(--ink-soft);font-size:12.5px;line-height:1.25;display:block}
+.ar-filp{display:flex;gap:4px;margin:6px 0 8px}.ar-filp button{flex:1;padding:4px;background:none;border:2px solid var(--line)}.ar-filp .on{border-color:var(--brass,#d9a441);background:var(--campo)}
+.ar-bib .inm{width:100%;box-sizing:border-box}
+.ar-mais{display:flex;flex-direction:column;gap:8px;margin:10px 0}.ar-mais button{min-height:42px;text-align:left}
+.ar-nivel h2{font-size:24px;margin:0 0 8px}.ar-sobe{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #e8a33d;border-radius:8px;margin-bottom:6px}.ar-sobe div{flex:1}.ar-sobe b{display:block;font-size:17px}.ar-sobe button{min-height:44px;font-size:16px;padding:0 18px}
+.ar-certo{font-size:17px}.ar-check{display:flex;gap:12px;align-items:center;font-size:19px;font-weight:700;padding:14px;margin:14px 0;border:2px solid var(--brass,#d9a441);border-radius:8px;cursor:pointer}.ar-check input{width:28px;height:28px;flex:none}
+html.na-casca #arSelo{display:none}
+#arSelo{position:fixed;right:16px;bottom:16px;z-index:60;background:#c0392f;color:#fff;border:2px solid #fff;border-radius:8px;font:700 16px/1.2 inherit;font-size:16px;padding:12px 16px;box-shadow:0 8px 26px #0008}
+.wz-tela .wz.fj .wz-meio{grid-template-columns:320px minmax(0,1fr)}.fj .wz-lado{order:0}.fj .wz-card img,.fj .wz-card svg{display:block;margin:0 auto 6px}
+.fj-pecas .wz-card{align-items:center;text-align:center;padding:16px}.fj-pecas .wz-card b{font-size:18px}
+.fj .ar-peca{margin:0}.fj-falta{background:#f2c14e;color:#241a02;border-color:#f2c14e;font-weight:700;min-height:42px;font-size:16px}.fj-ok{color:#6cc46c;font-weight:700}:root[data-claro] .fj-ok{color:#23713a}
+.fj-luz{font-size:16px;font-weight:700;margin-bottom:8px}.fj-ns{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:12px}
+.fj-n{display:flex;align-items:center;gap:4px;font-size:16px}.fj-n span{width:52px;font-weight:700}.fj-n input{width:70px;text-align:center;font-size:18px}.fj-n button{width:36px;height:36px;font-size:18px;padding:0}
+.fj-ef{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:16px}.fj-ef span{flex:1}.fj-novo{border:2px solid var(--brass,#d9a441);border-radius:8px;padding:6px 14px 12px}
+.fj .wz-chips,.fj .wz-linha{margin-top:8px}.fj .wz-rot{display:block;margin:10px 0 6px}.fj .wz-rot .inm{display:block;margin-top:4px;font-size:16px}
+@media(max-width:1000px){.ar{grid-template-columns:150px minmax(0,1fr) 260px}.ar-acoes{width:96px;grid-template-columns:1fr}}
+@media(max-width:760px){.ar,.ar.so{display:block;height:auto}.ar-gente{flex-direction:row;flex-wrap:wrap}.ar-pes{width:auto}.wz-tela .wz.fj .wz-meio{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
 /* (lote 228) Preparar → Habilidades: a Oficina na página inteira */
 html.modo-hab #topbar, html.modo-hab #tab-fichas, html.modo-hab #tab-mesa, html.modo-hab #tab-eventos{display:none!important}
 html.modo-hab #tab-oficina{display:block!important}
@@ -2306,7 +2360,7 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/barras.js?v=5"></script>
 <script src="../tc/tags.js?v=5"></script>
 <script src="mesa.js?v=27"></script>
-<script src="extras.js?v=39"></script>
+<script src="extras.js?v=40"></script>
 <script src="../tc/reputacao.js?v=1"></script>
 <script src="reputacao.js?v=1"></script>
 <script src="../tc/aptidoes.js?v=4"></script>
@@ -2317,10 +2371,12 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/musica.js?v=5"></script>
 <script src="../tc/cartas.js?v=4"></script>
 <script src="../tc/habilidades.js?v=55"></script>
+<script src="../tc/arsenal.js?v=1"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/balanca.js?v=2"></script>
-<script src="habilidades.js?v=56"></script>
+<script src="habilidades.js?v=57"></script>
+<script src="arsenal.js?v=1"></script>
 <script src="cartas.js?v=2"></script>
 <script src="balanca.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>
@@ -4708,7 +4764,10 @@ function ligarFicha(pc){
     if(a==='pct'){ patch(()=>{ pc.pctProprio = pc.pctProprio? null : {...S.cfg.pct}; }); }
     if(a==='pctoff'){ patch(()=>pc.pctProprio=null); }
     if(a==='addres'){ patch(()=>pc.recursos.push({id:uid(),nome:'Novo recurso',fml:''})); }
+    if(a==='arsenal'){ FichasArsenal.abrir(pc); return; }
     if(a==='additem'){
+      // (lote 532) quem mestra monta na Forja, um passo por vez; quem joga escreve direto no cartão, como antes
+      if(typeof FichasArsenal!=='undefined' && FichasMesa.mestre && (!FichasMesa.ativo() || FichasMesa.mestre()) && !elencoDeTeste){ FichasArsenal.forja({ pc, dar:true, depois:id=>{ FichasExtras.mostrarItem(pc,{item:id}); } }); return; }
       // (o cartão novo já vem aberto, com o cursor no nome; com o filtro de um tipo ligado, já vem daquele tipo)
       const it=FichasExtras.itemNovo(pc), id=it.id;
       pc.itens.push(it); save(); render();
@@ -6478,6 +6537,9 @@ function render(){
   try{ if(typeof FichasHabs!=='undefined') FichasHabs.conferir(); }catch(e){ console.error(e); }
   // (lote 228) aberta como Preparar → Habilidades: só a Oficina de habilidades, na página inteira
   if(document.documentElement.classList.contains('modo-hab')){ try{ if(typeof FichasHabs!=='undefined' && FichasHabs.pagina) FichasHabs.pagina(document.getElementById('oficinaPagina')); }catch(e){ console.error(e); } return; }
+  // (lote 532) Preparar → Arsenal: a tela dos equipamentos, na página inteira; e quem subiu de nível
+  if(document.documentElement.classList.contains('modo-arsenal')){ try{ if(typeof FichasArsenal!=='undefined'){ FichasArsenal.pagina(document.getElementById('oficinaPagina')); FichasArsenal.conferirNivel(); } }catch(e){ console.error(e); } return; }
+  setTimeout(()=>{ try{ if(typeof FichasArsenal!=='undefined') FichasArsenal.conferirNivel(); }catch(e){ console.error(e); } },0);
   const aba=S.aba||'fichas';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===aba));
   ['fichas','mesa','eventos'].forEach(t=>{document.getElementById('tab-'+t).hidden = (t!==aba)});

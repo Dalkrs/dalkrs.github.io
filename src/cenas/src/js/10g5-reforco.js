@@ -14,7 +14,7 @@ const Reforco = (() => {
   function quandoTxt(g, sc) {
     const q = g.quando || {};
     if (q.k === 'rodada') return 'na ' + (Number(q.v) || 1) + 'ª rodada';
-    if (q.k === 'fase') { const f = (Arena.fases ? Arena.fases(sc) : []).find(x => x.i === Number(q.v)); return 'na ' + (f ? f.nome.toLowerCase() : 'fase ' + (Number(q.v) + 2)); }
+    if (q.k === 'fase') { const f = (Pacotes.tem() && Arena.fases ? Arena.fases(sc) : []).find(x => x.i === Number(q.v)); return 'na ' + (f ? f.nome.toLowerCase() : 'fase ' + (Number(q.v) + 2)); }
     return 'quando você mandar';
   }
   // o token guardado: tudo menos o id e o lugar (nasce oculto? não: aparece; o que era do mapa continua igual)
@@ -122,7 +122,7 @@ const Reforco = (() => {
   }
   /* A seção do painel do ponto (só o mestre). K: as peças da interface (sec, note, btn, field, inNum, modal, h). */
   function secao(t, K) {
-    const { sec, note, btn } = K, sc = Store.scene(), gs = grupos(t), fases = Arena.fases ? Arena.fases(sc) : [];
+    const { sec, note, btn } = K, sc = Store.scene(), gs = grupos(t), fases = Pacotes.tem() && Arena.fases ? Arena.fases(sc) : [];
     const linha = g => {
       const q = g.quando || { k: 'mao' };
       const sel = h('select', { class: 'in', id: 'rf-q-' + g.id, 'aria-label': 'Quando ' + nomeDe(g) + ' chega', onchange: e => { const k = e.target.value; e.target.blur(); mudarGrupo(t, g.id, { quando: k === 'rodada' ? { k, v: Math.max(2, (Store.scene().turn.round || 1) + 1) } : k === 'fase' ? { k, v: fases.length ? fases[0].i : 0 } : { k: 'mao' } }, 'Quando o reforço chega'); } },

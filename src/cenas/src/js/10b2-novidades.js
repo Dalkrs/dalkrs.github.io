@@ -65,7 +65,7 @@ const Novidades = (() => {
       passo('Pronto', 'Para ver de novo: menu ⋯ › "Rever as novidades do gerador".', { next: 'Concluir', enter: () => { UI.closeModal(); } })]);
   }
   // o:{ auto: true } (o que toca sozinho): quem já viu o passeio do lote 157 vê só os cartões novos
-  function start(o) {
+  function start(o) { if (!Pacotes.tem()) { Pacotes.ger(() => start(o)); return; }
     if (!isGM()) return;
     const so = !!(o && o.auto) && vistaAte() >= 157;
     const ps = so ? [passo('Novidades: objetos e climas', 'São 4 novidades. Eu abro cada tela e mostro onde fica. Você só lê e avança.', { next: 'Começar' })].concat(novos158(), [passo('Pronto', 'Para ver tudo de novo: menu ⋯ › "Rever as novidades do gerador".', { next: 'Concluir', enter: () => { UI.closeModal(); } })]) : passos();

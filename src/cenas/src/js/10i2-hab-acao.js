@@ -668,6 +668,7 @@ passos();
     if (!sc || !de) return;
     // (lote 399) o mestre aplicou sem o confronto: a animação que esperava sai agora (uma vez)
     if (!o.soLocal && adiaFx(pl) && !pl.fxNoConf && !pl.fxFeito) { pl.fxFeito = true; try { efeito(de, pl, sc, null); } catch (e) { /* sem o efeito */ } }
+    if (!o.soLocal) ItensFx.habilidade(pl);      // (lote 532) o item que responde à habilidade do inimigo
     const sp = pl.sp, cell = sc.cell, vez = sc.turn && Array.isArray(sc.turn.list) ? sc.turn.list.find(e => e.token === de.id) : null;
     const quem = de.owner && de.owner !== '*' ? de.owner : null, local = !!o.soLocal;
     let clones = 0;
@@ -759,7 +760,7 @@ passos();
         const n = Math.round(Number(String(e.n).replace(',', '.')) || 0);
         if (n > 0 && (sp.d || sp.cu)) {
           const vida = barraDaVida(t.bars), i = vida ? t.bars.indexOf(vida) : -1;
-          if (i >= 0) { const v0 = Number(t.bars[i].v), q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); ContaGolpe.conta(de, pl.hab && pl.hab.id, sp.cu && !sp.d ? 0 : n, sp.cu && !sp.d ? n : 0, !(sp.cu && !sp.d) && v0 > 0 && Number(q.v) <= 0); }
+          if (i >= 0) { const v0 = Number(t.bars[i].v), q = barAfter(t.bars[i], sp.cu && !sp.d ? n : -n); Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, q) : x)) }); ContaGolpe.conta(de, pl.hab && pl.hab.id, sp.cu && !sp.d ? 0 : n, sp.cu && !sp.d ? n : 0, !(sp.cu && !sp.d) && v0 > 0 && Number(q.v) <= 0); if (sp.d) ItensFx.acertou(de, t.id, null); }
         }
         if (e.lp) {
           const t2 = Store.get('tokens', id), ruins = new Set(['veneno', 'sangue', 'hemorragia', 'fogo', 'gelo', 'cego', 'medo', 'abalado', 'histeria', 'maldicao', 'confuso', 'enfeiticado', 'preso', 'lento', 'fraco', 'vulneravel', 'atordoado', 'paralisia', 'sonolento', 'adormecido', 'silencio', 'doente']);
