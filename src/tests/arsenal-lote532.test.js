@@ -24,7 +24,7 @@ const { ok, end } = checker(); const F = process.env.FOTOS;
     ok(/No valor certo/.test(await P.locator('.fj-luz').innerText()), 'os números já vêm certos');
     await P.locator('[data-fjm="CAN"][data-d="1"]').click(); ok(/Forte/.test(await P.locator('.fj-luz').innerText()), 'passou da régua: Forte'); await P.locator('[data-fjauto]').click();
     await P.locator('[data-fa]').click(); await P.locator('[data-fjnovo]').click();
-    await P.locator('[data-fj="eq"][data-v="cada"]').click(); await P.locator('[data-fj="ek"][data-v="cond"]').click(); await P.locator('[data-fjc]').selectOption('fogo'); await P.locator('[data-fjr]').fill('2'); await w(100); await foto('5-efeito');
+    await P.locator('[data-fj="eq"][data-v="mesmo"]').click(); await P.locator('[data-fj="eg"][data-v="1"]').click(); await foto('mesmo'); ok(await P.locator('[data-fj="en"].on').innerText() === 'No 3º golpe', 'no 3º golpe no mesmo alvo'); await P.locator('[data-fj="eq"][data-v="cada"]').click(); await P.locator('[data-fj="ek"][data-v="cond"]').click(); await P.locator('[data-fjc]').selectOption('fogo'); await P.locator('[data-fjr]').fill('2'); await w(100); await foto('5-efeito');
     await P.locator('[data-fjesim]').click(); ok(/A cada 3 acertos: põe Queimando por 2 rodadas no alvo/.test(await P.locator('.fj-ef').innerText()), 'o efeito em uma frase — ' + await P.locator('.fj-ef span').first().innerText());
     ok(await P.locator('.fj-falta').innerText() === 'Falta o nome' && await P.locator('[data-fg]').isDisabled(), 'o que falta, em amarelo');
     await P.locator('.fj-falta').click(); await P.locator('[data-fjnome]').fill('Cajado da Brasa'); await w(100); await foto('6-nome');

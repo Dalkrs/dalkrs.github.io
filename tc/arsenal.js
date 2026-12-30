@@ -13,7 +13,8 @@
 
    OS EFEITOS (it.ef, até 4) — quando + o que faz + limite:
      { id, q, n, ti, f: { k, v, el, c, r, em, t }, lim }
-     q:   acertar | atingido | cada (a cada n ataques que acertam) | luta (começou a luta) | vida (a Vida desceu a n%) |
+     q:   acertar | atingido | cada (a cada n ataques que acertam, em quem for) | mesmo (lote 534: no n-ésimo acerto NO MESMO
+          alvo; g: 1 — quem mudou de alvo e voltou continua de onde parou; sem g, mudou de alvo, a conta recomeça) | luta (começou a luta) | vida (a Vida desceu a n%) |
           zerar (a Vida chegou a zero) | inimigo (um inimigo usou habilidade do tipo ti) | turno (começou a vez)
      f.k: dano | cura | sob | cond | texto;  em: alvo | eu
      lim: '' | rodada | luta
@@ -35,7 +36,7 @@
 
   /* ---------- os efeitos ---------- */
   const QUANDO = [
-    ['acertar', 'Ao acertar', 'A cada golpe que acerta'], ['cada', 'A cada tantos acertos', 'Ex.: no 3º golpe'],
+    ['acertar', 'Ao acertar', 'A cada golpe que acerta'], ['cada', 'A cada tantos acertos', 'Soma todos os golpes, em quem for'], ['mesmo', 'No mesmo alvo', 'Ex.: no 3º golpe no mesmo inimigo'],
     ['atingido', 'Ao ser atingido', 'Quando quem usa leva dano'], ['luta', 'No começo da luta', 'Uma vez, quando a luta começa'],
     ['turno', 'No começo da vez', 'Toda vez que chega a vez de quem usa'], ['vida', 'Com pouca Vida', 'Quando a Vida desce a 25%, por exemplo'],
     ['zerar', 'Quando a Vida zerar', 'Na hora em que cai'], ['inimigo', 'Quando o inimigo usa…', 'Uma habilidade de um tipo ou elemento'],
@@ -65,7 +66,8 @@
     if (!ehObj(x) || !QUANDO.some(y => y[0] === x.q)) return null;
     const f = ehObj(x.f) ? x.f : {}, k = FAZ.some(y => y[0] === f.k) ? f.k : null; if (!k) return null;
     const Rr = R(), o = { id: typeof x.id === 'string' && /^[\w-]{1,20}$/.test(x.id) ? x.id : 'e' + rnd(), q: x.q, f: { k } };
-    if (x.q === 'cada') o.n = int(x.n, 2, 20, 3);
+    if (x.q === 'cada' || x.q === 'mesmo') o.n = int(x.n, 2, 20, 3);
+    if (x.q === 'mesmo' && x.g) o.g = 1;
     if (x.q === 'vida') o.n = int(x.n, 1, 99, 25);
     if (x.q === 'inimigo') o.ti = txt(x.ti, 20);
     if (['dano', 'cura', 'sob'].includes(k)) { o.f.v = quantia(f.v); if (!o.f.v) return null; }
@@ -83,6 +85,7 @@
   // as habilidades do inimigo que o gatilho reconhece: o tipo de dano (Físico, Mágico…) ou o elemento
   function textoQuando(e) {
     if (e.q === 'cada') return 'A cada ' + e.n + ' acertos';
+    if (e.q === 'mesmo') return 'No ' + e.n + 'º acerto no mesmo alvo' + (e.g ? '' : ', em seguida');
     if (e.q === 'vida') return 'Com ' + e.n + '% da Vida ou menos';
     if (e.q === 'inimigo') return e.ti ? 'Quando um inimigo usa habilidade de ' + elNome(e.ti) : 'Quando um inimigo usa uma habilidade';
     return nomeQ(e.q);
@@ -98,8 +101,9 @@
   const texto = e => textoQuando(e) + ': ' + textoFaz(e) + (e.te ? ', ' + textoTeste(e.te) : '') + (e.lim === 'luta' ? ' (1 vez por luta)' : e.lim === 'rodada' ? ' (1 vez por rodada)' : '') + '.';
 
   /* O MOTOR: um acontecimento, os itens de quem o viveu e a memória da luta → o que disparou, e a memória nova.
-     ev: { q: 'acertar' | 'atingido' | 'luta' | 'turno' | 'vida' | 'inimigo', rodada, de, para (Vida em %, no 'vida'), tipos: […] }
-     mem: { 'item|efeito': { c: acertos, l: usou nesta luta, r: rodada em que usou } }  — nunca muda a que recebe. */
+     ev: { q: 'acertar' | 'atingido' | 'luta' | 'turno' | 'vida' | 'inimigo', rodada, de, para (Vida em %, no 'vida'), tipos: […],
+       alvo (em quem acertou), golpe (o mesmo número para todos os alvos de um golpe em área) }
+     mem: { 'item|efeito': { c: acertos, a: { alvo: acertos nele }, p: a conta antes deste golpe, g: o golpe, l: usou nesta luta, r: rodada em que usou } }  — nunca muda a que recebe. */
   function avaliar(ev, itens, mem) {
     const m = Object.assign({}, mem), out = [];
     for (const it of itens || []) for (const e of efeitos(it && it.ef)) {
@@ -107,6 +111,11 @@
       if (ev.q === 'acertar') {
         if (e.q === 'acertar') vale = true;
         else if (e.q === 'cada') { a.c = (a.c || 0) + 1; if (a.c >= e.n) { a.c = 0; vale = true; } m[k] = a; }
+        else if (e.q === 'mesmo' && ev.alvo != null) {
+          // um golpe em área conta 1 em cada um que pegou; o golpe seguinte só continua a conta de quem ele pegar de novo
+          const novo = ev.golpe == null || a.g !== ev.golpe; if (novo) { a.p = a.a || {}; a.a = e.g ? Object.assign({}, a.p) : {}; a.g = ev.golpe == null ? null : ev.golpe; } else a.a = Object.assign({}, a.a);
+          const n = (a.p[ev.alvo] || 0) + 1; if (n >= e.n) { a.a[ev.alvo] = 0; vale = true; } else a.a[ev.alvo] = n; m[k] = a;
+        }
       } else if (ev.q === 'vida') {
         if (e.q === 'vida') vale = ev.de > e.n && ev.para <= e.n && ev.para > 0;        // cruza a linha descendo; curar e cair de novo dispara outra vez
         if (e.q === 'zerar') vale = ev.de > 0 && ev.para <= 0;
@@ -120,7 +129,7 @@
   // o mestre clicou em Aplicar: aí sim o limite conta
   const usou = (mem, k, rodada) => Object.assign({}, mem, { [k]: Object.assign({}, (mem || {})[k], { l: 1, r: rodada == null ? null : rodada }) });
   // a contagem do "a cada 3 acertos", para mostrar na peça
-  const contagem = (mem, it, e) => (e.q === 'cada' ? ((mem || {})[it.id + '|' + e.id] || {}).c || 0 : null);
+  const contagem = (mem, it, e, alvo) => { const x = (mem || {})[it.id + '|' + e.id] || {}; return e.q === 'cada' ? x.c || 0 : e.q === 'mesmo' ? (x.a || {})[alvo] || 0 : null; };
 
   /* ---------- o modelo e a cópia ---------- */
   const CAMPOS = ['nome', 'tipo', 'peca', 'faixa', 'mat', 'melhoria', 'atr', 'dp', 'bonus', 'def', 'dano', 'bar', 'inst', 'efeito', 'reliquia', 'niveis', 'troca', 'pilha'];

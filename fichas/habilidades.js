@@ -660,18 +660,29 @@ window.FichasHabs = (() => {
     /* (lote 526) A CARTA: o desenho, a cor, quantas cartas ela puxa e o lado invertido */
     const TIERS_D = [[-2, 'Bem mais fraca'], [-1, 'Mais fraca'], [0, 'Igual'], [1, 'Mais forte'], [2, 'Bem mais forte']];
     const puxaHtml = o => pergunta('Ela também puxa cartas?') + `<div class="wz-chips">${[0, 1, 2, 3].map(n => card('ctpx', String(n), n ? '+' + n : 'Não', '', (o.px || 0) === n)).join('')}</div>`;
+    /* (lote 534) A REGIÃO: em grupos; as que a mesa criou vêm primeiro; "Criar outra" pede só um nome e uma cor */
+    let regAberta = '', regNome = '', regCor = '#7a4fb0';
+    const daMesa = extra => [...new Set(bibDe().flatMap(b => [b.ct && b.ct.np].concat((b.graus || []).map(g => g.ct && g.ct.np))).concat(extra || []).filter(k => typeof k === 'string' && k.startsWith('c:') && Ca.naipe(k)[0] === k))];
+    const btReg = (gr, k, on) => { const n = Ca.naipe(k); return `<button type="button" class="wz-card ct-np${on ? ' on' : ''}" data-wz="${gr}" data-v="${e(k)}" aria-pressed="${on}"><i style="background:${n[3]}"></i><b>${e(n[1])}</b></button>`; };
+    function regioesHtml(gr, atual) {
+      const minhas = daMesa([atual]);
+      return (minhas.length ? `<span class="wz-rot">Da mesa</span><div class="wz-chips">${minhas.map(k => btReg(gr, k, k === atual)).join('')}</div>` : '')
+        + Ca.REGIOES.map(([n, l]) => `<span class="wz-rot">${n}</span><div class="wz-chips">${l.map(k => btReg(gr, k, k === atual)).join('')}</div>`).join('')
+        + (regAberta === gr ? `<div class="wz-sub ct-reg"><label class="wz-rot">Como se chama?<input data-regn maxlength="24" value="${e(regNome)}" placeholder="ex.: Karvevas" autocomplete="off"></label><label class="wz-rot">De que cor?<input type="color" data-regc value="${regCor}"></label><button type="button" class="mini primary" data-regok="${gr}">Usar esta região</button></div>`
+          : `<button type="button" class="mini" data-regab="${gr}">Criar outra região</button>`);
+    }
     function cartaHtml() {
       const c = st.ct, G = Ca.GRUPOS.includes(st.ctg) ? st.ctg : (Ca.simbolo(c.sb) || [])[2] || Ca.GRUPOS[0], tp = Ca.tipoDe(ler());
       return pergunta('Qual é o desenho dela?', 'Escolha um grupo e clique num símbolo. Ou ponha uma imagem sua: ela vira pixel art sozinha.')
         + `<div class="wz-linha"><label class="mini primary ct-up">${c.img ? 'Trocar a imagem' : 'Usar uma imagem minha'}<input type="file" accept="image/png,image/jpeg,image/webp" data-ctimg hidden></label>${c.img ? '<button type="button" class="mini danger" data-ctimgx>Tirar a imagem</button>' : ''}</div>`
         + `<div class="wz-chips ct-grs">${Ca.GRUPOS.map(g => card('ctg', g, g, '', g === G)).join('')}</div>`
         + `<div class="ct-simbs"><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === G).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="ctsb" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div></div>`
-        + pergunta('De que cor é o fundo?') + `<div class="wz-chips">${Ca.NAIPES.map(n => `<button type="button" class="wz-card ct-np${c.np === n[0] ? ' on' : ''}" data-wz="ctnp" data-v="${n[0]}" aria-pressed="${c.np === n[0]}"><i style="background:${n[3]}"></i><b>${n[1]}</b></button>`).join('')}</div>`
+        + pergunta('De que região ela é?', 'A região dá a cor da carta.') + regioesHtml('ctnp', Ca.naipe(c.np)[0])
         + pergunta('Que tipo de carta é?', 'Cada tipo tem a sua borda.') + `<div class="ct-tps">${Ca.TIPOS.map(([k, n, d]) => `<button type="button" class="ct-mod${tp === k ? ' on' : ''}" data-wz="cttp" data-v="${k}" aria-pressed="${tp === k}">${Ca.html(Object.assign({}, c, { tp: k }), { px: 64 })}<b>${n}</b><span>${d}</span></button>`).join('')}</div>`
         + puxaHtml(c);
     }
     /* (lote 527) OS TRUQUES: tudo opcional. Liga um, e só então aparecem as perguntas dele */
-    const TRUQUES = [['sc', 'Sacrifica cartas', 'joga fora uma carta da mão ao sair'], ['dz', 'Faz algo se for descartada', ''], ['se', 'Fica melhor se…', 'última da mão, mesma cor, invocação em campo'], ['eq', 'Dá atributos', 'como um equipamento, por um tempo'], ['eco', 'Eco', 'repete a carta de antes, mais fraca'], ['gu', 'Dá para guardar', 'fica fora da mão até a outra rodada']];
+    const TRUQUES = [['sc', 'Sacrifica cartas', 'joga fora uma carta da mão ao sair'], ['dz', 'Faz algo se for descartada', ''], ['se', 'Fica melhor se…', 'última da mão, mesma região, invocação em campo'], ['eq', 'Dá atributos', 'como um equipamento, por um tempo'], ['eco', 'Eco', 'repete a carta de antes, mais fraca'], ['gu', 'Dá para guardar', 'fica fora da mão até a outra rodada']];
     function truque(k) { const c = st.ct; if (c[k]) delete c[k]; else c[k] = { sc: 1, dz: { px: 1 }, se: [{ s: 'ultima', k: 'tier', n: 1 }], eq: { a: { FOR: 1 }, t: 0 }, eco: 1, gu: 1 }[k]; }
     function truquesHtml() {
       const c = st.ct, sub = (k, h) => (c[k] ? `<div class="wz-sub" data-truque="${k}">${h}</div>` : '');
@@ -702,8 +713,8 @@ window.FichasHabs = (() => {
       const c = st.cj, l = bibDe().filter(b => b.ct && !b.rasc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
       return pergunta('Quais cartas acendem ela?', 'De 2 a 4. Quando o jogador joga essas cartas, a combinação acende e pode ser usada.')
         + `<div class="ct-seq">${[0, 1, 2, 3].map(i => (c.l[i] ? `<button type="button" class="ct-lug" data-wz="cjx" data-v="${i}" title="Tirar ${e(c.l[i].n)}">${Ca.html(c.l[i], { px: 72 })}<b>${e(c.l[i].n)}</b><small>tirar ×</small></button>` : `<span class="ct-lug vazio">${i < 2 ? 'escolha' : 'opcional'}</span>`)).join(c.o ? '<i class="ct-seta">▸</i>' : '<i class="ct-seta">+</i>')}</div>`
-        + `<div class="wz-chips">${card('cjv', 'm', 'Uma carta certa', '', !/[nt]/.test(st.cjv || ''))}${card('cjv', 'n', 'Qualquer uma de uma cor', '', st.cjv === 'n')}${card('cjv', 't', 'Qualquer uma de um tipo', '', st.cjv === 't')}</div>`
-        + (st.cjv === 'n' ? `<div class="ct-mods">${Ca.NAIPES.map(n => `<button type="button" class="ct-mod" data-wz="cjn" data-v="${n[0]}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html({ sb: 'qualquer', np: n[0] }, { px: 58 })}<b>${n[1]}</b></button>`).join('')}</div>`
+        + `<div class="wz-chips">${card('cjv', 'm', 'Uma carta certa', '', !/[nt]/.test(st.cjv || ''))}${card('cjv', 'n', 'Qualquer uma de uma região', '', st.cjv === 'n')}${card('cjv', 't', 'Qualquer uma de um tipo', '', st.cjv === 't')}</div>`
+        + (st.cjv === 'n' ? `<div class="ct-mods">${daMesa().concat(Ca.REGIOES.flatMap(r => r[1])).map(Ca.naipe).map(n => `<button type="button" class="ct-mod" data-wz="cjn" data-v="${e(n[0])}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html({ sb: 'qualquer', np: n[0] }, { px: 58 })}<b>${e(n[1])}</b></button>`).join('')}</div>`
           : st.cjv === 't' ? `<div class="ct-mods">${Ca.TIPOS.map(([k, n]) => `<button type="button" class="ct-mod" data-wz="cjt" data-v="${k}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html({ sb: 'qualquer', np: 'arcano', tp: k }, { px: 58 })}<b>${n}</b></button>`).join('')}</div>` : (l.length ? `<span class="wz-rot">As cartas da mesa</span><div class="ct-mods">${l.map(b => `<button type="button" class="ct-mod" data-wz="cjm" data-v="${e(b.id)}"${c.l.length > 3 ? ' disabled' : ''}>${Ca.html(b.ct, { px: 58 })}<b>${e(b.nome)}</b></button>`).join('')}</div>` : '<p class="hint">Ainda não há cartas na mesa. Crie as cartas primeiro, na aba Cartas.</p>'))
         + pergunta('A ordem importa?') + `<div class="wz-chips">${card('cjo', '', 'Não', 'em qualquer ordem', !c.o)}${card('cjo', '1', 'Sim', 'só nessa sequência', !!c.o)}</div>`
         + pergunta('O jogador sabe que ela existe?') + `<div class="wz-chips">${card('cjsg', '', 'Sabe', 'vê quais cartas faltam', !c.sg)}${card('cjsg', '1', 'É secreta', 'só descobre quando acender', !!c.sg)}</div>` + puxaHtml(c);
@@ -718,9 +729,12 @@ window.FichasHabs = (() => {
         + (ab ? `<div class="wz-sub"><div class="wz-linha"><label class="mini primary ct-up">Usar uma imagem minha<input type="file" accept="image/png,image/jpeg,image/webp" data-rimg="${i}" hidden></label></div>
           <div class="wz-chips ct-grs">${Ca.GRUPOS.map(x => card('ctg', x, x, '', x === G)).join('')}</div>
           <div class="ct-simbs"><div class="ct-grade">${Ca.SIMBOLOS.filter(s => s[2] === G).map(s => `<button type="button" class="ct-sb${!c.img && c.sb === s[0] ? ' on' : ''}" data-wz="rsb${i}" data-v="${s[0]}" aria-pressed="${!c.img && c.sb === s[0]}" title="${e(s[1])}" aria-label="${e(s[1])}">${Ca.html(null, { sb: s[0], px: 48 })}</button>`).join('')}</div></div>
-          <span class="wz-rot">A cor do fundo</span><div class="wz-chips">${Ca.NAIPES.map(n => `<button type="button" class="wz-card ct-np${c.np === n[0] ? ' on' : ''}" data-wz="rnp${i}" data-v="${n[0]}" aria-pressed="${c.np === n[0]}"><i style="background:${n[3]}"></i><b>${n[1]}</b></button>`).join('')}</div></div>` : '');
+          <b class="wz-rot">A região (a cor)</b>${regioesHtml('rnp' + i, Ca.naipe(c.np)[0])}</div>` : '');
     }
     function ligarCarta(corpo) {
+      qa(corpo, '[data-regab]').forEach(b => { b.onclick = () => { regAberta = b.dataset.regab; pintar('[data-regn]'); }; });
+      qa(corpo, '[data-regn]').forEach(i => { i.oninput = () => { regNome = i.value; }; }); qa(corpo, '[data-regc]').forEach(i => { i.oninput = () => { regCor = i.value; }; });
+      qa(corpo, '[data-regok]').forEach(b => { b.onclick = () => { const k = Ca.regiaoNova(regNome, regCor), gr = b.dataset.regok; if (!k) { const i = q(corpo, '[data-regn]'); if (i) i.focus(); return; } if (gr === 'ctnp') st.ct.np = k; else { const y = st.graus[+gr[3]]; y.ct = Object.assign({}, y.ct, { np: k }); } regAberta = ''; regNome = ''; pintar(); }; });
       qa(corpo, '[data-rnome]').forEach(i => { i.oninput = () => { st.graus[+i.dataset.rnome].nome = i.value; }; });
       qa(corpo, '[data-rabre]').forEach(b => { b.onclick = () => { const i = +b.dataset.rabre; rAberta = rAberta === i ? -1 : i; pintar(`[data-rabre="${i}"]`); }; });
       qa(corpo, '[data-rvolta]').forEach(b => { b.onclick = () => { st.graus[+b.dataset.rvolta].ct = null; pintar(`[data-rabre="${b.dataset.rvolta}"]`); }; });

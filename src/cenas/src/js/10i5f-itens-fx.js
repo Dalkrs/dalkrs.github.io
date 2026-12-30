@@ -13,7 +13,7 @@
 const ItensFx = (() => {
   const Ar = () => (window.TC && window.TC.arsenal) || null, Ru = () => (window.TC && window.TC.rules) || null;
   const CH = id => 'tinycats:ifx:' + id;
-  let mems = {}, fila = [], el = null, aplicando = false, tm = 0; const ultimo = new Map(), vezes = new Map(), feitos = new WeakSet();
+  let mems = {}, fila = [], el = null, aplicando = false, tm = 0, golpe = [0, 0, null, new Set()]; const SES = Math.random().toString(36).slice(2, 6); const ultimo = new Map(), vezes = new Map(), feitos = new WeakSet();
   const mem = id => { if (!mems[id]) { try { mems[id] = JSON.parse(localStorage.getItem(CH(id)) || '{}') || {}; } catch (e) { mems[id] = {}; } } return mems[id]; };
   function porMem(id, m) { mems[id] = m; try { if (Object.keys(m).length) localStorage.setItem(CH(id), JSON.stringify(m)); else localStorage.removeItem(CH(id)); } catch (e) { /* fica só nesta página */ } }
   const rodada = sc => (sc.turn && sc.turn.on ? sc.turn.round || 1 : null);
@@ -29,14 +29,16 @@ const ItensFx = (() => {
       const l = (quais || (x => x))(itens(t)); if (!l.length) return;
       const r = Ar().avaliar(Object.assign({ rodada: rodada(sc) }, ev), l, mem(sc.id)); porMem(sc.id, r.mem);
       for (const x of r.sai) { if (fila.some(f => f.sc === sc.id && f.tok === t.id && f.k === x.k)) continue; fila.push({ sc: sc.id, tok: t.id, k: x.k, it: x.it, e: x.e, alvo: alvo && alvo !== t.id ? alvo : null }); }
-      if (ev.q === 'acertar') for (const it of l) for (const e of Ar().efeitos(it.ef)) { const n = Ar().contagem(r.mem, it, e); if (n) floatDelta(t, 0, String(it.nome || 'Item').slice(0, 24) + ' ' + n + '/' + e.n, '#ffd24a', true); }
+      if (ev.q === 'acertar') for (const it of l) for (const e of Ar().efeitos(it.ef)) { const n = Ar().contagem(r.mem, it, e, ev.alvo); if (n) floatDelta(e.q === 'mesmo' ? tokDe(ev.alvo) || t : t, 0, String(it.nome || 'Item').slice(0, 24) + ' ' + n + '/' + e.n, '#ffd24a', true); }
       if (r.sai.length) depois();
     } catch (e) { console.error(e); /* o item é um extra: nunca atrapalha o golpe */ }
   }
   // de: quem acertou; alvo: em quem; arma: o id da arma da ficha (null: foi uma habilidade)
   function acertou(de, alvo, arma) {
     if (aplicando || !de) return; ultimo.set(alvo, de.id);
-    evento(de, { q: 'acertar' }, alvo, l => l.filter(it => { const eh = Ru().pecaDoItem(it) === 'arma'; return !eh || (arma != null && String(it.id) === String(arma)); }));      // cada arma conta os golpes dela; o resto conta todos
+    // (lote 534) o golpe em área chega aqui uma vez por alvo, no mesmo instante: é um golpe só
+    const g = Date.now(); if (g - golpe[1] > 500 || golpe[2] !== de.id || golpe[3].has(alvo)) { golpe = [golpe[0] + 1, g, de.id, new Set()]; } golpe[3].add(alvo);
+    evento(de, { q: 'acertar', alvo, golpe: SES + golpe[0] }, alvo, l => l.filter(it => { const eh = Ru().pecaDoItem(it) === 'arma'; return !eh || (arma != null && String(it.id) === String(arma)); }));      // cada arma conta os golpes dela; o resto conta todos
   }
   function aoLive(op, inv) {
     if (!isGM() || aplicando || !inv || op.t !== 'upd' || op.c !== 'tokens' || !op.p.bars || !inv.p || !inv.p.bars) return;

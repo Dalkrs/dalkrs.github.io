@@ -33,6 +33,9 @@ const Interior = (() => {
     banhos: { n: 'Casa de banhos', salas: ['banhos', 'vestiario', 'banheiro'], min: 2, grande: 0.6 },
     enfermaria: { n: 'Enfermaria', salas: ['enfermaria', 'botica', 'quarto'], min: 2, grande: 0.6 },
     guilda: { n: 'Guilda', salas: ['salao', 'reuniao', 'escritorio', 'arsenal'], min: 3, grande: 0.5 },
+    // (lote 534) o corredor no meio, da porta ao fundo, e as portas dos dois lados (corr: 'q' quartos, 'a' apartamentos)
+    quartos: { n: 'Prédio de quartos', salas: ['corredor', 'quarto', 'banheiro'], min: 1, corr: 'q' },
+    apartamentos: { n: 'Prédio de apartamentos', salas: ['corredor', 'sala', 'quarto', 'cozinha', 'banheiro'], min: 1, corr: 'a' },
     // (lote 7, parte 4b) o navio: a planta vem do Navio (do tamanho do convés, com o porão e as cabines)
     navio: { n: 'Navio', salas: ['capitao', 'cabine', 'porao', 'alojamento', 'paiol'], min: 1, so: true, planta: o => Navio.planta(Object.assign({}, o, { tipo: 'navio' })) },
     // (lote 7, parte 4b) as moradias da tribo: a planta vem da Tribo (uma sala só, redonda nas tendas, nas iurtes e nos
@@ -103,7 +106,7 @@ const Interior = (() => {
   const TROCA = { oriental: { cadeira: 'almofada', vela: 'lanterna' }, desertico: { cadeira: 'almofada' }, anao: { vela: 'braseiro' } };
   const EXTRA = { nordico: { sala: 'fogueira', salao: 'fogueira', nobre: 'fogueira' }, elfico: { sala: 'flores', quarto: 'flores', salao: 'flores', nobre: 'flores' }, desertico: { sala: 'jarro', quarto: 'tapete' }, oriental: { sala: ['lanterna', 'tatame', 'bonsai'], quarto: ['tatame', 'biombo'], salao: ['lanterna', 'biombo'], nobre: ['lanterna', 'biombo', 'bonsai'] } };     // (lote 54: o tatame, o biombo e o bonsai)
   // o piso de cada tipo (pelo tipo do vilarejo que mais se parece)
-  const PISO_DE = { biblioteca: 'casa', magoTorre: 'casa', cadeia: 'ferraria', estabulo: 'armazem', banhos: 'capela', enfermaria: 'casa', guilda: 'taverna', apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
+  const PISO_DE = { quartos: 'taverna', apartamentos: 'casa', biblioteca: 'casa', magoTorre: 'casa', cadeia: 'ferraria', estabulo: 'armazem', banhos: 'capela', enfermaria: 'casa', guilda: 'taverna', apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
   const tipoValido = t => (PLANTAS[t] ? t : PLANTAS[DO_VILAREJO[t]] ? DO_VILAREJO[t] : 'casa');
   /* (lote 141) Os andares: as salas que o interior sabe mobiliar, os temas de cada andar e o da base secreta. */
   const TEMAS_CIMA = {
@@ -172,7 +175,7 @@ const Interior = (() => {
     let baixo = A;
     for (let n = 1; n <= N; n++) {
       let lista = PlantaAndares.salasDe(a, cat, n);
-      const corr = comCorredor(lista); if (corr) lista = ['corredor'].concat(lista);
+      const corr = PLANTAS[tipo].corr ? true : comCorredor(lista); if (PLANTAS[tipo].corr) lista = []; if (corr) lista = ['corredor'].concat(lista);
       const ex1 = { nivel: n, entra: baixo, semPorta: true, lista, corredor: corr, escadas: [esc(baixo, n - 1, n)] };
       let pn = gerar1(outro(300 + n), ex1);
       if (n < N) {
@@ -270,7 +273,43 @@ const Interior = (() => {
        lado ao outro do prédio; os quartos ficam dos dois lados, todos com a porta para o corredor. Sem lugar para o
        corredor (o prédio pequeno demais), divide como antes. */
     let feitoCorr = false;
-    if (ex && ex.corredor && !baseL) {
+    /* (lote 534) O PRÉDIO DE CORREDOR: a faixa de 2 quadrados sai da porta e vai até o fundo; dos dois lados, um quarto atrás
+       do outro, ou um apartamento (a sala na porta do corredor, a cozinha, o quarto e o banheiro atrás). É igual em todos os
+       andares, então a escada cai sempre no corredor. un: de que quarto ou apartamento a sala é (uma parede entre dois
+       vizinhos nunca tem porta). */
+    if (PL.corr && !(ex && (ex.subsolo || ex.base))) {
+      const emPe = lado === 'n' || lado === 's', LA = emPe ? W : H, CO = emPe ? H : W, c0 = clamp(Math.floor(LA / 2) - 1, 2, LA - 4), novas = [{ u: 0, v: c0, du: CO, dv: 2, papel: 'corredor' }];
+      let un = 0;
+      // uma fila de quartos ao longo de um corredor: de ini0 a fim0, encostada em base e indo para o lado dir, com dep de fundo
+      const fila = (eixo, ini0, fim0, base, dir, dep) => {
+        const C1 = fim0 - ini0; if (C1 < 3 || dep < 2) return;
+        const apto = PL.corr === 'a' && dep >= 5 && C1 >= 6, alvo = apto ? 8 : 4, menor = apto ? 6 : 3, k = clamp(Math.round(C1 / alvo), 1, Math.max(1, Math.floor(C1 / menor)));
+        // (na conta, f é a distância do corredor: 0 encosta nele)
+        const poe = (x, f, dx, df, papel, id) => { const y = dir < 0 ? base - f - df : base + f; novas.push(eixo === 'u' ? { u: x, v: y, du: dx, dv: df, papel, un: id } : { u: y, v: x, du: df, dv: dx, papel, un: id }); };
+        for (let j = 0, ini = ini0; j < k; j++) {
+          const fim = j === k - 1 ? fim0 : clamp(ini + Math.round((fim0 - ini) / (k - j)), ini + menor, fim0 - menor * (k - j - 1)), L1 = fim - ini, id = ++un, vira = j % 2 === 1, col = clamp(Math.round(L1 * 0.4), 3, L1 - 3), xa = vira ? ini + col : ini, xb = vira ? ini : ini + L1 - col;
+          if (apto && dep >= 6) {
+            const f = Math.ceil(dep / 2);
+            poe(xa, 0, L1 - col, f, 'sala', id); poe(xb, 0, col, f, 'cozinha', id); poe(xa, f, L1 - col, dep - f, 'quarto', id); poe(xb, f, col, dep - f, 'banheiro', id);
+          } else if (apto) { poe(xa, 0, L1 - col, dep, 'sala', id); poe(xb, 0, col, 2, 'banheiro', id); poe(xb, 2, col, dep - 2, 'quarto', id); }
+          else if (dep >= 7) { poe(ini, 0, L1, dep - 3, 'quarto', id); poe(ini, dep - 3, L1, 3, 'banheiro', id); }                    // o quarto com o banheiro dele
+          else poe(ini, 0, L1, dep, k > 2 && dir > 0 && j === k - 1 ? 'banheiro' : 'quarto', id);                                    // sem espaço: um banheiro para todos, no fundo
+          ini = fim;
+        }
+      };
+      for (const [base, dir, dep] of [[c0, -1, c0], [c0 + 2, 1, LA - c0 - 2]]) {
+        if (dep <= 10) { fila('u', 0, CO, base, dir, dep); continue; }
+        // o prédio muito largo: corredores de través saem do principal, e os quartos ficam dos dois lados deles
+        const kt = Math.max(1, Math.round(CO / 18)), v0 = dir < 0 ? 0 : base, v1 = dir < 0 ? base : base + dep;
+        for (let t = 0; t < kt; t++) {
+          const u0 = Math.round(CO * t / kt), u1 = Math.round(CO * (t + 1) / kt), um = u0 + Math.floor((u1 - u0) / 2) - 1;
+          novas.push({ u: um, v: v0, du: 2, dv: dep, papel: 'corredor' }); fila('v', v0, v1, um, -1, um - u0); fila('v', v0, v1, um + 2, 1, u1 - um - 2);
+        }
+      }
+      salas.splice(0, salas.length, ...novas.map(q => ({ x: emPe ? q.v : q.u, y: emPe ? q.u : q.v, w: emPe ? q.dv : q.du, h: emPe ? q.du : q.dv, papel: '', fixo: q.papel, un: q.un || 0 })));
+      lista0 = ['corredor']; feitoCorr = true;
+    }
+    if (!feitoCorr && ex && ex.corredor && !baseL) {
       const nR = Math.max(1, (lista0 ? lista0.length : n) - 1);
       fora: for (const horiz of W >= H ? [true, false] : [false, true]) {
         const L = horiz ? H : W, p0 = horiz ? entra[1] : entra[0], comp = horiz ? W : H;
@@ -376,16 +415,18 @@ const Interior = (() => {
     daBase.forEach((q, i) => { q.papel = baseL[Math.min(i, baseL.length - 1)]; });
     const lista = feitas.concat(daBase);
     lista.forEach(q => { q.moveis = []; });
+    // (lote 534) no prédio de corredor: do corredor só se entra na sala (ou no quarto) da frente; dentro, só entre cômodos do mesmo
+    const deCorr = (a, b) => { if (!a.un !== !b.un) { const q = a.un ? a : b; return q.papel === 'sala' || !lista.some(x => x.un === q.un && x.papel === 'sala') && (q.papel === 'quarto' || !lista.some(x => x.un === q.un && x.papel === 'quarto')); } return a.un === b.un; };
     // (lote 277) as portas de dentro: só onde faz sentido. Parte da sala da entrada e liga, uma a uma, a sala que melhor
     // sai de uma já ligada (pela PREF), pelo trecho de parede que elas dividem; a base só por uma porta (a secreta)
     {
       const segs = [];
-      for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) { const jt = junta(lista[i], lista[j]); if (jt) segs.push(Object.assign(jt, { a: i, b: j })); }
+      for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) { const jt = junta(lista[i], lista[j]); if (jt) segs.push(Object.assign(jt, { a: i, b: j }, PL.corr && feitoCorr && !deCorr(lista[i], lista[j]) ? { cega: true } : null)); }
       const lig = new Set([0]);
-      for (let volta = 0; lig.size < lista.length && volta < 60; volta++) {
+      for (let volta = 0; lig.size < lista.length && volta < 400; volta++) {
         let melhor = null;
         for (const sg of segs) {
-          if (sg.porta || lig.has(sg.a) === lig.has(sg.b)) continue;
+          if (sg.porta || sg.cega || lig.has(sg.a) === lig.has(sg.b)) continue;
           const f = lig.has(sg.a) ? sg.b : sg.a, pai = f === sg.a ? sg.b : sg.a, Q = lista[f], P2 = lista[pai];
           const nota = notaLig(Q.papel, P2.papel) + (sg.s1 - sg.s0 < 3 ? 5 : 0) + (!!Q.base !== !!P2.base ? 200 : 0);
           if (!melhor || nota < melhor.nota) melhor = { sg, f, nota };
