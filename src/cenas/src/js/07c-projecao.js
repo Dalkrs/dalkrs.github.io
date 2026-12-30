@@ -111,7 +111,7 @@ const Proj = (() => {
     o.notes = '';                                                     // anotações são só do mestre
     if (t.chefe && typeof Chefe !== 'undefined') o.chefe = Chefe.publico(t);      // (lote 413) o chefe: a Vida em gomos (e o roteiro fica com o mestre)
     delete o.fso; delete o.fe; delete o.resF; delete o.resM;          // (lote 491) de onde veio o tipo de sangramento
-    delete o.pov; delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
+    delete o.pov; delete o.efc; delete o.rg;                                                      // (lote 489) de que grupo do plano da região ele é
     delete o.cena; delete o.gera; delete o.pisar;                     // (lote 7) aonde o objeto leva, também
     if (o.armd && Armadilhas.armada(t)) { o.armd = { de: o.armd.de, dono: o.armd.dono, lj: o.armd.lj, q: o.armd.q }; delete o.atr; } else delete o.armd;      // (lote 432) o que a armadilha faz, só o mestre sabe
     if (o.acoes && !t.owner) delete o.acoes;                          // (lote 432) as ações do monstro também
@@ -157,7 +157,7 @@ const Proj = (() => {
     return o;
   }
   // Porta secreta: para os jogadores é uma parede comum.
-  const paredePublica = w => (w.secret ? { id: w.id, k: 'wall', x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, open: false, locked: false, secret: false } : w.fech ? Object.assign({}, w, { fech: undefined }) : w);      // (lote 121: o nível da fechadura é do mestre)
+  const paredePublica = w => (w.secret ? { id: w.id, k: 'wall', x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, open: false, locked: false, secret: false } : w.fech || w.efc ? Object.assign({}, w, { fech: undefined, efc: undefined }) : w);      // (lote 121: o nível da fechadura é do mestre)
   function turnoPublico(sc, fora, nomes) {
     const tn = sc.turn || {};
     if (!sc.perms || !sc.perms.turnos || !Array.isArray(tn.list)) return { on: false, round: 1, cur: null, list: [] };

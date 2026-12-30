@@ -2409,6 +2409,9 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .cdd-perto { display: grid; } .cdd-pcv { width: 100%; border-radius: 6px; image-rendering: auto; } .cdd-anda { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 10px; background: color-mix(in srgb, var(--scrim) 40%, #0b0d14 60%); color: #fff; } .cdd-anda b { font: 600 26px var(--display); } .cdd-tr { width: 320px; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, .2); } .cdd-tr i { display: block; width: 0; height: 100%; background: var(--lamp); }
 .modal.cdd-mapa-modal { width: min(1100px, 100%); } .cdd-mapa-modal .cdd-cx { height: min(66vh, 640px); } .cdd-mapa-modal .cdd-mapa { cursor: default; } .cdd-topo { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 800px) { .cdd-meio { grid-template-columns: 1fr; grid-template-rows: 42% 1fr; } }
+/* (lote 537) os efeitos da cidade */
+.cdd-ef i { width: 16px; height: 16px; background: #b478f4; transform: none; clip-path: polygon(58% 0, 12% 56%, 44% 56%, 34% 100%, 88% 38%, 54% 38%); outline: 0; border: 0; } .cdd-ef { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); } .cdd-ef b { display: block; margin-top: 1px; } .cdd-ef.on b { background: var(--lamp); color: var(--on-lamp); } .cdd-ef.lig i { background: #ff7a5a; }
+.cde { position: absolute; left: 12px; top: 12px; z-index: 32; width: 290px; max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto; display: grid; gap: 8px; font-size: 16px; } .cde-p, .cde-l { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); } .cde-p { border-color: var(--lamp); } .cde small { color: var(--fg-2); font-size: 14px; } .cde p { margin: 4px 0 0; line-height: 1.35; } .cde-p > b { display: block; font: 600 21px/1.15 var(--display); margin: 2px 0; } .cde-se { font-style: italic; } .cde-bs, .cde-x { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } .cde-bs .rgv-b { min-height: 40px; flex: 1; white-space: nowrap; } .cde-i + .cde-i { border-top: 1px solid var(--line); } .cde-i { padding: 7px 0; } .cde-n { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .cde .rgv-b.q { min-height: 32px; padding: 3px 10px; font-size: 15px; } .cde .rgv-b.on { border-color: #82a03a; background: #82a03a33; }
 </style>
 </head>
 <body>
@@ -2472,10 +2475,10 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 <script src="js/base.js?v=be2dbc0fb3"></script>
 <script src="js/arte.js?v=eb0c75638d"></script>
-<script src="js/mapa.js?v=3613173612"></script>
+<script src="js/mapa.js?v=a88c38213e"></script>
 <script src="js/telas.js?v=6f71215cdb"></script>
-<script src="js/jogo.js?v=00e012c18d"></script>
-<script src="js/golpes.js?v=32ce082d88"></script>
-<script src="js/inicio.js?v=247b07ba85"></script>
+<script src="js/jogo.js?v=8a44d762f6"></script>
+<script src="js/golpes.js?v=dfc358b434"></script>
+<script src="js/inicio.js?v=7a88f44855"></script>
 </body>
 </html>

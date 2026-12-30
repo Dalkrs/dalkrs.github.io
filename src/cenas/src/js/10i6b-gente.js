@@ -7,7 +7,7 @@
    --------------------------------------------------------------- */
 const Gente = (() => {
   // [o nome à vista, a cor do token]
-  const T = { morador: ['Morador', '#7a5a3e'], moradora: ['Moradora', '#8a4f68'], crianca: ['Criança', '#c08a3a'], pobre: ['Mendigo', '#5c5246'], nobre: ['Nobre', '#5a2f7a'], mercador: ['Mercador', '#a0702c'], carga: ['Carregador', '#6d5a48'], guarda: ['Guarda', '#566074'], monge: ['Sacerdote', '#a89868'], sabio: ['Estudioso', '#34508a'], marujo: ['Marujo', '#3f6f8f'], noite: ['Artista da noite', '#a02a48'], tecnico: ['Magitécnico', '#3a6a72'], artesao: ['Artesão', '#8a4a2a'] };
+  const T = { morador: ['Morador', '#7a5a3e'], moradora: ['Moradora', '#8a4f68'], crianca: ['Criança', '#c08a3a'], pobre: ['Mendigo', '#5c5246'], nobre: ['Nobre', '#5a2f7a'], mercador: ['Mercador', '#a0702c'], carga: ['Carregador', '#6d5a48'], guarda: ['Guarda', '#566074'], monge: ['Sacerdote', '#a89868'], sabio: ['Estudioso', '#34508a'], marujo: ['Marujo', '#3f6f8f'], noite: ['Artista da noite', '#a02a48'], tecnico: ['Magitécnico', '#3a6a72'], artesao: ['Artesão', '#8a4a2a'], musico: ['Músico', '#7a3f8f'] };
   // [quantas pessoas por parte da cidade, quem são (repetido: aparece mais)]
   const DE = {
     residencial: [6, ['morador', 'moradora', 'morador', 'moradora', 'crianca', 'carga']], centro: [8, ['morador', 'moradora', 'nobre', 'mercador', 'guarda', 'sabio']], nobre: [5, ['nobre', 'nobre', 'guarda', 'moradora']], pobre: [7, ['pobre', 'morador', 'crianca', 'pobre', 'moradora']], comercial: [8, ['mercador', 'morador', 'moradora', 'carga', 'guarda']], predios: [6, ['morador', 'moradora', 'crianca', 'carga']],

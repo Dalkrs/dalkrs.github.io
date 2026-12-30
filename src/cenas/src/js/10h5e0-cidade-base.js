@@ -51,7 +51,9 @@ const CidadeBase = (() => {
   const rioEm = (P, v) => { const m = P.rio === 'lo' ? H : W, f = hsh(3, 5, P.seed) * 6.28; return (P.rl + 0.5) * m - (P.rio === 'lo' ? 1 : 0) + 5.5 * Math.sin(v / 61 + f) + 2.2 * Math.sin(v / 23 + f * 2) + 0.7 * Math.sin(v / 9 + f); };
   const temRio = (P, i) => { if (!P.rio) return false; const [x, y] = xy(P, i); return P.rio === 'lo' ? y + (P.y0 || 0) === P.rl : x + (P.x0 || 0) === P.rl; };
   const nome = (P, i) => (P.no && P.no[i]) || (BAI[P.b[i]] ? (/^(D[aeo]s? |Em )/.test(BAI[P.b[i]][0]) ? 'Bairro ' + BAI[P.b[i]][0].toLowerCase().replace(/^em /, 'em ') : { centro: 'Centro', jardins: 'Jardins', cemiterio: 'Cemitério', predios: 'Bairro dos prédios' }[P.b[i]] || 'Bairro ' + BAI[P.b[i]][0].toLowerCase()) : 'Parte ' + (i + 1));
-  const novo = o => Object.assign({ v: 1, n: '', seed: 1 + Math.floor(Math.random() * 2147480000), W: 5, H: 4, te: 'campo', es: 'comum', b: [], mu: 1, po: [], rio: 'lo', rl: 2, mar: '', se: {}, lu: [], no: {}, sd: {}, vi: 'normal', tam: 0, ini: 0, vs: [], prox: 1 }, o);
+  const novo = o => Object.assign({ v: 1, n: '', seed: 1 + Math.floor(Math.random() * 2147480000), W: 5, H: 4, te: 'campo', es: 'comum', b: [], mu: 1, po: [], rio: 'lo', rl: 2, mar: '', se: {}, lu: [], no: {}, sd: {}, vi: 'normal', tam: 0, ini: 0, vs: [], ef: [], prox: 1 }, o);
+  // o bairro de uma parte: as partes do mesmo tipo que encostam nela (e nas outras)
+  function bairroDe(P, i) { const t = P.b[i], v = new Set([i]), f = [i]; for (let n = 0; n < f.length; n++) for (const l of LADOS) { const j = viz(P, f[n], l); if (j != null && !v.has(j) && P.b[j] === t) { v.add(j); f.push(j); } } return f; }
   /* o "Monte para mim": espalha os bairros (cada um cresce em volta de um ponto), põe a muralha, os portões e os lugares de cada tipo.
      de: só os bairros; os lugares que o mestre pôs ficam */
   function enche(P) {
@@ -65,7 +67,7 @@ const CidadeBase = (() => {
     const TETO = { centro: 7, nobre: 9, templo: 4, prisao: 2, luz: 4, ruinas: 5, cemiterio: 3, militar: 7, magitec: 6, academico: 6, porto: 9, jardins: 6 }, f = Math.max(0.35, N / 130), comum = pts.filter(p => /^(residencial|pobre|comercial|artesaos|predios)$/.test(p.t));
     for (const t in TETO) { const m = Math.max(1, Math.round(TETO[t] * f)), l = P.b.map((k, i) => i).filter(i => P.b[i] === t), d = i => { const [x, y] = xy(P, i); return Math.min(...pts.filter(p => p.t === t).map(p => Math.hypot(p.x - x, p.y - y))); }; l.sort((a, b) => d(a) - d(b) || a - b); for (const i of l.slice(m)) { const [x, y] = xy(P, i); P.b[i] = comum.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) / a.p - Math.hypot(b.x - x, b.y - y) / b.p)[0].t; } }
     const meio = Math.round(cy) * P.W + Math.round(cx); P.b[meio] = 'centro'; if (!P.b.includes('comercial')) P.b[meio + 1] = 'comercial';
-    P.no = {}; P.se = {}; P.sd = {}; portoes(P); lugares(P); return P;
+    P.no = {}; P.se = {}; P.sd = {}; portoes(P); lugares(P); efeitos(P); return P;
   }
   // os portões: um por lado que dá para fora (menos o do mar), perto do meio
   function portoes(P) {
@@ -79,11 +81,15 @@ const CidadeBase = (() => {
       DELE[t].forEach((k, n) => { const c = l[n]; if (c != null && !P.lu.some(z => z.c === c)) P.lu.push({ id: 'l' + P.prox++, c, k, no: '', se: '' }); }); }
     return P;
   }
-  const arruma = { portoes, lugares };
+  // (lote 537) o efeito que cada tipo de bairro já traz: um só, no maior bairro daquele tipo; o que o mestre pôs fica
+  function efeitos(P) {
+    P.ef = (P.ef || []).filter(e => e.meu); const D = CidadeEfeitos.DO_BAIRRO; for (const t of Object.keys(D)) { let m = null; const visto = new Set(); P.b.forEach((k, i) => { if (k !== t || visto.has(i)) return; const l = bairroDe(P, i); l.forEach(j => visto.add(j)); if (!m || l.length > m.length) m = l; }); if (m && !P.ef.some(e => m.includes(e.c))) P.ef.push({ id: 'e' + P.prox++, k: D[t], c: m[Math.floor(m.length / 2)] }); } return P;
+  }
+  const arruma = { portoes, lugares, efeitos };
   // o plano que chega de fora: só o que se entende
   function limpa(P) {
     const ob = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); if (!P || typeof P !== 'object' || P.v !== 1 || !(P.W >= 1 && P.W <= 16 && P.H >= 1 && P.H <= 16) || !Array.isArray(P.b) || P.b.length !== P.W * P.H) return undefined;
-    const N = P.W * P.H, um = i => Number.isInteger(i) && i >= 0 && i < N; P.b = P.b.map(k => (BAI[k] ? k : 'residencial')); for (const k of ['se', 'no', 'sd']) P[k] = ob(P[k]); for (const k of Object.keys(P.se)) if (!SEP[P.se[k]]) delete P.se[k];
+    const N = P.W * P.H, um = i => Number.isInteger(i) && i >= 0 && i < N; P.ef = (Array.isArray(P.ef) ? P.ef : []).filter(e => e && typeof e === 'object' && typeof e.id === 'string' && um(e.c) && typeof e.k === 'string').slice(0, 120); if (P.tira !== undefined && !Array.isArray(P.tira)) delete P.tira; P.b = P.b.map(k => (BAI[k] ? k : 'residencial')); for (const k of ['se', 'no', 'sd']) P[k] = ob(P[k]); for (const k of Object.keys(P.se)) if (!SEP[P.se[k]]) delete P.se[k];
     P.lu = (Array.isArray(P.lu) ? P.lu : []).filter(x => x && um(x.c) && LUG[x.k]).slice(0, 200); P.po = (Array.isArray(P.po) ? P.po : []).filter(s => /^\d+[nslo]$/.test(s)); P.vs = (Array.isArray(P.vs) ? P.vs : []).filter(um); if (!um(P.ini)) P.ini = 0; if (!TERRENOS[P.te]) P.te = 'campo'; P.n = String(P.n || 'Cidade').slice(0, 60); return P;
   }
   // o mapa que os jogadores recebem: só as partes por onde passaram; sem o tamanho, nem o número de partes vai junto
@@ -119,5 +125,5 @@ const CidadeBase = (() => {
     o = o || {}; cv.width = P.W * TW; cv.height = P.H * TH; const g = cv.getContext('2d'); for (let i = 0; i < P.b.length; i++) { const X = (i % P.W) * TW, Y = ((i / P.W) | 0) * TH; if (!o.sabe || o.sabe.has(i)) tile(g, P, i, X, Y); else { tile(g, P, i, X, Y); g.fillStyle = 'rgba(10,12,18,.42)'; g.fillRect(X, Y, TW, TH); } }
     return cv;
   }
-  return { W, H, TW, TH, TAM, BAI, SEP, LUG, TERRENOS, LADOS, OPOSTO, PASSO, hsh, em, xy, viz, avX, avY, ruaV, ruaH, chave, auto, lado, rioEm, temRio, nome, novo, limpa, publico, limpaPub, desenha, enche, arruma };
+  return { W, H, TW, TH, TAM, BAI, SEP, LUG, TERRENOS, LADOS, OPOSTO, PASSO, hsh, em, xy, viz, avX, avY, ruaV, ruaH, chave, auto, lado, rioEm, temRio, nome, novo, limpa, publico, limpaPub, desenha, enche, arruma, bairroDe };
 })();

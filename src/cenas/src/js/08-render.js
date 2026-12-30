@@ -2243,6 +2243,7 @@ const Render = (() => {
     if (mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));      // (lote 282: 16 pontos por quadrado, gotas finas; 286: não dentro das construções)
 
     layer(c => drawUpper(c, sc, px, t));
+    if (sc.gm) CidadeEfeitos.desenhar(ctx, sc);      // (lote 537) o ladrão marcado, só para o mestre
     if (motion()) { try { layer(c => luzViva(c, sc, t, 'ar', vo)); } catch (e) { console.error(e); } }      // (lote 405) a poeira na luz e o contorno aceso
     // (lote 403) os telhados das casas abertas: por cima dos tokens; somem quando um token de jogador entra (o mestre vê meio
     // transparente). Para o jogador com névoa, o telhado de uma casa que ele vê por fora fica por cima da névoa.
