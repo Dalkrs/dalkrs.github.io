@@ -374,6 +374,8 @@
     else if (f) { o.f = f; o.r = int(x.r, 1, LIM.r, 1); }
     if (m === 'volta' || f) { o.q = de(QUEM, x.q, 'i'); const mx = int(x.mx, 0, 20, 0); if (mx) o.mx = mx; }
     const d = int(x.d, 0, 5, 0), cu = int(x.cu, 0, 5, 0); if (d) o.d = d; if (cu) o.cu = cu;
+    // (lote 533) a sorte: antes de acontecer, precisa tirar n ou mais num dado de d lados
+    if (ehObj(x.dd)) { const l = [4, 6, 8, 10, 12, 20, 100].includes(+x.dd.d) ? +x.dd.d : 20; o.dd = { d: l, n: int(x.dd.n, 2, l, Math.ceil(l / 2) + 1) }; }
     // (lote 412) a sobrevida: k 'n' (um número) ou 'p' (% da Vida máxima de quem recebe), em quem ('si', 'alvos', 'ambos')
     // e quanto dura (0: até acabar; -1: até o fim do combate; 1 a 20: rodadas)
     if (ehObj(x.sv)) { const k = x.sv.k === 'p' ? 'p' : 'n'; o.sv = { k, v: int(x.sv.v, 1, k === 'p' ? 100 : 9999, 10), em: ['si', 'alvos', 'ambos'].includes(x.sv.em) ? x.sv.em : 'si', dur: int(x.sv.dur, -1, LIM.t, 0) }; }
@@ -647,6 +649,21 @@
   // (lote 434) a corrente em texto
   const cadTxt = k => 'pula para ' + (k.n >= 12 ? 'até 12' : 'mais ' + k.n) + (k.d > 1 ? ' (até ' + k.d + ' de distância)' : ' (ao lado)') + (k.p === 1 ? ', com 1 tier a menos' : k.p === 2 ? ', perdendo 1 tier por pulo' : '') + (k.ch ? (k.ch === 1 ? ', o primeiro' : ', os ' + k.ch + ' primeiros') + ' com o dano cheio' : '') + (k.pa ? ', até alguém se esquivar' : '');
   // um resumo curto do que ela faz (para a lista e a prévia)
+  /* (lote 533) o que falta (ou parece errado) numa habilidade → [[passo do criador, a frase]]. Serve ao criador (o que fica
+     amarelo) e à lista "O que falta" do mestre. Só o que atrapalha o jogo: o que é opcional não entra. */
+  function faltas(h) {
+    const o = [], sp = h.sp || {}, t = String(h.desc || ''), nada = !sp.d && !sp.cu && !(sp.c || []).length && !sp.mv && !sp.z && !sp.inv && !sp.il && !sp.ex && !sp.tf && !sp.sv && !sp.arm && !sp.arr && !sp.ge && !sp.lp && !(sp.tira || []).length, area = sp.m === 'volta' || !!sp.f;
+    if (!String(h.nome || '').trim()) o.push(['nome', 'Falta o nome']);
+    if (h.rasc) o.push(['nome', 'Ainda é um rascunho']);
+    if ((h.cat === 'classe' || h.cat === 'raca') && !h.vin && !h.cj) o.push(['dono', 'Falta dizer de quem é']);
+    if (!t.trim() && nada && !h.ct && !h.cj && !h.nt) o.push(['faz', 'Falta dizer o que ela faz']);
+    if (sp.d && !h.td) o.push(['faz', 'O dano não tem tipo (Força, Canalização ou Híbrida)']);
+    if (!sp.d && !sp.inv && !sp.arm && !sp.ge && !sp.tf && !sp.z && /\b(causa|causando|d[áa]|leva|sofre)\b[^.]{0,30}\bdano\b/i.test(t) && !/(reduz|aumenta|menos|diminui|absorve|imune|metade|protege)[^.]{0,40}dano/i.test(t)) o.push(['faz', 'O texto fala em dano, mas o dano não está marcado']);
+    if (sp.d && sp.m === 'si' && !area && !sp.ge) o.push(['onde', 'O dano está caindo em quem usa']);
+    if (sp.d && area && sp.q === 'a') o.push(['onde', 'O dano da área está nos aliados']);
+    if (sp.cu && !sp.d && area && sp.q === 'i') o.push(['onde', 'A cura da área está nos inimigos']);
+    return o;
+  }
   function resumo(h, g, od) {
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
     if (h.nt) p.push('Notas: ' + h.nt.map(k => NOTA_NOME[k]).join(', '));      // (lote 505)
@@ -658,6 +675,7 @@
       const mira = (MIRAS.find(x => x[0] === sp.m) || [])[1] || '';
       p.push((sp.tg ? { c: 'O cenário', d: 'Personagem ou cenário', l: 'Qualquer ponto' }[sp.tg] : mira) + (sp.al ? ' (até ' + sp.al + ')' : ''));
       if (sp.f || sp.m === 'volta') p.push(((FORMAS.find(x => x[0] === sp.f) || [])[1] || 'Círculo') + ' de ' + sp.r + ' · ' + ((QUEM.find(x => x[0] === sp.q) || [])[1] || '').toLowerCase() + (sp.mx ? ' (até ' + sp.mx + ')' : ''));
+      if (sp.dd) p.push('1d' + sp.dd.d + ': ' + sp.dd.n + ' ou mais');
       if (sp.d) p.push('Dano tier ' + ROM[sp.d]);
       if (sp.cad) p.push(cadTxt(sp.cad));
       if (sp.cu) p.push('Cura tier ' + ROM[sp.cu]);
@@ -865,7 +883,7 @@
     caixa.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-hfav]')) toque(e); }, true);
     hfAplicar(caixa, f);
   }
-  const API = { GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, valorAtr, herdados, ATR5, ATRI, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
+  const API = { faltas, GOLPES, TEMAS_DOM, golpeDe, golpeTxt, cadTxt, CHEGADAS, ARREMESSOS, arrTxt, ARMADILHAS, LIM_ACOES, normAcoes, tipoAcao, armTxt, valorAtr, herdados, ATR5, ATRI, ATK_TIPOS, svTxt, invAtrTxt, ESPECIAIS, SEM_TURNOS, normCusto, custoTxt, TOQUES, toqueAuto, RECARGAS, GATILHOS, REGUA, normRegua, danoPrevisto, semaforo, ICONES, ICONE_NOME, iconeSvg, MODELOS, descAuto, textoRecarga, ANIMS, animAuto, recDe, recLivre, recUsar, recDescanso, reqOk, comboAtivo, textoCombo, ELEMS, TDS, COR_PROIBIDA, GRAUS, TIPOS, CATS, MIRAS, FORMAS, QUEM, MOVER, TESTES, ROM, LIM, EFEITOS, CONDS, ZONAS,
     norm, normOdSp, spDoOd, hfFavs, hfAlternar, hfChave, hfDados, hfAttrs, hfPassa, hfEstrela, filtroHTML, hfAplicar, hfLigar, grupoDoEspecial, HF_TIPOS, HF_ORIGENS, HF_GRUPOS, lista, molde, normBib, copia, prog, grauDe, proximo, temOd, somaMais, efetiva, usar, bonus, descanso, odCheio, odPor, NG, normConds, efeitos, resumo };
   (root.TC || (root.TC = {})).habilidades = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

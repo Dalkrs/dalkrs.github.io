@@ -92,7 +92,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/barras-painel.js?v=36"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
   echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
-  echo '<script src="../tc/habilidades.js?v=55"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
+  echo '<script src="../tc/habilidades.js?v=56"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
   echo '<script src="../tc/arsenal.js?v=1"></script>'            # (lote 532) o que os itens fazem
   echo '<script src="../tc/balanca.js?v=2"></script>'           # (lote 507) o que cada habilidade rende
   echo '<script src="../tc/musica.js?v=5"></script>'            # (lote 505) as notas do bardo

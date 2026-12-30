@@ -2170,6 +2170,15 @@ button.rsn:hover{border-color:var(--line-2);background:var(--campo)}
 .wz-abrir:hover{background:rgba(217,164,65,.1)}.wz-abrir.od{border-color:#e05c5c}
 .wz-final .hb-card{border-color:var(--brass,#d9a441)}
 .wz-pe button{min-width:110px}
+/* (lote 533) o que falta */
+.flt h2{font-size:26px;margin:0 0 6px}.flt-n{margin:0 0 10px;color:var(--ink-soft);font-size:15px}.flt-d{font-size:18px;margin:0 0 16px}.flt-b{width:100%;min-height:56px;font-size:20px;font-weight:700;margin-bottom:14px}.flt-ok{font-size:22px;font-weight:700}
+.flt-abre{background:#f2c14e;color:#241a02;border-color:#f2c14e;font-weight:700;min-height:42px;font-size:16px}.flt-abre b{margin-left:4px}.ar-gente .flt-abre{width:100%;margin-bottom:8px}
+/* (lote 533) o criador de habilidades com tudo numa tela */
+.wz.lista .wz-passos{display:none}.wz-lista{overflow:auto}
+.wz-tela .wz.lista .wz-meio{grid-template-columns:250px minmax(0,1fr) 250px}
+.wz-sech{display:block;width:100%;min-height:58px;padding:7px 12px;margin-bottom:5px;border:2px solid var(--line);border-radius:8px;background:var(--campo);text-align:left;color:inherit}.wz-sech b{display:block;font-size:17px}.wz-sech span{display:block;color:var(--ink-2);font-size:14px;line-height:1.25}
+.wz-sech:hover{border-color:var(--brass-luz,#e8c27a)}.wz-sech.falta{border-color:#f2c14e}.wz-sech.falta span{color:#f2c14e;font-weight:700}:root[data-claro] .wz-sech.falta span{color:#7a5200}.wz-sech.on{border-color:var(--brass,#d9a441);background:rgba(217,164,65,.16)}
+@media(max-width:900px){.wz-tela .wz.lista .wz-meio{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.wz-lista{display:flex;gap:5px}.wz-lista .wz-sech{min-width:140px}.wz.lista .wz-lado{display:none}}
 /* (lote 532) Preparar → Arsenal, a Forja e o aviso de nível */
 html.modo-arsenal #topbar, html.modo-arsenal #tab-fichas, html.modo-arsenal #tab-mesa, html.modo-arsenal #tab-eventos{display:none!important}
 html.modo-arsenal #tab-oficina{display:block!important;padding:0;max-width:none}
@@ -2370,13 +2379,14 @@ html.modo-hab #tab-oficina{display:block!important}
 <script src="../tc/ferimentos.js?v=2"></script>
 <script src="../tc/musica.js?v=5"></script>
 <script src="../tc/cartas.js?v=4"></script>
-<script src="../tc/habilidades.js?v=55"></script>
+<script src="../tc/habilidades.js?v=56"></script>
 <script src="../tc/arsenal.js?v=1"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/balanca.js?v=2"></script>
-<script src="habilidades.js?v=57"></script>
-<script src="arsenal.js?v=1"></script>
+<script src="habilidades.js?v=58"></script>
+<script src="arsenal.js?v=2"></script>
+<script src="falta.js?v=1"></script>
 <script src="cartas.js?v=2"></script>
 <script src="balanca.js?v=2"></script>
 <script src="../tc/lembretes-passos.js?v=2"></script>

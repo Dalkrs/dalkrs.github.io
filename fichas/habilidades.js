@@ -312,6 +312,7 @@ window.FichasHabs = (() => {
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
       d: sp0.d || 1, cu: sp0.cu || 1, c: (sp0.c || []).map(c => c.slice()),
+      dd: sp0.dd ? Object.assign({}, sp0.dd) : null,      // (lote 533)
       cad: sp0.cad ? Object.assign({}, sp0.cad) : null,      // (lote 434)
       mv: sp0.mv ? { k: sp0.mv.k, d: sp0.mv.d } : { k: 'empurra', d: 2 },
       z: sp0.z ? JSON.parse(JSON.stringify(sp0.z)) : { fx: 'fogo', t: 3 },      // (lote 331: o raio e o crescer)
@@ -337,6 +338,7 @@ window.FichasHabs = (() => {
 
     function ler() {
       const s = { m: st.m, al: st.al, f: st.m === 'volta' ? '' : st.f, r: st.r, q: st.q, mx: st.mx };
+      if (st.dd) s.dd = { d: st.dd.d, n: st.dd.n };      // (lote 533) a sorte
       if (st.ef.has('dano')) s.d = st.d;
       if (st.ef.has('cura')) s.cu = st.cu;
       if (st.ef.has('cond')) s.c = st.c.filter(c => c[0]).map(c => [c[0], c[1], c[2] || null, c[3]].concat(c[5] > 1 ? ['', c[5]] : []));
@@ -920,7 +922,7 @@ window.FichasHabs = (() => {
     const { m, fechar, guardar } = ex.janela((ACAO ? 'Ação da invocação — ' : '') + (h0 ? 'Editar: ' + (h.nome || 'habilidade') : ACAO ? 'nova armadilha ou habilidade' : 'Nova habilidade'), `
       <div class="wz">
         <ol class="wz-passos" role="tablist" aria-label="Os passos"></ol>
-        <div class="wz-meio"><div class="wz-corpo" data-wzcorpo></div>
+        <div class="wz-meio"><nav class="wz-lista" data-wzl hidden aria-label="Tudo dela"></nav><div class="wz-corpo" data-wzcorpo></div>
           <aside class="wz-lado" aria-label="Como ela está ficando"><span class="eyebrow">Como está ficando</span><div data-wzprev></div><div data-hex></div>
             <div class="wz-leg"><i class="eu"></i>quem usa <i class="ini"></i>inimigos <i class="ali"></i>aliados <i class="tod"></i>todos</div></aside></div>
         <p class="hint itjerro" data-herro hidden></p>
@@ -928,20 +930,43 @@ window.FichasHabs = (() => {
           ${h0 ? '<button type="button" data-hok2>Salvar já</button>' : ''}<button type="button" class="primary" data-wzvai>Próximo →</button></span></div>
       </div>`, 860);
     telaToda(m);      // (lote 525)
-    const v = s => q(m, s);
+    const v = s => q(m, s), bModo = document.createElement('button'); bModo.type = 'button'; bModo.className = 'mini'; bModo.dataset.wzmodo = '1'; bModo.style.marginLeft = 'auto'; { const y = q(m, '[data-cheia]') || q(m, '[data-jx]'); if (y) { y.style.marginLeft = '0'; y.before(bModo); } }
 
     function pintarLado() {
-      const x = Hh.norm(ler());
+      const x = Hh.norm(ler()); if (emLista) pintarLista();
       v('[data-wzprev]').innerHTML = (st.ct ? `<div class="ct-prev">${Ca.html(st.ct, { px: 120 })}</div>` : st.cj && st.cj.l.length ? `<div class="ct-prev">${st.cj.l.map(y => Ca.html(y, { px: 56 })).join('')}</div>` : '') + `<div class="wz-mini"><b>${e(x.nome || 'Sem nome')}</b><div>${chips(x)}</div><div class="hb-rs">${e(Hh.resumo(x, 0) || 'só o texto, nada no mapa')}</div></div>`;
       Ca.hidratar(v('[data-wzprev]'));
       const ods = odAberto && Object.keys(st.od.sp).length ? Hh.efetiva(x, 4, true).sp : null;
       v('[data-hex]').innerHTML = hexSvg(x.sp, corDe(x.sp)) + (ods ? `<span class="eyebrow" style="display:block;margin-top:6px">No Overdrive</span>${hexSvg(ods, corDe(ods))}` : '');
     }
+    /* (lote 533) TUDO NUMA TELA: à esquerda, a lista de tudo o que ela tem, com o que já foi escolhido; no meio,
+       a parte clicada; à direita, como está ficando. O que falta fica amarelo. "Um passo por vez" volta ao jeito de antes (lembrado no aparelho). */
+    const K_LISTA = 'tinycats:hab-lista', deTeste = (() => { try { return localStorage.getItem('tinycats:testes-ficha-editar') === '1'; } catch (_) { return false; } })();
+    let emLista = (() => { try { const l = localStorage.getItem(K_LISTA); return l ? l === '1' : !deTeste; } catch (_) { return !deTeste; } })();
+    const sorteHtml = () => (ACAO ? '' : pergunta('Precisa de sorte para acontecer?', 'Na hora, o mestre rola o dado antes de aplicar.') + `<div class="wz-chips">${card('dd', '0', 'Não', '', !st.dd)}${card('dd', '1', 'Sim, rola um dado', '', !!st.dd)}</div>` + (st.dd ? `<div class="wz-chips">${[6, 10, 12, 20, 100].map(n => card('ddd', String(n), '1d' + n, '', st.dd.d === n)).join('')}</div><div class="wz-linha">${passoNum('ddn', st.dd.n, 2, st.dd.d, 'ou mais: dá certo')}</div>` : ''));
+    function resumoDoPasso(k, x) {
+      const sp = x.sp || {}, R = R_(), T = Hh.resumo(x, 0);
+      if (k === 'nome') return [x.nome, x.tipo !== 'Ativo' ? x.tipo : '', (Hh.TDS.find(t => t[0] === x.td) || [])[1], x.el && R && R.ELEM_INFO[x.el] && R.ELEM_INFO[x.el].nome].filter(Boolean).join(' · ');
+      if (k === 'dono') return x.vin || (x.cat === 'livre' ? 'De ninguém' : '');
+      if (k === 'faz') return [sp.d ? 'Dano tier ' + Hh.ROM[sp.d] : '', sp.cu ? 'Cura tier ' + Hh.ROM[sp.cu] : '', ...(sp.c || []).map(c => (Hh.CONDS.find(y => y[0] === c[0]) || [])[1]), sp.sv ? 'Sobrevida' : '', sp.z ? 'Zona' : '', sp.inv ? 'Invocação' : '', sp.tf ? 'Transformação' : '', sp.mv ? 'Move' : '', sp.ex ? 'Efeito especial' : '', sp.arm ? 'Armadilha' : '', sp.arr ? 'Arremesso' : '', sp.ge ? 'Golpe especial' : ''].filter(Boolean).join(' · ') || (x.desc ? 'Só o texto' : '');
+      if (k === 'onde') return T.split(' · ').filter(y => /^(Em você|Você|Um alvo|Alvo|Ponto|Um lugar|Em volta|O cenário|Personagem|Qualquer|Círculo|Linha|Cone|Quadrado|Cruz|Anel)/i.test(y)).slice(0, 2).join(' · ') || ((Hh.MIRAS || []).find(y => y[0] === sp.m) || [])[1] || '';
+      if (k === 'custo') return [x.custo ? T.split(' · ')[x.nt ? 1 : 0] : 'Sem custo', sp.dd ? '1d' + sp.dd.d + ': ' + sp.dd.n + ' ou mais' : ''].filter(Boolean).join(' · ');
+      if (k === 'graus') { const n = (x.graus || []).filter(g => g.txt || g.mais || g.sp).length; return n || x.od ? [n ? n + (n === 1 ? ' grau escrito' : ' graus escritos') : '', x.od ? 'Overdrive' : ''].filter(Boolean).join(' · ') : 'Nenhum (opcional)'; }
+      return '';
+    }
+    function pintarLista() {
+      const x = Hh.norm(ler()), F = Hh.faltas(Object.assign({}, x, { rasc: false })), h1 = PS.map(([pk, n], i) => {
+        const f = F.filter(y => y[0] === pk && !(ACAO && pk === 'dono')), on = i === passo, novo = !vistos.has(pk) && !h0;
+        return `<button type="button" class="wz-sech${on ? ' on' : ''}${f.length && !novo ? ' falta' : ''}" data-ir="${i}" aria-current="${on ? 'step' : 'false'}"><b>${n}</b><span>${f.length && !novo ? e(f[0][1]) : e(novo && pk !== 'graus' ? '' : resumoDoPasso(pk, x))}</span></button>`;
+      }).join('');
+      v('[data-wzl]').innerHTML = h1;
+    }
     function pintar(focar) {
       { const agora = PS[passo][0]; PS = passosDeAgora(); passo = Math.max(0, PS.findIndex(x => x[0] === agora)); }
       const k = PS[passo][0];
       v('.wz-passos').innerHTML = PS.map(([pk, n], i) => `<li><button type="button" role="tab" class="wz-p${i === passo ? ' on' : ''}${vistos.has(pk) && i !== passo ? ' visto' : ''}" data-ir="${i}" aria-selected="${i === passo}"><i>${vistos.has(pk) && i < passo ? '✓' : i + 1}</i><span>${n}</span></button></li>`).join('');
-      v('[data-wzcorpo]').innerHTML = telaDe(k);
+      v('.wz').classList.toggle('lista', emLista); if (bModo) bModo.textContent = emLista ? 'Um passo por vez' : 'Tudo numa tela';
+      v('[data-wzl]').hidden = !emLista; v('[data-wzcorpo]').innerHTML = telaDe(k) + (k === 'custo' ? sorteHtml() : '');
       v('[data-wzvolta]').hidden = passo === 0;
       const ult = passo === PS.length - 1;
       v('[data-wzvai]').textContent = ult ? (h0 && !(o5 && o5.nova) ? 'Salvar' : st.ct ? 'Criar a carta' : st.cj ? 'Criar a combinação' : 'Criar a habilidade') : 'Próximo →';
@@ -982,6 +1007,7 @@ window.FichasHabs = (() => {
       cm1: [() => st.custo && st.custo.mais && st.custo.mais[1] ? st.custo.mais[1].v : 0, n => { if (st.custo && st.custo.mais && st.custo.mais[1]) st.custo.mais[1].v = n; }, 0, 999],
       cn0: [() => st.custo && st.custo.mais && st.custo.mais[0] ? st.custo.mais[0].ate || 0 : 0, n => { const m = st.custo && st.custo.mais && st.custo.mais[0]; if (m) m.ate = Math.max(n, (m.v || 0) + 1); }, 1, 999],      // (lote 330) a faixa das outras barras
       cn1: [() => st.custo && st.custo.mais && st.custo.mais[1] ? st.custo.mais[1].ate || 0 : 0, n => { const m = st.custo && st.custo.mais && st.custo.mais[1]; if (m) m.ate = Math.max(n, (m.v || 0) + 1); }, 1, 999],      // (lote 317) a faixa: o máximo
+      ddn: [() => (st.dd ? st.dd.n : 11), n => { if (st.dd) st.dd.n = Math.min(n, st.dd.d); }, 2, 100],
       mn: [() => st.man || 1, n => { st.man = n; }, 1, 5],
       recn: [() => (st.rec ? st.rec.n : 1), n => { if (st.rec) st.rec.n = n; }, 1, 20],
       odmax: [() => st.od.max, n => { st.od.max = n; }, 1, 100], oduso: [() => st.od.uso, n => { st.od.uso = n; }, 0, 100],
@@ -1086,6 +1112,7 @@ window.FichasHabs = (() => {
         else if (g === 'cb') st.custo = val ? Object.assign({ b: val, v: st.custo && st.custo.v ? st.custo.v : 1 }, st.custo && st.custo.ate ? { ate: st.custo.ate } : null) : null;
         // (lote 329) o custo em %, e as outras barras
         else if (g === 'cun' && st.custo) { if (val === 'p') { st.custo.p = 1; st.custo.pb = st.custo.pb || 'max'; st.custo.v = Math.min(st.custo.v || 10, 100); if (st.custo.ate) st.custo.ate = Math.min(st.custo.ate, 100); } else { delete st.custo.p; delete st.custo.pb; } }
+        else if (g === 'dd') { st.dd = val === '1' ? st.dd || { d: 20, n: 11 } : null; } else if (g === 'ddd') st.dd = { d: +val, n: Math.ceil(+val / 2) + 1 };      // (lote 533)
         else if (g === 'cpb' && st.custo) st.custo.pb = val;
         else if (g === 'ck' && st.custo) {
           if (val === 'um') { delete st.custo.k; delete st.custo.mais; }
@@ -1223,7 +1250,8 @@ window.FichasHabs = (() => {
       fechar();
       aoSalvar(novo);
     }
-    v('.wz-passos').addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) irPasso(+b.dataset.ir); });
+    v('.wz').addEventListener('click', ev => { const b = ev.target.closest('.wz-passos [data-ir], .wz-sech[data-ir]'); if (b) irPasso(+b.dataset.ir); });
+    bModo.onclick = () => { emLista = !emLista; try { localStorage.setItem(K_LISTA, emLista ? '1' : '0'); } catch (_) { /* só nesta janela */ } pintar(); };
     v('[data-wzvolta]').onclick = () => irPasso(passo - 1);
     v('[data-wzvai]').onclick = () => (passo === PS.length - 1 ? salvar() : irPasso(passo + 1));
     const s2 = v('[data-hok2]'); if (s2) s2.onclick = salvar;
@@ -1303,7 +1331,7 @@ window.FichasHabs = (() => {
         <button type="button" class="mini" data-bregua title="Os números da régua: o dano e o custo de cada tier (o semáforo e a prévia do editor usam)">Régua…</button>
       </div>
       <div data-blista class="hb-bib"></div>
-      <div class="modalacts"><button type="button" class="primary" data-bnova>+ Nova habilidade</button></div></div>
+      <div class="modalacts"><button type="button" class="primary" data-bnova>+ Nova habilidade</button><span data-bfalta>${window.FichasFalta ? FichasFalta.botao() : ''}</span></div></div>
       ${pagHost ? '' : '<div class="modalacts"><span style="margin-left:auto"><button type="button" data-jcancela>Fechar</button></span></div>'}`;
     // (lote 228) no Preparar → Habilidades, a Oficina é a página inteira (e não uma janela)
     const { m, fechar } = pagHost ? (() => { pagHost.innerHTML = `<div class="panel hb-pagina"><div class="hd"><span class="eyebrow">Oficina de habilidades</span><span class="hint" style="margin-left:8px">crie as habilidades e dê aos personagens; as raças e as classes ficam na segunda aba</span></div><div class="bd">${corpo}</div></div>`; return { m: pagHost, fechar: () => {} }; })()
@@ -1316,6 +1344,7 @@ window.FichasHabs = (() => {
       if (b.dataset.oaba === 'rc') racasEClasses(q(m, '[data-opainel="rc"]'), nome => { q(m, '[data-oaba="h"]').click(); q(m, '[data-fvin]').value = nome; filtro.vin = nome; pintar(); });
     });
     const pintar = () => {
+      if (window.FichasFalta) { const z = q(m, '[data-bfalta]'); if (z) { z.innerHTML = FichasFalta.botao(); FichasFalta.ligar(z, () => pintar()); } }
       const quem = {}; for (const pc of S.personagens || []) for (const h of lista(pc)) if (h.m) (quem[h.m] = quem[h.m] || []).push(pc.nome || '?');
       const favs = Hh.hfFavs ? Hh.hfFavs() : new Set();
       const b = bibDe().filter(x => (!filtro.q || Hh.hfDados({ nome: x.nome, desc: x.desc, vin: x.vin }).n.includes(String(filtro.q).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()))

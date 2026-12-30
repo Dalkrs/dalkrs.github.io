@@ -82,7 +82,7 @@ window.FichasArsenal = (() => {
     const jog = l.filter(pc => !naMesa() || M().deJogador(pc)), outros = l.filter(pc => !jog.includes(pc));
     return { jog, outros };
   }
-  const luzDe = pc => { let r = 'certo'; for (const it of pc.itens || []) if (it && it.equipado !== false) { const s = A().semaforo(it, pc.level).s; if (s === 'fraco' || A().evoluir(it, pc.level)) return 'fraco'; if (s === 'forte') r = 'forte'; } return r; };
+  const luzDe = pc => { let r = 'certo'; for (const it of pc.itens || []) if (it && it.equipado !== false) { const s = A().semaforo(it, pc.level).s; const x = A().evoluir(it, pc.level); if (s === 'fraco' || (x && !x.soEtiqueta)) return 'fraco'; if (s === 'forte') r = 'forte'; } return r; };
   function pagina(h) {
     if (!h) return; host = h;
     if (h.firstChild && (document.querySelector('.modal') || (h.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)))) return;
@@ -116,7 +116,7 @@ window.FichasArsenal = (() => {
     const pc = pcDe(sel), pes = p => `<button type="button" class="ar-pes ${p.id === sel ? 'on' : ''}" data-arpes="${e(p.id)}" aria-pressed="${p.id === sel}"><i class="luz ${luzDe(p)}"></i><span>${e(nomePc(p))}</span><small>Nv ${e(p.level)}</small></button>`;
     const y = q(host, '.ar-bib') ? q(host, '.ar-bib').scrollTop : 0, ym = q(host, '.ar-corpo') ? q(host, '.ar-corpo').scrollTop : 0;
     const aberto = todos || (pc && P.outros.includes(pc));
-    host.innerHTML = `<div class="ar ${gm ? '' : 'so'}"><nav class="ar-gente" aria-label="Personagens">${gm && jpend().length ? `<button type="button" class="ar-pend" data-arpend>${jpend().length === 1 ? '1 subiu de nível' : jpend().length + ' subiram de nível'}</button>` : ''}${P.jog.map(pes).join('')}
+    host.innerHTML = `<div class="ar ${gm ? '' : 'so'}"><nav class="ar-gente" aria-label="Personagens">${gm && window.FichasFalta ? FichasFalta.botao() : ''}${gm && jpend().length ? `<button type="button" class="ar-pend" data-arpend>${jpend().length === 1 ? '1 subiu de nível' : jpend().length + ' subiram de nível'}</button>` : ''}${P.jog.map(pes).join('')}
       ${P.outros.length ? `<button type="button" class="ar-tod" data-artod aria-expanded="${aberto}">${aberto ? '▾' : '▸'} NPCs (${P.outros.length})</button>${aberto ? P.outros.map(pes).join('') : ''}` : ''}</nav>
       <main class="ar-corpo">${pc ? htmlMeio(pc) : '<p class="ar-vazio">Nenhum personagem ainda.</p>'}</main>${gm ? `<aside class="ar-bib">${htmlBib(pc)}</aside>` : ''}</div>`;
     if (q(host, '.ar-bib')) q(host, '.ar-bib').scrollTop = y; if (q(host, '.ar-corpo')) q(host, '.ar-corpo').scrollTop = ym;
@@ -124,6 +124,7 @@ window.FichasArsenal = (() => {
   }
   function ligar() {
     const h = host, on = (s, f) => qa(h, s).forEach(b => { b.onclick = ev => f(b, ev); }), eu = () => pcDe(sel);
+    if (window.FichasFalta) FichasFalta.ligar(h, () => pintar());
     on('[data-arpes]', b => { sel = b.dataset.arpes; pintar(); }); on('[data-artod]', () => { todos = !todos; pintar(); }); on('[data-arpend]', () => janelaNivel(true));
     on('[data-areq]', b => { const pc = eu(), f0 = foto(), it = pc.itens.find(x => x.id === b.dataset.areq), liga = b.dataset.on === '1'; equipar(pc, it.id, liga); salvar(); aviso(nomeIt(it) + (liga ? ' equipado.' : ' guardado.'), () => voltar(f0, [pc.id])); });
     on('[data-arevo]', b => evoluirJa(eu(), b.dataset.arevo));
@@ -283,10 +284,10 @@ window.FichasArsenal = (() => {
   }
   // o selo que fica na tela até o mestre marcar "Eu atualizei"
   function selo2(n) { let b = document.getElementById('arSelo'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'arSelo'; b.onclick = () => janelaNivel(true); document.body.append(b); } b.textContent = (n === 1 ? '1 personagem subiu' : n + ' personagens subiram') + ' de nível: ver os equipamentos'; }
-  function janelaNivel() {
-    if (document.querySelector('.ar-nivel')) return; const l = jpend(); if (!l.length || !X()) return; let i = 0;
+  function janelaNivel(volta) {
+    if (typeof volta !== 'function') volta = null; if (document.querySelector('.ar-nivel')) return; const l = jpend(); if (!l.length || !X()) return; let i = 0;
     const { m, fechar } = X().janela('Subiu de nível', '<div class="ar-nivel"></div>', 760);
-    const fim = () => { jan = null; fechar(); };
+    const fim = () => { jan = null; fechar(); if (volta) volta(); };
     const pinta = () => {
       if (!m.isConnected) { jan = null; return; } const p = jpend(); if (!p.length) return fim(); i = Math.min(i, p.length - 1); const x = p[i], pc = x.pc;
       q(m, '.ar-nivel').innerHTML = `<h2>${e(nomePc(pc))} foi do nível ${x.de} para o ${x.para}</h2>
@@ -308,5 +309,5 @@ window.FichasArsenal = (() => {
     const { m } = X().janela('Arsenal', '<div class="ar-jan"></div>', 1100); const h0 = host, s0 = sel; host = q(m, '.ar-jan'); sel = pc.id; pintar();
     jan = () => { if (m.isConnected) pintar(); else { host = h0; sel = s0; jan = null; } };
   }
-  return { pagina, forja, abrir, selo, conferirNivel, janelaNivel, bibDe, efeitosHtml, _estado: () => ({ sel, vistos: vistos() }) };
+  return { pendentes: jpend, jogadores: () => pessoas().jog, evoluir: evoluirJa, pagina, forja, abrir, selo, conferirNivel, janelaNivel, bibDe, efeitosHtml, _estado: () => ({ sel, vistos: vistos() }) };
 })();

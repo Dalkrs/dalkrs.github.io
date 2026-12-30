@@ -405,7 +405,16 @@ passos();
   }
 
   /* ---------------- a janela Resolver (do mestre) ---------------- */
+  // (lote 533) a sorte da habilidade (sp.dd): o dado decide antes de qualquer coisa. Não deu: nada acontece (o custo já foi)
+  function sorte(pl, quem) {
+    const dd = pl.sp.dd, de = Store.get('tokens', pl.de), nm = de ? nomeDe(de) : 'Alguém', segue = () => { pl.ddOk = true; decidir(pl, quem); }, regra = `tirar ${dd.n} ou mais em 1d${dd.d}`;
+    if (document.querySelector('.scrim .modal')) { setTimeout(() => sorte(pl, quem), 600); return; }
+    const fim = (n, deu) => { const tx = n == null ? (deu ? 'deu certo.' : 'não deu.') : `tirou ${n} em 1d${dd.d}, precisava de ${dd.n}: ${deu ? 'deu certo.' : 'não deu.'}`; try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: pl.hab.nome, resumo: nm + ' ' + tx, tokenId: pl.de }); } catch (e) { console.error(e); } UI.toast(`${pl.hab.nome}: ${nm} ${tx}`, { key: 'sorte' }); if (deu) setTimeout(segue, 60); };
+    UI.modal({ title: `${pl.hab.nome}: precisa de sorte`, focusPrimary: true, body: h('p', { class: 'modal-p', text: `${nm} precisa ${regra}.` }),
+      actions: [{ label: 'Já rolou: não deu', run: () => fim(null, false) }, { label: 'Já rolou: deu certo', run: () => fim(null, true) }, { label: 'Rolar 1d' + dd.d, kind: 'primary', run: () => { const n = 1 + Math.floor(Math.random() * dd.d); fim(n, n >= dd.n); } }] });
+  }
   function decidir(pl, quem) {
+    if (pl && pl.sp && pl.sp.dd && !pl.ddOk && isGM()) return sorte(pl, quem);
     if (!precisaJanela(pl) && !quem) return aplicar(pl, padrao(pl));
     if (quem) return pedidoGrande(pl, quem);   // (lote 245) o pedido do jogador: grande, na cara do mestre
     if (janelaAberta) { fila.push({ pl, quem }); UI.toast(`Mais uma habilidade esperando: ${pl.hab.nome}.`, { key: 'hab-fila' }); return; }

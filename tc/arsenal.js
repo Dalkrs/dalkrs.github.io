@@ -229,12 +229,12 @@
     }
     if (de < f || !Rr.etiquetasEq(it).faixa) { novo.faixa = f; delete novo.melhoria; if (num(it.melhoria, 0)) muda.push('a melhoria +' + it.melhoria + ' recomeça na faixa nova'); }
     if (!muda.length && de >= f) return null;
-    if (!muda.length) muda.push('só a etiqueta: F' + de + ' → F' + f + ' (os números já servem)');
-    return { it: novo, de, para: f, muda };
+    const soEtiqueta = !muda.length; if (soEtiqueta) muda.push('só a etiqueta: F' + de + ' → F' + f + ' (os números já servem)');
+    return { it: novo, de, para: f, muda, soEtiqueta };
   }
   // o lugar vazio de quem já luta equipado (uma arma ou uma armadura)
   const faltam = pc => { const Rr = R(), t = new Set((pc && Array.isArray(pc.itens) ? pc.itens : []).filter(it => it && it.equipado !== false).map(it => Rr.pecaDoItem(it))); return t.has('arma') || t.has('armadura') ? ['arma', 'armadura', 'bota'].filter(p => !t.has(p)) : []; };
-  const atrasadas = pc => (pc && Array.isArray(pc.itens) ? pc.itens : []).filter(it => it && it.equipado !== false).map(it => { const x = evoluir(it, pc.level); return x && Object.assign({ id: it.id, nome: txt(it.nome, 80) || 'Item sem nome', antes: it }, x); }).filter(Boolean);
+  const atrasadas = pc => (pc && Array.isArray(pc.itens) ? pc.itens : []).filter(it => it && it.equipado !== false).map(it => { const x = evoluir(it, pc.level); return x && !x.soEtiqueta && Object.assign({ id: it.id, nome: txt(it.nome, 80) || 'Item sem nome', antes: it }, x); }).filter(Boolean);
   /* Quem subiu e ainda não foi conferido. vistos: { idDaFicha: último nível conferido } (segredos.eqNv).
      → { pend: [{ pc, de, para, pecas }], novos: { id: nível } (a primeira vez que o site vê a ficha: não cobra) } */
   function pendentes(pcs, vistos) {
