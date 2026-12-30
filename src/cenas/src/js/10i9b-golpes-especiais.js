@@ -56,6 +56,7 @@ const GolpeEsp = (() => {
     ['orbita', 'Esferas em órbita', 'As esferas ficam girando em volta dele. Ele dispara quando quiser.', '🪐', ['a'], 'Energia'],
     ['flutuar', 'Flutuar', 'Sobe e fica no ar. Faça de novo para pousar.', '🕊️', ['a'], 'Energia'],
     ['runas', 'Céu de runas', 'Um círculo mágico enorme cobre o céu. Caem 7 pilares de luz, onde você clicar.', '🔯', ['a', 'p'], 'Poder'],
+    ['tornado', 'Tornado', 'Suga gente, árvores e objetos e gira tudo. Se passar na lava, pega fogo.', '🌪️', ['a', 'p'], 'Poder'],
     ['infernais', 'Mãos infernais', 'Mãos saem do chão em brasa e seguram o alvo.', '👹', ['a', 'b'], 'Poder'],
     ['lua', 'Lua de sangue', 'A cena inteira fica vermelha, a lua aparece e o chão racha em veias.', '🌕', ['a'], 'Cena'],
     ['dominio', 'Domínio', 'O cenário em volta muda. Lá dentro vale a regra que o mestre escrever.', '🌀', ['a'], 'Cena'],
@@ -92,7 +93,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;

@@ -2,6 +2,39 @@
   "_leia": "O que muda em cada versão publicada, a mais nova primeiro. O site mostra isto na janela do botão “Versão nova” e no item “Novidades” do menu da conta. tipo: novo, melhorou ou consertado; mestre: true marca o que é só para o mestre. interno: true esconde o item de todos (o que é da administração do site, como a auditoria): ele fica só como registro.",
   "versoes": [
     {
+      "versao": "2026.12.30-5",
+      "data": "2026-12-30",
+      "titulo": "O pincel da destruição e o tornado",
+      "itens": [
+        {
+          "tipo": "novo",
+          "mestre": true,
+          "texto": "Pincel da destruição (Shift+D): escolha uma vez e pinte segurando o botão do mouse. Tem destruição, líquidos, marcas dos golpes especiais, elementos vivos e borracha. Você liga ou desliga se quebra o caminho e se quem pisa leva efeito."
+        },
+        {
+          "tipo": "novo",
+          "texto": "Elementos que ficam vivos no chão: corrente elétrica, chamas, geada, ventania e trevas. A corrente passa para toda poça de água que ela toca."
+        },
+        {
+          "tipo": "novo",
+          "texto": "O tornado suga gente, árvores e objetos e gira tudo. Na lava vira tornado de fogo; também há de água, gelo, elétrico e venenoso. Está nos golpes especiais (Shift+S) e no criador de habilidades."
+        },
+        {
+          "tipo": "novo",
+          "mestre": true,
+          "texto": "O tornado também está em Shift+E, “Tornado que puxa”. Arraste com o mouse para ele andar. No fim, escolha entre arremessar tudo ou cair ali mesmo."
+        },
+        {
+          "tipo": "novo",
+          "texto": "Cartas equipadas têm o botão Tirar: na mão da Cartomante, no painel do token e no botão direito."
+        },
+        {
+          "tipo": "melhorou",
+          "texto": "Uma condição com 0 turnos fica até alguém tirar."
+        }
+      ]
+    },
+    {
       "versao": "2026.12.30-4",
       "data": "2026-12-30",
       "titulo": "Cartas que mudam de cara e o som que não para",

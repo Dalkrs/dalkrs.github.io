@@ -308,6 +308,6 @@ else if (m.modo === 'arremessar' && podeNada()) return doNada(m.sp && m.sp.arr.o
     ].filter(Boolean));
     pinta(); UI.modal({ title: 'Destruir o cenário', wide: true, cls: 'arr-modal', body: corpo, actions: [{ label: 'Fechar' }] });
   }
-  const kit = { atePara, naLinha, noCirculo, raspao, abreParede, poeira, muda, treme, grau };      // (lote 454) para os golpes especiais
+  const kit = { pecaEm, atePara, naLinha, noCirculo, raspao, abreParede, poeira, muda, treme, grau };      // (lote 454) para os golpes especiais
   return { kit, MODOS, op, pecaEm, casaEm, ponteEm, fazer, comecar, ativa, cancelar, clique, mover, desenhar, daFicha, doChefe, pedidoDe, noToken, ativo, olha, falta, daQueda, limpa, cobre, abrir, pode };
 })();

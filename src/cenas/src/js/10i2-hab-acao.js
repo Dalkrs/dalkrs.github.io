@@ -728,7 +728,7 @@ passos();
         const t0 = Store.get('tokens', t.id) || t, conds = t0.conds.includes(cid) ? t0.conds : t0.conds.concat(cid), info = Object.assign({}, t0.cinfo);
         const cur = Object.assign({}, info[cid]);
         if (mant) { delete cur.d; delete cur.d0; Object.assign(cur, { enc: mant, encDe: de.id, encR: (Store.scene().turn && Store.scene().turn.round) || 1, encC: pl.hab.man, encN: String(pl.hab.nome || '').replace(/ · .*$/, '').slice(0, 60) }); tur = 0; }   // dura até soltar (ou faltar barra)
-        if (tur > 0) { cur.d = tur; cur.d0 = tur; }
+        if (tur > 0) { cur.d = tur; cur.d0 = tur; } else if (!mant) { delete cur.d; delete cur.d0; }      // (lote 531) 0 turnos: fica até alguém tirar
         if (forma) cur.f = 1;                              // (lote 193) da forma: sai com ela
         const cd = COND_BY_ID[cid];
         if (n > 0) cur.n = cd && cd.max ? Math.min(cd.max, (cur.n || 0) + n) : (cur.n || 0) + n;
@@ -750,7 +750,7 @@ passos();
       if (!local && sp.sv) for (const id of quemGanhaSv(pl, esc)) darSobrevida(id, sp.sv, pl.svModo || 'soma');
       if (local) return;
       // (lote 527) a carta de equipamento: nos alvos (ou em quem usou)
-      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) { const r = Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq); if (r && r.txt) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${r.txt}.`); }
+      if (sp.eq && isGM()) for (const id of pl.alvos.length ? pl.alvos.filter(k => esc.alvos[k] && esc.alvos[k].on) : sp.m === 'alvo' ? [] : [de.id]) { const r = Fichas.equiparCarta(id, String(pl.hab.nome).replace(/ · .*$/, ''), sp.eq, de.char); if (r && r.txt) avisosEx.push(`${nomeDe(Store.get('tokens', id))}: ${r.txt}.`); }
       // os alvos
       for (const id of pl.alvos) {
         const e = esc.alvos[id], t = Store.get('tokens', id);

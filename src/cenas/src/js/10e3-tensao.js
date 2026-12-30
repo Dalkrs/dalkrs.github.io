@@ -23,7 +23,8 @@ const Tensao = (() => {
   }
   /* (lote 530) o raio que não para: enquanto o blaster ou o choque estão na cena, em todos os aparelhos */
   function raios() {
-    const l = GolpeEsp.gps().filter(g => g.k === 'blaster' || g.k === 'choque').slice(0, 2), on = new Set(l.map(g => 'raio' + g.id));
+    const l = GolpeEsp.gps().filter(g => g.k === 'blaster' || g.k === 'choque').slice(0, 2), tor = (Store.scene().tors || []).slice(0, 1), on = new Set(l.map(g => 'raio' + g.id).concat(tor.map(v => 'tor' + v.id)));
+    for (const v of tor) Sons.segue('tor' + v.id, 'ventolaco', { vol: 0.55, vel: { fogo: 0.82, gelo: 1.12, raio: 1.05 }[v.el] || 0.94 });      // (lote 531)
     for (const g of l) Sons.segue('raio' + g.id, 'raiolaco', { vol: g.k === 'choque' || g.d ? 0.7 : 0.55, vel: g.k === 'choque' ? 1.12 : g.r >= 5 ? 0.84 : 0.96 }); for (const k of [...Sons.lacos.keys()]) if (!on.has(k)) Sons.para(k);
   }
   function passo() {

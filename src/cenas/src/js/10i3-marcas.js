@@ -29,7 +29,9 @@ const Marcas = (() => {
     erguido: { n: 'Chão rachado para cima', dur: 0 },      // (lote 435) o de quem saiu do chão
     // (lote 385) o que sai de quem se machuca, no lugar do sangue (o resíduo do token: t.res)
     raspao: { n: 'Chão raspado', dur: 0 },      // (lote 441) por onde a coisa arremessada se arrastou
-    fenda: { n: 'Fenda no chão', dur: 0 }, veias: { n: 'Veias no chão', dur: 0 }, petalas: { n: 'Pétalas no chão', dur: 0 }, consciencia: { n: 'Chão sem cor', dur: 0 },      // (lote 460)
+    fenda: { n: 'Fenda no chão', dur: 0 }, veias: { n: 'Veias no chão', dur: 0 }, petalas: { n: 'Pétalas no chão', dur: 0 }, consciencia: { n: 'Chão sem cor', dur: 0 },
+    // (lote 531) os líquidos e os elementos que ficam vivos no chão (o pincel: Shift+D)
+    acido: { n: 'Ácido', dur: 0 }, lavap: { n: 'Lava', dur: 0 }, fel: { n: 'Veneno', dur: 0 }, iroma: { n: 'Iroma', dur: 0 }, eletrica: { n: 'Corrente elétrica', dur: 0 }, chamas: { n: 'Chamas', dur: 0 }, geada: { n: 'Geada', dur: 0 }, ventania: { n: 'Ventania', dur: 0 }, trevas: { n: 'Trevas', dur: 0 },      // (lote 460)
     lascas: { n: 'Lascas e fios', dur: 0 }, oleo: { n: 'Óleo', dur: 0 }, seiva: { n: 'Seiva', dur: 0 }, po: { n: 'Pó e ossos', dur: 0 }, gosma: { n: 'Gosma', dur: 0 }, ecto: { n: 'Ectoplasma', dur: 3 },
   };
   /* (lote 385) O resíduo de quem se machuca: o sangue (o de sempre), nada, ou um destes. As marionetes deixam Lascas e fios
@@ -177,12 +179,12 @@ const Marcas = (() => {
   /* o mestre desfaz tudo o que a luta fez no cenário (a mais nova primeiro) → quantas coisas voltaram. (lote 459) Tudo mesmo: além
      do que quebrou, as marcas do chão (cratera, risco, sangue…), as luzes delas, os fogos apagados e o golpe especial que ainda
      está no mapa (o domínio, a sombra do céu). Os personagens ficam onde estão. */
-  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.filter(p => !p.ci).length : 0) + (sc.gps ? sc.gps.length : 0) + (sc.bbs ? sc.bbs.length : 0) : 0);
+  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.filter(p => !p.ci).length : 0) + (sc.gps ? sc.gps.length : 0) + (sc.bbs ? sc.bbs.length : 0) + (sc.tors ? sc.tors.length : 0) : 0);
   function restaurar(sc) {
     const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'), tudo = mudou(sc); if (!tudo) return 0;
     Store.tx('Restaurar o cenário', () => {
       for (const g of sc.gps || []) if (g.k === 'correntes' && g.p) { const b = Store.get('tokens', g.b); if (b) Store.upd('tokens', b.id, { conds: b.conds.filter(q => q !== 'preso') }); }
-      if (sc.gps || sc.bbs || sc.doms || sc.quedas || (sc.por && sc.por.some(p => !p.ci))) Store.scn({ gps: null, bbs: null, doms: null, quedas: null, por: sc.por ? Portais.limpa(sc.por.filter(p => p.ci)) : null });
+      if (sc.gps || sc.bbs || sc.tors || sc.doms || sc.quedas || (sc.por && sc.por.some(p => !p.ci))) Store.scn({ gps: null, bbs: null, tors: null, doms: null, quedas: null, por: sc.por ? Portais.limpa(sc.por.filter(p => p.ci)) : null });
       limpar(sc);
       for (const s of l.reverse()) {
       const v = s.vol || {};
@@ -313,5 +315,5 @@ const Marcas = (() => {
     Store.remoteIn(sceneId, [{ t: 'add', c: 'shapes', v: { id: uid('sh'), k: 'marca', m: resDe(t), x: t.x + w * cell / 2 - r, y: t.y + hh * cell / 2 - r, w: r * 2, h: r * 2, s: '#000000', sw: 0, locked: true, seed: Math.floor(Math.random() * 99999) + 1 } }]);
     if (typeof Persist !== 'undefined') try { Persist.scene(sceneId); } catch (e) { /* segue */ }
   }
-  return { LEVE, RESIDUOS, RES_OK, resDe, ehResiduo, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela };
+  return { LEVE, RESIDUOS, RES_OK, resDe, ehResiduo, sangueDoGolpe, sangueLocal, locais, sangueEm, TIPOS, ORDEM, DO_EL, QUEIMA, toqueDe, daHab, registrar, mudou, restaurar, aplicar, doAtaque, aMao, passar, resta, limpar, tela, mundo };
 })();

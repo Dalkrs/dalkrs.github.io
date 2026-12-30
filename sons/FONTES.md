@@ -155,3 +155,4 @@ Todos em domínio público (CC0): livres para usar, sem precisar citar. Cortados
 | raizes2.mp3 | tree-crack.mp3, de studio-cill | freesound.org/s/645349 |
 | raiolaco1.mp3 | montagem feita com choque2, tremor2, aura1 e feixe1 (o raio que não para; emenda sem corte) | os quatro acima |
 | dominio1.mp3 | montagem feita com sonico1, suga1, explosaogrande1, portal1 e canto1 | os cinco acima |
+| ventolaco1.mp3 | montagem feita com vento1, vento2, sonico1 e tremor2, mais um sopro gerado por computador (o tornado; emenda sem corte) | os quatro acima |

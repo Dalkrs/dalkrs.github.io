@@ -18,7 +18,7 @@ const EfeitosMestre = (() => {
     ['psi', 'Mente', 'm', 'onda', 'psi', 'PSI', '#e58bd8', 'psiquico loucura'], ['circulo', 'Círculo mágico', 'm', 'selo', 'circulo', '', '#8a9cf0', 'runa invocacao portal'], ['tempo', 'Tempo', 'm', 'implosao', 'tempo', '', '#22d8ee', 'relogio areia'], ['esporos', 'Esporos', 'm', 'florada', 'esporos', '', '#b8d070', 'cogumelo veneno polen'], ['ossos', 'Ossos', 'm', 'caveira', 'ossos', '', '#e8dcc0', 'morto esqueleto caveira'], ['energia', 'Energia', 'm', 'explosao', 'circulo', '', '#7ac0ff', 'mana arcano'], ['cura', 'Cura', 'm', 'cura', 'nada', '', '#9af0b0', 'curar vida bencao'],
   ].map(x => ({ id: x[0], n: x[1], g: x[2], an: x[3], mk: x[4], el: x[5], cor: x[6], b: x[7] }))
     // (lote 462) as combinações de dois elementos: grupo 'c'
-    .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q }))).concat(Explosoes.EFEITOS);      // (lote 498) grupo 'b': as explosões e as bombas
+    .concat(Combos.TODOS.map(q => ({ id: q.id, n: q.n, g: 'c', an: 'combo', mk: q.mks[0], el: '', cor: q.c, b: ELEMENTOS[q.a][0] + ' ' + ELEMENTOS[q.b][0] + ' combinado combinacao', cb: q }))).concat(Explosoes.EFEITOS).concat([{ id: 'tornadovivo', n: 'Tornado que puxa', g: 'm', an: 'tornado', mk: 'nada', el: '', cor: '#cfc8b4', b: 'vento furacao ciclone suga gira puxar', tv: 1 }]);      // (lote 498) grupo 'b': as explosões e as bombas
   const de = id => LISTA.find(x => x.id === id) || null;
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const TAMS = [[0.55, '1'], [1.5, '3 × 3'], [2.5, '5 × 5'], [4, '8 × 8'], [6, '12 × 12']], FORMAS = [['circ', 'Círculo'], ['quad', 'Quadrado'], ['line', 'Linha'], ['cone', 'Cone']];
@@ -73,13 +73,13 @@ const EfeitosMestre = (() => {
   }
   // o efeito inteiro num lugar: a animação e, quando ela chega, a marca e o cenário
   function lancar(id, x, y, o, dt) {
-    let e = de(id); if (!e || !isGM()) return false; if (o && /^#[0-9a-f]{6}$/i.test(o.cor || '')) e = Object.assign({}, e, { cor: o.cor, el: '' }); const cena = Store.S.current, ms = (o || {}).soMarca ? 0 : animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
+    let e = de(id); if (!e || !isGM()) return false; if (e.tv) { cancelar(); usei(id); return Tornado.nasce({ x, y, r: o && o.r > 0.6 ? o.r : 2, a: dt ? dt.id : '' }); } if (o && /^#[0-9a-f]{6}$/i.test(o.cor || '')) e = Object.assign({}, e, { cor: o.cor, el: '' }); const cena = Store.S.current, ms = (o || {}).soMarca ? 0 : animar(e, x, y, o || {}, dt); if (!(o || {}).semUso) usei(id);
     if ((o || {}).marca !== false && e.mk !== 'nada') setTimeout(() => { if (Store.S.current === cena) for (const mk of e.cb ? e.cb.mks : [e.mk]) Marcas.daHab(Store.scene(), plano(Object.assign({}, e, { mk }), x, y, o || {}, dt)); }, ms);
     return true;
   }
   // (lote 467) o clique do mestre: com gente ali, a disputa vem antes; o efeito acontece; e a janela do dano abre para quem levou
   function decide(id, x, y, o) {
-    const e = de(id), sc = Store.scene(), um = o.r <= 0.55; if (o.per === 'n' || !e) return lancar(id, x, y, o);
+    const e = de(id), sc = Store.scene(), um = o.r <= 0.55; if (o.per === 'n' || !e || e.tv) return lancar(id, x, y, o);
     const l = um ? Arremesso.kit.noCirculo(sc, x, y, sc.cell * 0.2, []) : tokensIn(FX.geom(Object.assign({ token: null }, areaDe(e, x, y, o)), sc).path, sc).filter(t => !t.prop); if (!l.length) return lancar(id, x, y, o);
     Previa.pede({ nome: e.n, de: '', ids: l.map(t => t.id), so: true, ok: r => {
       lancar(id, x, y, o); if (r.so) return; Previa.desvia(r.fora, [x, y], 400); const cena = Store.S.current, lv = l.filter(t => !r.fora.includes(t.id)); if (!lv.length) return;

@@ -52,7 +52,7 @@ const MarcasArte = (() => {
   /* ---------------- a pintura ---------------- */
   function pintar(s, sc, nivel) {
     const cell = sc.cell, pc = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null, fx = pc && pc._fx, U = pc ? Math.max(4, Math.round(pc.width / sc.cols)) : 16, k = U / cell;
-    const sd = (s.seed || 7) | 0, cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = Math.max(4, Math.min(s.w, s.h) / 2) / cell, folga = FOLGA[s.m] || 0.9;
+    const sd = (s.seed || 7) | 0, cx = s.x + s.w / 2, cy = s.y + s.h / 2, TZ = Array.isArray(s.tz) && s.tz.length ? s.tz : null, R = (TZ ? Math.max(4, ...TZ.map(z => z[0] / 2)) : Math.max(4, Math.min(s.w, s.h) / 2)) / cell, folga = FOLGA[s.m] || 0.9;
     // a caixa: a área, o rastro e a folga em volta
     let x0 = Math.min(s.x, cx), y0 = Math.min(s.y, cy), x1 = s.x + s.w, y1 = s.y + s.h;
     if (s.tr) { x0 = Math.min(x0, cx + s.tr[0]); x1 = Math.max(x1, cx + s.tr[0]); y0 = Math.min(y0, cy + s.tr[1]); y1 = Math.max(y1, cy + s.tr[1]); }
@@ -92,16 +92,20 @@ const MarcasArte = (() => {
     }
 
     // a máscara da área e a do rastro; D(i) > 0 dentro (em quadrados até a beirada), < 0 fora
-    const G = s.g, mk = mascara(W, H, c => {
+    // (lote 531) tz: os traços do pincel [[largura, x, y, x, y…]] e bo: o que a borracha tirou, contados do canto da marca
+    const G = s.g, risca = (c, l) => { c.lineCap = c.lineJoin = 'round'; for (const z of l) { c.lineWidth = Math.max(1, z[0] * k); c.beginPath(); c.moveTo((s.x + z[1]) * k - X0, (s.y + z[2]) * k - Y0); for (let i = 3; i < z.length; i += 2) c.lineTo((s.x + z[i]) * k - X0, (s.y + z[i + 1]) * k - Y0); if (z.length < 5) c.lineTo((s.x + z[1]) * k - X0 + 0.01, (s.y + z[2]) * k - Y0); c.stroke(); } };
+    const mk = mascara(W, H, c => {
+      if (TZ) risca(c, TZ); else
       if (G && G.k && G.k !== 'circ') { const a = { k: G.k, r: G.r, dir: G.dir || 0, ang: G.ang || 60, w: G.w || 1, rw: G.rw, rh: G.rh, fs: G.fs, furo: G.furo, x: cx + (G.dx || 0), y: cy + (G.dy || 0), token: null }; c.setTransform(k, 0, 0, k, -X0, -Y0); c.fill(FX.geom(a, sc).path); } else { c.beginPath(); c.arc(CX, CY, R * U, 0, 7); c.fill(); }
+      if (s.bo) { c.globalCompositeOperation = 'destination-out'; risca(c, s.bo); c.globalCompositeOperation = 'source-over'; }
     });
     const dIn = distancia(mk, W, H, 0), dOut = distancia(mk, W, H, 1);
     let rIn = null; if (s.tr) { const mr = mascara(W, H, c => { c.lineCap = 'round'; c.lineWidth = U * 0.42; c.beginPath(); c.moveTo(CX + s.tr[0] * k, CY + s.tr[1] * k); c.lineTo(CX, CY); c.stroke(); }); rIn = distancia(mr, W, H, 0); }
-    let fundo = 0.2; for (let i = 0; i < dIn.length; i++) if (mk[i] && dIn[i] / U > fundo) fundo = dIn[i] / U;
+    let fundo = 0.2, area = 0; for (let i = 0; i < dIn.length; i++) if (mk[i]) { area++; if (dIn[i] / U > fundo) fundo = dIn[i] / U; } area /= U * U;
     // as copas das árvores do mapa: a marca passa por baixo delas (o gelo põe geada em cima)
     const copa = new Uint8Array(W * H), pl = sc.px ? PixelMapa.planoVivo(sc) : null, q0 = cell;
     if (pl) for (const o of pl.o) if (o[0] === 'T') { const x = o[1] * U - X0, y = o[2] * U - Y0, r = (o[3] || 0.9) * U + 1; if (x < -r || y < -r || x > W + r || y > H + r) continue; if (queimada(sc, o[1] * q0, o[2] * q0)) continue; for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) { const d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d < r) copa[j * W + i] = 1 + Math.max(0, Math.min(8, Math.round(4 - ((i - x) + (j - y)) / r * 4))); } }
-    const F = s.m === 'erguido' ? ERGUIDO[s.e] || ERGUIDO.pedra : PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, s, forma: !!(G && G.k && G.k !== 'circ'), dist: (i, j) => { i |= 0; j |= 0; const n = j * W + i; return i < 0 || j < 0 || i >= W || j >= H ? -99 : mk[n] ? dIn[n] / U : -dOut[n] / U; }, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
+    const F = s.m === 'erguido' ? ERGUIDO[s.e] || ERGUIDO.pedra : PINTA[s.m] || PINTA.sangue, ctx2 = { U, W, H, CX, CY, R, fundo, sd, s, traco: !!TZ, area, forma: !!TZ || !!(G && G.k && G.k !== 'circ'), dist: (i, j) => { i |= 0; j |= 0; const n = j * W + i; return i < 0 || j < 0 || i >= W || j >= H ? -99 : mk[n] ? dIn[n] / U : -dOut[n] / U; }, put, carimbo, linha, rn, matEm, cor: /^#[0-9a-f]{6}$/i.test(s.c || '') ? hex(s.c) : [150, 120, 230], vivos, nivel, tem: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && !!mk[j * W + i]; }, copa: (i, j) => { i |= 0; j |= 0; return i >= 0 && j >= 0 && i < W && j < H && copa[j * W + i]; }, livre: (i, j) => { i |= 0; j |= 0; const m = matEm(i, j); return i >= 0 && j >= 0 && i < W && j < H && !copa[j * W + i] && m !== AGUA && m !== VAZIO && m !== LAVA; } };
     const cava = CAVA.has(s.m) ? new Uint8Array(W * H) : null;      // (lote 459) o que ficou mais fundo que a borda: por aqui a água e a lava entram
     if (F.antes) F.antes(ctx2);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -118,6 +122,9 @@ const MarcasArte = (() => {
     }
     if (F.depois) F.depois(ctx2);
     g.putImageData(im, 0, 0);
+    if (s.bo) {      // o que caiu fora da área (os respingos, as pedrinhas) a borracha também tira
+      g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; risca(g, s.bo); g.globalCompositeOperation = 'source-over'; const A2 = g.getImageData(0, 0, W, H).data, vv = vivos.filter(v => A2[(Math.round(v[1]) * W + Math.round(v[0])) * 4 + 3] > 0); vivos.length = 0; vivos.push(...vv); if (cava) for (let i = 0; i < cava.length; i++) if (!A2[i * 4 + 3]) cava[i] = 0;
+    }
     return { cv, X0, Y0, U, k, vivos, cava };
   }
   function queimada(sc, x, y) { for (const s of sc.shapes) if (s.m === 'cenario' && s.arv) { const cx = s.x + s.w / 2, cy = s.y + s.h / 2; for (const a of s.arv) if (Math.abs(cx + a[0] - x) < 2 && Math.abs(cy + a[1] - y) < 2) return true; } return false; }
@@ -130,15 +137,15 @@ const MarcasArte = (() => {
       anda(x, y, a, l, 0); }
   }
   // espalha n carimbos dentro da área
-  const espalha = (K, n, fora, fn) => { let feitos = 0; for (let v = 0; v < n * 8 && feitos < n; v++) { const x = K.CX + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora), y = K.CY + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora); if (!K.livre(x, y) || (!fora && !K.tem(x, y)) || (fora && Math.hypot(x - K.CX, y - K.CY) > K.R * K.U * (1 + fora))) continue; fn(x, y); feitos++; } };
+  const espalha = (K, n, fora, fn) => { let feitos = 0; if (K.traco) { for (let v = 0; v < n * 40 && feitos < n; v++) { const x = K.rn() * K.W, y = K.rn() * K.H; if (!K.livre(x, y) || (fora ? K.dist(x, y) < -Math.min(0.45, fora) : !K.tem(x, y))) continue; fn(x, y); feitos++; } return;}  for (let v = 0; v < n * 8 && feitos < n; v++) { const x = K.CX + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora), y = K.CY + (K.rn() * 2 - 1) * K.R * K.U * (1 + fora); if (!K.livre(x, y) || (!fora && !K.tem(x, y)) || (fora && Math.hypot(x - K.CX, y - K.CY) > K.R * K.U * (1 + fora))) continue; fn(x, y); feitos++; } };
   // (lote 435) os carimbos perto da beirada (d entre a e b, em quadrados), para as áreas que não são círculo
   const naBeira = (K, porQ, a, b, fn, max) => { let peri = 0; for (let j = 0; j < K.H; j += 2) for (let i = 0; i < K.W; i += 2) if (Math.abs(K.dist(i, j)) < 1.2 / K.U) peri++; const n = Math.min(max || 70, Math.round(porQ * peri / K.U)); let f = 0; for (let v = 0; v < n * 60 && f < n; v++) { const x = K.rn() * K.W, y = K.rn() * K.H, d = K.dist(x, y); if (d < a || d > b || !K.livre(x, y)) continue; fn(x, y); f++; } };
   // a rachadura que foge da beirada para fora
   const fogem = (K, porQ, L) => naBeira(K, porQ, -0.12, 0.05, (x, y) => { let a = Math.atan2(K.dist(x, y - 3) - K.dist(x, y + 3), K.dist(x - 3, y) - K.dist(x + 3, y)) + (K.rn() - 0.5) * 0.9; const l = L * K.U * (0.55 + K.rn() * 0.8); for (let u = 0; u < l; u++) { if (K.rn() < 0.25) a += (K.rn() - 0.5) * 1.3; x += Math.cos(a); y += Math.sin(a); if (!K.livre(x, y)) continue; K.put(x, y, [28, 21, 18]); if (u < l * 0.5) K.put(x + 1, y, [44, 33, 27]); if (K.rn() < 0.3) K.put(x - 1, y - 1, [158, 126, 86]); } }, 44);
-  const nPor = (K, porQ, max) => Math.max(1, Math.min(max || 60, Math.round(porQ * Math.max(0.6, K.R * K.R * 3))));
+  const nPor = (K, porQ, max) => K.traco ? Math.max(1, Math.min((max || 60) * 5, Math.round(porQ * K.area * 0.95))) : Math.max(1, Math.min(max || 60, Math.round(porQ * Math.max(0.6, K.R * K.R * 3))));
 
   const mancha = (cores, brilho, amp) => ({ p(d, nz, h, mat, i, j, K) { const e = d + (nz - 0.55) * (amp || 0.9); if (e < 0) return e > -0.35 && h < 0.03 ? cores[1] : null; if (e < 0.07) return cores[0]; const b = ruido(i / K.U * 3 + 9, j / K.U * 3, K.sd + 31); return b > 0.74 && e > 0.16 ? brilho : b < 0.32 ? cores[2] : cores[1]; },
-    depois(K) { for (let v = 0; v < nPor(K, 5, 24); v++) { const a = K.rn() * 6.283, l = K.R * K.U * (0.8 + K.rn() * 0.9), t = 0.6 + K.rn() * 1.4, x = K.CX + Math.cos(a) * l, y = K.CY + Math.sin(a) * l; if (!K.livre(x, y)) continue; for (let b = -t; b <= t; b++) for (let c = -t; c <= t; c++) if (Math.hypot(b, c) <= t) K.put(x + b, y + c, cores[1]); K.put(x + Math.cos(a) * (t + 1), y + Math.sin(a) * (t + 1), cores[1]); } } });
+    depois(K) { if (K.traco) { naBeira(K, 0.8, -0.5, -0.12, (x, y) => { const t = 0.6 + K.rn() * 1.3; for (let b = -t; b <= t; b++) for (let c = -t; c <= t; c++) if (Math.hypot(b, c) <= t) K.put(x + b, y + c, cores[1]); }, 60); return; } for (let v = 0; v < nPor(K, 5, 24); v++) { const a = K.rn() * 6.283, l = K.R * K.U * (0.8 + K.rn() * 0.9), t = 0.6 + K.rn() * 1.4, x = K.CX + Math.cos(a) * l, y = K.CY + Math.sin(a) * l; if (!K.livre(x, y)) continue; for (let b = -t; b <= t; b++) for (let c = -t; c <= t; c++) if (Math.hypot(b, c) <= t) K.put(x + b, y + c, cores[1]); K.put(x + Math.cos(a) * (t + 1), y + Math.sin(a) * (t + 1), cores[1]); } } });
 
   // (lote 435) o chão quebrado por quem saiu dele: o rasgo no meio, as placas levantadas em volta, as rachaduras e o entulho
   function placas(K, d, nz, h, mat, grama, xx, yy, amp) {
@@ -262,7 +269,7 @@ const MarcasArte = (() => {
   const guarda = new Map();
   function pronta(s, sc) {
     const nv = s.ateR != null || s.ateT != null ? Math.max(0.2, Math.ceil(Marcas.resta(s) * 5) / 5) : 1, pc = sc.px ? (() => { try { return PixelMapa.canvasDe(sc); } catch (e) { return null; } })() : null;
-    const nq = s.m === 'cenario' ? (s.arv ? PixelMapa.remDe(sc).length : 0) : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.e, s.ruiu, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq].join('|'); let c = guarda.get(s.id);
+    const nq = s.m === 'cenario' ? (s.arv ? PixelMapa.remDe(sc).length : 0) : sc.shapes.reduce((n, z) => n + (z.m === 'cenario' && z.arv ? z.arv.length : 0), 0), k = [s.m, s.e, s.ruiu, s.x, s.y, s.w, s.h, s.seed, nv, sc.cell, nq, s.tz ? s.tz.map(z => z.length + ':' + z[0]).join() : '', s.bo ? s.bo.map(z => z.length + ':' + z[0] + ':' + z[1]).join() : ''].join('|'); let c = guarda.get(s.id);
     if (!c || c.k !== k || c.pc !== pc) { let a = null; try { a = pintar(s, sc, nv); } catch (e) { console.error(e); } c = { k, pc, a }; guarda.set(s.id, c); if (guarda.size > 160) guarda.delete(guarda.keys().next().value); }
     return c.a;
   }
@@ -361,5 +368,7 @@ const MarcasArte = (() => {
       } else for (let q = 0; q < n; q++) { const v = V[q * passo], h = h2(q, 3, sd), u = (t * (0.12 + h * 0.12) + h * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI); pt(v[0] + Math.sin(u * 6 + h * 9) * a.U * 0.25, v[1] - u * a.U * 1.1, s.m === 'psi' ? (q % 2 ? '#ffc0ea' : '#e070c8') : q % 2 ? '#e8f0a0' : '#b8d070'); c.globalAlpha = 1; }
     }
   }
-  return { tem, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, VIDA, CARIMBO, pintar, kit: { h2, fbm, by, mancha, espalha, nPor, jeito: null } };
+  // a marca pintada: { cv, X0, Y0, U, k } (k: pontos por unidade do mapa)
+  const arteDe = (s, sc) => { try { return pronta(s, sc); } catch (e) { return null; } };
+  return { tem, arteDe, idade, desenhar, vida, temVida, agua, alagado: alagada, queimada, PINTA, VIDA, CARIMBO, pintar, kit: { h2, fbm, by, ruido, mist, mancha, espalha, naBeira, nPor, jeito: null } };
 })();

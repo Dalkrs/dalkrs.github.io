@@ -19,7 +19,7 @@ const Lava = (() => {
   function olha() {
     const sc = Store.scene(); if (!sc || !isGM()) return; const tn = sc.turn, cur = tn && tn.on ? tn.list.find(x => x.id === tn.cur) : null, v = cur ? tn.round + ':' + cur.id : null, nova = v !== vez; vez = v;
     for (const t of sc.tokens) {
-      if (t.prop || t.conds.includes('voando') || t.conds.includes('morto') || t.conds.includes('banido') || !naLava(sc, t)) { dentro.delete(t.id); mora.delete(t.id); continue; }
+      if (t.prop || t.conds.includes('voando') || t.conds.includes('morto') || t.conds.includes('banido') || Tornado.preso(t.id) || !naLava(sc, t)) { dentro.delete(t.id); mora.delete(t.id); continue; }
       if (!dentro.has(t.id)) { dentro.add(t.id); avisa(t, 'caiu na lava.'); } else if (nova && cur && !mora.has(t.id) && (cur.token === t.id || (cur.toks || []).includes(t.id))) avisa(t, 'começa a vez na lava.');
     }
   }

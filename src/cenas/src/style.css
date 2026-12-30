@@ -1595,7 +1595,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 /* (lote 158) os objetos do tema: as miniaturas dos objetos do tema escolhido */
 .tema-mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
 .tema-mini canvas { width: 40px; height: 40px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); }
-.tema-cena { display: flex; flex-direction: column; gap: 8px; min-width: min(420px, 80vw); }
+.tema-cena { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* (lote 179) o painel de Objetos: a busca, as seções, os atalhos (últimos e favoritos) e a estrela de cada miniatura */
 .o-objtopo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; }
 .o-buscaw { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--muted, inherit); }
@@ -2324,3 +2324,16 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 
 /* (lote 512) cuidar do escudo */
 .esc-vis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .esc-vis .mt-carta b { font-size: 12.5px; } #escCuida .esc-dano b { font-size: 22px; min-width: 40px; text-align: center; }
+
+/* (lote 531) o pincel da destruição (Shift+D) */
+.pin { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 38; display: grid; gap: 8px; box-sizing: border-box; width: min(1000px, calc(100% - 24px)); padding: 10px 14px; background: #17131d; border: 2px solid rgba(255,207,106,.5); border-radius: 8px; color: #f4ede0; }
+.pin-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .pin-vao { flex: 1 1 12px; } .pin-r { font-size: 15px; font-weight: 600; } .pin-n { margin: 6px 0; font-size: 16px; }
+.pin .ge-b { min-height: 40px; padding: 4px 14px; } .pin select { min-height: 40px; font-size: 15px; width: auto; }
+.pin-ts { display: flex; gap: 5px; }
+.pin-t { flex: 0 1 84px; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 5px 2px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.1; color: inherit; background: rgba(255,255,255,.06); border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+.pin-t img { image-rendering: pixelated; width: 100%; max-width: 58px; height: 36px; object-fit: cover; border-radius: 3px; } .pin-t:hover { background: rgba(255,255,255,.14); } .pin-t.on { border-color: #ffcf6a; background: rgba(255,207,106,.16); }
+.pin-w { display: grid; place-items: center; width: 42px; height: 40px; padding: 0; background: none; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; cursor: pointer; } .pin-w i { border-radius: 50%; background: #f4ede0; } .pin-w.on { border-color: #ffcf6a; } .pin-w.on i { background: #ffcf6a; }
+.pin button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.pin-aberto #gePainel, .pin-aberto .cta { display: none; }
+/* (lote 531) as cartas equipadas, com o botão Tirar */
+.eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; }

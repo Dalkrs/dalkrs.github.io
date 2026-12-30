@@ -2688,6 +2688,7 @@ const UI = (() => {
       return [head,
         sec('s-bars', 'Barras', true, mine && can('bars', t) ? barsEditor(t, false) : barsReadOnly(t)),
         sec('s-cond', 'Condições', true, canC ? postToggle(t) : t.post ? note('Em postura.') : null, condActive(t, canC), manaLinha(t), canC ? condMais([t]) : t.conds.length || t.post ? null : note('Nenhuma condição.')),
+        Fichas.secaoEq(t, UI.kit),      // (lote 531)
         Armadilhas.secao(t, UI.kit),
       KitTok.secao(t, UI.kit),                                             // (lote 387) as poções do Dottore
         Roupas.secao(t, UI.kit),                                             // (lote 133) a roupa (o jogador veste o disfarce)
@@ -2716,6 +2717,7 @@ const UI = (() => {
         field('Quem não é dono vê', seg('tk-barvis', t.barVis, [['num', 'Números'], ['bar', 'Só a barra'], ['none', 'Nada']], v => U({ barVis: v })), 'stack'),
 ),
       sec('s-cond', 'Condições', true, postToggle(t), condActive(t, true), manaLinha(t), condMais([t])),
+      Fichas.secaoEq(t, UI.kit),      // (lote 531)
       Armadilhas.secao(t, UI.kit),
       KitTok.secao(t, UI.kit),                                               // (lote 387) a tabela que ele carrega (poções)
       Vivo.secao(t, UI.kit),                                                 // (lote 391) o token vivo (serpente, chefe, tentáculos)
@@ -4307,6 +4309,7 @@ const UI = (() => {
       }
       if (toks.length === 1 && Luta.podeAtributos(o)) items.push({ label: 'Rolar atributo…', icon: 'die', key: 'F', run: () => Luta.atributos(o) });
       if (toks.length === 1 && !o.prop && (gm || ownsTok(o)) && typeof Ataque !== 'undefined') items.push({ label: 'Atacar…', icon: 'ping', key: 'A', run: () => Ataque.atacar(o) });      // (lote 318)
+      if (toks.length === 1) for (const q of Fichas.cartasEm(o)) if (gm || ownsTok(o)) items.push({ label: 'Tirar a carta: ' + q.n, icon: 'x', run: () => Fichas.desequipar(o.id, q.k) });      // (lote 531)
       if (gm) items.push({ label: 'Disputa…', icon: 'die', key: 'C', run: () => Luta.disputa(toks) });
       if (gm && toks.length > 1) items.push({ label: 'Dano, cura ou condição…', icon: 'area', run: () => areaBox(`Aplicar a ${toks.length} tokens`, toks, null) });
       if (gm && toks.length > 1) items.push({ label: 'Sobrevida…', icon: 'shield', run: () => sobreBox(toks, `Sobrevida a ${toks.length} tokens`) });
@@ -4378,6 +4381,7 @@ const UI = (() => {
         items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         for (const q of RuinaJogo.menu(sc, p.x, p.y)) items.push(q);      // (lote 497) o piso que cede e a parede solta
+        items.push({ label: 'Pincel da destruição', icon: 'fx', key: 'Shift+D', run: () => Pincel.abrir() });      // (lote 531)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Explosões e bombas…', icon: 'fx', run: () => EfeitosMestre.abrir('b') });      // (lote 498)
         items.push({ label: 'Mundo espiritual…', icon: 'eye', key: 'Shift+M', run: () => Mundo.abrir() });      // (lote 481)

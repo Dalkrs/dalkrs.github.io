@@ -1222,19 +1222,40 @@ const Fichas = (() => {
     return k => (c ? Math.max(0, Number(window.TC.habilidades.valorAtr(c, k, 'total')) || 0) : 0);
   }
   // → { txt (o que entrou), falta: [os atributos que ela não tem] } ou false
-  function equiparCarta(tokId, nome, eq0) {
+  function equiparCarta(tokId, nome, eq0, deChar) {
     const sc = Store.scene(), t = Store.get('tokens', tokId), l = t && t.char && !t.inv ? get(t.char) : null, tn = sc && sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, n = String(nome).slice(0, 60); if (!t || papel !== 'mestre') return false;
     const C = window.TC.cartas, z = C.contaEq(eq0, eq0.p ? atrBase(t) : null), eq = { a: z.a, t: eq0.t }, ate = eq.t && cb ? (tn.round || 1) + eq.t : 0, res = { txt: Object.keys(eq.a).length ? C.textoEq(eq) : '', falta: z.falta };
     if (z.falta.length) { const q = z.falta.map(C.nomeAtr); UI.toast(`${tokName(t)} não tem ${q.join(' nem ')}. “${n}” dá ${z.falta.map(k => eq0.a[k] + '%').join(' e ')}: não há de onde tirar.`, { key: 'eq-falta-' + tokId, long: true, action: 'Dar um número', run: () => perguntaEq(tokId, n, z.falta, eq0.t) }); }
-    if (!res.txt) return res;
-    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: { cb, ate } }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return res; }
-    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([{ n, a: Object.assign({}, eq.a), cb, ate }]).slice(-8) }); return res;
+    if (!res.txt) return res; const idq = uid('eq');
+    if (l && P) { const e = Object.assign({}, l.estado || {}), tmp = Object.assign({}, e.tmp || {}); for (const k in eq.a) tmp[uid('ct')] = { n, k, v: eq.a[k], t: Date.now(), d: ate ? 'carta: ' + eq.t + (eq.t === 1 ? ' rodada' : ' rodadas') : 'carta: até o fim da luta', cq: Object.assign({ cb, ate, i: idq }, deChar ? { de: deChar } : null) }; P.gravar(t.char, { estado: Object.assign(e, { tmp }) }); syncAll(t.char); return res; }
+    const atr = Object.assign({}, t.atr || {}); for (const k in eq.a) atr[k] = (Number(atr[k]) || 0) + eq.a[k]; Store.upd('tokens', t.id, { atr, eqc: (t.eqc || []).concat([Object.assign({ n, a: Object.assign({}, eq.a), cb, ate, i: idq }, deChar ? { de: deChar } : null)]).slice(-8) }); return res;
   }
   function perguntaEq(tokId, n, ks, dura) {
     const C = window.TC.cartas, t = Store.get('tokens', tokId), v = {}; if (!t) return;
     UI.modal({ title: n + ': quanto dar?', body: h('div', { class: 'eqf-l' }, h('p', { class: 'note', text: tokName(t) + ' não tem estes atributos. Escreva um número fixo.' }), ks.map(k => UI.kit.field(C.nomeAtr(k), h('input', { type: 'number', class: 'in num', id: 'eqf-' + k, min: -99, max: 999, placeholder: '0', oninput: e => { v[k] = Math.round(Number(e.target.value) || 0); } })))),
       actions: [{ label: 'Não dar nada' }, { label: 'Dar', kind: 'primary', run: () => { const eq = C.normEq({ a: v, t: dura }); if (!eq) return false; Store.tx(n, () => equiparCarta(tokId, n, eq)); } }] });
   }
+  /* (lote 531) as cartas equipadas num token, e tirar uma. → [{ k (a chave), n, txt, ate, de }]. O mestre tira de qualquer um; o jogador,
+     do personagem dele na hora, e da invocação dele (ou do que a carta dele equipou) por um pedido que o site do mestre atende sozinho */
+  function cartasEm(t) {
+    const C = window.TC.cartas, out = [], sc = Store.scene(), r = (sc && sc.turn && sc.turn.on && sc.turn.round) || 0, fala = (a, ate) => C.textoEq({ a, t: 1 }).replace(/, por 1 rodada$/, '') + (ate ? (r ? ' · faltam ' + Math.max(1, ate - r) + (ate - r > 1 ? ' rodadas' : ' rodada') : '') : ' · até o combate acabar'); if (!t || !C) return out;
+    (t.eqc || []).forEach((q, i) => out.push({ k: q.i || 'n' + i, n: q.n, txt: fala(q.a, q.ate), de: q.de || '' }));
+    const l = t.char && !t.inv ? get(t.char) : null, tmp = l && l.estado && l.estado.tmp, g = new Map(); if (tmp && typeof tmp === 'object') for (const x of Object.values(tmp)) if (x && x.cq) { const k = x.cq.i || 'f' + x.n; if (!g.has(k)) g.set(k, { k, n: x.n || 'Carta', a: {}, ate: x.cq.ate, de: x.cq.de || '' }); const q = g.get(k); q.a[x.k] = (q.a[x.k] || 0) + (Number(x.v) || 0); } for (const q of g.values()) out.push({ k: q.k, n: q.n, txt: fala(q.a, q.ate), de: q.de }); return out;
+  }
+  const podeTirar = (t, q) => papel === 'mestre' || (!!eu && (t.owner === eu || t.owner === '*' || ((get(t.char) || {}).dono_id === eu && !t.inv) || (!!q.de && (get(q.de) || {}).dono_id === eu)));
+  function desequipar(tokId, k) {
+    const t = Store.get('tokens', tokId), q = cartasEm(t).find(x => x.k === k); if (!t || !q || !P) return false; const l = t.char && !t.inv ? get(t.char) : null, naFicha = l && l.estado && l.estado.tmp && Object.values(l.estado.tmp).some(x => x && x.cq && (x.cq.i || 'f' + x.n) === k);
+    if (papel !== 'mestre' && !(naFicha && l.dono_id === eu)) { if (!podeTirar(t, q)) return false; Nuvem.pedirArr({ t: 'deseq', id: tokId, k }); UI.toast(`Tirando ${q.n} de ${tokName(t)}…`, { key: 'cartas-eq' }); return true; }
+    if (naFicha) { const antes = l.estado, tmp = {}; for (const [i, x] of Object.entries(antes.tmp)) if (!(x && x.cq && (x.cq.i || 'f' + x.n) === k)) tmp[i] = x; P.gravar(t.char, { estado: Object.assign({}, antes, { tmp }) }); syncAll(t.char); UI.toast(`${tokName(t)} ficou sem ${q.n}.`, { key: 'cartas-eq' }); return true; }
+    const i = (t.eqc || []).findIndex((x, j) => (x.i || 'n' + j) === k); if (i < 0) return false; const atr = Object.assign({}, t.atr || {}), a = t.eqc[i].a, fica = t.eqc.filter((x, j) => j !== i); for (const y in a) { atr[y] = (Number(atr[y]) || 0) - a[y]; if (!atr[y]) delete atr[y]; }
+    Store.tx('Tirar ' + q.n, () => Store.upd('tokens', tokId, { atr: Object.keys(atr).length ? atr : undefined, eqc: fica.length ? fica : undefined })); UI.toast(`${tokName(t)} ficou sem ${q.n}.`, { key: 'cartas-eq', action: 'Desfazer', run: Tools.undo }); return true;
+  }
+  function pedidoDeseq(quem, op, sc) { if (papel !== 'mestre' || !sc || sc.id !== Store.S.current) return; const t = Store.get('tokens', String(op.id || '')), q = cartasEm(t).find(x => x.k === String(op.k || '')); if (!q || !(t.owner === quem || t.owner === '*' || (q.de && (get(q.de) || {}).dono_id === quem))) return; desequipar(t.id, q.k); }
+  // a lista com o botão Tirar: no painel do token e na mão da Cartomante (l: os tokens)
+  function linhasEq(l, comNome) { return l.flatMap(t => cartasEm(t).map(q => h('div', { class: 'eqc-l', 'data-eqc': q.k }, h('span', { class: 'eqc-t' }, h('b', { text: q.n + (comNome ? ' em ' + tokName(t) : '') }), h('small', { text: q.txt })), podeTirar(t, q) ? h('button', { type: 'button', class: 'btn', text: 'Tirar', 'aria-label': `Tirar ${q.n} de ${tokName(t)}`, onclick: ev => { if (desequipar(t.id, q.k)) { const x = ev.target.closest('.eqc-l'); if (x) x.remove(); } } }) : null))); }
+  function secaoEq(t, K) { const l = linhasEq([t]); return l.length ? K.sec('s-eqc', 'Cartas equipadas', true, ...l) : null; }
+  function janelaEq() { const l = linhasEq(Store.scene().tokens.filter(t => !t.hidden || papel === 'mestre'), true); UI.modal({ title: 'Cartas equipadas', body: h('div', { class: 'eqc' }, l.length ? l : h('p', { class: 'note', text: 'Ninguém está com um equipamento de carta agora.' })), actions: [{ label: 'Fechar', kind: 'primary' }] }); }
+  const quantasEq = () => (Store.scene() ? Store.scene().tokens.reduce((n, t) => n + (t.hidden && papel !== 'mestre' ? 0 : cartasEm(t).length), 0) : 0);
   function vencerCartas() {
     const sc = Store.scene(); if (papel !== 'mestre' || !sc || !P) return; const tn = sc.turn, cb = tn && tn.on ? tn.cid || 'cb' : null, r = (tn && tn.round) || 1, foi = q => q && (q.cb || null) !== cb || (q && q.ate && r >= q.ate), fora = [];
     for (const t of sc.tokens) {
@@ -1393,7 +1414,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, cartasEm, desequipar, pedidoDeseq, secaoEq, janelaEq, quantasEq, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)

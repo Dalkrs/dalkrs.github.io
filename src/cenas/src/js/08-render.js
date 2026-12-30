@@ -730,6 +730,7 @@ const Render = (() => {
     c.save();
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
     GolpeArte.noToken(c, t, cx, cy, r);      // (lote 454) o alvo lançado para o alto
+    Tornado.noToken(c, t, cx, cy);      // (lote 531) quem está girando no tornado
     if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     ChefePainel.noToken(c, t, cx, cy, r); ChefeMais.noToken(c, t, cx, cy, r);      // (lotes 472 e 473) a reação do chefe; quem ele engoliu
@@ -880,6 +881,7 @@ const Render = (() => {
     c.restore();
   }
   function drawTokenTop(c, t, sc, px) {
+    if (Tornado.preso(t.id)) return;      // (lote 531) girando: o nome e as barras ficam de fora
     const z = App.view.z, s = t.size * sc.cell, sp = s * z;
     if (sp < 16) return;
     const cx = t.x + s / 2;
@@ -1134,6 +1136,7 @@ const Render = (() => {
   function drawProp(c, tk, sc, px, t) {
     c.save();
     if (tk.hidden) c.globalAlpha = 0.55; else if (tk.esp && Espiritual.apagado(tk)) c.globalAlpha = 0.45; else if (tk.armd && Armadilhas.armada(tk)) c.globalAlpha = 0.75;      // (lote 432) armada: meio apagada, para quem pôs
+    if (sc.tors) { const [w, hh] = tokWH(tk); Tornado.noToken(c, tk, tk.x + w * sc.cell / 2, tk.y + hh * sc.cell / 2); }
     if (tk.vo) { const [w, hh] = tokWH(tk); Arremesso.noToken(c, tk, tk.x + w * sc.cell / 2, tk.y + hh * sc.cell / 2, Math.min(w, hh) * sc.cell / 2); }      // (lote 441)
     Props.draw(c, tk, sc, t);
     c.restore();
@@ -2310,7 +2313,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
-    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc);      // (lote 436)
+    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); Pincel.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc);      // (lote 436)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição

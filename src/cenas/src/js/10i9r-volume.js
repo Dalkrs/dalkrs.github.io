@@ -34,7 +34,7 @@ const Poeira = (() => {
   function vigia(e) {
     const sc = Store.scene(); if (!sc || !e || e.undo || !Array.isArray(e.ops)) return; const c = sc.cell;
     for (const op of e.ops) {
-      const novo = op.t === 'add' && op.c === 'shapes' ? op.v : op.t === 'upd' && op.c === 'shapes' ? op.p : null; if (!novo) continue; const s = op.t === 'add' ? novo : Store.get('shapes', op.id); if (!s || s.k !== 'marca') continue;
+      const novo = op.t === 'add' && op.c === 'shapes' ? op.v : op.t === 'upd' && op.c === 'shapes' ? op.p : null; if (!novo) continue; const s = op.t === 'add' ? novo : Store.get('shapes', op.id); if (!s || s.k !== 'marca' || s.pin) continue;
       if (op.t === 'add' && LEVANTA[s.m]) sobe(s.x + s.w / 2, s.y + s.h / 2, Math.max(s.w, s.h) / 2 * LEVANTA[s.m]);
       if (s.m === 'cenario' && Array.isArray(novo.rem)) { const inv = (e.inv || []).find(q => q && q.id === s.id && q.p && q.p.rem), ja = inv ? inv.p.rem.length : 0; for (const o of novo.rem.slice(ja, ja + 5)) if (o[0] === 'T') sobe(o[1] * c, o[2] * c, (o[3] || 1) * c * 1.1); else if (num(o[1]) && num(o[3])) sobe((o[1] + o[3]) / 2 * c, (o[2] + (num(o[4]) ? o[4] : o[2])) / 2 * c, Math.max(1.5, Math.hypot(o[3] - o[1], (num(o[4]) ? o[4] : o[2]) - o[2]) / 2) * c, PEDRA); }
     }

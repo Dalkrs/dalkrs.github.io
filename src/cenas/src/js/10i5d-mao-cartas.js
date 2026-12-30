@@ -66,7 +66,7 @@ const MaoCartas = (() => {
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } return; }
     const C = Ca(), cx = ctx(), s = m.s, L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
-    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, cx.cb, cx.r, larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
+    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, cx.cb, cx.r, Fichas.quantasEq(), larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
     if (modo === 'sac' && (!sac || !s.m[sac.i] || s.m[sac.i][0] !== sac.id)) { modo = null; sac = null; }
     const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s), espera = !s.a && !s.m.length, falta = C.faltaPuxar(m.f, s);
@@ -101,6 +101,7 @@ const MaoCartas = (() => {
       const botoes = modo ? [bt('sai', 'forte', true, () => { modo = null; sac = null; refaz(); }, null, modo === 'desc' ? 'Pronto' : 'Cancelar')] : [
         !espera && m.n ? bt('puxa', falta ? 'forte' : '', s.mt.length + s.ds.length > 0, () => puxar(t, Math.max(1, falta)), cx.cb ? `O seu baralho puxa ${bar.p} por rodada` : 'Fora da luta, puxe à vontade', falta > 1 ? `Puxar ${falta}` : 'Puxar 1') : null,
         s.m.length ? bt('desc', '', true, () => { modo = 'desc'; refaz(); }, 'Tirar uma carta da mão', 'Descartar') : null,
+        Fichas.quantasEq() ? bt('equip', '', true, () => Fichas.janelaEq(), null, 'Equipadas (' + Fichas.quantasEq() + ')') : null,      // (lote 531)
         m.n ? bt('mist', '', s.mt.length + s.ds.length + s.m.length > 0, () => embaralhar(t), null, 'Embaralhar') : null,
         s.m.length && ['troca', 'virar'].includes(bar.e) ? bt('esp', '', pe.ok, () => { modo = 'esp'; refaz(); }, pe.falta || C.ESPECIAIS.find(x => x[0] === bar.e)[2], C.ESPECIAIS.find(x => x[0] === bar.e)[1]) : null,
         ...s.m.map(([id], i) => { const x = por.get(id); return x && x.ct.gu ? bt('gu' + i, '', true, () => grava(t, C.guardar(m.f, s, i)), 'Fica fora da mão até a rodada seguinte', 'Guardar ' + limpo(x.nome)) : null; }),

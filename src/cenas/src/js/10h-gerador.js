@@ -524,7 +524,7 @@ const Gerador = (() => {
     for (const e of sc.effects || []) { xy(e); if (Number.isFinite(e.x2)) e.x2 += dx; if (Number.isFinite(e.y2)) e.y2 += dy; }
     for (const p of sc.por || []) { xy(p); p.ox = (p.ox || 0) + qx; p.oy = (p.oy || 0) + qy; }      // (ox, oy: a corrupção continua com o mesmo recorte)
     for (const p of (sc.me && sc.me.pi) || []) xy(p);      // (lote 481) as pistas espirituais
-    for (const k of ['doms', 'quedas', 'bbs']) for (const o of sc[k] || []) xy(o);
+    for (const k of ['doms', 'quedas', 'bbs', 'tors']) for (const o of sc[k] || []) xy(o);
     for (const g of sc.gps || []) if (/^(blaster|runas)$/.test(g.k)) xy(g);
     for (const t of sc.tokens || []) {
       for (const r of [t.ronda, t.ronda && t.ronda.guardada]) if (r && Array.isArray(r.pts)) r.pts = r.pts.map(q => [q[0] + qx, q[1] + qy]);      // a rota dos guardas, em quadrados

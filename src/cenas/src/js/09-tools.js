@@ -1570,6 +1570,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
+    if (Pincel.down(p) || (!GolpeEsp.ativa() && !Arremesso.ativa() && !EfeitosMestre.ativa() && !HabAcao.ativa() && !Ataque.ativa() && !Portais.ativa() && Tornado.down(p))) return;      // (lote 531)
     if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
     if (Arremesso.clique(p)) return;                                                      // (lote 441)
@@ -1593,6 +1594,7 @@ const Tools = (() => {
       if (rdown.moved) andaVista(rdown, e);
       return;
     }
+    if (Pincel.move(p) || Tornado.move(p)) return;      // (lote 531)
     EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
     if (typeof Vivo !== 'undefined') Vivo.mover(p);                                     // (lote 391) a mira do golpe
@@ -1606,6 +1608,7 @@ const Tools = (() => {
   function pointerEnd(e) {
     const p = world(e);
     if (pan) { if (pan.meio) soltouMeio = performance.now(); pan = null; cursor(); return; }
+    if (Pincel.up() || Tornado.up()) return;      // (lote 531)
     if (rdown) {
       const moved = rdown.moved;
       rdown = null; cursor();
@@ -1733,6 +1736,7 @@ const Tools = (() => {
     if (lk === 'x' && e.shiftKey) { if (!e.repeat) Arremesso.abrir(); return; }      // (lote 441) Shift+X: destruir o cenário
     if (lk === 'o' && e.shiftKey && isGM()) { if (!e.repeat) Portais.abrir(); return; }      // (lote 466) Shift+O: portais e fendas
     if (lk === 'r' && e.shiftKey && isGM()) { if (!e.repeat) RegiaoUI.rapido(); return; }      // (lote 492) Shift+R: planejar em volta deste mapa
+    if (lk === 'd' && e.shiftKey && isGM()) { if (!e.repeat) Pincel.abrir(); return; }      // (lote 531) Shift+D: o pincel da destruição
     if (lk === 'e' && e.shiftKey && isGM()) { if (!e.repeat) EfeitosMestre.abrir(); return; }      // (lote 436) Shift+E: lançar um efeito no mapa
     if (lk === 'e') { Luta.equipamentos(); return; }       // os equipamentos do token sob o cursor (ou do selecionado): um clique equipa
     if (lk === 'n') {                       // passar (N) e voltar (Shift+N) o turno — só o mestre
