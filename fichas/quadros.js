@@ -64,6 +64,7 @@ const FichasQuadros = (() => {
         <span class="xpfalta">${x.cheia ? 'cheia' : 'faltam ' + nx(x.falta)}</span>
         <span class="xplim"><label>mín <input type="number" step="1" id="f_xpmin" value="${x.min}" aria-label="XP mínimo da barra"></label>
           <label>máx <input type="number" step="1" id="f_xpmax" value="${x.max}" aria-label="XP máximo da barra" title="${x.maxProprio ? 'Apague o campo para voltar ao de costume (10 por nível)' : 'O de costume: 10 por nível. Digite outro se quiser.'}"></label></span>
+        ${pc.estado && window.TC && TC.ponte && TC.ponte.pedir && FichasMesa.ativo() && pc._dono && pc._dono === (TC.ponte.estado && TC.ponte.estado.eu && (TC.ponte.estado.eu.id || TC.ponte.estado.eu)) ? `<button type="button" class="mini" id="pedirAt" title="O mestre recebe um aviso para mexer nesta ficha">Pedir atualização</button>` : ''}
         ${x.cheia && pode ? `<button type="button" class="mini primary" id="xpSubir" ${temProx ? '' : 'disabled'} title="${temProx ? 'A barra está cheia' : 'A tabela de níveis vai só até o ' + esc(pc.level)}">Subir de nível</button>` : ''}
       </div>
       ${xpConf === pc.id && x.cheia && temProx && pode ? `<div class="relconf" role="group" aria-label="Confirmar a subida de nível">
@@ -115,6 +116,7 @@ const FichasQuadros = (() => {
     limite('#f_xpmin', 'min'); limite('#f_xpmax', 'max');
     const hb = U().q(box, '#xpHistBt');
     if (hb) hb.onclick = () => { xpHistAberto = xpHistAberto === pc.id ? null : pc.id; pintar('#xpHistBt'); };
+    const pa = U().q(box, '#pedirAt'); if (pa) pa.onclick = () => TC.ponte.pedir(pc.id);      // (lote 546)
     const subir = U().q(box, '#xpSubir');
     if (subir) subir.onclick = () => { xpConf = xpConf === pc.id ? null : pc.id; pintar(xpConf ? '#xpSim' : '#xpSubir'); };
     const nao = U().q(box, '#xpNao'); if (nao) nao.onclick = () => { xpConf = null; pintar('#xpSubir'); };

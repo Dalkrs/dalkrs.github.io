@@ -51,12 +51,10 @@ const { ok, end } = checker(); const F = process.env.FOTOS;
   await passo('subiu de nível', async () => {
     ok(!await P.locator('.ar-nivel').count(), 'a primeira vez não cobra ninguém');
     await E(() => { S.personagens[0].level = 6; save(); render(); }); await w(400); await foto('9-nivel');
-    ok(/Selene Vaz foi do nível 5 para o 6/.test(await P.locator('.ar-nivel').innerText()), 'o aviso na hora');
-    await P.locator('[data-ndep]').click(); await w(150); ok(await P.locator('#arSelo').isVisible(), 'ver depois: o selo fica');
-    await P.reload({ waitUntil: 'load' }); await w(900); ok(await P.locator('#arSelo').count() === 1, 'e continua depois de recarregar');
-    if (!await P.locator('.ar-nivel').count()) await P.locator('#arSelo').click(); await w(150);
+    ok(!await P.locator('.ar-nivel').count() && !await P.locator('#arSelo').count(), '(lote 546) subir de nível não abre nada sozinho'); await P.goto(t.base + 'fichas/?arsenal', { waitUntil: 'load' }); await w(900);
+    ok(await P.locator('[data-arpend]').count() === 1, 'fica a marca no Arsenal'); await P.locator('[data-arpend]').click(); await w(200); ok(/Selene Vaz foi do nível 5 para o 6/.test(await P.locator('.ar-nivel').innerText()), 'e ela abre o antes e depois');
     await P.locator('[data-ntodas], [data-nevo]').first().click(); await w(200); ok(/já serve/.test(await P.locator('.ar-nivel').innerText()) || await P.locator('[data-nevo]').count() < 2, 'evoluir tira da lista'); while (await P.locator('[data-nevo]').count()) { await P.locator('[data-nevo]').first().click(); await w(150); }
-    await P.locator('[data-nok]').click(); await w(250); ok(!await P.locator('.ar-nivel').count() && !await P.locator('#arSelo').count(), '"Eu atualizei" apaga o lembrete');
+    await P.locator('[data-nok]').click(); await w(250); ok(!await P.locator('.ar-nivel').count() && !await P.locator('[data-arpend]').count(), '"Eu atualizei" apaga a marca');
   });
   await passo('na ficha', async () => {
     await P.addInitScript(() => { try { localStorage.removeItem('tinycats:testes-ficha-editar'); } catch (e) { /* nada */ } }); await P.goto(t.base + 'fichas/?debug', { waitUntil: 'load' }); await w(800); await E(() => { S.abaFicha = 'bolsas'; render(); }); await w(300); await foto('10-ficha');

@@ -86,6 +86,7 @@
     /* O valor atual (rec) e a sobrevida (sob) das barras de uma ficha, por id da barra — para quem mestra as Cenas sem
        receber a ficha (escondida dos jogadores, e ele sem a aba Fichas). A casca manda por um caminho próprio do banco. */
     barrasDaFicha(id, rec, sob, pd) { if (!naCasca || !ponte.estado.mesa) return false; enviar({ t: 'ficha.barras', id, rec: rec || {}, sob: sob || null, pd: pd || null, mesa: ponte.estado.mesa.id }); return true; },
+    pedir(id) { if (!naCasca) return false; enviar({ t: 'pedir', id }); return true; },      // (lote 546) pedir a atualização da ficha
     ir(aba, alvo) { if (!naCasca) return false; enviar({ t: 'ir', aba, alvo: alvo || null }); return true; },
     usarItemEm(o) {
       if (!naCasca || !ponte.estado.mesa) return Promise.reject(new Error('Usar um item em outro personagem só funciona dentro do site, com uma mesa aberta.'));

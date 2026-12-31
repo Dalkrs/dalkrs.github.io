@@ -289,7 +289,13 @@ dialog:has(> .cvc) { width: min(700px, calc(100% - 24px)); }
 .pista-janela .pe { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 900px) { .notas { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; width: min(400px, 100%); box-shadow: -10px 0 30px rgba(0,0,0,.3); } }
 .selo-eq { height: 34px; padding: 0 12px; border: 2px solid #fff; border-radius: 8px; background: #c0392f; color: #fff; font: 700 15px/1 var(--ui); white-space: nowrap; }
-.selo-eq[hidden] { display: none; }
+.selo-eq[hidden] { display: none; } .selo-eq.ok { background: #2f7d4a; }
+#btnPedir { width: auto; padding: 0 10px; gap: 6px; display: inline-flex; align-items: center; font: 600 13px/1 var(--ui); white-space: nowrap; } #btnPedir[hidden] { display: none; }
+#btnPedir[data-k="sobe"] { background: var(--lamp); color: #1c1610; border-color: var(--lamp); } #btnPedir[data-k="ok"] { background: #2f7d4a; color: #fff; } #btnPedir[data-k="nao"] { background: #7a4bb0; color: #fff; }
+@media (max-width: 1240px) { #btnPedir:not([data-k="sobe"]):not([data-k="ok"]):not([data-k="nao"]) { width: 32px; padding: 0; justify-content: center; } #btnPedir:not([data-k="sobe"]):not([data-k="ok"]):not([data-k="nao"]) span { display: none; } }
+.ped p { margin: 0; } .ped-l { display: flex; flex-wrap: wrap; gap: 8px; } .ped-op { min-height: 46px; padding: 0 16px; border: 2px solid var(--line-2, var(--line)); border-radius: 8px; background: transparent; color: inherit; font: 600 16px/1 var(--ui); cursor: pointer; } .ped-op.p { min-height: 38px; font-size: 14px; } .ped-op[aria-pressed="true"] { border-color: var(--lamp); background: color-mix(in srgb, var(--lamp) 18%, transparent); }
+.ped input { min-height: 44px; font-size: 16px; width: 100%; box-sizing: border-box; } .ped-r { font-size: 17px; } .ped-res { display: grid; gap: 4px; padding: 10px 12px; border-left: 4px solid #7a4bb0; background: color-mix(in srgb, currentColor 6%, transparent); font-size: 16px; } .ped-res.ok { border-color: #3f9a5e; }
+.ped.m { text-align: center; padding: 26px 24px 20px; gap: 14px; } .ped.m .ped-res { text-align: left; } .ped-de { font: 600 18px/1.2 var(--ui); opacity: .85; } .ped-g { font: 600 clamp(28px, 5vw, 42px)/1.1 var(--display); color: var(--lamp-ink, var(--lamp)); } .ped-rec { font-size: 19px; } .ped.m .pe { flex-wrap: wrap; justify-content: center; } .ped.m .pe .btn { min-height: 46px; font-size: 16px; } .ped.m .btn:disabled { opacity: .45; }
 .selo-desc { display: flex; align-items: center; height: 32px; border: 1px solid #8f7ad6; border-radius: 9px; background: rgba(179,156,240,.14); color: var(--fg); }
 .selo-desc[hidden] { display: none; }
 .sd-b { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 10px; border: 0; border-radius: 8px 0 0 8px; background: none; font: 600 13px/1 var(--ui); white-space: nowrap; }
@@ -829,7 +835,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   </div>
   <div class="bar-r">
     <!-- (lote 68) para quem mestra o Acampamento: o dia do mundo virou e ainda não teve descanso longo -->
-    <!-- (lote 532) alguém subiu de nível e o mestre ainda não marcou "Eu atualizei" os equipamentos -->
+    <!-- (lote 546) o jogador pede a atualização da ficha; o selo é de quem mestra, até resolver -->
     <button type="button" class="selo-eq" id="seloEq" hidden></button>
     <span class="selo-desc" id="seloDesc" hidden>
       <button type="button" class="sd-b" id="seloDescAbrir" title="O dia virou no Mapa-múndi e o grupo ainda não teve o descanso longo. Abrir o Acampamento.">
@@ -838,6 +844,9 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
       </button>
       <button type="button" class="sd-x" id="seloDescHoje" title="Hoje não tem descanso longo (o selo volta no próximo dia)" aria-label="Hoje não tem descanso longo"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </span>
+    <button type="button" class="ib" id="btnPedir" hidden title="Pedir atualização" aria-label="Pedir atualização">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11.500l6-6 6 6"/></svg><span>Pedir atualização</span>
+    </button>
     <button type="button" class="ib" id="btnGuia" title="Guia desta aba" aria-label="Guia: como usar esta aba" aria-expanded="false" aria-controls="guia">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
     </button>
@@ -965,6 +974,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/aptidoes.js?v=4"></script>
 <script src="tc/lembretes.js?v=9"></script>
 <script src="tc/bonus.js?v=2"></script>
+<script src="tc/pedidos.js?v=1"></script>
 <script src="tc/rapida.js?v=8"></script>
 <script src="tc/terror.js?v=9"></script>
 <script src="tc/sustos.js?v=2"></script>
@@ -972,7 +982,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2026.12.30-18';
+  const VERSAO = '2026.12.30-19';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -1447,6 +1457,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ola') { responder(estadoPonte(abaDaMoldura(fonte))); entregarAlvo(fonte, responder); }
     else if (m.t === 'ir') { if (typeof m.aba === 'string' && pode(abaPossivel(m.aba))) irPara(abaPossivel(m.aba), m.alvo); }
+    else if (m.t === 'pedir') pedidos.pedir(typeof m.id === 'string' ? m.id : null);      // (lote 546) o botão da ficha
     else if (m.t === 'busca') abrirBusca();
     else if (m.t === 'rapida') { if (rapida) rapida.abrir(); }      // (lote 351) F2 de dentro de um sistema                // (lote 7, parte 6) Ctrl+K de dentro de um sistema
     else if (m.t === 'lembretes') aoLembretesDoSistema(m, abaDaMoldura(fonte));     // (lote 217) o passo a passo
@@ -3798,20 +3809,9 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     } catch (e) { mostra = false; }
     return mostra;
   }
-  /* (lote 532) quem subiu de nível e está com os equipamentos por conferir (fichas:segredos, eqNv: o último nível conferido
-     de cada personagem). O aviso com o "antes → depois" é do Arsenal; aqui fica o selo, em qualquer aba, até ele marcar. */
-  function pintarSeloEq() {
-    let l = [];
-    try {
-      if (mesas.atual && mesas.mestra('fichas')) {
-        const d = TC.dados.col('documentos').pegar('fichas:segredos'), v = d && !d.apagado && d.dados && (d.dados.v || d.dados).eqNv, P = TC.dados.col('personagens');
-        if (v) l = Object.keys(v).map(id => P.pegar(id)).filter(p => p && !p.apagado && p.ficha && Number(p.ficha.level) > v[p.id]);
-      }
-    } catch (e) { l = []; }
-    const el = $('seloEq'), t = !l.length ? '' : l.length === 1 ? String(l[0].nome || 'Um personagem').split(' ').slice(0, 2).join(' ') + ' subiu de nível' : l.length + ' subiram de nível';
-    if (el.textContent !== t) { el.textContent = t; el.title = 'Conferir os equipamentos no Arsenal'; el.hidden = !t; pintarSetas(); }
-  }
-  $('seloEq').addEventListener('click', () => abrir('arsenal'));
+  /* (lote 546) o jogador pede a atualização da ficha; o mestre vê o aviso e o selo (tc/pedidos.js). Subir de nível não abre mais nada */
+  const pedidos = TC.pedidos.iniciar({ h, $, mesas, dados: TC.dados, eu: () => (conta.usuario ? conta.usuario.id : null), toast, irPara, abrirJanela, fecharJanela, dlg, ler, gravar, setas: () => pintarSetas(),
+    emLuta: () => { try { const f = frames.cenas && frames.cenas.contentWindow; return !!(f && f.tcEmLuta && f.tcEmLuta()); } catch (e) { return false; } } });
   $('seloDescAbrir').addEventListener('click', () => abrir('acampamento'));
   $('seloDescHoje').addEventListener('click', () => {
     const a = mesas.atual; if (!a) return;
@@ -3822,9 +3822,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
   });
   let tSeloDesc = 0;
   TC.dados.on('muda', (col, linha) => { if (col === 'documentos' && linha && typeof linha.id === 'string' && /^(acampamento|mundo:mapa:|mundo:pub:|jornal:)/.test(linha.id)) { clearTimeout(tSeloDesc); tSeloDesc = setTimeout(pintarSeloDescanso, 400); } });
-  let tSeloEq = 0;
-  TC.dados.on('muda', (col, linha) => { if (col === 'personagens' || (col === 'documentos' && linha && linha.id === 'fichas:segredos')) { clearTimeout(tSeloEq); tSeloEq = setTimeout(pintarSeloEq, 400); } });
-  const seloQuandoPronto = () => { pintarSeloEq(); try { Promise.all([TC.dados.col('documentos').pronta, TC.dados.col('personagens').pronta]).then(pintarSeloEq, () => {}); } catch (e) { /* sem mesa */ } pintarSeloDescanso(); try { TC.dados.col('documentos').pronta.then(pintarSeloDescanso, () => {}); } catch (e) { /* sem mesa */ } };
+  const seloQuandoPronto = () => { pintarSeloDescanso(); try { TC.dados.col('documentos').pronta.then(pintarSeloDescanso, () => {}); } catch (e) { /* sem mesa */ } };
   mesas.on('muda', () => setTimeout(seloQuandoPronto, 0));
   /* (lote 410) O recado com hora marcada: na hora que a pessoa abre o site (ou volta para ele), a tela inteira escurece
      e o recado aparece em blocos, devagar. Uma vez só. */

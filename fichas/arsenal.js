@@ -273,17 +273,13 @@ window.FichasArsenal = (() => {
   }
 
   /* ---------- subiu de nível ---------- */
-  let adiado = false; const jpend = () => (mestra() && A() ? A().pendentes(pessoas().jog, vistos()).pend : []);
+  // (lote 546) nada abre sozinho: quem joga pede (tc/pedidos.js). Aqui fica só a marca "subiu de nível" no Arsenal
+  const jpend = () => (mestra() && A() ? A().pendentes(pessoas().jog, vistos()).pend : []);
   function conferirNivel() {
     if (!A() || !mestra() || (naMesa() && !(S.segredos && typeof S.segredos === 'object'))) return;
     const r = A().pendentes(pessoas().jog, vistos());
     if (Object.keys(r.novos).length) { porVistos(Object.assign({}, vistos(), r.novos)); save(); }
-    const k = r.pend.map(p => p.pc.id + p.para).join();
-    if (!r.pend.length) { adiado = false; selo2(0); return; }
-    selo2(r.pend.length); if (adiado !== k && !document.querySelector('.modal, dialog[open]')) { adiado = k; setTimeout(() => janelaNivel(false), 60); }
   }
-  // o selo que fica na tela até o mestre marcar "Eu atualizei"
-  function selo2(n) { let b = document.getElementById('arSelo'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'arSelo'; b.onclick = () => janelaNivel(true); document.body.append(b); } b.textContent = (n === 1 ? '1 personagem subiu' : n + ' personagens subiram') + ' de nível: ver os equipamentos'; }
   function janelaNivel(volta) {
     if (typeof volta !== 'function') volta = null; if (document.querySelector('.ar-nivel')) return; const l = jpend(); if (!l.length || !X()) return; let i = 0;
     const { m, fechar } = X().janela('Subiu de nível', '<div class="ar-nivel"></div>', 760);
