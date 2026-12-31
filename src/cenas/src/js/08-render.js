@@ -891,7 +891,7 @@ const Render = (() => {
     c.save();
     if (t.hidden) c.globalAlpha = 0.6;
     Vento.noToken(c, t);
-    if (t.ca) MaoCartas.desenhar(c, t, sc, px);      // (lote 526) a tiragem da Cartomante
+    if (t.ca || t.eqc || t.eqv) MaoCartas.desenhar(c, t, sc, px);      // (lote 526) a tiragem da Cartomante
     if (t.nt) Partitura.desenhar(c, t, sc, px);      // (lote 505) as notas do bardo
     if (t.kit) KitTok.desenhar(c, t, cx, t.y + s / 2, s / 2, px);      // (lote 387) as poções que ele tem (bolinhas em cima)
 
