@@ -46,7 +46,8 @@ const Gente = (() => {
   function tira() { const sc = Store.scene(), l = lista(sc); if (!isGM() || !l.length) return; Store.tx('Tirar a gente das ruas', () => l.forEach(t => Store.del('tokens', t.id))); UI.toast(l.length + ' pessoas saíram do mapa.', { action: 'Desfazer', run: Tools.undo }); }
   // todos mudam de lugar: cada um para um ponto da rua ali perto, por onde dá para ir andando
   function muda() {
-    const sc = Store.scene(), l = lista(sc); if (!isGM() || !l.length) return; const R = ruasDe(sc, true), c = sc.cell, usado = new Set(), vai = []; for (const t of l) {
+    const sc = Store.scene(), l = lista(sc); if (!isGM() || !l.length) return; const R = ruasDe(sc, true), c = sc.cell, usado = new Set(l.map(t => Math.round(t.y / c) * R.W + Math.round(t.x / c))), vai = [];      // (quem fica parado também ocupa o lugar)
+    for (const t of l) {
       if (t.name === T.mercador[0] && Math.random() < 0.7) continue; const x0 = Math.round(t.x / c), y0 = Math.round(t.y / c), de = new Map([[y0 * R.W + x0, 0]]), f = [[x0, y0]]; for (let h = 0; h < f.length; h++) { const [x, y] = f[h], d = de.get(y * R.W + x); if (d >= 14) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * R.W + X; if (R.rua(X, Y) && !de.has(k)) { de.set(k, d + 1); f.push([X, Y]); } } }
       const bons = f.filter(([x, y]) => de.get(y * R.W + x) >= 5 && !usado.has(y * R.W + x) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !R.rua(x + a, y + b))); if (!bons.length) continue; const [x, y] = bons[Math.floor(Math.random() * bons.length)]; usado.add(y * R.W + x); vai.push([t.id, x * c, y * c]);
     }

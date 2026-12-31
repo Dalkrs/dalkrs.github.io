@@ -261,7 +261,7 @@ const Estilos = (() => {
       if (!L.lado) { out.push({ k: 'wall', x1: L.x1, y1: L.y1, x2: L.x2, y2: L.y2 }); continue; }
       const horiz = L.lado === 'n' || L.lado === 's', ab = [];
       const abre = (o, kk) => { if (o && o.lado === L.lado) ab.push({ k: kk, a: horiz ? Math.min(o.x1, o.x2) : Math.min(o.y1, o.y2), b: horiz ? Math.max(o.x1, o.x2) : Math.max(o.y1, o.y2) }); };
-      abre(k.porta, 'door');
+      abre(k.porta, 'door'); abre(k.fundos, 'door');
       for (const j of k.janelas || []) abre(j, 'window');
       out.push(...pedacos(L, ab));
     }

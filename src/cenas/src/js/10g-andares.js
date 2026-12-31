@@ -25,6 +25,7 @@ const PlantaAndares = (() => {
     botica: 'Botica', alcovaFundos: 'Alcova dos fundos',      // (lote 189)
     corredor: 'Corredor',      // (lote 284)
     rouparia: 'Rouparia', lavanderia: 'Lavanderia', carvoaria: 'Lenha e carvão', oficina: 'Oficina',      // (lote 430)
+    atendimento: 'Atendimento', passagem: 'Passagem', patio: 'Pátio', patioServico: 'Pátio de serviço', patioTreino: 'Pátio de treino', horto: 'Horto de ervas', vao: 'Vão do pátio', salaReservada: 'Sala reservada', camarim: 'Camarim',      // (lote 539)
     leitura: 'Sala de leitura', observatorio: 'Observatório', baia: 'Baia', selaria: 'Selaria', banhos: 'Banhos', vestiario: 'Vestiário', enfermaria: 'Enfermaria',      // (lote 369)
   };
   const nome = p => NOMES[p] || p;
