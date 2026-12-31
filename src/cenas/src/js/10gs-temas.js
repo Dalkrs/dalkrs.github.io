@@ -47,7 +47,7 @@ const Temas = (() => {
     op = op || {};
     const M = { vila: 'fazenda', cidade: 'teatro', cidadeGrande: 'teatro', porto: 'conves', castelo: 'treino', ruinas: 'ruinas', catacumbas: 'ruinas', arena: 'treino', acampamento: 'militar', fortaleza: 'prisao', torre: 'militar' };
     if (M[lugarId]) return M[lugarId];
-    if (lugarId === 'interior') return op.tipo === 'taverna' ? 'taverna' : op.tipo === 'quartel' ? 'treino' : '';
+    if (lugarId === 'interior') return /^(taverna|tavernaInn|hospedaria)$/.test(op.tipo) ? 'taverna' : op.tipo === 'quartel' ? 'treino' : '';
     if (lugarId === 'masmorra') return { esgoto: 'esgoto', cisterna: 'esgoto', torre: 'portais', laboratorio: 'escola', ruinas: 'ruinas', templo: 'ruinas', cripta: 'ruinas', tumba: 'ruinas', caverna: 'fantastica', covil: 'fantastica', colmeia: 'fantastica', gelo: 'inverno', navio: 'conves', fortaleza: 'treino', pedra: 'prisao' }[op.tipo] || '';
     if (lugarId === 'encontro') {
       if (op.situacao === 'ruinas') return 'ruinas';

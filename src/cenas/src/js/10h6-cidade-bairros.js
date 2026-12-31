@@ -40,7 +40,7 @@ const CidadeBairros = (() => {
   /* (lote 556) por dentro e por fora: a riqueza de quem mora vem do bairro (p pobre, c comum, r rica; a letra repetida pesa mais), e nas
      cidades novas (P.fm) parte dos prédios nasce em L, T, U ou Z. O contorno é o mesmo do interior: ModelosPlanta.Contorno */
   const RIQ = { nobre: 'r', centro: 'ccr', pobre: 'p', ruinas: 'p', rural: 'ppc', porto: 'ppc', luz: 'pcc', comercial: 'ccr', artesaos: 'ccp', predios: 'pccr', academico: 'ccr', magitec: 'crr', prisao: 'p', residencial: 'cccp' };
-  const TEM_RIQ = /^(casa|loja|ferraria|apotecario|armazem|estabulo|quartos|apartamentos)$/;
+  const TEM_RIQ = /^(casa|loja|ferraria|apotecario|armazem|estabulo|quartos|apartamentos|taverna|tavernaInn|hospedaria|guilda|quartel|senhor|bordel)$/;
   const LUZ_COR = { luz: '#ff6a7a', magitec: '#7fe8f0' };
   // o terreno troca o que é verde
   const TROCA = { areia: { g: 'A', j: 'S', S: 'A', t: 'S' }, neve: { g: 'n', j: 'n', t: 'z' }, floresta: {}, campo: {} };
@@ -156,9 +156,11 @@ const CidadeBairros = (() => {
     /* ---- os prédios ---- */
     const PRED = [], feira = [];
     function predio(tipo, x, y, w, h, lado, op) {      // o canto e o tamanho em quadrados inteiros; lado: o da porta
-      op = op || {}; const [dx, dy] = DIR[lado], hz = lado === 'n' || lado === 's', tel = op.tel || pick(D.tel), k = { tipo, x, y, w, h, lado }; PRED.push(k); marca(x, y, x + w, y + h, 2);
+      // (lote 557) nas cidades novas, parte das tavernas tem quartos, e uma ou outra é só estalagem
+      op = op || {}; let porDentro = tipo; if (tipo === 'taverna' && P.fm) { const z = hsh(x + 1, y + 9, sem + 557); porDentro = z < 0.5 ? 'tavernaInn' : z < 0.62 && !op.no ? 'hospedaria' : tipo; }
+      const [dx, dy] = DIR[lado], hz = lado === 'n' || lado === 's', tel = op.tel || pick(D.tel), k = { tipo, x, y, w, h, lado }; PRED.push(k); marca(x, y, x + w, y + h, 2);
       let ct = '', partes = null; const chance = hsh(x + 3, y + 7, sem + 556);
-      if (P.fm && !op.caiu && w * h >= 20 && Math.max(w, h) <= 20 && (TEM_RIQ.test(tipo) || tipo === 'senhor') && chance < 0.45) { const MPc = ModelosPlanta.Contorno, rc = mulberry(1 + Math.floor(chance * 4e9)), U = (hz ? h : w) * 2, V = (hz ? w : h) * 2, cabe = c => [5, 77, 901].every(s => ModelosPlanta.monta({ tipo, W: w * 2, H: h * 2, lado, d: V / 2 - 1, seed: s, estilo: P.es || 'comum', recorte: c }));
+      if (P.fm && !op.caiu && w * h >= 20 && Math.max(w, h) <= 20 && TEM_RIQ.test(tipo) && !op.no && !op.tel && chance < 0.45) { const MPc = ModelosPlanta.Contorno, rc = mulberry(1 + Math.floor(chance * 4e9)), U = (hz ? h : w) * 2, V = (hz ? w : h) * 2, cabe = c => [5, 77, 901].every(s => ModelosPlanta.monta({ tipo: porDentro, W: w * 2, H: h * 2, lado, d: V / 2 - 1, seed: s, estilo: P.es || 'comum', recorte: c }));
         for (let n = 0; n < 4 && !ct; n++) { const c = MPc.sorteia(rc, U / 2, V / 2); if (c && cabe(c)) ct = c; }
         if (ct) { const pt = MPc.partes(ct, U, V, V / 2 - 1)[0]; partes = [pt.corpo, ...pt.bracos].map(q => q.map(z => z / 2)).map(([u, v, du, dv]) => (lado === 's' ? [x + v, y + h - u - du, dv, du] : lado === 'n' ? [x + v, y + u, dv, du] : lado === 'o' ? [x + u, y + v, du, dv] : [x + w - u - du, y + v, du, dv])); } }
       if (partes) for (const [a, b, c, e] of partes) { const dt = c >= e; o.push(['h', um(a + c / 2), um(b + e / 2), dt === hz ? ANG[lado] : dt ? 270 : 0, Math.max(c, e), Math.min(c, e), tel]); }      // (cada parte com a cumeeira no comprido dela)
@@ -166,7 +168,7 @@ const CidadeBairros = (() => {
       if (partes) { for (const s of Interior.paredesFora({ W: w, H: h, vazios: [1], salas: partes.map(([a, b, c, e]) => ({ x: a - x, y: b - y, w: c, h: e })), porta: null, fundos: null, janelas: [] })) parede(x + s.x1, y + s.y1, x + s.x2, y + s.y2); }
       else { parede(x, y, x + w, y); parede(x, y + h, x + w, y + h); parede(x, y, x, y + h); parede(x + w, y, x + w, y + h); }
       const px = hz ? x + Math.floor(w / 2) + 0.5 : lado === 'o' ? x : x + w, py = hz ? (lado === 'n' ? y : y + h) : y + Math.floor(h / 2) + 0.5, e = objeto('entrada', px + dx * 0.55 - 0.5, py + dy * 0.55 - 0.5, 1, true);
-      if (e) { e.size = 0.75; e.x += C * 0.125; e.y += C * 0.125; e.gera = { t: tipo, w, h, p: lado, e: P.es || 'comum', s: 1 + Math.floor(r() * 2147480000), f: 'ret' }; if (TEM_RIQ.test(tipo)) { const l = RIQ[t] || 'c'; e.gera.q = l[Math.floor(hsh(x + 11, y + 5, sem + 9) * l.length) % l.length]; } if (ct) e.gera.r = ct; if (op.no) e.name = 'Entrada: ' + op.no; }
+      if (e) { e.size = 0.75; e.x += C * 0.125; e.y += C * 0.125; e.gera = { t: porDentro, w, h, p: lado, e: P.es || 'comum', s: 1 + Math.floor(r() * 2147480000), f: 'ret' }; if (TEM_RIQ.test(tipo)) { const l = RIQ[t] || 'c'; e.gera.q = l[Math.floor(hsh(x + 11, y + 5, sem + 9) * l.length) % l.length]; } if (ct) e.gera.r = ct; if (op.no) e.name = 'Entrada: ' + op.no; }
       // o caminho da porta até a rua
       const cam = cod(D.ch === 'P' || D.ch === 'p' ? 'P' : 't'); let fx = Math.floor(px + dx * 0.5), fy = Math.floor(py + dy * 0.5); for (let n = 0; n < 9; n++, fx += dx, fy += dy) { const v = at(fx, fy); if (v !== 0 && v !== 5) break; pos(fx, fy, 1); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) chao[(fy * 2 + b) * LQ + fx * 2 + a] = cam; }
       if (['loja', 'taverna', 'apotecario', 'bordel', 'guilda', 'ferraria'].includes(tipo)) { const sx = hz ? px + 1.2 : px + dx * 0.35, sy = hz ? py + dy * 0.35 : py + 1.2; o.push(['S', um(sx), um(sy), tipo === 'taverna' || tipo === 'bordel' ? 'taverna' : 'loja']); }

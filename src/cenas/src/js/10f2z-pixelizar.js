@@ -397,7 +397,7 @@ const Pixelizar = (() => {
     if (p.lugar !== 'masmorra' && !p.arena) for (const d of ps) if (d.k === 'tapete' && d.w >= 0.8 && d.h >= 0.8) { const cores = ['#7a1c26', '#1f3f66', '#2f5a3a', '#5a2f5e', '#7a4a1c']; o.push(['G', um(d.x), um(d.y), um(d.x + d.w), um(d.y + d.h), d.cor || cores[(Math.floor(d.x) * 7 + Math.floor(d.y) * 3 + (p.seed || 0)) % cores.length]]); }
     // (lote 369) o chão de cada sala pelo uso dela: o ladrilho na cozinha e no banheiro, o taco nobre, o mármore do templo,
     // a laje escura no porão e nas celas, a pedra no salão e na forja, a terra na baia
-    const PISO_SALA = [[/^(palheiro|eira|picadeiro|casebre)$/, 'e'], [/^(cocheira|ferrador)$/, 'P'], [/^(padaria|secagem)$/, 'X'], [/^atelie$/, 'H'], [/^(patio|horto)$/, 'j'], [/^patioServico$/, 'P'], [/^patioTreino$/, 'e'], [/^vao$/, 'V'], [/^passagem$/, 'e'], [/atendimento|vestibulo|salaReservada|camarim/, 'H'], [/cozinha|banheiro|banhos|lavanderia|botica|laboratorio|enfermaria/, 'X'], [/nobre|biblioteca|escritorio|galeria|alcova|escritorioMadame|salaoNoturno|leitura/, 'H'],
+    const PISO_SALA = [[/^(patioMesas|estufa)$/, 'j'], [/^(portico|colunas|santuario|batisterio|oferendas|circulo|portalSala)$/, 'D'], [/^(caldario|massagem|banhoPrivado|cirurgia|isolamento|morgue)$/, 'X'], [/^(sauna|quartoSenhor|musica|salaJantar|tribunal|scriptorium|arquivo|comandante)$/, 'H'], [/^(cervejaria|fornalhaSala|treino)$/, 'P'], [/^interrogatorio$/, 'C'], [/^(palheiro|eira|picadeiro|casebre)$/, 'e'], [/^(cocheira|ferrador)$/, 'P'], [/^(padaria|secagem)$/, 'X'], [/^atelie$/, 'H'], [/^(patio|horto)$/, 'j'], [/^patioServico$/, 'P'], [/^patioTreino$/, 'e'], [/^vao$/, 'V'], [/^passagem$/, 'e'], [/atendimento|vestibulo|salaReservada|camarim/, 'H'], [/cozinha|banheiro|banhos|lavanderia|botica|laboratorio|enfermaria/, 'X'], [/nobre|biblioteca|escritorio|galeria|alcova|escritorioMadame|salaoNoturno|leitura/, 'H'],
       [/nave|igreja|capela|sacristia|trono|menagem|santuario/, 'D'], [/adega|cela|cofre|tunel|porao|calabouco|masmorra|mausoleu|cripta|camara/, 'C'], [/forja|arsenal|treino|carvoaria|oficina/, 'P'], [/salao|refeitorio|loja|armazem|reuniao/, 'p'],
       [/estabulo|celeiro|ferraria|baia/, 'e']];
     // (lote 420) na masmorra, a sala sem uso de madeira é de laje (a madeira fica para o depósito, o quartel, a biblioteca…)
@@ -407,7 +407,10 @@ const Pixelizar = (() => {
     const PISO_ARENA = { coliseu: 'A', trono: 'D', mausoleu: 'C', covil: 'G', altar: 'P', ponte: 'P', topo: 'P', circulo: 'g', vampiro: 'C', clareira: 'g', fosso: 'x', ratos: 'C', lago: 'n', forja: 'P',
       fantasma: 'w', biblioteca: 'H', pantano: 'l', espelhos: 'X', mina: 'G', ilhas: 'g', suspensa: 'P', espaco: 'O' };
     const tipoArena = p.tipo === 'arena' && p.arena ? p.arena.tipo : null;
+    const semSala = p.lugar === 'interior' && p.forma === 'oct' ? chao.slice() : null;
     for (const k of p.salas || []) if (k.w > 0 && k.h > 0) pinta(k.x, k.y, k.x + k.w, k.y + k.h, k.papel === 'arena' && PISO_ARENA[tipoArena] ? PISO_ARENA[tipoArena] : pisoSala(k.papel));
+    // (lote 557) o canto cortado: o assoalho para na parede (antes saía para o gramado)
+    if (semSala) { const ct = p.corte || 2; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / Q, y = (j + 0.5) / Q, a = Math.min(x, p.W - x) + Math.min(y, p.H - y); if (a < ct && x > 0 && y > 0 && x < p.W && y < p.H) chao[j * W + i] = semSala[j * W + i]; } }
     // (lote 408) o que a masmorra e a arena guardam em polígonos (cada lista vale pelo par/ímpar: o abismo em volta da
     // ponte é "o mapa todo menos a ponte"): o abismo (o vazio, bem fundo), a lava, o gelo e a água
     const altA = new Int8Array(W * H); let temAlt = false;

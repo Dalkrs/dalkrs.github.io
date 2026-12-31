@@ -1990,7 +1990,7 @@ const PixelMapa = (() => {
         { let volta = 0, dentroDeCasa = 0; const PISOS = new Set([88, 72, 68, 67]);
           for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; volta++; if (PISOS.has(v)) dentroDeCasa++; } }
           const lama = chao[0] === 108 && chao[CW_ - 1] === 108 && chao[chao.length - 1] === 108;      // (a casa por dentro feita antes desta versão)
-          if (px.semTeto || lama || (volta && dentroDeCasa / volta > 0.1)) continue; }
+          if (px.semTeto || (px.semTetoX != null && x0 / q >= px.semTetoX) || lama || (volta && dentroDeCasa / volta > 0.1)) continue; }
         // (lote 428) a ponte e o píer: o tablado que encosta na água não é casa (ganhavam um telhado por cima)
         { let agua = 0, volta = 0; const AG_ = new Set([97, 98, 109, 73, 76]);
           for (const k2 of cel) { const cx = k2 % CW_, cy = (k2 / CW_) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= CW_ || Y >= CH_) continue; const v = chao[Y * CW_ + X]; if (v === WW) continue; volta++; if (AG_.has(v)) agua++; } }
@@ -2859,7 +2859,9 @@ const PixelMapa = (() => {
       });
       const c = altCod(alt); if (c) out.alt = c;
     }
-    for (const k of ['est', 'noite', 'muros', 'fa', 'semNeve']) if (planos[0][k] != null) out[k] = planos[0][k];
+    for (const k of ['est', 'noite', 'muros', 'fa', 'semNeve', 'semTetoX']) if (planos[0][k] != null) out[k] = planos[0][k];
+    // (lote 557) o interior não tem telhado: com andares, ou ao lado do mapa de fora, a sala de tábua junto do pátio ganhava um
+    if (planos.every(p => p.semTeto)) out.semTeto = 1; else planos.forEach((p, k) => { if (p.semTeto && k) out.semTetoX = Math.min(out.semTetoX == null ? 1e9 : out.semTetoX, Array.isArray(oxs[k]) ? oxs[k][0] : oxs[k]); });
     // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
     const bios = [];
     planos.forEach((px, k) => {

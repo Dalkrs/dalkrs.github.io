@@ -177,7 +177,7 @@ const MissaoCenas = (() => {
   /* Os bons lugares de uma cena recém-gerada para os marcadores (em quadrados), os melhores primeiro e afastados uns
      dos outros: a porta da taverna, da estalagem, da guilda, do quartel, do templo e do casarão; o quadro de missões; os
      pontos de interesse da praça, do mercado e do templo; o poço, a fogueira e o totem; as outras portas; o meio. */
-  const PESO_PORTA = { taverna: 0, estalagem: 0, guilda: 1, quartel: 2, templo: 3, senhor: 4, prefeitura: 4, loja: 6, ferraria: 7, armazem: 8 };
+  const PESO_PORTA = { taverna: 0, tavernaInn: 0, hospedaria: 1, estalagem: 0, guilda: 1, quartel: 2, templo: 3, senhor: 4, prefeitura: 4, loja: 6, ferraria: 7, armazem: 8 };
   function lugaresDaCena(sc) {
     const c = sc.cell, cand = [];
     for (const t of sc.tokens || []) {

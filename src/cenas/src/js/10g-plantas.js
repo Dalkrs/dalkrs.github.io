@@ -23,11 +23,11 @@
   const minimo = l => l.reduce((s, t) => s + faixa(t)[1], 0);
   function monta(K, p) {
     const G = p.g, R = p.u.split(' ').map(faixa), C = p.v.split(' ').map(faixa), us = reparte(R, K.U, K.r); if (!us) return null;
-    let vs = reparte(C, K.V, K.r); if (!vs) return null; const ac = a => { const o = [0]; for (const x of a) o.push(o[o.length - 1] + x); return o; };
+    let vs = reparte(C, K.V, K.r); if (!vs) return null; if (p.sem) K.livre = true; const ac = a => { const o = [0]; for (const x of a) o.push(o[o.length - 1] + x); return o; };
     // a porta: no meio da letra da entrada; se ela não pode sair do lugar, as colunas é que se ajeitam
     const ent = p.e || p.l[0], i0 = G[0].indexOf(ent), i1 = G[0].lastIndexOf(ent) + 1; let V = ac(vs);
     const serve = () => K.d >= V[i0] && K.d < V[i1];
-    if (!serve()) {
+    if (!p.sem && !serve()) {
       if (K.livre) K.d = V[i0] + Math.floor((V[i1] - V[i0] - 1) / 2);
       else { const mn = l => l.reduce((a, t) => a + t[1], 0), E = C.slice(0, i0), M = C.slice(i0, i1), Q = C.slice(i1), mE = mn(E), mQ = mn(Q); let ok = null;
         for (let k = 0; k < K.V * 3 && !ok; k++) { const e = i0 ? clampa(V[i0] + (k % 2 ? 1 : -1) * Math.ceil(k / 2), mE, K.V) : 0; for (let w = K.V - e - mQ; w >= mn(M) && !ok; w--) { if (!(K.d >= e + (i0 && w > 2 ? 1 : 0) && K.d < e + w - (Q.length && w > 2 ? 1 : 0))) continue; const quer = i1 < C.length ? Math.abs(w - (V[i1] - V[i0])) : 0; if (quer > 2 && w > mn(M) && k < K.V) continue; const a = reparte(E, e, K.r), b = reparte(M, w, K.r), c = reparte(Q, K.V - e - w, K.r); if (a && b && c) ok = a.concat(b, c); } }
@@ -44,7 +44,7 @@
       const [l, m] = pp.slice(1).split('|'); K.ala(vw, l.split(','), (m || 'deposito').split(','), id[de], { cor: p.cor }); id[ch] = -1; return true;
     };
     poe(ent, null);
-    for (const x of p.l.split(' ').filter(Boolean)) { const a = x[0], b = x[2]; if (id[a] == null) return null; if (id[b] == null) { const comp = /[*+]/.test(papel[b]); if (!poe(b, a)) return null; if (comp) continue; } (x[1] === '=' ? K.abre : K.liga)(id[a], id[b]); }
+    for (const x of p.l.split(' ').filter(Boolean)) { const a = x[0], b = x[2]; if (id[a] == null) return null; if (id[b] == null) { const comp = /[*+]/.test(papel[b]); if (!poe(b, a)) return null; if (comp) continue; } if (x[1] !== '.') (x[1] === '=' ? K.abre : K.liga)(id[a], id[b]); }
     if (Object.keys(ret).some(ch => id[ch] == null)) return null;
     const e = p.esc && id[p.esc] != null ? id[p.esc] : id[ent]; return { hub: id[ent], escada: e };
   }
@@ -205,6 +205,8 @@
     { id: 'patio', n: 'Hospedaria com pátio', q: 'cr', tx: 'Os quartos em volta do pátio; em cima, eles dão na varanda', min: [13, 13], est: OD, f: K => patio(K, { hub: 'atendimento', lista: ['cozinha+despensa', 'banheiro'], mais: ['quarto', 'quarto+banheiro'] }) },
   ];
 
+  Object.assign(MP._k, { P, F, monta });
+
   /* ================= o contorno =================
      O código guarda a letra e as medidas do vão, em quadrados de fora: 'L2.3' (o vão no fundo, à esquerda de quem entra:
      2 de fundo por 3 de largura), com 'm' no fim quando é espelhado. L e F: um canto só (no fundo, na frente) · T e P: os dois
@@ -232,8 +234,8 @@
   MP.Contorno = Contorno;
   // o que há nos braços, por prédio
   const BRACO = { casa: ['quarto', 'deposito', 'oficina', 'quarto', 'escritorio'], loja: ['deposito', 'oficina', 'escritorio'], ferraria: ['deposito', 'carvoaria', 'oficina'], apotecario: ['secagem', 'deposito', 'laboratorio'], armazem: ['deposito', 'deposito', 'escritorio'], estabulo: ['baia', 'baia', 'selaria', 'palheiro'], quartos: ['quarto', 'quarto', 'banheiro'], apartamentos: ['sala+quarto', 'sala+quarto'],
-    taverna: ['quarto', 'deposito', 'quarto'], senhor: ['quarto+banheiro', 'biblioteca', 'galeria', 'quarto'], biblioteca: ['leitura', 'biblioteca', 'escritorio'], guilda: ['oficina', 'reuniao', 'deposito'], enfermaria: ['enfermaria', 'quarto', 'botica'], banhos: ['vestiario', 'banhos', 'deposito'], bordel: ['alcova', 'alcova', 'banheiro'], quartel: ['dormitorio', 'arsenal', 'dormitorio'], magoTorre: ['biblioteca', 'laboratorio', 'quarto'], cadeia: ['cela', 'cela', 'deposito'], templo: ['biblioteca', 'quarto', 'deposito'] };
-  const PASSA = /^(corredor|passagem|galeria|sala|lar|casebre|loja|forja|botica|atendimento|vestibulo|armazem|eira|cocheira|picadeiro|varanda|patio|patioServico|patioTreino|horto|salao|nobre|biblioteca|leitura|guarda|refeitorio|salaoNoturno|padaria|ferrador|oficina|nave|banhos|vestiario|reuniao)$/, DE = { cozinha: 'despensa', quarto: 'banheiro', escritorio: 'cofre', laboratorio: 'deposito' };
+    taverna: ['reservado', 'deposito', 'adega'], tavernaInn: ['quarto', 'quarto', 'banheiro'], hospedaria: ['quarto', 'quarto', 'banheiro'], senhor: ['quarto+banheiro', 'biblioteca', 'galeria', 'quarto'], biblioteca: ['leitura', 'biblioteca', 'escritorio'], guilda: ['oficina', 'reuniao', 'deposito'], enfermaria: ['enfermaria', 'quarto', 'botica'], banhos: ['vestiario', 'banhos', 'deposito'], bordel: ['alcova', 'alcova', 'banheiro'], quartel: ['dormitorio', 'arsenal', 'dormitorio'], magoTorre: ['biblioteca', 'laboratorio', 'quarto'], cadeia: ['cela', 'cela', 'deposito'], templo: ['biblioteca', 'quarto', 'deposito'] };
+  const PASSA = /^(corredor|passagem|galeria|sala|lar|casebre|loja|forja|botica|atendimento|vestibulo|armazem|eira|cocheira|picadeiro|varanda|patio|patioServico|patioTreino|horto|salao|nobre|biblioteca|leitura|guarda|refeitorio|salaoNoturno|padaria|ferrador|oficina|nave|banhos|vestiario|reuniao|patioMesas|salaJogos|cervejaria|missoes|treino|portico|colunas|santuario|capela|circulo|estufa|auditorio|scriptorium|arquivo|caldario|vestibulo|salaJantar|musica|comandante|tribunal)$/, DE = { cozinha: 'despensa', quarto: 'banheiro', escritorio: 'cofre', laboratorio: 'deposito' };
   const toque = (a, b) => { const f = (p0, p1, q0, q1) => Math.min(p1, q1) - Math.max(p0, q0); if (a.u + a.du === b.u || b.u + b.du === a.u) return f(a.v, a.v + a.dv, b.v, b.v + b.dv); if (a.v + a.dv === b.v || b.v + b.dv === a.v) return f(a.u, a.u + a.du, b.u, b.u + b.du); return 0; };
   /* liga um braço ao corpo. K está nas medidas da cena (u = x, v = y); q: o retângulo do braço */
   function braco(K, q, tipo, r) {
@@ -272,7 +274,7 @@
   };
   MP.junta = junta;
   // a miniatura de um modelo, para a janela (um SVG pequeno)
-  const COR = [[/patio|horto|picadeiro/, '#6f9a5a'], [/corredor|passagem|vestibulo|galeria|varanda|atendimento|eira/, '#d9c08c'], [/quarto|dormitorio/, '#7f8fc4'], [/banheiro|cozinha|despensa/, '#6fb0b5'], [/forja|carvoaria|ferrador|padaria/, '#c4704f'], [/baia|palheiro|selaria/, '#a98a55'], [/deposito|armazem|adega|cofre/, '#8f8474']];
+  const COR = [[/patio|horto|picadeiro|estufa/, '#6f9a5a'], [/corredor|passagem|vestibulo|galeria|varanda|atendimento|eira/, '#d9c08c'], [/quarto|dormitorio|alcova|criados|enfermaria|isolamento/, '#7f8fc4'], [/banheiro|cozinha|despensa|banho|caldario|sauna|batisterio/, '#6fb0b5'], [/nave|capela|santuario|cripta|cela/, '#b9b2c9'], [/forja|carvoaria|ferrador|padaria/, '#c4704f'], [/baia|palheiro|selaria/, '#a98a55'], [/deposito|armazem|adega|cofre/, '#8f8474']];
   MP.mini = (tipo, m) => { let p = null; for (const k of [0, 1, 2, 4, 6]) { const W = Math.max(10, m.min[1] + k), H = Math.max(8, m.min[0] + k); try { p = reta({ tipo, W, H, lado: 's', d: Math.floor(W / 2), seed: 5, modelo: m.id, livre: true, so: true, q: (m.q || 'c')[0] }); } catch (e) { p = null; } if (p) break; } if (!p) return '';
     const W = Math.max(...p.salas.map(q => q.x + q.w)), H = Math.max(...p.salas.map(q => q.y + q.h)), cor = x => (COR.find(([re]) => re.test(x)) || [0, '#c9a07a'])[1]; return `<svg viewBox="-0.5 -0.5 ${W + 1} ${H + 1}" width="58" height="46" aria-hidden="true" shape-rendering="crispEdges">${p.salas.map(q => `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${cor(q.papel)}" stroke="#1b1612" stroke-width=".5"/>`).join('')}<rect x="${p.d}" y="${H - 0.45}" width="1" height=".9" fill="#7fd1ff"/></svg>`; };
 })();

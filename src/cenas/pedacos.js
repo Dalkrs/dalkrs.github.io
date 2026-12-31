@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const DIR = path.join(__dirname, 'src/js'), SAI = path.join(__dirname, '../../cenas/js');
 const TODOS = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
-const GER = /^10(c2-|c5-|c9-|d-vila|f\d?|f1b|f2z|f6c|f6d|f7a|fa-|fb-|fc-|g-interior|g-modelos|g-plantas|g2-|g2b-|g4-arena|g7-|g9-|gc-|gca-|gcb-|gcc\d?-|gt-|gv-|gw-|h-gerador|h2-|h3-|h5a2-|h5b-|h6)/;
+const GER = /^10(c2-|c5-|c9-|d-vila|f\d?|f1b|f2z|f6c|f6d|f7a|fa-|fb-|fc-|g-interior|g-modelos|g-plantas2?|g2-|g2b-|g4-arena|g7-|g9-|gc-|gca-|gcb-|gcc\d?-|gt-|gv-|gw-|h-gerador|h2-|h3-|h5a2-|h5b-|h6)/;
 const pedacoDe = f => (GER.test(f) ? 'gerador' : f < '06' ? 'base' : f < '07' ? 'arte' : f < '10' ? 'mapa' : f < '10c' ? 'telas' : f < '10i' ? 'jogo' : f < '10j' ? 'golpes' : 'inicio');
 const ORDEM = ['base', 'arte', 'mapa', 'telas', 'jogo', 'golpes', 'inicio'];      // a mesma ordem do nome dos arquivos
 const texto = f => fs.readFileSync(path.join(DIR, f), 'utf8');

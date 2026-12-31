@@ -260,7 +260,7 @@ const ModelosPlanta = (() => {
   // (lote 556) a riqueza dos modelos de antes: o simples é de pobre e de comum; o pátio, de rico
   const RIQ = m => m.q || (m.id === 'direto' ? 'pc' : /patio|claustro|horto/.test(m.id) ? 'cr' : 'cr');
   // (lote 556) a planta boa: nenhum quarto do tamanho de um salão, nenhum banheiro que vira corredor
-  const FIXO = /^(quarto|banheiro|cozinha|despensa|escritorio|cofre|deposito|selaria|guarda|camarim|oficina|vestibulo|casebre|lar|baia)$/, folgada = p => p.salas.some(q => { const a = q.w * q.h, c = Math.min(q.w, q.h), l = Math.max(q.w, q.h); return FIXO.test(q.papel) && (a > (/banheiro|despensa|cofre/.test(q.papel) ? 34 : /quarto/.test(q.papel) ? 56 : 84) || (c <= 3 && l > 11)); });
+  const FIXO = /^(quarto|banheiro|cozinha|despensa|escritorio|cofre|deposito|selaria|guarda|camarim|oficina|vestibulo|casebre|lar|baia|quartoSenhor|criados|reservado|scriptorium|interrogatorio|cirurgia|isolamento|morgue|massagem|sauna|camarim|alcova|cela|comandante|adega|enfermaria|laboratorio)$/, folgada = p => p.salas.some(q => { const a = q.w * q.h, c = Math.min(q.w, q.h), l = Math.max(q.w, q.h); return FIXO.test(q.papel) && (a > (/banheiro|despensa|cofre/.test(q.papel) ? 34 : /quarto|cela|alcova/.test(q.papel) ? 56 : 84) || (c <= 3 && l > 11)); });
   const COBRE = { atendimento: 'sala', loja: 'quarto', refeitorio: 'dormitorio', cozinha: 'quarto', despensa: 'banheiro', passagem: 'corredor', patioServico: 'corredor', capela: 'sala' };      // o que há em cima de cada cômodo do térreo, nos prédios de andares iguais
   const nome = (tipo, id) => { const m = (MODELOS[tipo] || []).find(x => x.id === id); return m ? m.n : ''; };
   // o: { tipo, W, H, lado, d (a porta, ao longo da frente), seed, estilo, modelo (id, ou vazio: sorteia), cima (há andar de cima) }
@@ -310,8 +310,8 @@ const ModelosPlanta = (() => {
   }
   const temPatio = p => !!p && p.salas.some(q => /^(patio|patioServico|patioTreino|horto)$/.test(q.papel));
   /* a porta dos fundos, onde faz sentido (serviço e fuga). O cômodo por onde ela sai, do melhor para o pior */
-  const FUNDOS = { casa: 0, taverna: 1, bordel: 1, loja: 1, apotecario: 1, senhor: 1, armazem: 1, guilda: 1, estabulo: 1 };
-  const SAI = ['cozinha', 'passagem', 'corredor', 'deposito', 'despensa', 'armazem', 'baia', 'laboratorio', 'escritorioMadame', 'escritorio', 'oficina', 'arsenal', 'palheiro', 'carvoaria', 'secagem', 'eira', 'padaria', 'patioServico', 'patio', 'horto'];
+  const FUNDOS = { casa: 0, taverna: 1, tavernaInn: 1, hospedaria: 1, bordel: 1, loja: 1, apotecario: 1, senhor: 1, armazem: 1, guilda: 1, estabulo: 1 };
+  const SAI = ['cozinha', 'passagem', 'corredor', 'deposito', 'despensa', 'armazem', 'baia', 'laboratorio', 'escritorioMadame', 'escritorio', 'oficina', 'arsenal', 'palheiro', 'carvoaria', 'secagem', 'eira', 'padaria', 'patioServico', 'patio', 'horto', 'patioMesas', 'adega', 'cocheira', 'cervejaria', 'lar', 'galeria', 'camarim', 'banheiro', 'refeitorio', 'reservado'];
   function fundos(tipo, salas, W, H, lado, corte) {
     if (!FUNDOS[tipo]) return null; const op = { n: 's', s: 'n', o: 'l', l: 'o' }[lado], lat = lado === 'n' || lado === 's' ? ['o', 'l'] : ['n', 's']; let m = null;
     salas.forEach((q, i) => { const k = SAI.indexOf(q.papel); if (k < 0 || (i === 0 && !/passagem|corredor/.test(q.papel) && salas.length > 1)) return;

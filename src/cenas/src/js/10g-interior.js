@@ -16,6 +16,9 @@ const Interior = (() => {
     casa: { n: 'Casa', salas: ['sala', 'quarto', 'banheiro', 'cozinha'], min: 3 },      // (lote 128: o banheiro)
     loja: { n: 'Loja', salas: ['loja', 'deposito', 'quarto'], min: 2 },
     taverna: { n: 'Taverna', salas: ['salao', 'cozinha', 'despensa', 'quarto'], min: 3, grande: 0.58 },      // (lote 277: a despensa atrás da cozinha; os quartos dos hóspedes ficam no andar de cima)
+    // (lote 557) três casas diferentes: só beber, beber e dormir, só dormir
+    tavernaInn: { n: 'Taverna com hospedagem', salas: ['salao', 'cozinha', 'despensa', 'quarto'], min: 3, grande: 0.58 },
+    hospedaria: { n: 'Estalagem (só quartos)', salas: ['atendimento', 'quarto', 'banheiro'], min: 1, corr: 'q' },
     ferraria: { n: 'Ferraria', salas: ['forja', 'deposito'], min: 2, grande: 0.62 },
     armazem: { n: 'Armazém', salas: ['armazem', 'escritorio', 'deposito'], min: 1, grande: 0.72 },      // (lote 288: a faixa dos fundos vira escritório e depósito)
     templo: { n: 'Templo', salas: ['nave', 'sacristia'], min: 2, grande: 0.72 },
@@ -46,7 +49,7 @@ const Interior = (() => {
     cabana: { n: 'Cabana', salas: ['cabana'], min: 1, so: true, fogo: true, planta: o => Tribo.planta(o) },
     palafita: { n: 'Palafita', salas: ['cabana'], min: 1, so: true, fogo: true, planta: o => Tribo.planta(o) },
   };
-  const DO_VILAREJO = { capela: 'templo', estalagem: 'taverna', celeiro: 'armazem', moinho: 'armazem', estabulo: 'armazem', torre: 'quartel', guarita: 'quartel', banhos: 'casa', guilda: 'loja', escola: 'casa' };      // (lote 61: os prédios novos usam a planta mais parecida)
+  const DO_VILAREJO = { capela: 'templo', estalagem: 'tavernaInn', celeiro: 'armazem', moinho: 'armazem', estabulo: 'armazem', torre: 'quartel', guarita: 'quartel', banhos: 'casa', guilda: 'loja', escola: 'casa' };      // (lote 61: os prédios novos usam a planta mais parecida)
   const TIPOS_I = Object.keys(PLANTAS).filter(k => !PLANTAS[k].so);      // (o navio e as moradias da tribo só aparecem no marcador deles)
   // os móveis de cada sala, na ordem em que entram (o tapete que vem primeiro fica por baixo da mesa); com "#", uma
   // arrumação: o estrado do altar, a colunata, os bancos e a pia de água benta da nave; o balcão no fundo da taverna e
@@ -125,11 +128,47 @@ const Interior = (() => {
     eira: ['ferramentasFazenda', 'sacos', 'cesto', 'arado'],
     cocheira: ['carruagem', 'rodaCarroca', 'caixote', 'barril', 'lampiao', 'cordaGancho', 'rodaCarroca'],
     picadeiro: ['mourao', 'cavalo', 'cavalo', 'bebedouro', 'mourao', 'feno', 'mourao'],
+    // (lote 557) os cômodos da segunda parte da biblioteca
+    patioMesas: ['mesaJardim', 'mesaJardim', 'barril', 'posteLampiao', 'mesaJardim', 'arvore', 'floreira', 'bancoPedra', 'tonel', 'flores'],
+    reservado: ['mesa', 'cadeira', 'cadeira', 'cadeira', 'velaCor', 'cortina', 'canecas'],
+    salaJogos: ['mesaJogo', 'cadeira', 'cadeira', 'mesaJogo', 'cadeira', 'cadeira', 'alvo', 'canecas', 'barril', 'mesaJogo'],
+    cervejaria: ['caldeirao', 'tonel', 'tonel', 'caldeirao', 'barril', 'sacos', 'tonel', 'balde', 'pilhaLenha', 'barril'],
+    palcoSala: ['palcoCortina', 'alaude', 'tambor', 'harpa', 'mascaras', 'banquinho', 'caixote'],
+    lavanderia: ['tinaLavar', 'varal', 'cesto', 'tinaLavar', 'cestoRoupa', 'balde', 'jarrosAgua'],
+    portico: ['coluna', 'estatua', 'coluna', 'braseiro', 'vasoGrande', 'coluna', 'bancoPedra', 'coluna'],
+    colunas: ['coluna', 'coluna', 'coluna', 'coluna', 'braseiro', 'estatua', 'coluna', 'coluna', 'incensario'],
+    santuario: ['altar', 'estatua', 'braseiro', 'oferendas', 'incensario', 'candelabro', 'vela', 'vela'],
+    batisterio: ['pia', 'bancoPedra', 'jarrosAgua', 'candelabro', 'toalheiro', 'vela'],
+    oferendas: ['oferendas', 'bau', 'vasoGrande', 'oferendas', 'estante', 'candelabro', 'sacos'],
+    cripta: ['sarcofago', 'nichoOssos', 'vela', 'caixao', 'candelabro', 'sarcofago'],
+    quartoSenhor: ['camaDossel', 'tapete', 'armario', 'penteadeira', 'comoda', 'bau', 'candelabro', 'poltrona', 'espelho'],
+    criados: ['catre', 'catre', 'catre', 'bau', 'lavatorio', 'cestoRoupa', 'vela'],
+    salaJantar: ['tapete', 'mesa', 'cadeira', 'cadeira', 'cadeira', 'cadeira', 'aparador', 'candelabro', 'quadro', 'mesa', 'cadeira', 'cadeira', 'vasoGrande'],
+    musica: ['piano', 'harpa', 'alaude', 'poltrona', 'sofa', 'tapete', 'candelabro', 'banquinho'],
+    treino: ['boneco', 'alvo', 'pesos', 'cavaleteArmas', 'tapeteLuta', 'boneco', 'posteEscudos', 'bancoPedra'],
+    missoes: ['quadroMissoes', 'mesaGuerra', 'cadeira', 'cadeira', 'quadroAvisos', 'estante', 'mapaParede', 'candelabro'],
+    auditorio: ['podio', 'banco', 'banco', 'banco', 'banco', 'banco', 'banco', 'candelabro', 'quadroAvisos', 'banco', 'banco'],
+    comandante: ['escrivaninha', 'cadeira', 'mapaParede', 'cama', 'bau', 'estante', 'estandarte', 'armaduraSuporte'],
+    scriptorium: ['escrivaninha', 'cadeira', 'escrivaninha', 'cadeira', 'atril', 'pilhaLivros', 'vela', 'estante', 'papeis'],
+    arquivo: ['estante', 'estante', 'caixote', 'pilhaLivros', 'estante', 'papeis', 'mesa', 'cadeira'],
+    circulo: ['circulo', 'runasChao', 'velasCor', 'pilarEnergia', 'atril', 'cristalVidencia', 'velasCor'],
+    estufa: ['canteiro', 'vasinhosErvas', 'canteiro', 'florCarnivora', 'arbusto', 'canteiro', 'balde', 'flores', 'cogumelos'],
+    portalSala: ['portalArcano', 'pilarEnergia', 'runasChao', 'pilarEnergia', 'orbe', 'quadroRunas'],
+    interrogatorio: ['mesaInterrogatorio', 'cadeira', 'grilhoes', 'lampiao', 'balde', 'estante'],
+    tribunal: ['podio', 'mesa', 'cadeira', 'banco', 'banco', 'banco', 'banco', 'estandarte', 'candelabro'],
+    caldario: ['#piscina', 'braseiro', 'bancoPedra', 'jarrosAgua', 'toalheiro', 'braseiro', 'banheira'],
+    massagem: ['catre', 'toalheiro', 'vasinhosErvas', 'catre', 'biomboPano', 'velaCor'],
+    sauna: ['braseiro', 'bancoPedra', 'bancoPedra', 'balde', 'pilhaLenha', 'braseiro', 'bancoPedra'],
+    fornalhaSala: ['fornalha', 'pilhaLenha', 'carvao', 'balde', 'pilhaLenha', 'carrinhoMao'],
+    banhoPrivado: ['banheira', 'toalheiro', 'banquinho', 'espelho', 'velaCor', 'tina'],
+    cirurgia: ['mesaLonga', 'bancada', 'lavatorio', 'estante', 'balde', 'lampiao', 'biomboPano'],
+    isolamento: ['catre', 'lavatorio', 'balde', 'vela', 'biomboPano'],
+    morgue: ['caixao', 'caixao', 'mesaLonga', 'lampiao', 'balde', 'caixao'],
   };
   // (lote 539) o que se repete numa sala grande
   const REPETE = { guarda: ['mesa', 'cadeira', 'cadeira', 'armaduraSuporte', 'cavaleteArmas', 'banco'], nobre: ['poltrona', 'vasoGrande', 'estante', 'sofa'], botica: ['estante', 'estante', 'vasinhosErvas', 'jarro', 'estante', 'cesto'], loja: ['estante', 'caixote', 'estante', 'barril', 'rolosTecido', 'cesto'], deposito: ['caixote', 'barril', 'estante', 'caixote', 'sacos', 'tonel'], armazem: ['caixote', 'barril', 'caixote', 'estante', 'sacos', 'tonel'],
     biblioteca: ['estante', 'estante', 'mesa', 'cadeira', 'cadeira', 'poltrona', 'estante'], leitura: ['mesa', 'cadeira', 'cadeira', 'poltrona', 'estante'], laboratorio: ['estante', 'bancada', 'caldeirao', 'alambique', 'estante'], refeitorio: ['mesa', 'banco', 'banco', 'mesa', 'banco'], forja: ['bigorna', 'caixote', 'bancada', 'barril'],
-    palheiro: ['feno', 'feno', 'sacos'], cocheira: ['carroca', 'caixote', 'barril'], picadeiro: ['mourao', 'cavalo'], padaria: ['bancada', 'sacos', 'cesto'], atelie: ['tear', 'rolosTecido', 'bancada'], carvoaria: ['carvao', 'pilhaLenha'], secagem: ['vasinhosErvas', 'estante', 'cesto'],
+    patioMesas: ['mesaJardim', 'barril', 'floreira'], salaJogos: ['mesaJogo', 'cadeira', 'cadeira'], cervejaria: ['tonel', 'barril', 'tonel'], colunas: ['coluna', 'coluna'], portico: ['coluna', 'vasoGrande'], salaJantar: ['mesa', 'cadeira', 'cadeira', 'aparador'], treino: ['boneco', 'alvo', 'cavaleteArmas'], auditorio: ['banco', 'banco', 'banco'], arquivo: ['estante', 'estante', 'caixote'], estufa: ['canteiro', 'arbusto'], tribunal: ['banco', 'banco'], cripta: ['sarcofago', 'nichoOssos'], sauna: ['bancoPedra'], enfermaria: ['catre', 'catre', 'biomboPano'], cela: ['catre', 'grilhoes'], nave: ['banco', 'banco', 'candelabro'], salao: ['mesa', 'cadeira', 'cadeira', 'banco'], palheiro: ['feno', 'feno', 'sacos'], cocheira: ['carroca', 'caixote', 'barril'], picadeiro: ['mourao', 'cavalo'], padaria: ['bancada', 'sacos', 'cesto'], atelie: ['tear', 'rolosTecido', 'bancada'], carvoaria: ['carvao', 'pilhaLenha'], secagem: ['vasinhosErvas', 'estante', 'cesto'],
     vestibulo: ['bancoPedra', 'vasoGrande', 'poltronaVeludo'], atendimento: ['bancoPedra', 'estante', 'vasoGrande'], sala: ['poltrona', 'estante', 'vasoGrande'], arsenal: ['cavaleteArmas', 'estante', 'caixote', 'posteEscudos'], patioTreino: ['boneco', 'alvo', 'cavaleteArmas'], patioServico: ['caixote', 'barril', 'pilhaLenha', 'sacos'] };
   // perto de quê cada móvel gosta de ficar (a cadeira junto da mesa, o baú e a vela junto da cama, as estátuas junto do altar)
   const PERTO = { cadeira: ['mesa', 'mesaGuerra'], banco: ['mesa'], vela: ['altar', 'cama', 'mesa'], bau: ['cama'], estatua: ['altar'], bigorna: ['braseiro'], jarro: ['braseiro', 'mesa'] };
@@ -140,10 +179,10 @@ const Interior = (() => {
      na casa pobre o luxo sai e a cama vira catre; na rica entram o tapete, o quadro, o sofá */
   const RIQUEZAS = { p: 'Pobre', c: 'Comum', r: 'Rica' }, LUXO = /^(tapete|quadro|relogioPe|poltrona|sofa|aparador|penteadeira|espelho|estatua|trofeu|globoCeleste|vasoGrande|candelabro|cristaleira|toalheiro|banheira|comoda|poltronaVeludo|candelabroCor|floreira)$/, POBRE = { cama: 'catre', armario: 'cestoRoupa', cadeira: 'banquinho', estante: 'caixote' };
   const RICA = { sala: ['sofa', 'lareira', 'quadro', 'candelabro', 'piano'], quarto: ['camaCasal', 'poltrona', 'quadro', 'candelabro'], lar: ['aparador', 'quadro', 'candelabro'], cozinha: ['fogao', 'aparador', 'canecas'], corredor: ['quadro', 'vasoGrande'], escritorio: ['quadro', 'globoCeleste', 'poltrona'], loja: ['espelho', 'quadro', 'candelabro'], varanda: ['estatua'], galeria: ['floreira'] };
-  const POR_RIQUEZA = new Set(['casa', 'loja', 'ferraria', 'apotecario', 'armazem', 'estabulo', 'quartos', 'apartamentos']);
+  const POR_RIQUEZA = new Set(Object.keys(PLANTAS).filter(k => !PLANTAS[k].so));      // (lote 557: todos os prédios)
   const riquezaDe = o => (/^[pcr]$/.test(o.q || '') ? o.q : ['p', 'c', 'c', 'r', 'c', 'p', 'r', 'c'][Math.floor(mulberry((((Number(o.seed) || 1) ^ 0x3c6ef372) >>> 0) || 1)() * 8) % 8]);
   // o piso de cada tipo (pelo tipo do vilarejo que mais se parece)
-  const PISO_DE = { quartos: 'taverna', apartamentos: 'casa', biblioteca: 'casa', magoTorre: 'casa', cadeia: 'ferraria', estabulo: 'armazem', banhos: 'capela', enfermaria: 'casa', guilda: 'taverna', apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
+  const PISO_DE = { quartos: 'taverna', tavernaInn: 'taverna', hospedaria: 'taverna', apartamentos: 'casa', biblioteca: 'casa', magoTorre: 'casa', cadeia: 'ferraria', estabulo: 'armazem', banhos: 'capela', enfermaria: 'casa', guilda: 'taverna', apotecario: 'casa', bordel: 'taverna', casa: 'casa', loja: 'armazem', taverna: 'taverna', ferraria: 'ferraria', armazem: 'armazem', templo: 'capela', senhor: 'taverna', quartel: 'ferraria', navio: 'armazem' };
   const tipoValido = t => (PLANTAS[t] ? t : PLANTAS[DO_VILAREJO[t]] ? DO_VILAREJO[t] : 'casa');
   /* (lote 141) Os andares: as salas que o interior sabe mobiliar, os temas de cada andar e o da base secreta. */
   const TEMAS_CIMA = {
@@ -153,6 +192,9 @@ const Interior = (() => {
     luxo: { n: 'Luxo', lista: ['nobre', 'galeria', 'biblioteca', 'banheiro'] },
     quartel: { n: 'Quartel', lista: ['dormitorio', 'refeitorio', 'arsenal', 'dormitorio'] },
     sotao: { n: 'Sótão', lista: ['sotao', 'deposito'] },
+    saloes: { n: 'Salas reservadas', lista: ['reservado', 'salaJogos', 'reservado', 'deposito', 'reservado'] },
+    senhorio: { n: 'Aposentos da família', lista: ['quartoSenhor', 'quarto', 'banheiro', 'biblioteca', 'quarto'] },
+    clero: { n: 'Celas dos sacerdotes', lista: ['quarto', 'biblioteca', 'quarto', 'quarto', 'capela'] },
     // (lote 539) os andares que combinam com cada prédio
     moradia: { n: 'Moradia do dono', lista: ['sala', 'cozinha', 'quarto', 'quarto', 'banheiro'] },
     noturno: { n: 'Alcovas', lista: ['alcova', 'alcova', 'camarim', 'alcova', 'banheiro', 'alcova'] },
@@ -172,8 +214,8 @@ const Interior = (() => {
     salas: Object.keys(MOVEIS), cima: TEMAS_CIMA, porao: TEMAS_PORAO, base: BASE_I,
     padrao: (n, N) => (n < 0 ? (tipo === 'quartel' || tipo === 'cadeia' ? 'celas' : 'adega')
       : n === N && N >= 2 && tipo !== 'quartel' ? 'sotao'
-        : { loja: 'moradia', apotecario: 'moradia', ferraria: 'moradia', bordel: 'noturno', biblioteca: 'acervo', magoTorre: 'estudo', cadeia: 'celas', enfermaria: 'leitos', guilda: 'trabalho', estabulo: 'deposito' }[tipo] ? { loja: 'moradia', apotecario: 'moradia', ferraria: 'moradia', bordel: 'noturno', biblioteca: 'acervo', magoTorre: 'estudo', cadeia: 'celas', enfermaria: 'leitos', guilda: 'trabalho', estabulo: 'deposito' }[tipo]
-        : tipo === 'quartel' ? 'quartel' : tipo === 'senhor' && n === 2 ? 'luxo' : tipo === 'armazem' ? 'deposito' : 'quartos'),
+        : { taverna: 'moradia', templo: 'clero', loja: 'moradia', apotecario: 'moradia', ferraria: 'moradia', bordel: 'noturno', biblioteca: 'acervo', magoTorre: 'estudo', cadeia: 'celas', enfermaria: 'leitos', guilda: 'trabalho', estabulo: 'deposito' }[tipo] ? { taverna: 'moradia', templo: 'clero', loja: 'moradia', apotecario: 'moradia', ferraria: 'moradia', bordel: 'noturno', biblioteca: 'acervo', magoTorre: 'estudo', cadeia: 'celas', enfermaria: 'leitos', guilda: 'trabalho', estabulo: 'deposito' }[tipo]
+        : tipo === 'quartel' ? 'quartel' : tipo === 'senhor' ? (n === 2 ? 'luxo' : 'senhorio') : tipo === 'armazem' ? 'deposito' : 'quartos'),
   });
   // o tamanho, para uma Entrada posta à mão (em quadrados de fora; a planta tem o dobro)
   // (lote 292) com o pixel, cabem prédios bem maiores: o enorme (24 × 20 quadrados) e o imenso (40 × 32: o palácio, a catedral)
@@ -223,9 +265,9 @@ const Interior = (() => {
     const comCorredor = l => l.filter(x => /^(quarto|dormitorio|alcova|banheiro|cela|enfermaria)$/.test(x)).length >= 2 || l.length >= 3, patio = ModelosPlanta.temPatio(p0);
     let baixo = A;
     for (let n = 1; n <= N; n++) {
-      let lista = PlantaAndares.salasDe(a, cat, n);
+      let lista = PlantaAndares.salasDe(a, cat, n); const lista0q = lista.join(), rep = ((ModelosPlanta.MODELOS[tipo] || []).find(m => m.id === p0.modelo) || {}).rep;
       const corr = PLANTAS[tipo].corr ? true : comCorredor(lista); if (PLANTAS[tipo].corr) lista = []; if (corr) lista = ['corredor'].concat(lista);
-      const ex1 = { nivel: n, entra: baixo, semPorta: true, lista, corredor: corr, patio, partes: p0.corpo ? p0 : null, repete: PLANTAS[tipo].corr && p0.modelo ? { seed, modelo: p0.modelo, d: p0.d } : null, escadas: [esc(baixo, n - 1, n)] };
+      const ex1 = { nivel: n, entra: baixo, semPorta: true, lista, corredor: corr, patio, partes: p0.corpo ? p0 : null, mez: !!(p0.salas[p0.escadaEm || 0] && /^(salao|atendimento)$/.test(p0.salas[p0.escadaEm || 0].papel)) && n === 1, quartos: (PLANTAS[tipo].corr === 'q' && !rep) || (lista0q && lista0q === TEMAS_CIMA.quartos.lista.join()), repete: PLANTAS[tipo].corr && p0.modelo && rep ? { seed, modelo: p0.modelo, d: p0.d } : null, escadas: [esc(baixo, n - 1, n)] };
       let pn = gerar1(outro(300 + n), ex1);
       if (n < N) {
         // a escada para o próximo: na mesma sala (no corredor), a dois passos desta, fora das portas
@@ -295,7 +337,7 @@ const Interior = (() => {
       const [cx, cy, cw, ch] = ex.partes.corpo, W0 = ex.partes.W, H0 = ex.partes.H, ld = o.p || 's', r2 = mulberry((((Number(o.seed) || 1) ^ 0x1b873593) >>> 0) || 1); let c = null;
       const en = [ex.entra[0] - cx, ex.entra[1] - cy], base = { tipo: tipoValido(o.tipo), W: cw, H: ch, lado: ld };
       if (ex.nivel > 0 && ex.repete && !ex.patio) MPp = ModelosPlanta.monta(Object.assign(base, { W: W0, H: H0, d: ex.repete.d, seed: ex.repete.seed, modelo: ex.repete.modelo, so: true, estilo: o.estilo, q: o.q, nivel: ex.nivel, recorte: o.recorte }));
-      else if (ex.nivel > 0) { c = (ex.patio ? ModelosPlanta.cima(Object.assign(base, { lista: ex.lista, entra: en })) : null) || (ex.corredor ? ModelosPlanta.andar(Object.assign(base, { lista: ex.lista, entra: en })) : null); if (c) MPp = ModelosPlanta.junta(c, cx, cy, ex.partes.bracos, ex.partes.vaos0, W0, H0, base.tipo, r2, false); }
+      else if (ex.nivel > 0) { c = (ex.patio ? ModelosPlanta.cima(Object.assign(base, { lista: ex.lista.length > 1 ? ex.lista : ['corredor', 'quarto', 'quarto', 'quarto', 'banheiro'], entra: en })) : null) || (ex.quartos ? ModelosPlanta.hospedagem(Object.assign(base, { entra: en, seed: o.seed, mez: ex.mez, q: o.q })) : null) || (ex.corredor ? ModelosPlanta.andar(Object.assign(base, { lista: ex.lista, entra: en })) : null); if (c) MPp = ModelosPlanta.junta(c, cx, cy, ex.partes.bracos, ex.partes.vaos0, W0, H0, base.tipo, r2, false); }
       if (!MPp) { const vz = ex.partes.vaos0.concat(ex.partes.bracos), o2 = Object.assign({}, o, { w: cw / 2, h: ch / 2 }); delete o2.recorte; return levar(gerar1(o2, Object.assign({}, ex, { partes: null, repete: null, entra: en, escadas: (ex.escadas || []).map(e => Object.assign({}, e, { x: e.x - cx, y: e.y - cy })) })), cx, cy, W0, H0, vz); }
     }
     const tipo = tipoValido(o.tipo), PL = PLANTAS[tipo], estilo = Estilos.valido(o.estilo);
@@ -311,7 +353,7 @@ const Interior = (() => {
        o papel, e as portas, de quem abre para quem. No andar de cima do prédio com pátio, a varanda em volta do vão. (lote 556:
        a conta vem antes da porta, porque algumas plantas pedem a porta no lugar delas) */
     const L1 = ex && ex.lista && ex.lista.length ? ex.lista : null, PRI = { tipo, W, H, lado, d, estilo, q: o.q };
-    const MP = MPp || (ex && ex.baseLista && ex.baseLista.length && W >= 8 ? null : ex && ex.nivel ? (ex.patio && ex.nivel > 0 ? ModelosPlanta.cima({ W, H, lado, lista: PL.corr ? (tipo === 'apartamentos' ? ['cozinha', 'banheiro', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto'] : ['quarto+banheiro', 'banheiro', 'quarto', 'quarto', 'quarto', 'quarto']) : ex.lista, entra: ex.entra }) || (PL.corr ? ModelosPlanta.cima({ W, H, lado, lista: ['quarto', 'quarto', 'quarto', 'banheiro'], entra: ex.entra }) : null) : null) || (ex.repete ? ModelosPlanta.monta(Object.assign(PRI, { seed: ex.repete.seed, modelo: ex.repete.modelo, so: true, nivel: ex.nivel })) : null) || (ex.corredor ? ModelosPlanta.andar({ W, H, entra: ex.entra, lista: PL.corr && (!L1 || L1.length < 3) ? ['corredor', 'quarto', 'quarto', 'banheiro', 'quarto'] : ex.lista }) : null)
+    const MP = MPp || (ex && ex.baseLista && ex.baseLista.length && W >= 8 ? null : ex && ex.nivel ? (ex.patio && ex.nivel > 0 ? ModelosPlanta.cima({ W, H, lado, lista: PL.corr ? (tipo === 'apartamentos' ? ['cozinha', 'banheiro', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto'] : ['quarto+banheiro', 'banheiro', 'quarto', 'quarto', 'quarto', 'quarto']) : ex.lista, entra: ex.entra }) || (PL.corr ? ModelosPlanta.cima({ W, H, lado, lista: ['quarto', 'quarto', 'quarto', 'banheiro'], entra: ex.entra }) : null) : null) || (ex.repete ? ModelosPlanta.monta(Object.assign(PRI, { seed: ex.repete.seed, modelo: ex.repete.modelo, so: true, nivel: ex.nivel })) : null) || (ex.quartos && ex.nivel > 0 ? ModelosPlanta.hospedagem({ W, H, lado, entra: ex.entra, seed, mez: ex.mez, q: o.q }) : null) || (ex.corredor ? ModelosPlanta.andar({ W, H, entra: ex.entra, lista: PL.corr && (!L1 || L1.length < 3) ? ['corredor', 'quarto', 'quarto', 'banheiro', 'quarto'] : ex.lista }) : null)
       : ModelosPlanta.monta(Object.assign(PRI, { seed, modelo: o.modelo, cima: !!o.comCima && !PL.corr, livre: !!o.livre && forma === 'ret', recorte: forma === 'ret' ? o.recorte : null })));
     if (MP && MP.d != null) d = MP.d;
     const porta = lado === 'n' ? { lado, x1: d, y1: 0, x2: d + 1, y2: 0 } : lado === 's' ? { lado, x1: d, y1: H, x2: d + 1, y2: H } : lado === 'o' ? { lado, x1: 0, y1: d, x2: 0, y2: d + 1 } : { lado, x1: W, y1: d, x2: W, y2: d + 1 };
@@ -592,8 +634,8 @@ const Interior = (() => {
         },
         /* (lote 430) a piscina da casa de banhos: no meio do salão, com a borda de pedra e lugar para andar em volta */
         piscina() {
-          if (q.w < 5 || q.h < 5) return;
-          const w2 = Math.min(q.w - (q.w < 7 ? 2 : 4), 8), h2 = Math.min(q.h - (q.h < 7 ? 2 : 4), 8), x2 = q.x + Math.floor((q.w - w2) / 2), y2 = q.y + Math.floor((q.h - h2) / 2);
+          if (q.w < 4 || q.h < 4 || q.w * q.h < 20) return;
+          const lado2 = n2 => (n2 < 7 ? n2 - 2 : n2 - 4), w2 = Math.min(lado2(q.w), 14), h2 = Math.min(lado2(q.h), 14), x2 = q.x + Math.floor((q.w - w2) / 2), y2 = q.y + Math.floor((q.h - h2) / 2);
           for (let j = y2; j < y2 + h2; j++) for (let i = x2; i < x2 + w2; i++) if (!livre(i, j, false)) return;
           for (let j = y2; j < y2 + h2; j++) for (let i = x2; i < x2 + w2; i++) ocup.add(i + ',' + j);
           relevo.push({ t: 'agua', alt: -1, k: 'rect', x: x2, y: y2, w: w2, h: h2 }); q.piscina = true;
@@ -823,11 +865,12 @@ const Interior = (() => {
         let livres = 0; for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) if (dentroQ(i, j) && !oc.has(i + ',' + j)) livres++;
         return { falta: livres - vis.size + req.filter(k => oc.has(k)).length * 50 };
       };
+      let copia = null, custo = 0;      // (lote 557) um canto sem saída atrás do balcão não pode esvaziar o salão inteiro
       for (let volta = 0; volta < 80; volta++) {
-        const agora = alcance(null).falta; if (agora <= 0) break;
+        const agora = alcance(null).falta; if (agora <= 0) { copia = null; break; }
         let melhor = null;
         for (const m of q.moveis) { if (m.id === 'tapete' || m.roda || ESSENCIAL.test(m.id)) continue; const f = alcance(m).falta; if (!melhor || f < melhor.f || (f === melhor.f && !m.arranjo && melhor.m.arranjo)) melhor = { m, f }; }
-        if (!melhor || melhor.f >= agora) {      // (lote 292: só camas na sala — o dormitório — também cai aqui)
+        if (!melhor || melhor.f >= agora) { const lr = q.moveis.find(m => m.id === 'lareira' && alcance(m).falta < agora); if (lr) { q.moveis.splice(q.moveis.indexOf(lr), 1); continue; } if (!copia) { copia = q.moveis.slice(); custo = agora; }      // (lote 292: só camas na sala — o dormitório — também cai aqui)
           // nenhum sozinho resolve (a barreira tem várias peças): tira o último posto que encosta no pedaço fechado
           const oc = new Set(); for (const m of q.moveis) if (m.id !== 'tapete') for (const k of cels(m)) oc.add(k);
           const vis = new Set(), fila = req.filter(k => !oc.has(k)).slice(0, 1); fila.forEach(k => vis.add(k));
@@ -841,12 +884,13 @@ const Interior = (() => {
         }
         q.moveis.splice(q.moveis.indexOf(melhor.m), 1);
       }
+      if (copia && custo <= 6) q.moveis = copia; else if (copia && custo < 50 && copia.length - q.moveis.length > 6) q.moveis = copia;
     }
     // os feixes de luz que entram pelas janelas (a cor vem da hora, na cena): da janela para dentro da sala, abrindo
     const luzes = [];
     for (const jn of janelas) {
       const di = jn.lado === 'o' ? 1 : jn.lado === 'l' ? -1 : 0, dj = jn.lado === 'n' ? 1 : jn.lado === 's' ? -1 : 0;
-      const dentro = [jn.lado === 'l' ? jn.x1 - 1 : jn.x1, jn.lado === 's' ? jn.y1 - 1 : jn.y1], q = lista.find(s2 => contem(s2, dentro));
+      const dentro = [jn.lado === 'l' ? jn.x1 - 1 : jn.x1, jn.lado === 's' ? jn.y1 - 1 : jn.y1], q = lista.find(s2 => contem(s2, dentro) && s2.papel !== 'vao');
       if (!q) continue;
       const fundo2 = di ? q.w : q.h, L = Math.min(3.2, fundo2 - 0.3), A = [jn.x1, jn.y1], B = [jn.x2, jn.y2];
       const lx = (B[0] - A[0]), ly = (B[1] - A[1]), sol = [0.5 * L / 3.2, 0.35 * L / 3.2];
@@ -854,7 +898,7 @@ const Interior = (() => {
     }
     const semPorta = !!(ex && (ex.semPorta || ex.subsolo));
     return Object.assign({ v: 1, lugar: 'interior', tipo, estilo, W, H, forma, seed, porta: semPorta ? null : porta, entra, salas: lista, paredes, janelas, relevo, formas, luzes },
-      { modelo: MP ? MP.modelo : null, d, riqueza: o.q || null, fundos, escadaEm: MP ? MP.escada : 0, passos },
+      { modelo: MP ? MP.modelo : null, mezanino: !!(MP && MP.mezanino), d, riqueza: o.q || null, fundos, escadaEm: MP ? MP.escada : 0, passos },
       MP && MP.corpo && !(ex && ex.nivel) ? { corpo: MP.corpo, bracos: MP.bracos, vaos0: MP.vaos0, recorte: o.recorte } : null, vazios ? { vazios } : null,
       ex ? { nivel: ex.nivel || 0, escadas: (ex.escadas || []).map(e => Object.assign({}, e)), nomeAndar: PlantaAndares.nomeAndar(ex.nivel || 0) } : null,
       ex && ex.subsolo ? { piso: 'lajes' } : null);
@@ -1090,6 +1134,8 @@ const Interior = (() => {
      estilo, a hora, o relevo, a semente, os modelos, o Povoar e o Mistério são os da janela. Pelos dois cliques (ou pelo
      menu) na Entrada de um prédio, a janela abre já nesta aba, com o prédio preenchido (o tipo, as medidas, a porta, a
      semente), a hora da cena de fora, e a cena nova sai dentro dela (com a Saída) e fica ligada à Entrada. */
+  // (lote 557) a taverna com hospedagem já abre com o andar dos quartos; trocando de prédio, ele sai
+  const comInn = (st, a) => { if (st.tipo === 'tavernaInn' && !a.cima) { a.cima = 1; st._inn = true; } else if (st._inn && st.tipo !== 'tavernaInn' && a.cima === 1) { a.cima = 0; st._inn = false; } return a; };
   const novaSemente = () => 1 + Math.floor(Math.random() * 2147483000);
   let tipoNota = 'casa';
   const semPartes = { partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava, quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null };
@@ -1128,14 +1174,14 @@ const Interior = (() => {
   const marcasPx = (g, p, cell) => { for (const e of p.escadas || []) { g.strokeStyle = e.oculto ? '#c58bff' : '#ffd34d'; g.lineWidth = Math.max(2, cell * 0.16); g.strokeRect(e.x * cell, e.y * cell, cell, cell); } };
   const NOME_NIVEL = n => (n === 0 ? 'Térreo' : n < 0 ? (n === -1 ? '1º porão' : '2º porão') : n + 'º andar');
   const LUGAR = Object.assign({ marcasPx, id: 'interior', n: 'Interior', pintarPx: (q, c) => pintar(q, c), objetosPrevia, margemPx: M,
-    padrao: () => { const tipo = TIPOS_I.includes(App.opt.intTipo) ? App.opt.intTipo : 'casa'; return { tipo, tam: TAMANHOS_I[App.opt.intTam] ? App.opt.intTam : 'medio', and: PlantaAndares.normalizar(App.opt.intAnd, catDe(tipo)), ver: 0, predio: null, fora: null, tok: null }; },
+    padrao: () => { const tipo = TIPOS_I.includes(App.opt.intTipo) ? App.opt.intTipo : 'casa'; return { tipo, tam: TAMANHOS_I[App.opt.intTam] ? App.opt.intTam : 'medio', and: comInn({ tipo }, PlantaAndares.normalizar(App.opt.intAnd, catDe(tipo))), ver: 0, predio: null, fora: null, tok: null }; },
     controles(st, K, mudou) {
       const tipos = soPredio(st) ? [st.tipo] : TIPOS_I;
       return h('div', { class: 'ger-c' }, ...[
         st.predio && st.fora ? K.note('O prédio da Entrada' + (Store.S.scenes[st.fora] ? ' de "' + Store.S.scenes[st.fora].name + '"' : '') + ': o tipo e as medidas vêm dele; a cena sai dentro dela, com a Saída junto da porta.') : null,
         // (lote 539) os botões saem da escolha dos andares (antes, da planta anterior: demoravam uma mudança para aparecer)
         comAndaresI(st) && (st.and.cima || st.and.porao) ? K.field('Ver na prévia', K.seg('int-ver', st.ver || 0, PlantaAndares.niveis(st.and).concat(0).sort((a, b) => b - a).map(n => [n, NOME_NIVEL(n)]), v => { st.ver = v; mudou(true); }), 'stack') : null,
-        K.field('Que prédio', K.seg('int-tipo', st.tipo, tipos.map(k => [k, PLANTAS[k].n]), v => { st.tipo = v; st.modelo = ''; App.opt.intTipo = v; st.and = PlantaAndares.normalizar(st.and, catDe(v)); mudou(true); }), 'stack'),
+        K.field('Que prédio', K.seg('int-tipo', st.tipo, tipos.map(k => [k, PLANTAS[k].n]), v => { st.tipo = v; st.modelo = ''; App.opt.intTipo = v; st.and = comInn(st, PlantaAndares.normalizar(st.and, catDe(v))); mudou(true); }), 'stack'),
         ModelosPlanta.MODELOS[st.tipo] ? modeloUI(st, K, mudou) : null,
         st.predio ? null : K.field('Tamanho', K.seg('int-tam', st.tam, Object.keys(TAMANHOS_I).map(k => [k, TAMANHOS_I[k].n, null, `${TAMANHOS_I[k].w * 2} × ${TAMANHOS_I[k].h * 2} quadrados`]), v => { st.tam = v; App.opt.intTam = v; mudou(true); }), 'stack'),
         comAndaresI(st) ? h('details', { class: 'sec and-sec', id: 'int-and-sec', open: true }, h('summary', { text: 'Andares e porão (escadas ligando os andares)' }),      // (lote 369: sempre aberto)
@@ -1153,6 +1199,7 @@ const Interior = (() => {
       if (/^[pcr]?$/.test(o.riq == null ? 'x' : o.riq)) st.riq = o.riq;
       if (/^(reto|corte|[LTUZFP])?$/.test(o.forma == null ? 'x' : o.forma)) st.forma = o.forma;
       if (o.and) st.and = PlantaAndares.normalizar(o.and, catDe(st.tipo));
+      else comInn(st, st.and);
       if (typeof o.fora === 'string') st.fora = o.fora;
       if (typeof o.tok === 'string') st.tok = o.tok;
     },
