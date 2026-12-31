@@ -756,7 +756,7 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'deseq') { Fichas.pedidoDeseq(quem, op, sc); continue; }      // (lote 531) tirar a carta equipada
               if (ehObj(op) && op.t === 'arr') { Arremesso.pedidoDe(quem, op, sc); continue; }      // (lote 441) destruir o cenário
               if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
-              if (ehObj(op) && (op.t === 'atq' || op.t === 'atqRolar')) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque
+              if (ehObj(op) && /^atq(Rolar|Reforja|Segue|Vant|Valor)?$/.test(op.t)) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque
               if (ehObj(op) && op.t === 'enc') { const d = sc.tokens.find(t => t.id === op.de); if (d && (d.owner === quem || d.owner === '*') && typeof PainelBarras !== 'undefined' && PainelBarras.mexerEnc) PainelBarras.mexerEnc(d.id, String(op.enc || ''), op.como === 'manter' ? 'manter' : 'soltar'); continue; }   // (lote 241)      // (lote 185) uma habilidade nos alvos: a janela do mestre
               const v = Proj.validar(op, quem, sc);         // contra a cena como está agora: as anteriores do lote já valeram
               if (!v || !Store.remoteIn(sc.id, [v])) continue;
@@ -860,7 +860,8 @@ const Nuvem = (() => {
     if (modo !== 'jogador' || vazia || !ehObj(op)) return false;
     const s40 = v => String(v == null ? '' : v).slice(0, 40);
     if (op.t === 'atq' && ehObj(op.arma)) pedir([{ t: 'atq', de: s40(op.de), alvo: s40(op.alvo), arma: { id: String(op.arma.id || '').slice(0, 60), nome: String(op.arma.nome || '').slice(0, 60), an: s40(op.arma.an), dano: Number(op.arma.dano) > 0 ? Math.round(Number(op.arma.dano)) : null, atr: s40(op.arma.atr), el: s40(op.arma.el) } }]);
-    else if (op.t === 'atqRolar') pedir([{ t: 'atqRolar', id: s40(op.id), lado: op.lado === 'b' ? 'b' : 'a' }]);
+    // (lote 545) o reforjar e o seguir; e a vantagem e o valor escrito, que não saíam daqui
+    else if (/^atq(Rolar|Reforja|Segue|Vant|Valor)$/.test(op.t)) pedir([{ t: op.t, id: s40(op.id), lado: op.lado === 'b' ? 'b' : 'a', v: Math.round(Number(op.v)) || 0, f: Math.max(0, Math.round(Number(op.f)) || 0), volta: op.volta ? 1 : undefined }]);
     else return false;
     return true;
   }

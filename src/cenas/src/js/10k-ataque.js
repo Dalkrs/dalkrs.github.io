@@ -318,10 +318,36 @@ const Ataque = (() => {
       C.falha = !!(C.ra.die > 1 && C.ra.d === 1);
       C.fim = C.ra.total > alvoN ? 'acertou' : C.ra.total < alvoN ? 'errou' : 'empate';
       if (C.b.num != null && C.ra.total === alvoN) C.fim = 'acertou';      // (o número: "tirar ou mais")
-      registrar();
+      registrar(); C.esp = seguraRf();
     }
     desenharTela(); pub({ s: 'conf', c: C });
-    if (pronto && C.fim !== 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);      // (lote 355) sem a janela do dano: o veredito fica na tela um pouco
+    if (pronto && C.fim !== 'empate') agenda(C, C.esp || (C.modo ? 4600 : 2300));      // (lote 355) sem a janela do dano: o veredito fica na tela um pouco
+  }
+  /* (lote 545) REFORJAR O DESTINO: quem já rolou rola de novo, e vale o dado novo. Gasta 1 da barra "Reforjar" (Reforjar Destino) de quem
+     rola. O jogador reforja o lado dele; o mestre, qualquer um, e o NPC que não tem a barra reforja de graça, se o mestre quiser.
+     Se quem perdeu pode reforjar, o confronto espera um pouco (C.esp) antes de seguir; "Fica assim" segue na hora. C.rf conta quantas
+     vezes cada lado reforjou, C.giro cancela a espera de antes. */
+  const barraRf = t => (t && Array.isArray(t.bars) ? t.bars.findIndex(b => b && /^\s*reforjar/i.test(b.n || '')) : -1), agenda = (c, ms) => { const g = c.giro | 0; setTimeout(() => { if ((c.giro | 0) === g) depois(c); }, ms); };
+  // → { tem (quantas ainda), livre (o NPC sem a barra) } ou null
+  function podeRf(L) { const S = C && C[L]; if (!S || S.num != null || !C['r' + L] || !(C['r' + L].die > 1) || C.dano) return null; const t = Store.get('tokens', S.tok), i = barraRf(t); if (i >= 0) return { tem: Math.floor(Number(t.bars[i].v) || 0) }; return S.quem === 'gm' ? { tem: 1, livre: 1 } : null; }
+  const seguraRf = () => { const perdeu = C.fim === 'errou' ? 'a' : C.fim === 'acertou' ? 'b' : null, p = perdeu && podeRf(perdeu); return p && p.tem > 0 ? (p.livre ? 5000 : 9000) : 0; };
+  function reforjar(L) {
+    const p = podeRf(L); if (!p || p.tem < 1 || anim[L]) return false;
+    if (!isGM()) { if (!euRolo(C[L])) return false; const ok = Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqReforja', id: C.id, lado: L }); if (!ok) toast('A mesa precisa estar no ar.'); else for (const b of tela ? tela.querySelectorAll('.atq-rf button, .atq-seg button') : []) b.disabled = true; return !!ok; }
+    const S = C[L], t = Store.get('tokens', S.tok), i = barraRf(t), antes = C['r' + L].total;
+    if (i >= 0) { Store.tx('Reforjar o destino', () => Store.upd('tokens', t.id, { bars: t.bars.map((x, j) => (j === i ? barWith(x, { v: Math.max(0, p.tem - 1) }) : x)) })); }      // (a ficha acompanha sozinha)
+    try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: 'Reforjar o destino', resumo: `${S.nome} tinha tirado ${antes} e rola de novo.` + (p.livre ? '' : p.tem === 2 ? ' Falta 1.' : ` ${p.tem > 1 ? 'Faltam ' + (p.tem - 1) : 'Acabou'}.`), oculto: !!(t && t.hidden) }); } catch (e) { /* sem a mesa */ }
+    C.giro = (C.giro | 0) + 1; C.rf = Object.assign({}, C.rf, { [L]: ((C.rf || {})[L] || 0) + 1 }); for (const k of ['r' + L, 'fim', 'crit', 'falha', 'certeiro', 'esp']) delete C[k]; visto[L] = visto.fim = false; if (tela) tela.classList.remove('acertou', 'errou', 'crit');
+    rolarLado(L); return true;
+  }
+  function segue() { if (!C || !C.esp || !C.fim) return; if (!isGM()) { Nuvem.pedirAtq && Nuvem.pedirAtq({ t: 'atqSegue', id: C.id }); for (const b of tela ? tela.querySelectorAll('.atq-seg button') : []) b.disabled = true; return; } C.giro = (C.giro | 0) + 1; depois(C); }
+  // os botões, quando o dado pousa
+  function pintaRf() {
+    if (!C || !tela) return;
+    for (const L of ['a', 'b']) { const el = tela.querySelector('#atq-rf-' + L); if (!el) continue; const p = visto[L] && !anim[L] ? podeRf(L) : null, meu = p && (isGM() || euRolo(C[L])), n = (C.rf || {})[L];
+      el.replaceChildren(...[n ? h('small', { text: n > 1 ? `reforjado ${n} vezes` : 'reforjado' }) : null, meu ? h('button', { type: 'button', class: 'atq-por', id: 'atq-rfb-' + L, disabled: p.tem > 0 ? null : true, title: 'Rola este dado de novo. Vale o novo, mesmo se for pior.', onclick: () => reforjar(L), text: p.livre ? 'Rolar de novo' : `Reforjar destino (${p.tem})` }) : null].filter(Boolean)); }
+    const s = tela.querySelector('#atq-seg'), quer = C.esp && C.fim && visto.fim && !['a', 'b'].some(L => anim[L]) && (isGM() || ['a', 'b'].some(L => euRolo(C[L]) && podeRf(L)));
+    if (s && !!quer !== !!s.firstChild) s.replaceChildren(...(quer ? [h('button', { type: 'button', class: 'atq-por', id: 'atq-segue', onclick: segue, text: 'Fica assim' }), h('i', { style: { animationDuration: Math.max(1000, C.esp - 1800) + 'ms' } })] : []));
   }
   /* (lote 407) O mestre muda o número a vencer: antes de rolar, só troca; depois de rolar, o resultado é refeito e a
      mesa fica sabendo ("o mestre mudou de 21 para 19"). Enquanto ele mexe no campo, o veredito espera. */
@@ -334,11 +360,11 @@ const Ataque = (() => {
       const fim0 = C.fim; C.fim = C.ra.total >= v ? 'acertou' : 'errou';
       if (C.fim === 'acertou' && typeof Especial !== 'undefined' && Especial.certeiro && Especial.certeiro(C.a.tok)) { C.crit = true; C.certeiro = true; }
       try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: (C.modo === 'disputa' ? 'Disputa' : 'Confronto') + ' · o número mudou', resumo: `O mestre mudou o número de ${antes} para ${v}. ${C.a.nome} tirou ${C.ra.total}: ${C.fim === 'acertou' ? (C.modo ? 'venceu' : 'acertou') : (C.modo ? 'perdeu' : 'errou')}.`, oculto: !!(Store.get('tokens', C.de) || {}).hidden }); } catch (e) { /* sem a mesa */ }
-      if (!fim0 || fim0 === 'empate') setTimeout(() => depois(C), C.modo ? 4600 : 2300);
+      if (!fim0 || fim0 === 'empate') agenda(C, C.modo ? 4600 : 2300);
     }
     desenharTela(); pub({ s: 'conf', c: C });
   }
-  function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); pub({ s: 'conf', c: C }); setTimeout(() => depois(C), 900); }
+  function decidirEmpate(fim) { if (!C || C.fim !== 'empate') return; C.fim = fim; desenharTela(); C.esp = 0; pub({ s: 'conf', c: C }); agenda(C, 900); }
   function registrar() {
     if (typeof Ext === 'undefined' || !Ext.roll) return;
     const como = r => (r.die ? `${r.d} no d${r.die}${r.fixa ? ' + ' + r.fixa : ''}` : 'fixa total') + vtDe(r);
@@ -360,7 +386,7 @@ const Ataque = (() => {
       return;
     }
     if (c.fim === 'errou' || !de || !alvo) { if (de && alvo) { golpe(c, de, alvo, true); if (!bloqueou(c)) setTimeout(() => Empurrao.esquivou([alvo.id], centro(de)), 500); } fechar(); return; }      // (lote 459) quem desvia escolhe para onde
-    fecharTela(true);
+    c.dano = 1; fecharTela(true);
     const arma = c.arma;
     let rolarDano = null;
     /* (lote 383) o atributo do dano: vem marcado o da arma, e a janela deixa trocar pelos 5 de ataque, com tudo (total) ou
@@ -489,7 +515,7 @@ const Ataque = (() => {
           h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
           h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou descartado' : ' vazio'), id: 'atq-dado2-' + L, title: 'O dado que não valeu', text: r && visto[L] && !anim[L] && r.d2 != null ? String(r.d2) : '?' }))
         : h('div', { class: 'atq-dado' + (!r ? ' vazio' : anim[L] ? ' rolando' : visto[L] ? ' pousou' + (r.die > 1 && r.d === r.die ? ' max' : '') + (r.die > 1 && r.d === 1 ? ' min' : '') : ' vazio'), id: 'atq-dado-' + L, text: r && visto[L] && !anim[L] ? String(r.die ? r.d : r.total) : '?' }),
-        h('div', { class: 'atq-tot', id: 'atq-tot-' + L, text: r && visto[L] && !anim[L] ? `= ${r.total}` : '' }),
+        h('div', { class: 'atq-tot', id: 'atq-tot-' + L, text: r && visto[L] && !anim[L] ? `= ${r.total}` : '' }), h('div', { class: 'atq-rf', id: 'atq-rf-' + L }),
         r ? null : euRolo(S) ? h('button', { type: 'button', class: 'atq-rolar', id: 'atq-rolar-' + L, onclick: () => pedirRolar(L), text: '🎲 Rolar' })
           : h('div', { class: 'atq-esp' }, h('span', { text: `esperando ${quemN}…` }), isGM() ? h('button', { type: 'button', class: 'atq-por', id: 'atq-por-' + L, onclick: () => rolarLado(L), text: 'rolar por ele' }) : null));
     };
@@ -497,7 +523,7 @@ const Ataque = (() => {
     tela.replaceChildren(h('div', { class: 'atq-card' },
       h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: C.modo === 'disputa' ? `Disputa · ${C.a.nome} × ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` + (C.arma.nome !== 'Disputa' ? ' · ' + C.arma.nome : '') : C.modo === 'hab' ? `${C.a.nome} usa ${C.arma.nome} em ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` : `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
       h('div', { class: 'atq-lados' }, ladoEl('a', de), h('div', { class: 'atq-vs', text: 'VS' }), ladoEl('b', alvo)),
-      ver,
+      ver, h('div', { class: 'atq-seg', id: 'atq-seg' }),
       isGM() ? h('button', { type: 'button', class: 'atq-x', id: 'atq-cancelar', title: 'Cancelar o confronto', onclick: () => fechar(), text: '×' }) : null));
     // os dados que acabaram de chegar rolam; o veredito vem depois deles
     let espera = 0;
@@ -505,6 +531,7 @@ const Ataque = (() => {
     const ultimo = espera ? espera + 1150 : 0;
     if (C.fim && !visto.fim) setTimeout(() => veredito(), ultimo);
     else if (C.fim) veredito(true);
+    pintaRf();
   }
   // (o dado é procurado a cada passo: a tela pode ser redesenhada no meio, quando chega o outro lado)
   const dois = (L, S, r) => (r ? (r.vant === 1 || r.vant === -1) && r.d2 != null : S.vant === 1 || S.vant === -1);
@@ -526,14 +553,15 @@ const Ataque = (() => {
           el.textContent = String(r.die ? r.d : r.total); el.classList.remove('rolando'); el.classList.add('pousou');
           if (r.die > 1 && r.d === r.die) el.classList.add('max'); if (r.die > 1 && r.d === 1) el.classList.add('min');
           if (tot) tot.textContent = `= ${r.total}`; som('pousou');
-          const vt = tela.querySelector('#atq-vt-' + L); if (vt && r.vant) vt.textContent = vtDe(r).replace(/^ · /, '');
+          const vt = tela.querySelector('#atq-vt-' + L); if (vt && r.vant) vt.textContent = vtDe(r).replace(/^ · /, ''); pintaRf();
         }
       }, 55);
     }, atraso);
   }
   function veredito(ja) {
-    if (!C || !tela) return;
-    visto.fim = true;
+    if (!C || !tela || !C.fim || (!ja && visto.fim)) return;
+    if (!ja && ['a', 'b'].some(L => anim[L])) return setTimeout(() => veredito(), 200);
+    visto.fim = true; pintaRf();
     const v = tela.querySelector('#atq-ver'); if (!v) return;
     tela.classList.toggle('acertou', C.fim === 'acertou'); tela.classList.toggle('errou', C.fim === 'errou'); tela.classList.toggle('crit', !!(C.crit && C.fim === 'acertou'));
     if (C.fim === 'empate') {
@@ -543,7 +571,7 @@ const Ataque = (() => {
     const txt = C.modo ? (C.fim === 'acertou' ? (C.crit ? `CRÍTICO! ${C.a.nome} venceu` : `${C.a.nome} venceu!`) : C.b.num != null ? `${C.a.nome} perdeu!` : `${C.b.nome} venceu!`) : C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
     v.replaceChildren(...[h('b', { text: txt }), C.fim === 'acertou' && !isGM() && !C.modo ? h('small', { text: 'o mestre está definindo o dano…' }) : null].filter(Boolean));      // (lote 359) sem o "null"
     if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : C.arma && C.arma.an === 'bala' ? 'pousou' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
-    if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? 4000 : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
+    if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? Math.max(4000, (C.esp || 0) + 1500) : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
   }
   function dadoSolo(o) {
     const el = h('div', { class: 'atq-solo' }, h('div', { class: 'atq-card' }, h('div', { class: 'atq-tit', text: o.titulo }), h('div', { class: 'atq-dado vazio', id: 'atq-dado-s', text: '?' }), h('div', { class: 'atq-tot', id: 'atq-tot-s' })));
@@ -576,6 +604,10 @@ const Ataque = (() => {
       const S = C[op.lado]; if (!S || S.quem !== quem || C['r' + op.lado]) return false;
       mudarVant(op.lado, op.v); return true;
     }
+    if (op.t === 'atqReforja' || op.t === 'atqSegue') {      // (lote 545)
+      if (!C || op.id !== C.id) return false; if (op.t === 'atqSegue') { if (!['a', 'b'].some(L => C[L] && C[L].quem === quem && podeRf(L))) return false; segue(); return true; }
+      if (!(op.lado === 'a' || op.lado === 'b') || !C[op.lado] || C[op.lado].quem !== quem) return false; return reforjar(op.lado);
+    }
     if (op.t === 'atqRolar') {
       if (!C || op.id !== C.id || !(op.lado === 'a' || op.lado === 'b')) return false;
       const S = C[op.lado]; if (!S || S.quem !== quem) return false;
@@ -590,6 +622,7 @@ const Ataque = (() => {
     if (p.s === 'conf' && p.c && typeof p.c === 'object') {
       if (fechados.has(p.c.id)) return;          // (lote 339) um sinal velho não reabre um confronto que já fechou
       if (!C || C.id !== p.c.id) { visto.a = visto.b = visto.fim = false; fecharTela(); }
+      else for (const L of ['a', 'b']) if (((p.c.rf || {})[L] || 0) !== ((C.rf || {})[L] || 0)) { visto[L] = visto.fim = false; clearTimeout(fecharTela.tm); if (tela) tela.classList.remove('acertou', 'errou', 'crit'); }      // (lote 545) reforjou: o dado rola de novo
       C = p.c; desenharTela(); return;
     }
     if (p.s === 'fim') { if (p.cf) fechados.add(p.cf); if (C && (!p.cf || C.id === p.cf)) { C = null; fecharTela(); } else if (!C) fecharTela(); return; }
@@ -676,5 +709,5 @@ const Ataque = (() => {
     }
   }
 
-  return { mirar, soEfeito, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, abatido, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, reforjar, podeRf, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, abatido, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

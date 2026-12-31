@@ -567,6 +567,10 @@ const PainelBarras = (() => {
   }
   // (lote 527) devolve Mana (o descarte de uma carta) → quanto entrou
   function devolveMana(tokId, n) { const t = Store.get('tokens', tokId), a = t && atorDe(t), b = a && a.barras.find(x => x.def.id === 'mana'); if (!b) return 0; const v0 = b.v; antesDeMexer(a); b.v = Math.min(b.max, b.v + n); gravar(a); render(); return b.v - v0; }
+  // (lote 544) paga direto (o equipamento posto numa invocação) → true se deu
+  const barraDoCusto = (a, c) => a && a.barras.find(x => x.def.barra === c.b || x.def.id === c.b) || (a && a.barras.find(x => x.def.id === 'mana'));
+  function temMana(tokId, c) { if (!c || !(c.v > 0)) return true; const t = Store.get('tokens', tokId), b = barraDoCusto(t && atorDe(t), c); return !!b && b.v >= c.v; }
+  function pagar(tokId, c) { if (!c || !(c.v > 0)) return true; const t = Store.get('tokens', tokId), a = t && atorDe(t), b = barraDoCusto(a, c); if (!b || b.v < c.v) return false; antesDeMexer(a); b.v -= c.v; gravar(a); render(); return true; }
   // (lote 505) a música lançada pela partitura: o mesmo caminho do painel
   function lancarHab(tokId, hid) {
     const t = Store.get('tokens', tokId), a = t && atorDe(t); if (!a) return false;
@@ -981,7 +985,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { lancarHab, devolveMana, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { lancarHab, devolveMana, temMana, pagar, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

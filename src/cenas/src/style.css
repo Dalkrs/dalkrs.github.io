@@ -1711,7 +1711,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-rolar { margin-top: 4px; padding: 14px 28px; font: 900 24px/1 var(--display, inherit); color: #1c1610; background: #e6ab4f; border: 0; border-radius: 12px; cursor: pointer; animation: atqPulso 1s ease-in-out infinite; box-shadow: 0 5px 0 #8a5e1c; }
 .atq-rolar:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a5e1c; }
 .atq-rolar:disabled { animation: none; opacity: .6; }
-.atq-esp { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 15px; color: #bdb3a0; }
+.atq-rf { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 40px; } .atq-rf small { font-size: 13px; color: #bdb3a0; } .atq-rf .atq-por, .atq-seg .atq-por { min-height: 38px; font-size: 15px; } .atq-rf .atq-por:disabled { opacity: .45; cursor: default; } .atq-seg { display: flex; flex-direction: column; align-items: center; gap: 6px; } .atq-seg:empty { display: none; } .atq-seg i { width: 160px; height: 4px; background: #e6ab4e; transform-origin: left; animation: atqseg linear forwards; } @keyframes atqseg { to { transform: scaleX(0); } } .atq-esp { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 15px; color: #bdb3a0; }
 .atq-por { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid #6b6455; background: transparent; color: #e8dcc2; cursor: pointer; }
 .atq-ver { min-height: 64px; margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .atq-ver b { font: 900 clamp(34px, 6vw, 60px)/1 var(--display, inherit); letter-spacing: .03em; animation: atqVer .5s cubic-bezier(.2,1.8,.4,1) both; }
@@ -1725,6 +1725,7 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .atq-emp #atq-emp-sim { background: #8fe38a; color: #10200e; } .atq-emp #atq-emp-nao { background: #d6d6d6; color: #1a1a1a; }
 .atq-x { position: absolute; top: 10px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #5a5446; background: transparent; color: #e8dcc2; font-size: 22px; cursor: pointer; }
 .atq-vinheta { position: fixed; inset: 0; z-index: 61; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, rgba(120,0,0,.55)); animation: atqVinheta 1.6s ease-out both; }
+@media (max-height: 720px) { .atq-card { padding-top: 14px; padding-bottom: 12px; } .atq-l .atq-av, .atq-l > :first-child img, .atq-l > :first-child canvas { max-width: 60px; max-height: 60px; } .atq-dado { zoom: .78; } .atq-ver b { font-size: 40px; } .atq-rf { min-height: 0; } }
 @keyframes atqIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes atqVs { 50% { transform: scale(1.12); } }
 @keyframes atqRola { 0% { transform: rotate(0) scale(1); } 25% { transform: rotate(90deg) scale(.92) translateY(-6px); } 50% { transform: rotate(180deg) scale(1.04); } 75% { transform: rotate(270deg) scale(.95) translateY(4px); } 100% { transform: rotate(360deg) scale(1); } }
@@ -2348,7 +2349,7 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .pin button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pin-aberto #gePainel, .pin-aberto .cta { display: none; }
 /* (lote 531) as cartas equipadas, com o botão Tirar */
-.eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; } .eqc-hb { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; } .eqc-hb .btn { min-height: 40px; font-size: 15px; }
+.eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; } .ctr { display: grid; gap: 8px; min-width: 0; } .ctr-l { display: flex; align-items: center; gap: 10px; padding: 6px; min-width: 0; } .ctr-l > b, .ctr-t { flex: 1; min-width: 0; font-size: 16px; text-align: left; } .ctr-t { display: grid; gap: 2px; } .ctr-t small { font-size: 14px; opacity: .85; } .ctr-l .btn { min-height: 40px; } .ctr-l.esc { width: 100%; color: inherit; background: transparent; border: 2px solid var(--line, #3a4252); border-radius: 8px; cursor: pointer; } .ctr-l.esc[aria-pressed="true"] { border-color: #e6ab4e; background: rgba(230, 171, 78, .14); } .ctr-l.esc:disabled { opacity: .5; cursor: default; } .ctr-tot { font-size: 16px; } .eqc-hb { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; } .eqc-hb .btn { min-height: 40px; font-size: 15px; }
 
 /* (lote 532) o aviso dos itens que agem na luta: grande, no meio de cima, para quem enxerga pouco */
 .ifx{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:40;width:min(660px,calc(100% - 24px));max-height:calc(100% - 180px);display:flex;flex-direction:column;background:var(--surface,#161a24);border:3px solid var(--lamp,#e6ab4f);border-radius:8px;box-shadow:0 18px 60px #000a;font-size:16px}

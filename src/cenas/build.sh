@@ -98,7 +98,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/balanca.js?v=2"></script>'           # (lote 507) o que cada habilidade rende
   echo '<script src="../tc/musica.js?v=6"></script>'            # (lote 505) as notas do bardo
   echo '<script src="../tc/vento.js?v=1"></script>'             # (lote 542) a dança da Karê'mã
-  echo '<script src="../tc/cartas.js?v=6"></script>'            # (lote 526) as cartas da Cartomante
+  echo '<script src="../tc/cartas.js?v=7"></script>'            # (lote 526) as cartas da Cartomante
   echo '<script src="../tc/habs-ler.js?v=5"></script>'           # (lote 205) e o que não está lá, lido do texto da árvore na hora
   echo '<script src="../tc/formas.js?v=2"></script>'             # (lote 188) as formas (a imagem da transformação)
   echo '<script src="../tc/npc.js?v=1"></script>'                # (lote 49) o gerador de NPC, para os moradores do lugar povoado
