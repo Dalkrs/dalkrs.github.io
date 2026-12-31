@@ -55,6 +55,8 @@
   function normEq(x) {
     if (!eh(x) || !eh(x.a)) return null; const a = {}; for (const [k] of ATRS) { const v = int(x.a[k], -99, 999, 0); if (v) a[k] = v; }
     if (!Object.keys(a).length) return null; const o = { a, t: int(x.t, 0, 20, 0) };
+    // (lote 543) us: quantos usos ela aguenta antes de quebrar; hb: as habilidades da arma (cada uma gasta um uso). Sem hb, gasta ao atacar
+    { const us = int(x.us, 0, 9, 0), hb = (Array.isArray(x.hb) ? x.hb : []).filter(y => eh(y) && txt(y.n, 40)).slice(0, 4).map(y => { const z = { n: txt(y.n, 40) }, d = txt(y.d, 300); if (d) z.d = d; if (eh(y.sp)) z.sp = y.sp; return z; }); if (us) o.us = us; if (us && hb.length) o.hb = hb; }
     if (x.p) { o.p = 1; const f = {}; for (const k in a) { const v = eh(x.f) ? int(x.f[k], -99, 999, 0) : 0; if (v) f[k] = v; } if (Object.keys(f).length) o.f = f; }      // (lote 530) em %: f = quanto dá a quem não tem o atributo
     return o;
   }
@@ -218,7 +220,7 @@
     const a = {}, falta = []; for (const k in q.a) { if (!q.p) { a[k] = q.a[k]; continue; } const b = Number(tem(k)) || 0; if (b > 0) a[k] = Math.sign(q.a[k]) * Math.max(1, Math.round(b * Math.abs(q.a[k]) / 100)); else if (q.f && q.f[k]) a[k] = q.f[k]; else falta.push(k); }
     return { a, falta };
   }
-  const textoEq = q => Object.keys(q.a).map(k => sin(q.a[k]) + (q.p ? '%' : '') + ' de ' + nomeAtr(k) + (q.p && q.f && q.f[k] ? ' (' + sin(q.f[k]) + ' se não tiver)' : '')).join(', ') + (q.t ? ', por ' + q.t + (q.t === 1 ? ' rodada' : ' rodadas') : ', até o fim da luta');
+  const textoEq = q => Object.keys(q.a).map(k => sin(q.a[k]) + (q.p ? '%' : '') + ' de ' + nomeAtr(k) + (q.p && q.f && q.f[k] ? ' (' + sin(q.f[k]) + ' se não tiver)' : '')).join(', ') + (q.t ? ', por ' + q.t + (q.t === 1 ? ' rodada' : ' rodadas') : ', até o fim da luta') + (q.us ? '. Quebra depois de ' + (q.us === 1 ? '1 uso' : q.us + ' usos') : '') + (q.hb ? ': ' + q.hb.map(y => y.n).join(', ') : '');
   const textoDz = d => [d.px ? 'puxa ' + cs(d.px) : '', d.mn ? 'recupera ' + d.mn + ' de Mana' : '', d.txt || ''].filter(Boolean).join('. ');
   // tudo o que a carta tem de regra, em frases curtas (para ler na mão, no deck e no criador)
   function regras(ct) {

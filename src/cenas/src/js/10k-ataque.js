@@ -394,6 +394,7 @@ const Ataque = (() => {
   const bloqueou = c => !!(c && c.b && c.b.k === 'BLQ' && c.fim === 'errou');      // (lote 510) defendeu rolando Bloqueio: o golpe bate nele e para
   function golpe(c, de, alvo, errou) {
     if (errou && bloqueou(c)) { const [a, b] = centro(de), [X, Y] = centro(alvo), an = Math.atan2(Y - b, X - a), r = (alvo.size || 1) * Store.scene().cell * 0.5, s1 = Store.scene().cell / 2; golpe({ arma: c.arma, crit: false }, de, { x: X - Math.cos(an) * r - s1, y: Y - Math.sin(an) * r - s1, size: 1 }, false); setTimeout(() => { Escudos.noCorpo(alvo, de, '', ({ bala: 4, flecha: 4, faca: 4, corte: 2, garra: 2 })[c.arma.an] || 3, c.arma.el); flutua(X, Y - Store.scene().cell * 0.6, 'Bloqueou!', '#cfe3ff'); }, /^(bala|flecha|faca)$/.test(c.arma.an) ? 140 : 60); return; }
+    if (de.id && c.modo !== 'hab') Fichas.atacouEq(de.id);      // (lote 543) a carta que quebra ao atacar
     const [x0, y0] = centro(de), [ax, ay] = centro(alvo), sc = Store.scene();
     let x1 = ax, y1 = ay;
     if (errou) { const ang = Math.atan2(ay - y0, ax - x0) + (Math.random() < 0.5 ? 0.35 : -0.35), L = Math.hypot(ax - x0, ay - y0) + sc.cell * 1.6; x1 = x0 + Math.cos(ang) * L; y1 = y0 + Math.sin(ang) * L; }

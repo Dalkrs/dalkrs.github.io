@@ -2348,7 +2348,7 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .pin button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pin-aberto #gePainel, .pin-aberto .cta { display: none; }
 /* (lote 531) as cartas equipadas, com o botão Tirar */
-.eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; }
+.eqc { display: grid; gap: 8px; min-width: 0; } .eqc-l { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .eqc-t { flex: 1; display: grid; gap: 2px; } .eqc-t b { font-size: 16px; } .eqc-t small { font-size: 14px; opacity: .85; } .eqc-hb { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; } .eqc-hb .btn { min-height: 40px; font-size: 15px; }
 
 /* (lote 532) o aviso dos itens que agem na luta: grande, no meio de cima, para quem enxerga pouco */
 .ifx{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:40;width:min(660px,calc(100% - 24px));max-height:calc(100% - 180px);display:flex;flex-direction:column;background:var(--surface,#161a24);border:3px solid var(--lamp,#e6ab4f);border-radius:8px;box-shadow:0 18px 60px #000a;font-size:16px}

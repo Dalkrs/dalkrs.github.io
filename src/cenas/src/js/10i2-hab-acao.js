@@ -884,6 +884,7 @@ passos();
   // (lote 441) a habilidade do editor (ou a ação) que o token tem, no aparelho do mestre → { h, sp } ou null
   function daFicha(de, id, grau) {
     if (/^kv:/.test(id)) return window.TC.vento.golpe(id);      // (lote 542)
+    if (/^eq:/.test(id)) { const a = Fichas.hbDaArma(de, id); return a && a.y.sp ? { h: { id, nome: a.y.n, desc: a.y.d || '', sp: a.y.sp, custo: 0, grau: 1 }, sp: a.y.sp } : null; }      // (lote 543) a habilidade da arma que uma carta deu
     if (/^ac:/.test(id)) { const y = Armadilhas.acaoDe(de, id); return y ? { h: Object.assign({}, y.h, { nome: y.h.nome }), sp: y.h.sp } : null; }
     if (/^(ed|od):/.test(id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) { const x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === id.slice(3)); if (x) return { h: Object.assign({}, x, { grau: clamp(Math.floor(Number(grau) || 1), 1, 9) }), sp: id.startsWith('od:') ? x.od && x.od.sp : x.sp }; }
     return null;
@@ -912,6 +913,7 @@ passos();
     }
     if (/^ac:/.test(op.hab.id)) { const y = Armadilhas.acaoDe(de, op.hab.id); if (!y || !y.h.sp) return false; sp = y.h.sp; }      // (lote 432) a ação da invocação
     if (/^kv:/.test(op.hab.id)) { const g = Fichas.vento(de.char) && window.TC.vento.golpe(op.hab.id); if (!g) return false; sp = g.sp; }      // (lote 542) o golpe da forma
+    if (/^eq:/.test(op.hab.id)) { const a = Fichas.hbDaArma(de, op.hab.id); if (!a) return false; sp = a.y.sp || null; }      // (lote 543)
     const kf = Math.round(Number(op.hab.kf)) & 3; if (kf & 1) sp = forteDe(sp, 1);
     if (!sp) sp = A() && A().de(op.hab.id, grau);
     if (sp && sp.arm && !fx) { const px = Number(op.x), py = Number(op.y); if (!isFinite(px) || !isFinite(py)) return false; const hb = { id: op.hab.id, nome: String(op.hab.nome || 'Armadilha').slice(0, 60), texto: String(op.hab.texto || '').slice(0, 400), el: op.hab.el, td: op.hab.td, an: ANIM_OK.test(op.hab.an || '') ? op.hab.an : undefined }; setTimeout(() => Armadilhas.por(de, hb, sp, px, py), 0); return true; }
@@ -958,5 +960,5 @@ passos();
     }
     return out;
   }
-  return { faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, planejar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { ocupada: () => !!(grandeAberto || janelaAberta || fila.length || filaGrande.length), faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, planejar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

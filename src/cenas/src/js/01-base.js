@@ -1369,7 +1369,7 @@ function normalizeScene(sc) {
     const d = newToken({ tokens: [] }, t.x || 0, t.y || 0, { name: t.name });
     for (const k in d) if (t[k] === undefined) t[k] = d[k];
     t.vis = Object.assign({}, d.vis, t.vis);
-    if (t.eqc != null) { const q = (Array.isArray(t.eqc) ? t.eqc : []).filter(x => x && typeof x === 'object' && x.a && typeof x.a === 'object').slice(-8).map(x => Object.assign({ n: String(x.n || 'Carta').slice(0, 60), a: Object.fromEntries(Object.entries(x.a).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.round(Number(v))])), cb: typeof x.cb === 'string' ? x.cb.slice(0, 60) : null, ate: Math.max(0, Math.round(Number(x.ate)) || 0) }, x.i ? { i: String(x.i).slice(0, 24) } : null, x.de ? { de: String(x.de).slice(0, 60) } : null)); if (q.length) t.eqc = q; else delete t.eqc; }      // (lote 527) o equipamento que uma carta deu
+    if (t.eqc != null) { const q = (Array.isArray(t.eqc) ? t.eqc : []).filter(x => x && typeof x === 'object' && x.a && typeof x.a === 'object').slice(-8).map(x => Object.assign({ n: String(x.n || 'Carta').slice(0, 60), a: Object.fromEntries(Object.entries(x.a).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.round(Number(v))])), cb: typeof x.cb === 'string' ? x.cb.slice(0, 60) : null, ate: Math.max(0, Math.round(Number(x.ate)) || 0) }, x.i ? { i: String(x.i).slice(0, 24) } : null, x.de ? { de: String(x.de).slice(0, 60) } : null, usosEq(x))); if (q.length) t.eqc = q; else delete t.eqc; }      // (lote 527) o equipamento que uma carta deu
     if (t.ca != null) { const k = caLimpo(t.ca); if (k) t.ca = k; else delete t.ca; }
     if (t.kv != null) { const k = kvLimpo(t.kv); if (k) t.kv = k; else delete t.kv; }
     if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
@@ -1513,3 +1513,5 @@ function normalizeScene(sc) {
   for (const l of sc.lights) { if (l.fl) l.fl = true; else delete l.fl; }
   return sc;
 }
+  // (lote 543) o equipamento de carta que quebra: us (os usos que faltam) e hb (as habilidades da arma)
+  function usosEq(x) { const us = clamp(Math.round(Number(x && x.us)) || 0, 0, 9); if (!us) return null; const hb = (Array.isArray(x.hb) ? x.hb : []).filter(y => y && typeof y === 'object' && y.n).slice(0, 4).map(y => Object.assign({ n: String(y.n).slice(0, 40) }, y.d ? { d: String(y.d).slice(0, 300) } : null, y.sp && typeof y.sp === 'object' ? { sp: y.sp } : null)); return Object.assign({ us }, hb.length ? { hb } : null); }
