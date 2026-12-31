@@ -12,7 +12,7 @@ const Sons = (() => {
   const pref = () => { try { const S = window.TinySom || (window.top && window.top.TinySom); if (S && S.pref) return S.pref(); } catch (e) { /* outra origem */ } try { const v = JSON.parse(localStorage.getItem('tinycats:sons-jogo') || 'null'); if (v && typeof v === 'object') return { on: v.on !== false, vol: isFinite(Number(v.vol)) ? Math.max(0, Math.min(1, Number(v.vol))) : 0.25 }; } catch (e) { /* sem guardar */ } return { on: true, vol: 0.25 }; };
   function ctx() {
     if (ac) return ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    try { ac = new AC(); saida = ac.createDynamicsCompressor(); saida.threshold.value = -10; saida.ratio.value = 6; saida.connect(ac.destination); } catch (e) { ac = null; } return ac;      // (muitos juntos não estouram)
+    try { ac = new AC(); saida = ac.createDynamicsCompressor(); saida.threshold.value = -10; saida.ratio.value = 6; saida.connect(VolEf.saida(ac)); } catch (e) { ac = null; } return ac;      // (muitos juntos não estouram)
   }
   function carrega(arq) { if (!bufs.has(arq)) bufs.set(arq, fetch('../sons/' + arq + '.mp3?v=' + VER).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx().decodeAudioData(b, ok, no))).catch(() => { setTimeout(() => bufs.delete(arq), 30000); return null; })); return bufs.get(arq); }
   function virado(b) { if (!b._v) { const n = ac.createBuffer(1, b.length, b.sampleRate), d = n.getChannelData(0), s = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = s[d.length - 1 - i]; b._v = n; } return b._v; }

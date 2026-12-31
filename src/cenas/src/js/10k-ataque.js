@@ -31,13 +31,13 @@ const Ataque = (() => {
     s.buffer = buf; f.type = tipo || 'bandpass'; f.Q.value = q || 1;
     f.frequency.setValueAtTime(f0, t0); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t0); s.stop(t0 + dur + 0.02);
+    s.connect(f); f.connect(g); g.connect(VolEf.saida(a)); s.start(t0); s.stop(t0 + dur + 0.02);
   }
   function tom(a, t0, f0, f1, tipo, vol, dur) {
     const o = a.createOscillator(), g = a.createGain();
     o.type = tipo; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    o.connect(g); g.connect(VolEf.saida(a)); o.start(t0); o.stop(t0 + dur + 0.05);
   }
   const SONS = {
     bala: (a, t) => { ruido(a, t, 0.22, 0.9, 'lowpass', 4000, 300); tom(a, t, 160, 40, 'sine', 0.7, 0.25); ruido(a, t + 0.02, 0.5, 0.12, 'bandpass', 900, 200, 0.6); },

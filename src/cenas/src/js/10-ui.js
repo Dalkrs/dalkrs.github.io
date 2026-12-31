@@ -137,7 +137,7 @@ const UI = (() => {
   /* (lote 28) O sino dos sons dos avisos, no alto das Cenas (só o mestre): um clique liga e desliga; segurar (ou o botão
      direito) abre o volume, com "Ouvir" de cada tipo. Tudo deste aparelho. */
   let volEl = null;
-  const foraDoVolume = e => { if (volEl && !volEl.contains(e.target) && !(e.target.closest && e.target.closest('#somAvBtn'))) fecharVolume(); };
+  const foraDoVolume = e => { if (volEl && !volEl.contains(e.target) && !(e.target.closest && e.target.closest('#somAvBtn, #somEfBtn'))) fecharVolume(); };
   function fecharVolume() { if (!volEl) return; volEl.remove(); volEl = null; document.removeEventListener('pointerdown', foraDoVolume, true); }
   function janelaVolume(b) {
     fecharVolume();
@@ -151,12 +151,25 @@ const UI = (() => {
       h('div', { class: 'somv-l' }, icon('bell', 15), range, rotulo),
       h('div', { class: 'somv-o' }, h('span', { class: 'somv-t', text: 'Ouvir' }), ouvir('zona', 'Zona'), ouvir('condicao', 'Condição'), ouvir('urgente', 'Urgente')),
       h('p', { class: 'somv-d', text: 'Zona: alguém começa a vez numa zona, ou duas zonas se combinam. Condição: uma acaba ou chega ao limite. Urgente: HP abaixo de zero, queda, armadilha, reforços.' }));
+    poeJanela(b); range.focus({ preventScroll: true });
+  }
+  function poeJanela(b) {
     el.layer.append(volEl);
     const r = b.getBoundingClientRect(), w = volEl.offsetWidth;
     volEl.style.left = clamp(r.right - w, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
     volEl.style.top = (r.bottom + 6) + 'px';
     document.addEventListener('pointerdown', foraDoVolume, true);
-    range.focus({ preventScroll: true });
+  }
+  /* (lote 541) o volume dos efeitos (magias, golpes, cartas, ataques): para todos, mestre e jogador, cada um no seu aparelho */
+  function janelaEfeitos(b) {
+    const ja = volEl && volEl.id === 'somef'; fecharVolume(); if (ja) return;
+    const ouvir = () => Sons.lista([['magia', 0], ['explosao', 350], ['lamina', 900]]), ops = [[0, 'Mudo'], [25, 'Baixo'], [50, 'Médio'], [100, 'Alto']];
+    const rot = h('span', { class: 'somv-n', id: 'somef-n' }), range = h('input', { type: 'range', class: 'somv-r', id: 'somef-vol', min: 0, max: 100, step: 5, 'aria-label': 'Volume dos efeitos', oninput: e => poe(e.target.value), onchange: ouvir });
+    const bts = ops.map(([v, n]) => h('button', { type: 'button', class: 'btn small', id: 'somef-' + v, text: n, onclick: () => { poe(v); if (v) ouvir(); } }));
+    const pinta = () => { const v = VolEf.valor(); rot.textContent = v + '%'; if (Number(range.value) !== v) range.value = v; bts.forEach((x, i) => { x.classList.toggle('on', ops[i][0] === v); x.setAttribute('aria-pressed', String(ops[i][0] === v)); }); const bt = $('#somEfBtn'); if (bt) bt.replaceChildren(icon(v ? 'som' : 'somOff', 18)); };
+    function poe(v) { VolEf.define(v); pinta(); }
+    volEl = h('div', { class: 'menu somv', id: 'somef', role: 'dialog', 'aria-label': 'Som dos efeitos' }, h('div', { class: 'menu-h', text: 'Som dos efeitos · só neste aparelho' }), h('div', { class: 'somv-o somef-o' }, bts), h('div', { class: 'somv-l' }, icon('som', 15), range, rot), h('p', { class: 'somv-d', text: 'Vale para magias, golpes, cartas e ataques. Os sons dos avisos e dos turnos não mudam.' }));
+    pinta(); poeJanela(b);
   }
   function somAvisosBtn() {
     const on = Som.avisosLigados();
@@ -708,6 +721,7 @@ const UI = (() => {
         iconBtn('undo', 'Desfazer (Ctrl+Z)', Tools.undo, { disabled: !Store.canUndo(), id: 'undoBtn' }),
         iconBtn('redo', 'Refazer (Ctrl+Shift+Z)', Tools.redo, { disabled: !Store.canRedo(), id: 'redoBtn' })),
       h('div', { class: 'grp zoom' }, iconBtn('minus', 'Afastar (-)', () => zoomBy(1 / 1.25), { size: 16 }), zoomLabel, iconBtn('plus', 'Aproximar (+)', () => zoomBy(1.25), { size: 16 })),
+      iconBtn(VolEf.valor() ? 'som' : 'somOff', 'Volume dos efeitos', () => janelaEfeitos($('#somEfBtn')), { id: 'somEfBtn' }),
       gm && typeof Som !== 'undefined' && Som.aviso ? somAvisosBtn() : null,
       more,
       iconBtn('panel', App.sideOpen ? 'Esconder o painel' : 'Mostrar o painel', () => { App.sideOpen = !App.sideOpen; refresh(); }, { on: App.sideOpen, id: 'panelBtn' }),
