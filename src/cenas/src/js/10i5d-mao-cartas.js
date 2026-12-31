@@ -6,7 +6,7 @@
 const MaoCartas = (() => {
   const Ca = () => window.TC && window.TC.cartas, ctx = () => PainelBarras.ctxRec();
   let el = null, ass = '', aberta = true, modo = null, sac = null;      // modo: null | 'esp' (o especial do baralho) | 'desc' (descartar) | 'sac' (escolher o sacrifício)
-  let menu = false; const leques = new Set();      // (lote 547) os três pontos abertos, e os leques de combinação que a pessoa escondeu
+  let menu = false;      // (lote 547) os três pontos abertos
   window.addEventListener('pointerdown', ev => { if (menu && !(ev.target.closest && ev.target.closest('.cta-menu, [data-cta="menu"]'))) { menu = false; setTimeout(refaz, 0); } }, true);
   const escolha = new Map();      // personagem → [carta, invertida, as sacrificadas]: qual cópia foi clicada
   function falar(t, titulo, resumo) { try { const T = window.TC && window.TC.ponte; if (T && T.estado && T.estado.mesa && typeof T.publicar === 'function') T.publicar('cena', { kind: 'uso', titulo: String(titulo).slice(0, 120), resumo: String(resumo || '').slice(0, 300), total: null, char: t.char || null, oculto: !!(t.hidden || t.showName === false), dd: [] }); } catch (e) { /* sem a mesa */ } }
@@ -103,7 +103,7 @@ const MaoCartas = (() => {
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } return; }
     const C = Ca(), cx = ctx(), s = m.s, L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
-    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, menu, leques.size, Fichas.armasDe(t), cx.cb, cx.r, Fichas.quantasEq(), Fichas.seguradores(t.char).map(a => a.id + tokName(a)).join(), larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
+    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, menu, Fichas.armasDe(t), cx.cb, cx.r, Fichas.quantasEq(), Fichas.seguradores(t.char).map(a => a.id + tokName(a)).join(), larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
     if (modo === 'sac' && (!sac || !s.m[sac.i] || s.m[sac.i][0] !== sac.id)) { modo = null; sac = null; }
     const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s), espera = !s.a && !s.m.length, falta = C.faltaPuxar(m.f, s), traz = C.quantasPuxa(m.f, s);
@@ -120,20 +120,20 @@ const MaoCartas = (() => {
       const pede = !m.n ? (isGM() ? 'Ela ainda não tem cartas. Crie e dê em Preparar, Habilidades, aba Cartas.' : 'Você ainda não tem cartas. Peça ao mestre.') : modo === 'sac' ? `${sac.nome}: escolha ${sac.n - sac.l.length === 1 ? 'a carta que vai ser sacrificada' : 'mais ' + cs(sac.n - sac.l.length) + ' para sacrificar'}.` : modo === 'desc' ? 'Clique na carta que você quer descartar.' : modo === 'esp' ? (bar.e === 'virar' ? 'Clique na carta que vai virar.' : 'Clique na carta que vai trocar.') : '';
       /* (lote 547) o que a carta faz aparece num balão em cima do painel, só com o mouse nela; o aviso do modo fica até acabar */
       const conta = i => {
-        const x = s.m[i] && por.get(s.m[i][0]); cima.classList.toggle('lendo', !!(x || pede)); diz.hidden = !(x || pede);
+        const x = s.m[i] && por.get(s.m[i][0]); diz.hidden = !(x || pede);
         if (!x || modo) { diz.replaceChildren(pede, x ? h('span', { class: 'cta-se', text: limpo(x.nome) + (modo === 'desc' && x.ct.dz ? ': se for descartada, ' + C.textoDz(x.ct.dz) : '') }) : ''); diz.classList.toggle('pede', !!pede); return; } diz.classList.remove('pede'); const inv = s.m[i][1] && x.ct.inv, gan = C.ganhos(m.f, s, x, { inv: m.inv });
         const txt = inv && x.ct.inv.ef && x.ct.inv.ef.desc ? x.ct.inv.ef.desc : inv && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '');
         diz.replaceChildren(h('b', { text: limpo(x.nome) + (inv ? ' (invertida)' : '') }), h('small', { text: ' ' + C.RAR[x.grau || 0] + ', ' + C.naipe(x.ct.np)[1] + (x.ct.tp ? ', ' + C.nomeTipo(x.ct.tp).toLowerCase() : '') + (txtCusto(x.custo) ? ', ' + txtCusto(x.custo) : '') }), h('br'), txt.slice(0, 230), ...(x.ct.se || []).map((y, k) => h('span', { class: 'cta-se' + (gan.on.includes(k) ? ' vale' : ''), text: (gan.on.includes(k) ? 'Vale agora. ' : '') + C.textoSe(y) })), ...C.regras(Object.assign({}, x.ct, { se: null, px: 0 })).map(r => h('span', { class: 'cta-se', text: r })));
       };
       // as combinações: a pronta e a que falta uma só abrem o leque; as outras ficam nos três pontos
-      const LC = combos.map(q => [q, C.situacao(q.cj, s.tr, m.f)]).filter(([q, z]) => z.bate || isGM() || !C.secreta(q, q.u)).sort((a, b) => b[1].bate - a[1].bate || b[1].tem - a[1].tem), chL = ([q, z]) => t.id + q.id + s.tr.length + z.bate;
-      const perto = modo ? [] : LC.filter(([q, z]) => z.bate || (z.tem && z.tem === q.cj.l.length - 1)).filter(y => !leques.has(chL(y))).slice(0, 2), serveNa = (c, id) => C.situacao({ l: [c, c] }, [id], m.f).tem > 0, falta1 = new Set();
+      const LC = combos.map(q => [q, C.situacao(q.cj, s.tr, m.f)]).filter(([q, z]) => z.bate || isGM() || !C.secreta(q, q.u)).sort((a, b) => b[1].bate - a[1].bate || b[1].tem - a[1].tem);
+      const perto = modo ? [] : LC.filter(([q, z]) => z.bate || (z.tem && z.tem === q.cj.l.length - 1)).slice(0, 2), serveNa = (c, id) => C.situacao({ l: [c, c] }, [id], m.f).tem > 0, falta1 = new Set();
       const leque = perto.map(([q, z]) => {
         const N = q.cj.l.length, k0 = z.ja.indexOf(false), na = k0 >= 0 ? s.m.findIndex(y => serveNa(q.cj.l[k0], y[0])) : -1; if (na >= 0) falta1.add(na);
-        const cartas = h('span', { class: 'cta-lq', style: { height: '66px', width: 40 + (N - 1) * 30 + 'px' } }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 40, nome: c.n }), g = i - (N - 1) / 2; v.classList.add(z.ja[i] ? 'ja' : 'fa'); v.style.left = i * 30 + 'px'; v.style.top = 4 + g * g * 2.5 + 'px'; v.style.transform = `rotate(${g * 9}deg)`; return v; }));
-        const txt = h('span', { class: 'cta-lt' }, h('b', { text: q.nome }), h('small', { text: z.bate ? 'Pronta! Clique para usar' + (txtCusto(q.custo) ? ' (' + txtCusto(q.custo) + ')' : '') : 'Falta ' + q.cj.l[k0].n + (na >= 0 ? ', e está na sua mão' : '') }));
-        return h('div', { class: 'cta-lc' + (z.bate ? ' bate' : '') }, z.bate ? bt('k' + q.id, 'cta-k bate', true, () => lanca(t, q.id, q.nome, null), 'Pronta! Clique para usar', cartas, txt) : h('div', { class: 'cta-k quase' }, cartas, txt), h('button', { type: 'button', class: 'cta-fx', 'data-cta': 'fx' + q.id, 'aria-label': 'Esconder ' + q.nome, title: 'Esconder', onclick: () => { leques.add(chL([q, z])); refaz(); } }, '×')); });
-      const cima = h('div', { class: 'cta-cima' }, leque.length ? h('div', { class: 'cta-leque' }, leque) : null, m.n ? diz : null);
+        const cartas = h('span', { class: 'cta-lq', style: { width: 40 + (N - 1) * 24 + 'px' } }, q.cj.l.map((c, i) => { const v = C.el(c, { px: 40, nome: c.n }), g = i - (N - 1) / 2; v.classList.add(z.ja[i] ? 'ja' : 'fa'); v.style.left = i * 24 + 'px'; v.style.top = 7 + g * g * 3 + 'px'; v.style.transform = `rotate(${g * 11}deg)`; return v; }));
+        const diz2 = z.bate ? 'Pronta! Clique para usar' + (txtCusto(q.custo) ? ' (' + txtCusto(q.custo) + ')' : '') : 'Falta ' + q.cj.l[k0].n + (na >= 0 ? ', e está na sua mão' : ''), dentro = [h('span', { class: 'cta-lt' }, h('b', { text: q.nome }), h('small', { text: diz2 })), h('span', { class: 'cta-lj' }, cartas)];
+        return z.bate ? h('button', { type: 'button', class: 'cta-k bate', 'data-cta': 'k' + q.id, 'aria-label': q.nome + '. ' + diz2, onclick: () => lanca(t, q.id, q.nome, null) }, ...dentro) : h('div', { class: 'cta-k quase', role: 'img', 'aria-label': q.nome + '. ' + diz2 }, ...dentro); });
+      const cima = h('div', { class: 'cta-cima' + (leque.length ? ' com' : '') }, m.n ? diz : null);
       // a carta se arrasta até o descarte
       const arrasta = (b, i, x, nome) => { b.onpointerdown = ev => {
         if (ev.button || modo) return; const x0 = ev.clientX, y0 = ev.clientY; let foi = false; const alvo = e => { const r = el.querySelector('.cta-pilha.ds').getBoundingClientRect(); return e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14; };
@@ -154,6 +154,7 @@ const MaoCartas = (() => {
       const topo = s.mt[0] && por.get(s.mt[0]), ult = s.ds.length && por.get(s.ds[s.ds.length - 1]), pw = ap ? 40 : 50, deve = cx.cb && !espera ? Math.min(falta, C.cabem(m.f, s)) : 0, cheia = !espera && !C.cabem(m.f, s), vaga = () => h('span', { class: 'cta-vaga', style: { width: pw + 'px' } });
       const pilha = (k, cls, rot, cv, on, fn, tit, num) => h('div', { class: 'cta-pilha ' + cls }, h('button', { type: 'button', class: 'cta-pb', 'data-cta': k, title: tit, 'aria-label': tit, disabled: on ? null : true, onclick: fn }, cv, num ? h('b', { class: 'cta-num', text: String(num) }) : null), h('small', { text: rot }));
       const monte = pilha('monte', 'mt' + (deve ? ' deve' : ''), deve ? 'Puxar' : cheia ? 'Mão cheia' : 'Monte ' + s.mt.length, bar.e === 've' && topo ? C.el(topo.ct, { g: topo.grau, px: pw, nome: 'Próxima: ' + topo.nome }) : s.mt.length ? C.el(null, { verso: true, px: pw }) : vaga(), !modo && m.n && temPilha, () => (espera ? puxarMao(t) : puxar(t, 1)), espera ? 'Puxar a mão' : cheia ? `A mão está cheia (${bar.m}). Monte com ${cs(s.mt.length)}` : `Puxar uma carta. Monte com ${cs(s.mt.length)}` + (deve ? `. Nesta rodada, ainda ${deve}` : ''), deve);
+      if (leque.length) corpo.push(h('div', { class: 'cta-leque' }, leque));      // (lote 548) só a ponta das cartas, saindo de trás do painel
       corpo.push(cima, h('div', { class: 'cta-mesa' }, monte, mao, pilha('ds', 'ds', 'Descarte ' + s.ds.length, ult ? C.el(ult.ct, { g: ult.grau, px: pw, nome: 'A última descartada: ' + ult.nome }) : vaga(), s.ds.length && !modo, () => cemiterio(t), s.ds.length ? 'Resgatar uma carta do descarte' : 'Descarte vazio. Arraste uma carta até aqui para descartar')));
       // embaixo, só o que serve agora
       const armas = modo ? [] : Fichas.armasDe(t).slice(0, 4), linha = (modo ? [bt('sai', 'forte', true, () => { modo = null; sac = null; refaz(); }, null, modo === 'desc' ? 'Pronto' : 'Cancelar')] : [
