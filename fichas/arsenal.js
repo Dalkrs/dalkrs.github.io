@@ -64,6 +64,8 @@ window.FichasArsenal = (() => {
   const numerosHtml = it => {
     const b = it.bonus || {}, l = CHAVES().filter(k => +b[k]).map(k => `<span><b>${+b[k] > 0 ? '+' : ''}${+b[k]}</b> ${e(k)}</span>`);
     if (+it.dp) l.unshift(`<span><b>${+it.dp}</b> dano fixo</span>`);
+    for (const x of R().barrasDoItem ? R().barrasDoItem(it) : []) l.push(`<span><b>${x.v > 0 ? '+' : ''}${x.v}</b> ${e(x.n)}</span>`);      // (lote 555)
+    for (const d of R().DEFESAS_ESP || []) if (+(it.def || {})[d.k]) l.push(`<span><b>${+it.def[d.k] > 0 ? '+' : ''}${+it.def[d.k]}</b> Def. ${e(d.nome)}</span>`);
     for (const [k, v] of Object.entries(R().danoDoItem ? R().danoDoItem(it) : {})) l.push(`<span><b>+${v}</b> ${e((R().ELEM_INFO[k] || {}).nome || k)}</span>`);
     return l.length ? `<div class="ar-nums">${l.join('')}</div>` : '';
   };
@@ -178,12 +180,24 @@ window.FichasArsenal = (() => {
     if (!st.faixa) st.faixa = Rr.faixaDoNivel(o.pc ? o.pc.level : 1);
     let passo = 0, estilo = 'eq', dano = base && +base.dp ? 'dp' : st.atr || (base ? Rr.chavesDaPeca(base, st.peca)[0] : '') || 'FOR', auto = !base, noArs = !base, ed = null;
     if (dano === 'DP') dano = 'dp';
+    // (lote 555) o que ela dá além dos atributos: as barras (pelo nome), a defesa contra um tipo e o dano de elemento
+    st.barra = Object.assign({}, st.barra); st.def = Object.assign({}, st.def); st.dano = Object.assign({}, st.dano);
+    if (o.it && o.pc && st.rec && !(Rr.temNiveis && Rr.temNiveis(st))) { for (const r of o.pc.recursos || []) if (+st.rec[r.id]) { st.barra[r.nome] = (+st.barra[r.nome] || 0) + +st.rec[r.id]; delete st.rec[r.id]; } if (!Object.keys(st.rec).length) delete st.rec; }
+    const achaBarra = n => Object.keys(st.barra).find(x => Aa.norm(x) === Aa.norm(n)), nomesBarra = () => { const v = new Map(); for (const n of ['HP', 'Mana'].concat(Object.keys(st.barra), ...(o.pc ? [o.pc] : S.personagens || []).map(p => (p.recursos || []).concat(p.poderes || []).map(r => String((r && r.nome) || '').trim())))) if (n && !v.has(Aa.norm(n))) v.set(Aa.norm(n), n); return [...v.values()]; };
+    const PORX = { barra: { n: k => k, os: nomesBarra }, def: { n: k => 'Def. ' + ((Rr.DEFESAS_ESP.find(d => d.k === k) || {}).nome || k), os: () => Rr.DEFESAS_ESP.map(d => d.k) }, dano: { n: k => 'Dano de ' + ((Rr.ELEM_INFO[k] || {}).nome || k), os: () => Rr.ELEM_DANO } }, vistoX = { barra: new Set(['HP', 'Mana']), def: new Set(), dano: new Set() };
+    const chaveX = (t, k) => (t === 'barra' ? achaBarra(k) || k : k), porX = (t, k, v) => { k = chaveX(t, k); vistoX[t].add(k); if (v) st[t][k] = v; else delete st[t][k]; };
+    function camposMais() {
+      const cx = (t, k) => { const n = PORX[t].n(k), v = +st[t][chaveX(t, k)] || 0; return `<label class="fj-n fj-x"><span>${e(n)}</span><button type="button" data-fjxm="${t}" data-k="${e(k)}" data-d="-1" aria-label="Menos ${e(n)}">−</button><input type="number" class="inm" data-fjx="${t}" data-k="${e(k)}" value="${v}" aria-label="${e(n)}"><button type="button" data-fjxm="${t}" data-k="${e(k)}" data-d="1" aria-label="Mais ${e(n)}">+</button></label>`; };
+      const tem = {}, sai = t => { const v = new Map(); for (const k of [...vistoX[t], ...Object.keys(st[t]).filter(k => +st[t][k])]) { const n = t === 'barra' ? Aa.norm(k) : k; if (!v.has(n)) v.set(n, k); } tem[t] = v; return [...v.values()].map(k => cx(t, k)).join(''); }, corpo = ['barra', 'def', 'dano'].map(sai).join('');
+      const op = (t, rot) => { const l = PORX[t].os().filter(k => !tem[t].has(t === 'barra' ? Aa.norm(k) : k)); return l.length ? `<optgroup label="${rot}">${l.map(k => `<option value="${t}:${e(k)}">${e(PORX[t].n(k))}</option>`).join('')}</optgroup>` : ''; };
+      return perg('Dá mais Vida, Mana ou outra coisa?', 'Vida e Mana somam no máximo da barra enquanto a peça está em uso, e não contam na régua. Deixe 0 se não dá.') + `<div class="fj-ns">${corpo}</div><label class="wz-rot">Dar outra coisa <select class="inm" data-fjxn><option value="">Escolha…</option>${op('barra', 'Barra')}${op('def', 'Defesa contra')}${op('dano', 'Dano de elemento')}</select></label>`;
+    }
     const { m, fechar, guardar } = X().janela(o.it || o.mo ? 'Forja: ' + nomeIt(base) : 'Forja', `<div class="wz fj"><ol class="wz-passos"></ol><div class="wz-meio"><aside class="wz-lado fj-lado"></aside><div class="wz-corpo"></div></div>
       <div class="modalacts wz-pe"><button type="button" data-fv>Voltar</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" data-fg>Guardar</button><button type="button" class="primary" data-fa>Avançar</button></span></div></div>`, 1000);
     if (window.FichasHabs && FichasHabs.telaToda) FichasHabs.telaToda(m); else m.classList.add('wz-tela');
     const tipoDe = p => (Aa.PECAS.find(x => x[0] === p) || ['', '', ''])[2];
     const recontar = () => { if (!auto || !st.peca) return; const x = Aa.numeros({ peca: st.peca, faixa: st.faixa, mat: st.mat, melhoria: st.melhoria, atr: dano, estilo }); st.bonus = x.bonus; if (x.dp) st.dp = x.dp; else delete st.dp; };
-    const pronta = () => { const it = Object.assign({}, st); if (st.peca === 'arma') { if (dano === 'dp') delete it.atr; else { it.atr = dano; delete it.dp; } } for (const k of ['faixa', 'mat', 'melhoria']) if (!it[k]) delete it[k]; if (st.peca === 'fora') delete it.faixa; if (!it.ef.length) delete it.ef; if (!base || !base.tipo) it.tipo = tipoDe(st.peca); return it; };
+    const pronta = () => { const it = Object.assign({}, st); if (st.peca === 'arma') { if (dano === 'dp') delete it.atr; else { it.atr = dano; delete it.dp; } } for (const k of ['faixa', 'mat', 'melhoria']) if (!it[k]) delete it[k]; if (st.peca === 'fora') delete it.faixa; if (!it.ef.length) delete it.ef; for (const t of ['barra', 'def', 'dano']) { it[t] = Object.assign({}, it[t]); for (const k in it[t]) if (!+it[t][k]) delete it[t][k]; if (!Object.keys(it[t]).length) delete it[t]; } if (!base || !base.tipo) it.tipo = tipoDe(st.peca); return it; };
     const falta = () => (!st.peca ? ['peca', 'Escolha a peça'] : !String(st.nome || '').trim() ? ['nome', 'Falta o nome'] : null);
     const card = (g, v, t, d, on) => `<button type="button" class="wz-card${on ? ' on' : ''}" data-fj="${g}" data-v="${e(v)}" aria-pressed="${!!on}"><b>${t}</b>${d ? `<span>${d}</span>` : ''}</button>`;
     const perg = (t, a) => `<h3 class="wz-q">${t}</h3>${a ? `<p class="wz-ajuda">${a}</p>` : ''}`;
@@ -192,12 +206,12 @@ window.FichasArsenal = (() => {
       nivel: () => perg('Para quem está em qual nível?', o.pc ? e(nomePc(o.pc)) + ' está no nível ' + e(o.pc.level) + '.' : '') + `<div class="wz-cards">${Rr.FAIXAS_EQ.map(f => card('faixa', f.f, 'Níveis ' + f.de + ' a ' + f.ate, 'F' + f.f + (o.pc && Rr.faixaDoNivel(o.pc.level) === f.f ? ', a de agora' : ''), st.faixa === f.f)).join('')}</div>`
         + (['arma', 'armadura', 'bota', 'escudo'].includes(st.peca) ? perg('Qual é o material?', 'Ele diz até onde a peça melhora depois. Pode deixar para escolher outro dia.') + `<div class="wz-cards">${card('mat', '', 'Não sei ainda', '', !st.mat)}${[[1, 'Comum', 'melhora até +2'], [2, 'Bom', 'melhora até +4'], [3, 'Raro', 'melhora até +5']].map(([v, n, d]) => card('mat', v, n + ' (Q' + v + ')', d, +st.mat === v)).join('')}</div>` : ''),
       nums: () => {
-        if (st.peca === 'fora') return perg('Soma alguma coisa?', 'Ferramentas quase nunca somam. Pode avançar.') + campos();
+        if (st.peca === 'fora') return perg('Soma alguma coisa?', 'Ferramentas quase nunca somam. Pode avançar.') + campos() + camposMais();
         const es = Aa.ESTILOS[st.peca], sem = Aa.semaforo(pronta());
         return (st.peca === 'arma' ? perg('O dano sai de onde?') + `<div class="wz-chips">${[['FOR', 'Força'], ['CAN', 'Canalização'], ['DES', 'Destreza'], ['AGI', 'Agilidade'], ['dp', 'Da própria arma']].map(([k, n]) => card('dano', k, n, '', dano === k)).join('')}</div>` : '')
           + (st.peca === 'acessorio' ? perg('Soma em quê?') + `<div class="wz-chips">${['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'PER', 'FUR', 'ESQ'].map(k => card('dano', k, k, '', dano === k)).join('')}</div>` : '')
           + (es ? perg('Que jeito ela tem?') + `<div class="wz-chips">${es.map(([k, n]) => card('estilo', k, n, '', auto && estilo === k)).join('')}</div>` : '')
-          + perg('Os números', 'O site já pôs os da régua. Mude se quiser.') + `<div class="fj-luz s-${sem.s}">${e(sem.t)}</div>` + campos() + (auto ? '' : '<button type="button" class="mini" data-fjauto>Usar os números da régua</button>');
+          + perg('Os números', 'O site já pôs os da régua. Mude se quiser.') + `<div class="fj-luz s-${sem.s}">${e(sem.t)}</div>` + campos() + (auto ? '' : '<button type="button" class="mini" data-fjauto>Usar os números da régua</button>') + camposMais();
       },
       faz: () => perg('Ela faz alguma coisa na luta?', 'Quando acontecer, o site mostra um aviso com “Aplicar”. Pode não ter nada.')
         + st.ef.map((x, i) => `<div class="fj-ef"><span>${e(Aa.texto(x))}</span><button type="button" data-fjed="${i}">Mudar</button><button type="button" data-fjtira="${i}" aria-label="Tirar este efeito">Tirar</button></div>`).join('')
@@ -260,6 +274,7 @@ window.FichasArsenal = (() => {
         return tela(true);
       }
       if (d.fjm) { auto = false; if (d.fjm === 'DP') st.dp = Math.max(0, (+st.dp || 0) + +d.d); else st.bonus[d.fjm] = (+st.bonus[d.fjm] || 0) + +d.d; return tela(true); }
+      if (d.fjxm) { porX(d.fjxm, d.k, (+st[d.fjxm][chaveX(d.fjxm, d.k)] || 0) + +d.d); return tela(true); }
       if (d.fjauto != null) { auto = true; recontar(); return tela(true); }
       if (d.fjnovo != null) { ed = { q: '', f: {} }; return tela(true); }
       if (d.fjed != null) { ed = copia(st.ef[+d.fjed]); ed._i = +d.fjed; return tela(true); }
@@ -269,9 +284,10 @@ window.FichasArsenal = (() => {
     function porEf() { const x = Aa.efeito(ed); if (!x) return; if (ed._i != null) st.ef[ed._i] = x; else st.ef.push(x); ed = null; }
     m.addEventListener('input', ev => {
       const t = ev.target, d = t.dataset; if (d.fjnome != null) st.nome = t.value; if (d.fjtxt != null) st.efeito = t.value; if (d.fjv != null) ed.f.v = t.value; if (d.fjr != null) ed.f.r = +t.value; if (d.fjtn != null) ed.te.n = +t.value; if (d.fjt != null) ed.f.t = t.value; if (d.fjsq != null) ed.se.q = t.value; if (d.fjsv != null) ed.se.v = t.value; if (d.fjst != null) ed.se.txt = t.value;
+      if (d.fjx) porX(d.fjx, d.k, Math.round(+t.value || 0));
       if (d.fjb) { auto = false; if (d.fjb === 'DP') st.dp = +t.value || 0; else st.bonus[d.fjb] = +t.value || 0; const s = Aa.semaforo(pronta()), z = q(m, '.fj-luz'); if (z) { z.className = 'fj-luz s-' + s.s; z.textContent = s.t; } } conf(); lado();
     });
-    m.addEventListener('change', ev => { const t = ev.target, d = t.dataset; if (d.fjc != null) { ed.f.c = t.value; conf(); } if (d.fjsc != null) { ed.se.c = t.value; conf(); } if (d.fjout != null && t.value) { auto = false; st.bonus[t.value] = 1; tela(true); } });
+    m.addEventListener('change', ev => { const t = ev.target, d = t.dataset; if (d.fjc != null) { ed.f.c = t.value; conf(); } if (d.fjsc != null) { ed.se.c = t.value; conf(); } if (d.fjxn != null && t.value) { const i = t.value.indexOf(':'), tp = t.value.slice(0, i), k = t.value.slice(i + 1); vistoX[tp].add(k); tela(true); const c = [...m.querySelectorAll('[data-fjx]')].find(x => x.dataset.fjx === tp && x.dataset.k === k); if (c) { c.focus(); c.select(); } } if (d.fjout != null && t.value) { auto = false; st.bonus[t.value] = 1; tela(true); } });
     function fim() {
       const x = falta(); if (x) { passo = PASSOS.findIndex(p => p[0] === x[0]); return tela(); }
       const it = pronta(); fechar();

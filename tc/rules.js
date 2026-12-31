@@ -434,16 +434,20 @@
   }
 
   /* ---------- o que entrou depois: itens que dão barra e defesa, bônus temporários ---------- */
+  /* (lote 555) it.barra: { 'HP': 20, 'Mana': 2 } — o mesmo que it.rec, mas pelo NOME da barra: assim o modelo do Arsenal serve para
+     qualquer ficha. barrasDoItem(it) → [{ n, v }]; barrasDosItens(pc) → { nome normalizado: soma dos itens em uso } */
+  function barrasDoItem(it) { const b = it && it.barra; return b && typeof b === 'object' && !Array.isArray(b) ? Object.keys(b).map(n => ({ n, v: numFinito(b[n]) || 0 })).filter(x => x.v && normNome(x.n)) : []; }
+  function barrasDosItens(pc) { const o = {}; ((pc && pc.itens) || []).forEach(it => { if (it && itemAtivo(it, pc.itens)) barrasDoItem(it).forEach(x => somar(o, normNome(x.n), x.v)); }); return o; }
   /* o que os itens equipados somam no máximo das barras (por id do recurso) e nas defesas específicas */
   function bonusExtras(pc) {
-    const rec = {}, esp = {};
+    const rec = {}, esp = {}, recN = barrasDosItens(pc);
     CHAVES_ESP.forEach(k => { esp[k] = 0; });
     (pc.itens || []).forEach(it => {
       if (!itemAtivo(it, pc.itens)) return;               // (o complementar sem o que ele precisa não soma)
       if (it.rec && typeof it.rec === 'object') Object.keys(it.rec).forEach(id => { const v = numFinito(it.rec[id]); if (v) somar(rec, id, v); });
       if (it.def && typeof it.def === 'object') CHAVES_ESP.forEach(k => { const v = numFinito(tem(it.def, k) ? it.def[k] : null); if (v) esp[k] += v; });
     });
-    return { rec, esp };
+    return { rec, esp, recN };
   }
   /* Os bônus temporários do estado (estado.tmp), dos mais antigos para os mais novos, e a soma dos que estão ligados.
      → { lista: [{ id, n, k, v, d, off, t, r, ate }], soma: { as dez chaves }, esp: { as 13 defesas específicas } }
@@ -706,7 +710,7 @@
       const n=val==null?'':normNome(r.nome);
       const b=n&&tem(arvRec,n)?arvRec[n]:0;
       if(b) val=val+b;
-      const q=val!=null&&tem(ext.rec,r.id)?ext.rec[r.id]:0;  // o que os itens equipados somam nesta barra
+      const q=(val!=null&&tem(ext.rec,r.id)?ext.rec[r.id]:0)+(val!=null&&n&&tem(ext.recN,n)?ext.recN[n]:0);  // o que os itens equipados somam nesta barra
       if(q) val=val+q;
       const max=arred(cfg,val);
       const o={...r, val, err, arv:b, max:max===0?0:max};     // o teste com 0 tira o −0 (teto(-0.3))
@@ -1359,9 +1363,9 @@
   const QC_PADRAO = 1, QL_PADRAO = 2;          // a quantia que vem escrita quando o mestre escolhe "Recupera uma quantia"
   const recDoEspecial = k => (REC_ESPECIAL.some(r => r.k === k) ? k : 'manual');
   function especiais(ficha, estado) {
-    const pd = ehObjeto(estado && estado.pd) ? estado.pd : {};
+    const pd = ehObjeto(estado && estado.pd) ? estado.pd : {}, eqN = barrasDosItens(ficha);      // (lote 555)
     return (Array.isArray(ficha && ficha.poderes) ? ficha.poderes : []).filter(x => ehObjeto(x) && x.id != null && x.id !== '').map(x => {
-      const id = String(x.id), max = Math.max(0, Math.round(numFinito(x.max) || 0));
+      const id = String(x.id), m0 = Math.max(0, Math.round(numFinito(x.max) || 0)), max = m0 > 0 ? Math.max(1, m0 + Math.round(eqN[normNome(x.nome)] || 0)) : 0;
       const g = numFinito(tem(pd, id) ? pd[id] : null), a = Math.max(0, Math.round(g != null ? g : numFinito(x.atual) || 0));
       // (lote 23) inicio: onde a barra "começa" (o estado natural dela, para o "Restaurar energias" das Cenas); null = cheia
       const ini = numFinito(x.inicio), inicio = ini == null ? null : Math.max(0, Math.min(max > 0 ? max : 999, Math.round(ini)));
@@ -2511,7 +2515,7 @@
     MIS_ESTADOS, missoes,
     XP_PASSO, xpDe, subirNivelXp, anivOk, aniversario, SITUACOES, casais, parDe, datasProximas, textoData,
     POR_NIVEL_PADRAO, porNivelDoTipo, tetoDoTipo, contaDoTeto, extrasDe, extraDoTipo,
-    FAIXAS_EQ, MAT_MAX, PECAS, ELEM_DANO, ELEM_INFO, svgElem, elemDaFicha, limparElem, elemDaFaixa, danoDoItem, danoDoTiro, tetoArmadura, repartirArmadura, faixaDoNivel, faixaEq, etiquetasEq, textoEtiquetas, pecaDoItem, chavesDaPeca, valorDaFaixa, itemNaRegra, melhorarItem, outrosDaArma, OUTROS_ARMA, valorEq, ajusteDoItem, ajusteDaFicha
+    FAIXAS_EQ, MAT_MAX, PECAS, ELEM_DANO, ELEM_INFO, svgElem, elemDaFicha, limparElem, elemDaFaixa, danoDoItem, barrasDoItem, danoDoTiro, tetoArmadura, repartirArmadura, faixaDoNivel, faixaEq, etiquetasEq, textoEtiquetas, pecaDoItem, chavesDaPeca, valorDaFaixa, itemNaRegra, melhorarItem, outrosDaArma, OUTROS_ARMA, valorEq, ajusteDoItem, ajusteDaFicha
   };
 
   (root.TC || (root.TC = {})).rules = api;

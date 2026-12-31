@@ -265,6 +265,7 @@ const FichasExtras = (() => {
     if (RR()) {
       const rec = it.rec && typeof it.rec === 'object' ? it.rec : {}, def = it.def && typeof it.def === 'object' ? it.def : {};
       (pc.recursos || []).forEach(r => { const v = +rec[r.id] || 0; if (v) out.push({ rot: r.nome || 'Barra', v, title: 'No máximo de ' + (r.nome || 'barra') }); });
+      if (R7().barrasDoItem) R7().barrasDoItem(it).forEach(x => out.push({ rot: x.n, v: x.v, title: 'No máximo de ' + x.n }));      // (lote 555)
       ESP().forEach(d => { const v = +def[d.k] || 0; if (v) out.push({ rot: 'Def. ' + d.nome, v, title: 'Defesa contra ' + d.nome.toLowerCase() }); });
       // (lote 90) o dano de elemento: na arma, logo depois do número principal ("FOR +10 🔥+3"); nos outros, no fim
       const dano = it.dano && typeof it.dano === 'object' ? it.dano : {}, R = RE();

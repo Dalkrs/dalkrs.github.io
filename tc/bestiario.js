@@ -73,6 +73,7 @@
     const o = { id: idOk(x.id) ? x.id : uid(), nome: txt(x.nome, 80) || 'Equipamento', equipado: x.equipado !== false, bonus, chance: inteiro(x.chance, 0, 100, 50) };
     if (Object.keys(def).length) o.def = def;
     if (Object.keys(rec).length) o.rec = rec;
+    if (ehObj(x.barra)) { const b = {}; for (const k of Object.keys(x.barra).slice(0, 12)) { const n = txt(k, 60), v = inteiro(x.barra[k], -9999, 9999, 0); if (n && v) b[n] = v; } if (Object.keys(b).length) o.barra = b; }      // (lote 555)
     if (typeof x.tipo === 'string' && /^[A-Za-z0-9_-]{1,44}$/.test(x.tipo)) o.tipo = x.tipo;
     if (txt(x.efeito, 300)) o.efeito = txt(x.efeito, 300);
     if (idOk(x.cat)) o.cat = x.cat;
@@ -333,9 +334,9 @@
   function paraSaque(it, e) {
     const o = { bonus: Object.assign({}, it.bonus || {}) };
     if (it.def) o.def = Object.assign({}, it.def);
-    if (it.rec) {
-      const recN = {};
-      for (const id in it.rec) { const r = (e && e.ficha && e.ficha.recursos || []).find(x => x.id === id); if (r) recN[r.nome] = it.rec[id]; }
+    if (it.rec || it.barra) {
+      const recN = Object.assign({}, it.barra);      // (lote 555)
+      for (const id in it.rec || {}) { const r = (e && e.ficha && e.ficha.recursos || []).find(x => x.id === id); if (r) recN[r.nome] = (recN[r.nome] || 0) + it.rec[id]; }
       if (Object.keys(recN).length) o.recN = recN;
     }
     if (it.tipo) o.tipo = it.tipo;

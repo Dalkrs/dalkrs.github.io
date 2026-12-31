@@ -3,7 +3,7 @@
    faz e o que ficou para trás quando alguém sobe de nível. As contas de número são da régua (TC.rules.FAIXAS_EQ).
 
    O MODELO (fichas:segredos, itBib — só quem mestra) é um item da ficha, sem o que é de quem usa:
-     { id, nome, tipo, peca, faixa, mat, melhoria, atr, dp, dist, bonus, def, dano, bar, inst, efeito, ef, reliquia, cl: [classes] }
+     { id, nome, tipo, peca, faixa, mat, melhoria, atr, dp, dist, bonus, def, dano, barra, bar, inst, efeito, ef, reliquia, cl: [classes] }
    A CÓPIA (ficha.itens) leva md (o id do modelo) e mb, o carimbo de como veio: { s: assinatura, g: 'faixa.mat.melhoria', t }.
    Ninguém precisa avisar que mexeu na peça: compara-se com o carimbo.
      · igual ao carimbo          → segue o modelo (mudou no Arsenal, muda nela);
@@ -136,13 +136,13 @@
   const contagem = (mem, it, e, alvo) => { const x = (mem || {})[it.id + '|' + e.id] || {}; return e.q === 'cada' ? x.c || 0 : e.q === 'mesmo' ? (x.a || {})[alvo] || 0 : null; };
 
   /* ---------- o modelo e a cópia ---------- */
-  const CAMPOS = ['nome', 'tipo', 'peca', 'faixa', 'mat', 'melhoria', 'atr', 'dp', 'bonus', 'def', 'dano', 'bar', 'inst', 'efeito', 'reliquia', 'niveis', 'troca', 'pilha'];
+  const CAMPOS = ['nome', 'tipo', 'peca', 'faixa', 'mat', 'melhoria', 'atr', 'dp', 'bonus', 'def', 'dano', 'barra', 'bar', 'inst', 'efeito', 'reliquia', 'niveis', 'troca', 'pilha'];
   const semZero = o => { const r = {}; for (const k of Object.keys(ehObj(o) ? o : {}).sort()) { const v = num(o[k], 0); if (v) r[k] = v; } return r; };
   const cheio = v => v !== undefined && v !== null && v !== '' && v !== false && !(typeof v === 'number' && !v);
   function limpo(it) {
     const o = {}; it = ehObj(it) ? it : {};
     for (const c of CAMPOS) {
-      if (c === 'bonus' || c === 'def' || c === 'dano') { const x = semZero(it[c]); if (Object.keys(x).length || c === 'bonus') o[c] = x; }
+      if (c === 'bonus' || c === 'def' || c === 'dano' || c === 'barra') { const x = semZero(it[c]); if (Object.keys(x).length || c === 'bonus') o[c] = x; }
       else if (cheio(it[c])) o[c] = typeof it[c] === 'object' ? copia(it[c]) : typeof it[c] === 'string' ? it[c].trim() : it[c];
     }
     if (ehObj(it.dist) && it.dist.k) { o.dist = { k: it.dist.k }; if (it.dist.cap) o.dist.cap = it.dist.cap; }      // (quantos tiros restam é de quem usa)

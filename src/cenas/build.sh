@@ -81,9 +81,9 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   # só a página do site fala com a casca: mesa ao vivo, fichas da mesa, regras da ficha e dados
   echo '<script src="../tc/ponte.js?v=30"></script>'
   echo '<script src="../tc/dice.js?v=7"></script>'
-  echo '<script src="../tc/rules.js?v=49"></script>'
+  echo '<script src="../tc/rules.js?v=50"></script>'
   echo '<script src="../tc/tags.js?v=4"></script>'
-  echo '<script src="../tc/bestiario.js?v=6"></script>'
+  echo '<script src="../tc/bestiario.js?v=7"></script>'
   echo '<script src="../tc/sede.js?v=3"></script>'
   echo '<script src="../tc/corrupcao.js?v=1"></script>'
   echo '<script src="../cla/nucleo.js?v=11"></script>'            # (lote 59) os membros do clã, para "Puxar os membros do clã"
@@ -96,7 +96,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
   echo '<script src="../tc/condicoes.js?v=1"></script>'          # (lote 550) "Fica melhor se…", para cartas, habilidades e itens
   echo '<script src="../tc/habilidades.js?v=59"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
-  echo '<script src="../tc/arsenal.js?v=3"></script>'            # (lote 532) o que os itens fazem
+  echo '<script src="../tc/arsenal.js?v=4"></script>'            # (lote 532) o que os itens fazem
   echo '<script src="../tc/balanca.js?v=2"></script>'           # (lote 507) o que cada habilidade rende
   echo '<script src="../tc/musica.js?v=6"></script>'            # (lote 505) as notas do bardo
   echo '<script src="../tc/vento.js?v=1"></script>'             # (lote 542) a dança da Karê'mã
