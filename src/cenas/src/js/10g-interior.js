@@ -1101,8 +1101,8 @@ const Interior = (() => {
     const m = medidasDe(st, estilo), r = mulberry((((Number(seed) || 1) ^ 0x6a09e667) >>> 0) || 1); if (st.predio) return Object.assign(m, { recorte: st.predio.r || '', q: st.riq || st.predio.q || '' });
     const v = Math.max(1, Math.round(m.w / 8)), j = () => Math.floor(r() * (2 * v + 1)) - v; let w = clamp(m.w + j(), 3, 20), h = clamp(m.h + j(), 3, 20); if (r() < 0.35) [w, h] = [h, w];
     const md = st.modelo && (ModelosPlanta.MODELOS[st.tipo] || []).find(x => x.id === st.modelo); if (md) { w = Math.max(w, Math.ceil(md.min[1] / 2)); h = Math.max(h, Math.ceil(md.min[0] / 2)); if (st._mais) { w = Math.min(20, w + st._mais); h = Math.min(20, h + st._mais); } }
-    const pediu = !!st.modelo, quer = st.forma || (r() < 0.55 ? 'x' : 'reto'), rec = quer === 'reto' || (st._reto && pediu) ? '' : ModelosPlanta.Contorno.sorteia(r, h, w, quer === 'x' ? '' : quer);
-    return { w, h, p: 's', f: !rec && m.f === 'oct' && w >= 5 && h >= 5 ? 'oct' : 'ret', recorte: rec, livre: true, q: st.riq || '' };
+    const pediu = !!st.modelo, s0 = r(), quer = st.forma || (s0 < 0.5 ? 'x' : s0 < 0.62 ? 'corte' : 'reto'), rec = quer === 'reto' || quer === 'corte' || (st._reto && pediu) ? '' : ModelosPlanta.Contorno.sorteia(r, h, w, quer === 'x' ? '' : quer);
+    return { w, h, p: 's', f: !rec && !(st._reto && pediu) && (quer === 'corte' || m.f === 'oct') && w >= 5 && h >= 5 ? 'oct' : 'ret', recorte: rec, livre: true, q: st.riq || '' };
   }
   const medidasDe = (st, estilo) => {
     const g0 = st.predio;
@@ -1119,7 +1119,7 @@ const Interior = (() => {
     const at = l.find(x => x.id === st.modelo), escolhe = v => { st.modelo = v; mudou(true); };
     const card = x => h('button', { type: 'button', class: 'int-pl' + (at === x ? ' on' : ''), 'aria-pressed': String(at === x), title: x.tx, 'data-m': x.id, onclick: () => escolhe(x.id) }, (() => { const d = h('span', { class: 'int-pl-d' }); d.innerHTML = ModelosPlanta.mini(st.tipo, x); return d; })(), h('span', { text: x.n }));
     const riq = POR_RIQUEZA.has(st.tipo) ? K.field('Riqueza', K.seg('int-riq', st.riq || '', [['', 'Sorteia'], ['p', 'Pobre'], ['c', 'Comum'], ['r', 'Rica']], v => { st.riq = v; mudou(true); }), 'stack') : null;
-    const forma = st.predio ? null : K.field('Formato', K.seg('int-forma', st.forma || '', [['', 'Sorteia'], ['reto', 'Reto'], ['L', 'Em L'], ['T', 'Em T'], ['U', 'Em U'], ['Z', 'Em Z'], ['F', 'Puxado'], ['P', 'Avançado']], v => { st.forma = v; mudou(true); }), 'stack');
+    const forma = st.predio ? null : K.field('Formato', K.seg('int-forma', st.forma || '', [['', 'Sorteia'], ['reto', 'Reto'], ['L', 'Em L'], ['T', 'Em T'], ['U', 'Em U'], ['Z', 'Em Z'], ['F', 'Puxado'], ['P', 'Avançado'], ['corte', 'Canto cortado']], v => { st.forma = v; mudou(true); }), 'stack');
     return h('div', {}, riq, forma, K.field('Planta', K.seg('int-mod', st.modelo ? 'x' : '', [['', 'Sorteia'], ['x', at ? at.n : 'Escolher…']], v => { if (v) { st.verPl = !st.verPl; mudou(true); } else escolhe(''); }), 'stack'),
       st.verPl || at ? h('div', { class: 'int-pls', id: 'int-pls' }, l.map(card)) : null,
       K.note((at ? at.tx + '.' : `${l.length} plantas para este prédio. "Gerar outro" muda a planta, os cômodos${st.predio ? '' : ', o formato e o tamanho'}.`) + (l.length < todos.length ? ' Outras aparecem com outro tamanho ou outra riqueza.' : '')));
@@ -1151,7 +1151,7 @@ const Interior = (() => {
       if (TAMANHOS_I[o.tam]) st.tam = o.tam;
       if (typeof o.modelo === 'string') st.modelo = o.modelo;
       if (/^[pcr]?$/.test(o.riq == null ? 'x' : o.riq)) st.riq = o.riq;
-      if (/^(reto|[LTUZFP])?$/.test(o.forma == null ? 'x' : o.forma)) st.forma = o.forma;
+      if (/^(reto|corte|[LTUZFP])?$/.test(o.forma == null ? 'x' : o.forma)) st.forma = o.forma;
       if (o.and) st.and = PlantaAndares.normalizar(o.and, catDe(st.tipo));
       if (typeof o.fora === 'string') st.fora = o.fora;
       if (typeof o.tok === 'string') st.tok = o.tok;
