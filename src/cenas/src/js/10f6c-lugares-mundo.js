@@ -324,11 +324,13 @@ const LugaresMundo = (() => {
     if (p.estacao) partes.push(Estacoes.texto(p));
     return partes.join(' · ') + '.';
   }
-  const lembrar = st => { const o = App.opt; o.lmTipo = st.tipo; o.lmTam = st.tamanho; o.lmTer = st.terreno; o.lmCulto = st.culto; o.lmFundo = st.fundo; o.lmPed = st.pedagio; o.lmMas = st.masmorra; };
+  const lembrar = st => { const o = App.opt; o.lmTipo = st.tipo; o.lmTam = st.tamanho; o.lmTer = st.terreno; o.lmCulto = st.culto; o.lmFundo = st.fundo; o.lmPed = st.pedagio; o.lmMas = st.masmorra; o.lmPla = st.planta; };
+  // (lote 552) a planta do templo, tirada de templos de verdade; 'auto' sorteia entre as que combinam com o deus
+  const plantaOk = v => (typeof PlantasReais !== 'undefined' && PlantasReais.MODELOS.some(q => q[0] === v) ? v : 'auto');
   function padrao() {
     const o = App.opt;
     return { tipo: TIPOS.some(t => t[0] === o.lmTipo) ? o.lmTipo : 'templo', tamanho: TAMANHOS[o.lmTam] ? o.lmTam : 'medio', terreno: TERRENOS_R.some(t => t[0] === o.lmTer) ? o.lmTer : 'campo',
-      culto: CULTOS.some(c => c[0] === o.lmCulto) ? o.lmCulto : 'luz', fundo: FUNDOS.some(f => f[0] === o.lmFundo) ? o.lmFundo : 'lago', pedagio: o.lmPed !== false, masmorra: o.lmMas !== false };
+      culto: CULTOS.some(c => c[0] === o.lmCulto) ? o.lmCulto : 'luz', fundo: FUNDOS.some(f => f[0] === o.lmFundo) ? o.lmFundo : 'lago', pedagio: o.lmPed !== false, masmorra: o.lmMas !== false, planta: plantaOk(o.lmPla) };
   }
   function controles(st, K, mudou) {
     const { field, seg, toggle } = K;
@@ -336,6 +338,7 @@ const LugaresMundo = (() => {
     return h('div', { class: 'ger-c' },
       field('Lugar', seg('lm-tipo', st.tipo, TIPOS.map(([k, n]) => [k, n, null, DICA[k]]), v => muda('tipo', v)), 'stack'),
       st.tipo === 'templo' ? field('O culto', seg('lm-culto', st.culto, CULTOS.map(([k, n]) => [k, n]), v => muda('culto', v)), 'stack') : null,
+      st.tipo === 'templo' && typeof PlantasReais !== 'undefined' ? field('A planta', seg('lm-planta', st.planta || 'auto', [['auto', 'Sorteia', null, 'Uma das plantas que combinam com o deus']].concat(PlantasReais.MODELOS.map(q => [q[0], q[1], null, q[2]])), v => muda('planta', v)), 'stack') : null,
       st.tipo === 'cratera' ? field('O fundo', seg('lm-fundo', st.fundo, FUNDOS.map(([k, n]) => [k, n]), v => muda('fundo', v)), 'stack') : null,
       h('div', { class: 'ger-l' },
         field('Tamanho', seg('lm-tam', st.tamanho, Object.keys(TAMANHOS).map(k => [k, TAMANHOS[k].n, null, TAMANHOS[k].W + ' × ' + TAMANHOS[k].H + ' quadrados']), v => muda('tamanho', v)), 'stack'),
@@ -343,13 +346,14 @@ const LugaresMundo = (() => {
       st.tipo === 'posto' ? toggle('lm-ped', st.pedagio, v => muda('pedagio', v), 'Com o pedágio (a casa da cobrança e a mesa)') : null,
       MASMORRA[st.tipo] ? toggle('lm-mas', st.masmorra, v => muda('masmorra', v), 'A entrada de baixo (dois cliques nela geram o nível 1)') : null);
   }
-  const opcoesDe = st => ({ tipo: st.tipo, tamanho: st.tamanho, terreno: st.terreno, culto: st.culto, fundo: st.fundo, pedagio: !!st.pedagio, masmorra: !!st.masmorra });
+  const opcoesDe = st => ({ tipo: st.tipo, tamanho: st.tamanho, terreno: st.terreno, culto: st.culto, fundo: st.fundo, pedagio: !!st.pedagio, masmorra: !!st.masmorra, planta: st.planta || 'auto' });
   function aplicarOpcoes(st, o) {
     if (TIPOS.some(t => t[0] === o.tipo)) st.tipo = o.tipo;
     if (TAMANHOS[o.tamanho]) st.tamanho = o.tamanho;
     if (TERRENOS_R.some(t => t[0] === o.terreno)) st.terreno = o.terreno; else if (o.terreno === 'deserto') st.terreno = 'areia';
     if (CULTOS.some(c => c[0] === o.culto)) st.culto = o.culto;
     if (FUNDOS.some(f => f[0] === o.fundo)) st.fundo = o.fundo;
+    if (o.planta != null) st.planta = plantaOk(o.planta);
     for (const k of ['pedagio', 'masmorra']) if (typeof o[k] === 'boolean') st[k] = o[k];
     lembrar(st);
   }

@@ -19,7 +19,7 @@ const RegiaoGen = (() => {
   const soz = t => b => ['regiao', { bioma: b, mistura: 'pouca', tamanho: 'pequeno', agua: 'nenhuma', caminho: 'nenhum', pontos: [], sozinha: t }];
   // [nome, desenho, o gerador, o raio do recorte em quadrados]
   const LUGARES = {
-    templo: ['Templo abandonado', '🏛', ruN('templo'), 20, 'meio'], santuario: ['Santuário de um deus', '🕯', b => ['mundo116', { tipo: 'templo', tamanho: 'pequeno', terreno: ter(b), masmorra: true }], 20, 'meio'],
+    templo: ['Templo abandonado', '🏛', ruN('templo'), 20, 'meio'], santuario: ['Santuário de um deus', '🕯', (b, p, sd) => ['mundo116', { tipo: 'templo', tamanho: 'pequeno', terreno: ter(b), masmorra: true, planta: (sd || 1) % 2 ? 'rotunda' : 'salao' }], 20, 'meio'],
     ruina: ['Forte em ruínas', '🏚', ruN('castelo'), 22, 'meio'], torre: ['Torre tombada', '🗼', ruN('torre'), 21, 'meio'], vigia: ['Torre de vigia', '🧱', soz('torre'), 8],
     cidadeRuina: ['Cidade antiga em ruínas', '🏚', ruN('cidade'), 23, 'meio'], cidadeIroma: ['Cidade de Iroma', '🏙', ruN('iroma'), 23, 'meio'], esgotoAberto: ['Esgoto a céu aberto', '🕳', ruN('esgoto'), 22, 'meio'], trincheiras: ['Campo de trincheiras', '💣', ruN('trincheira'), 23, 'meio'],
     circulo: ['Círculo de pedras', '🗿', ruN('circulo'), 20, 'meio'], mina: ['Mina', '⛓', ruN('mina'), 21, 'meio'], bunker: ['Bunker', '🕳', ruN('bunker'), 20, 'meio'], naveCaida: ['Nave caída', '⚙', ruN('nave'), 21, 'meio'], academiaR: ['Academia de magia em ruínas', '🔭', ruN('academia'), 21, 'meio'], soterrada: ['Cidade enterrada', '🏚', ruN('soterrada'), 22, 'meio'], esquecido: ['Templo esquecido', '🏛', ruN('esquecido'), 22, 'meio'],      // (lote 501)
