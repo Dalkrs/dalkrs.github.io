@@ -141,6 +141,48 @@ const Masmorra = (() => {
     return pts.reverse();
   }
 
+  /* (lote 553) OS TRAÇADOS DE VERDADE — em vez de salas soltas ligadas por corredores, a planta do lugar real:
+     · malha: as catacumbas, com as galerias de um quadrado (1 a 1,5 m) cortadas em ângulo reto e os quartos dos mortos dos dois lados, um de frente
+       para o outro; algumas galerias param no meio da rocha, onde a escavação parou
+     · anel: a cripta de igreja, com o salão das colunas no meio, o corredor em volta dele e as capelas do lado de fora, iguais dos dois lados
+     · celas: o calabouço, com o corredor reto e as celas do mesmo tamanho em fila, o salão numa ponta e a guarda na outra
+     · tanque: a cisterna, com um salão só, cheio de pilares em fileiras iguais, a água no meio e a passarela em volta
+     Devolve o mesmo que salasECorredores, ou nada (e aí fica o sorteio de antes). */
+  const TRACADO = { ossuario: ['malha', 1], culto: ['malha', 1], inundada: ['malha', 0.8], cripta: ['anel', 0.75], nobre: ['anel', 0.85], calabouco: ['celas', 0.85], cisterna: ['tanque', 0.85] };
+  function tracadoReal(G, r, tipo) {
+    const { W, H, at, pos } = G, ri = (a, b) => a + Math.floor(r() * (b - a + 1)), qual = TRACADO[tipo][0], salas = [], bocas = [], cor = new Uint8Array(W * H), ocu = new Uint8Array(W * H);
+    const cava = (x0, y0, x1, y1) => { for (let j = Math.max(1, Math.min(y0, y1)); j <= Math.min(H - 2, Math.max(y0, y1)); j++) for (let i = Math.max(1, Math.min(x0, x1)); i <= Math.min(W - 2, Math.max(x0, x1)); i++) cor[j * W + i] = 1; };
+    // a sala do lado de uma galeria: uma casa de rocha entre as duas, com a boca no meio (lado: de que lado da sala fica a porta)
+    const sala = (x, y, w, h, lado, d, papel) => {
+      if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) return null; for (let j = y - 1; j <= y + h; j++) for (let i = x - 1; i <= x + w; i++) if (ocu[j * W + i] || cor[j * W + i]) return null;
+      const s = { i: salas.length, x, y, w, h, portas: [], liga: [] }; if (papel) s.papel0 = papel; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) ocu[j * W + i] = 1; salas.push(s); boca(s, lado, d); return s;
+    };
+    const boca = (s, lado, d) => { const { x, y, w, h } = s; d = d == null ? Math.floor((lado === 'n' || lado === 's' ? w : h) / 2) : d; const q = lado === 'n' ? { fx: x + d, fy: y - 1, x1: x + d, y1: y, x2: x + d + 1, y2: y } : lado === 's' ? { fx: x + d, fy: y + h, x1: x + d, y1: y + h, x2: x + d + 1, y2: y + h } : lado === 'o' ? { fx: x - 1, fy: y + d, x1: x, y1: y + d, x2: x, y2: y + d + 1 } : { fx: x + w, fy: y + d, x1: x + w, y1: y + d, x2: x + w, y2: y + d + 1 }; const pt = Object.assign({ lado, sala: s.i, usada: true }, q); s.portas.push(pt); bocas.push([q.fx, q.fy]); return pt; };
+    if (qual === 'anel' || qual === 'tanque') {
+      const cx = Math.floor(W / 2), cy = Math.floor(H / 2), tq = qual === 'tanque', hw = tq ? Math.min(29, W - 21) | 1 : W > 50 ? 11 : 9, hh = tq ? Math.min(17, H - 19) | 1 : H > 40 ? 9 : 7, x0 = cx - (hw >> 1), y0 = cy - (hh >> 1), a0 = x0 - 2, a1 = x0 + hw + 1, b0 = y0 - 2, b1 = y0 + hh + 1;
+      cava(a0, b0, a1, b0); cava(a0, b1, a1, b1); cava(a0, b0, a0, b1); cava(a1, b0, a1, b1); const bra = clamp(Math.floor((W - (a1 - a0)) / 2) - 5, 4, 22); cava(a0 - bra, cy, a0, cy); cava(a1, cy, a1 + bra, cy); 
+      const S = sala(x0, y0, hw, hh, 's', hw >> 1); if (!S) return null; if (tq) S.tanque = 1; boca(S, 'n', hw >> 1);
+      // em volta: a escada no sul, as capelas iguais dos dois lados
+      const e = Math.min(5, H - 3 - b1 - 2); if (e >= 3) sala(cx - 2, b1 + 2, 5, e, 'n', 2); const c = Math.min(4, b0 - 4); if (c >= 3) { sala(cx - 2, b0 - 1 - c, 5, c, 's', 2); for (const z of [-1, 1]) sala(z < 0 ? a0 - 1 : a1 - 2, b0 - 1 - 3, 4, 3, 's', z < 0 ? 2 : 1); } if (e >= 3) for (const z of [-1, 1]) sala(z < 0 ? a0 - 1 : a1 - 2, b1 + 2, 4, 3, 'n', z < 0 ? 2 : 1);
+      // os dois braços, com os jazigos em pares; numa ponta de cada, uma sala maior
+      const pw = 4, lh = ri(3, 5), falta = r() < 0.4 ? ri(0, 7) : -1; let n = 0; for (const z of [-1, 1]) { for (let k = 0; k * (pw + 2) + pw + 1 < bra; k++) { const x = z < 0 ? a0 - 3 - k * (pw + 2) - pw : a1 + 3 + k * (pw + 2); for (const v of [-1, 1]) if (n++ !== falta) sala(x, v < 0 ? cy - 1 - lh : cy + 2, pw, lh, v < 0 ? 's' : 'n', pw >> 1); } const f = Math.min(5, W - 2 - (a1 + bra + 2)); if (f >= 3) sala(z < 0 ? a0 - bra - 1 - f : a1 + bra + 2, cy - 2, f, 5, z < 0 ? 'l' : 'o', 2); }
+    } else {
+      const cel = qual === 'celas', n = cel ? (H > 40 ? 3 : 2) : H > 42 ? 4 : H > 28 ? 3 : 2, passo = (H - (cel ? 10 : 9)) / Math.max(1, n - 1), ys = Array.from({ length: n }, (_, k) => clamp(Math.round((cel ? 7 : 6) + k * passo - (n === 1 ? 0 : 0) + (cel ? 0 : ri(-1, 1) * (k && k < n - 1 ? 1 : 0))), 6, H - 6)), xa = 4, xb = W - 5, nv = cel ? 2 : W > 50 ? 4 : 3, xs = Array.from({ length: nv }, (_, k) => clamp(Math.round(xa + 3 + k * (xb - xa - 6) / (nv - 1)) + (cel ? 0 : ri(-2, 2)), xa + 1, xb - 1));
+      const ate = ys.map(() => (cel ? [xs[0], xs[nv - 1]] : [r() < 0.6 ? ri(3, 5) : xs[0], r() < 0.6 ? ri(W - 6, W - 4) : xs[nv - 1]])); ys.forEach((y, k) => cava(ate[k][0], y, ate[k][1], y));
+      // as galerias que cruzam: a primeira e a última sempre; as do meio podem parar no caminho (a escavação parou ali)
+      xs.forEach((x, k) => { for (let t = 0; t + 1 < n; t++) { const inteira = k === 0 || k === nv - 1 || r() < 0.62; if (cel && k && k < nv - 1) continue; if (inteira) cava(x, ys[t], x, ys[t + 1]); else { const m = Math.round((ys[t + 1] - ys[t]) * (0.25 + r() * 0.3)); cava(x, ys[t], x, ys[t] + m); } } });
+      // a capela grande no cruzamento do meio (ou o salão, na ponta do corredor das celas)
+      const g = cel ? [8, 6] : [ri(6, 8), 5], ym = ys[cel ? 0 : Math.floor(n / 2)]; if (cel) { sala(xs[0] + 3, ym + 2, g[0], g[1], 'n'); } else { const x = Math.round((xs[1] + xs[Math.min(2, nv - 1)]) / 2 - g[0] / 2); sala(x, ym - 1 - g[1], g[0], g[1], 's') || sala(x, ym + 2, g[0], g[1], 'n') || sala(x, ym - 1 - 5, 6, 5, 's'); }
+      const lw = cel ? 4 : 0; ys.forEach((y, k) => { let x = ate[k][0] + (cel ? 2 : 1); while (x + 3 < ate[k][1]) { const w = lw || ri(3, 5), h = cel ? 4 : ri(3, 4); if (x + w > ate[k][1] + 1) break; let deu = 0; const par = cel || r() < 0.72; for (const v of par ? [-1, 1] : [r() < 0.5 ? -1 : 1]) if (sala(x, v < 0 ? y - 1 - h : y + 2, w, h, v < 0 ? 's' : 'n', w >> 1)) deu = 1; x += deu ? w + (cel ? 2 : ri(2, 4)) : 1; } });
+    }
+    if (salas.length < 5) return null; for (const [x, y] of bocas) cor[y * W + x] = 1; for (const s of salas) for (let j = s.y; j < s.y + s.h; j++) for (let i = s.x; i < s.x + s.w; i++) pos(i, j, SALA); for (const s of salas) if (s.tanque) for (let j = 1; j < s.h - 1; j++) for (let i = 1; i < s.w - 1; i++) { const m = i === s.w >> 1; pos(s.x + i, s.y + j, i % 3 === 2 && j % 3 === 2 && !m ? ROCHA : m ? SALA : AGUA); } for (let k = 0; k < W * H; k++) if (cor[k] && at(k % W, (k / W) | 0) === ROCHA) pos(k % W, (k / W) | 0, CORREDOR);
+    const salaDe = new Int16Array(W * H).fill(-1); for (const s of salas) for (let j = s.y; j < s.y + s.h; j++) for (let i = s.x; i < s.x + s.w; i++) salaDe[j * W + i] = s.i;
+    // as ligações: quem é vizinho pela galeria
+    const fora = (i, j) => !cor[j * W + i], pares = [], pai = salas.map((_, i) => i), raiz = i => (pai[i] === i ? i : (pai[i] = raiz(pai[i]))), ligacoes = []; for (const a of salas) for (const b of salas) if (a.i < b.i) for (const pa of a.portas) for (const pb of b.portas) pares.push([Math.abs(pa.fx - pb.fx) + Math.abs(pa.fy - pb.fy), a.i, b.i, pa, pb]); pares.sort((p, q) => p[0] - q[0]);
+    const ligar = (a, b, pa, pb, laco) => { const pts = caminho(G, [pa.fx, pa.fy], [pb.fx, pb.fy], fora, { curva: 1 }); if (!pts) return false; salas[a].liga.push(b); salas[b].liga.push(a); ligacoes.push({ a, b, pts, laco, pa, pb }); return true; };
+    for (const [, a, b, pa, pb] of pares) if (raiz(a) !== raiz(b) && ligar(a, b, pa, pb, false)) pai[raiz(a)] = raiz(b); return { salas, ligacoes, salaDe, real: qual };
+  }
+
   /* As salas, os corredores e as portas, numa grade. op: { min (a folha mínima), salaMin, salaMax, laco (a chance de um
      corredor a mais entre salas vizinhas) }. Devolve as salas (com as portas de cada uma) e as ligações. */
   function salasECorredores(G, r, op) {
@@ -830,7 +872,9 @@ const Masmorra = (() => {
       const ms = zm.filter(z => z.k === 'sala').map(z => ({ x: clamp(z.x, 2, W - 5), y: clamp(z.y, 2, H - 5), w: clamp(z.w, 3, 16), h: clamp(z.h, 3, 16) })).map(z => Object.assign(z, { w: Math.min(z.w, W - 2 - z.x), h: Math.min(z.h, H - 2 - z.y) }));
       if (ms.length) op.manuais = ms;
     }
-    const { salas, ligacoes } = salasECorredores(G, r, op);
+    // (lote 553) o traçado do lugar de verdade; com zonas desenhadas à mão ou com corredor largo, o de antes
+    let feito = null; if (TRACADO[p.tipo] && !zm.length && !(largDe(p.larg) > 1) && r() < TRACADO[p.tipo][1]) { feito = tracadoReal(G, r, p.tipo); if (feito) { p.tracado = feito.real; if (p.variantes) p.variantes = p.variantes.filter(v => !['curvas', 'irregular', 'cavernas'].includes(v)); } else G.g.fill(ROCHA); }
+    const { salas, ligacoes } = feito || salasECorredores(G, r, op);
     // (lote 154) a água desenhada: o chão (das salas e dos corredores) vira água
     for (const z of zm.filter(x => x.k === 'agua')) for (let j = z.y; j < z.y + z.h; j++) for (let i = z.x; i < z.x + z.w; i++) if (i > 0 && j > 0 && i < W - 1 && j < H - 1 && (G.at(i, j) === SALA || G.at(i, j) === CORREDOR)) G.pos(i, j, AGUA);
     const V61 = p.variantes || [];
@@ -2768,14 +2812,15 @@ const Masmorra = (() => {
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + a, y = j + b; if (ab(x, y) && !perm.has(x + ',' + y)) return false; }
       return true;
     };
-    const galeriaEm = (ex, ey, dx, dy) => {
-      const gw = 5 + Math.floor(r() * 3), gh = 4 + Math.floor(r() * 3);
+    const grande = T.W > 40; const galeriaEm = (ex, ey, dx, dy) => {
+      // (lote 553) a primeira galeria é o salão de pilares: tira-se o minério em ruas cruzadas e ficam os blocos de rocha segurando o teto
+      const pil = grande && !galerias.some(q => q.pilares), gw = pil ? (r() < 0.5 ? 11 : 8) : 5 + Math.floor(r() * 3), gh = pil ? 8 : 4 + Math.floor(r() * 3);
       const gx = dx ? (dx > 0 ? ex : ex - gw + 1) : ex - Math.floor(gw / 2), gy = dy ? (dy > 0 ? ey : ey - gh + 1) : ey - Math.floor(gh / 2);
       if (gx < 2 || gy < 2 || gx + gw > W - 2 || gy + gh > H - 2) return null;
       for (let j = gy - 1; j <= gy + gh; j++) for (let i = gx - 1; i <= gx + gw; i++) { if (Math.abs(i - (ex - dx)) + Math.abs(j - (ey - dy)) === 0) continue; if (ab(i, j) && !(i === ex - dx && j === ey - dy)) return null; }
       caixa(gx, gy, gw, gh, SALA);
-      for (const [a, b] of [[gx, gy], [gx + gw - 1, gy], [gx, gy + gh - 1], [gx + gw - 1, gy + gh - 1]]) if (r() < 0.6) G.pos(a, b, ROCHA);
-      const gal = { x: gx, y: gy, w: gw, h: gh, papel: 'galeria' };
+      if (pil) { for (let j = 2; j + 2 < gh; j += 3) for (let i = 2; i + 2 < gw; i += 3) caixa(gx + i, gy + j, 1, 1, ROCHA); } else for (const [a, b] of [[gx, gy], [gx + gw - 1, gy], [gx, gy + gh - 1], [gx + gw - 1, gy + gh - 1]]) if (r() < 0.6) G.pos(a, b, ROCHA);
+      const gal = { x: gx, y: gy, w: gw, h: gh, papel: 'galeria' }; if (pil) gal.pilares = 1;
       galerias.push(gal); p.salas.push(gal);
       return gal;
     };

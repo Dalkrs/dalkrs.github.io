@@ -432,6 +432,9 @@ const Pixelizar = (() => {
         if (g === '0') chao[k] = vK;
         else if (g === '2' && !NATU) chao[k] = cavs.has(gj * p.W + gi) ? vG : vE;
       }
+      // (lote 553) embaixo da terra não nasce grama nem há assoalho: a mina e a gruta são de cascalho, terra e entulho; a dos cogumelos tem musgo; a vulcânica, basalto
+      const CHAO_NATU = { mina: 'GGed', caverna: 'GGed', covil: 'Gded', fungos: 'Gejj', colmeia: 'Geej', vulcanica: 'xxdG' }[p.tipo];
+      if (CHAO_NATU) { const sd = (p.seed || 1) % 997, rd = Fortes.kit.ruido; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (p.grade[Math.floor(j / Q) * p.W + Math.floor(i / Q)] === '0') continue; const n = rd(i / Q, j / Q, 3.4, sd) * 0.65 + rd(i / Q, j / Q, 1.3, sd + 5) * 0.35; chao[k] = CHAO_NATU.charCodeAt(n < 0.36 ? 0 : n < 0.54 ? 1 : n < 0.68 ? 2 : 3); } }
       for (const r of p.relevo || []) if (r.k === 'rect' && Number.isFinite(r.alt) && r.alt) {
         const a = Math.max(-2, Math.min(3, Math.round(r.alt)));
         for (let j = Math.max(0, Math.floor(r.y * Q)); j < Math.min(H, Math.ceil((r.y + r.h) * Q)); j++) for (let i = Math.max(0, Math.floor(r.x * Q)); i < Math.min(W, Math.ceil((r.x + r.w) * Q)); i++) { altA[j * W + i] = a; temAlt = true; }

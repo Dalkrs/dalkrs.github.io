@@ -1325,8 +1325,9 @@ const Furtividade = (() => {
     if (o.tamanho !== 'pequeno') fogos.push([cx, cy + Math.round(ry * 0.55)]);
     for (const [fx, fy] of fogos) { K.poe1('fogueira', fx, fy); K.poe1('tripe', fx + 1, fy); }
     let barracas = 0;
-    for (let i = 0; i < 40 && barracas < qtd(K, [4, 6, 8]); i++) {
-      const a = K.r() * TAU, d = 0.55 + K.r() * 0.35, x = Math.round(cx + Math.cos(a) * rx * d) - 1, y = Math.round(cy + Math.sin(a) * ry * d) - 1;
+    // (lote 553) as barracas em roda, em volta de cada fogueira, como quem divide a mesma panela; e não espalhadas pela clareira
+    const g0 = K.r() * TAU; for (let i = 0; i < 60 && barracas < qtd(K, [5, 8, 11]); i++) {
+      const fg = fogos[i % fogos.length], a = g0 + Math.floor(i / fogos.length) * 1.05, d = 3.4 + Math.floor(i / (fogos.length * 6)) * 1.2, x = Math.round(fg[0] + 0.5 + Math.cos(a) * d) - 1, y = Math.round(fg[1] + 0.5 + Math.sin(a) * d) - 1;
       if (!dentro(x, y, -1) || !dentro(x + 1, y + 1, -1)) continue;
       if (K.poeR('barraca', x, y, 2, 2, 0)) { barracas++; K.poe1('sacoDormir', x + 2, y + 1); }
     }

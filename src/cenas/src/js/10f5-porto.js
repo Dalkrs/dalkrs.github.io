@@ -34,14 +34,15 @@ const Porto = (() => {
   // frente para o mar (na primeira fileira) e os de dentro; os outros são casas
   const MEDIDAS = {
     vila: { casa: [[4, 3], [4, 4], [5, 4], [3, 4]], armazem: [[6, 4], [6, 5]], taverna: [[5, 5], [6, 4]], loja: [[4, 4], [5, 4]], templo: [[5, 5], [4, 5]] },
-    porto: { casa: [[4, 4], [5, 4], [4, 5], [5, 5]], armazem: [[7, 5], [8, 5], [6, 6]], taverna: [[6, 5], [7, 5]], loja: [[5, 4], [4, 4]], templo: [[6, 6], [5, 6]], quartel: [[7, 5], [8, 5]] },
+    porto: { casa: [[4, 4], [5, 4], [4, 5], [5, 5]], armazem: [[4, 9], [5, 9], [4, 10], [5, 10]], taverna: [[6, 5], [7, 5]], loja: [[5, 4], [4, 4]], templo: [[6, 6], [5, 6]], quartel: [[7, 5], [8, 5]] },
   };
-  const FUNDO_MAX = { vila: 5, porto: 6 };
+  // (lote 553) o armazém do porto é estreito e fundo, com a ponta virada para o cais, um colado no outro, com um beco de um quadrado: como em Bergen
+  const FUNDO_MAX = { vila: 5, porto: 6 }, FUNDO_CAIS = 10;
   const ESPECIAIS = {
     vila: { frente: ['taverna', 'armazem'], dentro: ['templo', 'loja'] },
-    pequeno: { frente: ['armazem', 'taverna', 'armazem', 'loja'], dentro: ['templo'] },
-    medio: { frente: ['armazem', 'taverna', 'armazem', 'loja', 'armazem'], dentro: ['templo', 'taverna', 'quartel'] },
-    grande: { frente: ['armazem', 'taverna', 'armazem', 'loja', 'armazem', 'armazem'], dentro: ['templo', 'taverna', 'quartel', 'loja'] },
+    pequeno: { frente: ['armazem', 'armazem', 'armazem', 'taverna'], dentro: ['templo'] },
+    medio: { frente: ['armazem', 'armazem', 'armazem', 'taverna', 'armazem', 'armazem'], dentro: ['templo', 'taverna', 'quartel'] },
+    grande: { frente: ['armazem', 'armazem', 'armazem', 'taverna', 'armazem', 'armazem', 'armazem', 'loja'], dentro: ['templo', 'taverna', 'quartel', 'loja'] },
   };
   // a praia de seixos (na neve) e a ponta de pedras da vila
   const SEIXOS = ['#9aa0a6', '#8a9096', '#b0b5ba', '#7a8088', '#c4c9cd'];
@@ -115,7 +116,7 @@ const Porto = (() => {
     const hwR = porto ? 1.35 : 0.75, fMax = FUNDO_MAX[tipo];
     const filas = [{ frente: -7, rua: porto ? null : -5.4 }];
     for (;;) {
-      const atras = filas[filas.length - 1].frente - fMax, rua = atras - 0.65 - hwR, frente = Math.floor(rua - hwR - 0.25);
+      const atras = filas[filas.length - 1].frente - (porto && filas.length === 1 ? FUNDO_CAIS : fMax), rua = atras - 0.65 - hwR, frente = Math.floor(rua - hwR - 0.25);
       if (frente - fMax < -terra + 1.5) break;
       filas.push({ frente, rua });
     }
@@ -244,13 +245,13 @@ const Porto = (() => {
       let sv = Math.round(-Dv / 2 + 1 + r(0, 2));
       while (sv < Dv / 2 - 3 && P.predios.length < T.casas) {
         const lista = n === 0 ? (listaF.length || filas.length > 1 ? listaF : listaD) : (listaD.length ? listaD : listaF);
-        const resta = T.casas - P.predios.length, especial = lista.length > 0 && (r() < (porto ? 0.55 : 0.35) || resta <= listaF.length + listaD.length);
+        const resta = T.casas - P.predios.length, especial = lista.length > 0 && (r() < (porto ? (n === 0 ? 0.97 : 0.55) : 0.35) || resta <= listaF.length + listaD.length);
         const tp = especial ? lista[0] : 'casa', ops = MED[tp], [frente, fundoK] = ops[Math.floor(r(0, ops.length)) % ops.length];
         const recuo = !porto && r() < 0.35 ? 1 : 0, q = caixa(sv, sv + frente, f.frente - recuo - fundoK, f.frente - recuo);
         if (cabe(q)) {
           if (especial) lista.shift();
           K.predio({ tipo: tp, x: q.x, y: q.y, w: q.w, h: q.h, lado: ladoM, aberto: false, interior: tp });
-          sv += frente + (porto ? ri(1, 2) : ri(1, 3));
+          sv += frente + (porto ? (tp === 'armazem' ? 1 : ri(1, 2)) : ri(1, 3));
         } else sv += 1;
       }
     });
