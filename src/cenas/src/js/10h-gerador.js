@@ -26,7 +26,7 @@ const Gerador = (() => {
   }
   // (lote 14, parte 14c: o Vilarejo, a Cidade, a Tribo, as Ruínas e o Porto com os arredores — Arredores.envolver)
   // (lote 49) as catacumbas, o castelo e o cemitério; (lote 53) a cena do crime — e a ordem dos grupos da janela
-  const LUGARES = [Arredores.LUGARES.vila, Arredores.LUGARES.cidade, CidadeGrande.LUGAR, Arredores.LUGARES.tribo, Arredores.LUGARES.porto,
+  const LUGARES = [Arredores.LUGARES.vila, Arredores.LUGARES.cidade, CidadeGrande.LUGAR, Ruas.LUGAR, Arredores.LUGARES.tribo, Arredores.LUGARES.porto,
     Encontro.LUGAR, Regiao.LUGAR,
     AguaPenhasco.LUGARES.lago, AguaPenhasco.LUGARES.praia, AguaPenhasco.LUGARES.penhasco, AguaPenhasco.LUGARES.desfiladeiro,      // (lote 58)
     Fortes.LUGAR, LugaresFora.CASTELO, Arredores.LUGARES.ruinas, LugaresFora.CEMITERIO, LugaresMundo.LUGAR,      // (lote 126) os lugares do mundo
@@ -36,9 +36,10 @@ const Gerador = (() => {
     Masmorra.LUGAR, Masmorra.LUGAR_CAT,
     LugaresFora.CRIME, Arena.LUGAR].concat(Furtividade.IDS.map(id => Furtividade.LUGARES[id]));      // (lote 121) a furtividade
   /* (lote 53) os lugares em grupos, na coluna da esquerda da janela, cada um com o desenho dele */
-  const GRUPOS = [['Povoados', ['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto']], ['Sob medida', ['sobmedida', 'exemplo']], ['Por dentro', ['interior']], ['Natureza', ['encontro', 'regiao']], ['Água e penhasco', ['lago', 'praia', 'penhasco', 'desfiladeiro']], ['Fortes e ruínas', ['forte', 'castelo', 'ruinas', 'cemiterio']], ['Lugares do mundo', ['mundo116']],
+  const GRUPOS = [['Povoados', ['vila', 'cidade', 'cidadeGrande', 'rua', 'tribo', 'porto']], ['Sob medida', ['sobmedida', 'exemplo']], ['Por dentro', ['interior']], ['Natureza', ['encontro', 'regiao']], ['Água e penhasco', ['lago', 'praia', 'penhasco', 'desfiladeiro']], ['Fortes e ruínas', ['forte', 'castelo', 'ruinas', 'cemiterio']], ['Lugares do mundo', ['mundo116']],
     ['Subterrâneo', ['masmorra', 'catacumbas']], ['Especiais', ['crime', 'arena']], ['Furtividade', Furtividade.IDS]];
   const GLIFOS = {
+    rua: 'M3 4h6v6H3zM15 4h6v6h-6zM3 15h6v5H3zM15 15h6v5h-6zM12 3v3M12 9v2.500M12 14.500v2M12 19v2M3 12.500h2M8 12.500h2M14 12.500h2M19 12.500h2',      // (lote 558)
     forte: 'M2 20h20M4 20V11h2v1.5h2V11h2v9M14 20v-9h2v1.5h2V11h2v9M9 20V6l3-3 3 3v14M11 20v-3h2v3',      // (lote 464)
     vila: 'M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5', cidade: 'M3.5 20V9l4-3 4 3v11M11.5 20V5h5v15M16.5 20v-8h4v8M2.5 20h19',
     tribo: 'M12 4 4 20h16L12 4zM12 4v16M9.5 20 12 13l2.5 7', porto: 'M12 4v16M8 7.5h8M12 20c-4 0-7-2.5-7.5-6M12 20c4 0 7-2.5 7.5-6M12 6a1.6 1.6 0 1 0 0-.1',

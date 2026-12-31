@@ -666,7 +666,7 @@ const Pixelizar = (() => {
     // (lote 328) na terra corrompida e nos cristais, o cascalho dos planaltos vira o chão deles
     { const tr = { corrompida: [71, 117], cristais: [71, 81] }[bioDoPlano(p)]; if (tr) for (let k = 0; k < C.length; k++) if (C[k] === tr[0]) C[k] = tr[1]; }
     for (const d of p.pintados || []) if (d.k === 'cachoeira' && Math.sin(d.ang) > 0.8) objs.push(['cq', um(d.x + OX), um(d.y + OY + 0.5), um(d.larg || 2.4)]);      // (lote 488)
-    const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 }; if (p.lugar === 'interior') out.semTeto = 1;
+    const out = { v: 1, q: Q, W: CW / Q, H: CH / Q, c: PixelMapa.encodar(C), o: objs, n: 1 }; if (p.lugar === 'interior' || p.semTeto) out.semTeto = 1;
     // (lote 328) o bioma do mapa fica guardado (para o Continuar saber o que continua): [id, x, y, w, h], em quadrados
     { const b = bioDoPlano(p); if (b) out.bios = [[b, 0, 0, out.W, out.H]]; }
     // (lote 264) os muros de pedra: onde as paredes ficam à vista (interior, masmorra, castelo, casas abertas) e não há
@@ -1316,7 +1316,7 @@ const Pixelizar = (() => {
   }
   // os lugares que passam pelo MO.criarPlano (a masmorra, a arena e os arredores juntos ficam de fora, por ora)
   const DENTRO = new Set(['vila', 'cidade', 'cidadeGrande', 'tribo', 'porto', 'encontro', 'regiao', 'ruinas', 'mundo116', 'lago', 'praia', 'penhasco', 'desfiladeiro', 'castelo', 'cemiterio', 'crime', 'masmorra', 'catacumbas', 'arena', 'interior', 'sobmedida', 'exemplo',
-    'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'torre', 'forte']);      // (lote 428) a prévia da furtividade também em pixel (a cena já era)
+    'mansao', 'casarao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'torre', 'forte', 'rua']);      // (lote 428) a prévia da furtividade também em pixel (a cena já era)
   const vale = (L, p) => !!(L && p && DENTRO.has(L.id) && p.W && p.H);
   // (lote 253) o fundo da cena criada: em pixel quando pedido e o plano coube; se não, devolve false e quem chamou
   // sobe a imagem pintada de sempre

@@ -2861,6 +2861,7 @@ const PixelMapa = (() => {
     }
     for (const k of ['est', 'noite', 'muros', 'fa', 'semNeve', 'semTetoX']) if (planos[0][k] != null) out[k] = planos[0][k];
     // (lote 557) o interior não tem telhado: com andares, ou ao lado do mapa de fora, a sala de tábua junto do pátio ganhava um
+    if (planos.some(p => p.arrimo && p.alt)) out.arrimo = 1;      // (lote 558) a rua com degraus ao lado dos andares da casa
     if (planos.every(p => p.semTeto)) out.semTeto = 1; else planos.forEach((p, k) => { if (p.semTeto && k) out.semTetoX = Math.min(out.semTetoX == null ? 1e9 : out.semTetoX, Array.isArray(oxs[k]) ? oxs[k][0] : oxs[k]); });
     // (lote 328) os biomas de cada pedaço (o escolhido à mão vale para o pedaço inteiro dele)
     const bios = [];

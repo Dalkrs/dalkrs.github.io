@@ -15,8 +15,8 @@
 const Povoar = (() => {
   const PERIGOS = [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']];
   const QUANTOS = { facil: [2, 3], medio: [4, 6], dificil: [7, 10] };
-  const DE_GENTE = new Set(['vila', 'cidade', 'porto', 'tribo', 'castelo', 'cemiterio']);
-  const FORA = new Set(['vila', 'cidade', 'porto', 'tribo', 'castelo', 'cemiterio', 'encontro', 'regiao', 'ruinas', 'mansao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'torre']);      // (lote 121: e os de furtividade)
+  const DE_GENTE = new Set(['vila', 'cidade', 'rua', 'porto', 'tribo', 'castelo', 'cemiterio']);
+  const FORA = new Set(['vila', 'cidade', 'porto', 'tribo', 'castelo', 'cemiterio', 'encontro', 'regiao', 'ruinas', 'mansao', 'fortaleza', 'guilda', 'acampamento', 'ruas', 'rua', 'torre']);      // (lote 121: e os de furtividade)
   const FOGO_FICA = new Set(['fogueira', 'lareira', 'fornalha', 'braseiro', 'carvao', 'caldeirao', 'circulo', 'tripe', 'incensario']);
   /* O que vive em cada lugar: as tags do Bestiário (tipo e bioma) e os nomes de reserva. */
   const GENERICOS = {

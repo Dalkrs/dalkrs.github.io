@@ -551,8 +551,9 @@ const Furtividade = (() => {
       if (!camas.length) K.ocupa(x, y, 1, 1);
       ob = { x, y };
     }
+    if (!ob && (tipo === 'cofre' || tipo === 'documento')) for (let y = q.y; y < q.y + q.h && !ob; y++) for (let x = q.x; x < q.x + q.w && !ob; x++) ob = K.poe1(tipo === 'cofre' ? o2.id || 'cofre' : 'papeis', x, y, 0, { n: o2.n || (tipo === 'cofre' ? 'O cofre' : 'O documento'), notas: NOTA_ALVO + ' ' + (o2.notas || '') });      // (lote 558) os cantos cheios: em qualquer lugar livre da sala
     if (ob) {
-      const viz = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].map(([dx, dy]) => [ob.x + dx, ob.y + dy]).find(([x, y]) => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h && K.livreR(x, y, 1, 1));
+      const viz = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].map(([dx, dy]) => [ob.x + dx, ob.y + dy]).find(([x, y]) => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h && K.livreR(x, y, 1, 1)) || [ob.x, ob.y];
       if (viz) K.marca('alvoMissao', viz[0], viz[1], 'Alvo da missão', (o2.n || '') + (o2.notas ? ': ' + o2.notas : ''));
       K.p.alvo = { tipo, n: o2.n, x: ob.x, y: ob.y };
     }
@@ -1367,73 +1368,51 @@ const Furtividade = (() => {
     return fim(p, 'acampamento', o);
   }
 
-  /* ================= as casas e as ruas (um quarteirão, de noite) ================= */
+  /* ================= as casas e as ruas (um quarteirão, de noite) =================
+     (lote 558) o traçado, as casas e o chão vêm das Ruas (10gce): cada vez, um desenho de rua. Aqui entram a casa do alvo (com os andares),
+     as fechaduras, os guardas (que andam pelas ruas do traçado), as sombras e o bueiro. */
   function gerarRuas(o) {
-    const k = TAM[o.tamanho].k, W = Math.round(44 * k), H = Math.round(36 * k), K = plano('ruas', W, H, o.seed, o), { p, r } = K;
-    p.guardas_ = o.guardas;
-    K.pinta('piso', { x: 0, y: 0, w: W, h: H, tipo: 'calcada' });
-    // as ruas: a de baixo (larga) e a do meio (atravessada); os becos entre as casas
-    const ry = Math.round(H / 2) - 2, rua = { y0: ry, y1: ry + 3 }, vx = Math.round(W / 2) - 1;
-    const blocos = [{ x0: 1, y0: 1, x1: vx - 2, y1: ry - 2 }, { x0: vx + 3, y0: 1, x1: W - 2, y1: ry - 2 }, { x0: 1, y0: rua.y1 + 2, x1: vx - 2, y1: H - 2 }, { x0: vx + 3, y0: rua.y1 + 2, x1: W - 2, y1: H - 2 }];
-    const casas = []; let usos = [];
-    for (const b of blocos) {
-      // as casas de cada bloco, lado a lado, com a porta para a rua; um beco de 2 entre elas
-      let x = b.x0;
-      const frente = b.y0 < ry ? 's' : 'n', hh = Math.min(9, b.y1 - b.y0 - 1), yy = frente === 's' ? b.y1 - hh + 1 : b.y0;
-      // (lote 430) cada casa é uma coisa: a loja com o depósito e o quarto do dono, a moradia com o fogo na sala, a taverna com a
-      // cozinha, a oficina (antes, todas tinham só uma sala e um banheiro enorme com banheira)
-      while (x + 6 <= b.x1) {
-        if (!usos.length) usos = embaralha(K.r, [['entrada', ['quarto', 'despensa']], ['loja', ['deposito', 'quarto']], ['entrada', ['quarto', 'quarto']], ['tavernaSalao', ['cozinha', 'despensa']], ['oficina', ['quarto', 'deposito']], ['sala', ['cozinha', 'banheiro']]]);
-        const uso = usos.pop();
-        const cw = Math.min(K.ri(6, 9), b.x1 - x + 1);
-        const C = predio(K, x, yy, cw, hh, { corredor: false, entrada: uso[0], fundoDe: uso[1], fundos: ['quarto', 'cozinha', 'deposito'], frente, min: 3, max: 5, papeis: [], resto: ['quarto'], trancada: true, nivelFrente: 'facil', fundosPorta: true, nivelFundos: 'facil', extra: 0.4, piso: { loja: 'madeira', banheiro: 'ladrilho' } });
-        C.rect = { x, y: yy, w: cw, h: hh }; C.frente = frente;
-        casas.push(C);
-        x += cw + 2;
-      }
-    }
-    // a casa do alvo: a maior (com as escadas reservadas antes dos móveis: os andares são dela)
-    const alvoC = casas.slice().sort((a2, b2) => b2.salas.reduce((s, q) => s + q.w * q.h, 0) - a2.salas.reduce((s, q) => s + q.w * q.h, 0))[0];
-    const EC = alvoC ? (() => {      // (lote 430) as escadas na sala da frente, junto da parede de dentro (o cômodo de trás não vira passagem)
-      const s0 = alvoC.salas[0], d = alvoC.frente === 's' ? 1 : -1, y0 = alvoC.frente === 's' ? s0.y : s0.y + s0.h - 1, xa = s0.x, xb = s0.x + s0.w - 1, E = { sobe: [xb, y0], desce: [xa, y0], sobe2: [xb, y0 + 2 * d], desce2: [xa, y0 + 2 * d] };
-      if (o.cima > 0) K.reserva.add(E.sobe.join(',')); if (o.porao) K.reserva.add(E.desce.join(',')); return E;
-    })() : null;
-    for (const C of casas) for (const q of C.salas) mobiliar(K, q);
-    // a pracinha com a fonte, no cruzamento; os lampiões das ruas
-    K.poeR('fonte', vx, ry + 1, 2, 2, 0);
-    for (let x = 3; x < W - 3; x += 8) { K.poe1('lampiao', x, rua.y0 - 1) || K.poe1('lampiao', x + 1, rua.y0 - 1); }
-    for (let y = 3; y < H - 3; y += 9) K.poe1('lampiao', vx - 1, y);
-    // os becos: barris, caixotes e lixo (esconderijos)
-    for (let i = 0; i < 8; i++) { const C = casas[Math.floor(r() * casas.length)]; if (!C) break; const b = C.salas[C.salas.length - 1], x = b.x + b.w, y = K.ri(b.y, b.y + b.h - 1); if (i < 3) esconderijo(K, x, y, i % 2 ? 'caixote' : 'barril', 'No beco, atrás dos barris'); else if (i === 4) K.poe1('carrinhoMao', x, y); else if (i === 6) K.poeR('pilhaLenha', x, y, 2, 1, 90) || K.poe1('barril', x, y); else K.poe1(i % 2 ? 'caixote' : 'barril', x, y); }      // (lote 125: o carrinho de mão e a lenha)
-    const bbx = vx + 2, bby = rua.y1 + 1;
-    if (K.poe1('bueiro', bbx, bby)) K.p.entradas.push({ x: bbx, y: bby, n: 'O bueiro (desce ao esgoto)', gera: { t: 'masmorra', m: 'esgoto', n: 1, tam: 'pequeno', e: o.estilo || 'comum', s: (KIT().sub(o.seed, 97) % 2147483000) + 1 } });
-    // a casa do alvo: os andares (os quartos em cima, o sótão, a adega)
-    let F = [{ K, B: alvoC, nivel: 0 }];
-    if (alvoC) {
+    // a casa do alvo tem a porta para o norte ou para o sul: se o sorteio não deu nenhuma, vale o seguinte, no mesmo desenho
+    let K = null; for (let t = 0; t < 8; t++) { const k2 = Ruas.monta({ padrao: K ? K.p.padraoRua : o.padrao, grupo: o.grupo, tamanho: o.tamanho, bairro: o.bairro, seed: (o.seed + t * 100003) >>> 0, estilo: o.estilo, estacao: o.estacao }, { alvo: true }); if (!K || k2.alvoRua) K = k2; if (K.alvoRua) break; }
+    const { p, r } = K, G = K.G, W = K.W, H = K.H, lote = K.alvoRua;
+    p.guardas_ = o.guardas; p.furtivo = true;
+    // as casas ficam trancadas (menos a taverna); a dos fundos também
+    for (const w of p.paredes) if (w.k === 'door' && w.fora) { const mx = Math.min(w.x1, w.x2), my = Math.min(w.y1, w.y2), c = K.prontas.find(q => mx >= q.x && mx <= q.x + q.w && my >= q.y && my <= q.y + q.h); if (c && !/^(taverna|hospedaria)$/.test(c.tipo)) { w.locked = true; w.fech = 'facil'; } }
+    let F = [{ K, B: null, nivel: 0 }], alvoC = null;
+    if (lote) {
+      const nS = p.salas.length, nO = p.objetos.length; for (let j2 = lote.y; j2 < lote.y + lote.h; j2++) for (let i2 = lote.x; i2 < lote.x + lote.w; i2++) K.oc[j2 * W + i2] = 0;
+      alvoC = predio(K, lote.x, lote.y, lote.w, lote.h, { corredor: false, entrada: 'sala', fundoDe: ['cozinha', 'despensa'], fundos: ['quarto', 'cozinha', 'deposito'], frente: lote.lado, min: 3, max: 5, papeis: [], resto: ['quarto'], trancada: true, nivelFrente: 'dificil', fundosPorta: false, nivelFundos: 'facil', extra: 0.4, janelas: false, piso: { banheiro: 'ladrilho' } });
+      alvoC.rect = { x: lote.x, y: lote.y, w: lote.w, h: lote.h }; alvoC.frente = lote.lado; F = [{ K, B: alvoC, nivel: 0 }];
+      const s0 = alvoC.salas[0], d = alvoC.frente === 's' ? 1 : -1, y0 = alvoC.frente === 's' ? s0.y : s0.y + s0.h - 1, xa = s0.x, xb = s0.x + s0.w - 1, EC = { sobe: [xb, y0], desce: [xa, y0], sobe2: [xb, y0 + 2 * d], desce2: [xa, y0 + 2 * d] };      // (lote 430) as escadas na sala da frente, junto da parede de dentro
+      if (o.cima > 0) K.reserva.add(EC.sobe.join(',')); if (o.porao) K.reserva.add(EC.desce.join(','));
+      for (const q of alvoC.salas) mobiliar(K, q);
       F = andares(o, 'ruas', W, H, K, alvoC, alvoC.rect, EC, {
         cima: [{ entrada: 'sala', papeis: [], fundoDe: ['quarto', 'banheiro'], frente: alvoC.frente, resto: ['quarto'], piso: { banheiro: 'ladrilho' }, corredor: false, min: 3, max: 5, extra: 0.4, trancar: [] }, { entrada: 'sotao', papeis: [], resto: ['sotao'], corredor: false, min: 3, max: 6, trancar: [] }],
         porao: { entrada: 'adega', papeis: ['deposito'], resto: ['adega'], corredor: false, min: 3, max: 5, trancar: [] } });
-      for (const w of K.p.paredes) if (w.k === 'door' && alvoC.porta && w.x1 === alvoC.porta.x && w.y1 === alvoC.porta.y) w.fech = 'dificil';
       const a = alvoDe(K, 'ruas', o.alvo), S2 = salaEm(F, 'quarto', [1, 0]) || { K, q: alvoC.salas[alvoC.salas.length - 1] }, q = S2.q;
       if (a === 'pessoa') alvo(S2.K, q, 'pessoa', { n: 'A pessoa', notas: 'Dormindo em casa.' });
       else if (a === 'cofre') alvo(S2.K, q, 'cofre', { id: 'bau', n: 'O baú escondido', notas: 'Debaixo da cama, trancado.' });
       else alvo(S2.K, q, 'documento', { n: 'A carta' });
       const fp = F.find(f => f.nivel === -1);
       if (fp) { const aq = fp.B.salas.find(x => x.papel === 'adega') || fp.B.salas[0], cn = canto(fp.K, aq, 'canoEsgoto', { n: 'O cano do esgoto' }); if (cn) fp.K.p.entradas.push({ x: cn.x, y: cn.y, n: 'O cano (dá no esgoto)', gera: { t: 'masmorra', m: 'esgoto', n: 1, tam: 'pequeno', e: o.estilo || 'comum', s: (KIT().sub(o.seed, 98) % 2147483000) + 1 } }); }
-      if (alvoC.porta) K.marca('interesse', alvoC.porta.fora[0] + 1, alvoC.porta.fora[1], 'A casa do alvo', 'A maior do quarteirão: a porta tem fechadura difícil; os fundos dão para o beco.');
+      if (alvoC.porta) K.marca('interesse', alvoC.porta.fora[0] + 1, alvoC.porta.fora[1], 'A casa do alvo', 'A porta tem fechadura difícil.');
+      // o caminho livre só confere a casa do alvo: as outras já saem conferidas da biblioteca
+      const minhas = p.salas.slice(nS), outras = p.salas.slice(0, nS); void nO; p.salas = minhas; try { caminhoLivre(p); } catch (e) { /* fica como estava */ } p.salas = outras.concat(minhas);
     }
-    // a ronda da guarda da cidade: a rua do meio e a de baixo; o vigia da praça
-    const rota = [[2, rua.y0], [W - 3, rua.y0], [W - 3, rua.y1], [2, rua.y1]];
-    ronda(K, [[2, rua.y1], [W - 3, rua.y1]], 'ida', { passo: 4, r: 7 });
-    if (qtd(K, [0, 1, 1])) ronda(K, [[vx - 1, 1], [vx - 1, H - 2]], 'ida', { passo: 4, r: 7 });
-    if (qtd(K, [0, 0, 1])) ronda(K, rota, 'volta', { k: 2, passo: 4, r: 7 });
-    posto(K, vx + 2, ry + 2, 'l', { r: 6, a: 120, n: 'Vigia da praça' });
-    guardasDosAndares(F, o);
+    // os guardas andam no meio das ruas do traçado: primeiro as mais largas
+    const seco = (x, y) => G.at(x, y) === 1 && !(G.molhado[y * W + x] === 2 && !p.pontesRua.some(b => x >= b[0] && y >= b[1] && x < b[2] && y < b[3])) && !p.objetos.some(q => x >= Math.floor(q.x) && y >= Math.floor(q.y) && x < q.x + (q.fw || q.s || 1) && y < q.y + (q.fh || q.s || 1));
+    const rotaDe = v => { let m = [], at2 = []; for (let i = 0; i + 1 < v.p.length; i++) { const [a, b] = v.p[i], [c, d] = v.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b))); for (let t = 0; t <= n; t++) { const x = Math.floor(a + (c - a) * t / n), y = Math.floor(b + (d - b) * t / n), u = at2[at2.length - 1]; if (u && u[0] === x && u[1] === y) continue; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || !seco(x, y)) { if (at2.length > m.length) m = at2; at2 = []; } else at2.push([x, y]); } } if (at2.length > m.length) m = at2; if (m.length < 5) return null; const out = [m[0]]; for (let i = 1; i + 1 < m.length; i++) { const a = out[out.length - 1]; if (Math.max(Math.abs(m[i][0] - a[0]), Math.abs(m[i][1] - a[1])) >= 4 || (i > 1 && (m[i + 1][0] - m[i][0] !== m[i][0] - m[i - 1][0] || m[i + 1][1] - m[i][1] !== m[i][1] - m[i - 1][1]) && Math.abs(m[i][0] - a[0]) + Math.abs(m[i][1] - a[1]) > 2)) out.push(m[i]); } out.push(m[m.length - 1]); return { pts: out, n: m.length }; };
+    const rotas = G.vias.map(v => ({ v, r: rotaDe(v) })).filter(z => z.r).sort((a, b) => b.v.w - a.v.w || b.r.n - a.r.n), quantas = qtd(K, [1, 2, 3]) + (o.tamanho === 'grande' ? 1 : 0);
+    rotas.slice(0, quantas).forEach(z => ronda(K, z.r.pts, 'ida', { passo: 4, r: 7 }));
+    { const [mx, my] = p.cena; let m = null; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (seco(x, y)) { const d = Math.abs(Math.hypot(x - mx, y - my) - 2.5); if (!m || d < m[2]) m = [x, y, d]; } if (m) posto(K, m[0], m[1], m[0] < mx ? 'o' : 'l', { r: 6, a: 120, n: p.largosRua ? 'Vigia do largo' : 'Vigia da rua' }); }
+    // os becos: os esconderijos, atrás do que está encostado na parede; e o bueiro
+    { const l = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (G.at(x, y) === 1 && G.molhado[y * W + x] !== 2 && G.larg[y * W + x] < 7 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => G.at(x + a, y + b) !== 1)) l.push([x, y, G.larg[y * W + x]]); const m = embaralha(K.r, l).sort((a, b) => a[2] - b[2]), pos = []; for (const [x, y] of m) { if (pos.length >= 4) break; if (pos.some(z => Math.hypot(z[0] - x, z[1] - y) < 7) || !Ruas.passaAinda(K, G, x, y)) continue; const n0 = p.objetos.length; esconderijo(K, x, y, pos.length % 2 ? 'caixote' : 'barril', 'Encostado na parede, no escuro'); if (p.objetos.length > n0) pos.push([x, y]); }
+      for (const [x, y] of m.slice().reverse()) if (Math.hypot(x - p.cena[0], y - p.cena[1]) < 14 && !pos.some(z => Math.hypot(z[0] - x, z[1] - y) < 3) && K.poe1('bueiro', x, y)) { p.entradas.push({ x, y, n: 'O bueiro (desce ao esgoto)', gera: { t: 'masmorra', m: 'esgoto', n: 1, tam: 'pequeno', e: o.estilo || 'comum', s: (KIT().sub(o.seed, 97) % 2147483000) + 1 } }); break; } }
+    if (alvoC) guardasDosAndares(F, o); void r;
     sombras(K, qtd(K, [3, 4, 5]), { x0: 1, y0: 1, x1: W - 2, y1: H - 2 });
-    p.cena = [vx, ry + 1];
-    p.chegada = [1, rua.y0 + 1];
-    fechaAndares(p, F, 'ruas', o);
-    return fim(p, 'ruas', o);
+    Ruas.fecha(K, o);
+    if (alvoC) fechaAndares(p, F, 'ruas', o); if (!p.andares) p.andares = []; for (const q of p.andares) q.semTeto = 1;
+    delete p.guardas_; p.lugar = 'ruas'; p.tamanho = o.tamanho; p.guardasOp = o.guardas; p.alvoOp = o.alvo || 'sorteio'; p.opRua = { padrao: p.padraoRua }; return p;
   }
 
   /* ================= a torre de guarda ================= */
@@ -1625,10 +1604,10 @@ const Furtividade = (() => {
   function marcasPx(g, p, cell) { previa(g.canvas, p, 0, 0, { sobre: { g, cell } }); }
   function previa(cv, p, maxW, maxH, op) {      // (lote 514) op.sobre { g, cell }: só as marcas, por cima do chão em pixel
     const so = op && op.sobre, cell = so ? so.cell : Math.max(5, Math.floor(Math.min((maxW || 460) / p.W, (maxH || 330) / p.H)));
-    const g = so ? so.g : cv.getContext('2d'); if (!so) { const f = KIT().pintar(p, cell); cv.width = f.width; cv.height = f.height; g.drawImage(f, 0, 0); }
+    const g = so ? so.g : cv.getContext('2d'), pronto = !so && p.ruaPx && Ruas.previa(cv, p, cell * p.W, cell * p.H); if (pronto) { /* (lote 558) a rua já vem em pixel */ } else if (!so) { const f = KIT().pintar(p, cell); cv.width = f.width; cv.height = f.height; g.drawImage(f, 0, 0); }
     g.lineCap = 'round';
-    for (const w of p.paredes) { if (so && (w.k === 'wall' || w.k === 'mureta') && !w.secret) continue; g.strokeStyle = w.secret ? '#c79bff' : w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : w.k === 'veil' ? '#e3b6ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'wall' ? 0.12 : 0.24)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
-    if (!so) for (const o of p.objetos) if (Props.P[o.id]) Props.desenhar(g, o.id, o.x, o.y, o.fw || o.s || 1, o.fh || o.s || 1, o.rot, cell);
+    for (const w of p.paredes) { if ((so || pronto) && (w.k === 'wall' || w.k === 'mureta') && !w.secret) continue; g.strokeStyle = w.secret ? '#c79bff' : w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : w.k === 'veil' ? '#e3b6ff' : 'rgba(255,236,200,0.85)'; g.lineWidth = Math.max(1.5, cell * (w.k === 'wall' ? 0.12 : 0.24)); g.beginPath(); g.moveTo(w.x1 * cell, w.y1 * cell); g.lineTo(w.x2 * cell, w.y2 * cell); g.stroke(); }
+    if (!so && !pronto) for (const o of p.objetos) if (Props.P[o.id]) Props.desenhar(g, o.id, o.x, o.y, o.fw || o.s || 1, o.fh || o.s || 1, o.rot, cell);
     // as rotas e os guardas (os pontos vermelhos); os que dormem e o alvo
     for (const gd of p.guardas) {
       const pts = gd.ronda.pts;
@@ -1826,7 +1805,7 @@ const Furtividade = (() => {
     fortaleza: 'As muralhas com as torres (um vigia em cada), o portão com a grade, a ronda junto das muralhas, o quartel com os soldados dormindo, as celas trancadas, a brecha na muralha e o bueiro.',
     guilda: 'A rua na frente, o beco atrás, o salão, os escritórios, o arquivo (com a claraboia) e o cofre forte: fechadura absoluta e armadilhas na porta.',
     acampamento: 'A clareira no mato: as fogueiras, as barracas (com quem dorme), a tenda do chefe, as jaulas dos cativos, a ronda na beira da clareira e a trilha dos fundos.',
-    ruas: 'Um quarteirão de noite: as casas trancadas, os becos, os lampiões, a pracinha com a fonte, a guarda da cidade fazendo a ronda e a casa do alvo.',
+    ruas: 'Um pedaço da cidade, de noite: escolha o desenho das ruas ou deixe sortear. As casas trancadas (a taverna, não), os becos, a guarda da cidade fazendo a ronda pelas ruas e a casa do alvo.',
     torre: 'A paliçada com o portão, a torre (a sala da guarda e o depósito trancado), o vigia no alto do sinal de fogo e a ronda em volta.',
   };
   /* (lote 154) "Outra versão deste cômodo", na cena pronta: os móveis da sala saem e entram outros, do mesmo uso (as
@@ -1878,19 +1857,21 @@ const Furtividade = (() => {
     LUGARES[id] = Object.assign({ id, n: CURTO[id], aceitaEstacao: true, furtivo: true,
       // (lote 122) os andares: de cima (0 a 2) e o porão; o acampamento não tem
       // (lote 141) os andares: até 5 em cima, até 2 de porão, a base secreta e as salas de cada andar (guardado por lugar)
-      padrao: () => { const o = App.opt; return { tamanho: TAM[o[pre + 'Tam']] ? o[pre + 'Tam'] : 'medio', guardas: GUARDAS.some(g => g[0] === o.furGuardas) ? o.furGuardas : 'normal', alvo: ALVOS[id].some(a => a[0] === o[pre + 'Alvo']) ? o[pre + 'Alvo'] : 'sorteio', dific: dificOk(o.furDific), and: PlantaAndares.normalizar(o[pre + 'And'], catF(id), { cima: [0, 1, 2].includes(o.furCima) ? o.furCima : 1, porao: o.furPorao !== false }) }; },
+      padrao: () => { const o = App.opt; return { tamanho: TAM[o[pre + 'Tam']] ? o[pre + 'Tam'] : 'medio', guardas: GUARDAS.some(g => g[0] === o.furGuardas) ? o.furGuardas : 'normal', alvo: ALVOS[id].some(a => a[0] === o[pre + 'Alvo']) ? o[pre + 'Alvo'] : 'sorteio', dific: dificOk(o.furDific), and: PlantaAndares.normalizar(o[pre + 'And'], catF(id), { cima: [0, 1, 2].includes(o.furCima) ? o.furCima : 1, porao: o.furPorao !== false }), ...(id === 'ruas' ? { padrao: Ruas.okP(o.furRuasPad), grupo: Ruas.okG(o.furRuasGrupo), bairro: Ruas.BAIRROS[o.furRuasBairro] ? o.furRuasBairro : 'comum' } : null) }; },
       controles(st, K, mudou) {
         const muda = (k, v) => { if (k) st[k] = v; App.opt[pre + 'Tam'] = st.tamanho; App.opt.furGuardas = st.guardas; App.opt[pre + 'Alvo'] = st.alvo; App.opt.furDific = dificOk(st.dific); mudou(true); };
         return h('div', { class: 'ger-c' },
+          id === 'ruas' ? Ruas.campo(K, st, () => { App.opt.furRuasPad = st.padrao; App.opt.furRuasGrupo = st.grupo; mudou(true); }, 'fur-rua') : null,      // (lote 558)
           K.field('Tamanho', K.seg('fur-tam', st.tamanho, Object.keys(TAM).map(k => [k, TAM[k].n]), v => muda('tamanho', v)), 'stack'),
+          id === 'ruas' ? K.field('O bairro', K.seg('fur-bairro', st.bairro, Object.keys(Ruas.BAIRROS).map(k => [k, Ruas.BAIRROS[k].n, null, Ruas.BAIRROS[k].tx]), v => { st.bairro = v; App.opt.furRuasBairro = v; mudou(true); }), 'stack') : null,
           K.field('Guardas', K.seg('fur-guardas', st.guardas, GUARDAS, v => muda('guardas', v)), 'stack'),
           ...ctrlMedida(K, st, muda),
           K.field('O alvo da missão', K.seg('fur-alvo', st.alvo, [['sorteio', 'Sortear']].concat(ALVOS[id]), v => muda('alvo', v)), 'stack'),
           ANDARES_OK[id] ? h('details', { class: 'sec and-sec', id: 'fur-and-sec', open: true }, h('summary', { text: 'Andares e porão' }),
             PlantaAndares.ui(st.and = PlantaAndares.normalizar(st.and, catF(id), { cima: st.cima, porao: st.porao }), catF(id), a => { st.and = a; App.opt[pre + 'And'] = JSON.parse(JSON.stringify(a)); mudou(true); }, 'fur')) : null);
       },
-      opcoesDe: st => ({ tamanho: st.tamanho, guardas: st.guardas, alvo: st.alvo, dific: dificOk(st.dific), and: st.and ? JSON.parse(JSON.stringify(st.and)) : null }),
-      aplicarOpcoes(st, o) { if (TAM[o.tamanho]) st.tamanho = o.tamanho; if (GUARDAS.some(g => g[0] === o.guardas)) st.guardas = o.guardas; if (o.alvo === 'sorteio' || ALVOS[id].some(a => a[0] === o.alvo)) st.alvo = o.alvo; if (o.dific) st.dific = dificOk(o.dific); if (o.and || [0, 1, 2].includes(o.cima)) st.and = PlantaAndares.normalizar(o.and, catF(id), { cima: o.cima, porao: o.porao }); },
+      opcoesDe: st => Object.assign({ tamanho: st.tamanho, guardas: st.guardas, alvo: st.alvo, dific: dificOk(st.dific), and: st.and ? JSON.parse(JSON.stringify(st.and)) : null }, id === 'ruas' ? { padrao: st.padrao, grupo: st.grupo, bairro: st.bairro } : null),
+      aplicarOpcoes(st, o) { if (id === 'ruas') { if (typeof o.padrao === 'string') st.padrao = Ruas.okP(o.padrao); if (typeof o.grupo === 'string') st.grupo = Ruas.okG(o.grupo); if (Ruas.BAIRROS[o.bairro]) st.bairro = o.bairro; } if (TAM[o.tamanho]) st.tamanho = o.tamanho; if (GUARDAS.some(g => g[0] === o.guardas)) st.guardas = o.guardas; if (o.alvo === 'sorteio' || ALVOS[id].some(a => a[0] === o.alvo)) st.alvo = o.alvo; if (o.dific) st.dific = dificOk(o.dific); if (o.and || [0, 1, 2].includes(o.cima)) st.and = PlantaAndares.normalizar(o.and, catF(id), { cima: o.cima, porao: o.porao }); },
       gerar: (st, comum) => comMedida(gerar(id, Object.assign({}, st, { seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao })), st.dific),
       previa, marcasPx: marcasPx, pintarPx: (q, c) => KIT().pintar(q, c), objetosPrevia: p => objetosPrevia(p), resumo, nomePadrao: nomeDe,
       criar: (p, nome, ex) => criar(p, nome, ex),
