@@ -291,7 +291,7 @@ const Render = (() => {
   const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || CartaFx.ativo() || ChefePainel.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   function frame(ts) {
-    raf = 0;
+    raf = 0; if (typeof aoAparecer !== 'function') { request(); return; }      // (lote 549) o último pedaço da página ainda não chegou: espera
     { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); Espiritual.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
     // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
