@@ -20,6 +20,7 @@
      lim: '' | rodada | luta
      te (opcional): o que precisa dar certo antes — { k: 'dado', d, n } (1d20: tirar n ou mais) | { k: 'teste', a, n } (quem
      usa rola o atributo a e precisa de n ou mais) | { k: 'disputa', a } (quem usa contra o alvo, na tela do confronto)
+     se (opcional, lote 550): uma linha de TC.condicoes (tipo 'item'): só acontece assim, ou soma mais, ou dura mais
    O mesmo formato serve para item, carta, habilidade e armadilha: quem dispara é avaliar(); quem aplica são as Cenas.
    ======================================================================= */
 (function (root) {
@@ -32,6 +33,7 @@
   const txt = (v, m) => String(v == null ? '' : v).trim().slice(0, m);
   const rnd = () => Math.random().toString(36).slice(2, 10);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+  const Cd = () => (root.TC && root.TC.condicoes) || (typeof require === 'function' ? require('./condicoes.js') : null);
   const MAX = 300, MAX_EF = 4;
 
   /* ---------- os efeitos ---------- */
@@ -77,6 +79,7 @@
     o.f.em = ALVOS[k].includes(f.em) ? f.em : ALVOS[k][0];
     const te = teste(x.te, o.f.em); if (te) o.te = te;
     if (x.lim === 'rodada' || x.lim === 'luta') o.lim = x.lim;
+    if (ehObj(x.se)) { const se = Cd() ? Cd().linha(x.se, 'item') : x.se; if (se && !(se.k === 'mais' && !o.f.v) && !(se.k === 'dura' && !(o.f.r > 0))) o.se = se; }
     return o;
   }
   const efeitos = l => (Array.isArray(l) ? l : []).map(efeito).filter(Boolean).slice(0, MAX_EF);
@@ -98,7 +101,7 @@
     if (f.k === 'cond') { const c = Rr && (Rr.CONDICOES || []).find(y => y.id === f.c); return 'põe ' + (c ? c.n : f.c) + (f.r ? ' por ' + f.r + (f.r === 1 ? ' rodada' : ' rodadas') : '') + ' ' + quem; }
     return f.t;
   }
-  const texto = e => textoQuando(e) + ': ' + textoFaz(e) + (e.te ? ', ' + textoTeste(e.te) : '') + (e.lim === 'luta' ? ' (1 vez por luta)' : e.lim === 'rodada' ? ' (1 vez por rodada)' : '') + '.';
+  const texto = e => textoQuando(e) + ': ' + textoFaz(e) + (e.te ? ', ' + textoTeste(e.te) : '') + (e.lim === 'luta' ? ' (1 vez por luta)' : e.lim === 'rodada' ? ' (1 vez por rodada)' : '') + '.' + (e.se && Cd() ? ' ' + (e.se.k === 'so' ? 'Só se ' + Cd().quando(e.se) + (e.se.txt ? ': ' + e.se.txt : '') + '.' : Cd().texto(e.se)) : '');
 
   /* O MOTOR: um acontecimento, os itens de quem o viveu e a memória da luta → o que disparou, e a memória nova.
      ev: { q: 'acertar' | 'atingido' | 'luta' | 'turno' | 'vida' | 'inimigo', rodada, de, para (Vida em %, no 'vida'), tipos: […],
@@ -121,8 +124,9 @@
         if (e.q === 'zerar') vale = ev.de > 0 && ev.para <= 0;
       } else if (ev.q === 'inimigo') vale = e.q === 'inimigo' && (!e.ti || (ev.tipos || []).includes(e.ti));
       else vale = e.q === ev.q;
+      const se = e.se && ev.se ? !!ev.se(e.se) : null; if (vale && se === false && e.se.k === 'so') continue;
       if (!vale || (e.lim === 'luta' && a.l) || (e.lim === 'rodada' && a.r != null && a.r === ev.rodada)) continue;
-      out.push({ k, it, e });
+      out.push(se == null ? { k, it, e } : { k, it, e, se });
     }
     return { sai: out, mem: m };
   }

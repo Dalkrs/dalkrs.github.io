@@ -307,7 +307,7 @@ window.FichasHabs = (() => {
     const st = {
       nome: h.nome, desc: h.desc, tipo: h.tipo, cat: h.cat === 'especial' ? 'classe' : h.cat, vin: h.vin || '',      // (lote 381) sem o Especial: a que era especial abre como de classe
       el: h.el || '', td: h.td || '', proib: !!h.proib, man: h.man || 0,
-      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, kv: h.kv || '', ct: h.ct ? JSON.parse(JSON.stringify(h.ct)) : null, cj: h.cj ? JSON.parse(JSON.stringify(h.cj)) : null, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, ic: h.ic || '', an: h.an || '', cor: h.cor || '', ut: h.ut || 0, mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
+      rec: h.rec ? Object.assign({}, h.rec) : null, gat: h.gat || '', nt: (h.nt || []).slice(), nf: h.nf || 0, kv: h.kv || '', ct: h.ct ? JSON.parse(JSON.stringify(h.ct)) : null, cj: h.cj ? JSON.parse(JSON.stringify(h.cj)) : null, req: h.req || '', combo: h.combo ? Object.assign({}, h.combo) : null, se: h.se ? JSON.parse(JSON.stringify(h.se)) : [], ic: h.ic || '', an: h.an || '', cor: h.cor || '', ut: h.ut || 0, mk: h.mk || '', forma: h.forma || '', rasc: !!h.rasc,   // (lote 243; an: lote 246)
       custo: h.custo ? JSON.parse(JSON.stringify(h.custo)) : null,      // (lote 329: o %, e as outras barras)
       ef: new Set(Hh.efeitos(h).map(x => ({ dano: 'dano', cura: 'cura', condicao: 'cond', invocacao: 'inv', transformacao: 'tf', zona: 'zona', mover: 'mover', especial: 'esp', sobrevida: 'sv', armadilha: 'arm', arremesso: 'arr', golpe: 'ge' }[x])).filter(Boolean)),
       m: sp0.m || 'si', al: sp0.al || 6, f: sp0.f || '', r: sp0.r || 1, q: sp0.q || 'i', mx: sp0.mx || 0,
@@ -355,7 +355,7 @@ window.FichasHabs = (() => {
       if (st.ef.has('esp')) s.ex = Object.assign({ k: st.ex.k, t: st.ex.t }, st.ex.k === 'portal' ? { q: st.ex.q, tr: st.ex.tr ? 1 : 0 } : null, st.ex.k === 'polimorfo' ? { nome: st.ex.nome || 'Sapo' } : null, (st.ex.k === 'sussurros' || st.ex.k === 'ventriloquo') && st.ex.txt ? { txt: st.ex.txt } : null);   // (lote 322)
       return { id: h.id, m: h.m, autor: h.autor, nome: st.nome.trim(), desc: st.desc, tipo: st.tipo, cat: st.cat, vin: st.cat === 'especial' ? '' : st.vin, el: st.el || undefined, td: st.td || undefined, proib: st.proib || undefined,
         custo: st.custo && st.custo.b ? H().normCusto(st.custo) : null, sp: s, man: st.custo && st.custo.b && st.man > 0 ? st.man : undefined,
-        kv: st.kv && !st.ct && !st.cj ? st.kv : undefined, nt: st.nt.length && !st.ct && !st.cj ? st.nt.slice() : undefined, ct: st.ct || undefined, cj: st.cj || undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
+        kv: st.kv && !st.ct && !st.cj ? st.kv : undefined, nt: st.nt.length && !st.ct && !st.cj ? st.nt.slice() : undefined, ct: st.ct || undefined, cj: st.cj || undefined, nf: st.nf || undefined, ut: st.ut || undefined, rec: st.rec || undefined, gat: st.tipo === 'Reativo' && st.gat ? st.gat : undefined, req: st.req || undefined, combo: st.combo && (st.combo.c || st.combo.el) ? st.combo : undefined, se: !st.ct && st.se && st.se.length ? st.se : undefined, an: st.an || undefined, cor: st.cor || undefined, mk: st.mk || undefined, forma: !st.ef.has('tf') && st.forma ? st.forma : undefined, ic: st.ic || undefined, rasc: st.rasc || undefined,
         graus: st.graus.map(g => ({ pts: g.pts, txt: g.txt, nome: st.ct ? g.nome : undefined, ct: st.ct ? g.ct : undefined, mais: g.mais, sp: g.sp, c: g.c, tira: g.tira })),
         od: odAberto && (st.od.txt.trim() || Object.keys(st.od.mais).length || Object.keys(st.od.sp).length || st.od.c.length || st.od.tira.length) ? st.od : null };
     }
@@ -682,8 +682,25 @@ window.FichasHabs = (() => {
         + puxaHtml(c);
     }
     /* (lote 527) OS TRUQUES: tudo opcional. Liga um, e só então aparecem as perguntas dele */
-    const TRUQUES = [['sc', 'Sacrifica cartas', 'joga fora uma carta da mão ao sair'], ['dz', 'Faz algo se for descartada', ''], ['se', 'Fica melhor se…', 'última da mão, mesma região, invocação em campo, equipada numa invocação'], ['eq', 'Dá atributos', 'como um equipamento, por um tempo'], ['eco', 'Eco', 'repete a carta de antes, mais fraca'], ['gu', 'Dá para guardar', 'fica fora da mão até a outra rodada'], ['sq', 'Segura equipamentos', 'uma invocação que usa as cartas de equipamento']];
-    function truque(k) { const c = st.ct; if (c[k]) delete c[k]; else c[k] = { sc: 1, dz: { px: 1 }, se: [{ s: 'ultima', k: 'tier', n: 1 }], eq: { a: { FOR: 1 }, t: 0 }, eco: 1, gu: 1, sq: { d: 1 } }[k]; }
+    /* (lote 550) "FICA MELHOR SE…": a mesma lista da carta, da habilidade e do item. Primeiro o assunto, depois a condição, e só então
+       o que melhora. Uma pergunta de cada vez */
+    const Cd = window.TC.condicoes; let seGr = '';
+    const seL = () => (st.ct ? st.ct.se || [] : st.se || []), sePoe = l => { if (st.ct) { if (l.length || st.ct.se) st.ct.se = l; } else st.se = l; }, seTp = () => (st.ct ? 'carta' : 'hab');
+    const seCabe = (s, l) => l.filter(y => y.s === s).length < (/^(equip|livre|alvoc)$/.test(s) ? 2 : 1) && (s !== 'equip' || (st.ct && st.ct.eq));
+    const seGanhos = y => Cd.GANHOS.filter(([k]) => y.k === k || (Cd.serve(y.s, k, seTp()) && (k !== 'sacr' || (st.ct && st.ct.sc)) && (k !== 'uso' || (st.ct ? st.ct.eq && st.ct.eq.us : st.rec))));
+    const selCond = (attr, v, vazio) => `<select class="inm" ${attr}><option value="">${vazio}</option>${Hh.CONDS.map(([c, n]) => `<option value="${c}"${v === c ? ' selected' : ''}>${e(n)}</option>`).join('')}</select>`;
+    function seHtml() {
+      const l = seL(), T = seTp(), UN = { tier: 'tier a mais', puxa: 'cartas', custo: 'a menos', alvo: 'a mais', dura: 'rodadas a mais' };
+      return l.map((y, i) => `<div class="wz-cond se-l"><b>${e((Cd.SES.find(z => z[0] === y.s) || [])[1])}</b><button type="button" class="mini danger" data-wz="sex" data-v="${i}" aria-label="Tirar">×</button>
+          ${y.s === 'vidab' || y.s === 'alvob' ? `<div class="wz-chips">${[25, 50, 75].map(n => card('sep' + i, String(n), n + '% ou menos', '', (y.p || 50) === n)).join('')}</div>` : ''}${y.s === 'perto' ? `<div class="wz-chips">${[2, 3, 4, 5].map(n => card('sem' + i, String(n), n + ' ou mais', '', (y.m || 3) === n)).join('')}</div>` : ''}
+          ${y.s === 'alvoc' ? `<label class="wz-rot">Qual condição?${selCond(`data-sec="${i}"`, y.c || '', 'Qualquer uma')}</label>` : ''}${y.s === 'livre' ? `<input data-seq="${i}" maxlength="80" value="${e(y.q || '')}" placeholder="Se… (ex.: o alvo mentiu para você)" autocomplete="off">` : ''}
+          <span class="wz-rot">Então ela…</span><div class="wz-chips">${seGanhos(y).map(([k, n]) => card('sek' + i, k, n, '', y.k === k)).join('')}</div>${UN[y.k] ? `<div class="wz-linha">${passoNum('sen' + i, y.n || 1, 1, 3, UN[y.k])}</div>` : ''}
+          ${y.k === 'cond' ? `<div class="wz-linha"><label class="wz-rot">Qual ela põe?${selCond(`data-seg="${i}"`, y.g || '', 'Escolha…')}</label>${passoNum('ser' + i, y.r == null ? 1 : y.r, 0, 20, 'rodadas (0 = até tirar)')}</div>` : ''}
+          <input data-ctse="${i}" maxlength="160" value="${e(y.txt || '')}" placeholder="${y.k === 'txt' ? 'O que acontece?' : 'Mais alguma coisa? (opcional)'}" autocomplete="off"></div>`).join('')
+        + (l.length < Cd.MAX ? `<span class="wz-rot">${l.length ? 'Mais um caso' : 'Depende do quê?'}</span><div class="wz-chips">${Cd.GRUPOS.filter(([g]) => Cd.ses(T).some(z => z[2] === g)).map(([g, n]) => card('segr', g, n, '', seGr === g)).join('')}</div>${seGr ? `<div class="wz-chips se-op">${Cd.ses(T).filter(z => z[2] === seGr && seCabe(z[0], l)).map(([k, n, , d]) => card('seadd', k, n, d, false)).join('') || '<p class="hint">Aqui não há mais nada que sirva para ela.</p>'}</div>` : ''}` : '<p class="hint">Já são três. Tire uma para pôr outra.</p>');
+    }
+    const TRUQUES = [['sc', 'Sacrifica cartas', 'joga fora uma carta da mão ao sair'], ['dz', 'Faz algo se for descartada', ''], ['se', 'Fica melhor se…', 'pouca Vida, alvo sozinho, invocação em campo…'], ['eq', 'Dá atributos', 'como um equipamento, por um tempo'], ['eco', 'Eco', 'repete a carta de antes, mais fraca'], ['gu', 'Dá para guardar', 'fica fora da mão até a outra rodada'], ['sq', 'Segura equipamentos', 'uma invocação que usa as cartas de equipamento']];
+    function truque(k) { const c = st.ct; if (c[k]) delete c[k]; else c[k] = { sc: 1, dz: { px: 1 }, se: [], eq: { a: { FOR: 1 }, t: 0 }, eco: 1, gu: 1, sq: { d: 1 } }[k]; }
     function truquesHtml() {
       const c = st.ct, sub = (k, h) => (c[k] ? `<div class="wz-sub" data-truque="${k}">${h}</div>` : '');
       return pergunta('Em alguém, tem teste?', 'O teste é o confronto: quem lança contra o alvo.') + `<div class="wz-chips">${card('cttt', '', 'Pergunta na hora', 'quem joga escolhe', !c.tt)}${card('cttt', 's', 'Sempre com teste', '', c.tt === 's')}${card('cttt', 'n', 'Acerta direto', 'sem teste', c.tt === 'n')}</div>`
@@ -692,9 +709,7 @@ window.FichasHabs = (() => {
         + sub('sc', `<span class="wz-rot">Quantas cartas da mão ela sacrifica?</span><div class="wz-chips">${[1, 2, 3].map(n => card('ctsc', String(n), String(n), '', c.sc === n)).join('')}</div><p class="hint">Quem joga escolhe qual vai.</p>`)
         + sub('dz', `<span class="wz-rot">Quando é descartada, ela…</span><div class="wz-chips">${[0, 1, 2, 3].map(n => card('dzpx', String(n), n ? 'Puxa ' + n : 'Não puxa', '', ((c.dz || {}).px || 0) === n)).join('')}</div><div class="wz-linha">${passoNum('dzmn', (c.dz || {}).mn || 0, 0, 20, 'de Mana que volta', 'nada')}</div>
             <textarea class="wz-desc" rows="2" data-ctdz maxlength="200" placeholder="Outra coisa, com as suas palavras (opcional)">${e((c.dz || {}).txt || '')}</textarea>`)
-        + sub('se', (c.se || []).map((y, i) => `<div class="wz-cond"><b>${e((Ca.SES.find(z => z[0] === y.s) || [])[1])}</b><button type="button" class="mini danger" data-wz="sex" data-v="${i}" aria-label="Tirar">×</button>
-            <div class="wz-chips">${Ca.GANHOS.filter(([k]) => (y.s !== 'equip' || k !== 'tier') && (k !== 'sacr' || c.sc || y.k === k)).map(([k, n]) => card('sek' + i, k, n, '', y.k === k)).join('')}</div>${y.k === 'txt' || y.k === 'sacr' ? '' : `<div class="wz-linha">${passoNum('sen' + i, y.n || 1, 1, 3, { tier: 'tier a mais', puxa: 'cartas', custo: 'a menos' }[y.k])}</div>`}
-            <input data-ctse="${i}" maxlength="160" value="${e(y.txt || '')}" placeholder="${y.k === 'txt' ? 'O que acontece?' : 'Mais alguma coisa? (opcional)'}" autocomplete="off"></div>`).join('') + ((c.se || []).length < 3 ? `<span class="wz-rot">Mais um caso</span><div class="wz-chips">${Ca.SES.filter(z => (c.se || []).filter(y => y.s === z[0]).length < (z[0] === 'equip' ? 2 : 1) && (z[0] !== 'equip' || c.eq)).map(([k, n]) => card('seadd', k, n, '', false)).join('')}</div>` : ''))
+        + sub('se', seHtml())
         + sub('eq', `<div class="wz-chips">${card('cteqp', '', 'Número fixo', 'ex.: +3 de Força', !(c.eq || {}).p)}${card('cteqp', '1', 'Porcentagem', 'ex.: 20% a mais do que a pessoa já tem', !!(c.eq || {}).p)}</div><span class="wz-rot">${(c.eq || {}).p ? 'Quantos % de cada atributo?' : 'Quanto de cada atributo?'}</span><div class="ct-eq">${Ca.ATRS.map(([k, n]) => passoNum('eq' + k, ((c.eq || {}).a || {})[k] || 0, -99, 999, n + ((c.eq || {}).p ? ' (%)' : ''))).join('')}</div>${(c.eq || {}).p && Object.keys(c.eq.a).length ? `<span class="wz-rot">E se a pessoa não tiver o atributo? Dá um número fixo. (Em branco, o mestre é avisado na hora.)</span><div class="ct-eq">${Ca.ATRS.filter(([k]) => c.eq.a[k]).map(([k, n]) => passoNum('ef' + k, (c.eq.f || {})[k] || 0, -99, 999, n, '0')).join('')}</div>` : ''}<div class="wz-linha">${passoNum('eqt', (c.eq || {}).t || 0, 0, 20, 'Quantas rodadas dura? (0 = até o combate ou a invocação acabar)')}</div>
             <span class="wz-rot">Ela quebra depois de usar?</span><div class="wz-chips">${[['0', 'Não', 'fica até acabar o tempo'], ['1', '1 uso', 'usou, quebrou'], ['2', '2 usos', ''], ['3', '3 usos', '']].map(([v, n, d]) => card('cteus', v, n, d, String((c.eq || {}).us || 0) === v)).join('')}</div>
             ${(c.eq || {}).us ? `<span class="wz-rot">O que gasta um uso?</span><p class="hint">Se a arma tem habilidades, escreva aqui: usar uma delas gasta um uso. Sem nenhuma, gasta quando a pessoa ataca com uma arma.</p>` + (c.eq.hb || []).map((y, i) => `<div class="wz-cond"><b>Habilidade ${i + 1}</b><button type="button" class="mini danger" data-wz="ehx" data-v="${i}" aria-label="Tirar">×</button>
@@ -750,8 +765,7 @@ window.FichasHabs = (() => {
         im.parentElement.firstChild.textContent = 'Enviando…'; const g = st.graus[+im.dataset.rimg]; try { g.ct = Object.assign({}, g.ct, { img: await FichasExtras.guardarImagem(a) }); } catch (er) { aviso((er && er.message) || 'Não deu para usar esta imagem.'); } pintar();
       }; });
       Ca.hidratar(corpo);
-      const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; }; const dz = q(corpo, '[data-ctdz]'); if (dz) dz.oninput = () => { st.ct.dz.txt = dz.value; }; qa(corpo, '[data-ehn]').forEach(i => { i.oninput = () => { st.ct.eq.hb[+i.dataset.ehn].n = i.value; }; }); qa(corpo, '[data-ehd]').forEach(i => { i.oninput = () => { st.ct.eq.hb[+i.dataset.ehd].d = i.value; }; }); qa(corpo, '[data-ctse]').forEach(i => { i.oninput = () => { st.ct.se[+i.dataset.ctse].txt = i.value; }; });
-      const x = q(corpo, '[data-ctimgx]'); if (x) x.onclick = () => { delete st.ct.img; pintar(); };
+      const t = q(corpo, '[data-ctinvt]'); if (t) t.oninput = () => { st.ct.inv.txt = t.value; }; const dz = q(corpo, '[data-ctdz]'); if (dz) dz.oninput = () => { st.ct.dz.txt = dz.value; }; qa(corpo, '[data-ehn]').forEach(i => { i.oninput = () => { st.ct.eq.hb[+i.dataset.ehn].n = i.value; }; }); qa(corpo, '[data-ehd]').forEach(i => { i.oninput = () => { st.ct.eq.hb[+i.dataset.ehd].d = i.value; }; }); const x = q(corpo, '[data-ctimgx]'); if (x) x.onclick = () => { delete st.ct.img; pintar(); };
       const im = q(corpo, '[data-ctimg]'); if (im) im.onchange = async () => {
         const a = im.files && im.files[0]; if (!a) return; if (!/^image\/(png|jpeg|webp)$/.test(a.type || '')) { aviso('Escolha uma imagem PNG, JPG ou WebP.'); return; }
         im.parentElement.firstChild.textContent = 'Enviando…'; try { st.ct.img = await FichasExtras.guardarImagem(a); } catch (er) { aviso((er && er.message) || 'Não deu para usar esta imagem.'); } pintar();
@@ -900,6 +914,7 @@ window.FichasHabs = (() => {
           + `<div class="wz-chips">${card('rec', '', 'Sem limite', '', !st.rec)}${(Hh.RECARGAS || []).map(([r, n]) => card('rec', r, n, '', !!st.rec && st.rec.k === r)).join('')}</div>`
           + (st.rec ? `<div class="wz-linha">${passoNum('recn', st.rec.n, 1, 20, st.rec.k === 'turnos' ? 'turnos de espera' : 'vezes')}</div>`
             + (st.rec.k === 'descanso' ? `<div class="wz-chips">${card('recd', 'curto', 'Volta no descanso curto', '', st.rec.d === 'curto')}${card('recd', 'longo', 'Volta no descanso longo', '', st.rec.d !== 'curto')}</div>` : '') : '')
+          + (st.ct ? '' : `<details class="wz-det" data-sedet${st.se.length || seGr ? ' open' : ''}><summary>Fica melhor se… (opcional)</summary><p class="hint">Ex.: se o alvo estiver com pouca Vida, ela fica mais forte. O site confere sozinho.</p>${seHtml()}</details>`)
           + regrasExtras();
       if (k === 'graus') {
         const GR = st.ct ? Ca.RAR : Hh.GRAUS;      // (lote 526) a carta sobe de raridade
@@ -1051,7 +1066,8 @@ window.FichasHabs = (() => {
       if ((mt = /^ef(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM)$/.exec(k))) return [() => ((st.ct.eq || {}).f || {})[mt[1]] || 0, n => { const f = (st.ct.eq.f = st.ct.eq.f || {}); if (n) f[mt[1]] = n; else delete f[mt[1]]; }, -99, 999];
       if (k === 'eqt') return [() => (st.ct.eq && st.ct.eq.t) || 0, n => { (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).t = n; }, 0, 20];
       if (k === 'dzmn') return [() => (st.ct.dz && st.ct.dz.mn) || 0, n => { st.ct.dz.mn = n; }, 0, 20];
-      if ((mt = /^sen(\d)$/.exec(k))) return [() => (st.ct.se[+mt[1]] || {}).n || 1, n => { st.ct.se[+mt[1]].n = n; }, 1, 3];
+      if ((mt = /^sen(\d)$/.exec(k))) return [() => (seL()[+mt[1]] || {}).n || 1, n => { seL()[+mt[1]].n = n; }, 1, 3];
+      if ((mt = /^ser(\d)$/.exec(k))) return [() => { const y = seL()[+mt[1]]; return y && y.r != null ? y.r : 1; }, n => { seL()[+mt[1]].r = n; }, 0, 20];
       if ((mt = /^gp(\d)$/.exec(k))) { const i = +mt[1]; return [() => st.graus[i].pts, n => { st.graus[i].pts = n; }, i ? st.graus[i - 1].pts + 1 : 1, 100000]; }
       if ((mt = /^g(\d)(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.graus[+mt[1]].mais, c = mt[2]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
       if ((mt = /^o(d|cu|al|r|custo|n|iv|id|it|zr|sv|ap|av|ke|kr)$/.exec(k))) { const g = st.od.mais, c = mt[1]; return [() => g[c] || 0, n => { if (n) g[c] = n; else delete g[c]; }, MAIS_MIN[c] || 0, MAIS_MAX[c] || 99]; }
@@ -1064,6 +1080,8 @@ window.FichasHabs = (() => {
     function ligarTela() {
       const corpo = v('[data-wzcorpo]');
       ligarCarta(corpo);
+      qa(corpo, '[data-ctse]').forEach(i => { i.oninput = () => { seL()[+i.dataset.ctse].txt = i.value; pintarLado(); }; }); qa(corpo, '[data-seq]').forEach(i => { i.oninput = () => { seL()[+i.dataset.seq].q = i.value; pintarLado(); }; });      // (lote 550)
+      qa(corpo, '[data-sec]').forEach(i => { i.onchange = () => { seL()[+i.dataset.sec].c = i.value; pintar(); }; }); qa(corpo, '[data-seg]').forEach(i => { i.onchange = () => { seL()[+i.dataset.seg].g = i.value; pintar(); }; });
       qa(corpo, '[data-wz]').forEach(b => b.onclick = () => {
         const g = b.dataset.wz, val = b.dataset.v, sel = `[data-wz="${g}"][data-v="${CSS.escape(val)}"]`;
         if (g === 'ctsqd') st.ct.sq.d = +val; else if (g === 'ctsqs') { if (val) st.ct.sq.ss = 1; else delete st.ct.sq.ss; }      // (lote 544)
@@ -1076,7 +1094,7 @@ window.FichasHabs = (() => {
         else if (g === 'cteqp') { const q = st.ct.eq; if (!!q.p !== (val === '1')) { for (const k in q.a) q.a[k] = val === '1' ? Math.max(-90, Math.min(500, q.a[k] * 10)) : Math.sign(q.a[k]) * Math.max(1, Math.round(Math.abs(q.a[k]) / 10)); if (val === '1') q.p = 1; else { delete q.p; delete q.f; } } }
         else if (g === 'ctsb') { st.ct.sb = val; delete st.ct.img; } else if (g === 'ctnp') st.ct.np = val; else if (g === 'ctpx') (st.ct || st.cj).px = +val;
         else if (g === 'ctinv') { if (val === '1') st.ct.inv = st.ct.inv || { ch: 25, d: 0 }; else delete st.ct.inv; } else if (g === 'cttp') { if (val) st.ct.tp = val; else delete st.ct.tp; } else if (g === 'ctg') st.ctg = val; else if (g === 'cttt') { if (val) st.ct.tt = val; else delete st.ct.tt; } else if (g === 'cttq') truque(val);      // (lote 527)
-        else if (g === 'ctsc') st.ct.sc = +val; else if (g === 'dzpx') st.ct.dz.px = +val; else if (g === 'seadd') st.ct.se = (st.ct.se || []).concat([{ s: val, k: val === 'equip' ? 'custo' : 'tier', n: 1 }]).slice(0, 3); else if (g === 'sex') st.ct.se.splice(+val, 1); else if (/^sek\d$/.test(g)) st.ct.se[+g[3]].k = val;
+        else if (g === 'ctsc') st.ct.sc = +val; else if (g === 'dzpx') st.ct.dz.px = +val; else if (g === 'segr') seGr = seGr === val ? '' : val; else if (g === 'seadd') { sePoe(seL().concat([{ s: val, k: ['tier', 'custo', 'txt'].find(k => Cd.serve(val, k, seTp())), n: 1 }]).slice(0, Cd.MAX)); seGr = ''; } else if (g === 'sex') { const l = seL().slice(); l.splice(+val, 1); sePoe(l); } else if (/^sek\d$/.test(g)) { const y = seL()[+g[3]]; y.k = val; if (!y.n) y.n = 1; } else if (/^sep\d$/.test(g)) seL()[+g[3]].p = +val; else if (/^sem\d$/.test(g)) seL()[+g[3]].m = +val;
         else if (g === 'ctief') { if (val === '1') { if (!st.ct.inv.ef) return montarInv(); } else delete st.ct.inv.ef; } else if (g === 'ctiefm') return montarInv();
         else if (g === 'cjv') st.cjv = val; else if (g === 'cjn' && st.cj.l.length < 4) st.cj.l.push(Ca.normCasa({ k: 'n', np: val })); else if (g === 'cjt' && st.cj.l.length < 4) st.cj.l.push(Ca.normCasa({ k: 't', tp: val }));
         else if (g === 'ctd') st.ct.inv.d = +val; else if (g === 'ctq') { if (val) st.ct.inv.q = val; else delete st.ct.inv.q; }
@@ -1269,6 +1287,8 @@ window.FichasHabs = (() => {
       if (rascunho !== true) st.rasc = false;            // (lote 243) terminar pelo "Criar" tira a marca de rascunho
       const x = ler();
       if (!x.nome) { irPasso(0); return; }
+      // (lote 550) uma condição pela metade não some calada
+      if (!st.rasc && seL().some(y => !Cd.linha(y, seTp()))) { const p = PS.findIndex(y => y[0] === (st.ct ? 'truques' : 'custo')); if (p >= 0) irPasso(p); const er = v('[data-herro]'); er.textContent = 'Falta completar uma condição do “Fica melhor se…”, ou tire ela no ×.'; er.hidden = false; return; }
       if (x.cj && x.cj.l.length < 2 && !st.rasc) { irPasso(PS.findIndex(y => y[0] === 'combo')); const er = v('[data-herro]'); er.textContent = 'Escolha pelo menos 2 cartas.'; er.hidden = false; return; }
       if (!x.autor) x.autor = mestra() ? 'mestre' : 'jogador';
       const novo = Hh.norm(x);

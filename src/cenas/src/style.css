@@ -1338,6 +1338,9 @@ button.hud-tira:not(.hud-c) .hud-x { left: 0; }
 .pb-hab-trava { display: block; flex-basis: 100%; font-size: 11px; font-weight: 500; opacity: .95; color: #ffcf8a; margin-top: 2px; text-align: left; }
 .pb-hab.off .pb-hab-trava { opacity: 1; }
 .ha-combo { color: #ffd27a; font-weight: 700; font-size: 12.5px; }
+/* (lote 550) "Fica melhor se…" */
+.ha-se { margin: 0 0 10px; padding: 8px 12px; border-left: 4px solid #ffd85a; background: rgba(255,216,90,.1); } .ha-se b { color: #ffd85a; } .ha-se p { margin: 3px 0 0; font-size: 15px; line-height: 1.35; }
+.ifx-t p.ifx-se { color: #ffd85a; }
 .rq-hab { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .rq-hab button { text-align: left; }
 .pb-hab-cor { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, transparent); box-shadow: inset 3px 0 0 var(--hc); }

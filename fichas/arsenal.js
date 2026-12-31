@@ -211,6 +211,16 @@ window.FichasArsenal = (() => {
     const campos = () => { const pri = { arma: ['FOR', 'DES', 'CAN', 'AGI', 'VIT'], armadura: ['DFF', 'DFM', 'ESQ', 'VIT'], bota: ['ESQ', 'AGI', 'FUR'], escudo: ['BLQ', 'DFF', 'DFM'] }[st.peca] || ['FOR', 'DES', 'CAN', 'AGI', 'VIT'], ks = CHAVES().filter(k => pri.includes(k) || +st.bonus[k]).concat(dano === 'dp' && st.peca === 'arma' ? ['DP'] : []);
       const cx = k => `<label class="fj-n"><span>${k === 'DP' ? 'Dano fixo' : e(k)}</span><button type="button" data-fjm="${k}" data-d="-1" aria-label="Menos ${k}">−</button><input type="number" class="inm" data-fjb="${k}" value="${k === 'DP' ? +st.dp || 0 : +st.bonus[k] || 0}"><button type="button" data-fjm="${k}" data-d="1" aria-label="Mais ${k}">+</button></label>`, outros = CHAVES().filter(k => !ks.includes(k));
       return `<div class="fj-ns">${ks.map(cx).join('')}</div>${outros.length ? `<label class="wz-rot">Somar em outra coisa <select class="inm" data-fjout><option value="">Escolha…</option>${outros.map(k => `<option>${e(k)}</option>`).join('')}</select></label>` : ''}`; };
+    /* (lote 550) "Fica melhor se…": a mesma lista das cartas e das habilidades. Uma por efeito */
+    let seGr = ''; const pronto = () => { const x = Aa.efeito(ed); return !!x && (!ed.se || !!x.se); };
+    function seEf(ch) {
+      const D = TC.condicoes, y = ed.se, f = ed.f, sel = v => `<select class="inm" data-fjsc><option value="">Qualquer uma</option>${(Rr.CONDICOES || []).map(c => `<option value="${e(c.id)}"${v === c.id ? ' selected' : ''}>${e(c.n)}</option>`).join('')}</select>`;
+      if (!y) return `<span class="wz-rot">Depende de mais alguma coisa? (opcional)</span><div class="wz-chips">${D.GRUPOS.filter(([g]) => g !== 'carta').map(([g, n]) => ch('esg', g, n, '', seGr === g)).join('')}</div>${seGr ? `<div class="wz-chips se-op">${D.ses('item').filter(z => z[2] === seGr).map(([k, n, , d]) => ch('esa', k, n, d, false)).join('')}</div>` : ''}`;
+      return `<div class="wz-cond se-l"><b>${e((D.SES.find(z => z[0] === y.s) || [])[1])}</b><button type="button" class="mini danger" data-fj="esx" data-v="1" aria-label="Tirar">×</button>
+        ${y.s === 'vidab' || y.s === 'alvob' ? `<div class="wz-chips">${[25, 50, 75].map(n => ch('esp', n, n + '% ou menos', '', y.p === n)).join('')}</div>` : ''}${y.s === 'perto' ? `<div class="wz-chips">${[2, 3, 4, 5].map(n => ch('esm', n, n + ' ou mais', '', y.m === n)).join('')}</div>` : ''}${y.s === 'alvoc' ? `<label class="wz-rot">Qual condição?${sel(y.c || '')}</label>` : ''}${y.s === 'livre' ? `<input class="inm wz-nome" data-fjsq maxlength="80" value="${e(y.q || '')}" placeholder="Se…">` : ''}
+        <span class="wz-rot">Então…</span><div class="wz-chips">${D.GANHOS_ITEM.filter(([k]) => (k !== 'mais' || ['dano', 'cura', 'sob'].includes(f.k)) && (k !== 'dura' || (f.k === 'cond' && +f.r > 0))).map(([k, n]) => ch('esk', k, n, '', y.k === k)).join('')}</div>
+        ${y.k === 'mais' ? `<label class="wz-rot">Soma mais quanto?<input class="inm" data-fjsv maxlength="12" value="${e(y.v || '')}" placeholder="2 ou 1d6"></label>` : ''}${y.k === 'dura' ? `<div class="wz-chips">${[1, 2, 3].map(n => ch('esn', n, '+' + n + (n === 1 ? ' rodada' : ' rodadas'), '', (y.n || 1) === n)).join('')}</div>` : ''}${y.k === 'txt' ? `<label class="wz-rot">O que acontece?<input class="inm wz-nome" data-fjst maxlength="160" value="${e(y.txt || '')}"></label>` : ''}</div>`;
+    }
     function editorEf() {
       const f = ed.f, el = Object.entries(Rr.ELEM_INFO).filter(([k]) => Rr.ELEM_DANO.includes(k)), ch = (g, v, n, d, on) => card(g, v, n, d, on);
       return `<div class="fj-novo">${perg('Quando acontece?')}<div class="wz-cards">${Aa.QUANDO.map(([k, n, d]) => ch('eq', k, n, d, ed.q === k)).join('')}</div>
@@ -225,7 +235,8 @@ window.FichasArsenal = (() => {
           <span class="wz-rot">Precisa rolar alguma coisa antes?</span><div class="wz-chips">${Aa.TESTE.filter(([k]) => k !== 'disputa' || (f.em || Aa.ALVOS[f.k][0]) === 'alvo').map(([k, n]) => ch('ete', k, n, '', ((ed.te || {}).k || '') === k)).join('')}</div>
           ${ed.te && ed.te.k === 'dado' ? `<div class="wz-chips">${[6, 10, 12, 20, 100].map(n => ch('etd', n, '1d' + n, '', ed.te.d === n)).join('')}</div>` : ''}${ed.te && ed.te.k !== 'dado' ? `<div class="wz-chips">${Aa.ATR_TE.map(a => ch('eta', a, a, '', ed.te.a === a)).join('')}</div>` : ''}${ed.te && ed.te.k !== 'disputa' ? `<label class="wz-rot">Dá certo tirando quanto, ou mais?<input type="number" class="inm" min="1" max="9999" data-fjtn value="${ed.te.n}"></label>` : ''}
           <span class="wz-rot">Quantas vezes?</span><div class="wz-chips">${Aa.LIM.map(([k, n]) => ch('elim', k, n, '', (ed.lim || '') === k)).join('')}</div>` : ''}
-        <div class="modalacts"><button type="button" data-fjenao>Desistir</button><button type="button" class="primary" data-fjesim ${Aa.efeito(ed) ? '' : 'disabled'}>Pôr este efeito</button></div></div>`;
+        ${f.k ? seEf(ch) : ''}
+        <div class="modalacts"><button type="button" data-fjenao>Desistir</button><button type="button" class="primary" data-fjesim ${pronto() ? '' : 'disabled'}>Pôr este efeito</button></div></div>`;
     }
     function lado() { const it = pronta(), x = falta(); q(m, '.fj-lado').innerHTML = (st.peca ? cartao(Object.assign({}, it, { nome: st.nome || 'Sem nome ainda' })) : '<p class="wz-ajuda">A peça aparece aqui.</p>') + (x ? `<button type="button" class="fj-falta" data-fjir="${x[0]}">${x[1]}</button>` : '<div class="fj-ok">Pronta para guardar</div>'); const b = q(m, '[data-fjir]'); if (b) b.onclick = () => { passo = PASSOS.findIndex(p => p[0] === b.dataset.fjir); tela(); }; q(m, '[data-fg]').disabled = !!x; }
     function tela(manter) {
@@ -233,7 +244,7 @@ window.FichasArsenal = (() => {
       c.innerHTML = T[PASSOS[passo][0]](); c.scrollTop = manter ? y : 0; q(m, '[data-fv]').disabled = !passo; const ult = passo === PASSOS.length - 1; q(m, '[data-fa]').textContent = ult ? (o.dar ? 'Guardar e dar a ' + nomePc(o.pc).split(' ')[0] : 'Guardar') : 'Avançar'; q(m, '[data-fg]').hidden = ult; lado();
       if (PASSOS[passo][0] === 'nome' && !manter) { const n = q(m, '[data-fjnome]'); if (n) n.focus(); }
     }
-    const conf = () => { const b = q(m, '[data-fjesim]'); if (b) b.disabled = !Aa.efeito(ed); };
+    const conf = () => { const b = q(m, '[data-fjesim]'); if (b) b.disabled = !pronto(); };
     m.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || !m.contains(b)) return; const d = b.dataset, v = d.v;
       if (d.fjp != null) { passo = +d.fjp; ed = null; return tela(); }
@@ -245,6 +256,7 @@ window.FichasArsenal = (() => {
         if (d.fj === 'faixa') { st.faixa = +v; recontar(); } if (d.fj === 'mat') { if (v) st.mat = +v; else delete st.mat; } if (d.fj === 'dano') { dano = v; auto = true; recontar(); } if (d.fj === 'estilo') { estilo = v; auto = true; recontar(); }
         if (d.fj === 'rel') { if (st.reliquia) delete st.reliquia; else st.reliquia = true; } if (d.fj === 'cl') st.cl = st.cl.includes(v) ? st.cl.filter(x => x !== v) : st.cl.concat([v]); if (d.fj === 'ars') noArs = v === '1';
         if (d.fj === 'eq') { ed.q = v; if (v !== 'mesmo') delete ed.g; if (v === 'cada' || v === 'mesmo') ed.n = 3; else if (v === 'vida') ed.n = 25; else delete ed.n; if (v !== 'inimigo') delete ed.ti; } if (d.fj === 'en') ed.n = +v; if (d.fj === 'eg') { if (v) ed.g = 1; else delete ed.g; } if (d.fj === 'eti') ed.ti = v; if (d.fj === 'ek') ed.f = { k: v, v: ed.f.v, em: null }; if (d.fj === 'eel') ed.f.el = v; if (d.fj === 'eem') ed.f.em = v; if (d.fj === 'elim') ed.lim = v; if (d.fj === 'ete') ed.te = v === 'dado' ? { k: v, d: 20, n: 13 } : v ? { k: v, a: (ed.te && ed.te.a) || 'CAN', n: 15 } : null; if (d.fj === 'etd') { ed.te.d = +v; ed.te.n = Math.ceil(+v / 2) + 1; } if (d.fj === 'eta') ed.te.a = v;
+        if (d.fj === 'esg') seGr = seGr === v ? '' : v; if (d.fj === 'esa') { ed.se = { s: v, k: 'so', p: 50, m: 3, n: 1 }; seGr = ''; } if (d.fj === 'esx') delete ed.se; if (d.fj === 'esp') ed.se.p = +v; if (d.fj === 'esm') ed.se.m = +v; if (d.fj === 'esk') ed.se.k = v; if (d.fj === 'esn') ed.se.n = +v;      // (lote 550)
         return tela(true);
       }
       if (d.fjm) { auto = false; if (d.fjm === 'DP') st.dp = Math.max(0, (+st.dp || 0) + +d.d); else st.bonus[d.fjm] = (+st.bonus[d.fjm] || 0) + +d.d; return tela(true); }
@@ -256,10 +268,10 @@ window.FichasArsenal = (() => {
     });
     function porEf() { const x = Aa.efeito(ed); if (!x) return; if (ed._i != null) st.ef[ed._i] = x; else st.ef.push(x); ed = null; }
     m.addEventListener('input', ev => {
-      const t = ev.target, d = t.dataset; if (d.fjnome != null) st.nome = t.value; if (d.fjtxt != null) st.efeito = t.value; if (d.fjv != null) ed.f.v = t.value; if (d.fjr != null) ed.f.r = +t.value; if (d.fjtn != null) ed.te.n = +t.value; if (d.fjt != null) ed.f.t = t.value;
+      const t = ev.target, d = t.dataset; if (d.fjnome != null) st.nome = t.value; if (d.fjtxt != null) st.efeito = t.value; if (d.fjv != null) ed.f.v = t.value; if (d.fjr != null) ed.f.r = +t.value; if (d.fjtn != null) ed.te.n = +t.value; if (d.fjt != null) ed.f.t = t.value; if (d.fjsq != null) ed.se.q = t.value; if (d.fjsv != null) ed.se.v = t.value; if (d.fjst != null) ed.se.txt = t.value;
       if (d.fjb) { auto = false; if (d.fjb === 'DP') st.dp = +t.value || 0; else st.bonus[d.fjb] = +t.value || 0; const s = Aa.semaforo(pronta()), z = q(m, '.fj-luz'); if (z) { z.className = 'fj-luz s-' + s.s; z.textContent = s.t; } } conf(); lado();
     });
-    m.addEventListener('change', ev => { const t = ev.target, d = t.dataset; if (d.fjc != null) { ed.f.c = t.value; conf(); } if (d.fjout != null && t.value) { auto = false; st.bonus[t.value] = 1; tela(true); } });
+    m.addEventListener('change', ev => { const t = ev.target, d = t.dataset; if (d.fjc != null) { ed.f.c = t.value; conf(); } if (d.fjsc != null) { ed.se.c = t.value; conf(); } if (d.fjout != null && t.value) { auto = false; st.bonus[t.value] = 1; tela(true); } });
     function fim() {
       const x = falta(); if (x) { passo = PASSOS.findIndex(p => p[0] === x[0]); return tela(); }
       const it = pronta(); fechar();

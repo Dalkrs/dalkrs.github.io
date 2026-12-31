@@ -118,17 +118,18 @@ const HabAcao = (() => {
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
     if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)
+    if (h.se && h.se.length) { if (Condic.pergunta(t, h, h2 => { if (!comecar(ator, t, b, h2, fazer)) fazer(); })) { cancelar(true); return true; } Condic.prepara(t, h, b); }      // (lote 550) "Fica melhor se…"
     { const kv = Vento.daHab(t, h); if (kv === 'falta') return true; if (kv) { cancelar(true); fazer(); planejar({ de: t, h, sp: forteDe(sp, kv.kf), x: kv.x, y: kv.y, alvo: null, fixo: kv }); return true; } }      // (lote 542) a habilidade que pede uma forma: quem ela pega vem do caminho
     if (sp.ge && GolpeEsp.daFicha(t, h, sp, fazer)) { if (mira) cancelar(true); return true; }      // (lote 461) solta um golpe especial
     if (sp.arr) { cancelar(true); return Arremesso.daFicha(t, h, sp, fazer); }      // (lote 441) arranca algo do cenário e arremessa
     if (sp.m === 'alvo' || sp.m === 'ponto') {
       cancelar(true);
-      mira = { ator, tok: t.id, h, sp, fazer, p: null };
+      mira = { ator, tok: t.id, h, sp, fazer, p: null, b };
 passos();
       Render.request();
       return true;
     }
-    const [x, y] = centro(t, sc), vai = h2 => { fazer(); planejar({ de: t, h: h2, sp, x, y, alvo: null }); };
+    const [x, y] = centro(t, sc), vai = h2 => { const q = Condic.aplica(t, h2, sp, h2.se ? dentro(areaDe(sp, t, x, y, sc), sc, t, sp) : [], b); fazer(); planejar({ de: t, h: q.h, sp: q.sp, x, y, alvo: null }); };
     comTeste(h, sp, h.ctt ? dentro(areaDe(sp, t, x, y, sc), sc, t, sp) : [], t, vai);
     return true;
   }
@@ -164,7 +165,7 @@ passos();
       if (!alvo && sp.tg) {      // (lote 461) o alvo é o cenário
         const pc = cenarioEm(sc, p) || (sp.tg === 'l' ? { chao: true, x: p.x, y: p.y, r: 0 } : null); if (!pc) { UI.toast('Aqui não há nada para acertar. Clique numa árvore, pilar, pedra, objeto, parede ou casa.', { key: 'hab-mira' }); return true; }
         if (sp.al > 0 && Math.hypot(pc.x - cx, pc.y - cy) > alcancePx(sp, de, sc) + pc.r) { UI.toast(`Longe demais: ${h.nome} alcança ${sp.al} cédula${sp.al === 1 ? '' : 's'}.`, { key: 'hab-mira' }); return true; }
-        const m = mira; mira = null; Render.request(); tirarAviso(); m.fazer(); if (pc.chao) planejar({ de, h: m.h, sp, x: p.x, y: p.y, alvo: null }); else noCenario(de, m.h, sp, pc, p); return true;      // (lote 527) o chão: o tiro vai até lá e marca
+        const m = mira; mira = null; Render.request(); tirarAviso(); const q0 = Condic.aplica(de, m.h, sp, [], m.b); m.fazer(); if (pc.chao) planejar({ de, h: q0.h, sp: q0.sp, x: p.x, y: p.y, alvo: null }); else noCenario(de, q0.h, q0.sp, pc, p); return true;      // (lote 527) o chão: o tiro vai até lá e marca
       }
       if (!alvo) { UI.toast('Clique num token (ou Esc para cancelar).', { key: 'hab-mira' }); return true; }
       { const m = mira; if (!m.forca && Espiritual.segura(de, alvo, () => { if (mira === m) { m.forca = true; clique(p); } })) return true; }      // (lote 480)
@@ -184,9 +185,9 @@ passos();
     }
     const m = mira; mira = null; Render.request(); tirarAviso();
     comTeste(m.h, m.sp, !m.h.ctt ? [] : alvo ? [alvo] : m.sp.f ? dentro(areaDe(m.sp, de, x, y, sc), sc, de, m.sp) : [], de, h2 => {
-      m.fazer();
-      if (m.p1) planejar({ de, h: h2, sp: m.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
-      else planejar({ de, h: h2, sp: m.sp, x, y, alvo });
+      const q = Condic.aplica(de, h2, m.sp, !h2.se ? [] : alvo ? [alvo] : m.sp.f ? dentro(areaDe(m.sp, de, x, y, sc), sc, de, m.sp) : [], m.b); m.fazer();
+      if (m.p1) planejar({ de, h: q.h, sp: q.sp, x: m.p1.x, y: m.p1.y, alvo, x2: x, y2: y });
+      else planejar({ de, h: q.h, sp: q.sp, x, y, alvo });
     });
     return true;
   }
@@ -265,6 +266,8 @@ passos();
     const sp = pl.sp || {}, b = sp.d || sp.cu || 0, k = sp.cad, i = (pl.alvos || []).indexOf(id); if (!k || !b || i <= (k.ch || 0)) return b;
     return Math.max(1, b - (k.p === 2 ? i - (k.ch || 0) : k.p === 1 ? 1 : 0));
   }
+  // (lote 550) os tiers a mais neste alvo, pelo "Fica melhor se…"
+  const maisSe = (pl, de, t) => (pl.hab.se && de && t ? Condic.tiers(de, pl.hab.se, t) : 0);
   /* ---------------- o plano: quem pega, o que faz ---------------- */
   /* (lote 243) a cor do efeito (o elemento, o tipo de dano ou o dourado) e o combo da habilidade, para o plano e o pedido */
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -287,7 +290,7 @@ passos();
     return o.c || o.el ? o : null;
   }
   const ANIM_OK = /^[a-z]{3,10}$/;
-  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; if (h.cv) o.cv = h.cv; if (/^[sn]$/.test(h.tt || '')) o.tt = h.tt; return o; };
+  const extrasHab = h => { const o = { cor: corDaHab(h) }; if (typeof h.el === 'string') o.el = h.el; if (typeof h.td === 'string') o.td = h.td; if (typeof h.mk === 'string' && h.mk) o.mk = h.mk; const cb = normCombo(h.combo); if (cb) o.combo = cb; if (ANIM_OK.test(h.an || '')) o.an = h.an; if (h.cv) o.cv = h.cv; if (/^[sn]$/.test(h.tt || '')) o.tt = h.tt; if (h.se && h.se.length) { o.se = h.se; if (h.on) o.on = h.on; } return o; };
   /* (lote 399) A magia contra alguém (dano, condição com teste, empurrão, ilusão) espera o confronto: a animação sai
      quando o dado decide. Acertou: a magia chega no alvo. Errou: passa de raspão e "Desviou". Na área, uma vez só, quando
      o último dado sair, e a área cresce. Sem confronto (cura, bênção, zona sem dado): na hora, como sempre. */
@@ -525,7 +528,7 @@ passos();
       };
       // o dano tier que não foi escrito: a janela do dano (a mesma das armas), com as defesas do alvo
       if (r.venceu && sp.d && !(Number(String(e.n).replace(',', '.')) > 0) && typeof Luta !== 'undefined' && Luta.ataque) {
-        Luta.ataque([t], { dano: '', semEf: true, nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[tierEm(pl, id)]}`,
+        Luta.ataque([t], { dano: '', semEf: true, nome: pl.hab.nome, titulo: `${nomeDe(de)} → ${nomeDe(t)} · Dano tier ${ROM[Math.min(5, tierEm(pl, id) + maisSe(pl, de, t))]}`,
           depois: () => aplicarAgora(''), aoCancelar: () => aplicarAgora('') });
       } else aplicarAgora(null);
     } });
@@ -542,7 +545,7 @@ passos();
     for (const id of pl.alvos) {
       const t = sc.tokens.find(x => x.id === id), e = esc.alvos[id];
       if (!t || !e) continue;
-      const cbOk = temCombo(pl.hab.combo, t), tierT = cbOk && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, tierEm(pl, id) + pl.hab.combo.t)] + ' (combo)' : sp.cad && tierTxt ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[tierEm(pl, id)] : tierTxt;
+      const ms = maisSe(pl, de, t), cbOk = temCombo(pl.hab.combo, t), tierT = (cbOk || ms) && (sp.d || sp.cu) ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[Math.min(5, tierEm(pl, id) + ms + (cbOk ? pl.hab.combo.t : 0))] + (cbOk ? ' (combo)' : ' (melhor)') : sp.cad && tierTxt ? (sp.d ? 'Dano tier ' : 'Cura tier ') + ROM[tierEm(pl, id)] : tierTxt;
       const nIn = tierTxt ? h('input', { class: 'in num ha-n', type: 'number', min: 0, max: 999, step: 1, placeholder: tierT, value: e.n || '', 'aria-label': tierTxt + ' em ' + nomeDe(t), oninput: ev => { e.n = ev.target.value; } }) : null;
       const res = h('span', { class: 'ha-res', text: e.disp || '' });
       // (lote 355) o Confronto: a mesma tela nova das armas (quem usou × o alvo). Venceu: aplica direto neste alvo
@@ -571,6 +574,7 @@ passos();
       linhas.push(h('div', { class: 'ha-alvo' },
         h('label', { class: 'cl-op ha-nome' }, h('input', { type: 'checkbox', checked: e.on, onchange: ev => { e.on = ev.target.checked; } }), h('b', { text: nomeDe(t) })),
         cbOk ? h('span', { class: 'ha-combo', text: '✦ Combo! +' + pl.hab.combo.t + ' tier' + (pl.hab.combo.txt ? ' — ' + pl.hab.combo.txt : ''), title: 'O alvo tem ' + ((COND_BY_ID[pl.hab.combo.c] || {}).n || pl.hab.combo.c) }) : null,
+        ms ? h('span', { class: 'ha-combo', 'data-se': ms, text: 'Fica melhor: +' + ms + ' tier' + (sp.d || sp.cu ? ' (tier ' + ROM[Math.min(5, tierEm(pl, id) + ms + (cbOk ? pl.hab.combo.t : 0))] + ')' : '') }) : null,
         disp, temTeste ? null : (e.disp ? h('span', { class: 'ha-res', text: e.disp }) : null), nIn, teste, cs,
         sp.lp ? h('label', { class: 'cl-op' }, h('input', { type: 'checkbox', checked: e.lp, onchange: ev => { e.lp = ev.target.checked; } }), h('span', { text: 'Tirar as condições ruins' })) : null));
     }
@@ -594,6 +598,7 @@ passos();
       body: h('div', { class: 'ha-box' },
         quem ? h('p', { class: 'ha-ped', text: `Pedido de ${(playerById(quem) || {}).name || 'um jogador'}.` }) : null,
         pl.hab.texto ? h('p', { class: 'ha-txt', text: pl.hab.texto }) : null,
+        pl.hab.se && pl.hab.on && pl.hab.on.length ? h('div', { class: 'ha-se' }, h('b', { text: 'Fica melhor agora' }), ...Condic.textos(pl.hab.se, pl.hab.on).map(x => h('p', { text: x }))) : null,
         pl.hab.combo && pl.hab.combo.el ? h('p', { class: 'ha-nota', text: `Combo: +${pl.hab.combo.t} tier se o alvo estiver com ${(((window.TC && TC.rules && TC.rules.ELEM_INFO) || {})[pl.hab.combo.el] || {}).nome || pl.hab.combo.el} (confira e some na mão)${pl.hab.combo.txt ? ' — ' + pl.hab.combo.txt : ''}.` }) : null,
         linhas.length ? h('div', { class: 'ha-alvos' }, ...linhas) : h('p', { class: 'ha-vazio', text: 'Nenhum alvo na área.' }),
         extra.length ? h('div', { class: 'ha-extra' }, ...extra) : null,
@@ -906,10 +911,10 @@ passos();
     if (op.forma) { const u = urlDaForma(de, { id: op.hab.id }); if (u || tfDe(de, op.hab.id)) setTimeout(() => vestir(Store.get('tokens', de.id) || de, { id: op.hab.id, nome: String(op.hab.nome || 'Forma').slice(0, 60), desc: String(op.hab.texto || '') }, u), 0); return !!(u || tfDe(de, op.hab.id)); }
     const grau = clamp(Math.floor(Number(op.hab.grau) || 1), 1, 9);
     // (lote 245) a habilidade do editor ('ed:' / 'od:'): o que ela faz vem da ficha do personagem (não das árvores)
-    let sp = null;
+    let sp = null, xs = null;
     if (/^(ed|od):/.test(op.hab.id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) {
       const hid = op.hab.id.slice(3), x = (Fichas.habilidades(de.char, forcaDe(op.hab)) || []).find(y => y && y.id === hid);
-      if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
+      if (x) { sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp; xs = x.se || (x.ct && x.ct.se) || null; if (!xs || !xs.length) xs = null; else xs = { l: xs, ct: !!x.ct }; }
     }
     if (/^ac:/.test(op.hab.id)) { const y = Armadilhas.acaoDe(de, op.hab.id); if (!y || !y.h.sp) return false; sp = y.h.sp; }      // (lote 432) a ação da invocação
     if (/^kv:/.test(op.hab.id)) { const g = Fichas.vento(de.char) && window.TC.vento.golpe(op.hab.id); if (!g) return false; sp = g.sp; }      // (lote 542) o golpe da forma
@@ -927,12 +932,13 @@ passos();
     if (!sp) { const nome0 = String(op.hab.nome || 'Habilidade').slice(0, 60); setTimeout(() => pedidoGrande(Object.assign({ de: de.id, hab: { nome: nome0, texto: String(op.hab.texto || '').slice(0, 400) }, alvos: [], sp: {}, soTexto: true }, fx ? { fx } : null), quem), 0); return true; }
     const x = typeof op.x === 'number' && isFinite(op.x) ? op.x : centro(de, sc)[0], y = typeof op.y === 'number' && isFinite(op.y) ? op.y : centro(de, sc)[1];
     const alvos = (Array.isArray(op.alvos) ? op.alvos : []).filter(id => typeof id === 'string' && sc.tokens.some(t => t.id === id && !t.hidden)).slice(0, 12);
+    const seOn = xs && Condic.doPedido(de, xs.l, op.hab.on, alvos.map(id => sc.tokens.find(t => t.id === id))); if (seOn) sp = Condic.mudar(sp, xs.l, seOn, xs.ct);      // (lote 550)
     const nome = String(op.hab.nome || 'Habilidade').slice(0, 60), texto = String(op.hab.texto || '').slice(0, 400);
     const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     // o que já valeu no aparelho do jogador (a zona, a invocação comum, o que é dele) não se repete
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
-    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null, xs ? { se: xs.l, on: seOn } : null), sp: sp2, x, y, area, alvos };
     if (kf) { pl.hab.kf = kf; pl.area = null; if (kf & 2) pl.org = [x, y]; }
     if (op.hab.cv) pl.hab.cv = op.hab.cv;      // (lote 528) veio de uma carta: o golpe espera ela aparecer
     if (/^[sn]$/.test(op.hab.tt || '')) { pl.tt = op.hab.tt; pl.semConf = pl.tt === 'n'; }

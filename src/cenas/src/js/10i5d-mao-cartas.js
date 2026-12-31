@@ -53,7 +53,7 @@ const MaoCartas = (() => {
     const m = agora(t), x = m && Fichas.habilidades(t.char).find(y => y.id === id), sq = Fichas.noPosto(Store.get('tokens', alvo), t.char, x); if (!sq || !x || !m.s.m.some(y => y[0] === id)) return false; const c = custoEm(x, sq), nome = limpo(x.nome);
     if (!PainelBarras.temMana(t.id, c)) { UI.toast(`${nome}: falta ${c.b} (custa ${c.v}).`, { key: 'cartas' }); return false; }
     if (!Fichas.equiparEm(alvo, t.char, id)) { UI.toast(`${nome}: a mesa precisa estar no ar para equipar.`, { key: 'cartas' }); return false; }
-    PainelBarras.pagar(t.id, c); escolha.set(t.char, [id, inv ? 1 : 0, [], 1]); Fichas.usoHab(t.char, id, false, ctx()); falar(t, `${tokName(t)} equipou ${nome} em ${tokName(Store.get('tokens', alvo))}.`); PainelBarras.render(); setTimeout(refaz, 80); return true;
+    Condic.tira(id); PainelBarras.pagar(t.id, c); escolha.set(t.char, [id, inv ? 1 : 0, [], 1]); Fichas.usoHab(t.char, id, false, ctx()); falar(t, `${tokName(t)} equipou ${nome} em ${tokName(Store.get('tokens', alvo))}.`); PainelBarras.render(); setTimeout(refaz, 80); return true;
   }
   const equipsDaMao = t => { const m = tem(t), por = m && new Map(Fichas.habilidades(t.char).map(h => [h.id, h])); return m ? m.s.m.map(([id, inv]) => ({ id, inv, x: por.get(id) })).filter(y => y.x && y.x.ct && y.x.ct.eq) : []; };
   function equipar(t, alvo) {
@@ -75,7 +75,7 @@ const MaoCartas = (() => {
     if (!ja && inv != null && x && x.ct.eq) { const l = Fichas.seguradores(t.char, x).filter(a => !x.ct.sc || Fichas.noPosto(a, t.char, x).ss); if (l.length) return UI.modal({ title: nome + ': em quem?', body: h('p', { style: { fontSize: '17px' }, text: Ca().textoEq(x.ct.eq) + '.' }), actions: [{ label: 'Cancelar' }, { label: 'Outra pessoa', run: () => { setTimeout(() => lanca(t, id, nome, inv, x, true), 0); } }].concat(l.slice(0, 3).map(a => { const c = custoEm(x, Fichas.noPosto(a, t.char, x)); return { label: tokName(a) + (c && c.v ? ` (${c.v} de ${c.b})` : ' (de graça)'), kind: 'primary', run: () => { setTimeout(() => certeza(nome, Ca().avisoJogar(tem(t).f, tem(t).s), 'Equipar', () => poeEm(t, a.id, id, inv)), 0); } }; })) }); }
     const m = tem(t), C = Ca(), tr = inv != null ? C.trava(m.f, m.s, id) : ''; if (tr) return UI.toast(tr, { key: 'cartas' });
     certeza(nome, inv != null ? C.avisoJogar(m.f, m.s) : '', 'Lançar', () => {
-      const n = inv != null && x && x.ct.sc && !C.ganhos(m.f, m.s, x, { inv: m.inv }).ns ? x.ct.sc : 0, resta = m.s.m.length - 1; if (!n) return vaiLancar(t, id, nome, inv);
+      const n = inv != null && x && x.ct.sc && !Fichas.ganhosDe(t.char, m.s, x, inv).ns ? x.ct.sc : 0, resta = m.s.m.length - 1; if (!n) return vaiLancar(t, id, nome, inv);
       if (resta < n) return certeza(nome, `Ela sacrifica ${cs(n)} da mão, e você ${resta ? 'só tem mais ' + cs(resta) : 'não tem outra'}. Lançar mesmo assim?`, 'Lançar', () => vaiLancar(t, id, nome, inv, m.s.m.filter(y => y[0] !== id || !!y[1] !== !!inv)));
       modo = 'sac'; sac = { id, nome, inv, n, i: m.s.m.findIndex(y => y[0] === id && !!y[1] === !!inv), l: [] }; refaz();
     });
@@ -103,7 +103,7 @@ const MaoCartas = (() => {
     const t = quem(sc), m = t && tem(t), st = document.getElementById('stage');
     if (!t || !m || !st) { if (el) { el.remove(); el = null; ass = ''; } return; }
     const C = Ca(), cx = ctx(), s = m.s, L = Fichas.habilidades(t.char), por = new Map(L.map(h => [h.id, h])), combos = L.filter(h => h.cj && h.tipo !== 'Passivo');
-    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, menu, Fichas.armasDe(t), cx.cb, cx.r, Fichas.quantasEq(), Fichas.seguradores(t.char).map(a => a.id + tokName(a)).join(), larg = mede(st), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
+    const na = JSON.stringify([t.id, tokName(t), s, m.item, m.n, m.inv, aberta, modo, sac, menu, Fichas.armasDe(t), cx.cb, cx.r, Fichas.quantasEq(), Fichas.seguradores(t.char).map(a => a.id + tokName(a)).join(), larg = mede(st), s.m.map(([id, inv]) => { const x = por.get(id); return x && x.ct.se ? Fichas.ganhosDe(t.char, s, x, inv).on : 0; }), L.filter(h => h.ct || h.cj).map(h => [h.id, h.nome, h.grau, h.custo, h.ct, h.cj, h.u])]);
     if (!ja && na === ass && el && el.isConnected) return; ass = na;
     if (modo === 'sac' && (!sac || !s.m[sac.i] || s.m[sac.i][0] !== sac.id)) { modo = null; sac = null; }
     const kf = el && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-cta') : null, bar = m.bar || C.PADRAO, pe = C.podeEspecial(m.f, s), espera = !s.a && !s.m.length, falta = C.faltaPuxar(m.f, s), traz = C.quantasPuxa(m.f, s);
@@ -121,7 +121,7 @@ const MaoCartas = (() => {
       /* (lote 547) o que a carta faz aparece num balão em cima do painel, só com o mouse nela; o aviso do modo fica até acabar */
       const conta = i => {
         const x = s.m[i] && por.get(s.m[i][0]); diz.hidden = !(x || pede);
-        if (!x || modo) { diz.replaceChildren(pede, x ? h('span', { class: 'cta-se', text: limpo(x.nome) + (modo === 'desc' && x.ct.dz ? ': se for descartada, ' + C.textoDz(x.ct.dz) : '') }) : ''); diz.classList.toggle('pede', !!pede); return; } diz.classList.remove('pede'); const inv = s.m[i][1] && x.ct.inv, gan = C.ganhos(m.f, s, x, { inv: m.inv });
+        if (!x || modo) { diz.replaceChildren(pede, x ? h('span', { class: 'cta-se', text: limpo(x.nome) + (modo === 'desc' && x.ct.dz ? ': se for descartada, ' + C.textoDz(x.ct.dz) : '') }) : ''); diz.classList.toggle('pede', !!pede); return; } diz.classList.remove('pede'); const inv = s.m[i][1] && x.ct.inv, gan = Fichas.ganhosDe(t.char, s, x, inv);
         const txt = inv && x.ct.inv.ef && x.ct.inv.ef.desc ? x.ct.inv.ef.desc : inv && x.ct.inv.txt ? x.ct.inv.txt : (x.desc0 || x.desc || window.TC.habilidades.resumo(Object.assign({}, x, { graus: null }), 0) || '');
         diz.replaceChildren(h('b', { text: limpo(x.nome) + (inv ? ' (invertida)' : '') }), h('small', { text: ' ' + C.RAR[x.grau || 0] + ', ' + C.naipe(x.ct.np)[1] + (x.ct.tp ? ', ' + C.nomeTipo(x.ct.tp).toLowerCase() : '') + (txtCusto(x.custo) ? ', ' + txtCusto(x.custo) : '') }), h('br'), txt.slice(0, 230), ...(x.ct.se || []).map((y, k) => h('span', { class: 'cta-se' + (gan.on.includes(k) ? ' vale' : ''), text: (gan.on.includes(k) ? 'Vale agora. ' : '') + C.textoSe(y) })), ...C.regras(Object.assign({}, x.ct, { se: null, px: 0 })).map(r => h('span', { class: 'cta-se', text: r })));
       };
@@ -142,7 +142,7 @@ const MaoCartas = (() => {
         window.addEventListener('pointermove', anda); window.addEventListener('pointerup', solta); window.addEventListener('pointercancel', solta); }; };
       const util = larg - 24 - 2 * (ap ? 56 : 76) - 20, passo = n > 1 ? Math.min(W + 8, Math.floor((util - W) / (n - 1))) : W, temPilha = s.mt.length + s.ds.length > 0;
       const mao = h('div', { class: 'cta-mao' }, !m.n ? h('p', { class: 'cta-nada', text: pede }) : espera ? h('div', { class: 'cta-esp' }, bt('mao', 'forte', true, () => puxarMao(t), `O seu baralho começa com ${cs(bar.i)}`, `Puxar a mão (${bar.i})`)) : vazia ? h('div', { class: 'cta-esp' }, bt('mao2', 'forte', temPilha, () => outraMao(t), `O seu baralho começa com ${cs(bar.i)}`, `Puxar a mão (${bar.i})`)) : s.m.map(([id, inv], i) => {
-        const x = por.get(id); if (!x) return null; const nome = limpo(x.nome), marc = modo === 'sac' && (sac.i === i ? 'joga' : sac.l.includes(i) ? 'vai' : ''), nao = !modo && C.trava(m.f, s, id), vale = !modo && (falta1.has(i) || C.ganhos(m.f, s, x, { inv: m.inv }).on.length);
+        const x = por.get(id); if (!x) return null; const nome = limpo(x.nome), marc = modo === 'sac' && (sac.i === i ? 'joga' : sac.l.includes(i) ? 'vai' : ''), nao = !modo && C.trava(m.f, s, id), vale = !modo && (falta1.has(i) || Fichas.ganhosDe(t.char, s, x, inv).on.length);
         const b = h('button', { type: 'button', class: 'cta-c' + (modo ? ' m-' + modo : '') + (marc ? ' ' + marc : '') + (nao ? ' nao' : '') + (vale ? ' vale' : ''), style: { width: W + 'px' }, 'data-cta': 'c' + i, 'aria-label': nome + (inv ? ' (invertida)' : '') + (txtCusto(x.custo) ? ', custa ' + txtCusto(x.custo) : ''), onclick: () => {
           if (b.dataset.foi) return;
           if (modo === 'desc') return descartar(t, i, x, nome);
@@ -201,5 +201,5 @@ const MaoCartas = (() => {
     const fila = (L, y, ouro) => { const x0 = t.x + s / 2 - L.length * (w + 2 * px) / 2; L.forEach((x, i) => { const X = x0 + i * (w + 2 * px); if (ouro) { c.fillStyle = '#ffd85a'; c.fillRect(X - 2 * px, y - 2 * px, w + 4 * px, a + 4 * px); } c.drawImage(Ca().rostoCv(x, x.g, () => Render.request()), X, y, w, a); }); };
     c.save(); c.imageSmoothingEnabled = a < 68 * px; fila(l, y0); fila(eq, l.length ? y0 - a - 6 * px : y0, true); c.restore();      // (lote 547) com a borda dourada, o que ele está usando
   }
-  return { equipar, cemiterio, jogou, render, desenhar, invDe, quem, escolha, vigia };
+  return { falar, equipar, cemiterio, jogou, render, desenhar, invDe, quem, escolha, vigia };
 })();

@@ -472,6 +472,7 @@
     return [g[0], g[1], { pts: a.pts != null ? a.pts : b.pts, txt: [a.txt, b.txt].map(t => String(t || '').trim()).filter(Boolean).join(' ').slice(0, LIM.txt), mais, sp: a.sp, c: a.c, tira: a.tira }];
   }
   // → a habilidade arrumada (as escritas à mão de antes, { id, nome, desc, tipo }, passam sem perder nada)
+  const condTC = () => (typeof window !== 'undefined' ? window.TC && window.TC.condicoes : typeof require === 'function' ? require('./condicoes.js') : null) || null;
   const cartasTC = () => (typeof window !== 'undefined' ? window.TC && window.TC.cartas : typeof require === 'function' ? require('./cartas.js') : null) || null;
   function norm(x) {
     if (!ehObj(x)) return null;
@@ -498,6 +499,8 @@
       c.t = int(x.combo.t, 0, 3, 1); if (txt(x.combo.txt, 160).trim()) c.txt = txt(x.combo.txt, 160).trim();
       if (c.c || c.el) h.combo = c;
     }
+    // (lote 550) "Fica melhor se…" (a da carta mora em ct.se)
+    if (Array.isArray(x.se) && !ehObj(x.ct)) { const D = condTC(), l = D ? D.norm(x.se, 'hab') : x.se.filter(ehObj).slice(0, 3); if (l.length) h.se = l; }
     if (typeof x.ic === 'string' && ICONES[x.ic]) h.ic = x.ic;
     { const u = int(x.ut, 0, 3, 0); if (u) h.ut = u; }      // (lote 507) a utilidade que a Balança não mede: 1 pouca, 2 média, 3 muita
     // (lote 505) a música do bardo: nt, as notas em ordem (TC.musica: b z a v r g c, até 6); nf, quantas das últimas ficam depois de lançar

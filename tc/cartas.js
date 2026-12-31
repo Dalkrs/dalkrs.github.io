@@ -50,7 +50,8 @@
   const TIPOS = Object.freeze([['', 'Magia', 'a carta comum'], ['equip', 'Equipamento', 'arma ou proteção'], ['npc', 'Invocação', 'chama alguém'], ['lugar', 'Lugar', 'muda o cenário'], ['arm', 'Armadilha', 'espera no chão']]);
   const tpOk = v => (typeof v === 'string' && v && TIPOS.some(t => t[0] === v) ? v : ''), nomeTipo = k => (TIPOS.find(t => t[0] === (k || '')) || TIPOS[0])[1];
   const ATRS = Object.freeze([['FOR', 'Força'], ['DES', 'Destreza'], ['VIT', 'Vitalidade'], ['CAN', 'Canalização'], ['AGI', 'Agilidade'], ['ESQ', 'Esquiva'], ['FUR', 'Furtividade'], ['PER', 'Percepção'], ['DFF', 'Defesa física'], ['DFM', 'Defesa mágica']]);
-  const SES = Object.freeze([['ultima', 'É a última carta da mão'], ['naipe', 'É da mesma região da carta anterior'], ['inv', 'Há uma invocação sua em campo'], ['equip', 'É equipada numa invocação sua']]), GANHOS = Object.freeze([['tier', 'Fica mais forte'], ['puxa', 'Puxa cartas'], ['custo', 'Custa menos'], ['sacr', 'Não sacrifica cartas'], ['txt', 'Outra coisa']]);
+  // (lote 550) "Fica melhor se…": a lista é uma só, para cartas, habilidades e itens (TC.condicoes). Sem ela na página, o que veio fica como veio
+  const Cd = () => (root.TC && root.TC.condicoes) || (typeof require === 'function' ? require('./condicoes.js') : null);
   const rosto = x => { const o = { sb: typeof x.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(x.sb) ? x.sb : 'estrela', np: naipe(x.np)[0] }, t = tpOk(x.tp); if (t) o.tp = t; if (imgOk(x.img)) o.img = x.img; return o; };
   function normEq(x) {
     if (!eh(x) || !eh(x.a)) return null; const a = {}; for (const [k] of ATRS) { const v = int(x.a[k], -99, 999, 0); if (v) a[k] = v; }
@@ -70,7 +71,7 @@
     const sc = int(x.sc, 0, 3, 0); if (sc) o.sc = sc; if (x.eco) o.eco = 1; if (x.gu) o.gu = 1; if (eh(x.sq)) { o.sq = { d: int(x.sq.d, 0, 3, 1) }; if (x.sq.ss) o.sq.ss = 1; } if (x.tt === 's' || x.tt === 'n') o.tt = x.tt;
     if (eh(x.dz)) { const d = {}, a = int(x.dz.px, 0, 3, 0), m = int(x.dz.mn, 0, 20, 0), t = txt(x.dz.txt, 200); if (a) d.px = a; if (m) d.mn = m; if (t) d.txt = t; if (Object.keys(d).length) o.dz = d; }
     const e = normEq(x.eq); if (e) o.eq = e;
-    const se = (Array.isArray(x.se) ? x.se : []).filter(y => eh(y) && SES.some(z => z[0] === y.s)).slice(0, 3).map(y => { const k = GANHOS.some(z => z[0] === y.k) ? y.k : 'tier', z = { s: y.s, k }, t = txt(y.txt, 160); if (k !== 'txt' && k !== 'sacr') z.n = int(y.n, 1, 3, 1); if (t) z.txt = t; return z; }).filter(y => y.k !== 'txt' || y.txt); if (se.length) o.se = se;
+    const se = Cd() ? Cd().norm(x.se, 'carta') : (Array.isArray(x.se) ? x.se : []).filter(eh).slice(0, 3); if (se.length) o.se = se;
     return o;
   }
   // a casa de uma combinação: uma carta, uma cor ou um tipo
@@ -181,7 +182,7 @@
     const m = pares(e.m).map(x => [x[0], x[1] ? 1 : 0]), g = pares(e.g).map(x => [x[0], x[1] ? 1 : 0, int(x[2], 0, 9999, 0)]), ids = l => (Array.isArray(l) ? l : []).slice(0, 200).filter(cabe);
     const s = { cb, k: e.k == null ? null : e.k, m, g, mt: ids(e.mt), ds: ids(e.ds), tr: (Array.isArray(e.tr) ? e.tr : []).filter(x => tem.has(x)).slice(-MAX_TIRAGEM), a: e.a || m.length || (e.a == null && e.n > 0) ? 1 : 0, pu: int(e.pu, 0, 99, 0),
       j: int(e.j, 0, 99, 0), ek: e.ek == null ? null : e.ek, n: int(e.n, 0, 9999, 0), q: int(e.q, 0, 999, 0), dk: e.dk || '' };
-    if (e.sx) s.sx = String(e.sx).slice(0, 12); if (e.i) s.i = e.i;
+    if (e.sx) s.sx = String(e.sx).slice(0, 12); if (e.i) s.i = e.i; { const rg = (Array.isArray(e.rg) ? e.rg : []).filter(x => m.some(y => y[0] === x)).slice(0, 12); if (rg.length) s.rg = rg; }      // (lote 550) as que voltaram do descarte para a mão
     if (cb && r > s.k) { s.m = s.m.concat(s.g.filter(x => x[2] < r).map(x => [x[0], x[1]])); s.g = s.g.filter(x => x[2] >= r); s.k = r; s.pu = 0; s.j = 0; s.ek = null; }
     return s;
   }
@@ -206,13 +207,17 @@
   // o Eco: a última jogada que não é um Eco
   function ecoDe(f, s) { const por = new Map(cartasDe(f).map(h => [h.id, h])); for (let i = s.tr.length - 1; i >= 0; i--) { const h = por.get(s.tr[i]); if (h && !h.ct.eco) return h; } return null; }
   /* as condicionais da carta, agora: { d: tiers a mais, p: cartas que puxa, c: quanto baixa o custo, on: [quais valem] } */
+  /* o: { inv, equip, v (invertida), vale(y, i): as que dependem do mapa (quem sabe são as Cenas) }. A força que vem do ALVO não entra em d:
+     cada alvo pode ter a sua, e só se sabe depois da mira. vo: volta para a mão; us: não gasta o uso */
   function ganhos(f, s, h, o) {
-    const r = { d: 0, p: 0, c: 0, ns: 0, on: [] }, por = new Map(cartasDe(f).map(x => [x.id, x])), ant = por.get(s.tr[s.tr.length - 1]);
-    (h.ct.se || []).forEach((y, i) => { const v = y.s === 'ultima' ? s.m.length === 1 : y.s === 'naipe' ? !!ant && naipe(ant.ct.np)[0] === naipe(h.ct.np)[0] : y.s === 'equip' ? !!(o && o.equip) : !!(o && o.inv); if (!v) return; r.on.push(i); if (y.k === 'tier') r.d += y.n; else if (y.k === 'puxa') r.p += y.n; else if (y.k === 'custo') r.c += y.n; else if (y.k === 'sacr') r.ns = 1; });
+    const r = { d: 0, p: 0, c: 0, ns: 0, vo: 0, us: 0, on: [] }, por = new Map(cartasDe(f).map(x => [x.id, x])), ant = por.get(s.tr[s.tr.length - 1]), D = Cd(); o = o || {};
+    (h.ct.se || []).forEach((y, i) => {
+      const v = y.s === 'ultima' ? s.m.length === 1 : y.s === 'naipe' ? !!ant && naipe(ant.ct.np)[0] === naipe(h.ct.np)[0] : y.s === 'equip' ? !!o.equip : y.s === 'inv' ? !!o.inv : y.s === 'terceira' ? !!s.cb && s.j >= 2 : y.s === 'invertida' ? !!o.v : y.s === 'descarte' ? (s.rg || []).includes(h.id) : !!(o.vale && o.vale(y, i));
+      if (!v) return; r.on.push(i); if (y.k === 'tier') { if (!D || !(D.doAlvo(y.s) || y.s === 'livre')) r.d += y.n; } else if (y.k === 'puxa') r.p += y.n; else if (y.k === 'custo') r.c += y.n; else if (y.k === 'sacr') r.ns = 1; else if (y.k === 'volta') r.vo = 1; else if (y.k === 'uso') r.us = 1;
+    });
     return r;
   }
-  const NG = { tier: n => 'fica ' + n + ' tier mais forte', puxa: n => 'puxa ' + cs(n), custo: n => 'custa ' + n + ' a menos', sacr: () => 'não sacrifica cartas' };
-  const textoSe = y => 'Se ' + { ultima: 'for a última carta da mão', naipe: 'for da mesma região da carta anterior', inv: 'houver uma invocação sua em campo', equip: 'for equipada numa invocação sua' }[y.s] + ': ' + [y.k === 'txt' ? '' : NG[y.k](y.n), y.txt || ''].filter(Boolean).join('. ') + '.';
+  const textoSe = y => (Cd() ? Cd().texto(y) : '');
   const nomeAtr = k => (ATRS.find(a => a[0] === k) || [, k])[1], sin = v => (v > 0 ? '+' : '') + v;
   /* (lote 530) o equipamento em números, para quem vai receber: tem(k) = quanto a pessoa tem do atributo. Em %, arredonda e muda pelo
      menos 1. → { a: { atributo: quanto }, falta: [os que ela não tem e a carta não diz quanto dar] } */
@@ -231,13 +236,14 @@
   // jogou: sai da mão (a invertida ou a normal, a que foi clicada), vai para o descarte e entra na tiragem. o = { sac: [[hab, inv]] as sacrificadas, p: a mais que puxa }
   function jogar(f, s, h, inv, quem, o) {
     const z = copia(s), i = acha(z.m, h.id, inv); o = o || {};
-    if (i < 0) return z; z.m.splice(i, 1); z.ds.push(h.id); if (h.ct.sc) for (const x of (o.sac || []).slice(0, h.ct.sc)) { const k = acha(z.m, x[0], x[1]); if (k >= 0) z.ds.push(z.m.splice(k, 1)[0][0]); }
+    if (i < 0) return z; z.m.splice(i, 1); if (z.rg) { const k = z.rg.indexOf(h.id); if (k >= 0) z.rg = z.rg.filter((x, j) => j !== k); } if (!o.volta) z.ds.push(h.id); if (h.ct.sc) for (const x of (o.sac || []).slice(0, h.ct.sc)) { const k = acha(z.m, x[0], x[1]); if (k >= 0) z.ds.push(z.m.splice(k, 1)[0][0]); }
+    if (o.volta) z.m.push([h.id, 0]);      // (lote 550) a que volta para a mão
     z.tr = z.tr.concat([h.id]).slice(-MAX_TIRAGEM); if (z.cb) z.j++; const p = (h.ct.px || 0) + (o.p || 0); if (p) puxa(z, p, f, quem); return z;
   }
   // descartar a carta i da mão: ef, com o efeito de descarte dela (o Mana quem devolve é a tela)
   function descartar(f, s, i, ef, quem) { const z = copia(s); if (!z.m[i]) return { s: z, dz: null }; const [id] = z.m.splice(i, 1)[0], h = cartasDe(f).find(x => x.id === id), dz = ef && h && h.ct.dz ? h.ct.dz : null; z.ds.push(id); if (dz && dz.px) puxa(z, dz.px, f, quem); return { s: z, dz }; }
   // (lote 544) resgatar a carta i do descarte: volta para a mão (se couber) ou para o topo do monte
-  function resgatar(f, s, i, monte) { const z = copia(s); if (!z.ds[i] || (!monte && !cabem(f, s))) return null; const id = z.ds.splice(i, 1)[0]; if (monte) z.mt.unshift(id); else { z.m.push([id, 0]); z.a = 1; } return z; }
+  function resgatar(f, s, i, monte) { const z = copia(s); if (!z.ds[i] || (!monte && !cabem(f, s))) return null; const id = z.ds.splice(i, 1)[0]; if (monte) z.mt.unshift(id); else { z.m.push([id, 0]); z.a = 1; z.rg = (z.rg || []).concat([id]); } return z; }
   function guardar(f, s, i) { const z = copia(s), x = z.m[i], h = x && cartasDe(f).find(y => y.id === x[0]); if (h && h.ct.gu) { z.m.splice(i, 1); z.g.push([x[0], x[1], z.k || 0]); } return z; }
   const pegarGuardada = (s, i) => { const z = copia(s), x = z.g.splice(i, 1)[0]; if (x) z.m.push([x[0], x[1]]); return z; };
   // embaralhar: 'monte' só ele; 'descarte' junta o descarte; 'tudo' junta a mão e as guardadas também (e a mão volta a esperar)
@@ -548,7 +554,7 @@
 
   rostoCv.verso = verso;
   const api = { RAR, RAR_COR, NAIPES, REGIOES, naipe, regiaoNova, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
-    resgatar, TIPOS, ATRS, SES, GANHOS, nomeTipo, nomeCasa, normCasa, normEq, contaEq, nomeAtr, visual, naRaridade, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
+    resgatar, TIPOS, ATRS, nomeTipo, nomeCasa, normCasa, normEq, contaEq, nomeAtr, visual, naRaridade, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
     ler, trava, avisoJogar, avisoPuxar, faltaPuxar, cabem, quantasPuxa, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
   (root.TC || (root.TC = {})).cartas = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
