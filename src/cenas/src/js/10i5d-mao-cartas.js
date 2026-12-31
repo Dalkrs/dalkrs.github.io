@@ -127,10 +127,13 @@ const MaoCartas = (() => {
     st.appendChild(rev); const r0 = rev; setTimeout(() => { r0.remove(); if (rev === r0) rev = null; }, ca.u.l ? 2400 : 1900);
   }
   function mostra(t, ca) { CartaFx.abre(t, ca); if (ca.u.l || ca.u.g >= 3) revela(ca, t.showName === false && !isGM() ? '' : tokName(t)); }
-  function jogou(t, ca) { if (!ca || !ca.i || !ca.u || vistas.get(t.id) === ca.i) return; vistas.set(t.id, ca.i); mostra(t, ca); }
+  /* (lote 540) já viu esta jogada neste token? Guarda as últimas, não só a última: quem joga vê a carta na hora, e a cena ainda traz a
+     anterior até o mestre responder (ela aparecia de novo antes da nova) */
+  function viu(id, i) { let l = vistas.get(id); if (!l) vistas.set(id, l = []); if (l.includes(i)) return true; l.push(i); if (l.length > 40) l.shift(); return false; }
+  function jogou(t, ca) { if (!ca || !ca.i || !ca.u || viu(t.id, ca.i)) return; mostra(t, ca); }
   function vigia() {
     const sc = Store.scene(); if (!sc) return; const nova = sc.id !== cena; cena = sc.id;
-    for (const t of sc.tokens) { const i = (t.ca && t.ca.i) || '', agora = Date.now(); if (!vistas.has(t.id)) chegou.set(t.id, agora); const primeira = agora - (chegou.get(t.id) || 0) < 3000; if (vistas.get(t.id) === i) continue; vistas.set(t.id, i);      // (lote 530) o token que acabou de chegar (puxado, de outra cena) traz a última carta dele, na hora ou logo depois (a ficha a põe nele): já foi vista
+    for (const t of sc.tokens) { const i = (t.ca && t.ca.i) || '', agora = Date.now(); if (!vistas.has(t.id)) chegou.set(t.id, agora); const primeira = agora - (chegou.get(t.id) || 0) < 3000; if (viu(t.id, i)) continue;      // (lote 530) o token que acabou de chegar (puxado, de outra cena) traz a última carta dele, na hora ou logo depois (a ficha a põe nele): já foi vista
       if (i && !primeira && !nova && t.ca.u && (isGM() || !t.hidden)) mostra(t, t.ca); }
   }
   let luta = '';
