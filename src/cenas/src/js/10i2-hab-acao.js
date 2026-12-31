@@ -118,6 +118,7 @@ const HabAcao = (() => {
     if (h.patamar && b.v < h.patamar) return false;                     // o painel avisa (exige o patamar)
     if (!h.inverso && h.custo > b.v) return false;                     // o painel avisa (falta barra)
     if (typeof Especial !== 'undefined' && Especial.silenciado && Especial.silenciado(t, h)) { UI.toast(`Silêncio: ${t.name} está numa zona de silêncio e não consegue lançar ${h.nome}.`, { key: 'hab-mira' }); return true; }   // (lote 341)
+    { const kv = Vento.daHab(t, h); if (kv === 'falta') return true; if (kv) { cancelar(true); fazer(); planejar({ de: t, h, sp: forteDe(sp, kv.kf), x: kv.x, y: kv.y, alvo: null, fixo: kv }); return true; } }      // (lote 542) a habilidade que pede uma forma: quem ela pega vem do caminho
     if (sp.ge && GolpeEsp.daFicha(t, h, sp, fazer)) { if (mira) cancelar(true); return true; }      // (lote 461) solta um golpe especial
     if (sp.arr) { cancelar(true); return Arremesso.daFicha(t, h, sp, fazer); }      // (lote 441) arranca algo do cenário e arremessa
     if (sp.m === 'alvo' || sp.m === 'ponto') {
@@ -354,15 +355,19 @@ passos();
   // o alvo tem o combo? (a condição está nele; o elemento, o mestre confere)
   const temCombo = (cb, t) => !!(cb && cb.c && t && Array.isArray(t.conds) && t.conds.includes(cb.c));
 
-  function planejar({ de, h, sp, x, y, alvo, x2, y2 }) {
+  // (lote 542) kf: 1, cruzou o próprio rastro (um tier a mais); 2, o puxão é para o meio do círculo
+  const forteDe = (sp, kf) => (sp && kf & 1 && (sp.d || sp.cu) ? Object.assign({}, sp, sp.d ? { d: Math.min(5, sp.d + 1) } : { cu: Math.min(5, sp.cu + 1) }) : sp);
+  function planejar({ de, h, sp, x, y, alvo, x2, y2, fixo }) {
     const sc = Store.scene();
-    const area = sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
+    const area = !fixo && sp.m === 'volta' || sp.f ? areaDe(sp, de, x, y, sc) : null;
     let alvos = [];
-    if (sp.m === 'alvo' && alvo) alvos = sp.cad ? cadeia(sc, de, alvo, sp) : [alvo];
+    if (fixo) alvos = sp.m === 'si' ? [] : fixo.alvos.map(id => Store.get('tokens', id)).filter(Boolean);
+    else if (sp.m === 'alvo' && alvo) alvos = sp.cad ? cadeia(sc, de, alvo, sp) : [alvo];
     else if (area && (sp.d || sp.cu || (sp.sv && sp.sv.em !== 'si') || (sp.c || []).some(c => c[3] === 'a') || (sp.mv && sp.mv.k !== 'salta') || sp.lp || sp.il || (sp.tira || []).length || (typeof Especial !== 'undefined' && Especial.precisaAlvo(sp)))) alvos = dentro(area, sc, de, sp);
     if (sp.arm) alvos = [];      // (lote 432) a armadilha: nada acontece agora
     if (sp.arm && !(h.faixa && !isGM())) { Armadilhas.usar(de, h, sp, x, y); return; }
     const plano = { de: de.id, hab: Object.assign({ id: h.id, nome: h.nome, grau: h.grau || 1, texto: String(h.desc || '').split('\n')[0] }, h.man > 0 ? { man: h.man, hid: h.hid || h.id } : null, extrasHab(h)), sp, tt: h.tt, semConf: h.tt === 'n', x: Math.round(x), y: Math.round(y), area, alvos: alvos.map(t => t.id) };
+    if (fixo && fixo.kf) { plano.hab.kf = fixo.kf; if (fixo.kf & 2) plano.org = [plano.x, plano.y]; }
     if (Number.isFinite(x2) && Number.isFinite(y2)) { plano.x2 = Math.round(x2); plano.y2 = Math.round(y2); }      // (lote 322) a saída do portal
     if (!(h.faixa && !isGM()) && !adiaFx(plano)) efeito(de, plano, sc);   // (lote 243) o tiro e o estouro no mapa (lote 317: com a faixa, quando o mestre aceitar; lote 399: contra alguém, depois do confronto)
     if (isGM()) return decidir(plano, null);
@@ -878,6 +883,7 @@ passos();
   const tocaDe = h => Object.assign({}, /^[A-Z]{2,10}$/.test(h.el || '') ? { el: h.el } : null, /^(forca|canal|hib)$/.test(h.td || '') ? { td: h.td } : null, /^[a-z]{2,12}$/.test(h.mk || '') ? { mk: h.mk } : null);
   // (lote 441) a habilidade do editor (ou a ação) que o token tem, no aparelho do mestre → { h, sp } ou null
   function daFicha(de, id, grau) {
+    if (/^kv:/.test(id)) return window.TC.vento.golpe(id);      // (lote 542)
     if (/^ac:/.test(id)) { const y = Armadilhas.acaoDe(de, id); return y ? { h: Object.assign({}, y.h, { nome: y.h.nome }), sp: y.h.sp } : null; }
     if (/^(ed|od):/.test(id) && de.char && typeof Fichas !== 'undefined' && Fichas.habilidades) { const x = (Fichas.habilidades(de.char) || []).find(y => y && y.id === id.slice(3)); if (x) return { h: Object.assign({}, x, { grau: clamp(Math.floor(Number(grau) || 1), 1, 9) }), sp: id.startsWith('od:') ? x.od && x.od.sp : x.sp }; }
     return null;
@@ -905,6 +911,8 @@ passos();
       if (x) sp = op.hab.id.startsWith('od:') ? (x.od && x.od.sp) : x.sp;
     }
     if (/^ac:/.test(op.hab.id)) { const y = Armadilhas.acaoDe(de, op.hab.id); if (!y || !y.h.sp) return false; sp = y.h.sp; }      // (lote 432) a ação da invocação
+    if (/^kv:/.test(op.hab.id)) { const g = Fichas.vento(de.char) && window.TC.vento.golpe(op.hab.id); if (!g) return false; sp = g.sp; }      // (lote 542) o golpe da forma
+    const kf = Math.round(Number(op.hab.kf)) & 3; if (kf & 1) sp = forteDe(sp, 1);
     if (!sp) sp = A() && A().de(op.hab.id, grau);
     if (sp && sp.arm && !fx) { const px = Number(op.x), py = Number(op.y); if (!isFinite(px) || !isFinite(py)) return false; const hb = { id: op.hab.id, nome: String(op.hab.nome || 'Armadilha').slice(0, 60), texto: String(op.hab.texto || '').slice(0, 400), el: op.hab.el, td: op.hab.td, an: ANIM_OK.test(op.hab.an || '') ? op.hab.an : undefined }; setTimeout(() => Armadilhas.por(de, hb, sp, px, py), 0); return true; }
     // (lote 322) o portal no grau do jogador: quem passa e os tiros (o resto do efeito é o da ficha)
@@ -923,6 +931,7 @@ passos();
     const sp2 = Object.assign({}, sp); if (!fx) { delete sp2.z; if (sp2.inv && !sp2.inv.clone) delete sp2.inv; if (sp2.mv && sp2.mv.k === 'salta') delete sp2.mv; sp2.c = (sp.c || []).filter(c => c[3] === 'a'); }   // (com a faixa, nada valeu no jogador: vai tudo)
     const man = Math.round(Number(op.hab.man)), hid = typeof op.hab.hid === 'string' ? op.hab.hid.slice(0, 60) : '';   // (lote 241) o encantamento que se mantém
     const pl = { de: de.id, hab: Object.assign({ id: op.hab.id, nome, grau, texto }, man >= 1 && man <= 5 ? { man, hid: hid || String(op.hab.id || nome) } : null, HEX.test(op.hab.cor || '') ? { cor: op.hab.cor } : null, ANIM_OK.test(op.hab.an || '') ? { an: op.hab.an } : null, tocaDe(op.hab), normCombo(op.hab.combo) ? { combo: normCombo(op.hab.combo) } : null), sp: sp2, x, y, area, alvos };
+    if (kf) { pl.hab.kf = kf; pl.area = null; if (kf & 2) pl.org = [x, y]; }
     if (op.hab.cv) pl.hab.cv = op.hab.cv;      // (lote 528) veio de uma carta: o golpe espera ela aparecer
     if (/^[sn]$/.test(op.hab.tt || '')) { pl.tt = op.hab.tt; pl.semConf = pl.tt === 'n'; }
     if (typeof op.x2 === 'number' && isFinite(op.x2) && typeof op.y2 === 'number' && isFinite(op.y2)) { pl.x2 = op.x2; pl.y2 = op.y2; }      // (lote 322) a saída do portal
@@ -949,5 +958,5 @@ passos();
     }
     return out;
   }
-  return { faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, planejar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

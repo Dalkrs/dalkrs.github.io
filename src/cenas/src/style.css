@@ -2272,6 +2272,15 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .ptt-m.bate { animation: none; } }
 @media (max-width: 760px) { .ptt { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 46vh; overflow-y: auto; } }
 .ptt { container-type: inline-size; }
+/* (lote 542) a dança da Karê'mã */
+.vnt-modo .pb-host { display: none; } .vnt-traco { user-select: none; -webkit-user-select: none; } .vnt-traco > *:not(canvas) { pointer-events: none !important; } .vnt-traco .vnt { opacity: .55; }
+.vnt-ir { background: #1f4a44; border-color: #8fe0d0; font-size: 16px; min-height: 44px; padding-inline: 16px; }
+.vnt-pas { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #c3c9d4; } .vnt-pas i { width: 11px; height: 11px; background: #16191f; border: 2px solid #4a5262; box-sizing: border-box; } .vnt-pas i.on { background: #8fe0d0; border-color: #8fe0d0; } .vnt-pas span { margin-left: 5px; }
+.vnt-mp { display: inline-flex; gap: 4px; } .vnt-mp .ptt-b { min-width: 34px; justify-content: center; }
+.vnt-fs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .vnt-f, .vnt-r { display: flex; gap: 9px; align-items: center; } .vnt-f > span:last-child, .vnt-r > span:last-child { display: grid; line-height: 1.25; } .vnt-f small, .vnt-r small { color: #c3c9d4; font-size: 13px; }
+.vnt-ic { display: inline-grid; place-items: center; flex: none; } .vnt-ic svg { display: block; } .vnt-ic.vazia { width: 38px; height: 38px; border: 2px dashed #4a5262; box-sizing: border-box; }
+.vnt-r { padding: 6px 8px; min-height: 52px; background: #16191f; } .vnt-r.tem b { font-size: 18px; } .vnt-r .vnt-fo { color: #ffd76a; font-weight: 600; } .vnt-h { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #c3c9d4; }
+@container (max-width: 380px) { .vnt-fs { grid-template-columns: 1fr; } .vnt-pas i { display: none; } }
 /* (lote 526; refeita no lote 527) a mão da Cartomante: a mesa de cartas, com a barra de cima para arrastar */
 .cta { position: absolute; left: 12px; bottom: 108px; z-index: 5; box-sizing: border-box; display: grid; color: #f3ecdc; background: #1a1428; border: 3px solid #0c0a14; box-shadow: inset 0 0 0 2px #6a4a9a, 0 6px 0 #0006; font-size: 14px; }
 .cta-cab { display: flex; align-items: center; gap: 12px; padding: 5px 7px 5px 11px; margin: 2px 2px 0; background: #37245a; cursor: grab; touch-action: none; user-select: none; } .cta-cab:active { cursor: grabbing; } .cta.fechada .cta-cab { margin-bottom: 2px; }

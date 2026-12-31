@@ -393,6 +393,7 @@ const ICONS = {
   c_cargasVento: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7',
   c_costelas: 'M12 3v18M12 7c-3 0-6 1-7 3M12 7c3 0 6 1 7 3M12 11c-3 0-6 1-7 3M12 11c3 0 6 1 7 3M12 15c-2 0-4 1-5 2M12 15c2 0 4 1 5 2',
   c_calor: 'M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v7',
+  c_passoLeve: 'M3 9h10.500a3 3 0 1 0-2.800-4M3 13h15a3 3 0 1 1-2.800 4M3 17h7M5 21h4',
   c_compasso: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0a2.500 2.500 0 1 1 5 0M19 16a2.500 2.500 0 1 1-5 0a2.500 2.500 0 1 1 5 0',
   c_placas: 'M4 7l8-3 8 3-8 3zM4 12l8 3 8-3M4 17l8 3 8-3',
   c_armaduraBrasa: 'M12 3l7.500 2.800v5.400c0 4.600-3 8.300-7.500 9.800-4.500-1.500-7.500-5.200-7.500-9.800V5.800zM12 16c-2 0-3-1.500-3-3 0-2 3-4 3-6 0 2 3 4 3 6 0 1.500-1 3-3 3z',
@@ -588,6 +589,8 @@ function kitLimpo(k) {
 // (lote 505) a partitura do bardo em cima do token: l as notas (letras de TC.musica; x a coringa), cb o combate delas
 // (lote 518) m: a última música lançada, e i: qual foi (muda a cada vez), para todos ouvirem e verem as ondas
 const ntMus = n => (/^[bzavrgcxd]{1,6}$/.test(n.m || '') && typeof n.i === 'string' && n.i ? { m: n.m, i: n.i.slice(0, 24) } : null);
+// (lote 542) o rastro da dança da Karê'mã: { p (os quadrados), f (a forma), i, s (a cena), cb, r, nt, fo }
+const kvLimpo = k => (k && typeof k === 'object' && typeof k.p === 'string' && k.p.length < 400 && /^-?\d{1,3},-?\d{1,3}(;-?\d{1,3},-?\d{1,3}){1,40}$/.test(k.p) && /^(reta|curva|circulo|zigue)$/.test(k.f) && typeof k.i === 'string' ? Object.assign({ p: k.p, f: k.f, i: k.i.slice(0, 40), s: String(k.s || '').slice(0, 80), cb: typeof k.cb === 'string' ? k.cb.slice(0, 40) : null, r: Number.isFinite(k.r) ? k.r : 0, nt: Number.isFinite(k.nt) ? k.nt : 0 }, k.fo ? { fo: 1 } : null) : null);
 const ntLimpo = n => (n && typeof n === 'object' && typeof n.l === 'string' && /^[bzavrgcxd]{0,6}$/.test(n.l) && (n.l || ntMus(n)) ? Object.assign({ l: n.l, cb: typeof n.cb === 'string' ? n.cb.slice(0, 40) : null }, ntMus(n)) : null);
 // (lote 526) a tiragem da Cartomante em cima do token: l as cartas jogadas, cb o combate, i e u a última (u.l: uma combinação)
 const caLimpo = n => { const C = window.TC && window.TC.cartas; if (!C || !n || typeof n !== 'object') return null; const f = x => (x && typeof x === 'object' ? Object.assign(C.rosto(x), Number(x.g) > 0 ? { g: Math.min(3, Math.round(x.g)) } : null) : null), l = (Array.isArray(n.l) ? n.l : []).map(f).filter(Boolean).slice(-6), i = typeof n.i === 'string' ? n.i.slice(0, 24) : '';
@@ -958,6 +961,7 @@ const CONDS = [
   { id: 'cravada', n: 'Flecha Cravada', c: '#e07b39', i: 'c_cravada', g: 'classes', r: 'Arqueiro' },
   { id: 'costelas', n: 'Costelas', c: '#bdb6a6', i: 'c_costelas', g: 'classes', r: 'Necromante', max: 6, ini: 3 },
   { id: 'calor', n: 'Calor do Cano', c: '#c0603a', i: 'c_calor', g: 'classes', r: 'Artífice', max: 3, ini: 1 },
+  { id: 'passoLeve', n: 'Passo Leve', c: '#a9d0ff', i: 'c_passoLeve', g: 'classes', r: 'Karê\'mã', dur: 1 },
   { id: 'compasso', n: 'Compassos', c: '#7ec8a9', i: 'c_compasso', g: 'classes', r: 'Karê\'mã', max: 3, ini: 1 },
   { id: 'acusacoes', n: 'Réu (Acusações)', c: '#e0c25a', i: 'c_acusacoes', g: 'classes', r: 'Aégis', max: 3, ini: 1 },
   { id: 'eloVoto', n: 'Elo do Voto', c: '#b9a3d9', i: 'c_eloVoto', g: 'classes', r: 'Aégis' },
@@ -1367,6 +1371,7 @@ function normalizeScene(sc) {
     t.vis = Object.assign({}, d.vis, t.vis);
     if (t.eqc != null) { const q = (Array.isArray(t.eqc) ? t.eqc : []).filter(x => x && typeof x === 'object' && x.a && typeof x.a === 'object').slice(-8).map(x => Object.assign({ n: String(x.n || 'Carta').slice(0, 60), a: Object.fromEntries(Object.entries(x.a).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.round(Number(v))])), cb: typeof x.cb === 'string' ? x.cb.slice(0, 60) : null, ate: Math.max(0, Math.round(Number(x.ate)) || 0) }, x.i ? { i: String(x.i).slice(0, 24) } : null, x.de ? { de: String(x.de).slice(0, 60) } : null)); if (q.length) t.eqc = q; else delete t.eqc; }      // (lote 527) o equipamento que uma carta deu
     if (t.ca != null) { const k = caLimpo(t.ca); if (k) t.ca = k; else delete t.ca; }
+    if (t.kv != null) { const k = kvLimpo(t.kv); if (k) t.kv = k; else delete t.kv; }
     if (t.nt != null) { const k = ntLimpo(t.nt); if (k) t.nt = k; else delete t.nt; }
     if (t.kit != null) { const k = kitLimpo(t.kit); if (k) t.kit = k; else delete t.kit; }
     if (t.semCau) t.semCau = 1; else delete t.semCau;      // (lote 482) as caudas escondidas

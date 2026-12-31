@@ -649,6 +649,7 @@ const PainelBarras = (() => {
     }
     Partitura.render(sc);      // (lote 505)
     MaoCartas.render(sc);      // (lote 526)
+    Vento.render(sc);      // (lote 542)
     // o aberto primeiro (embaixo, no canto); as moedas em cima dele
     ativos.sort((a, b) => (a.aberto === b.aberto ? 0 : a.aberto ? 1 : -1));
     const ficam = new Set(), ordem = [];

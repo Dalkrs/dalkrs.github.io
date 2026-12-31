@@ -2317,6 +2317,15 @@ body.puxando, body.puxando * { cursor: grabbing !important; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .ptt-m.bate { animation: none; } }
 @media (max-width: 760px) { .ptt { left: 6px; right: 6px; width: auto; bottom: 62px; max-height: 46vh; overflow-y: auto; } }
 .ptt { container-type: inline-size; }
+/* (lote 542) a dança da Karê'mã */
+.vnt-modo .pb-host { display: none; } .vnt-traco { user-select: none; -webkit-user-select: none; } .vnt-traco > *:not(canvas) { pointer-events: none !important; } .vnt-traco .vnt { opacity: .55; }
+.vnt-ir { background: #1f4a44; border-color: #8fe0d0; font-size: 16px; min-height: 44px; padding-inline: 16px; }
+.vnt-pas { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #c3c9d4; } .vnt-pas i { width: 11px; height: 11px; background: #16191f; border: 2px solid #4a5262; box-sizing: border-box; } .vnt-pas i.on { background: #8fe0d0; border-color: #8fe0d0; } .vnt-pas span { margin-left: 5px; }
+.vnt-mp { display: inline-flex; gap: 4px; } .vnt-mp .ptt-b { min-width: 34px; justify-content: center; }
+.vnt-fs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .vnt-f, .vnt-r { display: flex; gap: 9px; align-items: center; } .vnt-f > span:last-child, .vnt-r > span:last-child { display: grid; line-height: 1.25; } .vnt-f small, .vnt-r small { color: #c3c9d4; font-size: 13px; }
+.vnt-ic { display: inline-grid; place-items: center; flex: none; } .vnt-ic svg { display: block; } .vnt-ic.vazia { width: 38px; height: 38px; border: 2px dashed #4a5262; box-sizing: border-box; }
+.vnt-r { padding: 6px 8px; min-height: 52px; background: #16191f; } .vnt-r.tem b { font-size: 18px; } .vnt-r .vnt-fo { color: #ffd76a; font-weight: 600; } .vnt-h { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #c3c9d4; }
+@container (max-width: 380px) { .vnt-fs { grid-template-columns: 1fr; } .vnt-pas i { display: none; } }
 /* (lote 526; refeita no lote 527) a mão da Cartomante: a mesa de cartas, com a barra de cima para arrastar */
 .cta { position: absolute; left: 12px; bottom: 108px; z-index: 5; box-sizing: border-box; display: grid; color: #f3ecdc; background: #1a1428; border: 3px solid #0c0a14; box-shadow: inset 0 0 0 2px #6a4a9a, 0 6px 0 #0006; font-size: 14px; }
 .cta-cab { display: flex; align-items: center; gap: 12px; padding: 5px 7px 5px 11px; margin: 2px 2px 0; background: #37245a; cursor: grab; touch-action: none; user-select: none; } .cta-cab:active { cursor: grabbing; } .cta.fechada .cta-cab { margin-bottom: 2px; }
@@ -2420,7 +2429,7 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 </head>
 <body>
 <script src="../tc/ponte.js?v=29"></script>
-<script src="../tc/dice.js?v=6"></script>
+<script src="../tc/dice.js?v=7"></script>
 <script src="../tc/rules.js?v=49"></script>
 <script src="../tc/tags.js?v=4"></script>
 <script src="../tc/bestiario.js?v=6"></script>
@@ -2434,10 +2443,11 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 <script src="../tc/barras-painel.js?v=36"></script>
 <script src="../tc/habs-acoes.js?v=7"></script>
 <script src="../tc/calendario.js?v=2"></script>
-<script src="../tc/habilidades.js?v=56"></script>
+<script src="../tc/habilidades.js?v=57"></script>
 <script src="../tc/arsenal.js?v=2"></script>
 <script src="../tc/balanca.js?v=2"></script>
-<script src="../tc/musica.js?v=5"></script>
+<script src="../tc/musica.js?v=6"></script>
+<script src="../tc/vento.js?v=1"></script>
 <script src="../tc/cartas.js?v=5"></script>
 <script src="../tc/habs-ler.js?v=5"></script>
 <script src="../tc/formas.js?v=2"></script>
@@ -2477,12 +2487,12 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 <div class="toasts over" id="toastsTop" aria-live="polite"></div>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
-<script src="js/base.js?v=673ddf21b2"></script>
+<script src="js/base.js?v=56d0097f0d"></script>
 <script src="js/arte.js?v=eb0c75638d"></script>
-<script src="js/mapa.js?v=a88c38213e"></script>
+<script src="js/mapa.js?v=cf3d6f5a19"></script>
 <script src="js/telas.js?v=664595dc05"></script>
-<script src="js/jogo.js?v=604c7a9c3c"></script>
-<script src="js/golpes.js?v=c0b8eda93f"></script>
-<script src="js/inicio.js?v=ed906bea42"></script>
+<script src="js/jogo.js?v=99b2a1e952"></script>
+<script src="js/golpes.js?v=d3d0e65a43"></script>
+<script src="js/inicio.js?v=a7c4721b97"></script>
 </body>
 </html>

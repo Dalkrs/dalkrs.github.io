@@ -1570,6 +1570,7 @@ const Tools = (() => {
     if (UI.escolhendoReal()) { const ht = hitTest(p, { tokensOnly: true, noProps: true }); UI.escolherReal(ht && ht.id); return; }
     if (typeof Vivo !== 'undefined' && Vivo.clique(p)) return;                            // (lote 391) o golpe e o tentáculo do chão
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
+    if (Vento.down(p)) return;      // (lote 542)
     if (Pincel.down(p) || (!GolpeEsp.ativa() && !Arremesso.ativa() && !EfeitosMestre.ativa() && !HabAcao.ativa() && !Ataque.ativa() && !Portais.ativa() && Tornado.down(p))) return;      // (lote 531)
     if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
@@ -1594,6 +1595,7 @@ const Tools = (() => {
       if (rdown.moved) andaVista(rdown, e);
       return;
     }
+    if (Vento.move(p)) return;      // (lote 542)
     if (Pincel.move(p) || Tornado.move(p)) return;      // (lote 531)
     EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
@@ -1608,6 +1610,7 @@ const Tools = (() => {
   function pointerEnd(e) {
     const p = world(e);
     if (pan) { if (pan.meio) soltouMeio = performance.now(); pan = null; cursor(); return; }
+    if (Vento.up()) return;      // (lote 542)
     if (Pincel.up() || Tornado.up()) return;      // (lote 531)
     if (rdown) {
       const moved = rdown.moved;
@@ -1786,5 +1789,5 @@ const Tools = (() => {
   }
 
   Store.on('scene', id => { if (isGM()) { visaoDaCena(id || (Store.scene() || {}).id); Store.emit('tool'); } });
-  return { bordaAgora: () => bordaP, prontoFx, pintarFx, pintandoFx: () => !!efPintado(), MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
+  return { blockedPath, bordaAgora: () => bordaP, prontoFx, pintarFx, pintandoFx: () => !!efPintado(), MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
 })();

@@ -17,6 +17,7 @@ const VolEf = (() => {
   window.addEventListener('storage', e => { if (e.key === K) acerta(); });
   return { valor, define, ganho, saida };
 })();
+if (window.TC) window.TC.saidaFx = VolEf.saida;      // as notas do bardo (TC.musica) também saem por aqui
 const Som = (() => {
   let saiPor = null;      // (lote 541) por onde sai o que toca agora: nos momentos, pelo volume dos efeitos
   let ac = null, ultimo = null, vezes = 0;

@@ -732,6 +732,7 @@ const Render = (() => {
     c.save();
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
     GolpeArte.noToken(c, t, cx, cy, r);      // (lote 454) o alvo lançado para o alto
+    Vento.noToken(c, t);      // (lote 542) a Karê'mã correndo pelo caminho
     Tornado.noToken(c, t, cx, cy);      // (lote 531) quem está girando no tornado
     if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
@@ -889,6 +890,7 @@ const Render = (() => {
     const cx = t.x + s / 2;
     c.save();
     if (t.hidden) c.globalAlpha = 0.6;
+    Vento.noToken(c, t);
     if (t.ca) MaoCartas.desenhar(c, t, sc, px);      // (lote 526) a tiragem da Cartomante
     if (t.nt) Partitura.desenhar(c, t, sc, px);      // (lote 505) as notas do bardo
     if (t.kit) KitTok.desenhar(c, t, cx, t.y + s / 2, s / 2, px);      // (lote 387) as poções que ele tem (bolinhas em cima)
@@ -2317,6 +2319,7 @@ const Render = (() => {
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
     Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); Pincel.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc);      // (lote 436)
+    Vento.desenhar(ctx, px, sc);      // (lote 542)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
     if (typeof Especial !== 'undefined') Especial.desenhar(ctx, px, sc);    // (lote 322) o parado no tempo, o velho, o acelerado, a premonição

@@ -50,6 +50,7 @@ const Sons = (() => {
   };
   // as bombas: o que toca antes de estourar, e o estouro
   const PRE = { pavio: 'pavio', quica: 'pancada', arco: 'voa', suga: 'suga', runa: 'ressoa' }, B = { bmbpolvora: [['explosao', 0]], bmbgranada: [['explosao', 0], ['metal', 70, .5]], bmbmina: [['clique', -120], ['explosao', 0], ['terra', 80, .7]], bmbcadeia: [0, 220, 440, 660].map(t => ['explosao', t, .85]), bmbbombard: [0, 230, 460, 700].map(t => ['explosao', t, .85]), bmbgrande: [['explosaogrande', 0], ['tremor', 200]], bmbfogo: [['fogoimp', 0], ['fogo', 200]], bmbfumaca: [['vapor', 0]], bmbgas: [['vapor', 0]], bmbluz: [['explosao', 0, .6], ['luz', 60]], bmbgelo: [['geloquebra', 0], ['gelo', 180]], bmbraio: [['trovao', 0], ['choque', 120]], bmbagua: [['agua', 0], ['onda', 150]], bmbsom: [['sonico', 0]], bmbiroma: [['feixe', 0], ['explosaogrande', 60]], bmbarcana: [['magia', 0], ['explosao', 60, .7]], bmbvazio: [['sombra', 0], ['explosaogrande', 80]], bmbsangue: [['carne', 0], ['pancada', 0]], bmbsagrada: [['luz', 0], ['explosao', 40, .7]], bmbfogos: [['fogos', 0], ['fogos', 600], ['fogos', 1200]] };
+  let tiroEm = -1e9; const foiTiro = () => performance.now() - tiroEm < 6000;
   function fx(f, ti) {
     if (!f || f.nt) return; const em = f.t0 - performance.now(), an = f.an || 'tiro', el = EL[f.el];      // (f.nt: a música do bardo tem as notas dela)
     if (em < -600) return;
@@ -57,7 +58,7 @@ const Sons = (() => {
     const a = AN[an] || AN.tiro, puro = a.e && el, chega = a.i ? ti : 0; if (!puro) lista(a.s, em); else tocar(el[0], { em });
     if (f.er) { tocar('voa', { em: em + Math.max(120, ti), vol: 0.8 }); return; }      // errou: só o vento
     if (f.np) return; if (a.i && !puro) lista(a.i, em + ti); if (el) tocar(el[1], { em: em + chega + (puro ? 0 : 60), vol: puro ? 1 : 0.8 });
-    if (an === 'bala' && f.x1 != null) tocar('carne', { em: em + ti + 60, vol: 0.5 });
+    if (an === 'bala') tiroEm = performance.now();      // (lote 542) o tiro é só o tiro: sem baque em quem levou, nem o tambor se a pessoa cair
     if (Array.isArray(f.cad)) f.cad.forEach((z, i) => tocar(el ? el[0] : 'choque', { em: em + ti + 350 + i * 190, vol: 0.8 }));
   }
 
@@ -81,5 +82,5 @@ const Sons = (() => {
   }
   // o mestre toca aqui e na tela de todos
   const todos = id => { tocar(id); try { Nuvem.golpeEsp({ g: 'som', nm: id }); } catch (e) { /* sem mesa */ } };
-  return { tocar, segue, para, lacos, lista, fx, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
+  return { tocar, segue, para, lacos, lista, fx, foiTiro, golpe, todos, EL, log, _q: Q, _an: AN, _b: B, _g: G, _carrega: a => ctx() && carrega(a) };
 })();

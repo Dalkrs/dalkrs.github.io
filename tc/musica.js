@@ -152,7 +152,8 @@
   function mesaDeSom(a, vol) {
     const m = a.createGain(), cp = a.createDynamicsCompressor(), eco = a.createConvolver(), vai = a.createGain(), n = Math.floor(a.sampleRate * 1.5), buf = a.createBuffer(2, n, a.sampleRate);
     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
-    m.gain.value = vol; cp.threshold.value = -14; cp.ratio.value = 4; eco.buffer = buf; vai.gain.value = 0.5; vai.connect(eco); eco.connect(cp); cp.connect(m); m.connect(a.destination);
+    m.gain.value = vol; cp.threshold.value = -14; cp.ratio.value = 4; eco.buffer = buf; vai.gain.value = 0.5; vai.connect(eco); eco.connect(cp); cp.connect(m); m.connect(root && root.TC && root.TC.saidaFx ? root.TC.saidaFx(a) : a.destination);      // (lote 541) nas Cenas, pelo volume dos efeitos
+   
     const rb = a.createBuffer(1, a.sampleRate, a.sampleRate), rd = rb.getChannelData(0); for (let i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
     const curva = q => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 511.5 - 1) * q); return c; };
     return { a, m, cp, vai, rb, curvas: { v: curva(9), r: curva(28) } };

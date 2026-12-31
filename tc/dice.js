@@ -144,13 +144,17 @@
     return terms.map((t) => (t.kind === 'dice' ? { kind: 'dice', sign: t.sign, count: t.count, sides: t.sides } : { kind: 'num', sign: t.sign, value: t.value }));
   }
 
+  /* (lote 543) os dados em ordem: ord 'd' do maior para o menor, 'c' do menor para o maior. Só muda a ordem em que aparecem */
+  const ORDEM = { d: 'do maior para o menor', c: 'do menor para o maior' };
+  const emOrdem = (l, ord) => (ORDEM[ord] ? l.slice().sort((a, b) => (ord === 'c' ? a - b : b - a)) : l);
   /* Lê e rola de uma vez: "2d6+3" → { ok, expr, terms, total, min, max }. */
-  function rollExpr(text) {
+  function rollExpr(text, ord) {
     const p = parseDice(text);
     if (p.empty) return { ok: false, error: NO_EXPR };
     if (p.error) return { ok: false, error: p.error };
     const r = rollTerms(p.terms);
-    return { ok: true, expr: p.norm, terms: r.terms, total: r.total, min: p.min, max: p.max };
+    if (ORDEM[ord]) for (const t of r.terms) if (t.kind === 'dice') t.rolls = emOrdem(t.rolls, ord);
+    return Object.assign({ ok: true, expr: p.norm, terms: r.terms, total: r.total, min: p.min, max: p.max }, ORDEM[ord] ? { ord } : null);
   }
 
   /* ================= comparadores (>, ≥, =, ≤, <) ================= */
@@ -403,7 +407,8 @@
     const mode = e.mode || (Array.isArray(e.sides) ? 'duelo' : Array.isArray(e.terms) ? 'dados' : e.atributo != null ? 'fixa' : e.itemText != null ? 'tabela' : '');
     if (mode === 'conta') return Array.isArray(e.grupos) ? e.total + ' · ' + contaResumo(e, full) : '';      // (lote 371)
     if (mode === 'fixa') return e.total + ' · ' + fixaComp(e.atributo, e.fixa, e.dieValue) + maisTexto(e);
-    if (mode === 'dados') return Array.isArray(e.terms) ? e.total + ' · ' + (e.expr || displayTerms(e.terms)) + ' → ' + rollsLine(e.terms, full) : '';
+    if (mode === 'dados') return Array.isArray(e.terms) ? e.total + ' · ' + (e.expr || displayTerms(e.terms)) + ' → ' + rollsLine(e.terms, full) + (ORDEM[e.ord] && e.terms.some((t) => t.kind === 'dice' && t.count > 1) ? ' (' + ORDEM[e.ord] + ')' : '') : '';
+    if (mode === 'fixas') return fixasResumo(e);      // (lote 543)
     if (mode === 'tabela') return (e.tableName ? e.tableName + ' → ' : '') + e.itemText + ' (' + e.itemIndex + ' de ' + e.itemCount + ')';
     if (mode === 'duelo' && hasRounds(e) && e.rounds.length) {
       const r = lastRound(e);
@@ -429,6 +434,7 @@
     if (!e || typeof e !== 'object') return out;
     const mode = e.mode || (Array.isArray(e.sides) ? 'duelo' : Array.isArray(e.terms) ? 'dados' : e.atributo != null ? 'fixa' : e.itemIndex != null ? 'tabela' : '');
     if (mode === 'fixa') push(e.atributo - e.fixa, e.dieValue);
+    else if (mode === 'fixas') { for (const r of Array.isArray(e.itens) ? e.itens : []) push(r.atributo - r.fixa, r.dieValue); }      // (lote 543)
     else if (mode === 'conta') { for (const g of Array.isArray(e.grupos) ? e.grupos : []) for (const r of (g && Array.isArray(g.rolls) ? g.rolls : [])) push(g.sides, r); }      // (lote 371)
     else if (mode === 'dados') terms(e.terms);
     else if (mode === 'tabela') push(e.itemCount, e.itemIndex);
@@ -612,6 +618,8 @@
     { cmd: '/r <dados> <sinal> <alvo>', desc: 'Rola e diz se passou. Ex.: /r 1d20+5 >= 15. Sinais: >=, >, =, <= e <.' },
     { cmd: '/fixa <atributo> [fixa]', desc: 'Rola um atributo com fixa: um dado de (atributo − fixa) lados, mais a fixa. Ex.: /fixa 60 20. Sem a fixa, rola o atributo inteiro. Atalho: /f.' },
     { cmd: '/fixa <atributo> [fixa] <sinal> <alvo>', desc: 'Rola com fixa e diz se passou. Ex.: /fixa 60 20 >= 45.' },
+    { cmd: '/r <dados> ord', desc: 'Põe os dados em ordem, do maior para o menor. Ex.: /r 5d20 ord. Do menor para o maior: /r 5d20 ord menor. Também vale no /t.' },
+    { cmd: '/f <atributo> [fixa], <atributo> [fixa] ord', desc: 'Várias fixas de uma vez, com vírgula, e com nome se quiser: /f Orc 60 20, Goblin 45 10 ord. Para repetir a mesma: /f 4x 60 20 ord.' },
     { cmd: '/r <dados>: <título>', desc: 'Dá um nome à rolagem, depois de dois-pontos. Ex.: /r 2d6+3: Gêmeos, /f 60 20: Medo, /t 4d20 > 10: Linhagem. O nome aparece em cima do resultado.' },
     { cmd: '/t <dados> <sinal> <alvo>', desc: 'Cada dado é um teste: conta quantos passaram e quantos falharam. Ex.: /t 4d20 > 10. O bônus vale para cada dado (/t 4d20+2 > 10). Vários grupos de uma vez, com vírgula: /t 5d20 > 10, 6d20 > 8.' },
     { cmd: '/pedir <dados> <sinal> <alvo> para <nomes>', desc: 'Só o mestre: pede um teste de dados aos jogadores (cada dado é um teste). Ex.: /pedir 4d20 > 10 para Dain e Astie. Sem “para”, vai para todos os personagens dos jogadores.' },
@@ -659,6 +667,36 @@
     return { type: 'fixa', atributo: v.atributo, fixa: v.fixa, check: sp.check };
   }
 
+  /* (lote 543) "ord" em qualquer lugar do comando: tira a palavra e diz a ordem. "ord menor" (ou crescente): do menor para o maior */
+  function tiraOrd(rest) {
+    let ord = '';
+    const r = String(rest || '').replace(/(^|[\s,;])ord(?:em|enar|enado)?(?:\s+(maior|menor|cresc[a-z]*|decresc[a-z]*|asc|desc))?(?=$|[\s,;])/ig, (m, a, d) => { ord = /^(menor|cresc|asc)/i.test(d || '') ? 'c' : 'd'; return a; });
+    return { ord, rest: r.replace(/\s+/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '') };
+  }
+  /* (lote 543) várias fixas de uma vez: "Orc 60 20, Goblin 45 10" ou "4x 60 20". Uma só: o /fixa de sempre */
+  const MAX_FIXAS = 30;
+  function cmdFixas(name, rest) {
+    const partes = String(rest || '').split(/[,;](?!\d)/).map((x) => x.trim()).filter(Boolean), lista = [];      // ("60,20" colado é engano, não duas fixas)
+    if (partes.length < 2 && !/^\D*\d+\s*x\s*\d/i.test(rest)) return cmdFixa(name, rest);
+    for (const x of partes) {
+      const m = /^([^\d<>=≥≤]*?)\s*(?:(\d{1,3})\s*x\s*)?(\d.*)$/i.exec(x);
+      if (!m) return erro('Não entendi “' + clip(x) + '”. Escreva algo como /' + name + ' Orc 60 20, Goblin 45 10 ord.');
+      const c = cmdFixa(name, m[3]), n = m[2] == null ? 1 : Number(m[2]);
+      if (c.type === 'erro') return c;
+      if (n < 1 || lista.length + n > MAX_FIXAS) return erro('Role de 1 a ' + MAX_FIXAS + ' fixas de uma vez.');
+      for (let i = 0; i < n; i++) lista.push({ nome: m[1].trim().slice(0, 40), atributo: c.atributo, fixa: c.fixa, check: c.check });
+    }
+    return { type: 'fixas', lista };
+  }
+  function rollFixas(lista, ord) {
+    const itens = [];
+    for (const x of lista) { const r = rollFixa(x.atributo, x.fixa); if (!r.ok) return r; itens.push(Object.assign(r, { nome: x.nome || '' }, x.check ? { check: x.check, passou: OPS[x.check.op].test(r.total, x.check.target) } : null)); }
+    if (ORDEM[ord]) itens.sort((a, b) => (ord === 'c' ? a.total - b.total : b.total - a.total));
+    return Object.assign({ ok: true, mode: 'fixas', itens }, ORDEM[ord] ? { ord } : null);
+  }
+  /* "Orc 52 · Goblin 31" (sem nome, a conta: "52 (60 20)"); com alvo, ✓ ou ✗ em cada um */
+  function fixasResumo(e) { const l = Array.isArray(e.itens) ? e.itens : [], ig = l.every((r) => !r.nome && r.atributo === l[0].atributo && r.fixa === l[0].fixa); return (ig && l.length ? l[0].atributo + ' fixando ' + l[0].fixa + ' → ' : '') + l.map((r) => (r.nome ? r.nome + ' ' : '') + r.total + (r.check ? (r.passou ? '✓' : '✗') : '') + (r.nome || ig ? '' : ' (' + r.atributo + ' ' + r.fixa + ')')).join(' · ') + (ORDEM[e.ord] && l.length > 1 ? ' (' + ORDEM[e.ord] + ')' : ''); }
+
   /*
     Lê uma linha do chat da mesa. Só interpreta; quem rola é rollExpr, rollFixa ou os build*.
     Devolve { type: 'chat' | 'dados' | 'fixa' | 'conta' | 'me' | 'ajuda' | 'erro', ... }.
@@ -675,9 +713,10 @@
       if (glued && CMD[fold(glued[1])]) { name = fold(glued[1]); rest = (glued[2] + ' ' + rest).trim(); }
     }
     const kind = CMD[name];
-    if (kind === 'dados') return cmdDados(name, rest);
-    if (kind === 'fixa') return cmdFixa(name, rest);
-    if (kind === 'conta') return cmdConta(name, rest);      // (lote 371)
+    const od = kind === 'dados' || kind === 'fixa' || kind === 'conta' ? tiraOrd(rest) : null, com = (c) => (od.ord && c.type !== 'erro' ? Object.assign(c, { ord: od.ord }) : c);      // (lote 543)
+    if (kind === 'dados') return com(cmdDados(name, od.rest));
+    if (kind === 'fixa') return com(cmdFixas(name, od.rest));
+    if (kind === 'conta') return com(cmdConta(name, od.rest));      // (lote 371)
     if (kind === 'me') return rest ? { type: 'me', text: rest } : erro('Falta dizer a ação. Escreva algo como /me saca a espada.');
     if (kind === 'ajuda') return { type: 'ajuda' };
     return erro('Não entendi o comando “/' + clip(m[1]) + '”. Escreva /ajuda para ver os comandos.');
@@ -724,14 +763,14 @@
   }
   /* Rola os grupos: { ok, grupos: [{ expr, count, sides, bonus, check, rolls, passou: [true|false], passaram, falharam }],
      passaram, falharam } — o "total" de uma contagem é quantos passaram. */
-  function rollConta(grupos) {
+  function rollConta(grupos, ord) {
     if (!Array.isArray(grupos) || !grupos.length) return { ok: false, error: 'Falta o dado e o alvo.' };
     const out = [];
     let ps = 0, fs = 0;
     for (const g of grupos) {
       if (!g || !Number.isSafeInteger(g.count) || !Number.isSafeInteger(g.sides) || g.count < 1 || g.count > 100 || g.sides < 2 || g.sides > 100000 || !normCheck(g.check)) return { ok: false, error: 'Esse grupo veio errado.' };
       const bonus = Number.isSafeInteger(g.bonus) ? g.bonus : 0;
-      const rolls = Array.from({ length: g.count }, () => randInt(g.sides));
+      const rolls = emOrdem(Array.from({ length: g.count }, () => randInt(g.sides)), ord);
       const passou = rolls.map((v) => OPS[g.check.op].test(v + bonus, g.check.target));
       const p = passou.filter(Boolean).length;
       ps += p; fs += g.count - p;
@@ -759,6 +798,7 @@
     // fixa
     readInt, validateFixa, rollFixa, rollFixaMais, maisTexto,
     // contagem (lote 371)
+    rollFixas, fixasResumo,
     rollConta, contaVeredito, contaResumo,
     // tabela
     tableItems, rollTable,

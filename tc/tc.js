@@ -1029,6 +1029,8 @@
     const v = (r.grupos.length > 1 ? 'No total: ' : '') + D().contaVeredito(r);
     return comDd({ k: 'conta', titulo: titulo || '', total: r.passaram, resumo: semTotal(D().summary(r)).slice(0, 600), veredito: v, passou: null }, D().diceOf(r));
   }
+  // (lote 543) várias fixas de uma vez: sem número grande (cada uma é uma rolagem); com alvo em todas, quantas passaram
+  function deFixas(titulo, r) { const cs = r.itens.filter(x => x.check), p = cs.filter(x => x.passou).length; return comDd({ k: 'fixa', titulo: titulo || '', total: null, resumo: D().summary(r).slice(0, 600), veredito: cs.length ? D().contaVeredito({ passaram: p, falharam: cs.length - p }) : null, passou: null }, D().diceOf(r)); }
   /* (lote 349) vantagem e desvantagem nas rolagens com fixa: vant 1 rola duas vezes e fica o maior, -1 fica o menor,
      2 (as duas marcadas) se anulam e rola uma vez. → a rolagem que ficou, com { vant, t2: o total que saiu, d2: o dado dele }. */
   const vantOk = v => v === 1 || v === -1 || v === 2;
@@ -1076,6 +1078,8 @@
     if (!t) return { type: 'erro', message: 'Escreva o que rolar. Ex.: 60 10 ou d100.' };
     // (lote 371) "t 4d20 > 10" (ou "teste ..."): a contagem, cada dado é um teste — aqui a vírgula separa os grupos
     if (/^(t|teste|testes)\s/i.test(t)) { const c = D().command('/' + t); return c.type === 'erro' ? { type: 'erro', message: String(c.message).replace(/\/(t|teste|testes) /g, 't ') } : c; }
+    // (lote 543) com ord, ou várias fixas: o comando inteiro, como no chat
+    if (/(^|\s)ord/i.test(t) || /\d\s*x\s*\d/i.test(t)) { const u = t.replace(/^(r|rolar|roll|f|fixa)\s+/i, ''); return D().command((/(^|[^a-z])\d*d\s*\d/i.test(u.split(/[<>=≥≤]/)[0]) ? '/r ' : '/f ') + u); }
     t = t.replace(/,/g, ' ');
     if (/^[a-z]+\s/i.test(t) && !/^\d*d\d/i.test(t)) t = t.replace(/^[a-z]+\s+/i, '');      // "f 60 10", "r 2d6" (o comando escrito à mão)
     const temD = /\d*d\s*\d/i.test(t.split(/[<>=≥≤]/)[0]);
@@ -1091,11 +1095,15 @@
     let d;
     const titulo = String(opt.titulo || tit || '').trim().slice(0, 120);
     if (c.type === 'dados') {
-      const r = D().rollExpr(c.expr);
+      const r = D().rollExpr(c.expr, c.ord);
       if (!r.ok) return { erro: r.error };
-      d = deResultado('dados', titulo, { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check);
+      d = deResultado('dados', titulo, { mode: 'dados', ord: r.ord, expr: r.expr, terms: r.terms, total: r.total }, c.check);
+    } else if (c.type === 'fixas') {      // (lote 543)
+      const r = D().rollFixas(c.lista, c.ord);
+      if (!r.ok) return { erro: r.error };
+      d = deFixas(titulo, r);
     } else if (c.type === 'conta') {      // (lote 371) "t 4d20 > 10": cada dado é um teste
-      const r = D().rollConta(c.grupos);
+      const r = D().rollConta(c.grupos, c.ord);
       if (!r.ok) return { erro: r.error };
       d = deConta(titulo, r);
     } else if (c.type === 'fixa') {
@@ -1333,13 +1341,19 @@
     if (c.type === 'ajuda') return { ajuda: D().HELP };
     if (c.type === 'erro') return { erro: c.message };
     if (c.type === 'dados') {
-      const r = D().rollExpr(c.expr);
+      const r = D().rollExpr(c.expr, c.ord);
       if (!r.ok) return { erro: r.error };
-      await aoVivo.rolagem(deResultado('dados', tit, { mode: 'dados', expr: r.expr, terms: r.terms, total: r.total }, c.check));
+      await aoVivo.rolagem(deResultado('dados', tit, { mode: 'dados', ord: r.ord, expr: r.expr, terms: r.terms, total: r.total }, c.check));
+      return { ok: true };
+    }
+    if (c.type === 'fixas') {      // (lote 543)
+      const r = D().rollFixas(c.lista, c.ord);
+      if (!r.ok) return { erro: r.error };
+      await aoVivo.rolagem(deFixas(tit, r));
       return { ok: true };
     }
     if (c.type === 'conta') {      // (lote 371)
-      const r = D().rollConta(c.grupos);
+      const r = D().rollConta(c.grupos, c.ord);
       if (!r.ok) return { erro: r.error };
       await aoVivo.rolagem(deConta(tit, r));
       return { ok: true };

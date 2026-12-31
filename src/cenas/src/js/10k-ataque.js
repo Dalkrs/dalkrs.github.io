@@ -428,7 +428,7 @@ const Ataque = (() => {
   function abatido(tokId) {
     const t = Store.get('tokens', tokId); if (!t) return;
     App.efTok = App.efTok || {}; App.efTok[tokId] = { k: 'abatido', t0: performance.now() }; App.ultimoAbatido = tokId;
-    Sons.lista([['pancada', 0], ['tambor', 60], ['carne', 120, .5]]);
+    if (!Sons.foiTiro()) Sons.lista([['pancada', 0], ['tambor', 60], ['carne', 120, .5]]);
     const [x, y] = centro(t); flutua(x, y - Store.scene().cell * 1.1, 'ABATIDO', '#ff6a5a', 1.5);
     const v = h('div', { class: 'atq-vinheta' }); document.body.append(v); setTimeout(() => v.remove(), 1700);
     Render.request();
@@ -541,7 +541,7 @@ const Ataque = (() => {
     }
     const txt = C.modo ? (C.fim === 'acertou' ? (C.crit ? `CRÍTICO! ${C.a.nome} venceu` : `${C.a.nome} venceu!`) : C.b.num != null ? `${C.a.nome} perdeu!` : `${C.b.nome} venceu!`) : C.fim === 'acertou' ? (C.crit ? 'CRÍTICO!' : 'Acertou!') : C.falha ? 'Falha feia!' : 'Errou!';
     v.replaceChildren(...[h('b', { text: txt }), C.fim === 'acertou' && !isGM() && !C.modo ? h('small', { text: 'o mestre está definindo o dano…' }) : null].filter(Boolean));      // (lote 359) sem o "null"
-    if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
+    if (!ja) { if (C.fim === 'acertou') som(C.crit ? 'critico' : C.arma && C.arma.an === 'bala' ? 'pousou' : 'acerto'); else som(C.falha ? 'falha' : 'errou'); if (C.crit && C.fim === 'acertou') { try { Marcas.tela('treme'); } catch (e) { /* sem tremor */ } } }
     if (!isGM()) { clearTimeout(fecharTela.tm); const id = C.id; fecharTela.tm = setTimeout(() => { if (C && C.id === id && (C.fim === 'errou' || C.fim === 'acertou')) { fechados.add(id); C = null; fecharTela(); } }, C.fim === 'errou' ? 4000 : 90000); }   // (lote 339) acertou: some sozinha se o sinal do fim se perder
   }
   function dadoSolo(o) {
@@ -675,5 +675,5 @@ const Ataque = (() => {
     }
   }
 
-  return { mirar, soEfeito, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
+  return { mirar, soEfeito, conf: () => C, decidido: () => !!(C && C.fim && C.fim !== 'empate' && visto.fim), mudarNum, disputar, mudarValor, animando, atacar, escolher: escolheu, armasDe, ativa, cancelar, mover, clique, desenhar, noToken, pedidoDe, chegou, fxChegou, recarregou, som, abatido, rolarLado, decidirEmpate, _C: () => C, _preparar: preparar, _abrir: abrir };
 })();

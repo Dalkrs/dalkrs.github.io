@@ -502,6 +502,7 @@
     { const u = int(x.ut, 0, 3, 0); if (u) h.ut = u; }      // (lote 507) a utilidade que a Balança não mede: 1 pouca, 2 média, 3 muita
     // (lote 505) a música do bardo: nt, as notas em ordem (TC.musica: b z a v r g c, até 6); nf, quantas das últimas ficam depois de lançar
     { const nt = (Array.isArray(x.nt) ? x.nt : []).filter(k => typeof k === 'string' && NOTA_OK.test(k)).slice(0, 6); if (nt.length) { h.nt = nt; const nf = int(x.nf, 0, nt.length, 0); if (nf) h.nf = nf; } }
+    if (/^(reta|curva|circulo|zigue)$/.test(x.kv || '')) h.kv = x.kv;      // (lote 542) a forma do caminho que a habilidade da Karê'mã pede (TC.vento)
     // (lote 526) a carta (ct) e a combinação de cartas (cj) da Cartomante: as regras são de TC.cartas (sem ele na página, ficam como vieram)
     { const C = cartasTC(); if (ehObj(x.ct)) { h.ct = C ? C.normCt(x.ct) : x.ct; if (C) { h.ct = C.face(h); const ef = h.ct.inv && h.ct.inv.ef; if (ef) { const s2 = normSp(ef.sp); if (s2) ef.sp = s2; else delete h.ct.inv.ef; } } } else if (ehObj(x.cj)) h.cj = C ? C.normCj(x.cj) : x.cj; }
     if (/^#[0-9a-f]{6}$/i.test(x.cor || '')) h.cor = x.cor.toLowerCase();      // (lote 426) a cor da animação (sem ela, a do elemento)
@@ -668,6 +669,7 @@
     const e = efetiva(h, g || 0, od), sp = e.sp, p = [];
     if (h.nt) p.push('Notas: ' + h.nt.map(k => NOTA_NOME[k]).join(', '));      // (lote 505)
     if (e.custo) p.push(e.custo.v || e.custo.mais ? custoTxt(e.custo) : e.custo.b);
+    if (h.kv) p.push('Forma: ' + { reta: 'reta', curva: 'curva', circulo: 'círculo', zigue: 'ziguezague' }[h.kv]);
     if (h.man > 0 && e.custo) p.push('mantém: ' + h.man + ' de ' + e.custo.b + ' por turno');   // (lote 241)
     if (sp) {
       if (sp.arr) p.push(arrTxt(sp.arr).replace(/^a/, 'A')); if (sp.ge) p.push(golpeTxt(sp.ge).replace(/^g/, 'G'));

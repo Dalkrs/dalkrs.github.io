@@ -275,6 +275,7 @@ const Fichas = (() => {
       if (q) { if ((t.res || undefined) !== v) p.res = v; if (!t.resF) p.resF = 1; } else if (t.resF) { p.res = undefined; p.resF = undefined; } }
     // (lote 505) as notas da partitura, para a mesa ver em cima do token
     { const e = l.estado && l.estado.nt, nt = ntLimpo(e && { l: Array.isArray(e.l) ? e.l.join('') : '', cb: e.cb, m: e.m, i: e.i }); if (JSON.stringify(nt) !== JSON.stringify(ntLimpo(t.nt))) p.nt = nt || undefined; }
+    { const kv = kvLimpo(l.estado && l.estado.kv); if (JSON.stringify(kv) !== JSON.stringify(kvLimpo(t.kv))) p.kv = kv || undefined; }      // (lote 542) o rastro da Karê'mã
     // (lote 526) a tiragem da Cartomante
     { const ca = tiragemDe(l); if (JSON.stringify(ca) !== JSON.stringify(caLimpo(t.ca))) p.ca = ca || undefined; }
     return Object.keys(p).length ? p : null;
@@ -1297,6 +1298,7 @@ const Fichas = (() => {
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
           if (x.ct) { const nr = window.TC.cartas.naRaridade(x, g); o.nome = nr.nome; o.ct = nr.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
+          if (x.kv) o.kv = x.kv;      // (lote 542) a forma que ela pede
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
           if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
@@ -1342,6 +1344,10 @@ const Fichas = (() => {
   }
   // (lote 517) a classe Bardo na ficha (o id ou o nome da árvore): vale para jogador e NPC, mesmo sem instrumento ainda
   function ehBardo(charId) { const l = get(charId), a = l && l.skills && Array.isArray(l.skills.arvores) ? l.skills.arvores : []; return a.some(id => { const v = arvore(id); return /(^|[^a-z])bard[oa]/i.test(id) || (!!v && /(^|[^a-z])bard[oa]/i.test(String(v.nome || ''))); }); }
+  /* (lote 542) a Karê'mã: a classe na ficha, os passos por turno (ficha.kvp, o mestre muda) e o rastro (estado.kv) */
+  function vento(charId) { const l = get(charId), a = l && l.skills && Array.isArray(l.skills.arvores) ? l.skills.arvores : [], V = window.TC && window.TC.vento, re = /kar[eê].{0,2}m[aã]/i; if (!V || !l || !a.some(id => { const v = arvore(id); return re.test(id) || (!!v && re.test(String(v.nome || ''))); }) || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return null; return { passos: V.limitePassos(l.ficha && l.ficha.kvp), kv: kvLimpo(l.estado && l.estado.kv) }; }
+  function gravarVento(charId, kv) { const l = get(charId); if (!P || !l || !(papel === 'mestre' || (!!eu && l.dono_id === eu))) return false; P.gravar(charId, { estado: Object.assign({}, l.estado || {}, { kv }) }); if (on) syncAll(charId); return true; }
+  function passosVento(charId, n) { const l = get(charId); if (!P || !l || papel !== 'mestre') return false; P.gravar(charId, { ficha: Object.assign({}, l.ficha, { kvp: window.TC.vento.limitePassos(n) }) }); return true; }
   // o mestre dá um instrumento: entra na ficha já na mão, e o que estava na mão é guardado → { ok, desfazer } ou null
   function darInstrumento(charId, nome, inst) {
     const l = get(charId), Mu = window.TC && window.TC.musica; if (!P || !l || papel !== 'mestre' || !Mu) return null; const i = Mu.instrumento(inst); if (!i || !i.c.length) return null;
@@ -1414,7 +1420,7 @@ const Fichas = (() => {
   }
   // (lote 432) as habilidades da Oficina (só quem mestra as tem)
   function bibHabs() { try { const d = papel === 'mestre' && D ? D.pegar('fichas:segredos') : null, Hb = window.TC && window.TC.habilidades; return d && d.dados && Hb ? Hb.normBib(d.dados.habBib) : []; } catch (e) { return []; } }
-  return { atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, cartasEm, desequipar, pedidoDeseq, secaoEq, janelaEq, quantasEq, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
+  return { vento, gravarVento, passosVento, atributosTodos, sangramento: id => sangramentoDa(get(id)), bibHabs, grupoDaMesa, armas, armasDist, municao, listaBest, soAMao, estiloDaFicha, corrDoTok, start, on: () => on, chars, get, link, barrasDeArvore, arvore, gravarPainel, habilidades, usoHab, cartas, gravarCartas, equiparCarta, vencerCartas, cartasEm, desequipar, pedidoDeseq, secaoEq, janelaEq, quantasEq, darBaralho, musica, ehBardo, darInstrumento, gravarMusica, odAjustar, diaDeHoje, recarregar, linhaBest, linhaBestTok, contasTok, ligado, contasBest, novoTokenBest, quemRecebeSaque, entregarSaque, membrosParaFicha, copiarFicha, abrir, syncAll, syncToken, paraFicha, falta, foraDaFicha, usarBarras, rolaveis, atributosDeDano, fixaPadrao, rolar, imagemDe, podeBolsa, bolsa, previaUso, usar, usoPedido, feridas, ferido, amputados,
     podeRolar, defesas, donoDe, donoDoToken, donoQueJoga, novoToken, numeros, mente, mudarMente, fadiga, mudarFadiga, previaMente, mexerEmTodos, voltarMente, deJogadorT, podeEquipar, itens, equipar, maximoParaFicha, papel: () => papel, eu: () => eu, vejoTodas, escondida,
     rotulo, campDa, vista, nomeDaCampanha,
     // o que ainda esperava para ir "às cegas" vai agora (a página está fechando)
