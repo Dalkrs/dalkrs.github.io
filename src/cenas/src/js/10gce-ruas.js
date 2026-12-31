@@ -157,13 +157,17 @@ const Ruas = (() => {
   /* no mapa maior, o miolo longe de qualquer rua ganha um beco com um pátio no fim: assim nenhuma casa fica sem porta */
   function abreMiolo(G, lim, so) {
     const { W, H, cel } = G, larga = (x, y) => { for (let j = -2; j <= 3; j++) for (let i = -2; i <= 3; i++) if (G.at(x + i, y + j) !== 0 || G.niv[(y + j) * W + x + i] !== G.niv[y * W + x]) return false; return true; };
-    for (let n = 0; n < 7; n++) {
+    const nao = new Uint8Array(W * H), pula = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (G.at(x + i, y + j) >= 0) nao[(y + j) * W + x + i] = 1; };
+    for (let n = 0; n < 24; n++) {
       const d = new Int16Array(W * H).fill(-1), de = new Int32Array(W * H), f = []; for (let k = 0; k < W * H; k++) if (cel[k] === 1) { d[k] = 0; f.push(k); }
       for (let a = 0; a < f.length; a++) { const k = f[a], x = k % W, y = (k / W) | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i, Y = y + j, z = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || d[z] >= 0 || cel[z] !== 0 || G.niv[z] !== G.niv[k]) continue; d[z] = d[k] + 1; de[z] = k; f.push(z); } }
-      let m = 0, mk = -1; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const k = y * W + x; if (d[k] > m && larga(x, y)) { m = d[k]; mk = k; } } if (m < lim) return;
-      const x = mk % W, y = (mk / W) | 0; let k = mk, reto = null; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let a = 0; for (let t = 1; t < 40; t++) { const v = G.at(x + i * t, y + j * t); if (v === 1) { a = t; break; } if (v !== 0) break; } if (a && (!reto || a < reto[2])) reto = [i, j, a]; }
-      if (!reto) { cel[k] = 4; continue; } const [i, j, a] = reto, val = (X, Y) => { if (G.at(X, Y) === 0) G.poe(X, Y, 1, 2); }; for (let t = 0; t < a; t++) { val(x + i * t, y + j * t); val(x + i * t + (j ? 1 : 0), y + j * t + (i ? 1 : 0)); }
-      if (!so) for (let v = -1; v < 3; v++) for (let u = -1; u < 3; u++) val(x + u, y + v); G.vias.push({ k: 'b', w: 2, p: [[x + 1, y + 1], [x + 1 + i * a, y + 1 + j * a]], extra: 1 });
+      let m = 0, mk = -1; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const k = y * W + x; if (d[k] > m && !nao[k] && larga(x, y)) { m = d[k]; mk = k; } } if (m < lim) return;
+      let x = mk % W, y = (mk / W) | 0, k = mk, encosta = 0, reto = null; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let a = 0; for (let t = 1; t < 40; t++) { const v = G.at(x + i * t, y + j * t); if (v === 1) { a = t; break; } if (v !== 0) break; } if (a && (!reto || a < reto[2])) reto = [i, j, a]; }
+      if (!reto) { pula(x, y); continue; } let [i, j, a] = reto;
+      // o beco só vale se couber casa de um dos lados; numa faixa estreita, ele corre junto da beira
+      { const px = j ? 1 : 0, py = i ? 1 : 0, sobra = s => { let m2 = 99; for (const t of [0, a >> 2, a >> 1]) { let q = 0; while (q < 12 && G.at(x + i * t + px * s * (q + 1 + (s > 0 ? 1 : 0)), y + j * t + py * s * (q + 1 + (s > 0 ? 1 : 0))) === 0) q++; m2 = Math.min(m2, q); } return m2; }, A = sobra(-1), B = sobra(1); if (A < 6 && B < 6) { if (A + B < 6) { pula(x, y); continue; } const d2 = B; x += px * d2; y += py * d2; encosta = 1; const x9 = mk % W, y9 = (mk / W) | 0; let a2 = 0; for (let t = 1; t < 40; t++) { const v = G.at(x + i * t, y + j * t); if (v === 1) { a2 = t; break; } if (v !== 0) break; } if (!a2 || G.at(x, y) !== 0) { pula(x9, y9); continue; } a = a2; } }
+      const val = (X, Y) => { if (G.at(X, Y) === 0) G.poe(X, Y, 1, 2); }; for (let t = 0; t < a; t++) { val(x + i * t, y + j * t); val(x + i * t + (j ? 1 : 0), y + j * t + (i ? 1 : 0)); }
+      if (!so && !encosta) for (let v = -1; v < 3; v++) for (let u = -1; u < 3; u++) val(x + u, y + v); G.vias.push({ k: 'b', w: 2, p: [[x + 1, y + 1], [x + 1 + i * a, y + 1 + j * a]], extra: 1 });
     }
   }
   /* ---------------- as casas em volta das ruas ---------------- */
