@@ -1505,6 +1505,8 @@ function normalizeScene(sc) {
     // (parte 4b: o navio — o casco vai até 32 quadrados, e a forma 'navio' tem a proa do lado p)
     else if (gera && palavra(gera.t)) {
       t.gera = { t: gera.t, w: clamp(Math.round(Number(gera.w)) || 4, 2, 32), h: clamp(Math.round(Number(gera.h)) || 4, 2, 32), p: typeof gera.p === 'string' && gera.p.length === 1 && 'nsol'.includes(gera.p) ? gera.p : 's', e: palavra(gera.e) ? gera.e : 'comum', s: (Math.round(Number(gera.s)) >>> 0) || 1, f: gera.f === 'oct' || gera.f === 'navio' ? gera.f : 'ret' };
+      if (/^[pcr]$/.test(gera.q)) t.gera.q = gera.q;      // (lote 556) a riqueza do bairro e o contorno do prédio
+      if (/^[LFTPUZ]\d{1,2}\.\d{1,2}m?$/.test(gera.r)) t.gera.r = gera.r;
       if (gera.c === true) t.gera.c = true;              // (lote 7, parte 4b) a moradia do chefe da tribo
     }
     else delete t.gera;

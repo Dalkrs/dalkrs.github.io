@@ -265,7 +265,8 @@ const Gerador = (() => {
           else if (PAR.length) {
             pl.o = pl.o.concat(PAR.map(w => ['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, 0.62]));
             const X1 = mx + VER.W, Y1 = my + VER.H;      // a volta da casa
-            pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
+            if (VER.vazios) for (const w of Interior.paredesFora(VER)) pl.o.push(['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, 0.62]);      // (lote 556) com contorno
+            else pl.o.push(['M', mx, my, X1, my, 0.62], ['M', X1, my, X1, Y1, 0.62], ['M', X1, Y1, mx, Y1, 0.62], ['M', mx, Y1, mx, my, 0.62]);
           }
           // (lote 368) as casas abertas (o vilarejo, o povoado): as paredes viram muros na prévia, e os móveis vão por cima
           const qA = VER.arredores && VER.lugar ? VER.lugar : VER, aA = qA !== VER ? Number(VER.a) || 0 : 0, movA = [];

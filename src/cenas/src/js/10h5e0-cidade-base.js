@@ -70,7 +70,7 @@ const CidadeBase = (() => {
     return l === 'n' || l === 's' ? true : b === (P.mr == null ? -1 : P.mr) || hsh(a, b * 13 + 5, P.seed) < 0.25;
   }
   const nome = (P, i) => (P.no && P.no[i]) || (BAI[P.b[i]] ? (/^(D[aeo]s? |Em )/.test(BAI[P.b[i]][0]) ? 'Bairro ' + BAI[P.b[i]][0].toLowerCase().replace(/^em /, 'em ') : { centro: 'Centro', jardins: 'Jardins', cemiterio: 'Cemitério', predios: 'Bairro dos prédios' }[P.b[i]] || 'Bairro ' + BAI[P.b[i]][0].toLowerCase()) : 'Parte ' + (i + 1));
-  const novo = o => Object.assign({ v: 1, n: '', seed: 1 + Math.floor(Math.random() * 2147480000), W: 5, H: 4, te: 'campo', es: 'comum', b: [], mu: 1, po: [], rio: 'lo', rl: 2, mar: '', se: {}, lu: [], no: {}, sd: {}, vi: 'normal', tam: 0, ini: 0, vs: [], ef: [], de: [], g: 2, prox: 1 }, o);
+  const novo = o => Object.assign({ v: 1, n: '', seed: 1 + Math.floor(Math.random() * 2147480000), W: 5, H: 4, te: 'campo', es: 'comum', b: [], mu: 1, po: [], rio: 'lo', rl: 2, mar: '', se: {}, lu: [], no: {}, sd: {}, vi: 'normal', tam: 0, ini: 0, vs: [], ef: [], de: [], g: 2, fm: 1, prox: 1 }, o);
   // o bairro de uma parte: as partes do mesmo tipo que encostam nela (e nas outras)
   function bairroDe(P, i) { const t = P.b[i], v = new Set([i]), f = [i]; for (let n = 0; n < f.length; n++) for (const l of LADOS) { const j = viz(P, f[n], l); if (j != null && !v.has(j) && P.b[j] === t) { v.add(j); f.push(j); } } return f; }
   /* o "Monte para mim": espalha os bairros (cada um cresce em volta de um ponto), põe a muralha, os portões e os lugares de cada tipo.

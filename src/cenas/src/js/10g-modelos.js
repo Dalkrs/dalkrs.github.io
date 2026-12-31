@@ -69,7 +69,7 @@ const ModelosPlanta = (() => {
   /* ================= os partidos ================= */
   // o salão na frente (com cômodos nas pontas, se pedir) e a ala atrás. g: a parte da frente; dir: sem corredor se for raso
   function frente(K, o) {
-    const { U, V, d } = K, menor = o.gMin || 3; let g = clamp(Math.round(U * (o.g || 0.45)), menor, Math.max(menor, U - 3));
+    const { U, V, d } = K, menor = o.gMin || 3; let g = clamp(Math.round(U * (o.g || 0.45) * (K.r ? 0.86 + K.r() * 0.3 : 1)), menor, Math.max(menor, U - 3));
     if (o.gMax) g = Math.min(g, Math.max(menor, o.gMax));
     const raso = U - g < 6 || (o.dir && U - g <= 7);
     let v0 = 0, v1 = V; const pontas = (o.pontas || []).slice();
@@ -78,7 +78,8 @@ const ModelosPlanta = (() => {
     if (v0) { const i = K.sala(0, 0, g, v0, pontas[0]); (o.pontasAbertas ? K.abre : K.liga)(hub, i); } if (v1 < V) { const i = K.sala(0, v1, g, V - v1, pontas[1] || pontas[0]); (o.pontasAbertas ? K.abre : K.liga)(hub, i); }
     const vw = K.vista(g, U, 0, V, 'u-');
     if (raso && (v0 || v1 < V)) return null;                                                // (raso com pontas: o fundo precisaria do corredor)
-    K.ala(vw, (raso && o.poucos ? o.poucos : o.lista).slice(), o.mais, hub, { trav: !raso, portaTrav: !o.livre, alvo: o.alvo });
+    const lis = (raso && o.poucos ? o.poucos : o.lista).slice(); if (K.r) for (let i = Math.min(lis.length, 5) - 1; i > 0; i--) { const j = Math.floor(K.r() * (i + 1)); if (lis[i][0] !== '>' && lis[j][0] !== '>' && Math.abs(i - j) < 3) [lis[i], lis[j]] = [lis[j], lis[i]]; }      // (lote 556) a ordem dos cômodos também muda
+    K.ala(vw, lis, o.mais, hub, { trav: !raso, portaTrav: !o.livre, alvo: o.alvo });
     return { hub, escada: hub };
   }
   // o corredor da porta ao fundo; de um lado e do outro, cada um com a sua lista
@@ -239,9 +240,9 @@ const ModelosPlanta = (() => {
   const gira = (q, U, lado) => (lado === 's' ? { x: q.v, y: U - q.u - q.du, w: q.dv, h: q.du } : lado === 'n' ? { x: q.v, y: q.u, w: q.dv, h: q.du } : lado === 'o' ? { x: q.u, y: q.v, w: q.du, h: q.dv } : { x: U - q.u - q.du, y: q.v, w: q.du, h: q.dv });
   const trecho = (a, b) => { if (a.x + a.w === b.x || b.x + b.w === a.x) return Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (a.y + a.h === b.y || b.y + b.h === a.y) return Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x); return 0; };
   // a conta fecha: cobre o prédio inteiro, sem sobra nem cômodo solto
-  function fecha(K, res, W, H, lado) {
+  function fecha(K, res, W, H, lado, vaz) {
     if (!res) return null;
-    const salas = K.S.map(q => Object.assign(gira(q, K.U, lado), { papel: q.papel, moveis: [] })), cel = new Uint8Array(W * H);
+    const salas = K.S.map(q => Object.assign(gira(q, K.U, lado), { papel: q.papel, moveis: [] })), cel = new Uint8Array(W * H); for (const [x, y, w, h] of vaz || []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) cel[j * W + i] = 1;
     for (const q of salas) { if (q.papel === '?' || q.w < 2 || q.h < 2 || q.x < 0 || q.y < 0 || q.x + q.w > W || q.y + q.h > H) return null; for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) { if (cel[j * W + i]) return null; cel[j * W + i] = 1; } }
     if (cel.some(c => !c)) return null;
     const pares = l => { const out = []; for (const [a, b] of l) { const de = Array.isArray(a) ? a.slice().sort((x, y) => trecho(salas[y], salas[b]) - trecho(salas[x], salas[b]))[0] : a; if (trecho(salas[de], salas[b]) < 1) return null; out.push([de, b]); } return out; };
@@ -256,17 +257,35 @@ const ModelosPlanta = (() => {
   const medidas = (W, H, lado) => (lado === 'n' || lado === 's' ? [H, W] : [W, H]);
   const cabe = (m, W, H, lado) => { const [U, V] = medidas(W, H, lado); return U >= m.min[0] && V >= m.min[1]; };
   const lista = (tipo, W, H, lado) => (MODELOS[tipo] || []).filter(m => cabe(m, W, H, lado || 's'));
+  // (lote 556) a riqueza dos modelos de antes: o simples é de pobre e de comum; o pátio, de rico
+  const RIQ = m => m.q || (m.id === 'direto' ? 'pc' : /patio|claustro|horto/.test(m.id) ? 'cr' : 'cr');
+  // (lote 556) a planta boa: nenhum quarto do tamanho de um salão, nenhum banheiro que vira corredor
+  const FIXO = /^(quarto|banheiro|cozinha|despensa|escritorio|cofre|deposito|selaria|guarda|camarim|oficina|vestibulo|casebre|lar|baia)$/, folgada = p => p.salas.some(q => { const a = q.w * q.h, c = Math.min(q.w, q.h), l = Math.max(q.w, q.h); return FIXO.test(q.papel) && (a > (/banheiro|despensa|cofre/.test(q.papel) ? 34 : /quarto/.test(q.papel) ? 56 : 84) || (c <= 3 && l > 11)); });
+  const COBRE = { atendimento: 'sala', loja: 'quarto', refeitorio: 'dormitorio', cozinha: 'quarto', despensa: 'banheiro', passagem: 'corredor', patioServico: 'corredor', capela: 'sala' };      // o que há em cima de cada cômodo do térreo, nos prédios de andares iguais
   const nome = (tipo, id) => { const m = (MODELOS[tipo] || []).find(x => x.id === id); return m ? m.n : ''; };
   // o: { tipo, W, H, lado, d (a porta, ao longo da frente), seed, estilo, modelo (id, ou vazio: sorteia), cima (há andar de cima) }
   function monta(o) {
     const serve = lista(o.tipo, o.W, o.H, o.lado); if (!serve.length) return null;
     const rnd = mulberry((((Number(o.seed) || 1) ^ 0x51ed270b) >>> 0) || 1), [U, V] = medidas(o.W, o.H, o.lado);
-    // o sorteio: o estilo puxa os modelos dele; onde cabe coisa melhor, a planta simples quase não sai
-    const peso = m => (m.est[o.estilo] || 1) * (m.id === 'direto' && serve.length > 1 ? 0.5 : 1), resto = serve.slice(), ordem = [];
-    while (resto.length) { let t = rnd() * resto.reduce((s, m) => s + peso(m), 0), k = 0; while (k < resto.length - 1 && (t -= peso(resto[k])) > 0) k++; ordem.push(resto.splice(k, 1)[0]); }
-    const quer = serve.find(m => m.id === o.modelo); if (quer) { ordem.splice(ordem.indexOf(quer), 1); ordem.unshift(quer); }
-    for (const m of ordem) { const K = obra(U, V, o.d, rnd); K.cima = !!o.cima; let p = null; try { p = fecha(K, m.f(K), o.W, o.H, o.lado); } catch (e) { console.error(e); } if (p) return Object.assign(primeiro(p, p.hub), { modelo: m.id }); }
-    return null;
+    /* o sorteio: o estilo puxa os modelos dele; onde cabe coisa melhor, a planta simples quase não sai. (lote 556) A riqueza (o.q)
+       tira os modelos que não são dela; cada tentativa sai às vezes espelhada; o.livre: a porta pode ir para onde a planta
+       pede; o.aceita: quem chama confere a planta (os braços do contorno); o.nivel: a mesma planta, num andar de cima */
+    const peso = m => (m.est[o.estilo] || 1) * (m.id === 'direto' && serve.length > 1 ? 0.5 : 1), daQ = o.q ? serve.filter(m => RIQ(m).includes(o.q)) : serve, ordem = [];
+    const sorteia = l => { const resto = l.slice(); while (resto.length) { let t = rnd() * resto.reduce((s, m) => s + peso(m), 0), k = 0; while (k < resto.length - 1 && (t -= peso(resto[k])) > 0) k++; ordem.push(resto.splice(k, 1)[0]); } };
+    sorteia(daQ); sorteia(serve.filter(m => !daQ.includes(m)));
+    const quer = serve.find(m => m.id === o.modelo); if (quer) { ordem.splice(ordem.indexOf(quer), 1); ordem.unshift(quer); if (o.so) ordem.length = 1; }
+    const reserva = [];
+    for (let vez = 0; vez < (o.aceita ? 6 : 2); vez++) for (const m of ordem) {
+      const s2 = mulberry((((Number(o.seed) || 1) ^ Math.imul(serve.indexOf(m) + 1, 0x9e3779b1) ^ Math.imul(vez + 1, 0x85ebca6b)) >>> 0) || 1), esp = s2() < 0.5, K = obra(U, V, esp ? V - 1 - o.d : o.d, s2);
+      K.cima = !!o.cima; K.livre = !!o.livre; K.q = o.q || 'c'; K.nivel = o.nivel || 0; let p = null;
+      try { const res = m.f(K); if (res) { if (esp) for (const q of K.S) q.v = V - q.v - q.dv; p = fecha(K, res, o.W, o.H, o.lado); } } catch (e) { console.error(m.id, e); }
+      if (!p) continue;
+      p = Object.assign(primeiro(p, p.hub), { modelo: m.id, d: esp ? V - 1 - K.d : K.d });
+      if (o.nivel) p.salas.forEach((q, i) => { if (i !== p.escada || !/corredor/.test(q.papel)) if (o.tipo === 'quartos' || q.papel !== 'cozinha') q.papel = COBRE[q.papel] || q.papel; });
+      if (m !== quer && !m.rep && (folgada(p) || (o.cima && m.des && m.des.pat))) { reserva.push(p); continue; }
+      if (!o.aceita || o.aceita(p)) return p;
+    }
+    return reserva.find(p => !o.aceita || o.aceita(p)) || null;
   }
   // o andar de cima do prédio com pátio. entra: a casa da escada (tem de cair na varanda)
   function cima(o) {
@@ -291,8 +310,8 @@ const ModelosPlanta = (() => {
   }
   const temPatio = p => !!p && p.salas.some(q => /^(patio|patioServico|patioTreino|horto)$/.test(q.papel));
   /* a porta dos fundos, onde faz sentido (serviço e fuga). O cômodo por onde ela sai, do melhor para o pior */
-  const FUNDOS = { taverna: 1, bordel: 1, loja: 1, apotecario: 1, senhor: 1, armazem: 1, guilda: 1, estabulo: 1 };
-  const SAI = ['cozinha', 'passagem', 'corredor', 'deposito', 'despensa', 'armazem', 'baia', 'laboratorio', 'escritorioMadame', 'escritorio', 'oficina', 'arsenal'];
+  const FUNDOS = { casa: 0, taverna: 1, bordel: 1, loja: 1, apotecario: 1, senhor: 1, armazem: 1, guilda: 1, estabulo: 1 };
+  const SAI = ['cozinha', 'passagem', 'corredor', 'deposito', 'despensa', 'armazem', 'baia', 'laboratorio', 'escritorioMadame', 'escritorio', 'oficina', 'arsenal', 'palheiro', 'carvoaria', 'secagem', 'eira', 'padaria', 'patioServico', 'patio', 'horto'];
   function fundos(tipo, salas, W, H, lado, corte) {
     if (!FUNDOS[tipo]) return null; const op = { n: 's', s: 'n', o: 'l', l: 'o' }[lado], lat = lado === 'n' || lado === 's' ? ['o', 'l'] : ['n', 's']; let m = null;
     salas.forEach((q, i) => { const k = SAI.indexOf(q.papel); if (k < 0 || (i === 0 && !/passagem|corredor/.test(q.papel) && salas.length > 1)) return;
@@ -302,5 +321,5 @@ const ModelosPlanta = (() => {
     if (!m) return null; const c = m.l === 'n' || m.l === 'o' ? 0 : m.l === 's' ? H : W;
     return m.hz ? { lado: m.l, x1: m.p, y1: c, x2: m.p + 1, y2: c } : { lado: m.l, x1: c, y1: m.p, x2: c, y2: m.p + 1 };
   }
-  return { MODELOS, monta, cima, andar, lista, nome, temPatio, fundos };
+  return { _k: { obra, fecha, primeiro, frente, patio, clampa: clamp }, RIQ, MODELOS, monta, cima, andar, lista, nome, temPatio, fundos };
 })();
