@@ -699,6 +699,7 @@ const UI = (() => {
       CidadeUI.temMapa(sc) || (gm && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade') ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'cidadeBtn', title: gm ? 'A cidade inteira: ver, mudar e levar o grupo' : 'O que o grupo já conhece da cidade', onclick: () => (gm ? CidadeUI.abrir() : CidadeUI.mapa()) }, icon('map', 15), h('span', { text: gm ? 'A cidade' : 'Mapa da cidade' })) : null,      // (lote 535)
       gm && sc.cat ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'catBtn', title: 'As salas, as armadilhas e os eventos daqui', onclick: () => Pacotes.ger(() => CatacumbaUI.abrir()) }, icon('map', 15), h('span', { text: 'A catacumba' })) : null,      // (lote 570)
       gm && EncontroJogo.encs(sc).some(e => e.st !== 2) ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'encBtn', title: 'O encontro deste mapa: começar, conversar, reviravoltas', onclick: () => EncontroUI.vivo() }, icon('map', 15), h('span', { text: 'O encontro' })) : null,      // (lote 571)
+      gm && !Nuvem.semCena() ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'evlBtn', title: 'Um evento neste lugar: você escolhe e dispara', onclick: () => EventoLugar.abrir() }, icon('bell', 15), h('span', { text: 'Evento' })) : null,      // (lote 573)
       air,
       // (lote 83) a visão do mestre: Construção (mexe em tudo) ou Mestrando (só os tokens andam)
       gm && !Nuvem.jogador() ? visaoSeg() : null,

@@ -201,7 +201,7 @@ const Ataque = (() => {
     const sc = Store.scene(), de = Store.get('tokens', op.de), alvo = Store.get('tokens', op.alvo);
     if (!de || !alvo) return;
     const { field, seg, inSelect } = UI.kit;
-    const atrB0 = App.opt.atqAtrB || 'ESQ', st = { atr: op.arma.atr || 'FOR', contra: App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: atrB0, num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
+    const atrB0 = App.opt.atqAtrB || 'ESQ', st = { atr: op.arma.atr || 'FOR', contra: op.so || App.opt.atqContra === 'num' ? 'num' : 'alvo', atrB: atrB0, num: App.opt.atqNum > 0 ? App.opt.atqNum : 20, vA: valorMem.get(de.id) || 40, vB: valorMem.get(alvo.id) || 30, fA: fixaDaFicha(de) != null ? fixaDaFicha(de) : fixa(de), fB: fixaDaFicha(alvo) != null ? fixaDaFicha(alvo) : fixa(alvo) };
     // o que a lista mostra é o que rola: a escolha guardada que este token não tem é trocada aqui (o confronto mostrava Agilidade e rolava Força)
     if (comFicha(de)) st.atr = atrVale(de, st.atr); if (comFicha(alvo)) st.atrB = atrVale(alvo, st.atrB);
     // (lote 407) a vantagem de cada lado, já aqui: vai marcada para a tela da rolagem (onde ainda dá para mudar)
@@ -220,7 +220,7 @@ const Ataque = (() => {
     const paint = () => {
       const fa = comFicha(de), fb = comFicha(alvo);
       corpo.replaceChildren(...[
-        h('p', { class: 'atq-prep-q', text: (op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
+        h('p', { class: 'atq-prep-q', text: (op.so ? `${de.name}: ${op.arma.nome}` : op.modo === 'disputa' ? `Disputa: ${de.name} × ${alvo.name}` : op.modo === 'hab' ? `${de.name} usa ${op.arma.nome} em ${alvo.name}` : `${de.name} ataca ${alvo.name} com ${op.arma.nome}`) + `${quem ? ' (pedido de ' + ((Store.S.players.find(p => p.id === quem) || {}).name || 'jogador') + ')' : ''}.` }),
         abaEf,
         (se => (se && (!op.modo || op.modo === 'arma') ? h('button', { type: 'button', class: 'btn primary atq-esc', id: 'atq-esc', title: 'O golpe para na borda dele, e você decide a batida', onclick: () => { UI.closeModal(); Escudos.tiro(de, op.arma, alvo, () => preparar(op, quem)); } }, `Há ${Escudos.nome(se.e).toLowerCase()} no caminho: bater nele`) : null))(Escudos.entre(centro(de), centro(alvo))),      // (lote 510)
         (cb => (cb ? h('p', { class: 'atq-cob', id: 'atq-cob', text: `Meia cobertura: há ${cb.toLowerCase()} entre os dois. Se o golpe for à distância, a Defesa sobe 1 tier.` }) : null))(Arremesso.cobre(sc, de, alvo)),      // (lote 441)
@@ -228,7 +228,7 @@ const Ataque = (() => {
           : h('input', { id: 'atq-p-va', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vA, oninput: e => { st.vA = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack'),
         campoFixa('atq-p-fa', de, 'fA'),
         campoVant('atq-p-vta', 'vtA', de.name),
-        field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
+        op.so ? null : field('Contra', seg('atq-p-contra', st.contra, [['alvo', 'O alvo rola'], ['num', 'Um número a vencer']], v => { st.contra = v; paint(); }), 'stack'),
         st.contra === 'alvo'
           ? field(`${alvo.name} rola`, fb ? inSelect('atq-p-b', st.atrB, Fichas.rolaveis(alvo).map(x => [x[0], `${x[1]} · ${x[2]}`]), v => { st.atrB = v; st.mexeuB = 1; })
             : h('input', { id: 'atq-p-vb', class: 'in num', type: 'number', min: 1, max: 100000, value: st.vB, oninput: e => { st.vB = Math.max(1, Math.round(Number(e.target.value) || 1)); } }), 'stack')
@@ -242,7 +242,7 @@ const Ataque = (() => {
       title: op.modo === 'disputa' ? 'Preparar a disputa' : 'Preparar o confronto', body: corpo,
       onCancel: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); },
       actions: [{ label: op.local ? 'Cancelar' : 'Recusar', run: () => { recusou(op, quem); if (op.aoCancelar) op.aoCancelar(); } }, !op.modo || op.modo === 'arma' ? { label: 'Só o efeito', title: 'Solta o golpe na tela de todos, sem dado e sem dano', run: () => { if (st.ef) { const [x, y] = centro(alvo); EfeitosMestre.lancar(st.ef, x, y, { r: st.efR || 0.55, f: 'circ' }, de); } else soEfeito(de, op.arma, alvo); } } : null, { label: op.modo === 'disputa' ? 'Abrir a disputa' : 'Abrir o confronto', kind: 'primary', run: () => {
-        App.opt.atqContra = st.contra; if (st.mexeuB) App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
+        if (!op.so) App.opt.atqContra = st.contra; if (st.mexeuB) App.opt.atqAtrB = st.atrB; App.opt.atqNum = st.num; if (op.modo === 'disputa') App.opt.atqAtrDisp = st.atr;
         if (!comFicha(de)) valorMem.set(de.id, st.vA);
         if (!comFicha(alvo) && st.contra === 'alvo') valorMem.set(alvo.id, st.vB);
         const a = lado(de, st.atr, st.fA);
@@ -270,7 +270,7 @@ const Ataque = (() => {
   function disputar(de, alvo, o = {}) {
     if (!isGM()) { toast('A disputa pelo mapa é do mestre.'); return false; }
     if (!de || !alvo) return false;
-    preparar({ de: de.id, alvo: alvo.id, local: true, modo: o.modo || 'disputa', aoFim: Previa.prende(o.aoFim) || null, aoCancelar: Previa.prende(o.aoCancelar) || null,
+    preparar({ de: de.id, alvo: alvo.id, local: true, modo: o.modo || 'disputa', aoFim: Previa.prende(o.aoFim) || null, aoCancelar: Previa.prende(o.aoCancelar) || null, so: !!o.so,
       arma: { nome: o.nome || 'Disputa', atr: o.atr || (App.opt.atqAtrDisp || 'FOR'), an: o.an || null, el: o.el || '' } }, null);
     return true;
   }
@@ -522,7 +522,7 @@ const Ataque = (() => {
     };
     const ver = h('div', { class: 'atq-ver', id: 'atq-ver' });
     tela.replaceChildren(h('div', { class: 'atq-card' },
-      h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: C.modo === 'disputa' ? `Disputa · ${C.a.nome} × ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` + (C.arma.nome !== 'Disputa' ? ' · ' + C.arma.nome : '') : C.modo === 'hab' ? `${C.a.nome} usa ${C.arma.nome} em ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` : `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
+      h('div', { class: 'atq-tit' }, h('span', { class: 'atq-ic atq-ic-' + (C.arma.an || 'corte'), 'aria-hidden': 'true' }), h('span', { text: C.modo === 'disputa' && C.b.num != null && C.alvo === C.de ? `${C.a.nome} · ${C.arma.nome}` : C.modo === 'disputa' ? `Disputa · ${C.a.nome} × ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` + (C.arma.nome !== 'Disputa' ? ' · ' + C.arma.nome : '') : C.modo === 'hab' ? `${C.a.nome} usa ${C.arma.nome} em ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome}` : `${C.a.nome} ataca ${C.b.num != null ? (alvo ? alvo.name : 'o alvo') : C.b.nome} · ${C.arma.nome}` })),
       h('div', { class: 'atq-lados' }, ladoEl('a', de), h('div', { class: 'atq-vs', text: 'VS' }), ladoEl('b', alvo)),
       ver, h('div', { class: 'atq-seg', id: 'atq-seg' }),
       isGM() ? h('button', { type: 'button', class: 'atq-x', id: 'atq-cancelar', title: 'Cancelar o confronto', onclick: () => fechar(), text: '×' }) : null));
