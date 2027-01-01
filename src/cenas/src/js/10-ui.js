@@ -194,22 +194,6 @@ const UI = (() => {
     menuEl = h('div', { class: 'menu', role: 'menu' }, items.filter(Boolean).map(it => {
       if (it === '-') return h('div', { class: 'menu-sep' });
       if (it.head) return h('div', { class: 'menu-h', text: it.head });
-      // (a pasta da lista de cenas: um clique abre ou fecha — quem chama desenha a lista de novo)
-      // (lote 84) a busca da lista de cenas: cada letra filtra; Enter abre a primeira cena achada
-      if (it.busca) return h('div', { class: 'menu-busca' }, icon('search', 14), h('input', { type: 'search', id: 'menuBusca', class: 'in', value: it.value || '', placeholder: 'Procurar cena…', 'aria-label': 'Procurar cena pelo nome', autocomplete: 'off',
-        oninput: e => { listaCenas.q = e.target.value; reabrirMenuCenas('menuBusca'); },
-        onkeydown: e => { if (e.key === 'Enter') { const b = menuEl && menuEl.querySelector('.menu-h ~ .menu-i'); if (b) { e.preventDefault(); b.click(); } } else if (e.key === 'ArrowDown') { const b = menuEl && menuEl.querySelector('.menu-i'); if (b) { e.preventDefault(); b.focus(); } } } }));
-      if (it.pasta) return h('button', { type: 'button', class: 'menu-i menu-pasta' + (it.aqui ? ' aqui' : '') + (it.dentro ? ' dentro' : ''), role: 'menuitem', id: 'mp-' + it.pasta, 'aria-expanded': String(!!it.aberta), title: it.aberta ? 'Fechar a pasta' : 'Abrir a pasta', onclick: () => it.run() },
-        h('span', { class: 'menu-ck' }, icon(it.aberta ? 'down' : 'right', 14)), icon(it.ic || 'folder', 15), h('span', { class: 'menu-l', text: it.label }), it.sub ? h('span', { class: 'menu-sub', text: it.sub }) : null, h('span', { class: 'menu-k', text: String(it.n) }));
-      // (lote 7) a cena de uma família: as filhas vêm um pouco para dentro; a mãe tem, à direita, o botão que abre e
-      // fecha a família (com quantas cenas há dentro dela) — o clique no nome continua abrindo a cena
-      if (it.fam) return h('div', { class: 'menu-fam' },
-        h('button', { type: 'button', class: 'menu-i' + (it.dentro ? ' dentro' : '') + (it.nivel ? ' filha' : ''), role: 'menuitem', id: 'mc-' + it.fam, style: it.nivel ? { '--nv': it.nivel } : null, onclick: () => { closeMenus(); it.run(); } },
-          h('span', { class: 'menu-ck' }, it.check ? icon('check', 15) : null), h('span', { class: 'menu-l', text: it.label }),
-          it.mark ? h('span', { class: 'menu-m', title: it.markTitle || '' }, icon(it.mark, 13)) : null, it.key ? h('span', { class: 'menu-k', text: it.key }) : null),
-        it.filhas ? h('button', { type: 'button', class: 'menu-tg' + (it.aqui ? ' aqui' : ''), id: 'mf-' + it.fam, 'aria-expanded': String(!!it.aberta),
-          title: (it.aberta ? 'Esconder' : 'Mostrar') + ` as cenas que estão dentro de "${it.label}"` + (it.aqui ? ' (a cena aberta está aqui dentro)' : ''), onclick: () => it.tg() },
-        h('span', { class: 'menu-k', text: String(it.filhas) }), icon(it.aberta ? 'down' : 'right', 13)) : null);
       return h('button', { type: 'button', class: 'menu-i' + (it.danger ? ' danger' : '') + (it.dentro ? ' dentro' : ''), role: 'menuitem', id: it.id || null, disabled: it.disabled, onclick: () => { closeMenus(); it.run(); } },
         it.check != null ? h('span', { class: 'menu-ck' }, it.check ? icon('check', 15) : null) : it.icon ? icon(it.icon, 16) : h('span', { class: 'menu-ck' }),
         h('span', { class: 'menu-l', text: it.label }), it.mark ? h('span', { class: 'menu-m', title: it.markTitle || '' }, icon(it.mark, 13)) : null, it.key ? h('span', { class: 'menu-k', text: it.key }) : null);
@@ -569,7 +553,7 @@ const UI = (() => {
   const CHAO_CENA = [['_', 'Sem fundo (apagada)'], ['g', 'Grama'], ['t', 'Terra'], ['A', 'Areia'], ['n', 'Neve'], ['k', 'Pedra'], ['w', 'Assoalho'], ['V', 'Vazio escuro']];
   function newSceneFlow() {
     let tam = 'm', chao = '_';      // (lote 361) a cena nova vem apagada; o chão é escolha
-    const nome = h('input', { class: 'in', id: 'nc-nome', maxlength: 60, value: 'Cena ' + (Store.S.order.length + 1), 'aria-label': 'Nome da cena' });
+    const nome = h('input', { class: 'in', id: 'nc-nome', maxlength: 60, value: CenasJanela.nomeNovo('Cena', true), 'aria-label': 'Nome da cena' });
     const seg = (id, lista, atual, mudar) => { const el = h('div', { class: 'seg', id, role: 'group' });
       const pintar = v => el.replaceChildren(...lista.map(([k, n, w, hh]) => h('button', { type: 'button', class: 'seg-b' + (k === v ? ' on' : ''), 'data-k': k, 'aria-pressed': String(k === v), text: w ? `${n} (${w}×${hh})` : n, onclick: () => { mudar(k); pintar(k); } })));
       pintar(atual); return el; };
@@ -622,9 +606,9 @@ const UI = (() => {
       if (!ok) return;
       const id = sc.id, p = clone(pastasP()), pa = p.de[id];
       Store.removeScene(id); Persist.removeScene(id); if (sc.gm && !sc.gm.pub) Nuvem.apagarMundo(sc.gm.m, sc.gm.NX * sc.gm.NY);
-      if (pa || filhas.length || p.mae[id]) {
+      if (pa || filhas.length || p.mae[id] || (p.aba && p.aba[id])) {
         for (const f of filhas) { if (m) p.mae[f] = m; else { delete p.mae[f]; if (pa) p.de[f] = pa; } }
-        delete p.mae[id]; delete p.de[id];
+        delete p.mae[id]; delete p.de[id]; if (p.aba) delete p.aba[id];
         Store.S.pastas = Proj.normPastas(p); Persist.meta();
       }
       irParaUmaDaVista();
@@ -691,7 +675,7 @@ const UI = (() => {
   /* ================= Barra do topo ================= */
   function renderTop() {
     const sc = Store.scene(), gm = isGM();
-    const sceneBtn = h('button', { type: 'button', class: 'scene-b', id: 'sceneBtn', title: 'Trocar de cena', onclick: () => abrirListaCenas(sceneBtn) },
+    const sceneBtn = h('button', { type: 'button', class: 'scene-b', id: 'sceneBtn', title: 'Trocar de cena', 'aria-haspopup': 'dialog', onclick: () => CenasJanela.abrir() },
       icon('map', 17), h('span', { class: 'scene-n', text: sc.name }), icon('down', 14));
     const more = iconBtn('more', Nuvem.jogador() ? 'Arquivo e ajuda' : 'Ver como um jogador, arquivo e ajuda', () => anchorMenu(more, fileMenu(), true), { id: 'moreBtn' });
     zoomLabel = h('button', { type: 'button', class: 'zoom-l', id: 'zoomBtn', title: 'Enquadrar a cena (0)', text: Math.round(App.view.z * 100) + '%', onclick: () => { Render.fit(); status(); } });
@@ -727,112 +711,24 @@ const UI = (() => {
       iconBtn('panel', App.sideOpen ? 'Esconder o painel' : 'Mostrar o painel', () => { App.sideOpen = !App.sideOpen; refresh(); }, { on: App.sideOpen, id: 'panelBtn' }),
     ].filter(Boolean));          // (o que não se aplica a quem está olhando fica de fora)
   }
-  /* (lote 84) A lista de cenas recolhida: as pastas, as famílias e os prédios (andares ligados por escada) começam
-     fechados cada vez que a lista abre — só abre o caminho até a cena aberta. No alto, a busca e as recentes. O que se
-     abre ou fecha à mão vale enquanto a lista está aberta. */
-  const listaCenas = { abre: new Set(), fecha: new Set(), q: '' };
-  const RECENTES = 'tinycats:cenas:recentes';
-  const recentes = (() => { try { const l = JSON.parse(localStorage.getItem(RECENTES) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 12) : []; } catch (e) { return []; } })();
-  Store.on('scene', id => {
-    const k = id || Store.S.current;
-    if (!k || !Store.S.scenes[k] || recentes[0] === k) return;
-    const i = recentes.indexOf(k); if (i >= 0) recentes.splice(i, 1);
-    recentes.unshift(k); recentes.length = Math.min(recentes.length, 12);
-    try { localStorage.setItem(RECENTES, JSON.stringify(recentes)); } catch (e) { /* vale só nesta visita */ }
-  });
-  function abrirListaCenas(b) { listaCenas.abre.clear(); listaCenas.fecha.clear(); listaCenas.q = ''; anchorMenu(b, sceneMenu()); }
-  const abertoNaLista = (id, temAtual) => !listaCenas.fecha.has(id) && (listaCenas.abre.has(id) || temAtual);
-  const alternarNaLista = (id, aberto, foco) => { if (aberto) { listaCenas.fecha.add(id); listaCenas.abre.delete(id); } else { listaCenas.abre.add(id); listaCenas.fecha.delete(id); } reabrirMenuCenas(foco); };
-  function sceneMenu() {
-    const items = [], ar = Nuvem.noAr(), comCamp = Nuvem.comCampanhas(), mundo = Nuvem.noMundo(), pastas = pastasP().lista;
-    const visiveis = Store.S.order.filter(id => Store.S.scenes[id] && (!comCamp || Nuvem.naVista(id)));
-    const F = familiasVistas(visiveis), atual = Store.S.current;
-    const linha = (id, nivel, dentro) => {
-      const s = Store.S.scenes[id], nm = mundo[id];
-      const it = { label: s.name, check: id === atual, key: id === ar ? 'no ar' : null, mark: nm ? 'globe' : null, markTitle: nm ? 'No Mapa-múndi: ' + nm.join(', ') : '', run: () => switchScene(id), dentro };
-      // (lote 7) a cena de uma família: a filha vem para dentro; a mãe abre e fecha as que estão dentro dela
-      const nf = F.filhas(id).length;
-      if (nivel || nf) {
-        const temAtual = F.dentro(id).includes(atual), aberta = abertoNaLista(id, temAtual);
-        Object.assign(it, { fam: id, nivel, filhas: nf ? F.dentro(id).length : 0, aberta, aqui: !aberta && temAtual, tg: () => alternarNaLista(id, aberta, 'mf-' + id) });
-      }
-      return it;
-    };
-    const familia = (id, nivel, dentro) => { const it = linha(id, nivel, dentro); items.push(it); if (it.aberta) for (const f of F.filhas(id)) familia(f, nivel + 1, dentro); };
-    // os prédios: as cenas soltas de um mesmo lugar ligadas por passagens (os andares) viram uma linha só
-    const comAtual = id => id === atual || F.dentro(id).includes(atual);
-    const grupo = (ids, dentro) => {
-      const feitos = new Set();
-      for (const id of ids) {
-        if (feitos.has(id)) continue;
-        const lig = new Set(Nuvem.ligadas(id)), pr = ids.filter(x => x === id || lig.has(x));
-        pr.forEach(x => feitos.add(x));
-        if (pr.length < 2) { familia(id, 0, dentro); continue; }
-        pr.sort((a, b) => Andares.nivelDe(a) - Andares.nivelDe(b));
-        const base = pr.find(x => Andares.nivelDe(x) >= 0) || pr[0], temAtual = pr.some(comAtual), aberto = abertoNaLista('pr:' + base, temAtual);
-        const n = pr.reduce((s2, x) => s2 + 1 + F.dentro(x).length, 0);
-        items.push({ pasta: 'pr-' + base, label: Store.S.scenes[base].name, n, aberta: aberto, ic: 'layers', sub: pr.length + ' andares', aqui: !aberto && temAtual, dentro, run: () => alternarNaLista('pr:' + base, aberto, 'mp-pr-' + base) });
-        if (aberto) for (const x of pr.slice().reverse()) familia(x, 1, dentro);
-      }
-    };
-    // a busca e as recentes, no alto
-    items.push({ busca: true, value: listaCenas.q });
-    const q = semAcento(listaCenas.q.trim());
-    if (q) {
-      const palavras = q.split(/\s+/).filter(Boolean), achadas = visiveis.filter(id => { const nm = semAcento(Store.S.scenes[id].name); return palavras.every(x => nm.includes(x)); }).slice(0, 30);      // (todas as palavras, em qualquer ordem)
-      items.push({ head: achadas.length ? `Cenas com "${listaCenas.q.trim()}"` : `Nenhuma cena com "${listaCenas.q.trim()}"` });
-      for (const id of achadas) {
-        const onde = F.maeVis(id) ? Store.S.scenes[F.maeVis(id)].name : pastaDaCena(raizDaCena(id)) ? nomeDaPasta(pastaDaCena(raizDaCena(id))) : '';
-        items.push({ label: Store.S.scenes[id].name, check: id === atual, key: id === ar ? 'no ar' : onde || null, run: () => switchScene(id) });
-      }
-      return items;
-    }
-    // (lote 138) no alto: a cena que os jogadores estão vendo (quando não é esta)
-    const arVis = ar && ar !== atual && visiveis.includes(ar);
-    if (arVis) items.push({ head: 'Os jogadores estão vendo' }, { label: Store.S.scenes[ar].name, check: false, key: 'no ar', run: () => switchScene(ar) });
-    const rec = recentes.filter(id => id !== atual && !(arVis && id === ar) && visiveis.includes(id)).slice(0, 4);
-    if (visiveis.length > 6 && rec.length) { items.push({ head: 'Abertas por último' }); for (const id of rec) items.push({ label: Store.S.scenes[id].name, check: false, key: id === ar ? 'no ar' : null, run: () => switchScene(id) }); }
-    const soltas = F.raizes.filter(id => !pastaDaCena(id));
-    if (!comCamp) { if (soltas.length || !pastas.length) { items.push({ head: 'Cenas' }); grupo(soltas, false); } }
-    else {
-      // numa mesa com campanhas: as cenas da campanha em vista e, depois, as do mundo (as das outras campanhas ficam na lista delas)
-      const c = Nuvem.campanha(), dela = soltas.filter(id => Nuvem.campanhasDaCena(id).includes(c)), doMundo = soltas.filter(id => !Nuvem.campanhasDaCena(id).length);
-      if (dela.length || !doMundo.length) { items.push({ head: 'Cenas · ' + nomeDaCampanha(c) }); grupo(dela, false); }
-      if (doMundo.length) { items.push({ head: 'Do mundo' }); grupo(doMundo, false); }
-    }
-    // as pastas (lote 6): fechadas, cada uma mostra o nome e quantas cenas tem; a da cena aberta já vem aberta
-    for (const pa of pastas) {
-      const dela = F.raizes.filter(id => pastaDaCena(id) === pa.id);
-      if (!dela.length) continue;
-      const temAtual = dela.some(comAtual), aberta = abertoNaLista('pa:' + pa.id, temAtual), n = dela.reduce((s2, id) => s2 + 1 + F.dentro(id).length, 0);
-      items.push({ pasta: pa.id, label: pa.nome, n, aberta, aqui: !aberta && temAtual, run: () => alternarNaLista('pa:' + pa.id, aberta, 'mp-' + pa.id) });
-      if (aberta) grupo(dela, true);
-    }
-    items.push('-', { label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
-      { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
-      { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
-      { label: 'Pôr objetos de um tema…', icon: 'plus', run: () => Temas.abrirNaCena() },      // (lote 158)
-      { label: 'Renomear', icon: 'edit', run: renameScene }, { label: 'Organizar as cenas…', icon: 'folder', run: () => organizarCenas() },
-      Nuvem.podeOrganizar() ? { label: 'Campanha desta cena…', icon: 'map', run: sceneCampaignBox } : null, { label: 'Apagar esta cena…', icon: 'trash', danger: true, run: deleteScene });
-    return items;
-  }
-  // abre o menu das cenas de novo (depois de abrir ou fechar uma pasta ou uma família), com o foco no mesmo botão
-  function reabrirMenuCenas(focoId) {
-    const b = document.getElementById('sceneBtn');
-    if (!b) return;
-    anchorMenu(b, sceneMenu());
-    const f = document.getElementById(focoId);
-    if (f) { f.focus(); if (f.tagName === 'INPUT') { const n = f.value.length; f.setSelectionRange(n, n); } }
-  }
+  /* (lote 560) A lista de cenas virou uma janela (10b5-cenas-janela.js): as miniaturas, e as abas que o site arruma sozinho.
+     Aqui ficam os dois menus dela: o que cria uma cena e o que mexe na cena aberta. */
+  const itensCriar = () => [{ label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, '-', { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }];
+  const itensDesta = () => [{ head: Store.scene().name }, { label: 'Renomear', icon: 'edit', run: renameScene }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
+    { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
+    { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
+    { label: 'Pôr objetos de um tema…', icon: 'plus', run: () => Temas.abrirNaCena() },      // (lote 158)
+    Nuvem.podeOrganizar() ? { label: 'Campanha desta cena…', icon: 'map', run: sceneCampaignBox } : null, '-', { label: 'Apagar esta cena…', icon: 'trash', danger: true, run: deleteScene }];
 
   /* ---- As pastas da lista de cenas (lote 6) ----
      O mestre cria pastas ("Lugares do mundo", "Combates"…) e põe as cenas nelas, na janela "Organizar as cenas…"
      (arrastando, ou escolhendo onde cada cena fica). Na lista do botão de cenas, cada pasta abre e fecha (lembrado
      neste aparelho), e a cena que um marcador do Mapa-múndi abre ganha o ícone do mundo. As pastas são do mestre (na
      mesa, vão no índice das cenas); mudar de pasta não mexe na cena. Cada mudança tem Desfazer.
+     (lote 560) Sem pasta nenhuma, a janela das cenas já separa sozinha; a pasta é para quem quer arrumar mais.
      (lote 7) As famílias: uma cena pode ficar dentro de outra (cidade → bairro → casa). A família inteira fica na pasta
      da mãe de todas; na lista, as filhas vêm logo abaixo da mãe, um pouco para dentro, e cada mãe abre e fecha. */
-  const pastasP = () => { const p = Store.S.pastas || (Store.S.pastas = { lista: [], de: {}, mae: {} }); if (!p.mae) p.mae = {}; return p; };
+  const pastasP = () => { const p = Store.S.pastas || (Store.S.pastas = { lista: [], de: {}, mae: {} }); if (!p.mae) p.mae = {}; return p; };      // (lote 560: e aba, a escolha à mão da janela das cenas)
   const pastaDaCena = id => { const p = pastasP(), pid = p.de[id]; return pid && p.lista.some(x => x.id === pid) ? pid : null; };
   // a mãe da cena (só se a mãe ainda existe); a mãe de todas; em que nível ela está (a mãe de todas é o 0)
   const maeDaCena = id => { const m = pastasP().mae[id]; return m && m !== id && Store.S.scenes[m] ? m : null; };
@@ -4937,6 +4833,7 @@ const UI = (() => {
     hint: setHint,                                        // a linha de dica muda sem redesenhar o resto (cursor sobre um item travado)
     // as peças de formulário e as janelas, para as telas de combate (10c-combate.js)
     // (lote 47) para o grupo Mestre da barra da esquerda
+    listaKit: { familiasVistas, pastasP, pastaDaCena, nomeDaPasta, nomeDaCampanha, mudarPastas, anchorMenu, itensCriar, itensDesta, organizarCenas },      // (lote 560) a janela das cenas
     mestreKit: { healToast, janelaRestaurar, telaBarrinhas: (t, l) => telaBarrinhas(t, l), tokensDoCombate },
     kit: { field, inText, inNum, inSelect, toggle, seg, btn, iconBtn, sec, secR, note, tokenAvatar, stepper, deleteSelToast, layer: el.layer, live(fn) { modalLive = fn; }, card: () => modalEl },
   };

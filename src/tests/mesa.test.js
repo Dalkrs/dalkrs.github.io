@@ -157,7 +157,7 @@ const { ok, end } = checker();
       não é o assunto aqui — se ela estiver na frente, fecha-se com Esc e tenta-se de novo) */
   for (let i = 0; ; i++) { try { await C.locator('#sceneBtn').click({ timeout: i < 4 ? 5000 : 30000 }); break; } catch (e) { if (i >= 4) throw e; await M.keyboard.press('Escape'); await w(400); } }
   await w(250);
-  await C.locator('.menu-i', { hasText: 'Nova cena de exemplo' }).click();
+  await C.locator('#cj-criar').click(); await C.locator('.menu-i', { hasText: 'Nova cena de exemplo' }).click();
   for (let i = 0; i < 80 && (await C.locator('#sceneBtn .scene-n').innerText()) !== 'Cena de exemplo'; i++) await w(300);
   ok((await C.locator('#sceneBtn .scene-n').innerText()) === 'Cena de exemplo' && (await C.locator('#airBtn').innerText()).includes('Fora do ar'), 'a cena de exemplo é criada na mesa, fora do ar até o mestre mostrar');
   await C.locator('#tab-turn').click(); await w(400);

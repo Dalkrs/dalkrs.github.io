@@ -620,7 +620,10 @@ const Proj = (() => {
       if (!volta) mae[k] = m;
     }
     for (const k of Object.keys(mae)) { let x = k, n = 0; while (mae[x] && n < 64) { x = mae[x]; n++; } if (n >= MAX_NIVEIS) delete mae[k]; }
-    return { lista, de, mae };
+    // (lote 560) a aba que o mestre escolheu à mão na janela das cenas: { idDaCena: { t: 'l' lugar | 'e' encontro | 'g' guardada, em: quando } }
+    const aba = {};
+    if (ehObj(p.aba)) for (const k of Object.keys(p.aba).slice(0, 2000)) { const a = p.aba[k]; if (idCena(k) && ehObj(a) && /^[leg]$/.test(a.t) && a.em > 0 && isFinite(a.em)) aba[k] = { t: a.t, em: Math.round(Number(a.em)) }; }
+    return Object.keys(aba).length ? { lista, de, mae, aba } : { lista, de, mae };
   }
   /* (lote 7) Os modelos do gerador de lugares, só do mestre (no índice): [{ id, nome, lugar, o, seed, trava }]. Aqui
      só a forma e o tamanho; o gerador confere o resto quando usa o modelo. */

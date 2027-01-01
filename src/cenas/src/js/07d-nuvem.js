@@ -1158,6 +1158,12 @@ const Nuvem = (() => {
     return true;
   }
   // o mestre: as cenas no ar agora (a primeira é a do noAr)
+  // (lote 560) quando a cena mudou pela última vez, pela data das linhas do banco (sem data, como a que ainda não subiu: agora; fora de uma mesa: 0)
+  function mudouEm(id) {
+    if (modo !== 'mestre') return 0;
+    let t = 0; for (const d of [docM(id), docV(id)]) { const l = D.pegar(d); t = Math.max(t, l ? Date.parse(l.atualizado_em || '') || 0 : 0); }
+    return t || (S.scenes[id] ? Date.now() : 0);
+  }
   const andaresNoAr = () => (modo === 'mestre' ? andares() : []);
 
   /* ---------------- o que o resto do programa chama ---------------- */
@@ -1439,7 +1445,7 @@ const Nuvem = (() => {
     modo: () => modo, on: () => modo !== 'local', mestre: () => modo === 'mestre', jogador: () => modo === 'jogador',
     estado: () => estado, aoEstado(fn) { ouvinte = fn; },
     noAr: () => (S.scenes[idx.noAr] ? idx.noAr : null), transmito,
-    andaresNoAr, noArJunto, pedaco, gravarPedaco, apagarMundo, transmite: () => transmito(), definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, golpeEsp, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
+    mudouEm, andaresNoAr, noArJunto, pedaco, gravarPedaco, apagarMundo, transmite: () => transmito(), definirAndares, ligadas, levarParaAndar, voltarDeAndar, andaresDoJogador, verAndar, pedirAndar, segue, cobrar, apareceu, mostrar, esconder, ping, fxHab, fxTela, golpeEsp, custoHab, pedirAtq, atqPing, numFx, usarItem, usarHab, pedirArr, pedirEnc, semCena: () => vazia,
     // campanhas: a que está em vista, as da mesa, as de cada cena, e se a cena aparece na lista da campanha em vista
     comCampanhas, podeOrganizar, campanha: () => camp, campanhas: () => campsDaMesa.slice(), campanhasDaCena, definirCampanhas, naVista,
     arDeFora: () => arDeFora.slice(),

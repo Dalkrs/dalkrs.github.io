@@ -73,6 +73,7 @@ const Gerador = (() => {
   const blocoAberto = k => tudoAberto || (App.opt.genAbertos && typeof App.opt.genAbertos === 'object' && k in App.opt.genAbertos ? !!App.opt.genAbertos[k] : k === 'lugar');
   const novaSemente = () => 1 + Math.floor(Math.random() * 2147483000);
   const lugar = id => LUGARES.find(l => l.id === id) || null;
+  const EH_ENC = id => id === 'encontro' || id === 'arena';      // (lote 560) o nome leva a data, e a cena nasce na aba Encontros
   const modelos = () => Proj.normModelos(Store.S.prefs.modelos);
   const guardarModelos = lista => { Store.S.prefs.modelos = Proj.normModelos(lista); Persist.meta(); };
   let aberta = null;
@@ -291,7 +292,7 @@ const Gerador = (() => {
       sobre = null; foco = -1;
       desenhar(); mostrarDica(); mostrarResumo();
       inSemente.value = E.seed;
-      if (!nomeMexido) inNome.value = L.nomePadrao(E.plano);
+      if (!nomeMexido) inNome.value = CenasJanela.nomeNovo(L.nomePadrao(E.plano), EH_ENC(L.id));
       nota.textContent = L.nota;                    // (lote 149: a nota que depende do plano, como a do Interior)
     }
     function alternar(parte) {
@@ -478,6 +479,7 @@ const Gerador = (() => {
           if (b) { b.disabled = true; b.textContent = 'Criando…'; }
           const E = estadoDe(L), p = E.plano, l = L;
           l.criar(p, inNome.value, { pixel: comum.pixel, hora: comum.hora, clima: climaDe(l), relevo: comum.relevo, id: idPedido, op: E.op, o: comEstacao(l, Object.assign(l.opcoesDe(E.op), { estilo: comum.estilo, relevo: comum.relevo })) }).then(async sc => {
+            if (sc && EH_ENC(l.id)) CenasJanela.marcarEncontro(sc.id);
             if (sc && comum.sol && comum.sol.h === sc.tone) { sc.sol = comum.sol.v; Persist.scene(sc.id); }
             // (lote 156) o sombreado do relevo gasto pela água, no fundo
             if (Erosao.MAPAS.has(p)) { try { if (await Erosao.noFundo(sc, p)) Persist.scene(sc.id); } catch (e) { console.error(e); } }

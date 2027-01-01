@@ -36,7 +36,7 @@ const { ok, end } = checker();
   // numa mesa, as cenas são as da mesa (ela começa com uma cena vazia): o mestre pede a de exemplo pelo menu de cenas
   ok(await C.evaluate(() => __tc.Nuvem.modo() === 'mestre' && __tc.Store.S.order.length === 1 && __tc.Store.scene().tokens.length === 0), 'a mesa nova começa com uma cena vazia, guardada na mesa');
   await C.locator('#sceneBtn').click(); await w(250);
-  await C.locator('.menu-i', { hasText: 'Nova cena de exemplo' }).click();
+  await C.locator('#cj-criar').click(); await C.locator('.menu-i', { hasText: 'Nova cena de exemplo' }).click();
   ok(await ate(async () => await C.evaluate(() => __tc.Store.scene().tokens.length === 7 && /^https:/.test((__tc.Store.S.assets[__tc.Store.scene().bg.asset] || {}).url || '')), 30000), 'a cena de exemplo criada na mesa guarda o mapa dela no banco');
   // (o token começa com outro nome e com as barras de fábrica dele: "Vida" à mostra, as outras desligadas)
   const barrasDe = id => C.evaluate(id => __tc.Store.get('tokens', id).bars.map(b => b.n + ':' + b.v + '/' + b.m + (b.on ? '' : ' (desligada)') + (b.ref ? ' (da ficha)' : '')), id);
