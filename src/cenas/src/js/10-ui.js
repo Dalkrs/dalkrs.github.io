@@ -4833,7 +4833,7 @@ const UI = (() => {
     hint: setHint,                                        // a linha de dica muda sem redesenhar o resto (cursor sobre um item travado)
     // as peças de formulário e as janelas, para as telas de combate (10c-combate.js)
     // (lote 47) para o grupo Mestre da barra da esquerda
-    listaKit: { familiasVistas, pastasP, pastaDaCena, nomeDaPasta, nomeDaCampanha, mudarPastas, anchorMenu, itensCriar, itensDesta, organizarCenas },      // (lote 560) a janela das cenas
+    listaKit: { familiasVistas, pastasP, pastaDaCena, nomeDaPasta, nomeDaCampanha, mudarPastas, anchorMenu, itensCriar, itensDesta, organizarCenas, duplicateScene },      // (lote 560) a janela das cenas
     mestreKit: { healToast, janelaRestaurar, telaBarrinhas: (t, l) => telaBarrinhas(t, l), tokensDoCombate },
     kit: { field, inText, inNum, inSelect, toggle, seg, btn, iconBtn, sec, secR, note, tokenAvatar, stepper, deleteSelToast, layer: el.layer, live(fn) { modalLive = fn; }, card: () => modalEl },
   };

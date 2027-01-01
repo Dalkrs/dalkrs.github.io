@@ -79,13 +79,17 @@ const CenasJanela = (() => {
   /* ---- em que aba cada uma fica ----
      O que se separa é a família inteira (a cidade com as casas) e o prédio inteiro (os andares): fica na aba da cena de fora, e a
      data é a da mais recente de todas. */
-  function separar() {
+  const TODAS = '*', campanhaDaVez = () => (Nuvem.comCampanhas() && Nuvem.campanha()) || TODAS;
+  // (lote 561) o filtro: uma campanha (as cenas dela e as de todas as campanhas), ou TODAS
+  const passa = (id, f) => { if (f === TODAS || !Nuvem.comCampanhas()) return true; const cs = Nuvem.campanhasDaCena(id); return !cs.length || cs.includes(f); };
+  function separar(filtro) {
+    if (!filtro) filtro = campanhaDaVez();
     const { familiasVistas, pastasP, pastaDaCena } = K(), P = pastasP(), manual = P.aba || {}, agora = Date.now(), ar = new Set(Nuvem.andaresNoAr()), mundo = Nuvem.noMundo();
     if (Nuvem.noAr()) ar.add(Nuvem.noAr());
-    const vis = S.order.filter(id => S.scenes[id] && (!Nuvem.comCampanhas() || Nuvem.naVista(id))), F = familiasVistas(vis), feitos = new Set(), grupos = [];
+    const vis = S.order.filter(id => S.scenes[id] && passa(id, filtro)), F = familiasVistas(vis), feitos = new Set(), grupos = [];
     for (const id of F.raizes) {
       if (feitos.has(id)) continue;
-      const lig = new Set(Nuvem.ligadas(id)), pr = F.raizes.filter(x => !feitos.has(x) && (x === id || lig.has(x))); pr.forEach(x => feitos.add(x));
+      const lig = new Set(Nuvem.ligadas(id, filtro !== campanhaDaVez())), pr = F.raizes.filter(x => !feitos.has(x) && (x === id || lig.has(x))); pr.forEach(x => feitos.add(x));
       pr.sort((a, b) => Andares.nivelDe(a) - Andares.nivelDe(b));
       const base = pr.length < 2 ? id : pr.find(x => Andares.nivelDe(x) >= 0) || pr[0], todas = pr.flatMap(x => [x, ...F.dentro(x)]);
       const m = pr.map(x => manual[x]).filter(Boolean).sort((a, b) => b.em - a.em)[0], pasta = pr.map(pastaDaCena).find(Boolean) || null, nomeP = pasta ? plano(K().nomeDaPasta(pasta)) : '';
@@ -178,15 +182,23 @@ const CenasJanela = (() => {
   /* ================= a janela ================= */
   const ABAS = [['agora', 'Agora'], ['l', 'Lugares'], ['e', 'Encontros'], ['g', 'Guardadas']];
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  let aba = 'agora', q = '', dentro = null;      // dentro: a cena de fora cujas cenas se está vendo
+  let aba = 'agora', q = '', filtro = TODAS, dentro = null;      // dentro: a cena de fora cujas cenas se está vendo
   function abrir() {
-    aba = 'agora'; q = ''; dentro = null;
+    aba = 'agora'; q = ''; dentro = null; filtro = campanhaDaVez();      // abre sempre na campanha em que a mesa está
     const busca = h('input', { type: 'search', id: 'cj-busca', class: 'in', placeholder: 'Procurar por nome, lugar, campanha ou personagem', 'aria-label': 'Procurar cena', autocomplete: 'off', 'data-enter': 'proprio', oninput: e => { q = e.target.value; pinta(); },
       onkeydown: e => { if (e.key === 'Enter') { const b = lista.querySelector('.cj-b'); if (b && q.trim()) { e.preventDefault(); b.click(); } } } });
     const bt = (id, ic, n, itens) => { const b = h('button', { type: 'button', class: 'btn', id, 'aria-haspopup': 'menu', onclick: () => K().anchorMenu(b, itens(), true) }, icon(ic, 16), h('span', { text: n }), icon('down', 13)); return b; };
+    const opcoes = () => [...Nuvem.campanhas().map(c => [c.id, c.nome + (c.encerrada ? ' (encerrada)' : '') + (c.id === campanhaDaVez() ? ' (agora)' : '')]), [TODAS, 'Todas as campanhas']];
+    const filtrar = v => { filtro = v; dentro = null; const s = document.getElementById('cj-camp'); if (s) s.value = v; pinta(); lista.scrollTop = 0; };
+    const camp = Nuvem.comCampanhas() ? h('label', { class: 'cj-camp' }, h('span', { text: 'Campanha' }), h('select', { id: 'cj-camp', class: 'in', value: filtro, title: 'As cenas da campanha escolhida e as que servem para todas', onchange: e => filtrar(e.target.value) }, opcoes().map(([v, n]) => h('option', { value: v, text: n })))) : null;
     const abas = h('div', { class: 'cj-abas', role: 'tablist', 'aria-label': 'As cenas' }), lista = h('div', { class: 'cj-lista', id: 'cj-lista' });
     const olho = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting) { olho.unobserve(x.target); pedir(x.target, x.target.dataset.id); } }, { root: lista, rootMargin: '160px' });
-    const ir = id => { UI.closeModal(); if (id !== S.current) UI.switchScene(id); };
+    const ir = id => {
+      UI.closeModal(); if (id === S.current) return;
+      UI.switchScene(id);
+      // a de outra campanha abre, mas quem joga agora não a vê: uma cópia resolve
+      if (!passa(id, campanhaDaVez())) { const minha = K().nomeDaCampanha(campanhaDaVez()); UI.toast(`"${S.scenes[id].name}" é da campanha ${campanhaDe(id)}. Os jogadores de ${minha} não a veem.`, { action: 'Copiar para ' + minha, long: true, run: () => { if (S.current === id) K().duplicateScene(); } });  }
+    };
     let D = null;
 
     function cartao(id, o) {
@@ -211,19 +223,22 @@ const CenasJanela = (() => {
     const secao = (titulo, corpo, n) => h('section', { class: 'cj-s' }, h('h3', { class: 'cj-h' }, h('span', { text: titulo }), n ? h('span', { class: 'cj-q', text: String(n) }) : null), corpo);
     const vazio = t => h('p', { class: 'cj-vazio', text: t });
 
+    const texto = (id, g) => { const sc = S.scenes[id]; return plano([sc.name, lugarDe(sc), campanhaDe(id), g && g.pasta ? K().nomeDaPasta(g.pasta) : '', ...new Set((sc.tokens || []).filter(x => !x.prop).map(x => x.name))].join(' ')); };
     function achadas() {
       const ps = plano(q.trim()).split(/\s+/).filter(Boolean), raiz = new Map(); for (const g of D.grupos) for (const id of g.todas) raiz.set(id, g);
-      const out = D.vis.filter(id => { const sc = S.scenes[id], g = raiz.get(id), t = plano([sc.name, lugarDe(sc), campanhaDe(id), g && g.pasta ? K().nomeDaPasta(g.pasta) : '', ...new Set((sc.tokens || []).filter(x => !x.prop).map(x => x.name))].join(' ')); return ps.every(p => t.includes(p)); });
+      const out = D.vis.filter(id => { const t = texto(id, raiz.get(id)); return ps.every(p => t.includes(p)); });
       const noNome = id => (ps.every(p => plano(S.scenes[id].name).includes(p)) ? 0 : 1);      // quem tem a palavra no nome vem antes
       out.sort((a, b) => noNome(a) - noNome(b) || usada(b) - usada(a));
-      if (!out.length) return [vazio(`Nenhuma cena com "${q.trim()}".`)];
-      return [secao(out.length === 1 ? '1 cena achada' : out.length + ' cenas achadas', grade(out.slice(0, 60), id => { const g = raiz.get(id), m = D.F.maeVis(id); return cartao(id, { onde: m ? 'dentro de ' + S.scenes[m].name : g && g.t === 'g' ? 'em Guardadas' : g && g.pasta ? 'na pasta ' + K().nomeDaPasta(g.pasta) : '' }); })), out.length > 60 ? vazio('Mostrando as 60 primeiras. Escreva mais uma palavra para achar melhor.') : null];
+      const fora = filtro === TODAS ? 0 : S.order.filter(id => S.scenes[id] && !passa(id, filtro) && ps.every(p => texto(id, null).includes(p))).length;
+      const mais = fora ? h('button', { type: 'button', class: 'btn small', id: 'cj-fora', onclick: () => filtrar(TODAS) }, icon('search', 14), h('span', { text: fora === 1 ? 'Ver mais 1 em outra campanha' : `Ver mais ${fora} em outras campanhas` })) : null;
+      if (!out.length) return [vazio(`Nenhuma cena com "${q.trim()}"${fora ? ' nesta campanha' : ''}.`), mais];
+      return [secao(out.length === 1 ? '1 cena achada' : out.length + ' cenas achadas', grade(out.slice(0, 60), id => { const g = raiz.get(id), m = D.F.maeVis(id); return cartao(id, { onde: m ? 'dentro de ' + S.scenes[m].name : g && g.t === 'g' ? 'em Guardadas' : g && g.pasta ? 'na pasta ' + K().nomeDaPasta(g.pasta) : '' }); })), out.length > 60 ? vazio('Mostrando as 60 primeiras. Escreva mais uma palavra para achar melhor.') : null, mais];
     }
     function agora() {
       const ar = Nuvem.noAr(), out = [], ja = new Set();
-      const no = ar ? [ar, ...Nuvem.andaresNoAr().filter(x => x !== ar)].filter(x => D.vis.includes(x)) : [];
+      const no = ar ? [ar, ...Nuvem.andaresNoAr().filter(x => x !== ar)].filter(x => S.scenes[x]) : [];
       if (no.length) { out.push(secao('Os jogadores estão vendo', grade(no, id => cartao(id, { semDentro: true })))); no.forEach(x => ja.add(x)); }
-      const aqui = D.vis.includes(S.current) ? [S.current, ...D.F.filhas(S.current)].filter(x => !ja.has(x)) : [];
+      const aqui = S.scenes[S.current] ? [S.current, ...D.F.filhas(S.current)].filter(x => !ja.has(x)) : [];
       if (aqui.length) { out.push(secao(aqui.length > 1 ? 'A cena aberta e o que há dentro dela' : 'A cena aberta', grade(aqui, id => cartao(id, { semDentro: id === S.current })))); aqui.forEach(x => ja.add(x)); }
       const rec = D.vis.filter(id => !ja.has(id) && usada(id)).sort((a, b) => usada(b) - usada(a)).slice(0, 12);
       if (rec.length) out.push(secao('Usadas por último', grade(rec, id => cartao(id, { onde: D.F.maeVis(id) ? 'dentro de ' + S.scenes[D.F.maeVis(id)].name : '' }))));
@@ -245,7 +260,7 @@ const CenasJanela = (() => {
         return out.length ? out : [vazio(t === 'e' ? 'Nenhum encontro recente.' : 'Nenhum lugar recente.')]; } };
     }
     function pinta() {
-      D = separar(); if (dentro && !D.vis.includes(dentro)) dentro = null;
+      D = separar(filtro); if (dentro && !D.vis.includes(dentro)) dentro = null;
       const C = { l: deUmaAba('l'), e: deUmaAba('e'), g: deUmaAba('g') }, rola = lista.scrollTop;
       abas.replaceChildren(...ABAS.map(([k, n]) => h('button', { type: 'button', class: 'cj-aba' + (k === aba && !q.trim() ? ' on' : ''), role: 'tab', id: 'cj-aba-' + k, 'aria-selected': String(k === aba && !q.trim()), onclick: () => { aba = k; dentro = null; q = ''; busca.value = ''; pinta(); lista.scrollTop = 0; } }, h('span', { text: n }), C[k] ? h('span', { class: 'cj-q', text: String(C[k].n) }) : null)));
       if (olho) olho.disconnect();
@@ -257,7 +272,7 @@ const CenasJanela = (() => {
       } else els = aba === 'agora' ? agora() : C[aba].els();
       lista.replaceChildren(...els.filter(Boolean)); lista.scrollTop = rola;
     }
-    const corpo = h('div', { class: 'cj' }, h('div', { class: 'cj-topo' }, h('label', { class: 'cj-busca' }, icon('search', 15), busca), bt('cj-criar', 'plus', 'Criar', () => K().itensCriar()), bt('cj-desta', 'map', 'Esta cena', () => K().itensDesta())), abas, lista);
+    const corpo = h('div', { class: 'cj' }, h('div', { class: 'cj-topo' }, h('label', { class: 'cj-busca' }, icon('search', 15), busca), camp, bt('cj-criar', 'plus', 'Criar', () => K().itensCriar()), bt('cj-desta', 'map', 'Esta cena', () => K().itensDesta())), abas, lista);
     UI.modal({ title: 'Cenas', cls: 'cj-modal', body: corpo, actions: [{ label: 'Pastas…', keep: true, run: () => { K().organizarCenas(); } }, { label: 'Fechar' }] });
     pinta(); UI.kit.live(pinta);
   }

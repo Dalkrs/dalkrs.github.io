@@ -2395,6 +2395,8 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .cj-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cj-busca { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; color: var(--fg-3); }
 .cj-busca .in { flex: 1 1 auto; min-width: 0; }
+.cj-camp { display: flex; align-items: center; gap: 8px; color: var(--fg-2); font-size: 13.5px; }
+.cj-camp .in { width: auto; max-width: 230px; }
 .cj-abas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
 .cj-aba { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 9px; margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--fg-2); font: 600 15px var(--ui); cursor: pointer; }
 .cj-aba:hover { color: var(--fg); }

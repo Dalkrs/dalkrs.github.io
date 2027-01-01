@@ -1237,12 +1237,12 @@ const Nuvem = (() => {
   }
   /* As cenas ligadas à cena `id` pelas passagens (escadas, portas, saídas que levam de uma à outra), em qualquer
      sentido e em qualquer distância: o "prédio" da cena. */
-  function ligadas(id) {
+  function ligadas(id, todas) {      // (lote 561) todas: também pelas cenas das outras campanhas
     const viz = new Map();
     const liga = (a, b) => { if (!viz.has(a)) viz.set(a, new Set()); viz.get(a).add(b); };
     for (const k in S.scenes) for (const t of S.scenes[k].tokens || []) if (t.prop && t.cena && S.scenes[t.cena] && t.cena !== k) { liga(k, t.cena); liga(t.cena, k); }
     const visto = new Set([id]), fila = [id];
-    while (fila.length) { const a = fila.shift(); for (const b of viz.get(a) || []) if (!visto.has(b) && naVista(b)) { visto.add(b); fila.push(b); } }
+    while (fila.length) { const a = fila.shift(); for (const b of viz.get(a) || []) if (!visto.has(b) && (todas || naVista(b))) { visto.add(b); fila.push(b); } }
     visto.delete(id);
     return S.order.filter(x => visto.has(x));
   }
