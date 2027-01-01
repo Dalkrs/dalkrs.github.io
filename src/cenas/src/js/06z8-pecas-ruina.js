@@ -21,7 +21,7 @@ const PecasRuina = (() => {
     ferrugem: ramp('#3a1c14 #5c2c1a #844224 #ab5f2e #c98343'), luz: ramp('#0c3a44 #13707c #22b3b8 #7df0e4 #e2fffa'), mato: ramp('#1d3326 #27452d #345a35 #477440 #63904c'), madeira: ramp('#24170d #3d2917 #5b3f25 #7a5735 #997149'), osso: ramp('#0a0a0d #0d0d12 #121218') };
   const TIPOS = ['rm', 'tr', 'tc', 'en', 'ib', 'va', 'lj', 'vh', 'pt', 'fi', 'co', 'cr', 'ag'], EM_PE = new Set(['rm', 'tr', 'tc', 'en', 'ib', 'vh', 'pt', 'co', 'lj']);
   // as cores da água: [fundo, meio, claro, ondinha, brilho]
-  const AGUAS = { 4: ['verde', '#1b2614 #2b3b1a #435a22 #6d8a30 #a6bf4a'], 5: ['roxa', '#1f1230 #35204f #4f2f74 #8656b4 #c99af0'], 6: ['turquesa', '#0c3a44 #0f5560 #13707c #22b3b8 #7df0e4'], 7: ['ferrugem', '#3a1c14 #5c2c1a #7a3b1e #ab5f2e #d99a55'], 8: ['preta', '#08090c #0f1116 #171a21 #2d3340 #5a6680'], 9: ['vermelha', '#2c0a0e #4a1016 #6e1a20 #a5323a #e0706c'] };
+  const AGUAS = { 4: ['verde', '#1b2614 #2b3b1a #435a22 #6d8a30 #a6bf4a'], 5: ['roxa', '#1f1230 #35204f #4f2f74 #8656b4 #c99af0'], 6: ['turquesa', '#0c3a44 #0f5560 #13707c #22b3b8 #7df0e4'], 7: ['ferrugem', '#3a1c14 #5c2c1a #7a3b1e #ab5f2e #d99a55'], 8: ['preta', '#08090c #0f1116 #171a21 #2d3340 #5a6680'], 9: ['vermelha', '#2c0a0e #4a1016 #6e1a20 #a5323a #e0706c'], 10: ['de esgoto', '#12130d #1d1e14 #2a2a1a #45432a #6b6743'] };
   const MAT = c => R[c] || R.velha;
 
   function fazer(T) {

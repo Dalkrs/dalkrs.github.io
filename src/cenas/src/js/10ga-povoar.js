@@ -29,7 +29,7 @@ const Povoar = (() => {
     if (lugar === 'castelo') return est === 'ruinas' ? { tipos: ['Morto-vivo', 'Fera', 'Espírito'], biomas: ['Ruínas'] } : { tipos: ['Humanoide'], biomas: ['Cidade', 'Planície'] };
     if (lugar === 'vila' || lugar === 'cidade' || lugar === 'porto' || lugar === 'tribo') return { tipos: ['Humanoide'], biomas: ['Cidade'] };
     if (lugar === 'masmorra' || lugar === 'catacumbas' || lugar === 'arena') {
-      if (['ossuario', 'inundada', 'nobre', 'cripta', 'navio'].includes(t)) return { tipos: ['Morto-vivo'], biomas: ['Masmorra', 'Subterrâneo'] };
+      if (['ossuario', 'pedreira', 'inundada', 'nobre', 'cripta', 'navio'].includes(t)) return { tipos: ['Morto-vivo'], biomas: ['Masmorra', 'Subterrâneo'] };
       if (t === 'culto') return { tipos: ['Humanoide', 'Demônio', 'Morto-vivo'], biomas: ['Masmorra'] };
       if (['caverna', 'covil', 'subsolo'].includes(t)) return { tipos: ['Fera', 'Aberração'], biomas: ['Caverna', 'Subterrâneo'] };
       if (['esgoto', 'cisterna', 'porao'].includes(t)) return { tipos: ['Fera'], biomas: ['Subterrâneo', 'Cidade'] };

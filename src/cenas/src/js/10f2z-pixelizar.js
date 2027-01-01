@@ -444,6 +444,18 @@ const Pixelizar = (() => {
         const a = Math.max(-2, Math.min(3, Math.round(r.alt)));
         for (let j = Math.max(0, Math.floor(r.y * Q)); j < Math.min(H, Math.ceil((r.y + r.h) * Q)); j++) for (let i = Math.max(0, Math.floor(r.x * Q)); i < Math.min(W, Math.ceil((r.x + r.w) * Q)); i++) { altA[j * W + i] = a; temAlt = true; }
       }
+      // (lote 562) o esgoto e a pedreira de ossos: o chão de cada um, a água suja, as pontes, a água rasa no dreno e as paredes de ossos
+      if (p.planta) {
+        const PD = p.pedreiraPx, sd = (p.seed || 1) % 997, rd = Fortes.kit.ruido, rasos = new Set(p.raso || []), med = p.planta === 'medieval' || p.planta === 'romano', GA = (i, j) => p.grade[j * p.W + i];
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const gi = Math.floor(i / Q), gj = Math.floor(j / Q), g = p.grade[gj * p.W + gi], k = j * W + i, kg = gj * p.W + gi; if (g === '0') continue; const n = rd(i / Q, j / Q, 3.2, sd) * 0.6 + rd(i / Q, j / Q, 1.2, sd + 5) * 0.4;
+          if (PD && PD[kg] !== '0' && PD[kg] !== '2') chao[k] = (PD[kg] === '4' ? 'E' : n < 0.4 ? 'G' : n < 0.6 ? 'd' : PD[kg] === '3' ? 'E' : 'G').charCodeAt(0); else if (p.tipo === 'pedreira' && g === '2') chao[k] = n < 0.55 ? 71 : 100; else if (med && g === '2') chao[k] = n < 0.62 ? 69 : 102; }
+        // a água rasa: um fio no meio do chão, ligado ao do vizinho
+        for (const kg of rasos) { const x = kg % p.W, y = (kg / p.W) | 0, R2 = (a, b) => rasos.has((y + b) * p.W + x + a), viz = (a, b) => rasos.has((y + b) * p.W + x + a) || GA(x + a, y + b) === '3'; for (let b = 0; b < Q; b++) for (let a = 0; a < Q; a++) { const ox = a < Q / 2 ? -1 : 1, oy = b < Q / 2 ? -1 : 1; if ([-1, 1].some(u => [-1, 1].some(v => R2(u, 0) && R2(0, v) && R2(u, v)))) { if (viz(ox, 0) && viz(0, oy) && viz(ox, oy) || (viz(-ox, 0) && viz(ox, 0) && viz(0, oy)) || (viz(0, -oy) && viz(0, oy) && viz(ox, 0))) chao[(y * Q + b) * W + x * Q + a] = 97; continue; } const hz = viz(1, 0) || viz(-1, 0), vt = viz(0, 1) || viz(0, -1); if ((hz && oy > 0 && viz(ox, 0)) || (vt && ox > 0 && viz(0, oy)) || (ox > 0 && oy > 0)) chao[(y * Q + b) * W + x * Q + a] = 97; } }
+        for (const [x, y, dx, dy, n] of p.pontesPx || []) o.push(p.planta === 'galeria' || p.planta === 'rede' || p.planta === 'camaras' ? ['pc', um(x + (dx ? -0.15 : 0.5)), um(y + (dy ? -0.15 : 0.5)), { d: [dx ? n + 0.3 : 0, dy ? n + 0.3 : 0], l: 0.9, k: 'pedra' }] : ['B', um(x + (dx ? -0.2 : 0.02)), um(y + (dy ? -0.2 : 0.02)), um(x + (dx ? n + 0.2 : 0.98)), um(y + (dy ? n + 0.2 : 0.98)), 'madeira']);
+        o.push(['ag', um(p.W / 2), um(p.H / 2), { r: Math.ceil(Math.hypot(p.W, p.H)), t: 10 }]);
+        for (const [x, y, w, h2] of p.pilaresPx || []) o.push(['dq', x + 0.04, y + 0.04, { w: w - 0.08, h: h2 - 0.08, z: p.planta === 'camaras' ? 1.5 : 1.1, k: p.planta === 'camaras' ? 'pedra' : 'rocha', s: x * 7 + y }]);
+        (p.ossosPx || []).forEach(([x, y, dx, dy, pil], i) => o.push(['oss', um(x), um(y), pil ? { r: 0.85, z: 1.5, s: 7 + i } : { d: [um(dx), um(dy)], l: 0.42, z: dy ? 0.75 : 0.85, s: 3 + i }]));
+      }
       // (os degraus da escadinha saem sozinhos do relevo: o RelevoPx põe a escada na beira do desnível)
       detalhesMasmorra(p, o);      // (lote 421) as portas com ferragem, as tochas, as teias, as raízes e as grades
     }

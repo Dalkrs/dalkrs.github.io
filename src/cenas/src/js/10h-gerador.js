@@ -502,11 +502,13 @@ const Gerador = (() => {
             if (txtMu) Persist.scene(sc.id);
             if (txtTp) Persist.scene(sc.id);
             const txtMq = MissaoCenas.aplicar(sc, l.id);                                              // (lote 129) os marcadores de missão
+            // (lote 562) os outros andares da masmorra, já ligados pelas escadas
+            const txtAn = l.maisAndares && E.op.andares > 1 ? await l.maisAndares(sc, p, { st: E.op, pv, relevo: comum.relevo, pixel: comum.pixel, tema: (nv, sd) => Temas.aplicar(nv, l.id, E.op, sd, []) }) : '';
             const conta = campoPedido ? Campo.montar(sc, campoPedido, comum.campoPor) : null;
             UI.closeModal();
             UI.switchScene(sc.id);
             if (App.opt.gerPincel === true && sc.px && typeof PixelPincel !== 'undefined') setTimeout(() => { PixelPincel.abrir(); UI.refresh(); }, 400);      // (lote 314)
-            UI.toast(l.feito(sc, p) + (conta ? ' ' + Campo.feitoTxt(campoPedido, conta) : '') + (txtTema ? ' ' + txtTema : '') + (txtPov ? ' ' + txtPov : '') + (txtMi ? ' ' + txtMi : '') + (txtTp ? ' ' + txtTp : '') + (txtTr ? ' ' + txtTr : '') + (txtMu ? ' ' + txtMu : '') + (txtMq ? ' ' + txtMq : ''), { long: true });
+            UI.toast(l.feito(sc, p) + (txtAn ? ' ' + txtAn : '') + (conta ? ' ' + Campo.feitoTxt(campoPedido, conta) : '') + (txtTema ? ' ' + txtTema : '') + (txtPov ? ' ' + txtPov : '') + (txtMi ? ' ' + txtMi : '') + (txtTp ? ' ' + txtTp : '') + (txtTr ? ' ' + txtTr : '') + (txtMu ? ' ' + txtMu : '') + (txtMq ? ' ' + txtMq : ''), { long: true });
           }, err => { console.error(err); if (b) { b.disabled = false; b.textContent = 'Criar a cena'; } UI.toast('Não deu para criar a cena: ' + ((err && err.message) || 'falha ao guardar o fundo') + '.'); });
           return false;
         },

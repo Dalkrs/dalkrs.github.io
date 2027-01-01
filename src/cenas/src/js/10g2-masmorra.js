@@ -28,11 +28,11 @@ const Masmorra = (() => {
     ['gelo', 'Caverna de gelo'], ['vulcanica', 'Vulcânica'], ['colmeia', 'Colmeia de fungos'], ['tumba', 'Tumba do deserto']];
   /* (lote 49) os tipos que não aparecem na lista da aba Masmorra: as catacumbas (a aba Catacumbas), o porão, a cisterna e
      o calabouço (as entradas dos lugares: o alçapão, o poço, a escada do castelo). Valem em tudo o mais. */
-  const TIPOS_MAIS = [['ossuario', 'Ossuário antigo'], ['culto', 'Catacumba de culto'], ['inundada', 'Catacumba inundada'], ['nobre', 'Cripta nobre'],
+  const TIPOS_MAIS = [['ossuario', 'Ossuário antigo'], ['pedreira', 'Pedreira de ossos'], ['culto', 'Catacumba de culto'], ['inundada', 'Catacumba inundada'], ['nobre', 'Cripta nobre'],
     ['porao', 'Porão'], ['cisterna', 'Cisterna'], ['calabouco', 'Calabouço']];
   const TODOS = TIPOS.concat(TIPOS_MAIS);
-  const CATACUMBAS = ['ossuario', 'culto', 'inundada', 'nobre'];
-  const NOME = { ossuario: 'Catacumbas', culto: 'Catacumbas do culto', inundada: 'Catacumbas inundadas', nobre: 'Cripta nobre', porao: 'Porão', cisterna: 'Cisterna', calabouco: 'Calabouço', pedra: 'Masmorra', caverna: 'Caverna', cripta: 'Cripta', mina: 'Mina', subsolo: 'Subsolo', arena: 'Arena',
+  const CATACUMBAS = ['ossuario', 'pedreira', 'culto', 'inundada', 'nobre'];
+  const NOME = { ossuario: 'Catacumbas', pedreira: 'Pedreira de ossos', culto: 'Catacumbas do culto', inundada: 'Catacumbas inundadas', nobre: 'Cripta nobre', porao: 'Porão', cisterna: 'Cisterna', calabouco: 'Calabouço', pedra: 'Masmorra', caverna: 'Caverna', cripta: 'Cripta', mina: 'Mina', subsolo: 'Subsolo', arena: 'Arena',
     templo: 'Templo', esgoto: 'Esgoto', torre: 'Torre', laboratorio: 'Laboratório', fortaleza: 'Fortaleza', ruinas: 'Ruínas', covil: 'Covil', navio: 'Navio naufragado',
     gelo: 'Caverna de gelo', vulcanica: 'Caverna vulcânica', colmeia: 'Colmeia', tumba: 'Tumba' };
   // (lote 28) a largura dos corredores, em quadrados
@@ -540,7 +540,7 @@ const Masmorra = (() => {
   const FONTES = [
     'A fonte cura: quem bebe recupera os ferimentos (uma vez por dia, por pessoa).',
     'A fonte é amaldiçoada: quem bebe fica fraco até o próximo descanso.',
-    'A fonte mostra, na água parada, uma visão do nível de baixo a quem olhar.',
+    'A fonte mostra, na água parada, uma visão do andar de baixo a quem olhar.',
     'A fonte abençoa as armas mergulhadas nela: brilham e ferem mais por uma hora.',
     'A fonte devolve a quem bebe uma lembrança perdida — e cobra uma nova.',
   ];
@@ -3159,7 +3159,10 @@ const Masmorra = (() => {
       if (!are && !sob && typeof Zonas !== 'undefined') { const zs = Zonas.limpa(o.zonas); if (zs.length) p.zonasMao = zs; }
       if (!are && !sob && typeof Erosao !== 'undefined' && Erosao.forca(o.erosao)) p.erosao = Erosao.forca(o.erosao);      // (lote 156) a erosão (a caverna)      // (lote 154) as zonas desenhadas à mão
       const C = contexto(p, G, r);
-      if (tipo === 'arena') nivelDeArena(C); else if (tipo === 'subsolo') nivelDeSubsolo(C); else if (tipo === 'caverna' || tipo === 'covil' || BIO_CAV[tipo]) nivelDeCaverna(C); else if (tipo === 'mina') nivelDeMina(C); else if (tipo === 'navio') nivelDeNavio(C); else nivelDeSalas(C);
+      // (lote 562) o esgoto e a pedreira de ossos têm a planta deles; com zonas desenhadas à mão, o esgoto é o de antes
+      if (EsgotoReal.valido(o.jeito)) p.jeito = o.jeito;
+      if (tipo === 'pedreira' || (tipo === 'esgoto' && !p.zonasMao)) EsgotoReal.nivel(C, { escada, paredesDaGrade, MOBILIA, noCanto, encosta, luz, runas, armadilhas });
+      else if (tipo === 'arena') nivelDeArena(C); else if (tipo === 'subsolo') nivelDeSubsolo(C); else if (tipo === 'caverna' || tipo === 'covil' || BIO_CAV[tipo]) nivelDeCaverna(C); else if (tipo === 'mina') nivelDeMina(C); else if (tipo === 'navio') nivelDeNavio(C); else nivelDeSalas(C);
       p.grade = Array.from(G.g).join('');
       p.tentativa = t;
       if (tipo === 'arena') break;
@@ -3177,10 +3180,10 @@ const Masmorra = (() => {
     try { if (typeof Furtividade !== 'undefined' && Furtividade.caminhoLivre) Furtividade.caminhoLivre(p); } catch (e) { /* fica como estava */ }
     return p;
   }
-  const nomePadrao = p => NOME[p.tipo] + ' — nível ' + p.nivel;
+  const nomePadrao = p => NOME[p.tipo] + ' — andar ' + p.nivel;
   function resumo(p) {
     const portas = p.paredes.filter(w => w.k === 'door' && !w.secret).length, secretas = p.paredes.filter(w => w.secret).length;
-    const partes = [(TODOS.find(t => t[0] === p.tipo) || TIPOS[0])[1] + ' · nível ' + p.nivel, p.W + ' × ' + p.H + ' quadrados'];
+    const partes = [(TODOS.find(t => t[0] === p.tipo) || TIPOS[0])[1] + ' · andar ' + p.nivel, p.W + ' × ' + p.H + ' quadrados'];
     const salas = p.salas.length;
     if (p.tipo === 'arena') {
       const a = p.arena, q = [(ARENAS.find(x => x[0] === a.tipo) || ARENAS[0])[1], p.W + ' × ' + p.H + ' quadrados', 'o chefe e ' + (a.reforcos.length === 1 ? '1 ponto' : a.reforcos.length + ' pontos') + ' de reforço'];
@@ -3195,16 +3198,17 @@ const Masmorra = (() => {
       if (p.lago) q.push(p.lago.k === 'lava' ? 'o lago de lava' : p.lago.k === 'gelo' ? 'o lago congelado' : 'o lago escuro');
       const mk = (p.marcadores || []).length;
       if (mk) q.push(mk === 1 ? 'um achado' : 'um achado e um ninho');
-      if (p.desce) q.push('a passagem escondida para o nível ' + (p.nivel + 1));
+      if (p.desce) q.push('a passagem escondida para o andar ' + (p.nivel + 1));
       return q.join(' · ') + '.';
     }
+    if (p.tipo === 'esgoto' && p.planta) partes.push(EsgotoReal.resumo(p));
     partes.push(CAVADO.has(p.tipo) ? (salas === 1 ? 'uma câmara' : salas + ' câmaras') : p.tipo === 'mina' ? (salas === 1 ? 'uma galeria' : salas + ' galerias') : p.tipo === 'navio' ? salas + ' compartimentos' : salas === 1 ? 'uma sala' : salas + ' salas');
-    if (p.larg > 1 && p.tipo !== 'arena') partes.push((CAVADO.has(p.tipo) ? 'túneis de ' : 'corredores de ') + p.larg + ' quadrados');
+    if (p.larg > 1 && p.tipo !== 'arena' && !p.planta) partes.push((CAVADO.has(p.tipo) ? 'túneis de ' : 'corredores de ') + p.larg + ' quadrados');
     if (portas) partes.push(portas === 1 ? 'uma porta' : portas + ' portas');
     if (secretas) partes.push(secretas === 1 ? 'uma porta secreta' : secretas + ' portas secretas');
     const runas = p.zonas.filter(z => z.fx === 'runas').length;
     if (runas) partes.push(runas === 1 ? 'uma runa-armadilha' : runas + ' runas-armadilha');
-    if (p.desce) partes.push('a escada para o nível ' + (p.nivel + 1));
+    if (p.desce) partes.push('a escada para o andar ' + (p.nivel + 1));
     // (lote 61) as salas especiais, as armadilhas e as variações
     const pap = new Set((p.salas || []).map(q => q.papel));
     const esp = [pap.has('enigma') || (p.marcadores || []).some(m => /enigma/.test(m.n)) ? 'o enigma' : null, (p.objetos || []).some(o => o.id === 'fonteSagrada') ? 'a fonte' : null, pap.has('ponteAbismo') ? 'a ponte sobre o abismo' : null, p.chefeEm ? 'a sala do chefe' : null].filter(Boolean);
@@ -3232,6 +3236,7 @@ const Masmorra = (() => {
     covil: { rocha: ['#271c18', '#33241f', '#17100e'], chao: ['#4f3d33', '#5b473b', '#43342b'], junta: '#3a2a22', bloco: ['#4a382e', '#3f3027', '#56423a'] },
     navio: { rocha: ['#0f1a1e', '#152429', '#0a1214'], chao: ['#5a4330', '#664c37', '#4e3a2a'], junta: '#2e2218', bloco: ['#4a3524', '#3f2d1f', '#56402b'] },
     // (lote 49) as catacumbas, o porão, a cisterna e o calabouço
+    pedreira: { rocha: ['#2a2620', '#37322a', '#1a1713'], chao: ['#8a7f6a', '#968b75', '#7b715e'], junta: '#4a4335', bloco: ['#7d735f', '#6a614f', '#8c816b'] },
     ossuario: { rocha: ['#201d1a', '#2b2723', '#13110f'], chao: ['#5a554c', '#655f55', '#4d4840'], junta: '#332f29', bloco: ['#56514a', '#47433c', '#615b52'] },
     culto: { rocha: ['#1f1a1c', '#2a2326', '#120f11'], chao: ['#55494b', '#605356', '#493e40'], junta: '#352b2d', bloco: ['#514546', '#443a3b', '#5c4f51'] },
     inundada: { rocha: ['#1a1f1f', '#232a2a', '#101414'], chao: ['#4e5552', '#59615d', '#434a47'], junta: '#2c3230', bloco: ['#4b524f', '#3f4643', '#565e5a'] },
@@ -4225,7 +4230,7 @@ const Masmorra = (() => {
       t.size = 0.75; t.x += c * 0.125; t.y += c * 0.125;
       // (lote 18: do subsolo, o nível de baixo é a masmorra — a caverna, para começar; a janela deixa escolher)
       t.gera = { t: 'masmorra', m: p.tipo === 'subsolo' ? 'caverna' : p.tipo, n: Math.min(99, p.nivel + 1), tam: p.tamanho, e: p.estilo, s: (sub(p.seed, 77) % 2147483000) + 1 };
-      if (p.larg) t.gera.lc = p.larg;
+      if (p.larg) t.gera.lc = p.larg; if (p.jeito) t.gera.j = p.jeito;
       sc.tokens.push(t);
     }
     // (lote 18) os achados e os ninhos do subsolo: marcadores ocultos, com o nome do que é
@@ -4269,6 +4274,7 @@ const Masmorra = (() => {
   const NOTA = {
     pedra: 'Salas e corredores retos, com as portas (algumas trancadas), as celas com as grades, a sala do trono ou o salão das colunas, a guarda, o arsenal, o depósito, a biblioteca, o altar, o poço e o tesouro.',
     caverna: 'Os túneis tortos ligando as câmaras, o lago de baixo da terra, os cogumelos que brilham, as estalagmites (as grandes tapam a visão) e o abismo, com a ponte de pedra.',
+    pedreira: 'Como as de Paris: uma pedreira antiga, com a oficina baixa e larga, os pilares deixados na rocha, as galerias compridas e os corredores com paredes de ossos e crânios.',
     ossuario: 'As galerias estreitas cheias de nichos com ossos, as câmaras das famílias com os sarcófagos, os ossários e os túneis desabados.',
     culto: 'Um templo escondido no meio dos mortos: o círculo de invocação, o ídolo, as velas, a sala dos sacrifícios e as celas dos prisioneiros.',
     inundada: 'A água tomou as partes de baixo: salas alagadas (a água corre), a cisterna velha, os nichos acima da água.',
@@ -4279,7 +4285,7 @@ const Masmorra = (() => {
     cripta: 'Os corredores estreitos com os nichos dos mortos, as salas dos sarcófagos, o ossário, a capela e o jazigo do senhor no estrado, entre os braseiros.',
     mina: 'O túnel dos trilhos com os vagonetes, as escoras, as galerias com os veios, os túneis desabados, o acampamento abandonado e o poço de descida.',
     templo: 'A nave com o altar no estrado, as colunas e os bancos; o claustro com o poço, as capelas, a sacristia, os dormitórios e a biblioteca. Muitos arcos, poucas portas trancadas.',
-    esgoto: 'Os corredores com o canal de água suja no meio, a cisterna funda, as junções com as grades, o ninho dos ratos e o esconderijo dos ladrões. A luz é a das grades da rua.',
+    esgoto: 'Os túneis seguem a água: o canal fundo com as passarelas e as pontes, os ramais, as ligações das casas, as bocas da rua com a escada de ferro, os ratos e o esconderijo. A luz é a que desce da rua.',
     torre: 'A torre redonda, por dentro: o círculo de invocação com as velas, a biblioteca, a sala de alquimia, o observatório com o mapa das estrelas e o quarto do mago. Por fora, o céu.',
     laboratorio: 'As bancadas com os frascos, as jaulas, os tanques de vidro com o líquido que brilha, o caldeirão, o incinerador, a biblioteca e o depósito. Muitas portas trancadas.',
     fortaleza: 'Salas grandes e corredores retos: o trono anão entre as colunas, as forjas com as bigornas, os quartéis, a cervejaria, o arsenal, a guarda e o tesouro.',
@@ -4301,41 +4307,42 @@ const Masmorra = (() => {
       tipo: g0 && TODOS.some(x => x[0] === g0.m) ? g0.m : TIPOS.some(x => x[0] === o.masTipo) ? o.masTipo : 'pedra',
       larg: g0 && g0.lc ? largDe(g0.lc) : largEscolhida(o.masLarg),
       tamanho: g0 && TAMANHOS[g0.tam] ? g0.tam : TAMANHOS[o.masTam] ? o.masTam : 'medio',
-      nivel: g0 ? g0.n : 1, estilo: Estilos.valido(g0 ? g0.e : o.genEstilo), seed: g0 ? g0.s : novaSemente(),
+      nivel: g0 ? g0.n : 1, jeito: EsgotoReal.valido(g0 && g0.j), estilo: Estilos.valido(g0 ? g0.e : o.genEstilo), seed: g0 ? g0.s : novaSemente(),
       segredos: o.masSeg !== false, descida: o.masDesce !== false, relevo: o.genRelevo !== false, chefe: false,
     };
     Object.assign(st, escolhas61());              // (lote 61)
     let plano = null, nomeMexido = false;
-    const cv = h('canvas', { class: 'ger-cv', id: 'mas-prev', width: 460, height: 330, 'aria-label': 'Prévia do nível' });
+    const cv = h('canvas', { class: 'ger-cv', id: 'mas-prev', width: 460, height: 330, 'aria-label': 'Prévia do andar' });
     const resumoEl = h('p', { class: 'note', id: 'mas-resumo', role: 'status' }), ctl = h('div', { class: 'ger-op' }), nota = note('');
     const inNome = h('input', { id: 'mas-nome', class: 'in', type: 'text', maxlength: 60, autocomplete: 'off', 'aria-label': 'Nome da cena', oninput: () => { nomeMexido = true; } });
     const refazer = () => {
       // (lote 18) o último nível: a sala do chefe (a arena que combina com o tipo), com a Saída de volta na entrada
       plano = st.chefe ? gerar({ tipo: 'arena', arena: ARENA_DO_TIPO[st.tipo] || 'trono', tamanho: st.tamanho === 'grande' ? 'grande' : st.tamanho === 'pequeno' ? 'pequeno' : 'medio', estilo: st.estilo, seed: st.seed })
-        : gerar(Object.assign({ tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: st.estilo, seed: st.seed, segredos: st.segredos, descida: st.descida, larg: st.larg || largPadrao(st.tipo) }, gerar61(st)));
+        : gerar(Object.assign({ tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: st.estilo, seed: st.seed, segredos: st.segredos, descida: st.descida, jeito: st.jeito, larg: st.larg || largPadrao(st.tipo) }, gerar61(st)));
       try { previa(cv, plano, 460, 330, { relevo: st.relevo }); } catch (e) { console.error(e); }
       resumoEl.textContent = resumo(plano);
       if (!nomeMexido) inNome.value = st.chefe ? NOME_ARENA[plano.arena.tipo] : nomePadrao(plano);
       if (st.chefe) { nota.textContent = 'A sala do chefe: ' + (NOME_ARENA[plano.arena.tipo] || '').toLowerCase() + ', com o chefe no lugar dele, os pontos de reforço escondidos e as fases prontas (você aciona na aba Cena, com prévia e Desfazer). A Saída, na entrada, leva de volta. Nada sai escrito.'; return; }
-      nota.textContent = NOTA[st.tipo] + ' Sai uma cena nova, dentro desta, no breu (só o fogo e os cogumelos iluminam), com a Saída na escada de subida levando de volta' + (st.descida ? ' e, na escada de descida, a Entrada do nível ' + (st.nivel + 1) + ' (dois cliques nela geram o nível de baixo quando você quiser)' : '') + (st.segredos ? '. As portas secretas e as runas-armadilha ficam escondidas dos jogadores até você revelar' : '') + '. O marcador fica ligado à cena nova. Nada sai escrito.';
+      nota.textContent = NOTA[st.tipo] + ' Sai uma cena nova, dentro desta, no breu (só o fogo e os cogumelos iluminam), com a Saída na escada de subida levando de volta' + (st.descida ? ' e, na escada de descida, a Entrada do andar ' + (st.nivel + 1) + ' (dois cliques nela geram o andar de baixo quando você quiser)' : '') + (st.segredos ? '. As portas secretas e as runas-armadilha ficam escondidas dos jogadores até você revelar' : '') + '. O marcador fica ligado à cena nova. Nada sai escrito.';
     };
     const lembrar = () => { o.masTipo = st.tipo; o.masTam = st.tamanho; o.masSeg = st.segredos; o.masDesce = st.descida; o.masLarg = st.larg; };
     const pintarC = () => ctl.replaceChildren(...[
       field('Tipo', seg('mas-tipo', st.tipo, TODOS.map(([k, n]) => [k, n, null, NOTA[k]]), v => { st.tipo = v; lembrar(); pintarC(); refazer(); }), 'stack'),
-      st.chefe ? null : field('Largura dos corredores', seg('mas-larg', st.larg || largPadrao(st.tipo), LARGURAS.map(([k, n]) => [k, n]), v => { st.larg = v; lembrar(); pintarC(); refazer(); }), 'stack'),
+      st.chefe || st.tipo !== 'esgoto' ? null : campoJeito(K, st, () => { pintarC(); refazer(); }),
+      st.chefe || temPlanta(st.tipo) ? null : field('Largura dos corredores', seg('mas-larg', st.larg || largPadrao(st.tipo), LARGURAS.map(([k, n]) => [k, n]), v => { st.larg = v; lembrar(); pintarC(); refazer(); }), 'stack'),
       field('Tamanho', seg('mas-tam', st.tamanho, Object.keys(TAMANHOS).map(k => [k, TAMANHOS[k].n, null, `${TAMANHOS[k].W} × ${TAMANHOS[k].H} quadrados`]), v => { st.tamanho = v; lembrar(); pintarC(); refazer(); }), 'stack'),
-      K.toggle('mas-chefe', st.chefe, v => { st.chefe = v; nomeMexido = false; pintarC(); refazer(); }, 'O último nível: a sala do chefe (uma arena com as fases)'),
+      K.toggle('mas-chefe', st.chefe, v => { st.chefe = v; nomeMexido = false; pintarC(); refazer(); }, 'O último andar: a sala do chefe (uma arena com as fases)'),
       st.chefe ? null : K.toggle('mas-seg', st.segredos, v => { st.segredos = v; lembrar(); pintarC(); refazer(); }, 'Com segredos (as portas secretas e as runas-armadilha, escondidas dos jogadores)'),
-      st.chefe ? null : K.toggle('mas-desce', st.descida, v => { st.descida = v; lembrar(); pintarC(); refazer(); }, 'Com a escada para o nível de baixo'),
+      st.chefe ? null : K.toggle('mas-desce', st.descida, v => { st.descida = v; lembrar(); pintarC(); refazer(); }, 'Com a escada para o andar de baixo'),
       st.chefe ? null : controles61(K, st, () => refazer()),
       K.toggle('mas-relevo', st.relevo, v => { st.relevo = v; o.genRelevo = v; pintarC(); refazer(); }, 'Com relevo (os estrados, os sarcófagos, a água, o abismo)'),
       typeof Povoar !== 'undefined' ? Povoar.controles(K, () => pintarC()) : null].filter(Boolean));
     pintarC(); refazer();
     aberta = { st, get plano() { return plano; }, refazer };
     UI.modal({
-      title: 'Gerar o nível ' + st.nivel, xl: true,
+      title: 'Gerar o andar ' + st.nivel, xl: true,
       body: h('div', { class: 'ger' },
-        h('div', { class: 'ger-g' }, ctl, h('div', { class: 'ger-pv' }, cv, h('div', { class: 'row' }, btn('Gerar outro', () => { st.seed = novaSemente(); refazer(); }, { icon: 'reset', id: 'mas-outro', title: 'Sorteia outro nível, com as mesmas escolhas' })), resumoEl)),
+        h('div', { class: 'ger-g' }, ctl, h('div', { class: 'ger-pv' }, cv, h('div', { class: 'row' }, btn('Gerar outro', () => { st.seed = novaSemente(); refazer(); }, { icon: 'reset', id: 'mas-outro', title: 'Sorteia outro andar, com as mesmas escolhas' })), resumoEl)),
         field('Nome da cena', inNome, 'stack'),
         nota),
       actions: [{ label: 'Cancelar' }, {
@@ -4350,7 +4357,7 @@ const Masmorra = (() => {
             if (Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);
             UI.switchScene(sc.id);
             if (p.arena) { UI.toast(`"${sc.name}" criada, dentro de "${fora.name}": a sala do chefe. A Saída, na entrada, leva de volta; as fases ficam na aba Cena.`, { long: true }); return; }
-            UI.toast(`"${sc.name}" criada, dentro de "${fora.name}". A Saída, na escada de subida, leva de volta` + (p.desce ? `; a Entrada da escada de descida gera o nível ${p.nivel + 1}.` : '.') + (txtPov ? ' ' + txtPov : ''), { long: true });
+            UI.toast(`"${sc.name}" criada, dentro de "${fora.name}". A Saída, na escada de subida, leva de volta` + (p.desce ? `; a Entrada da escada de descida gera o andar ${p.nivel + 1}.` : '.') + (txtPov ? ' ' + txtPov : ''), { long: true });
           }, err => { console.error(err); if (b) { b.disabled = false; b.textContent = 'Criar a cena'; } UI.toast('Não deu para criar a cena: ' + ((err && err.message) || 'falha ao guardar o fundo') + '.'); });
           return false;
         },
@@ -4383,14 +4390,14 @@ const Masmorra = (() => {
       try { previa(cv, plano, 460, 330, { relevo: st.relevo }); } catch (e) { console.error(e); }
       resumoEl.textContent = resumo(plano);
       if (!nomeMexido) inNome.value = ('Subsolo de ' + fora.name).slice(0, 60);
-      nota.textContent = NOTA_SUB[st.bioma] + ' Do tamanho desta cena (' + fora.cols + ' × ' + fora.rows + '), com a subida embaixo da entrada: sai uma cena nova, dentro desta, no breu, com a Saída levando de volta' + (st.descida ? ' e a passagem escondida para o nível de baixo.' : '.');
+      nota.textContent = NOTA_SUB[st.bioma] + ' Do tamanho desta cena (' + fora.cols + ' × ' + fora.rows + '), com a subida embaixo da entrada: sai uma cena nova, dentro desta, no breu, com a Saída levando de volta' + (st.descida ? ' e a passagem escondida para o andar de baixo.' : '.');
     };
     const lembrar = () => { o.subBio = st.bioma; o.subRio = st.rio; o.subAch = st.achados; o.subDesce = st.descida; };
     const pintarC = () => ctl.replaceChildren(
       field('O bioma de baixo', seg('sub-bio', st.bioma, BIOMAS_SUB.map(([k, n]) => [k, n + (k === sugerido ? ' (de cima)' : ''), null, NOTA_SUB[k]]), v => { st.bioma = v; lembrar(); pintarC(); refazer(); }), 'stack'),
       rio ? K.toggle('sub-rio', st.rio, v => { st.rio = v; lembrar(); pintarC(); refazer(); }, 'O rio de cima vira o rio de baixo (pelo mesmo traçado)') : note('Sem rio na cena de cima (ou a entrada foi posta à mão): a caverna não tem o rio de baixo.'),
       K.toggle('sub-ach', st.achados, v => { st.achados = v; lembrar(); pintarC(); refazer(); }, 'Com um achado e um ninho (marcadores ocultos, com o nome do que é)'),
-      K.toggle('sub-desce', st.descida, v => { st.descida = v; lembrar(); pintarC(); refazer(); }, 'Descer mais (uma passagem escondida para o nível de baixo)'),
+      K.toggle('sub-desce', st.descida, v => { st.descida = v; lembrar(); pintarC(); refazer(); }, 'Descer mais (uma passagem escondida para o andar de baixo)'),
       K.toggle('sub-relevo', st.relevo, v => { st.relevo = v; o.genRelevo = v; pintarC(); refazer(); }, 'Com relevo (a água e o lago)'));
     pintarC(); refazer();
     aberta = { st, get plano() { return plano; }, refazer, subsolo: true };
@@ -4409,7 +4416,7 @@ const Masmorra = (() => {
             UI.closeModal();
             if (Store.S.current === fora.id && Store.get('tokens', t.id)) UI.ligarObjeto(t, sc.id);
             UI.switchScene(sc.id);
-            UI.toast(`"${sc.name}" criada, dentro de "${fora.name}". A Saída, embaixo da entrada, leva de volta` + (p.desce ? '; a passagem escondida gera o nível de baixo.' : '.'), { long: true });
+            UI.toast(`"${sc.name}" criada, dentro de "${fora.name}". A Saída, embaixo da entrada, leva de volta` + (p.desce ? '; a passagem escondida gera o andar de baixo.' : '.'), { long: true });
           }, err => { console.error(err); if (b) { b.disabled = false; b.textContent = 'Criar a cena'; } UI.toast('Não deu para criar a cena: ' + ((err && err.message) || 'falha ao guardar o fundo') + '.'); });
           return false;
         },
@@ -4441,8 +4448,8 @@ const Masmorra = (() => {
     const alterna = (campo, L, k) => v => { st[campo] = L.map(x => x[0]).filter(x => (x === k ? v : (st[campo] || []).includes(x))); lembrar61(st); muda(); };
     return h('div', { class: 'ger-c' },
       K.toggle('mas-arm', !!st.armadilhas, v => { st.armadilhas = v; lembrar61(st); muda(); }, 'Com armadilhas (as placas e os dardos, o fosso com espetos, a lâmina de pêndulo e a parede falsa com a alavanca — escondidas, com o efeito no nome)'),
-      h('div', { class: 'ger-l' }, SALAS_ESP.map(([k, n]) => K.toggle('mas-esp-' + k, (st.especiais || []).includes(k), alterna('especiais', SALAS_ESP, k), n))),
-      h('div', { class: 'ger-l' }, VARIANTES.map(([k, n]) => K.toggle('mas-var-' + k, (st.variantes || []).includes(k), alterna('variantes', VARIANTES, k), n))));
+      temPlanta(st.tipo) ? null : h('div', { class: 'ger-l' }, SALAS_ESP.map(([k, n]) => K.toggle('mas-esp-' + k, (st.especiais || []).includes(k), alterna('especiais', SALAS_ESP, k), n))),
+      temPlanta(st.tipo) ? null : h('div', { class: 'ger-l' }, VARIANTES.map(([k, n]) => K.toggle('mas-var-' + k, (st.variantes || []).includes(k), alterna('variantes', VARIANTES, k), n))));
   }
   const lembrarL = st => { if (TIPOS.some(x => x[0] === st.tipo)) App.opt.masTipo = st.tipo; if (CATACUMBAS.includes(st.tipo)) App.opt.catTipo = st.tipo; App.opt.masTam = st.tamanho; App.opt.masSeg = st.segredos; App.opt.masDesce = st.descida; App.opt.masLarg = largEscolhida(st.larg); App.opt.masErosao = st.erosao || 'nada'; lembrar61(st); };
   // as cenas na ordem das famílias (as de dentro recuadas), como na lista "Leva para outra cena"
@@ -4452,27 +4459,35 @@ const Masmorra = (() => {
     F.raizes.forEach(k => desce(k, 0));
     return arv;
   }
+  // (lote 562) o esgoto e a pedreira têm a planta deles: a largura e as variações do traçado não valem; o esgoto escolhe o jeito
+  const temPlanta = t => t === 'esgoto' || t === 'pedreira';
+  const campoJeito = (K, st, muda) => K.field('Que esgoto', K.seg('mas-jeito', EsgotoReal.valido(st.jeito), [['', 'Sortear', null, 'Um jeito diferente a cada vez']].concat(EsgotoReal.JEITOS.map(([k, n, d]) => [k, n, null, d])), v => { st.jeito = v; muda(); }), 'stack');
+  const MAX_AND = 10;
   const ehCaverna = t => t === 'caverna' || t === 'covil' || !!BIO_CAV[t];      // (lote 156: onde a erosão vale)
   function controlesL(st, K, mudou, lista) {
     if (!Array.isArray(lista)) lista = null;          // (a janela do gerador passa { hex } aqui: só a aba Catacumbas passa a lista)
     const { field, seg, inNum, toggle } = K;
     const muda = (campo, v) => { st[campo] = v; lembrarL(st); mudou(true); };
-    const sel = h('select', { id: 'mas-sob', class: 'in', 'aria-label': 'A cena de cima: o nível nasce dentro dela', onchange: e => { st.sob = cenaDeCima(e.target.value); e.target.blur(); mudou(false); } },
+    const sel = h('select', { id: 'mas-sob', class: 'in', 'aria-label': 'A cena de cima: o andar nasce dentro dela', onchange: e => { st.sob = cenaDeCima(e.target.value); e.target.blur(); mudou(false); } },
       h('option', { value: '', text: 'Nenhuma (uma cena solta)' }), ...cenasEmFamilia().map(([k, n]) => h('option', { value: k, text: '\u00a0\u00a0\u00a0'.repeat(n) + Store.S.scenes[k].name })));
     sel.value = cenaDeCima(st.sob);
     return h('div', { class: 'ger-c' },
       field(lista ? 'Jeito' : 'Tipo', seg('mas-tipo', st.tipo, (lista ? TODOS.filter(x => lista.includes(x[0])) : TIPOS.concat(TIPOS_MAIS.filter(x => x[0] === st.tipo))).map(([k, n]) => [k, n, null, NOTA[k]]), v => muda('tipo', v)), 'stack'),
       ehCaverna(st.tipo) ? field('Erosão (a água gastou a caverna)', seg('mas-erosao', st.erosao || 'nada', Erosao.FORCAS, v => muda('erosao', v)), 'stack') : null,      // (lote 156)
-      field('Largura dos corredores', seg('mas-larg', st.larg || largPadrao(st.tipo), LARGURAS.map(([k, n]) => [k, n]), v => muda('larg', v)), 'stack'),
+      st.tipo === 'esgoto' ? campoJeito(K, st, () => mudou(true)) : null,
+      temPlanta(st.tipo) ? null : field('Largura dos corredores', seg('mas-larg', st.larg || largPadrao(st.tipo), LARGURAS.map(([k, n]) => [k, n]), v => muda('larg', v)), 'stack'),
       h('div', { class: 'ger-l' },
         field('Tamanho', seg('mas-tam', st.tamanho, Object.keys(TAMANHOS).map(k => [k, TAMANHOS[k].n, null, `${TAMANHOS[k].W} × ${TAMANHOS[k].H} quadrados`]), v => muda('tamanho', v)), 'stack'),
-        field('Nível', inNum('mas-nivel', st.nivel, v => muda('nivel', clamp(Math.round(v) || 1, 1, 99)), { min: 1, max: 99, step: 1, label: 'O nível: 1 é o primeiro embaixo da superfície', title: 'O nível: 1 é o primeiro embaixo da superfície' }), 'stack')),
+        field('Qual andar é este', inNum('mas-nivel', st.nivel, v => muda('nivel', clamp(Math.round(v) || 1, 1, 99)), { min: 1, max: 99, step: 1, label: 'Qual andar é este: 1 é o primeiro embaixo da superfície', title: '1 é o primeiro embaixo da superfície' }), 'stack'),
+        field('Quantos andares', inNum('mas-andares', st.andares || 1, v => muda('andares', clamp(Math.round(v) || 1, 1, MAX_AND)), { min: 1, max: MAX_AND, step: 1, label: 'Quantos andares gerar de uma vez', title: 'Gera todos de uma vez, já ligados pelas escadas (até ' + MAX_AND + ')' }), 'stack')),
+      st.andares > 1 ? h('p', { class: 'note', id: 'mas-and-nota', text: `Saem ${st.andares} mapas, do andar ${st.nivel} ao ${Math.min(99, st.nivel + st.andares - 1)}, ligados pelas escadas. A prévia mostra o primeiro.` }) : null,
+      st.andares > 1 ? toggle('mas-cresce', !!st.cresce, v => muda('cresce', v), 'Mais perigoso a cada andar (vale com "Povoar" ligado)') : null,
       field('Embaixo de', sel, 'stack'),
       toggle('mas-seg', st.segredos, v => muda('segredos', v), 'Com segredos (as portas secretas e as runas-armadilha, escondidas dos jogadores)'),
-      toggle('mas-desce', st.descida, v => muda('descida', v), 'Com a escada para o nível de baixo'),
+      toggle('mas-desce', st.descida, v => muda('descida', v), st.andares > 1 ? 'O último andar também tem escada para baixo' : 'Com a escada para o andar de baixo'),
       controles61(K, st, () => mudou(true)));
   }
-  const opcoesDeL = st => Object.assign({ tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, segredos: !!st.segredos, descida: !!st.descida, larg: st.larg || largPadrao(st.tipo) },
+  const opcoesDeL = st => Object.assign({ tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, segredos: !!st.segredos, descida: !!st.descida, larg: st.larg || largPadrao(st.tipo) }, st.tipo === 'esgoto' && EsgotoReal.valido(st.jeito) ? { jeito: st.jeito } : null, st.andares > 1 ? Object.assign({ andares: st.andares }, st.cresce ? { cresce: true } : null) : null,
     st.armadilhas ? { armadilhas: true } : null, st.especiais && st.especiais.length ? { especiais: st.especiais.slice() } : null, st.variantes && st.variantes.length ? { variantes: st.variantes.slice() } : null, Erosao.forca(st.erosao) ? { erosao: st.erosao } : null);
   function aplicarOpcoesL(st, o) {
     if (TODOS.some(x => x[0] === o.tipo)) st.tipo = o.tipo;
@@ -4481,23 +4496,42 @@ const Masmorra = (() => {
     for (const k of ['segredos', 'descida']) if (typeof o[k] === 'boolean') st[k] = o[k];
     if (typeof o.sob === 'string') st.sob = cenaDeCima(o.sob);
     if (o.larg != null) st.larg = largEscolhida(o.larg);
+    st.jeito = EsgotoReal.valido(o.jeito); st.andares = clamp(Math.round(Number(o.andares)) || 1, 1, MAX_AND); st.cresce = o.cresce === true;      // (lote 562)
     st.erosao = Erosao.forca(o.erosao) || 'nada';      // (lote 156)
     st.armadilhas = o.armadilhas === true; st.especiais = listaDe(o.especiais, SALAS_ESP); st.variantes = listaDe(o.variantes, VARIANTES);      // (lote 61)
     lembrarL(st);
   }
   function feitoL(sc, p) {
     const mae = UI.maeDaCena(sc.id), m = mae && Store.S.scenes[mae];
-    return `"${sc.name}" criada` + (m ? `, dentro de "${m.name}": a Saída, na escada de subida, leva de volta` : ': uma cena solta — a Saída, na escada de subida, ainda não leva a lugar nenhum (escolha a cena no painel dela)') + (p.desce ? `; a Entrada da escada de descida gera o nível ${p.nivel + 1}.` : '.');
+    return `"${sc.name}" criada` + (m ? `, dentro de "${m.name}": a Saída, na escada de subida, leva de volta` : ': uma cena solta — a Saída, na escada de subida, ainda não leva a lugar nenhum (escolha a cena no painel dela)') + (p.desce && !(sc.tokens || []).some(t => t.prop === 'entrada' && t.cena) ? `; a Entrada da escada de descida gera o andar ${p.nivel + 1}.` : '.');
   }
-  const LUGAR = { id: 'masmorra', n: 'Masmorra', padrao: padraoL, controles: controlesL, opcoesDe: opcoesDeL, aplicarOpcoes: aplicarOpcoesL,
-    gerar: (st, comum) => gerar(Object.assign({ zonas: st.zonas, erosao: st.erosao, tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: comum && comum.estilo, seed: comum && comum.seed, segredos: st.segredos, descida: st.descida, larg: st.larg || largPadrao(st.tipo) }, gerar61(st))),
+  /* (lote 562) Os outros andares, de uma vez: cada um é uma cena, ligada à de cima pelas duas escadas (a Entrada de um leva ao outro, e a Saída volta).
+     Ficam dentro da mesma cena de fora — ou, sem ela, dentro do primeiro andar. Com "Mais perigoso", o perigo do Povoar sobe até o Difícil no último. */
+  async function maisAndares(sc, p, x) {
+    const st = x.st || {}, n = clamp(Math.round(Number(st.andares)) || 1, 1, MAX_AND); if (n < 2 || !sc || p.tipo === 'arena' || p.lugar !== 'masmorra') return '';
+    const mae = UI.maeDaCena(sc.id) || sc.id, base = sc.name.replace(/\s*—\s*andar \d+/, '').slice(0, 44), niv = Povoar.PERIGOS.map(q => q[0]), i0 = Math.max(0, niv.indexOf(x.pv && x.pv.perigo));
+    let cima = sc, sd = p.seed, feitos = 1; sc.nivel = -p.nivel;
+    for (let i = 1; i < n && p.nivel + i <= 99; i++) {
+      sd = (sub(sd, 77) % 2147483000) + 1; const ult = i === n - 1 || p.nivel + i === 99;
+      const q = gerar(Object.assign({ erosao: st.erosao, tipo: p.tipo, tamanho: p.tamanho, nivel: p.nivel + i, estilo: p.estilo, seed: sd, segredos: p.segredos, descida: ult ? !!st.descida : true, jeito: p.jeito, larg: p.larg }, gerar61(st)));
+      const nv = await criar(q, base + ' — andar ' + q.nivel, cima, { relevo: x.relevo !== false, pixel: x.pixel }); nv.nivel = -q.nivel;
+      if (mae !== cima.id) UI.porNaFamilia(nv.id, mae);
+      const desce = cima.tokens.find(t => t.prop === 'entrada' && t.gera && t.gera.t === 'masmorra' && t.gera.n === q.nivel); if (desce) desce.cena = nv.id;
+      if (x.tema) try { x.tema(nv, sd); } catch (e) { console.error(e); }
+      if (x.pv && x.pv.on) Povoar.aplicar(nv, 'masmorra', q, Object.assign({}, x.pv, st.cresce ? { perigo: niv[Math.min(niv.length - 1, i0 + Math.round(i * (niv.length - 1 - i0) / (n - 1)))] } : null));
+      Persist.scene(cima.id); Persist.scene(nv.id); cima = nv; feitos++;
+    }
+    return `São ${feitos} andares, ligados pelas escadas (na janela das cenas, ficam dentro de "${Store.S.scenes[mae].name}").`;
+  }
+  const LUGAR = { id: 'masmorra', n: 'Masmorra', maisAndares, padrao: padraoL, controles: controlesL, opcoesDe: opcoesDeL, aplicarOpcoes: aplicarOpcoesL,
+    gerar: (st, comum) => gerar(Object.assign({ zonas: st.zonas, erosao: st.erosao, tipo: st.tipo, tamanho: st.tamanho, nivel: st.nivel, estilo: comum && comum.estilo, seed: comum && comum.seed, segredos: st.segredos, descida: st.descida || st.andares > 1, jeito: st.jeito, larg: st.larg || largPadrao(st.tipo) }, gerar61(st))),
     previa, marcasPx, pintarPx, objetosPrevia, resumo, partes: () => [], parteEm: () => null, nomeDaParte: () => '', formaDaParte: () => [], travada: () => false, alternar: (p, parte, trava) => trava,
     quantasTravadas: () => 0, baseDe: () => null, travaDe: () => null, nomePadrao,
     criar: (p, nome, ex) => { ex = ex || {}; const sob = cenaDeCima(ex.op && ex.op.sob); return criar(p, nome, sob ? Store.S.scenes[sob] : null, { relevo: ex.relevo !== false, id: ex.id, pixel: ex.pixel }); },
     semHora: true,
     relevoTxt: 'Com relevo (os estrados, os sarcófagos, a água, o abismo)',
-    dica: '"Gerar outro" sorteia outro nível, com as mesmas escolhas (a masmorra não tem partes para travar).',
-    nota: 'Sai uma cena nova, no breu (só o fogo e os cogumelos iluminam): dentro da cena escolhida em "Embaixo de", com a Saída na escada de subida levando de volta — ou solta, com a Saída ainda sem destino (você escolhe a cena no painel dela). Na escada de descida, a Entrada do nível de baixo (dois cliques nela geram o próximo quando você quiser). As portas secretas e as runas-armadilha ficam escondidas dos jogadores até você revelar. Nada sai escrito.',
+    dica: '"Gerar outro" sorteia outro andar, com as mesmas escolhas (a masmorra não tem partes para travar).',
+    nota: 'Sai uma cena nova, no breu (só o fogo e os cogumelos iluminam): dentro da cena escolhida em "Embaixo de", com a Saída na escada de subida levando de volta — ou solta, com a Saída ainda sem destino (você escolhe a cena no painel dela). Na escada de descida, a Entrada do andar de baixo (dois cliques nela geram o próximo quando você quiser). As portas secretas e as runas-armadilha ficam escondidas dos jogadores até você revelar. Nada sai escrito.',
     feito: feitoL };
   /* (lote 49) A aba Catacumbas: o mesmo nível, com os quatro jeitos (o ossuário antigo, a catacumba de culto, a
      inundada e a cripta nobre). Embaixo de um cemitério ou de uma igreja, a Saída leva de volta. */
@@ -4507,6 +4541,6 @@ const Masmorra = (() => {
     aplicarOpcoes: (st, o) => { aplicarOpcoesL(st, o); if (!CATACUMBAS.includes(st.tipo)) st.tipo = 'ossuario'; },
     relevoTxt: 'Com relevo (os estrados, os sarcófagos, a água)',
     dica: '"Gerar outro" sorteia outras catacumbas, com as mesmas escolhas.',
-    nota: 'Sai uma cena nova, no breu: dentro da cena escolhida em "Embaixo de" (o cemitério, a igreja), com a Saída na escada de subida levando de volta — ou solta. Na escada de descida, a Entrada do nível de baixo.' });
+    nota: 'Sai uma cena nova, no breu: dentro da cena escolhida em "Embaixo de" (o cemitério, a igreja), com a Saída na escada de subida levando de volta — ou solta. Na escada de descida, a Entrada do andar de baixo.' });
   return { marcasPx, pintarPx, objetosPrevia, LUGAR_CAT, TIPOS_MAIS, TODOS, CATACUMBAS, TIPOS, TAMANHOS, NOME, LARGURAS, PAL_M, DESENHO, BIOMAS_SUB, biomaDeBaixo, ARENAS, TAM_ARENA, NOME_ARENA, MUDANCAS, FASES_ARENA, nomeMud, CHEFE_ARENA, LACAIO_ARENA, GRUPOS_ARENA, ESPECIAIS, mudancasDe, ARENA_RETA, ARENAS_NOVAS, COM_GRADE, gerar, resumo, nomePadrao, pintar, previa, criar, abrir, abrirSubsolo, vivo, contornos, simplifica, paredesDaGrade, ROCHA, SALA, CORREDOR, AGUA, ABISMO, NICHO, PONTE, LAVA, GELO, LUGAR };
 })();
