@@ -15,7 +15,7 @@ const EventoLugar = (() => {
   const limpaJogo = j => (j && typeof j === 'object' && txt(j.n, 40) ? { n: txt(j.n, 40), a: ATR.includes(j.a) ? j.a : 'FOR' } : null);
   function limpaCena(v) {
     if (!v || typeof v !== 'object') return null; const o = { l: (Array.isArray(v.l) ? v.l : []).filter(e => e && typeof e === 'object' && txt(e.n, 60)).slice(-60).map(e => { const q = { id: String(e.id || '').replace(/[^\w-]/g, '').slice(0, 20) || uid('ev'), n: txt(e.n, 60), tm: clamp(Math.round(+e.tm) || 1, 1, 3), st: e.st === 1 ? 1 : 2, d: Math.round(+e.d) || 0 }; for (const [k, n] of [['k', 30], ['tx', 160], ['lem', 160], ['qm', 40], ['res', 80]]) if (txt(e[k], n)) q[k] = txt(e[k], n); if (REA[e.r]) q.r = e.r; const j = limpaJogo(e.jg); if (j) q.jg = j; if (typeof e.tk === 'string') q.tk = e.tk.slice(0, 40); return q; }) };
-    if (LUG[v.k]) o.k = v.k; if (TOM[v.tom]) o.tom = v.tom; return o.l.length || o.k || o.tom ? o : null;
+    if (LUG[v.k]) o.k = v.k; if (TOM[v.tom]) o.tom = v.tom; if (typeof v.mz === 'string' && /^[\w-]{1,60}$/.test(v.mz)) o.mz = v.mz; const q = (Array.isArray(v.esq) ? v.esq : []).filter(x => typeof x === 'string').map(x => x.slice(0, 20)).slice(-80); if (q.length) o.esq = q; return o.l.length || o.k || o.tom || o.mz ? o : null;
   }
   const muda = fn => { const v = JSON.parse(JSON.stringify(evs() || { l: [] })); fn(v); Store.scn({ evs: limpaCena(v) || undefined }); }, grava = (rot, id, fn) => Store.tx(rot, () => muda(v => { const e = v.l.find(z => z.id === id); if (e) fn(e, v); }));
 
@@ -43,9 +43,17 @@ const EventoLugar = (() => {
     toast(`Aconteceu: ${o.n}.`, { key: 'evl', action: 'Desfazer', run: Tools.undo }); return e.id;
   }
   function termina(id, r, lem, tiraGente) { const e = acha(id); if (!e) return; Store.tx('Fim: ' + e.n, () => { muda(v => { const q = v.l.find(z => z.id === id); q.st = 2; if (REA[r]) q.r = r; else delete q.r; q.lem = lem; }); if (tiraGente && T(e.tk) && !T(e.tk).owner) Store.del('tokens', e.tk); }); toast(lem || REA[r] ? 'O lugar vai lembrar.' : 'Acabou.', { key: 'evl', action: 'Desfazer', run: Tools.undo }); }
-  const frase = e => [e.lem, e.res, e.r ? REA[e.r][1] : ''].filter(Boolean).join(' '), lembra = sc => lista(sc).filter(e => e.st === 2 && frase(e)).sort((a, b) => b.d - a.d);
+  const frase = e => [e.lem, e.res, e.r ? REA[e.r][1] : ''].filter(Boolean).join(' '), todas = () => Store.S.order.map(i => Store.S.scenes[i]).filter(Boolean);
+  // as cenas do mesmo lugar: cada uma pode apontar para outra (evs.mz), e todas as ligadas dividem a lembrança
+  function irmas(sc) { sc = sc || sc0(); const L = todas(), g = new Set([sc.id]); for (let mudou = true; mudou;) { mudou = false; for (const q of L) { const m = (evs(q) || {}).mz; if (m && g.has(q.id) !== g.has(m)) { g.add(q.id); g.add(m); mudou = true; } } } return [sc].concat(L.filter(q => q.id !== sc.id && g.has(q.id))); }
+  const historia = sc => { const v = new Map(); for (const q of irmas(sc)) for (const e of lista(q)) if (!v.has(e.id)) v.set(e.id, e); return [...v.values()]; };
+  const lembra = sc => { const fora = new Set([].concat(...irmas(sc).map(q => (evs(q) || {}).esq || []))); return historia(sc).filter(e => e.st === 2 && frase(e) && !fora.has(e.id)).sort((a, b) => b.d - a.d); };
+  const igual = n => String(n || '').replace(/,? \d\d\/\d\d(\/\d{4})?/g, '').replace(/\(\d+\)|\(?c[óo]pia\)?|\s\d+$/gi, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  // quem pode ser o mesmo lugar: as cenas onde já aconteceu alguma coisa; as de nome igual vêm primeiro
+  function parecidas() { const sc = sc0(), n = igual(sc.name), mz = (evs() || {}).mz; return todas().filter(q => q.id !== sc.id && (q.id === mz || lista(q).length)).map(q => ({ id: q.id, n: q.name || 'Cena', ig: !!n && igual(q.name) === n })).sort((a, b) => b.ig - a.ig || a.n.localeCompare(b.n)); }
+  function mesmo(id) { Store.tx(id ? 'É o mesmo lugar' : 'Não é o mesmo lugar', () => muda(v => { if (id) v.mz = id; else delete v.mz; })); }
   const mostra = e => { Store.tx('O lugar lembra', () => K.texto(frase(e))); };
-  const esquece = id => { Store.tx('O lugar esquece', () => muda(v => { const q = v.l.find(z => z.id === id); if (q) { delete q.lem; delete q.r; delete q.res; } })); toast('O lugar esqueceu.', { key: 'evl', action: 'Desfazer', run: Tools.undo }); };
+  const esquece = id => { Store.tx('O lugar esquece', () => muda(v => { const q = v.l.find(z => z.id === id); if (q) { delete q.lem; delete q.r; delete q.res; } v.esq = (v.esq || []).concat(id); })); toast('O lugar esqueceu.', { key: 'evl', action: 'Desfazer', run: Tools.undo }); };
 
   /* ---- os jogadores entram: a tela de disputa de sempre ---- */
   function joga(id, hid) {
@@ -71,10 +79,11 @@ const EventoLugar = (() => {
   const fecha = () => { UI.closeModal(); raiz = null; }, pega = e => { sel = JSON.parse(JSON.stringify(e)); sel.poeQm = !!e.qm; sel.poeMk = !!e.mk; sel.poeJg = !!e.jg; sel.fx0 = e.fx; pinta(); };
   const pronto = e => ({ n: e.n, k: e.k, tm: e.tm, tx: e.tx, lem: e.lem, fx: fxOn() ? e.fx : '', qm: e.qm, mk: e.mk, jg: e.jg }), manda = e => { fecha(); acontece(e, lug); };
   function pinta() {
-    if (!aberta()) return; raiz.textContent = ''; if (sel) return muda1(); const P = EventosDados.P[lug][tom], feitos = new Set(lista().map(e => e.k)), mem = lembra();
+    if (!aberta()) return; raiz.textContent = ''; if (sel) return muda1(); const P = EventosDados.P[lug][tom], feitos = new Set(historia().map(e => e.k)), mem = lembra(), mz = (evs() || {}).mz || '', par = parecidas(), lig = irmas().slice(1), so = !lig.length && par.find(q => q.ig);
     const s = h('select', { class: 'in', id: 'evl-lug', onchange: e => { lug = e.target.value; pinta(); } }, Object.entries(LUG).map(([k, n]) => h('option', { value: k, text: n }))); s.value = lug;
     raiz.append(h('div', { class: 'evl-topo' }, campo('O lugar', s), h('div', { class: 'evl-tons', role: 'group', 'aria-label': 'O tom' }, Object.entries(TOM).map(([k, v]) => h('button', { type: 'button', class: 'cdd-c' + (k === tom ? ' on' : ''), id: 'evl-t-' + k, 'aria-pressed': String(k === tom), onclick: () => { tom = k; App.opt.evTom = k; pinta(); } }, h('i', { style: { background: v[2] } }), h('span', {}, h('b', {}, v[0]), h('small', {}, v[1])))))));
     raiz.append(h('div', { class: 'evl-corpo' }, h('div', { class: 'evl-tres' }, P.map(e => cartao(e, feitos.has(e.k)))),
+      par.length || lig.length ? h('div', { class: 'evl-mz' }, so ? h('div', { class: 'evl-so', id: 'evl-so' }, h('p', {}, `É o mesmo lugar de “${so.n}”?`), bt('É o mesmo', () => { mesmo(so.id); pinta(); }, { p: true, id: 'evl-so-sim' })) : null, campo('Já existe outra cena deste lugar?', (q => { q.value = par.some(z => z.id === mz) ? mz : ''; return q; })(h('select', { class: 'in', id: 'evl-mz', onchange: e => { mesmo(e.target.value); pinta(); } }, [h('option', { value: '', text: 'Não' })].concat(par.map(q => h('option', { value: q.id, text: q.n })))))), lig.length ? h('p', { class: 'cdd-n', id: 'evl-lig' }, 'Divide a lembrança com: ' + lig.map(q => q.name || 'Cena').join(', ') + '.') : null) : null,
       meus().length ? [h('h3', {}, 'Os que você escreveu'), h('div', { class: 'evl-meus' }, meus().map((e, i) => h('div', { class: 'evl-meu' }, h('button', { type: 'button', class: 'cdd-c', onclick: () => pega(Object.assign({ k: '', lem: '', qm: '', mk: '', jg: null, fx: '', tm: 2 }, e)) }, h('span', {}, h('b', {}, e.n), h('small', {}, e.tx))), bt('Tirar', () => { const l = meus(); l.splice(i, 1); App.opt.evMeus = l; pinta(); }))))] : null,
       mem.length ? [h('h3', { id: 'evl-mem' }, 'O que este lugar lembra'), h('div', { class: 'evl-mem' }, mem.slice(0, 12).map(e => h('div', { class: 'evl-lem', 'data-lem': e.id }, h('span', {}, h('b', {}, e.n), h('small', {}, frase(e))), bt('Mostrar na tela', () => { fecha(); mostra(e); }), bt('Esquecer', () => { esquece(e.id); pinta(); }))))] : null));
     raiz.append(h('div', { class: 'cdd-pe' }, bt(fxOn() ? 'Efeitos ligados' : 'Efeitos desligados', () => { App.opt.evFx = !fxOn(); pinta(); }, { on: fxOn(), id: 'evl-fx' }), h('p', { class: 'cdd-dica' }, 'Nada acontece sem o seu clique.'), bt('Só uma mensagem', () => { fecha(); mensagem(); }, { id: 'evl-msg' }), bt('Escrever o meu', () => { meu = 1; pega({ k: '', n: '', tx: '', tm: 2, fx: '', lem: '', qm: '', mk: '', jg: null, novo: 1 }); }, { id: 'evl-meu' })));
@@ -107,5 +116,5 @@ const EventoLugar = (() => {
   const dito = new Set(), HORAS = 3 * 3600e3;
   function volta() { const sc = sc0(); if (!sc || !isGM() || dito.has(sc.id)) return; const e = lembra(sc)[0]; if (!e || Date.now() - e.d < HORAS) return; dito.add(sc.id); toast(`Este lugar lembra: ${frase(e)}`, { key: 'evl-v', action: 'Mostrar na tela', run: () => mostra(e) }); }
   Store.on('scene', () => setTimeout(() => { try { volta(); } catch (e) { console.error(e); } }, 900));
-  return { LUG, TOM, TAM, REA, FXS, limpaCena, palpite, acontece, termina, lembra, frase, mostra, esquece, joga, briga, mensagem, diz, abrir, comoFoi, acha, lista, volta, _dito: dito };
+  return { LUG, TOM, TAM, REA, FXS, limpaCena, palpite, acontece, termina, lembra, irmas, parecidas, mesmo, frase, mostra, esquece, joga, briga, mensagem, diz, abrir, comoFoi, acha, lista, volta, _dito: dito };
 })();
