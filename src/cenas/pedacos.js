@@ -15,7 +15,7 @@ const nomesDe = f => [...semComentario(texto(f)).matchAll(/^(?:const|let|functio
 
 const doGer = new Set(TODOS.filter(f => GER.test(f)).flatMap(nomesDe));
 // só rodam depois de RegiaoUI.abrir, que já esperou o gerador; o pincel pede o gerador ao entrar na ferramenta
-const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js', '10h5e-mundo-grande.js', '10h5f-cidade-ui.js', '10h5g-cidade-efeitos.js', '10h7-catacumba-base.js', '10j3-catacumba-ui.js', '10h8-encontro-base.js', '10j4-encontro-jogo.js', '10j3b-encontro-fx.js', '10j7-eventos-lugar.js', '10j8-ruina-plano.js', '10j9-boss-plano.js', '10j5-encontro-ui.js', '10j6-planejar.js']);
+const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js', '10h5e-mundo-grande.js', '10h5f-cidade-ui.js', '10h5g-cidade-efeitos.js', '10h7-catacumba-base.js', '10j3-catacumba-ui.js', '10h8-encontro-base.js', '10j4-encontro-jogo.js', '10j3b-encontro-fx.js', '10j7-eventos-lugar.js', '10j8-ruina-plano.js', '10j9-boss-plano.js', '10j9b-guerra-plano.js', '10j5-encontro-ui.js', '10j6-planejar.js']);
 function conferir() {
   const re = new RegExp('(?<![\\w$.\'"-])(' + [...doGer].join('|') + ')(?=[.(,;)}\\]])', 'g'), ruins = [];
   for (const f of TODOS) {

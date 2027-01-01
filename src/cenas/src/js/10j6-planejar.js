@@ -6,6 +6,7 @@ const Planejar = (() => {
   const L = {
     encontro: ['Encontro', 'Uma luta ou uma surpresa. Fica pronto em um minuto.', '#c8584a', () => Pacotes.ger(() => EncontroUI.abrir()), 'tinycats:encontro-rascunho'], lugar: ['Lugar', 'Uma taverna, uma casa, um templo, uma vila, uma estrada.', '#6aa84a', () => Pacotes.ger(() => Gerador.abrir())],
     boss: ['Boss', 'O lugar, as fases e as mecânicas. São 150 lugares.', '#e0484a', () => BossPlano.abrir(), 'tinycats:boss-rascunho'],
+    guerra: ['Guerra', 'Um front, as missões dentro dele, ou o comando das tropas.', '#c87a2f', () => Pacotes.ger(() => GuerraPlano().abrir()), 'tinycats:guerra-rascunho'],
     ruina: ['Ruína', 'O que era, o que derrubou e o que ainda vai cair.', '#a08a72', () => RuinaPlano.abrir(), 'tinycats:ruina-rascunho'],
     catacumba: ['Catacumba', 'Um lugar debaixo da terra, com armadilhas e enigmas.', '#a878e8', () => Pacotes.ger(() => CatacumbaUI.nova()), 'tinycats:catacumba-rascunho'], cidade: ['Cidade', 'Uma cidade grande, bairro por bairro.', '#5a8ac8', () => CidadeUI.nova()], regiao: ['Região', 'Um pedaço do mundo para explorar em muitas sessões.', '#c89a4a', () => RegiaoUI.abrir()],
   };
