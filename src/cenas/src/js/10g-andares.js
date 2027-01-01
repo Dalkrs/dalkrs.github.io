@@ -31,7 +31,7 @@ const PlantaAndares = (() => {
     leitura: 'Sala de leitura', observatorio: 'Observatório', baia: 'Baia', selaria: 'Selaria', banhos: 'Banhos', vestiario: 'Vestiário', enfermaria: 'Enfermaria',      // (lote 369)
   };
   const nome = p => NOMES[p] || p;
-  const MAX_SALAS = 12;
+  const MAX_SALAS = 12, MAX_TERREO = 30;
   const nomeAndar = n => (n === -1 ? '1º porão' : n === -2 ? '2º porão' : n === 0 ? 'térreo' : n + 'º andar');
 
   // a escolha, conferida (o que vem de fora — uma escolha guardada, o de antes — não quebra a janela)
@@ -51,7 +51,7 @@ const PlantaAndares = (() => {
     if (a.temas && typeof a.temas === 'object') for (const k of Object.keys(a.temas)) { const n = Number(k), t = a.temas[k]; if (Number.isInteger(n) && typeof t === 'string' && (n > 0 ? cat.cima[t] : cat.porao[t])) out.temas[n] = t; }
     if (a.salas && typeof a.salas === 'object') for (const k of Object.keys(a.salas)) {
       if (k === 'base') { const l = okSala(a.salas.base, cat.base); if (l) out.salas.base = l; continue; }
-      const n = Number(k), l = okSala(a.salas[k], cat.salas); if (Number.isInteger(n) && n !== 0 && l) out.salas[n] = l;
+      const n = Number(k), l = n === 0 && cat.terreo ? (Array.isArray(a.salas[k]) ? a.salas[k].filter(p => cat.salas0.includes(p)).slice(0, MAX_TERREO) : null) : okSala(a.salas[k], cat.salas); if (Number.isInteger(n) && (n !== 0 || (cat.terreo && l && l.length)) && l) out.salas[n] = l;
     }
     return out;
   }
@@ -96,16 +96,31 @@ const PlantaAndares = (() => {
             : h('span', { class: 'note', text: 'Sem salas: o gerador usa as de sempre.' }),
           K.inSelect(`${pre}-mais-${idn}`, '', [['', '+ sala']].concat(vale.map(p => [p, nome(p)])), poe, { 'aria-label': 'Pôr uma sala em ' + rotulo, class: 'in and-mais' })));
     }
+    /* (lote 591, pedido do Dalmo) o térreo também: enquanto ninguém mexe, a linha mostra as salas que a planta trouxe; tirar ou
+       pôr uma passa a valer a lista do mestre, e a planta se arruma para ela */
+    function linhaTerreo() {
+      const meu = !!a.salas[0], lista = meu ? a.salas[0] : cat.terreo(), troca = l => { if (!l.length) { UI.toast('O térreo precisa de pelo menos uma sala.'); return; } a.salas[0] = l; muda(); }, ft = meu ? cat.faltou() : [];
+      return h('div', { class: 'and-l', id: `${pre}-l-t` },
+        h('div', { class: 'and-c' }, h('b', { text: 'Térreo' }),
+          K.inSelect(`${pre}-tema-t`, meu ? 'meu' : '', [['', 'Como a planta vem'], ['meu', 'Eu escolho as salas']], v => { if (v) a.salas[0] = cat.terreo().slice(); else delete a.salas[0]; muda(); }, { 'aria-label': 'As salas do térreo' })),
+        h('div', { class: 'and-chips' },
+          lista.map((p, i) => h('span', { class: 'chip and-chip' }, h('span', { text: nome(p) }),
+            h('button', { type: 'button', class: 'and-x', 'aria-label': 'Tirar ' + nome(p), title: 'Tirar ' + nome(p), onclick: () => troca(lista.filter((_, k) => k !== i)) }, '×'))),
+          K.inSelect(`${pre}-mais-t`, '', [['', '+ sala']].concat(cat.salas0.filter((p, i, l) => l.findIndex(q => nome(q) === nome(p)) === i).map(p => [p, nome(p)]).sort((x, y) => x[1].localeCompare(y[1], 'pt'))), p => { if (!p) return; if (lista.length >= MAX_TERREO) { UI.toast(`No máximo ${MAX_TERREO} salas no térreo.`); return; } troca(lista.concat(p)); }, { 'aria-label': 'Pôr uma sala no térreo', class: 'in and-mais' })),
+        ft.length ? h('p', { class: 'note', text: 'Não coube: ' + ft.map(nome).join(', ') + '. Aumente o prédio ou tire outra sala.' }) : null);
+    }
+    wrap._terreo = () => { const v = wrap.querySelector(`#${pre}-l-t`); if (v && cat.terreo) v.replaceWith(linhaTerreo()); };
     function pintar() {
       const kids = [
         K.field('Andares de cima', K.seg(pre + '-cima', a.cima, Array.from({ length: (cat.maxCima == null ? 5 : cat.maxCima) + 1 }, (_, i) => [i, i === 0 ? 'Nenhum' : String(i), null, i === 0 ? 'Só o térreo' : i + (i === 1 ? ' andar' : ' andares') + ' acima do térreo']), v => { a.cima = v; muda(); }), 'stack'),
         K.field('Porão', K.seg(pre + '-porao', a.porao, [[0, 'Sem'], [1, '1 andar'], [2, '2 andares']], v => { a.porao = v; if (!v) a.base = false; muda(); }), 'stack'),
         a.porao ? K.toggle(pre + '-base', a.base, v => { a.base = v; muda(); }, a.porao === 1 ? 'Base secreta (o porão se divide: a base fica atrás de uma parede secreta)' : 'Base secreta (o 2º porão; a escada para ele fica escondida)') : null,
       ];
-      const ls = niveis(a);
+      const ls = niveis(a); if (cat.terreo) ls.splice(a.cima, 0, 0);
       if (ls.length) {
         const blocos = [];
         for (const n of ls) {
+          if (n === 0) { blocos.push(linhaTerreo()); continue; }
           const pp = papelDoNivel(a, n);
           if (pp === 'base') blocos.push(linha(n, 'Base secreta (2º porão)', true));
           else {

@@ -321,5 +321,53 @@ const ModelosPlanta = (() => {
     if (!m) return null; const c = m.l === 'n' || m.l === 'o' ? 0 : m.l === 's' ? H : W;
     return m.hz ? { lado: m.l, x1: m.p, y1: c, x2: m.p + 1, y2: c } : { lado: m.l, x1: c, y1: m.p, x2: c, y2: m.p + 1 };
   }
-  return { _k: { obra, fecha, primeiro, frente, patio, clampa: clamp }, RIQ, MODELOS, monta, cima, andar, lista, nome, temPatio, fundos };
+  /* (lote 591, pedido do Dalmo) O TÉRREO QUE O MESTRE PEDIU: a planta de verdade continua a mesma, e os cômodos viram os da
+     lista. Primeiro fica quem já está certo; depois, os que sobram trocam de papel; sobrando ainda, juntam-se ao vizinho;
+     faltando, o maior se divide. O corredor e o pátio são da planta. Devolve { p, faltou: [papéis que não couberam] } */
+  const DAPLANTA = /^(corredor|passagem|vao|patio|patioServico|patioTreino|horto)$/, PARTICULAR = /^(quarto|quartoSenhor|criados|banheiro|alcova|alcovaFundos|cela|dormitorio|escritorioMadame|laboratorio|cofre|cofreForte|despensa|adega|deposito|baia|enfermaria|escritorio|cozinha|arsenal|camarim|secagem|carvoaria|selaria|palheiro|rouparia|lavanderia|oficina)$/, SAIDE = { banheiro: /^(quarto|quartoSenhor|alcova|enfermaria)$/, despensa: /^(cozinha|padaria)$/, adega: /^(cozinha|despensa)$/, cofre: /^escritorio/, deposito: /^laboratorio$/ }, MIUDO = /^(banheiro|despensa|cofre|cofreForte|escritorio|escritorioMadame|sacristia|vestiario|camarim|rouparia)$/;
+  function pedir(p0, pedido) {
+    const p = Object.assign({}, p0, { salas: p0.salas.map(q => Object.assign({}, q)), ligas: p0.ligas.map(x => x.slice()), vaos: p0.vaos.map(x => x.slice()) }), S = p.salas, falta = pedido.filter(x => !DAPLANTA.test(x)), ok = new Set(), area = q => q.w * q.h;
+    const tira = x => { const k = falta.indexOf(x); if (k < 0) return false; falta.splice(k, 1); return true; }, viz = i => p.ligas.concat(p.vaos).filter(l => l.includes(i)).map(l => (l[0] === i ? l[1] : l[0])), daPl = i => DAPLANTA.test(S[i].papel), sobram = () => S.map((_, i) => i).filter(i => !daPl(i) && !ok.has(i));
+    // a sala da entrada: a que já era, se foi pedida; senão, a primeira da lista que seja do público
+    if (!daPl(0)) { if (!tira(S[0].papel)) { const pub = falta.find(x => !PARTICULAR.test(x)) || falta[0]; S[0].papel = pub; tira(pub); } ok.add(0); }
+    for (let i = 1; i < S.length; i++) if (!daPl(i) && tira(S[i].papel)) ok.add(i);
+    // quem sobra troca de papel: o miúdo no menor cômodo; o do público, onde outros passam por dentro
+    falta.sort((a, b) => PARTICULAR.test(a) - PARTICULAR.test(b) || MIUDO.test(a) - MIUDO.test(b));
+    for (let l = sobram(); l.length && falta.length; l = sobram()) { const x = falta.shift(), prv = PARTICULAR.test(x), nota = i => { const v = viz(i), dono = SAIDE[x] && v.some(k => SAIDE[x].test(S[k].papel)); return (MIUDO.test(x) ? area(S[i]) : -area(S[i])) / 10 + (prv ? v.length * 6 : -v.length * 6) + (v.some(k => k === 0 || daPl(k)) || dono ? 0 : 20); }; const i = l.sort((a, b) => nota(a) - nota(b) || a - b)[0]; S[i].papel = x; ok.add(i); }
+    // some o cômodo k: o vizinho n (que encosta nele de ponta a ponta) fica com o lugar
+    const some = (k, n) => { const a = S[k], b = S[n], x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); Object.assign(b, { w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, x, y }); const de = i => { i = i === k ? n : i; return i > k ? i - 1 : i; }; const limpa = l => { const vi = new Set(); return l.map(z => z.map(de)).filter(([u, v]) => { const c = Math.min(u, v) + ',' + Math.max(u, v); if (u === v || vi.has(c)) return false; vi.add(c); return true; }); }; p.vaos = limpa(p.vaos); const jv = new Set(p.vaos.map(([u, v]) => Math.min(u, v) + ',' + Math.max(u, v))); p.ligas = limpa(p.ligas).filter(([u, v]) => !jv.has(Math.min(u, v) + ',' + Math.max(u, v))); p.escada = de(p.escada); S.splice(k, 1); const o2 = [...ok].filter(i => i !== k).map(i => (i > k ? i - 1 : i)); ok.clear(); o2.forEach(i => ok.add(i)); };
+    const inteiro = (a, b) => ((a.x + a.w === b.x || b.x + b.w === a.x) && a.y === b.y && a.h === b.h) || ((a.y + a.h === b.y || b.y + b.h === a.y) && a.x === b.x && a.w === b.w);
+    for (let l = sobram().sort((a, b) => area(S[a]) - area(S[b])), v = 0; l.length && v < 60; l = sobram().sort((a, b) => area(S[a]) - area(S[b])), v++) {
+      let par = null; for (const k of l) for (let n = 0; n < S.length; n++) if (n !== k && !daPl(n) && inteiro(S[k], S[n])) { const no = (n === 0 ? -30 : 0) + (ok.has(n) ? 0 : -60) + (MIUDO.test(S[n].papel) ? 60 : 0) + area(S[n]) / 4 + Math.max(S[k].w + S[n].w, S[k].h + S[n].h) / 2; if (!par || no < par.no) par = { k, n, no }; }
+      if (par) { some(par.k, par.n); continue; }
+      // ninguém encosta de ponta a ponta: abre a parede para um vizinho, e os dois viram uma sala só
+      const k = l[0], n = S.map((_, i) => i).filter(i => i !== k && ok.has(i) && !daPl(i) && trecho(S[i], S[k]) >= 2).sort((a, b) => MIUDO.test(S[a].papel) - MIUDO.test(S[b].papel) || PARTICULAR.test(S[a].papel) - PARTICULAR.test(S[b].papel) || trecho(S[b], S[k]) - trecho(S[a], S[k]))[0];
+      if (n == null) S[k].papel = 'corredor'; else { S[k].papel = S[n].papel; const e = z => z.includes(k) && z.includes(n); p.ligas = p.ligas.filter(z => !e(z)); if (!p.vaos.some(e)) p.vaos.push([n, k]); } ok.add(k);
+    }
+    // falta lugar: divide o maior cômodo que dá, com a porta do novo para um corredor, um pátio ou uma sala
+    const passa = i => daPl(i) ? S[i].papel !== 'vao' : !PARTICULAR.test(S[i].papel), faltou = [];
+    for (const x of falta) {
+      let m = null; for (let i = 0; i < S.length; i++) { if (daPl(i)) continue; const q = S[i];
+        for (const pe of [true, false]) { const L = pe ? q.w : q.h, O = pe ? q.h : q.w; if (L < 6 || O < 3) continue;
+          for (const t of new Set([3, Math.floor(L / 2), L - Math.floor(L / 2), L - 3, MIUDO.test(x) ? 3 : Math.round(L * 0.4), L - (MIUDO.test(x) ? 3 : Math.round(L * 0.4))])) for (const fim of [0, 1]) { if (t < 3 || L - t < 3) continue;
+            const novo = pe ? { x: fim ? q.x + L - t : q.x, y: q.y, w: t, h: q.h } : { x: q.x, y: fim ? q.y + L - t : q.y, w: q.w, h: t }, fica = pe ? { x: fim ? q.x : q.x + t, y: q.y, w: L - t, h: q.h } : { x: q.x, y: fim ? q.y : q.y + t, w: q.w, h: L - t };
+            if (i === 0 && p.entra0 && !(p.entra0[0] >= fica.x && p.entra0[0] < fica.x + fica.w && p.entra0[1] >= fica.y && p.entra0[1] < fica.y + fica.h)) continue;
+            if (p.ligas.some(l => l.includes(i) && trecho(fica, S[l[0] === i ? l[1] : l[0]]) < 1) || p.vaos.some(l => l.includes(i) && trecho(fica, S[l[0] === i ? l[1] : l[0]]) < 2)) continue;
+            let pai = -1, mt = 0; for (let k = 0; k < S.length; k++) { const c = k === i ? fica : S[k], tr = trecho(novo, c); if (tr < 2 || !(passa(k) || (SAIDE[x] && SAIDE[x].test(S[k].papel)))) continue; const v = tr + (daPl(k) ? 20 : 0) + (SAIDE[x] && SAIDE[x].test(S[k].papel) ? 10 : 0); if (v > mt) { mt = v; pai = k; } } if (pai < 0) continue;
+            const a = t * O, b = (L - t) * O, feio = r => Math.max(r.w, r.h) / Math.min(r.w, r.h), no = area(q) * (i === 0 ? 0.45 : 1) * (MIUDO.test(q.papel) ? 0.5 : 1) - Math.abs(a - (MIUDO.test(x) ? 12 : 24)) * 0.8 - Math.max(0, 9 - b) * 9 - (feio(novo) > 3 ? 20 : 0) - (feio(fica) > 3 ? 14 : 0) + (daPl(pai) ? 8 : 0); if (!m || no > m.no) m = { no, i, novo, fica, pai }; } } }
+      if (!m) { faltou.push(x); continue; }
+      Object.assign(S[m.i], m.fica); S.push(Object.assign(m.novo, { papel: x, moveis: [] })); p.ligas.push([m.pai, S.length - 1]);
+    }
+    // ninguém atravessa um quarto: quem só se alcança por dentro de um cômodo particular ganha a porta dele para um vizinho de passagem
+    for (let v = 0; v < 30; v++) {
+      const vis = new Set([0]), f = [0]; while (f.length) { const a = f.pop(); for (const b of viz(a)) if (!vis.has(b) && (a === 0 || passa(a) || (SAIDE[S[b].papel] && SAIDE[S[b].papel].test(S[a].papel)) || S[a].papel === S[b].papel)) { vis.add(b); f.push(b); } }
+      const solto = S.map((_, i) => i).filter(i => !vis.has(i) && S[i].papel !== 'vao'); if (!solto.length) break; let m = null;
+      for (const i of solto) for (const k of vis) if (k === 0 || passa(k) || (SAIDE[S[i].papel] && SAIDE[S[i].papel].test(S[k].papel))) { const tr = trecho(S[i], S[k]); if (tr >= 1 && (!m || tr > m.tr)) m = { i, k, tr }; }
+      if (m) { p.ligas = p.ligas.filter(l => !(l.includes(m.i) && vis.has(l[0] === m.i ? l[1] : l[0]))); p.ligas.push([m.k, m.i]); continue; }
+      // sem parede com a passagem: troca de papel com um cômodo do meio do caminho que seja do público, ou aceita
+      const i = solto.find(q => viz(q).some(k => vis.has(k))), k = i == null ? -1 : viz(i).find(q => vis.has(q)), j = k < 0 ? -1 : S.findIndex((q, z) => z > 0 && z !== k && !daPl(z) && !PARTICULAR.test(q.papel) && viz(z).length === 1); if (j < 0) return { p, faltou, mal: solto.length }; [S[k].papel, S[j].papel] = [S[j].papel, S[k].papel];
+    }
+    return { p, faltou, mal: 0 };
+  }
+  return { pedir, DAPLANTA, _k: { obra, fecha, primeiro, frente, patio, clampa: clamp }, RIQ, MODELOS, monta, cima, andar, lista, nome, temPatio, fundos };
 })();

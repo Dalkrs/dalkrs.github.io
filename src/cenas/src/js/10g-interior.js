@@ -210,7 +210,9 @@ const Interior = (() => {
     deposito: { n: 'Depósito', lista: ['deposito', 'deposito', 'adega'] },
   };
   const BASE_I = ['reuniao', 'arsenal', 'dormitorio', 'laboratorio', 'cofre', 'cela', 'tunel'];
+  let ultTerreo = [], ultFaltou = [];      // (lote 591) as salas do térreo da última planta (o que a janela mostra enquanto ninguém mexe)
   const catDe = tipo => ({
+    terreo: () => ultTerreo, faltou: () => ultFaltou, salas0: Object.keys(MOVEIS).filter(k => !ModelosPlanta.DAPLANTA.test(k)),
     salas: Object.keys(MOVEIS), cima: TEMAS_CIMA, porao: TEMAS_PORAO, base: BASE_I,
     padrao: (n, N) => (n < 0 ? (tipo === 'quartel' || tipo === 'cadeia' ? 'celas' : 'adega')
       : n === N && N >= 2 && tipo !== 'quartel' ? 'sotao'
@@ -232,6 +234,7 @@ const Interior = (() => {
     const tipo = tipoValido(o.tipo), cat = catDe(tipo);
     const a = o.andares ? PlantaAndares.normalizar(o.andares, cat) : null;
     if (POR_RIQUEZA.has(tipo)) o = Object.assign({}, o, { q: riquezaDe(o) }); else if (o.q) { o = Object.assign({}, o); delete o.q; }
+    if (a && a.salas[0] && a.salas[0].length) o = Object.assign({}, o, { terreo: a.salas[0].slice() });      // (lote 591) as salas do térreo que o mestre escolheu
     if (!a || (!a.cima && !a.porao)) return gerar1(o, null);
     /* (lote 141) Os andares: todos do mesmo tamanho (as cenas ficam alinhadas: quem sobe aparece no mesmo lugar). As
        escadas: A e B (nos cantos de cima) se revezam subindo; C desce do térreo ao 1º porão; D, do 1º ao 2º (com a base,
@@ -353,14 +356,18 @@ const Interior = (() => {
        o papel, e as portas, de quem abre para quem. No andar de cima do prédio com pátio, a varanda em volta do vão. (lote 556:
        a conta vem antes da porta, porque algumas plantas pedem a porta no lugar delas) */
     const L1 = ex && ex.lista && ex.lista.length ? ex.lista : null, PRI = { tipo, W, H, lado, d, estilo, q: o.q };
-    const MP = MPp || (ex && ex.baseLista && ex.baseLista.length && W >= 8 ? null : ex && ex.nivel ? (ex.patio && ex.nivel > 0 ? ModelosPlanta.cima({ W, H, lado, lista: PL.corr ? (tipo === 'apartamentos' ? ['cozinha', 'banheiro', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto'] : ['quarto+banheiro', 'banheiro', 'quarto', 'quarto', 'quarto', 'quarto']) : ex.lista, entra: ex.entra }) || (PL.corr ? ModelosPlanta.cima({ W, H, lado, lista: ['quarto', 'quarto', 'quarto', 'banheiro'], entra: ex.entra }) : null) : null) || (ex.repete ? ModelosPlanta.monta(Object.assign(PRI, { seed: ex.repete.seed, modelo: ex.repete.modelo, so: true, nivel: ex.nivel })) : null) || (ex.quartos && ex.nivel > 0 ? ModelosPlanta.hospedagem({ W, H, lado, entra: ex.entra, seed, mez: ex.mez, q: o.q }) : null) || (ex.corredor ? ModelosPlanta.andar({ W, H, entra: ex.entra, lista: PL.corr && (!L1 || L1.length < 3) ? ['corredor', 'quarto', 'quarto', 'banheiro', 'quarto'] : ex.lista }) : null)
-      : ModelosPlanta.monta(Object.assign(PRI, { seed, modelo: o.modelo, cima: !!o.comCima && !PL.corr, livre: !!o.livre && forma === 'ret', recorte: forma === 'ret' ? o.recorte : null })));
+    let faltou = null; const ped = !(ex && ex.nivel) && o.terreo && o.terreo.length ? q => ModelosPlanta.pedir(Object.assign({}, q, { entra0: (e => (lado === 'n' ? [e, 0] : lado === 's' ? [e, H - 1] : lado === 'o' ? [0, e] : [W - 1, e]))(q.d != null ? q.d : d) }), o.terreo) : null;
+    let MP = MPp || (ex && ex.baseLista && ex.baseLista.length && W >= 8 ? null : ex && ex.nivel ? (ex.patio && ex.nivel > 0 ? ModelosPlanta.cima({ W, H, lado, lista: PL.corr ? (tipo === 'apartamentos' ? ['cozinha', 'banheiro', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto', 'sala+quarto'] : ['quarto+banheiro', 'banheiro', 'quarto', 'quarto', 'quarto', 'quarto']) : ex.lista, entra: ex.entra }) || (PL.corr ? ModelosPlanta.cima({ W, H, lado, lista: ['quarto', 'quarto', 'quarto', 'banheiro'], entra: ex.entra }) : null) : null) || (ex.repete ? ModelosPlanta.monta(Object.assign(PRI, { seed: ex.repete.seed, modelo: ex.repete.modelo, so: true, nivel: ex.nivel })) : null) || (ex.quartos && ex.nivel > 0 ? ModelosPlanta.hospedagem({ W, H, lado, entra: ex.entra, seed, mez: ex.mez, q: o.q }) : null) || (ex.corredor ? ModelosPlanta.andar({ W, H, entra: ex.entra, lista: PL.corr && (!L1 || L1.length < 3) ? ['corredor', 'quarto', 'quarto', 'banheiro', 'quarto'] : ex.lista }) : null)
+      : (sd => { const faz = s3 => ModelosPlanta.monta(Object.assign({}, PRI, { seed: s3, modelo: o.modelo, cima: !!o.comCima && !PL.corr, livre: !!o.livre && forma === 'ret', recorte: forma === 'ret' ? o.recorte : null })); const p1 = faz(sd); if (!ped || !p1) return p1;
+        // (lote 591) o térreo pedido: entre algumas plantas, a que menos precisa mudar e em que tudo cabe
+        const custo = q => { const r1 = ped(q), tem = q.salas.map(z => z.papel).filter(x => !ModelosPlanta.DAPLANTA.test(x)), quer = o.terreo.slice(); let dif = 0; for (const x of tem) { const k = quer.indexOf(x); if (k < 0) dif++; else quer.splice(k, 1); } return r1.mal * 200 + r1.faltou.length * 100 + dif + quer.length; }; let m = p1, c = custo(p1); for (let k = 1; k < 14 && c > 0; k++) { const q = faz((subS(sd, 900 + k) % 2147483000) + 1); if (!q || (o.modelo && p1.modelo === o.modelo && q.modelo !== o.modelo)) continue; const c2 = custo(q); if (c2 < c) { m = q; c = c2; } } return m; })(seed));
     if (MP && MP.d != null) d = MP.d;
+    if (MP && ped) { const r1 = ped(MP); MP = r1.p; faltou = r1.faltou; }
     const porta = lado === 'n' ? { lado, x1: d, y1: 0, x2: d + 1, y2: 0 } : lado === 's' ? { lado, x1: d, y1: H, x2: d + 1, y2: H } : lado === 'o' ? { lado, x1: 0, y1: d, x2: 0, y2: d + 1 } : { lado, x1: W, y1: d, x2: W, y2: d + 1 };
     // a casa logo para dentro da porta (lote 141: num andar sem porta, a casa da escada de baixo)
     const entra = ex && ex.entra ? ex.entra.slice() : lado === 'n' ? [d, 0] : lado === 's' ? [d, H - 1] : lado === 'o' ? [0, d] : [W - 1, d];
     // as salas: divide a maior até ter quantas o tipo pede (pela área); (lote 141) num andar com lista, quantas a lista pede
-    let lista0 = ex && ex.lista && ex.lista.length ? ex.lista.slice() : null; const baseL = ex && ex.baseLista && ex.baseLista.length && W >= 8 ? ex.baseLista : null;
+    let lista0 = ex && ex.lista && ex.lista.length ? ex.lista.slice() : null; if (!MP && ped) { lista0 = o.terreo.slice(); const k0 = lista0.indexOf(PL.salas[0]); if (k0 > 0) lista0.unshift(lista0.splice(k0, 1)[0]); } const baseL = ex && ex.baseLista && ex.baseLista.length && W >= 8 ? ex.baseLista : null;
     const cabem = area => Math.max(1, Math.floor(area / 14));
     // (lote 292) o prédio grande ganha mais salas (do papel que sobra: mais quartos, mais depósitos), até 14
     const n = lista0 ? clamp(lista0.length, 1, cabem(W * H)) : clamp(Math.round((W * H) / 34), PL.min, W * H > 400 ? 14 : PL.salas.length);
@@ -898,7 +905,7 @@ const Interior = (() => {
     }
     const semPorta = !!(ex && (ex.semPorta || ex.subsolo));
     return Object.assign({ v: 1, lugar: 'interior', tipo, estilo, W, H, forma, seed, porta: semPorta ? null : porta, entra, salas: lista, paredes, janelas, relevo, formas, luzes },
-      { modelo: MP ? MP.modelo : null, mezanino: !!(MP && MP.mezanino), d, riqueza: o.q || null, fundos, escadaEm: MP ? MP.escada : 0, passos },
+      faltou && faltou.length ? { faltou } : null, { modelo: MP ? MP.modelo : null, mezanino: !!(MP && MP.mezanino), d, riqueza: o.q || null, fundos, escadaEm: MP ? MP.escada : 0, passos },
       MP && MP.corpo && !(ex && ex.nivel) ? { corpo: MP.corpo, bracos: MP.bracos, vaos0: MP.vaos0, recorte: o.recorte } : null, vazios ? { vazios } : null,
       ex ? { nivel: ex.nivel || 0, escadas: (ex.escadas || []).map(e => Object.assign({}, e)), nomeAndar: PlantaAndares.nomeAndar(ex.nivel || 0) } : null,
       ex && ex.subsolo ? { piso: 'lajes' } : null);
@@ -1181,10 +1188,10 @@ const Interior = (() => {
         st.predio && st.fora ? K.note('O prédio da Entrada' + (Store.S.scenes[st.fora] ? ' de "' + Store.S.scenes[st.fora].name + '"' : '') + ': o tipo e as medidas vêm dele; a cena sai dentro dela, com a Saída junto da porta.') : null,
         // (lote 539) os botões saem da escolha dos andares (antes, da planta anterior: demoravam uma mudança para aparecer)
         comAndaresI(st) && (st.and.cima || st.and.porao) ? K.field('Ver na prévia', K.seg('int-ver', st.ver || 0, PlantaAndares.niveis(st.and).concat(0).sort((a, b) => b - a).map(n => [n, NOME_NIVEL(n)]), v => { st.ver = v; mudou(true); }), 'stack') : null,
-        K.field('Que prédio', K.seg('int-tipo', st.tipo, tipos.map(k => [k, PLANTAS[k].n]), v => { st.tipo = v; st.modelo = ''; App.opt.intTipo = v; st.and = comInn(st, PlantaAndares.normalizar(st.and, catDe(v))); mudou(true); }), 'stack'),
+        K.field('Que prédio', K.seg('int-tipo', st.tipo, tipos.map(k => [k, PLANTAS[k].n]), v => { st.tipo = v; st.modelo = ''; App.opt.intTipo = v; delete st.and.salas[0]; st.and = comInn(st, PlantaAndares.normalizar(st.and, catDe(v))); mudou(true); }), 'stack'),
         ModelosPlanta.MODELOS[st.tipo] ? modeloUI(st, K, mudou) : null,
         st.predio ? null : K.field('Tamanho', K.seg('int-tam', st.tam, Object.keys(TAMANHOS_I).map(k => [k, TAMANHOS_I[k].n, null, `${TAMANHOS_I[k].w * 2} × ${TAMANHOS_I[k].h * 2} quadrados`]), v => { st.tam = v; App.opt.intTam = v; mudou(true); }), 'stack'),
-        comAndaresI(st) ? h('details', { class: 'sec and-sec', id: 'int-and-sec', open: true }, h('summary', { text: 'Andares e porão (escadas ligando os andares)' }),      // (lote 369: sempre aberto)
+        comAndaresI(st) ? h('details', { class: 'sec and-sec', id: 'int-and-sec', open: true }, h('summary', { text: 'Os andares e as salas de cada um' }),      // (lote 369: sempre aberto)
          
           PlantaAndares.ui(st.and, catDe(st.tipo), a => { st.and = a; App.opt.intAnd = JSON.parse(JSON.stringify(a)); mudou(true); }, 'int')) : null,
         ].filter(Boolean));
@@ -1211,6 +1218,7 @@ const Interior = (() => {
       st.niveis = [0].concat((p.andares || []).map(q => q.nivel)).sort((a, b) => b - a);
       if (!st.niveis.includes(st.ver)) st.ver = 0;
       p._ver = st.ver;
+      if (comAndaresI(st)) { ultTerreo = p.salas.map(q => q.papel).filter(k => !ModelosPlanta.DAPLANTA.test(k)); ultFaltou = p.faltou || []; const rf = () => { const w0 = document.getElementById('int-and'); if (w0 && w0._terreo) w0._terreo(); }; rf(); setTimeout(rf, 0); }
       return p;
     },
     previa: (cv, p, w, hh, o) => previa(cv, p, w, hh, { relevo: !o || o.relevo !== false, nivel: p._ver || 0 }),
