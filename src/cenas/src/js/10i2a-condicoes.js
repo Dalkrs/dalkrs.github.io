@@ -53,7 +53,7 @@ const Condic = (() => {
       case 'parado': return !!luta(sc) && !nota().an.includes(t.id);
       case 'colado': return gente(sc, t).some(x => lado(x) === lado(t) && ate(sc, t, x, 1));
       case 'perto': return gente(sc, t).filter(x => lado(x) !== lado(t) && ate(sc, t, x, 2)).length >= (y.m || 3);
-      case 'inv': return sc.tokens.some(x => x.inv && donoDe(x, sc) === (t.char || t.id));
+      case 'inv': return sc.tokens.some(x => x.inv && vivo(x) && donoDe(x, sc) === (t.char || t.id));
       case 'caiu': return !!luta(sc) && nota().ca.includes(t.char || t.id);
       case 'noite': return /^(noite|breu)$/.test(sc.tone || '');
       case 'chuva': return /chuva|garoa|tempestade|furac/i.test((sc.weather && sc.weather.k) || '');

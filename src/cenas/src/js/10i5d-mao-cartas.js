@@ -38,7 +38,7 @@ const MaoCartas = (() => {
   }
   function vaiLancar(t, id, nome, inv, l) {
     modo = null; sac = null; if (inv != null) escolha.set(t.char, [id, inv ? 1 : 0, l || []]);
-    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(refaz, 80);
+    if (!PainelBarras.lancarHab(t.id, id)) UI.toast(`${nome}: este personagem precisa da classe Cartomante do passado (com a Mana) na ficha.`, { key: 'cartas' }); setTimeout(refaz, 80);
   }
   /* (lote 544) o cemitério: a carta do descarte que volta para a mão, ou para o topo do monte */
   function cemiterio(t) {

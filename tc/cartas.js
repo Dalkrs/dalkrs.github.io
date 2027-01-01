@@ -176,14 +176,16 @@
     /* (lote 534) a luta começou: a mão, o monte e o descarte de antes dela continuam (só as contas da rodada zeram). Antes, o combate
        refazia o baralho inteiro e a mão puxada sumia. De uma luta para outra, ou no fim dela, tudo volta ao monte, como sempre */
     if (e && cb && !e.cb && e.dk === assina(deck(f)) && (e.a || (Array.isArray(e.m) && e.m.length))) return ler(f, { ct: Object.assign({}, e, { cb, k: r, pu: 0, j: 0, ek: null, tr: [], g: (Array.isArray(e.g) ? e.g : []).map(x => (Array.isArray(x) ? [x[0], x[1], r] : x)) }) }, ctx, quem);
-    if (!e || (e.cb || null) !== cb || (cb && r < (e.k || 1)) || (!cb && e.dk !== assina(deck(f)))) return nova(f, ctx, quem);
+    if (!e || (e.cb || null) !== cb || (!cb && e.dk !== assina(deck(f)))) return nova(f, ctx, quem);      // (lote 563) o mestre voltar uma rodada não refaz mais o baralho: a mão continua
     const resta = {}; for (const h of cartasDe(f)) resta[h.id] = copias(f, h.id);      // nunca mais cópias do que a ficha tem (a que foi tirada de vez some daqui)
     const cabe = id => typeof id === 'string' && resta[id] > 0 && resta[id]-- > 0, pares = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && cabe(x[0])), tem = new Set(Object.keys(resta));
     const m = pares(e.m).map(x => [x[0], x[1] ? 1 : 0]), g = pares(e.g).map(x => [x[0], x[1] ? 1 : 0, int(x[2], 0, 9999, 0)]), ids = l => (Array.isArray(l) ? l : []).slice(0, 200).filter(cabe);
     const s = { cb, k: e.k == null ? null : e.k, m, g, mt: ids(e.mt), ds: ids(e.ds), tr: (Array.isArray(e.tr) ? e.tr : []).filter(x => tem.has(x)).slice(-MAX_TIRAGEM), a: e.a || m.length || (e.a == null && e.n > 0) ? 1 : 0, pu: int(e.pu, 0, 99, 0),
       j: int(e.j, 0, 99, 0), ek: e.ek == null ? null : e.ek, n: int(e.n, 0, 9999, 0), q: int(e.q, 0, 999, 0), dk: e.dk || '' };
     if (e.sx) s.sx = String(e.sx).slice(0, 12); if (e.i) s.i = e.i; { const rg = (Array.isArray(e.rg) ? e.rg : []).filter(x => m.some(y => y[0] === x)).slice(0, 12); if (rg.length) s.rg = rg; }      // (lote 550) as que voltaram do descarte para a mão
-    if (cb && r > s.k) { s.m = s.m.concat(s.g.filter(x => x[2] < r).map(x => [x[0], x[1]])); s.g = s.g.filter(x => x[2] >= r); s.k = r; s.pu = 0; s.j = 0; s.ek = null; }
+    if (cb && r < s.k) { s.k = r; s.g = s.g.map(x => [x[0], x[1], Math.min(x[2], r)]); }
+    // (lote 563) a guardada só volta se couber na mão; sem lugar, ela espera na guarda
+    if (cb && r > s.k) { const lim = (barDe(f) || PADRAO).m; s.g = s.g.filter(x => { if (x[2] < r && s.m.length < lim) { s.m.push([x[0], x[1]]); return false; } return true; }); s.k = r; s.pu = 0; s.j = 0; s.ek = null; }
     return s;
   }
   const puxarMao = (f, s, quem) => { const z = copia(s), b = barDe(f) || PADRAO, n = puxa(z, b.i, f, quem); z.a = 1; return { n, s: z }; };
@@ -236,12 +238,12 @@
   // jogou: sai da mão (a invertida ou a normal, a que foi clicada), vai para o descarte e entra na tiragem. o = { sac: [[hab, inv]] as sacrificadas, p: a mais que puxa }
   function jogar(f, s, h, inv, quem, o) {
     const z = copia(s), i = acha(z.m, h.id, inv); o = o || {};
-    if (i < 0) return z; z.m.splice(i, 1); if (z.rg) { const k = z.rg.indexOf(h.id); if (k >= 0) z.rg = z.rg.filter((x, j) => j !== k); } if (!o.volta) z.ds.push(h.id); if (h.ct.sc) for (const x of (o.sac || []).slice(0, h.ct.sc)) { const k = acha(z.m, x[0], x[1]); if (k >= 0) z.ds.push(z.m.splice(k, 1)[0][0]); }
+    if (i < 0) return z; z.m.splice(i, 1); if (z.rg) { const k = z.rg.indexOf(h.id); if (k >= 0) z.rg = z.rg.filter((x, j) => j !== k); } const d0 = z.ds.length, q0 = z.q; if (h.ct.sc) for (const x of (o.sac || []).slice(0, h.ct.sc)) { const k = acha(z.m, x[0], x[1]); if (k >= 0) z.ds.push(z.m.splice(k, 1)[0][0]); }
     if (o.volta) z.m.push([h.id, 0]);      // (lote 550) a que volta para a mão
-    z.tr = z.tr.concat([h.id]).slice(-MAX_TIRAGEM); if (z.cb) z.j++; const p = (h.ct.px || 0) + (o.p || 0); if (p) puxa(z, p, f, quem); return z;
+    z.tr = z.tr.concat([h.id]).slice(-MAX_TIRAGEM); if (z.cb) z.j++; const p = (h.ct.px || 0) + (o.p || 0); if (p) puxa(z, p, f, quem); if (!o.volta) z.ds.splice(z.q === q0 ? d0 : z.ds.length, 0, h.id); return z;      // (lote 563) ela só vai para o descarte depois de puxar: não puxa a si mesma
   }
   // descartar a carta i da mão: ef, com o efeito de descarte dela (o Mana quem devolve é a tela)
-  function descartar(f, s, i, ef, quem) { const z = copia(s); if (!z.m[i]) return { s: z, dz: null }; const [id] = z.m.splice(i, 1)[0], h = cartasDe(f).find(x => x.id === id), dz = ef && h && h.ct.dz ? h.ct.dz : null; z.ds.push(id); if (dz && dz.px) puxa(z, dz.px, f, quem); return { s: z, dz }; }
+  function descartar(f, s, i, ef, quem) { const z = copia(s); if (!z.m[i]) return { s: z, dz: null }; const [id] = z.m.splice(i, 1)[0], h = cartasDe(f).find(x => x.id === id), dz = ef && h && h.ct.dz ? h.ct.dz : null; if (dz && dz.px) puxa(z, dz.px, f, quem); z.ds.push(id); return { s: z, dz }; }
   // (lote 544) resgatar a carta i do descarte: volta para a mão (se couber) ou para o topo do monte
   function resgatar(f, s, i, monte) { const z = copia(s); if (!z.ds[i] || (!monte && !cabem(f, s))) return null; const id = z.ds.splice(i, 1)[0]; if (monte) z.mt.unshift(id); else { z.m.push([id, 0]); z.a = 1; z.rg = (z.rg || []).concat([id]); } return z; }
   function guardar(f, s, i) { const z = copia(s), x = z.m[i], h = x && cartasDe(f).find(y => y.id === x[0]); if (h && h.ct.gu) { z.m.splice(i, 1); z.g.push([x[0], x[1], z.k || 0]); } return z; }
