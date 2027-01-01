@@ -755,7 +755,7 @@ const Render = (() => {
       const k = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight);
       const w = im.naturalWidth * k, hh = im.naturalHeight * k;
       if (dead && 'filter' in c) c.filter = 'grayscale(1) brightness(0.8)';
-      c.drawImage(im, cx - w / 2, cy - hh / 2, w, hh);
+      c.drawImage(im, cx - w / 2, t.inv && hh > w * 1.15 ? cy - r - (hh - 2 * r) * 0.12 : cy - hh / 2, w, hh);      // (lote 586) a invocação com imagem em pé mostra o rosto
       if (dead && 'filter' in c) c.filter = 'none';
     } else {
       c.fillStyle = inkOn(fill);
@@ -1122,7 +1122,7 @@ const Render = (() => {
     }
     if (sc.por) try { PortaisArte.torce(c, ctx.canvas, sc); } catch (e) { console.warn(e); }      // (lote 466) o espaço entorta em volta do portal
     if (Acumulo.tem(sc)) Acumulo.luzes(c, sc);      // (lote 568)
-    if (sc.doms || sc.bmd || sc.arg || sc.quedas || sc.por || ChaoAberto.ativo() || ChefeMais.temNoMapa(sc) || sc.tokens.some(k => (k.carga || k.acu || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
+    if (sc.doms || sc.bmd || sc.arg || sc.gue || sc.quedas || sc.por || ChaoAberto.ativo() || ChefeMais.temNoMapa(sc) || sc.tokens.some(k => (k.carga || k.acu || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)

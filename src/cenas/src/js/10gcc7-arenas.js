@@ -12,8 +12,9 @@ const ArenaModelos = (() => {
   const z = { c: (x, y, r) => ['c', x, y, r], r: (x, y, w, h) => ['r', x, y, w, h], l: (a, b, c, d, w) => ['l', a, b, c, d, w], a: (x, y, r0, r1) => ['a', x, y, r0, r1], s: (n, r) => ['s', n, r], t: () => ['t'] };
   // um passo: o nome, as áreas, o efeito, o dano e o resto
   const P = (t, Z, el, dn, ex) => Object.assign({ t, z: Z }, el ? { el } : null, dn ? { dn } : null, ex), vira = (n, fn) => Array.from({ length: n }, (_, i) => fn(i, i / n * TAU));
-  function caixa(K) {
-    const A = { W, H, K, r: K.r, n: (x, y, s, k) => ruido(x, y, s, K.sd + (k || 0)) };
+  // (lote 587) LW, LH: a medida do mapa (os frontes de guerra são maiores)
+  function caixa(K, LW, LH) {
+    const W = LW || 44, H = LH || 34, MX = W / 2, A = { W, H, K, r: K.r, n: (x, y, s, k) => ruido(x, y, s, K.sd + (k || 0)) };
     A.tudo = (a, b, k, s) => K.chao((x, y) => (b && A.n(x, y, s || 5, 11) > (k || 0.6) ? b : a));
     A.d = (x, y, rx, ry, ch, t) => K.chao((a, b) => (Math.hypot((a - x) / rx, (b - y) / (ry || rx)) < 1 + (t ? (A.n(a, b, 3, 13) - 0.5) * t : 0) ? ch : null));
     A.q = (x, y, w, h, ch, t) => K.chao((a, b) => (a >= x && a < x + w && b >= y && b < y + h && (!t || A.n(a, b, 2.4, 15) < t) ? ch : null));
@@ -35,8 +36,8 @@ const ArenaModelos = (() => {
     A.g = (n, x, y, c) => K.fig(n, x, y, c); A.luz = (x, y, r, c) => K.luz(x, y, r, c); A.run = (x, y, r, c, d) => K.O.push(['run', r2(x), r2(y), r, c, d || 3]); A.tap = (a, b, c, d, cor) => K.O.push(['G', a, b, c, d, cor || '#7a1c26']);
     A.mt = (x, y, rx, ry, zz, n, ex) => RK.monte(K, x, y, rx, ry || rx, zz || 0.6, n || 14, ex); A.to = (x, y, r, zz, ang) => RK.torre(K, x, y, r, zz || 2.6, ang == null ? null : ang, { porta: 1.5 }); A.casa = (x, y, w, h, o) => K.quarto(x, y, w, h, o || {});
     A.canal = (pts, l, o) => { RK.canal(K, pts, l, Object.assign({ z: 1.4 }, o)); }; A.tri = (x, y, dx, dy, l) => K.peca('tq', x, y, { d: [dx, dy], l: l || 1.4, s: 3 }); A.carro = (x, y, k) => { K.peca('vh', x, y, K.at({ q: 0, k })); K.tapa(x, y, 1.6); K.muda(x - 1.5, y, x + 1.5, y, 0.6); };
-    A.ar = (n, fn, t) => { for (let k = 0, i = 0; k < n * 20 && i < n; k++) { const x = K.ent(1.5, W - 1.5), y = K.ent(2, H - 1.5); if (fn && !fn(x, y)) continue; if (Math.abs(x - 22) < 2.4 && y > 20) continue; if (!K.livreR(Math.floor(x), Math.floor(y), 1, 1)) continue; K.O.push(['T', r2(x), r2(y), r2(K.ent(0.9, 1.6)), t == null ? 0 : t]); K.tapa(x, y, 1); i++; } };
-    A.pd = (n, fn) => TK.mata(K, n, (x, y) => (!fn || fn(x, y)) && !(Math.abs(x - 22) < 2.4 && y > 18), 'rocha'); A.esp = (n, l, fn) => TK.espalha(K, n, l, fn || (() => true)); A.roda = (n, R, fn, x, y, ry) => { for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2; fn((x == null ? 22 : x) + Math.cos(a) * R, (y == null ? 15 : y) + Math.sin(a) * (ry || R), i, a); } };
+    A.ar = (n, fn, t) => { for (let k = 0, i = 0; k < n * 20 && i < n; k++) { const x = K.ent(1.5, W - 1.5), y = K.ent(2, H - 1.5); if (fn && !fn(x, y)) continue; if (Math.abs(x - MX) < 2.4 && y > H - 14) continue; if (!K.livreR(Math.floor(x), Math.floor(y), 1, 1) || 'aVL'.includes(String.fromCharCode(K.em(x, y)))) continue; K.O.push(['T', r2(x), r2(y), r2(K.ent(0.9, 1.6)), t == null ? 0 : t]); K.tapa(x, y, 1); i++; } };
+    A.pd = (n, fn) => TK.mata(K, n, (x, y) => (!fn || fn(x, y)) && !(Math.abs(x - MX) < 2.4 && y > H - 16), 'rocha'); A.esp = (n, l, fn) => TK.espalha(K, n, l, fn || (() => true)); A.roda = (n, R, fn, x, y, ry) => { for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2; fn((x == null ? 22 : x) + Math.cos(a) * R, (y == null ? 15 : y) + Math.sin(a) * (ry || R), i, a); } };
     A.fora = (x, y, R) => (a, b) => Math.hypot(a - x, b - y) > R; A.muro = (pts, al, o) => RK.parede(K, pts, al || 1.8, Object.assign({ larg: 0.8, inteira: 1 }, o)); return A;
   }
   function mod(id, fam, nome, regra, o) { const m = Object.assign({ id, fam, nome, regra }, o); L.push(m); POR.set(id, m); }
@@ -51,5 +52,5 @@ const ArenaModelos = (() => {
   // a regra pronta para a cena
   const regraDe = m => ArenaRegra.monta({ m: m.id, n: m.nome, f: m.regra, p: m.p || [], pr: m.pr || [], pl: m.pl || [], ps: m.ps, fa: m.fa || [], sq: m.sq });
   async function cena(id, seed, nome, hora) { const m = POR.get(id), p = gerar(id, seed), sc = await RuinasPx.cena(p, nome || m.nome); sc.tone = hora || m.cor || sc.tone; if (m.clima) sc.weather = m.clima; sc.arg = regraDe(m); return sc; }
-  return { L, FAM, POR, mod, z, P, vira, gerar, cena, regraDe, chefeEm, ids, W, H };
+  return { caixa, L, FAM, POR, mod, z, P, vira, gerar, cena, regraDe, chefeEm, ids, W, H };
 })();
