@@ -4300,6 +4300,8 @@ const UI = (() => {
         items.push({ label: 'Golpes especiais…', icon: 'fx', key: 'Shift+S', run: () => GolpeEsp.abrir() });      // (lote 454)
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         for (const q of RuinaJogo.menu(sc, p.x, p.y)) items.push(q);      // (lote 497) o piso que cede e a parede solta
+        items.push({ label: 'Bombardear…', icon: 'fx', run: () => Bombardeio.abrir() });      // (lote 578)
+        for (const q of Ruir.menu(sc, p.x, p.y)) items.push(q);      // (lote 577) o prédio que desaba
         items.push({ label: 'Pincel da destruição', icon: 'fx', key: 'Shift+D', run: () => Pincel.abrir() });      // (lote 531)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Explosões e bombas…', icon: 'fx', run: () => EfeitosMestre.abrir('b') });      // (lote 498)

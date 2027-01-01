@@ -179,12 +179,13 @@ const Marcas = (() => {
   /* o mestre desfaz tudo o que a luta fez no cenário (a mais nova primeiro) → quantas coisas voltaram. (lote 459) Tudo mesmo: além
      do que quebrou, as marcas do chão (cratera, risco, sangue…), as luzes delas, os fogos apagados e o golpe especial que ainda
      está no mapa (o domínio, a sombra do céu). Os personagens ficam onde estão. */
-  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.filter(p => !p.ci).length : 0) + (sc.gps ? sc.gps.length : 0) + (sc.bbs ? sc.bbs.length : 0) + (sc.tors ? sc.tors.length : 0) : 0);
+  const mudou = sc => (sc ? sc.shapes.filter(s => s.k === 'marca').length + sc.lights.filter(l => l.marca).length + (sc.doms ? sc.doms.length : 0) + (sc.quedas ? sc.quedas.length : 0) + (sc.por ? sc.por.filter(p => !p.ci).length : 0) + (sc.gps ? sc.gps.length : 0) + (sc.bbs ? sc.bbs.length : 0) + (sc.bmd ? sc.bmd.length : 0) + (sc.dsb ? sc.dsb.filter(v => v.q.some(q => q.e) || (v.tor && v.tor.e)).length : 0) + (sc.tors ? sc.tors.length : 0) : 0);
   function restaurar(sc) {
     const l = sc.shapes.filter(s => s.k === 'marca' && s.m === 'cenario'), tudo = mudou(sc); if (!tudo) return 0;
     Store.tx('Restaurar o cenário', () => {
       for (const g of sc.gps || []) if (g.k === 'correntes' && g.p) { const b = Store.get('tokens', g.b); if (b) Store.upd('tokens', b.id, { conds: b.conds.filter(q => q !== 'preso') }); }
-      if (sc.gps || sc.bbs || sc.tors || sc.doms || sc.quedas || (sc.por && sc.por.some(p => !p.ci))) Store.scn({ gps: null, bbs: null, tors: null, doms: null, quedas: null, por: sc.por ? Portais.limpa(sc.por.filter(p => p.ci)) : null });
+      for (const v of (sc.dsb || []).slice()) Ruir.inteiro(v.id);
+      if (sc.gps || sc.bbs || sc.bmd || sc.tors || sc.doms || sc.quedas || (sc.por && sc.por.some(p => !p.ci))) Store.scn({ gps: null, bbs: null, bmd: null, tors: null, doms: null, quedas: null, por: sc.por ? Portais.limpa(sc.por.filter(p => p.ci)) : null });
       limpar(sc);
       for (const s of l.reverse()) {
       const v = s.vol || {};

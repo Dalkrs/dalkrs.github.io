@@ -2477,3 +2477,9 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .cj2-lem { display: flex; flex-direction: column; gap: 6px; } .cj2-lem select { font-size: 18px; min-height: 44px; max-width: 320px; }
 .cj2-dor { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; }
 @media (max-width: 900px) { .cj2-gs { grid-template-columns: repeat(2, 1fr); } }
+/* (lote 577) fazer desabar */
+.rui2 { display: flex; flex-direction: column; gap: 10px; } .rui2 h3 { margin: 6px 0 0; font-size: 20px; font-family: var(--ui); }
+.rui2-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .rui2-g.g2 { grid-template-columns: repeat(2, 1fr); }
+.rui2-c { padding: 0 0 12px; overflow: hidden; gap: 5px; } .rui2-c b { font-size: 18px; padding: 8px 12px 0; } .rui2-c small { font-size: 16px; padding: 0 12px; } .rui2-c.on { border-color: var(--lamp, #e6ab4f); background: rgba(230,171,79,.16); } .rui2-c:hover { border-color: var(--lamp, #e6ab4f); }
+.rui2-f { width: 100%; image-rendering: pixelated; display: block; } .g2 .rui2-f { max-height: 170px; object-fit: cover; }
+@media (max-width: 900px) { .rui2-g { grid-template-columns: repeat(2, 1fr); } }

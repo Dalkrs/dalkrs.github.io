@@ -2258,7 +2258,9 @@ const PixelMapa = (() => {
     let sig = ms.length; for (const m of ms) sig = (sig * 31 + Math.round((m[1] + m[2] * 7 + m[3] * 13 + m[4] * 17) * 10)) % 1000000007;
     const k = 'm' + sig + ':' + sc.id + ':' + (sc.px.src || '') + ':' + (sc.px.n || 0) + ':' + px.W + 'x' + px.H + ':' + px.c.length + ':' + px.o.length + ':' + (sc.px.est || px.est || '') + ':' + (sc.px.noite || px.noite ? 1 : 0) + ':' + (sc.tone || '') + ':' + (px.alt ? px.alt.length + px.alt.slice(-12) : '');
     let c = cache.get(sc.id);
-    if (c && c.k === k) return remendado(Velho.aplica(c.cv, sc, px), sc, px);
+    // (lote 577) por cima do desenho pronto: o desgaste, o que desabou e o que saiu do mapa
+    const camadas = cv => remendado(RuirArte.aplica(Velho.aplica(cv, sc, px), sc, px), sc, px);
+    if (c && c.k === k) return camadas(c.cv);
     c = desliza(c, sc);
     let alvo = px.src || sc.px.src ? Object.assign({}, px, { est: sc.px.est || px.est, noite: sc.px.noite || px.noite }) : px;
     if (sc.tone && sc.tone !== (alvo.hora || 'dia')) alvo = Object.assign({}, alvo, { hora: sc.tone });      // (lote 400) a hora: as sombras compridas de manhã e de tarde
@@ -2270,12 +2272,12 @@ const PixelMapa = (() => {
     if (typeof Desenhista !== 'undefined' && Desenhista.vale(sc, alvo)) {
       const id = sc.id, o = origem(sc); if (falhos.has(k)) falhos.delete(k); else {
         Desenhista.pede(k, alvo, cv => { if (cv === undefined) return; if (cv) { cache.set(id, { k, cv, o }); if (cache.size > 4) cache.delete(cache.keys().next().value); } else falhos.add(k); if (typeof Render !== 'undefined') Render.request(); });
-        return c && c.cv.width === px.W * sDe(px) && c.cv.height === px.H * sDe(px) ? c.cv : null; }
+        return c && c.cv.width === px.W * sDe(px) && c.cv.height === px.H * sDe(px) ? camadas(c.cv) : null; }
     }
     try { c = { k, cv: desenhar(alvo), o: origem(sc) }; } catch (e) { console.error(e); return null; }
     cache.set(sc.id, c);
     if (cache.size > 4) cache.delete(cache.keys().next().value);
-    return remendado(Velho.aplica(c.cv, sc, px), sc, px);
+    return camadas(c.cv);
   }
   // (lote 260) a animação leve, por cima do desenho: em coordenadas da arte (1 = um ponto), com a escala k para o mundo
   // (lote 488) as cristas que andam no sentido da água: [x, y, fase, tom]. No rio, o sentido do comprido; no lago, de noroeste para sudeste

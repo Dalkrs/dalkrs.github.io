@@ -1324,6 +1324,8 @@ function normalizeScene(sc) {
   if (sc.encs !== undefined) { const v = typeof EncontroBase !== 'undefined' ? EncontroBase.limpaCena(sc.encs) : null; if (v) sc.encs = v; else delete sc.encs; }      // (lote 571) os encontros desta cena (só do mestre)
   if (sc.evs !== undefined) { const v = typeof EventoLugar !== 'undefined' ? EventoLugar.limpaCena(sc.evs) : null; if (v) sc.evs = v; else delete sc.evs; }      // (lote 573) o que já aconteceu neste lugar (só do mestre)
   if (sc.cat !== undefined) { const v = typeof CatacumbaBase !== 'undefined' ? CatacumbaBase.limpaCena(sc.cat) : null; if (v) sc.cat = v; else delete sc.cat; }      // (lote 570) o plano da catacumba, com os perigos (só do mestre)
+  if (sc.dsb !== undefined && typeof Ruir !== 'undefined') sc.dsb = Ruir.limpa(sc.dsb);      // (lote 577)
+  if (sc.bmd !== undefined && typeof Bombardeio !== 'undefined') sc.bmd = Bombardeio.limpa(sc.bmd);      // (lote 578)
   if (sc.tors !== undefined) sc.tors = typeof Tornado !== 'undefined' ? Tornado.limpa(sc.tors) : null;      // (lote 531)
   if (sc.bbs !== undefined) sc.bbs = typeof Bombas !== 'undefined' ? Bombas.limpa(sc.bbs) : null;      // (lote 503)
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;

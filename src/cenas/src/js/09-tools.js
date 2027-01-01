@@ -1573,6 +1573,7 @@ const Tools = (() => {
     if (EncontroJogo.clique(p)) return;      // (lote 571) onde o encontro acontece
     if (typeof Chefe !== 'undefined' && Chefe.clique(p)) return;                          // (lote 413) o golpe avisado do chefe
     if (Vento.down(p)) return;      // (lote 542)
+    if (Ruir.down(p) || Bombardeio.clique(p)) return;      // (lote 577)
     if (Pincel.down(p) || (!GolpeEsp.ativa() && !Arremesso.ativa() && !EfeitosMestre.ativa() && !HabAcao.ativa() && !Ataque.ativa() && !Portais.ativa() && Tornado.down(p))) return;      // (lote 531)
     if (Empurrao.clique(p)) return;                                                       // (lote 459)
     if (GolpeEsp.clique(p)) return;                                                       // (lote 454)
@@ -1598,6 +1599,7 @@ const Tools = (() => {
       return;
     }
     if (Vento.move(p)) return;      // (lote 542)
+    Bombardeio.move(p); if (Ruir.move(p)) return;
     if (Pincel.move(p) || Tornado.move(p)) return;      // (lote 531)
     EfeitosMestre.mover(p); Portais.mover(p); Mundo.mover(p); Arremesso.mover(p); GolpeEsp.mover(p); Empurrao.mira(p);
     if (typeof HabAcao !== 'undefined') HabAcao.mover(p);                                 // (lote 185) a mira segue o cursor
@@ -1613,6 +1615,7 @@ const Tools = (() => {
     const p = world(e);
     if (pan) { if (pan.meio) soltouMeio = performance.now(); pan = null; cursor(); return; }
     if (Vento.up()) return;      // (lote 542)
+    if (Ruir.up()) return;
     if (Pincel.up() || Tornado.up()) return;      // (lote 531)
     if (rdown) {
       const moved = rdown.moved;

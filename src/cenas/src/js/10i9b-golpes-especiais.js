@@ -119,7 +119,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || Destruicao.tem(sc) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.acu || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || Ruir.vivo(sc) || Bombardeio.tem(sc) || Destruicao.tem(sc) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.acu || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;
@@ -134,7 +134,7 @@ const GolpeEsp = (() => {
   function manda(s) { s = Object.assign({ ms: 900 }, s); tocar(s); if (Nuvem.golpeEsp) Nuvem.golpeEsp(s); }
   function chegou(p) {
     if (p && p.g === 'tensao') return Tensao.chegou(p); if (p && p.g === 'som') { Sons.tocar(String(p.nm || '')); return; } if (p && p.g === 'cartasai') { const q = Array.isArray(p.pts) && p.pts[0], [sb, np, tp] = String(p.nm || '').split('|'); if (q && num(q[0]) && num(q[1])) CartaFx.salta(q[0], q[1], { sb, np, tp }); return; }      // (lote 528)
-    if (!p || (!DE[p.g] && !/^(desviou|impacto|feixe|pulso|fumaca|lamina|duelofim|combo|umcortefim|pilar|raiofim|morte|renasce|batida|escvolta|escquebra|escreforca|orbe|petalasfim|marionete|porabre|porfecha|porsai|porestaca|porchuva|porpuxa|bombavoa|bombasuga|enc)$/.test(p.g))) return; const N = v => (num(v) ? v : 0), str = v => (typeof v === 'string' ? v.slice(0, 60) : '');
+    if (!p || (!DE[p.g] && !/^(desviou|impacto|feixe|pulso|fumaca|lamina|duelofim|combo|umcortefim|pilar|raiofim|morte|renasce|batida|escvolta|escquebra|escreforca|orbe|petalasfim|marionete|porabre|porfecha|porsai|porestaca|porchuva|porpuxa|bombavoa|bombasuga|enc|ruir|torrecai|bombardeia)$/.test(p.g))) return; const N = v => (num(v) ? v : 0), str = v => (typeof v === 'string' ? v.slice(0, 60) : '');
     tocar({ g: p.g, a: str(p.a), b: str(p.b), al: str(p.al), nm: str(p.nm).slice(0, 40), c: HEX.test(p.c || '') ? p.c : '#5ab8ff', c2: HEX.test(p.c2 || '') ? p.c2 : '#ff8a3a', cin: !!p.cin, ms: clamp(N(p.ms), 100, 6000), pts: Array.isArray(p.pts) ? p.pts.slice(0, 12).filter(q => Array.isArray(q) && q.every(num)).map(q => q.slice(0, 3)) : [], r: clamp(N(p.r), 0, 20), n: clamp(N(p.n), 0, 20), bat: Array.isArray(p.bat) ? p.bat.slice(0, 8).filter(q => Array.isArray(q) && num(q[0])).map(q => [clamp(q[0], 0, 6000), str(q[1])]) : [] });
   }
 
