@@ -1320,6 +1320,7 @@ function normalizeScene(sc) {
   if (sc.cm !== undefined) { const m = typeof CidadeBase !== 'undefined' ? CidadeBase.limpaPub(sc.cm) : sc.cm; if (m) sc.cm = m; else delete sc.cm; }      // (lote 535) o mundo grande
   if (sc.me !== undefined) sc.me = typeof Mundo !== 'undefined' ? Mundo.limpa(sc.me) : null;      // (lote 481) o mundo espiritual
   for (const w of sc.walls) if (w.lado !== undefined && w.lado !== 'e' && w.lado !== 'r') delete w.lado;
+  if (sc.cat !== undefined) { const v = typeof CatacumbaBase !== 'undefined' ? CatacumbaBase.limpaCena(sc.cat) : null; if (v) sc.cat = v; else delete sc.cat; }      // (lote 570) o plano da catacumba, com os perigos (só do mestre)
   if (sc.tors !== undefined) sc.tors = typeof Tornado !== 'undefined' ? Tornado.limpa(sc.tors) : null;      // (lote 531)
   if (sc.bbs !== undefined) sc.bbs = typeof Bombas !== 'undefined' ? Bombas.limpa(sc.bbs) : null;      // (lote 503)
   if (sc.por !== undefined) sc.por = typeof Portais !== 'undefined' ? Portais.limpa(sc.por) : null;

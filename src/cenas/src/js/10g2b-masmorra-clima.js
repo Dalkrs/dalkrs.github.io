@@ -30,7 +30,8 @@ const MasmorraClima = (() => {
     p.especiais = {};
     // a sala do chefão
     let chefe = p.chefeEm ? boas.find(q => p.chefeEm.x >= q.x && p.chefeEm.y >= q.y && p.chefeEm.x < q.x + q.w && p.chefeEm.y < q.y + q.h) : null;
-    if (!chefe) chefe = boas.find(q => q.papel !== 'tesouro' && q.w >= 5 && q.h >= 5) || null;
+    const M = !!p.mao;      // (lote 570) o que veio do planejador: cada sala fica com o que o mestre escolheu, e as armadilhas são as dele
+    if (!chefe && !M) chefe = boas.find(q => q.papel !== 'tesouro' && q.w >= 5 && q.h >= 5) || null;
     if (chefe) {
       p.especiais.chefe = chefe;
       for (const [fx, fy] of [[1, 1], [chefe.w - 2, 1], [1, chefe.h - 2], [chefe.w - 2, chefe.h - 2]]) poe('coluna', chefe.x + fx, chefe.y + fy, { rot: 0 });
@@ -41,7 +42,7 @@ const MasmorraClima = (() => {
     }
     const resto = boas.filter(q => q !== chefe);
     // o altar
-    const altarQ = resto.find(q => /altar|capela|templo|santuario/.test(q.papel || '')) || resto.find(q => q.w >= 4 && q.h >= 4 && !/tesouro|celas/.test(q.papel || ''));
+    const altarQ = resto.find(q => /altar|capela|templo|santuario/.test(q.papel || '')) || (M ? null : resto.find(q => q.w >= 4 && q.h >= 4 && !/tesouro|celas/.test(q.papel || '')));
     if (altarQ) {
       p.especiais.altar = altarQ;
       const cx = altarQ.x + altarQ.w / 2, cy = altarQ.y + 1.2;
@@ -51,7 +52,7 @@ const MasmorraClima = (() => {
     }
     // a prisão
     const celas = resto.filter(q => /cela|calabouco/.test(q.papel || ''));
-    const pris = celas.length ? celas : resto.filter(q => q !== altarQ && area(q) <= 30).slice(0, 1);
+    const pris = celas.length || M ? celas : resto.filter(q => q !== altarQ && area(q) <= 30).slice(0, 1);
     for (const q of pris) {
       poe('grilhoes', q.x + 0.2, q.y + 0.1); poe('ossosChao', q.x + 0.6, q.y + 1.1);
       if (r() < 0.6) poe('ossada', q.x + q.w - 1.4, q.y + q.h - 1.4);
@@ -59,7 +60,7 @@ const MasmorraClima = (() => {
     }
     if (pris.length) p.especiais.prisao = pris[0];
     // a ponte sobre o abismo e a sala inundada (o mapa em pixel muda depois): as salas compridas e as do meio
-    const livres = resto.filter(q => q !== altarQ && !pris.includes(q) && q.papel !== 'tesouro');
+    const livres = M ? [] : resto.filter(q => q !== altarQ && !pris.includes(q) && q.papel !== 'tesouro');
     const nObj = q => p.objetos.filter(o => o.x >= q.x && o.y >= q.y && o.x < q.x + q.w && o.y < q.y + q.h).length;
     const ponteQ = livres.filter(q => Math.max(q.w, q.h) >= 6 && Math.min(q.w, q.h) >= 4).sort((a, b) => nObj(a) - nObj(b))[0];
     if (ponteQ) p.especiais.abismo = ponteQ;
@@ -73,7 +74,7 @@ const MasmorraClima = (() => {
     // as armadilhas escondidas: perto das portas e no meio dos corredores
     const portas = [].concat(...(p.salas || []).map(q => q.portas || [])).map(d => d && (d.x != null ? d : d.fx != null ? { x: d.fx - 0.5, y: d.fy - 0.5 } : null)).filter(Boolean);
     let na = 0;
-    for (const d of portas) { if (na >= 4 || r() > 0.35) continue; if (poe(r() < 0.6 ? 'placaPressao' : 'dardos', d.x, d.y, { oculto: true, n: 'Armadilha' })) na++; }
+    if (!M) for (const d of portas) { if (na >= 4 || r() > 0.35) continue; if (poe(r() < 0.6 ? 'placaPressao' : 'dardos', d.x, d.y, { oculto: true, n: 'Armadilha' })) na++; }
     const fq = livres.find(q => q !== ponteQ && q !== aguaQ && q.w >= 4 && q.h >= 4);
     if (fq) for (let k = 0; k < 8; k++) { const [x, y] = dentro(fq, 1); if (poe('fossoEspetos', x, y, { oculto: true, n: 'Fosso com espetos' })) break; }
     // e, sem porta com armadilha, uma placa no meio de uma sala qualquer

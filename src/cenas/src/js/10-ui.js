@@ -697,6 +697,7 @@ const UI = (() => {
       Nuvem.jogador() ? andaresJogador() : gm ? andaresMestre(sc) : null,
       andaresJuntos(sc),
       CidadeUI.temMapa(sc) || (gm && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade') ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'cidadeBtn', title: gm ? 'A cidade inteira: ver, mudar e levar o grupo' : 'O que o grupo já conhece da cidade', onclick: () => (gm ? CidadeUI.abrir() : CidadeUI.mapa()) }, icon('map', 15), h('span', { text: gm ? 'A cidade' : 'Mapa da cidade' })) : null,      // (lote 535)
+      gm && sc.cat ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'catBtn', title: 'As salas, as armadilhas e os eventos daqui', onclick: () => Pacotes.ger(() => CatacumbaUI.abrir()) }, icon('map', 15), h('span', { text: 'A catacumba' })) : null,      // (lote 570)
       air,
       // (lote 83) a visão do mestre: Construção (mexe em tudo) ou Mestrando (só os tokens andam)
       gm && !Nuvem.jogador() ? visaoSeg() : null,
@@ -713,7 +714,7 @@ const UI = (() => {
   }
   /* (lote 560) A lista de cenas virou uma janela (10b5-cenas-janela.js): as miniaturas, e as abas que o site arruma sozinho.
      Aqui ficam os dois menus dela: o que cria uma cena e o que mexe na cena aberta. */
-  const itensCriar = () => [{ label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, '-', { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }];
+  const itensCriar = () => [{ label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma catacumba…', icon: 'map', run: () => Pacotes.ger(() => CatacumbaUI.nova()) }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, '-', { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }];
   const itensDesta = () => [{ head: Store.scene().name }, { label: 'Renomear', icon: 'edit', run: renameScene }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
     { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
     { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
@@ -3967,6 +3968,7 @@ const UI = (() => {
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
         isGM() && !sc.gm ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
+        isGM() ? field('Uma catacumba', btn(sc.cat ? 'Abrir a catacumba…' : 'Planejar a catacumba…', () => Pacotes.ger(() => CatacumbaUI.abrir()), { id: 'sc-catacumba', title: 'Monte um lugar debaixo da terra, com salas, armadilhas, enigmas e eventos' }), 'stack') : null,      // (lote 570)
         isGM() ? field('Uma cidade inteira', btn(sc.gm ? 'Abrir a cidade…' : 'Planejar a cidade…', () => CidadeUI.abrir(), { id: 'sc-cidade', title: 'Monte uma cidade grande, bairro por bairro. O mapa aparece conforme o grupo anda' }), 'stack') : null,      // (lote 535)
         isGM() && sc.px && !sc.px.src && !sc.gm ? field('Continuar o mapa', btn('Continuar o mapa…', () => Pacotes.ger(() => ContinuarUI.abrir()), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         isGM() && sc.px ? field(LugarJogo.tem(sc) ? 'O lugar' : 'Ruína', btn(LugarJogo.tem(sc) ? 'O que o lugar faz…' : 'O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)

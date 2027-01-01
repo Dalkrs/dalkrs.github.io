@@ -190,8 +190,8 @@ const Masmorra = (() => {
     // (lote 28) dentro: a forma do lugar (a torre é redonda: a sala inteira dentro, o corredor também); larg: os
     // corredores com 1, 2 ou 3 quadrados de largura (a boca, junto da porta, fica de um)
     const dentro = op.dentro || null, larg = largDe(op.larg);
-    const fs = folhas(r, W, H, op.min);
-    const salas = [];
+    const fs = op.mao ? [] : folhas(r, W, H, op.min);      // (lote 570) op.mao: as salas e as ligações já vêm do planejador
+    const salas = op.mao ? op.mao.salas.map((m, i) => ({ i, x: m.x, y: m.y, w: m.w, h: m.h, portas: [], liga: [], mao: true, papel: m.pp || '' })) : [];
     // (lote 154) as salas desenhadas à mão primeiro; as sorteadas não encostam nelas (2 de folga)
     const man = op.manuais || [];
     for (const m of man) { if (salas.some(s => m.x < s.x + s.w + 2 && s.x < m.x + m.w + 2 && m.y < s.y + s.h + 2 && s.y < m.y + m.h + 2)) continue; salas.push({ i: salas.length, x: m.x, y: m.y, w: m.w, h: m.h, portas: [], liga: [], mao: true }); }
@@ -219,7 +219,7 @@ const Masmorra = (() => {
       const [ax, ay] = centro(s), [bx, by] = centro(o), dx = bx - ax, dy = by - ay;
       const lado = Math.abs(dx) * s.h > Math.abs(dy) * s.w ? (dx > 0 ? 'l' : 'o') : dy > 0 ? 's' : 'n';
       const ja = s.portas.filter(p => p.lado === lado);
-      if (ja.length && r() < 0.6) return ja[0];
+      if (ja.length && !op.mao && r() < 0.6) return ja[0];
       const ao = lado === 'n' || lado === 's' ? s.w : s.h;
       if (ao < 3) return null;
       for (let t = 0; t < 6; t++) {
@@ -273,8 +273,9 @@ const Masmorra = (() => {
       ligacoes.push({ a, b, pts, laco: !!laco, pa, pb });
       return true;
     };
+    if (op.mao) for (const l of op.mao.ligas) { const [a, b, po] = l; if (salas[a] && salas[b] && a !== b && ligar(a, b, false)) { Object.assign(ligacoes[ligacoes.length - 1], { po, lg: l[3] }); pai[raiz(a)] = raiz(b); } }      // (o que o mestre ligou primeiro; o que sobrar solto se liga pelo mais perto)
     for (const [, a, b] of pares) if (raiz(a) !== raiz(b) && ligar(a, b, false)) pai[raiz(a)] = raiz(b);
-    let lacos = 0;
+    let lacos = op.mao ? 1e9 : 0;
     for (const [d, a, b] of pares) {
       if (lacos >= op.lacos || d > op.min * 2.2) continue;
       if (salas[a].liga.includes(b)) continue;
@@ -859,10 +860,12 @@ const Masmorra = (() => {
   }
 
   /* A masmorra de pedra, a cripta e os estilos de salas (lote 28). */
+  // (lote 570) o planejador: os tipos de caverna, a mina e o esgoto também viram salas e caminhos
+  const E_MAO = { caverna: 1, covil: 1, gelo: 1, vulcanica: 1, colmeia: 1, mina: 1, esgoto: 1, pedreira: 1 };
   function nivelDeSalas(C) {
-    const { G, r, p, W, H } = C, E = ESTILOS_SALAS[p.tipo] || ESTILOS_SALAS.pedra;
+    const { G, r, p, W, H } = C, mao = p.mao, E = mao && E_MAO[p.tipo] && !ESTILOS_SALAS[p.tipo] ? { op: () => ({ min: 9, salaMin: 3, salaMax: 9, lacos: 0, curva: 1.2 }), arco: 1, tranca: 0, semTochas: CAVADO.has(p.tipo) } : ESTILOS_SALAS[p.tipo] || ESTILOS_SALAS.pedra;
     const T = TAMANHOS[p.tamanho];
-    const op = Object.assign(E.op(T, W, H), { larg: p.larg });
+    const op = Object.assign(E.op(T, W, H), { larg: p.larg }); if (mao) { op.mao = mao; op.dentro = null; }
     // (lote 154) as zonas: as salas desenhadas entram primeiro; o vazio fica fora das salas e dos corredores
     const zm = p.zonasMao || [];
     if (zm.length) {
@@ -873,7 +876,7 @@ const Masmorra = (() => {
       if (ms.length) op.manuais = ms;
     }
     // (lote 553) o traçado do lugar de verdade; com zonas desenhadas à mão ou com corredor largo, o de antes
-    let feito = null; if (TRACADO[p.tipo] && !zm.length && !(largDe(p.larg) > 1) && r() < TRACADO[p.tipo][1]) { feito = tracadoReal(G, r, p.tipo); if (feito) { p.tracado = feito.real; if (p.variantes) p.variantes = p.variantes.filter(v => !['curvas', 'irregular', 'cavernas'].includes(v)); } else G.g.fill(ROCHA); }
+    let feito = null; if (TRACADO[p.tipo] && !mao && !zm.length && !(largDe(p.larg) > 1) && r() < TRACADO[p.tipo][1]) { feito = tracadoReal(G, r, p.tipo); if (feito) { p.tracado = feito.real; if (p.variantes) p.variantes = p.variantes.filter(v => !['curvas', 'irregular', 'cavernas'].includes(v)); } else G.g.fill(ROCHA); }
     const { salas, ligacoes } = feito || salasECorredores(G, r, op);
     // (lote 154) a água desenhada: o chão (das salas e dos corredores) vira água
     for (const z of zm.filter(x => x.k === 'agua')) for (let j = z.y; j < z.y + z.h; j++) for (let i = z.x; i < z.x + z.w; i++) if (i > 0 && j > 0 && i < W - 1 && j < H - 1 && (G.at(i, j) === SALA || G.at(i, j) === CORREDOR)) G.pos(i, j, AGUA);
@@ -881,30 +884,31 @@ const Masmorra = (() => {
     if (V61.includes('irregular')) corredoresIrregulares(C, ligacoes);          // (lote 61)
     // a entrada: a sala mais perto de um lado sorteado; a descida: a mais longe dela (em passos de sala)
     const lado0 = C.pick(['n', 's', 'o', 'l']), daBorda = q => (lado0 === 'n' ? q.y : lado0 === 's' ? H - q.y - q.h : lado0 === 'o' ? q.x : W - q.x - q.w);
-    const entrada = salas.slice().sort((a, b) => daBorda(a) - daBorda(b))[0];
+    const entrada = (mao && salas.find(q => q.papel === 'entrada')) || salas.slice().sort((a, b) => daBorda(a) - daBorda(b))[0];
     if (!entrada) return;                                  // (nenhuma sala coube: o sorteio tenta de novo)
     const dist = distancias(salas, entrada.i);
     // (as salas que ficaram fora da rede voltam a ser rocha)
     for (const q of salas) if (dist[q.i] === Infinity) { for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) G.pos(i, j, ROCHA); q.fora = true; }
     const vivas = salas.filter(q => !q.fora);
-    const descida = vivas.filter(q => q !== entrada).sort((a, b) => dist[b.i] - dist[a.i] || b.w * b.h - a.w * a.h)[0] || null;
+    const descida = mao ? vivas.find(q => q.papel === 'descida' && q !== entrada) || null : vivas.filter(q => q !== entrada).sort((a, b) => dist[b.i] - dist[a.i] || b.w * b.h - a.w * a.h)[0] || null;
     entrada.papel = 'entrada';
     if (descida) descida.papel = 'descida';
     const resto = vivas.filter(q => !q.papel);
     const grau = q => q.liga.filter(k => !salas[k].fora).length;
     const area = q => q.w * q.h;
     // o tesouro: uma sala sem saída (uma porta só), a menor; atrás de porta secreta quando há segredos
-    const tesouro = resto.filter(q => grau(q) === 1 && q.portas.length === 1).sort((a, b) => area(a) - area(b))[0] || null;
+    const tesouro = mao ? vivas.find(q => q.papel === 'tesouro') || null : resto.filter(q => grau(q) === 1 && q.portas.length === 1).sort((a, b) => area(a) - area(b))[0] || null;
     if (tesouro) tesouro.papel = 'tesouro';
     // a sala principal: a maior (o trono ou o salão das colunas; na cripta, o jazigo do senhor; nos estilos do lote 28,
     // a nave do templo, a cisterna, o círculo da torre, a bancada, o trono anão, o salão em ruínas)
-    const principal = resto.filter(q => !q.papel && q.w >= 5 && q.h >= 5).sort((a, b) => area(b) - area(a))[0] || null;
+    const principal = mao ? null : resto.filter(q => !q.papel && q.w >= 5 && q.h >= 5).sort((a, b) => area(b) - area(a))[0] || null;
     if (principal) principal.papel = E.principal(C);
     if (p.especiais) especiaisDasSalas(C, resto, principal);                  // (lote 61: o chefe, a ponte, o enigma, a fonte)
-    E.resto(C, resto, { entrada, principal });
+    if (mao) { for (const q of vivas) { if (!q.papel) q.papel = 'vazia'; if (/^(celas|celasP|jaulas)$/.test(q.papel) && !(Math.min(q.w, q.h) >= 5 && (q.celas = ladoDasCelas(q)))) q.papel = 'guarda'; } } else E.resto(C, resto, { entrada, principal });
     if (V61.includes('redondas')) salasRedondas(C, vivas);
     if (V61.includes('formas')) salasComFormas(C, vivas);                      // (lote 420)
-    p.salas = vivas.map(q => ({ x: q.x, y: q.y, w: q.w, h: q.h, papel: q.papel }));
+    p.salas = vivas.map(q => Object.assign({ x: q.x, y: q.y, w: q.w, h: q.h, papel: q.papel }, mao ? { mi: q.i } : null));
+    p.ligas = ligacoes.filter(lg => !salas[lg.a].fora && !salas[lg.b].fora).map(lg => [vivas.indexOf(salas[lg.a]), vivas.indexOf(salas[lg.b]), lg.pts.map(q => q.slice()), lg.lg == null ? -1 : lg.lg]);      // (lote 570) quem liga com quem, e por onde
     // as escadas (antes dos móveis: a frente delas fica livre)
     p.sobe = escada(C, entrada, true);
     p.desce = p.descida && descida ? escada(C, descida, false) : null;
@@ -918,16 +922,17 @@ const Masmorra = (() => {
     for (const lg of ligacoes) {
       if (salas[lg.a].fora || salas[lg.b].fora) continue;
       // (o corredor curtinho, de uma casa ou duas: uma porta só, a outra fica em arco)
+      if (mao && lg.po) { const um = lg.pb, outra = lg.pa; outra.arco = outra.arco !== false; um.lg = lg.lg; um.arco = lg.po === 'arco'; if (lg.po === 'trancada' || lg.po === 'puzzle') um.trancada = true; if (lg.po === 'secreta') um.secreta = true; continue; }
       if (lg.pts.length <= 2) { const outra = r() < 0.5 ? lg.pa : lg.pb; outra.arco = true; }
     }
     for (const pt of portas) {
-      if (pt.arco) continue;
+      if (pt.arco || pt.lg != null) continue;
       if (r() < E.arco) { pt.arco = true; continue; }
       if (r() < E.tranca) pt.trancada = true;
     }
-    if (p.segredos && tesouro) { const pt = tesouro.portas[0]; pt.arco = false; pt.secreta = true; pt.trancada = false; }
+    if (p.segredos && tesouro && !mao) { const pt = tesouro.portas[0]; pt.arco = false; pt.secreta = true; pt.trancada = false; }
     // (uma porta secreta a mais num laço, quando há: um atalho que ninguém conhece)
-    if (p.segredos) {
+    if (p.segredos && !mao) {
       const lacos = ligacoes.filter(lg => lg.laco && !salas[lg.a].fora && !salas[lg.b].fora && lg.pts.length > 3);
       if (lacos.length && r() < 0.7) { const lg = C.pick(lacos), pt = r() < 0.5 ? lg.pa : lg.pb; pt.arco = false; pt.secreta = true; pt.trancada = false; }
     }
@@ -943,7 +948,8 @@ const Masmorra = (() => {
     // (lote 28) as ruínas: as paredes que caíram, antes de as paredes saírem da grade
     if (E.antesDasParedes) E.antesDasParedes(C);
     // (lote 54) nas catacumbas, os túneis cavados na pedra
-    const cav = CATACUMBAS.includes(p.tipo) ? escavarCorredores(C, ligacoes, salas) : null;
+    if (mao && CAVADO.has(p.tipo)) cavarSalas(C, vivas);
+    const cav = CATACUMBAS.includes(p.tipo) || (mao && (CAVADO.has(p.tipo) || p.tipo === 'mina')) ? escavarCorredores(C, ligacoes, salas) : null;
     // as paredes: a beira da rocha; as portas por cima das bocas dos corredores
     if (cav && cav.size) { const pe = paredesEscavadas(W, H, G.at, cav, p.seed % 9973); p.paredes = pe.retas.concat(segmentosDe(pe.tremidas)).map(s => Object.assign(s, { k: 'wall' })); }
     else p.paredes = paredesDaGrade(G).map(s => Object.assign(s, { k: 'wall' }));
@@ -952,13 +958,15 @@ const Masmorra = (() => {
       const key = [pt.x1, pt.y1, pt.x2, pt.y2].join(',');
       if (vistas.has(key) || pt.arco) continue;
       vistas.add(key);
-      p.paredes.push(Object.assign({ x1: pt.x1, y1: pt.y1, x2: pt.x2, y2: pt.y2, k: 'door' }, pt.secreta ? { secret: true } : null, pt.trancada ? { locked: true } : null));
+      p.paredes.push(Object.assign({ x1: pt.x1, y1: pt.y1, x2: pt.x2, y2: pt.y2, k: 'door' }, pt.secreta ? { secret: true } : null, pt.trancada ? { locked: true } : null, pt.lg != null ? { lg: pt.lg } : null));
     }
     // o que tem em cada sala
+    if (mao) p.salas.forEach((q, i) => { q.bo = vivas[i].portas.map(pt => [pt.x1, pt.y1, pt.x2, pt.y2]); });      // (lote 570) as bocas de cada sala
     for (const q of vivas) MOBILIA[q.papel] && MOBILIA[q.papel](C, q);
+    if (mao && p.tipo === 'mina') minaDoPlano(C, ligacoes); if (mao && CAVADO.has(p.tipo)) detalhesDaCaverna(C);
     if (E.depois) E.depois(C, { ligacoes: ligacoes.filter(lg => !salas[lg.a].fora && !salas[lg.b].fora), vivas });
     // as runas-armadilha (escondidas): na frente do tesouro, num cruzamento de corredores, na frente do trono/jazigo
-    if (p.segredos) runas(C, tesouro, principal);
+    if (p.segredos && !mao) runas(C, tesouro, principal);
     // (lote 61) as armadilhas e os desníveis
     if (p.armadilhas) armadilhas(C);
     if (V61.includes('desnivel')) desniveis(C, vivas, false);
@@ -977,6 +985,18 @@ const Masmorra = (() => {
     enfeites(C);
   }
 
+  // (lote 570) a câmara da caverna: a sala do plano com o contorno torto, sem tapar as bocas
+  function cavarSalas(C, vivas) {
+    const { G } = C, sd = C.p.seed % 997; for (const q of vivas) {
+      const cx = q.x + q.w / 2, cy = q.y + q.h / 2, po = q.portas.map(dentroDaPorta), caminho = (i, j) => po.some(([a, b]) => { const dx = cx - a - 0.5, dy = cy - b - 0.5, L = dx * dx + dy * dy || 1, k = clamp(((i - a) * dx + (j - b) * dy) / L, 0, 1); return Math.hypot(a + dx * k - i, b + dy * k - j) < 1.1; });
+      for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) { const u = (i + 0.5 - cx) / (q.w / 2), v = (j + 0.5 - cy) / (q.h / 2), a = Math.atan2(v, u), m = 1.02 + 0.13 * Math.sin(a * 3 + sd + q.i * 2.1) + 0.08 * Math.sin(a * 5 + q.i); if (Math.hypot(u, v) > m && !caminho(i, j) && !C.oc[j * C.W + i]) G.pos(i, j, ROCHA); }
+    }
+  }
+  // a mina do plano: os trilhos no caminho mais comprido, as escoras e os vagonetes
+  function minaDoPlano(C, ligacoes) {
+    const { G, r, W, H } = C, l = ligacoes.filter(g => g.pts.length > 3).sort((a, b) => b.pts.length - a.pts.length); l.slice(0, 3).forEach((g, n) => { C.pinta('trilho', { pts: g.pts.map(([i, j]) => [i + 0.5, j + 0.5]) }); const [i, j] = g.pts[Math.floor(g.pts.length / 2)]; if (n < 2 && C.livre(i, j)) { const ant = g.pts[Math.floor(g.pts.length / 2) - 1]; C.pinta('vagonete', { x: i + 0.5, y: j + 0.5, ang: ant[0] !== i ? 0 : Math.PI / 2, cheio: r() < 0.6 }); C.ocupa(i, j, 1, 1); } });
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { if (G.at(i, j) !== CORREDOR || (i + j) % 4) continue; const v = G.at(i, j - 1) === ROCHA && G.at(i, j + 1) === ROCHA, hh = G.at(i - 1, j) === ROCHA && G.at(i + 1, j) === ROCHA; if (v !== hh) C.pinta('escora', { x: i + 0.5, y: j + 0.5, ang: v ? 0 : Math.PI / 2 }); }
+  }
   // o lado da sala de onde vêm as portas (o mais usado) e o do fundo (o oposto)
   const ladoDasPortas = q => { const n = {}; for (const pt of q.portas) n[pt.lado] = (n[pt.lado] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 's'; };
   // uma casa livre encostada num lado (sorteada entre as do meio)
@@ -3141,7 +3161,7 @@ const Masmorra = (() => {
     o = o || {};
     // (lote 18) o subsolo: do tamanho da cena de cima, com a entrada, o rio e o bioma de lá
     const sob = o.tipo === 'subsolo', are = o.tipo === 'arena', tipo = sob ? 'subsolo' : are ? 'arena' : TODOS.some(t => t[0] === o.tipo) ? o.tipo : 'pedra';
-    const tamanho = TAMANHOS[o.tamanho] ? o.tamanho : 'medio', T = are ? TAM_ARENA[tamanho] : sob ? { W: clamp(Math.round(Number(o.W)) || 40, 20, 80), H: clamp(Math.round(Number(o.H)) || 30, 16, 60) } : TAMANHOS[tamanho];
+    const tamanho = TAMANHOS[o.tamanho] ? o.tamanho : 'medio', T = are ? TAM_ARENA[tamanho] : sob ? { W: clamp(Math.round(Number(o.W)) || 40, 20, 80), H: clamp(Math.round(Number(o.H)) || 30, 16, 60) } : o.mao ? { W: clamp(Math.round(Number(o.mao.W)) || 46, 20, 90), H: clamp(Math.round(Number(o.mao.H)) || 34, 16, 70) } : TAMANHOS[tamanho];
     const ex = sob ? { entradaEm: { x: clamp(Number(o.x) || T.W / 2, 0, T.W), y: clamp(Number(o.y) || T.H / 2, 0, T.H) }, rioPts: Array.isArray(o.rio) && o.rio.length >= 2 ? o.rio.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).slice(0, 80).map(q => [Number(q[0]), Number(q[1])]) : null,
       bioma: BIOMAS_SUB.some(b => b[0] === o.bioma) ? o.bioma : 'fungos', achados: o.achados !== false, marcadores: [] }
       : are ? { arena: Object.assign({ tipo: ARENAS.some(x => x[0] === o.arena) ? o.arena : 'coliseu' }, Array.isArray(o.fases) ? { fk: o.fases } : {}, o.camadas === 'arquibancada' || o.camadas === 'patamares' ? { camadas: o.camadas } : {}), marcadores: [] } : null;
@@ -3155,17 +3175,18 @@ const Masmorra = (() => {
         salas: [], paredes: [], visao: [], objetos: [], luzes: [], relevo: [], formas: [], zonas: [], pintados: [], sobe: null, desce: null };
       // (lote 61) as salas especiais, as variações do traçado e as armadilhas (só quando escolhidas)
       if (!are && !sob) { const es = listaDe(o.especiais, SALAS_ESP), va = listaDe(o.variantes, VARIANTES); if (es.length) p.especiais = es; if (va.length) p.variantes = va; if (o.armadilhas === true) p.armadilhas = true; }
-      if (ex) Object.assign(p, JSON.parse(JSON.stringify(ex)));
+      if (ex) Object.assign(p, JSON.parse(JSON.stringify(ex))); if (o.mao) { p.mao = JSON.parse(JSON.stringify(o.mao)); if (!o.mao.salas.some(s => s.pp === 'descida')) p.descida = false; }
       if (!are && !sob && typeof Zonas !== 'undefined') { const zs = Zonas.limpa(o.zonas); if (zs.length) p.zonasMao = zs; }
       if (!are && !sob && typeof Erosao !== 'undefined' && Erosao.forca(o.erosao)) p.erosao = Erosao.forca(o.erosao);      // (lote 156) a erosão (a caverna)      // (lote 154) as zonas desenhadas à mão
       const C = contexto(p, G, r);
       // (lote 562) o esgoto e a pedreira de ossos têm a planta deles; com zonas desenhadas à mão, o esgoto é o de antes
       if (EsgotoReal.valido(o.jeito)) p.jeito = o.jeito;
-      if (tipo === 'pedreira' || (tipo === 'esgoto' && !p.zonasMao)) EsgotoReal.nivel(C, { escada, paredesDaGrade, MOBILIA, noCanto, encosta, luz, runas, armadilhas });
+      if (p.mao) nivelDeSalas(C); else if (tipo === 'pedreira' || (tipo === 'esgoto' && !p.zonasMao)) EsgotoReal.nivel(C, { escada, paredesDaGrade, MOBILIA, noCanto, encosta, luz, runas, armadilhas });
       else if (tipo === 'arena') nivelDeArena(C); else if (tipo === 'subsolo') nivelDeSubsolo(C); else if (tipo === 'caverna' || tipo === 'covil' || BIO_CAV[tipo]) nivelDeCaverna(C); else if (tipo === 'mina') nivelDeMina(C); else if (tipo === 'navio') nivelDeNavio(C); else nivelDeSalas(C);
       p.grade = Array.from(G.g).join('');
       p.tentativa = t;
       if (tipo === 'arena') break;
+      if (p.mao && p.sobe) break;
       if (p.sobe && (!descida || p.desce) && p.salas.length >= (tipo === 'subsolo' || (tipo === 'mina' && tamanho === 'pequeno') ? 2 : 3)) break;
     }
     // o relevo da água, do abismo e do poço (o contorno das casas deles)
@@ -4205,7 +4226,7 @@ const Masmorra = (() => {
     if (!emPixel) { try { const cv = pintar(p, Encontro.motor.resolucao(p.W, p.H)); const a = await Assets.fromCanvas(cv, 'bg', sc.name); sc.bg.asset = a.id; } catch (e) { console.error(e); } }
     const parede = (x1, y1, x2, y2, k, extra) => { if (Math.hypot(x2 - x1, y2 - y1) < 0.05) return; sc.walls.push(Object.assign({ id: uid('wl'), k: k || 'wall', x1: x1 * c, y1: y1 * c, x2: x2 * c, y2: y2 * c, open: false, locked: false }, extra || null)); };
     const idsParede = [];
-    for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }
+    for (const w of p.paredes) { const n0 = sc.walls.length; parede(w.x1, w.y1, w.x2, w.y2, w.k, Object.assign({}, w.secret ? { secret: true } : null, w.locked ? { locked: true } : null, w.lg != null ? { lg: w.lg } : null)); idsParede.push(sc.walls.length > n0 ? sc.walls[sc.walls.length - 1].id : null); }
     for (const v of p.visao) parede(v[0], v[1], v[2], v[3], 'wall');
     for (const o of p.objetos) if (Props.P[o.id]) {
       const t = Props.novo(sc, o.id, o.x * c, o.y * c, o.s || 1, !!o.oculto); if (o.rot) t.rot = o.rot;

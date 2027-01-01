@@ -69,7 +69,7 @@ const Pincel = (() => {
   }
   // a borracha: vale para tudo o que é marca no chão, menos o que saiu do cenário. Sobrou nada: a marca sai
   function apaga(p, w) {
-    const sc = sc0(), e = monta('sangue', [[w].concat(...enxuga(p, w))], null), alvo = sc.shapes.filter(s => s.k === 'marca' && s.m !== 'cenario' && tocam(s, e)); if (!alvo.length) return;
+    const sc = sc0(), e = monta('sangue', [[w].concat(...enxuga(p, w))], null), alvo = sc.shapes.filter(s => s.k === 'marca' && s.m !== 'cenario' && s.m !== 'lajes' && tocam(s, e)); if (!alvo.length) return;
     Store.tx('Borracha', () => { for (const s of alvo) { const bo = (s.bo || []).concat(soltos(e, e.tz).map(z => z.map((v, i) => (i ? Math.round(v - (i % 2 ? s.x : s.y)) : v)))), n = Object.assign({}, s, { bo, id: s.id + '?' }), D = discos(s), some = D.every(([x, y, r]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(([a, b]) => !dentro(n, x + a * r * 0.85, y + b * r * 0.85))); if (some || bo.length > 60) Store.del('shapes', s.id); else Store.upd('shapes', s.id, { bo }); } });
   }
 

@@ -278,7 +278,7 @@ const Marcas = (() => {
   }
   function limpar(sc, so) {
     // (lote 316) so === 'sangue': só o sangue (e o que o sangue deixa: nada de luz)
-    const sh = sc.shapes.filter(s => s.k === 'marca' && s.m !== 'cenario' && (!so || s.m === so || (so === 'sangue' && ehResiduo(s.m)))), lz = so ? [] : sc.lights.filter(l => l.marca);      // (lote 385: o "sangue" leva os resíduos junto)
+    const sh = sc.shapes.filter(s => s.k === 'marca' && s.m !== 'cenario' && s.m !== 'lajes' && (!so || s.m === so || (so === 'sangue' && ehResiduo(s.m)))), lz = so ? [] : sc.lights.filter(l => l.marca);      // (lote 385: o "sangue" leva os resíduos junto)
     Store.tx('Limpar as marcas', () => { for (const s of sh) { if (s.m === 'gelo') degelar(sc, s); Store.del('shapes', s.id); } for (const l of lz) Store.del('lights', l.id); });
     return sh.length;
   }
