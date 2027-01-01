@@ -1,0 +1,43 @@
+// Lote 576: os ataques em conjunto — a subaba, a pergunta do vínculo, os 24 golpes, a dor dividida.
+const { start, checker } = require('./lib'), { ok, end } = checker();
+(async () => {
+  const t = await start(), { page: P } = await t.device({ name: 'cj', w: 1366, h: 768, seed: { 'tinycats-tour': '1' } }), errs = []; P.on('pageerror', e => errs.push(e.message)); P.on('console', m => { if (/error|warning/.test(m.type()) && !/Failed to load|willReadFrequently|GPU/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+  const w = ms => P.waitForTimeout(ms), foto = n => (process.env.FOTOS ? P.screenshot({ path: process.env.FOTOS + '/cj-' + n + '.png' }) : 0), ev = (f, a) => P.evaluate(f, a), ate = async (f, n) => { for (let i = 0; i < (n || 40); i++) { if (await f()) return true; await w(150); } return false; };
+  await P.goto(t.base + 'cenas/?debug', { waitUntil: 'load' }); await w(3000);
+  for (let i = 0; i < 4; i++) { const b = P.locator('.modal button', { hasText: /Fechar|Entendi|Agora não/ }).first(); if (await b.count()) await b.click().catch(() => {}); else break; await w(200); }
+  // a cena: quatro pessoas
+  await ev(async () => { const u = __tc, sc = await u.RegiaoGen.avulsa('interior', { tipo: 'taverna', tam: 'grande' }, 7, 'dia'); sc.name = 'Treino'; sc.tokens = []; sc.walls = []; u.normalizeScene(sc); u.Store.addScene(sc); UI.switchScene(sc.id); }).catch(e => errs.push(String(e))); await w(1200);
+  const arma = () => ev(() => { const u = __tc, S = u.Store, sc = S.scene(), c = sc.cell, X = Math.round(sc.cols / 2), Y = Math.round(sc.rows / 2); S.tx('limpa', () => { for (const k of sc.tokens.slice()) S.del('tokens', k.id); for (const s of (sc.shapes || []).slice()) if (s.k === 'marca') S.del('shapes', s.id); S.scn({ gps: null }); for (const [id, n, x, y, col] of [['tkA', 'Selene', -4, -2, '#4f8fe0'], ['tkL', 'Brugor', -4, 2, '#e6ab4f'], ['tkB', 'Ogro', 2, 0, '#c8463c'], ['tkC', 'Goblin', 4, 1, '#7fa04a']]) S.add('tokens', u.newToken(S.scene(), (X + x) * c, (Y + y) * c, { id, name: n, color: col })); }); u.normalizeScene(sc); return [X * c, Y * c]; });
+  const [cx, cy] = await arma(); await ev(([x, y]) => { __tc.App.sel && 0; }, [cx, cy]);
+  // a subaba
+  await ev(() => { __tc.GolpeEsp.op.aba = 'Duelos'; __tc.GolpeEsp.abrir(); }); await w(600); await P.locator('[data-aba="Ataques em conjunto"]').click(); await w(900);
+  ok(await P.locator('.cj2-c').count() === 24 && await P.locator('.cj2-g').count() === 6, 'a subaba tem os 24, em 6 grupos'); ok(await P.locator('.cj2-fig').count() === 24, 'cada um com a figura'); ok(await P.locator('[data-v="ge-cin"], #ge-cin').count() === 0, 'sem a opção do retrato'); await foto('aba');
+  if (process.env.FOTOS) { await ev(() => { const o = document.createElement('div'); o.id = 'folha'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#111;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px;overflow:auto'; for (const g of __tc.GolpeEsp.LISTA.filter(l => l[5] === 'Ataques em conjunto')) { const d = document.createElement('div'); d.style.cssText = 'color:#fff;font:13px sans-serif'; const c = Conjunto.figura(g[0]); c.style.cssText = 'width:100%;image-rendering:pixelated'; d.append(c, g[1]); o.append(d); } document.body.append(o); }); await foto('figuras'); await ev(() => document.getElementById('folha').remove()); }
+  // a pergunta
+  await P.locator('[data-ge="cjlaminas"]').click(); await w(300); ok(/Clique em quem faz/.test(await P.locator('body').innerText()), 'pede os cliques'); await ev(() => __tc.GolpeEsp.cancelar());
+  await ev(() => __tc.GolpeEsp.comecar({ g: 'cjlaminas', a: 'tkA', al: 'tkL', b: 'tkB', c: '#5ab8ff', r: 3 })); await w(500); ok(await P.locator('#cj2').isVisible(), 'pergunta o vínculo'); ok(await P.locator('#cj2-n').innerText() === '0', 'sem relação: começa em 0');
+  const lim = await P.locator('#cj2-v').evaluate(e => [e.min, e.max].join()); ok(lim === '-100,100', 'de -100 a 100'); await P.locator('#cj2 [data-v="100"]').click(); ok(/Inseparáveis/.test(await P.locator('#cj2-fx').innerText()) && /5 de 5/.test(await P.locator('#cj2-fo').innerText()), '100: inseparáveis, força 5'); await foto('vinculo');
+  await P.locator('#cj2 [data-v="-100"]').click(); ok(/Inimigos/.test(await P.locator('#cj2-fx').innerText()) && /1 de 5/.test(await P.locator('#cj2-fo').innerText()), '-100: sai torto, força 1');
+  await P.locator('#cj2-v').fill('60'); ok(/Parceiros/.test(await P.locator('#cj2-fx').innerText()), '60: parceiros'); await P.locator('.modal button', { hasText: 'Cancelar' }).click(); await w(200);
+  ok(await ev(() => [-100, -50, -49, -1, 0, 39, 40, 79, 80, 100].map(Conjunto.nivel).join() === '0,0,1,1,2,2,3,3,4,4'), 'as faixas');
+  // os 24, um por um: o golpe sai, a janela do resultado traz quem devia, ninguém some do mapa
+  const ids = await ev(() => Conjunto.ids.slice()), esp = { cjcostas: [], cjpararaios: [], cjdor: [], cjelementos: null };
+  for (const g of ids) {
+    if (g === 'cjelementos') continue; await w(150); await arma(); await w(120);
+    const r = await ev(async ([g, [cx, cy]]) => {
+      const u = __tc, S = u.Store, c = S.scene().cell, vis = [], J = ChefeMec.janela; if (g === 'cjlevanta' || g === 'cjarma') S.tx('x', () => S.upd('tokens', 'tkL', { conds: ['caido'] })); if (g === 'cjcostas' || g === 'cjpararaios') S.tx('x', () => S.upd('tokens', 'tkB', { x: u.Store.get('tokens', 'tkA').x + c * 1.6 }));
+      const pl = { g, a: 'tkA', al: 'tkL', b: 'tkB', x: cx + c * 3.5, y: cy + c * 1.2, c: '#5ab8ff', r: 3, vin: 90, cin: true, el: 'raio', gasta: null }; const L = u.GolpeEsp.LISTA.find(l => l[0] === g); if (!L[4].includes('b')) pl.b = null; if (!L[4].includes('p')) { delete pl.x; delete pl.y; }
+      ChefeMec.janela = (a, b, l) => { vis.push({ dn: a[0].mec.dn, al: l.map(q => q.t.id), nota: l[0].nota }); }; let ms = 0, seg = ''; try { ms = u.GolpeEsp.fazer(pl); seg = u.GolpeEsp.cenas.map(s => s.g + ':' + s.pts.length + ':' + s.n).join(); await new Promise(o => setTimeout(o, ms + 1300)); } catch (e) { seg = 'ERRO ' + e.message; } ChefeMec.janela = J;
+      return { ms, seg, vis, conds: ['tkA', 'tkL'].map(i => (S.get('tokens', i) || { conds: ['sumiu'] }).conds.join('+')), fin: S.scene().tokens.every(t => isFinite(t.x) && isFinite(t.y)), gps: (S.scene().gps || []).map(q => q.k).join() };
+    }, [g, [cx, cy]]);
+    const quer = g === 'cjdor' ? r.vis.length === 0 && r.gps === 'dor' : r.vis.length === 1 && r.vis[0].al.includes('tkB') && !r.vis[0].al.includes('tkA') && !r.vis[0].al.includes('tkL') && /vínculo 90/.test(r.vis[0].nota);
+    ok(r.ms > 1700 && r.seg.startsWith(g) && quer && r.fin, `${g}: ${JSON.stringify(r).slice(0, 230)}`);
+    if (g === 'cjlevanta') ok(!/caido/.test(r.conds[1]), 'Levanta!: o parceiro fica de pé'); if (g === 'cjfim') ok(r.conds.every(c => /exausto/.test(c)), 'Juntos até o Fim: os dois ficam exaustos');
+    if (g === 'cjdor') { ok(/dividido/.test(await P.locator('#gePainel').innerText()), 'a faixa lembra da conta'); await foto('dor'); await P.locator('#cj2-solta').click(); await w(200); ok(await ev(() => !(__tc.Store.scene().gps || []).length), 'Terminar tira o elo'); }
+  }
+  // na tela de verdade: um momento de cada
+  if (process.env.FOTOS) for (const [g, q] of [['cjcristal', 1290], ['cjlembra', 900], ['cjfim', 1850], ['cjnome', 1000], ['cjqueda', 1260], ['cjrespirar', 1750]]) { await arma(); await ev(([x, y]) => { const A = __tc.App, c = __tc.Store.scene().cell; A.view.z = 1.1; A.view.x = x - 620 / 1.1; A.view.y = y - 384 / 1.1; __tc.Render.request(); }, [cx, cy]); await ev(([g, x, y]) => { __tc.GolpeEsp.fazer({ g, a: 'tkA', al: 'tkL', b: 'tkB', c: '#5ab8ff', r: 3, vin: 100, cin: true }); }, [g, cx, cy]); await w(1700 + q - 120); await foto('t-' + g); await w(3000); const b = P.locator('.modal button', { hasText: 'Ninguém leva' }).first(); if (await b.count()) await b.click().catch(() => {}); }
+  // Dois Elementos: pergunta o vínculo e depois os elementos
+  await arma(); await ev(([x, y]) => __tc.GolpeEsp.comecar({ g: 'cjelementos', a: 'tkA', al: 'tkL', x, y, passos: ['a', 'al'], c: '#5ab8ff', r: 3 }), [cx, cy]); await w(400); await P.locator('.modal button', { hasText: 'Escolher os elementos' }).click(); await w(900); await foto('elem'); for (const q of ['Ninguém se defende', 'Seguir sem disputa', 'Sem disputa', 'Acerta']) { const s = P.locator('button', { hasText: q }).first(); if (await s.count()) { await s.click().catch(() => {}); break; } } ok(await ate(() => P.locator('#gu-r').isVisible()), 'Dois Elementos: abre a escolha das duas magias');
+  ok(!errs.length, 'sem erros: ' + [...new Set(errs)].slice(0, 4).join(' | ')); await t.close(); end();
+})().catch(e => { console.error(e); process.exit(1); });

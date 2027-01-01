@@ -280,6 +280,6 @@ const CenasJanela = (() => {
     pinta(); UI.kit.live(pinta);
   }
   // (lote 571) a mesma miniatura, num canvas de qualquer tamanho (a prévia do encontro)
-  async function foto(sc, W, H2) { const f = await fonteDe(sc), c = h('canvas', { width: W, height: H2 }); encaixar(c, f || null, sc); return c; }
+  async function foto(sc, W, H2) { let f = null; if (sc.px && sc.px.vel) try { f = PixelMapa.canvasDe(sc); } catch (e) { f = null; } if (!f) f = await fonteDe(sc); const c = h('canvas', { width: W, height: H2 }); encaixar(c, f || null, sc); return c; }
   return { foto, abrir, separar, lugarDe, nomeNovo, marcarEncontro, mover, BASES, _abertas: () => abertas, _mini: () => ({ prontas: prontas.size, fila: fila.length, ocupado, semAjudante }) };
 })();

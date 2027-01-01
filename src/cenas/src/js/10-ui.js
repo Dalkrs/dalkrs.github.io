@@ -4826,7 +4826,7 @@ const UI = (() => {
     pickImage,      // (lote 455)
     newSceneFlow,      // (lote 354)
     refresh, renderAll, toast, somAviso, modal, closeMenus, contextMenu, openTab, abaPorNumero, editText, status,
-    prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, offerLocal,
+    prompt: promptBox, confirm: confirmBox, importImages, initCaps, setViewer, switchScene, showToPlayers, offerLocal,
     meuFx, semMeuFx, modalOpen: () => !!modalEl || !!energAberta || Tour.active(),
     alternarObjeto, closeModal, condPicker, barDefaultsBox, novoTokenBox, areaBox, bagBox, iniFromTable, passarTurno,
     // (lote 8) a Ferida permanente e o Clone (as janelas; escolher o real no mapa)

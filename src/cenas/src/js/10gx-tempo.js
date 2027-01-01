@@ -212,6 +212,8 @@ const Tempo = (() => {
         }
       } catch (e) { console.error(e); }
     }
+    // (lote 576) no mapa em pixel: o desgaste vai no próprio desenho (06z3)
+    if (sc.px) sc.px = Object.assign({}, sc.px, { vel: Velho.limpa({ n: Math.max(nv, sc.px.vel ? sc.px.vel.n || 0 : 0), e: ev !== 'nada' ? ev : (sc.px.vel || {}).e, s: (sc.px.vel || {}).s || seed }) || undefined });
     // as paredes: os vãos e as portas que sumiram
     const fora = new Set(pl.semPorta.map(i => M.paredes[i].id)), cortes = new Map(pl.cortes.map(x => [M.paredes[x.i].id, x]));
     const novas = [];
@@ -347,7 +349,7 @@ const Tempo = (() => {
         }
       }
       const p = {};
-      for (const k of ['bg', 'tempo']) if (!igual(sc[k], nv[k])) p[k] = nv[k];
+      for (const k of ['bg', 'tempo', 'px']) if (!igual(sc[k], nv[k])) p[k] = nv[k];
       if (Object.keys(p).length) Store.scn(p);
     });
   }
@@ -367,7 +369,7 @@ const Tempo = (() => {
     // as portas que ficaram abertas (onde os reforços vão), antes dos consertos fecharem
     const abertas = nv.walls.filter(w => w.k === 'door' && !w.secret && (w.open || (w.fech && !w.locked)));
     if (o.consertos) {
-      let portas = 0, arm = 0, mov = 0;
+      let portas = 0, arm = 0, mov = 0; if (nv.px && nv.px.vel) { const v = Velho.limpa(Object.assign({}, nv.px.vel, { n: (nv.px.vel.n || 0) - 1, e: 'nada' })); nv.px = Object.assign({}, nv.px, { vel: v || undefined }); }      // (lote 576) o conserto tira um tanto do desgaste
       for (const w of nv.walls) if ((w.k === 'door' || w.k === 'window') && !w.secret) { if (w.open) { w.open = false; portas++; } if (w.fech && !w.locked) { w.locked = true; portas++; } }
       for (const t of nv.tokens) {
         const d = Props.P[t.prop];

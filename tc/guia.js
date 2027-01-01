@@ -300,6 +300,7 @@
         { t: 'Os planos do mundo', txt: 'O que cada grupo quer, em curto, médio e longo prazo, e quantos anos leva. O cartão conta quanto falta, pela data do Mapa-múndi.', onde: { sel: '[data-k="p:planos"]' } },
         { t: 'Dar o salto', txt: 'Escolha o dia, o mês e o ano. O site lembra o que ficou pronto no caminho, as idades novas e os relógios. “Mudar a data do mundo” muda só a data.', onde: { sel: '[data-k="p:salto"]' } },
         { t: 'A Genealogia', txt: 'Monte a sua fileira de dados: o que é, o dado e o que cada número quer dizer. Ela aparece no F2, na aba Genealogia. Você rola, e o site anota.', onde: { sel: '[data-k="p:gen"]' } },
+        { t: 'A Abertura', txt: 'Uma tela cheia para todos: a data correndo, de 1 a 5 quadros com imagem e frase, os personagens entrando um por um e o nome da campanha. “Ver antes” mostra só a você. Em “Começar para todos”, você avança cada parte no botão.', onde: { sel: '[data-k="p:abre"]' } },
       ],
     },
     // (lote 31) o Escudo do mestre e as Pistas

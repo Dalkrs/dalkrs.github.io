@@ -47,7 +47,10 @@ dialog.dl { width: min(460px, 94vw); max-height: 92vh; overflow: auto; padding: 
 .toast { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 13.5px; }
 .toast span { flex: 1; }
 .toast button { border: 0; background: none; color: var(--lamp-ink); font-weight: 700; padding: 4px 6px; }
-@media (max-width: 860px) { .tres, .lemb, .cenas, .form, .quando { grid-template-columns: 1fr; } .quando p:last-child { text-align: left; } }
+.qds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .qd { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--table); } .qd .im { aspect-ratio: 16 / 9; border-radius: 4px; background: var(--raised) center/cover no-repeat; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--fg-2); font-size: 16px; } .qd .cab2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .qd .cab2 b { font-size: 18px; } .qd .bts { display: flex; flex-wrap: wrap; gap: 6px; } .qd .btn { padding: 0 12px; } .qd textarea { min-height: 92px; font-size: 17px; }
+.pg.abre h2 { font-family: var(--ui); font-weight: 700; } .caras { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; } .cara { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 8px; background: var(--table); text-align: center; color: inherit; opacity: .62; } .cara[aria-pressed="true"] { border-color: var(--lamp); opacity: 1; } .cara i { aspect-ratio: 1 / 1.1; border-radius: 4px; background: var(--raised) center 18%/cover no-repeat; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 30px; font-weight: 700; color: var(--lamp-ink); } .cara b { font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; } .cara em { position: absolute; top: 10px; left: 10px; min-width: 30px; height: 30px; border-radius: 15px; background: var(--lamp); color: var(--on-lamp); font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.datas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .datas .btn { min-height: 52px; font-size: 18px; } .fim2 { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+@media (max-width: 860px) { .tres, .lemb, .cenas, .form, .quando, .qds { grid-template-columns: 1fr; } .quando p:last-child { text-align: left; } }
 </style>
 </head>
 <body>
@@ -58,6 +61,7 @@ dialog.dl { width: min(460px, 94vw); max-height: 92vh; overflow: auto; padding: 
       <button type="button" data-p="planos" data-k="p:planos">Planos do mundo</button>
       <button type="button" data-p="salto" data-k="p:salto">Dar o salto</button>
       <button type="button" data-p="gen" data-k="p:gen">Genealogia</button>
+      <button type="button" data-p="abre" data-k="p:abre">Abertura</button>
     </span>
     <span class="grow"></span>
     <span class="salvo" id="salvo" aria-live="polite"></span>
@@ -73,6 +77,7 @@ dialog.dl { width: min(460px, 94vw); max-height: 92vh; overflow: auto; padding: 
 <script src="../tc/escudo.js?v=7"></script>
 <script src="../tc/escudo-acoes.js?v=4"></script>
 <script src="../tc/timeskip.js?v=1"></script>
+<script src="../tc/abertura.js?v=1"></script>
 <script src="timeskip.js?v=1"></script>
 </body>
 </html>
