@@ -44,7 +44,9 @@ const RegiaoGen = (() => {
     return (x, y) => { const X = x + (a(x / 13, y / 13) - 0.5) * F + (c(x / 2.6, y / 2.6) - 0.5) * f, Y = y + (b(x / 13, y / 13) - 0.5) * F + (d(x / 2.6, y / 2.6) - 0.5) * f; return clamp(Math.floor(Y / Q), 0, n - 1) * n + clamp(Math.floor(X / Q), 0, n - 1); };
   }
   // roda um gerador do site sem pôr a cena na mesa → a cena (só em memória)
-  async function avulsa(id, op, seed, hora) {
+  // (lote 571) uma por vez: ela troca o Store.addScene por um instante, e duas juntas deixariam a troca para sempre
+  let naVez = Promise.resolve(); const avulsa = (...a) => { const p = naVez.then(() => avulsa1(...a)); naVez = p.catch(() => null); return p; };
+  async function avulsa1(id, op, seed, hora) {
     const L = Gerador.LUGARES.find(l => l.id === id); if (!L) return null;
     const st = Object.assign(L.padrao(), op), a = Store.addScene, ps = Persist.scene, pm = Persist.meta, ga = App.opt.genAlturas; let cap = null, novo = null;
     Store.addScene = x => { cap = x; }; Persist.scene = () => {}; Persist.meta = () => {};

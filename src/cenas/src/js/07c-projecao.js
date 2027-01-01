@@ -189,7 +189,7 @@ const Proj = (() => {
     });
     const nomes = new Map(tokens.map(t => [t.id, t.name]));
     const m = {};
-    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && k !== 'rui' && k !== 'gmz' && k !== 'cat' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
+    for (const k in sc) if (k !== 'explored' && k !== 'gerado' && k !== 'fases' && k !== 'campo' && k !== 'lembretes' && k !== 'momentos' && k !== 'plano' && k !== 'rui' && k !== 'gmz' && k !== 'cat' && k !== 'encs' && !VIVO.includes(k)) m[k] = sc[k];       // (com que semente o mapa de bairros foi feito: só do mestre)
     if (sc.gm) { m.gm = MundoGrande.publico(sc.gm); if (sc.gm.f && sc.gm.f.k === 'cidade' && sc.gm.f.p.vs.length) m.cm = CidadeBase.publico(sc.gm.f.p, sc.gm.f.p.vs[sc.gm.f.p.vs.length - 1]); if (m.nome || m.name) m[m.name ? 'name' : 'nome'] = String(m.name || m.nome).replace(/ · outro grupo( \d+)?$/, ''); }      // (lote 535) sem o tamanho do mundo nem onde a janela está
     m.walls = sc.walls.map(paredePublica);
     m.lights = sc.lights.map(l => Object.assign({}, l, { name: '' }));           // o nome que o mestre deu à luz é dele
@@ -673,6 +673,7 @@ const Proj = (() => {
     if (ehObj(prefs.barrinhas)) pf.barrinhas = { combate: !!prefs.barrinhas.combate, rodada: !!prefs.barrinhas.rodada, vez: prefs.barrinhas.vez !== false };
     // (lote 44) o painel de barras desligado pelo mestre (ligado é o de começo: só vai quando está desligado)
     if (prefs.painelBarras === false) pf.painelBarras = false;
+    if (Array.isArray(prefs.encInim) && prefs.encInim.length) pf.encInim = prefs.encInim.filter(z => ehObj(z) && ehObj(z.t) && typeof z.id === 'string' && typeof z.n === 'string' && JSON.stringify(z).length < 9000).slice(-24);      // (lote 571) os inimigos guardados
     if (ehObj(prefs.mana)) pf.mana = { q: ['vez', 'rodada', 'nao'].includes(prefs.mana.q) ? prefs.mana.q : 'vez', n: Math.round(num(prefs.mana.n, 0, 20, 2)), p: prefs.mana.p === 0 ? 0 : 1, d: typeof prefs.mana.d === 'string' ? prefs.mana.d.slice(0, 50) : '' };      // (lote 565) o ganho de Mana
     // (lote 20) os cortes dos Feridos (só quando o mestre mudou)
     if (ehObj(prefs.caudas)) pf.caudas = { p: clamp(Number(prefs.caudas.p) || 0, 0, 3), so: prefs.caudas.so ? 1 : 0 };      // (lote 482)

@@ -402,7 +402,7 @@ const goblin = ficha('Goblin batedor', { lado: 'Inimigo', itens: [{ id: 'i_cla',
 
     // ---------- o vilarejo, numa mesa: o fundo pintado vai para o Storage, e a jogadora recebe as casas ----------
     await C.locator('#sceneBtn').click(); await w(300);
-    await C.locator('.menu-i', { hasText: 'Gerar um lugar…' }).click(); await w(600);
+    await C.locator('.menu-i', { hasText: 'Planejar…' }).click(); await C.locator('#plj-lugar').click(); await w(600);
     ok(await C.locator('#ger-prev').count() === 1 && /casas/.test(await C.locator('#ger-resumo').innerText()), '"Gerar um lugar…": a janela, com a prévia');
     await C.locator('#ger-arredores button', { hasText: 'Nenhum' }).click(); await w(400);      // (lote 14, parte 14c: o lugar sozinho)
     await C.locator('#ger-nome').fill('Pedravale de teste');

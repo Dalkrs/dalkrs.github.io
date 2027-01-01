@@ -52,7 +52,7 @@ const { ok, end } = checker();
 
     // ---------- o gerador: um modelo e a vila de noite, com chuva ----------
     await C.locator('#sceneBtn').click(); await w(300);
-    await C.locator('.menu-i', { hasText: 'Gerar um lugar…' }).click(); await w(800);
+    await C.locator('.menu-i', { hasText: 'Planejar…' }).click(); await C.locator('#plj-lugar').click(); await w(800);
     ok(await C.locator('#ger-prev').count() === 1, '"Gerar um lugar…": a janela, com a prévia');
     await C.locator('#vila-tam button', { hasText: 'Vila' }).click(); await w(400);
     await C.locator('#ger-arredores button', { hasText: 'Nenhum' }).click(); await w(400);      // (lote 14, parte 14c: o lugar sozinho)

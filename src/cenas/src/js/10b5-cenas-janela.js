@@ -132,16 +132,19 @@ const CenasJanela = (() => {
     });
   }
   const carregar = url => new Promise(res => { const im = new Image(); im.decoding = 'async'; if (/^https?:/.test(url)) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
-  async function fazer(sc) {
+  async function fonteDe(sc) {
     const px = sc.px ? PixelMapa.planoDe(sc) : null; let fonte = null;
-    if (sc.px && !px) return null;      // (o plano que mora num arquivo ainda está chegando: fica para a próxima)
+    if (sc.px && !px) return undefined;      // (o plano que mora num arquivo ainda está chegando: fica para a próxima)
     if (px) {
       const area = px.W * px.H;
       if (area <= 12000) fonte = await peloAjudante(Object.assign({}, px, sc.tone ? { hora: sc.tone } : null));
       if (!fonte && area <= 1500) try { fonte = PixelMapa.desenhar(px); } catch (e) { fonte = null; }
       if (!fonte) fonte = resumido(px);
     } else if (sc.bg && sc.bg.asset && S.assets[sc.bg.asset]) fonte = await carregar(S.assets[sc.bg.asset].url);
-    const c = h('canvas', { width: MW, height: MH }); encaixar(c, fonte, sc);
+    return fonte;
+  }
+  async function fazer(sc) {
+    const fonte = await fonteDe(sc); if (fonte === undefined) return null; const c = h('canvas', { width: MW, height: MH }); encaixar(c, fonte, sc);
     try { return c.toDataURL('image/webp', 0.8); } catch (e) { return null; }
   }
   const por = (el, url) => { if (el.isConnected && url) el.style.backgroundImage = 'url(' + url + ')'; };
@@ -276,5 +279,7 @@ const CenasJanela = (() => {
     UI.modal({ title: 'Cenas', cls: 'cj-modal', body: corpo, actions: [{ label: 'Pastas…', keep: true, run: () => { K().organizarCenas(); } }, { label: 'Fechar' }] });
     pinta(); UI.kit.live(pinta);
   }
-  return { abrir, separar, lugarDe, nomeNovo, marcarEncontro, mover, BASES, _abertas: () => abertas, _mini: () => ({ prontas: prontas.size, fila: fila.length, ocupado, semAjudante }) };
+  // (lote 571) a mesma miniatura, num canvas de qualquer tamanho (a prévia do encontro)
+  async function foto(sc, W, H2) { const f = await fonteDe(sc), c = h('canvas', { width: W, height: H2 }); encaixar(c, f || null, sc); return c; }
+  return { foto, abrir, separar, lugarDe, nomeNovo, marcarEncontro, mover, BASES, _abertas: () => abertas, _mini: () => ({ prontas: prontas.size, fila: fila.length, ocupado, semAjudante }) };
 })();

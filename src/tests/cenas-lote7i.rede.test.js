@@ -36,7 +36,7 @@ const j = JSON.stringify;
 
     // ---------- o forte em ruínas ----------
     await C.locator('#sceneBtn').click(); await w(300);
-    await C.locator('.menu-i', { hasText: 'Gerar um lugar…' }).click(); await w(800);
+    await C.locator('.menu-i', { hasText: 'Planejar…' }).click(); await C.locator('#plj-lugar').click(); await w(800);
     await C.locator('#ger-lugar button', { hasText: 'Ruínas' }).click(); await w(700);
     await C.locator('#ger-arredores button', { hasText: 'Nenhum' }).click(); await w(500);      // (lote 14, parte 14c: o lugar sozinho)
     await C.locator('#rui-tipo button', { hasText: 'Forte em ruínas' }).click(); await w(500);

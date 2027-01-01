@@ -184,5 +184,6 @@ const CatacumbaJogo = (() => {
 
   /* ---- o que só o mestre vê no mapa: o nome do que tem em cada sala ---- */
   function desenhar(ctx, px, sc) { const C = sc.cat; if (!C || !isGM() || App.opt.catNomes === false) return; const c = sc.cell; ctx.save(); ctx.font = `600 ${12 * px}px "Pixelify Sans", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (const s of C.salas) { const l = []; if (s.ev && s.ev.st !== 2) l.push([B.GRUPO_EV[B.EV[s.ev.k].g][1], B.nomeEv(s.ev)]); if (s.pz && !s.pz.st) l.push(['#5fd4e6', B.PUZ[s.pz.k][0]]); l.forEach(([cor, t], n) => { const x = s.x * c + 4 * px, y = s.y * c + (10 + n * 17) * px; ctx.fillStyle = 'rgba(14,12,20,.78)'; ctx.fillRect(x - 2 * px, y - 8 * px, ctx.measureText(t).width + 18 * px, 16 * px); ctx.fillStyle = cor; ctx.fillRect(x + 1 * px, y - 4 * px, 8 * px, 8 * px); ctx.fillStyle = '#f4ede0'; ctx.fillText(t, x + 13 * px, y + 0.5 * px); }); } ctx.restore(); }
-  return { monta, dispara, rearma, desarma, comeca, avanca, desfaz, para, deNovo, escolhas, andaPer, sinal, salaPer, distPer, abrePorta, resolve, levaPara, grupo, naSala, olha, desenhar, glifos, muda, grava, heroi, salaEm };
+  const kit = { pincel, leva, texto, som, efeito, nomes };      // (lote 571) o encontro usa
+  return { kit, monta, dispara, rearma, desarma, comeca, avanca, desfaz, para, deNovo, escolhas, andaPer, sinal, salaPer, distPer, abrePorta, resolve, levaPara, grupo, naSala, olha, desenhar, glifos, muda, grava, heroi, salaEm };
 })();

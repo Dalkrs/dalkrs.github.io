@@ -252,6 +252,7 @@ const Nuvem = (() => {
     S.prefs = prefsDaqui();
     if (idx.prefs.barDefaults) S.prefs.barDefaults = idx.prefs.barDefaults;
     S.prefs.meusFx = idx.prefs.meusFx || [];               // (lote 426) os Meus efeitos
+    S.prefs.encInim = idx.prefs.encInim || null;           // (lote 571) os inimigos guardados
     S.prefs.modelos = idx.prefs.modelos;                   // (lote 7) os modelos do gerador de lugares
     S.prefs.relevo = idx.prefs.relevo || null;             // (lote 18) a tabela do relevo da mesa
     S.prefs.caudas = idx.prefs.caudas || null;             // (lote 482) quanto a zona cresce por cauda
@@ -513,7 +514,7 @@ const Nuvem = (() => {
          motivo — trocar de cena, sozinho, não regrava o índice (com o mestre em dois aparelhos, cada um numa cena,
          um ficaria regravando o que o outro acabou de gravar). */
       try { localStorage.setItem(chaveAtual(), S.current || ''); } catch (e) { /* sem armazenamento: vale a do índice */ }
-      const novo = { v: 1, ordem: S.order.filter(id => S.scenes[id]), atual: S.current, noAr: idx.noAr, tx: idx.noAr ? idx.tx : null, juntas: idx.noAr ? (idx.juntas || []).slice() : [], prefs: Object.assign({ barDefaults: S.prefs.barDefaults || null, modelos: Proj.normModelos(S.prefs.modelos), meusFx: Proj.normMeusFx(S.prefs.meusFx) }, S.prefs.relevo && typeof Relevo !== 'undefined' ? { relevo: Relevo.norm(S.prefs.relevo) } : {}, S.prefs.feridos ? { feridos: S.prefs.feridos } : {}, S.prefs.caudas ? { caudas: S.prefs.caudas } : {}, S.prefs.barrinhas ? { barrinhas: S.prefs.barrinhas } : {}, S.prefs.painelBarras === false ? { painelBarras: false } : {}, S.prefs.mana ? { mana: S.prefs.mana } : {}), pastas: Proj.normPastas(S.pastas) };
+      const novo = { v: 1, ordem: S.order.filter(id => S.scenes[id]), atual: S.current, noAr: idx.noAr, tx: idx.noAr ? idx.tx : null, juntas: idx.noAr ? (idx.juntas || []).slice() : [], prefs: Object.assign({ barDefaults: S.prefs.barDefaults || null, modelos: Proj.normModelos(S.prefs.modelos), meusFx: Proj.normMeusFx(S.prefs.meusFx) }, S.prefs.relevo && typeof Relevo !== 'undefined' ? { relevo: Relevo.norm(S.prefs.relevo) } : {}, S.prefs.feridos ? { feridos: S.prefs.feridos } : {}, S.prefs.caudas ? { caudas: S.prefs.caudas } : {}, S.prefs.barrinhas ? { barrinhas: S.prefs.barrinhas } : {}, S.prefs.painelBarras === false ? { painelBarras: false } : {}, S.prefs.mana ? { mana: S.prefs.mana } : {}, Array.isArray(S.prefs.encInim) && S.prefs.encInim.length ? { encInim: S.prefs.encInim.slice(-24) } : {}), pastas: Proj.normPastas(S.pastas) };
       const la = dadosMestre(INDICE);
       if (!la || !Proj.igual(Object.assign({}, la, { atual: null }), Object.assign({}, novo, { atual: null }))) escrever(INDICE, novo, 'mestre', true);
       arSujo = false;
@@ -650,6 +651,7 @@ const Nuvem = (() => {
     S.order = ordem;
     if (n.prefs.barDefaults) S.prefs.barDefaults = n.prefs.barDefaults;
     S.prefs.meusFx = n.prefs.meusFx || [];
+    S.prefs.encInim = n.prefs.encInim || null;
     S.prefs.modelos = n.prefs.modelos;
     S.prefs.relevo = n.prefs.relevo || null;
     S.prefs.caudas = n.prefs.caudas || null;

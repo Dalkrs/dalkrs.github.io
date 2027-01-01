@@ -37,7 +37,7 @@ const { ok, end } = checker();
 
     // ---------- o mapa de bairros ----------
     await C.locator('#sceneBtn').click(); await w(300);
-    await C.locator('.menu-i', { hasText: 'Gerar um lugar…' }).click(); await w(800);
+    await C.locator('.menu-i', { hasText: 'Planejar…' }).click(); await C.locator('#plj-lugar').click(); await w(800);
     await C.locator('#ger-lugar button', { hasText: 'Cidade' }).click(); await w(700);
     await C.locator('#cid-tam button', { hasText: 'Pequena' }).click(); await w(500);
     await C.locator('#cid-modo button', { hasText: 'Mapa de bairros' }).click(); await w(500);

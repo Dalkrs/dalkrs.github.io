@@ -698,6 +698,7 @@ const UI = (() => {
       andaresJuntos(sc),
       CidadeUI.temMapa(sc) || (gm && sc.gm && sc.gm.f && sc.gm.f.k === 'cidade') ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'cidadeBtn', title: gm ? 'A cidade inteira: ver, mudar e levar o grupo' : 'O que o grupo já conhece da cidade', onclick: () => (gm ? CidadeUI.abrir() : CidadeUI.mapa()) }, icon('map', 15), h('span', { text: gm ? 'A cidade' : 'Mapa da cidade' })) : null,      // (lote 535)
       gm && sc.cat ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'catBtn', title: 'As salas, as armadilhas e os eventos daqui', onclick: () => Pacotes.ger(() => CatacumbaUI.abrir()) }, icon('map', 15), h('span', { text: 'A catacumba' })) : null,      // (lote 570)
+      gm && EncontroJogo.encs(sc).some(e => e.st !== 2) ? h('button', { type: 'button', class: 'andar-b cdd-topo', id: 'encBtn', title: 'O encontro deste mapa: começar, conversar, reviravoltas', onclick: () => EncontroUI.vivo() }, icon('map', 15), h('span', { text: 'O encontro' })) : null,      // (lote 571)
       air,
       // (lote 83) a visão do mestre: Construção (mexe em tudo) ou Mestrando (só os tokens andam)
       gm && !Nuvem.jogador() ? visaoSeg() : null,
@@ -714,7 +715,7 @@ const UI = (() => {
   }
   /* (lote 560) A lista de cenas virou uma janela (10b5-cenas-janela.js): as miniaturas, e as abas que o site arruma sozinho.
      Aqui ficam os dois menus dela: o que cria uma cena e o que mexe na cena aberta. */
-  const itensCriar = () => [{ label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Gerar um lugar…', icon: 'house', run: () => Pacotes.ger(() => Gerador.abrir()) }, { label: 'Planejar uma cidade…', icon: 'map', run: () => CidadeUI.nova() }, { label: 'Planejar uma catacumba…', icon: 'map', run: () => Pacotes.ger(() => CatacumbaUI.nova()) }, { label: 'Planejar uma região…', icon: 'map', run: () => RegiaoUI.abrir() }, '-', { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }];
+  const itensCriar = () => [{ label: 'Nova cena', icon: 'plus', run: newSceneFlow }, { label: 'Planejar…', icon: 'map', run: () => Planejar.abrir() }, '-', { label: 'Nova cena de exemplo', icon: 'map', run: sampleScene }];
   const itensDesta = () => [{ head: Store.scene().name }, { label: 'Renomear', icon: 'edit', run: renameScene }, { label: 'Duplicar esta cena', icon: 'copy', run: duplicateScene },
     { label: 'Envelhecer esta cena…', icon: 'copy', run: () => Tempo.abrirEnvelhecer() },
     { label: 'O tempo passou…', icon: 'turns', run: () => Tempo.abrirPassou() },      // (lote 155)
@@ -3967,9 +3968,8 @@ const UI = (() => {
         isGM() && sc.px ? field('Bichos no mapa', seg('sc-bic', sc.px.bic || '', [['', 'Todos'], ['poucos', 'Poucos'], ['nenhum', 'Nenhum']], v => { const px = Object.assign({}, sc.px); if (v) px.bic = v; else delete px.bic; S({ px }, 'Bichos no mapa'); }), 'stack') : null,      // (lote 431)
         isGM() && sc.px ? toggle('sc-bichos', !!sc.bichosAndam, v => S({ bichosAndam: v ? true : undefined }, 'Os bichos andam'), 'Os bichos andam (passeiam e fogem dos tokens)') : null,
         // (lote 389) o Continuar o mapa abre a janela com a prévia (o lado, as diagonais, o tamanho, o bioma, o conteúdo, a névoa e as saídas da estrada)
-        isGM() && !sc.gm ? field('Uma região inteira', btn(sc.plano ? 'Abrir o plano da região…' : 'Planejar a região…', () => RegiaoUI.abrir(sc.plano ? { vivo: true } : {}), { id: 'sc-regiao', title: 'Monte uma mini campanha: lugares, grupos, chefes e biomas num mapa só' }), 'stack') : null,
-        isGM() ? field('Uma catacumba', btn(sc.cat ? 'Abrir a catacumba…' : 'Planejar a catacumba…', () => Pacotes.ger(() => CatacumbaUI.abrir()), { id: 'sc-catacumba', title: 'Monte um lugar debaixo da terra, com salas, armadilhas, enigmas e eventos' }), 'stack') : null,      // (lote 570)
-        isGM() ? field('Uma cidade inteira', btn(sc.gm ? 'Abrir a cidade…' : 'Planejar a cidade…', () => CidadeUI.abrir(), { id: 'sc-cidade', title: 'Monte uma cidade grande, bairro por bairro. O mapa aparece conforme o grupo anda' }), 'stack') : null,      // (lote 535)
+        // (lote 571) a porta única; o que já foi planejado aqui abre direto
+        isGM() ? field('Planejar', h('div', { class: 'row' }, btn('Planejar…', () => Planejar.abrir(), { id: 'sc-planejar', title: 'Encontro, lugar, catacumba, cidade ou região' }), sc.plano && !sc.gm ? btn('Abrir o plano da região…', () => RegiaoUI.abrir({ vivo: true }), { id: 'sc-regiao' }) : null, sc.cat ? btn('Abrir a catacumba…', () => Pacotes.ger(() => CatacumbaUI.abrir()), { id: 'sc-catacumba' }) : null, sc.gm ? btn('Abrir a cidade…', () => CidadeUI.abrir(), { id: 'sc-cidade' }) : null), 'stack') : null,
         isGM() && sc.px && !sc.px.src && !sc.gm ? field('Continuar o mapa', btn('Continuar o mapa…', () => Pacotes.ger(() => ContinuarUI.abrir()), { id: 'sc-continuar', title: 'Gera a natureza vizinha, mostra a prévia e emenda do lado que você escolher' }), 'stack') : null,
         isGM() && sc.px ? field(LugarJogo.tem(sc) ? 'O lugar' : 'Ruína', btn(LugarJogo.tem(sc) ? 'O que o lugar faz…' : 'O que a ruína faz…', () => RuinaJogo.abrir(), { id: 'sc-ruina', title: 'O piso que cede, a parede solta, subir no entulho e o que a água faz' }), 'stack') : null,      // (lote 497)
         // (lote 404) os telhados das casas abertas (somem quando um token de jogador entra): ligados por padrão
@@ -4238,6 +4238,7 @@ const UI = (() => {
       if (gm) {
         const allHidden = toks.every(t => t.hidden), allLocked = toks.every(t => t.locked);
         items.push({ label: 'Adicionar aos turnos', icon: 'turns', run: () => { Act.turnAdd(toks); openTab('turn'); } });
+        if (toks.length === 1 && !o.prop && !o.owner && !Fichas.deJogadorT(o)) items.push({ label: 'Guardar este inimigo…', icon: 'plus', run: () => EncontroUI.guardaInimigo(o.id) });      // (lote 571)
         items.push({ label: allHidden ? 'Entrar em cena por…' : 'Entrar ou sair de cena por…', icon: 'eye', run: () => Entradas.abrir(toks.map(t => t.id)) });      // (lote 470)
         { const l = toks.filter(t => !t.prop), e = l.length > 0 && l.every(t => t.esp === 1); if (l.length) items.push({ label: e ? 'Trazer para o mundo real' : 'Tornar espiritual', icon: 'eye', run: () => Store.tx(e ? 'Token do mundo real' : 'Token espiritual', () => l.forEach(t => Store.upd('tokens', t.id, { esp: e ? undefined : 1 }))) }); }      // (lote 479)
         items.push({ label: allHidden ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', icon: allHidden ? 'eye' : 'eyeOff', run: () => Store.tx(allHidden ? 'Mostrar token' : 'Ocultar token', () => toks.forEach(t => Store.upd('tokens', t.id, { hidden: !allHidden }))) });

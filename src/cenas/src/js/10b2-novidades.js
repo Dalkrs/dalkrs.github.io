@@ -37,7 +37,7 @@ const Novidades = (() => {
   function passos() {
     return [
       passo('Novidades no gerador de mapas', 'São 15 novidades. Eu abro cada tela e mostro onde fica. Você só lê e avança: nada muda nas cenas.', { next: 'Começar' }),
-      passo('Gerar um lugar…', 'Tudo começa aqui: no menu das cenas, "Gerar um lugar…". Na coluna da esquerda, os lugares. Dois são novos: Sob medida e Por exemplo.',
+      passo('Gerar um lugar…', 'Tudo começa aqui: no menu das cenas, "Planejar…" e depois Lugar. Na coluna da esquerda, os lugares. Dois são novos: Sob medida e Por exemplo.',
         { enter: () => abrir('sobmedida', 'lugar', '#ger-lugar'), target: rect('#ger-lugar'), side: 'right' }),
       passo('Sob medida', 'A ficha da casa: o terreno, o muro, o porte, as salas do térreo, os andares e os anexos do quintal (piscina, estufa, estábulo…).',
         { enter: () => abrir('sobmedida', 'lugar'), target: rect('#ger-bl-lugar'), side: 'left' }),
