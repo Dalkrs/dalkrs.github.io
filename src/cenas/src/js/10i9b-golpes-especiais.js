@@ -119,7 +119,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || Ruir.vivo(sc) || Bombardeio.tem(sc) || Destruicao.tem(sc) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.acu || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || Ruir.vivo(sc) || Bombardeio.tem(sc) || ArenaRegra.tem(sc) || Destruicao.tem(sc) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.acu || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;

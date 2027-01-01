@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const DIR = path.join(__dirname, 'src/js'), SAI = path.join(__dirname, '../../cenas/js');
 const TODOS = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
-const GER = /^10(c2-|c5-|c9-|d-vila|f\d?|f1b|f2z|f6c|f6d|f7a|fa-|fb-|fc-|g-interior|g-modelos|g-plantas2?|g2-|g2[bc]-|g4-arena|g7-|g9-|gc-|gca-|gcb-|gcc\d?-|gce-|gcf\d?-|gt-|gv-|gw-|h-gerador|h2-|h3-|h5a2-|h5b-|h6)/;
+const GER = /^10(c2-|c5-|c9-|d-vila|f\d?|f1b|f2z|f6c|f6d|f7a|fa-|fb-|fc-|g-interior|g-modelos|g-plantas2?|g2-|g2[bc]-|g4-arena|g7-|g9-|gc-|gca-|gcb-|gcc\d?[a-z]?-|gce-|gcf\d?-|gt-|gv-|gw-|h-gerador|h2-|h3-|h5a2-|h5b-|h6)/;
 const pedacoDe = f => (GER.test(f) ? 'gerador' : f < '06' ? 'base' : f < '07' ? 'arte' : f < '10' ? 'mapa' : f < '10c' ? 'telas' : f < '10i' ? 'jogo' : f < '10j' ? 'golpes' : 'inicio');
 const ORDEM = ['base', 'arte', 'mapa', 'telas', 'jogo', 'golpes', 'inicio'];      // a mesma ordem do nome dos arquivos
 const texto = f => fs.readFileSync(path.join(DIR, f), 'utf8');
@@ -15,7 +15,7 @@ const nomesDe = f => [...semComentario(texto(f)).matchAll(/^(?:const|let|functio
 
 const doGer = new Set(TODOS.filter(f => GER.test(f)).flatMap(nomesDe));
 // só rodam depois de RegiaoUI.abrir, que já esperou o gerador; o pincel pede o gerador ao entrar na ferramenta
-const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js', '10h5e-mundo-grande.js', '10h5f-cidade-ui.js', '10h5g-cidade-efeitos.js', '10h7-catacumba-base.js', '10j3-catacumba-ui.js', '10h8-encontro-base.js', '10j4-encontro-jogo.js', '10j3b-encontro-fx.js', '10j7-eventos-lugar.js', '10j8-ruina-plano.js', '10j5-encontro-ui.js', '10j6-planejar.js']);
+const DEPOIS = new Set(['10h5-regiao-gerar.js', '10h5a-regiao-obras.js', '10h5a3-regiao-efeitos.js', '10h5c-regiao-ui.js', '10gx-tempo.js', '10gy-trama.js', '10gs-temas.js', '10ga-povoar.js', '10zz-pixel-pincel.js', '10b2-novidades.js', '10h5d-regiao-viva.js', '10h5e-mundo-grande.js', '10h5f-cidade-ui.js', '10h5g-cidade-efeitos.js', '10h7-catacumba-base.js', '10j3-catacumba-ui.js', '10h8-encontro-base.js', '10j4-encontro-jogo.js', '10j3b-encontro-fx.js', '10j7-eventos-lugar.js', '10j8-ruina-plano.js', '10j9-boss-plano.js', '10j5-encontro-ui.js', '10j6-planejar.js']);
 function conferir() {
   const re = new RegExp('(?<![\\w$.\'"-])(' + [...doGer].join('|') + ')(?=[.(,;)}\\]])', 'g'), ruins = [];
   for (const f of TODOS) {
