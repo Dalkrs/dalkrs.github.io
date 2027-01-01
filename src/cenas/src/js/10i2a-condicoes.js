@@ -54,7 +54,7 @@ const Condic = (() => {
       case 'colado': return gente(sc, t).some(x => lado(x) === lado(t) && ate(sc, t, x, 1));
       case 'perto': return gente(sc, t).filter(x => lado(x) !== lado(t) && ate(sc, t, x, 2)).length >= (y.m || 3);
       case 'inv': return sc.tokens.some(x => x.inv && vivo(x) && donoDe(x, sc) === (t.char || t.id));
-      case 'caiu': return !!luta(sc) && nota().ca.includes(t.char || t.id);
+      case 'caiu': return !!luta(sc) && (nota().ca.includes(t.char || t.id) || (!!t.char && Fichas.caidas(t.char).length > 0));
       case 'noite': return /^(noite|breu)$/.test(sc.tone || '');
       case 'chuva': return /chuva|garoa|tempestade|furac/i.test((sc.weather && sc.weather.k) || '');
     }
@@ -73,7 +73,10 @@ const Condic = (() => {
       actions: [{ label: 'Cancelar' }, { label: 'Continuar', kind: 'primary', run: () => { setTimeout(() => segue(Object.assign({}, h0, { lv: [...on] })), 0); } }] });
     return true;
   }
-  const poe = (t, h0, o) => { const on = quais(t, h0.se, Object.assign({ lv: h0.lv }, o)); pend = { id: limpo(h0.hid || h0.id), tok: t.id, on, t: Date.now() }; return on; };
+  /* (lote 564) as condições que são da carta (última da mão, mesma região, outra carta caiu…) quem confere é TC.cartas. Antes, nelas, só a força,
+     o custo e puxar valiam: pôr condição, durar mais e acertar mais alguém não saíam */
+  const daCarta = (t, h0) => { const id = limpo(h0.hid || h0.id); if (!t.char || !h0.se.some(y => D().deCarta(y.s))) return []; const m = Fichas.cartas(t.char, PainelBarras.ctxRec()), x = m && Fichas.habilidades(t.char).find(y => y.id === id); return x && x.ct ? Fichas.ganhosDe(t.char, m.s, x, MaoCartas.invDe(t.char, m.s, id)).on.filter(i => D().deCarta((h0.se[i] || {}).s)) : []; };
+  const poe = (t, h0, o) => { const on = [...new Set(quais(t, h0.se, Object.assign({ lv: h0.lv }, o)).concat(daCarta(t, h0)))].sort(); pend = { id: limpo(h0.hid || h0.id), tok: t.id, on, t: Date.now() }; return on; };
   // a que não tem mira: as condições de quem usa, antes de a barra descer
   function prepara(t, h0, b) { pend = null; if (h0 && h0.se && h0.se.length) poe(t, h0, { sobra: b && h0.custo > 0 && b.v < 1e8 ? b.v - h0.custo : null }); }
   // o uso (Fichas.usoHab, a arma da carta) lê e gasta; null: ninguém preparou
@@ -85,8 +88,9 @@ const Condic = (() => {
     if (!sp0 || !l || !on || !on.length || !D()) return sp0; const sp = JSON.parse(JSON.stringify(sp0)), hostil = !!sp.d || (sp.c || []).some(c => c[3] === 'a');
     for (const i of on) {
       const y = l[i]; if (!y) continue;
-      if (y.k === 'tier' && !D().doAlvo(y.s) && (!carta || y.s === 'livre')) { if (sp.d) sp.d = soma(sp.d, y.n, 5); else if (sp.cu) sp.cu = soma(sp.cu, y.n, 5); }
+      if (y.k === 'tier' && !D().doAlvo(y.s) && (!carta || y.s === 'livre')) { if (sp.d) sp.d = soma(sp.d, y.n, 5); else if (sp.cu) sp.cu = soma(sp.cu, y.n, 5); if (window.TC.cartas) window.TC.cartas.forte(sp, y.n); }
       if (y.k === 'alvo') { if (sp.mx > 0) sp.mx += y.n; else if (sp.cad) sp.cad.n = soma(sp.cad.n, y.n, 12); else if (sp.m === 'alvo' && !sp.f && (hostil || sp.cu)) sp.cad = { n: y.n, d: 3, p: 0, q: hostil ? 'i' : 'a' }; }
+      if (y.k === 'cond' && COND_BY_ID[y.g] && sp.inv && !sp.inv.clone) { sp.inv.cd = (sp.inv.cd || []).filter(z => z[0] !== y.g).concat([[y.g, y.r || 0]]); continue; }      // (lote 564) a invocação já chega com ela
       if (y.k === 'cond' && COND_BY_ID[y.g]) { const em = sp.m === 'si' ? 's' : 'a', c = (sp.c = sp.c || []).find(z => z[0] === y.g && z[3] === em); if (c) { if (c[1] && y.r) c[1] = Math.max(c[1], y.r); } else sp.c.push([y.g, y.r, null, em]); }
       if (y.k === 'dura') { const m = n => (n > 0 ? soma(n, y.n, 20) : n); for (const c of sp.c || []) c[1] = m(c[1]); for (const k of ['z', 'inv', 'ex', 'tf']) if (sp[k] && sp[k].t) sp[k].t = m(sp[k].t); if (sp.sv && sp.sv.dur > 0) sp.sv.dur = m(sp.sv.dur); }
     }

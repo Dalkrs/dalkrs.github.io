@@ -627,6 +627,23 @@ function avisarMorte(id, antes, p) {
   if (!tinha && tem) Store.emit('morto', { tok: id });
   else if (tinha && !tem) Store.emit('reviveu', { tok: id });
 }
+/* (lote 564) a invocação de uma carta (ou habilidade) caiu no combate: fica anotada nos turnos, turn.ca = [[personagem, habilidade, token, combate, 's' se foi desconjurada de pé]].
+   É daí que as cartas leem a história ("se o Hedmund caiu"), e o último suspiro. Se ela se levanta, a nota sai */
+function quedasDeInvocacao(ops, inv) {
+  const sc = Store.scene(), out = []; if (!sc || !sc.turn || !sc.turn.on) return out;
+  for (const id of new Set((ops || []).filter(op => op.t === 'upd' && op.c === 'tokens' && op.p && 'bars' in op.p).map(op => op.id))) {
+    const t = Store.get('tokens', id); if (!t || !t.inv || !t.inv.h || !t.inv.pc) continue; const a = antesDoToken(inv, id, ['bars']), x = a && a.bars && barraDaVida(a.bars), y = barraDaVida(t.bars);
+    if (x && y && x.v > 0 !== y.v > 0) out.push([t, y.v <= 0]);
+  }
+  // a que foi embora de pé (o tempo acabou, ou o mestre a tirou): desconjurada. A que sai numa fusão não conta
+  for (const op of inv || []) if (op.t === 'add' && op.c === 'tokens' && op.v && op.v.inv && op.v.inv.h && op.v.inv.pc && !Store.get('tokens', op.v.id) && !Fichas.fundindo(op.v.id)) { const v = barraDaVida(op.v.bars); if (!v || v.v > 0) out.push([op.v, 's']); }
+  return out;
+}
+function anotarQuedas(ops, inv) {
+  const q = quedasDeInvocacao(ops, inv), sc = Store.scene(); if (!q.length) return; const cid = sc.turn.cid || 'cb'; let l = (sc.turn.ca || []).filter(x => x[3] === cid);
+  for (const [t, caiu] of q) { l = l.filter(x => x[2] !== t.id); if (caiu) l.push([t.inv.pc, t.inv.h, t.id, cid].concat(caiu === 's' ? ['s'] : [])); }
+  Store.scn({ turn: Object.assign({}, Store.scene().turn, { ca: l.slice(-30) }) });
+}
 Store.aoFechar(tx => {
   if (!acertaAqui()) return;
   const ids = [...new Set(tx.fwd.filter(op => op.t === 'upd' && op.c === 'tokens').map(op => op.id))];
@@ -652,6 +669,7 @@ Store.aoFechar(tx => {
   aplicarRegrasDoClone(regrasDoClone(tx.fwd, tx.inv));
   // (lote 9) o gêmeo de um Duplicado que caiu: o aviso (nada muda sozinho)
   for (const g of gemeosQueCairam(tx.fwd, tx.inv)) Store.emit('duplicado', Object.assign({ k: 'caiu' }, g));
+  anotarQuedas(tx.fwd, tx.inv);      // (lote 564)
   // (lote 20) o HP abaixo de zero: a sugestão do Ferido (nada muda sozinho)
   for (const f of feridosQuePioraram(tx.fwd, tx.inv)) Store.emit('ferido', f);
 });
@@ -683,6 +701,7 @@ Store.on('commit', e => {
   if (regrasDoClone(e.ops, e.inv).length) { const ops = e.ops, inv = e.inv; setTimeout(() => Store.tx('Clone', () => aplicarRegrasDoClone(regrasDoClone(ops, inv))), 0); }
   // (lote 9) o gêmeo que caiu pelo que chegou de fora (a ficha dele mudou nas Fichas)
   for (const g of gemeosQueCairam(e.ops, e.inv)) Store.emit('duplicado', Object.assign({ k: 'caiu' }, g));
+  if (quedasDeInvocacao(e.ops, e.inv).length) { const ops = e.ops, inv = e.inv; setTimeout(() => Store.tx('Invocação caiu', () => anotarQuedas(ops, inv)), 0); }      // (lote 564)
   for (const f of feridosQuePioraram(e.ops, e.inv)) Store.emit('ferido', f);          // (lote 20) o dano que veio de fora (a ficha, um jogador)
 });
 
@@ -1747,7 +1766,7 @@ const Act = {
         }
         // (lote 107) o que o painel de barras pôs no mapa: conta na vez de quem pôs (ou na volta da rodada) e some no fim
         for (const t of sc.tokens.slice()) {
-          if (!t.inv) continue;
+          if (!t.inv || t.inv.sf) continue;      // (lote 564) sf: a que fica até cair
           const anc = !!t.inv.at && tn.list.some(x => x.id === t.inv.at);
           if (!(anc ? tn.cur === t.inv.at : wrapped)) continue;
           if (t.inv.d - 1 <= 0) { Store.del('tokens', t.id); ended.push(t.name); }

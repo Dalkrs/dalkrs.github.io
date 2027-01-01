@@ -171,6 +171,7 @@ const Proj = (() => {
     });
     // (a vez de um token oculto não aponta para ninguém: os jogadores não ficam sabendo que há mais alguém na ordem)
     const o = { on: !!tn.on, cid: typeof tn.cid === 'string' ? tn.cid.slice(0, 30) : null, round: tn.round || 1, cur: list.some(e => e.id === tn.cur) ? tn.cur : null, list };
+    if (o.on && Array.isArray(tn.ca) && tn.ca.length) o.ca = tn.ca.filter(x => Array.isArray(x) && x.length > 3 && x.length < 6 && x.every(v => typeof v === 'string' && v.length < 61)).slice(-30).map(x => x.slice());      // (lote 564) as invocações que caíram
     if (o.on && tn.list.some(e => e.id === tn.cur && e.inv)) o.mestre = true;
     return o;
   }
@@ -418,13 +419,16 @@ const Proj = (() => {
     const vida = Array.isArray(v.bars) && v.bars[0] && v.bars[0].on ? clamp(Math.round(nu(v.bars[0].m)) || 0, 0, 999) : 0;      // (lote 382: era 40; a habilidade sobe a Vida pelos graus)
     base.bars = barDefaults().map((b, j) => (j === 0 && vida > 0 ? Object.assign({}, b, { v: vida, m: vida, on: true }) : Object.assign({}, b, { on: false })));
     return { t: 'add', c: 'tokens', v: Object.assign(base, { id: v.id, color: cor(v.color, base.color), size: tam, owner: quem, barVis: vida > 0 ? 'bar' : 'none',
-      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null, de.char && typeof v.inv.h === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v.inv.h) ? { h: v.inv.h, pc: de.char } : null) },
+      inv: Object.assign({ d: Math.round(num(v.inv.d, 1, 20, 3)), at: typeof v.inv.at === 'string' && sc.turn.list.some(e => e.id === v.inv.at) ? v.inv.at : null, de: de.id }, nu(v.inv.dn) > 0 ? { dn: clamp(Math.round(nu(v.inv.dn)), 1, 5) } : null, de.char && typeof v.inv.h === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v.inv.h) ? { h: v.inv.h, pc: de.char } : null, v.inv.sf ? { sf: 1 } : null) },
+      condsDaInvocacao(v),
       // (lote 382) a imagem do boneco: o jogador manda o endereço (só do Storage da mesa); aqui ela vira a imagem da cena
       imgDaInvocacao(v), TC.ferimentos.limpo(v.res) ? { res: v.res } : null, typeof v.notes === 'string' && (/^Ataque: Dano tier [IV]+$/.test(v.notes) || /^(Ataques|Atributos): [^<>]{1,400}$/.test(v.notes)) ? { notes: v.notes.slice(0, 400) } : null,
       // (lote 412) os atributos próprios e os ataques da invocação (a limpeza da cena confere o resto)
       v.atr && ehObj(v.atr) ? { atr: Object.fromEntries(['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'].filter(k => nu(v.atr[k]) > 0).map(k => [k, clamp(Math.round(nu(v.atr[k])), 1, 99999)])) } : null,
       Array.isArray(v.atk) ? { atk: v.atk.slice(0, 4) } : null, ehObj(v.ch) && ChaoAberto.limpa(v.ch) ? { ch: Object.assign(ChaoAberto.limpa(v.ch), { nt: Date.now() }) } : null, Array.isArray(v.acoes) && window.TC && TC.habilidades && TC.habilidades.normAcoes ? { acoes: TC.habilidades.normAcoes(v.acoes) } : null, v.kit && kitLimpo(v.kit) ? { kit: Object.assign(kitLimpo(v.kit), { l: [] }) } : null) };
   }
+  // (lote 564) a invocação que já chega com uma condição (a fúria do Kamagoto)
+  function condsDaInvocacao(v) { const l = (Array.isArray(v.conds) ? v.conds : []).filter(c => typeof c === 'string' && COND_BY_ID[c]).slice(0, 4); if (!l.length) return null; const cinfo = {}; for (const c of l) { const d = ehObj(v.cinfo) && ehObj(v.cinfo[c]) ? Math.round(nu(v.cinfo[c].d)) : 0; if (d > 0) cinfo[c] = { d: Math.min(20, d), d0: Math.min(20, d) }; } return { conds: l, cinfo }; }
   const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
   function imgDaInvocacao(v) {
     if (typeof v.imgUrl !== 'string' || !IMG_MESA.test(v.imgUrl) || typeof Assets === 'undefined') return null;

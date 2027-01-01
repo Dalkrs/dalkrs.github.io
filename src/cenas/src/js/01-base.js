@@ -1468,7 +1468,7 @@ function normalizeScene(sc) {
     if (t.inv && typeof t.inv === 'object' && !Array.isArray(t.inv) && !t.char && !t.prop) {
       const idv = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v) ? v : null);
       const dn = clamp(Math.round(Number(t.inv.dn)) || 0, 0, 5);      // (lote 301) o dano da invocação (tier)
-      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null, idv(t.inv.h) && idv(t.inv.pc) ? { h: t.inv.h, pc: t.inv.pc } : null);      // (lote 507: h e pc, de qual habilidade veio)
+      t.inv = Object.assign({ d: clamp(Math.round(Number(t.inv.d)) || 1, 1, 20), at: idv(t.inv.at), de: idv(t.inv.de) }, dn ? { dn } : null, idv(t.inv.h) && idv(t.inv.pc) ? { h: t.inv.h, pc: t.inv.pc } : null, t.inv.sf ? { sf: 1 } : null);      // (lote 507: h e pc, de qual habilidade veio)
     } else delete t.inv;
     // (lote 199) a ilusão do Feiticeiro: o id do token que a vê. Ela só aparece para o mestre e para o dono desse token.
     if (typeof t.il === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(t.il) && !t.char && !t.prop) { /* fica */ } else delete t.il;

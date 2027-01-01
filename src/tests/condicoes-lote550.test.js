@@ -1,7 +1,7 @@
 // Lote 550: "Fica melhor se…", uma lista só (tc/condicoes.js) para cartas, habilidades e itens. Sem navegador.
 global.window = undefined; const D = require('../../tc/condicoes.js'), C = require('../../tc/cartas.js'), H = require('../../tc/habilidades.js'), A = require('../../tc/arsenal.js'); let n = 0, ruim = 0;
 const ok = (v, t) => { n++; if (!v) { ruim++; console.log('FALHOU', t); } };
-for (const [k] of D.SES) for (const T of ['carta', 'hab', 'item']) { const y = D.linha({ s: k, k: T === 'item' ? 'so' : 'tier', n: 2, q: 'ele mentiu', txt: 'x' }, T); if (!D.ses(T).some(z => z[0] === k)) ok(!y, k + ' não serve a ' + T); else ok(y && !/undefined|null/.test(D.texto(y)), k + ' ' + T + ': ' + (y && D.texto(y))); }
+for (const [k] of D.SES) for (const T of ['carta', 'hab', 'item']) { const y = D.linha({ s: k, k: T === 'item' ? 'so' : 'tier', n: 2, q: 'ele mentiu', txt: 'x', l: [{ m: 'hb_x', n: 'Hedmund' }] }, T); if (!D.ses(T).some(z => z[0] === k)) ok(!y, k + ' não serve a ' + T); else ok(y && !/undefined|null/.test(D.texto(y)), k + ' ' + T + ': ' + (y && D.texto(y))); }
 ok(D.norm([{ s: 'ultima', k: 'tier', n: 1 }, { s: 'inv', k: 'puxa', n: 1 }, { s: 'equip', k: 'custo', n: 2 }], 'carta').length === 3, 'as de antes continuam iguais');
 ok(D.linha({ s: 'alvob', k: 'custo', n: 1 }, 'carta').k === 'tier', 'o custo não depende do alvo'); ok(!D.linha({ s: 'noite', k: 'cond' }, 'hab') && !D.linha({ s: 'livre', k: 'tier' }, 'hab') && !D.linha({ s: 'noite', k: 'txt' }, 'hab'), 'pela metade não vale'); ok(D.linha({ s: 'alvoc', c: '"><b', k: 'tier' }, 'hab').c === undefined, 'nada estranho entra');
 // a habilidade

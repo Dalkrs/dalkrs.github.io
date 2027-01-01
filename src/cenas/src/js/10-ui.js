@@ -2620,7 +2620,7 @@ const UI = (() => {
       h('span', { class: 'tk-lado-r', text: 'Lado' }),
       seg('tk-lado', t.lado || '', [['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro'], ['', 'Automático' + (ladoAuto ? ' (' + ladoAuto + ')' : '')]], v => U({ lado: v || null }, 'Lado do token'))) : null;
     // (lote 301) a invocação: quantos turnos faltam e o ataque dela (o tier que a habilidade deu, pelo grau)
-    const invRow = t.inv ? h('p', { class: 'note tk-inv', text: 'Invocação · some em ' + t.inv.d + (t.inv.d === 1 ? ' turno' : ' turnos') + (t.inv.dn ? ' · Ataque: Dano tier ' + ['', 'I', 'II', 'III', 'IV', 'V'][t.inv.dn] : '') }) : null;
+    const invRow = t.inv ? h('p', { class: 'note tk-inv', text: 'Invocação · ' + (t.inv.sf ? 'fica até cair' : 'some em ' + t.inv.d + (t.inv.d === 1 ? ' turno' : ' turnos')) + (t.inv.dn ? ' · Ataque: Dano tier ' + ['', 'I', 'II', 'III', 'IV', 'V'][t.inv.dn] : '') }) : null;
     return [head, ladoRow, invRow,
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
