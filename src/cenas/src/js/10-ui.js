@@ -4301,7 +4301,8 @@ const UI = (() => {
         items.push({ label: 'Destruir o cenário…', icon: 'area', key: 'Shift+X', run: () => Arremesso.abrir() });      // (lote 441)
         for (const q of RuinaJogo.menu(sc, p.x, p.y)) items.push(q);      // (lote 497) o piso que cede e a parede solta
         items.push({ label: 'Bombardear…', icon: 'fx', run: () => Bombardeio.abrir() });      // (lote 578)
-        for (const q of Ruir.menu(sc, p.x, p.y)) items.push(q);      // (lote 577) o prédio que desaba
+        for (const q of Ruir.menu(sc, p.x, p.y)) items.push(q);
+        if (gm && sc.px) items.push({ label: 'Arruinar…', icon: 'area', run: () => RuinaPlano.abrir({ modo: 'aqui' }) });      // (lotes 577 e 580) o prédio que desaba; arruinar
         items.push({ label: 'Pincel da destruição', icon: 'fx', key: 'Shift+D', run: () => Pincel.abrir() });      // (lote 531)
         items.push({ label: 'Lançar um efeito…', icon: 'fx', key: 'Shift+E', run: () => EfeitosMestre.abrir() });      // (lote 436)
         items.push({ label: 'Explosões e bombas…', icon: 'fx', run: () => EfeitosMestre.abrir('b') });      // (lote 498)

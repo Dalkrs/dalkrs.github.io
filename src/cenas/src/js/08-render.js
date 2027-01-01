@@ -2323,7 +2323,7 @@ const Render = (() => {
     if (typeof PixelPincel !== 'undefined') PixelPincel.desenhar(ctx, sc);      // (lote 314) a casa sendo desenhada
     Empurrao.desenhar(ctx, px, sc); GolpeEsp.desenharMira(ctx, px, sc);
     Arremesso.desenhar(ctx, px, sc);      // (lote 441)
-    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); Pincel.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc); Ruir.desenhar(ctx, px, sc); Bombardeio.desenhar(ctx, px, sc); CatacumbaJogo.desenhar(ctx, px, sc); EncontroJogo.desenhar(ctx, px, sc);      // (lote 436)
+    Portais.desenhar(ctx, px, sc); Mundo.desenharMira(ctx, px, sc); EfeitosMestre.desenhar(ctx, px, sc); Pincel.desenhar(ctx, px, sc); RuinaJogo.desenhar(ctx, px, sc); Ruir.desenhar(ctx, px, sc); RuinaPlano.desenhar(ctx, px, sc); Bombardeio.desenhar(ctx, px, sc); CatacumbaJogo.desenhar(ctx, px, sc); EncontroJogo.desenhar(ctx, px, sc);      // (lote 436)
     Vento.desenhar(ctx, px, sc);      // (lote 542)
     if (typeof HabAcao !== 'undefined') HabAcao.desenhar(ctx, px, sc);      // (lote 185) a mira de uma habilidade
     if (typeof Ataque !== 'undefined') Ataque.desenhar(ctx, px, sc);        // (lote 318) a mira do ataque, o pente, os textos
