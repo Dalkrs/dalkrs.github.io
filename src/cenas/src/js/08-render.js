@@ -139,6 +139,8 @@ const Render = (() => {
     for (const l of sc.lights || []) if (l.on && l.dim > 0) L.push({ k: l.id, x: l.x, y: l.y, R: sc.cell * 0.3, br: (l.bright || l.dim * 0.5) * sc.cell, dim: l.dim * sc.cell, c: l.c || '#ffd98a', fogo: false, fl: !!l.fl });
     const cv = sc.px ? PixelMapa.canvasDe(sc) : null, f = cv && cv._fx;
     if (f && f.luzes) { const kk = sc.cols * sc.cell / cv.width; for (const [x, y] of f.luzes.slice(0, 120)) L.push({ k: 'px' + x + ',' + y, x: x * kk, y: y * kk, R: sc.cell * 0.25, br: sc.cell * 1.6, dim: sc.cell * 4, c: '#ffd98a', fogo: false, fl: true }); }
+    // (lote 572) o relógio do perigo: as chamas encolhem e tremem mais
+    { const a = CatacumbaJogo.penumbra(sc); if (a > 0.01) for (const l of L) { const m = 1 - a * 0.085; l.br *= m; l.dim *= m; if (a > 2) l.fl = true; } }
     return L.slice(0, 160);
   }
   function luzViva(c, sc, t, fase, vo) {
@@ -2294,6 +2296,7 @@ const Render = (() => {
     try { Espiritual.desenhar(ctx, sc, { layer, emPixel: fn => emPixel(sc, () => fn(ctx), px, 16), corpo: (c, k) => { if (k.prop) { drawProp(c, k, sc, px, App.anim ? performance.now() / 1000 : 1.3); return; } if (k.vivo) Vivo.atras(c, k, sc, px); if (k.vivo && Vivo.semCorpo(k)) return; Roupas.atras(c, k, sc, px); drawTokenBody(c, k, sc, px); Roupas.frente(c, k, sc, px); }, topo: (c, k) => { if (!k.prop && !Entradas.oculto(k)) drawTokenTop(c, k, sc, px); } }); } catch (e) { console.warn(e); }      // (lote 475) o avesso, antes da névoa
     // Névoa
     if (vo.fog) ctx.drawImage(vo.fog, 0, 0, vo.w, vo.h);
+    if (CatacumbaJogo.penumbra(sc) > 0.01) emPixel(sc, () => CatacumbaJogo.escurece(ctx, sc), px, 16);      // (lote 572)
     // (lote 406) os olhos no escuro: por cima da escuridão e da névoa, para todos (menos os ocultos); somem quando uma luz chega
     { const olhos = sc.tokens.filter(tk => tk.prop === 'olhosEscuro' && (gm || !tk.hidden));
       if (olhos.length) { const L = fontesDeLuz(sc, gm); for (const tk of olhos) { const [x, y, R] = tokC(tk, sc); if (!naVista(x, y, R * 2) || L.some(l => Math.hypot(x - l.x, y - l.y) < l.dim * 0.8)) continue; ctx.save(); ctx.globalAlpha = tk.hidden ? 0.5 : 1; ctx.translate(x, y); Props.P.olhosEscuro.draw(ctx, R, tk, hashStr(tk.id) % 7, 0, tk); ctx.restore(); } } }

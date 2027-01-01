@@ -16,7 +16,7 @@
    --------------------------------------------------------------- */
 const Proj = (() => {
   const COLS = ['tokens', 'shapes', 'walls', 'lights', 'effects', 'fogOps'];
-  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'bbs', 'tors', 'me', 'plano', 'rv', 'pas'];      // (lote 454: gp, o golpe especial que está acontecendo)
+  const VIVO = ['tokens', 'effects', 'turn', 'targets', 'gps', 'doms', 'quedas', 'por', 'bbs', 'tors', 'me', 'plano', 'rv', 'pas', 'amb'];      // (lote 454: gp, o golpe especial que está acontecendo)
   const FORA = ['explored', 'imgs', 'ack', 'pings'];                 // nunca são campos da cena
   const FORMAS = ['free', 'line', 'rect', 'ell', 'poly', 'text'];
   const FX_FORMAS = FX.FORMAS.map(f => f[0]);
@@ -200,6 +200,7 @@ const Proj = (() => {
     const v = {
       id: sc.id, tokens,
       me: Mundo.publico(sc),
+      amb: sc.amb || 0,                                                 // (lote 572) o lugar que escurece (o relógio do perigo; as fatias ficam com o mestre)
       pas: sc.pas || null,                                              // (lote 492) o que passa pela tela (a sombra, a manada, o texto)
       rv: sc.rv || null,                                                // (lote 489) onde o mapa da região já se revelou (na parte leve: cada passo manda só a diferença)
       effects: sc.effects.filter(e => !e.gm && !(e.veu && !Espiritual.aberto(e, sc)) && !(e.token && fora.has(e.token))).map(e => {

@@ -155,7 +155,9 @@ const CatacumbaBase = (() => {
       return q; });
     o.arm = (Array.isArray(P.arm) ? P.arm : []).filter(a => a && ARM[a.k] && num(a.x) && num(a.y)).slice(0, 60).map(a => Object.assign({ id: id0(a.id) || id(), k: a.k, x: N(a.x, 0, W, 1), y: N(a.y, 0, H, 1) }, a.st ? { st: 1 } : null, a.tk ? { tk: id0(a.tk) } : null));
     if (Array.isArray(P.ch)) o.ch = P.ch.filter(z => Array.isArray(z) && id0(z[0]) && liga(z[1]) != null).slice(0, 20).map(z => [z[0], z[1]]);
-    if (P.per && PER[P.per.k]) o.per = Object.assign({ k: P.per.k, nm: txt(P.per.nm, 40) || PER[P.per.k][0], s: sala(P.per.s) || 0 }, P.per.tk ? { tk: id0(P.per.tk) } : null, P.per.off ? { off: 1 } : null); return o;
+    if (P.per && PER[P.per.k]) o.per = Object.assign({ k: P.per.k, nm: txt(P.per.nm, 40) || PER[P.per.k][0], s: sala(P.per.s) || 0 }, P.per.tk ? { tk: id0(P.per.tk) } : null, P.per.off ? { off: 1 } : null);
+    if (P.rel && typeof P.rel === 'object') o.rel = { n: N(P.rel.n, 0, 6, 0), vi: (Array.isArray(P.rel.vi) ? P.rel.vi : []).filter(v => sala(v) != null).slice(0, 40) };      // (lote 572) o relógio do perigo
+    return o;
   }
   const limpaCena = limpa;
   return { TIPOS, PAPEIS, PORTAS, ARM, PUZ, EV, GRUPO_EV, PER, GLIFO, TAM, FOLGA, id, cabe, nomeSala, nomeLiga, nomeEv, alcanca, entrada, passos, confere, novoPuzzle, pista, resposta, LADO, mapaDe, sorteia, perigos, limpa, limpaCena, menor, PODE_PZ };
