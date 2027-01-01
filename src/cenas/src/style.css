@@ -2345,7 +2345,7 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .esc-vis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .esc-vis .mt-carta b { font-size: 12.5px; } #escCuida .esc-dano b { font-size: 22px; min-width: 40px; text-align: center; }
 
 /* (lote 531) o pincel da destruição (Shift+D) */
-.pin { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 38; display: grid; gap: 8px; box-sizing: border-box; width: min(1000px, calc(100% - 24px)); padding: 10px 14px; background: #17131d; border: 2px solid rgba(255,207,106,.5); border-radius: 8px; color: #f4ede0; }
+.pin { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 38; display: grid; gap: 8px; box-sizing: border-box; width: min(1180px, calc(100% - 24px)); padding: 10px 14px; background: #17131d; border: 2px solid rgba(255,207,106,.5); border-radius: 8px; color: #f4ede0; }
 .pin-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .pin-vao { flex: 1 1 12px; } .pin-r { font-size: 15px; font-weight: 600; } .pin-n { margin: 6px 0; font-size: 16px; }
 .pin .ge-b { min-height: 40px; padding: 4px 14px; } .pin select { min-height: 40px; font-size: 15px; width: auto; }
 .pin-ts { display: flex; gap: 5px; }

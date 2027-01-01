@@ -1184,6 +1184,7 @@ const Render = (() => {
     ctx.save();
     ctx.lineCap = 'round';
     for (const w of sc.walls) {
+      if (w.mrc && !active) continue;      // (lote 569) o muro do pincel: a pedra já aparece
       if (w.lado) { ctx.save(); ctx.globalAlpha = 0.9; ctx.strokeStyle = w.lado === 'e' ? '#8fd8ff' : '#ff9ac8'; ctx.lineWidth = 10 * px; ctx.setLineDash([3 * px, 8 * px]); ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); ctx.restore(); }      // (lote 481) a parede que só existe de um lado
       const sel = selHas('walls', w.id), door = w.k === 'door';
       ctx.globalAlpha = active || sel ? 1 : 0.5;

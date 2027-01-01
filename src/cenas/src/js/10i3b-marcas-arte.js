@@ -276,6 +276,7 @@ const MarcasArte = (() => {
   const tem = m => m === 'cenario' || m === 'erguido' || !!PINTA[m];
   function desenhar(c, s, sc) {
     if (s.m === 'cenario' && !(s.arv && s.arv.length) && !(s.ent && s.ent.length)) return;
+    if (s.m === 'teto' && idade(s) < 480) return;      // (lote 569) as pedras ainda estão caindo
     const a = pronta(s, sc); if (!a) return;
     const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(a.cv, a.X0 / a.k, a.Y0 / a.k, a.cv.width / a.k, a.cv.height / a.k); c.imageSmoothingEnabled = sm;
   }

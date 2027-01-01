@@ -42,14 +42,14 @@ const Relevo = (() => {
   // a altura do chão num ponto, em quadrados (a área de terreno de cima manda; sem área, 0)
   function alturaEm(sc, x, y) {
     const s = Combate.terrainAt(sc, x, y);
-    return s ? (Number(s.ter.h) || 0) / unidade(sc) : 0;
+    return s ? (Number(s.ter.h) || 0) / unidade(sc) : Destruicao.altura(sc, x, y);      // (lote 569) a plataforma e o chão afundado do pincel
   }
   // a altura em que o token está (pelo centro), em quadrados
   function alturaDoToken(t, sc) {
     const s = Combate.terrainOf(t, sc);
-    return s ? (Number(s.ter.h) || 0) / unidade(sc) : 0;
+    return s ? (Number(s.ter.h) || 0) / unidade(sc) : Destruicao.altura(sc, ...tokC(t, sc));
   }
-  const temRelevo = sc => !!sc && Array.isArray(sc.shapes) && sc.shapes.some(s => isTer(s) && shapeShown(s) && Number(s.ter.h));
+  const temRelevo = sc => !!sc && Array.isArray(sc.shapes) && (sc.shapes.some(s => isTer(s) && shapeShown(s) && Number(s.ter.h)) || Destruicao.temAltura(sc));
 
   /* O que o caminho reto (ou a linha quebrada, pts = [x0, y0, x1, y1, …]) atravessa: soma das subidas e das descidas,
      o maior degrau de subida e o de descida (em quadrados). Amostra a cada quarto de quadrado. */
