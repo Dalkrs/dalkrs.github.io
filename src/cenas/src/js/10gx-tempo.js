@@ -306,7 +306,7 @@ const Tempo = (() => {
       return false;
     } }] });
   }
-  async function envelhecer(id, o, nome) {
+  async function envelhecer(id, o, nome, quieto) {
     const src = Store.S.scenes[id];
     const sc = clone(src);
     sc.id = uid('cena'); sc.name = (nome || src.name + ' — anos depois').trim().slice(0, 80); sc.explored = {}; delete sc.sample; delete sc.trama;
@@ -314,8 +314,15 @@ const Tempo = (() => {
     Store.addScene(sc);
     const mae = UI.maeDaCena(id); if (mae) UI.colocarCena(sc.id, 'm:' + mae);      // (fica na mesma família da original)
     Persist.scene(sc.id);
-    UI.toast(`"${sc.name}" criada. ${txt}`, { long: true });
+    if (!quieto) UI.toast(`"${sc.name}" criada. ${txt}`, { long: true });
     return sc;
+  }
+  /* (lote 575) vários lugares de uma vez (Preparar → Time Skip): { ids, nivel, anos }. Uma cópia de cada, uma por vez; a cópia e a
+     original ficam como o mesmo lugar (a lembrança dos eventos vale nas duas). As originais não mudam. */
+  async function varios(o) {
+    const ids = (Array.isArray(o.ids) ? o.ids : []).filter(id => Store.S.scenes[id]).slice(0, 12), nivel = NIVEIS.some(n => n[0] === o.nivel && n[0] !== 'novo') ? o.nivel : 'abandonado', anos = String(o.anos || 'anos').slice(0, 20), feitas = []; if (!isGM() || !ids.length) return feitas;
+    for (const id of ids) { UI.toast(`Envelhecendo ${feitas.length + 1} de ${ids.length}…`, { key: 'velhos', long: true }); await new Promise(r => setTimeout(r, 30)); try { const sc = await envelhecer(id, limpa({ nivel, evento: 'nada' }), Store.S.scenes[id].name + ' — ' + anos + ' depois', true); sc.evs = Object.assign({}, sc.evs, { l: [], mz: id }); delete sc.encs; normalizeScene(sc); Persist.scene(sc.id); feitas.push(sc.id); } catch (e) { console.error(e); } }
+    UI.toast(feitas.length === ids.length ? `${feitas.length === 1 ? '1 lugar envelhecido' : feitas.length + ' lugares envelhecidos'}. As cenas antigas continuam iguais.` : `${feitas.length} de ${ids.length} prontos. Os outros não deram certo.`, { key: 'velhos', long: true }); return feitas;
   }
   /* ---------------- (lote 155) "O tempo passou…": a cena muda nela mesma, entre uma sessão e outra ----------------
      quanto: dias, semanas, meses, anos. O que muda (cada um, uma chave):
@@ -425,5 +432,5 @@ const Tempo = (() => {
       return false;
     } }] });
   }
-  return { QUANTOS, passou, abrirPassou, mascaraDe, NIVEIS, EVENTOS, prefs, vale, liga, aplicar, controles, resumoBloco, previa, abrirEnvelhecer, envelhecer, planejar, doPlano, daCena };
+  return { QUANTOS, passou, abrirPassou, mascaraDe, NIVEIS, EVENTOS, prefs, vale, liga, aplicar, controles, resumoBloco, previa, abrirEnvelhecer, envelhecer, varios, planejar, doPlano, daCena };
 })();

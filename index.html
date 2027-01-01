@@ -951,8 +951,8 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/rules.js?v=50"></script>
 <script src="tc/tc.js?v=79"></script>
 <script src="tc/busca.js?v=3"></script>
-<script src="tc/calendario.js?v=2"></script>
-<script src="tc/guia.js?v=64"></script>
+<script src="tc/calendario.js?v=3"></script>
+<script src="tc/guia.js?v=65"></script>
 <script src="tc/notas.js?v=12"></script>
 <script src="tc/dom.js?v=3"></script>
 <script src="tc/escudo.js?v=7"></script>
@@ -975,14 +975,15 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 <script src="tc/lembretes.js?v=9"></script>
 <script src="tc/bonus.js?v=2"></script>
 <script src="tc/pedidos.js?v=1"></script>
-<script src="tc/rapida.js?v=8"></script>
+<script src="tc/timeskip.js?v=1"></script>
+<script src="tc/rapida.js?v=9"></script>
 <script src="tc/terror.js?v=9"></script>
 <script src="tc/sustos.js?v=2"></script>
 <script>
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2027.01.01-12';
+  const VERSAO = '2027.01.01-13';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -995,6 +996,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     // (lote 36) o Bestiário do clã: o livro aberto, com três arranhões de garra na página
     livro: '<path d="M3 5.5c3-1.2 6-1.2 9 .8 3-2 6-2 9-.8V19c-3-1.2-6-1.2-9 .8-3-2-6-2-9-.8z"/><path d="M12 6.3v13.5"/><path d="M5.6 11.2l3.4-3M5.8 14.4l3.6-3.4M6.4 17.2l3-2.8"/>',
     veiculos: '<path d="M3 15h18l-2 4H5zM6 15l2-6h8l2 6M9 9V6h6v3"/><circle cx="8" cy="19" r="1.4"/><circle cx="16" cy="19" r="1.4"/>',   // (lote 233)
+    timeskip: '<path d="M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4"/>',      // (lote 575) a ampulheta
     arsenal: '<path d="M14 3l7 0 0 3-9 9-3-3z"/><path d="M6 11l7 7M9 15l-5 5"/>',      // (lote 532) a espada
     habilidades: '<path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3.1L7 19l1.4-6.2L4 9l5.8-.7z"/>',   // (lote 228) a estrela da Oficina de habilidades
     oficina: '<path d="M14.5 5.5a3.5 3.5 0 0 0 4.6 4.6l1.4 1.4-9 9a2 2 0 0 1-2.8-2.8l9-9z"/><path d="M5 3v4M3 5h4M19 15v4M17 17h4"/>',
@@ -1063,6 +1065,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     { id: 'habilidades', nome: 'Habilidades', src: 'fichas/?habilidades', dados: true, grupo: 'preparar', soMestre: true, permissao: 'fichas' },
     // (lote 29) o Bestiário: os inimigos do mestre, prontos para puxar para a cena (só quem mestra)
     { id: 'arsenal', nome: 'Arsenal', src: 'fichas/?arsenal', dados: true, grupo: 'preparar', soMestre: true, permissao: 'fichas' },          // (lote 532) os equipamentos de todos e a Forja
+    { id: 'timeskip', nome: 'Time Skip', src: 'timeskip/', dados: true, grupo: 'preparar', soMestre: true, permissao: 'escudo' },          // (lote 575) os planos do mundo, o salto no tempo e a Genealogia
     { id: 'bestiario', nome: 'Bestiário', src: 'bestiario/', dados: true, grupo: 'preparar', soMestre: true },
     { id: 'itens', nome: 'Itens', src: 'itens/', dados: true, grupo: 'preparar', soMestre: true },          // (lote 29) o catálogo, as lojas e as receitas
     // (lote 27) a administração do site inteiro (as contas, as mesas, o cadastro): só quem está em public.admins a vê

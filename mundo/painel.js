@@ -476,6 +476,13 @@
     if (d == null || !mesmoMapa(idMapa)) return;
     App.mudar('ir para a data', m => { if (m.cal.dia === d) return false; m.cal.dia = d; m.cal.tempo = 0; });
   }
+  // (lote 575) o salto pedido na aba Time Skip: { a, m (de 0), d }. Só a data muda, num passo de Desfazer
+  function saltarPara(x) {
+    if (!App.podeEditar()) { App.toast('Só quem mestra o mapa muda a data.'); return; }
+    const c = App.mapa.cal, ms = c.meses[x.m]; if (!ms || !Number.isFinite(x.a) || !Number.isFinite(x.d)) return;
+    let antes = 0; for (let i = 0; i < x.m; i++) antes += c.meses[i].dias; const dia = (x.a - c.ano0) * N().diasNoAno(c) + antes + Math.max(1, Math.min(ms.dias, x.d)) - 1; if (dia < 0 || dia === c.dia) return;
+    App.mudar('salto no tempo', m => { m.cal.dia = dia; m.cal.tempo = 0; }); abrirAba('hoje'); avisoDesfazer('O mundo agora está em ' + dataTxt(App.mapa, dia) + '.');
+  }
   // Escolher um dia do calendário (dia, mês e ano) e devolver o contador de dias do mundo.
   function escolherData(titulo, dia, o = {}) {
     const cal = App.mapa.cal, d = N().dataDe(cal, dia);
@@ -4265,5 +4272,5 @@
     irPara, fmt, plural, dataTxt, janela, confirmar, icone, abrirAba, pintar, X_SVG, focar: k => { focarDepois = k; },
     campoCor, lerNum, fmtCampo, mesmoMapa, bandeiraFac,           // (lote 10) a economia e a bandeira (mundo/reino-painel.js)
     depoisDasPropostas };                                          // (lote 12) a semana espera o dia da campanha
-  window.MundoPainel = { iniciar, abrirAba, abaPorNumero, redesenhar: pintar, seguirLiga, novoTexto, mostrar, mostrarFaccao, kit, passarTempoMundo, passarDias };
+  window.MundoPainel = { iniciar, abrirAba, abaPorNumero, redesenhar: pintar, seguirLiga, novoTexto, mostrar, mostrarFaccao, kit, passarTempoMundo, passarDias, saltarPara };
 })();

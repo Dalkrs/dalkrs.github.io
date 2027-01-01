@@ -2060,6 +2060,7 @@
     if ((!App.mapa || App.mapa.id !== a.mapa) && !trocarMapa(a.mapa)) return;
     const P = window.MundoPainel;
     if (!P) return;
+    if (a.data && typeof a.data === 'object' && P.saltarPara) { P.saltarPara(a.data); return; }                  // (lote 575) o salto do Time Skip
     if (typeof a.obj === 'string' && P.mostrar) P.mostrar(a.obj);
     else if (typeof a.fac === 'string' && P.mostrarFaccao) P.mostrarFaccao(a.fac);
     // (lote 18) o campo de batalha das Cenas mandou a leitura dele: a batalha abre com os bônus sugeridos

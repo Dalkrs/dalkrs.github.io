@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../tc/tema.js?v=1"></script>
+<script src="../tc/px-icones.js?v=4"></script>
+<title>Time Skip · Tiny Cats</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Pixelify+Sans:wght@500;600;700&family=Grenze:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=UnifrakturMaguntia&family=Noto+Sans+Runic&display=swap">
+<style>
+/* Time Skip: os planos do mundo, o salto e a genealogia. Letras grandes: o mestre enxerga pouco. */
+:root {
+  color-scheme: dark;
+  --table: #0d1017; --surface: #161a24; --raised: #1f2431; --hover: #283042;
+  --line: #2b3243; --line-strong: #40495f;
+  --fg: #e8eaf0; --fg-2: #a6aec0; --fg-3: #8a93a8;
+  --lamp: #e6ab4f; --lamp-ink: #edb960; --lamp-soft: rgba(230, 171, 79, .12); --on-lamp: #1d1503;
+  --ok: #6fbf8f; --ok-ink: #8fd6ab; --danger: #f0786e; --secret: #c4b2f2; --ouro: #f3d9a4;
+  --shadow: 0 12px 34px rgba(0, 0, 0, .5);
+  --ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --display: "Pixelify Sans", "Grenze", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+:root:where([data-claro]) {
+  color-scheme: light;
+  --table: #c7ced9; --surface: #f2f4f8; --raised: #ffffff; --hover: #e3e8ef;
+  --line: #d2d8e2; --line-strong: #aeb8c9;
+  --fg: #1a1f2c; --fg-2: #4a5468; --fg-3: #5d6880;
+  --lamp: #e2a13a; --lamp-ink: #855605; --lamp-soft: rgba(196, 128, 16, .13); --on-lamp: #241a04;
+  --ok: #2f7a55; --ok-ink: #2a6e4c; --danger: #b9342a; --secret: #5b3fb5; --ouro: #7a5410;
+  --shadow: 0 12px 34px rgba(40, 50, 72, .24);
+}
+*, *::before, *::after { box-sizing: border-box; } [hidden] { display: none !important; } html, body { height: 100%; }
+body { margin: 0; background: var(--table); color: var(--fg); font: 17px/1.45 var(--ui); -webkit-font-smoothing: antialiased; } button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; } :focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.app { height: 100%; display: flex; flex-direction: column; } .top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); } .brand { font: 600 22px/1 var(--display); color: var(--lamp-ink); } .na-casca .brand { display: none; } .grow { flex: 1; } .salvo { color: var(--fg-3); font-size: 15px; }
+.seg { display: inline-flex; gap: 4px; } .seg button { min-height: 42px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg-2); font-weight: 600; } .seg button[aria-pressed="true"] { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); }
+.btn { min-height: 42px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); font-weight: 600; } .btn:hover:not(:disabled) { background: var(--hover); } .btn:disabled { opacity: .45; cursor: default; } .btn.pri { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); } .btn.pri:hover:not(:disabled) { background: var(--lamp); filter: brightness(1.08); } .btn.per { color: var(--danger); } .btn.on { border-color: var(--lamp); background: var(--lamp-soft); color: var(--lamp-ink); } .btn.sm { min-height: 36px; padding: 0 12px; font-size: 16px; } .btn.trac { border-style: dashed; background: none; color: var(--fg-2); } .btn.grande { min-height: 54px; padding: 0 28px; font-size: 20px; }
+#meio { flex: 1; min-height: 0; overflow: auto; } .pg { max-width: 1240px; margin: 0 auto; padding: 18px 16px 48px; display: grid; gap: 18px; } h2 { margin: 0; font: 600 23px/1.2 var(--display); } h3 { margin: 0; font: 600 19px/1.25 var(--display); } p { margin: 0; } small { color: var(--fg-2); font-size: 15px; } .nota { color: var(--fg-2); font-size: 16px; } .vazio { color: var(--fg-3); } .alerta { color: var(--lamp-ink); font-weight: 600; font-size: 16px; } .bts { display: flex; flex-wrap: wrap; gap: 8px; }
+.in { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--table); } textarea.in { resize: vertical; line-height: 1.4; } .mono { font-family: var(--mono); } .cp { display: grid; gap: 4px; align-content: start; } .cp > span { font-weight: 600; font-size: 16px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; } .col { display: grid; gap: 10px; } .col > h2 { padding-top: 10px; border-top: 5px solid var(--c); } .curto { --c: #d4574e; } .medio { --c: #e6ab4f; } .longo { --c: #5b8fd9; } .pl { display: grid; gap: 7px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; } .pl.pronto { border-color: var(--lamp); background: var(--lamp-soft); } .pl.pronto .diz { color: var(--lamp-ink); } .pl.feito, .pl.parou { opacity: .8; } .pl .quem { color: var(--fg-2); } .pl .diz { font-weight: 600; } .pl .fim { color: var(--fg-2); font-size: 16px; } .barra { display: block; height: 10px; background: var(--raised); border: 1px solid var(--line); } .barra i { display: block; height: 100%; background: var(--c); } .fora { display: grid; gap: 12px; justify-items: start; } .fora .tres { width: 100%; }
+.passo { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); } .passo > .btn { justify-self: start; } .passo.ult > .btn { justify-self: center; } .passo.ult { justify-items: center; } .quando { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; } .quando p:last-child { text-align: right; } .quando small, .quando b { display: block; } .quando b { font: 700 25px/1.2 var(--ui); } .quando .seta { font: 700 21px/1 var(--ui); color: var(--lamp-ink); } .apagado b { color: var(--fg-3); }
+.lemb, .cenas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; } .lb { display: flex; align-items: center; } .cx { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: left; } .cx:hover { background: var(--hover); } .cx i { flex: none; width: 24px; height: 24px; border: 2px solid var(--line-strong); background: var(--table); } .lb.ok .cx i, .cx.on i { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 4px var(--surface); } .lb.ok span { color: var(--fg-3); text-decoration: line-through; } .cenas { max-height: 340px; overflow: auto; } .x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--fg-2); font-size: 20px; } .x:hover:not(:disabled) { background: var(--hover); color: var(--fg); } .x:disabled { opacity: .3; } .junto { display: flex; gap: 8px; max-width: 620px; }
+.lst { display: grid; gap: 8px; } .ln { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); } .ln b, .ln small { display: block; } .ln > div:first-child { flex: 1 1 320px; } .idades { margin: 0; padding: 0; list-style: none; columns: 3 220px; } .idades li { padding: 3px 0; } .sl { display: grid; gap: 6px; } .sl + .sl { padding-top: 12px; border-top: 1px solid var(--line); }
+.fila { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; align-items: stretch; } .dado { flex: 0 0 290px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); } .dado.mais { flex-basis: 130px; align-items: center; justify-content: center; border-style: dashed; background: none; color: var(--fg-2); font-weight: 600; } .cab { display: flex; align-items: center; gap: 4px 10px; } .dado .cab b { flex: 1; font: 700 24px/1 var(--ui); color: var(--lamp-ink); } .rg { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); } .rg .cab small { flex: 1; } .rg ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; } .rg li b { margin: 0 8px; font-family: var(--mono); color: var(--lamp-ink); } .rg li span { color: var(--fg-2); }
+dialog.dl { width: min(460px, 94vw); max-height: 92vh; overflow: auto; padding: 20px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); } dialog.larga { width: min(720px, 94vw); } dialog::backdrop { background: rgba(6, 8, 12, .62); } dialog p { margin: 10px 0 0; } .form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; } .form .todo { grid-column: 1 / -1; } .pe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; } .pe .per { margin-right: auto; }
+.toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 50; width: min(560px, calc(100vw - 24px)); }
+.toast { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 13.5px; }
+.toast span { flex: 1; }
+.toast button { border: 0; background: none; color: var(--lamp-ink); font-weight: 700; padding: 4px 6px; }
+@media (max-width: 860px) { .tres, .lemb, .cenas, .form, .quando { grid-template-columns: 1fr; } .quando p:last-child { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Time Skip</span>
+    <span class="seg" role="group" aria-label="Partes do Time Skip" id="partes">
+      <button type="button" data-p="planos" data-k="p:planos">Planos do mundo</button>
+      <button type="button" data-p="salto" data-k="p:salto">Dar o salto</button>
+      <button type="button" data-p="gen" data-k="p:gen">Genealogia</button>
+    </span>
+    <span class="grow"></span>
+    <span class="salvo" id="salvo" aria-live="polite"></span>
+    <button type="button" class="btn sm" id="btDesfazer" disabled title="Desfazer (Ctrl+Z)">Desfazer</button>
+  </header>
+  <main id="meio"></main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog class="dl" id="dlg"></dialog>
+<script src="../tc/ponte.js?v=30"></script>
+<script src="../tc/dom.js?v=3"></script>
+<script src="../tc/calendario.js?v=3"></script>
+<script src="../tc/escudo.js?v=7"></script>
+<script src="../tc/escudo-acoes.js?v=4"></script>
+<script src="../tc/timeskip.js?v=1"></script>
+<script src="timeskip.js?v=1"></script>
+</body>
+</html>

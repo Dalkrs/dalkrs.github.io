@@ -49,7 +49,7 @@
     const m = mapas.find(x => x.id === jr('jornal:pub')) || (op.mestre ? mapas.find(x => x.id === jr('jornal:rascunho')) : null)
       || mapas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))[0];
     const meses = mesesDe(m.cal);
-    return { meses, hoje: hojeDe(m.cal, meses), mapa: m.nome };
+    return { meses, hoje: hojeDe(m.cal, meses), mapa: m.nome, id: m.id };
   }
   function normNasc(v, meses) {
     if (!ehObj(v)) return null;

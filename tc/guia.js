@@ -294,6 +294,14 @@
         { t: 'Comprar', txt: 'Escolha a quantidade e “Comprar”: os lapros saem da ficha e o item vai para a bolsa. Cada compra tem Desfazer por 15 minutos.', onde: { sel: '#meio' } },
       ],
     },
+    // (lote 575) Preparar → Time Skip
+    timeskip: {
+      mestre: [
+        { t: 'Os planos do mundo', txt: 'O que cada grupo quer, em curto, médio e longo prazo, e quantos anos leva. O cartão conta quanto falta, pela data do Mapa-múndi.', onde: { sel: '[data-k="p:planos"]' } },
+        { t: 'Dar o salto', txt: 'Escolha o dia, o mês e o ano. O site lembra o que ficou pronto no caminho, as idades novas e os relógios. “Mudar a data do mundo” muda só a data.', onde: { sel: '[data-k="p:salto"]' } },
+        { t: 'A Genealogia', txt: 'Monte a sua fileira de dados: o que é, o dado e o que cada número quer dizer. Ela aparece no F2, na aba Genealogia. Você rola, e o site anota.', onde: { sel: '[data-k="p:gen"]' } },
+      ],
+    },
     // (lote 31) o Escudo do mestre e as Pistas
     escudo: {
       mestre: [

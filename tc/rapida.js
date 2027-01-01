@@ -6,7 +6,7 @@
    - o resultado aparece grande no meio da caixa. Espaço rola de novo a mesma coisa; cada rolagem fica no histórico
      (clicar numa repete; as secretas têm "Mostrar à mesa");
    - botões prontos: os dados soltos, as rolagens guardadas pelo mestre, os jogadores (os números da ficha, rolados
-     em segredo) e as tabelas de eventos do Rolador.
+     em segredo), as fileiras da Genealogia (lote 575: Preparar → Time Skip) e as tabelas de eventos do Rolador.
    TC.rapida.iniciar({ aoVivo, mesas, toast, contasDe, guarda: { ler, gravar } }) → { abrir, fechar } */
 (() => {
   'use strict';
@@ -55,6 +55,8 @@
 .rr-chip small { color: var(--fg-3); font-weight: 500; margin-left: 4px; }
 .rr-chip.quieto { color: var(--fg-2); border-style: dashed; }
 .rr-chip .rr-del { margin-left: 8px; color: var(--fg-3); }
+.rr-dlg.gen :is(.rr-ajuda, .rr-dica) { display: none; } .rr-dlg.gen .rr-res { padding: 8px 14px; } .rr-dlg.gen .rr-res .rr-num { font-size: 54px; margin: 2px 0; } .rr-dlg.gen .rr-res .rr-item { margin: 2px 0; }
+.rr-gen { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; } .rr-gp { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 10px 12px; text-align: left; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raised); color: var(--fg); font: 17px/1.3 var(--ui); cursor: pointer; } .rr-gp:hover { background: var(--hover); } .rr-gp small { font-family: var(--mono); color: var(--fg-2); font-size: 15px; } .rr-gp span { grid-column: 1 / -1; color: var(--fg-2); } .rr-gp.feito { border-color: var(--lamp); } .rr-gp.feito span { color: var(--lamp-ink); font-weight: 700; } .rr-gq { width: 100%; box-sizing: border-box; } .rr-gg { min-height: 42px; font-size: 17px; }
 .rr-nada { font-size: 14px; color: var(--fg-3); }
 .rr-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .rr-hist li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--table); font-size: 16px; }
@@ -169,7 +171,7 @@
         finally { st.ocupado = false; }
         if (!r || r.erro) { mostrarErro(r ? r.erro : 'A rolagem não foi.'); txt.focus(); return; }
         st.ult = acao;
-        const item = { hora: new Date(), titulo: acao.nome(r), total: r.total, item: r.item || null, veredito: r.veredito || null, passou: r.passou, resumo: r.resumo || '', secreta: !!acao.secreta && !!mesas.atual, linha: r.linha && r.linha.id ? r.linha.id : null, acao };
+        const item = { hora: new Date(), titulo: acao.nome(r), total: r.total, item: r.item || null, veredito: r.veredito || null, passou: r.passou, resumo: r.resumo || '', secreta: !!acao.secreta && !!mesas.atual, linha: r.linha && r.linha.id ? r.linha.id : null, acao, diz: acao.diz ? acao.diz(r) : '' };
         st.hist.unshift(item); if (st.hist.length > MAX_HIST) st.hist.length = MAX_HIST;
         pintarRes(item); pintarHist();
         res.focus();      // fora da caixa de texto: o Espaço rola de novo
@@ -206,6 +208,7 @@
         const kids = [h('div', { class: 'rr-tt', text: it.titulo })];
         if (it.item != null) kids.push(h('div', { class: 'rr-item', id: 'rrNum', text: it.item }));
         else kids.push(h('div', { class: 'rr-num', id: 'rrNum', text: String(it.total) }));
+        if (it.diz) kids.push(h('div', { class: 'rr-item', id: 'rrDiz', text: it.diz }));
         if (it.veredito) kids.push(h('div', { class: 'rr-ver ' + (it.passou ? 'passou' : 'falhou'), text: (it.passou ? 'PASSOU' : 'FALHOU') + ' · ' + it.veredito.split(',')[0] }));
         if (it.resumo && it.item == null) kids.push(h('div', { class: 'rr-det', text: String(it.resumo).replace(/^[-−]?\d+ · /, '') }));
         if (mesas.atual) kids.push(h('div', { class: 'rr-quem' + (it.secreta ? '' : ' aberta'), text: it.secreta ? '🔒 Só você viu' : '👁 A mesa viu' }));
@@ -222,8 +225,10 @@
           it.secreta && it.linha && aoVivo.revelar ? h('button', { type: 'button', text: 'Mostrar à mesa', onclick: async () => { try { await aoVivo.revelar(it.linha); it.secreta = false; pintarHist(); if (i === 0) pintarRes(it); } catch (e) { toast(e.message); } } }) : null)));
       }
       function pintarAbas() {
-        const ABAS = [['prontos', 'Prontos'], ['jogadores', 'Personagens'], ['tabelas', 'Tabelas']];
+        dlg.classList.toggle('gen', st.aba === 'gen');      // (lote 575) na Genealogia, menos texto em cima: a fileira cabe na tela
+        const ABAS = [['prontos', 'Prontos'], ['jogadores', 'Personagens'], ['gen', 'Genealogia'], ['tabelas', 'Tabelas']];
         abas.replaceChildren(...ABAS.map(([k, n]) => h('button', { type: 'button', role: 'tab', class: 'rr-chip' + (st.aba === k ? ' on' : ''), 'aria-selected': st.aba === k ? 'true' : 'false', id: 'rrAba-' + k, text: n, onclick: () => { st.aba = k; pintarAbas(); } })));
+        if (st.aba === 'gen') { pintarGen(); return; }
         if (st.aba === 'prontos') {
           const pr = lerProntos();
           corpoAba.replaceChildren(
@@ -266,6 +271,31 @@
           corpoAba.replaceChildren(tb.length ? h('div', { class: 'rr-chips' }, ...tb.map(t => h('button', { type: 'button', class: 'rr-chip', text: t.name, onclick: () => rolarTabela(t) })))
             : h('p', { class: 'rr-nada', text: 'Nenhuma tabela ainda. Elas são criadas no Rolador (Escudo do mestre → Rolador → Tabela).' }));
         }
+      }
+      /* ---- (lote 575) a Genealogia: a fileira do mestre, na ordem dele. Ele clica em cada dado; o site lê a regra que ele escreveu
+         e anota ao lado. Nada rola sozinho, e ele pode pular ou repetir qualquer um. */
+      const SK = () => window.TC.timeskip || null, docs = () => { try { return mesas.atual && TC.dados ? TC.dados.col('documentos') : null; } catch (e) { return null; } };
+      const lerGen = () => { const D = docs(), l = D && D.pegar(SK().DOC.gen); return SK().normGen(l && !l.apagado ? l.dados : null); };
+      const gg = { fila: '', quem: '', res: {} };
+      function rolarPasso(f, p) {
+        executar({ secreta: st.secreta, rolar: s => aoVivo.rolarRapida(p.d, { titulo: [p.n || f.n, gg.quem].filter(Boolean).join(' · '), secreta: s }), nome: () => [p.n || f.n, gg.quem].filter(Boolean).join(' · '),
+          diz: r => { const t = SK().querDizer(p.r, r.total); gg.res[p.id] = { n: p.n || f.n, v: r.total, t }; setTimeout(pintarAbas, 0); return t; } });
+      }
+      function guardarGen(f) {
+        const D = docs(), l = f.passos.filter(p => gg.res[p.id]).map(p => gg.res[p.id]); if (!D || !l.length) { mostrarErro('Role pelo menos um dado da fileira.'); return; }
+        const g = lerGen(), cal = TC.calendario ? TC.calendario.doMundo(D.todas(), { pegar: id => D.pegar(id), mestre: true }) : null; g.regs.push(SK().normReg({ quem: gg.quem, f: f.n, em: cal && cal.hoje, res: l }));
+        const a = D.pegar(SK().DOC.gen); D.gravar(SK().DOC.gen, a && !a.apagado ? { dados: g } : { dados: g, vis: 'mestre' }); gg.res = {}; gg.quem = ''; mostrarErro(''); pintarAbas(); toast('Guardado na Genealogia.');
+      }
+      // a fileira mudou na outra aba: a caixa aberta acompanha (sem tirar o campo de quem está escrevendo)
+      let ouvindo = null; const ouvir = D => { if (ouvindo === D || !D.aoMudar) return; ouvindo = D; D.aoMudar(l => { if (l && l.id === SK().DOC.gen && dlg.open && st.aba === 'gen' && (document.activeElement || {}).id !== 'rrGenQuem') pintarAbas(); }); };
+      function pintarGen() {
+        if (SK() && docs()) ouvir(docs());
+        if (!SK() || !docs()) { corpoAba.replaceChildren(h('p', { class: 'rr-nada', text: 'Abra uma mesa para usar a Genealogia.' })); return; }
+        const g = lerGen(); if (!g.filas.length) { corpoAba.replaceChildren(h('p', { class: 'rr-nada', text: 'Nenhuma fileira ainda. Monte a sua em Preparar, Time Skip, Genealogia.' })); return; }
+        const f = g.filas.find(x => x.id === gg.fila) || g.filas[0]; gg.fila = f.id; const quem = h('input', { class: 'rr-tit rr-gq', id: 'rrGenQuem', type: 'text', maxlength: 80, autocomplete: 'off', placeholder: 'Para quem?', 'aria-label': 'Para quem é a fileira', value: gg.quem }); quem.value = gg.quem; quem.addEventListener('input', () => { gg.quem = quem.value.trim(); }); quem.addEventListener('keydown', e => e.stopPropagation());
+        corpoAba.replaceChildren(...[g.filas.length > 1 ? h('div', { class: 'rr-chips' }, ...g.filas.map(x => h('button', { type: 'button', class: 'rr-chip' + (x.id === f.id ? ' on' : ''), text: x.n, onclick: () => { gg.fila = x.id; gg.res = {}; pintarAbas(); } }))) : h('h3', { text: f.n }), quem,
+          h('div', { class: 'rr-gen', id: 'rrGen' }, ...f.passos.map((p, i) => { const r = gg.res[p.id]; return h('button', { type: 'button', class: 'rr-gp' + (r ? ' feito' : ''), 'data-passo': p.id, title: p.r || 'Sem regra escrita', onclick: () => rolarPasso(f, p) }, h('b', { text: (i + 1) + '. ' + (p.n || 'Dado') }), h('small', { text: p.d }), h('span', { text: r ? r.v + (r.t ? ': ' + r.t : '') : 'Rolar' })); })),
+          h('div', { class: 'rr-chips' }, h('button', { type: 'button', class: 'rr-go rr-gg', id: 'rrGenGuarda', text: 'Guardar', onclick: () => guardarGen(f) }), h('button', { type: 'button', class: 'rr-chip', id: 'rrGenLimpa', text: 'Começar de novo', onclick: () => { gg.res = {}; pintarAbas(); } }))].filter(Boolean));
       }
       function guardarPronto() {
         const t = txt.value.trim();
