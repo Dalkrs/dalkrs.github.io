@@ -326,7 +326,7 @@ const ChefeMec = (() => {
   }
 
   /* ---------------- o editor: Montar o chefe ---------------- */
-  const PASSOS = [['quem', 'Quem é'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Linha do tempo'], ['morte', 'Como ele morre'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas']];
+  const PASSOS = [['quem', 'Quem é'], ['ficha', 'A ficha'], ['golpes', 'Golpes'], ['mec', 'Mecânicas'], ['arena', 'Arena'], ['fases', 'Linha do tempo'], ['morte', 'Como ele morre'], ['furia', 'Fúria'], ['tempo', 'Tempo e falas'], ['confere', 'Conferir']];
   function editor(t0, em) {
     let passo = em || 'quem', aberta = null;
     const st = () => Store.get('tokens', t0.id);
@@ -351,6 +351,8 @@ const ChefeMec = (() => {
         K.toggle('cme-num', !!c.num, x => mudaC({ num: x ? 1 : undefined }, 'Números do chefe'), 'Os jogadores veem os números da Vida'),
         K.field('Som da entrada', K.seg('cme-som', c.som || 'tambores', SONS_MOMENTO.map(x => [x.id, x.n]), x => mudaC({ som: x }, 'Som da entrada')), 'stack'),
       ];
+      if (passo === 'ficha') conteudo = ChefeFicha.passoFicha(t, K, pintar);      // (lote 579)
+      if (passo === 'confere') conteudo = ChefeFicha.passoConfere(t, K, pintar, p => { passo = p; pintar(); });
       if (passo === 'golpes') conteudo = [
         h('p', { class: 'cm-ajuda', text: 'Os golpes comuns do chefe, na ordem. Na luta, o botão "Próximo golpe" mostra o que vem. Cada fase pode ter os golpes dela (no passo Fases).' }),
         K.field('Golpes da fase 1 (um por linha)', h('textarea', { class: 'in', id: 'cme-rot', rows: 6, placeholder: 'Garras em quem estiver perto\nRugido: todos testam medo\nVoa para o alto', text: (c.rot || []).join('\n'), onchange: e => mudaC({ rot: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12), ri: 0 }, 'Golpes do chefe') }), 'stack'),

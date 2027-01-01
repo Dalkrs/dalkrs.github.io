@@ -25,7 +25,7 @@ const Chefe = (() => {
   // o que vai para os jogadores: a Vida em gomos (arredonda para cima: um arranhão não apaga um gomo)
   function publico(t) {
     const c = Object.assign({}, t.chefe), b = vidaDe(t), seg = SEGS.includes(c.seg) ? c.seg : 10;
-    delete c.rot; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk; delete c.lt; delete c.mt; delete c.reas; if (c.vf) c.nf = ChefeMais.nfDe(t);
+    delete c.rot; delete c.am; delete c.ri; delete c.mec; delete c.seq; delete c.falas; delete c.pr; delete c.prR; delete c.ditos; delete c.fxp; delete c.rfx; delete c.semImp; delete c.semFase; delete c.entk; delete c.lt; delete c.mt; delete c.reas; if (c.vf) c.nf = ChefeMais.nfDe(t);
     if (c.cj) { c.cj = Object.assign({}, c.cj); delete c.cj.fxi; }
     if (b && b.m > 0) { c.p = Math.ceil(clamp(b.v / b.m, 0, 1) * seg) / seg; if (c.num) { c.v = Math.round(b.v); c.m = Math.round(b.m); c.x = Math.round(barX(b)); } }
     if (c.fu) c.fu = { r: c.fu.r, on: !!c.fu.on };
