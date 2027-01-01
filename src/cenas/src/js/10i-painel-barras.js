@@ -827,6 +827,25 @@ const PainelBarras = (() => {
       if (JSON.stringify(foto(a)) !== antes || a.linhas.length) gravar(a, rotulo);
     }
   }
+  /* (lote 565) O GANHO DE MANA: o mestre escolhe, na aba Turnos, quando ela entra (q: 'vez' no turno de cada um, 'rodada' para todos de uma
+     vez no começo da rodada, 'nao' só à mão), quanto (n) e se entra na primeira rodada (p). Vale para a mesa; muda até no meio da luta.
+     d: a última rodada em que todos ganharam (quem muda a regra no meio dela não faz ninguém ganhar duas vezes) */
+  const manaCfg = () => { const m = Store.S.prefs.mana, x = m && typeof m === 'object' ? m : {}; return { q: ['rodada', 'nao'].includes(x.q) ? x.q : 'vez', n: x.n == null ? 2 : Math.max(0, Math.min(20, Math.round(Number(x.n)) || 0)), p: x.p === 0 ? 0 : 1, d: x.d || '' }; };
+  function poeMana(p) { Store.S.prefs.mana = Object.assign(manaCfg(), p); Persist.meta({ pub: false }); }
+  const daLuta = sc => { const v = new Set(); return sc.turn.list.flatMap(e => vezToks(e, sc)).filter(t => t && !v.has(t.id) && v.add(t.id)); };
+  const manaTxt = c => (c.q === 'nao' || !c.n ? 'só à mão' : '+' + c.n + (c.q === 'rodada' ? ' no começo da rodada' : ' no turno de cada um'));
+  function manaATodos(motivo) { const sc = Store.scene(), c = manaCfg(), l = daLuta(sc).filter(t => barrasDoToken(t).some(x => x.id === 'mana')); rodarEm(l, (P0, a) => P0.ganharMana(a, c.n, motivo), 'Mana para todos'); return l.length; }
+  function janelaMana() {
+    const corpo = h('div', { class: 'mn-j' }), esc = (id, on, tit, sub, fn) => h('button', { type: 'button', class: 'ctr-l esc', 'data-mana': id, 'aria-pressed': String(on), onclick: () => { fn(); pinta(id); UI.refresh(); } }, h('span', { class: 'ctr-t' }, h('b', { text: tit }), sub ? h('small', { text: sub }) : null));
+    const pinta = foco => {
+      const c = manaCfg(), tn = Store.scene().turn, L = [h('b', { class: 'mn-p', text: 'Quando a Mana entra?' }), h('div', { class: 'ctr' }, esc('vez', c.q === 'vez', 'No turno de cada um', 'Chegou a vez, ganhou.', () => poeMana({ q: 'vez' })), esc('rodada', c.q === 'rodada', 'No começo da rodada', 'Todos ganham juntos, antes do primeiro turno.', () => poeMana({ q: 'rodada' })), esc('nao', c.q === 'nao', 'Não entra sozinha', 'Cada um põe à mão.', () => poeMana({ q: 'nao' })))];
+      if (c.q !== 'nao') L.push(h('b', { class: 'mn-p', text: 'Quanto?' }), h('div', { class: 'mn-n' }, [1, 2, 3, 4, 5].map(n => h('button', { type: 'button', class: 'btn' + (c.n === n ? ' primary' : ''), 'data-mana': 'n' + n, 'aria-pressed': String(c.n === n), onclick: () => { poeMana({ n }); pinta('n' + n); UI.refresh(); } }, '+' + n)), h('input', { type: 'number', class: 'in num', min: 0, max: 20, value: c.n, 'aria-label': 'Outro valor de Mana', onchange: e => { poeMana({ n: Math.max(0, Math.min(20, Math.round(Number(e.target.value)) || 0)) }); pinta(); UI.refresh(); } })),
+        h('b', { class: 'mn-p', text: 'E na primeira rodada?' }), h('div', { class: 'mn-2' }, esc('p1', c.p === 1, 'Também ganha', '', () => poeMana({ p: 1 })), esc('p0', c.p === 0, 'Só da segunda em diante', '', () => poeMana({ p: 0 }))));
+      if (tn.on && c.n) L.push(h('div', { class: 'mn-ja' }, h('button', { type: 'button', class: 'btn', 'data-mana': 'ja', onclick: () => { const n = manaATodos('o mestre deu'); toast(n ? `+${c.n} de Mana para ${n === 1 ? '1 personagem' : n + ' personagens'}.` : 'Ninguém na ordem tem Mana.', { key: 'mana-ja' }); } }, `Dar +${c.n} a todos agora`)));
+      corpo.replaceChildren(...L); if (foco) { const b = corpo.querySelector(`[data-mana="${foco}"]`); if (b) b.focus(); }
+    };
+    pinta(); UI.modal({ title: 'Ganho de Mana', body: corpo, actions: [{ label: 'Pronto', kind: 'primary' }] });
+  }
   /* antes: { on, round, cur } da ordem antes de passar a vez. O fim do turno de quem jogava e o começo do turno de
      quem joga agora (o teto da rodada zera; cada barra faz o que faz no começo do turno). */
   function depoisDaVez(antes) {
@@ -838,7 +857,9 @@ const PainelBarras = (() => {
       const e = tn.list.find(x => x.id === antes.cur);
       if (e) { const qs = vezToks(e, sc); rodarEm(qs, (P0, a) => P0.terminarTurno(a), 'Fim do turno: painel de barras'); encsNaVez(qs, 'fim'); }
     }
-    rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a), 'Começo do turno: painel de barras');
+    { const c = manaCfg(), r = tn.round || 1, rod = (tn.cid || 'cb') + '|' + r, nova = !antes.on || r !== (antes.round || 1), vale = c.p === 1 || r > 1;      // (lote 565)
+      if (c.q === 'rodada' && nova && vale && c.d !== rod) { manaATodos('começo da rodada'); poeMana({ d: rod }); }
+      rodarEm(daVez(sc), (P0, a) => P0.comecarTurno(a, { mana: c.q === 'vez' && vale && c.d !== rod ? c.n : 0 }), 'Começo do turno: painel de barras'); }
     encsNaVez(daVez(sc), 'comeco');
   }
   // a tela das barrinhas não abre na vez de quem tem painel (o painel já está lá)
@@ -987,7 +1008,7 @@ const PainelBarras = (() => {
     toast(`O mestre aceitou ${String(pend.nome).replace(/ · .*$/, '')}: custou ${v} de ${b.def.barra}.`, { key: 'hab-ped' });
     render();
   }
-  return { lancarHab, devolveMana, temMana, pagar, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
+  return { manaCfg, manaTxt, janelaMana, lancarHab, devolveMana, temMana, pagar, atorDe, ctxRec, meus, daVez, gravar, publicarLinhas, garantirHost, manaNoToken, render, pagouFaixa, pendFaixa, escolherCusto, ligado, abrirDe, aoLive, perguntar, usarReacao, _reacoesDe: reacoesDe, desenharSelo, novoQuadro, cliqueNoSelo, depoisDaVez, barrasDoNpc, fimDoCombate, temPainel, cuida, doPainel, secaoToken, secaoTurnos, abrirNpc,
     // para os testes
     deJogador, _atorDe: atorDe, _barrasDoToken: barrasDoToken, _selos: () => selos, _hits: () => hits, _porNoMapa: porNoMapa, _gravar: gravar, _encsDe: encsDe, _encsNaVez: encsNaVez, mexerEnc };
 })();

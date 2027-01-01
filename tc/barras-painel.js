@@ -192,12 +192,14 @@ function tocarAgora(ator, b, g){
 }
 
 // ---------- turno, rodada e combate ----------
-function comecarTurno(ator){
+// (lote 565) o: { mana: quanto de Mana entra agora } — o mestre escolhe se é na vez de cada um, na rodada, ou se não entra; sem isso, 2
+function comecarTurno(ator, o){
   ator.barras.forEach(b => {
     b.ganhoRodada = 0; b.usos = {};
-    if (b.def.aoComecarTurno) mexer(ator, b, ctx => b.def.aoComecarTurno(b.s, ctx));
+    if (b.def.aoComecarTurno) mexer(ator, b, ctx => b.def.aoComecarTurno(b.s, ctx, o));
   });
 }
+function ganharMana(ator, n, motivo){ if (n > 0) ator.barras.forEach(b => { if (b.def.id === 'mana') mexer(ator, b, ctx => ctx.ganhar(n, motivo, { foraTeto: true })); }); }
 function terminarTurno(ator){
   ator.barras.forEach(b => { if (b.def.aoTerminarTurno) mexer(ator, b, ctx => b.def.aoTerminarTurno(b.s, ctx)); });
 }
@@ -611,7 +613,7 @@ function classe(d){
       if (d.risco && antes < max && ctx.v >= max) ctx.log(`${ctx.nome}, ${this.barra} cheia: ${d.risco[0]} (${d.risco[1]}).`);
       if (d.aoMudar) d.aoMudar.call(this, s, ctx, antes);
     },
-    aoComecarTurno(s, ctx){ if (d.aoComecarTurno) d.aoComecarTurno.call(this, s, ctx); },
+    aoComecarTurno(s, ctx, o){ if (d.aoComecarTurno) d.aoComecarTurno.call(this, s, ctx, o); },
     aoTerminarTurno(s, ctx){ if (d.aoTerminarTurno) d.aoTerminarTurno.call(this, s, ctx); },
     aoUsar(s, h, ctx){ if (d.aoUsar) d.aoUsar.call(this, s, h, ctx); },
     antesDeUsar: d.antesDeUsar,
@@ -1168,7 +1170,7 @@ const MANA_MIOLO = 'M110 100C118 120 136 132 136 156C136 176 124 190 110 190C96 
 classe({ id: 'mana', arvore: 'Classes', barra: 'Mana', cor: '#62b6ff', inicio: 4, teto: null, demo: 12,
   icone: '<path d="M12 2.8C13.6 6.6 18.2 9 18.2 14.4C18.2 18.4 15.4 21.2 12 21.2S5.8 18.4 5.8 14.6C5.8 11.8 7.6 10 9 8C9.3 10.4 10.4 11.4 11.2 11.8C10.6 8.6 11 5.6 12 2.8Z"/>',
   ganhos: [{ c: 'Reação', v: 1, quando: 'agora' }],
-  aoComecarTurno(s, ctx){ ctx.ganhar(2, 'começo do turno', { foraTeto: true }); }
+  aoComecarTurno(s, ctx, o){ const n = o && o.mana != null ? o.mana : 2; if (n > 0) ctx.ganhar(n, 'começo do turno', { foraTeto: true }); }
 });
 { const m = BARRA.mana; m.face = function (s, v) { return MANA_ARTE(v); }; }
 function MANA_ARTE(v){
@@ -1224,7 +1226,7 @@ const lista = () => BARRAS.slice().sort((a, b) => (ORDEM_CAT.indexOf(a.cat) - OR
 const api = {
   BARRAS, BARRA, ICONES, KIT, ARVORES, BENCAO_SELENE, YANATO, POCOES, lacosDe,
   barraDaArvore, simples, corDaHab, COR_TD, COR_PROIBIDA, lista, instancia, guardar, ctxDe, mexer, valorGanho, pendente, aplicar, tocarAgora, usarHab, habsHTML,
-  comecarTurno, terminarTurno, fimDoCombate, painelHTML, desenharPainel, ligarPainel, faceSVG, seloDe, seloHTML,
+  comecarTurno, ganharMana, terminarTurno, fimDoCombate, painelHTML, desenharPainel, ligarPainel, faceSVG, seloDe, seloHTML,
   svgIcone, iconeSolto, mostra, tetoDe, esc
 };
 (root.TC || (root.TC = {})).painelBarras = api;

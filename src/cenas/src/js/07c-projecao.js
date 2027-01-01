@@ -673,6 +673,7 @@ const Proj = (() => {
     if (ehObj(prefs.barrinhas)) pf.barrinhas = { combate: !!prefs.barrinhas.combate, rodada: !!prefs.barrinhas.rodada, vez: prefs.barrinhas.vez !== false };
     // (lote 44) o painel de barras desligado pelo mestre (ligado é o de começo: só vai quando está desligado)
     if (prefs.painelBarras === false) pf.painelBarras = false;
+    if (ehObj(prefs.mana)) pf.mana = { q: ['vez', 'rodada', 'nao'].includes(prefs.mana.q) ? prefs.mana.q : 'vez', n: Math.round(num(prefs.mana.n, 0, 20, 2)), p: prefs.mana.p === 0 ? 0 : 1, d: typeof prefs.mana.d === 'string' ? prefs.mana.d.slice(0, 50) : '' };      // (lote 565) o ganho de Mana
     // (lote 20) os cortes dos Feridos (só quando o mestre mudou)
     if (ehObj(prefs.caudas)) pf.caudas = { p: clamp(Number(prefs.caudas.p) || 0, 0, 3), so: prefs.caudas.so ? 1 : 0 };      // (lote 482)
     if (ehObj(prefs.feridos) && Number(prefs.feridos.t1) > 0 && Number(prefs.feridos.t2) > Number(prefs.feridos.t1) && Number(prefs.feridos.t2) < 100) pf.feridos = { t1: Math.round(Number(prefs.feridos.t1)), t2: Math.round(Number(prefs.feridos.t2)) };

@@ -3449,7 +3449,7 @@ const UI = (() => {
           // (na tela, a marca "vez" vem logo depois do nome; no texto, fica no fim, para o rótulo sair inteiro)
           h('span', { class: 'turn-t' }, h('span', { class: 'turn-n', text: name }),
             k > 1 ? h('span', { class: 'turn-k', text: ` · ${k}º turno` }) : null,
-            isFantasma(e) ? h('span', { class: 'turn-g', id: `tf-${e.id}`, text: 'fantasma · todos fora da ordem', title: 'Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. Fica sempre no fim.' }) : null,
+            isFantasma(e) ? h('span', { class: 'turn-g', id: `tf-${e.id}`, text: 'fantasma · todos fora da ordem', title: 'Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: a Mana e as barras do painel. Fica sempre no fim.' }) : null,
             band ? h('span', { class: 'turn-g', text: `grupo · ${membros.length}`, title: membros.map(x => tokName(x)).join(', ') || 'Ninguém nesta faixa agora' }) : null,
             rolled ? h('span', { class: 'turn-r', text: `(${rolled})`, title: `Rolagem: ${e.init} = ${rolled}` }) : null,
             cur ? h('span', { class: 'turn-now', text: 'vez' }) : null,
@@ -3505,8 +3505,8 @@ const UI = (() => {
         // (lote 409) o token fantasma: o combate dinâmico, sem ninguém na ordem
         btn(tn.list.some(isFantasma) ? 'Tirar o fantasma' : 'Token fantasma', () => {
           const on = Act.turnFantasma();
-          toast(on ? 'Token fantasma na ordem. Cada vez que a Rodada passa, quem não está na ordem ganha o começo do turno (+2 de Mana).' : 'O token fantasma saiu da ordem.', { action: 'Desfazer', run: Tools.undo, long: on });
-        }, { icon: 'turns', id: 'turnFantasma', on: tn.list.some(isFantasma), title: 'Uma linha "Rodada" no fim da ordem, para o combate dinâmico. Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: o +2 de Mana, as barras do painel. As condições e as marcas contam a rodada.' })) : null,
+          toast(on ? 'Token fantasma na ordem. Cada vez que a Rodada passa, quem não está na ordem ganha o começo do turno.' : 'O token fantasma saiu da ordem.', { action: 'Desfazer', run: Tools.undo, long: on });
+        }, { icon: 'turns', id: 'turnFantasma', on: tn.list.some(isFantasma), title: 'Uma linha "Rodada" no fim da ordem, para o combate dinâmico. Na vez dela, todos os tokens da cena que não estão na ordem ganham o começo do turno: a Mana e as barras do painel. As condições e as marcas contam a rodada.' })) : null,
       gm && typeof Chefe !== 'undefined' ? Chefe.fimDaLuta(sc, 'turn-') : null,      // (lote 442)
       gm && tn.list.length ? h('div', { class: 'row' },
         btn('Rolar iniciativa', rollAll, { icon: 'die', id: 'turnRoll', title: missing ? 'Rola 1d20 + Iniciativa para quem ainda não tem iniciativa e ordena a lista' : 'Todos já têm iniciativa: rolar de novo troca os valores (a mesa pergunta antes)' }),
@@ -3514,6 +3514,8 @@ const UI = (() => {
           { icon: tn.on ? 'stop' : 'play', id: 'turnOnOff', title: tn.on ? 'Encerra o combate e zera a iniciativa de todos, para o próximo começar do zero (dá para desfazer)' : null }),
         btn('Ordenar por iniciativa', () => Act.turnPatch(x => { turnSort(x.list); turnVezNoTopo(x); }, 'Ordenar turnos'), { icon: 'sort' }),
         btn('Limpar', () => Act.turnPatch(x => { x.list = []; x.on = false; x.round = 1; x.back = 0; }, 'Limpar turnos'), { icon: 'trash' })) : null,
+      // (lote 565) quando e quanto de Mana entra
+      gm && typeof PainelBarras !== 'undefined' && PainelBarras.ligado() ? h('div', { class: 'row' }, btn('Mana: ' + PainelBarras.manaTxt(PainelBarras.manaCfg()), PainelBarras.janelaMana, { icon: 'sliders', id: 'turnMana', title: 'Quando a Mana entra, e quanto' })) : null,
       // (lote 47) entrar no combate no meio dele, e a rodada de surpresa
       Mestre.botoesDoCombate(selToks),
       gm && tn.list.length ? note('Passar a vez desconta as durações de condições e efeitos e limpa as miras. Contadores só mudam na mão.') : null,
