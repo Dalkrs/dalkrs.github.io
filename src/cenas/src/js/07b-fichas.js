@@ -1203,7 +1203,8 @@ const Fichas = (() => {
   function tiragemDe(l) {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
     const de = h => { const n = Hb && Hb.norm(h), g = n ? Hb.grauDe(n, Hb.prog(l.estado, h.id).u) : 0; return [n ? C.naRaridade(n, g) : h, g]; }, f = h => { const [n, g] = de(h); return Object.assign({}, C.face(n), { g }); }, u = e.i && por.get(e.i.h);
-    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, { n: u.ct ? de(u)[0].nome : u.nome, v: e.i.v, el: u.el }) : null });
+    const evU = u && u.ct && e.i.cv ? C.evoluida(de(u)[0].ct, e.i.cv.d) : null;      // (lote 566)
+    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, evU && evU.img ? { img: evU.img } : null, { n: (evU && evU.n) || (u.ct ? de(u)[0].nome : u.nome), v: e.i.v, el: u.el }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
@@ -1223,7 +1224,7 @@ const Fichas = (() => {
   // a fusão: os tokens saem. O jogador pede, e o site do mestre confere que são dele
   function fundir(charId, toks) { if (papel !== 'mestre') return !!Nuvem.pedirArr({ t: 'deseq', id: toks[0], fu: toks }); const l = emCampo(charId).map(x => x.tok).filter(i => toks.includes(i)); l.forEach(i => fundem.add(i)); if (l.length) Store.tx('Fusão', () => l.forEach(i => Store.del('tokens', i))); return l.length > 0; }
   function ganhosAgora(l, s, x, charId, inv, eq, pd) { const t = tokDoChar(charId); return window.TC.cartas.ganhos(l.ficha, s, x, { campo: emCampo(charId).map(y => y.h), caiu: caidas(charId).map(y => y[1]), saiu: caidas(charId, true).map(y => y[1]), inv: temInv(charId), equip: eq, v: inv, vale: (y, i) => (pd ? pd.on.includes(i) : y.s !== 'livre' && !!t && Condic.vale(t, y, { custo: x.custo })) }); }
-  function cartaAgora(l, s, x, charId, inv, eq, pd) { const C = window.TC.cartas, v = x.ct.inv && inv ? 1 : 0, g = ganhosAgora(l, s, x, charId, v, eq, pd), e = x.ct.eco ? C.ecoDe(l.ficha, s) : null; return Object.assign({ v, d: g.d, c: g.c, p: g.p, on: g.on, vo: g.vo, us: g.us }, e ? { e: e.id } : null); }
+  function cartaAgora(l, s, x, charId, inv, eq, pd) { const C = window.TC.cartas, v = x.ct.inv && inv ? 1 : 0, g = ganhosAgora(l, s, x, charId, v, eq, pd), e = x.ct.eco ? C.ecoDe(l.ficha, s) : null; return Object.assign({ v, d: Math.min(4, v && x.ct.inv.ev ? Math.max(g.d, x.ct.inv.ev - 1) : g.d), c: g.c, p: g.p, on: g.on, vo: g.vo, us: g.us }, e ? { e: e.id } : null); }
   const cvOk = v => (v && typeof v === 'object' ? { v: v.v ? 1 : 0, d: clamp(Math.round(Number(v.d)) || 0, 0, 4), c: clamp(Math.round(Number(v.c)) || 0, -9, 9), e: typeof v.e === 'string' ? v.e.slice(0, 40) : null } : null);
   /* (lote 527) a carta de equipamento: soma na ficha (estado.tmp) ou, na invocação, nos atributos do token (t.atr). Sai sozinha no fim
      do prazo ou da luta (vencerCartas, no aparelho do mestre) */
@@ -1364,7 +1365,10 @@ const Fichas = (() => {
   function custoMenos(c, n) { if (!c || (n > 0 && !(c.v > 0 || c.ate > 0))) return c; const o = Object.assign({}, c, { v: Math.max(0, (c.v || 0) - n) }); if (c.ate) { o.ate = Math.max(0, c.ate - n); if (o.ate <= o.v) delete o.ate; } return o; }
   function cartaNoPonto(o, x, l, sct, charId, cv, todas) {
     const C = window.TC.cartas, Hb = window.TC.habilidades, naMao = sct && (sct.m.some(y => y[0] === x.id) || (sct.rv && sct.rv[0] === x.id)); if (!cv && sct) cv = naMao ? cartaAgora(l, sct, x, charId, MaoCartas.invDe(charId, sct, x.id)) : sct.i && sct.i.h === x.id ? cvOk(sct.i.cv || { v: sct.i.v }) : null; if (!cv) { if (x.ct.eq) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq }); return; }
-    o.cv = cv; const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
+    o.cv = cv; if (cv.d > 0) o.lv = cv.d + 1;
+    // (lote 566) a evolução: o nome e a imagem do nível, na carta e no token que chega
+    { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.img) { o.ct = Object.assign({}, o.ct, { img: ev.img }); } if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.img ? { imgs: [ev.img] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
+    const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
     if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
     if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
     if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
