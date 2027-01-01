@@ -82,7 +82,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/ponte.js?v=30"></script>'
   echo '<script src="../tc/dice.js?v=7"></script>'
   echo '<script src="../tc/rules.js?v=50"></script>'
-  echo '<script src="../tc/tags.js?v=4"></script>'
+  echo '<script src="../tc/tags.js?v=5"></script>'
   echo '<script src="../tc/bestiario.js?v=7"></script>'
   echo '<script src="../tc/sede.js?v=3"></script>'
   echo '<script src="../tc/corrupcao.js?v=1"></script>'
@@ -93,7 +93,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/ferimentos.js?v=2"></script>'         # (lote 491) o tipo de sangue ou ferimento
   echo '<script src="../tc/barras-painel.js?v=38"></script>'      # (lote 44) o painel de barras
   echo '<script src="../tc/habs-acoes.js?v=7"></script>'         # (lote 185) o que cada habilidade faz no mapa
-  echo '<script src="../tc/calendario.js?v=2"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
+  echo '<script src="../tc/calendario.js?v=3"></script>'         # (lote 243) o dia do mundo, para a recarga por dia
   echo '<script src="../tc/condicoes.js?v=3"></script>'          # (lote 550) "Fica melhor se…", para cartas, habilidades e itens
   echo '<script src="../tc/habilidades.js?v=62"></script>'        # (lote 225) as habilidades do editor (o grau, o Overdrive)
   echo '<script src="../tc/arsenal.js?v=5"></script>'            # (lote 532) o que os itens fazem
@@ -101,7 +101,7 @@ v() { node -p "require('./test/pedacos.json')['$1'].v"; }
   echo '<script src="../tc/musica.js?v=6"></script>'            # (lote 505) as notas do bardo
   echo '<script src="../tc/vento.js?v=1"></script>'             # (lote 542) a dança da Karê'mã
   echo '<script src="../tc/retratos.js?v=2"></script>'           # (lote 567) os retratos das cartas (antes de cartas.js)
-  echo '<script src="../tc/cartas.js?v=12"></script>'            # (lote 526) as cartas da Cartomante
+  echo '<script src="../tc/cartas.js?v=15"></script>'            # (lote 526) as cartas da Cartomante
   echo '<script src="../tc/habs-ler.js?v=5"></script>'           # (lote 205) e o que não está lá, lido do texto da árvore na hora
   echo '<script src="../tc/formas.js?v=2"></script>'             # (lote 188) as formas (a imagem da transformação)
   echo '<script src="../tc/npc.js?v=1"></script>'                # (lote 49) o gerador de NPC, para os moradores do lugar povoado

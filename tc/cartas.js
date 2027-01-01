@@ -255,20 +255,30 @@
   function evoluida(ct, d) { if (!ct || !ct.ev || !(d > 0)) return null; const o = {}; for (const y of ct.ev.slice(0, d)) { if (y.sb) delete o.img; if (y.img) delete o.sb; Object.assign(o, y); } return Object.keys(o).length ? o : null; }
   const nomesCasas = l => l.map(c => c.n.replace(/^Invocação: */i, '')).join(' + '), oQue = b => (b.k === 'n' ? (b.q > 1 ? 'cartas de ' : 'uma carta de ') + naipe(b.np)[1] : b.k === 't' ? (b.q > 1 ? 'cartas do tipo ' : 'uma carta do tipo ') + nomeTipo(b.tp) : b.n.replace(/^Invocação: */i, ''));
   const textoBu = b => { const q = b.q > 3 ? 'todas as ' : b.q > 1 ? 'até ' + b.q + ' ' : '', d = b.ds ? 'do deck ou do descarte' : 'do deck'; return (b.pa === 'topo' ? 'põe ' + q + oQue(b) + ' no topo do monte' : 'busca ' + q + oQue(b) + ' ' + d + ' para a mão') + (b.es ? ' (você escolhe)' : ''); };
-  /* (lote 586, pedido do Dalmo) os números da invocação em cada nível (ev[i].iv): sem isso, +25% por tier (o forte). k 'pc': p% em cima do
-     nível 1. k 'n': os números escritos (vida, v: os atributos, dn: o tier dos ataques). */
+  /* (lotes 586 e 590, pedidos do Dalmo) os números da invocação em cada nível (ev[i].iv):
+       k 'pc': p% em cima dos números que já existem (os do último nível que tem números próprios; sem nenhum, os do nível 1)
+       k 'j': herda de quem invoca, como no nível 1 (atr: { k: 'jogador', m: { FOR: ['CAN', 20] }, fo }), com Vida e dano opcionais
+       k 'n': os números escritos (vida, v: os atributos, dn: o tier dos ataques)
+     Sem nada disso, +25% por nível */
   const ATRN = ['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'];
   function normNivel(x) {
-    if (!eh(x)) return null; if (x.k === 'pc') return { k: 'pc', p: int(x.p, -90, 900, 25) }; if (x.k !== 'n') return null;
-    const o = { k: 'n' }, v = {}, vi = int(x.vida, 0, 9999, 0), dn = int(x.dn, 0, 5, 0); for (const a of ATRN) { const n = int(eh(x.v) ? x.v[a] : 0, 0, 9999, 0); if (n) v[a] = n; } if (vi) o.vida = vi; if (Object.keys(v).length) o.v = v; if (dn) o.dn = dn; return o;
+    if (!eh(x)) return null; if (x.k === 'pc') return { k: 'pc', p: int(x.p, -90, 900, 25) }; if (x.k !== 'n' && x.k !== 'j') return null;
+    const o = { k: x.k }, vi = int(x.vida, 0, 9999, 0), dn = int(x.dn, 0, 5, 0); if (vi) o.vida = vi; if (dn) o.dn = dn;
+    if (x.k === 'n') { const v = {}; for (const a of ATRN) { const n = int(eh(x.v) ? x.v[a] : 0, 0, 9999, 0); if (n) v[a] = n; } if (Object.keys(v).length) o.v = v; }
+    else { const m = {}, a = eh(x.atr) ? x.atr : {}; for (const k of ATRN) { const y = eh(a.m) ? a.m[k] : null; if (Array.isArray(y) && ATRN.includes(y[0])) m[k] = [y[0], int(y[1], -100, 500, 0)]; } o.atr = Object.assign({ k: 'jogador', m }, a.fo === 't' || a.fo === 'b' ? { fo: a.fo } : null); }
+    return o;
+  }
+  // de onde o nível d cresce: { L: o nível (0 é a carta), f: quanto multiplica }
+  function baseNivel(ev, d) {
+    const iv = i => (ev[i - 1] && ev[i - 1].iv) || null; let L = 0; for (let i = d; i > 0; i--) if (iv(i) && iv(i).k !== 'pc') { L = i; break; }
+    let f = 1 + 0.25 * (d - L); for (let i = d; i > L; i--) if (iv(i)) { f = 1 + iv(i).p / 100 + 0.25 * (d - i); break; } return { L, f };
   }
   // a habilidade da carta com d tiers a mais: a invocação pelo nível dela; a sobrevida e o equipamento, como sempre
   function crescer(ct, sp, d) {
-    const ev = (ct && ct.ev) || []; let L = 0; for (let i = Math.min(d, ev.length); i > 0; i--) if (ev[i - 1].iv) { L = i; break; }
-    if (!sp || !L || !sp.inv || sp.inv.clone) return forte(sp, d); const iv = ev[L - 1].iv, base = sp.inv; let inv = Object.assign({}, base);
-    if (iv.k === 'pc') inv = forte({ inv }, L, 1 + iv.p / 100).inv; else { if (iv.vida) inv.vida = iv.vida; if (iv.v) inv.atr = { k: 'proprio', v: Object.assign({}, iv.v) }; }
-    if (iv.k === 'n' && iv.dn) { inv.dn = base.dn ? iv.dn : base.dn; if (Array.isArray(base.atk)) inv.atk = base.atk.map(a => Object.assign({}, a, { dn: iv.dn })); if (!inv.dn) delete inv.dn; }
-    const o = forte(Object.assign({}, sp, { inv: undefined }), d); o.inv = d > L ? forte({ inv }, d - L).inv : inv; return o;
+    const ev = (ct && ct.ev) || []; if (!sp || !(d > 0) || !sp.inv || sp.inv.clone || !ev.slice(0, d).some(y => y.iv)) return forte(sp, d);
+    const { L, f } = baseNivel(ev, d), iv = L ? ev[L - 1].iv : null, base = sp.inv; let inv = Object.assign({}, base);
+    if (iv) { if (iv.vida) inv.vida = iv.vida; if (iv.k === 'n' && iv.v) inv.atr = { k: 'proprio', v: Object.assign({}, iv.v) }; if (iv.k === 'j' && Object.keys(iv.atr.m).length) inv.atr = JSON.parse(JSON.stringify(iv.atr)); if (iv.dn) { if (base.dn) inv.dn = iv.dn; if (Array.isArray(base.atk)) inv.atk = base.atk.map(a => Object.assign({}, a, { dn: iv.dn })); } }
+    const o = forte(Object.assign({}, sp, { inv: undefined }), d); o.inv = d > L ? forte({ inv }, d - L, f).inv : inv; return o;
   }
   /* (lote 564) "fica mais forte" também vale na invocação (Vida, atributos e dano), na sobrevida e no equipamento: 25% a mais por tier */
   function forte(sp, n, fator) {
@@ -634,7 +644,7 @@
   ]);
 
   rostoCv.verso = verso;
-  const api = { crescer, normNivel, evoluida, normBu, serveEm, contaHist, candidatas, trazer, buscaSo, resolver, buDe, suspiro, reservar, pegarReserva, fusao, nomesCasas, textoBu, textoUl, forte, RAR, RAR_COR, NAIPES, REGIOES, naipe, regiaoNova, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
+  const api = { crescer, normNivel, baseNivel, evoluida, normBu, serveEm, contaHist, candidatas, trazer, buscaSo, resolver, buDe, suspiro, reservar, pegarReserva, fusao, nomesCasas, textoBu, textoUl, forte, RAR, RAR_COR, NAIPES, REGIOES, naipe, regiaoNova, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
     resgatar, TIPOS, ATRS, nomeTipo, nomeCasa, normCasa, normEq, contaEq, nomeAtr, visual, naRaridade, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
     ler, trava, avisoJogar, avisoPuxar, faltaPuxar, cabem, quantasPuxa, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
   (root.TC || (root.TC = {})).cartas = api;

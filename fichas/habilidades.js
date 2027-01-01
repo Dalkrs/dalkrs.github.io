@@ -464,7 +464,7 @@ window.FichasHabs = (() => {
        próprios, os números das duas lado a lado. A ficha escolhida fica lembrada neste aparelho. */
     const K_COMP = 'tc:invComp', A11 = A5.concat(A6), dizFicha = p => String(p.nome || '').trim() || 'Sem nome';
     const fichasComp = () => (S.personagens || []).filter(p => p && p.id && !p.arquivo).slice().sort((a, b) => dizFicha(a).localeCompare(dizFicha(b), 'pt'));
-    let compId = (() => { try { return localStorage.getItem(K_COMP) || ''; } catch (_) { return ''; } })(); if (pc && !fichasComp().some(p => p.id === compId)) compId = pc.id;
+    let compId = (() => { try { return localStorage.getItem(K_COMP) || ''; } catch (_) { return ''; } })(); if (pc && !fichasComp().some(p => p.id === compId)) compId = pc.id; { let g0 = null; try { g0 = localStorage.getItem(K_COMP); } catch (_) { /* sem guardar */ } if (!compId && g0 == null) { const l = fichasComp(); compId = ((l.find(p => p._dono) || l[0]) || {}).id || ''; } }      // (lote 590) já abre com a ficha de um jogador
     const fichaComp = () => fichasComp().find(p => p.id === compId) || null;
     function contaComp() { const p = fichaComp(); if (!p) return null; try { const c = calcular(p), v = f => Object.fromEntries(A11.map(k => [k, Hh.valorAtr(c, k, f)])); return { p, t: v('total'), b: v('base') }; } catch (_) { return null; } }
     const seletorComp = () => { const l = fichasComp(), g = (nome, x) => (x.length ? `<optgroup label="${nome}">${x.map(p => `<option value="${e(p.id)}"${p.id === compId ? ' selected' : ''}>${e(dizFicha(p))}</option>`).join('')}</optgroup>` : ''); return `<label class="wz-compsel"><b>Comparar com a ficha de</b><select data-invcomp><option value="">Ninguém</option>${g('Jogadores', l.filter(p => p._dono))}${g(l.some(p => p._dono) ? 'NPCs' : 'Fichas', l.filter(p => !p._dono))}</select></label>`; };
@@ -476,23 +476,30 @@ window.FichasHabs = (() => {
       return `<div class="wz-rolx"><table class="wz-comp"><thead><tr><td></td>${A11.map(k => `<th scope="col" title="${e(A5N[k])}">${k}</th>`).join('')}</tr></thead><tbody>${fic.map(x => linha(`${nm}<small>${x[1]}</small>`, x[2])).join('')}${invs.map(x => linha(x[0], x[1], 'inv')).join('')}</tbody></table></div>`;
     }
     // o resultado ao lado de cada atributo: "25 → 30"
-    function resComp(x) {
-      const a = st.inv.atr, m = a && a.k === 'jogador' && a.m && a.m[x], c = m ? contaComp() : null; if (!c) return ''; const v = t => Math.round(t[m[0]] * (1 + (m[1] || 0) / 100)), um = (t, r) => `<b>${Math.max(0, v(t))}</b>${r}`;
+    function resComp(x, a0) {
+      const a = a0 || st.inv.atr, m = a && a.k === 'jogador' && a.m && a.m[x], c = m ? contaComp() : null; if (!c) return ''; const v = t => Math.round(t[m[0]] * (1 + (m[1] || 0) / 100)), um = (t, r) => `<b>${Math.max(0, v(t))}</b>${r}`;
       return `${e(dizFicha(c.p))}: ` + (a.fo === 't' ? um(c.t, '') : a.fo === 'b' ? um(c.b, '') : um(c.t, ' com equipamento') + ' · ' + um(c.b, ' só o base'));
     }
     const resHtml = x => `<span class="wz-res" data-invres1="${x}">${resComp(x)}</span>`;
-    function pintarComp(corpo) { const t = q(corpo, '[data-invtab]'); if (t) t.innerHTML = tabelaComp(); qa(corpo, '[data-invres1]').forEach(z => { z.innerHTML = resComp(z.dataset.invres1); }); }
+    function pintarComp(corpo) { const t = q(corpo, '[data-invtab]'); if (t) t.innerHTML = tabelaComp(); qa(corpo, '[data-invres1]').forEach(z => { z.innerHTML = resComp(z.dataset.invres1); }); qa(corpo, '[data-nvtab]').forEach(z => { z.innerHTML = tabelaNivel(+z.dataset.nvtab); }); qa(corpo, '[data-nvres]').forEach(z => { const [i, x] = z.dataset.nvres.split('|'), iv = (st.ct.ev[+i] || {}).iv; z.innerHTML = iv && iv.atr ? resComp(x, iv.atr) : ''; }); }
+    /* (lote 590) "vem de… + tanto por cento", igual em todo lugar: a: { m, fo }; P: os nomes dos botões; res(x): o resultado ao lado */
+    const herdaHtml = (a, P, res) => { const fila = (L, curto) => `<div class="wz-herda">${L.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${curto ? x + ' da invocação' : e(A5N[x])}</b><span class="wz-rot">vem de</span><span class="wz-chips">${card(P.f, x + ':', '—', '', !m)}${(curto ? A5 : [x].concat(A5)).map(y => card(P.f, x + ':' + y, !curto && y === x ? 'a do jogador' : y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum(P.n + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') + res(x) : ''}</div>`; }).join('')}</div>`; return fila(A5, 1) + '<span class="wz-rot">Defesas e sentidos <small class="hint">(“—” é o que ela não tem)</small></span>' + fila(A6, 0); };
+    const herdaQual = (a, k) => `<span class="wz-rot">Herda qual valor?</span><div class="wz-chips">${card(k, 't', 'Com o equipamento', 'o atributo com tudo o que ele veste', a.fo === 't')}${card(k, 'b', 'Só o atributo base', 'sem equipamento nem bônus passageiro', a.fo === 'b')}${card(k, '', 'Perguntar na hora', 'o site pergunta ao invocar', !a.fo)}</div>`;
+    // quem invoca, e a invocação em cada nível até este (i: o nível i + 2)
+    function tabelaNivel(i) {
+      const c = contaComp(), base = { vida: st.inv.vida || 0, atr: st.inv.atr || null }, linha = (rot, vida, v, cls) => `<tr class="${cls || ''}"><th scope="row">${rot}</th><td>${vida || '—'}</td>${A11.map(k => `<td>${v[k] ? v[k] : '—'}</td>`).join('')}</tr>`, L = [], usa = new Set();
+      for (let d = 0; d <= i + 1; d++) { const v = d ? Ca.crescer(st.ct, { inv: base }, d).inv : base, a = v.atr; let t = {}, n = ''; if (a && a.k === 'proprio') t = a.v || {}; else if (a && a.m) { const f = a.fo === 'b' ? 'b' : 't'; usa.add(f); if (c) t = Hh.herdados(a, k => c[f][k]); else n = '<small>escolha uma ficha acima</small>'; } L.push(linha('Nível ' + (d + 1) + n, v.vida, t, d === i + 1 ? 'inv' : '')); }
+      const fic = c ? (usa.size ? [...usa] : ['t']).map(f => linha(`${e(dizFicha(c.p))}<small>${f === 't' ? 'com equipamento' : 'só o base'}</small>`, 0, c[f])).join('') : '';
+      return `<div class="wz-rolx"><table class="wz-comp"><thead><tr><td></td><th scope="col">Vida</th>${A11.map(k => `<th scope="col" title="${e(A5N[k])}">${k}</th>`).join('')}</tr></thead><tbody>${fic}${L.join('')}</tbody></table></div>`;
+    }
     function invAtrHtml() {
       const a = st.inv.atr, k = a ? a.k : '';
       let h0 = `<div class="wz-chips">${card('iak', '', 'Nenhum', 'o mestre rola à mão', !k)}${card('iak', 'proprio', 'Próprios', 'você escolhe os números', k === 'proprio')}${card('iak', 'jogador', 'Herdados de quem invoca', 'vêm dos atributos do jogador', k === 'jogador')}</div>`;
-      if (k === 'jogador') h0 += `<span class="wz-rot">Herda qual valor?</span><div class="wz-chips">${card('iafo', 't', 'Com o equipamento', 'o atributo com tudo o que ele veste', a.fo === 't')}${card('iafo', 'b', 'Só o atributo base', 'sem equipamento nem bônus passageiro', a.fo === 'b')}${card('iafo', '', 'Perguntar na hora', 'o site pergunta ao invocar', !a.fo)}</div>`;
+      if (k === 'jogador') h0 += herdaQual(a, 'iafo');
       if (k) h0 += `<div class="wz-compbox">${seletorComp()}<div data-invtab>${tabelaComp()}</div></div>`;
       if (k === 'proprio') h0 += `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, x)).join('')}</div>
         <span class="wz-rot">Defesas e sentidos <small class="hint">(deixe em 0 o que ela não tem)</small></span><div class="wz-linha wz-atr6">${A6.map(x => passoNum('iap' + x, (a.v && a.v[x]) || 0, 0, 9999, A5N[x])).join('')}</div>`;
-      if (k === 'jogador') h0 += `<div class="wz-herda">${A5.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b title="${e(A5N[x])}">${x} da invocação</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${A5.map(y => card('iaf', x + ':' + y, y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') + resHtml(x) : ''}</div>`; }).join('')}</div>
-        <span class="wz-rot">Defesas e sentidos <small class="hint">(“—” é o que ela não tem)</small></span>
-        <div class="wz-herda">${A6.map(x => { const m = a.m && a.m[x]; return `<div class="wz-herda-l"><b>${e(A5N[x])}</b><span class="wz-rot">vem de</span><span class="wz-chips">${card('iaf', x + ':', '—', '', !m)}${[x].concat(A5).map(y => card('iaf', x + ':' + y, y === x ? 'a do jogador' : y, '', !!m && m[0] === y)).join('')}</span>${m ? passoNum('iaj' + x, m[1] || 0, -100, 500, '% a mais (ou a menos)') + resHtml(x) : ''}</div>`; }).join('')}</div>
-        <p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Os botões vão de 5 em 5; para outro número, digite.</p>`;
+      if (k === 'jogador') h0 += herdaHtml(a, { f: 'iaf', n: 'iaj' }, resHtml) + `<p class="hint">Ex.: a Força da marionete vem da Canalização do jogador, +20%. Os botões vão de 5 em 5; para outro número, digite.</p>`;
       return h0;
     }
     function invAtkHtml() {
@@ -686,15 +693,18 @@ window.FichasHabs = (() => {
        o que melhora. Uma pergunta de cada vez */
     /* (lote 564) ESCOLHER CARTAS: o mesmo seletor em todo lugar (a história entre cartas, a busca, a fusão). pref diz de quem é:
        se0…se4, bu, ulb, fu. Primeiro "uma carta certa, uma cor ou um tipo", depois a escolha */
-    const pkModo = {}, pkLe = p => (/^se/.test(p) ? (y => (y.gp ? [y.gp] : y.l || []))(seL()[+p[2]] || {}) : p === 'fu' ? st.ct.fu || [] : (b => (b && (b.m || b.k) ? [b] : []))(p === 'bu' ? st.ct.bu : st.ct.ul.bu)), pkMax = p => (/^se|^fu/.test(p) ? 3 : 1);
+    const pkAb = new Set(), pkModo = {}, pkLe = p => (/^se/.test(p) ? (y => (y.gp ? [y.gp] : y.l || []))(seL()[+p[2]] || {}) : p === 'fu' ? st.ct.fu || [] : (b => (b && (b.m || b.k) ? [b] : []))(p === 'bu' ? st.ct.bu : st.ct.ul.bu)), pkMax = p => (/^se|^fu/.test(p) ? 3 : 1);
     function pkPoe(p, l) { if (/^se/.test(p)) { const y = seL()[+p[2]]; delete y.l; delete y.gp; if (l[0] && l[0].k) y.gp = l[l.length - 1].k ? l[l.length - 1] : l[0]; else y.l = l; } else if (p === 'fu') st.ct.fu = l; else { const b = p === 'bu' ? st.ct.bu : st.ct.ul.bu; for (const k of ['m', 'n', 'k', 'np', 'tp', 'sb', 'img']) delete b[k]; Object.assign(b, l[0] || {}); } }
     function pkHtml(p) {
       const l = pkLe(p), mx = pkMax(p), md = pkModo[p] || (l[0] && l[0].k) || 'm', cheio = l.length >= mx && mx > 1 && !l[0].k, cs = bibDe().filter(b => b.ct && !b.rasc && (p !== 'fu' && !/^se/.test(p) || !/^se/.test(p) || !/^h(caiu|saiu|campo)$/.test((seL()[+p[2]] || {}).s) || Ca.tipoDe(b) === 'npc') && (p !== 'fu' || Ca.tipoDe(b) === 'npc')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
       return (l.length ? `<div class="wz-chips">${l.map((c, i) => `<button type="button" class="mini" data-wz="pkx" data-v="${p}|${i}" title="Tirar">${e(c.k ? Ca.nomeCasa(c) : c.n)} ×</button>`).join('')}</div>` : '')
-        + `<div class="wz-chips">${card('pkm', p + '|m', 'Uma carta certa', '', md === 'm')}${card('pkm', p + '|n', 'De uma cor', 'ex.: Herói', md === 'n')}${card('pkm', p + '|t', 'De um tipo', 'ex.: Equipamento', md === 't')}</div>`
-        + `<div class="ct-mods pk-l">${md === 'n' ? daMesa().concat(Ca.REGIOES.flatMap(r => r[1])).map(Ca.naipe).map(n => `<button type="button" class="ct-mod${l.some(c => c.np === n[0] && c.k) ? ' on' : ''}" data-wz="pka" data-v="${e(p + '|n|' + n[0])}">${Ca.html({ sb: 'qualquer', np: n[0] }, { px: 44 })}<b>${e(n[1])}</b></button>`).join('')
-          : md === 't' ? Ca.TIPOS.map(([k, n]) => `<button type="button" class="ct-mod${l.some(c => c.k === 't' && (c.tp || '') === k) ? ' on' : ''}" data-wz="pka" data-v="${p}|t|${k}">${Ca.html({ sb: 'qualquer', np: 'arcano', tp: k }, { px: 44 })}<b>${n}</b></button>`).join('')
-            : cs.length ? cs.map(b => `<button type="button" class="ct-mod${l.some(c => c.m === b.id) ? ' on' : ''}" data-wz="pka" data-v="${e(p + '|m|' + b.id)}"${cheio && !l.some(c => c.m === b.id) ? ' disabled' : ''}>${Ca.html(b.ct, { px: 44 })}<b>${e(b.nome.replace(/^Invocação: */i, ''))}</b></button>`).join('') : '<p class="hint">Ainda não há cartas assim na mesa.</p>'}</div>`;
+        + (l.length && !pkAb.has(p) ? `<div class="wz-linha"><button type="button" class="mini primary" data-wz="pkab" data-v="${p}">${mx > 1 && !cheio && !l[0].k ? 'Pôr outra, ou trocar' : 'Trocar'}</button></div>` : `<div class="pk-cx">${pkLista(p, l, md, cheio, cs)}${l.length ? `<div class="wz-linha"><button type="button" class="mini" data-wz="pkab" data-v="${p}">Fechar a lista</button></div>` : ''}</div>`);
+    }
+    // (lote 590) a lista curta: figura pequena e nome na mesma linha, com busca e altura fixa
+    function pkLista(p, l, md, cheio, cs) {
+      const item = (on, v, c, n, off) => `<button type="button" class="pk-i${on ? ' on' : ''}" data-wz="pka" data-v="${e(v)}" aria-pressed="${!!on}"${off ? ' disabled' : ''}>${Ca.html(c, { px: 22 })}<b>${e(n)}</b></button>`;
+      const L = md === 'n' ? daMesa().concat(Ca.REGIOES.flatMap(r => r[1])).map(Ca.naipe).map(n => item(l.some(c => c.np === n[0] && c.k), p + '|n|' + n[0], { sb: 'qualquer', np: n[0] }, n[1])) : md === 't' ? Ca.TIPOS.map(([k, n]) => item(l.some(c => c.k === 't' && (c.tp || '') === k), p + '|t|' + k, { sb: 'qualquer', np: 'arcano', tp: k }, n)) : cs.map(b => { const on = l.some(c => c.m === b.id); return item(on, p + '|m|' + b.id, b.ct, b.nome.replace(/^Invocação: */i, ''), cheio && !on); });
+      return `<div class="wz-chips">${card('pkm', p + '|m', 'Uma carta certa', '', md === 'm')}${card('pkm', p + '|n', 'De uma cor', 'ex.: Herói', md === 'n')}${card('pkm', p + '|t', 'De um tipo', 'ex.: Equipamento', md === 't')}</div>` + (L.length > 12 ? `<input type="search" class="pk-q" data-pkq placeholder="Procurar pelo nome" autocomplete="off" aria-label="Procurar pelo nome">` : '') + (L.length ? `<div class="pk-l">${L.join('')}</div>` : '<p class="hint">Ainda não há cartas assim na mesa.</p>');
     }
     function pkEscolhe(v) {
       const [p, k, ...r] = v.split('|'), id = r.join('|'), l = pkLe(p).filter(c => (k === 'm') === !c.k || p === 'fu'); let c = null;
@@ -728,15 +738,20 @@ window.FichasHabs = (() => {
     /* (lote 586) a invocação em cada nível: os números e a imagem do token */
     const ehInv = () => st.ef.has('inv') && !st.inv.clone;
     function nivelHtml(y, i) {
-      if (!ehInv()) return ''; const iv = y.iv, k = iv ? iv.k : '', v = (iv && iv.v) || {}, op = (w, t, x) => card('evk' + i, w, t, x, k === w);
-      return `<div class="ct-nivel"><span class="wz-rot">A invocação no nível ${i + 2}</span><div class="wz-chips">${op('', 'Cresce sozinha', '+25% por nível')}${op('pc', 'Escolho quanto', 'uma % em cima do nível 1')}${op('n', 'Escrevo os números', 'Vida e atributos')}</div>`
-        + (k === 'pc' ? `<div class="wz-linha">${passoNum('lv' + i + 'pc', iv.p, -90, 900, '% a mais na Vida e nos atributos')}</div>` : '')
-        + (k === 'n' ? `<div class="wz-linha">${passoNum('lv' + i + 'vida', iv.vida || 0, 0, 9999, 'Vida', 'igual')}${passoNum('lv' + i + 'dn', iv.dn || 0, 0, 5, 'Dano dos ataques (tier)', 'igual')}</div><div class="wz-linha wz-atr5">${A5.map(x => passoNum('lv' + i + x, v[x] || 0, 0, 9999, x)).join('')}</div><span class="wz-rot">Defesas e sentidos</span><div class="wz-linha wz-atr6">${A6.map(x => passoNum('lv' + i + x, v[x] || 0, 0, 9999, A5N[x])).join('')}</div>` : '') + '</div>';
+      if (!ehInv()) return ''; const iv = y.iv, k = iv && iv.k !== 'pc' ? iv.k : 'pc', v = (iv && iv.v) || {}, op = (w, t, x) => card('evk' + i, w, t, x, k === w), B = Ca.baseNivel(st.ct.ev.map((z, j) => (j === i ? { iv: null } : z)), i + 1), pct = iv && iv.k === 'pc' ? iv.p : Math.round((B.f - 1) * 100);
+      const extra = () => `<div class="wz-linha">${passoNum('lv' + i + 'vida', iv.vida || 0, 0, 9999, 'Vida', 'igual')}${passoNum('lv' + i + 'dn', iv.dn || 0, 0, 5, 'Dano dos ataques (tier)', 'igual')}</div>`;
+      return `<div class="ct-nivel"><span class="wz-rot">A invocação no nível ${i + 2}</span><div class="wz-chips">${op('pc', 'Cresce', 'uma % em cima do que já existe')}${op('j', 'Herda de quem invoca', 'vem dos atributos do jogador, mais uma %')}${op('n', 'Escrevo os números', 'valores fixos')}</div>`
+        + (k === 'pc' ? `<div class="wz-linha">${passoNum('lv' + i + 'pc', pct, -90, 900, `% a mais do que no nível ${B.L + 1}`)}</div>${st.inv.atr || B.L ? '' : '<p class="hint">No nível 1 ela só tem Vida, então só a Vida cresce. Para ter atributos, escolha “Herda” ou “Escrevo os números”.</p>'}` : '')
+        + (k === 'j' ? herdaQual(iv.atr, 'evo' + i) : '')
+        + `<div class="wz-compbox ct-nvc">${seletorComp()}<div data-nvtab="${i}">${tabelaNivel(i)}</div></div>`
+        + (k === 'j' ? extra() + herdaHtml(iv.atr, { f: 'evf' + i, n: 'lj' + i }, x => `<span class="wz-res" data-nvres="${i}|${x}">${resComp(x, iv.atr)}</span>`) : '')
+        + (k === 'n' ? extra() + `<div class="wz-linha wz-atr5">${A5.map(x => passoNum('lv' + i + x, v[x] || 0, 0, 9999, x)).join('')}</div><span class="wz-rot">Defesas e sentidos</span><div class="wz-linha wz-atr6">${A6.map(x => passoNum('lv' + i + x, v[x] || 0, 0, 9999, A5N[x])).join('')}</div>` : '') + '</div>';
     }
-    // ao escolher "escrevo os números": começa pelos do nível de baixo, já crescidos
+    // trocar o jeito: começa pelo que o nível já era, para o mestre só mudar o que quer
     function nivelNovo(i, k) {
-      const y = st.ct.ev[i]; if (!k) { delete y.iv; return; } if (k === 'pc') { y.iv = { k: 'pc', p: 25 * (i + 1) }; return; }
-      delete y.iv; const inv = { vida: st.inv.vida || 0, atr: st.inv.atr || null, atk: st.inv.atk || null }, r = (Ca.crescer(st.ct, { inv }, i + 1) || {}).inv || inv, v = {}; if (r.atr && r.atr.v) Object.assign(v, r.atr.v); else if (r.atr && r.atr.m) { const c = contaComp(); for (const x in r.atr.m) v[x] = c && c.t ? Math.max(0, Math.round((c.t[r.atr.m[x][0]] || 0) * (1 + (r.atr.m[x][1] || 0) / 100))) : 10; } else for (const x of A5) v[x] = 10; y.iv = { k: 'n', vida: r.vida || 20, v };
+      const y = st.ct.ev[i], r = (Ca.crescer(st.ct, { inv: { vida: st.inv.vida || 0, atr: st.inv.atr || null } }, i + 1) || {}).inv || {}, c = contaComp(); if (k === 'pc') { delete y.iv; return; }
+      if (k === 'j') { const m = {}; if (r.atr && r.atr.m) for (const x in r.atr.m) m[x] = r.atr.m[x].slice(); else for (const x of A5) m[x] = [x, 25 * (i + 1)]; y.iv = { k: 'j', vida: r.vida || 0, atr: Object.assign({ k: 'jogador', m }, r.atr && r.atr.fo ? { fo: r.atr.fo } : null) }; return; }
+      const v = {}; if (r.atr && r.atr.v) Object.assign(v, r.atr.v); else if (r.atr && r.atr.m) { const h1 = c ? Hh.herdados(r.atr, q1 => c[r.atr.fo === 'b' ? 'b' : 't'][q1]) : {}; for (const x in r.atr.m) v[x] = h1[x] || 10; } else for (const x of A5) v[x] = 10; y.iv = { k: 'n', vida: r.vida || 20, v };
     }
     // a imagem do token em cada nível (o que faltar vem do de baixo): a frente da carta é sempre a mesma
     const tokEv = (c, d) => { const v = d > 0 && Ca.evoluida(c, d); return (v && (v.img || retratoDe(v.sb))) || (st.inv.imgs || [])[0] || retratoDe(c.sb) || ''; }, retratoDe = sb => (sb && window.TC.retratos && window.TC.retratos.url ? window.TC.retratos.url(sb) : '');
@@ -1126,7 +1141,8 @@ window.FichasHabs = (() => {
       if ((mt = /^ef(FOR|DES|VIT|CAN|AGI|ESQ|FUR|PER|DFF|DFM)$/.exec(k))) return [() => ((st.ct.eq || {}).f || {})[mt[1]] || 0, n => { const f = (st.ct.eq.f = st.ct.eq.f || {}); if (n) f[mt[1]] = n; else delete f[mt[1]]; }, -99, 999];
       if (k === 'eqt') return [() => (st.ct.eq && st.ct.eq.t) || 0, n => { (st.ct.eq = st.ct.eq || { a: {}, t: 0 }).t = n; }, 0, 20];
       if (k === 'dzmn') return [() => (st.ct.dz && st.ct.dz.mn) || 0, n => { st.ct.dz.mn = n; }, 0, 20];
-      if ((mt = /^lv(\d)(pc|vida|dn|[A-Z]{3})$/.exec(k))) { const iv = (st.ct.ev[+mt[1]] || {}).iv || {}, c = mt[2]; if (c === 'pc') return [() => iv.p || 0, n => { iv.p = n; }, -90, 900]; if (c === 'vida' || c === 'dn') return [() => iv[c] || 0, n => { if (n) iv[c] = n; else delete iv[c]; }, 0, c === 'dn' ? 5 : 9999]; return [() => (iv.v && iv.v[c]) || 0, n => { iv.v = iv.v || {}; if (n) iv.v[c] = n; else delete iv.v[c]; }, 0, 9999]; }      // (lote 586)
+      if ((mt = /^lj(\d)([A-Z]{3})$/.exec(k))) { const m = ((st.ct.ev[+mt[1]] || {}).iv || { atr: { m: {} } }).atr.m, x = mt[2]; return [() => (m[x] ? m[x][1] : 0), n => { if (m[x]) m[x][1] = n; }, -100, 500]; }
+      if ((mt = /^lv(\d)(pc|vida|dn|[A-Z]{3})$/.exec(k))) { const i = +mt[1], c = mt[2], y = st.ct.ev[i] || {}, iv = y.iv || {}; if (c === 'pc') return [() => (y.iv && y.iv.k === 'pc' ? y.iv.p : Math.round((Ca.baseNivel(st.ct.ev.map((z, j) => (j === i ? { iv: null } : z)), i + 1).f - 1) * 100)), n => { y.iv = { k: 'pc', p: n }; }, -90, 900]; if (c === 'vida' || c === 'dn') return [() => iv[c] || 0, n => { if (n) iv[c] = n; else delete iv[c]; }, 0, c === 'dn' ? 5 : 9999]; return [() => (iv.v && iv.v[c]) || 0, n => { iv.v = iv.v || {}; if (n) iv.v[c] = n; else delete iv.v[c]; }, 0, 9999]; }      // (lote 586)
       if (k === 'ctiev') return [() => st.ct.inv.ev || 1, n => { if (n > 1) st.ct.inv.ev = n; else delete st.ct.inv.ev; }, 1, 5];
       if (k === 'ulmn') return [() => (st.ct.ul && st.ct.ul.mn) || 0, n => { st.ct.ul.mn = n; }, 0, 20];
       if ((mt = /^seh(\d)$/.exec(k))) return [() => (seL()[+mt[1]] || {}).m || 1, n => { seL()[+mt[1]].m = n; }, 1, 9];
@@ -1150,9 +1166,9 @@ window.FichasHabs = (() => {
       qa(corpo, '[data-sec]').forEach(i => { i.onchange = () => { seL()[+i.dataset.sec].c = i.value; pintar(); }; }); qa(corpo, '[data-seg]').forEach(i => { i.onchange = () => { seL()[+i.dataset.seg].g = i.value; pintar(); }; });
       qa(corpo, '[data-wz]').forEach(b => b.onclick = () => {
         const g = b.dataset.wz, val = b.dataset.v, sel = `[data-wz="${g}"][data-v="${CSS.escape(val)}"]`;
-        if (g === 'pkm') { const [p, m] = val.split('|'); pkModo[p] = m; } else if (g === 'pka') pkEscolhe(val); else if (g === 'pkx') { const [p, i] = val.split('|'); pkPoe(p, pkLe(p).filter((c, j) => j !== +i)); }      // (lote 564)
+        if (g === 'pkab') { if (pkAb.has(val)) pkAb.delete(val); else pkAb.add(val); } else if (g === 'pkm') { const [p, m] = val.split('|'); pkModo[p] = m; } else if (g === 'pka') { const p0 = val.split('|')[0]; pkEscolhe(val); if (pkMax(p0) === 1 || (pkLe(p0)[0] || {}).k || pkLe(p0).length >= pkMax(p0)) pkAb.delete(p0); else pkAb.add(p0); } else if (g === 'pkx') { const [p, i] = val.split('|'); pkPoe(p, pkLe(p).filter((c, j) => j !== +i)); }      // (lote 564)
         else if (/^(bu|ulb)(q|pa|es|ds)$/.test(g)) { const x = /^(bu|ulb)(q|pa|es|ds)$/.exec(g); buMuda(x[1] === 'bu' ? st.ct.bu : st.ct.ul.bu, x[2], val); }
-        else if (g === 'eva') st.ct.ev.push({}); else if (g === 'evx') st.ct.ev.splice(+val, 1); else if (g === 'evix') { delete st.ct.ev[+val].img; delete st.ct.ev[+val].sb; } else if (g === 'rtg') st.rtg = val; else if (/^evk\d$/.test(g)) nivelNovo(+g[3], val); else if (g === 'evab') evAb = evAb === +val ? -1 : +val; else if (/^evsb\d$/.test(g)) { const y = st.ct.ev[+g[4]]; y.sb = val; delete y.img; } else if (g === 'ctcu') { if (val === '') delete st.ct.inv.cu; else st.ct.inv.cu = +val; }      // (lote 566)
+        else if (g === 'eva') st.ct.ev.push({}); else if (g === 'evx') st.ct.ev.splice(+val, 1); else if (g === 'evix') { delete st.ct.ev[+val].img; delete st.ct.ev[+val].sb; } else if (g === 'rtg') st.rtg = val; else if (/^evk\d$/.test(g)) nivelNovo(+g[3], val); else if (/^evo\d$/.test(g)) { const a = st.ct.ev[+g[3]].iv.atr; if (val) a.fo = val; else delete a.fo; } else if (/^evf\d$/.test(g)) { const a = st.ct.ev[+g[3]].iv.atr, [x, y] = val.split(':'); if (y) a.m[x] = [y, (a.m[x] || [])[1] || 0]; else delete a.m[x]; } else if (g === 'evab') evAb = evAb === +val ? -1 : +val; else if (/^evsb\d$/.test(g)) { const y = st.ct.ev[+g[4]]; y.sb = val; delete y.img; } else if (g === 'ctcu') { if (val === '') delete st.ct.inv.cu; else st.ct.inv.cu = +val; }      // (lote 566)
         else if (g === 'ulpx') st.ct.ul.px = +val; else if (g === 'ulb') { if (val) st.ct.ul.bu = st.ct.ul.bu || buNova(); else delete st.ct.ul.bu; } else if (g === 'invsf') { if (val) st.inv.sf = 1; else delete st.inv.sf; }
         else if (/^secd\d$/.test(g)) { const y = seL()[+g[4]]; if (val) { y.cd = 1; y.mx = y.mx || 3; } else delete y.cd; } else if (/^sesg\d$/.test(g)) { const y = seL()[+g[4]]; if (val) y.sg = 1; else delete y.sg; }
         else if (g === 'ctsqd') st.ct.sq.d = +val; else if (g === 'ctsqs') { if (val) st.ct.sq.ss = 1; else delete st.ct.sq.ss; }      // (lote 544)
@@ -1250,11 +1266,12 @@ window.FichasHabs = (() => {
         if (/^eq[A-Z]{3}$/.test(k) && st.ct.eq.p) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 530) a pergunta de quem não tem o atributo
         if (k.startsWith('gp')) { for (let i = 1; i < st.graus.length; i++) if (st.graus[i].pts <= st.graus[i - 1].pts) st.graus[i].pts = st.graus[i - 1].pts + 1; pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }
         if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-num="${k}"][data-d="${b.dataset.d}"]`); return; }      // (lote 329) a frase do custo
-        if (/^ia[jp]/.test(k)) pintarComp(corpo);
+        if (/^(ia[jp]|l[jv]\d)/.test(k)) pintarComp(corpo);
         pintarLado();
       });
       // (lote 524) a ficha para comparar
-      qa(corpo, '[data-invcomp]').forEach(z => z.onchange = () => { compId = z.value; try { localStorage.setItem(K_COMP, compId); } catch (_) { /* sem guardar */ } pintarComp(corpo); });
+      qa(corpo, '[data-pkq]').forEach(z => { z.oninput = () => { const n = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(z.value); qa(z.closest('.pk-cx'), '.pk-i').forEach(b => { b.hidden = !!t && !n(b.textContent).includes(t); }); }; });
+      qa(corpo, '[data-invcomp]').forEach(z => z.onchange = () => { compId = z.value; qa(corpo, '[data-invcomp]').forEach(w => { w.value = compId; }); try { localStorage.setItem(K_COMP, compId); } catch (_) { /* sem guardar */ } pintarComp(corpo); });
       // (lote 329) o número digitado à mão: vale ao sair da caixinha (ou no Enter), dentro do mínimo e do máximo
       qa(corpo, '[data-numin]').forEach(i => {
         i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); i.blur(); } };
@@ -1264,7 +1281,7 @@ window.FichasHabs = (() => {
           set(novo); i.value = novo || (k === 'mx' ? '' : novo);
           if (/^eq[A-Z]{3}$/.test(k) && st.ct.eq.p) { pintar(`[data-numin="${k}"]`); return; }
           if (k.startsWith('gp')) { for (let j = 1; j < st.graus.length; j++) if (st.graus[j].pts <= st.graus[j - 1].pts) st.graus[j].pts = st.graus[j - 1].pts + 1; pintar(`[data-numin="${k}"]`); return; }
-          if (/^ia[jp]/.test(k)) pintarComp(corpo);
+          if (/^(ia[jp]|l[jv]\d)/.test(k)) pintarComp(corpo);
           if (/^(cv|cva|cm\d|cn\d)$/.test(k)) { pintar(`[data-numin="${k}"]`); return; }
           pintarLado();
         };
