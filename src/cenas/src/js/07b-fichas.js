@@ -1204,7 +1204,7 @@ const Fichas = (() => {
     const C = window.TC && window.TC.cartas, e = l && l.estado && l.estado.ct; if (!C || !e || typeof e !== 'object') return null; const Hb = window.TC.habilidades, por = new Map((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).filter(h => h && (h.ct || h.cj)).map(h => [h.id, h]));
     const de = h => { const n = Hb && Hb.norm(h), g = n ? Hb.grauDe(n, Hb.prog(l.estado, h.id).u) : 0; return [n ? C.naRaridade(n, g) : h, g]; }, f = h => { const [n, g] = de(h); return Object.assign({}, C.face(n), { g }); }, u = e.i && por.get(e.i.h);
     const evU = u && u.ct && e.i.cv ? C.evoluida(de(u)[0].ct, e.i.cv.d) : null;      // (lote 566)
-    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, evU && evU.img ? { img: evU.img } : null, { n: (evU && evU.n) || (u.ct ? de(u)[0].nome : u.nome), v: e.i.v, el: u.el }) : null });
+    return caLimpo({ l: (Array.isArray(e.tr) ? e.tr : []).map(i => por.get(i)).filter(h => h && h.ct).map(f), cb: e.cb, i: u ? e.i.i : '', u: u ? Object.assign(u.ct ? f(u) : { l: u.cj.l }, evU && evU.sb ? { sb: evU.sb, img: undefined } : evU && evU.img ? { img: evU.img } : null, { n: (evU && evU.n) || (u.ct ? de(u)[0].nome : u.nome), v: e.i.v, el: u.el }) : null });
   }
   /* (lote 526) A Cartomante: → { f (a ficha), s (a mão, o monte, a tiragem), item, bar, n (cartas que tem), eh, pode } ou null */
   function cartas(charId, ctx) {
@@ -1348,7 +1348,7 @@ const Fichas = (() => {
           if (x.cj) o.cj = x.cj;
           if (x.ct) { const nr = window.TC.cartas.naRaridade(x, g); o.nome = nr.nome; o.ct = nr.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           // (lote 550) "Fica melhor se…": o texto diz qual vale agora, e o custo já desce
-          if (x.se) { const tk = tokDoChar(charId), D = window.TC.condicoes, on = tk ? Condic.quais(tk, x.se, { custo: o.custo }) : [], menos = tk ? Condic.desconto(tk, x.se) : 0; o.se = x.se; if (D) o.desc += x.se.map((y, i) => '\n' + (on.includes(i) ? 'Vale agora. ' : '') + D.texto(y)).join(''); if (menos) o.custo = custoMenos(o.custo, menos); }
+          if (x.se) { const tk = tokDoChar(charId), D = window.TC.condicoes, on = tk ? Condic.quais(tk, x.se, { custo: o.custo }) : [], menos = tk ? Condic.desconto(tk, x.se) : 0; o.se = x.se; if (D) o.desc += x.se.map((y, i) => '\n' + (on.includes(i) ? 'Vale agora. ' : '') + D.texto(y)).join(''); if (menos || (o.custo && o.custo.ate)) o.custo = custoAgora(o.custo, menos, x.se); }
           if (x.kv) o.kv = x.kv;      // (lote 542) a forma que ela pede
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
           if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
@@ -1361,20 +1361,26 @@ const Fichas = (() => {
   }
   /* (lote 225) Um uso de uma habilidade do editor: +1 ponto de uso (e o Overdrive enche; se foi o Overdrive, ele zera).
      Grava no estado da ficha (estado.hab), como o painel grava as barras. → { subiu (o grau novo) } | null */
+  const retUrl = sb => (window.TC.retratos && sb ? window.TC.retratos.url(sb) : '');
   // (lote 563) o custo com desconto. O de faixa ("de 0 a 2") também desce, e deixa de ser faixa quando as pontas se encontram
   function custoMenos(c, n) { if (!c || (n > 0 && !(c.v > 0 || c.ate > 0))) return c; const o = Object.assign({}, c, { v: Math.max(0, (c.v || 0) - n) }); if (c.ate) { o.ate = Math.max(0, c.ate - n); if (o.ate <= o.v) delete o.ate; } return o; }
+  // (lote 567) a faixa ("de 0 a 2") com condição que mexe no custo continua inteira: a conta vira a sugestão (sug), e o mestre escolhe. Quem
+  // tem desconto parte do máximo; quem só encarece, do mínimo
+  function custoAgora(c, n, se) { const mexe = (se || []).filter(y => y.k === 'custo' || y.k === 'caro'); if (!c || !c.ate || !(c.ate > (c.v || 0)) || c.p || !mexe.length) return n ? custoMenos(c, n) : c; const de = mexe.some(y => y.k === 'custo') ? c.ate : c.v || 0; return Object.assign({}, c, { sug: Math.max(c.v || 0, Math.min(c.ate, de - (n || 0))) }); }
   function cartaNoPonto(o, x, l, sct, charId, cv, todas) {
     const C = window.TC.cartas, Hb = window.TC.habilidades, naMao = sct && (sct.m.some(y => y[0] === x.id) || (sct.rv && sct.rv[0] === x.id)); if (!cv && sct) cv = naMao ? cartaAgora(l, sct, x, charId, MaoCartas.invDe(charId, sct, x.id)) : sct.i && sct.i.h === x.id ? cvOk(sct.i.cv || { v: sct.i.v }) : null; if (!cv) { if (x.ct.eq) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq }); return; }
     o.cv = cv; if (cv.d > 0) o.lv = cv.d + 1;
+    if (o.sp && o.sp.inv && !o.sp.inv.clone && !(o.sp.inv.imgs || []).length && !x.ct.img && retUrl(x.ct.sb)) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, { imgs: [retUrl(x.ct.sb)] }) });      // (lote 567) sem imagem escolhida, o token usa o retrato da carta
     // (lote 566) a evolução: o nome e a imagem do nível, na carta e no token que chega
-    { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.img) { o.ct = Object.assign({}, o.ct, { img: ev.img }); } if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.img ? { imgs: [ev.img] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
+    { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.img || ev.sb) { o.ct = Object.assign({}, o.ct, ev.sb ? { sb: ev.sb } : { img: ev.img }); if (ev.sb) delete o.ct.img; } if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.img || retUrl(ev.sb) ? { imgs: [ev.img || retUrl(ev.sb)] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
     const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
     if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
     if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
     if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
     if (cv.d && o.sp && (o.sp.d || o.sp.cu)) { o.sp = JSON.parse(JSON.stringify(o.sp)); if (o.sp.d) o.sp.d = Math.min(5, o.sp.d + cv.d); if (o.sp.cu) o.sp.cu = Math.min(5, o.sp.cu + cv.d); }
     if (cv.d && o.sp) o.sp = C.forte(Object.assign({}, o.sp), cv.d);      // (lote 564) a invocação, a sobrevida e o equipamento também crescem
-    if (cv.c) o.custo = custoMenos(o.custo, cv.c);
+    o.custo = custoAgora(o.custo, cv.c, x.ct.se);
+    if (cv.v && x.ct.inv && x.ct.inv.cu != null) o.custo = { b: (o.custo && o.custo.b) || 'Mana', v: x.ct.inv.cu };      // (lote 567) a invertida com custo próprio
   }
   function usoHab(charId, hid, od, ctx) {
     const l = get(charId), Hb = window.TC && window.TC.habilidades;

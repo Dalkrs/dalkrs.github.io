@@ -586,7 +586,7 @@
   // o custo em texto: "5 de Mana", "10% da Vida máxima", "5 de Mana ou 10% da Vida", "5 de Mana e 3 de Vida"
   function custoTxt(c) {
     if (!c) return '';
-    const um_ = y => y.p ? (y.ate > y.v ? y.v + ' a ' + y.ate + '%' : y.v + '%') + ' da ' + y.b + (y.pb === 'atual' ? ' que tem agora' : ' máxima') : (y.ate > y.v ? y.v + ' a ' + y.ate : y.v) + ' de ' + y.b;
+    const um_ = y => y.p ? (y.ate > y.v ? y.v + ' a ' + y.ate + '%' : y.v + '%') + ' da ' + y.b + (y.pb === 'atual' ? ' que tem agora' : ' máxima') : (y.ate > y.v ? y.v + ' a ' + y.ate : y.v) + ' de ' + y.b + (y.sug != null ? ' (sugerido: ' + y.sug + ')' : '');
     return [c].concat(c.mais || []).map(um_).join(c.k === 'ou' ? ' ou ' : ' e ');
   }
   /* o que a habilidade faz agora (grau g, e se é o Overdrive): { custo: { b, v }, sp } */

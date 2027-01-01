@@ -28,7 +28,7 @@ const ItensFx = (() => {
       const sc = Store.scene(); if (!isGM() || !sc || !t || !Ar() || aplicando) return;
       const l = (quais || (x => x))(itens(t)); if (!l.length) return;
       const r = Ar().avaliar(Object.assign({ rodada: rodada(sc), se: y => y.s === 'livre' || Condic.vale(t, y, { alvos: [alvo && tokDe(alvo)].filter(Boolean) }) }, ev), l, mem(sc.id)); porMem(sc.id, r.mem);
-      for (const x of r.sai) { if (fila.some(f => f.sc === sc.id && f.tok === t.id && f.k === x.k)) continue; fila.push({ sc: sc.id, tok: t.id, k: x.k, it: x.it, e: x.e, se: x.se, alvo: alvo && alvo !== t.id ? alvo : null }); }
+      for (const x of r.sai) { if (fila.some(f => f.sc === sc.id && f.tok === t.id && f.k === x.k)) continue; fila.push({ sc: sc.id, tok: t.id, k: x.k, it: x.it, e: x.e, se: x.se, on: x.on, alvo: alvo && alvo !== t.id ? alvo : null }); }
       if (ev.q === 'acertar') for (const it of l) for (const e of Ar().efeitos(it.ef)) { const n = Ar().contagem(r.mem, it, e, ev.alvo); if (n) floatDelta(e.q === 'mesmo' ? tokDe(ev.alvo) || t : t, 0, String(it.nome || 'Item').slice(0, 24) + ' ' + n + '/' + e.n, '#ffd24a', true); }
       if (r.sai.length) depois();
     } catch (e) { console.error(e); /* o item é um extra: nunca atrapalha o golpe */ }
@@ -73,12 +73,14 @@ const ItensFx = (() => {
     if (!el) { el = h('section', { class: 'ifx', role: 'dialog', 'aria-label': 'Efeitos dos itens' }); document.getElementById('stage').append(el); try { const s = window.TinySom || (window.top && window.top.TinySom); if (s) s.tocar('revela'); } catch (e) { /* sem som */ } }
     el.replaceChildren(h('header', {}, h('b', { text: l.length === 1 ? 'Um item quer agir' : l.length + ' itens querem agir' }), l.length > 1 ? h('button', { type: 'button', class: 'btn', 'data-ifx': 'nada', onclick: () => { fila = fila.filter(f => !l.includes(f)); pintar(); } }, 'Agora não, nenhum') : null), h('div', { class: 'ifx-l' }, ...l.map(linha)));
   }
+  // (lote 567) as condições do efeito que o site conferiu e valem
+  const valem = f => Ar().sesDe(f.e).filter((y, i) => y.s !== 'livre' && f.on && f.on[i]);
   function linha(f) {
-    const t = tokDe(f.tok), x = f.e.f, sc = Store.scene(), noAlvo = x.em === 'alvo', num = ['dano', 'cura', 'sob'].includes(x.k); if (num && f.n == null) f.n = Ar().rolar(x.v) + (f.se && f.e.se.k === 'mais' && f.e.se.s !== 'livre' ? Ar().rolar(f.e.se.v) : 0);
+    const t = tokDe(f.tok), x = f.e.f, sc = Store.scene(), noAlvo = x.em === 'alvo', num = ['dano', 'cura', 'sob'].includes(x.k); if (num && f.n == null) f.n = Ar().rolar(x.v) + valem(f).filter(y => y.k === 'mais').reduce((s, y) => s + Ar().rolar(y.v), 0);
     const meu = PainelBarras.deJogador(t), outros = sc.tokens.filter(o => !o.prop && o.id !== t.id && barraDaVida(o.bars)).sort((a, b) => (PainelBarras.deJogador(a) === meu) - (PainelBarras.deJogador(b) === meu));
     const falta = () => noAlvo && x.k !== 'texto' && !tokDe(f.alvo), te = f.e.te, rola = te && f.deu == null, sim = rola ? h('button', { type: 'button', class: 'btn primary ifx-rola', disabled: te.k === 'disputa' && !tokDe(f.alvo), onclick: () => rolar(f) }, te.k === 'dado' ? 'Rolar 1d' + te.d : te.k === 'teste' ? 'Rolar ' + te.a : 'Rolar a disputa')
       : h('button', { type: 'button', class: 'btn ' + (f.deu === false ? '' : 'primary ') + 'ifx-sim', disabled: falta(), onclick: () => aplicar(f) }, f.deu === false ? 'Aplicar assim mesmo' : 'Aplicar');
-    return h('article', { class: 'ifx-i', 'data-ifxk': f.k }, h('div', { class: 'ifx-t' }, h('b', { text: String(f.it.nome || 'Item') }), h('span', { text: nome(t) }), h('p', { text: Ar().texto(f.e) }), f.e.se && (f.se || f.e.se.s === 'livre') ? h('p', { class: 'ifx-se' }, f.e.se.s === 'livre' ? 'Confira: ' + f.e.se.q + '.' : 'A condição vale agora' + (f.e.se.k === 'mais' ? ': já somei ' + f.e.se.v : '') + '.') : null),
+    return h('article', { class: 'ifx-i', 'data-ifxk': f.k }, h('div', { class: 'ifx-t' }, h('b', { text: String(f.it.nome || 'Item') }), h('span', { text: nome(t) }), h('p', { text: Ar().texto(f.e) }), ...Ar().sesDe(f.e).map((y, i) => (y.s === 'livre' ? h('p', { class: 'ifx-se' }, 'Confira: ' + y.q + '.') : f.on && f.on[i] ? h('p', { class: 'ifx-se' }, (Ar().sesDe(f.e).length > 1 ? 'Vale agora: ' + window.TC.condicoes.quando(y) : 'A condição vale agora') + (y.k === 'mais' ? ': já somei ' + y.v : '') + '.') : null))),
       h('div', { class: 'ifx-c' },
         noAlvo && x.k !== 'texto' ? h('label', {}, 'Em quem? ', h('select', { class: 'in', onchange: e => { f.alvo = e.target.value || null; sim.disabled = rola ? te.k === 'disputa' && !tokDe(f.alvo) : falta(); } }, h('option', { value: '' }, 'Escolha…'), ...outros.map(o => h('option', { value: o.id, selected: o.id === f.alvo }, nome(o))))) : null,
         f.res ? h('p', { class: 'ifx-res ' + (f.deu ? 'sim' : 'nao') }, f.res) : null,
@@ -103,7 +105,7 @@ const ItensFx = (() => {
       if (x.k === 'dano' && v && n) { poe(barAfter(v, -n)); res = 'causou ' + n + ' em ' + nome(em); }
       if (x.k === 'cura' && v && n) { poe(barAfter(v, n)); res = 'curou ' + n + ' de ' + nome(em); }
       if (x.k === 'sob' && v && n) { poe({ x: barX(v) + n }); res = 'deu ' + n + ' de sobrevida a ' + nome(em); }
-      if (x.k === 'cond' && COND_BY_ID[x.c]) { const a = tokDe(em.id), info = Object.assign({}, a.cinfo), c = Object.assign({}, condInicio(x.c), info[x.c]); const xr = x.r > 0 ? x.r + (f.se && f.e.se.k === 'dura' && f.e.se.s !== 'livre' ? f.e.se.n : 0) : 0; if (xr > 0) { c.d = xr; c.d0 = xr; } else { delete c.d; delete c.d0; } if (Object.keys(c).length) info[x.c] = c; else delete info[x.c]; Store.upd('tokens', a.id, { conds: a.conds.includes(x.c) ? a.conds : a.conds.concat(x.c), cinfo: info }); res = nome(em) + ' ficou ' + COND_BY_ID[x.c].n; }
+      if (x.k === 'cond' && COND_BY_ID[x.c]) { const a = tokDe(em.id), info = Object.assign({}, a.cinfo), c = Object.assign({}, condInicio(x.c), info[x.c]); const xr = x.r > 0 ? x.r + valem(f).filter(y => y.k === 'dura').reduce((s, y) => s + y.n, 0) : 0; if (xr > 0) { c.d = xr; c.d0 = xr; } else { delete c.d; delete c.d0; } if (Object.keys(c).length) info[x.c] = c; else delete info[x.c]; Store.upd('tokens', a.id, { conds: a.conds.includes(x.c) ? a.conds : a.conds.concat(x.c), cinfo: info }); res = nome(em) + ' ficou ' + COND_BY_ID[x.c].n; }
     }); } finally { setTimeout(() => { aplicando = false; }, 0); } porMem(sc.id, Ar().usou(mem(sc.id), f.k, rodada(sc)));
       try { if (Ext.roll) Ext.roll({ kind: 'aviso', titulo: item, resumo: nome(t) + ': ' + res + '.', tokenId: t.id }); } catch (e) { console.error(e); }
       UI.toast(item + ': ' + res + '.', { action: 'Desfazer', run: Tools.undo }); UI.refresh(); pintar(); };

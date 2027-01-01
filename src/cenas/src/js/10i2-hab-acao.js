@@ -483,7 +483,8 @@ passos();
   }
   function campoCusto(fx, tem) {
     const cap = Math.min(fx.max, tem), falta = cap < fx.min;
-    let v = falta ? fx.min : Math.round((fx.min + cap) / 2);
+    const sug = fx.sug == null ? null : Math.max(fx.min, Math.min(fx.max, fx.sug));      // (lote 567) o que a carta sugere
+    let v = falta ? fx.min : sug != null ? Math.min(sug, cap) : Math.round((fx.min + cap) / 2);
     const num = h('input', { type: 'number', class: 'in num pedg-cn', min: fx.min, max: falta ? fx.min : cap, step: 1, value: v, disabled: falta, 'aria-label': 'Custo em ' + fx.b });
     const bar = h('input', { type: 'range', class: 'pedg-cr', min: fx.min, max: fx.max, step: 1, value: v, disabled: falta, 'aria-label': 'Custo em ' + fx.b + ', de ' + fx.min + ' a ' + fx.max });
     const pinta = () => { const p = fx.max > fx.min ? (Math.min(cap, fx.max) - fx.min) / (fx.max - fx.min) * 100 : 100; bar.style.setProperty('--ok', Math.max(0, p) + '%'); };
@@ -491,7 +492,7 @@ passos();
     bar.oninput = () => por(bar.value); num.oninput = () => { if (num.value !== '') por(num.value); }; num.onchange = () => por(num.value);
     pinta();
     const el = h('div', { class: 'pedg-custo' },
-      h('span', { class: 'pedg-ck', text: `Quanto custa? De ${fx.min} a ${fx.max} de ${fx.b}` }),
+      h('span', { class: 'pedg-ck', text: `Quanto custa? De ${fx.min} a ${fx.max} de ${fx.b}` }), sug == null ? null : h('span', { class: 'pedg-sug', text: `Sugerido pela carta: ${sug}` }),
       h('div', { class: 'pedg-cl' }, h('span', { text: String(fx.min) }), bar, h('span', { text: String(fx.max) }), num),
       cap < fx.max ? h('span', { class: 'pedg-cx', text: falta ? `Tem só ${tem} de ${fx.b}: não dá nem o mínimo.` : `Acima de ${cap} fica bloqueado: tem só ${tem} de ${fx.b}.` }) : null);
     return { el, valor: () => v, falta };
@@ -897,7 +898,7 @@ passos();
   }
   // (lote 317, lote 461: vale também para o arremesso e o golpe especial) a faixa de custo que veio no pedido
   const faixaDe = op => (op.fx && typeof op.fx === 'object' && typeof op.fx.pid === 'string' ? (() => { const mn = clamp(Math.round(Number(op.fx.min) || 0), 0, 999), mx = clamp(Math.round(Number(op.fx.max) || 0), 0, 999); if (!(mx > mn)) return null;
-      const o = { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx };
+      const o = { pid: op.fx.pid.slice(0, 40), b: String(op.fx.b || 'Mana').slice(0, 40), min: mn, max: mx }; if (op.fx.sug != null && isFinite(op.fx.sug)) o.sug = clamp(Math.round(Number(op.fx.sug)), mn, mx);
       // (lote 330) as faixas das outras barras
       if (Array.isArray(op.fx.mais)) { const m = op.fx.mais.filter(f => f && typeof f === 'object').slice(0, 2).map(f => ({ b: String(f.b || '').slice(0, 40), min: clamp(Math.round(Number(f.min) || 0), 0, 999), max: clamp(Math.round(Number(f.max) || 0), 0, 999) })).filter(f => f.b && f.max > f.min); if (m.length) o.mais = m; }
       return o; })() : null);

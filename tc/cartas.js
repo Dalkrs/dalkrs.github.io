@@ -72,8 +72,8 @@
       if (eh(x.inv.ef) && eh(x.inv.ef.sp)) { o.inv.ef = { sp: x.inv.ef.sp }; const d = String(x.inv.ef.desc || '').slice(0, 600).trim(); if (d) o.inv.ef.desc = d; }
     }
     // (lote 566) a evolução: o nível 1 é ela; cada tier a mais sobe um nível, que pode ter outro nome e outra imagem (a da carta e a do token). inv.ev: o nível em que a invertida já chega
-    { const ev = (Array.isArray(x.ev) ? x.ev : []).slice(0, 4).map(y => { const z = {}, n = eh(y) ? txt(y.n, 80) : ''; if (n) z.n = n; if (eh(y) && imgOk(y.img)) z.img = y.img; return z; }); while (ev.length && !Object.keys(ev[ev.length - 1]).length) ev.pop(); if (ev.length) o.ev = ev; }
-    if (o.inv) { const n = int(x.inv.ev, 1, 5, 1); if (n > 1) o.inv.ev = n; }
+    { const ev = (Array.isArray(x.ev) ? x.ev : []).slice(0, 4).map(y => { const z = {}, n = eh(y) ? txt(y.n, 80) : ''; if (n) z.n = n; if (eh(y) && imgOk(y.img)) z.img = y.img; else if (eh(y) && typeof y.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(y.sb)) z.sb = y.sb; return z; }); while (ev.length && !Object.keys(ev[ev.length - 1]).length) ev.pop(); if (ev.length) o.ev = ev; }
+    if (o.inv) { const n = int(x.inv.ev, 1, 5, 1); if (n > 1) o.inv.ev = n; if (x.inv.cu != null && x.inv.cu !== '') o.inv.cu = int(x.inv.cu, 0, 20, 0); }
     const sc = int(x.sc, 0, 3, 0); if (sc) o.sc = sc; if (x.eco) o.eco = 1; if (x.gu) o.gu = 1; if (eh(x.sq)) { o.sq = { d: int(x.sq.d, 0, 3, 1) }; if (x.sq.ss) o.sq.ss = 1; } if (x.tt === 's' || x.tt === 'n') o.tt = x.tt;
     if (eh(x.dz)) { const d = {}, a = int(x.dz.px, 0, 3, 0), m = int(x.dz.mn, 0, 20, 0), t = txt(x.dz.txt, 200); if (a) d.px = a; if (m) d.mn = m; if (t) d.txt = t; if (Object.keys(d).length) o.dz = d; }
     const e = normEq(x.eq); if (e) o.eq = e;
@@ -252,7 +252,7 @@
     return fu.map((c, i) => i).sort((a, b) => !!fu[a].k - !!fu[b].k).every(i => tenta(i, [])) ? campo.filter((x, j) => dono[j] >= 0).map(x => x.tok) : null;
   }
   // a cara dela com d tiers a mais: { n, img } (o que faltar num nível vem do de baixo), ou null
-  function evoluida(ct, d) { if (!ct || !ct.ev || !(d > 0)) return null; const o = {}; for (const y of ct.ev.slice(0, d)) Object.assign(o, y); return Object.keys(o).length ? o : null; }
+  function evoluida(ct, d) { if (!ct || !ct.ev || !(d > 0)) return null; const o = {}; for (const y of ct.ev.slice(0, d)) { if (y.sb) delete o.img; if (y.img) delete o.sb; Object.assign(o, y); } return Object.keys(o).length ? o : null; }
   const nomesCasas = l => l.map(c => c.n.replace(/^Invocação: */i, '')).join(' + '), oQue = b => (b.k === 'n' ? (b.q > 1 ? 'cartas de ' : 'uma carta de ') + naipe(b.np)[1] : b.k === 't' ? (b.q > 1 ? 'cartas do tipo ' : 'uma carta do tipo ') + nomeTipo(b.tp) : b.n.replace(/^Invocação: */i, ''));
   const textoBu = b => { const q = b.q > 3 ? 'todas as ' : b.q > 1 ? 'até ' + b.q + ' ' : '', d = b.ds ? 'do deck ou do descarte' : 'do deck'; return (b.pa === 'topo' ? 'põe ' + q + oQue(b) + ' no topo do monte' : 'busca ' + q + oQue(b) + ' ' + d + ' para a mão') + (b.es ? ' (você escolhe)' : ''); };
   /* (lote 564) "fica mais forte" também vale na invocação (Vida, atributos e dano), na sobrevida e no equipamento: 25% a mais por tier */
@@ -290,7 +290,7 @@
   // (o segredo, y.sg, só entra para o mestre: tudo = 1)
   function regras(ct, tudo) {
     const l = []; if (ct.eco) l.push('Eco: repete a carta de antes, 1 tier mais fraca.'); if (ct.sc) l.push('Sacrifica ' + cs(ct.sc) + ' da sua mão.'); if (ct.eq) l.push('Dá ' + textoEq(ct.eq) + '.'); if (ct.px) l.push('Puxa ' + cs(ct.px) + '.');
-    if (ct.fu) l.push('Fusão: ' + nomesCasas(ct.fu) + ' em campo saem, e ela chega.'); if (ct.bu) l.push((t => t[0].toUpperCase() + t.slice(1))(textoBu(ct.bu)) + '.'); if (ct.ev) l.push('Evolui: ' + ct.ev.map((y, i) => 'nível ' + (i + 2) + (y.n ? ', ' + y.n : '')).join('; ') + '.'); if (ct.inv && ct.inv.ev) l.push('Invertida, já chega no nível ' + ct.inv.ev + '.'); if (ct.ul) l.push('Último suspiro, quando cai: ' + textoUl(ct.ul) + '.');
+    if (ct.fu) l.push('Fusão: ' + nomesCasas(ct.fu) + ' em campo saem, e ela chega.'); if (ct.bu) l.push((t => t[0].toUpperCase() + t.slice(1))(textoBu(ct.bu)) + '.'); if (ct.ev) l.push('Evolui: ' + ct.ev.map((y, i) => 'nível ' + (i + 2) + (y.n ? ', ' + y.n : '')).join('; ') + '.'); if (ct.inv && ct.inv.ev) l.push('Invertida, já chega no nível ' + ct.inv.ev + '.'); if (ct.inv && ct.inv.cu != null) l.push('Invertida, custa ' + ct.inv.cu + '.'); if (ct.ul) l.push('Último suspiro, quando cai: ' + textoUl(ct.ul) + '.');
     for (const y of ct.se || []) if (tudo || !y.sg) l.push(textoSe(y, ct)); if (ct.dz) l.push('Se for descartada: ' + textoDz(ct.dz) + '.'); if (ct.sq) l.push('Segura cartas de equipamento' + (ct.sq.d ? ', que custam ' + ct.sq.d + ' a menos nela' : '') + (ct.sq.ss ? ' e não sacrificam nada' : '') + '.'); return l;
   }
   const acha = (m, id, inv) => { const i = m.findIndex(x => x[0] === id && !!x[1] === !!inv); return i >= 0 ? i : m.findIndex(x => x[0] === id); };
@@ -482,6 +482,8 @@
     ['qualquer', 'Qualquer carta', '', 'p y 8,10 8,6 12,2 19,2 24,6 24,12 19,17 19,21 13,21 13,14 18,10 18,8 14,8 14,10; p Y 19,17 19,21 13,21; d 16 27 3 y; . w 11,4 12,4 10,6'],
     ['foguinho', 'Foguinho', '', 'p C 16,0 24,10 28,18 25,27 16,31 7,27 4,19 8,12 10,15 12,8; p c 16,7 21,15 24,20 21,27 16,29 10,27 8,20 11,17 13,18; p w 16,16 20,22 18,27 14,27 12,23'],
   ].map(Object.freeze);
+  // (lote 567) os retratos (TC.retratos, se a página carregou antes): símbolos do tamanho da carta toda
+  const RT = () => (root.TC && root.TC.retratos) || (typeof require === 'function' ? require('./retratos.js') : null); if (RT()) for (const [id, n, g] of RT().lista) SIMBOLOS.push([id, n, g, null]);
   const GRUPOS = [...new Set(SIMBOLOS.map(s => s[2]).filter(Boolean))], simbolo = k => SIMBOLOS.find(s => s[0] === k) || null;
   const PIPS = { divino: '..#..,#.#.#,.###.,#.#.#,..#..', heroi: '#####,#####,#####,.###.,..#..', vilao: '#...#,##.##,#####,.###.,..#..', realeza: '#.#.#,#.#.#,#####,#####,.###.', monstro: '#.#.#,#.#.#,.....,.###.,#####', morte: '.###.,#.#.#,#####,.###.,.#.#.', abismo: '.###.,#...#,#.#.#,#...#,.###.', natureza: '...##,.####,.###.,.##..,#....', mar: '.....,.#..#,#.##.,.#..#,#.##.', gelo: '#.#.#,.#.#.,#.#.#,.#.#.,#.#.#', maquina: '.#.#.,#####,.#.#.,#####,.#.#.', sonho: '.#...,###.#,.#...,...#.,#.###',
     arcano: '..#..,..#..,#####,.###.,#...#', copas: '.#.#.,#####,#####,.###.,..#..', espadas: '..#..,.###.,#####,..#..,.###.', ouros: '..#..,.###.,#####,.###.,..#..', paus: '.###.,.###.,#####,#####,..#..', sangue: '..#..,.###.,.###.,#####,.###.', noite: '..##.,.##..,.##..,.###.,..##.',
@@ -505,8 +507,11 @@
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], W = 48, H = 68, feitas = new Map(), fotos = new Map();
   const novo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  const grades = new Map(), gradeDe = k => { if (!grades.has(k)) grades.set(k, grade((simbolo(k) || simbolo('estrela'))[3])); return grades.get(k); };
-  function pintaSimbolo(c, k, x0, y0) { gradeDe(k).forEach((l, i) => { if (l) { c.fillStyle = COR[l]; c.fillRect(x0 + i % 32, y0 + Math.floor(i / 32), 1, 1); } }); }
+  const grades = new Map(), gradeDe = k => { if (!grades.has(k)) { const s = simbolo(k); grades.set(k, grade((s && s[3] ? s : simbolo('estrela'))[3])); } return grades.get(k); };
+  // o retrato: na carta, a janela toda; num quadradinho (lado 40), a cabeça
+  function pintaRetrato(c, k, x0, y0, alto) { const p = RT().pinta(k); for (let y = 0; y < Math.min(p.h, alto || p.h); y++) for (let x = 0; x < p.w; x++) { const q = p.d[y * p.w + x]; if (q) { c.fillStyle = q; c.fillRect(x0 + x, y0 + y, 1, 1); } } }
+  const ehRet = k => !!RT() && RT().tem(k);
+  function pintaSimbolo(c, k, x0, y0) { if (ehRet(k)) return pintaRetrato(c, k, x0 - 4, y0 - 7); gradeDe(k).forEach((l, i) => { if (l) { c.fillStyle = COR[l]; c.fillRect(x0 + i % 32, y0 + Math.floor(i / 32), 1, 1); } }); }
   // a foto do mestre vira pixel art: pequena, com menos cores e o pontilhado
   function pintaFoto(c, im) {
     const w = W - 8, h = H - 22, e = Math.max(w / im.naturalWidth, h / im.naturalHeight), t = novo(w, h), d = t.getContext('2d', { willReadFrequently: true }); d.imageSmoothingQuality = 'high'; d.drawImage(im, (w - im.naturalWidth * e) / 2, (h - im.naturalHeight * e) / 2, im.naturalWidth * e, im.naturalHeight * e);
@@ -561,19 +566,19 @@
     const pinta = () => { const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(o.verso ? verso() : rostoCv(ct, o.g, pinta, o.inv), 0, 0); }; pinta();
     const L = bolhas(o.custo); if (!L.length) return cv;      // (lote 527) o custo numa bolha, por cima da carta: a primeira barra em cima, a segunda embaixo
     const cx = document.createElement('span'), t = Math.max(16, Math.round(px * 0.3)); cx.className = 'ctb'; cx.style.cssText = 'position:relative;display:inline-block;flex:none;width:' + cv.style.width + ';height:' + cv.style.height; cx.append(cv);
-    L.slice(0, 2).forEach((b, i) => { const n = document.createElement('i'); n.className = 'ctbola' + (b.hp ? ' hp' : ''); n.textContent = b.t; n.title = 'Custa ' + b.t + ' de ' + b.b; n.setAttribute('aria-hidden', 'true');
+    L.slice(0, 2).forEach((b, i) => { const n = document.createElement('i'); n.className = 'ctbola' + (b.hp ? ' hp' : ''); n.textContent = b.t; n.title = (b.sug ? 'Sugerido: ' : 'Custa ') + b.t + ' de ' + b.b; n.setAttribute('aria-hidden', 'true');
       n.style.cssText = 'position:absolute;display:grid;place-items:center;box-sizing:border-box;min-width:' + t + 'px;height:' + t + 'px;padding:0 ' + (b.t.length > 1 ? 3 : 0) + 'px;border-radius:' + t + 'px;border:2px solid #17121f;box-shadow:inset 0 0 0 1px #ffffff80;font:700 ' + Math.max(11, Math.round(t * 0.6)) + 'px/1 "Atkinson Hyperlegible Next","Segoe UI",sans-serif;font-style:normal;color:#fff;background:' + b.cor + ';' + (i ? 'right:-' : 'left:-') + Math.round(t * 0.22) + 'px;' + (i ? 'bottom:-' : 'top:-') + Math.round(t * 0.22) + 'px'; cx.append(n); }); return cx;
   }
   // as bolhas de um custo: [{ t: '2' ou '2/3', b: a barra, cor, hp }]
   function bolhas(c) {
-    if (!eh(c) || !c.b) return []; const f = x => { const v = int(x.v, 0, 9999, 0), ate = int(x.ate, 0, 9999, 0); return v || ate ? { t: v + (ate > v ? '/' + ate : '') + (x.p ? '%' : ''), b: String(x.b), hp: /^(vida|hp|life)$/i.test(x.b), cor: /^(vida|hp|life)$/i.test(x.b) ? '#c22f3f' : /^mana$/i.test(x.b) ? '#2a6fd8' : '#7a48c0' } : null; };
+    if (!eh(c) || !c.b) return []; const f = x => { const v = int(x.v, 0, 9999, 0), ate = int(x.ate, 0, 9999, 0); return v || ate ? { t: (x.sug != null ? x.sug : v + (ate > v ? '/' + ate : '')) + (x.p ? '%' : ''), b: String(x.b), hp: /^(vida|hp|life)$/i.test(x.b), cor: /^(vida|hp|life)$/i.test(x.b) ? '#c22f3f' : /^mana$/i.test(x.b) ? '#2a6fd8' : '#7a48c0' } : null; };
     return [c].concat(Array.isArray(c.mais) ? c.mais : []).map(f).filter(Boolean);
   }
   // nas telas montadas em texto: um lugar marcado, que hidratar() troca pelo desenho
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const html = (ct, o) => '<i data-ctf="' + esc(JSON.stringify([ct, o || {}])) + '"></i>';
   function hidratar(raiz) { raiz.querySelectorAll('i[data-ctf]').forEach(i => { try { const [ct, o] = JSON.parse(i.dataset.ctf); i.replaceWith(o.sb ? simboloEl(o.sb, o.px) : el(ct, o)); } catch (e) { i.remove(); } }); }
-  function simboloEl(k, px) { const cv = novo(32, 32); cv.style.width = cv.style.height = (px || 48) + 'px'; cv.style.imageRendering = 'pixelated'; cv.setAttribute('aria-hidden', 'true'); pintaSimbolo(cv.getContext('2d'), k, 0, 0); return cv; }
+  function simboloEl(k, px) { const rt = ehRet(k), cv = novo(rt ? 40 : 32, rt ? 40 : 32); cv.style.width = cv.style.height = (px || 48) + 'px'; cv.style.imageRendering = 'pixelated'; cv.setAttribute('aria-hidden', 'true'); if (rt) pintaRetrato(cv.getContext('2d'), k, 0, 0, 40); else pintaSimbolo(cv.getContext('2d'), k, 0, 0); return cv; }
 
   // as regras do baralho, para o item (na ficha e em Itens)
   function editorBar(cx, x, muda) {

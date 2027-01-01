@@ -64,6 +64,7 @@
     let t = m[3] ? +m[3] : 0; if (m[1]) for (let i = 0; i < +m[1]; i++) t += 1 + Math.floor((rng || Math.random)() * +m[2]);
     return Math.max(0, t + (m[4] ? +m[4] : 0));
   }
+  const sesDe = e => (Array.isArray(e && e.se) ? e.se : e && ehObj(e.se) ? [e.se] : []).filter(ehObj);
   function efeito(x) {
     if (!ehObj(x) || !QUANDO.some(y => y[0] === x.q)) return null;
     const f = ehObj(x.f) ? x.f : {}, k = FAZ.some(y => y[0] === f.k) ? f.k : null; if (!k) return null;
@@ -79,7 +80,8 @@
     o.f.em = ALVOS[k].includes(f.em) ? f.em : ALVOS[k][0];
     const te = teste(x.te, o.f.em); if (te) o.te = te;
     if (x.lim === 'rodada' || x.lim === 'luta') o.lim = x.lim;
-    if (ehObj(x.se)) { const se = Cd() ? Cd().linha(x.se, 'item') : x.se; if (se && !(se.k === 'mais' && !o.f.v) && !(se.k === 'dura' && !(o.f.r > 0))) o.se = se; }
+    // (lote 567) até 4 condições por efeito. Uma só continua um objeto, como era; duas ou mais, uma lista
+    { const l = sesDe(x).map(y => (Cd() ? Cd().linha(y, 'item') : y)).filter(se => se && !(se.k === 'mais' && !o.f.v) && !(se.k === 'dura' && !(o.f.r > 0))).slice(0, 4); if (l.length) o.se = l.length > 1 ? l : l[0]; }
     return o;
   }
   const efeitos = l => (Array.isArray(l) ? l : []).map(efeito).filter(Boolean).slice(0, MAX_EF);
@@ -101,7 +103,7 @@
     if (f.k === 'cond') { const c = Rr && (Rr.CONDICOES || []).find(y => y.id === f.c); return 'põe ' + (c ? c.n : f.c) + (f.r ? ' por ' + f.r + (f.r === 1 ? ' rodada' : ' rodadas') : '') + ' ' + quem; }
     return f.t;
   }
-  const texto = e => textoQuando(e) + ': ' + textoFaz(e) + (e.te ? ', ' + textoTeste(e.te) : '') + (e.lim === 'luta' ? ' (1 vez por luta)' : e.lim === 'rodada' ? ' (1 vez por rodada)' : '') + '.' + (e.se && Cd() ? ' ' + (e.se.k === 'so' ? 'Só se ' + Cd().quando(e.se) + (e.se.txt ? ': ' + e.se.txt : '') + '.' : Cd().texto(e.se)) : '');
+  const texto = e => textoQuando(e) + ': ' + textoFaz(e) + (e.te ? ', ' + textoTeste(e.te) : '') + (e.lim === 'luta' ? ' (1 vez por luta)' : e.lim === 'rodada' ? ' (1 vez por rodada)' : '') + '.' + (Cd() ? sesDe(e).map(y => ' ' + (y.k === 'so' ? 'Só se ' + Cd().quando(y) + (y.txt ? ': ' + y.txt : '') + '.' : Cd().texto(y))).join('') : '');
 
   /* O MOTOR: um acontecimento, os itens de quem o viveu e a memória da luta → o que disparou, e a memória nova.
      ev: { q: 'acertar' | 'atingido' | 'luta' | 'turno' | 'vida' | 'inimigo', rodada, de, para (Vida em %, no 'vida'), tipos: […],
@@ -124,9 +126,9 @@
         if (e.q === 'zerar') vale = ev.de > 0 && ev.para <= 0;
       } else if (ev.q === 'inimigo') vale = e.q === 'inimigo' && (!e.ti || (ev.tipos || []).includes(e.ti));
       else vale = e.q === ev.q;
-      const se = e.se && ev.se ? !!ev.se(e.se) : null; if (vale && se === false && e.se.k === 'so') continue;
+      const L = sesDe(e), on = L.length && ev.se ? L.map(y => !!ev.se(y)) : null, se = on ? on.some(Boolean) : null; if (vale && on && L.some((y, i) => y.k === 'so' && !on[i])) continue;      // (todas as "só acontece assim" precisam valer)
       if (!vale || (e.lim === 'luta' && a.l) || (e.lim === 'rodada' && a.r != null && a.r === ev.rodada)) continue;
-      out.push(se == null ? { k, it, e } : { k, it, e, se });
+      out.push(se == null ? { k, it, e } : { k, it, e, se, on });
     }
     return { sai: out, mem: m };
   }
@@ -274,7 +276,7 @@
     }).filter(Boolean).sort((a, b) => b.n - a.n || a.m.nome.localeCompare(b.m.nome, 'pt')).slice(0, 6);
   }
 
-  const api = { TESTE, ATR_TE, textoTeste, TIPOS_HAB, QUANDO, FAZ, LIM, ALVOS, MAX_EF, PECAS, ESTILOS, NOME_ESTADO, quantia, rolar, efeito, efeitos, textoQuando, textoFaz, texto, avaliar, usou, contagem,
+  const api = { TESTE, ATR_TE, textoTeste, TIPOS_HAB, QUANDO, FAZ, LIM, ALVOS, MAX_EF, PECAS, ESTILOS, NOME_ESTADO, quantia, rolar, efeito, efeitos, textoQuando, textoFaz, texto, sesDe, avaliar, usou, contagem,
     limpo, modelo, normBib, assina, carimbo, deModelo, estado, acompanhar, virarModelo, numeros, semaforo, evoluir, atrasadas, faltam, pendentes, sugerir, norm };
   root.TC = root.TC || {}; root.TC.arsenal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

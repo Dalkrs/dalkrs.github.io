@@ -2430,3 +2430,4 @@ body:has(#passos) .cta { visibility: hidden; }   /* mirando: a mão sai da frent
 .cj-dentro:hover { background: var(--hover); }
 .cj-nota, .cj-vazio { margin: 0; color: var(--fg-2); font-size: 13.5px; }
 @media (max-width: 620px) { .cj-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .cj-aba { padding: 8px 9px 9px; font-size: 14px; } .cj-busca { flex-basis: 100%; } }
+.pedg-sug { color: #ffd85a; font-weight: 600; }      /* (lote 567) o custo que a carta sugere */

@@ -429,7 +429,7 @@ const Proj = (() => {
   }
   // (lote 564) a invocação que já chega com uma condição (a fúria do Kamagoto)
   function condsDaInvocacao(v) { const l = (Array.isArray(v.conds) ? v.conds : []).filter(c => typeof c === 'string' && COND_BY_ID[c]).slice(0, 4); if (!l.length) return null; const cinfo = {}; for (const c of l) { const d = ehObj(v.cinfo) && ehObj(v.cinfo[c]) ? Math.round(nu(v.cinfo[c].d)) : 0; if (d > 0) cinfo[c] = { d: Math.min(20, d), d0: Math.min(20, d) }; } return { conds: l, cinfo }; }
-  const IMG_MESA = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)$/;
+  const IMG_MESA = /^https:\/\/(?:[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/mesas\/[A-Za-z0-9_./-]{8,200}\.(webp|png|jpe?g)|dalkrs\.github\.io\/retratos\/r_[a-z0-9]{3,20}\.png)$/;      // (lote 567: e os retratos do site)
   function imgDaInvocacao(v) {
     if (typeof v.imgUrl !== 'string' || !IMG_MESA.test(v.imgUrl) || typeof Assets === 'undefined') return null;
     try { const a = Assets.register(v.imgUrl, 0, 0, 'token', String(v.name || '')); return a && a.id ? { img: a.id } : null; } catch (e) { return null; }

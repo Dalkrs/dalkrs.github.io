@@ -41,6 +41,7 @@ const Condic = (() => {
     alvob: (a, y) => { const p = pct(a); return p != null && p <= y.p; }, alvoc: (a, y) => (y.c ? (a.conds || []).includes(y.c) : (a.conds || []).length > 0),
     alvoso: (a, y, sc) => !gente(sc, a).some(x => lado(x) === lado(a) && ate(sc, a, x, 2)), alvoja: (a, y, sc) => !!luta(sc) && nota().ap[a.id] === rod(sc),
   };
+  noAlvo.alvoini = (a, y) => D().ehDaLista(y.nm, a.name);      // (lote 567)
   let medindo = false;      // perguntar a barra monta o painel, que pergunta de novo pelas habilidades: uma volta só
   const fimDaBarra = (t, c) => { if (medindo || !c || !(c.v > 0)) return false; medindo = true; try { return PainelBarras.temMana(t.id, c) && !PainelBarras.temMana(t.id, { b: c.b, v: c.v + 1 }); } finally { medindo = false; } };
   function vale(t, y, o) {
@@ -55,6 +56,8 @@ const Condic = (() => {
       case 'perto': return gente(sc, t).filter(x => lado(x) !== lado(t) && ate(sc, t, x, 2)).length >= (y.m || 3);
       case 'inv': return sc.tokens.some(x => x.inv && vivo(x) && donoDe(x, sc) === (t.char || t.id));
       case 'caiu': return !!luta(sc) && (nota().ca.includes(t.char || t.id) || (!!t.char && Fichas.caidas(t.char).length > 0));
+      // (lote 567) velhos amigos e inimigos: qualquer um de pé no mapa, pelo nome (o escondido só conta para o mestre)
+      case 'amigo': case 'inimigo': return gente(sc, t).some(x => D().ehDaLista(y.nm, x.name));
       case 'noite': return /^(noite|breu)$/.test(sc.tone || '');
       case 'chuva': return /chuva|garoa|tempestade|furac/i.test((sc.weather && sc.weather.k) || '');
     }

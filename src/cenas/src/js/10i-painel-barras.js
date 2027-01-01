@@ -133,7 +133,7 @@ const PainelBarras = (() => {
       if (doOutroLado && h.sp && h.sp.ge && h.sp.ge.g === 'espirito') { out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: 'Voltar · ' + h.nome, custo: 0, custoAte: 0, inverso: false, patamar: 0, desc: 'Volta do mundo espiritual. Não gasta nada.', sp: h.sp, usos: [] }, marcas)); continue; }      // (lote 478)
       const trava = travaDe(h, ctx, t.char); if (trava) marcas.bloq = trava;   // (lote 238; lote 241: man, o encantamento que se mantém)
       if (h.custo && (h.custo.p || h.custo.k)) marcas.cm = h.custo;      // (lote 329) o custo em %, ou com mais barras: resolvido na barra
-      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
+      out.push(Object.assign({ id: 'ed:' + h.id, hid: h.id, ed: true, nome: h.nome + (h.grau ? ' · ' + h.nomeGrau : ''), custo: (h.custo && h.custo.v) || 0, custoAte: (h.custo && h.custo.ate) || 0, custoSug: h.custo && h.custo.sug, inverso: false, patamar: 0, desc: h.desc, sp: h.sp, usos: [] }, marcas));
       if (h.od) out.push(Object.assign({ id: 'od:' + h.id, hid: h.id, ed: true, od: true, nome: '⚡ ' + h.nome + ' · Overdrive', custo: (h.od.custo && h.od.custo.v) || 0, custoAte: (h.od.custo && h.od.custo.ate) || 0, inverso: false, patamar: 0,
         desc: (h.od.txt || '') + '\n' + h.desc, sp: h.od.sp, bloq: h.od.cheio ? trava : 'O Overdrive enche com o uso (' + h.od.v + ' de ' + h.od.max + ')', usos: [] }, marcas, { odv: h.od.v, odmax: h.od.max }));
     }
@@ -354,14 +354,14 @@ const PainelBarras = (() => {
       // (lote 317) a faixa de custo: o mestre escolhe quanto (de … a …). O jogador não paga nada agora: o pedido vai ao
       // mestre, e a barra só desce quando ele aceitar, no valor que ele escolher. O mestre, no NPC dele, escolhe antes.
       // (lote 330) e a faixa das outras barras (h._fx): o mestre escolhe cada uma, separado
-      const faixas = (h.custoAte > h.custo && !h.inverso ? [{ b: b.def.barra, min: h.custo, max: h.custoAte, prim: true }] : []).concat(h._fx || []);
+      const faixas = (h.custoAte > h.custo && !h.inverso ? [{ b: b.def.barra, min: h.custo, max: h.custoAte, sug: h.custoSug, prim: true }] : []).concat(h._fx || []);
       if (faixas.length) {
         if (h.custoAte > h.custo && h.custo > b.v) return false;                             // (o painel avisa: falta barra)
         const temDe = f => (f.prim ? b.v : f.tn ? Number(((tok.bars || []).find(x => x && x.n === f.tn) || {}).v) || 0 : ((ator.barras.find(x => x.ref === f.ref) || {}).v || 0));
         const falta = faixas.find(f => !f.prim && f.min > temDe(f));
         if (falta) { toast(`${h.nome}: falta ${falta.b} (o mínimo é ${falta.min}).`, { key: 'hab-ped' }); delete h._fx; delete h._pago; return true; }
         const aplicar = vals => { faixas.forEach((f, k) => { const v = vals[k]; if (f.prim) h.custo = v; else h._extra = (h._extra || []).concat([Object.assign({ v }, f.tn ? { tn: f.tn } : { ref: f.ref })]); }); h.custoAte = 0; delete h._fx; };
-        const fx = { b: faixas[0].b, min: faixas[0].min, max: faixas[0].max }; if (faixas.length > 1) fx.mais = faixas.slice(1).map(f => ({ b: f.b, min: f.min, max: f.max }));
+        const fx = { b: faixas[0].b, min: faixas[0].min, max: faixas[0].max }; if (faixas[0].sug != null) fx.sug = faixas[0].sug; if (faixas.length > 1) fx.mais = faixas.slice(1).map(f => ({ b: f.b, min: f.min, max: f.max }));
         if (isGM() || !deJogador(tok)) {
           escolherCustos(h.nome, faixas, faixas.map(temDe), vals => { aplicar(vals); if (!ator.antesDeHab(b, i, fazer)) fazer(); render(); });
           return true;
