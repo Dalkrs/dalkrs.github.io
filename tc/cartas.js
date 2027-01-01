@@ -72,7 +72,7 @@
       if (eh(x.inv.ef) && eh(x.inv.ef.sp)) { o.inv.ef = { sp: x.inv.ef.sp }; const d = String(x.inv.ef.desc || '').slice(0, 600).trim(); if (d) o.inv.ef.desc = d; }
     }
     // (lote 566) a evolução: o nível 1 é ela; cada tier a mais sobe um nível, que pode ter outro nome e outra imagem (a da carta e a do token). inv.ev: o nível em que a invertida já chega
-    { const ev = (Array.isArray(x.ev) ? x.ev : []).slice(0, 4).map(y => { const z = {}, n = eh(y) ? txt(y.n, 80) : ''; if (n) z.n = n; if (eh(y) && imgOk(y.img)) z.img = y.img; else if (eh(y) && typeof y.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(y.sb)) z.sb = y.sb; return z; }); while (ev.length && !Object.keys(ev[ev.length - 1]).length) ev.pop(); if (ev.length) o.ev = ev; }
+    { const ev = (Array.isArray(x.ev) ? x.ev : []).slice(0, 4).map(y => { const z = {}, n = eh(y) ? txt(y.n, 80) : ''; if (n) z.n = n; if (eh(y) && imgOk(y.img)) z.img = y.img; else if (eh(y) && typeof y.sb === 'string' && /^[a-z0-9_]{1,24}$/i.test(y.sb)) z.sb = y.sb; if (eh(y) && imgOk(y.ti)) z.ti = y.ti; { const iv = eh(y) ? normNivel(y.iv) : null; if (iv) z.iv = iv; } return z; }); while (ev.length && !Object.keys(ev[ev.length - 1]).length) ev.pop(); if (ev.length) o.ev = ev; }
     if (o.inv) { const n = int(x.inv.ev, 1, 5, 1); if (n > 1) o.inv.ev = n; if (x.inv.cu != null && x.inv.cu !== '') o.inv.cu = int(x.inv.cu, 0, 20, 0); }
     const sc = int(x.sc, 0, 3, 0); if (sc) o.sc = sc; if (x.eco) o.eco = 1; if (x.gu) o.gu = 1; if (eh(x.sq)) { o.sq = { d: int(x.sq.d, 0, 3, 1) }; if (x.sq.ss) o.sq.ss = 1; } if (x.tt === 's' || x.tt === 'n') o.tt = x.tt;
     if (eh(x.dz)) { const d = {}, a = int(x.dz.px, 0, 3, 0), m = int(x.dz.mn, 0, 20, 0), t = txt(x.dz.txt, 200); if (a) d.px = a; if (m) d.mn = m; if (t) d.txt = t; if (Object.keys(d).length) o.dz = d; }
@@ -252,12 +252,27 @@
     return fu.map((c, i) => i).sort((a, b) => !!fu[a].k - !!fu[b].k).every(i => tenta(i, [])) ? campo.filter((x, j) => dono[j] >= 0).map(x => x.tok) : null;
   }
   // a cara dela com d tiers a mais: { n, img } (o que faltar num nível vem do de baixo), ou null
-  function evoluida(ct, d) { if (!ct || !ct.ev || !(d > 0)) return null; const o = {}; for (const y of ct.ev.slice(0, d)) { if (y.sb) delete o.img; if (y.img) delete o.sb; Object.assign(o, y); } return Object.keys(o).length ? o : null; }
+  function evoluida(ct, d) { if (!ct || !ct.ev || !(d > 0)) return null; const o = {}; for (const y of ct.ev.slice(0, d)) { if (y.sb || y.img) delete o.ti; if (y.sb) delete o.img; if (y.img) delete o.sb; Object.assign(o, y); } return Object.keys(o).length ? o : null; }
   const nomesCasas = l => l.map(c => c.n.replace(/^Invocação: */i, '')).join(' + '), oQue = b => (b.k === 'n' ? (b.q > 1 ? 'cartas de ' : 'uma carta de ') + naipe(b.np)[1] : b.k === 't' ? (b.q > 1 ? 'cartas do tipo ' : 'uma carta do tipo ') + nomeTipo(b.tp) : b.n.replace(/^Invocação: */i, ''));
   const textoBu = b => { const q = b.q > 3 ? 'todas as ' : b.q > 1 ? 'até ' + b.q + ' ' : '', d = b.ds ? 'do deck ou do descarte' : 'do deck'; return (b.pa === 'topo' ? 'põe ' + q + oQue(b) + ' no topo do monte' : 'busca ' + q + oQue(b) + ' ' + d + ' para a mão') + (b.es ? ' (você escolhe)' : ''); };
+  /* (lote 586, pedido do Dalmo) os números da invocação em cada nível (ev[i].iv): sem isso, +25% por tier (o forte). k 'pc': p% em cima do
+     nível 1. k 'n': os números escritos (vida, v: os atributos, dn: o tier dos ataques). ev[i].ti: uma imagem só para o token */
+  const ATRN = ['FOR', 'DES', 'VIT', 'CAN', 'AGI', 'ESQ', 'FUR', 'PER', 'DFF', 'DFM', 'BLQ'];
+  function normNivel(x) {
+    if (!eh(x)) return null; if (x.k === 'pc') return { k: 'pc', p: int(x.p, -90, 900, 25) }; if (x.k !== 'n') return null;
+    const o = { k: 'n' }, v = {}, vi = int(x.vida, 0, 9999, 0), dn = int(x.dn, 0, 5, 0); for (const a of ATRN) { const n = int(eh(x.v) ? x.v[a] : 0, 0, 9999, 0); if (n) v[a] = n; } if (vi) o.vida = vi; if (Object.keys(v).length) o.v = v; if (dn) o.dn = dn; return o;
+  }
+  // a habilidade da carta com d tiers a mais: a invocação pelo nível dela; a sobrevida e o equipamento, como sempre
+  function crescer(ct, sp, d) {
+    const ev = (ct && ct.ev) || []; let L = 0; for (let i = Math.min(d, ev.length); i > 0; i--) if (ev[i - 1].iv) { L = i; break; }
+    if (!sp || !L || !sp.inv || sp.inv.clone) return forte(sp, d); const iv = ev[L - 1].iv, base = sp.inv; let inv = Object.assign({}, base);
+    if (iv.k === 'pc') inv = forte({ inv }, L, 1 + iv.p / 100).inv; else { if (iv.vida) inv.vida = iv.vida; if (iv.v) inv.atr = { k: 'proprio', v: Object.assign({}, iv.v) }; }
+    if (iv.k === 'n' && iv.dn) { inv.dn = base.dn ? iv.dn : base.dn; if (Array.isArray(base.atk)) inv.atk = base.atk.map(a => Object.assign({}, a, { dn: iv.dn })); if (!inv.dn) delete inv.dn; }
+    const o = forte(Object.assign({}, sp, { inv: undefined }), d); o.inv = d > L ? forte({ inv }, d - L).inv : inv; return o;
+  }
   /* (lote 564) "fica mais forte" também vale na invocação (Vida, atributos e dano), na sobrevida e no equipamento: 25% a mais por tier */
-  function forte(sp, n) {
-    if (!sp || !(n > 0)) return sp; const k = 1 + 0.25 * n, mais = v => Math.sign(v) * Math.ceil(Math.abs(v) * k - 1e-9);
+  function forte(sp, n, fator) {
+    if (!sp || !(n > 0)) return sp; const k = fator || 1 + 0.25 * n, mais = v => Math.sign(v) * Math.ceil(Math.abs(v) * k - 1e-9);
     if (sp.inv && !sp.inv.clone) { const i = (sp.inv = Object.assign({}, sp.inv)); if (i.vida > 0) i.vida = Math.min(9999, mais(i.vida)); if (i.dn) i.dn = Math.min(5, i.dn + n); if (i.atr && i.atr.m) { const m = {}; for (const a in i.atr.m) m[a] = [i.atr.m[a][0], Math.round((1 + (Number(i.atr.m[a][1]) || 0) / 100) * k * 100 - 100)]; i.atr = Object.assign({}, i.atr, { m }); } else if (i.atr && i.atr.v) { const v = {}; for (const a in i.atr.v) v[a] = mais(i.atr.v[a]); i.atr = Object.assign({}, i.atr, { v }); } }
     if (sp.sv && sp.sv.k === 'n' && sp.sv.v > 0) sp.sv = Object.assign({}, sp.sv, { v: mais(sp.sv.v) });
     if (sp.eq && sp.eq.a) { const a = {}; for (const x in sp.eq.a) a[x] = sp.eq.a[x] > 0 ? mais(sp.eq.a[x]) : sp.eq.a[x]; sp.eq = Object.assign({}, sp.eq, { a }); }
@@ -619,7 +634,7 @@
   ]);
 
   rostoCv.verso = verso;
-  const api = { evoluida, normBu, serveEm, contaHist, candidatas, trazer, buscaSo, resolver, buDe, suspiro, reservar, pegarReserva, fusao, nomesCasas, textoBu, textoUl, forte, RAR, RAR_COR, NAIPES, REGIOES, naipe, regiaoNova, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
+  const api = { crescer, normNivel, evoluida, normBu, serveEm, contaHist, candidatas, trazer, buscaSo, resolver, buDe, suspiro, reservar, pegarReserva, fusao, nomesCasas, textoBu, textoUl, forte, RAR, RAR_COR, NAIPES, REGIOES, naipe, regiaoNova, ESPECIAIS, PRONTOS, PADRAO, SIMBOLOS, GRUPOS, ARCANOS, MAX_TIRAGEM, simbolo, rosto, normCt, normCj, ehCartomante, secreta, inverter, baralho, textoBar, itensDe, naMao, barDe, cartasDe, combosDe, copias, deck, total, montado, porNoDeck, porCopia, avisoDeck,
     resgatar, TIPOS, ATRS, nomeTipo, nomeCasa, normCasa, normEq, contaEq, nomeAtr, visual, naRaridade, tipoDe, face, tirar, deFora, devolver, ganhos, ecoDe, regras, textoSe, textoEq, textoDz, bolhas,
     ler, trava, avisoJogar, avisoPuxar, faltaPuxar, cabem, quantasPuxa, puxarMao, puxar, jogar, descartar, guardar, pegarGuardada, misturar, situacao, travaCombo, combinar, podeEspecial, especial, grade, editorBar, el, html, hidratar, simboloEl, rostoCv, W, H };
   (root.TC || (root.TC = {})).cartas = api;

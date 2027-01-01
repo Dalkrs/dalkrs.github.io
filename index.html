@@ -984,7 +984,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
 (() => {
   'use strict';
   // Versão publicada: entra no endereço de cada sistema para o navegador buscar a página nova depois de uma atualização.
-  const VERSAO = '2027.01.01-19';
+  const VERSAO = '2027.01.01-20';
   const ICO = {
     cenas: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
     mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
@@ -3275,7 +3275,7 @@ dialog.busca { width: min(600px, calc(100% - 24px)); margin: min(10vh, 80px) aut
     const a = mesas.atual; if (!a || a.cargo !== 'mestre' || a.auditoria || conviteVisto.has(a.id)) return; conviteVisto.add(a.id);
     const D = TC.dados.col('documentos'), l = D.pegar('aviso:cartomante'); if (!l || l.apagado || !l.dados || l.dados.ok) return;
     const seg = D.pegar('fichas:segredos'), hb = seg && seg.dados && seg.dados.v && Array.isArray(seg.dados.v.habBib) ? seg.dados.v.habBib : [], n = hb.filter(x => x && x.ct && !x.rasc).length, meta = Math.max(1, Math.min(30, +l.dados.meta || 8)); if (n >= meta) return;
-    try { if (!TC.cartas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tc/cartas.js?v=12'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch (e) { return; }
+    try { if (!TC.cartas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tc/cartas.js?v=13'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch (e) { return; }
     if (mesas.atual !== a) return; const quem = String(l.dados.quem || 'O jogador').slice(0, 40), C = TC.cartas;
     const mostra = () => {
       if (mesas.atual !== a) return; if (dlg.open) { setTimeout(mostra, 1500); return; }

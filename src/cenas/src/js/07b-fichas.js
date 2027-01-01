@@ -1372,13 +1372,13 @@ const Fichas = (() => {
     o.cv = cv; if (cv.d > 0) o.lv = cv.d + 1;
     if (o.sp && o.sp.inv && !o.sp.inv.clone && !(o.sp.inv.imgs || []).length && !x.ct.img && retUrl(x.ct.sb)) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, { imgs: [retUrl(x.ct.sb)] }) });      // (lote 567) sem imagem escolhida, o token usa o retrato da carta
     // (lote 566) a evolução: o nome e a imagem do nível, na carta e no token que chega
-    { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.img || ev.sb) { o.ct = Object.assign({}, o.ct, ev.sb ? { sb: ev.sb } : { img: ev.img }); if (ev.sb) delete o.ct.img; } if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.img || retUrl(ev.sb) ? { imgs: [ev.img || retUrl(ev.sb)] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
+    { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.img || ev.sb) { o.ct = Object.assign({}, o.ct, ev.sb ? { sb: ev.sb } : { img: ev.img }); if (ev.sb) delete o.ct.img; } if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.ti || ev.img || retUrl(ev.sb) ? { imgs: [ev.ti || ev.img || retUrl(ev.sb)] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
     const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
     if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
     if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
     if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
     if (cv.d && o.sp && (o.sp.d || o.sp.cu)) { o.sp = JSON.parse(JSON.stringify(o.sp)); if (o.sp.d) o.sp.d = Math.min(5, o.sp.d + cv.d); if (o.sp.cu) o.sp.cu = Math.min(5, o.sp.cu + cv.d); }
-    if (cv.d && o.sp) o.sp = C.forte(Object.assign({}, o.sp), cv.d);      // (lote 564) a invocação, a sobrevida e o equipamento também crescem
+    if (cv.d && o.sp) o.sp = C.crescer(x.ct, Object.assign({}, o.sp), cv.d);      // (lote 564) a invocação, a sobrevida e o equipamento também crescem
     o.custo = custoAgora(o.custo, cv.c, x.ct.se);
     if (cv.v && x.ct.inv && x.ct.inv.cu != null) o.custo = { b: (o.custo && o.custo.b) || 'Mana', v: x.ct.inv.cu };      // (lote 567) a invertida com custo próprio
   }
