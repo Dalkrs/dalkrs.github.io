@@ -146,13 +146,23 @@ const CatacumbaJogo = (() => {
   /* ================= olhar quem anda ================= */
   const passo = new Map(), sala = new Map(), casa = new Map(), avisados = new Set(), colado = new Set(); let cena = null, vez = '', tm = 0;
   const segm = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * k - px, a[1] + dy * k - py); };
+  // cada passo é anotado na hora (a conferência vem um pouco depois): assim nem o passo rápido nem o caminho com curva escapam
+  const trilha = new Map();
+  function anota() {
+    const sc = sc0(), C = cat(sc); if (!C || !isGM()) return;
+    if (cena !== sc.id) { cena = sc.id; for (const m of [passo, sala, casa, avisados, colado, trilha]) m.clear(); vez = ''; }
+    for (const t of sc.tokens) {
+      if (!heroi(t) || t.hidden) continue; const p = em(t);
+      if (!passo.has(t.id)) { passo.set(t.id, p); const i = salaEm(C, ...p); sala.set(t.id, i); for (const q of C.arm) { const k = T(q.tk); if (k && Math.hypot(em(k)[0] - p[0], em(k)[1] - p[1]) < 0.7) colado.add(t.id + q.id); } continue; }
+      const L = trilha.get(t.id) || [passo.get(t.id)], u = L[L.length - 1]; if (Math.hypot(u[0] - p[0], u[1] - p[1]) > 0.05) { L.push(p); trilha.set(t.id, L.length > 60 ? L.slice(-60) : L); }
+    }
+  }
   function olha() {
-    const sc = sc0(), C = cat(sc); if (!C || !isGM()) return; const nova = cena !== sc.id; if (nova) { cena = sc.id; for (const m of [passo, sala, casa, avisados, colado]) m.clear(); vez = ''; }
+    const sc = sc0(), C = cat(sc); if (!C || !isGM()) return; anota();
     const entrou = {}, pisou = {}, H = sc.tokens.filter(t => heroi(t) && !t.hidden);
     for (const t of H) {
-      const p = em(t), a = passo.get(t.id) || p, i = salaEm(C, ...p), ar = t.conds.includes('voando') || !!t.flu, andou = Math.hypot(p[0] - a[0], p[1] - a[1]) > 0.05; passo.set(t.id, p); const i0 = sala.get(t.id); if (i >= 0) { if (!nova && i0 !== undefined && i0 !== i) (entrou[i] = entrou[i] || []).push(t); sala.set(t.id, i); } else if (i0 === undefined) sala.set(t.id, -1);
-      if (nova) { for (const q of C.arm) { const k = T(q.tk); if (k && Math.hypot(em(k)[0] - p[0], em(k)[1] - p[1]) < 0.7) colado.add(t.id + q.id); } continue; }
-      if (!ar && andou) for (const q of C.arm) { if (q.st) continue; const k = T(q.tk); if (!k) continue; const [x, y] = em(k), R = 0.55 + Math.max(0, (k.size || 1) - 1) / 2, d = segm(x, y, a, p); if (d <= R && Math.hypot(a[0] - x, a[1] - y) > R) (pisou[q.id] = pisou[q.id] || []).push(t); }
+      const p = em(t), a = passo.get(t.id) || p, i = salaEm(C, ...p), ar = t.conds.includes('voando') || !!t.flu, cam = trilha.get(t.id) || [a, p], andou = cam.length > 2 || Math.hypot(p[0] - a[0], p[1] - a[1]) > 0.05; trilha.delete(t.id); passo.set(t.id, p); const i0 = sala.get(t.id); if (i >= 0) { if (i0 !== undefined && i0 !== i) (entrou[i] = entrou[i] || []).push(t); sala.set(t.id, i); } else if (i0 === undefined) sala.set(t.id, -1);
+      if (!ar && andou) for (const q of C.arm) { if (q.st) continue; const k = T(q.tk); if (!k) continue; const [x, y] = em(k), R = 0.55 + Math.max(0, (k.size || 1) - 1) / 2, d = Math.min(...cam.slice(1).map((q2, n) => segm(x, y, cam[n], q2))); if (d <= R && Math.hypot(a[0] - x, a[1] - y) > R) (pisou[q.id] = pisou[q.id] || []).push(t); }
       // a chave, o objeto tentador e a laje
       if (andou) for (const [id, l] of C.ch || []) { const k = T(id); if (k && Math.hypot(em(k)[0] - p[0], em(k)[1] - p[1]) < 1.1) toast(`${tokName(t)} está em cima da chave: ${B.nomeLiga(C, C.ligas[l])}.`, { key: 'cat-ch' + l, action: 'Pegar e destrancar', run: () => { Store.tx('A chave', () => { Store.del('tokens', id); const w = sc0().walls.find(z => z.lg === l); if (w) Store.upd('walls', w.id, { locked: false }); }); } }); }
       if (i >= 0) { const s = C.salas[i], e = s.ev, k = e && !e.st && B.EV[e.k].g === 't' ? T((e.tk || [])[0]) : null; if (k) { const d = Math.hypot(em(k)[0] - p[0], em(k)[1] - p[1]) < 1.9, ch = t.id + e.id; if (d && !colado.has(ch)) { colado.add(ch); toast(`${tokName(t)} chegou perto: ${B.nomeEv(e)}.`, { key: 'cat-t' + i, action: 'Ver as escolhas', run: () => escolhas(i, [t.id]) }); } else if (!d) colado.delete(ch); }
@@ -165,7 +175,7 @@ const CatacumbaJogo = (() => {
     // a vez dela na iniciativa, ou a rodada que virou
     const tn = sc.turn, cur = tn && tn.on ? tn.cur : '', v = cur ? cur + ':' + tn.round : ''; if (v && v !== vez) { const i = C.salas.findIndex(s => s.ev && s.ev.st === 1 && s.ev.tn === cur); if (i >= 0 && vez) { const e = C.salas[i].ev; toast(`Vez de: ${B.nomeEv(e)}.`, { key: 'cat-vez', action: 'Agir', run: () => avanca(i) }); } } vez = v;
   }
-  const agenda = ms => { clearTimeout(tm); tm = setTimeout(() => { try { olha(); } catch (e) { console.error(e); } }, ms); }; Store.on('commit', () => { if (sc0() && sc0().cat) agenda(220); }); Store.on('scene', () => agenda(700));
+  const agenda = ms => { if (tm) return; tm = setTimeout(() => { tm = 0; try { olha(); } catch (e) { console.error(e); } }, ms); }; Store.on('commit', () => { if (sc0() && sc0().cat) { try { anota(); } catch (e) { console.error(e); } agenda(220); } }); Store.on('scene', () => { try { anota(); } catch (e) { console.error(e); } agenda(700); });
 
   /* ---- a faixa de baixo: o que está acontecendo ---- */
   { const M = GolpeEsp.mais, l0 = M.linhas, e0 = M.estado, vivos = sc => (sc && sc.cat && isGM() ? sc.cat.salas.map((s, i) => [s.ev, i]).filter(z => z[0] && z[0].st === 1) : []); M.estado = sc => { const l = vivos(sc); return l.length ? [e0(sc), l.map(([e, i]) => [i, e.k, e.g, e.f])] : e0(sc); };
