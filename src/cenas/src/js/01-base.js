@@ -1397,6 +1397,7 @@ function normalizeScene(sc) {
     if (t.sus !== undefined && t.sus !== 1) delete t.sus; if (t.cop !== undefined && (t.cop !== 1 || t.clone)) delete t.cop; if (t.brilho !== undefined && !/^#[0-9a-f]{6}$/i.test(t.brilho || '')) delete t.brilho;      // (lote 455)
     if (typeof GolpeEsp !== 'undefined') for (const q of ['orb', 'pet']) if (t[q] !== undefined) { const v = GolpeEsp.cena.limpaConta(t[q]); if (v) t[q] = v; else delete t[q]; }      // (lote 460)
     if (t.flu !== undefined && !/^#[0-9a-f]{6}$/i.test(t.flu || '')) delete t.flu;
+    if (t.acu !== undefined) { const v = typeof Acumulo !== 'undefined' ? Acumulo.limpa(t.acu) : null; if (v) t.acu = v; else delete t.acu; }      // (lote 568)
     if (t.carga !== undefined) { const v = typeof GolpeEsp !== 'undefined' ? GolpeEsp.limpaCarga(t.carga) : null; if (v) t.carga = v; else delete t.carga; }      // (lote 454)
     if (t.alto !== undefined && t.alto !== 1) delete t.alto;      // (lote 497) em cima do entulho
     if (t.vo !== undefined) { const v = typeof Arremesso !== 'undefined' ? Arremesso.limpa(t.vo) : null; if (v) t.vo = v; else delete t.vo; }      // (lote 441) o voo de quem foi arremessado

@@ -23,6 +23,7 @@ const GolpeEsp = (() => {
     ['corte', 'Corte que demora', 'Passa por todos, tudo para… e só depois o corte aparece.', '🗡️', ['a', 'p'], 'Pancadas'],
     ['punho', 'Punho gigante', 'Uma mão de energia esmaga uma área ou segura uma pessoa.', '🖐️', ['a', 'p'], 'Pancadas'],
     ['carregar', 'Carregar o golpe', 'A aura cresce a cada turno, até 5. Depois é só soltar.', '🔥', ['a'], 'Energia'],
+    ['acumulo', 'Acúmulo de aura', 'Fica ligado e cresce em quatro fases: pedras sobem, o chão racha e as tochas se apagam. Depois é só soltar.', '🌟', ['a'], 'Energia'],      // (lote 568)
     ['aura', 'Explosão de aura', 'Empurra todos em volta e racha o chão.', '💥', ['a'], 'Energia'],
     ['esfera', 'Esfera que engole', 'Puxa todos e os objetos leves para o centro. Depois explode.', '🌑', ['a', 'p'], 'Energia'],
     ['ceu', 'Golpe do céu', 'Uma sombra cresce no chão. Na rodada seguinte, algo enorme cai ali.', '☄️', ['a', 'p'], 'Poder'],
@@ -93,7 +94,7 @@ const GolpeEsp = (() => {
 
   /* ---------------- os sinais (todos os aparelhos) ---------------- */
   const cenas = [];      // os que estão tocando: { g, t0, ate, … }
-  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
+  const ativo = () => { const n = performance.now(); for (let i = cenas.length - 1; i >= 0; i--) if (n > cenas[i].ate) cenas.splice(i, 1); const sc = Store.scene(); return cenas.length > 0 || gps(sc).length > 0 || !!(sc && sc.bbs && sc.bbs.length) || !!(sc && sc.tors) || (!!sc && ((sc.doms || []).some(d => d.ex) || sc.tokens.some(t => t.orb || t.pet))) || (App.anim && !!sc && (!!sc.doms || !!sc.quedas || (!!sc.por && sc.por.some(p => !p.ci)) || sc.tokens.some(t => t.carga || t.acu || t.flu || (t.brilho && t.conds.includes('transformado'))))); };
   const som = k => { try { Ataque.som(k); } catch (e) { /* sem som */ } };
   function tocar(s) {
     const n = performance.now(), D = s.cin ? CIN : 0;
@@ -242,10 +243,10 @@ const GolpeEsp = (() => {
     }
     if (pl.g === 'carregar') { if (pl.cin) manda(Object.assign({}, base, { g: 'cinema' })); depois(0, () => carregar(a.id, 1, cor)); return D + 600; }
     if (pl.g === 'aura') {
-      const r = clamp(Number(pl.r) || 3, 1, 8), l = K().noCirculo(sc, ax, ay, r * c, [a.id]);
+      const r = clamp(Number(pl.r) || 3, 1, 8), l = K().noCirculo(sc, ax, ay, r * c, [a.id]), ac = a.acu ? a.acu.f : 0; if (ac) depois(380, () => Store.tx('A aura explode', () => Acumulo.fim(a.id)));      // (lote 568)
       manda(Object.assign(base, { ms: 1300, r, pts: [[ax, ay]], bat: [[380, 'treme'], [650, 'treme']] })); let max = 0;
       Store.tx(nome, () => { for (const t of l) { if (pl.emp && pl.emp.ids && !pl.emp.ids.includes(t.id)) continue; const [x, y] = cen(t), d = Math.hypot(x - ax, y - ay) / c, f = joga(t, d < 0.1 ? ax - 1 : ax, ay, Math.max(1.5, r + 0.5 - d), D + 380, pl.emp); max = Math.max(max, f.ms); } });
-      depois(max ? max - D : 700, () => { marcas([['vento', ax, ay, r * c * 0.9], ['cratera', ax, ay, c * Math.max(1.1, (a.size || 1) * 0.9)]], 'A aura marca o chão'); leva(nome, a.id, 2, l, null, undefined, { jv: 1 }); });
+      depois(max ? max - D : 700, () => { marcas([['vento', ax, ay, r * c * 0.9], ['cratera', ax, ay, c * (Math.max(1.1, (a.size || 1) * 0.9) + ac * 0.3)], ac > 2 ? ['raio', ax, ay, r * c * 0.7] : null], 'A aura marca o chão'); leva(nome, a.id, ac ? ac + 1 : 2, l, null, undefined, { jv: 1 }); });
       return Math.max(max, D + 700);
     }
     if (pl.g === 'dupla') {

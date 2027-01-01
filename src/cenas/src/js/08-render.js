@@ -733,7 +733,7 @@ const Render = (() => {
     if (App.efTok && App.efTok[t.id] && typeof Ataque !== 'undefined') Ataque.noToken(c, t, cx, cy);      // (lote 318) o tranco e a queda
     GolpeArte.noToken(c, t, cx, cy, r);      // (lote 454) o alvo lançado para o alto
     Vento.noToken(c, t);      // (lote 542) a Karê'mã correndo pelo caminho
-    Tornado.noToken(c, t, cx, cy);      // (lote 531) quem está girando no tornado
+    Acumulo.noToken(c, t, r); Tornado.noToken(c, t, cx, cy);      // (lote 531) quem está girando no tornado
     if (t.vo) Arremesso.noToken(c, t, cx, cy, r);      // (lote 441) o personagem arremessado voa
     if (t.ch) ChaoAberto.noToken(c, t, cx, cy, r);      // (lote 435) a chegada: sai do chão, cai do céu…
     ChefePainel.noToken(c, t, cx, cy, r); ChefeMais.noToken(c, t, cx, cy, r);      // (lotes 472 e 473) a reação do chefe; quem ele engoliu
@@ -1119,7 +1119,8 @@ const Render = (() => {
       for (const a of tk.auras) { if (!a.pub && !gm && !ownsTok(tk)) continue; auras.push([tk, a]); }
     }
     if (sc.por) try { PortaisArte.torce(c, ctx.canvas, sc); } catch (e) { console.warn(e); }      // (lote 466) o espaço entorta em volta do portal
-    if (sc.doms || sc.quedas || sc.por || ChaoAberto.ativo() || ChefeMais.temNoMapa(sc) || sc.tokens.some(k => (k.carga || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
+    if (Acumulo.tem(sc)) Acumulo.luzes(c, sc);      // (lote 568)
+    if (sc.doms || sc.quedas || sc.por || ChaoAberto.ativo() || ChefeMais.temNoMapa(sc) || sc.tokens.some(k => (k.carga || k.acu || k.brilho) && (gm || !k.hidden))) emPixel(sc, () => GolpeArte.atras(emPx ? ctx : c, sc, gm), px, 16, null, c);      // (lote 454) a aura de quem carrega o golpe
     const temBrilho = sc.effects.some(e => !!(FX.P[e.fx] || FX.P.fogo).glow);
     if (auras.length || temBrilho) emPixel(sc, p2 => { const k = emPx ? ctx : c; for (const [tk, a] of auras) drawAura(k, tk, a, sc, p2); if (temBrilho) drawFx(k, sc, p2, t, true); }, px, 16, null, c, true);
     // os objetos de cenário ficam por baixo dos tokens (o guerreiro fica em cima da mesa, não embaixo dela)
