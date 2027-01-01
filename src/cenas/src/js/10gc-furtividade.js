@@ -74,13 +74,21 @@ const Furtividade = (() => {
   function predio(K, x0, y0, w, h, cfg) {
     const { r, ri } = K, lab = new Int16Array(w * h).fill(-1), salas = [];
     const L = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? -2 : lab[j * w + i]);
+    // (lote 559) a planta de qualquer forma (os moldes): as salas vêm prontas; fora da forma é -2, o pátio é -3
+    const pla = cfg.planta ? Moldes.salasDe(cfg.planta, K, cfg) : null;
     const marca = (q, k) => { for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) lab[j * w + i] = k; };
     const larg = cfg.larg || 2;
     let frente = cfg.frente || 's';
     let corr = null;
     // (lote 154) as salas desenhadas à mão (as zonas do gerador): elas entram como estão; o que sobra vira corredor
-    const man = Array.isArray(cfg.manual) && cfg.manual.length ? cfg.manual : null;
-    if (man) {
+    const man = pla ? pla.salas : Array.isArray(cfg.manual) && cfg.manual.length ? cfg.manual : null;
+    if (pla) {
+      // o corredor é um só, mesmo dobrando a esquina: todos os pedaços dele têm o mesmo número, e nenhuma parede no meio
+      const cs = man.filter(q => q.corr).sort((a, b) => b.w * b.h - a.w * a.h); if (cs.length) { corr = Object.assign({}, cs[0], { partes: cs.slice(1) }); salas.push(corr); for (const q of cs) marca(q, 0); }
+      for (const q of man) if (!q.corr) { const z = Object.assign({}, q, { man: true }); salas.push(z); marca(z, salas.length - 1); }
+      const dentroP = new Set(); K.foraP = K.foraP || new Set(); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = pla.mask(i, j); if (v < 0) { lab[j * w + i] = v; K.foraP.add((x0 + i) + ',' + (y0 + j)); } else dentroP.add(i + ',' + j); }
+      if (!K.livre559) { K.livre559 = K.livre; K.livre = (x, y, s) => { s = s || 1; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (K.foraP.has((Math.floor(x) + i) + ',' + (Math.floor(y) + j)) && !K.patioAberto) return false; return K.livre559(x, y, s); }; }
+    } else if (man) {
       for (const m of man) {
         const x = clamp(Math.round(m.x), 0, w - 1), y = clamp(Math.round(m.y), 0, h - 1), q = { x, y, w: clamp(Math.round(m.w), 1, w - x), h: clamp(Math.round(m.h), 1, h - y), papel: m.papel || '', faixa: 'x', man: true };
         if (q.w < 2 || q.h < 2) continue;
@@ -126,7 +134,8 @@ const Furtividade = (() => {
     }
     // os papéis: a entrada (a sala do meio da frente), depois os da lista, dos maiores aos menores
     let meio;
-    if (man) {
+    if (pla) { meio = salas.find(q => q.entra) || salas.find(q => q !== corr) || salas[0]; frente = cfg.planta.frente || frente; if (!meio.papel) meio.papel = cfg.entrada || 'vestibulo'; }
+    else if (man) {
       // a entrada: a sala (não corredor) encostada no lado da frente, a mais perto do meio; sem nenhuma, outro lado
       const toca = (q, l) => (l === 's' ? q.y + q.h === h : l === 'n' ? q.y === 0 : l === 'o' ? q.x === 0 : q.x + q.w === w);
       for (const l of [frente, 's', 'n', 'o', 'l']) {
@@ -145,7 +154,7 @@ const Furtividade = (() => {
       const l = livres();
       if (!l.length) break;
       const pref = (cfg.fundos || []).includes(pp) ? l.filter(q => q.faixa !== frente) : l;
-      const peq = PEQ.has(pp) && !man;      // (lote 430) o banheiro e a despensa ficam nas salas pequenas (o banheiro era do tamanho do salão)
+      const peq = PEQ.has(pp) && (!man || !!pla);      // (lote 430) o banheiro e a despensa ficam nas salas pequenas (o banheiro era do tamanho do salão)
       const lista = (pref.length ? pref : l).sort((a, b) => (peq ? a.w * a.h - b.w * b.h : b.w * b.h - a.w * a.h));
       lista[0].papel = pp;
     }
@@ -170,8 +179,8 @@ const Furtividade = (() => {
     }
     // os trechos de parede: um por lado de quadrado, onde o rótulo muda
     const U = new Map();
-    for (let x = 0; x <= w; x++) for (let j = 0; j < h; j++) { const a = L(x - 1, j), b = L(x, j); if (a !== b) U.set('v' + x + ',' + j, { x1: x0 + x, y1: y0 + j, x2: x0 + x, y2: y0 + j + 1, k: 'wall', a, b, v: true, p: j }); }
-    for (let y = 0; y <= h; y++) for (let i = 0; i < w; i++) { const a = L(i, y - 1), b = L(i, y); if (a !== b) U.set('h' + i + ',' + y, { x1: x0 + i, y1: y0 + y, x2: x0 + i + 1, y2: y0 + y, k: 'wall', a, b, v: false, p: i }); }
+    for (let x = 0; x <= w; x++) for (let j = 0; j < h; j++) { const a = L(x - 1, j), b = L(x, j); if (a !== b && (a >= 0 || b >= 0)) U.set('v' + x + ',' + j, { x1: x0 + x, y1: y0 + j, x2: x0 + x, y2: y0 + j + 1, k: 'wall', a, b, v: true, p: j }); }
+    for (let y = 0; y <= h; y++) for (let i = 0; i < w; i++) { const a = L(i, y - 1), b = L(i, y); if (a !== b && (a >= 0 || b >= 0)) U.set('h' + i + ',' + y, { x1: x0 + i, y1: y0 + y, x2: x0 + i + 1, y2: y0 + y, k: 'wall', a, b, v: false, p: i }); }
     const entre = (A, B) => [...U.values()].filter(u => u.k === 'wall' && ((u.a === A && u.b === B) || (u.a === B && u.b === A))).sort((m, n) => (m.v === n.v ? (m.v ? m.x1 - n.x1 || m.p - n.p : m.y1 - n.y1 || m.p - n.p) : m.v ? -1 : 1));
     // uma porta no trecho do meio (fora das pontas)
     const porta = (lst, o, eixo) => {
@@ -210,11 +219,13 @@ const Furtividade = (() => {
       if (par) liga(par[0], par[1], { secret: true });
     }
     // a porta da frente e a dos fundos (para fora)
-    const fora = (q, lado) => [...U.values()].filter(u => u.k === 'wall' && (u.a === salas.indexOf(q) || u.b === salas.indexOf(q)) && (u.a === -2 || u.b === -2) && (lado === 'n' ? !u.v && u.y1 === y0 : lado === 's' ? !u.v && u.y1 === y0 + h : lado === 'o' ? u.v && u.x1 === x0 : u.v && u.x1 === x0 + w)).sort((m, n) => m.p - n.p);
-    const pf = cfg.portaFrente === false ? null : porta(fora(meio, frente), cfg.trancada ? { locked: true, fech: cfg.nivelFrente || 'medio' } : {}, cfg.eixo != null && !man ? cfg.eixo : null);      // (lote 122: os andares de cima e o porão não têm)
+    const fora = (q, lado) => [...U.values()].filter(u => u.k === 'wall' && (u.a === salas.indexOf(q) || u.b === salas.indexOf(q)) && (u.a < 0 || u.b < 0) && (lado === 'n' ? !u.v && u.a < 0 : lado === 's' ? !u.v && u.b < 0 : lado === 'o' ? u.v && u.a < 0 : u.v && u.b < 0)).sort((m, n) => m.p - n.p);
+    const pf = cfg.portaFrente === false ? null : porta(fora(meio, frente), cfg.trancada ? { locked: true, fech: cfg.nivelFrente || 'medio' } : {}, cfg.eixo != null && (!man || pla) ? cfg.eixo : null);      // (lote 122: os andares de cima e o porão não têm)
     const out = { salas: [], corr: null, porta: null, fundos: null, portas: [], janelas: [] };
     // a casa de fora e a de dentro de uma porta, pelo lado da parede
     const lados = (u, lado) => (lado === 's' ? [[u.x1, u.y1], [u.x1, u.y1 - 1]] : lado === 'n' ? [[u.x1, u.y1 - 1], [u.x1, u.y1]] : lado === 'o' ? [[u.x1 - 1, u.y1], [u.x1, u.y1]] : [[u.x1, u.y1], [u.x1 - 1, u.y1]]);
+    // (lote 559) o pátio fechado: o corredor (ou a sala vizinha) ganha duas portas para ele
+    if (pla) { const pt = [...U.values()].filter(u => u.k === 'wall' && (u.a === -3 || u.b === -3) && (corr ? u.a === 0 || u.b === 0 : u.a >= 0 || u.b >= 0)), porL = {}; for (const u of pt) { const k3 = (u.v ? 'v' : 'h') + (u.v ? u.x1 : u.y1) + (u.a === -3 ? 'd' : 'e'); (porL[k3] = porL[k3] || []).push(u); } const gs = embaralha(r, Object.keys(porL)).filter(k3 => porL[k3].length > 2).slice(0, 2); for (const k3 of gs) { const u = porta(porL[k3].sort((a, b) => a.p - b.p), {}); if (u) portas.push(u); } }
     if (pf) { portas.push(pf); const [fo, de] = lados(pf, frente); out.porta = { x: pf.x1, y: pf.y1, fora: fo, dentro: de, lado: frente }; }
     if (cfg.fundosPorta !== false) {
       const tras = { s: 'n', n: 's', o: 'l', l: 'o' }[frente], cand = salas.filter(q => q !== meio && q !== corr && (man || !SEMSAIDA.has(q.papel)) && fora(q, tras).length >= 2);
@@ -258,7 +269,7 @@ const Furtividade = (() => {
       const a = { x: x0 + q.x, y: y0 + q.y, w: q.w, h: q.h, papel: q.papel, faixa: q.faixa };
       K.pinta('piso', { x: a.x, y: a.y, w: a.w, h: a.h, tipo: (cfg.piso && cfg.piso[q.papel]) || cfg.pisoBase || 'madeira' });
       out.salas.push(a);
-      if (q === corr) out.corr = a;
+      if (q === corr) { out.corr = a; for (const z of q.partes || []) { const a2 = { x: x0 + z.x, y: y0 + z.y, w: z.w, h: z.h, papel: 'corredor', faixa: 'c' }; K.pinta('piso', { x: a2.x, y: a2.y, w: a2.w, h: a2.h, tipo: (cfg.piso && cfg.piso.corredor) || cfg.pisoBase || 'madeira' }); out.salas.push(a2); (out.corrs = out.corrs || []).push(a2); } }
       if (q === (out.fundos && out.fundos.sala)) out.fundos.sala = a;
     }
     for (const u of portas) {
@@ -266,7 +277,8 @@ const Furtividade = (() => {
       else { K.reserva.add(u.x1 + ',' + (u.y1 - 1)); K.reserva.add(u.x1 + ',' + u.y1); }
       out.portas.push({ x1: u.x1, y1: u.y1, x2: u.x2, y2: u.y2, o: u.o || {} });
     }
-    K.ocupa(x0, y0, w, h);
+    if (pla) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (lab[j * w + i] >= 0) K.ocupa(x0 + i, y0 + j, 1, 1); } else K.ocupa(x0, y0, w, h);
+    out.mask = pla ? pla.mask : null;
     K.p.salas.push(...out.salas);
     return out;
   }
@@ -645,7 +657,7 @@ const Furtividade = (() => {
     const so1 = base.length === 1, wl = so1 ? rect.w - clamp(Math.round(rect.w * 0.3), 4, 8) : clamp(Math.round(rect.w * 0.55), 4, rect.w - 4), xs = rect.x + wl, yd = rect.y + Math.floor(rect.h / 2);
     K.reserva.add((xs - 1) + ',' + yd); K.reserva.add(xs + ',' + yd);
     const comum = { portaFrente: false, fundosPorta: false, janelas: false, corredor: rect.h >= 9, larg: 2, min: 3, max: 6, extra: 0.25, pisoBase: 'laje' };
-    const BL = predio(K, rect.x, rect.y, wl, rect.h, Object.assign({}, comum, cfg, { portaFrente: false, fundosPorta: false, janelas: false, secreta: null }));
+    const BL = predio(K, rect.x, rect.y, wl, rect.h, Object.assign({}, comum, cfg, { portaFrente: false, fundosPorta: false, janelas: false, secreta: null, planta: null }));
     const BR = predio(K, xs, rect.y, rect.w - wl, rect.h, Object.assign({}, comum, { corredor: false, min: so1 ? rect.w - wl : 3, max: so1 ? rect.w - wl : 5, extra: 0.5, entrada: base[0], papeis: base.slice(1), resto: ['deposito'], trancar: ['cofreForte', 'cela'], nivelSala: 'dificil' }));
     // a linha entre as duas: tira as paredes das duas e põe uma só, com a porta secreta no meio
     const naLinha = w => w.x1 === xs && w.x2 === xs && Math.min(w.y1, w.y2) >= rect.y && Math.max(w.y1, w.y2) <= rect.y + rect.h;
@@ -1486,33 +1498,32 @@ const Furtividade = (() => {
     if (!S.length || W * H > 40000) return;
     const PASSA = /^(tapete|portao|grade|pisa|vela|candel|tocha|lampiao|luz|folha|flor|planta|grama|escada|alcapao|lustre|hera|espelho|estandarte|toalheiro|quadro|placaPressao|marca)/;
     const FICA = o => /^(escada|alcapao|portao|grade|hera|cofre)/.test(o.id) || o.armadilha || o.alvo || o.esconde || o.segredo || o.oculto;
-    const bloq = new Set();
-    for (const w of p.paredes || []) { if (w.k === 'door' || w.k === 'secret' || w.k === 'veil') continue; const v = w.x1 === w.x2;
-      if (v) for (let t = Math.min(w.y1, w.y2); t < Math.max(w.y1, w.y2); t++) bloq.add((w.x1 - 1) + ',' + t + '|' + w.x1 + ',' + t);
-      else for (let t = Math.min(w.x1, w.x2); t < Math.max(w.x1, w.x2); t++) bloq.add(t + ',' + (w.y1 - 1) + '|' + t + ',' + w.y1); }
-    const passa = (a, b, c, d) => !bloq.has(Math.min(a, c) + ',' + Math.min(b, d) + '|' + Math.max(a, c) + ',' + Math.max(b, d));
-    const cels = o => { const sz = o.fw ? dimsDe(o.fw, o.fh, o.rot) : [o.s || 1, o.s || 1], out = []; for (let y = Math.floor(o.y + 1e-6); y < Math.ceil(o.y + sz[1] - 1e-6); y++) for (let x = Math.floor(o.x + 1e-6); x < Math.ceil(o.x + sz[0] - 1e-6); x++) out.push(x + ',' + y); return out; };
+    // (lote 559) em números: as paredes em duas grades (à esquerda e em cima de cada quadrado); era o mais lento da geração
+    const PV = new Uint8Array((W + 1) * (H + 1)), PH = new Uint8Array((W + 1) * (H + 1));
+    const ergue = () => { PV.fill(0); PH.fill(0); for (const w of p.paredes || []) { if (w.k === 'door' || w.k === 'secret' || w.k === 'veil') continue; const v = w.x1 === w.x2; if (v ? !Number.isInteger(w.x1) || !Number.isInteger(w.y1) : w.y1 !== w.y2 || !Number.isInteger(w.y1) || !Number.isInteger(w.x1)) continue; if (v) { if (w.x1 >= 0 && w.x1 <= W) for (let t = Math.max(0, Math.min(w.y1, w.y2)); t < Math.min(H, Math.max(w.y1, w.y2)); t++) PV[t * (W + 1) + w.x1] = 1; } else if (w.y1 >= 0 && w.y1 <= H) for (let t = Math.max(0, Math.min(w.x1, w.x2)); t < Math.min(W, Math.max(w.x1, w.x2)); t++) PH[w.y1 * (W + 1) + t] = 1; } };
+    ergue();
+    const cels = o => { const sz = o.fw ? dimsDe(o.fw, o.fh, o.rot) : [o.s || 1, o.s || 1], out = []; for (let y = Math.max(0, Math.floor(o.y + 1e-6)); y < Math.min(H, Math.ceil(o.y + sz[1] - 1e-6)); y++) for (let x = Math.max(0, Math.floor(o.x + 1e-6)); x < Math.min(W, Math.ceil(o.x + sz[0] - 1e-6)); x++) out.push(y * W + x); return out; }, CEL = new Map(), celsDe = o => { let c = CEL.get(o); if (!c) CEL.set(o, c = cels(o)); return c; };
     const tira = o => { const k = obs.indexOf(o); if (k >= 0) obs.splice(k, 1); };
     // 1) a frente das portas
-    const portaCels = new Set();
-    for (const w of p.paredes || []) if (w.k === 'door' || w.k === 'secret') { const v = w.x1 === w.x2; for (let t = Math.min(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t < Math.max(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t++) { if (v) { portaCels.add((w.x1 - 1) + ',' + t); portaCels.add(w.x1 + ',' + t); } else { portaCels.add(t + ',' + (w.y1 - 1)); portaCels.add(t + ',' + w.y1); } } }
-    for (const o of obs.slice()) if (!PASSA.test(o.id) && !FICA(o) && cels(o).some(k => portaCels.has(k))) tira(o);
+    const portaCels = new Set(), pc = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) portaCels.add(y * W + x); };
+    for (const w of p.paredes || []) if (w.k === 'door' || w.k === 'secret') { const v = w.x1 === w.x2; for (let t = Math.min(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t < Math.max(v ? w.y1 : w.x1, v ? w.y2 : w.x2); t++) { if (v) { pc(w.x1 - 1, t); pc(w.x1, t); } else { pc(t, w.y1 - 1); pc(t, w.y1); } } }
+    for (const o of obs.slice()) if (!PASSA.test(o.id) && !FICA(o) && celsDe(o).some(k => portaCels.has(k))) tira(o);
     // 2) toda sala se alcança
     const naSala = (x, y) => S.some(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
-    const ocup = sem => { const oc = new Set(); for (const o of obs) if (o !== sem && !PASSA.test(o.id)) for (const k of cels(o)) oc.add(k); return oc; };
+    const ocup = sem => { const oc = new Uint8Array(W * H); for (const o of obs) if (o !== sem && !PASSA.test(o.id)) for (const k of celsDe(o)) oc[k] = 1; return oc; };
     const ini = [];
     // (lote 291) de onde se chega: a borda (no térreo de fora), a escada, a chegada da masmorra
     for (const k2 of ['sobe', 'desce', 'chegada']) { const v = p[k2]; if (v && Number.isFinite(v.x)) ini.push([Math.floor(v.x), Math.floor(v.y)]); else if (Array.isArray(v) && Number.isFinite(v[0])) ini.push([Math.floor(v[0]), Math.floor(v[1])]); }
     if (!p.nivel && !ini.length) { for (let x = 0; x < W; x++) ini.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) ini.push([0, y], [W - 1, y]); }
-    for (const o of obs) if (/^(escada|alcapao)/.test(o.id)) ini.push([Math.floor(o.x), Math.floor(o.y)]);
+    if (p.nivel || p.lugar === 'masmorra') for (const o of obs) if (/^(escada|alcapao)/.test(o.id)) ini.push([Math.floor(o.x), Math.floor(o.y)]);
     if (!ini.length) return;
-    const alcance = oc => { const vis = new Set(), fila = []; for (const [x, y] of ini) { const k = x + ',' + y; if (!vis.has(k) && !oc.has(k)) { vis.add(k); fila.push([x, y]); } }
-      while (fila.length) { const [x, y] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x2 = x + dx, y2 = y + dy, k = x2 + ',' + y2; if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H || vis.has(k) || oc.has(k) || !passa(x, y, x2, y2)) continue; vis.add(k); fila.push([x2, y2]); } }
+    const FILA = new Int32Array(W * H), alcance = oc => { const vis = new Uint8Array(W * H); let n = 0; const poe = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const k = y * W + x; if (!vis[k] && !oc[k]) { vis[k] = 1; FILA[n++] = k; } }; for (const [x, y] of ini) poe(x, y);
+      for (let a = 0; a < n; a++) { const k = FILA[a], x = k % W, y = (k / W) | 0, g = y * (W + 1) + x; if (!PV[g + 1]) poe(x + 1, y); if (!PV[g]) poe(x - 1, y); if (!PH[g + W + 1]) poe(x, y + 1); if (!PH[g]) poe(x, y - 1); }
       return vis; };
-    let semObs = alcance(new Set());
+    let semObs = alcance(new Uint8Array(W * H));
     // (lote 291) a sala fechada por paredes (sem porta nenhuma): ganha uma porta secreta na parede que dá para onde se chega
     for (const q of S) {
-      let chega = false; for (let y = q.y; y < q.y + q.h && !chega; y++) for (let x = q.x; x < q.x + q.w; x++) if (semObs.has(x + ',' + y)) { chega = true; break; }
+      let chega = false; for (let y = q.y; y < q.y + q.h && !chega; y++) for (let x = q.x; x < q.x + q.w; x++) if (semObs[y * W + x]) { chega = true; break; }
       if (chega) continue;
       let feito = false;
       for (let k = 0; k < (p.paredes || []).length && !feito; k++) {
@@ -1520,7 +1531,7 @@ const Furtividade = (() => {
         for (let t = a0; t < a1 && !feito; t++) {
           const lados = v ? [[w.x1 - 1, t], [w.x1, t]] : [[t, w.y1 - 1], [t, w.y1]];
           const dentro = lados.find(([x, y]) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h), fora = lados.find(c => c !== dentro);
-          if (!dentro || !fora || !semObs.has(fora.join(','))) continue;
+          if (!dentro || !fora || (fora[0] < 0 || fora[1] < 0 || fora[0] >= W || fora[1] >= H || !semObs[fora[1] * W + fora[0]])) continue;
           const pedacos = [];
           if (t > a0) pedacos.push(v ? { x1: w.x1, y1: a0, x2: w.x1, y2: t } : { x1: a0, y1: w.y1, x2: t, y2: w.y1 });
           pedacos.push(Object.assign(v ? { x1: w.x1, y1: t, x2: w.x1, y2: t + 1 } : { x1: t, y1: w.y1, x2: t + 1, y2: w.y1 }, { k: 'door', secret: true }));
@@ -1530,12 +1541,12 @@ const Furtividade = (() => {
           feito = true;
         }
       }
-      if (feito) { bloq.clear(); for (const w of p.paredes) { if (w.k === 'door' || w.k === 'secret' || w.k === 'veil') continue; const v = w.x1 === w.x2; if (v) for (let t = Math.min(w.y1, w.y2); t < Math.max(w.y1, w.y2); t++) bloq.add((w.x1 - 1) + ',' + t + '|' + w.x1 + ',' + t); else for (let t = Math.min(w.x1, w.x2); t < Math.max(w.x1, w.x2); t++) bloq.add(t + ',' + (w.y1 - 1) + '|' + t + ',' + w.y1); } semObs = alcance(new Set()); }
+      if (feito) { ergue(); semObs = alcance(new Uint8Array(W * H)); }
     }
-    const falta = oc => { const vis = alcance(oc); let f = 0; for (const q of S) { let alv = 0, ok = false; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) { const k = x + ',' + y; if (!semObs.has(k) || oc.has(k)) continue; alv++; if (vis.has(k)) ok = true; else f++; } if (alv && !ok) f += 1000; } return { f, vis }; };
+    const falta = oc => { const vis = alcance(oc); let f = 0; for (const q of S) { let alv = 0, ok = false; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) { const k = y * W + x; if (!semObs[k] || oc[k]) continue; alv++; if (vis[k]) ok = true; else f++; } if (alv && !ok) f += 1000; } return { f, vis }; };
     for (let volta = 0; volta < 40; volta++) {
       const oc = ocup(null), { f, vis } = falta(oc); if (f <= 0) break;
-      const cand = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && cels(o).some(k => { const [x, y] = k.split(',').map(Number); return naSala(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => vis.has((x + dx) + ',' + (y + dy))); }));
+      const cand = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && celsDe(o).some(k => { const x = k % W, y = (k / W) | 0; return naSala(x, y) && ((x + 1 < W && vis[k + 1]) || (x > 0 && vis[k - 1]) || (y + 1 < H && vis[k + W]) || (y > 0 && vis[k - W])); }));
       if (!cand.length) break;
       let melhor = null; for (const o of cand) { const g = falta(ocup(o)).f; if (!melhor || g < melhor.g) melhor = { o, g }; }
       tira(melhor.o);
@@ -1544,9 +1555,9 @@ const Furtividade = (() => {
     for (const q of S) {
       const area = q.w * q.h; if (area < 4) continue;
       for (let volta = 0; volta < 12; volta++) {
-        const oc = ocup(null); let livres = 0; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (!oc.has(x + ',' + y)) livres++;
+        const oc = ocup(null); let livres = 0; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (!oc[y * W + x]) livres++;
         if (livres / area >= 0.36) break;
-        const c2 = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && cels(o).some(k => { const [x, y] = k.split(',').map(Number); return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; }));
+        const c2 = obs.filter(o => !PASSA.test(o.id) && !FICA(o) && celsDe(o).some(k => { const x = k % W, y = (k / W) | 0; return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; }));
         if (!c2.length) break;
         tira(c2[c2.length - 1]);
       }
@@ -1563,12 +1574,16 @@ const Furtividade = (() => {
   function gerar(lugar, o) {
     o = Object.assign({}, o);
     o.tamanho = TAM[o.tamanho] ? o.tamanho : 'medio';
-    o.guardas = GUARDAS.some(g => g[0] === o.guardas) ? o.guardas : 'normal';
+    const nenhum = o.guardas === 'nenhum'; o.guardas = GUARDAS.some(g => g[0] === o.guardas) ? o.guardas : nenhum ? 'poucos' : 'normal';
     o.seed = (Math.round(Number(o.seed)) >>> 0) || 1;
     // (lote 141) a escolha dos andares (o de antes, cima 0–2 e porão sim/não, ainda vale)
     o.and = ANDARES_OK[lugar] ? PlantaAndares.normalizar(o.and, catF(lugar), { cima: o.cima, porao: o.porao }) : PlantaAndares.normalizar(null, catF(lugar));
     o.cima = o.and.cima; o.porao = o.and.porao > 0;
-    return GERA[lugar](o);
+    // (lote 559) os moldes: outros desenhos do mesmo lugar; o 'classico' é o de antes (e o que vale com as zonas desenhadas à mão)
+    const md = Moldes.tem(lugar) && !(Array.isArray(o.zonas) && o.zonas.length) ? Moldes.porId(lugar, o.molde) || (o.molde === '' || o.molde == null ? Moldes.L[lugar][Math.floor(mulberry((o.seed * 19 + 7) >>> 0)() * Moldes.L[lugar].length)] : null) : null;
+    const p = md && md.id !== 'classico' ? (q => { try { caminhoLivre(q); } catch (e) { /* fica como estava */ } q.lugar = lugar; q.tamanho = o.tamanho; q.guardasOp = o.guardas; q.alvoOp = o.alvo || 'sorteio'; return q; })(Sitio.gerar(lugar, o, md)) : GERA[lugar](o);
+    if (md && !p.molde) { p.molde = 'classico'; p.nomeMolde = md.n; }
+    return nenhum ? Sitio.vazio(p) : p;
   }
 
   /* (lote 151) a furtividade medida: o calor, os caminhos e a dificuldade (Vigia); com a dificuldade escolhida, o
@@ -1642,12 +1657,13 @@ const Furtividade = (() => {
     if (md && verCalor()) Vigia.desenhar(g, md.M, md.med, cell, 0, 0);
     return { cell, trama: !!p.trama };
   }
-  const nomeDe = p => NOMES[p.lugar] || 'Furtividade';
+  const nomeDe = p => (NOMES[p.lugar] || 'Furtividade') + (p.nomeMolde && p.molde !== 'classico' ? ': ' + p.nomeMolde[0].toLowerCase() + p.nomeMolde.slice(1) : '');
   function resumo(p) {
     const And = p.andares || [], todos = [p].concat(And), soma = f => todos.reduce((m, q) => m + f(q), 0);
     const n = p.guardas.length, ng = soma(q => q.guardas.length), rondas = soma(q => q.guardas.filter(g => g.ronda.pts.length > 1).length), dorme = soma(q => q.npcs.filter(x => (x.conds || []).includes('adormecido')).length);
     const esc = soma(q => q.marcas.filter(m => m.id === 'esconderijo').length), entr = soma(q => q.marcas.filter(m => m.id === 'interesse').length + q.entradas.length + q.paredes.filter(w => w.secret || (w.k === 'window' && w.aberta)).length);
     const pl = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
+    if (p.semGuardas) return [nomeDe(p), p.W + ' × ' + p.H + ' quadrados', And.length ? 'térreo + ' + And.slice().sort((a, b) => b.nivel - a.nivel).map(a => a.nomeAndar).join(', ') : '', 'sem guardas'].filter(Boolean).join(' · ') + '.';
     // o alvo pode estar num andar
     const alv = todos.map(q => q.alvo).find(a => a && typeof a === 'object');
     return [nomeDe(p), p.W + ' × ' + p.H + ' quadrados', And.length ? 'térreo + ' + And.slice().sort((a, b) => b.nivel - a.nivel).map(a => a.nomeAndar).join(', ') + ' (' + (And.length + 1) + ' cenas ligadas pelas escadas)' : '', `${pl(ng, 'guarda', 'guardas')}${ng > n ? ' (' + (ng - n) + ' nos andares)' : ''}, ${rondas} de ronda`, dorme ? `${dorme} dormindo` : '', pl(esc, 'esconderijo ou sombra', 'esconderijos e sombras'), pl(entr, 'entrada escondida', 'entradas escondidas'), alv ? 'alvo: ' + (alv.n || '').toLowerCase() : ''].filter(Boolean).join(' · ') + '.' + textoMedida(p);
@@ -1857,24 +1873,26 @@ const Furtividade = (() => {
     LUGARES[id] = Object.assign({ id, n: CURTO[id], aceitaEstacao: true, furtivo: true,
       // (lote 122) os andares: de cima (0 a 2) e o porão; o acampamento não tem
       // (lote 141) os andares: até 5 em cima, até 2 de porão, a base secreta e as salas de cada andar (guardado por lugar)
-      padrao: () => { const o = App.opt; return { tamanho: TAM[o[pre + 'Tam']] ? o[pre + 'Tam'] : 'medio', guardas: GUARDAS.some(g => g[0] === o.furGuardas) ? o.furGuardas : 'normal', alvo: ALVOS[id].some(a => a[0] === o[pre + 'Alvo']) ? o[pre + 'Alvo'] : 'sorteio', dific: dificOk(o.furDific), and: PlantaAndares.normalizar(o[pre + 'And'], catF(id), { cima: [0, 1, 2].includes(o.furCima) ? o.furCima : 1, porao: o.furPorao !== false }), ...(id === 'ruas' ? { padrao: Ruas.okP(o.furRuasPad), grupo: Ruas.okG(o.furRuasGrupo), bairro: Ruas.BAIRROS[o.furRuasBairro] ? o.furRuasBairro : 'comum' } : null) }; },
+      padrao: () => { const o = App.opt; return { tamanho: TAM[o[pre + 'Tam']] ? o[pre + 'Tam'] : 'medio', guardas: o.furGuardas === 'nenhum' || GUARDAS.some(g => g[0] === o.furGuardas) ? o.furGuardas : 'normal', ...(Moldes.tem(id) ? { molde: Moldes.porId(id, o[pre + 'Molde']) ? o[pre + 'Molde'] : '', terreno: Sitio.TERS[o[pre + 'Ter']] ? o[pre + 'Ter'] : '' } : null), alvo: ALVOS[id].some(a => a[0] === o[pre + 'Alvo']) ? o[pre + 'Alvo'] : 'sorteio', dific: dificOk(o.furDific), and: PlantaAndares.normalizar(o[pre + 'And'], catF(id), { cima: [0, 1, 2].includes(o.furCima) ? o.furCima : 1, porao: o.furPorao !== false }), ...(id === 'ruas' ? { padrao: Ruas.okP(o.furRuasPad), grupo: Ruas.okG(o.furRuasGrupo), bairro: Ruas.BAIRROS[o.furRuasBairro] ? o.furRuasBairro : 'comum' } : null) }; },
       controles(st, K, mudou) {
         const muda = (k, v) => { if (k) st[k] = v; App.opt[pre + 'Tam'] = st.tamanho; App.opt.furGuardas = st.guardas; App.opt[pre + 'Alvo'] = st.alvo; App.opt.furDific = dificOk(st.dific); mudou(true); };
         return h('div', { class: 'ger-c' },
+          Moldes.tem(id) ? Moldes.campo(K, id, st, () => { App.opt[pre + 'Molde'] = st.molde; mudou(true); }) : null,      // (lote 559)
           id === 'ruas' ? Ruas.campo(K, st, () => { App.opt.furRuasPad = st.padrao; App.opt.furRuasGrupo = st.grupo; mudou(true); }, 'fur-rua') : null,      // (lote 558)
           K.field('Tamanho', K.seg('fur-tam', st.tamanho, Object.keys(TAM).map(k => [k, TAM[k].n]), v => muda('tamanho', v)), 'stack'),
           id === 'ruas' ? K.field('O bairro', K.seg('fur-bairro', st.bairro, Object.keys(Ruas.BAIRROS).map(k => [k, Ruas.BAIRROS[k].n, null, Ruas.BAIRROS[k].tx]), v => { st.bairro = v; App.opt.furRuasBairro = v; mudou(true); }), 'stack') : null,
-          K.field('Guardas', K.seg('fur-guardas', st.guardas, GUARDAS, v => muda('guardas', v)), 'stack'),
-          ...ctrlMedida(K, st, muda),
-          K.field('O alvo da missão', K.seg('fur-alvo', st.alvo, [['sorteio', 'Sortear']].concat(ALVOS[id]), v => muda('alvo', v)), 'stack'),
+          Moldes.tem(id) ? K.field('O terreno', K.seg('fur-ter', st.terreno || '', [['', 'O do desenho']].concat(Object.keys(Sitio.TERS).map(k => [k, Sitio.TERS[k][0]])), v => { App.opt[pre + 'Ter'] = v; muda('terreno', v); }), 'stack') : null,
+          K.field('Guardas', K.seg('fur-guardas', st.guardas, [['nenhum', 'Nenhum']].concat(GUARDAS), v => muda('guardas', v)), 'stack'),
+          ...(st.guardas === 'nenhum' ? [h('p', { class: 'hint', text: 'Sem guardas e sem alvo: serve para briga, visita ou conversa. A hora do dia é a escolhida.' })] : ctrlMedida(K, st, muda).concat([
+            K.field('O alvo da missão', K.seg('fur-alvo', st.alvo, [['sorteio', 'Sortear']].concat(ALVOS[id]), v => muda('alvo', v)), 'stack')])),
           ANDARES_OK[id] ? h('details', { class: 'sec and-sec', id: 'fur-and-sec', open: true }, h('summary', { text: 'Andares e porão' }),
             PlantaAndares.ui(st.and = PlantaAndares.normalizar(st.and, catF(id), { cima: st.cima, porao: st.porao }), catF(id), a => { st.and = a; App.opt[pre + 'And'] = JSON.parse(JSON.stringify(a)); mudou(true); }, 'fur')) : null);
       },
-      opcoesDe: st => Object.assign({ tamanho: st.tamanho, guardas: st.guardas, alvo: st.alvo, dific: dificOk(st.dific), and: st.and ? JSON.parse(JSON.stringify(st.and)) : null }, id === 'ruas' ? { padrao: st.padrao, grupo: st.grupo, bairro: st.bairro } : null),
-      aplicarOpcoes(st, o) { if (id === 'ruas') { if (typeof o.padrao === 'string') st.padrao = Ruas.okP(o.padrao); if (typeof o.grupo === 'string') st.grupo = Ruas.okG(o.grupo); if (Ruas.BAIRROS[o.bairro]) st.bairro = o.bairro; } if (TAM[o.tamanho]) st.tamanho = o.tamanho; if (GUARDAS.some(g => g[0] === o.guardas)) st.guardas = o.guardas; if (o.alvo === 'sorteio' || ALVOS[id].some(a => a[0] === o.alvo)) st.alvo = o.alvo; if (o.dific) st.dific = dificOk(o.dific); if (o.and || [0, 1, 2].includes(o.cima)) st.and = PlantaAndares.normalizar(o.and, catF(id), { cima: o.cima, porao: o.porao }); },
-      gerar: (st, comum) => comMedida(gerar(id, Object.assign({}, st, { seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao })), st.dific),
+      opcoesDe: st => Object.assign({ tamanho: st.tamanho, guardas: st.guardas, alvo: st.alvo, dific: dificOk(st.dific), and: st.and ? JSON.parse(JSON.stringify(st.and)) : null }, id === 'ruas' ? { padrao: st.padrao, grupo: st.grupo, bairro: st.bairro } : Moldes.tem(id) ? { molde: st.molde, terreno: st.terreno } : null),
+      aplicarOpcoes(st, o) { if (Moldes.tem(id)) { if (typeof o.molde === 'string') st.molde = Moldes.porId(id, o.molde) ? o.molde : ''; else if (o.tamanho) st.molde = 'classico'; if (typeof o.terreno === 'string') st.terreno = Sitio.TERS[o.terreno] ? o.terreno : ''; } if (id === 'ruas') { if (typeof o.padrao === 'string') st.padrao = Ruas.okP(o.padrao); if (typeof o.grupo === 'string') st.grupo = Ruas.okG(o.grupo); if (Ruas.BAIRROS[o.bairro]) st.bairro = o.bairro; } if (TAM[o.tamanho]) st.tamanho = o.tamanho; if (o.guardas === 'nenhum' || GUARDAS.some(g => g[0] === o.guardas)) st.guardas = o.guardas; if (o.alvo === 'sorteio' || ALVOS[id].some(a => a[0] === o.alvo)) st.alvo = o.alvo; if (o.dific) st.dific = dificOk(o.dific); if (o.and || [0, 1, 2].includes(o.cima)) st.and = PlantaAndares.normalizar(o.and, catF(id), { cima: o.cima, porao: o.porao }); },
+      gerar: (st, comum) => (p => (p.semGuardas ? p : comMedida(p, st.dific)))(gerar(id, Object.assign({}, st, { seed: comum && comum.seed, estilo: comum && comum.estilo, estacao: comum && comum.estacao }))),
       previa, marcasPx: marcasPx, pintarPx: (q, c) => KIT().pintar(q, c), objetosPrevia: p => objetosPrevia(p), resumo, nomePadrao: nomeDe,
-      criar: (p, nome, ex) => criar(p, nome, ex),
+      criar: (p, nome, ex) => criar(p, nome, p.semGuardas ? Object.assign({}, ex, { horaLivre: true }) : ex),
       relevoTxt: 'Com relevo',
       dica: '"Gerar outro" sorteia outro lugar, com as mesmas escolhas. Na prévia: os guardas em vermelho (com a rota tracejada), o alvo em amarelo, os esconderijos tracejados. Com o calor ligado: quanto mais vermelho, mais vigiado; o caminho curto em amarelo, o seguro em verde.',
       nota: NOTAS[id] + (ANDARES_OK[id] ? ' Com andares, todos ficam na mesma cena, lado a lado, com uma moldura dividindo um andar do outro; a escada leva ao outro andar.' : '') + ' Sai uma cena nova, de noite (com a hora em Dia; Entardecer e Breu valem como escolhidos): só você vê as rotas, os cones de visão e as marcas; "Avançar rondas" (no grupo Mestre, à esquerda) faz os guardas andarem.',
@@ -2015,5 +2033,5 @@ const Furtividade = (() => {
     feito: sc => `"${sc.name}" criada.`,
   }, semPartes);
   const ehFurtivo = id => IDS.includes(id);
-  return { plano, mobiliar, encosta, canto, solto, noMeio, caminhoLivre, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, escadas, fim, montar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
+  return { plano, mobiliar, encosta, canto, solto, noMeio, caminhoLivre, kit: { KIT, alvo, alvoDe, posto, ronda, qtd, sombras, esconderijo, andares, salaEm, guardasDosAndares, fechaAndares, escadas, mobiliar, predio, encosta, canto, noMeio, gradear, volta, embaralha }, LUGAR_EX, comodoEm, outraVersaoCena, MOB, chaveSala, IDS, NOMES, LUGARES, ALVOS, TAM, GUARDAS, DIFICS, MED, gerar, previa, resumo, criar, escadas, fim, montar, predio, ehFurtivo, catF, LUGAR_SOB, ANEXOS, SALAS_TERREO, PORTES, specLimpa };
 })();

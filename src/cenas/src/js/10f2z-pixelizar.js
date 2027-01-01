@@ -150,7 +150,9 @@ const Pixelizar = (() => {
     return o;
   }
   // (lote 508) as cavernas de gelo e de fungos, o vilarejo, a tribo e o porto ganham o que é só deles
-  function plano(p, pint) { const r = plano0(p, pint); if (p && p.pxPronto) return r; try { return LugaresPx.enfeita(p, r); } catch (e) { console.error('enfeite', e); return r; } }
+  // (lote 559) o chão de fora de um molde: por cima do que se leu, menos dentro dos prédios; com a altura, a água e as peças dele
+  function comSobre(p, r) { const s = p.sobre, q = r.q || 2; if (r.W !== p.W || r.H !== p.H) return r; const C = PixelMapa.decodar(r); for (let k = 0; k < C.length; k++) if (s.c[k]) C[k] = s.c[k]; const n = Object.assign({}, r, { c: PixelMapa.encodar(C), o: r.o.filter(z => !'TRJZKFtn'.includes(z[0]) && z[0] !== 'bicho').concat(s.o.map(z => JSON.parse(JSON.stringify(z)))) }); void q; if (s.alt) { n.alt = s.alt; if (s.arr) n.arrimo = 1; if (s.fa) n.fa = s.fa; } if (s.est) n.est = s.est; n.muros = 1; n.semTeto = 1; if (s.bio) n.bios = [[s.bio, 0, 0, n.W, n.H]]; return n; }
+  function plano(p, pint) { const r = plano0(p, pint); if (p && p.pxPronto) return r; if (p && p.sobre) return comSobre(p, r); try { return LugaresPx.enfeita(p, r); } catch (e) { console.error('enfeite', e); return r; } }
   function plano0(p, pint) {
     if (p.pxPronto) return Object.assign({}, p.pxPronto, { o: p.pxPronto.o.slice() });      // (lote 464) o forte já escreve o chão, a altura e as peças
     p = comOLugar(p);

@@ -240,7 +240,7 @@ const Gerador = (() => {
       E.plano = L.gerar(E.op, comHex(L, comEstacao(L, { estilo: comum.estilo, seed: E.seed, trava: E.trava, base: E.base, seco: usaEv(L) && evDaAba(L).seco })));
       E.trava = L.travaDe(E.plano);                // (o que não coube sai da trava)
       if (Zonas.vale(L) && L.id !== 'masmorra' && E.op.zonas && E.op.zonas.length) { try { Zonas.pos(E.plano, E.op.zonas); } catch (e) { console.error(e); } }
-      if (Trama.vale(L, E.op) && Trama.prefs().on) { try { Trama.tecer(E.plano, Trama.prefs()); } catch (e) { console.error(e); } }      // (lote 152) a história da missão
+      if (Trama.vale(L, E.op) && Trama.prefs().on && !E.plano.semGuardas) { try { Trama.tecer(E.plano, Trama.prefs()); } catch (e) { console.error(e); } }      // (lote 152) a história da missão
       let rp = null;
       try { rp = L.previa(fundo, E.plano, 640, 460, { relevo: comum.relevo }); cell = rp.cell; } catch (e) { console.error(e); }
       // (lote 539) com andares, a prévia em pixel desenha o andar escolhido (antes, sempre o térreo)
