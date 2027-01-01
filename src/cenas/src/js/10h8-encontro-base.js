@@ -109,19 +109,30 @@ const EncontroBase = (() => {
   const H = () => window.TC && window.TC.habilidades, arred = v => (v < 30 ? Math.max(1, Math.round(v)) : v < 200 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10), media = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), prev = (t, a) => { const h = H(); return h && h.danoPrevisto ? h.danoPrevisto(t, a) || 0 : a * [0, 0.57, 1.07, 1.5, 2, 2.5][t]; };
   const PADRAO = { n: 4, vida: 80, at: 40, df: 20, es: 30, per: 30, sem: 1, l: [] };
   // quem pode jogar: [{ id, nome, aqui }], com quem já está na cena primeiro
-  function pessoas() { let l = []; try { l = Fichas.quemRecebeSaque().filter(p => p.jog); } catch (e) { /* sem fichas */ } return l.map(p => ({ id: p.id, nome: p.nome, aqui: !!p.naCena })); }
-  const sugeridos = () => { const l = pessoas(), a = l.filter(p => p.aqui); return (a.length ? a : l).slice(0, 6).map(p => p.id); };
+  // (lote 583) o grupo todo: os personagens dos jogadores e os companheiros do mesmo grupo da ficha (os que o mestre joga também lutam)
+  const chaveG = p => p.camp + '|' + p.g;
+  function pessoas() {
+    let l = [], v = null; try { l = Fichas.quemRecebeSaque(); v = Fichas.vista(); } catch (e) { /* sem fichas */ }
+    const jog = l.filter(p => p.jog), da = jog.filter(p => !v || !p.camp || p.camp === v || p.naCena), base = da.length ? da : jog.length ? jog : l.filter(p => p.al && (!v || !p.camp || p.camp === v)), gs = new Set(base.filter(p => p.g).map(chaveG));
+    return base.concat(l.filter(p => !base.includes(p) && p.al && (gs.has(chaveG(p)) || (p.naCena && base.length)))).map(p => ({ id: p.id, nome: p.nome, aqui: !!p.naCena, jog: !!p.jog, g: p.g, k: p.g ? chaveG(p) : p.id }));
+  }
+  // quem entra marcado: o grupo de quem está na cena (inteiro); sem ninguém na cena, o primeiro grupo da campanha aberta
+  function sugeridos() { const l = pessoas(); if (!l.length) return []; const a = l.filter(p => p.aqui && p.jog), b = a.length ? a : l.filter(p => p.aqui), s = new Set((b.length ? b : l.filter(p => (p.jog || !l.some(z => z.jog)) && (!p.g || p.k === l[0].k))).map(p => p.k)); return l.filter(p => s.has(p.k) || p.aqui).slice(0, 10).map(p => p.id); }
   // os números de quem vai jogar, pelas fichas
   function grupo(ids) {
-    const sc = Store.scene(), l = []; for (const id of ids || []) { try { const t = (sc && sc.tokens.find(k => k.char === id && !k.clone)) || Fichas.novoToken(sc, id, 0, 0); if (!t) continue; const b = barraDaVida(t.bars), a = Object.fromEntries((Fichas.atributosTodos(t) || []).map(x => [x[0], x[2] || 0])); l.push({ id, nome: tokName(t), vida: b ? b.m : 0, at: Math.max(a.FOR || 0, a.DES || 0, a.CAN || 0, a.AGI || 0), df: Math.max(a.DFF || 0, 0), es: a.ESQ || 0, per: a.PER || 0 }); } catch (e) { console.warn(e); } }
+    const sc = Store.scene(), l = []; for (const id of ids || []) { try { const t = (sc && sc.tokens.find(k => k.char === id && !k.clone)) || Fichas.novoToken(sc, id, 0, 0); if (!t) continue; const b = barraDaVida(t.bars), a = Object.fromEntries((Fichas.atributosTodos(t) || []).map(x => [x[0], x[2] || 0])); l.push({ id, nome: tokName(t), vida: b ? b.m : 0, at: Math.max(a.FOR || 0, a.DES || 0, a.CAN || 0, a.AGI || 0), df: Math.max(a.DFF || 0, 0), es: a.ESQ || 0, per: a.PER || 0, fur: a.FUR || 0, vit: a.VIT || 0 }); } catch (e) { console.warn(e); } }
     const b = l.filter(x => x.vida > 0 && x.at > 0); if (!b.length) return Object.assign({}, PADRAO, { n: clamp((ids || []).length || 4, 1, 10), l }); return { n: b.length, vida: media(b.map(x => x.vida)), at: media(b.map(x => x.at)), df: media(b.map(x => x.df)), es: media(b.map(x => x.es)), per: Math.max(...b.map(x => x.per)), l };
   }
+  // (lote 583) o ataque de cada papel, perto do melhor atributo do grupo (os inimigos das sessões ficam entre 0,8 e 1,3 dele)
+  const ACERTO = { bando: 0.7, bruto: 0.85, escudo: 0.8, atirador: 0.9, embosc: 0.95, ligeiro: 0.9, mago: 0.9, cura: 0.75, lider: 1, chefe: 1.12 };
   const K_ATR = { corpo: 'FOR', dist: 'DES', magia: 'CAN' };
   // os números de um inimigo: { vida, at, dn, k: o tipo, a: o atributo, atr: todos }
   function num(q, G, eq) {
-    const R = PAPEL[q.p], dj = Math.max(3, prev(2, G.at)), e = eq || { h: 1, d: 1 }, um = Math.max(0.1, prev(R[8], 100) / 100), sv = q.sv ? inimigo(q.sv) : null, sb = sv && sv.t && Array.isArray(sv.t.bars) ? sv.t.bars[0] : null, sa = sv && sv.t && sv.t.atr;
-    const vida = q.vi || (sb && sb.m) || arred(R[2] * dj * e.h), at = q.at || (sa && Math.max(sa.FOR || 0, sa.DES || 0, sa.CAN || 0)) || clamp(Math.round((G.vida * R[3] * e.d + 0.35 * G.df) / um), Math.max(1, Math.round(G.at * 0.2)), Math.max(2, Math.round(G.at * 1.8))), a = K_ATR[R[9]], r = v => Math.max(1, Math.round(v)), atr = { FOR: r(at * 0.6), DES: r(at * 0.6), CAN: r(at * 0.5), AGI: r(at * (q.p === 'ligeiro' ? 1 : 0.6)), ESQ: r(G.es * 0.8 * R[5]), PER: r(G.per * 0.8), FUR: r(G.per * 0.8 * R[6]), DFF: r(G.df * 0.8 * R[4]), DFM: r(G.df * 0.7 * R[4]) };
-    atr[a] = at; return { vida, at, dn: R[8], k: R[9], a, atr, dj };
+    const R = PAPEL[q.p], dj = Math.max(3, prev(2, G.at)), e = eq || { h: 1, d: 1 }, quer = G.vida * R[3] * e.d + 0.35 * G.df, chao = Math.round(G.at * (ACERTO[q.p] || 0.85)), um = Math.max(0.1, prev(R[8], 100) / 100), sv = q.sv ? inimigo(q.sv) : null, sb = sv && sv.t && Array.isArray(sv.t.bars) ? sv.t.bars[0] : null, sa = sv && sv.t && sv.t.atr;
+    const vida = q.vi || (sb && sb.m) || arred(R[2] * dj * e.h), at = q.at || (sa && Math.max(sa.FOR || 0, sa.DES || 0, sa.CAN || 0)) || Math.max(chao, clamp(Math.round(quer / um), 1, Math.max(2, Math.round(G.at * 1.8)))), a = K_ATR[R[9]], r = v => Math.max(1, Math.round(v)), atr = { FOR: r(at * 0.7), DES: r(at * 0.7), CAN: r(at * 0.6), AGI: r(at * (q.p === 'ligeiro' ? 1 : 0.7)), ESQ: r(G.at * (0.62 + 0.2 * R[5])), PER: r(G.per * 0.8), FUR: r(G.per * 0.8 * R[6]), DFF: r(G.df * 0.8 * R[4]), DFM: r(G.df * 0.7 * R[4]) };
+    // o ataque diz se acerta; o tier diz quanto dói: com o ataque no tamanho do grupo, o tier desce até o dano caber na Vida dele
+    let dn = R[8]; if (!q.at && !sa) while (dn > 1 && prev(dn, at) > quer * 1.2) dn--;
+    atr[a] = at; return { vida, at, dn, k: R[9], a, atr, dj };
   }
   const RODADAS = [0, 2.5, 3.5, 5, 6], FOLGA = [0, 3.4, 2.3, 1.6, 1.15];
   // acerta a Vida e a força de todos para a dificuldade escolhida (o que o mestre escreveu à mão fica)

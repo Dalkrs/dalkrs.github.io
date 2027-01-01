@@ -142,7 +142,7 @@ const EscudoCenas = (() => {
     const porta = alvo.c === 'walls';
     if (porta && !(o.k === 'door' || o.k === 'window')) return;
     if (!porta && !trancavel(o)) return;
-    if (!D || !Nuvem.mestre()) { UI.toast('A fechadura com gazuas é um puzzle do Escudo do mestre: funciona com a mesa aberta.', { long: true }); return; }
+    if (typeof Tranca !== 'undefined' && Tranca.abrir(alvo)) return;      // (lote 584) o cartão rápido
     const oQue = porta ? (o.k === 'window' ? 'a janela' : 'a porta') : (tokName(o) || 'o objeto').toLowerCase();
     if (o.pz && existe(o.pz) && !resolvido(o.pz)) {
       UI.confirm('Entregar a fechadura?', `${oQue[0].toUpperCase() + oQue.slice(1)} já abre com “${nomeDoPuzzle(o.pz)}”. Entregar o puzzle agora a quem vai tentar abrir?`, 'Entregar…').then(ok => { if (ok) entregarNoEscudo(o.pz); });
@@ -157,6 +157,17 @@ const EscudoCenas = (() => {
     UI.confirm('Fechadura criada', `“${nome}” (${nomeNivel(nivel)}) está no Escudo e ligada a ${oQue}: quando abrirem, ${porta ? 'ela abre e destranca' : 'ele abre'} sozinho. Entregar agora a quem vai tentar?`, 'Entregar…').then(ok => { if (ok) entregarNoEscudo(id); });
   }
 
+  /* (lote 584) a fechadura de um clique só (10g8b): tranca e liga ao puzzle. Se a porta já tem um que ninguém recebeu, ele muda no
+     lugar (não sobra puzzle velho no Escudo). → { id } ou { sem: 1 } (sem a mesa aberta: só tranca) */
+  function poeFechadura(alvo, nivel, estilo) {
+    const o = Store.get(alvo.c, alvo.id), porta = alvo.c === 'walls', poe = p => Store.tx('Trancar', () => Store.upd(alvo.c, o.id, porta ? Object.assign({ locked: true, open: false, fech: nivel }, p) : Object.assign({ tranca: nivel }, p)));
+    if (!D || !Nuvem.mestre()) { poe({}); return { sem: 1 }; }
+    const nome = `Fechadura: ${porta ? (o.k === 'window' ? 'janela' : 'porta') : (tokName(o) || 'objeto').toLowerCase()} (${nomeNivel(nivel)})`.slice(0, 80), l0 = o.pz && existe(o.pz) ? D.pegar('escudo:handout:' + o.pz) : null, usa = l0 && ehObj(l0.dados) && !l0.dados.entregue && ehObj(l0.dados.puzzle) && l0.dados.puzzle.tipo === 'fechadura';
+    const seed = 1 + Math.floor(Math.random() * 2147483000), pz = { tipo: 'fechadura', nivel, estilo: estilo || 'sorteio', seed };
+    if (usa) { D.gravar('escudo:handout:' + o.pz, { dados: Object.assign({}, l0.dados, { nome, puzzle: pz }) }); poe({ pzOk: undefined }); return { id: o.pz }; }
+    const id = novoIdHo(), ordem = D.todas().filter(l => l && !l.apagado && typeof l.id === 'string' && l.id.startsWith('escudo:handout:')).reduce((m, l) => Math.max(m, Number(ehObj(l.dados) && l.dados.ordem) || 0), 0) + 1, est = ponteEstado(), camp = est && est.campanha && !est.campanha.encerrada ? est.campanha.id : null;
+    D.gravar('escudo:handout:' + id, { dados: { tipo: 'puzzle', nome, ordem, camp, puzzle: pz }, vis: 'mestre' }); poe({ pz: id, pzOk: undefined }); return { id };
+  }
   /* (lote 152) um puzzle novo no Escudo (o Cadeado de símbolos, as Placas de pressão), para a história da missão; sem a
      mesa aberta, null (o mestre liga depois, pelo painel da porta) */
   function criarPuzzle(tipo, nome) {
@@ -208,5 +219,5 @@ const EscudoCenas = (() => {
     });
     if (TC.ponte && TC.ponte.aoMudar) TC.ponte.aoMudar(() => pintarCanto());
   }
-  return { criarPuzzle, iniciar, vistas, pintarCanto, puzzles, resolvido, aplicarPortas, nomeDoPuzzle, npc, fechadura, trancavel, NIVEIS, entregarNoEscudo };
+  return { poeFechadura, docs: () => D, criarPuzzle, iniciar, vistas, pintarCanto, puzzles, resolvido, aplicarPortas, nomeDoPuzzle, npc, fechadura, trancavel, NIVEIS, entregarNoEscudo };
 })();

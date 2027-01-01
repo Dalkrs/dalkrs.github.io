@@ -984,7 +984,7 @@ const Fichas = (() => {
     if (!on || papel !== 'mestre') return [];
     const naCena = new Set(Store.scene().tokens.map(t => t.char).filter(Boolean));
     return chars().filter(l => l.ficha != null && !ehPet(l) && pesoDa(l) < 2 && !(l.estado && l.estado.toldo))
-      .map(l => ({ id: l.id, nome: String(l.nome || 'Sem nome'), naCena: naCena.has(l.id), jog: deJogador(l) }))
+      .map(l => ({ id: l.id, nome: String(l.nome || 'Sem nome'), naCena: naCena.has(l.id), jog: deJogador(l), g: String(l.ficha.grupo || '').trim(), camp: l.campanha || '', al: String(l.ficha.lado || 'Aliado') === 'Aliado' }))
       .sort((a, b) => (b.naCena - a.naCena) || (b.jog - a.jog));
   }
   /* (lote 33) a peça que caiu de um inimigo, como entra nos itens da ficha: os bônus, as defesas específicas e as barras

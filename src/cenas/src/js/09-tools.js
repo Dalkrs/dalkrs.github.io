@@ -137,8 +137,8 @@ const Tools = (() => {
     return null;
   }
   // A abertura (porta, janela, cortina) cujo ícone está sob o cursor: o mais próximo, entre os que quem olha alcança.
-  function hitDoor(p) {
-    let best = null, bd = 12 / App.view.z;
+  function hitDoor(p, px) {
+    let best = null, bd = (px || 12) / App.view.z;
     for (const s of doorSpots(Store.scene())) {
       const d = Math.hypot(p.x - s.x, p.y - s.y);
       if (d <= bd) { bd = d; best = s.w; }
@@ -514,13 +514,8 @@ const Tools = (() => {
       // (lote 426) a borda do efeito selecionado (um token em cima dela tem a vez)
       { const eb = !e.shiftKey && hitBorda(p); if (eb && !hitTest(p, { tokensOnly: true, noProps: true })) { g = { type: 'borda', id: eb.id, o0: clone(eb), p0: p, started: false }; return; } }
       const door = hitDoor(p);
-      // (lote 122) a porta trancada, para o mestre: o primeiro clique seleciona; o segundo cria a fechadura com gazuas
-      if (door && isGM() && door.locked && !door.secret && (door.k === 'door' || door.k === 'window') && !e.shiftKey) {
-        if (App.sel.length === 1 && selHas('walls', door.id)) { adiarFechadura({ c: 'walls', id: door.id }); return; }
-        setSel([{ c: 'walls', id: door.id }]);
-        UI.toast((door.k === 'window' ? 'Janela trancada' : 'Porta trancada') + '. Clique de novo nela para ' + (door.pz ? 'entregar a fechadura com gazuas' : 'criar a fechadura com gazuas (no Escudo)') + '.', { key: 'fechadura', action: 'Abrir assim mesmo', run: () => Act.toggleDoor(Store.get('walls', door.id)) });
-        return;
-      }
+      // (lote 584) a porta trancada, para o mestre: o cartão de trancar ao lado dela (e o "Trancar várias")
+      if (door && !e.shiftKey && Tranca.clique(door)) return;
       if (door) { Act.toggleDoor(door); return; }
       const hit = hitTest(p);
       // (lote 129) quem joga: um clique no marcador de missão abre o balão (ao soltar, sem arrastar)
@@ -1744,6 +1739,7 @@ const Tools = (() => {
     if (lk === 'x' && e.shiftKey) { if (!e.repeat) Arremesso.abrir(); return; }      // (lote 441) Shift+X: destruir o cenário
     if (lk === 'o' && e.shiftKey && isGM()) { if (!e.repeat) Portais.abrir(); return; }      // (lote 466) Shift+O: portais e fendas
     if (lk === 'r' && e.shiftKey && isGM()) { if (!e.repeat) RegiaoUI.rapido(); return; }      // (lote 492) Shift+R: planejar em volta deste mapa
+    if (lk === 't' && e.shiftKey && isGM()) { if (!e.repeat) Tranca.atalho(); return; }      // (lote 584) Shift+T: trancar a porta
     if (lk === 'd' && e.shiftKey && isGM()) { if (!e.repeat) Pincel.abrir(); return; }      // (lote 531) Shift+D: o pincel da destruição
     if (lk === 'e' && e.shiftKey && isGM()) { if (!e.repeat) EfeitosMestre.abrir(); return; }      // (lote 436) Shift+E: lançar um efeito no mapa
     if (lk === 'e') { Luta.equipamentos(); return; }       // os equipamentos do token sob o cursor (ou do selecionado): um clique equipa
@@ -1794,5 +1790,5 @@ const Tools = (() => {
   }
 
   Store.on('scene', id => { if (isGM()) { visaoDaCena(id || (Store.scene() || {}).id); Store.emit('tool'); } });
-  return { blockedPath, bordaAgora: () => bordaP, prontoFx, pintarFx, pintandoFx: () => !!efPintado(), MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
+  return { hitDoor, blockedPath, bordaAgora: () => bordaP, prontoFx, pintarFx, pintandoFx: () => !!efPintado(), MINI, LIST, GRUPOS, set, allowed, naGrade: () => naGrade, trocarGrade, gradeDaImagem, mestrando, trocarVisao, visaoDaCena, ehDoMapa, handles, drawPreview, rascunhoLapis: () => (lapisR ? { id: lapisR.id, c: lapisR.c, s: 0, p: lapisR.p } : null), hitTest, hitTerrain, undo, redo, busy: () => !!g, hint: () => hoverHint || (mestrando() && App.tool === 'select' ? 'Mestrando: arraste os tokens; um clique abre e fecha portas; dois cliques acendem luzes e abrem baús e passagens. O resto do mapa fica parado.' : T[App.tool].hint) || '', cancel() { resetState(); Render.request(); } };
 })();

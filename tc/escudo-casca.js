@@ -56,12 +56,19 @@
     function janelaDaPista(l) {
       const p = E.normPista(l.dados);
       const c = h('div', { class: 'dl pista-janela', 'data-k': 'pista-janela' },
-        h('div', { class: 'pj-cab' }, h('span', { class: 'pj-sobre', text: 'O mestre entregou uma pista' })),
-        p.tipo === 'puzzle' ? h('div', { class: 'pj-pz' }, h('h2', { text: p.nome }), h('p', { text: 'Um puzzle' + (p.puzzle ? ': ' + p.puzzle.nome + ' (' + E.DIF[p.puzzle.dif].toLowerCase() + ')' : '') + (p.puzzle && p.puzzle.tipo === 'fechadura' ? '. Abra na aba Pistas.' : '. Resolvam juntos, na aba Pistas.') }),
+        h('div', { class: 'pj-cab' }, h('span', { class: 'pj-sobre', text: p.puzzle && p.puzzle.tipo === 'fechadura' ? 'Você está na frente da fechadura' : 'O mestre entregou uma pista' })),
+        p.tipo === 'puzzle' ? h('div', { class: 'pj-pz' }, h('h2', { text: p.nome }), h('p', { text: 'Um puzzle' + (p.puzzle ? ': ' + p.puzzle.nome + ' (' + E.DIF[p.puzzle.dif].toLowerCase() + ')' : '') + (p.puzzle && p.puzzle.tipo === 'fechadura' ? '. As gazuas são suas.' : '. Resolvam juntos, na aba Pistas.') }),
           p.partes.some(x => typeof x === 'number' || String(x).trim()) ? PUI.handout(Object.assign({}, p, { img: null }), {}) : null) : PUI.handout(p, { grande: true }),
         h('div', { class: 'pe' }, h('button', { type: 'button', class: 'btn', 'data-k': 'pj:fechar', text: 'Fechar', onclick: () => k.fecharJanela() }),
-          h('button', { type: 'button', class: 'btn pri', 'data-k': 'pj:abrir', text: p.tipo === 'puzzle' ? 'Resolver agora' : 'Abrir nas Pistas', onclick: () => { k.fecharJanela(); k.irPara('pistas', { pista: l.id }); } })));
+          h('button', { type: 'button', class: 'btn pri', 'data-k': 'pj:abrir', text: p.puzzle && p.puzzle.tipo === 'fechadura' ? 'Tentar abrir' : p.tipo === 'puzzle' ? 'Resolver agora' : 'Abrir nas Pistas', onclick: () => { k.fecharJanela(); k.irPara('pistas', { pista: l.id }); } })));
       k.abrirJanela(c);
+    }
+    /* (lote 584) a fechadura acabou (abriu, ou venceu) na tela de quem tentava: o botão de voltar ao mapa */
+    const fimFech = new Set();
+    function fimDaFechadura(l) {
+      if (mestraEscudo() || !l || l.apagado || !l.dados || l.dados.tipo !== 'fechadura' || !(k.atual && k.atual() === 'pistas')) return;
+      const caiu = !!(l.dados.estado && typeof l.dados.estado.falhou === 'string'), c = l.id + (l.dados.resolvido ? ':ok' : caiu ? ':caiu' : ''); if (!(l.dados.resolvido || caiu) || fimFech.has(c)) return;
+      fimFech.add(c); toast(l.dados.resolvido ? 'A fechadura abriu.' : 'A fechadura venceu. Clique na porta para pedir outra chance.', 'Voltar ao mapa', () => k.irPara('cenas'), 15000);
     }
     function conferirPistas() {
       const tem = temPistas();
@@ -266,6 +273,7 @@
     dados.on('muda', (c, l) => {
       if (c !== 'documentos' || !l || typeof l.id !== 'string') return;
       if (l.id.startsWith('pista:') || l.id.startsWith('escudo:mpub:')) { clearTimeout(tPistas); tPistas = setTimeout(conferirPistas, 250); }
+      if (l.id.startsWith('pista:jogo:')) fimDaFechadura(l);
       if (l.id.startsWith('mural:')) { clearTimeout(tAcus); tAcus = setTimeout(conferirAcusacoes, 300); }
       if (l.id.startsWith('pista:jogo:') || l.id.startsWith('escudo:relogio:') || l.id.startsWith('escudo:handout:')) { clearTimeout(tVigia); tVigia = setTimeout(vigiar, 400); }
       if (l.id.startsWith('escudo:') || l.id.startsWith('cena:') || l.id.startsWith('best:enc:')) { clearTimeout(tPainel); tPainel = setTimeout(pintarPainel, 150); }

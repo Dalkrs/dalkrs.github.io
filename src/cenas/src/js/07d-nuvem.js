@@ -758,6 +758,7 @@ const Nuvem = (() => {
               if (ehObj(op) && op.t === 'item') { Fichas.usoPedido(quem, op, sc); continue; }      // um item da bolsa dele, num token (lote 5)
               if (ehObj(op) && op.t === 'gol') { GolpeEsp.pedidoDe(quem, op, sc); continue; }      // (lote 454) o golpe especial
               if (ehObj(op) && op.t === 'deseq') { Fichas.pedidoDeseq(quem, op, sc); continue; }      // (lote 531) tirar a carta equipada
+              if (ehObj(op) && op.t === 'fech') { Tranca.pedidoDe(quem, op, sc); continue; }      // (lote 584) a porta trancada
               if (ehObj(op) && op.t === 'arr') { Arremesso.pedidoDe(quem, op, sc); continue; }      // (lote 441) destruir o cenário
               if (ehObj(op) && op.t === 'hab') { if (typeof HabAcao !== 'undefined') HabAcao.pedidoDe(quem, op, sc); continue; }
               if (ehObj(op) && /^atq(Rolar|Reforja|Segue|Vant|Valor)?$/.test(op.t)) { if (typeof Ataque !== 'undefined') Ataque.pedidoDe(quem, op, sc); continue; }   // (lote 318) o ataque

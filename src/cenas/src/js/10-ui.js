@@ -3234,7 +3234,7 @@ const UI = (() => {
         // (lote 121) o nível da fechadura (para as gazuas do Escudo): só uma anotação do mestre; trancar vem junto
         kind === 'door' || kind === 'window' ? field('Fechadura', seg('wl-fech', walls.every(x => (x.fech || '') === (w.fech || '')) ? (w.fech || '') : null, FECH_NIV, v => all(v ? { fech: v, locked: true } : { fech: undefined }, v ? 'Nível da fechadura' : 'Sem fechadura')), 'stack') : null,
         // (lote 122) a fechadura com gazuas num clique (cria o puzzle no Escudo e liga a porta)
-        (kind === 'door' || kind === 'window') && !many ? h('div', { class: 'row' }, btn(w.pz && !EscudoCenas.resolvido(w.pz) ? 'Entregar a fechadura…' : 'Criar a fechadura com gazuas', () => EscudoCenas.fechadura({ c: 'walls', id: w.id }), { kind: 'small', icon: 'lock', id: 'wl-gazuas', title: 'Um puzzle Fechadura no Escudo, do nível escolhido, ligado a esta porta (ou: clique duas vezes, devagar, na porta trancada)' })) : null,
+        (kind === 'door' || kind === 'window') && !many ? h('div', { class: 'row' }, btn('Trancar com puzzle (Shift+T)', () => EscudoCenas.fechadura({ c: 'walls', id: w.id }), { kind: 'small', icon: 'lock', id: 'wl-gazuas', title: 'Um clique no nível tranca e cria o puzzle de gazuas (ou: botão direito na porta)' })) : null,
         // (lote 31) a porta que abre quando os jogadores resolvem um puzzle do Escudo do mestre
         kind === 'door' && Nuvem.mestre() && (EscudoCenas.puzzles().length || w.pz) ? field('Abre com um puzzle', inSelect('wl-pz', many && !walls.every(x => (x.pz || '') === (w.pz || '')) ? '' : (w.pz || ''),
           [['', 'Nenhum']].concat(EscudoCenas.puzzles().map(p => [p.id, p.nome])), v => all({ pz: v || undefined, pzOk: undefined }, v ? 'Ligar a porta a um puzzle' : 'Desligar a porta do puzzle'))) : null,
@@ -4167,6 +4167,7 @@ const UI = (() => {
   /* ================= Menu do botão direito ================= */
   function contextMenu(p, cx, cy) {
     const gm = isGM(), sc = Store.scene();
+    { const d = gm ? Tools.hitDoor(p, 16) : null; if (d && Tranca.serve({ c: 'walls', id: d.id })) { setSel([{ c: 'walls', id: d.id }]); Tranca.abrir({ c: 'walls', id: d.id }); return; } }      // (lote 584)
     const hit = Tools.hitTest(p, { locked: true });
     if (hit && !selHas(hit.c, hit.id)) setSel([hit]);
     const items = [];

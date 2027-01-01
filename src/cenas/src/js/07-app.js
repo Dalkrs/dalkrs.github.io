@@ -1380,6 +1380,7 @@ const Act = {
   toggleDoor(w) {
     const nm = OPENING_NAMES[w.k] || OPENING_NAMES.door;
     if (!isGM()) {
+      if (w.locked && typeof Tranca !== 'undefined' && Tranca.tentar(w)) return;      // (lote 584) a fechadura chega para quem clica
       if (!can('doors')) { UI.toast(`O mestre não liberou abrir ${nm[1]} nesta cena.`); return; }
       if (w.locked) { UI.toast('Está trancada.'); return; }
     }
