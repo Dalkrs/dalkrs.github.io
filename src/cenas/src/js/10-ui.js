@@ -2624,7 +2624,9 @@ const UI = (() => {
       seg('tk-lado', t.lado || '', [['Aliado', 'Aliado'], ['Inimigo', 'Inimigo'], ['Neutro', 'Neutro'], ['', 'Automático' + (ladoAuto ? ' (' + ladoAuto + ')' : '')]], v => U({ lado: v || null }, 'Lado do token'))) : null;
     // (lote 301) a invocação: quantos turnos faltam e o ataque dela (o tier que a habilidade deu, pelo grau)
     const invRow = t.inv ? h('p', { class: 'note tk-inv', text: 'Invocação · ' + (t.inv.sf ? 'fica até cair' : 'some em ' + t.inv.d + (t.inv.d === 1 ? ' turno' : ' turnos')) + (t.inv.dn ? ' · Ataque: Dano tier ' + ['', 'I', 'II', 'III', 'IV', 'V'][t.inv.dn] : '') }) : null;
-    return [head, ladoRow, invRow,
+    // (lote 594) os atributos herdados: de onde vieram, e refazer com a ficha de agora
+    const atrRow = t.inv && isGM() && HabAcao.herdaDe(t) ? h('div', { class: 'tk-lado tk-atrinv' }, h('span', { class: 'tk-lado-r', text: 'Atributos herdados' }), ...[['t', 'Com o equipamento'], ['b', 'Só o base']].map(([k, n]) => btn(n + (t.inv.af === k ? ' (em uso)' : ''), () => { if (HabAcao.refazAtr(t.id, k)) UI.toast('Atributos refeitos com a ficha de agora: ' + (k === 't' ? 'com o equipamento.' : 'só o base.')); }, { title: 'Refaz os números com a ficha de agora' }))) : null;
+    return [head, ladoRow, invRow, atrRow,
       sec('s-bars', 'Barras', true, barsEditor(t, true),
         h('div', { class: 'row' }, btn('Cura total', () => healToast([t]), { icon: 'heart', id: 'tk-heal', title: 'Enche as barras em uso deste token (Vida, SP…). As barras especiais da ficha (Ki, Fúria…) ficam como estão: elas voltam pelo “Restaurar energias”, na aba Turnos. Dá para desfazer.' }),
           Luta.podeAtaque() ? btn('Ataque com defesa…', () => Luta.ataque([t]), { icon: 'shield', id: 'tk-ataque', title: 'Um ataque contra este token: você diz o dano e qual defesa desconta; quem defende pode rolar (tecla K)' }) : null),

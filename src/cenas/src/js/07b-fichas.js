@@ -1346,13 +1346,14 @@ const Fichas = (() => {
           if (x.rec) { o.rec = x.rec; o.rc = Hb.recDe(l.estado, x.id); }
           // (lote 526) a carta (invertida na mão, muda o efeito) e a combinação
           if (x.cj) o.cj = x.cj;
+          if (x.an) o.an = x.an; if (x.mk) o.mk = x.mk; if (x.cor) o.cor = x.cor;      // (lote 594) a cor escolhida para a animação também vem; antes da carta: a invertida e o eco trocam
           if (x.ct) { const nr = window.TC.cartas.naRaridade(x, g); o.nome = nr.nome; o.ct = nr.ct; o.desc0 = o.desc; cartaNoPonto(o, x, l, sct, charId, forca && cvOk(forca[x.id]), todas); }
           // (lote 550) "Fica melhor se…": o texto diz qual vale agora, e o custo já desce
           if (x.se) { const tk = tokDoChar(charId), D = window.TC.condicoes, on = tk ? Condic.quais(tk, x.se, { custo: o.custo }) : [], menos = tk ? Condic.desconto(tk, x.se) : 0; o.se = x.se; if (D) o.desc += x.se.map((y, i) => '\n' + (on.includes(i) ? 'Vale agora. ' : '') + D.texto(y)).join(''); if (menos || (o.custo && o.custo.ate)) o.custo = custoAgora(o.custo, menos, x.se); }
           if (x.kv) o.kv = x.kv;      // (lote 542) a forma que ela pede
           if (x.nt) { o.nt = x.nt; if (x.nf) o.nf = x.nf; }      // (lote 505) as notas da música
-          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.an) o.an = x.an; if (x.combo) o.combo = x.combo;
-          if (x.mk) o.mk = x.mk; if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
+          if (x.gat) o.gat = x.gat; if (x.ic) o.ic = x.ic; if (x.combo) o.combo = x.combo;
+          if (x.forma) o.forma = x.forma;   // (lote 299: a marca no mapa; lote 302: só nesta forma)
           if (x.req) { o.req = x.req; o.reqOk = Hb.reqOk(x, todas); }
           if (Hb.temOd(x, p.u)) { const eo = Hb.efetiva(x, g, true); o.od = { max: x.od.max, v: p.o, cheio: Hb.odCheio(x, p), txt: x.od.txt, custo: eo.custo, sp: eo.sp }; }
         }
@@ -1375,7 +1376,7 @@ const Fichas = (() => {
     { const ev = C.evoluida(x.ct, cv.d); if (ev) { if (ev.n && !x.ct.eq) o.nome = ev.n; if (o.sp && o.sp.inv && !o.sp.inv.clone) o.sp = Object.assign({}, o.sp, { inv: Object.assign({}, o.sp.inv, ev.img || retUrl(ev.sb) ? { imgs: [ev.img || retUrl(ev.sb)] } : null, ev.n ? { nome: ev.n.replace(/^Invocação: */i, '').slice(0, 40) } : null) }); } }
     const eco = cv.e && todas.find(y => y.id === cv.e && y.ct);
     if (eco) { const g = Hb.grauDe(eco, Hb.prog(l.estado, eco.id).u), ef = Hb.efetiva(eco, g), s = ef.sp ? JSON.parse(JSON.stringify(ef.sp)) : null; if (s) { if (s.d) s.d = Math.max(1, s.d - 1); if (s.cu) s.cu = Math.max(1, s.cu - 1); if (eco.ct.eq) s.eq = eco.ct.eq; o.sp = s; } if (eco.an) o.an = eco.an; if (eco.el) o.el = eco.el; o.desc = 'Repete ' + eco.nome + ', mais fraca. ' + o.desc; }
-    if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
+    if (x.ct.inv && cv.v) { const ef = x.ct.inv.ef; o.sp = C.inverter(x.ct, o.sp); o.invd = 1; { const fx = x.ct.inv.fx; if (fx) { if (fx.ja) for (const k of ['an', 'cor', 'el', 'mk']) delete o[k]; for (const k of ['an', 'cor', 'el', 'mk']) if (fx[k]) o[k] = fx[k]; } } o.nome += ' (invertida)'; if (ef && ef.desc) o.desc = ef.desc; else if (x.ct.inv.txt) o.desc += '\nInvertida: ' + x.ct.inv.txt; }
     if (x.ct.eq && !(cv.v && x.ct.inv && x.ct.inv.ef)) o.sp = Object.assign({ m: 'si' }, o.sp, { eq: x.ct.eq });
     if (cv.d && o.sp && (o.sp.d || o.sp.cu)) { o.sp = JSON.parse(JSON.stringify(o.sp)); if (o.sp.d) o.sp.d = Math.min(5, o.sp.d + cv.d); if (o.sp.cu) o.sp.cu = Math.min(5, o.sp.cu + cv.d); }
     if (cv.d && o.sp) o.sp = C.crescer(x.ct, Object.assign({}, o.sp), cv.d);      // (lote 564) a invocação, a sobrevida e o equipamento também crescem

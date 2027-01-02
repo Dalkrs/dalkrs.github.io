@@ -464,7 +464,7 @@ window.FichasHabs = (() => {
        próprios, os números das duas lado a lado. A ficha escolhida fica lembrada neste aparelho. */
     const K_COMP = 'tc:invComp', A11 = A5.concat(A6), dizFicha = p => String(p.nome || '').trim() || 'Sem nome';
     const fichasComp = () => (S.personagens || []).filter(p => p && p.id && !p.arquivo).slice().sort((a, b) => dizFicha(a).localeCompare(dizFicha(b), 'pt'));
-    let compId = (() => { try { return localStorage.getItem(K_COMP) || ''; } catch (_) { return ''; } })(); if (pc && !fichasComp().some(p => p.id === compId)) compId = pc.id; { let g0 = null; try { g0 = localStorage.getItem(K_COMP); } catch (_) { /* sem guardar */ } if (!compId && g0 == null) { const l = fichasComp(); compId = ((l.find(p => p._dono) || l[0]) || {}).id || ''; } }      // (lote 590) já abre com a ficha de um jogador
+    let compId = (() => { try { return localStorage.getItem(K_COMP) || ''; } catch (_) { return ''; } })(); if (pc) compId = pc.id; else { let g0 = null; try { g0 = localStorage.getItem(K_COMP); } catch (_) { /* sem guardar */ } if (!compId && g0 == null) { const l = fichasComp(); compId = ((l.find(p => p._dono) || l[0]) || {}).id || ''; } }      // (lote 590) já abre com a ficha de um jogador; (lote 594) na ficha de alguém, sempre com a dele: a última escolha podia ser de outro personagem
     const fichaComp = () => fichasComp().find(p => p.id === compId) || null;
     function contaComp() { const p = fichaComp(); if (!p) return null; try { const c = calcular(p), v = f => Object.fromEntries(A11.map(k => [k, Hh.valorAtr(c, k, f)])); return { p, t: v('total'), b: v('base') }; } catch (_) { return null; } }
     const seletorComp = () => { const l = fichasComp(), g = (nome, x) => (x.length ? `<optgroup label="${nome}">${x.map(p => `<option value="${e(p.id)}"${p.id === compId ? ' selected' : ''}>${e(dizFicha(p))}</option>`).join('')}</optgroup>` : ''); return `<label class="wz-compsel"><b>Comparar com a ficha de</b><select data-invcomp><option value="">Ninguém</option>${g('Jogadores', l.filter(p => p._dono))}${g(l.some(p => p._dono) ? 'NPCs' : 'Fichas', l.filter(p => !p._dono))}</select></label>`; };
@@ -624,13 +624,13 @@ window.FichasHabs = (() => {
       </details>`;
     }
     // (lote 246) a animação no mapa: por grupo; "Automática" escolhe pelo que a habilidade faz
+    // (lote 594) a lista das animações, com busca: g o botão; val a escolhida; auto o nome da automática
+    function animLista(g, val, auto) { const gr = [...new Set(Hh.ANIMS.map(a => a[2]))]; return `<input type="search" class="pk-q" data-anq placeholder="Procurar: explosão, fogo, gelo…" autocomplete="off" aria-label="Procurar uma animação"><div class="wz-chips">${card(g, '', 'Automática', auto, !val)}</div>` + gr.map(z => `<div class="wz-ang"><span class="wz-rot">${e(z)}</span><div class="wz-chips">${Hh.ANIMS.filter(a => a[2] === z).map(([k2, n]) => card(g, k2, n, '', val === k2)).join('')}</div></div>`).join(''); }
     function animHtml() {
       if (!Hh.ANIMS) return '';
       const auto = Hh.animAuto(ler()), nomeA = k2 => (Hh.ANIMS.find(a => a[0] === k2) || [, k2])[1];
-      const grupos = [...new Set(Hh.ANIMS.map(a => a[2]))];
       return `<details class="wz-det"${st.an || st.cor ? ' open' : ''}><summary>Animação no mapa: ${e(st.an ? nomeA(st.an) : 'automática (' + nomeA(auto) + ')')}</summary><div class="wz-anims">
-        <div class="wz-chips">${card('an', '', 'Automática', nomeA(auto), !st.an)}</div>
-        ${grupos.map(g => `<span class="wz-rot">${e(g)}</span><div class="wz-chips">${Hh.ANIMS.filter(a => a[2] === g).map(([k2, n]) => card('an', k2, n, '', st.an === k2)).join('')}</div>`).join('')}
+        ${animLista('an', st.an, nomeA(auto))}
         <span class="wz-rot">A cor da animação</span>${coresHtml('ancor', { cor: st.cor }, 'A do elemento')}
         <p class="hint">Aparece no mapa das Cenas para todos quando a habilidade é usada.</p></div></details>`;
     }
@@ -788,7 +788,8 @@ window.FichasHabs = (() => {
             <p class="hint">Vale em quem a carta pega: o próprio, um aliado ou uma invocação. Some com o que já tem e sai sozinho no fim.</p>`);
     }
     // o lado invertido: só a força muda, ou ele faz outra coisa (montado no próprio criador, numa janela por cima)
-    function montarInv() { const i = st.ct.inv, nm = (st.nome || 'Carta') + ' (invertida)'; editor(null, Hh.norm({ nome: nm, desc: (i.ef && i.ef.desc) || i.txt || '', sp: (i.ef && i.ef.sp) || ler().sp }), novo => { i.ef = { sp: novo.sp || { m: 'si' }, desc: novo.desc || '' }; pintar(); }, false, { acao: true }); }
+    let invAn = false;
+    function montarInv() { const i = st.ct.inv, nm = (st.nome || 'Carta') + ' (invertida)'; editor(null, Hh.norm({ nome: nm, desc: (i.ef && i.ef.desc) || i.txt || '', sp: (i.ef && i.ef.sp) || ler().sp, an: (i.fx || {}).an, cor: (i.fx || {}).cor, mk: (i.fx || {}).mk, el: i.fx ? i.fx.el : st.el || undefined }), novo => { i.ef = { sp: novo.sp || { m: 'si' }, desc: novo.desc || '' }; i.fx = { an: novo.an, cor: novo.cor, mk: novo.mk, el: novo.el, ja: 1 }; pintar(); }, false, { acao: true }); }
     function montarEq(i) { const y = st.ct.eq.hb[i]; editor(null, Hh.norm({ nome: y.n || 'Habilidade da arma', desc: y.d || '', sp: y.sp || { m: 'alvo', al: 6, q: 'i' } }), novo => { y.sp = novo.sp || undefined; if (novo.nome) y.n = novo.nome.slice(0, 40); if (novo.desc) y.d = novo.desc.slice(0, 300); pintar(); }, false, { acao: true }); }      // (lote 543) a habilidade que vem na arma
     function invertidaHtml() {
       const c = st.ct, i = c.inv;
@@ -799,7 +800,8 @@ window.FichasHabs = (() => {
             ${i.ef ? `<p class="ct-efr">${e(i.ef.desc || Hh.resumo(Hh.norm({ nome: 'x', sp: i.ef.sp }), 0) || 'Sem efeito no mapa.')}</p><button type="button" class="mini primary" data-wz="ctiefm" data-v="1">Mudar o efeito invertido</button>`
               : `<span class="wz-rot">O dano ou a cura, invertida</span><div class="wz-chips">${TIERS_D.map(([n, t]) => card('ctd', String(n), t, '', (i.d || 0) === n)).join('')}</div>
             <span class="wz-rot">Quem a área pega, invertida</span><div class="wz-chips">${card('ctq', '', 'Os mesmos', '', !i.q)}${card('ctq', 'i', 'Inimigos', '', i.q === 'i')}${card('ctq', 'a', 'Aliados', '', i.q === 'a')}${card('ctq', 't', 'Todos', '', i.q === 't')}</div>
-            <span class="wz-rot">O que muda, com as suas palavras</span><textarea class="wz-desc" rows="2" data-ctinvt maxlength="300" placeholder="ex.: a torre cai para todos os lados">${e(i.txt || '')}</textarea>`}</div>` : '');
+            <span class="wz-rot">O que muda, com as suas palavras</span><textarea class="wz-desc" rows="2" data-ctinvt maxlength="300" placeholder="ex.: a torre cai para todos os lados">${e(i.txt || '')}</textarea>`}
+            ${Hh.ANIMS ? (() => { const f = i.fx || {}, a = (Hh.ANIMS.find(z => z[0] === f.an) || [])[1]; return `<details class="wz-det"${invAn ? ' open' : ''} data-invan><summary>Animação dela no mapa, invertida: ${e(a || (i.ef ? 'automática' : 'a mesma de sempre'))}</summary><div class="wz-anims">${animLista('ctian', f.an || '', i.ef ? 'pelo que ela faz' : 'a mesma de sempre')}</div></details>`; })() : ''}</div>` : '');
     }
     /* A COMBINAÇÃO: de 2 a 4 cartas da mesa */
     function comboHtml() {
@@ -1206,6 +1208,7 @@ window.FichasHabs = (() => {
         else if (g === 'extr') st.ex.tr = val === '1' ? 1 : 0;
         else if (g === 'tforma') st.forma = val;                // (lote 302; lote 321: 'tforma' — o 'forma' é a área, e o clique no Círculo caía aqui)
         else if (g === 'mk') st.mk = val;                       // (lote 299)
+        else if (g === 'ctian') { const i = st.ct.inv; invAn = true; i.fx = Object.assign({}, i.fx || {}); if (val) i.fx.an = val; else delete i.fx.an; }
         else if (g === 'an') st.an = val;                       // (lote 246)                       // (lote 243)
         else if (g === 'gat') st.gat = val;
         else if (g === 'rec') st.rec = val ? { k: val, n: st.rec && st.rec.n ? st.rec.n : 1, d: st.rec && st.rec.d ? st.rec.d : 'longo' } : null;
@@ -1271,6 +1274,7 @@ window.FichasHabs = (() => {
       });
       // (lote 524) a ficha para comparar
       qa(corpo, '[data-pkq]').forEach(z => { z.oninput = () => { const n = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(z.value); qa(z.closest('.pk-cx'), '.pk-i').forEach(b => { b.hidden = !!t && !n(b.textContent).includes(t); }); }; });
+      qa(corpo, '[data-anq]').forEach(z => { z.oninput = () => { const n = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/oes\b/g, 'ao').replace(/s\b/g, ''), t = n(z.value).trim(); qa(z.parentNode, '.wz-ang').forEach(b => { const todo = t && n(q(b, '.wz-rot').textContent).includes(t); let tem = 0; qa(b, '[data-v]').forEach(x => { x.hidden = !!t && !todo && !n(x.textContent).includes(t); if (!x.hidden) tem++; }); b.hidden = !tem; }); }; });
       qa(corpo, '[data-invcomp]').forEach(z => z.onchange = () => { compId = z.value; qa(corpo, '[data-invcomp]').forEach(w => { w.value = compId; }); try { localStorage.setItem(K_COMP, compId); } catch (_) { /* sem guardar */ } pintarComp(corpo); });
       // (lote 329) o número digitado à mão: vale ao sair da caixinha (ou no Enter), dentro do mínimo e do máximo
       qa(corpo, '[data-numin]').forEach(i => {

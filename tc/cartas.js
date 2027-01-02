@@ -69,6 +69,7 @@
     const o = rosto(x), px = int(x.px, 0, 3, 0); if (px) o.px = px;
     if (eh(x.inv)) {
       o.inv = { ch: int(x.inv.ch, 5, 100, 25), d: int(x.inv.d, -3, 3, 0) }; const t = txt(x.inv.txt, 300); if (t) o.inv.txt = t; if (['i', 'a', 't'].includes(x.inv.q)) o.inv.q = x.inv.q;
+      { const f = eh(x.inv.fx) ? x.inv.fx : null, z = {}; if (f) { if (/^[a-z]{3,10}$/.test(f.an || '')) z.an = f.an; if (/^#[0-9a-f]{6}$/i.test(f.cor || '')) z.cor = f.cor; if (/^[A-Z]{3,8}$/.test(f.el || '')) z.el = f.el; if (/^[a-zA-Z]{2,12}$/.test(f.mk || '')) z.mk = f.mk; if (f.ja) z.ja = 1; if (Object.keys(z).length) o.inv.fx = z; } }      // (lote 594) a animação, a cor, o elemento e a marca dela; ja: veio do criador (o que falta é automático)
       if (eh(x.inv.ef) && eh(x.inv.ef.sp)) { o.inv.ef = { sp: x.inv.ef.sp }; const d = String(x.inv.ef.desc || '').slice(0, 600).trim(); if (d) o.inv.ef.desc = d; }
     }
     // (lote 566) a evolução: o nível 1 é ela; cada tier a mais sobe um nível, que pode ter outro nome, outra imagem do TOKEN da invocação (img, ou sb: um retrato) e outros números. A frente da carta nunca muda (Dalmo, 1 jan.). inv.ev: o nível em que a invertida já chega

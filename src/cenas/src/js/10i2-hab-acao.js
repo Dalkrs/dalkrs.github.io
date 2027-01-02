@@ -654,6 +654,19 @@ passos();
     }
     return Object.keys(out).length ? out : null;
   }
+  /* (lote 594) Os atributos herdados, de novo: a invocação já em campo fica com os números de quando chegou. O mestre refaz com a ficha
+     de agora (e com a habilidade de agora), contando ou não o equipamento. → true se refez */
+  const linhaAtr = a => 'Atributos: ' + Object.keys(a).map(k => k + ' ' + a[k]).join(', ');
+  function herdaDe(t) {
+    const v = t && t.inv, l = v && v.h && v.pc && Fichas.get(v.pc), Hb = window.TC.habilidades, C = window.TC.cartas; if (!l) return null;
+    const x = Hb.norm((Array.isArray(l.ficha && l.ficha.habilidades) ? l.ficha.habilidades : []).find(y => y && y.id === v.h)), de = Store.get('tokens', v.de) || Store.scene().tokens.find(k => k.char === v.pc && !k.inv); let sp = x && x.sp; if (!sp || !de) return null;
+    if (v.lv && x.ct && C) sp = C.crescer(x.ct, JSON.parse(JSON.stringify(sp)), v.lv); return sp.inv && sp.inv.atr && sp.inv.atr.k === 'jogador' ? { inv: sp.inv, de } : null;
+  }
+  function refazAtr(id, af) {
+    const t = Store.get('tokens', id), o = isGM() && herdaDe(t), a = o && atrDaInvocacao(o.inv, o.de, af === 'b' ? 'base' : 'total'); if (!a) return false;
+    const n = String(t.notes || ''), nl = /^Atributos: .*$/m.test(n) ? n.replace(/^Atributos: .*$/m, linhaAtr(a)) : n;
+    Store.tx('Atributos da invocação', () => Store.upd('tokens', id, { atr: a, notes: nl, inv: Object.assign({}, t.inv, { af }) })); return true;
+  }
   const TIPO_ATK = { corpo: 'corpo a corpo', dist: 'à distância', magia: 'mágico' };
   const atkTxt = l => (l || []).map(t => `${t.n} (${TIPO_ATK[t.k] || t.k}, ${t.a}, Dano tier ${ROM[t.dn]}${t.al ? ', até ' + t.al : ''})`).join(' · ');
   function aplicar(pl, esc, o = {}) {
@@ -670,7 +683,7 @@ passos();
     if (esc && esc.inv !== false && pl && pl.sp && pl.sp.inv && pl.sp.inv.atr && pl.sp.inv.atr.k === 'jogador' && !pl.atrF) {
       const d0 = Store.get('tokens', pl.de);
       if (d0 && typeof Fichas !== 'undefined' && Fichas.atributosDeDano && Fichas.atributosDeDano(d0).length) {
-        UI.modal({ title: `${pl.hab.nome}: os atributos de ${nomeDe(d0)}`, body: h('div', null, h('p', { text: `${pl.sp.inv.nome || 'A invocação'} herda os atributos de quem invoca. Quais valem agora?` })),
+        UI.modal({ title: `${pl.hab.nome}: os atributos de ${nomeDe(d0)}`, body: h('div', null, h('p', { text: `${pl.sp.inv.nome || 'A invocação'} herda os atributos de quem invoca. Quais valem agora?` }), ...[['Só os da ficha', 'base'], ['Com o equipamento', 'total']].map(([n, f]) => h('p', { class: 'note' }, h('b', { text: n + ': ' }), Object.entries(atrDaInvocacao(pl.sp.inv, d0, f) || {}).map(([k, v]) => k + ' ' + v).join(', ')))),
           actions: [{ label: 'Só os da ficha (sem equipamento)', run: () => { pl.atrF = 'base'; setTimeout(() => aplicar(pl, esc, o), 0); } }, { label: 'Com o equipamento', kind: 'primary', run: () => { pl.atrF = 'total'; setTimeout(() => aplicar(pl, esc, o), 0); } }] });
         return;
       }
@@ -734,8 +747,8 @@ passos();
           const img = url && /^(https:\/\/|data:image\/)/.test(url) && typeof Assets !== 'undefined' ? Assets.register(url, 0, 0, 'token', String(sp.inv.nome || '')).id : null;
           const atrT = i === 0 ? (invAtr0 = atrDaInvocacao(sp.inv, de, pl.atrF)) : invAtr0;      // (lote 412)
           const tokNovo = newToken(sc, sx, sy, { name: String(sp.inv.nome).slice(0, 40), color: sp.inv.cor, atr: atrT || undefined, atk: sp.inv.atk ? sp.inv.atk.map(t => Object.assign({}, t)) : undefined, acoes: sp.inv.acoes ? JSON.parse(JSON.stringify(sp.inv.acoes)) : undefined, ch: ChaoAberto.chegada(pl.hab, esc.invCh === undefined ? sp : Object.assign({}, sp, { inv: Object.assign({}, sp.inv, { ch: esc.invCh }) })), img, imgUrl: img && /^https:\/\//.test(url) ? url : undefined, res: sp.inv.res && sp.inv.res !== 'sangue' ? sp.inv.res : undefined, size: tam, owner: quem, bars, barVis: sp.inv.vida > 0 ? 'bar' : 'none',
-            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null, /^(ed|od):/.test((pl.hab && pl.hab.id) || '') && de.char ? { h: pl.hab.id.slice(3), pc: de.char } : null, sp.inv.sf ? { sf: 1 } : null),      // (lote 507) de qual habilidade ela veio
-            notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? 'Atributos: ' + Object.keys(atrT).map(k => k + ' ' + atrT[k]).join(', ') : ''].filter(Boolean).join('\n'),
+            inv: Object.assign({ d: clamp(sp.inv.t || 3, 1, 20), at: vez ? vez.id : null, de: de.id }, sp.inv.dn > 0 ? { dn: clamp(sp.inv.dn, 1, 5) } : null, /^(ed|od):/.test((pl.hab && pl.hab.id) || '') && de.char ? { h: pl.hab.id.slice(3), pc: de.char } : null, sp.inv.sf ? { sf: 1 } : null, atrT && sp.inv.atr.k === 'jogador' ? { af: pl.atrF === 'base' ? 'b' : 't' } : null, pl.hab.cv && pl.hab.cv.d > 0 ? { lv: pl.hab.cv.d } : null),      // (lote 507) de qual habilidade ela veio
+            notes: [sp.inv.atk ? 'Ataques: ' + atkTxt(sp.inv.atk) : sp.inv.dn > 0 ? 'Ataque: Dano tier ' + ROM[clamp(sp.inv.dn, 1, 5)] : '', atrT ? linhaAtr(atrT) : ''].filter(Boolean).join('\n'),
             kit: sp.inv.kit ? { n: sp.inv.kit.n, tab: sp.inv.kit.tab, l: [], r: sp.inv.kit.r, e: sp.inv.kit.e } : undefined });      // (lote 387)
           if (Array.isArray(sp.inv.cd) && sp.inv.cd.length) { const l = sp.inv.cd.filter(c => COND_BY_ID[c[0]]); tokNovo.conds = l.map(c => c[0]); tokNovo.cinfo = {}; for (const c of l) if (c[1] > 0) tokNovo.cinfo[c[0]] = { d: c[1], d0: c[1] }; }      // (lote 564)
           Store.add('tokens', tokNovo);
@@ -968,5 +981,5 @@ passos();
     }
     return out;
   }
-  return { ocupada: () => !!(grandeAberto || janelaAberta || fila.length || filaGrande.length), faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, planejar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
+  return { herdaDe, refazAtr, ocupada: () => !!(grandeAberto || janelaAberta || fila.length || filaGrande.length), faixaDe, cenarioEm, acertaCenario, vestir, daFicha, pedidoGrande, cadeia, tierEm, areaDe, extrasHab, resolver: pl => decidir(pl, null), ilusaoEm, empurrar, aplicarPlano: (pl, esc) => aplicar(pl, esc || padrao(pl)), efeitoDe: pl => { const sc = Store.scene(), de = sc && sc.tokens.find(t => t.id === pl.de); if (de) efeito(de, pl, sc); }, campoCusto, formasDoToken, forma, temForma, comecar, planejar, cancelar, clique, mover, desenhar, ativa: () => !!mira, temAcao, specDe, pedidoDe, pedidoGrande, aplicar, padrao, planejar, _plano: o => planejar(o), _confronto: confrontoHab, _efeitoFinal: efeitoFinal, _adiaFx: adiaFx };
 })();

@@ -51,8 +51,8 @@ const { ok, end } = checker();
     const viu = () => B.evaluate(() => window.__fx); ok(await ate(async () => (await viu()).bmbpolvora > 1500, 12000), 'o jogador vê a bomba até o fim — ' + JSON.stringify(await viu()));
     if (process.env.TC_SCRATCH) await J.screenshot({ path: process.env.TC_SCRATCH + '/l499-jogador.png' });
     const ids = await C.evaluate(() => { __tc.EfeitosMestre.cancelar(); return __tc.Explosoes.ids; });
-    for (const id of ids.slice(1)) { await C.evaluate(id => { const u = __tc, c = u.Store.scene().cell; u.EfeitosMestre.lancar(id, 9 * c, 7 * c, { r: 1.5, f: 'circ' }); }, id); await w(700); }
-    { await ate(async () => { const f = await viu(); return ids.every(i => f[i]); }, 15000); const f = await viu(); ok(ids.every(i => f[i]), 'as 20 chegam ao jogador — faltaram: ' + ids.filter(i => !f[i]).join()); }
+    for (const id of ids.filter(x => x !== "bmbpolvora")) { await C.evaluate(id => { const u = __tc, c = u.Store.scene().cell; u.EfeitosMestre.lancar(id, 9 * c, 7 * c, { r: 1.5, f: 'circ' }); }, id); await w(700); }
+    { await ate(async () => { const f = await viu(); return ids.every(i => f[i]); }, 15000); const f = await viu(); ok(ids.every(i => f[i]), 'todas chegam ao jogador — faltaram: ' + ids.filter(i => !f[i]).join()); }
     // um segundo aparelho do mestre: quem lança é o que NÃO transmite; o jogador e o outro mestre têm de ver
     const M2 = (await t.device({ name: 'mestre2', seed })).page; await M2.goto(t.base + '?debug', { waitUntil: 'load' }); await w(1500, M2); await loginTela(M2, c.mestre, c.senha); await M2.evaluate(m => TC.mesas.abrir(m), await M.evaluate(() => TC.mesas.atual.id || TC.mesas.atual)); await w(800, M2); await M2.keyboard.press('Escape'); await w(300, M2); await M2.locator('#tab-cenas').click(); let C2 = null;
     ok(await ate(async () => { C2 = await quadro(M2, /\/cenas\//); return C2 && await C2.evaluate(id => !!window.__tc && __tc.Nuvem.modo() === 'mestre' && !!__tc.Store.get('tokens', id), tokId); }, 40000), 'o segundo mestre abre a mesma cena'); await w(2500);
