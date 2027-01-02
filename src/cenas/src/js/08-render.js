@@ -41,7 +41,7 @@ const Render = (() => {
     if (typeof Vivo !== 'undefined' && motion() && Vivo.animando(Store.scene())) return true;      // (lote 391) os tokens vivos
     if (motion() && Abismo.vivo()) return true;      // (lote 512) o chão caindo
     if (App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || (typeof Ataque !== 'undefined' && Ataque.animando()) || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || CartaFx.ativo() || ChefePainel.ativo() || Poeira.ativo() || RegiaoEfeitos.vivo()) return true;      // (lote 319: o ataque; 487: a poeira)
-    const sc = Store.scene(); if (motion() && Volume.tem(sc)) return true;
+    const sc = Store.scene(); if (motion() && (Volume.tem(sc) || Caudas.viva(sc))) return true;
     // (chamas dos objetos e luzes que tremulam também mexem o mapa)
     return !!sc && motion() && (sc.effects.length > 0 || !!(sc.weather && sc.weather.k) || Props.temFogo(sc) || temAgua(sc) || MarcasArte.temVida(sc) || (!!sc.px && PixelMapa.temFx(sc)) || (Vision.out.flick.length > 0 && sc.light !== 'claro'));
   }
@@ -294,13 +294,17 @@ const Render = (() => {
   const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || CartaFx.ativo() || ChefePainel.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
   const JANELA = document.getElementsByClassName('ger-janela');      // (lote 593) a janela de gerar cobre o mapa: atrás dela, ele quase para, e sobra máquina para a prévia
+  /* quanto esperar até o próximo quadro. (lote 595) O mundo espiritual e as caudas são movimento que se olha: andam a ~30 quadros por segundo, e
+     só cedem quando o desenho pesa. O - 4 no frame: a tela anda de 16 em 16 ms, e por um triz ele pulava um quadro a mais (o passo saía torto) */
+  const deOlho = () => { const s = Store.scene(); return !!s && motion() && (Espiritual.tem(s) || Caudas.viva(s)); };
+  const pausa = () => (rapido() ? Math.max(30, stats.ms * 1.4) : JANELA.length ? Math.max(350, stats.ms * 3) : deOlho() ? Math.max(33, stats.ms * 2) : Math.max(stats.ms > 16 ? 100 : 50, stats.ms * 3));
   function frame(ts) {
     raf = 0; if (typeof aoAparecer !== 'function') { request(); return; }      // (lote 549) o último pedaço da página ainda não chegou: espera
     { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); Espiritual.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
     // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo; lote 593: e, se ainda assim pesar,
     // mais devagar, para sempre sobrar tempo para o clique e para arrastar)
-    if (need || (anim && ts - last > (rapido() ? Math.max(30, stats.ms * 1.4) : Math.max(JANELA.length ? 350 : stats.ms > 16 ? 100 : 50, stats.ms * 3)))) {
+    if (need || (anim && ts - last > pausa() - 4)) {
       need = false; last = ts; tNow = ts / 1000;
       const t0 = performance.now();
       try { draw(ts); broke = false; }

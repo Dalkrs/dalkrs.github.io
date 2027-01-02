@@ -66,7 +66,7 @@ const Espiritual = (() => {
   }
   const tem = sc => fecha.length > 0 || nasceu.size > 0 || sc.effects.some(e => e.fx === FXK);
   // a beira ondula como água; em degraus, para combinar com o pixel
-  function volta(g, c, u, t) { const f = 1 - Math.pow(1 - u, 3), p = c / 8, l = []; for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, r = g.R * f * (1 + 0.025 * sen(a * 7 + t * 1.6) + 0.02 * sen(a * 11 - t * 2.3)); l.push([Math.round((g.x + cos(a) * r) / p) * p, Math.round((g.y + sen(a) * r) / p) * p]); } return l; }
+  function volta(g, c, u, t) { const f = 1 - Math.pow(1 - u, 3), p = c / 16, l = []; for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, r = g.R * f * (1 + 0.025 * sen(a * 7 + t * 1.6) + 0.02 * sen(a * 11 - t * 2.3)); l.push([Math.round((g.x + cos(a) * r) / p) * p, Math.round((g.y + sen(a) * r) / p) * p]); } return l; }
   function desenhar(ctx, sc, o) {      // { layer, emPixel, corpo, topo, px }
     if (sc.id !== cena && !sc.effects.some(e => e.fx === FXK)) { cena = sc.id; nasceu.clear(); fecha.length = 0; }
     const c = sc.cell, t = App.anim ? performance.now() / 1000 : 1.4, esp = sc.tokens.filter(k => k.esp && tokShown(k, sc)), ls = tem(sc) ? lista(sc) : []; if (!ls.length && !esp.length) return;
@@ -75,7 +75,7 @@ const Espiritual = (() => {
       const X0 = Math.min(...viva.map(q => q[1].x - q[1].R * 1.2)), Y0 = Math.min(...viva.map(q => q[1].y - q[1].R * 1.2)), X1 = Math.max(...viva.map(q => q[1].x + q[1].R * 1.2)), Y1 = Math.max(...viva.map(q => q[1].y + q[1].R * 1.2));
       ctx.save(); corta0(viva, c, t)(ctx); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#ffffff'; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d4dcff'; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0); ctx.restore();
     }
-    if (ls.length) o.emPixel(x => { for (const [, g, u] of ls) beira(x, g, c, u, t); });      // a beira por baixo dos tokens
+    if (ls.length) o.layer(x => { for (const [, g, u] of ls) beira(x, g, c, u, t); });      // a beira por baixo dos tokens
     // (lote 479) os tokens ficam sempre com as cores deles: só o cenário vira o avesso. Os espirituais aparecem cortados na beira da zona
     const ab = ls.filter(q => q[2] > 0), cen = k => { const s = (k.size || 1) * c / 2; return [k.x + s, k.y + s, s]; }, pega = k => ab.some(([, g, u]) => { const [X, Y, s] = cen(k); return Math.hypot(X - g.x, Y - g.y) < g.R * (1 - Math.pow(1 - u, 3)) + s; });
     const todos = ab.length ? sc.tokens.filter(k => (!k.prop || lado(k) === 'e') && tokShown(k, sc) && pega(k)) : [], reais = todos.filter(k => !espirito(k) && !(lado(k) === 'r' && dentro(k, sc))), alma = todos.filter(espirito);
@@ -88,12 +88,14 @@ const Espiritual = (() => {
     if (ab.length && !enxergo(sc)) { let l; vultando = true; try { l = sc.tokens.filter(k => !k.prop && espirito(k) && tokShown(k, sc) && pega(k)); } finally { vultando = false; } if (l.length) o.layer(x => { x.save(); corta0(ab, c, t)(x); l.forEach(k => { const [X, Y, s] = cen(k); sombra(x, X, Y, s, t, hashStr(k.id) % 50); }); x.restore(); }); }
     if (isGM()) { const f = sc.effects.filter(e => e.fx === FXK && e.veu && !aberto(e, sc)); if (f.length) o.emPixel(x => { for (const e of f) for (let i = 0; i < 40; i++) if (i % 3) { const a = i / 40 * TAU + t * 0.1; quad(x, e.x + cos(a) * e.r * c, e.y + sen(a) * e.r * c, c * 0.12, '#8fd8ff', 0.8); } }); }      // o véu fechado: só o mestre vê
     const fora = esp.filter(k => (espirito(k) ? !pega(k) : lado(k) === 'r' && dentro(k, sc))); if (fora.length) o.layer(x => { x.save(); x.strokeStyle = '#7ad8ff'; x.lineWidth = c * 0.05; x.setLineDash([c * 0.16, c * 0.12]); x.lineDashOffset = -t * c * 0.2; for (const k of fora) { const [X, Y, s] = cen(k); x.globalAlpha = 0.9; x.beginPath(); x.arc(X, Y, s * 1.12, 0, TAU); x.stroke(); } x.restore(); });
-    o.emPixel(x => { for (const [e, g, u, id] of ls) if (e.token && id >= 0 && id < 2100) estalo(x, e, g, c, id); if (ab.length) Mundo.porCima(x, sc, ab, t); });
+    const perc = sc.me && sc.me.c && sc.me.c.on && sc.me.c.v > 0; if (perc || ls.some(q => q[0].token && q[3] >= 0 && q[3] < 2100)) o.emPixel(x => { for (const [e, g, u, id] of ls) if (e.token && id >= 0 && id < 2100) estalo(x, e, g, c, id); if (ab.length) Mundo.porCima(x, sc, ab, t); });
     if (ab.length) o.layer(x => { Mundo.textos(x, sc); });
   }
   const corta0 = (ab, c, t) => x => { x.beginPath(); for (const [, g, u] of ab) { volta(g, c, u, t).forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); } x.clip(); };
   function beira(x, g, c, u, t) {
-    if (u > 0) { const l = volta(g, c, u, t); for (const [w, co] of [[0.2, '#0a1840'], [0.09, '#e8fbff']]) { x.globalAlpha = 1; x.strokeStyle = co; x.lineWidth = c * w; x.beginPath(); l.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.stroke(); } }
+    if (!(u > 0)) return; const l = volta(g, c, u, t), p = c / 16, pts = [];      // (lote 595) já em pontinhos, direto na tela: sem a folha do mapa inteiro a cada quadro
+    for (let i = 0; i < l.length; i++) { const [xa, ya] = l[i], [xb, yb] = l[(i + 1) % l.length], n = Math.max(1, Math.round(Math.max(Math.abs(xb - xa), Math.abs(yb - ya)) / p)); for (let j = 0; j < n; j++) pts.push(Math.round((xa + (xb - xa) * j / n) / p) * p, Math.round((ya + (yb - ya) * j / n) / p) * p); }
+    x.globalAlpha = 1; for (const [s, co] of [[3, '#0a1840'], [1, '#e8fbff']]) { x.fillStyle = co; const z = p * (s + 0.4); for (let i = 0; i < pts.length; i += 2) x.fillRect(pts[i] - z / 2, pts[i + 1] - z / 2, z, z); }
   }
   // o estalar: a mão em cima da cabeça, os dedos batem, a onda sai
   const MAO = [['...##....', '..#oo#...', '..#oo#.#.', '..#oo##o#', '..#ooooo#', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...'], ['.........', '.........', '.####..#.', '#oooo##o#', '#oooooo#.', '.##oooo#.', '#oooooo#.', '#ooooo#..', '.#####...']];
