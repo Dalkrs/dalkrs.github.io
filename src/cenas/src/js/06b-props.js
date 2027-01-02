@@ -1551,7 +1551,7 @@ const Props = (() => {
           const gb = cb.getContext('2d'); gb.translate(W * big / 2, W * big / 2); gb.scale(qz * big, qz * big); gb.rotate(ang);
           APAGADO = apag; CHAMA = t.chamaCor || ''; EST = est;
           let okD = true; try { def.draw(gb, R, tm, semente, ang, t, B); } catch (e) { okD = false; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
-          if (okD) { spr = pixelar(cb, W); SPR.set(k, spr); sprPx += W * W; }
+          if (okD) { spr = pixelar(cb, W); SPR.set(k, spr); sprPx += W * W; while (SPR.size > 1 && (SPR.size > 2600 || sprPx > 60e6)) { const [k0, v0] = SPR.entries().next().value; sprPx -= v0.width * v0.height; SPR.delete(k0); } }
         }
         if (spr) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; return; }
       }
@@ -1561,13 +1561,19 @@ const Props = (() => {
     if ((def.fogo || def.vivo || def.semCache) && pixelOk()) {
       const lado = Math.max(R, B) * 2 * 1.5, qz = 32 / sc.cell, W = Math.ceil(lado * qz);
       if (W >= 3 && W <= 400) {
+        /* (lote 593) a chama muda ~9 vezes por segundo, cada uma no seu compasso, em vez de ser refeita a cada quadro; e é
+           desenhada na memória comum, sem ir buscar o desenho de volta na placa de vídeo */
+        const kv = [t.prop, R, B, t.rot || 0, estado(t), t.light && t.light.on === false ? 1 : 0, t.chamaCor || '', t.color || '', t.q || '', sc.cell, FRACO, VENTO].join('|'), vv = VIVOS.get(t.id);
+        const poe = s => { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(s, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; };
+        if (vv && vv.k === kv && tm >= vv.t && (tm - vv.t < 0.1 + (semente % 5) * 0.008 || (GASTO.tm === tm && GASTO.ms > 3 && tm - vv.t < 1.2))) { poe(vv.s); return; }      // (e no máximo ~3 ms de chamas por quadro: as outras esperam a vez)
+        const g0 = performance.now(); if (GASTO.tm !== tm) { GASTO.tm = tm; GASTO.ms = 0; }
         const big = 3;
         if (!PXV.cb || PXV.cb.width !== W * big) { PXV.cb = document.createElement('canvas'); PXV.cb.width = PXV.cb.height = W * big; }
-        const gb = PXV.cb.getContext('2d'); gb.setTransform(1, 0, 0, 1, 0, 0); gb.clearRect(0, 0, W * big, W * big);
+        const gb = PXV.cb.getContext('2d', { willReadFrequently: true }); gb.setTransform(1, 0, 0, 1, 0, 0); gb.clearRect(0, 0, W * big, W * big);
         gb.translate(W * big / 2, W * big / 2); gb.scale(qz * big, qz * big); gb.rotate(ang);
         APAGADO = !!(def.luz && t.light && t.light.on === false); CHAMA = t.chamaCor || ''; EST = estado(t);
         let okD = true; try { def.draw(gb, R, tm, semente, ang, t, B); } catch (e) { okD = false; } finally { APAGADO = false; EST = ''; CHAMA = ''; }
-        if (okD) { const spr = pixelar(PXV.cb, W); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(spr, cx - lado / 2, cy - lado / 2, lado, lado); c.imageSmoothingEnabled = sm; return; }
+        if (okD) { const spr = pixelar(PXV.cb, W, vv && vv.s.width === W ? vv.s : null); if (VIVOS.size > 400) VIVOS.clear(); VIVOS.delete(t.id); VIVOS.set(t.id, { k: kv, t: tm, s: spr }); GASTO.ms += performance.now() - g0; poe(spr); return; }
       }
     }
     if (SPR_ON && !def.fogo && !def.vivo && !def.semCache) {
@@ -1597,13 +1603,14 @@ const Props = (() => {
     try { def.draw(c, R, tm, semente, ang, t, B); } finally { APAGADO = false; EST = ''; CHAMA = ''; }
     c.restore();
   }
+  const GASTO = { tm: -1, ms: 0 }, VIVOS = new Map();      // (lote 593) o último desenho de cada chama
   const SPR = new Map(); let sprPx = 0, SPR_ON = true;
   // (lote 261) o objeto em pixel: reduz com a média (do desenho 4x maior), conta as cores, endurece a borda e contorna
   let PX_ON = true; const PXV = { cb: null };
   const pixelOk = () => PX_ON;
-  function pixelar(cb, W) {
-    const sm = document.createElement('canvas'); sm.width = sm.height = W;
-    const g = sm.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cb, 0, 0, W, W);
+  function pixelar(cb, W, usa) {
+    const sm = usa || document.createElement('canvas'); if (!usa) sm.width = sm.height = W;
+    const g = sm.getContext('2d', { willReadFrequently: true }); if (usa) g.clearRect(0, 0, W, W); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cb, 0, 0, W, W);
     const im = g.getImageData(0, 0, W, W), d = im.data, n = W * W, cheio = new Uint8Array(n);
     const nivel = v => Math.min(255, Math.round(v / 36) * 36 + 8);
     for (let i = 0; i < n; i++) {

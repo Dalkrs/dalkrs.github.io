@@ -13,22 +13,16 @@ const Vision = (() => {
   // 4 degraus com o pontilhado de Bayer entre eles; o brilho em faixas de cor. Volta um canvas pequeno (ampliado sem
   // suavizar no desenho).
   const LUZPX = { d: null, g: null }, BY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const LUTPX = (() => { const d = new Uint8Array(4096), g = new Uint8Array(4096); for (let b = 0; b < 16; b++) for (let v = 0; v < 256; v++) { const lim = (BY4[b] + 0.5) / 16, p = v / 255 * 4, q = Math.floor(p), r = v / 255 * 5, s = Math.floor(r); d[b * 256 + v] = Math.round(Math.min(4, q + (p - q > lim ? 1 : 0)) * 255 / 4); g[b * 256 + v] = Math.min(255, Math.round((s + (r - s > lim ? 1 : 0)) * 51)); } return { d, g }; })();
   function luzPixel(src, sc, qual) {
     const W = Math.max(1, Math.round(sc.cols * 8)), H = Math.max(1, Math.round(sc.rows * 8));
     let c = LUZPX[qual];
     if (!c) { c = LUZPX[qual] = document.createElement('canvas'); c.g = c.getContext('2d', { willReadFrequently: true }); }
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    const g = c.g, lut = LUTPX[qual]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
     const im = g.getImageData(0, 0, W, H), D = im.data;
-    for (let i = 0, n = 0; i < D.length; i += 4, n++) {
-      const x = n % W, y = (n / W) | 0, lim = (BY4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-      if (qual === 'd') {
-        const a = D[i + 3] / 255, nv = a * 4, base = Math.floor(nv), frac = nv - base;
-        D[i + 3] = Math.round(Math.min(4, base + (frac > lim ? 1 : 0)) * 255 / 4);
-      } else {
-        for (let k = 0; k < 3; k++) { const v = D[i + k] / 255 * 5, b = Math.floor(v); D[i + k] = Math.min(255, Math.round((b + (v - b > lim ? 1 : 0)) * 51)); }
-      }
-    }
+    // (lote 593) a mesma conta, tirada de uma tabela pronta (16 lugares do pontilhado × 256 tons)
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { const o = ((y & 3) * 4 + (x & 3)) << 8; if (qual === 'd') D[i + 3] = lut[o + D[i + 3]]; else if (D[i + 3]) { D[i] = lut[o + D[i]]; D[i + 1] = lut[o + D[i + 1]]; D[i + 2] = lut[o + D[i + 2]]; } }
     g.putImageData(im, 0, 0);
     c.pxW = W; c.pxH = H;
     return c;
@@ -47,6 +41,7 @@ const Vision = (() => {
   // veil: a camada do véu do mestre (ou null); veilOf: de quem é a visão que ele mostra ('*' = todos os jogadores, ou o id de um token)
   // flick: as luzes que tremulam (chamas), com o polígono do que cada uma alcança, para o mapa animar o brilho delas
   const out = { dark: null, glow: null, fog: null, vis: null, w: 0, h: 0, noSource: false, veil: null, veilOf: null, flick: [] };
+  let flickU = [], litMudou = true, sigP = null, sigT = null, sigD = null;      // (lote 593) o que já está pintado
   let flickS = [];                         // as das luzes fixas (refeitas só quando paredes ou luzes mudam)
 
   function ensure(sc) {
@@ -64,7 +59,7 @@ const Vision = (() => {
     cSample = mk(Math.max(2, Math.ceil(w / 2)), Math.max(2, Math.ceil(hh / 2)), { willReadFrequently: true });
     cTmp = mk(w, hh); cTmp2 = mk(w, hh); cDark = mk(w, hh); cFog = mk(w, hh);
     cVeil = null;
-    manualStale = true; staticStale = true; dirty = true;
+    manualStale = true; staticStale = true; dirty = true; sigP = sigT = sigD = null; out.dark = null;
     if (same) {
       if (!andou) for (const [k, c] of expl) {
         const n = mk(w, hh);
@@ -170,7 +165,7 @@ const Vision = (() => {
     for (const t of sc.tokens) {
       if (!t.light || !t.light.on || t.hidden || !(t.light.dim > 0)) continue;
       const [lx, ly, half] = tokC(t, sc);                       // (lote 121: o objeto comprido, pelo meio dele)
-      L.push({ x: lx, y: ly, bright: t.light.bright * cell + half, dim: t.light.dim * cell + half, c: t.light.c, fl: !!t.light.fl, k: t.id, f: Facho.de(t) });
+      L.push({ x: lx, y: ly, bright: t.light.bright * cell + half, dim: t.light.dim * cell + half, c: t.light.c, fl: !!t.light.fl, k: t.id, f: Facho.de(t), prop: !!t.prop });
     }
     return L;
   }
@@ -263,18 +258,26 @@ const Vision = (() => {
     // 1) Onde a luz chega. As luzes fixas só são refeitas quando paredes ou luzes mudam;
     //    as que os tokens carregam são refeitas a cada movimento.
     if (lit) {
-      if (staticStale) {
+      /* (lote 593) a casa de vários andares tem dezenas de luzes (velas, tochas, lareiras). As dos objetos entram no grupo das
+         paradas: só são refeitas quando uma delas ou uma parede muda. As dos tokens, só quando uma delas muda */
+      const TL = tokenLights(sc), cara = L => L.k + ',' + L.x + ',' + L.y + ',' + L.bright + ',' + L.dim + ',' + L.c + ',' + (L.fl ? 1 : 0) + (L.f ? ',' + L.f.d + ',' + L.f.a : ''), sP = TL.filter(L => L.prop).map(cara).join(';'), sT = TL.filter(L => !L.prop).map(cara).join(';');
+      const paradas = staticStale || sP !== sigP; litMudou = paradas || sT !== sigT;
+      if (paradas) {
         clear(cLitS); clear(cGlowS);
         flickS = [];
         for (const L of fixedLights(sc)) paintLight(L, segs, cLitS, cGlowS, flickS);
-        staticStale = false;
+        for (const L of TL) if (L.prop) paintLight(L, segs, cLitS, cGlowS, flickS);
+        staticStale = false; sigP = sP;
       }
-      clear(cLit); clear(cGlow);
-      cLit.g.drawImage(cLitS, 0, 0); cGlow.g.drawImage(cGlowS, 0, 0);
-      const flickT = [];
-      for (const L of tokenLights(sc)) paintLight(L, segs, cLit, cGlow, flickT);
-      out.flick = flickS.concat(flickT);
-    } else out.flick = [];
+      if (litMudou) {
+        clear(cLit); clear(cGlow);
+        cLit.g.drawImage(cLitS, 0, 0); cGlow.g.drawImage(cGlowS, 0, 0);
+        const flickT = [];
+        for (const L of TL) if (!L.prop) paintLight(L, segs, cLit, cGlow, flickT);
+        flickU = flickS.concat(flickT); sigT = sT;
+      }
+      out.flick = flickU;
+    } else { out.flick = []; sigP = sigT = sigD = null; }
 
     // 2) O que cada jogador (ou o grupo) enxerga
     const vkey = gm ? null : (fog.shared ? '*' : viewer);
@@ -307,8 +310,10 @@ const Vision = (() => {
     }
 
     // 3) Escuridão (com os buracos de luz)
-    if (lit) {
-      const g = cDark.g;
+    const emPx = !!(sc.px && App.fxPixel !== false), sD = lit ? mode + '|' + gm + '|' + emPx + '|' + viewerSrc.filter(s => s.dr).map(s => s.cx + ',' + s.cy + ',' + s.dr).join(';') : null;
+    if (lit && !litMudou && sD === sigD && out.dark && !viewerSrc.some(s => s.dr)) { /* (lote 593) nada mudou na luz: a escuridão de antes serve */ }
+    else if (lit) {
+      const g = cDark.g; sigD = sD;
       clear(cDark);
       const a = mode === 'penumbra' ? 0.46 : (gm ? 0.68 : 0.9);
       g.fillStyle = `rgba(6,8,16,${a})`;
@@ -449,6 +454,8 @@ const Vision = (() => {
     if (op.c === 'tokens') {
       if (op.t !== 'upd') { dirty = true; return; }
       const p = op.p;
+      // (lote 593) andou quem não enxerga, não ilumina e não barra (um guarda, um objeto): a visão de todos continua a mesma
+      { const t = Store.get('tokens', op.id); if (t && !(t.vis && t.vis.on) && !(t.light && t.light.on && t.light.dim > 0) && !('vis' in p) && !('light' in p) && !(t.prop && Props.P[t.prop] && Props.P[t.prop].parede)) { if ('owner' in p || 'hidden' in p) dirty = true; return; } }
       if ('x' in p || 'y' in p || 'size' in p || 'vis' in p || 'light' in p || 'owner' in p || 'hidden' in p) dirty = true;
       // (lote 48) o portão, a grade e a cortina que são objetos: mexer neles muda as paredes da cena
       if ('est' in p || 'rot' in p || 'x' in p || 'y' in p || 'size' in p) { const t = Store.get('tokens', op.id), d = t && t.prop ? Props.P[t.prop] : null; if (d && d.parede) { dirty = true; staticStale = true; } }

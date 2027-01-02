@@ -173,9 +173,10 @@ const Render = (() => {
       }
       if (!L.length && !(sc.px && ['entardecer', 'noite', 'breu'].includes(sc.tone))) return;
       // as poças de luz, numa tela baixa (16 pontos por quadrado: fica em pixel), recortadas pelo alcance da luz
-      const G = 16 / cell, CW = Math.ceil(sc.cols * 16), CH = Math.ceil(sc.rows * 16);
+      // (lote 593) só do pedaço do mapa que está na tela: com vários andares na mesma cena, a folha do mapa inteiro pesava em todo quadro
+      const PQ = cell * App.view.z * dpr >= 12 ? 16 : 8, G = PQ / cell, vw = App.view, OX = clamp(Math.floor(vw.x * G), 0, sc.cols * PQ), OY = clamp(Math.floor(vw.y * G), 0, sc.rows * PQ), CW = Math.min(Math.ceil((vw.x + cw / vw.z) * G), Math.ceil(sc.cols * PQ)) - OX, CH = Math.min(Math.ceil((vw.y + ch / vw.z) * G), Math.ceil(sc.rows * PQ)) - OY; if (CW < 1 || CH < 1) return;
       if (!luzCv) luzCv = document.createElement('canvas'); if (luzCv.width !== CW || luzCv.height !== CH) { luzCv.width = CW; luzCv.height = CH; }
-      const g = luzCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, CW, CH); g.setTransform(G, 0, 0, G, 0, 0);
+      const g = luzCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, CW, CH); g.setTransform(G, 0, 0, G, -OX, -OY);
       const fr = hora.a * (umido ? 0.9 : 1), fR = hora.r * (umido ? 1.25 : 1);
       for (const l of L) {
         if (!naVista(l.x, l.y, l.dim * 1.5)) continue;
@@ -203,8 +204,8 @@ const Render = (() => {
           }
         }
       }
-      if (vo && vo.lit && sc.light !== 'claro') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(vo.lit, 0, 0, CW, CH); g.globalCompositeOperation = 'source-over'; }
-      c.save(); c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'screen'; c.drawImage(luzCv, 0, 0, W, H); c.restore();
+      if (vo && vo.lit && sc.light !== 'claro') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(vo.lit, -OX, -OY, sc.cols * PQ, sc.rows * PQ); g.globalCompositeOperation = 'source-over'; }
+      c.save(); c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'screen'; c.drawImage(luzCv, OX / G, OY / G, CW / G, CH / G); c.restore();
       return;
     }
     // fase 'ar': a poeira e as fagulhas na luz, e o contorno aceso dos tokens (noite e breu)
@@ -292,12 +293,14 @@ const Render = (() => {
   const escondido = () => document.hidden || cw < 2 || ch < 2;
   const rapido = () => App.pings.length || App.floats.length || (App.habFx && App.habFx.length) || lapisAnima || telaViva() || ChaoAberto.ativo() || Arremesso.ativo() || GolpeEsp.ativo() || CartaFx.ativo() || ChefePainel.ativo();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) request(); });
+  const JANELA = document.getElementsByClassName('ger-janela');      // (lote 593) a janela de gerar cobre o mapa: atrás dela, ele quase para, e sobra máquina para a prévia
   function frame(ts) {
     raf = 0; if (typeof aoAparecer !== 'function') { request(); return; }      // (lote 549) o último pedaço da página ainda não chegou: espera
     { const s0 = Store.scene(); Arremesso.olha(s0); ChaoAberto.olha(s0); ChefePainel.olha(s0); Espiritual.olha(s0); }      // (lote 452) o que chegou voando
     const anim = !escondido() && animating();
-    // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo)
-    if (need || (anim && ts - last > (rapido() ? 30 : stats.ms > 16 ? 100 : 50))) {
+    // (o mapa pesado — o desenho passando de 16 ms — anima o ambiente a ~10 quadros por segundo; lote 593: e, se ainda assim pesar,
+    // mais devagar, para sempre sobrar tempo para o clique e para arrastar)
+    if (need || (anim && ts - last > (rapido() ? Math.max(30, stats.ms * 1.4) : Math.max(JANELA.length ? 350 : stats.ms > 16 ? 100 : 50, stats.ms * 3)))) {
       need = false; last = ts; tNow = ts / 1000;
       const t0 = performance.now();
       try { draw(ts); broke = false; }
@@ -1141,6 +1144,7 @@ const Render = (() => {
   }
   // Um objeto de cenário: o desenho dele (o oculto, para o mestre, esmaecido e com o olho riscado)
   function drawProp(c, tk, sc, px, t) {
+    if (!tk.vo && !sc.tors) { const [x0, y0] = tokC(tk, sc), m0 = Math.max(...tokWH(tk)) * sc.cell; if (!naVista(x0, y0, m0 * 1.2 + sc.cell * 3)) return; }      // (lote 593) o objeto de outro andar, fora da tela
     c.save();
     if (tk.hidden) c.globalAlpha = 0.55; else if (tk.esp && Espiritual.apagado(tk)) c.globalAlpha = 0.45; else if (tk.armd && Armadilhas.armada(tk)) c.globalAlpha = 0.75;      // (lote 432) armada: meio apagada, para quem pôs
     if (sc.tors) { const [w, hh] = tokWH(tk); Tornado.noToken(c, tk, tk.x + w * sc.cell / 2, tk.y + hh * sc.cell / 2); }
@@ -1687,13 +1691,18 @@ const Render = (() => {
      desenha direto. o menu ⋯ → "Efeitos em pontinhos" desliga (neste aparelho). */
   let pxOff = null, emPx = false;
   const POSTER = new Uint8Array(256); for (let i = 0; i < 256; i++) POSTER[i] = Math.min(255, Math.round(i / 36) * 36 + (i > 200 ? 3 : 0));                       // (lote 282) emPx: desenhando dentro do emPixel agora
-  function emPixel(sc, fn, px, dens, alfa, alvo, poster) {      // (lote 365) alvo: o contexto onde o resultado cai (a camada da névoa do jogador); sem ele, o ctx
+  // (lote 593) as linhas das paredes ficam guardadas: só são refeitas quando a câmera anda ou alguma coisa da cena muda
+  const PAREDES = { k: '', cv: null }; let mudou = 0; Store.on('commit', () => { mudou++; }); Store.on('scene', () => { mudou++; });
+  function emPixel(sc, fn, px, dens, alfa, alvo, poster, guarda) {      // (lote 365) alvo: o contexto onde o resultado cai (a camada da névoa do jogador); sem ele, o ctx
     if (!sc || App.fxPixel === false) return fn(px);      // (lote 300: o site inteiro é pixel — toda cena, com ou sem chão em pixel)
     const v = App.view, a = (dens || 8) / sc.cell;      // (lote 275: dens = pontos por quadrado; o chão 8, as formas 16)
     if (v.z / a < 1.5) return fn(px);
     const vx = Math.floor(v.x * a) / a, vy = Math.floor(v.y * a) / a, Wo = Math.ceil((cw / v.z) * a) + 2, Ho = Math.ceil((ch / v.z) * a) + 2;
     if (Wo * Ho > 3e6) return fn(px);
-    if (!pxOff) pxOff = document.createElement('canvas');
+    const ch0 = guarda ? [sc.id, mudou, sc.walls.length, a, vx, vy, Wo, Ho].join() : '', poe = f => { const dst = alvo || ctx; dst.save(); dst.imageSmoothingEnabled = false; dst.globalAlpha = alfa == null ? 1 : alfa; dst.globalCompositeOperation = 'source-over'; dst.drawImage(f, vx, vy, Wo / a, Ho / a); dst.restore(); };
+    if (guarda && guarda.k === ch0) { if (guarda.cheio) poe(guarda.cv); return; }
+    const antesOff = pxOff; if (guarda) { guarda.k = ''; pxOff = guarda.cv || (guarda.cv = document.createElement('canvas')); } else if (!pxOff) pxOff = document.createElement('canvas');
+    try {
     if (pxOff.width !== Wo || pxOff.height !== Ho) { pxOff.width = Wo; pxOff.height = Ho; }
     const oc = pxOff.getContext('2d', { willReadFrequently: true });
     oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalAlpha = 1; oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, Wo, Ho);
@@ -1715,11 +1724,11 @@ const Render = (() => {
       const x = n % Wo, y = (n / Wo) | 0, lim = (BY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
       D[i] = al / 255 * 1.15 > lim ? Math.max(150, Math.min(235, al * 1.5)) : 0;
     }
+    if (guarda) { guarda.k = ch0; guarda.cheio = algo; }
     if (!algo) return;
     oc.putImageData(im, 0, 0);
-    const dst = alvo || ctx;
-    dst.save(); dst.imageSmoothingEnabled = false; dst.globalAlpha = alfa == null ? 1 : alfa; dst.globalCompositeOperation = 'source-over';
-    dst.drawImage(pxOff, vx, vy, Wo / a, Ho / a); dst.restore();
+    poe(pxOff);
+    } finally { if (guarda) pxOff = antesOff; }
   }
 
   /* (lote 286) O abrigo: não chove (nem neva, nem venta) dentro das construções. Os quadrados cobertos são os fechados
@@ -2163,7 +2172,7 @@ const Render = (() => {
 
     // Fundo e grade (recortados no retângulo da cena)
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24 * dpr; ctx.shadowOffsetY = 6 * dpr;
+    if (App.view.x < 0 || App.view.y < 0 || App.view.x + cw / z > W || App.view.y + ch / z > H) { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24 * dpr; ctx.shadowOffsetY = 6 * dpr; }      // (lote 593) a sombra da mesa, só com a beira do mapa à vista
     ctx.fillStyle = sc.bgColor; ctx.fillRect(0, 0, W, H);
     ctx.restore();
     ctx.save();
@@ -2187,7 +2196,7 @@ const Render = (() => {
         vidaPx = motion() && artePx >= 0.6 ? pxc : null;
       } else vidaPx = null; }
     drawTerrain(sc, px, W, H);
-    emPixel(sc, p2 => drawAgua(sc, p2, t), px, 16);       // (lote 48) a água que corre (lote 303: em pixel também)
+    if (motion() && temAgua(sc)) emPixel(sc, p2 => drawAgua(sc, p2, t), px, 16);       // (lote 48) a água que corre (lote 303: em pixel também)
     drawTerrain(sc, px, W, H, 'alto');
     // (lote 260/303) a vida do mapa em pixel, por cima do chão e da água pintada: o capim, a água, os bichos e os tokens no chão
     if (vidaPx) {
@@ -2201,7 +2210,7 @@ const Render = (() => {
     ctx.restore();
 
     // (lote 275) as formas (o estrado, a plataforma, o palco…) em pixel na cena em pixel: 16 pontos por quadrado
-    emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
+    if (sc.shapes.some(s => !s.top && !isTer(s) && shapeShown(s)) || (typeof Marcas !== 'undefined' && Marcas.locais(sc).length)) emPixel(sc, () => { for (const s of sc.shapes) if (!s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); } ctx.globalAlpha = 1;
       if (typeof Marcas !== 'undefined') { for (const s of Marcas.locais(sc)) drawShape(ctx, s); if (sc.px) { ctx.save(); MarcasArte.agua(ctx, sc, ts, motion()); ctx.restore(); } if (motion() && MarcasArte.temVida(sc)) { ctx.save(); MarcasArte.vida(ctx, sc, ts); ctx.restore(); } } }, px, 16);      // (lote 309) o sangue que o jogador já vê, antes do mestre gravar
     ctx.globalAlpha = 1;
 
@@ -2289,7 +2298,7 @@ const Render = (() => {
     for (const s of sc.shapes) if (s.top && !isTer(s) && shapeShown(s)) { ctx.globalAlpha = s.gm ? 0.7 : 1; drawShape(ctx, s); }
     ctx.globalAlpha = 1;
 
-    if (!mist) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
+    if (!mist && sc.weather && sc.weather.k) comAbrigo(sc, () => emPixel(sc, p2 => drawWeather(sc, p2, t), px, 16));
 
     // (lote 487) a poeira dos golpes e a luz no ar, por baixo da névoa
     if (motion()) { try { const vz = (VENTOSO[sc.weather && sc.weather.k] || 0) * -1; if (Poeira.ativo()) Volume.poeira(ctx, sc, { naVista, vento: vz }); if (Volume.tem(sc)) { const ab = sc.weather && sc.weather.abrigo === false ? null : abrigoDe(sc), chk = TETO_CHK.getContext('2d'); Volume.desenhar(ctx, sc, { t, naVista, vento: vz, fontes: fontesDeLuz(sc, gm), abrigado: ab ? (x, y) => !chk.isPointInPath(ab, x, y, 'evenodd') : null }); } } catch (e) { console.error(e); } }
@@ -2310,7 +2319,8 @@ const Render = (() => {
     if (gm && vo.veil) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.drawImage(vo.veil, 0, 0, vo.w, vo.h); ctx.restore(); }
 
     // Interface sobre o mapa
-    if (gm) { emPixel(sc, p2 => drawWalls(sc, p2), px, 32); drawLights(sc, px); }       // (lote 276: as linhas das paredes em pixel, na cena em pixel)
+    if (gm && sc.walls.length) emPixel(sc, p2 => drawWalls(sc, p2), px, 32, null, null, false, App.tool === 'wall' || sc.walls.some(w => selHas('walls', w.id)) ? null : PAREDES);
+    if (gm) drawLights(sc, px);       // (lote 276: as linhas das paredes em pixel, na cena em pixel)
     for (const s of doorSpots(sc)) drawOpening(ctx, s, px, gm);
     drawDurations(sc, px);
     if (Escudos.temNoMapa(sc)) emPixel(sc, () => Escudos.desenhar(ctx, sc), px, 16);      // (lote 510) as rachaduras dos escudos
@@ -2339,7 +2349,7 @@ const Render = (() => {
     if (sc.pas) { try { ctx.save(); setWorld(ctx); RegiaoEfeitos.desenhar(ctx, sc); ctx.restore(); } catch (e) { console.error(e); } }      // (lote 492)
     { const ids = GolpeEsp.ativo() ? GolpeArteCena.porCima(sc) : null; if (ids && ids.size) { const l = sc.tokens.filter(tk => ids.has(tk.id) && !tk.prop && (gm || (!tk.hidden && tokNaoSumiu(tk)))); layer(c => { for (const tk of l) { if (!(tk.vivo && Vivo.semCorpo(tk))) { Roupas.atras(c, tk, sc, px); drawTokenBody(c, tk, sc, px); Roupas.frente(c, tk, sc, px); } drawTokenTop(c, tk, sc, px); } }); if (l.length) layer(c => emPixel(sc, () => GolpeArteCena.naBorda(emPx ? ctx : c, sc, l), px, 16, null, c)); } }
     if (CartaFx.ativo()) CartaFx.desenhar(ctx, sc, performance.now());      // (lote 528) o efeito da carta jogada
-    emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
+    if (App.habFx && App.habFx.length) emPixel(sc, p2 => drawHabFx(sc, p2, ts), px, 16);                // (lote 272: as habilidades em pontinhos, na cena em pixel)
     // (lote 299) o clarão do raio (a tela fica branca e volta) e o tremor (para o próximo quadro)
     treme = [0, 0];
     if (telaViva() && motion()) {

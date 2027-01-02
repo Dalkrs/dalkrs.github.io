@@ -2694,6 +2694,22 @@ const PixelMapa = (() => {
     const w = sc && sc.weather && sc.weather.k ? String(sc.weather.k) : '';
     return /tempest|furac|venda/.test(w) ? 2.6 : /vento/.test(w) ? 2.1 : /chuva|garoa/.test(w) ? 1.5 : /neve|nevasc/.test(w) ? 1.2 : 1;
   }
+  /* (lote 593) o capim inteiro numa folha só, um ponto por ponto da arte, só do pedaço que está na tela: antes, cada fiapo eram
+     três retângulos por quadro (milhares). O vento anda ~10 vezes por segundo; arrastar o mapa não espera por ele */
+  const CAPIM = { cv: null, k: '' }, rgb32 = s => { const n = parseInt(s.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+  function capim(ctx, f, k, T, V, sopro, inverno, COR, FLOR) {
+    const m = ctx.getTransform(); if (m.b || m.c || !(m.a > 0) || !(k >= 0.5)) return false;
+    const e = m.a * k, q = 48, x0 = Math.max(0, Math.floor((-m.e / e - 3) / q) * q), y0 = Math.max(0, Math.floor((-m.f / e - 3) / q) * q), x1 = Math.min(f.PW, Math.ceil(((ctx.canvas.width - m.e) / e + 3) / q) * q), y1 = Math.min(f.PH, Math.ceil(((ctx.canvas.height - m.f) / e + 3) / q) * q), w = x1 - x0, h = y1 - y0;
+    if (w < 1 || h < 1) return true; if (w * h > 4e6) return false;
+    if (!CAPIM.cv) CAPIM.cv = document.createElement('canvas'); const cv = CAPIM.cv, ch = [x0, y0, w, h, Math.floor(T * 10), V, f.tufos.length, f.bloq ? 1 : 0].join();
+    if (CAPIM.k !== ch || CAPIM.f !== f || CAPIM.b !== f.bloq) {
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'), im = g.createImageData(w, h), D = new Uint32Array(im.data.buffer), L = f.tufos, C = COR.map(([a, b]) => [rgb32(inverno ? '#c9d3d8' : a), b ? rgb32(inverno ? '#eef3f5' : b) : 0]), F = FLOR.map(rgb32);
+      const p = (x, y, c) => { x -= x0; y -= y0; if (x >= 0 && y >= 0 && x < w && y < h) D[y * w + x] = c; };
+      for (let i = 0; i < L.length; i += 3) { const x = L[i], y = L[i + 1]; if (x < x0 - 3 || y < y0 - 3 || x > x1 + 3 || y > y1 + 3 || (f.bloq && f.bloq[y * f.PW + x])) continue; const tp = L[i + 2], v = sopro(x, y) * V, d = v > 1.1 ? 2 : v > 0.35 ? 1 : v < -0.9 ? -1 : 0, [a, b] = C[tp]; p(x, y, a); p(x + (d > 1 ? 1 : 0), y - 1, a); if (tp === 2) p(x + d, y - 2, F[(x * 7 + y * 3) % F.length]); else if (b) p(x + d, y - 2, b); }
+      g.putImageData(im, 0, 0); CAPIM.k = ch; CAPIM.f = f; CAPIM.b = f.bloq;
+    }
+    const s = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, x0 * k, y0 * k, w * k, h * k); ctx.imageSmoothingEnabled = s; return true;
+  }
   function vida(ctx, cv, k, t, vis, sc, toks) {
     const f = cv._fx; if (!f || !f.tufos) return;
     const T = t / 1000, sq = Math.max(k, 0.5), V = forcaDoVento(sc), outono = f.est === 'outono', inverno = f.est === 'inverno';
@@ -2702,7 +2718,7 @@ const PixelMapa = (() => {
     // 1) o capim: um fiapo de 2 a 3 pontos; a ponta dobra para o lado do vento
     const COR = [['#5f9a3c', '#8fc85a'], ['#a58a45', '#d4bb6a'], ['#5f9a3c', null], ['#8a8a30', '#c9c060']];
     const FLOR = ['#f2e14c', '#f07aa8', '#ffffff', '#b48cf0', '#ff9a4a'];
-    if (k * (window.devicePixelRatio || 1) >= 0.9) for (let i = 0; i < f.tufos.length; i += 3) {
+    if (k * (window.devicePixelRatio || 1) >= 0.9 && !capim(ctx, f, k, T, V, sopro, inverno, COR, FLOR)) for (let i = 0; i < f.tufos.length; i += 3) {
       const x = f.tufos[i], y = f.tufos[i + 1], tp = f.tufos[i + 2];
       if (f.bloq && f.bloq[y * f.PW + x]) continue;
       if (!vis(x * k, y * k)) continue;

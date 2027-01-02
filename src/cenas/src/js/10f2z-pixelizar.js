@@ -1375,7 +1375,24 @@ const Pixelizar = (() => {
   // a prévia (o canvas) de um plano, em pixel
   function previa(cv, p, pint, maxW, maxH) { const pc = PixelMapa.desenhar(planoSeguro(p, pint)), k = Math.min(maxW / pc.width, maxH / pc.height); cv.width = Math.round(pc.width * k); cv.height = Math.round(pc.height * k); const g = cv.getContext('2d'); g.imageSmoothingEnabled = k < 1; g.drawImage(pc, 0, 0, cv.width, cv.height); return cv.width / p.W; }
   // (lote 514) um andar pequeno, no canto da prévia: o chão e os muros em pixel (null se não der: fica o desenho simples)
-  function miniatura(p, pint) { try { const pl = plano(p, pint); if (!PixelMapa.valido(pl) || pl.W !== p.W) return null; pl.o = pl.o.concat(murosPrevia(p, 0, 0)); return PixelMapa.desenhar(pl); } catch (e) { console.warn('miniatura', e); return null; } }
+  // (lote 593) só o pedaço r ([x0, y0, x1, y1], em quadrados) onde fica o prédio, com um quadrado de folga: o andar é o terreno inteiro,
+  // e desenhar tudo para mostrar a casa era o que travava a janela. → { cv, x, y, W } ou null (ainda não chegou, ou não deu)
+  const MINI = new WeakMap();
+  function miniatura(p, pint, r) {
+    try {
+      let m = MINI.get(p);
+      if (!m) {
+        const pl = plano(p, pint); if (!PixelMapa.valido(pl) || pl.W !== p.W) { MINI.set(p, { nao: 1 }); return null; }
+        const q = pl.q || 2, x0 = Math.max(0, Math.floor(r[0]) - 1), y0 = Math.max(0, Math.floor(r[1]) - 1), W = Math.min(p.W, Math.ceil(r[2]) + 1) - x0, H = Math.min(p.H, Math.ceil(r[3]) + 1) - y0, C = PixelMapa.decodar(pl), c = new Uint8Array(W * q * H * q);
+        for (let y = 0; y < H * q; y++) for (let x = 0; x < W * q; x++) c[y * W * q + x] = C[(y + y0 * q) * pl.W * q + x + x0 * q];
+        const perto = o => typeof o[1] !== 'number' || (Math.max(o[1], DOIS_PT.has(o[0]) ? o[3] : o[1]) > x0 - 3 && Math.min(o[1], DOIS_PT.has(o[0]) ? o[3] : o[1]) < x0 + W + 3 && Math.max(o[2], DOIS_PT.has(o[0]) ? o[4] : o[2]) > y0 - 3 && Math.min(o[2], DOIS_PT.has(o[0]) ? o[4] : o[2]) < y0 + H + 3);
+        const pc = { v: 1, q, W, H, c: PixelMapa.encodar(c), o: pl.o.concat(murosPrevia(p, 0, 0)).filter(perto).map(o => PixelMapa.andaPeca(JSON.parse(JSON.stringify(o)), -x0, -y0)) }; for (const k of ['muros', 'noite', 'est', 'sub', 'pal']) if (pl[k] != null) pc[k] = pl[k];
+        m = { pl: pc, x: x0, y: y0, W }; MINI.set(p, m);
+      }
+      if (m.nao) return null; const cv = Desenhista.pega(m.pl); return cv ? { cv, x: m.x, y: m.y, W: m.W } : null;
+    } catch (e) { console.warn('miniatura', e); MINI.set(p, { nao: 1 }); return null; }
+  }
+  const DOIS_PT = new Set(['fac', 'arc', 'fal', 'b', 'q', 'B', 'M', 'x', 'E', 'X', 'w', 'm', 'A', 'I', 'U', 'N', 'D', 'l', 'G']);
   // os muros de um plano com paredes soltas (com tipo), como a cena desenha: as portas e as janelas ficam abertas
   const murosPrevia = (p, mx, my) => (p.paredes || []).filter(w => w && w.x1 != null && !w.inv && (!w.k || w.k === 'wall' || w.k === 'mureta' || (w.k === 'door' && w.secret))).slice(0, 4000).map(w => ['M', w.x1 + mx, w.y1 + my, w.x2 + mx, w.y2 + my, w.k === 'mureta' ? 0.3 : 0.62]);
   return { miniatura, murosPrevia, plano, planoSeguro, previa, soTeste, material, vale, aplicar, barracasEmObjeto };

@@ -88,7 +88,8 @@ const Volume = (() => {
     if (!tem(sc)) return; const ini = performance.now(), cell = sc.cell, W = sc.cols * cell, H = sc.rows * cell, v = App.view, [cw, ch] = Render.size(), forte = nivel === 2, t = k.t, geral = noAr(sc), locais = fumacas(sc), pos = Poeira.vivas(sc);
     const cai = (a, b, c2, w2, h2) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); pulaTokens(ctx, sc, k.naVista, W, H); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(A, a / c2, b / c2, w2 / c2, h2 / c2); ctx.restore(); };
     // a luz anda a uns 20 quadros por segundo (em pixel não se nota); entre um e outro, a mesma tela serve
-    const sig = [sc.id, nivel, dens, v.x, v.y, v.z, cw, ch].join(); if (ult.sig === sig && ini - ult.t0 < 48) { if (ult.algo) cai(...ult.q); return; }
+    // (lote 593) arrastando o mapa também: a luz está presa no mapa e acompanha; a beira nova aparece na próxima. No aparelho lento, o intervalo cresce
+    const sig = [sc.id, nivel, dens, cw, ch].join(); if (ult.sig === sig && ini - ult.t0 < clamp(est.ms * 6, 48, 320)) { if (ult.algo) cai(...ult.q); return; }
     let d = dens; const x0 = clamp(v.x, 0, W), y0 = clamp(v.y, 0, H), x1 = clamp(v.x + cw / v.z, 0, W), y1 = clamp(v.y + ch / v.z, 0, H); if (x1 - x0 < 4 || y1 - y0 < 4) return; while (d > 2 && (x1 - x0) * (y1 - y0) * d * d / cell / cell > 130000) d--;
     const e = d / cell, ox = Math.floor(x0 * e), oy = Math.floor(y0 * e), w = Math.ceil(x1 * e) - ox + 1, hh = Math.ceil(y1 * e) - oy + 1; let g, m; [A, g] = tela(A, w, hh); [B, m] = tela(B, w, hh); const mundo = q => q.setTransform(e, 0, 0, e, -ox, -oy);
     /* ---- a luz ---- */

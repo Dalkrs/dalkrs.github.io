@@ -306,7 +306,7 @@ const Ruas = (() => {
   }
   /* a prévia: o mesmo desenho da cena, com os muros e os objetos */
   function previa(cv, p, maxW, maxH, op) {
-    const cell = Math.max(5, Math.floor(Math.min((maxW || 640) / p.W, (maxH || 460) / p.H))), px = Object.assign({}, p.pxPronto, { pv: 1 }); px.o = px.o.concat(Pixelizar.murosPrevia(p, 0, 0)); const f = PixelMapa.desenhar(px), k = f.width / p.W, c = document.createElement('canvas'); c.width = f.width; c.height = f.height; const g0 = c.getContext('2d'); g0.drawImage(f, 0, 0);
+    const cell = Math.max(5, Math.floor(Math.min((maxW || 640) / p.W, (maxH || 460) / p.H))), px = Object.assign({}, p.pxPronto, { pv: 1 }); px.o = px.o.concat(Pixelizar.murosPrevia(p, 0, 0)); const f = Desenhista.pega(px); if (!f) { cv.width = p.W * cell; cv.height = p.H * cell; const g1 = cv.getContext('2d'); g1.fillStyle = '#1b2029'; g1.fillRect(0, 0, cv.width, cv.height); return { cell }; } const k = f.width / p.W, c = document.createElement('canvas'); c.width = f.width; c.height = f.height; const g0 = c.getContext('2d'); g0.drawImage(f, 0, 0);
     for (const q of p.objetos) if (Props.P[q.id]) { try { Props.desenhar(g0, q.id, q.x, q.y, q.fw || q.s || 1, q.fh || q.s || 1, q.rot || 0, k); } catch (e) { /* um objeto estranho não para a prévia */ } } for (const te of f._tetos || []) if (te.solto) { g0.globalAlpha = 0.85; g0.drawImage(te.cv, te.ax, te.ay); g0.globalAlpha = 1; }
     cv.width = p.W * cell; cv.height = p.H * cell; const g = cv.getContext('2d'); g.imageSmoothingEnabled = cell < k; g.drawImage(c, 0, 0, cv.width, cv.height); void op; return { cell };
   }

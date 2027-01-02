@@ -1643,9 +1643,9 @@ const Furtividade = (() => {
       void sal;
       const bw = bx1 - bx0, bh = by1 - by0, k = Math.max(2, Math.floor(Math.min(cv.width * 0.22 / bw, cv.height * 0.9 / And.length / (bh + 3))));
       And.forEach((a, i) => {
-        const f2 = (so && Pixelizar.miniatura(a, pintarPx)) || KIT().pintar(a, k), kf = f2.width / a.W, x = cv.width - bw * k - 6, y = 6 + i * (bh * k + 18);
+        const mn = so && Pixelizar.miniatura(a, pintarPx, [bx0, by0, bx1, by1]), f2 = mn ? mn.cv : KIT().pintar(a, k), kf = f2.width / (mn ? mn.W : a.W), x = cv.width - bw * k - 6, y = 6 + i * (bh * k + 18);
         g.fillStyle = 'rgba(10,10,14,0.85)'; g.fillRect(x - 4, y - 4, bw * k + 8, bh * k + 20);
-        g.drawImage(f2, bx0 * kf, by0 * kf, bw * kf, bh * kf, x, y + 12, bw * k, bh * k);
+        g.drawImage(f2, (bx0 - (mn ? mn.x : 0)) * kf, (by0 - (mn ? mn.y : 0)) * kf, bw * kf, bh * kf, x, y + 12, bw * k, bh * k);
         for (const w of a.paredes) { g.strokeStyle = w.k === 'door' ? (w.locked ? '#ffb36b' : '#7fd1ff') : w.k === 'window' ? '#bff3ff' : 'rgba(255,236,200,0.8)'; g.lineWidth = Math.max(1, k * 0.2); g.beginPath(); g.moveTo(x + (w.x1 - bx0) * k, y + 12 + (w.y1 - by0) * k); g.lineTo(x + (w.x2 - bx0) * k, y + 12 + (w.y2 - by0) * k); g.stroke(); }
         for (const o2 of a.objetos) if (o2.id === 'escada') { g.fillStyle = '#e6ab4f'; g.fillRect(x + (o2.x - bx0) * k, y + 12 + (o2.y - by0) * k, k, k); }
         for (const gd of a.guardas) { g.fillStyle = '#f05c4e'; g.beginPath(); g.arc(x + (gd.x - bx0 + 0.5) * k, y + 12 + (gd.y - by0 + 0.5) * k, Math.max(1.5, k * 0.45), 0, TAU); g.fill(); }
