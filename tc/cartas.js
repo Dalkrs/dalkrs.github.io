@@ -185,7 +185,8 @@
     ctx = ctx || {}; const e = eh(estado) && eh(estado.ct) ? estado.ct : null, cb = ctx.cb || null, r = ctx.r || 1;
     /* (lote 534) a luta começou: a mão, o monte e o descarte de antes dela continuam (só as contas da rodada zeram). Antes, o combate
        refazia o baralho inteiro e a mão puxada sumia. De uma luta para outra, ou no fim dela, tudo volta ao monte, como sempre */
-    if (e && cb && !e.cb && e.dk === assina(deck(f)) && (e.a || (Array.isArray(e.m) && e.m.length))) return ler(f, { ct: Object.assign({}, e, { cb, k: r, pu: 0, j: 0, ek: null, tr: [], jg: [], ul: [], g: (Array.isArray(e.g) ? e.g : []).map(x => (Array.isArray(x) ? [x[0], x[1], r] : x)) }) }, ctx, quem);
+    // (lote 592) o descarte de antes da luta volta para o monte: ela começa só com a mão que a pessoa puxou
+    if (e && cb && !e.cb && e.dk === assina(deck(f)) && (e.a || (Array.isArray(e.m) && e.m.length))) return ler(f, { ct: Object.assign({}, e, Array.isArray(e.ds) && e.ds.length ? { mt: embaralhar((Array.isArray(e.mt) ? e.mt : []).concat(e.ds), quem + '|' + cb + '|0'), ds: [] } : null, { cb, k: r, pu: 0, j: 0, ek: null, tr: [], jg: [], ul: [], g: (Array.isArray(e.g) ? e.g : []).map(x => (Array.isArray(x) ? [x[0], x[1], r] : x)) }) }, ctx, quem);
     if (!e || (e.cb || null) !== cb || (!cb && e.dk !== assina(deck(f)))) return nova(f, ctx, quem);      // (lote 563) o mestre voltar uma rodada não refaz mais o baralho: a mão continua
     const resta = {}; for (const h of cartasDe(f)) resta[h.id] = copias(f, h.id);      // nunca mais cópias do que a ficha tem (a que foi tirada de vez some daqui)
     const cabe = id => typeof id === 'string' && resta[id] > 0 && resta[id]-- > 0, pares = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && cabe(x[0])), tem = new Set(Object.keys(resta));

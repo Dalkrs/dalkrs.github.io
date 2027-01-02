@@ -1700,7 +1700,7 @@ const Act = {
     if (!tn.list.length) return ended;
     if (!tn.on) {
       // Combate parado: o primeiro "próximo turno" só começa o combate, na vez de quem já estava marcado.
-      tn.on = true; tn.back = 0; tn.andou = false;
+      tn.on = true; tn.back = 0; tn.andou = false; tn.cid = uid('cb'); tn.round = 1; delete tn.ca;      // (lote 592) esta luta também ganha o número dela: sem ele, toda luta começada por aqui era a mesma, e o baralho, a história das cartas e as recargas não voltavam
       // (lote 80) com todos já com iniciativa, o combate começa pelo topo da ordem
       if (!tn.list.some(e => e.id === tn.cur) || tn.list.every(e => e.init != null || isFantasma(e))) tn.cur = tn.list[0].id;
       turnPularSurpresos(tn);

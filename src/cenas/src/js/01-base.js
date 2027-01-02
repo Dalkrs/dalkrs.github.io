@@ -1276,6 +1276,7 @@ function normalizeScene(sc) {
   for (const k of ['bg', 'grid', 'fog', 'perms', 'turn', 'weather']) sc[k] = Object.assign({}, base[k], sc[k]);
   if (sc.ar !== 'sempre' && sc.ar !== 'nunca') delete sc.ar;      // (lote 487) a luz no ar nesta cena
   if (!Array.isArray(sc.turn.list)) sc.turn.list = [];
+  if (sc.turn.on && !sc.turn.cid && sc.id) sc.turn.cid = 'cb_' + String(sc.id).slice(0, 24);      // (lote 592) a luta de antes, que ficou sem número: uma por cena
   // Entradas da ordem de turnos: as antigas ganham k = 1 (um turno por rodada) e os campos da rolagem;
   // as avulsas (sem token), o bônus próprio e o grupo.
   sc.turn.list = sc.turn.list.filter(e => e && typeof e === 'object');

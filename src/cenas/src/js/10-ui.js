@@ -3389,7 +3389,7 @@ const UI = (() => {
   function encerrarCombate() {
     const tinha = Store.scene().turn.list.some(e => e.init != null) || App.iniRolls.size > 0;
     if (typeof Chefe !== 'undefined') Chefe.tirarBarra(Chefe.mortos(Store.scene()).map(t => t.id), true);      // (lote 442) a barra do chefe que caiu sai junto
-    Act.turnPatch(x => { x.on = false; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; delete e.mem; } }, 'Encerrar combate');
+    Act.turnPatch(x => { x.on = false; delete x.cid; delete x.ca; for (const e of x.list) { e.init = null; e.roll = null; delete e.reac; delete e.sur; delete e.mem; } }, 'Encerrar combate');
     App.iniRolls.clear();
     // (lote 188) as formas acabam com o combate: o Transformado sai, e a imagem volta
     { const tf = Store.scene().tokens.filter(t => (t.tf || (t.cinfo && t.cinfo.transformado && t.cinfo.transformado.f)) && t.conds.includes('transformado')); if (tf.length) Store.tx('Fim das formas', () => tf.forEach(t => { const i = Object.assign({}, t.cinfo); delete i.transformado; Store.upd('tokens', t.id, { conds: t.conds.filter(c => c !== 'transformado'), cinfo: i }); })); }
@@ -3513,10 +3513,10 @@ const UI = (() => {
       gm && typeof Chefe !== 'undefined' ? Chefe.fimDaLuta(sc, 'turn-') : null,      // (lote 442)
       gm && tn.list.length ? h('div', { class: 'row' },
         btn('Rolar iniciativa', rollAll, { icon: 'die', id: 'turnRoll', title: missing ? 'Rola 1d20 + Iniciativa para quem ainda não tem iniciativa e ordena a lista' : 'Todos já têm iniciativa: rolar de novo troca os valores (a mesa pergunta antes)' }),
-        btn(tn.on ? 'Encerrar' : 'Iniciar', () => { if (tn.on) { encerrarCombate(); return; } const antes = vezAgora(); Act.turnPatch(x => { x.on = true; x.cid = uid('cb'); x.round = 1; x.cur = x.list[0].id; x.back = 0; turnPularSurpresos(x); }, 'Iniciar combate'); depoisDaVez(antes, 1); },
+        btn(tn.on ? 'Encerrar' : 'Iniciar', () => { if (tn.on) { encerrarCombate(); return; } const antes = vezAgora(); Act.turnPatch(x => { x.on = true; x.cid = uid('cb'); delete x.ca; x.round = 1; x.cur = x.list[0].id; x.back = 0; turnPularSurpresos(x); }, 'Iniciar combate'); depoisDaVez(antes, 1); },
           { icon: tn.on ? 'stop' : 'play', id: 'turnOnOff', title: tn.on ? 'Encerra o combate e zera a iniciativa de todos, para o próximo começar do zero (dá para desfazer)' : null }),
         btn('Ordenar por iniciativa', () => Act.turnPatch(x => { turnSort(x.list); turnVezNoTopo(x); }, 'Ordenar turnos'), { icon: 'sort' }),
-        btn('Limpar', () => Act.turnPatch(x => { x.list = []; x.on = false; x.round = 1; x.back = 0; }, 'Limpar turnos'), { icon: 'trash' })) : null,
+        btn('Limpar', () => Act.turnPatch(x => { x.list = []; x.on = false; delete x.cid; delete x.ca; x.round = 1; x.back = 0; }, 'Limpar turnos'), { icon: 'trash' })) : null,
       // (lote 565) quando e quanto de Mana entra
       gm && typeof PainelBarras !== 'undefined' && PainelBarras.ligado() ? h('div', { class: 'row' }, btn('Mana: ' + PainelBarras.manaTxt(PainelBarras.manaCfg()), PainelBarras.janelaMana, { icon: 'sliders', id: 'turnMana', title: 'Quando a Mana entra, e quanto' })) : null,
       // (lote 47) entrar no combate no meio dele, e a rodada de surpresa

@@ -96,6 +96,7 @@ const PainelBarras = (() => {
   /* (lote 243) o momento, para a recarga: o combate de agora (null fora dele), a rodada e o dia do mundo */
   function ctxRec() {
     const sc = Store.scene(), tn = sc && sc.turn;
+    if (tn && !tn.on && Array.isArray(tn.lt)) return { cb: tn.lt[0], r: tn.lt[1], dia: Fichas.diaDeHoje ? Fichas.diaDeHoje() : null };
     return { cb: tn && tn.on ? (tn.cid || 'cb') : null, r: (tn && tn.round) || 1, dia: Fichas.diaDeHoje ? Fichas.diaDeHoje() : null };
   }
   // o que trava a habilidade agora: o pré-requisito que falta, ou a recarga

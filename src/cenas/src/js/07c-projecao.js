@@ -160,7 +160,7 @@ const Proj = (() => {
   const paredePublica = w => (w.secret ? { id: w.id, k: 'wall', x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, open: false, locked: false, secret: false } : w.fech || w.efc ? Object.assign({}, w, { fech: undefined, efc: undefined }) : w);      // (lote 121: o nível da fechadura é do mestre)
   function turnoPublico(sc, fora, nomes) {
     const tn = sc.turn || {};
-    if (!sc.perms || !sc.perms.turnos || !Array.isArray(tn.list)) return { on: false, round: 1, cur: null, list: [] };
+    if (!sc.perms || !sc.perms.turnos || !Array.isArray(tn.list)) return Object.assign({ on: false, round: 1, cur: null, list: [] }, tn.on ? { lt: [String(tn.cid || 'cb').slice(0, 30), tn.round || 1] } : null);      // (lote 592) lt: há uma luta, e qual é (o baralho e as recargas precisam), mesmo sem mostrar a ordem
     // a faixa de um grupo vai só com os tokens que os jogadores veem; se todos estão ocultos, ela não vai.
     // A linha invisível (lote 6) não vai; na vez dela, os jogadores só ficam sabendo que o turno está com o mestre.
     const list = tn.list.filter(e => !e.inv && !(e.token && fora.has(e.token)) && !(Array.isArray(e.toks) && e.toks.length && e.toks.every(id => fora.has(id) || !nomes.has(id)))).map(e => {
